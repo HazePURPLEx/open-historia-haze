@@ -19,7 +19,7 @@ Played in Chromium at 1366x768 with 40 colonies, governors of three kinds, route
 
 ## Speed
 
-The same work by the old code and the new, on the same container, with the same record afterwards to the byte:
+The same work by the old code and the new, on the same container. In the first three the record afterwards was the same to the byte (the old code was given the mend of a company's yearly growth below, so that only speed differed). The fourth is held by the test, not by a comparison with the old code. All were timed before the last joins:
 
 | Case | Before | Now |
 |---|---|---|
