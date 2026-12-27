@@ -182,7 +182,8 @@ const settled = (world, fleet, day) => {
   for (let turn = 0; turn < 4; turn += 1) { if (!next.leg) return false; next = movedOn(world, next, next.leg.due, none); if (next.at === home && next.trips > fleet.trips) return next.round === fleet.round && Boolean(next.leg); }
   return false;
 };
-const moved = (world, fleet, day, out) => { let now = fleet; while (now.leg?.due < day && settledIn(world, now, now.leg.due)) now = movedOn(world, now, now.leg.due, out); return movedOn(world, now, day, out); };
+const caughtUp = (world, fleet, day, out) => { let now = fleet; while (now.leg?.due < day && settledIn(world, now, now.leg.due)) now = movedOn(world, now, now.leg.due, out); return now; };
+const moved = (world, fleet, day, out) => movedOn(world, caughtUp(world, fleet, day, out), day, out);
 // All that is due of one fleet by a day.
 const movedOn = (world, fleet, day, out) => {
   let now = refitted(world, fleet, day, out);
@@ -355,7 +356,9 @@ export const fleetPart = {
   },
   onDay: (world, day) => {
     if (!ageOf(world).fleets.length && !ageOf(world).yards.length) return { world };
-    const yards = withFinished(world, day), fleets = withMoved(yards.world, day);
+    // (The rounds put off by a fleet that gets new ships today are gone through first: with those still to join, it isn't settled in any more.)
+    const out = { rows: [], landed: [], left: [], founded: [], seen: [] }, due = new Set(ageOf(world).yards.filter((one) => one.on && one.on <= day).map((one) => one.fleet)), were = fleetsOf(world), now = were.map((fleet) => (due.has(fleet.id) ? caughtUp(world, fleet, day, out) : fleet));
+    const yards = withFinished(now.some((one, n) => one !== were[n]) ? withAge(world, () => ({ fleets: tidied(now) })) : world, day), fleets = withMoved(yards.world, day);
     return { world: fleets.world, happened: [...yards.happened, ...fleets.happened] };
   },
   month: (world, date) => { const share = shareSold(fleetsOf(world).reduce((sum, one) => sum + tradeOf(world, one, date), 0), "trade") * moreBy(world, "trade", date); return fleetsOf(world).flatMap((one) => [
