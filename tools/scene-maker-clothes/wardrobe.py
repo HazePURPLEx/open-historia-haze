@@ -299,7 +299,7 @@ def vest(who):
     f=who=='her'
     s=fit(who); 
     def sew(s,w): w.hem('hem',.018,rows=2,light=-.04); w.rib('neck',.012,.003,.0003,.0008); w.rib('cuff',.010,.003,.0003,.0008); w.seams(); return w.done()
-    return upper(who,'vest',.0085 if f else .0120,.006,.018,.21 if f else .10,.5,lambda s,P:s.hemy,dict(rx=.088 if f else .090,rf=.13,rb=.09,front=.15 if f else .145,back=.09),lambda s,V:folds(s,V,.0016,.0018,.0010,.0,seed=5 if f else 6),rise=.24 if f else .20,skin=.0055,drape=let_fall(who,.08,skin=.0055,seed=5) if f else let_fall(who,.05,stiff=.55,skin=.0055,seed=6,from_=(.12,.32),wide=110),meta=dict(falls=1),dense=lap_points(who),sew=sew,fabric='jersey',sleeves='cut',target=6500,extra_cuts=[lambda P:sleeveless(s,P,.036 if f else .050,8)],size=512,loose=False)
+    return upper(who,'vest',.0085 if f else .0105,.006,.018,.21 if f else .10,.5,lambda s,P:s.hemy,dict(rx=.088 if f else .087,rf=.13,rb=.09,front=.15 if f else .145,back=.09),lambda s,V:folds(s,V,.0016,.0018,.0010,.0,seed=5 if f else 6),rise=.24 if f else .20,skin=.0055,drape=let_fall(who,.08,skin=.0055,seed=5) if f else let_fall(who,.055,stiff=.55,skin=.0050,seed=6,from_=(.12,.32),wide=110),meta=dict(falls=1),dense=lap_points(who),sew=sew,fabric='jersey',sleeves='cut',target=6500,extra_cuts=[lambda P:sleeveless(s,P,.036 if f else .050,8)],size=512,loose=False)
 def trunks(who): return under(who,'trunks',lambda s,P:np.where(P[:,1]<s.waisty+.05,trunkline(s,P),-1),sew_under,n=1,part=lambda s,X:(X[:,1]>s.hipy+.075*s.h-.012-.030).astype(float)*0)
 def boxers(who):
     def ex(s,V): t=limb(s,V,s.leg); e=np.full((len(V),3),.03); e[:,1]+=.05*gauss(V[:,1]-s.hipy+.05,.08); return e

@@ -276,7 +276,7 @@ const NEW_UPDATES = [
     banners: [{
       title: "Clothes that hang like clothes",
       items: [
-        "Her tops, skirt and dresses hang like real cloth now, with real folds: from her vest, blouse and hoodie to her evening dress. So do his T-shirt, vest, polo, shirts, jumper and hoodie.",
+        "Her tops, skirt and dresses hang like real cloth now, with real folds: from her vest, blouse and hoodie to her long dress. So do his T-shirt, vest, polo, shirts, jumper and hoodie.",
         "When somebody sits down, their top lies across their lap, over whatever they wear below.",
         "A loose top stays neat under a jacket, and tucks in to a skirt or trousers.",
         "With her arms folded, you no longer see where her arm ends inside the sleeve.",
