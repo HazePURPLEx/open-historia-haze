@@ -23,6 +23,7 @@ import { normalizeHousehold, withGifts, withRecord } from "./household.js";
 import { normalizeSchedule, weeksPlan, whenInDay } from "./schedule.js";
 import { datingMatch, withDateSeen } from "./phoneGroups.js";
 import { mirrorNamed, mirrorsOf } from "./mirrors.js";
+import { saidUnderAge, underAges } from "./sceneGate.js";
 import { normalizePhone, strangerToHim, textThreadWith, withText } from "./phoneTexts.js";
 import { GROWING_STAGES, VENTURE_KINDS, boostOf, stageNow, hisOwnBusinesses, capacityOf, expectedMonthly, isClientWork, isPlace, monthlyIncome, normalizeVentures, payerOf, priceOver, reachOf, routinesOf, shareOf, staffCover, staffNeeded, unitOf, venturesOwners, withAiStaff } from "./ventures.js";
 
@@ -160,7 +161,7 @@ export const sendGift = (world, player, { to = "", item = "", price = 0, note = 
   if (has === null || !(Number(has) >= sum)) return { world, paid: 0, problem: "You don't have that much." };
   const out = withMoneyOut(world, player, { amount: sum, text: `Gift for ${name}: ${what}`, date, from: payer });
   if (!(out.paid > 0)) return { world, paid: 0, problem: "Your bank couldn't pay for it." };
-  const kept = out.world.household ? withGifts(out.world.household, [{ item: what, to: name, date }], { date }) : null;
+  const kept = out.world.household ? withGifts(out.world.household, [{ item: what, to: name, date }], { date, under: underAges(out.world, date) }) : null;
   const next = withDeed(kept?.given.length ? { ...out.world, household: kept.household } : out.world, name, `was sent a gift: ${what}`, date);
   const said = clean(note, 300);
   return { world: { ...next, phone: withText(next.phone, { author: name, role }, { from: "player", text: said || what, date, round, gift: what, waits: true }) }, paid: out.paid, problem: "" };
@@ -269,7 +270,9 @@ export const memoriesOf = (world, name) => {
 
 // Someone he has matched with, on his cards: who they are, how they met, their looks and who they are kept on their
 // profile, and their first message in a conversation of their own.
+// (Never over the card of somebody of that name who is under 18: passed by.)
 export const withMatch = (world, entry, { date, round }) => {
+  if (saidUnderAge(world, entry.name, date)) return { ...world, phone: withDateSeen(normalizePhone(world?.phone), entry.id, "passed") };
   const circle = normalizeCircle(world?.circle);
   const card = { name: entry.name, group: "people", role: entry.job, born: bornFromAge(entry.age, date), standing: "warm", feels: "liked your profile", notes: `Matched with him on a dating app on ${date}.${entry.bio ? ` Their profile says: ${entry.bio}` : ""}`, status: "active" };
   let phone = withDateSeen(normalizePhone(world?.phone), entry.id, "liked");

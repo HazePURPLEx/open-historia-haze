@@ -6,6 +6,7 @@ import React, { useMemo, useState } from "react";
 import { THROAT, keepsBedroom } from "../../../runtime/bedroom.js";
 import { HER_OWN, actTotals, blackCardHolders, nightsCount, womenHad } from "../../../runtime/household.js";
 import { bonusesNow, bothFree, inOrder, lastForm, lustPage } from "../../../runtime/lust.js";
+import { underAges } from "../../../runtime/sceneGate.js";
 import { dayPlan, normalizeSchedule } from "../../../runtime/schedule.js";
 import { LIVES, hasYourStats } from "../../../runtime/yourStats.js";
 import { AffairsTab } from "../affairsTab.jsx";
@@ -38,7 +39,7 @@ function Her({ her, open, onPress, onOpen, form, scenes, lives }) {
 // `order`: one of runtime/lust.js ORDERS; `near`: the names of those near him today (lifeOnMap.js).
 export function LustTab({ world, people, date, open, order, near }) {
   const { circle, household, locked, busy, home: write } = people, [who, setWho] = useState(""), [all, setAll] = useState(false);
-  const page = useMemo(() => lustPage(world, date), [world, date]), { needsAge } = page, women = inOrder(page.women, order), lives = hasYourStats(world), scenes = !locked && keepsBedroom(household.bedroom);
+  const page = useMemo(() => lustPage(world, date), [world, date]), { needsAge } = page, women = inOrder(page.women, order), lives = hasYourStats(world), scenes = !locked && keepsBedroom(household.bedroom), under = useMemo(() => underAges(world, date), [world, date]);
   const totals = actTotals(household), bonuses = lives ? bonusesNow(world, date) : [], pair = scenes ? bothFree(world, page.women, { near, away: taken(world, date), date }) : null;
   // (A Bride or a girlfriend who is on the lovers' list too: whoever is neither has her card just above.)
   const his = new Set([...household.brides, ...household.girlfriends].map((one) => fold(one.name))), also = household.lovers.filter((lover) => lover.bride || his.has(fold(lover.name)));
@@ -58,7 +59,7 @@ export function LustTab({ world, people, date, open, order, near }) {
       <AffairsTab household={household} date={date} locked={locked} busy={busy} write={write} onOpen={open} />
       {also.length > 0 && <><small>Lovers who are yours now</small><RecordList collection="lovers" records={also} empty="" {...list} adding={false} /></>}
       <small>Your black card</small><p className="oh-people-note">Everyone holding one. Give one here, on their page, or by telling your Advisor.</p>
-      {!locked && <GiveCard household={household} circle={circle} busy={busy} write={write} />}
+      {!locked && <GiveCard household={household} circle={circle} under={under} busy={busy} write={write} />}
       {blackCardHolders(household).length > 0 && <BlackCards household={household} locked={locked || busy} write={write} onOpen={open} />}
     </Fold>
   </>;

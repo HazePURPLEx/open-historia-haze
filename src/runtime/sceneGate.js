@@ -54,6 +54,17 @@ export const markOf = (world, name, { date = "", household = normalizeHousehold(
 export const ageSaid = (world, name, options) => ({ child: "under", adult: "adult", ageless: "adult" })[markOf(world, name, options)] || "";
 // Whether anything written down says somebody is under 18 on `date`: her card, or his records of her.
 export const saidUnderAge = (world, name, date = "") => ageSaid(world, name, { date }) === "under";
+// The same asked of many names of one world, each worked out once: for the records and what the AI is told of them (household.js `under`).
+export const underAges = (world, date = "") => {
+  const said = new Map();
+  let household = null;
+  return (name) => {
+    const key = fold(name);
+    if (!key) return false;
+    if (!said.has(key)) said.set(key, ageSaid(world, name, { date, household: household ||= normalizeHousehold(world?.household) }) === "under");
+    return said.get(key);
+  };
+};
 // Whether a child of his is who a card or a name means: by name, by the day they were born where a card has them under another,
 // or by first name and year where a card has no more than the year. (Renamed on a card, or carded under a longer name, a grown
 // child of his was somebody the records had never heard of: the review, 2026-12-24.)
