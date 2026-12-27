@@ -40,6 +40,7 @@ import { normalizeUnits, unitNamed } from "./units.js";
 import { withUnitsGone } from "./unitsMade.js";
 import { europeIsHis, quietIn } from "./theUnion.js";
 import { fleetsOver, needsFromSpace } from "./space/age/aloft.js";
+import { dealsOf, withDealsCut } from "./space/age/programmes.js";
 import { withFleetsIn } from "./space/age/fleets.js";
 import { withSalesCut } from "./space/age/sales.js";
 import { armyOf } from "./warForces.js";
@@ -315,7 +316,9 @@ export const soonIfAhead = (world, id, date, beats = []) => {
 // The demand whose threat he can still carry out in a country: the one that stands, or the last they refused. null for none.
 export const threatOpen = (world, country, date) => list(world?.votes).findLast((entry) => entry?.race?.kind === "rule" && entry.race.him && entry.race.country === country && entry.race.threat && !entry.race.done && !entry.race.off && canDo(world, entry.race, date)
   && (!entry.result || (entry.result.side !== entry.race.who && (diffGameDays(entry.result.date, date) ?? 0) <= TO_DO_IT))) || null;
-const canDo = (world, { threat, country }, date) => !["cut", "debt"].includes(threat) || (threat === "cut" && needsFromSpace(world, country, date).length > 0) || contractsOf(world?.deals, date, country).some((deal) => (deal.state.does === "loan") === (threat === "debt"));
+// (What he supplies from space, which no contract is: power, metal, rides, and room at his base.)
+const fromAbove = (world, country, date) => needsFromSpace(world, country, date).length > 0 || dealsOf(world, country, date).length > 0;
+const canDo = (world, { threat, country }, date) => !["cut", "debt"].includes(threat) || (threat === "cut" && fromAbove(world, country, date)) || contractsOf(world?.deals, date, country).some((deal) => (deal.state.does === "loan") === (threat === "debt"));
 const CROWDS = [[0.1, "huge"], [0.04, "large"], [0.01, "medium"], [0, "small"]];
 const LESS = Object.freeze({ huge: "large", large: "medium", medium: "small", small: "small" });
 const biggest = (deals) => ["huge", "large", "medium", "small"].find((size) => deals.some((deal) => deal.state.size === size)) || "small";
@@ -335,8 +338,8 @@ const DO = {
   },
   cut: (world, { country }, date) => {
     const mine = contractsOf(world?.deals, date, country).filter((deal) => deal.state.does !== "loan");
-    const above = needsFromSpace(world, country, date).length > 0;
-    if (above) world = withSalesCut(world, country, date);
+    const above = fromAbove(world, country, date);
+    if (above) world = withDealsCut(withSalesCut(world, country, date), country, date);
     if (!mine.length && above) return { world: withSumsAt(world, country, date, [{ stat: "stability", way: "down", size: "medium", kind: "heals", what: "They went without what he supplied", date }]), did: "he cut off what he supplied" };
     if (!mine.length) return { problem: "There's nothing of yours left there to cut off." };
     const next = withDealsChanged(world, mine.reduce((deals, deal) => walkAway(deals, deal.id, { date }), world.deals), date);

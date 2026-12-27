@@ -2,13 +2,13 @@
 // and turn. Everything of them below its top edge stays under it.
 // Its top edge is held where it was pulled up to (`edge`), as if tucked round them: it rises and falls there, but doesn't slide down.
 //   (into: a Matrix4 from the room to the bed's own place, if it has been moved; heads: they lie over heads too, once they are pulled up that far; arms: never under an arm that
-//   stands out, always over it, hand and all.)
+//   stands out, always over it, hand and all; over: metres: what is no further than this through them is not seen, a finger or a strap, which they know nothing of.)
 //   const covers = createCovers({ people: [him, her], bed: { x, z, half, foot, top }, edge, map }) ; scene.add(covers.mesh) ; covers.settle() ; covers.update(dt)
 import * as THREE from "three";
 const NX = 76, NZ = 52, STEP = 1 / 60, THICK = .024;
 // The bones it lies on, thickest first: [bone, how much thicker than the bone's own radius].
 const BONES = ["root", "spine05", "spine04", "spine03", "spine02", "spine01", ...["L", "R"].flatMap((s) => [`upperleg01.${s}`, `upperleg02.${s}`, `lowerleg01.${s}`, `lowerleg02.${s}`, `foot.${s}`, `shoulder01.${s}`, `upperarm01.${s}`, `upperarm02.${s}`, `lowerarm01.${s}`, `lowerarm02.${s}`])];
-export const createCovers = ({ people, bed, edge, wide = 2.9, long = 1.95, colour = "#7d8a78", turned = "#e6dfd2", normalMap = null, into = null, heads = false, arms = false }) => {
+export const createCovers = ({ people, bed, edge, wide = 2.9, long = 1.95, colour = "#7d8a78", turned = "#e6dfd2", normalMap = null, into = null, heads = false, arms = false, over = 0 }) => {
   const n = NX * NZ, P = new Float32Array(n * 3), Q = new Float32Array(n * 3), dx = wide / (NX - 1), dz = long / (NZ - 1), at = (i, j) => j * NX + i;
   const lay = () => { for (let j = 0; j < NZ; j++) for (let i = 0; i < NX; i++) { const k = at(i, j) * 3; P[k] = bed.x + (-wide / 2 + i * dx) * .84; P[k + 1] = 1.32 + .022 * Math.sin(i * .62 + 1.3 * Math.sin(j * .11)) + .014 * Math.sin(j * .34 - i * .31) + .008 * Math.sin(i * 1.37 + j * .5); P[k + 2] = edge + j * dz; } Q.set(P); };
   // Threads: along, across, both slants, and two apart so that it folds softly, not sharply.
@@ -46,6 +46,8 @@ export const createCovers = ({ people, bed, edge, wide = 2.9, long = 1.95, colou
   // The top of it is turned down: a band of the lighter side, a little thicker.
   const col = new Float32Array(N * 3), one = new THREE.Color(colour), two = new THREE.Color(turned), BAND = 9; for (let j = 0; j < H; j++) for (let i = 0; i < W; i++) (j <= BAND ? two : one).toArray(col, (j * W + i) * 3); geo.setAttribute("color", new THREE.BufferAttribute(col, 3));
   const mat = new THREE.MeshStandardMaterial({ vertexColors: true, roughness: .95, metalness: 0, side: THREE.DoubleSide, normalMap, normalScale: new THREE.Vector2(.6, .6) }), mesh = new THREE.Mesh(geo, mat); mesh.castShadow = mesh.receiveShadow = true; mesh.frustumCulled = false;
+  // Told to be nearer than they are, and only where it is asked which of two things is in front: nothing moves, and what comes a little way through is under them.
+  if (over) mat.onBeforeCompile = (shader) => { shader.uniforms.over = { value: over }; shader.vertexShader = `uniform float over;\n${shader.vertexShader.replace("#include <project_vertex>", "#include <project_vertex>\n  vec4 nearer = projectionMatrix * vec4(mvPosition.xyz * max(.05, 1. - over / length(mvPosition.xyz)), 1.); gl_Position.z = nearer.z / nearer.w * gl_Position.w;")}`; };
   let owed = 0;
   return {
     mesh, points: P, drawn: false, lay, pull(to) { edge = to; },

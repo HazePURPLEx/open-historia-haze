@@ -23,7 +23,7 @@ import { withYourStatsBegun, yourStatRows } from "../../yourStats.js";
 import { monthOn, settleSpace } from "../program.js";
 import { fleetsOver, helpCarried, inGarrisons, needsFromSpace } from "./aloft.js";
 import { priceOfShip, withOrder } from "./fleets.js";
-import { withAnswer, withGiven } from "./programmes.js";
+import { dealsOf, spaceNeeds, withAnswer, withGiven } from "./programmes.js";
 import { ageOf } from "./record.js";
 import { priceOfStation, withSale, withSaleTo } from "./sales.js";
 
@@ -175,4 +175,11 @@ test("what a time skip's AI reads of a war names no ship of his and has no line 
 test("a hundred fleets over a hundred countries: a year of it is still quick", () => {
   const fleets = Array.from({ length: 100 }, (_, n) => ({ id: `fleet-${n + 1}`, name: `Fleet ${n + 1}`, ships: { cruiser: 5 }, at: "earth", order: { do: "guard", to: `Land ${n}`, on: DAY } })), start = world({ ships: { cruiser: 1 }, age: { fleets }, wars: [WAR] }), at = Date.now();
   play(start, [365]); const took = Date.now() - at, plain = Date.now(); play(world({ wars: [WAR] }), [365]); assert.ok(took < 4000 + (Date.now() - plain), `${took} ms`);
+});
+
+test("cutting a country off ends its rides and its room at his base too, and nobody else's", () => {
+  const deals = [["Small", "ride"], ["Small", "seat"], ["Friend", "ride"]].map(([country, kind], n) => ({ id: `deal:${n}`, country, kind, since: DAY })), start = world({ ships: { freighter: 1 }, age: { countries: { deals } } }), date = addGameDays(DAY, 30);
+  assert.equal(spaceNeeds(start, "Small", date).length, 2);
+  const threat = ok(withStand(start, { for: "rule", country: "Small", threat: "cut" }, { date, player: ME, beats: [] })), cut = ok(withThreatDone(threat, "Small", { date }));
+  assert.deepEqual(dealsOf(cut, "", date).map(({ country, kind }) => [country, kind]), [["Friend", "ride"]]); assert.deepEqual(spaceNeeds(cut, "Small", date), []);
 });
