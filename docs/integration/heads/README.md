@@ -1,5 +1,7 @@
 # His Meshy heads on our bodies (job 119): Sophie and Hazel
 
+**New here? [how-people-get-faces.md](how-people-get-faces.md)** says how it all hangs together, where it is and what is left.
+
 **To add another one: [add-a-head.md](add-a-head.md).**
 
 ![Sophie, drawn by the scene maker](sophie.webp)

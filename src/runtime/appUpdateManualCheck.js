@@ -20,8 +20,9 @@ export const appUpdateCheckDescription = (result = {}) => {
     case "checking": return "Checking the release channel right now…";
     case "available": return "Update available — use the update banner above to install it.";
     case "current": return "You are up to date.";
-    case "unsupported": return "This build does not support in-app update checks.";
-    case "error": return result?.message || "Could not check for updates. Try again.";
+    case "unsupported": return "This copy of the game does not update itself. Only the installed app checks for updates.";
+    case "off": return "Update checks are switched off on this computer. To switch them on, run the installer again.";
+    case "error": return result?.message || "Could not check for updates. Check your internet connection and try again.";
     default: return "Check the installed app for a newer build right now.";
   }
 };

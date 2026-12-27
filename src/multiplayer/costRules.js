@@ -8,7 +8,7 @@
 //
 // One place for the words, from the game's settings as the host's lobby
 // states them (host/settings.js): the lobby (ui/GameRules.jsx), the host's
-// own form (ui/HostCostFields.jsx), the round's rules (ui/SharedGameOverlay.jsx)
+// own form (taken out with the Lobbies page), the round's rules (ui/SharedGameOverlay.jsx)
 // and a player's AI set-up (GameUI/main.jsx) all read them here. Whole
 // sentences, each its own: a sentence built from pieces could not be put in
 // another language's order.

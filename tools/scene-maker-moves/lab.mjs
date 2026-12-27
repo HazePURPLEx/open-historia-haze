@@ -15,6 +15,11 @@ const room = (id) => { const P = PLACES.find((p) => p.id === id), ps = P.pieces.
   const spots = [...P.spots, ...ps.flatMap((p) => p.w.spots.map((s) => ({ ...s, yaw: s.yaw + p.yaw, at: [p.x + s.at[0] * p.c + s.at[2] * p.s, s.at[1], p.z - s.at[0] * p.s + s.at[2] * p.c] })))]; return { ground, places: [{ id, label: P.label, spots }] }; };
 export const ROOMS = { living: room("living"), bedroom: room("bedroom") };
 export const PAIRS = {
+  shorts: { him: { shape: {}, look: { wear: { bottom: "shorts", top: "tee" } } }, her: { shape: {}, look: { hair: "wavy", wear: { top: "tee", bottom: "shorts", onepiece: "none" } } } },
+  shortstall: { him: { shape: { height: 198 }, look: { wear: { bottom: "shorts", top: "tee" } } }, her: { shape: { height: 153 }, look: { hair: "wavy", wear: { top: "tee", bottom: "shorts", onepiece: "none" } } } },
+  herhat: { him: { shape: {}, look: {} }, her: { shape: {}, look: { hair: "wavy", wear: { top: "tee", bottom: "jeans", onepiece: "none", hat: "widebrim" } } } },
+  hishat: { him: { shape: {}, look: { wear: { hat: "widebrim" } } }, her: { shape: {}, look: { hair: "wavy", wear: { top: "tee", bottom: "jeans", onepiece: "none" } } } },
+  twohats: { him: { shape: { height: 190 }, look: { wear: { hat: "widebrim" } } }, her: { shape: { height: 160 }, look: { hair: "wavy", wear: { top: "tee", bottom: "jeans", onepiece: "none", hat: "widebrim" } } } },
   usual: { him: { shape: {}, look: {} }, her: { shape: {}, look: { hair: "wavy", wear: { top: "tee", bottom: "jeans", onepiece: "none" } } } },
   tallshort: { him: { shape: { height: 198, muscle: .5 }, look: { wear: { over: "jacket", bottom: "trousers" } } }, her: { shape: { height: 153 }, look: { hair: "flowing", wear: { onepiece: "evening", shoes: "heels" } } } },
   shorttall: { him: { shape: { height: 166, weight: .7, stomach: .5 }, look: { wear: { top: "jumper", bottom: "chinos" } } }, her: { shape: { height: 184 }, look: { hair: "straight", wear: { top: "blouse", bottom: "skirt", onepiece: "none" } } } },

@@ -27,7 +27,7 @@ import {
   normalizeHubSuggestionRef,
   normalizeHubUnlinked,
 } from "../../server/hubProvenance.js";
-import { checkedSuggestionsOf, fetchCommunityIndex, fetchHubFile, hubIndexProblem, releaseCopyOf, requireReleaseCopy } from "./hubFiles.js";
+import { checkedSuggestionsOf, COMMUNITY_LIST_TEXTS, fetchCommunityIndex, fetchHubFile, hubIndexProblem, releaseCopyOf, requireReleaseCopy } from "./hubFiles.js";
 import { countHubImport, importCountIn } from "./hubImportCount.js";
 import { HUB_API, HUB_URL, fetchHubPages, firstHubImage } from "./hubIssues.js";
 import { COMMUNITY_URL, isCommunityPost } from "../../server/ourCommunity.js";
@@ -112,6 +112,7 @@ export const parsePost = (issue, hubIndex, importCounts = null) => {
     avatarUrl: issue.user?.avatar_url ?? null,
     url: isCommunityPost(issue.number) ? COMMUNITY_URL : issue.html_url,
     createdAt: issue.created_at,
+    updatedAt: issue.updated_at,
     // The "pinned" label can only be applied by hub collaborators: GitHub
     // silently drops labels set by anyone without push access (API, issue
     // forms and URL params alike), so authors can't pin their own posts.
@@ -151,7 +152,7 @@ export const parsePost = (issue, hubIndex, importCounts = null) => {
 let hubCache = { index: null, posts: null };
 export const fetchHubPosts = async ({ force = false } = {}) => {
   const index = await fetchCommunityIndex({ force });
-  const problem = hubIndexProblem(index);
+  const problem = hubIndexProblem(index, COMMUNITY_LIST_TEXTS);
   if (problem) throw new Error(problem);
   if (hubCache.posts && hubCache.index === index) return hubCache.posts;
   const posts = index.posts
@@ -179,7 +180,9 @@ export const fetchHubPosts = async ({ force = false } = {}) => {
 //                 the checked file, and this is the one reason that reaches a
 //                 copy its player has edited (its Update asks first: it
 //                 replaces their changes).
-//   "newer"     — the post's file is not the one the copy was imported from.
+//   "newer"     — the post's file is not the one the copy was imported from, and
+//                 not one from before it: a game can bring a scenario newer
+//                 than the list it reads (hubOrigin.fileAt).
 //   "basemap"   — the copy's community basemap could not be downloaded
 //                 (missingBasemap), which Update tries again.
 // The last two are for an unedited copy only: an edited one is never offered a
@@ -189,7 +192,8 @@ export const hubUpdateReason = (scenario, post) => {
   if (!origin || !post?.bundleUrl || !post.releaseUrl || Number(post.id) !== Number(origin.postId)) return null;
   if (!origin.release) return "unchecked";
   if (origin.editedAt) return null;
-  if (post.bundleUrl !== origin.bundleUrl) return "newer";
+  const older = Date.parse(post.updatedAt) <= Date.parse(origin.fileAt); // false when either is not known
+  if (post.bundleUrl !== origin.bundleUrl && !older) return "newer";
   return scenario.missingBasemap ? "basemap" : null;
 };
 
@@ -342,7 +346,7 @@ export const rememberHubImport = async (postId) => {
 // import counter once the file has downloaded (hubImportCount.js
 // countHubImport), not by the download: a file downloaded from GitHub, by the
 // game or by anyone, counts nothing. The report is not waited for.
-export const downloadHubScenario = async ({ postId, bundleUrl, title, author, syncedAt, flatMap = false, update = false, again = false } = {}) => {
+export const downloadHubScenario = async ({ postId, bundleUrl, title, author, syncedAt, fileAt, flatMap = false, update = false, again = false } = {}) => {
   const release = await requireReleaseCopy(bundleUrl);
   const importedBefore = await hubPostImportedBefore(postId);
   const downloaded = await downloadHubBundle(release, { update: update || again || importedBefore });
@@ -359,6 +363,7 @@ export const downloadHubScenario = async ({ postId, bundleUrl, title, author, sy
     ...(title ? { title } : {}),
     ...(author ? { author } : {}),
     ...(syncedAt ? { syncedAt } : {}),
+    ...(fileAt ? { fileAt } : {}),
   };
   return bundle;
 };

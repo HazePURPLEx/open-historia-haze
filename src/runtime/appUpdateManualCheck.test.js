@@ -20,7 +20,8 @@ test("manual update-check descriptions cover every player-visible result", () =>
   assert.match(appUpdateCheckDescription({ status: "checking" }), /Checking/);
   assert.match(appUpdateCheckDescription({ status: "available" }), /Update available/);
   assert.match(appUpdateCheckDescription({ status: "current" }), /up to date/);
-  assert.match(appUpdateCheckDescription({ status: "unsupported" }), /does not support/);
+  assert.match(appUpdateCheckDescription({ status: "unsupported" }), /does not update itself/);
+  assert.match(appUpdateCheckDescription({ status: "off" }), /switched off/);
   assert.match(appUpdateCheckDescription({ status: "error" }), /Could not check/);
 });
 
@@ -36,6 +37,6 @@ test("the banner owns manual checks and routes them through the normal probes", 
   const banner = fs.readFileSync(new URL("./AppUpdateBanner.jsx", import.meta.url), "utf8");
   assert.match(banner, /APP_UPDATE_MANUAL_CHECK_EVENT/);
   assert.match(banner, /probe\(\{ manual: manualCheckToken > 0 \}\)/);
-  assert.match(banner, /check\(\{ manual: manualCheckToken > 0 && \(isApp \|\| isWeb\) \}\)/);
+  assert.match(banner, /check\(\{ manual: manualCheckToken > 0 \}\)/);
   assert.match(banner, /publishAppUpdateCheckResult\(\{ status: "available"/);
 });

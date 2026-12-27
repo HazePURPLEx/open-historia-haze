@@ -17,6 +17,7 @@ import { applyOrderLines } from "../../runtime/advisorCommands.js";
 import { fileAiReply } from "../../runtime/ais.js";
 import { robotNamed } from "../../runtime/robotPeople.js";
 import { notHis } from "../../runtime/notHis.js";
+import { underAges } from "../../runtime/sceneGate.js";
 import { mutateWorldState, readEventsState, readGameData } from "../../runtime/gameState.js";
 import { cardsHandedOut, cultNamed, fileReply, householdNameFor, keepsHousehold, keeperRole, normalizeHousehold, withContactSpoken, withGifts, withHouseholdStats, withoutReportBlocks } from "../../runtime/household.js";
 import { isPersonContact } from "../../runtime/contacts.js";
@@ -143,7 +144,7 @@ const prepareFiling = async (reply, { speaker = "", advisor = false, mayLaunch =
     // (A record that would make a person of a robot he built is not filed, and the reply says so: runtime/robotPeople.js.)
     const robots = new Set(), robot = (name) => { const one = robotNamed(world, name); if (one) robots.add(one.name); return Boolean(one); };
     // (Nor a night, a lover or an arrangement of somebody under 18, of his family, or of anybody who truly lives: runtime/notHis.js.)
-    const young = (name) => Boolean(notHis(world, name, date));
+    const young = (name) => Boolean(notHis(world, name, date)), under = underAges(world, date);
     const told = (filed) => [filed, ...[...robots].map((name) => `${name} is a robot you built, so nobody was added. If it's somebody else, give their surname too.`)].filter(Boolean).join("\n\n");
       // Only the keepers the records name, and the Advisor, write to them; a cult's channel its own members alone (its
       // head announces a promotion there).
@@ -154,10 +155,10 @@ const prepareFiling = async (reply, { speaker = "", advisor = false, mayLaunch =
       if (!advisor && !keeperRole(speaker, world?.household) && !ownCult && !herself) return { world, reply: whole, notes: [] };
       const filed = herself
         ? (() => {
-          const done = fileReply(household, text, { date, reports: true, hers: true, robot, young, kinds: ["night", "lover", "chronicle", "spoke", "pregnancy"] });
+          const done = fileReply(household, text, { date, reports: true, hers: true, robot, young, under, kinds: ["night", "lover", "chronicle", "spoke", "pregnancy"] });
           return { ...done, reply: withoutReportBlocks(done.reply) };
         })()
-        : fileReply(household, text, { date, reports: advisor, sceneId, sceneParticipants, robot, young, kinds: !advisor && ownCult ? ["sister", "member"] : null, cult: !advisor && ownCult ? ownCult.name : "" });
+        : fileReply(household, text, { date, reports: advisor, sceneId, sceneParticipants, robot, young, under, kinds: !advisor && ownCult ? ["sister", "member"] : null, cult: !advisor && ownCult ? ownCult.name : "" });
       // The character sheet is the Advisor's alone to change.
       const sheetOnly = advisor ? fileCharacterReply(world, filed.reply, { player, date }) : { world, changed: false, notes: [], reply: filed.reply };
       // What he decides of London's streets, done as a press on the Underworld page would do it (runtime/turf/told.js); then the Warlord's Ledger on the
@@ -222,7 +223,7 @@ const prepareFiling = async (reply, { speaker = "", advisor = false, mayLaunch =
       // What he gave a woman of his records goes on her profile and in the chronicle (household.js withGifts).
       let household2 = filed.changed ? filed.household : null;
       if (sheet.gifts?.length) {
-        const gifts = withGifts(household2 || household, sheet.gifts, { date, people: giftedOnCards(after) });
+        const gifts = withGifts(household2 || household, sheet.gifts, { date, people: giftedOnCards(after), under });
         if (gifts.given.length) {
           household2 = gifts.household;
           notes.push(...gifts.given.map((gift) => `gift to ${gift.name}: ${gift.item}`));
@@ -246,7 +247,8 @@ const prepareFiling = async (reply, { speaker = "", advisor = false, mayLaunch =
         if (forms.changed) { after = forms.world; household2 = null; }
       }
       // (What his Advisor's lines asked and could not be done as written, said under the reply: it went to the diagnostics alone.)
-      const unsaved = advisor && !fromSkip ? [...(sheetOnly.warnings || []), ...(scheduled.warnings || []), ...(lined.warnings || []), ...(dealt.warnings || [])] : [];
+      const unsaved = advisor && !fromSkip ? [...(filed.refused || []), ...(people.refused || []), ...(sheetOnly.warnings || []), ...(scheduled.warnings || []), ...(lined.warnings || []), ...(dealt.warnings || [])] : [];
+      if (unsaved.length) notes = notes.filter((note) => !unsaved.includes(note));
       if (!filed.changed && !sheet.changed && !science.changed && !days.changed && !forms?.changed) return { world, reply: told(restored(shown)), notes: [], unsaved };
       // Ages as their cards keep them, brought up to today, and whoever has died or left him (runtime/people.js settleAges).
       const next = withHouseholdStats(settleAges(household2 ? { ...after, household: household2 } : after, date), player);

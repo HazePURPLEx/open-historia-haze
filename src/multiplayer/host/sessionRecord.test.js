@@ -21,8 +21,6 @@ test("the record keeps the game's settings, changes made during the game include
   const { settings: _none, ...older } = record;
   assert.equal(keptSettingsOf(older, { campaign: "game-baltic" }), null);
   assert.ok(sessionFromRecord(older, { campaign: "game-baltic", hostDevice: "device-host" }));
-  const lobby = (await import("node:fs")).readFileSync(new URL("../ui/LobbiesTab.jsx", import.meta.url), "utf8");
-  assert.match(lobby, /keptSettingsOf\(record, \{ campaign \}\)/);
 });
 
 // Taking turns to pay goes on where it was, and what the Game Master changed stays listed; and a record kept before

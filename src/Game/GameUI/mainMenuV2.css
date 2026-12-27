@@ -10,6 +10,9 @@
 .oh-menu-rail-mark img { width:2.55rem;height:2.55rem; }
 .oh-menu-rail-name { font-size:1.04rem;font-weight:800;line-height:1.2;text-align:center;overflow-wrap:anywhere; }
 .oh-menu-rail-pages { display:flex;flex-direction:column;flex-shrink:0;gap:.55rem;width:100%;margin-block:auto;padding-block:.85rem; }
+.oh-menu-rail-space { display:grid;flex:1 1 0;place-items:center;width:100%; }
+.oh-menu-rail-credit { padding:.35rem .2rem;color:var(--oh-ui-muted,#a1a1aa);font-size:.7rem;text-align:center;text-decoration:none; }
+.oh-menu-rail-credit:is(:hover,:focus-visible) { color:var(--oh-ui-text,#fff);text-decoration:underline; }
 .oh-menu-rail-tile { box-sizing:border-box;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:.5rem;min-height:4.7rem;width:100%;padding:.6rem .35rem;border:1px solid var(--oh-ui-line,#333);border-radius:8px;background:var(--oh-ui-surface,#17171b);color:var(--oh-ui-muted,#b4b4bf);font:inherit;font-size:.86rem;font-weight:700;line-height:1.2;text-align:center;cursor:pointer;transition:background .15s,border-color .15s,color .15s; }
 .oh-menu-rail-tile span { max-width:100%;overflow-wrap:anywhere; }
 .oh-menu-rail button[data-oh-theme-nav]:hover { background:var(--oh-ui-hover,rgba(255,255,255,.07)); }

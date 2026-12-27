@@ -53,6 +53,21 @@ import { RELEASES } from "./notesReleases.js";
 // The updates since the notice existed, newest first (new ones at the top); with the past (notesPast.js) they
 // make UPDATES, newest first by date.
 const NEW_UPDATES = [
+  // docs/integration/fate-name/
+  {
+    id: "2026-12-called-fate",
+    kind: "minor",
+    date: "2026-12-27",
+    banners: [{
+      title: "The game is called Fate",
+      items: [
+        "The game is now called Fate, on the start screen and everywhere you read its name.",
+        "It is played alone: Lobbies is gone, and so is every way of playing with others.",
+        "Importing a game or scenario somebody made works as before.",
+        "Inside a game, the bar at the top left shows the scenario, who you are and the date.",
+      ],
+    }],
+  },
   // What a new game hid (docs/integration/found-at-once/).
   {
     id: "2026-12-found-at-once",
@@ -407,6 +422,7 @@ const NEW_UPDATES = [
         "With nobody free to send, you're told who is away and when the next are ready.",
         "A post on Rostra says how many people it really brought to your business.",
         "Undo works in a game somebody shared with you, and in one you moved over.",
+        "Every unit in a war has a new badge, drawn for this game. Units you designed keep theirs, in its new drawing.",
       ],
     }],
   },
@@ -463,9 +479,11 @@ const NEW_UPDATES = [
     banners: [{
       title: "Our own Community page",
       items: [
-        "The Community page now shows our own scenarios, starting with Fate: Rise to Power 1.2. Import it there, or press Play.",
-        "Its links lead to our own GitHub. The buttons to Open Historia's Discord, Reddit and bug reports are gone.",
-        "A scenario you downloaded from Open Historia before stays yours to play.",
+        "The Community page now shows our own scenarios, starting with Fate: Rise to Power 1.2. It knows the copy that comes with the game, so just press Play.",
+        "Its links lead to our own GitHub. The Discord and Reddit buttons are gone.",
+        "Report a Bug, in the menu under Help, opens a report on our own GitHub with your version, scenario and screen already filled in.",
+        "\"Check for updates\" tells you when it could not reach the internet, and a new version is no longer missed when the game opens.",
+        "A scenario you downloaded before stays yours to play.",
       ],
     }],
   },
@@ -608,7 +626,10 @@ const NEW_UPDATES = [
         "Dresses and tops with thin straps lie on her, at the neckline and over the shoulders, whatever her height and shape.",
         "Coats, jackets and shirts sit properly on people who sit down, whatever their size.",
         "Scenes you saved can be opened from People, under Make a scene.",
-        "Hugs, sitting with a knee up on the sofa and kneeling down in front of it look right.",
+        "Hugs, a kiss on the cheek, sitting with a knee up on the sofa and kneeling down in front of it look right.",
+        "Somebody who sits on a lap is held, and the two look at each other.",
+        "Shorts have proper legs, whichever way somebody sits.",
+        "Legs no longer go through the sofa, and arms no longer go through each other at the end of a hug or a kiss.",
         "A night that ends at a kiss ends on the two of you, not on an empty bed.",
         "Box braids hang as separate braids, in front of the shoulders and behind them.",
         "Half-up hair and long waves fall smoothly over the collarbone.",
@@ -619,12 +640,12 @@ const NEW_UPDATES = [
         "No more white specks on hands in close-ups.",
         "In the scene editor, Face has a button of its own beside Body: the heads at the top, then mixing, then the eyes, brows, nose, mouth, cheeks and jaw, all on one page. Press somebody's head and Change the face takes you there too.",
         "The first whole heads for a man: Owen, 25, with light stubble, Callum, 35, Marcus, 30, Arjun, 40, Mateo, 28, Kenji, 30, and Walter, in his sixties, with a short grey beard. They are in the look editor, under Face.",
-        "Men can have a beard on every whole head: stubble, a short one or a full one, with the Beard slider under Hair and skin or from Body and looks. It has the colour of their hair, thins out softly on the cheek, runs into the sideburns, and goes along when they talk and smile. Walter keeps his own.",
+        "Men can have a beard on every whole head: stubble, a short one or a full one, with the Beard slider under Hair and skin or from Body and looks. It has the colour of their hair, thins out softly on the cheek, runs into the sideburns, and goes along when they talk and smile. About one new man in three has one from the start. Walter keeps his own.",
         "Men no longer all look related: noses, jaws, brows, eyes, hair, skin and the build of the face differ from one to the next, and a very thick neck has no edge under the jaw.",
-        "A Brows slider beside the eyes on every whole head: as they were made, or the colour of the hair.",
+        "New people with fair or red hair have brows that go with it, women too. A Brows slider beside the eyes sets it on every whole head: as they were made, or the colour of the hair.",
         "Necklaces lie on the neck all the way round, and a cross, a locket or a pendant hangs over the top instead of going under it.",
         "The small pictures of hair, clothes, hats and jewellery in the scene editor show the new heads and bodies.",
-        "Seraphina has a face of her own.",
+        "Seraphina, Sophie Sterling and Valeria each have a face of their own.",
         "Twenty-six more for a woman. Astrid, Clara, Daria, Emma, Freya, Hanna, Jade, Nora, Sienna, Tessa and Vera are white, and so are Rowan, with ginger brows and freckles, and Vivian, in her fifties.",
         "Mina, Mali and Naomi are East or South-East Asian, Anika and Leila South Asian, Dalia and Yasmin Middle Eastern, Miriam Jewish, Elena and Camila Latina, and Imani, Nia and Estelle Black. Naomi and Estelle are about 50.",
         "All of them have a shaved head and wear every hairstyle.",

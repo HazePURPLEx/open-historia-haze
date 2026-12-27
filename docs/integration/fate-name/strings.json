@@ -1,0 +1,20 @@
+[
+  "A new version of Fate is ready.",
+  "Based on Open Historia",
+  "Detailed (tiled) basemaps need the desktop app or the game's own local server. This browser version shows the scenario's basemap instead.",
+  "Every update to Fate, newest first.",
+  "Fate",
+  "Fate is meant to be played in the desktop app, which runs the world map from your own machine.",
+  "Fate writes every turn, advisor reply and diplomatic message with an AI model, and",
+  "Fate writes every turn, advisor reply and diplomatic message with an AI model, and {{providerLabel}} has {{missing}} missing. Until it is set, time skips fall back to canned events and the advisor cannot answer.",
+  "Fate — {{sender}}",
+  "Fill only missing scenario flags from the game's built-in standard country flag catalog",
+  "Not on the official list: {{names}}. Players see the drawn map it is shown over instead. To get one added, use ⤴ on it in the Map Editor's Maps window (My Maps → Your detailed maps): the Open Historia team reviews it and adds it to the list.",
+  "The first /answer asks which models to use for Fate. The game never starts your Agent and never reads its sign-in.",
+  "The standard sheet is the game's modern audited economy/statistics model. Customize it to make the entire National Stats panel scenario-defined: add, remove and reorder sections and values for any era. Custom sheets use general-purpose persistent numeric stats, so a medieval scenario can track timber, silver, grain, ships or legitimacy without being forced to generate modern GDP or unemployment.",
+  "This file is not the map it should be (its contents differ from the official list's). The release may have been replaced. Try again later.",
+  "Update history: every update to Fate",
+  "Updating Fate",
+  "{{name}} isn't on the official list, so you're seeing the basemap.",
+  "{{name}} was withdrawn from the official list, so you're seeing the basemap."
+]

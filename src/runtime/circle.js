@@ -21,7 +21,7 @@
 
 import { lineBody, taggedLine, wordLine } from "./recordLine.js";
 import { addGameDays, diffGameDays, isGameDate, normalizeGameDate } from "./gameDates.js";
-import { GROWN, ageNow, ageNumber, ageOn, bornFromAge, childByCard, isAgeless, normalizeBorn } from "./ages.js";
+import { CARD_WORDS, GROWN, ageNow, ageNumber, ageOn, bornFromAge, childByCard, isAgeless, normalizeBorn, saysUnder } from "./ages.js";
 import { normalizeFigure } from "./firstLook.js";
 import { ADVISOR_WANTS, WANTS_ASKED, WANTS_ROOM, WANTS_TOLD, byLatest, fitting, ownWantText, skipWantsText, wantBits, wantOf, withWantLine } from "./wants.js";
 import { statsAtWork } from "./yourStats.js";
@@ -176,6 +176,8 @@ export const normalizePerson = (raw) => {
   // Not human and ageless, and whether they are an adult or a child in form and mind (ages.js): facts, only where they are said.
   if (isAgeless(raw)) Object.assign(person, { human: false, ageless: true });
   if (GROWN.includes(raw.grown)) person.grown = raw.grown;
+  // Somebody with no birth date whose card says in words that they are under 18 is marked a child from then on: no line, form or new words lift it.
+  if (!person.born && childByCard(person)) person.grown = "child";
   // The country their family is from (his yes, 2026-12-25), for how somebody he has made no look for looks (sceneMoves.js agesIn): only where it is said.
   const origin = oneLine(raw.origin, 60); if (origin) person.origin = origin;
   // How they are described, as choices of his (firstLook.js): for how they are drawn, and never told to the AI.
@@ -309,7 +311,7 @@ export const withBornTyped = (circle, id, born, date) => {
   if (!person || typed === person.born) return { circle: c, problem: "" };
   if (underAge(person, day)) {
     if (!typed && !person.born) return { circle: c, problem: "" };
-    if (typed && !person.born && person.grown !== "child" && (ageOn(typed, day) ?? 99) >= 18) return { circle: c, problem: `What is written on ${person.name}'s card says they are under 18. If that is of somebody else, change those words first.` };
+    if (typed && person.grown !== "child" && (ageOn(typed, day) ?? 99) >= 18 && (ageOn(person.born, day) ?? 0) >= 18) return { circle: c, problem: `What is written on ${person.name}'s card says they are under 18. If that is of somebody else, change those words first.` };
     if (!typed || (ageOn(typed, day) ?? 99) >= 18) return { circle: c, problem: `${person.name} is a child on their card. They become an adult on their 18th birthday, and not by hand.` };
     if (person.grown === "child") return { circle: withChildsAge(c, person.name, typed, day), problem: "" };
   }
@@ -405,7 +407,9 @@ export const applyCircleOps = (circle, ops, { date = "", skip = false, room = 0,
   let c = normalizeCircle(circle);
   // (Those dead before it began: "feels happy" was filed on Tom Ashby after his funeral, BUGS.md B-79. A skip that has one die may still say how.)
   const dead = new Set(skip ? c.people.filter((person) => person.status === "dead").map((person) => person.id) : []);
-  const notes = [];
+  const notes = [], refused = [];
+  // (What of an age could not be written as the line had it: said to him under the reply.)
+  const refuse = (said) => { notes.push(said); refused.push(said); };
   let places = room;
   for (const { op, fields } of list(ops)) {
     // An add finds only the same person (exactly, or but for a title): "Storm Junior" is no Storm.
@@ -448,6 +452,11 @@ export const applyCircleOps = (circle, ops, { date = "", skip = false, room = 0,
         if (standingOf(fields[key])) next.standing = standingOf(fields[key]);
         continue;
       }
+      // Words that say they are under 18, beside a birth date, are taken off by his own hand alone, on their page (ages.js childByCard).
+      if (base.born && CARD_WORDS.includes(key) && saysUnder(base[key]) && !saysUnder(fields[key])) {
+        refuse(`${base.name}: what their card says of an age under 18 is changed by you, on their page`);
+        continue;
+      }
       // "partner: none" (a break-up) takes it off.
       next[key] = key === "partner" && /^(none|nobody|no one|single|-)$/i.test(String(fields[key]).trim()) ? "" : fields[key];
     }
@@ -466,9 +475,9 @@ export const applyCircleOps = (circle, ops, { date = "", skip = false, room = 0,
     // (Somebody ageless is given no age by a line. One that says under 18 is written down all the same: nothing gets round that.)
     const noAge = isAgeless(base) && (ageOn(born, dateOf(date)) ?? 99) > 18;
     // (Nor is somebody marked a child made any older by one: only an age under 18 is taken, below.)
-    if (born && base.grown === "child" && (ageOn(born, dateOf(date)) ?? 99) >= 18) notes.push(`${base.name} is a child on their card, so that age was left out`);
+    if (born && base.grown === "child" && (ageOn(born, dateOf(date)) ?? 99) >= 18) refuse(`${base.name} is a child on their card, so that age was left out`);
     if (born && !base.born && !noAge && base.grown !== "child") next.born = bornFromAge(aged?.(next.name), dateOf(date)) || born;
-    else if (born && base.born && ageApart(born, base.born) > 1) notes.push(`${base.name}: how old they are is on their card already, and is changed there`);
+    else if (born && base.born && ageApart(born, base.born) > 1) refuse(`${base.name}: how old they are is on their card already, and is changed there`);
     // Where their family is from: his word or the Advisor's, and from a skip only where the card says nothing yet.
     if (oneLine(fields.origin, 60) && (!skip || !base.origin)) next.origin = fields.origin;
     // What they are to him now: its own field, or how things stand said in one of its words ("relationship: dating").
@@ -501,7 +510,7 @@ export const applyCircleOps = (circle, ops, { date = "", skip = false, room = 0,
     if (wanted.asked) places -= 1;
     notes.push(found ? `${found.name}${deed ? `: ${deed}` : " updated"}` : `${next.name} added`);
   }
-  return { circle: c, changed: JSON.stringify(c) !== JSON.stringify(normalizeCircle(circle)), notes };
+  return { circle: c, changed: JSON.stringify(c) !== JSON.stringify(normalizeCircle(circle)), notes, refused };
 };
 
 // The Advisor's reply: its [CIRCLE] lines filed and taken out. { world, changed, notes, reply }
@@ -509,7 +518,7 @@ export const fileCircleReply = (world, reply, { date = "", robot = null } = {}) 
   const ops = readCircleLines(reply, { tagged: true });
   if (!ops.length) return { world, changed: false, notes: [], reply: String(reply ?? "") };
   const applied = applyCircleOps(world?.circle, ops, { date, robot, friendly: statsAtWork(world).startsFriendly, aged: agedIn(world) });
-  return { world: applied.changed ? { ...world, circle: applied.circle } : world, changed: applied.changed, notes: applied.notes, reply: withoutCircleLines(reply) };
+  return { world: applied.changed ? { ...world, circle: applied.circle } : world, changed: applied.changed, notes: applied.notes, refused: applied.refused, reply: withoutCircleLines(reply) };
 };
 // A time skip's lines (its characterUpdates). { world, changed, notes }
 export const fileCircleSkipLines = (world, lines, { date = "", room = 0, robot = null } = {}) => {
