@@ -61,12 +61,28 @@ const NEW_UPDATES = [
     banners: [{
       title: "The scene screen, on one screen",
       items: [
-        "Everything fits without scrolling: the picture clear on top, the story and what you do on the left, the bars and five tabs on the right: Now, Positions, Powers, Her and You.",
+        "It all stands in one place now: the picture clear on top, the story and what you do on the left, the bars and five tabs on the right: Now, Positions, Powers, Her and You.",
         "The story writes down how old people are as they come into it, so you are asked far less often. Anyone under 18 stays out, and where an age isn't clear you are still asked.",
         "When the chat comes to a scene it offers it under the reply, with who and how old they are. Press Start, or Change to pick everything yourself.",
         "One End scene. Whether you both agreed throughout is now a tick on the page of the night's counts.",
         "The Grip works by its setting, for both of you, and only the powers that do something in a scene are shown there.",
         "While Three Lives is set to one of your lives, that is who you are that night.",
+      ],
+    }],
+  },
+  // SceneMaker/js/page/bring.js, move/glb.js, fit.js, own.js (docs/integration/own-moves/report.md).
+  {
+    id: "2026-12-your-own-moves",
+    kind: "minor",
+    date: "2026-12-27",
+    banners: [{
+      title: "Your own moves",
+      items: [
+        "In the scene editor, press Add a move, then Add one from a file, and pick a GLB with a move you made yourself.",
+        "Tick the moves you want from it, name them, and watch each one on your own people before you keep it.",
+        "They stay on a list of your own, for any scene, until you delete them. The files never leave your computer.",
+        "Feet that stand stay where they are, and clothes and hair move along as always.",
+        "One person does each move. In Meshy, download it as GLB with the Mixamo skeleton.",
       ],
     }],
   },
@@ -244,6 +260,9 @@ const NEW_UPDATES = [
         "Hats can be worn with every whole head now, Hazel and Sophie too: the cap, the beanie, the wide-brimmed hat, the flat cap and the fedora.",
         "Mix their features: under Whose head, choose whose eyes, nose, mouth and jaw a woman's whole head gets. All her own again takes it back.",
         "Make-up works on every whole head: the Make-up slider under Hair and skin paints lips, eyes and cheeks. It goes along when they blink and smile, and on a mixed face too.",
+        "Surprise me now makes a new woman out of the whole heads: one's face with another's eyes, nose, mouth or jaw, and other hair and skin. Press it again for another.",
+        "Glasses sit where they should on every face, men's and women's: on the nose, close to the eyes and over the ears. Sunglasses are dark on the whole heads now, and clear glass is clear.",
+        "Roll necks end below the chin on women with a whole head.",
       ],
     }],
   },
@@ -314,7 +333,7 @@ const NEW_UPDATES = [
     banners: [{
       title: "Clothes that hang like clothes",
       items: [
-        "Her T-shirt, shirt, blouse, jumper, camisole, pyjama top, dress and slip dress hang like real cloth now, with real folds. So do his T-shirt, hoodie, polo and shirts.",
+        "Her tops, skirt and dresses hang like real cloth now, with real folds: from her vest, blouse and hoodie to her long dress. So do his T-shirt, vest, polo, shirts, jumper and hoodie.",
         "When somebody sits down, their top lies across their lap, over whatever they wear below.",
         "A loose top stays neat under a jacket, and tucks in to a skirt or trousers.",
         "With her arms folded, you no longer see where her arm ends inside the sleeve.",
