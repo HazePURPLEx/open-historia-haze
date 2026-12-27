@@ -331,7 +331,7 @@ import { toldToFight } from "../../runtime/space/age/aloft.js";
 import { AWAY } from "../../runtime/space/age/dials.js";
 import { awayPage, beatsAtHome, homecomingBlock, readyForHome, withHome } from "../../runtime/space/age/homecoming.js";
 import { EARTH_WAITS, hearsHim, isEarthStopped } from "../../runtime/space/age/earthWaits.js";
-import { stoppedOf } from "../../runtime/space/age/stopped.js";
+import { goingHome, stoppedOf } from "../../runtime/space/age/stopped.js";
 import { splitNetLines } from "../../runtime/net/byChat.js";
 import { skipNetBlock } from "../../runtime/net/forAi.js";
 import { withNetOrders } from "../../runtime/net/kept.js";
@@ -23144,7 +23144,8 @@ const finishTimelineJump = async ({ context, signal, state }) => {
 };
 
 // The years he was away in space, worked out before anything is asked (runtime/space/age/homecoming.js): the page is let breathe, and told how far it is.
-const yearsAway = async (read, { phases, signal }) => {
+// (`fly`: he goes home first, where the way takes no time. Undo has him where he was.)
+const yearsAway = async (read, { phases, signal, fly = false }) => {
   const { since } = stoppedOf(read.world), days = Math.max(1, diffGameDays(since, read.game.gameDate));
   let said = "";
   const rest = async (day) => {
@@ -23153,7 +23154,10 @@ const yearsAway = async (read, { phases, signal }) => {
     await new Promise((resolve) => { setTimeout(resolve, 0); });
     throwIfAborted(signal, "Timeline jump cancelled.");
   };
-  return readyForHome(read, { beats: calendarBeats(), land: await warLandOf(read.world, read.game) }, { rest });
+  const { world, problem } = fly ? goingHome(read.world, normalizeString(read.game.gameDate)) : read;
+  if (problem) throw new Error(problem);
+  const { bundle, away } = await readyForHome({ ...read, world }, { beats: calendarBeats(), land: await warLandOf(read.world, read.game) }, { rest });
+  return { bundle, away: { ...away, world: read.world } };
 };
 
 // `cannedTurn`: whether a skip the AI could not write may land as the game's
@@ -23194,7 +23198,7 @@ export const simulateTimelineJump = async ({ days, mode = "jump", onEvents, onPr
   const stopped = stoppedOf(read.world);
   if (stopped && !home) throw new Error(EARTH_WAITS.skip);
   if (home && !stopped) throw new Error("The Earth isn't stopped.");
-  const { bundle, away } = home ? await yearsAway(read, { phases, signal }) : { bundle: read, away: null };
+  const { bundle, away } = home ? await yearsAway(read, { phases, signal, fly: home === "fly" }) : { bundle: read, away: null };
   assertPreparingCampaign();
   if (away) days = Math.min(365, Math.max(1, diffGameDays(away.from, away.to)));
   // Fractional days are allowed so sub-day skips (e.g. 6h = 0.25) work; the game

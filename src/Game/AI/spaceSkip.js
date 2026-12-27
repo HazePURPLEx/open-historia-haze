@@ -89,8 +89,8 @@ export const startTheEarth = async ({ fly = false, onProgress, onEvents, signal 
     if (bundle.stoppedShort) return bundle;
   }
   // No day has gone by: it was never stopped.
-  if (stoppedOf(bundle.world).since >= bundle.game.gameDate) return busy(async () => { await mutateWorldState((world) => withEarthGoing(world)); return { ...(await readGameStateBundle({ force: true })), justGoing: true }; });
-  return simulateTimelineJump({ home: true, onProgress, onEvents, signal });
+  if (stoppedOf(bundle.world).since >= bundle.game.gameDate) return busy(async () => { await mutateWorldState((world) => withEarthGoing(fly ? goingHome(world, bundle.game.gameDate).world : world)); return { ...(await readGameStateBundle({ force: true })), justGoing: true }; });
+  return simulateTimelineJump({ home: fly ? "fly" : true, onProgress, onEvents, signal });
 };
 
 // The day he stopped the Earth, as it was: whatever he did since, coming home as well, is taken back.

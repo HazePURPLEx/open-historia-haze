@@ -42,6 +42,8 @@ test("a skip of space ends when a colony has only some months left, and the next
   const [report] = reportsOf(at, done.world, { from: DAY, to: done.to }); assert.match(report.says, /^reports food for only /); assert.equal(report.bad, true);
   // He has seen it: the next one ends only when there is none left, and the one after that no more for the same thing.
   const next = settleSpaceOnly(done.world, ME, done.to, "2070-01-01"); assert.ok(next.to > done.to); assert.ok(runsShort(next.world, next.to).some(({ line, out }) => line === "people" && out));
+  // Once more when people begin to die of it, and then never again for that.
+  const third = settleSpaceOnly(next.world, ME, next.to, "2075-01-01"), [worst] = runsShort(third.world, third.to); assert.ok(third.to < "2075-01-01"); assert.equal(worst.dying, true); assert.match(shortSaid(worst), /people are dying$/);
 });
 test("round the Sun the Earth sends what is short, so nothing ends a skip there", () => {
   const at = world([colony("a", "Ares", "mars", 3000, TOWN)], { goods: { sun: { people: 100 } } }); assert.equal(settleSpaceOnly(at, ME, DAY, "2065-01-01").to, "2065-01-01");

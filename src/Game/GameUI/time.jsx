@@ -2153,7 +2153,7 @@ const TimelineHistoryPanel = ({
         if (!isOpen || archiveMode || live || (readingOn && !away) || !record?.id) return;
         listRef.current?.closest("[data-events-scroll]")?.scrollTo({ top: 0 });
     // eslint-disable-next-line react-hooks/exhaustive-deps -- once as the turn is opened, never as he reads its last event
-    }, [isOpen, archiveMode, record?.id, Boolean(away)]);
+    }, [isOpen, archiveMode, record?.id, Boolean(away) && !live]);
     const handledFocusRef = React.useRef(0);
     const [markedEventId, setMarkedEventId] = useState("");
     const focusId = focusRequest?.eventId || "";

@@ -59,7 +59,7 @@ const HEADS = [
 ];
 const biggest = (homes) => Math.max(-1, ...homes.map((one) => STAGES.indexOf(stageOf(one.people))));
 const besides = ({ was, now, built, found, share, had, key }) => [
-  regionIn(key) && share ? `${Math.round(share * 100)}% full${share > had ? `, ${Math.max(1, Math.round((share - had) * 100))} more in a hundred` : ""}` : "",
+  regionIn(key) && share >= 0.01 ? `${Math.round(share * 100)}% full${Math.round(had * 100) < Math.round(share * 100) ? `, from ${Math.round(had * 100)}%` : ""}` : "",
   now.people ? `${count(now.people)} people${was && now.people !== was.people ? `, ${count(Math.abs(now.people - was.people))} ${now.people > was.people ? "more" : "fewer"}` : ""}` : "",
   built ? `${number(built, "new district", "new districts")}` : "", found,
 ].filter(Boolean).map((one) => `${one.replace(/\.$/, "")}.`).map((one) => one[0].toUpperCase() + one.slice(1)).join(" ");
@@ -81,7 +81,7 @@ export const reportsOf = (before, after, { from = "", to = "", ofAge = [] } = {}
       dark: now.homes.some((one) => stageOf(one.people) !== STAGES[0] && powerOf(after, one, to) < 0.9), built: now.homes.reduce((sum, one) => sum + one.plots.filter(({ on }) => within(on)).length, 0),
     };
     const own = voices.reduce((said, voice) => said || voice(after, key, { was: before, from, to }), null), head = own || HEADS.reduce((said, one) => said || one(here), null); if (!head) return null;
-    return { key, name: nameOf(after, key), says: head.says, more: own ? own.more || "" : besides(here), ...(head.bad ? { bad: true } : {}), go: goTo(key), size: (head.bad ? 1e15 : 0) + now.people + (here.share || 0) * 1e12 };
+    return { key, name: nameOf(after, key), says: head.says, more: own ? own.more || "" : besides(here), ...(head.bad ? { bad: true } : {}), go: goTo(key), size: (head.bad ? (here.short.length ? 2e15 : 1e15) : 0) + now.people + (here.share || 0) * 1e12 };
   }).filter(Boolean).sort((a, b) => b.size - a.size);
   const kept = rows.slice(0, AWAY.reports).map(({ size: _size, ...row }) => row), rest = rows.slice(AWAY.reports), left = rest.length;
   return [...kept, ...(left ? [{ key: "", name: number(left, "other place", "other places"), says: rest.some(({ bad }) => bad) ? "report something wrong as well" : left === 1 ? "has nothing wrong" : "have nothing wrong", more: "", go: { level: 4 } }] : []), ...elsewhere(ofAge)];

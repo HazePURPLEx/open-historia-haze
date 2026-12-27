@@ -6,6 +6,7 @@ import { personOf } from "../../runtime/space/age/people.js";
 import { ageOf } from "../../runtime/space/age/record.js";
 import { stoppedOf } from "../../runtime/space/age/stopped.js";
 import { worldOf } from "../../runtime/space/age/whereHe.js";
+import { EarthStopped } from "./SpaceTime.jsx";
 import { daySaid } from "./spaceView.js";
 
 const STAYS = [["7", "A week"], ["30", "A month"], ["open", "Until I say"], ["lives", "I live there now"]];
@@ -70,6 +71,6 @@ export function WhereYouAre({ world, when, said, only = null }) {
 }
 // Both, for a world round another star: where he is, while he is on it, or the way there.
 export const YouThere = ({ place, world, when, said }) => <>
-  {worldOf(world, ageOf(world).him?.at, when.date) === place && <WhereYouAre world={world} when={when} said={said} />}
+  {worldOf(world, ageOf(world).him?.at, when.date) === place && <><WhereYouAre world={world} when={when} said={said} /><EarthStopped brief world={world} date={when.date} /></>}
   <GoYourself key={place} place={place} world={world} when={when} said={said} />
 </>;

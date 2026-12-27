@@ -12,6 +12,7 @@ import { goTo } from "./window/trail.js";
 import { openCharacterTab } from "./characterTabs.js";
 import { goToNet } from "../PoliticalMap/store.js";
 import { openSpace } from "../Space/openSpace.js";
+import { Reports } from "../Space/Reports.jsx";
 
 // (What draws a world or a colony is only fetched where a skip has one to show.)
 const HappenedPicture = lazy(() => import("../Space/HappenedPicture.jsx"));
@@ -31,9 +32,6 @@ const PAGES = Object.freeze({
 const homeOf = (world) => String(world?.person?.home ?? "").trim();
 const lead = (system, home) => { const page = PAGES[system]; if (page.map) { goToNet(); return; } if (page.space) { openSpace(); return; } if (!goTo(page.screen === "power" ? { ...page, place: home } : page)) openCharacterTab(page.tab); };
 
-// A report's own place on the map of space (runtime/space/age/reports.js `go`).
-const goThere = ({ page, place = "", star, region, level }) => openSpace(page === "research" ? { tree: true } : page === "countries" ? { others: true } : region ? { level: 4, region } : star ? { level: 2, star } : place ? { place } : { level });
-const Reports = ({ reports }) => <ul className="oh-reports">{reports.map((one) => <li key={`${one.key}${one.name}`} data-bad={one.bad ? "" : undefined}><button type="button" className="oh-tap-row" onClick={() => goThere(one.go || {})}><span data-no-translate><b>{one.name}</b> {one.says}.</span>{one.more && <em data-no-translate>{one.more}</em>}</button></li>)}</ul>;
 const daysOf = (world) => (world?.whatChanged?.to ? `${world.whatChanged.from} ${world.whatChanged.to}` : "");
 
 const WhatChanged = ({ parts }) => {

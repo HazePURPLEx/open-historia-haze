@@ -6,7 +6,9 @@ import { himOn } from "../../runtime/space/age/him.js";
 import { runsShort, shortSaid } from "../../runtime/space/age/runsShort.js";
 import { cantStop, goingHome, stepsAhead, stoppedOf } from "../../runtime/space/age/stopped.js";
 import { choicesOf } from "../../runtime/space/age/waits.js";
+import { whatChangedOn } from "../../runtime/whatChanged.js";
 import { openSpace } from "./openSpace.js";
+import { Reports } from "./Reports.jsx";
 import { pressSpaceTime } from "./spaceTimePress.js";
 import { daySaid } from "./spaceView.js";
 
@@ -16,7 +18,7 @@ const ways = (world, date) => {
   const now = stoppedOf(world);
   if (!now) return null;
   const up = himOn(world, date), { due, problem = "" } = up ? goingHome(world, date) : { due: date };
-  return { since: now.since, up: Boolean(up), skips: stepsAhead(world, date), home: up && !problem ? due : "", asks: choicesOf(world).open.some((one) => one.stops), short: runsShort(world, date) };
+  return { since: now.since, up: Boolean(up), skips: stepsAhead(world, date), home: up && !problem ? due : "", asks: choicesOf(world).open.some((one) => one.stops), short: runsShort(world, date), reports: whatChangedOn(world, date).find((one) => one.reports)?.reports || [] };
 };
 
 const NODE = { background: "var(--oh-ui-overlay-card, rgba(255,255,255,0.05))", border: "1px solid var(--oh-ui-line, rgba(255,255,255,0.18))", borderRadius: "10px", color: "white", cursor: "pointer", padding: "0.38rem 0.6rem", textAlign: "center", width: "12.5rem" };
@@ -46,7 +48,8 @@ export default function SpaceTime({ world, date, left = "", busy = false, press 
 }
 
 // On the Space screen, beside where he is.
-export function EarthStopped({ world, date }) {
+// `brief`: on a world's own card, without the reports of all the others.
+export function EarthStopped({ world, date, brief = false }) {
   const [busy, setBusy] = useState(""), [error, setError] = useState(""), now = ways(world, date), can = !now && !cantStop(world, date);
   if (!now && !can) return null;
   const go = async (press, name) => { setBusy(name); setError(""); const problem = await pressSpaceTime({ ...press, from: "space" }).catch((caught) => String(caught?.message || caught)); setBusy(""); setError(problem || ""); };
@@ -58,11 +61,12 @@ export function EarthStopped({ world, date }) {
     </>}
     {now && <>
       <p>Since {daySaid(now.since)}. Today up here is {daySaid(date)}.</p>
-      {now.short.slice(0, 2).map((one) => <p key={one.key} className="oh-space-no">{shortSaid(one)}.</p>)}
+      {now.short.slice(0, 2).map((one) => <button type="button" className="oh-win-row oh-runs-short" key={one.key} onClick={() => openSpace({ level: 2, star: one.stars[0] })}><span>{shortSaid(one)}.</span><b aria-hidden="true">›</b></button>)}
       {now.up && now.skips.map((one, step) => <button type="button" className="oh-win-row" key={one.to} disabled={Boolean(busy)} onClick={() => void go({ what: "skip", step }, one.to)}><span>{lengthSaid(one)}</span><em>{busy === one.to ? "On the way there" : daySaid(one.to)}</em></button>)}
       {now.home && <button type="button" className="oh-space-go" disabled={Boolean(busy)} onClick={() => void go({ what: "home" }, "home")}>{now.home > date ? `Go home, there on ${daySaid(now.home)}` : "Go home"}</button>}
       <button type="button" className="oh-win-quiet" disabled={Boolean(busy)} onClick={() => void go({ what: "here" }, "here")}>{now.up ? "Start the Earth from here" : "Start the Earth again"}</button>
     </>}
+    {!brief && now?.reports.length > 0 && <><small>Reports</small><Reports reports={now.reports} /></>}
     {error && <p role="alert" className="oh-space-no">{error}</p>}
   </article>;
 }
