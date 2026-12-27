@@ -24,7 +24,9 @@ import { runnerOf, runnerSaid } from "./people.js";
 import { withColony, withKind, withPeople } from "./colony.js";
 import { ageOf, newAgeId, told, withAge, withAgeOn } from "./record.js";
 import { withHimAboard } from "./him.js";
+import { NOVA } from "./novaWorld.js";
 import { bestEngine, colonyAt, ENGINE_FINDS, placeOf, roadOn, starOf, whereSaid } from "./roads.js";
+import { vaultSince } from "./vault.js";
 import { withSeen } from "./starMap.js";
 
 export { fleetAt, fleetNamed, fleetsOf, fleetsOver, howMany, ORDERS, SHIP_KEYS, SHIPS, soldiersEach } from "./aloft.js";
@@ -167,8 +169,8 @@ const withMoved = (world, day, ids = null, change = (fleet) => fleet) => {
 };
 
 // --- The yards ------------------------------------------------------------------------------------------------------------------------------------------
-// Where he can build ships on a day: the dock over the Earth, and each colony with a Shipyard. [{ at, name }].
-export const yardsOf = (world, date) => [...(knows(world, "Orbital Dock", date) ? [{ at: "earth", name: "The dock over the Earth" }] : []), ...ageOf(world).colonies.filter((one) => list(one.plots).some((plot) => plot?.what === "shipyard" && plot.on && plot.on <= date)).map((one) => ({ at: one.id, name: one.name }))];
+// Where he can build ships on a day: the dock over the Earth, each colony with a Shipyard, and the capital (nova.js). [{ at, name }].
+export const yardsOf = (world, date) => [...(knows(world, "Orbital Dock", date) ? [{ at: "earth", name: "The dock over the Earth" }] : []), ...ageOf(world).colonies.filter((one) => one.place === ageOf(world).capital?.place || list(one.plots).some((plot) => plot?.what === "shipyard" && plot.on && plot.on <= date)).map((one) => ({ at: one.id, name: one.name }))];
 const atOnce = (world, date) => (knows(world, "World Factories", date) ? 10 : 1);
 // The day all of an order is finished, with those before it in its line.
 export const yardDone = (world, id, date) => {
@@ -231,7 +233,7 @@ export const withOrder = (world, player, id, { do: what = "", from = "earth", to
   if (kind.needs && !fleet.ships[kind.needs]) return { world, problem: `There is no ${SHIPS[kind.needs].label} in it.` };
   if (kind.tech && !knows(world, kind.tech, date)) return { world, problem: `You need the ${kind.tech} first: a ship has to come down through the air.` };
   const target = kind.to === "country" ? clean(to) : kind.to ? to : "earth", goal = kind.to === "country" || !kind.to ? "earth" : placeOf(world, to), start = kind.round ? placeOf(world, from) : "";
-  if (!target || !goal) return { world, problem: kind.to === "country" ? "Choose which country." : "Choose where." };
+  if (!target || !goal || [goal, start].some((one) => one === NOVA && !vaultSince(world, date))) return { world, problem: kind.to === "country" ? "Choose which country." : "Choose where." };
   if (kind.round && (!start || start === goal)) return { world, problem: "Choose two different places." };
   if (what === "carry" && !colonyAt(world, to) && !starOf(goal)) return { world, problem: "You have no colony there yet." };
   if (what === "trade" && ![start, goal].every((place) => tradePlaces(world, date).some((key) => placeOf(world, key) === place))) return { world, problem: "Nobody of yours is there to trade with yet." };

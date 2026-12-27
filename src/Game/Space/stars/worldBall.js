@@ -13,9 +13,9 @@ const mapsOf = (key, later) => { const had = maps.get(key); if (had?.ready) retu
 
 // { size, data } as globes.js ballOf gives it, or null for no such world. `bars`: 0 to 100.
 export const worldBall = (place, bars, r, later = () => {}, sun = [-0.7, 0.4, 0.62]) => {
-  const world = placeAt(place); if (!world?.skin) return null;
-  if (world.kind === "giant") return ballOf(plainOf(world.globe), r, { sun, spin: world.n * 0.17, lean: -12, air: AIR[world.globe] });
-  const now = barsNow(bars), made = mapsOf(world.skin, later), id = `${place}:${bars.map(Math.round).join()}`;
-  if (made && !worn.has(id)) { if (worn.size > 60) worn.delete(worn.keys().next().value); worn.set(id, worldSkin(made, world.skin, now, W, H)); }
-  return ballOf(made ? worn.get(id) : plainOf(world.skin), r, { sun, spin: world.n * 0.17, lean: -12, air: rimOf(now) });
+  const ball = placeAt(place); if (!ball?.skin) return null;
+  if (ball.kind === "giant") return ballOf(plainOf(ball.globe), r, { sun, spin: ball.n * 0.17, lean: -12, air: AIR[ball.globe] });
+  const now = barsNow(bars), made = mapsOf(ball.skin, later), id = `${place}:${bars.map(Math.round).join()}`;
+  if (made && !worn.has(id)) { if (worn.size > 60) worn.delete(worn.keys().next().value); worn.set(id, worldSkin(made, ball.skin, now, W, H)); }
+  return ballOf(made ? worn.get(id) : plainOf(ball.skin), r, { sun, spin: ball.n * 0.17, lean: -12, air: rimOf(now) });
 };
