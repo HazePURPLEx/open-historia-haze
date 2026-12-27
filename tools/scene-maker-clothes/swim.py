@@ -136,7 +136,7 @@ def cord(s,X,F_,y,long=.07,part=1):
 def swimshorts(who):
     s=fit(who); wy=lambda s:s.waisty-.018
     def sew(s,w,wy): w.seams(.0007,.0016); d,a=w.edge('waist'); b=1-sm(.034,.036,d); w.h+=b*(.0010+.0008*np.sin(2*np.pi*a/.0085+1.2*np.sin(a/.03))); w.sh-=ridge(d,.035,.0018)*.14; w.hem('cuff',.020,light=-.05); slant(w,s,wy,.118,.20,.17); return w.done()
-    return lower(who,'swimshorts',(.018,.024,.024),.009,.015,.85,.72,wy,lambda s,V,wy:leg_folds(s,V,wy,.0032,.0,.0,.0,seed=21),sew=sew,fabric='crepe',parts=lambda s,X,F_,y:cord(s,X,F_,y-.026,.075),target=6000,size=512,meta=dict(rough=.70,trim='#e9e5dc'),detail=.3)
+    return lower(who,'swimshorts',(.018,.024,.024),.009,.015,.85,.72,wy,lambda s,V,wy:leg_folds(s,V,wy,.0032,.0,.0,.0,seed=21),sew=sew,fabric='crepe',parts=lambda s,X,F_,y:cord(s,X,F_,y-.026,.075),target=6000,size=512,meta=dict(rough=.70,trim='#e9e5dc'),detail=.3,apart=.009)
 def rashvest(who):
     s=fit(who)
     def sew(s,w): w.seams(.0004,.0014); w.stitch(w.seam,w.y,.0030,-.07); w.stitch(w.seam,w.y,.0058,-.07); w.hem('hem',.016,rows=2,light=-.05); w.hem('cuff',.012,rows=2,light=-.05); w.rib('neck',.022,.004,.0002,.0009); return w.done()

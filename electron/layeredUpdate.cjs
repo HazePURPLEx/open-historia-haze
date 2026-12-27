@@ -17,6 +17,20 @@ const { uiWord } = require("./uiWords.cjs");
 const READING_SHARE = 0.25;
 const DOWNLOAD_SHARE = 0.35;
 
+// Whether `version` is newer than `running`. Release versions are three whole
+// numbers, 0.0.N; anything else is compared for a difference only.
+const isNewerVersion = (version, running) => {
+  const numbers = (text) => (/^\d+(?:\.\d+)*$/.test(text) ? text.split(".").map(Number) : null);
+  const left = numbers(String(version ?? ""));
+  const right = numbers(String(running ?? ""));
+  if (!left || !right) return String(version ?? "") !== String(running ?? "");
+  for (let index = 0; index < Math.max(left.length, right.length); index += 1) {
+    const step = (left[index] ?? 0) - (right[index] ?? 0);
+    if (step) return step > 0;
+  }
+  return false;
+};
+
 const createLayeredUpdater = ({
   installer = null,
   payload = null,
@@ -62,8 +76,9 @@ const createLayeredUpdater = ({
     if (!result.isUpdateAvailable) return nothing(result.updateInfo ?? {});
     // The installed files are older than the running ones after an update made
     // of chunks, so the installer's feed offers the release this app is already
-    // on. That is not an update.
-    if (runningVersion && String(result.updateInfo?.version ?? "") === String(runningVersion)) return nothing(result.updateInfo);
+    // on, or, where the feed is a stale copy, one from before it. Neither is an
+    // update.
+    if (runningVersion && !isNewerVersion(result.updateInfo?.version, runningVersion)) return nothing(result.updateInfo);
     mode = "installer";
     events.emit("update-available", result.updateInfo ?? {});
     return result;
@@ -81,8 +96,12 @@ const createLayeredUpdater = ({
           events.emit("update-available", info);
           return { isUpdateAvailable: true, updateInfo: info };
         }
-        if (answer.state === "none") return nothing();
-        log("info", `this update comes by the installer: ${answer.reason}`);
+        // No newer chunks is not yet "no newer version": a release whose chunks
+        // could not be published (their release holds 1,000 files) has only its
+        // installer, and an app that stopped here said it was up to date
+        // (version 0.0.13 of the test app, 2026-12-27). The installer's feed is
+        // a few hundred bytes more.
+        if (answer.state !== "none") log("info", `this update comes by the installer: ${answer.reason}`);
       } catch (error) {
         log("warn", `the update's chunks could not be looked up (${error?.message || error}); asking the installer's feed`);
       }
@@ -143,4 +162,4 @@ const createLayeredUpdater = ({
   };
 };
 
-module.exports = { createLayeredUpdater };
+module.exports = { createLayeredUpdater, isNewerVersion };
