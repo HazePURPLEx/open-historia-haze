@@ -4,11 +4,14 @@
 //          rocket on, a level at a time
 //   above   his ships over a country: press what they do there, and it is seen
 //   colonies  a colony from above, as its own page draws it: press a size and it is that big
+//   green  Mars from space, drawn as its own page draws it: press how far it has got and it turns to that
 //   fleets  his ships between the Earth and Mars, and how fast they are with each engine: press one and they go at its pace
 // With Reduce motion the way is there at once. Flat shapes only: nothing is a gradient, nothing purple.
 import React, { useEffect, useMemo, useState } from "react";
 
 import { techNamed, TREE, wayTo } from "../../../../runtime/space/age/tree.js";
+import { usePlayed } from "../../../Space/usePlayed.js";
+import { WorldView } from "../../../Space/world/WorldView.jsx";
 import { GroundFlat } from "../../../Space/ground/GroundFlat.jsx";
 import { HALF, LEVELS, ROADS, SPOTS } from "../../../Space/treeSpots.js";
 import { FeatureCards, Plate, Reveal, noticeDate, useNarrow, useStill } from "../updateKit.jsx";
@@ -123,7 +126,24 @@ const ColoniesPage = ({ narrow }) => {
   );
 };
 
-const PAGES = { tree: TreePage, fleets: FleetsPage, above: AbovePage, colonies: ColoniesPage };
+const WAYS = [{ name: "Today", bars: MARS, says: "Red dust, and air too thin to breathe." }, { name: "Thin air", bars: { air: 0.24, warmth: 0.46, water: 0.18, life: 0.08 }, says: "Frost, and building there costs a quarter less." }, { name: "First rain", bars: { air: 0.5, warmth: 0.68, water: 0.45, life: 0.28 }, says: "The first sea. You name it." }, { name: "Green", bars: { air: 0.76, warmth: 0.86, water: 0.72, life: 0.64 }, says: "Twice the room for people." }, { name: "A second Earth", bars: { air: 0.98, warmth: 0.98, water: 0.95, life: 0.96 }, says: "Nobody needs a dome, and it costs nothing to keep." }];
+const NOBODY = [];
+const GreenPage = ({ narrow }) => {
+  const [name, setName] = useState("Green"), one = WAYS.find((each) => each.name === name), [ready, setReady] = useState(false), { shown } = usePlayed("notice", one.bars, MARS, ready);
+  return (
+    <div style={{ alignItems: "center", display: "grid", gap: narrow ? "1rem" : "1.8rem", gridTemplateColumns: narrow ? "minmax(0, 1fr)" : "minmax(0, 1.35fr) minmax(0, 1fr)" }}>
+      <div style={{ borderRadius: "12px", height: narrow ? "17rem" : "clamp(15rem, 44vh, 27rem)", overflow: "hidden", position: "relative" }}><WorldView bars={shown} inPage label="Mars from space" mirrors={name !== "Today"} onReady={() => setReady(true)} place="mars" towns={NOBODY} /></div>
+      <div style={{ display: "grid", gap: narrow ? "0.8rem" : "1.1rem" }}>
+        <div aria-label="How far it has got" role="group" style={{ display: "flex", flexWrap: "wrap", gap: "0.45rem" }}>
+          {WAYS.map((each) => <button aria-pressed={name === each.name} key={each.name} onClick={() => setName(each.name)} style={{ background: name === each.name ? AGE_GOLD : "transparent", border: `1px solid ${name === each.name ? AGE_GOLD : AGE_LINE}`, borderRadius: "999px", color: name === each.name ? AGE_NIGHT : AGE_PALE, cursor: "pointer", font: "700 0.9rem Figtree, system-ui, sans-serif", minHeight: "2.4rem", padding: "0.3rem 1rem" }} type="button">{each.name}</button>)}
+        </div>
+        <p style={{ color: AGE_PALE, fontSize: "0.95rem", lineHeight: 1.45, margin: 0 }}><b style={{ color: AGE_GOLD }}>{one.name}.</b> {one.says}</p>
+      </div>
+    </div>
+  );
+};
+
+const PAGES = { tree: TreePage, fleets: FleetsPage, above: AbovePage, colonies: ColoniesPage, green: GreenPage };
 export default function SpaceAge({ banner, update }) {
   const still = useStill(), narrow = useNarrow(820), Page = PAGES[banner.scene] || TreePage;
   return (

@@ -17,7 +17,7 @@ import { placeSaid } from "../places.js";
 import { KEEP, KEEP_FAR, knows, lift, makes, pay, priceOf, two, VISITORS, VISITORS_FAR, wayOf, WAYS_UP, waysTo } from "../program.js";
 import { canCarry, readyToCarry, withCarried, seedsOf } from "./carry.js";
 import { DISTRICT_KEYS, DISTRICTS, districtOf } from "./districts.js";
-import { barsOf, giftsOf } from "./green.js";
+import { giftsAt } from "./green.js";
 import { shipsAt } from "./fleets.js";
 import { runnerOf, whoCanRun } from "./people.js";
 import { besidePlot, isPlot, plotsWithin, standsOn } from "./plots.js";
@@ -46,12 +46,12 @@ export const wouldDo = (colony, at, what, date) => {
 // (What he has found counts from the first of the month after, so that the money of a month is one sum however a skip is cut.)
 const month1 = (date) => `${date.slice(0, -2)}01`;
 const ROOM_AT_FIRST = 6, MOST_HEADS = 200;
-export const roomOf = (world, colony, date) => { const gifts = giftsOf(barsOf(world, colony.place, date)); return Math.floor((ROOM_AT_FIRST + doesOf(colony, "homes", date) * stageOf(colony.people).homes) * gifts.room); };
+export const roomOf = (world, colony, date) => { const gifts = giftsAt(world, colony.place, date); return Math.floor((ROOM_AT_FIRST + doesOf(colony, "homes", date) * stageOf(colony.people).homes) * gifts.room); };
 // Heads as money counts them: each of the first two hundred, and ever less for each after that, because a city does things together.
 const heads = (people) => (people <= MOST_HEADS ? people : MOST_HEADS * (people / MOST_HEADS) ** 0.25);
 // Pounds a month: { makes, costs }.
 export const moneyOf = (world, colony, date) => {
-  const on = month1(date), has = (name) => knows(world, name, on), gifts = giftsOf(barsOf(world, colony.place, date)), all = (what) => doesOf(colony, what, date), works = all("works");
+  const on = month1(date), has = (name) => knows(world, name, on), gifts = giftsAt(world, colony.place, date), all = (what) => doesOf(colony, what, date), works = all("works");
   const orbital = has("Orbital Works") ? 2 : 1, made = (works + all("mine") * 0.6) * heads(colony.people) * 6e4 * orbital + all("park") * (VISITORS[colony.place] || VISITORS_FAR) * (heads(colony.people) > MOST_HEADS ? heads(colony.people) / MOST_HEADS : 1);
   // (A Works pays for the six who run it. From an outpost on, what is needed is made there and not flown up.)
   const plants = [...standing(colony, date).values()].filter((one) => one.what === "works").length, keep = stageOf(colony.people).key === "camp" ? WAYS_UP[wayOf(world, on)].keep : 1;
@@ -64,7 +64,7 @@ export const growthOf = (world, colony, date) => {
   return { born: colony.people * (2.5 + Math.min(2.5, farms)), come: colony.people * Math.min(150, 20 + 25 * parks) + 2000 * parks };
 };
 // How many plots there are to build on: by what it has grown to, and past the first seven only under Domes (or where nobody needs one).
-export const plotsOf = (world, colony, date) => { const stage = stageOf(colony.people); return plotsWithin(stage.rings > 1 && !knows(world, "Domes", date) && !giftsOf(barsOf(world, colony.place, date)).open ? 1 : stage.rings); };
+export const plotsOf = (world, colony, date) => { const stage = stageOf(colony.people); return plotsWithin(stage.rings > 1 && !knows(world, "Domes", date) && !giftsAt(world, colony.place, date).open ? 1 : stage.rings); };
 export const freePlots = (world, colony, date) => { const taken = new Set(colony.plots.map((one) => one.at)); return Array.from({ length: plotsOf(world, colony, date) }, (_, at) => at).filter((at) => !taken.has(at)); };
 // Everything the page shows of one on a day.
 export const colonyOn = (world, colony, date) => {
@@ -80,7 +80,7 @@ export const withKind = (world, what, date) => coloniesOf(world, date).map((one)
 // --- Building --------------------------------------------------------------------------------------------------------------------------------------
 const PRICE = Object.freeze({ homes: 15e6, farm: 10e6, water: 12e6, power: 12e6, mine: 15e6, works: 20e6, lab: 10e6, shipyard: 30e6, port: 20e6, garrison: 20e6, park: 25e6, air: 20e6 });
 export const priceOfDistrict = (world, colony, what, date) => {
-  const stage = stageOf(colony.people), gifts = giftsOf(barsOf(world, colony.place, date)), mines = doesOf(colony, "mine", date);
+  const stage = stageOf(colony.people), gifts = giftsAt(world, colony.place, date), mines = doesOf(colony, "mine", date);
   return two((PRICE[what] * stage.price * makes(world) * (knows(world, "Moon Mines", date) ? 2 / 3 : 1) * gifts.build) / (1 + 0.15 * mines) + (stage.key === "camp" ? lift(world, colony.place, 1, date) : 0));
 };
 // The day one begun on a day is ready. A camp's comes from the Earth, on the next ship; from an outpost on it is made there. With a Builder at that world
@@ -115,7 +115,7 @@ export const withoutNext = (world, id, at, when) => ({ world: withRow(world, id,
 const LIKES = Object.freeze({ homes: 5, works: 3, farm: 2, park: 2, mine: 1.5, power: 1.5, lab: 1, water: 1, air: 1, garrison: 0.5, shipyard: 0.5, port: 0.5 }), FIRST = ["homes", "works", "farm", "water", "park"];
 export const chooses = (world, colony, date) => {
   const free = freePlots(world, colony, date).filter((at) => !colony.next.some((one) => one.at === at)); if (!free.length) return null;
-  const gifts = giftsOf(barsOf(world, colony.place, date)), has = Object.fromEntries(DISTRICT_KEYS.map((key) => [key, colony.plots.filter((one) => one.what === key).length])), later = { ...colony, plots: colony.plots.map((one) => ({ ...one, on: date })) };
+  const gifts = giftsAt(world, colony.place, date), has = Object.fromEntries(DISTRICT_KEYS.map((key) => [key, colony.plots.filter((one) => one.what === key).length])), later = { ...colony, plots: colony.plots.map((one) => ({ ...one, on: date })) };
   const skip = (key) => (key === "water" && gifts.water) || (key === "air" && gifts.free), full = colony.people >= roomOf(world, later, date) * 0.6, likes = (key) => LIKES[key] * (colony.calling && CALLINGS[colony.calling].what === key ? 4 : 1);
   const needs = full && has.homes < colony.plots.length * 0.6 + 1, lacks = FIRST.find((key) => !has[key] && !skip(key));
   const what = needs ? "homes" : lacks || DISTRICT_KEYS.filter((key) => !skip(key)).reduce((best, key) => ((has[key] + 1) / likes(key) < (has[best] + 1) / likes(best) ? key : best));
