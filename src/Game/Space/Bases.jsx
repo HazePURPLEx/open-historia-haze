@@ -7,6 +7,7 @@ import { keepOf, monthOn, needsFor, priceOf, siteOf, supplyOf, waysTo, withAdded
 import { coloniesOf, colonyBy, colonyOn } from "../../runtime/space/age/colony.js";
 import { districtOf } from "../../runtime/space/age/districts.js";
 import { landAt, landSaid, landWhere } from "../../runtime/space/age/lands.js";
+import { peopleSaid as manyPeople } from "./colonySaid.js";
 import { freeLands, homesOn, standsIn } from "../../runtime/space/age/settled.js";
 import { GOODS } from "../../runtime/space/age/spots.js";
 import { spaceBodyOf } from "../../runtime/markerFamily.js";
@@ -34,15 +35,14 @@ export function YoursHere({ place, world, player, when, go }) {
   const homes = homesOn(world, place).filter((one) => one.land), run = new Set(normalizeSpace(world?.hisSpace).bases.map((one) => one.marker).filter(Boolean)), story = storySpace(world, player).map(({ marker }) => ({ id: clean(marker.id) || clean(marker.name), name: marker.name, land: landOfMarker(place, marker), at: spaceBodyOf(marker) })).filter((one) => one.at === place && one.land && !run.has(one.id));
   if (!homes.length && !story.length) return null;
   const row = (one, says, to) => <button type="button" className="oh-win-row" key={one.id} onClick={() => go(to)}><span data-no-translate="">{one.name}<i>{landAt(place, one.land).name}</i></span><em>{says}</em></button>;
-  return <article><small>Yours here</small>{homes.sort((a, b) => b.people - a.people).map((one) => row(one, one.left ? "They rule themselves" : one.since > when.date ? <>There on <span data-no-translate="">{daySaid(one.since)}</span></> : peopleCount(one.people), one.colony ? { colony: one.id } : { spot: one.land }))}{story.map((one) => row(one, "Nobody runs it", { spot: one.land }))}</article>;
+  return <article><small>Yours here</small>{homes.sort((a, b) => b.people - a.people).map((one) => row(one, one.left ? "They rule themselves" : one.since > when.date ? <>There on <span data-no-translate="">{daySaid(one.since)}</span></> : manyPeople(one.people), one.colony ? { colony: one.id } : { spot: one.land }))}{story.map((one) => row(one, "Nobody runs it", { spot: one.land }))}</article>;
 }
-const peopleCount = (n) => (n === 1 ? "1 person" : `${n.toLocaleString("en-GB")} people`);
 function ColonyRow({ colony, world, date, onOpen }) {
-  const now = colonyOn(world, colony, date);
+  const now = colonyOn(world, colony, date), size = Math.max(now.size, now.built);
   return <article>
     <small>{now.stage.name}</small><h3 data-no-translate="">{colony.name}</h3>
-    <div className="oh-space-line"><span>Living there</span><b>{peopleCount(colony.people)}</b></div>
-    <div className="oh-space-line"><span>Districts</span><b>{now.built} of {Math.max(now.size, now.built)}</b></div>
+    <div className="oh-space-line"><span>Living there</span><b>{manyPeople(colony.people)}</b></div>
+    <div className="oh-space-line"><span>Districts</span><b>{now.built} of {size}</b></div>
     <div className="oh-space-line"><span>Makes</span><b>{moneySaid(now.made)} a month</b></div>
     <button type="button" className="oh-space-go" onClick={onOpen}>Go down to it</button>
   </article>;
