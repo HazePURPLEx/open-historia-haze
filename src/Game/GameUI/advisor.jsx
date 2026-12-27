@@ -3124,6 +3124,7 @@ const AdvisorPanel = ({ isAdvisorOpen, mapRef, onClose, width, onResize, onResiz
             <div className="oh-advisor-commands" data-all="" role="group" aria-label="Who to become">
             <div>
                 {identities.map((name) => (
+                    // i18n-ignore: a typed command, read by the game.
                     <button key={name} type="button" className="oh-advisor-command" disabled={recipientLocked} data-no-translate
                         onClick={() => { putCommand(`AS > ${name}`); setIdentities(null); }}>
                         {name}

@@ -35,7 +35,7 @@ export const WORKS = Object.freeze({
   body: { label: "Your body", does: "You heal faster, and training does more for you." },
   mind: { label: "Your mind", does: "Your research goes faster." },
   social: { label: "Other people", does: "Your name, charm, influence and connections rise faster." },
-  money: { label: "Your companies", does: "They cost less to run and grow faster." },
+  money: { label: "Your companies", does: "Your companies cost less to run and grow faster." },
   craft: { label: "Making things", does: "The Workshop builds faster, your factories make more for less, and your robots fight better." },
   shadow: { label: "Staying hidden", does: "Suspicion rises more slowly and falls faster." },
   vault: { label: "Your soldiers", does: "All your own soldiers and robots fight and hold better." },
