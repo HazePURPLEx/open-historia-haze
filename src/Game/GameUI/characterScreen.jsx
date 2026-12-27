@@ -10,7 +10,7 @@
 
 import React, { useMemo, useState } from "react";
 import { HOME_KINDS, homeKindOf, nextHome } from "../../runtime/homeRise.js";
-import { addGameDays, diffGameDays, formatGameDateReadable } from "../../runtime/gameDates.js";
+import { formatGameDateReadable } from "../../runtime/gameDates.js";
 import { ageNow, hasStopped } from "../../runtime/ages.js";
 import { powerIsOff, monthsBehind, nextBirthday, normalizeCharacter, powerReadiness, withoutCharacterRecord, withCharacterRecord, withPropertyEdit } from "../../runtime/character.js";
 import { workersOf } from "../../runtime/workers.js";
@@ -25,9 +25,11 @@ import { Link } from "./window/Link.jsx";
 import { normalizePerson } from "../../runtime/person.js";
 import { buildsOf, fadingStats, normalizeSchedule, upThere } from "../../runtime/schedule.js";
 import { hasYourStats, isYourBar } from "../../runtime/yourStats.js";
+import { monthMove } from "../../runtime/recap.js";
 import { withThe } from "../../runtime/withThe.js";
 import { FacePick, OwnFaceOr } from "./people/FacePhoto.jsx";
 import { OnForm, YourBars } from "./YourBars.jsx";
+import { FromResearch } from "../Space/WorthNow.jsx";
 
 
 // The screen's own classes: its layout, and the narrow one for a phone.
@@ -84,12 +86,6 @@ export const moneyWith = (cur = {}) => (value, { signed = false, pence = false }
   const sign = number < 0 ? "−" : signed && number > 0 ? "+" : "";
   return `${sign}${cur.prefix || ""}${plain}${cur.suffix || ""}`;
 };
-// How his Fortune moved over the 30 days to `date`, by the ledger.
-const monthMove = (ledger, date) => {
-  const from = addGameDays(date, -30);
-  if (!from) return 0;
-  return ledger.filter((line) => line.date && diffGameDays(from, line.date) > 0 && diffGameDays(line.date, date) >= 0).reduce((sum, line) => sum + (Number(line.amount) || 0), 0);
-};
 
 // --- Who he is ----------------------------------------------------------------------------------
 // The top of his Overview, as the page of anybody he knows begins (people/PersonPage.jsx): till 2026-12-24 the head of the whole screen.
@@ -97,11 +93,12 @@ export const CharacterHeader = ({ name, sheet, person, home, date, fortune, fmt,
   const record = normalizePerson(person);
   const age = ageNow(sheet, date);
   const counts = record.stats.filter((stat) => stat.kind === "number" && !/fortune/i.test(stat.key));
-  const moved = monthMove(sheet.ledger, date);
+  const skipSaid = useRuntimeState("world", (world) => { const last = world?.schedule?.recaps?.at?.(-1); return last ? `${last.from}|${last.to}` : ""; }), [from, to] = skipSaid.split("|");
+  const { moved, since } = monthMove(sheet.ledger, date, { from, to });
   // (Up in space, that is where he is; and where he lives, once he has said so: Space/Him.jsx.)
   const up = useRuntimeState("world", (world) => { const there = upThere(world, date); return there?.lives ? `home: ${there.where}` : ""; }), now = useRuntimeState("world", (world) => { const there = upThere(world, date); return there && !there.lives ? `now: ${there.where}` : ""; });
   const who = [age !== null ? `${age}` : "", sheet.born ? `born ${formatGameDateReadable(sheet.born)}` : "", up || (home ? `lives in ${withThe(home)}` : ""), now].filter(Boolean).join(" · ");
-  const money = <><em>Fortune</em><b data-no-translate>{fortune === undefined ? "—" : fmt(fortune)}</b>{moved !== 0 && <em data-no-translate data-down={moved < 0 ? "" : undefined}>{fmt(moved, { signed: true })} this month</em>}{sheet.cash > 0 && <em data-no-translate>{fmt(sheet.cash)} in cash</em>}</>;
+  const money = <><em>Fortune</em><b data-no-translate>{fortune === undefined ? "—" : fmt(fortune)}</b>{moved !== 0 && <em data-no-translate data-down={moved < 0 ? "" : undefined}>{since ? `${fmt(moved, { signed: true })} since ${formatGameDateReadable(since)}` : `${fmt(moved, { signed: true })} this month`}</em>}{sheet.cash > 0 && <em data-no-translate>{fmt(sheet.cash)} in cash</em>}</>;
   return (
     <header className="ohc-card oh-person-hero oh-sheet-hero">
       {/* (Pressed, he puts a photo of himself there, as he does on anybody else's page.) */}
@@ -494,6 +491,7 @@ export const PropertiesTab = ({ sheet, locked, busy, write, fmt, RecordForm, for
         <Figure label="Rent in a year" value={fmt(rentIn)} tone={rentIn ? GREEN : INK} />
         <Figure label="Mortgages a year" value={fmt(mortgages)} tone={mortgages ? RED : INK} />
       </div>
+      <FromResearch of={["rent"]} />
       {behind.map((item) => (
         <div key={item.id} style={{ color: RED, fontSize: "0.9rem", marginBottom: "0.5rem" }}>
           <span data-no-translate>{item.name}</span>: {`${monthsBehind(item)} month${monthsBehind(item) === 1 ? "" : "s"} behind on its mortgage`}

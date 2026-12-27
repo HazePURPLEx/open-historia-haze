@@ -3,13 +3,14 @@ import assert from "node:assert/strict";
 import test from "node:test";
 import { fortuneOf } from "../../character.js";
 import { addGameDays } from "../../gameDates.js";
-import { gripOf } from "../../grip.js";
+import { gripOf, STEPS as GRIP_STEPS } from "../../grip.js";
 import { undoRecordChange, withRecordChange } from "../../recordChanges.js";
 import { yourStatRows } from "../../yourStats.js";
 import { settleSpace } from "../program.js";
 import { freightersLanding, needsFromSpace, partsFromSpace, touchesEarth } from "./aloft.js";
 import { EARTH_DIALS } from "./dials.js";
 import { fleetsOf, withOrder } from "./fleets.js";
+import { BACKS_AT } from "./backers.js";
 import { FOR_EARTH } from "./forEarth.js";
 import { landOfPort, portOf } from "./port.js";
 import { portPart, withPort } from "./portBuilt.js";
@@ -59,4 +60,8 @@ test("each of the Earth's maps says one thing to do for space from the first day
   const his = { ...up, net: { countries: [{ name: "United States", held: { military: "siphon" }, coming: [], notice: 0, caught: null }] } }; assert.equal(ask(his, "net").done, true); assert.match(ask(his, "net").words, /17% faster/);
   assert.match(ask(first, "political", [{ country: "Peru", say: 50, may: true, back: null }]).words, /^Peru would back you/); assert.match(ask(first, "political", [{ country: "Peru", say: 50, may: true, back: { sends: "people", since: DAY } }]).words, /^Peru backs you\.$/);
   assert.match(ask(ok(withPort(world(), ME, LISBON, when)), "atlas").words, /will land at your port, Lisbon, Portugal\.$/);
+});
+
+test("what it takes to be backed is called on the maps as it is on the Power screen", () => {
+  assert.equal(GRIP_STEPS.find(({ title }) => title === "Insider").at, BACKS_AT); assert.match(FOR_EARTH.political({ world: { person: {}, hisSpace: {} }, player: ME, date: DAY, home: "France", near: () => [] }).words, new RegExp(`an Insider there, with a grip of ${BACKS_AT}:`));
 });

@@ -13,7 +13,7 @@ import { useRuntimeState } from "../../runtime/useRuntimeState.js";
 import { mutateWorldState } from "../../runtime/gameState.js";
 import { withRecordChange } from "../../runtime/recordChanges.js";
 import {
-  withAiStaff, EARNING_STAGES, GROWING_STAGES, ABOUT_MOST, SITE_FULL, SITE_FUNDS, isClientWork, isPlace, askedPrice, fairPrice, priceOver, reachOf, usualOf, MARKETING_LEVELS, MOMENTUMS, VENTURE_KINDS, VENTURE_STAGES, boostOf, churnOf, marketingOf, staffNeeded, STAFF_SHORT_GROWTH, staffCover, businessTrade, capacityOf, expectedMonthly, monthlyIncome, ownerOf, payerOf, routinesOf, shareOf, venturesOwners, normalizeVentures, rateOf, unitOf, withoutRelease, withoutVenture, beforeLaunch, withLaunch, withPlannedRelease, withVenture, withKnown, withSupplier,
+  wagesOf, withAiStaff, EARNING_STAGES, GROWING_STAGES, ABOUT_MOST, SITE_FULL, SITE_FUNDS, isClientWork, isPlace, askedPrice, fairPrice, priceOver, reachOf, usualOf, MARKETING_LEVELS, MOMENTUMS, VENTURE_KINDS, VENTURE_STAGES, boostOf, churnOf, marketingOf, staffNeeded, STAFF_SHORT_GROWTH, staffCover, businessTrade, capacityOf, expectedMonthly, monthlyIncome, ownerOf, payerOf, routinesOf, shareOf, venturesOwners, normalizeVentures, rateOf, unitOf, withoutRelease, withoutVenture, beforeLaunch, withLaunch, withPlannedRelease, withVenture, withKnown, withSupplier,
 } from "../../runtime/ventures.js";
 import { RELEASE_SIZES, SIZE_DAYS, TIERS_MOST, USUAL_TIERS, VERDICTS, buzzWord, sizeLabels, tierUsers } from "../../runtime/ventureTiers.js";
 import { addGameDays, diffGameDays, formatGameDateReadable, isGameDate } from "../../runtime/gameDates.js";
@@ -26,6 +26,7 @@ import { BasedAt, selectPremises } from "./companyAccount.jsx";
 import { VentureAbroad } from "./ventureAbroad.jsx";
 import { VentureChoices, VentureSentence } from "./ventureStanding.jsx";
 import { VentureRival } from "./ventureNext.jsx";
+import { wornIdentity } from "../../runtime/character.js";
 import { withFirmBought } from "../../runtime/firmsForSale.js";
 import { polityDisplayName } from "../../runtime/polityNames.js";
 import { withOpenIn, withoutOpenIn } from "../../runtime/ventureAbroad.js";
@@ -89,6 +90,8 @@ const Trend = ({ history }) => {
 const OWNER_WORD = { identity: "Held under your identity", joint: "Yours together with them", other: "Theirs" };
 // Its figures: its audience, what it grows by a month on its own as it is, what a month brings at this size and where
 // it goes, its staff, and the last time skip line by line.
+// What its manager did, as it is kept (ventures.js managerSaid), with its one sum of money shown as money.
+const managerMoney = (said, fmt) => said.replace(/\bmarketing (-?[\d,.]+) a week \(/, (kept, sum) => { const amount = Number(sum.replaceAll(",", "")); return Number.isFinite(amount) ? `marketing ${fmt(amount)} a week (` : kept; });
 const VentureFigures = ({ venture: saved, fmt, owners, manager, routines, held, above = [] }) => {
   // As his AIs stand now, not at the last time skip.
   const venture = withAiStaff(saved, routines);
@@ -138,6 +141,7 @@ const VentureFigures = ({ venture: saved, fmt, owners, manager, routines, held, 
             last.opened ? `new locations −${fmt(last.opened)}` : "",
             last.spent - last.wages - (last.rent || 0) - (last.opened || 0) > 0.5 ? `costs −${fmt(last.spent - last.wages - (last.rent || 0) - (last.opened || 0))}` : "",
           ].filter(Boolean).map((part) => ` · ${part}`).join("")}
+          {last.opened > 0 && Number.isFinite(last.revenue - last.spent) && <div style={{ color: "#f4f1ea" }}>{`Without the new locations it made ${fmt(last.revenue - last.spent + last.opened, { signed: true })}.`}</div>}
         </div>
       )}
       {/* (Not again where the page has it above, under what it needs from him.) */}
@@ -149,12 +153,14 @@ const VentureFigures = ({ venture: saved, fmt, owners, manager, routines, held, 
       {full && client && <div style={{ ...soft, color: "#86efac" }}>{venture.auto ? `Its people are fully booked: ${manager} hires as it grows.` : `Its people are fully booked. Take on staff, or hand it to ${manager}, to win more clients.`}</div>}
       {(place || client) && priceOver(venture) > 1.05 && <div style={{ ...soft, color: "#fdba74" }}>It charges more than people think it is worth, so it wins fewer and loses more. Better quality lets it charge more.</div>}
       {(place || client) && venture.known !== "cheap" && EARNING_STAGES.includes(venture.stage) && fairPrice(venture) > askedPrice(venture) * 1.15 && <div style={soft}>{`At this quality it could charge up to ${fmt(fairPrice(venture), { pence: fairPrice(venture) < 100 })} without losing anyone (now ${fmt(askedPrice(venture), { pence: askedPrice(venture) < 100 })}).`}</div>}
-      {last?.auto && <div style={{ ...soft, color: "#93c5fd" }} data-no-translate>{last.auto}</div>}
+      {last?.auto && <div style={{ ...soft, color: "#93c5fd" }} data-no-translate>{managerMoney(last.auto, fmt)}</div>}
       {marketingOf(venture) !== "none" && <div style={soft}>{`Marketing: ${MARKETING_LEVELS[marketingOf(venture)].label}${!venture.marketing && venture.auto ? ` (${manager}'s choice)` : ""} · ${fmt(week.promo)} a week`}{venture.promo ? <> · <span data-no-translate>{venture.promo}</span></> : ""}</div>}
       {marketingOf(venture) === "none" && venture.promo && <div style={soft}>Running: <span data-no-translate>{venture.promo}</span> · no marketing behind it</div>}
       <BasedAt name={venture.name} premisesSaid={premisesSaid} style={soft} />
       {venture.owner && <div style={soft}>{payer.company ? "Owned by your company" : OWNER_WORD[owner] || "Owned by"}: <span data-no-translate>{venture.owner}</span>{share < 1 ? ` · your share ${Math.round(share * 100)}%` : ""}{payer.company && !venture.cash ? " · its money goes into and out of the company's business account" : owner === "identity" ? (venture.cash ? " · its money goes to that identity's pocket, in cash" : " · its money goes to that identity's account") : ""}</div>}
       {owner === "other" && last && share < 1 && <div style={soft}>{`At the last count it made ${fmt(last.revenue - last.spent, { signed: true })} in all; theirs to keep but for your share.`}</div>}
+      {/* (Its staff are paid from the day they start, however long he is away.) */}
+      {beforeLaunch(venture) && Number(venture.staff) > 0 && wagesOf(venture, 30.4) > 0 && <div style={{ ...soft, color: "#fdba74" }}>{`Its staff cost ${fmt(wagesOf(venture, 30.4) * boost.costs)} a month until it opens.`}</div>}
       {venture.sale > 0 && !EARNING_STAGES.includes(venture.stage) && <div style={soft}>Nothing is sold until it launches.</div>}
       {/* Bills its payer could not cover last time (ventures.js owed), and those who leave a month (churnOf). */}
       {venture.owed > 0 && <div style={{ ...soft, color: "#f28b82" }}>{`Unpaid bills: ${fmt(venture.owed)}. Until they are paid its staff walk out and its quality and momentum fall. Put money in the account that pays for it.`}</div>}
@@ -456,7 +462,7 @@ const Part = ({ title, at = 9, children }) => <section className="ohc-card" aria
 export const NewVenture = ({ desk, fmt, onDone }) => (
   <>
       <div style={{ ...soft, marginBottom: "0.4rem" }}>Your channels, games, apps, podcasts, music, books, shops and businesses. Once out, each grows by itself and pays whoever owns it. Your work, your staff and what you release make it grow faster, and it never fades for want of them.</div>
-    <VentureForm initial={{ started: desk.date }} others={desk.ventures.filter((one) => one.stage !== "closed").map((one) => one.name)} fmt={fmt} busy={desk.busy} owners={desk.owners} manager={desk.manager} onSave={async (values) => { if (await desk.save(values)) onDone(String(values.name).trim()); }} onCancel={() => onDone("")} />
+    <VentureForm initial={{ started: desk.date, owner: wornIdentity(desk.world?.character)?.name || "" }} others={desk.ventures.filter((one) => one.stage !== "closed").map((one) => one.name)} fmt={fmt} busy={desk.busy} owners={desk.owners} manager={desk.manager} onSave={async (values) => { if (await desk.save(values)) onDone(String(values.name).trim()); }} onCancel={() => onDone("")} />
   </>
 );
 export const VentureEdit = ({ desk, venture, fmt, onDone }) => {

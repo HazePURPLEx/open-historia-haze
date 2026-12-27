@@ -16,6 +16,7 @@ import { countriesFromSpace, freightersLanding, fromSpaceSaid } from "./aloft.js
 import { BACKS_AT } from "./backers.js";
 import { portOf } from "./port.js";
 import { portSaid, priceOfPort } from "./portBuilt.js";
+import { holdsOf, price } from "./priced.js";
 import { theCountry } from "./programmes.js";
 
 const percent = (times) => Math.round((times - 1) * 100), many = (count, one) => `${count.toLocaleString("en-GB")} ${one}${count === 1 ? "" : "s"}`;
@@ -25,11 +26,11 @@ const POLITICAL = ({ world, date, near, home }) => {
   // (And what he gives back: whom his power, metal and medicine reach.)
   const lifted = back.length ? countriesFromSpace(world, date).filter((one) => fromSpaceSaid(world, one, date)).length : 0, given = lifted ? ` What you send down from space helps ${lifted === 1 ? "one country" : `${lifted} countries`}.` : "";
   if (back.length) return { done: true, words: `${back.length === 1 ? `${theCountry(back[0].country)} backs you.` : `${back.length} countries back you.`}${given}`, go: { map: "political", country: back[0].country } };
-  return { done: false, words: `Countries send you people or factories once your grip there is ${BACKS_AT}.${next ? ` You are nearest to it in ${withThe(next.country)}, with ${next.say}.` : ""}`, go: { map: "political", country: next?.country || home } };
+  return { done: false, words: `Countries send you people or factories once you are an Insider there, with a grip of ${BACKS_AT}: firms of yours, your own people in its government and what it needs of you all count.${next ? ` You are nearest to it in ${withThe(next.country)}, with ${next.say}.` : ""}`, go: { map: "political", country: next?.country || home } };
 };
-const ATLAS = ({ world }) => {
+const ATLAS = ({ world, player }) => {
   const port = portOf(world), lands = port ? freightersLanding(world) : 0;
-  if (!port) return { done: false, words: `Choose where your Freighters will land goods from space. A port costs £${priceOfPort() / 1e6}m, and the country it is in comes to need you.`, go: { map: "atlas", port: true } };
+  if (!port) return { done: false, words: `Choose where your Freighters will land goods from space: the country your port is in comes to need you. ${price(holdsOf(world, player), priceOfPort())}`, go: { map: "atlas", port: true } };
   return { done: true, words: `${lands ? `${many(lands, "Freighter")} land${lands === 1 ? "s" : ""}` : "Freighters that trade with the Earth will land"} at your port, ${portSaid(world)}.`, go: { map: "atlas", at: { lng: port.lng, lat: port.lat } } };
 };
 // (Whose designs do most for him: the best army's, of those that are guarded for what they know.)

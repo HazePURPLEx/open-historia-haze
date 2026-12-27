@@ -482,6 +482,8 @@ const normalizeLedgerLine = (raw) => {
   return { date: dateOf(raw.date), text: said, amount: Number.isFinite(sum) ? cents(sum) : 0, ...(Number.isFinite(cash) && cash ? { cash: cents(cash) } : {}),
     // What one of his identities took in, and which (its id), for "Your week" (recap.js): never his own, and none of it moved his Fortune.
     ...(Number(raw.theirs) > 0 && oneLine(raw.of, 60) ? { theirs: cents(Number(raw.theirs)), of: oneLine(raw.of, 60) } : {}),
+    // (And what one paid out: a business of that man's, its wages and its new places.)
+    ...(Number(raw.gave) > 0 && oneLine(raw.of, 60) ? { gave: cents(Number(raw.gave)), of: oneLine(raw.of, 60) } : {}),
     // (A whole month of long ago in one line: tidyLife.js.)
     ...(/^\d{4}-\d{2}$/.test(String(raw.month ?? "")) ? { month: raw.month } : {}) };
 };
@@ -693,6 +695,13 @@ export const wornIdentity = (character) => {
   const c = normalizeCharacter(character);
   return c.wearing ? c.identities.find((identity) => identity.id === c.wearing && identity.status !== "burned") || null : null;
 };
+// Whose a business he buys or starts now is ("The Emperor pays and owns it", HazePURPLEx, 2026-12-27): whoever is named, himself where that is
+// him ("him": ""), and where nobody is, the identity he is wearing, whose bank then pays.
+const HIMSELF = /^(him|himself|he|his|his own|me|myself|mine|the player)$/i;
+export const businessOwner = (character, owner = "") => {
+  const said = String(owner ?? "").trim();
+  return HIMSELF.test(said) ? "" : said && !/^(none|-)$/i.test(said) ? said : wornIdentity(character)?.name || "";
+};
 // The identity a record is held by (its heldBy names one of his), or null: then it is the identity's, not his.
 export const holderOf = (character, record) => {
   const held = oneLine(record?.heldBy, 100);
@@ -722,7 +731,7 @@ const withIdentityMoney = (c, name, delta, line) => {
   const moved = cents(after - identity.fortune);
   if (!moved) return { character: c, moved: 0 };
   const identities = c.identities.map((entry) => (entry === identity ? { ...entry, fortune: after } : entry));
-  return { character: withLedger({ ...c, identities }, { date: line.date, text: `${identity.name}: ${line.text}`, amount: 0, ...(moved > 0 && !line.own ? { theirs: moved, of: identity.id } : {}) }), moved };
+  return { character: withLedger({ ...c, identities }, { date: line.date, text: `${identity.name}: ${line.text}`, amount: 0, ...(moved > 0 && !line.own ? { theirs: moved, of: identity.id } : moved < 0 && !line.own ? { gave: cents(-moved), of: identity.id } : {}) }), moved };
 };
 // A company of his by its name, its ending however written ("Ltd", "Limited"): one keeping its own account.
 const firmOf = (value) => fold(value).replace(/[.,]/g, "").replace(/\b(limited|ltd|plc|inc|llc|co)\b/g, "").replace(/\s+/g, " ").trim();
@@ -2548,7 +2557,7 @@ export const wearingBlock = (character) => {
     (() => {
       const c = normalizeCharacter(character);
       const gear = identityHoldings(c, identity).possessions;
-      return `As ${identity.name} he has ${money(identity.fortune)} in that man's bank and ${money(identity.cash)} in cash on him${gear.length ? `, and ${identity.name}'s gear: ${gear.map((item) => `${item.name}${item.wearing ? " (wearing)" : ""}`).join(", ")}` : ""}. What he buys, spends and earns now is ${identity.name}'s: write its lines with no held by (or held by: ${identity.name}), and held by: him only for his own.`;
+      return `As ${identity.name} he has ${money(identity.fortune)} in that man's bank and ${money(identity.cash)} in cash on him${gear.length ? `, and ${identity.name}'s gear: ${gear.map((item) => `${item.name}${item.wearing ? " (wearing)" : ""}`).join(", ")}` : ""}. What he buys, starts, spends and earns now is ${identity.name}'s: give its lines no held by or owner (or ${identity.name}), and him only for his own.`;
     })(),
   ].join("\n");
 };

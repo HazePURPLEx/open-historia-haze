@@ -8,6 +8,8 @@ import { barsAt, goodAt, LINES } from "../../runtime/space/age/lines.js";
 import { starNamed } from "../../runtime/space/age/stars.js";
 
 const loads = (many) => Math.round(many).toLocaleString("en-GB");
+// Both to the tenth where either is small, so that "1 of 1" is never short of something.
+const ofNeed = (made, need) => (Math.min(made || need, need) < 10 && Math.max(made, need) < 100 ? [made, need].map((many) => many.toLocaleString("en-GB", { maximumFractionDigits: 1 })) : [loads(made), loads(need)]).join(" of ");
 // `place`: where the store is that the place lives on.
 export function Lines({ world, date, at, place = at }) {
   const rows = barsAt(world, at, date); if (!rows) return null;
@@ -19,7 +21,7 @@ export function Lines({ world, date, at, place = at }) {
     met = new Set([...brought, ...sent, ...spared]), short = lacks.filter((one) => !met.has(one) && (!covered(one.key) || store[one.key] < one.need - one.made)), stored = lacks.filter((one) => !met.has(one)), names = (all) => all.map(({ key }) => goodOf(key).toLowerCase()).join(", ");
   return <article className="oh-lines">
     <small>What it makes, of what it needs in a month</small>
-    {rows.map(({ key, name, made, need }) => <div key={key} data-short={made < need ? "" : undefined}><b>{name}</b><span>{goodOf(key)}</span><em>{`${loads(made)} of ${loads(need)}`}</em><i><i style={{ width: `${need ? Math.min(100, (made / need) * 100) : 100}%` }} /></i></div>)}
+    {rows.map(({ key, name, made, need }) => <div key={key} data-short={made < need ? "" : undefined}><b>{name}</b><span>{goodOf(key)}</span><em>{ofNeed(made, need)}</em><i><i style={{ width: `${need ? Math.min(100, (made / need) * 100) : 100}%` }} /></i></div>)}
     {sent.length > 0 && <p>{sent.length === lacks.length ? "The Earth sends what is missing, and you pay for it." : `The Earth sends ${names(sent)}, and you pay for it.`}</p>}
     {spared.length > 0 && <p>{`Your other worlds send ${names(spared)}.`}</p>}
     {short.length > 0 ? <p data-no="">{`There isn't enough: ${names(short)}.${short.some(({ key }) => key === "people") ? " Without food, people leave." : ""}`}</p>

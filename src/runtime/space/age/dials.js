@@ -133,6 +133,25 @@ export const PIRATE_DIALS = Object.freeze({
   // many more; a load is what the region brings him in so many months; their base is found after so many loads taken; and it is one of so many that are fullest.
   far: Object.freeze({ regions: 3, every: 36, more: 24, months: 1, taken: 1, of: 5 }),
 });
+// The great works (works.js).
+export const WORK_DIALS = Object.freeze({
+  // What each step of them takes: so many regions of his and so many works finished before it opens; so many years of what space brings him, as it stands on
+  // the day he begins one; and so many months to build.
+  steps: Object.freeze([
+    { regions: 7, works: 0, years: 1, months: 48 }, { regions: 10, works: 2, years: 2, months: 60 }, { regions: 16, works: 5, years: 3, months: 72 },
+    { regions: 28, works: 8, years: 3, months: 96 }, { regions: 40, works: 10, years: 3, months: 144 },
+  ].map(Object.freeze)),
+  // What a year of space counts for at the least, in pounds.
+  least: 1e11,
+  // What each does, where that is a number. How many times the room, what it makes and what it needs a colony has with the Ring round its star.
+  ring: 10,
+  // The Library finishes one thing each New Year; one of the steps past the end of a line no more than once in so many years.
+  stepsEvery: 3,
+  // The Mother Yard begins a colony every so many years, with so many people.
+  yard: Object.freeze({ every: 2, people: 20000 }),
+  // How much more of each word of gains.js: how fast regions fill (the Cradle), what the galaxy brings and how much countries need him (the House).
+  gains: Object.freeze({ cradle: Object.freeze({ fills: 0.25 }), house: Object.freeze({ galaxy: 0.25, needed: 0.25 }) }),
+});
 export const SURPRISE_DIALS = Object.freeze({
   // His oldest colony is so many months old before the first; at least so many months lie between two; and from then on one month in so many brings one.
   first: 24, apart: 10, chance: 4,
@@ -187,6 +206,8 @@ export const GOVERNOR_DIALS = Object.freeze({
   each: 50000, apart: 180, go: 500, price: 1.5e8,
   // How many days before the same thing is asked again after a no. How many months of store a star may have left before a route is opened, and how many of one line it may have.
   again: 730, soon: 6, routes: 3,
+  // How many others have to be on Automatic, all of them, for a new one to start so.
+  usual: 3,
   // A bright idea: about one in so many months, whoever has it, and how much further it brings what is being researched, in hundredths.
   ideas: 14, idea: 3,
 });
@@ -272,13 +293,15 @@ export const RESEARCH = Object.freeze({
   // What each technology does: 0.1 is a tenth more (or less, for what a thing costs). What each word means is in gains.js.
   does: Object.freeze({
     "Gene Reading": { healing: 0.1 }, "Grown Organs": { healing: 0.15 }, "Quick Mending": { recovery: 0.2 }, "No More Ageing": {}, "Stronger Bodies": { training: 0.2, hospitals: 0.25 }, "Perfect Health": { healing: 0.25, lasting: 0.1 },
-    "Better Batteries": { costs: 0.01 }, "Power Roofs": { rent: 0.05 }, "Small Reactors": { power: 0.25 }, "Star in a Bottle": { making: 0.05, costs: 0.02 }, "Power Through the Air": { sunPower: 0.15 }, "Endless Power": { costs: 0.03, power: 0.25 },
+    "Better Batteries": { costs: 0.02 }, "Power Roofs": { rent: 0.08 }, "Small Reactors": { power: 0.25 }, "Star in a Bottle": { making: 0.05, costs: 0.02 }, "Power Through the Air": { sunPower: 0.15 }, "Endless Power": { costs: 0.03, power: 0.25 },
     "Helping Hands": { making: 0.04 }, "Thinking Machines": { learning: 0.04 }, "Robot Builders": { workshop: 0.15 }, "Dark Factories": { making: 0.08 }, "Machines That Learn": { robots: 0.15 }, "Machines That Mend Themselves": { costs: 0.03, parts: 0.1 },
     "Better Seeds": { food: 0.25 }, "Tower Farms": { growth: 0.02 }, "Green Deserts": { rent: 0.05 }, "Clean Water Everywhere": { hospitals: 0.15, food: 0.15 }, "New Islands": { rent: 0.08 }, "Food From Air": { food: 0.5, colonyKeep: 0.05 },
     "Strong Glass": { homes: 0.25 }, "Light Steel": { parts: 0.05 }, "Soft Armour": { guardsHold: 0.1, holding: 0.05 }, "Printed Houses": { rent: 0.05, roads: 0.25 }, "Living Metal": { workshop: 0.1, robots: 0.05 }, "Sky Cable": { aloft: 0.05 },
-    "Moon Bricks": { aloft: 0.03 }, "Old Martian Water": { colonyKeep: 0.03 }, "Cloud Ships of Venus": { green: 0.05 }, "The Heart of Mercury": { colonyMoney: 0.03 }, "The Salt of Ceres": { parts: 0.05, making: 0.03 }, "Life Under the Ice": { healing: 0.15 }, "Titan's Seas": { shipKeep: 0.05 }, "Cold Thinking": { learning: 0.05 }, "The Dead Star": { soldiers: 0.05, holding: 0.05 }, "The Middle of Everything": { tree: 0.1 },
+    "Moon Bricks": { aloft: 0.05 }, "Old Martian Water": { colonyKeep: 0.05 }, "Cloud Ships of Venus": { green: 0.05 }, "The Heart of Mercury": { colonyMoney: 0.03 }, "The Salt of Ceres": { parts: 0.05, making: 0.03 }, "Life Under the Ice": { healing: 0.15 }, "Titan's Seas": { shipKeep: 0.05 }, "Cold Thinking": { learning: 0.05 }, "The Dead Star": { soldiers: 0.05, holding: 0.05 }, "The Middle of Everything": { tree: 0.1 },
     "Town Charters": { come: 0.05 }, "Shared Money": { trade: 0.05 }, "Open Courts": { colonyKeep: 0.03 }, "Free Harbours": { trade: 0.05 }, "Far Schools": { learning: 0.03 }, "Common Guard": { holding: 0.05 }, "Citizens of Space": { come: 0.1 }, "One Law": { colonyMoney: 0.05 }, "The Great Council": { needed: 0.25 }, "A Thousand Peoples": { galaxy: 0.05 },
   }),
+  // The same for those of space's first technologies that do it beside what their own words say, or instead (techs.js has the words).
+  alsoDoes: Object.freeze({ "Turning Cities": Object.freeze({ come: 0.1 }) }),
   // The steps after a line's last technology, which never end. How many days the first takes at plain pace with standard money, how few it can take; and how
   // much longer each one after it takes, of what the first did (0.1: the eleventh twice as long). What they cost is in `late`.
   step: Object.freeze({ days: 20000, least: 400, more: 0.1 }),
@@ -320,5 +343,5 @@ export const TOLD = Object.freeze({
   factions: true, // the factions: up to 440 characters more in the line of facts, and up to 480 and one order more in the galaxy Advisor's chat
   offices: false, // coming home after a year or more: whose terms ran out, and the votes abroad nobody has told of (homecoming.js; the words and sizes: everything-at-once.md)
   waits: false, // coming home with Actions still queued: that they are for the next skip, 88 characters more, and only then (homecoming.js)
-  together: false, // that whoever he texts or calls is up there with him: 28 characters more, and only then (together.js)
+  together: true, // that whoever he texts or calls is up there with him: 28 characters more, and only then (together.js)
 });

@@ -22,7 +22,7 @@ import { musicSceneOf, noteGameDrawn, reopensDrawnGame, setMusicScene } from "..
 import { followScenarioMusic } from "../../runtime/scenarioMusic.js";
 import { useScenarioLanguagePack } from "../../runtime/useScenarioLanguagePack.js";
 import { useWarRoom } from "../Map/warRoomStore.js";
-import { DISCORD_URL, GITHUB_URL, REDDIT_URL } from "../../runtime/communityLinks.js";
+import { DISCORD_URL, GITHUB_URL, REDDIT_URL, REPORT_BUG_URL } from "../../runtime/communityLinks.js";
 import { useCountryDisplayName } from "../../runtime/polityNames.js";
 import { DateWidget } from "./time";
 import { Other } from "./other";
@@ -1168,12 +1168,13 @@ const Main = ({
           discordUrl={DISCORD_URL}
           redditUrl={REDDIT_URL}
           githubUrl={GITHUB_URL}
-          reportBugUrl="https://github.com/Open-Historia/open-historia/issues/new"
+          reportBugUrl={REPORT_BUG_URL}
           context={{
             gameName: activeGame?.name || "",
             scenarioName: runtimeScenario?.name || "",
             countryName: activeCountryName || activeGame?.country || "",
-            date: activeGame?.currentDate || "",
+            // (As it is now: the library's own entry is not refreshed every turn, and stayed a skip behind.)
+            date: liveGameDate || activeGame?.currentDate || "",
           }}
           initialSection={settingsInitialSection}
           scope={settingsScope}

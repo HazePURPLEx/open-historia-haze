@@ -753,10 +753,24 @@ export const expectingOf = (world, date, { mother = "" } = {}) => {
         arrived: life.hour && life.grams ? `${hourSaid(life.hour)}, ${weightSaid(life.grams)}` : "", paid: life.paid || 0,
         lives: died ? "" : place === "you" ? "With you" : them && by && !late ? `With ${gone ? by : `${first(child.mother)} and ${by}`}` : gone ? "" : `With ${first(child.mother)}`,
         knows: isKept(child, place) && !died ? (life.knows ? "Knows you are the father" : "Does not know you are the father") : "",
-        mayName: !child.name && !them, stands: place === "you" || died ? [] : standsSaid(world, h, child), choices: child.born && !died && !gone ? choicesOf(h, child, date, world) : [],
+        // (A name can still be changed in the first year, as the line that tells him she has chosen one says.)
+        mayName: !child.name && !them, mayRename: Boolean(child.name) && !them && !died && age === 0, stands: place === "you" || died ? [] : standsSaid(world, h, child), choices: child.born && !died && !gone ? choicesOf(h, child, date, world) : [],
       };
     }),
   };
+};
+// Who lives with him: those his home lists (`residents`), then each child under 18 kept as with him, and its mother where she is
+// his wife. A baby is told as with him the day it is born, whether or not anybody wrote it down at his home. [name], as shown.
+export const livingWith = (world, date, residents = []) => {
+  const names = new Map(list(residents).map((name) => [foldName(name), name]));
+  const add = (name) => { if (name && !names.has(foldName(name))) names.set(foldName(name), name); };
+  const wives = normalizeHousehold(world?.household).brides;
+  for (const child of expectingOf(world, date).children) {
+    if (child.lives !== "With you" || !(child.age < GROWN)) continue;
+    if (!isDead(world, child.mother) && wives.some((wife) => same(wife.name, child.mother))) add(child.mother);
+    add(child.name || `${child.mother}'s child`);
+  }
+  return [...names.values()];
 };
 // What of his family falls in the `days` from `today`, for the phone's Calendar: [{ date, title, sub }].
 // i18n-ignore: with the names of his family in them, shown as they are.

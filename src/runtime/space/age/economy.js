@@ -23,6 +23,7 @@ import { roadOn } from "./roads.js";
 import { coloniesOf, doesOf, stageOf, STAGES, standing, wideOf } from "./standing.js";
 import { regionOfStar, starNamed, starOf } from "./stars.js";
 import { growsAt, leftWith, sendsAt } from "./theirs.js";
+import { inReach, worksSaid } from "./workDone.js";
 
 const SUN = "sun", month1 = (date) => `${date.slice(0, -2)}01`, near = (value) => Math.round(value * 10) / 10;
 const sizeOf = (colony) => STAGES.indexOf(stageOf(colony.people));
@@ -60,7 +61,7 @@ const firstStar = (world) => { const { colonies } = ageOf(world); if (!starsSinc
 let lately = { world: null, date: "", of: [] };
 const goesBy = (world, date) => {
   if (lately.world === world && lately.date === date) return lately.of;
-  const { posts, factions, worlds, regions, tree } = ageOf(world), on = month1(date), star = firstStar(world), now = [date, posts, factions, worlds, on, regions, tree.found, tree.steps, world?.science, Boolean(star) && star <= on], { of: had } = lately;
+  const { posts, factions, worlds, regions, tree } = ageOf(world), on = month1(date), star = firstStar(world), now = [date, posts, factions, worlds, on, regions, tree.found, tree.steps, world?.science, Boolean(star) && star <= on, worksSaid(world, on)], { of: had } = lately;
   lately = { world, date, of: had.length && now.every((one, n) => one === had[n]) ? had : now }; return lately.of;
 };
 export const flowOf = (world, colony, date, lines = LINES) => {
@@ -77,6 +78,9 @@ const flowNow = (world, colony, date, lines) => {
     // (Light counts for the Sun's power alone. From fusion on it is the same everywhere, and never less than the light gives.)
     const good = line.stays ? Math.max(rich[line.key] ?? 1, stage ? better : 0) : (rich[line.key] ?? 1) * better * (green ? DIALS.green[line.key] ?? 1 : 1);
     const made = each * wideOf(colony) * ((line.stays ? DIALS.ownPower : 0) + does * good * ledBy(world, colony.place, line.key)), need = each * wideOf(colony) * (DIALS.needs[line.key]?.[size] ?? 0) * (line.stays && aiAt(world, colony.place) ? 1 + GOVERNOR_DIALS.aiPower / 100 : 1) * uses, over = Math.max(0, made - need);
+    // (In reach of the Cage of Light nobody is short of power, and in reach of the Star Well nobody needs fuel from anywhere: works.js.)
+    if (!left && line.key === "energy" && need > made && inReach(world, "cage", colony.place, on)) return [line.key, { made: need, need }];
+    if (!left && line.key === "ships" && need && inReach(world, "well", colony.place, on)) return [line.key, { made: made - over * (1 - sends), need: 0 }];
     return [line.key, left ? { made: line.stays ? 0 : over * sends, need: 0 } : { made: line.stays ? made : made - over * (1 - sends), need }];
   }));
 };
@@ -92,7 +96,7 @@ const isAt = (key) => { const region = isRegion(key); return ({ id, place }) => 
 // (What a world takes is another where Air works are ready, not where a colony only grows: and one after another grows on the first of a month.)
 const airy = new WeakMap(), hasAir = ({ plots }) => { if (!airy.has(plots)) airy.set(plots, plots.some(({ what, was }) => what === "air" || was === "air")); return airy.get(plots); };
 const airOf = (world, date) => { let all = ""; for (const one of coloniesOf(world, date)) all += hasAir(one) ? `${one.place} ${doesOf(one, "air", date)}|` : `${one.place}|`; return all; };
-const greens = keptOf(keptBy("what green worlds take", (world, date) => { const { worlds, fleets, stars, tree } = ageOf(world); return [date, worlds, fleets, stars, tree.found, tree.steps, world?.science, airOf(world, date)]; }, (world, date) => greensOf(world, date))), takers = keptOf((world, date) => [...greens(world, date).map((one) => ({ ...one, id: greenId(one.place) })), ...burnersOf(world)]), needing = ({ takes }) => Object.fromEntries(Object.entries(takes).map(([key, need]) => [key, { made: 0, need }]));
+const greens = keptOf(keptBy("what green worlds take", (world, date) => { const { worlds, fleets, stars, tree } = ageOf(world); return [date, worlds, fleets, stars, tree.found, tree.steps, world?.science, airOf(world, date)]; }, (world, date) => greensOf(world, date))), takers = keptOf((world, date) => [...greens(world, date).map((one) => ({ ...one, id: greenId(one.place) })), ...burnersOf(world).filter(({ place }) => !inReach(world, "well", place, date))]), needing = ({ takes }) => Object.fromEntries(Object.entries(takes).map(([key, need]) => [key, { made: 0, need }]));
 // How far each world has come and what it takes, in a word: for a sum that goes by that, and not by every day it is a little greener.
 export const greenSaid = (world, date) => { const { worlds } = ageOf(world); return JSON.stringify([greens(world, date), Object.keys(worlds).map((place) => worlds[place]?.bars && stageOfWorld(barsOf(world, place)).key)]); };
 export const flowsAt = (world, key, date, lines = LINES) => {

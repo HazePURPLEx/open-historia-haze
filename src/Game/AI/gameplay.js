@@ -385,7 +385,7 @@ import { powersSkipText } from "../../runtime/powersInPlay.js";
 import { closingParticipant } from "../../runtime/privateContinuity.js";
 import { herSide, textsForNextDay, withSceneLeft } from "../../runtime/sceneHer.js";
 import { todayBlock } from "../../runtime/gameToday.js";
-import { applyGovernmentOps, governmentChangesSinceSkip, institutionsAtWork, institutionsNamedIn, isGovernmentNews, keepsGovernment, readGovernmentLines, settleGovernment, skipGovernmentBlock, speakerGovernmentBlock } from "../../runtime/government.js";
+import { applyGovernmentOps, governmentChangesSinceSkip, governmentHand, governmentInHand, institutionsAtWork, institutionsNamedIn, isGovernmentNews, keepsGovernment, readGovernmentLines, settleGovernment, skipGovernmentBlock, speakerGovernmentBlock } from "../../runtime/government.js";
 import { advisorHouseholdBlock, dueSoon, herBedroomBlock, herRecordBlock, householdNews, isPrivateChannelChat, keeperBlock, householdPeople, keepsHousehold, normalizeHousehold, settleArrangements, skipCultsBlock, skipHouseholdBlock, withContactsTexted, withGifts, withHouseholdStats } from "../../runtime/household.js";
 import { settleExpecting, withNightCame } from "../../runtime/expecting.js";
 import { wantsLine, withFormOnNight } from "../../runtime/lust.js";
@@ -3760,7 +3760,9 @@ const buildJumpLiveState = async ({ variables = {}, lookups = null, reminders = 
   // His government's institutions (runtime/government.js): what each may do, which owe an outcome this period, which
   // are being set up, and their lines.
   if (!amendRetry) {
-    const state = skipGovernmentBlock(world.government, { player: leaderOf(world, playerName) || playerName, polity: playerName, changes: governmentChangesSinceSkip(world.recordChanges) });
+    // (One person's: the bodies of the countries he leads, in those countries' news. The host's of a shared game, as before.)
+    const hand = hostingSharedGame() ? null : governmentHand(world, playerName);
+    const state = skipGovernmentBlock(governmentInHand(world, playerName, hand), { player: leaderOf(world, playerName) || playerName, polity: playerName, hand, orders: Boolean(variables?.lifeOrders), changes: governmentChangesSinceSkip(world.recordChanges) });
     if (state) blocks.push(state);
   }
   // His days in the period, as his schedule has them (runtime/schedule.js): where he is and what he does, summarised,
@@ -10100,8 +10102,9 @@ const applySimulationResult = async ({
     .filter(Boolean));
   // And his government's news for the period (runtime/government.js isGovernmentNews): every institution's work rides
   // on that one event, so a routine week is never filed away as filler.
+  const governedHand = hostingSharedGame() ? null : governmentHand(baseWorld, normalizeString(baseGame?.country));
   const spareForFocus = (event) => spareForPlayer(event) || frontOrderedEventIds.has(normalizeString(event?.id))
-    || isGovernmentNews(baseWorld?.government, event, { polity: normalizeString(baseGame?.country), player: leaderOf(baseWorld, normalizeString(baseGame?.country)) });
+    || isGovernmentNews(governmentInHand(baseWorld, normalizeString(baseGame?.country), governedHand), event, { polity: governedHand?.countries[0] || normalizeString(baseGame?.country), player: governedHand ? normalizeString(baseGame?.country) : leaderOf(baseWorld, normalizeString(baseGame?.country)) });
   // An order is answered only by an event that cites its id (playerFocus.js
   // settleOrders): one the skip told without its id is carried over as overdue.
   const fiscalBoardConflicts=events=>{
@@ -11556,14 +11559,16 @@ const applySimulationResult = async ({
       if (work.changed) worldWithImpacts = { ...worldWithImpacts, circle: work.circle };
       if (work.heard.length || work.quiet.length) logDebugEvent("turn", `Inner circle at work: heard from ${work.heard.join(", ") || "nobody"}; no word from ${work.quiet.join(", ") || "nobody"}.`, undefined, { verbose: true });
     }
-    const personalGovernment = playerIsPerson(baseWorld, baseGame?.country) && !hostingSharedGame() && !inSharedGame();
+    // One person's: only the bodies of the countries he led as the period began (government.js governmentHand); with none, nothing.
+    const governed = hostingSharedGame() || inSharedGame() ? null : governmentHand(baseWorld, normalizeString(baseGame?.country));
+    const personalGovernment = Boolean(governed) && !governed.countries.length;
     if (advanced && !personalGovernment) {
       // And his government's institutions (runtime/government.js): the period's lines filed, the planned made real, the
       // silent marked.
       const governmentBefore = worldWithImpacts.government;
-      const directGovernment = applyGovernmentOps(governmentBefore, readGovernmentLines(recordLines.join("\n"), { tagged: false }), { date: normalizeString(nextGame.gameDate), skip: true });
+      const directGovernment = applyGovernmentOps(governmentBefore, readGovernmentLines(recordLines.join("\n"), { tagged: false }), { date: normalizeString(nextGame.gameDate), skip: true, hand: governed });
       recordEffectsApplied ||= Boolean(directGovernment.changed);
-      const state = settleGovernment(worldWithImpacts, { lines: recordLines, events: recordEvents, date: normalizeString(nextGame.gameDate), polity: normalizeString(baseGame?.country), player: leaderOf(baseWorld, normalizeString(baseGame?.country)) });
+      const state = settleGovernment(worldWithImpacts, { lines: recordLines, events: recordEvents, date: normalizeString(nextGame.gameDate), polity: governed?.countries[0] || normalizeString(baseGame?.country), player: governed ? normalizeString(baseGame?.country) : leaderOf(baseWorld, normalizeString(baseGame?.country)), hand: governed });
       worldWithImpacts = state.world;
       // Not marking quiet (above): each card's quiet is as filing the lines alone left it, whatever settleGovernment
       // made of the silence.
@@ -11583,7 +11588,7 @@ const applySimulationResult = async ({
     } else if (!personalGovernment && recordLines.length) {
       // No days passed: the government's lines are filed all the same, as the circle's are above; nothing is founded or
       // marked quiet (review, 2026-12-10).
-      const filed = applyGovernmentOps(worldWithImpacts.government, readGovernmentLines(recordLines.join("\n"), { tagged: false }), { date: normalizeString(nextGame.gameDate), skip: true });
+      const filed = applyGovernmentOps(worldWithImpacts.government, readGovernmentLines(recordLines.join("\n"), { tagged: false }), { date: normalizeString(nextGame.gameDate), skip: true, hand: governed });
       recordEffectsApplied ||= Boolean(filed.changed);
       if (filed.changed) {
         worldWithImpacts = { ...worldWithImpacts, government: filed.government };
@@ -11777,6 +11782,12 @@ const applySimulationResult = async ({
     const used = settleUses(settled.world, player, from, to, { before: worldWithImpacts });
     worldWithImpacts = used.world;
     if (used.paid.length) logDebugEvent("turn", `The Net: ${used.paid.map((one) => `${one.text}: +${one.amount}`).join("; ")}.`, undefined, { verbose: true });
+  }
+  // And the tax on what space and the Net just brought him, in the same skip: left till the next, a week would be billed for a year.
+  {
+    const taxed = settleTaxes(worldWithImpacts, normalizeString(nextGame.country) || normalizeString(baseGame.country), { date: normalizeString(nextGame.gameDate) });
+    worldWithImpacts = taxed.world;
+    if (taxed.notes.length) logDebugEvent("turn", `Tax on space and the Net: ${taxed.notes.join("; ")}.`, undefined, { verbose: true });
   }
   // The household's calendar (runtime/household.js): the pregnancies due by the period's end are born, the player's
   // Brides and Children stats follow the records, and the records' keeper writes to the player of the births and of
@@ -20706,7 +20717,7 @@ const playerMaterialFor = (bundle, focusContext, { originDate, targetDate, openE
   chats: withoutPrivateChats(bundle?.chats, bundle?.world),
   recentEvents: normalizeArray(bundle?.events),
   people: peopleAtWork(bundle?.world?.circle),
-  institutions: institutionsAtWork(bundle?.world?.government),
+  institutions: institutionsAtWork(hostingSharedGame() ? bundle?.world?.government : governmentInHand(bundle?.world, normalizeString(bundle?.game?.country))),
 });
 
 // ---- The folded time skip -------------------------------------------------------

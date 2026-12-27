@@ -25,21 +25,22 @@ import { coloniesOf } from "./standing.js";
 import { regionOfStar, starOf } from "./stars.js";
 import { leftWith } from "./theirs.js";
 import { pickOf } from "./waits.js";
+import { isLit } from "./workDone.js";
 
 const FAR = DIALS.far, HOME = regionOfStar("sun"), atStar = (fleet, date) => { if (!isArmed(fleet.ships)) return ""; const now = whereIs(fleet, date); return now.state === "flying" ? "" : starOf(now.from); };
 const guardIn = (world, n, date) => fleetsOf(world).find((one) => { const star = atStar(one, date); return star && regionOfStar(star) === n; }) || null;
 const starsOfHis = (world, date) => new Set(coloniesOf(world, date).map(({ place }) => starOf(place)));
 // What he may know of them on a day: null while there is nothing. { region, base (only once it is found), warned, taken, took, guard, star: where a Cruiser is well sent to keep it safe }.
 export const farPiratesOn = (world, date) => {
-  const { farPirates: now } = ageOf(world); if (!now?.warned || now.warned > date || leftWith(world, `r${now.region}`)) return null;
+  const { farPirates: now } = ageOf(world); if (!now?.warned || now.warned > date || leftWith(world, `r${now.region}`) || isLit(world, now.region, date)) return null;
   const his = starsOfHis(world, date), stars = starsIn(now.region).map(({ key }) => key);
   return { region: now.region, base: now.found ? now.base : "", warned: now.warned, taken: now.taken || 0, took: now.took || {}, guard: guardIn(world, now.region, date), star: stars.find((key) => his.has(key)) || stars[0] };
 };
 
 // Which region they rob: one of those that bring him most, and never the Sun's own. And where they live.
-const regionFor = (world, date) => { const all = regionsOf(world).filter(({ n }) => n !== HOME && !leftWith(world, `r${n}`)).sort((a, b) => b.share - a.share || a.n - b.n).slice(0, FAR.of); return all[pickOf(`far region ${date}`, all.length || 1)]?.n || 0; };
+const regionFor = (world, date) => { const all = regionsOf(world).filter(({ n }) => n !== HOME && !leftWith(world, `r${n}`) && !isLit(world, n, date)).sort((a, b) => b.share - a.share || a.n - b.n).slice(0, FAR.of); return all[pickOf(`far region ${date}`, all.length || 1)]?.n || 0; };
 const baseFor = (world, n, date) => {
-  const { regions } = ageOf(world), beside = regions[n]?.by === "door" ? besideRegion(REGIONS[n - 1]).map((one) => one.n).filter((one) => !regions[one] && one !== HOME) : [], lives = beside[pickOf(`far beside ${date}`, beside.length || 1)] || n;
+  const { regions } = ageOf(world), beside = regions[n]?.by === "door" ? besideRegion(REGIONS[n - 1]).map((one) => one.n).filter((one) => !regions[one] && one !== HOME && !isLit(world, one, date)) : [], lives = beside[pickOf(`far beside ${date}`, beside.length || 1)] || n;
   const his = starsOfHis(world, date), free = starsIn(lives).map(({ key }) => key).filter((key) => key !== NOVA_STAR.key && !his.has(key)); return free[pickOf(`far base ${date}`, free.length || 1)] || "";
 };
 const set = (world, change, ...rows) => withAge(world, (age) => ({ farPirates: { ...age.farPirates, ...change }, ...(rows.length ? told(age, ...rows) : {}) }));
@@ -71,8 +72,8 @@ export const farPiratesPart = Object.freeze({
   onDay: (world, day, { player }) => {
     const end = beaten(world, player, day); if (end) return end;
     const was = ageOf(world).farPirates; if (!day.endsWith("-01") || was?.quiet > day || (!was && Object.keys(ageOf(world).regions).length < FAR.regions)) return { world };
-    // (A region that rules itself now is no longer his to rob: they go too, and it begins again elsewhere.)
-    if (!was?.since || (was.region && leftWith(world, `r${was.region}`))) return { world: withAge(world, () => ({ farPirates: { since: day, ...(was?.beaten ? { beaten: was.beaten } : {}) } })) };
+    // (A region that rules itself now is no longer his to rob, and one that the Lighthouse shines on is no place to hide: they go too, and it begins again elsewhere.)
+    if (!was?.since || (was.region && (leftWith(world, `r${was.region}`) || isLit(world, was.region, day)))) return { world: withAge(world, () => ({ farPirates: { since: day, ...(was?.beaten ? { beaten: was.beaten } : {}) } })) };
     const happened = []; let next = world; const now = () => ageOf(next).farPirates, tell = (change, id, says) => { const said = row(day, id, says); next = set(next, change, said); happened.push(said); };
     if (!now().warned) {
       if (monthsIn(now().since, day) < DIALS.seen) return { world };

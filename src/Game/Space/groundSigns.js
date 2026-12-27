@@ -25,5 +25,12 @@ export const signsOf = (world, colony, date) => {
   if (!faction?.left) for (const one of colony.plots) if (one.on > date) signs.push({ at: one.at, text: `${districtOf(one.what).name}, ready ${soonSaid(one.on, date)}`, tone: "gold" });
   return signs;
 };
+// What they landed in stands there from the first day, beside the middle, and for as long as they have no other homes: a town began somewhere. It keeps no plot
+// from him, and makes way for whatever he builds on its own. `is`: the ground as it is drawn, { plots, ... }; `home`: his there (settled.js homeAt).
+const CAMPS = Object.freeze([5, 4, 6, 3, 2, 1]);
+export const campedOn = (is, home, land, date) => {
+  const plots = is.plots || []; if (!home || home.land !== land || !(home.since <= date) || !(home.people > 0) || plots.some(({ what }) => what === "homes")) return is;
+  const at = CAMPS.find((each) => !plots.some((one) => one.at === each)); return at === undefined ? is : { ...is, plots: [...plots, { at, what: "camp" }] };
+};
 /** Where the flag of those who rule themselves stands: the first plot with nothing on it, or -1. */
 export const flagPlot = (colony) => { const taken = new Set(colony.plots.map(({ at }) => at)); for (let at = 0; at < PLOTS_MOST; at += 1) if (isPlot(at) && !taken.has(at)) return at; return -1; };

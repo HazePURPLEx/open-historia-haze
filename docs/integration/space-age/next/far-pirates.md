@@ -2,6 +2,16 @@
 
 Wanted by Claude G on 27 December, inside the space plan jj said yes to. New games only. Nothing of it is told to the AI. Code: `src/runtime/space/age/farPirates.js`, sizes in `PIRATE_DIALS.far`.
 
+**State, 27 December, 20:10:** joined to `space/one-map` by Claude G, with its strings and its line in the update notice. Since then the Lighthouse, one of the [great works](great-works.md), keeps pirates out of its region and those round it.
+
+## For whoever works on it
+- `farPirates.js`: the whole of it, for regions. `pirates.js` is the same for roads near home, `raids.js` what a raid takes, and [pirates.md](pirates.md) tells of those.
+- **Every number:** `dials.js`, `PIRATE_DIALS.far`: `regions` (from how many of his on), `every` and `more` (months between two raids), `months` (how much a load is), `taken` (after how many loads their star is known), `of` (one of how many of the fullest).
+- Saved as `age.farPirates`, a record of its own beside `age.pirates`.
+- Cards: `src/Game/Space/galaxy/RegionCard.jsx` and `GalaxyCard.jsx`. On the map: `src/Game/Space/zoom/`.
+- To check it: `node --test src/runtime/space/age/farPirates.test.js`, then a hundred years with `node scripts/space-age/long-game.mjs --who=steady` ("raid" in the line "Told").
+- **Left:** never seen in Firefox, and no skip with a raid out here pressed in the game.
+
 ## What happens
 - Once he holds three regions of the galaxy, ships that answer nobody are seen in one of the five that bring him most. Never the Sun's own region, never one that rules itself.
 - Half a year later they take a load: one month of what that region brings, never more than he has. Then one load in three to five years. Never a ship, and nobody is hurt.
