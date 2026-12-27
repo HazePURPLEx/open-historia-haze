@@ -1383,7 +1383,7 @@ const FIELD_NAMES = {
   "game.country": "Player country", "game.startDate": "Start date", "game.gameDate": "Game date", "game.difficulty": "Difficulty",
   "game.language": "Language", "world.allowedUnitTypes": "Deployable troop types", "world.labelFont": "Country label font",
   "world.labelTextColor": "Country label colour", "world.labelHaloColor": "Country label border colour",
-  "world.simulationRules": "Simulation rules", "world.chatRules": "Chat-only rules", "world.canGenerate": "Can be generated", "world.cannotGenerate": "Can't be generated", "world.makerRules": "Rules for the editor", "world.intimacyRules": "Rules for intimacy scenes", "world.builtInRules": "Rules built into the game", "world.startingTimelineText": "World before round one",
+  "world.simulationRules": "Simulation rules", "world.chatRules": "Chat-only rules", "world.canGenerate": "Can be generated", "world.cannotGenerate": "Can't be generated", "world.makerRules": "Rules for the editor", "world.intimacyRules": "Fate scenes", "world.builtInRules": "Rules built into the game", "world.startingTimelineText": "World before round one",
 };
 
 // A few plain English lines for the GitHub comment that carries a suggestion:
