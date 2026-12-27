@@ -775,6 +775,10 @@ export const settleSchedule = (world, from, to, { events = [], leader = "", line
   return { world: routines.world, days: rows, clashes, notes: filed.notes, gains: routines.gains, kept: routines.kept };
 };
 
+// (The same session put in his week twice for the same part of a day is one: B-173. What was asked for in words, an Action's or his Advisor's, counts
+// as it was written.)
+const eachOnce = (plans) => plans.filter((plan) => plan.source !== "you" || !plans.some((other) => other !== plan && same(other.what, plan.what) && other.date === plan.date && other.part === plan.part && (other.source !== "you" || plans.indexOf(other) < plans.indexOf(plan))));
+
 // How many sessions of training for his body he kept in a period (appearance.js withTraining), by the records and never by their words:
 // each day of a routine that builds Fitness, and each plan kept of the kind "training", but for one to train a power of his (the
 // planner's own "Train <its name>") or to do a routine that builds something else. A plan for a routine on its own day is one session.
@@ -785,10 +789,7 @@ export const trainingKept = (before, days, from, to) => {
   const powers = new Set(list(days?.world?.character?.powers).map((power) => fold(`Train ${power?.name}`))), waiting = new Set(normalizeSchedule(before?.schedule).plans.filter((plan) => plan.status === "planned").map((plan) => plan.id));
   const plans = s.plans.filter((plan) => plan.kind === "training" && plan.status === "done" && !powers.has(fold(plan.what)) && diffGameDays(plan.date, to) > 0 && (diffGameDays(from, plan.date) >= 0 || waiting.has(plan.id)));
   const running = (plan) => routines.find((entry) => same(entry.what, plan.what));
-  const alone = plans.filter((plan) => { const entry = running(plan); return !entry || (body(entry) && !onDay(entry, plan.date)); });
-  // (The same session put in his week twice for the same part of a day is one: B-173. What was asked for in words, an Action's or his Advisor's, counts
-  // as it was written.)
-  const once = alone.filter((plan) => plan.source !== "you" || !alone.some((other) => other !== plan && same(other.what, plan.what) && other.date === plan.date && other.part === plan.part && (other.source !== "you" || alone.indexOf(other) < alone.indexOf(plan))));
+  const once = eachOnce(plans.filter((plan) => { const entry = running(plan); return !entry || (body(entry) && !onDay(entry, plan.date)); }));
   return once.length + list(days?.kept).filter((row) => names.has(fold(row.what))).reduce((sum, row) => sum + row.sessions, 0);
 };
 
@@ -831,6 +832,21 @@ const trainedByRoutines = (world, plans, building) => {
   })); }).sort((a, b) => compareGameDates(a.date, b.date));
   const next = facts.reduce((now, fact) => countedBar(now, fact).world, world), keys = [...new Set(building.flatMap((entry) => buildsIn(world, entry).map((build) => barOf(world, build.stat))).filter(Boolean))];
   return { world: next, gains: keys.map((key) => ({ stat: personStatRow(next.person, key).label || key, change: Math.round((barValue(next, key) - barValue(world, key)) * 10) / 10 })).filter((gain) => gain.change) };
+};
+// The sessions of training and study he planned himself and kept between two worlds, as facts for his bars (growingLife.js): one to train a power of
+// his (the planner's own "Train <its name>") trains his powers, one to do a routine counts as that routine does (and not on the routine's own day,
+// where it is counted already), any other what its kind says.
+const KIND_TRAINS = { training: "training", study: "study" };
+export const plannedSessions = (before, after) => {
+  const s = normalizeSchedule(after?.schedule), had = new Map(normalizeSchedule(before?.schedule).plans.map((plan) => [plan.id, plan.status]));
+  const routines = s.entries.filter((entry) => ["routine", "work"].includes(entry.kind)), powers = new Set(list(after?.character?.powers).map((power) => fold(`Train ${power?.name}`)));
+  return eachOnce(s.plans.filter((plan) => KIND_TRAINS[plan.kind] && plan.status === "done" && had.get(plan.id) !== "done")).flatMap((plan) => {
+    const fact = { date: plan.date, why: plan.what };
+    if (powers.has(fold(plan.what))) return [{ what: "powerTraining", ...fact }];
+    const routine = routines.find((entry) => same(entry.what, plan.what));
+    if (!routine) return [{ what: KIND_TRAINS[plan.kind], ...fact }];
+    return onDay(routine, plan.date) ? [] : buildsIn(after, routine).filter((build) => build.change > 0).map((build) => A_SESSION[barOf(after, build.stat)]).filter(Boolean).map((what) => ({ what, ...fact }));
+  });
 };
 export const settleRoutines = (saved, plans, { player = "" } = {}) => {
   const s = normalizeSchedule(saved?.schedule);
