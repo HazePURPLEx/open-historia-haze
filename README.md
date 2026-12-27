@@ -36,3 +36,4 @@ Sophie and Hazel as the owner made them in Meshy, before they were fitted to the
 - `man-28-latino-1.glb`: bald, 299,194 triangles, as it came (27 December 2026); no moves in it. The front picture it was made from is beside it, `man-28-latino-1.png`. Made from typed words, no real person named.
 - `man-30-east-asian-1.glb`: bald, 299,238 triangles, as it came (27 December 2026); no moves in it. The front picture it was made from is beside it, `man-30-east-asian-1.png`. Made by AI, no real person named.
 - `man-62-white-1.glb`: bald, with a short grey beard that is part of him, 300,000 triangles, as it came (27 December 2026); no moves in it. The front picture it was made from is beside it, `man-62-white-1.png`; the picture itself says it was made by AI.
+- `woman-28-white-3.glb`: bald, 299,200 triangles, as it came (27 December 2026); no moves in it. The front picture that was agreed for her is beside it, `woman-28-white-3.png`. Made by AI, no real person named.
