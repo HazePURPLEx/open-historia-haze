@@ -64,8 +64,22 @@ node scripts/space-age/check/skip-fuzz.mjs 1 100                    # random pla
 
 How to play it by hand, with a pretend AI and in Firefox, and what was never played: see [next/playing.md](next/playing.md).
 
+## What is left
+
+Being worked on when this was written: the **looks** of the great works. The owner found the first ones too much like a drawing; the Ring was remade, he liked it, and the other eleven follow on `claude/project-thread-jgl6m7`. He sees pictures of all twelve before they go in. The rules of them are in already.
+
+Questions for the owner, none of them begun:
+
+1. Every rule of space changeable on the scenario's Rules & AI page: now the numbers are only in `dials.js`.
+2. From 2020 on a new player waits up to 289 days with nothing new found. Should a long find show something half way? ([next/research-guide.md](next/research-guide.md))
+3. With little money at the start, the pages don't lead to what earns it. A proposal is in [next/earth.md](next/earth.md).
+4. Spare food and fuel have no use late on, and money piles up. ([next/economy-and-governors.md](next/economy-and-governors.md), [next/long-game.md](next/long-game.md))
+5. Can somebody who stopped ageing still have children past 50 by their real age? Now: no.
+
+Small faults, worst first, and what nobody has played yet: the end of [next/playing.md](next/playing.md). Above all: a real AI, a graphics card, and fifty years by hand in one game.
+
 ## Branches
 
-- `try/editor`: the test version. Space reached it in steps, frozen as `space/step-1`, `space/step-2` and `space/step-3`.
+- `try/editor`: the test version. Space reached it in steps, frozen as `space/step-1` to `space/step-4`.
 - `space/one-map`: where everything of space is joined first. Newer than the test version until the next step is handed over.
 - `space/zoom-trial`, `space/next-2`, `space/next-4`, `space/next-told`: earlier trials, all replaced by what is on `space/one-map`.
