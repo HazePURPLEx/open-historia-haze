@@ -6,12 +6,14 @@
 //   colonies  a colony from above, as its own page draws it: press a size and it is that big
 //   green  Mars from space, drawn as its own page draws it: press how far it has got and it turns to that
 //   lands   how far the countries have come, as the Space screen has it: press one and what he gives it takes it a step further
+//   news    what he reads from his bases, a line a month: press where
 //   you     a week of his own up there, day by day: press where, and it is that week
 //   fleets  his ships between the Earth and Mars, and how fast they are with each engine: press one and they go at its pace
 // With Reduce motion the way is there at once. Flat shapes only: nothing is a gradient, nothing purple.
 import React, { useEffect, useMemo, useState } from "react";
 
 import { programmeOf, PROGRAMME_STEPS } from "../../../../runtime/space/age/programmes.js";
+import { NEWS } from "../../../../runtime/space/age/newsRows.js";
 import { techNamed, TREE, wayTo } from "../../../../runtime/space/age/tree.js";
 import { usePlayed } from "../../../Space/usePlayed.js";
 import { WorldView } from "../../../Space/world/WorldView.jsx";
@@ -118,7 +120,7 @@ const ColoniesPage = ({ narrow }) => {
   const [name, setName] = useState("Town"), one = SIZES.find((each) => each.name === name), plots = useMemo(() => CITY.slice(0, one.plots), [one]);
   return (
     <div style={{ alignItems: "center", display: "grid", gap: narrow ? "1rem" : "1.8rem", gridTemplateColumns: narrow ? "minmax(0, 1fr)" : "minmax(0, 1.35fr) minmax(0, 1fr)" }}>
-      <div inert="" style={{ background: "#9c5630", borderRadius: "12px", height: narrow ? "15rem" : "clamp(14rem, 40vh, 24rem)", overflow: "hidden", position: "relative" }}><GroundFlat bars={MARS} label="A colony from above" place="mars" plots={plots} seed={7} /></div>
+      <div inert style={{ background: "#9c5630", borderRadius: "12px", height: narrow ? "15rem" : "clamp(14rem, 40vh, 24rem)", overflow: "hidden", position: "relative" }}><GroundFlat bars={MARS} label="A colony from above" place="mars" plots={plots} seed={7} /></div>
       <div style={{ display: "grid", gap: narrow ? "0.8rem" : "1.1rem" }}>
         <div aria-label="How large it is" role="group" style={{ display: "flex", flexWrap: "wrap", gap: "0.45rem" }}>
           {SIZES.map((each) => <button aria-pressed={name === each.name} key={each.name} onClick={() => setName(each.name)} style={{ background: name === each.name ? AGE_GOLD : "transparent", border: `1px solid ${name === each.name ? AGE_GOLD : AGE_LINE}`, borderRadius: "999px", color: name === each.name ? AGE_NIGHT : AGE_PALE, cursor: "pointer", font: "700 0.9rem Figtree, system-ui, sans-serif", minHeight: "2.4rem", padding: "0.3rem 1rem" }} type="button">{each.name}</button>)}
@@ -200,7 +202,33 @@ const YouPage = ({ narrow }) => {
   );
 };
 
-const PAGES = { you: YouPage, tree: TreePage, fleets: FleetsPage, above: AbovePage, colonies: ColoniesPage, green: GreenPage, lands: LandsPage };
+// Real news of the game's own (newsRows.js), four months of it from each.
+const PAPERS = [
+  { name: "The Moon", home: "Halley", disc: "#b9b6ad", marks: "#97948b", keys: ["salad", "football", "stone", "jump"] },
+  { name: "Mars", home: "Ares", disc: "#b5573a", marks: "#93422b", keys: ["sunset", "potatoes", "clock", "beach"] },
+  { name: "Over the Earth", home: "Lantern", disc: "#3f7fb4", marks: "#5f9a5b", keys: ["sunrise", "drop", "fish", "wave"] },
+], MONTHS = ["March", "April", "May", "June"], LIFE = new Map(NEWS.map(({ key, says }) => [key, says]));
+const NewsPage = ({ narrow }) => {
+  const [name, setName] = useState("The Moon"), one = PAPERS.find((each) => each.name === name);
+  return (
+    <div>
+      <div style={{ alignItems: "center", display: "flex", flexWrap: "wrap", gap: "0.9rem 1.2rem", marginBottom: "1rem" }}>
+        <svg aria-hidden="true" height="64" viewBox="0 0 64 64" width="64"><circle cx="32" cy="32" fill={one.disc} r="30" /><g fill={one.marks}><circle cx="22" cy="22" r="7" /><circle cx="42" cy="36" r="9" /><circle cx="24" cy="46" r="5" /></g></svg>
+        <div aria-label="Where the news is from" role="group" style={{ display: "flex", flexWrap: "wrap", gap: "0.45rem" }}>
+          {PAPERS.map((each) => <button aria-pressed={name === each.name} key={each.name} onClick={() => setName(each.name)} style={{ background: name === each.name ? AGE_GOLD : "transparent", border: `1px solid ${name === each.name ? AGE_GOLD : AGE_LINE}`, borderRadius: "999px", color: name === each.name ? AGE_NIGHT : AGE_INK, cursor: "pointer", fontFamily: "inherit", fontSize: "0.95rem", fontWeight: 700, minHeight: "2.75rem", padding: "0.4rem 1rem" }}>{each.name}</button>)}
+        </div>
+      </div>
+      <div style={{ background: AGE_PANEL, borderRadius: "12px", display: "grid", gridTemplateColumns: narrow ? "minmax(0, 1fr)" : "repeat(4, minmax(0, 1fr))", overflow: "hidden" }}>
+        {one.keys.map((key, n) => <section key={MONTHS[n]} style={{ borderLeft: !narrow && n ? `1px solid ${AGE_LINE}` : 0, borderTop: narrow && n ? `1px solid ${AGE_LINE}` : 0, minHeight: narrow ? 0 : "10.5rem", padding: "0.9rem 1rem" }}>
+          <div style={{ color: AGE_GOLD, fontSize: "0.9rem", fontWeight: 700 }}>{MONTHS[n]}</div>
+          <Reveal delay={0} key={name} name="ohUpdFade" style={{ color: AGE_INK, fontSize: "1.02rem", fontWeight: 600, lineHeight: 1.4, marginTop: "0.4rem" }}>{`${LIFE.get(key).replace("{n}", one.home)}.`}</Reveal>
+        </section>)}
+      </div>
+    </div>
+  );
+};
+
+const PAGES = { you: YouPage, news: NewsPage, tree: TreePage, fleets: FleetsPage, above: AbovePage, colonies: ColoniesPage, green: GreenPage, lands: LandsPage };
 export default function SpaceAge({ banner, update }) {
   const still = useStill(), narrow = useNarrow(820), Page = PAGES[banner.scene] || TreePage;
   return (

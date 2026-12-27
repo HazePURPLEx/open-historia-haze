@@ -1,0 +1,7 @@
+/*! Open Historia — the picture on the card after a skip. AGPL-3.0-or-later. */
+.oh-events-workspace .oh-happened { background: #05070b; border: 1px solid rgba(214, 165, 75, .45); border-radius: 11px; cursor: pointer; display: block; height: 11rem; margin: .1rem 0 .5rem; overflow: hidden; padding: 0; position: relative; width: 100%; }
+.oh-events-workspace .oh-happened:hover, .oh-events-workspace .oh-happened:focus-visible { border-color: #f0cd8b; }
+.oh-happened > span { align-items: center; display: flex; inset: 0; justify-content: center; pointer-events: none; position: absolute; }
+/* (A small colony is looked at from nearer.) */
+.oh-happened > span[data-size=small] { transform: scale(1.9); }
+.oh-happened > span[data-size=town] { transform: scale(1.35); }

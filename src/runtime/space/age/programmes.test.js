@@ -58,7 +58,8 @@ test("one he gives a technology goes a step further within the year, once for ea
   assert.equal(programmeOf({ ...start, science: { shared: [{ country: "Germany", name: "Rocketry", date: DAY }] } }, "Germany", "2017-01-01").step, 2);
 });
 test("they ask, two at the most wait, and every answer stands", () => {
-  const base = { id: "base-1", name: "Halley", place: "moon", since: "2016-01-01", people: 6 }, start = game({ found: found("Rocketry", "Life Support") }); start.hisSpace.bases = [base]; const later = run(start, DAY, 365, 365), asks = asksOf(later);
+  // (No finds of his people in these months: those are among the two as well, choices.test.js.)
+  const base = { id: "base-1", name: "Halley", place: "moon", since: "2016-01-01", people: 6 }, start = game({ found: found("Rocketry", "Life Support") }); start.hisSpace.bases = [base]; start.hisSpace.age.choices = { dug: DAY }; const later = run(start, DAY, 365, 365), asks = asksOf(later);
   assert.equal(asks.length, 2); assert.notEqual(asks[0].kind, asks[1].kind); assert.equal(waitingFor(later, { date: "2017-01-05" }).filter((one) => one.id.startsWith("ask:")).length, 2);
   const [one, two] = asks, on = { date: "2017-01-05" }, sold = ok(withAnswer(later, one.id, "sell", on)), gave = ok(withAnswer(sold, two.id, "give", on));
   assert.equal(asksOf(gave).length, 0); assert.equal(dealsOf(gave).length, 2); assert.ok(withAnswer(gave, one.id, "sell", on).problem);
