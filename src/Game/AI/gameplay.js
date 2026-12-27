@@ -620,6 +620,7 @@ import {
   renamePolityInGame,
 } from "../../../server/polityRename.js";
 import { nameId } from "../../../server/nameId.js";
+import { storedRestorePoint } from "../../../server/restorePoints.js";
 import { renderTemplateCached, staticPrefixEndOf } from "./promptLayout.js";
 import { attachAttemptOutcome, attachSkipTiming, finishAiRecord, normalizeParsedSummary } from "./telemetry.js";
 import {
@@ -9426,7 +9427,10 @@ const captureRollbackSnapshot = async ({ campaignId = "", round, fromDate, toDat
     snapshot.bytes = JSON.stringify(snapshot).length;
     // The read and the copies above took a moment: the list is this campaign's.
     assertCampaignUnchanged(campaignId, activeCampaignId(), "restore point");
-    await writeJson(JSON_URLS.snapshots, restorePointsWithin([snapshot, ...list]), {
+    // (Only the new one goes to the store whole: it has the others, up to 24 MB of them.)
+    const points = restorePointsWithin([snapshot, ...list]);
+    await writeJson(JSON_URLS.snapshots, points, {
+      wire: points.map((point) => (point === snapshot ? point : storedRestorePoint(point))),
       cacheClone: false,
       cloneResult: false,
       echo: false,

@@ -37,3 +37,15 @@ test("a write and a change of game drop them at once", async () => {
   setRuntimeAssetEndpoints({ token: "two" });
   assert.equal((await readJson(JSON_URLS.regionsGeojson)).features[0].name, "the next game's");
 });
+
+test("what is sent in place of a document goes alone, and the whole of it where the store can't use that", async () => {
+  const whole = [{ id: "b", state: {} }, { id: "a", state: { much: true } }], short = [whole[0], { id: "a", stored: true }];
+  asked.length = 0;
+  answer = () => new Response("", { status: 200 });
+  await writeJson(JSON_URLS.snapshots, whole, { wire: short, echo: false, emitEvents: false });
+  assert.deepEqual(asked.map(({ body }) => JSON.parse(body)), [short]);
+  asked.length = 0;
+  answer = ({ body }) => new Response("", { status: body.includes("stored") ? 500 : 200 });
+  await writeJson(JSON_URLS.snapshots, whole, { wire: short, echo: false, emitEvents: false });
+  assert.deepEqual(asked.map(({ body }) => JSON.parse(body)), [short, whole]);
+});

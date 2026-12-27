@@ -1221,6 +1221,10 @@ export const writeJson = async (
     // saved value was parsed from, so the store can tell a no-op write by
     // comparing texts rather than deep-comparing the whole document.
     normalized = false,
+    // What is sent in place of `data`, where the store has most of it already
+    // (the restore points: server/restorePoints.js storedRestorePoint). A store
+    // that can't make the whole of it is sent `data` itself.
+    wire,
     // Optional server-side fence for a queued single-document World mutation.
     // Keep the request target separate from the canonical cache/event URL.
     expectedGameId,
@@ -1241,7 +1245,7 @@ export const writeJson = async (
   const requestUrl = expectedActor === undefined ? gameUrl
     : `${gameUrl}&expectedActor=${encodeURIComponent(JSON.stringify(expectedActor))}`;
   const stringifyStartedAt = perfNow();
-  const payload = JSON.stringify(data, null, pretty ? 2 : 0);
+  const payload = JSON.stringify(wire === undefined ? data : wire, null, pretty ? 2 : 0);
   warnSlowJson("stringify", url, stringifyStartedAt, `${Math.round(payload.length / 1024)} KiB`);
   const startedAt = Date.now();
   const response = await fetch(controlSessionUrl(requestUrl), {
@@ -1250,6 +1254,9 @@ export const writeJson = async (
     method: "PUT",
   });
 
+  if (!response.ok && wire !== undefined) {
+    return writeJson(url, data, { pretty, cloneResult, emitEvents, emitDerivedEvents, cacheClone, echo, normalized, expectedGameId, expectedActor });
+  }
   if (!response.ok) {
     // This is THE save path: world.json, game.json, actions, events and chats
     // all persist through here, so a failure here is the campaign not being

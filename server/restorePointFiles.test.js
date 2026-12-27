@@ -22,7 +22,7 @@ import path from "node:path";
 import url from "node:url";
 import { after, test } from "node:test";
 import { OWNER_SCHEMA } from "./ownerMigration.js";
-import { planRestorePointSlots } from "./restorePoints.js";
+import { planRestorePointSlots, storedRestorePoint } from "./restorePoints.js";
 
 const SERVER_DIR = path.dirname(url.fileURLToPath(import.meta.url));
 const STORE_URL = url.pathToFileURL(path.join(SERVER_DIR, "libraryStore.js")).href;
@@ -122,6 +122,28 @@ test("a turn writes the restore point it adds and deletes the one that falls off
   assert.deepEqual(result.list.map((entry) => entry.id), ["snap-3-1000", "snap-2-1000"]);
   assert.equal(readJson(kept).untouched, true, "the restore point already stored was not written again");
   assert.deepEqual(filesOf(root), ["snap-2-1000.json", "snap-3-1000.json"], "the oldest one's file is gone");
+});
+
+test("a turn sends the ones already stored by name only, and each is as it was", () => {
+  const root = buildDataDir({ legacy: [snap(2), snap(1)] });
+  runStore(root, `store.readRuntimeJsonAsset("snapshots");`);
+  runStore(root, `store.writeRuntimeJsonAsset("snapshots", ${JSON.stringify([snap(3), storedRestorePoint(snap(2))])}, { readBack: false });`);
+  const result = runStore(root, report(`{ list: store.readRuntimeJsonAsset("snapshots").data }`));
+  assert.deepEqual(result.list, [snap(3), snap(2)], "the older one whole, not its name");
+  assert.deepEqual(filesOf(root), ["snap-2-1000.json", "snap-3-1000.json"]);
+});
+
+test("a name for one that isn't stored is refused, and what is stored stays", () => {
+  const root = buildDataDir({ legacy: [snap(2), snap(1)] });
+  const result = runStore(root, `
+    store.readRuntimeJsonAsset("snapshots");
+    let refused = "";
+    try { store.writeRuntimeJsonAsset("snapshots", ${JSON.stringify([snap(4), storedRestorePoint(snap(3))])}, { readBack: false }); } catch (error) { refused = error.message; }
+    ${report(`{ refused, list: store.readRuntimeJsonAsset("snapshots").data }`)}
+  `);
+  assert.match(result.refused, /not stored/);
+  assert.deepEqual(result.list, [snap(2), snap(1)]);
+  assert.deepEqual(filesOf(root), ["snap-1-1000.json", "snap-2-1000.json"]);
 });
 
 test("an undo deletes the newest restore point's file, and the index follows", () => {
