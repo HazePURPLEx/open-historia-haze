@@ -171,7 +171,7 @@ export const PEOPLE_DIALS = Object.freeze({
   // How many times more children are born than the 2.5 to 5 in a thousand a month that farms give, and how many times that again on a world wholly green.
   births: 2, green: 4,
   // What part of that a colony keeps by its size, camp to homeworld: the more live there, the slower it grows.
-  slower: Object.freeze([1, 1, 1, 0.7, 0.5, 0.3]),
+  slower: Object.freeze([1, 1, 1, 0.85, 0.7, 0.5]),
   // How many people the Earth sends a month, and how many in a thousand a month his own cities and worlds do.
   earth: 2000, own: 3,
   // How many people go aboard Arks at once: out of a hundred of those living where they load, and from the Earth as many as have asked to go since
