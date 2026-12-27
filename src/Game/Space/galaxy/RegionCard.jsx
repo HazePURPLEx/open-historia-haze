@@ -15,6 +15,7 @@ import { FactionRow } from "../Factions.jsx";
 import { Governor } from "../Governor.jsx";
 import { RegionPirates } from "../Roads.jsx";
 import { moneySaid, spanSaid } from "../spaceView.js";
+import { HolesHere } from "../Sights.jsx";
 import { WorksHere } from "../works/Works.jsx";
 import { lightYears, manySaid, shareSaid } from "./galaxySaid.js";
 import "./galaxy.css";
@@ -54,6 +55,7 @@ export function RegionCard({ world, player, when, said, at, go, onTree, onFactio
     {own && !holder?.left && <WorksHere {...{ world, when, said, at }} />}
     {own && !holder?.left && <Governor world={world} player={player} post={sectorPost(n)} when={when} said={said} />}
     {own && !own.run && !holder?.left && <p className="oh-space-under">With a governor of its own a region brings in a quarter more.</p>}
+    <HolesHere region={n} go={go} />
     <article>
       <small>Stars to settle yourself</small>
       {home && <button type="button" className="oh-win-row" onClick={() => go({ star: "sun", level: 3 })}><span>The stars near the Sun</span><em>Forty real ones</em></button>}
