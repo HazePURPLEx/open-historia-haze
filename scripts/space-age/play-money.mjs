@@ -1,6 +1,8 @@
 // Plays the space age in code from the first day of Fate: Rise to Power, with the game's own functions and no AI, and shows its money year by year. Not
 // part of the game: a tool for whoever changes a price or an income up there (docs/integration/space-age/numbers.md).
 //
+// After the money it shows the four lines year by year: what he makes of what he needs, what is short at the worst place, and how much of what he builds is for it.
+//
 //   node scripts/space-age/play-money.mjs [--who=steady,all,little] [--years=30] [--finds] [--json=file] [--keep=folder] [--with=people,works,port,best,north] [--shake=5]
 //
 // --with is what the Earth gives him, to see what each is worth against the same game without it: `people` and `works`, the United Kingdom backs him with its
@@ -37,6 +39,8 @@ import { fleetsOf, priceOfShip, SHIP_KEYS, tradePlaces, withOrder, withShips } f
 import { asksOf, programmesOn, PROGRAMME_STEPS } from "../../src/runtime/space/age/programmes.js";
 import { ageOf } from "../../src/runtime/space/age/record.js";
 import { moreMonth, priceOfStation, withSale } from "../../src/runtime/space/age/sales.js";
+import { coverAt, flowsAt, fromEarth, powerOf, starAt, storeAt } from "../../src/runtime/space/age/economy.js";
+import { LINES } from "../../src/runtime/space/age/lines.js";
 import { governorAt, postOf, sectorPost } from "../../src/runtime/space/age/governed.js";
 import { withGovernor, withRule } from "../../src/runtime/space/age/governors.js";
 import { doorPrice, galaxyOpen, galaxySum, GREAT_PLACES, PRIZES, REGION_COUNT, REGIONS, settledIn, withDoor } from "../../src/runtime/space/age/galaxy.js";
@@ -196,12 +200,27 @@ export const act = (start, who, date) => {
   return world;
 };
 
+// --- The four lines ------------------------------------------------------------------------------------------------------------------------------------
+// What each was worth to him in a year: how much of what he needs he makes, how many years of what is lacking lie in store (or all, where nothing is), how much of the need nobody
+// met at the worst star, what the Earth sent, and how many of the districts begun that year were for it.
+const mainOf = (line) => Object.keys(line.from)[0];
+const linesOn = (world, at, since) => {
+  const homes = coloniesOf(world, at), stars = [...new Set(homes.map((one) => starAt(one.place)))], begun = homes.flatMap(({ plots }) => plots).filter((plot) => plot.since >= since), flows = stars.map((star) => ({ star, all: flowsAt(world, star, at), store: storeAt(world, star, at) }));
+  return Object.fromEntries(LINES.map((line) => {
+    const sum = (what) => flows.reduce((many, { all }) => many + all[line.key][what], 0), made = sum("made"), need = sum("need");
+    const short = line.stays ? 1 - Math.min(1, ...homes.map((one) => powerOf(world, one, at))) : 1 - Math.min(1, ...stars.map((star) => coverAt(world, star, line.key, at)));
+    const lasts = line.stays ? null : Math.min(...flows.map(({ all, store }) => { const lack = all[line.key].need - all[line.key].made; return lack > 0 ? store[line.key] / lack / 12 : Infinity; }));
+    return [line.key, { made: need ? made / need : 0, short, lasts: Number.isFinite(lasts) ? lasts : null, bought: line.stays ? 0 : fromEarth(world, at)[line.key] || 0, begun: begun.filter(({ what }) => what === mainOf(line)).length }];
+  }).concat([["all", begun.length]]));
+};
+export const linesTable = (rows) => { const part = (value) => `${Math.round(value * 100)}%`; return [`| Year | ${LINES.map(({ name }) => `${name}: made, short, begun`).join(" | ")} | Begun in all |`, `|${" --- |".repeat(LINES.length + 2)}`, ...rows.filter((row) => row.colonies).map((row) => `| ${row.year} | ${LINES.map(({ key }) => { const one = row.lines[key]; return `${part(one.made)}, ${one.short > 0.005 ? part(one.short) : "-"}${one.bought ? " (Earth sends)" : ""}, ${one.begun || "-"}`; }).join(" | ")} | ${row.lines.all} |`)].join("\n"); };
+
 // --- What came of it ----------------------------------------------------------------------------------------------------------------------------------
 const sourceOf = (row) => (row.key === "tree" ? "research" : ["internet", "weather", "business"].includes(row.key) ? "satellites" : row.fleet ? "ships" : row.colony ? "colonies" : row.base ? "bases" : row.key === "galaxy" ? "galaxy" : row.sale ? "power" : "countries");
 export const play = (one, years = YEARS, start = START) => {
   let world = begun(one), at = start, who = one, months = 0; const rows = [], happened = [], firsts = {}, first = (key, on) => { if (on && !firsts[key]) firsts[key] = on; };
   for (let year = 0; year < years; year += 1) {
-    const money = {}, had = holds(world), steps = year < 6 ? 12 : year < 25 ? 4 : 1; let took = 0; const began = Date.now();
+    const money = {}, opened = at, had = holds(world), steps = year < 6 ? 12 : year < 25 ? 4 : 1; let took = 0; const began = Date.now();
     for (let n = 0; n < steps; n += 1) {
       const next = n === steps - 1 ? `${Number(at.slice(0, 4)) + (at.slice(5, 7) === "01" && n ? 0 : 1)}-01-01` : addGameDays(at, Math.round(365 / steps));
       if (one.grows) who = { ...one, earns: Math.min(one.earns, one.grows * (months + 1)) }; months += 12 / steps;
@@ -215,7 +234,7 @@ export const play = (one, years = YEARS, start = START) => {
     const colonies = coloniesOf(world, at), ships = Object.fromEntries(SHIP_KEYS.map((key) => [key, fleetsOf(world).reduce((sum, one) => sum + (one.ships[key] || 0), 0)]).filter(([, many]) => many)), done = programmesOn(world, at);
     if (KEEP && (year + 1) % 25 === 0) { const kb = (one) => Math.round(JSON.stringify(one).length / 1024); fs.writeFileSync(`${KEEP}/${Object.keys(PLAYERS).find((key) => PLAYERS[key] === one)}-${year + 1}.json`, JSON.stringify(world)); console.error(`${at}: ${foundBy(world, at).size} found, ${galaxySum(world).begun} regions, ${galaxySum(world).full} full, space ${kb(world.hisSpace)} KB of ${kb(world)}, the year in ${Date.now() - began} ms`); }
     const space = Object.values(money).reduce((sum, one) => sum + one, 0);
-    rows.push({ year: Number(at.slice(0, 4)) - 1, found: foundBy(world, at).size, engine: ["Warp One", "Torch Engine", "Fusion Engine", "Nuclear Engine"].find((name) => knows(world, name, at)) || "", funding: treeOf(world).funding, pace: paceOfLine(world, ME, "Engines", at), sats: satellitesOn(world, at).internet, ships, bases: normalizeSpace(world.hisSpace).bases.length, colonies: colonies.length, people: colonies.reduce((sum, one) => sum + one.people, 0), green: colonies.length ? stageOfWorld(barsOf(world, "mars", at)).name : "", mars: barsOf(world, "mars", at).map(Math.round), regions: [galaxySum(world).begun, galaxySum(world).full], stations: ageOf(world).sells.filter((one) => one.what === "power").reduce((sum, one) => sum + one.many, 0), money, space, spent: took, has: holds(world), grew: holds(world) - had, others: PROGRAMME_STEPS.map((_, step) => done.filter((one) => one.step === step).length) });
+    rows.push({ year: Number(at.slice(0, 4)) - 1, lines: linesOn(world, at, opened), found: foundBy(world, at).size, engine: ["Warp One", "Torch Engine", "Fusion Engine", "Nuclear Engine"].find((name) => knows(world, name, at)) || "", funding: treeOf(world).funding, pace: paceOfLine(world, ME, "Engines", at), sats: satellitesOn(world, at).internet, ships, bases: normalizeSpace(world.hisSpace).bases.length, colonies: colonies.length, people: colonies.reduce((sum, one) => sum + one.people, 0), green: colonies.length ? stageOfWorld(barsOf(world, "mars", at)).name : "", mars: barsOf(world, "mars", at).map(Math.round), regions: [galaxySum(world).begun, galaxySum(world).full], stations: ageOf(world).sells.filter((one) => one.what === "power").reduce((sum, one) => sum + one.many, 0), money, space, spent: took, has: holds(world), grew: holds(world) - had, others: PROGRAMME_STEPS.map((_, step) => done.filter((one) => one.step === step).length) });
   }
   return { rows, world, at, firsts, happened };
 };
@@ -239,7 +258,7 @@ if (import.meta.url === pathToFileURL(process.argv[1]).href) {
   for (const name of WHO) {
     const from = Date.now(), { rows, firsts, happened, at } = play(PLAYERS[name]); all[name] = { rows, firsts, waits: waits(happened, START, at), happened };
     if (process.argv.includes("--finds")) { console.log(`\n### ${name}\n\n${foundTable(happened)}`); continue; }
-    console.log(`\n### ${name} (${((Date.now() - from) / 1000).toFixed(0)} s to play)\n\n${table(rows)}\n\n${Object.entries(firsts).sort((a, b) => (a[1] < b[1] ? -1 : 1)).map(([what, on]) => `${what}: ${on}`).join("; ")}\n\nThe longest with nothing new: ${all[name].waits.map((one) => `${one.days} days from ${one.from}`).join("; ")}\n\nOthers by step at the end: ${PROGRAMME_STEPS.map((step, n) => `${step}: ${rows.at(-1).others[n]}`).join("; ")}`);
+    console.log(`\n### ${name} (${((Date.now() - from) / 1000).toFixed(0)} s to play)\n\n${table(rows)}\n\n${linesTable(rows)}\n\n${Object.entries(firsts).sort((a, b) => (a[1] < b[1] ? -1 : 1)).map(([what, on]) => `${what}: ${on}`).join("; ")}\n\nThe longest with nothing new: ${all[name].waits.map((one) => `${one.days} days from ${one.from}`).join("; ")}\n\nOthers by step at the end: ${PROGRAMME_STEPS.map((step, n) => `${step}: ${rows.at(-1).others[n]}`).join("; ")}`);
   }
   if (asked("json", "")) fs.writeFileSync(asked("json", ""), JSON.stringify(all, null, 1));
 }

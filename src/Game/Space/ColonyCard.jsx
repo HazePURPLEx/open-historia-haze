@@ -63,22 +63,23 @@ function Colony({ id, world, colony, player, when, said, wanted, opens, go, map,
 function Build({ world, colony, player, date, now, first, at, what, stands, said, act, setMine, setTab }) {
   const size = Math.max(now.size, now.built), holds = fortuneOf(world, player), rich = (price) => !(Number.isFinite(holds) && holds !== null && holds < price), prices = useMemo(() => Object.fromEntries(DISTRICTS.map(({ key }) => [key, priceOfDistrict(world, colony, key, date)])), [world, colony, date]), ready = useMemo(() => readyOn(world, colony, date), [world, colony, date]);
   const busy = stands && stands.on > date, waits = colony.next.find((one) => one.at === at), under = colony.plots.filter((one) => one.on > date).sort((a, b) => (a.on < b.on ? -1 : 1)), own = what && !busy && stands?.what !== what;
-  const gain = own ? gainOf(world, colony, at, what, date) : null, would = own ? wouldDo(colony, at, what, date) : null, all = { at: null, what: "" }, more = opensMore(world, colony, date);
+  const gain = own ? gainOf(world, colony, at, what, date) : null, would = own ? wouldDo(colony, at, what) : null, all = { at: null, what: "" }, more = opensMore(world, colony, date);
   return <article>
     <div className="oh-space-line"><span>Districts</span><b>{now.built} of {size}</b></div>
     {at < 0 && <p>{now.free.length ? "Press a free plot on the ground, marked in gold." : more?.people && colony.people >= now.room * 0.97 && now.room < more.people ? "It is full, and every plot is built on. Press one and put homes there, and it can grow again." : more?.people && more.domes ? `Every plot is built on. The next opens at ${peopleSaid(more.people)}, once you have found Domes. Press one to put something else there.` : more?.people ? `Every plot is built on. The next opens at ${peopleSaid(more.people)}. Press one to put something else there.` : more ? "Every plot is built on. More open once you have found Domes. Press one to put something else there." : "Every plot is built on. Press one to put something else there."}</p>}
     {at >= 0 && <>
       <h3>{busy ? `${districtOf(stands.what).name}, being built` : stands ? districtOf(stands.what).name : "Put a district here"}</h3>
       {!stands && first?.at === at && <p className="oh-colony-first">{firstSaid(first, now.room - colony.people)}</p>}
+      {first?.why === "swap" && first.at === at && <p className="oh-colony-first">{firstSaid(first)}</p>}
       {stands && !busy && <p>{districtOf(stands.what).does}{plotOn(colony, at, date)?.does > 1 ? ` It does ${Math.round((plotOn(colony, at, date).does - 1) * 100)}% more here.` : ""}</p>}
       {busy && <p>{districtOf(stands.what).does} Ready on <span data-no-translate="">{daySaid(stands.on)}</span>.{stands.was ? ` Until then the ${lowerName(stands.was)} there goes on.` : ""}</p>}
       {!busy && <>
         {stands && <small>Put something else there</small>}
-        <div className="oh-colony-kinds" role="group" aria-label="Which district">{DISTRICTS.filter(({ key }) => key !== stands?.what).map(({ key, name }) => <button type="button" key={key} aria-pressed={what === key} data-first={!stands && first?.at === at && first.what === key ? "" : undefined} onClick={() => { said.clear(); setMine({ at, what: key }); }}><b>{name}</b><span data-poor={rich(prices[key]) ? undefined : ""}>{moneySaid(prices[key])}</span></button>)}</div>
+        <div className="oh-colony-kinds" role="group" aria-label="Which district">{DISTRICTS.filter(({ key }) => key !== stands?.what).map(({ key, name }) => <button type="button" key={key} aria-pressed={what === key} data-first={(!stands || first?.why === "swap") && first?.at === at && first.what === key ? "" : undefined} onClick={() => { said.clear(); setMine({ at, what: key }); }}><b>{name}</b><span data-poor={rich(prices[key]) ? undefined : ""}>{moneySaid(prices[key])}</span></button>)}</div>
         {own && <>
           <ul className="oh-colony-gain">{gainSaid(gain, what).map((line) => <li key={line}>{line}</li>)}{whySaid(would, what).map((line) => <li key={line} data-why="">{line}</li>)}</ul>
           <button type="button" className="oh-space-go" disabled={said.busy} onClick={() => act((was, own1) => withDistrict(was, player, { colony: own1, at, what, wait: !rich(prices[what]) }, { date }), () => setMine(all))}>{rich(prices[what]) ? `Build ${lowerName(what)}, ${moneySaid(prices[what])}` : `Build ${lowerName(what)} when there is money`}</button>
-          <div className="oh-space-line"><span>Metal it takes</span><b>{metalSaid(metalOfDistrict(world, colony, date))}</b></div>
+          <div className="oh-space-line"><span>Metal it takes</span><b>{metalSaid(metalOfDistrict(world, colony, what, date))}</b></div>
           <p className="oh-space-under">Ready {daysOf(diffGameDays(date, ready))}, on <span data-no-translate="">{daySaid(ready)}</span>.{rich(prices[what]) ? "" : ` It costs ${moneySaid(prices[what])}, and you have ${moneySaid(holds)}.`}</p>
         </>}
         {waits && <p className="oh-space-under">{districtOf(waits.what).name} waits here for the money. <button type="button" className="oh-win-quiet" disabled={said.busy} onClick={() => act((was, own1) => withoutNext(was, own1, at, { date }))}>Forget it</button></p>}

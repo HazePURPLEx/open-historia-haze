@@ -17,6 +17,10 @@ export const regionOfWork = ({ at }) => (at === "sun" ? REGION_OF_SUN : regionOf
 // One that is finished, as it is kept, or null.
 export const workDone = (world, key, date = "") => { const row = ageOf(world).works[key]; return row?.on && (!date || row.on <= date) ? row : null; };
 
+// All that stand on a day and where, in a word: for a sum that is kept while nothing it goes by is another (kept.js), and not worked out again each month one is paid for.
+const ready = new WeakMap();
+export const worksSaid = (world, date = "") => { const { works } = ageOf(world); if (!ready.has(works)) ready.set(works, Object.entries(works).filter(([, row]) => row?.on).map(([key, { at, on }]) => ({ on, says: `${key} ${at}` }))); let all = ""; for (const { on, says } of ready.get(works)) if (!date || on <= date) all += `${says}|`; return all; };
+
 // --- What some of them reach: their own region, and each that touches it -----------------------------------------------------------------------------------
 export const REACHING = Object.freeze(["lighthouse", "well", "cage", "voice"]);
 const around = new Map();

@@ -80,15 +80,19 @@ export const heightOn = ({ many, height }, x, y) => { const u = netPlace(x, many
 // --- Trees ------------------------------------------------------------------------------------------------------------------------------------------
 // Where one can stand: never on a plot of the city as large as it can grow to is asked by whoever draws them (`plots` they stand on: scene.js).
 export const TREE_GAP = 0.15;
-export const treeSpots = (net, seed = 0, reach = 12.5) => {
+export function* treesOn(net, seed = 0, reach = 12.5) {
   const many = Math.floor((2 * reach) / TREE_GAP), out = [];
-  for (let j = 0; j < many; j += 1) for (let i = 0; i < many; i += 1) {
-    const x = (i + 0.5 + (hash(i, j, 1) - 0.5) * 0.75) * TREE_GAP - reach, y = -((j + 0.5 + (hash(i, j, 2) - 0.5) * 0.75) * TREE_GAP - reach), ground = heightOn(net, x, y);
-    if (ground > 2.5) continue;
-    out.push({ x, y, ground, r: TREE_GAP * (0.36 + 0.27 * hash(i, j, 4)), luck: hash(i, j, 3), wood: cloudy(x * 0.6 + 4 + seed, -y * 0.6 + 9, 5, 4), tall: hash(i, j, 5), kind: hash(i, j, 7) });
+  for (let j = 0; j < many; j += 1) {
+    for (let i = 0; i < many; i += 1) {
+      const x = (i + 0.5 + (hash(i, j, 1) - 0.5) * 0.75) * TREE_GAP - reach, y = -((j + 0.5 + (hash(i, j, 2) - 0.5) * 0.75) * TREE_GAP - reach), ground = heightOn(net, x, y);
+      if (ground > 2.5) continue;
+      out.push({ x, y, ground, r: TREE_GAP * (0.36 + 0.27 * hash(i, j, 4)), luck: hash(i, j, 3), wood: cloudy(x * 0.6 + 4 + seed, -y * 0.6 + 9, 5, 4), tall: hash(i, j, 5), kind: hash(i, j, 7) });
+    }
+    if (j % 8 === 7) yield;
   }
   return out;
-};
+}
+export const treeSpots = (net, seed, reach) => { const work = treesOn(net, seed, reach); for (;;) { const now = work.next(); if (now.done) return now.value; } };
 // How big the tree of a spot is at this life and this sea: 0 for none yet, to 1. More of them stand near the water and low down, and they come
 // one at a time, never all at once.
 export const treeNow = (spot, life, sea) => {

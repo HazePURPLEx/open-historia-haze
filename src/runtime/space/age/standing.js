@@ -52,9 +52,10 @@ export const wideOf = (colony) => (1 + (colony.lands?.length || 0)) * (colony.ri
 // double where the colony is for that.
 // (The same plots do the same from the day one of them is ready to the day the next is, however many people come to live there: so it is worked out once
 // for those days, and what all of a kind do together with it.)
-const doing = new WeakMap();
+const doing = new WeakMap(), isFor = (colony) => (colony.calling && mayChoose(colony) ? CALLINGS[colony.calling].what : ""), likes = (colony) => GOODS[goodOf(colony)]?.what || "";
+const doesBeside = (own, by, good, calling) => (1 + (districtOf(own).better.some((one) => by.includes(one)) ? BESIDE : 0)) * (1 + (own !== "power" && by.includes("power") ? BESIDE * (good === "power" ? 1 + BESIDE : 1) : 0)) * (1 + (own === good ? BESIDE : 0)) * (calling === own ? 2 : 1);
 const doingOn = (colony, date) => {
-  const good = GOODS[goodOf(colony)]?.what || "", calling = colony.calling && mayChoose(colony) ? CALLINGS[colony.calling].what : "", kept = doing.get(colony.plots);
+  const good = likes(colony), calling = isFor(colony), kept = doing.get(colony.plots);
   if (kept && kept.good === good && kept.calling === calling && kept.from <= date && (!kept.to || date < kept.to)) return kept;
   let from = "", to = ""; for (const { on } of colony.plots) if (on <= date) { if (on > from) from = on; } else if (!to || on < to) to = on;
   const all = workedOut(colony, date, good, calling), sums = new Map(); for (const one of all.values()) sums.set(one.what, (sums.get(one.what) || 0) + one.does);
@@ -62,9 +63,11 @@ const doingOn = (colony, date) => {
 };
 const workedOut = (colony, date, good, calling) => {
   const what = new Map(); for (const plot of colony.plots) { const now = standsOn(plot, date); if (now) what.set(plot.at, now); }
-  const all = new Map([...what].map(([at, own]) => { const by = besidePlot(at).map((one) => what.get(one)), { better } = districtOf(own); return [at, { what: own, does: (1 + (better.some((one) => by.includes(one)) ? BESIDE : 0)) * (1 + (own !== "power" && by.includes("power") ? BESIDE * (good === "power" ? 1 + BESIDE : 1) : 0)) * (1 + (own === good ? BESIDE : 0)) * (calling === own ? 2 : 1) }]; }));
+  const all = new Map([...what].map(([at, own]) => [at, { what: own, does: doesBeside(own, besidePlot(at).map((one) => what.get(one)), good, calling) }]));
   return all;
 };
+// The same for one that isn't there yet, once all that is being built is ready.
+export const wouldDoes = (colony, at, what) => doesBeside(what, besidePlot(at).map((one) => colony.plots.find((plot) => plot.at === one)?.what), likes(colony), isFor(colony));
 export const standing = (colony, date) => doingOn(colony, date).all;
 // { what, does } on one plot, or null.
 export const plotOn = (colony, at, date) => standing(colony, date).get(at) || null;

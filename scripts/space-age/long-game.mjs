@@ -11,7 +11,7 @@ import { addGameDays, diffGameDays } from "../../src/runtime/gameDates.js";
 import { normalizeSpace } from "../../src/runtime/space/atWork.js";
 import { monthOn, settleSpace } from "../../src/runtime/space/program.js";
 import { coloniesOf, stageOf } from "../../src/runtime/space/age/colony.js";
-import { coverAt, flowsAt, fromEarth, lineStage, powerOf, routesOf, starAt } from "../../src/runtime/space/age/economy.js";
+import { coverAt, flowOf, flowsAt, fromEarth, lineStage, powerOf, routesOf, starAt, storeKey } from "../../src/runtime/space/age/economy.js";
 import { doorPrice, galaxySum } from "../../src/runtime/space/age/galaxy.js";
 import { fleetsOf } from "../../src/runtime/space/age/fleets.js";
 import { barsOf, stageOfWorld } from "../../src/runtime/space/age/green.js";
@@ -42,6 +42,10 @@ for (let year = 0; year < YEARS; year += 1) {
     // Which line runs short, and round how many of his stars; and what "What you need next" tells him.
     for (const star of new Set(homes.map((one) => starAt(one.place)))) for (const { key, stays } of LINES) if (!stays && coverAt(world, star, key, at) < 0.95) row.short[key] = (row.short[key] || 0) + 12 / steps;
     if (homes.some((one) => powerOf(world, one, at) < 0.9)) row.short.energy = (row.short.energy || 0) + 12 / steps;
+    // And how many in a hundred of his people live where it runs short: one small place in sixty is no trouble of his.
+    const all = homes.reduce((sum, one) => sum + one.people, 0); for (const { key, stays } of LINES) if (all) { const hit = homes.filter((one) => (stays ? powerOf(world, one, at) < 0.9 : coverAt(world, starAt(one.place), key, at) < 0.95)).reduce((sum, one) => sum + one.people, 0); (row.hit ??= {})[key] = (row.hit[key] || 0) + (100 * hit) / all / steps; }
+    // The same where less is made than is needed, whether or not what is in store still covers it: that is when somebody has to build.
+    if (all) { const by = new Map(); for (const one of homes) { const store = storeKey(world, starAt(one.place), at), had = by.get(store) || { people: 0, flows: {} }; had.people += one.people; for (const [key, { made, need }] of Object.entries(flowOf(world, one, at))) { had.flows[key] ??= [0, 0]; had.flows[key][0] += made; had.flows[key][1] += need; } by.set(store, had); } for (const { people: some, flows } of by.values()) for (const [key, [made, need]] of Object.entries(flows)) if (made < need) (row.less ??= {})[key] = (row.less[key] || 0) + (100 * some) / all / steps; }
     for (const key of Object.keys(fromEarth(world, at))) row.buys[key] = (row.buys[key] || 0) + 12 / steps;
     if (n === 0) for (const one of nextUp(world, ME, at)) row.next[one.key.split(":")[0]] = 1;
     first("base", normalizeSpace(world.hisSpace).bases.filter((one) => one.place !== "orbit" && one.since <= at).map((one) => one.since).sort()[0]);
@@ -64,6 +68,8 @@ const out = [`### ${WHO}`, "", "| First | When |", "| --- | --- |", ...Object.en
   ...looks.map((look) => { const row = years[look.after - 1]; return `| ${look.after} | ${row.colonies}, ${row.stars} | ${people(row.people)} | ${row.regions}, ${row.full} | ${row.found} | ${pounds(row.in)} | ${pounds(row.out)} | ${pounds(row.built)} | ${pounds(row.has)} | ${pounds(row.door)} | ${["people", "building", "ships", "energy"].map((key) => row.flows[key] ?? "-").join(", ")} | ${look.size.space}, ${look.size.all} KB | ${look.month}, ${look.year}, ${look.ten} ms |`; }), "",
   ...LINES.map(({ key, name }) => `- ${name} short: ${runs(years.filter((row) => row.short[key] >= 3).map((row) => row.year))}. From the Earth: ${runs(years.filter((row) => row.buys[key]).map((row) => row.year))}`),
   `- Great works: ${worksOf(world, at).filter((one) => one.at).map((one) => `${one.name} (${one.since.slice(0, 4)} to ${one.on ? one.on.slice(0, 4) : `…, ${one.paid || 0} of ${one.months}`}, ${pounds(one.price)})`).join("; ") || "none"}`,
+  ...LINES.map(({ key, name }) => `- ${name} pinches, where a tenth of his people or more live short of it: ${runs(years.filter((row) => row.hit?.[key] >= 10).map((row) => row.year))}`),
+  ...LINES.map(({ key, name }) => `- ${name} made is less than is needed, for a tenth of his people or more: ${runs(years.filter((row) => row.less?.[key] >= 10).map((row) => row.year))}`),
   `- Told: ${Object.entries(counts).sort((a, b) => b[1] - a[1]).map(([what, many]) => `${what} ${many}`).join(", ")}`,
   `- Longest with nothing new: ${gaps.map((one) => `${(one.days / 365).toFixed(1)} years from ${one.from.slice(0, 7)}`).join("; ")}`,
   `- New things a ten years: ${Array.from({ length: Math.ceil(years.length / 10) }, (_, n) => years.slice(n * 10, n * 10 + 10).reduce((sum, row) => sum + row.new, 0)).join(", ")}`].join("\n");
