@@ -43,9 +43,11 @@ export const strangersOf = (world, rows, { date = "", beats = [], player = "", n
   for (const one of rows) if (one.place === "new") put({ key: `card:${one.card.id}`, name: one.name, job: one.job, age: one.age, group: one.card.talent ? "gift" : near.has(fold(one.name)) ? "near" : "heard", colour: one.colour, heard: ofYou(clean(one.card.notes || one.card.where)), card: one.card, office: one.office, rating: one.rating, knows: knows(one.name), good: clean(one.card.talent) });
   // Whoever he asked his AI for, till he has met them (foundPeople.js); on his cards already, their way in is said on theirs.
   for (const one of foundOf(world)) if (!one.met) { const had = all.find((each) => fold(each.name) === fold(one.name)); if (had) had.meet = one.meet; else put({ key: `found:${one.id}`, id: one.id, name: one.name, job: one.job, age: ageOn(one.born, date), group: "found", colour: FOUND, heard: one.known, where: one.place, meet: one.meet, real: Boolean(one.real), knows: knows(one.name) }); }
+  // (A partner is written "Hugh Alder, 62, her husband": his age is no tie, and "Celia Alder's her husband" is nobody's English.)
+  const tieOf = (how) => how.map((part) => part.trim()).filter((part) => part && !/^\d+$/.test(part)).join(", ").replace(/^(?:her|his|their) /, "");
   // Those his own records name: who somebody of his is with, who her partner is, and who is on the board of a company.
   const named = (name, job, heard, by = []) => isFullName(name) && put({ key: `named:${fold(name)}`, name, job, group: "heard", colour: PLAIN, heard, knows: by });
-  for (const one of people) if (one.status !== "dead") { const [name, ...how] = clean(one.partner).split(","); if (name && how.length) named(name, "", `${one.name}'s ${how.join(",").trim()}`, knows(name)); }
+  for (const one of people) if (one.status !== "dead") { const [name, ...how] = clean(one.partner).split(","); const tie = tieOf(how); if (name && how.length) named(name, "", tie ? `${one.name}'s ${tie}` : one.name, knows(name)); }
   for (const one of h.lovers) if (one.cheatingOn) named(one.cheatingOn, clean(one.partnerRole), "", [{ name: one.name, how: "" }]);
   for (const one of list(h.mirrors)) if (one.husband?.name && !one.husband.left) named(one.husband.name, clean(one.husband.about), "", [{ name: one.name, how: "" }]);
   for (const firm of list(world?.character?.businesses)) for (const one of list(firm.directors)) if (fold(one?.name) !== "him") named(one?.name, [clean(one?.role), firm.name].filter(Boolean).join(", "), "");
