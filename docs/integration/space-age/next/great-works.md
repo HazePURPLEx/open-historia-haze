@@ -95,8 +95,8 @@ When each was built, and for how much:
 | The Cradle | 2066 to 2072, £4.6tn | 2082 to 2088, £3.9tn | 2055 to 2064, £3.8tn |
 | The Voice | 2091 to 2097, £12tn | 2107 to 2113, £9.0tn | 2062 to 2068, £4.9tn |
 | The Road of Lanterns | 2083 to 2091, £9.8tn | 2099 to 2107, £7.4tn | 2070 to 2078, £7.4tn |
-| The House of All Worlds | 2109 to not finished by 2116, £18tn | not begun by 2116 | 2070 to 2078, £7.4tn |
-| The Crown | 2097 to 2109, £14tn | 2113 to not finished by 2116, £10tn | 2080 to 2092, £11tn |
+| The House of All Worlds | begun 2109, not finished by 2116, £18tn | not begun by 2116 | 2070 to 2078, £7.4tn |
+| The Crown | 2097 to 2109, £14tn | begun 2113, not finished by 2116, £10tn | 2080 to 2092, £11tn |
 
 The times of a skip were measured while other plays ran beside them, so they are rough.
 
