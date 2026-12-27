@@ -1,0 +1,109 @@
+# The owner's test app: the test version (`try/editor`) as a Windows application beside the client, with its own saves
+# and updates (electron-builder.test.yml). Windows only, one job, so a version is out about ten minutes after a push.
+#
+# To send the test version to it, push the commit to the `test-client` branch:
+#
+#   git push origin origin/try/editor:refs/heads/test-client
+#
+# Installed copies update themselves the next time they are opened. Nothing here touches the client: it publishes to the
+# `desktop-test` pre-release and its `-chunks`, never to desktop-stable.
+#
+# The test suite is not run here: Alpha has run it before a version is sent. What is checked is the app itself, on
+# Windows, before anybody is told of it (scripts/check-test-client.mjs).
+name: Test client (Windows)
+
+on:
+  workflow_dispatch:
+  push:
+    branches:
+      - test-client
+      - claude/project-thread-bfswkf
+
+permissions:
+  contents: write
+
+# One at a time, and never cut short while it publishes; of several waiting, only the newest is built.
+concurrency:
+  group: desktop-test
+
+env:
+  TAG: desktop-test
+
+jobs:
+  build:
+    runs-on: windows-latest
+    timeout-minutes: 45
+    defaults:
+      run:
+        shell: bash
+    steps:
+      - uses: actions/checkout@v5
+
+      - uses: actions/setup-node@v5
+        with:
+          node-version: 22
+          cache: npm
+
+      - name: Install dependencies
+        run: npm ci --no-audit --no-fund
+
+      # As in desktop-beta.yml: the build id the banner compares, the channel, and a version that only goes up. `name`
+      # is the folder updates are downloaded into, which must not be the client's.
+      - name: Stamp the build
+        run: |
+          echo "{\"build\":\"${{ github.run_id }}\"}" > electron/build-id.json
+          node scripts/stamp-channel.mjs test
+          node -e "const fs=require('fs');const p=JSON.parse(fs.readFileSync('package.json','utf8'));p.version='0.0.${{ github.run_number }}';p.name='open-historia-fate-test';fs.writeFileSync('package.json',JSON.stringify(p,null,2))"
+
+      - name: Vendor the map generator and build the speech program
+        run: |
+          node scripts/fetch-fmg.mjs --required
+          node scripts/build-speech-helpers.mjs --win --required
+
+      - name: Build the game
+        run: npm run build
+
+      - name: Build the installer
+        run: node scripts/package-desktop.mjs --win --config electron-builder.test.yml --publish never
+        env:
+          CSC_IDENTITY_AUTO_DISCOVERY: false
+
+      - name: Install it and open it beside a client
+        run: node scripts/check-test-client.mjs --setup release/Open-Historia-Fate-Test-Setup.exe --out check
+
+      - name: Keep what the check saw
+        if: always()
+        uses: actions/upload-artifact@v6
+        with:
+          name: check
+          path: check
+          if-no-files-found: ignore
+          retention-days: 7
+
+      # What an installed app fetches: only the chunks that changed (scripts/build-update-chunks.mjs).
+      - name: Publish the update
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          node scripts/build-update-chunks.mjs --app release/win-unpacked/resources/app.asar --out update-chunks --platform win --channel test
+          node scripts/publish-update-chunks.mjs --dir update-chunks --tag "$TAG-chunks" --repo "$GITHUB_REPOSITORY"
+
+      - name: Publish the installer
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          gh release view "$TAG" >/dev/null 2>&1 || gh release create "$TAG" --prerelease --target "$GITHUB_SHA" \
+            --title "Open Historia Fate Test (Windows)" \
+            --notes "The test version, for Windows. It installs beside Open Historia Fate with its own saves, reads that app's scenarios without changing them, and updates itself. Not the normal game: that is Open Historia Fate for Desktop."
+          B="https://github.com/$GITHUB_REPOSITORY/releases/download/$TAG"
+          printf '{\n  "build": "%s",\n  "notes": "A newer test version is ready.",\n  "windows": "%s/Open-Historia-Fate-Test-Setup.exe"\n}\n' "$GITHUB_RUN_ID" "$B" > latest.json
+          # The installer first, then the files that announce it.
+          gh release upload "$TAG" release/Open-Historia-Fate-Test-Setup.exe --clobber
+          gh release upload "$TAG" release/latest.yml latest.json --clobber
+
+      # A release holds 1,000 files; nothing uploaded in the last six hours is removed.
+      - name: Remove the update chunks no build names any more
+        continue-on-error: true
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: node scripts/publish-update-chunks.mjs --prune-only --tag "$TAG-chunks" --repo "$GITHUB_REPOSITORY"
