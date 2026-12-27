@@ -213,10 +213,19 @@ test("a woman's nights go to the Advisor under the Bedroom's labels", async () =
   const counts = { cowgirl: 3, doggy: 2, blowjob: 1, "cum on her": 1, foreplay: 4, orgasm: 5 };
   assert.deepEqual(countsByLabel(bedroom, counts), [["Oral (him)", 1], ["Sex", 5], ["Cum inside (anal)", 0], ["orgasm", 5]]);
   assert.equal(countsByLabel({ practices: bedroom.practices }, counts), null);
+  assert.deepEqual(countsByLabel(bedroom, { orgasm: 5, "down her throat": 2 }).slice(3), [["orgasm", 5], ["down her throat", 2]], "her own two, after the labels");
   const household = { bedroom, lovers: [{ name: "Mia Hart", firstNight: "2016-01-02" }], log: { columns: Object.keys(counts), rows: [{ name: "Mia Hart", times: 4, lastNight: "2016-01-09", counts }] } };
   assert.ok(personLines(household, personOf(household, "Mia Hart")).includes("Nights with him: 4 (Oral (him) 1, Sex 5, Cum inside (anal) 0, orgasm 5), the last on 2016-01-09."));
   const plain = { ...household, bedroom: { practices: bedroom.practices } };
   assert.match(personLines(plain, personOf(plain, "Mia Hart")).join("\n"), /Nights with him: 4 \(cowgirl 3, doggy 2, blowjob 1, cum on her 1, foreplay 4, orgasm 5\)/);
+});
+
+test("the finish down her throat is known by its exact name, or as he sets it, and is swallowed to the bars", async () => {
+  const { isThroat, normalizeBedroom, whereOf } = await import("./bedroom.js");
+  const [named, set, other, moved, act] = normalizeBedroom({ practices: [{ name: "Down her throat", counts: "cum swallow", finish: true }, { name: "Deep", finish: true, where: "throat" },
+    { name: "On her tongue", counts: "cum swallow", finish: true }, { name: "On her chin", label: "Down her throat", finish: true, where: "elsewhere" }, { name: "Throat first" }] }).practices;
+  assert.deepEqual([named, set, other, moved, act].map(isThroat), [true, true, false, false, false]);
+  assert.deepEqual([named, set, other].map(whereOf), ["swallowed", "swallowed", "swallowed"]);
 });
 
 test("whose bar a practice moves and where a finish goes: his to set, and for the names we know one to start from", () => {

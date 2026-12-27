@@ -73,7 +73,12 @@ const WHERE_FIRST = Object.freeze({
   "on her tongue": "swallowed", "down her throat": "swallowed", "cum swallow": "swallowed", "swallowed cum": "swallowed",
 });
 export const favoursOf = (practice) => (FAVOURS.includes(practice?.favours) ? practice.favours : FAVOURS_FIRST[fold(practice?.name)] || "both");
-export const whereOf = (practice) => (WHERE.includes(practice?.where) ? practice.where : [practice?.name, practice?.counts, practice?.label].map((said) => WHERE_FIRST[fold(said)]).find(Boolean) || "elsewhere");
+export const whereOf = (practice) => (practice?.where === "throat" ? "swallowed" : WHERE.includes(practice?.where) ? practice.where : [practice?.name, practice?.counts, practice?.label].map((said) => WHERE_FIRST[fold(said)]).find(Boolean) || "elsewhere");
+// The finish down her throat, which each of them has a count of her own for ("easy person needs down the throat tracked", HazePURPLEx, 2026-12-27): the log's
+// column for it, beside whatever that finish is counted under already. Known by its exact name as those above are, or set on the practice (`where`: "throat");
+// to the bars it is swallowed, as it has always been.
+export const THROAT = "down her throat";
+export const isThroat = (practice) => Boolean(practice?.finish) && (practice.where === "throat" || ((!practice.where || practice.where === "swallowed") && [practice.name, practice.counts, practice.label].some((said) => fold(said) === THROAT)));
 const normalizePractice = (raw, index) => {
   const name = oneLine(raw?.name, PRACTICE_FIELD_MOST.name);
   if (!name) return null;
@@ -83,7 +88,7 @@ const normalizePractice = (raw, index) => {
   // `label`: which of the Bedroom's night labels it belongs to (summaryLabelsOf), for the night's summary.
   // `favours`: whose bar it moves more on the scene screen (sceneNight.js); `where`: for a finish, where that is, by the
   // four the bars know. Each is his to set; until he has, the ones we know by name are as FAVOURS_FIRST and WHERE_FIRST.
-  const favours = FAVOURS.includes(raw.favours) ? raw.favours : "", where = WHERE.includes(raw.where) ? raw.where : "";
+  const favours = FAVOURS.includes(raw.favours) ? raw.favours : "", where = WHERE.includes(raw.where) || raw.where === "throat" ? raw.where : "";
   return { ...(favours ? { favours } : {}), ...(where && yes(raw.finish) ? { where } : {}), id: oneLine(raw.id, 60) || `practice-${index}-${slug(name)}`, name, does: block(raw.does, PRACTICE_FIELD_MOST.does), counts: oneLine(raw.counts, PRACTICE_FIELD_MOST.counts), ...(yes(raw.finish) ? { finish: true } : {}), ...(Math.trunc(Number(raw.women)) > 1 ? { women: Math.min(8, Math.trunc(Number(raw.women))) } : {}), ...(oneLine(raw.label, PRACTICE_FIELD_MOST.label) ? { label: oneLine(raw.label, PRACTICE_FIELD_MOST.label) } : {}) };
 };
 
@@ -114,8 +119,8 @@ export const summaryLabelsOf = (raw) => normalizeBedroom(raw).labels.split(/,(?!
 export const withBedroomLabels = (bedroom, labels) => normalizeBedroom({ ...normalizeBedroom(bedroom), labels });
 // A woman's log counts (column → count) under the night labels, for what the Advisor and she are told of her nights
 // ("Sex 6, Oral (him) 2", HazePURPLEx, 2026-12-15: the model reads totals, it never adds them up): each column added to
-// the label of the practice counted in it, every label in order (0 where none), then her orgasms (the column the scene
-// screen counts them in), as the night's summary line has them; every other column left out (a practice with no label,
+// the label of the practice counted in it, every label in order (0 where none), then her orgasms and how often down her
+// throat (the columns the scene screen counts them in), as the night's summary line has them; every other column left out (a practice with no label,
 // or one no longer in the Bedroom, "foreplay"). null where the Bedroom names no labels. [[name, count]]
 export const countsByLabel = (raw, counts) => {
   const labels = summaryLabelsOf(raw);
@@ -127,6 +132,7 @@ export const countsByLabel = (raw, counts) => {
     if (fold(column) === "orgasm") { rest.push([column, Number(value) || 0]); continue; }
     // A column that is a label itself (the scene screen's night reports count under the labels).
     if (totals.has(fold(column))) { totals.set(fold(column), totals.get(fold(column)) + (Number(value) || 0)); continue; }
+    if (fold(column) === THROAT) { rest.push([column, Number(value) || 0]); continue; }
     const of = practices.filter((practice) => fold(practice.counts || practice.name) === fold(column));
     const key = fold(of.find((practice) => totals.has(fold(practice.label)))?.label || "");
     if (totals.has(key)) totals.set(key, totals.get(key) + (Number(value) || 0));

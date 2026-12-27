@@ -3,7 +3,7 @@
 // her own numbers a press away with the scene they lead to. The log itself, the nights agreed, his lovers and his black card are whole at the bottom. It is all worked out
 // by runtime/lust.js from what is kept already; nothing here is sent to the AI by being read.
 import React, { useMemo, useState } from "react";
-import { keepsBedroom } from "../../../runtime/bedroom.js";
+import { THROAT, keepsBedroom } from "../../../runtime/bedroom.js";
 import { HER_OWN, actTotals, blackCardHolders, nightsCount, womenHad } from "../../../runtime/household.js";
 import { bonusesNow, bothFree, inOrder, lastForm, lustPage } from "../../../runtime/lust.js";
 import { dayPlan, normalizeSchedule } from "../../../runtime/schedule.js";
@@ -16,6 +16,7 @@ import { fold } from "./model.js";
 const FIRST = 40, percent = (by) => `+${Math.round(by * 100)}%`, LATE = new Set(["evening", "night"]);
 const Fold = ({ title, children }) => <details className="ohc-card oh-fold"><summary>{title}</summary>{children}</details>;
 const Sum = ({ value, children }) => <span><b data-no-translate>{value.toLocaleString("en-GB")}</b> {children}</span>;
+const counted = (her, column) => her.counts.find((one) => one.column === column)?.count || 0;
 const since = (days) => (days === 0 ? <span><b>Today</b></span> : <Sum value={days}>{days === 1 ? "day ago" : "days ago"}</Sum>);
 // Somewhere else tonight, or with something of his own planned.
 const taken = (world, date) => { const day = dayPlan(world, date); return Boolean(day.away) || day.nights.length > 0 || normalizeSchedule(world?.schedule).plans.some((plan) => plan.date === date && plan.status === "planned" && LATE.has(plan.part)); };
@@ -24,7 +25,7 @@ function Her({ her, open, onPress, onOpen, form, scenes, lives }) {
   return <li className="oh-lust-her" data-step={her.step}>
     <button type="button" className="oh-lust-name" aria-expanded={open} onClick={onPress}><strong data-no-translate>{her.name}</strong><em>{her.word}</em><span>{her.mind}</span></button>
     {open && <div className="oh-lust-more">
-      <p className="oh-lust-sums"><Sum value={her.nights}>{her.nights === 1 ? "night" : "nights"}</Sum>{her.counts.filter((one) => one.column !== HER_OWN).map(({ column, count }) => <Sum key={column} value={count}><span data-no-translate>{column}</span></Sum>)}{her.since !== null && since(her.since)}</p>
+      <p className="oh-lust-sums"><Sum value={her.nights}>{her.nights === 1 ? "night" : "nights"}</Sum><Sum value={counted(her, HER_OWN)}>{counted(her, HER_OWN) === 1 ? "orgasm" : "orgasms"}</Sum>{counted(her, THROAT) === 0 && <Sum value={0}><span data-no-translate>{THROAT}</span></Sum>}{her.counts.filter((one) => one.column !== HER_OWN).map(({ column, count }) => <Sum key={column} value={count}><span data-no-translate>{column}</span></Sum>)}{her.since !== null && since(her.since)}</p>
       <div className="oh-lust-tonight">
         {scenes && (lives ? <><span>Tonight, as the</span>{LIVES.map((life) => <button type="button" key={life.key} data-form={life.key} data-last={form === life.key ? "" : undefined} onClick={() => askForScene({ with: [her.name], start: true, form: life.key })}>{life.label}</button>)}<span data-no-translate>{percent(her.bonus)}</span> <span>for a week</span></>
           : <button type="button" onClick={() => askForScene({ with: [her.name] })}>Start a scene</button>)}
@@ -44,7 +45,7 @@ export function LustTab({ world, people, date, open, order, near }) {
   const list = { locked, busy, write, household, onOpen: open }, nights = nightsCount(household), had = womenHad(household).length, first = (name) => name.split(" ")[0];
   return <>
     <section className="oh-lust" aria-label="Lust">
-      <p className="oh-lust-sums"><Sum value={had}>{had === 1 ? "woman" : "women"}</Sum><Sum value={nights}>{nights === 1 ? "night" : "nights"}</Sum>{household.log.columns.filter((column) => fold(column) !== HER_OWN && totals[column] > 0).map((column) => <Sum key={column} value={totals[column]}><span data-no-translate>{column}</span></Sum>)}</p>
+      <p className="oh-lust-sums"><Sum value={had}>{had === 1 ? "woman" : "women"}</Sum><Sum value={nights}>{nights === 1 ? "night" : "nights"}</Sum>{household.log.columns.filter((column) => fold(column) !== HER_OWN && totals[column] > 0).map((column) => <Sum key={column} value={totals[column]}><span data-no-translate>{column}</span></Sum>)}{totals[HER_OWN] > 0 && <Sum value={totals[HER_OWN]}>orgasms, theirs</Sum>}</p>
       {bonuses.length > 0 && <p className="oh-lust-week">{bonuses.map(({ form, by, days, does }) => <span key={form} data-form={form}><b data-no-translate>{percent(by)}</b> <span>{does}</span>, <span>{days === 1 ? "1 day left" : `${days} days left`}</span></span>)}</p>}
       {pair && <div className="oh-lust-pair"><p><b data-no-translate>{pair.map(first).join(" and ")}</b> <span>are both free tonight.</span></p><div>{pair.map((name) => <button type="button" key={name} data-no-translate onClick={() => askForScene({ with: [name] })}>{first(name)}</button>)}<button type="button" onClick={() => askForScene({ with: pair })}>Ask them both</button></div></div>}
       {women.length > 0 ? <ul>{(all ? women : women.slice(0, FIRST)).map((her) => <Her key={her.name} her={her} open={who === her.name} onPress={() => setWho(who === her.name ? "" : her.name)} onOpen={open} form={lastForm(world)} scenes={scenes} lives={lives} />)}</ul> : <p>Nobody yet. Whoever you spend a night with is here after it.</p>}
