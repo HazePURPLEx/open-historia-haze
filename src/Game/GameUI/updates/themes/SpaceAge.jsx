@@ -6,12 +6,17 @@
 //   colonies  a colony from above, as its own page draws it: press a size and it is that big
 //   green  Mars from space, drawn as its own page draws it: press how far it has got and it turns to that
 //   lands   how far the countries have come, as the Space screen has it: press one and what he gives it takes it a step further
+//   you     a week of his own up there, day by day: press where, and it is that week
 //   fleets  his ships between the Earth and Mars, and how fast they are with each engine: press one and they go at its pace
+//   stars   the forty near stars where they stand (Space/stars/chart.js): press an engine and those he gets to within a year light up
 // With Reduce motion the way is there at once. Flat shapes only: nothing is a gradient, nothing purple.
 import React, { useEffect, useMemo, useState } from "react";
 
 import { programmeOf, PROGRAMME_STEPS } from "../../../../runtime/space/age/programmes.js";
 import { techNamed, TREE, wayTo } from "../../../../runtime/space/age/tree.js";
+import { AGE_ENGINES, daysAcross, LIGHT_YEAR_KM } from "../../../../runtime/space/orbits.js";
+import { STARS } from "../../../../runtime/space/age/stars.js";
+import { namesPlaced, onScreen, RINGS, spotOf } from "../../../Space/stars/chart.js";
 import { usePlayed } from "../../../Space/usePlayed.js";
 import { WorldView } from "../../../Space/world/WorldView.jsx";
 import { GroundFlat } from "../../../Space/ground/GroundFlat.jsx";
@@ -128,6 +133,28 @@ const ColoniesPage = ({ narrow }) => {
   );
 };
 
+const STAR_INK = { red: "#e8744a", orange: "#f0a45c", yellow: "#ffdb86", white: "#cddeff", dead: "#eceff8" }, BIG = new Set(["Vega", "Sirius", "Tau Ceti", "TRAPPIST-1", "51 Pegasi", "Fomalhaut", "61 Virginis", "Alpha Centauri", "Epsilon Eridani", "82 Eridani", "Eta Cassiopeiae", "Kapteyn's Star", "Ross 128", "55 Cancri"]);
+const daysTo = (engine, ly) => daysAcross(engine, ly * LIGHT_YEAR_KM), spanOf = (days) => (days > 800 ? `${Math.round(days / 365.25)} years` : days > 75 ? `${Math.round(days / 30.4)} months` : `${Math.round(days / 7)} weeks`);
+const StarsPage = ({ still, narrow }) => {
+  const [engine, setEngine] = useState("warp1"), cam = { x: 0, y: 0, z: 0, turn: 0, tilt: 0.45, scale: 12.6 }, mid = { x: 500, y: 268 }, flat = Math.sin(0.45), size = narrow ? 19 : 14, tau = STARS.find((one) => one.key === "tau-ceti"), near = STARS.filter(({ ly }) => daysTo(engine, ly) <= 366).length;
+  // (Each name where it covers no other star: those that have no such place go without one.)
+  const named = [{ key: "sun", name: "The Sun", big: true }, ...STARS.map(({ key, name }) => ({ key, name, big: BIG.has(name) }))].sort((a, b) => Number(b.big) - Number(a.big)).map((one) => ({ ...one, ...onScreen(spotOf(one.key), cam, mid), r: one.key === "sun" ? 13 : 9, wide: one.big ? one.name.length * size * 0.56 : 1e4, high: size * 1.25 })), seats = new Map(namesPlaced(named, [], [60, 0, 940, 500]).map((seat, n) => [named[n].key, seat && { ...seat, wide: named[n].wide }])), put = (key) => { const seat = seats.get(key); return { textAnchor: seat.side < 0 ? "end" : "start", x: seat.side < 0 ? seat.left + seat.wide : seat.left, y: seat.top + size }; };
+  return (
+    <div>
+      <svg aria-label="The forty near stars" role="img" style={{ background: "#06080b", borderRadius: "12px", display: "block", width: "100%" }} viewBox={narrow ? "60 0 880 500" : "0 0 1000 500"}>
+        {RINGS.map((ring) => <ellipse cx={mid.x} cy={mid.y} fill="none" key={ring} rx={ring * cam.scale} ry={ring * cam.scale * flat} stroke={AGE_LINE} strokeWidth="1" />)}
+        {STARS.map(({ key, name, look, ly }) => { const spot = spotOf(key), { x, y } = onScreen(spot, cam, mid), foot = onScreen({ ...spot, z: 0 }, cam, mid), lit = daysTo(engine, ly) <= 366; return <g key={key} opacity={lit ? 1 : 0.42} style={still ? undefined : { transition: `opacity 500ms ease ${Math.round(ly * 18)}ms` }}><path d={`M${x} ${y} L${x} ${foot.y}`} stroke={AGE_LINE} strokeWidth="1" /><circle cx={x} cy={y} fill={STAR_INK[look]} r={look === "white" ? 5.6 : look === "red" ? 3.6 : 4.8} />{lit && <circle cx={x} cy={y} fill="none" r="9" stroke={AGE_GOLD} strokeWidth="1.6" />}{seats.get(key) && <text fill={lit ? AGE_INK : AGE_SOFT} fontSize={size} fontWeight="600" {...put(key)}>{name}</text>}</g>; })}
+        <circle cx={mid.x} cy={mid.y} fill="#ffeebe" r="7.5" /><circle cx={mid.x} cy={mid.y} fill="none" r="12" stroke={AGE_GOLD} strokeWidth="2" />{seats.get("sun") && <text fill={AGE_GOLD} fontSize={size + 1} fontWeight="700" {...put("sun")}>The Sun</text>}
+      </svg>
+      <div style={{ display: "grid", gap: narrow ? "0.8rem" : "1.6rem", gridTemplateColumns: narrow ? "minmax(0, 1fr)" : "auto minmax(0, 1fr)", alignItems: "center", marginTop: "1rem" }}>
+        <div aria-label="Which engine they have" role="group" style={{ display: "flex", flexWrap: "wrap", gap: "0.45rem" }}>
+          {["antimatter", "warp1", "warp2"].map((key) => <button aria-pressed={engine === key} key={key} onClick={() => setEngine(key)} style={{ background: engine === key ? AGE_GOLD : "transparent", border: `1px solid ${engine === key ? AGE_GOLD : AGE_LINE}`, borderRadius: "999px", color: engine === key ? AGE_NIGHT : AGE_PALE, cursor: "pointer", font: "700 0.9rem Figtree, system-ui, sans-serif", minHeight: "2.4rem", padding: "0.3rem 1rem" }} type="button">{AGE_ENGINES[key].tech}</button>)}
+        </div>
+        <p style={{ color: AGE_PALE, fontSize: "0.95rem", lineHeight: 1.45, margin: 0 }}><b style={{ color: AGE_GOLD }}>{near === STARS.length ? "All forty within a year." : near ? `${near} of them within a year.` : "None of them within a year yet."}</b> {`Tau Ceti in ${spanOf(daysTo(engine, tau.ly))}.`}</p>
+      </div>
+    </div>
+  );
+};
 const WAYS = [{ name: "Today", bars: MARS, says: "Red dust, and air too thin to breathe." }, { name: "Thin air", bars: { air: 0.24, warmth: 0.46, water: 0.18, life: 0.08 }, says: "Frost, and building there costs a quarter less." }, { name: "First rain", bars: { air: 0.5, warmth: 0.68, water: 0.45, life: 0.28 }, says: "The first sea. You name it." }, { name: "Green", bars: { air: 0.76, warmth: 0.86, water: 0.72, life: 0.64 }, says: "Twice the room for people." }, { name: "A second Earth", bars: { air: 0.98, warmth: 0.98, water: 0.95, life: 0.96 }, says: "Nobody needs a dome, and it costs nothing to keep." }];
 const NOBODY = [];
 const GreenPage = ({ narrow }) => {
@@ -170,7 +197,36 @@ const LandsPage = ({ narrow }) => {
   );
 };
 
-const PAGES = { tree: TreePage, fleets: FleetsPage, above: AbovePage, colonies: ColoniesPage, green: GreenPage, lands: LandsPage };
+// (With Warp One he is there the same day: him.test.js holds the week to it.)
+const WHERES = [
+  { name: "The Moon", disc: "#b9b6ad", marks: "#97948b", at: "Shackleton Crater", dinner: "Dinner for two at the edge of the crater", walk: "A walk in a sixth of your weight" },
+  { name: "Mars", disc: "#b5573a", marks: "#93422b", at: "Your colony", dinner: "Dinner for two under the dome", walk: "A walk along the old river" },
+  { name: "Your flagship", disc: "#3f7fb4", marks: "#5f9a5b", at: "Over the Earth", dinner: "Dinner for two with the Earth below", walk: "Once round the world before lunch" },
+];
+const WEEK = [["Mon", () => "Off you go, and there the same day"], ["Tue", (one) => one.dinner], ["Wed", () => "Work, from there"], ["Thu", () => "A call home"], ["Fri", () => "The gym, as every Friday"], ["Sat", (one) => one.walk], ["Sun", () => "Home by the evening"]];
+const YouPage = ({ narrow }) => {
+  const [name, setName] = useState("Mars"), one = WHERES.find((each) => each.name === name);
+  return (
+    <div>
+      <div style={{ alignItems: "center", display: "flex", flexWrap: "wrap", gap: "0.9rem 1.2rem", marginBottom: "1rem" }}>
+        <svg aria-hidden="true" height="64" viewBox="0 0 64 64" width="64"><circle cx="32" cy="32" fill={one.disc} r="30" /><g fill={one.marks}><circle cx="22" cy="22" r="7" /><circle cx="42" cy="36" r="9" /><circle cx="24" cy="45" r="4" /><circle cx="44" cy="17" r="3" /></g></svg>
+        <div aria-label="Where you go" role="group" style={{ display: "flex", flexWrap: "wrap", gap: "0.45rem" }}>
+          {WHERES.map((each) => <button aria-pressed={name === each.name} key={each.name} onClick={() => setName(each.name)} style={{ background: name === each.name ? AGE_GOLD : "transparent", border: `1px solid ${name === each.name ? AGE_GOLD : AGE_LINE}`, borderRadius: "999px", color: name === each.name ? AGE_NIGHT : AGE_PALE, cursor: "pointer", font: "700 0.95rem Figtree, system-ui, sans-serif", minHeight: "2.75rem", padding: "0.3rem 1.15rem" }} type="button">{each.name}</button>)}
+        </div>
+        <b style={{ color: AGE_INK, fontSize: "1.15rem" }}>{one.at}</b>
+      </div>
+      <div style={{ background: AGE_PANEL, borderRadius: "12px", display: "grid", gridTemplateColumns: narrow ? "minmax(0, 1fr)" : "repeat(7, minmax(0, 1fr))", overflow: "hidden" }}>
+        {WEEK.map(([day, what], n) => <section key={day} style={{ alignItems: "baseline", borderLeft: !narrow && n ? `1px solid ${AGE_LINE}` : 0, borderTop: narrow && n ? `1px solid ${AGE_LINE}` : 0, display: narrow ? "flex" : "block", gap: "0.9rem", minHeight: narrow ? 0 : "8.5rem", padding: narrow ? "0.6rem 0.8rem" : "0.8rem 0.75rem" }}>
+          <div style={{ color: AGE_SOFT, fontSize: "0.88rem", fontWeight: 600, minWidth: narrow ? "2.4rem" : 0 }}>{day}</div>
+          <Reveal delay={0} key={name} name="ohUpdFade" style={{ color: AGE_INK, fontSize: "0.98rem", fontWeight: 600, lineHeight: 1.35, marginTop: narrow ? 0 : "0.4rem" }}>{what(one)}</Reveal>
+        </section>)}
+      </div>
+      <p style={{ color: AGE_PALE, fontSize: "0.95rem", lineHeight: 1.45, margin: "1rem 0 0" }}>With Warp One you are there the same day. With today&apos;s ships the Moon takes three days, and Mars some months.</p>
+    </div>
+  );
+};
+
+const PAGES = { you: YouPage, stars: StarsPage, tree: TreePage, fleets: FleetsPage, above: AbovePage, colonies: ColoniesPage, green: GreenPage, lands: LandsPage };
 export default function SpaceAge({ banner, update }) {
   const still = useStill(), narrow = useNarrow(820), Page = PAGES[banner.scene] || TreePage;
   return (

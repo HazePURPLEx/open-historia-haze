@@ -8,6 +8,7 @@
 import { spaceAYear } from "./space/program.js";
 import { ageOn, bornFromAge, normalizeBorn } from "./ages.js";
 import { CIRCLE_MOST, STAGES, normalizeCircle, withPerson } from "./circle.js";
+import { seatsAYear } from "./seatPay.js";
 import { fileCharacterReply, fortuneOf, normalizeCharacter, purseOf, withMoneyOut, yearlyMoney } from "./character.js";
 import { pressOfficerOf } from "./press.js";
 import { provinceOfBranch } from "./ventureAbroad.js";
@@ -93,7 +94,7 @@ const streetsAYear = (world, date) => {
 // What a year brings him and costs him, by the whole of his records: { in, out, tax, own }. The one sum for the Overview, the Wealth page and
 // the phone's Bank, which each left something else out (BUGS.md B-64).
 export const moneyAYear = (world, player = "", { date = "" } = {}) => {
-  const own = hisOwnBusinesses(world, player, { date }), streets = streetsAYear(world, date), sums = yearlyMoney(world?.character, player, { press: pressOfficerOf(world)?.salary || 0, units: keepAYear(world?.hisUnits, date, keepPart(world)), own, space: spaceAYear(world, date) });
+  const own = hisOwnBusinesses(world, player, { date }), streets = streetsAYear(world, date), sums = yearlyMoney(world?.character, player, { press: pressOfficerOf(world)?.salary || 0, units: keepAYear(world?.hisUnits, date, keepPart(world)), own, space: spaceAYear(world, date), seats: seatsAYear(world, date) });
   return { ...sums, in: sums.in + streets, own, streets };
 };
 // Whom he can send something to: the living on his cards he has met or texts, by name.

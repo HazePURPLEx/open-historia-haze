@@ -6,6 +6,7 @@ import { clean, normalizeSpace, satellitesOn, storySpace } from "../../runtime/s
 import { JOBS } from "../../runtime/space/places.js";
 import { knows, launchesOn, monthOn, priceOf, siteOf, sitesFor, WAYS_UP, wayOf, withJob, withSatellites, withSite, withSpaceBusiness, withStoryJob } from "../../runtime/space/program.js";
 import { BasesHere, NewBase } from "./Bases.jsx";
+import { GoYourself } from "./Him.jsx";
 import { moneySaid } from "./spaceView.js";
 
 const percent = (value) => `${Math.round(value * 1000) / 10}%`;
@@ -40,6 +41,7 @@ export function EarthCard({ world, player, when, said, go, onTree }) {
       {story.map(({ marker }) => <label className="oh-space-line" key={idOf(marker)}><span data-no-translate="">{marker.name}</span><select value={space.jobs[idOf(marker)]?.job || ""} disabled={said.busy} onChange={(event) => { const next = event.target.value; void said.write((was) => withStoryJob(was, player, idOf(marker), next, when)); }}><option value="" disabled>Give it work</option>{Object.entries(JOBS).map(([key, each]) => <option key={key} value={key}>{each.label}</option>)}</select></label>)}
     </article>}
     <BasesHere place="orbit" world={world} player={player} when={when} said={said} />
+    <GoYourself place="orbit" world={world} when={when} said={said} />
     <NewBase place="orbit" world={world} player={player} when={when} said={said} onTree={onTree} />
     <article>
       <small>The way up</small>
