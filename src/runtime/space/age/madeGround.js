@@ -12,17 +12,17 @@ const soft = (a, b, v) => { const t = Math.min(1, Math.max(0, (v - a) / (b - a))
 export const SEA_DRY = -9900;
 export const seaLevel = (water) => (water < 0.12 ? SEA_DRY : -6900 + 5000 * Math.min(1, Math.max(0, (water - 0.12) / 0.8)) ** 0.62);
 
-// `at(x, y, z)`: a point of the ball, y to its north, as { up, metres, X, Y, Z, bend, n, fine }: the same object each time, for there are 300,000 of them
+// `at(x, y, z)`: a point of the ball, y to its north, as { up, metres, ring (how much of `up` a crater is), X, Y, Z, bend, n, fine }: the same object each time, for there are 300,000 of them
 // in one picture. `pits`: [x, y, z, how wide]. `paint`: 0 to 1, which of its colours it has.
 export const madeGround = ({ key, kind }) => {
   const dice = sameDice(seedOf(key)), paint = dice(), off = [dice() * 90, dice() * 90, dice() * 90], size = 1.3 + dice() * 1.5, hills = 0.25 + dice() * 0.45, patchy = 1.4 + dice() * 3, lower = { green: 2100, sea: 4300 }[kind] || 400;
   const pits = kind === "rock" || kind === "ice" ? Array.from({ length: 20 + Math.floor(dice() * 90) }, () => { const z = dice() * 2 - 1, t = dice() * Math.PI * 2, r = Math.sqrt(1 - z * z); return [r * Math.cos(t), z, r * Math.sin(t), 0.02 + 0.16 * dice() ** 3]; }) : [];
-  const out = { up: 0, metres: 0, X: 0, Y: 0, Z: 0, bend: 0, n: 0, fine: 0 };
+  const out = { up: 0, metres: 0, ring: 0, X: 0, Y: 0, Z: 0, bend: 0, n: 0, fine: 0 };
   const at = (x, y, z) => {
     const X = x * size + off[0], Y = y * size + off[1], Z = z * size + off[2], bend = noise(X * 1.7, Y * 1.7, Z * 1.7) - 0.5;
     let up = (cloudy(X + bend, Y + bend, Z, 6) - 0.5) * 2.3; const ridge = cloudy(X * 2.1 + 9, Y * 2.1, Z * 2.1 + bend, 4, true) - 0.62; up += Math.max(0, ridge) * hills * 5 * soft(-0.1, 0.35, up);
     let ring = 0; for (const [a, b, c, wide] of pits) { const d = Math.hypot(x - a, y - b, z - c) / wide; if (d < 1.35) ring += (d < 0.85 ? -0.5 * (1 - (d / 0.85) ** 3) : 0.3 * (1 - Math.abs(d - 1) / 0.35)) * Math.min(1, wide * 14); }
-    out.up = up + ring; out.X = X; out.Y = Y; out.Z = Z; out.bend = bend; out.n = cloudy(X * patchy + 31, Y * patchy, Z * patchy, 4); out.fine = noise(x * 60, y * 60, z * 60); out.metres = Math.max(-7900, Math.min(12000, out.up * 5200 - lower + (out.fine - 0.5) * 160)); return out;
+    out.up = up + ring; out.ring = ring; out.X = X; out.Y = Y; out.Z = Z; out.bend = bend; out.n = cloudy(X * patchy + 31, Y * patchy, Z * patchy, 4); out.fine = noise(x * 60, y * 60, z * 60); out.metres = Math.max(-7900, Math.min(12000, out.up * 5200 - lower + (out.fine - 0.5) * 160)); return out;
   };
   return { paint, pits, at };
 };

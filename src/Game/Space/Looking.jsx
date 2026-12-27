@@ -11,6 +11,7 @@ import { landAt } from "../../runtime/space/age/lands.js";
 import { othersOn } from "../../runtime/space/age/settled.js";
 import { STARS, starNamed, worldsRound } from "../../runtime/space/age/stars.js";
 import { Country, LandHead, LandsList, Theirs } from "./LandCard.jsx";
+import { SightCard, sightAt } from "./Sights.jsx";
 import { farSaid, kmSaid } from "./spaceView.js";
 
 const capital = (text) => text.slice(0, 1).toUpperCase() + text.slice(1), clean = (value) => String(value ?? "").trim();
@@ -22,6 +23,7 @@ const GROUNDS = Object.keys(PLACES).filter((key) => key !== "orbit");
 export function Looking({ at, world, when, go }) {
   const { level, star, place, spot } = at;
   if (level === 4 || (level === 3 && at.region)) return <Galaxy go={go} />;
+  if (level < 3 && sightAt(at)) return <SightCard at={at} />;
   if (place === "orbit") return <Earth world={world} />;
   if (place) return <World key={place} {...{ place, spot, world, when, go }} />;
   if (level === 3) return <Stars go={go} />;
