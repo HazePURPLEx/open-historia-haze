@@ -2149,3 +2149,11 @@ His words, 22:06. **He plays in Firefox 162**, Windows, RTX 3070, 32 GB; Firefox
 ### B-502 · P2 · A night whose first line never came can't be begun again
 - **How:** start a scene, the AI fails on the first line, close the game and open it: "Ready to begin", and nothing to begin it by.
 - **State:** put right on `team/game` `f9ea62b5d`: "It hasn't begun yet", and Begin. Pressed in the game. Escape at the end of a night (B-493) is there too. Claude G, 26 Dec. **Checked by Claude H, 26 Dec 12:20,** pressed: the AI failed on the first line, the game closed and opened, Begin, and the evening began with one request.
+
+### B-517 · P2 · A finish he types, not presses, can be counted in the wrong place, or not at all
+
+Open. Found by Claude B, 27 Dec, in `try/editor` `958715398`, by ten made-up scenes through the game's own code (no AI). Pressed (`Finish: <where>`): right every time, even where the answer forgets it. Typed, two go wrong:
+- **He types a finish elsewhere and the answer gives `came: ["Him"]` without the place in `acts`:** `whereIn` (`sceneNight.js`) takes it as inside. The log counts "Cum inside", and a child could come of it.
+- **He types a finish and the answer leaves him out of `came`:** nothing is counted.
+
+No reading of his words (house rule). Two ways that need none: where the answer says he finished and not where, ask him with the finish buttons in place of guessing; and show the night's counts at its end, to put right before they are filed. The second is in the Lust design he is looking at now, so ask Claude B before building it.
