@@ -53,6 +53,38 @@ import { RELEASES } from "./notesReleases.js";
 // The updates since the notice existed, newest first (new ones at the top); with the past (notesPast.js) they
 // make UPDATES, newest first by date.
 const NEW_UPDATES = [
+  // Religions (docs/integration/religions/README.md).
+  {
+    id: "2026-12-religions",
+    kind: "major",
+    date: "2026-12-27",
+    banners: [{
+      theme: "mosaic",
+      title: "Religions",
+      lead: "Every country has its real religions now, counted region by region. They change over the years, and you can found one of your own.",
+      sections: [
+        { heading: "On the map", icon: "map", items: [
+          "Press Religion on the Political map. Each place has the colour of its largest religion, stronger where more people share it.",
+          "Press a place to see all of its religions, with their branches.",
+          "How many follow each changes month by month, as it really does in each country.",
+        ] },
+        { heading: "Found your own", icon: "star", items: [
+          "Press Found a religion on that map: give it a name, a colour, what it teaches and where it begins.",
+          "It grows by itself, faster the better known you are and where people are unhappy.",
+          "Begin any religion in another place, or pay for a place of worship there.",
+        ] },
+        { heading: "What it does", icon: "people", items: [
+          "Followers of yours give you money each month and add to your say in their country.",
+          "Your religion can take a side in a vote, send followers to a war, or call for peace.",
+          "A country can make one religion official, or control or ban one.",
+        ] },
+        { heading: "Yours to decide", icon: "book", items: [
+          "Write down what you believe on You, and what anybody else believes on their page. The game never fills it in.",
+          "Every number is on the scenario's Rules & AI page, under Religion.",
+        ] },
+      ],
+    }],
+  },
   // Everything the game tells the AI, his to change (docs/integration/open-rules/README.md).
   {
     id: "2026-12-every-rule",

@@ -15,6 +15,7 @@
 // Every number is in dials.js, how it is kept and what it does to money in theirs.js. What the AI is told: factionsTold.js. Pure.
 import { withMoneyIn } from "../../character.js";
 import { addGameDays, diffGameDays } from "../../gameDates.js";
+import { settlersMood } from "../../religions/settlers.js";
 import { normalizeSpace } from "../atWork.js";
 import { placeAt, placeSaid } from "../places.js";
 import { pay, two } from "../program.js";
@@ -127,6 +128,7 @@ export const reasonsOf = (world, one, date) => {
     { says: leaderOf(world, one) === "own" ? "One of their own leads them" : "Somebody you know governs them", worth: leaderOf(world, one) ? DIAL.leader : 0 },
     ...(one.kind === "governor" ? [behind(world, one)] : []),
     { says: "You came to see them", worth: within(one.saw, date, DIAL.visitLasts) ? DIAL.visit : 0 },
+    { says: "Many of them follow a religion you founded", worth: one.kind === "company" || one.kind === "countries" ? 0 : settlersMood(world, date) },
     { says: "How far away they are", worth: -farOf(world, one, date) },
     { says: "How many you have to share yourself between", worth: -Math.max(0, Math.min(DIAL.manyMost, others * DIAL.many)) },
   ].filter(({ worth }) => worth);

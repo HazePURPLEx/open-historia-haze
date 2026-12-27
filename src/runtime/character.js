@@ -35,6 +35,7 @@ import { asDone, beginBuild, buildTitle, buildsText, countOf, isDone, itemOfBuil
 import { WORKER_OPS, WORKERS_GRAMMAR, WORKERS_SKIP_RULE, applyWorkerOp, canBuild, isWorker, withWorkerItem, workersOf, workersText } from "./workers.js";
 import { suitsOf, suitsText, suitWorn } from "./suits.js";
 import { settleAppointments, payrollAgent, payrollReport } from "./advisorEmployment.js";
+import { followersPay } from "./religions/says.js";
 import { seatPayFor } from "./seatPay.js";
 import { aisMadeOf, aisOf, aisText, mindsSettled } from "./ais.js";
 import { belongingFields, normalizeOutfits, outfitNamed, outfitsLine, needsSlot, seenHeld, seenOn, settledThings, slotOf, staysWhenUsed, withItemInside, withItemState, withSlot, withOutfitOn, withOutfitSaved } from "./belongings.js";
@@ -2094,9 +2095,12 @@ export const settleCharacterPeriod = (world, player, from, to) => {
   }
   // His seats in a parliament, as they truly pay (seatPay.js): taxed as a salary is.
   for (const seat of days ? seatPayFor(world, from, to) : []) { salaryIn = cents(salaryIn + seat.amount); salaryLines.push({ text: `Pay as ${seat.title}, ${daysSaid(seat.days)}`, amount: seat.amount }); }
+  // What those who follow a religion he founded give him, a gift and so untaxed (religions/religions.js).
+  const gifts = days ? followersPay(world, from, to) : [], given = cents(gifts.reduce((sum, line) => sum + line.amount, 0));
+  salaryLines.push(...gifts);
   // The rent he is paid for the properties he holds himself (runtime/property.js).
   const rentIn = days ? cents((yearlyLettings(c) * days) / 365) : 0;
-  const income = cents(businessIncome + wages.amount + regular.in + salaryIn + rentIn);
+  const income = cents(businessIncome + wages.amount + regular.in + salaryIn + given + rentIn);
   // What of it is taxed (settleTaxes): his businesses (cash ones apart), his jobs, his salaries and his rent; never his
   // regular money in (an allowance, a gift).
   c = withTaxable(c, cents(businessIncome + wages.amount + salaryIn + rentIn));

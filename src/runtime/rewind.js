@@ -24,7 +24,9 @@ export const MOMENT_SECTIONS = Object.freeze(["household", "character", "science
   // The Architect's web (theWeb.js): who is on it, and how each stands.
   "web",
   // Who of it sits in a house, and what is voted on there (theHouse.js).
-  "house"]);
+  "house",
+  // Religions he founded, and who joined or left the others (religions/kept.js).
+  "religions"]);
 export const MOMENTS_MOST = 12;
 const list = (value) => (Array.isArray(value) ? value : []);
 const clean = (value) => String(value ?? "").replace(/\s+/g, " ").trim();
