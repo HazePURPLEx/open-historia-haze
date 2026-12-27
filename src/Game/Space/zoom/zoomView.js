@@ -20,6 +20,7 @@ import { worldSkin } from "../world/worldSkin.js";
 import { C, CELL, HALF_LENS, NEARBY, NEAR_STARS, NOVA_SUN, REACH, S, SYSTEM, THE_SUN, clamp, landing, ln, lowest, mix, outOf, seenAt, smooth, spotUnder, starsOfSquare, wholeWorld } from "./levels.js";
 import { madeMaps, seedOf } from "./madeMaps.js";
 import { createPace, lookNow, onLook } from "../lighter.js";
+import { LOOKS } from "../ground/near.js";
 import { createLandsOn } from "./landsOn.js";
 import { createShipsOn } from "./shipsOn.js";
 import { LIGHT, createStars } from "./sky.js";
@@ -114,13 +115,13 @@ export const createZoom = (box, { still = () => false, onTell = () => {}, onPick
   const choose = (one) => { if (one === ball) return; ball = one; spot = null; const home = spotsHere().filter((it) => it.his).sort((a, b) => b.people - a.people)[0]; if (home) { lon = (home.lng * Math.PI) / 180; tilt = clamp((home.lat * Math.PI) / 180, -1.2, 1.2); } };
   // (Where he goes down when he hasn't chosen: the place nearest to the middle of what he sees.)
   const under_ = () => { let best = null, most = -2; for (const one of spotsHere()) { const { z } = onBall(one.lng, one.lat, lon, tilt); if (z > most) { most = z; best = one; } } return best; };
-  const piece = (one) => { const it = has.ground(one.place, spot?.id || "") || {}; return { place: it.place || one.place, seed: it.seed || 0, shore: it.shore || "", near: it.near || null }; };
+  const piece = (one) => { const it = has.ground(one.place, spot?.id || "") || {}; return { place: it.place || one.place, seed: it.seed || 0, shore: it.shore || "", near: it.near || "" }; };
   const standAs = () => { const it = has.ground(ball?.place, spot?.id || "") || {}; return { plots: it.plots || [], free: it.free || [], pick: it.pick ?? -1, towers: Boolean(it.towers), bars: ball.bars }; };
   const wantGround = async (one) => {
     if (!spot) { spot = under_(); } const what = piece(one), key = `${one.place}:${JSON.stringify(what)}`; if (asked === key || one.earth || !one.solid) return; dropGround(); asked = key; const { createGround } = await import("../ground/scene.js"); if (asked !== key) return;
     const canvas = document.createElement("canvas"); Object.assign(canvas.style, { position: "absolute", inset: 0, width: "100%", height: "100%" }); low.append(canvas);
     const own = await createGround(canvas, { ...what, still, fine: look.sharp > 1, onPick: (at) => has.ground(ball?.place, spot?.id || "")?.onPick?.(at) }); if (asked !== key || gone) { own.destroy(); canvas.remove(); return; }
-    own.resize(W, H); standing = standAs(); own.show(standing); ground = { key, own, canvas, place: one.place };
+    own.resize(W, H); standing = standAs(); own.show(standing); ground = { key, own, canvas, place: one.place, near: what.near };
   };
 
   // --- What can be pressed, and what is under the pointer
@@ -172,7 +173,7 @@ export const createZoom = (box, { still = () => false, onTell = () => {}, onPick
   const step = () => {
     const next = fly[0]; if (!next || next.begun) return; next.begun = true; const was = view(); if (next.star) arrive(next.star);
     if (next.world !== undefined) { choose(worldFor(next.world, next.l)); } if (next.spot !== undefined) { spot = (next.spot && spotsHere().find((one) => one.id === String(next.spot))) || null; bound = Boolean(spot); }
-    const c = middle(now.l); drift = { x: was.x - c.x, y: was.y - c.y }; if (next.l !== undefined) aim = next.l === "world" ? ln(wholeWorld((ball || worlds[0]).size)) : next.l === "region" ? ln(landing((ball || worlds[0]).size) * 2) : next.l === "ground" ? Math.max(bottom(), ln(landing((ball || worlds[0]).size) * 0.5)) : next.l;
+    const c = middle(now.l); drift = { x: was.x - c.x, y: was.y - c.y }; if (next.l !== undefined) aim = next.l === "world" ? ln(wholeWorld((ball || worlds[0]).size)) : next.l === "region" ? ln(landing((ball || worlds[0]).size) * 2) : next.l === "ground" ? bottom() + 0.1 : next.l;
   };
   const bestWorld = () => worlds.find((one) => one.earth) || worlds.find((one) => one.kind === "green") || worlds.find((one) => one.kind === "sea") || worlds.find((one) => one.solid) || worlds[0];
   const starBy = (key) => (!key || key === "sun" ? THE_SUN : [...NEAR_STARS, NOVA_SUN].find((one) => one.key === key) || (() => { const one = starNamed(key); return one ? (one.made ? one : farStar(one)) : null; })());
@@ -237,7 +238,7 @@ export const createZoom = (box, { still = () => false, onTell = () => {}, onPick
     if (stands && !ready && l < floor + 0.06) now.l = floor + 0.06;
     if (ball?.earth && l < floor + 0.1 && !landed) { landed = true; const turns = ((lon * 180) / Math.PI + 540) % 360; onEarth({ lng: ((turns + 360) % 360) - 180, lat: (tilt * 180) / Math.PI, radius: size }); } if (landed && l < floor + 0.02) now.l = floor + 0.02; if (landed && l > floor + 0.5) landed = false;
     low.style.opacity = ready ? close : 0; low.style.visibility = close > 0 && ready ? "visible" : "hidden";
-    if (close > 0 && ready) { const part = clamp((floor - l) / (floor - bottom()), 0, 1); if (ground.part === undefined || Math.abs(ground.part - part) > 0.002) { ground.part = part; ground.own.look({ far: 34 * (8.5 / 34) ** part, tilt: mix(80, 27, smooth(0.02, 0.85, part)), yaw: -10 }); } }
+    if (close > 0 && ready) { const part = clamp((floor - l) / (floor - bottom()), 0, 1); if (ground.part === undefined || Math.abs(ground.part - part) > 0.002) { ground.part = part; ground.own.look({ far: 34 * (8.5 / 34) ** part, tilt: mix(80, LOOKS[ground.near]?.tilt ?? 27, smooth(0.02, 0.85, part)), yaw: -10 }); } }
     const cloud = ball && (stands || ball.earth) ? smooth(floor + 0.75, floor + 0.12, l) * (1 - smooth(floor - 0.02, floor - 0.42, l)) : 0; haze.style.opacity = cloud * (waits ? mix(0.6, 1, smooth(floor + 0.3, floor + 0.08, l)) : ball?.earth ? 1 : ball?.airless ? 0.35 : 0.82); if (cloud > 0) haze.style.background = ball.airless ? "#0b0d10" : ball.earth ? "#cfdbe4" : ball.bars.air > 0.3 && !["venus", "saturn"].includes(ball.place) ? "#c3d2dc" : ball.place === "venus" ? "#c9a468" : "#a9724d";
 
     // Names, and what he is pointing at.

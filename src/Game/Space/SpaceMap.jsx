@@ -14,7 +14,7 @@ import { NOVA_PLACES } from "../../runtime/space/age/novaWorld.js";
 import { standsOn } from "../../runtime/space/age/plots.js";
 import { asksOf } from "../../runtime/space/age/programmes.js";
 import { ageOf } from "../../runtime/space/age/record.js";
-import { landAt, landSeed } from "../../runtime/space/age/lands.js";
+import { landAt, landGround } from "../../runtime/space/age/lands.js";
 import { homeAt, homesOn, spotsSeen } from "../../runtime/space/age/settled.js";
 import { normalizeSpace } from "../../runtime/space/atWork.js";
 import { coloniesOf, colonyBy } from "../../runtime/space/age/standing.js";
@@ -28,7 +28,7 @@ import { showEventOnTimeline } from "../GameUI/turnReveal.js";
 import { useEscape } from "../GameUI/useEscape.js";
 import { useUnseenEventIds } from "../GameUI/useUnseenEvents.js";
 import { CountriesCard, CountriesPage } from "./CountriesPage.jsx";
-import { seedOf } from "./colonySaid.js";
+import { groundOf } from "./colonySaid.js";
 import { EarthCard } from "./EarthCard.jsx";
 import { FleetsCard } from "./Fleets.jsx";
 import { GalaxyCard } from "./galaxy/GalaxyCard.jsx";
@@ -192,7 +192,7 @@ function useShows(world, player, date, at, ground, plan) {
     return { date, bars, lines, his, spots, marks: galaxyMarks(world), regions: regionsOf(world), nova: knowsNova(world, date) };
   }, [world, date, colourOf]);
   return useMemo(() => {
-    const standsAt = (place, spot) => { const home = homeAt(world, place, spot), colony = home?.colony ? coloniesOf(world, date).find((one) => one.id === home.id) : null; if (!colony) return { place, seed: spot ? landSeed(place, spot) : 0 }; const day = colonyOn(world, colony, date); return { place, seed: seedOf(colony), plots: colony.plots.map((one) => ({ at: one.at, what: standsOn(one, date) || "site" })), towers: day.stage.rings >= 3, free: [], pick: -1 }; };
+    const standsAt = (place, spot) => { const home = homeAt(world, place, spot), colony = home?.colony ? coloniesOf(world, date).find((one) => one.id === home.id) : null; if (!colony) return { place, ...(spot && landAt(place, spot) ? landGround(place, spot) : {}) }; const day = colonyOn(world, colony, date); return { place, ...groundOf(colony), plots: colony.plots.map((one) => ({ at: one.at, what: standsOn(one, date) || "site" })), towers: day.stage.rings >= 3, free: [], pick: -1 }; };
     return { ...base, region: at.level === 4 ? at.region : 0, ships: { world, player, date, plan: plan && !plan.near ? plan : null, pick: at.page === "fleets" ? at.pick : "" }, ground: (place, spot) => ({ ...standsAt(place, spot), ...(ground && place === at.place && spot === at.spot ? ground : {}) }) };
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [base, ground, plan, player, at.level, at.region, at.place, at.spot, at.page, at.pick]);
