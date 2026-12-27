@@ -341,3 +341,15 @@ test("politics at home appears once in preview and in history", () => {
   assert.equal(previewedUpdates("?updateNotice=" + id)[0].id, id);
   for (const entries of [UPDATES, NOTICE_UPDATES]) assert.equal(entries.filter(entry => entry.id === id).length, 1);
 });
+
+test("the history leaves out what told of playing with others, and nothing else", async () => {
+  const { TAKEN_OUT, withoutTakenOut } = await import("./takenOut.js");
+  const all = HISTORY_UPDATES, shown = withoutTakenOut(all);
+  for (const ref of TAKEN_OUT) assert.ok(all.some((update) => update.id === ref.split("#")[0]), ref);
+  const whole = TAKEN_OUT.filter((ref) => !ref.includes("#"));
+  assert.equal(shown.some((update) => whole.includes(update.id)), false);
+  assert.equal(JSON.stringify(shown).includes("Lobbies tab"), false);
+  const banners = (updates) => updates.reduce((sum, update) => sum + (update.banners?.length ?? 0), 0);
+  const gone = all.filter((update) => whole.includes(update.id));
+  assert.equal(banners(shown), banners(all) - banners(gone) - TAKEN_OUT.filter((ref) => ref.includes("#")).length);
+});
