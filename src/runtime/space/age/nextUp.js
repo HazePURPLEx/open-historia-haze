@@ -71,8 +71,8 @@ const TROUBLES = [
   // Pirates: how to end them once their star is known, and until then a road nobody guards.
   ({ world, date }) => {
     const pirates = piratesOn(world, date), goes = new Set(fleetsOf(world).filter(({ ships, order }) => isArmed(ships) && order?.do === "go").map(({ order }) => starAt(order.to)));
-    // (Nothing to say while a warship of his is on its way to end it, or to guard the road.)
-    const road = pirates?.unsafe.find(({ from, to }) => !goes.has(from) && !goes.has(to)); if (pirates?.base && goes.has(pirates.base)) return []; if (!pirates || (!pirates.base && !road)) return [];
+    // (Nothing to say while a warship of his is on its way to end it, or to guard the road; nor once no road of his takes any time, and there is nothing to rob.)
+    const road = pirates?.unsafe.find(({ from, to }) => !goes.has(from) && !goes.has(to)); if ((pirates?.base && goes.has(pirates.base)) || !(pirates?.unsafe.length || pirates?.safe.length)) return []; if (!pirates || (!pirates.base && !road)) return [];
     const far = road && (road.to === "sun" ? road.from : road.to), armed = fleetsOf(world).some(({ ships }) => isArmed(ships)), ship = knows(world, "Cruisers", date) || armed;
     return [{ line: road?.line || "ships", place: "", key: `pirates:${pirates.base || road.id}`, words: pirates.base ? `Pirates live at ${starSaid(pirates.base)}. One Cruiser sent there ends it.` : `Pirates are after ${road.fleet ? `the loads of ${road.fleet.name}` : `your ${goodSaid(world, road.line, date).toLowerCase()} on the way to ${starSaid(road.to)}`}. ${ship ? "" : "Find Cruisers: "}${ship ? "A" : "a"} Cruiser in port at ${starSaid(far)} keeps it safe.`, go: !ship ? { page: "research", pick: "Cruisers" } : { star: pirates.base || far, level: 2 } }];
   },

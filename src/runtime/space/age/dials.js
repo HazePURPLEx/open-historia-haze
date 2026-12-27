@@ -124,7 +124,7 @@ export const PIRATE_DIALS = Object.freeze({
   // It is round one of so many stars nearest to the end of the road.
   near: 5,
   // What stands in the stores of their base: so many times what they took from him, and never less than so many pounds. And how many months nobody hears of pirates after it.
-  back: 2, least: 5e8, quiet: 120,
+  back: 2, least: 5e8, quiet: 60,
 });
 export const SURPRISE_DIALS = Object.freeze({
   // His oldest colony is so many months old before the first; at least so many months lie between two; and from then on one month in so many brings one.
@@ -145,6 +145,10 @@ export const GREEN_DIALS = Object.freeze({
   // How many times quicker a world warms that is put into a better orbit (it takes no metal then), and the room a roof gives where nothing can be made green.
   moved: 10, roofed: 2,
 });
+// What he is asked up there (programmes.js, waits.js). Of the two things a month that may come to him, one he leaves unanswered counts for so many days: it
+// still waits after that, and no longer keeps anything else from him. `mind`: how much further a find worth studying brings all that is being researched, in
+// hundredths. (At 10, twice in three years, the last technologies came in forty years and not in a lifetime.)
+export const ASK_DIALS = Object.freeze({ counts: 90, mind: 2 });
 export const NEXT_DIALS = Object.freeze({
   // "What you need next": how many rows, how many months of store left before it warns, and how near a colony must be to a size that is shut.
   rows: 4, soon: 6, near: 0.7,

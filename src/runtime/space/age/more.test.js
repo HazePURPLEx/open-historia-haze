@@ -107,7 +107,7 @@ test("a step brings one of two things, as he chooses or each in turn, always as 
 });
 
 test("a year in one skip and in 365 comes to the same, to the penny, with all of it under way", () => {
-  const start = ok(withAllLines(ok(withAllLines(found([...line("Medicine"), ...line("Living together"), "Better Seeds", "Life Support"], game({ fortune: 3e8, character: { possessions: [{ id: "h", name: "Flat", category: "Properties", quantity: 1, value: 5e5, let: 36500 }] } })), true, when, "earth")), true, when));
+  const start = ok(withAllLines(ok(withAllLines(found([...line("Medicine"), ...line("Living together"), "Better Seeds", "Life Support"], game({ fortune: 3e12, character: { possessions: [{ id: "h", name: "Flat", category: "Properties", quantity: 1, value: 5e5, let: 36500 }] } })), true, when, "earth")), true, when));
   const near = ok(withFunding({ ...start, hisSpace: { ...start.hisSpace, age: { ...ageOf(start), tree: { ...ageOf(start).tree, going: treeOf(start).going.map((one, at) => ({ ...one, done: 90 + at })) } } } }, "crash"));
   const whole = run(near, 365), days = run(near, 365, 1), weeks = run(near, 365, 7); assert.ok(treeOf(whole).found.length + stepsBy(whole, "Medicine") > treeOf(near).found.length);
   for (const other of [days, weeks]) { assert.deepEqual(ageOf(other), ageOf(whole)); assert.equal(other.person.values.Fortune, whole.person.values.Fortune); }
