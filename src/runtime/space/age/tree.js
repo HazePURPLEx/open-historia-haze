@@ -4,7 +4,7 @@
 // presses the one he is after, and what it needs is taken up by itself, lowest level first.
 //
 //   how fast   his own pace, as Science has it (science.js hisPace: his powers, his AIs, his best free laboratory), and what the tree itself adds
-//   what for   each under way costs what its level does, a year (techs.js costsOf); one choice of funding for all of them
+//   what for   each under way costs what its level does, a year (techs.js costsOf), and a late one by what space brings him; one choice of funding for all
 //   where      Earth's lines are for anybody, with nothing in space; those of Places can be begun only while somebody of his, or a laboratory, is there
 //   after      a line with nothing left to find goes on by steps, one after another, for as long as he pays for them
 //
@@ -15,12 +15,14 @@ import { galaxyLearns } from "./galaxy.js";
 import { wondersSeen } from "./starMap.js";
 import { FUNDING, hisPace } from "../../science.js";
 import { baseOn, handedOver, labsOpening, normalizeSpace } from "../atWork.js";
+import { keptBy } from "./kept.js";
 import { foundOn, knows, normalizeTree, stepsBy, TREE_FUNDING, treeEmpty, treeOf, wayOfStep } from "./knows.js";
 import { RESEARCH } from "./dials.js";
 import { gainOf } from "./gains.js";
+import { spaceAYear } from "../program.js";
 import { ageOf, told, withAge } from "./record.js";
 import { leftWith } from "./theirs.js";
-import { costsOf, daysOf, EARTH_LINES, FAR, leastOf, LINES, needsOf, sideOf, stepName, techNamed, techsOf, TREE } from "./techs.js";
+import { costsOf, daysOf, EARTH_LINES, FAR, isLate, leastOf, LINES, needsOf, sideOf, stepName, techNamed, techsOf, TREE } from "./techs.js";
 import { gainSaid, NAMED_PLACES } from "./techsMore.js";
 import { anybodyAt, nextThere } from "./there.js";
 
@@ -90,8 +92,18 @@ export const dayOf = (world, player, name, when) => {
   }
   return "";
 };
-// What one costs a month while it is under way.
-export const costOf = (world, name, funding = treeOf(world).funding) => { const tech = techNamed(name); return tech ? (costsOf(tech) * (FUNDING[funding] || FUNDING.standard).cost) / 12 : 0; };
+// What a late one would cost a year if it were begun on a day, with standard money, to three figures (dials.js RESEARCH.late). It is settled there and then and
+// kept with it, so that what a day costs changes only when something is found or taken up.
+const LATE = RESEARCH.late;
+const lateCosts = (world, tech, date = "") => { const { in: brings } = spaceAYear(world, date); return Math.max(costsOf(tech), Number((LATE[tech.side] * brings * (brings / (brings + LATE.half) || 0)).toPrecision(3))); };
+const started = (world, tech, date) => ({ name: tech.name, since: date, done: 0, ...(isLate(tech) ? { costs: lateCosts(world, tech, date) } : {}) });
+// What one costs a month while it is under way; one that isn't begun, as it would if it were now.
+export const costOf = (world, name, funding = treeOf(world).funding) => {
+  const tech = techNamed(name), { cost } = FUNDING[funding] || FUNDING.standard; if (!tech) return 0;
+  if (!isLate(tech)) return (costsOf(tech) * cost) / 12;
+  const row = treeOf(world).going.find((one) => one.name === tech.name);
+  return ((row ? row.costs || costsOf(tech) : lateCosts(world, tech)) * Math.min(cost, LATE.full)) / 12;
+};
 // And for so many days of it.
 export const costFor = (world, name, days) => (costOf(world, name) * 12 * days) / 365;
 
@@ -100,6 +112,7 @@ export const costFor = (world, name, days) => (costOf(world, name) * 12 * days) 
 // anything it can, its steps after all the rest. Lowest level first, and as the tree has them.
 const busy = (tree, line) => Boolean(sideOf(line) === "earth" ? tree.earth : tree.all);
 const canBegin = (world, tech, date) => !knows(world, tech.name) && !inScience(world, tech.name) && tech.needs.every((need) => knows(world, need)) && (!tech.place || anybodyAt(world, tech.place, date));
+const awake = ({ rests: _rests, ...row }) => row;
 const takeUp = (world, date) => {
   const tree = treeOf(world), way = wayTo(world, tree.goal).map((one) => one.name);
   let going = tree.going.filter((one) => !knows(world, one.name) && !inScience(world, one.name));
@@ -108,14 +121,14 @@ const takeUp = (world, date) => {
     const aside = (tech) => going.some((one) => one.name === tech.name), step = lineDone(world, line) ? techNamed(stepName(line, stepsBy(world, line) + 1)) : null;
     const open = step ? [step] : techsOf(line).filter((tech) => aside(tech) || canBegin(world, tech, date)).sort((a, b) => a.level - b.level);
     const next = open.find((tech) => way.includes(tech.name)) || open.find((tech) => aside(tech) && (!tech.step || busy(tree, line))) || (busy(tree, line) ? open[0] : null);
-    if (next) going = aside(next) ? going.map((one) => (one.name === next.name ? { name: one.name, since: one.since, done: one.done } : one)) : [...going, { name: next.name, since: date, done: 0 }];
+    if (next) going = aside(next) ? going.map((one) => (one.name === next.name ? awake(one) : one)) : [...going, started(world, next, date)];
   }
   return JSON.stringify(going) === JSON.stringify(tree.going) && !(tree.goal && knows(world, tree.goal)) ? world : put(world, () => ({ going, ...(tree.goal && knows(world, tree.goal) ? { goal: "" } : {}) }));
 };
 // One begun now, in its own line; what that line was on is put aside, and nothing of it is lost.
 const begun = (world, tech, date) => {
-  const { going } = treeOf(world), row = going.find((one) => one.name === tech.name) || { name: tech.name, since: date, done: 0 };
-  return put(world, () => ({ going: [{ name: row.name, since: row.since, done: row.done }, ...going.filter((one) => one.name !== tech.name).map((one) => (techNamed(one.name).line === tech.line ? { ...one, rests: true } : one))] }));
+  const { going } = treeOf(world), row = going.find((one) => one.name === tech.name) || started(world, tech, date);
+  return put(world, () => ({ going: [awake(row), ...going.filter((one) => one.name !== tech.name).map((one) => (techNamed(one.name).line === tech.line ? { ...one, rests: true } : one))] }));
 };
 
 // --- Pressing a button ------------------------------------------------------------------------------------------------------------------------------
@@ -160,7 +173,7 @@ export const withFound = (world, names, date) => {
   const steps = fresh.filter((one) => one.step), rest = fresh.filter((one) => !one.step);
   let next = put(world, (tree) => ({
     ...(rest.length ? { found: [...tree.found, ...rest.map((one) => ({ name: one.name, on: date }))] } : {}),
-    ...(steps.length ? { steps: { ...tree.steps, ...Object.fromEntries(steps.map((one) => { const did = before?.[one.line]?.did, last = brings(one); return [one.line, { n: one.step, on: date, did: { ...did, [last]: (did?.[last] || 0) + 1 }, last }]; })) }, going: tree.going.map((row) => { const one = steps.find((each) => each.name === row.name); return one ? { name: stepName(one.line, one.step + 1), since: date, done: 0, ...(row.rests ? { rests: true } : {}) } : row; }) } : {}),
+    ...(steps.length ? { steps: { ...tree.steps, ...Object.fromEntries(steps.map((one) => { const did = before?.[one.line]?.did, last = brings(one); return [one.line, { n: one.step, on: date, did: { ...did, [last]: (did?.[last] || 0) + 1 }, last }]; })) }, going: tree.going.map((row) => { const one = steps.find((each) => each.name === row.name); return one ? { ...started(world, techNamed(stepName(one.line, one.step + 1)), date), ...(row.rests ? { rests: true } : {}) } : row; }) } : {}),
   }));
   for (const row of happened) next = withAge(next, (age) => told(age, row));
   return { world: takeUp(next, date), happened };
@@ -190,7 +203,8 @@ const opensNext = (world, tree, from) => {
 };
 const researchCalled = (rows) => { const here = rows.filter((one) => techNamed(one.name).side === "earth").length; return !here ? "Space research" : here === rows.length ? "Research on Earth" : "Research, on Earth and in space"; };
 // The rent his homes bring beyond what is agreed for them (dials.js `rent`): by the day, as the rest of this is, so that it begins the day it is found.
-const moreRent = (world, date) => { const by = gainOf(world, "rent", date), rent = by && world.character ? yearlyLettings(world.character) : 0; return rent ? [{ key: "rent", name: "More rent from your homes", amount: (rent * by) / 12 }] : []; };
+const lettings = keptBy("rent", (world) => [world.character], (world) => yearlyLettings(world.character));
+const moreRent = (world, date) => { const by = gainOf(world, "rent", date), rent = by && world.character ? lettings(world, date) : 0; return rent ? [{ key: "rent", name: "More rent from your homes", amount: (rent * by) / 12 }] : []; };
 export const treePart = {
   key: "tree",
   begin: (world, player, from) => ({ world, player, from }),

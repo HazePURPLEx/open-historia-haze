@@ -13,6 +13,9 @@ import { DOMED, DUG } from "./kinds.js";
 import { SHORES, shoreAt } from "./novaLand.js";
 import { domeOf, heightOn, landAt, landNet, MIDDLE, PAD, ringsOf, seaOf, SIZE, tallOf, treeNow, treeSpots } from "./land.js";
 import { iceAt, iceLeft, NEARS } from "./near.js";
+import { BufferAttribute, BufferGeometry } from "three";
+import { between, laidOut } from "./laidOut.js";
+import { groundNumbers, NOISE, REACH, spotRows, WIDE } from "./numbers.js";
 import { landOf, soilOf } from "./soils.js";
 import { NEAR } from "../../../runtime/space/age/spots.js";
 
@@ -38,7 +41,7 @@ test("life brings trees one at a time, none before there is any and none in the 
 test("the domes come down when the air can be breathed, and then the city goes up", () => { assert.equal(domeOf(GREEN), 1); assert.equal(domeOf(EARTH), 0); assert.ok(tallOf(EARTH) > 2 * tallOf(GREEN)); });
 
 test("there is a model for each of the twelve districts, standing on its own plot, and the same one each time", () => {
-  assert.deepEqual([...KINDS].sort(), [...DISTRICT_KEYS, "site"].sort()); assert.equal(DISTRICTS.length, 12); for (const one of DISTRICTS) for (const key of one.better) assert.ok(districtOf(key)); for (const key of [...DOMED, ...DUG]) assert.ok(districtOf(key));
+  assert.deepEqual([...KINDS].sort(), [...DISTRICT_KEYS, "site", "camp"].sort()); assert.equal(DISTRICTS.length, 12); for (const one of DISTRICTS) for (const key of one.better) assert.ok(districtOf(key)); for (const key of [...DOMED, ...DUG]) assert.ok(districtOf(key));
   for (const what of KINDS) for (const at of [0, 5, 40]) for (const towers of [false, true]) {
     const g = districtGeometry(what, at, { tall: 1, towers }), p = g.attributes.position, n = g.attributes.normal; assert.ok(p.count > 40, what); assert.equal(g.attributes.color.count, p.count);
     for (let i = 0; i < p.count; i += 1) { assert.ok([p.getX(i), p.getY(i), p.getZ(i)].every(Number.isFinite)); assert.ok(Math.hypot(p.getX(i), p.getZ(i)) <= SIZE * 1.02, `${what} reaches over its edge: ${Math.hypot(p.getX(i), p.getZ(i)) / SIZE}`); assert.ok(Math.abs(Math.hypot(n.getX(i), n.getY(i), n.getZ(i)) - 1) < 0.2, what); }
@@ -92,4 +95,12 @@ test("the bases of countries stand each on plots of their own, and keep off his"
 test("a city makes room for itself: with 37 or 61 plots every one of them lies level and dry right out to its corners, whatever is beside it", () => {
   assert.deepEqual([[], [{ at: 0 }], [{ at: 18 }], [{ at: 19 }], [{ at: 36 }], [{ at: 37 }], [{ at: 60 }]].map((plots) => ringsOf(plots)), [2, 2, 2, 3, 3, 4, 4]); assert.equal(ringsOf([{ at: 3 }], [4, 40]), 4);
   const sea = seaOf(EARTH); for (const rings of [3, 4]) for (const seed of [0, 40, 777]) for (const near of ["", ...NEARS]) for (let at = 0; at < plotsWithin(rings); at += 1) { const mid = middleOf(at, SIZE); for (const corner of [{ x: 0, y: 0 }, ...cornersOf(SIZE * 0.9)]) { const high = landAt(mid.x + MIDDLE.x + corner.x, mid.y + MIDDLE.y + corner.y, seed, false, near, rings); assert.ok(high > sea + 0.25 && high > 0 && high < PAD + 0.06, `${near}, seed ${seed}, ${rings} rings, plot ${at}: ${high}`); } }
+});
+test("all of a ground worked out ahead of its picture is the same land: heights, slopes, depths and trees", async () => {
+  const what = { many: 96, place: "mars", seed: 40, near: "ice", rings: 3, noise: true }, it = await between(groundNumbers(what)), side = 97, at = 20 * side + 33, x = it.line[33], y = it.line[20];
+  assert.ok(Math.abs(it.height[at] - landOf("mars", "", "ice", 3)(x, y, 40)) < 1e-6); assert.deepEqual([...it.pos.slice(at * 3, at * 3 + 3)], [x, it.height[at], y]);
+  const own = new BufferGeometry(); own.setAttribute("position", new BufferAttribute(it.pos, 3)); own.setIndex(new BufferAttribute(it.index, 1)); own.computeVertexNormals(); const as = own.attributes.normal.array; assert.ok(it.normal.every((v, n) => Math.abs(v - as[n]) < 1e-4));
+  const place = (n) => ((n + 0.5) / WIDE - 0.5) * 2 * REACH; for (const [i, j] of [[5, 9], [200, 180], [383, 60]]) assert.ok(Math.abs(it.deep[j * WIDE + i] - heightOn(it, place(i), place(j))) < 1e-5);
+  const trees = treeSpots(it, 40).sort((a, b) => a.luck - b.luck); assert.deepEqual(spotRows(it.spots), trees); assert.ok(it.frost.some((v) => v === 1) && it.frost[at + side * 40] === 0); assert.equal(it.noise.length, NOISE * NOISE * 2);
+  assert.equal((await laidOut({ ...what, noise: false })).noise, undefined); assert.equal(await laidOut(what, () => false), null);
 });

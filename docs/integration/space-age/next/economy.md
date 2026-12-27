@@ -1,4 +1,6 @@
-# The space economy: four lines of four stages
+# The space economy: the design and its trial
+
+**For how it works now, read [economy-and-governors.md](economy-and-governors.md).** This page keeps the design it was built from and how its numbers were tried.
 
 Replaces the five-goods design that stood here before. The owner agreed the lines and stages, energy as the
 fourth line, pirates, and "each zoom level is a stage, one rule at every level". Everything else is our pick.
@@ -39,7 +41,7 @@ feed the four bars and going green takes all four lines (air: energy, warmth: bu
 - `made = districts of that kind x size x rich x 1.5^(stage - 1)`. Green: food x 2, metal / 3. Nothing runs down.
 - `need = districts needed x size`.
 - Size: camp 1, outpost 2, town 10, city 60, world 400, homeworld 2,500. Rich 3, fair 1, poor 1/3.
-- Districts needed, by size: food 1, 1, 2, 6, 12, 18; metal 0.5, 1, 1.5, 5, 10, 14; fuel 0.5, 0.5, 1, 3, 6, 8; energy 1, 1, 2, 4, 6, 9.
+- Districts needed in this trial (the game's own are in [governors.md](governors.md), "Each line matters"), by size: food 1, 1, 2, 6, 12, 18; metal 0.5, 1, 1.5, 5, 10, 14; fuel 0.5, 0.5, 1, 3, 6, 8; energy 1, 1, 2, 4, 6, 9.
   (With the lower needs tried first, nothing was ever short after 2035 once mines no longer ran down.)
 - Food, metal and fuel are shared along the routes. Energy is each colony's own: `(0.7 + power districts) x sun`, and from
   fusion on the same everywhere. Sun: Mercury 3, Moon 1, Mars 0.5, asteroids 0.33, Jupiter 0.1, Saturn 0.05.

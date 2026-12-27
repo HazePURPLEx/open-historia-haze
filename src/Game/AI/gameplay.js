@@ -333,6 +333,7 @@ import { toldToFight } from "../../runtime/space/age/aloft.js";
 import { AWAY } from "../../runtime/space/age/dials.js";
 import { awayPage, beatsAtHome, homecomingBlock, readyForHome, withHome } from "../../runtime/space/age/homecoming.js";
 import { EARTH_WAITS, hearsHim, isEarthStopped } from "../../runtime/space/age/earthWaits.js";
+import { togetherSaid } from "../../runtime/space/age/together.js";
 import { goingHome, stoppedOf } from "../../runtime/space/age/stopped.js";
 import { splitNetLines } from "../../runtime/net/byChat.js";
 import { skipNetBlock } from "../../runtime/net/forAi.js";
@@ -11782,6 +11783,12 @@ const applySimulationResult = async ({
     worldWithImpacts = used.world;
     if (used.paid.length) logDebugEvent("turn", `The Net: ${used.paid.map((one) => `${one.text}: +${one.amount}`).join("; ")}.`, undefined, { verbose: true });
   }
+  // And the tax on what space and the Net just brought him, in the same skip: left till the next, a week would be billed for a year.
+  {
+    const taxed = settleTaxes(worldWithImpacts, normalizeString(nextGame.country) || normalizeString(baseGame.country), { date: normalizeString(nextGame.gameDate) });
+    worldWithImpacts = taxed.world;
+    if (taxed.notes.length) logDebugEvent("turn", `Tax on space and the Net: ${taxed.notes.join("; ")}.`, undefined, { verbose: true });
+  }
   // The household's calendar (runtime/household.js): the pregnancies due by the period's end are born, the player's
   // Brides and Children stats follow the records, and the records' keeper writes to the player of the births and of
   // what has come within the reminder window this period, in her own channel.
@@ -11814,7 +11821,7 @@ const applySimulationResult = async ({
     }
     const before = normalizeHousehold(worldWithImpacts.household);
     // Each pregnancy and child lived through the period's days, the births in them (runtime/expecting.js). No request.
-    // (Children were born on their day while he was away, whoever carried them: runtime/space/age/stopped.js.)
+    // (Children were born on their day while he was away: runtime/space/age/stopped.js withThoseLeft.)
     const lived = away ? { world: worldWithImpacts, births: [] } : settleExpecting(worldWithImpacts, normalizeString(baseGame.gameDate), normalizeString(nextGame.gameDate));
     worldWithImpacts = lived.world;
     const born = { household: normalizeHousehold(worldWithImpacts.household), births: lived.births };
@@ -11854,7 +11861,7 @@ const applySimulationResult = async ({
   }
   // What he did in it builds him, each on its own day (runtime/growing.js); its wars once they are gone through, below.
   const growing = { to: normalizeString(nextGame.gameDate), player: normalizeString(nextGame.country) || normalizeString(baseGame.country) };
-  worldWithImpacts = grown(baseWorld, worldWithImpacts, { ...growing, from: normalizeString(baseGame.gameDate), bills: billsPaid, wars: !result.loop }).world;
+  worldWithImpacts = grown(baseWorld, worldWithImpacts, { ...growing, from: normalizeString(baseGame.gameDate), bills: billsPaid, wars: !result.loop, away: Boolean(away) }).world;
   const grownThrough = worldWithImpacts;
   const recordSource = result.mode === "interactive" ? "Scene" : reveal === "shown" ? "Intervene" : "Time skip";
   worldWithImpacts = withRecordChange(baseWorld, worldWithImpacts, {
@@ -15345,7 +15352,7 @@ const phoneVariables = async (bundle, { author = "", role = "", thread = null, a
       phoneTextCard: [card || (author ? `${author}${role ? `, ${role}` : ""}. Nothing more is on his cards about you: be who that makes you.` : "You are whichever of his people writes (below)."), author ? dealsWithText(world.deals, author) : ""].filter(Boolean).join("\n\n"),
       phoneTextThread: thread?.messages?.length ? textThreadLines(thread, { player: him }) : "No texts between you yet.",
       phoneTextLife: [
-        `${him}${home ? `, who ${lives} ${home}` : ""}${places.length ? `; he ${places.join("; ")}` : ""}.`,
+        `${him}${home ? `, who ${lives} ${home}${togetherSaid(world, normalizeString(bundle.game?.gameDate), author)}` : ""}${places.length ? `; he ${places.join("; ")}` : ""}.`,
         people.length ? `The people in his life: ${people.map((person) => `${person.name}${person.role ? ` (${person.role})` : ""}`).join("; ")}.` : "",
       ].filter(Boolean).join("\n"),
       phoneTextRecent: [

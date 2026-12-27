@@ -13,8 +13,9 @@ import { peopleSaid } from "../colonySaid.js";
 import { Governor, whoGoes } from "../Governor.jsx";
 import { Lines } from "../Lines.jsx";
 import { NextUp } from "../NextUp.jsx";
-import { PirateBase, Roads } from "../Roads.jsx";
+import { PirateBase, Roads, Storm } from "../Roads.jsx";
 import { daySaid, farSaid } from "../spaceView.js";
+import { WorksHere } from "../works/Works.jsx";
 import { Gate } from "./Gate.jsx";
 import { GoodFor, NotKnown } from "./GoodFor.jsx";
 import { roadSaid } from "./StarsCard.jsx";
@@ -27,6 +28,7 @@ function Star({ world, player, when, said, at, go, onTree }) {
   const { star } = at, { date } = when, one = starNamed(star), worlds = worldsRound(star), seen = seenOn(world, star, date), good = goodKnown(world, star, date), his = hisStar(world, star, date), road = roadOn(world, "earth", worlds[0].key, date);
   return <>
     <PirateBase {...{ world, player, when, said, at, go, onTree }} />
+    <Storm world={world} date={date} star={star} />
     {his.colonies.length > 0 && <NextUp {...{ world, player, when, go, onTree, star }} />}
     <article>
       <p className="oh-space-says">{capital(one.kind)}, {farSaid(star)} away.</p>
@@ -37,11 +39,13 @@ function Star({ world, player, when, said, at, go, onTree }) {
       {seen && <div className="oh-space-line"><span>Your first ship came</span><b data-no-translate="">{daySaid(seen)}</b></div>}
     </article>
     {his.fleets.length > 0 && <article><small>Your fleets here</small>{his.fleets.map((fleet) => <button type="button" className="oh-win-row" key={fleet.id} onClick={() => go({ page: "fleets", pick: fleet.id })}><span data-no-translate="">{fleet.name}</span><em>{shipsSaid(fleet.ships)}</em></button>)}</article>}
+    <WorksHere {...{ world, when, said, at }} part="here" />
     <article>
       <small>{worlds.length === 1 ? "Its world" : `Its ${worlds.length} worlds`}</small>
       {!good && (worlds.length === 1 ? <NotKnown one onTree={onTree} /> : <NotKnown onTree={onTree} />)}
       {worlds.map((it) => <World key={it.key} it={it} good={good} {...{ world, date, go }} />)}
     </article>
+    <WorksHere {...{ world, when, said, at }} part="can" />
     <Governor world={world} post={starPost(star)} when={when} said={said} onUp={(post) => go(whoGoes(post))} />
     <Lines world={world} date={date} at={star} />
     <Roads {...{ world, player, when, said, at, go, onTree }} />

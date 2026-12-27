@@ -1,11 +1,12 @@
 /*! Open Historia — what goes between his stars, and who is after it © 2026 Nicholas Krol, AGPL-3.0-or-later (see LICENSE). */
-// On the card of a star of his, under what it makes and needs: the routes to and from it, opened and closed here, a storm that keeps its ships in port, and
-// whether pirates can get at any of it (runtime/space/age/economy.js, pirates.js, surprises.js). And on the card of the star the pirates live at, how to end it.
+// On the card of a star of his, under what it makes and needs: the routes to and from it, opened and closed here, and whether
+// pirates can get at any of it (runtime/space/age/economy.js, pirates.js). And at the top of a star's card: a storm on it (surprises.js), and how to end the pirates who live there.
 import React, { useState } from "react";
 import { daysBetween, flowsAt, routesOf, starAt, storeAt, storeKey, withoutRoute, withRoute } from "../../runtime/space/age/economy.js";
 import { fleetAt, fleetsOf, shipsSaid, withOrder } from "../../runtime/space/age/fleets.js";
 import { knows } from "../../runtime/space/age/knows.js";
 import { LINES } from "../../runtime/space/age/lines.js";
+import { farPiratesOn } from "../../runtime/space/age/farPirates.js";
 import { goodSaid, haulOf, longRoads, piratesOn, starSaid } from "../../runtime/space/age/pirates.js";
 import { isArmed } from "../../runtime/space/age/raids.js";
 import { coloniesOf } from "../../runtime/space/age/standing.js";
@@ -19,7 +20,7 @@ const loads = (many) => Math.round(many).toLocaleString("en-GB");
 // One press for each fleet of his with a warship in it, and the day it would be there; or how to come by one.
 function Warships({ world, player, when, said, go, onTree, star }) {
   const { date } = when, place = coloniesOf(world, date).find((one) => starAt(one.place) === star)?.place || worldsRound(star)[0]?.key, armed = fleetsOf(world).filter(({ ships }) => isArmed(ships));
-  if (!armed.length) return <button type="button" className="oh-space-go" onClick={() => (knows(world, "Cruisers", date) ? go({ page: "fleets" }) : onTree("Cruisers"))}>{knows(world, "Cruisers", date) ? "Build a Cruiser" : "Research Cruisers"}</button>;
+  if (!armed.length) return <button type="button" className="oh-space-go" onClick={() => (knows(world, "Cruisers", date) ? go({ page: "fleets", pick: "yard:cruiser" }) : onTree("Cruisers"))}>{knows(world, "Cruisers", date) ? "Build a Cruiser" : "Research Cruisers"}</button>;
   return <>{armed.map((fleet) => {
     const order = { do: "go", to: place }, tried = withOrder(world, player, fleet.id, order, when), next = tried.problem ? null : fleetAt(tried.world, fleet.id, date), told = fleet.order?.do === "go" && starAt(fleet.order.to) === star;
     return <button type="button" className="oh-win-row oh-space-find" key={fleet.id} disabled={said.busy || told || !next} onClick={() => void said.write((was) => withOrder(was, player, fleet.id, order, when))}>
@@ -28,9 +29,19 @@ function Warships({ world, player, when, said, go, onTree, star }) {
   })}</>;
 }
 
+// On the card of a region of his that they rob: how to keep it safe, and how to end it.
+export function RegionPirates(shared) {
+  const { world, when, at, said, go } = shared, pirates = farPiratesOn(world, when.date); if (!pirates || pirates.region !== at.region) return null;
+  return <article className="oh-roads" data-pirates="">
+    <small>Pirates</small>
+    <p>{pirates.taken ? `They have robbed you ${pirates.taken === 1 ? "once" : `${loads(pirates.taken)} times`} here` : "They have taken nothing of yours yet"}. {pirates.guard ? <>It is safe with <span data-no-translate="">{pirates.guard.name}</span> there.</> : "A Cruiser in port at any star here keeps it safe."}</p>
+    {pirates.base ? <button type="button" className="oh-win-row oh-space-find" onClick={() => go({ star: pirates.base, level: 2 })}><span>End it: they live at {starSaid(pirates.base)}</span><em>See it</em></button> : !pirates.guard && <Warships {...shared} star={pirates.star} />}
+  </article>;
+}
+
 // The star they live at, once that is known.
 export function PirateBase(shared) {
-  const { world, when, at, said } = shared, pirates = piratesOn(world, when.date); if (!pirates?.base || pirates.base !== at.star) return null;
+  const { world, when, at, said } = shared, pirates = [piratesOn(world, when.date), farPiratesOn(world, when.date)].find((one) => one?.base && one.base === at.star); if (!pirates) return null;
   return <article className="oh-roads" data-pirates="">
     <small>The pirates live here</small>
     <p>{pirates.taken ? `They have robbed you ${pirates.taken === 1 ? "once" : `${loads(pirates.taken)} times`}` : "They have taken nothing of yours yet"}. There is {moneySaid(haulOf(pirates.took))} in their stores. One Cruiser that comes here ends it, and the stores are yours.</p>
@@ -39,16 +50,21 @@ export function PirateBase(shared) {
   </article>;
 }
 
+// A storm that keeps the ships of a star in port, or is on its way: at the top of its card, for the month it matters.
+export function Storm({ world, date, star }) {
+  const said = stormSaid(world, star, date);
+  return said ? <article className="oh-roads" data-pirates=""><p>{said}</p></article> : null;
+}
+
 export function Roads(shared) {
   const { world, when, said, go, at } = shared, { date } = when, star = at.star || "sun", [open, setOpen] = useState(false);
   const his = [...new Set(["sun", ...coloniesOf(world, date).map(({ place }) => starAt(place))])], others = his.filter((one) => one !== star && storeKey(world, one, date) !== storeKey(world, star, date) && (one !== "sun" || coloniesOf(world, date).some(({ place }) => starAt(place) === "sun")));
-  const routes = routesOf(world).filter(({ from, to }) => from === star || to === star), roads = longRoads(world, date).filter(({ from, to }) => from === star || to === star), storm = stormSaid(world, star, date), pirates = piratesOn(world, date), unsafe = new Set((pirates?.unsafe || []).map(({ id }) => id)), bare = roads.filter(({ id }) => unsafe.has(id)), far = bare.length ? (bare[0].to === "sun" ? bare[0].from : bare[0].to) : "";
+  const routes = routesOf(world).filter(({ from, to }) => from === star || to === star), roads = longRoads(world, date).filter(({ from, to }) => from === star || to === star), pirates = piratesOn(world, date), unsafe = new Set((pirates?.unsafe || []).map(({ id }) => id)), bare = roads.filter(({ id }) => unsafe.has(id)), far = bare.length ? (bare[0].to === "sun" ? bare[0].from : bare[0].to) : "";
   const canOpen = his.includes(star) && others.length > 0 && coloniesOf(world, date).some(({ place }) => starAt(place) === star);
-  if (!routes.length && !roads.length && !storm && !canOpen) return null;
+  if (!routes.length && !roads.length && !canOpen) return null;
   const safety = (id) => { const guard = pirates?.safe.find((one) => one.id === id)?.guard; return unsafe.has(id) ? <i data-no="">Pirates can get at it</i> : guard ? <i>Safe with {guard.name} there</i> : null; };
   return <article className="oh-roads">
     <small>To and from other stars</small>
-    {storm && <p data-no="">{storm}</p>}
     {routes.map((one) => { const other = one.from === star ? one.to : one.from, same = storeKey(world, one.from, date) === storeKey(world, one.to, date); return <div key={one.id}>
       <span>{`${goodSaid(world, one.line, date)} ${one.from === star ? "to" : "from"} ${starSaid(other)}`}<i>{same ? "Goes by itself now: there is no road between them any more" : one.on > date ? `The first is there on ${daySaid(one.on)}` : "What is needed goes every month"}</i>{!same && safety(one.id)}</span>
       <button type="button" className="oh-win-quiet" disabled={said.busy} onClick={() => void said.write((was) => withoutRoute(was, one.id))}>Close it</button>

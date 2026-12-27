@@ -33,8 +33,9 @@ import { ageOf, newAgeId, told, withAge, withAgeOn } from "./record.js";
 import { STAGES } from "./standing.js";
 import { regionOfStar, starOf } from "./stars.js";
 import { TREE } from "./techs.js";
-import { bringsNow, factionBy, factionsIn, factionsOf, factionAt, onStrike, shareOfAll, tidyFaction, WANTS } from "./theirs.js";
+import { bringsNow, factionBy, factionsIn, factionsOf, factionAt, onStrike, PEOPLE_KINDS, shareOfAll, tidyFaction, WANTS } from "./theirs.js";
 import { choicesOf, withChoices } from "./waits.js";
+import { hearsHim } from "./workDone.js";
 import { heIsOn } from "./whereHe.js";
 
 export { factionBy, factionsOf, factionAt, leftWith, WANTS } from "./theirs.js";
@@ -56,9 +57,10 @@ export const moodSaid = (one) => (one.left ? "Gone their own way" : MOODS.find((
 export const sizeOf = (world, one) => one.of.reduce((all, key) => (one.kind === "countries" ? { ...all, countries: all.countries + 1 } : one.kind === "company" ? { ...all, places: all.places + 1 } : isRegion(key) ? { ...all, worlds: all.worlds + (regionOf(world, numberOf(key))?.worlds || 0) } : { ...all, people: all.people + (colonyBy(world, key)?.people || 0) }), { people: 0, worlds: 0, countries: 0, places: 0 });
 
 // --- What they bring ------------------------------------------------------------------------------------------------------------------------
-const YEAR = 365.25;
+// (Whole years on their own day of the month, the last there was by a day: a skip stops there, so that the sum is the same however it is cut.)
+const DAY_OF = 20, yearsOf = (from, date) => { const [year, month, day] = date.split("-").map(Number), before = year * 12 + month - (day < DAY_OF ? 1 : 0), [began, since, on] = from.split("-").map(Number); return Math.floor(Math.max(0, before - (began * 12 + since + (on > DAY_OF ? 1 : 0))) / 12); };
 // Pounds a month, by themselves (a company, a group), before what they keep.
-const ownMonth = (one, date) => (one.kind === "company" ? DIAL.companyMonth * Math.min(DIAL.companyMost, 1 + DIAL.companyGrows * Math.floor(Math.max(0, since(one.since, date) || 0) / YEAR)) : one.kind === "countries" ? DIAL.countryMonth * one.of.length : 0);
+const ownMonth = (one, date) => (one.kind === "company" ? DIAL.companyMonth * Math.min(DIAL.companyMost, 1 + DIAL.companyGrows * yearsOf(one.since, date)) : one.kind === "countries" ? DIAL.countryMonth * one.of.length : 0);
 // (What comes of their colonies and regions is paid as that, colony.js and galaxy.js: here it is only added up.)
 const homesMonth = (world, one, date) => one.of.reduce((sum, key) => { if (isRegion(key)) { const row = regionOf(world, numberOf(key)); return sum + (row ? regionBrings(world, row, date) : 0); } const colony = colonyBy(world, key); return sum + (colony ? moneyOf(world, colony, date).makes : 0); }, 0);
 export const monthOfFaction = (world, one, date) => (one.kind === "company" || one.kind === "countries" ? ownMonth(one, date) * bringsNow(one, date) : homesMonth(world, one, date));
@@ -243,7 +245,7 @@ const comingUp = (world, day) => {
 
 // --- Its days (parts.js) -----------------------------------------------------------------------------------------------------------------------------------
 // The twentieth of each month: after what countries ask (the twelfth) and what is told of life up there (the fourteenth).
-const DAY_OF = 20, inMonth = (month) => `${month}-${DAY_OF}`, isTheirDay = (day) => day.endsWith(`-${DAY_OF}`);
+const inMonth = (month) => `${month}-${DAY_OF}`, isTheirDay = (day) => day.endsWith(`-${DAY_OF}`);
 const nextOf = (from) => { const on = inMonth(from.slice(0, -3)); if (on > from) return on; const [year, month] = from.split("-").map(Number); return inMonth(`${String(month === 12 ? year + 1 : year).padStart(4, "0")}-${String((month % 12) + 1).padStart(2, "0")}`); };
 // What is no longer there at all (a colony undone back to a base, a country that is gone) is no longer theirs.
 const stands = (world, one, key) => (one.kind === "company" ? true : one.kind === "countries" ? !dissolved(world, key) : isRegion(key) ? Boolean(ageOf(world).regions[numberOf(key)]) : Boolean(colonyBy(world, key)));
@@ -264,12 +266,14 @@ const month = (world, day) => {
     const towards = headsFor(next, factionBy(next, id), day), here = isThere(next, factionBy(next, id), day);
     next = put(next, id, (one) => ({ mood: one.mood < towards ? Math.min(towards, one.mood + DIAL.step) : Math.max(towards, one.mood - DIAL.step), no: one.no.filter(({ on }) => within(on, day, DIAL.forgets)), ...(here ? { saw: day } : {}) }));
     const one = factionBy(next, id), name = factionName(next, one), old = since(one.since, day); if (one.left) continue;
+    // (All of them in reach of the Voice: they neither stop work nor speak of leaving, works.js.)
+    const hears = PEOPLE_KINDS.has(one.kind) && one.of.every((key) => hearsHim(next, key, day));
     if (one.kind === "governor" && !one.goes && !one.has.includes("go") && one.mood >= DIAL.governor.ends && loyalTo(next, one) >= DIAL.governor.ends) { next = closed(withAge(next, (age) => ({ factions: list(age.factions).filter((raw) => raw?.id !== id) })), one, day); tell(id, "stayed", `${name} are content, and want nothing of their own any more`); continue; }
-    if (one.mood < DIAL.warns && one.struck && !one.strike && old >= (one.kind === "governor" ? DIAL.governor : DIAL).never && !one.goes && !one.has.includes("go")) {
+    if (one.mood < DIAL.warns && !hears && one.struck && !one.strike && old >= (one.kind === "governor" ? DIAL.governor : DIAL).never && !one.goes && !one.has.includes("go")) {
       const goes = addGameDays(day, DIAL.notice); next = closed(put(next, id, () => ({ goes, wants: "go", on: day })), one, day);
       const now = factionBy(next, id); next = withChoices(next, ({ open }) => ({ open: [...open, asChoice(next, now, "go", day)] })); tell(id, "warned", `${name} say they will leave you on ${dayIn(goes)}, unless you win them round`); continue;
     }
-    if (one.mood < DIAL.strikes && !one.strike && !one.has.includes("go") && old >= DIAL.first && !within(one.struck, day, DIAL.strikeEvery)) { next = put(next, id, () => ({ strike: addGameDays(day, DIAL.strikeDays), struck: day })); tell(id, "strike", `${name} have stopped work for a season`); }
+    if (one.mood < DIAL.strikes && !one.strike && !hears && !one.has.includes("go") && old >= DIAL.first && !within(one.struck, day, DIAL.strikeEvery)) { next = put(next, id, () => ({ strike: addGameDays(day, DIAL.strikeDays), struck: day })); tell(id, "strike", `${name} have stopped work for a season`); }
     if (one.wants || one.goes || factionsOf(next).filter((each) => each.wants && each.wants !== "go").length >= DIAL.open || factionsOf(next).some((each) => each.asked === day)) continue;
     const { key, on } = nextWish(next, one, day) || {}; if (!key || on > day) continue;
     next = put(next, id, () => ({ wants: key, on: day, asked: day, ...(WANTS[one.kind][key].goods ? goodsWanted(next, one, day) : {}) })); const now = factionBy(next, id);
@@ -292,8 +296,10 @@ export const factionPart = Object.freeze({
       const name = factionName(next, one);
       if (one.strike && one.strike <= day) { next = put(next, one.id, () => ({ strike: "" })); tell(one.id, "worked", `${name} are at work again`); }
       if (!one.goes || one.goes > day || one.left || !kept.said.has(`${one.id} ${one.goes}`)) continue;
-      next = closed(put(next, one.id, () => ({ goes: "", wants: "", on: "", ...(one.mood >= DIAL.stays ? {} : { left: day, strike: "" }) })), one, day);
-      if (one.mood >= DIAL.stays) tell(one.id, "stayed", `${name} have thought better of it, and stay with you`); else tell(one.id, "left", `${name} have gone their own way, with what is theirs`);
+      // (Those in reach of the Voice stay, whatever the others do: works.js.)
+      const keeps = one.of.filter((key) => PEOPLE_KINDS.has(one.kind) && hearsHim(next, key, day)), stays = one.mood >= DIAL.stays || keeps.length === one.of.length;
+      next = closed(put(next, one.id, () => ({ goes: "", wants: "", on: "", ...(stays ? {} : { left: day, strike: "", ...(keeps.length ? { of: one.of.filter((key) => !keeps.includes(key)) } : {}) }) })), one, day);
+      if (stays) tell(one.id, "stayed", `${name} have thought better of it, and stay with you`); else tell(one.id, "left", `${name} have gone their own way, with what is theirs`);
     }
     if (isTheirDay(day)) { const done = month(next, day); next = done.world; happened.push(...done.happened); }
     return { world: next, happened };

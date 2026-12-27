@@ -37,7 +37,7 @@ Two pieces, each a commit of its own, and one small mend after the merge (`dd3db
 - `marks.js` says what is shown; `circle.js` `knowsAge` says when he knows the age itself; `ages.js` `atLeast` is the youngest somebody can be, for the places that need a number.
 - The form on a card has "Adult or child" and an age that may be left empty. An age he hasn't learned yet says so.
 - Birthdays in the calendar are only of people whose age he knows.
-- The policy, `docs/agents/adult-content.md`, says how the game knows and what Ageless means.
+- The policy, `docs/agents/fate-content.md`, says how the game knows and what Ageless means.
 
 ## What always blocks
 **Read `markOf` in `src/runtime/sceneGate.js` with care before changing anything here; the rest leans on it.** Claude F has read it.
@@ -139,3 +139,4 @@ Found by "Test finished work with Alpha" on `db093eeb0`. Stricter only. One ques
 - **Tests:** `ratedAdults.test.js`, 25: a child by mark, by birth date, by words and by an age on the records, each with an adult beside them who must still get everything. 1,466 tests near ages and people and 1,919 near filing and the pages pass. Two skips of a month: the same save, the same text to the AI, Undo exact.
 - **Looked at in the built game by Alpha:** a marked child's page, with a band, a number and a black card put on their records beforehand. A month's skip took all three off. The page still showed the band's row, and its "Nickname and band" form a box for one: both are gone now for anybody under 18.
 - **Open, B-597:** "Minor aristocracy" or "a minor celebrity" in somebody's profile reads as under 18, so she is refused for scenes and now loses her band where she has no birth date or mark. It is an old check (`household.js` `adultOnRecord`) and was left, since changing it makes the check looser: that is the owner's to say. Until then, reword the profile.
+- **Beyond the three gaps:** the reply now says "Not saved" when a line about a child was left out or an age was refused (the tester's suggestion); girlfriend and Bride lines, presents and dating matches ask the same question (Alpha asked for it). The owner asked for none of these in so many words.

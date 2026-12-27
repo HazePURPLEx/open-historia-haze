@@ -11,6 +11,7 @@ import { openSpace } from "./openSpace.js";
 import { Reports } from "./Reports.jsx";
 import { pressSpaceTime } from "./spaceTimePress.js";
 import { daySaid } from "./spaceView.js";
+import { YearsGoing } from "./YearsGoing.jsx";
 
 const lengthSaid = ({ years, months }) => (years === 1 ? "A year in space" : years ? `${years} years in space` : months === 1 ? "A month in space" : `${months} months in space`);
 // What he can press today: { since, skips, home: { due, problem } | null, asks }, or null where the Earth goes round.
@@ -30,12 +31,14 @@ const Node = ({ name, under, disabled, onClick, warm = false }) => <button type=
 
 // On the date bar. `left`: the day he left, where it is still kept.
 export default function SpaceTime({ world, date, left = "", busy = false, press }) {
-  const now = ways(world, date), back = left && (now || left < date) ? <Node warm name="Back to the day you left" under={<>{daySaid(left)}. Everything since is taken back.</>} disabled={busy} onClick={() => press({ what: "back" })} /> : null;
+  // (It may take back a century, so it asks once more.)
+  const now = ways(world, date), [sure, setSure] = useState(""), asked = sure === date, back = left && (now || left < date) ? <Node warm name={asked ? "Yes, take it all back" : "Back to the day you left"} under={<>{daySaid(left)}. Everything since is taken back.</>} disabled={busy} onClick={() => { if (!asked) return setSure(date); setSure(""); press({ what: "back" }); }} /> : null;
   if (!now) return cantStop(world, date) && !back ? null : <>
     {!cantStop(world, date) && <><Line /><Node name="Stop the Earth" under="Only space moves on, for as long as you like." disabled={busy} onClick={() => press({ what: "stop" })} /></>}
     {back && <><Line />{back}</>}
   </>;
   return <>
+    <YearsGoing small />
     <Line />
     <div role="status" style={{ color: "#e4e4e7", fontSize: "0.78rem", lineHeight: 1.45, maxWidth: "15rem", textAlign: "center" }}><b>The Earth is stopped</b> since {daySaid(now.since)}. Only space moves on.</div>
     {now.asks && <><Line /><Node warm name="Something up there needs you" under="Open Space to answer it." disabled={busy} onClick={() => openSpace()} /></>}

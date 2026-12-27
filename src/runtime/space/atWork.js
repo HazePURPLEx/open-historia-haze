@@ -36,13 +36,13 @@ const craftOf = (raw) => {
   const id = clean(raw?.id), name = clean(raw?.name), kind = ["satellites", "probe", "crew"].includes(raw?.kind) ? raw.kind : "", left = day(raw?.left), due = day(raw?.due), to = PLACES[raw?.to] ? raw.to : "";
   if (!id || !name || !kind || !left || !due || !to) return null;
   const back = day(raw.back?.left) && day(raw.back?.due) ? { left: raw.back.left, due: raw.back.due, engine: ENGINES[raw.back.engine] ? raw.back.engine : "rocket" } : null;
-  return { id, name, kind, ...(kind === "satellites" ? { job: JOBS[raw.job] ? raw.job : "internet", count: Math.max(1, whole(raw.count, 1000)) } : {}), to, engine: ENGINES[raw.engine] ? raw.engine : "rocket", from: spot(raw.from), left, due, ...(whole(raw.people, 1000) ? { people: whole(raw.people, 1000) } : {}), ...(back ? { back } : {}) };
+  return { id, name, kind, ...(kind === "satellites" ? { job: JOBS[raw.job] ? raw.job : "internet", count: Math.max(1, whole(raw.count, 1000)) } : {}), to, engine: ENGINES[raw.engine] ? raw.engine : "rocket", from: spot(raw.from), left, due, ...(whole(raw.people, 1000) ? { people: whole(raw.people, 1000) } : {}), ...(raw.all && kind !== "satellites" ? { all: true } : {}), ...(back ? { back } : {}) };
 };
 const addOf = (raw) => (PARTS[raw?.what] || raw?.what === "people") && day(raw.on) ? { what: raw.what, count: Math.max(1, whole(raw.count, 1e5)), left: day(raw.left) || raw.on, on: raw.on } : null;
 const baseOf = (raw) => {
   const id = clean(raw?.id), name = clean(raw?.name), since = day(raw?.since);
   if (!id || !name || !since || !PLACES[raw?.place]) return null;
-  return { id, name, place: raw.place, site: clean(raw.site) || PLACES[raw.place].lands, left: day(raw.left) || since, since, people: whole(raw.people, 1e6), engine: ENGINES[raw.engine] ? raw.engine : "rocket", adds: list(raw.adds).map(addOf).filter(Boolean), ...(spot(raw.from) ? { from: spot(raw.from) } : {}), ...(clean(raw.marker) ? { marker: clean(raw.marker) } : {}), ...(day(raw.closed) ? { closed: raw.closed } : {}), ...(GOODS[raw.good] ? { good: raw.good } : {}), ...(clean(raw.land) ? { land: clean(raw.land) } : {}), ...(clean(raw.colony) && day(raw.handed) ? { colony: clean(raw.colony), handed: raw.handed } : {}) };
+  return { id, name, place: raw.place, site: clean(raw.site) || PLACES[raw.place].lands, left: day(raw.left) || since, since, people: whole(raw.people, 1e6), engine: ENGINES[raw.engine] ? raw.engine : "rocket", adds: list(raw.adds).map(addOf).filter(Boolean), ...(raw.all ? { all: true } : {}), ...(spot(raw.from) ? { from: spot(raw.from) } : {}), ...(clean(raw.marker) ? { marker: clean(raw.marker) } : {}), ...(day(raw.closed) ? { closed: raw.closed } : {}), ...(GOODS[raw.good] ? { good: raw.good } : {}), ...(clean(raw.land) ? { land: clean(raw.land) } : {}), ...(clean(raw.colony) && day(raw.handed) ? { colony: clean(raw.colony), handed: raw.handed } : {}) };
 };
 const unique = (rows) => { const seen = new Set(); return rows.filter((one) => one && !seen.has(one.id) && seen.add(one.id)); };
 const seen = new WeakMap();

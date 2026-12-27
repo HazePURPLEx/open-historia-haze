@@ -16,6 +16,7 @@ import { withThe } from "../../withThe.js";
 import { baseOn, normalizeSpace } from "../atWork.js";
 import { spaceTechNamed } from "../places.js";
 import { here, metalFreighters } from "./aloft.js";
+import { byFinds, keptBy } from "./kept.js";
 import { foundOn, knows } from "./knows.js";
 import { CHECKED_TO, FIRSTS, PLANS, ROWS } from "./programmeRows.js";
 import { normalizeBacks } from "./backing.js";
@@ -53,7 +54,7 @@ export const normalizeCountries = (raw) => {
   const made = {
     given: list(raw.given).map((one) => { const tech = techNamed(one?.name); return tech && one.country && day(one.on) ? { country: String(one.country), name: tech.name, on: one.on, ...till(one) } : null; }).filter(Boolean),
     asks: list(raw.asks).filter((one) => one?.id && one.country && KINDS[one.kind] && day(one.on)).map((one) => ({ id: one.id, country: one.country, kind: one.kind, on: one.on, ...base(one) })),
-    deals: list(raw.deals).filter((one) => one?.id && one.country && KINDS[one.kind] && day(one.since)).map((one) => ({ id: one.id, country: one.country, kind: one.kind, since: one.since, ...(one.free ? { free: true } : {}), ...base(one), ...till(one) })),
+    deals: list(raw.deals).filter((one) => one?.id && one.country && KINDS[one.kind] && day(one.since)).map((one) => ({ id: one.id, country: one.country, kind: one.kind, since: one.since, ...(one.free ? { free: true } : {}), ...(one.self ? { self: true } : {}), ...base(one), ...till(one) })),
     no: list(raw.no).filter((one) => one?.country && KINDS[one.kind] && day(one.on)).map(({ country, kind, on }) => ({ country, kind, on })),
     backs: normalizeBacks(raw.backs),
   };
@@ -178,6 +179,7 @@ const asked = (world, date) => {
   const one = all.filter((each) => times(each.kind) === least).sort((a, b) => hash(`${date} ${a.country} ${a.kind}`) - hash(`${date} ${b.country} ${b.kind}`))[0], base = one.kind === "seat" ? settled(world, date)?.id : "";
   return { id: `ask:${date}:${one.kind}:${one.country}`, ...one, on: date, ...(base ? { base } : {}) };
 };
+// (`when.self`: it is what he always answers, always.js, and so not one of the two he is asked in a month.)
 // His answer: "sell", "give" (for nothing: they need him half as much again for it) or "no".
 export const withAnswer = (world, id, answer, when) => {
   const one = asksOf(world).find((each) => each.id === id);
@@ -185,7 +187,7 @@ export const withAnswer = (world, id, answer, when) => {
   const rest = (asks) => asks.filter((each) => each.id !== id), { on: _on, ...what } = one;
   if (answer !== "no" && KINDS[one.kind].sale) return { world, problem: "That is sold from the page of what countries buy." };
   if (answer === "no") return { world: put(world, ({ asks, no }) => ({ asks: rest(asks), no: [...no.filter((each) => !(same(each.country, one.country) && each.kind === one.kind)), { country: one.country, kind: one.kind, on: when.date }] })) };
-  return { world: put(world, ({ asks, deals }) => ({ asks: rest(asks), deals: [...deals, { ...what, id: `deal:${id.slice(4)}`, since: when.date, ...(answer === "give" ? { free: true } : {}) }] })) };
+  return { world: put(world, ({ asks, deals }) => ({ asks: rest(asks), deals: [...deals, { ...what, id: `deal:${id.slice(4)}`, since: when.date, ...(answer === "give" ? { free: true } : {}), ...(when.self ? { self: true } : {}) }] })) };
 };
 // All a country has from him by these, ended: what he said he would do (standoff.js).
 export const withDealsCut = (world, country, date) => dealsOf(world, country, date).reduce((next, one) => withDealEnded(next, one.id, { date }).world, world);
@@ -195,12 +197,13 @@ export const withDealEnded = (world, id, when) => ({ world: put(world, ({ deals 
 // What a country needs him for up there: [{ what, worth }], as grip.js counts the rest.
 export const spaceNeeds = (world, country, date = "") => (world?.hisSpace?.age?.countries ? dealsOf(world, country, date).map((one) => ({ what: one.kind === "seat" ? "Their people live at your base" : one.kind === "ride" ? "Their people go up on your rockets" : `They depend on your ${KINDS[one.kind].need} from space`, worth: Math.round(KINDS[one.kind].needs * (one.free ? HALF_WORTH : 1)) })).sort((a, b) => b.worth - a.worth) : []);
 // For the count of what waits for him (waiting.js): what is open and not left for long (waits.js), and what he was asked in the last thirty days.
-export const spaceWaiting = (world, { date = "" } = {}) => (world?.hisSpace?.age?.countries ? countriesOf(world).asks.filter((one) => countsNow(one.on, date)).map((one) => ({ id: one.id, what: askSaid(one) })) : []).concat(world?.hisSpace?.age?.countries && date ? countriesOf(world).deals.filter((one) => { const gone = diffGameDays(one.since, date); return gone >= 0 && gone < 30; }).map((one) => ({ id: `ask:${one.id.slice(5)}`, what: askSaid(one) })) : []);
+export const spaceWaiting = (world, { date = "" } = {}) => (world?.hisSpace?.age?.countries ? countriesOf(world).asks.filter((one) => countsNow(one.on, date)).map((one) => ({ id: one.id, what: askSaid(one) })) : []).concat(world?.hisSpace?.age?.countries && date ? countriesOf(world).deals.filter((one) => { if (one.self) return false; const gone = diffGameDays(one.since, date); return gone >= 0 && gone < 30; }).map((one) => ({ id: `ask:${one.id.slice(5)}`, what: askSaid(one) })) : []);
 
 // --- The part (parts.js) -----------------------------------------------------------------------------------------------------------------------------
 // What is news: people going up, or further, from a country with a programme; and any step of one he has helped.
 const newsOf = (world) => [...new Set([...PROGRAMME_COUNTRIES.filter((name) => name !== "Soviet Union"), ...countriesOf(world).given.map((one) => one.country)])];
-const stepsIn = (world, from, to) => newsOf(world).flatMap((country) => roadOf(world, country).filter((one) => !one.more && (one.step > 2 || giftsTo(world, country).length) && one.on > from && one.on <= to).map((one) => ({ country, ...one }))).sort((a, b) => a.on.localeCompare(b.on) || a.country.localeCompare(b.country));
+const news = keptBy("countries' steps", (world) => [ageOf(world).countries, ...byFinds(world, "9999-12-31")], (world) => newsOf(world).flatMap((country) => roadOf(world, country).filter((one) => !one.more && (one.step > 2 || giftsTo(world, country).length)).map((one) => ({ country, ...one }))).sort((a, b) => a.on.localeCompare(b.on) || a.country.localeCompare(b.country)));
+const stepsIn = (world, from, to) => news(world, "").filter((one) => one.on > from && one.on <= to);
 const FAR = "9999-12-31";
 export const countriesPart = {
   key: "countries",

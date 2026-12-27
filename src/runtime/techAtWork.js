@@ -28,7 +28,10 @@ import { hasYourStats, statsAtWork } from "./yourStats.js";
 import { doorSays } from "./doorsSay.js";
 
 const list = (value) => (Array.isArray(value) ? value : []);
-const fold = (value) => String(value ?? "").toLowerCase().replace(/[^\p{L}\p{N}]+/gu, " ").trim().replace(/^the /, "");
+const folded = (value) => String(value ?? "").toLowerCase().replace(/[^\p{L}\p{N}]+/gu, " ").trim().replace(/^the /, "");
+// (The same few hundred names, asked for thousands of times in a skip: each is made plain once.)
+const plain = new Map(), PLAIN_MOST = 2000;
+const fold = (value) => { if (typeof value !== "string") return folded(value); let one = plain.get(value); if (one === undefined) { if (plain.size >= PLAIN_MOST) plain.clear(); plain.set(value, one = folded(value)); } return one; };
 const two = (value) => Math.round(value * 100) / 100;
 
 export const WORKS = Object.freeze({

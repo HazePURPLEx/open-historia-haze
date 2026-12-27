@@ -83,7 +83,7 @@ What a player would notice gets a line in the update notice `2026-12-more-heads`
 - A finished head goes into the test version without a yes; they see a picture. **A new look, rather than a mend, needs their yes** from before and after pictures.
 - **Nobody real:** no head made from a photo of a real person.
 - **Every head looks clearly adult by itself,** whatever its name or label says, because heads are used in the adult parts of the game. Any doubt is a no. Compare each 3D file with its approved picture before fitting it.
-- The policy for the adult parts is [adult-content.md](../../agents/adult-content.md). Nothing explicit is made here.
+- The policy for the adult parts is [fate-content.md](../../agents/fate-content.md). Nothing explicit is made here.
 - The originals of the heads are on the branch `heads/originals`, never merged into the game. Meshy's ready-made moves may only be used on Meshy's own characters, so they are out; moves from its Text to Motion are fine.
 
 ## Added without the owner asking

@@ -6,12 +6,14 @@
 import { diffGameDays, addGameDays } from "../../../runtime/gameDates.js";
 import { shipAt } from "../../../runtime/space/orbits.js";
 import { hisStars } from "../../../runtime/space/age/starMap.js";
+import { farPiratesOn } from "../../../runtime/space/age/farPirates.js";
 import { longRoads, piratesOn } from "../../../runtime/space/age/pirates.js";
 import { starOf } from "../../../runtime/space/age/stars.js";
 import { drawFleet, inkOf } from "../ships/drawFleet.js";
 import { fewOf, inFormation, seatOn, shareOn, wayOf } from "../ships/formation.js";
 import { daySaid, skyOf } from "../spaceView.js";
 import { clamp, ln, outOf, REACH, smooth } from "./levels.js";
+import { drawWorks, plannedWork, withLinks, worksDrawn } from "./worksOn.js";
 
 const TAU = Math.PI * 2, INK = "191,197,203", GOLD = "214,165,75", LIT = "#f0cd8b", GATE = "127,223,227", RED = "224,96,79", FONT = "Figtree, system-ui, sans-serif";
 // (The ships are seen from as high as the ground is: levels.js SLANT.)
@@ -43,11 +45,11 @@ export const cut = (p, q, [left, top, right, bottom]) => {
   return [{ x: p.x + dx * from, y: p.y + dy * from }, { x: p.x + dx * to, y: p.y + dy * to }];
 };
 
-const roadsOf = (world, date) => { const pirates = piratesOn(world, date), unsafe = new Set((pirates?.unsafe || []).map(({ id }) => id)); return { routes: longRoads(world, date).filter(({ fleet }) => !fleet).map((one) => ({ ...one, unsafe: unsafe.has(one.id) })), base: pirates?.base || "" }; };
+const roadsOf = (world, date) => { const pirates = piratesOn(world, date), unsafe = new Set((pirates?.unsafe || []).map(({ id }) => id)); return { routes: longRoads(world, date).filter(({ fleet }) => !fleet).map((one) => ({ ...one, unsafe: unsafe.has(one.id) })), bases: [pirates?.base, farPiratesOn(world, date)?.base].filter(Boolean) }; };
 // onPick({ fleet } | { fleets } | { craft } | { base }): what he pressed.
 export const createShipsOn = (canvas, { onPick = () => {} } = {}) => {
   const g = canvas.getContext("2d");
-  let what = null, sky = null, stars = {}, roads = { routes: [], base: "" }, plan = null, pick = "", ships = null, wanted = false, gone = false, blank = true, ratio = 1, hits = [], boxes = [], words = [], pose = null, lapse = null, kept = new Map(), W = 1, H = 1;
+  let what = null, works = [], sky = null, stars = {}, roads = { routes: [], bases: [] }, plan = null, pick = "", ships = null, wanted = false, gone = false, blank = true, ratio = 1, hits = [], boxes = [], words = [], pose = null, lapse = null, kept = new Map(), W = 1, H = 1;
 
   // --- The pen -----------------------------------------------------------------------------------------------------------------------------------------
   const say = (text, x, y, { size = 12.5, bold = 600, colour = `rgba(${INK},.95)`, align = "center", alpha = 1, must = false } = {}) => {
@@ -92,6 +94,9 @@ export const createShipsOn = (canvas, { onPick = () => {} } = {}) => {
     const longOf = (road) => { const a = seen(road.points[0]), b = seen(road.points.at(-1)); return a.deep < 0.1 || b.deep < 0.1 ? Infinity : Math.hypot(a.x - b.x, a.y - b.y); };
     const split = (road, share, one, { before, after, thick = 1.4, dash = [3, 5] }) => { const n = Math.ceil(share * 48), at = road.way(share); line([...road.points.slice(0, n), at], before, thick); line([at, ...road.points.slice(n)], after, Math.max(1, thick - 0.3), dash); };
 
+    // --- The great works, and the one he is thinking of.
+    { const plan = plannedWork(), all = plan ? [...works, withLinks(what.world, plan)] : works; if (all.length) for (const { star, ...at } of drawWorks(all, { g, view, seen, spotOf, H, inside, say, seconds, rest })) hits.push({ ...at, what: { star, level: 2 } }); }
+
     // --- The gates: with one at the Sun every other is one step from it; without it they are one step from each other.
     const gates = Object.entries(stars).filter(([, one]) => one.gate).map(([key, one]) => { const at = spotOf(key); return at && { key, open: one.gate <= what.date, on: one.gate, x: at.x + REACH * 1.12 * Math.cos(2.45), y: at.y + REACH * 1.12 * Math.sin(2.45), star: at }; }).filter(Boolean), hub = gates.find((one) => one.key === "sun" && one.open) || gates.find((one) => one.open);
     if (apart > 0.02) {
@@ -110,8 +115,7 @@ export const createShipsOn = (canvas, { onPick = () => {} } = {}) => {
     if (apart > 0.02) {
       const close = smooth(ln(0.7), ln(0.25), l), much = apart * rest * (1 - 0.6 * close);
       for (const one of roads.routes) { const a = spotOf(one.from), b = spotOf(one.to); if (a && b) { const ink = one.unsafe ? RED : GOLD; line([a, b], `rgba(${ink},${0.12 * much})`, 5); line([a, b], `rgba(${ink},${0.8 * much})`, 1.4, [2, 5]); } }
-      const p = roads.base && spotOf(roads.base), at = p && seen(p);
-      if (at && inside(at) && close < 0.98) { const alpha = (1 - close) * rest; circle(at.x, at.y, 10.5, `rgba(${RED},${alpha})`, 2); say("Pirates", at.x, at.y - 21, { colour: "#f0a497", bold: 700, size: 13, alpha }); hits.push({ x: at.x, y: at.y, r: 15, what: { star: roads.base, level: 2 } }); }
+      for (const base of roads.bases) { const p = spotOf(base), at = p && seen(p); if (!at || !inside(at) || close >= 0.98) continue; const alpha = (1 - close) * rest; circle(at.x, at.y, 10.5, `rgba(${RED},${alpha})`, 2); say("Pirates", at.x, at.y - 21, { colour: "#f0a497", bold: 700, size: 13, alpha }); hits.push({ x: at.x, y: at.y, r: 15, what: { star: base, level: 2 } }); }
     }
 
     // --- His craft and their supplies, among the Sun's planets, and to the Moon.
@@ -223,7 +227,7 @@ export const createShipsOn = (canvas, { onPick = () => {} } = {}) => {
         const was = sky?.fleets.find((each) => each.id === pick), going = skyOf(world, player, date), it = going.fleets.find((each) => each.id === pick);
         // (The fleet he is looking at has been sent off: it is seen to go.)
         if (pose && !pose.leaves && was && !was.flying && it?.flying && one === pick) pose = { id: it.id, fleet: was, at: undefined, leaves: true };
-        what = { world, player, date }; sky = going; stars = hisStars(world, date); roads = roadsOf(world, date); kept = new Map();
+        what = { world, player, date }; sky = going; stars = hisStars(world, date); roads = roadsOf(world, date); works = worksDrawn(world, date); kept = new Map();
       }
       if (since > 0) lapse = { days: since };
       if (!next || next.near) plan = null; else if (!plan || ["from", "to", "engine", "leaves"].some((key) => plan[key] !== next[key])) plan = { ...next }; else plan = { ...next, begun: plan.begun };

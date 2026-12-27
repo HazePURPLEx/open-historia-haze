@@ -2,7 +2,7 @@
 import test from "node:test";
 import assert from "node:assert/strict";
 import { cameraOf, giveGround, NEAREST, putGround } from "./ground.js";
-import { placeOf } from "./geometry.js";
+import { placeOf, WORLD_KM } from "./geometry.js";
 
 const TILE = 512;
 // Where MapLibre draws a place: its own sums, from its centre and its zoom, on a screen of 1600 by 900.
@@ -13,8 +13,9 @@ const drawnAt = ([lng, lat], { center, zoom }) => {
 
 test("the ground falls where the flat map has it, from the whole world to a street", () => {
   for (const k of [0.031, 0.27, 1.13, 24, NEAREST]) for (const at of [[-0.12, 51.5], [139.7, 35.7], [-43.2, -22.9]]) {
-    const [x, y] = placeOf(...at), view = { x: x + 300 / k, y: y - 200 / k, k }, [px, py] = drawnAt(at, cameraOf(view));
-    assert.ok(Math.hypot(px - 500, py - 650) < 0.01, `${at} at ${k}: ${px}, ${py}`);
+    // (It draws every turn of the world: whichever of them is there.)
+    const [x, y] = placeOf(...at), view = { x: x + 300 / k, y: y - 200 / k, k }, [px, py] = drawnAt(at, cameraOf(view)), round = WORLD_KM * k;
+    assert.ok(Math.hypot(px - 500 - Math.round((px - 500) / round) * round, py - 650) < 0.01, `${at} at ${k}: ${px}, ${py}`);
   }
 });
 
