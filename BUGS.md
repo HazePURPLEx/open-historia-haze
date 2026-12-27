@@ -2156,4 +2156,4 @@ Open. Found by Claude B, 27 Dec, in `try/editor` `958715398`, by ten made-up sce
 - **He types a finish elsewhere and the answer gives `came: ["Him"]` without the place in `acts`:** `whereIn` (`sceneNight.js`) takes it as inside. The log counts "Cum inside", and a child could come of it.
 - **He types a finish and the answer leaves him out of `came`:** nothing is counted.
 
-No reading of his words (house rule). Two ways that need none: where the answer says he finished and not where, ask him with the finish buttons in place of guessing; and show the night's counts at its end, to put right before they are filed. The second is in the Lust design he is looking at now, so ask Claude B before building it.
+No reading of his words (house rule). Two ways that need none: where the answer says he finished and not where, ask him with the finish buttons in place of guessing; and show the night's counts at its end, to put right before they are filed. Both are job 1 of the Lust design, which he has approved (`plan/lust`), with the ten scenes to run.
