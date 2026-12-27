@@ -37,7 +37,7 @@ test("a line of his Advisor's does what the button would, and is taken out of th
   assert.ok(chaos.notes.includes("Spain: you said it was you")); assert.equal(rowOf(file(chaos.world, "[NET] do: stop | where: Spain").world, "Spain").held.banks, "");
 });
 test("what the card would refuse is refused by chat, and the reply says why", () => {
-  assert.equal(file(start([], 0), "[NET] do: take | where: France | what: banks").reply, "Done.\n\nFrance, on the Net: You need more servers.");
+  assert.equal(file(start([], 0), "[NET] do: take | where: France | what: all").reply, "Done.\n\nFrance, on the Net: You need more servers.");
   assert.equal(file(start(), "[NET] do: siphon | where: France | what: banks").reply, "Done.\n\nFrance, on the Net: You don't hold that.");
   for (const line of ["[NET] do: take | where: Atlantis | what: banks", "[NET] do: melt | where: France | what: banks", "[NET] do: take | where: France | what: trains"]) { const done = file(start(), line); assert.equal(done.changed, false, line); assert.notEqual(done.reply, "Done.", line); }
   const plain = "He talks of the net | do: take | where: France."; assert.deepEqual(fileNetReply(start(), plain, when).reply, plain);

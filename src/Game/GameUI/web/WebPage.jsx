@@ -2,6 +2,7 @@
 // A country at a time: the classes he uses across, the levels up, his women where he has put them, and a line from each to whoever she
 // introduced (runtime/webShape.js). Beside it, whoever he pressed (WebWoman.jsx). Empty until he puts somebody on it, and no empty place is shown.
 import React, { useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
+import { EUROPE, inEurope } from "../../../runtime/theUnion.js";
 import { knownWomen } from "../../../runtime/household.js";
 import { DOORS, LEVELS, classOf, normalizeWeb, putOnWeb, webGate, womanOf, womenOf } from "../../../runtime/theWeb.js";
 import { SORTS, couldJoin, countriesOf, listOf, placeSaid, shapeOf, standingOf } from "../../../runtime/webShape.js";
@@ -9,6 +10,7 @@ import { introducedAs, introductionWords, introductionsOf, notNow, withIntroduce
 import { lookForSomebody, sayOfFinding, useFinding } from "../people/finding.js";
 import { AskAge, usePutOn } from "./AskAge.jsx";
 import { AtHome } from "./AtHome.jsx";
+import { onWantedWeb, takeWantedWeb } from "./openWeb.js";
 import { TheHouse, houseLands } from "./TheHouse.jsx";
 import { useWeb } from "./useWeb.js";
 import { STEP_SAID, WebWoman } from "./WebWoman.jsx";
@@ -76,15 +78,17 @@ function ToMeet({ web, onMet }) {
 }
 
 export function WebPage() {
-  const web = useWeb(), { world, date, busy, error, locked, write } = web, [picked, setPicked] = useState(""), [land, setLand] = useState(null), [view, setView] = useState("web");
+  const web = useWeb(), { world, date, busy, error, locked, write } = web, [picked, setPicked] = useState(""), [land, setLand] = useState(null), [asked] = useState(takeWantedWeb), [view, setView] = useState(asked?.view || "web");
   const lands = useMemo(() => countriesOf(world), [world]), join = useMemo(() => couldJoin(world, { date }), [world, date]), here = lands.find((one) => one.country === land) ? land : lands[0]?.country, all = lands.reduce((sum, one) => sum + one.count, 0), her = womanOf(world, picked);
-  const [state, setState] = useState(""), states = useMemo(() => houseLands(world, web.player), [world, web.player]);
+  // (The House and Europe are there to look at before anybody of his is in them: his own country's, or the one he came to see.)
+  const [state, setState] = useState(asked?.land || ""), home = String(world?.person?.home || "").trim(), states = useMemo(() => { const all = [...new Set([...houseLands(world, web.player), home, state].filter(Boolean))]; return all.some((one) => inEurope(world, one)) && !all.includes(EUROPE) ? [...all, EUROPE] : all; }, [world, web.player, home, state]);
+  useEffect(() => onWantedWeb(() => { const wanted = takeWantedWeb(); if (wanted) { setView(wanted.view); setState(wanted.land); setPicked(""); } }), []);
   // (Whoever has just come onto it has no place yet: that is where she is shown.)
   const pickByName = (name) => { setPicked(name); setLand(""); };
   return <section className="oh-web" aria-label="Your web">
     <div className="ohc-card oh-web-main">
-      <header><div><h3>Your web</h3><p>{all && view === "house" ? "Ringed in white: your women who sit there, and the friends each brings. They vote as you ask." : all ? "Solid: she works for you. Outlined: she's yours. Dashed: you're still after her. A line: who brought her." : "Nobody is on it until you put her there. Find her as you find anybody: meet her, or ask who is the best at something. Then say here what she is to you."}</p></div>
-        {all > 0 && <div className="oh-web-chips" role="group" aria-label="How to see it"><button type="button" className="oh-web-chip" aria-pressed={view === "web"} onClick={() => setView("web")}>The web</button><button type="button" className="oh-web-chip" aria-pressed={view === "house"} onClick={() => setView("house")}>The House</button><button type="button" className="oh-web-chip" aria-pressed={view === "list"} onClick={() => setView("list")}>A list</button></div>}</header>
+      <header><div><h3>Your web</h3><p>{view === "house" ? "Ringed in white: your women who sit there, and the friends each brings. They vote as you ask." : all ? "Solid: she works for you. Outlined: she's yours. Dashed: you're still after her. A line: who brought her." : "Nobody is on it until you put her there. Find her as you find anybody: meet her, or ask who is the best at something. Then say here what she is to you."}</p></div>
+        <div className="oh-web-chips" role="group" aria-label="How to see it"><button type="button" className="oh-web-chip" aria-pressed={view === "web"} onClick={() => setView("web")}>The web</button><button type="button" className="oh-web-chip" aria-pressed={view === "house"} onClick={() => setView("house")}>The House</button>{all > 0 && <button type="button" className="oh-web-chip" aria-pressed={view === "list"} onClick={() => setView("list")}>A list</button>}</div></header>
       {!locked && <PutOn web={web} onDone={pickByName} />}
       {!locked && <ToMeet web={web} onMet={pickByName} />}
       {error && !her && <p role="alert" className="oh-web-no">{error}</p>}
@@ -93,7 +97,7 @@ export function WebPage() {
         <div className="oh-web-chips" role="group" aria-label="Country">{lands.map((one) => <button type="button" key={one.country} className="oh-web-chip" aria-pressed={one.country === here} onClick={() => setLand(one.country)}>{one.country ? <span data-no-translate>{one.country}</span> : "No place said yet"} <span data-no-translate>{one.count}</span></button>)}</div>
         <Drawing world={world} country={here} picked={her?.id} onPick={setPicked} />
       </>}
-      {view === "house" && all > 0 && (states.length ? <TheHouse web={web} lands={states} country={[state, here].find((one) => states.includes(one)) || states[0]} onLand={setState} onPick={setPicked} /> : <p>{"A woman of yours in politics votes as you ask, and brings friends. Say here that one of them is, and where, and she can have a seat."}</p>)}
+      {view === "house" && (states.length ? <TheHouse web={web} lands={states} country={[state, here, home].find((one) => states.includes(one)) || states[0]} onLand={setState} onPick={setPicked} /> : <p>{"A woman of yours in politics votes as you ask, and brings friends. Say here that one of them is, and where, and she can have a seat."}</p>)}
       {view === "list" && all > 0 && <Listed world={world} picked={her?.id} onPick={setPicked} />}
       {all > 0 && view !== "house" && <AtHome web={web} />}
       {view !== "house" && <Houses world={world} />}

@@ -7,10 +7,11 @@ import { lawsOf } from "../../../runtime/laws.js";
 import { askAdvisor } from "../../../runtime/quickCommands.js";
 import { LawsPanel } from "../laws.jsx";
 import { VoteCard } from "../voteCard.jsx";
+import { YoursInTheHouse } from "../web/YoursInTheHouse.jsx";
 
 // `cards`: voteCards' own; `later`: [{ id, name, when }]; `leaning`: { "<vote id>": { "<side>": weight } }; `carriers`: who could carry a
 // law for him; `carries`: the woman of his web who puts it forward (politicsDoor.js), or ""; `own`: whether this country's laws are here to change or to read in full (his home, or one he leads).
-export function VotesTab({ world, place, names, cards, later, leaning, carriers, carries, grip, own }) {
+export function VotesTab({ world, place, names, cards, later, leaning, carriers, carries, grip, own, date = "" }) {
   const [law, setLaw] = useState(""), said = law.trim();
   const inForce = own ? [] : lawsOf(world?.laws || [], place).filter((one) => one.status === "in force").reverse();
   return <div className="oh-win-two">
@@ -28,6 +29,7 @@ export function VotesTab({ world, place, names, cards, later, leaning, carriers,
         <button type="submit" disabled={!said}>Tell your Advisor</button>
       </form>
     </article>
+    <YoursInTheHouse world={world} place={place} date={date} />
     {own ? <article className="ohc-card oh-win-wide"><small>The law book</small><LawsPanel inPage /></article>
       : <article className="ohc-card"><small>Laws in force</small>{inForce.length ? inForce.map((one) => <div key={one.id}><b data-no-translate>{one.title}</b><p data-no-translate>{one.summary}</p></div>) : <p>None passed since the game began that you know of.</p>}</article>}
   </div>;
