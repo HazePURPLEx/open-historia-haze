@@ -1,6 +1,7 @@
 // Run the tests: node --test src/runtime/recap.test.js
 import test from "node:test";
 import assert from "node:assert/strict";
+import { fileCharacterReply, withMoneyIn } from "./character.js";
 import { buildRecap, recapFor, recapTitle, withRecap } from "./recap.js";
 import { normalizeSchedule, settleSchedule, withPlan } from "./schedule.js";
 
@@ -117,4 +118,25 @@ test("one cost paid from his bank and in cash is one line of the week", () => {
   const ledger = [{ date: "2016-01-08", text: "Café: running costs, 7 days", amount: -100 }, { date: "2016-01-08", text: "Café: running costs, 7 days", amount: 0, cash: -50 }];
   const { money } = buildRecap({ before: { character: { ledger: [] } }, after: { character: { ledger } }, from: "2016-01-01", to: "2016-01-08" });
   assert.deepEqual(money.lines.map((line) => line.amount), [-150]); assert.equal(money.out, 150);
+});
+test("what one of his identities took in is a line of its own, in none of his sums (B-402)", () => {
+  const his = { settings: { fortuneStat: "Fortune" }, identities: [{ id: "e", name: "The Emperor", fortune: 100, cash: 0 }], ledger: [] };
+  const start = { person: { stats: [{ key: "fortune", label: "Fortune", kind: "number", prefix: "£" }], values: { fortune: 5000 } }, countryStats: {}, character: his };
+  const into = (world, more) => withMoneyIn(world, "Rowan", { date: "2020-01-31", ...more }).world;
+  let end = into(start, { amount: 11825, text: "Turf: Hackney", to: "The Emperor", cash: true });
+  end = into(end, { amount: 500, text: "A favour", to: "The Emperor" });
+  end = into(end, { amount: 40, text: "A bet" });
+  const recap = buildRecap({ before: start, after: end, from: "2020-01-01", to: "2020-01-31" });
+  assert.deepEqual(recap.theirs, [{ name: "The Emperor", amount: 12325 }]);
+  assert.equal(recap.money.in, 40);
+  assert.deepEqual(recap.money.lines.map((line) => line.text), ["A bet"]);
+  // His own money moved into it, or out of it, is nothing it took in.
+  const moved = fileCharacterReply(start, "[CHARACTER] identity money | name: The Emperor | amount: 300 | from: him", { player: "Rowan", date: "2020-01-31" }).world;
+  assert.equal(moved.character.identities[0].fortune, 400);
+  assert.equal(moved.character.ledger.some((line) => line.theirs), false);
+  // Alone, it still makes a recap, and it's kept with the others.
+  const alone = buildRecap({ before: start, after: into(start, { amount: 10, text: "Turf", to: "The Emperor", cash: true }), from: "2020-01-01", to: "2020-01-31" });
+  assert.equal(alone.money, null);
+  assert.deepEqual(normalizeSchedule(withRecap({}, alone)).recaps[0].theirs, [{ name: "The Emperor", amount: 10 }]);
+  assert.equal(buildRecap({ before, after: afterSkip(), from: "2016-01-01", to: "2016-01-08" }).theirs, undefined);
 });

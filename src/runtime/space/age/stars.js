@@ -4,6 +4,8 @@
 // A made one has a number after its star's name (Tau Ceti II), a real one its letter (Proxima Centauri b), so that neither passes for the other.
 // A world's key is `p:<star>:<n>`, counted outwards. places.js placeAt gives one in the shape of any other place. Knows nothing of a game. Pure.
 
+import { farStar } from "./farStars.js";
+import { regionAt, spotOf, SUN } from "./galaxyShape.js";
 import { NOVA_STAR, NOVA_WORLD } from "./novaWorld.js";
 
 // ra in hours and dec in degrees (J2000), ly light years; `bright` and `heavy` against the Sun: nearly, and only for how warm a world is. `real`: [its
@@ -53,15 +55,24 @@ export const STARS = Object.freeze([
 ]);
 // (And one that is on no list: novaWorld.js.)
 const BY_KEY = new Map([...STARS, NOVA_STAR].map((one) => [one.key, one]));
-export const starNamed = (key) => BY_KEY.get(key) || null;
+// One of the forty, or one of those in the regions of the galaxy (farStars.js: `region` on it says which).
+export const starNamed = (key) => BY_KEY.get(key) || farStar(key);
+export const isFar = (key) => Boolean(farStar(key));
 
 // --- Where they stand -----------------------------------------------------------------------------------------------------------------------------
 // In light years from the Sun: x and y in the plane of the Earth's equator, z to its north. "" and "sun" are the Sun.
 const RAD = Math.PI / 180;
-export const starSpot = (key) => { const one = starNamed(key); if (!one) return { x: 0, y: 0, z: 0 }; const flat = one.ly * Math.cos(one.dec * RAD), turn = one.ra * 15 * RAD; return { x: flat * Math.cos(turn), y: flat * Math.sin(turn), z: one.ly * Math.sin(one.dec * RAD) }; };
+export const starSpot = (key) => { const one = BY_KEY.get(key); if (!one) return { x: 0, y: 0, z: 0 }; const flat = one.ly * Math.cos(one.dec * RAD), turn = one.ra * 15 * RAD; return { x: flat * Math.cos(turn), y: flat * Math.sin(turn), z: one.ly * Math.sin(one.dec * RAD) }; };
 const isSun = (key) => !key || key === "sun";
+// Where any of them stands in the galaxy (galaxyShape.js), and the region that is in: the forty are all in the Sun's own.
+const inGalaxy = (key) => { const one = starNamed(key); return !one ? { x: SUN.x, y: SUN.y, z: 0 } : one.spot || spotOf(one.ra, one.dec, one.ly); };
+const HOME = regionAt(SUN.x, SUN.y).n;
+export const regionOfStar = (key) => (isSun(key) ? HOME : starNamed(key) ? starNamed(key).region || HOME : 0);
 // How far apart two of them are; null where there is no such star.
-export const lightYears = (a, b) => { if ((!isSun(a) && !starNamed(a)) || (!isSun(b) && !starNamed(b))) return null; const p = starSpot(a), q = starSpot(b); return Math.hypot(p.x - q.x, p.y - q.y, p.z - q.z); };
+export const lightYears = (a, b) => {
+  if ((!isSun(a) && !starNamed(a)) || (!isSun(b) && !starNamed(b))) return null;
+  const [p, q] = farStar(a) || farStar(b) ? [inGalaxy(a), inGalaxy(b)] : [starSpot(a), starSpot(b)]; return Math.hypot(p.x - q.x, p.y - q.y, p.z - q.z);
+};
 
 // --- The worlds round one ---------------------------------------------------------------------------------------------------------------------------
 // The same number between 0 and 1 for the same star and the same question, always.

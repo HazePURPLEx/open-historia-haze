@@ -3,6 +3,8 @@
 import React, { useState } from "react";
 import { himOn, spotsOn, wayFor, whoCanCome, withHim, withHimHome, withHisStay } from "../../runtime/space/age/him.js";
 import { personOf } from "../../runtime/space/age/people.js";
+import { ageOf } from "../../runtime/space/age/record.js";
+import { worldOf } from "../../runtime/space/age/whereHe.js";
 import { daySaid } from "./spaceView.js";
 
 const STAYS = [["7", "A week"], ["30", "A month"], ["open", "Until I say"], ["lives", "I live there now"]];
@@ -12,7 +14,7 @@ function Along({ world, date, picked, onChange, busy = false }) {
   const all = whoCanCome(world, date), left = all.filter((one) => !picked.includes(one.id));
   if (!all.length) return null;
   return <>
-    <label className="oh-space-line"><span>With you</span><select value="" disabled={busy} onChange={(event) => { if (event.target.value) onChange([...picked, event.target.value]); }}><option value="">{picked.length ? "Somebody else too" : "Nobody. Choose somebody"}</option>{left.map((one) => <option key={one.id} value={one.id} data-no-translate="">{one.name}</option>)}</select></label>
+    <label className="oh-space-line"><span>With you</span><select value="" disabled={busy} onChange={(event) => { if (event.target.value) onChange([...picked, event.target.value]); }}><option value="">{picked.length ? "Somebody else too" : "Nobody yet"}</option>{left.map((one) => <option key={one.id} value={one.id} data-no-translate="">{one.name}</option>)}</select></label>
     {picked.length > 0 && <div className="oh-him-along">{picked.map((id) => <button type="button" key={id} disabled={busy} aria-label={`Leave ${personOf(world, id)?.name || ""} at home`} onClick={() => onChange(picked.filter((one) => one !== id))}><span data-no-translate="">{personOf(world, id)?.name}</span><i aria-hidden="true">×</i></button>)}</div>}
   </>;
 }
@@ -24,8 +26,9 @@ export function GoYourself({ place = "", to = "", world, when, said }) {
   const key = spots.some((one) => one.key === spot) ? spot : spots.find((one) => one.key !== now?.at)?.key, with_him = along || (now ? now.with.map((one) => one.id) : []), way = key ? wayFor(world, key, date) : null;
   if (!key || ["going", "coming"].includes(now?.state) || (now?.at === key && now.state !== "waiting")) return null;
   const tried = open && way && !way.problem ? withHim(world, { to: key, along: with_him, stay }, when) : null, goes = tried && himOn(tried.world, date);
-  const small = to ? "Your flagship" : "Go yourself";
-  if (!open || way.problem) return <article><small>{small}</small><p>{way.problem || (to ? "Live aboard it, with whoever you like, wherever it goes." : "Go there yourself, with whoever you like. Your plans, dates and calls go on where you are.")}</p>{!way.problem && <button type="button" className="oh-space-go" onClick={() => { said.clear(); setOpen(true); }}>{to ? "Go aboard" : "Go there yourself"}</button>}</article>;
+  // (On that very world already, all there is to choose is another place on it.)
+  const here = !to && Boolean(now?.at) && worldOf(world, now.at, date) === place, small = to ? "Your flagship" : here ? "Somewhere else here" : "Go yourself";
+  if (!open || way.problem) return <article><small>{small}</small><p>{way.problem || (to ? "Live aboard it, with whoever you like, wherever it goes." : here ? "There is another place to go to on this world." : "Go there yourself, with whoever you like. Your plans, dates and calls go on where you are.")}</p>{!way.problem && <button type="button" className="oh-space-go" onClick={() => { said.clear(); setOpen(true); }}>{to ? "Go aboard" : here ? "Choose where" : "Go there yourself"}</button>}</article>;
   return <article>
     <small>{small}</small>
     {spots.length > 1 && <label className="oh-space-line"><span>Where</span><select value={key} onChange={(event) => setSpot(event.target.value)}>{spots.filter((one) => one.key !== now?.at).map((one) => <option key={one.key} value={one.key} data-no-translate="">{one.name}</option>)}</select></label>}
@@ -45,8 +48,8 @@ export function GoYourself({ place = "", to = "", world, when, said }) {
 export function WhereYouAre({ world, when, said, only = null }) {
   const { date } = when, now = himOn(world, date), [more, setMore] = useState(false);
   if (!now || (only !== null && now.at !== only)) return null;
-  const home = now.state === "coming" ? null : withHimHome(world, when), stays = now.lives ? "lives" : now.back ? "" : "open";
-  const says = { waiting: now.from ? `You are at ${now.where}` : `You go to ${now.to}`, going: `On your way to ${now.to}`, there: now.lives ? `You live at ${now.where}` : `You are at ${now.where}`, coming: "On your way home" }[now.state];
+  const home = now.state === "coming" ? null : withHimHome(world, when), stays = now.lives ? "lives" : now.back ? "" : "open", aboard = now.at === "flagship";
+  const says = { waiting: now.from ? `You are at ${now.where}` : `You go to ${now.to}`, going: `On your way to ${now.to}`, there: now.lives ? (aboard ? `You live aboard ${now.where}` : `You live at ${now.where}`) : aboard ? `You are aboard ${now.where}` : `You are at ${now.where}`, coming: "On your way home" }[now.state];
   return <article>
     <small>You</small>
     <h3 data-no-translate="">{says}</h3>
@@ -63,3 +66,8 @@ export function WhereYouAre({ world, when, said, only = null }) {
     {said.error && <p role="alert" className="oh-space-no">{said.error}</p>}
   </article>;
 }
+// Both, for a world round another star: where he is, while he is on it, or the way there.
+export const YouThere = ({ place, world, when, said }) => <>
+  {worldOf(world, ageOf(world).him?.at, when.date) === place && <WhereYouAre world={world} when={when} said={said} />}
+  <GoYourself key={place} place={place} world={world} when={when} said={said} />
+</>;

@@ -32,7 +32,7 @@ export const FINDS = Object.freeze({
 });
 const HEAD_START = 10, going = (world) => treeOf(world).going.filter((one) => !one.rests);
 // (Worth more the further away, and the more there are to dig it out.)
-const worthOf = (place, people) => Math.round((placeAt(place)?.hard || 4) * 20 * stageOf(people).price) * 1e6;
+const worthOf = (place, people) => Math.round((placeAt(place)?.hard || 4) * 20 * stageOf(people).find) * 1e6;
 const comeOf = (people) => Math.max(20, Math.round(people * 0.1));
 // What a find would bring at a place on a day: { gives, money } or { gives, people } or { gives, points }. (With nothing under way in the space tree what
 // is worth studying is worth money.)

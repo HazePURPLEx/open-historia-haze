@@ -25,6 +25,7 @@
 .oh-space .oh-space-line .oh-win-quiet { min-height: 2.2rem; text-align: right; }
 .oh-space-line input, .oh-space-line select { background: rgba(0, 0, 0, .3); border: 1px solid rgba(244, 241, 234, .2); border-radius: 9px; box-sizing: border-box; color: var(--ink); font-family: inherit; font-size: .92rem; font-weight: 600; min-height: 2.3rem; min-width: 0; padding: .3rem .65rem; width: 12.5rem; }
 .oh-space-line select option { background: #171b20; }
+.oh-space-line:has(select), .oh-space-line:has(input) { padding: .2rem 0; }
 .oh-space-line > div { display: flex; gap: .35rem; }
 .oh-space-line > div button { background: transparent; border: 1px solid rgba(244, 241, 234, .2); border-radius: 999px; color: var(--soft); cursor: pointer; font-family: inherit; font-size: .88rem; font-weight: 700; min-height: 2.2rem; min-width: 2.8rem; padding: .2rem .7rem; }
 .oh-space-line > div button[aria-pressed=true] { background: rgba(214, 165, 75, .14); border-color: var(--gold); color: var(--ink); }
@@ -102,6 +103,7 @@
 .oh-launch-said button { background: #d6a54b; border: none; border-radius: 999px; color: #14100a; cursor: pointer; flex: none; font: 800 .88rem Figtree, system-ui, sans-serif; min-height: 2.4rem; padding: .3rem 1rem; }
 .oh-launch-said button[aria-label] { background: transparent; color: #bfc5cb; padding: .3rem .5rem; }
 /* Who comes with him: each a press that leaves them at home. */
+.oh-space aside .oh-space-line + .oh-space-ways { margin-top: .5rem; }
 .oh-him-along { display: flex; flex-wrap: wrap; gap: .35rem; margin: .1rem 0 .6rem; }
 .oh-him-along button { align-items: center; background: rgba(214, 165, 75, .14); border: 1px solid var(--gold); border-radius: 999px; color: var(--ink); cursor: pointer; display: flex; font: inherit; font-size: .88rem; gap: .4rem; min-height: 2rem; padding: .15rem .75rem; }
 .oh-him-along i { color: var(--soft); font-style: normal; }

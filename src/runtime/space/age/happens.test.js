@@ -113,3 +113,7 @@ test("the biggest comes first, and Rostra has it from the accounts of what is hi
   // A quiet month has its news there; a game with nothing up there nothing.
   const quiet = settleSpace(game(), HIM, DAY, "2030-02-01").world; assert.equal(spacePosts(quiet, { from: DAY, to: "2030-02-01" }).length, 1); assert.deepEqual(withSpacePosts({}, { from: DAY, to: "2030-02-01" }), {});
 });
+test("once his people are in the galaxy's regions the line says in how many, and it is still no longer", () => {
+  const world = withAge(full(), (age) => told({ ...age }, { on: "2030-01-02", what: "region", id: "r7", place: "r7", says: "Your people begin to fill the Sun's own region of the galaxy: the first of 480" })), there = withAge(world, () => ({ regions: { 7: { begun: "2030-01-02", at: 0 }, 8: { begun: "2030-01-02", at: 0 } } }));
+  const line = spaceLine(there, HIM, { date: "2030-01-03", from: DAY }); assert.match(line, /people in 2 of the galaxy's 480 regions/); assert.match(line, /: His people begin to fill the Sun's own region/); assert.ok(line.length <= LINE_MOST, String(line.length)); assert.doesNotMatch(spaceLine(full(), HIM, { date: DAY }), /galaxy/);
+});

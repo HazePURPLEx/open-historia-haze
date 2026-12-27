@@ -65,6 +65,15 @@ test("a district does a quarter more beside what it likes, beside Power and on t
   assert.deepEqual(Object.values(CALLINGS).filter((one) => !DISTRICT_KEYS.includes(one.what)), []);
 });
 
+test("what its districts do is the same on a day however many other days were asked for first, and as its people grow or it is given a calling", () => {
+  const { world: now, id } = settled({ plots: [...plots("homes", "park", "power"), { at: 3, what: "park", since: "2030-05-01", on: "2030-09-01" }, { at: 4, what: "lab", since: "2030-05-01", on: "2030-10-01", was: "farm" }], people: 2000 }), colony = colonyBy(now, id), all = (one, date) => DISTRICT_KEYS.map((what) => doesOf(one, what, date)), days = ["2030-08-31", "2030-09-01", "2030-09-30", "2030-10-01", "2031-01-01"];
+  // (A new list of the same plots is worked out from nothing.)
+  const fresh = (one) => ({ ...one, plots: [...one.plots] }), first = days.map((date) => all(fresh(colony), date));
+  assert.deepEqual([...days].reverse().map((date) => all(colony, date)).reverse(), first); assert.deepEqual(days.map((date) => all({ ...colony, people: 5e6 }, date)), first);
+  assert.deepEqual(first.map((row) => [row[DISTRICT_KEYS.indexOf("farm")] > 0, row[DISTRICT_KEYS.indexOf("lab")] > 0]), [[true, false], [true, false], [true, false], [false, true], [false, true]]);
+  const park = { ...colony, calling: "paradise" }; assert.deepEqual(all(park, days[1]), all(fresh(park), days[1])); assert.notDeepEqual(all(park, days[1]), first[1]); assert.deepEqual(all({ ...park, people: 900 }, days[1]), first[1]);
+});
+
 test("it is as large as its people make it, past the first seven plots only under Domes, and each stage's homes are enough to reach the next", () => {
   assert.deepEqual([0, 100, 1000, 5e4, 1e7, 1e9].map((n) => stageOf(n).key), STAGES.map((one) => one.key));
   const size = (people, techs) => { const { world: now, id } = settled({ people }, { techs }); return plotsOf(now, colonyBy(now, id), DAY); };
@@ -80,11 +89,13 @@ test("one built on another takes its place the day it is ready, and until then t
 });
 
 test("what he can't pay for is not lost: it waits, nothing is taken, and it is begun on the first of a month he can", () => {
-  const { world: poor, id } = settled({ plots: plots("works", "works"), people: 150 }, { money: 1e3 }), no = withDistrict(poor, HIM, { colony: id, at: 2, what: "park" }, when);
+  const { world: poor, id } = settled({ plots: plots("works", "works", "works", "works", "farm", "water"), people: 200 }, { money: 1e3 }), no = withDistrict(poor, HIM, { colony: id, at: 6, what: "park" }, when);
   assert.ok(no.problem && no.world === poor);
-  const waits = withDistrict(poor, HIM, { colony: id, at: 2, what: "park", wait: true }, when); assert.equal(fortuneOf(waits.world, HIM), 1e3); assert.deepEqual(colonyBy(waits.world, id).next, [{ at: 2, what: "park" }]);
-  assert.deepEqual(colonyBy(withoutNext(waits.world, id, 2, when).world, id).next, []);
-  const later = colonyBy(run(waits.world, DAY, "2031-06-01", 30).world, id); assert.equal(later.next.length, 0); assert.equal(later.plots[2].what, "park"); assert.ok(later.plots[2].since.endsWith("-01") && later.plots[2].since > DAY);
+  const waits = withDistrict(poor, HIM, { colony: id, at: 6, what: "park", wait: true }, when); assert.equal(fortuneOf(waits.world, HIM), 1e3); assert.deepEqual(colonyBy(waits.world, id).next, [{ at: 6, what: "park" }]);
+  assert.deepEqual(colonyBy(withoutNext(waits.world, id, 6, when).world, id).next, []);
+  // (The money of the days before is his on that day, however long the skip.)
+  assert.deepEqual(run(waits.world, DAY, "2031-06-01", 9999).world.hisSpace, run(waits.world, DAY, "2031-06-01", 30).world.hisSpace);
+  const later = colonyBy(run(waits.world, DAY, "2031-06-01", 30).world, id); assert.equal(later.next.length, 0); const built = later.plots.find((one) => one.at === 6); assert.equal(built.what, "park"); assert.ok(built.since.endsWith("-01") && built.since > DAY);
 });
 
 test("it is run only by somebody he knows, living and grown up, or by his robots", () => {

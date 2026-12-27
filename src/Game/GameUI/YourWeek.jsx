@@ -143,13 +143,17 @@ export const YourWeek = ({ from, to, open: startOpen = true }) => {
               {recap.routines.map((routine) => <Row key={routine.what} said={`${routine.sessions} of ${routine.of}`}>{routine.what}</Row>)}
             </Section>
           )}
-          {recap.money && (
+          {(recap.money || recap.theirs) && (
             <Section title="Money">
+              {recap.money && <>
               {recap.money.in > 0 && <Row said={<Change value={1}>{fmt(recap.money.in, { signed: true })}</Change>}><b>In</b></Row>}
               {recap.money.out > 0 && <Row said={<Change value={-1}>{fmt(-recap.money.out)}</Change>}><b>Out</b></Row>}
               {recap.money.unpaid > 0 && <Row said={<Change value={-1}>{fmt(recap.money.unpaid)}</Change>}><b>Bills you couldn't pay</b></Row>}
               {recap.money.lines.map((line, index) => <Row key={`${line.text}-${index}`} soft said={<Change value={line.amount > 0 ? 1 : -1}>{fmt(line.amount, { signed: true })}</Change>}>{line.text}</Row>)}
               {recap.money.more && <Row soft said={<Change value={recap.money.more.amount > 0 ? 1 : -1}>{fmt(recap.money.more.amount, { signed: true })}</Change>}>{`${recap.money.more.count} smaller`}</Row>}
+              </>}
+              {/* One of his identities' own, in none of the sums above. */}
+              {(recap.theirs || []).map((row) => <Row key={`theirs-${row.name}`} said={<Change value={1}>{fmt(row.amount, { signed: true })}</Change>}><b data-no-translate>{row.name}</b> <span>took in</span></Row>)}
             </Section>
           )}
           {recap.people.length > 0 && (

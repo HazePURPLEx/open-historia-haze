@@ -19,7 +19,8 @@ export const isPlot = (at) => Number.isInteger(at) && at >= 0 && at < PLOTS_MOST
 export const cellOf = (at) => (isPlot(at) ? CELLS[at] : null);
 export const plotAt = (q, k) => NUMBER.get(`${q},${k}`) ?? -1;
 // The plots that touch it, fewer at the rim.
-export const besidePlot = (at) => { const cell = cellOf(at); return cell ? ROUND.map(([q, k]) => plotAt(cell.q + q, cell.k + k)).filter((one) => one >= 0) : []; };
+const BESIDE = CELLS.map((cell) => Object.freeze(ROUND.map(([q, k]) => plotAt(cell.q + q, cell.k + k)).filter((one) => one >= 0)));
+export const besidePlot = (at) => (isPlot(at) ? BESIDE[at] : []);
 
 // Where it lies: x to the east, y to the south, for plots whose corners are `size` from their middle, and flat above and below.
 const TALL = Math.sqrt(3);

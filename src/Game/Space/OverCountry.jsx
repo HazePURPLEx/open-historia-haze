@@ -9,12 +9,13 @@ import { behindHim } from "../../runtime/takeover.js";
 import { fold } from "../../runtime/space/atWork.js";
 import { fleetsOf } from "../../runtime/space/age/fleets.js";
 import { knows } from "../../runtime/space/age/knows.js";
-import { fleetsOver, inGarrisons, isTold, partsFromSpace, warsWith } from "../../runtime/space/age/aloft.js";
+import { againstHim, fleetsOver, inGarrisons, isTold, partsFromSpace, warsWith } from "../../runtime/space/age/aloft.js";
 import { withAgeOn } from "../../runtime/space/age/record.js";
 import { daySaid } from "./spaceView.js";
 
 const number = (value) => Math.round(value).toLocaleString("en-GB"), about = (value) => number(value >= 1000 ? Number(value.toPrecision(2)) : value);
 export const named = (country) => withThe(polityDisplayName(country));
+const capital = (text) => text.slice(0, 1).toUpperCase() + text.slice(1);
 const and = (names) => (names.length > 1 ? `${names.slice(0, -1).join(", ")} and ${names.at(-1)}` : names[0] || "");
 // The countries there are in this game, by the names he knows them by; for a fight, those that are not his own already.
 export const landsFor = (world, what, others) => {
@@ -27,6 +28,9 @@ const foesOf = (world, country) => [...new Set(warsWith(world, country).filter((
 const Story = ({ world, country }) => (warsWith(world, country).some(isTold) ? <p className="oh-space-under">The story tells <span data-no-translate="">{and(warsWith(world, country).filter(isTold).map((war) => war.title.replace(/^The /, "the ")))}</span>, not the game. Write an Action to say what your ships do in it.</p> : null);
 // The fleet over the country already.
 const there = (world, id, date) => withAgeOn(world, date, () => ({ fleets: fleetsOf(world).map((one) => (one.id === id ? { ...one, at: "earth", leg: null } : one)) }));
+
+// One that guards a country which has come into a war against him: it fights for neither.
+export const TurnedOnHim = ({ country }) => <p className="oh-space-under"><span data-no-translate="">{capital(named(country))}</span> is at war with you now. While it is, your ships won't fight for it, and they don't attack it unless you tell them to.</p>;
 
 // `tried`: the world with the order given. `begins`: nobody is at war with it, so to fight it is to begin one.
 export function OverCountry({ tried, fleet, order, date, player, begins = false }) {
@@ -46,6 +50,7 @@ export function OverCountry({ tried, fleet, order, date, player, begins = false 
     const guns = behindHim(world, order.to, { date, player }).rows.find((row) => row.key === "guns");
     return <>{worth}{guns && <div className="oh-space-line"><span>Guns behind what you demand</span><b>{guns.got} of {guns.most}</b></div>}<p className="oh-space-under">They count from the day you demand something of it, on the Power screen. This starts no war.</p></>;
   }
+  if (order.do === "guard" && againstHim(tried, order.to)) return <TurnedOnHim country={order.to} />;
   if (order.do === "guard") return <>{worth}<p className="oh-space-under">{foes.length ? <><span data-no-translate="">{and(foes)}</span> {foes.length === 1 ? "is" : "are"} at war with it. Your ships fight only for its own land.</> : warsWith(tried, order.to).length ? "No other country is at war with it today. Your ships fight for its land from the day one is." : "Nobody is at war with it today. Your ships fight for its land from the day somebody is."}</p><Story world={tried} country={order.to} /></>;
   const odds = marchOdds(world, order.to), strong = odds.friends.length && begins ? odds.enoughForAll : odds.enough;
   return <>

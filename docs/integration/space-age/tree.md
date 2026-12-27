@@ -97,4 +97,4 @@
 | 8 | **First Wormhole** | A hole the size of a coin between two worlds of yours: news and goods go through at once. | Fast Talk, Sun Swarm |
 | 9 | **Star Gates** | A ring at each end, and whole fleets step through. A ship has to carry the second ring there first. | First Wormhole, World Factories, Warp Two |
 | 10 | **The Far Door** | The end of the tree. A wormhole to any star in the galaxy, with nothing at the other end. | Star Gates, Warp Three, Star Harvest |
-| 10 | **A Thousand Doors** | Doors that open doors. A region passes it on the moment it is begun, to six at once. | The Far Door, Seed Ships |
+| 10 | **A Thousand Doors** | Doors that open doors. A region passes it on within three months, to six at once. | The Far Door, Seed Ships |

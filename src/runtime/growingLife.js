@@ -25,6 +25,7 @@ import { LEVELS, openDoors } from "./theWeb.js";
 import { CITIES } from "./turf/areas.js";
 import { gangsOf, menWithHim } from "./turf/ground.js";
 import { EARNING_STAGES } from "./ventures.js";
+import { withThe } from "./withThe.js";
 import { barValue, eased, EASES_A_WEEK, LEFT_ALONE_DAYS } from "./yourStats.js";
 
 const list = (value) => (Array.isArray(value) ? value : []);
@@ -83,15 +84,15 @@ export const lifeReached = (after, once) => {
   }
   // The Warlord takes.
   for (const rival of list(after?.character?.rivals)) if (rival?.status === "broken") once(`e:${fold(rival.name)}`, { what: "enemyBroken", why: `${rival.name} is broken` });
-  for (const country of takenByArmy(after)) once(`n:${fold(country)}`, { what: "nationTaken", why: `You took ${country}` });
+  for (const country of takenByArmy(after)) once(`n:${fold(country)}`, { what: "nationTaken", why: `You took ${withThe(country)}` });
   // (And what his fleets do for each of them, on Earth: space/age/fleets.js, sales.js.)
   const up = after?.hisSpace?.age;
   if (up) {
     const over = (country, date) => fleetsOver(after, country, date);
     for (const { id, race, result } of list(after?.votes)) if (race?.kind === "rule" && result?.side === race.who && over(race.country, result.date).some((one) => one.do !== "guard")) once(`nf:${id}`, { what: "fleetFeared", date: result.date, why: `${race.country} gave in to your fleet` });
     for (const war of list(after?.wars)) if (war?.status === "ended") for (const name of list(war.outcome?.lost)) if (over(name, war.endedDate).some((one) => one.do === "fight")) once(`fw:${war.id}`, { what: "fleetWar", date: war.endedDate, why: `Your fleet beat ${name}` });
-    for (const one of list(up.sells)) if (one.country && one.on <= (up.on || "")) once(`sn:${fold(one.country)}`, { what: "neededBy", date: one.on, why: `${one.country} needs what you have in space` });
-    for (const [country, one] of Object.entries(up.helped || {})) once(`sh:${fold(country)}`, { what: "helpCarried", date: one.on, why: `Your ships carried help to ${country}` });
+    for (const one of list(up.sells)) if (one.country && one.on <= (up.on || "")) once(`sn:${fold(one.country)}`, { what: "neededBy", date: one.on, why: `${withThe(one.country)} needs what you have in space` });
+    for (const [country, one] of Object.entries(up.helped || {})) once(`sh:${fold(country)}`, { what: "helpCarried", date: one.on, why: `Your ships carried help to ${withThe(country)}` });
   }
   const h = after?.household;
   if (h) {

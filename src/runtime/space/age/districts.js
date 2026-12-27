@@ -17,4 +17,5 @@ export const DISTRICTS = Object.freeze([
   district("air", "Air works", "Thickens the air, and makes this world green.", ["water"]),
 ]);
 export const DISTRICT_KEYS = Object.freeze(DISTRICTS.map(({ key }) => key));
-export const districtOf = (key) => DISTRICTS.find((one) => one.key === key) || null;
+const BY_KEY = new Map(DISTRICTS.map((one) => [one.key, one]));
+export const districtOf = (key) => BY_KEY.get(key) || null;

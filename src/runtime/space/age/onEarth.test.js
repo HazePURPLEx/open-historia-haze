@@ -21,11 +21,11 @@ import { fromAbove, leadsOf, strengthOf, takenByHim } from "../../wars.js";
 import { skipWarsBlock } from "../../warsTold.js";
 import { withYourStatsBegun, yourStatRows } from "../../yourStats.js";
 import { monthOn, settleSpace } from "../program.js";
-import { fleetsOver, helpCarried, inGarrisons, needsFromSpace } from "./aloft.js";
+import { againstHim, fleetsOver, helpCarried, inGarrisons, needsFromSpace } from "./aloft.js";
 import { priceOfShip, withOrder } from "./fleets.js";
 import { dealsOf, spaceNeeds, withAnswer, withGiven } from "./programmes.js";
 import { ageOf } from "./record.js";
-import { priceOfStation, withSale, withSaleTo } from "./sales.js";
+import { moreMonth, priceOfStation, withSale, withSaleTo } from "./sales.js";
 
 const square = (id, x, y, owner) => ({ properties: { id, name: `${owner} ${id}`, owner }, geometry: { type: "Polygon", coordinates: [[[x, y], [x + 1, y], [x + 1, y + 1], [x, y + 1], [x, y]]] } });
 const areas = [];
@@ -62,6 +62,14 @@ test("in a war: Cruisers told to fight a country count for whoever it is at war 
   assert.equal(Math.round((of({ cruiser: 10 }, { do: "fight", to: "Big" }, ["Shields"]).all[1].go - without[1].go) * 1000), 20000); assert.equal(Math.round((of({ cruiser: 10 }, { do: "fight", to: "Big" }, ["Shields", "Star Lances", "Star Metal"]).all[1].go - without[1].go) * 1000), 125000);
   // One that stands over it for a demand is in no war; and none of them is ever written into the war's record.
   assert.deepEqual(of({ cruiser: 40 }, { do: "stand", to: "Big" }).all, without); assert.deepEqual(fights.now.wars[0].fight.help, []);
+});
+
+test("in a war of his own, a fleet that guards a country which comes in against him counts for nobody", () => {
+  const own = { ...WAR, id: "o", title: "His army in Big", own: true, sideA: [`${ME}'s army`], sideB: ["Big", "Small"] }, there = told(world({ ships: { cruiser: 40 }, wars: [own] }), { do: "guard", to: "Small" });
+  assert.equal(fleetsOver(there, "Small", DAY).length, 1); assert.deepEqual(fromAbove(there, own, DAY), []); assert.equal(againstHim(there, "Small"), true);
+  // Told to fight it, they count for him; and in a war that isn't his they guard it as ever.
+  assert.deepEqual(fromAbove(told(there, { do: "fight", to: "Small" }), own, DAY).map((one) => one.side), [0]);
+  const theirs = told(world({ ships: { cruiser: 40 }, wars: [WAR] }), { do: "guard", to: "Small" }); assert.deepEqual(fromAbove(theirs, WAR, DAY).map((one) => one.side), [1]); assert.equal(againstHim(theirs, "Small"), false);
 });
 
 test("the same war, with and without: Small keeps its land, however the time is cut, and nothing of his is worn", () => {
@@ -127,7 +135,7 @@ test("power and metal sold: they need him for it, more the more there is, and he
   const start = { ...world({ ships: { freighter: 10 } }), person: { name: ME, home: "Far", stats: [...yourStatRows(), { key: "fortune", label: "Fortune", kind: "currency", decimals: 2, minimum: 0 }], values: { fortune: 1e11 } }, character: { builds: [], settings: { fortuneStat: "fortune" } } };
   const sold = withSale(start, ME, { country: "Small", what: "power", many: 2 }, when), w = ok(sold), on = sold.sale.on;
   assert.equal(sold.cost, 2 * priceOfStation(start, DAY)); assert.equal(fortuneOf(start, ME) - fortuneOf(w, ME), sold.cost);
-  assert.deepEqual(needsFromSpace(w, "Small", DAY), []); assert.equal(monthOn(w, DAY).some((row) => row.sale), false); assert.equal(monthOn(w, on).find((row) => row.sale).amount, 2.92e8);
+  assert.deepEqual(needsFromSpace(w, "Small", DAY), []); assert.equal(monthOn(w, DAY).some((row) => row.sale), false); assert.equal(monthOn(w, on).find((row) => row.sale).amount, moreMonth(start, "Small", 2)); assert.equal(moreMonth(start, "Small"), 1.46e8); assert.ok(moreMonth(start, "Small", 2) > 1.8 * 1.46e8 && moreMonth(w, "Small") < 1.46e8);
   const after = same(w, 90), grip = (one) => gripOf(one, "Small", { date: addGameDays(DAY, 90), player: ME }); assert.equal(grip(after).value - grip(play(start, [90])).value, 9); assert.ok(sumsOf(after, "Small").yours.growth > 8);
   assert.deepEqual(gripsWorth(after, ["Big", "Small"], { date: addGameDays(DAY, 90) }), ["Small"]);
   // Stopped, a station is still his, and is sold to another for nothing.

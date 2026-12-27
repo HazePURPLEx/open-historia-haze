@@ -4,9 +4,10 @@
 const STAR = "nova";
 export const NOVA = `p:${STAR}:1`;
 export const NOVA_STAR = Object.freeze({ key: STAR, name: "Nova Prime's star", ra: 19.21, dec: 31.4, ly: 100, kind: "star like the Sun", look: "yellow", bright: 1.08, heavy: 1.02, real: Object.freeze([]), hidden: true });
+// `town`: where its city stands on the globe, on the land behind the bay.
 export const NOVA_WORLD = Object.freeze({
   key: NOVA, name: "Nova Prime", star: STAR, n: 1, real: false, kind: "green", year: 380, warm: 281, heavy: 1.05,
-  hard: 1.5, lands: "The bay", sites: Object.freeze(["The bay"]), finds: Object.freeze(["Forests down to the water, and rain most afternoons.", "Nobody. Nothing says there ever was, but for three things you left there."]),
+  hard: 1.5, lands: "The bay", town: Object.freeze({ lng: -29, lat: -39 }), sites: Object.freeze(["The bay"]), finds: Object.freeze(["Forests down to the water, and rain most afternoons.", "Nobody. Nothing says there ever was, but for three things you left there."]),
   says: "Seas, forests, and air to breathe. Nobody lives there, and nobody ever has.", about: "About as big as the Earth. Its year is 380 days.",
   good: "flat", bars: Object.freeze([100, 97, 96, 100]), roof: false, soil: "mars", skin: "earth",
 });

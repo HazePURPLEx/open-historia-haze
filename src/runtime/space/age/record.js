@@ -3,6 +3,7 @@
 //
 //   on        the last day it was all worked out to
 //   pence     { in, out }: what was left under a penny, in thousandths of one, for the next day (money.js)
+//   unpaid    the day since when he hasn't had the money for his research, which stands still till he has (settle.js)
 //   tree      { found: [{ name, on }], going: [{ name, since, done }], goal, funding }
 //   yards     [{ id, at, what, count, since, on }]                ships being built; at: "earth" or a colony's id
 //   fleets    [{ id, name, colour, lead, ships, at, order, leg, aboard }]
@@ -26,7 +27,7 @@ export const TOLD_MOST = 200;
 
 const NONE = Object.freeze([]), NOTHING = Object.freeze({});
 const NO_TREE = Object.freeze({ found: NONE, going: NONE, goal: "", funding: "" });
-const EMPTY = Object.freeze({ on: "", pence: Object.freeze({ in: 0, out: 0 }), tree: NO_TREE, yards: NONE, fleets: NONE, colonies: NONE, sells: NONE, helped: NOTHING, worlds: NOTHING, stars: NOTHING, regions: NOTHING, towards: "", him: null, been: NOTHING, vault: null, told: NONE });
+const EMPTY = Object.freeze({ on: "", pence: Object.freeze({ in: 0, out: 0 }), unpaid: "", tree: NO_TREE, yards: NONE, fleets: NONE, colonies: NONE, sells: NONE, helped: NOTHING, worlds: NOTHING, stars: NOTHING, regions: NOTHING, towards: "", galaxy: NOTHING, him: null, been: NOTHING, vault: null, told: NONE });
 
 // Lists kept by a key of each row's own, the first of two alike.
 const rows = (value, key, fits = () => true) => { const had = new Set(), all = list(value), good = all.filter((one) => { const id = object(one)?.[key]; return typeof id === "string" && id && !had.has(id) && fits(one) && had.add(id); }); return good.length === all.length ? all : good; };
@@ -34,6 +35,7 @@ const under = (value) => Math.max(0, Math.min(999, Math.floor(Number(value)) || 
 const READ = {
   on: day,
   pence: (raw) => { const all = { in: under(raw?.in), out: under(raw?.out) }; return all.in || all.out ? all : null; },
+  unpaid: day,
   tree: (raw) => {
     if (!object(raw)) return null;
     const { found, going, goal, funding, ...more } = raw, has = rows(found, "name", (one) => day(one.on)), under_way = rows(going, "name", (one) => day(one.since));
@@ -42,12 +44,12 @@ const READ = {
   },
   yards: (raw) => rows(raw, "id"), fleets: (raw) => rows(raw, "id"), colonies: (raw) => rows(raw, "id"),
   sells: (raw) => rows(raw, "id", (one) => typeof one.country === "string" && day(one.on)), helped: object,
-  him: object, been: object, vault: object, worlds: object, stars: object, regions: object,
+  him: object, been: object, vault: object, worlds: object, stars: object, regions: object, galaxy: object,
   told: (raw) => { const all = list(raw).filter((one) => day(one?.on) && typeof one.what === "string" && one.what); return all.length > TOLD_MOST ? all.slice(-TOLD_MOST) : all; },
 };
 const hasAny = (value) => (Array.isArray(value) ? value.length > 0 : object(value) ? Object.keys(value).length > 0 : value !== undefined && value !== null && value !== "" && value !== false);
 // (Days and pence alone are no space age.)
-const COUNTS = (key) => key !== "on" && key !== "pence";
+const COUNTS = (key) => !["on", "pence", "unpaid"].includes(key);
 // (Each part is read once: what has been read is known by itself, so a big one costs nothing the second time.)
 const read = new Map(Object.keys(READ).map((key) => [key, new WeakMap()]));
 const partOf = (key, raw) => {

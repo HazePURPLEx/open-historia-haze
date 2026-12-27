@@ -11,7 +11,7 @@ import { fleetAt, fleetsOf } from "./fleets.js";
 import { knows } from "./knows.js";
 import { NOVA_STAR } from "./novaWorld.js";
 import { ageOf, told, withAge, withAgeOn } from "./record.js";
-import { STARS, starNamed, starOf, worldsRound } from "./stars.js";
+import { isFar, STARS, starNamed, starOf, worldsRound } from "./stars.js";
 import { vaultSince } from "./vault.js";
 
 // The technology that opens the map, or "" where it is open: the map itself, or an engine that can leave for a star (a Torch takes a life to get to one).
@@ -54,16 +54,19 @@ export const withGate = (world, player, star, when) => {
 };
 
 // --- For the page ----------------------------------------------------------------------------------------------------------------------------------------------------
-// Everything of his at each star, in one going over: { <star>: { seen, gate, people, colonies, fleets } }, the Sun's under "sun", and Nova Prime's from the day he knows of it (nova.js).
+// Everything of his at each star, those of the galaxy's regions he has to do with among them (farStars.js), in one going over: { <star>: { seen, gate, people, colonies, fleets } }, the Sun's under "sun", and Nova Prime's from the day he knows of it (nova.js).
 export const hisStars = (world, date) => {
-  const all = Object.fromEntries([...STARS.map(({ key }) => key), ...(vaultSince(world, date) ? [NOVA_STAR.key] : []), "sun"].map((key) => [key, { seen: seenOn(world, key, date), gate: gateOn(world, key), people: 0, colonies: [], fleets: [] }]));
+  const { stars, colonies } = ageOf(world), theirs = [...Object.keys(stars), ...colonies.map((one) => starOf(one.place)), ...fleetsOf(world).map((one) => starOf(fleetAt(world, one.id, date).from))].filter(isFar);
+  const all = Object.fromEntries([...STARS.map(({ key }) => key), ...(vaultSince(world, date) ? [NOVA_STAR.key] : []), "sun", ...theirs].map((key) => [key, { seen: seenOn(world, key, date), gate: gateOn(world, key), people: 0, colonies: [], fleets: [] }]));
   for (const one of coloniesOf(world, date)) { const row = all[starOf(one.place)]; if (row) { row.colonies.push(one); row.people += one.people; } }
   for (const one of fleetsOf(world)) { const now = fleetAt(world, one.id, date); if (now.state !== "flying") all[starOf(now.from)]?.fleets.push(one); }
   return all;
 };
 
+// The same of any one star.
+export const hisStar = (world, star, date) => hisStars(world, date)[star] || { seen: seenOn(world, star, date), gate: gateOn(world, star), people: 0, colonies: [], fleets: [] };
 // The worlds a fleet can be sent to from a list: those round stars where a ship of his has been. (Any other is pressed on the map.)
-export const hisWorlds = (world, date) => STARS.filter(({ key }) => seenOn(world, key, date)).flatMap(({ key }) => worldsRound(key).map((one) => one.key));
+export const hisWorlds = (world, date) => [...STARS.map(({ key }) => key), ...Object.keys(ageOf(world).stars).filter(isFar)].filter((key) => seenOn(world, key, date)).flatMap((key) => worldsRound(key).map((one) => one.key));
 
 // --- Its days (parts.js) -----------------------------------------------------------------------------------------------------------------------------------------------
 export const STAR_GATES = Object.freeze({

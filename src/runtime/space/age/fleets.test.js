@@ -42,8 +42,8 @@ test("a freighter to Mars makes some 4 trips a year with Fusion and 28 with a To
   const a_year = (done) => (done.one.trips * 365.25) / diffGameDays(DAY, CYCLE);
   const fusion = trade([]), torch = trade(["Torch Engine"]), warp = trade(["Torch Engine", "Warp One"]);
   assert.ok(Math.abs(a_year(fusion) - 4.2) < 0.7, `${a_year(fusion)}`); assert.ok(Math.abs(a_year(torch) - 28) < 4, `${a_year(torch)}`); assert.ok(a_year(warp) > 50);
-  // £25m a Freighter a trip, to within the trip that is under way.
-  for (const { sums, one } of [fusion, torch, warp]) assert.ok(Math.abs(sums.in / 100 / 5e7 - one.trips) <= 1.01, `${sums.in / 5e9} for ${one.trips}`);
+  // £12m a Freighter a trip, to within the trip that is under way.
+  for (const { sums, one } of [fusion, torch, warp]) assert.ok(Math.abs(sums.in / 100 / 2.4e7 - one.trips) <= 1.01, `${sums.in / 2.4e9} for ${one.trips}`);
   assert.ok(Math.abs(fusion.sums.out / 100 - (SHIPS.freighter.keep * 24 * diffGameDays(DAY, CYCLE)) / 365) < 1);
   assert.deepEqual(ageOf(torch.world).told.map(({ says }) => says), ["Red Sails came back with its first load"]);
 });
