@@ -39,7 +39,7 @@ python3 /tmp/pl/dif.py old-world.json new-world.json   # which records of two sa
 | `S.date()` | the date the game shows |
 | `S.undo()` | the newest Undo in the history of changes (not the turn's: that is `S.back()`) |
 
-**The pretend AI** answers a chat with `/tmp/pl/reply.txt` and a skip with `/tmp/pl/jump.json`, each once; otherwise with something harmless. What it was sent last is in `lastchat.json` and `lastjump.json`: compare those to prove that the AI is sent nothing new. `mkjump.py date stop title description lines <the game's folder>` writes the answer to a skip in which the Action planned last comes true.
+**The pretend AI** answers a chat with `/tmp/pl/reply.txt` and a skip with `/tmp/pl/jump.json`, each once; otherwise with something harmless. Write `viral`, `liked` or another outcome to `/tmp/pl/went.txt`, and it answers for Rostra that every post of the player's went that way. What it was sent last is in `lastchat.json` and `lastjump.json`: compare those to prove that the AI is sent nothing new. `mkjump.py date stop title description lines <the game's folder>` writes the answer to a skip in which the Action planned last comes true.
 
 **`check.sh <checkout> <folder for logs>`** builds and runs the whole suite in batches on four cores, and lists only the failures that aren't among the 23 known.
 
@@ -48,3 +48,5 @@ python3 /tmp/pl/dif.py old-world.json new-world.json   # which records of two sa
 node tools/play-driver/space/skip-fuzz.mjs 9000 60    # first seed, how many; also undo-fuzz, stopped-earth-fuzz, stopped-in-the-middle-fuzz
 node tools/play-driver/space/port-day.mjs             # one prepared game; also trade-days, yard-joins-trade, quiet-countries
 ```
+
+**`age-gate-tries.mjs`** tries to get a child past the age check by lines, by hand and by other records. Read it after any change to ages, cards or scenes.
