@@ -55,7 +55,7 @@ test("one he gives a technology goes a step further within the year, once for ea
   assert.equal(programmeOf({ ...start, science: { shared: [{ country: "Germany", name: "Rocketry", date: DAY }] } }, "Germany", "2017-01-01").step, 2);
 });
 test("they ask, two at the most wait, and every answer stands", () => {
-  const start = game({ found: found("Rocketry", "Life Support", "Sun Power", "Moon Mines", "Star Gates") }), later = run(start, DAY, 365, 365), asks = asksOf(later);
+  const base = { id: "base-1", name: "Halley", place: "moon", since: "2016-01-01", people: 6 }, start = game({ found: found("Rocketry", "Life Support") }); start.hisSpace.bases = [base]; const later = run(start, DAY, 365, 365), asks = asksOf(later);
   assert.equal(asks.length, 2); assert.notEqual(asks[0].kind, asks[1].kind); assert.equal(waitingFor(later, { date: "2017-01-05" }).filter((one) => one.id.startsWith("ask:")).length, 2);
   const [one, two] = asks, on = { date: "2017-01-05" }, sold = ok(withAnswer(later, one.id, "sell", on)), gave = ok(withAnswer(sold, two.id, "give", on));
   assert.equal(asksOf(gave).length, 0); assert.equal(dealsOf(gave).length, 2); assert.ok(withAnswer(gave, one.id, "sell", on).problem);
@@ -64,11 +64,14 @@ test("they ask, two at the most wait, and every answer stands", () => {
   assert.ok(spaceNeeds(gave, two.country, "2017-01-06")[0].worth > 0); assert.equal(spaceNeeds(later, two.country, "2017-01-06").length, 0);
   const grip = (world) => gripOf(world, two.country, { date: "2017-01-06", player: HIM, people: [] }).value; assert.ok(grip(gave) > grip(later));
   assert.equal(dealsOf(ok(withDealEnded(sold, dealsOf(sold)[0].id, { date: "2017-03-01" })), "", "2017-03-01").length, 0);
+  // With nothing of his to ask for, nobody asks; and with two things waiting for him already, nobody does either.
+  assert.equal(asksOf(run(game({ found: found("Great Telescope") }), DAY, 365, 365)).length, 0);
+  assert.equal(asksOf(run({ ...start, web: { brought: ["a", "b"].map((id) => ({ id, name: id, date: "2016-03-01" })) } }, DAY, 80, 80)).length, 0);
   // Said no to: that country doesn't ask for that again for three years.
   const no = ok(withAnswer(later, one.id, "no", on)); assert.ok(!run(no, "2017-01-05", 900, 900).hisSpace.age.countries.asks.some((each) => each.country === one.country && each.kind === one.kind)); assert.equal(countriesOf(no).no.length, 1);
 });
 test("ten years in one skip, by the month and by the week: the same steps, the same asks, the same money", () => {
-  const start = game({ found: found("Rocketry", "Life Support", "Living off the Land", "Sun Power"), goal: "Warp One", all: true, funding: "low" }), sold = (() => { const later = run(start, DAY, 200, 200); return ok(withAnswer(later, asksOf(later)[0].id, "sell", { date: addGameDays(DAY, 200) })); })(), from = addGameDays(DAY, 200);
+  const start = game({ found: found("Rocketry", "Life Support", "Living off the Land"), goal: "Warp One", all: true, funding: "low" }), sold = (() => { const later = run(start, DAY, 200, 200); return ok(withAnswer(later, asksOf(later)[0].id, "sell", { date: addGameDays(DAY, 200) })); })(), from = addGameDays(DAY, 200);
   const [whole, months, weeks] = [3650, 30, 7].map((cut) => run(sold, from, 3650, cut));
   for (const other of [months, weeks]) { assert.deepEqual(other.hisSpace.age, whole.hisSpace.age); assert.equal(fortuneOf(other, HIM), fortuneOf(whole, HIM)); }
   // Germany's own rocket of September 2026 is no news of his; and a country he helps is, on its day.

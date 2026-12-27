@@ -11,6 +11,7 @@
 //
 // Nothing here is told to the AI, and nothing of it is ever a rival, a threat or a loss. EVERY SUM OF MONEY IS A FIRST GUESS. Pure.
 import { addGameDays, diffGameDays, isGameDate } from "../../gameDates.js";
+import { withThe } from "../../hisOffice.js";
 import { roomToAsk } from "../../waiting.js";
 import { baseOn, normalizeSpace } from "../atWork.js";
 import { spaceTechNamed } from "../places.js";
@@ -34,6 +35,9 @@ const LAST = 6, YEARS = 12, ALONE = 1, GIFT_DAYS = 300;
 
 const OWN = new Map([...FIRSTS.map(([country, on]) => [country, [[on, 1, SAYS[1]]]]), ...ROWS.map(([country, ...rows]) => [country, rows])].map(([country, rows]) => [fold(country), { country, rows, programme: ROWS.some(([name]) => name === country) }]));
 export const PROGRAMME_COUNTRIES = Object.freeze(ROWS.map(([country]) => country));
+
+// As a sentence begins: "The United States", "Japan".
+export const theCountry = (country) => withThe(country).replace(/^the /, "The ");
 
 // --- The record --------------------------------------------------------------------------------------------------------------------------------
 const day = (value) => (isGameDate(value) ? value : ""), NONE = Object.freeze({ given: [], asks: [], deals: [], no: [] });
@@ -120,6 +124,7 @@ export const withoutGiven = (world, country, name, when) => ({ world: put(world,
 export const givenInSpace = (world, date = "") => (world?.hisSpace?.age?.countries ? countriesOf(world).given.filter((one) => stands(one, date)).map(({ country, name, on }) => ({ country, name, date: on, tier: techNamed(name).level, works: "craft" })) : []);
 
 // --- What they ask of him ---------------------------------------------------------------------------------------------------------------------------
+// (Power and metal are sold by sales.js, and gates come with the stars: each joins this list with the job that builds it.)
 // `month`: pounds a month, when they pay. `needs`: how much they come to need him for it, of a hundred (grip.js). `can`: whether he has it to give.
 const kind = (label, asks, need, month, needs, can) => Object.freeze({ label, asks, need, month, needs, can });
 const settled = (world, date) => normalizeSpace(world?.hisSpace).bases.find((one) => { const now = baseOn(one, date); return now && now.people > 0; }) || null;
@@ -127,16 +132,13 @@ const has = (...names) => (world, date) => names.every((name) => knows(world, na
 export const KINDS = Object.freeze({
   ride: kind("Places on your rockets", "wants its people carried into orbit on your rockets", "rides", 4e6, 3, has("Rocketry", "Life Support")),
   seat: kind("Room at your base", "wants a few of its people to live at your base", "place at your base", 9e6, 3, (world, date) => Boolean(settled(world, date))),
-  metal: kind("Metal from out there", "wants metal from your mines in space", "metal", 4e7, 5, (world, date) => knows(world, "Moon Mines", date) || knows(world, "Asteroid Mines", date)),
-  power: kind("Power from the Sun", "wants its power sent down from the Sun by you, and pays for the station", "power", 1.46e8, 8, has("Sun Power")),
-  gate: kind("A gate of its own", "wants a gate in its sky, joined to yours", "gates", 5e8, 12, has("Star Gates")),
 });
 export const KIND_KEYS = Object.freeze(Object.keys(KINDS));
 const OPEN_MOST = 2, AGAIN = 3 * 365, HALF_WORTH = 1.5;
 export const dealsOf = (world, country = "", date = "") => countriesOf(world).deals.filter((one) => (!country || same(one.country, country)) && stands(one, date, "since"));
 export const asksOf = (world) => countriesOf(world).asks;
 // What one says: "Japan wants its power sent down from the Sun by you, and pays for the station".
-export const askSaid = (one) => `${one.country} ${KINDS[one.kind].asks}`;
+export const askSaid = (one) => `${theCountry(one.country)} ${KINDS[one.kind].asks}`;
 // Who might ask for what on a day: those with a programme of their own, and those he has helped.
 const askers = (world, date) => {
   const { given, deals, asks, no } = countriesOf(world), names = new Set([...PROGRAMME_COUNTRIES.filter((name) => name !== "Soviet Union"), ...given.map((one) => one.country)]);
@@ -184,7 +186,7 @@ export const countriesPart = {
     return step && ask ? (step < ask ? step : ask) : step || ask;
   },
   onDay: (world, date, { from }) => {
-    const happened = stepsIn(world, from, date).map(({ country, step, on }) => ({ on, what: "country", id: country, step, says: `${country} ${NEWS[step]}` })), one = nextAsking(addGameDays(date, -1)) === date && roomToAsk(world, { date }) > 0 ? asked(world, date) : null;
+    const happened = stepsIn(world, from, date).map(({ country, step, on }) => ({ on, what: "country", id: country, step, says: `${theCountry(country)} ${NEWS[step]}` })), one = nextAsking(addGameDays(date, -1)) === date && roomToAsk(world, { date }) > 0 ? asked(world, date) : null;
     let next = one ? put(world, ({ asks }) => ({ asks: [...asks, one] })) : world;
     if (one) happened.push({ on: date, what: "ask", id: one.id, says: askSaid(one) });
     if (happened.length) next = withAge(next, (age) => told(age, ...happened));

@@ -3,7 +3,7 @@
 // it has done, what it has of his and what it buys of him. What they ask for waits there too. All of it is runtime/space/age/programmes.js, and none
 // of it is told to the AI.
 import React, { useMemo, useState } from "react";
-import { countriesOf, dealsOf, KINDS, asksOf, askSaid, programmeOf, programmesOn, PROGRAMME_STEPS, withAnswer, withDealEnded, withGiven, withoutGiven } from "../../runtime/space/age/programmes.js";
+import { countriesOf, dealsOf, KINDS, asksOf, programmeOf, programmesOn, PROGRAMME_STEPS, theCountry, withAnswer, withDealEnded, withGiven, withoutGiven } from "../../runtime/space/age/programmes.js";
 import { ageTechs } from "../../runtime/space/age/tree.js";
 import { knows } from "../../runtime/space/program.js";
 import { daySaid, moneySaid } from "./spaceView.js";
@@ -31,14 +31,13 @@ export function CountriesPage({ world, date, pick, onPick }) {
 }
 
 const Ask = ({ one, said, when, onPick }) => <div className="oh-lands-ask">
-  <p><button type="button" className="oh-link" data-no-translate="" onClick={() => onPick(one.country)}>{one.country}</button> {KINDS[one.kind].asks}.</p>
+  <p><button type="button" className="oh-link" data-no-translate="" onClick={() => onPick(one.country)}>{theCountry(one.country)}</button> {KINDS[one.kind].asks}.</p>
   <div>
     <button type="button" className="oh-space-go" disabled={said.busy} onClick={() => void said.write((was) => withAnswer(was, one.id, "sell", when))}>Sell it, {moneySaid(KINDS[one.kind].month)} a month</button>
     <button type="button" className="oh-win-quiet" title="They come to need you half as much again for it" disabled={said.busy} onClick={() => void said.write((was) => withAnswer(was, one.id, "give", when))}>Give it for nothing</button>
     <button type="button" className="oh-win-quiet" disabled={said.busy} onClick={() => void said.write((was) => withAnswer(was, one.id, "no", when))}>Say no</button>
   </div>
 </div>;
-export const askLine = (world) => asksOf(world).map(askSaid);
 
 export function CountriesCard({ world, when, said, pick, onPick, onTree }) {
   const { date } = when, asks = asksOf(world), deals = dealsOf(world, "", date), month = deals.filter((one) => !one.free).reduce((sum, one) => sum + KINDS[one.kind].month, 0);
@@ -52,7 +51,7 @@ export function CountriesCard({ world, when, said, pick, onPick, onTree }) {
     <article>
       <small>What they ask you for</small>
       {asks.map((one) => <Ask key={one.id} {...{ one, said, when, onPick }} />)}
-      {!asks.length && <p>Nothing now. They come to you for rides, a place at your base, metal, power and gates, as you come to have them.</p>}
+      {!asks.length && <p>Nothing now. They come to you for rides on your rockets, and for room at your base, once you have them.</p>}
     </article>
     {deals.length > 0 && <article>
       <small>What they have from you</small>
