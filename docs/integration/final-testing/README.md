@@ -3,9 +3,9 @@
 **27 December 2026 · the second tester · branch `claude/project-thread-gjce2j`.** For whoever takes this over. It needs nothing else to be read first but [AGENTS.md](../../../AGENTS.md).
 
 ## For the owner
-- Every version tested on 27 December, up to round 6 (`1a9697e56`), can stay in the test version. Undo gave the save back exactly each time, apart from its history list.
-- The age check was not loosened, no word lists were found, and the AI was sent more only where the owner had agreed.
-- What is open is small: wrong or misleading lines and a few things hard to find. The list is below.
+- Every version tested on 27 December, up to `fbf6f5e16`, can stay in the test version. Undo gave the save back exactly each time, apart from its history list.
+- The age check was not loosened. It had gaps for children, older than these rounds; they are mended in `fbf6f5e16` and were tried again there. No word lists were found, and the AI was sent more only where the owner had agreed.
+- The rest of what is open is small: wrong or misleading lines and a few things hard to find. The list is below.
 - Not covered: a real AI, a real graphics card, and phone width. See the last section.
 
 ## What this job is
@@ -41,9 +41,16 @@ One agent joins finished work into the test version, `try/editor`. The second te
 | `06a4bcba8` | the Community page into an empty folder and a game from it; standing for a seat, a trading mandate, a gang; the new head Tessa and the necklaces | can stay |
 | `d56c35120` (space step 3 before it was joined) | gone to Mars himself, the Earth stopped for 31 years, home again, factions asked and answered, Undo of coming home, back to the day he left | can stay |
 | `1a9697e56` (round 6) | in the game: a star settled, a door opened to another region of the galaxy, governors for both, 20 years with the Earth stopped, the Earth started again, back to the day he left. Without a browser: a governor who feels forgotten, and 240 made-up space plays. The firms of The Emperor and a leader's government bodies were read, and their tests run, but not played | can stay |
+| `db093eeb0` (age marks, bugs group 7) | an own army that takes Namibia and one that gets nowhere in France, nobody free to send, government bodies as Namibia's leader, a post for a full café, a firm paid with the player's own money while The Emperor is short, two Undos, and tries to get round the age check | can stay in the test version; the gaps for children were mended in `fbf6f5e16` |
+| `fbf6f5e16` (rounds 8 and 9: the name Fate, no Lobbies, stricter ages, unit badges, two new heads, Report a Bug) | the children again on a page, in the chat and by script; the badges on a war of twelve countries; Sophie Sterling and Valeria in the game; hug, talk and lap; the start screen, the older Rise to Power notice, a new game, a week and its Undo | can stay |
 
 ## Found, and open when this was written
 Each was sent to the manager of its part. Whether it has been mended since: not looked at again, except where a line says so.
+**Children and the age check** (manager F): mended, checked in `fbf6f5e16`
+- Nobody whose card, birth date or words say under 18 is rated, given a band or the black card, or made a girlfriend, by a line, a gift or by hand, and the chat says what it refused. The AI isn't asked to rate them. `node tools/play-driver/child-ratings.mjs <a game's world.json>` and `node tools/play-driver/age-gate-tries.mjs` show it.
+- Not read as an age: "schoolgirl, 15", "16/f", "nearly 17", "turns 16 in May", "a teenager". The mark on the card is what counts there.
+- The strict side of it: "has a son, 15 years old" or "a 12-year-old company" on the card of an adult with no birth date marks them a child for good.
+
 **Space** (manager G)
 - With the Earth stopped, the Events header gives the day it was stopped as the start of every later round.
 - After a trip into space, "Your last order" shows a change in fame and not the trip.
@@ -61,11 +68,11 @@ Each was sent to the manager of its part. Whether it has been mended since: not 
 **Money and the Community page** (manager F)
 - "Business income £0" beside money from space, and "100,000 people, room for 6".
 - A bought firm: its running costs, and "Shrinking". "This month" covers the whole skip. "Companies 0".
-- A scenario imported from the Community page stands beside the built-in one of the same name.
-- The foot of the Community page says "Scenarios on the Hub are released under CC BY 4.0", also about the owner's own scenario. Still there in round 6.
+- The menu inside a game is see-through on the Political map, so its text lies over the "Watch" and "For space" lines (`settings.jsx`, `--oh-ui-overlay`; the other panels are nearly solid there). Seen in `fbf6f5e16`.
 
 **People and clothes** (manager E; pictures are in the project's files, `editor-second-test/`)
-- In the lap pose the one sitting looks away. Shorts tear when sitting. Hems of skirt and shirt are ragged. Skin shows through a blouse's cuff. A hand stands off the shoulder. A gap shows between a turtleneck and a mini skirt. A trainer has a grey piece. Mends for the shorts and the trainers were made on `claude/project-thread-kl3xso`, and are not in round 6.
+- From the Talk scene, "Sit across the other's lap" puts her head on his face and her arm through his shoulder; from plain sitting it comes out right (`fbf6f5e16`).
+- Seen before round 8: Shorts tear when sitting. Hems of skirt and shirt are ragged. Skin shows through a blouse's cuff. A hand stands off the shoulder. A gap shows between a turtleneck and a mini skirt. A trainer has a grey piece. Mends for the shorts and the trainers were made on `claude/project-thread-kl3xso`, and are not in round 6.
 
 ## Nobody has checked
 - A real AI. Everything here was played with the pretend one, which gives short, tidy answers. How well a real one follows the prompts is not known from this.
@@ -74,6 +81,8 @@ Each was sent to the manager of its part. Whether it has been mended since: not 
 - Asking a government for peace talks.
 - In space: a pirate raid, the signs of a strike or a storm, the great works, the four lines of research year by year.
 - In space, seen only in code and not on the screen: a governor who feels forgotten, the faction behind them, and their leaving with the region.
-- The Emperor's firms bought and run in the game, and a leader founding a government body from the chat.
+- A firm The Emperor pays for himself, run for some months.
+- Owen's and Seraphina's heads, and hair and clothes rounds 4 and 5, in the built game. The last pose of a kiss.
+- The update check of the Windows client.
 - The built game's editor for poses (the scene maker's own page was used), and pearls with the evening dress while dancing.
-- Whatever joined `try/editor` after `1a9697e56`.
+- Whatever joined `try/editor` after `fbf6f5e16`.
