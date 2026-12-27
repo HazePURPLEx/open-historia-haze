@@ -381,6 +381,19 @@ const NEW_UPDATES = [
       ],
     }],
   },
+  // One who leads a country founds its bodies of state (docs/integration/ai-text/README.md).
+  {
+    id: "2026-12-your-government",
+    kind: "minor",
+    date: "2026-12-27",
+    banners: [{
+      title: "Your government",
+      items: [
+        "Lead a country and its government is yours: found a council, courts or a treasury, by asking the Advisor, with an Action, or on the Power screen under The country.",
+        "Out of office you can still read what each body did. It waits as it was until you lead that country again.",
+      ],
+    }],
+  },
   // runtime/character.js businessOwner (docs/integration/bugs-outside-space/group-6-firms-children-emperor.md)
   {
     id: "2026-12-the-emperors-firms",
