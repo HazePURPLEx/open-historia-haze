@@ -16,6 +16,7 @@ import { monthlyOf, normalizeDeals } from "./deals.js";
 import { backersOf, movementsOf } from "./movements.js";
 import { seatsOf } from "./races.js";
 import { cityGangs, foughtFor, menWithHim } from "./turf/ground.js";
+import { crewsOf } from "./space/age/aloft.js";
 import { CITIES } from "./turf/areas.js";
 import { formGrown, lifeGrown, lifeReached, PUTS_ON_FORM, withEased } from "./growingLife.js";
 import { EARNING_STAGES } from "./ventures.js";
@@ -130,7 +131,7 @@ const monthsIn = (from, to) => {
 };
 const monthBefore = (day) => { const year = Number(day.slice(0, -6)), month = Number(day.slice(-5, -3)); return month === 1 ? `${year - 1}-12-01` : `${year}-${String(month - 1).padStart(2, "0")}-01`; };
 const monthsGrown = (after, from, to, bills) => monthsIn(from, to).flatMap((date) => {
-  const begun = monthBefore(date), whole = (since) => !isGameDate(since) || compareGameDates(since, begun) <= 0, led = sizeOf(staffOf(after) + menWithHim(after), LED_SIZES), { unpaid } = after.person.yours;
+  const begun = monthBefore(date), whole = (since) => !isGameDate(since) || compareGameDates(since, begun) <= 0, led = sizeOf(staffOf(after) + menWithHim(after) + crewsOf(after), LED_SIZES), { unpaid } = after.person.yours;
   return [
     ...(bills && whole(unpaid) ? [{ what: "monthPaid", date, why: "Every bill paid, a month" }, { form: PUTS_ON_FORM.monthPaid, date }] : []),
     ...(running(after).some((one) => whole(one.bought || one.started)) ? [{ what: "companyMonth", date, why: "Your companies, a month" }] : []),

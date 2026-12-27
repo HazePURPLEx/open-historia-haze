@@ -22,7 +22,7 @@ export function Ground({ place = "mars", seed = 0, plots, free, pick = -1, bars,
       } catch (error) { console.warn("The ground in 3D couldn't be drawn, so it is shown from above.", error); if (!gone) { setFailed(true); told.current?.("none"); } }
     })();
     return () => { gone = true; watch?.disconnect(); if (own.current) { own.current.destroy(); own.current = null; } };
-    // eslint-disable-next-line react-hooks/exhaustive-deps -- another land is another scene; what stands on it is told to the one there is (below)
+    // (another land is another scene; what stands on it is told to the one there is (below).)
   }, [place, seed, shown]);
   useEffect(() => { latest.current = { plots, free, pick, bars, towers }; own.current?.show(latest.current); }, [plots, free, pick, bars, towers]);
   const home = useCallback(() => own.current?.home(), []);

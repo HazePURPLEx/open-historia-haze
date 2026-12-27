@@ -1,0 +1,7 @@
+/*! Open Historia — a world from space. AGPL-3.0-or-later. */
+.oh-world { background: #05070b; height: 100%; inset: 0; overflow: hidden; position: absolute; width: 100%; }
+.oh-world > canvas { height: 100%; inset: 0; position: absolute; width: 100%; }
+.oh-world > canvas + canvas { cursor: grab; outline: none; touch-action: none; }
+.oh-world > canvas + canvas:active { cursor: grabbing; }
+.oh-world > canvas:focus-visible { box-shadow: inset 0 0 0 2px var(--gold, #d6a54b); }
+.oh-world > p { color: #c9c4ba; font: 600 1rem Figtree, system-ui, sans-serif; left: 50%; margin: 0; position: absolute; top: 50%; transform: translate(-50%, -50%); }
