@@ -323,7 +323,7 @@ class Person {
     { let h = 7; for (const c of `|${L.skin}|${L.eyes}`) h = (h * 31 + c.charCodeAt(0)) % 9973; u.own.value.set(h % 97 / 97, h % 89 / 89); }   // (no two faces have their marks in the same places)
   }
   /** What a look needs, slot by slot. */
-  #wants(L) { const want = { under: L.wear.under, top: L.wear.top, bottom: L.wear.bottom, onepiece: L.wear.onepiece, over: L.wear.over ?? "none", shoes: L.wear.shoes, necklace: { chain: "necklace", pendant: "pendant" }[L.wear.necklace] ?? "none", hair: L.hair === "none" ? "none" : `hair-${L.hair}` }; if (want.onepiece !== "none") { want.top = "none"; want.bottom = "none"; } return want; }
+  #wants(L) { const want = { under: L.wear.under, top: L.wear.top, bottom: L.wear.bottom, onepiece: L.wear.onepiece, over: L.wear.over ?? "none", shoes: L.wear.shoes, necklace: L.wear.necklace === "chain" ? "necklace" : "none", hair: L.hair === "none" ? "none" : `hair-${L.hair}` }; if (want.onepiece !== "none") { want.top = "none"; want.bottom = "none"; } return want; }
   /** The files of a look that aren't here yet, as a promise of all of them (one that can't be had counts as here); null when there is nothing to wait for. */
   coming(look) {
     const d = DEFAULT_LOOK[this.who], late = Object.values(this.#wants({ hair: look?.hair === "long" ? "wavy" : look?.hair ?? d.hair, wear: { ...d.wear, ...look?.wear } })).filter((key) => key && key !== "none" && !this.lib.here.has(`${this.who}.${key}`));
