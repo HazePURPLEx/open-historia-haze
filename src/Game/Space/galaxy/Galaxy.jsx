@@ -10,7 +10,7 @@ import { useBackToClose } from "../../../runtime/backToClose.js";
 import { setDiplomaticMapState } from "../../../runtime/diplomaticMapSettings.js";
 import { starsIn } from "../../../runtime/space/age/farStars.js";
 import { fleetAt, fleetsOf } from "../../../runtime/space/age/fleets.js";
-import { daysToFull, doorPrice, galaxySum, greatIn, GREAT_PLACES, greatSaid, PRIZES, REGION_COUNT, REGIONS, regionBrings, regionOf, regionsOf, towardsSaid, withDoor, withRegionRun, withTowards } from "../../../runtime/space/age/galaxy.js";
+import { daysToFull, doorPrice, galaxySum, greatIn, GREAT_PLACES, greatSaid, PRIZES, REGION_COUNT, REGIONS, regionBrings, regionName, regionOf, regionsOf, towardsSaid, withDoor, withRegionName, withRegionRun, withTowards } from "../../../runtime/space/age/galaxy.js";
 import { REGION_WORLDS, regionAt, SUN } from "../../../runtime/space/age/galaxyShape.js";
 import { knows } from "../../../runtime/space/age/knows.js";
 import { whoCanRun } from "../../../runtime/space/age/people.js";
@@ -106,7 +106,7 @@ export default function Galaxy({ drawer = 0, events = false }) {
       {none && <p role="alert">The galaxy can't be drawn: this browser gives the game no 3D.</p>}
       {sum.begun > 0 && sum.begun < REGION_COUNT && <Towards {...{ world, when, said, unread }} />}
       <Opens />
-      {over && over !== open && <p className="oh-galaxy-over">{over.name}{overHis && <em>{shareSaid(overHis.share)}</em>}</p>}
+      {over && over !== open && <p className="oh-galaxy-over">{regionName(world, over.n)}{overHis && <em>{shareSaid(overHis.share)}</em>}</p>}
     </div>
     {spaceTrial("galaxy") && <p className="oh-galaxy-pace">Trial: <span ref={paceSaid}>move it to see how smoothly it runs</span></p>}
     <div className="oh-flat-zoom">
@@ -123,7 +123,7 @@ export default function Galaxy({ drawer = 0, events = false }) {
 function Towards({ world, when, said, unread }) {
   const { towards } = ageOf(world), other = /^r\d+$/.test(towards);
   return <><label className="oh-galaxy-line"><span>They spread</span><select value={towards} disabled={said.busy || unread} onChange={(event) => { const to = event.target.value; void said.write((was) => withTowards(was, to, when)); }}>
-    <option value="">Everywhere</option>{GREAT_PLACES.filter(({ key }) => key !== "sun").map((one) => <option key={one.key} value={one.key}>{`Towards ${greatSaid(one)}`}</option>)}{other && <option value={towards}>{`Towards ${towardsSaid(towards)}`}</option>}<option value="stop">Nowhere: they stay</option>
+    <option value="">Everywhere</option>{GREAT_PLACES.filter(({ key }) => key !== "sun").map((one) => <option key={one.key} value={one.key}>{`Towards ${greatSaid(one)}`}</option>)}{other && <option value={towards}>{`Towards ${regionName(world, towards.slice(1))}`}</option>}<option value="stop">Nowhere: they stay</option>
   </select></label>{said.error && <p role="alert">{said.error}</p>}</>;
 }
 // Which map this game opens on. (Kept for each game, on this device: runtime/diplomaticMapSettings.js.)
@@ -137,7 +137,7 @@ function Region({ region, world, player, when, said, needs, unread, onClose, onC
   const stars = starsIn(n), at = hisStars(world, date), who = whoCanRun(world, date), row = ({ key, name, ly }) => { const { colonies = [], seen = "" } = at[key] || {}; return <button type="button" className="oh-galaxy-star" key={key} data-his={colonies.length ? "" : undefined} onClick={() => openSpace({ place: "stars", craft: key })}><span>{name}</span><em>{colonies.length ? <span data-no-translate="">{colonies[0].name}</span> : seen ? "Your ships have been here" : lightYears(ly)}</em></button>; };
   return <aside className="oh-flat-card" aria-live="polite">
     <button type="button" className="oh-flat-close" aria-label="Close" onClick={onClose}>✕</button>
-    <h2>{region.name}</h2>
+    {own?.name && own.name !== region.name ? <><h2 data-no-translate="">{own.name}</h2><p>{region.name}</p></> : <h2>{region.name}</h2>}
     {own ? <><p>{home ? "The Earth is in it, and every star near it. " : ""}{own.by === "door" ? "You opened a door here on " : own.by === "ark" ? "Your first Ark landed here on " : "Your people came on from another region on "}<span data-no-translate="">{formatGameDateReadable(own.begun)}</span>.</p>
       <div className="oh-galaxy-share"><i style={{ width: `${Math.max(1, own.share * 100)}%` }} /></div></> : <p>{home ? "The Earth is in it, and every star near it. It begins to fill with your first colony round another star." : "Nobody has been here."}</p>}
     {great.map((one) => <p key={one.key} className="oh-galaxy-prize"><b>{one.name}.</b> {PRIZES[one.key]}{own ? " It is yours." : ""}</p>)}
@@ -147,6 +147,7 @@ function Region({ region, world, player, when, said, needs, unread, onClose, onC
         <div><dt>Worlds with your people on them</dt><dd>{many(own.worlds)}</dd></div>
         {days !== null && <div><dt>Full in</dt><dd>{spanSaid(days)}</dd></div>}
         <div><dt>Brings you</dt><dd>{own.share > 0.0001 ? <>{moneySaid(regionBrings(world, own))} a month</> : "Nothing yet"}</dd></div>
+        <div><dt><label htmlFor="oh-galaxy-name">Called</label></dt><dd><input id="oh-galaxy-name" key={own.name} defaultValue={own.name} maxLength={40} disabled={busy} onKeyDown={(event) => { if (event.key === "Enter") event.currentTarget.blur(); }} onBlur={(event) => { const name = event.target.value; if (name.trim() !== own.name) act((was) => withRegionName(was, n, name, when)); }} /></dd></div>
         <div><dt><label htmlFor="oh-galaxy-run">Run by</label></dt><dd><select id="oh-galaxy-run" value={own.run} disabled={busy} onChange={(event) => { const run = event.target.value; act((was) => withRegionRun(was, n, run, when)); }}><option value="">Nobody</option><option value="robots">Your robots</option>{who.map((one) => <option key={one.id} value={one.id} data-no-translate="">{one.name}</option>)}</select></dd><p>{own.run ? "It brings in a quarter more for that." : "With somebody in charge it brings in a quarter more."}</p></div>
       </> : <>
         <div><dt>From the Sun</dt><dd>{home ? "Around it" : lightYears(region.fromSun)}</dd></div>
