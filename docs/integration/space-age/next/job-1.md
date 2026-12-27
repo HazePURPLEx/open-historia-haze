@@ -41,7 +41,7 @@
 ## How it was checked
 - 499 near tests pass (all of space's, its pages, the notices, the catalog, no gradients, the shared game's list of keys, his record, Science). The full suite was not run: Claude G runs it.
 - New tests: how long a region takes with each find, that nobody goes on before Seed Ships, the price of a door and all that lowers it, a region from a colony, an old galaxy half full and one full, a trade by warp in one skip and in days.
-- Built and played at 1366x768 on a game made for it: the map, a region with a door's price, one filled from the colony there (paid once, begun that day, and Undo is the history's as before), and the notice's page. At 1920x1080 only the map and the first card.
-- Not played: an ordinary skip with the AI, and the owner's own save.
+- Built and played at 1366x768 on a game made for it: the map, a region with a door's price, one filled from the colony there (paid, and begun that day), and the notice's page. At 1920x1080 only the map and the first card.
+- Not played: Undo of a region opened so, an ordinary skip with the AI, and the owner's own save.
 
 ![A region with a colony in it](region-from-colony.webp)
