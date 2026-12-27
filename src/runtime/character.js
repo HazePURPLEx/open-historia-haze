@@ -2553,11 +2553,16 @@ export const sceneCharacterBlock = (character, { player = "", date = "" } = {}) 
     secret.length ? `What he can do that she does not know of:\n${secret.map((power) => powerLine(power, { date })).join("\n")}` : "",
   ].filter(Boolean).join("\n\n");
 };
+// Those of the ready-made ones that no sum of a scene reads: left off the scene screen and out of what a beat is told ("can you also remove any powers show here that
+// are irrelevent to the scenes screen?", and his yes to the text, 2026-12-27). By their exact names alone, and never one marked for scenes; one he made
+// himself is always there. They stay on his own page, set as he left them.
+export const NOT_FOR_SCENES = Object.freeze(["Teleportation", "Bio-Adaptive Camouflage", "Shield", "Plasma Swords", "Lightning", "X-ray Vision", "Null-Gravity Aura", "New Face", "Rewind", "Past Lives", "Kinetic Engine", "Fortune Thread"]);
+export const scenePowers = (character) => normalizeCharacter(character).powers.filter((power) => power.settings && (power.scene || !NOT_FOR_SCENES.some((name) => same(name, power.name))));
 // His powers with a setting, as a scene's next beat is told them: those on, with what they do and their limits, those
 // off, and what he has changed since the last beat (`before`: its settings, powersNow).
-export const powersNow = (character) => normalizeCharacter(character).powers.filter((power) => power.settings).map((power) => `${power.name}: ${power.setting}`);
+export const powersNow = (character) => scenePowers(character).map((power) => `${power.name}: ${power.setting}`);
 export const scenePowersText = (character, { date = "", before = null } = {}) => {
-  const powers = normalizeCharacter(character).powers.filter((power) => power.settings);
+  const powers = scenePowers(character);
   const on = powers.filter((power) => !powerIsOff(power));
   const off = powers.filter(powerIsOff);
   const was = new Map((before || []).map((line) => [line.slice(0, line.lastIndexOf(": ")), line.slice(line.lastIndexOf(": ") + 2)]));

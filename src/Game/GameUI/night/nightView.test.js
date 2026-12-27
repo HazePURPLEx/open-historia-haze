@@ -1,5 +1,6 @@
 import assert from "node:assert/strict"; import { test } from "node:test";
 import { cardSaid, fillSaid, fillWhy, nightChanged, partOf, pastHer, voicesOf, wholeNight } from "./nightView.js";
+import { asYou } from "./nightView.js";
 import { nightEnds, nightOf } from "../../../runtime/sceneNight.js"; import { pictureFor, wearIn, wideView } from "../../../runtime/smallScenes.js"; import { SMALL } from "../../../SceneMaker/js/small/index.js";
 const bedroom = { voices: [{ name: "Dick", when: "always" }, { name: "Hers", when: "sex" }] };
 const world = { household: { bedroom: { practices: [{ name: "Missionary", label: "Sex" }, { name: "Inside her", finish: true, label: "Cum inside (vaginal)" }] }, profiles: [{ name: "Nadia Karim", age: "27" }] } };
@@ -24,7 +25,7 @@ test("the fill bar says its number and why there is no risk", () => {
 });
 test("what tonight changed: the same numbers as the screen showed, and nothing made up where nothing happened", () => {
   const played = scene(beat("Missionary", { how: { position: "Missionary" } }), beat("Finish: Inside her", { came: ["Him"], how: { position: "Missionary", where: "inside" } })), night = nightOf(world, played), rows = Object.fromEntries(nightChanged(night, nightEnds(world, played), { before: world }));
-  assert.equal(rows["He finished"], "Once"); assert.equal(rows["Her fill bar"], `${night.fill["Nadia Karim"].at}%`); assert.equal(rows["Pregnancy risk"], `${night.fill["Nadia Karim"].risk}%`);
+  assert.equal(rows["You finished"], "Once"); assert.equal(rows["Her fill bar"], `${night.fill["Nadia Karim"].at}%`); assert.equal(rows["Pregnancy risk"], `${night.fill["Nadia Karim"].risk}%`);
   assert.deepEqual(nightChanged(nightOf(world, scene()), nightEnds(world, scene())), [["Tonight", "Nothing happened between them"]]);
 });
 test("closeness is past her comfort only where it is", () => { assert.equal(pastHer("tease", { at: 46 }), false); assert.equal(pastHer("all", { at: 46 }), true); });
@@ -39,4 +40,9 @@ test("across the top each picture is seen from nearer, and nobody is less covere
 });
 test("the ending has the words and the counts of the card, and none of the lines it is filed by", () => {
   assert.equal(cardSaid("One.\n\nTwo.\n\nSex: 1 · Nadia: 2\n\n[NIGHT REPORT] 2017-07-15 | Her flat\nActs: Sex 1"), "One.\n\nTwo.\n\nSex: 1 · Nadia: 2"); assert.equal(cardSaid("Only this."), "Only this."); assert.equal(cardSaid(undefined), "");
+});
+
+test("the game's own lines on her side say you for him", () => {
+  assert.equal(asYou("Mara asks him to slow down, and he does, because he's shown her what he can do."), "Mara asks you to slow down, and you do, because you've shown her what you can do.");
+  assert.equal(asYou("Mara washes his back, and shows the others there."), "Mara washes your back, and shows the others there.");
 });

@@ -53,6 +53,23 @@ import { RELEASES } from "./notesReleases.js";
 // The updates since the notice existed, newest first (new ones at the top); with the past (notesPast.js) they
 // make UPDATES, newest first by date.
 const NEW_UPDATES = [
+  // GameUI/scene.jsx, GameUI/night/, runtime/circle.js, settingUp.js (docs/integration/bed-screen/).
+  {
+    id: "2026-12-one-screen-scenes",
+    kind: "minor",
+    date: "2026-12-27",
+    banners: [{
+      title: "The scene screen, on one screen",
+      items: [
+        "It all stands in one place now: the picture clear on top, the story and what you do on the left, the bars and five tabs on the right: Now, Positions, Powers, Her and You.",
+        "The story writes down how old people are as they come into it, so you are asked far less often. Anyone under 18 stays out, and where an age isn't clear you are still asked.",
+        "When the chat comes to a scene it offers it under the reply, with who and how old they are. Press Start, or Change to pick everything yourself.",
+        "One End scene. Whether you both agreed throughout is now a tick on the page of the night's counts.",
+        "The Grip works by its setting, for both of you, and only the powers that do something in a scene are shown there.",
+        "While Three Lives is set to one of your lives, that is who you are that night.",
+      ],
+    }],
+  },
   // SceneMaker/js/page/bring.js, move/glb.js, fit.js, own.js (docs/integration/own-moves/report.md).
   {
     id: "2026-12-your-own-moves",
