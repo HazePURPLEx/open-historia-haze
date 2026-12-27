@@ -22,7 +22,7 @@ node tools/scene-maker-heads/sheet.mjs --sheet /tmp/b.jpg --views '[{"yaw":0},{"
 node tools/scene-maker-heads/scenes.mjs <key> '[{"start":"talk","at":{"far":1,"yaw":20},"look":{"hair":"short"}}]'
 ```
 
-It writes the four files in `public/scene-maker/assets/people/`, the head's line in `heads.json` and the list the game reads. **Give it a first name** in `heads.json` (the owner may change it), then run `many.py` with no folder to write the list again.
+It writes the five files in `public/scene-maker/assets/people/`, the head's line in `heads.json` and the list the game reads. **Give it a first name** in `heads.json` (the owner may change it), then run `many.py` with no folder to write the list again.
 
 **`not sure of: …` means look at `/tmp/find.png`.** Circles on the irises, dots at the corners of the mouth. What is wrong is set by hand in the head's line in `heads.json`, in the file's own measures; what stands there counts first, and only what is wrong has to stand there. What each mark is: the top of `head.py`.
 
@@ -57,6 +57,7 @@ It writes the four files in `public/scene-maker/assets/people/`, the head's line
 | Nostrils the colour of skin, or a dark line round a broad nose | `nostrils`, and `sides` below 1 (Mina and Clara have 0.15) |
 | The dark of the nostrils runs raggedly into the crease beside them | a fourth number in `nostrils`, about 0.35 (Nora) |
 | A white fleck that shines in an ear | `ears`, 10 to 30 (Jade has 30) |
+| The editor's make-up beside the lips or the lids: `python3 rims.py --look out.jpg <key>` draws the edges it found | `lips`, 4, 6 or 12 numbers: the top of `rims.py` says which ([make-up](make-up.md)) |
 | The face against his picture: skin, brows, lines, how broad the neck is | `tone`, `size` |
 | Our hair on it: two or three styles, short and long | tell Claude E |
 | Scenes: talk, hug, kiss, head turned | the neck join is `fitHead` in `people/heads.js`: tell the thread that keeps it |
