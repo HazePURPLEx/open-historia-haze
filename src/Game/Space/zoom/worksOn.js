@@ -66,8 +66,8 @@ const FAR = Object.freeze({
 const UNDER = Object.freeze({ ring: 1.5, well: 1.1, cage: 2.1, crown: 1.3 });
 // (How large each of the others is beside its star: half for what is far wider than it is tall, and no more than leaves the worlds there to be seen.)
 const SHARE = Object.freeze({ lighthouse: 0.75, voice: 0.72, library: 0.4, house: 0.36 });
-// (And how far down its name is from its middle, in half heights, for those that aren't as tall as that.)
-const FEET = Object.freeze({ yard: 0.55, lanterns: 0.4, bridge: 0.8, cradle: 0.95 });
+// (And how far down its name is from its middle, in half heights, for those of another height.)
+const FEET = Object.freeze({ yard: 0.68, lanterns: 0.4, bridge: 0.8, cradle: 0.95, voice: 1.16, library: 1.12 });
 const nearAt = (l) => smooth(ln(0.75), ln(0.28), l) * smooth(ln(0.02), ln(0.05), l), standing = (one) => (one.status === "done" ? 1 : (one.paid || 0) / one.months);
 // Where one that isn't round its star stands, the so manieth there: further out than the worlds that go round it, one after another. `by`: that spot on the canvas; `half`: half its height in pixels.
 const besideOf = (key, spot, many, { view, seen, H }) => { const angle = 0.95 + many * 1.25, x = spot.x + REACH * 1.05 * Math.cos(angle), y = spot.y + REACH * 1.05 * Math.sin(angle), by = seen({ x, y }); return { x, y, by, half: clamp((0.019 / view.far) * by.k, 24, H * 0.22) * (SHARE[key] || 0.5) }; };
