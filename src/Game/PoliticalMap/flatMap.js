@@ -10,6 +10,8 @@ import { createWarScene } from "./warScene.js";
 import { groundOn, NEAREST, putGround, watchGround } from "./ground.js";
 import { createNetLayer } from "./netLayer.js";
 import { netMarkUnder } from "./netMarks.js";
+import { wrapped } from "./geometry.js";
+import { boxNear, nearTo } from "./round.js";
 
 const NET_MS = 33, FLY_MS = 520, LIFT_MS = 170, PULSE_MS = 1500, CLICK_PX = 8;
 // A country that would fill the screen from less than this much nearer is big enough as it is; and how clear of a card's edge a place is kept.
@@ -31,8 +33,10 @@ export const createFlatMap = (canvas, { men = null, room = () => [0, 0, 0, 0], o
   // The Net (netLayer.js), while `shown.net` is what he has on it: it is drawn in place of all the rest, and nothing of the rest is there to be pressed.
   let wires = null, flowing = 0, flowed = 0;
   let looping = 0, last = 0, watched = {}, dressed = false;
-  let squads = [], squadOn = null, streetOn = "", lives = [], lifeOn = null, lifePressed = "";
+  let squads = [], squadOn = null, streetOn = "", lives = [], lifeOn = null, lifePressed = "", hoverAt = null;
   let model = null, shown = { land: null, pick: null }, hover = null, lift = 1, pulse = null, lighting = 0, waiting = 0, flight = 0, goal = null, raise = 0, glide = 0, gone = false, grounded = false;
+  // The turns of the world on the screen, as it was last drawn (round.js): what can be pressed is there on each of them.
+  let turns = [view];
   const phone = () => view.width <= 760;
 
   const drawNow = () => {
@@ -43,18 +47,20 @@ export const createFlatMap = (canvas, { men = null, room = () => [0, 0, 0, 0], o
     if (ground !== grounded) { grounded = ground; globalThis.document?.documentElement?.classList?.toggle("oh-flat-ground", ground); }
     if (ground) putGround(view);
     if (shown.net) {
-      lives = []; squads = []; view.homeAt = view.named = view.netAt = null;
+      lives = []; squads = []; turns = [view]; view.homeAt = view.named = view.netAt = null;
       (wires ??= createNetLayer()).paint(g, model, view, { net: shown.net, seen: shown.seen, risk: shown.risk, into: shown.into, towns: shown.towns, names, off: off(), redraw: draw });
       drawMen();
       onDraw?.(performance.now() - from);
       return;
     }
-    paint(g, model, view, { ...shown, ...watched, ground, hover, lift, pulse, phone: phone(), off: off(), names, scene: scene.wars.length ? scene : null });
-    if (shown.turf) paintTurf(g, view, shown.turf, model.province.get(shown.turf.city.province).shape, streetOn || shown.turf.open, shown.him);
-    lives = shown.life?.length ? lifeAt(view, { life: shown.life, land: shown.land, him: shown.him, off: off() }) : [];
-    squads = shown.robots?.size && lifeClose(view) ? squadsAt(model, view, { robots: shown.robots, land: shown.land, pick: shown.pick, lift, phone: phone(), him: shown.him, off: [...off(), ...lifeBoxes(lives)] }) : [];
-    if (squads.length) paintSquads(g, squads, view, squadOn && squads.find((one) => one.at === squadOn.at && one.label === squadOn.label && one.rows[0].name === squadOn.name));
-    if (lives.length) paintLife(g, lives, view, lifeOn && lives.find((one) => one.rows.length === lifeOn.many && one.rows[0].name === lifeOn.name));
+    turns = paint(g, model, view, { ...shown, ...watched, ground, hover, lift, pulse, phone: phone(), off: off(), pointer: hoverAt, names, scene: scene.wars.length ? scene : null });
+    if (shown.turf) for (const one of turns) paintTurf(g, one, shown.turf, model.province.get(shown.turf.city.province).shape, streetOn || shown.turf.open, shown.him);
+    // (Each of his things and squads knows which turn it is on: he points at one of them, and not at the same one a world away.)
+    const each = (list) => turns.flatMap((one) => list(one).map((mark) => ({ ...mark, turn: one.turn })));
+    lives = shown.life?.length ? each((one) => lifeAt(one, { life: shown.life, land: shown.land, him: shown.him, off: off() })) : [];
+    squads = shown.robots?.size && lifeClose(view) ? each((one) => squadsAt(model, one, { robots: shown.robots, land: shown.land, pick: shown.pick, lift, phone: phone(), him: shown.him, off: [...off(), ...lifeBoxes(lives)] })) : [];
+    if (squads.length) paintSquads(g, squads, view, squadOn && squads.find((one) => one.at === squadOn.at && one.turn === squadOn.turn && one.label === squadOn.label && one.rows[0].name === squadOn.name));
+    if (lives.length) paintLife(g, lives, view, lifeOn && lives.find((one) => one.turn === lifeOn.turn && one.rows.length === lifeOn.many && one.rows[0].name === lifeOn.name));
     drawMen();
     onDraw?.(performance.now() - from);
   };
@@ -65,7 +71,7 @@ export const createFlatMap = (canvas, { men = null, room = () => [0, 0, 0, 0], o
     over.clearRect(0, 0, view.width, view.height);
     if (shown.net) { dressed = true; wires?.points(over, view, still() ? 0 : performance.now()); return; }
     dressed = scene.wars.length > 0 && !shown.coloured?.shade;
-    if (dressed) scene.troops(over, view, { land: shown.land, phone: phone() });
+    if (dressed) for (const one of turns) scene.troops(over, one, { land: shown.land, phone: phone() });
   };
   const draw = () => { if (!waiting && !gone) waiting = requestAnimationFrame(drawNow); if (shown.net) flow(); else if (scene.wars.length) live(); };
   // What travels the Net's lines, thirty pictures a second, on the canvas over the map: the map under it is not drawn for it. With Reduce motion none does.
@@ -81,12 +87,12 @@ export const createFlatMap = (canvas, { men = null, room = () => [0, 0, 0, 0], o
     const moving = scene.tick(Math.min(0.05, Math.max(0.001, (now - last) / 1000)), view, { land: shown.land, phone: phone() });
     last = now;
     if (moving.ground) { cancelAnimationFrame(waiting); drawNow(); } else drawMen();
-    if (!gone && (moving.ground || moving.men || (dressed && scene.alive(view, shown.land)))) looping = requestAnimationFrame(march);
+    if (!gone && (moving.ground || moving.men || (dressed && turns.some((one) => scene.alive(one, shown.land))))) looping = requestAnimationFrame(march);
   };
   const least = () => fit(WORLD, 1).k * 0.75;
-  // (No further than the map goes: one flown past its edge hopped back at the next touch.)
-  const kept = ({ x, y, k }) => ({ k: between(least(), k, NEAREST), x: between(-20037, x, 20037), y: between(-16500, y, 8800) });
-  const settle = () => { Object.assign(view, kept(view)); };
+  // (No further north or south than the map goes: one flown past its edge hopped back at the next touch. East and west it goes round.)
+  const kept = ({ x, y, k }) => ({ k: between(least(), k, NEAREST), x, y: between(-16500, y, 8800) });
+  const settle = () => { Object.assign(view, kept(view)); view.x = wrapped(view.x); };
 
   // The view that puts a box in the middle of what isn't covered.
   const fit = (box, share = 0.95, most = 2.2) => {
@@ -97,7 +103,8 @@ export const createFlatMap = (canvas, { men = null, room = () => [0, 0, 0, 0], o
   const halt = () => { cancelAnimationFrame(flight); cancelAnimationFrame(glide); flight = glide = 0; goal = null; };
   const go = (to) => {
     halt();
-    goal = to = kept(to);
+    // (The short way round.)
+    goal = to = kept({ ...to, x: nearTo(to.x, view.x) });
     const from = { ...view }, start = performance.now(), long = still() ? 0 : FLY_MS;
     const step = (now) => {
       // (A picture can be timed a little before he pressed. With Reduce motion there is no way there: it is there in the first picture, B-508.)
@@ -105,7 +112,7 @@ export const createFlatMap = (canvas, { men = null, room = () => [0, 0, 0, 0], o
       view.k = from.k * (to.k / from.k) ** e;
       // (Straight to the place on the screen, however far it zooms on the way.)
       const m = Math.abs(to.k - from.k) < 1e-6 ? e : (1 / from.k - 1 / view.k) / (1 / from.k - 1 / to.k);
-      view.x = from.x + (to.x - from.x) * m; view.y = from.y + (to.y - from.y) * m;
+      view.x = wrapped(from.x + (to.x - from.x) * m); view.y = from.y + (to.y - from.y) * m;
       onView(view);
       draw();
       flight = t < 1 ? requestAnimationFrame(step) : 0;
@@ -116,8 +123,10 @@ export const createFlatMap = (canvas, { men = null, room = () => [0, 0, 0, 0], o
   // Brings a box clear of whatever covers part of the screen, or where there is no room for all of it the place `at` in it, by the least the
   // map has to move, and as near as it is. (From wherever it is on its way to.) `seen`: only what is on the screen, so that a place he has moved
   // away from is not gone back to. No box: the place alone.
-  const clear = (box, at = null, { seen = false } = {}) => {
-    const from = goal || view, [top, right, bottom, left] = room(), px = (x) => (x - from.x) * from.k + view.width / 2, py = (y) => (y - from.y) * from.k + view.height / 2;
+  const clear = (place, spot = null, { seen = false } = {}) => {
+    // (On the turn of the world he pressed it on, or the nearest.)
+    const from = goal || view, box = place && boxNear(place, spot ? nearTo(spot[0], from.x) : from.x), at = spot && [nearTo(spot[0], box ? (box[0] + box[2]) / 2 : from.x), spot[1]];
+    const [top, right, bottom, left] = room(), px = (x) => (x - from.x) * from.k + view.width / 2, py = (y) => (y - from.y) * from.k + view.height / 2;
     if (seen && (at ? px(at[0]) < 0 || px(at[0]) > view.width || py(at[1]) < 0 || py(at[1]) > view.height : px(box[2]) < 0 || px(box[0]) > view.width || py(box[3]) < 0 || py(box[1]) > view.height)) return;
     const need = (low, high, spot, start, end) => {
       if (box && high - low <= end - start) return low < start ? start - low : high > end ? end - high : 0;
@@ -138,9 +147,9 @@ export const createFlatMap = (canvas, { men = null, room = () => [0, 0, 0, 0], o
   const moveBy = (dx, dy) => { view.x -= dx / view.k; view.y -= dy / view.k; settle(); onView(view); draw(); };
   // (From far off his own country is small: anywhere close by that is nobody else's land counts as it.)
   const exact = (px, py) => provinceAt(model, (px - view.width / 2) / view.k + view.x, (py - view.height / 2) / view.k + view.y);
-  const his = (px, py) => { const at = view.homeAt; return at && px > at[0] && px < at[2] && py > at[1] && py < at[3] ? model.country.get(shown.home)?.provinces[0] || null : null; };
+  const his = (px, py) => (turns.some(({ homeAt: at }) => at && px > at[0] && px < at[2] && py > at[1] && py < at[3]) ? model.country.get(shown.home)?.provinces[0] || null : null);
   // (And a small one's gold mark, which stands off its land, is that country: netMarks.js.)
-  const marked = (px, py) => { const mark = netMarkUnder((view.netAt || []).filter(({ away }) => away), [px, py]); return (mark && model.country.get(mark.name)?.provinces[0]) || null; };
+  const marked = (px, py) => { const mark = netMarkUnder(turns.flatMap(({ netAt }) => netAt || []).filter(({ away }) => away), [px, py]); return (mark && model.country.get(mark.name)?.provinces[0]) || null; };
   const under = (px, py, near = 12) => (model ? marked(px, py) || (view.homeAt && exact(px, py)) || his(px, py) || provinceAt(model, (px - view.width / 2) / view.k + view.x, (py - view.height / 2) / view.k + view.y, near / view.k) : null);
 
   // What a press on the Net is on: a country by its ring, or by its land.
@@ -148,7 +157,7 @@ export const createFlatMap = (canvas, { men = null, room = () => [0, 0, 0, 0], o
 
   // --- His hand on it --------------------------------------------------------------------------------------------------------
   const fingers = new Map();
-  let moved = 0, trail = [], hoverAt = null, hoverWait = 0;
+  let moved = 0, trail = [], hoverWait = 0;
   const at = (event) => { const box = canvas.getBoundingClientRect(); return [event.clientX - box.left, event.clientY - box.top]; };
   const onDown = (event) => {
     if (event.pointerType === "mouse" && event.button !== 0) return;
@@ -164,14 +173,14 @@ export const createFlatMap = (canvas, { men = null, room = () => [0, 0, 0, 0], o
     if (shown.net) { canvas.style.cursor = hoverAt && onWires(...hoverAt)?.holder ? "pointer" : "grab"; return; }
     const area = hoverAt ? street(...hoverAt) : "";
     if (area !== streetOn) { streetOn = area; draw(); }
-    if (scene.point(hoverAt, view, { land: shown.land, phone: phone() })) drawMen();
+    if (scene.point(hoverAt, turns, { land: shown.land, phone: phone() })) drawMen();
     const next = hoverAt ? under(...hoverAt) : null, on = hoverAt && squads.length ? squadUnder(squads, hoverAt) : null, was = squadOn;
-    squadOn = on ? { at: on.at, label: on.label, name: on.rows[0].name } : null;
+    squadOn = on ? { at: on.at, turn: on.turn, label: on.label, name: on.rows[0].name } : null;
     const mark = hoverAt && lives.length ? lifeUnder(lives, hoverAt) : null, wasLife = lifeOn;
     // (The one whose list he has opened keeps its words to itself till the pointer is off it: they showed round the edges of the list.)
     if (mark?.rows[0].name !== lifePressed) lifePressed = "";
-    lifeOn = mark && !lifePressed ? { name: mark.rows[0].name, many: mark.rows.length } : null;
-    if (next === hover) { if (was?.at !== squadOn?.at || was?.name !== squadOn?.name || wasLife?.name !== lifeOn?.name || wasLife?.many !== lifeOn?.many) draw(); return; }
+    lifeOn = mark && !lifePressed ? { name: mark.rows[0].name, many: mark.rows.length, turn: mark.turn } : null;
+    if (next === hover) { if (was?.at !== squadOn?.at || was?.turn !== squadOn?.turn || was?.name !== squadOn?.name || wasLife?.name !== lifeOn?.name || wasLife?.turn !== lifeOn?.turn || wasLife?.many !== lifeOn?.many) draw(); return; }
     hover = next;
     canvas.style.cursor = next || mark ? "pointer" : "grab";
     draw();
@@ -199,7 +208,7 @@ export const createFlatMap = (canvas, { men = null, room = () => [0, 0, 0, 0], o
   const onUp = (event) => {
     if (!fingers.delete(event.pointerId) || fingers.size) return;
     // (A finger has no pointer to hold over a counter: a press opens it, and the next one anywhere closes it.)
-    if (moved < CLICK_PX && !shown.net && event.pointerType !== "mouse" && scene.point(at(event), view, { land: shown.land, phone: phone(), slack: 12 })) { drawMen(); if (scene.pointed) return; }
+    if (moved < CLICK_PX && !shown.net && event.pointerType !== "mouse" && scene.point(at(event), turns, { land: shown.land, phone: phone(), slack: 12 })) { drawMen(); if (scene.pointed) return; }
     if (moved < CLICK_PX) { const [x, y] = at(event), mark = lifeUnder(lives, [x, y], event.pointerType === "mouse" ? 2 : 11); if (mark) { lifePressed = mark.rows[0].name; lifeOn = null; draw(); onLife(mark, [mark.x, mark.y], [x, y]); return; } const area = street(x, y); if (area) { onTurf(area, [x, y]); return; } onClick(shown.net && !shown.towns ? onWires(x, y) : under(x, y), { direct: (province) => direct(province, view), at: [(x - view.width / 2) / view.k + view.x, (y - view.height / 2) / view.k + view.y] }); return; }
     // (Let go while moving, it runs on a little.)
     const now = performance.now(), last = trail.filter(([, , when]) => now - when < 90);
@@ -209,7 +218,7 @@ export const createFlatMap = (canvas, { men = null, room = () => [0, 0, 0, 0], o
     if (Math.hypot(vx, vy) > 2) glide = requestAnimationFrame(run);
   };
   const onCancel = (event) => { fingers.delete(event.pointerId); };
-  const onLeave = (event) => { hoverAt = null; lifePressed = ""; if (event.pointerType === "mouse" && scene.point(null, view)) drawMen(); if (hover || squadOn || lifeOn || streetOn) { streetOn = ""; hover = squadOn = lifeOn = null; draw(); } };
+  const onLeave = (event) => { hoverAt = null; lifePressed = ""; if (event.pointerType === "mouse" && scene.point(null, turns)) drawMen(); if (hover || squadOn || lifeOn || streetOn) { streetOn = ""; hover = squadOn = lifeOn = null; draw(); } };
   // (Turned further out than the whole world, a few times over: he goes on up, into space.)
   // (Come down out of space by the wheel, the same turn of it takes him no nearer: a new one does.)
   let outward = 0, lastOut = 0, landed = 0, carried = 0;
@@ -236,7 +245,7 @@ export const createFlatMap = (canvas, { men = null, room = () => [0, 0, 0, 0], o
       const picked = next.pick && next.pick !== shown.pick;
       const had = Boolean(shown.net);
       shown = { ...shown, ...next };
-      if (!had && shown.net) { hover = squadOn = lifeOn = null; streetOn = ""; scene.point(null, view); canvas.style.cursor = "grab"; }
+      if (!had && shown.net) { hover = squadOn = lifeOn = null; streetOn = ""; scene.point(null, turns); canvas.style.cursor = "grab"; }
       if (picked) {
         cancelAnimationFrame(raise);
         lift = still() ? 1 : 0;
@@ -261,15 +270,15 @@ export const createFlatMap = (canvas, { men = null, room = () => [0, 0, 0, 0], o
     // A country opened: nearer where it is still small on the screen, and never further off. Pressed close by on land of its own that lies away
     // from the rest of it (Greenland, the Falklands), it is that land he meant: he isn't taken across an ocean to the rest.
     open: (box, at) => {
-      const { k } = goal || view, to = fit(box), away = at && k > CLOSE_BY && !(at[0] >= box[0] && at[0] <= box[2] && at[1] >= box[1] && at[1] <= box[3]);
+      const { k } = goal || view, to = fit(box), on = at && nearTo(at[0], (box[0] + box[2]) / 2), away = at && k > CLOSE_BY && !(on >= box[0] && on <= box[2] && at[1] >= box[1] && at[1] <= box[3]);
       // (Opened by a link, with no place pressed, one too big for the screen comes in by its middle: it stayed where it was, B-490.)
       if (away) clear(null, at); else if (to.k > k * NEAR_ENOUGH) go(to); else clear(box, at || [(box[0] + box[2]) / 2, (box[1] + box[3]) / 2]);
     },
     goHome: () => go(home()),
     // Come down on it out of space: over a place at once, so near, and a little nearer still.
-    land: ([x, y], k) => { landed = carried = performance.now(); halt(); Object.assign(view, kept({ x, y, k })); onView(view); draw(); go({ x, y, k: k * 1.3 }); },
+    land: ([x, y], k) => { landed = carried = performance.now(); halt(); Object.assign(view, { x, y, k }); settle(); onView(view); draw(); go({ x, y, k: k * 1.3 }); },
     // Where it is, or is on its way to.
-    place: () => { const { x, y, k } = goal || view; return { x, y, k }; },
+    place: () => { const { x, y, k } = goal || view; return { x: wrapped(x), y, k }; },
     // `width` and `height` in the page's pixels. The first time it is where he left it, or the whole world; after that it stays where it is.
     resize: (width, height, ratio) => {
       const first = view.width === 1;

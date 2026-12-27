@@ -15,6 +15,7 @@ import { armyIn, leaderOf } from "../../../runtime/leadersChanged.js";
 import { contractsOf, FOR } from "../../../runtime/stateContracts.js";
 import { tradesIn } from "../../../runtime/ventureAbroad.js";
 import { armyOf, armyText } from "../../../runtime/warForces.js";
+import { FromResearch } from "../../Space/WorthNow.jsx";
 import "../politics/politics.css";
 import "./country.css";
 
@@ -71,6 +72,7 @@ export function CountryTab({ world, place, date = "", beats = [], onAsk = null }
     </article>
     {onAsk && <article className="ohc-card"><small>What they need you for</small>
       {contractsOf(world?.deals, date, place).map((deal) => <div className="pol-line" key={deal.id}><span>{FOR[deal.state.does]}</span><b data-no-translate>{deal.ends ? `until ${formatGameDateReadable(deal.ends)}` : `since ${formatGameDateReadable(deal.signed)}`}</b></div>)}
+      <FromResearch of={["food", "power", "hospitals", "homes", "roads"]} />
       <p>A contract with a government pays you, makes the country better at what it's for, and gives you a hold over them. You can end it whenever you like.</p>
       <button type="button" className="oh-win-quiet" onClick={() => onAsk(`What does the government of ${withThe(place)} need done that I could do for them on a contract, and who would I sign it with?`)}>What could I do for them?</button>
     </article>}

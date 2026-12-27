@@ -8,7 +8,7 @@ import { createHash } from "node:crypto";
 import { fileURLToPath } from "node:url";
 import * as acorn from "acorn";
 import jsx from "acorn-jsx";
-import { FILES, NOT_SENT, PROMPTS } from "./table.mjs";
+import { FILES, NOT_SENT, PROMPTS, TOLD } from "./table.mjs";
 import { FIXED } from "./fixed.mjs";
 import { buildGuidanceDefaults } from "../../src/Game/AI/promptGuidance.js";
 
@@ -33,9 +33,9 @@ const PARTS = (node) => {
 // Never sent: what is thrown, logged or compared, and what a function says to the player.
 const CALLS = /^(Error|TypeError|RangeError|RegExp|log\w*|warn|error|info|debug|uiString|assert\w*|fail\w*|no|refuse\w*|reject\w*|querySelector\w*)$/;
 const KEYS = /^(error|reason|message|label|hint|title|summary|detail|placeholder|tooltip|empty|aria)$/i;
-const NAMES = /^(apply|file[A-Z]|validate|settle|normali[sz]e|parse|refus|find|check|why|read[A-Z]|split|refresh|rating|log|merge|reconcile|assert|retry|run[A-Z]|submit)|Reply$|_WORDS$|^(NOT_A_NAME|TITLES|CRISES|WORDS)$|Error|Refus|Feedback|Notice/;
+export const NAMES = /^(apply|file[A-Z]|validate|settle|normali[sz]e|parse|refus|find|check|why|read[A-Z]|split|refresh|rating|log|merge|reconcile|assert|retry|run[A-Z]|submit)|Reply$|_WORDS$|^(NOT_A_NAME|TITLES|CRISES|WORDS)$|Error|Refus|Feedback|Notice/;
 const PARSER = acorn.Parser.extend(jsx());
-const textsOf = (file) => {
+export const textsOf = (file) => {
   const tree = PARSER.parse(fs.readFileSync(path.join(src, file), "utf8"), { ecmaVersion: "latest", sourceType: "module" }), found = [];
   const walk = (node, at) => {
     if (!node || typeof node !== "object") return;
@@ -59,8 +59,9 @@ const textsOf = (file) => {
   }
   return found;
 };
+export const notTold = (file, top) => !TOLD.has(`${file} ${top}`) && (NAMES.test(top) || NOT_SENT.has(top));
 const words = (text) => (text.replace(/\{[^{}]*\}/g, " ").match(/[A-Za-z’']{2,}/g) || []).length;
-const linesOf = (parts) => {
+export const linesOf = (parts) => {
   const lines = [[]];
   for (const part of parts) {
     if (typeof part !== "string") { lines.at(-1).push(part); continue; }
@@ -88,7 +89,7 @@ export const buildCatalog = () => {
   for (const file of new Set(FILES.map((row) => row.file))) {
     const rows = FILES.filter((row) => row.file === file);
     for (const { parts, top, key } of textsOf(file)) {
-      if (KEYS.test(key) || NAMES.test(top) || NOT_SENT.has(top)) continue;
+      if (KEYS.test(key) || notTold(file, top)) continue;
       const row = rows.find((one) => !one.only || one.only.includes(top));
       if (row) for (const line of linesOf(parts)) add(row.section, row.heading, line);
     }

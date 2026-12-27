@@ -323,7 +323,10 @@ jobs:
           # latest.yml (win) / latest-mac.yml / latest-linux.yml from this release
           # and compares the version in it against the running app. One per
           # platform, so the three jobs cannot overwrite each other's.
-          files=(release/*.exe release/*-mac-*.zip release/*.AppImage release/*.deb release/latest*.yml)
+          # They go up after the installers they name: an app told of a version whose
+          # installer is still on its way finds nothing to download, or the one before.
+          files=(release/*.exe release/*-mac-*.zip release/*.AppImage release/*.deb)
+          feeds=(release/latest*.yml)
           # Only the Windows job writes latest.json, so three racing jobs cannot
           # each publish a different view of the same release.
           if [ "${{ matrix.os }}" = "windows-latest" ]; then
@@ -337,9 +340,10 @@ jobs:
             "linuxDeb": "$B/Open-Historia-amd64.deb"
           }
           JSON
-            files+=(latest.json)
+            feeds+=(latest.json)
           fi
           gh release upload "$TAG" "${files[@]}" --clobber
+          gh release upload "$TAG" "${feeds[@]}" --clobber
 
       # Only when this run's Windows build was signed (steps.signed): the release
       # page then says so, with the attribution and the policy link SignPath

@@ -2,7 +2,7 @@
 // The age check of the scene screen, in code (HazePURPLEx, 2026-12-16: "i don't mind the age thing"). Everyone in a scene,
 // him included, is an adult whose age the game knows; asked again before every beat (AI/gameplay.js playSceneBeat). An
 // age nobody has written down is asked for once (GameUI/scene.jsx SceneStart). Nobody in one is his child or his family
-// (docs/agents/adult-content.md). All of it stands in plain words on the scenario's Rules & AI page (sceneRules.js). Nothing else is decided here: his own rules say the rest, and no other limit is added without his asking.
+// (docs/agents/fate-content.md). All of it stands in plain words on the scenario's Rules & AI page (sceneRules.js). Nothing else is decided here: his own rules say the rest, and no other limit is added without his asking.
 //
 // Pure, and runs in bare node.
 
@@ -38,7 +38,7 @@ const bornOpen = (born, date) => Boolean(normalizeBorn(born)) && !bySaid(born, d
 const ageOpen = (value) => !NO_AGE.has(fold(value).replace(/\.$/, "")) && !byAge(value);
 // THE ONE ANSWER TO WHAT SOMEBODY IS, for how they look and for every scene alike: "child", "adult", "ageless" (and an adult), or "" where nothing settles
 // it, and he is asked. In this order:
-//   child     any record that says under 18, a child of his, a card marked so, or one that has no age and says in its own words that they are under 18. Nothing below is even looked at then, whatever else is said of them.
+//   child     any record that says under 18, a child of his, a card marked so, or one that says in its own words that they are under 18, whatever birth date or age stands beside them. Nothing below is even looked at then, whatever else is said of them.
 //   adult     an age of 18 or over on a record; or, where no record has an age, a card marked so (ages.js `grown`).
 //   ageless   an adult by the line above whose card says they are no human being and don't age. Those two facts alone are "", and he is asked.
 export const markOf = (world, name, { date = "", household = normalizeHousehold(world?.household) } = {}) => {
@@ -46,7 +46,7 @@ export const markOf = (world, name, { date = "", household = normalizeHousehold(
   const same = (record) => fold(record?.name) === fold(known) || fold(record?.name) === fold(name);
   const ages = [...household.brides, ...household.girlfriends, ...household.profiles, ...household.lovers, ...household.contacts].filter(same).map((record) => record.age);
   const said = [bySaid(card?.born, date), ...ages.map(byAge)];
-  if (said.includes("under") || card?.grown === "child" || (childByCard(card) && !said.includes("adult")) || !adultByRecords(household, known)) return "child";
+  if (said.includes("under") || childByCard(card) || !adultByRecords(household, known)) return "child";
   const adult = said.includes("adult") || (card?.grown === "adult" && !bornOpen(card.born, date) && !ages.some(ageOpen));
   return !adult ? "" : isAgeless(card) ? "ageless" : "adult";
 };
@@ -54,6 +54,17 @@ export const markOf = (world, name, { date = "", household = normalizeHousehold(
 export const ageSaid = (world, name, options) => ({ child: "under", adult: "adult", ageless: "adult" })[markOf(world, name, options)] || "";
 // Whether anything written down says somebody is under 18 on `date`: her card, or his records of her.
 export const saidUnderAge = (world, name, date = "") => ageSaid(world, name, { date }) === "under";
+// The same asked of many names of one world, each worked out once: for the records and what the AI is told of them (household.js `under`).
+export const underAges = (world, date = "") => {
+  const said = new Map();
+  let household = null;
+  return (name) => {
+    const key = fold(name);
+    if (!key) return false;
+    if (!said.has(key)) said.set(key, ageSaid(world, name, { date, household: household ||= normalizeHousehold(world?.household) }) === "under");
+    return said.get(key);
+  };
+};
 // Whether a child of his is who a card or a name means: by name, by the day they were born where a card has them under another,
 // or by first name and year where a card has no more than the year. (Renamed on a card, or carded under a longer name, a grown
 // child of his was somebody the records had never heard of: the review, 2026-12-24.)
@@ -66,7 +77,7 @@ export const isChild = (child, names, born) => {
   return !(DAY.test(child.born) && DAY.test(born)) && Boolean(child.name) && names.some((name) => first(name) === first(child.name)) && Math.abs(year(child.born) - year(born)) <= 1;
 };
 const DAY = /^-?\d+-\d\d-\d\d$/;
-// His family, never in one (docs/agents/adult-content.md): whoever is of his blood by their card's own word, whatever else the
+// His family, never in one (docs/agents/fate-content.md): whoever is of his blood by their card's own word, whatever else the
 // records say; and one only filed under family, or of it by marriage, unless his records have her as his already. How a card
 // is grouped never keeps him from his own wife, his girlfriend or a lover.
 const isHis = (household, same) => [household.brides, household.girlfriends, household.lovers, household.order, household.mirrors, household.log?.rows].some((records) => list(records).some(same))
@@ -99,7 +110,8 @@ export const sceneGate = (world, names, { date = "", ageOnly = false, family = !
     const age = ageSaid(world, name, { date, household });
     if (family && household.children.some((child) => isChild(child, [known, name], normalizeBorn(card?.born)))) return no(`${known} is your child.`);
     if (family && isFamily(household, card, name, same)) return no(`${known} is family.`);
-    if (age === "under") return no(`${known} is under 18.`);
+    // (Said of its words where nothing else says it, as he may know them to be of somebody else.)
+    if (age === "under") return no(card && card.grown !== "child" && childByCard(card) && bySaid(card.born, date) === "adult" ? `What is written on ${known}'s card says they are under 18.` : `${known} is under 18.`);
     if (!age) needsAge.push(known);
   }
   return { ok: !needsAge.length, problem: needsAge.length ? `How old ${needsAge.length > 1 ? "are" : "is"} ${needsAge.join(" and ")}?` : "", needsAge };

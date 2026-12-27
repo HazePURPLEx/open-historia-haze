@@ -4895,6 +4895,14 @@ const updateScenarioFromBundle = (scenarioId, bundle) => {
   return getScenarioDetails(scenarioId);
 };
 
+// The link of a scenario that ships with the game to its post on our Community
+// page (bundledScenarios.js): what it is now, and a new one, which is no edit.
+// A scenario the player unlinked stays unlinked (hubLinksAfterWrite).
+export const scenarioHubOrigin = (scenarioId) => readScenarioMeta(scenarioId).hubOrigin;
+export const linkScenarioToPost = (scenarioId, hubOrigin) => {
+  writeScenarioMeta(scenarioId, { hubOrigin }, { touch: false });
+};
+
 // A basemap payload as background.json holds it: { dataUrl } for an image,
 // { geojson } for a vector map. Mirrored by the web store.
 const basemapPayloadOf = (payload) => {

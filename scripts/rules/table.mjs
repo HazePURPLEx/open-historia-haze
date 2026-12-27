@@ -1,6 +1,6 @@
 // Which files write what the AI is told, and where each stands in the Guidance column of the Scenario Designer's Rules & AI page:
 // file (under src) | section | heading | only what these write (names of the file's own functions and constants; left out: the rest of the file).
-// The first row that fits wins. A new file that tells the AI anything goes in here: scripts/rules/build.mjs says which ones aren't yet.
+// The first row that fits wins. A new file that tells the AI anything goes in here: node scripts/rules/unlisted.mjs shows what isn't.
 export const FILES = `
 Game/AI/main.jsx|advisor|Several advisors at once|sendAdvisorGroupMessage,compactConversationHistory
 Game/AI/main.jsx|advisor|What goes on his records|RECORD_LINES_FROM_MESSAGE_SYSTEM,proposeRecordsFromMessage
@@ -100,6 +100,69 @@ runtime/statsDoctrine.js|jumpForward|A country's figures
 runtime/i18n.js|simulationRules|Language
 runtime/space/age/factionsTold.js|simulationRules|Space
 runtime/space/age/galaxyAdvisor.js|advisor|Space
+runtime/lust.js|advisor|People in his life|wantsLine
+runtime/workshopRecords.js|advisor|What he owns, his body and his powers|buildsText
+runtime/suits.js|advisor|What he owns, his body and his powers|suitsText
+runtime/identityWomen.js|intimacyRules|His three lives|knownAsText
+runtime/threeFormsRecords.js|intimacyRules|His three lives|SKILL_MEANS
+runtime/taking.js|intimacyRules|What a scene is told|DRUGS
+runtime/privateContinuity.js|intimacyRules|Who she is|privateContext
+runtime/relationshipDecisions.js|intimacyRules|Who she is|relationshipContext
+runtime/restOfNight.js|intimacyRules|After a scene
+runtime/lifeOnMap.js|advisor|What goes on his records|unplacedBlock
+runtime/startForm.js|advisor|What goes on his records|FILED
+runtime/advisorActions.js|advisor|Actions it puts forward|actionDirective
+Game/AI/advisorActionHistory.js|advisor|Actions it puts forward|renderPendingAdvisorActionDrafts
+runtime/governmentFinanceView.js|advisor|A country's figures|governmentFinanceAdvisorContext
+runtime/nationalTreasuryFiscalView.js|advisor|A country's figures|treasuryFiscalContext
+runtime/reportDelivery.js|advisor|What it remembers|describeDocumentsForAdvisor
+runtime/reports.js|advisor|What it remembers|describeReportsForPrompt
+runtime/gmChanges.js|simulationRules|Around the author's rules|renderGmChangeNarration,renderReminders
+runtime/historyTiers.js|eventConsolidator|What is remembered|renderCanonFacts,renderHistoryTiers
+runtime/worldChanges.js|leader|What a leader may know|worldChangesBlock
+runtime/idleConversationContext.js|idleDiplomacy|Notes from other powers|buildIdleConversationBrief
+Game/AI/relatedEvents.js|simulationRules|What it is reminded of
+Game/AI/relatedEventsSearch.js|jumpForward|Looking things up
+Game/AI/politicalWorldLookups.js|jumpForward|Looking things up|POLITICAL_WORLD_LOOKUP_TOOLS,politicalLookupInstruction
+Game/AI/targetDossier.js|leader|What a leader may know|buildTargetLedgerLines
+runtime/institutionLifecycleCore.js|leader|Councils and unions|buildInstitutionLifecycleDecisionContext
+runtime/institutionalAuthority.js|jumpForward|Relations and treaties|buildOpenInstitutionalMandatesBlock
+runtime/agreementEffects.js|leader|Treaties|AGREEMENT_EFFECTS_FORMAT
+runtime/publicCommunications.js|jumpForward|Rostra in a skip|publicStatementContext
+runtime/rostraPeople.js|placeFeed|Rostra|threadPromptLines,rostraPrivatePromptBlock
+runtime/socialManager.js|placeFeed|Rostra|managerRules
+runtime/phoneGroups.js|chatRules|Group chats|groupsThisRound
+runtime/playerGoal.js|simulationRules|Leading a country
+runtime/playerControlGoals.js|simulationRules|Leading a country
+runtime/hisActionLines.js|jumpForward|What his Actions do
+runtime/sinceLastSkip.js|jumpForward|What the last skip did
+runtime/skipForecast.js|jumpForward|What a skip tells|researchForecastText
+runtime/space/age/homecoming.js|jumpForward|Coming home from space|homecomingBlock
+runtime/space/age/spaceLine.js|simulationRules|Space
+runtime/space/age/together.js|chatRules|Texts and calls
+runtime/laterYears.js|simulationRules|Real history
+runtime/laterBritain.js|jumpForward|Elections|britishText
+runtime/politics.js|jumpForward|Elections|describeElectionsDue
+runtime/politicalActorOps.js|jumpForward|Politics|GENERATED_OP_NOTES,POLITICAL_ACTOR_GENERATED_ARG_GUIDANCE
+runtime/territoryBasis.js|jumpForward|Places|TERRITORY_BASIS_DESCRIPTION,TERRITORY_BASIS_DESCRIPTION_SHORT
+runtime/statsBackend.js|jumpForward|A country's figures|statsBackendTurnRule,statsBackendInstruction
+runtime/militaryStanding.js|jumpForward|A country's figures|line,MILITARY_CHANGE_RULE
+runtime/projectFinanceWorld.js|jumpForward|A country's money|projectFinancePrompt
+runtime/ordinaryFiscalEffect.js|jumpForward|A country's money|ordinaryFiscalDirective
+runtime/projectEngine.js|jumpForward|Projects|describeOutcomes,describeProjectStatTargets
+runtime/unitMotion.js|jumpForward|What an army can do|describeTravelPace
+runtime/unitTypes.js|jumpForward|What an army can do|describeUnitTypesForPrompt
+runtime/regionTypes.js|jumpForward|What an army can do|regionTypeRuleText
+runtime/fronts/airStrike.js|jumpForward|Wars|AIR_STRIKES_RULE,airStrikesBlock,airWarLine,describeAirStrike
+runtime/fronts/brief.js|jumpForward|Battlefields
+runtime/peaceTerms.js|jumpForward|Peace and alliances|TERMS_LINE_EXAMPLE,TERMS_FORM,describeReparation
+Game/AI/intervene.js|jumpForward|What the last skip did|describeIntervention
+Game/AI/frontTurn.js|jumpForward|The check after a skip|NOTE_TEXT,checkContests,runTurnFronts
+Game/AI/nativeFrontLedger.js|jumpForward|The check after a skip|describeDroppedFrontOrders
+Game/AI/militaryPosts.js|jumpForward|The check after a skip|describeUndeployedPost
+Game/AI/storyMarch.js|jumpForward|The check after a skip|marchStoryCapturers
+Game/AI/gameplayPrompts.js|descriptionToAction|The GM Console|NATIVE_GAME_MASTER_PROMPT
+Game/AI/promptDedupe.js|simulationRules|How an answer is asked for
 runtime/politicalStructuralPressure.js|jumpForward|Politics
 Game/AI/lifeAdvisor.js|advisor|How it answers
 Game/AI/lifeOrderLevers.js|jumpForward|What his Actions do
@@ -263,8 +326,9 @@ goalProgress|jumpForward|His goal
 gameMaster|descriptionToAction|The GM Console
 `.trim().split("\n").map((row) => { const [task, section, heading] = row.split("|"); return { task, section, heading }; });
 
+// (Sent after his changes are put in, so not on the list: how a provider wants its answer laid out: callAnthropicCompatible, callOpenAIStyleChatCompletions.)
 // What those files say to the player on the screen, or keep for themselves: no rule, and never sent.
-export const NOT_SENT = new Set(`FILED_LATER CUT_SHORT NOT_FILED getGeminiUrl emptyReplyMessage matchServedModel sendCurrentMessage
+export const NOT_SENT = new Set(`callAnthropicCompatible callOpenAIStyleChatCompletions FILED_LATER CUT_SHORT NOT_FILED getGeminiUrl emptyReplyMessage matchServedModel sendCurrentMessage
 reachedHer MOODS UNOPENED NOBODY lawBy eventOf votedOn withPush resultEvent resultsOf VOTES politicalReview WORKS techTold NEW_DOES launchText NEW_NOTE LINE_NOTES
 move firmAsks businessCommand shortOfLine management reviewLine managePeriod marketCommand investmentCommand HITS cameForHim withLawyer tornUp warning freedToday judgedToday standoffsDay DO withThreat
 answered delegateOp missedReport commitmentsReport campaignLoreMarkdown campaignChronicleMarkdown resolveEspionage playersChoice countryChanged withBornTyped withUnitsGone THREATS lineOf stepOn nightEnds toldOf
@@ -272,3 +336,25 @@ resolvePlacements describeUnresolvedTerritory maybeRepairWorldBreadthAfterCurati
 howItGoes stuck warsChanged countryTold airShaped capabilitiesOf unavailableSceneRecap personalLeads movedByTheGame summarizeTerritorialState directGeneratedTerritoryOps salvageDiplomaticLedgerPayload
 nonSovereignPlayerActivityReason eventAgencyAuthorityReason playerSovereignChoiceReason delegatedStructuredSovereignReason screenGeneratedWorldEvents restoreHeldElectionReason judgeSkipHistoryAnswer
 structuredPoliticalImpactCompletenessIssue generatedTransferConflict completeGeneratedElectionAddresses officerSaid creditText gripOf requestTreasuryBudgetAssessment requestTreasuryOpeningAssessment`.split(/\s+/));
+
+// And what is told to the AI by something whose name says otherwise (build.mjs NAMES, NOT_SENT): "file name".
+export const TOLD = new Set(`
+Game/AI/gameplay.js refreshRostraAfterSkip findDates findSomebodyNew generateWarRoomReply runChatActionBatch runPostTurnInstitutionBallots runJumpSegments runSceneReview simulateTimelineJump resolvePlacements airShaped WITHHELD_ROUTE_WORDS runTargetedWorldMotionRepair runWorldBreadthRepair buildTransferFeedback buildProjectFeedback
+Game/AI/main.jsx checkSkipForRecords
+Game/AI/chatActions.js describeChatActionFeedback
+Game/AI/frontPrompt.js NEWS_WORDS VOYAGE_WORDS
+Game/AI/frontTurn.js checkContests runTurnFronts
+Game/AI/nativeTerritoryDirector.js summarizeTerritorialState
+Game/AI/treasuryBudgetAssessment.js requestTreasuryBudgetAssessment
+Game/AI/treasuryOpeningAssessment.js requestTreasuryOpeningAssessment
+runtime/laterYears.js ROWS
+runtime/net/forAi.js countryTold
+runtime/paragonsLedger.js creditText
+runtime/person.js personalLeads movedByTheGame
+runtime/press.js officerSaid
+runtime/restOfNight.js toldOf
+runtime/sceneNight.js toldOf refusedText lineOf
+runtime/ventures.js launchText NEW_NOTE LINE_NOTES
+runtime/warsTold.js howItGoes
+runtime/webTold.js lineOf
+`.trim().split("\n").flatMap((row) => { const [file, ...names] = row.split(" "); return names.map((name) => `${file} ${name}`); }));

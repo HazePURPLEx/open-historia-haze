@@ -1,0 +1,7 @@
+/* What a find is worth today: in the news of a skip, and a line on each page that finds move. */
+.oh-found-now article { margin:0 0 .5rem; }
+.oh-found-now article > button { display:block; text-align:left; }
+.oh-events-workspace .oh-found-now article > .oh-win-quiet:first-child { color:var(--ink); }
+.oh-from-research { color:var(--soft, #b8b2a6); font-size:.92rem; line-height:1.45; margin:0 0 .7rem; }
+.oh-from-research b { color:#f0cd8b; font-weight:700; }
+.oh-found-more { align-items:baseline; display:flex; flex-wrap:wrap; gap:0 .7rem; }

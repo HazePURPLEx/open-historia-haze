@@ -70,7 +70,7 @@ import { PROJECT_EFFECTS_RULE } from "./projectsDirective.js";
 import { withDifficultyPriority } from "../../runtime/difficulty.js";
 import { withGenerationLimits } from "../../runtime/generationLimits.js";
 import { withSceneRules } from "../../runtime/sceneRules.js";
-import { applyRules, rulesOfWorld } from "../../runtime/rules/builtIn.js";
+import { applyRules, applyToLookups, applyToTalk, rulesOfWorld, withRuleChanges } from "../../runtime/rules/builtIn.js";
 import { guardPromptTemplate, normalizePromptPack } from "./gameplayPrompts.js";
 import {
     ADVISOR_ACTION_COMPLETION_MAX_TOKENS,
@@ -188,7 +188,7 @@ import { SETTING_UP, unfinishedBlock } from "../../runtime/settingUp.js";
 import { FILING_CHECKLIST, advisorHouseholdBlock, herRecordBlock, isPrivateChannelChat, keeperBlock, keepsHousehold } from "../../runtime/household.js";
 import { wantsLine } from "../../runtime/lust.js";
 import { channelKindOf, isPersonContact } from "../../runtime/contacts.js";
-import { saidUnderAge } from "../../runtime/sceneGate.js";
+import { saidUnderAge, underAges } from "../../runtime/sceneGate.js";
 import { besideHimText, highText, theirHighText } from "../../runtime/drugs.js";
 import { advisorCharacterBlock, applyCharacterOps, fortuneOf, keepsCharacter, normalizeCharacter, presenceCharacterBlock, readCharacterLines, wornIdentity } from "../../runtime/character.js";
 import { powersLastBlock } from "../../runtime/powersInPlay.js";
@@ -3148,11 +3148,12 @@ export async function callAI(systemPrompt, history, opts = {}) {
     // interactive event): together they decide whether an Agent entry answers
     // the call (providerConfig.js entryServesCall).
     const {
-        languageMode = "ui", logLabel = "", __debug: debugMeta = null, __debugSink: debugSink = null, __metricsSink: metricsSink = null, __pinnedModel: pinnedModel = null, lookups = null,
+        languageMode = "ui", logLabel = "", __debug: debugMeta = null, __debugSink: debugSink = null, __metricsSink: metricsSink = null, __pinnedModel: pinnedModel = null, lookups: lookupsAsked = null,
         requestKind = PLAYER_REQUEST, onRequest: observeRequest = null, spender = "", agentKind = "",
         groupDebug = null,
         ...providerOpts
     } = opts;
+    let lookups = lookupsAsked, ruleChangesHere = [];
     // The difficulty's priority line opens every system prompt the game sends
     // about the player's world (runtime/difficulty.js): a time skip, a leader,
     // the advisor, an interactive event, a director. Here, because every call
@@ -3182,8 +3183,10 @@ export async function callAI(systemPrompt, history, opts = {}) {
             providerOpts.sharedPrefixEnd = Number(providerOpts.sharedPrefixEnd) + lead;
         }
         // And the game's own rules as his scenario has them (runtime/rules/builtIn.js): changed or deleted, last of all. None changed, and nothing here runs.
-        const changes = await rulesOfWorld(world);
+        const changes = ruleChangesHere = await rulesOfWorld(world);
         if (changes.length) {
+            history = applyToTalk(history, changes);
+            lookups = applyToLookups(lookups, changes);
             const his = applyRules({ systemPrompt, staticPrefixEnd: providerOpts.staticPrefixEnd, sharedPrefixEnd: providerOpts.sharedPrefixEnd, tool: providerOpts.tool }, changes);
             systemPrompt = his.systemPrompt;
             for (const key of ["staticPrefixEnd", "sharedPrefixEnd", "tool"]) if (providerOpts[key] != null) providerOpts[key] = his[key];
@@ -3195,7 +3198,7 @@ export async function callAI(systemPrompt, history, opts = {}) {
         : languageMode === "chat" ? chatLanguageDirective()
         : languageDirective();
     if (directive) {
-        systemPrompt = `${systemPrompt}\n\n${directive}`;
+        systemPrompt = `${systemPrompt}\n\n${withRuleChanges(directive, ruleChangesHere)}`;
     }
     // A shared round another player's device pays for (multiplayer/host/
     // settings.js payment "cycle"): each request of the round's skip goes, as
@@ -4291,7 +4294,7 @@ ${recipient.personality ? `Personality and operating principles: ${recipient.per
     // His call to a woman's pussy (runtime/dicksBook.js callOf): the command's own form only. No scene, but the Bedroom
     // goes with its voices, his body and the practices, and the call's own block says how it is played.
     const call = scene ? "" : callOf(currentQuestion);
-    const householdDirective = keepsHousehold(worldData) || personalScreens ? advisorHouseholdBlock(worldData?.household, { date: gameData?.gameDate || "", scene, call: Boolean(call), focus: `${currentQuestion || ""}\n${lastReply}`, circle: worldData?.circle, wants: (name) => wantsLine(worldData, name, { date: gameData?.gameDate || "" }) }) : "";
+    const householdDirective = keepsHousehold(worldData) || personalScreens ? advisorHouseholdBlock(worldData?.household, { date: gameData?.gameDate || "", scene, call: Boolean(call), focus: `${currentQuestion || ""}\n${lastReply}`, circle: worldData?.circle, wants: (name) => wantsLine(worldData, name, { date: gameData?.gameDate || "" }), under: underAges(worldData, gameData?.gameDate || "") }) : "";
     // His affairs, each as it stands, and how a line changes one (runtime/affairs.js); whoever is on his web is told there alone (webTold.js).
     const onWeb = womenOf(worldData).map((one) => one.name);
     const affairsDirective = keepsHousehold(worldData) || personalScreens
@@ -5416,7 +5419,7 @@ export async function proposeRecordsFromMessage({ text = "", question = "", labe
     const playerFortune = fortuneOf(worldData, player);
     const asked = String(question ?? "").trim();
     const blocks = [
-        keepsHousehold(worldData) || isActiveFeatureEnabled("personalScreens") ? advisorHouseholdBlock(worldData?.household, { date: gameData?.gameDate || "", circle: worldData?.circle, scene: false, focus: `${asked}\n${message}`, wants: (name) => wantsLine(worldData, name, { date: gameData?.gameDate || "" }) }) : "",
+        keepsHousehold(worldData) || isActiveFeatureEnabled("personalScreens") ? advisorHouseholdBlock(worldData?.household, { date: gameData?.gameDate || "", circle: worldData?.circle, scene: false, focus: `${asked}\n${message}`, wants: (name) => wantsLine(worldData, name, { date: gameData?.gameDate || "" }), under: underAges(worldData, gameData?.gameDate || "") }) : "",
         keepsCharacter(worldData) || playerFortune !== null || isActiveFeatureEnabled("personalScreens") ? advisorCharacterBlock(worldData?.character, { fortune: playerFortune, player, date: gameData?.gameDate || "", own: hisOwnBusinesses(worldData, player, { date: gameData?.gameDate || "" }).worth }) : "",
         // His affairs and the Warlord's Ledger, with their lines: an affair paused or found out, an enemy made, turf
         // taken, told of and not filed (review, 2026-12-12).
@@ -5777,6 +5780,7 @@ export async function submitAIBatch({ customId, systemPrompt, history, taskKey, 
         staticPrefixEnd = led.staticPrefixEnd;
         const changes = await rulesOfWorld(world);
         if (changes.length) ({ systemPrompt, staticPrefixEnd, tool } = applyRules({ systemPrompt, staticPrefixEnd, tool }, changes));
+        history = applyToTalk(history, changes);
     } catch {
         // Without the save the batch goes out as it was built.
     }

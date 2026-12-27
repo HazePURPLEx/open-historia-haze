@@ -13,7 +13,7 @@ import test from "node:test";
 import { fileURLToPath } from "node:url";
 
 import { buildUpdateChunks } from "../scripts/build-update-chunks.mjs";
-import { planPublish, settledStale } from "../scripts/publish-update-chunks.mjs";
+import { installerHead, planPublish, referencedBy, settledStale } from "../scripts/publish-update-chunks.mjs";
 
 const require = createRequire(import.meta.url);
 const { FORMAT, chunkAssetName, manifestAssetName, readHead, readManifest, sha256 } = require("../electron/payloadChunks.cjs");
@@ -139,6 +139,7 @@ test("pruning alone uploads nothing, and only what is old enough to be sure of c
   const now = Date.parse("2026-10-07T12:00:00Z");
   const born = new Map([[chunk("c"), "2026-10-07T09:30:00Z"], [manifestName("1"), "2026-10-01T00:00:00Z"]]);
   assert.deepEqual(settledStale(plan.stale, born, now), [manifestName("1")]);
+  assert.deepEqual(settledStale(plan.stale, born, now, 60 * 60 * 1000), [chunk("c"), manifestName("1")], "or in however long it is told");
   // And one whose age cannot be read is left where it is.
   assert.deepEqual(settledStale([chunk("c")], new Map(), now), []);
   // With no head to go by, nothing is known to be unneeded.
@@ -150,6 +151,46 @@ test("a release that is nearly full stops the publish instead of failing halfway
   const local = Array.from({ length: 30 }, (unused, index) => `c-${String(index + 5000).padStart(40, "f")}.bin`);
   assert.equal(planPublish({ local, remote }).full, true);
   assert.equal(planPublish({ local: local.slice(0, 5), remote }).full, false);
+});
+
+test("a build whose chunks do not fit sends every app, the ones already installed too, to its installer", async (t) => {
+  const { createPayloadUpdater } = require("../electron/payloadUpdate.cjs");
+  const head = installerHead({ format: FORMAT, build: "200", version: "0.0.200", channel: "stable", platform: "win", manifest: { name: manifestName("1") } });
+  assert.deepEqual(head, { format: "installer", build: "200", version: "0.0.200", channel: "stable", platform: "win" });
+  const ask = (currentBuild) => createPayloadUpdater({
+    feed: "http://localhost/",
+    manifestName: "payload-win.json",
+    payloadDir: tempDir(t),
+    currentRoot: tempDir(t),
+    currentBuild,
+    shell: { electron: "44.1.1", protocol: PROTOCOL },
+    fetchImpl: async () => new Response(JSON.stringify(head)),
+  }).check();
+  assert.equal((await ask("100")).state, "installer");
+  assert.equal((await ask("200")).state, "none", "the app that is on it is left alone");
+});
+
+test("what may come off a release is known from heads that send apps to the installer too", () => {
+  const manifests = { [manifestName("1")]: { chunks: { ["a".repeat(64)]: 5 } } };
+  const byChunks = { format: FORMAT, build: "1", manifest: { name: manifestName("1") } };
+  const byInstaller = installerHead({ build: "2", version: "0.0.2", channel: "test", platform: "win" });
+  const read = (name) => manifests[name];
+  assert.deepEqual([...referencedBy([byChunks, byInstaller], read)], [manifestName("1"), chunk("a")]);
+  // The only head there is: nothing on the release is needed, so it empties and the next build fits.
+  assert.deepEqual([...referencedBy([byInstaller], read)], []);
+  assert.deepEqual(planPublish({ local: [], remote: [chunk("a"), "payload-win.json"], referenced: referencedBy([byInstaller], read) }).stale, [chunk("a")]);
+  // No head, or one that does not say what it needs: nothing is known to be unneeded.
+  assert.equal(referencedBy([], read), null);
+  assert.equal(referencedBy([byChunks, { build: "3" }], read), null);
+});
+
+test("the client's release puts its installers up before the files that announce them", () => {
+  const text = read(".github/workflows/desktop-installer.yml");
+  const files = text.indexOf('gh release upload "$TAG" "${files[@]}" --clobber');
+  const feeds = text.indexOf('gh release upload "$TAG" "${feeds[@]}" --clobber');
+  assert.ok(files > 0 && feeds > files);
+  assert.match(text, /feeds=\(release\/latest\*\.yml\)/);
+  assert.match(text, /feeds\+=\(latest\.json\)/);
 });
 
 test("the app starts at the bootstrap, and the release workflows publish chunks to the release the app reads", () => {

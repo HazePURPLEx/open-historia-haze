@@ -29,6 +29,7 @@ import { monthMove } from "../../runtime/recap.js";
 import { withThe } from "../../runtime/withThe.js";
 import { FacePick, OwnFaceOr } from "./people/FacePhoto.jsx";
 import { OnForm, YourBars } from "./YourBars.jsx";
+import { FromResearch } from "../Space/WorthNow.jsx";
 
 
 // The screen's own classes: its layout, and the narrow one for a phone.
@@ -490,6 +491,7 @@ export const PropertiesTab = ({ sheet, locked, busy, write, fmt, RecordForm, for
         <Figure label="Rent in a year" value={fmt(rentIn)} tone={rentIn ? GREEN : INK} />
         <Figure label="Mortgages a year" value={fmt(mortgages)} tone={mortgages ? RED : INK} />
       </div>
+      <FromResearch of={["rent"]} />
       {behind.map((item) => (
         <div key={item.id} style={{ color: RED, fontSize: "0.9rem", marginBottom: "0.5rem" }}>
           <span data-no-translate>{item.name}</span>: {`${monthsBehind(item)} month${monthsBehind(item) === 1 ? "" : "s"} behind on its mortgage`}

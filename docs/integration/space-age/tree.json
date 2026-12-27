@@ -287,7 +287,7 @@
    "Domes",
    "Orbital Works"
   ],
-  "gives": "A city in orbit round any world, turning so people have their weight.",
+  "gives": "Homes in orbit that turn, so people have their weight. A tenth more people move to your colonies.",
   "moves": "room"
  },
  {
@@ -297,7 +297,7 @@
   "needs": [
    "Long Voyages"
   ],
-  "gives": "Years aboard pass like a night, and nobody grows older on the way.",
+  "gives": "Years aboard pass like a night, with no food to carry. Sending people anywhere costs half.",
   "moves": "voyage"
  },
  {
@@ -561,7 +561,7 @@
   "branch": "Stars",
   "level": 1,
   "needs": [],
-  "gives": "The nearest stars, and which of them have planets.",
+  "gives": "You see how good the worlds of the ten nearest stars are for people, building, ships and energy.",
   "moves": "see"
  },
  {

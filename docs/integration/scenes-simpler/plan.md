@@ -21,7 +21,7 @@ Left is the running game (`try/editor` `958715398`, 1440 by 900); the words on t
 3. **One "End scene".** Play the rest, cancel and back to chat go into More.
 4. **Straight back to the chat.** The result card says what happened in a line or two, and opens to the details that are on the ending page now.
 
-It stays a screen of its own: sex is not played in the Advisor's chat (`docs/agents/adult-content.md`). Scenes already saved must open as before.
+It stays a screen of its own: sex is not played in the Advisor's chat (`docs/agents/fate-content.md`). Scenes already saved must open as before.
 
 **What it needs from the AI.** For the chat to offer a scene by itself, the Advisor has to say so in a record line, never by a search for words in the reply. That is a sentence or two more in its rules. The owner has been told that it adds text, and is to see the exact words and their size before it goes in. Without it, the card can still come up when the player presses "Start a scene".
 

@@ -4,21 +4,22 @@
 import React, { useMemo, useState } from "react";
 import { coloniesOf } from "../../runtime/space/age/colony.js";
 import { fleetAt, fleetsOf, withOrder } from "../../runtime/space/age/fleets.js";
-import { BARS, canGreen, greenOn, withSeaName, WORLD_STAGES } from "../../runtime/space/age/green.js";
+import { asFound, BARS, canGreen, greenOn, withSeaName, WORLD_STAGES } from "../../runtime/space/age/green.js";
+import { leftWith } from "../../runtime/space/age/theirs.js";
 import { placeSaid } from "../../runtime/space/places.js";
 import { barSaid, SEA_NAMES, takesSaid, worksSaid } from "./greenSaid.js";
 import { daySaid } from "./spaceView.js";
 import "./green.css";
 
 export function GreenCard({ place, world, player, when, said, go, map, onTree }) {
-  const { date } = when, now = useMemo(() => greenOn(world, place, date), [world, place, date]), [name, setName] = useState(null), { ground, builders } = now.works, here = coloniesOf(world, date).filter((one) => one.place === place), at = WORLD_STAGES.indexOf(now.stage), moving = now.pace.some(Boolean), write = (change, done) => void said.write(change, done);
+  const { date } = when, now = useMemo(() => greenOn(world, place, date), [world, place, date]), [name, setName] = useState(null), { ground, builders } = now.works, here = coloniesOf(world, date).filter((one) => one.place === place && !leftWith(world, one.id)), at = WORLD_STAGES.indexOf(now.stage), moving = now.pace.some(Boolean), write = (change, done) => void said.write(change, done);
   // Fleets of his with Builders in them that do something else.
   const free = fleetsOf(world).filter((one) => one.ships.builder && !(one.order?.do === "green" && one.order.to === place)), sent = fleetsOf(world).filter((one) => one.ships.builder && one.order?.do === "green" && one.order.to === place && fleetAt(world, one.id, date)?.state !== "port");
   const lifts = now.first.rain || at >= 2, names = SEA_NAMES[place] || [];
   return <>
     <article className="oh-green">
       <small>Making it green</small>
-      <h3>{now.stage.name}</h3>
+      <h3>{stageSaid(place, now.stage)}</h3>
       {now.stage.gives && <p>{now.stage.gives}</p>}
       {now.lacks.world && now.next && <p className="oh-green-shut">Nothing can be done with {placeSaid(place)} until you find {now.lacks.world}. <button type="button" className="oh-win-quiet" onClick={() => onTree(now.lacks.world)}>See it</button></p>}
       <ul className="oh-green-bars">{BARS.map(([key, label], n) => { const { text, tech } = barSaid(now, n); return <li key={key} data-bar={key}>
@@ -35,7 +36,7 @@ export function GreenCard({ place, world, player, when, said, go, map, onTree })
       <p>{worksSaid(ground, builders)}{sent.length > 0 && ` ${sent.length === 1 ? "One fleet is" : `${sent.length} fleets are`} on the way.`}</p>
       {free.map((one) => <button type="button" className="oh-win-row" key={one.id} disabled={said.busy} onClick={() => write((was) => withOrder(was, player, one.id, { do: "green", to: place }, when))}><span>Send <span data-no-translate="">{one.name}</span></span><em>{one.ships.builder === 1 ? "1 Builder" : `${one.ships.builder} Builders`}</em></button>)}
       {here.map((one) => <button type="button" className="oh-win-row" key={one.id} onClick={() => go({ colony: one.id, pick: "air" })}><span>Build Air works in <span data-no-translate="">{one.name}</span></span></button>)}
-      {!free.length && !sent.length && <button type="button" className="oh-win-row" onClick={() => go({ page: "fleets" })}><span>Build a fleet of Builders</span></button>}
+      {!free.length && !sent.length && <button type="button" className="oh-win-row" onClick={() => go({ page: "fleets", pick: "yard:builder" })}><span>Build a fleet of Builders</span></button>}
       <p className="oh-space-under">Four times as many go twice as fast.</p>
     </article>}
     {lifts && <article>
@@ -48,13 +49,15 @@ export function GreenCard({ place, world, player, when, said, go, map, onTree })
     {said.error && <p role="alert" className="oh-space-no">{said.error}</p>}
   </>;
 }
+// How far it has come. (A world that was found with a thick sky never had thin air: that is only for those he gave some.)
+const stageSaid = (place, stage) => (stage.key === "thin" && asFound(place)[0] >= 60 ? "Thick air, and nothing else yet" : stage.name);
 // The few words of it, and all of it once he asks (`first`: at once). The map draws the world: `map.again` plays it from the day it was found, `map.playing` while that goes on.
 export function GreenHere({ first = false, ...more }) {
   const { place, world, when } = more, [open, setOpen] = useState(first), now = useMemo(() => greenOn(world, place, when.date), [world, place, when.date]), takes = takesSaid(now);
   if (!canGreen(place, world)) return <article className="oh-green"><small>Making it green</small><p>This world can&apos;t be made green: that takes one with soil, or a thick sky. Its ground stays as rich as you found it.</p></article>;
   if (open) return <><GreenCard {...more} /><button type="button" className="oh-win-quiet" onClick={() => setOpen(false)}>Show less of it</button></>;
   return <article className="oh-green">
-    <small>Making it green</small><h3>{now.stage.name}</h3>
+    <small>Making it green</small><h3>{stageSaid(place, now.stage)}</h3>
     <div className="oh-green-small" aria-hidden="true">{BARS.map(([key, label], n) => <span key={key} data-bar={key}><em>{label}</em><i className="oh-green-bar"><i style={{ width: `${now.bars[n]}%` }} /></i></span>)}</div>
     {now.next && now.on ? <p>{now.next.name}, on <span data-no-translate="">{daySaid(now.on)}</span></p> : takes && <p>{takes}</p>}
     <button type="button" className="oh-space-go" data-quiet={now.pace.some(Boolean) ? undefined : ""} onClick={() => setOpen(true)}>What it takes</button>

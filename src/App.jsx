@@ -2,35 +2,9 @@
 import { Component, lazy, Suspense, useCallback, useEffect, useRef, useState } from "react";
 import UI from "./Game/GameUI/main.jsx";
 import { useDiscordPresence } from "./runtime/discordPresence.js";
-import { enterActiveGameFromOutside } from "./Game/GameUI/libraryBar.jsx";
 
 // Lazy so OpenLayers is only fetched when the editor is actually opened.
 const MapEditor = lazy(() => import("./Editor/MapEditor.jsx"));
-// Something of the space age to try by itself, by its name in the address (docs/integration/space-age/build.md, 16).
-const SPACE_TRIALS = { ground: lazy(() => import("./Game/Space/GroundTrial.jsx")) };
-// A shared game's lobby and round bar (multiplayer/): outside the game's UI, so
-// it survives the UI remounting when the page switches to the shared game.
-const SharedGameOverlay = lazy(() => import("./multiplayer/ui/SharedGameOverlay.jsx"));
-const DiscordInvites = lazy(() => import("./multiplayer/ui/DiscordInvites.jsx"));
-// A tab that hosted a shared game before it reloaded goes back to it as the
-// host's screen (multiplayer/client/sharedGame.js resumeHosting). Desktop only:
-// nowhere else hosts, and the module is fetched only where one was hosted.
-const resumeHostingIfAny = () => {
-  try {
-    if (!sessionStorage.getItem("oh:mp:hosting")) return;
-  } catch {
-    return;
-  }
-  // Back in the game too, as hosting from the Lobbies tab goes into it: the
-  // round bar is drawn over the game, not the menu.
-  void import("./multiplayer/client/sharedGame.js")
-    .then((shared) => shared.resumeHosting())
-    .then((back) => {
-      if (back) enterActiveGameFromOutside();
-    })
-    .catch(() => {});
-};
-resumeHostingIfAny();
 // Lazy too: the map and MapLibre with it (over 1 MB) are fetched and parsed
 // only when a game is opened (runtime/gameEntry.js), never for the main menu,
 // and the editor never loads them. Nothing outside Game/Map imports maplibre-gl.
@@ -338,7 +312,6 @@ function StandaloneMapEditor() {
 
 // Standalone modes are isolated behind URL flags so the real game is untouched:
 //   ?editor=1  -> the OpenLayers map editor (author custom maps)
-//   ?spaceTrial=ground  -> the ground of a colony in 3D, with a made-up city
 // Flags are read once at render time, so hook order stays consistent.
 function App() {
   const params =
@@ -347,11 +320,6 @@ function App() {
       : new URLSearchParams();
   if (params.has("editor")) {
     return <StandaloneMapEditor />;
-  }
-  const trial = params.get("spaceTrial");
-  if (trial && Object.hasOwn(SPACE_TRIALS, trial)) {
-    const Trial = SPACE_TRIALS[trial];
-    return <Suspense fallback={null}><Trial /></Suspense>;
   }
   // Wrap the game view (not the editor route, which has its own Suspense fallback)
   // so a render/lifecycle throw in the map, UI or panels shows a recoverable Reload
@@ -363,10 +331,6 @@ function App() {
       <ErrorBoundary>
         <GameApp />
       </ErrorBoundary>
-      <Suspense fallback={null}>
-        <SharedGameOverlay />
-        <DiscordInvites />
-      </Suspense>
     </>
   );
 }

@@ -30,7 +30,8 @@ import COLOURS_FIRST from "./colours.json";
 import { openSpace } from "../Space/openSpace.js";
 import { warmSpace } from "../Space/SpaceHost.jsx";
 import { createFlatMap, scaleAsGlobe } from "./flatMap.js";
-import { latOf, lngOf, placeOf, scaleOfZoom } from "./geometry.js";
+import { latOf, lngOf, placeOf, scaleOfZoom, WORLD_KM, wrapped } from "./geometry.js";
+import { nearTo } from "./round.js";
 import { holesOf } from "./marks.js";
 import { HereBox, LifeHere, NotPlaced, openLife } from "./LifeHere.jsx";
 import { lifeOn } from "./lifeMarks.js";
@@ -63,6 +64,7 @@ import { FromAbove } from "./FromAbove.jsx";
 import { FleetsOver } from "../Space/FleetsOver.jsx";
 import { OrbitsOver } from "../Space/OrbitsOver.jsx";
 import { WarBox } from "./WarBox.jsx";
+import { useAsLastSeen } from "../Map/unhurried.js";
 import { cityById, cityIn } from "../../runtime/turf/areas.js";
 import { cityGround, gangsOf } from "../../runtime/turf/ground.js";
 import { AreaPart } from "../GameUI/power/AreaPart.jsx";
@@ -94,7 +96,7 @@ const playerOf = (game) => String(game?.country ?? ""), roundOf = (game) => Numb
 export function PoliticalMap({ shapes, game = "", net = false, covered = false, drawer = 0, events = false }) {
   // (The map follows a moment after what he pressed: working it all out holds the page a tenth of a second in a long game, and the page he pressed on
   // is drawn first. What he can press on its cards has the world as it is now.)
-  const worldNow = useRuntimeState("world", (value) => value), world = useDeferredValue(worldNow), phone = useIsMobile(), onBar = useMemo(() => usesPhoneForChats(world), [world]);
+  const worldNow = useRuntimeState("world", (value) => value), world = useDeferredValue(useAsLastSeen(worldNow)), phone = useIsMobile(), onBar = useMemo(() => usesPhoneForChats(world), [world]);
   const isAtlas = useMapSettingValue(MAP_SETTING_KEYS.mapMode, "political") === "world";
   const canvas = useRef(null), men = useRef(null), sky = useRef(null), over = useRef(null), map = useRef(null), top = useRef(null), card = useRef(null), bar = useRef(null), zoom = useRef(null);
   // Where he left it (whereLeft.js): what is open, and what the map shows.
@@ -103,7 +105,7 @@ export function PoliticalMap({ shapes, game = "", net = false, covered = false, 
   const names = polityDisplayName;
   useEffect(() => { ensurePolityNames(); return subscribePolityNames(() => { renamed((turn) => turn + 1); map.current?.draw(); }); }, []);
 
-  const dateNow = useRuntimeState("game", dateOf) || "", date = useDeferredValue(dateNow), find = useSyncExternalStore(subscribePlaceFinder, getPlaceFinder, getPlaceFinder);
+  const dateNow = useRuntimeState("game", dateOf) || "", date = useDeferredValue(useAsLastSeen(dateNow)), find = useSyncExternalStore(subscribePlaceFinder, getPlaceFinder, getPlaceFinder);
   const provinces = useMemo(() => (world ? provincesOf(world) : []), [world]);
   // The countries that are his to run.
   const player = useRuntimeState("game", playerOf) || "", round = useRuntimeState("game", roundOf) || 0, led = useMemo(() => (world && player ? countriesHeLeads(world, player) : []), [world, player]);
@@ -269,7 +271,7 @@ export function PoliticalMap({ shapes, game = "", net = false, covered = false, 
     const flown = strikes.map((strike, n) => ({ ...strike, id: strike.id || `film-${day.date}-${n}` })).filter((strike) => at(strike.from) && at(strike.to));
     if (flown.length) over.current?.play(flown.slice(0, 3), (strike) => ({ from: at(strike.from), to: at(strike.to, true) }));
   }, [day, strikes, playing, model]);
-  useEffect(() => onStrikeFlat({ play: (list, endsOf) => over.current?.play(list, endsOf) ?? null, point: ([lng, lat]) => { const view = map.current?.view; if (!view) return undefined; const [x, y] = placeOf(lng, lat); return { x: view.width / 2 + (x - view.x) * view.k, y: view.height / 2 + (y - view.y) * view.k }; } }), []);
+  useEffect(() => onStrikeFlat({ play: (list, endsOf) => over.current?.play(list, endsOf) ?? null, point: ([lng, lat]) => { const view = map.current?.view; if (!view) return undefined; const [x, y] = placeOf(lng, lat); return { x: view.width / 2 + (nearTo(x, view.x) - view.x) * view.k, y: view.height / 2 + (y - view.y) * view.k }; } }), []);
   // Each region lights as it comes in.
   const latest = night?.length && playing ? night[night.length - 1].id : "";
   useEffect(() => { if (latest) map.current?.pulse([latest]); }, [latest]);
@@ -330,7 +332,7 @@ export function PoliticalMap({ shapes, game = "", net = false, covered = false, 
       if (put(how.at)) return;
       if (onNet()) {
         if (!wants.current) { if (province?.holder) enter(province.holder); return; }
-        const town = townPressed(model, townList(), ...how.at, TOWN_PX / map.current.view.k);
+        const town = townPressed(model, townList(), wrapped(how.at[0]), how.at[1], TOWN_PX / map.current.view.k);
         if (town) placed(town);
         return;
       }
@@ -364,7 +366,7 @@ export function PoliticalMap({ shapes, game = "", net = false, covered = false, 
   useEffect(() => onFlyFlat(({ lng, lat, zoom, bounds, open, province: id }) => {
     if (!map.current) return false;
     if (id) { const one = model.province.get(id); if (!one?.holder) return false; map.current.open(one.shape.box); if (!onNet()) choose({ land: one.holder, pick: id }, { direct: true }); return true; }
-    if (bounds) { const [[west, south], [east, north]] = bounds, a = placeOf(west, north), b = placeOf(east, south); map.current.flyTo([a[0], a[1], b[0], b[1]], 0.85, scaleOfZoom(6.5)); return true; }
+    if (bounds) { const [[west, south], [east, north]] = bounds, a = placeOf(west, north), b = placeOf(east, south); map.current.flyTo([a[0], a[1], b[0] < a[0] ? b[0] + WORLD_KM : b[0], b[1]], 0.85, scaleOfZoom(6.5)); return true; }
     const at = placeOf(lng, lat);
     map.current.flyToPlace(at, scaleOfZoom(zoom ?? 5));
     // A place he looked up opens the province it is in. (On the Net he is only taken there.)

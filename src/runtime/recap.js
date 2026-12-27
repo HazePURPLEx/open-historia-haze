@@ -49,8 +49,9 @@ const moneyIn = (ledger, others) => ledger
   .filter((line) => line.amount)
   // (One thing paid partly from his bank and partly in cash is one line here.)
   .reduce((rows, line) => { const same = rows.find((row) => row.text === line.text && row.date === line.date); if (same) same.amount = Math.round((same.amount + line.amount) * 100) / 100; else rows.push(line); return rows; }, []);
-// The six largest, and what the others come to.
-const largestOf = (lines) => {
+// The six largest, and what the others come to. (What is paid by the month, a great work's building among it, is one row however many months went by.)
+const largestOf = (each) => {
+  const lines = [...each.reduce((rows, line) => { const key = `${Math.sign(line.amount)} ${line.text}`, had = rows.get(key); return rows.set(key, had ? { ...line, amount: Math.round((had.amount + line.amount) * 100) / 100 } : line); }, new Map()).values()];
   const largest = [...lines].sort((a, b) => Math.abs(b.amount) - Math.abs(a.amount)), rest = largest.slice(6);
   return { lines: largest.slice(0, 6), ...(rest.length ? { more: { count: rest.length, amount: Math.round(rest.reduce((sum, line) => sum + line.amount, 0) * 100) / 100 } } : {}) };
 };

@@ -81,7 +81,7 @@ import { splitScenarioBundleImage, unresolvedBundleBackground } from "../../runt
 import { noteMissingBasemapTried, retryMissingBasemap } from "../../runtime/missingBasemap.js";
 import { zipBundle, looksLikeZip } from "../../runtime/bundleZip.js";
 import { SCENARIO_LICENSE_FILE, SCENARIO_LICENSE_TEXT } from "../../runtime/scenarioLicense.js";
-import { formatGameDateShort } from "../../runtime/gameDates.js";
+import { formatGameDateReadable, formatGameDateShort } from "../../runtime/gameDates.js";
 import { getStoredLanguage } from "../../runtime/i18n.js";
 import { ECONOMIC_DISPLAY_CURRENCIES, normalizeEconomicDisplayCurrency } from "../../runtime/economicDisplayCurrency.js";
 import { splitBundleFiles } from "../../runtime/bundleFiles.js";
@@ -102,6 +102,8 @@ import { saveBlobToDisk } from "../../runtime/saveFile.js";
 import { acceptFor } from "../../runtime/fileAccept.js";
 import { playerCountryAfterSave, scenarioAfterWorkshopRenames } from "../../Editor/playerCountryAfterSave.js";
 import { warGeographyOf, warGeographyWorldPatch } from "../../Editor/warGeographyDoc.js";
+import { ORIGINAL_GAME_URL } from "../../runtime/communityLinks.js";
+import { titleWithoutVersion } from "../../runtime/scenarioTitle.js";
 import { downloadHubScenario, fetchHubPosts, fetchPostComments, hubUpdateReason, readScenarioBundleBytes, refreshPublishedRecord } from "../../runtime/hubPosts.js";
 import { isBlockedContributor, missingBasemapOfBundle, scenarioCopyOfHubFile, withContributorBlocked } from "../../../server/hubProvenance.js";
 import { isCommunityPost } from "../../../server/ourCommunity.js";
@@ -115,16 +117,13 @@ import {
   SuggestionsBanner,
   openSuggestionsOf,
 } from "./ScenarioSuggestions.jsx";
-import { CommunitySkeleton, LobbiesSkeleton, MenuCardSkeletons } from "./menuSkeleton.jsx";
+import { CommunitySkeleton, MenuCardSkeletons } from "./menuSkeleton.jsx";
 import { gameCardActions } from "./gameCardMenu.js";
 
 // Lazy so OpenLayers only loads when the in-game map editor is opened.
 const MapEditor = lazy(() => import("../../Editor/MapEditor.jsx"));
 // Lazy so the GitHub-backed Community tab costs nothing until opened.
 const CommunityPanel = lazy(() => import("./communityHub.jsx"));
-// Lobbies: join a private one by invite code, host one, and the public list
-// (multiplayer/).
-const LobbiesTab = lazy(() => import("../../multiplayer/ui/LobbiesTab.jsx"));
 // Every update to the game, on a timeline: opened from the menu's mark.
 const UpdateHistory = lazy(() => import("./updates/UpdateHistory.jsx"));
 // Lazy so OpenLayers only loads when the country picker map is opened.
@@ -152,12 +151,6 @@ const gameShelfMemory = { search: "", sort: "recent", view: "active" };
 let _openLibraryTab = null;
 export const openLibraryTab = (tab) => {
   _openLibraryTab?.(tab);
-};
-// And lets them close it onto the game, as joining a shared game from the
-// Lobbies tab does (multiplayer/ui/DiscordInvites.jsx).
-let _enterActiveGame = null;
-export const enterActiveGameFromOutside = () => {
-  _enterActiveGame?.();
 };
 
 // Whether the main menu is showing. Lives at module scope because the whole UI
@@ -308,15 +301,6 @@ const ButtonIcon = ({ kind, size = 15, strokeWidth = 1.9 }) => {
           <path d="m9 7 8 5-8 5z" fill="currentColor" stroke="none" />
         </svg>
       );
-    case "host":
-      return (
-        <svg aria-hidden="true" {...common}>
-          <circle cx="9" cy="8" r="3.2" />
-          <path d="M3.5 19c.6-3.1 2.8-5 5.5-5s4.9 1.9 5.5 5" />
-          <path d="M16 5.2a3 3 0 0 1 0 5.6" />
-          <path d="M17.5 14.3c1.7.6 2.8 2.3 3 4.7" />
-        </svg>
-      );
     case "archive":
       return (
         <svg aria-hidden="true" {...common}>
@@ -387,15 +371,6 @@ const ButtonIcon = ({ kind, size = 15, strokeWidth = 1.9 }) => {
           <path d="M12 3.5c2.3 2.3 3.5 5.2 3.5 8.5s-1.2 6.2-3.5 8.5c-2.3-2.3-3.5-5.2-3.5-8.5s1.2-6.2 3.5-8.5z" />
         </svg>
       );
-    case "lobbies":
-      return (
-        <svg aria-hidden="true" {...common}>
-          <circle cx="8.5" cy="8.5" r="3" />
-          <circle cx="16.5" cy="9.5" r="2.4" />
-          <path d="M3 19c.5-3 2.6-4.8 5.5-4.8s5 1.8 5.5 4.8" />
-          <path d="M14.8 14.6c.5-.2 1.1-.3 1.7-.3 2.3 0 4 1.5 4.5 4.2" />
-        </svg>
-      );
     default:
       return null;
   }
@@ -408,7 +383,6 @@ const MENU_TABS = Object.freeze([
   Object.freeze({ id: "games", label: "Games" }),
   Object.freeze({ id: "scenarios", label: "Scenarios" }),
   Object.freeze({ id: "community", label: "Community" }),
-  Object.freeze({ id: "lobbies", label: "Lobbies" }),
 ]);
 const MENU_RAIL_WIDTH = "10.5rem";
 const MENU_RAIL_ICON = 17;
@@ -462,17 +436,18 @@ const MenuRail = ({ activeTab, onTab, onOpenSettings, onOpenHistory, onOpenDebug
       aria-label="Update history"
       className="oh-tap oh-menu-rail-brand"
       onClick={onOpenHistory}
-      title="Update history: every update to Open Historia"
+      title="Update history: every update to Fate"
       type="button"
     >
       <div className="oh-menu-rail-mark">
         <img alt="" src="/logo.png" />
       </div>
       <div className="oh-menu-rail-name">
-        Open Historia
+        Fate
       </div>
     </button>
     <div className="oh-menu-rail-divider" />
+    <div className="oh-menu-rail-space" />
     <div className="oh-menu-rail-pages">
       {MENU_TABS.map((tab) => (
         <button
@@ -487,6 +462,10 @@ const MenuRail = ({ activeTab, onTab, onOpenSettings, onOpenHistory, onOpenDebug
           <span>{tab.label}</span>
         </button>
       ))}
+    </div>
+    {/* The credit the original game's developer asked for with the new name (HazePURPLEx, 2026-12-27). */}
+    <div className="oh-menu-rail-space">
+      <a className="oh-menu-rail-credit" href={ORIGINAL_GAME_URL} rel="noopener noreferrer" target="_blank">Based on Open Historia</a>
     </div>
     <div className="oh-menu-rail-divider" />
     {typeof onOpenDebugConsole === "function" && (
@@ -1000,8 +979,8 @@ const PromptSectionEditor = ({
 // A copy with an old link was downloaded from its post's own attachment, before
 // the hub checked the files it gives out; the game no longer downloads those,
 // so its card says so in the open, not only in a tooltip.
-const UPDATE_NEWER_TITLE = "A newer version of this scenario is on the community hub. Updating replaces this copy (existing games keep working).";
-const UPDATE_UNCHECKED_NOTE = "This copy was downloaded before the community hub started checking its files. Update it to get the checked copy.";
+const UPDATE_NEWER_TITLE = "A newer version of this scenario is on the Community page. Updating replaces this copy (existing games keep working).";
+const UPDATE_UNCHECKED_NOTE = "This copy was downloaded before the Community page started checking its files. Update it to get the checked copy.";
 
 // `updateReason` is why the copy should take its post's file again, or null.
 // For a copy as it was downloaded, Update takes New Game's place, as it always
@@ -1078,7 +1057,7 @@ const ScenarioCard = ({ onClone, onEdit, onPlay, onSelect, onUpdate, scenario, s
 // player came to press; the other three are occasional, and none of them is
 // destructive, which is why Archive stays out here on its own.
 // Leaving the shared game a guest's stand-in card stands for, from the menu:
-// as its own Leave does (multiplayer/ui/SharedGameOverlay.jsx), every cache
+// as its own Leave does (multiplayer/client/sharedGame.js), every cache
 // back to this device's own game. Loaded only when pressed; the card is listed
 // only while a shared game is open, its code loaded already.
 const leaveSharedGameFromCard = async () => {
@@ -2091,8 +2070,6 @@ const LibraryTopBar = ({ onOpenSettings, settingsOpen, onOpenDebugConsole, debug
   const [scenarioSearch, setScenarioSearch] = useState("");
   const [scenarioSort, setScenarioSort] = useState("recent");
   const [scenarioView, setScenarioView] = useState("all");
-  // The Lobbies tab's host settings, opened by its "Host a lobby" action.
-  const [lobbyHosting, setLobbyHosting] = useState(false);
   const [menuOpen, setMenuOpenState] = useState(menuOpenDefault);
   // Whether the player has opened a game since the page started
   // (runtime/gameEntry.js). Until then the library's active game is only the
@@ -2133,9 +2110,8 @@ const LibraryTopBar = ({ onOpenSettings, settingsOpen, onOpenDebugConsole, debug
     refreshLibraryCatalog({ force: true }).catch(() => {});
   };
   // The menu closes over the game that is ALREADY the active one, with the
-  // library opening nothing: hosting a lobby (the game the player has is the
-  // lobby) and joining one (the host's game is shown in a stand-in that is
-  // activated later, when the host has answered). At startup that game is not
+  // library opening nothing: a phone's Back, over the game the menu was opened
+  // from. At startup that game is not
   // loaded (runtime/gameEntry.js), and nothing else here would load it: every
   // other way out of the menu goes through activateGame or
   // createGame({ setActive }), which enter the game they open.
@@ -2143,7 +2119,6 @@ const LibraryTopBar = ({ onOpenSettings, settingsOpen, onOpenDebugConsole, debug
     enterGame();
     setMenuOpen(false);
   };
-  _enterActiveGame = enterActiveGame;
   // Bridge for outside callers: open the main menu on a library tab.
   _openLibraryTab = (tab) => {
     setActiveTab(tab);
@@ -2685,7 +2660,7 @@ const LibraryTopBar = ({ onOpenSettings, settingsOpen, onOpenDebugConsole, debug
     try {
       // The checked copy of the post's file, stamped with the link to renew:
       // the post, its file, and the release copy that was downloaded.
-      const bundle = await downloadHubScenario({ postId: post.id, bundleUrl: post.bundleUrl, title: post.title, author: post.author, flatMap: post.flatMap, update: true });
+      const bundle = await downloadHubScenario({ postId: post.id, bundleUrl: post.bundleUrl, title: post.title, author: post.author, flatMap: post.flatMap, fileAt: post.updatedAt, update: true });
       // Noted before the Update: it refreshes the library, and when a game on
       // this scenario is running its effect would otherwise download the
       // basemap that just failed again at once.
@@ -2821,7 +2796,7 @@ const LibraryTopBar = ({ onOpenSettings, settingsOpen, onOpenDebugConsole, debug
   };
 
   const handleForgetPost = async (scenario) => {
-    if (!window.confirm("Stop looking for suggested changes on your post? The post stays on the hub, but this cannot be undone: it can never be linked to this scenario again. Publishing the scenario again makes a new post.")) return;
+    if (!window.confirm("Stop looking for suggested changes on your post? The post stays on the Community page, but this cannot be undone: it can never be linked to this scenario again. Publishing the scenario again makes a new post.")) return;
     setCommunityBusy(true);
     try {
       adoptScenarioSummary(await saveScenario(scenario.id, { hubPublished: null }));
@@ -2840,7 +2815,7 @@ const LibraryTopBar = ({ onOpenSettings, settingsOpen, onOpenDebugConsole, debug
       const published = await refreshSuggestionsFor(scenario, { force: true });
       const waiting = openSuggestionsOf({ ...scenario, hubPublished: published }).length;
       setCommunityNote(!published?.postIds?.length
-        ? "Your post is not on the hub yet. Once you have posted it, the game finds it by itself."
+        ? "Your post is not on the Community page yet. Once you have posted it, the game finds it by itself."
         : waiting === 1 ? "1 suggestion waiting." : waiting ? `${waiting} suggestions waiting.` : "Checked just now: no suggested changes waiting.");
     } catch (nextError) {
       setCommunityNote(nextError.message);
@@ -3518,13 +3493,13 @@ const LibraryTopBar = ({ onOpenSettings, settingsOpen, onOpenDebugConsole, debug
   const activeCountryName = useCountryDisplayName(activeGame?.country || "", { wait: !gameEntered });
   // The day it is in the open game itself: the library's own is the day the game was opened on (BUGS.md B-22).
   const liveDate = useRuntimeState("game", selectGameDate);
-  const summaryText = useMemo(() => {
-    if (activeGame) {
-      return `${activeGame.name} / ${activeCountryName || "No country"} / ${liveDate || activeGame.currentDate || "No date"}`;
-    }
-
-    return "No active game";
-  }, [activeGame, activeCountryName, liveDate]);
+  // The scenario on top, and who he is and the day under it ("yes" to the shorter bar, HazePURPLEx, 2026-12-27).
+  const barScenario = activeGame ? scenarios.find((entry) => entry.id === activeGame.scenarioId) : null;
+  const barTitle = titleWithoutVersion(barScenario?.name || activeGame?.scenarioName || activeGame?.name || "") || "Fate";
+  const barDate = liveDate || activeGame?.currentDate || "";
+  const barLine = activeGame
+    ? [activeCountryName, formatGameDateReadable(barDate) || barDate].filter(Boolean).join(" · ")
+    : "No active game";
 
   const isMobile = useIsMobile();
   const touch = useTouchPrimary();
@@ -4313,10 +4288,8 @@ const LibraryTopBar = ({ onOpenSettings, settingsOpen, onOpenDebugConsole, debug
     : null;
 
   // The open tab's own actions: in the bar on a desktop, heading the page on a
-  // phone. The Community tab brings its own; the Lobbies tab's is hosting one.
-  const tabActions = activeTab === "community" ? [] : activeTab === "lobbies" ? [
-    { icon: "host", label: "Host a lobby", run: () => setLobbyHosting(true) },
-  ] : [
+  // phone. The Community tab brings its own.
+  const tabActions = activeTab === "community" ? [] : [
     { icon: "refresh", label: "Refresh", run: () => { refreshTrash(); refreshLibraryCatalog({ force: true }).catch(() => {}); } },
     activeTab === "scenarios"
       ? { icon: "import", label: "Import Scenario", phoneLabel: "Import Scenario", run: () => importScenarioInputRef.current?.click() }
@@ -4363,10 +4336,10 @@ const LibraryTopBar = ({ onOpenSettings, settingsOpen, onOpenDebugConsole, debug
               padding: "0 0.75rem",
             }}
           >
-            <img alt="Open Historia" src="/logo.png" style={{ borderRadius: "7px", flexShrink: 0, height: "1.85rem", width: "1.85rem" }} />
+            <img alt="Fate" src="/logo.png" style={{ borderRadius: "7px", flexShrink: 0, height: "1.85rem", width: "1.85rem" }} />
             <div style={{ minWidth: 0, lineHeight: 1.15 }}>
-              <div style={{ color: "rgba(255,255,255,0.94)", fontSize: "0.72rem", fontWeight: 850 }}>Open Historia</div>
-              <div style={{ color: "rgba(226,226,229,0.42)", fontSize: "0.6rem", marginTop: "0.12rem", overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" }}>{summaryText}</div>
+              <div data-no-translate style={{ color: "rgba(255,255,255,0.94)", fontSize: "0.72rem", fontWeight: 850, overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" }} title={barTitle}>{barTitle}</div>
+              <div style={{ color: "rgba(226,226,229,0.42)", fontSize: "0.6rem", marginTop: "0.12rem", overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" }}>{barLine}</div>
             </div>
           </div>
           <button
@@ -4784,7 +4757,7 @@ const LibraryTopBar = ({ onOpenSettings, settingsOpen, onOpenDebugConsole, debug
                 </strong>
                 , which isn't in your library — so there is no map to open it on.
                 {pending.importedScenarioOrigin
-                  ? " It's on the community hub, so it can be fetched now."
+                  ? " It's on the Community page, so it can be fetched now."
                   : " Ask whoever sent you the game for the scenario file, then import it from the Scenarios tab."}
               </div>
               {/* Why Import & play did not work. Said here because no editor is
@@ -4820,7 +4793,7 @@ const LibraryTopBar = ({ onOpenSettings, settingsOpen, onOpenDebugConsole, debug
                   style={touchFit({ ...themeButtonStyle, minHeight: "2.6rem" }, touch)}
                   type="button"
                 >
-                  {pending.importedScenarioOrigin ? "Browse the community hub" : "Go to scenarios"}
+                  {pending.importedScenarioOrigin ? "Browse the Community page" : "Go to scenarios"}
                 </button>
                 <button
                   className="oh-tap-row"
@@ -4900,7 +4873,7 @@ const LibraryTopBar = ({ onOpenSettings, settingsOpen, onOpenDebugConsole, debug
                 {pending.scenario.name}
               </div>
               <div style={{ color: "rgba(255,255,255,0.62)", fontSize: "0.82rem", lineHeight: 1.5, margin: "0.5rem 0 1rem" }}>
-                You have changed this scenario since you downloaded it. Updating replaces it with the community hub's checked file, so your changes to it will be lost. To keep them, clone the scenario first. Games already started on it keep working.
+                You have changed this scenario since you downloaded it. Updating replaces it with the Community page's checked file, so your changes to it will be lost. To keep them, clone the scenario first. Games already started on it keep working.
               </div>
               <div style={{ display: "flex", flexDirection: "column", gap: "0.45rem" }}>
                 <button
@@ -4981,7 +4954,7 @@ const LibraryTopBar = ({ onOpenSettings, settingsOpen, onOpenDebugConsole, debug
                 }}
               >
                 {/* On a phone too, the mark opens the history of the game's updates. */}
-                <button aria-label="Update history" className="oh-tap" onClick={() => setHistoryOpen(true)} style={{ background: "none", border: "none", cursor: "pointer", flexShrink: 0, padding: "0 0.25rem 0 0" }} title="Update history: every update to Open Historia" type="button">
+                <button aria-label="Update history" className="oh-tap" onClick={() => setHistoryOpen(true)} style={{ background: "none", border: "none", cursor: "pointer", flexShrink: 0, padding: "0 0.25rem 0 0" }} title="Update history: every update to Fate" type="button">
                   <img alt="" src="/logo.png" style={{ display: "block", height: "1.85rem", width: "1.85rem" }} />
                 </button>
                 {MENU_TABS.map((tab) => (
@@ -5068,17 +5041,13 @@ const LibraryTopBar = ({ onOpenSettings, settingsOpen, onOpenDebugConsole, debug
                 ))}
               </div>
             )}
-            {activeTab !== "community" && activeTab !== "lobbies" && (
+            {activeTab !== "community" && (
               <SuggestionsBanner scenarios={scenarios} onOpen={(scenario) => openScenarioEditor(scenario.id,{initialTab:"sharing"})} />
             )}
             {/* While a page, or what it lists, is on its way: the outlines of
                 its cards with a glimmer over them, never the word "Loading"
                 (menuSkeleton.jsx). A screen reader is told in these words. */}
-            {activeTab === "lobbies" ? (
-              <Suspense fallback={<LobbiesSkeleton label="Loading lobbies…" />}>
-                <LobbiesTab hosting={lobbyHosting} onHostingChange={setLobbyHosting} onEnterGame={enterActiveGame} />
-              </Suspense>
-            ) : activeTab === "community" ? (
+            {activeTab === "community" ? (
               // The Community tab's browse grid has the library's template
               // (communityHub.jsx COMMUNITY_GRID_TEMPLATE), which cannot be
               // read from here without loading the tab.

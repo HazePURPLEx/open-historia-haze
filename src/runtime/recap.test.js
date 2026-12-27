@@ -117,6 +117,12 @@ test("the six largest sums, and what the smaller ones come to, so that they add 
   assert.deepEqual([recapTitle(1), recapTitle(3)], ["Your day", "Your 3 days"]);
 });
 
+test("what is paid by the month is one row, however many months went by", () => {
+  const ledger = ["2016-02-01", "2016-03-01", "2016-04-01"].map((date) => ({ date, text: "Building the Crown", amount: -100 }));
+  const { money } = buildRecap({ before: { character: { ledger: [] } }, after: { character: { ledger } }, from: "2016-01-01", to: "2016-04-01" });
+  assert.deepEqual(money.lines.map(({ text, amount }) => [text, amount]), [["Building the Crown", -300]]); assert.equal(money.out, 300);
+});
+
 test("one cost paid from his bank and in cash is one line of the week", () => {
   const ledger = [{ date: "2016-01-08", text: "Café: running costs, 7 days", amount: -100 }, { date: "2016-01-08", text: "Café: running costs, 7 days", amount: 0, cash: -50 }];
   const { money } = buildRecap({ before: { character: { ledger: [] } }, after: { character: { ledger } }, from: "2016-01-01", to: "2016-01-08" });

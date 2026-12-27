@@ -2,6 +2,15 @@
 
 New games only. Nothing here is told to the AI. Every number is in `dials.js`, `PIRATE_DIALS` and `SURPRISE_DIALS`.
 
+**State, 27 December, 20:10:** in the test version. Built by the thread "Build the galaxy map".
+
+## For whoever works on it
+- `pirates.js`: who they are, when they are seen, where they live. `raids.js`: the days, what is taken, who guards. `surprises.js`: storms, harvests, finds (`KINDS`). All in `src/runtime/space/age/`.
+- **To add a surprise:** a row in `KINDS` in `surprises.js` with when it may come, what it does and what is said. If he has to answer it, its card goes in `Choices.jsx`. Nothing may hang on the player's words.
+- **To check it:** `node --test src/runtime/space/age/pirates.test.js src/runtime/space/age/surprises.test.js`. A year in one skip and in 365 must stay the same, also with a raid in it.
+- A game to try it in needs `"saveKind": 2` in its `game.json`: older games are not opened.
+- Since this was written: a skip with a raid was pressed in Chromium and Firefox 162, and was right ([long-game.md](long-game.md)); pirates stay away for five years once beaten; the Lighthouse of the [great works](great-works.md) keeps them out of the regions it reaches.
+
 ## Routes between his stars
 `withRoute` had no screen. It has one now, on the card of any star of his (the Sun's too), under what it makes and needs: "To and from other stars" (`Roads.jsx`). It lists every route and every fleet that trades between two stars, whether pirates can get at each, and closes a route. "Open a route" begins with what is shortest at one end and to be had at the other, and says how much there is, how much is lacking and when the first is there. Governors open the same routes by themselves (`governors.js`), and theirs are in the same list.
 
@@ -15,6 +24,8 @@ New games only. Nothing here is told to the AI. Every number is in `dials.js`, `
 - After three loads, or nine months in which every road was guarded, it is known where they live: a star near the end of the road, where nobody of his does. After that they come less often.
 - One warship that comes to that star ends it. He has twice what they took, at least £500m, and there are no others for five years.
 - Where it shows: "What you need next", the star's card, the near stars' card, red roads and a red ring on the map, the news of the month.
+
+They come to the far regions of the galaxy as well, once he holds three: [far-pirates.md](far-pirates.md).
 
 ## Surprises (`surprises.js`)
 About one a year at the most, once his oldest colony is two years old. Never two at once, never the same twice running.

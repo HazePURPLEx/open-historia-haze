@@ -10,7 +10,7 @@ import { NUMBERS, ruleHolds, ruleNumber } from "./numbers.js";
 import { roomToAsk } from "../waiting.js";
 import { listensAt } from "../grip.js";
 import { worldProjectGate } from "../projectEngine.js";
-import { RULE, applyRules, changesOf, isDeleted, loadCatalog, ruleChanges, withRule, withRuleChanges } from "./builtIn.js";
+import { RULE, applyRules, applyToLookups, applyToTalk, changesOf, isDeleted, loadCatalog, ruleChanges, withRule, withRuleChanges } from "./builtIn.js";
 
 const catalog = await loadCatalog(), find = (start) => catalog.rules.find((rule) => rule[RULE.text].startsWith(start));
 test("no secret rules: everything the code tells the AI is on the list, and the list is the code's own words", () => {
@@ -39,6 +39,12 @@ test("a rule he changes or deletes goes out as he has it, and with nothing chang
   const prompt = "Never this. Kept.\n---\nNever this. Live.", end = prompt.indexOf("---"), tool = { name: "x", schema: { type: "object", description: "Never this. A form." } };
   const sent = applyRules({ systemPrompt: prompt, staticPrefixEnd: end, sharedPrefixEnd: null, tool }, inside);
   assert.equal(sent.systemPrompt, "Kept.\n---\nLive."); assert.equal(sent.systemPrompt.slice(sent.staticPrefixEnd), "---\nLive."); assert.equal(sent.tool.schema.description, "A form."); assert.equal(sent.tool.schema.type, "object");
+});
+test("a changed rule changes in the conversation and the look-ups too, never in the AI's own answers", () => {
+  const changes = ruleChanges({ builtInRules: withRule({}, "b", "") }, [["b", 0, "Never this."]]), talk = [{ role: "user", parts: [{ text: "Never this. Two." }] }, { role: "model", parts: [{ text: "Never this. Two." }] }];
+  assert.deepEqual(applyToTalk(talk, changes).map((turn) => turn.parts[0].text), ["Two.", "Never this. Two."]); assert.equal(applyToTalk(talk, []), talk);
+  const execute = () => "", lookups = { tools: [{ name: "find", description: "Never this. Finds." }], execute };
+  assert.deepEqual(applyToLookups(lookups, changes), { tools: [{ name: "find", description: "Finds." }], execute }); assert.equal(applyToLookups(lookups, []), lookups);
 });
 test("every rule on the list can be found, changed and deleted in the words the game sends", () => {
   let missed = 0;

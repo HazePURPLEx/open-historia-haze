@@ -43,7 +43,7 @@ First guesses, his to change, all in one place. It never falls below what it is 
 
 - No police and no downsides (his word, 25 December). No luck.
 - If he never looks for one, everything goes on as today.
-- What is between him and a supplier is apart from the deal: no deal asks for it, and a no costs him nothing. Grown people only, by [the policy](../../agents/adult-content.md).
+- What is between him and a supplier is apart from the deal: no deal asks for it, and a no costs him nothing. Grown people only, by [the policy](../../agents/fate-content.md).
 - An Action happens exactly as written.
 - Cut out or taken over, somebody may be angry in the story. It takes nothing from him.
 - Only who, where and how much. Never how a drug is made or moved.

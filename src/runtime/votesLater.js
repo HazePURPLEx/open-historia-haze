@@ -80,6 +80,8 @@ const timesWon = (world, row, name) => list(world?.votes).filter((entry) => {
   const won = entry?.result?.side, later = laterVote(entry?.race?.later);
   return won && later && later.country === row.country && later.president ? samePerson(list(entry.race.sides).find((one) => one.name === won)?.short, name) : row.country === "United States" && entry?.id === "us-president-2016" && samePerson(won, name);
 }).length;
+// Whether whoever is President of one of these countries has won it as often as anybody can: their next vote is somebody else's.
+export const termsSpent = (world, country, name) => { const row = LATER_VOTES.find((each) => each.country === country && each.president); return Boolean(row && name) && timesWon(world, row, name) >= TERMS_MOST; };
 // Whether somebody can still be put up: alive, about, and with a term left.
 const canStand = (world, row, country, name) => Boolean(name) && !list(getPoliticalProfile(world, country)?.died).some((other) => samePerson(other, name))
   && !list(world?.circle?.people).some((card) => GONE.has(card?.status) && samePerson(card.name, name)) && !(row.president && timesWon(world, row, name) >= TERMS_MOST);

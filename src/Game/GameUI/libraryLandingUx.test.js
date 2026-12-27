@@ -111,7 +111,7 @@ test("a copy downloaded the old way asks for its Update in the open, and an edit
   // release (runtime/hubPosts.js hubUpdateReason: "unchecked"). Its card says
   // why it should be updated where it can be read, not only in a tooltip, in
   // the Recently Used row and in the library's grid.
-  assert.match(source, /^const UPDATE_UNCHECKED_NOTE = "This copy was downloaded before the community hub started checking its files\. [^"]+";$/m);
+  assert.match(source, /^const UPDATE_UNCHECKED_NOTE = "This copy was downloaded before the Community page started checking its files\. [^"]+";$/m);
   assert.match(source, /\{updateReason === "unchecked" && !updating && \(/);
   assert.match(source, /<span style=\{\{ flex: "1 1 10rem" \}\}>\{UPDATE_UNCHECKED_NOTE\}<\/span>/);
   assert.equal(source.match(/updateReason=\{scenarioUpdateReason\(scenario\)\}/g)?.length, 2);
@@ -153,7 +153,7 @@ test("a copy downloaded the old way asks for its Update in the open, and an edit
   for (const text of [source, hub]) assert.doesNotMatch(text, /\.hubOrigin = |downloadHubBundle/);
 
   // The Community tab's badge says the same of such a copy.
-  assert.match(hub, /unchecked: \{ label: "Update available", title: "Your copy was downloaded before the hub started checking its files\. Update it from the Scenarios tab\." \},/);
+  assert.match(hub, /unchecked: \{ label: "Update available", title: "Your copy was downloaded before the Community page started checking its files\. Update it from the Scenarios tab\." \},/);
   assert.match(hub, /const update = status === "update" \|\| status === "unchecked";/);
 });
 
@@ -177,7 +177,7 @@ test("Suggest changes on a copy whose original is gone says to update first, and
   // The Update is offered there only while the post is still on the hub.
   assert.match(card, /const canUpdate = phase === "outdated" && Boolean\(hubPost && onUpdate\);/);
   assert.match(card, /\{canUpdate && \(\s+<button type="button" className="oh-tap-row" onClick=\{\(\) => onUpdate\(hubPost\)\}/);
-  assert.match(card, /"The community hub no longer offers this scenario, so changes to it cannot be suggested\."/);
+  assert.match(card, /"The Community page no longer offers this scenario, so changes to it cannot be suggested\."/);
   // The library runs it as any other Update, with the post the dialog found:
   // one of an edited copy asks first, like a press on its card.
   assert.match(source, /onUpdate=\{\(post\) => \{\s+const scenario = scenarioById\(suggestTarget\);\s+setSuggestTarget\(null\);\s+handleScenarioUpdate\(scenario, \{ post \}\);\s+\}\}/);
@@ -221,7 +221,7 @@ test("the UI refresh intentionally leaves the decorative page background for lat
 // buttons on a menu on the left side of the screen. restyle all 4 main menu
 // pages to fit better like this." (the owner, 2026-10-14)
 test("STATS8 desktop menu uses balanced themed page tiles and compact utilities", () => {
-  assert.match(source, /const MENU_TABS = Object\.freeze\(\[\s+Object\.freeze\(\{ id: "games", label: "Games" \}\),\s+Object\.freeze\(\{ id: "scenarios", label: "Scenarios" \}\),\s+Object\.freeze\(\{ id: "community", label: "Community" \}\),\s+Object\.freeze\(\{ id: "lobbies", label: "Lobbies" \}\),\s+\]\);/);
+  assert.match(source, /const MENU_TABS = Object\.freeze\(\[\s+Object\.freeze\(\{ id: "games", label: "Games" \}\),\s+Object\.freeze\(\{ id: "scenarios", label: "Scenarios" \}\),\s+Object\.freeze\(\{ id: "community", label: "Community" \}\),\s+\]\);/);
   const rail = source.slice(source.indexOf("const railButtonStyle = "), source.indexOf("// On a touch screen .oh-tap"));
   const css = fs.readFileSync(new URL("./mainMenuV2.css", import.meta.url), "utf8");
   // Utilities retain compact labelled rows; page navigation uses themed tiles.
@@ -243,13 +243,17 @@ test("STATS8 desktop menu uses balanced themed page tiles and compact utilities"
   // One per page, each with its own icon, the open one marked as the current page.
   assert.match(rail, /\{MENU_TABS\.map\(\(tab\) => \(\s+<button\s+key=\{tab\.id\}\s+aria-current=\{activeTab === tab\.id \? "page" : undefined\}/);
   assert.match(rail, /<ButtonIcon kind=\{tab\.id\} size=\{MENU_TILE_ICON\} \/>/);
-  for (const kind of ["games", "scenarios", "community", "lobbies"]) assert.match(source, new RegExp(`case "${kind}":`));
+  for (const kind of ["games", "scenarios", "community"]) assert.match(source, new RegExp(`case "${kind}":`));
   // The mark and the name at its head, Settings at its foot.
-  assert.ok(rail.indexOf("Open Historia") < rail.indexOf("MENU_TABS.map"));
+  assert.ok(rail.search(/^\s+Fate$/m) > 0 && rail.search(/^\s+Fate$/m) < rail.indexOf("MENU_TABS.map"));
   assert.ok(rail.indexOf("MENU_TABS.map") < rail.indexOf("<span>Settings</span>"));
   assert.ok(rail.indexOf("MENU_TABS.map") < rail.indexOf("<span>AI debug console</span>"));
   assert.match(rail, /className="oh-tap oh-menu-rail-brand"/);
   assert.match(rail, /onClick=\{onOpenHistory\}/);
+  // The credit to the original game, under the pages; and no way to play with others.
+  assert.match(rail, /<a className="oh-menu-rail-credit" href=\{ORIGINAL_GAME_URL\} rel="noopener noreferrer" target="_blank">Based on Open Historia<\/a>/);
+  assert.ok(rail.indexOf("MENU_TABS.map") < rail.indexOf("oh-menu-rail-credit") && rail.indexOf("oh-menu-rail-credit") < rail.indexOf("<span>AI debug console</span>"));
+  assert.doesNotMatch(source, /multiplayer\/ui\/|"lobbies"/);
   // Grey, as every control on these screens.
   assert.doesNotMatch(rail, /#2bc1f3|rgba\(43, ?193, ?243/i);
 });
@@ -264,10 +268,8 @@ test("each page has a header of its own on a wide screen: its name and its actio
   // A phone's header stands on a solid backdrop, so its row of pages reads over the library scrolling under it.
   assert.match(menu, /\{isMobile \? \(\s+<div style=\{\{ background: "var\(--oh-ui-overlay-strong, rgba\(15,15,17,0\.92\)\)", backdropFilter: "blur\(14px\)", borderBottom: "1px solid rgba\(255,255,255,0\.08\)", flexShrink: 0 \}\}>/);
   assert.match(menu, /\{isMobile && \(typeof onOpenSettings === "function" \|\| typeof onOpenDebugConsole === "function" \|\| tabActions\.length > 0\) && \(/);
-  // The Lobbies page reads from the left edge like the others; the Community
+  // The Community
   // page's controls stay together on the right of its help.
-  const lobbies = fs.readFileSync(new URL("../../multiplayer/ui/LobbiesTab.jsx", import.meta.url), "utf8");
-  assert.match(lobbies, /maxWidth: "62rem", margin: "0" \}\}/);
   const hub = fs.readFileSync(new URL("./communityHub.jsx", import.meta.url), "utf8");
   assert.match(hub, /flex: "1 1 20rem", fontSize: "0\.78rem", lineHeight: 1\.5, minWidth: 0/);
   assert.match(hub, /justifyContent: "flex-end", marginLeft: "auto" \}\}>\s+<button/);

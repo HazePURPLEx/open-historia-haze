@@ -5,6 +5,7 @@
 import React from "react";
 import { createPortal } from "react-dom";
 import { useEscape } from "./useEscape.js";
+import { roomsReady } from "./sceneRooms.js";
 import { MAKER_BASE as BASE, makerOpened, sceneOpened } from "./makerReady.js";
 import { describeSomebody } from "../AI/gameplayLazy.js";
 import { describedOnCard, notInScenes } from "../../runtime/lookAlone.js";
@@ -28,7 +29,7 @@ export const SceneStage = ({ move = null, shown = true, him = null, her = null, 
     let gone = false; const shut = sceneOpened();
     (async () => {
       try {
-        const { openPlayer } = await import("../../SceneMaker/js/player.js"); if (gone) return;
+        const [{ openPlayer }] = await Promise.all([import("../../SceneMaker/js/player.js"), roomsReady()]); if (gone) return;
         const made = await openPlayer(box.current, { base: BASE, still: reduceMotionEnabled() }); if (gone) { made?.dispose(); return; }
         player.current = made; setState("ready");
       } catch (error) { console.warn("The scene's picture can't be shown here.", error); if (!gone) setState("none"); }
@@ -43,7 +44,7 @@ export const SceneStage = ({ move = null, shown = true, him = null, her = null, 
     void (move ? stage.play(move.shown) : stage.show({ place, people: { him, her }, others })).catch((error) => console.warn("That move can't be shown.", error)).finally(() => setThere(true));
   }, [state, move, shown, people, him, her, others, place]);
   if (state === "none") return null;
-  return <div className="oh-scene-stage" role="img" aria-label={!shown ? "The window, and the rain outside" : move ? `${others.length ? "All of them" : "The two of them"}: ${move.name}` : others.length ? "All of them" : "The two of them"} data-loading={!there || undefined}><div ref={box} />{!there ? <span>Getting the room ready…</span> : null}</div>;
+  return <div className="oh-scene-stage" role="img" aria-label={!shown ? "The window" : move ? `${others.length ? "All of them" : "The two of them"}: ${move.name}` : others.length ? "All of them" : "The two of them"} data-loading={!there || undefined}><div ref={box} />{!there ? <span>Getting the room ready…</span> : null}</div>;
 };
 
 // The small moving picture (runtime/smallScenes.js says which), across the top of the scene screen: fetched once the screen is open, drawn thirty times a
@@ -55,7 +56,7 @@ export const SmallPicture = ({ picture, him = null, her = null }) => {
   React.useEffect(() => {
     let gone = false, wide = null; const shut = sceneOpened(), canvas = document.createElement("canvas"); canvas.style.cssText = "width:100%;height:100%;display:block"; box.current.append(canvas); const still = reduceMotionEnabled();
     (async () => {
-      const { openSmall } = await import("../../SceneMaker/js/small/index.js"); if (gone) return; const made = await openSmall(canvas, { base: BASE, still, people: dressed(shown.current, first.current) }); if (gone) { made.dispose(); return; }
+      const [{ openSmall }] = await Promise.all([import("../../SceneMaker/js/small/index.js"), roomsReady()]); if (gone) return; const made = await openSmall(canvas, { base: BASE, still, people: dressed(shown.current, first.current) }); if (gone) { made.dispose(); return; }
       // Seen from where it suits a picture of this shape, whenever the window changes too.
       made.stage.scene.background?.set?.(PAST_THE_ROOM); made.look = () => { const at = made.list.find((one) => one.key === made.key); if (!at) return; made.stage.lookAt(...wideView(at.key, at.view, canvas.clientWidth / Math.max(1, canvas.clientHeight), made.heads())); made.stage.snap(); if (still) made.step(0); };
       wide = globalThis.ResizeObserver ? new ResizeObserver(() => made.look()) : null; wide?.observe(canvas); small.current = made; setState("ready");
@@ -84,7 +85,7 @@ export const SceneMakerWindow = ({ you = "", here = null, only = "", checked = [
   const box = React.useRef(null), close = React.useRef(onClose), begins = React.useRef({ here, only }), first = React.useRef(scene), asked = React.useRef(checked), [failed, setFailed] = React.useState(false); close.current = onClose;
   React.useEffect(() => {
     let made = null, gone = false; const root = box.current, closed = makerOpened();
-    (async () => { const [{ openMaker }, { askFor, readPerson, soundRules }, , world] = await Promise.all([import("../../SceneMaker/js/main.js"), import("../../SceneMaker/js/page/describe.js"), import("../../SceneMaker/style.css"), readWorldState().catch(() => null)]), date = String(getRuntimeValue("game")?.gameDate ?? ""), barred = (name) => notInScenes(world, name, date, { ageOnly: Boolean(only), checked: asked.current });
+    (async () => { const [{ openMaker }, { askFor, readPerson, soundRules }, , world] = await Promise.all([import("../../SceneMaker/js/main.js"), import("../../SceneMaker/js/page/describe.js"), import("../../SceneMaker/style.css"), readWorldState().catch(() => null), roomsReady()]), date = String(getRuntimeValue("game")?.gameDate ?? ""), barred = (name) => notInScenes(world, name, date, { ageOnly: Boolean(only), checked: asked.current });
       // Whoever truly lived, and his own family, are in ordinary scenes: dressed, and nothing intimate (SceneMaker/js/page/ordinary.js).
       const kin = (name) => (barred(name) && !notInScenes(world, name, date, { ageOnly: true }) ? { name, his: true } : null), ordinary = (name) => trulyLives(world, name) || kin(name);
       const portraits = only ? [] : await portraitsDrawn();

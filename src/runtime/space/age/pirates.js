@@ -2,7 +2,7 @@
 // Once loads of his have gone between two stars for half a year, somebody wants them. First ships that answer nobody are seen on the road, half a year before
 // they stop anything. Then, now and then, they take a load: of a route (economy.js) what it carried that month, of a fleet that trades what it earns in one.
 // NEVER A SHIP, AND NOBODY IS HURT. A road with a warship of his in port at either star, or in the very fleet, is safe: they turn back. A gate, a door or a
-// wormhole at both ends is no road at all. After a while it is known where they live, and one Cruiser sent there ends it: he has twice what they took, and
+// wormhole at both ends is no road at all (and then farPirates.js has those in the regions further out). After a while it is known where they live, and one Cruiser sent there ends it: he has twice what they took, and
 // hears of no others for five years (PIRATE_DIALS.quiet). Nothing else ends it, and nothing hurries him.
 //
 // How it is kept: raids.js. All its numbers: PIRATE_DIALS. All of it comes about on the first of a month, but the day his Cruisers reach their base, so a year
@@ -22,13 +22,16 @@ import { placeOf, roadOn } from "./roads.js";
 import { coloniesOf } from "./standing.js";
 import { lightYears, regionOfStar, isFar, starNamed, starOf, STARS } from "./stars.js";
 import { pickOf } from "./waits.js";
+import { isLit } from "./workDone.js";
 
-const SUN = "sun", first = (date) => `${date.slice(0, -2)}01`, monthAfter = (date, many = 1) => { let on = first(date); for (let n = 0; n < many; n += 1) on = first(addGameDays(on, 32)); return on; };
-const monthsOf = (date) => { const [year, month] = date.split("-"); return Number(year) * 12 + Number(month); }, monthsIn = (from, to) => monthsOf(to) - monthsOf(from);
+const SUN = "sun", HOME = regionOfStar(SUN), first = (date) => `${date.slice(0, -2)}01`;
+export const monthAfter = (date, many = 1) => { let on = first(date); for (let n = 0; n < many; n += 1) on = first(addGameDays(on, 32)); return on; };
+const monthsOf = (date) => { const [year, month] = date.split("-"); return Number(year) * 12 + Number(month); };
+export const monthsIn = (from, to) => monthsOf(to) - monthsOf(from);
 export const starSaid = (key) => (!key || key === SUN ? "the Sun" : starNamed(key)?.name || key);
 export const goodSaid = (world, key, date) => { const line = LINES.find((one) => one.key === key); return line ? goodAt(line, lineStage(world, line, date)) : "Goods"; };
 const roadSaid = ({ from, to }) => `the road from ${starSaid(from)} to ${starSaid(to)}`;
-const money = (value) => (value >= 1e9 ? `£${Number((value / 1e9).toPrecision(3))}bn` : value >= 1e6 ? `£${Number((value / 1e6).toPrecision(3))}m` : `£${Math.round(value).toLocaleString("en-GB")}`);
+export const poundsSaid = (value) => (value >= 1e9 ? `£${Number((value / 1e9).toPrecision(3))}bn` : value >= 1e6 ? `£${Number((value / 1e6).toPrecision(3))}m` : `£${Math.round(value).toLocaleString("en-GB")}`);
 
 // Every road of his that takes time between two stars, on a day: [{ id, from, to, line }] for a route, [{ id, from, to, fleet }] for a fleet that trades.
 export const longRoads = (world, date) => [
@@ -41,7 +44,7 @@ export const longRoads = (world, date) => [
 const farEnd = ({ from, to }) => (to === SUN ? from : to);
 // What he may know of them on a day, for the map and the cards: null while there is nothing. { base (only once it is found), warned, taken, took, unsafe: [roads nobody guards], safe: [{ …, guard }] }.
 export const piratesOn = (world, date) => {
-  const { pirates } = ageOf(world); if (!pirates?.warned || pirates.warned > date) return null;
+  const { pirates } = ageOf(world); if (!pirates?.warned || pirates.warned > date || isLit(world, HOME, date)) return null;
   const roads = longRoads(world, date).map((one) => ({ ...one, guard: guardOf(world, one, date) }));
   return { base: pirates.found ? pirates.base : "", warned: pirates.warned, taken: pirates.taken || 0, took: pirates.took || {}, unsafe: roads.filter(({ guard }) => !guard), safe: roads.filter(({ guard }) => guard) };
 };
@@ -60,7 +63,7 @@ const row = (on, id, says) => ({ on, what: "pirates", id, says });
 // A warship of his at their star: that is the end of them, found or not.
 const beaten = (world, player, day) => {
   const { pirates } = ageOf(world), fleet = pirates?.base && warshipsAt(world, pirates.base, day)[0]; if (!fleet) return null;
-  const haul = haulOf(pirates.took), said = row(day, pirates.base, `${fleet.name} took the pirates' base at ${starSaid(pirates.base)}, and ${money(haul)} was in its stores. The roads are safe`);
+  const haul = haulOf(pirates.took), said = row(day, pirates.base, `${fleet.name} took the pirates' base at ${starSaid(pirates.base)}, and ${poundsSaid(haul)} was in its stores. The roads are safe`);
   const next = withMoneyIn(world, player, { amount: haul, text: `The pirates' stores, at ${starSaid(pirates.base)}`, date: day }).world;
   return { world: withAge(next, (age) => ({ pirates: { quiet: monthAfter(day, DIALS.quiet), beaten: (pirates.beaten || 0) + 1 }, ...told(age, said) })), row: said };
 };
@@ -73,7 +76,7 @@ const raided = (world, player, day, roads) => {
   if (guard) { if (pirates.turned) return { world: done }; const said = row(day, road.id, `Pirates saw ${guard.name} at the end of ${roadSaid(road)}, and turned back`); return { world: set(done, { turned: day }, said), row: said }; }
   if (!road.fleet || waitsOn(world, road, day)) return { world: done };
   const holds = fortuneOf(world, player), made = Math.round(fleetPart.month(world, day).find(({ key }) => key === `${road.id}:made`)?.amount || 0), lost = Number.isFinite(holds) && holds !== null ? Math.min(made, Math.max(0, Math.floor(holds))) : made; if (!(lost > 0)) return { world: done };
-  const said = row(day, road.id, `Pirates stopped ${road.fleet.name} on ${roadSaid(road)} and took its load, worth ${money(lost)}. Its ships and crews are safe`);
+  const said = row(day, road.id, `Pirates stopped ${road.fleet.name} on ${roadSaid(road)} and took its load, worth ${poundsSaid(lost)}. Its ships and crews are safe`);
   const paid = withMoneyOut(done, player, { amount: lost, text: `A load of ${road.fleet.name}, taken by pirates`, date: day }).world;
   return { world: set(paid, { taken: (pirates.taken || 0) + 1, took: { ...pirates.took, money: (pirates.took?.money || 0) + lost } }, said), row: said };
 };
@@ -89,6 +92,8 @@ export const piratesPart = Object.freeze({
   onDay: (world, day, { player }) => {
     const happened = [], end = beaten(world, player, day); if (end) return { world: end.world, happened: [end.row] };
     if (day !== first(day) || ageOf(world).pirates?.quiet > day) return { world };
+    // (With the Lighthouse shining on the Sun's own region there is nowhere left to hide: workDone.js.)
+    if (isLit(world, HOME, day)) return { world: ageOf(world).pirates ? withAge(world, () => ({ pirates: null })) : world };
     const roads = longRoads(world, day); if (!roads.length && !ageOf(world).pirates) return { world };
     const raid = ageOf(world).pirates ? raided(world, player, day, roads) : { world }; let next = raid.world; if (raid.row) happened.push(raid.row);
     if (!roads.length) return { world: next, happened };

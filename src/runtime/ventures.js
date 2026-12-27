@@ -789,7 +789,7 @@ export const unitOf = (venture) => VENTURE_KINDS[venture.kind]?.unit || "audienc
 // own customers. What a company has abroad is supplied with it.
 export const SUPPLY_EACH = 0.1;
 export const SUPPLY_MOST = 0.25;
-const costsToRun = (venture) => { const month = businessTrade(venture, 30, venture.audience); return month.promo + month.making + month.wages + month.rent + (venture.costs || 0); };
+export const costsToRun = (venture) => { const month = businessTrade(venture, 30, venture.audience); return month.promo + month.making + month.wages + month.rent + (venture.costs || 0); };
 // { "<venture id>": { part, saved, by: [{ id, name, saved }] } }: what each is saved a month by those that supply it.
 export const suppliedIn = (record, owners = null) => {
   const all = list(record?.ventures), byId = new Map(all.map((venture) => [venture?.id, venture])), given = {};

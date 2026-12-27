@@ -19,6 +19,8 @@ import {
   ensureScenarioStore,
   exportGameBundle,
   exportScenarioBundle,
+  linkScenarioToPost,
+  scenarioHubOrigin,
   getGameCatalog,
   getGameDetails,
   getLibraryCatalog,
@@ -328,6 +330,9 @@ seedBundledScenarios({
     updateScenarioFromBundle,
     // To tell a copy the player has edited from one still as it was brought in (never written over when edited).
     exportScenarioBundle,
+    // Which post on the Community page a copy is of.
+    scenarioHubOrigin,
+    linkScenarioToPost,
     scenarioExists: (id) => getScenarioCatalog().scenarios.some((scenario) => scenario.id === id),
   },
 }).then((done) => { if (done.length) console.log(`[bundled scenarios] ${done.join("; ")}`); }).catch((error) => console.warn("[bundled scenarios] failed:", error.message));
@@ -691,6 +696,10 @@ app.get("/api/app-kind", (req, res) => {
 });
 
 const APP_UPDATE_TTL_MS = 3 * 60 * 1000;
+// "Check for updates" (`fresh=1`) asks the release itself: a copy three minutes
+// old could say "up to date" of a version that has just come out. The copy still
+// answers a second press within these few seconds.
+const APP_UPDATE_FRESH_MS = 5 * 1000;
 const appUpdateCache = new Map(); // track -> { at, data }
 
 // The feed is remote, but the running app knows its own build and updater
@@ -708,7 +717,7 @@ app.get("/api/app-update", async (req, res) => {
   // The player switched update checks off on the Windows installer's privacy
   // page (electron/installOptions.cjs): the app's own capability, no feed.
   if (String(process.env.OH_UPDATE_CHECKS ?? "") === "0") {
-    appUpdateReply(res);
+    appUpdateReply(res, { checksOff: true });
     return;
   }
   if (!manifestUrl) {
@@ -716,14 +725,18 @@ app.get("/api/app-update", async (req, res) => {
     return;
   }
   const cached = appUpdateCache.get(track);
-  if (cached && Date.now() - cached.at < APP_UPDATE_TTL_MS) {
+  if (cached && Date.now() - cached.at < (req.query.fresh === "1" ? APP_UPDATE_FRESH_MS : APP_UPDATE_TTL_MS)) {
     appUpdateReply(res, cached.data);
     return;
   }
+  // The feed could not be read: the last copy of it, if there is one, and the
+  // word that it is only that. The banner goes on showing what it showed;
+  // "Check for updates" must not call an old copy an answer.
+  const unreachable = () => appUpdateReply(res, { ...cached?.data, unreachable: true });
   try {
     const response = await fetch(manifestUrl, { signal: AbortSignal.timeout(6000) });
     if (!response.ok) {
-      appUpdateReply(res, cached?.data); // stale-if-error, else local capability only
+      unreachable();
       return;
     }
     const raw = await response.json();
@@ -740,7 +753,7 @@ app.get("/api/app-update", async (req, res) => {
     appUpdateCache.set(track, { at: Date.now(), data });
     appUpdateReply(res, data);
   } catch {
-    appUpdateReply(res, cached?.data); // offline / timeout -> fail-open
+    unreachable(); // offline / timeout -> fail-open
   }
 });
 
@@ -2577,7 +2590,7 @@ const rebindListener = (nextHost) => {
 httpServer.on("error", (error) => {
   if (rebinding) return;
   if (error?.code === "EADDRINUSE") {
-    console.error(`Port ${PORT} is already in use — Open Historia is probably already running.`);
+    console.error(`Port ${PORT} is already in use — Fate is probably already running.`);
     console.error("Close the other instance (the ⏻ button in the game stops it), or set the");
     console.error(`PORT environment variable to run this one on a different port.`);
     // Inside the desktop app this is the app's own process, and exiting it

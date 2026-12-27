@@ -1,0 +1,89 @@
+/*! Open Historia — pirates in the far regions of the galaxy © 2026 Nicholas Krol, AGPL-3.0-or-later (see LICENSE). */
+// Once no road between his stars takes any time there is nothing left to rob near the Sun (pirates.js). Out in a region of the galaxy there is: what its worlds
+// sell has to come together from thousands of stars. So once he holds a few regions, ships that answer nobody are seen in one of them, by the same rules as at home:
+// half a year before they take anything, then a load now and then, NEVER A SHIP, AND NOBODY IS HURT. They live in that region, or, where he opened it by a door,
+// in one beside it where nobody is. A warship of his in port at any star of the region keeps it safe; one that comes to their star ends it, for some years.
+//
+//   age.farPirates    { since, region, base, warned, next, taken, guarded, took: { money }, found, turned, quiet, beaten }
+//      since     the first of the month he first held so many regions       region   which one they rob
+//      next      the first of the month they next try for a load            the rest as raids.js has it
+//
+// There is only ever one band of them out there, and they wait while there is a road near home to rob. All of it comes about on the first of a month, but the day his
+// Cruisers reach their base, so a year in one skip and in 365 is the same. All its numbers: PIRATE_DIALS. Nothing is told to the AI. Pure.
+import { fortuneOf, withMoneyIn, withMoneyOut } from "../../character.js";
+import { addGameDays } from "../../gameDates.js";
+import { fleetOf, fleetsOf, whereIs } from "./aloft.js";
+import { PIRATE_DIALS as DIALS } from "./dials.js";
+import { starsIn } from "./farStars.js";
+import { regionBrings, regionName, regionOf, regionsOf } from "./galaxy.js";
+import { besideRegion, REGIONS } from "./galaxyShape.js";
+import { NOVA_STAR } from "./novaWorld.js";
+import { haulOf, longRoads, monthAfter, monthsIn, poundsSaid, starSaid } from "./pirates.js";
+import { isArmed, warshipsAt } from "./raids.js";
+import { ageOf, told, withAge } from "./record.js";
+import { coloniesOf } from "./standing.js";
+import { regionOfStar, starOf } from "./stars.js";
+import { leftWith } from "./theirs.js";
+import { pickOf } from "./waits.js";
+import { isLit } from "./workDone.js";
+
+const FAR = DIALS.far, HOME = regionOfStar("sun"), atStar = (fleet, date) => { if (!isArmed(fleet.ships)) return ""; const now = whereIs(fleet, date); return now.state === "flying" ? "" : starOf(now.from); };
+const guardIn = (world, n, date) => fleetsOf(world).find((one) => { const star = atStar(one, date); return star && regionOfStar(star) === n; }) || null;
+const starsOfHis = (world, date) => new Set(coloniesOf(world, date).map(({ place }) => starOf(place)));
+// What he may know of them on a day: null while there is nothing. { region, base (only once it is found), warned, taken, took, guard, star: where a Cruiser is well sent to keep it safe }.
+export const farPiratesOn = (world, date) => {
+  const { farPirates: now } = ageOf(world); if (!now?.warned || now.warned > date || leftWith(world, `r${now.region}`) || isLit(world, now.region, date)) return null;
+  const his = starsOfHis(world, date), stars = starsIn(now.region).map(({ key }) => key);
+  return { region: now.region, base: now.found ? now.base : "", warned: now.warned, taken: now.taken || 0, took: now.took || {}, guard: guardIn(world, now.region, date), star: stars.find((key) => his.has(key)) || stars[0] };
+};
+
+// Which region they rob: one of those that bring him most, and never the Sun's own. And where they live.
+const regionFor = (world, date) => { const all = regionsOf(world).filter(({ n }) => n !== HOME && !leftWith(world, `r${n}`) && !isLit(world, n, date)).sort((a, b) => b.share - a.share || a.n - b.n).slice(0, FAR.of); return all[pickOf(`far region ${date}`, all.length || 1)]?.n || 0; };
+const baseFor = (world, n, date) => {
+  const { regions } = ageOf(world), beside = regions[n]?.by === "door" ? besideRegion(REGIONS[n - 1]).map((one) => one.n).filter((one) => !regions[one] && one !== HOME && !isLit(world, one, date)) : [], lives = beside[pickOf(`far beside ${date}`, beside.length || 1)] || n;
+  const his = starsOfHis(world, date), free = starsIn(lives).map(({ key }) => key).filter((key) => key !== NOVA_STAR.key && !his.has(key)); return free[pickOf(`far base ${date}`, free.length || 1)] || "";
+};
+const set = (world, change, ...rows) => withAge(world, (age) => ({ farPirates: { ...age.farPirates, ...change }, ...(rows.length ? told(age, ...rows) : {}) }));
+const row = (on, id, says) => ({ on, what: "pirates", id, says });
+
+// A warship of his at their star: that is the end of them, found or not.
+const beaten = (world, player, day) => {
+  const { farPirates: now } = ageOf(world), fleet = now?.base && warshipsAt(world, now.base, day)[0]; if (!fleet) return null;
+  const haul = haulOf(now.took), said = row(day, now.base, `${fleet.name} took the pirates' base at ${starSaid(now.base)}, and ${poundsSaid(haul)} was in its stores. ${regionName(world, now.region)} is safe`);
+  const next = withMoneyIn(world, player, { amount: haul, text: `The pirates' stores, at ${starSaid(now.base)}`, date: day }).world;
+  return { world: withAge(next, (age) => ({ farPirates: { quiet: monthAfter(day, DIALS.quiet), beaten: (now.beaten || 0) + 1 }, ...told(age, said) })), happened: [said] };
+};
+// They try for a load: { world, row }. It is what the region brings him in so many months, and never more than he has.
+const raided = (world, player, day) => {
+  const { farPirates: now } = ageOf(world), after = { next: monthAfter(day, FAR.every + pickOf(`far raid ${day}`, FAR.more + 1)) }, name = regionName(world, now.region), guard = guardIn(world, now.region, day);
+  if (guard) { if (now.turned) return { world: set(world, after) }; const said = row(day, `r${now.region}`, `Pirates saw ${guard.name} in ${name}, and turned back`); return { world: set(world, { ...after, turned: day }, said), row: said }; }
+  const holds = fortuneOf(world, player), made = Math.round(FAR.months * regionBrings(world, regionOf(world, now.region), day)), lost = Number.isFinite(holds) && holds !== null ? Math.min(made, Math.max(0, Math.floor(holds))) : made; if (!(lost > 0)) return { world: set(world, after) };
+  const said = row(day, `r${now.region}`, `Pirates took a load on its way through ${name}, worth ${poundsSaid(lost)}. Nobody was hurt`), paid = withMoneyOut(world, player, { amount: lost, text: `A load from ${name}, taken by pirates`, date: day }).world;
+  return { world: set(paid, { ...after, taken: (now.taken || 0) + 1, took: { money: (now.took?.money || 0) + lost } }, said), row: said };
+};
+
+export const farPiratesPart = Object.freeze({
+  key: "farPirates",
+  nextDay: ({ farPirates: now, regions, fleets }, from) => {
+    // (His warships at their star already: the day after he gave the word, however long the skip.)
+    if (now?.base && fleets.map(fleetOf).some((one) => atStar(one, from) === now.base)) return addGameDays(from, 1);
+    return now || Object.keys(regions).length >= FAR.regions ? monthAfter(from) : "";
+  },
+  onDay: (world, day, { player }) => {
+    const end = beaten(world, player, day); if (end) return end;
+    const was = ageOf(world).farPirates; if (!day.endsWith("-01") || was?.quiet > day || (!was && Object.keys(ageOf(world).regions).length < FAR.regions)) return { world };
+    // (A region that rules itself now is no longer his to rob, and one that the Lighthouse shines on is no place to hide: they go too, and it begins again elsewhere.)
+    if (!was?.since || (was.region && (leftWith(world, `r${was.region}`) || isLit(world, was.region, day)))) return { world: withAge(world, () => ({ farPirates: { since: day, ...(was?.beaten ? { beaten: was.beaten } : {}) } })) };
+    const happened = []; let next = world; const now = () => ageOf(next).farPirates, tell = (change, id, says) => { const said = row(day, id, says); next = set(next, change, said); happened.push(said); };
+    if (!now().warned) {
+      if (monthsIn(now().since, day) < DIALS.seen) return { world };
+      const region = regionFor(next, day), base = region && baseFor(next, region, day); if (!base) return { world };
+      tell({ warned: day, region, base, next: monthAfter(day, DIALS.warned) }, `r${region}`, `Ships that answer nobody were seen in ${regionName(next, region)}. A Cruiser in port at any star there keeps it safe`);
+      return { world: next, happened };
+    }
+    if (guardIn(next, now().region, day)) next = set(next, { guarded: (now().guarded || 0) + 1 });
+    if (now().next <= day && !longRoads(next, day).length) { const raid = raided(next, player, day); next = raid.world; if (raid.row) happened.push(raid.row); }
+    if (!now().found && ((now().taken || 0) >= FAR.taken || (now().guarded || 0) >= DIALS.guarded)) tell({ found: day }, now().base, `It is known where the pirates live: at ${starSaid(now().base)}. Send a Cruiser there, and that is the end of them`);
+    return { world: next, happened };
+  },
+});

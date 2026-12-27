@@ -24,7 +24,7 @@ import { netChanged } from "./net/told.js";
 import { peopleChanged } from "./wants.js";
 import { AWAY } from "./space/age/dials.js";
 import { reportSaid, reportsOf } from "./space/age/reports.js";
-import { spaceChanged } from "./space/age/whatHappened.js";
+import { foundChanged, spaceChanged } from "./space/age/whatHappened.js";
 import { warsChanged } from "./warsTold.js";
 
 const LINES_MOST = 3;
@@ -39,6 +39,7 @@ export const SYSTEMS = Object.freeze([
   { system: "country", title: "The country", lines: countryChanged },
   { system: "places", title: "Places", lines: regionsChanged },
   { system: "wars", title: "Wars", lines: warsChanged },
+  { system: "found", title: "What you found", lines: foundChanged },
   { system: "space", title: "Space", lines: spaceChanged },
 ]);
 const list = (value) => (Array.isArray(value) ? value : []);

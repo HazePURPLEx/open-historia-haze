@@ -28,7 +28,7 @@ const ALIKE = 88;
 export const coloursOf = (attacker, defender) => [unlike(attacker, defender) > ALIKE ? attacker : PALETTE.reduce((best, one) => (unlike(one, defender) > unlike(best, defender) ? one : best)), defender];
 
 export const createWarScene = ({ still = () => false } = {}) => {
-  let wars = [], playing = false, since = 0, pointed = "";
+  let wars = [], playing = false, since = 0, pointed = "", pointedOn = 0;
   const fire = createFire();
 
   // `next`: [{ id, about, leads, going, armies, ours: [Set, Set] (the names on each side), colours: [hex, hex], holderAt, model,
@@ -150,7 +150,7 @@ export const createWarScene = ({ still = () => false } = {}) => {
       for (const unit of units.sort((a, b) => Boolean(b.goes) - Boolean(a.goes) || a.y - b.y)) {
         g.globalAlpha = unit.goes ? 0.65 : 1;
         (cards ? card : tag)(g, unit.x, unit.y, s, unit);
-        if (!cards && unit.id === pointed) open = { unit, s };
+        if (!cards && unit.id === pointed && (view.turn || 0) === pointedOn) open = { unit, s };
       }
       g.globalAlpha = 1;
     }
@@ -158,11 +158,12 @@ export const createWarScene = ({ still = () => false } = {}) => {
     if (open) { const s = Math.max(1, open.s), [w, h] = CARD.map((px) => (px * s) / 2 + 6); card(g, between(w, open.unit.x, view.width - w), between(h, open.unit.y, view.height - h), s, open.unit); }
   };
   // The pointer is at a place on the screen, or off it: whether that opens another unit, or none. `slack`: px round one for a finger.
-  const point = (at, view, { land = null, phone = false, slack = 0 } = {}) => {
-    let found = "", least = Infinity;
-    if (at) for (const war of wars) if (near(war, view, land) && !opens(war, view)) { const [w, h] = boxOf(war, view, phone); for (const { id } of war.units) { const one = war.at.get(id); if (!one) continue; const dx = Math.abs((one.x - view.x) * view.k + view.width / 2 - at[0]), dy = Math.abs((one.y - view.y) * view.k + view.height / 2 - at[1]); if (dx < w / 2 + slack && dy < h / 2 + slack && dx + dy < least) { least = dx + dy; found = id; } } }
-    if (found === pointed) return false;
-    pointed = found;
+  // `turns`: the turns of the world on the screen (round.js), each a view.
+  const point = (at, turns, { land = null, phone = false, slack = 0 } = {}) => {
+    let found = "", least = Infinity, on = 0;
+    if (at) for (const view of turns) for (const war of wars) if (near(war, view, land) && !opens(war, view)) { const [w, h] = boxOf(war, view, phone); for (const { id } of war.units) { const one = war.at.get(id); if (!one) continue; const dx = Math.abs((one.x - view.x) * view.k + view.width / 2 - at[0]), dy = Math.abs((one.y - view.y) * view.k + view.height / 2 - at[1]); if (dx < w / 2 + slack && dy < h / 2 + slack && dx + dy < least) { least = dx + dy; found = id; on = view.turn || 0; } } }
+    if (found === pointed && on === pointedOn) return false;
+    pointed = found; pointedOn = on;
     return true;
   };
   return { show, tick, ground, troops, staged, alive, point, get pointed() { return pointed; }, get wars() { return wars; } };

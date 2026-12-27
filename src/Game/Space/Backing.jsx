@@ -4,6 +4,7 @@
 import React, { useMemo } from "react";
 import { BACKS_AT, backersAmong, backingOf, withBacker, withoutBacker } from "../../runtime/space/age/backers.js";
 import { backedPeople, backedPrice, SENDS, wouldAdd } from "../../runtime/space/age/backing.js";
+import { Folded } from "../PoliticalMap/Folded.jsx";
 import { openPower } from "../GameUI/power/openPower.js";
 import { shutSpace } from "./openSpace.js";
 import { daySaid } from "./spaceView.js";
@@ -21,7 +22,7 @@ const Win = ({ country }) => <div className="oh-backing-do"><button type="button
 export function Backing({ world, country, player, when, said }) {
   const { date } = when, { back, say, may } = useMemo(() => backingOf(world, country, { date, player }), [world, country, date, player]), ask = (sends) => void said.write((was) => withBacker(was, player, country, sends, when));
   if (!back) return <>
-    <p>{may ? `Your grip there is ${say}, so it says yes. Choose what it sends.` : `It backs you once your grip there is ${BACKS_AT}. It is ${say} now.`}</p>
+    <p>{may ? `Your grip there is ${say}, so it says yes. Choose what it sends.` : `It backs you once you are an Insider there, with a grip of ${BACKS_AT}. Yours is ${say} now.`}</p>
     <div className="oh-backing">{Object.entries(SENDS).map(([key, one]) => <button type="button" key={key} disabled={said.busy || !may} onClick={() => ask(key)}><b>{one.name}</b><span>{GIVES[key](wouldAdd(world, key, date))}</span></button>)}</div>
     {!may && <Win country={country} />}
   </>;
@@ -39,12 +40,13 @@ export function Backers({ world, player, date, onPick }) {
   const all = useMemo(() => backersAmong(world, { date, player }).sort((a, b) => Boolean(b.back) - Boolean(a.back)), [world, date, player]);
   return <article>
     <small>Backing you</small>
-    <p>Countries send you people or factories once your grip there is {BACKS_AT}. {all.length ? "" : "Press any country to see yours."}</p>
+    <p>Countries send you people or factories once you are an Insider there, with a grip of {BACKS_AT}. {all.length ? "" : "Press any country to see yours."}</p>
     {all.slice(0, FIRST).map(({ country, back, say, may }) => <button type="button" className="oh-win-row" key={country} onClick={() => onPick(country)}><span data-no-translate="">{country}</span><em>{back && !back.off ? (back.sends === "people" ? "Sends its people" : "Sends its factories") : may ? "Would if you ask" : `Your grip is ${say}`}</em></button>)}
   </article>;
 }
 // On a country's card on the Political map.
 export function BackHere({ world, country, player, date, round }) {
-  const said = useSpaceSaid({ player, date, round });
-  return <section className="oh-flat-above" aria-label="Backing you in space"><h3>Backing you in space</h3><Backing {...{ world, country, player, said }} when={{ date, round }} />{said.error && <p role="alert" className="warn">{said.error}</p>}</section>;
+  const said = useSpaceSaid({ player, date, round }), { back, say, may } = useMemo(() => backingOf(world, country, { date, player }), [world, country, date, player]);
+  // (Open from the start only where he can ask now.)
+  return <Folded name="Backing you in space" first={may && !back} says={back ? (back.off ? "Stopped" : back.sends === "people" ? "Sends its people" : "Sends its factories") : may ? "Would if you ask" : `Your grip is ${say} of ${BACKS_AT}`}><Backing {...{ world, country, player, said }} when={{ date, round }} />{said.error && <p role="alert" className="warn">{said.error}</p>}</Folded>;
 }

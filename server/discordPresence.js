@@ -36,9 +36,9 @@ import net from "node:net";
 export const DISCORD_APPLICATION_ID = "1529270119916896326";
 
 // The logo is an image URL, which Discord fetches itself, so there is no art to
-// upload to the developer portal.
+// upload to the developer portal. No button beside it: there is no page of the
+// game's own to send anybody to.
 export const PRESENCE_IMAGE = "https://openhistoria.com/icon-512.png";
-export const PRESENCE_BUTTON = { label: "Play Open Historia", url: "https://openhistoria.com" };
 
 // A shared game's invite code, as multiplayer/invite.js writes it: the only
 // join secret this game sends or takes.
@@ -135,8 +135,7 @@ export const partyIdOf = (token) => crypto.createHash("sha256").update(String(to
 export const activityFor = (presence, { startedAt } = {}) => {
   if (!presence) return null;
   const activity = {
-    assets: { large_image: PRESENCE_IMAGE, large_text: "Open Historia" },
-    buttons: [PRESENCE_BUTTON],
+    assets: { large_image: PRESENCE_IMAGE, large_text: "Fate" },
   };
   // now() is Date.now() in milliseconds; the raw Discord SET_ACTIVITY RPC
   // examples use Unix seconds (time(nullptr)), unlike the Social SDK types.
@@ -152,12 +151,10 @@ export const activityFor = (presence, { startedAt } = {}) => {
   } else {
     activity.details = presence.party ? "In a shared game's lobby" : "In the main menu";
   }
-  // A shared game: Discord offers "Invite to join" and "Ask to join". It
-  // refuses an activity with both a join secret and buttons, so the button goes.
+  // A shared game: Discord offers "Invite to join" and "Ask to join".
   if (!editing && presence.party) {
     activity.party = { id: partyIdOf(presence.party.token), size: [presence.party.players, presence.party.seats] };
     activity.secrets = { join: presence.party.token };
-    delete activity.buttons;
   }
   return activity;
 };

@@ -67,6 +67,8 @@ export const withRuleChanges = (text, changes) => {
   if (!changes.length || typeof text !== "string" || !text) return text;
   return changes.reduce((now, [rule, his, kept]) => applyOne(now, rule, his, kept), text);
 };
+// The words in the form of an answer, or of a look-up: what its fields are said to be.
+const wordsOf = (value, changes) => (typeof value === "string" ? withRuleChanges(value, changes) : Array.isArray(value) ? value.map((one) => wordsOf(one, changes)) : value && typeof value === "object" && Object.getPrototypeOf(value) === Object.prototype ? Object.fromEntries(Object.entries(value).map(([key, one]) => [key, key === "description" || (one && typeof one === "object") ? wordsOf(one, changes) : one])) : value);
 // The whole of a request: its text, the part of it a provider may keep between calls, and the form its answer is asked in.
 export const applyRules = ({ systemPrompt = "", staticPrefixEnd = null, sharedPrefixEnd = null, tool = undefined }, changes) => {
   if (!changes.length) return { systemPrompt, staticPrefixEnd, sharedPrefixEnd, tool };
@@ -74,9 +76,12 @@ export const applyRules = ({ systemPrompt = "", staticPrefixEnd = null, sharedPr
   const cuts = [...new Set([0, ...marks.filter((mark) => mark !== null), text.length])].sort((a, b) => a - b), moved = new Map([[0, 0]]);
   let out = "";
   for (let i = 1; i < cuts.length; i += 1) { out += withRuleChanges(text.slice(cuts[i - 1], cuts[i]), changes); moved.set(cuts[i], out.length); }
-  const deep = (value) => (typeof value === "string" ? withRuleChanges(value, changes) : Array.isArray(value) ? value.map(deep) : value && typeof value === "object" && Object.getPrototypeOf(value) === Object.prototype ? Object.fromEntries(Object.entries(value).map(([key, one]) => [key, key === "description" || (one && typeof one === "object") ? deep(one) : one])) : value);
-  return { systemPrompt: out, staticPrefixEnd: marks[0] === null ? staticPrefixEnd : moved.get(marks[0]), sharedPrefixEnd: marks[1] === null ? sharedPrefixEnd : moved.get(marks[1]), tool: tool ? deep(tool) : tool };
+  return { systemPrompt: out, staticPrefixEnd: marks[0] === null ? staticPrefixEnd : moved.get(marks[0]), sharedPrefixEnd: marks[1] === null ? sharedPrefixEnd : moved.get(marks[1]), tool: tool ? wordsOf(tool, changes) : tool };
 };
+
+// What goes with a request beside its prompt: what the game says in the conversation (never an answer of the AI's own), and the look-ups it may ask for.
+export const applyToTalk = (history, changes) => (!changes.length || !Array.isArray(history) ? history : history.map((turn) => (turn?.role !== "user" || !Array.isArray(turn.parts) ? turn : { ...turn, parts: turn.parts.map((part) => (typeof part?.text === "string" ? { ...part, text: withRuleChanges(part.text, changes) } : part)) })));
+export const applyToLookups = (lookups, changes) => (!changes.length || !Array.isArray(lookups?.tools) ? lookups : { ...lookups, tools: lookups.tools.map((tool) => wordsOf(tool, changes)) });
 
 let catalog = null;
 // The list is as long as a book, so it is only fetched where a scenario has changed something, or where he reads it.

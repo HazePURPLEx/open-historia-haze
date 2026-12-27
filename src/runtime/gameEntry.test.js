@@ -158,7 +158,6 @@ const app = read("../App.jsx");
 const main = read("../Game/GameUI/main.jsx");
 const menu = read("../Game/GameUI/libraryBar.jsx");
 const cover = read("../Game/GameUI/gameLoadingScreen.jsx");
-const lobbies = read("../multiplayer/ui/LobbiesTab.jsx");
 const sharedGame = read("../multiplayer/client/sharedGame.js");
 
 test("App.jsx mounts the map only once a game is entered", () => {
@@ -267,10 +266,7 @@ test("every way out of the menu opens a game: each flow closes it and then has t
   }
 });
 
-test("hosting and joining a shared game enter the game the menu closes over", () => {
-  assert.match(menu, /<LobbiesTab hosting=\{lobbyHosting\} onHostingChange=\{setLobbyHosting\} onEnterGame=\{enterActiveGame\} \/>/);
-  assert.match(lobbies, /await joinSharedGame\(\{ token: code, name: cleanPlayerName\(name\) \}\);\s*onEnterGame\?\.\(\);/);
-  assert.match(lobbies, /await hostSharedGame\(\{ settings, name: cleanPlayerName\(name\) \|\| "Host" \}\);\s*onClose\?\.\(\);\s*onEnterGame\?\.\(\);/);
+test("the one other way out of the menu enters the game it closes over", () => {
   // The guest's stand-in is opened by the library like any game, through the shared game's own way in (library.js).
   assert.match(sharedGame, /await activateGame\(gameId, \{ forSharedGame: true \}\);/);
   // Back, on a phone, closes the menu only over a game it was opened from, and by the same way out.
