@@ -1,0 +1,18 @@
+/*! Open Historia — the ground of a colony. AGPL-3.0-or-later. */
+.oh-ground { background: #14100d; inset: 0; overflow: hidden; position: absolute; }
+.oh-ground > canvas { cursor: grab; display: block; height: 100%; outline: none; touch-action: none; width: 100%; }
+.oh-ground > canvas:focus-visible { outline: 2px solid #d6a54b; outline-offset: -3px; }
+.oh-ground-wait { color: #f4f1ea; font: 600 1rem Figtree, system-ui, sans-serif; left: 0; margin: 0; position: absolute; right: 0; text-align: center; top: 46%; }
+.oh-ground-home { background: rgba(15, 19, 24, .82); border: 1px solid rgba(244, 241, 234, .2); border-radius: 999px; bottom: 1rem; color: #f4f1ea; cursor: pointer; font: 600 .86rem Figtree, system-ui, sans-serif; left: 1rem; min-height: 2.3rem; padding: .3rem 1rem; position: absolute; }
+.oh-ground-home:hover { background: rgba(35, 41, 48, .92); }
+.oh-ground-flat, .oh-ground-flat > * { display: block; height: 100%; inset: 0; position: absolute; width: 100%; }
+.oh-ground-flat > canvas { object-fit: cover; }
+.oh-ground-flat g[role=button] { cursor: pointer; outline: none; }
+.oh-ground-free > polygon { fill: rgba(255, 217, 138, .08); stroke: rgba(255, 217, 138, .75); stroke-width: .035; }
+.oh-ground-free:hover > polygon, .oh-ground-free:focus-visible > polygon { fill: rgba(255, 217, 138, .22); }
+.oh-ground-free[aria-pressed=true] > polygon { fill: rgba(255, 217, 138, .28); stroke: #ffd98a; stroke-width: .06; }
+.oh-ground-free > path { fill: none; stroke: #ffd98a; stroke-width: .06; }
+.oh-ground-edge { fill: none; stroke: #3f3a36; stroke-width: .06; }
+.oh-ground-plot:hover > .oh-ground-edge { stroke: #c9b088; }
+.oh-ground-plot[aria-pressed=true] > .oh-ground-edge, .oh-ground-plot:focus-visible > .oh-ground-edge { stroke: #ffd98a; stroke-width: .08; }
+.oh-ground-dome { fill: rgba(200, 226, 232, .22); stroke: rgba(240, 246, 248, .8); stroke-width: .03; }
