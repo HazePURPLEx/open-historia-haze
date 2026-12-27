@@ -1347,9 +1347,9 @@ const managed = (venture, from, to, { control, plans, routines, funds = null, ma
 // trade at its audience (the average of where it started and ended), less what it costs, its promo, its staff and its
 // running costs. `plans`: his plans of the period; `routines`: his routines (routinesOf). `owners` (ownerOf, payerOf):
 // whose money it is, paid where it goes: his Fortune, a company's account, an identity's. `funds(venture)`: what its
-// payer holds now, for a manager hiring. { ventures, notes, payments: [{ name, amount, days, company?, identity?, cash? }],
+// payer holds now, for a manager hiring; `as`: the identity he is wearing, whose a business an Action of his starts then is. { ventures, notes, payments: [{ name, amount, days, company?, identity?, cash? }],
 // costs: [...] } — the money is paid by the caller (character.js withMoneyIn), as wages are.
-export const settleVentures = (record, from, to, { lines = [], plans = [], routines = [], owners = null, controls = {}, funds = null, orders = [], unmanaged = null } = {}) => {
+export const settleVentures = (record, from, to, { lines = [], plans = [], routines = [], owners = null, controls = {}, funds = null, orders = [], unmanaged = null, as = "" } = {}) => {
   const days = isGameDate(from) && isGameDate(to) ? Math.max(0, diffGameDays(from, to) ?? 0) : 0;
   const before = normalizeVentures(record);
   // One begun part of the way through counts from its own first day (the books begin before he opened it, businessDays.js).
@@ -1362,7 +1362,7 @@ export const settleVentures = (record, from, to, { lines = [], plans = [], routi
   const manager = before.settings.manager || "Auto-manage";
   const read = readVentureLines(list(lines).map(String).join("\n"), { tagged: false });
   const pending = read.filter(({ fields }) => !settled.has(findVenture(before, fields.name)?.id));
-  const filed = applyVentureOps(before, pending, { date: to, skip: true, owners, controls, orders, unmanaged });
+  const filed = applyVentureOps(before, pending, { date: to, skip: true, owners, controls, orders, unmanaged, as });
   // Where the skip gave a venture's new total ("audience: 990", not "+380"), that is where it ended: its own growth is
   // in it already, and is not added again (Fate London game 2's skip wrote 990 from 608).
   const totalled = new Set(read.filter(({ fields }) => fields.audience !== undefined && !/^\s*[+-]/.test(String(fields.audience)) && audienceAfter(0, fields.audience) !== null).map(({ fields }) => fold(fields.name)));

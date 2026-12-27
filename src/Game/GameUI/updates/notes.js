@@ -369,6 +369,22 @@ const NEW_UPDATES = [
       ],
     }],
   },
+  // runtime/character.js businessOwner (docs/integration/bugs-outside-space/group-6-firms-children-emperor.md)
+  {
+    id: "2026-12-the-emperors-firms",
+    kind: "minor",
+    date: "2026-12-27",
+    banners: [{
+      title: "The Emperor's own firms",
+      items: [
+        "Buy a firm or start a business as The Emperor and his bank pays, and it's his. If he's short, you can pay with your own money instead.",
+        "What a business spends on new locations has a line of its own, so you can see how it's really doing.",
+        "A business that's full is no longer called shrinking.",
+        "You can change your baby's name in the first year.",
+        "After a long skip, your Fortune says since when it went up or down.",
+      ],
+    }],
+  },
   // runtime/mapReadiness.js, settledRows.js, server/restorePoints.js (docs/integration/speed/whole-game.md).
   {
     id: "2026-12-faster-game",

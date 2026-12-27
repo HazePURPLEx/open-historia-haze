@@ -57,6 +57,16 @@ test("the Advisor's line and an Action's go the same way, each as it names who p
   assert.equal(last(fileVentureReply(mine, "[VENTURE] update | name: Pump | quality: 60", { date: DAY, as: AS }).world).owner || "", "");
 });
 
+test("one an Action of his starts in a skip is that man's too, unless its line names another; the story's own lines start none", () => {
+  const start = (more, { worn = true, orders = ["action-77"], from = DAY } = {}) => settleBusiness(world({ worn }), ME, { from, to: addGameDays(DAY, 30), lines: [`venture add | name: Pump | kind: app | stage: building${more}`], orders }).world.ventures.ventures;
+  for (const from of [DAY, addGameDays(DAY, 30)]) {
+    assert.equal(start(" | action: action-77", { from })[0].owner, AS);
+    assert.equal(start(" | action: action-77", { from, worn: false })[0].owner || "", "");
+    assert.equal(start(" | action: action-77 | owner: Marsh Holdings", { from })[0].owner, "Marsh Holdings");
+    assert.equal(start("", { from }).length, 0);
+  }
+});
+
 test("what it makes, costs and sells for goes to that man, also once he is himself again", () => {
   const bought = withFirmBought(world(), ME, CAFE, { date: DAY }).world, himself = { ...bought, character: { ...bought.character, wearing: "" } };
   for (const start of [bought, himself]) {

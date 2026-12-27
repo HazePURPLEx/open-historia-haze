@@ -10,7 +10,7 @@
 // settleBusiness is the one way a period of his businesses is worked out: the skip runs it, and so does the forecast its story
 // is told the figures by (on a copy), so the two agree. Pure: a world in, a world out.
 import { addGameDays, compareGameDates, daysSaid, diffGameDays, isGameDate } from "./gameDates.js";
-import { companyAccountOf, fortuneOf, normalizeCharacter, ownFunds, withMoneyIn, withMoneyOut } from "./character.js";
+import { companyAccountOf, fortuneOf, normalizeCharacter, ownFunds, withMoneyIn, withMoneyOut, wornIdentity } from "./character.js";
 import { settleCompanyPolicies } from "./companyDesk.js";
 import { addWindowResults, withVentureArrears } from "./businessPeriod.js";
 import { netDays } from "./net/works.js";
@@ -173,7 +173,7 @@ const settledBusiness = (world, player, { from = "", to = "", lines = [], orders
   let changed = false;
   if (!steps.length) {
     const { owners, funds } = venturePayers(next, player);
-    const filed = settleVentures(next.ventures, to, to, { lines, routines: routinesOf(next), owners, funds, unmanaged: next.ventures, orders });
+    const filed = settleVentures(next.ventures, to, to, { lines, routines: routinesOf(next), owners, funds, unmanaged: next.ventures, orders, as: wornIdentity(next.character)?.name || "" });
     // (Where its next books begin is kept: the days of this skip are counted in them.)
     const books = isGameDate(from) ? { ...began.books, to: booksFrom(began, from) } : began.books;
     const bought = settleFirmsBought({ ...next, ventures: { ...filed.ventures, ...(books ? { books } : {}) } }, player, lines, { date: to, orders });
@@ -193,7 +193,7 @@ const settledBusiness = (world, player, { from = "", to = "", lines = [], orders
     // Who owns each business (his own, one of his identities', his and someone's together, or someone else's): his
     // share of it is paid, into an identity's account where one owns it.
     const { owners, funds } = venturePayers(next, player);
-    const settled = settleVentures(next.ventures, start, end, { lines: index === steps.length - 1 ? lines : [], plans: plansOfPeriod(next, start, end), routines: routinesOf(next), owners, funds, controls: plan.controls, unmanaged, orders: index === steps.length - 1 ? orders : [] });
+    const settled = settleVentures(next.ventures, start, end, { lines: index === steps.length - 1 ? lines : [], plans: plansOfPeriod(next, start, end), routines: routinesOf(next), owners, funds, controls: plan.controls, unmanaged, as: wornIdentity(next.character)?.name || "", orders: index === steps.length - 1 ? orders : [] });
     changed ||= Boolean(settled.recordChanged);
     addWindowResults(totals, settled.ventures);
     // Then the people who came over from the one it is built on (ventureReach.js).

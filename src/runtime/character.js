@@ -2557,7 +2557,7 @@ export const wearingBlock = (character) => {
     (() => {
       const c = normalizeCharacter(character);
       const gear = identityHoldings(c, identity).possessions;
-      return `As ${identity.name} he has ${money(identity.fortune)} in that man's bank and ${money(identity.cash)} in cash on him${gear.length ? `, and ${identity.name}'s gear: ${gear.map((item) => `${item.name}${item.wearing ? " (wearing)" : ""}`).join(", ")}` : ""}. What he buys, spends and earns now is ${identity.name}'s: write its lines with no held by (or held by: ${identity.name}), and held by: him only for his own. A business he starts or a firm he buys now: owner: ${identity.name}; owner: him only where he pays for it himself.`;
+      return `As ${identity.name} he has ${money(identity.fortune)} in that man's bank and ${money(identity.cash)} in cash on him${gear.length ? `, and ${identity.name}'s gear: ${gear.map((item) => `${item.name}${item.wearing ? " (wearing)" : ""}`).join(", ")}` : ""}. What he buys, starts, spends and earns now is ${identity.name}'s: give its lines no held by or owner (or ${identity.name}), and him only for his own.`;
     })(),
   ].join("\n");
 };
