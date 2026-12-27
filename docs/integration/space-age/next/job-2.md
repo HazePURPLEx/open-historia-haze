@@ -1,46 +1,55 @@
-# Job 2: the space skip. PAUSED on 27 December 2026
+# Step 6: the space skip, on the one map
 
-The owner chose to pause building space until there is one plan for all of it. This is saved as it stood that afternoon, on `space/next-2`. **It is not finished, not checked by Claude G and not joined anywhere.** It sits on `space/age` `6c7703069`, before job 1 was joined.
+Finished on 27 December 2026, played on the pretend AI. It replaces the page of the same name about the paused job.
 
-## What works
+![The Earth is stopped, and the reports](space-skip.webp)
 
-- **Stop the Earth**, on the Timeline and in Space, once he is up there himself. From then on: a month, a year or ten years of space at a press, with no request to the AI.
-- **Go home**, or start the Earth from up there. Earth is caught up in one skip, with one request, and the page "While you were away" says what was missed: votes, who leads now, who was born, what happened as in real life, and his own.
-- **Back to the day you left** takes back everything since, coming home as well. An ordinary Undo takes back the coming home alone.
-- **What waits says so in one line:** ordinary skips, the Advisor, dates and plans, texts, calls and scenes with anybody who isn't with him, and presses on Business, Power, Science, the Net and the like. Whoever is with him hears him. Actions can still be written: they are kept for the first skip after.
-- Children are born on their day, whoever carries them. Nothing goes against him on Earth while he is away.
+## What the player can do
 
-## Measured, on the pretend AI and one big game
+- **Stop the Earth**, once he is up there himself: on the Timeline, on the solar system's card and on the card of the world he stands on. Then a month, a year or ten years of space at a press, with no request to the AI.
+- **One report for each place.** A planet round the Sun sends one, however many colonies are on it. Another star sends one for all its worlds, and a region of the galaxy one further out. What is wrong comes first, in red. Press one to go there. They stand on the card where he pressed, and on the Timeline's page of that turn.
+- **A report says who governs the place**, where somebody does, with what they built and how many people came.
+- **It stops before a colony runs short:** when food, metal, fuel or power has six months or less left, again when there is none, and once more when people begin to die of hunger. What he has seen doesn't stop the next one. Round the Sun, and through open star gates, the Earth sends what is missing, so nothing stops there. A choice that needs him at once stops it too.
+- **Go home**, or start the Earth from up there. Earth is caught up in one skip, and "While you were away" is the first thing he sees.
+- **Undo** takes back the last turn. **Back to the day you left** takes back all of it.
 
-| Away | Coming home takes | Added to the request |
-|---|---|---|
-| 1 year | 8 s | 1,154 characters |
-| 10 years | 15 to 18 s | 1,171 |
-| 100 years | 25 to 28 s in all, of which the years 17 s | 1,964 |
+## Mended while playing it
 
-- After ten years away the whole request was 85,864 characters, beside 86,818 for an ordinary one-year skip on the same game.
-- **An ordinary skip is sent the same request, byte for byte,** as on `6c7703069` (a 30-day skip, run again on the last code). The saved world was compared earlier in the day, and was the same but for random ids and times.
-- Undo, and the day he left: back to the byte.
-- Space adds about 3 KB to the save for ten years.
+- "Go home" left him in space where the way home took no time (a gate, or a fast engine).
+- "While you were away" was above the last events, so he saw it only if he scrolled up.
+- The reports were only on the Timeline, not where he had pressed.
+
+## Checked
+
+- **Undo after coming home:** the world is the same to the byte.
+- **An ordinary skip** (one week, late save) sends the same as `space/one-map` `088c1f563`. Two of its three requests are the same to the byte. The first differed only by the "Related past events" part: this copy's browser had that part's search model loaded and the other's hadn't. Without that part it is the same to the byte.
+- **Time:** two and a half years that ended for food took 3 seconds, saving included. In the tests, ten years with 60 colonies stay well under 6.
+- Played at 1366x768 and 1920x1080 in Chromium. A production build works. Near tests pass; the full suite was not run.
+
+## For the owner to see first: what the AI is told on coming home
+
+No skip but the one that catches Earth up has this. It was 1,237 characters here, and never more than 2,000. The whole request was about the size of an ordinary one. The words, after three years away:
+
+> [Home After 3 years and 1 month] He was away in space from 2016-03-31 to 2019-05-01, out of everybody's reach, and is back on 2019-05-01. The game has worked those days out: every vote, number and price here stands as it is on 2019-05-01.
+> Tell only 2018-05-01 to 2019-05-01, as the world is by then; earlier days are done, so give no event an earlier date. Nothing went against him while he was away: his companies, his wars, his votes, his people and his good name stand as he left them. No event of these days has him do, say or meet anything before 2019-05-01, or takes anything of his. One event, dated 2019-04-30, tells that he is on his way home, and how that is met.
+> Settled already, and told by the game (don't tell them again): Britain votes to leave the European Union (2016); Donald Trump wins the US election (2016); [four more]; and 1 before them.
+> 27 real events of the years before happened as in real life.
+> Anybody in office who would have died or left it by then is followed by somebody new, named in officeChanges.
+
+After a very long time away it also lists offices whose holders would be over 85, for the AI to name somebody new.
 
 ## Picks made
 
-- The story is asked to tell only the last twelve months. The game itself tells the years before.
-- What he planned on Earth, and what his Advisor holds for him, moves on by as long as he was gone.
-- The first ten years go by the day. Then a look every three months and on every day something is due, and by the day again for the last three years.
-- Somebody in office whose age isn't known is taken to be 60 on the day he left. Past 85 they are followed by somebody new: at most 24 offices are put to the AI, as many as fit in its 2,000 characters. The rest say "Nobody is named yet".
-- All turns of space in a row are one entry in the history.
-- The Game Master, People and his own page stay open while the Earth is stopped.
+- The story tells only the last twelve months away. The game itself tells the years before.
+- What he planned on Earth, and what his Advisor holds for him, moves on by as long as he was gone. Nothing goes against him on Earth meanwhile.
+- At most twelve places report after a skip. The rest are one line, which says whether anything is wrong with them.
+- The first ten years on Earth go by the day, then a look every three months, and by the day again for the last three.
 
-## Left, whoever takes it up
+## Left
 
-1. **Not played since the last two changes:** how a skip of space is written to the save (only what it changed, onto the game as it stands), and "While you were away" showing first when the Events panel opens. Tests pass, but nobody has pressed them.
-2. Not looked at: 1920x1080, a call or a scene with somebody who is with him, the chat window's line. A text to somebody with him got through to the AI, but the pretend AI's answer for it was no good, so no reply was seen.
-3. A few old country screens (projects, unit orders on the map) don't wait. What is done there simply stands when he comes home.
-4. **Join with job 1:** both made `src/runtime/space/age/dials.js`. Keep both groups. Its quicker long skips may touch the same day-by-day code as this (`program.js`, `settle.js`).
-5. The stopping choice of job 4 (`stops: true`) is read and tested with a stand-in, not with a real faction.
-6. No production build was made since the screens were added, and the full suite was not run. Of 4,098 near tests 9 failed, all on how the code reads; those nine were mended and pass. No pictures were made for the owner.
+- Not tried on a real AI. Calls and scenes with somebody who is with him were not played.
+- "What you need next" can say the colonies round the Sun have food for some weeks, although the Earth sends it. That list is `nextUp.js`, and the economy's.
 
 ## Where it is
 
-`src/runtime/space/age/`: `stopped.js` (the rules), `earthWaits.js` (what waits), `awayYears.js` (the years on Earth), `homecoming.js` (the request's block and the page), `dials.js` (the numbers). `src/Game/AI/spaceSkip.js` runs it. `src/Game/Space/SpaceTime.jsx` and `EarthWaits.jsx` are what he sees. Tests: `stopped.test.js`.
+`src/runtime/space/age/`: `stopped.js` (the rules), `runsShort.js` (what ends a skip), `reports.js` (the reports; `voices` lets something else write a place's), `earthWaits.js`, `awayYears.js`, `homecoming.js`, `dials.js` `AWAY` (the numbers), and `lastsOn` in `economy.js`. `src/Game/AI/spaceSkip.js` runs it. `src/Game/Space/`: `SpaceTime.jsx`, `Reports.jsx`, `EarthWaits.jsx`. Tests: `stopped.test.js`, `reports.test.js`.

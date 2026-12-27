@@ -12365,7 +12365,7 @@ const applySimulationResult = async ({
     // (Coming home from space takes back the coming home alone: the game as it was that day, the Earth still stopped.)
     game: away ? away.game : baseGame,
     // As it is stored: with nothing lent (runtime/seatBoards.js).
-    world: away ? away.world : withBoardsHome(baseWorld, { before: baseWorld, game: baseGame }),
+    world: away ? away.left ?? away.world : withBoardsHome(baseWorld, { before: baseWorld, game: baseGame }),
     events: baseEvents,
     actions: away ? away.actions : baseActions,
     chat: baseChats,
@@ -23158,7 +23158,7 @@ const yearsAway = async (read, { phases, signal, fly = false }) => {
   const { world, problem } = fly ? goingHome(read.world, normalizeString(read.game.gameDate)) : read;
   if (problem) throw new Error(problem);
   const { bundle, away } = await readyForHome({ ...read, world }, { beats: calendarBeats(), land: await warLandOf(read.world, read.game) }, { rest });
-  return { bundle, away: { ...away, world: read.world } };
+  return { bundle, away: { ...away, ...(world === read.world ? {} : { left: read.world }) } };
 };
 
 // `cannedTurn`: whether a skip the AI could not write may land as the game's
