@@ -41,7 +41,9 @@ const strands = LIT.replace("reflectedLight.directSpecular += irradiance * specu
 const LIGHTS = ShaderChunk.lights_fragment_begin, bled = LIGHTS.replace(/directLight\.color \*= \( directLight\.visible && receiveShadow \) \? (getShadow\([^;]*\)) : 1\.0;/g, "if (directLight.visible && receiveShadow) directLight.color *= pow(vec3($1), vec3(.64, .94, 1.08));").replace(/RE_Direct\( directLight/g, "directLight.color *= reach(directLight.direction); RE_Direct( directLight");
 // The soft edge of a shadow is made of five looks at it, turned another way at each dot, which shows on a smooth forehead as a fine mesh: on a face there are sixteen more wherever an edge is
 const CAST = ShaderChunk.shadowmap_pars_fragment, smoother = CAST.replace(/(vogelDiskSample\( 4, 5, phi \) \* radius, shadowCoord\.z \) \)\s*\) \* 0\.2;)/, "$1\nif (shadow > .01 && shadow < .99) { float more = 0.; for (int i = 0; i < 16; i++) more += texture(shadowMap, vec3(shadowCoord.xy + vogelDiskSample(i, 16, phi) * radius, shadowCoord.z)); shadow = shadow * .16 + more * .0525; }");
-if (softLight === LIT || bled === LIGHTS || smoother === CAST) console.warn("people: this three.js has a different light chunk; skin will look a little harder");
+// a lamp that a strand is turned away from, and that doesn't shine through it to the eye either, gives it nothing (`strands`), so nobody asks whether it is in the shade
+const shaded = LIGHTS.replaceAll("( directLight.visible && receiveShadow )", "( directLight.visible && receiveShadow && ( dot( geometryNormal, directLight.direction ) > - .35 || dot( geometryViewDir, directLight.direction ) < 0. ) )");
+if (softLight === LIT || bled === LIGHTS || shaded === LIGHTS || smoother === CAST) console.warn("people: this three.js has a different light chunk; skin will look a little harder");
 
 /** put: { head (declarations), colour, normal, rough, ao } pieces of GLSL */
 // `press`: what pushes on this person's cloth, hair and skin (js/move/press.js); a corner outside every bar stays where it is
@@ -69,7 +71,7 @@ const build = (params, put, uniforms, key, more) => {
       .replace("#include <roughnessmap_fragment>", `float roughnessFactor = roughness;\n${put.rough ?? ""}`)
       .replace("#include <aomap_fragment>", put.ao ?? "")
       .replace("#include <lights_physical_pars_fragment>", put.hair ? strands : put.soft ? `#define SOFT ${put.soft}\n${put.tight ? "#define TIGHT\n" : ""}${softLight}` : "#include <lights_physical_pars_fragment>")
-      .replace("#include <shadowmap_pars_fragment>", put.tight ? smoother : "#include <shadowmap_pars_fragment>").replace("#include <lights_fragment_begin>", put.tight ? bled : "#include <lights_fragment_begin>")
+      .replace("#include <shadowmap_pars_fragment>", put.tight ? smoother : "#include <shadowmap_pars_fragment>").replace("#include <lights_fragment_begin>", put.tight ? bled : put.hair ? shaded : "#include <lights_fragment_begin>")
       .replace("#include <opaque_fragment>", `${put.end ?? ""}\n#include <opaque_fragment>`);
   };
   mat.customProgramCacheKey = () => "people-" + key + (press ? "-" + press.line.length : "");
@@ -210,7 +212,7 @@ export const skinMaterial = (maps, share, bars) => {
         c = mix(c, lc, lip);
 #ifndef BODY
         float onHead = smoothstep(.02, .5, vScalp), worn = step(.5, scalp), h = sA.b * mix(1., mix(1., smoothstep(.80, 1., vScalp), smoothstep(.0, .02, vScalp)), worn) * mix(1., smoothstep(edged > 2.5 ? .06 : .34, .62, vEdge), worn * step(.05, vEdge) * smoothstep(.0, .06, vScalp)); onScalp = onHead * h * worn; { float bare = worn * step(.05, vEdge) * smoothstep(.62, edged > 2.5 ? .06 : .34, vEdge) * smoothstep(0., .4, vScalp); sB.b = mix(sB.b, .98, bare); c *= mix(1., .505 / clamp(sA.r, .34, .505), bare); }   // (skin cut bare under a fade is skin, not the shaded skin under hair)   // (under hair only the top is painted, well behind any hairline)
-        if (worn < .5) onHead = smoothstep(.0, 1., vScalp) * smoothstep(-.108, -.050, vRest3.y - browAt.y); c = mix(c, hairTone * mix(.75, .30, worn), clamp(h * scalp * onHead, 0., 1.)); sB.a *= 1. - onScalp;
+        if (worn < .5) onHead = smoothstep(.0, 1., vScalp) * smoothstep(-.108, -.050, vRest3.y - browAt.y); float pale = step(1.5, edged) * smoothstep(.04, .30, dot(hairTone, vec3(.30, .59, .11))); c = mix(c, hairTone * mix(.75, mix(.30, .80, pale), worn), clamp(h * scalp * onHead, 0., 1.)); sB.a *= 1. - onScalp;
 #ifndef BODY
         // carved: the shade that a face's bones throw, for the heads laid on scans: beside the nose, under the lower lip and the jaw, a little over the eyes; none under the eyes or in the cheek, where it aged them. Places are the head's own as it was modelled, from the eye
         if (carved > 0. && vPart < .5) { vec2 q = vec2(abs(vRest3.x), vRest3.y) - vec2(0., browAt.y); float front = smoothstep(browAt.z - .075, browAt.z - .030, vRest3.z);
@@ -327,28 +329,28 @@ const BEHIND_HAIR = /* glsl */`
           if (d < 1.) hairBack = -hairZ.y / (d * 2. - 1. + hairZ.x) - .0004; if (hairZ.z + .0048 * (1. - solid) * (1. - vHa.w) < hairBack) discard; }
       #endif`;
 export const hairMaterial = (strips, bars, first = null) => {
-  const u = first ?? { front: FRONT.front, frontSize: FRONT.size, strips: { value: strips }, tint: { value: new Color("#4b2c1b") }, fall: { value: new Vector3() }, solid: { value: 0 } };   // (solid: every lock of it is a body of its own and lies beside the next, so none has to part from another strand by strand)
+  const u = first ?? { front: FRONT.front, frontSize: FRONT.size, strips: { value: strips }, tint: { value: new Color("#4b2c1b") }, fall: { value: new Vector3() }, solid: { value: 0 }, rooted: { value: new Vector2() } };   // (rooted: over how much of a lock, from its root, its strands begin one after another, and how many points the smooth base under the locks has, where that is a tenth as far; solid: every lock of it is a body of its own and lies beside the next, so none has to part from another strand by strand)
   if (!first) { const t = u.tint.value, made = (f, v = new Vector3()) => ({ get value() { return f(v); } }), soft = (a, b, x) => { const k = Math.min(1, Math.max(0, (x - a) / (b - a))); return k * k * (3 - 2 * k); };   // (what only hangs on the colour is worked out once a picture, not at every dot of it)
     u.tintDeep = made((v) => v.set(t.r ** 1.45, t.g ** 1.6, t.b ** 1.75)); u.tintWarm = made((v) => v.set(t.r ** .75, t.g ** .75, t.b ** .75)); u.tintRoot = made((v) => v.set(Math.sqrt(t.r), Math.sqrt(t.g), Math.sqrt(t.b)));
     u.tintIs = made((v) => { const lum = t.r * .3 + t.g * .59 + t.b * .11; return v.set(soft(.03, .35, lum), 1 - soft(.012, .075, lum), 0); }); }   // (how fair, how dark)
   const m = build({ roughness: .6, metalness: 0, side: DoubleSide, alphaTest: .3, alphaToCoverage: true, blending: CustomBlending, blendSrc: OneFactor, blendDst: ZeroFactor, blendSrcAlpha: ZeroFactor, blendDstAlpha: OneFactor }, {
-    vhead: "attribute vec3 tan; attribute vec4 ha; varying vec3 vTan, hairZ; varying vec4 vHa; uniform vec3 fall; uniform float solid;", vertex: "vHa = ha;",
+    vhead: "attribute vec3 tan; attribute vec4 ha; varying vec3 vTan, hairZ; varying vec4 vHa; uniform vec3 fall; uniform float solid; uniform vec2 rooted; varying float vRoot;", vertex: "vHa = ha; vRoot = float(gl_VertexID) < rooted.y ? rooted.x * .1 : rooted.x;",
     after: "transformed += (bindMatrixInverse * vec4(fall * ha.x, 0.)).xyz;", turn: "vTan = normalize(normalMatrix * (bindMatrixInverse * vec4(qturn(dqR, tan), 0.)).xyz);",
     // two locks may run through each other: each is taken for up to 1 mm nearer or farther than it is, by its own number, so that one of them wins and they do not flicker
     last: "hairZ = vec3(projectionMatrix[2][2], projectionMatrix[3][2], mvPosition.z + (fract(ha.z * 37.) - .5) * .002 * (1. - solid) * (1. - ha.w)); gl_Position.z = (hairZ.x * hairZ.z + hairZ.y) / -hairZ.z * gl_Position.w;",
     // and every strand lies nearer by as much as it is round, and a little more by itself (never farther, or skin would show through), so that where two locks go through each other they part strand by strand, never in one straight cut
     end: "{ float z = hairZ.z + (groove * .8 + own * .2) * .0048 * (1. - solid) * (1. - vHa.w); gl_FragDepth = clamp((hairZ.x * z + hairZ.y) / -z * .5 + .5, 0., 1.); }",
-    head: "varying vec3 vTan, hairZ; varying vec4 vHa; uniform float solid; uniform sampler2D strips; uniform highp sampler2D front; uniform float frontSize; uniform vec3 tint, tintDeep, tintWarm, tintRoot, tintIs; vec4 hs; vec3 hairT, hairS1, hairS2; float hairD, hairJ, hairF, hairR, hairN, hairFar, hairThin, hairBack, own, groove; float hairOf(float n) { float p = fract(n * .1031); p *= p + 33.33; return fract(p * (p + p)); }",
+    head: "varying vec3 vTan, hairZ; varying vec4 vHa; varying float vRoot; uniform float solid; uniform sampler2D strips; uniform highp sampler2D front; uniform float frontSize; uniform vec3 tint, tintDeep, tintWarm, tintRoot, tintIs; vec4 hs; vec3 hairT, hairS1, hairS2; float hairD, hairJ, hairF, hairR, hairN, hairFar, hairThin, hairBack, own, groove; float hairOf(float n) { float p = fract(n * .1031); p *= p + 33.33; return fract(p * (p + p)); }",
     // ha: how freely it swings, how open it lies (1 outside), the lock's own number, and how near the edge of the hair it is (1 at it, 0 from 20 mm in)
     colour: /* glsl */`${BEHIND_HAIR}
       hs = texture2D(strips, vP); own = fract(sin(floor(vP.x * 360.) * 12.9898) * 43758.5453); float far = max(0., log2(max(length(dFdx(vP * 1024.)), length(dFdy(vP * 1024.)))));
-      { float in_ = (1. - vHa.w) * 20.; diffuseColor.a = clamp(hs.r * (1.15 + .22 * far) - .10, 0., 1.) * smoothstep(-1.5, 2.5, in_ - own * own * 9.); }   // (at the edge of the hair every strand begins at a place of its own)
+      { float in_ = (1. - vHa.w) * 20.; diffuseColor.a = clamp(hs.r * (1.15 + .22 * far) - .10, 0., 1.) * smoothstep(-1.5, 2.5, in_ - own * own * 9.) * (vRoot > 0. ? smoothstep(own * vRoot - .2 * vRoot, own * vRoot + .1 * vRoot, vP.y) : 1.); }   // (at the edge of the hair every strand begins at a place of its own, and so along a lock that begins there, or its root is cut off square)
       hairN = clamp(log2(.42 / max(fwidth(vP.x), 1e-6)), 6., 10.); hairFar = min(far * .5, 1.); groove = smoothstep(.30, .92, hs.a);`,
     rough: "", normal: /* glsl */`{   // (its colour is only worked out here, once what lies behind other hair is out: that is most of it)
       // A lock is light on the round of it and dark in the gaps: fair hair goes from brown or deep gold there to its own colour on top, never one pale colour all over.
       float fair = tintIs.x, tone = mix(hs.g, .5, .30 * hairFar), top = smoothstep(.12, .80, vHa.y * mix(.40, 1., groove));
-      hairD = mix(mix(.42, .30, fair), 1., vHa.y) * mix(mix(.70, .55, fair), 1., groove); hairJ = (hs.g - .5) * .22 + (vHa.z - .5) * .10; hairThin = .22 * smoothstep(.3, 1., vP.y) + .04;
-      vec3 deep = tintDeep * mix(vec3(1.08, 1., .80), vec3(1.16, .96, .80), solid * fair) * mix(.30, .44, fair) + vec3(.0085, .0062, .0048) * (1. - fair), c = mix(deep, tint * 1.14 + vec3(.014, .012, .0105) * (1. - fair), top) * mix(mix(.62, .76, fair), mix(1.38, 1.24, fair), tone) * (.90 + .20 * vHa.z);
+      hairD = mix(mix(.42, .40, fair), 1., vHa.y) * mix(mix(.70, .60, fair), 1., groove); hairJ = (hs.g - .5) * .22 + (vHa.z - .5) * .10; hairThin = .22 * smoothstep(.3, 1., vP.y) + .04;
+      vec3 deep = tintDeep * mix(vec3(1.08, 1., .80), vec3(1.16, .96, .80), solid * fair) * mix(.30, .56, fair) + vec3(.0085, .0062, .0048) * (1. - fair), c = mix(deep, tint * 1.14 + vec3(.014, .012, .0105) * (1. - fair), top) * mix(mix(.62, .76, fair), mix(1.38, 1.24, fair), tone) * (.90 + .20 * vHa.z);
       { float o = floor(hairN), t = hairN - o, a1 = vP.x * exp2(o), a2 = a1 * 2., f1 = smoothstep(0., 1., fract(a1)), f2 = smoothstep(0., 1., fract(a2)); a1 = floor(a1); a2 = floor(a2);
         float n1_ = mix(hairOf(a1), hairOf(a1 + 1.), f1), n2_ = mix(hairOf(a2), hairOf(a2 + 1.), f2);
         hairF = (mix(n1_, n2_, t) - .5) * (1. - .5 * step(hairN, 6.)); c *= 1. + hairF * mix(.55, .95, fair); hairJ += hairF * mix(.10, .30, fair); hairR = mix(1.1, .40, fair); }   // (every strand of a lock has a shade of its own, as fine as can be seen from there, and lies to the light in its own way: or a lock is one smooth ribbon, in fair hair above all)

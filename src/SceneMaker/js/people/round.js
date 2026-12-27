@@ -1,6 +1,6 @@
 // A lock of hair is a strip of flat pieces, and where it waves the outline had corners in it. Here the pieces that turn most are halved as a style is opened, each new point put where the curve would run
 // (its ends and the way the hair runs at them say where). So waves are round, and what hangs straight costs nothing more.
-const TURNS = 9, COILS = 30, MORE = .8, MOST = 65000, SIDE = 40, INNER = 77;   // (degrees between the ends of a piece from which it is halved; what turns more than that much, in coils and small plaits, was made that way; how many points more a style may have, and how many in all; how far apart in the picture of strands two points along one line of a lock may be; how open, of 255, a lock lies that is under the others, where no corner is seen)
+const TURNS = 10, COILS = 30, MORE = .25, MOST = 65000, SIDE = 40, INNER = 90, SHORT = .27, EVEN = .6, OPEN = 150;   // (degrees between the ends of a piece from which it is halved; what turns more than that much, in coils and small plaits, was made that way; how many points more a style may have, and how many in all; how far apart in the picture of strands two points along one line of a lock may be; how open, of 255, a lock lies that is under the others, where no corner is seen; how tall a style is, in metres, that is all on the head; and how much of its light goes by the head, and how open the deepest of it lies)
 const unit = (a, i) => { const l = Math.hypot(a[i], a[i + 1], a[i + 2]) || 1; return [a[i] / l, a[i + 1] / l, a[i + 2] / l]; };
 
 /** An opened style (data.js) with its bends made round: the same arrays, with points added at the end. What has no bends to speak of, or is all coils, comes back as it is. */
@@ -22,6 +22,10 @@ export const rounded = (d) => {
   for (const [name, wide] of [["uv", 2], ["ha", 4], ["sw", 4]]) grow(name, wide, half(d[name], wide)); grow("si", 4, (i) => d.si.subarray(i * 4, i * 4 + 4));
   { const a = out.sw; for (let i = n; i < N; i++) a[i * 4] += 255 - a[i * 4] - a[i * 4 + 1] - a[i * 4 + 2] - a[i * 4 + 3]; }   // (four shares of one whole)
   // Two halves of a piece that share its slant are taken together, so that it is cut across and not only at its sides.
+  // A short cut's tufts lie every way, and lit one by one, in fair hair, they are flakes stuck on a head: each is lit more as the round of the head lies there.
+  { const P = out.pos, H = out.nor; let top = -9, low = 9, back = 9, front = -9; for (let i = 0; i < P.length; i += 3) { top = Math.max(top, P[i + 1]); low = Math.min(low, P[i + 1]); back = Math.min(back, P[i + 2]); front = Math.max(front, P[i + 2]); }
+    if (top - low < SHORT) for (let i = 0; i < P.length; i += 3) { const v = [P[i], P[i + 1] - top + .12, P[i + 2] - (back + front) / 2], l = Math.hypot(...v) || 1, m = unit(H, i), s = m[0] * v[0] + m[1] * v[1] + m[2] * v[2] < 0 ? -1 : 1, q = v.map((x, c) => m[c] * (1 - EVEN) + s * x / l * EVEN), k = Math.hypot(...q) || 1; for (let c = 0; c < 3; c++) H[i + c] = Math.round(q[c] / k * 127); }
+    if (top - low < SHORT) { const a = out.ha = Uint8Array.from(out.ha); for (let i = 1; i < a.length; i += 4) a[i] = Math.max(a[i], OPEN); } }   // (and nothing in it lies so deep that it is a black hole)
   const slant = new Map(), T = [], cut = (t) => { for (let e = 0; e < 3; e++) { const a = I[t + e], b = I[t + (e + 1) % 3], m = mid.get(key(a, b)); if (m !== undefined) return { a, b, c: I[t + (e + 2) % 3], m }; } return null; };
   for (let t = 0; t < I.length; t += 3) {
     const h = cut(t); if (!h) { T.push(I[t], I[t + 1], I[t + 2]); continue; } const { a, b, c, m } = h, across = (i) => Math.abs(uv[i * 2 + 1] - uv[c * 2 + 1]), over = across(a) > across(b) ? key(a, c) : key(b, c), was = slant.get(over);
