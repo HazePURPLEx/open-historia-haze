@@ -50,8 +50,8 @@ const speedOf = (world, date) => {
 // --- As it stands ------------------------------------------------------------------------------------------------------------------------------------------
 const clockOf = (age) => ({ grown: 0, pace: 0, wait: 0, to: 0, brings: 0, ...age.galaxy });
 const uOf = (row, grown) => Math.max(0, grown - (row.at || 0)) / MILLION;
-// Galaxy mode is there from his first colony round another star.
-export const hasGalaxy = (world, date) => Object.keys(ageOf(world).regions).length > 0 || coloniesOf(world, date).some((one) => starOf(one.place));
+// Galaxy mode is there from his first colony round another star, or from the day a door can be opened anywhere in it. (Asked as every map is drawn.)
+export const hasGalaxy = (world) => { const age = world?.hisSpace?.age; return Boolean(age) && (Object.keys(age.regions || {}).length > 0 || (age.colonies || []).some((one) => starOf(one?.place)) || knows(world, "The Far Door")); };
 // Every region he is in: [{ n, name, begun, share, full, worlds, run, by, sent }].
 export const regionsOf = (world) => { const age = ageOf(world), { grown } = clockOf(age); return Object.entries(age.regions).map(([n, row]) => { const share = shareAt(uOf(row, grown)); return { n: Number(n), name: regionNamed(n)?.name || "", begun: row.begun, by: row.by || "", run: row.run || "", sent: row.sent || 0, share, full: share >= 1, worlds: Math.max(1, Math.round(share * REGION_WORLDS)) }; }); };
 export const regionOf = (world, n) => regionsOf(world).find((one) => one.n === Number(n)) || null;
@@ -63,7 +63,9 @@ export const daysToFull = (world, n) => { const age = ageOf(world), row = age.re
 // --- Spreading ----------------------------------------------------------------------------------------------------------------------------------------------
 // Where he can point it: everywhere (""), a great place, a region ("r12"), or nowhere at all ("stop").
 const aimOf = (towards) => { const place = GREAT_PLACES.find(({ key }) => key === towards); return place || regionNamed(/^r(\d+)$/.exec(towards || "")?.[1]) || null; };
-export const towardsSaid = (towards) => (towards === "stop" ? "nowhere: they stay where they are" : aimOf(towards)?.name.replace(/^The (?=centre|Sun)/, "the ") || "everywhere");
+// (As it stands in a sentence: the centre, the Eagle Nebula; a region by its own name.)
+export const greatSaid = ({ name }) => `the ${name.replace(/^The /, "")}`;
+export const towardsSaid = (towards) => { const one = aimOf(towards); return towards === "stop" ? "nowhere: they stay where they are" : !one ? "everywhere" : one.key ? greatSaid(one) : one.name; };
 // The next one people go on to from a region: near it, and near where he has pointed them.
 const nextFrom = (from, had, aim) => {
   let best = null, least = Infinity;
@@ -74,7 +76,7 @@ const MILESTONES = Object.freeze([10, 50, 100, 240]);
 // What is told of one that began: the first, one he saw to himself, and one with a great place in it; and how many there are now, at some of them.
 const toldOf = (n, by, how, many, day) => {
   const { name } = regionNamed(n), great = greatIn(n), rows = [];
-  if (great.length) rows.push({ on: day, what: "great", id: great[0].key, place: `r${n}`, says: `Your people are at ${great[0].name.replace(/^The /, "the ")}. ${PRIZES[great[0].key].replace(/\.$/, "")}` });
+  if (great.length) rows.push({ on: day, what: "great", id: great[0].key, place: `r${n}`, says: `Your people are at ${greatSaid(great[0])}. ${PRIZES[great[0].key].replace(/\.$/, "")}` });
   else if (how !== "spread" || many === 1) rows.push({ on: day, what: "region", id: `r${n}`, place: `r${n}`, says: many === 1 ? `Your people begin to fill ${name === "The Sun's own region" ? "the Sun's own region of the galaxy" : name}: the first of ${REGION_COUNT}` : how === "door" ? `A door is open to ${name}, and people are going through` : `${name} has its first people` });
   if (MILESTONES.includes(many)) rows.push({ on: day, what: "galaxy", id: String(many), says: `Your people are in ${many} of the galaxy's ${REGION_COUNT} regions` });
   if (many === REGION_COUNT) rows.push({ on: day, what: "galaxy", id: "all", says: `There are people of yours in every region of the galaxy` });
@@ -103,6 +105,7 @@ const spread = (world, day) => {
 // What a full region brings in a month, in pounds. Looked over on the first of each month. One that somebody runs for him brings a quarter more.
 const BRINGS = 1e10;
 const bringsOf = (world) => Math.round(regionsOf(world).reduce((sum, one) => sum + one.share * (one.run ? 1.25 : 1), 0) * BRINGS * (reached(world, "centre") ? 2 : 1));
+export const regionBrings = (world, one) => Math.round(one.share * (one.run ? 1.25 : 1) * BRINGS * (reached(world, "centre") ? 2 : 1));
 const firstAfter = (day) => { const [year, month] = day.split("-").map(Number); return `${month === 12 ? year + 1 : year}-${String(month === 12 ? 1 : month + 1).padStart(2, "0")}-01`; };
 
 // --- What he does himself -------------------------------------------------------------------------------------------------------------------------------------

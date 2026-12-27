@@ -11,22 +11,24 @@ import { fleetAt, fleetsOf, ORDERS, settlersEach, shipsSaid, SHIPS, withOrder } 
 import { barsOf, BARS, canGreen, stageOfWorld } from "../../../runtime/space/age/green.js";
 import { placeOf, roadOn } from "../../../runtime/space/age/roads.js";
 import { GOODS } from "../../../runtime/space/age/spots.js";
-import { gateFleets, gateOpen, gatePrice, hisStars, seenOn, withGate } from "../../../runtime/space/age/starMap.js";
-import { KINDS, STARS, starNamed, starOf, worldsRound } from "../../../runtime/space/age/stars.js";
+import { gateFleets, gateOpen, gatePrice, hisStar, hisStars, seenOn, withGate } from "../../../runtime/space/age/starMap.js";
+import { NOVA, NOVA_STAR } from "../../../runtime/space/age/nova.js";
+import { NOVA_WORLD } from "../../../runtime/space/age/novaWorld.js";
+import { isFar, KINDS, STARS, starNamed, starOf, worldsRound } from "../../../runtime/space/age/stars.js";
 import { daySaid, fleetLine, moneySaid, spanSaid } from "../spaceView.js";
 import { createChart } from "./chartView.js";
 import { worldBall } from "./worldBall.js";
 import "./stars.css";
 
 const number = (value) => Math.round(value).toLocaleString("en-GB"), peopleSaid = (many) => (many === 1 ? "1 person" : `${number(many)} people`), capital = (text) => text.slice(0, 1).toUpperCase() + text.slice(1);
-const far = (key) => `${starNamed(key).ly.toFixed(1)} light years`;
+const far = (key) => { const { ly } = starNamed(key); return `${ly < 100 ? ly.toFixed(1) : (Math.round(ly / 10) * 10).toLocaleString("en-GB")} light years`; };
 // His fleets on the map: at the Sun, at a star, or between two of them. (One among the Sun's own planets stands at the Sun.)
 const fleetsAmong = (world, date) => fleetsOf(world).map((one) => { const now = fleetAt(world, one.id, date), from = starOf(now.from) || "sun", to = starOf(now.to) || "sun"; return { id: one.id, name: one.name, colour: one.colour, ships: one.ships, from, to, place: now.from, flying: now.state === "flying" && from !== to, part: now.part, says: fleetLine(world, one, date) }; });
 
-// `at`: { pick: a star, world: one of its worlds, fleet }. `room()`: what covers each side of it (SpaceScreen.jsx).
-export function NearStars({ world, date, at, go, room }) {
-  const canvas = useRef(null), chart = useRef(null), latest = useRef(null), fleets = useMemo(() => fleetsAmong(world, date), [world, date]), his = useMemo(() => hisStars(world, date), [world, date]);
-  useEffect(() => { latest.current = go; });
+// `at`: { pick: a star, world: one of its worlds, fleet }. A star in one of the galaxy's regions is there by itself, and out of it is the galaxy (`onGalaxy`). `room()`: what covers each side of it (SpaceScreen.jsx).
+export function NearStars({ world, date, at, go, room, onWorld, onGalaxy }) {
+  const canvas = useRef(null), chart = useRef(null), latest = useRef(null), fleets = useMemo(() => fleetsAmong(world, date), [world, date]), his = useMemo(() => ({ ...hisStars(world, date), ...(isFar(at.pick) ? { [at.pick]: hisStar(world, at.pick, date) } : {}) }), [world, date, at.pick]);
+  useEffect(() => { latest.current = (place, star, more) => { if (star === NOVA_STAR.key) onWorld(NOVA); else if (isFar(at.pick) && !star) { if (!more) onGalaxy(); } else go(place, star, more); }; });
   useEffect(() => {
     const own = createChart(canvas.current, { room, still: reduceMotionEnabled, onPick: ({ star, world: place, fleet }) => latest.current("stars", star, { world: place, fleet }), onNear: (star) => latest.current(star === "sun" ? "" : "stars", star === "sun" ? "" : star) }), box = canvas.current.parentElement;
     chart.current = own;
@@ -53,8 +55,8 @@ export function NearStarsCard({ at, ...shared }) {
 }
 const roadSaid = (road, date) => (!road ? "" : road.arrives === date ? "One step" : spanSaid((new Date(road.arrives) - new Date(road.leaves)) / 864e5));
 
-function AllStars({ world, when, go, onTree, at }) {
-  const { date } = when, his = hisStars(world, date), [all, setAll] = useState(false), seen = STARS.filter(({ key }) => his[key].seen).length, mine = STARS.filter(({ key }) => his[key].colonies.length || his[key].fleets.length || his[key].seen).sort((a, b) => his[b.key].people - his[a.key].people || a.ly - b.ly), rest = STARS.filter((one) => !mine.includes(one)), flying = fleetsAmong(world, date).filter((one) => one.flying), road = roadOn(world, "earth", "p:proxima-centauri:1", date);
+function AllStars({ world, when, go, onTree, onWorld, at }) {
+  const { date } = when, his = hisStars(world, date), further = Object.keys(his).filter((key) => isFar(key) && (his[key].seen || his[key].colonies.length || his[key].fleets.length)).sort((a, b) => his[b].people - his[a].people || starNamed(a).ly - starNamed(b).ly), [all, setAll] = useState(false), seen = STARS.filter(({ key }) => his[key].seen).length, mine = STARS.filter(({ key }) => his[key].colonies.length || his[key].fleets.length || his[key].seen).sort((a, b) => his[b.key].people - his[a.key].people || a.ly - b.ly), rest = STARS.filter((one) => !mine.includes(one)), flying = fleetsAmong(world, date).filter((one) => one.flying), road = roadOn(world, "earth", "p:proxima-centauri:1", date);
   const row = ({ key, name }) => { const one = his[key]; return <button type="button" className="oh-win-row" key={key} data-his={one.colonies.length ? "" : undefined} onClick={() => go("stars", key)}><span>{name}</span><em>{one.colonies.length ? <><span data-no-translate="">{one.colonies[0].name}</span>, {peopleSaid(one.people)}</> : one.seen ? "Your ships have been here" : far(key)}</em></button>; };
   return <>
     <article>
@@ -63,7 +65,9 @@ function AllStars({ world, when, go, onTree, at }) {
       {!road && <button type="button" className="oh-win-quiet" onClick={() => onTree("Antimatter Engine")}>You need an engine that can leave for a star</button>}
     </article>
     {flying.length > 0 && <article><small>On the way</small>{flying.map((one) => <button type="button" className="oh-space-trip" key={one.id} aria-pressed={at.fleet === one.id} onClick={() => go("stars", "", { fleet: at.fleet === one.id ? "" : one.id })}><span data-no-translate="">{one.name}</span><em>{one.says}</em><i aria-hidden="true"><b style={{ width: `${Math.round(one.part * 100)}%` }} /></i></button>)}{at.fleet && flying.some((one) => one.id === at.fleet) && <button type="button" className="oh-win-quiet" onClick={() => go("fleets", at.fleet)}>Its orders and ships</button>}</article>}
+    {his[NOVA_STAR.key] && <article><small>The way only you know</small><button type="button" className="oh-win-row" onClick={() => onWorld(NOVA)}><span>{NOVA_WORLD.name}</span><em>{far(NOVA_STAR.key)}</em></button></article>}
     {mine.length > 0 && <article><small>Where you have been</small>{mine.map(row)}</article>}
+    {further.length > 0 && <article><small>Further out in the galaxy</small>{further.slice(0, 12).map((key) => row(starNamed(key)))}</article>}
     <article><small>{mine.length ? "The others" : "The nearest first"}</small>{(all ? rest : rest.slice(0, 8)).map(row)}{rest.length > 8 && <button type="button" className="oh-win-quiet" onClick={() => setAll(!all)}>{all ? "Show fewer" : `Show all ${rest.length}`}</button>}</article>
     <article><button type="button" className="oh-win-row" onClick={() => go("stars", "sun")}><span>The Sun</span><em>{gateOpen(world, "sun", date) ? "Its gate is open" : "Home"}</em></button></article>
   </>;
@@ -74,7 +78,7 @@ function SunCard({ world, player, when, said, go, onTree }) {
 }
 
 function StarCard({ star, at, world, player, when, said, go, onTree, onColony, onWorld }) {
-  const { date } = when, one = starNamed(star), worlds = worldsRound(star), seen = seenOn(world, star, date), his = hisStars(world, date)[star], road = roadOn(world, "earth", worlds[0].key, date), open = at.world || "";
+  const { date } = when, one = starNamed(star), worlds = worldsRound(star), seen = seenOn(world, star, date), his = hisStar(world, star, date), road = roadOn(world, "earth", worlds[0].key, date), open = at.world || "";
   return <>
     <article>
       <p className="oh-space-says">{capital(one.kind)}, {far(star)} away.</p>
@@ -143,7 +147,7 @@ function Send({ place, settled, world, player, when, said, go }) {
 
 // The gate at a star, or at the Sun: whole fleets step through on the day they set off, between any two that are open.
 function Gate({ star, world, player, when, said, onTree }) {
-  const { date } = when, sun = star === "sun", can = knows(world, "Star Gates", date), on = hisStars(world, date)[star].gate, open = gateOpen(world, star, date), tried = can && !on ? withGate(world, player, star, when) : null;
+  const { date } = when, sun = star === "sun", can = knows(world, "Star Gates", date), on = hisStar(world, star, date).gate, open = gateOpen(world, star, date), tried = can && !on ? withGate(world, player, star, when) : null;
   return <article>
     <small>Star gate</small>
     {on ? <p>{open ? "It is open. Whole fleets step through it to any other gate of yours, the day they set off." : <>It is being built, and opens on <span data-no-translate="">{daySaid(on)}</span>.</>}</p>

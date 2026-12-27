@@ -34,7 +34,7 @@ test("the stars of a region: twelve in each, no two with one name, and the same 
 });
 
 test("it begins with his first colony round another star, and fills slowly, then fast, then to the end", () => {
-  assert.equal(hasGalaxy(world(), DAY), false); assert.equal(hasGalaxy(world([], { colonies: [{ id: "colony-1", name: "Ares", place: "mars", since: DAY, people: 60 }] }), DAY), false); assert.equal(hasGalaxy(world([], HOME), DAY), true);
+  assert.equal(hasGalaxy(world()), false); assert.equal(hasGalaxy(world([], { colonies: [{ id: "colony-1", name: "Ares", place: "mars", since: DAY, people: 60 }] })), false); assert.equal(hasGalaxy(world([], HOME)), true); assert.equal(hasGalaxy(world(["The Far Door"])), true); assert.equal(hasGalaxy(null), false);
   const next = run(world(["Warp Two"], HOME), 3); assert.deepEqual(regionsOf(next).map(({ n, begun, by }) => [n, begun, by]), [[regionOfStar("sun"), addGameDays(DAY, 1), "ark"]]);
   assert.match(ageOf(next).told.at(-1).says, /the first of 480/);
   assert.equal(shareAt(0), 0); assert.equal(shareAt(12), 1); assert.ok(Math.abs(shareAt(9) - 0.525) < 0.01); assert.ok(Math.abs(shareAt(9 - Math.log(9)) - 0.105) < 0.002);

@@ -2,11 +2,12 @@
 // The galaxy lies flat and is looked down on from a slant, as on the plan's own picture (docs/integration/space-age/galaxy-and-near-stars.webp).
 // Its light (the haze of the arms, the dust in them, the glow of the middle) is worked out once on the graphics card and kept as one picture; over it lie
 // the stars as points, and further in finer ones come up, thick where the picture is bright, so there is always something nearer to see.
+// His regions lie over it in gold, brighter as they fill, with the lights of their worlds coming on one by one (`show`).
 // Drawn again only while something moves: left alone it costs nothing.
 import * as THREE from "three";
-import { ARMS, EDGE, KPC, REGIONS, REGION_CORNERS, SUN, regionAt, starsOf } from "../../../runtime/space/age/galaxyShape.js";
+import { ARMS, EDGE, KPC, REGION_COUNT, REGION_CORNERS, REGIONS, SUN, regionAt, starsOf } from "../../../runtime/space/age/galaxyShape.js";
 
-const HALF = 17 * KPC, SLANT = 44 * Math.PI / 180, LENS = 32, NEAREST = 2600, STARS = 130000, GRAIN = 900, DEEP = 0x05070a, GOLD = 0xd6a54b;
+const HALF = 17 * KPC, SLANT = 44 * Math.PI / 180, LENS = 32, NEAREST = 2600, STARS = 130000, LIGHTS = 70, GRAIN = 900, DEEP = 0x05070a, GOLD = 0xd6a54b;
 const RAD = Math.PI / 180, clamp = (v, a, b) => Math.min(b, Math.max(a, v));
 
 // The light of it, in kiloparsecs from the middle. (Colours on a map of the sky, worked out for each point of it: no surface of the game's is shaded so.)
@@ -109,9 +110,29 @@ export const createGalaxyView = (canvas, { onLook = () => {}, onHover = () => {}
   })();
   const six = (k) => REGION_CORNERS.map(({ x, y }) => [x * k, y * k]);
   const face = (() => { const c = six(1), at = []; for (let n = 0; n < 6; n += 1) at.push(0, 0, 0, ...c[n], 0, ...c[(n + 1) % 6], 0); return new THREE.BufferGeometry().setAttribute("position", new THREE.Float32BufferAttribute(at, 3)); })();
-  const rim = (() => { const a = six(1), b = six(.965), at = []; for (let n = 0; n < 6; n += 1) { const m = (n + 1) % 6; at.push(...a[n], 0, ...a[m], 0, ...b[n], 0, ...b[n], 0, ...a[m], 0, ...b[m], 0); } return new THREE.BufferGeometry().setAttribute("position", new THREE.Float32BufferAttribute(at, 3)); })();
+  // (The same with how near each point is to its rim, so that a line along it is as thin from everywhere.)
+  const sides = (() => { const one = face.clone(); one.setAttribute("mid", new THREE.Float32BufferAttribute(Array.from({ length: 18 }, (_, n) => (n % 3 ? 1 : 0)), 1)); return one; })();
   const plain = (color, opacity) => new THREE.MeshBasicMaterial({ color, opacity, transparent: true, depthTest: false, depthWrite: false, side: THREE.DoubleSide });
-  const under = add(face, plain(0xffffff, .07), 4, { visible: false }), pressed = add(face, plain(GOLD, .16), 4, { visible: false }), edge = add(rim, plain(GOLD, .95), 5, { visible: false });
+  const under = add(face, plain(0xffffff, .07), 4, { visible: false }), pressed = add(face, plain(GOLD, .16), 4, { visible: false }), edge = add(sides, new THREE.ShaderMaterial({ depthTest: false, depthWrite: false, transparent: true, vertexShader: "attribute float mid; varying float edge; void main() { edge = mid; gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.); }", fragmentShader: "varying float edge; void main() { float a = 1. - smoothstep(2.6, 3.8, (1. - edge) / fwidth(edge)); if (a <= 0.) discard; gl_FragColor = vec4(1., .84, .5, a); }" }), 5, { visible: false });
+
+  // What is his: each region's own six sides, gold by how full it is, and lights in it that come on as it fills. `full`: 0 where he has nobody, else
+  // from a little to 1; one number to a region, told to every corner of it.
+  const gold = (() => {
+    const c = six(1), at = [], mid = [], lights = [], when = [], mix = (n) => { const x = Math.sin(n) * 43758.5453; return x - Math.floor(x); };
+    for (const { n: own, x, y } of REGIONS) {
+      for (let n = 0; n < 6; n += 1) { const b = c[(n + 1) % 6]; at.push(x, y, 0, x + c[n][0], y + c[n][1], 0, x + b[0], y + b[1], 0); mid.push(0, 1, 1); }
+      for (let n = 0; n < LIGHTS; n += 1) { const s = own * 97.3 + n * 7.7, k = Math.floor(mix(s) * 6), a = c[k], b = c[(k + 1) % 6]; let u = mix(s + 1.3), v = mix(s + 2.9); if (u + v > 1) { u = 1 - u; v = 1 - v; } lights.push(x + (a[0] * u + b[0] * v) * .95, y + (a[1] * u + b[1] * v) * .95, 0); when.push((n + .5) / LIGHTS); }
+    }
+    const put = (values, wide) => new THREE.BufferAttribute(new Float32Array(values), wide), ground = keep(new THREE.BufferGeometry()), points = keep(new THREE.BufferGeometry());
+    ground.setAttribute("position", put(at, 3)); ground.setAttribute("mid", put(mid, 1)); ground.setAttribute("full", put(new Array(REGION_COUNT * 18).fill(0), 1));
+    points.setAttribute("position", put(lights, 3)); points.setAttribute("when", put(when, 1)); points.setAttribute("full", put(new Array(REGION_COUNT * LIGHTS).fill(0), 1));
+    const over = { depthTest: false, depthWrite: false, transparent: true }, near = { value: 0 };
+    const cover = keep(new THREE.ShaderMaterial({ ...over, uniforms: { near }, vertexShader: "attribute float mid, full; varying float edge, much; void main() { edge = mid; much = full; gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.); }",
+      fragmentShader: "uniform float near; varying float edge, much; void main() { if (much <= 0.) discard; float px = fwidth(edge), rim = 1. - smoothstep(1.1, 2.1, (1. - edge) / px); float a = mix((.13 + .37 * much) * (1. - .72 * near), .5 + .4 * much, rim); gl_FragColor = vec4(mix(vec3(.66, .47, .18), vec3(.93, .74, .38), max(much * .7, rim * .6)), a); }" }));
+    const dots = keep(new THREE.ShaderMaterial({ ...glow, uniforms: { ratio: { value: 1 }, near }, fragmentShader: DOT, vertexShader: "attribute float when, full; uniform float ratio, near; varying vec3 tint; varying float seen; void main() { tint = vec3(1., .84, .52); seen = full > 0. && when <= full ? .5 + .5 * near : 0.; gl_PointSize = (1.5 + 2.6 * near) * ratio; gl_Position = seen > 0. ? projectionMatrix * modelViewMatrix * vec4(position, 1.) : vec4(2., 2., 2., 1.); }" }));
+    const mesh = Object.assign(new THREE.Mesh(ground, cover), { renderOrder: 2.5, frustumCulled: false, visible: false }), sparks = Object.assign(new THREE.Points(points, dots), { renderOrder: 2.6, frustumCulled: false, visible: false }); scene.add(mesh, sparks);
+    return { dots, near, set: (rows) => { const all = ground.attributes.full, each = points.attributes.full; all.array.fill(0); each.array.fill(0); for (const { n, share } of rows) { const much = Math.max(.02, share); all.array.fill(much, (n - 1) * 18, n * 18); each.array.fill(much, (n - 1) * LIGHTS, n * LIGHTS); } all.needsUpdate = true; each.needsUpdate = true; mesh.visible = rows.length > 0; sparks.visible = rows.length > 0; } };
+  })();
 
   // --- Looking -------------------------------------------------------------------------------------------------------------------------
   const ray = new THREE.Raycaster(), ground = new THREE.Plane(new THREE.Vector3(0, 0, 1), 0), hit = new THREE.Vector3(), point = new THREE.Vector2(), to = new THREE.Vector3();
@@ -128,9 +149,9 @@ export const createGalaxyView = (canvas, { onLook = () => {}, onHover = () => {}
     kept(aim); const step = still() ? 1 : 1 - Math.exp(-gap / 85); now.x += (aim.x - now.x) * step; now.y += (aim.y - now.y) * step; now.far *= (aim.far / now.far) ** step;
     const going = Math.hypot(aim.x - now.x, aim.y - now.y) > now.far * 2e-4 || Math.abs(Math.log(aim.far / now.far)) > 5e-4 || slide.x || slide.y; if (!going) Object.assign(now, aim);
     stand(now); const near = clamp(Math.log(whole() / now.far) / Math.log(whole() / 9000), 0, 1);
-    haze.material.uniforms.much.value = 1 - .7 * near; haze.material.uniforms.near.value = near; stars.uniforms.near.value = near; lines.opacity = .2 + .06 * near;
+    haze.material.uniforms.much.value = 1 - .7 * near; haze.material.uniforms.near.value = near; stars.uniforms.near.value = near; gold.near.value = near; lines.opacity = .2 + .06 * near;
     for (const { m, points, wide } of grains) { const much = clamp((wide * 1.2 - now.far) / (wide * .5), 0, 1); m.uniforms.much.value = much; points.visible = much > .01; m.uniforms.here.value.set(now.x, now.y); m.uniforms.mid.value.set(Math.floor(now.x / m.uniforms.wide.value), Math.floor(now.y / m.uniforms.wide.value)); }
-    renderer.render(scene, camera); onLook({ screenOf, near, far: now.far, width, height });
+    renderer.render(scene, camera); onLook({ screenOf, near, x: now.x, y: now.y, far: now.far, width, height });
     if (going) ask(); else last = 0;
   };
   const ask = () => { if (!frame && !gone) frame = requestAnimationFrame(draw); };
@@ -165,14 +186,16 @@ export const createGalaxyView = (canvas, { onLook = () => {}, onHover = () => {}
   for (const [name, take, how] of heard) canvas.addEventListener(name, take, how);
   const fit = (first = false) => {
     const box = canvas.getBoundingClientRect(), was = whole(), all = aim.far >= was * .999; width = Math.max(1, box.width); height = Math.max(1, box.height); ratio = Math.min(2, globalThis.devicePixelRatio || 1);
-    renderer.setPixelRatio(ratio); renderer.setSize(width, height, false); camera.aspect = width / height; camera.updateProjectionMatrix(); for (const m of [sky, stars, ...grains.map((one) => one.m)]) m.uniforms.ratio.value = ratio; if (first || all) { aim.far = whole(); now.far = first ? whole() : now.far; } ask();
+    renderer.setPixelRatio(ratio); renderer.setSize(width, height, false); camera.aspect = width / height; camera.updateProjectionMatrix(); for (const m of [sky, stars, gold.dots, ...grains.map((one) => one.m)]) m.uniforms.ratio.value = ratio; if (first || all) { aim.far = whole(); now.far = first ? whole() : now.far; } ask();
   };
   const watch = new ResizeObserver(() => fit()); watch.observe(canvas); canvas.style.cursor = "grab"; bake(); fit(true);
 
   const goTo = (at) => { slide.x = 0; slide.y = 0; Object.assign(aim, at); kept(aim); if (still()) Object.assign(now, aim); ask(); };
   return {
     goTo, whole: () => goTo({ x: 0, y: -2500, far: whole() }), zoom: (by) => zoomAt((width + pad.left - pad.right) / 2, height / 2, by), nudge: (dx, dy) => goTo({ x: aim.x + dx * aim.far * .16, y: aim.y + dy * aim.far * .16, far: aim.far }),
-    toSun: () => goTo({ x: SUN.x, y: SUN.y, far: 16000 }), toRegion: (region) => goTo({ x: region.x, y: region.y, far: 13000 }),
+    toSun: () => goTo({ x: SUN.x, y: SUN.y, far: 16000 }), toRegion: (region) => goTo({ x: region.x, y: region.y, far: 9200 }),
+    // His regions: [{ n, share }].
+    show: (rows) => { gold.set(rows); ask(); }, again: ask,
     choose: (region) => { chosen = region; mark(pressed, chosen); mark(edge, chosen); ask(); },
     // What lies over it at the sides (the Advisor, a card): the middle of the galaxy keeps to the middle of what is left.
     room: (next) => { if (next.left === pad.left && next.right === pad.right) return; const all = aim.far >= whole() * .999; pad = next; if (all) aim.far = whole(); ask(); },

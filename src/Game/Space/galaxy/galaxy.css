@@ -23,3 +23,44 @@
 .oh-galaxy-marks > [data-at=sun] i { background: #ffe9bd; border-color: var(--you); }
 .oh-galaxy-pace { background: rgba(16, 22, 27, .82); border-radius: 8px; bottom: calc(8.4rem + env(safe-area-inset-bottom, 0px)); color: var(--soft); font-size: 14px; font-variant-numeric: tabular-nums; left: calc(.75rem + env(safe-area-inset-left, 0px)); margin: 0; padding: 3px 10px; pointer-events: none; position: fixed; z-index: 9990; }
 .oh-galaxy[data-events] .oh-galaxy-pace { left: calc(.75rem + var(--beside) + env(safe-area-inset-left, 0px)); }
+/* What he says about all of it, under how much is his. */
+.oh-galaxy-top :is(select, button, label, p[role=group]) { pointer-events: auto; }
+.oh-galaxy-top { max-width: 23rem; }
+.oh-galaxy-top b { color: #f0cd8b; font-weight: 700; }
+.oh-galaxy-top .oh-galaxy-line { align-items: center; color: var(--soft); display: flex; flex-wrap: wrap; gap: 6px; margin-top: 8px; }
+.oh-galaxy-top .oh-galaxy-line > span { flex: 1 0 auto; }
+.oh-galaxy-top .oh-galaxy-line select { max-width: 14.5rem; }
+.oh-galaxy .oh-galaxy-line :is(button, select) { font-size: 14px; min-height: 36px; padding: 4px 12px; }
+.oh-galaxy-top .oh-galaxy-over em { color: #f0cd8b; font-style: normal; margin-left: 10px; }
+/* A region's stars, close to, and his ships among the regions: buttons that are only their dot and their name. */
+.oh-galaxy .oh-galaxy-marks > button { background: none; border: 0; border-radius: 0; font: inherit; left: 0; min-height: 0; padding: 0; pointer-events: none; position: absolute; text-shadow: 0 0 5px var(--bg), 0 0 3px var(--bg), 0 0 1px var(--bg); top: 0; visibility: hidden; white-space: nowrap; }
+.oh-galaxy .oh-galaxy-marks > button :is(i, b) { pointer-events: auto; }
+.oh-galaxy-stars button { --star: #ffdb86; }
+.oh-galaxy-stars [data-look=red] { --star: #f0744a; }
+.oh-galaxy-stars [data-look=orange] { --star: #f4a45c; }
+.oh-galaxy-stars [data-look=white] { --star: #cddeff; }
+.oh-galaxy-stars [data-look=dead] { --star: #ecf0f8; }
+.oh-galaxy-stars button i { background: var(--star); border-color: rgba(5, 7, 10, .8); }
+.oh-galaxy-stars button b { font-size: 14px; font-weight: 600; }
+.oh-galaxy-stars button:is(:hover, :focus-visible) i { border-color: #fff; }
+.oh-galaxy-stars button:is(:hover, :focus-visible) b { text-decoration: underline; }
+.oh-galaxy-stars button[data-his] i { border-color: var(--you); box-shadow: 0 0 0 2px #05070a, 0 0 0 4px var(--you); }
+.oh-galaxy-marks > [data-his] b { color: #f0cd8b; }
+.oh-galaxy-ships button i { background: var(--you); border: 2px solid #05070a; border-radius: 2px; height: 14px; left: -7px; top: -7px; transform: rotate(45deg); width: 14px; }
+.oh-galaxy-ships button b { color: #f0cd8b; font-size: 14px; }
+/* The card of a region. */
+.oh-galaxy-share { background: #0f1419; border-radius: 5px; height: 10px; margin: 12px 0 2px; overflow: hidden; }
+.oh-galaxy-share i { background: var(--you); display: block; height: 100%; }
+.oh-flat-card .oh-galaxy-prize { background: #29261d; border-radius: 10px; color: var(--ink); margin: 10px 0 2px; padding: 8px 12px; }
+.oh-galaxy-prize b { color: #f0cd8b; }
+.oh-galaxy .oh-flat-card select { font-size: 14px; margin: -6px 0; max-width: 100%; min-height: 36px; padding: 4px 12px; }
+.oh-flat-card h3 { font-size: 16px; font-weight: 700; margin: 18px 0 4px; }
+.oh-galaxy .oh-flat-card .oh-flat-more { margin-right: 8px; }
+.oh-galaxy .oh-flat-card button:disabled { cursor: default; opacity: .5; }
+.oh-galaxy .oh-galaxy-star { align-items: baseline; background: none; border: 0; border-radius: 6px; display: flex; gap: 12px; justify-content: space-between; margin: 0 -8px; min-height: 34px; padding: 4px 8px; text-align: left; width: calc(100% + 16px); }
+.oh-galaxy .oh-galaxy-star:hover { background: rgba(255, 255, 255, .08); }
+.oh-galaxy-star em { color: var(--soft); font-style: normal; font-weight: 400; }
+.oh-galaxy-star[data-his] span { color: #f0cd8b; }
+.oh-galaxy .oh-galaxy-link { background: none; border: 0; border-radius: 4px; color: #f0cd8b; font: inherit; font-weight: 600; min-height: 0; padding: 0; text-align: left; text-decoration: underline; text-underline-offset: 3px; }
+.oh-flat-card nav { display: flex; flex-wrap: wrap; gap: 4px 14px; margin-top: 16px; }
+.oh-flat-card nav small { color: var(--soft); flex-basis: 100%; font-size: 14px; }
