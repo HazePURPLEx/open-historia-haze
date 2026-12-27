@@ -8,6 +8,8 @@ Branch `claude/project-thread-kl3xso`, built on `try/editor` `427e0ae7d`. Her T-
 
 ![Before and after: under a jacket](loose-clothes-jackets.webp)
 
+![The dress's hem over the knees, with her hands off it](loose-clothes-hem.webp)
+
 ## For the owner
 
 Her shirt, jumper, camisole and dress, and his T-shirt and hoodie, now fall like cloth, as her T-shirt does. Sitting down, the tops lie across the lap, on him too. Under a jacket they stay neat. The owner said yes to these six (26 December, 23:06), and to making the rest the same way.
@@ -55,9 +57,8 @@ The notice of her T-shirt, `2026-12-loose-tshirt`, now tells of all of them; it 
 - Under a jacket a top is held in, so it doesn't lie across the lap there.
 - A bit of the dress looks out at the armpit of the long coat, as before. With her hands laid right on the dress's hem, the edge is still crumpled under the fingers, and two fingertips go in under it (what is left of B-206: how cloth gives way under a hand, `move/press.js`, not how the dress is made).
 - **The glasses' dark lens**, asked about on the way, is no fault: seen from the side the far lens reaches past the cheek, and the night outside shows through it.
-- **The slip's straps** still have one thin gap on the collarbone. It is made anew with the second group.
 - Not looked at: a real graphics card, and the thinned version for small devices.
 
 ## Next
 
-His shirt, polo and dress shirt, her blouse and pyjama top; then the rest. When the neck work (`heads/neck-join`) is joined, these six need another look with an arm lifted, since it changes how necklines lie.
+The second group: [loose-clothes-2.md](loose-clothes-2.md).
