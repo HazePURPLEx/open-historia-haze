@@ -8,6 +8,7 @@
 // Nothing is saved, no number here changes anything, and the AI is sent none of it. A woman he can choose is one a scene may be with
 // (sceneGate.js): grown, by the records, and nobody who truly lives. Pure.
 import { ageAt } from "./affairs.js";
+import { isStranger } from "./circle.js";
 import { compareGameDates, diffGameDays, isGameDate } from "./gameDates.js";
 import { futureKnowledgeOf } from "./foresight.js";
 import { REACHES, knownWomen, nightsCount, nightsOf, normalizeHousehold } from "./household.js";
@@ -101,7 +102,9 @@ export const deedsOf = (has, life, { date = "", player = "" } = {}) => {
   const now = lifeOf(world, life, { date, player }), her = now.her?.back && now.her.knows === "yes" ? now.her.name : "";
   // (By their records, for every deed that is with somebody or about an affair: grown, nobody who truly lives, nobody of his family.)
   const may = (name) => sceneGate(world, [name], { date }).ok;
-  const women = () => withoutFamily(knownWomen(world?.household), world?.circle).filter(may).map((name) => [name, name]);
+  // (Nor anybody he hasn't met, B-549.)
+  const strangers = () => new Set(list(world?.circle?.people).filter(isStranger).map((person) => person.name));
+  const women = () => { const not = strangers(); return withoutFamily(knownWomen(world?.household), world?.circle).filter((name) => !not.has(name) && may(name)).map((name) => [name, name]); };
   // (Where he lives and the countries the game keeps whole first, then the rest by name.)
   const nations = () => {
     const holds = world?.regionOwnershipOverrides ? new Set(Object.values(world.regionOwnershipOverrides)) : null, first = [clean(world?.person?.home), ...COUNTRIES_WITH_A_CAST];

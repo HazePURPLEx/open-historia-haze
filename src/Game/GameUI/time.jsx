@@ -896,7 +896,8 @@ const PanelChrome = ({
             // calc(100vh - 33rem) collapsed to the 10rem floor, so grow to at
             // least 30rem while still capping at calc(100vh - 9rem) to fit. (The
             // min() already caps height, so no separate maxHeight is needed.)
-            height: `min(calc(${APP_HEIGHT} - 9rem), max(calc(${APP_HEIGHT} - 33rem), 30rem))`,
+            // The choices of a skip are as tall as they are, up to the whole screen: at 30rem two of them showed without scrolling (B-550).
+            ...(eventMode ? { height: `min(calc(${APP_HEIGHT} - 9rem), max(calc(${APP_HEIGHT} - 33rem), 30rem))` } : { maxHeight: `calc(${APP_HEIGHT} - 9rem)` }),
             left: `calc(0.5rem + ${SAFE_LEFT})`,
             maxWidth: `calc(100vw - 1rem - ${SAFE_LEFT} - ${SAFE_RIGHT})`,
             minHeight: "10rem",
@@ -973,7 +974,7 @@ const PanelChrome = ({
         )}
 
         {eventToolbar}
-        <div className={eventMode ? "oh-events-scroll" : undefined} data-events-scroll={eventMode ? "" : undefined} style={{ display: "flex", flex: 1, flexDirection: "column", gap: "0.85rem", minHeight: 0, overflowY: "auto", padding: "0.95rem 1.25rem 1.25rem", scrollbarWidth: "none" }}>
+        <div className={eventMode ? "oh-events-scroll" : undefined} data-events-scroll={eventMode ? "" : undefined} style={{ display: "flex", flex: eventMode ? 1 : "1 1 auto", flexDirection: "column", gap: "0.85rem", minHeight: 0, overflowY: "auto", padding: "0.95rem 1.25rem 1.25rem", scrollbarWidth: "none" }}>
         {children}
         </div>
         </div>

@@ -57,7 +57,7 @@ All that governors build in a month is one line in his books: "Built by your gov
 - Ten years, 40 colonies, all on Automatic: 6.5 s, as they grow to 119. By hand: 1.1 s.
 - The same game for ten years from 2031 with £60bn, a city on Mars and a town on the Moon: by hand £25bn left; Help me £98bn; Automatic £105bn.
 
-Not seen in the browser: a supply route opened by a governor, a region's card, Firefox.
+Seen later, in Chromium: a region's card with its governor, and two supply routes that governors opened, food one way and metal the other ([picture](governors/region-and-route.webp)). Not seen: Firefox.
 
 # Ground, growth and needs, after the play-test
 
@@ -68,22 +68,24 @@ Not seen in the browser: a supply route opened by a governor, a region's card, F
 - **What a governor builds** is a mix. A world called a Factory still has most Works, 18 of 61 plots where it had 28.
 
 By `long-game.mjs` on `space/one-map` `371a65c5a` with the numbers of today, the first colony is a city in July 2028, a world in January 2047 and a homeworld (a billion people) in
-**July 2066** for the careful player; July 2030, July 2046 and January 2063 where governors do it all. The pick, as the owner was told, is about 2065. The script looks twice a year by then.
+**July 2066** for the careful player; July 2030, July 2046 and January 2063 where governors do it all; October 2028,
+January 2047 and January 2065 for the rich one. Money hardly brings the first homeworld nearer: people set the pace. It brings more of everything, 148 colonies and 245bn people in 2090 to the
+careful player's 67 and 121bn. The pick, as the owner was told, is about 2065. The script looks twice a year by then.
 `PEOPLE_DIALS.slower` moves it most: 0.1 less on each of the three is about three years later.
 
 # Each line matters
 
 Before this metal never ran short after 2023, food never after 2030, and fuel for thirty years on end. Now, with one skip after another for a hundred years:
 
-| Less made than needed, for a tenth of his people or more | Careful | Governors do it all |
-| --- | --- | --- |
-| Food | 2018 to 2021, 2028, 2065, 2092 to 2093 | 2018 to 2023, 2030, 2064, 2093 |
-| Metal | 2018 to 2021, 2069 | 2018 to 2022, 2089, 2091 |
-| Fuel | 2018, 2069 | 2018, 2056, 2090 to 2091, 2093 |
-| Power | 2018 to 2021 | 2018 to 2022 |
+| Less made than needed, for a tenth of his people or more | Careful | Governors do it all | Rich (80 years) |
+| --- | --- | --- | --- |
+| Food | 2018 to 2021, 2028, 2065, 2092 to 2093 | 2018 to 2023, 2030, 2064, 2093 | 2017 to 2020, 2023, 2028, 2094 |
+| Metal | 2018 to 2021, 2069 | 2018 to 2022, 2089, 2091 | 2017 to 2023, 2064 to 2067 |
+| Fuel | 2018, 2069 | 2018, 2056, 2090 to 2091, 2093 | 2017 to 2020, 2023, 2064 to 2066 |
+| Power | 2018 to 2021 | 2018 to 2022 | 2017 to 2023, 2028, 2066 |
 
-After the first years every one of them is put right within two years. Hardly anybody goes without meanwhile, as what is in store lasts that long. Power is each colony's own: some small place is
-short of it in most years up to 2056, and mends it. Food is short as the first worlds become homeworlds, metal and fuel as the next ones do.
+After the first years the careful player and the governors put every one of them right within two years. The rich one takes up to four from 2064 on, as forty stars grow at once. Hardly anybody goes without meanwhile, as what is in store lasts that long. Power is each colony's own: some small place is
+short of it in most years, and mends it. Food is short as the first worlds become homeworlds, metal and fuel as the next ones do.
 
 What it took:
 

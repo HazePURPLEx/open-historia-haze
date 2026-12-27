@@ -53,11 +53,51 @@ Run `node scripts/i18n/build-catalog.mjs`. `i18nCatalog.test.js` fails until the
 - Laboratories in your colonies make medicine you can sell to a country: its hospitals get better, and it comes to need you.
 - Power and metal from space now lower prices where you sell them, and your colonies' own metal counts too.
 - A country's card says what it gets from you in space, and what that does there.
+- What you need next in Space says what you can't pay for yet and what earns it, and takes you to the very place it is done.
+- A country's card is shorter: what your satellites see and its backing open with a press.
 
 ## Played, 27 December 2026, in Chromium with the pretend AI
 From a new game of Rise to Power, with £3m and with £150m: all three lines, the port placed and refused, the satellite and the United States going from 7 days to 4. Then a later game made by hand (leading the United Kingdom, five Freighters on the Moon run): its people asked for, a launch site at Kourou, four months skipped, the port working, and the turn undone.
 
 Then, in Firefox 162 with the pretend AI: a hand-made game with a colony of 62,000 on the Moon. Medicine sold to Portugal, its card on Political and the Atlas, three months skipped, its hospitals and schools moved by 13 in the save.
+
+## A new game played by the rows alone
+27 December 2026, Firefox 162, the pretend AI, 1366x768. Rise to Power, Medium, begun 1 January 2016. He begins with £2,940 and the pretend AI can't earn any, so £300m was put into the save by hand on the first day. Everything after it was pressed on the pages, and paid for.
+
+| First | Date | Game day |
+| --- | --- | --- |
+| Satellite | 1 January 2016 | 0 |
+| Base on the Moon | 3 April 2016 | 93 |
+| Colony (Domes found, the base becomes one by itself) | 26 June 2017 | 542 |
+| Laboratory | 13 February 2018 | 774 |
+| Freighter | 25 July 2019 | 1,301 |
+| Country buying medicine (Portugal) | 3 September 2019 | 1,341 |
+| Port (Covilha, Portugal) | 9 June 2020 | 1,621 |
+| Backer | not reached | see Open |
+
+From the laboratory to the first sale took 19 months, nearly all of it saving £109m for a Freighter. That was on the old rows, which never named the launch business or the price: he found it on the Earth's card in April 2018. With the row there it can be opened from September 2016.
+
+### Where he wouldn't have known what to do, and what says it now
+1. With £2,940 no row said that he can't pay, or where money comes from. The first row says what he has, and a press opens Business.
+2. "Grip 40" was not explained. It says "an Insider there, with a grip of 40", the step's name on the Power screen, and what counts towards it.
+3. The Earth's card left out the launch site and showed two rows with no way to the rest. It has the site, opened, and "Show all".
+4. "Build a base" led to the top of a world's card, where the first button sends a craft with nobody aboard. It opens at the base.
+5. Nothing named the launch business (£2m, then £1.5m a month and rising). New row `business`.
+6. The Freighter's row had no price (£109m). It has.
+7. A Freighter that was ready lay in port and no row said so. New row `trade`.
+8. The laboratory and the sale stood behind the port (£100m) and the Net, so they were not among the four shown. They come first.
+9. "Sell the medicine" showed before any could come down, and led to the top of a long card. It waits for the first load, and opens at the sale.
+10. The laboratory's button spoke only of research. It says medicine too.
+11. "Send 60 people, £62m, and you have £56m": it asks for as many as he can pay for.
+12. "Food in store for 5 months" read like a famine. Round the Sun it says that the Earth sends it after that, for money. "More mines" where there is none is "a mine".
+13. A stray comma ("on the way to Domes,. It costs").
+14. While he places the port, what to press covered the map's own buttons. It stands under them, in place of the "For space" line.
+
+### Undo, by hand
+A sale of medicine, a port placed and a port moved, each undone from the list of changes and the save compared with a copy from before: every part of `world.json` is the same to the byte but the list of changes itself, which keeps the entry, marked as undone. (For the move £300m was put in by hand.) That list also drops what it kept for its oldest entries as new ones come, as it always has.
+
+### A country's card at 1366x768
+Made by hand in a copy of the save: Portugal backing him, with his port, his launch site, medicine and a satellite watching, all at once. It ran to a screen and a half. What his satellites see and the backing are now a row each that opens (`PoliticalMap/Folded.jsx`); backing is open from the start where he can ask. On Political every row is in sight without scrolling, and only the buttons are below. On the Atlas, where the card is shorter while the streets can't load, the backing row is just below too.
 
 ## How far each puts him ahead in ten years
 `scripts/space-age/play-money.mjs --with=people|works|port|best|north --shake=N`, 27 December 2026, no AI. Four games each, begun with a little more or less money, against the same games without. "Before" is on `e654399fc`; "now" is with the slower growth of big places and plots that open one by one (`a4e982d37`) and the sizes below, with and without the help alike. "Ahead" is how much sooner he has the same people in his colonies (30 to 3,000), or has made the same money (£100m to £10bn), over the steps he reaches.
@@ -78,7 +118,9 @@ Then, in Firefox 162 with the pretend AI: a hand-made game with a colony of 62,0
 
 ## Open
 - The sizes of break-ins from above and of what the port does for its country are first guesses.
-- Not tried on a phone. In Firefox the sale was not undone by hand, and no new game was played through to a first laboratory.
+- Not tried on a phone.
 - The sizes of what comes down are first guesses.
 - A game played as a country has no backers and no port, as Space there is for looking only.
-- "Undo" of one single press was tested in code, not pressed in the browser.
+- Undo of one press in Space is only under You, Settings, "All records": nothing in Space itself leads there. A button beside what was just done would mend it.
+- Space alone can't make a country back him: what it needs of him counts 20 of the 40 at most, and being known there 15. The rest is firms or people of his in that country, so the first backer comes from the story.
+- A farm on Mars waits 22 months for its metal, while one on the Moon stands in five weeks. The row still sends him to Mars, whose soil is best.
