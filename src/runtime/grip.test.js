@@ -83,6 +83,7 @@ test("women of his who hold an office count as his people in power, by their pos
   assert.equal(people(two, US).got, 0, "his, and in no office");
   const sit = must(withSeat(must(withSeat(two, "Ada Holt", { house: "Senate" }, { date: D })), "Bea Lund", { house: "House of Representatives" }, { date: D })), grip = gripOf(sit, US, about);
   assert.deepEqual([people(sit, US).got, people(sit, US).why], [15, ["Ada Holt", "Bea Lund"]]);
+  assert.deepEqual([grip.step, grip.value, grip.title, grip.says], [0, 15, "Well connected", "You have somebody on the inside. The rest of the country hardly knows you."]);
   assert.deepEqual([grip.foothold, got(grip, "hold"), gripsWorth(sit, [US, "Germany"], about)], [true, 0, [US]]);
   const over = { ...sit, household: { lovers: sit.household.lovers.map((one) => ({ ...one, status: "ended" })) } };
   assert.equal(people(over, US).got, 0, "nobody of his any more");
