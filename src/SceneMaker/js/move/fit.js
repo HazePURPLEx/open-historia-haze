@@ -60,7 +60,7 @@ export const fitMove = (move, person, who = "her") => {
 const fingers = (S, s, turned, m, x, at) => {
   const P = S.P, h = v3(), p = v3(), d = v3(); if (![2, 3, 4, 5].every((f) => [1, 2, 3].every((j) => P[`f${f}${j}${s}`]))) { HANDS.relaxed.forEach((v, j) => { x[at + j] = v; }); return; }
   spin(h, turned, m.hand); spin(p, turned, m.palm); const bend = (f, j) => { sub(d, P[`f${f}${j + 1}${s}`], P[`f${f}${j}${s}`]); return Math.atan2(dot(d, p), dot(d, h)) * DEG; }, one = [2, 3, 4, 5].map((f) => bend(f, 1)), two = [2, 3, 4, 5].map((f, i) => nearAngle((bend(f, 2) - one[i]) * RAD, 0) * DEG), mean = (l) => l.reduce((q, v) => q + v, 0) / l.length, rest = mean(one.slice(1)), next = mean(two.slice(1)), all = Math.max(1, rest + next);
-  x[at] = clamp(rest, -8, 95); x[at + 1] = clamp(next, 0, 100); x[at + 2] = all > 30 ? clamp(1 - (one[0] + two[0]) / all, 0, 1) : 0; x[at + 3] = .6; x[at + 4] = clamp(all * .22 - 6, -6, 36);
+  x[at] = clamp(rest, -8, 95); x[at + 1] = clamp(next, 0, 100); x[at + 2] = all > 30 ? clamp(1 - (one[0] + two[0]) / all, 0, 1) : 0; x[at + 3] = HANDS.relaxed[3]; x[at + 4] = clamp(all * .22 - 6, -6, 36);
 };
 
 // The end of it run into its beginning, so that it can go round and round: over the last half second it turns into how it began. How many moments that took.

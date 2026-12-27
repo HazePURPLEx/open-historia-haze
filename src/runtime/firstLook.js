@@ -1,10 +1,11 @@
 /*! Open Historia — how somebody is described, as choices, and the first look it gives them © 2026 Nicholas Krol, AGPL-3.0-or-later (see LICENSE). */
-// Somebody he has made no look for is drawn from their name, age and country alone (SceneMaker/js/people/anybody.js). On the Edit of their page
+// Somebody he has made no look for is drawn from their name, age and country alone (SceneMaker/js/people/newcomer.js). On the Edit of their page
 // he can say more: height, build, eyes, hair and its colour, from the same lists as his own page (appearance.js). Kept on their card:
 //   circle.people[].figure  { height, build, eyes, hair, hairColour }, each only where he chose it
 // It is for how they are drawn and nothing else: the AI is never told of it, no line of the AI's sets it, and a look he has saved for them is left
 // alone. Nothing is read from the words of their appearance. Pure.
 import { WARDROBE, SHAPES } from "../SceneMaker/js/people/names.js";
+import { chosenOn } from "../SceneMaker/js/people/newcomer.js";
 import { BUILDS, CHOICES, HEIGHT } from "./appearance.js";
 
 const rowsOf = (who) => WARDROBE[who].hair.map(({ key, label }) => ({ key, label }));
@@ -38,5 +39,6 @@ export const firstLook = (made, figure, who) => {
   if (said.eyes) look.eyes = said.eyes;
   if (said.hairColour) look.hairColour = said.hairColour;
   if (said.hair && has(HAIR[who], said.hair)) look.hair = said.hair;
-  return { shape, look };
+  // (On one of his whole heads the eyes are the head's own till others are put on it.)
+  return { shape, look: said.eyes ? chosenOn(look, { eyes: said.eyes }) : look };
 };
