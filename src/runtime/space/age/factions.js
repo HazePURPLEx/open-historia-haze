@@ -120,7 +120,8 @@ export const wantSaid = (world, one, key) => (key === "go" ? `${factionName(worl
 const lower = (text) => text.slice(0, 1).toLowerCase() + text.slice(1);
 // What a wish of theirs is as a choice that waits for him (waits.js).
 const asChoice = (world, one, key, day) => ({ id: `faction:${one.id}:${key}:${day}`, kind: "faction", on: day, about: one.id, name: factionName(world, one), want: key, says: wantSaid(world, one, key), ...(key === "go" ? { stops: true } : {}) });
-const closed = (world, one, date) => withChoices(world, ({ open, done }) => ({ open: open.filter(({ about, kind }) => kind !== "faction" || about !== one.id), done: [...done, ...open.filter(({ about, kind }) => kind === "faction" && about === one.id).map(({ id, on }) => ({ id, on: date, asked: on }))] }));
+// (Kept for the count of the month alone, so those of theirs go again after a year: the save doesn't grow with them.)
+const closed = (world, one, date) => withChoices(world, ({ open, done }) => ({ open: open.filter(({ about, kind }) => kind !== "faction" || about !== one.id), done: [...done.filter(({ id, on }) => !id.startsWith("faction:") || diffGameDays(on, date) < 366), ...open.filter(({ about, kind }) => kind === "faction" && about === one.id).map(({ id, on }) => ({ id, on: date, asked: on }))] }));
 
 // "give", "trade" or "no". { world } or { world, problem }.
 export const withFactionAnswer = (world, player, id, answer, when) => {
