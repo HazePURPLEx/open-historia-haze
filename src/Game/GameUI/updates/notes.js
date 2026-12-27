@@ -64,6 +64,7 @@ const NEW_UPDATES = [
         "The most of each thing you can have, how the AI lays out its answers and how a new scenario is made are on the Rules & AI page too.",
         "Lowering a number never removes what a game already has. It only stops new ones.",
         "With \"cash only\" deleted, the phone's Shop takes money from your bank too.",
+        "Press a fleet on a map and the Fleets page opens at that fleet, however long the list is.",
       ],
     }],
   },
