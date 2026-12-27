@@ -487,8 +487,8 @@ export const contextChoices = (world, scene, { date = "" } = {}) => {
     if (!stopped && her.desire >= 45 && her.stamina >= 30 && last.response !== "declines") add("checkin", `Ask ${first} if she wants more`, "Check in with her");
   } else {
     if (her.desire >= 55 && her.stamina >= 35) add("lead", `Let ${first} lead`, "Let her lead");
-    const pace = paceOf(scene?.pace) === "gentle" ? "Speed up" : "Slow down";
-    add("pace", pace, pace);
+    // (Slower is the pace itself set to Gentle, and Carry on.)
+    if (paceOf(scene?.pace) === "gentle") add("pace", "Speed up", "Speed up");
     add("checkin", `Check in with ${first}`, "Check in with her");
     if (her.stamina < 45 || her.desire < 40) add("together", "Rest together", "Spend time together: hold her and talk");
     else add("together", "Spend time together", "Spend time together: hold her and talk");

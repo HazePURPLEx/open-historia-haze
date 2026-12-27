@@ -61,7 +61,7 @@ export const PersonForm = ({ person, busy, gameDate = "", household = null, onSa
     <form onSubmit={(event) => { event.preventDefault(); if (ready) onSave(draft); }} style={{ display: "grid", gap: "1rem" }} data-oh-circle-form="">
       <Part title="Who they are">
         <Box label="Name">{text("name", 60)}</Box>
-        <Box label="Born (a date, a year, or their age now)">{text("born", 20)}</Box>
+        <Box label="Age (or the date or year they were born)">{text("born", 20)}</Box>
         <Box label="Family from (a country)">{text("origin", 60)}</Box>
         <Box label="What they do" wide>{text("does", 200)}</Box>
         {!draft.works && <Box label="Where you'd find them" wide>{text("where", 240)}</Box>}

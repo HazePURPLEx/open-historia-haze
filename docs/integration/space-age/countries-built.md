@@ -39,7 +39,7 @@ After 2025 nothing had to be added. Elections come up by themselves, and whoever
 - AI requests: none of the technologies, countries' steps, asks or sales is in what a skip sent.
 
 ## Open
-- **Power and metal:** a country can't ask for either yet. That waits for `sales.js` from 146 (`withSale`, `needsFromSpace`); each is then one more entry in `KINDS`.
+- Power and metal are asked for since: `asks.js` meets such an ask by the sale itself (`withSale`), and "cut off what I supply" ends rides and rooms too.
 - **Gates** come with 149.
 - Not played by me: an old save, and Undo.
 - In a game that begins in 2016 the pretend AI was not run all the way to 2030: the days between were worked out by the game's own rules, without a story.

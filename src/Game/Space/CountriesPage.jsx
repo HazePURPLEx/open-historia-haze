@@ -3,18 +3,22 @@
 // it has done, what it has of his and what it buys of him. What they ask for waits there too. All of it is runtime/space/age/programmes.js, and none
 // of it is told to the AI.
 import React, { useMemo, useState } from "react";
-import { countriesOf, dealsOf, KINDS, asksOf, programmeOf, programmesOn, PROGRAMME_STEPS, theCountry, withAnswer, withDealEnded, withGiven, withoutGiven } from "../../runtime/space/age/programmes.js";
+import { countriesOf, dealsOf, KINDS, asksOf, programmeOf, programmesOn, PROGRAMME_STEPS, theCountry, withDealEnded, withGiven, withoutGiven } from "../../runtime/space/age/programmes.js";
+import { ageOf } from "../../runtime/space/age/record.js";
+import { askTerms, withAskAnswered } from "../../runtime/space/age/asks.js";
 import { ageTechs } from "../../runtime/space/age/tree.js";
 import { knows } from "../../runtime/space/program.js";
 import { daySaid, moneySaid } from "./spaceView.js";
 import "./countries.css";
 
 const COLUMNS = [1, 2, 3, 4, 5, 6];
+// (Apollo is over: the six landings of 1969 to 1972 are no country's step today, and nobody has been back.)
+const MOON = 4, LAST_WALK = "1972-12-14";
 // How far he could go himself: what takes people into orbit takes them to the Moon.
 const hisReach = (world, date) => { const can = (name) => knows(world, name, date); return can("Life Support") ? (can("Living off the Land") ? 6 : 4) : can("Rocketry") ? 2 : 1; };
 
 export function CountriesPage({ world, date, pick, onPick }) {
-  const rows = useMemo(() => programmesOn(world, date), [world, date]), reach = hisReach(world, date), asking = new Set(asksOf(world).map((one) => one.country)), buying = new Set(dealsOf(world, "", date).map((one) => one.country)), [all, setAll] = useState(false);
+  const rows = useMemo(() => programmesOn(world, date), [world, date]), reach = hisReach(world, date), asking = new Set(asksOf(world).map((one) => one.country)), buying = new Set([...dealsOf(world, "", date), ...ageOf(world).sells].map((one) => one.country)), [all, setAll] = useState(false);
   return <div className="oh-lands">
     {COLUMNS.map((step) => {
       const here = rows.filter((one) => one.step === step), named = here.filter((one) => one.programme || buying.has(one.country) || one.country === pick), more = here.filter((one) => !named.includes(one));
@@ -23,25 +27,29 @@ export function CountriesPage({ world, date, pick, onPick }) {
         <div>
           {[...named, ...(all ? more : [])].map((one) => <button type="button" key={one.country} data-small={one.programme ? undefined : ""} data-buys={buying.has(one.country) ? "" : undefined} aria-pressed={pick === one.country} onClick={() => onPick(pick === one.country ? "" : one.country)}><span data-no-translate="">{one.country}</span>{asking.has(one.country) && <i>Asks</i>}</button>)}
           {more.length > 0 && <button type="button" className="oh-lands-more" onClick={() => setAll(!all)}>{all ? "Show fewer" : `And ${more.length} more`}</button>}
-          {!here.length && <p>{step <= reach ? "Only you could" : "Nobody yet"}</p>}
+          {!here.length && <p>{step === MOON && date > LAST_WALK && !rows.some((one) => one.step > MOON) ? "Nobody since 1972" : step <= reach ? "Only you could" : "Nobody yet"}</p>}
         </div>
       </section>;
     })}
   </div>;
 }
 
-const Ask = ({ one, said, when, onPick }) => <div className="oh-lands-ask">
-  <p><button type="button" className="oh-link" data-no-translate="" onClick={() => onPick(one.country)}>{theCountry(one.country)}</button> {KINDS[one.kind].asks}.</p>
-  <div>
-    <button type="button" className="oh-space-go" disabled={said.busy} onClick={() => void said.write((was) => withAnswer(was, one.id, "sell", when))}>Sell it, {moneySaid(KINDS[one.kind].month)} a month</button>
-    <button type="button" className="oh-win-quiet" title="They come to need you half as much again for it" disabled={said.busy} onClick={() => void said.write((was) => withAnswer(was, one.id, "give", when))}>Give it for nothing</button>
-    <button type="button" className="oh-win-quiet" disabled={said.busy} onClick={() => void said.write((was) => withAnswer(was, one.id, "no", when))}>Say no</button>
-  </div>
-</div>;
+function Ask({ one, world, player, said, when, onPick }) {
+  const { sale } = KINDS[one.kind], { cost, month } = askTerms(world, one, when.date), answer = (how) => void said.write((was) => withAskAnswered(was, player, one.id, how, when));
+  return <div className="oh-lands-ask">
+    <p><button type="button" className="oh-link" data-no-translate="" onClick={() => onPick(one.country)}>{theCountry(one.country)}</button> {KINDS[one.kind].asks}.</p>
+    {cost > 0 && <p>It pays you {moneySaid(month)} a month once it is up.</p>}
+    <div>
+      <button type="button" className="oh-space-go" disabled={said.busy} onClick={() => answer("sell")}>{cost > 0 ? <>Build it, {moneySaid(cost)}</> : month > 0 ? <>Sell it, {moneySaid(month)} a month</> : "Let them have it"}</button>
+      {!sale && <button type="button" className="oh-win-quiet" title="They come to need you half as much again for it" disabled={said.busy} onClick={() => answer("give")}>Give it for nothing</button>}
+      <button type="button" className="oh-win-quiet" disabled={said.busy} onClick={() => answer("no")}>Say no</button>
+    </div>
+  </div>;
+}
 
-export function CountriesCard({ world, when, said, pick, onPick, onTree }) {
+export function CountriesCard({ world, player, when, said, pick, onPick, onTree }) {
   const { date } = when, asks = asksOf(world), deals = dealsOf(world, "", date), month = deals.filter((one) => !one.free).reduce((sum, one) => sum + KINDS[one.kind].month, 0);
-  if (pick) return <CountryCard key={pick} country={pick} {...{ world, when, said, onPick, onTree }} />;
+  if (pick) return <CountryCard key={pick} country={pick} {...{ world, player, when, said, onPick, onTree }} />;
   return <>
     <article>
       <small>The countries in space</small>
@@ -50,8 +58,8 @@ export function CountriesCard({ world, when, said, pick, onPick, onTree }) {
     </article>
     <article>
       <small>What they ask you for</small>
-      {asks.map((one) => <Ask key={one.id} {...{ one, said, when, onPick }} />)}
-      {!asks.length && <p>Nothing now. They come to you for rides on your rockets, and for room at your base, once you have them.</p>}
+      {asks.map((one) => <Ask key={one.id} {...{ one, world, player, said, when, onPick }} />)}
+      {!asks.length && <p>Nothing now. They come to you for rides on your rockets, room at your base, and power and metal from space, once you have them.</p>}
     </article>
     {deals.length > 0 && <article>
       <small>What they have from you</small>
@@ -62,7 +70,7 @@ export function CountriesCard({ world, when, said, pick, onPick, onTree }) {
   </>;
 }
 
-function CountryCard({ country, world, when, said, onPick, onTree }) {
+function CountryCard({ country, world, player, when, said, onPick, onTree }) {
   const { date } = when, now = programmeOf(world, country, date), given = countriesOf(world).given.filter((one) => one.country === country && !one.till), deals = dealsOf(world, country, date), asks = asksOf(world).filter((one) => one.country === country), had = new Set(given.map((one) => one.name)), can = ageTechs(world).filter((one) => one.status === "found" && !had.has(one.name)), [name, setName] = useState(""), next = now.next;
   return <>
     <article>
@@ -72,7 +80,7 @@ function CountryCard({ country, world, when, said, onPick, onTree }) {
       <div className="oh-space-line"><span>{PROGRAMME_STEPS[now.step]}</span>{now.since && <b>since {daySaid(now.since)}</b>}</div>
       {now.step < 6 && <div className="oh-space-line"><span>{PROGRAMME_STEPS[now.step + 1]}</span><b>{next ? `about ${next.on.slice(0, 4)}` : "Not without you"}</b></div>}
     </article>
-    {asks.length > 0 && <article><small>What it asks you for</small>{asks.map((one) => <Ask key={one.id} {...{ one, said, when, onPick }} />)}</article>}
+    {asks.length > 0 && <article><small>What it asks you for</small>{asks.map((one) => <Ask key={one.id} {...{ one, world, player, said, when, onPick }} />)}</article>}
     {deals.length > 0 && <article>
       <small>What it has from you</small>
       {deals.map((one) => <div className="oh-space-line" key={one.id}><span>{KINDS[one.kind].label}<br /><b>{one.free ? "For nothing" : `${moneySaid(KINDS[one.kind].month)} a month`}</b></span><button type="button" className="oh-win-quiet" disabled={said.busy} onClick={() => void said.write((was) => withDealEnded(was, one.id, when))}>Stop</button></div>)}

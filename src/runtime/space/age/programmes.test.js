@@ -7,6 +7,9 @@ import { LATER_YEARS } from "../../laterYears.js";
 import { techCountries, techNeeds } from "../../techAtWork.js";
 import { waitingFor } from "../../waiting.js";
 import { settleSpace } from "../program.js";
+import { askTerms, withAskAnswered } from "./asks.js";
+import { ageOf } from "./record.js";
+import { priceOfStation } from "./sales.js";
 import { asksOf, countriesOf, dealsOf, PROGRAMME_COUNTRIES, programmeOf, programmesOn, spaceNeeds, withAnswer, withDealEnded, withGiven, withoutGiven } from "./programmes.js";
 import { ROWS } from "./programmeRows.js";
 import { TREE } from "./techs.js";
@@ -79,3 +82,15 @@ test("ten years in one skip, by the month and by the week: the same steps, the s
   assert.deepEqual(helped.hisSpace.age.told.filter((row) => row.id === "Chad").map(({ on, says }) => [on, says]), [[addGameDays(from, 300), "Chad has its first satellite"]]);
 });
 test("a game with nothing of the space age is left as it is", () => { const bare = game(); delete bare.hisSpace.age; assert.equal(settleSpace(bare, HIM, DAY, "2017-01-06").world.hisSpace.age, undefined); assert.deepEqual(waitingFor(bare, { date: DAY }), []); });
+test("power and metal are asked for as he can give them, and sold by the page's own sale", () => {
+  const start = game({ found: found("Sun Power") }), later = run(start, DAY, 100, 100), [one] = asksOf(later), on = { date: addGameDays(DAY, 100) }, broke = { ...later, person: { ...later.person, values: { fortune: 10 } } };
+  assert.equal(one.kind, "power"); assert.equal(askTerms(later, one, on.date).cost, priceOfStation(later, on.date));
+  assert.ok(withAnswer(later, one.id, "sell", on).problem); assert.ok(withAskAnswered(later, HIM, one.id, "give", on).problem);
+  const sold = ok(withAskAnswered(later, HIM, one.id, "sell", on));
+  assert.equal(asksOf(sold).length, 0); assert.deepEqual(ageOf(sold).sells.map(({ country, what, many }) => [country, what, many]), [[one.country, "power", 1]]); assert.equal(dealsOf(sold).length, 0);
+  assert.equal(fortuneOf(later, HIM) - fortuneOf(sold, HIM), priceOfStation(later, on.date));
+  // Who has it doesn't ask for it; with too little money the ask waits; and nobody asks for metal till some comes home.
+  assert.ok(!run(sold, on.date, 700, 700).hisSpace.age.countries.asks.some((each) => each.country === one.country && each.kind === "power"));
+  assert.ok(withAskAnswered(broke, HIM, one.id, "sell", on).problem); assert.equal(asksOf(ok(withAskAnswered(later, HIM, one.id, "no", on))).length, 0);
+  assert.equal(asksOf(run(game({ found: found("Asteroid Mines") }), DAY, 365, 365)).length, 0);
+});
