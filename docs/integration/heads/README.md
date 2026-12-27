@@ -95,7 +95,7 @@ The buzz cut looks thin on all the men with these heads: that is the hair, not t
 
 - `look.head` is the key of a head (`sophie`); missing, unknown, or its file not there: our own face, and the choice stays in the look.
 - The head goes on our body, hair and all. The body takes its skin colour by itself. Clothes, body sliders and moves are as they were.
-- She blinks and smiles. Her mouth stays shut when she talks, as he decided.
+- She blinks and smiles. Her mouth stayed shut when she talked, as he decided then; since 27 December it opens ([how](mouths.md)).
 - A head's file is fetched only when somebody wears it: 1 MB for Sophie.
 - With her head on, Sophie is drawn from 62,000 triangles; with our own head and hair, 141,000.
 
@@ -143,7 +143,8 @@ His word, 26 Dec 04:47: "yes to build face sliders if they look good yes the haz
 | Every body slider, every face slider but two, and eye colour (job 122) | Hairstyle, hair colour, streaks, skin colour (Sophie; on Hazel they work) |
 | Talk, kiss, hug, dance, sofa, sit, walk | Face to start from, shaping the face by hand |
 | Make-up, since 27 Dec ([how](make-up.md)) | Freckles and marks, beard; the sliders for Age and Brow thickness |
-| Looking at each other, glances, lids that follow, since 27 Dec ([how](eyes.md)) | A mouth that opens |
+| Looking at each other, glances, lids that follow, since 27 Dec ([how](eyes.md)) | |
+| A mouth that opens to talk, laugh and kiss, with teeth and a tongue, since 27 Dec ([how](mouths.md)) | |
 
 ## For job 120
 
