@@ -162,3 +162,5 @@ Pictures: `pictures/5-most.png`, `6-answers.png`, `7-scenario.png`.
 - Your own rules for the scene maker have at most {n} letters.
 - A post is at most {{postMost}} characters.
 - Each post: author (a person's full name, never a country, a government or a people), role (their office or what they do), country (the exact map name of the polity they belong to, or empty), date (YYYY-MM-DD inside the period), text (at most {{postMost}} characters, written as that person would post it), quote (a post's id from above, "#n" for an earlier post of your list, or empty), {{POST_REACH_AND_MENTIONS}}.
+
+**Mended after the first hand-over:** with "cash only" deleted, the phone's Shop still said it and greyed out dearer things. The phone puts its own small world together and left the scenario's rules out. It has them now, and it was looked at in a game. The other pages that ask for such a number pass the whole world, and the 32 new numbers don't depend on what a page passes.
