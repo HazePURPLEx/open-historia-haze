@@ -1,12 +1,29 @@
 # Ages and marks: Adult, Child or Ageless in place of typed ages
 
-**2026-12-27 · Claude (thread "Drop age requirement for JAX") · `claude/project-thread-rlgiaq`.** Built on `try/editor` `f536b4841`, with `1e58f026c` merged in.
+**2026-12-27 · Claude (thread "Drop age requirement for JAX") · `claude/project-thread-rlgiaq`.** Built on `try/editor` `f536b4841`. Checked by Claude F.
+
+**Where it is:** everything is in commit `de6eda3b8` (branch `claude/project-thread-n5ytme`, and the same on this one, which adds only this report). Handed to Alpha to join into `try/editor`. To see whether it is in: `git fetch origin try/editor && git merge-base --is-ancestor de6eda3b8 origin/try/editor && echo in`. Not in the client: nothing goes there without the owner's yes.
 
 ![JAX, an adult and a child](marks.webp)
 
 ## For the owner
 JAX is Ageless: nobody asks for his age, on his card, for how he looks or in a scene. Everybody else carries Adult or Child on their page, so you needn't find out anybody's date of birth. You learn their real age and birthday once you know them: they work for you, they are a friend, family or a partner (or were), or you have met them and get on well. Somebody of 17 turns Adult by themselves on their 18th birthday.
 The AI may write adult or child where it doesn't know the years, as you agreed. Nothing is waiting on you.
+
+## What the owner asked for
+On 27 December 2026: no age for JAX, who is immortal; the same ready for androids, should they come; everybody marked Adult or Child from the start, their real age learned by knowing them better; how they look and scenes opened by the Adult or Ageless mark. Then a yes to building it, and a yes to the AI's words below. Which closeness shows somebody's age was our pick; the owner was told, and has not asked for another.
+
+## Check it by hand
+Start a **new** game of Rise to Power (an old save doesn't have JAX's facts). A pretend AI is enough; no paid calls.
+1. People, Your circle, JAX: "Ageless" beside the name, no age anywhere, "Edit how they look" opens. Start a scene with JAX: no age is asked.
+2. People, Haven't met, anybody: "Adult" and no number. Make them a friend: the number shows, and their birthday is in the calendar.
+3. Add somebody by hand with "Adult or child" left at "Not said": no mark; looks and scenes ask first. Set Adult: they open.
+4. Add somebody who turns 18 within the week: Child, no looks, no scene, no romance to choose. Skip the week: Adult by themselves. Undo: Child again.
+5. Add somebody as Child, then try to make them Adult or 30 on the form: refused, with the reason. A scene with them, alone or with JAX, is refused too.
+
+In code: `node --test src/runtime/marks.test.js`.
+
+**To make somebody else ageless** (a character of a scenario who is no human being, and an adult in form and mind): put `human: false, ageless: true, grown: "adult"` on their card in the scenario's data, as `scripts/scenarios/rise-to-power.mjs` does for JAX, and build the scenario again. All three, or the game asks for an age.
 
 ## What changed
 Two pieces, each a commit of its own, and one small mend after the merge (`dd3db9cfb`).
@@ -23,7 +40,7 @@ Two pieces, each a commit of its own, and one small mend after the merge (`dd3db
 - The policy, `docs/agents/adult-content.md`, says how the game knows and what Ageless means.
 
 ## What always blocks
-**Claude F and Alpha: please read `markOf` in `src/runtime/sceneGate.js` with care; the rest leans on it.**
+**Read `markOf` in `src/runtime/sceneGate.js` with care before changing anything here; the rest leans on it.** Claude F has read it.
 - An age under 18 anywhere in the records, or a Child mark, blocks before anything else is looked at, whatever the other marks say.
 - Ageless counts only with all three facts. One missing: asked, as before. A human can't be made ageless, and neither the form, a story line nor an Action can add it.
 - A Child can't be made Adult by the form or by a line of the story. Only the date does it.
@@ -36,7 +53,7 @@ Two pieces, each a commit of its own, and one small mend after the merge (`dd3db
 - The list of our Community page points to the new Rise to Power.
 
 ## The AI
-**Switched on, on the owner's yes** to these exact words (a decision card, 27 December, 19:40 UTC; `MARKS_ASKED` in `circle.js`). At most 235 characters more, and nothing else.
+**Switched on, on the owner's yes** to these exact words (a decision card, 27 December, 19:40 UTC; `MARKS_ASKED` in `circle.js`). At most 235 characters more. The one other thing sent is from the check: "a child" in the place of an age, for a child by the mark (7 characters each).
 
 - Rules for people's cards, 124 characters more: "Where it isn't clear, leave it out: the game asks him." becomes "Where the years aren't clear but it is plain which they are, write grown: adult or grown: child instead, just as truly. Where neither is clear, leave both out: the game asks him."
 - In a time skip, 58 more: "left out where it isn't clear" becomes "where only that is plain, grown: <adult or child> instead; neither where it isn't clear".
@@ -45,7 +62,7 @@ Two pieces, each a commit of its own, and one small mend after the merge (`dd3db
 The reminder itself is sent less: JAX is off it, and so is anybody with a mark whom he hardly knows.
 
 ## Tests
-- The full suite on the merged branch: the 23 known failures (22 language packs, the institution translations); the catalog's test, which waits for the eight strings below; and one in `comingUp.test.js`, mended since: it had a birthday shown of somebody he has only met. That test now has him on warm terms with her, and checks that without it her birthday isn't shown. Two very slow head-shape files of the scene maker had not finished when this was written; nothing under `src/SceneMaker` is changed here.
+- The full suite on the merged branch: the 23 known failures (22 language packs, the institution translations); the catalog's test, which then waited for the eight strings below (they are in since, and it passes); and one in `comingUp.test.js`, mended since: it had a birthday shown of somebody he has only met. That test now has him on warm terms with her, and checks that without it her birthday isn't shown. Two very slow head-shape files of the scene maker had not finished when this was written; nothing under `src/SceneMaker` is changed here.
 - `marks.test.js` (new, 18 tests) tries it both ways: JAX and marked adults go through; every blocked case stays blocked.
 - After the last small mend, the tests of people, the circle, the phone, setting up and birthdays again: none failed. ESLint: no errors.
 - `scripts/scenarios/roboticist67.test.js` has one failure ("the map shows those wars"), the same on `try/editor` without this work.
@@ -70,14 +87,14 @@ No "0", "NaN" or empty age was seen on any of these pages or in what the AI was 
 - After switching the AI's words on: the 368 test files that touch the cards, setting up or the AI's text. Two tests held the old words and now hold the new; otherwise only the known ones and the catalog's.
 
 ## Players see
-No entry and no strings were added here, as asked; they are for whoever joins it.
+The notice `2026-12-adult-child-ageless` and the eight strings are in, added when it was checked.
 
-Lines for the notice:
+The lines it was written from:
 - JAX is Ageless: nobody asks how old he is any more.
 - Everybody's page says Adult, Child or Ageless, so you no longer have to find out dates of birth.
 - Get to know somebody and you learn their real age and birthday.
 
-Strings for `public/lang/catalog-en.json`:
+The strings, in `public/lang/catalog-en.json`:
 - Adult
 - Adult or child
 - Age, if you know it (or the date or year they were born)
@@ -87,13 +104,18 @@ Strings for `public/lang/catalog-en.json`:
 - Their page has to say Adult or Ageless first: (with a space after the colon, as in `bedroom.jsx`)
 - You'll learn how old they are as you get to know them.
 
-Until they are in, the catalog's test names these eight.
-
 ## Open
-- An ageless person with a date of birth less than 18 years ago (an android built last year, say) is refused as under 18. That is on purpose for now: androids need a "built" date of their own, not a birthday.
-- An age written in words on a card ("fourteen", "a teenager") is not read: they are asked about, never allowed.
+Waiting for the owner's yes, so don't build it without:
+- **A simpler card for JAX:** without the black card, the web and what else makes no sense for him. Asked, not answered yet.
+- **Androids.** Only the mark is ready for them. They need a "built" date of their own, not a birthday: an ageless person with a date of birth less than 18 years ago is refused as under 18, on purpose. Always with an adult's face and body.
+
+Never tried:
+- **The real AI.** Everything was played with a pretend one. To watch: does it write `grown: adult` or `grown: child` where the years aren't clear, and does it hesitate over JAX in a scene? The scene AI's fixed rule says never anyone whose age is not certain, and is unchanged. If it hesitates, that needs a line for it and the owner's yes to the words.
+
+Known, and left as it is:
+- **A date of birth beats what the role says.** With a date of birth that makes them 18 or over, a role of "15-year-old neighbour" beside it counts for nothing, also where that date was typed on the form before the words were there. Without a date the words win and block. Whether the words should always win is worth a look; it can only make the check stricter.
+- An age written in words on a card ("fourteen", "a teenager") is not read: with no other age they are asked about. Beside an Adult mark, the mark stands.
 - Somebody marked Child with no date of birth stays Child, as there is no birthday to wait for, until an age under 18 is written for them.
-- The AI is still told people's exact ages; only his own pages hide them.
-- The scene AI's fixed rule says never anyone whose age is not certain. It is unchanged. Only a real AI can show whether it hesitates over JAX; if it does, that needs a line for it and the owner's yes.
+- The AI is told people's exact ages; only the player's own pages hide them.
 - The scene screen calls everybody "she" and "her", JAX too, as it did before.
-- Old saves: not looked at, as decided. JAX has the facts in a new game.
+- Old saves: not looked at, as decided.
