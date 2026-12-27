@@ -26,8 +26,8 @@ His word: "start 4 more extra aswell. Work on as much as you want i want serious
 | **Play-test the new space** | Plays each step of it | Claude G |
 | **Fix bugs outside space** | From [BUGS.md](BUGS.md) | Claude F |
 | **Speed up the whole game** | Long skips, the map, starting up | Claude F |
-| **Fix scene and editor bugs** | The scene screen, the scene maker, the look editor | Claude E |
-| **Make the other clothes hang loose** and hair | Clothes and hair | Claude E |
+| **Fix scene and editor bugs** | The scene screen, the scene maker, the look editor. Now: B-520, B-330, B-413, B-507 | Claude E |
+| **Make the other clothes hang loose** and hair | Clothes and hair. Now: B-515, B-526, B-528, B-529, B-532 | Claude E |
 | **Play the game for bugs** | Plays, and writes faults in [BUGS.md](BUGS.md) with a number | the manager of the area |
 | **Shorten what the AI reads** | Prepares only. **Nothing of it is joined until he has seen it** | the coordinator |
 
