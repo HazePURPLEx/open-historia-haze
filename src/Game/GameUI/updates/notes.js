@@ -120,6 +120,18 @@ const NEW_UPDATES = [
         ],
         button: "Bring the rain",
       },
+      {
+        theme: "spaceAge",
+        scene: "lands",
+        title: "The other countries",
+        lead: "They go up there too, on the days they really did, and on by themselves after that. None of them ever goes a step you couldn't take yourself.",
+        sections: [
+          { heading: "See how far they've come", icon: "map", items: ["Open Space and press Countries: satellites, rockets of their own, people in orbit, the Moon, Mars.", "The International Space Station and China's own go round the Earth from the days they were lived in."] },
+          { heading: "Give one a hand", icon: "star", items: ["Give a country any space technology you have, and it goes a step further within the year.", "It needs you for that, and what they need of you gives you a hold over them."] },
+          { heading: "They come to you", icon: "phone", items: ["Now and then one asks for places on your rockets, or room at your base.", "Sell it by the month, give it for nothing and be needed more, or say no. Nothing bad comes of a no."] },
+        ],
+        button: "Look up",
+      },
     ],
   },
   // SceneMaker/js/page/bring.js, move/glb.js, fit.js, own.js (docs/integration/own-moves/report.md).

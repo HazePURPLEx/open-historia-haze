@@ -1,5 +1,5 @@
 /*! Open Historia — what his ships do on Earth, each against the same game without them © 2026 Nicholas Krol, AGPL-3.0-or-later (see LICENSE). */
-// (docs/integration/space-age/on-earth.md has the table of it.) On wars.test.js's small made-up map: Small lies between Big and Friend, he lives in Far.
+// (docs/integration/space-age/fleets-on-earth.md has the table of it.) On wars.test.js's small made-up map: Small lies between Big and Friend, he lives in Far.
 import assert from "node:assert/strict";
 import test from "node:test";
 import { fortuneOf } from "../../character.js";
@@ -23,6 +23,7 @@ import { withYourStatsBegun, yourStatRows } from "../../yourStats.js";
 import { monthOn, settleSpace } from "../program.js";
 import { fleetsOver, helpCarried, inGarrisons, needsFromSpace } from "./aloft.js";
 import { priceOfShip, withOrder } from "./fleets.js";
+import { withAnswer, withGiven } from "./programmes.js";
 import { ageOf } from "./record.js";
 import { priceOfStation, withSale, withSaleTo } from "./sales.js";
 
@@ -88,6 +89,15 @@ test("a war is begun only by his word that it is one, and an Undo before the ski
   // Called home, it is over once nothing is held.
   const first = play(said, [1]), home = ok(withOrder(first, ME, "fleet-1", { do: "home" }, { date: addGameDays(DAY, 1) })); assert.equal(skip(home, addGameDays(DAY, 1), 2).wars[0].status, "ended");
   assert.ok(marchOdds(said, "Small").yours - marchOdds(start, "Small").yours === 200000);
+});
+
+test("what a country has of the space tree counts behind a demand and in his standing there, and the AI is never told of it", () => {
+  const start = world({ ships: { scout: 1 } }), given = withGiven(start, "Small", "Lift Engine", when).world, rides = withAnswer({ ...start, hisSpace: { ...start.hisSpace, age: { ...start.hisSpace.age, countries: { asks: [{ id: "ask:1:ride:Small", country: "Small", kind: "ride", on: DAY }] } } } }, "ask:1:ride:Small", "give", when).world;
+  const said = (w) => behindText(behindHim(w, "Small", { date: DAY, player: ME })), got = (w) => behindHim(w, "Small", { date: DAY, player: ME }).sum;
+  for (const w of [given, rides]) {
+    assert.ok(got(w) > got(start)); assert.equal(said(w), said(start));
+    const hold = gripOf(w, "Small", { date: DAY, player: ME }).rows.find((row) => row.key === "hold"); assert.equal(hold.above.length, 1); assert.deepEqual(hold.why, []); assert.ok(hold.got > 0);
+  }
 });
 
 test("over a demand: it counts as his guns do, and a country that laughed at him gives in", () => {

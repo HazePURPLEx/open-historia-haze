@@ -15,6 +15,7 @@ import { personStatValue } from "./person.js";
 import { hisSeats } from "./races.js";
 import { placeNamed } from "./regions/provinces.js";
 import { neededFor } from "./stateContracts.js";
+import { spaceNeeds } from "./space/age/programmes.js";
 import { techNeeds } from "./techAtWork.js";
 import { countriesFromSpace, fleetsOver, helpCarried, needsFromSpace } from "./space/age/aloft.js";
 import { heldByHim, helpGiven, liveWars, sideIn, takenByHim } from "./wars.js";
@@ -67,7 +68,7 @@ export const gripOf = (world, country, { date = "", beats = [], player = "", peo
   // --- Business: by how much of the country works for him.
   const staff = staffOf(world, country), loved = lovedIn(world?.ventures, country, home), jobs = bounded(jobsFrom(country, staff) / 2, 10) * loved;
   // --- His people in power, and what he holds over anybody there.
-  const his = crowd.filter((one) => one.his), owing = crowd.filter((one) => one.owes && !one.his), turf = turfIn(character, country, home), held = turf.reduce((sum, one) => sum + (TURF[one.status] || 0), 0), ground = heldByHim(world, country), taken = ground > 0 && takenByHim(world, country), needed = [...(ground > 0 ? [{ what: taken ? "Your army holds it" : "Your army holds some of it", worth: Math.max(1, Math.round(ground * GROUND)) }] : []), ...neededFor(world?.deals, country, date), ...techNeeds(world, country, date), ...industryHold(world?.ventures, country, home)], above = [...needsFromSpace(world, country, date), ...guarding(world, country, date)];
+  const his = crowd.filter((one) => one.his), owing = crowd.filter((one) => one.owes && !one.his), turf = turfIn(character, country, home), held = turf.reduce((sum, one) => sum + (TURF[one.status] || 0), 0), ground = heldByHim(world, country), taken = ground > 0 && takenByHim(world, country), needed = [...(ground > 0 ? [{ what: taken ? "Your army holds it" : "Your army holds some of it", worth: Math.max(1, Math.round(ground * GROUND)) }] : []), ...neededFor(world?.deals, country, date), ...techNeeds(world, country, date).filter((one) => !one.space), ...industryHold(world?.ventures, country, home)], above = [...techNeeds(world, country, date).filter((one) => one.space), ...needsFromSpace(world, country, date), ...spaceNeeds(world, country, date), ...guarding(world, country, date)];
   const rows = [
     { key: "known", name: here ? "You're known here" : "You're known there", got: bounded(known + given + moved + stood, GRIP_MOST.known), above: carried > 0 ? ["Your ships carried help there"] : [], why: [...(sent > 0 ? ["You sent help when it was at war"] : []), ...gifts.map((gift) => gift.name), ...moves.filter((one) => one.worth).map((one) => one.name), ...behind.map((one) => `Everybody knows ${one.name}. Nobody knows it's you`)] },
     { key: "business", name: "Your business", got: jobs, why: staff && jobs ? [`${staff.toLocaleString("en-GB")} people work for you`, ...(loved > 1 ? ["You're known as good to work for"] : [])] : [] },
@@ -87,7 +88,7 @@ export const gripsWorth = (world, countries, { date = "", player = "" } = {}) =>
   const turf = new Set(character.turf.filter((one) => TURF[one.status]).map((one) => { const at = placeNamed(one.where); return clean(at ? at.id.split("|")[0] : home).toLowerCase(); }));
   const above = new Set(countriesFromSpace(world, date).map((name) => clean(name).toLowerCase()));
   return countries.filter((country) => above.has(clean(country).toLowerCase()) || guarding(world, country, date).length > 0 || [...offices, ...fronted].some((one) => same(one.country, country)) || turf.has(clean(country).toLowerCase()) || staffOf(world, country) > 0 || heldByHim(world, country) > 0
-    || neededFor(world?.deals, country, date).length > 0 || techNeeds(world, country, date).length > 0 || industryHold(world?.ventures, country, home).length > 0 || hisSeats(world, country).length > 0 || people(country));
+    || neededFor(world?.deals, country, date).length > 0 || techNeeds(world, country, date).length > 0 || spaceNeeds(world, country, date).length > 0 || industryHold(world?.ventures, country, home).length > 0 || hisSeats(world, country).length > 0 || people(country));
 };
 // Would they do what he asks? One answer for a vote, a law or a war: yes if they're his, if he is that far up, or if they owe him.
 export const LISTENS_AT = 60;

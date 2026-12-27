@@ -4,6 +4,7 @@ import { fleetPart } from "./fleets.js";
 import { salesPart } from "./sales.js";
 import { GREEN } from "./green.js";
 import { STAR_GATES } from "./starMap.js";
+import { countriesPart } from "./programmes.js";
 import { treePart } from "./tree.js";
 
 // Each part is an object its own file gives, and is put in this list, in the order they are worked out on a day. settle.js and money.js go
@@ -12,7 +13,8 @@ import { treePart } from "./tree.js";
 //   key
 //   begin(world, player, from)                       what it wants to know as it stood when the skip began (his pace): kept for all of the skip
 //   nextDay(age, from, kept)                         the next day after `from` on which something of it happens, or ""
-//   onDay(world, day, { from, player, kept })        { world, happened: [rows] }: all that is due by `day`. `from` is the last day worked out to
+//   onDay(world, day, { from, player, kept, room })  { world, happened: [rows] }: all that is due by `day`. `from` is the last day worked out to
+//                                                    `room(world)`: how many more things may be asked of him this month (waiting.js)
 //   month(world, date)                               [{ key, name, amount }], pounds a month, less than nothing for what it costs
 //   moved(was, now)                                  lines for the history of changes, from the two records (ageOf)
 //
@@ -25,7 +27,7 @@ import { treePart } from "./tree.js";
 // stands before the fleets, and so do the gates: an engine found on a day, or a gate that opens, is theirs that same day. And the ships before the colonies:
 // the people they bring that day are on the ground when their colony is looked at. The worlds come last: how fast they
 // turn green goes by what stands on them that day.)
-const PARTS_OF = () => [treePart, STAR_GATES, fleetPart, salesPart, COLONIES, GREEN];
+const PARTS_OF = () => [treePart, STAR_GATES, fleetPart, salesPart, COLONIES, GREEN, countriesPart];
 let stand = null;
 export const partsOf = () => stand || PARTS_OF();
 // For tests only: other parts in their place, until it is called again with nothing.

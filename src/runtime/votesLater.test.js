@@ -353,3 +353,19 @@ test("a game that never held them isn't told that history changed", () => {
   const w = reload(runDays(world(), { from: "2016-01-01", to: "2018-01-01", beats: [TRUMP_16] }).world);
   assert.deepEqual(historyOfCountry(w, "France", "2018-01-01"), []);
 });
+
+test("after the last of the real years whoever the story puts in office stays there", () => {
+  const end = LATER_YEARS.map((beat) => beat.date).sort().at(-1);
+  let w = go(world(), "2016-10-01", "2029-12-31");
+  assert.ok(end < "2029-12-31");
+  // (What a skip writes in `officeChanges`, taken into the record as a skip takes it.)
+  for (const [country, office, name] of [[US, "headOfState", "Alice Monroe"], ["France", "headOfState", "Claire Dubois"], ["Germany", "headOfGovernment", "Jonas Weber"], [UK, "headOfGovernment", "Priya Holt"]]) {
+    const next = reload(w);
+    for (const packed of officeChangeOps(next, `${country}~${office}~${name}`).ops) applyPoliticalActorOperation(next, { ...JSON.parse(packed.argsJson), op: packed.op, polityKey: packed.polityKey });
+    w = next;
+    assert.equal(leads(w, country), name);
+  }
+  const later = go(w, "2030-01-01", "2030-04-30");
+  assert.deepEqual([US, "France", "Germany", UK].map((country) => leads(later, country)), ["Alice Monroe", "Claire Dubois", "Jonas Weber", "Priya Holt"]);
+  assert.deepEqual([US, "France", "Germany"].map((country) => leads(go(later, "2030-04-30", "2033-06-01"), country)), ["Alice Monroe", "Claire Dubois", "Jonas Weber"]);
+});
