@@ -441,11 +441,13 @@ class Person {
   #stopLaying() { const { lay } = this; if (!lay) return; this.lay = null; this.held = false; lay.away?.drop(); clearTimeout(lay.timer); lay.end(); }
   #dropOld() { const o = this.oldHair; if (!o) return; this.oldHair = null; this.root.remove(o.mesh); o.mesh.geometry.dispose(); o.mat.dispose(); }
   /** The skin of the face as it is now, his own head's where one is on, for glasses to sit on (extras.js). */
-  #skinAt() { const f = this.figure, [a, b, c] = f.own.head, pos = this.whole ? this.whole.fit.pos : f.pos, n = this.whole ? pos.length : f.n * 3; return faceOf((put) => { for (let i = 0; i < n; i += 3) put(pos[i] - a, pos[i + 1] - b, pos[i + 2] - c); }, { ...this.mouth, ...this.eyes }); }
+  #skinAt() { const f = this.figure, [a, b, c] = f.own.head, pos = this.whole ? this.whole.fit.pos : f.pos, n = this.whole ? pos.length : f.n * 3; const g = f.grown; return faceOf((put) => { for (let i = 0; i < n; i += 3) put((pos[i] - a) / g, (pos[i + 1] - b) / g, (pos[i + 2] - c) / g); }, this.#asMade()); }
+  /** The places on their face as they would be on the head the body came with (build.js): glasses and earrings were made to that measure, and grow with the head after. */
+  #asMade() { const g = this.figure.grown; return Object.fromEntries(Object.entries({ ...this.mouth, ...this.eyes }).map(([k, at]) => [k, at.map((v) => v / g)])); }
   /** Glasses and earrings sit on the head and are cut to the face it has now. */
   #extras() {
     for (const m of this.extras ?? []) { m.removeFromParent(); m.geometry.dispose(); m.material.dispose(); }
-    this.extras = []; const { glasses: g, earrings: e } = this.look.wear, at = { ...this.mouth, ...this.eyes }, put = (geo, mat) => { const m = new Mesh(geo, mat); m.castShadow = !mat.transparent; if (mat.transparent) m.renderOrder = 6; /* (after a head of his own, which is painted at 5) */ this.bones.head.add(m); this.extras.push(m); };
+    this.extras = []; const { glasses: g, earrings: e } = this.look.wear, at = this.#asMade(), large = this.figure.grown, put = (geo, mat) => { const m = new Mesh(geo.scale(large, large, large), mat); m.castShadow = !mat.transparent; if (mat.transparent) m.renderOrder = 6; /* (after a head of his own, which is painted at 5) */ this.bones.head.add(m); this.extras.push(m); };
     if (g && g !== "none") { const s = glasses({ ...at, face: this.#skinAt() }, g); put(s.frame, g === "round" || g === "aviator" ? metalMaterial("#b89a62", true) : new MeshStandardMaterial({ color: "#1b1512", roughness: .35 })); put(s.lens, glassMaterial(g === "aviator" || g === "shades")); }
     if (e && e !== "none") for (const [geo, way] of earrings(at, e)) put(geo, way === "pearl" ? new MeshStandardMaterial({ color: "#e9e1d3", roughness: .24 }) : metalMaterial(this.#metalOf("earrings"), true));
   }
@@ -617,7 +619,7 @@ class Person {
   setFace(face) {
     const f = this.face; Object.assign(f, face); const all = whole(f, this.shown ??= {}), get = (k) => all[k] || 0;
     const lid = this.who === "her" ? .15 : .05; // at ease the upper lid lies over the top of the iris
-    FACE_KEYS.forEach((k, i) => { let v = get(k); if (k.startsWith("blink")) v = lid * (1 - get("stare")) + (1 - lid) * v; this.head.morphTargetInfluences[i] = v; this.lashes.morphTargetInfluences[i] = v; }); if (this.beard) faceBeard(this.beard.mesh, get);
+    FACE_KEYS.forEach((k, i) => { let v = get(k); if (k.startsWith("blink")) v = lid * (1 - get("stare")) + (1 - lid) * v; if (!k.startsWith("blink") && !OF_LIDS.includes(k)) v *= this.figure.grown; this.head.morphTargetInfluences[i] = v; this.lashes.morphTargetInfluences[i] = v; });   // (the movements were made for the head as it came: they go as much further as it has grown, but for the lids', which are each face's own) if (this.beard) faceBeard(this.beard.mesh, (k) => get(k) * this.figure.grown);
     if (this.whole) { const u = this.whole.mesh.material.userData.u; u.blink.value.set(get("blinkL"), get("blinkR")); u.look.value.set(...lookOf(f.lookX, f.lookY, f.lookIn)); u.smile.value = Math.max(get("smile"), .6 * get("smirk")); if (this.whole.opens) { u.jaw.value.set(...jawFor(get)); u.squint.value = Math.max(0, u.smile.value * 2 - 1) * Math.min(1, get("open") * 4); } }
     this.throat.visible = !this.headless && this.head.visible && get("teeth") > .02;
     const x = (f.lookX || 0) * .5, y = -(f.lookY || 0) * .38; this.eyeL.rotation.set(y, x + .02, 0); this.eyeR.rotation.set(y, x - .02, 0); this.eyeMat.userData.u.look.value.set(Math.sin(x), -Math.sin(y));
