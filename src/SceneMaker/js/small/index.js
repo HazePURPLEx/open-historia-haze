@@ -14,6 +14,8 @@ export const openSmall = async (canvas, { base = "assets/", people: first = {}, 
     list: SMALL, stage, crew: c, step, get t() { return t; }, get covers() { return covers; }, get key() { return scene?.key || ""; },
     // Somebody else, or somebody changed: seen from the next scene that is shown.
     people(next) { people = those(next); shape(); },
+    // How high the head of each of them is now, him first (where the neck meets it): for a picture that has to keep both in it, whatever their heights.
+    heads: () => WHO.map((w) => { const e = c.people[w].bones?.head?.matrixWorld.elements; return e ? e[13] : NaN; }),
     async show(key) {
       const next = SMALL.find((s) => s.key === key); if (!next || gone) return false; const mine = ++turn; scene?.end?.({ stage, scene: stage.scene, THREE }); stage.setPlace(next.place || "bedroom"); stage.renderer.toneMappingExposure = bright * (next.light ?? .8);
       if (!next.empty) { await Promise.all(WHO.map((w) => { const look = people[w]?.look || {}, wear = next.wear?.[w] || (next.covers ? ABED[w] : null); return c.people[w].setLook(wear ? { ...look, wear: { ...look.wear, ...wear } } : look); })); if (mine !== turn || gone) return false; for (const w of WHO) { c.extras[w].set(mendAll(people[w]?.look?.extras)); c.pieces.set(w, people[w]?.look?.pieces); } const p = blankPose(); p.both = { x: 0, z: 0, yaw: 0 }; next.pose(p, { WHO }); c.mover.stop?.(); c.mover.pose(p); }

@@ -169,9 +169,13 @@ const num = (value) => (Number.isFinite(Number(value)) ? Number(value) : 0);
 export const normalizeRecap = (raw) => {
   if (!raw || typeof raw !== "object" || !isGameDate(raw.from) || !isGameDate(raw.to)) return null;
   const rows = (value, most, shape) => list(value).map(shape).filter(Boolean).slice(0, most);
+  const lines = (value) => rows(value, 6, (line) => (oneLine(line?.text, 160) ? { text: oneLine(line.text, 160), amount: num(line.amount), date: dateOf(line.date) } : null));
+  const more = (value) => (num(value?.count) > 0 ? { more: { count: Math.trunc(num(value.count)), amount: num(value.amount) } } : {});
+  // (`earlier`: what moved after the skip before had landed and before this one began, in none of the sums.)
   const money = raw.money && typeof raw.money === "object"
-    ? { in: num(raw.money.in), out: num(raw.money.out), lines: rows(raw.money.lines, 6, (line) => (oneLine(line?.text, 160) ? { text: oneLine(line.text, 160), amount: num(line.amount), date: dateOf(line.date) } : null)), ...(num(raw.money.unpaid) > 0 ? { unpaid: num(raw.money.unpaid) } : {}), ...(num(raw.money.more?.count) > 0 ? { more: { count: Math.trunc(num(raw.money.more.count)), amount: num(raw.money.more.amount) } } : {}) }
+    ? { in: num(raw.money.in), out: num(raw.money.out), lines: lines(raw.money.lines), ...(num(raw.money.unpaid) > 0 ? { unpaid: num(raw.money.unpaid) } : {}), ...more(raw.money.more), ...(lines(raw.money.earlier?.lines).length ? { earlier: { lines: lines(raw.money.earlier.lines), ...more(raw.money.earlier.more) } } : {}) }
     : null;
+  const votes = rows(raw.votes, 12, (vote) => (oneLine(vote?.name, 160) && oneLine(vote.won, 80) ? { name: oneLine(vote.name, 160), won: oneLine(vote.won, 80), by: oneLine(vote.by, 80), ...(["won", "lost"].includes(vote.his) ? { his: vote.his } : {}), ...(vote.stood === true ? { stood: true } : {}) } : null));
   return {
     from: dateOf(raw.from),
     to: dateOf(raw.to),
@@ -180,7 +184,11 @@ export const normalizeRecap = (raw) => {
     plans: rows(raw.plans, 30, (plan) => (oneLine(plan?.what, 160) && isGameDate(plan.date) ? { date: dateOf(plan.date), part: oneLine(plan.part, 20), what: oneLine(plan.what, 160), with: oneLine(plan.with, 160), status: plan.status === "missed" ? "missed" : "done", outcome: oneLine(plan.outcome, 300) } : null)),
     routines: rows(raw.routines, 20, (row) => (oneLine(row?.what, 120) ? { what: oneLine(row.what, 120), sessions: Math.max(0, Math.trunc(num(row.sessions))), of: Math.max(0, Math.trunc(num(row.of))) } : null)),
     stats: rows(raw.stats, 24, (row) => (oneLine(row?.stat, 60) && num(row.change) ? { stat: oneLine(row.stat, 60), from: Number.isFinite(Number(row.from)) && row.from !== null ? Number(row.from) : null, to: num(row.to), change: num(row.change), ...(isYourBar(row.bar) ? { bar: row.bar, why: list(row.why).map((one) => ({ why: oneLine(one?.why, 120), times: Math.max(1, Math.trunc(num(one?.times)) || 1) })).filter((one) => one.why).slice(0, 2), ...(row.level >= 1 && row.level <= 5 ? { level: Math.trunc(row.level) } : {}) } : {}) } : null)),
-    money: money && (money.in || money.out || money.unpaid || money.lines.length) ? money : null,
+    money: money && (money.in || money.out || money.unpaid || money.lines.length || money.earlier) ? money : null,
+    // How many lines of its last day his ledger had when it was written (recap.js betweenSkips).
+    ...(Number.isFinite(raw.seen) ? { seen: Math.max(0, Math.trunc(raw.seen)) } : {}),
+    // The votes counted that he had a hand in: [{ name, won, by, his: "won" | "lost", stood }].
+    ...(votes.length ? { votes } : {}),
     people: rows(raw.people, 12, (name) => oneLine(name, 80) || null),
     // What each of his identities took in, which is none of his own money: [{ name, amount }].
     ...(rows(raw.theirs, 30, (row) => (oneLine(row?.name, 80) && num(row.amount) > 0 ? { name: oneLine(row.name, 80), amount: num(row.amount) } : null)).length ? { theirs: rows(raw.theirs, 30, (row) => (oneLine(row?.name, 80) && num(row.amount) > 0 ? { name: oneLine(row.name, 80), amount: num(row.amount) } : null)) } : {}),

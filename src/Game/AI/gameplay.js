@@ -377,7 +377,7 @@ import { besideHimText, canOffer, startsHighText, textedHighText, offerSaid, sai
 import { wornOff } from "../../runtime/taking.js";
 import { COUNTRIES_WITH_A_CAST, castOf } from "../../runtime/inPower/index.js";
 import { dayPlan, whenInDay, awayDays, keepsSchedule, plansWithBlock, settleSchedule, skipScheduleBlock, trainingKept, waitingPlansBlock, whereaboutsBlock, normalizeSchedule, withPlan, apartOn, upThereSaid } from "../../runtime/schedule.js";
-import { buildRecap, withBarsAgain, withRecap } from "../../runtime/recap.js";
+import { buildRecap, withBarsAgain, withRecap, withVotesTold } from "../../runtime/recap.js";
 import { bedroomForBeat, everydayVoicesBlock } from "../../runtime/bedroom.js";
 import { feelOfNight, focusOfBeat, leavesText, marksOf, nightToKeep, normalizeNights, usedAlready, withNightKept, withNightWords } from "../../runtime/sceneNights.js";
 import { SCENE_RECAP_REQUEST, unavailableSceneRecap } from "../../runtime/sceneRecap.js";
@@ -11778,6 +11778,12 @@ const applySimulationResult = async ({
     worldWithImpacts = used.world;
     if (used.paid.length) logDebugEvent("turn", `The Net: ${used.paid.map((one) => `${one.text}: +${one.amount}`).join("; ")}.`, undefined, { verbose: true });
   }
+  // And the tax on what space and the Net just brought him, in the same skip: left till the next, a week would be billed for a year.
+  {
+    const taxed = settleTaxes(worldWithImpacts, normalizeString(nextGame.country) || normalizeString(baseGame.country), { date: normalizeString(nextGame.gameDate) });
+    worldWithImpacts = taxed.world;
+    if (taxed.notes.length) logDebugEvent("turn", `Tax on space and the Net: ${taxed.notes.join("; ")}.`, undefined, { verbose: true });
+  }
   // The household's calendar (runtime/household.js): the pregnancies due by the period's end are born, the player's
   // Brides and Children stats follow the records, and the records' keeper writes to the player of the births and of
   // what has come within the reminder window this period, in her own channel.
@@ -12231,6 +12237,8 @@ const applySimulationResult = async ({
     // What its days came to besides: a war won, a seat.
     const all = grown({ ...grownThrough, wars: baseWorld.wars }, nextWorld, growing);
     nextWorld = all.grew.length ? { ...all.world, schedule: withBarsAgain(all.world.schedule, baseWorld, all.world, { from: normalizeString(baseGame.gameDate), to: normalizeString(nextGame.gameDate) }) } : all.world;
+    // And the votes counted in them that he had a hand in, for the same summary.
+    if (result.mode !== "interactive") nextWorld = withVotesTold(nextWorld, baseWorld, { from: normalizeString(baseGame.gameDate), to: normalizeString(nextGame.gameDate) });
   }
 
   // Permanent compact Stats history: snapshots only the numeric sheets that

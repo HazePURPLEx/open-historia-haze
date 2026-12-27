@@ -8,7 +8,7 @@ import { fleetsOf } from "../../runtime/space/age/fleets.js";
 import { starPost } from "../../runtime/space/age/governed.js";
 import { gateOn } from "../../runtime/space/age/starMap.js";
 import { ageOf } from "../../runtime/space/age/record.js";
-import { galaxySum, REGION_COUNT } from "../../runtime/space/age/galaxy.js";
+import { galaxySum, goneRegions, REGION_COUNT } from "../../runtime/space/age/galaxy.js";
 import { coloniesOf } from "../../runtime/space/age/standing.js";
 import { ageTechs, costFor, daysLeft, standsStill, withResearch } from "../../runtime/space/age/tree.js";
 import { craftOn, happened, knows, monthOn, saidOf, withHomeward } from "../../runtime/space/program.js";
@@ -51,7 +51,7 @@ export function OverviewCard({ world, player, when, said, at, go, onTree, onOthe
       {bases.map((base) => { const now = baseOn(base, date); return <button type="button" className="oh-win-row" key={base.id} onClick={() => go({ place: base.place })}><span data-no-translate="">{base.name}</span><em>{now.people === 1 ? "1 person" : `${now.people} people`}, {base.place === "orbit" ? "in orbit" : `on ${groundName(base.place)}`}</em></button>; })}
       {there.map((one) => <button type="button" className="oh-win-row" key={one.id} onClick={() => go({ place: one.to, pick: one.id })}><span data-no-translate="">{one.name}</span><em>At {placeSaid(one.to)}</em></button>)}
       <FleetsRow world={world} go={go} />
-      {galaxySum(world).begun > 0 && <button type="button" className="oh-win-row" onClick={() => go({ level: 4 })}><span>The galaxy</span><em>{`${galaxySum(world).begun} of ${REGION_COUNT} regions`}</em></button>}
+      {galaxySum(world).begun > 0 && <button type="button" className="oh-win-row" onClick={() => go({ level: 4 })}><span>The galaxy</span><em>{`${galaxySum(world).begun - goneRegions(world)} of ${REGION_COUNT} regions`}</em></button>}
       {months.length > 0 && <p className="oh-power-sum">{made >= 0 ? <>It brings you <b>{moneySaid(made)}</b> a month, before tax.</> : <>It costs you <b>{moneySaid(made)}</b> a month.</>}</p>}
     </article>}
     {going.length > 0 && <article>
@@ -63,7 +63,7 @@ export function OverviewCard({ world, player, when, said, at, go, onTree, onOthe
     <Lines world={world} date={date} at="sun" />
     <WorksHere {...{ world, when, said }} at={{ star: "sun" }} />
     <Roads {...{ world, player, when, said, go, onTree }} at={{ star: "sun" }} />
-    <SalesCard world={world} player={player} when={when} said={said} />
+    <SalesCard key={at.form} world={world} player={player} when={when} said={said} sent={at.form} />
     {(knows(world, "Star Gates", date) || gateOn(world, "sun")) && <Gate star="sun" {...{ world, player, when, said, onTree }} />}
     {back.length > 0 && <article><small>What has happened</small>{(all ? back : back.slice(0, 4)).map((row) => <p key={`${row.id}:${row.what}:${row.date}:${row.part || row.place || ""}`} className="oh-space-news"><em data-no-translate="">{daySaid(row.date)}</em>{row.says || saidOf(row)}.</p>)}{back.length > 4 && <button type="button" className="oh-win-quiet" onClick={() => setAll(!all)}>{all ? "Show less" : `Show all ${back.length}`}</button>}</article>}
   </>;
