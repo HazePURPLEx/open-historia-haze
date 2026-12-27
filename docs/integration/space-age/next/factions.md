@@ -38,7 +38,7 @@ Title: **They speak for themselves**
 - Open Space and press Factions.
 
 ## Open
-- What the AI may be told of them is off and not on this branch. The words prepared before are on `space/next-told`: the space line grows from 457 characters at most to 897, and a message in the galaxy chat is held to 4,500. They must say goods as well before the owner sees them.
+- What the AI may be told of them is on this branch, switched off (`TOLD.factions` in `dials.js`). The exact words and their sizes are in `told.md`, for the owner to see first. Until it is on, the AI is still told that a colony which has left is his.
 
 ## New strings
 - They rule themselves

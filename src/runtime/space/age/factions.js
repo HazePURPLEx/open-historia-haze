@@ -78,6 +78,8 @@ const goodsWanted = (world, one, date) => {
 // Out of which of his stores: near the Sun for a company and for countries, and else where they live.
 const storeOf = (world, one) => { const home = homesOfTheirs(world, one)[0] || coloniesOf(world).find(({ place }) => one.of.includes(`r${regionOfStar(starOf(place)) || 1}`)); return home && one.kind !== "company" && one.kind !== "countries" ? starAt(home.place) : "sun"; };
 const goodsSaid = (world, one, date) => `${count(one.loads)} loads of ${goodAt(lineOf(one.line), lineStage(world, lineOf(one.line), date)).toLowerCase()}`;
+/** What they ask for, by itself: "a council of their own", "360 loads of crops". */
+export const thingSaid = (world, one, key = one.wants, date = ageOf(world).on) => (WANTS[one.kind][key].goods ? goodsSaid(world, one, date) : WANTS[one.kind][key].thing);
 /** What they ask for, after their name: "want a council of their own", "want 360 loads of crops". */
 export const asksSaid = (world, one, key = one.wants, date = ageOf(world).on) => (key === "go" ? "say they will leave you" : WANTS[one.kind][key].goods ? `want ${goodsSaid(world, one, date)}` : WANTS[one.kind][key].asks);
 /** What they will want next, and from when on at the soonest: { key, on }, or null where they are going or gone. Goods come again; everything else once. */

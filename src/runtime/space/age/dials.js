@@ -243,3 +243,8 @@ export const RESEARCH = Object.freeze({
     Medicine: { does: "healing", first: 0.02, most: 0.5 }, Energy: { does: "costs", first: 0.01, most: 0.1 }, Machines: { does: "making", first: 0.02, most: 0.4 }, "Food and land": { does: "rent", first: 0.02, most: 0.3 }, Materials: { does: "workshop", first: 0.02, most: 0.4 },
   }),
 });
+
+// What the AI is told of the new things up there. Off until the owner has seen how long each is: then nothing it gets is changed.
+export const TOLD = Object.freeze({
+  factions: false, // the factions: up to 440 characters more in the line of facts, and up to 480 and one order more in the galaxy Advisor's chat
+});
