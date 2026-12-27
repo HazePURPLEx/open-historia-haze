@@ -29,6 +29,7 @@ const all = ({ colonies = 14, money = 4e12 } = {}) => {
       yards: [{ id: "yard-1", at: "earth", what: "freighter", count: 3, fleet: "fleet-1", on: "2060-02-01" }], routes: [{ id: "route-1", from: "sun", to: "tau-ceti", line: "people", on: "2060-01-20" }, { id: "route-2", from: "tau-ceti", to: "sirius", line: "building", on: "2060-03-20" }],
       posts: { mars: { run: "robots", since: "2055-01-01", mode: "auto", green: 1 }, "s:sun": { run: "mia", since: "2055-01-01", mode: "auto", loyal: 60, spend: 5e9 }, "s:tau-ceti": { run: "ana", since: "2056-01-01", mode: "auto", loyal: 20 } },
       worlds: { mars: { bars: [30, 40, 30, 0] } }, regions: { 12: { begun: "2058-01-01", at: 0 } }, countries: { given: [{ country: "Japan", name: "Domes", on: "2057-01-01" }] },
+      always: Object.fromEntries([["faction:goods", "give"], ["rich", "share"], ["runner", "robots"], ["sea", "theirs"], ["wish:green", "yes"], ["country:ride", "sell"]].map(([key, answer]) => [key, { answer, on: "2059-06-01" }])),
       port: { name: "Hull", lng: -0.3, lat: 53.7, country: "United Kingdom", since: "2057-01-01" }, factions: [{ id: "faction-1", kind: "city", name: "Town 4", since: "2058-01-20", of: ["colony-4"], mood: 60 }, { id: "faction-2", kind: "city", name: "Town 11", since: "2057-01-20", of: ["colony-11"], mood: 30, left: "2059-06-01" }],
       him: { at: "colony-1", since: "2059-12-01", left: "2059-12-01", due: "2059-12-01", there: true },
     } },
@@ -57,7 +58,7 @@ test("ten years with all of it going are the same in one press and by the month,
   assert.equal(JSON.stringify(start), saved, "what he left is as he left it");
   const age = ageOf(once.world), kinds = new Set(factionsOf(once.world).map(({ kind }) => kind));
   // (All of it was there, or this says nothing.)
-  assert.ok(age.colonies.length > 20 && age.pirates?.warned && age.surprise?.last && regionsOf(once.world).length && programmeBases(once.world, "moon", END).length, "all of it goes on"); for (const kind of ["company", "countries", "city"]) assert.ok(kinds.has(kind), kind);
+  assert.ok(age.colonies.length > 20 && (age.pirates?.warned || age.pirates?.beaten) && age.surprise?.last && regionsOf(once.world).length && programmeBases(once.world, "moon", END).length, "all of it goes on"); assert.ok(age.did.mars && Object.values(age.always).some(({ times }) => times > 0), "and governors and what he always answers with it"); for (const kind of ["company", "countries", "city"]) assert.ok(kinds.has(kind), kind);
   // (A press writes a line of its own in his ledger, so there are more of those.)
   const months = going(start, 31, true).world; assert.deepEqual(plain(months.hisSpace), plain(once.world.hisSpace)); assert.equal(months.person.values.fortune, once.world.person.values.fortune);
   assert.deepEqual(plain(going(plain(start), 9999).world), plain(once.world), "the same again from the save");

@@ -35,7 +35,7 @@ export const alwaysSaid = (key) => {
   const [kind, what] = String(key).split(":"), thing = kind === "faction" && what !== "go" ? thingOf(what) : null;
   if (thing) return { says: `People out there want ${thing.thing}`, answers: { give: "You always give it", trade: thing.goods ? "You always sell it" : "You always trade it", no: "You always refuse" } };
   if (kind === "wish" && WISH_SAID[what]) return { says: WISH_SAID[what], answers: YES };
-  return kind === "country" && KINDS[what] ? { says: `A country ${KINDS[what].asks}`, answers: { sell: "You always sell it", ...(KINDS[what].sale ? {} : { give: "You always give it for nothing" }), no: "You always say no" } } : null;
+  return kind === "country" && KINDS[what] ? { says: `A country ${KINDS[what].asks}`, answers: { sell: KINDS[what].sale ? "You always sell it" : "They always have it, and pay for it", ...(KINDS[what].sale ? {} : { give: "They always have it, for nothing" }), no: "You always say no" } } : null;
 };
 /** The key of a choice that waits for him (waits.js), "" for one that is asked every time. */
 export const alwaysKey = (one) => { const key = one.kind === "faction" ? `faction:${one.want}` : one.kind === "wish" ? `wish:${one.what}` : one.kind; return alwaysSaid(key) ? key : ""; };

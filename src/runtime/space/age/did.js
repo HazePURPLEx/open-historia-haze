@@ -25,6 +25,7 @@ export const DEEDS = Object.freeze({
 });
 const count = (value) => Math.round(value).toLocaleString("en-GB"), cap = (text) => text.charAt(0).toUpperCase() + text.slice(1);
 const money = (value) => { const size = Math.abs(value); return size >= 1e12 ? `£${Number((size / 1e12).toPrecision(3))}tn` : size >= 1e9 ? `£${Number((size / 1e9).toPrecision(3))}bn` : size >= 1e6 ? `£${Number((size / 1e6).toPrecision(3))}m` : `£${count(size)}`; };
+const heads = (value) => (value >= 1e9 ? `${Number((value / 1e9).toPrecision(3))} billion` : value >= 1e6 ? `${Number((value / 1e6).toPrecision(3))} million` : count(value));
 const listed = (all) => (all.length > 1 ? `${all.slice(0, -1).join(", ")} and ${all.at(-1)}` : all[0] || "");
 const daySaid = (date) => new Date(`${date}T00:00:00Z`).toLocaleDateString("en-GB", { day: "numeric", month: "long", year: "numeric", timeZone: "UTC" });
 
@@ -61,7 +62,7 @@ export const didLines = (world, post, date, from = null) => {
   if (deeds.length) lines.push(`${all ? "They also" : "They"} ${listed(deeds)}${all && cost ? `. All of it cost ${money(spent)}` : cost}.`);
   if (!lines.length) lines.push("They built nothing new: nothing was needed, or it cost more than they may spend.");
   const [people, brings] = now, lived = people - start.was[0], more = brings - start.was[1], share = now.at(-1), had = start.was.length === now.length ? start.was.at(-1) : share;
-  if (people || lived) lines.push(`${count(people)} people live there${lived ? `, ${count(Math.abs(lived))} ${lived > 0 ? "more" : "fewer"}` : ", as before"}.`);
+  if (people || lived) lines.push(`${heads(people)} people live there${lived ? `, ${heads(Math.abs(lived))} ${lived > 0 ? "more" : "fewer"}` : ", as before"}.`);
   if (share > had) lines.push(`${share}% of the region is yours, from ${had}%.`);
   // (Of the four lines what got most better, and what got most worse where less is made than is needed.)
   const moved = LINES.map((line, n) => ({ line, now: now[n + 2], was: start.was[n + 2] ?? now[n + 2] })), better = moved.filter((one) => one.now > one.was && one.was < 100).sort((a, b) => Math.min(100, b.now) - b.was - (Math.min(100, a.now) - a.was))[0], worse = moved.filter((one) => one.now < one.was && one.now < 100).sort((a, b) => a.now - Math.min(100, a.was) - (b.now - Math.min(100, b.was)))[0];

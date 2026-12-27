@@ -155,7 +155,7 @@ export const choicesPart = Object.freeze({
     // (What other parts brought him today, and once a month whatever still waits: people out there, a rich find, countries.)
     if (Object.keys(ageOf(next).always).length) {
       const was = next;
-      for (const one of choicesOf(next).open) if (monthly || one.on === day) next = answered(next, player, one, day) || next;
+      for (const one of choicesOf(next).open) if ((monthly || one.on === day) && alwaysAt(next, alwaysKey(one))) next = answered(next, player, one, day) || next;
       for (const one of asksOf(next)) { const key = `country:${one.kind}`, always = (monthly || one.on === day) && alwaysAt(next, key), done = always && withAskAnswered(next, player, one.id, always, { date: day, self: true }); if (done && !done.problem) next = withDone(done.world, key, day); }
       const always = monthly && alwaysAt(next, "runner"); if (always) for (const key of ungoverned(next, day)) { const more = withSomebody(next, key, always, day); if (more !== next) next = withDone(more, "runner", day); }
       happened.push(...since(was, next));
