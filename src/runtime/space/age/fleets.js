@@ -18,6 +18,7 @@ import { techAtWork } from "../../techAtWork.js";
 import { baseOn, clean, fold, normalizeSpace } from "../atWork.js";
 import { PLACES } from "../places.js";
 import { knows } from "../program.js";
+import { foundOn } from "./knows.js";
 import { runnerOf, runnerSaid } from "./people.js";
 import { ageOf, newAgeId, told, withAge, withAgeOn } from "./record.js";
 import { bestEngine, colonyAt, ENGINE_FINDS, placeOf, roadOn, starOf, whereSaid } from "./roads.js";
@@ -294,9 +295,9 @@ export const withJoined = (world, player, { id = "", into = "" } = {}, when) => 
 const soonest = (days) => days.filter(Boolean).reduce((first, one) => (!first || one < first ? one : first), "");
 export const fleetPart = {
   key: "fleets",
-  // (An engine his Science finds within the skip is dated already, and the fleets are looked over that day. The space tree's own finds are days of
-  // their own.)
-  begin: (world, player, from) => ({ from, best: bestEngine(world, from), finds: list(world?.science?.discoveries).filter((one) => one?.date > from && ENGINE_FINDS.some((name) => fold(name) === fold(one.name))).map((one) => one.date) }),
+  // (An engine his Science finds within the skip is dated already, and the fleets are looked over that day. What the space tree finds is a day of its
+  // own, and the tree is worked out before the fleets.)
+  begin: (world, player, from) => ({ from, best: bestEngine(world, from), finds: ENGINE_FINDS.map((name) => foundOn(world, name)).filter((day) => day > from) }),
   nextDay: (age, from, kept) => {
     const fleets = age.fleets.map(fleetOf);
     if (!fleets.length && !age.yards.length) return "";

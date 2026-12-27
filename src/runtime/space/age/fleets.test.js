@@ -5,6 +5,7 @@ import { fortuneOf } from "../../character.js";
 import { addGameDays, diffGameDays } from "../../gameDates.js";
 import { undoRecordChange, withRecordChange } from "../../recordChanges.js";
 import { AGE_ENGINE_KEYS, daysAcross, ENGINE_KEYS, LIGHT_YEAR_KM } from "../orbits.js";
+import { spaceTechNamed } from "../places.js";
 import { monthOn, settleSpace } from "../program.js";
 import { fleetAt, fleetNamed, fleetsOf, fleetsOver, ORDERS, priceOfShip, SHIP_KEYS, SHIPS, shipsAt, tradePlaces, withFleet, withJoined, withOrder, withShips, yardDone, yardsOf } from "./fleets.js";
 import { ageOf, withAge } from "./record.js";
@@ -12,10 +13,12 @@ import { roadOn } from "./roads.js";
 
 const HIM = "Zed Smith", DAY = "2030-01-01", END = "2031-01-01", when = { date: DAY, round: 3 };
 const SHIPS_TECH = ["Rocketry", "Reusable Rockets", "Orbital Dock", "Builder Ships", "Cruisers", "Ark Ships", "The Flagship", "Lift Engine", "Nuclear Engine", "Fusion Engine"];
+// (The nine of today are found in his Science, the rest in the space tree.)
+const techs = (found) => [...SHIPS_TECH.map((name) => [name, "2020-01-01"]), ...found.map((one) => (Array.isArray(one) ? one : [one, "2020-01-01"]))].map(([name, date]) => ({ name, date }));
 const world = (found = [], age = {}, money = 9e10) => ({
   person: { name: HIM, home: "United Kingdom", stats: [{ key: "fortune", label: "Fortune", kind: "currency", decimals: 2, minimum: 0 }], values: { fortune: money } },
-  character: { settings: { fortuneStat: "fortune" } }, science: { discoveries: [...SHIPS_TECH.map((name) => [name, "2020-01-01"]), ...found.map((one) => (Array.isArray(one) ? one : [one, "2020-01-01"]))].map(([name, date]) => ({ name, date })) },
-  hisSpace: { on: DAY, age: { colonies: [{ id: "colony-1", name: "Ares", place: "mars", people: 6 }], ...age } },
+  character: { settings: { fortuneStat: "fortune" } }, science: { discoveries: techs(found).filter(({ name }) => spaceTechNamed(name)) },
+  hisSpace: { on: DAY, age: { tree: { found: techs(found).filter(({ name }) => !spaceTechNamed(name)).map(({ name, date }) => ({ name, on: date })) }, colonies: [{ id: "colony-1", name: "Ares", place: "mars", people: 6 }], ...age } },
 });
 const fleet = (ships, more = {}) => ({ fleets: [{ id: "fleet-1", name: "Red Sails", colour: "red", ships, at: "earth", ...more }] });
 const json = (value) => JSON.parse(JSON.stringify(value));
@@ -69,7 +72,7 @@ test("the yard: paid for as he presses, one after another, a new fleet of them, 
   // Ten in the time of one.
   const quick = same(ok(withShips(world(["World Factories"]), HIM, { what: "cruiser", many: 25 }, when))); assert.equal(ageOf(quick.world).told[0].on, addGameDays(DAY, 120));
   // What he has yet to find, can't pay, or can have only one of.
-  assert.match(withShips({ ...start, science: { discoveries: [] } }, HIM, { what: "scout" }, when).problem, /Orbital Dock/); assert.match(withShips(world([], {}, 1e6), HIM, { what: "scout" }, when).problem, /costs £4\d,\d+,000/);
+  assert.match(withShips(withAge(start, () => ({ tree: null })), HIM, { what: "scout" }, when).problem, /Orbital Dock/); assert.match(withShips(world([], {}, 1e6), HIM, { what: "scout" }, when).problem, /costs £4\d,\d+,000/);
   const own = ok(withShips(start, HIM, { what: "flagship" }, when)); assert.match(withShips(own, HIM, { what: "flagship" }, when).problem, /only one/); assert.match(withShips(same(own).world, HIM, { what: "flagship" }, when).problem, /only one/);
   assert.ok(Math.abs(priceOfShip(world(["Moon Mines"]), "cruiser", DAY) / priceOfShip(world(), "cruiser", DAY) - 2 / 3) < 0.02);
 });
@@ -119,6 +122,13 @@ test("an engine found on the way: every ship has it, one on the slow road is fet
   const far = world([["Torch Engine", "2030-03-01"]], fleet({ scout: 1 }, { knew: "fusion", order: { do: "go", to: "pluto" }, leg: { from: "earth", to: "pluto", left: "2029-10-01", due: "2030-08-01", engine: "fusion" } }));
   const before = fleetAt(settleSpace(far, HIM, DAY, "2030-02-28").world, "fleet-1", "2030-02-28").part, after = fleetAt(settleSpace(far, HIM, DAY, "2030-03-01").world, "fleet-1", "2030-03-01");
   assert.equal(after.engine, "torch"); assert.ok(after.part >= before && after.part < before + 0.02); assert.match(ageOf(same(far).world).told[0].says, /Red Sails was fetched on by a faster ship, and is there \d+ days sooner/);
+});
+
+test("an engine the space tree finds on a day is the fleets' that same day, however the days are cut", () => {
+  const start = world([], { tree: { found: ["Orbital Dock", "Lift Engine"].map((name) => ({ name, on: "2020-01-01" })), going: [{ name: "Torch Engine", since: "2029-01-01", done: 97 }] }, ...fleet({ freighter: 2 }) }), done = same(ok(withOrder(start, HIM, "fleet-1", { do: "trade", to: "mars" }, when)));
+  const found = ageOf(done.world).tree.found.find(({ name }) => name === "Torch Engine");
+  assert.ok(found.on > DAY && found.on < END); assert.equal(done.one.knew, "torch"); assert.ok(done.one.trips > 4);
+  assert.equal(fleetNamed(settleSpace(start, HIM, DAY, found.on).world, "fleet-1").knew, "torch"); assert.equal(fleetNamed(settleSpace(start, HIM, DAY, addGameDays(found.on, -1)).world, "fleet-1").knew, "fusion");
 });
 
 test("over the countries: at once from the ground, or when it is home, and it counts for more as he finds more", () => {

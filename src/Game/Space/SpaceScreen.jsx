@@ -15,6 +15,7 @@ import { EarthCard } from "./EarthCard.jsx";
 import { FleetsCard, hasFleets } from "./Fleets.jsx";
 import { OverviewCard } from "./OverviewCard.jsx";
 import { PlaceCard } from "./PlaceCard.jsx";
+import { ResearchCard, ResearchTree } from "./ResearchPage.jsx";
 import { onWantedSpace, takeWantedSpace } from "./openSpace.js";
 import { createSky } from "./skyScene.js";
 import { landMasks, pictureSkin } from "./skins.js";
@@ -34,14 +35,16 @@ const LAPSE_MOST = 420, LAPSE_FIRST = 45;
 
 export function SpaceScreen({ game = "", onClose }) {
   const world = useRuntimeState("world", (value) => value), date = useRuntimeState("game", dateOf) || "", player = useRuntimeState("game", playerOf) || "", round = useRuntimeState("game", roundOf) || 0;
-  const [at, setAt] = useState(() => { const wanted = takeWantedSpace(); return { place: wanted?.place || "", pick: wanted?.craft || "" }; }), [plan, setPlan] = useState(null);
+  const [at, setAt] = useState(() => { const wanted = takeWantedSpace(); return { place: wanted?.place || "", pick: wanted?.craft || "", tree: Boolean(wanted?.tree) }; }), [plan, setPlan] = useState(null);
   const canvas = useRef(null), box = useRef(null), card = useRef(null), sky = useRef(null), fresh = useRef(null);
   const unread = useUnseenEventIds().size > 0;
   useEffect(() => { ensureScreenStyles(); }, []);
-  const back = useCallback(() => { if (plan) setPlan(null); else if (at.place || at.pick) setAt({ place: "", pick: "" }); else onClose(); }, [plan, at, onClose]);
+  const back = useCallback(() => { if (plan) setPlan(null); else if (at.tree && at.tech) setAt((was) => ({ ...was, tech: "" })); else if (at.tree || at.place || at.pick) setAt({ place: "", pick: "" }); else onClose(); }, [plan, at, onClose]);
   useEscape(back);
   const go = useCallback((place, pick = "") => { setPlan(null); setAt({ place, pick }); }, []);
-  useEffect(() => onWantedSpace(() => { const wanted = takeWantedSpace(); if (wanted) go(wanted.place, wanted.craft); }), [go]);
+  // The space tree, on one of its technologies where one is named: its page takes the place of the planets.
+  const onTree = useCallback((tech = "") => { setPlan(null); setAt({ place: "", pick: "", tree: true, tech }); }, []);
+  useEffect(() => onWantedSpace(() => { const wanted = takeWantedSpace(); if (wanted?.tree) onTree(); else if (wanted) go(wanted.place, wanted.craft); }), [go, onTree]);
   const seen = useMemo(() => (world && date ? skyOf(world, player, date) : null), [world, player, date]);
   // How much of the screen the card and the row of names cover.
   const room = useCallback(() => { const own = box.current?.getBoundingClientRect(), its = card.current?.getBoundingClientRect(), row = box.current?.querySelector("nav")?.getBoundingClientRect(); if (!own || !its) return [0, 0, 0, 0]; return own.width <= 760 ? [52, 6, own.bottom - its.top + 6, 6] : [40, own.right - its.left + 10, row ? Math.max(56, own.bottom - row.top + 4) : 56, 14]; }, []);
@@ -51,7 +54,7 @@ export function SpaceScreen({ game = "", onClose }) {
     sky.current = own;
     const fit = () => { const size = box.current?.getBoundingClientRect(); if (size?.width) own.resize(size.width, size.height, Math.min(2, window.devicePixelRatio || 1)); };
     fit();
-    const watch = new ResizeObserver(fit); watch.observe(box.current); watch.observe(card.current); watch.observe(box.current.querySelector("nav"));
+    const watch = new ResizeObserver(fit); watch.observe(box.current); watch.observe(card.current); const row = box.current.querySelector("nav"); if (row) watch.observe(row);
     let gone = false;
     void landMasks().then((land) => { if (!gone) own.land(land?.fine, land?.small); });
     document.fonts?.load("600 12px Figtree").then(() => { if (!gone) own.again(); }).catch(() => {});
@@ -69,18 +72,20 @@ export function SpaceScreen({ game = "", onClose }) {
   const said = useSpaceSaid({ player, date, round, onUp: up });
   const when = useMemo(() => ({ date, round }), [date, round]);
   if (!world || !seen) return null;
-  const shared = { world, player, when, said, onPlan: setPlan, plan, go, close: onClose };
+  const shared = { world, player, when, said, onPlan: setPlan, plan, go, close: onClose, onTree };
   return <section className="ohc-screen oh-win oh-space" role="dialog" aria-label="Space" ref={box}>
     <canvas ref={canvas} aria-label="The planets, where they are today" role="img" />
+    {at.tree && <ResearchTree world={world} pick={at.tech || ""} onPick={onTree} />}
     <header>
-      <h2>{at.place ? <button type="button" onClick={back} aria-label="Back to all the planets">‹</button> : null}{at.place === "orbit" ? "Earth" : at.place ? titleOf(at.place) : "Space"}</h2>
+      <h2>{at.place || at.tree ? <button type="button" onClick={back} aria-label="Back to all the planets">‹</button> : null}{at.tree ? "Space research" : at.place === "orbit" ? "Earth" : at.place ? titleOf(at.place) : "Space"}</h2>
       <p data-no-translate="">{daySaid(date)}</p>
     </header>
     <button type="button" className="ohc-close oh-win-close" aria-label="Close" onClick={onClose}>✕</button>
-    <nav aria-label="Where to look">{PLACE_KEYS.map((key) => <button type="button" key={key} aria-pressed={at.place === key} onClick={() => go(at.place === key ? "" : key)}>{key === "orbit" ? "Earth" : placeName(key).replace(/^The (?=Moon)/, "")}</button>)}{Object.entries(PAGES).filter(() => hasFleets(world, date) || at.place === "fleets").map(([key, name]) => <button type="button" className="oh-space-page" key={key} aria-pressed={at.place === key} onClick={() => go(at.place === key ? "" : key)}>{name}</button>)}</nav>
+    {!at.tree && <nav aria-label="Where to look"><button type="button" className="oh-space-research" onClick={() => onTree()}>Research</button>{PLACE_KEYS.map((key) => <button type="button" key={key} aria-pressed={at.place === key} onClick={() => go(at.place === key ? "" : key)}>{key === "orbit" ? "Earth" : placeName(key).replace(/^The (?=Moon)/, "")}</button>)}{Object.entries(PAGES).filter(() => hasFleets(world, date) || at.place === "fleets").map(([key, name]) => <button type="button" className="oh-space-page" key={key} aria-pressed={at.place === key} onClick={() => go(at.place === key ? "" : key)}>{name}</button>)}</nav>}
     {plan && !plan.near && <button type="button" className="oh-space-backplan" onClick={() => setPlan(null)}>Back to {PLACES[plan.to].name.replace(/^The /, "the ")}</button>}
-    <aside ref={card} aria-label={at.place ? titleOf(at.place) : "What you have in space"}>
+    <aside ref={card} aria-label={at.tree ? "Space research" : at.place ? titleOf(at.place) : "What you have in space"}>
       {unread ? <p>Finish reading the latest events first. This page has what came of them.</p>
+        : at.tree ? <ResearchCard {...shared} pick={at.tech || ""} onPick={onTree} />
         : at.place === "orbit" ? <EarthCard key="orbit" {...shared} />
           : at.place === "fleets" ? <FleetsCard {...shared} />
           : at.place ? <PlaceCard key={at.place} place={at.place} pick={at.pick} {...shared} />
