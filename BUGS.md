@@ -1147,11 +1147,11 @@ Most serious first. **P0** loses or corrupts a save. **P1** a player will hit it
 ### B-518 · P2 · The story can write over an age that is already on somebody's card
 - **Where:** `src/runtime/circle.js`, `if (born) next.born = born`: a later `[CIRCLE]` line with `born` or `age` takes the place of the one there, even from under 18 to over. `sceneGate` reads that field.
 - **Right would be:** the Advisor fills in an age only where there is none; an age that is there changes by the player's own hand alone.
-- **State:** open. Read in the code of `try/editor` `8cf2f5f8d`, not played. Found by the scenes thread, 27 Dec.
+- **State:** **fixed** on `claude/project-thread-mu52p2` `f051fcfad`, 27 Dec, waiting for the check of Claude E and Claude G. Read in the code of `try/editor` `8cf2f5f8d`, not played. Found by the scenes thread, 27 Dec.
 
 ### B-519 · P3 · The way a scene was to begin is lost when an age is asked
 - **Where:** `startScene` in `src/Game/GameUI/advisor.jsx`: refused by the gate, it opens the form again with the names, the place and the plan, without `opener`.
-- **State:** open. Read in the code, not played. Found by the scenes thread, 27 Dec.
+- **State:** **fixed** on `claude/project-thread-mu52p2` `f051fcfad`, 27 Dec, waiting for the check of Claude E and Claude G. Read in the code, not played. Found by the scenes thread, 27 Dec.
 
 ### B-517 · P2 · Sitting, one sees through him between the hem of a loose top and his jeans
 - **How:** built game, `try/editor` `33dc09d1b`: a scene, his T-shirt, hoodie, polo or shirt with sleeves rolled, jeans, Pose, Sitting, view Front. Between his hands, under the hem, the cushion behind him and the inside of the top's back show. The smart shirts, tucked in, don't. Whether it was so before the loose clothes: not checked.
@@ -2184,12 +2184,12 @@ No reading of his words (house rule). Two ways that need none: where the answer 
 ### B-520 · P2 · In bed the covers fill nearly half the scene's picture, and the buttons lie over their faces
 - **How:** built game, `try/editor` `8cf2f5f8d`: a scene, Kiss her twice, so the step says Together. Missionary and Cowgirl both, at 1600x900 and 1366x768. The covers stand up in front of the camera on the left; the two of them are pushed to the right, under "Play the rest of the night" and the line about the rest of the night.
 - **Should:** the two of them in the middle of the picture, their faces clear, still covered.
-- **State:** open. Found by Claude B in a review of the scene screen he asked for, 27 Dec, pretend AI.
+- **State:** **half fixed** on `claude/project-thread-mu52p2` `f051fcfad`, 27 Dec, waiting for the check of Claude E and Claude G. The buttons and the line are off the picture; the covers are open, with Claude B (`scenes/bed-camera`). Found by Claude B in a review of the scene screen he asked for, 27 Dec, pretend AI.
 
 ### B-521 · P3 · "Pregnancy: Possible" on the scene screen while new pregnancies are set to Never
 - **How:** the same scene, set to Never on the save. Under Her it says Possible; the line beside her fill bar, the line under the leaving buttons and the ending all say Never.
 - **Where:** `CHANCE_WORDS` in `src/Game/GameUI/night/Board.jsx`, from `pregnancyChance`.
-- **State:** open. Claude B, 27 Dec.
+- **State:** **fixed** on `claude/project-thread-mu52p2` `f051fcfad`, 27 Dec, waiting for the check of Claude E and Claude G. Claude B, 27 Dec.
 
 ### B-524 · P3 · Long hair goes through a hood or a roll neck from behind
 - **How:** scene maker, `try/editor` `ac6175960`: a woman with straight long hair in a hoodie, standing, seen from behind: the hood stands out through her hair. The roll neck: told by the thread that mixes the heads, not looked at by me.
