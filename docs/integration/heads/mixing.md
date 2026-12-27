@@ -25,3 +25,12 @@ A new head joins with two commands: [tools/scene-maker-heads/mixing/README.md](.
 - Mouths stay shut and the editor's make-up still doesn't work, as on all his heads.
 - A close look at the nostrils and the corners of the mouth shows small dark points on some.
 - Sophie can't be mixed (her hair is part of her head). Men can't yet: they need a shared mesh of their own.
+
+## The neck under a mixed face
+
+- **Its width** goes by the jaw as well as by her weight. Before, a heavier woman's neck was as wide as a narrow jaw (`slimmer` in `nape.js`, `jawOf` in `heads.js`). The slider for the neck still counts on top of it.
+- **Its length:** a mixed face stands 9 mm higher than an unmixed one (`LIFT` in `heads.js`), half of what women's necks were made shorter by. Its chin was down at the collarbones.
+- **The skin:** where a face was paler than its neck, or had less red in it, it is brought to it (`asNeck` in `heads.js`).
+- **A roll neck** is turned down below the chin, under every head made in Meshy, mixed or not: it was made for our own chins (`rollDown` in `nape.js`).
+- Unmixed heads are as they were, but for the roll neck, and for a neck that would be as wide as the jaw on a heavy body.
+- **Weak:** very close up, faint creases on the throat below the chin. Long hair still goes through a roll neck or a hood at the back, as before.
