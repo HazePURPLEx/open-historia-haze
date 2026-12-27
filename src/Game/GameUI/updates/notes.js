@@ -110,6 +110,18 @@ const NEW_UPDATES = [
       },
       {
         theme: "spaceAge",
+        scene: "you",
+        title: "Go yourself",
+        lead: "Go to any world a ship of yours can reach, or live aboard your flagship, with whoever you like. Your life goes on wherever you are.",
+        sections: [
+          { heading: "Bring somebody", icon: "heart", items: ["Open Space, press a world, then Go there yourself. Choose who comes, and stay a week, a month, or for good.", "Aboard your flagship you are wherever it is, whatever order you give it."] },
+          { heading: "Nothing stops for it", icon: "calendar", items: ["Your plans, your work and your training go on up there. Nights are with whoever came, until you live there and they all come to you.", "Your calls, texts, dates and scenes know where you are."] },
+          { heading: "Home when you like", icon: "phone", items: ["When somebody on Earth is waiting for you, your calendar says you're away, with the day you'd be back and a button to come home.", "While you're up there, nobody on Earth can arrest you."] },
+        ],
+        button: "Pack a bag",
+      },
+      {
+        theme: "spaceAge",
         scene: "green",
         title: "Green worlds",
         lead: "Turn a dead world into one people can walk about on, and watch it happen from space: the real mountains of Mars, with the sea filling the lowest ground first.",
@@ -131,6 +143,18 @@ const NEW_UPDATES = [
           { heading: "They come to you", icon: "phone", items: ["Now and then one asks for places on your rockets, or room at your base.", "Sell it by the month, give it for nothing and be needed more, or say no. Nothing bad comes of a no."] },
         ],
         button: "Look up",
+      },
+      {
+        theme: "spaceAge",
+        scene: "stars",
+        title: "The near stars",
+        lead: "Forty real stars on a map of their own, where they really stand, with 175 worlds to send your ships to.",
+        sections: [
+          { heading: "Go closer", icon: "map", items: ["Find the Star Map, or an engine that can leave for a star, then open Space and press The near stars. Drag to turn it, and press a star to see its worlds.", "Real planets are where astronomers found them. The rest are ours, and the same in every game."] },
+          { heading: "Be the first there", icon: "eye", items: ["Nobody knows what a world is like until a ship of yours has been to its star. A few already have air and seas, and three of the stars have something nobody has seen up close.", "Send an Ark and its people found a colony there, on any world you choose."] },
+          { heading: "One step away", icon: "star", items: ["With Star Gates, build one ring at the Sun and one at a star, and whole fleets step through on the day they leave.", "Colonies, trade, green worlds and research all work out there as they do on Mars."] },
+        ],
+        button: "Set off",
       },
     ],
   },

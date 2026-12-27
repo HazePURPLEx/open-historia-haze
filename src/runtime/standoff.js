@@ -33,6 +33,7 @@ import { isBlank } from "./net/blanked.js";
 import { hasPolice, isCovered, leftAlone, marchesSpared, outSameDay, safeAt, safeWithHer, sparedByHer, whoKeeps, whoWarns } from "./policeDoor.js";
 import { CONTRACT_SIZES, contractsOf } from "./stateContracts.js";
 import { elects } from "./races.js";
+import { upThere } from "./schedule.js";
 import { behindHim, hiddenAs, GIVES_IN, THREATS, TO_DO_IT } from "./takeover.js";
 import { countryNow, homeNow, openVotes, sharesOf } from "./votes.js";
 import { normalizeUnits, unitNamed } from "./units.js";
@@ -93,7 +94,9 @@ const placeOf = (world, one) => (one.kind === "robots" ? clean(workersOf(normali
 // Where he is now, and his lawyer: one of his people he has named, while they are his and well, or an ordinary one ("").
 // (On a day before he moved, where he lived then: the days of a turn are gone through once more from where it leaves him.)
 const movedLater = (world, date) => list(world?.person?.moves).filter((move) => isGameDate(move?.date) && compareGameDates(move.date, date) > 0 && clean(move.from)).sort((a, b) => compareGameDates(a.date, b.date))[0];
+// (Up in space he is in none of them: nobody can take him there. space/age/him.js.)
 const whereHeIs = (world, date) => {
+  if (upThere(world, date)) return "";
   const later = movedLater(world, date);
   return (later && countryNow(world, later.from)) || countryNow(world, clean(world?.person?.at)) || homeNow(world);
 };
