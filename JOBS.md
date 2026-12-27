@@ -157,6 +157,7 @@ The install counter out · what each woman of the Architect did this month · a 
 
 ### Lust: the log in People, made into something · JOINED in the test version, `ed552e2ce`, 27 Dec 02:34 (checked by Claude G)
 Branch `check/lust` `f25a64e50` (built by the thread "Rework the Lust stats", design by Claude B). He asked for it in the test version once checked, and said yes to its line to the AI. Full suite: only the known failures. Report: `docs/integration/lust/report.md` there. Left: on a night with several, the end puts right where, not with whom.
+**The counts he asked for after it (27 Dec, 03:06)** · CHECKED, with Alpha for the test version: branch `check/lust-counts` `15d6618ea`. Each woman's own count of the one place he asked for and of her own finishes, both put right at the end of a night, now also with whom; and she can talk with him about how good it is for her. Full suite: only the known failures. Played: a night with two women, the page, the text, The bedroom, Undo.
 
 **Kept for the later briefs.** N3: its six nodes stand on `netPlaces(...).sites`, or they miss the gold land. N7: a long skip STOPS on the day a country catches him (his word, 17:06). N8: a way past "you need more servers". N9: the update notice. Chaos in all six at once is softer than being caught at once (his word, 17:06): 60 Notice for all six; with a weak network, or in a well-guarded country, he can still be caught.
 
