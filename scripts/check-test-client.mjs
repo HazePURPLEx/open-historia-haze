@@ -21,11 +21,12 @@ const NAME = "Open Historia Fate Test";
 const SCENARIO = "fate-rise-to-power";
 const client = path.join(process.env.APPDATA, "Open Historia Fate");
 const own = path.join(process.env.APPDATA, NAME);
-const exe = path.join(process.env.LOCALAPPDATA, "Programs", NAME, `${NAME}.exe`);
+// A one-click installer names its folder after package.json's name, which the workflow stamps.
+const exe = path.join(process.env.LOCALAPPDATA, "Programs", "open-historia-fate-test", `${NAME}.exe`);
 
 const wait = (ms) => new Promise((resolve) => { setTimeout(resolve, ms); });
 const check = (ok, what) => {
-  if (!ok) throw new Error(`Failed: ${what}`);
+  if (!ok) throw new Error(`Not so: ${what}`);
   console.log(`ok  ${what}`);
 };
 const until = async (address, seconds) => {

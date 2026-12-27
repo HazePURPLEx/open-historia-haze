@@ -80,6 +80,10 @@ jobs:
           if-no-files-found: ignore
           retention-days: 7
 
+      # ONCE
+      - name: Keep the earlier installer
+        continue-on-error: true
+        run: curl -fsSL -o earlier.exe "https://github.com/$GITHUB_REPOSITORY/releases/download/$TAG/Open-Historia-Fate-Test-Setup.exe" || rm -f earlier.exe
       # What an installed app fetches: only the chunks that changed (scripts/build-update-chunks.mjs).
       - name: Publish the update
         env:
@@ -100,6 +104,10 @@ jobs:
           # The installer first, then the files that announce it.
           gh release upload "$TAG" release/Open-Historia-Fate-Test-Setup.exe --clobber
           gh release upload "$TAG" release/latest.yml latest.json --clobber
+
+      # ONCE
+      - name: Update from the earlier build
+        run: if [ -f earlier.exe ]; then node scripts/once-check-update.mjs earlier.exe; else echo "no earlier build"; fi
 
       # A release holds 1,000 files; nothing uploaded in the last six hours is removed.
       - name: Remove the update chunks no build names any more
