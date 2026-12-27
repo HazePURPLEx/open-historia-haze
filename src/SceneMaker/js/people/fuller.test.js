@@ -22,3 +22,15 @@ for (const [who, key] of [["him", "chinos"], ["him", "jeans"], ["him", "trousers
   const g = await wear(who, key, { weight: .9 }), old = g.pos.slice(), y = g.hip[0] - .06, before = front(g, y); slanting(g.d.pos, g.pos, g.hip, Tie.hang); const after = front(g, y); assert.ok(g.pos.every(Number.isFinite));
   assert.ok(after >= before - .003, `never in: ${before} ${after}`); let out = 0; for (let i = 0; i < old.length; i += 3) { const by = Math.hypot(g.pos[i] - old[i], g.pos[i + 2] - old[i + 2]); if (g.d.pos[i + 1] < g.hip[0] - .17) assert.equal(by, 0, "the legs"); else out = Math.max(out, by); } assert.ok(out > .008 && out < .07, `${out}`);
 });
+for (const [who, key] of [["her", "blazer"], ["her", "leather"], ["her", "coat"], ["him", "jacket"], ["him", "coat"], ["him", "waistcoat"]]) test(`${who}: the open bottom corners of the ${key} are whole on bigger bodies`, async () => {
+  for (const shape of [{ weight: .9 }, { height: 198, weight: .8 }]) { const { d, tri, pos } = await wear(who, key, shape); let worst = 0, low = 9; for (let i = 1; i < pos.length; i += 3) low = Math.min(low, d.pos[i]);
+    const long = (P, a, b) => Math.hypot(P[a] - P[b], P[a + 1] - P[b + 1], P[a + 2] - P[b + 2]); for (let t = 0; t < tri.length; t++) { const a = tri[t] * 3, b = tri[t - t % 3 + (t + 1) % 3] * 3; if (d.pos[a + 1] < low + .12) worst = Math.max(worst, long(pos, a, b) - 1.5 * long(d.pos, a, b)); } assert.ok(worst < .0065, `${JSON.stringify(shape)}: drawn out by ${worst}`); }
+});
+test("each open edge of a coat runs evenly down its leg when he sits, and between his knees it is not lost", async () => {
+  for (const shape of [{}, { height: 198, weight: .8 }]) { const g = await wear("him", "coat", shape), t = await wear("him", "trousers", shape), J = g.f.joints, B = g.f.data.meta.bones, up = B.indexOf("upperleg01.L") * 6, knee = J[B.indexOf("lowerleg01.L") * 6 + 1], to = g.tie.onLap(g.f, g.pos, J[up + 1] + .02, g.tri, J[up + 2], knee, t.pos, true, false); let worst = 0;
+    for (let k = 0; k < g.tri.length; k++) { const a = g.tri[k], b = g.tri[k - k % 3 + (k + 1) % 3], in_ = (i) => Math.abs(g.d.pos[i * 3]) < .10 && g.d.pos[i * 3 + 2] > .08 && g.d.pos[i * 3 + 1] < g.hip[0] - .08; if (in_(a) && in_(b)) worst = Math.max(worst, Math.abs(to[a * 4 + 2] - to[b * 4 + 2])); } assert.ok(worst < .02, `${JSON.stringify(shape)}: a step of ${worst}`); }
+});
+test("a jacket is not drawn in to the front of the trousers in the middle when she sits, only beside the thighs", async () => {
+  const g = await wear("her", "blazer", {}), nor = Float32Array.from(g.d.tn, (v) => v / 127), J = g.f.joints, up = g.f.data.meta.bones.indexOf("upperleg01.L") * 6, to = g.tie.lap(g.f, g.pos, nor, J[up + 1] + .07, g.tri, J[up + 2], -.04, .08); let mid = 0, side = 0;
+  for (let i = 0; i < g.pos.length / 3; i++) { if (g.pos[i * 3 + 2] < .06 || g.pos[i * 3 + 1] > g.hip[0]) continue; const x = Math.abs(g.pos[i * 3]), by = Math.hypot(to[i * 4], to[i * 4 + 1], to[i * 4 + 2]); if (x < .02) mid = Math.max(mid, by); if (x > .10) side = Math.max(side, by); } assert.ok(mid < .012 && side > .03, `${mid} ${side}`);
+});

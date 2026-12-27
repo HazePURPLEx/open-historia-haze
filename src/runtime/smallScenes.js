@@ -17,7 +17,10 @@ const GENERAL = Object.freeze(["facing", "brow", "over", "fingers", "tight", "na
 const seedOf = (text) => [...text].reduce((sum, letter) => (Math.imul(sum, 31) + letter.codePointAt(0)) >>> 0, 7);
 // position: the one that is set now; asked: what he has just pressed, before it is answered (or done so far, oldest first); step: how far the night has
 // got; practices: the Bedroom's; beats: how many exchanges. The peak and afterwards have their own, whatever the position.
-export const pictureFor = ({ step = "mood", position = "", asked = [], practices = [], beats = 0 } = {}) => {
+// (A night that ended before the bed ends in the room they were in: a bed nobody went to stood empty there, B-557. `reached`: the step it ended at.)
+const PARTED = Object.freeze({ mood: "sofa", close: "hug" });
+export const pictureFor = ({ step = "mood", position = "", asked = [], practices = [], beats = 0, reached = "" } = {}) => {
+  if (step === "end" && Object.hasOwn(PARTED, reached)) return PARTED[reached];
   const at = PICTURES_AT[step] || PICTURES_AT.mood, usual = at[Math.max(0, beats - 1) % at.length]; if (["after", "end", "peak"].includes(step)) return usual;
   const names = new Set(list(practices).filter((practice) => !practice?.finish).map((practice) => fold(practice?.name))), pressed = list(asked).map((move) => fold(clean(move).split(": ")[0].replace(/\s*\([^()]*$/, ""))), chosen = [fold(position), ...pressed].filter((move) => names.has(move)).at(-1);
   return chosen ? PICTURE_OF[chosen] || GENERAL[seedOf(chosen) % GENERAL.length] : usual;
@@ -36,10 +39,14 @@ const WIDE = Object.freeze({
 });
 // What is past the end of the room, where a wide picture shows it: the colour of the wall in that light, not black.
 export const PAST_THE_ROOM = "#857a66";
-export const wideView = (key, view, shape) => {
+// Standing, dressed: how far up they come depends on who they are, so both their heads are found and kept in it (B-556). `heads`: how high each is, where
+// the neck meets it, in metres. OVER: from there to the top of the hair; UNDER: down to the shoulder; HALF: half of what is seen, at a metre.
+const STANDING = Object.freeze(["dance", "first-kiss", "hug"]), OVER = 0.27, UNDER = 0.14, HALF = Math.tan(Math.PI / 12);
+export const wideView = (key, view, shape, heads = []) => {
   if (!Array.isArray(view) || !(shape > WIDE_FROM)) return view;
   const own = WIDE[key]; if (own) return own;
-  const [on, far, ...rest] = view; return [on, far * NEARER, ...rest];
+  const [on, far, ...rest] = view, nearer = far * NEARER; if (!STANDING.includes(key) || !heads.length || !heads.every(Number.isFinite)) return [on, nearer, ...rest];
+  const top = Math.max(...heads) + OVER, away = Math.max(nearer, (top - Math.min(...heads) + UNDER) / (2 * HALF)); return [[on[0], top - away * HALF, on[2]], away, ...rest];
 };
 // Two of the ready pictures are of the two of them dressed, though they stand for positions in bed: there they wear what the others in bed do. (Under the
 // covers together, nothing but what the covers hide; on the edge of the bed there are none, so only the top half of what they have on is off.)
