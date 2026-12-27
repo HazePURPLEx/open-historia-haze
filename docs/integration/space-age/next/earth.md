@@ -9,13 +9,13 @@ As built, 27 December 2026. Test version only. Nothing of it is told to the AI.
 - Code: `age/backing.js` (the record and what it comes to), `age/backers.js` (who may be asked, the part), `Space/Backing.jsx`. Sizes: `BACKER_DIALS`. Another thing to send is one entry in `SENDS`.
 
 ## The launch site (Atlas)
-- The nearer the equator, the less each launch costs: a quarter off at the equator, nothing north of 69 degrees. Land of his is a launch site.
+- The nearer the equator, the less each launch costs: half off at the equator, nothing north of 69 degrees. Land of his is a launch site.
 - The list of sites says what each saves, the best first. While he chooses a spot on the map for something he buys, the map says what a rocket saves from there (`PoliticalMap/LaunchHere.jsx`).
 - Code: `space/launchSite.js`. Sizes: `EARTH_DIALS`.
 
 ## The port (Atlas)
-- One place on land that he picks with a press on the Atlas, for £10m, from the first day. Moving it costs the same. A press at sea, or without the money, says why and waits for another.
-- Freighters that trade with the Earth land there once they have been round. The country it is in trades more (up to 12, half of it at 5 Freighters) and comes to need him (up to 14 of a grip of 100), so it helps that country to back him. His fleets are away again after 1 day at the Earth, not 4.
+- One place on land that he picks with a press on the Atlas, for £100m, from the first day. Moving it costs the same. A press at sea, or without the money, says why and waits for another.
+- Freighters that trade with the Earth land there once they have been round. The country it is in trades more (up to 12, half of it at 5 Freighters) and comes to need him (up to 14 of a grip of 100), so it helps that country to back him. His fleets are away again after 2 days at the Earth, not 4.
 - The country is whoever holds that province today. A country he only has a port in counts for nothing until Freighters land.
 - It and his own launch site have marks on Political and the Atlas, and a row on the province's card. A press on either opens the Earth in Space.
 - Code: `age/port.js` (the record), `age/portBuilt.js` (building, moving, the line in the history), `age/aloft.js` (what it does), `Map/placingPort.js` (the press). Record: `hisSpace.age.port`. Sizes: `EARTH_DIALS`.
@@ -46,9 +46,22 @@ Run `node scripts/i18n/build-catalog.mjs`. `i18nCatalog.test.js` fails until the
 ## Played, 27 December 2026, in Chromium with the pretend AI
 From a new game of Rise to Power, with £3m and with £150m: all three lines, the port placed and refused, the satellite and the United States going from 7 days to 4. Then a later game made by hand (leading the United Kingdom, five Freighters on the Moon run): its people asked for, a launch site at Kourou, four months skipped, the port working, and the turn undone.
 
+## How far each puts him ahead in ten years
+`scripts/space-age/play-money.mjs --with=people|works|port|best|north --shake=N`, 27 December 2026, no AI. Four games each, begun with a little more or less money, against the same games without. "Ahead" is how much sooner he has the same people in his colonies (30 to 3,000), or has made the same money (£100m to £10bn), over the steps he reaches.
+
+| Steady player | Before: people, money | Now: people, money | Made more by year 5, year 10 |
+| --- | --- | --- | --- |
+| One country sends its people | 3.0, 0 months | 7.2, 0.5 months | £44m, £4.8bn |
+| One country's factories | 0.6, 0.7 | 1.5, 2.7 | £0.4bn, £7.4bn |
+| The port | 3.2, 2.9 | 1.7, 1.0 | £55m, £6.1bn (for £100m) |
+| The best launch site | 0.8, 0.5 | 1.7, 1.4 | £0.2bn, £1.5bn |
+| People, port and site together | not played | 9.9, 2.5 | £0.3bn, £10.8bn |
+
+- Sizes now: a country's people 3,000 a month and 60 in a hundred more to each colony (were 2,000 and 25); factories 20 in a hundred off (was 5); half off a launch at the equator (was a quarter); the port £100m and 2 days (was £10m and 1, which was a must: thousands of times its price back).
+- Who goes all in gains about as much (people, port and site: 8.5 months), but his games differ by a month or two either way, by when an Ark leaves. Somebody who begins with £3m has no colony in ten years, with help or without: only money moves, by up to £0.13bn.
+
 ## Open
-- Every number is a first guess.
-- Whether a backer really puts colonies about a year ahead in ten years is not measured.
+- The sizes of break-ins from above and of what the port does for its country are first guesses.
 - Not tried in Firefox or on a phone.
 - A game played as a country has no backers and no port, as Space there is for looking only.
 - "Undo" of one single press was tested in code, not pressed in the browser.
