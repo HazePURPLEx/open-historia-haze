@@ -20,7 +20,7 @@ const site = { name: "Unst", lng: 0, lat: 60, own: true }, keys = (rows) => rows
 
 test("on the first day of a new game it says what to do, with little money and with much, and what that costs", () => {
   for (const money of [0, 3e6, 150e6]) {
-    const rows = nextUp(world({ money }), HIM, DAY); assert.deepEqual(keys(rows), ["satellite", "rockets:Rocketry", "moon:Life Support"]); assert.deepEqual(rows[1].go, { page: "research", pick: "Rocketry" });
+    const rows = nextUp(world({ money }), HIM, DAY); assert.deepEqual(keys(rows), ["satellite", "rockets:Rocketry", "moon:Life Support", "port"]); assert.deepEqual(rows[1].go, { page: "research", pick: "Rocketry" });
     assert.equal(/and you have/.test(rows[0].words), money < 1.3e6); assert.ok(rows.every(({ line, words, go }) => LINES.some(({ key }) => key === line) && words.length < 220 && Object.keys(go).length), JSON.stringify(rows));
   }
   assert.ok(nextUp({}, HIM, DAY).length > 0, "and in a game with nothing of space in it at all");
@@ -49,4 +49,17 @@ test("what goes wrong comes first: food that runs out, power, a size that is shu
 test("whoever runs a colony grows food on poor ground too, where he lives on none that is better round that star", () => {
   const rock = worldsRound("tau-ceti").find(({ kind }) => kind === "rock")?.key; assert.ok(rock); const homes = [colony(1, rock, 5000, "homes", "power", "power", "mine", "water")], now = world({ finds: ["Domes"], colonies: homes });
   assert.equal(lacksMost(now, colonyBy(now, "colony-1"), DAY), "farm");
+});
+
+test("the stars take the engine he lacks, and with one from the Vault only Ark Ships", () => {
+  const all = { science: [...EARLY, "Nuclear Engine", "Fusion Engine"], space: { site }, money: 1e12, colonies: [colony(1, "moon", 5000, "homes", "farm", "power")] }, star = (more) => nextUp(world({ ...all, ...more }), HIM, DAY, 30).find(({ key }) => key.startsWith("star:"));
+  assert.match(star({}).words, /Antimatter Engine/); assert.match(star({ finds: ["Orbital Dock", "Bending Space", "Warp One"] }).words, /Ark Ships/); assert.doesNotMatch(star({ finds: ["Orbital Dock", "Bending Space", "Warp One"] }).words, /Antimatter/);
+  assert.ok(!nextUp(world({ ...all, finds: ["Orbital Dock", "Bending Space", "Warp One"] }), HIM, DAY, 30).some(({ key }) => key.startsWith("region")));
+});
+test("with the Vault's ring on him he is told to go there, until it is open", () => {
+  const held = (vault, has = ["Vault Ring"], age = {}) => { const now = world({ science: EARLY, space: { site }, ...age, vault: { place: "moon", lng: -59, lat: 7.5, key: "Vault Ring", ...vault } }); return nextUp({ ...now, character: { ...now.character, possessions: has.map((name, n) => ({ id: `item-${n}`, name, category: "Artifacts", value: 0, quantity: 1 })) } }, HIM, DAY, 30).find(({ key }) => key === "vault"); };
+  assert.equal(held({}).words, "You have the Vault Ring. Go to the Moon yourself, and the Vault opens. You need a ship of your own for it."); assert.deepEqual(held({}).go, { place: "moon" });
+  assert.equal(held({}, []), undefined); assert.equal(held({ opened: "2039-01-01" }), undefined);
+  // On his way there it is not said again; on his way to Mars it is.
+  const him = (at) => ({ him: { at, with: [], left: "2039-12-31", due: "2040-01-03" } }); assert.equal(held({}, undefined, him("moon")), undefined); assert.ok(held({}, undefined, him("mars")));
 });

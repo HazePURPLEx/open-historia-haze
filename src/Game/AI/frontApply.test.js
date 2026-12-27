@@ -279,7 +279,7 @@ test("the formations a run took in, or gave back, are written with the standing 
 test("the engine runs after the events are tallied and before they are applied, and its battlefields and formations are written with the turn", () => {
   const apply = functionBody("applySimulationResult");
   const tally = apply.indexOf("tallyAppliedEvents(receipt, freshEvents);");
-  const run = apply.indexOf("const turnFronts = await applyTurnFronts({");
+  const run = apply.indexOf("const turnFronts = away ? null : await applyTurnFronts({");
   const put = apply.indexOf("if (turnFronts) freshEvents.splice(0, freshEvents.length, ...turnFronts.events);");
   const impacts = apply.indexOf("const impactMerge = applyEventImpactsToWorld({");
   const written = apply.indexOf("...(turnFronts?.battlefields ? { battlefields: turnFronts.battlefields } : null),");
@@ -361,7 +361,7 @@ test("every other place that applies events is one the engine has no part in", (
   // applyTurnFronts, and its events are applied with no motion of their own.
   assert.equal(gameplay.split("await runProjectsEngine(").length - 1, 1, "the projects engine runs in one place");
   const apply = functionBody("applySimulationResult");
-  assert.ok(apply.indexOf("const turnFronts = await applyTurnFronts({") > 0 && apply.indexOf("const turnFronts = await applyTurnFronts({") < apply.indexOf("const projectsRun = await runProjectsEngine({"), "after the front engine, in the same apply");
+  assert.ok(apply.indexOf("const turnFronts = away ? null : await applyTurnFronts({") > 0 && apply.indexOf("const turnFronts = away ? null : await applyTurnFronts({") < apply.indexOf("const projectsRun = await runProjectsEngine({"), "after the front engine, in the same apply");
   assert.match(functionBody("runProjectsEngine"), /await settleProjectTerritoryWorld\(\{/);
   assert.match(projectAdapter, /applyWorldImpacts\(\{\s*colors, events, world, motion: null,/);
   // A long skip's segments are joined before anything is applied: one apply, one run.

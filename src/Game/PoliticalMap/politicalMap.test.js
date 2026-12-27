@@ -9,7 +9,7 @@ import { readFileSync } from "node:fs";
 import { createRequire } from "node:module";
 import { provinceTable, tableProvince } from "../../runtime/regions/provinces.js";
 import { boxOf, inside, latOf, lngOf, outlineOf, placeOf, pointsOf, readShapes } from "./geometry.js";
-import { buildModel, COLOURS, provinceAt, spreadOf } from "./model.js";
+import { buildModel, COLOURS, hasSpread, provinceAt, spreadOf } from "./model.js";
 import { forgetSitting, readLeft, writeLeft } from "./whereLeft.js";
 
 const require = createRequire(import.meta.url);
@@ -89,6 +89,13 @@ test("a button's colours: dark to light, or two sides, and what isn't known is n
   assert.deepEqual([ramp.of(row("a")).share, ramp.of(row("c")).share, ramp.of(row("d")), ramp.low, ramp.high, ramp.alike], [0, 1, null, 1, 9, false]);
   const sides = spreadOf({ kind: "two sides", value: (id) => ({ a: -40, b: 0, c: 12 })[id] }, ["a", "b", "c"].map(row));
   assert.deepEqual(["a", "b", "c"].map((id) => sides.of(row(id)).share), [-1, 0, 0.5]);
+  // (Whether a button is there is asked without working its colours out, and comes to the same.)
+  for (const kind of ["ramp", "two sides"]) for (const at of [{}, { a: 5 }, { a: 5, b: 5 }, { b: null, c: 0 }, { a: 1, c: 2 }, { a: 0, b: 0, c: -3 }]) {
+    const layer = { kind, value: (id) => at[id] }, all = ["a", "b", "c"].map(row), { known, alike } = spreadOf(layer, all);
+    assert.equal(hasSpread(layer, all), known > 0);
+    assert.equal(hasSpread(layer, all, true), known > 0 && !alike);
+  }
+  for (const at of [{}, { a: { side: 0, by: 3 } }]) { const layer = { kind: "sides", value: (id) => at[id] || null }, all = ["a", "b"].map(row); for (const apart of [false, true]) assert.equal(hasSpread(layer, all, apart), spreadOf(layer, all).known > 0); }
   assert.equal(spreadOf({ kind: "ramp", value: () => 5 }, ["a", "b"].map(row)).alike, true);
   assert.equal(spreadOf({ kind: "ramp", most: 100, value: () => 25 }, ["a", "b"].map(row)).of(row("a")).share, 0.5);
   // Over the whole world one far above everybody doesn't make the rest alike.

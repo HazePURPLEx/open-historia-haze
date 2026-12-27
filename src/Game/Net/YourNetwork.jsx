@@ -6,9 +6,11 @@ import { AI_TIERS } from "../../runtime/ais.js";
 import { KEEPER } from "../../runtime/net/ais.js";
 import { SYSTEM_NAMES, and, daySaid } from "../../runtime/net/kept.js";
 import { SYSTEMS } from "../../runtime/net/numbers.js";
+import { seesFromAbove } from "../../runtime/net/program.js";
 import { networkOf, priceSaid, withAiOnNet, withDataCentre } from "../../runtime/net/network.js";
 import { polityDisplayName } from "../../runtime/polityNames.js";
 import { openScience } from "../GameUI/science/openScience.js";
+import { Above } from "./Above.jsx";
 import { Bar } from "./Bar.jsx";
 import { CaughtLines } from "./Caught.jsx";
 import { LastPress } from "./LastPress.jsx";
@@ -62,6 +64,7 @@ export function YourNetwork({ onPlace, onOpen }) {
         <b data-no-translate>{count(ai.power)}</b>
       </label></li>)}</ul>
       <dl><Row name="Strength" say={count(now.strength)} />{now.days !== null && <Row name="Breaks into an ordinary country" say={now.days === 1 ? "1 day" : `${now.days} days`} />}</dl>
+      <Above above={seesFromAbove(world)} />
       <p>{now.days === null ? "Tick one to put it on the Net. It keeps its other job." : now.ais.length === 1 ? "It keeps its other job. Any AI you build can join it." : "They keep their other jobs."}</p>
       {now.ais.length === 1 && now.ais[0].id === KEEPER && <button type="button" className="oh-flat-more" onClick={() => openScience("ais")}>Your AIs</button>}
     </> : <><p>You have no AIs yet, and it takes one to break in.</p><button type="button" className="oh-flat-more" onClick={() => openScience("ais")}>Your AIs</button></>}

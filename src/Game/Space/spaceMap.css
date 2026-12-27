@@ -13,11 +13,17 @@
 .oh-zoom-names .gold { color: #f0cd8b; }
 /* (The middle is the brightest place there is.) */
 .oh-zoom-names .plate { background: rgba(16, 22, 27, .82); border-radius: 6px; padding: 1px 7px; }
+/* (Over the ground, which is as bright as they are.) */
+.oh-zoom-names .sign { background: rgba(13, 18, 23, .86); border-radius: 6px; font-size: 13px; padding: 2px 8px; text-shadow: none; }
+.oh-zoom-names .sign.red { color: #ffb0a3; }
+.oh-zoom-names .sign.left { color: #8fe0d4; }
 .oh-zoom-names .soft { color: #dfe4e8; font-size: 13px; font-weight: 500; }
 .oh-zoom-names i { border: 1.5px solid #d6a54b; border-radius: 50%; left: 0; opacity: 0; position: absolute; top: 0; transition: opacity .12s; }
 .oh-zoom-names u { background: rgba(7, 9, 12, .55); border: 2px solid #e3e7eb; border-radius: 50%; height: 10px; left: -7px; opacity: 0; position: absolute; top: -7px; width: 10px; }
 .oh-zoom-names u.his { background: #d6a54b; border-color: #fff3d8; }
-.oh-zoom-names u.others { background: #7f8d99; }
+.oh-zoom-names u.left { background: #6bccbd; border-color: #e2fbf6; }
+/* (The flag of whoever has a base there.) */
+.oh-zoom-names u.others { background: #7f8d99; border: 1.5px solid #f4f1ea; border-radius: 3px; height: 14px; left: -12px; top: -9px; width: 21px; }
 .oh-zoom-names u[data-on] { box-shadow: 0 0 0 4px rgba(214, 165, 75, .55); }
 .oh-zoom-names em { align-items: flex-end; display: flex; gap: 2px; height: 15px; justify-content: center; margin-top: 1px; }
 .oh-zoom-names b { background: currentColor; border-radius: 1px; box-shadow: 0 0 0 1px rgba(0, 0, 0, .56); width: 5px; }
@@ -48,8 +54,8 @@
 /* The card. */
 .oh-space.oh-space-map > aside { background: rgba(15, 19, 24, .95); border: 1px solid var(--line); border-radius: 16px; bottom: auto; max-height: calc(100vh - 4.6rem - 3.4rem); overscroll-behavior: contain; padding: 1rem 1.2rem 1.2rem; position: fixed; right: calc(5.25rem + var(--oh-right-drawer-safe-offset, 0px) + env(safe-area-inset-right, 0px)); top: calc(4.6rem + env(safe-area-inset-top, 0px)); width: 25.5rem; z-index: 9990; }
 .oh-space-map > aside > h2 { font-size: 1.6rem; font-weight: 800; line-height: 1.15; margin: .2rem 0 .3rem; }
-.oh-space-tabs { display: flex; flex-wrap: wrap; gap: .4rem; margin: 0 0 .5rem; }
-.oh-space-tabs button { background: transparent; border: 1px solid rgba(244, 241, 234, .2); border-radius: 999px; color: var(--soft); cursor: pointer; font-family: inherit; font-size: .88rem; font-weight: 700; min-height: 2.3rem; padding: .2rem .75rem; }
+.oh-space-tabs { display: flex; flex-wrap: wrap; gap: .25rem; margin: 0 0 .5rem; }
+.oh-space-tabs button { background: transparent; border: 1px solid rgba(244, 241, 234, .2); border-radius: 999px; color: var(--soft); cursor: pointer; font-family: inherit; font-size: .86rem; font-weight: 700; min-height: 2.3rem; padding: .2rem .38rem; }
 .oh-space-tabs button[aria-pressed=true] { background: rgba(214, 165, 75, .14); border-color: var(--gold); color: var(--ink); }
 .oh-space-tabs i { background: var(--gold); border-radius: 999px; color: #14100a; font-size: .76rem; font-style: normal; font-weight: 800; margin-left: .35rem; padding: 0 .4rem; }
 /* Research and the countries take the map's place beside their card. */

@@ -3,24 +3,28 @@
 //
 //   sea      the first sea on a world wants a name                            asked the day it first rains there
 //   runner   a colony has grown to a town, and nobody governs that world        asked that day
+//   faction  people up there want something of their own (factions.js)           asked on their own day of the month, the twentieth
 //   rich     two of his colonies want the same find                           asked on the day it is made (surprises.js)
 //   dig      where people of his live they made two finds: which first?       about every eight months, on the day of the month's news (waits.js)
 //   wish     a governor of his asks for something big (governors.js)             on the day of the month's news
 //
-// What finds no room is asked on the next month's day. Every answer gets him something, there is no "no" but to a wish, and nothing is lost by waiting: the find he
+// What finds no room is asked on the next month's day. Every answer gets him something, there is no "no" but to a wish of a governor's or a faction's, and nothing is lost by waiting: the find he
 // leaves is dug a year later by itself. As it is kept: waits.js. EVERY SIZE HERE IS A FIRST GUESS. Pure.
 import { withMoneyIn } from "../../character.js";
 import { addGameDays, diffGameDays } from "../../gameDates.js";
 import { baseOn, handedOver, normalizeSpace } from "../atWork.js";
 import { placeAt, placeName, placeSaid } from "../places.js";
 import { colonyBy, withPeople } from "./colony.js";
+import { ASK_DIALS } from "./dials.js";
 import { governorAt } from "./governed.js";
 import { wishesOn, withGovernor, withWish } from "./governors.js";
 import { greenOn, withSeaName, WORLD_STAGES } from "./green.js";
 import { homesOf } from "./news.js";
+import { withFactionAnswer } from "./factions.js";
 import { ageOf, told, withAge } from "./record.js";
 import { coloniesOf, stageOf, STAGES, TOWN } from "./standing.js";
 import { treeOf } from "./knows.js";
+import { leftWith } from "./theirs.js";
 import { choicesIn, choicesOf, choiceSaid, isNewsDay, pickOf, withChoices } from "./waits.js";
 import { withRich } from "./surprises.js";
 
@@ -35,7 +39,7 @@ export const FINDS = Object.freeze({
   platinum: find("A seam of platinum", "money"), iron: find("A buried mountain of iron and nickel", "money"), crystals: find("Crystals as long as an arm", "money"),
   layer: find("A layer in the ground nobody can explain", "mind"), glass: find("Glass that keeps light for hours", "mind"), sun: find("Ground that kept the story of the young Sun", "mind"),
 });
-const HEAD_START = 10, going = (world) => treeOf(world).going.filter((one) => !one.rests);
+const going = (world) => treeOf(world).going.filter((one) => !one.rests);
 // (Worth more the further away, and the more there are to dig it out.)
 const worthOf = (place, people) => Math.round((placeAt(place)?.hard || 4) * 20 * stageOf(people).find) * 1e6;
 const comeOf = (people) => Math.max(20, Math.round(people * 0.1));
@@ -44,7 +48,7 @@ const comeOf = (people) => Math.max(20, Math.round(people * 0.1));
 export const findBrings = (world, about, key, date) => {
   const colony = colonyBy(world, about), base = colony ? null : normalizeSpace(world?.hisSpace).bases.find((one) => one.id === about), { gives } = FINDS[key], place = (colony || base)?.place;
   if (gives === "room") return { gives, people: colony ? comeOf(colony.people) : 10, base: !colony };
-  return gives === "mind" && going(world, date).length ? { gives, points: HEAD_START } : { gives: "money", money: worthOf(place, colony?.people || 0) };
+  return gives === "mind" && going(world, date).length ? { gives, points: ASK_DIALS.mind } : { gives: "money", money: worthOf(place, colony?.people || 0) };
 };
 export const findSaid = (brings, money) => (brings.gives === "room" ? (brings.base ? "Homes for ten more people" : `${brings.people.toLocaleString("en-GB")} more people come to live there`) : brings.gives === "mind" ? `${brings.points}% more done of everything you are researching in the space tree` : `Worth ${money(brings.money)} on the Earth`);
 // A base that has become a colony since goes on as that.
@@ -61,10 +65,11 @@ const dug = (world, player, { about, name, find: key }, date) => {
 
 // --- His answers --------------------------------------------------------------------------------------------------------------------------
 const settledNow = (world, one, date) => withChoices(world, ({ open, done }) => ({ open: open.filter(({ id }) => id !== one.id), done: [...done, { id: one.id, on: date, asked: one.on }] }));
-// `answer`: the sea's name; an id of his circle, "robots" or "" (himself) for who governs it; "yes" or "no" to a wish; or the key of the find to dig first. { world } or { world, problem }.
+// `answer`: what a faction asks given, traded or refused ("give", "trade", "no"); the sea's name; an id of his circle, "robots" or "" (himself) for who governs it; "yes" or "no" to a wish; or the key of the find to dig first. { world } or { world, problem }.
 export const withChoice = (world, player, id, answer, when) => {
   const one = choicesOf(world).open.find((each) => each.id === id);
   if (!one) return { world, problem: "That is decided already." };
+  if (one.kind === "faction") return withFactionAnswer(world, player, one.about, answer, when);
   if (one.kind === "sea") { const done = withSeaName(world, one.about, answer, when); return done.problem ? { world, problem: done.problem } : { world: settledNow(done.world, one, when.date) }; }
   if (one.kind === "runner") { const done = answer ? withGovernor(world, one.about, answer, when) : { world }; return done.problem ? { world, problem: done.problem } : { world: settledNow(done.world, one, when.date) }; }
   if (one.kind === "wish") { const done = withWish(world, player, one, answer === "yes", when); return done.problem ? { world, problem: done.problem } : { world: settledNow(done.world, one, when.date) }; }
@@ -80,10 +85,10 @@ const rains = (stage) => WORLD_STAGES.indexOf(stage) >= WORLD_STAGES.findIndex((
 const comingUp = (world, player, day, monthly) => {
   const age = ageOf(world), { open, done, dug: last } = choicesIn(age), had = (id) => open.some((one) => one.id === id) || done.some((one) => one.id === id), all = [];
   for (const place of Object.keys(age.worlds)) { const now = greenOn(world, place, day); if (rains(now.stage) && !now.sea && !had(`sea:${place}`)) all.push({ id: `sea:${place}`, kind: "sea", on: day, about: place, name: placeSaid(place) }); }
-  for (const one of coloniesOf(world, day)) if (STAGES.indexOf(stageOf(one.people)) >= TOWN && !governorAt(world, one.place) && ![...all, ...open, ...done].some(({ id }) => id === `runner:${one.place}`)) all.push({ id: `runner:${one.place}`, kind: "runner", on: day, about: one.place, name: placeName(one.place) });
+  for (const one of coloniesOf(world, day)) if (STAGES.indexOf(stageOf(one.people)) >= TOWN && !leftWith(world, one.id) && !governorAt(world, one.place) && ![...all, ...open, ...done].some(({ id }) => id === `runner:${one.place}`)) all.push({ id: `runner:${one.place}`, kind: "runner", on: day, about: one.place, name: placeName(one.place) });
   if (monthly) all.push(...wishesOn(world, player, day));
   if (monthly && !open.some(({ kind }) => kind === "dig")) {
-    const homes = homesOf(world, day).filter((one) => one.place !== "orbit" && diffGameDays(one.since, day) >= DIG_FIRST);
+    const homes = homesOf(world, day).filter((one) => one.place !== "orbit" && !leftWith(world, one.id) && diffGameDays(one.since, day) >= DIG_FIRST);
     if (homes.length && (!last || diffGameDays(last, day) >= DIG_EVERY)) {
       const home = homes[pickOf(`dig ${day}`, homes.length)], kinds = going(world).length ? [["room", "money"], ["money", "mind"], ["mind", "room"]][pickOf(`kinds ${day}`, 3)] : ["room", "money"];
       // (Never one they have made there already, while there is another of its kind: dug, or still to be dug.)
@@ -106,7 +111,7 @@ export const choicesPart = Object.freeze({
     // (Only on a day that is the same however the days are cut: the month's own, or the one on which it came about.)
     const monthly = isNewsDay(day), about = ageOf(next).told.filter((row) => row.on === day && row.on > from && ["world", "stage"].includes(row.what)).map(({ id }) => colonyBy(next, id)?.place || id);
     if (monthly || about.length) for (const one of comingUp(next, player, day, monthly).filter((each) => monthly || about.includes(each.about))) {
-      if (choicesOf(next).open.length >= OPEN_MOST || !(room?.(next) > 0)) break;
+      if (choicesOf(next).open.filter(({ kind }) => kind !== "faction").length >= OPEN_MOST || !(room?.(next) > 0)) break;
       const row = { on: day, what: "choice", id: one.id, says: choiceSaid(one) };
       next = withAge(withChoices(next, ({ open }) => ({ open: [...open, one], ...(one.kind === "dig" ? { dug: day } : {}) })), (age) => told(age, row)); happened.push(row);
     }

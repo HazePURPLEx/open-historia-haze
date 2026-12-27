@@ -223,12 +223,15 @@ export const businessesOf = (world, player = "") => {
     if (short) alerts.push(short);
     if (growing && venture.quality < 40) alerts.push("Its quality is low, so people are leaving.");
     if ((isPlace(venture) || isClientWork(venture)) && priceOver(venture) > 1.05) alerts.push("It charges more than people think it's worth.");
-    if ((isPlace(venture) || isClientWork(venture)) && venture.audience >= reachOf(venture) * 0.95) alerts.push(isPlace(venture) ? "It's full. A new location would let it grow." : "It's full. More staff would let it take on clients.");
+    // (One this full gains and loses a few from count to count, with no room for more: that is not shrinking.)
+    const full = (isPlace(venture) || isClientWork(venture)) && venture.audience >= reachOf(venture) * 0.95;
+    if (full) alerts.push(isPlace(venture) ? "It's full. A new location would let it grow." : "It's full. More staff would let it take on clients.");
     const held = capacityOf(venture, boost);
     if (Number.isFinite(held) && held > 0 && venture.last?.lost > 0) alerts.push("It turned orders away last time.");
-    if (growing && grows < 0) alerts.push("It's shrinking.");
+    const shrinks = grows < 0 && !(full && venture.stage !== "fading");
+    if (growing && shrinks) alerts.push("It's shrinking.");
     return {
-      venture, stage: stageNow(venture, grows), people: venture.audience, unit: unitOf(venture) || VENTURE_KINDS[venture.kind]?.unit || "customers", month: cents(month), grows: Math.round(grows), share, gained: Number(venture.last?.gained) || 0, alerts, short,
+      venture, stage: stageNow(venture, shrinks ? grows : 0), people: venture.audience, unit: unitOf(venture) || VENTURE_KINDS[venture.kind]?.unit || "customers", month: cents(month), grows: Math.round(grows), share, gained: Number(venture.last?.gained) || 0, alerts, short,
       account: payer.company ? { name: payer.company, bank: character.businesses.find((firm) => fold(firm.name) === fold(payer.company))?.bank ?? 0 } : null,
     };
   }).sort((a, b) => b.month - a.month);

@@ -26,6 +26,8 @@ export const restorePointIndexEntry = (snap) => ({
   capturedAt: snap?.capturedAt ?? "",
   // The start of a shared game's round (src/runtime/turnCommit.js restorePointProblem).
   ...(snap?.shared === true ? { shared: true } : {}),
+  // The day he stopped the Earth (src/runtime/turnCommit.js theDayHeLeft).
+  ...(snap?.left === true ? { left: true } : {}),
   ...(restoreActor(snap)!==undefined?{actor:restoreActor(snap)}:{}),
 });
 

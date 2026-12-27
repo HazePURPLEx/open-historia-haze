@@ -61,13 +61,15 @@ test("a warship at the far star, or in the very fleet, keeps a road safe", () =>
   assert.ok(said(run(world({ fleets: [trading(), fleet(2, { cruiser: 9 })] }), DAY, YEARS)).some(({ says }) => says.includes("took its load")));
 });
 
+// (Whole years of it, one fewer than there are.)
+const QUIET = DIALS.quiet / 12 - 1;
 test("a Cruiser sent to their star ends it, he has more than they took, and it is quiet for years", () => {
   let now = run(world({ fleets: [trading(), fleet(2, { cruiser: 1 })] }), DAY, YEARS); const { on, pirates } = ageOf(now), haul = haulOf(pirates.took); assert.ok(haul >= DIALS.least);
   const sent = withOrder(now, HIM, "fleet-2", { do: "go", from: "earth", to: worldsRound(pirates.base)[0].key }, { date: on, round: 1 }); assert.ok(!sent.problem, sent.problem);
   const left = run(now, on, 500); now = run(sent.world, on, 500); const rows = said(now), end = rows.at(-1); assert.match(end.says, /^Fleet 2 took the pirates' base at /);
-  assert.ok(ageOf(now).pirates.quiet > addGameDays(end.on, 365 * 9)); assert.equal(piratesOn(now, ageOf(now).on), null); assert.ok(fortuneOf(now, HIM) > fortuneOf(left, HIM) + haul / 2);
+  assert.ok(ageOf(now).pirates.quiet > addGameDays(end.on, 365 * QUIET)); assert.equal(piratesOn(now, ageOf(now).on), null); assert.ok(fortuneOf(now, HIM) > fortuneOf(left, HIM) + haul / 2);
   // In time others come, and to another star or the same.
-  assert.equal(said(run(now, ageOf(now).on, 365 * 7)).length, rows.length);
+  assert.equal(said(run(now, ageOf(now).on, 365 * (QUIET - 2))).length, rows.length);
 });
 
 test("a long skip and a day at a time come to the same, raids and all", () => {

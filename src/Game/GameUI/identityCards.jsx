@@ -46,7 +46,7 @@ const IdentityCard = ({ identity, sheet, worn, locked, busy, write, fmt, onEdit 
     <div style={worn ? wornCard : card} data-oh-identity="">
       <div style={{ alignItems: "baseline", display: "flex", flexWrap: "wrap", gap: "0.4rem" }}>
         <span data-no-translate style={{ fontSize: "1.05rem", fontWeight: 700 }}>{identity.name}</span>
-        <span style={{ border: `1px solid ${STATUS_TONE[identity.status]}`, borderRadius: "999px", color: STATUS_TONE[identity.status], fontSize: "0.78rem", fontWeight: 700, padding: "0.05rem 0.45rem" }}>{STATUS_LABEL[identity.status]}</span>
+        {!(worn && identity.status === "dormant") && <span style={{ border: `1px solid ${STATUS_TONE[identity.status]}`, borderRadius: "999px", color: STATUS_TONE[identity.status], fontSize: "0.78rem", fontWeight: 700, padding: "0.05rem 0.45rem" }}>{STATUS_LABEL[identity.status]}</span>}
         {worn && <span style={{ background: "#f59e0b", borderRadius: "999px", color: "#1c1204", fontSize: "0.78rem", fontWeight: 800, padding: "0.08rem 0.5rem" }}>You are him now</span>}
       </div>
       {identity.cover ? <div data-no-translate style={{ color: "rgba(244,241,234,0.8)", fontSize: "0.88rem", fontStyle: "italic" }}>{identity.cover}</div> : null}

@@ -4,6 +4,7 @@
 //
 // `age.posts`: { <a world's key, "s:<star>" or "r<region>">: { run, since, who, loyal, mode, goal, spend, spent, more, may, green } }
 //   run     an id in his circle, "robots" (an AI), "local:…" (one of those who live there) or nothing   who   a local: { name, good, keen, born }
+//   seen, gift   whoever governs a sector: the day he last did something for them, and of his last present
 //   loyal   0 to 100, for a person              mode, goal   MODES, GOALS            spend   pounds a month, at the most    spent   of it, this month
 //   more    how many new colonies they may still start    may   the dearest thing he has said yes to    green   he has said they may make it green
 //
@@ -23,7 +24,7 @@ export const MODES = Object.freeze([
 ].map(Object.freeze));
 // `likes`: the districts they build more of. `calling`: what they say a town is for.
 export const GOALS = Object.freeze([
-  { key: "", name: "Whatever it needs most", likes: [], calling: "" },
+  { key: "", name: "What it needs most", likes: [], calling: "" },
   { key: "people", name: "More people", likes: ["homes", "farm", "park"], calling: "farm" },
   { key: "building", name: "More metal", likes: ["mine"], calling: "factory" },
   { key: "ships", name: "More fuel", likes: ["water"], calling: "trade" },
@@ -52,6 +53,7 @@ const rowOf = (raw) => {
   if (held) { kept.run = run; kept.since = isGameDate(raw.since) ? raw.since : "2016-01-01"; if (who) kept.who = who; if (run !== "robots") kept.loyal = Math.max(0, Math.min(100, Number(raw.loyal ?? 50) || 0)); }
   if (MODES.some(({ key }) => key === raw.mode)) kept.mode = raw.mode; if (raw.goal !== undefined && GOALS.some(({ key }) => key === raw.goal)) kept.goal = raw.goal;
   for (const key of ["spend", "spent", "more", "may"]) { const n = raw[key] === undefined || raw[key] === null ? null : whole(raw[key]); if (n !== null) kept[key] = n; }
+  for (const key of ["seen", "gift"]) if (held && run !== "robots" && isGameDate(raw[key])) kept[key] = raw[key];
   if (raw.green) kept.green = 1;
   read.set(raw, kept); return kept;
 };
@@ -64,12 +66,16 @@ export const withPosts = (world, changes, date = "") => withAgeOn(world, date, (
   for (const [key, change] of Object.entries(changes)) { const row = Object.fromEntries(Object.entries({ ...rowOf(posts[key]), ...change }).filter(([, value]) => value !== null && value !== undefined)); if (Object.keys(row).length) next[key] = row; else delete next[key]; }
   return { posts: next };
 });
+/** Since when somebody has had nothing of him in a post: no visit, present or yes, and no new post. */
+export const quietSince = ({ since = "", seen = "" }) => (seen > since ? seen : since);
 export const withPost = (world, key, change, date) => withPosts(world, { [key]: change(postOf(world, key)) }, date);
 
 // --- Who holds one -------------------------------------------------------------------------------------------------------------------------------------------
 // What somebody he knows is like up there: worked out from who they are, so the same each time, and kept nowhere.
-export const giftsOfPerson = (id) => { const skills = skillsOf(); return { good: skills[pickOf(`good ${id}`, skills.length)].key, keen: pickOf(`keen ${id}`, 3) === 0 }; };
-const holding = (world, key, row) => (row.run === "robots" ? { key, run: row.run, ai: true, name: "", good: "", keen: false, loyal: 100, since: row.since } : row.run ? { key, run: row.run, ai: false, name: row.who?.name || personOf(world, row.run)?.name || "", ...(row.who ? { good: row.who.good, keen: Boolean(row.who.keen) } : giftsOfPerson(row.run)), loyal: row.loyal, since: row.since } : null);
+// (Somebody he has marked as wanting nothing for themselves, as his own Advisor's intelligence is, never wants to rise and is wholly his.)
+export const wantsNothing = (world, id) => Boolean(personOf(world, id)?.noWants);
+export const giftsOfPerson = (world, id) => { const skills = skillsOf(); return { good: skills[pickOf(`good ${id}`, skills.length)].key, keen: pickOf(`keen ${id}`, 3) === 0 && !wantsNothing(world, id) }; };
+const holding = (world, key, row) => (row.run === "robots" ? { key, run: row.run, ai: true, name: "", good: "", keen: false, loyal: 100, since: row.since } : row.run ? { key, run: row.run, ai: false, name: row.who?.name || personOf(world, row.run)?.name || "", ...(row.who ? { good: row.who.good, keen: Boolean(row.who.keen) } : giftsOfPerson(world, row.run)), loyal: !row.who && wantsNothing(world, row.run) ? 100 : row.loyal, since: row.since } : null);
 export const holderOfPost = (world, key) => holding(world, key, postOf(world, key));
 // (Asked for every colony of every month: kept for as long as no post changes.)
 const kept = new WeakMap(), bookOf = (world) => { const { posts } = ageOf(world); if (!kept.has(posts)) kept.set(posts, new Map()); return kept.get(posts); };

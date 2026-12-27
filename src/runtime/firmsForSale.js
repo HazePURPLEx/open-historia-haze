@@ -12,7 +12,7 @@
 //   fileFirmLines(world, reply, …)                   his Advisor's "[VENTURE] buy | kind: gym | in: Germany | size: large | owner: …"
 //
 // Every size is a first guess. No chance in it: the same firm for the same country, trade and size. Pure.
-import { fortuneOf, normalizeCharacter, companyAccountOf, withMoneyOut } from "./character.js";
+import { businessOwner, fortuneOf, normalizeCharacter, companyAccountOf, withMoneyOut } from "./character.js";
 import { sumsOf } from "./countrySums.js";
 import { addGameDays } from "./gameDates.js";
 import { isHisOrder } from "./hisActionLines.js";
@@ -134,11 +134,13 @@ export const firmsFor = (world, { country: said, trade: wanted, date = "" }) => 
 
 // --- Buying one -------------------------------------------------------------------------------------------------------------------
 const pounds = (value) => `£${Math.round(value).toLocaleString("en-GB")}`;
-// `order`: { country, trade, size, owner } — `owner`, a company of his with an account or an identity, pays and has it; else he does.
+// `order`: { country, trade, size, owner } — `owner`, a company of his with an account or an identity, pays and has it; "him": he does himself. With nobody
+// named, it is whoever he is out as: the identity he wears, or himself (character.js businessOwner).
 // Where `owner` is instead one of his own businesses in that very trade and country, the firm is bought by whoever owns that one and becomes
 // part of it (joined, below).
 // `his`: an Action of his said so. It is his whatever he can pay, and nothing he hasn't got is taken.
-export const withFirmBought = (world, player, { country: said, trade, size = "medium", owner = "" } = {}, { date = "", his = false } = {}) => {
+export const withFirmBought = (world, player, { country: said, trade, size = "medium", owner: named = "" } = {}, { date = "", his = false } = {}) => {
+  const owner = businessOwner(world?.character, named);
   const where = whereSaid(said) || (clean(said) ? null : { country: clean(world?.person?.home) }), wanted = tradeSaid(trade), record = normalizeVentures(world?.ventures);
   if (!where?.country || !countryNamed(where.country)) return { world, problem: `No country called "${clean(said) || "?"}" is on the map, so nothing was bought.` };
   if (!wanted) return { world, problem: `"${clean(trade) || "?"}" isn't a trade with firms for sale, so nothing was bought.` };
@@ -192,7 +194,7 @@ export const standingWord = (at) => STANDINGS[at]?.[1] || "";
 
 // --- By a line ----------------------------------------------------------------------------------------------------------------------
 const isBuy = ({ op }) => op === "buy";
-const orderOf = ({ fields }) => ({ country: fields.country, trade: fields.kind, size: fields.size, owner: /^(him|himself|his|me|none|-)?$/i.test(clean(fields.owner)) ? "" : fields.owner });
+const orderOf = ({ fields }) => ({ country: fields.country, trade: fields.kind, size: fields.size, owner: fields.owner });
 // His Advisor's reply: its buying lines carried out and taken out, every other venture line left for ventures.js.
 const TAGGED = taggedLine("VENTURES?");
 export const fileFirmLines = (world, reply, { date = "", player = "" } = {}) => {

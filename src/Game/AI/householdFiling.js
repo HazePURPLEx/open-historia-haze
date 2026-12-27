@@ -20,7 +20,7 @@ import { notHis } from "../../runtime/notHis.js";
 import { mutateWorldState, readEventsState, readGameData } from "../../runtime/gameState.js";
 import { cardsHandedOut, cultNamed, fileReply, householdNameFor, keepsHousehold, keeperRole, normalizeHousehold, withContactSpoken, withGifts, withHouseholdStats, withoutReportBlocks } from "../../runtime/household.js";
 import { isPersonContact } from "../../runtime/contacts.js";
-import { companyAccountOf, fortuneOf, normalizeCharacter, parseAmount, readCharacterLines, cardsTakenIn, fileCharacterReply, withCardsHandedOut, withHomeNamed } from "../../runtime/character.js";
+import { companyAccountOf, fortuneOf, normalizeCharacter, parseAmount, readCharacterLines, cardsTakenIn, fileCharacterReply, withCardsHandedOut, withHomeNamed, wornIdentity } from "../../runtime/character.js";
 import { fileScienceReply, statBoundsFrom } from "../../runtime/science.js";
 import { flattenStatSheetRows, loadStatSheetDefinition } from "../../runtime/statsSheet.js";
 import { logDebugEvent } from "../../runtime/debugLog.js";
@@ -181,7 +181,7 @@ const prepareFiling = async (reply, { speaker = "", advisor = false, mayLaunch =
       // And his ventures (runtime/ventures.js), the Advisor's too.
       // (A firm he buys first, with the money for it, so that a line after it can name it: firmsForSale.js. Never one read back off a story.)
       const bought = advisor && mayLaunch && !fromSkip ? fileFirmLines(own.world, own.reply, { date, player }) : { world: own.world, changed: false, notes: [], reply: own.reply };
-      const lined = advisor ? fileVentureReply(bought.world, bought.reply, { date, mayLaunch }) : { world: own.world, changed: false, notes: [], reply: own.reply };
+      const lined = advisor ? fileVentureReply(bought.world, bought.reply, { date, mayLaunch, as: wornIdentity(bought.world?.character)?.name || "" }) : { world: own.world, changed: false, notes: [], reply: own.reply };
       const made = { ...lined, changed: lined.changed || bought.changed, notes: [...bought.notes, ...lined.notes] };
       if (made.changed && mayLaunch && !fromSkip && vetted) {
         made.world = keepEditedCompanyDecisions(own.world, made.world, player);

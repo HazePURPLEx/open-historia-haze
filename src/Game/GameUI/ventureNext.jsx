@@ -26,6 +26,6 @@ export function VentureRival({ world, game, venture, stuck, fmt, locked, busy, o
         {short > 0 && <> <span>{`${payer || "You"} ${payer ? "is" : "are"} ${fmt(short)} short of it.`}</span></>}
       </div>
     </div>
-    {!locked && !(short > 0) && <button type="button" disabled={busy} title={joins ? "Its places, people and customers become this one's" : "It stays a company of its own beside this one"} onClick={() => onBuy({ country, trade: tradeOfHis(venture), size, owner: joins ? venture.name : venture.owner })} style={pill(true)}>Buy it out</button>}
+    {!locked && !(short > 0) && <button type="button" disabled={busy} title={joins ? "Its places, people and customers become this one's" : "It stays a company of its own beside this one"} onClick={() => onBuy({ country, trade: tradeOfHis(venture), size, owner: joins ? venture.name : venture.owner || "him" })} style={pill(true)}>Buy it out</button>}
   </div></section>;
 }

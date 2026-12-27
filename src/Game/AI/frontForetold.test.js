@@ -356,8 +356,8 @@ test("the skip fights its period before it asks, and the turn it writes says so"
   const apply = fs.readFileSync(new URL("./frontApply.js", import.meta.url), "utf8");
   // Fought where the skip is read, before any prompt is built, and handed to the prompt with the skip's variables.
   const skip = gameplay.slice(gameplay.indexOf("export const simulateTimelineJump = async"));
-  // (Not on an auto skip, whose stop is only a ceiling until it is known: 2026-12-19.)
-  assert.match(skip, /const foughtBefore = mode === "auto" \? null : await forecastTurnFronts\(\{\s*world: bundle\.world,\s*game: bundle\.game,\s*campaignId,\s*toDate: targetDate,\s*requestedDays: safeDays,/);
+  // (Not on an auto skip, whose stop is only a ceiling until it is known: 2026-12-19. Nor on coming home from space, whose days are worked out by then.)
+  assert.match(skip, /const foughtBefore = mode === "auto" \|\| away \? null : await forecastTurnFronts\(\{\s*world: bundle\.world,\s*game: bundle\.game,\s*campaignId,\s*toDate: targetDate,\s*requestedDays: safeDays,/);
   assert.match(skip, /const frontsForecast = foughtBefore \? \{ \.\.\.foughtBefore \} : null;/);
   assert.ok(skip.indexOf("await forecastTurnFronts(") < skip.indexOf("const jumpContext = {"));
   // Beside the projects engine's own forecast; with no period fought there is no key at all, so the prompt reads null.

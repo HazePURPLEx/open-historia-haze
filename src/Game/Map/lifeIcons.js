@@ -29,6 +29,9 @@ export const LIFE_ICONS = Object.freeze({
   base: { colour: "#9fb3c8", paths: ["M2.5 20V5h4.5v5.5h2.5V5h5v5.5H17V5h4.5V20z", "M12 20v-3.5"] },
   // Somebody who sells to his dealers (runtime/turf/suppliers.js): a crate.
   supplier: { colour: "#ffc04a", paths: ["M4 7.5h16v12H4z", "M4 11.5h16", "M9.5 7.5v4", "M14.5 7.5v4", "M9 4.5h6v3H9z"] },
+  // Where his rockets leave from, and where what his Freighters bring lands (runtime/space/launchSite.js, age/port.js).
+  launch: { colour: "#ffc04a", paths: ["M12 2.8c2.6 2.4 3.6 5.4 3.6 8.4v4.6H8.4v-4.6c0-3 1-6 3.6-8.4z", "M8.4 12 5 16v2.6l3.4-1.8", "M15.6 12 19 16v2.6l-3.4-1.8", "M12 18.2v3", "M12 8.6v1.6"] },
+  port: { colour: "#ffc04a", paths: ["M12 2.8v9", "M8.4 8.4 12 12l3.6-3.6", "M3.5 14.5h17l-2 5.7h-13z", "M8.5 17.3h7"] },
   robots: { colour: "#9fb3c8", paths: ["M5 8.5h14V19.5H5z", "M12 8.5V4.5", "M9.3 12.8v2", "M14.7 12.8v2", "M2 12.5v3.5", "M22 12.5v3.5"] },
 });
 

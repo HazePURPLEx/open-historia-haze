@@ -10,11 +10,12 @@ import { aisOf } from "../ais.js";
 import { countryNow } from "../countryNow.js";
 import { addGameDays, diffGameDays, isGameDate } from "../gameDates.js";
 import { countriesHeLeads } from "../leadersChanged.js";
+import { satellitesOn } from "../space/atWork.js";
 import { ratedIntelligenceOf } from "../spycraft.js";
 import { KEEPER, netAis } from "./ais.js";
 import { siphonMonth } from "./banks.js";
 import { clean, fold, going, hasNet, normalizeNet, pointed } from "./kept.js";
-import { BANKS, BESIDE, BUSY, BY_THEMSELVES, CAUGHT, DATA_CENTRE, GUARDED, MONTH, NOTICE, ORDINARY, SECRETS, STRENGTH, SYSTEMS, USES } from "./numbers.js";
+import { BANKS, BESIDE, BUSY, BY_THEMSELVES, CAUGHT, DATA_CENTRE, FROM_ABOVE, GUARDED, MONTH, NOTICE, ORDINARY, SECRETS, STRENGTH, SYSTEMS, USES } from "./numbers.js";
 
 const list = (value) => (Array.isArray(value) ? value : []);
 const has = (country, system) => Object.hasOwn(country.held, system);
@@ -47,15 +48,18 @@ export const serversOf = (world, net = normalizeNet(world?.net)) => {
 // --- What a press will do, for its button to say ----------------------------------------------------------------------------------------
 export const allHis = (country) => Boolean(country) && SYSTEMS.every((system) => has(country, system));
 const rowOf = (world, net, country) => { const now = countryNow(world, country); return now ? net.countries.find((one) => fold(countryNow(world, one.name)) === fold(now)) || null : null; };
-const daysAt = (step, times, beside = false) => Math.max(1, Math.ceil(step.days * times * (beside ? BESIDE : 1)));
+// Whether a satellite of his is up there, one the story put up and he has given work to among them: every break-in takes FROM_ABOVE of its days.
+export const seesFromAbove = (world) => Object.values(satellitesOn(world)).some(Boolean);
+const daysAt = (world, step, times, beside = false, above = seesFromAbove(world)) => Math.max(1, Math.ceil(step.days * times * (beside ? BESIDE : 1) * (above ? FROM_ABOVE : 1)));
 // The days for an ordinary country, beside none of his: what his network is worth. Null with no AI on the Net.
-export const ordinaryDays = (world) => { const step = stepOf(world); return step && daysAt(step, 1); };
-// The days to break into one system of a country, or null with no AI on the Net. `neighbours`: the countries it borders, which only the map knows.
-export const daysFor = (world, country, neighbours = []) => {
+export const ordinaryDays = (world) => { const step = stepOf(world); return step && daysAt(world, step, 1); };
+// The days to break into one system of a country, or null with no AI on the Net. `neighbours`: the countries it borders, which only the map knows. `above`: true for what it would
+// be with a satellite up.
+export const daysFor = (world, country, neighbours = [], above = undefined) => {
   const step = stepOf(world), net = normalizeNet(world?.net);
   if (!step) return null;
   const beside = list(neighbours).some((name) => fold(countryNow(world, name)) !== fold(countryNow(world, country)) && allHis(rowOf(world, net, name)));
-  return daysAt(step, harder(world, country), beside);
+  return daysAt(world, step, harder(world, country), beside, above);
 };
 // The Notice he adds: `what` is "breakIn", "control" or "chaos", the day he does it, to as many `systems` more; or "siphon", a
 // month while one runs. Chaos is counted with what is in chaos there already, so six presses come to the same as one press for all six.

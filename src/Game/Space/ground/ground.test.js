@@ -1,13 +1,17 @@
 import assert from "node:assert/strict";
 import test from "node:test";
 import { DISTRICT_KEYS, DISTRICTS, districtOf } from "../../../runtime/space/age/districts.js";
-import { middleOf, plotNear, PLOTS_MOST } from "../../../runtime/space/age/plots.js";
+import { cornersOf, middleOf, plotNear, plotsWithin, PLOTS_MOST } from "../../../runtime/space/age/plots.js";
+import { asFound } from "../../../runtime/space/age/green.js";
+import { STARS, worldsRound } from "../../../runtime/space/age/stars.js";
+import { paintOf } from "../world/worldPaint.js";
 import { PLACE_KEYS } from "../../../runtime/space/places.js";
+import { basesOf } from "./bases.js";
 import { districtGeometry, KINDS, parkTrees } from "./buildings.js";
 import { flatPicture, flatTrees } from "./flat.js";
 import { DOMED, DUG } from "./kinds.js";
 import { SHORES, shoreAt } from "./novaLand.js";
-import { domeOf, heightOn, landAt, landNet, MIDDLE, PAD, seaOf, SIZE, tallOf, treeNow, treeSpots } from "./land.js";
+import { domeOf, heightOn, landAt, landNet, MIDDLE, PAD, ringsOf, seaOf, SIZE, tallOf, treeNow, treeSpots } from "./land.js";
 import { iceAt, iceLeft, NEARS } from "./near.js";
 import { landOf, soilOf } from "./soils.js";
 import { NEAR } from "../../../runtime/space/age/spots.js";
@@ -64,4 +68,28 @@ test("what lies beside a colony: each its own land, the plots level and dry whic
     assert.equal(iceAt("ice", 0, 12, seed), 1); assert.equal(iceAt("ice", 0, 3, seed), 0); assert.equal(iceAt("canyon", 0, 12, seed), 0); assert.equal(landOf("mars")(3, -8, seed), landAt(3, -8, seed));
   }
   assert.ok(iceLeft(-40) === 1 && iceLeft(16) === 0); assert.notDeepEqual(behind("canyon", 5), behind("canyon", 6));
+});
+
+const three = (hex) => [1, 3, 5].map((at) => parseInt(hex.slice(at, at + 2), 16)), lean = ([r, g, b]) => { const all = r + g + b || 1; return [r / all, g / all, b / all]; }, apart = (a, b) => Math.max(...lean(a).map((v, n) => Math.abs(v - lean(b)[n])));
+test("he comes down on the world he saw: the ground of every made-up world has the colours its globe is painted with", () => {
+  let seen = 0; const kinds = new Set();
+  for (const one of STARS.flatMap((star) => worldsRound(star.key))) {
+    if (one.kind === "giant" || !one.star) continue; seen += 1; kinds.add(one.kind); const soil = soilOf(one.key), [low, mid, high] = paintOf(one).map(three);
+    assert.ok(apart(three(soil.dust), mid) < 0.02 && apart(three(soil.sand), high) < 0.02, one.name); const bright = (rgb) => rgb.reduce((sum, v) => sum + v, 0); assert.ok(bright(three(soil.dust)) <= bright(mid) && bright(three(soil.dust)) > bright(mid) * 0.6, one.name); assert.ok(low);
+    assert.equal(soilOf(one.key), soil);
+  }
+  assert.ok(seen > 40 && kinds.size >= 4, `${seen} ${[...kinds]}`);
+});
+test("without air there is no sea, however much ice there is, and with air it comes", () => {
+  for (const place of PLACE_KEYS) { const [air, warmth, water, life] = asFound(place).map((v) => v / 100); if (soilOf(place).airless) assert.ok(seaOf({ air, warmth, water, life }) < -4, place); }
+  assert.ok(seaOf({ air: 0.6, water: 0.6 }) > -3); assert.ok(seaOf({ air: 0.02, water: 0.9 }) < -4);
+});
+test("the bases of countries stand each on plots of their own, and keep off his", () => {
+  const flags = Array.from({ length: 6 }, (_, n) => ({ colour: `#00000${n}`, src: "" })), alone = basesOf(flags), all = [...alone.plots.map(({ at }) => at), ...alone.flags.map(({ at }) => at)];
+  assert.equal(alone.flags.length, 5); assert.ok(all.every((at) => at >= 0 && at < PLOTS_MOST)); assert.equal(new Set(all).size, all.length); assert.equal(alone.flags[0].colour, "#000000"); assert.equal(alone.plots[0].at, 0);
+  const his = Array.from({ length: 19 }, (_, at) => at), beside = basesOf(flags, his); assert.ok(beside.flags.length >= 1 || !beside.plots.length); assert.ok([...beside.plots, ...beside.flags].every(({ at }) => !his.includes(at))); assert.equal(basesOf(flags, [0]).flags.length, 4); assert.deepEqual(basesOf([]), { plots: [], flags: [] });
+});
+test("a city makes room for itself: with 37 or 61 plots every one of them lies level and dry right out to its corners, whatever is beside it", () => {
+  assert.deepEqual([[], [{ at: 0 }], [{ at: 18 }], [{ at: 19 }], [{ at: 36 }], [{ at: 37 }], [{ at: 60 }]].map((plots) => ringsOf(plots)), [2, 2, 2, 3, 3, 4, 4]); assert.equal(ringsOf([{ at: 3 }], [4, 40]), 4);
+  const sea = seaOf(EARTH); for (const rings of [3, 4]) for (const seed of [0, 40, 777]) for (const near of ["", ...NEARS]) for (let at = 0; at < plotsWithin(rings); at += 1) { const mid = middleOf(at, SIZE); for (const corner of [{ x: 0, y: 0 }, ...cornersOf(SIZE * 0.9)]) { const high = landAt(mid.x + MIDDLE.x + corner.x, mid.y + MIDDLE.y + corner.y, seed, false, near, rings); assert.ok(high > sea + 0.25 && high > 0 && high < PAD + 0.06, `${near}, seed ${seed}, ${rings} rings, plot ${at}: ${high}`); } }
 });

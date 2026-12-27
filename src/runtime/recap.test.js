@@ -1,8 +1,8 @@
 // Run the tests: node --test src/runtime/recap.test.js
 import test from "node:test";
 import assert from "node:assert/strict";
-import { fileCharacterReply, withMoneyIn } from "./character.js";
-import { buildRecap, recapFor, recapTitle, withRecap, withVotesTold } from "./recap.js";
+import { fileCharacterReply, withMoneyIn, withMoneyOut } from "./character.js";
+import { buildRecap, monthMove, recapFor, recapTitle, withRecap, withVotesTold } from "./recap.js";
 import { normalizeSchedule, settleSchedule, withPlan } from "./schedule.js";
 import { addGameDays } from "./gameDates.js";
 import { tidyDiary } from "./tidyLife.js";
@@ -136,7 +136,12 @@ test("what one of his identities took in is a line of its own, in none of his su
   // His own money moved into it, or out of it, is nothing it took in.
   const moved = fileCharacterReply(start, "[CHARACTER] identity money | name: The Emperor | amount: 300 | from: him", { player: "Rowan", date: "2020-01-31" }).world;
   assert.equal(moved.character.identities[0].fortune, 400);
-  assert.equal(moved.character.ledger.some((line) => line.theirs), false);
+  assert.equal(moved.character.ledger.some((line) => line.theirs || line.gave), false);
+  // What a business of that man's costs him is told beside it (B-577).
+  const paid = withMoneyOut(end, "Rowan", { amount: 90, text: "The bar: running costs, 7 days", date: "2020-01-31", from: "The Emperor" }).world;
+  const both = normalizeSchedule(withRecap({}, buildRecap({ before: start, after: paid, from: "2020-01-01", to: "2020-01-31" }))).recaps[0];
+  assert.deepEqual(both.theirs, [{ name: "The Emperor", amount: 12325, out: 90 }]);
+  assert.equal(both.money.out, 0);
   // Alone, it still makes a recap, and it's kept with the others.
   const alone = buildRecap({ before: start, after: into(start, { amount: 10, text: "Turf", to: "The Emperor", cash: true }), from: "2020-01-01", to: "2020-01-31" });
   assert.equal(alone.money, null);
@@ -177,4 +182,26 @@ test("a vote he lost is put into the summary once the period's days are gone thr
   assert.equal(recapFor(withVotesTold({ votes: [counted] }, { votes: [open] }, period).schedule, period.from, period.to).votes.length, 1, "with nothing else to tell it's still told");
   const same = { schedule, votes: [counted] };
   assert.equal(withVotesTold(same, same, period), same);
+});
+
+test("what a business spent on new locations is told apart from how it did (B-569)", () => {
+  const cafe = (audience, more) => ({ ventures: { ventures: [{ id: "v", name: "Corner Coffee", kind: "cafe", stage: "growing", audience, sites: 3, staff: 18, quality: 60, sale: 6, ...more }] } });
+  const before = cafe(2400, { history: [{ date: "2016-01-08", audience: 2400, earned: 4000 }] });
+  const after = cafe(3200, { sites: 4, last: { opened: 60000, days: 24 }, history: [{ date: "2016-01-08", audience: 2400, earned: 4000 }, { date: "2016-02-01", audience: 3200, earned: -45000 }] });
+  const told = (now, from, to) => normalizeSchedule(withRecap({}, buildRecap({ before, after: now, from, to }))).recaps.at(-1).business.ventures[0];
+  const row = told(after, "2016-01-08", "2016-02-07");
+  assert.equal(row.earned, -45000);
+  assert.equal(row.opened, 60000);
+  // One of an earlier skip is not told again.
+  const quiet = buildRecap({ before: after, after: { ventures: { ventures: [{ ...after.ventures.ventures[0], audience: 3210 }] } }, from: "2016-02-07", to: "2016-02-08" });
+  assert.equal(quiet.business.ventures[0].opened, undefined);
+});
+
+test("what his Fortune moved by says since when, where the last skip was longer than a month (B-578)", () => {
+  const ledger = [{ date: "2017-05-01", amount: 7 }, { date: "2017-09-01", amount: 5 }, { date: "2018-06-01", amount: 1000 }, { date: "2018-06-01", amount: -10 }];
+  assert.deepEqual(monthMove(ledger, "2018-06-01", { from: "2017-06-01", to: "2018-06-01" }), { moved: 995, since: "2017-06-01" });
+  assert.deepEqual(monthMove(ledger, "2018-06-01", { from: "2018-05-02", to: "2018-06-01" }), { moved: 990, since: "" });
+  // A month and more after the long one it is the month again.
+  assert.deepEqual(monthMove([...ledger, { date: "2018-07-05", amount: 3 }], "2018-07-05", { from: "2017-06-01", to: "2018-06-01" }), { moved: 3, since: "" });
+  assert.deepEqual(monthMove([], "2018-06-01"), { moved: 0, since: "" });
 });
