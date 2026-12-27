@@ -47,7 +47,7 @@ Two pieces, each a commit of its own, and one small mend after the merge (`dd3db
 - No mark and no age: asked, as before. A missing mark is never taken for Adult.
 
 ## Changed when it was checked (Claude F)
-- **An age under 18 written on their own card beats a mark.** "15-year-old neighbour" with an Adult mark, and no date of birth, came out as Adult. It is a child now: refused, not asked, and no age of 18 or over can be typed while those words stand there. An age said of a relative ("her 9-year-old son") is not theirs. Beside a date of birth of their own it counts for nothing, as before. (`ages.js` `statedAges`, moved from `household.js`, and `childByCard`: a number with "years old" or "aged", no list of words.)
+- **An age under 18 written on their own card beats a mark.** "15-year-old neighbour" with an Adult mark, and no date of birth, came out as Adult. It is a child now: refused, not asked, and no age of 18 or over can be typed while those words stand there. An age said of a relative ("her 9-year-old son") is not theirs. (Beside a date of birth of their own it counted for nothing then; since the evening it counts there too, see the end.) (`ages.js` `statedAges`, moved from `household.js`, and `childByCard`: a number with "years old" or "aged", no list of words.)
 - **No Bedroom rules in a child's chat.** In a chat with somebody he has as a contact, only the household's records were asked whether they are grown, never their card. A child of 11 by their date of birth had the rules in what the AI was sent, before these marks too. Every chat asks `saidUnderAge` now.
 - **A child by the mark is told to the AI as "a child",** in the place where an age stands. Nothing is said of adults.
 - The list of our Community page points to the new Rise to Power.
@@ -113,9 +113,17 @@ Never tried:
 - **The real AI.** Everything was played with a pretend one. To watch: does it write `grown: adult` or `grown: child` where the years aren't clear, and does it hesitate over JAX in a scene? The scene AI's fixed rule says never anyone whose age is not certain, and is unchanged. If it hesitates, that needs a line for it and the owner's yes to the words.
 
 Known, and left as it is:
-- **A date of birth beats what the role says.** With a date of birth that makes them 18 or over, a role of "15-year-old neighbour" beside it counts for nothing, also where that date was typed on the form before the words were there. Without a date the words win and block. Whether the words should always win is worth a look; it can only make the check stricter.
 - An age written in words on a card ("fourteen", "a teenager") is not read: with no other age they are asked about. Beside an Adult mark, the mark stands.
 - Somebody marked Child with no date of birth stays Child, as there is no birthday to wait for, until an age under 18 is written for them.
 - The AI is told people's exact ages; only the player's own pages hide them.
 - The scene screen calls everybody "she" and "her", JAX too, as it did before.
 - Old saves: not looked at, as decided.
+
+## Closed on 27 December, 20:45: words on a card (B-590), by Claude F
+Found by Alpha and "Test finished work with Alpha". Stricter only; no new words are read, only the ages `statedAges` already read.
+- **An age under 18 in a card's words is a child's, whatever stands beside it:** an Adult mark, a birth date, an age on another record. Before, a birth date of an adult won. (`ages.js` `childByCard`, `sceneGate.js` `markOf`)
+- **With no birth date the words become the card's Child mark the moment the card is read** (`circle.js` `normalizePerson`). Before, a line could give an age of 25, or replace the words and then say adult; so could the form after the words were rewritten. None of that lifts it now.
+- **Beside a birth date of an adult the words count as long as they stand.** No line of the story or the Advisor takes them off, nor does a change to the same person's contact or profile (`people.js` `syncPeople`). The player can, on their page: the words may be of somebody's children or of long ago. The scene then says "What is written on her card says they are under 18."
+- **What it costs:** a grown-up with a birth date whose notes say "two girls, aged 9 and 12" is refused until the player rewords that. A card with no birth date marked by words that were about somebody else can only be taken off by the player and made again.
+- **Tests:** two new in `marks.test.js`; the 132 test files that touch cards or ages pass (1,466). Two skips of a month: the same save, the same text to the AI, Undo exact. Rise to Power's own people are all as they were.
+- **Still open, B-596:** words with no plain age ("a teenager", "schoolgirl, 15", "16/f", "nearly 17") are not read as one. With no mark the game asks; with an Adult mark, from the AI or on the form, they pass.
