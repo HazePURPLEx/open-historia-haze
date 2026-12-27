@@ -1592,6 +1592,8 @@ export const applyCharacterOps = (character, ops, { date = "", public: fromWorld
       if (mine(fields.to)) {
         const done = withIdentityMoney(c, found.name, -sum, { date, text: `${money(Math.min(sum, found.fortune))} moved to his Fortune` });
         c = done.character;
+        // (Its line above is in the identity's own name, and counts nothing: his bank has one of its own, as with a company of his.)
+        if (done.moved) c = withLedger(c, { date, text: `From ${found.name}`, amount: -done.moved });
         delta += -done.moved;
         if (done.moved > -sum) warn(`${found.name} held only ${money(-done.moved)}, so that is what moved`);
         notes.push(`${money(-done.moved)} from ${found.name} to his Fortune`);
@@ -1599,7 +1601,7 @@ export const applyCharacterOps = (character, ops, { date = "", public: fromWorld
         const fromHim = mine(fields.from);
         const done = withIdentityMoney(c, found.name, sum, { date, text: fromHim ? `${money(sum)} from your Fortune` : `${money(sum)} earned${fields.from ? ` from ${oneLine(fields.from, 60)}` : ""}`, own: fromHim });
         c = done.character;
-        if (fromHim) delta -= done.moved;
+        if (fromHim && done.moved) { delta -= done.moved; c = withLedger(c, { date, text: `Into ${found.name}`, amount: -done.moved }); }
         notes.push(`${money(done.moved)} into ${found.name}'s account${fromHim ? " from his Fortune" : ""}`);
       }
       continue;
