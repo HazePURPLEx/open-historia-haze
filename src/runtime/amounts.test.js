@@ -79,3 +79,11 @@ test("what she gives him by the year is not given every month", () => {
   assert.deepEqual(given("£24,000 a year", "month"), [2000, "month"]);
   assert.deepEqual(given(3000, "month"), [3000, "month"]);
 });
+
+test("a word after a sum is no million or billion", async () => {
+  const { firstSum } = await import("./amounts.js");
+  const { sumIn } = await import("./hisActionLines.js");
+  for (const [said, sign, amount] of [["10% back", "", 10], ["£3,000 more", "", 3000], ["-£50,000 moved", "-", 50000], ["+£1.2 million", "+", 1.2e6], ["£40k", "", 40000]]) assert.deepEqual(firstSum(said), { sign, amount }, said);
+  assert.equal(firstSum("none"), null);
+  for (const [said, sum] of [["£500 more", 500], ["500 back", 500], ["£1.2 million", 1.2e6], ["-900", -900], ["1 500", 1500], ["£5k a month", 5000]]) assert.equal(sumIn(said), sum, said);
+});

@@ -26,7 +26,7 @@ const Money = ({ value, fmt, signed = true }) => <span style={signed && value !=
 
 const madeSaid = (row, fmt) => (row.kind === "company" ? (row.year ? `${fmt(row.year, { signed: true })} a year` : "") : ["idea", "building"].includes(row.stage) ? "Not out yet" : row.month ? `${fmt(row.month, { signed: true })} a month` : "");
 const Tile = ({ row, fmt, onOpen }) => <button type="button" className="ohc-card oh-person" data-oh-business={row.name} style={{ "--party": row.colour, "--light": mix(row.colour, "#ffffff", 0.45) }} onClick={() => onOpen(row.key)}>
-  <span className="oh-person-top"><Face name={row.name} colour={row.colour} /><span><b data-no-translate>{row.name}</b><em data-no-translate>{[row.what, row.kind === "venture" ? STAGE_SAID[row.stage] : ""].filter(Boolean).join(" · ")}</em></span></span>
+  <span className="oh-person-top"><Face name={row.name} colour={row.colour} /><span><b data-no-translate>{row.name}</b><em data-no-translate>{[row.what, row.kind === "venture" ? STAGE_SAID[row.stage] : row.business && row.business.status !== "running" ? row.business.status : ""].filter(Boolean).join(" · ")}</em></span></span>
   {madeSaid(row, fmt) && <span className="oh-person-wants" data-no-translate style={{ color: (row.month ?? row.year) < 0 ? "#f28b82" : (row.month ?? row.year) > 0 ? "#86efac" : undefined }}>{madeSaid(row, fmt)}</span>}
   {row.under && <span className="oh-person-wants"><span>Owned by</span> <b data-no-translate>{row.under}</b></span>}
   {row.kind === "company" && !row.under && row.stake < 100 && <span className="oh-person-wants"><span>You own</span> <b data-no-translate>{percent(row.stake)}</b></span>}
