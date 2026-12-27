@@ -4,7 +4,7 @@ import React from "react";
 import { reduceMotionEnabled } from "../../../runtime/mapSettings.js";
 import { openFill } from "./fillBar.js";
 import { openTension } from "./tensionBar.js";
-import { fillSaid, paceAt } from "./nightView.js";
+import { fillSaid, fillShort, paceAt } from "./nightView.js";
 
 const whole = (value) => Math.max(0, Math.round(Number(value) || 0));
 export const Meter = ({ label, at, colour, said = "", small = false, dot = false }) => {
@@ -26,5 +26,5 @@ export const Fill = ({ label, fill, pick = null }) => {
   const box = React.useRef(null), bar = React.useRef(null), said = fillSaid(fill);
   React.useEffect(() => { const made = openFill(box.current, { still: reduceMotionEnabled() }); bar.current = made; return () => { bar.current = null; made.dispose(); }; }, []);
   React.useEffect(() => { bar.current?.set((fill?.at || 0) / 100); }, [fill?.at]);
-  return <div><div className="oh-night-head">{pick || <span>{label}</span>}<span>{said}</span></div><canvas ref={box} className="fill" role="img" aria-label={`${label}: ${said}`} /></div>;
+  return <div><div className="oh-night-head">{pick || <span>{label}</span>}<span title={said}>{fillShort(fill)}</span></div><canvas ref={box} className="fill" role="img" aria-label={`${label}: ${said}`} /></div>;
 };
