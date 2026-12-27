@@ -2,22 +2,22 @@
 // From the Properties tab (GameUI/characterScreen.jsx): a property he buys, or has already, goes where he clicks the map
 // next (Nations.jsx), land or sea (runtime/placeProperty.js). Nothing is bought until he clicks.
 import { mutateWorldState, readGameData } from "../../runtime/gameState.js";
-import { setMapBody } from "../../runtime/mapBody.js";
 import { nearestTown, withBusinessAt, withPropertyAt, withPropertyBought } from "../../runtime/placeProperty.js";
 import { getWorldPlaceIndex } from "../../runtime/placeSearch.js";
 import { withRecordChange } from "../../runtime/recordChanges.js";
 import { assertNoTurnRunning } from "../AI/simulationStatus.js";
+import { shutSpace } from "../Space/openSpace.js";
 import { setInteractionMode } from "./unitsController.js";
 
 // `buy` (placeProperty.js withPropertyBought) for one he buys there, or `id` for one of his.
 export const placeProperty = ({ id = "", buy = null }) => {
-  setMapBody("earth");
+  shutSpace();
   setInteractionMode(buy ? { kind: "property-buy", buy } : { kind: "property-place", id });
 };
 
 // A business of his moved there with a click (`id`, on his sheet or among his ventures).
 export const placeBusiness = ({ id }) => {
-  setMapBody("earth");
+  shutSpace();
   setInteractionMode({ kind: "property-place", id, business: true });
 };
 

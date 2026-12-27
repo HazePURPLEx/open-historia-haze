@@ -18,11 +18,8 @@
 //   - one that has just arrived in orbit is ringed by a widening pulse.
 //
 // Everything that can be clicked is returned, where it was drawn (`hits`): a
-// satellite or station opens its card, the Moon or Mars its own view
-// (SpaceLayer.jsx). On the Moon's own view (`body` "moon"), the Earth hangs in
-// its sky instead, over the middle of the near side, where it always stands.
-// On the Moon's or Mars's view the globe's poles, which its Mercator picture
-// cannot reach, are drawn from that body's own map (`caps`, drawPolarCaps).
+// satellite or station opens its card, the Moon or Mars Space, there
+// (SpaceLayer.jsx).
 //
 // Behind the Earth, from where the camera looks, nothing is drawn: a ray from
 // the camera that meets the planet first finds it hidden. The camera's own
@@ -327,11 +324,9 @@ const drawMoon = (context, { x, y, px, toSun, lit, bases, colourOf, opacity, nam
 //   date                    the moment the Sun, Moon and Mars are placed for
 //   sun                     { lng, lat } the globe's Sun is over
 //   arrivals                { [id]: seconds since it was first seen up there } (none under Reduce motion)
-//   body                    the world the map shows: "earth", or "moon" or "mars" for its poles (and the Moon's Earth)
-//   caps                    on the Moon or Mars, its polar caps picture (an image, loaded), or null
 // Returns what can be clicked where it was drawn:
 //   [{ x, y, r, id } for a satellite or station, or { x, y, r, body } for the Moon or Mars].
-export const drawSpaceScene = ({ canvas, matrix, cameraPosition, width, height, opacity = 1, objects = [], colourOf = () => "", seconds = 0, date = new Date(), sun = null, pixelRatio = 1, arrivals = {}, body = "earth", caps = null }) => {
+export const drawSpaceScene = ({ canvas, matrix, cameraPosition, width, height, opacity = 1, objects = [], colourOf = () => "", seconds = 0, date = new Date(), sun = null, pixelRatio = 1, arrivals = {} }) => {
   const hits = [];
   if (!canvas) return hits;
   const context = canvas.getContext?.("2d");
@@ -345,12 +340,7 @@ export const drawSpaceScene = ({ canvas, matrix, cameraPosition, width, height, 
   context.setTransform(pixelRatio, 0, 0, pixelRatio, 0, 0);
   context.clearRect(0, 0, width, height);
   if (!matrix || opacity <= 0 || width <= 0 || height <= 0) return hits;
-  if (body === "moon" || body === "mars") {
-    if (caps) drawPolarCaps(context, { matrix, cameraPosition, width, height, opacity, image: caps });
-    if (body === "moon") drawEarthInSky(context, { matrix, cameraPosition, width, height, opacity, sun });
-    return hits;
-  }
-  if (body !== "earth" || !objects.length) return hits;
+  if (!objects.length) return hits;
   const camera = cameraPosition ? [cameraPosition[0], cameraPosition[1], cameraPosition[2]] : null;
   const seen = (point) => !hiddenByEarth(point, camera);
   const named = [];
@@ -525,178 +515,6 @@ export const spaceHitAt = (hits, x, y) => {
     }
   }
   return best;
-};
-
-// The poles of the Moon or Mars on the globe. The map's picture of the body is
-// in the Mercator projection, which ends 85.05° from the equator, and the globe
-// fills what lies beyond with one flat colour. Here each cap is drawn over it
-// from the body's own map (`image`: the north cap's band, 90° to CAP_EDGE°,
-// over the south cap's, CAP_EDGE° south to 90°, each linear in latitude), cut
-// into cells round the pole, each cell's picture laid on its place on the
-// sphere by two triangles. Only the side of the sphere facing the camera.
-export const CAP_EDGE = 84.9;
-const CAP_LNG_CELLS = 48;
-const CAP_LAT_CELLS = 6;
-export const capCellsOf = (north) => {
-  const cells = [];
-  const from = north ? 90 : -CAP_EDGE;
-  const to = north ? CAP_EDGE : -90;
-  for (let row = 0; row < CAP_LAT_CELLS; row += 1) {
-    const top = from + ((to - from) * row) / CAP_LAT_CELLS;
-    const bottom = from + ((to - from) * (row + 1)) / CAP_LAT_CELLS;
-    for (let column = 0; column < CAP_LNG_CELLS; column += 1) {
-      const west = -180 + (360 * column) / CAP_LNG_CELLS;
-      const east = -180 + (360 * (column + 1)) / CAP_LNG_CELLS;
-      cells.push({ row, column, corners: [[west, top], [east, top], [east, bottom], [west, bottom]] });
-    }
-  }
-  return cells;
-};
-const CAP_CELLS = Object.freeze({ north: capCellsOf(true), south: capCellsOf(false) });
-
-// Lays the triangle (s0, s1, s2) of `image` onto (d0, d1, d2) on the screen.
-const laidTriangle = (context, image, [s0, s1, s2], [d0, d1, d2]) => {
-  const denominator = (s1[0] - s0[0]) * (s2[1] - s0[1]) - (s2[0] - s0[0]) * (s1[1] - s0[1]);
-  if (!denominator) return;
-  const a = ((d1.x - d0.x) * (s2[1] - s0[1]) - (d2.x - d0.x) * (s1[1] - s0[1])) / denominator;
-  const b = ((d1.y - d0.y) * (s2[1] - s0[1]) - (d2.y - d0.y) * (s1[1] - s0[1])) / denominator;
-  const c = ((d2.x - d0.x) * (s1[0] - s0[0]) - (d1.x - d0.x) * (s2[0] - s0[0])) / denominator;
-  const d = ((d2.y - d0.y) * (s1[0] - s0[0]) - (d1.y - d0.y) * (s2[0] - s0[0])) / denominator;
-  const e = d0.x - a * s0[0] - c * s0[1];
-  const f = d0.y - b * s0[0] - d * s0[1];
-  context.save();
-  // A hair wider than the triangle, so no seam shows between cells.
-  const cx = (d0.x + d1.x + d2.x) / 3;
-  const cy = (d0.y + d1.y + d2.y) / 3;
-  const grow = (point) => {
-    const dx = point.x - cx;
-    const dy = point.y - cy;
-    const length = Math.hypot(dx, dy) || 1;
-    return [point.x + (dx / length) * 1.1, point.y + (dy / length) * 1.1];
-  };
-  context.beginPath();
-  context.moveTo(...grow(d0));
-  context.lineTo(...grow(d1));
-  context.lineTo(...grow(d2));
-  context.closePath();
-  context.clip();
-  context.transform(a, b, c, d, e, f);
-  context.drawImage(image, 0, 0);
-  context.restore();
-};
-
-const drawPolarCaps = (context, { matrix, cameraPosition, width, height, opacity, image }) => {
-  const imageWidth = image?.naturalWidth || image?.width || 0;
-  const imageHeight = image?.naturalHeight || image?.height || 0;
-  if (!imageWidth || !imageHeight) return;
-  const camera = cameraPosition ? [cameraPosition[0], cameraPosition[1], cameraPosition[2]] : null;
-  const bandHeight = imageHeight / 2;
-  // Where a place on the sphere is on the screen, when it faces the camera.
-  const facing = (lng, lat) => {
-    const point = directionFromLngLat(lng, lat);
-    if (camera && dot(point, camera) <= 1) return null;
-    return projectPoint(point, matrix, width, height);
-  };
-  context.save();
-  context.globalAlpha = Math.max(0, Math.min(1, opacity));
-  for (const [side, cells] of Object.entries(CAP_CELLS)) {
-    const north = side === "north";
-    const bandTop = north ? 90 : -CAP_EDGE;
-    const bandSpan = 90 - CAP_EDGE;
-    // A cell's corner in the picture: x by longitude, y by latitude within its
-    // own band, kept half a pixel inside it so the other band never bleeds in.
-    const source = ([lng, lat]) => [((lng + 180) / 360) * imageWidth, (north ? 0 : bandHeight) + 0.5 + (Math.abs(bandTop - lat) / bandSpan) * (bandHeight - 1)];
-    for (const cell of cells) {
-      const screen = cell.corners.map(([lng, lat]) => facing(lng, lat));
-      const picture = cell.corners.map(source);
-      if (screen[0] && screen[1] && screen[2]) laidTriangle(context, image, [picture[0], picture[1], picture[2]], [screen[0], screen[1], screen[2]]);
-      if (screen[0] && screen[2] && screen[3]) laidTriangle(context, image, [picture[0], picture[2], picture[3]], [screen[0], screen[2], screen[3]]);
-    }
-  }
-  context.restore();
-};
-
-// The Earth in the Moon's sky. It always hangs over the middle of the Moon's
-// near side (0°, 0°), so from out in space, looking at the Moon, it is behind
-// the camera over the near side and behind the Moon over the far side. It is
-// drawn where it can be seen instead: beside the Moon, on the side toward the
-// near side's middle (over the limb there), and not at all from straight over
-// the far side. A blue world with white cloud, lit from the side the Sun
-// lights it from and dark on the other.
-export const EARTH_BESIDE = Object.freeze({ away: 1.8, size: 0.32, hiddenBeyond: -0.35 });
-export const earthBesideMoon = (cameraPosition) => {
-  if (!cameraPosition) return null;
-  const camera = unit([cameraPosition[0], cameraPosition[1], cameraPosition[2]]);
-  const near = directionFromLngLat(0, 0);
-  const facing = dot(near, camera);
-  if (facing < EARTH_BESIDE.hiddenBeyond) return null;
-  let side = add(near, scale(camera, -facing));
-  // Straight over the near side's middle: above the Moon, northward.
-  if (Math.hypot(side[0], side[1], side[2]) < 0.05) side = add([0, 1, 0], scale(camera, -camera[1]));
-  return { point: scale(unit(side), EARTH_BESIDE.away), across: unit(cross(camera, side)) };
-};
-const cross = (a, b) => [a[1] * b[2] - a[2] * b[1], a[2] * b[0] - a[0] * b[2], a[0] * b[1] - a[1] * b[0]];
-
-const drawEarthInSky = (context, { matrix, cameraPosition, width, height, opacity, sun }) => {
-  const beside = earthBesideMoon(cameraPosition);
-  if (!beside) return;
-  const direction = directionFromLngLat(0, 0);
-  const at = projectPoint(beside.point, matrix, width, height);
-  const rim = projectPoint(add(beside.point, scale(beside.across, EARTH_BESIDE.size)), matrix, width, height);
-  if (!at || !rim) return;
-  const sunDirection = sun ? directionFromLngLat(sun.lng, sun.lat) : directionFromLngLat(90, 0);
-  const toward = unit(add(direction, scale(add(sunDirection, scale(direction, -dot(direction, sunDirection))), 0.05)));
-  const step = projectPoint(scale(toward, CELESTIAL_RADIUS), matrix, width, height);
-  const toSun = step ? Math.atan2(step.y - at.y, step.x - at.x) : 0;
-  // Seen from the Moon the Earth is lit as the Moon is not: its phase is the Moon's turned over.
-  const lit = 1 - moonLitShare(direction, sunDirection);
-  const px = Math.max(SPACE.earthPx * 0.4, Math.min(SPACE.earthPx * 3, Math.hypot(rim.x - at.x, rim.y - at.y)));
-  context.save();
-  context.translate(at.x, at.y);
-  context.shadowColor = `rgba(120,170,255,${(0.45 * opacity).toFixed(3)})`;
-  context.shadowBlur = 18;
-  const dark = `rgba(14,22,40,${opacity.toFixed(3)})`;
-  context.fillStyle = dark;
-  context.beginPath();
-  context.arc(0, 0, px, 0, Math.PI * 2);
-  context.fill();
-  context.shadowBlur = 0;
-  context.beginPath();
-  context.arc(0, 0, px, 0, Math.PI * 2);
-  context.clip();
-  context.rotate(toSun);
-  const light = `rgba(58,112,196,${opacity.toFixed(3)})`;
-  context.fillStyle = light;
-  context.beginPath();
-  context.arc(0, 0, px, -Math.PI / 2, Math.PI / 2);
-  context.fill();
-  context.fillStyle = lit < 0.5 ? dark : light;
-  context.beginPath();
-  context.ellipse(0, 0, Math.max(0.01, px * Math.abs(1 - 2 * lit)), px, 0, 0, Math.PI * 2);
-  context.fill();
-  context.rotate(-toSun);
-  // Land and cloud, faint over the whole disc so the dark side keeps a little of them.
-  context.fillStyle = `rgba(104,138,82,${(0.5 * opacity).toFixed(3)})`;
-  for (const [sx, sy, rx, ry, turn] of [[-0.32, -0.18, 0.3, 0.2, 0.6], [0.28, 0.12, 0.2, 0.3, -0.3], [-0.02, 0.5, 0.16, 0.1, 0.2], [0.1, -0.55, 0.14, 0.08, 0]]) {
-    context.beginPath();
-    context.ellipse(sx * px, sy * px, rx * px, ry * px, turn, 0, Math.PI * 2);
-    context.fill();
-  }
-  // Cloud: soft white streaks, thicker toward the poles.
-  context.fillStyle = `rgba(246,248,252,${(0.42 * opacity).toFixed(3)})`;
-  for (const [sx, sy, rx, ry, turn] of [[0, -0.82, 0.7, 0.14, 0], [0.05, 0.84, 0.65, 0.13, 0], [-0.1, -0.35, 0.36, 0.07, -0.25], [0.3, 0.32, 0.32, 0.06, 0.3], [-0.42, 0.22, 0.22, 0.05, 0.4]]) {
-    context.beginPath();
-    context.ellipse(sx * px, sy * px, rx * px, ry * px, turn, 0, Math.PI * 2);
-    context.fill();
-  }
-  context.restore();
-  // Its thin atmosphere, a pale rim.
-  context.strokeStyle = `rgba(150,195,255,${(0.5 * opacity).toFixed(3)})`;
-  context.lineWidth = 1.2;
-  context.beginPath();
-  context.arc(at.x, at.y, px + 0.6, 0, Math.PI * 2);
-  context.stroke();
-  label(context, "Earth", at.x + px + 8, at.y, opacity);
 };
 
 export const releaseSpaceScene = (canvas) => {

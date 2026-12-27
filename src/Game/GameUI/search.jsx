@@ -1,7 +1,7 @@
 /*! Open Historia — portions (mobile search layout) © 2026 Nicholas Krol, AGPL-3.0-or-later (see LICENSE). */
 import React, { memo, useEffect, useMemo, useRef, useState, useSyncExternalStore } from "react";
-import { onEarthThen } from "../../runtime/mapBody.js";
 import { flyFlat, showOnFlat } from "../PoliticalMap/store.js";
+import { shutSpace } from "../Space/openSpace.js";
 import { useIsMobile } from "../../runtime/useIsMobile.js";
 import { APP_HEIGHT, SAFE_BOTTOM, SAFE_LEFT, SAFE_RIGHT, useTouchPrimary } from "../../runtime/mobileUi.js";
 import { useBackToClose } from "../../runtime/backToClose.js";
@@ -295,8 +295,9 @@ const Search = memo(({ mapRef, besideWarRoom = false, panel = "" }) => {
       return;
     }
 
-    // (Every place searched for is on the Earth: from the Moon or Mars the map goes back there first.)
-    onEarthThen(() => {
+    // (Every place searched for is on the Earth's map: Space is shut if it lies over it.)
+    shutSpace();
+    const show = () => {
       const unit = entry.payload?.source === "unit", country = entry.source === "polity" ? entry.primary : "";
       // (On the Political map a place opens the province it is in, a country the country, and a unit its own card alone.)
       if (flyFlat(entry.bounds ? { bounds: entry.bounds } : { lng: entry.lng, lat: entry.lat, zoom: entry.zoom, open: !unit && !country })) { if (country) showOnFlat({ country }); if (!unit) dismissUnitPopup(); return; }
@@ -313,7 +314,8 @@ const Search = memo(({ mapRef, besideWarRoom = false, panel = "" }) => {
           essential: true,
         });
       }
-    });
+    };
+    show();
 
     // The popup tracks the camera, so it can open before the flight lands. A
     // unit's card takes over from any other, as a click on the unit would.

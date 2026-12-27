@@ -22,7 +22,6 @@ import WarGeographyLayers from "./WarGeographyLayers.jsx";
 import FrontWeatherLayers from "./FrontWeatherLayers.jsx";
 import GlobeEffects from "./GlobeEffects.jsx";
 import SpaceLayer from "./SpaceLayer.jsx";
-import MoonLayer from "./MoonLayer.jsx";
 import RegionPopup from "../Selection/Regions";
 import CountryInfoPanel from "../Selection/CountryPanel.jsx";
 import UnitPopup from "../Selection/Units";
@@ -173,23 +172,11 @@ const isThere = (document) => Boolean(document && Object.keys(document).length);
 // into that world lives here, in deliberate paint/placement order. Keeping the
 // scene graph behind one boundary keeps layer changes decoupled from
 // projection, terrain, or GPU lifecycle.
-const MapScene = ({ isGlobe = false, body = "earth", atlasOwner = null }) => {
+const MapScene = ({ isGlobe = false, atlasOwner = null }) => {
   const atlasFill = useAtlasLayers(atlasOwner);
   const fillProbeEnabled = React.useMemo(() => isMapFillProbeEnabled(), []);
   const flat = useFlatMap().can, opened = Boolean(useLibraryState().activeGame?.id);
   const world = useRuntimeState("world", isThere), game = useRuntimeState("game", isThere);
-  // The Moon or Mars view (runtime/mapBody.js): only what is on it, its bases
-  // and their claims, under the stars; nothing of the Earth's, and no Earth day and night on it.
-  if (body === "moon" || body === "mars") {
-    return (
-      <>
-        <MoonLayer body={body} />
-        <GlobeEffects active={isGlobe} lit={false} />
-        <SpaceLayer active={isGlobe} body={body} />
-        <FeaturePopup />
-      </>
-    );
-  }
   // (Until a game's own words are here nobody knows which map it has: neither is begun, or the wrong one would read all it needs for nothing.)
   if (opened && !(world && game)) return null;
   // The flat map draws the countries, their names, the towns, the wars and what is his (PoliticalMap/): this is the ground under it, with the season

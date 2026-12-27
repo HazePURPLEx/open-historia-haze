@@ -3,13 +3,12 @@
 // 2026-12-07). A time skip or the structure director building a moon base or a
 // mars base names one of these sites as its `at` (gameplay.js placeStructures),
 // and the base stands there (its `surface`, runtime/spaceSurface.js); the Game
-// Master puts one where he clicks on the Moon or Mars view instead. A site is
+// Master picks one of them in the form that adds it (cheats.jsx). A site is
 // found by its name exactly, as a city is: case and spacing aside, and with the
 // body named before it ("Moon: Shackleton Crater") or after it ("Shackleton
 // Crater, Moon") or not at all. Never by likeness.
 //
-// Real places, at their real latitude and longitude (east positive). One nearer
-// a pole than the flat map reaches (85°) is drawn at its edge.
+// Real places, at their real latitude and longitude (east positive).
 //
 // Pure. Loads in plain Node.
 
