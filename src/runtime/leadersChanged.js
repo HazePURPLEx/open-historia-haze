@@ -11,10 +11,10 @@
 // A new leader starts afresh with his country (countrySums.js). A war of its own is decided on again (wars.js). An office of his needs no part and no record of its own: it is his because the country's record says so ("an
 // Action makes him Prime Minister and he has no powers", BUGS.md B-47; the owner: Actions happen as written).
 //
-// One man under two spellings is one ("Putin", "Vladimir Putin"): by findPerson (circle.js), as everyone he knows is told apart.
+// One man under two spellings is one ("Putin", "Vladimir Putin"): by isNamed (circle.js), as everyone he knows is told apart.
 // Pure.
 import { heldBehind } from "./fromBehind.js";
-import { findPerson } from "./circle.js";
+import { isNamed } from "./circle.js";
 import { sumsOnNewLeader, withSumsOnRecord } from "./countrySums.js";
 import { compareGameDates } from "./gameDates.js";
 import { officeChangeOps } from "./officeChanges.js";
@@ -28,7 +28,7 @@ const fold = (value) => clean(value).toLowerCase();
 const nameOf = (holder) => clean(typeof holder === "string" ? holder : holder?.name);
 // (The same two names are asked about on every day of a skip: each pair is looked at once.)
 const pairs = new Map(), PAIRS_MOST = 4000;
-const alike = (a, b) => Boolean(fold(a) && fold(b)) && (fold(a) === fold(b) || Boolean(findPerson({ people: [{ name: clean(a) }] }, clean(b))));
+const alike = (a, b) => Boolean(fold(a) && fold(b)) && (fold(a) === fold(b) || isNamed(clean(a), clean(b)));
 export const samePerson = (a, b) => {
   if (!a || !b) return false;
   const key = `${a}\n${b}`, had = pairs.get(key);
