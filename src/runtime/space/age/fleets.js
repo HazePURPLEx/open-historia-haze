@@ -23,6 +23,7 @@ import { baseOn, clean, fold, normalizeSpace } from "../atWork.js";
 import { placeAt } from "../places.js";
 import { added, fleetAt, fleetNamed, fleetOf, fleetsOf, flying, howMany, isAtWar, ORDERS, OVER, shareOf, SHIP_KEYS, SHIPS, whereIs, whole } from "./aloft.js";
 import { canGreen } from "./green.js";
+import { backedPeople, backedPrice } from "./backing.js";
 import { ECONOMY_DIALS, PEOPLE_DIALS } from "./dials.js";
 import { billOf, metalFor, restAt, starAt, withMetal } from "./economy.js";
 import { foundOn, knows } from "./knows.js";
@@ -86,7 +87,7 @@ export const shipsAt = (world, place, what, date, { green = false } = {}) => fle
 
 // --- Prices -----------------------------------------------------------------------------------------------------------------------------------------
 // What part of its price anything built up there costs him.
-export const shipPart = (world, date) => techAtWork(world).making.cost * (knows(world, "Moon Mines", date) ? 2 / 3 : 1);
+export const shipPart = (world, date) => techAtWork(world).making.cost * (knows(world, "Moon Mines", date) ? 2 / 3 : 1) * backedPrice(world, date);
 export const priceOfShip = (world, what, date = "") => (SHIPS[what] ? three(SHIPS[what].price * shipPart(world, date)) : 0);
 // (With the metal it takes that isn't in store where it is built: economy.js.)
 export const metalOfShips = (world, what, many, at, date) => { const star = starAt(placeOf(world, at) || "earth"), loads = SHIPS[what].price * many * ECONOMY_DIALS.shipMetal; return { star, ...metalFor(world, star, loads, date) }; };
@@ -119,7 +120,7 @@ const roundOf = (world, fleet, home, leaves) => {
 // to go since it was last there. { people, id, took }: `id` the colony they leave.
 const boards = (world, fleet, day) => {
   const room = (fleet.ships.ark || 0) * settlersEach(world, day), place = placeOf(world, fleet.order.from), from = place === "earth" ? null : colonyAt(world, fleet.order.from);
-  if (!from) return { people: Math.min(room, Math.floor(PEOPLE_DIALS.earth * Math.min(PEOPLE_DIALS.waiting, fleet.took ? diffGameDays(fleet.took, day) / MONTH : PEOPLE_DIALS.waiting))), took: day };
+  if (!from) return { people: Math.min(room, Math.floor((PEOPLE_DIALS.earth + backedPeople(world, day)) * Math.min(PEOPLE_DIALS.waiting, fleet.took ? diffGameDays(fleet.took, day) / MONTH : PEOPLE_DIALS.waiting))), took: day };
   return { people: Math.min(room, Math.floor((from.people * PEOPLE_DIALS.aboard) / 100)), id: from.id };
 };
 const setOff = (world, fleet, day, out = null) => {

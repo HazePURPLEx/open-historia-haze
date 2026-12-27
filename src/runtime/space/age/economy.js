@@ -8,11 +8,13 @@
 // Both change only on the first of a month, so a year in one skip and in 365 is the same. What it means in numbers is dials.js. Nothing is told to the AI. Pure.
 import { fortuneOf } from "../../character.js";
 import { addGameDays, diffGameDays } from "../../gameDates.js";
-import { ECONOMY_DIALS as DIALS, PEOPLE_DIALS } from "./dials.js";
+import { backedPeople, backedPull } from "./backing.js";
+import { ECONOMY_DIALS as DIALS, GOVERNOR_DIALS, PEOPLE_DIALS } from "./dials.js";
 import { barsOf, giftsAt, greensOf, worksOn } from "./green.js";
 import { knows } from "./knows.js";
 import { goodAt, LINES, richOf } from "./lines.js";
 import { burnersOf } from "./fleets.js";
+import { aiAt, ledBy } from "./governed.js";
 import { ageOf, withAge } from "./record.js";
 import { roadOn } from "./roads.js";
 import { coloniesOf, doesOf, stageOf, STAGES } from "./standing.js";
@@ -51,7 +53,7 @@ export const flowOf = (world, colony, date, lines = LINES) => {
     const stage = lineStage(world, line, date), better = DIALS.stage ** stage, does = Object.entries(line.from).reduce((sum, [what, share]) => sum + share * doesOf(colony, what, date), 0) + (line.key === "ships" && gifts.water ? 1 : 0);
     // (Light counts for the Sun's power alone. From fusion on it is the same everywhere, and never less than the light gives.)
     const good = line.stays ? Math.max(rich[line.key] ?? 1, stage ? better : 0) : (rich[line.key] ?? 1) * better * (green ? DIALS.green[line.key] ?? 1 : 1);
-    return [line.key, { made: each * ((line.stays ? DIALS.ownPower : 0) + does * good), need: each * (DIALS.needs[line.key]?.[size] ?? 0) }];
+    return [line.key, { made: each * ((line.stays ? DIALS.ownPower : 0) + does * good * ledBy(world, colony.place, line.key)), need: each * (DIALS.needs[line.key]?.[size] ?? 0) * (line.stays && aiAt(world, colony.place) ? 1 + GOVERNOR_DIALS.aiPower / 100 : 1) }];
   }));
 };
 const adding = (all) => { const sum = {}; for (const one of all) for (const [key, { made, need }] of Object.entries(one)) { sum[key] ??= { made: 0, need: 0 }; sum[key].made += made; sum[key].need += need; } return sum; };
@@ -166,14 +168,14 @@ export const heldBy = (world, colony, date) => {
 
 // --- People -----------------------------------------------------------------------------------------------------------------------------------------------------
 // Children, in thousandths of a person a month.
-export const bornIn = (world, colony, date) => colony.people * (2.5 + Math.min(2.5, doesOf(colony, "farm", date))) * PEOPLE_DIALS.births * (1 + ((PEOPLE_DIALS.green - 1) * Math.min(...barsOf(world, colony.place, date))) / 100) * thrives(world, colony, date);
+export const bornIn = (world, colony, date) => colony.people * (2.5 + Math.min(2.5, doesOf(colony, "farm", date))) * PEOPLE_DIALS.births * (1 + ((PEOPLE_DIALS.green - 1) * Math.min(...barsOf(world, colony.place, date))) / 100) * thrives(world, colony, date) * (aiAt(world, colony.place) ? 1 - GOVERNOR_DIALS.aiFewer / 100 : 1);
 // How many would come if somebody sent them, in thousandths. They come in ships, so fuel counts.
-export const asksFor = (world, colony, date) => { const parks = doesOf(colony, "park", date); return (colony.people * Math.min(100, 15 + 15 * parks) + 2000 * parks) * thrives(world, colony, date) * coverAt(world, starAt(colony.place), "ships", date); };
+export const asksFor = (world, colony, date) => { const parks = doesOf(colony, "park", date); return (colony.people * Math.min(100, 15 + 15 * parks) + 2000 * parks) * thrives(world, colony, date) * coverAt(world, starAt(colony.place), "ships", date) * backedPull(world, date); };
 // Who goes where in a month: Map of a colony's id → people, in thousandths; less than nothing for one that sends more than it gets. They come from the Earth, and from
 // his own cities and worlds; the smallest places are filled first. `left(colony)`: how many it still has room for.
 const CITY = STAGES.findIndex(({ key }) => key === "city"), TOWN = CITY - 1;
 export const movesOn = (world, date, left = () => Infinity) => {
-  const all = coloniesOf(world, date), sends = new Map(all.map((one) => [one.id, sizeOf(one) >= CITY ? one.people * PEOPLE_DIALS.own : 0])), own = [...sends.values()].reduce((sum, one) => sum + one, 0), earth = all.length ? PEOPLE_DIALS.earth * 1000 : 0, moves = new Map();
+  const all = coloniesOf(world, date), sends = new Map(all.map((one) => [one.id, sizeOf(one) >= CITY ? one.people * PEOPLE_DIALS.own : 0])), own = [...sends.values()].reduce((sum, one) => sum + one, 0), earth = all.length ? (PEOPLE_DIALS.earth + backedPeople(world, date)) * 1000 : 0, moves = new Map();
   // (Whether his people can come to another star goes by his engines, and is the same for all of them.)
   let pool = own + earth, far = null; const reaches = (place) => starAt(place) === SUN || (far ??= Boolean(roadOn(world, "earth", place, date)));
   for (const one of [...all].sort((a, b) => a.people - b.people)) {
