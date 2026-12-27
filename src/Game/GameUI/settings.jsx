@@ -73,6 +73,7 @@ import {
     setStoredChatLanguage,
 } from "../../runtime/i18n.js";
 import { foundSlow } from "../Space/lighter.js";
+import { INTERFACE_SIZES, setInterfaceSize, sizeIsTheWindows, useInterfaceSize } from "../../runtime/interfaceSize.js";
 import { LABEL_FONT_SUGGESTIONS, MAP_SETTING_KEYS, getMapSetting, getMapSettingDefaultOn, setMapSetting, setMapSettingValue, useMapSetting, useMapSettingDefaultOn, useMapSettingValue, useSystemReducedMotion, usePolityLabelMaxZoom, setPolityLabelMaxZoom } from "../../runtime/mapSettings.js";
 import { POLITY_LABEL_MIN_ZOOM, POLITY_LABEL_MAX_ZOOM, POLITY_LABEL_DEFAULT_MAX_ZOOM, POLITY_LABEL_ZOOM_STEP } from "../../runtime/polityLabelVisibility.js";
 import { SCENARIO_TERRAIN_PAINTED } from "../Map/scenarioTerrain.js";
@@ -2616,6 +2617,43 @@ const DisplayModeSelector = ({ isFullscreenEnabled, onToggleFullscreen }) => {
     );
 };
 
+// How large the panels, buttons and letters are (runtime/interfaceSize.js). Not
+// on a phone, which has a layout of its own.
+const InterfaceSizeSetting = () => {
+    const size = useInterfaceSize();
+    const touch = useTouchPrimary();
+    const isMobile = useIsMobile();
+    if (touch || isMobile) return null;
+    // In the desktop app Ctrl with + or - can lead to a size that is none of the four.
+    const another = !INTERFACE_SIZES.includes(size);
+    return (
+        <div style={fieldGroupStyle}>
+            <div id="game-interface-size" style={{ ...labelStyle, cursor: "default" }}>Interface size</div>
+            <div role="group" aria-labelledby="game-interface-size" style={{ display: "flex", gap: "0.4rem" }}>
+                {INTERFACE_SIZES.map((one) => (
+                    <button
+                        key={one}
+                        type="button"
+                        aria-pressed={one === size}
+                        onClick={() => setInterfaceSize(one)}
+                        style={{
+                            ...smallButtonStyle,
+                            flex: "1 1 0",
+                            backgroundColor: one === size ? "var(--oh-ui-active, rgba(59,130,246,0.24))" : "rgba(255,255,255,0.04)",
+                            border: `1px solid ${one === size ? "var(--oh-ui-accent, #60a5fa)" : "rgba(255,255,255,0.1)"}`,
+                        }}
+                    >
+                        {`${one}%`}
+                    </button>
+                ))}
+            </div>
+            <div style={helperStyle}>Makes the panels, buttons and text smaller or larger. Smaller leaves more room for the map.</div>
+            <div style={helperStyle}>{sizeIsTheWindows() ? "Ctrl with + or - changes the same size, and Ctrl with 0 puts it back to 100%." : "Your browser's own zoom, Ctrl with + or -, comes on top of this."}</div>
+            {another && <div style={helperStyle}>{`It's ${size}% now.`}</div>}
+        </div>
+    );
+};
+
 const PlayerFocusSetting = () => {
     // The scenario's default under this game's own choice (server/gameFeatures.js).
     // Kept with the GAME, not on this device: a Spotlight war campaign should not
@@ -3133,6 +3171,7 @@ const SettingsWorkspace = ({
                 </SettingsSection>
                 <SettingsSection title="Display" description="Window and presentation preferences that apply to the game client.">
                     <DisplayModeSelector isFullscreenEnabled={isFullscreenEnabled} onToggleFullscreen={onToggleFullscreen} />
+                    <InterfaceSizeSetting />
                     {forGame && <EconomicDisplayCurrencySetting />}
                     {/* The website's demo has no vault door and no themes (runtime/websiteBuild.js). */}
                     {!isWebsiteBuild(import.meta.env) && (
