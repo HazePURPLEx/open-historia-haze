@@ -263,7 +263,9 @@ export const createGround = async (canvas, { place = "mars", seed = 0, near = ""
       const rings = Math.max(1, ...shown.plots.filter((one) => !one.theirs).map((one) => cellOf(one.at)?.ring || 0)), yaw = (view.yaw * Math.PI) / 180, back = rings * SIZE * 1.73 + SIZE, mid = at < 0 ? { x: MIDDLE.x + Math.sin(yaw) * back, z: MIDDLE.y - Math.cos(yaw) * back } : spotOf(at);
       where.set(mid.x, PAD + up, mid.z).project(camera); return { x: (where.x + 1) * W / 2, y: (1 - where.y) * H / 2 };
     },
-    resize(w, h) { W = Math.round(w); H = Math.round(h); fit(); if (!first) render(); }, look, get view() { return { ...view }; }, home: () => look({ ...START }),
+    resize(w, h) { W = Math.round(w); H = Math.round(h); fit(); if (!first) render(); }, look, get view() { return { ...view }; },
+    /** Turned by his hand, by so many points of the window: it goes with the hand, not after it. */
+    turn(dx, dy) { aim.yaw -= dx * 0.22; aim.tilt += dy * 0.16; within(); view.yaw = aim.yaw; view.tilt = aim.tilt; }, home: () => look({ ...START }),
     /** Nobody sees it (`on`): once there is a picture of it no more are drawn, until it is wanted again. */
     rest(on) { if (on === resting) return; resting = on; if (on) return; changed = true; last = 0; if (!raf && !first) raf = requestAnimationFrame(tick); },
     // For a test and for a picture: one frame, as it stands.

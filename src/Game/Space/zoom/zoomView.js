@@ -315,7 +315,7 @@ export const createZoom = (box, { still = () => false, onTell = () => {}, onPick
   const move = (event) => {
     if (event.target.closest?.("[data-own]") && !hand) { pointer = null; return; } const at = whereAt(event); pointer = at; if (!hand) return; const dx = at[0] - hand.at[0], dy = at[1] - hand.at[1]; hand.moved += Math.hypot(dx, dy); if (hand.moved < 4) return; hand.at = at; letGo(); aim = clamp(aim, now.l - 3, now.l + 3);
     const l = now.l, k = HALF_LENS / (H / 2);
-    if (ball && l < ln(landing(ball.size) * 1.1)) { if (ground) { const g = ground.own.view; ground.own.look({ yaw: g.yaw - dx * 0.22, tilt: g.tilt + dy * 0.16 }); } }
+    if (ball && l < ln(landing(ball.size) * 1.1)) { ground?.own.turn(dx, dy); }
     else if (ball && l < ln(ball.size * 14)) { hand.spin = true; bound = false; held = null; spot = null; const turn = 1 / Math.max(60, (ball.size / Math.exp(l)) / k); lon -= dx * turn; tilt = clamp(tilt + dy * turn, -1.2, 1.35); }
     else if (l < dl.pick) { pan.x = clamp(pan.x - dx * k, -0.5, 0.5); pan.y = clamp(pan.y + (dy * k) / C, -0.5, 0.5); now.x -= dx * k * Math.exp(l); now.y += ((dy * k) / C) * Math.exp(l); }
     else { const far = Math.exp(aim), x = now.x - dx * k * Math.exp(l), y = now.y + ((dy * k) / C) * Math.exp(l), out = Math.hypot(x, y); if (out < 52000) { keep(x, y, aim); now.x = x; now.y = y; } void far; }
