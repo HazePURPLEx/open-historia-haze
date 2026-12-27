@@ -37,12 +37,14 @@ export const skyOf = (world, player, date) => {
   const sats = [...space.craft.filter((one) => one.kind === "satellites" && one.due <= date), ...story.filter((one) => one.place === "orbit" && !one.station).map(({ marker }) => ({ id: idOf(marker), count: 1 }))], all = sats.reduce((sum, one) => sum + one.count, 0), share = Math.min(1, DOTS / Math.max(1, all));
   return { craft: [...craft, ...going], supplies, bases, satellites: sats.flatMap((one) => Array.from({ length: Math.max(1, Math.round(one.count * share)) }, (_, n) => ({ id: `${one.id}:${n}` }))).slice(0, DOTS), vault: vaultSeen(world), others: OTHERS.filter(({ from }) => from <= date), stations: [...living.filter((base) => base.place === "orbit"), ...story.filter((one) => one.station && !run.has(idOf(one.marker))).map(({ marker }) => ({ id: idOf(marker), name: marker.name }))].map(({ id, name }) => ({ id, name })), fleets: fleetsIn(world, date), date };
 };
+// What a fleet is told to do, in words. One that has got where it was sent, or is home, waits for him.
+export const doingSaid = (world, fleet, date) => (["go", "home"].includes(fleet.order?.do) && fleetAt(world, fleet.id, date).state === "port" ? "Waiting for you" : orderSaid(world, fleet.order));
 // His fleets, for the same view: [{ id, name, colour, ships, leg, at, flying, says }]. `says`: the line under its name.
 export const fleetLine = (world, fleet, date) => {
   const now = fleetAt(world, fleet.id, date), days = now.due ? Math.max(0, diffGameDays(date, now.due)) : 0;
   if (now.state === "flying") return `To ${whereSaid(world, now.to)}, there in ${spanSaid(days)}`;
   if (now.state === "loading") return `Leaves for ${whereSaid(world, now.next)} ${diffGameDays(date, now.left) === 1 ? "tomorrow" : `in ${spanSaid(diffGameDays(date, now.left))}`}`;
-  return now.over ? `Over ${withThe(now.over)}` : fleet.order ? orderSaid(world, fleet.order) : "Waiting for you";
+  return now.over ? `Over ${withThe(now.over)}` : doingSaid(world, fleet, date);
 };
 export const fleetsIn = (world, date) => fleetsOf(world).map((one) => { const now = fleetAt(world, one.id, date); return { id: one.id, name: one.name, colour: one.colour, ships: one.ships, leg: one.leg, at: now.state === "flying" ? "" : now.from, flying: now.state === "flying", over: now.over, says: fleetLine(world, one, date) }; });
 // Everything of his on its way or waiting to go, the soonest first: [{ id, name, place, state, said, share, date }].

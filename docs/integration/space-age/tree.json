@@ -582,7 +582,7 @@
   "needs": [
    "Deep Probes"
   ],
-  "gives": "The map of the near stars opens: forty real ones, and what goes round them.",
+  "gives": "You see how good every star's worlds are for people, building, ships and energy, before any ship goes there.",
   "moves": "map"
  },
  {

@@ -15,8 +15,9 @@ import { hisWorlds } from "../../runtime/space/age/starMap.js";
 import { placeOf, whereSaid } from "../../runtime/space/age/roads.js";
 import { GoYourself, WhereYouAre } from "./Him.jsx";
 import { BeginsWar, landsFor, OverCountry, TurnedOnHim } from "./OverCountry.jsx";
-import { daySaid, moneySaid, spanSaid } from "./spaceView.js";
-import { flightOf, useRoad, whereFleet } from "./theirWay.js";
+import { daySaid, doingSaid, moneySaid, spanSaid } from "./spaceView.js";
+import { SeeWay } from "./SeeWay.jsx";
+import { flightOf, whereFleet } from "./theirWay.js";
 import { ShipPicture } from "./ships/ShipPicture.jsx";
 import "./fleets.css";
 
@@ -43,7 +44,7 @@ export function FleetsCard({ world, player, when, said, at, go, map, onTree }) {
       <small>Your fleets</small>
       {fleets.map((fleet) => { const now = fleetAt(world, fleet.id, date), on = open === fleet.id; return <div key={fleet.id} className="oh-fleet" data-open={on ? "" : undefined}>
         <button type="button" className="oh-space-trip" aria-expanded={on} onClick={() => onOpen(on ? "" : fleet.id)}><span><Dot colour={fleet.colour} /><span data-no-translate="">{fleet.name}</span></span><em>{shipsSaid(fleet.ships)}</em><em>{fleetSaid(world, fleet, date)}{now.state === "loading" && now.left > date ? <>, leaves on <span data-no-translate="">{daySaid(now.left)}</span></> : now.due ? <>, there on <span data-no-translate="">{daySaid(now.due)}</span></> : null}</em>{now.state === "flying" && <i aria-hidden="true"><b style={{ width: `${Math.round(now.part * 100)}%` }} /></i>}</button>
-        {on && <Fleet key={fleet.id} fleet={fleet} world={world} player={player} when={when} said={said} fleets={fleets} map={map} />}
+        {on && <Fleet key={fleet.id} fleet={fleet} world={world} player={player} when={when} said={said} fleets={fleets} map={map} onGone={() => onOpen(fleet.id)} />}
       </div>; })}
     </article>}
     {said.error && <p role="alert" className="oh-space-no">{said.error}</p>}
@@ -81,11 +82,13 @@ function Yard({ world, player, when, said, fleets, onTree }) {
 }
 
 // --- One fleet ------------------------------------------------------------------------------------------------------------------------------------
-function Fleet({ fleet, world, player, when, said, fleets, map }) {
+function Fleet({ fleet, world, player, when, said, fleets, map, onGone }) {
   const { date } = when, now = fleetAt(world, fleet.id, date), [form, setForm] = useState(null), [more, setMore] = useState(false);
+  // (Told to go, the map goes with it: to the road it is on, or where it is already.)
+  const its = `${now.state}:${now.from}:${now.to}`, was = useRef(its); useEffect(() => { if (was.current !== its) { was.current = its; onGone(); } }, [its, onGone]);
   const month = monthOfAge(world, date).filter((row) => row.fleet === fleet.id), made = month.filter((row) => row.amount > 0).reduce((sum, row) => sum + row.amount, 0), kept = month.filter((row) => row.amount < 0).reduce((sum, row) => sum - row.amount, 0), lead = runnerSaid(world, fleet.lead), joining = (fleet.joining || []).reduce((sum, one) => sum + howMany(one.ships), 0);
   return <div className="oh-fleet-in">
-    <div className="oh-space-line"><span>Its order</span><b>{orderSaid(world, fleet.order)}</b></div>
+    <div className="oh-space-line"><span>Its order</span><b>{doingSaid(world, fleet, date)}</b></div>
     {fleet.order?.do === "guard" && now.over && againstHim(world, now.over) && <TurnedOnHim country={now.over} />}
     {now.state === "loading" && now.left > date && <div className="oh-space-line"><span>Leaves on</span><b data-no-translate="">{daySaid(now.left)}</b></div>}
     {fleet.trips > 0 && <div className="oh-space-line"><span>There and back</span><b>{fleet.trips === 1 ? "Once" : `${number(fleet.trips)} times`}</b></div>}
@@ -106,7 +109,6 @@ function Order({ fleet, world, player, when, said, form, setForm, map }) {
   const name = (key) => (key === "earth" ? "The Earth" : colonies.some((one) => one.id === key) ? `${whereSaid(world, key)}, ${placeName(placeOf(world, key)) || "far away"}` : capital(whereSaid(world, key)));
   // (One that would begin a war is tried as if he had said so, for what to show him; it is given only by the press that says it.)
   const asked = kind && (form.to || !kind.to) ? withOrder(world, player, fleet.id, form, when) : null, begins = Boolean(asked?.begins), tried = begins ? withOrder(world, player, fleet.id, { ...form, war: true }, when) : asked, next = tried && !tried.problem ? fleetAt(tried.world, fleet.id, date) : null, trade = tried && !tried.problem && form.do === "trade" ? monthOfAge(tried.world, date).find((row) => row.fleet === fleet.id && row.amount > 0) : null;
-  useRoad(map, next ? flightOf(tried.world, fleet.id, date) : null);
   return <div className="oh-fleet-order">
     <div className="oh-fleet-dos">{Object.entries(ORDERS).map(([key, one]) => { const lacks = one.needs && !fleet.ships[one.needs], after = !lacks && one.tech && !knows(world, one.tech, date); return <button type="button" key={key} disabled={lacks || after} aria-pressed={form.do === key} onClick={() => { setSure(false); setForm({ do: key, from: "earth", to: "" }); }}><b>{one.label}</b>{lacks ? <span>No {SHIPS[one.needs].label} in it</span> : after ? <span>Needs {one.tech}</span> : null}</button>; })}</div>
     {kind?.round && <label className="oh-space-line"><span>From</span><select value={form.from} onChange={(event) => setForm({ ...form, from: event.target.value })}>{ends.map((key) => <option key={key} value={key}>{name(key)}</option>)}</select></label>}
@@ -115,6 +117,7 @@ function Order({ fleet, world, player, when, said, form, setForm, map }) {
     {form.do === "trade" && trading.length < 2 && <p className="oh-space-under">There is nobody of yours out there to trade with yet: a base on the Moon will do.</p>}
     {next?.state === "loading" && next.left > date && <div className="oh-space-line"><span>Leaves on</span><b data-no-translate="">{daySaid(next.left)}</b></div>}
     {next && <div className="oh-space-line"><span>{next.over ? "Over it" : `At ${whereSaid(world, next.next || next.to)}`}</span><b data-no-translate="">{next.due ? daySaid(next.due) : "Today"}</b></div>}
+    <SeeWay map={map} plan={next ? flightOf(tried.world, fleet.id, date) : null} />
     {next && kind.to === "country" && <OverCountry tried={tried.world} fleet={fleet} order={form} date={date} player={player} begins={begins} />}
     {trade && <div className="oh-space-line"><span>There and back takes</span><b>{spanSaid(fleetsOf(tried.world).find((one) => one.id === fleet.id).round)}</b></div>}
     {form.do === "carry" && next && <div className="oh-space-line"><span>Takes each time</span><b>{number(fleet.ships.ark * settlersEach(world, date))} people</b></div>}

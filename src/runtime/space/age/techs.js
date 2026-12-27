@@ -64,7 +64,7 @@ export const TREE = Object.freeze([
   tech("Industry", 9, "Star Harvest", ["World Factories", "Warp Two"], "Fuel and metal taken straight from a star: a colony round it makes twice as much.", "money"),
   tech("Stars", 1, "Great Telescope", [], "The nearest stars, and which of them have planets.", "see"),
   tech("Stars", 2, "Deep Probes", ["Great Telescope", "Ion Engine"], "A craft finds everything there is to find at a place in one journey.", "finds"),
-  tech("Stars", 3, "Star Map", ["Deep Probes"], "The map of the near stars opens: forty real ones, and what goes round them.", "map", true),
+  tech("Stars", 3, "Star Map", ["Deep Probes"], "You see how good every star's worlds are for people, building, ships and energy, before any ship goes there.", "map", true),
   tech("Stars", 4, "Far Laboratories", ["Star Map", "Domes"], "A laboratory off the Earth makes this tree go 10% faster, each, up to ten of them.", "research"),
   tech("Stars", 5, "Particle Ring", ["Far Laboratories", "Asteroid Mines"], "A ring round the Moon that breaks matter open: Industry and Engines go a quarter faster.", "research"),
   tech("Stars", 6, "Bending Space", ["Particle Ring", "Sun Power"], "Space itself can be bent. Without it there is no warp and no wormhole.", "opens"),
