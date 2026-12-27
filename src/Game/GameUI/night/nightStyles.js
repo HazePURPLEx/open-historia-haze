@@ -81,7 +81,8 @@ export const NIGHT_CSS = `
 .oh-night-under{display:flex;flex-wrap:wrap;gap:8px;align-items:center}.oh-night .oh-night-under button{min-height:34px;font-size:15px;background:none;border-color:var(--line);border-radius:99px}.oh-night-under .oh-night-tags{margin:0 0 0 auto;justify-content:flex-end}
 .oh-night-side .oh-night-meter{margin:0}.oh-night-side>.oh-night-pair{grid-template-columns:repeat(auto-fit,minmax(120px,1fr));gap:6px 16px}.oh-night-side>.oh-night-pair .bar{height:14px}
 .oh-night-tall{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:8px 16px}.oh-night .oh-night-tall canvas{margin-top:2px}.oh-night-tall .oh-night-pair{margin-top:4px;font-size:14px}.oh-night-tall .oh-night-meter .bar{height:8px;margin-top:0}
-.oh-night-names{display:flex;flex-wrap:wrap;gap:5px}.oh-night .oh-night-names button{min-height:28px;font-size:14px;padding:0 10px;border-radius:99px}.oh-night-edge .oh-night-names button{min-height:38px}
+/* (The two drawn bars stand level, with names to press over one of them too.) */
+.oh-night-tall:has(.oh-night-names) .oh-night-head{min-height:30px;align-items:center}.oh-night-names{display:flex;flex-wrap:wrap;gap:5px}.oh-night .oh-night-names button{min-height:28px;font-size:14px;padding:0 10px;border-radius:99px}.oh-night-edge .oh-night-names button{min-height:38px}
 .oh-night-tabs{display:flex;gap:6px}.oh-night .oh-night-tabs button{flex:1;min-height:36px;padding:0 6px}
 .oh-night-panel{background:var(--pan);border-radius:14px;padding:8px 14px 10px;min-height:200px}
 .oh-night-panel h2{margin:0 0 6px;font:italic 400 20px/1.2 Georgia,serif}.oh-night-panel section{margin:0 0 16px}.oh-night-panel section:last-child{margin-bottom:0}.oh-night-panel section>p{margin:0 0 6px;color:var(--mu);font-size:14px}
@@ -93,6 +94,8 @@ export const NIGHT_CSS = `
 .oh-night-powers{display:grid;grid-template-columns:1fr 1fr;gap:6px 28px}.oh-night-power{display:flex;align-items:center;justify-content:space-between;gap:10px;min-height:36px}.oh-night-power small{display:block;font-size:13px;color:#ffb39a}
 .oh-night select{font:inherit;font-size:14px;color:var(--tx);background:var(--deep);border:1px solid var(--line);border-radius:8px;min-height:34px;padding:0 8px;width:132px;cursor:pointer}.oh-night select:focus-visible{outline:2px solid var(--cr);outline-offset:2px}
 .oh-night button.oh-night-switch{width:46px;min-height:26px;border-radius:99px;padding:0 3px;border-color:var(--line);display:flex;align-items:center;flex:none}.oh-night-switch i{width:18px;height:18px;border-radius:50%;background:var(--mu);transition:transform .2s}.oh-night button.oh-night-switch[aria-checked="true"]{background:var(--hot)}.oh-night-switch[aria-checked="true"] i{background:#fff;transform:translateX(20px)}
+/* (With several women there her name is on a button, and one that is too long for the row goes on to a second line in it.) */
+.oh-night .oh-night-foot.named button:not(.oh-night-go){white-space:normal;line-height:1.15;flex:0 1 auto;min-width:0}.oh-night .oh-night-foot.named button.oh-night-go{flex:1 0 auto}
 /* Nothing scrolls but the story, and a tab that is longer than its place. (A very low window scrolls as a page does.) */
 @media(min-width:861px) and (min-height:640px){.oh-night-screen{display:flex;flex-direction:column;overflow:hidden}.oh-night-screen .oh-night-hero{flex:none;margin:0;height:clamp(150px,29vh,500px)}.oh-night-two{flex:1;min-height:0;grid-template-rows:minmax(0,1fr)}
 .oh-night-told>.oh-night-chat{flex:1 1 0;height:auto;min-height:90px}.oh-night-side>.oh-night-panel{flex:1 1 0;min-height:0;overflow-y:auto;scrollbar-width:thin}}
