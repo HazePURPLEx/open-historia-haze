@@ -255,8 +255,17 @@ export const isSimulationBusy = () => activeSimulations > 0
 // it writes (runtime/turnCommit.js).
 export const TURN_RUNNING_NOTE = "A turn is running. This can be changed once it ends.";
 
-export const assertNoTurnRunning = () => {
+// What waits while he has stopped the Earth and works in space (runtime/space/age/earthWaits.js), as a line for each kind of thing: "" while it goes
+// round. gameplayLazy.js supplies it, so that this file stays a leaf.
+let earthWaits = () => "";
+export const setEarthWaits = (say) => { earthWaits = typeof say === "function" ? say : () => ""; };
+export const earthWaitsFor = (kind = "order") => earthWaits(kind) || "";
+
+// `kind`: which line says it waits for the Earth ("order", "date"); "space" for what doesn't: his own things up there, and taking something back.
+export const assertNoTurnRunning = ({ kind = "order" } = {}) => {
   if (isSimulationBusy()) throw new Error(TURN_RUNNING_NOTE);
+  const waits = kind === "space" ? "" : earthWaitsFor(kind);
+  if (waits) throw new Error(waits);
 };
 
 export const isChatGenerationLikely = () => chatGenerationInFlight;

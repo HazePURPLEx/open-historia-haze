@@ -7,6 +7,7 @@ import { filedFateLabel } from "../../../runtime/filedEvents.js";
 import { buildActionDisplayText } from "../../../runtime/gameState.js";
 import { uiString } from "../../../runtime/translator.js";
 import { ORDER_MAX_CHARS } from "../../../multiplayer/game/messages.js";
+import { EarthWaits } from "../../Space/EarthWaits.jsx";
 import { TURN_RUNNING_NOTE } from "../../AI/simulationStatus.js";
 import { onWantedPlan, takeDraft } from "./plan.js";
 import { ActionEditor, AiFailureNote, StandingGoal, aiFailureIncident } from "../actions.jsx";
@@ -42,6 +43,7 @@ export function ActionsPage(panel) {
   return <div className="oh-plan-parts oh-acts">
     <section className="ohc-card" aria-label="On your next skip">
       <small>On your next skip</small>
+      <EarthWaits kind="actions" />
       {orders.length === 0 ? <p>Nothing yet. Write what you do, and it happens on the next time skip.</p>
         : <ol>{orders.map((row, at) => <Order key={row.order.id || row.index} row={row} at={at} refusal={refused[row.order.id] ?? null} shared={sharedGame} onEdit={(fields) => handleEdit(row.order.id, fields)} onRemove={() => void handleDelete(row.index)} />)}</ol>}
       <textarea ref={inputRef} rows={3} aria-label="Your action" className="actions-composer" placeholder={isTouch ? "Enter your action…" : "Enter your action…  (Shift+Enter for a new line)"} maxLength={sharedGame ? ORDER_MAX_CHARS : undefined}

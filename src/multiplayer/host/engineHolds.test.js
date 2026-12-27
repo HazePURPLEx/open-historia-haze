@@ -72,10 +72,10 @@ test("a round never writes the players' boards lent: the skip lends them at its 
   assert.doesNotMatch(engine, /lendBoards|returnBoards|seatBoards\.js"/, "the engine writes no lending");
   assert.doesNotMatch(resolve, /mutateWorldState/);
   const jump = gameplay.slice(gameplay.indexOf("export const simulateTimelineJump = async"));
-  assert.match(jump, /^[\s\S]{0,2500}?const bundle = withBoardsLent\(await readGameStateBundle\(\{ force: true \}\)\);/, "lent at the skip's read, in its own copy");
+  assert.match(jump, /^[\s\S]{0,2500}?const read = withBoardsLent\(await readGameStateBundle\(\{ force: true \}\)\);/, "lent at the skip's read, in its own copy");
   const apply = gameplay.slice(gameplay.indexOf("const applySimulationResult = async"), gameplay.indexOf("const readSeenGameStateBundle = async"));
   const home = apply.indexOf("nextWorld = withBoardsHome(nextWorld, { before: baseWorld, game: baseGame });");
-  const snapshot = apply.indexOf("world: withBoardsHome(baseWorld, { before: baseWorld, game: baseGame }),");
+  const snapshot = apply.indexOf("world: away ? away.world : withBoardsHome(baseWorld, { before: baseWorld, game: baseGame }),");
   const commit = apply.indexOf("await writeCanonicalTurnState({");
   assert.ok(home > -1 && snapshot > home && commit > snapshot, "home before the restore point and the commit are written");
   // And every service's own board passes, the host's alone no more.

@@ -16,7 +16,9 @@ const NO_ROWS = byTheDay([]);
 //   each(day, world)    told each day it stops at, for whoever needs it as it stood then (skies.js)
 //   wallet, near        what he holds as the days go by (money.js), and near(world, day) → { in, out } in pence for what of his space is not the age's
 // Research moves only for the days he has paid for (`paid`, parts.js): `unpaid` on the record is the day since when he couldn't.
-export const settleAge = (world, player, from, to, each = null, wallet = walletOf(world, player), near = null) => {
+export const settleAge = (...of) => { const days = ageDays(...of); let at = days.next(); while (!at.done) at = days.next(); return at.value; };
+// The same, a stretch of days at a time, for whoever lets the page breathe between them (stopped.js).
+export const ageDays = function* (world, player, from, to, each = null, wallet = walletOf(world, player), near = null) {
   const none = { world, money: { in: 0, out: 0 }, happened: [] };
   if (!isGameDate(from) || !isGameDate(to)) return none;
   // (A base of his alone is enough: what is told of it begins the record. And never the same day twice.)
@@ -39,6 +41,7 @@ export const settleAge = (world, player, from, to, each = null, wallet = walletO
     at = day;
     parts.forEach((part, n) => part.after?.(next, day, kept[n]));
     each?.(day, next);
+    yield day;
   }
   return { world: withAge(next, () => ({ on: to, pence: all.over, unpaid: still })), money: { in: all.in / 100, out: all.out / 100 }, happened };
 };

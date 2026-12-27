@@ -18,7 +18,13 @@
 import { inSharedGame, requestFromHost } from "../../multiplayer/client/sharedGameBridge.js";
 import { RATINGS_ASKED_MOST } from "../../multiplayer/game/messages.js";
 import { readGameData, readWorldStateView } from "../../runtime/gameState.js";
+import { getRuntimeValue } from "../../runtime/runtimeStore.js";
 import { sharedStatSheetClaim } from "../../runtime/sharedStatSheetClaim.js";
+import { EARTH_WAITS, isEarthStopped } from "../../runtime/space/age/earthWaits.js";
+import { setEarthWaits } from "./simulationStatus.js";
+
+// (What waits while he has stopped the Earth: simulationStatus.js reads no game itself.)
+setEarthWaits((kind) => (isEarthStopped(getRuntimeValue("world")) ? EARTH_WAITS[kind] : ""));
 
 let modulePromise = null;
 
@@ -86,6 +92,12 @@ export const generateScenarioPrehistory = async (...args) => (await gameplay()).
 
 // --- Rollback ---------------------------------------------------------------
 export const rollBackToSnapshot = hostOnly(async (...args) => (await gameplay()).rollBackToSnapshot(...args));
+// The Earth stopped while he works in space (spaceSkip.js, runtime/space/age/stopped.js), and one press back to the day he left.
+const spaceSkips = () => import("./spaceSkip.js");
+export const stopTheEarth = hostOnly(async (...args) => (await spaceSkips()).stopTheEarth(...args));
+export const skipInSpace = hostOnly(async (...args) => (await spaceSkips()).skipInSpace(...args));
+export const startTheEarth = hostOnly(async (...args) => (await spaceSkips()).startTheEarth(...args));
+export const backToTheDayYouLeft = hostOnly(async (...args) => (await spaceSkips()).backToTheDayYouLeft(...args));
 // Intervene: stop the last turn after the events revealed so far (intervene.js).
 export const canInterveneInLastTurn = async (...args) => (await gameplay()).canInterveneInLastTurn(...args);
 export const interveneAfterEvent = hostOnly(async (...args) => (await gameplay()).interveneAfterEvent(...args));

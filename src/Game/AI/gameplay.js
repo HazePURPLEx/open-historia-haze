@@ -328,6 +328,10 @@ import { settleSpace } from "../../runtime/space/program.js";
 import { withSpacePosts } from "../../runtime/space/age/posts.js";
 import { spaceLine } from "../../runtime/space/age/spaceLine.js";
 import { toldToFight } from "../../runtime/space/age/aloft.js";
+import { AWAY } from "../../runtime/space/age/dials.js";
+import { awayPage, beatsAtHome, homecomingBlock, readyForHome, withHome } from "../../runtime/space/age/homecoming.js";
+import { EARTH_WAITS, hearsHim, isEarthStopped } from "../../runtime/space/age/earthWaits.js";
+import { stoppedOf } from "../../runtime/space/age/stopped.js";
 import { splitNetLines } from "../../runtime/net/byChat.js";
 import { skipNetBlock } from "../../runtime/net/forAi.js";
 import { withNetOrders } from "../../runtime/net/kept.js";
@@ -770,7 +774,7 @@ import { REPAIR_STOP_TIME_BUDGET, runBoundedRepairCall } from "./repairCall.js";
 import { isDebugLogVerbose, logDebugEvent } from "../../runtime/debugLog.js";
 import { isFallbackListConfigured } from "./providerConfig.js";
 import { assertCampaignUnchanged, campaignChanged } from "../../runtime/campaignGuard.js";
-import { HELD_TURN_STALE_NOTE, heldTurnOutdated, mergeActionsAtCommit, restorePointProblem, restorePointsFor, storedActionsForMerge } from "../../runtime/turnCommit.js";
+import { HELD_TURN_STALE_NOTE, heldTurnOutdated, mergeActionsAtCommit, restorePointProblem, restorePointsFor, storedActionsForMerge, theDayHeLeft } from "../../runtime/turnCommit.js";
 import { restoredAlone } from "../../runtime/seatsLeftBehind.js";
 import { subscribeToLibraryState, getLibraryState, readGameParkedTurn, removeGameParkedTurn, writeGameParkedTurn } from "../../runtime/library.js";
 import { getActiveFeatures, getActivePlayerFocus, getActiveWorldDirection, idleDiplomacyChancePerMinute, isActiveFeatureEnabled, warsPlayOut } from "../../runtime/gameFeatures.js";
@@ -902,6 +906,7 @@ import {
   NO_RESPONSE_BODY_NOTE,
   RESPONSE_CUT_SHORT_REMARK,
   assertNoTurnRunning,
+  earthWaitsFor,
   attemptHeldTurn,
   beginSimulation,
   discardHeldTurns,
@@ -3341,6 +3346,12 @@ An army may take a region in this period wherever what has led up to it makes th
 // [Who Spies on the Player], or with several people playing [Who Spies on the
 // Players], one line each (spiesOnPlayers.js whoSpiesBlock).
 
+// The world and the game a skip's records are read from: those stored. (Coming home from space, those of the years worked out: segmentVariables `cameHome`.)
+const jumpRecordsOf = (variables) => {
+  if (variables?.cameHome) return [variables.cameHome.world, variables.cameHome.game];
+  return Promise.all([readWorldState({ force: false }), readGameData()]);
+};
+
 // ---- A time skip's standing rules ---------------------------------------------
 // Everything a skip is told about how its answer is recorded that no turn of a
 // campaign changes: the levers, what a folded skip's events carry, the war and
@@ -3367,7 +3378,7 @@ const buildJumpStaticRules = async (variables = {}) => {
   let world = {};
   let game = {};
   try {
-    const [rawWorld, rawGame] = await Promise.all([readWorldState({ force: false }), readGameData()]);
+    const [rawWorld, rawGame] = await jumpRecordsOf(variables);
     world = normalizeWorldState(rawWorld);
     game = rawGame || {};
   } catch {
@@ -3577,7 +3588,7 @@ const buildJumpLiveState = async ({ variables = {}, lookups = null, reminders = 
   let world = {};
   let game = {};
   try {
-    const [rawWorld, rawGame] = await Promise.all([readWorldState({ force: false }), readGameData()]);
+    const [rawWorld, rawGame] = await jumpRecordsOf(variables);
     world = normalizeWorldState(rawWorld);
     game = rawGame || {};
   } catch {
@@ -3655,6 +3666,8 @@ const buildJumpLiveState = async ({ variables = {}, lookups = null, reminders = 
     if (variables.sinceContext) blocks.push(variables.sinceContext);
     // An office of his (runtime/hisOffice.js), and his country where nobody leads it.
     if (variables.officeContext) blocks.push(variables.officeContext);
+    // The years he was away in space, on coming home (runtime/space/age/homecoming.js): on no other skip.
+    if (variables.homeContext) blocks.push(variables.homeContext);
   }
   if (keepsVentures(world) && !amendRetry) {
     const from = normalizeString(variables?.periodFrom) || normalizeString(variables?.date) || normalizeString(game?.gameDate);
@@ -6008,6 +6021,8 @@ const heldTurnIsStale = async (baseGame) => {
   }
   return heldTurnOutdated(game, baseGame);
 };
+// (Coming home from space, the skip goes on from the day he left: the game it was read on is the one stored.)
+const storedGameOf = (applyArgs) => applyArgs?.result?.away?.game ?? applyArgs?.baseGame;
 
 // Finish a held turn by re-running ONLY the board call. The events are not
 // regenerated — they are already valid, and on a slow model they may have cost
@@ -6017,7 +6032,7 @@ export const retryPendingProjectsJump = async ({ signal } = {}) => {
   const heldProjectsJump = getHeldTurn(HELD_TURN.board);
   if (!heldProjectsJump) throw new Error("There is no turn waiting on the Projects board.");
   const { applyArgs } = heldProjectsJump;
-  if (await heldTurnIsStale(applyArgs.baseGame)) {
+  if (await heldTurnIsStale(storedGameOf(applyArgs))) {
     discardPendingProjectsJump();
     throw new Error(HELD_TURN_STALE_NOTE);
   }
@@ -6176,7 +6191,7 @@ export const loadParkedTurn = async () => {
   }
   const parked = getParkedTurn();
   if (!parked) return null;
-  const stale = await heldTurnIsStale(parked.applyArgs.baseGame);
+  const stale = await heldTurnIsStale(storedGameOf(parked.applyArgs));
   // The answer is about this campaign only while it is the one open.
   if (!stillCampaign(campaignId)) return null;
   if (stale) {
@@ -6211,7 +6226,7 @@ export const applyParkedTurn = async ({ signal } = {}) => {
   const parked = getParkedTurn();
   if (!parked) return null;
   const { applyArgs } = parked;
-  if (await heldTurnIsStale(applyArgs.baseGame)) {
+  if (await heldTurnIsStale(storedGameOf(applyArgs))) {
     if (getParkedTurn() === parked) discardParkedTurn();
     await forgetStoredParkedTurn(applyArgs.campaignId);
     logDebugEvent("turn", "The kept skip was discarded: its campaign moved on after the skip began.");
@@ -6234,7 +6249,7 @@ export const applyParkedTurn = async ({ signal } = {}) => {
       await forgetStoredParkedTurn(applyArgs.campaignId);
     } else if (error?.campaignSwitched) {
       parkFinishedTurn(parked);
-    } else if (await heldTurnIsStale(applyArgs.baseGame)) {
+    } else if (await heldTurnIsStale(storedGameOf(applyArgs))) {
       // A step past the commit stopped (on the Cancel, or failed): the turn is
       // written, and its stored copy goes.
       await forgetStoredParkedTurn(applyArgs.campaignId);
@@ -6559,7 +6574,7 @@ const mergePolityCatalog = (countryCatalog, world) => {
 // a shared game began, or the other way round, is refused by the same check:
 // an idle pulse begun before the host shared its game wrote into the shared
 // view, where the write was dropped (the two-browser run's one-door check).
-const activeCampaignId = () => {
+export const activeCampaignId = () => {
   try {
     const id = String(getLibraryState()?.activeGameId ?? "").trim();
     return id && inSharedGame() ? `shared:${id}` : id;
@@ -6730,7 +6745,7 @@ const rehydratePendingBatches = () => {
 };
 
 export const pollPendingBatches = async () => {
-  if (pendingBatches.size === 0 || isSimulationBusy()) return;
+  if (pendingBatches.size === 0 || isSimulationBusy() || earthWaitsFor()) return;
   for (const [customId, entry] of [...pendingBatches]) {
     // A batch waits, unretrieved, while a campaign other than the one that
     // submitted it is open: its applier writes through the open campaign's
@@ -9388,7 +9403,9 @@ const readFlagsForRename = () => readJson(JSON_URLS.flags, { force: true }).catc
 // `flags` is flags.json as it stood before the turn, kept only when the turn
 // rewrote it (a rename moves a flag to the new name): flags can be large, and
 // no other part of a turn touches them.
-const captureRollbackSnapshot = async ({ campaignId = "", round, fromDate, toDate, game, world, events, actions, chat, colors, intercepts = null, flags = null, turn = null }) => {
+// `left`: the day he stopped the Earth (runtime/space/age/stopped.js), kept beside
+// the turns' own, outside their count and size, till he stops it again.
+export const captureRollbackSnapshot = async ({ campaignId = "", round, fromDate, toDate, game, world, events, actions, chat, colors, intercepts = null, flags = null, turn = null, left = false }) => {
   try {
     // Read shared and written without the defensive copies: the older restore
     // points only move along in a new array, never change (see
@@ -9402,8 +9419,10 @@ const captureRollbackSnapshot = async ({ campaignId = "", round, fromDate, toDat
       prior = [];
     }
     const list = restorePointsFor(Array.isArray(prior) ? prior : [], { round });
+    const dayLeft = left ? null : theDayHeLeft(prior, { round });
     const snapshot = {
-      id: `snap-${round}-${Date.now()}`,
+      id: `${left ? "left" : "snap"}-${round}-${Date.now()}`,
+      ...(left ? { left: true } : {}),
       ...(campaignId ? { campaignId } : {}),
       round,
       fromDate,
@@ -9426,7 +9445,7 @@ const captureRollbackSnapshot = async ({ campaignId = "", round, fromDate, toDat
     snapshot.bytes = JSON.stringify(snapshot).length;
     // The read and the copies above took a moment: the list is this campaign's.
     assertCampaignUnchanged(campaignId, activeCampaignId(), "restore point");
-    await writeJson(JSON_URLS.snapshots, restorePointsWithin([snapshot, ...list]), {
+    await writeJson(JSON_URLS.snapshots, left ? [...list, snapshot] : [...restorePointsWithin([snapshot, ...list]), ...(dayLeft ? [dayLeft] : [])], {
       cacheClone: false,
       cloneResult: false,
       echo: false,
@@ -9480,15 +9499,21 @@ export const loadRollbackSnapshots = async () => {
 // turn in between that saved none would otherwise be taken back with it, and a
 // restore point filed into the wrong save would write another campaign over
 // this one.
-export const rollBackToSnapshot = async (index = 0, {expectedSnapshotId}={}) => {
+//
+// `left`: to the day he stopped the Earth instead, whatever came since.
+export const rollBackToSnapshot = async (index = 0, {expectedSnapshotId, left = false}={}) => {
   beginSimulation();
   try {
     const campaignId = activeCampaignId();
     const game = await readJson(JSON_URLS.game, { force: true });
-    const snapshots = restorePointsFor(await loadRollbackSnapshots(), { round: game?.round || 1 });
-    const snap = snapshots[index];
+    const saved = await loadRollbackSnapshots(), dayLeft = theDayHeLeft(saved, { round: game?.round || 1 });
+    const snapshots = restorePointsFor(saved, { round: game?.round || 1 });
+    const snap = left ? dayLeft : snapshots[index];
     if (!snap || (expectedSnapshotId!==undefined && snap.id!==expectedSnapshotId)) return null;
-    const problem = restorePointProblem(snapshots, { round: game?.round || 1, campaignId, index, game });
+    const problem = left ? restorePointProblem([snap], { campaignId, game }) : restorePointProblem(snapshots, { round: game?.round || 1, campaignId, index, game });
+    // The turns taken back with it, newest first, and those left to undo after.
+    const undone = left ? snapshots.filter((entry) => entry.round >= snap.round) : snapshots.slice(0, index + 1);
+    const older = snapshots.filter((entry) => !undone.includes(entry));
     if (problem) throw new Error(problem);
     // A copy of the one restore point: what it restores becomes live state.
     const s = cloneValue(snap.state ?? {}) ?? {};
@@ -9533,7 +9558,7 @@ export const rollBackToSnapshot = async (index = 0, {expectedSnapshotId}={}) => 
     // turn from this restore point to the newest is undone, and only a turn
     // that renamed kept its flags, so the oldest of those is the one to restore:
     // undoing two turns at once whose older one renamed still puts it back.
-    const undoneFlags = snapshots.slice(0, index + 1)
+    const undoneFlags = undone
       .map((entry) => entry?.state?.flags)
       .filter((flags) => flags && typeof flags === "object" && !Array.isArray(flags))
       .at(-1);
@@ -9559,14 +9584,14 @@ export const rollBackToSnapshot = async (index = 0, {expectedSnapshotId}={}) => 
     // Whatever was left of the undone turn's reveal went with it; the turn now
     // newest was seen before the one after it was made.
     unseenEvents.clear();
-    await writeJson(JSON_URLS.snapshots, snapshots.slice(index + 1), { cacheClone: false, cloneResult: false, echo: false });
+    await writeJson(JSON_URLS.snapshots, [...older, ...(!left && dayLeft && dayLeft.round <= snap.round ? [dayLeft] : [])], { cacheClone: false, cloneResult: false, echo: false });
     const bundle = await readGameStateBundle({ force: true });
     // A rollback is the one event that legitimately moves the clock BACKWARDS.
     // The timeline's poll refuses any read older than what it already shows, so
     // without this announcement it discarded every read of the restored state
     // and the panel stayed pinned on the undone turn until the app restarted.
     if (typeof window !== "undefined") window.dispatchEvent(new Event("oh:rolled-back"));
-    return { bundle, round: snap.round, remaining: snapshots.length - (index + 1) };
+    return { bundle, round: snap.round, remaining: older.length };
   } finally {
     endSimulation();
   }
@@ -9916,6 +9941,9 @@ const applySimulationResult = async ({
   result,
 }) => {
   replay?.rewind();
+  // Coming home from space (runtime/space/age/homecoming.js): the days on Earth have been worked out, so what goes by them has been too, and
+  // nothing goes against him for having been away.
+  const away = result.away ?? null;
   const activeBaseActions = playerActionsFor(normalizeActions(baseActions),baseGame,baseWorld);
   assertActorActionReferences(normalizeActions(baseActions),result.events,baseGame,baseWorld);
   // Only a jump keeps one: a resolved interactive event comes through here too, and it is
@@ -10333,7 +10361,7 @@ const applySimulationResult = async ({
   // (A phase of its own, and then back to whatever this was a part of.)
   const phaseBeforeWar = phases?.current ?? "";
   phases?.enter("recordingWar");
-  const turnFronts = await applyTurnFronts({
+  const turnFronts = away ? null : await applyTurnFronts({
     baseGame,
     baseWorld,
     campaignId,
@@ -11406,7 +11434,7 @@ const applySimulationResult = async ({
     // His own stats the game moves by itself over the period (runtime/person.js settlePersonDrift): stress easing,
     // suspicion fading, bills unpaid weighing on him; before the period's own lines move them further.
     if (keepsPerson(worldWithImpacts)) {
-      const drifted = settlePersonDrift(worldWithImpacts, { from: normalizeString(baseGame.gameDate), to: normalizeString(nextGame.gameDate), unpaid: Number(settled.unpaid) > 0 ? settled.unpaid / (settled.unpaid + settled.upkeep + (settled.regular || 0) + (settled.mortgages || 0)) : 0 });
+      const drifted = settlePersonDrift(worldWithImpacts, { from: normalizeString(baseGame.gameDate), to: normalizeString(nextGame.gameDate), unpaid: !away && Number(settled.unpaid) > 0 ? settled.unpaid / (settled.unpaid + settled.upkeep + (settled.regular || 0) + (settled.mortgages || 0)) : 0 });
       worldWithImpacts = drifted.world;
       if (drifted.notes.length) logDebugEvent("turn", `His stats drifted: ${drifted.notes.join("; ")}.`, undefined, { verbose: true });
     }
@@ -11567,7 +11595,8 @@ const applySimulationResult = async ({
   // delegated, moved by the game once for the period. Before the schedule, so an event it books is played this skip.
   {
     const player = normalizeString(nextGame.country) || normalizeString(baseGame.country);
-    const kept = settleCommitments(worldWithImpacts, normalizeString(baseGame.gameDate), normalizeString(nextGame.gameDate), { player, lines: skipLines });
+    // (What it holds for him waited as long as he was away.)
+    const kept = away ? { world: worldWithImpacts } : settleCommitments(worldWithImpacts, normalizeString(baseGame.gameDate), normalizeString(nextGame.gameDate), { player, lines: skipLines });
     if (kept.world !== worldWithImpacts) {
       recordEffectsApplied ||= kept.report.length > 0;
       worldWithImpacts = kept.world;
@@ -11593,7 +11622,8 @@ const applySimulationResult = async ({
   let scheduleAway = null;
   {
     const player = normalizeString(nextGame.country) || normalizeString(baseGame.country);
-    const days = settleSchedule(worldWithImpacts, normalizeString(baseGame.gameDate), normalizeString(nextGame.gameDate), {
+    // (Nor did he live a day of his week on Earth, away in space: only what the story says of the days to come is filed.)
+    const days = settleSchedule(worldWithImpacts, normalizeString(away ? nextGame.gameDate : baseGame.gameDate), normalizeString(nextGame.gameDate), {
       events: recordEvents, leader: leaderOf(worldWithImpacts, player), lines: skipLines, player,
     });
     recordEffectsApplied ||= Boolean(days.notes.length);
@@ -11625,7 +11655,7 @@ const applySimulationResult = async ({
       // On the days they do their books (runtime/businessDays.js), so however the time is skipped they come to the same: each in
       // its place among the country's own days, whose good times bring them customers (runtime/goodTimes.js).
       // (A war the story began is in the world by now, and its days are the country's too.)
-      const days = !result.loop ? null : daysBeside(baseWorld, { ...result.loop, beats: calendarBeats(), fired: nextGame.scriptedEventState, land: await warLandOf(baseWorld, baseGame, { may: wars.length > 0 }),
+      const days = !result.loop || away ? null : daysBeside(baseWorld, { ...result.loop, beats: calendarBeats(), fired: nextGame.scriptedEventState, land: await warLandOf(baseWorld, baseGame, { may: wars.length > 0 }),
         given: { ...result.loop.given, wars, leaders: leadersInEvents(baseWorld, recordEvents) } }, worldWithImpacts);
       const done = settleBusiness(worldWithImpacts, player, { from: normalizeString(baseGame.gameDate), to: stop, lines: skipLines, orders: hisOrders, days });
       recordEffectsApplied ||= done.managed.length > 0 || done.changed;
@@ -11657,7 +11687,7 @@ const applySimulationResult = async ({
   // His press (runtime/press.js): what fell in the period, as its story was told it, and an outlet that asks him.
   if (keepsDeals(worldWithImpacts) || skipLines.length) {
     const to = normalizeString(nextGame.gameDate);
-    const ran = settlePress(worldWithImpacts, to, { before: baseWorld, player: normalizeString(nextGame.country) || normalizeString(baseGame.country) });
+    const ran = away ? { world: worldWithImpacts, notes: [] } : settlePress(worldWithImpacts, to, { before: baseWorld, player: normalizeString(nextGame.country) || normalizeString(baseGame.country) });
     const told = applyPressOps(ran.world, readPressLines(skipLines.join("\n"), { tagged: false }), { date: to, skip: true });
     recordEffectsApplied ||= Boolean(told.changed);
     if (ran.notes.length || told.changed) worldWithImpacts = told.world;
@@ -11729,8 +11759,8 @@ const applySimulationResult = async ({
   // And what of it is on Rostra, from the accounts of what is his up there (runtime/space/age/posts.js): written by the game, by no request.
   if (isActiveFeatureEnabled("socialMedia")) worldWithImpacts = withSpacePosts(worldWithImpacts, { from: normalizeString(baseGame.gameDate), to: normalizeString(nextGame.gameDate), round: Number(nextGame.round) || 0 });
   // What he has on the Net over the same days (runtime/net/program.js): the break-ins that are done, each country's Notice, and those that
-  // caught him. A game with nothing on it is left as it is.
-  {
+  // caught him. A game with nothing on it is left as it is. (And as he left it, while he was away in space.)
+  if (!away) {
     const player = normalizeString(nextGame.country) || normalizeString(baseGame.country), from = normalizeString(baseGame.gameDate), to = normalizeString(nextGame.gameDate);
     const settled = settleNet(worldWithImpacts, player, from, to, { unseen: true });
     // And what those he uses brought him (runtime/net/works.js). What they do to a country goes with its own numbers, in the days further down.
@@ -11744,7 +11774,7 @@ const applySimulationResult = async ({
   const householdLetters = [];
   {
     // The standing arrangements' nights in the period, logged first (runtime/household.js settleArrangements).
-    const arranged = settleArrangements(worldWithImpacts.household, normalizeString(baseGame.gameDate), normalizeString(nextGame.gameDate), { skip: scheduleAway, apart: apartOn(worldWithImpacts) });
+    const arranged = away ? { nights: [] } : settleArrangements(worldWithImpacts.household, normalizeString(baseGame.gameDate), normalizeString(nextGame.gameDate), { skip: scheduleAway, apart: apartOn(worldWithImpacts) });
     if (arranged.nights.length) {
       worldWithImpacts = { ...worldWithImpacts, household: arranged.household };
       logDebugEvent("turn", `Household: ${arranged.nights.length} arranged night(s) logged.`, arranged.nights, { verbose: true });
@@ -11759,7 +11789,7 @@ const applySimulationResult = async ({
     // The period's texts count as word from the contacts they were with, so none of them is "gone quiet".
     if (worldWithImpacts.household && worldWithImpacts.phone) worldWithImpacts = { ...worldWithImpacts, household: withContactsTexted(worldWithImpacts.household, normalizePhone(worldWithImpacts.phone).threads) };
     // How devoted his cults' members are after it (runtime/threeForms.js settleCults), by his nights, gifts and words.
-    if (keepsPerson(worldWithImpacts)) {
+    if (!away && keepsPerson(worldWithImpacts)) {
       const cults = settleCults(worldWithImpacts, normalizeString(baseGame.gameDate), normalizeString(nextGame.gameDate));
       worldWithImpacts = cults.world;
       if (cults.notes.length) logDebugEvent("turn", `Cults: ${cults.notes.join("; ")}.`, undefined, { verbose: true });
@@ -11770,7 +11800,8 @@ const applySimulationResult = async ({
     }
     const before = normalizeHousehold(worldWithImpacts.household);
     // Each pregnancy and child lived through the period's days, the births in them (runtime/expecting.js). No request.
-    const lived = settleExpecting(worldWithImpacts, normalizeString(baseGame.gameDate), normalizeString(nextGame.gameDate));
+    // (Children were born on their day while he was away, whoever carried them: runtime/space/age/stopped.js.)
+    const lived = away ? { world: worldWithImpacts, births: [] } : settleExpecting(worldWithImpacts, normalizeString(baseGame.gameDate), normalizeString(nextGame.gameDate));
     worldWithImpacts = lived.world;
     const born = { household: normalizeHousehold(worldWithImpacts.household), births: lived.births };
     worldWithImpacts = withHouseholdStats(worldWithImpacts, normalizeString(nextGame.country) || normalizeString(baseGame.country));
@@ -11837,7 +11868,7 @@ const applySimulationResult = async ({
     const nativeOn = nativeEventsSwitchOn();
     if (nativeOn && !nativeWorld.nativeEvents) nativeWorld = activateNativeEvents(nativeWorld, { ...nextGame, gameDate: from }, nativeOptions);
     // The setting off: no new cards (the days pass unplanned; switched on again, planning starts from that day).
-    const native = nativeOn ? landNativeEvents(nativeWorld, nextGame, from, { ...nativeOptions, before: baseWorld }) : { world: nativeWorld, accepted: [] };
+    const native = nativeOn && !away ? landNativeEvents(nativeWorld, nextGame, from, { ...nativeOptions, before: baseWorld }) : { world: nativeWorld, accepted: [] };
     worldWithImpacts = native.world;
     if (native.refused) logDebugEvent("turn", `Native events: landing refused (${native.refused}).`, undefined, { verbose: true });
     else if (native.accepted.length) logDebugEvent("turn", `Native events: ${native.accepted.length} card(s) from ${from} to ${normalizeString(nextGame.gameDate)}.`, undefined, { verbose: true });
@@ -12217,7 +12248,9 @@ const applySimulationResult = async ({
 
   // What the period changed, a few lines a system (runtime/whatChanged.js), for the page at the end of its events.
   if (playerIsPerson(nextWorld, normalizeString(baseGame?.country)) && !hostingSharedGame()) {
-    nextWorld = withWhatChanged(baseWorld, nextWorld, { from: normalizeString(baseGame?.gameDate), to: normalizeString(nextGame.gameDate), round: nextGame.round || 0, player: normalizeString(baseGame?.country) });
+    if (away) nextWorld = withHome(nextWorld, away);
+    nextWorld = withWhatChanged(away ? away.world : baseWorld, nextWorld, { from: normalizeString(baseGame?.gameDate), to: normalizeString(nextGame.gameDate), round: nextGame.round || 0, player: normalizeString(baseGame?.country),
+      ...(away ? { away: awayPage(away, nextWorld) } : {}) });
   }
 
   // Re-read the chat list instead of writing the pre-turn snapshot back over it.
@@ -12328,16 +12361,17 @@ const applySimulationResult = async ({
     round: baseGame.round || 1,
     fromDate: baseGame.gameDate || baseGame.startDate || "",
     toDate: nextGame.gameDate || "",
-    game: baseGame,
+    // (Coming home from space takes back the coming home alone: the game as it was that day, the Earth still stopped.)
+    game: away ? away.game : baseGame,
     // As it is stored: with nothing lent (runtime/seatBoards.js).
-    world: withBoardsHome(baseWorld, { before: baseWorld, game: baseGame }),
+    world: away ? away.world : withBoardsHome(baseWorld, { before: baseWorld, game: baseGame }),
     events: baseEvents,
-    actions: baseActions,
+    actions: away ? away.actions : baseActions,
     chat: baseChats,
     colors: baseColors,
     intercepts: baseIntercepts,
     flags: renamedFlags ? flagsBefore : null,
-    turn: result.mode === "jump" || result.mode === "auto"
+    turn: !away && (result.mode === "jump" || result.mode === "auto")
       ? journalTurn({
         events: freshEvents,
         excludeEventIds: [...espionageEventIds, ...lifecycleEventIds],
@@ -14844,6 +14878,7 @@ export const generateRostraPosts = async ({ signal } = {}) => {
   const campaign = activeCampaignId();
   const bundle = worldView(await readGameStateBundle({ force: true }));
   const world = normalizeWorldState(bundle.world);
+  if (isEarthStopped(world)) throw new Error(EARTH_WAITS.order);
   const gameDate = normalizeString(bundle.game?.gameDate);
   const round = Number(bundle.game?.round) || 0;
   const variables = await buildTemplateVariables(bundle, { taskKey: "rostraFeed" });
@@ -15157,6 +15192,7 @@ export const answerRostraMessage = async ({ person, text, signal, again = false 
   const campaign = activeCampaignId();
   let bundle = await readGameStateBundle({ force: true });
   const date = normalizeString(bundle.game?.gameDate);
+  if (!hearsHim(bundle.world, date, [author])) throw new Error(EARTH_WAITS.text);
   const round = Number(bundle.game?.round) || 0;
   const country = normalizeString(bundle.game?.country);
   const countryName = toCountryName(country) || country;
@@ -15337,6 +15373,7 @@ export const answerPhoneText = async ({ person, text, signal, gift = false, phot
   const campaign = activeCampaignId();
   let bundle = await readGameStateBundle({ force: true });
   const date = normalizeString(bundle.game?.gameDate);
+  if (!hearsHim(bundle.world, date, [author])) throw new Error(EARTH_WAITS.text);
   const round = Number(bundle.game?.round) || 0;
   // (A robot of his answers while it has a voice, and is never asked as a person is: runtime/robotPeople.js.)
   const role = normalizeString(person?.role), built = robotNamed(bundle.world, author), robot = built ? { robot: built.id } : {};
@@ -15394,6 +15431,7 @@ export const answerPhoneGroup = async ({ id, text, signal, again = false } = {})
   const date = normalizeString(bundle.game?.gameDate);
   const round = Number(bundle.game?.round) || 0;
   if (!message || !groupOf(bundle.world?.phone, id)) throw new Error("There is nothing to send, or no such group.");
+  if (!hearsHim(bundle.world, date, groupOf(bundle.world.phone, id).members)) throw new Error(EARTH_WAITS.text);
   await mutateWorldState((latest) => (again && groupEndsWithHis(groupOf(latest.phone, id), message) ? null : { ...latest, phone: withGroupMessages(normalizePhone(latest.phone), id, [{ from: "player", text: message, date, round, waits: true }]) }));
   const leftOnRead = async () => {
     await mutateWorldState((latest) => (leftCampaign(campaign) ? null : { ...latest, phone: withGroupLeft(normalizePhone(latest.phone), id) }));
@@ -15453,6 +15491,7 @@ export const findDates = async ({ signal } = {}) => {
   const campaign = activeCampaignId();
   const bundle = await readGameStateBundle({ force: true });
   const world = normalizeWorldState(bundle.world);
+  if (isEarthStopped(world)) throw new Error(EARTH_WAITS.date);
   const date = normalizeString(bundle.game?.gameDate);
   const character = normalizeCharacter(world.character);
   const age = ageOn(character.born, date);
@@ -15951,7 +15990,7 @@ const movePeopleNotesToPhone = (world, chats, { date = "", round = 0, alsoFrom =
 };
 let phoneTextInFlight = false;
 export const sendPhoneTextFirst = async ({ signal } = {}) => {
-  if (phoneTextInFlight || isSimulationBusy() || inSharedGame()) return null;
+  if (phoneTextInFlight || isSimulationBusy() || earthWaitsFor() || inSharedGame()) return null;
   phoneTextInFlight = true;
   try {
     const campaign = activeCampaignId();
@@ -16743,7 +16782,7 @@ const revealInProgress = async () => {
 // Called on a timer by the UI. Picks ONE live agent and has it report, or does
 // nothing at all — every failure is silent, exactly like the diplomacy drip.
 export const maybeGatherIntelligence = async ({ chance = SPY_REPORT_CHANCE } = {}) => {
-  if (spyReportInFlight || isSimulationBusy()) return null;
+  if (spyReportInFlight || isSimulationBusy() || earthWaitsFor()) return null;
   if (!isActiveFeatureEnabled("espionage")) return null;
   // Nobody pressed anything: this is background work (requestBudget.js),
   // always on, under the day's fixed cap ("same with background spy stuff",
@@ -19945,6 +19984,7 @@ const sceneStepFailed = (generation, what) => {
 // that event, with the player's angle when they gave one. The offer is spent.
 export const createInteractive = async ({ eventId = "", angle = "", force = true } = {}) => {
   if (isSimulationBusy()) throw new Error("A turn is being generated; wait for it to finish before starting a scene.");
+  assertNoTurnRunning();
   beginSimulation();
   try {
     // The scene starts from the moment the player is looking at: never from
@@ -20021,6 +20061,7 @@ const peaceRegionCatalog = () => loadRegionCatalog().catch(() => []);
 // Resolves { ok, error, accepted, to, offerId }.
 export const answerDiplomacy = async ({ op = "", ref = "", terms = null, to = "", chatId = "", messageId = "" } = {}) => {
   if (isSimulationBusy()) throw new Error("A turn is being generated; wait for it to finish.");
+  assertNoTurnRunning();
   const game = await readGameData();
   // (A peace taken may annex a country or cede regions by name, and refusing a
   // call to arms may break a treaty with an area clause: they are found on the map.)
@@ -20251,7 +20292,7 @@ const makeTableTreaties = async (raw, { governments = [], date = "", round = 0, 
 
 // A scene the player is in the middle of. A scene a time skip proposed before
 // skips stopped proposing them is not one: the player never saw it.
-const hasSceneInProgress = (world) => isSceneInProgress(normalizeWorldState(world ?? {}).activeInteractive);
+export const hasSceneInProgress = (world) => isSceneInProgress(normalizeWorldState(world ?? {}).activeInteractive);
 
 // Set the scene aside: it ends with nothing written. No request.
 export const setAsideActiveInteractive = async () => {
@@ -20955,6 +20996,8 @@ const runJumpSegments = async ({ context, onEvents, onProgress, signal, state })
     variables,
   } = context;
   const segmentCount = segmentDays.length;
+  // (Coming home from space: the days are worked out already, so what stands is as it is on the last of them, not the first.)
+  const { away = null } = context;
   // A life-sim skip (Game/AI/lifeFocus.js, runtime/lifeEvents.js): the countries of his life, and the mix the whole
   // skip is counted against. Kept on the state, so a retried segment and the finish read the same.
   if (state.life === undefined) {
@@ -21053,18 +21096,18 @@ const runJumpSegments = async ({ context, onEvents, onProgress, signal, state })
       });
       // (What a vote decided the other way is out of it, and a vote he has no part in is settled first: runtime/votes.js.)
       // The days up to a vote this skip stops for, which is told as still open, and all of them where it stops for none.
-      const skipFrom = normalizeString(bundle.game.gameDate);
-      const stopsFor = state.life && votesHere(bundle) ? voteThatStops(ledgerWorld, { from: state.segmentOrigin, to: segmentTarget, beats: calendarBeats() }) : null;
+      const skipFrom = away ? targetDate : normalizeString(bundle.game.gameDate), beginsOn = away ? targetDate : state.segmentOrigin;
+      const stopsFor = !away && state.life && votesHere(bundle) ? voteThatStops(ledgerWorld, { from: state.segmentOrigin, to: segmentTarget, beats: calendarBeats() }) : null;
       const warLand = state.life && votesHere(bundle) ? await warLandOf(ledgerWorld, bundle.game) : null;
       const daysTo = stopsFor ? addGameDays(stopsFor.date, -1) : segmentTarget;
       const votesWorld = !state.life || !votesHere(bundle) ? null
         : runDays(ledgerWorld, { from: skipFrom, to: daysTo, beats: calendarBeats(), land: warLand }).world;
-      const asItBegins = votesWorld && !context.amend ? runDays(ledgerWorld, { from: skipFrom, to: state.segmentOrigin, beats: calendarBeats(), land: warLand }).world : null;
+      const asItBegins = votesWorld && !context.amend ? runDays(ledgerWorld, { from: skipFrom, to: beginsOn, beats: calendarBeats(), land: warLand }).world : null;
       // (What the wars were said to come to, which the turn tells apart from what they come to after his Actions.)
       if (votesWorld) state.warsTold = votesWorld.wars;
       if (votesWorld) state.votesTold = votesTold(votesWorld, bundle.world);
       const calendarSpan = scriptedBeatsInSpan(
-        Array.isArray(direction?.scriptedEvents) ? direction.scriptedEvents : [],
+        beatsAtHome(away, Array.isArray(direction?.scriptedEvents) ? direction.scriptedEvents : []),
         {
           originDate: state.segmentOrigin,
           targetDate: segmentTarget,
@@ -21307,19 +21350,20 @@ const runJumpSegments = async ({ context, onEvents, onProgress, signal, state })
           ...threadsAt, player: leaderOf(bundle.world, normalizeString(bundle.game?.country)) || normalizeString(bundle.game?.country),
         }) : "",
         votesContext: votesWorld && !context.amend ? skipVotesBlock(votesWorld, {
-          from: state.segmentOrigin, to: segmentTarget, beats: calendarBeats(), orders: ordersLeft.length > 0,
-          british: britishAhead(ledgerWorld, { from: state.segmentOrigin, to: daysTo, beats: calendarBeats() }).rows,
+          from: beginsOn, to: segmentTarget, beats: calendarBeats(), orders: ordersLeft.length > 0,
+          british: britishAhead(ledgerWorld, { from: beginsOn, to: daysTo, beats: calendarBeats() }).rows,
         }) : "",
         warsContext: asItBegins ? skipWarsBlock(asItBegins, votesWorld, {
-          from: state.segmentOrigin, to: daysTo, home: homeNow(ledgerWorld), orders: ordersLeft.length > 0, about: ordersLeft.map((action) => `${action.title || ""} ${action.text || ""}`).join("\n"),
+          from: beginsOn, to: daysTo, home: homeNow(ledgerWorld), orders: ordersLeft.length > 0, about: ordersLeft.map((action) => `${action.title || ""} ${action.text || ""}`).join("\n"),
         }) : "",
         hasOrders: ordersLeft.length > 0,
-        netContext: votesWorld && !context.amend ? skipNetBlock(ledgerWorld, { from: state.segmentOrigin, to: daysTo, player: normalizeString(bundle.game?.country), orders: ordersLeft.length > 0 }) : "",
+        netContext: votesWorld && !context.amend ? skipNetBlock(ledgerWorld, { from: beginsOn, to: daysTo, player: normalizeString(bundle.game?.country), orders: ordersLeft.length > 0 }) : "",
         countryContext: asItBegins ? [skipCountryBlock(asItBegins, homeNow(ledgerWorld), {
-          date: state.segmentOrigin, orders: ordersLeft.length > 0,
-        }), skipRegionsBlock(asItBegins, homeNow(ledgerWorld), { date: state.segmentOrigin, player: normalizeString(bundle.game?.country) })].filter(Boolean).join("\n") : "",
-        sinceContext: votesWorld && !context.amend ? sinceLastSkipBlock(votesWorld, { date: state.segmentOrigin }) : "",
+          date: beginsOn, orders: ordersLeft.length > 0,
+        }), skipRegionsBlock(asItBegins, homeNow(ledgerWorld), { date: beginsOn, player: normalizeString(bundle.game?.country) })].filter(Boolean).join("\n") : "",
+        sinceContext: votesWorld && !context.amend ? sinceLastSkipBlock(votesWorld, { date: beginsOn }) : "",
         officeContext: state.life && !context.amend ? skipOfficeBlock(ledgerWorld, normalizeString(bundle.game?.country)) : "",
+        ...(away && !context.amend ? { homeContext: homecomingBlock(away), cameHome: { world: ledgerWorld, game: segmentBundle.game } } : {}),
         lifeMix: state.life && !context.amend ? lifeMixTargets({ min: askedMin, max: askedMax, ...mixSpan, most: lifeMost }) : null,
         // (A life-sim skip's mix is its focus: no Player Focus, whose quiet week "lets the world fill it". lifeEvents.js.)
         playerFocusDirective: state.life ? "" : buildPlayerFocusDirective({
@@ -22864,7 +22908,7 @@ const finishTimelineJump = async ({ context, signal, state }) => {
         state.scriptedEventState = { ...state.scriptedEventState, ...Object.fromEntries(untrue.filter((id) => state.scriptedEventState?.[id]).map((id) => [id, { ...state.scriptedEventState[id], outcome: "skipped" }])) };
         logDebugEvent("turn", `Left out, as somebody else holds the office by then: ${untrue.join(", ")}.`);
       }
-      const world = context.bundle.world, from = normalizeString(context.bundle.game?.gameDate), beats = calendarBeats();
+      const world = context.bundle.world, from = context.away ? normalizeString(merged.stopDate) || targetDate : normalizeString(context.bundle.game?.gameDate), beats = calendarBeats();
       const orders = normalizeActions(playerActionsFor(context.bundle.actions, context.bundle.game, world)).filter((action) => action.status === "planned").map((action) => action.id);
       const to = normalizeString(merged.stopDate) || targetDate;
       // What his Actions and the news did in a war (runtime/warsTold.js): its lines are its own.
@@ -22891,7 +22935,8 @@ const finishTimelineJump = async ({ context, signal, state }) => {
       merged.loop.given.web = normalizeArray(passed.web);
       // (And how a house voted: runtime/theHouse.js.)
       if (passed.house?.length) merged.loop.given.house = passed.house;
-      merged.events = [...merged.events, ...passed.events];
+      // (And what the game told of the years he was away in space, which it has worked out before the story was asked for.)
+      merged.events = [...merged.events, ...passed.events, ...(context.away?.events ?? [])];
       if (passed.notes.length) logDebugEvent("turn", `Votes: ${passed.notes.join("; ")}.`);
     }
   }
@@ -23002,6 +23047,8 @@ const finishTimelineJump = async ({ context, signal, state }) => {
     scienceUpdates: merged.scienceUpdates,
     // What the day-by-day loop is given for the period (runtime/countryDays.js).
     ...(merged.loop ? { loop: merged.loop } : {}),
+    // Coming home from space (runtime/space/age/homecoming.js): the days he was away for, and the game as he left it.
+    ...(context.away ? { away: context.away } : {}),
     // How long a skip was asked for: what the front engine runs for where the
     // scenario's calendar is not one the game can count days on.
     requestedDays: context.safeDays,
@@ -23039,7 +23086,8 @@ const finishTimelineJump = async ({ context, signal, state }) => {
     baseChats: bundle.chats,
     baseColors,
     baseEvents: bundle.events,
-    baseGame: bundle.game,
+    // (His pay, his bills and his companies are the turn's to settle, from the day he left.)
+    baseGame: context.away ? { ...bundle.game, gameDate: context.away.since } : bundle.game,
     baseWorld: bundle.world,
     campaignId: context.campaignId,
     result,
@@ -23095,12 +23143,25 @@ const finishTimelineJump = async ({ context, signal, state }) => {
   }
 };
 
+// The years he was away in space, worked out before anything is asked (runtime/space/age/homecoming.js): the page is let breathe, and told how far it is.
+const yearsAway = async (read, { phases, signal }) => {
+  const { since } = stoppedOf(read.world), days = Math.max(1, diffGameDays(since, read.game.gameDate));
+  let said = "";
+  const rest = async (day) => {
+    const detail = `${Math.min(99, Math.floor((100 * diffGameDays(since, day)) / days))}%, ${day.slice(0, 4)}`;
+    if (detail !== said) { said = detail; phases.enter("reading", { label: "Working out what happened on Earth", detail }); }
+    await new Promise((resolve) => { setTimeout(resolve, 0); });
+    throwIfAborted(signal, "Timeline jump cancelled.");
+  };
+  return readyForHome(read, { beats: calendarBeats(), land: await warLandOf(read.world, read.game) }, { rest });
+};
+
 // `cannedTurn`: whether a skip the AI could not write may land as the game's
 // canned turn (fallbackJumpSimulation), as single player's always has. A
 // shared game's host passes false (the owner, 2026-11-15: "never a canned
 // turn"): its round fails instead, says why on every screen, and is tried
 // again (multiplayer/host/round.js).
-export const simulateTimelineJump = async ({ days, mode = "jump", onEvents, onProgress, signal, retryDirective = "", cannedTurn = false } = {}) => {
+export const simulateTimelineJump = async ({ days, mode = "jump", onEvents, onProgress, signal, retryDirective = "", cannedTurn = false, home = false } = {}) => {
   // Starting a fresh turn abandons any jump still held on a failed segment. Its
   // state was captured against a world snapshot this one is about to re-read, so
   // applying it later would write a turn built on stale ground.
@@ -23126,14 +23187,21 @@ export const simulateTimelineJump = async ({ days, mode = "jump", onEvents, onPr
   // With every other player's own open work lent to the game's board, in this
   // copy only, for the skip to move it as it moves the host's; it goes home in
   // the turn's commit (runtime/seatBoards.js).
-  const bundle = withBoardsLent(await readGameStateBundle({ force: true }));
+  const read = withBoardsLent(await readGameStateBundle({ force: true }));
   const baseColors = await readJson(JSON_URLS.colors, { defaultValue: {}, force: true });
   assertPreparingCampaign();
+  // While the Earth is stopped (runtime/space/age/stopped.js) no skip but the one that brings him home: `home`, from the day he left to today.
+  const stopped = stoppedOf(read.world);
+  if (stopped && !home) throw new Error(EARTH_WAITS.skip);
+  if (home && !stopped) throw new Error("The Earth isn't stopped.");
+  const { bundle, away } = home ? await yearsAway(read, { phases, signal }) : { bundle: read, away: null };
+  assertPreparingCampaign();
+  if (away) days = Math.min(365, Math.max(1, diffGameDays(away.from, away.to)));
   // Fractional days are allowed so sub-day skips (e.g. 6h = 0.25) work; the game
   // date only advances in whole days, so a sub-day skip keeps the same date.
   // It ends on the day of a vote he has a part in, where it would pass it: "a skip should stop on election days so it plays
   // out" (HazePURPLEx, 2026-12-22; runtime/votes.js). A skip that picks its own stop goes no further than that day.
-  const { vote: voteDay, days: safeDays } = votesHere(bundle)
+  const { vote: voteDay, days: safeDays } = !away && votesHere(bundle)
     ? daysToVote(bundle.world, { from: normalizeString(bundle.game.gameDate), days: Math.max(0, Number(days) || 0), beats: calendarBeats(), player: normalizeString(bundle.game.country) })
     : { vote: null, days: Math.max(0, Number(days) || 0) };
   if (safeDays <= 0) {
@@ -23150,7 +23218,7 @@ export const simulateTimelineJump = async ({ days, mode = "jump", onEvents, onPr
   // (runtime/jumpDates.js), so a label never promises a date the jump misses.
   const dateStep = jumpDayStep(safeDays);
   const originDate = normalizeString(bundle.game.gameDate);
-  const targetDate = jumpTargetDate(originDate, safeDays);
+  const targetDate = away ? away.to : jumpTargetDate(originDate, safeDays);
   if (dateStep >= 1 && parseIsoDate(originDate) && targetDate === originDate) {
     throw new Error("The requested jump exceeds the supported date range.");
   }
@@ -23189,7 +23257,7 @@ export const simulateTimelineJump = async ({ days, mode = "jump", onEvents, onPr
   // (A phase of its own: where there is a war, it is most of the time a skip takes before its request is sent.)
   phases.enter("fighting");
   // An auto limit is a ceiling. Apply fronts only once the actual stop is known.
-  const foughtBefore = mode === "auto" ? null : await forecastTurnFronts({
+  const foughtBefore = mode === "auto" || away ? null : await forecastTurnFronts({
     world: bundle.world,
     game: bundle.game,
     campaignId,
@@ -23224,6 +23292,7 @@ export const simulateTimelineJump = async ({ days, mode = "jump", onEvents, onPr
   // validated exactly as it always was.
   // (A segment is a request: by whoever pays for the skip, skipRules.)
   const segmentDays = (skipRules().segmented
+    && !away
     && mode !== "auto"
     && dateStep >= SEGMENTED_JUMP_MIN_DAYS)
     ? planJumpSegments(dateStep)
@@ -23246,6 +23315,7 @@ export const simulateTimelineJump = async ({ days, mode = "jump", onEvents, onPr
   // loop back up where it stopped: see runJumpSegments for why a failed segment
   // is HELD rather than swapped for a canned round.
   const jumpContext = {
+    ...(away ? { away } : {}),
     baseColors,
     bundle,
     // Captured before any async read, not from whichever campaign is open now.
@@ -23326,7 +23396,7 @@ export const retryPendingJumpSegment = async ({ onEvents, onProgress, signal } =
   const heldSegment = getHeldTurn(HELD_TURN.segment);
   if (!heldSegment) throw new Error("There is no jump waiting on a failed segment.");
   const { context, state } = heldSegment;
-  if (await heldTurnIsStale(context.bundle?.game)) {
+  if (await heldTurnIsStale(context.away?.game ?? context.bundle?.game)) {
     discardPendingJumpSegment();
     throw new Error(HELD_TURN_STALE_NOTE);
   }
@@ -24425,7 +24495,7 @@ export const previewGameMasterRevision = async (previousPreview, requestedEdit) 
     throw new Error("The previous GM preview is missing its validated transaction. Generate a fresh preview.");
   }
   if (!GAME_MASTER_MODE_SET.has(mode)) throw new Error("The previous GM preview mode is invalid.");
-  assertNoTurnRunning();
+  assertNoTurnRunning({ kind: "space" });
 
   beginSimulation();
   try {
@@ -24558,7 +24628,7 @@ export const applyGameMasterPreview = async (preview, { fence = null } = {}) => 
   }
   // A turn running or held writes back the world and events it read, and this
   // transaction would be gone when it landed.
-  assertNoTurnRunning();
+  assertNoTurnRunning({ kind: "space" });
 
   // (Given back when a shared game's host lets its entry go, as statsWrite's is.)
   beginSimulation();
@@ -25048,7 +25118,7 @@ const noteVoiceText = (player) => [
 
 export const processPendingEventOutreach = async ({ debug = false } = {}) => {
   if (eventReactionInFlight) return debug ? { processed: 0, reason: "already-in-flight", retryAfterMs: 1000 } : null;
-  if (isSimulationBusy()) return debug ? { processed: 0, reason: "simulation-busy", retryAfterMs: 5000 } : null;
+  if (isSimulationBusy() || earthWaitsFor()) return debug ? { processed: 0, reason: "simulation-busy", retryAfterMs: 5000 } : null;
 
   eventReactionInFlight = true;
   const reactionCampaign=activeCampaignId();
@@ -26249,7 +26319,7 @@ const appendSightingEvent = async (bundle, sighting, unitOps, campaign = "") => 
 };
 
 export const maybeSendIdleDiplomacy = async () => {
-  if (idleDiplomacyInFlight || isSimulationBusy()) return null;
+  if (idleDiplomacyInFlight || isSimulationBusy() || earthWaitsFor()) return null;
   // One cadence, the feature's own (see the comment above idleDiplomacyInFlight),
   // for the whole pulse: zero when the player turned "Countries write to me
   // between time skips" off, or idle diplomacy is off for this game, and then

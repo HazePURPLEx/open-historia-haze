@@ -17,6 +17,7 @@ import { FleetsRow } from "./Fleets.jsx";
 import { WhereYouAre } from "./Him.jsx";
 import { Lines } from "./Lines.jsx";
 import { NextUp } from "./NextUp.jsx";
+import { EarthStopped } from "./SpaceTime.jsx";
 import { SalesCard } from "./Sales.jsx";
 import { roadOn } from "../../runtime/space/age/roads.js";
 import { Gate } from "./stars/Gate.jsx";
@@ -31,6 +32,7 @@ export function OverviewCard({ world, player, when, said, at, go, onTree, onOthe
   const back = happened(world, "", date).filter((row) => row.what !== "back").concat(ageOf(world).told.filter((row) => row.says && row.on <= date).map((row) => ({ ...row, date: row.on }))).reverse().sort((a, b) => (a.date < b.date ? 1 : a.date > b.date ? -1 : 0)), [all, setAll] = useState(false), asks = asksOf(world);
   return <>
     <WhereYouAre world={world} when={when} said={said} />
+    <EarthStopped world={world} date={date} />
     <Choices {...{ world, player, when, said }} onColony={(colony) => go({ colony })} onWorld={(place) => go({ place })} />
     {asks.length > 0 && <article className="oh-lands-first"><small>{asks.length === 1 ? "A country asks you for something" : `${asks.length} countries ask you for something`}</small>{asks.map((one) => <button type="button" className="oh-win-row" key={one.id} onClick={() => onOthers(one.country)}><span>{askSaid(one)}</span><em>Answer</em></button>)}</article>}
     <NextUp {...{ world, player, when, go, onTree }} />

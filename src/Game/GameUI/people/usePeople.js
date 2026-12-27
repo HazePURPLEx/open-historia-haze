@@ -42,7 +42,7 @@ export const usePeople = ({ game, circle }) => {
   const write = async (change, source = "You (People)") => {
     setBusy(true); setError("");
     try {
-      assertNoTurnRunning();
+      assertNoTurnRunning({ kind: "space" });
       await mutateWorldState((world) => { const next = change(world); return !next || next === world ? null : withRecordChange(world, next, { source, date, round, player }); });
       return true;
     } catch (caught) { setError(String(caught?.message || caught)); return false; }
@@ -94,7 +94,7 @@ export const usePeople = ({ game, circle }) => {
     talk: async (person) => {
       setError("");
       try {
-        assertNoTurnRunning();
+        assertNoTurnRunning({ kind: "space" });
         let target = "";
         // A secret agent's contact says nothing of the deal: the note is what the world may read of them.
         const who = person.group === "secret" ? "a private contact of his" : [person.title, person.role, { friend: "a friend of his", people: "someone in his life" }[person.group] || "one of his inner circle"].filter(Boolean).join("; ");

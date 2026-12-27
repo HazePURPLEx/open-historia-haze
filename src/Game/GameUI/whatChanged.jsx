@@ -5,6 +5,7 @@
 // of each part leads to its page (docs/integration/one-look/plan.md: everything leads somewhere).
 import React, { lazy, Suspense } from "react";
 import { usesPhoneForChats } from "./hudDock.js";
+import { formatGameDateReadable } from "../../runtime/gameDates.js";
 import { useRuntimeState } from "../../runtime/useRuntimeState.js";
 import "./window/openSpot.js";
 import { goTo } from "./window/trail.js";
@@ -46,5 +47,17 @@ const WhatChanged = ({ parts }) => {
     </div>
   </section>;
 };
+
+// "While you were away": all that went on on Earth while it was stopped for him, on the turn he came home by (runtime/space/age/homecoming.js awayPage).
+export const WhileYouWereAway = ({ page }) => page?.parts?.length > 0 && <section className="oh-events-changed" aria-label="While you were away" data-oh-while-away="">
+  <h3>While you were away</h3>
+  <p>{formatGameDateReadable(page.since, "MMMM Do, YYYY")} to {formatGameDateReadable(page.to, "MMMM Do, YYYY")}</p>
+  <div>
+    {page.parts.map(({ title, lines }) => <div key={title}>
+      <small>{title}</small>
+      {lines.map((line) => <p key={line} data-no-translate>{line}</p>)}
+    </div>)}
+  </div>
+</section>;
 
 export default WhatChanged;

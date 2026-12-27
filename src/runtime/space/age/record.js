@@ -13,6 +13,7 @@
 //   worlds, stars, regions      by their own key          towards
 //   vault                       what only he knows of, where a scenario has it (vault.js)
 //   him, been                   where he himself is, and the first day he stood on each world (him.js)
+//   stopped                     { since, round }: the Earth stands still from that day, while he works up here (stopped.js)
 //   told      [{ on, what, id, … }]: the last 200 things that happened
 //
 // Saved as small as it is: a part with nothing in it is left out, and a game with nothing at all has no `age`. Read with ageOf, every part is
@@ -28,7 +29,7 @@ export const TOLD_MOST = 200;
 
 const NONE = Object.freeze([]), NOTHING = Object.freeze({});
 const NO_TREE = Object.freeze({ found: NONE, going: NONE, goal: "", funding: "" });
-const EMPTY = Object.freeze({ on: "", pence: Object.freeze({ in: 0, out: 0 }), unpaid: "", tree: NO_TREE, yards: NONE, fleets: NONE, colonies: NONE, goods: NOTHING, routes: NONE, sells: NONE, helped: NOTHING, worlds: NOTHING, stars: NOTHING, regions: NOTHING, towards: "", galaxy: NOTHING, him: null, been: NOTHING, vault: null, told: NONE });
+const EMPTY = Object.freeze({ on: "", pence: Object.freeze({ in: 0, out: 0 }), unpaid: "", tree: NO_TREE, yards: NONE, fleets: NONE, colonies: NONE, goods: NOTHING, routes: NONE, sells: NONE, helped: NOTHING, worlds: NOTHING, stars: NOTHING, regions: NOTHING, towards: "", galaxy: NOTHING, him: null, been: NOTHING, vault: null, stopped: null, told: NONE });
 
 // Lists kept by a key of each row's own, the first of two alike.
 const rows = (value, key, fits = () => true) => { const had = new Set(), all = list(value), good = all.filter((one) => { const id = object(one)?.[key]; return typeof id === "string" && id && !had.has(id) && fits(one) && had.add(id); }); return good.length === all.length ? all : good; };
@@ -47,6 +48,7 @@ const READ = {
   goods: object, routes: (raw) => rows(raw, "id", (one) => day(one.on)),
   sells: (raw) => rows(raw, "id", (one) => typeof one.country === "string" && day(one.on)), helped: object,
   him: object, been: object, vault: object, worlds: object, stars: object, regions: object, galaxy: object,
+  stopped: (raw) => (day(raw?.since) ? { since: raw.since, round: Math.max(1, Math.floor(Number(raw.round)) || 1) } : null),
   told: (raw) => { const all = list(raw).filter((one) => day(one?.on) && typeof one.what === "string" && one.what); return all.length > TOLD_MOST ? all.slice(-TOLD_MOST) : all; },
 };
 const hasAny = (value) => (Array.isArray(value) ? value.length > 0 : object(value) ? Object.keys(value).length > 0 : value !== undefined && value !== null && value !== "" && value !== false);

@@ -150,6 +150,7 @@ const NEW_UPDATES = [
           { heading: "Go yourself", icon: "heart", items: ["Open Space, go to a world and press Go there yourself. Choose who comes and how long you stay.", "Your plans, dates and calls go on up there, and nobody on Earth can arrest you."] },
           { heading: "Something every month", icon: "book", items: ["Your colonies write home, post on Rostra, and now and then leave something for you to decide.", "The biggest thing in a skip comes first, with a picture. Press it and you are there."] },
           { heading: "The other countries", icon: "flag", items: ["They go up too, on the days they really did, and you see their bases on the map. Give one a technology of yours and it comes to need you."] },
+          { heading: "Or stop the Earth", icon: "sun", items: ["Once you're up there, press Stop the Earth on the Timeline or in Space. Then only space moves on: a month, a year or ten years at a press, as often as you like.", "Nothing goes against you on Earth meanwhile. Go home, and one page tells you all you missed: the votes, who leads now, and who was born.", "Not what you wanted? Back to the day you left takes back all of it."] },
         ],
         button: "Pack a bag",
       },

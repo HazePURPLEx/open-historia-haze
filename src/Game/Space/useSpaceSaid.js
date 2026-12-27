@@ -11,7 +11,7 @@ export const useSpaceSaid = ({ player, date, round, onUp }) => {
   const write = async (change, done, { stay = false } = {}) => {
     setBusy(true); setError("");
     try {
-      assertNoTurnRunning();
+      assertNoTurnRunning({ kind: "space" });
       let problem = "", up = false;
       await mutateWorldState((now) => {
         const next = change(now), had = new Set((now.strikes || []).map((one) => one.id));

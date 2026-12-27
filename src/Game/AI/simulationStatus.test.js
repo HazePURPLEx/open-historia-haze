@@ -197,3 +197,18 @@ test("the lock is taken in turn: two who wait are let in one at a time, in the o
   endSimulation();
   assert.equal(isSimulationBusy(), false);
 });
+
+test("what waits while the Earth is stopped says its own line; what is in space, and an Undo, goes on", async () => {
+  const { assertNoTurnRunning, earthWaitsFor, setEarthWaits } = await import("./simulationStatus.js");
+  assert.doesNotThrow(() => assertNoTurnRunning());
+  setEarthWaits((kind) => ({ order: "This waits.", date: "Dates wait." })[kind]);
+  try {
+    assert.throws(() => assertNoTurnRunning(), /This waits/);
+    assert.throws(() => assertNoTurnRunning({ kind: "date" }), /Dates wait/);
+    assert.doesNotThrow(() => assertNoTurnRunning({ kind: "space" }));
+    assert.equal(earthWaitsFor("nothing of the kind"), "");
+  } finally {
+    setEarthWaits(null);
+  }
+  assert.doesNotThrow(() => assertNoTurnRunning());
+});

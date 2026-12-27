@@ -1,0 +1,122 @@
+/*! Open Historia — coming home from space to one catch-up © 2026 Nicholas Krol, AGPL-3.0-or-later (see LICENSE). */
+// He starts the Earth again (stopped.js). It is caught up in one skip, from the day he stopped it to today, and by the code there is: `readyForHome` works
+// the years out (awayYears.js) and gives the bundle that the ordinary skip goes on from (Game/AI/gameplay.js simulateTimelineJump `home`), whose last
+// year the story is asked for, once. Before that year the votes, the leaders and the numbers are told by the game alone, on the page "While you were away".
+//
+//   away  { since, to, from, game, world, actions, events, passed, held, old, waits }
+//     since, to       the days he was away for; `from`: where the story's own part of them begins
+//     game, world, actions   as he left them and as they are stored: what Undo goes back to
+//     events          what the game told of the years: its votes, and who came of them
+//     passed          the calendar's own events of the years before `from`, each as it came out
+//     held            { led, wars, votes }: what of his stayed as he left it. old: the offices that need somebody new. waits: his Actions still queued
+//
+// Pure, but for the time it takes.
+import { addGameDays, diffGameDays, isGameDate } from "../../gameDates.js";
+import { fortuneOf } from "../../character.js";
+import { isLive } from "../../commitments.js";
+import { leaderOf, samePerson } from "../../leadersChanged.js";
+import { beatsAfterVotes } from "../../votes.js";
+import { laterBy, withOfficesPassed, yearsOnEarth } from "./awayYears.js";
+import { AWAY } from "./dials.js";
+import { himOn } from "./him.js";
+import { monthsOn, stoppedOf, withEarthGoing } from "./stopped.js";
+
+const list = (value) => (Array.isArray(value) ? value : []);
+const pounds = (value) => { const n = Math.abs(value), at = [[1e12, "tn"], [1e9, "bn"], [1e6, "m"]].find(([size]) => n >= size); return `${value < 0 ? "-" : ""}£${at ? `${Number((n / at[0]).toPrecision(3)).toLocaleString("en-GB")}${at[1]}` : Math.round(n).toLocaleString("en-GB")}`; };
+const clean = (value) => String(value ?? "").replace(/\s+/g, " ").trim();
+const many = (count, one, more) => `${count.toLocaleString("en-GB")} ${count === 1 ? one : more}`;
+// "3 years and 2 months", "11 days".
+export const goneSaid = (since, to) => {
+  let months = 0;
+  while (monthsOn(since, months + 12) <= to) months += 12;
+  while (monthsOn(since, months + 1) <= to) months += 1;
+  const years = Math.floor(months / 12), rest = months % 12;
+  return months ? [years ? many(years, "year", "years") : "", rest ? many(rest, "month", "months") : ""].filter(Boolean).join(" and ") : many(Math.max(0, diffGameDays(since, to) || 0), "day", "days");
+};
+
+// --- Ready to come home ------------------------------------------------------------------------------------------------------------------------------------
+// What he has planned on Earth, and what his Advisor holds for him, waits as long as he was gone.
+const waited = (world, since, days) => {
+  let next = world;
+  if (list(world.schedule?.plans).some((plan) => plan?.status === "planned" && plan.date >= since)) next = { ...next, schedule: { ...next.schedule, plans: next.schedule.plans.map((plan) => (plan?.status === "planned" && plan.date >= since ? { ...plan, date: addGameDays(plan.date, days) } : plan)) } };
+  if (list(world.advisorOrders?.commitments).some(isLive)) next = { ...next, advisorOrders: { ...next.advisorOrders, commitments: next.advisorOrders.commitments.map((item) => (isLive(item) ? laterBy(item, days) : item)) } };
+  return next;
+};
+// (The turns of space only are no part of the story so far: it goes on from the last on Earth.)
+export const withoutSpaceTurns = (world) => (list(world.simulationHistory).some((turn) => turn?.mode === "space") ? { ...world, simulationHistory: world.simulationHistory.filter((turn) => turn?.mode !== "space") } : world);
+// The calendar's own that only tells: nothing on the map or in the record hangs on it. Anything else is the story's to tell, on the first day it has.
+const onlyTells = (beat) => !list(beat.impacts).length && !list(beat.outcomes).length && !list(beat.trigger?.conditions).length && !(Number(beat.trigger?.percent) < 100);
+
+// { bundle, away }: the bundle the skip goes on from, dated `away.from`. `rest(day)` is waited for every so often.
+export const readyForHome = async (bundle, { beats = [], land = null } = {}, { rest } = {}) => {
+  const { game, world } = bundle, to = game.gameDate, { since } = stoppedOf(world), player = clean(game.country), days = diffGameDays(since, to);
+  const told = monthsOn(to, -AWAY.told), from = told > since ? told : since, fired = game.scriptedEventState || {};
+  // (What the calendar only tells came as it does, on its day: who it puts in an office, and how a country takes the news of it, is worked out with the rest.)
+  const came = (beat, outcome) => [beat.id, { outcome, mode: "always", date: beat.date, resolvedDate: beat.date }], tells = beats.filter((beat) => isGameDate(beat?.date) && beat.date > since && beat.date <= to && !fired[beat.id] && onlyTells(beat));
+  const ran = await yearsOnEarth(world, player, { from: since, to, beats, fired: { ...fired, ...Object.fromEntries(tells.map((beat) => came(beat, "fired"))) }, land }, { rest });
+  const past = tells.filter((beat) => beat.date <= from), passed = beatsAfterVotes(past, ran.world), over = Object.fromEntries(past.map((beat) => came(beat, passed.some((one) => one.id === beat.id) ? "fired" : "skipped")));
+  const queued = list(bundle.actions).filter((action) => action?.status === "planned");
+  return {
+    // (His Actions are for the days after he is back: they stay queued just as he wrote them, for his next skip.)
+    bundle: { ...bundle, actions: list(bundle.actions).filter((action) => !queued.includes(action)), game: { ...game, gameDate: from, ...(Object.keys(over).length ? { scriptedEventState: { ...fired, ...over } } : {}) }, world: withoutSpaceTurns(waited(ran.world, since, days)) },
+    away: { since, to, from, game, world, actions: bundle.actions, events: ran.events, passed: passed.map(({ date, title }) => ({ date, title: clean(title) })), held: ran.held, old: ran.old, waits: queued.length },
+  };
+};
+// The calendar as the story's part of it has it: what is left of the years before is told on its first day.
+export const beatsAtHome = (away, beats) => list(beats).map((beat) => (away && isGameDate(beat?.date) && beat.date > away.since && beat.date <= away.from && !onlyTells(beat) ? { ...beat, date: addGameDays(away.from, 1) } : beat));
+
+// --- What the story is told of it --------------------------------------------------------------------------------------------------------------------------
+// ("United States: headOfState and headOfGovernment (was Donald Trump)", for one who has both.)
+const officesSaid = ({ country, offices, was }) => `${country}: ${offices.length === 2 && was.headOfState === was.headOfGovernment ? `headOfState and headOfGovernment (was ${was.headOfState})` : offices.map((office) => `${office} (was ${was[office]})`).join(", ")}`;
+const cut = (text, most) => (text.length > most ? `${text.slice(0, most - 1).trimEnd()}…` : text);
+// i18n-ignore: model instructions.
+export const homecomingBlock = (away, { most = AWAY.most } = {}) => {
+  const { since, to, from, events, passed, held, old } = away, there = himOn(away.world, to), long = from > since, led = held.led.length ? `, the countries he leads (${held.led.join(", ")})` : "";
+  const lines = [
+    `[Home After ${goneSaid(since, to)}] He was away in space from ${since} to ${to}, out of everybody's reach${there ? `; he is there still, at ${there.where}, and on ${to} they hear from him again` : `, and is back on ${to}`}. The game has worked those days out: every vote, number and price here stands as it is on ${to}.`,
+    `${long ? `Tell only ${from} to ${to}, as the world is by then; earlier days are done, so give no event an earlier date. ` : ""}Nothing went against him while he was away: his companies, his wars${led}, his votes, his people and his good name stand as he left them. No event of these days has him do, say or meet anything before ${to}, or takes anything of his. One event, dated ${addGameDays(to, -1)}, tells that ${there ? "word has come from him up there" : "he is on his way home"}, and how that is met.`,
+  ];
+  const votes = events.filter((event) => event.date && event.title).slice(-6);
+  if (votes.length) lines.push(`Settled already, and told by the game (don't tell them again): ${votes.map((event) => `${cut(clean(event.title), 70)} (${event.date.slice(0, 4)})`).join("; ")}${events.length > votes.length ? `; and ${events.length - votes.length} before them` : ""}.`);
+  if (passed.length) lines.push(`${many(passed.length, "real event", "real events")} of the years before happened as in real life.`);
+  if (old.length) {
+    const start = `These would be over ${AWAY.oldest} by now, so somebody new holds the office. Make up a fitting name for each, in one event dated ${addGameDays(from, 1)} whose officeChanges name them all: `;
+    let row = "";
+    for (const one of old.slice(0, AWAY.named).map(officesSaid)) {
+      const next = row ? `${row}; ${one}` : one;
+      if (lines.join("\n").length + start.length + next.length + 2 > most) break;
+      row = next;
+    }
+    if (row) lines.push(`${start}${row}.`);
+  } else if (long) lines.push("Anybody in office who would have died or left it by then is followed by somebody new, named in officeChanges.");
+  return cut(lines.join("\n"), most);
+};
+
+// --- When the skip is worked out -----------------------------------------------------------------------------------------------------------------------------
+// The Earth goes round again, and an office nobody was named for is empty rather than kept by somebody past the age.
+export const withHome = (world, away) => withEarthGoing(withOfficesPassed(world, away.old));
+
+const LEADERS = 8, VOTES = 12, CALENDAR = 12, BIRTHS = 6;
+const lastOf = (rows, most, more) => (rows.length > most ? [...rows.slice(-most), `${more} ${many(rows.length - most, "more", "more")} before them.`] : rows);
+const year = (date) => String(date).slice(0, 4);
+const leads = (world, country) => leaderOf(world, country);
+const scoreOf = (world, country) => Number(world?.powerStatus?.byPolity?.[country]?.score) || 0;
+// The page "While you were away": { since, to, parts: [{ title, lines }] }, kept with the turn's "What changed" (whatChanged.js).
+export const awayPage = (away, after) => {
+  const { since, to, game, world: before, events, passed, held, waits } = away, home = clean(before.person?.home), had = fortuneOf(before, game.country), has = fortuneOf(after, game.country), parts = [];
+  const add = (title, lines) => { if (lines.length) parts.push({ title, lines: lines.map(clean) }); };
+  add("Votes and governments", lastOf(events.filter((event) => event.title && isGameDate(event.date)).map((event) => `${year(event.date)}: ${clean(event.title)}`), VOTES, "And"));
+  const countries = Object.keys(before.politicalActors?.byPolity || {}).filter((country) => { const then = leads(before, country).name; return then && !samePerson(then, leads(after, country).name); })
+    .sort((a, b) => (b === home) - (a === home) || scoreOf(before, b) - scoreOf(before, a) || (a < b ? -1 : 1));
+  add("Who leads now", [...countries.slice(0, LEADERS).map((country) => { const { name } = leads(after, country), then = leads(before, country).name; return name ? `${country}: ${name}, after ${then}` : `${country}: ${then} has left office. Nobody is named yet`; }),
+    ...(countries.length > LEADERS ? [`And somebody new leads ${many(countries.length - LEADERS, "other country", "other countries")}.`] : [])]);
+  const born = list(after.household?.children).filter((child) => isGameDate(child.born) && child.born > since && child.born <= to);
+  add("Born while you were away", [...born.slice(0, BIRTHS).map((child) => `${child.name || "A child"}, on ${child.born}${child.mother ? `, to ${child.mother}` : ""}`), ...(born.length > BIRTHS ? [`And ${born.length - BIRTHS} more. They are all on your People screen.`] : [])]);
+  add("What happened, as in real life", lastOf(passed.map((one) => `${year(one.date)}: ${one.title}`), CALENDAR, "And"));
+  add("Your own", [
+    ...(had !== null && has !== null ? [`Your pay came in and your bills went out as usual${had === has ? "" : `: you had ${pounds(had)} before, and ${pounds(has)} now`}.`] : []),
+    `Nothing went against you${[held.led.length ? held.led.join(", ") : "", held.wars ? many(held.wars, "war of yours", "wars of yours") : "", held.votes.length ? many(held.votes.length, "vote of yours", "votes of yours") : ""].filter(Boolean).reduce((said, one, at, all) => `${said}${at ? (at === all.length - 1 ? " and " : ", ") : ": "}${one}`, "")}${held.led.length || held.wars || held.votes.length ? " waited for you." : "."}`,
+    ...(waits ? [`${many(waits, "Action of yours is", "Actions of yours are")} still queued, for your next skip.`] : []),
+  ]);
+  return { since, to, parts };
+};

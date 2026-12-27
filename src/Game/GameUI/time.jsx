@@ -18,12 +18,12 @@ import {
     loadRollbackSnapshot,
     loadRollbackSnapshotIndex,
 } from "../../runtime/assets.js";
-import { undoableTurns } from "../../runtime/turnCommit.js";
+import { theDayHeLeft, undoableTurns } from "../../runtime/turnCommit.js";
 import { mutateWorldState } from "../../runtime/gameState.js";
 import { withRecordChange } from "../../runtime/recordChanges.js";
 import { RecordOfficeChange } from "./recordOfficeChange.jsx";
 import NativeEventsHost from "./nativeEvents/NativeEventsHost.jsx";
-import { applyParkedTurn, canInterveneInLastTurn, declineInteractiveOffer, discardKeptTurn, heldSkipToRerun, interveneAfterEvent, loadParkedTurn, maybeGeneratePregameHistory, maybeOpenScenarioFronts, retryHeldPlayerEvents, retryPendingJumpSegment, retryPendingProjectsJump, retryPendingChecksJump, rollBackToSnapshot, simulateAutoJump, simulateTimelineJump } from "../AI/gameplayLazy.js";
+import { applyParkedTurn, backToTheDayYouLeft, canInterveneInLastTurn, declineInteractiveOffer, discardKeptTurn, heldSkipToRerun, interveneAfterEvent, loadParkedTurn, maybeGeneratePregameHistory, maybeOpenScenarioFronts, retryHeldPlayerEvents, retryPendingJumpSegment, retryPendingProjectsJump, retryPendingChecksJump, rollBackToSnapshot, simulateAutoJump, simulateTimelineJump, skipInSpace, startTheEarth, stopTheEarth } from "../AI/gameplayLazy.js";
 import { HELD_TURN, PARKED_TURN_STALE_NOTE, discardHeldTurn, discardParkedTurn, getHeldTurn, getParkedTurn, isResponseBodyNote } from "../AI/simulationStatus.js";
 import { hadHisSay } from "../../runtime/hisOwnDoing.js";
 import { checksHeldError } from "../AI/turnChecks.js";
@@ -45,8 +45,11 @@ import { documentsForEvent } from "../../runtime/reportDelivery.js";
 import { UNSEEN_EVENTS_CHANGED, unseenEvents } from "../../runtime/unseenEvents.js";
 import YourWeek from "./YourWeek.jsx";
 import VoteCards from "./voteCard.jsx";
-import WhatChanged from "./whatChanged.jsx";
-import { whatChangedOn } from "../../runtime/whatChanged.js";
+import WhatChanged, { WhileYouWereAway } from "./whatChanged.jsx";
+import { runSpaceTime } from "../Space/spaceTimePress.js";
+// (The presses of the Earth stopped, only fetched by a game with him up there: Space/SpaceTime.jsx.)
+const LazySpaceTime = React.lazy(() => import("../Space/SpaceTime.jsx"));
+import { awayPageOn, whatChangedOn } from "../../runtime/whatChanged.js";
 import { dayThatStops, daysBefore, voteCards } from "../../runtime/votes.js";
 import { playerIsPerson } from "../../runtime/groups.js";
 import { isSceneInProgress } from "../AI/interactiveRewind.js";
@@ -1415,6 +1418,8 @@ const TimelineSkipPanel = ({
     // lengths no page of a shared game can run (each answered with a line of
     // text before).
     sharedRound = null,
+    // Him in space (Space/SpaceTime.jsx): the world where he is up there or left one day to come back to, and whether the Earth is stopped.
+    space = null,
     // How many days a skip of `days` really runs: to the day of a vote of his, where it would reach it (runtime/votes.js).
     lengthOf = (days) => days,
     topOffset,
@@ -1476,6 +1481,7 @@ const TimelineSkipPanel = ({
     useEffect(() => {
         if (isOpen && (error || parkedHeld || held)) noticesRef.current?.scrollIntoView?.({ block: "nearest" });
     }, [isOpen, error, parkedHeld, held]);
+    const spaceTime = space && !sharedRound ? <React.Suspense fallback={null}><LazySpaceTime world={space.world} date={currentDate} left={space.left} busy={blocked} press={space.press} /></React.Suspense> : null;
     const jumpOptions = [
         { label: "6 hours", sublabel: jumpLandingLabel(currentDate, lengthOf(0.25)), days: 0.25 },
         { label: "1 day", sublabel: jumpLandingLabel(currentDate, lengthOf(1)), days: 1 },
@@ -1593,7 +1599,7 @@ const TimelineSkipPanel = ({
         )}
         </div>
         )}
-        <VoteCards votes={votes} />
+        {!space?.stopped && <VoteCards votes={votes} />}
         <div
         style={{
             alignItems: "center",
@@ -1688,7 +1694,7 @@ const TimelineSkipPanel = ({
             <div>In a shared game the host's timer ends each round, or enough players pressing Ready on the round bar at the top.</div>
             </div>
             </>
-        ) : (
+        ) : space?.stopped ? spaceTime : (
         <>
         {asking && !blocked && (
             <div ref={bringIntoView} role="alertdialog" aria-label="You have a plan first" style={{ background: "rgba(180,83,9,0.18)", border: "1px solid rgba(245,158,11,0.5)", borderRadius: "12px", color: "#fcd9a8", display: "grid", fontSize: "0.74rem", gap: "0.4rem", lineHeight: 1.4, marginBottom: "0.4rem", padding: "0.6rem 0.7rem", textAlign: "center", width: "12.5rem" }}>
@@ -1844,6 +1850,7 @@ const TimelineSkipPanel = ({
             Lands on {customLanding}
             </div>
         )}
+        {spaceTime}
         <RequestsTodayCaption />
         </>
         )}
@@ -2027,6 +2034,8 @@ const TimelineHistoryPanel = ({
     offeredInteractiveId = "",
     // What the newest turn changed (runtime/whatChanged.js whatChangedOn), empty for an older one.
     changed = [],
+    // And all that went on on Earth, where he came home from space by it (whatChanged.js awayPageOn).
+    away = null,
     archiveMode = false,
     archiveEvents = [],
     onToggleArchive,
@@ -2140,10 +2149,11 @@ const TimelineHistoryPanel = ({
     // scroll above so its scroll is the one that lands.
     const listRef = React.useRef(null);
     useEffect(() => {
-        if (!isOpen || archiveMode || readingOn || !record?.id) return;
+        // ("While you were away" stands over them, and is what he reads first.)
+        if (!isOpen || archiveMode || live || (readingOn && !away) || !record?.id) return;
         listRef.current?.closest("[data-events-scroll]")?.scrollTo({ top: 0 });
     // eslint-disable-next-line react-hooks/exhaustive-deps -- once as the turn is opened, never as he reads its last event
-    }, [isOpen, archiveMode, record?.id]);
+    }, [isOpen, archiveMode, record?.id, Boolean(away)]);
     const handledFocusRef = React.useRef(0);
     const [markedEventId, setMarkedEventId] = useState("");
     const focusId = focusRequest?.eventId || "";
@@ -2211,6 +2221,7 @@ const TimelineHistoryPanel = ({
         {archiveMode && <OlderEventsBrowser key={focusRequest?.seq ?? 0} events={archiveEvents} lookups={lookups} focusRequest={focusRequest} mode={mode} />}
         <div style={{ display: archiveMode ? "none" : "contents" }} onClickCapture={() => standAt({ ...here, event: pastTurn ? here.event : "" })}>
         {/* (A skip with no events has no last one for it to stand under.) */}
+        {!live && !archiveMode && <WhileYouWereAway page={away} />}
         {(!readingOn || !totalEvents) && changedCard}
         {/* "Your week": his own period, where the game kept one for this turn's (GameUI/YourWeek.jsx). Open on the newest. */}
         {record && !live && <YourWeek key={record.id} from={record.fromDate} to={record.date} open={!pastTurn} />}
@@ -2542,6 +2553,9 @@ const DateWidget = ({
     // round changes — after a jump or undo — and when a restore point is saved.
     const loadRollbackSnapshotCount = async () => undoableTurns(await loadRollbackSnapshotIndex(), { round: gameData?.round || 1, game:gameData });
     const [undoCount, setUndoCount] = useRestorePointReading(loadRollbackSnapshotCount, 0, [gameData?.round,gameData?.playerControl?.revision,gameData?.country]);
+    // Him in space (space/age/stopped.js): whether the Earth is stopped, and the day he left it on, kept to go back to. Nothing is read for a game without.
+    const inSpace = Boolean(worldState?.hisSpace?.age) && !inSharedGame() && !(sharedDays > 0), earthStopped = inSpace ? worldState.hisSpace.age.stopped ?? null : null;
+    const [leftOn] = useRestorePointReading(async () => (inSpace ? theDayHeLeft(await loadRollbackSnapshotIndex(), { round: gameData?.round || 1 })?.fromDate ?? "" : ""), "", [inSpace, Boolean(earthStopped), gameData?.round, gameData?.country]);
     const openPanel = typeof onSetPanel === "function" ? activePanel : localOpenPanel;
     const isMobile = useIsMobile();
     // Wherever the « » are finger-sized (a touch screen, a phone either way
@@ -2719,7 +2733,8 @@ const DateWidget = ({
 
     // retryDirective: a whole skip run again from a turn held on the player's
     // events, telling the model what failed the first time.
-    const runJump = async (days, mode = "jump", { retryDirective = "" } = {}) => {
+    // `mode` "home": the Earth, stopped while he was in space, catches up with him (AI/spaceSkip.js startTheEarth); `fly`: once he is back on it.
+    const runJump = async (days, mode = "jump", { retryDirective = "", fly = false } = {}) => {
         // A held turn's retry holds the controller too: a skip started under it
         // would run a second turn from the same pre-jump world, and the later
         // write would replace the earlier. The panel greys the buttons out
@@ -2738,7 +2753,7 @@ const DateWidget = ({
         // What was being thought through ahead of time stops: the skip fights its own period now, and has whatever of
         // it was already thought through (AI/frontPrethink.js). Its length is the next one's to think through.
         stopFrontsPrethink();
-        if (mode !== "auto") rememberSkipLength(days);
+        if (mode === "jump") rememberSkipLength(days);
 
         // Nothing in the Fallback list can answer — every model Spent or
         // Unusable: say when the first comes back, or what to fix, rather than
@@ -2759,7 +2774,7 @@ const DateWidget = ({
 
         // Worked out before the flag goes up: only the finally lowers it, so a
         // throw before the try would leave the panel live for good.
-        const landingDate = mode === "auto" ? "" : jumpTargetDate(currentDate, lengthOf(days));
+        const landingDate = mode !== "jump" ? "" : jumpTargetDate(currentDate, lengthOf(days));
         // Settings, AI: off leaves the skip behind the Timeline panel's spinner.
         const live = getMapSettingDefaultOn(MAP_SETTING_KEYS.liveSkipEvents);
 
@@ -2779,7 +2794,7 @@ const DateWidget = ({
             // Only when live: behind the spinner the reveal effect never re-runs,
             // so a failed skip would leave the previous turn collapsed to one event.
             setVisibleEventCount(1);
-            setLiveRange({ from: currentDate, to: landingDate });
+            setLiveRange({ from: mode === "home" ? earthStopped?.since || currentDate : currentDate, to: landingDate });
             // Nothing is written yet, so the world on screen is the base.
             setLiveStageBase(cloneWorldForStaging(worldState));
         }
@@ -2798,7 +2813,7 @@ const DateWidget = ({
         // timestamps are the only way to tell them apart after the fact.
         const startedAt = Date.now();
         setProgressStartedAt(startedAt);
-        logDebugEvent("turn", `Timeline ${mode === "auto" ? "auto-jump" : "jump"} started: ${days} day(s) from ${gameData.gameDate || "unknown"}.`, {
+        logDebugEvent("turn", mode === "home" ? "The Earth goes on after his time in space." : `Timeline ${mode === "auto" ? "auto-jump" : "jump"} started: ${days} day(s) from ${gameData.gameDate || "unknown"}.`, {
             round: gameData.round ?? 0,
         });
 
@@ -2810,6 +2825,8 @@ const DateWidget = ({
             const onEvents = live ? showStreamedEvents : undefined;
             const result = mode === "auto"
             ? await simulateAutoJump({ days, signal: controller.signal, onProgress: showSkipPhase, onEvents, retryDirective })
+            : mode === "home"
+            ? await startTheEarth({ fly, signal: controller.signal, onProgress: showSkipPhase, onEvents })
             : await simulateTimelineJump({
                 days,
                 retryDirective,
@@ -2821,6 +2838,13 @@ const DateWidget = ({
                 // And the events, as they are written.
                 onEvents,
             });
+            // No turn of the Earth's was made: no day had gone by, or something up there needs him before he is home.
+            if (result.justGoing || result.stoppedShort) {
+                setGameData(result.game);
+                setWorldState(result.world);
+                setPanel("skip");
+                return;
+            }
             // Before the record changes, so what was uncovered stays uncovered.
             // Not for a fallback turn: the canned period is not the round that
             // was on screen, so it is read from the beginning.
@@ -2919,6 +2943,56 @@ const DateWidget = ({
             setModeSuggestion(getStructuredModeSuggestion());
         }
     };
+
+    // The presses of the Earth stopped (Space/SpaceTime.jsx), from the date bar or the Space screen: "" once done, or why it couldn't be. Coming home is a skip
+    // and is watched as one; the others ask the AI nothing. `from` "space": he stays on the screen he pressed it on.
+    const runInSpace = async ({ what, step = 0, from = "" }) => {
+        if (what === "home" || what === "here") {
+            if (isLoading || jumpAbortRef.current) return "A turn is being made. Wait for it to finish.";
+            shutSpace();
+            void runJump(0, "home", { fly: what === "home" });
+            return "";
+        }
+        if (!gameData || isLoading || jumpAbortRef.current) return "A turn is being made. Wait for it to finish.";
+        const controller = new AbortController(), stays = from === "space";
+        jumpAbortRef.current = controller;
+        cancelledRequestRef.current = null;
+        stopFrontsPrethink();
+        if (!stays) setPanel("skip");
+        setIsLoading(true);
+        setProgressStartedAt(Date.now());
+        setJumpProgress("");
+        setError("");
+        setFallbackWarning("");
+        setRestorePointMissing(false);
+        logDebugEvent("turn", `In space: ${what}.`, { round: gameData.round ?? 0 });
+        try {
+            const back = what === "back" ? await backToTheDayYouLeft() : null;
+            const result = back ? back.bundle : what === "back" ? null : what === "stop" ? await stopTheEarth() : await skipInSpace({ step, onProgress: showSkipPhase, signal: controller.signal });
+            if (!result) return "That day is no longer kept.";
+            setGameData(result.game);
+            setEvents(result.events);
+            setWorldState(result.world);
+            setRestorePointMissing(result.restorePointSaved === false);
+            if (back) setUndoCount(back.remaining);
+            if (!stays && what !== "stop") { setVisibleEventCount(1); setPanel("history"); }
+            return "";
+        } catch (problem) {
+            if (controller.signal.aborted || problem?.name === "AbortError") return "";
+            console.error("In space:", problem);
+            const said = problem?.message || "That could not be done.";
+            if (!stays) setError(said);
+            return said;
+        } finally {
+            jumpAbortRef.current = null;
+            setIsLoading(false);
+            setJumpProgress("");
+            setProgressStartedAt(0);
+        }
+    };
+    const runInSpaceRef = React.useRef(null);
+    runInSpaceRef.current = runInSpace;
+    useEffect(() => runSpaceTime((press) => runInSpaceRef.current(press)), []);
 
     // Catch up (runtime/storyDate.js): the Advisor or the Week Planner asks for the clock to be brought to the date
     // the chat's story has reached, a skip told that the chat already told those days.
@@ -3369,6 +3443,7 @@ const DateWidget = ({
         return () => window.removeEventListener(SHOW_EVENT_ON_TIMELINE, onShowEvent);
     }, []);
     const shownWrittenRecord = olderTurnRecord ?? latestTurnRecord;
+    const awayPage = useMemo(() => (olderTurnRecord || !latestTurnRecord ? null : awayPageOn(worldState, latestTurnRecord.toDate)), [olderTurnRecord, latestTurnRecord, worldState]);
     const changedLines = useMemo(() => (olderTurnRecord || !latestTurnRecord ? [] : whatChangedOn(worldState, latestTurnRecord.toDate)), [olderTurnRecord, latestTurnRecord, worldState]);
     const persistedFallbackWarning = shownWrittenRecord?.source === "fallback"
     ? `The game wrote this turn itself: ${shownWrittenRecord.fallbackReason || "the AI gave no answer it could use"}`
@@ -3496,7 +3571,8 @@ const DateWidget = ({
     ? normalizeGameDate(rawGameDate)
     : dayjs().format("YYYY-MM-DD");
     // His votes, and where a skip lands by them: the rule the skip itself runs by (runtime/votes.js).
-    const hasVotes = playerIsPerson(worldState, gameData?.country) && !inSharedGame() && !(sharedDays > 0);
+    // (None while the Earth is stopped: they come when it goes on.)
+    const hasVotes = !worldState?.hisSpace?.age?.stopped && playerIsPerson(worldState, gameData?.country) && !inSharedGame() && !(sharedDays > 0);
     const calendar = hasVotes ? getActiveWorldDirection()?.scriptedEvents : null;
     const { votes, stop } = useMemo(() => (hasVotes
         ? { votes: voteCards(worldState, { date: currentDate, beats: calendar }), stop: dayThatStops(worldState, { from: currentDate, beats: calendar, player: gameData?.country || "" }) }
@@ -3947,6 +4023,7 @@ const DateWidget = ({
         progressStartedAt={progressStartedAt}
         sceneInProgress={sceneInProgress}
         sharedRound={sharedDays > 0 || inSharedGame() ? { days: sharedDays } : null}
+        space={inSpace && (worldState.hisSpace.age.him || earthStopped || leftOn) ? { world: worldState, stopped: Boolean(earthStopped), left: leftOn, press: runInSpace } : null}
         lengthOf={lengthOf}
         topOffset={topOffset}
         undoCount={undoCount}
@@ -3957,6 +4034,7 @@ const DateWidget = ({
         onRevealNextEvent={revealNextEvent}
         onRevealAll={revealAllEvents}
         changed={changedLines}
+        away={awayPage}
         lookups={cardLookups}
         onClose={() => setPanel(null)}
         // Everything that acts on a turn acts on the newest one, so none of it

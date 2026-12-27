@@ -74,10 +74,12 @@ import { commitInstitutionGovernanceCommand, commitInstitutionalPlayerProposal, 
 import { commitInstitutionLifecycleCommand } from "../../runtime/institutionLifecycle.js";
 import { getLibraryState, subscribeToLibraryState } from "../../runtime/library.js";
 import { galaxyOpen } from "../../runtime/space/age/galaxy.js";
+import { EARTH_WAITS, hearsHim } from "../../runtime/space/age/earthWaits.js";
+import { EarthWaits } from "../Space/EarthWaits.jsx";
 import { AdvisorTabs } from "../Space/AdvisorTabs.jsx";
 import { observeAdvisorCampaign } from "../../runtime/advisorCampaign.js";
 import { campaignChanged } from "../../runtime/campaignGuard.js";
-import { TURN_RUNNING_NOTE, assertNoTurnRunning, isSimulationBusy, onSimulationsIdle } from "../AI/simulationStatus.js";
+import { TURN_RUNNING_NOTE, assertNoTurnRunning, earthWaitsFor, isSimulationBusy, onSimulationsIdle } from "../AI/simulationStatus.js";
 import { inSharedGame, isSharedMultiplayerSession, requestFromHost, sharedAdvisorRefusal, subscribeSharedGameRole } from "../../multiplayer/client/sharedGameBridge.js";
 import { SceneChatCard, SceneOffer, SceneScreen, SceneStart } from "./scene.jsx";
 import { SceneEnding, SceneLook } from "./sceneEnding.jsx";
@@ -1647,6 +1649,7 @@ const AdvisorPanel = ({ isAdvisorOpen, mapRef, onClose, width, onResize, onResiz
     // Retry sent the question twice, spending two requests, doubling the
     // reply and queueing its actions twice.
     const runTurn = async (text, options) => {
+        if (earthWaitsFor("advisor")) return;
         if (!text || !hasBootstrapped || loadFailed || saveFailed || turnInFlightRef.current || sideEffectPendingRef.current || contactMutationRef.current || threadSwitchingRef.current || recipientLocked) return;
         turnInFlightRef.current = true;
         setIsLoading(true);
@@ -2136,6 +2139,8 @@ const AdvisorPanel = ({ isAdvisorOpen, mapRef, onClose, width, onResize, onResiz
             if (withWhom.length) startScene({ ...sceneAsk, with: withWhom }); else setScenePicker({ ...sceneAsk, with: [partner].filter(Boolean) });
             return;
         }
+        // (He has stopped the Earth: his words stay in the box, under the line that says so.)
+        if (earthWaitsFor("advisor")) return;
         // Anything else sent puts an earlier offer away.
         if (sexOffer) setSexOffer(null);
         if (requestMode !== "chat" && !canUseTypedModes) return;
@@ -2309,7 +2314,9 @@ const AdvisorPanel = ({ isAdvisorOpen, mapRef, onClose, width, onResize, onResiz
     // Whether a scene with them may be played at all (runtime/sceneGate.js), read from the world as it stands.
     const gateFor = async (names) => {
         const [world, game] = await Promise.all([readWorldStateView({ force: true }), readJson(JSON_URLS.game, { force: true })]);
-        return sceneGate(world, names, { date: String(game?.gameDate || "") });
+        // (With the Earth stopped, only with whoever is up there with him.)
+        const date = String(game?.gameDate || "");
+        return hearsHim(world, date, names) ? sceneGate(world, names, { date }) : { ok: false, problem: EARTH_WAITS.scene, needsAge: [] };
     };
     const checkScene = (names) => gateFor(names.map(onRecord)).catch((error) => ({ ok: false, problem: String(error?.message || error), needsAge: [] }));
     // The scene's card in the chat: "A night with Clem", open while it lasts; the night's result in its place at the end.
@@ -2503,7 +2510,7 @@ const AdvisorPanel = ({ isAdvisorOpen, mapRef, onClose, width, onResize, onResiz
                     threadId, messageId, proposalId: proposal.id, readAdvisorMessages,
                     mutateActionsState: (fn) => mutatePlayerActionsState(fn, options), mutateAdvisorState: (fn) => mutatePlayerAdvisorState(fn, options),
                     normalizeAction: normalizeActionEntry, repeatOf: (queue, title) => repeatedOrder(queue, title, { round: Number(round) || 0 }),
-                    assertReady: assertNoTurnRunning,
+                    assertReady: () => assertNoTurnRunning({ kind: "space" }),
                 });
                 updateMessages((previous) => mergeAdvisorActionReceiptIntoView(previous, threadId, messageId, proposal.id, receipt));
             }
@@ -2524,7 +2531,7 @@ const AdvisorPanel = ({ isAdvisorOpen, mapRef, onClose, width, onResize, onResiz
         sideEffectPendingRef.current += 1;
         setSideEffectsBusy(true);
         try {
-            assertNoTurnRunning();
+            assertNoTurnRunning({ kind: "space" });
             if (campaignChanged(campaignId, getLibraryState()?.activeGameId)) {
                 throw new Error("Another game was opened before the Action could be cancelled.");
             }
@@ -2534,7 +2541,7 @@ const AdvisorPanel = ({ isAdvisorOpen, mapRef, onClose, width, onResize, onResiz
                 sharedGame: inSharedGame(),
                 readActions: () => readActionsState({ force: true }),
                 requestFromHost,
-                assertReady: assertNoTurnRunning,
+                assertReady: () => assertNoTurnRunning({ kind: "space" }),
             });
             if (campaignChanged(campaignId, getLibraryState()?.activeGameId)) {
                 throw new Error("Another game was opened while the Action was being cancelled. Open the right one again.");
@@ -2565,7 +2572,7 @@ const AdvisorPanel = ({ isAdvisorOpen, mapRef, onClose, width, onResize, onResiz
         sideEffectPendingRef.current += 1;
         setSideEffectsBusy(true);
         try {
-            assertNoTurnRunning();
+            assertNoTurnRunning({ kind: "space" });
             const { round } = await readJson(JSON_URLS.game, { defaultValue: { round: 0 }, force: true });
             if (campaignChanged(campaignId, getLibraryState()?.activeGameId)) {
                 throw new Error("Another game was opened before the Action could be added.");
@@ -2579,7 +2586,7 @@ const AdvisorPanel = ({ isAdvisorOpen, mapRef, onClose, width, onResize, onResiz
                 readActions: () => readActionsState({ force: true }),
                 requestFromHost,
                 assertReady: ()=>{
-                    assertNoTurnRunning();
+                    assertNoTurnRunning({ kind: "space" });
                     if(campaignChanged(campaignId,getLibraryState()?.activeGameId))throw new Error("Another game was opened before the Action could be added.");
                 },
                 assertFiscalAvailable: async()=>{
@@ -3080,6 +3087,7 @@ const AdvisorPanel = ({ isAdvisorOpen, mapRef, onClose, width, onResize, onResiz
         {canUseTypedModes && <AdvisorRequestToolbar mode={requestMode} onChange={setRequestMode}
             disabled={isLoading || recipientLocked || !hasBootstrapped || loadFailed || saveFailed || sideEffectsBusy || contactsBusy} />}
         {canUseTypedModes && requestMode==="project" && fundingMode!=="nonmonetary" && <ProjectBudgetInput amount={budgetAmount} onAmount={value=>{setBudgetAmount(value);setBudgetError("");}} currency={budgetCurrency} onCurrency={value=>{setBudgetCurrency(value);setBudgetError("");}} compact disabled={isLoading}/>}
+        {!scene && <EarthWaits kind="advisor" style={{ color: "#fcd9a8", fontSize: ".82rem", lineHeight: 1.45, margin: 0, padding: ".5rem 1rem" }} />}
         {budgetError && <div role="alert" className="oh-advisor-typed-error">{budgetError}</div>}
         {advisorCommands.length > 0 && activeThreadId === CHIEF_ADVISOR_THREAD && (
             <div className="oh-advisor-commands" data-oh-advisor-commands="" data-all={allCommands ? "" : undefined}>
