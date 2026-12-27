@@ -484,6 +484,7 @@ const NEW_UPDATES = [
     banners: [{
       title: "More whole heads",
       items: [
+        "Everybody has one of the new heads now, women and men: you, the people you know, everybody in your scenes, and the portraits. The same name always has the same face, and it goes by their country, their age and what you chose on their card. The older faces are gone. Anybody you saved with one opens with the new head nearest to it.",
         "The first whole heads for a man: Callum, 35, Marcus, 30, Arjun, 40, Mateo, 28, Kenji, 30, and Walter, in his sixties, with a short grey beard. They are in the look editor, under Body, Face, Whose head.",
         "Twenty-five more for a woman. Astrid, Clara, Daria, Emma, Freya, Hanna, Jade, Nora, Sienna and Vera are white, and so are Rowan, with ginger brows and freckles, and Vivian, in her fifties.",
         "Mina, Mali and Naomi are East or South-East Asian, Anika and Leila South Asian, Dalia and Yasmin Middle Eastern, Miriam Jewish, Elena and Camila Latina, and Imani, Nia and Estelle Black. Naomi and Estelle are about 50.",
