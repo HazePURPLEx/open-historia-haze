@@ -11778,6 +11778,12 @@ const applySimulationResult = async ({
     worldWithImpacts = used.world;
     if (used.paid.length) logDebugEvent("turn", `The Net: ${used.paid.map((one) => `${one.text}: +${one.amount}`).join("; ")}.`, undefined, { verbose: true });
   }
+  // And the tax on what space and the Net just brought him, in the same skip: left till the next, a week would be billed for a year.
+  {
+    const taxed = settleTaxes(worldWithImpacts, normalizeString(nextGame.country) || normalizeString(baseGame.country), { date: normalizeString(nextGame.gameDate) });
+    worldWithImpacts = taxed.world;
+    if (taxed.notes.length) logDebugEvent("turn", `Tax on space and the Net: ${taxed.notes.join("; ")}.`, undefined, { verbose: true });
+  }
   // The household's calendar (runtime/household.js): the pregnancies due by the period's end are born, the player's
   // Brides and Children stats follow the records, and the records' keeper writes to the player of the births and of
   // what has come within the reminder window this period, in her own channel.
