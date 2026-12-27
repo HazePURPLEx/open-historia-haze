@@ -259,9 +259,12 @@ const famous = (world, from, to, id = "") => {
   const all = happened(world, "", to).filter((row) => ["arrived", "founded"].includes(row.what) || (row.what === "launched" && row.kind === "satellites"));
   return all.filter((row) => (id ? row.id === id : row.date > from)).reduce((next, row) => {
     const first = all.find((one) => one.what === row.what && one.place === row.place && Boolean(one.people) === Boolean(row.people) && (one.kind === "satellites") === (row.kind === "satellites")) === row;
-    return Object.entries(NAMES_IT).reduce((state, [key, size]) => { const stat = personStatRow(state?.person, key === "scientificReputation" && hasYourStats(state) ? "reputation" : key), up = size(row, first); return stat && up ? withReason(state, withPersonStat(state, stat.key, (personStatValue(state, stat.key) ?? 0) + lustGain(state, stat.key, withTechOnStat(state, stat, up), { date: row.date })).world, stat.key, { date: row.date, why: row.name || "What you have up there" }) : state; }, next);
+    return named(next, row, first);
   }, world);
 };
+const named = (world, row, first) => Object.entries(NAMES_IT).reduce((state, [key, size]) => { const stat = personStatRow(state?.person, key === "scientificReputation" && hasYourStats(state) ? "reputation" : key), up = size(row, first); return stat && up ? withReason(state, withPersonStat(state, stat.key, (personStatValue(state, stat.key) ?? 0) + lustGain(state, stat.key, withTechOnStat(state, stat, up), { date: row.date })).world, stat.key, { date: row.date, why: row.name || "What you have up there" }) : state; }, world);
+// He stood on a world himself, for the first time, off a ship of his own: worth to his name what a crew's landing is (age/him.js).
+export const firstSteps = (world, place, date) => named(world, { kind: "crew", place, people: 1, date, name: `You stood on ${placeSaid(place)}` }, true);
 // (What those who go somewhere find is worth something to those who study it: paid the day it is told of.)
 const worthOf = (row) => (row.find ? PLACES[row.place].hard * 1.5e6 : 0) + (row.what === "home" && row.kind === "probe" ? PLACES[row.place].hard * 4e6 : 0);
 

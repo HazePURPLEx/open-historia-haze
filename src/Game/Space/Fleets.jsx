@@ -10,6 +10,7 @@ import { monthOfAge } from "../../runtime/space/age/money.js";
 import { runnerSaid, whoCanRun } from "../../runtime/space/age/people.js";
 import { ageOf } from "../../runtime/space/age/record.js";
 import { placeOf, whereSaid } from "../../runtime/space/age/roads.js";
+import { GoYourself, WhereYouAre } from "./Him.jsx";
 import { BeginsWar, landsFor, OverCountry } from "./OverCountry.jsx";
 import { daySaid, moneySaid, spanSaid } from "./spaceView.js";
 import { ShipPicture } from "./ships/ShipPicture.jsx";
@@ -42,6 +43,8 @@ export function FleetsCard({ world, player, when, said, onTree, open, onOpen }) 
       </div>; })}
     </article>}
     {said.error && <p role="alert" className="oh-space-no">{said.error}</p>}
+    <WhereYouAre world={world} when={when} said={said} only="flagship" />
+    {fleets.some((one) => one.ships.flagship) && <GoYourself to="flagship" world={world} when={when} said={said} />}
     <Yard world={world} player={player} when={when} said={said} fleets={fleets} onTree={onTree} />
   </>;
 }
