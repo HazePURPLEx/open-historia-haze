@@ -77,7 +77,7 @@ import { observeAdvisorCampaign } from "../../runtime/advisorCampaign.js";
 import { campaignChanged } from "../../runtime/campaignGuard.js";
 import { TURN_RUNNING_NOTE, assertNoTurnRunning, isSimulationBusy, onSimulationsIdle } from "../AI/simulationStatus.js";
 import { inSharedGame, isSharedMultiplayerSession, requestFromHost, sharedAdvisorRefusal, subscribeSharedGameRole } from "../../multiplayer/client/sharedGameBridge.js";
-import { SceneChatCard, SceneScreen, SceneStart } from "./scene.jsx";
+import { SceneChatCard, SceneOffer, SceneScreen, SceneStart } from "./scene.jsx";
 import { SceneEnding, SceneLook } from "./sceneEnding.jsx";
 import { withRecordChange } from "../../runtime/recordChanges.js";
 import { RewindPicker } from "./rewindPicker.jsx";
@@ -90,7 +90,7 @@ import { currentPartner, knownAs, newScene, playedInChat, readSceneIntent, runOf
 import { sceneOpeningText } from "../../runtime/sceneRecap.js";
 import { cancelScene, endScene, playSceneBeat, putNightRight, takeBackSceneBeat } from "../AI/gameplayLazy.js";
 import { closingParticipant } from "../../runtime/privateContinuity.js";
-import { lastForm } from "../../runtime/lust.js";
+import { lastForm, lifeOn } from "../../runtime/lust.js";
 import { PLAY_THE_REST } from "../../runtime/restOfNight.js";
 import { sceneGate } from "../../runtime/sceneGate.js";
 import { withoutFamily } from "../../runtime/people.js";
@@ -2229,11 +2229,11 @@ const AdvisorPanel = ({ isAdvisorOpen, mapRef, onClose, width, onResize, onResiz
     const [looking, setLooking] = useState(null);
     const putRight = (change) => void putNightRight(String(scene?.start || ""), change).catch((error) => setSceneError(String(error?.message || error)));
     const lookFirst = (how) => { if (sceneBusy) return; if (!scene?.happened) { void finishScene(how); return; } setSceneError(""); setLooking({ how }); };
-    // (What the two of them close it on goes by the scene as he has put it right.)
-    const keepNight = (world) => {
-        const { how } = looking, both = how && typeof how === "object", participant = both ? closingParticipant(world, world.scene) : "";
+    // (`agreed`: ticked by him on that page. What the two of them close it on goes by the scene as he has put it right.)
+    const keepNight = (world, agreed = false) => {
+        const { how } = looking, participant = agreed ? closingParticipant(world, world.scene) : "";
         setLooking(null);
-        void finishScene(both ? (participant ? { mutualRun: runOfScene(world.scene), participant } : undefined) : how);
+        void finishScene(participant ? { mutualRun: runOfScene(world.scene), participant } : how);
     };
     const lookShown = looking && scene && !sceneBusy ? <SceneLook played={looking.how === PLAY_THE_REST} player={actorGame?.country || ""} error={sceneError} change={putRight} onKeep={keepNight} /> : null;
     const [scenePicker, setScenePicker] = useState(null);
@@ -2279,7 +2279,7 @@ const AdvisorPanel = ({ isAdvisorOpen, mapRef, onClose, width, onResize, onResiz
         scenesOpenedFrom.current.add(last.id);
         if (!opened) return;
         // A story may suggest a scene. The player chooses whether to start it.
-        setSexOffer({ id: last.id });
+        setSexOffer({ with: opened.with.map(onRecord) });
     }, [scene, bedroomKept, activeThreadId, isLoading, messages, householdForScene, actorGame?.gameDate, everyoneKnown]);
     // A message into the chief's chat, or in place of one there (`replaces`: its id): the panel's own list once it holds
     // the conversation, else the stored one (never an empty list saved over the real conversation).
@@ -2327,18 +2327,18 @@ const AdvisorPanel = ({ isAdvisorOpen, mapRef, onClose, width, onResize, onResiz
         const scene = newScene({ with: names, place, plan, opener, date: actorGame?.gameDate || "", before, fresh });
         if (!scene) return;
         // (Which of his lives he is: the one he picked, or the one he was last.)
-        await mutateWorldState((latest) => ({ ...latest, scene: hasYourStats(latest) ? { ...scene, form: form || lastForm(latest) } : scene }));
+        await mutateWorldState((latest) => ({ ...latest, scene: hasYourStats(latest) ? { ...scene, form: lifeOn(latest) || form || lastForm(latest) } : scene }));
         await postToChief(sceneCard(scene)).catch(() => {});
         setScenePicker(null);
         setSceneHidden(false);
         await sceneStep("");
     };
-    // "Play it on the scene screen": with the woman the story is with, else the picker.
-    const playSexOffer = () => {
-        setSexOffer(null);
+    // Who a scene would be with, as the story stands: whoever its latest reply is about. Offered under the chat with who, how old and where; nobody in it, or (where he asked himself, `asked`)
+    // somebody the gate is not open to: the picker, which says why.
+    const offerScene = async ({ asked = false } = {}) => {
         const lastReply = [...messages].reverse().find((message) => message?.role === "advisor" && !message.scene)?.text || "";
-        const withWhom = [womanInStory(lastReply, everyoneKnown)].filter(Boolean);
-        if (withWhom.length) startScene({ with: withWhom, place: "" }); else setScenePicker({ with: [partner].filter(Boolean), place: "" });
+        const withWhom = [womanInStory(lastReply, everyoneKnown)].filter(Boolean).map(onRecord), gate = withWhom.length && asked ? await checkScene(withWhom) : null;
+        if (withWhom.length && (!gate || gate.ok || gate.needsAge.length)) setSexOffer({ with: withWhom }); else setScenePicker({ with: withWhom.length ? withWhom : [partner].filter(Boolean), place: "" });
     };
     // A reply that played it in the chat after all, against its rules: offered the screen once (runtime/scene.js
     // playedInChat, by its tally line). His own messages are never held back.
@@ -2349,7 +2349,7 @@ const AdvisorPanel = ({ isAdvisorOpen, mapRef, onClose, width, onResize, onResiz
         if (!last || last.role !== "advisor" || last.streaming || last.scene || !last.id || repliesOffered.current.has(last.id)) return;
         if (!playedInChat(last.text)) return;
         repliesOffered.current.add(last.id);
-        setSexOffer({ id: last.id });
+        void offerScene();
     }, [scene, bedroomKept, activeThreadId, isLoading, messages]);
     // The world commits the ending and journal first, with a durable chat
     // outbox. Upsert the same message ID on retry and clear only on success.
@@ -2793,7 +2793,7 @@ const AdvisorPanel = ({ isAdvisorOpen, mapRef, onClose, width, onResize, onResiz
         {(() => {
             const pill = { background: "#2a1620", border: "1px solid rgba(251,113,133,0.55)", borderRadius: "8px", color: "#fecdd3", cursor: "pointer", fontFamily: "sans-serif", fontSize: "0.84rem", fontWeight: 600, padding: "0.3rem 0.6rem", marginRight: "0.5rem" };
             if (scene) return sceneHidden ? <button type="button" className="oh-tap" style={pill} onClick={() => setSceneHidden(false)}>Continue in the scene</button> : null;
-            if (bedroomKept && activeThreadId === CHIEF_ADVISOR_THREAD) return <button type="button" className="oh-tap" style={{ ...pill, background: "transparent" }} onClick={() => setScenePicker({ with: [], place: "" })}>Start a scene</button>;
+            if (bedroomKept && activeThreadId === CHIEF_ADVISOR_THREAD) return <button type="button" className="oh-tap" style={{ ...pill, background: "transparent" }} onClick={() => void offerScene({ asked: true })}>Start a scene</button>;
             return null;
         })()}
         <button
@@ -3060,13 +3060,8 @@ const AdvisorPanel = ({ isAdvisorOpen, mapRef, onClose, width, onResize, onResiz
         />
 
         {/* Sex plays only on the scene screen: what is heading there is offered to it, or carried on here. */}
-        {sexOffer && !scene && activeThreadId === CHIEF_ADVISOR_THREAD ? (
-            <div role="group" aria-label="Play it on the scene screen" style={{ alignItems: "center", background: "#2a1620", border: "1px solid rgba(251,113,133,0.55)", borderRadius: "10px", display: "flex", flexWrap: "wrap", gap: "0.5rem", margin: "0 0.6rem 0.45rem", padding: "0.5rem 0.65rem" }}>
-                <span style={{ color: "#fecdd3", flex: "1 1 12rem", fontSize: "0.84rem" }}>Scenes are played on the scene screen, not in this chat.</span>
-                <button type="button" className="oh-tap" disabled={Boolean(sceneBusy)} onClick={playSexOffer} style={{ background: "#fb7185", border: 0, borderRadius: "8px", color: "#1a0b10", cursor: "pointer", fontSize: "0.84rem", fontWeight: 700, padding: "0.35rem 0.7rem" }}>Play it on the scene screen</button>
-                <button type="button" className="oh-tap" onClick={() => setSexOffer(null)} style={{ background: "transparent", border: "1px solid rgba(255,255,255,0.2)", borderRadius: "8px", color: "rgba(255,255,255,0.85)", cursor: "pointer", fontSize: "0.84rem", padding: "0.35rem 0.7rem" }}>No, carry on here</button>
-            </div>
-        ) : null}
+        {sexOffer && !scene && !scenePicker && activeThreadId === CHIEF_ADVISOR_THREAD ? <SceneOffer with={sexOffer.with} check={checkScene} busy={Boolean(sceneBusy)}
+            onStart={(chosen) => { setSexOffer(null); void startScene(chosen); }} onChange={() => { setSexOffer(null); setScenePicker({ with: sexOffer.with, place: "" }); }} onClose={() => setSexOffer(null)} /> : null}
         {/* Native event cards (GameUI/nativeEvents): the chief Advisor's thread, the same cards as the timeline's. A click
             is the choice: nothing goes into the chat or to the AI. */}
         {activeThreadId === CHIEF_ADVISOR_THREAD && !scene && <NativeEventsHost />}

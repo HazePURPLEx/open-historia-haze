@@ -63,6 +63,7 @@ export const NIGHT_CSS = `
 .oh-night label.ask{display:block;font-size:14px;color:var(--mu);margin:0 0 8px}.oh-night label.ask input{width:100%;margin-top:3px;min-height:42px;font-size:15px}
 .oh-night-dot{display:inline-block;width:9px;height:9px;border-radius:50%;margin-right:7px;vertical-align:1px}
 .oh-night table{width:100%;border-collapse:collapse;font-size:18px}.oh-night td{padding:9px 0;border-bottom:1px solid var(--line);vertical-align:top}.oh-night td:last-child{text-align:right;font-weight:600;padding-left:16px}.oh-night td[colspan]{text-align:left;font-weight:400;font-size:15px;color:var(--mu);padding-left:0}
+.oh-night-tick{display:flex;gap:12px;align-items:center;margin:16px 0 4px;cursor:pointer}.oh-night .oh-night-tick input{flex:none;width:22px;height:22px;min-height:0;padding:0;accent-color:var(--hot)}.oh-night-tick small{display:block;color:var(--mu);font-size:14px}
 .oh-night .hide{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0)}
 .oh-night.still *{animation:none!important;transition:none!important}
 .oh-night-top button{display:grid;align-content:center;justify-items:center;line-height:1.25}.oh-night-top button small{font-size:12px;color:var(--mu)}
@@ -82,7 +83,7 @@ export const NIGHT_CSS = `
 .oh-night-tabs{display:flex;gap:6px}.oh-night .oh-night-tabs button{flex:1;min-height:38px;padding:0 6px}
 .oh-night-panel{background:var(--pan);border-radius:14px;padding:10px 14px 12px;min-height:220px}
 .oh-night-panel h2{margin:0 0 6px;font:italic 400 20px/1.2 Georgia,serif}.oh-night-panel section{margin:0 0 16px}.oh-night-panel section:last-child{margin-bottom:0}.oh-night-panel section>p{margin:0 0 6px;color:var(--mu);font-size:14px}
-.oh-night-panel .oh-night-lab{margin:0 0 4px;font-size:14px}.oh-night-panel .oh-night-row button{min-height:36px}.oh-night-panel .oh-night-quiet{margin-top:0}.oh-night-panel .oh-night-quiet button{min-height:34px;border-radius:99px}.oh-night-panel .oh-night-small{margin-top:9px!important}.oh-night-panel .oh-night-chips button{min-height:34px}
+.oh-night-panel .oh-night-meter{margin:0 0 12px}.oh-night-panel .oh-night-facts{gap:8px 18px;margin-bottom:12px}.oh-night-panel .oh-night-lab{margin:0 0 4px;font-size:14px}.oh-night-panel .oh-night-row button{min-height:36px}.oh-night-panel .oh-night-quiet{margin-top:0}.oh-night-panel .oh-night-quiet button{min-height:34px;border-radius:99px}.oh-night-panel .oh-night-small{margin-top:9px!important}.oh-night-panel .oh-night-chips button{min-height:34px}
 .oh-night-set{display:grid;grid-template-columns:3fr 4fr;gap:8px 18px;margin-bottom:12px}.oh-night-set>:only-child{grid-column:1/-1}
 .oh-night-edge{display:flex;flex-direction:column;justify-content:center}
 .oh-night-foot{display:flex;gap:8px}.oh-night .oh-night-foot button{min-height:52px;padding:0 13px}.oh-night .oh-night-foot button:first-child{background:none;border-color:var(--line)}.oh-night .oh-night-foot button.oh-night-go{flex:1;width:auto;margin:0;font-size:19px;border-radius:14px}

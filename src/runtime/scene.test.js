@@ -356,8 +356,7 @@ test("sex only on the scene screen: the Advisor never plays it, and nothing he w
   assert.equal(m.playedInChat("It goes on.\n[Her: 1 | Him: 0]"), true, "a reply that played it here after all");
   for (const text of ["WHY THE FUCK ARE WE MEETING SASKIA", "She takes the comic strip to bed.", "He closes the door.\n[Her: 0 | Him: 0]", "Scene summary.\n[Her: 1 | Him: 1]"]) assert.equal(m.playedInChat(text), false, text);
   const advisor = (await import("node:fs")).readFileSync(new URL("../Game/GameUI/advisor.jsx", import.meta.url), "utf8");
-  assert.match(advisor, /Play it on the scene screen<\/button>/);
-  assert.match(advisor, /No, carry on here<\/button>/);
+  assert.match(advisor, /<SceneOffer with=\{sexOffer\.with\}/);
 });
 
 // The night summary's labels in his words (HazePURPLEx, 2026-12-15): each practice belongs to one, and a night adds up
