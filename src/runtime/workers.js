@@ -22,15 +22,16 @@
 //   brain | name | tier, or ai              a mind of its own: one of his AIs (ais.js) with this robot as its body; none takes it out
 //
 // Nothing here breaks, fails or is lost but by his word (his choice for the suits, 2026-12-18: no numbers, damage or power). Pure.
+import { mostOf } from "./rules/numbers.js";
 import { AI_TIERS, aisOf, mindsSettled, withAi, withNewAi } from "./ais.js";
 import { isGameDate } from "./gameDates.js";
-import { COUNT_MOST, buildTitle, countOf, findBuild, itemOfBuild, normalizeBuild } from "./workshopRecords.js";
+import { buildTitle, countOf, findBuild, itemOfBuild, normalizeBuild } from "./workshopRecords.js";
 
 const list = (value) => (Array.isArray(value) ? value : []);
 const oneLine = (value, most) => String(value ?? "").replace(/\s+/g, " ").trim().slice(0, most).trim();
 const fold = (value) => oneLine(value, 120).toLowerCase();
 const same = (a, b) => Boolean(fold(a)) && fold(a) === fold(b);
-const whole = (value) => Math.max(0, Math.min(COUNT_MOST, Math.trunc(Number(String(value ?? "").replace(/[,\s]/g, ""))) || 0));
+const whole = (value) => Math.max(0, Math.min(mostOf("m-robots"), Math.trunc(Number(String(value ?? "").replace(/[,\s]/g, ""))) || 0));
 export const WORKER_OPS = Object.freeze(["job", "split", "join", "name", "repair", "log", "lose", "count", "mark", "voice", "brain"]);
 // The little one, until a scenario brings one of its own (the plan's `features.builtWorkers`, with 6.7).
 export const COMPANION = Object.freeze({ name: "The little robot", does: "Tiny, and the first one he ever built. It can't talk: it beeps, gets into things, and understands him." });
@@ -183,7 +184,7 @@ export const applyWorkerOp = (character, op, fields = {}, { date = "", fromWorld
     const into = findBuild(builds, fields.into || fields.to || fields.with);
     if (!into || into === build) return no(`You have built nothing called "${oneLine(fields.into || fields.to || fields.with, 80) || "?"}" to put ${build.name} in.`);
     if (into.size !== build.size || build.companion || into.companion) return no(`${build.name} and ${into.name} are not the same kind of thing, so they stay apart.`);
-    const all = { ...into, worker: true, count: Math.min(COUNT_MOST, countOf(into) + count) };
+    const all = { ...into, worker: true, count: Math.min(mostOf("m-robots"), countOf(into) + count) };
     return { character: withItemMatched(withItemMatched(put(put(character, build, null), into, all), build.name, null), into.name, all), note: `${build.name} joined ${into.name}: ${all.count} now` };
   }
   if (op === "lose" || op === "count") {

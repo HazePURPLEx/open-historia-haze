@@ -25,6 +25,7 @@
 // The plain data and rules, no React and no AI, so node can test them, and so a
 // shared game's host (multiplayer/host/gameHost.js) posts for its guests with
 // the same rules the player's own screen uses.
+import { keptOf, mostOf } from "./rules/numbers.js";
 import { compareGameDates, diffGameDays, gameDateDayNumber, isGameDate } from "./gameDates.js";
 import { derivePoliticalDecisionAuthority, getPoliticalProfile } from "./politicalActors.js";
 import { wornIdentity } from "./character.js";
@@ -52,7 +53,7 @@ const postText = (value, limit) => {
 
 // How long a post may be: the player's box counts to the first; a post the
 // model writes longer than it was asked to is kept to the second.
-export const SOCIAL_POST_MAX_CHARS = 280;
+export const postMost = () => mostOf("m-post");
 const WRITTEN_POST_LIMIT = 420;
 const AUTHOR_LIMIT = 60;
 const ROLE_LIMIT = 90;
@@ -235,7 +236,7 @@ export const normalizeSocialPost = (raw) => {
   const id = clean(raw.id);
   const author = clip(raw.author, AUTHOR_LIMIT);
   // A quote written into the words is taken out of them (and kept as the quote, where none was given).
-  const lead = quoteLeadOf(postText(raw.text, WRITTEN_POST_LIMIT));
+  const lead = quoteLeadOf(postText(raw.text, Math.max(WRITTEN_POST_LIMIT, keptOf("m-post"))));
   const text = lead.text;
   if (!postNumber(id) || !author || (!text && !clean(raw.photo))) return null;
   const kind = KIND_SET.has(clean(raw.kind)) ? clean(raw.kind) : "voice";
@@ -371,10 +372,10 @@ export const playerAccount = (world, polity) => {
 // itself.
 export const withPlayerPost = (world, { by = "", text = "", quote = "", date = "", round = 0, choices = null, reply = "", photo = "", story = false, about = "", account = null, manager = "" } = {}) => {
   const country = clean(by);
-  const body = postText(text, SOCIAL_POST_MAX_CHARS + 1);
+  const body = postText(text, postMost() + 1);
   if (!country) return { error: "Nobody to post as." };
   if (!body && !clean(photo)) return { error: "A post needs words." };
-  if (body.length > SOCIAL_POST_MAX_CHARS) return { error: `A post is at most ${SOCIAL_POST_MAX_CHARS} characters.` };
+  if (body.length > postMost()) return { error: `A post is at most ${postMost()} characters.` };
   const asked = Array.isArray(choices) ? pollFromChoices(choices) : null;
   if (asked?.error) return { error: asked.error };
   const feed = normalizeSocialFeed(world?.socialFeed);
@@ -472,7 +473,7 @@ export const readSkipPosts = (raw, { feed = [], from = "", to = "", round = 0, k
     if (read.size >= SOCIAL_POSTS_PER_SKIP || !isRecord(entry)) return;
     const author = clean(entry.author ?? entry.name);
     // A quote written into the words ("quote: p50 — …") is taken out of them, and is the quote where none was given.
-    const lead = quoteLeadOf(postText(entry.text ?? entry.content, WRITTEN_POST_LIMIT));
+    const lead = quoteLeadOf(postText(entry.text ?? entry.content, Math.max(WRITTEN_POST_LIMIT, keptOf("m-post"))));
     const text = lead.text;
     const words = wordsOf(author, text, entry.photo, clean(entry.reply));
     if ((!text && !clean(entry.photo)) || !plausibleAuthor(author, known) || ownFolds.has(fold(author)) || seenTexts.has(words)) return;
@@ -713,7 +714,7 @@ export const rostraRefreshRules = ({ players = [], persons = [], date = "" } = {
     "  • The people who make the news: heads of state and government, ministers, generals, party leaders, journalists, analysts, chief executives, activists. Each writes in their own voice, under their real name where history gives one.",
     "  • Quote one another where someone would: a rival answering a rival, a journalist picking a statement apart (quote: \"#2\" for the 2nd post of your own list).",
     "  • Exactly one post about nothing in world affairs: a celebrity, a sports star or an ordinary person talking about everyday things (offTopic: true).",
-    `Each post: author (a person's full name, never a country, a government or a people), role (their office or what they do), country (the exact map name of the polity they belong to, or empty), date (YYYY-MM-DD), text (at most ${SOCIAL_POST_MAX_CHARS} characters, written as that person would post it), quote (empty, or "#n" for an earlier post of your list), ${POST_REACH_AND_MENTIONS}.`,
+    `Each post: author (a person's full name, never a country, a government or a people), role (their office or what they do), country (the exact map name of the polity they belong to, or empty), date (YYYY-MM-DD), text (at most ${postMost()} characters, written as that person would post it), quote (empty, or "#n" for an earlier post of your list), ${POST_REACH_AND_MENTIONS}.`,
     ...playerPostRules(people, persons),
   ].join("\n");
 };
@@ -800,7 +801,7 @@ export const rostraPeriodRules = ({ players = [], persons = [], from = "", to = 
     names.length ? `  • The player follows ${names.join(", ")}: let those of them the period gives a reason post in it.` : "",
     "  • Never repeat a post below, nor say again what one already said.",
     recent.length ? `The newest posts:\n${recent.join("\n")}` : "Nothing has been posted yet.",
-    `Each post: author (a person's full name, never a country, a government or a people), role (their office or what they do), country (the exact map name of the polity they belong to, or empty), date (YYYY-MM-DD inside the period), text (at most ${SOCIAL_POST_MAX_CHARS} characters, written as that person would post it), quote (a post's id from above, "#n" for an earlier post of your list, or empty), ${POST_REACH_AND_MENTIONS}.`,
+    `Each post: author (a person's full name, never a country, a government or a people), role (their office or what they do), country (the exact map name of the polity they belong to, or empty), date (YYYY-MM-DD inside the period), text (at most ${postMost()} characters, written as that person would post it), quote (a post's id from above, "#n" for an earlier post of your list, or empty), ${POST_REACH_AND_MENTIONS}.`,
     ...playerPostRules(people, persons),
   ].filter(Boolean).join("\n");
 };
@@ -886,7 +887,7 @@ export const socialFeedPromptBlock = ({ feed = [], players = [], persons = [], r
     everyday
       ? "  • And exactly one post about nothing in world affairs: a celebrity, a sports star or an ordinary person talking about everyday things (offTopic: true)."
       : "  • No post about everyday things this time: every post is about world affairs.",
-    `Each post: author (a person's full name, never a country, a government or a people), role (their office or what they do), country (the exact map name of the polity they belong to, or empty), date (YYYY-MM-DD inside the period), text (at most ${SOCIAL_POST_MAX_CHARS} characters, written as that person would post it, in the language the events are written in), quote (the id of the post it quotes, from the list above or "#2" for the 2nd post of your own list, else empty), ${POST_REACH_AND_MENTIONS}.`,
+    `Each post: author (a person's full name, never a country, a government or a people), role (their office or what they do), country (the exact map name of the polity they belong to, or empty), date (YYYY-MM-DD inside the period), text (at most ${postMost()} characters, written as that person would post it, in the language the events are written in), quote (the id of the post it quotes, from the list above or "#2" for the 2nd post of your own list, else empty), ${POST_REACH_AND_MENTIONS}.`,
     ...playerPostRules(people, persons),
     ...(polls.length ? [
       `Write pollResults: the player's open ${polls.length === 1 ? "poll" : "polls"} (${polls.map((post) => post.id).join(", ")}), as the public of the leader's country voted on ${polls.length === 1 ? "it" : "them"} during this period. For each: poll (its id), shares (the percentage of voters who chose each choice, whole numbers in the choices' order, adding up to 100), votes (how many people voted, as many as would answer such a poll there) and consensus (one sentence: what the public said and why).`,

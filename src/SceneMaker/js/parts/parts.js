@@ -10,6 +10,7 @@
 //     path, thick, taper, tip: for `free`, a part drawn on the body by hand (the Shape tool): [[x, y, z] ...] in metres from where it stands, in the space of the
 //     bone it stands on, drawn as it is on her left (on the right it is turned over); how thick, -1 (wider) .. 1 (thinner) to its end, "round" or "point".
 //   mend(record) makes a sound one of anything, or null. It never throws. (No three.js in the lists, so the page can show them at once.)
+import { keptOf } from "../../../runtime/rules/numbers.js";
 import * as THREE from "three";
 
 export const KINDS = [
@@ -25,7 +26,7 @@ export const KINDS = [
 // Where one can be: [bone, label, sides]. `sides`: it can be one on each side.
 export const SPOTS = [["crown", "Top of the head", true], ["forehead", "Forehead", true], ["temples", "Temples", true], ["ears", "Ears", true], ["cheeks", "Cheeks", true], ["chin", "Chin", false], ["nape", "Back of the neck", false], ["shoulders", "Shoulders", true], ["upperback", "Upper back", true], ["spine", "Down the back", false], ["lowerback", "Base of the back", false], ["chest", "Chest", true], ["belly", "Belly", true], ["hips", "Hips", true], ["thighs", "Thighs", true], ["knees", "Knees", true], ["upperarms", "Upper arms", true], ["forearms", "Forearms", true], ["hands", "Backs of the hands", true], ["shins", "Shins", true], ["heels", "Heels", true]].map(([key, label, sides]) => ({ key, label, sides }));
 export const SLIDERS = [["size", "Size", .3, 3, 1], ["long", "Length", .3, 3, 1], ["wide", "Width", .3, 3, 1], ["curve", "Curve", -1, 1, 0], ["lean", "Lean", -90, 90, 0], ["turn", "Turn", -180, 180, 0], ["up", "Up and down", -1, 1, 0], ["round", "Round", -1, 1, 0]].map(([key, label, min, max, start]) => ({ key, label, min, max, default: start }));
-export const MOST = 12, FREE_MOST = 60, FAR = 5;   // (as many of the ready ones, and as many drawn by hand; and how far from where it stands a drawn one can reach, in metres)
+export const FAR = 5;   // (how far from where it stands a drawn one can reach, in metres)
 
 const num = (v, lo, hi, or) => (typeof v === "number" && Number.isFinite(v) ? Math.min(hi, Math.max(lo, v)) : or), hex = (v, or) => (v === "skin" || v === "hair" || /^#[0-9a-f]{6}$/i.test(v || "") ? v : or);
 // Where he pressed: a point of the skin (`mesh`, `v`); or of a limb that was put on (`on`: which, `m`: which of its skins, `p`: the point), and then `mesh`
@@ -37,7 +38,7 @@ export const mend = (r) => {
   return { id: String(r.id || Math.random().toString(36).slice(2, 9)).slice(0, 20), kind: kind.key, place: spot.key, ...(typeof r.name === "string" && r.name ? { name: r.name.slice(0, 40) } : {}), both: (spot.sides || Boolean(r.to)) && (r.both ?? kind.both) === true, ...Object.fromEntries(SLIDERS.map((s) => [s.key, num(r[s.key], s.min, s.max, s.default)])), colour: hex(r.colour, kind.colour), ...(r.joins === false ? { joins: false } : {}), ...(r.to && Number.isInteger(r.to.v) && r.to.v >= 0 ? { to: soundTo(r.to) } : {}), ...(r.inner ? { inner: hex(r.inner, "#d9a08c") } : {}), shine: num(r.shine, 0, 1, kind.key === "gem" ? 1 : .35), ...(kind.key === "drawn" ? { shape } : {}), ...(kind.key === "free" ? { path: soundPath(r.path), thick: num(r.thick, .002, .2, .02), taper: num(r.taper, -1, 1, .5), tip: r.tip === "point" ? "point" : "round" } : {}) };
 };
 const soundPath = (path) => { const l = (Array.isArray(path) ? path : []).filter((p) => Array.isArray(p) && p.length > 2 && p.slice(0, 3).every((v) => Number.isFinite(v) && Math.abs(v) <= FAR)).slice(0, 160).map((p) => p.slice(0, 3).map((v) => Math.round(v * 1e4) / 1e4)); return l.length > 1 ? l : [[0, 0, 0], [0, .03, .08], [0, .1, .13]]; };
-export const mendAll = (list) => { let ready = 0, free = 0; return (Array.isArray(list) ? list : []).map(mend).filter((r) => r && (r.kind === "free" ? (free += 1) <= FREE_MOST : (ready += 1) <= MOST)); };
+export const mendAll = (list) => { let ready = 0, free = 0; return (Array.isArray(list) ? list : []).map(mend).filter((r) => r && (r.kind === "free" ? (free += 1) <= keptOf("m-drawn") : (ready += 1) <= keptOf("m-parts"))); };
 
 // --- Making them ----------------------------------------------------------------------------------------------------------------------------
 const V = (x, y, z) => new THREE.Vector3(x, y, z), rad = Math.PI / 180, mix = (a, b, t) => a + (b - a) * t;

@@ -67,6 +67,7 @@
 .oh-built-rule textarea{resize:vertical}
 .oh-built-rules-heading{display:flex;width:100%;gap:.5rem;align-items:baseline;padding:.5rem .1rem;border:0;border-bottom:1px solid var(--oh-grey-border);background:transparent;color:var(--oh-grey-text);font:inherit;font-size:.86rem;text-align:left;cursor:pointer}
 .oh-built-rules-heading small{margin-left:auto;color:var(--oh-grey-muted);font-size:.73rem}
+.oh-built-rules-warning{margin:.5rem 0 .2rem;padding:.45rem .6rem;border-left:3px solid var(--oh-grey-border);color:var(--oh-grey-text);font-size:.8rem}
 .oh-built-rules ul{list-style:none;margin:0;padding:0}
 .oh-built-rule{padding:.6rem .1rem;border-bottom:1px solid var(--oh-grey-border);font-size:.82rem;line-height:1.5}
 .oh-built-rule p{margin:0;white-space:pre-wrap;overflow-wrap:anywhere}

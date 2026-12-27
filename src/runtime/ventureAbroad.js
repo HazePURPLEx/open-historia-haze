@@ -8,6 +8,7 @@
 // customers, by how many people it has and what they earn (tradeOf), and how much of them it has is told in five words (standingOf).
 //
 // Pure. Nothing here knows how a day's money is worked out, and nothing in ventures.js knows this file.
+import { mostOf } from "./rules/numbers.js";
 import { COUNTRY_FACTS } from "./regions/countryFacts.js";
 import { placeNamed, provinceTable } from "./regions/provinces.js";
 import { realCountry } from "./regions/real.js";
@@ -69,7 +70,7 @@ export const canOpenIn = (record, venture, country, home) => Boolean(venture) &&
 // The countries it could open in, by how much trade there is.
 export const countriesFor = (record, venture, home) => [...countriesOfMap().keys()].filter((country) => canOpenIn(record, venture, country, home)).map((country) => ({ country, trade: tradeOf(venture.kind, country) })).sort((a, b) => b.trade - a.trade || (a.country < b.country ? -1 : 1)).map(({ country }) => country);
 const edited = (record, id, change) => { const v = normalizeVentures(record); return normalizeVentures({ ...v, ventures: v.ventures.map((one) => (one.id === id ? { ...one, ...change(one) } : one)) }); };
-export const withOpenIn = (record, id, said) => edited(record, id, (one) => ({ openIn: [...list(one.openIn), clean(said)] }));
+export const withOpenIn = (record, id, said) => edited(record, id, (one) => (list(one.openIn).length >= mostOf("m-openin") ? one : { openIn: [...list(one.openIn), clean(said)] }));
 export const withoutOpenIn = (record, id, said) => edited(record, id, (one) => ({ openIn: list(one.openIn).filter((other) => fold(other) !== fold(said)) }));
 
 // What goes with it from the one at home: what it is, whose it is, what it charges and what it pays.

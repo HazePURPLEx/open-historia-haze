@@ -11,7 +11,8 @@
 //   learning      his powers' learning factor, which speeds the AI he develops himself as it does his studies.
 //   reach         his public profile (0 to 100), what an event in his name draws.
 // Pure, and runs in bare node.
-import { AIS_MOST, withAi, withNewAi, AI_TIERS, FORESIGHT_SKIP, RESEARCH_AI_PACE, aisAtWork, aisOf, researchBoostOf, withAiMemory } from "./ais.js";
+import { mostOf } from "./rules/numbers.js";
+import { withAi, withNewAi, AI_TIERS, FORESIGHT_SKIP, RESEARCH_AI_PACE, aisAtWork, aisOf, researchBoostOf, withAiMemory } from "./ais.js";
 import { powerEffectsOf } from "./powerEffects.js";
 import { statsAtWork } from "./yourStats.js";
 import { normalizeScience, paceOf, techStatus, withKnownTechs } from "./science.js";
@@ -93,7 +94,7 @@ export const capabilitiesOf = (world, { advisor = "JAX" } = {}) => {
         return { world: { ...current, character: remembered }, progress: 100, finished: true, date, text: `${target.name} is now ${goal === "core" ? "a Core intelligence" : "an Advanced intelligence"}: ${goal === "core" ? "it runs Advanced AIs beneath it and works at four times the usual pace" : "twice the usual pace on anything it runs"}.` };
       }
       if (item.researchBuild) {
-        if (all.length >= AIS_MOST) return { world:current, progress:100, blocked:"Research AI ready. Waiting for space in the Workshop." };
+        if (all.length >= mostOf("m-ais")) return { world:current, progress:100, blocked:"Research AI ready. Waiting for space in the Workshop." };
         const ready = addGameDays(from, Math.max(1, Math.ceil((100 - before) * need / 100 - 1e-9)));
         let n = 1;
         while (all.some(ai => same(ai.name, "Researcher" + n))) n++;

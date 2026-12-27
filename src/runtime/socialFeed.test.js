@@ -11,7 +11,7 @@ import { mergeSegmentPayloads } from "../Game/AI/jumpSegments.js";
 import {
   ROSTRA_REFRESH_POSTS,
   SOCIAL_FEED_LIMIT,
-  SOCIAL_POST_MAX_CHARS,
+  postMost,
   SOCIAL_PROMPT_CHARS,
   compactCount,
   leaderOf,
@@ -192,7 +192,7 @@ test("the political model's leader is preferred, and a polity with none posts un
 test("a post the player cannot make is refused with a reason and nothing written", () => {
   assert.match(withPlayerPost({}, { by: "French Republic", text: "   " }).error, /words/);
   assert.match(withPlayerPost({}, { by: "", text: "Hello" }).error, /Nobody/);
-  assert.match(withPlayerPost({}, { by: "French Republic", text: "x".repeat(SOCIAL_POST_MAX_CHARS + 1) }).error, /at most/);
+  assert.match(withPlayerPost({}, { by: "French Republic", text: "x".repeat(postMost() + 1) }).error, /at most/);
   assert.match(withPlayerPost({ socialFeed: [] }, { by: "French Republic", text: "Hi", quote: "p9" }).error, /no longer there/);
 });
 

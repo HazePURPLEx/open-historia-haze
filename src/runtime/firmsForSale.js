@@ -12,6 +12,7 @@
 //   fileFirmLines(world, reply, …)                   his Advisor's "[VENTURE] buy | kind: gym | in: Germany | size: large | owner: …"
 //
 // Every size is a first guess. No chance in it: the same firm for the same country, trade and size. Pure.
+import { mostOf } from "./rules/numbers.js";
 import { businessOwner, fortuneOf, normalizeCharacter, companyAccountOf, withMoneyOut } from "./character.js";
 import { sumsOf } from "./countrySums.js";
 import { addGameDays } from "./gameDates.js";
@@ -146,7 +147,7 @@ export const withFirmBought = (world, player, { country: said, trade, size = "me
   if (!wanted) return { world, problem: `"${clean(trade) || "?"}" isn't a trade with firms for sale, so nothing was bought.` };
   const firm = firmsFor(world, { country: where.country, trade: wanted, date }).find((one) => one.size === (Object.hasOwn(FIRM_SIZES, fold(size)) ? fold(size) : "medium"));
   if (!firm) return { world, problem: `There is nobody left to buy in that trade in ${where.country}: it's yours.` };
-  if (record.ventures.length >= VENTURES_MOST.ventures) return { world, problem: `You have ${VENTURES_MOST.ventures} companies already, the most there can be. Close one first.` };
+  if (record.ventures.length >= mostOf("m-ventures")) return { world, problem: `You have ${mostOf("m-ventures")} companies already, the most there can be. Close one first.` };
   const owners = venturesOwners(world, player), into = [...owners.him.slice(1), ...owners.identities, ...Object.keys(owners.held)].some((name) => fold(name) === fold(owner)) ? null : record.ventures.find((one) => fold(one.name) === fold(owner)) || null;
   const venture = { ...firm.venture, owner: clean(into ? into.owner : owner) }, payer = payerOf(venture, owners), sheet = normalizeCharacter(world?.character);
   const holds = payer.company ? companyAccountOf(sheet, payer.company)?.bank ?? 0 : payer.identity ? sheet.identities.find((one) => fold(one.name) === fold(payer.identity))?.fortune ?? 0 : fortuneOf(world, player);

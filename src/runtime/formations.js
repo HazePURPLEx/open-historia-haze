@@ -10,6 +10,7 @@
 //
 // Whoever is sent in one carries it on their row of the war: `force.form` { id, name, shape, spot, led }, `led` how much its commander helps;
 // and `called`, the day somebody who waited in reserve went in, `held` the day they began to, where that isn't the day they came. EVERY SIZE HERE IS A FIRST GUESS. Pure.
+import { keptOf, mostOf } from "./rules/numbers.js";
 import { normalizeCircle, worksForHim } from "./circle.js";
 import { diffGameDays } from "./gameDates.js";
 import { slugOf } from "./units.js";
@@ -17,7 +18,6 @@ import { slugOf } from "./units.js";
 const list = (value) => (Array.isArray(value) ? value : []);
 const clean = (value, most = 80) => String(value ?? "").replace(/\s+/g, " ").trim().slice(0, most).trim();
 const fold = (value) => clean(value).toLowerCase();
-export const FORMATIONS_MOST = 20;
 export const SHAPES = Object.freeze({
   line: { label: "Line", says: "Goes forward in five places at once, and takes the most ground." },
   spearhead: { label: "Spearhead", says: "Puts its weight on one place at a time, and goes through it three times as fast." },
@@ -39,7 +39,7 @@ export const normalizeFormation = (raw) => {
 };
 export const normalizeFormations = (raw) => {
   const seen = new Set();
-  return list(raw).map(normalizeFormation).filter((one) => one && !seen.has(fold(one.name)) && seen.add(fold(one.name))).slice(0, FORMATIONS_MOST);
+  return list(raw).map(normalizeFormation).filter((one) => one && !seen.has(fold(one.name)) && seen.add(fold(one.name))).slice(0, keptOf("m-formations"));
 };
 export const formationNamed = (world, name) => (clean(name) ? normalizeFormations(world?.hisFormations).find((one) => fold(one.name) === fold(name) || fold(one.id) === fold(name)) || null : null);
 // What goes with somebody sent in one: { form }; {} for whoever isn't.
@@ -100,7 +100,7 @@ export const withFormation = (world, said, forces) => {
   const all = normalizeFormations(world?.hisFormations), had = formationNamed(world, said.name), name = clean(said.name), no = (problem) => ({ world, problem });
   if (!name) return no("Give the formation a name.");
   if (EVERYBODY.test(name)) return no(`"${name}" means everybody of yours: call the formation something else.`);
-  if (!had && all.length >= FORMATIONS_MOST) return no(`You have ${FORMATIONS_MOST} formations already, the most there can be.`);
+  if (!had && all.length >= mostOf("m-formations")) return no(`You have ${mostOf("m-formations")} formations already, the most there can be.`);
   const missed = [], parts = said.parts ?? (clean(said.who) ? partsSaid(said.who, forces, missed) : had?.parts ?? []), wanted = said.shape ?? said.as, leader = said.leader ?? said.by;
   if (!parts.length) return no(`Say who is in ${name}: units, robots or guards of yours.`);
   if (clean(wanted) && !shapeSaid(wanted, "")) return no(`A formation fights as a line, spearhead, pincer, wall or reserve, not "${clean(wanted)}".`);

@@ -105,3 +105,62 @@ A time skip founds at most {n} new government bodies by itself.
 Rules built into the game
 
 ```
+
+## Second part: the rest made changeable (not joined yet, waits for the owner's yes)
+
+The catalogue now holds 4,741 passages.
+
+- **How the AI lays out its answers** (Simulation Rules): 10 passages, with a warning in the group. `asHeSays(text)` in `src/runtime/rules/builtIn.js` applies the changes to texts added after the prompt is built.
+- **Making a new scenario** (Pre-Game History): 316 passages in four groups. `designing(form)` makes a request from the Scenario Designer go by the scenario open there.
+- **The most of each thing you can have** (Simulation Rules): 32 numbers, `MOSTS` in `src/runtime/rules/numbers.js`. A new cap belongs there: `mostOf(id)` says whether one more may be added, `keptOf(id)` how many a record keeps. A lowered number refuses new ones and throws nothing away; a deleted one is no limit (at most 10 people in a scene).
+
+Still only in the code: a name's length (60 letters), 8 colour strips on a piece of clothing, 10 people in a scene, and the fixed rules of play the owner's list names (a power's recovery day, giants needing a warehouse, one text a person in a skip, looks' ages, underwear). The four always-on rules and the age and family checks are unchanged.
+
+**Checks.** Full suite, 16,702 tests: the 23 known failures, the missing strings below, and three tests that named an old constant, since mended and passed. With nothing changed on the page a skip (2 requests, 168,279 characters) and an Advisor message (130,225 characters) are the same as before, byte for byte. In the browser: the number field opens, Delete and Put back work on a layout passage. Not tried: a real AI with a changed layout.
+
+Pictures: `pictures/5-most.png`, `6-answers.png`, `7-scenario.png`.
+
+**Notice line:** "The most of each thing you can have, how the AI lays out its answers and how a new scenario is made are on the Rules & AI page too."
+
+**New strings:**
+
+- Return only one JSON object matching this JSON Schema. Do not use markdown or prose outside the object.
+- How the AI lays out its answers
+- The most of each thing you can have
+- Take care here: with a wrong change the game may not be able to read the AI's answers. "Put back" mends it.
+- You can have at most {n} companies of the Ventures page.
+- A company can wait to open in at most {n} new countries at once.
+- Your sheet holds at most {n} businesses.
+- A company has at most {n} directors.
+- The deals book holds at most {n} deals.
+- You can own at most {n} possessions.
+- You can have at most {n} powers.
+- You can have at most {n} secret identities.
+- Your sheet holds at most {n} jobs.
+- Your sheet holds at most {n} studies.
+- The Blood Roll holds at most {n} rivals.
+- You can hold at most {n} boroughs.
+- Your People page holds at most {n} people.
+- You can have at most {n} wives.
+- You can have at most {n} girlfriends.
+- Your records hold at most {n} lovers.
+- You can have at most {n} children.
+- You can have at most {n} groups of your own.
+- You can have at most {n} AIs.
+- There can be at most {n} copies of one AI.
+- You can have at most {n} robots of one kind.
+- You can have at most {n} formations.
+- A country has at most {n} laws in force.
+- At most {n} things are researched at once.
+- Your diary holds at most {n} plans.
+- A post of yours on Rostra has at most {n} letters.
+- A scene in the scene maker has at most {n} people, and never more than 10.
+- Somebody in the scene maker has at most {n} ready parts, such as horns or wings.
+- Somebody in the scene maker has at most {n} drawn parts.
+- Somebody in the scene maker has at most {n} copied body parts.
+- A description you write of somebody in the scene maker has at most {n} letters.
+- Your own rules for the scene maker have at most {n} letters.
+- A post is at most {{postMost}} characters.
+- Each post: author (a person's full name, never a country, a government or a people), role (their office or what they do), country (the exact map name of the polity they belong to, or empty), date (YYYY-MM-DD inside the period), text (at most {{postMost}} characters, written as that person would post it), quote (a post's id from above, "#n" for an earlier post of your list, or empty), {{POST_REACH_AND_MENTIONS}}.
+
+**Mended after the first hand-over:** with "cash only" deleted, the phone's Shop still said it and greyed out dearer things. The phone puts its own small world together and left the scenario's rules out. It has them now, and it was looked at in a game. The other pages that ask for such a number pass the whole world, and the 32 new numbers don't depend on what a page passes.

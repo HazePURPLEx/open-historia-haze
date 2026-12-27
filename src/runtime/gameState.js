@@ -1,4 +1,5 @@
 /*! Open Historia — portions (troop deployments + era troop types) © 2026 Nicholas Krol, AGPL-3.0-or-later (see LICENSE). */
+import { takeLimits } from "./rules/numbers.js";
 import { generationText } from "./generationLimits.js";
 import { normalizeBuiltInRules } from "./rules/builtIn.js";
 import { normalizePromptReference, normalizePromptSnapshot } from "./promptSnapshot.js";
@@ -4548,6 +4549,8 @@ export const consolidatedHistoryOfWorld = (world) => normalizeConsolidatedHistor
 export const landsOfWorld = (world) => { const { nextWorld, polityOverrides, regionOwnershipOverrides } = worldBegun(world); return { customRegions: nextWorld.customRegions, polityOverrides, regionOwnershipOverrides }; };
 
 export const normalizeWorldState = (world) => {
+  // How many of a thing there can be is the scenario's to say (rules/numbers.js), and what is read below goes by it.
+  takeLimits(world);
   const { nextWorld, formerPolitics, polityOverrides, resolveOwner, regionOwnershipOverrides, diplomaticIdentityWorld } = worldBegun(world);
 
   const regionClaimants = Object.fromEntries(
