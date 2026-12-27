@@ -100,11 +100,13 @@ const stepNamed = (said) => {
 const fold = (value) => String(value ?? "").replace(/\s+/g, " ").trim().toLowerCase();
 const BY_NAME = new Map(TREE.map((one) => [fold(one.name), one]));
 export const techNamed = (name) => { const said = fold(name); return BY_NAME.get(said) || stepNamed(said); };
-// How many days it takes at plain pace with standard money, and what it costs a year: by its level, on Earth and in space; and a step by how many came before it.
+// How many days it takes at plain pace with standard money: by its level, on Earth and in space; and a step by how many came before it.
 const takes = (tech) => RESEARCH.takes[tech.line] || 1, STEP_IS = RESEARCH.step, longer = ({ step }) => 1 + STEP_IS.more * (step - 1);
 export const daysOf = (tech) => (tech.step ? STEP_IS.days * longer(tech) : (tech.side === "earth" ? RESEARCH.earthDays : DAYS)[tech.level - 1]) * takes(tech);
 // And the fewest days it takes, whoever he is and whatever he spends.
 export const leastOf = (tech) => (tech.step ? STEP_IS.least * longer(tech) : RESEARCH.least[tech.level - 1]) * takes(tech);
-export const costsOf = (tech) => (tech.step ? STEP_IS[tech.side === "earth" ? "earthCost" : "spaceCost"] * longer(tech) : (tech.side === "earth" ? RESEARCH.earthCosts : COSTS)[tech.level - 1]);
+// What it costs a year with standard money, by its level; and whether it is one of the late ones, which cost at least that and more by what space brings him (tree.js).
+export const costsOf = (tech) => (tech.step ? RESEARCH.late.least[tech.side] : (tech.side === "earth" ? RESEARCH.earthCosts : COSTS)[tech.level - 1]);
+export const isLate = (tech) => Boolean(tech.step) || (tech.side === "space" && tech.level >= RESEARCH.late.from);
 // Everything one of them rests on, itself left out.
 export const needsOf = (name, seen = new Set()) => { for (const need of techNamed(name)?.needs || []) if (!seen.has(need)) { seen.add(need); needsOf(need, seen); } return seen; };
