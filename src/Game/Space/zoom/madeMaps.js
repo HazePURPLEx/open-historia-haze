@@ -12,7 +12,7 @@ let hot = 0;
 const by = (c, much) => [c[0] * much, c[1] * much, c[2] * much], lines = (g, size, from, to, turns = 4) => soft(from, to, cloudy(g.X * size + g.bend * 2, g.Y * size, g.Z * size + 5, turns, true));
 const STYLES = {
   "": (c, p, g) => mix(c, p[3], soft(0.4, 0.74, g.n) * 0.85),
-  patches: (c, p, g) => mix(c, p[3], soft(0.44, 0.6, g.n + g.bend * 0.18) * 0.92),
+  patches: (c, p, g) => mix(c, p[3], soft(0.44, 0.6, g.n + g.bend * 0.18) * 0.8),
   dunes: (c, p, g, x, y, z) => { const wind = cloudy(x * 5 + g.bend * 3, y * 34 + g.bend * 9, z * 5, 3) - 0.5; return by(mix(c, p[3], soft(0.42, 0.7, g.n) * 0.7), 1 + wind * 0.75); },
   craters: (c, p, g) => by(mix(c, p[3], soft(0.46, 0.66, g.n) * 0.6), 1 + Math.max(-0.45, Math.min(0.75, g.ring * 1.5))),
   salt: (c, p, g) => mix(mix(c, p[3], soft(0.5, 0.72, g.n) * 0.7), p[0], lines(g, 4.5, 0.9, 0.985, 2) * 0.5),
@@ -24,7 +24,7 @@ const STYLES = {
   fire: (c, p, g) => { hot = Math.max(lines(g, 1.8, 0.84, 0.95), soft(-0.55, -0.85, g.up)) * soft(0.45, -0.15, g.up); return mix(c, p[3], hot); },
   crust: (c, p, g) => { hot = lines(g, 2.6, 0.9, 0.975, 3) * soft(0.36, 0.62, g.n) * 0.9; return mix(c, p[3], hot); },
   sulphur: (c, p, g) => { const vent = soft(0.28, 0.2, g.n); hot = vent * 0.85; return mix(mix(mix(c, [250, 246, 226], soft(0.6, 0.7, g.n) * 0.7), [120, 48, 20], soft(0.36, 0.27, g.n) * 0.85), p[3], vent); },
-  melted: (c, p, g, x) => { const side = soft(-0.15, 0.55, x + g.bend * 0.8 + (g.n - 0.5) * 0.7), sheet = 0.35 + 0.65 * lines(g, 2.4, 0.5, 0.95, 3); hot = Math.max(side * sheet * soft(0.7, 0.1, g.up), lines(g, 1.8, 0.92, 0.98) * 0.7); return mix(c, p[3], hot); },
+  melted: (c, p, g, x) => { const side = soft(0, 0.6, x + g.bend * 0.8 + (g.n - 0.5) * 0.7), sheet = 0.06 + 0.8 * lines(g, 2.4, 0.66, 0.97, 3); hot = Math.max(side * sheet * soft(0.5, -0.1, g.up), lines(g, 1.8, 0.92, 0.98) * 0.7); return mix(c, p[3], hot); },
 };
 export function* madeMaps({ key, kind }, w = 768, h = 384) {
   const { at: groundAt } = madeGround({ key, kind }), { paint, style } = typeOf({ key, kind }), colours = paint.map(rgb), [low, mid, high] = colours, lay = STYLES[style] || STYLES[""];
