@@ -63,6 +63,8 @@
 //                               .tail(who) → degrees about their upright, .push(who, {x,y,z}, r) moves a point out of bodies and floor
 //   mover.play(animation)       the same without anything before it. mover.warm(ms) → true when done: call it a few times while something loads,
 //                               as code is slow the first time it runs
+//   mover.fit(move of glb.js, "him"|"her") → { clip, seconds, cut }   a move of his own from a file, on that body      mover.own(pose, who, { name, clip }, taken) → the pose in
+//     which they do it, { …, act: { key: "own", who, name, clip } }, standing where there is room (own.js)
 //   mover.toPoses(animation, i) → a new animation in which what pose i goes on doing (a dance, a talk) has become ordinary poses, one a beat
 //   mover.pace(from, to) → seconds it would take, unhurried, to get from one pose to another: a good `time` until he changes it himself
 //   mover.start(key, { place }) → a starting animation for the two as they are and the furniture as it stands

@@ -47,7 +47,7 @@ const { nightEnds, nightOf, standsOn } = await import("./sceneNight.js");
 const { rollOf } = await import("./expectingRecords.js");
 const { leftWith } = await import("./afterHim.js");
 const { formBonus, lustOf, lustPage } = await import("./lust.js");
-const { withFinishAt } = await import("./nightCounts.js");
+const { withFinishAt, withHersTonight } = await import("./nightCounts.js");
 const game = await import("../Game/AI/gameplay.js");
 
 const PRACTICES = [
@@ -552,4 +552,25 @@ test("her scene is told how much she wants him in one line, once, and a skip isn
   await game.cancelScene(store.world.scene.id);
   await skipTo(7);
   assert.ok(lines("jumpForward").length > 0 && lines("jumpForward").every((times) => times === 0));
+});
+
+test("down her throat and her own are on her line of the log as he left them, told to her, and gone with Undo", async () => {
+  start({ household: { bedroom: { labels: LABELS, practices: [...PRACTICES, { name: "Down her throat", counts: "cum swallow", finish: true, label: "Swallowed cum" }], voices: [{ name: "Dick", when: "always", sounds: "x" }] } } });
+  begin();
+  await beat();
+  await toTheEdge();
+  await beat("Finish: Down her throat");
+  const { id } = store.world.scene, count = () => store.world.scene.beats.filter((one) => one.came.includes(NADIA)).length, was = count();
+  await game.putNightRight(id, (now) => withHersTonight(now, NADIA));
+  assert.equal(count(), was + 1);
+  const { completion } = await end(), row = home().log.rows[0];
+  assert.deepEqual([row.counts["down her throat"], row.counts["swallowed cum"], row.counts.orgasm], [1, 1, was + 1]);
+  assert.deepEqual([actTotals(home())["down her throat"], togetherWith(home(), NADIA).acts.find((act) => /throat/i.test(act.name)).count], [1, 1]);
+  begin();
+  await beat();
+  const { prompt } = calls.findLast((call) => call.task === "sceneBeat");
+  assert.ok(prompt.includes(`, orgasm ${was + 1}, down her throat 1)`) && prompt.split("How good it is for her").length === 2);
+  await game.cancelScene(store.world.scene.id);
+  const undone = undoRecordChange(store.world, completion.recordChangeId);
+  assert.deepEqual(normalizeHousehold((undone.world || undone).household).log.rows, []);
 });
