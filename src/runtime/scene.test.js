@@ -403,9 +403,9 @@ test("a night is filed on the log under the Bedroom's labels", async () => {
   let scene = m.newScene({ with: ["Donna"] });
   for (const [acts, came] of [[["Blowjob"], []], [["Cowgirl", "Going down on her"], ["her"]], [["Down her throat"], ["him"]]]) scene = m.withSceneBeat(scene, m.beatFromAnswer(scene, { text: "x", acts, came, choices: [] }));
   const report = m.sceneNightReport(scene, household, { date: "2016-01-01" });
-  assert.match(report, /Acts: Oral \(him\) 1, Sex 1, Cum inside \(anal\) 0, Swallowed cum 1, Going down on her 1, orgasm 1/);
+  assert.match(report, /Acts: Oral \(him\) 1, Sex 1, Cum inside \(anal\) 0, Swallowed cum 1, Going down on her 1, orgasm 1, down her throat 1/);
   const filed = normalizeHousehold(fileReply(household, report, { date: "2016-01-01", reports: true }).household);
-  assert.deepEqual(filed.log.columns, ["oral (him)", "sex", "cum inside (anal)", "swallowed cum", "going down on her", "orgasm"]);
+  assert.deepEqual(filed.log.columns, ["oral (him)", "sex", "cum inside (anal)", "swallowed cum", "going down on her", "orgasm", "down her throat"]);
 });
 
 // The review of the scene screen (HazePURPLEx, 2026-12-16): who it may be with, her own answer, and what starts one.
