@@ -1175,6 +1175,7 @@ Most serious first. **P0** loses or corrupts a save. **P1** a player will hit it
 - **What:** a 3 mm nick where collar and lapel meet when she sits on the floor; his fingertips dip into the long coat over his knees; a small triangle of shirt shows through the trousers when sitting knees apart; a dark step beside the fly with a dress shirt tucked into jeans; loose tufts of "Shoulder length" hair over a collar on the floor.
 - **State:** open, small. Found by Claude F's helper while mending B-214 and B-230, 26 Dec.
 - The tufts of hair over a collar: **mended**, in `try/editor` `2f93a2d1f`. Claude F, 27 Dec. The rest is being worked on.
+- The fingertips in the long coat: **mended**, with Alpha at `78b53ccb0`. Claude F, 27 Dec.
 
 ### B-509 · P2 · A gift or money taken back stayed in the texts
 - **How:** send somebody money or a gift on the phone, then Undo it in the history: the money was back, but the text and their answer to it still stood, and the AI read that they had been given it.
@@ -2202,6 +2203,7 @@ No reading of his words (house rule). Two ways that need none: where the answer 
 ### B-525 · P3 · The long coat over a dress, sitting, and at the armpit
 - **How:** the same version, her Summer dress and long coat, on the sofa: the coat stands open in a ragged edge over one thigh and her fingertips go into it. Standing, a fleck of the green dress shows through the coat below the armpit.
 - **State:** open. Claude F, 27 Dec.
+- **Mended** by the loose clothes thread, checked by Claude F, with Alpha at `78b53ccb0`, 27 Dec.
 
 ### B-527 · P3 · Two small faults left after the last group of loose clothes
 - (1) Her loose skirt, standing, seen from well below the hem: the leg ends in a ragged edge under the cloth (so since the third group; seen by Claude F). (2) A heavy man sitting in the robe: a corner of his T-shirt between the thighs, under its hem (told by the loose clothes thread).
