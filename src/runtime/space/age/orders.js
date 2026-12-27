@@ -14,14 +14,14 @@ import { choicesOf, FINDS, withChoice } from "./choices.js";
 import { asColony, CALLINGS, DISTRICTS, plotFor, colonyBy, withCalling, withColonyName, withDistrict, withRunner, withSettlers } from "./colony.js";
 import { starsIn } from "./farStars.js";
 import { fleetAt, fleetsOf, ORDERS, SHIP_KEYS, SHIPS, withFleet, withJoined, withOrder, withShips, yardDone, yardsOf } from "./fleets.js";
-import { GREAT_PLACES, REGIONS, withDoor, withRegionRun, withTowards } from "./galaxy.js";
+import { GREAT_PLACES, regionName, REGIONS, withDoor, withRegionName, withRegionRun, withTowards } from "./galaxy.js";
 import { withSeaName } from "./green.js";
 import { himOn, whoCanCome, withHim, withHimHome, withHisStay } from "./him.js";
 import { NOVA_STAR } from "./novaWorld.js";
-import { whoCanRun } from "./people.js";
+import { runnerSaid, whoCanRun } from "./people.js";
 import { asksOf, PROGRAMME_COUNTRIES, withGiven } from "./programmes.js";
 import { ageOf } from "./record.js";
-import { colonyAt, whereSaid } from "./roads.js";
+import { colonyAt } from "./roads.js";
 import { withSale } from "./sales.js";
 import { spotsOn } from "./spots.js";
 import { withGate } from "./starMap.js";
@@ -35,7 +35,7 @@ const MONTHS = ["January", "February", "March", "April", "May", "June", "July", 
 export const dayIn = (date) => { const [year, month, day] = String(date).split("-").map(Number); return `${day} ${MONTHS[month - 1]} ${year}`; };
 
 // --- The lines ------------------------------------------------------------------------------------------------------------------------------------
-const LINE = /^[\s>*`-]*\[SPACE\]\s*(.*?)[\s*`]*$/i;
+const LINE = /^[\s>*`-]*\[SPACE\][*`]*\s*(.*?)[\s*`]*$/i;
 // [{ line, order, said: { <field>: value } }], in the order they were written.
 export const readOrders = (text) => String(text ?? "").split("\n").flatMap((row) => {
   const at = LINE.exec(row); if (!at) return [];
@@ -58,17 +58,20 @@ const pickOf = (rows, name, what) => { const { row, many } = amongst(rows, name)
 const NUMERALS = new Set(["I", "II", "III", "IV", "V", "VI", "VII", "VIII", "IX", "X"].map((one) => one.toLowerCase()));
 let far = null; const farByName = () => (far ||= new Map(REGIONS.flatMap(({ n }) => starsIn(n).map((one) => [fold(one.name), one.key]))));
 const bestRound = (star) => { const all = worldsRound(star); return (all.find(({ kind }) => kind === "green") || all.find(({ kind }) => kind === "sea") || all[0])?.key || ""; };
-const regionNamed = (name) => REGIONS.find((one) => bare(one.name) === bare(name)) || null;
+// (By his own name for it, or by its first.)
+const regionNamed = (world, name) => (bare(name) ? REGIONS.find((one) => bare(regionName(world, one.n)) === bare(name)) || REGIONS.find((one) => bare(one.name) === bare(name)) : null) || null;
 const starCalled = (world, name, date) => { const one = [...STARS, ...(vaultSince(world, date) ? [NOVA_STAR] : [])].find((star) => bare(star.name) === bare(name)); return one?.key || farByName().get(fold(name)) || ""; };
 // A world by its name: one of the Sun's, one round another star, or, for a star or a region, the best world there.
 const worldCalled = (world, name, date) => {
   const wanted = bare(name); if (!wanted) return "";
   if (wanted === "earth" || wanted === "home") return "earth";
   const near = PLACE_KEYS.find((key) => key !== "orbit" && bare(placeName(key)) === wanted); if (near) return near;
-  for (const { key } of [...STARS, ...(vaultSince(world, date) ? [NOVA_STAR] : [])]) { const one = worldsRound(key).find((each) => bare(each.name) === wanted); if (one) return one.key; }
+  // ("Proxima b" is Proxima Centauri b.)
+  const cut = wanted.lastIndexOf(" "), short = STARS.filter((star) => bare(star.name).startsWith(`${wanted.slice(0, cut)} `));
+  for (const { key } of [...STARS, ...(vaultSince(world, date) ? [NOVA_STAR] : [])]) { const one = worldsRound(key).find((each) => bare(each.name) === wanted || (short.length === 1 && short[0].key === key && bare(each.name) === `${bare(short[0].name)}${wanted.slice(cut)}`)); if (one) return one.key; }
   const parts = fold(name).split(" "), last = parts.at(-1), star = NUMERALS.has(last) && farByName().get(parts.slice(0, -1).join(" "));
   if (star) return worldsRound(star).find((each) => bare(each.name) === wanted)?.key || "";
-  const whole = starCalled(world, name, date), region = whole ? null : regionNamed(name);
+  const whole = starCalled(world, name, date), region = whole ? null : regionNamed(world, name);
   return bestRound(whole || (region ? starsIn(region.n)[0].key : ""));
 };
 const homesIn = (world) => [...ageOf(world).colonies.map((one) => ({ key: one.id, name: one.name })), ...normalizeSpace(world?.hisSpace).bases.filter((one) => !one.closed && !one.colony).map((one) => ({ key: one.id, name: one.name }))];
@@ -91,7 +94,7 @@ const fleetWith = (world, name, needs, date) => {
   return all[0] ? { key: all[0].id } : no(`You have no ${SHIPS[needs].many} yet.`);
 };
 const DO = Object.freeze({ ...Object.fromEntries(Object.keys(ORDERS).map((key) => [key, key])), "carry people": "carry", "make green": "green", "stand over": "stand", "carry help": "help", "come home": "home", wait: "" });
-const sent = (done, id, date) => { if (done.problem) return done; const now = fleetAt(done.world, id, date); return { ...done, more: now?.due ? `${now.state === "loading" && now.left > date ? `Leaves on ${dayIn(now.left)}, there` : "There"} on ${dayIn(now.due)}` : "" }; };
+const sent = (done, id, date) => { if (done.problem) return done; const now = fleetAt(done.world, id, date); return { ...done, more: now?.due ? `${now.state === "loading" && now.left > date && now.left < now.due ? `Leaves on ${dayIn(now.left)}, there` : "There"} on ${dayIn(now.due)}` : "" }; };
 const asHome = (world, id, date, change) => { const own = asColony(world, id, date); return own.problem ? { world, problem: own.problem } : change(own.world, own.id); };
 
 // --- The orders ----------------------------------------------------------------------------------------------------------------------------------------
@@ -99,7 +102,7 @@ const asHome = (world, id, date, change) => { const own = asColony(world, id, da
 const build = (world, said, { player, when }) => {
   const { date } = when, many = numberOf(said.count), what = bare(said.what);
   if (what === "gate") { const star = !said.where || bare(said.where) === "sun" ? "sun" : starCalled(world, said.where, date), done = star ? withGate(world, player, star, when) : no("Choose a star."); return { ...done, more: done.on ? `Open on ${dayIn(done.on)}` : "" }; }
-  if (what === "door") return withDoor(world, player, regionNamed(said.where)?.n, when);
+  if (what === "door") return withDoor(world, player, regionNamed(world, said.where)?.n, when);
   const kind = kindNamed(said.what); if (!kind) return no("Choose what to build.");
   if (kind.ship) {
     const yards = yardsOf(world, date), home = said.where && !["earth", "dock over the earth"].includes(bare(said.where)) ? homeCalled(world, said.where) : { key: said.where ? "earth" : yards[0]?.at || "earth" }, into = said.for ? fleetCalled(world, said.for) : { key: "" };
@@ -122,8 +125,11 @@ const settle = (world, said, { player, when }) => {
   return sent(withOrder(world, player, fleet.key, { do: "carry", from: "earth", to: there?.id || place, call: said["call it"] || "" }, when), fleet.key, date);
 };
 const runBy = (world, said, { player, when }) => {
-  const { date } = when, who = personCalled(world, said.who, date); if (who.problem) return no(who.problem);
-  const region = regionNamed(said.what); if (region) return withRegionRun(world, region.n, who.key, when);
+  const who = personCalled(world, said.who, when.date); return who.problem ? no(who.problem) : { ...givenTo(world, said, who, { player, when }), more: who.key ? `In charge: ${runnerSaid(world, who.key)}` : "" };
+};
+const givenTo = (world, said, who, { player, when }) => {
+  const { date } = when;
+  const region = regionNamed(world, said.what); if (region) return withRegionRun(world, region.n, who.key, when);
   const fleet = amongst(fleetsOf(world).map((one) => ({ key: one.id, name: one.name })), said.what).row, home = homeCalled(world, said.what);
   if (fleet && !home.key) return withFleet(world, player, { id: fleet.key, lead: who.key }, when);
   if (home.problem) return no(home.problem);
@@ -134,7 +140,7 @@ const fleetTold = (world, said, { player, when, countries }) => {
   const { date } = when, own = fleetCalled(world, said.name || said.fleet), doing = fold(said.do); if (own.problem) return no(own.problem);
   if (doing === "join") { const into = fleetCalled(world, said.to); return into.problem ? no(into.problem) : withJoined(world, player, { id: own.key, into: into.key }, when); }
   if (!Object.hasOwn(DO, doing)) return no("Say what it is to do.");
-  const what = DO[doing], kind = ORDERS[what]; if (!kind) return withOrder(world, player, own.key, {}, when);
+  const what = DO[doing], kind = ORDERS[what]; if (!kind) return { ...withOrder(world, player, own.key, {}, when), more: "It waits for you" };
   const to = !kind.to ? { key: "" } : kind.to === "country" ? landCalled(countries, said.to) : placeCalled(world, said.to, date), from = said.from ? placeCalled(world, said.from, date) : { key: "earth" };
   if (to.problem || from.problem) return no(to.problem || from.problem);
   return sent(withOrder(world, player, own.key, { do: what, from: from.key, to: to.key, war: fold(said.war) === "yes" }, when), own.key, date);
@@ -156,14 +162,15 @@ const himself = (world, said, { when }) => {
   const done = withHim(world, { to: to.key, along: along || [], stay: stay || "open" }, when); return { ...done, more: done.him?.due > date ? `There on ${dayIn(done.him.due)}` : "" };
 };
 const spread = (world, said, { when }) => {
-  const wanted = bare(said.towards), great = GREAT_PLACES.find((one) => bare(one.name) === wanted || one.key === wanted), region = regionNamed(said.towards);
+  const wanted = bare(said.towards), great = GREAT_PLACES.find((one) => bare(one.name) === wanted || one.key === wanted), region = regionNamed(world, said.towards);
   return !wanted ? no("Choose where to.") : withTowards(world, wanted === "everywhere" ? "" : wanted === "stop" ? "stop" : great ? great.key : region ? `r${region.n}` : "?", when);
 };
 const named = (world, said, { player, when }) => {
   const { date } = when, sea = /^(?:the )?sea (?:of|on) (.+)$/i.exec(clean(said.what))?.[1], name = said["call it"];
   if (sea) { const place = worldCalled(world, sea, date), asked = choicesOf(world).open.find((one) => one.kind === "sea" && one.about === place); return !place ? no(`There is no world called ${sea}.`) : asked ? withChoice(world, player, asked.id, name, when) : withSeaName(world, place, name, when); }
   const fleet = amongst(fleetsOf(world).map((one) => ({ key: one.id, name: one.name })), said.what).row; if (fleet) return name ? withFleet(world, player, { id: fleet.key, name }, when) : no("Give it a name.");
-  const home = homeCalled(world, said.what); return home.problem ? no(`There is nothing of yours to name called ${said.what || "that"}.`) : asHome(world, home.key, date, (own, id) => withColonyName(own, id, name, when));
+  const home = homeCalled(world, said.what), region = home.key ? null : regionNamed(world, said.what); if (region) return withRegionName(world, region.n, name, when);
+  return home.problem ? no(`There is nothing of yours to name called ${said.what || "that"}.`) : asHome(world, home.key, date, (own, id) => withColonyName(own, id, name, when));
 };
 const SPEND = Object.freeze({ stopped: "paused", little: "low", normal: "standard", full: "crash" });
 const research = (world, said, { player, when }) => {
@@ -190,6 +197,8 @@ const DOES = Object.freeze({
 });
 export const ORDER_NAMES = Object.freeze(Object.keys(DOES));
 
+// ("Ares: farm begun, 3 times".)
+const onceEach = (notes) => [...new Set(notes)].map((one) => { const many = notes.filter((each) => each === one).length; return many > 1 ? `${one}, ${many} times` : one; });
 // All the orders in a text, one after another, each on what those before it left: { world, answers: [{ line, done, says }] }. `says`: what came of it, in
 // the words of the history of changes, or the reason why not.
 export const withOrders = (world, player, text, when, { countries = [] } = {}) => {
@@ -198,7 +207,7 @@ export const withOrders = (world, player, text, when, { countries = [] } = {}) =
     if (!Object.hasOwn(DOES, order)) return { line, done: false, says: "There is no such order." };
     const done = DOES[order](next, said, { player, when, countries });
     if (done.problem || !done.world) return { line, done: false, says: done.problem || "That can't be done." };
-    const { notes } = describeRecordChanges(next, done.world, { player }), more = clean(done.more, 300); if (done.world === next || (!notes.length && !more)) return { line, done: true, says: "It is so already." };
+    const notes = onceEach(describeRecordChanges(next, done.world, { player }).notes), more = clean(done.more, 300); if (done.world === next || (!notes.length && !more)) return { line, done: true, says: "It is so already." };
     next = done.world; return { line, done: true, says: [...notes, more].filter(Boolean).map((one) => one.replace(/\.$/, "")).join(". ") + "." };
   });
   return { world: next, answers };

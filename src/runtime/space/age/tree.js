@@ -166,7 +166,7 @@ export const treePart = {
     if (after.goal !== before.goal) rows.push(after.goal ? `Space research: ${after.goal} is what you are after` : "Space research: nothing in particular to be after");
     for (const [name] of on(after)) if (!then.has(name)) rows.push(`Space research: ${name} begun`);
     for (const [name] of then) if (!on(after).has(name) && !after.found.some((one) => one.name === name)) rows.push(`Space research: ${name} put aside`);
-    if (after.funding !== before.funding) rows.push(`Space research: funding is ${after.funding}`);
+    if (after.funding !== before.funding) rows.push({ paused: "Nothing more is spent on space research", low: "Little is spent on space research", standard: "Space research has what it needs", crash: "All that can be is spent on space research" }[after.funding]);
     if (Boolean(after.all) !== Boolean(before.all)) rows.push(after.all ? "Space research: every line kept busy" : "Space research: only what you ask for");
     return rows;
   },

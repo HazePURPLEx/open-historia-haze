@@ -73,6 +73,8 @@ import { useUnseenEventIds } from "./useUnseenEvents.js";
 import { commitInstitutionGovernanceCommand, commitInstitutionalPlayerProposal, commitInstitutionalPlayerVoteRequest } from "../../runtime/institutionalGovernance.js";
 import { commitInstitutionLifecycleCommand } from "../../runtime/institutionLifecycle.js";
 import { getLibraryState, subscribeToLibraryState } from "../../runtime/library.js";
+import { galaxyOpen } from "../../runtime/space/age/galaxy.js";
+import { AdvisorTabs } from "../Space/AdvisorTabs.jsx";
 import { observeAdvisorCampaign } from "../../runtime/advisorCampaign.js";
 import { campaignChanged } from "../../runtime/campaignGuard.js";
 import { TURN_RUNNING_NOTE, assertNoTurnRunning, isSimulationBusy, onSimulationsIdle } from "../AI/simulationStatus.js";
@@ -101,6 +103,8 @@ import { SCENE_ASKED, takeSceneRequest } from "./sceneOpen.js";
 import { fileHouseholdReply } from "../AI/householdFiling.js";
 import { keepsBedroom } from "../../runtime/bedroom.js";
 import { knownWomen } from "../../runtime/household.js";
+
+const GalaxyAdvisor = React.lazy(() => import("../Space/GalaxyAdvisor.jsx").then((module) => ({ default: module.GalaxyAdvisor })));
 
 Chart.register(...registerables);
 
@@ -1295,6 +1299,7 @@ const AdvisorPanel = ({ isAdvisorOpen, mapRef, onClose, width, onResize, onResiz
     const [handleHover, setHandleHover] = useState(false);
     const isMobile = useIsMobile();
     const sharedSession = useSyncExternalStore(subscribeSharedGameRole, isSharedMultiplayerSession, () => false);
+    const hasGalaxy = useRuntimeState("world", galaxyOpen) === true && !sharedSession, [galaxyPicked, setGalaxyPicked] = useState(false), inGalaxy = hasGalaxy && galaxyPicked;
     const canUseTypedModes = !recipientLocked && permitsTypedAdvisorRequest(activeThreadId, selectedContact, { sharedGame: sharedSession, meetingMode: Boolean(selectedGroup) });
     const fundingMode=useRuntimeState("world",world=>world?.projectFundingMode);
     useEffect(() => { setRequestMode("chat"); setBudgetAmount(""); setBudgetError(""); }, [activeThreadId, canUseTypedModes]);
@@ -2898,6 +2903,10 @@ const AdvisorPanel = ({ isAdvisorOpen, mapRef, onClose, width, onResize, onResiz
                 }} />
             </div>
         )}
+        {/* The galaxy's own chat, once it is open: this one is told nothing of it (Space/GalaxyAdvisor.jsx). */}
+        {hasGalaxy && <AdvisorTabs galaxy={inGalaxy} onPick={setGalaxyPicked} />}
+        {hasGalaxy && <React.Suspense fallback={null}><GalaxyAdvisor key={actorCampaignId} hidden={!inGalaxy} called={chiefProfile?.name || ""} onClose={onClose} /></React.Suspense>}
+        <div style={{ display: inGalaxy ? "none" : "contents" }}>
         {/* Advisor is its own system. Country/Stats lives in the separate flag drawer. */}
         {/* (In the one look whoever he talks to is the heading, and these are beside it: advisorLook.css.) */}
         {!oneLook && <div className="oh-advisor-header">
@@ -3127,6 +3136,7 @@ const AdvisorPanel = ({ isAdvisorOpen, mapRef, onClose, width, onResize, onResiz
             <path d="M12 19V5m-7 7 7-7 7 7" />
           </svg>
         </button>
+        </div>
         </div>
         </div>
         </div>

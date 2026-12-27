@@ -28,7 +28,7 @@ export const generationBlock = (world) => {
 export const TASKS_WITHOUT_GENERATION = Object.freeze(new Set([
   "translation", "scenarioTranslation", "scenarioPromptWriting", "politicalWorldGeneration", "politicalWorldVerification", "makerPerson",
   "eventConsolidator", "timelineCurator", "descriptionToAction", "demandCheck", "projectFinanceReview", "countryStatSheet", "goalProgress",
-  "unitDirector", "structureDirector", "territoryDirector", "gameMaster",
+  "unitDirector", "structureDirector", "territoryDirector", "gameMaster", "galaxyAdvisor",
 ]));
 
 // (A call that doesn't say which task it is, such as a connection test, gets nothing.) In front of the prompt, as it is the same for every

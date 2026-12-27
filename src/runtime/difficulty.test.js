@@ -144,6 +144,8 @@ test("the tasks that decide nothing for the player are told nothing of the diffi
     // A chronicle describes recorded history without deciding outcomes.
     "campaignChronicle",
     "projectFinanceReview", "newPerson",
+    // The galaxy's Advisor: it reads him the game's count and carries out what he says.
+    "galaxyAdvisor",
     // How somebody he describes in the scene maker looks.
     "makerPerson",
   ].sort());
