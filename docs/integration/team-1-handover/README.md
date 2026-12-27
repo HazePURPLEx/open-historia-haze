@@ -36,6 +36,7 @@ To see whether a commit is in the test version:
 | Shorter text to the AI | `f65faff89`, report `59b5bf8fc`, on `claude/project-thread-y3gk15` | In since 20:03; the report still to be joined | `docs/integration/ai-text/README.md` on that branch |
 | Our own unit badges in place of game-icons.net's (the owner's yes, 27 Dec 20:05) | `8edd871d2`, in the tip of this branch | With Alpha | [unit badges](../unit-badges/report.md) |
 | Report a Bug opens a filled-in report on our own GitHub | `80805a138`, in the tip of this branch | With Alpha | [bug reports](../bug-reports/README.md) |
+| The game is called Fate on screen, Lobbies is out, a shorter bar inside a game | `18baad8e2`, in the tip of this branch | With Alpha | [the name Fate](../fate-name/README.md) |
 | The night's bugs, clothes and hair (26 to 27 December) | in `be65550c5` | In | [bugs](../bug-groups/), [looks](../looks-130/) |
 
 **`de6eda3b8` must be joined with a normal merge, not squashed:** the Community page's list names a commit inside it.
