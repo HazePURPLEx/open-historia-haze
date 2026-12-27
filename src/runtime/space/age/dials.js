@@ -86,6 +86,10 @@ export const GREEN_DIALS = Object.freeze({
   // How many times quicker a world warms that is put into a better orbit (it takes no metal then), and the room a roof gives where nothing can be made green.
   moved: 10, roofed: 2,
 });
+export const NEXT_DIALS = Object.freeze({
+  // "What you need next": how many rows, how many months of store left before it warns, and how near a colony must be to a size that is shut.
+  rows: 4, soon: 6, near: 0.7,
+});
 export const PEOPLE_DIALS = Object.freeze({
   // How many times more children are born than the 2.5 to 5 in a thousand a month that farms give, and how many times that again on a world wholly green.
   births: 2, green: 4,

@@ -40,10 +40,13 @@ export const lineStage = (world, line, date) => {
   had.set(line, at); return at;
 };
 
+// (How good a place's ground is never changes, and is asked for every colony of every month.)
+const riches = new Map(), richHere = (place) => { if (!riches.has(place)) riches.set(place, richOf(place) || {}); return riches.get(place); };
+
 // --- One colony ------------------------------------------------------------------------------------------------------------------------------------------
 // { <line>: { made, need } }, loads a month.
 export const flowOf = (world, colony, date, lines = LINES) => {
-  const size = sizeOf(colony), each = DIALS.sizes[size], rich = richOf(colony.place, lines) || {}, gifts = giftsAt(world, colony.place, month1(date)), { green } = gifts;
+  const size = sizeOf(colony), each = DIALS.sizes[size], rich = (lines === LINES ? richHere(colony.place) : richOf(colony.place, lines) || {}), gifts = giftsAt(world, colony.place, month1(date)), { green } = gifts;
   return Object.fromEntries(lines.filter((line) => line.from).map((line) => {
     const stage = lineStage(world, line, date), better = DIALS.stage ** stage, does = Object.entries(line.from).reduce((sum, [what, share]) => sum + share * doesOf(colony, what, date), 0) + (line.key === "ships" && gifts.water ? 1 : 0);
     // (Light counts for the Sun's power alone. From fusion on it is the same everywhere, and never less than the light gives.)
@@ -185,11 +188,13 @@ export const movesOn = (world, date, left = () => Infinity) => {
 // --- What it is short of ---------------------------------------------------------------------------------------------------------------------------------------------
 // The district that would help a colony most, for whoever builds there: its own power first, then what its star is shortest of and its ground is good for. "" where nothing is short.
 export const lacksMost = (world, colony, date) => {
-  const own = flowOf(world, colony, date), rich = richOf(colony.place) || {}, airs = greens(world, date).find(({ place }) => place === colony.place)?.takes || {}, all = flowsAt(world, starAt(colony.place), date) || {}, main = (line) => Object.keys(line.from)[0], building = (what) => colony.plots.some((one) => one.what === what && one.on > date);
+  const own = flowOf(world, colony, date), rich = richHere(colony.place), airs = greens(world, date).find(({ place }) => place === colony.place)?.takes || {}, all = flowsAt(world, starAt(colony.place), date) || {}, main = (line) => Object.keys(line.from)[0], building = (what) => colony.plots.some((one) => one.what === what && one.on > date);
   for (const line of LINES) if (line.stays && own[line.key].made < own[line.key].need) return building(main(line)) ? "" : main(line);
   // (And the power a world's air takes, once a colony is big enough for one district to count: no more than one plot in four.)
   for (const line of LINES) if (line.stays && airs[line.key] && sizeOf(colony) >= TOWN && colony.plots.filter(({ what }) => what === main(line)).length * 4 < colony.plots.length && greenShare(world, colony.place, line.key, date, { takes: airs[line.key], works: worksOn(world, colony.place, date) }) < 1) return building(main(line)) ? "" : main(line);
-  const short = shared(LINES).map((line) => ({ what: main(line), has: all[line.key].need ? all[line.key].made / all[line.key].need / rich[line.key] : 9, enough: all[line.key].made >= all[line.key].need * 1.15 })).filter((one, n) => !one.enough && rich[shared(LINES)[n].key] >= 1).sort((a, b) => a.has - b.has)[0];
+  // (On poor ground only where he lives on none that is better round that star.)
+  const homes = coloniesOf(world, date).filter((one) => starAt(one.place) === starAt(colony.place)), worth = (key) => rich[key] >= 1 || !homes.some((one) => (richHere(one.place)[key] || 0) >= 1);
+  const short = shared(LINES).filter(({ key }) => all[key].made < all[key].need * 1.15 && worth(key)).map((line) => ({ what: main(line), has: all[line.key].made / all[line.key].need / rich[line.key] })).sort((a, b) => a.has - b.has)[0];
   return short && !building(short.what) ? short.what : "";
 };
 
