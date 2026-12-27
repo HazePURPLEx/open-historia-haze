@@ -11,6 +11,7 @@ import { GameLoadingScreen, LOADING_CEILING_MS, useGameLoading } from "./gameLoa
 import { hasNoGameToRun, setOpenGameCountry, useLibraryState } from "../../runtime/library.js";
 import { playerAtWar } from "../../runtime/playerAtWar.js";
 import { enterGame, useGameEntered } from "../../runtime/gameEntry.js";
+import { useStartFormWaiting } from "./startFormWaiting.js";
 import { holdSeatsLeftBehind } from "../../runtime/seatsLeftBehind.js";
 import { useActiveFeatures, activeWars } from "../../runtime/gameFeatures.js";
 import { useRuntimeState } from "../../runtime/useRuntimeState.js";
@@ -696,6 +697,8 @@ const Main = ({
     setIsAdvisorOpen(true);
     if (typeof seedPrompt === "string" && seedPrompt) setPendingAdvisorPrompt(seedPrompt);
   }, []);
+  // A new game's start form waits in the Advisor: it opens on it.
+  const startForm = useStartFormWaiting({ game: gameEntered ? String(activeGame?.id || "") : "", begun: Boolean(liveGameDate) && liveGameDate !== liveGameStartDate, shared: Boolean(sharedRole), open: openAdvisor });
   // A scenario's quick command pressed in a panel (runtime/quickCommands.js): the Advisor opens with its words.
   useEffect(() => {
     const onPrompt = (event) => openAdvisor(String(event?.detail?.text || ""));
@@ -1003,6 +1006,7 @@ const Main = ({
               onOpenAdvisor={openAdvisor}
               advisorOpen={isAdvisorOpen}
               onToggleAdvisor={toggleAdvisor}
+              advisorWaits={startForm.waiting}
               activePanel={activeBottomPanel}
               onTogglePanel={toggleBottomPanel}
               onSetPanel={setActiveBottomPanel}
@@ -1067,6 +1071,7 @@ const Main = ({
             onOpenProjects={() => { setActionsTab({ tab: "projects" }); if (joined) openScience("projects"); else setActiveBottomPanel("actions"); if (isMobile) setIsAdvisorOpen(false); }}
             requestedPrompt={pendingAdvisorPrompt}
             onConsumeRequest={() => setPendingAdvisorPrompt("")}
+            onFormSent={startForm.sent}
           />
         )}
       </Suspense>

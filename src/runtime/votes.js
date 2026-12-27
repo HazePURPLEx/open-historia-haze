@@ -21,7 +21,7 @@ import { personStatValue } from "./person.js";
 import { techAtWork } from "./techAtWork.js";
 import { statsAtWork } from "./yourStats.js";
 import { getPoliticalProfile } from "./politicalActors.js";
-import { applyPoliticalActorOperation } from "./politicalActorOps.js";
+import { applyPoliticalActorOperation, withOwnPolitics } from "./politicalActorOps.js";
 import { leaderOf, leadersInEvents, samePerson } from "./leadersChanged.js";
 import { seenColour } from "./partyColour.js";
 import { isPowerLine, readPowerLine } from "./powerLines.js";
@@ -499,7 +499,7 @@ const withNextElection = (world, vote) => {
   return due && due.earliestDate <= vote.date && due.latestDate >= vote.date ? withGovernment(world, vote.country, { nextElection: { ...vote.next } }) : world;
 };
 const operated = (world, country, operation) => {
-  const copy = { ...world, politicalActors: structuredClone(world.politicalActors) }, { op: _op, polityKey: _key, ...args } = operation;
+  const copy = withOwnPolitics(world), { op: _op, polityKey: _key, ...args } = operation;
   return applyPoliticalActorOperation(copy, { ...operation, polityKey: country, argsJson: JSON.stringify(args) }).applied ? copy : world;
 };
 // Whoever a vote chose takes over on the day (`takes`), with their party: only from the one who held it then, as he may have seen anybody
@@ -532,7 +532,7 @@ export const withVoteOffices = (world, fired, date) => {
     const held = getPoliticalProfile(next, vote.country)?.government?.[office];
     if (fold(held?.name ?? held) !== fold(from)) continue;
     const leader = { name: to, title };
-    const copy = { ...next, politicalActors: structuredClone(next.politicalActors) };
+    const copy = withOwnPolitics(next);
     if (applyPoliticalActorOperation(copy, { op: "replace-leader", polityKey: vote.country, argsJson: JSON.stringify({ office, leader }), office, leader }).applied) next = copy;
   }
   return next;

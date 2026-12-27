@@ -8,7 +8,9 @@ import { britishAhead, britishText, BRITISH_DAYS } from "./laterBritain.js";
 import { LATER_YEARS } from "./laterYears.js";
 import { leaderOf } from "./leadersChanged.js";
 import { historyOfCountry } from "./regions/his/historyChanged.js";
-import { electorsOf } from "./regions/votesHere.js";
+import { electorsOf, voteNight } from "./regions/votesHere.js";
+import { SEATS } from "./seats.js";
+import { seatsNow } from "./theHouse.js";
 import { daysToVote, nextElectionOf, openVotes, skipVotesBlock, voteDays, votesOf, withPush } from "./votes.js";
 
 const UK = "United Kingdom", TRUMP_16 = { id: "cal-2016-11-08-donald-trump-wins-the-us-election", date: "2016-11-08", title: "Donald Trump Wins the US Election", text: "x" };
@@ -106,4 +108,26 @@ test("a party beaten in one keeps the leader it had, for when it wins again", ()
   // And nobody calls another early while he leads it: the next is on the day the law has.
   const { world: after, events } = play(next, "2017-06-10", "2021-12-31");
   assert.deepEqual([leads(after), events.filter((event) => event.concerns?.includes(UK)).length], ["Rowan Marsh", 0]);
+});
+
+test("an election is counted once: the night, its event and the House say the same, and the real seats where nothing went otherwise (B-545)", () => {
+  const house = (w, date) => Object.fromEntries(seatsNow(w, UK, { date })[0].parties.map((one) => [one.id, one.n]));
+  const ids = { "Conservative and Unionist Party": "conservative-party", "Labour Party": "labour-party", "Scottish National Party": "scottish-national-party", "Liberal Democrats": "liberal-democrats", "Reform UK": "reform-uk" };
+  const agree = (w, id, date) => {
+    const night = voteNight(w, id, { beats }).at(-1).electors, own = electorsOf(w, votesOf(w, beats).find((vote) => vote.id === id), UK), sits = house(w, date);
+    assert.deepEqual(own.count, night);
+    for (const [name, key] of Object.entries(ids)) assert.equal(night[name] || 0, sits[key] || 0, `${id}: ${name}`);
+    const byRegion = {}; for (const row of own.each.values()) for (const [side, n] of Object.entries(row)) byRegion[side] = (byRegion[side] || 0) + n;
+    for (const [side, n] of Object.entries(own.count)) assert.equal(byRegion[side] || 0, n, `${id}: ${side} by region`);
+    assert.equal(Object.values(sits).reduce((sum, n) => sum + n, 0), 650);
+    return sits;
+  };
+  const left = play(world(), "2016-12-01", "2024-07-10").world;
+  for (const row of SEATS[UK].houses["House of Commons"].slice(1)) assert.deepEqual(agree(left, row.vote, row.from), row.seats, row.vote);
+  // Moved by him, it moves in all of them: Labour's share up, and its seats with it.
+  const start = play(world(), "2016-12-01", "2017-04-20").world, open = openVotes(start, { date: "2017-04-20", beats });
+  const pushed = withPush(start, { vote: "General election", side: "Labour", size: "huge", what: "His company put up every Labour poster" }, { date: "2017-04-20", open, mayWin: true });
+  assert.equal(pushed.problem, undefined);
+  const moved = agree(play(reload(pushed.world), "2017-04-20", "2017-06-09").world, "gb-general-2017", "2017-06-09");
+  assert.ok(moved["labour-party"] > 262 && moved["conservative-party"] < 317, JSON.stringify(moved));
 });

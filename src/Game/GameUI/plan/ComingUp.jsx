@@ -17,6 +17,7 @@ export const Said = ({ row }) => {
     case "plan": return <><PlanName what={row.what} who={row.with} />{more}</>;
     case "away": return <><span>Away:</span> {name}{row.until ? <> <span>until</span> <span data-no-translate>{formatGameDateReadable(row.until, "D MMM")}</span></> : null}</>;
     case "birthday": return <>{name} <span>{row.more ? `turns ${row.more}.` : "has a birthday."}</span></>;
+    case "own-birthday": return <span>{`You turn ${row.what}.`}</span>;
     case "baby": return <>{name}<span>'s baby is due.</span></>;
     case "research": return <>{name}{row.more ? <> <span>at</span> <span data-no-translate>{row.more}</span></> : null} <span>should be done.</span></>;
     case "build": return <>{name} <span>should be ready.</span></>;
