@@ -152,6 +152,16 @@ test("with warp found the rounds of a trade are gone through together, and come 
   const at = { world: done.world, from: END }, age = ageOf(done.world), next = fleetPart.nextDay(age, END, { ...at, best: "warp2+antimatter", finds: [] }); assert.equal(next, ""); assert.notEqual(fleetPart.nextDay({ ...age, fleets: age.fleets.map((one) => ({ ...one, trips: 1 })) }, END, { ...at, best: "warp2+antimatter", finds: [] }), "");
 });
 
+test("a round that already counts on a port still being built is paid as that from the day it leaves, however the skip is cut", () => {
+  const found = ["Torch Engine", "Antimatter Engine", "Warp One"], opening = (on) => ok(withOrder(world(found, { ...fleet({ freighter: 5 }), colonies: [{ id: "colony-1", name: "Ares", place: "mars", since: "2025-01-01", people: 2000, plots: [{ at: 0, what: "port", since: "2029-12-01", on }] }] }), HIM, "fleet-1", { do: "trade", from: "earth", to: "mars" }, when));
+  // (Whichever day of a round it opens on: skipped to the day before in one go, and with a stop on every one of the last days.)
+  for (let n = 17; n < 29; n += 1) {
+    const on = addGameDays(DAY, 120 + n), start = opening(on), to = addGameDays(on, -1), whole = settleSpace(start, HIM, DAY, to).world; let cut = settleSpace(start, HIM, DAY, addGameDays(on, -12)).world;
+    for (let day = addGameDays(on, -12); day < to; day = addGameDays(day, 1)) cut = settleSpace(cut, HIM, day, addGameDays(day, 1)).world;
+    assert.equal(fortuneOf(whole, HIM), fortuneOf(cut, HIM), on); assert.deepEqual(ageOf(whole).fleets, ageOf(cut).fleets);
+  }
+});
+
 test("ships finished for a fleet that has settled into its trade join it the same day, however the skip is cut", () => {
   const found = ["Torch Engine", "Antimatter Engine", "Warp One", "Orbital Dock"], colony = { colonies: [{ id: "colony-1", name: "Ares", place: "mars", since: "2025-01-01", people: 2000 }], yards: [{ id: "yard-1", what: "freighter", count: 2, at: "earth", fleet: "fleet-1", on: "2030-07-09" }] };
   const done = same(ok(withOrder(world(found, { ...fleet({ freighter: 3 }), ...colony }), HIM, "fleet-1", { do: "trade", from: "earth", to: "mars" }, when))); assert.equal(done.one.ships.freighter, 5); assert.ok(done.one.trips > 5);

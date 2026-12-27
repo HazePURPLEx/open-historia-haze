@@ -180,8 +180,11 @@ const refitted = (world, fleet, day, out) => {
 // before it, and what they bring a month stays as it is. With such engines one is home every day or two, and in a hundred years that would be all a skip
 // stops for: so it isn't stopped for, and their rounds are gone through together, each on its own day, when something else is.
 const STEADY = /^warp\d\+(?:torch|antimatter)$/;
+// (Not while a port or a gate at either end has still to open: a round that leaves before that day can count on it already, and is a shorter one than those before.)
+const opensYet = (world, place, day) => list(ageOf(world).colonies).some((one) => one.place === place && list(one.plots).some((plot) => plot?.what === "port" && plot.on > day)) || ageOf(world).stars[starOf(place) || "sun"]?.gate > day;
 const settledIn = (world, fleet, day) => {
   const { order, leg } = fleet; if (order?.do !== "trade" || !leg || !fleet.round || !(fleet.trips >= 2) || list(fleet.joining).length || !goodsOnly(fleet).goods || fleet.knew !== engineKey(world, day)) return false;
+  if ([order.from, order.to].some((key) => opensYet(world, placeOf(world, key), day))) return false;
   return knows(world, "The Far Door", day) || knows(world, "First Wormhole", day) || starOf(placeOf(world, order.from)) !== starOf(placeOf(world, order.to)) || STEADY.test(fleet.knew);
 };
 const settled = (world, fleet, day) => {
