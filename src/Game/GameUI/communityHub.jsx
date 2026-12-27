@@ -204,7 +204,7 @@ const ScenarioCover = ({ post, borderRadius = "10px", marginBottom }) => (
 const LIBRARY_BADGES = {
   current: { label: "In your library", title: "A copy of this scenario is in your Scenarios tab." },
   update: { label: "Update available", title: "Your copy is older than this post, or its basemap could not be downloaded. Update it from the Scenarios tab." },
-  unchecked: { label: "Update available", title: "Your copy was downloaded before the hub started checking its files. Update it from the Scenarios tab." },
+  unchecked: { label: "Update available", title: "Your copy was downloaded before the Community page started checking its files. Update it from the Scenarios tab." },
   edited: { label: "Edited copy in your library", title: "You changed your copy of this scenario, so it keeps your changes." },
 };
 
@@ -423,7 +423,7 @@ const ScenarioDetail = ({ post, busy, onImport, onPlay, onBack, notice, error, t
     </div>}
       </aside>
     </div>
-    <div className="oh-hub-detail-lower"><article><h3 className="oh-hub-detail-section-title">About this scenario</h3><p className="oh-hub-detail-description">{post.fullDescription || post.description || "No description."}</p></article><aside><h3 className="oh-hub-detail-section-title">Creator</h3><div className="oh-hub-creator">{post.avatarUrl && <img src={post.avatarUrl} alt=""/>}<a href={post.author !== "unknown" && /^[A-Za-z0-9-]+$/.test(post.author) ? "https://github.com/"+encodeURIComponent(post.author) : post.url} target="_blank" rel="noopener noreferrer">{post.author} ↗</a></div><p>Scenarios on the Hub are released under CC BY 4.0.</p></aside></div>
+    <div className="oh-hub-detail-lower"><article><h3 className="oh-hub-detail-section-title">About this scenario</h3><p className="oh-hub-detail-description">{post.fullDescription || post.description || "No description."}</p></article><aside><h3 className="oh-hub-detail-section-title">Creator</h3><div className="oh-hub-creator">{post.avatarUrl && <img src={post.avatarUrl} alt=""/>}<a href={post.author !== "unknown" && /^[A-Za-z0-9-]+$/.test(post.author) ? "https://github.com/"+encodeURIComponent(post.author) : post.url} target="_blank" rel="noopener noreferrer">{post.author} ↗</a></div><p>Scenarios on the Community page are released under CC BY 4.0.</p></aside></div>
   </div>
 );
 
@@ -656,7 +656,7 @@ const CommunityPanel = ({ fullPage = false, onPlay }) => {
       // A post already in the library, or imported before and deleted since,
       // is fetched from its uncounted update copy: importing again is not an
       // import (hubPosts.js downloadHubScenario).
-      const bundle = await downloadHubScenario({ postId: post.id, bundleUrl: post.bundleUrl, title: post.title, author: post.author, flatMap: post.flatMap, again: Boolean(libraryOf(post).status) });
+      const bundle = await downloadHubScenario({ postId: post.id, bundleUrl: post.bundleUrl, title: post.title, author: post.author, flatMap: post.flatMap, fileAt: post.updatedAt, again: Boolean(libraryOf(post).status) });
       // Nothing is reported anywhere: the download of the post's file from the
       // hub's releases, just above, is what counts the import (hubFiles.js).
       const details = await importScenarioBundle(bundle);
@@ -674,7 +674,7 @@ const CommunityPanel = ({ fullPage = false, onPlay }) => {
       if (stillRelevant) {
         setNotice(
           `Imported "${details?.scenario?.name ?? post.title}" — it's in your Scenarios tab.` +
-            (COMMUNITY_TAKES_POSTS ? " Enjoyed it? Open its hub post (👍 Like ↗) and hit 👍 to like or 💬 to comment." : ""),
+            (COMMUNITY_TAKES_POSTS ? " Enjoyed it? Open its post (👍 Like ↗) and hit 👍 to like or 💬 to comment." : ""),
         );
         const missingBasemap = unresolvedBundleBackground(bundle);
         if (missingBasemap) {
@@ -734,7 +734,7 @@ const CommunityPanel = ({ fullPage = false, onPlay }) => {
           " (To also list the basemap on its own in the community Basemaps tab, open the editor's Basemap picker and hit ⤴ on it.)";
       } else {
         extra = dedup.referenced
-          ? " Its custom basemap was reused from the community hub, so the file stays small."
+          ? " Its custom basemap was reused from the Community page, so the file stays small."
           : "";
       }
       // The cover rides inside the .zip as its own file (cover.<ext>) so the bundle is
@@ -810,7 +810,7 @@ const CommunityPanel = ({ fullPage = false, onPlay }) => {
             ? "On the GitHub post page, drag both files into the Description box, then submit."
             : "On the GitHub post page, drag that file into the Description box, then submit.") +
           " If that page did not open, use the Open the GitHub post button." +
-          `${hasCover ? " The cover image becomes the card's preview in the hub." : ""}${extra}`,
+          `${hasCover ? " The cover image becomes the card's preview on the Community page." : ""}${extra}`,
       );
       if (zipped.size > GITHUB_ATTACHMENT_LIMIT) {
         setError(`"${fileName}" is ${(zipped.size / 1e6).toFixed(1)} MB, and GitHub takes files of up to 25 MB, so the post will refuse it. In the map editor select the scenario's most detailed regions, press Simplify, save, and publish again.`);
@@ -870,7 +870,7 @@ const CommunityPanel = ({ fullPage = false, onPlay }) => {
               onClick={() => setPublishPickerOpen((open) => !open)}
               style={touchFit({ ...pillButton, background: "rgba(255,255,255,0.15)", borderColor: "rgba(255,255,255,0.25)" }, touch)}
             >
-              ⬆ Publish to Hub
+              ⬆ Publish to the Community page
             </button>}
             <a href={COMMUNITY_URL} target="_blank" rel="noopener noreferrer" className="oh-tap-row" style={touchFit({ ...pillButton, textDecoration: "none" }, touch)}>
               Open on GitHub ↗
@@ -881,12 +881,12 @@ const CommunityPanel = ({ fullPage = false, onPlay }) => {
           {publishPickerOpen && (
             <div style={{ background: "rgba(255,255,255,0.04)", border: "1px solid rgba(255,255,255,0.1)", borderRadius: "14px", marginBottom: "0.9rem", padding: "0.8rem" }}>
               <div style={{ color: "rgba(255,255,255,0.7)", fontSize: "0.8rem", marginBottom: "0.55rem" }}>
-                Pick a scenario to publish. Its bundle downloads to your computer, and a prefilled hub post opens —
+                Pick a scenario to publish. Its bundle downloads to your computer, and a prefilled post opens —
                 drag the downloaded file into the Description box there and submit.
               </div>
               {/* Said before the scenario is chosen: choosing one is what publishes it. */}
               <div style={{ background: "rgba(255,255,255,0.06)", border: "1px solid rgba(255,255,255,0.16)", borderRadius: "10px", color: "rgba(255,255,255,0.88)", fontSize: "0.8rem", lineHeight: 1.5, marginBottom: "0.6rem", padding: "0.55rem 0.7rem" }}>
-                <div style={{ fontWeight: 700 }}>Everything you publish to the Hub is released under CC BY 4.0.</div>
+                <div style={{ fontWeight: 700 }}>Everything you publish to the Community page is released under CC BY 4.0.</div>
                 <div>Only publish what you made yourself, or what you may share under this licence.</div>
                 <a href={SCENARIO_LICENSE_URL} target="_blank" rel="noopener noreferrer" style={{ color: "rgba(255,255,255,0.88)" }}>About CC BY 4.0 ↗</a>
               </div>
@@ -965,11 +965,11 @@ const CommunityPanel = ({ fullPage = false, onPlay }) => {
             </a>}
 
             {COMMUNITY_TAKES_POSTS && <div style={{ color: "rgba(255,255,255,0.55)", flex: "1 1 20rem", fontSize: "0.78rem", lineHeight: 1.5, minWidth: 0 }}>
-              Community scenarios from the hub — ⬇ = imports, 👍 = likes. Open any post to 👍 like or 💬 comment on GitHub.
+              Community scenarios — ⬇ = imports, 👍 = likes. Open any post to 👍 like or 💬 comment on GitHub.
               {" "}<span style={{ color: "#e4e4e7" }}>The OFFICIAL badge marks a post made by a team member of the game.</span>
             </div>}
           <div style={{ color: "rgba(255,255,255,0.55)", fontSize: "0.76rem", marginBottom: "0.7rem" }}>
-            Scenarios on the Hub are released under CC BY 4.0.
+            Scenarios on the Community page are released under CC BY 4.0.
           </div>
 
           </footer>
