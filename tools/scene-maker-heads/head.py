@@ -218,7 +218,7 @@ def tinted(P,U,I,C,R):
     """Eyes or lips that Meshy made darker or duller than his picture: `tint` {"iris": [red, green, blue], "lips": [...]}, each times as light as it was. Only what has their colour, so that the white of the eye, the pupil and the skin round the mouth stay."""
     ex,ey=R['eye']; W=C.shape[0]; q=P/ex-[0,ey/ex,0]; soft=lambda a,b,v: np.clip((v-a)/(b-a),0,1); my=(R['mouth'][1]-ey)/ex; mx=R['mouth'][0]/ex; f=C.astype(np.float32); r,g,b=f[...,2],f[...,1],f[...,0]; out=f
     near=q[:,2]>q[abs(q[:,1])<.3][:,2].max()-2.2
-    r_,b_=(int(R['eyes'][i:i+2],16) for i in (1,5)); print('eyes',R['eyes']); blue=b_>1.25*r_; brown=r_>1.35*b_; grey=not blue and not brown   # (a brown, grey or green eye has the colour of the lid beside it: only as far out as the iris goes)
+    r_,b_=(int(R['eyes'][i:i+2],16) for i in (1,5)); print('eyes',R['eyes']); blue=b_>1.25*r_; brown=r_>1.35*b_; grey=not blue and not brown   # (a brown, grey or green eye has the colour of the lid beside it: only as far out as the iris goes; one that Meshy made nearly black starts darker)
     for what,by in R['tint'].items():
         if what=='brows':   # (the hairs, by how much darker than the skin they are)
             x,y=abs(q[:,0]),q[:,1]; v=soft(.3,.42,y)*soft(1.15,1.,y)*soft(.1,.25,x)*soft(2.2,2.,x)*near; T=I[v[I].max(1)>0]; m=np.zeros((W,W),np.float32); light=np.mean(R['tex'])
@@ -227,7 +227,7 @@ def tinted(P,U,I,C,R):
         d=np.hypot(abs(q[:,0])-.99,q[:,1]-.035)/(R['iris'][2] if brown else 1.04*R['iris'][2] if grey else .26) if what=='iris' else np.hypot(q[:,0]/(mx*1.12),(q[:,1]-my)/.62); T=I[((d<1.15)&near)[I].all(1)]; m=np.zeros((W,W),np.float32)
         for t,v in zip(np.round((U[T]%1.0000001*W-.5)*16).astype(np.int32),soft(1.1,.95,d)[T].mean(1)): cv2.fillConvexPoly(m,t,float(v),shift=4)
         inner=np.zeros((W,W),np.uint8); [cv2.fillConvexPoly(inner,t,1,shift=4) for t in np.round((U[T]%1.0000001*W-.5)*16).astype(np.int32)]; m=np.where(inner>0,m,cv2.dilate(m,np.ones((15,15),np.uint8)))   # (over the seams of the picture, or a dark line stays along them)
-        has=(soft(.20,.40,(r-b)/np.maximum(r,1))*soft(22,34,r)*soft(120,95,r) if brown else soft(150,115,(r+g+b)/3) if grey else soft(.12,.28,(b-r)/np.maximum(b,1))) if what=='iris' else np.maximum(soft(.36,.44,(r-g)/np.maximum(r,1)),soft(-.05,.02,(b-g)/np.maximum(r,1))); m=cv2.GaussianBlur(m*cv2.GaussianBlur(has,(0,0),1.5),(0,0),1.)[...,None]; on=m[...,0]>.7; print(what,'was',np.median(C[on],0)[::-1] if on.any() else None,'on',int(on.sum()),'points'); out=out*(1+(np.array(by[::-1],np.float32)-1)*m)
+        has=(soft(.20,.40,(r-b)/np.maximum(r,1))*soft(*((10,17) if r_<28 else (22,34)),r)*soft(120,95,r) if brown else soft(150,115,(r+g+b)/3) if grey else soft(.12,.28,(b-r)/np.maximum(b,1))) if what=='iris' else np.maximum(soft(.36,.44,(r-g)/np.maximum(r,1)),soft(-.05,.02,(b-g)/np.maximum(r,1))); m=cv2.GaussianBlur(m*cv2.GaussianBlur(has,(0,0),1.5),(0,0),1.)[...,None]; on=m[...,0]>.7; print(what,'was',np.median(C[on],0)[::-1] if on.any() else None,'on',int(on.sum()),'points'); out=out*(1+(np.array(by[::-1],np.float32)-1)*m)
     return out.clip(0,255).astype(np.uint8)
 def cleaned(P,U,I,C,R):
     """Make-up that Meshy painted on, softened: `makeup` {"eyes": .., "brows": .., "cheeks": ..}, each 0 (as it is) to 1 (bare skin). The line close along the lids stays, and so do the white of the eye and the iris; the cheeks lose their red, not their light."""
