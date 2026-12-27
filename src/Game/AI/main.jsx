@@ -4178,7 +4178,7 @@ async function buildAdvisorSystemPrompt({ actionRequest = null, recipient = null
         // the player has been shown it, like everything here.
         describeWarsForAdvisor({ world: worldData, player: gameData?.country || "", date: gameData?.gameDate || "" }),
         advisorTerritory,
-        describeWeatherForAdvisor({ world: worldData, player: gameData?.country || "", date: gameData?.gameDate || "" }),
+        describeWeatherForAdvisor({ world: worldData, player: gameData?.country || "", date: gameData?.gameDate || "", life: lifeView }),
         // (The seasons and the weather, which the map shows with no words:
         // advisorWeather.js.)
         typed ? "[Current Planned Actions]\n" + variables.plannedActionsWithIds : discussionOnly ? "" : lifeView ? `${stays(LIFE_ACTIONS_DIRECTIVE)}[Current Planned Actions]\n${variables.plannedActionsWithIds}` : buildAdvisorActionsDirective(variables.plannedActionsWithIds),
