@@ -9,7 +9,7 @@ import { withAskAnswered } from "./asks.js";
 import { withChoice } from "./choices.js";
 import { asColony, plotFor, colonyBy, withCalling, withColonyName, withDistrict, withRunner, withSettlers } from "./colony.js";
 import { withFleet, withJoined, withOrder, withShips } from "./fleets.js";
-import { withDoor, withRegionName, withRegionRun, withTowards } from "./galaxy.js";
+import { greatIn, REGIONS, withDoor, withRegionName, withRegionRun, withTowards, greatIn } from "./galaxy.js";
 import { withSeaName } from "./green.js";
 import { withHim, withHimHome, withHisStay } from "./him.js";
 import { ORDER_NAMES, readOrders, withOrders, withoutOrders } from "./orders.js";
@@ -51,6 +51,7 @@ test("every order said in chat comes to what its button does", () => {
   assert.match(one("build | what: Cruisers | count: 3 | where: Ares | for: First Fleet", (was) => withShips(was, HIM, { what: "cruiser", many: 3, at: "colony-1", fleet: "fleet-2" }, when)), /Finished on/);
   one("build | what: Freighter", (was) => withShips(was, HIM, { what: "freighter", many: 1 }, when)); one("build | what: gate | where: the Sun", (was) => withGate(was, HIM, "sun", when));
   const far = his(TREE.map(({ name }) => name).filter((name) => name !== "A Thousand Doors")); one("build | what: door | where: The Core 3", (was) => withDoor(was, HIM, 3, when), far);
+  one("build | what: door | where: Crab Nebula", (was) => withDoor(was, HIM, REGIONS.findIndex(({ n }) => greatIn(n).some((each) => each.key === "crab")) + 1, when), far);
   one("settle | fleet: The Long Road | world: Proxima b", (was) => withOrder(was, HIM, "fleet-3", { do: "carry", from: "earth", to: "p:proxima-centauri:2" }, when));
   one("settle | world: Tau Ceti III | fleet: The Long Road", (was) => withOrder(was, HIM, "fleet-3", { do: "carry", from: "earth", to: "p:tau-ceti:3" }, when));
   one("settle | world: Venus", (was) => withBase(was, HIM, { place: "venus", site: "", good: "ice", engine: "" }, when));

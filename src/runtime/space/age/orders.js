@@ -15,6 +15,7 @@ import { asColony, CALLINGS, DISTRICTS, plotFor, colonyBy, withCalling, withColo
 import { starsIn } from "./farStars.js";
 import { fleetAt, fleetsOf, ORDERS, SHIP_KEYS, SHIPS, withFleet, withJoined, withOrder, withShips, yardDone, yardsOf } from "./fleets.js";
 import { GREAT_PLACES, regionName, REGIONS, withDoor, withRegionName, withRegionRun, withTowards } from "./galaxy.js";
+import { regionAt } from "./galaxyShape.js";
 import { withSeaName } from "./green.js";
 import { himOn, whoCanCome, withHim, withHimHome, withHisStay } from "./him.js";
 import { NOVA_STAR } from "./novaWorld.js";
@@ -104,7 +105,7 @@ const AT_EARTH = ["earth", "dock over the earth"];
 const build = (world, said, { player, when }) => {
   const { date } = when, many = numberOf(said.count), what = bare(said.what);
   if (what === "gate" || what === "star gate") { const star = !said.where || bare(said.where) === "sun" ? "sun" : starCalled(world, said.where, date), done = star ? withGate(world, player, star, when) : unknown(said.where, "star", "Choose a star."); return { ...done, more: done.on ? `Open on ${dayIn(done.on)}` : "" }; }
-  if (what === "door" || what === "far door") { const region = regionNamed(world, said.where); return region || !said.where ? withDoor(world, player, region?.n, when) : unknown(said.where, "region"); }
+  if (what === "door" || what === "far door") { const great = GREAT_PLACES.find((one) => bare(one.name) === bare(said.where)), region = great ? regionAt(great.x, great.y) : regionNamed(world, said.where); return region || !said.where ? withDoor(world, player, region?.n, when) : unknown(said.where, "region"); }
   const kind = kindNamed(said.what); if (!kind) return no(said.what ? `${said.what} is nothing that can be built.` : "Choose what to build.");
   if (kind.ship) {
     const yards = yardsOf(world, date), home = said.where && !AT_EARTH.includes(bare(said.where)) ? homeCalled(world, said.where) : { key: said.where ? "earth" : yards[0]?.at || "earth" }, into = said.for ? fleetCalled(world, said.for) : { key: "" };
