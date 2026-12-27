@@ -1,5 +1,7 @@
 # Picking and keeping one of his heads (job 120)
 
+> Since 27 December 2026 the heads are under Face, a button of its own ([face-panel.md](face-panel.md)), and everybody has one ([default.md](default.md)). What is said here of "Our own" is how it was.
+
 ![Sophie picked, her clothes, in a scene, and with her file missing](picking.webp)
 
 Top left: picked. Top right: the clothes with it on. Bottom left: saved, the game closed and opened, and in the game's own scene player. Bottom right: her file isn't there.
