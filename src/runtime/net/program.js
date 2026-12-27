@@ -14,7 +14,7 @@ import { ratedIntelligenceOf } from "../spycraft.js";
 import { KEEPER, netAis } from "./ais.js";
 import { siphonMonth } from "./banks.js";
 import { clean, fold, going, hasNet, normalizeNet, pointed } from "./kept.js";
-import { BANKS, BESIDE, BUSY, CAUGHT, DATA_CENTRE, GUARDED, MONTH, NOTICE, ORDINARY, SECRETS, STRENGTH, SYSTEMS, USES } from "./numbers.js";
+import { BANKS, BESIDE, BUSY, BY_THEMSELVES, CAUGHT, DATA_CENTRE, GUARDED, MONTH, NOTICE, ORDINARY, SECRETS, STRENGTH, SYSTEMS, USES } from "./numbers.js";
 
 const list = (value) => (Array.isArray(value) ? value : []);
 const has = (country, system) => Object.hasOwn(country.held, system);
@@ -37,9 +37,9 @@ const harder = (world, country) => defenceOf(world, country) / ORDINARY;
 const ledBy = (world, player) => { const his = new Set(countriesHeLeads(world, player).map((name) => fold(countryNow(world, name)))); return (country) => his.has(fold(countryNow(world, country))); };
 export const leadsIt = (world, player, country) => ledBy(world, player)(country);
 
-// Servers: { has, busy, free }. A country that is no more keeps none busy. `free` is below nothing where he has fewer than he needs.
+// Servers: { has, busy, free }: his data centres', and the few his AIs run by themselves while any of them is at work on the Net. A country that is no more keeps none busy. `free` is below nothing where he has fewer than he needs.
 export const serversOf = (world, net = normalizeNet(world?.net)) => {
-  const runs = net.sites.length * DATA_CENTRE.runs;
+  const runs = net.sites.length * DATA_CENTRE.runs + (strengthOf({ ...world, net }) > 0 ? BY_THEMSELVES : 0);
   const busy = net.countries.filter((one) => countryNow(world, one.name)).reduce((sum, one) => sum + Object.keys(one.held).length * BUSY.held + one.coming.length * BUSY.coming + (one.caught?.how === "hold" ? BUSY.holding : 0), 0);
   return { has: runs, busy, free: runs - busy };
 };

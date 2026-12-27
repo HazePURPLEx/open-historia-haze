@@ -10,6 +10,7 @@ import { normalizeCircle } from "../../../runtime/circle.js";
 import { dueSoon, normalizeHousehold } from "../../../runtime/household.js";
 import { ORDERS } from "../../../runtime/lust.js";
 import { lifeOnMap } from "../../../runtime/lifeOnMap.js";
+import { canEditOwnLook } from "../../../runtime/lookAlone.js";
 import { lifeOf } from "../../../runtime/personalLife.js";
 import { ADVISOR_PROMPT_EVENT, normalizeQuickCommands } from "../../../runtime/quickCommands.js";
 import { useRuntimeState } from "../../../runtime/useRuntimeState.js";
@@ -27,6 +28,7 @@ import { OneWindow } from "../window/OneWindow.jsx";
 import { HomeTab, MemoriesTab } from "./HouseholdTabs.jsx";
 import { LustTab } from "./LustTab.jsx";
 import { Face, LOOKS_BIG, PersonPage } from "./PersonPage.jsx";
+import { ScenesPage } from "./ScenesPage.jsx";
 import { StrangerPage } from "./StrangerPage.jsx";
 import { lookForSomebody, sayOfFinding, useFinding } from "./finding.js";
 import { GROUPS, TABS, everybody, fold, midLine, narrowings } from "./model.js";
@@ -86,7 +88,7 @@ export function PeopleScreen({ onClose }) {
 
   const one = at.name ? rows.find((each) => fold(each.name) === fold(at.name)) : null, stranger = !one && (at.who ? strangers.find((each) => each.key === at.who) : at.name ? strangers.find((each) => fold(each.name) === fold(at.name)) : null);
   const way = one?.place === "new" ? strangers.find((each) => each.card?.id === one.card.id) : null;
-  const shown = one || stranger, tabs = TABS.filter(([key]) => !people.locked || key !== "home"), tab = tabs.some(([key]) => key === at.tab) ? at.tab : "circle";
+  const shown = one || stranger, tabs = TABS.filter(([key]) => (!people.locked || key !== "home") && (key !== "scenes" || canEditOwnLook(world.character?.born, date).shown)), tab = tabs.some(([key]) => key === at.tab) ? at.tab : "circle";
   // (The list somebody is on is the page he is on, wherever he came from.)
   const menu = editing ? tab : one ? one.place : stranger ? "new" : tab;
   const open = (each) => go(each.card || !each.key ? { name: each.name } : { who: each.key });
@@ -124,6 +126,7 @@ export function PeopleScreen({ onClose }) {
           : tab === "memories" ? <MemoriesTab world={world} rows={rows} people={people} />
           : tab === "log" ? <LustTab world={world} people={people} date={date} open={openName} order={order} near={near} />
           : tab === "bedroom" ? <div><BedroomTab household={household} circle={world.circle ?? null} date={date} locked={people.locked} busy={people.busy} write={people.home} /></div>
+          : tab === "scenes" ? <ScenesPage world={world} you={player} date={date} />
           : <><article className="ohc-card"><small>How your records are kept</small><SettingsForm household={household} locked={people.locked} busy={people.busy} write={people.home} /></article><article className="ohc-card"><small>What changed</small><div className="oh-people-changes"><RecordChangesList sections={["household", "circle"]} /></div></article></>}
       </div>}
   </OneWindow>;

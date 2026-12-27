@@ -25,11 +25,19 @@ const near = (a, b) => assert.ok(Math.abs(a - b) < 1e-4, `${a} is not ${b}`);
 
 test("the shape: a data centre, the AIs on it, and nothing held to begin with", () => {
   const world = ready();
-  assert.deepEqual(serversOf(world), { has: 50, busy: 0, free: 50 }); assert.equal(strengthOf(world), 1000);
+  assert.deepEqual(serversOf(world), { has: 53, busy: 0, free: 53 }); assert.equal(strengthOf(world), 1000);
   const view = netView(world, DAY);
   assert.deepEqual(view.servers, [{ id: "site-1", at: [-0.12, 51.5], town: "London", country: "United Kingdom", holds: DATA_CENTRE.runs }]);
   assert.deepEqual(view.home, [-0.12, 51.5]); assert.equal(view.countries.size, 0);
   assert.deepEqual(SYSTEMS, ["cameras", "phones", "banks", "power", "news", "military"]);
+});
+
+test("his AIs run three systems by themselves, with no data centre, and none once they are off the Net", () => {
+  const world = ok(withAisOnNet(bare(), ["c"], when)); assert.deepEqual(serversOf(world), { has: 3, busy: 0, free: 3 }); assert.equal(serversOf(bare()).has, 0);
+  const full = ok(withBreakIn(world, { country: "France", systems: ["banks", "phones", "news"] }, when)); assert.equal(serversOf(full).free, 0);
+  assert.match(withBreakIn(full, { country: "Spain", systems: ["banks"] }, when).problem, /more servers/);
+  assert.deepEqual(Object.keys(france(skip(full, DAY, 3)).held), ["phones", "banks", "news"]);
+  assert.equal(serversOf(ok(withAisOnNet(full, [], when))).has, 0); assert.equal(serversOf(ok(withSite(full, LONDON, when))).free, 50);
 });
 
 test("strength is what the AIs on the Net add up to: a paused one, and one not on it, add nothing", () => {
@@ -69,7 +77,7 @@ test("a break-in is on its way till its day, then his, and keeps a server all al
 test("what can't be pressed says why, and changes nothing", () => {
   const world = ready(), no = (done, says) => assert.match(done.problem, says);
   no(withBreakIn(ok(withSite(bare([]), LONDON, when)), { country: "France", systems: ["banks"] }, when), /one of your AIs/);
-  no(withBreakIn(ok(withAisOnNet(bare(), ["c"], when)), { country: "France", systems: ["banks"] }, when), /more servers/);
+  no(withBreakIn(ok(withAisOnNet(bare(), ["c"], when)), { country: "France", systems: SYSTEMS }, when), /more servers/);
   no(withBreakIn(world, { country: "Nowhere at all", systems: ["banks"] }, when), /Choose a country/);
   no(withBreakIn(world, { country: "France", systems: ["trams"] }, when), /yours/);
   no(withUse(world, { country: "France", systems: ["banks"], use: "siphon" }, when), /don't hold/);

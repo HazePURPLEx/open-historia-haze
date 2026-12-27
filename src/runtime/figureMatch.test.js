@@ -1,6 +1,7 @@
 // "Make my figure match" (R-1, step 3; figureMatch.js).
 import test from "node:test";
 import assert from "node:assert/strict";
+import { figureDressed } from "./figureClothes.js";
 import { figureOf, himAsSaid, looksHere, matchedFigure } from "./figureMatch.js";
 import { hereNow, playedBy } from "./sceneMoves.js";
 
@@ -49,4 +50,17 @@ test("the beard he chose stands on the head he has, and goes when he is clean-sh
   const { WHOLE_HEADS } = await import("../SceneMaker/js/people/heads-list.js"), of = (beard, look) => figureOf({ appearance: { beard } }, { look }), key = WHOLE_HEADS.find((h) => h.who === "him" && !h.beard).key, much = (one) => one.look.heads?.[key]?.beard;
   const [stubble, short, full] = ["stubble", "short", "full"].map((b) => much(of(b, { head: key }))); assert.ok(0 < stubble && stubble < .55 && .55 < short && short < full && full === 1);
   const bearded = { head: key, heads: { [key]: { beard: 1, eyes: "blue" } } }; assert.deepEqual(of("none", bearded).look.heads, { [key]: { eyes: "blue" } }); assert.equal(much(of("", bearded)), 1); assert.equal(much(of("a goatee", bearded)), 1);
+});
+
+test("he is seen in what he has on, everywhere; clothes he picked in the maker stay till he changes in his game", () => {
+  const on = (piece, colour) => ({ ...him, possessions: [{ id: "a", name: "a", category: "Wardrobe", slot: "top", wearing: true, looks: { piece, colour } }] }), date = "2016-01-01", you = "Rowan Vale";
+  const seen = (character, made = []) => hereNow({ made, you, ageOf: looksHere({ character }, you, date) }).him.look;
+  assert.deepEqual([seen(on("jumper", "navy")).wear.top, seen(on("jumper", "navy")).colours.top], ["jumper", "navy"]);
+  const saved = (worn) => [{ id: "a", what: JSON.stringify({ who: "him", npc: you, shape: {}, look: { wear: { top: "tee" } }, ...(worn ? { worn } : {}) }) }], { mark } = looksHere({ character: on("jumper", "navy") }, you, date).on;
+  assert.equal(seen(on("jumper", "navy"), saved()).wear.top, "jumper", "saved before there was a mark");
+  assert.equal(seen(on("jumper", "navy"), saved(mark)).wear.top, "tee", "picked with these things on");
+  assert.equal(seen(on("dressshirt", "white"), saved(mark)).wear.top, "dressshirt", "and changed since");
+  assert.equal(seen(him, saved()).wear.top, "tee", "nothing on his page says otherwise");
+  // (The picture on his Things page is of the same man.)
+  const same = figureDressed(on("jumper", "navy"), { kept: himAsSaid(on("jumper", "navy"), you, date) }).look; assert.deepEqual([same.head, same.hair, same.wear.top], [seen(on("jumper", "navy")).head, seen(on("jumper", "navy")).hair, "jumper"]);
 });

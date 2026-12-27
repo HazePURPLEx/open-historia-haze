@@ -21,7 +21,7 @@ const clean = (value) => String(value ?? "").replace(/\s+/g, " ").trim();
 // (As the household and his cards know a name: "Zoë Brandt" and "Zoe Brandt" are one person.)
 export const fold = foldName;
 
-export const TABS = Object.freeze([["circle", "Your circle"], ["know", "People you know"], ["new", "Haven't met"], ["home", "Home and family"], ["followers", "Your followers"], ["memories", "Memories"], ["log", "Lust"], ["bedroom", "The bedroom"], ["settings", "Settings"]]);
+export const TABS = Object.freeze([["circle", "Your circle"], ["know", "People you know"], ["new", "Haven't met"], ["home", "Home and family"], ["followers", "Your followers"], ["memories", "Memories"], ["log", "Lust"], ["bedroom", "The bedroom"], ["scenes", "Make a scene"], ["settings", "Settings"]]);
 export const GROUPS = Object.freeze([["close", "Close to you"], ["power", "In power"], ["work", "At work, and against you"]]);
 const SEEING = new Set(["dating", "girlfriend", "wife"]);
 

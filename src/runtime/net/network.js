@@ -7,7 +7,7 @@ import { diffGameDays } from "../gameDates.js";
 import { personStatRow } from "../person.js";
 import { netAis } from "./ais.js";
 import { clean, shareOf } from "./kept.js";
-import { DATA_CENTRE } from "./numbers.js";
+import { BY_THEMSELVES, DATA_CENTRE } from "./numbers.js";
 import { allHis, netOn, ordinaryDays, serversOf, strengthOf, withAisOnNet, withSite } from "./program.js";
 
 const cut = (value) => (value >= 100 ? Math.floor(value) : Math.floor(value * 10 + 1e-6) / 10).toLocaleString("en-GB");
@@ -17,7 +17,8 @@ export const priceSaid = (world, value) => {
   return `${row?.prefix || (row?.suffix ? "" : "£")}${n >= 1e9 ? `${cut(n / 1e9)}bn` : n >= 1e6 ? `${cut(n / 1e6)}m` : Math.floor(n).toLocaleString("en-GB")}${row?.suffix || ""}`;
 };
 
-// { in, allHis, centres: [{ id, town, country }], servers: { has, busy, free }, price, runs, strength, days, ais, coming }
+// { in, allHis, centres: [{ id, town, country }], servers: { has, busy, free }, own, price, runs, strength, days, ais, coming }
+//   own      how many of the servers his AIs run by themselves, with no data centre
 //   in       the countries where a system is his        days   to break into an ordinary country, null with no strength
 //   ais      every AI he has: [{ id, name, tier, count, idle, paused, on, power }], `power` what it adds, or would add, to the network
 //   coming   the break-ins on their way, the soonest first, those of one press together: [{ country, systems, from, done, share }]
@@ -31,7 +32,7 @@ export const networkOf = (world, date) => {
   }
   return {
     in: there.filter((one) => Object.keys(one.held).length).length, allHis: there.filter(allHis).length,
-    centres: net.sites.map(({ id, town, country }) => ({ id, town, country: countryNow(world, country) || country })), servers: serversOf(now), price: DATA_CENTRE.price, runs: DATA_CENTRE.runs,
+    centres: net.sites.map(({ id, town, country }) => ({ id, town, country: countryNow(world, country) || country })), servers: serversOf(now), own: strengthOf(now) > 0 ? BY_THEMSELVES : 0, price: DATA_CENTRE.price, runs: DATA_CENTRE.runs,
     strength: strengthOf(now), days: ordinaryDays(now),
     ais: netAis(world),
     coming: coming.sort((a, b) => diffGameDays(b.done, a.done) || a.country.localeCompare(b.country)),

@@ -53,6 +53,23 @@ import { RELEASES } from "./notesReleases.js";
 // The updates since the notice existed, newest first (new ones at the top); with the past (notesPast.js) they
 // make UPDATES, newest first by date.
 const NEW_UPDATES = [
+  // What a new game hid (docs/integration/found-at-once/).
+  {
+    id: "2026-12-found-at-once",
+    kind: "minor",
+    date: "2026-12-27",
+    banners: [{
+      title: "Easier to find",
+      items: [
+        "People has a new page, Make a scene. It opens the whole scene maker, and you don't have to be in a scene first.",
+        "You're the same man everywhere: your picture in Things, the scene maker and every scene show one face, in the clothes you have on. Clothes you pick in the scene maker stay until you change in Things.",
+        "The Net: your AIs run three systems by themselves, so you can break in from the first day, before you own a data centre.",
+        "Power, Votes and laws shows how much of the House is yours, and opens the House, Europe or your web.",
+        "The House and Europe can be looked at before anybody of yours sits there.",
+        "Fate: Rise to Power is in your list of scenarios. There's nothing to import.",
+      ],
+    }],
+  },
   // GameUI/you/StorySoFar.jsx, runtime/storySoFar.js (docs/integration/story-so-far/).
   {
     id: "2026-12-story-so-far",
