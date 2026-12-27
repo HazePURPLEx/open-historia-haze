@@ -3,6 +3,7 @@ import React, { useState } from "react";
 import { eligible } from "../../runtime/privateContinuity.js";
 import { lifeOf } from "../../runtime/personalLife.js";
 import { addGameDays } from "../../runtime/gameDates.js";
+import { dayOf } from "./window/kit.js";
 
 const stack = { display:"grid", gap:"0.55rem", minWidth:0, overflowWrap:"anywhere" };
 const row = { display:"flex", flexWrap:"wrap", gap:"0.45rem", alignItems:"center" };
@@ -32,14 +33,14 @@ export function PersonalLife({ circle, household, date, act, busy, styles, world
       {assignments.length > 0 && <section style={stack}>
         <strong>Private reports</strong>
         {assignments.slice(-12).reverse().map(a=><article style={{...card,...stack}} key={a.id}>
-          <div><strong>{a.target}</strong> · {a.date}</div>
+          <div><strong>{a.target}</strong> · {dayOf(a.date)}</div>
           <div>{a.result}</div>
           {a.recall && <div style={row}><button type="button" style={pill(false)}
             onClick={()=>send({type:"recallWatch",id:a.id})}>Recall protection</button></div>}
         </article>)}
       </section>}
       {r.projects.filter((p,i) => !p.result || i >= r.projects.length-40).reverse().map(p => <article style={card} key={p.key}>
-        <strong>{p.title}</strong> · {p.due}
+        <strong>{p.title}</strong> · {dayOf(p.due)}
         <div>{p.answer} {p.result}</div>
         {p.form === "paragon" && !p.result && (p.sponsored
           ? <p>Workshop places funded · {p.sponsored}</p>
@@ -73,7 +74,7 @@ export function PersonalLife({ circle, household, date, act, busy, styles, world
       </details>
       <PrivateHistory {...{ world,person,r,date,styles }} send={a => send({...a,private:true})} />
       {!only && <><h4>Shared memories</h4>
-      <div aria-live="polite">{r.memories.slice().reverse().map((m,i) => <div key={i} style={card}>{m.date} · {m.text}</div>)}</div></>}
+      <div aria-live="polite">{r.memories.slice().reverse().map((m,i) => <div key={i} style={card}>{dayOf(m.date)} · {m.text}</div>)}</div></>}
     </div>
   </fieldset>;
 }
@@ -111,7 +112,7 @@ function PrivateHistory({ world,person,r,date,styles,send }) {
         <button style={{...pill(false),justifySelf:"start"}}>Save appearance</button>
       </form>
       {owner==="player" && current?.visible && !seen && <button style={{...pill(true),justifySelf:"start"}} onClick={() => send({type:"observe",label:mark})}>They see it in person</button>}
-      {seen && <p>{seen.date} · {seen.reaction} · {seen.meaning || "Meaning unknown"}</p>}
+      {seen && <p>{dayOf(seen.date)} · {seen.reaction} · {seen.meaning || "Meaning unknown"}</p>}
       {seen && current?.meaning && current.meaning !== seen.meaning && <button style={{...pill(true),justifySelf:"start"}} onClick={() => send({type:"explain",label:mark})}>Explain its meaning</button>}
     </details>
     {eligible(world,person,date) && <details><summary>Private preferences and shared history</summary>
@@ -123,7 +124,7 @@ function PrivateHistory({ world,person,r,date,styles,send }) {
       </form>
       <p>Familiarity · {r.familiarity} / Confidence · {r.confidence} / Rapport · {r.rapport} / Positive responses · {r.satisfaction}</p>
       {r.encounters.slice().reverse().map(e => <div style={card} key={e.id}>
-        {e.date} · {e.result || "Awaiting confirmation"}{e.consent && e.favourite ? " · "+e.favourite : ""}
+        {dayOf(e.date)} · {e.result || "Awaiting confirmation"}{e.consent && e.favourite ? " · "+e.favourite : ""}
         {!e.result && !r.paused && <form style={stack} onSubmit={submit("confirm")}>
           <input type="hidden" name="source" value={e.id}/>
           <label><input type="checkbox" name="mutual" required/> Both adults consented throughout this encounter</label>

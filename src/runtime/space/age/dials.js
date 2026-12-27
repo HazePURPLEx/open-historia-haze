@@ -44,15 +44,27 @@ export const LAND_DIALS = Object.freeze({
 // --- What the Earth gives space (space/launchSite.js) ------------------------------------------------------------------------------------------------------
 export const EARTH_DIALS = Object.freeze({
   // The part of a launch's price saved from the best place on Earth, the equator, where the ground itself turns fastest. (Nothing ever costs more than from far away.)
-  launchSaves: 0.25,
+  launchSaves: 0.5,
   // How far from the equator, in degrees, nothing is saved any more: as far as northern Norway.
   savesNothingFrom: 69.3,
   // His port, where Freighters land what they bring. What it costs him, wherever he puts it, and each time he moves it; and how many days a fleet
   // stands there between two journeys (four at the Earth without one).
-  port: 1e7, portDays: 1,
+  port: 1e8, portDays: 2,
   // What the country it is in gets out of it, at most: how much it comes to need him (of a grip of 100), and how much better its trade is. And how
   // many Freighters bring half of that.
   portNeed: 14, portTrade: 12, portHalf: 5,
+});
+
+// --- What comes down to the Earth again (aloft.js) --------------------------------------------------------------------------------------------------------
+export const HOME_DIALS = Object.freeze({
+  // How many loads of metal a month, over from what his colonies round the Sun need, are as much as one Freighter brings from the asteroids.
+  loads: 100,
+  // The districts that dig it, and how much of one each counts for (the same as the Building line, lines.js).
+  digs: Object.freeze({ mine: 1, works: 0.2 }),
+  // How much lower prices get at most in a country with his power, and with his metal (of 100); and how much better its hospitals with his medicine.
+  power: Object.freeze({ prices: 8 }), metal: Object.freeze({ prices: 6 }), medicine: Object.freeze({ services: 14 }),
+  // How many laboratories bring half of what medicine can, one of a camp as 1, of a town as 10 (ECONOMY_DIALS.sizes); and how much a country comes to need him for it, at most.
+  half: 10, need: 12,
 });
 
 // --- The lines between the worlds (lines.js) -------------------------------------------------------------------------------------------------------------
@@ -76,10 +88,10 @@ export const ECONOMY_DIALS = Object.freeze({
   sizes: Object.freeze([1, 2, 10, 60, 400, 2500]),
   // How many districts' worth of each line a colony needs. A line that isn't named needs nothing.
   needs: Object.freeze({
-    people: Object.freeze([1, 1, 2, 12, 40, 100]), building: Object.freeze([0.5, 1, 2, 9, 27, 60]), ships: Object.freeze([0.5, 0.5, 1, 4, 10, 18]), energy: Object.freeze([1, 1, 2, 5, 11, 20]),
+    people: Object.freeze([1, 1, 2, 9, 27, 44]), building: Object.freeze([0.5, 1, 2, 8, 21, 33]), ships: Object.freeze([0.5, 0.5, 1, 4, 8, 11]), energy: Object.freeze([1, 1, 2, 5, 10.5, 17]),
   }),
   // How much more than is needed governors see to, and how much more is plenty: then they build something else.
-  spare: 1.15, plenty: 1.3,
+  spare: 1.05, plenty: 1.2,
   // With every plot built on they give up something for what runs short: how much more than is needed must be left of what goes, and what part of a colony's plots what it is for always keeps.
   leaves: 1.05, keeps: 0.2,
   // How many times more each stage of a line makes than the one before it.
@@ -116,7 +128,7 @@ export const PIRATE_DIALS = Object.freeze({
   // It is round one of so many stars nearest to the end of the road.
   near: 5,
   // What stands in the stores of their base: so many times what they took from him, and never less than so many pounds. And how many months nobody hears of pirates after it.
-  back: 2, least: 5e8, quiet: 120,
+  back: 2, least: 5e8, quiet: 60,
 });
 export const SURPRISE_DIALS = Object.freeze({
   // His oldest colony is so many months old before the first; at least so many months lie between two; and from then on one month in so many brings one.
@@ -137,6 +149,10 @@ export const GREEN_DIALS = Object.freeze({
   // How many times quicker a world warms that is put into a better orbit (it takes no metal then), and the room a roof gives where nothing can be made green.
   moved: 10, roofed: 2,
 });
+// What he is asked up there (programmes.js, waits.js). Of the two things a month that may come to him, one he leaves unanswered counts for so many days: it
+// still waits after that, and no longer keeps anything else from him. `mind`: how much further a find worth studying brings all that is being researched, in
+// hundredths. (At 10, twice in three years, the last technologies came in forty years and not in a lifetime.)
+export const ASK_DIALS = Object.freeze({ counts: 90, mind: 2 });
 export const NEXT_DIALS = Object.freeze({
   // "What you need next": how many rows, how many months of store left before it warns, and how near a colony must be to a size that is shut.
   rows: 4, soon: 6, near: 0.7,
@@ -147,7 +163,7 @@ export const BACKER_DIALS = Object.freeze({
   grip: 40,
   // For the first that sends its people: how many a month, and how many more in a hundred come to each colony than would by themselves. For the first that
   // puts its factories to work: how many in a hundred come off the price of what he builds.
-  people: 2000, pull: 25, works: 5,
+  people: 3000, pull: 60, works: 20,
   // What each one after it adds, of what the one before it did.
   less: 0.9,
 });
@@ -175,7 +191,7 @@ export const PEOPLE_DIALS = Object.freeze({
   // How many times more children are born than the 2.5 to 5 in a thousand a month that farms give, and how many times that again on a world wholly green.
   births: 2, green: 4,
   // What part of that a colony keeps by its size, camp to homeworld: the more live there, the slower it grows.
-  slower: Object.freeze([1, 1, 1, 0.8, 0.6, 0.4]),
+  slower: Object.freeze([1, 1, 1, 0.5, 0.4, 0.3]),
   // How many people the Earth sends a month, and how many in a thousand a month his own cities and worlds do.
   earth: 2000, own: 3,
   // How many people go aboard Arks at once: out of a hundred of those living where they load, and from the Earth as many as have asked to go since
@@ -260,13 +276,16 @@ export const RESEARCH = Object.freeze({
     "Moon Bricks": { aloft: 0.03 }, "Old Martian Water": { colonyKeep: 0.03 }, "Cloud Ships of Venus": { green: 0.05 }, "The Heart of Mercury": { colonyMoney: 0.03 }, "The Salt of Ceres": { parts: 0.05, making: 0.03 }, "Life Under the Ice": { healing: 0.15 }, "Titan's Seas": { shipKeep: 0.05 }, "Cold Thinking": { learning: 0.05 }, "The Dead Star": { soldiers: 0.05, holding: 0.05 }, "The Middle of Everything": { tree: 0.1 },
     "Town Charters": { come: 0.05 }, "Shared Money": { trade: 0.05 }, "Open Courts": { colonyKeep: 0.03 }, "Free Harbours": { trade: 0.05 }, "Far Schools": { learning: 0.03 }, "Common Guard": { holding: 0.05 }, "Citizens of Space": { come: 0.1 }, "One Law": { colonyMoney: 0.05 }, "The Great Council": { needed: 0.25 }, "A Thousand Peoples": { galaxy: 0.05 },
   }),
-  // The steps after a line's last technology. How much longer each takes than the one before it (1.1: a tenth longer).
-  stepLonger: 1.1,
-  // What a step of each line does, how much the first brings, and what all of them together can never pass.
+  // The steps after a line's last technology, which never end. How many days the first takes at plain pace with standard money, how few it can take, what it
+  // costs a year on Earth and in space; and how much more each one after it takes and costs, of what the first did (0.1: the eleventh twice as much).
+  step: Object.freeze({ days: 20000, least: 400, earthCost: 5e8, spaceCost: 1e10, more: 0.1 }),
+  // The two things a step of each line can bring, and how much: he chooses which, or has them in turn. Each step brings as much as the last, and there is no
+  // end to it. Only what is more of something stands here, for what costs less can't cost less for ever; and nothing that only makes research quicker,
+  // which does nothing for steps that come as soon as they ever can.
   steps: Object.freeze({
-    Engines: { does: "trade", first: 0.02, most: 0.4 }, Ships: { does: "shipKeep", first: 0.02, most: 0.3 }, Living: { does: "come", first: 0.02, most: 0.5 }, Worlds: { does: "green", first: 0.02, most: 0.5 }, Industry: { does: "colonyMoney", first: 0.02, most: 0.5 }, Stars: { does: "tree", first: 0.02, most: 0.5 },
-    Places: { does: "learning", first: 0.01, most: 0.15 }, "Living together": { does: "colonyKeep", first: 0.02, most: 0.3 },
-    Medicine: { does: "healing", first: 0.02, most: 0.5 }, Energy: { does: "costs", first: 0.01, most: 0.1 }, Machines: { does: "making", first: 0.02, most: 0.4 }, "Food and land": { does: "rent", first: 0.02, most: 0.3 }, Materials: { does: "workshop", first: 0.02, most: 0.4 },
+    Engines: { trade: 0.05, come: 0.05 }, Ships: { trade: 0.05, soldiers: 0.03 }, Living: { come: 0.05, food: 0.05 }, Worlds: { colonyMoney: 0.04, fills: 0.05 }, Industry: { colonyMoney: 0.04, sunPower: 0.03 }, Stars: { fills: 0.05, galaxy: 0.05 },
+    Places: { galaxy: 0.05, healing: 0.03 }, "Living together": { needed: 0.05, holding: 0.03 },
+    Medicine: { healing: 0.04, training: 0.04 }, Energy: { sunPower: 0.03, power: 0.05 }, Machines: { making: 0.03, robots: 0.04 }, "Food and land": { rent: 0.05, food: 0.05 }, Materials: { workshop: 0.04, guardsHold: 0.04 },
   }),
 });
 // Stopping the Earth, working up here, and coming home to one catch-up (stopped.js, awayYears.js).
@@ -283,4 +302,10 @@ export const AWAY = Object.freeze({
   lines: 8,              // the most lines of his family on "What changed" after a skip of space only
   reports: 12,           // the most places that send a report after one, those with something wrong first
   warns: 6,              // a skip of space stops when what a colony lives on lasts no more than this many months
+});
+
+// What the AI is told of the new things up there. Each stays off until the owner has seen its words and how long it is; off, nothing the AI gets is changed.
+// The factions: seen and switched on by HazePURPLEx, 2026-12-27.
+export const TOLD = Object.freeze({
+  factions: true, // the factions: up to 440 characters more in the line of facts, and up to 480 and one order more in the galaxy Advisor's chat
 });

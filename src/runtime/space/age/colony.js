@@ -138,20 +138,29 @@ export const withDistrict = (world, player, { colony: id = "", at = 0, what = ""
 // What waits for the money, taken back.
 export const withoutNext = (world, id, at, when) => ({ world: withRow(world, id, ({ next }) => ({ next: next.filter((one) => one.at !== at) }), when.date) });
 
+// How many more homes it takes to come to the size that opens more ground, with what stands and is being built. (By what they hold as they stand: a better plot is never counted on.)
+export const homesFor = (world, colony, date) => {
+  const more = opensMore(world, colony, date)?.people || 0; if (!more) return 0;
+  const all = { ...colony, plots: colony.plots.map((one) => ({ ...one, on: date })) }; return Math.max(0, Math.ceil((more / (giftsAt(world, colony.place, date).room * wideOf(colony)) - ROOM_AT_FIRST) / stageOf(more - 1).homes - doesOf(all, "homes", date)));
+};
 // What whoever runs it builds next, and what he is shown first: { at, what, why }, `why` "full" (homes: hardly any room), "room" (homes: its last plots, for the size after this one), "short" (a line runs short), "swap" (the same, in the place of `instead`), "lacks" (it has none) or "".
 // Enough homes first, one each of what everybody needs, then by what the colony is for.
+// (Hardly any homes: fewer than so many.)
+const FEWEST = 10;
 const LIKES = Object.freeze({ homes: 5, works: 2, farm: 2, park: 2, mine: 1.5, power: 1.5, lab: 1, water: 1, air: 1, garrison: 0.75, shipyard: 0.75, port: 0.75 }), FIRST = ["homes", "works", "farm", "water", "park"];
 export const chooses = (world, colony, date) => {
-  const free = freePlots(world, colony, date).filter((at) => !colony.next.some((one) => one.at === at)), { goal, green } = ruleAt(world, colony.place), { likes: wanted } = goalOf(goal), turns = Boolean(ageOf(world).worlds[colony.place]?.bars);
+  const free = freePlots(world, colony, date).filter((at) => !colony.next.some((one) => one.at === at)), { goal, green, mode } = ruleAt(world, colony.place), { likes: wanted } = goalOf(goal), turns = Boolean(ageOf(world).worlds[colony.place]?.bars);
   const gifts = giftsAt(world, colony.place, date), has = Object.fromEntries(DISTRICT_KEYS.map((key) => [key, colony.plots.filter((one) => one.what === key).length])), later = { ...colony, plots: colony.plots.map((one) => ({ ...one, on: date })) };
   // (A world is made green only by his own word: green.js, governors.js. Then the first Air works comes before all else, in the place of what there is most of where no plot is free.)
   const first = green && !turns && !has.air && !gifts.free && canGreen(colony.place, world);
+  // (Built full and too small to grow into the size that opens more ground: whoever governs there puts homes in the place of what there is most of.)
+  if (!free.length && !first && mode !== "hand" && homesFor(world, colony, date) > 0 && leftIn(world, later, date) < FEWEST) { const [most] = ["works", "mine", "lab", "park", "water"].sort((a, b) => has[b] - has[a]), old = has[most] && colony.plots.findLast((one) => one.what === most && one.on <= date); return old ? { at: old.at, what: "homes", why: "full" } : null; }
   if (!free.length) { const [most] = first ? ["works", "mine", "park", "lab"].sort((a, b) => has[b] - has[a]) : [], old = has[most] > 1 && colony.plots.findLast((one) => one.what === most && one.on <= date); if (old) return { at: old.at, what: "air", why: "lacks" };
     // (And with every plot built on, what runs short takes the place of what there is too much of, one at a time.)
     const what = colony.plots.some((one) => one.on > date) ? "" : lacksMost(world, colony, date, 1), spare = what && spareIn(world, colony, date, [...wanted, colony.calling && CALLINGS[colony.calling].what]); return spare ? { at: spare.at, what, why: "swap", instead: spare.what } : null; }
   const skip = (key) => (key === "water" && gifts.water) || (key === "air" && (gifts.free || (canGreen(colony.place, world) && !green && !turns))), full = colony.people >= roomOf(world, later, date) * 0.6, likes = (key) => LIKES[key] * (colony.calling && CALLINGS[colony.calling].what === key ? 3 : 1) * (wanted.includes(key) ? 3 : 1);
   // (The last free plots are kept for the homes it takes to come to where the next one opens.)
-  const stage = stageOf(colony.people), more = opensMore(world, colony, date)?.people || 0, homesLeft = more ? Math.ceil((more - ROOM_AT_FIRST) / (stageOf(more - 1).homes * gifts.room * 1.25)) - has.homes : 0;
+  const stage = stageOf(colony.people), homesLeft = homesFor(world, later, date);
   const needs = !first && ((full && has.homes < colony.plots.length * 0.6 + 1) || (homesLeft > 0 && free.length <= homesLeft)), lacks = first ? "air" : FIRST.find((key) => !has[key] && !skip(key));
   // (A small one has room for one of each and its homes, and the Earth for the rest.)
   const short = needs || first || (lacks && stage.rings === 1) ? "" : lacksMost(world, colony, date);
@@ -187,6 +196,11 @@ export const withSettlers = (world, player, { colony: id = "", many = 10 } = {},
   const cost = priceOf.people(world, colony.place, number, when.date), paid = pay(world, player, cost, `${colony.name}: ${count(number)} more people`, when.date);
   return paid.problem ? { world, problem: paid.problem } : { world: withRow(paid.world, id, ({ coming }) => ({ coming: [...coming, { people: number, on: go.arrives > when.date ? go.arrives : addGameDays(when.date, 1) }] }), when.date), on: go.arrives, cost };
 };
+// How many the Earth should send to a colony before it can grow by itself (a town does), a shipload at the most: 0 where some are on their way, where there
+// are hardly any homes free, or where no ship of his can take them.
+export const settlersFor = (world, colony, date) => { const free = leftIn(world, colony, date); return mayChoose(colony) || list(colony.coming).length || free < FEWEST || heldBack(world, colony.id) || !waysTo(world, colony.place, date, { people: true })[0] ? 0 : Math.min(SHIPLOAD, free); };
+// The most of them that cost no more than so much, and that price: { many, cost }, or null.
+export const settlersWithin = (world, colony, most, date) => { const wanted = settlersFor(world, colony, date), each = [wanted, 50, 20, FEWEST].filter((many) => many && many <= wanted).map((many) => ({ many, cost: priceOf.people(world, colony.place, many, date) })); return wanted ? each.find(({ cost }) => cost <= most) || null : null; };
 // A colony from nothing, on a day (an Ark that has landed): { world, id }. One of a base of his is carry.js's.
 export const withColony = (world, { name, place, site = "", spot = null, land = "", good = "", people = 6, exact = false }, date) => { const id = newAgeId(world, "colony"), start = exact ? people : Math.max(people, seedsOf(world, date)); return { world: withAge(world, (age) => ({ colonies: [...age.colonies, { id, name: clean(name, 40) || "The colony", place, site, spot: spot || { lng: 0, lat: 0 }, ...(land ? { land } : {}), ...(GOODS[good] ? { good } : {}), since: date, base: "", calling: "", people: start, plots: [], next: [] }] })), id }; };
 
@@ -220,6 +234,9 @@ const building = (world, id, day, player, spent, purse) => {
     const cost = priceOfDistrict(next, colonyBy(next, id), one.what, day); if (cost > mostFor(rule, purse.left) || cost > leftOf(next, rule, spent) || !begin(one, false)) break;
     if (rule.at.spend) spent.set(rule.at.spend, (spent.get(rule.at.spend) || 0) + cost);
   }
+  // (And sends for people while there are too few of them for it to grow by itself.)
+  const go = settlersWithin(next, colonyBy(next, id), Math.min(purse.left, mostFor(rule, purse.left), leftOf(next, rule, spent)), day), sent = go && withSettlers(next, player, { colony: id, many: go.many }, { date: day });
+  if (sent && !sent.problem) { next = sent.world; purse.left -= go.cost; if (rule.at.spend) spent.set(rule.at.spend, (spent.get(rule.at.spend) || 0) + go.cost); }
   return next;
 };
 export const COLONIES = Object.freeze({

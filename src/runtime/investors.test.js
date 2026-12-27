@@ -146,7 +146,7 @@ test("he buys back only what the public holds: a gift and an investor's slice ar
   const own = floatCompany(start, "Z Corpo", 20, { date: D, player: P, into: "him" });
   assert.deepEqual(of(own), { him: 50, public: 20, gift: 20, investor: 10 });
   assert.equal(Math.round(fortuneOf(own, P)), 52000000);
-  start.character.businesses[0].stake = 15;
+  start.character.businesses[0] = { ...start.character.businesses[0], stake: 15 };
   const small = floatCompany(start, "Z Corpo", 40, { date: D, player: P, into: "him" });
   assert.deepEqual([company(small).stake, Math.round(fortuneOf(small, P))], [0, 51500000], "never more than he has");
 });

@@ -1075,7 +1075,7 @@ const ADVISOR_RENDER_WINDOW_STEP = 20;
 // Only the last `visibleLimit` messages are drawn. `i` stays the index into
 // the WHOLE transcript: placedDeployments and completedInstitutionDrafts are
 // written back through it.
-const AdvisorMessageList = React.memo(({ onOpenScene = null, liveSceneId = "", messages, groupMemberIds = [], visibleLimit, onShowEarlier, isLoading, speakerName = "Advisor", speakerNameFor = null, emptyMessage = "No messages yet. Ask your advisor something!", canExecute = true, canDraft = true, canReviewActions = true, canReviewPublicStatements = false, threadId, allowedUnitTypes, chatDiffers, chatDir, actionStates, onOpenActions, onOpenProjects, onRetryProjects, onRetry, retrying, onDraftMessage, onDiscussPublicStatement, onDiscussAction, onProceedAction, onCancelAction, onExecuteInstitutionDraft, onPlaceDeployment, messagesEndRef, containerRef, onScroll }) => {
+const AdvisorMessageList = React.memo(({ hidden = false, onOpenScene = null, liveSceneId = "", messages, groupMemberIds = [], visibleLimit, onShowEarlier, isLoading, speakerName = "Advisor", speakerNameFor = null, emptyMessage = "No messages yet. Ask your advisor something!", canExecute = true, canDraft = true, canReviewActions = true, canReviewPublicStatements = false, threadId, allowedUnitTypes, chatDiffers, chatDir, actionStates, onOpenActions, onOpenProjects, onRetryProjects, onRetry, retrying, onDraftMessage, onDiscussPublicStatement, onDiscussAction, onProceedAction, onCancelAction, onExecuteInstitutionDraft, onPlaceDeployment, messagesEndRef, containerRef, onScroll }) => {
     // Silent group-participation markers are persisted for resume/idempotence,
     // but never consume visible history slots or display empty bubbles.
     const silentTurnEnds = new Set(completedSilentGroupTurnIndices(messages, groupMemberIds));
@@ -1086,7 +1086,7 @@ const AdvisorMessageList = React.memo(({ onOpenScene = null, liveSceneId = "", m
     // A synthetic all-pass notice must not become the latest recoverable reply.
     const visibleLastIndex = visibleRows.findLast(({ msg }) => msg.role !== "group-pass")?.i;
     return (
-    <div className="oh-advisor-messages" ref={containerRef} onScroll={onScroll}>
+    <div className="oh-advisor-messages" hidden={hidden} style={hidden ? { display: "none" } : undefined} ref={containerRef} onScroll={onScroll}>
     {visibleRows.length === 0 && (
         <p style={{ fontSize: "0.85rem", color: "rgba(255,255,255,0.5)", marginTop: 0 }}>
         {emptyMessage}
@@ -1165,7 +1165,7 @@ const selectCardNames = (world) => (world?.circle?.people || []).filter((person)
 const selectPartner = (world) => currentPartner(world?.household);
 const selectHouseholdForScene = (world) => world?.household ?? null;
 
-const AdvisorPanel = ({ isAdvisorOpen, mapRef, onClose, width, onResize, onResizeEnd, onOpenActions, onOpenProjects, requestedPrompt, onConsumeRequest }) => {
+const AdvisorPanel = ({ isAdvisorOpen, mapRef, onClose, width, onResize, onResizeEnd, onOpenActions, onOpenProjects, requestedPrompt, onConsumeRequest, onFormSent }) => {
     const [messages, setMessages]   = useState([]);
     const [input, setInput]         = useState("");
     const [requestMode, setRequestMode] = useState("chat");
@@ -1296,6 +1296,11 @@ const AdvisorPanel = ({ isAdvisorOpen, mapRef, onClose, width, onResize, onResiz
         }).catch(() => {});
         return () => { live = false; };
     }, []);
+    // The bar's button no longer counts it once it is sent (startFormWaiting.js).
+    const formSent = hasBootstrapped && activeThreadId === CHIEF_ADVISOR_THREAD && startFormSent(startForm, messages);
+    // While it waits with nothing said yet, all the room is the form's: its Send button was under the fold, with nothing beneath it.
+    const formAlone = Boolean(startForm) && hasBootstrapped && activeThreadId === CHIEF_ADVISOR_THREAD && !messages.length && !isLoading;
+    useEffect(() => { if (formSent) onFormSent?.(); }, [formSent, onFormSent]);
     const inputRef = useRef(null);
     const [isResizing, setIsResizing] = useState(false);
     const [handleHover, setHandleHover] = useState(false);
@@ -2989,7 +2994,7 @@ const AdvisorPanel = ({ isAdvisorOpen, mapRef, onClose, width, onResize, onResiz
                     if (saved?.advisorSetup?.repair!==id) throw Error("Recovery unavailable.");
                 }}/>}
         {startForm && hasBootstrapped && activeThreadId === CHIEF_ADVISOR_THREAD && !startFormSent(startForm, messages) && (
-            <div className="oh-advisor-start-form" style={{ flex: "0 1 auto", maxHeight: messages.length ? "min(72%, calc(100% - 21rem))" : "calc(100% - 15.5rem)", minHeight: "9rem", overflowY: "auto", overscrollBehavior: "contain", WebkitOverflowScrolling: "touch" }}>
+            <div className="oh-advisor-start-form" style={{ flex: "0 1 auto", maxHeight: messages.length ? "min(72%, calc(100% - 21rem))" : "none", minHeight: "9rem", overflowY: "auto", overscrollBehavior: "contain", WebkitOverflowScrolling: "touch" }}>
             <StartFormPanel form={withPlayerName(startForm, actorGame?.country)} raw={startFormRaw} stats={personStats} disabled={isLoading || loadFailed || saveFailed || recipientLocked} onSaveForm={async (next) => {
                 // This game's own form, rewritten before it is sent (startFormBuilder.jsx); the scenario keeps its own.
                 const kept = normalizeStartForm(next);
@@ -3041,6 +3046,7 @@ const AdvisorPanel = ({ isAdvisorOpen, mapRef, onClose, width, onResize, onResiz
         {selectedContact?.identityId && <WornIdentityBanner as={selectedContact.name} />}
         {activeThreadId === CHIEF_ADVISOR_THREAD && <CatchUpStrip date={storyAheadOf} gameDate={actorGame?.gameDate || ""} />}
         <AdvisorMessageList
+        hidden={formAlone}
         onOpenScene={() => setSceneHidden(false)}
         liveSceneId={sceneStored?.id || ""}
         messages={messages}

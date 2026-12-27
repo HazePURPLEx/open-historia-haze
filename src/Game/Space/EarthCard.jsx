@@ -77,7 +77,7 @@ function Port({ world, poor, holds }) {
     <small>Your port</small>
     {port ? <><p>{portSaid(world)}. {lands ? `${lands === 1 ? "1 Freighter lands" : `${lands.toLocaleString("en-GB")} Freighters land`} there, so its trade grows and it needs you.` : "Freighters that trade with the Earth land there: its trade grows then, and it comes to need you."}</p>
       <button type="button" className="oh-win-quiet" onClick={() => goOnEarth({ map: "atlas", at: { lng: port.lng, lat: port.lat } })}>Show it on the Atlas</button></>
-      : <p>Goods from space land where you put it. That country&apos;s trade grows and it comes to need you, which counts towards it backing you. Your fleets are away again after a day at the Earth, and not four. It works once you have Freighters.</p>}
+      : <p>Goods from space land where you put it. That country&apos;s trade grows and it comes to need you, which counts towards it backing you. Your fleets are away again after two days at the Earth, and not four. It works once you have Freighters.</p>}
     <button type="button" className={port ? "oh-win-quiet" : "oh-space-go"} data-quiet={port ? undefined : ""} disabled={poor} onClick={placePort}>{port ? "Move it" : "Put it on the map"}, {moneySaid(priceOfPort())}</button>
     {poor && <p className="oh-space-under">You have {moneySaid(holds)}.</p>}
   </article>;

@@ -16,6 +16,7 @@
 // What a night counts is the scenario's own: the log's columns are whatever the reports count, added as they first
 // appear. Pure, and runs in bare node.
 
+import { parseAmount, sumEvery, sumPer } from "./amounts.js";
 import { keepLive } from "./keepLive.js";
 import { ageNumber } from "./ages.js";
 import { personalRecords, appearanceRecords, careFields, routineProgress } from "./personalRecords.js";
@@ -111,7 +112,7 @@ const idOf = (prefix, taken, seed) => {
 // "2016-03-03", "3 March 2016", "Friday 1 January 2016", "March 3, 2016", "3 Mar" (the year from `ref`, the next
 // such day on or after it). "" when it is none of those.
 const MONTHS = ["january", "february", "march", "april", "may", "june", "july", "august", "september", "october", "november", "december"];
-const monthOf = (word) => {
+export const monthOf = (word) => {
   const w = String(word || "").toLowerCase().replace(/\./g, "");
   if (w.length < 3) return 0;
   const index = MONTHS.findIndex((month) => month.startsWith(w));
@@ -234,7 +235,10 @@ const normalizeStage = (raw) => {
 const normalizeLover = (raw) => {
   const name = oneLine(raw?.name, 80);
   if (!name) return null;
-  const allowance = Math.max(0, Math.round((Number(String(raw.allowance ?? "").replace(/[^\d.]/g, "")) || 0) * 100) / 100);
+  // (Said with its time, "£2,000 a month", or "£24,000 a year" a month: amounts.js.)
+  const timed = sumEvery(raw.allowance), allowanceEvery = choiceOf(raw.allowanceEvery, ALLOWANCE_EVERY) || (timed?.count === 1 && choiceOf(timed.every, ALLOWANCE_EVERY)) || "month";
+  const allowed = timed ? sumPer(raw.allowance, { every: allowanceEvery }) : parseAmount(raw.allowance);
+  const allowance = Math.max(0, Math.round((Number.isFinite(allowed) ? allowed : Number(String(raw.allowance ?? "").replace(/[^\d.]/g, "")) || 0) * 100) / 100);
   const reach = reachOf(raw.reach);
   return {
     id: oneLine(raw.id, 60), name, met: oneLine(raw.met, 120), firstNight: dateOf(raw.firstNight), cheatingOn: oneLine(raw.cheatingOn, 120), bride: raw.bride === true, rank: oneLine(raw.rank, 30), notes: oneLine(raw.notes, 300),
@@ -248,7 +252,7 @@ const normalizeLover = (raw) => {
     deceiving: oneLine(raw.deceiving, 160),
     meets: oneLine(raw.meets, 160),
     cover: oneLine(raw.cover, 200),
-    ...(allowance ? { allowance, allowanceEvery: choiceOf(raw.allowanceEvery, ALLOWANCE_EVERY) || "month", allowanceTo: oneLine(raw.allowanceTo, 100) } : {}),
+    ...(allowance ? { allowance, allowanceEvery, allowanceTo: oneLine(raw.allowanceTo, 100) } : {}),
     ...(reach.length ? { reach } : {}),
     standing: oneLine(raw.standing, 200),
   };

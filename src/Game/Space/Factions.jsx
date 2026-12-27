@@ -1,7 +1,7 @@
 /*! Open Historia — those up there who want something of their own, on the card of the one map © 2026 Nicholas Krol, AGPL-3.0-or-later (see LICENSE). */
 // All of them in a list, each with its flag, its mood in a word and what it asks for; one that is pressed says what he has done for it, what it wants next,
 // why it feels as it does and what he can do about it. The map stays beside them: who has gone their own way is sea green there. All of it is
-// runtime/space/age/factions.js, each press has its Undo, and none of it is told to the AI.
+// runtime/space/age/factions.js, each press has its Undo. What the AI is told of them: factionsTold.js.
 import React from "react";
 import { answersOf, asksSaid, factionBy, factionName, factionsOf, giftFor, headsFor, moodSaid, monthOfFaction, nextWish, reasonsOf, sizeOf, WANTS, winBack, withFactionAnswer, withGift, withWonBack } from "../../runtime/space/age/factions.js";
 import { colonyBy } from "../../runtime/space/age/colony.js";

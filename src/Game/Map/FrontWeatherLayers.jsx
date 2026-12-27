@@ -29,6 +29,7 @@ import { zoneWeatherFor } from "../../runtime/zoneWeather.js";
 import { WEATHER_DRAWN, WEATHER_LAYERS, weatherImageId, weatherPattern } from "./mapPatterns.js";
 import { resolveMissingImages } from "./missingImages.js";
 import { useLayerOrder } from "./useLayerOrder.js";
+import { useUnhurried } from "./unhurried.js";
 import { weatherPatchFeatures, zoneWeatherById } from "./weatherPatches.js";
 
 const AREAS = "fronts-weather-source";
@@ -72,11 +73,12 @@ const FrontWeatherLayers = ({ afar = false }) => {
   const switchedOn = useMapSettingDefaultOn(MAP_SETTING_KEYS.seasonsWeather);
   const effectsOn = useMapSettingDefaultOn(MAP_SETTING_KEYS.weatherEffects);
   const zones = useRuntimeState("world", selectZones);
-  const recorded = useRuntimeState("world", selectRecorded);
+  const written = useRuntimeState("world", selectRecorded), today = useRuntimeState("game", selectDate);
   const weatherOn = useRuntimeState("world", selectWeatherOn);
-  const date = useRuntimeState("game", selectDate);
+  const now = useMemo(() => ({ recorded: written, date: today }), [written, today]);
+  const day = useUnhurried(now, afar), { recorded, date } = day ?? now;
   const gameId = String(useLibraryState()?.activeGameId ?? "");
-  const shown = switchedOn && effectsOn && weatherOn !== false && zones.length > 0;
+  const shown = switchedOn && effectsOn && weatherOn !== false && zones.length > 0 && day !== null;
 
   // Each zone's weather: what the last turn wrote, else as the turn would work it out.
   const weather = useMemo(

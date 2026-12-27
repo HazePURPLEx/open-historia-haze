@@ -113,7 +113,7 @@ const NEW_UPDATES = [
         lead: "Settle Mars region by region, build a city on it, then bring the rain. The mountains, canyons and lowlands are the real ones.",
         sections: [
           { heading: "Pick your ground", icon: "map", items: ["Mars has 32 regions, and every other solid world has places to come down. Each is good for something: ice, metal, sun or flat land.", "Several colonies fit on one world."] },
-          { heading: "Build it up", icon: "gear", items: ["A base becomes a town, then a city, then a world. Choose what stands where on its own ground in 3D.", "Or give the world a governor: somebody you know, somebody who lives there, or an AI. Leave it all to them, or have them ask you first.", "Promote the best one to a whole star, and later to a region of the galaxy."] },
+          { heading: "Build it up", icon: "gear", items: ["A base becomes a town, then a city, then a world. Choose what stands where on its own ground in 3D.", "Or give the world a governor: somebody you know, somebody who lives there, or an AI. Leave it all to them, or have them ask you first.", "Promote the best one to a whole star, and later to a region of the galaxy.", "Signs over a colony show what is being built, a strike, a storm on its way, and who governs."] },
           { heading: "Make it green", icon: "sun", items: ["Bring air, warmth, water and life. The sea fills the lowest ground first, then come grass and forest, and people walk outside.", "It takes your power, metal, fuel and food, and stays green for good."] },
         ],
         button: "Break ground",
@@ -126,7 +126,7 @@ const NEW_UPDATES = [
         sections: [
           { heading: "Pick where you're going", icon: "map", items: ["Open Space and press Research. Press the one you want, and everything it needs first is taken up by itself.", "The way to it lights up in gold, with the day you'll have it."] },
           { heading: "As fast as you are", icon: "star", items: ["Your mind, your powers, your AIs and your best laboratory all speed it up.", "One choice sets what you spend on all of it. If you can't pay for a day it waits: nothing is lost and nothing is owed."] },
-          { heading: "Better goods", icon: "gear", items: ["Some finds open the next stage of what your worlds live on: titanium after steel, fusion fuel after rocket fuel. Each says so on its card.", "Twenty more are under Places and people. Titan's seas and a dead star want somebody of yours there first."] },
+          { heading: "Better goods", icon: "gear", items: ["Some finds open the next stage of what your worlds live on: titanium after steel, fusion fuel after rocket fuel. Each says so on its card.", "Twenty more are under Places and people. Titan's seas and a dead star want somebody of yours there first.", "Past the end of a line it goes on in steps. Each brings one of two things, and you choose which."] },
         ],
         button: "Open the way",
       },
@@ -138,7 +138,7 @@ const NEW_UPDATES = [
         sections: [
           { heading: "On the Science screen", icon: "gear", items: ["Open Science and press New on Earth. All five lines can work at once, beside everything you have in space.", "Each one moves something you already have, from how fast you heal to what your homes bring in."] },
           { heading: "Stay the age you are", icon: "heart", items: ["Find No More Ageing and you can stop growing older, and give the same to people you know.", "It is only for people who are 21 or older by what is written on their card."] },
-          { heading: "Your maps work for space", icon: "map", items: ["Political, the Atlas and the Net each say at the top what they can do for you in space.", "Build a port on the Atlas and your Freighters land there. Launch from near the equator and it costs less.", "With a satellite of yours up, a break-in on the Net takes half the days."] },
+          { heading: "Your maps work for space", icon: "map", items: ["Political, the Atlas and the Net each say at the top what they can do for you in space.", "Build a port on the Atlas and your Freighters land there. Launch from near the equator and it costs less.", "With a satellite of yours up, a break-in on the Net takes half the days.", "Sell a country medicine, metal or power from your colonies. Its hospitals get better or its prices fall, and it comes to need you."] },
         ],
         button: "Get to work",
       },
@@ -174,7 +174,7 @@ const NEW_UPDATES = [
         sections: [
           { heading: "The countries", icon: "flag", items: ["They go up on the days they really did, and later have bases of their own on the Moon and Mars. Give one a technology of yours and it comes to need you.", "Where your grip is strong enough, a country backs you with people or factories. Open Political and press Backers."] },
           { heading: "They speak for themselves", icon: "star", items: ["Colonies, companies and countries ask for loads of food, metal or fuel, a council or a dock. Each answer says what it does before you press it.", "Open Space and press Factions to see who is coming, and why."] },
-          { heading: "Keep them happy", icon: "heart", items: ["Happy ones bring you more. Unhappy ones stop work for a season, and may say they will leave, always a year before.", "They never attack you, and those who left can be won back."] },
+          { heading: "Keep them happy", icon: "heart", items: ["Happy ones bring you more. Unhappy ones stop work for a season, and may say they will leave, always a year before.", "Somebody who governs a region of the galaxy for you wants to hear from you now and then. Forget them for years, and those they govern stand behind them.", "They never attack you, and those who left can be won back."] },
         ],
         button: "Meet them",
       },
@@ -381,6 +381,53 @@ const NEW_UPDATES = [
       ],
     }],
   },
+  // runtime/mapReadiness.js, settledRows.js, server/restorePoints.js (docs/integration/speed/whole-game.md).
+  {
+    id: "2026-12-faster-game",
+    kind: "minor",
+    date: "2026-12-27",
+    banners: [{
+      title: "A faster game",
+      items: [
+        "Your game opens in a few seconds, however long you have been playing it.",
+        "Skipping time takes the game about half as long. The time your AI takes to answer is its own.",
+        "Nothing plays or looks any different.",
+      ],
+    }],
+  },
+  // docs/integration/bugs-outside-space/
+  {
+    id: "2026-12-better-first-week",
+    kind: "minor",
+    date: "2026-12-27",
+    banners: [{
+      title: "A better first week",
+      items: [
+        "A new game opens on its start form, and the Advisor's button shows a 1 until you've sent it.",
+        "A session you plan yourself trains you, and somebody you go and see has been met.",
+        "People you haven't met are offered as that, and your own birthday is in your calendar.",
+        "Pay cash in at your bank.",
+        "An election has one count: the House, the night and the map of regions say the same, and Britain in 2017 gives the real seats.",
+      ],
+    }],
+  },
+  // docs/integration/bugs-outside-space/
+  {
+    id: "2026-12-kept-as-you-said",
+    kind: "minor",
+    date: "2026-12-27",
+    banners: [{
+      title: "Kept as you said it",
+      items: [
+        "Tell your Advisor a sum the way you would say it: £1,500 a month, £1.2 million, £120,000 a year. It is kept as you said it, and a rent is paid every month.",
+        "Say tomorrow, next Tuesday, in two weeks or in March, and that is the day. Move a plan and it moves.",
+        "When a reply saves something, it tells you what. If something can't be saved, it says so and why, instead of leaving it out quietly.",
+        "Selling part of a company sells just that part. A company you're still setting up counts for nothing until it opens.",
+        "Sign a deal in an Action and it pays what you wrote. A car you buy in one is paid for once.",
+        "Money you move to one of your identities shows in your bank, and in your month.",
+      ],
+    }],
+  },
   // docs/integration/bug-groups/
   {
     id: "2026-12-small-things-of-yours",
@@ -466,8 +513,13 @@ const NEW_UPDATES = [
         "Everybody has one of the new heads now, women and men: you, the people you know, everybody in your scenes, and the portraits. The same name always has the same face, and it goes by their country, their age and what you chose on their card. The older faces are gone. Anybody you saved with one opens with the new head nearest to it.",
         "Heads, arms and hands have the size they have on real people, short or tall, and people stand straighter with their arms at their sides.",
         "Hands have clean fingertips and nails and longer fingers, and hang loosely when they rest.",
+        "Dresses and tops with thin straps lie on her, at the neckline and over the shoulders, whatever her height and shape.",
+        "Half-up hair falls softly in front of the shoulder.",
         "In the scene editor, Face has a button of its own beside Body: the heads at the top, then mixing, then the eyes, brows, nose, mouth, cheeks and jaw, all on one page. Press somebody's head and Change the face takes you there too.",
         "The first whole heads for a man: Callum, 35, Marcus, 30, Arjun, 40, Mateo, 28, Kenji, 30, and Walter, in his sixties, with a short grey beard. They are in the look editor, under Face.",
+        "Men can have a beard on every whole head: stubble, a short one or a full one, with the Beard slider under Hair and skin or from Body and looks. It has the colour of their hair and goes along when they talk and smile. Walter keeps his own.",
+        "Necklaces lie round the neck again, and a cross or a locket hangs over the top instead of going under it.",
+        "The small pictures of hair, clothes, hats and jewellery in the scene editor show the new heads and bodies.",
         "Twenty-five more for a woman. Astrid, Clara, Daria, Emma, Freya, Hanna, Jade, Nora, Sienna and Vera are white, and so are Rowan, with ginger brows and freckles, and Vivian, in her fifties.",
         "Mina, Mali and Naomi are East or South-East Asian, Anika and Leila South Asian, Dalia and Yasmin Middle Eastern, Miriam Jewish, Elena and Camila Latina, and Imani, Nia and Estelle Black. Naomi and Estelle are about 50.",
         "All of them have a shaved head and wear every hairstyle.",

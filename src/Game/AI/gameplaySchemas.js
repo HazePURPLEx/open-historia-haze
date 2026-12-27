@@ -4308,6 +4308,17 @@ export const LIFE_DROPPED_IMPACTS = Object.freeze(["politicalPressureSignals", "
 export const LIFE_DROPPED_FIELDS = Object.freeze(["lawUpdates", "relationUpdates", "agreementUpdates"]);
 export const CALM_DROPPED_IMPACTS = Object.freeze(["unitOps", "regionControlOps", "regionTransfers", "strikes"]);
 export const CALM_DROPPED_FIELDS = Object.freeze(["warUpdates", "peaceTreaties"]);
+// The second way to write the same letter: whoever writes to him does it in the event that has them do it (createdChats).
+// Kept where countries may still be at war (a peace is offered in it, peacePrompt.js) and in a shared game (its letters).
+export const SECOND_LETTERS = "diplomaticOutreach";
+// Of the political operations, a state's inner blocs, plans and views: a life is told of none (lifeSkipText.js NOT_HIS_POLITICS).
+export const LIFE_DROPPED_POLITICS = Object.freeze(["create-power-bloc", "update-power-bloc", "set-power-bloc-influence", "set-strategy", "set-traits", "set-perceptions", "remove-perception"]);
+const withoutStatePolitics = (impacts) => {
+  const field = impacts?.properties?.politicalActorOps, op = field?.items?.properties?.op;
+  if (!Array.isArray(op?.enum)) return impacts;
+  const kept = op.enum.filter((name) => !LIFE_DROPPED_POLITICS.includes(name));
+  return { ...impacts, properties: { ...impacts.properties, politicalActorOps: { ...field, items: { ...field.items, properties: { ...field.items.properties, op: { ...op, enum: kept } } } } } };
+};
 const withoutKeys = (node, keys) => {
   if (!node?.properties || !keys.some((key) => node.properties[key])) return node;
   return {
@@ -4320,18 +4331,19 @@ const withoutKeys = (node, keys) => {
 // resolves one may carry them, and the answer is held to that when applied. Political pressure stays out regardless.
 // `elections`: an election falls due in this skip (runtime/electionObligations.js): its result is written through the
 // political record's operations, so they stay (lifeOrderLevers.js LIFE_ELECTION_RULE; Astra 1's 6.3 review, 2026-12-20).
-export const withoutCountryGame = (tool, { calm = false, orders = false, elections = false } = {}) => {
+// `shared`: a shared game's host, whose letters may also come outside an event.
+export const withoutCountryGame = (tool, { calm = false, orders = false, elections = false, shared = false } = {}) => {
   const schema = tool?.schema;
   const events = schema?.properties?.events;
   const impacts = events?.items?.properties?.impacts;
   if (!schema?.properties) return tool;
   const kept = new Set([...(orders ? [...ORDER_IMPACTS, ...ORDER_FIELDS] : []), ...(elections ? ["politicalActorOps"] : [])]);
   const dropImpacts = (calm ? [...LIFE_DROPPED_IMPACTS, ...CALM_DROPPED_IMPACTS] : LIFE_DROPPED_IMPACTS).filter((key) => !kept.has(key));
-  const dropFields = (calm ? [...LIFE_DROPPED_FIELDS, ...CALM_DROPPED_FIELDS] : LIFE_DROPPED_FIELDS).filter((key) => !kept.has(key));
+  const dropFields = (calm ? [...LIFE_DROPPED_FIELDS, ...CALM_DROPPED_FIELDS, ...(shared ? [] : [SECOND_LETTERS])] : LIFE_DROPPED_FIELDS).filter((key) => !kept.has(key));
   const top = withoutKeys(schema, dropFields);
   const withImpacts = impacts ? {
     ...top,
-    properties: { ...top.properties, events: { ...events, items: { ...events.items, properties: { ...events.items.properties, impacts: withoutKeys(impacts, dropImpacts) } } } },
+    properties: { ...top.properties, events: { ...events, items: { ...events.items, properties: { ...events.items.properties, impacts: withoutStatePolitics(withoutKeys(impacts, dropImpacts)) } } } },
   } : top;
   return { ...tool, schema: withImpacts };
 };

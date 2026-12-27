@@ -49,5 +49,6 @@ test("kept beside what is between them, and nothing else is", () => {
 });
 test("what he needs next says who would", () => {
   const of = (world) => nextUp(world, HIM, DAY, 20).find((row) => row.key === "backer"); assert.match(of(game()).words, /would back you/); assert.equal(of(game()).go.page, "countries");
-  assert.match(of(game([])).words, new RegExp(`${BACKS_AT}`)); assert.equal(of(asked(game(["Brazil"]), "Brazil", "people")), undefined);
+  // (Far from it nothing is said among what he needs next: the political map says it.)
+  assert.equal(of(game([])), undefined); assert.equal(of(asked(game(["Brazil"]), "Brazil", "people")), undefined);
 });

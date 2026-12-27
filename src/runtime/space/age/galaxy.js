@@ -48,7 +48,7 @@ export const reached = (world, key, date = "") => { const on = ageOf(world).regi
 export const galaxyLearns = (world, date) => (reached(world, "carina", date) ? DIALS.carina : 1) * (reached(world, "crab", date) ? DIALS.crab : 1);
 // How far along that curve a region gets in a day, and so on: { pace: millionths a day, wait: how many till one sends on, to: how many it sends to }.
 const speedOf = (world, date) => {
-  const seeds = knows(world, "Seed Ships", date), a_year = DIALS.fills.find(([tech]) => !tech || knows(world, tech, date))[1] * (seeds ? DIALS.seedShips : 1) * (reached(world, "eagle", date) ? DIALS.eagle : 1);
+  const seeds = knows(world, "Seed Ships", date), a_year = DIALS.fills.find(([tech]) => !tech || knows(world, tech, date))[1] * (seeds ? DIALS.seedShips : 1) * (reached(world, "eagle", date) ? DIALS.eagle : 1) * moreBy(world, "fills", date);
   return { pace: Math.round((a_year * MILLION) / YEAR), wait: Math.round(TENTH * MILLION), to: seeds ? DIALS.sendsWithSeeds : DIALS.sends };
 };
 // Whether his people go on from region to region by themselves yet: then he can point the way.

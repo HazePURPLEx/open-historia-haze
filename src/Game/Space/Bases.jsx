@@ -7,7 +7,8 @@ import { keepOf, monthOn, needsFor, priceOf, siteOf, supplyOf, waysTo, withAdded
 import { coloniesOf, colonyBy, colonyOn } from "../../runtime/space/age/colony.js";
 import { districtOf } from "../../runtime/space/age/districts.js";
 import { landAt, landSaid, landWhere } from "../../runtime/space/age/lands.js";
-import { freeLands, homesOn } from "../../runtime/space/age/settled.js";
+import { peopleSaid as manyPeople } from "./colonySaid.js";
+import { freeLands, homesOn, standsIn } from "../../runtime/space/age/settled.js";
 import { GOODS } from "../../runtime/space/age/spots.js";
 import { spaceBodyOf } from "../../runtime/markerFamily.js";
 import { surfacePlaceOf } from "../../runtime/spaceSurface.js";
@@ -21,7 +22,7 @@ const landOfMarker = (place, marker) => { const { lng, lat } = surfacePlaceOf(ma
 const peopleSaid = (n) => (n === 1 ? "1 person" : `${n} people`);
 // (`land`: only what stands in one of its lands, or with "" in none.)
 export function BasesHere({ place, land, world, player, when, said, go }) {
-  const { date } = when, own = land !== undefined ? new Set(homesOn(world, place).filter((one) => one.land === land).map((one) => one.id)) : null, here = (id) => !own || own.has(id), space = normalizeSpace(world?.hisSpace), bases = space.bases.filter((base) => base.place === place && here(base.id) && !(base.closed && base.closed <= date) && !(base.colony && colonyBy(world, base.colony))), run = new Set(space.bases.map((one) => one.marker).filter(Boolean)), idOf = (marker) => clean(marker.id) || clean(marker.name);
+  const { date } = when, own = land !== undefined ? new Set(homesOn(world, place).filter((one) => standsIn(one, land)).map((one) => one.id)) : null, here = (id) => !own || own.has(id), space = normalizeSpace(world?.hisSpace), bases = space.bases.filter((base) => base.place === place && here(base.id) && !(base.closed && base.closed <= date) && !(base.colony && colonyBy(world, base.colony))), run = new Set(space.bases.map((one) => one.marker).filter(Boolean)), idOf = (marker) => clean(marker.id) || clean(marker.name);
   const story = storySpace(world, player).filter((one) => one.place === place && (place !== "orbit" || one.station) && !run.has(idOf(one.marker)) && (land === undefined || landOfMarker(place, one.marker) === land));
   return <>
     {coloniesOf(world, date).filter((one) => one.place === place && here(one.id)).map((one) => <ColonyRow key={one.id} colony={one} world={world} date={date} onOpen={() => go({ colony: one.id })} />)}
@@ -34,15 +35,14 @@ export function YoursHere({ place, world, player, when, go }) {
   const homes = homesOn(world, place).filter((one) => one.land), run = new Set(normalizeSpace(world?.hisSpace).bases.map((one) => one.marker).filter(Boolean)), story = storySpace(world, player).map(({ marker }) => ({ id: clean(marker.id) || clean(marker.name), name: marker.name, land: landOfMarker(place, marker), at: spaceBodyOf(marker) })).filter((one) => one.at === place && one.land && !run.has(one.id));
   if (!homes.length && !story.length) return null;
   const row = (one, says, to) => <button type="button" className="oh-win-row" key={one.id} onClick={() => go(to)}><span data-no-translate="">{one.name}<i>{landAt(place, one.land).name}</i></span><em>{says}</em></button>;
-  return <article><small>Yours here</small>{homes.sort((a, b) => b.people - a.people).map((one) => row(one, one.left ? "They rule themselves" : one.since > when.date ? <>There on <span data-no-translate="">{daySaid(one.since)}</span></> : peopleCount(one.people), one.colony ? { colony: one.id } : { spot: one.land }))}{story.map((one) => row(one, "Nobody runs it", { spot: one.land }))}</article>;
+  return <article><small>Yours here</small>{homes.sort((a, b) => b.people - a.people).map((one) => row(one, one.left ? "They rule themselves" : one.since > when.date ? <>There on <span data-no-translate="">{daySaid(one.since)}</span></> : manyPeople(one.people), one.colony ? { colony: one.id } : { spot: one.land }))}{story.map((one) => row(one, "Nobody runs it", { spot: one.land }))}</article>;
 }
-const peopleCount = (n) => (n === 1 ? "1 person" : `${n.toLocaleString("en-GB")} people`);
 function ColonyRow({ colony, world, date, onOpen }) {
-  const now = colonyOn(world, colony, date);
+  const now = colonyOn(world, colony, date), size = Math.max(now.size, now.built);
   return <article>
     <small>{now.stage.name}</small><h3 data-no-translate="">{colony.name}</h3>
-    <div className="oh-space-line"><span>Living there</span><b>{peopleCount(colony.people)}</b></div>
-    <div className="oh-space-line"><span>Districts</span><b>{now.built} of {now.size}</b></div>
+    <div className="oh-space-line"><span>Living there</span><b>{manyPeople(colony.people)}</b></div>
+    <div className="oh-space-line"><span>Districts</span><b>{now.built} of {size}</b></div>
     <div className="oh-space-line"><span>Makes</span><b>{moneySaid(now.made)} a month</b></div>
     <button type="button" className="oh-space-go" onClick={onOpen}>Go down to it</button>
   </article>;

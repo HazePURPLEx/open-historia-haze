@@ -200,6 +200,7 @@ import {
 import { collapseRepeatedWorldContext, collapseRepeatsInsideJob, templateAlreadySays } from "./promptDedupe.js";
 import {
   PROJECT_EFFECTS_RULE,
+  boardIsEmpty,
   buildJumpProjectsDirective,
   buildJumpProjectsRules,
   JUMP_PROJECTS_RULES_HEADING,
@@ -347,7 +348,7 @@ import { homeOf, keepsPerson, personStatRow, readPersonLines, settlePersonDrift,
 import { rulesForTurn } from "../../runtime/ruleSections.js";
 import { ownWantText } from "../../runtime/wants.js";
 import { roomIn } from "../../runtime/waiting.js";
-import { fileCircleSkipLines, findPerson, keepsCircle, normalizeCircle, peopleAtWork, settleCircleWork, skipCircleBlock, speakerCircleBlock, worksForHim } from "../../runtime/circle.js";
+import { fileCircleSkipLines, findPerson, keepsCircle, normalizeCircle, peopleAtWork, settleCircleWork, skipCircleBlock, speakerCircleBlock, withMetByPlans, worksForHim } from "../../runtime/circle.js";
 import { lightLifePrompt } from "./lifeSkipText.js";
 import { LIFE_ELECTION_RULE, LIFE_OFFICE_RULE, LIFE_ORDER_RULE, withLifeOrderLevers } from "./lifeOrderLevers.js";
 import { withOfficeChanges } from "../../runtime/officeChanges.js";
@@ -625,6 +626,7 @@ import {
   renamePolityInGame,
 } from "../../../server/polityRename.js";
 import { nameId } from "../../../server/nameId.js";
+import { storedRestorePoint } from "../../../server/restorePoints.js";
 import { renderTemplateCached, staticPrefixEndOf } from "./promptLayout.js";
 import { attachAttemptOutcome, attachSkipTiming, finishAiRecord, normalizeParsedSummary } from "./telemetry.js";
 import {
@@ -3478,7 +3480,7 @@ const forActiveFeatures = (tool, { calm = false, life = false, orders = false, e
   const shown = withEventImpacts(withEventAudience(withoutFeaturesOff(grouped), hostingSharedGame()));
   // (And no country stats: a life-sim game keeps none.)
   // (And no country game's parts: its politics, relations and laws; at peace, its wars too: withoutCountryGame.)
-  const lived = life ? withoutCountryGame(withoutPolityStats(withLifeKinds(shown, true)), { calm, orders, elections }) : withLifeKinds(shown, false);
+  const lived = life ? withoutCountryGame(withoutPolityStats(withLifeKinds(shown, true)), { calm, orders, elections, shared: hostingSharedGame() }) : withLifeKinds(shown, false);
   return frontsOn() && !calm ? withWarFigures(withFrontOrders(lived)) : lived;
 };
 
@@ -7015,9 +7017,9 @@ const IMPLICIT_WHOLE_COUNTRY_LIMIT = 3;
 const createRenderedRegionsReader = () => {
   let read = null;
   const reader = () => {
+    // (Not forced: what was read a moment ago for the same skip is the map as it is. A change of it drops that copy: assets.js.)
     read ??= readJson(JSON_URLS.regionsGeojson, {
       defaultValue: null,
-      force: true,
       clone: false,
     }).catch(() => null);
     return read;
@@ -8160,6 +8162,7 @@ const resolveRegionControlOps = async (containers, world, { exactRegionIdsOnly =
     renderedRegions,
   });
 
+  let groupsWorld = null;
   for (let index = 0; index < containers.length; index += 1) {
     const targetImpacts = containers[index]?.impacts;
     if (!targetImpacts || typeof targetImpacts !== "object") continue;
@@ -8172,8 +8175,10 @@ const resolveRegionControlOps = async (containers, world, { exactRegionIdsOnly =
 
     // A town a government took back from a side the map does not show
     // (resolveRegionTransfers): the group holding it there, if one is, lets it go.
-    const worldGroups = normalizeWorldState(world);
-    for (const { regionId, group } of normalizeArray(proxyContainers[index]?.impacts?.__groupReleases)) {
+    // (The world is put in order only where there is one: a skip has a dozen events, and mostly none.)
+    const releases = normalizeArray(proxyContainers[index]?.impacts?.__groupReleases);
+    const worldGroups = releases.length ? (groupsWorld ??= normalizeWorldState(world)) : null;
+    for (const { regionId, group } of releases) {
       const holding = normalizeString(worldGroups.groupAreas?.[regionId])
         || Object.keys(worldGroups.groups ?? {}).find((name) => name.toLowerCase() === normalizeString(group).toLowerCase())
         || "";
@@ -9446,7 +9451,10 @@ export const captureRollbackSnapshot = async ({ campaignId = "", round, fromDate
     snapshot.bytes = JSON.stringify(snapshot).length;
     // The read and the copies above took a moment: the list is this campaign's.
     assertCampaignUnchanged(campaignId, activeCampaignId(), "restore point");
-    await writeJson(JSON_URLS.snapshots, left ? [...list, snapshot] : [...restorePointsWithin([snapshot, ...list]), ...(dayLeft ? [dayLeft] : [])], {
+    // (Only the new one goes to the store whole: it has the others, up to 24 MB of them.)
+    const points = left ? [...list, snapshot] : [...restorePointsWithin([snapshot, ...list]), ...(dayLeft ? [dayLeft] : [])];
+    await writeJson(JSON_URLS.snapshots, points, {
+      wire: points.map((point) => (point === snapshot ? point : storedRestorePoint(point))),
       cacheClone: false,
       cloneResult: false,
       echo: false,
@@ -11631,7 +11639,9 @@ const applySimulationResult = async ({
     // The training he kept shows on him (appearance.js withTraining).
     const trained = days.world.character ? withTraining(days.world.character, trainingKept(worldWithImpacts, days, normalizeString(baseGame.gameDate), normalizeString(nextGame.gameDate)), { date: normalizeString(nextGame.gameDate) }) : { notes: [] };
     if (trained.notes.length) logDebugEvent("turn", `${trained.notes.join("; ")}.`, undefined, { verbose: true });
-    worldWithImpacts = trained.character && trained.character !== days.world.character ? { ...days.world, character: trained.character } : days.world;
+    const kept = trained.character && trained.character !== days.world.character ? { ...days.world, character: trained.character } : days.world;
+    // Whoever he saw by a plan of his own is somebody he has met.
+    worldWithImpacts = withMetByPlans(worldWithImpacts, kept);
     // His routines (schedule.js settleRoutines): what a period of keeping them built, moved by the game.
     if (days.gains?.length) logDebugEvent("turn", `Routines: ${days.gains.map((gain) => `${gain.stat} ${gain.change > 0 ? "+" : ""}${gain.change}`).join(", ")}.`, undefined, { verbose: true });
     if (days.days.length) {
@@ -21442,8 +21452,11 @@ const runJumpSegments = async ({ context, onEvents, onProgress, signal, state })
         // its size, unless a provider has refused one (ceilingAfterRefusal, kept per payer below).
         const geminiCeiling = spending.gemini ?? (carriedSkipRules() ? true : taskMayReachGemini(skipTaskKey));
         const foldedSkipCeiling = geminiCeiling || foldedSkipCeilings.has(spending.who) ? foldedSkipCeilingFor(spending.who) : Infinity;
+        // A life at peace with nothing on the board and no Action this round: its prompt has no word on the board
+        // (lifeSkipText.js leaves an empty one out), so the function offers no field for it either.
+        const idleBoard = Boolean(state.life && segmentVariables.lifeCalm && !segmentVariables.lifeOrders) && boardIsEmpty(segmentVariables.projectsSummary);
         const fitOptions = {
-          wanted: { board: true, agentReports: dueAgentJobs.length > 0, history: true },
+          wanted: { board: !idleBoard, agentReports: dueAgentJobs.length > 0, history: true },
           historyDue: Boolean(dueHistoryJob),
           boardShown: Boolean(state.foldedPrep?.board),
           ceiling: foldedSkipCeiling,

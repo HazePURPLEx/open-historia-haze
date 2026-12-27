@@ -9,7 +9,7 @@ Brought onto the one map since, on the slower tree and the new economy: what cha
 - **Fifty more technologies on the same tree and the same record.** Thirty on Earth in five lines (Medicine, Energy, Machines, Food and land, Materials), twenty in space in two (Places, Living together). Every one moves a sum the game had before. `DAYS` and `COSTS` are not touched.
 - **On Earth:** Science screen, a new page "New on Earth". It needs nothing in space. Days, prices and sizes are in `dials.js` `RESEARCH`.
 - **In space:** the research page has a second button, "Places and people". Each of the Places needs somebody of the player's, or a laboratory, at one place. "Begin it when they are there" waits for the day they land.
-- **Steps for ever.** A line with nothing left goes on in steps, each a tenth longer. Kept as one count a line. What they give adds up to less than a limit each line has.
+- **Steps for ever.** A line with nothing left goes on in steps, each longer than the one before, kept as a count for each line. What they bring and how long they take: `research-pace.md`, "After the end".
 - **No More Ageing.** Its card has a button for the player and a list of the people it may be given to.
 - The update notice has a page "New on Earth", and what it said of the tree is put right.
 

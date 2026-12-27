@@ -12,6 +12,7 @@
 //
 // Only he accepts, refuses, floats or trades. Who comes and what they offer is worked out from how things stood before the
 // time skip, so the story tells the same. Pure.
+import { firstSum } from "./amounts.js";
 import { keepLive } from "./keepLive.js";
 import { lineBody, taggedLine } from "./recordLine.js";
 import { settleEnterprise } from "./enterprise.js";
@@ -279,7 +280,7 @@ export const tradeShares = (world, name, percent, { date = "", player = "" } = {
 //   [INVESTOR] seek | what: Z Corpo      stop | what: …      float | company: … | percent: 20      sell / buy | company: … | percent: 5
 const TAGGED = taggedLine("INVESTORS?");
 export const isInvestorLine = (line) => TAGGED.test(line);
-const amountOf = (value) => { const found = String(value ?? "").toLowerCase().replace(/[,£$€%\s]/g, "").match(/^(\d+(?:\.\d+)?)(k|m|bn|b)?/); return found ? Number(found[1]) * ({ k: 1e3, m: 1e6, b: 1e9, bn: 1e9 }[found[2]] || 1) : 0; };
+const amountOf = (value) => firstSum(value)?.amount || 0;
 export const readInvestorLines = (text) => String(text ?? "").replace(/\r/g, "").split("\n").flatMap((line) => {
   const match = line.match(TAGGED);
   if (!match) return [];
@@ -291,8 +292,9 @@ export const readInvestorLines = (text) => String(text ?? "").replace(/\r/g, "")
 });
 export const applyInvestorOps = (world, ops, { date = "", player = "", leader = "", his = true } = {}) => {
   let next = world;
-  const notes = [];
-  if (!his) return { world, changed: false, notes };
+  // `warnings`: what he asked for and did not happen, said under the reply.
+  const notes = [], warnings = [];
+  if (!his) return { world, changed: false, notes, warnings };
   for (const { op, fields } of list(ops)) {
     const before = next;
     const name = fields.company || fields.what || "";
@@ -304,23 +306,23 @@ export const applyInvestorOps = (world, ops, { date = "", player = "", leader = 
     const offer = (fields.offer || fields.who || name) && candidates.length === 1 ? candidates[0] : null;
     const own = /^(him|me|his|my|himself)/i.test(fields.into || "") ? "him" : "company";
     if (op === "accept" || op === "refuse") {
-      if (!offer) continue;
+      if (!offer) { if (op === "accept") warnings.push(`${oneLine(fields.who || name, 80) || "The offer"}: no one open offer fits, so nothing was taken`); continue; }
       const into = /^(him|me|his|my|himself)$/i.test(fields.into || "") ? "him"
         : fold(fields.into) === "company" || fold(fields.into) === fold(offer.what) ? "company" : "";
       const result = resolveBusinessOffer(next, { decision: op, offerId: offer.id, date, player, leader, into });
       next = result.world;
       if (result.status === "accepted") notes.push(`${offer.who}: ${count(offer.money)} taken for ${offer.kind === "whole" ? offer.what : `${offer.percent}% of ${offer.what}`}`);
       else if (result.status === "refused") notes.push(`${offer.who}: refused`);
-      else notes.push(`${offer.who}: no investment settled (${result.reason})`);
+      else warnings.push(`${offer.who}: no investment settled (${result.reason})`);
     }
     else if (op === "ask" && offer) { next = askMore(next, offer.id, amountOf(fields.money)); const now = kept(next).offers.find((one) => one.id === offer.id); if (next !== before) notes.push(`${offer.who}: ${now.money > offer.money ? `agreed to ${count(now.money)}` : `won't go past ${count(now.money)}`}`); }
     else if ((op === "seek" || op === "stop") && (companyNamed(next, name) || ventureForSale(next, name, leader))) { next = seekOffers(next, companyNamed(next, name)?.name || ventureForSale(next, name, leader).name, op === "seek"); notes.push(`${name}: ${op === "seek" ? "looking for offers" : "no longer looking for offers"}`); }
-    else if (op === "float") { next = floatCompany(next, name, amountOf(fields.percent), { date, player, into: own }); notes.push(next !== before ? `${name} is on the stock market` : `${name}: not floated. It has to be worth ${count(FLOAT_FROM)}`); }
-    else if (op === "give") { const who = fields.to || fields.who || ""; next = giveShares(next, name, who, amountOf(fields.percent), { date }); notes.push(next !== before ? `${name}: ${amountOf(fields.percent)}% given to ${oneLine(who, 80)}` : `${name}: no shares given (he holds less, or there is no such company)`); }
+    else if (op === "float") { next = floatCompany(next, name, amountOf(fields.percent), { date, player, into: own }); if (next !== before) notes.push(`${name} is on the stock market`); else warnings.push(`${name}: not floated. It has to be worth ${count(FLOAT_FROM)}`); }
+    else if (op === "give") { const who = fields.to || fields.who || ""; next = giveShares(next, name, who, amountOf(fields.percent), { date }); if (next !== before) notes.push(`${name}: ${amountOf(fields.percent)}% given to ${oneLine(who, 80)}`); else warnings.push(`${name}: no shares given (you hold less, or there is no such company)`); }
     else if (op === "take") { const who = fields.from || fields.who || ""; next = takeShares(next, name, who, fields.percent ? amountOf(fields.percent) : Infinity); if (next !== before) notes.push(`${name}: shares taken back from ${oneLine(who, 80)}`); }
-    else if (op === "sell" || op === "buy") { next = tradeShares(next, name, (op === "sell" ? -1 : 1) * amountOf(fields.percent), { date, player }); if (next !== before) notes.push(`${name}: shares ${op === "sell" ? "sold" : "bought"}`); }
+    else if (op === "sell" || op === "buy") { next = tradeShares(next, name, (op === "sell" ? -1 : 1) * amountOf(fields.percent), { date, player }); if (next !== before) notes.push(`${name}: shares ${op === "sell" ? "sold" : "bought"}`); else warnings.push(`${name}: no shares ${op === "sell" ? "sold" : "bought"}. ${floatOf(next, name) ? "There was no such part to trade, or not the money for it" : "It is not on the stock market"}`); }
   }
-  return { world: next, changed: next !== world, notes };
+  return { world: next, changed: next !== world, notes, warnings };
 };
 const offerText = (offer) => `${offer.who} offers ${count(offer.money)} for ${offer.kind === "whole" ? `the whole of ${offer.what}` : `${offer.percent}% of ${offer.what}`}${offer.until ? `, open until ${offer.until}` : ""}${offer.final ? "; their last word" : ""}`;
 const standingText = (world) => companiesOf(world).filter((b) => b.value >= SLICE_FROM || b.stake < 100).map((b) => { const one = floatOf(world, b.name); return `- ${b.name}: worth ${count(b.value)}, ${b.parent ? `${b.parent}'s part` : "his part"} ${b.stake}%${one ? `; on the stock market at ${one.price} a share` : ""}`; });

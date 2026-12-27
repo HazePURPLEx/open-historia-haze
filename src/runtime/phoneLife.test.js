@@ -75,3 +75,17 @@ test("cash out of the bank: his own, an identity's while he is that man, and nev
   for (const amount of [501, 0, -5, NaN]) { const no = takeOutCash(w, "Zandar", { amount, date: DAY }); assert.ok(no.problem); assert.equal(no.world, w); }
   const as = { ...w, character: { ...w.character, wearing: "i1" } }, his = takeOutCash(as, "Zandar", { amount: 900, date: DAY }).world; assert.deepEqual(purseOf(his, "Zandar"), { name: "The Emperor", bank: 0, cash: 905 }); assert.equal(his.character.cash, 20);
 });
+
+test("where he is meeting people says the day as he reads it, never 2016-03-10", () => {
+  const schedule = withPlan(undefined, { date: "2016-03-10", part: "evening", what: "Union debate", where: "Oxford Union" });
+  const [place] = placesOf({ schedule }, { today: "2016-03-03" }).filter((row) => row.kind === "plan");
+  assert.equal(place.what, "Union debate · 10 Mar, evening");
+});
+
+test("cash paid in at the bank: never more than he has on him, and nothing lost on the way", async () => {
+  const { payInCash } = await import("./phoneLife.js"), { purseOf } = await import("./character.js");
+  const w = { countryStats: { Zandar: { customStats: { fortune: 500 } } }, character: { cash: 120.5, settings: { fortuneStat: "fortune" } } };
+  const done = payInCash(w, "Zandar", { amount: 100.25, date: DAY });
+  assert.deepEqual([done.problem, done.paid, purseOf(done.world, "Zandar")], ["", 100.25, { name: "", bank: 600.25, cash: 20.25 }]);
+  for (const amount of [121, 0, -5, NaN]) { const no = payInCash(w, "Zandar", { amount, date: DAY }); assert.ok(no.problem); assert.equal(no.world, w); }
+});

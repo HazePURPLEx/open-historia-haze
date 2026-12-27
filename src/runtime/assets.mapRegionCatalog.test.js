@@ -51,8 +51,6 @@ test("while a game opens, the catalog waits for the map's copy and never reads t
   assert.equal(reads, 0);
 });
 
-// (Under Node the file read itself cannot run: it needs the build's import.meta.env. What these show is that
-// the catalog stops waiting and goes to the file, as it always did.)
 test("a map that gives up on its borders lets the catalog read the file after all", async () => {
   openGame();
   let answer = null;
@@ -61,7 +59,8 @@ test("a map that gives up on its borders lets the catalog read the file after al
   assert.equal(answer, null);
   markPolitiesReady(JSON_URLS.regionsGeojson, { failed: true });
   await asked;
-  assert.deepEqual(answer, [], "it went to the file instead of waiting on");
+  assert.equal(answer[0].name, "From the file", "it went to the file instead of waiting on");
+  assert.equal(reads, 1);
 });
 
 test("with no game opening, the catalog goes to the file at once, as before", async () => {
@@ -69,7 +68,7 @@ test("with no game opening, the catalog goes to the file at once, as before", as
   markPolitiesReady(JSON_URLS.regionsGeojson);
   assert.equal(mapIsOpening(), false);
   const started = Date.now();
-  assert.deepEqual(await loadScenarioRegionCatalog(), []);
+  assert.equal((await loadScenarioRegionCatalog())[0].name, "From the file");
   assert.ok(Date.now() - started < 1000, "nothing was waited for");
 });
 
