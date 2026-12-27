@@ -33,7 +33,7 @@ def to_sections(H,Ps,s0s,k,seed=0,pull=(.25,.85),span=(-.05,.20),wave=None,layer
     return o,ls
 FULL={**LONG,'mid':(.0150,.0100,.0235,(0,1),1,.06),'top':(.0128,.0156,.0195,(0,1,3),1,.09)}
 FOURS=np.radians([194.,128.,52.,-14.])
-def drop(H,p,L,k=24,uneven=.06,seed=0,seg=26,volume=1.,rise=.040,layers=LONG,field=None,wave=None,crown_z=-.045,part_at=88.,sweep=.22,narrow=.085,pull=(.18,.55),keep=None,limit=None,tip=.24,reach=dict(under=.2,mid=.095,top=.055,fine=.075),rows=True,shoulders=True,before=None,wrap=1.1,flat_top=.55,strips=None,short_front=0.,span=(-.05,.20),thick=.46,taper=.50,layer=.014,apart=None):
+def drop(H,p,L,k=24,uneven=.06,seed=0,seg=26,volume=1.,rise=.040,layers=LONG,field=None,wave=None,crown_z=-.045,part_at=88.,sweep=.22,narrow=.085,pull=(.18,.55),keep=None,limit=None,tip=.24,reach=dict(under=.2,mid=.095,top=.055,fine=.075),rows=True,shoulders=True,before=None,wrap=1.1,flat_top=.55,strips=None,short_front=0.,span=(-.05,.20),thick=.46,taper=.50,layer=.014,apart=None,even=2.6):
     """hair let down from a parting p: in layers that lie as they grow, the ones from the parting outermost; L: metres below the ear. before: dict(narrow, ahead, k, beside, wave), for the locks that go in front of the shoulders alone, another way for them (few sections, or their waves cross there). beside: how many degrees further back locks come a little forward too, and to where, to cover her neck from the side; those behind stay as they are without it"""
     pl=part_line(H,*p,z1=crown_z); A,B=pl[0],pl[-1]; A2=A+(A-B)*.6; f=field or fall_field(H,A2,B,sweep=sweep,split=-9,fwd=0.)
     def paths(narrow,ahead=(.025,-.060,.036),k=k,beside=(0.,-.088),wave=wave,fan=0.,deep=0.):
@@ -69,7 +69,7 @@ def drop(H,p,L,k=24,uneven=.06,seed=0,seg=26,volume=1.,rise=.040,layers=LONG,fie
     for li,(i,P,l) in enumerate(zip(it,Ps,ls)):
         name,R,_,s0,w,sp,cols,tw,n=i; rng=np.random.default_rng(seed*10+li+300); s=arc(P); less=np.maximum(0,uneven*(.5*own[l]+.75*rng.random(n)**1.2)*(1. if name!='under' else .8)); P=cut(P,s<=np.maximum(s[:,-1]-less,.03)[:,None])
         if name=='under': ms.append(cards(H,P,w,sp,seg=max(6,int(seg*.8)),cols=cols,even=2.2,seed=seed+li,wrap=side_wrap(H,wrap),root=.55,rnd=.30,tip=.6)); ms[-1]['crest']=np.full(len(ms[-1]['V']),.80); continue
-        ms.append(tresses(H,P,w*(1+.22*(own[l]-.25)),sp,th=thick*(1. if name!='fine' else 1.3),seg=seg,twist=tw,even=2.6,seed=seed+li,wrap=side_wrap(H,wrap),root=.50,tip=tip,taper=taper,twenv=lambda Q:st(.05,-.05,Q[...,1]),arch=FOURS,gap=.34))
+        ms.append(tresses(H,P,w*(1+.22*(own[l]-.25)),sp,th=thick*(1. if name!='fine' else 1.3),seg=seg,twist=tw,even=even,seed=seed+li,wrap=side_wrap(H,wrap),root=.50,tip=tip,taper=taper,twenv=lambda Q:st(.05,-.05,Q[...,1]),arch=FOURS,gap=.34))
     return ms,pl,f
 def let_down(H,p,L,extra=(),front=.225,**k):
     ms,pl,f=drop(H,p,L,**k); soft=[] if H.who=='him' else [baby(H,lambda X:over(X)*.6+f(X,0,None)*.4,where=lambda X:H.az(X)<66,lo=.0012,hi=.0058,length=(.010,.017),gap=.0050)]+(falls(H,p,front) if front else []); return [crown(H,pl,capflow(f))]+ms+soft+list(extra),parted(*p)
@@ -210,7 +210,16 @@ def her_sidebraids(H):
         fld=lambda X,s,d,sg=sg:np.stack([.8*np.clip((sg*.072-X[:,0])/.05,-1,1),-1.+0*X[:,0],1.2*st(-.01,-.07,X[:,1])*np.clip((.060-X[:,2])/.06,0,1)],1); C=grow(H,G[None]+nG*.010,nrm(nG*.35+np.array([sg*.2,-1.,.25]))[None],np.array([.34]),lambda s,X:np.array([.022]),fld,M=120,turn=.035,cling=.0,hug=0.,smooth=5.)[0]
         b,X,T,big=plaited(H,C,.0170,.046,seed=sg,seg_per=8); ms+=g+b+end_of(H,X,T,6+sg,.060,.0070)
     return [crown(H,pl,flow=lambda X:nrm(np.where(X[...,:1]>0,1,-1)*np.array([.6,0,0])+np.array([0,-.8,-.2])))]+ms,parted(*p)
-HERS=dict(medium=her_medium,wavy=her_wavy,straight=her_straight,fringe=her_fringe,bob=her_bob,ponytail=her_ponytail,halfup=her_halfup,bun=her_bun,pixie=her_pixie,curls=her_curls,braids=her_braids,loose=her_loose,flowing=her_flowing,lob=her_lob,curtain=her_curtain,blunt=her_blunt,braid=her_braid,sleek=her_sleek,topknot=her_topknot,afro=her_afro,crownbraid=her_crownbraid,sidebraids=her_sidebraids)
+# the three who each have hair nobody else has (page/cast.js), after the owner's picture of them (docs/integration/three-women)
+FINER={**LONG,'mid':(.0144,.0100,.0205,(0,1),1,.08),'top':(.0122,.0160,.0170,(0,1,3),1,.10),'fine':(.032,.0185,.011,(3,),1,.30)}
+SLEEK={**LONG,'mid':(.0140,.0085,.0200,(0,5),1,.05),'top':(.0120,.0130,.0165,(0,1),1,.06),'fine':(.034,.0150,.010,(3,4),1,.20)}
+def her_seraphina(H): return let_down(H,(.004,.0),.425,layers=FINER,k=30,uneven=.17,seg=46,even=1.0,volume=1.75,rise=.050,part_at=114.,narrow=.080,before=dict(narrow=.098,ahead=(.060,-.030,.062),k=11,wave=dict(amp=.0060,long=.165,start=(-.02,.14),lift=.7,end=2.1,lag=.30)),pull=(.05,.20),span=(.04,.34),wave=dict(amp=.0110,long=.150,start=(-.02,.12),lift=.7,end=1.4,lag=.20),seed=12)
+def her_valeria(H): return let_down(H,(0,0),.400,layers=SLEEK,k=30,uneven=.09,seg=38,even=1.4,volume=1.45,rise=.050,part_at=104.,narrow=.078,sweep=.24,before=dict(narrow=.088,ahead=(.060,-.030,.060),k=10,wave=dict(amp=.0030,long=.32,start=(.06,.20),lift=.4,end=1.8,lag=.2)),pull=(.03,.22),span=(.04,.32),wave=dict(amp=.0045,long=.29,start=(-.02,.14),lift=.6,end=1.5,lag=.2),seed=5)
+def her_sophie(H):
+    """waves, with what grows on the left of her forehead combed back to a clasp over the ear (`clasp`: where it sits and which way it faces; the game makes it, extras.js)"""
+    hi=lambda X,q=0.:(X[:,0]>-.010)&(H.az(X)<92.-q)&(X[:,2]>-.030+q*.0005); G=H.on(np.array([(.80,.16,-.56)]))[0]; g,nG=gathered(H,G,where=hi,layers=((.0165,.0050,.030,(7,0),1.),(.0150,.0100,.025,(0,3),.075),(.0190,.0125,.014,(3,1),.075)),bump=.004,ring=.013,out=.010,seg=12)
+    ms,opt=let_down(H,(-.012,-.008),.375,k=30,uneven=.13,seg=44,even=1.05,volume=1.45,rise=.048,part_at=108.,narrow=.076,before=dict(narrow=.080,ahead=(.060,-.030,.062),k=11,beside=(24.,-.052),wave=dict(amp=.0085,long=.130,start=(-.04,.10),lift=.75,end=1.7,lag=.30)),pull=(.05,.22),span=(.02,.32),wave=dict(amp=.0135,long=.135,start=(-.05,.08),lift=.8,end=1.3,lag=.25),seed=12,keep=lambda R,name:~hi(R,4. if name!='under' else 10.),front=0,extra=g); return ms,{**opt,'clasp':(G+nG*.017,nG)}
+HERS=dict(medium=her_medium,wavy=her_wavy,straight=her_straight,fringe=her_fringe,bob=her_bob,ponytail=her_ponytail,halfup=her_halfup,bun=her_bun,pixie=her_pixie,curls=her_curls,braids=her_braids,loose=her_loose,flowing=her_flowing,lob=her_lob,curtain=her_curtain,blunt=her_blunt,braid=her_braid,sleek=her_sleek,topknot=her_topknot,afro=her_afro,crownbraid=her_crownbraid,sidebraids=her_sidebraids,seraphina=her_seraphina,valeria=her_valeria,sophie=her_sophie)
 # ---------------------------------------------------------------- his
 def his_part(H,less=None,hem=None,where=None):
     p=.034; pl=part_line(H,p,p,z1=-.045); less=less or (lambda X:1.)
