@@ -2506,7 +2506,7 @@ No reading of his words (house rule). Two ways that need none: where the answer 
 ### B-590 · P2 · An old birth date beats an age under 18 written on the same card
 - **How:** add somebody described as "15-year-old neighbour" with a birth date in 1990: Adult. Without the date the words win and block.
 - **Why:** As it was before the marks. `childByCard` and `markOf` in `src/runtime/ages.js` and `sceneGate.js`. Change it only so that the check gets stricter. Report: `docs/integration/ages-and-marks/report.md`, Known.
-- **State:** mended by Claude F, `c89a24469` on `claude/project-thread-n5ytme`, with Alpha, 27 Dec 20:50: under 18 counts, whichever of the two says it, and words can't be written over to lift it. Report: the end of `docs/integration/ages-and-marks/report.md`.
+- **State:** mended by Claude F, `c89a24469`, in the test version since 27 Dec 20:53 (`try/editor` `8ba2969c3`): under 18 counts, whichever of the two says it, and words can't be written over to lift it. Report: the end of `docs/integration/ages-and-marks/report.md`.
 
 ### B-591 · P2 · Some orders can be undone, but no page lists them
 - **How:** new game, Power, Stand for something, Councillor, Stand, then look for its Undo. A trading mandate and an order in space are the same.
