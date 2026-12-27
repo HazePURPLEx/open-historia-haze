@@ -8,6 +8,7 @@ import { himPart } from "./him.js";
 import { GREEN } from "./green.js";
 import { GALAXY } from "./galaxy.js";
 import { STAR_GATES } from "./starMap.js";
+import { backersPart } from "./backers.js";
 import { countriesPart } from "./programmes.js";
 import { newsPart } from "./news.js";
 import { choicesPart } from "./choices.js";
@@ -40,7 +41,7 @@ import { vaultPart } from "./vault.js";
 // just before the colonies, which grow by it, and the worlds have turned greener before either: both go by how
 // green they are that day. The galaxy after all of those: a region begins with a colony, or with a technology, of the same day.
 // What is told of life there, and what he is asked, come after all that happened that day.)
-const PARTS_OF = () => [treePart, vaultPart, STAR_GATES, fleetPart, salesPart, GREEN, ECONOMY, COLONIES, himPart, novaPart, countriesPart, GALAXY, newsPart, choicesPart];
+const PARTS_OF = () => [treePart, vaultPart, STAR_GATES, fleetPart, salesPart, GREEN, ECONOMY, COLONIES, himPart, novaPart, countriesPart, backersPart, GALAXY, newsPart, choicesPart];
 let stand = null;
 export const partsOf = () => stand || PARTS_OF();
 // For tests only: other parts in their place, until it is called again with nothing.

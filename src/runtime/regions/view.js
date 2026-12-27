@@ -21,6 +21,7 @@ import { readingWorld } from "../worldLookups.js";
 import { hasFigures } from "../countryParts.js";
 import { HEAD_NAMES, countryView, headWord } from "../countryTold.js";
 import { feelingOf, withSumsBegun } from "../countrySums.js";
+import { BACKS_AT, backersAmong } from "../space/age/backers.js";
 import { compareGameDates } from "../gameDates.js";
 import { armyIn, leaderOf, samePerson } from "../leadersChanged.js";
 import { getPoliticalProfile } from "../politicalActors.js";
@@ -102,7 +103,7 @@ const landOver = (id, war, world) => {
 
 // --- The buttons at the top ---------------------------------------------------------------------------------------------------
 export const mapLayers = (world, options) => readingWorld(world, () => layersOf(world, options));
-const layersOf = (world, { date = "", beats = [], find = null, locate = null, about = "" } = {}) => {
+const layersOf = (world, { date = "", beats = [], find = null, locate = null, about = "", player = "" } = {}) => {
   const on = dayOf(world, date), figures = reader(world, on), wars = warsNow(world);
   const fromOf = (id) => tableProvince(id)?.from || "";
   const value = (stat) => (id) => {
@@ -137,6 +138,9 @@ const layersOf = (world, { date = "", beats = [], find = null, locate = null, ab
     const ties = tiesOf(world, whose);
     layers.push({ key: "friends", name: "Friends and enemies", kind: "two sides", countries: null, sides: ["Enemies", "Friends"], colours: ["#d95a4e", "#4fae7f"], about: whose, most: 100, value: (id) => ties.get(holds.get(id))?.lean ?? null, say: friendWord, short: friendWord });
   }
+  // Who backs him in space, who would, and the rest (space/age/backers.js): there from the first day, so that he knows of it.
+  let near = null; const back = (id) => { near ??= new Map(backersAmong(world, { date: on, player }).map((one) => [one.country, one])); const land = holds.get(id), one = near.get(land); return land ? { side: one?.back && !one.back.off ? 0 : one?.may ? 1 : 2, by: one?.back || one?.may ? 24 : 0, say: one?.say || 0 } : null; };
+  if (holds.size) layers.push({ key: "space", name: "Space", kind: "sides", countries: null, sides: ["Backs you in space", "Would if you ask", "Not yet"], ahead: [0, 1, 2], colours: ["#ffc04a", "#4fae7f", "#6d7480"], value: back, say: ({ side, say }) => (side === 0 ? "Backs you" : side === 1 ? "Would if you ask" : `Your grip is ${say} of ${BACKS_AT}`), short: ({ say }) => String(say) });
   layers.push({ key: "wars", name: "Wars", kind: "wars", countries: null, value: (id) => { const war = wars.get(id), { damage } = keptOf(world, id); return war || damage >= 0.5 ? { war: Boolean(war), damage } : null; }, say: ({ war, damage }) => [war ? "Warzone" : "", damageWord(damage)].filter(Boolean).join(", "), short: ({ damage }) => damageWord(damage) });
   return [...layers, ...(mapKnown(world) ? hisOf(world, on, { find, locate }).layers : [])];
 };

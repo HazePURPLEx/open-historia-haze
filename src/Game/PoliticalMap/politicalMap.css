@@ -54,6 +54,7 @@
 .oh-flat-count-bar i { display: block; height: 100%; transition: width .35s; }
 .oh-flat-count-sides { display: flex; font-variant-numeric: tabular-nums; justify-content: space-between; }
 .oh-flat-said { background: rgba(26, 33, 40, .95); border-radius: 999px; bottom: calc(12.4rem + env(safe-area-inset-bottom, 0px)); color: var(--ink); left: 29.9rem; margin: 0; max-width: 29rem; padding: 8px 18px; position: fixed; text-align: center; transform: translateX(-50%); width: max-content; z-index: 9990; }
+.oh-flat-said[hidden] { display: none; }
 .oh-flat-zoom { bottom: calc(5rem + env(safe-area-inset-bottom, 0px)); display: flex; gap: 8px; left: calc(.75rem + env(safe-area-inset-left, 0px)); position: fixed; z-index: 9990; }
 .oh-flat-zoom button { min-width: 44px; padding: 8px 14px; }
 

@@ -55,6 +55,8 @@ import { NOTHING_OPEN, readLeft, writeLeft } from "./whereLeft.js";
 import { electorsAll, useWatching, wholeWar, wonBy } from "./useWatching.js";
 import { RobotsHere } from "./RobotsHere.jsx";
 import { SpendHere } from "./SpendHere.jsx";
+import { BackHere } from "../Space/Backing.jsx";
+import { LaunchHere } from "./LaunchHere.jsx";
 import { FromAbove } from "./FromAbove.jsx";
 import { FleetsOver } from "../Space/FleetsOver.jsx";
 import { OrbitsOver } from "../Space/OrbitsOver.jsx";
@@ -103,7 +105,7 @@ export function PoliticalMap({ shapes, game = "", net = false, covered = false, 
   const today = useMemo(() => buildModel(shapes, provinces, BUILT), [shapes, provinces]);
   // What the numbers ask of the screen: the day, the calendar's events (for the votes), and where a place is (for what is his).
   const when = useMemo(() => ({ date, beats: getActiveWorldDirection()?.scriptedEvents || [], find, locate: (lng, lat) => provinceAt(today, ...placeOf(lng, lat), NEAR_KM)?.areas[0] || "" }), [date, find, today]);
-  const every = useMemo(() => (world ? mapLayers(world, when) : []), [world, when]);
+  const every = useMemo(() => (world ? mapLayers(world, { ...when, player }) : []), [world, when, player]);
   const votes = useMemo(() => every.filter((one) => one.over).map((one) => ({ key: one.key, id: one.key.slice(one.key.indexOf(":") + 1), name: one.name, country: one.countries?.[0] || "" })), [every]);
   const began = useRuntimeState("game", startOf) || "", game1 = useMemo(() => ({ startDate: began }), [began]);
   const watching = useWatching({ world, game: game1, date, when, votes }), { watch, base, day, taken, strikes } = watching;
@@ -410,6 +412,7 @@ export function PoliticalMap({ shapes, game = "", net = false, covered = false, 
       {watching.back && !watch && <button type="button" onClick={() => { offNet(); watching.lookBack(); }}>Look back</button>}
     </div>
     {around && !watch && <HereBox key={around.id} at={street.at} label={around.name} onClose={closeStreet}><AreaPart unread={unread} area={around} world={world} date={date} player={player} round={round} onOpen={() => { setStreet(null); openPower({ place: land, tab: "underworld" }); }} /></HereBox>}
+    {!net && <LaunchHere view={viewNow} />}
     {here && <LifeHere {...here} onClose={() => setHere(null)} />}
     {watch && watching.said && <p className="oh-flat-said" aria-live="polite" data-no-translate>{watching.said}</p>}
     {net && wanted && <p className="oh-net-place" role="status"><span>{phone ? "Tap a town" : "Press a town"}</span><button type="button" onClick={() => placed(null)}>Cancel</button></p>}
@@ -418,6 +421,7 @@ export function PoliticalMap({ shapes, game = "", net = false, covered = false, 
       <PlaceCard view={past ? { ...view, warzones: [], damage: null } : view} within={pick ? [] : within} back={pick ? land : ""} by={layer?.key || ""} since={pick ? keptOf(world, pick).line.on : ""} onOpen={openHis} names={names} onPick={(id) => choose({ pick: id })} onBack={() => choose({ pick: null })} onClose={back}
         top={boxes.map(({ war, held }) => { const whole = watch ? null : wholeWar(world, war.id); return <WarBox key={war.id} war={war} held={held} names={names} yours={watch ? "" : partsOf(world, { war: war.id }).map((one) => one.what).join(", ")} onWatch={whole && (() => showWar(whole))} />; })}>
         {!pick && !watch && <FromAbove world={world} country={land} date={date} />}
+        {!pick && !watch && <BackHere key={`back:${land}`} world={world} country={land} date={date} player={player} round={round} />}
         {pick && !watch && <SpendHere key={pick} world={world} id={pick} date={date} player={player} round={round} />}
         {pick && !watch && <RobotsHere key={`robots:${pick}`} world={world} id={pick} here={(view.his || []).filter((one) => one.kind === "robot").map((one) => one.name)} date={date} player={player} round={round} />}
         {pick && !watch && elects(world, land) && <button type="button" className="oh-flat-more oh-flat-power" onClick={() => openPower({ place: land, tab: "standing", stand: view.name })}>Stand here</button>}

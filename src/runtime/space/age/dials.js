@@ -90,6 +90,16 @@ export const NEXT_DIALS = Object.freeze({
   // "What you need next": how many rows, how many months of store left before it warns, and how near a colony must be to a size that is shut.
   rows: 4, soon: 6, near: 0.7,
 });
+// The countries that back him (backing.js, backers.js).
+export const BACKER_DIALS = Object.freeze({
+  // The grip on a country (of 100) from which it backs him if he asks: ministers take his calls there.
+  grip: 40,
+  // For the first that sends its people: how many a month, and how many more in a hundred come to each colony than would by themselves. For the first that
+  // puts its factories to work: how many in a hundred come off the price of what he builds.
+  people: 2000, pull: 25, works: 5,
+  // What each one after it adds, of what the one before it did.
+  less: 0.9,
+});
 export const PEOPLE_DIALS = Object.freeze({
   // How many times more children are born than the 2.5 to 5 in a thousand a month that farms give, and how many times that again on a world wholly green.
   births: 2, green: 4,

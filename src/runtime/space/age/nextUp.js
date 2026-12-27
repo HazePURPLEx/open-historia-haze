@@ -8,17 +8,20 @@
 //
 // Nothing in it is a guess: each is read off the sums that make it so. Nothing is kept, and nothing is told to the AI. Pure.
 import { fortuneOf } from "../../character.js";
+import { withThe } from "../../withThe.js";
 import { normalizeSpace, satellitesOn } from "../atWork.js";
 import { placeName } from "../places.js";
 import { knows, needsFor, priceOf, siteOf, wayOf } from "../program.js";
 import { freePlots, leftIn, roomOf } from "./colony.js";
 import { NEXT_DIALS as DIALS } from "./dials.js";
 import { coverAt, flowsAt, fromEarth, heldBy, powerOf, starAt, storeAt } from "./economy.js";
+import { backersAmong, BACKS_AT } from "./backers.js";
 import { districtOf } from "./districts.js";
 import { fleetsOf } from "./fleets.js";
 import { galaxySum, REGION_COUNT } from "./galaxy.js";
 import { BAR_TECHS, barsOf, canGreen, stageOfWorld, takesOf, worldTech } from "./green.js";
 import { LINES, richOf } from "./lines.js";
+import { theCountry } from "./programmes.js";
 import { ageOf } from "./record.js";
 import { coloniesOf, STAGES, stageOf } from "./standing.js";
 import { starNamed, starOf } from "./stars.js";
@@ -75,6 +78,8 @@ export const STEPS = Object.freeze([
   { key: "reuse", line: "ships", place: "orbit", takes: () => ["Reusable Rockets"], why: "Every launch costs a quarter of what it does now." },
   { key: "moon", line: "building", place: "moon", takes: people("moon"), why: "People can live on the Moon then.", done: ({ world, date }) => settled("moon")({ world, date }) || coloniesOf(world, date).length > 0, words: ({ world, date, holds }) => `Build a base on the Moon: it is three days away, and rich in metal. ${price(holds, priceOf.base(world, "moon", 2, date))}`, go: { place: "moon" } },
   { key: "colony", line: "people", place: "moon", takes: () => ["Domes"], why: "A base can be a colony then, and grow into a town.", done: ({ world, date }) => coloniesOf(world, date).length > 0, words: () => "Build a district at a base of yours, and it is a colony.", go: ({ world, date }) => ({ place: anywhere(world, date).find((place) => place !== "orbit") || "moon" }) },
+  // (Who would back him and hasn't been asked; with nobody who would and nobody who does, the one he is nearest to.)
+  { key: "backer", line: "people", place: "", done: ({ homes, near }) => !homes.length || (near().some((one) => one.back) && !near().some((one) => one.may && !one.back)), words: ({ near }) => { const one = near().find((each) => !each.back); return one?.may ? `${theCountry(one.country)} would back you if you ask: its people settle your colonies, or its factories make what you build cheaper.` : `Countries send you people or factories once your grip there is ${BACKS_AT}.${one ? ` You are nearest to it in ${withThe(one.country)}, with ${one.say}.` : ""}`; }, go: ({ near }) => ({ page: "countries", pick: near().find((each) => !each.back)?.country || "" }) },
   { key: "mars", line: "people", place: "mars", takes: people("mars"), why: "People can live on Mars then.", done: settled("mars"), words: ({ world, date, holds }) => `Build a base on Mars: the best soil there is, and it can be made green. ${price(holds, priceOf.base(world, "mars", 2, date))}`, go: { place: "mars" } },
   { key: "ships", line: "ships", place: "orbit", takes: () => ["Orbital Dock"], why: "You can build ships of your own then, and trade between the worlds.", done: ({ world }) => fleetsOf(world).length > 0 || ageOf(world).yards.length > 0, words: () => "Build a Freighter, and give it a trade to run.", go: { page: "fleets" } },
   { key: "fuel", line: "ships", place: "jupiter", takes: () => ["Fusion Engine"], why: "Fuel and power both do half as much again, and every world is weeks away.", go: { place: "jupiter" } },
@@ -100,7 +105,7 @@ const stepRow = (all, step) => {
 
 // The rows to show, the first the most pressing: no more than `most`, and always one step further out among them.
 export const nextUp = (world, player, date, most = DIALS.rows) => {
-  const holds = fortuneOf(world, player), all = { world, player, date, holds: Number.isFinite(holds) && holds !== null ? Math.max(0, holds) : Infinity, homes: bySize(world, date) }, rows = [], had = new Set();
+  let backers = null; const holds = fortuneOf(world, player), all = { world, player, date, holds: Number.isFinite(holds) && holds !== null ? Math.max(0, holds) : Infinity, homes: bySize(world, date), near: () => (backers ??= backersAmong(world, { date, player })) }, rows = [], had = new Set();
   for (const trouble of all.homes.length || Object.keys(ageOf(world).worlds).length ? TROUBLES : []) for (const { bad: _bad, ...row } of trouble(all)) if (rows.length < most - 1) rows.push(row);
   for (const step of STEPS) { if (rows.length >= most) break; if (step.key === "region" && rows.some(({ key }) => key.startsWith("star"))) break; const row = stepRow(all, step); if (row && !had.has(row.go.pick || row.key)) { had.add(row.go.pick || row.key); rows.push(row); } }
   return rows;

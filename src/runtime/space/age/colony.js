@@ -17,6 +17,7 @@ import { clean, normalizeSpace } from "../atWork.js";
 import { placeSaid } from "../places.js";
 import { knows, lift, makes, pay, priceOf, two, VISITORS, VISITORS_FAR, waysTo, WORKS } from "../program.js";
 import { canCarry, readyToCarry, withCarried, seedsOf } from "./carry.js";
+import { backedPrice } from "./backing.js";
 import { DISTRICT_KEYS, DISTRICTS, districtOf } from "./districts.js";
 import { PEOPLE_DIALS } from "./dials.js";
 import { asksFor, billOf, bornIn, coverAt, districtMetal, flowOf, heldBy, lacksMost, lineStage, metalFor, movesOn, starAt, withMetal } from "./economy.js";
@@ -104,7 +105,7 @@ export const metalOfDistrict = (world, colony, date) => metalFor(world, starAt(c
 export const priceOfDistrict = (world, colony, what, date) => two(bareOf(world, colony, what, date) + metalOfDistrict(world, colony, date).price);
 const bareOf = (world, colony, what, date) => {
   const stage = stageOf(colony.people), gifts = giftsAt(world, colony.place, date), mines = doesOf(colony, "mine", date);
-  return (PRICE[what] * stage.price * makes(world) * (knows(world, "Moon Mines", date) ? 2 / 3 : 1) * gifts.build) / (1 + 0.15 * mines) + (stage.key === "camp" ? lift(world, colony.place, 1, date) : 0);
+  return (PRICE[what] * stage.price * makes(world) * (knows(world, "Moon Mines", date) ? 2 / 3 : 1) * backedPrice(world, date) * gifts.build) / (1 + 0.15 * mines) + (stage.key === "camp" ? lift(world, colony.place, 1, date) : 0);
 };
 // The day one begun on a day is ready. A camp's comes from the Earth, on the next ship; from an outpost on it is made there. With a Builder at that world
 // it takes half as long.
