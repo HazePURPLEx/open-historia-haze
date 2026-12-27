@@ -34,11 +34,11 @@ export const choicesWaiting = (world, { date = "" } = {}) => {
   return [...open.map((one) => ({ id: one.id, what: choiceSaid(one) })), ...done.filter(lately).map((one) => ({ id: one.id, what: "Decided this month" }))];
 };
 
-// The one day of each month on which news comes down from where people of his live, and on which he may be asked something: any from the 3rd to the
-// 26th, always the same for a month.
+// The one day of each month on which news comes down from where people of his live, and on which he may be asked something: the fourteenth, so that no
+// month of his is without it (what a country asks comes on the twelfth, programmes.js).
 const hash = (text) => { let sum = 2166136261; for (const letter of text) sum = Math.imul(sum ^ letter.codePointAt(0), 16777619); return (sum ^ (sum >>> 13)) >>> 0; };
 export const pickOf = (text, many) => hash(text) % many;
-const inMonth = (month) => `${month}-${String(3 + pickOf(`news ${month}`, 24)).padStart(2, "0")}`;
+const inMonth = (month) => `${month}-14`;
 const after = (month) => { const [year, one] = month.split("-").map(Number); return `${String(one === 12 ? year + 1 : year).padStart(4, "0")}-${String((one % 12) + 1).padStart(2, "0")}`; };
 export const isNewsDay = (day) => inMonth(day.slice(0, 7)) === day;
 export const nextNewsDay = (from) => { const month = from.slice(0, 7), on = inMonth(month); return on > from ? on : inMonth(after(month)); };
