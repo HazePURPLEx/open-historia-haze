@@ -13,7 +13,7 @@ import { ageOn } from "../../ages.js";
 import { fortuneOf } from "../../character.js";
 import { normalizeCircle } from "../../circle.js";
 import { addGameDays, diffGameDays } from "../../gameDates.js";
-import { placeName, placeSaid } from "../places.js";
+import { groundName, placeName, placeSaid } from "../places.js";
 import { pay } from "../program.js";
 import { flying } from "./aloft.js";
 import { chooses, colonyBy, leftOf, mostFor, priceOfDistrict, withColony, withCostSpent } from "./colony.js";
@@ -108,12 +108,12 @@ const spreadTo = (world, player, place, date) => {
   const who = by?.ai ? "Your AI" : by?.name || "Your people";
   if (starOf(place)) {
     const paid = pay(world, player, one.cost, `${one.from.name}: on to ${landSaid(one.land)}`, date); if (paid.problem) return { world, problem: paid.problem };
-    const row = { on: date, what: "spread", id: one.from.id, place, says: `${who} took ${one.from.name} on to ${landSaid(one.land)}, on ${placeSaid(place)}: more room, and more of all it makes` };
+    const row = { on: date, what: "spread", id: one.from.id, place, says: `${who} took ${one.from.name} on to ${landSaid(one.land)}, on ${groundName(place)}: more room, and more of all it makes` };
     return { world: withAge(paid.world, (age) => ({ colonies: age.colonies.map((each) => (each.id === one.from.id ? { ...each, lands: [...(each.lands || []), { id: one.land.id, on: date }] } : each)), ...told(age, row) })), happened: [row], cost: one.cost };
   }
-  const name = ageOf(world).colonies.some((each) => each.name === one.land.name) ? `${one.land.name}, ${placeName(place)}` : one.land.name, paid = pay(world, player, one.cost, `${name}: a new colony on ${placeSaid(place)}`, date); if (paid.problem) return { world, problem: paid.problem };
+  const name = ageOf(world).colonies.some((each) => each.name === one.land.name) ? `${one.land.name}, ${placeName(place)}` : one.land.name, paid = pay(world, player, one.cost, `${name}: a new colony on ${groundName(place)}`, date); if (paid.problem) return { world, problem: paid.problem };
   const left = withAge(paid.world, ({ colonies }) => ({ colonies: colonies.map((each) => (each.id === one.from.id ? { ...each, people: each.people - one.go } : each)) })), made = withColony(left, { name, place, land: one.land.id, spot: { lng: one.land.lng, lat: one.land.lat }, good: one.land.good, people: one.go, exact: true }, date);
-  const row = { on: date, what: "colony", id: made.id, place, says: `${who} began a colony on ${placeSaid(place)}: ${name}` };
+  const row = { on: date, what: "colony", id: made.id, place, says: `${who} began a colony on ${groundName(place)}: ${name}` };
   return { world: withAge(made.world, (age) => told(age, row)), happened: [row], cost: one.cost };
 };
 

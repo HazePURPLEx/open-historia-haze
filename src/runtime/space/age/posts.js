@@ -3,7 +3,7 @@
 // where nothing big did, the news of the month. Written by the game from the record and never by the AI, asked for by no request, and marked `space` so that
 // nothing the AI is sent about Rostra has them in it (socialFeed.js spokenPosts). Pure.
 import { normalizeSpace } from "../atWork.js";
-import { placeName, placeSaid } from "../places.js";
+import { groundName, placeName, placeSaid } from "../places.js";
 import { newestPostNumber, withSkipPosts } from "../../socialFeed.js";
 import { fleetsOf } from "./aloft.js";
 import { homesOf } from "./news.js";
@@ -23,11 +23,11 @@ const STAGE = Object.freeze({
   town: (one) => `${one.name} is a town today, with ${count(one.people)} people and one very long queue for bread.`,
   city: (one) => `${one.name} is a city. ${count(one.people)} people live where there was nothing but ground.`,
   world: (one) => `Ten million people. Some of us have never met anybody from the Earth.`,
-  homeworld: (one) => `A billion people call ${placeSaid(one.place)} home. ${one.name} remembers when it was a handful.`,
+  homeworld: (one) => `A billion people call ${groundName(one.place)} home. ${one.name} remembers when it was a handful.`,
 });
 // Who says it, and what: { author, role, text }, or null for what nobody up there would post.
 const saying = (world, row, homes) => {
-  const home = homes.find(({ id }) => id === row.id), at = (one) => (one.place === "orbit" ? "in orbit" : `on ${placeSaid(one.place)}`), own = (one, text) => ({ author: one.name, role: one.base ? `Base ${at(one)}` : `${stageOf(one.people).name} ${at(one)}, ${count(one.people)} people`, text });
+  const home = homes.find(({ id }) => id === row.id), at = (one) => (one.place === "orbit" ? "in orbit" : `on ${groundName(one.place)}`), own = (one, text) => ({ author: one.name, role: one.base ? `Base ${at(one)}` : `${stageOf(one.people).name} ${at(one)}, ${count(one.people)} people`, text });
   if (row.what === "world") { const there = homes.filter(({ place }) => place === row.id).sort((a, b) => b.people - a.people)[0]; return there && WORLD[row.stage] ? own(there, WORLD[row.stage](row.id)) : null; }
   if (home && row.what === "stage") return STAGE[row.stage] ? own(home, STAGE[row.stage](home)) : null;
   if (home && row.what === "colony") return own(home, `${home.name} is a colony from today. There is a lot of ground here, and we mean to build on it.`);

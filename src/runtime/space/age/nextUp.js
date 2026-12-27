@@ -25,6 +25,7 @@ import { feelsForgotten, postName } from "./governors.js";
 import { portOf } from "./port.js";
 import { galaxySum, REGION_COUNT } from "./galaxy.js";
 import { BAR_TECHS, barsOf, canGreen, stageOfWorld, takesOf, worldTech } from "./green.js";
+import { himOn } from "./him.js";
 import { LINES, richOf } from "./lines.js";
 import { goodSaid, piratesOn, starSaid } from "./pirates.js";
 import { ageOf } from "./record.js";
@@ -33,6 +34,9 @@ import { coloniesOf, STAGES, stageOf } from "./standing.js";
 import { factionName } from "./factions.js";
 import { factionsOf, leftWith } from "./theirs.js";
 import { starNamed, starOf } from "./stars.js";
+import { engineNeeds } from "./starMap.js";
+import { vaultKeyOf, vaultOf } from "./vault.js";
+import { worldOf } from "./whereHe.js";
 import { ageTechs, costOf, daysLeft, standsStill, treeOf, wayTo } from "./tree.js";
 
 const count = (value) => Math.round(value).toLocaleString("en-GB");
@@ -97,6 +101,8 @@ const ripe = (world, date, homes) => !holderOfPost(world, starPost("sun")) && ne
 const settled = (place) => ({ world, date }) => anywhere(world, date).includes(place) || normalizeSpace(world?.hisSpace).bases.some((one) => one.place === place && !one.closed);
 // The first of his worlds nobody governs, but for one he is being asked about already.
 const lacking = (world, homes) => homes.find((one) => !governorAt(world, one.place) && !(ageOf(world).choices?.open || []).some(({ kind, about }) => kind === "runner" && about === one.place));
+// The world he is on himself, or on his way to; "" on the Earth.
+const placeOfHis = (world, date) => { const him = himOn(world, date); return him && him.state !== "coming" ? worldOf(world, him.at, date) : ""; };
 const price = (holds, asks) => (holds < asks ? `It costs ${money(asks)}, and you have ${money(holds)}.` : `It costs ${money(asks)}.`);
 const people = (place) => ({ world }) => ["Life Support", ...(place === "moon" ? [] : ["Living off the Land"])].filter((name) => needsFor(world, place, { people: true, stay: true }).includes(name));
 export const STEPS = Object.freeze([
@@ -107,6 +113,7 @@ export const STEPS = Object.freeze([
   { key: "reuse", line: "ships", place: "orbit", takes: () => ["Reusable Rockets"], why: "Every launch costs a quarter of what it does now." },
   { key: "moon", line: "building", place: "moon", takes: people("moon"), why: "People can live on the Moon then.", done: ({ world, date }) => settled("moon")({ world, date }) || coloniesOf(world, date).length > 0, words: ({ world, date, holds }) => `Build a base on the Moon: it is three days away, and rich in metal. ${price(holds, priceOf.base(world, "moon", 6, date))}`, go: { place: "moon" } },
   { key: "colony", line: "people", place: "moon", takes: () => ["Domes"], why: "A base can be a colony then, and grow into a town.", done: ({ world, date }) => coloniesOf(world, date).length > 0, words: () => "Build a district at a base of yours, and it is a colony.", go: ({ world, date }) => { const base = normalizeSpace(world.hisSpace).bases.find((one) => one.place !== "orbit" && !one.closed && one.since <= date); return base ? { colony: base.id } : { place: "moon" }; } },
+  { key: "vault", line: "energy", place: "moon", done: ({ world, date }) => !vaultKeyOf(world) || Boolean(vaultOf(world).opened) || placeOfHis(world, date) === vaultOf(world).place, words: ({ world }) => `You have the ${vaultOf(world).key}. Go to ${placeSaid(vaultOf(world).place)} yourself, and the Vault opens.${fleetsOf(world).length ? "" : " You need a ship of your own for it."}`, go: ({ world }) => ({ place: vaultOf(world).place }) },
   { key: "governor", line: "people", place: "", done: ({ world, homes }) => !lacking(world, homes), words: ({ world, homes }) => `Choose who governs ${placeSaid(lacking(world, homes).place)}: they can build it for you, as much or as little as you like.`, go: ({ world, homes }) => ({ place: lacking(world, homes).place }) },
   // (Who would back him and hasn't been asked; with nobody who would and nobody who does, the one he is nearest to.)
   { key: "backer", line: "people", place: "", done: ({ homes, near }) => !homes.length || (near().some((one) => one.back) && !near().some((one) => one.may && !one.back)), words: (all) => FOR_EARTH.political(all).words, go: ({ near }) => ({ page: "countries", pick: near().find((each) => !each.back)?.country || "" }) },
@@ -115,11 +122,11 @@ export const STEPS = Object.freeze([
   { key: "port", line: "ships", place: "orbit", done: ({ world }) => Boolean(portOf(world)), words: (all) => FOR_EARTH.atlas(all).words, go: (all) => FOR_EARTH.atlas(all).go },
   { key: "fuel", line: "ships", place: "jupiter", takes: () => ["Fusion Engine"], why: "Fuel and power both do half as much again, and every world is weeks away.", go: { place: "jupiter" } },
   { key: "green", line: "people", place: "mars", takes: ({ world }) => [...BAR_TECHS, worldTech("mars")].filter((name) => name && !knows(world, name)), why: "Mars can turn green then: twice the food and the room, for good.", done: ({ world, date }) => stageOfWorld(barsOf(world, "mars", date)).key !== "dead" || fleetsOf(world).some((one) => one.order?.do === "green"), words: () => "Make Mars green: build Air works there, and send Builders.", go: { place: "mars" } },
-  { key: "star", line: "energy", place: "", takes: () => ["Antimatter Engine", "Ark Ships"], why: "Your people can settle another star then.", done: ({ world, date }) => coloniesOf(world, date).some((one) => starOf(one.place)), words: () => "Send an Ark to a world of another star. Choose a star by what it is rich in.", go: { level: 3 } },
+  { key: "star", line: "energy", place: "", takes: ({ world, date }) => [engineNeeds(world, date), "Ark Ships"].filter(Boolean), why: "Your people can settle another star then.", done: ({ world, date }) => coloniesOf(world, date).some((one) => starOf(one.place)), words: () => "Send an Ark to a world of another star. Choose a star by what it is rich in.", go: { level: 3 } },
   { key: "size", line: "building", place: "", done: ({ homes }) => !homes.length || stageOf(homes[0].people) === STAGES.at(-1), words: ({ homes: [one] }) => { const next = STAGES[STAGES.indexOf(stageOf(one.people)) + 1]; return `${one.name} has ${count(one.people)} people. At ${count(next.people)} it becomes ${next.key === "outpost" ? "an" : "a"} ${next.name.toLowerCase()}: give it homes, farms and Power.`; }, go: ({ homes: [one] }) => ({ colony: one.id }) },
   { key: "promote", line: "people", place: "", done: ({ world, date, homes }) => !ripe(world, date, homes), words: () => "Promote a governor to all the Sun's worlds: one switch and one limit for all of them.", go: { star: "sun" } },
   { key: "venus", line: "people", place: "venus", takes: ({ world }) => [...BAR_TECHS, worldTech("venus")].filter((name) => name && !knows(world, name)), why: "Venus can turn green then, as Mars does.", done: ({ world }) => Boolean(ageOf(world).worlds.venus?.bars), words: () => "Make Venus green as well: send Builders there.", go: { place: "venus" } },
-  { key: "region", line: "energy", place: "", takes: () => ["Warp One"], why: "The galaxy opens then, a region at a time.", words: ({ world }) => { const { begun } = galaxySum(world); return begun ? `Open the next region of the galaxy: you have ${count(begun)} of ${REGION_COUNT}.` : "Open a region of the galaxy."; }, done: ({ world }) => galaxySum(world).begun >= REGION_COUNT, go: { level: 4 } },
+  { key: "region", line: "energy", place: "", takes: () => ["The Far Door"], why: "You can open a door to any region of the galaxy then.", words: ({ world }) => { const { begun } = galaxySum(world); return begun ? `Open the next region of the galaxy: you have ${count(begun)} of ${REGION_COUNT}.` : "Open a region of the galaxy."; }, done: ({ world }) => galaxySum(world).begun >= REGION_COUNT, go: { level: 4 } },
 ].map(Object.freeze));
 
 // What he does about a find: research it, wait for it, or why it stands still. `goes`: whether something is under way for it.
@@ -139,6 +146,6 @@ const stepRow = (all, step) => {
 export const nextUp = (world, player, date, most = DIALS.rows) => {
   let backers = null; const holds = fortuneOf(world, player), all = { world, player, date, holds: Number.isFinite(holds) && holds !== null ? Math.max(0, holds) : Infinity, homes: bySize(world, date), near: () => (backers ??= backersAmong(world, { date, player })) }, rows = [], had = new Set();
   for (const trouble of all.homes.length || Object.keys(ageOf(world).worlds).length ? TROUBLES : []) for (const { bad: _bad, ...row } of trouble(all)) if (rows.length < most - 1) rows.push(row);
-  for (const step of STEPS) { if (rows.length >= most) break; if (step.key === "region" && rows.some(({ key }) => key.startsWith("star"))) break; const row = stepRow(all, step); if (row && !had.has(row.go.pick || row.key)) { had.add(row.go.pick || row.key); rows.push(row); } }
+  for (const step of STEPS) { if (rows.length >= most) break; if (step.key === "region" && !all.homes.some(({ place }) => starOf(place))) break; const row = stepRow(all, step); if (row && !had.has(row.go.pick || row.key)) { had.add(row.go.pick || row.key); rows.push(row); } }
   return rows;
 };
