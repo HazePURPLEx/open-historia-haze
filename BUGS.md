@@ -1321,6 +1321,7 @@ Most serious first. **P0** loses or corrupts a save. **P1** a player will hit it
 - An Action that keeps a leader abroad in office, with his real AI: whether it writes the `leads` line the game needs (`docs/integration/leaders-abroad/`). With a pretend AI it works.
 - **State:** not known to be wrong. Listed by Claude C, 25 Dec, for a tester.
 - **Claude L, 25 Dec 17:10.** A photo on Rostra: **yes**, a picture put on Imogen's page showed on her post, and in the list on the map. The Action with his real AI: **can't be tried by us**, no real AI calls. The look in a scene and the private line face to face are on the scene screen, which I leave alone: **not tried**, for him when he plays.
+- **Tried,** 27 Dec: a saved look does show in a scene. The small picture on her page stays her letters: only his own saved face is used for one (`personPhotos.js`). Open for that part.
 
 ### B-142 · P3 · Nightwear and swimwear, what is left
 
@@ -2220,4 +2221,24 @@ No reading of his words (house rule). Two ways that need none: where the answer 
 
 ### B-529 · P3 · Dark slivers in loose trousers and hems in the lighter clothes
 - **How:** the light version of the clothes, for weak computers: loose pyjama trousers and hems show thin dark slivers. Told by the loose clothes thread; not looked at by me.
+- **State:** open. Claude F, 27 Dec.
+
+### B-530 · P2 · Long loose waves bend in a step at the shoulder
+- **How:** "Long loose waves" over any top: the front locks fold over the shoulder in a hard, blocky step. Played in the built game, `try/editor` `3b96c3715`, by a helper; seen again by me on `bc5da1e2a`, usual and heavy.
+- **State:** open. Claude F, 27 Dec.
+
+### B-531 · P2 · What is under the pencil skirt shows through its front
+- **How:** Shirt tucked into the pencil skirt, heavy, standing: its shape stands out in the cloth. Played in the built game, `try/editor` `3b96c3715`, by a helper; seen again by me on `bc5da1e2a`.
+- **State:** open. Claude F, 27 Dec.
+
+### B-532 · P2 · On a heavy body: jacket through the shirt's collar, underwear above a neckline
+- **How:** Shirt with sleeves rolled under the long coat or blazer: two black points by the top button. Blouse, summer, long and cocktail dress: a dark edge above the neckline. Also small: a dark line under the far knee and a ragged rolled cuff, sitting. Played in the built game, `try/editor` `3b96c3715`, by a helper. I couldn't get the first two to show on `bc5da1e2a` on a heavy body of the maker's own, so they may need her shape.
+- **State:** open. Claude F, 27 Dec.
+
+### B-533 · P2 · Patterns on the skin stop at the neck with a ready-made head
+- **How:** Hazel's head, then Freckles or Scales: chest and shoulders have it, the face doesn't. Played in the built game, `try/editor` `3b96c3715`, by a helper.
+- **State:** open. Claude F, 27 Dec.
+
+### B-534 · P3 · Small things in the scene editor
+- **How:** "Surprise me" takes the camera off the face each time; at 1366x768 the top of the head is cut off in Clothes and People; an unfinished scene has an empty picture; the camera can go inside the furniture. Played in the built game, `try/editor` `3b96c3715`, by a helper.
 - **State:** open. Claude F, 27 Dec.
