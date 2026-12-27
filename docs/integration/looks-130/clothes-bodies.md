@@ -8,7 +8,7 @@ Branch `claude/project-thread-kl3xso`. After: [the small faults of the clothes](
 
 Clothes follow heavy, full, very muscular and very thin people properly now. A skirt or a T-shirt hangs straight down from a belly instead of going in again under it, shorts are whole when somebody sits, belts lie on the cloth, and the black crop top no longer shows above a neckline.
 
-Line for the update notice:
+Line in the update notice (added to the newest entry):
 
 - Clothes fit fuller bodies better: skirts, dresses and loose tops hang straight down from a belly, shorts stay whole when somebody sits, and belts, lapels and pockets lie on the cloth.
 
