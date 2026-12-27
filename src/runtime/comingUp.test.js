@@ -99,9 +99,11 @@ test("somebody he has never met is offered as nobody he knows, and his own birth
   const w = {
     character: { born: "1996-01-15" },
     schedule: { plans: [plan("p-1", "Tess Rowan"), plan("p-2", "Maya Osei")] },
-    circle: { people: [{ name: "Tess Rowan", group: "people", title: "Editor", born: "1980-01-12" }, { name: "Maya Osei", group: "people", met: "at the boxing club", born: "1990-01-13" }] },
+    circle: { people: [{ name: "Tess Rowan", group: "people", title: "Editor", born: "1980-01-12" }, { name: "Maya Osei", group: "people", met: "at the boxing club", standing: "warm", born: "1990-01-13" }] },
   };
   assert.deepEqual(birthdaysAhead(w.circle, today).map((row) => row.name), ["Maya Osei"]);
+  // Met and no more: he hasn't learned when she was born (circle.js knowsAge).
+  assert.deepEqual(birthdaysAhead({ people: [{ ...w.circle.people[1], standing: "" }] }, today), []);
   assert.deepEqual(w.circle.people.map((person) => noNumberOf(w, person)), [true, false]);
   const offered = Object.fromEntries(planSuggestions(w).map(({ group, plans }) => [group, plans.map((one) => one.what)]));
   assert.deepEqual([offered.People, offered["Haven't met"]], [["See Maya Osei"], ["Meet Tess Rowan"]]);

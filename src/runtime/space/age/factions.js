@@ -33,8 +33,9 @@ import { ageOf, newAgeId, told, withAge, withAgeOn } from "./record.js";
 import { STAGES } from "./standing.js";
 import { regionOfStar, starOf } from "./stars.js";
 import { TREE } from "./techs.js";
-import { bringsNow, factionBy, factionsIn, factionsOf, factionAt, onStrike, shareOfAll, tidyFaction, WANTS } from "./theirs.js";
+import { bringsNow, factionBy, factionsIn, factionsOf, factionAt, onStrike, PEOPLE_KINDS, shareOfAll, tidyFaction, WANTS } from "./theirs.js";
 import { choicesOf, withChoices } from "./waits.js";
+import { hearsHim } from "./workDone.js";
 import { heIsOn } from "./whereHe.js";
 
 export { factionBy, factionsOf, factionAt, leftWith, WANTS } from "./theirs.js";
@@ -265,12 +266,14 @@ const month = (world, day) => {
     const towards = headsFor(next, factionBy(next, id), day), here = isThere(next, factionBy(next, id), day);
     next = put(next, id, (one) => ({ mood: one.mood < towards ? Math.min(towards, one.mood + DIAL.step) : Math.max(towards, one.mood - DIAL.step), no: one.no.filter(({ on }) => within(on, day, DIAL.forgets)), ...(here ? { saw: day } : {}) }));
     const one = factionBy(next, id), name = factionName(next, one), old = since(one.since, day); if (one.left) continue;
+    // (All of them in reach of the Voice: they neither stop work nor speak of leaving, works.js.)
+    const hears = PEOPLE_KINDS.has(one.kind) && one.of.every((key) => hearsHim(next, key, day));
     if (one.kind === "governor" && !one.goes && !one.has.includes("go") && one.mood >= DIAL.governor.ends && loyalTo(next, one) >= DIAL.governor.ends) { next = closed(withAge(next, (age) => ({ factions: list(age.factions).filter((raw) => raw?.id !== id) })), one, day); tell(id, "stayed", `${name} are content, and want nothing of their own any more`); continue; }
-    if (one.mood < DIAL.warns && one.struck && !one.strike && old >= (one.kind === "governor" ? DIAL.governor : DIAL).never && !one.goes && !one.has.includes("go")) {
+    if (one.mood < DIAL.warns && !hears && one.struck && !one.strike && old >= (one.kind === "governor" ? DIAL.governor : DIAL).never && !one.goes && !one.has.includes("go")) {
       const goes = addGameDays(day, DIAL.notice); next = closed(put(next, id, () => ({ goes, wants: "go", on: day })), one, day);
       const now = factionBy(next, id); next = withChoices(next, ({ open }) => ({ open: [...open, asChoice(next, now, "go", day)] })); tell(id, "warned", `${name} say they will leave you on ${dayIn(goes)}, unless you win them round`); continue;
     }
-    if (one.mood < DIAL.strikes && !one.strike && !one.has.includes("go") && old >= DIAL.first && !within(one.struck, day, DIAL.strikeEvery)) { next = put(next, id, () => ({ strike: addGameDays(day, DIAL.strikeDays), struck: day })); tell(id, "strike", `${name} have stopped work for a season`); }
+    if (one.mood < DIAL.strikes && !one.strike && !hears && !one.has.includes("go") && old >= DIAL.first && !within(one.struck, day, DIAL.strikeEvery)) { next = put(next, id, () => ({ strike: addGameDays(day, DIAL.strikeDays), struck: day })); tell(id, "strike", `${name} have stopped work for a season`); }
     if (one.wants || one.goes || factionsOf(next).filter((each) => each.wants && each.wants !== "go").length >= DIAL.open || factionsOf(next).some((each) => each.asked === day)) continue;
     const { key, on } = nextWish(next, one, day) || {}; if (!key || on > day) continue;
     next = put(next, id, () => ({ wants: key, on: day, asked: day, ...(WANTS[one.kind][key].goods ? goodsWanted(next, one, day) : {}) })); const now = factionBy(next, id);
@@ -293,8 +296,10 @@ export const factionPart = Object.freeze({
       const name = factionName(next, one);
       if (one.strike && one.strike <= day) { next = put(next, one.id, () => ({ strike: "" })); tell(one.id, "worked", `${name} are at work again`); }
       if (!one.goes || one.goes > day || one.left || !kept.said.has(`${one.id} ${one.goes}`)) continue;
-      next = closed(put(next, one.id, () => ({ goes: "", wants: "", on: "", ...(one.mood >= DIAL.stays ? {} : { left: day, strike: "" }) })), one, day);
-      if (one.mood >= DIAL.stays) tell(one.id, "stayed", `${name} have thought better of it, and stay with you`); else tell(one.id, "left", `${name} have gone their own way, with what is theirs`);
+      // (Those in reach of the Voice stay, whatever the others do: works.js.)
+      const keeps = one.of.filter((key) => PEOPLE_KINDS.has(one.kind) && hearsHim(next, key, day)), stays = one.mood >= DIAL.stays || keeps.length === one.of.length;
+      next = closed(put(next, one.id, () => ({ goes: "", wants: "", on: "", ...(stays ? {} : { left: day, strike: "", ...(keeps.length ? { of: one.of.filter((key) => !keeps.includes(key)) } : {}) }) })), one, day);
+      if (stays) tell(one.id, "stayed", `${name} have thought better of it, and stay with you`); else tell(one.id, "left", `${name} have gone their own way, with what is theirs`);
     }
     if (isTheirDay(day)) { const done = month(next, day); next = done.world; happened.push(...done.happened); }
     return { world: next, happened };

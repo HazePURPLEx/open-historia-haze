@@ -3,11 +3,13 @@
 import React, { useState } from "react";
 import COUNTRY_NAMES from "../../runtime/generated/countryNames.js";
 import { knows } from "../../runtime/space/program.js";
-import { comes, fromColonies, needsFromSpace, SALES } from "../../runtime/space/age/aloft.js";
+import { comes, needsFromSpace, SALES } from "../../runtime/space/age/aloft.js";
 import { ageOf } from "../../runtime/space/age/record.js";
-import { moreMonth, priceOfStation, saleMonth, STATION_DAYS, withSale, withSaleTo } from "../../runtime/space/age/sales.js";
+import { moreMonth, priceOfStation, STATION_DAYS, withSale, withSaleTo } from "../../runtime/space/age/sales.js";
 import { landsFor, named } from "./OverCountry.jsx";
-import { daySaid, moneySaid } from "./spaceView.js";
+import { saleSaid } from "./saleSaid.jsx";
+import { FromResearch } from "./WorthNow.jsx";
+import { moneySaid } from "./spaceView.js";
 
 const LANDS = [...new Set(Object.values(COUNTRY_NAMES))], KINDS = Object.keys(SALES);
 const capital = (text) => text.slice(0, 1).toUpperCase() + text.slice(1);
@@ -21,14 +23,14 @@ export function SalesCard({ world, player, when, said, sent = "" }) {
   const { date } = when, sells = ageOf(world).sells, [what, setWhat] = useState(SALES[sent] ? sent : ""), [to, setTo] = useState(""), [many, setMany] = useState("1"), [open, setOpen] = useState(""), [all, setAll] = useState(false);
   if (!canSell(world, date)) return null;
   const count = Math.max(1, Math.min(1000, Math.floor(Number(many)) || 1)), sale = { country: to, what, many: count }, tried = what && to ? withSale(world, player, sale, when) : null;
-  const how = (one) => (!one.country ? "Nobody has it now" : one.what === "power" ? (one.on > date ? <>Ready on <span data-no-translate="">{daySaid(one.on)}</span></> : `${moneySaid(saleMonth(world, one, date))} a month`) : comes(world, one.what, date) ? (one.what === "medicine" || fromColonies(world, date).metal ? "From your colonies" : "From your Freighters") : one.what === "medicine" ? "Nothing yet: it takes a laboratory in a colony, and a Freighter that trades with the Earth" : "Nothing yet: no Freighters bring any");
   // (Far on, half the world buys: a few of them stand here, so that what he can sell next is never pages away.)
   const shown = all || sells.length <= SHOWN + 1 ? sells : sells.slice(0, SHOWN);
   return <article data-form={SALES[sent] ? sent : undefined}>
     <small>What countries buy from you</small>
+    <FromResearch of={["sunPower", "needed"]} />
     {!sells.length && <p>A country that runs on what you bring from space needs you, and listens to you for it.</p>}
     {shown.map((one) => { const needs = one.country ? needsFromSpace(world, one.country, date).find((row) => row.what === SALES[one.what].need) : null; return <div key={one.id}>
-      <button type="button" className="oh-win-row" aria-expanded={open === one.id} onClick={() => { said.clear(); setOpen(open === one.id ? "" : one.id); }}><span>{one.country ? <span data-no-translate="">{capital(named(one.country))}</span> : "No country"}</span><em>{one.what === "power" ? (one.many === 1 ? "1 power station" : `${one.many} power stations`) : one.what === "metal" ? "Metal" : "Medicine"}. {how(one)}</em></button>
+      <button type="button" className="oh-win-row" aria-expanded={open === one.id} onClick={() => { said.clear(); setOpen(open === one.id ? "" : one.id); }}><span>{one.country ? <span data-no-translate="">{capital(named(one.country))}</span> : "No country"}</span><em>{one.what === "power" ? (one.many === 1 ? "1 power station" : `${one.many} power stations`) : one.what === "metal" ? "Metal" : "Medicine"}. {saleSaid(world, one, date)}</em></button>
       {open === one.id && <div className="oh-fleet-in">
         {needs && <div className="oh-space-line"><span>Need of you there</span><b>+{needs.worth}</b></div>}
         <Country world={world} label={one.country ? "Sell it to another instead" : "Sell it to"} value="" disabled={said.busy} onPick={(next) => { if (next) void said.write((was) => withSaleTo(was, one.id, next, when), () => setOpen("")); }} />

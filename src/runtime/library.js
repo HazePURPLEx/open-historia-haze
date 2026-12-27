@@ -564,9 +564,10 @@ export const readGameSnapshotsText = async (gameId) => {
   return response.text();
 };
 
-export const writeGameSnapshotsText = async (gameId, snapshotsText) => {
+// `from`: the id the game had where they were captured (server/campaignMove.js).
+export const writeGameSnapshotsText = async (gameId, snapshotsText, { from = "" } = {}) => {
   const response = await fetch(
-    `${GAMES_API_ROOT}/${encodeURIComponent(gameId)}/snapshots`,
+    `${GAMES_API_ROOT}/${encodeURIComponent(gameId)}/snapshots${from ? `?from=${encodeURIComponent(from)}` : ""}`,
     {
       body: snapshotsText,
       headers: { "Content-Type": "application/json" },

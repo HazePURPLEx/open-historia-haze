@@ -102,7 +102,7 @@ const NEW_UPDATES = [
         sections: [
           { heading: "Get about", icon: "map", items: ["Press Space, or keep scrolling out from Political, and you rise off the Earth. Scroll back in to come home.", "Scroll in on a planet, a star or a region to go there, or press a level on the left."] },
           { heading: "Look anywhere, today", icon: "eye", items: ["All of it is open from the first day, down to the ground of other worlds. Getting there is up to you.", "Running a country? You see the same map, with every country's bases on it.", "This update needs a new game."] },
-          { heading: "One card beside it", icon: "book", items: ["The card on the right is about where you are: what you can do there, and the food, metal, fuel and power it makes and needs.", "What you need next tells you what is about to run out, or the next step, what it costs, and takes you there.", "The number on Space takes you straight to what waits for you. Changed your mind? Take it back stands where you gave the order.", "If the map runs slowly it draws a lighter picture by itself. You can choose that in the settings too, under Reduce motion."] },
+          { heading: "One card beside it", icon: "book", items: ["The card on the right is about where you are: what you can do there, and the food, metal, fuel and power it makes and needs.", "What you need next tells you what is about to run out, or the next step, what it costs, and takes you there.", "Before you pay for something far away, it says how long its ship takes and where you would have it sooner.", "The number on Space takes you straight to what waits for you. Changed your mind? Take it back stands where you gave the order.", "If the map runs slowly it draws a lighter picture by itself. You can choose that in the settings too, under Reduce motion."] },
         ],
         button: "Lift off",
       },
@@ -113,7 +113,7 @@ const NEW_UPDATES = [
         lead: "Settle Mars region by region, build a city on it, then bring the rain. The mountains, canyons and lowlands are the real ones.",
         sections: [
           { heading: "Pick your ground", icon: "map", items: ["Mars has 32 regions, and every other solid world has places to come down. Each is good for something: ice, metal, sun or flat land.", "Several colonies fit on one world."] },
-          { heading: "Build it up", icon: "gear", items: ["A base becomes a town, then a city, then a world. Choose what stands where on its own ground in 3D.", "Or give the world a governor: somebody you know, somebody who lives there, or an AI. Leave it all to them, or have them ask you first.", "Promote the best one to a whole star, and later to a region of the galaxy. They swap a building there is too much of for one your people are short of.", "Signs over a colony show what is being built, a strike, a storm on its way, and who governs."] },
+          { heading: "Build it up", icon: "gear", items: ["Your first people have a camp on the ground from the day they land. A base becomes a town, then a city, then a world. Choose what stands where on its own ground in 3D.", "Or give the world a governor: somebody you know, somebody who lives there, or an AI. Leave it all to them, or have them ask you first. Their card tells you what they built and what is better since.", "Promote the best one to a whole star, and later to a region of the galaxy. They swap a building there is too much of for one your people are short of.", "Signs over a colony show what is being built, a strike, a storm on its way, and who governs."] },
           { heading: "Make it green", icon: "sun", items: ["Bring air, warmth, water and life. The sea fills the lowest ground first, then come grass and forest, and people walk outside.", "It takes your power, metal, fuel and food, and stays green for good."] },
         ],
         button: "Break ground",
@@ -125,7 +125,7 @@ const NEW_UPDATES = [
         lead: "Space has a tree of its own: 85 technologies, from your first rocket to doors across the galaxy, and it never comes to an end.",
         sections: [
           { heading: "Pick where you're going", icon: "map", items: ["Open Space and press Research. Press the one you want, and everything it needs first is taken up by itself.", "The way to it lights up in gold, with the day you'll have it."] },
-          { heading: "As fast as you are", icon: "star", items: ["Your mind, your powers, your AIs and your best laboratory all speed it up.", "One choice sets what you spend on all of it. If you can't pay for a day it waits: nothing is lost and nothing is owed."] },
+          { heading: "As fast as you are", icon: "star", items: ["Your mind, your powers, your AIs and your best laboratory all speed it up.", "One choice sets what you spend on all of it. If you can't pay for a day it waits: nothing is lost and nothing is owed.", "After a skip you see what each find does for you, and one press takes you to it."] },
           { heading: "Better goods", icon: "gear", items: ["Some finds open the next stage of what your worlds live on: titanium after steel, fusion fuel after rocket fuel. Each says so on its card.", "Twenty more are under Places and people. Titan's seas and a dead star want somebody of yours there first.", "Past the end of a line it goes on in steps. Each brings one of two things, and you choose which."] },
         ],
         button: "Open the way",
@@ -138,7 +138,7 @@ const NEW_UPDATES = [
         sections: [
           { heading: "On the Science screen", icon: "gear", items: ["Open Science and press New on Earth. All five lines can work at once, beside everything you have in space.", "Each one moves something you already have, from how fast you heal to what your homes bring in."] },
           { heading: "Stay the age you are", icon: "heart", items: ["Find No More Ageing and you can stop growing older, and give the same to people you know.", "It is only for people who are 21 or older by what is written on their card."] },
-          { heading: "Your maps work for space", icon: "map", items: ["Political, the Atlas and the Net each say at the top what they can do for you in space.", "Build a port on the Atlas and your Freighters land there. Launch from near the equator and it costs less.", "With a satellite of yours up, a break-in on the Net takes half the days.", "Sell a country medicine, metal or power from your colonies. Its hospitals get better or its prices fall, and it comes to need you."] },
+          { heading: "Your maps work for space", icon: "map", items: ["Political, the Atlas and the Net each say at the top what they can do for you in space.", "Build a port on the Atlas and your Freighters land there. Launch from near the equator and it costs less.", "With a satellite of yours up, a break-in on the Net takes half the days.", "Sell a country medicine, metal or power from your colonies. Its hospitals get better or its prices fall, and it comes to need you. Its card in Space says what it buys."] },
         ],
         button: "Get to work",
       },
@@ -161,7 +161,7 @@ const NEW_UPDATES = [
         lead: "Go to any world a ship of yours can reach, or live aboard your flagship, with whoever you like.",
         sections: [
           { heading: "Go yourself", icon: "heart", items: ["Open Space, go to a world and press Go there yourself. Choose who comes and how long you stay.", "Your plans, dates and calls go on up there, and nobody on Earth can arrest you."] },
-          { heading: "Something every month", icon: "book", items: ["Your colonies write home, post on Rostra, and now and then leave something for you to decide.", "About once a year there's a surprise: a storm, a failed harvest, or a find two colonies both want. You hear of a storm a month before.", "The biggest thing in a skip comes first, with a picture. Press it and you are there."] },
+          { heading: "Something every month", icon: "book", items: ["Your colonies write home, post on Rostra, and now and then leave something for you to decide. Tick a box, and you are not asked the same thing again.", "About once a year there's a surprise: a storm, a failed harvest, or a find two colonies both want. You hear of a storm a month before.", "The biggest thing in a skip comes first, with a picture. Press it and you are there."] },
           { heading: "Or stop the Earth", icon: "sun", items: ["Once you're up there, press Stop the Earth on the Timeline or in Space. Then only space moves on: a month, a year or ten years at a press, as often as you like.", "Each planet sends you one report of all that happened there. Press it to go and see. And you are stopped in good time before a colony runs out of food.", "Nothing goes against you on Earth meanwhile. Go home, and one page tells you all you missed: the votes, who leads now, and who was born.", "Not what you wanted? Back to the day you left takes back all of it."] },
         ],
         button: "Pack a bag",
@@ -186,6 +186,7 @@ const NEW_UPDATES = [
         sections: [
           { heading: "The near stars", icon: "eye", items: ["Send a ship and be the first to know what its worlds are like. Send an Ark and its people found a colony there.", "With Star Gates, whole fleets step through on the day they leave."] },
           { heading: "Region by region", icon: "map", items: ["Your first colony round another star begins to fill its region. Open the next from a colony of yours, or by a door.", "Five great places each have a prize for getting there. To hold it all is the work of many centuries."] },
+          { heading: "Twelve great works", icon: "star", items: ["A ring round a star, a lighthouse no pirate dares come near, a library that finishes your research. There is only ever one of each, and you choose where it stands.", "They take years to build. You see each one on the galaxy and beside its star.", "A governor can build them for you, if you say so."] },
           { heading: "Say it and it's done", icon: "phone", items: ["Once the galaxy is open to you, your Advisor has a second chat for it. Say what you want done up there, in your own words."] },
         ],
         button: "Take all of it",
@@ -381,6 +382,65 @@ const NEW_UPDATES = [
       ],
     }],
   },
+  // One who leads a country founds its bodies of state (docs/integration/ai-text/README.md).
+  {
+    id: "2026-12-your-government",
+    kind: "minor",
+    date: "2026-12-27",
+    banners: [{
+      title: "Your government",
+      items: [
+        "Lead a country and its government is yours: found a council, courts or a treasury, by asking the Advisor, with an Action, or on the Power screen under The country.",
+        "Out of office you can still read what each body did. It waits as it was until you lead that country again.",
+      ],
+    }],
+  },
+  // runtime/warsTold.js, runtime/hisPart.js, server/campaignMove.js (docs/integration/bugs-outside-space/group-7-war-rostra-shared.md)
+  {
+    id: "2026-12-your-army-abroad",
+    kind: "minor",
+    date: "2026-12-27",
+    banners: [{
+      title: "Your army abroad",
+      items: [
+        "A country your army takes has its own button in Power, and Your own army says how much of it you hold.",
+        "An army that can't get anywhere says so, and what to do about it.",
+        "With nobody free to send, you're told who is away and when the next are ready.",
+        "A post on Rostra says how many people it really brought to your business.",
+        "Undo works in a game somebody shared with you, and in one you moved over.",
+      ],
+    }],
+  },
+  // runtime/sceneGate.js markOf, runtime/marks.js (docs/integration/ages-and-marks/report.md)
+  {
+    id: "2026-12-adult-child-ageless",
+    kind: "minor",
+    date: "2026-12-27",
+    banners: [{
+      title: "Adult, Child or Ageless",
+      items: [
+        "Everybody's page says Adult, Child or Ageless, so you no longer have to find out dates of birth.",
+        "JAX is Ageless: nobody asks how old he is any more.",
+        "Get to know somebody and you learn their real age and birthday.",
+      ],
+    }],
+  },
+  // runtime/character.js businessOwner (docs/integration/bugs-outside-space/group-6-firms-children-emperor.md)
+  {
+    id: "2026-12-the-emperors-firms",
+    kind: "minor",
+    date: "2026-12-27",
+    banners: [{
+      title: "The Emperor's own firms",
+      items: [
+        "Buy a firm or start a business as The Emperor and his bank pays, and it's his. If he's short, you can pay with your own money instead.",
+        "What a business spends on new locations has a line of its own, so you can see how it's really doing.",
+        "A business that's full is no longer called shrinking.",
+        "You can change your baby's name in the first year.",
+        "After a long skip, your Fortune says since when it went up or down.",
+      ],
+    }],
+  },
   // runtime/mapReadiness.js, settledRows.js, server/restorePoints.js (docs/integration/speed/whole-game.md).
   {
     id: "2026-12-faster-game",
@@ -551,17 +611,21 @@ const NEW_UPDATES = [
         "Scenes you saved can be opened from People, under Make a scene.",
         "Hugs, sitting with a knee up on the sofa and kneeling down in front of it look right.",
         "A night that ends at a kiss ends on the two of you, not on an empty bed.",
-        "Half-up hair falls softly in front of the shoulder.",
+        "Box braids hang as separate braids, in front of the shoulders and behind them.",
+        "Half-up hair and long waves fall smoothly over the collarbone.",
+        "No more thin dark lines along the folds of long trousers.",
+        "Skirts, coats and trousers lie on the seat when somebody sits, instead of sinking into it.",
         "Trousers sit properly on heavier people, a tucked-in shirt stays tucked in, and jeans, the mini skirt and leggings are more finely made.",
         "Poses fit the new bodies: a kiss on the hand, an arm round somebody, a hand under the chin, a head on a shoulder, and sitting close on the sofa. Hands that hang stay clear of the thighs.",
         "No more white specks on hands in close-ups.",
         "In the scene editor, Face has a button of its own beside Body: the heads at the top, then mixing, then the eyes, brows, nose, mouth, cheeks and jaw, all on one page. Press somebody's head and Change the face takes you there too.",
-        "The first whole heads for a man: Callum, 35, Marcus, 30, Arjun, 40, Mateo, 28, Kenji, 30, and Walter, in his sixties, with a short grey beard. They are in the look editor, under Face.",
+        "The first whole heads for a man: Owen, 25, with light stubble, Callum, 35, Marcus, 30, Arjun, 40, Mateo, 28, Kenji, 30, and Walter, in his sixties, with a short grey beard. They are in the look editor, under Face.",
         "Men can have a beard on every whole head: stubble, a short one or a full one, with the Beard slider under Hair and skin or from Body and looks. It has the colour of their hair, thins out softly on the cheek, runs into the sideburns, and goes along when they talk and smile. Walter keeps his own.",
         "Men no longer all look related: noses, jaws, brows, eyes, hair, skin and the build of the face differ from one to the next, and a very thick neck has no edge under the jaw.",
         "A Brows slider beside the eyes on every whole head: as they were made, or the colour of the hair.",
         "Necklaces lie on the neck all the way round, and a cross, a locket or a pendant hangs over the top instead of going under it.",
         "The small pictures of hair, clothes, hats and jewellery in the scene editor show the new heads and bodies.",
+        "Seraphina has a face of her own.",
         "Twenty-six more for a woman. Astrid, Clara, Daria, Emma, Freya, Hanna, Jade, Nora, Sienna, Tessa and Vera are white, and so are Rowan, with ginger brows and freckles, and Vivian, in her fifties.",
         "Mina, Mali and Naomi are East or South-East Asian, Anika and Leila South Asian, Dalia and Yasmin Middle Eastern, Miriam Jewish, Elena and Camila Latina, and Imani, Nia and Estelle Black. Naomi and Estelle are about 50.",
         "All of them have a shaved head and wear every hairstyle.",

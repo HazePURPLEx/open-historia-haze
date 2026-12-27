@@ -3,7 +3,6 @@
 import React, { useState } from "react";
 import { baseOn, normalizeSpace, satellitesOn, storySpace } from "../../runtime/space/atWork.js";
 import { groundName, JOBS, placeSaid } from "../../runtime/space/places.js";
-import { askSaid, asksOf } from "../../runtime/space/age/programmes.js";
 import { fleetsOf } from "../../runtime/space/age/fleets.js";
 import { starPost } from "../../runtime/space/age/governed.js";
 import { gateOn } from "../../runtime/space/age/starMap.js";
@@ -13,7 +12,7 @@ import { coloniesOf } from "../../runtime/space/age/standing.js";
 import { ageTechs, costFor, daysLeft, standsStill, withResearch } from "../../runtime/space/age/tree.js";
 import { craftOn, happened, knows, monthOn, saidOf, withHomeward } from "../../runtime/space/program.js";
 import { leftWith } from "../../runtime/space/age/theirs.js";
-import { Choices } from "./Choices.jsx";
+import { Choices, StandingAnswers } from "./Choices.jsx";
 import { peopleSaid } from "./colonySaid.js";
 import { FleetsRow } from "./Fleets.jsx";
 import { WhereYouAre } from "./Him.jsx";
@@ -21,7 +20,8 @@ import { Governor, whoGoes } from "./Governor.jsx";
 import { Lines } from "./Lines.jsx";
 import { NextUp } from "./NextUp.jsx";
 import { EarthStopped } from "./SpaceTime.jsx";
-import { Roads } from "./Roads.jsx";
+import { Roads, Storm } from "./Roads.jsx";
+import { WorksHere } from "./works/Works.jsx";
 import { SalesCard } from "./Sales.jsx";
 import { roadOn } from "../../runtime/space/age/roads.js";
 import { Gate } from "./stars/Gate.jsx";
@@ -30,23 +30,26 @@ import { daySaid, moneySaid, onTheWay, spanSaid, waySaid } from "./spaceView.js"
 // (A rocket hired for one trip never has the engines of the tree that only ships have: so beside its day, how soon a fleet of his could be there.)
 export const FleetsFaster = ({ world, place, date, than }) => { const road = than && fleetsOf(world).length ? roadOn(world, "earth", place, date) : null; return road && road.arrives < than ? <p className="oh-space-under">Your fleets are faster: one could be there on <span data-no-translate="">{daySaid(road.arrives)}</span>.</p> : null; };
 
+// (With sixty colonies, who governs them and what he always answers would be far down.)
+const HOMES_FIRST = 8;
 export function OverviewCard({ world, player, when, said, at, go, onTree, onOthers, onFactions }) {
   const { date } = when, { pick } = at, onPick = (id) => go({ pick: id }), space = normalizeSpace(world?.hisSpace), sats = satellitesOn(world, date), many = Object.values(sats).reduce((sum, one) => sum + one, 0) + storySpace(world, player).filter((one) => one.place === "orbit" && !one.station && !space.jobs[one.marker.id || one.marker.name]).length;
   const going = onTheWay(world, date), there = space.craft.filter((one) => one.kind !== "satellites" && craftOn(one, date).state === "there"), colonies = coloniesOf(world, date), bases = space.bases.filter((base) => baseOn(base, date) && !colonies.some((one) => one.base === base.id)), months = monthOn(world, date), made = months.reduce((sum, row) => sum + row.amount, 0), nothing = !many && !going.length && !there.length && !bases.length && !colonies.length && !fleetsOf(world).length;
-  const back = happened(world, "", date).filter((row) => row.what !== "back").concat(ageOf(world).told.filter((row) => row.says && row.on <= date).map((row) => ({ ...row, date: row.on }))).reverse().sort((a, b) => (a.date < b.date ? 1 : a.date > b.date ? -1 : 0)), [all, setAll] = useState(false), asks = asksOf(world);
+  const back = happened(world, "", date).filter((row) => row.what !== "back").concat(ageOf(world).told.filter((row) => row.says && row.on <= date).map((row) => ({ ...row, date: row.on }))).reverse().sort((a, b) => (a.date < b.date ? 1 : a.date > b.date ? -1 : 0)), [all, setAll] = useState(false), [every, setEvery] = useState(false);
   // (Where people of his go hungry, what to do about it comes before all that can wait.)
   const hungry = colonies.some((one) => one.hungry > 0), next = <NextUp {...{ world, player, when, go, onTree }} />;
   return <>
     <WhereYouAre world={world} when={when} said={said} />
     <EarthStopped world={world} date={date} />
+    <Storm world={world} date={date} star="sun" />
     {hungry && next}
-    <Choices {...{ world, player, when, said, onFactions }} onWorld={(place) => go({ place })} />
-    {asks.length > 0 && <article className="oh-lands-first"><small>{asks.length === 1 ? "A country asks you for something" : `${asks.length} countries ask you for something`}</small>{asks.map((one) => <button type="button" className="oh-win-row" key={one.id} onClick={() => onOthers(one.country)}><span>{askSaid(one)}</span><em>Answer</em></button>)}</article>}
+    <Choices {...{ world, player, when, said, onFactions, onOthers }} onWorld={(place) => go({ place })} />
     {!hungry && next}
     {!nothing && <article>
       <small>What you have</small>
       {many > 0 && <button type="button" className="oh-win-row" onClick={() => go({ place: "orbit" })}><span>{many === 1 ? "1 satellite" : `${many} satellites`}</span><em>{Object.entries(sats).filter(([, n]) => n).map(([job, n]) => `${n} ${JOBS[job].label.toLowerCase()}`).join(", ")}</em></button>}
-      {[...colonies].sort((a, b) => b.people - a.people).map((one) => <button type="button" className="oh-win-row" key={one.id} onClick={() => go({ colony: one.id })}><span data-no-translate="">{one.name}</span><em>{leftWith(world, one.id) ? "Rules itself, " : ""}{peopleSaid(one.people)}, on {groundName(one.place)}</em></button>)}
+      {[...colonies].sort((a, b) => b.people - a.people).slice(0, every ? colonies.length : HOMES_FIRST).map((one) => <button type="button" className="oh-win-row" key={one.id} onClick={() => go({ colony: one.id })}><span data-no-translate="">{one.name}</span><em>{leftWith(world, one.id) ? "Rules itself, " : ""}{peopleSaid(one.people)}, on {groundName(one.place)}</em></button>)}
+      {colonies.length > HOMES_FIRST && <button type="button" className="oh-win-quiet" aria-expanded={every} onClick={() => setEvery(!every)}>{every ? "Show only the largest" : `Show all ${colonies.length} colonies`}</button>}
       {bases.map((base) => { const now = baseOn(base, date); return <button type="button" className="oh-win-row" key={base.id} onClick={() => go({ place: base.place })}><span data-no-translate="">{base.name}</span><em>{now.people === 1 ? "1 person" : `${now.people} people`}, {base.place === "orbit" ? "in orbit" : `on ${groundName(base.place)}`}</em></button>; })}
       {there.map((one) => <button type="button" className="oh-win-row" key={one.id} onClick={() => go({ place: one.to, pick: one.id })}><span data-no-translate="">{one.name}</span><em>At {placeSaid(one.to)}</em></button>)}
       <FleetsRow world={world} go={go} />
@@ -59,7 +62,9 @@ export function OverviewCard({ world, player, when, said, at, go, onTree, onOthe
       {pick && <Trip world={world} id={pick} date={date} said={said} when={when} />}
     </article>}
     <Governor world={world} post={starPost("sun")} when={when} said={said} onUp={(post) => go(whoGoes(post))} />
+    <StandingAnswers world={world} when={when} said={said} />
     <Lines world={world} date={date} at="sun" />
+    <WorksHere {...{ world, when, said }} at={{ star: "sun" }} />
     <Roads {...{ world, player, when, said, go, onTree }} at={{ star: "sun" }} />
     <SalesCard key={at.form} world={world} player={player} when={when} said={said} sent={at.form} />
     {(knows(world, "Star Gates", date) || gateOn(world, "sun")) && <Gate star="sun" {...{ world, player, when, said, onTree }} />}
@@ -75,7 +80,7 @@ export function Trip({ world, id, date, said, when }) {
   return <div className="oh-space-days">
     <ol>{days.map(([day, what]) => <li key={what} data-done={day <= date ? "" : undefined}><span>{what}</span><em data-no-translate="">{daySaid(day)}</em></li>)}</ol>
     {one.people > 0 && <p>{one.people === 1 ? "1 person" : `${one.people} people`} aboard.</p>}
-    {found && <p>It found: {found.find}</p>}
+    {found && <p>It found: {[found.find, ...(found.rest || [])].join(". ")}</p>}
     {!one.back && now.state === "there" && <button type="button" className="oh-win-quiet" disabled={said.busy} onClick={() => void said.write((was) => withHomeward(was, id, when))}>Bring it home at the next chance</button>}
     {said.error && <p role="alert" className="oh-space-no">{said.error}</p>}
   </div>;

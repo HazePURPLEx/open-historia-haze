@@ -4,7 +4,7 @@
 //   open    [{ id, kind, on, about, name, finds }]     waits for him: "sea" (about: a world), "runner" (a world), "dig" (a base or a colony), "wish" (a world, with `what`: governors.js),
 //                                                        "rich" (a colony, and `other`, who wants the same: surprises.js),
 //                                                      "faction" (people up there, theirs.js: `want`, `says`). `stops`: a skip of space alone stops for it
-//   done    [{ id, on }]                               what he has decided, so that it isn't asked again
+//   done    [{ id, on }]                               what he has decided, so that it isn't asked again (`self`: decided for him, by what he always answers or by a governor on Automatic)
 //   later   [{ on, about, name, find }]                the find he left for later, and the day it is dug
 //   dug     the day two finds were last made
 //
@@ -36,7 +36,7 @@ export const choiceSaid = (one) => ({ sea: `The first sea on ${one.name} wants a
 export const choicesWaiting = (world, { date = "" } = {}) => {
   if (!world?.hisSpace?.age?.choices) return [];
   const { open, done } = choicesOf(world), lately = (one) => { const gone = date ? diffGameDays(one.asked || one.on, date) : null; return gone !== null && gone >= 0 && gone < 30; };
-  return [...open.filter((one) => countsNow(one.on, date)).map((one) => ({ id: one.id, what: choiceSaid(one) })), ...done.filter(lately).map((one) => ({ id: one.id, what: "Decided this month" }))];
+  return [...open.filter((one) => countsNow(one.on, date)).map((one) => ({ id: one.id, what: choiceSaid(one) })), ...done.filter((one) => !one.self && lately(one)).map((one) => ({ id: one.id, what: "Decided this month" }))];
 };
 
 // The one day of each month on which news comes down from where people of his live, and on which he may be asked something: the fourteenth, so that no

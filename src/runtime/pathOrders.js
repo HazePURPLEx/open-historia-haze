@@ -4,7 +4,7 @@ import {isWaitingOnHim,withText} from "./phoneTexts.js";
 import { withStage } from "./warlordsLedgerRecords.js";
 import { powerIsOff } from "./character.js";
 import { planChapter, finishChapter } from "./pathChapters.js";
-import { ageOn } from "./ages.js";
+import { atLeast } from "./ages.js";
 import { addGameDays, compareGameDates, isCanonicalGameDate } from "./gameDates.js";
 
 export const pathsOf = world => Array.isArray(world.paths?.orders) && Array.isArray(world.paths.access)
@@ -14,7 +14,7 @@ const mirrorId = m => "mirror:" + m.form;
 export const agentsOf = (world, date, form) => {
   const mirrors = world.household?.mirrors || [];
   const people = (world.circle?.people || []).filter(p => p.id && p.status === "active" &&
-    ageOn(p.born, date) >= 18 && !mirrors.some(m => key(m.name) === key(p.name)) &&
+    atLeast(p, date) >= 18 && !mirrors.some(m => key(m.name) === key(p.name)) &&
     (p.group === "secret" && p.deal || p.standing === "close" && /^(devoted|loyal|absolute|unwavering)$/i.test(p.loyalty)));
   return [
     ...mirrors.filter(m => m.form === form && m.back === true).map(m => ({ id: mirrorId(m), name: m.name, role: m.job, form })),

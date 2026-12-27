@@ -6,8 +6,8 @@
 // Pure, and runs in bare node.
 
 import { spaceAYear } from "./space/program.js";
-import { ageOn, bornFromAge, hasStopped, normalizeBorn } from "./ages.js";
-import { CIRCLE_MOST, STAGES, isStranger, normalizeCircle, withPerson } from "./circle.js";
+import { ageOn, bornFromAge, hasStopped, isAgeless, normalizeBorn } from "./ages.js";
+import { CIRCLE_MOST, STAGES, isStranger, knowsAge, normalizeCircle, withPerson } from "./circle.js";
 import { researchAYear } from "./science.js";
 import { seatsAYear } from "./seatPay.js";
 import { fileCharacterReply, fortuneOf, normalizeCharacter, purseOf, withMoneyOut, yearlyMoney } from "./character.js";
@@ -37,16 +37,17 @@ const cents = (value) => Math.round((Number(value) || 0) * 100) / 100;
 export const noNumberOf = (world, person) => isStranger(person) && strangerToHim(world, person.name) && !datingMatch(world?.phone, person.name) && !mirrorNamed(mirrorsOf(world), person.name);
 // The birthdays of the living on his cards in the `days` from `today`, soonest first: [{ name, date, turns, days }].
 // Only those whose day is known: a year alone has none.
+// (Of those he knows well enough to know it: circle.js knowsAge.)
 export const birthdaysAhead = (circle, today, days = 60) => {
   if (!isGameDate(today)) return [];
   const year = Number(today.match(/^-?\d+/)[0]);
-  return normalizeCircle(circle).people.filter((person) => person.status !== "dead" && !isStranger(person)).map((person) => {
+  return normalizeCircle(circle).people.filter((person) => person.status !== "dead" && knowsAge(person)).map((person) => {
     const born = normalizeBorn(person.born).match(/^-?\d+-(\d{2})-(\d{2})$/);
     if (!born) return null;
     // (One born on 29 February keeps it on the 28th where the year has no 29th.)
     const day = [year, year + 1].map((on) => `${on}-${born[1]}-${born[2]}`).map((date) => (isGameDate(date) ? date : date.replace(/\d\d$/, "28"))).find((date) => isGameDate(date) && diffGameDays(today, date) >= 0);
     const away = day ? diffGameDays(today, day) : Infinity;
-    return away <= days ? { name: person.name, date: day, turns: hasStopped(person, day) ? null : ageOn(person.born, day), days: away } : null;
+    return away <= days ? { name: person.name, date: day, turns: hasStopped(person, day) || isAgeless(person) ? null : ageOn(person.born, day), days: away } : null;
   }).filter(Boolean).sort((a, b) => a.days - b.days);
 };
 // The next fourteen days he has something on, and what comes round every day said once: { every: [what], days: [{ date,
@@ -223,12 +224,15 @@ export const businessesOf = (world, player = "") => {
     if (short) alerts.push(short);
     if (growing && venture.quality < 40) alerts.push("Its quality is low, so people are leaving.");
     if ((isPlace(venture) || isClientWork(venture)) && priceOver(venture) > 1.05) alerts.push("It charges more than people think it's worth.");
-    if ((isPlace(venture) || isClientWork(venture)) && venture.audience >= reachOf(venture) * 0.95) alerts.push(isPlace(venture) ? "It's full. A new location would let it grow." : "It's full. More staff would let it take on clients.");
+    // (One this full gains and loses a few from count to count, with no room for more: that is not shrinking.)
+    const full = (isPlace(venture) || isClientWork(venture)) && venture.audience >= reachOf(venture) * 0.95;
+    if (full) alerts.push(isPlace(venture) ? "It's full. A new location would let it grow." : "It's full. More staff would let it take on clients.");
     const held = capacityOf(venture, boost);
     if (Number.isFinite(held) && held > 0 && venture.last?.lost > 0) alerts.push("It turned orders away last time.");
-    if (growing && grows < 0) alerts.push("It's shrinking.");
+    const shrinks = grows < 0 && !(full && venture.stage !== "fading");
+    if (growing && shrinks) alerts.push("It's shrinking.");
     return {
-      venture, stage: stageNow(venture, grows), people: venture.audience, unit: unitOf(venture) || VENTURE_KINDS[venture.kind]?.unit || "customers", month: cents(month), grows: Math.round(grows), share, gained: Number(venture.last?.gained) || 0, alerts, short,
+      venture, stage: stageNow(venture, shrinks ? grows : 0), people: venture.audience, unit: unitOf(venture) || VENTURE_KINDS[venture.kind]?.unit || "customers", month: cents(month), grows: Math.round(grows), share, gained: Number(venture.last?.gained) || 0, alerts, short,
       account: payer.company ? { name: payer.company, bank: character.businesses.find((firm) => fold(firm.name) === fold(payer.company))?.bank ?? 0 } : null,
     };
   }).sort((a, b) => b.month - a.month);

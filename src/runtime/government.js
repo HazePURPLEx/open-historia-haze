@@ -17,8 +17,11 @@
 // player's people at work do (runtime/circle.js), and a planned one becomes real: "you can set them up or they become
 // real overnight". Pure, and runs in bare node.
 
+import { countryNow } from "./countryNow.js";
+import { directLawCountries } from "./domesticPoliticsContext.js";
 import { playerIsPerson } from "./groups.js";
 import { STAT_EFFECT_RULE } from "./circle.js";
+import { withThe } from "./withThe.js";
 import { lineBody, taggedLine, wordLine } from "./recordLine.js";
 export const INSTITUTION_KINDS = Object.freeze(["charter", "court", "register", "treasury", "foreign office", "legislature", "ministry", "agency", "council", "other"]);
 export const INSTITUTION_STATUSES = Object.freeze(["planned", "active", "suspended", "abolished"]);
@@ -31,6 +34,7 @@ const list = (value) => (Array.isArray(value) ? value : []);
 const oneLine = (value, most) => String(value ?? "").replace(/\s+/g, " ").trim().slice(0, most).trim();
 const block = (value, most) => String(value ?? "").replace(/\r/g, "").replace(/[ \t]+/g, " ").replace(/ *\n */g, "\n").replace(/\n{3,}/g, "\n\n").trim().slice(0, most).trim();
 const fold = (value) => oneLine(value, 120).toLowerCase();
+const unThe = (value) => oneLine(value, 120).replace(/^the\s+/i, "");
 const DATE = /^-?\d{4}-\d{2}-\d{2}$/;
 const dateOf = (value) => (DATE.test(oneLine(value, 12)) ? oneLine(value, 12) : "");
 const slug = (value) => fold(value).replace(/[^\p{L}\p{N}]+/gu, "-").replace(/^-|-$/g, "").slice(0, 40);
@@ -69,6 +73,9 @@ export const normalizeInstitution = (raw, index = -1) => {
   // Whether it acts on its own every period (the default), or only when he orders it: an adviser such as a law
   // office, never owed an outcome and never marked quiet ("fix them all", HazePURPLEx, 2026-12-10).
   record.alone = readAlone(raw.alone) ?? true;
+  // Whose it is, in a game played as one person, who may lead more than one country, or another one later. (A country's own has none.)
+  const country = oneLine(raw.country, 120);
+  if (country) record.country = country;
   return record;
 };
 export const normalizeGovernment = (raw) => {
@@ -79,13 +86,33 @@ export const normalizeGovernment = (raw) => {
     .slice(0, GOVERNMENT_MOST.institutions);
   return { institutions };
 };
+// Which bodies are his to found, change and set to work: null where he plays a country, whose all of them are. One person has those of
+// the countries he leads by their own record, as he has their laws (directLawCountries), his home's first: { countries, has(entry) }.
+// (The owner, 2026-12-27: "Let me found them if I lead a country".) A body with no country on it, a scenario's, is any leader's.
+export const governmentHand = (world, player) => {
+  if (!playerIsPerson(world, player)) return null;
+  const countries = directLawCountries(world, [player]);
+  const now = (name) => fold(countryNow(world, unThe(name)) || unThe(name));
+  const find = (name) => countries.find((one) => now(one) === now(name)) || "";
+  return { countries, find, has: (entry) => countries.length > 0 && (!entry?.country || Boolean(find(entry.country))) };
+};
+// The government as it is his: only the bodies in his hand.
+export const governmentInHand = (world, player, hand = governmentHand(world, player)) => {
+  const g = normalizeGovernment(world?.government);
+  return hand ? { institutions: g.institutions.filter(hand.has) } : g;
+};
+// One country's bodies, in a game played as one person. (One with no country on it is the first's he leads, or his home's.)
+export const bodiesOf = (world, player, place, hand = governmentHand(world, player)) => {
+  const now = (name) => fold(countryNow(world, unThe(name)) || unThe(name));
+  const first = hand?.countries[0] || world?.person?.home || "";
+  return { institutions: normalizeGovernment(world?.government).institutions.filter((entry) => now(entry.country || first) === now(place)) };
+};
 export const keepsGovernment = (world) => normalizeGovernment(world?.government).institutions.length > 0;
 // The card a name means: its whole name first, then the ONE card a short form of it names, either way round ("Treasury"
 // for "The Treasury", "The Treasury" for "The Treasury of New Republica", "RIS" for "Republic Intelligence Service
 // (RIS)"). Only the exact name matched, so "update | name: Treasury" was dropped and the card marked quiet, and
 // "add | name: Treasury" made a second card (review, 2026-12-10). `polity`: the player's state, whose name a short
 // form leaves out.
-const unThe = (value) => oneLine(value, 120).replace(/^the\s+/i, "");
 const formsOf = (name, polity) => new Set([fold(unThe(name)), ...shortNamesOf(name, polity).map(fold)]);
 const resolveInstitution = (institutions, name, polity = "") => {
   const wanted = fold(name);
@@ -98,6 +125,9 @@ const resolveInstitution = (institutions, name, polity = "") => {
   return matches.length === 1 ? matches[0] : null;
 };
 export const findInstitution = (government, name, { polity = "" } = {}) => resolveInstitution(normalizeGovernment(government).institutions, name, polity);
+
+// The name a new body of `country` goes by, where another country's has the name already: "The Cabinet of France".
+const nameIn = (name, country, taken) => (country && taken?.country && fold(taken.country) !== fold(country) ? `${oneLine(name, 80)} of ${withThe(country)}` : name);
 
 // --- The panel's own edits ---------------------------------------------------------------------------
 
@@ -115,6 +145,7 @@ export const withInstitution = (government, values) => {
   const g = normalizeGovernment(government);
   const made = normalizeInstitution(values);
   if (!made) return g;
+  if (!values?.id) made.name = nameIn(made.name, made.country, g.institutions.find((entry) => fold(entry.name) === fold(made.name)));
   // By its id first; only a card without one is found by its name.
   const byId = values?.id ? g.institutions.findIndex((entry) => entry.id === values.id) : -1;
   if (byId >= 0 && institutionNameTaken(g, values)) return g;
@@ -141,7 +172,7 @@ const SKIP_LINE = wordLine("government");
 const OP_OF = { add: "add", update: "update", remove: "remove", deed: "deed", create: "add", found: "add", new: "add", establish: "add" };
 const opOf = (value) => OP_OF[fold(value).replace(/[^a-z]/g, "")] || "";
 // `institution:`, `body:` and `title:` are its name too (review, 2026-12-10).
-const KEY_OF = { institution: "name", body: "name", title: "name", leader: "head", chief: "head", members: "officials", judges: "officials", staff: "officials", power: "powers", may: "powers", needsyou: "needs", needshim: "needs", text: "rules", procedure: "rules", type: "kind", did: "deed", deeds: "deed", date: "date", note: "notes", onitsown: "alone", actsalone: "alone", actsonitsown: "alone", own: "alone" };
+const KEY_OF = { institution: "name", body: "name", title: "name", leader: "head", chief: "head", members: "officials", judges: "officials", staff: "officials", power: "powers", may: "powers", needsyou: "needs", needshim: "needs", text: "rules", procedure: "rules", state: "country", place: "country", of: "country", type: "kind", did: "deed", deeds: "deed", date: "date", note: "notes", onitsown: "alone", actsalone: "alone", actsonitsown: "alone", own: "alone" };
 const keyOf = (raw) => {
   const flat = String(raw || "").toLowerCase().replace(/[^a-z]/g, "");
   return KEY_OF[flat] || flat;
@@ -190,13 +221,23 @@ export const withoutGovernmentLines = (reply) => String(reply ?? "").replace(/\r
 // `skip`: a time skip's lines change the deeds, status, head and officials of those on the cards and remove nobody;
 // one an event founds by name is added (an add line), at most GOVERNMENT_SKIP_ADDS_MOST a skip. { government, changed, notes }
 const SKIP_FIELDS = Object.freeze(["status", "head", "officials"]);
-export const applyGovernmentOps = (government, ops, { date = "", skip = false, polity = "" } = {}) => {
+// `hand`: one person's (governmentHand): a body of a country he doesn't lead is neither founded nor changed; `refused` says so.
+export const applyGovernmentOps = (government, ops, { date = "", skip = false, polity = "", hand = null } = {}) => {
   let g = normalizeGovernment(government);
   const notes = [];
+  const refused = [];
   let added = 0;
   for (const { op, fields } of list(ops)) {
     // An add for a name a card already goes by is that card (resolveInstitution): never a second one.
-    const found = findInstitution(g, fields.name, { polity });
+    let found = findInstitution(g, fields.name, { polity });
+    const country = hand ? (fields.country ? hand.find(fields.country) : hand.countries[0] || "") : "";
+    // (Another country's of that name is left as it is: this one is founded beside it.)
+    const name = op === "add" && country && (fields.country || !hand.has(found)) ? nameIn(fields.name, country, found) : fields.name;
+    if (name !== fields.name) found = g.institutions.find((entry) => fold(entry.name) === fold(name)) || null;
+    if (hand && (found ? !hand.has(found) : op === "add" && !country)) {
+      refused.push(`${oneLine(fields.name, 60)} was not ${op === "add" && !found ? "set up" : "changed"}: you don't lead ${withThe(found?.country || oneLine(fields.country, 60) || "a country")}.`);
+      continue;
+    }
     if (op === "remove") {
       if (skip || !found) continue;
       g = withoutInstitution(g, found.id);
@@ -209,7 +250,7 @@ export const applyGovernmentOps = (government, ops, { date = "", skip = false, p
       continue;
     }
     if (!found && skip && added >= GOVERNMENT_SKIP_ADDS_MOST) continue;
-    const next = found ? { ...found } : { name: fields.name, status: "active", founded: date, deeds: [] };
+    const next = found ? { ...found } : { name, status: "active", founded: date, deeds: [], ...(country ? { country } : {}) };
     const allowed = skip && found ? SKIP_FIELDS : ["kind", ...TEXT_FIELDS, "status", "founded", "alone"];
     for (const key of allowed) {
       if (fields[key] === undefined) continue;
@@ -235,18 +276,19 @@ export const applyGovernmentOps = (government, ops, { date = "", skip = false, p
     if (!found) added += 1;
     notes.push(found ? `${found.name}${deed ? `: ${deed}` : " updated"}` : `${next.name} set up`);
   }
-  return { government: g, changed: notes.length > 0, notes };
+  return { government: g, changed: notes.length > 0, notes, refused };
 };
 export const fileGovernmentReply = (world, reply, { date = "", polity = "" } = {}) => {
   const ops = readGovernmentLines(reply, { tagged: true });
   if (!ops.length) return { world, changed: false, notes: [], reply: String(reply ?? "") };
-  if (playerIsPerson(world, polity)) {
+  const hand = governmentHand(world, polity);
+  if (hand && !hand.countries.length) {
     return { world, changed: false, notes: [], reply: [withoutGovernmentLines(reply),
-      "No institution was changed. A personal instruction cannot create or change state institutions."].filter(Boolean).join("\n") };
+      "No institution was changed. You can found a country's institutions once you lead it."].filter(Boolean).join("\n") };
   }
-  const applied = applyGovernmentOps(world?.government, ops, { date, polity });
+  const applied = applyGovernmentOps(world?.government, ops, { date, polity: hand ? hand.countries[0] : polity, hand });
   const changed = JSON.stringify(applied.government) !== JSON.stringify(normalizeGovernment(world?.government));
-  return { world: changed ? { ...world, government: applied.government } : world, changed, notes: applied.notes, reply: withoutGovernmentLines(reply) };
+  return { world: changed ? { ...world, government: applied.government } : world, changed, notes: applied.notes, reply: [withoutGovernmentLines(reply), ...applied.refused].filter(Boolean).join("\n") };
 };
 
 // --- A time skip ----------------------------------------------------------------------------------
@@ -345,10 +387,10 @@ const sentenceNaming = (event, entry, leaders, polity = "") => {
 // After a skip, of the cards as the period found them (`before`): the skip's lines filed; every planned one made real
 // (founded on `date`, "they become real overnight"); and each active one the period left without a word (no line of
 // its own, no event naming it) marked quiet, to be named first to the next skip. { world, notes, heard, quiet, founded }
-// `player`: his own name, which leads nothing in the news (ledIn).
-export const settleGovernment = (world, { before = world?.government, lines = [], events = [], date = "", polity = "", player = "" } = {}) => {
+// `player`: his own name, which leads nothing in the news (ledIn). `hand`: one person's, whose other bodies stand as they are.
+export const settleGovernment = (world, { before = world?.government, lines = [], events = [], date = "", polity = "", player = "", hand = null } = {}) => {
   const ops = readGovernmentLines(list(lines).map(String).join("\n"), { tagged: false });
-  const filed = applyGovernmentOps(world?.government, ops, { date, skip: true, polity });
+  const filed = applyGovernmentOps(world?.government, ops, { date, skip: true, polity, hand });
   let g = filed.government;
   const was = normalizeGovernment(before).institutions;
   if (!g.institutions.length) return { world, notes: filed.notes, heard: [], quiet: [], founded: [] };
@@ -360,6 +402,7 @@ export const settleGovernment = (world, { before = world?.government, lines = []
   // Each leader of one institution only (government.js ledIn).
   const soleLeaders = soleLeadersOf(g.institutions.filter(works), player);
   g = normalizeGovernment({ institutions: g.institutions.map((entry) => {
+    if (hand && !hand.has(entry)) return entry;
     const old = was.find((other) => other.id === entry.id || fold(other.name) === fold(entry.name));
     if (entry.status === "planned") {
       founded.push(entry.name);
@@ -390,8 +433,9 @@ export const settleGovernment = (world, { before = world?.government, lines = []
 
 const KIND_LABEL = { charter: "Charter", court: "Court", register: "Register", treasury: "Treasury", "foreign office": "Foreign office", legislature: "Legislature", ministry: "Ministry", agency: "Agency", council: "Council", other: "Institution" };
 const clip = (value, most) => (value.length > most ? `${value.slice(0, most - 1).trimEnd()}…` : value);
-const cardLines = (entry, { full = true, deeds = 2 } = {}) => [
+const cardLines = (entry, { full = true, deeds = 2, several = false } = {}) => [
   `- ${entry.name} (${KIND_LABEL[entry.kind]}${entry.status !== "active" ? `, ${entry.status.toUpperCase()}` : ""}${entry.founded ? `, since ${entry.founded}` : ""})${entry.head ? `, led by ${entry.head}` : ""}${entry.officials ? `; ${entry.officials}` : ""}.`,
+  several && entry.country ? `  A body of ${withThe(entry.country)}.` : "",
   entry.powers ? `  May decide or do alone: ${full ? entry.powers.replace(/\n/g, " ") : clip(entry.powers.replace(/\n/g, " "), 500)}` : "",
   entry.needs ? `  Needs his own word for: ${full ? entry.needs : clip(entry.needs, 300)}` : "",
   entry.rules ? `  How it works: ${full ? entry.rules.replace(/\n/g, "\n  ") : clip(entry.rules.replace(/\n/g, " "), 600)}` : "",
@@ -409,25 +453,32 @@ const ADVISOR_GRAMMAR = [
   "Each acts on its own within its powers, never beyond them: what its card says needs his word waits for it.",
 ].join("\n");
 
-// `person`: he is one person (groups.js playerIsPerson), whose lines fileGovernmentReply above refuses, whatever office he
-// holds: he is told of no line, and of the bodies only where the scenario gave him some.
-export const advisorGovernmentBlock = (government, { player = "", person = false } = {}) => {
+// One person who leads a country (`hand`, governmentHand) and has set up none there: only the way to found the first is told, and
+// from then on all of it. Leading none he is told of no line, as fileGovernmentReply refuses it, and of the bodies only
+// where the game holds some.
+const FIRST_BODY = [
+  "When he asks for one, set it up yourself in the same reply, never by sending him to a screen, with a line at the end (the game files it and takes it out of what is shown):",
+  `[GOVERNMENT] add | name: <name> | kind: <${INSTITUTION_KINDS.join(", ")}> | status: <active, or planned when it is still to be built> | head: <who> | officials: <who sits in it> | powers: <what it may do alone> | needs: <what waits for his word> | rules: <how it works>`,
+].join("\n");
+export const advisorGovernmentBlock = (government, { player = "", hand = null } = {}) => {
   const g = normalizeGovernment(government);
-  if (person) {
-    return g.institutions.length ? [
-      `[${player ? `${player}'s` : "His"} Government: Its Own Bodies, Kept by the Game]`,
-      "The state's own bodies, as they stand. He is one person: nothing he asks here founds or changes one, and no line does.",
-      g.institutions.flatMap((entry) => cardLines(entry)).join("\n"),
-    ].join("\n\n") : "";
-  }
+  const heading = `[${player ? `${player}'s` : "His"} Government: Its Own Bodies, Kept by the Game]`;
+  const mine = hand ? g.institutions.filter(hand.has) : g.institutions, rest = g.institutions.filter((entry) => !mine.includes(entry));
+  const others = rest.length ? ["Not his to found or change, as he doesn't lead their country; no line does:", rest.flatMap((entry) => cardLines(entry, { several: true })).join("\n")] : [];
+  if (hand && !hand.countries.length) return rest.length ? [heading, ...others].join("\n\n") : "";
+  const where = hand ? `${hand.countries.map(withThe).join(", ")}` : "";
+  const several = hand?.countries.length > 1 ? `He leads more than one country: a body of any but ${withThe(hand.countries[0])} is added with country: <its full name>.` : "";
+  if (hand && !mine.length) return [heading, `The bodies of the state he leads, ${where} (a cabinet, a council, courts, a treasury...), on his Power screen, not the international institutions. He has set up none yet.\n${FIRST_BODY}`, several, ...others].filter(Boolean).join("\n\n");
   return [
-    `[${player ? `${player}'s` : "His"} Government: Its Own Bodies, Kept by the Game]`,
+    heading,
     // In game 22 (HazePURPLEx, 2026-12-10), asked to make his advisors "valid institutions", the Advisor wrote charters
     // for the international Institutions workspace and told him to found them there by hand.
-    "These are his state's own bodies at home (a cabinet, a council, courts, a treasury, a legislature...), kept on his Government screen. They are not the international institutions (alliances, unions, blocs between powers): when he asks to set up, turn something into, or change one of his own state's bodies, write the [GOVERNMENT] line yourself, in the same reply; never send him to found it by hand.",
-    g.institutions.length ? g.institutions.flatMap((entry) => cardLines(entry)).join("\n") : "None set up yet.",
+    `These are his state's own bodies at home (a cabinet, a council, courts, a treasury, a legislature...), kept on his ${hand ? "Power" : "Government"} screen. They are not the international institutions (alliances, unions, blocs between powers): when he asks to set up, turn something into, or change one of his own state's bodies, write the [GOVERNMENT] line yourself, in the same reply; never send him to found it by hand.`,
+    mine.length ? mine.flatMap((entry) => cardLines(entry, { several: Boolean(several) })).join("\n") : "None set up yet.",
     ADVISOR_GRAMMAR,
-  ].join("\n\n");
+    several,
+    ...others,
+  ].filter(Boolean).join("\n\n");
 };
 
 // The skip's view: what each institution is and may do (shortened), which owe an outcome this period (the quiet
@@ -451,23 +502,28 @@ export const governmentChangesSinceSkip = (recordChanges, most = 12) => {
     .filter((note) => note && !/^(fortune|[a-z][\w ]*: -?[\d.,]+ → )/i.test(note) && !/ → /.test(note))
     .slice(-most);
 };
-export const skipGovernmentBlock = (government, { player = "", polity = "", changes = [] } = {}) => {
+export const skipGovernmentBlock = (government, { player = "", polity = "", changes = [], hand = null, orders = false } = {}) => {
   const g = normalizeGovernment(government);
   const live = g.institutions.filter((entry) => entry.status !== "abolished");
-  if (!live.length) return "";
   const who = player || "the player";
-  const state = polity || `${who}'s state`;
+  // One who leads more than one country says whose a new one is.
+  const several = hand?.countries.length > 1;
+  const whose = several ? ` | country: <${hand.countries.map(withThe).join(" or ")}>` : "";
+  // One person who leads a country and has set up none there: what an Action of his founds is kept all the same.
+  if (!live.length) return hand?.countries.length && orders ? [`[${who}'s Government: Its Institutions]`,
+    `${who} leads ${hand.countries.map(withThe).join(" and ")} and has set up no body of state there yet (a council, a court, a treasury…). When an Action of his has one set up, write a characterUpdates line for it: government add | name: <name> | kind: <${INSTITUTION_KINDS.join(", ")}> | head: <who leads it>${whose}.`].join("\n") : "";
+  const state = (hand ? withThe(hand.countries[0] || "") : polity) || `${who}'s state`;
   const working = live.filter(acts).sort((a, b) => Number(Boolean(b.quiet)) - Number(Boolean(a.quiet)));
   const planned = live.filter((entry) => entry.status === "planned");
   return [
     `[${who}'s Government: Its Institutions]`,
-    live.flatMap((entry) => cardLines(entry, { full: false, deeds: 1 })).join("\n"),
+    live.flatMap((entry) => cardLines(entry, { full: false, deeds: 1, several })).join("\n"),
     working.length ? `AT WORK THIS PERIOD: ${working.length === live.length ? "every one above" : working.map((entry) => entry.name).join("; ")}. Each works on its own within its powers, and every one gets an outcome or a step forward this period (a ruling, a vote, a budget, a reply to a power, a register opened…); anything its card says needs ${who}'s word waits for it. ${working.filter((entry) => entry.quiet).map((entry) => `${entry.name}: nothing came of it last period, answer it first.`).join(" ")}`.trim() : "",
     planned.length ? `BEING SET UP: ${planned.map((entry) => entry.name).join("; ")}: each is founded this period.` : "",
     changes.length ? `CHANGED BY ${who.toUpperCase()} SINCE THE LAST PERIOD: ${changes.join("; ")}. Each is his decision, carried out this period: show it taking effect in the government's event, how it is received, and what it changes, the stats it touches included (as below).` : "",
     working.length || changes.length ? STAT_EFFECT_RULE("an institution's") : "",
     working.length || planned.length ? `ONE EVENT FOR ALL OF IT: everything these institutions do this period, foundings included, goes into ONE event of ${state}'s news for the period, titled by its biggest story (like "Senate Passes the Grain Act", never a bare "${state} This Week"), the most important first and one sentence for each, every institution named exactly as above, carrying every consequence of what they did. Never an event of its own for each; only something that shakes the world (a ruling that topples a minister, a vote against ${who}) may stand as its own event.` : "",
-    `When an event of this period has one of them act, change head or members, or be suspended, write a characterUpdates line for it, using its name exactly as above: government update | name: <name> | deed: <what it did, a few words> | status: <active, suspended or abolished> | head: <who leads it now>. Give only what changed. When an event has ${who} set up a new institution by name, add it: government add | name: <name> | kind: <${INSTITUTION_KINDS.join(", ")}> | head: <who leads it>. At most ${GOVERNMENT_SKIP_ADDS_MOST} a period, never one already listed. Never remove one.`,
+    `When an event of this period has one of them act, change head or members, or be suspended, write a characterUpdates line for it, using its name exactly as above: government update | name: <name> | deed: <what it did, a few words> | status: <active, suspended or abolished> | head: <who leads it now>. Give only what changed. When an event has ${who} set up a new institution by name, add it: government add | name: <name> | kind: <${INSTITUTION_KINDS.join(", ")}> | head: <who leads it>${whose}. At most ${GOVERNMENT_SKIP_ADDS_MOST} a period, never one already listed. Never remove one.`,
   ].filter(Boolean).join("\n");
 };
 

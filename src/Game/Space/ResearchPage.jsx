@@ -11,6 +11,7 @@ import { gainSaid, NAMED_PLACES, pct } from "../../runtime/space/age/techsMore.j
 import { Ageless } from "./Ageless.jsx";
 import { GiveTech } from "./CountriesPage.jsx";
 import { daysSince, daySaid, moneySaid, spanSaid } from "./spaceView.js";
+import { WorthNow } from "./WorthNow.jsx";
 import { LAYERS, leadsTo, PAGES, pageWith } from "./treeSpots.js";
 import "./research.css";
 
@@ -134,6 +135,7 @@ function TechCard({ one, world, player, when, said, goal, onPick, onOthers, coun
       <small>{one.line}, level {one.level}</small>
       <h3>{one.name}</h3>
       <p className="oh-space-says">{one.gives}</p>
+      <WorthNow world={world} name={one.name} date={date} found={one.status === "found"} shut={one.side === "earth"} />
       {one.status === "found" ? <p>Yours{one.on ? <> since <span data-no-translate="">{daySaid(one.on)}</span></> : ""}.</p> : <>
         {one.done > 0 && <div className="oh-tree-done"><em>{Math.floor(one.done)}% done{one.status === "rests" ? ", put aside" : ""}</em><i aria-hidden="true"><b style={{ width: `${one.done}%` }} /></i></div>}
         {!one.science && <>

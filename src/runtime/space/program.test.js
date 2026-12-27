@@ -149,3 +149,9 @@ test("his own land is a launch site, and the nearer the equator it is, the less 
   const [north, south] = [costs(80), costs(0)]; assert.equal(south[1], north[1] * 0.5); assert.ok(south[0] < north[0]);
   assert.deepEqual(costs(80), [two(4e6 * makes(his) + 4e6), lift({ ...his, hisSpace: undefined }, "mars", 3, DAY)], "no launch costs more than it did");
 });
+
+test("what lies at a pole is found by who comes down there, and by nobody in another region", () => {
+  const base = (id, land, since) => ({ id, name: id, place: "moon", land, site: "", left: since, since, people: 6, engine: "rocket", adds: [] }), finds = (bases) => happened({ hisSpace: { on: "2030-01-01", bases } }, "", "2030-01-01").filter(({ what }) => what === "founded").map(({ find }) => find);
+  const [plain, pole, last, none] = finds([base("a", "procellarum", "2026-01-01"), base("b", "shackleton", "2026-02-01"), base("c", "imbrium", "2026-03-01"), base("d", "nectaris", "2026-04-01")]);
+  assert.match(plain, /lava/); assert.match(pole, /south pole/); assert.match(last, /billion years/); assert.equal(none, "");
+});

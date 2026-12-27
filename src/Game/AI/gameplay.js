@@ -385,7 +385,7 @@ import { powersSkipText } from "../../runtime/powersInPlay.js";
 import { closingParticipant } from "../../runtime/privateContinuity.js";
 import { herSide, textsForNextDay, withSceneLeft } from "../../runtime/sceneHer.js";
 import { todayBlock } from "../../runtime/gameToday.js";
-import { applyGovernmentOps, governmentChangesSinceSkip, institutionsAtWork, institutionsNamedIn, isGovernmentNews, keepsGovernment, readGovernmentLines, settleGovernment, skipGovernmentBlock, speakerGovernmentBlock } from "../../runtime/government.js";
+import { applyGovernmentOps, governmentChangesSinceSkip, governmentHand, governmentInHand, institutionsAtWork, institutionsNamedIn, isGovernmentNews, keepsGovernment, readGovernmentLines, settleGovernment, skipGovernmentBlock, speakerGovernmentBlock } from "../../runtime/government.js";
 import { advisorHouseholdBlock, dueSoon, herBedroomBlock, herRecordBlock, householdNews, isPrivateChannelChat, keeperBlock, householdPeople, keepsHousehold, normalizeHousehold, settleArrangements, skipCultsBlock, skipHouseholdBlock, withContactsTexted, withGifts, withHouseholdStats } from "../../runtime/household.js";
 import { settleExpecting, withNightCame } from "../../runtime/expecting.js";
 import { wantsLine, withFormOnNight } from "../../runtime/lust.js";
@@ -408,7 +408,7 @@ import { endsWithHis, normalizeRostra, profileOf, rostraPrivatePromptBlock, thre
 import { namesOf, ownRules, rulesAbout } from "../../runtime/rulesAbout.js";
 import { beatFromAnswer, discretionOf, sceneSnapshotMatches, momentOfBeat, nightByLabel, normalizeScene, paceAsked, partialField, runOfScene, sceneHappened, sceneNightReport, sceneMessage, sceneTonight, sceneTranscript, tookPart, withActsPlayed, withSceneBeat, withoutLastBeat } from "../../runtime/scene.js";
 import { driveOfScene, groupTurn, groupTurnText, lastEncounterText, nextTurn, outTonight, turnAsPlayed, turnText, withEncounterKept, withoutEncounter, withoutTypedIn } from "../../runtime/sceneDrive.js";
-import { sceneGate } from "../../runtime/sceneGate.js";
+import { saidUnderAge, sceneGate } from "../../runtime/sceneGate.js";
 import { normalizeBedroom } from "../../runtime/bedroom.js";
 import { takenNamesBlock } from "../../runtime/takenNames.js";
 import { SKIP_AFFAIR_RULE, affairsBlock, allowancesFor, fileAffairSkipLines, shadowLedgerBlock } from "../../runtime/affairs.js";
@@ -3760,7 +3760,9 @@ const buildJumpLiveState = async ({ variables = {}, lookups = null, reminders = 
   // His government's institutions (runtime/government.js): what each may do, which owe an outcome this period, which
   // are being set up, and their lines.
   if (!amendRetry) {
-    const state = skipGovernmentBlock(world.government, { player: leaderOf(world, playerName) || playerName, polity: playerName, changes: governmentChangesSinceSkip(world.recordChanges) });
+    // (One person's: the bodies of the countries he leads, in those countries' news. The host's of a shared game, as before.)
+    const hand = hostingSharedGame() ? null : governmentHand(world, playerName);
+    const state = skipGovernmentBlock(governmentInHand(world, playerName, hand), { player: leaderOf(world, playerName) || playerName, polity: playerName, hand, orders: Boolean(variables?.lifeOrders), changes: governmentChangesSinceSkip(world.recordChanges) });
     if (state) blocks.push(state);
   }
   // His days in the period, as his schedule has them (runtime/schedule.js): where he is and what he does, summarised,
@@ -10100,8 +10102,9 @@ const applySimulationResult = async ({
     .filter(Boolean));
   // And his government's news for the period (runtime/government.js isGovernmentNews): every institution's work rides
   // on that one event, so a routine week is never filed away as filler.
+  const governedHand = hostingSharedGame() ? null : governmentHand(baseWorld, normalizeString(baseGame?.country));
   const spareForFocus = (event) => spareForPlayer(event) || frontOrderedEventIds.has(normalizeString(event?.id))
-    || isGovernmentNews(baseWorld?.government, event, { polity: normalizeString(baseGame?.country), player: leaderOf(baseWorld, normalizeString(baseGame?.country)) });
+    || isGovernmentNews(governmentInHand(baseWorld, normalizeString(baseGame?.country), governedHand), event, { polity: governedHand?.countries[0] || normalizeString(baseGame?.country), player: governedHand ? normalizeString(baseGame?.country) : leaderOf(baseWorld, normalizeString(baseGame?.country)) });
   // An order is answered only by an event that cites its id (playerFocus.js
   // settleOrders): one the skip told without its id is carried over as overdue.
   const fiscalBoardConflicts=events=>{
@@ -11556,14 +11559,16 @@ const applySimulationResult = async ({
       if (work.changed) worldWithImpacts = { ...worldWithImpacts, circle: work.circle };
       if (work.heard.length || work.quiet.length) logDebugEvent("turn", `Inner circle at work: heard from ${work.heard.join(", ") || "nobody"}; no word from ${work.quiet.join(", ") || "nobody"}.`, undefined, { verbose: true });
     }
-    const personalGovernment = playerIsPerson(baseWorld, baseGame?.country) && !hostingSharedGame() && !inSharedGame();
+    // One person's: only the bodies of the countries he led as the period began (government.js governmentHand); with none, nothing.
+    const governed = hostingSharedGame() || inSharedGame() ? null : governmentHand(baseWorld, normalizeString(baseGame?.country));
+    const personalGovernment = Boolean(governed) && !governed.countries.length;
     if (advanced && !personalGovernment) {
       // And his government's institutions (runtime/government.js): the period's lines filed, the planned made real, the
       // silent marked.
       const governmentBefore = worldWithImpacts.government;
-      const directGovernment = applyGovernmentOps(governmentBefore, readGovernmentLines(recordLines.join("\n"), { tagged: false }), { date: normalizeString(nextGame.gameDate), skip: true });
+      const directGovernment = applyGovernmentOps(governmentBefore, readGovernmentLines(recordLines.join("\n"), { tagged: false }), { date: normalizeString(nextGame.gameDate), skip: true, hand: governed });
       recordEffectsApplied ||= Boolean(directGovernment.changed);
-      const state = settleGovernment(worldWithImpacts, { lines: recordLines, events: recordEvents, date: normalizeString(nextGame.gameDate), polity: normalizeString(baseGame?.country), player: leaderOf(baseWorld, normalizeString(baseGame?.country)) });
+      const state = settleGovernment(worldWithImpacts, { lines: recordLines, events: recordEvents, date: normalizeString(nextGame.gameDate), polity: governed?.countries[0] || normalizeString(baseGame?.country), player: governed ? normalizeString(baseGame?.country) : leaderOf(baseWorld, normalizeString(baseGame?.country)), hand: governed });
       worldWithImpacts = state.world;
       // Not marking quiet (above): each card's quiet is as filing the lines alone left it, whatever settleGovernment
       // made of the silence.
@@ -11583,7 +11588,7 @@ const applySimulationResult = async ({
     } else if (!personalGovernment && recordLines.length) {
       // No days passed: the government's lines are filed all the same, as the circle's are above; nothing is founded or
       // marked quiet (review, 2026-12-10).
-      const filed = applyGovernmentOps(worldWithImpacts.government, readGovernmentLines(recordLines.join("\n"), { tagged: false }), { date: normalizeString(nextGame.gameDate), skip: true });
+      const filed = applyGovernmentOps(worldWithImpacts.government, readGovernmentLines(recordLines.join("\n"), { tagged: false }), { date: normalizeString(nextGame.gameDate), skip: true, hand: governed });
       recordEffectsApplied ||= Boolean(filed.changed);
       if (filed.changed) {
         worldWithImpacts = { ...worldWithImpacts, government: filed.government };
@@ -15317,7 +15322,7 @@ const phoneVariables = async (bundle, { author = "", role = "", thread = null, a
     first ? "" : herWebText(world, author, { date: normalizeString(bundle.game?.gameDate), list: "records" }),
     kept,
   ] : [];
-  const card = author ? [cardLineOf(world, author), ...own, pastWithHimLine(world, author), robotTexting(world, author) ? "" : hisLooksLine(world, author, { date: normalizeString(bundle.game?.gameDate) }), herRecordBlock(world.household, author, { date: normalizeString(bundle.game?.gameDate), leader: him, bedroom: false, wants: wantsLine(world, author, { date: normalizeString(bundle.game?.gameDate), leader: him }) }), plansWithBlock(world, author, normalizeString(bundle.game?.gameDate), { leader: him }), runs || delegated].filter(Boolean).join("\n\n") : "";
+  const card = author ? [cardLineOf(world, author), ...own, pastWithHimLine(world, author), robotTexting(world, author) ? "" : hisLooksLine(world, author, { date: normalizeString(bundle.game?.gameDate) }), herRecordBlock(world.household, author, { date: normalizeString(bundle.game?.gameDate), leader: him, bedroom: false, adult: !saidUnderAge(world, author, normalizeString(bundle.game?.gameDate)), wants: wantsLine(world, author, { date: normalizeString(bundle.game?.gameDate), leader: him }) }), plansWithBlock(world, author, normalizeString(bundle.game?.gameDate), { leader: him }), runs || delegated].filter(Boolean).join("\n\n") : "";
   // Only the part of those rules about them (runtime/rulesAbout.js): a text needs JAX's section, not how the GM narrates.
   // (Its markers taken off, every section whole: runtime/ruleSections.js.)
   const rules = author ? rulesOfPerson(world, author, "The game's rules for you and his people (they hold over anything else):") : "";
@@ -19559,11 +19564,11 @@ export const runChatActionBatch = async ({
       ...(keepsHousehold(bundle.world)
         ? [
           ...aiParticipants.map((name) => {
-            const record = herRecordBlock(bundle.world.household, name, { date: normalizeString(bundle.game?.gameDate), leader: leaderOf(bundle.world, player), loose: isPersonContact(bundle.world, name), bedroom: false, wants: wantsLine(bundle.world, name, { date: normalizeString(bundle.game?.gameDate), leader: leaderOf(bundle.world, player) }) });
+            const record = herRecordBlock(bundle.world.household, name, { date: normalizeString(bundle.game?.gameDate), leader: leaderOf(bundle.world, player), loose: isPersonContact(bundle.world, name), bedroom: false, adult: !saidUnderAge(bundle.world, name, normalizeString(bundle.game?.gameDate)), wants: wantsLine(bundle.world, name, { date: normalizeString(bundle.game?.gameDate), leader: leaderOf(bundle.world, player) }) });
             return record ? `${record}\nOnly ${name} knows this: the others here do not, and never speak of it unless she tells them.` : "";
           }),
           (() => {
-            const adults = aiParticipants.filter((name) => herBedroomBlock(bundle.world.household, name, { leader: leaderOf(bundle.world, player), loose: isPersonContact(bundle.world, name) }));
+            const adults = aiParticipants.filter((name) => !saidUnderAge(bundle.world, name, normalizeString(bundle.game?.gameDate)) && herBedroomBlock(bundle.world.household, name, { leader: leaderOf(bundle.world, player), loose: isPersonContact(bundle.world, name) }));
             return adults.length ? `${herBedroomBlock(bundle.world.household, adults[0], { leader: leaderOf(bundle.world, player), loose: isPersonContact(bundle.world, adults[0]) })}\nThese rules are for ${adults.join(", ")} alone, and for no one else here.` : "";
           })(),
         ]
@@ -20712,7 +20717,7 @@ const playerMaterialFor = (bundle, focusContext, { originDate, targetDate, openE
   chats: withoutPrivateChats(bundle?.chats, bundle?.world),
   recentEvents: normalizeArray(bundle?.events),
   people: peopleAtWork(bundle?.world?.circle),
-  institutions: institutionsAtWork(bundle?.world?.government),
+  institutions: institutionsAtWork(hostingSharedGame() ? bundle?.world?.government : governmentInHand(bundle?.world, normalizeString(bundle?.game?.country))),
 });
 
 // ---- The folded time skip -------------------------------------------------------

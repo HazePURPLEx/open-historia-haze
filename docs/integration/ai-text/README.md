@@ -60,9 +60,21 @@ With the first cut: an Advisor message 137,474 to 131,784 (three years in: 179,8
 
 `lifeAdvisorShort.test.js` covers the Advisor's cuts as one commit of its own: leaving a cut out means leaving its test out too. Tests round them pass (advisor, life, prompts, government, science, Rostra, difficulty).
 
-## Mend after the five (27 December, evening; waits for the owner's yes)
+## Mend after the five (27 December, evening; joined until the rule below is in)
 Played by Alpha: the game refuses every [GOVERNMENT] line of one person (`fileGovernmentReply`, `playerIsPerson`), whatever office he holds; the Government screen is locked for him and a time skip leaves the lines out. So the short text told the AI to do what the game refuses, as the long one had before it. Now `advisorGovernmentBlock({ person })` tells one person nothing of it, and only shows bodies the scenario gave him. An Advisor message goes from 131,784 to 131,057. Whether a person who leads a country should be able to found one is the owner's choice; the rule is not changed.
 Left as they are: two passing words on "his government" (the filing checklist and a field's description), and the time skip's own block, which appears only where the scenario gave him bodies.
+
+## Government bodies for one who leads a country (27 December, evening; the owner said yes at 19:29)
+The owner chose "Let me found them if I lead a country". One person founds and changes the bodies of state (council, court, treasury...) of every country he leads, by the same record as its laws (`directLawCountries`): in office, behind a front, or held by his army.
+- **Where:** a line to the Advisor, an Action in a time skip, or Power > The country > "Your government here", which now shows as soon as he leads that country, with none set up yet too.
+- **Whose:** each body keeps its country (`country` on the card; a country's own game has none). With two countries, two bodies may have the same name: the second becomes "The Cabinet of France". A scenario's body with no country on it is any leader's.
+- **Out of office:** its bodies stay as they were, only to read. The time skip isn't told of them, changes none and marks none quiet. Back in office they are his again.
+- **What the AI is told** (`governmentHand`, `advisorGovernmentBlock`, `skipGovernmentBlock`): nothing while he leads no country, as with the mend. Leading one with none set up: 750 characters in an Advisor message, and 396 in a skip that has an Action. With bodies: about 1,800 and 2,340 with two of them.
+- **Unchanged:** a country's own game, and a shared game.
+- **Tried with a pretend AI:** a council and a treasury founded by the Advisor's line; the skip gave the council its deed and opened the planned treasury; out of office the same skip changed neither; an Action founded the council in the skip; one for France was refused. Tests: `src/runtime/governmentHand.test.js`, and 3,585 nearby.
+- **Pictures** (pressed through in the built game): [leading the country](pictures/government-leading.jpg), [out of office](pictures/government-out-of-office.jpg).
+- **Notice line, for whoever adds it:** "Lead a country and its government is yours: found a council, courts or a treasury, by asking the Advisor, with an Action, or on the Power screen under The country."
+- **Strings** are in the catalogue: "Its institutions", "Your government here", "You can set up and change institutions here once you lead this country."
 
 ## Found, not built (each needs the owner's yes)
 - **The formats for people's records in the Advisor, about 30,000:** the largest saving, and the riskiest, as many of those lines were added after a record was lost.

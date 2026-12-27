@@ -1,5 +1,7 @@
 # How research goes from a new game, and what the Research page says about it
 
+How research is built and how to change it: [research-guide.md](research-guide.md). This page has the numbers as they were played.
+
 All of it is in `src/runtime/space/age/dials.js` (`TREE_DIALS`, `RESEARCH`). The tables come from `node scripts/space-age/play-money.mjs --who=new,rich --years=10 --finds`, the game's own functions with no AI.
 
 ## What was wrong

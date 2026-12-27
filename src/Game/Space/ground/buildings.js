@@ -106,7 +106,14 @@ const site = (m) => {
   m.box(0.5, -0.1, 0.035, 0.035, 0.95, gold).box(0.26, -0.1, 0.44, 0.03, 0.99, gold, { y: 0.95 }).box(0.66, -0.1, 0.07, 0.06, 0.97, dark, { y: 0.87 }).box(-0.08, -0.1, 0.008, 0.008, 0.95, dark, { y: 0.55 }).box(-0.08, -0.1, 0.07, 0.05, 0.56, stone, { y: 0.49 });
   m.box(0.45, 0.5, 0.14, 0.08, 0.1, roof).box(0.1, 0.62, 0.1, 0.07, 0.07, gold).box(-0.4, -0.55, 0.16, 0.07, 0.08, stone);
 };
-const BUILD = { homes, farm, water, power, mine, works, lab, shipyard, port, garrison, park, air, site };
+// What the first of them landed in, and live in until there are homes: their ship on its legs, three round huts joined up, and two panels.
+const camp = (m) => {
+  m.slab(pave).round(0.36, -0.26, [[0.12, 0.17], [0.18, 0.23], [0.46, 0.2], [0.6, 0.09]], white, { sides: 14, lid: dark });
+  for (const [x, z] of [[-0.21, -0.21], [0.21, -0.21], [-0.21, 0.21], [0.21, 0.21]]) m.box(0.36 + x, -0.26 + z, 0.022, 0.022, 0.24, dark).box(0.36 + x * 1.1, -0.26 + z * 1.1, 0.05, 0.05, 0.02, dark);
+  for (const [x, z, r] of [[-0.36, -0.2, 0.22], [-0.3, 0.34, 0.19], [0.14, 0.42, 0.17]]) m.ball(x, z, r, 0, white, { high: r * 0.9, sides: 16 });
+  m.box(-0.33, 0.08, 0.05, 0.2, 0.1, stone).box(-0.08, 0.38, 0.18, 0.05, 0.1, stone).slope(0.56, 0.18, 0.12, 0.09, 0.05, 0.17, panel).slope(0.56, 0.42, 0.12, 0.09, 0.05, 0.17, panel).box(-0.02, -0.02, 0.07, 0.05, 0.08, gold).box(0.1, 0.06, 0.05, 0.05, 0.06, stone).box(-0.6, 0.06, 0.012, 0.012, 0.44, dark);
+};
+const BUILD = { homes, farm, water, power, mine, works, lab, shipyard, port, garrison, park, air, site, camp };
 export const KINDS = Object.freeze(Object.keys(BUILD));
 export const districtGeometry = (kind, at, how = {}) => { const m = maker(); (BUILD[kind] || ((own) => own.slab(pave)))(m, at, how); return m.done(); };
 // Where a park's own trees stand: [x, z, how big].

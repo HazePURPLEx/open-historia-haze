@@ -24,6 +24,7 @@ import { GOVERNOR_DIALS, PEOPLE_DIALS, PLOT_DIALS } from "./dials.js";
 import { landAt, landSaid } from "./lands.js";
 import { goalOf, ledBy, postOf, postsOf, ruleAt, withPost } from "./governed.js";
 import { asksFor, billOf, bornIn, coverFor, districtMetal, flowOf, greenSaid, heldBy, lacksMost, plentyAt, spareIn, lineStage, metalFor, movesOn, starAt, withMetal } from "./economy.js";
+import { withDid } from "./did.js";
 import { canGreen, giftsAt } from "./green.js";
 import { shipsAt, takesFuel } from "./fleets.js";
 import { shareSold } from "./market.js";
@@ -226,7 +227,8 @@ export const leftOf = (world, { spend, at }, spent = new Map()) => (spend === nu
 export const withCostSpent = (world, key, cost, day) => (key ? withPost(world, key, ({ spent = 0 }) => ({ spent: Math.round(spent + cost) }), day) : world);
 // (What he holds that day: settle.js. `bill`, `many`: what governors have built of it, paid for all together.)
 const purseOf = (world, player) => { const holds = fortuneOf(world, player); return { left: Number.isFinite(holds) && holds !== null ? holds : Infinity, bill: 0, many: 0 }; };
-const building = (world, id, day, player, spent, purse) => {
+// (`did`: what governors did, for their cards: did.js.)
+const building = (world, id, day, player, spent, purse, did) => {
   let next = world;
   const begin = (one, price = null) => { const own = price === null, now = colonyBy(next, id), cost = own ? priceOfDistrict(next, now, one.what, day) : price; if (cost > purse.left) return false; const paid = own ? pay(next, player, cost, `${now.name}: ${districtOf(one.what).name.toLowerCase()}`, day) : { world: next }; if (paid.problem) return false; purse.left -= cost; if (!own) { purse.bill += cost; purse.many += 1; } next = withRow(withMetal(paid.world, starAt(now.place), districtMetal(next, now, one.what, day), day), id, (row) => begun(row, one, day, readyOn(next, now, day))); return true; };
   for (const one of colonyBy(next, id).next) if (!begin(one)) break;
@@ -237,11 +239,11 @@ const building = (world, id, day, player, spent, purse) => {
   for (let turn = 0; turn < stageOf(now.people).rings; turn += 1) {
     const one = chooses(next, colonyBy(next, id), day); if (!one) break;
     const cost = priceOfDistrict(next, colonyBy(next, id), one.what, day); if (cost > mostFor(rule, purse.left) || cost > leftOf(next, rule, spent) || !begin(one, cost)) break;
-    if (rule.at.spend) spent.set(rule.at.spend, (spent.get(rule.at.spend) || 0) + cost);
+    did.push({ place: now.place, what: one.what, spent: cost }); if (rule.at.spend) spent.set(rule.at.spend, (spent.get(rule.at.spend) || 0) + cost);
   }
   // (And sends for people while there are too few of them for it to grow by itself.)
   const go = settlersWithin(next, colonyBy(next, id), Math.min(purse.left, mostFor(rule, purse.left), leftOf(next, rule, spent)), day), sent = go && withSettlers(next, player, { colony: id, many: go.many }, { date: day });
-  if (sent && !sent.problem) { next = sent.world; purse.left -= go.cost; if (rule.at.spend) spent.set(rule.at.spend, (spent.get(rule.at.spend) || 0) + go.cost); }
+  if (sent && !sent.problem) { next = sent.world; purse.left -= go.cost; did.push({ place: now.place, what: "people", many: go.many, spent: go.cost }); if (rule.at.spend) spent.set(rule.at.spend, (spent.get(rule.at.spend) || 0) + go.cost); }
   return next;
 };
 // Pounds a month of each. (Kept from one day to the next while only his ships move: most days of ten years are such days.)
@@ -254,8 +256,8 @@ export const COLONIES = Object.freeze({
   begin: (world, player, from) => ({ lands: normalizeSpace(world?.hisSpace).bases.filter(canCarry).map((base) => base.since), from, late: knows(world, "Domes", from) && readyToCarry(world, from).length > 0 }),
   // (Somebody whose ship came in as he pressed something, and a base that could have been a colony already: the day after.)
   nextDay: (age, from, kept) => (age.colonies.some((one) => list(one.coming).some((row) => row.on <= from)) || (kept?.late && kept.from === from) ? addGameDays(from, 1) : soonest([...(kept?.lands || []), ...(age.colonies.length ? [nextMonth(from)] : []), nextOf(age.colonies, from)], from)),
-  onDay: (world, day, { player }) => {
-    const happened = [], spent = new Map(), first = day === month1(day), purse = purseOf(world, player); let next = world;
+  onDay: (world, day, { from, player }) => {
+    const happened = [], spent = new Map(), did = [], first = day === month1(day), purse = purseOf(world, player); let next = world;
     if (first) for (const { key, spent: was } of postsOf(next)) if (was) next = withPost(next, key, () => ({ spent: null }), day);
     const tell = (row) => { if (row) { happened.push(row); next = withAge(next, (age) => told(age, row)); } };
     // Under Domes every base of his on solid ground is a colony.
@@ -268,11 +270,12 @@ export const COLONIES = Object.freeze({
       if (landed) next = withRow(next, id, (now) => ({ people: now.people + landed, coming: now.coming.filter((one) => one.on > day) }));
       // (What a new district took the place of is gone the day it is ready.)
       if (was.plots.some((plot) => plot.was && plot.on <= day)) next = withRow(next, id, (now) => ({ plots: now.plots.map((plot) => { if (!plot.was || plot.on > day) return plot; const { was: _old, ...ready } = plot; return ready; }) }));
-      if (day === month1(day) && was.since < day) { next = monthOver(next, id, day, moves); tell(hungers(was, colonyBy(next, id), day)); if (!leftWith(next, id)) next = building(next, id, day, player, spent, purse); }
+      if (day === month1(day) && was.since < day) { next = monthOver(next, id, day, moves); tell(hungers(was, colonyBy(next, id), day)); if (!leftWith(next, id)) next = building(next, id, day, player, spent, purse, did); }
       tell(grew(was, colonyBy(next, id), day));
     }
     if (purse.bill) next = pay(next, player, purse.bill, `Built by your governors: ${count(purse.many)} ${purse.many === 1 ? "district" : "districts"}`, day).world || next;
     for (const [key, pounds] of spent) next = withCostSpent(next, key, pounds, day);
+    next = withDid(next, did, day, world, from);
     return { world: next, happened };
   },
   month: (world, date) => monthRows(world, date),
