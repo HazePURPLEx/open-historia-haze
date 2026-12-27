@@ -30,6 +30,7 @@ import { NOVA } from "./novaWorld.js";
 import { bestEngine, colonyAt, ENGINE_FINDS, placeOf, roadOn, starOf, whereSaid } from "./roads.js";
 import { vaultSince } from "./vault.js";
 import { withSeen } from "./starMap.js";
+import { leftWith } from "./theirs.js";
 
 export { fleetAt, fleetNamed, fleetsOf, fleetsOver, howMany, ORDERS, SHIP_KEYS, SHIPS, soldiersEach } from "./aloft.js";
 
@@ -175,7 +176,7 @@ const withMoved = (world, day, ids = null, change = (fleet) => fleet) => {
 
 // --- The yards ------------------------------------------------------------------------------------------------------------------------------------------
 // Where he can build ships on a day: the dock over the Earth, each colony with a Shipyard, and the capital (nova.js). [{ at, name }].
-export const yardsOf = (world, date) => [...(knows(world, "Orbital Dock", date) ? [{ at: "earth", name: "The dock over the Earth" }] : []), ...ageOf(world).colonies.filter((one) => one.place === ageOf(world).capital?.place || list(one.plots).some((plot) => plot?.what === "shipyard" && plot.on && plot.on <= date)).map((one) => ({ at: one.id, name: one.name }))];
+export const yardsOf = (world, date) => [...(knows(world, "Orbital Dock", date) ? [{ at: "earth", name: "The dock over the Earth" }] : []), ...ageOf(world).colonies.filter((one) => !leftWith(world, one.id) && (one.place === ageOf(world).capital?.place || list(one.plots).some((plot) => plot?.what === "shipyard" && plot.on && plot.on <= date))).map((one) => ({ at: one.id, name: one.name }))];
 const atOnce = (world, date) => (knows(world, "World Factories", date) ? 10 : 1);
 // The day all of an order is finished, with those before it in its line.
 export const yardDone = (world, id, date) => {

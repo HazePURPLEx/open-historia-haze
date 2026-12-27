@@ -15,6 +15,7 @@ import { sold, shareSold } from "./market.js";
 import { runnerOf } from "./people.js";
 import { ageOf, told, withAge, withAgeOn } from "./record.js";
 import { regionOfStar, starOf } from "./stars.js";
+import { bringsAt, heldBack } from "./theirs.js";
 
 export { GREAT_PLACES, REGION_COUNT, REGIONS };
 const MILLION = 1e6, YEAR = 365.25;
@@ -109,10 +110,11 @@ const spread = (world, day) => {
 // What a full region brings in a month at its full price, in pounds. Looked over on the first of each month. One that somebody runs for him brings a quarter
 // more. All of them sell to the one market (market.js), so that each more brings more, and less than the one before it; the centre doubles what comes of it.
 const BRINGS = 1e10;
-const goodsOf = (one) => one.share * (one.run ? 1.25 : 1) * BRINGS, goodsOfAll = (world) => regionsOf(world).reduce((sum, one) => sum + goodsOf(one), 0), doubled = (world) => (reached(world, "centre") ? 2 : 1);
-const bringsOf = (world) => Math.round(sold(goodsOfAll(world), "galaxy") * doubled(world));
+// (And what whoever lives there leaves him of it: theirs.js.)
+const goodsOf = (world, one, date) => one.share * (one.run ? 1.25 : 1) * BRINGS * bringsAt(world, `r${one.n}`, date), goodsOfAll = (world, date) => regionsOf(world).reduce((sum, one) => sum + goodsOf(world, one, date), 0), doubled = (world) => (reached(world, "centre") ? 2 : 1);
+const bringsOf = (world, date) => Math.round(sold(goodsOfAll(world, date), "galaxy") * doubled(world));
 // One region's part of that.
-export const regionBrings = (world, one) => Math.round(goodsOf(one) * shareSold(goodsOfAll(world), "galaxy") * doubled(world));
+export const regionBrings = (world, one, date = ageOf(world).on) => Math.round(goodsOf(world, one, date) * shareSold(goodsOfAll(world, date), "galaxy") * doubled(world));
 const firstAfter = (day) => { const [year, month] = day.split("-").map(Number); return `${month === 12 ? year + 1 : year}-${String(month === 12 ? 1 : month + 1).padStart(2, "0")}-01`; };
 
 // --- What he does himself -------------------------------------------------------------------------------------------------------------------------------------
@@ -131,6 +133,7 @@ export const withTowards = (world, towards, when) => (towards && towards !== "st
 export const withRegionRun = (world, n, id, when) => {
   const run = runnerOf(world, id, when.date);
   if (run === null || !ageOf(world).regions[n]) return { world, problem: "They can't go." };
+  if (heldBack(world, `r${n}`)) return { world, problem: heldBack(world, `r${n}`) };
   return { world: withAgeOn(world, when.date, ({ regions }) => { const { run: _was, ...row } = regions[n]; return { regions: { ...regions, [n]: { ...row, ...(run ? { run } : {}) } } }; }) };
 };
 // "" gives it its own name back.
@@ -167,7 +170,7 @@ export const GALAXY = Object.freeze({
     const many = MILESTONES.findLast((one) => one <= now && one > before); if (many) news.push({ on: day, what: "full", id: String(many), says: `${many} of the galaxy's ${REGION_COUNT} regions are full` });
     if (now === REGION_COUNT && before < now) news.push({ on: day, what: "full", id: "all", says: "The whole galaxy is yours: every world worth living on has people of yours on it" });
     if (news.length) { next = withAge(next, (age) => told(age, ...news)); happened.push(...news); }
-    if (day.endsWith("-01") || !was.pace) { const brings = bringsOf(next); next = withAge(next, (age) => ({ galaxy: { ...clockOf(age), brings } })); }
+    if (day.endsWith("-01") || !was.pace) { const brings = bringsOf(next, day); next = withAge(next, (age) => ({ galaxy: { ...clockOf(age), brings } })); }
     return { world: next, happened };
   },
   month: (world) => { const { brings } = clockOf(ageOf(world)); return brings ? [{ key: "galaxy", name: "The galaxy", amount: brings }] : []; },

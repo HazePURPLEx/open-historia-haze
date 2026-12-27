@@ -157,7 +157,8 @@ const NEW_UPDATES = [
         lead: "As soon as anybody lives in a base of yours, there is something to read from it every month, and now and then something for you to decide.",
         sections: [
           { heading: "What happened", icon: "book", items: ["After a skip the biggest thing comes first, with a picture of it: a world's first rain, a town that became a city, a ship home.", "Press the picture and you are there."] },
-          { heading: "You decide", icon: "flag", items: ["Name the first sea on a world. Say who runs a city. Choose which of two finds is dug first, and the other follows a year later.", "Every answer brings you something, and nothing is lost by waiting. The Space button shows how many wait."] },
+          { heading: "You decide", icon: "flag", items: ["Name the first sea on a world. Say who runs a city. Choose which of two finds is dug first, and the other follows a year later.", "Nothing is lost by waiting. The Space button shows how many wait."] },
+          { heading: "They speak for themselves", icon: "people", items: ["Companies on your rockets, countries with a base on the Moon, your cities, and in time people who never saw the Earth: each comes to want something of its own.", "Give it, trade it or refuse, and see what each does first. Press Factions to see how they feel about you.", "Happy ones bring you more. Refuse them everything and they may go their own way, a year after they say so. You can win them back."] },
           { heading: "The Earth hears of it", icon: "phone", items: ["Your colonies and ships have accounts on Rostra, and post the big moments themselves.", "Your Advisor and the story know what you have up there, and what happened to it."] },
         ],
         button: "Read the news",

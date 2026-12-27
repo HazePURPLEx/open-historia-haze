@@ -23,6 +23,8 @@ import { REGIONS } from "../../runtime/space/age/galaxy.js";
 import { goToGalaxy, useFlatMap } from "../PoliticalMap/store.js";
 import { CountriesCard, CountriesPage } from "./CountriesPage.jsx";
 import { asksOf } from "../../runtime/space/age/programmes.js";
+import { factionsOf } from "../../runtime/space/age/theirs.js";
+import { FactionsCard, FactionsPage } from "./FactionsPage.jsx";
 import { ResearchCard, ResearchTree } from "./ResearchPage.jsx";
 import { START } from "../../runtime/space/age/green.js";
 import { knowsNova, NOVA } from "../../runtime/space/age/nova.js";
@@ -62,12 +64,12 @@ const openAt = (world, date, place, pick, more = {}) => { if (place === "stars")
 
 // The planets, or one colony of his in their place, or one world close up (`globe`: its place).
 export function SpaceScreen({ game = "", onClose }) {
-  const world = useRuntimeState("world", (value) => value), date = useRuntimeState("game", dateOf) || "", [own, setOwn] = useState({ colony: "", what: "", globe: "" }), [at, setAt] = useState(() => { const wanted = wantedSpace(), was = left.get(game); if (was?.date === date && !wanted?.place && !wanted?.craft && !wanted?.tree && !wanted?.others) return was.at; const first = openAt(world, date, wanted?.place || "", wanted?.craft || ""); return { ...first, ...(wanted?.tree ? { pick: "", tech: wanted.craft } : {}), tree: first.tree || Boolean(wanted?.tree), others: Boolean(wanted?.others) }; });
+  const world = useRuntimeState("world", (value) => value), date = useRuntimeState("game", dateOf) || "", [own, setOwn] = useState({ colony: "", what: "", globe: "" }), [at, setAt] = useState(() => { const wanted = wantedSpace(), was = left.get(game); if (was?.date === date && !wanted?.place && !wanted?.craft && !wanted?.tree && !wanted?.others && !wanted?.factions) return was.at; const first = openAt(world, date, wanted?.place || "", wanted?.craft || ""); return { ...first, ...(wanted?.tree ? { pick: "", tech: wanted.craft } : {}), tree: first.tree || Boolean(wanted?.tree), others: Boolean(wanted?.others), ...(wanted?.factions ? { pick: "", factions: true, who: wanted.craft } : {}) }; });
   // (Both are let go of once it stands, and not while it is drawn: that may begin twice.)
   useEffect(() => { takeWantedSpace(); left.delete(game); }, [game]);
-  const planets = (next = null) => { if (next) setAt({ place: "", pick: "", ...next }); setOwn({ colony: "", what: "", globe: "" }); }, onTree = (tech = "") => planets({ tree: true, tech }), onFleets = () => planets({ place: "fleets" });
+  const planets = (next = null) => { if (next) setAt({ place: "", pick: "", ...next }); setOwn({ colony: "", what: "", globe: "" }); }, onTree = (tech = "") => planets({ tree: true, tech }), onFleets = () => planets({ place: "fleets" }), onFactions = (who = "") => planets({ factions: true, who });
   const onColony = (colony, what = "") => setOwn((was) => ({ colony, what, globe: "", back: was.globe })), onWorld = (globe) => setOwn({ colony: "", what: "", globe });
-  if (own.colony) return <Close key={own.colony} Page={ColonyPage} game={game} id={own.colony} first={own.what} {...{ onTree, onColony, onWorld, onFleets, onClose }} onBack={() => (own.back ? onWorld(own.back) : planets())} />;
+  if (own.colony) return <Close key={own.colony} Page={ColonyPage} game={game} id={own.colony} first={own.what} {...{ onTree, onColony, onWorld, onFleets, onFactions, onClose }} onBack={() => (own.back ? onWorld(own.back) : planets())} />;
   if (own.globe) return <Close key={own.globe} Page={own.globe === NOVA ? NovaPage : WorldPage} game={game} place={own.globe} {...{ onTree, onColony, onFleets, onClose }} onBack={() => planets()} />;
   return <Planets {...{ game, onClose, at, setAt, onColony, onWorld }} />;
 }
@@ -85,18 +87,20 @@ function Planets({ game, onClose, at, setAt, onColony, onWorld }) {
   useEffect(() => { ensureScreenStyles(); }, []);
   // Out of a star of the galaxy's regions, and out of the map of the near ones, is the galaxy: a map mode, so this makes way for it.
   const { galaxyOpen } = useFlatMap(), toGalaxy = useCallback(() => { if (galaxyOpen) { goToGalaxy(); onClose(); } else setAt({ place: "stars", pick: "" }); }, [galaxyOpen, onClose, setAt]);
-  const back = useCallback(() => { if (plan) setPlan(null); else if (at.tree && at.tech) setAt((was) => ({ ...was, tech: "" })); else if (at.others && at.land) setAt((was) => ({ ...was, land: "" })); else if (at.place === "stars" && isFar(at.pick)) toGalaxy(); else if (at.place === "stars" && at.pick) setAt({ place: "stars", pick: "" }); else if (at.place === "fleets" && at.look) setAt({ place: "fleets", pick: "" }); else if (at.tree || at.others || at.place || at.pick) setAt({ place: "", pick: "" }); else onClose(); }, [plan, at, setAt, onClose, toGalaxy]);
+  const back = useCallback(() => { if (plan) setPlan(null); else if (at.tree && at.tech) setAt((was) => ({ ...was, tech: "" })); else if (at.others && at.land) setAt((was) => ({ ...was, land: "" })); else if (at.factions && at.who) setAt((was) => ({ ...was, who: "" })); else if (at.place === "stars" && isFar(at.pick)) toGalaxy(); else if (at.place === "stars" && at.pick) setAt({ place: "stars", pick: "" }); else if (at.place === "fleets" && at.look) setAt({ place: "fleets", pick: "" }); else if (at.tree || at.others || at.factions || at.place || at.pick) setAt({ place: "", pick: "" }); else onClose(); }, [plan, at, setAt, onClose, toGalaxy]);
   useEscape(back);
   const latest = useRef(null);
   useEffect(() => { latest.current = { world, date, at }; });
   const go = useCallback((place, pick = "", more = {}) => { setPlan(null); setAt(openAt(latest.current?.world, latest.current?.date, place, pick, more)); }, [setAt]);
   // (Every page of the card is read from its top.)
-  useEffect(() => { if (card.current) card.current.scrollTop = 0; }, [at.place, at.tree, at.tech, at.others, at.land]);
+  useEffect(() => { if (card.current) card.current.scrollTop = 0; }, [at.place, at.tree, at.tech, at.others, at.land, at.factions, at.who]);
   // The space tree, on one of its technologies where one is named: its page takes the place of the planets.
   const onTree = useCallback((tech = "") => { setPlan(null); setAt({ place: "", pick: "", tree: true, tech }); }, [setAt]);
   // How far the countries have come, or one of them.
   const onOthers = useCallback((land = "") => { setPlan(null); setAt({ place: "", pick: "", others: true, land }); }, [setAt]);
-  useEffect(() => onWantedSpace(() => { const wanted = takeWantedSpace(); if (wanted?.tree) onTree(wanted.craft); else if (wanted?.others) onOthers(); else if (wanted) go(wanted.place, wanted.craft); }), [go, onTree, onOthers]);
+  // Those out there who want something of their own, or one of them.
+  const onFactions = useCallback((who = "") => { setPlan(null); setAt({ place: "", pick: "", factions: true, who }); }, [setAt]);
+  useEffect(() => onWantedSpace(() => { const wanted = takeWantedSpace(); if (wanted?.tree) onTree(wanted.craft); else if (wanted?.others) onOthers(); else if (wanted?.factions) onFactions(wanted.craft); else if (wanted) go(wanted.place, wanted.craft); }), [go, onTree, onOthers, onFactions]);
   const seen = useMemo(() => (world && date ? skyOf(world, player, date) : null), [world, player, date]);
   // How much of the screen the card and the row of names cover.
   const room = useCallback(() => { const own = box.current?.getBoundingClientRect(), its = card.current?.getBoundingClientRect(), row = box.current?.querySelector("nav")?.getBoundingClientRect(); if (!own || !its) return [0, 0, 0, 0]; return own.width <= 760 ? [52, 6, own.bottom - its.top + 6, 6] : [40, own.right - its.left + 10, row ? Math.max(56, own.bottom - row.top + 4) : 56, 14]; }, []);
@@ -143,24 +147,26 @@ function Planets({ game, onClose, at, setAt, onColony, onWorld }) {
   const said = useSpaceSaid({ player, date, round, onUp: up });
   const when = useMemo(() => ({ date, round }), [date, round]);
   if (!world || !seen) return null;
-  const shared = { world, player, when, said, onPlan: setPlan, plan, go, close: onClose, onTree, onOthers, onColony, onWorld };
-  const asks = asksOf(world).length;
+  const shared = { world, player, when, said, onPlan: setPlan, plan, go, close: onClose, onTree, onOthers, onFactions, onColony, onWorld };
+  const asks = asksOf(world).length, factions = factionsOf(world), wishes = factions.filter((one) => one.wants).length, paged = at.tree || at.others || at.factions, named = at.tree ? "Space research" : at.others ? "The countries in space" : at.factions ? "Factions" : "";
   return <section className="ohc-screen oh-win oh-space" role="dialog" aria-label="Space" ref={box}>
     <canvas ref={canvas} aria-label="The planets, where they are today" role="img" />
     {at.place === "stars" && <NearStars world={world} date={date} at={at} go={go} room={room} onWorld={onWorld} onGalaxy={toGalaxy} />}
     {at.tree && <ResearchTree world={world} pick={at.tech || ""} onPick={onTree} />}
     {at.others && <CountriesPage world={world} date={date} pick={at.land || ""} onPick={onOthers} />}
+    {at.factions && <FactionsPage world={world} date={date} pick={at.who || ""} onPick={onFactions} />}
     <header>
-      <h2>{at.place || at.tree || at.others ? <button type="button" onClick={back} aria-label="Back">‹</button> : null}{at.tree ? "Space research" : at.others ? "The countries in space" : at.place === "orbit" ? "Earth" : at.place === "stars" && starNamed(at.pick) ? starNamed(at.pick).name : at.place ? titleOf(at.place) : "Space"}</h2>
+      <h2>{at.place || paged ? <button type="button" onClick={back} aria-label="Back">‹</button> : null}{named || (at.place === "orbit" ? "Earth" : at.place === "stars" && starNamed(at.pick) ? starNamed(at.pick).name : at.place ? titleOf(at.place) : "Space")}</h2>
       <p data-no-translate="">{daySaid(date)}</p>{at.place === "stars" && isFar(at.pick) && <p>{REGIONS[starNamed(at.pick).region - 1].name}</p>}{at.place === "stars" && !at.pick && <p>Forty real ones, where they really are. Gold is yours.</p>}
     </header>
     <button type="button" className="ohc-close oh-win-close" aria-label="Close" onClick={onClose}>✕</button>
-    {!at.tree && !at.others && <nav aria-label="Where to look"><button type="button" className="oh-space-research" onClick={() => onTree()}>Research</button><button type="button" onClick={() => onOthers()}>Countries{asks > 0 && <i>{asks}</i>}</button>{at.place === "stars" ? <><button type="button" onClick={() => go("")}>The planets</button>{galaxyOpen && <button type="button" onClick={toGalaxy}>The galaxy</button>}</> : PLACE_KEYS.map((key) => <button type="button" key={key} aria-pressed={at.place === key} onClick={() => go(at.place === key ? "" : key)}>{key === "orbit" ? "Earth" : placeName(key).replace(/^The (?=Moon)/, "")}</button>)}{knowsNova(world, date) && <button type="button" onClick={() => onWorld(NOVA)}>{placeName(NOVA)}</button>}{Object.entries(PAGES).filter(([key]) => at.place === key || (key === "stars" ? !mapNeeds(world, date) : hasFleets(world, date))).map(([key, name]) => <button type="button" className="oh-space-page" key={key} aria-pressed={at.place === key} onClick={() => go(at.place === key ? "" : key)}>{name}</button>)}</nav>}
+    {!paged && <nav aria-label="Where to look"><button type="button" className="oh-space-research" onClick={() => onTree()}>Research</button><button type="button" onClick={() => onOthers()}>Countries{asks > 0 && <i>{asks}</i>}</button>{factions.length > 0 && <button type="button" onClick={() => onFactions()}>Factions{wishes > 0 && <i>{wishes}</i>}</button>}{at.place === "stars" ? <><button type="button" onClick={() => go("")}>The planets</button>{galaxyOpen && <button type="button" onClick={toGalaxy}>The galaxy</button>}</> : PLACE_KEYS.map((key) => <button type="button" key={key} aria-pressed={at.place === key} onClick={() => go(at.place === key ? "" : key)}>{key === "orbit" ? "Earth" : placeName(key).replace(/^The (?=Moon)/, "")}</button>)}{knowsNova(world, date) && <button type="button" onClick={() => onWorld(NOVA)}>{placeName(NOVA)}</button>}{Object.entries(PAGES).filter(([key]) => at.place === key || (key === "stars" ? !mapNeeds(world, date) : hasFleets(world, date))).map(([key, name]) => <button type="button" className="oh-space-page" key={key} aria-pressed={at.place === key} onClick={() => go(at.place === key ? "" : key)}>{name}</button>)}</nav>}
     {plan && !plan.near && <button type="button" className="oh-space-backplan" onClick={() => setPlan(null)}>Back to {PLACES[plan.to].name.replace(/^The /, "the ")}</button>}
-    <aside ref={card} aria-label={at.tree ? "Space research" : at.others ? "The countries in space" : at.place ? titleOf(at.place) : "What you have in space"}>
+    <aside ref={card} aria-label={named ? named : at.place ? titleOf(at.place) : "What you have in space"}>
       {unread ? <><p>Finish reading the latest events first. This page has what came of them.</p><button type="button" className="oh-space-go" onClick={() => { onClose(); showEventOnTimeline("", { open: true }); }}>Read them</button></>
         : at.tree ? <ResearchCard {...shared} pick={at.tech || ""} onPick={onTree} />
         : at.others ? <CountriesCard {...shared} pick={at.land || ""} onPick={onOthers} />
+        : at.factions ? <FactionsCard {...shared} pick={at.who || ""} onPick={onFactions} onWorldOf={galaxyOpen ? toGalaxy : null} />
         : at.place === "orbit" ? <EarthCard key="orbit" {...shared} />
           : at.place === "stars" ? <NearStarsCard {...shared} at={at} />
           : at.place === "fleets" ? <FleetsCard {...shared} open={at.pick} onOpen={(pick) => (pick ? go("fleets", pick) : setAt({ place: "fleets", pick: "" }))} />

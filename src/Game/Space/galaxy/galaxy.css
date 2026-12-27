@@ -6,6 +6,7 @@
 .oh-galaxy[data-events] .oh-galaxy-top { background: rgba(16, 22, 27, .82); border-radius: 8px; left: calc(1rem + var(--beside) + env(safe-area-inset-left, 0px)); }
 .oh-galaxy-top h1 { font-size: 26px; font-weight: 800; line-height: 1.1; margin: 0 0 4px; }
 .oh-galaxy-top p { color: var(--soft); margin: 0; }
+.oh-galaxy-top p[data-gone] { color: #6bccbd; }
 .oh-galaxy-top .oh-galaxy-over { color: var(--ink); font-weight: 600; margin-top: 10px; }
 .oh-galaxy-marks { inset: 0; overflow: hidden; pointer-events: none; position: fixed; z-index: 1; }
 .oh-galaxy-marks > span { left: 0; position: absolute; text-shadow: 0 0 5px var(--bg), 0 0 3px var(--bg), 0 0 1px var(--bg); top: 0; visibility: hidden; white-space: nowrap; }

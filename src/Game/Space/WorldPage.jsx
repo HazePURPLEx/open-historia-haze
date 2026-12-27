@@ -2,6 +2,7 @@
 import React, { useMemo, useState } from "react";
 import { coloniesOf } from "../../runtime/space/age/colony.js";
 import { asFound, greenOn } from "../../runtime/space/age/green.js";
+import { leftWith } from "../../runtime/space/age/theirs.js";
 import { placeAt, placeName } from "../../runtime/space/places.js";
 import { GreenCard } from "./GreenCard.jsx";
 import { daySaid } from "./spaceView.js";
@@ -17,7 +18,7 @@ export const useWorldBars = (world, place, date, key, ready) => {
 };
 export function WorldPage({ game, place, world, player, when, said, onBack, onClose, onTree, onColony, onFleets }) {
   const [ready, setReady] = useState(false), { shown, playing, again, now } = useWorldBars(world, place, when.date, `${game}:${place}:space`, ready), sea = now.sea;
-  const towns = useMemo(() => coloniesOf(world, when.date).filter((one) => one.place === place).map((one) => ({ id: one.id, name: one.name, people: one.people, ...one.spot })), [world, place, when.date]), moon = placeAt(place)?.lands || "";
+  const towns = useMemo(() => coloniesOf(world, when.date).filter((one) => one.place === place).map((one) => ({ id: one.id, name: one.name, people: one.people, theirs: Boolean(leftWith(world, one.id)), ...one.spot })), [world, place, when.date]), moon = placeAt(place)?.lands || "";
   return <section className="ohc-screen oh-win oh-space oh-colony" role="dialog" aria-label={`${placeName(place)} from space`}>
     <div className="oh-colony-ground"><WorldView place={place} bars={shown} towns={towns} sea={sea} mirrors={now.pace[1] > 0} comets={now.pace[2] > 0} label={`${placeName(place)} from space, as it is now`} onReady={() => setReady(true)} /></div>
     <header>

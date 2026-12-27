@@ -16,6 +16,9 @@ import { daysOf, firstSaid, gainSaid, lowerName, peopleSaid, seedOf, whySaid } f
 import { GreenCard } from "./GreenCard.jsx";
 import { Ground } from "./Ground.jsx";
 import { useWorldBars } from "./WorldPage.jsx";
+import { holderOf } from "../../runtime/space/age/theirs.js";
+import { FactionFlag } from "./FactionFlag.jsx";
+import { FactionRow } from "./FactionsPage.jsx";
 import { daySaid, moneySaid } from "./spaceView.js";
 import "./colony.css";
 
@@ -27,7 +30,8 @@ export function ColonyPage({ id, world, ...more }) {
   return <Colony key={id} {...more} {...{ id, world: seen.world, colony }} />;
 }
 
-function Colony({ game = "", id, world, colony, player, when, said, first: wanted = "", onBack, onClose, onTree, onColony, onWorld, onFleets }) {
+function Colony({ game = "", id, world, colony, player, when, said, first: wanted = "", onBack, onClose, onTree, onColony, onWorld, onFleets, onFactions }) {
+  const holder = holderOf(world, colony.id), theirs = Boolean(holder?.left);
   const { date } = when, now = useMemo(() => colonyOn(world, colony, date), [world, colony, date]), [tab, setTab] = useState("build"), first = useMemo(() => chooses(world, colony, date), [world, colony, date]);
   // (What he pressed himself; until then, and after each thing he builds, what the colony needs most.)
   const [mine, setMine] = useState({ at: null, what: wanted }), at = mine.at ?? first?.at ?? -1, stands = colony.plots.find((one) => one.at === at), what = mine.what || (at === first?.at ? first.what : stands ? "" : first?.what || "homes");
@@ -36,9 +40,9 @@ function Colony({ game = "", id, world, colony, player, when, said, first: wante
   const act = (change, done) => void said.write((was) => { const own = asColony(was, id, date); return own.problem ? own : change(own.world, own.id); }, done);
   const pick = (next) => { said.clear(); setTab("build"); setMine({ at: next, what: "" }); };
   return <section className="ohc-screen oh-win oh-space oh-colony" role="dialog" aria-label={colony.name}>
-    <div className="oh-colony-ground"><Ground place={colony.place} seed={seedOf(colony)} plots={plots} free={now.free} pick={at} bars={shown} towers={now.stage.rings >= 3} flat={far} onPick={pick} label={`${colony.name} from the air`} /></div>
+    <div className="oh-colony-ground"><Ground place={colony.place} seed={seedOf(colony)} plots={plots} free={theirs ? [] : now.free} pick={theirs ? -1 : at} bars={shown} towers={now.stage.rings >= 3} flat={far} onPick={pick} label={`${colony.name} from the air`} /></div>
     <header>
-      <h2><button type="button" onClick={onBack} aria-label="Back">‹</button><span data-no-translate="">{colony.name}</span></h2>
+      <h2><button type="button" onClick={onBack} aria-label="Back">‹</button><span data-no-translate="">{colony.name}</span>{theirs && <FactionFlag one={holder} />}</h2>
       <p>{now.stage.name} on {placeSaid(colony.place)}, {peopleSaid(colony.people)}</p>
     </header>
     <button type="button" className="ohc-close oh-win-close" aria-label="Close" onClick={onClose}>✕</button>
@@ -47,11 +51,12 @@ function Colony({ game = "", id, world, colony, player, when, said, first: wante
       <nav className="oh-colony-tabs" aria-label="What to do there">{TABS.filter(([key]) => key !== "green" || canGreen(colony.place)).map(([key, name]) => <button type="button" key={key} aria-pressed={tab === key} onClick={() => setTab(key)}>{name}</button>)}</nav>
       {tab === "green" ? <><GreenCard {...{ place: colony.place, world, player, when, said, onTree, onFleets, playing }} onAgain={again} onColony={(other, kind) => { if (other === id) { setTab("build"); setMine({ at: null, what: kind }); } else onColony?.(other, kind); }} /><button type="button" className="oh-space-go" data-quiet="" onClick={() => onWorld?.(colony.place)}>See it from space</button></> : <article className="oh-colony-sums">
         <div className="oh-space-line"><span>Living there</span><b>{peopleSaid(colony.people)}, room for {now.room.toLocaleString("en-GB")}</b></div>
-        <div className="oh-space-line"><span>Makes</span><b>{moneySaid(now.made)} a month</b></div>
+        <div className="oh-space-line"><span>{theirs ? "Brings you, in trade" : "Makes"}</span><b>{moneySaid(now.made)} a month</b></div>
         <div className="oh-space-line"><span>Costs to keep</span><b>{now.costs > 0 ? `${moneySaid(now.costs)} a month` : "Nothing"}</b></div>
         {now.after && <div className="oh-space-line"><span>{`${/^o/i.test(now.after.name) ? "An" : "A"} ${now.after.name.toLowerCase()} at`}</span><b>{peopleSaid(now.after.people)}</b></div>}
+        {holder && <FactionRow one={holder} world={world} onOpen={() => onFactions?.(holder.id)} />}
       </article>}
-      {tab === "green" ? null : tab === "build" ? <Build {...{ world, colony, player, date, now, first, at, what, stands, said, act, setMine, setTab }} /> : <People {...{ world, colony, player, date, now, said, act }} />}
+      {tab === "green" ? null : theirs ? <article><p>They build here for themselves now, and pay their own way. You get some trade out of it. Win them back and it is yours to build again.</p><button type="button" className="oh-space-go" data-quiet="" onClick={() => onFactions?.(holder.id)}>See what that takes</button></article> : tab === "build" ? <Build {...{ world, colony, player, date, now, first, at, what, stands, said, act, setMine, setTab }} /> : <People {...{ world, colony, player, date, now, said, act }} />}
       {tab !== "green" && said.error && <p role="alert" className="oh-space-no">{said.error}</p>}
     </aside>
   </section>;

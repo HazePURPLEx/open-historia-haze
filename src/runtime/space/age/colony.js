@@ -25,6 +25,7 @@ import { besidePlot, isPlot, plotsWithin, standsOn } from "./plots.js";
 import { CALLINGS, colonyBy, colonyRow, coloniesOf, doesOf, mayChoose, plotOn, soldiersOf, stageOf, STAGES, standing, TOWN } from "./standing.js";
 import { ageOf, newAgeId, told, withAge, withAgeOn } from "./record.js";
 import { GOODS, goodOf } from "./spots.js";
+import { bringsAt, growsAt, heldBack, leftWith } from "./theirs.js";
 
 export { DISTRICTS };
 export { CALLINGS, colonyBy, coloniesOf, doesOf, mayChoose, plotOn, soldiersOf, stageOf, STAGES } from "./standing.js";
@@ -66,12 +67,13 @@ export const moneyOf = (world, colony, date) => {
   // (A Works pays for the six who run it. From an outpost on, what is needed is made there and not flown up.)
   const plants = [...standing(colony, date).values()].filter((one) => one.what === "works").length, keep = stageOf(colony.people).key === "camp" ? WAYS_UP[wayOf(world, on)].keep : 1;
   const costs = gifts.free || has("City Gardens") ? 0 : Math.max(0, heads(colony.people) - 6 * plants) * (KEEP[colony.place] || KEEP_FAR) * keep * (has("Living off the Land") ? 0.8 : 1) / (1 + all("farm") * 0.5) / (1 + (gifts.water ? Math.max(1, all("water")) : all("water")) / 3);
-  return { makes: made, costs };
+  // (What whoever lives there leaves him of it, and where they rule themselves they pay their own way: theirs.js.)
+  return { makes: made * bringsAt(world, colony.id, date), costs: leftWith(world, colony.id) ? 0 : costs };
 };
 // How many more there are after a month, in thousandths of a person: { born, come }.
 export const growthOf = (world, colony, date) => {
-  const farms = doesOf(colony, "farm", date), parks = doesOf(colony, "park", date);
-  return { born: colony.people * (2.5 + Math.min(2.5, farms)), come: colony.people * Math.min(100, 15 + 15 * parks) + 2000 * parks };
+  const farms = doesOf(colony, "farm", date), parks = doesOf(colony, "park", date), quick = growsAt(world, colony.id);
+  return { born: colony.people * (2.5 + Math.min(2.5, farms)) * quick, come: (colony.people * Math.min(100, 15 + 15 * parks) + 2000 * parks) * quick };
 };
 // How many plots there are to build on: by what it has grown to, and past the first seven only under Domes (or where nobody needs one).
 // What opens more of its ground: { stage, domes }, the next size that has more (null at the size it is) and whether Domes are still to be found. Or null, once
@@ -93,7 +95,7 @@ export const colonyOn = (world, colony, date) => {
 // --- For the others: ships (fleets.js), research (tree.js), war -------------------------------------------------------------------------------------
 // The colonies with one or more of a district that is ready: [{ id, name, place, does }]. "shipyard" builds ships there, "port" turns them round quicker,
 // "water" fuels them, "lab" helps the space tree, "garrison" has soldiers.
-export const withKind = (world, what, date) => coloniesOf(world, date).map((one) => ({ id: one.id, name: one.name, place: one.place, does: doesOf(one, what, date) })).filter((one) => one.does > 0);
+export const withKind = (world, what, date) => coloniesOf(world, date).filter((one) => !leftWith(world, one.id)).map((one) => ({ id: one.id, name: one.name, place: one.place, does: doesOf(one, what, date) })).filter((one) => one.does > 0);
 
 // --- Building --------------------------------------------------------------------------------------------------------------------------------------
 const PRICE = Object.freeze({ homes: 15e6, farm: 10e6, water: 12e6, power: 12e6, mine: 15e6, works: 20e6, lab: 10e6, shipyard: 30e6, port: 20e6, garrison: 20e6, park: 25e6, air: 20e6 });
@@ -115,6 +117,7 @@ export const withDistrict = (world, player, { colony: id = "", at = 0, what = ""
   if (carried.problem) return { world, problem: carried.problem };
   const colony = colonyBy(carried.world, carried.id), old = colony?.plots.find((one) => one.at === at);
   if (!colony || colony.since > when.date) return { world, problem: NOBODY };
+  if (heldBack(world, colony.id)) return { world, problem: heldBack(world, colony.id) };
   if (!districtOf(what)) return { world, problem: "Choose what to build." };
   if (!isPlot(at) || at >= plotsOf(carried.world, colony, when.date)) return { world, problem: "There is no plot there yet." };
   if (old?.on > when.date) return { world, problem: `${districtOf(old.what).name} is being built there.` };
@@ -156,11 +159,12 @@ export { whoCanRun };
 export const withRunner = (world, id, run, when) => {
   const who = runnerOf(world, run, when.date);
   if (who === null || !colonyBy(world, id)) return { world, problem: "They can't go." };
+  if (heldBack(world, id)) return { world, problem: heldBack(world, id) };
   return { world: withRow(world, id, () => ({ run: who, ...(who ? {} : { own: true }) }), when.date) };
 };
 // Whether he builds it himself, or leaves it to whoever runs it.
-export const withOwnHand = (world, id, own, when) => (own || colonyBy(world, id)?.run ? { world: withRow(world, id, () => ({ own }), when.date) } : { world, problem: "Choose who runs it first." });
-export const withCalling = (world, id, calling, when) => { const colony = colonyBy(world, id); return !colony || (calling && !CALLINGS[calling]) ? { world, problem: "Choose what it is for." } : !mayChoose(colony) ? { world, problem: "It has to be a town first." } : { world: withRow(world, id, () => ({ calling: calling || "" }), when.date) }; };
+export const withOwnHand = (world, id, own, when) => (heldBack(world, id) ? { world, problem: heldBack(world, id) } : own || colonyBy(world, id)?.run ? { world: withRow(world, id, () => ({ own }), when.date) } : { world, problem: "Choose who runs it first." });
+export const withCalling = (world, id, calling, when) => { const colony = colonyBy(world, id); return !colony || (calling && !CALLINGS[calling]) ? { world, problem: "Choose what it is for." } : heldBack(world, id) ? { world, problem: heldBack(world, id) } : !mayChoose(colony) ? { world, problem: "It has to be a town first." } : { world: withRow(world, id, () => ({ calling: calling || "" }), when.date) }; };
 export const withColonyName = (world, id, name, when) => (clean(name, 40) ? { world: withRow(world, id, () => ({ name: clean(name, 40) }), when.date) } : { world, problem: "Give it a name." });
 
 // --- People -------------------------------------------------------------------------------------------------------------------------------------------------
@@ -172,6 +176,7 @@ export const SHIPLOAD = 100;
 export const withSettlers = (world, player, { colony: id = "", many = 10 } = {}, when) => {
   const colony = colonyBy(world, id), number = Math.max(1, Math.min(SHIPLOAD, Math.floor(Number(many)) || 1)), go = colony && waysTo(world, colony.place, when.date, { people: true })[0];
   if (!go) return { world, problem: colony ? "Nothing you have can reach it." : NOBODY };
+  if (heldBack(world, id)) return { world, problem: heldBack(world, id) };
   const cost = priceOf.people(world, colony.place, number, when.date), paid = pay(world, player, cost, `${colony.name}: ${count(number)} more people`, when.date);
   return paid.problem ? { world, problem: paid.problem } : { world: withRow(paid.world, id, ({ coming }) => ({ coming: [...coming, { people: number, on: go.arrives > when.date ? go.arrives : addGameDays(when.date, 1) }] }), when.date), on: go.arrives, cost };
 };
@@ -208,7 +213,7 @@ export const COLONIES = Object.freeze({
       if (landed) next = withRow(next, id, (now) => ({ people: now.people + landed, coming: now.coming.filter((one) => one.on > day) }));
       // (What a new district took the place of is gone the day it is ready.)
       if (was.plots.some((plot) => plot.was && plot.on <= day)) next = withRow(next, id, (now) => ({ plots: now.plots.map((plot) => { if (!plot.was || plot.on > day) return plot; const { was: _old, ...ready } = plot; return ready; }) }));
-      if (day === month1(day) && was.since < day) { next = monthOver(next, id, day); next = building(next, id, day, player); }
+      if (day === month1(day) && was.since < day) { next = monthOver(next, id, day); if (!leftWith(next, id)) next = building(next, id, day, player); }
       tell(grew(was, colonyBy(next, id), day));
     }
     return { world: next, happened };
