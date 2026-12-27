@@ -69,6 +69,8 @@ import { roleNow } from "../../runtime/rostraNow.js";
 import { wornIdentity } from "../../runtime/character.js";
 import { DM_MAX_CHARS, followingPosts, normalizeRostra, threadWith, threadsByNewest, unreadThreads, withFollow, withThreadRead } from "../../runtime/rostraPeople.js";
 import { answerRostraMessage } from "./rostraMessage.js";
+import { useAnswering } from "./phoneAnswering.js";
+import { RetryButton } from "./RetryButton.jsx";
 import { AccountChips, ExplorePage, MyProfile, NotificationsPage, PostPage, ProfileView, StoriesStrip, StoryViewer, Tabs } from "./rostraPages.jsx";
 import { Avatar, BackIcon, BellIcon, CloseIcon, HomeIcon, MailIcon, PenIcon, PersonIcon, PhotoIcon, PollIcon, PostCard, QuotedPost, SearchIcon, StoryIcon, flagFor, personButton, pillButton, postDate } from "./rostraParts.jsx";
 
@@ -228,11 +230,11 @@ const ThreadView = ({ person, rostra, flags, author, playerFlag, onBack, onProfi
   const [draft, setDraft] = useState("");
   const [sending, setSending] = useState(false);
   const [note, setNote] = useState("");
-  // (The words no answer came to: pressed again, they are not sent twice.)
-  const failed = useRef("");
+  // (Asked before he left this conversation.)
+  const answering = useAnswering(`rostra:${person.author}`);
   const endRef = useRef(null);
   const messages = thread?.messages ?? [];
-  useEffect(() => { endRef.current?.scrollIntoView?.({ block: "end" }); }, [messages.length, sending]);
+  useEffect(() => { endRef.current?.scrollIntoView?.({ block: "end" }); }, [messages.length, sending, answering]);
   // Seen once it is open.
   useEffect(() => {
     if (thread && thread.readTo < thread.messages.length) {
@@ -241,24 +243,23 @@ const ThreadView = ({ person, rostra, flags, author, playerFlag, onBack, onProfi
   }, [thread, person.author]);
   const length = Array.from(draft.trim()).length;
   const ready = canAct && !sending && Boolean(draft.trim()) && length <= DM_MAX_CHARS;
-  const send = async () => {
-    if (!ready) return;
-    const text = draft.trim();
+  // His last message, where its answer was cut off: it can be asked for again (as phoneMessages.jsx).
+  const cutOff = !sending && !answering && messages.at(-1)?.waits ? messages.at(-1) : null;
+  const ask = async (text) => {
     setSending(true);
     setNote("");
     try {
-      const answer = await answerRostraMessage({ person: { author: person.author, role: person.role || thread?.role || "", country: person.country || thread?.country || "" }, text, again: failed.current === text });
-      failed.current = "";
-      setDraft("");
+      const answer = await answerRostraMessage({ person: { author: person.author, role: person.role || thread?.role || "", country: person.country || thread?.country || "" }, text, again: Boolean(cutOff) });   // (The same words sent again don't stand there twice.)
+      if (draft.trim() === text) setDraft("");
       if (!answer.replied) setNote("Seen. No answer.");
     } catch (failure) {
       console.error("[social] the message could not be answered:", failure);
-      failed.current = text;
       setNote(String(failure?.message || failure) || "The message could not be sent. Try again.");
     } finally {
       setSending(false);
     }
   };
+  const send = async () => { if (ready) await ask(draft.trim()); };
   const role = person.role || thread?.role || "";
   const country = person.country || thread?.country || "";
   return (
@@ -290,7 +291,8 @@ const ThreadView = ({ person, rostra, flags, author, playerFlag, onBack, onProfi
             </div>
           );
         })}
-        {sending && (
+        {cutOff && <div data-rostra-retry="" style={{ alignSelf: "flex-end" }}><RetryButton onRetry={() => void ask(cutOff.text)} disabled={!canAct} font={FONT} /></div>}
+        {(sending || answering) && (
           <div className="rostra-typing" aria-live="polite" style={{ alignSelf: "flex-start", background: WASH, border: `1px solid ${EDGE}`, borderRadius: "16px 16px 16px 4px", color: INK_FAINT, fontSize: "0.82rem", padding: "0.45rem 0.75rem" }}>
             <span data-no-translate>{person.author}</span> <span>is typing…</span>
           </div>

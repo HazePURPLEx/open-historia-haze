@@ -10,6 +10,8 @@ import { normalizePhone } from "../../runtime/phoneTexts.js";
 import { normalizeSchedule } from "../../runtime/schedule.js";
 import { PlanChip } from "./phoneMessages.jsx";
 import { answerPhoneGroup } from "./phoneText.js";
+import { useAnswering } from "./phoneAnswering.js";
+import { RetryButton } from "./RetryButton.jsx";
 import { usePhoneWrite } from "./phoneWrite.js";
 import { useTurnRunning } from "./useTurnRunning.js";
 import { keepUnsent, unsentTo } from "./phoneUnsent.js";
@@ -50,6 +52,8 @@ export const GroupThread = ({ id, phone, schedule, isOpen, onBack }) => {
   const [draft, setWords] = useState(() => unsentTo(id).text);
   const setDraft = (text) => { setWords(text); keepUnsent(id, text); };
   const [sending, setSending] = useState(false);
+  // (Asked before he left this screen.)
+  const answering = useAnswering(`group:${id}`);
   const [note, setNote] = useState("");
   const [sure, setSure] = useState(false);
   const endRef = useRef(null);
@@ -57,25 +61,29 @@ export const GroupThread = ({ id, phone, schedule, isOpen, onBack }) => {
   const turnRunning = useTurnRunning(isOpen);
   const { write } = usePhoneWrite();
   const unread = group ? group.messages.length - group.readTo : 0;
-  useEffect(() => { endRef.current?.scrollIntoView?.({ block: "end" }); }, [group?.messages.length, sending]);
+  useEffect(() => { endRef.current?.scrollIntoView?.({ block: "end" }); }, [group?.messages.length, sending, answering]);
   useEffect(() => { if (unread > 0) void mutateWorldState((world) => ({ ...world, phone: withGroupRead(normalizePhone(world.phone), id) })).catch(() => null); }, [unread, id]);
   if (!group) return <AppBar title="Group" onHome={onBack} back="Messages" />;
   const plans = new Map(normalizeSchedule(schedule).plans.filter((plan) => plan.status === "planned").map((plan) => [plan.id, plan]));
   const ready = Boolean(draft.trim()) && !sending && !turnRunning;
-  const send = async () => {
-    if (!ready) return;
-    const said = draft.trim();
+  // His last message, where their answer was cut off: it can be asked for again (as phoneMessages.jsx).
+  const cutOff = !sending && !answering && group.messages.at(-1)?.waits ? group.messages.at(-1) : null;
+  const ask = async (said) => {
     setSending(true);
     setNote("");
-    setDraft("");
     try {
-      const answer = await answerPhoneGroup({ id, text: said });
+      const answer = await answerPhoneGroup({ id, text: said, again: Boolean(cutOff) });
       if (!answer.replied) setNote("Seen by everyone.");
     } catch (failure) {
       setNote(String(failure?.message || failure));
     } finally {
       setSending(false);
     }
+  };
+  const send = async () => {
+    if (!ready) return;
+    setDraft("");
+    await ask(draft.trim());
   };
   return (
     <div data-oh-phone-group="" style={{ display: "flex", flex: 1, flexDirection: "column", minHeight: 0 }}>
@@ -95,7 +103,8 @@ export const GroupThread = ({ id, phone, schedule, isOpen, onBack }) => {
             </div>
           );
         })}
-        {sending && <div aria-live="polite" style={{ color: INK_FAINT, fontSize: "0.76rem" }}>Someone is typing…</div>}
+        {cutOff && <div data-oh-phone-retry="" style={{ alignSelf: "flex-end" }}><RetryButton onRetry={() => void ask(cutOff.text)} disabled={turnRunning} font={FONT} /></div>}
+        {(sending || answering) && <div aria-live="polite" style={{ color: INK_FAINT, fontSize: "0.76rem" }}>Someone is typing…</div>}
         {note && <div role="status" style={{ color: INK_FAINT, fontSize: "0.75rem", fontStyle: "italic" }}>{note}</div>}
         <div ref={endRef} />
       </div>

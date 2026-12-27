@@ -11,4 +11,9 @@ export const WHOLE_HEADS = [
   { key: "woman-27-south-asian-1", name: "Anika", who: "her", picture: "woman-27-south-asian-1.head.webp", bald: true, family: "mideast", skins: ["#b68466", "#a07152", "#8e6549", "#79563f"], does: ["face", "skin", "eyes"], not: ["age", "browThickness"] },
   { key: "woman-27-white-1", name: "Clara", who: "her", picture: "woman-27-white-1.head.webp", bald: true, family: "white", skins: ["#efb397", "#d19a7a", "#bb896d"], does: ["face", "skin", "eyes"], not: ["age", "browThickness"] },
   { key: "woman-28-white-1", name: "Astrid", who: "her", picture: "woman-28-white-1.head.webp", bald: true, family: "white", skins: ["#d8a79b", "#be907d", "#a98070"], irises: ["blue", "grey", "green"], does: ["face", "skin", "eyes"], not: ["age", "browThickness"] },
+  { key: "woman-30-south-asian-1", name: "Leila", who: "her", picture: "woman-30-south-asian-1.head.webp", bald: true, does: ["face", "skin", "eyes"], not: ["age", "browThickness"] },
+  { key: "woman-30-white-2", name: "Sienna", who: "her", picture: "woman-30-white-2.head.webp", bald: true, does: ["face", "skin", "eyes"], not: ["age", "browThickness"] },
+  { key: "woman-55-white-1", name: "Vivian", who: "her", picture: "woman-55-white-1.head.webp", bald: true, does: ["face", "skin", "eyes"], not: ["age", "browThickness"] },
+  { key: "woman-28-latina-1", name: "Elena", who: "her", picture: "woman-28-latina-1.head.webp", bald: true, does: ["face", "skin", "eyes"], not: ["age", "browThickness"] },
+  { key: "woman-25-black-1", name: "Imani", who: "her", picture: "woman-25-black-1.head.webp", bald: true, does: ["face", "skin", "eyes"], not: ["age", "browThickness"] },
 ];

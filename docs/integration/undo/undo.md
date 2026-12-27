@@ -5,7 +5,7 @@
 ## For the owner
 I did about 90 kinds of change once each, took each back, and compared the whole save before and after. Nearly all of it already came back exactly. What stayed behind is mended: a gift or money taken back now leaves your texts too, with the answer to it; somebody you met only through that change is a stranger again; a satellite's rocket goes; a new leader's country gets its old numbers back. A new game as France opens on France.
 
-One question for you: if you close the page while somebody is answering your text, your words stay but nobody answers, and nothing offers to ask again. The Advisor offers a Retry button there. Should a text have one as well? My pick is yes.
+One question for you (answered since, yes: see the end): if you close the page while somebody is answering your text, your words stay but nobody answers, and nothing offers to ask again. The Advisor offers a Retry button there. Should a text have one as well? My pick is yes.
 
 ## What changed
 - **B-509. A gift or money taken back stayed in the texts.** It goes, with the answer straight after it; anything written later stays (`src/runtime/recordChanges.js`). My reading, easy to change: the answer goes too, since it thanks you for something you never sent.
@@ -39,3 +39,29 @@ Update notice `2026-12-undo-everything`, five lines. The map as a new game as Fr
 - **Not tried on screen:** the Undo of the once-a-month police favour, and the Undo of the Net's newest uses, those of step 3 and by chat. Step 3's have tests of their own.
 - Of the five countries only France and the United States were looked at in the game; Denmark, Fiji and Micronesia were worked out from the real map data.
 - The suppliers (`plan/suppliers`) aren't joined yet, so their Undo is not covered here.
+
+## Since: a Retry button on a text cut off (the owner's yes, 26 December, 21:54)
+On `game/text-retry`, from `game/next` `423e14e64`.
+
+- Close the game, or lose the AI, while somebody is answering your text, and a Retry button stands under it, the Advisor's own. It asks them again; your words are not put in the chat twice. A photo is asked about again as a photo, and something offered in the text as that offer.
+- **How it knows:** a text of yours is marked as waiting when it is sent (`waits`, `src/runtime/rostraPeople.js`), and the mark goes when the answer comes, when they read it and leave it, or when anything else is said. A mark with nobody answering just now (`src/Game/GameUI/phoneAnswering.js`) is a cut-off answer. So somebody who read it and chose not to answer gets no button.
+- **Tried in the game:** closed mid-answer, then Retry; the conversation left and opened again while they were still answering (no button, "is typing…" shows); read and left (no button); the AI failing, then Retry (the words stand once, the box is cleared); a photo cut off, then Retry.
+- **AI requests:** the same request as the text itself, only when the button is pressed. The mark is in none of them, and a test says so.
+- **Not tried in the game:** an offer cut off. A text cut off before this update has no mark, so it gets no button.
+- **The same gap elsewhere:** private messages on Rostra, group chats, and the thanks for a gift. Built since: see below.
+- **Tests:** the full suite in three parts, 15,647 tests: 23 fail, exactly the known ones. New: one test in `phoneTexts.test.js`, one in `phoneAnswering.test.js`. A line is added to the notice `2026-12-undo-everything`.
+
+![The Retry button under a text](retry.webp)
+
+## And on Rostra, in group chats and for a gift's thanks (the owner's yes, 26 December, 22:25)
+On `game/retry-everywhere`, from `game/next` `9b63ace9c`. The same mark, the same button.
+
+- **A gift:** Retry asks for the word about it alone. The gift is bought and sent once: in the game £85 went once, one Perfume is on record, and after Retry nothing in the save moved but the conversation and how they feel about it. Undoing it afterwards leaves 0 differences, waiting or answered.
+- **A group:** everybody's answers come in one request and are saved together, so "some have answered and the rest were cut off" can't happen: it is all of them or none. One answer is the group's answer, and whoever said nothing chose to. If nobody answers, it says "Seen by everyone." and there is no button.
+- **Rostra:** as a text.
+- **Tried in the game:** for the group and Rostra, closed mid-answer then Retry, left and opened again while they were answering (no button), a failed answer then Retry, and read and left (no button). For the gift, closed mid-answer then Retry, and its Undo. The words stand once every time.
+- **Not tried in the game:** a gift read and left, or one whose thanks failed (the first has a test; the second takes the same path as a text).
+- **AI requests:** the same request again, only on a press. The mark is in none of them; there is a test for each.
+- **Tests:** the full suite in three parts, 15,679 tests: 23 fail, exactly the known ones. New: a test each for Rostra, a group and a gift with its Undo. Three older tests that read the source line by line were brought up to date with it.
+
+![Retry on Rostra, in a group chat and under a gift](retry-three.webp)

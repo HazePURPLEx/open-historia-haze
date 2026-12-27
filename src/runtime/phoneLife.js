@@ -148,7 +148,7 @@ export const sendGift = (world, player, { to = "", item = "", price = 0, note = 
   const kept = out.world.household ? withGifts(out.world.household, [{ item: what, to: name, date }], { date }) : null;
   const next = withDeed(kept?.given.length ? { ...out.world, household: kept.household } : out.world, name, `was sent a gift: ${what}`, date);
   const said = clean(note, 300);
-  return { world: { ...next, phone: withText(next.phone, { author: name, role }, { from: "player", text: said || what, date, round, gift: what }) }, paid: out.paid, problem: "" };
+  return { world: { ...next, phone: withText(next.phone, { author: name, role }, { from: "player", text: said || what, date, round, gift: what, waits: true }) }, paid: out.paid, problem: "" };
 };
 
 // --- Maps and News --------------------------------------------------------------------------------------

@@ -73,6 +73,8 @@ const normalizeMessage = (raw) => {
     ...(clip(raw?.call, 40) ? { call: clip(raw.call, 40) } : {}),
     // The Advisor's draft it was sent from (GameUI/advisorDrafts.js), so the draft says it went.
     ...(clip(raw?.fromDraft, 120) ? { fromDraft: clip(raw.fromDraft, 120) } : {}),
+    // A message of his (a gift too) whose answer has not come yet (true, or the id of what he offered them in it), so one cut off can be asked for again.
+    ...(raw?.from === "player" && raw?.waits ? { waits: raw.waits === true || clip(raw.waits, 60) } : {}),
   };
 };
 // (A phone thread's own, phoneTexts.js: how they text, what they remember of older texts and how many of the first
@@ -189,13 +191,20 @@ export const threadsByNewest = (rostra) => [...normalizeRostra(rostra).threads].
 // newest thread moves to the end. A message the player wrote and has seen is read.
 // Whether a conversation ends with these words of his: they went, no answer came, and sent again they are not to stand there twice (BUGS.md B-513).
 export const endsWithHis = (thread, text) => { const last = thread?.messages?.at(-1); return last?.from === "player" && last.text === normalizeMessage({ from: "player", text })?.text; };
+export const withNoneWaiting = (messages) => list(messages).map((message) => { if (!message.waits) return message; const { waits: _answered, ...rest } = message; return rest; });
+// One of his that was read and left at that: nothing is waiting there any more.
+export const withLeftOnRead = (rostra, author, options = {}) => {
+  const r = normalizeRostra(rostra, options);
+  return { ...r, threads: r.threads.map((thread) => (same(thread.author, author) ? { ...thread, messages: withNoneWaiting(thread.messages) } : thread)) };
+};
 export const withDirectMessage = (rostra, person = {}, message = {}, options = {}) => {
   const r = normalizeRostra(rostra, options);
   const author = clip(person.author, 60);
   const kept = normalizeMessage(message);
   if (!author || !kept) return r;
   const old = r.threads.find((thread) => same(thread.author, author));
-  const messages = [...(old?.messages || []), kept];
+  // (Whatever is said next, by either of them, nothing before it is waiting any more.)
+  const messages = [...withNoneWaiting(old?.messages || []), kept];
   const thread = {
     ...old,
     id: old?.id || "",

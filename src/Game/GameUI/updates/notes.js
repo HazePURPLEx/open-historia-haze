@@ -161,6 +161,7 @@ const NEW_UPDATES = [
         "Undo a satellite, and its rocket is off the map.",
         "Undo a new leader, and their country's numbers go back to what they were.",
         "A new game as France, the United States or Denmark opens on the country itself, not on one of its far islands.",
+        "Close the game while somebody is answering your text, your group chat or your private message on Rostra, or thanking you for a gift, and a Retry button asks them again.",
       ],
     }],
   },
@@ -202,7 +203,7 @@ const NEW_UPDATES = [
       title: "More whole heads",
       items: [
         "The first whole heads for a man: Callum, 35, Marcus, 30, and Arjun, 40. They are in the look editor, under Body, Face, Whose head.",
-        "Five more for a woman: Freya, tanned and freckled, Mina, East Asian, Anika, South Asian, Clara, with pale blue eyes, and Astrid, with bright blue ones.",
+        "Ten more for a woman: Freya, tanned and freckled, Mina, East Asian, Anika and Leila, South Asian, Elena, Latina, Imani, Black with a round face, Clara, with pale blue eyes, Astrid, with bright blue ones, Sienna, tanned with blue eyes, and Vivian, in her fifties.",
         "All of them have a shaved head and wear every hairstyle.",
         "Surprise me now makes a new woman from one of the whole heads, with other hair, skin and eyes. Press it again for another.",
       ],
@@ -220,6 +221,7 @@ const NEW_UPDATES = [
         "Women's necks are a little shorter and fuller, and everybody is as tall as before. That goes for the people you've saved too.",
         "Dark skin no longer has pale smears on the throat.",
         "Tops and dresses lie on the shoulders beside the neck, with no dark gap under the edge.",
+        "The skin beside the neck and over the shoulder stays smooth when somebody lifts an arm or hugs, necklines lie close, and a lamp no longer draws a bright line down the side of the throat.",
         "A third whole head for a woman: Amara. She is in the look editor, under Body, Face, Whose head.",
       ],
     }],
@@ -266,16 +268,17 @@ const NEW_UPDATES = [
       ],
     }],
   },
-  // SceneMaker/js/people/figure.js (rests), tools/scene-maker-clothes (docs/integration/looks-130/loose-tee.md).
+  // SceneMaker/js/people/figure.js (rests), tools/scene-maker-clothes (docs/integration/looks-130/loose-clothes.md).
   {
     id: "2026-12-loose-tshirt",
     kind: "minor",
     date: "2026-12-26",
     banners: [{
-      title: "A T-shirt that hangs like one",
+      title: "Clothes that hang like clothes",
       items: [
-        "Her T-shirt hangs like real cloth now: it falls from her chest and shoulders, with real folds, instead of going in under them.",
-        "When she sits down, it lies across her lap, over whatever she wears below.",
+        "Her T-shirt, shirt, jumper, camisole and dress, and his T-shirt and hoodie, hang like real cloth now. They fall from the chest and shoulders, with real folds.",
+        "When somebody sits down, their top lies across their lap, over whatever they wear below.",
+        "A loose top stays neat under a jacket.",
         "With her arms folded, you no longer see where her arm ends inside the sleeve.",
       ],
     }],
