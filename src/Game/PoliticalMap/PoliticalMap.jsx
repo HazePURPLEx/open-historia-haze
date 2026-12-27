@@ -6,7 +6,7 @@
 // It reads the world and changes nothing in it, and asks the AI for nothing.
 import React, { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState, useSyncExternalStore } from "react";
 import { getActiveWorldDirection } from "../../runtime/gameFeatures.js";
-import { getMapSettingValue, MAP_SETTING_KEYS, reduceMotionEnabled } from "../../runtime/mapSettings.js";
+import { getMapSettingValue, MAP_SETTING_KEYS, reduceMotionEnabled, useMapSettingValue } from "../../runtime/mapSettings.js";
 import { markFlatMapDrawn } from "../../runtime/mapReadiness.js";
 import { polityDisplayName, ensurePolityNames, subscribePolityNames } from "../../runtime/polityNames.js";
 import { formatGameDateReadable } from "../../runtime/gameDates.js";
@@ -58,7 +58,6 @@ import { RobotsHere } from "./RobotsHere.jsx";
 import { SpendHere } from "./SpendHere.jsx";
 import { BackHere } from "../Space/Backing.jsx";
 import { LaunchHere } from "./LaunchHere.jsx";
-import { MAP_SETTING_KEYS, useMapSettingValue } from "../../runtime/mapSettings.js";
 import { ForSpace } from "./ForSpace.jsx";
 import { FromAbove } from "./FromAbove.jsx";
 import { FleetsOver } from "../Space/FleetsOver.jsx";
@@ -216,9 +215,9 @@ export function PoliticalMap({ shapes, game = "", net = false, covered = false, 
   // The screen a game opens under may go once this is what he sees, in its own letters: the frame after the one it is drawn in
   // (runtime/mapReadiness.js). Not for the Atlas, whose ground is the world map's.
   useEffect(() => {
-    if (!ready || onAtlas()) return undefined;
+    if (!ready || atlasNow()) return undefined;
     let gone = false;
-    const tell = () => requestAnimationFrame(() => requestAnimationFrame(() => { if (!gone && !onAtlas()) markFlatMapDrawn(); }));
+    const tell = () => requestAnimationFrame(() => requestAnimationFrame(() => { if (!gone && !atlasNow()) markFlatMapDrawn(); }));
     Promise.resolve(document.fonts?.load("700 20px Figtree")).then(tell, tell);
     return () => { gone = true; };
   }, [game, ready]);
