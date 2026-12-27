@@ -285,7 +285,8 @@ export const SceneStart = ({ initial = {}, women = [], busy = false, player = ""
             {OPENERS.map((entry) => <button type="button" key={entry.id} className={`oh-scene-chip${opener === entry.id ? " liked" : ""}`} aria-pressed={opener === entry.id} onClick={() => setOpener(opener === entry.id ? "" : entry.id)}>{entry.label}</button>)}
           </div>
         </section>
-        <div style={{ display: "flex", gap: 8, justifyContent: "flex-end" }}>
+        {/* (In view however long the form is: it stays at the bottom of its box.) */}
+        <div style={{ position: "sticky", bottom: -18, margin: "0 -18px -18px", padding: "10px 18px 18px", background: "#2a121b", display: "flex", gap: 8, justifyContent: "flex-end" }}>
           <button type="button" className="oh-scene-btn" onClick={onCancel}>Cancel</button>
           <button type="submit" className="oh-scene-btn her" disabled={!ready}>Start</button>
         </div>
