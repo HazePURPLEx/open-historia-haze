@@ -76,12 +76,12 @@ function Base({ base, world, player, when, said, go }) {
 }
 // (His own rockets leave from a launch site of his: built on the Earth's card.)
 export const NeedsSite = ({ world, go }) => (siteOf(world) ? null : <p className="oh-space-under">Your rockets need a launch site of their own first. <button type="button" className="oh-win-quiet" onClick={() => go({ place: "orbit" })}>Build one on the Earth</button></p>);
-export function NewBase({ place, land = "", world, player, when, said, onTree, go: goTo }) {
-  const { date } = when, site = siteOf(world), needs = needsFor(world, place, { people: true, stay: true }), [open, setOpen] = useState(false), [picked, setPicked] = useState(""), lands = place === "orbit" ? [] : freeLands(world, place), at = lands.find((one) => one.id === (land || picked)) || (land ? null : lands[0]), [name, setName] = useState(""), go = waysTo(world, place, date, { people: true })[0], what = place === "orbit" ? "a space station" : land && at ? `a base in ${landSaid(at)}` : `a base on ${placeSaid(place)}`, price = priceOf.base(world, place, 6, date), holds = fortuneOf(world, player), poor = Number.isFinite(holds) && holds !== null && holds < price;
+export function NewBase({ place, land = "", world, player, when, said, onTree, go: goTo, sent = false }) {
+  const { date } = when, site = siteOf(world), needs = needsFor(world, place, { people: true, stay: true }), [open, setOpen] = useState(sent), [picked, setPicked] = useState(""), lands = place === "orbit" ? [] : freeLands(world, place), at = lands.find((one) => one.id === (land || picked)) || (land ? null : lands[0]), [name, setName] = useState(""), go = waysTo(world, place, date, { people: true })[0], what = place === "orbit" ? "a space station" : land && at ? `a base in ${landSaid(at)}` : `a base on ${placeSaid(place)}`, price = priceOf.base(world, place, 6, date), holds = fortuneOf(world, player), poor = Number.isFinite(holds) && holds !== null && holds < price;
   if (place !== "orbit" && !at) return null;
   if (needs.length) return open ? <Further world={world} player={player} when={when} said={said} onTree={onTree} only={needs} /> : <article><small>Live there</small><p>Build {what}: people live there, and it makes things. You need {needs.join(" and ")} first.</p><button type="button" className="oh-win-quiet" onClick={() => setOpen(true)}>What that takes</button></article>;
   if (!go) return null;
-  return <article>
+  return <article data-form="base">
     <small>Live there</small>
     {!open ? <><p>Six people go first, with a home, air and food. More follow when there is room.</p><button type="button" className="oh-space-go" data-quiet="" onClick={() => setOpen(true)}>Build {what}</button></> : <>
       {!land && lands.length > 1 && <><label className="oh-space-line"><span>Where</span><select value={at.id} onChange={(event) => setPicked(event.target.value)}>{lands.map((one) => <option key={one.id} value={one.id}>{one.name}: {GOODS[one.good].name.toLowerCase()}</option>)}</select></label><GoodFor land={at} /></>}

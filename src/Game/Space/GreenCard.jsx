@@ -5,13 +5,14 @@ import React, { useMemo, useState } from "react";
 import { coloniesOf } from "../../runtime/space/age/colony.js";
 import { fleetAt, fleetsOf, withOrder } from "../../runtime/space/age/fleets.js";
 import { asFound, BARS, canGreen, greenOn, withSeaName, WORLD_STAGES } from "../../runtime/space/age/green.js";
+import { leftWith } from "../../runtime/space/age/theirs.js";
 import { placeSaid } from "../../runtime/space/places.js";
 import { barSaid, SEA_NAMES, takesSaid, worksSaid } from "./greenSaid.js";
 import { daySaid } from "./spaceView.js";
 import "./green.css";
 
 export function GreenCard({ place, world, player, when, said, go, map, onTree }) {
-  const { date } = when, now = useMemo(() => greenOn(world, place, date), [world, place, date]), [name, setName] = useState(null), { ground, builders } = now.works, here = coloniesOf(world, date).filter((one) => one.place === place), at = WORLD_STAGES.indexOf(now.stage), moving = now.pace.some(Boolean), write = (change, done) => void said.write(change, done);
+  const { date } = when, now = useMemo(() => greenOn(world, place, date), [world, place, date]), [name, setName] = useState(null), { ground, builders } = now.works, here = coloniesOf(world, date).filter((one) => one.place === place && !leftWith(world, one.id)), at = WORLD_STAGES.indexOf(now.stage), moving = now.pace.some(Boolean), write = (change, done) => void said.write(change, done);
   // Fleets of his with Builders in them that do something else.
   const free = fleetsOf(world).filter((one) => one.ships.builder && !(one.order?.do === "green" && one.order.to === place)), sent = fleetsOf(world).filter((one) => one.ships.builder && one.order?.do === "green" && one.order.to === place && fleetAt(world, one.id, date)?.state !== "port");
   const lifts = now.first.rain || at >= 2, names = SEA_NAMES[place] || [];

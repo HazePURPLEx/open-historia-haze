@@ -67,3 +67,11 @@ test("make-up on a head: none unless it is set, one amount for all of it, each k
   now({ makeup: 1, paint: { lipColour: "red", shadowColour: "#112233" } }); assert.equal(`#${u.lipTone.value.getHexString()}`, "#a8161f"); assert.equal(`#${u.lidTone.value.getHexString()}`, "#112233"); now({ makeup: 1 }); assert.equal(`#${u.lipTone.value.getHexString()}`, "#a84d55");
   assert.deepEqual(now({ makeup: 1 }, { ...data, rims: undefined }), [0, 0, 0, 0, 0]); assert.deepEqual(await openRims("", "nobody"), {});   // (a head without that file wears none)
 });
+test("a neck and a weight at their most: our own neck stays under the head's, however wide it is", async () => {
+  const f = new Figure(await openPack("him.bin")), D = f.data, H = await openPack("man-35-white-1.head.bin");
+  for (const shape of [{ neck: 1, weight: 1 }, { neck: 1 }, { weight: 1 }]) {
+    f.set(shape); const t = fitHead(f, { data: H }), to = new Float32Array(D.bodyV.length * 3); D.bodyV.forEach((v, i) => { for (let c = 0; c < 3; c++) to[i * 3 + c] = f.pos[v * 3 + c]; }); underHead(f, t).sink(to); let most = -9, seen = 0;
+    D.bodyV.forEach((v, i) => { const x = to[i * 3], y = f.pos[v * 3 + 1], z = to[i * 3 + 2] - t.z0; if (y < t.cut + t.fade * .5 || y > t.cut + t.fade || Math.abs(f.pos[v * 3]) > t.half + .005) return; seen++; most = Math.max(most, Math.hypot(x, z) - t.round(Math.atan2(x, z), y)); });
+    assert.ok(seen > 5 && most < 1e-4, `${JSON.stringify(shape)} ${seen} ${most}`);
+  }
+});

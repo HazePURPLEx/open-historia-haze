@@ -380,7 +380,8 @@ export const ForcesPanel = ({ mapRef, open = false, embeddedHost = null }) => {
           style={{
             ...surface,
             position: "fixed",
-            top: `calc(4.5rem + ${SAFE_TOP})`,
+            // (Under the row of buttons the flat map has at its top, and not over it.)
+            top: `calc(${isMobile ? 4.5 : 7}rem + ${SAFE_TOP})`,
             left: "50%",
             transform: "translateX(-50%)",
             zIndex: 10000,

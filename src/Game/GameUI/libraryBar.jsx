@@ -104,6 +104,7 @@ import { playerCountryAfterSave, scenarioAfterWorkshopRenames } from "../../Edit
 import { warGeographyOf, warGeographyWorldPatch } from "../../Editor/warGeographyDoc.js";
 import { downloadHubScenario, fetchHubPosts, fetchPostComments, hubUpdateReason, readScenarioBundleBytes, refreshPublishedRecord } from "../../runtime/hubPosts.js";
 import { isBlockedContributor, missingBasemapOfBundle, scenarioCopyOfHubFile, withContributorBlocked } from "../../../server/hubProvenance.js";
+import { isCommunityPost } from "../../../server/ourCommunity.js";
 import { reconcileMapPolityAuthoringOps } from "../../../server/polityRename.js";
 import { readSuggestionFile } from "../../runtime/scenarioSuggestion.js";
 import {
@@ -5278,7 +5279,7 @@ const LibraryTopBar = ({ onOpenSettings, settingsOpen, onOpenDebugConsole, debug
             onUnblockContributor={handleUnblockContributor}
           />
         ) : null}
-        onSuggestChanges={drawerScenario?.hubOrigin && (drawerScenario.hubOrigin.editedAt || (editorState && (formDiffers(editorState, buildScenarioEditorState(editorDetails)) || formDiffers(editorStats, editorStatsSavedRef.current)))) ? () => handleSuggestChanges(drawerScenario) : null}
+        onSuggestChanges={drawerScenario?.hubOrigin && !isCommunityPost(drawerScenario.hubOrigin.postId) && (drawerScenario.hubOrigin.editedAt || (editorState && (formDiffers(editorState, buildScenarioEditorState(editorDetails)) || formDiffers(editorStats, editorStatsSavedRef.current)))) ? () => handleSuggestChanges(drawerScenario) : null}
         countryOptions={editorCountryOptions}
         onFileSelect={handleEditorAssetSelect}
         onOpenFileDialog={(assetKey) => assetFileInputsRef.current[assetKey]?.click()}

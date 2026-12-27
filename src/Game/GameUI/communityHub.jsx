@@ -3,13 +3,10 @@
 // The Community tab of the scenario library: featured/pinned posts get one
 // dedicated shelf, while every other scenario lives in a single searchable
 // browse grid that can be sorted by installs, likes or recency. Data comes
-// from the public
-// Scenario Hub — a GitHub
-// repo where every issue is a posted scenario — as the hub's own index lists
-// it: the posts whose file the hub has checked and released. Bundles import
-// from those checked copies, through the server's /api/hub proxy. Publishing
-// exports the chosen scenario locally and opens a prefilled hub post where the
-// author drags the bundle in.
+// from our own community's list (server/ourCommunity.js), and bundles import
+// through the server's /api/hub proxy. Publishing, likes and comments are the
+// original hub's way, a GitHub issue to a post; they show only once our
+// community takes posts (COMMUNITY_TAKES_POSTS).
 
 import React, { useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
 import { APP_HEIGHT, useTouchPrimary } from "../../runtime/mobileUi.js";
@@ -22,6 +19,7 @@ import {
 } from "../../runtime/library.js";
 import { enqueueStrings } from "../../runtime/translator.js";
 import { DISCORD_URL } from "../../runtime/communityLinks.js";
+import { COMMUNITY_TAKES_POSTS, COMMUNITY_URL } from "../../../server/ourCommunity.js";
 import { saveBlobToDisk } from "../../runtime/saveFile.js";
 import { DISCORD_BLURPLE, DiscordMark } from "./communityLogos.jsx";
 import { featuredForLaunch } from "./featuredSpotlight.js";
@@ -38,7 +36,6 @@ import { noteMissingBasemapTried } from "../../runtime/missingBasemap.js";
 import { listFlags } from "../../runtime/flagLibrary.js";
 import {
   HUB_NEW_POST_URL,
-  HUB_URL,
   SCENARIO_KEY_LINE,
   downloadHubScenario,
   fetchHubPosts,
@@ -191,6 +188,8 @@ const ScenarioCover = ({ post, borderRadius = "10px", marginBottom }) => (
         height: "100%",
         maxWidth: "100%",
         objectFit: "cover",
+        // A square cover loses its top and bottom here: keep the faces, which are near the top.
+        objectPosition: "center 15%",
         width: "100%",
       }}
     />
@@ -258,7 +257,7 @@ const ScenarioCard = ({ post, onSelect, status, fillWidth = false }) => (
 const FeaturedShelf = ({posts,onSelect,libraryOf}) => (
   <section className="oh-hub-spotlight-section">
     <div className="oh-hub-section-kicker">Featured scenarios</div>
-    <header className="oh-hub-section-heading"><h2>Explore a different history</h2><span>Curated by the OpenHistoria team</span></header>
+    <header className="oh-hub-section-heading"><h2>Explore a different history</h2><span>From our community</span></header>
     <div className="oh-hub-featured" data-featured-count={posts.length}>
       {posts.map((post,index) => (
         <button type="button" key={post.id} data-post-id={String(post.id)} className={`oh-hub-cover-button oh-featured-tile ${index===0?"oh-featured-hero":"oh-featured-secondary"}`} onClick={()=>onSelect(post)} aria-label={post.title}>
@@ -340,11 +339,11 @@ const ScenarioDetail = ({ post, busy, onImport, onPlay, onBack, notice, error, t
     <div className="oh-hub-detail-panel oh-hub-detail-actions">
       <div className="oh-hub-section-kicker">Scenario overview</div>
       {post.startDate && <div className="oh-detail-date"><strong data-no-translate>{post.startDate}</strong><span>Starting date</span></div>}
-      <div className="oh-hub-detail-metrics">
+      {(post.installs != null || COMMUNITY_TAKES_POSTS) && <div className="oh-hub-detail-metrics">
         {post.installs != null && <span><strong data-no-translate>{post.installs.toLocaleString()}</strong><small>Imports</small></span>}
-        <a href={post.url} target="_blank" rel="noopener noreferrer" title="Like this scenario on its GitHub post"><strong data-no-translate>{post.upvotes}</strong><small>Likes</small></a>
-        <a href={post.url} target="_blank" rel="noopener noreferrer" title="Comment on its GitHub post"><strong data-no-translate>{post.comments}</strong><small>Comments</small></a>
-      </div>
+        {COMMUNITY_TAKES_POSTS && <><a href={post.url} target="_blank" rel="noopener noreferrer" title="Like this scenario on its GitHub post"><strong data-no-translate>{post.upvotes}</strong><small>Likes</small></a>
+        <a href={post.url} target="_blank" rel="noopener noreferrer" title="Comment on its GitHub post"><strong data-no-translate>{post.comments}</strong><small>Comments</small></a></>}
+      </div>}
       <h3 className="oh-hub-detail-section-title">Your library</h3>
       {library.status ? <LibraryBadge status={library.status} /> : <div className="oh-hub-card-meta">Not in your library</div>}
       {library.copy && onPlay ? (
@@ -403,11 +402,11 @@ const ScenarioDetail = ({ post, busy, onImport, onPlay, onBack, notice, error, t
         >
           {importLabel(busy, library.status, armed)}
         </button>
-      <a href={post.url} target="_blank" rel="noopener noreferrer" className="oh-tap-row" style={touchFit({ ...pillButton, textDecoration: "none" }, touch)}>
+      {COMMUNITY_TAKES_POSTS && <a href={post.url} target="_blank" rel="noopener noreferrer" className="oh-tap-row" style={touchFit({ ...pillButton, textDecoration: "none" }, touch)}>
         👍 Like / 💬 Comment ↗
-      </a>
+      </a>}
     </div>
-    <div className="oh-hub-detail-panel">
+    {(COMMUNITY_TAKES_POSTS || post.languages?.length > 0) && <div className="oh-hub-detail-panel">
       <h3 className="oh-hub-detail-section-title">Community</h3>
     {/* The languages it ships its own text in (its language packs), each in
         its own name. */}
@@ -417,11 +416,11 @@ const ScenarioDetail = ({ post, busy, onImport, onPlay, onBack, notice, error, t
         <span data-no-translate>{post.languages.map((code) => LANGUAGES.find((entry) => entry.code === code)?.native || code).join(", ")}</span>
       </div>
     ) : null}
-    <div style={{ color: "#e4e4e7", fontSize: "0.78rem", marginBottom: "1rem" }}>
+    {COMMUNITY_TAKES_POSTS && <div style={{ color: "#e4e4e7", fontSize: "0.78rem", marginBottom: "1rem" }}>
       Likes and comments live on the scenario's GitHub post — tap 👍 or 💬 above (or the button below) to open it and react there.
-    </div>
+    </div>}
 
-    </div>
+    </div>}
       </aside>
     </div>
     <div className="oh-hub-detail-lower"><article><h3 className="oh-hub-detail-section-title">About this scenario</h3><p className="oh-hub-detail-description">{post.fullDescription || post.description || "No description."}</p></article><aside><h3 className="oh-hub-detail-section-title">Creator</h3><div className="oh-hub-creator">{post.avatarUrl && <img src={post.avatarUrl} alt=""/>}<a href={post.author !== "unknown" && /^[A-Za-z0-9-]+$/.test(post.author) ? "https://github.com/"+encodeURIComponent(post.author) : post.url} target="_blank" rel="noopener noreferrer">{post.author} ↗</a></div><p>Scenarios on the Hub are released under CC BY 4.0.</p></aside></div>
@@ -507,7 +506,7 @@ const CommunityPanel = ({ fullPage = false, onPlay }) => {
   // Client-side filter over the already-fetched posts — title, author and
   // description. No extra network calls; the hub is only ever read by load().
   const [searchQuery, setSearchQuery] = useState("");
-  const [browseSort, setBrowseSort] = useState("installs");
+  const [browseSort, setBrowseSort] = useState(COMMUNITY_TAKES_POSTS ? "installs" : "recent");
   const [dateFrom, setDateFrom] = useState("");
   const [dateTo, setDateTo] = useState("");
   const fromBound = dateRangeBound(dateFrom);
@@ -635,6 +634,9 @@ const CommunityPanel = ({ fullPage = false, onPlay }) => {
     return { browse };
   }, [browseSort, filteredPosts, featuredPosts, creatorFilter, libraryFilter, dateFrom, dateTo]);
 
+  // While the shelf shows every scenario there is, there is nothing to browse or filter below it.
+  const onlyFeatured = Boolean(posts?.length) && featuredPosts.length === posts.length;
+
   const handleImport = async (post, { play = false } = {}) => {
     if (!post.bundleUrl || busyId) return;
     if (libraryOf(post).status && armedId !== post.id) {
@@ -671,8 +673,8 @@ const CommunityPanel = ({ fullPage = false, onPlay }) => {
       const stillRelevant = !selectedPostRef.current || selectedPostRef.current.id === post.id;
       if (stillRelevant) {
         setNotice(
-          `Imported "${details?.scenario?.name ?? post.title}" — it's in your Scenarios tab. ` +
-            `Enjoyed it? Open its hub post (👍 Like ↗) and hit 👍 to like or 💬 to comment.`,
+          `Imported "${details?.scenario?.name ?? post.title}" — it's in your Scenarios tab.` +
+            (COMMUNITY_TAKES_POSTS ? " Enjoyed it? Open its hub post (👍 Like ↗) and hit 👍 to like or 💬 to comment." : ""),
         );
         const missingBasemap = unresolvedBundleBackground(bundle);
         if (missingBasemap) {
@@ -859,19 +861,19 @@ const CommunityPanel = ({ fullPage = false, onPlay }) => {
               controls together on the right: beside the main menu's rail the
               row is narrower, and the controls must not be pushed apart. */}
           <div className="oh-hub-toolbar" style={{ alignItems: "center", display: "flex", flexWrap: "wrap", gap: "0.5rem 1rem", marginBottom: "0.9rem" }}>
-            <div className="oh-hub-intro">Discover worlds made by the OpenHistoria community.</div>
+            <div className="oh-hub-intro">Discover worlds made by our community.</div>
             <div style={{ alignItems: "center", display: "flex", flexWrap: "wrap", gap: "0.5rem", justifyContent: "flex-end", marginLeft: "auto" }}>
             <button type="button" className="oh-tap-row" onClick={() => load(true)} style={touchFit(pillButton, touch)}>Refresh</button>
-            <button
+            {COMMUNITY_TAKES_POSTS && <button
               type="button"
               className="oh-tap-row"
               onClick={() => setPublishPickerOpen((open) => !open)}
               style={touchFit({ ...pillButton, background: "rgba(255,255,255,0.15)", borderColor: "rgba(255,255,255,0.25)" }, touch)}
             >
               ⬆ Publish to Hub
-            </button>
-            <a href={HUB_URL} target="_blank" rel="noopener noreferrer" className="oh-tap-row" style={touchFit({ ...pillButton, textDecoration: "none" }, touch)}>
-              Open Hub ↗
+            </button>}
+            <a href={COMMUNITY_URL} target="_blank" rel="noopener noreferrer" className="oh-tap-row" style={touchFit({ ...pillButton, textDecoration: "none" }, touch)}>
+              Open on GitHub ↗
             </a>
             </div>
           </div>
@@ -913,6 +915,7 @@ const CommunityPanel = ({ fullPage = false, onPlay }) => {
           )}
 
           {featuredPosts.length > 0 && !searchQuery.trim() && !creatorFilter && !libraryFilter && !dateFrom && !dateTo && <FeaturedShelf posts={featuredPosts} onSelect={selectPost} libraryOf={libraryOf}/>}
+          {!onlyFeatured && <>
           {rows && <header className="oh-hub-section-heading oh-hub-browse-heading"><h2>Browse Community</h2><span data-no-translate>{filteredPosts.length}</span></header>}
           <div className="oh-hub-filter-bar">
             <input
@@ -945,7 +948,7 @@ const CommunityPanel = ({ fullPage = false, onPlay }) => {
             />
             <select aria-label="Creator" value={creatorFilter} onChange={event=>setCreatorFilter(event.target.value)} style={searchInputStyle}><option value="">All creators</option>{[...new Set((posts||[]).map(post=>post.author))].sort().map(author=><option key={author} value={author} data-no-translate>{author}</option>)}</select>
             <select aria-label="Library status" value={libraryFilter} onChange={event=>setLibraryFilter(event.target.value)} style={searchInputStyle}><option value="">All scenarios</option><option value="installed">In your library</option><option value="missing">Not in your library</option></select>
-            <select aria-label="Sort community scenarios" value={browseSort} onChange={event=>setBrowseSort(event.target.value)} style={searchInputStyle}><option value="installs">Most Installed</option><option value="likes">Most Liked</option><option value="recent">Newest</option></select>
+            <select aria-label="Sort community scenarios" value={browseSort} onChange={event=>setBrowseSort(event.target.value)} style={searchInputStyle}>{COMMUNITY_TAKES_POSTS && <><option value="installs">Most Installed</option><option value="likes">Most Liked</option></>}<option value="recent">Newest</option></select>
             {(dateFrom || dateTo || creatorFilter || libraryFilter) && (
               <button type="button" className="oh-tap-row" onClick={() => { setDateFrom(""); setDateTo(""); setCreatorFilter(""); setLibraryFilter(""); }} style={touchFit(pillButton, touch)}>
                 Clear
@@ -954,16 +957,17 @@ const CommunityPanel = ({ fullPage = false, onPlay }) => {
           </div>
 
           {rows && <ScenarioRow title="" posts={searchQuery.trim() ? searchResults : rows.browse} onSelect={selectPost} emptyText="No community scenarios in this view." libraryOf={libraryOf} layout="grid"/>}
+          </>}
           <footer className="oh-hub-footer">
-            <a href={DISCORD_URL} target="_blank" rel="noopener noreferrer" className="oh-tap-row" style={touchFit({ ...pillButton, background: DISCORD_BLURPLE, borderColor: "#6d78f5", color: "#fff", fontWeight: 700, gap: "0.45rem", textDecoration: "none" }, touch)}>
+            {DISCORD_URL && <a href={DISCORD_URL} target="_blank" rel="noopener noreferrer" className="oh-tap-row" style={touchFit({ ...pillButton, background: DISCORD_BLURPLE, borderColor: "#6d78f5", color: "#fff", fontWeight: 700, gap: "0.45rem", textDecoration: "none" }, touch)}>
               <DiscordMark size="1.05rem" />
               Join the Discord
-            </a>
+            </a>}
 
-            <div style={{ color: "rgba(255,255,255,0.55)", flex: "1 1 20rem", fontSize: "0.78rem", lineHeight: 1.5, minWidth: 0 }}>
+            {COMMUNITY_TAKES_POSTS && <div style={{ color: "rgba(255,255,255,0.55)", flex: "1 1 20rem", fontSize: "0.78rem", lineHeight: 1.5, minWidth: 0 }}>
               Community scenarios from the hub — ⬇ = imports, 👍 = likes. Open any post to 👍 like or 💬 comment on GitHub.
               {" "}<span style={{ color: "#e4e4e7" }}>The OFFICIAL badge marks a post made by a team member of the game.</span>
-            </div>
+            </div>}
           <div style={{ color: "rgba(255,255,255,0.55)", fontSize: "0.76rem", marginBottom: "0.7rem" }}>
             Scenarios on the Hub are released under CC BY 4.0.
           </div>

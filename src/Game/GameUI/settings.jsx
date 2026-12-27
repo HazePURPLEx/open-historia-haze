@@ -3726,13 +3726,15 @@ const SettingsMenu = ({
                     {typeof onOpenDebugConsole === "function" && (
                         <QuickAction title="AI debug console" description="Every AI call, its prompt, answer and cost" symbol="◈" onClick={() => runAndClose(onOpenDebugConsole)} />
                     )}
-                    {/* The last slot of the row is the community's: two half-width
-                        tiles, each nothing but the brand's own mark on the brand's own
+                    {/* The last slot of the row is the community's: a tile for each
+                        address there is (communityLinks.js), each nothing but the brand's own mark on the brand's own
                         colour. No words - the logos say where they go. */}
-                    <div style={{ display: "grid", gap: "0.55rem", gridTemplateColumns: "repeat(2, minmax(0, 1fr))" }}>
-                        <CommunityTile href={DISCORD_URL} label="Join the Discord" color={DISCORD_BLURPLE}><DiscordMark /></CommunityTile>
-                        <CommunityTile href={REDDIT_URL} label="Open r/OpenHistoria on Reddit" color={REDDIT_ORANGERED}><RedditMark /></CommunityTile>
-                    </div>
+                    {(DISCORD_URL || REDDIT_URL) && (
+                        <div style={{ display: "grid", gap: "0.55rem", gridTemplateColumns: `repeat(${DISCORD_URL && REDDIT_URL ? 2 : 1}, minmax(0, 1fr))` }}>
+                            {DISCORD_URL && <CommunityTile href={DISCORD_URL} label="Join the Discord" color={DISCORD_BLURPLE}><DiscordMark /></CommunityTile>}
+                            {REDDIT_URL && <CommunityTile href={REDDIT_URL} label="Open our Reddit" color={REDDIT_ORANGERED}><RedditMark /></CommunityTile>}
+                        </div>
+                    )}
                 </div>
             </QuickMenuPanel>
         );

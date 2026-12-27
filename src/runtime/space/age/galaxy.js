@@ -18,7 +18,7 @@ import { sold, shareSold } from "./market.js";
 import { postOf, sectorPost } from "./governed.js";
 import { ageOf, told, withAge, withAgeOn } from "./record.js";
 import { regionOfStar, starOf } from "./stars.js";
-import { bringsAt, heldBack } from "./theirs.js";
+import { bringsAt, heldBack, leftWith } from "./theirs.js";
 
 export { GREAT_PLACES, REGION_COUNT, REGIONS };
 const MILLION = 1e6, YEAR = 365.25;
@@ -64,6 +64,8 @@ export const regionsOf = (world) => { const age = ageOf(world), { grown } = cloc
 export const regionOf = (world, n) => regionsOf(world).find((one) => one.n === Number(n)) || null;
 // All of it in one line: { begun, full, worlds, share: of the whole galaxy, brings: a month }.
 export const galaxySum = (world) => { const all = regionsOf(world); return { begun: all.length, full: all.filter((one) => one.full).length, worlds: all.reduce((sum, one) => sum + one.worlds, 0), share: all.reduce((sum, one) => sum + one.share, 0) / REGION_COUNT, brings: clockOf(ageOf(world)).brings }; };
+// How many of them rule themselves now.
+export const goneRegions = (world) => regionsOf(world).filter((one) => leftWith(world, `r${one.n}`)).length;
 // The days till a region is full, at the pace of today; null where nothing moves it.
 export const daysToFull = (world, n) => { const age = ageOf(world), row = age.regions[n], { grown, pace } = clockOf(age); return row && pace ? Math.max(0, Math.ceil((FULL * MILLION - (grown - (row.at || 0))) / pace)) : null; };
 

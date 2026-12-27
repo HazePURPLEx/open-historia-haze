@@ -3,7 +3,7 @@
 // All of it is galaxy.js's own sums, and each press has its Undo in the history of changes.
 import React, { useState } from "react";
 import { setDiplomaticMapState } from "../../../runtime/diplomaticMapSettings.js";
-import { galaxySum, GREAT_PLACES, greatSaid, PRIZES, REGION_COUNT, regionName, regionsOf, sendsOn, withTowards } from "../../../runtime/space/age/galaxy.js";
+import { galaxySum, goneRegions, GREAT_PLACES, greatSaid, PRIZES, REGION_COUNT, regionName, regionsOf, sendsOn, withTowards } from "../../../runtime/space/age/galaxy.js";
 import { regionAt } from "../../../runtime/space/age/galaxyShape.js";
 import { farPiratesOn } from "../../../runtime/space/age/farPirates.js";
 import { ageOf } from "../../../runtime/space/age/record.js";
@@ -19,7 +19,7 @@ import "./galaxy.css";
 const FIRST = 6;
 
 export function GalaxyCard({ world, when, said, go, onTree }) {
-  const sum = galaxySum(world), [all, setAll] = useState(false), rows = regionsOf(world).sort((a, b) => b.share - a.share || a.n - b.n), gone = rows.filter((one) => leftWith(world, `r${one.n}`)).length, his = new Set(rows.map((one) => one.n)), needs = engineNeeds(world, when.date), pirates = farPiratesOn(world, when.date);
+  const sum = galaxySum(world), [all, setAll] = useState(false), rows = regionsOf(world).sort((a, b) => b.share - a.share || a.n - b.n), gone = goneRegions(world), his = new Set(rows.map((one) => one.n)), needs = engineNeeds(world, when.date), pirates = farPiratesOn(world, when.date);
   return <>
     <article>
       <h3>{!sum.begun ? `None of its ${REGION_COUNT} regions is yours yet` : sum.begun === REGION_COUNT ? (sum.full === REGION_COUNT ? "All of it is yours, and full" : `Your people are in every region, ${sum.full} of them full`) : `${sum.begun - gone} of ${REGION_COUNT} regions yours`}</h3>
