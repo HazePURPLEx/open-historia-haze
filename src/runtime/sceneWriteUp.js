@@ -56,6 +56,6 @@ export const withMoreOfChange = (first, was, now, id, { player = "" } = {}) => {
   }
   const stats = { ...entry.stats };
   for (const [path, [before, after]] of Object.entries(added.stats || {})) stats[path] = [stats[path] ? stats[path][0] : before, after];
-  const more = { ...entry, notes: [...new Set([...entry.notes, ...added.notes.filter((note) => note !== "Records changed")])], sections: [...new Set([...entry.sections, ...added.sections])], stats, ...(entry.snapshot ? { snapshot } : {}) };
+  const more = { ...entry, notes: [...new Set([...entry.notes, ...added.notes.filter((note) => note !== "Records changed")])], ...(entry.sheet || added.sheet ? { sheet: [...new Set([...(entry.sheet || []), ...(added.sheet || [])])] } : {}), sections: [...new Set([...entry.sections, ...added.sections])], stats, ...(entry.snapshot ? { snapshot } : {}) };
   return { ...now, recordChanges: entries.map((row) => (row.id === id ? more : row)) };
 };

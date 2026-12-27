@@ -75,3 +75,9 @@ test("cash out of the bank: his own, an identity's while he is that man, and nev
   for (const amount of [501, 0, -5, NaN]) { const no = takeOutCash(w, "Zandar", { amount, date: DAY }); assert.ok(no.problem); assert.equal(no.world, w); }
   const as = { ...w, character: { ...w.character, wearing: "i1" } }, his = takeOutCash(as, "Zandar", { amount: 900, date: DAY }).world; assert.deepEqual(purseOf(his, "Zandar"), { name: "The Emperor", bank: 0, cash: 905 }); assert.equal(his.character.cash, 20);
 });
+
+test("where he is meeting people says the day as he reads it, never 2016-03-10", () => {
+  const schedule = withPlan(undefined, { date: "2016-03-10", part: "evening", what: "Union debate", where: "Oxford Union" });
+  const [place] = placesOf({ schedule }, { today: "2016-03-03" }).filter((row) => row.kind === "plan");
+  assert.equal(place.what, "Union debate · 10 Mar, evening");
+});
