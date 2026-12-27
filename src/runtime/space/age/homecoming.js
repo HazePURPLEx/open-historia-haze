@@ -8,6 +8,7 @@
 //     game, world, actions   as he left them and as they are stored: what Undo goes back to
 //     events          what the game told of the years: its votes, and who came of them
 //     passed          the calendar's own events of the years before `from`, each as it came out
+//     spent, due      only with TOLD.offices: how many of `old` are out for their terms, and the votes abroad nobody has told of (awayYears.js votesDue)
 //     held            { led, wars, votes }: what of his stayed as he left it. old: the offices that need somebody new. waits: his Actions still queued
 //
 // Pure, but for the time it takes.
@@ -19,7 +20,7 @@ import { leaderOf, samePerson } from "../../leadersChanged.js";
 import { hisSeats } from "../../races.js";
 import { beatsAfterVotes } from "../../votes.js";
 import { laterBy, withOfficesPassed, yearsOnEarth } from "./awayYears.js";
-import { AWAY } from "./dials.js";
+import { AWAY, TOLD } from "./dials.js";
 import { himOn } from "./him.js";
 import { monthsOn, stoppedOf, withEarthGoing, withThoseLeft } from "./stopped.js";
 
@@ -50,8 +51,10 @@ export const withoutSpaceTurns = (world) => (list(world.simulationHistory).some(
 // The calendar's own that only tells: nothing on the map or in the record hangs on it. Anything else is the story's to tell, on the first day it has.
 const onlyTells = (beat) => !list(beat.impacts).length && !list(beat.outcomes).length && !list(beat.trigger?.conditions).length && !(Number(beat.trigger?.percent) < 100);
 
+// (One list of the offices that need somebody new, whether for their age or for their terms.)
+const bothOf = (old, spent) => [...spent.map((one) => { const other = old.find((each) => each.country === one.country); return other ? { ...one, offices: [...new Set([...one.offices, ...other.offices])], was: { ...one.was, ...other.was } } : one; }), ...old.filter((one) => !spent.some((other) => other.country === one.country))];
 // { bundle, away }: the bundle the skip goes on from, dated `away.from`. `rest(day)` is waited for every so often.
-export const readyForHome = async (bundle, { beats = [], land = null } = {}, { rest } = {}) => {
+export const readyForHome = async (bundle, { beats = [], land = null, offices = TOLD.offices } = {}, { rest } = {}) => {
   const { game, world } = bundle, to = game.gameDate, { since } = stoppedOf(world), player = clean(game.country), days = diffGameDays(since, to);
   const told = monthsOn(to, -AWAY.told), from = told > since ? told : since, fired = game.scriptedEventState || {};
   // (What the calendar only tells came as it does, on its day: who it puts in an office, and how a country takes the news of it, is worked out with the rest.)
@@ -62,7 +65,7 @@ export const readyForHome = async (bundle, { beats = [], land = null } = {}, { r
   return {
     // (His Actions are for the days after he is back: they stay queued just as he wrote them, for his next skip.)
     bundle: { ...bundle, actions: list(bundle.actions).filter((action) => !queued.includes(action)), game: { ...game, gameDate: from, ...(Object.keys(over).length ? { scriptedEventState: { ...fired, ...over } } : {}) }, world: withThoseLeft(withoutSpaceTurns(waited(ran.world, since, days)), to) },
-    away: { since, to, from, game, world, actions: bundle.actions, events: ran.events, passed: passed.map(({ date, title }) => ({ date, title: clean(title) })), held: ran.held, old: ran.old, waits: queued.length },
+    away: { since, to, from, game, world, actions: bundle.actions, events: ran.events, passed: passed.map(({ date, title }) => ({ date, title: clean(title) })), held: ran.held, old: offices ? bothOf(ran.old, ran.spent) : ran.old, ...(offices ? { spent: ran.spent.length, due: ran.due.filter((one) => one.on <= from && !ran.old.some((other) => other.country === one.country)) } : {}), waits: queued.length },
   };
 };
 // The calendar as the story's part of it has it: what is left of the years before is told on its first day.
@@ -73,8 +76,8 @@ export const beatsAtHome = (away, beats) => list(beats).map((beat) => (away && i
 const officesSaid = ({ country, offices, was }) => `${country}: ${offices.length === 2 && was.headOfState === was.headOfGovernment ? `headOfState and headOfGovernment (was ${was.headOfState})` : offices.map((office) => `${office} (was ${was[office]})`).join(", ")}`;
 const cut = (text, most) => (text.length > most ? `${text.slice(0, most - 1).trimEnd()}…` : text);
 // i18n-ignore: model instructions.
-export const homecomingBlock = (away, { most = AWAY.most } = {}) => {
-  const { since, to, from, events, passed, held, old } = away, there = himOn(away.world, to), long = from > since, led = held.led.length ? `, the countries he leads (${held.led.join(", ")})` : "";
+export const homecomingBlock = (away, { most = AWAY.most, waits = TOLD.waits } = {}) => {
+  const { since, to, from, events, passed, held, old, spent = 0, due = null } = away, there = himOn(away.world, to), long = from > since, led = held.led.length ? `, the countries he leads (${held.led.join(", ")})` : "";
   const lines = [
     `[Home After ${goneSaid(since, to)}] He was away in space from ${since} to ${to}, out of everybody's reach${there ? `; he is there still, at ${there.where}, and on ${to} they hear from him again` : `, and is back on ${to}`}. The game has worked those days out: every vote, number and price here stands as it is on ${to}.`,
     `${long ? `Tell only ${from} to ${to}, as the world is by then; earlier days are done, so give no event an earlier date. ` : ""}Nothing went against him while he was away: his companies, his wars${led}, his votes, his people and his good name stand as he left them. No event of these days has him do, say or meet anything before ${to}, or takes anything of his. One event, dated ${addGameDays(to, -1)}, tells that ${there ? "word has come from him up there" : "he is on his way home"}, and how that is met.`,
@@ -82,17 +85,22 @@ export const homecomingBlock = (away, { most = AWAY.most } = {}) => {
   const votes = events.filter((event) => event.date && event.title).slice(-6);
   if (votes.length) lines.push(`Settled already, and told by the game (don't tell them again): ${votes.map((event) => `${cut(clean(event.title), 70)} (${event.date.slice(0, 4)})`).join("; ")}${events.length > votes.length ? `; and ${events.length - votes.length} before them` : ""}.`);
   if (passed.length) lines.push(`${many(passed.length, "real event", "real events")} of the years before happened as in real life.`);
+  // (What comes after the offices, so that they leave room for it. `due` is there only with TOLD.offices.)
+  const last = [];
+  if (due?.length) last.push(`Voted on since, with nobody told who won: ${due.slice(0, AWAY.votes).map((one) => `${one.country} (${one.on.slice(0, 4)}, was ${one.was})`).join(", ")}. Settle each in an event dated ${addGameDays(from, 1)}, whose officeChanges name whoever leads there now: the same one only if they would have won again.`);
+  if (long && (due || !old.length)) last.push(`Anybody ${due && (old.length || due.length) ? "else " : ""}in office who would have died or left it by then is followed by somebody new, named in officeChanges.`);
+  if (waits && away.waits) last.push(`${away.waits === 1 ? "The Action he has queued is" : `The ${away.waits} Actions he has queued are`} for the skip after this one: ${away.waits === 1 ? "don't tell of it" : "tell of none of them"} here.`);
   if (old.length) {
-    const start = `These would be over ${AWAY.oldest} by now, so somebody new holds the office. Make up a fitting name for each, in one event dated ${addGameDays(from, 1)} whose officeChanges name them all: `;
+    const start = `These ${[old.length > spent ? `would be over ${AWAY.oldest} by now` : "", spent ? "have had their two terms" : ""].filter(Boolean).join(" or ")}, so somebody new holds the office. Make up a fitting name for each, in one event dated ${addGameDays(from, 1)} whose officeChanges name them all: `;
     let row = "";
     for (const one of old.slice(0, AWAY.named).map(officesSaid)) {
       const next = row ? `${row}; ${one}` : one;
-      if (lines.join("\n").length + start.length + next.length + 2 > most) break;
+      if ([...lines, ...last].join("\n").length + start.length + next.length + 2 > most) break;
       row = next;
     }
     if (row) lines.push(`${start}${row}.`);
-  } else if (long) lines.push("Anybody in office who would have died or left it by then is followed by somebody new, named in officeChanges.");
-  return cut(lines.join("\n"), most);
+  }
+  return cut([...lines, ...last].join("\n"), most);
 };
 
 // --- When the skip is worked out -----------------------------------------------------------------------------------------------------------------------------
