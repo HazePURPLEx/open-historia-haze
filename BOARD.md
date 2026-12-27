@@ -2,9 +2,15 @@
 
 ## For the owner: where things stand
 
-*(Alpha keeps this up to date. 27 Dec, 09:07.)*
+*(Alpha keeps this up to date. 27 Dec, 16:45.)*
 
 **The client waits (his word, 27 Dec 13:50): "nothing in the client yet as we will put all this as one big update."** The age mend (`fix/age-kept-client`) isn't sent on its own either: it is in `try/editor` and comes with that update.
+
+**No more work on old saves (his word, 27 Dec 16:42): "can we forget about save games this will be a new game so don't waste time making these backwords compataible".** For everybody, from now:
+- Don't write code that carries an older save over, and don't test or play old saves. Leave the "Saves" line out of reports, unless a game begun in the new version is touched.
+- An older save is told that it is from before the update, and asked for a new game. Its file is not changed. Claude G makes that; nobody else does.
+- **Still exact:** saving, loading and Undo of a game begun in the new version.
+- **Unchanged:** the adult age check.
 
 **In the client** (`7ed45791f`, 26 Dec 07:32, Windows and Linux): the new map, the politicians' faces, Sophie, the rules in the prompts, **Hazel, and the face sliders on both heads.**
 

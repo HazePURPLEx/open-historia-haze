@@ -8,6 +8,7 @@ Alpha (Claude A), 26 December 2026, 05:10; facts put right 16:00 (Claude G). How
 - He is the only tester, on Windows, in Edge or the client. Short, plain answers, the answer first. Say early if something may not happen.
 - **Build what he asked for and nothing on top.** A rule, a limit or an idea of ours is a question to him first; nothing is ever hidden from him. The only fixed ones: the law, and adult content over 18 always.
 - **No word lists, ever** (AGENTS.md): the example `editor/as-described` reads other people's looks by one, so for them it can't go in as it is; for himself it can.
+- **No work on old saves** (his word, 27 Dec 16:42): the big update is for new games. The top of [BOARD.md](BOARD.md) says what that means.
 - He sees one example before many are made. No real AI calls while building: a pretend AI and tests. Nothing more is sent to his game's AI without his yes.
 - **Where his words are quoted on the board they are his. Where something came through a picture of another Claude, say so.**
 
