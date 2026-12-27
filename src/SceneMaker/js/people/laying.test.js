@@ -16,3 +16,6 @@ test("the worker gives the same, leaves what is dropped, and says what went wron
   say({ id: 1, work: a }); say({ id: 2, work: work() }); say({ drop: 2 }); say({ id: 3, work: { hair: null } }); say({ id: 4, work: work() }); say({ id: 5, work: work() }); say({ drop: 5 }); await wait(3); performance.now = clock;
   assert.deepEqual(told.map((d) => d.id), [1, 3, 4]); assert.deepEqual(told[0].hair, b.hair); assert.deepEqual(told[0].bones, bones); assert.ok(told[1].error); assert.deepEqual(told[2].hair, b.hair);
 });
+test("a close cut lies on nothing: it stays where it is, with its own bones (a shirt's collar pushed the stubble at his nape out into the air)", () => {
+  const a = { ...work(), on: [] }, was = a.hair.slice(), bones = all(laying(a)); assert.deepEqual(a.hair, was); assert.ok(a.rests.every((v) => !v)); assert.equal(bones.I, a.I); assert.equal(bones.W, a.W);
+});

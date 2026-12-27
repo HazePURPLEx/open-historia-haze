@@ -2,9 +2,9 @@
 // copied as it is at that moment; where there is none (the tests, an old browser) or it breaks, the page does it itself, as it always did. Either way the same work and the same numbers.
 import { draping, following, standing } from "./drape.js";
 
-/** What there is to do, in small steps. `hair` and `rests` are filled in; gives back the hair's new bones. `on`: what it can lie on, [{ pos, nor }]; `skins`: whose bones it goes with, [{ pos, I, W }].
+/** What there is to do, in small steps. `hair` and `rests` are filled in; gives back the hair's new bones. `on`: what it can lie on, [{ pos, nor }], or nothing (a close cut stays where it is, with its own bones); `skins`: whose bones it goes with, [{ pos, I, W }].
  *  (Over a hood or a roll neck it goes with that from halfway up what is laid there: with her head turned, the hair on the far side went through it.) */
-export function* laying({ hair, rests, on, top, skins, I, W, as, tris, head, plaited }) { const up = standing(on, top); yield* draping(hair, up.on, top, rests, up.high); return yield* following(hair, (top + up.high) / 2, skins, I, W, as, tris, head, plaited); }
+export function* laying({ hair, rests, on, top, skins, I, W, as, tris, head, plaited }) { if (!on.length) return { I, W }; const up = standing(on, top); yield* draping(hair, up.on, top, rests, up.high); return yield* following(hair, (top + up.high) / 2, skins, I, W, as, tris, head, plaited); }
 
 let worker = null, broken = false, last = 0; const waiting = new Map();
 const failed = (e) => { broken = true; worker?.terminate(); worker = null; const all = [...waiting.values()]; waiting.clear(); for (const w of all) w.no(e); };
