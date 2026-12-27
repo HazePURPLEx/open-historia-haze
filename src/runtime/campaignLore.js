@@ -1,4 +1,5 @@
 /*! Open Historia - read-only campaign lore records. AGPL-3.0-or-later. */
+import { GALAXY_THREAD } from "./advisorThreads.js";
 import { compareGameDates, isGameDate, normalizeGameDate } from "./gameDates.js";
 import { normalizePublicStatement } from "./publicCommunications.js";
 import { normalizeInteractiveTranscript } from "./interactiveTranscript.js";
@@ -144,6 +145,7 @@ export const buildCampaignLore = ({
       .filter(
         (message) => isRecord(message)
           && ["user", "advisor"].includes(message.role)
+          && message.threadId !== GALAXY_THREAD
           && message.streaming !== true
           && str(message.text)
           && !hiddenIds.has(message.eventId)

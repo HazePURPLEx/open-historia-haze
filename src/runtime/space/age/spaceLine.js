@@ -45,7 +45,7 @@ export const spaceLine = (world, player, { date = "", from = date, to = "" } = {
   const line = ({ homesMost, full, bigMost, needsMost }) => {
     const shown = homes.slice(0, homesMost).map((one) => homeSaid(one, full)), more = homes.length - shown.length, has = [
       homes.length ? (homes.length === 1 && shown.length ? shown[0] : `${homes.length} bases and colonies${shown.length ? ` (${shown.join("; ")}${more ? `; ${more} more` : ""})` : ""}`) : "", regions ? `people in ${regions} of the galaxy's ${REGION_COUNT} regions` : "", fleets ? many(fleets, "fleet") : "", craft ? many(craft, "satellite") : ""].filter(Boolean);
-    const said = big.slice(0, bigMost).sort((a, b) => (a.on < b.on ? -1 : 1)).map((row) => `${row.says.split(/[:.]/)[0]} (${dayOf(row.on, year)})`), asks = [...needs].slice(0, needsMost).map(([country, what]) => `${country} (${what})`);
+    const said = big.slice(0, bigMost).sort((a, b) => (a.on < b.on ? -1 : 1)).map((row) => `${row.says.split(/[:.]/)[0].replace(/^Your /, "His ").replace(/\byour\b/g, "his")} (${dayOf(row.on, year)})`), asks = [...needs].slice(0, needsMost).map(([country, what]) => `${country} (${what})`);
     return `${HEAD}${has.length ? `He has ${has.join(", ")}. ` : ""}${said.length ? `${to ? "In these days" : "Since last time"}: ${said.join("; ")}. ` : ""}${asks.length ? `Countries that need it: ${asks.join(", ")}. ` : ""}${END}`;
   };
   return fit(function* () {

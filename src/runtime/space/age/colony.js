@@ -129,9 +129,17 @@ export const chooses = (world, colony, date) => {
   const skip = (key) => (key === "water" && gifts.water) || (key === "air" && gifts.free), full = colony.people >= roomOf(world, later, date) * 0.6, likes = (key) => LIKES[key] * (colony.calling && CALLINGS[colony.calling].what === key ? 4 : 1);
   const needs = full && has.homes < colony.plots.length * 0.6 + 1, lacks = FIRST.find((key) => !has[key] && !skip(key));
   const what = needs ? "homes" : lacks || DISTRICT_KEYS.filter((key) => !skip(key)).reduce((best, key) => ((has[key] + 1) / likes(key) < (has[best] + 1) / likes(best) ? key : best));
-  // (Where it does the most, and does the most for what is beside it; the nearest to the middle of those.)
+  return { at: bestOf(later, free, what, date), what, why: needs ? "full" : lacks ? "lacks" : "" };
+};
+// The plot for a kind of district: where it does the most, and does the most for what is beside it; the nearest to the middle of those.
+const bestOf = (later, free, what, date) => {
   const worth = (at) => wouldDo(later, at, what, date).does + besidePlot(at).reduce((sum, one) => { const by = plotOn(later, one, date); return sum + (by && (what === "power" || districtOf(by.what).better.includes(what)) ? 0.2 : 0); }, 0);
-  return { at: free.reduce((best, at) => (worth(at) > worth(best) + 1e-9 ? at : best)), what, why: needs ? "full" : lacks ? "lacks" : "" };
+  return free.reduce((best, at) => (worth(at) > worth(best) + 1e-9 ? at : best));
+};
+// The same for one he only names (orders.js), or -1 where no plot is free.
+export const plotFor = (world, colony, what, date) => {
+  const free = freePlots(world, colony, date).filter((at) => !colony.next.some((one) => one.at === at));
+  return free.length && districtOf(what) ? bestOf({ ...colony, plots: colony.plots.map((one) => ({ ...one, on: date })) }, free, what, date) : -1;
 };
 
 // --- Who runs it, and what it is for ----------------------------------------------------------------------------------------------------------------------

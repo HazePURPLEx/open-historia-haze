@@ -154,7 +154,7 @@ function Region({ region, world, player, when, said, needs, unread, onClose, onC
         <div><dt>Worlds worth living on</dt><dd>{`About ${many(REGION_WORLDS)}`}</dd></div>
       </>}
     </dl>
-    {!own && (can ? <><button type="button" className="oh-flat-more" disabled={busy || Boolean(tried.problem)} onClick={() => act((was) => withDoor(was, player, n, when))}>Open a door here, {moneySaid(doorPrice())}</button><p>{tried.problem || "People go through the same day, and it begins to fill."}</p></>
+    {!own && (can ? <><button type="button" className="oh-flat-more" disabled={busy || Boolean(tried.problem)} onClick={() => act((was) => withDoor(was, player, n, when))}>Open a door here, {moneySaid(doorPrice())}</button><p style={{ marginTop: ".45rem" }}>{tried.problem || "People go through the same day, and it begins to fill."}</p></>
       : <p>Your people come here by themselves as they spread, or on an Ark to one of its stars. <button type="button" className="oh-galaxy-link" onClick={() => openSpace({ tree: true, craft: "The Far Door" })}>The Far Door</button> would open the way in a day.</p>)}
     {!own && somebody && <button type="button" className="oh-flat-more" disabled={busy} aria-pressed={towards} onClick={() => act((was) => withTowards(was, towards ? "" : `r${n}`, when))}>{towards ? "They are spreading this way" : "Spread this way"}</button>}
     {said.error && <p role="alert">{said.error}</p>}
