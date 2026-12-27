@@ -13,10 +13,12 @@ import { greatIn, regionsOf } from "./galaxy.js";
 import { withPost } from "./governed.js";
 import { REGIONS } from "./galaxyShape.js";
 import { ageOf, withAge } from "./record.js";
+import { sheetOf } from "./galaxyAdvisor.js";
 import { spaceLine } from "./spaceLine.js";
 import { regionOfStar, starOf, worldsRound } from "./stars.js";
 import { LINES, stepName } from "./techs.js";
 import { reachOf, workDone } from "./workDone.js";
+import { bigFirst } from "./whatHappened.js";
 import { readingOf, standsAt, withReading, WORKS, workPrice, worksAt, worksFor, worksOf, withWork, yearOfSpace } from "./works.js";
 
 const DAY = "2060-01-01", HIM = "Zed Smith", HOME = regionOfStar("sun"), YEAR = 365;
@@ -67,6 +69,13 @@ test("no pirates where the Lighthouse shines, and those who were there are gone"
 test("a long skip and a day at a time come to the same, and the AI is told nothing", () => {
   const at = start(world({ more: { galaxy: { grown: 9e6, brings: 3e9 } } }), "lighthouse", `r${ONE}`), late = withAge(at, ({ works }) => ({ works: { lighthouse: { ...works.lighthouse, paid: 36 } } })), whole = run(late, DAY, 500), daily = run(late, DAY, 500, 1);
   assert.deepEqual(daily.hisSpace, whole.hisSpace); assert.equal(fortuneOf(daily, HIM), fortuneOf(whole, HIM)); assert.ok(workDone(whole, "lighthouse")); assert.doesNotMatch(spaceLine(whole, HIM, { from: DAY, date: on(whole) }), /ighthouse/);
+});
+
+test("one that is finished is told before any city, and the galaxy's Advisor hears nothing of it", () => {
+  const now = run(near(world(), "lighthouse", `r${ONE}`), DAY, 40), after = on(now); assert.equal(told(now, "work").length, 1);
+  const city = withAge(now, (age) => ({ told: [...age.told, { on: after, what: "stage", id: "colony-1", place: "moon", stage: "world", says: "Home has become a world" }] }));
+  assert.equal(bigFirst(city, { from: DAY, to: after })[0].what, "work");
+  const sheet = sheetOf(now, HIM, after); assert.ok(sheet); for (const { name } of WORKS) assert.ok(!sheet.includes(name), name);
 });
 
 test("whoever governs a region begins them by themselves only when told to", () => {

@@ -71,7 +71,7 @@ const beaten = (world, player, day) => {
 const raided = (world, player, day, roads) => {
   const { pirates } = ageOf(world), { next, got } = pirates; if (!next || next.on > day) return { world };
   const done = without(world, "next", "got"), road = roads.find(({ id }) => id === next.road) || routesOf(world).find(({ id }) => id === next.road); if (!road || next.on !== day) return { world: done };
-  if (got) { const said = row(day, road.id, `Pirates took ${got.loads.toLocaleString("en-GB")} loads of ${goodSaid(world, got.line, day).toLowerCase()} on ${roadSaid(road)}. Nobody was hurt`); return { world: set(done, { taken: (pirates.taken || 0) + 1 }, said), row: said }; }
+  if (got) { const said = row(day, road.id, `Pirates took ${Math.round(got.loads).toLocaleString("en-GB")} loads of ${goodSaid(world, got.line, day).toLowerCase()} on ${roadSaid(road)}. Nobody was hurt`); return { world: set(done, { taken: (pirates.taken || 0) + 1 }, said), row: said }; }
   const guard = guardOf(world, road, day);
   if (guard) { if (pirates.turned) return { world: done }; const said = row(day, road.id, `Pirates saw ${guard.name} at the end of ${roadSaid(road)}, and turned back`); return { world: set(done, { turned: day }, said), row: said }; }
   if (!road.fleet || waitsOn(world, road, day)) return { world: done };

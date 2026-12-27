@@ -58,6 +58,6 @@ export function FleetsOver({ world, date, model, view, shown }) {
   if (!any) return null;
   return <>
     <canvas ref={canvas} className="oh-flat-sky" aria-hidden="true" />
-    {above.map((one) => <button key={one.id} type="button" className="oh-flat-fleet" ref={(node) => { if (node) names.current.set(one.id, node); else names.current.delete(one.id); }} style={{ color: `rgb(${inkOf(one.colour)})` }} title={one.does} onClick={() => openSpace({ craft: one.id })}><span data-no-translate="">{one.name}</span></button>)}
+    {above.map((one) => <button key={one.id} type="button" className="oh-flat-fleet" ref={(node) => { if (node) names.current.set(one.id, node); else names.current.delete(one.id); }} style={{ color: `rgb(${inkOf(one.colour)})` }} title={one.does} onClick={() => openSpace({ place: "fleets", craft: one.id })}><span data-no-translate="">{one.name}</span></button>)}
   </>;
 }

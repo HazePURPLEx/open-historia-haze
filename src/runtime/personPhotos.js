@@ -50,4 +50,6 @@ export const dropPhoto = (name) => (known.cards.has(fold(name)) || known.faces.h
 export const photosForMaker = Object.freeze({ of: (name) => known.all.get(fold(name)) ?? null, keep: keepPhoto });
 // The portrait he has drawn of somebody, as the scene maker keeps it ({ who, shape, look }), or null; and one to keep, with the picture of it.
 export const portraitIn = (portraits, name) => { const one = (Array.isArray(portraits) ? portraits : []).find((each) => fold(each?.name) === fold(name)); try { return one ? JSON.parse(one.what) : null; } catch { return null; } };
+// All of them, for the scene maker to have in a scene: { name, picture, what }.
+export const portraitsDrawn = async () => (await madeLists.load("portraits").catch(() => [])).flatMap((one) => { const what = portraitIn([one], one?.name); return what ? [{ name: one.name, picture: isPicture(one.picture) ? one.picture : "", what }] : []; });
 export const keepPortrait = (name, picture, what) => madeLists.keep("portraits", photoId(name), { name: String(name).replace(/\s+/g, " ").trim().slice(0, 80), at: Date.now(), picture, what: JSON.stringify(what) });

@@ -89,7 +89,7 @@ export const metBy = (world, id, name, what = {}, { date = "" } = {}) => {
 export const withIntroduced = (world, id, name, { date = "" } = {}) => {
   const one = introductionsOf(world).find((each) => each.id === id), found = foundOf(world).find((each) => fold(each.name) === fold(name));
   if (!one) return { world, problem: "Nobody is waiting to meet you there.", needsAge: [] };
-  if (found?.real) return { world, problem: `${found.name} is a real person, so not on your web.`, needsAge: [] };
+  if (found?.real) return { world, problem: `${found.name} can't be on your web.`, needsAge: [] };
   const card = findPerson(world.circle, name, { loose: false });
   const known = card || !found ? world : { ...world, circle: withPerson(world.circle, { name: found.name, role: found.job, born: found.born, where: found.place, notes: found.known, group: "people", stage: "met", since: date, met: `${one.her.name} introduced you` }) };
   const done = metBy(known, id, name, {}, { date });

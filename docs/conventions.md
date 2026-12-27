@@ -116,6 +116,10 @@ The single most distinctive convention: **comments explain *why*, name the trap,
 
 Match this: when you write a non-obvious line, leave a comment that would stop the next person from "fixing" it back into a bug.
 
+### Lengths and the interface size
+
+Settings > General > Display > **Interface size** makes the panels, buttons and letters 80%, 90%, 100% or 110% of their usual size. Write lengths in `px` or `rem` as you like: the build turns `px` in styles into `rem` (`scripts/interface-size.mjs`). For a length worked out in JavaScript use `sized(px)` from `src/runtime/interfaceSize.js`. Never scale the page with CSS `zoom` or `transform`: presses on the maps would land in the wrong place. How it all works: [docs/integration/interface-size](integration/interface-size/README.md).
+
 ### Linting, TypeScript, and the React compiler
 
 | Tool | Config | Notes |

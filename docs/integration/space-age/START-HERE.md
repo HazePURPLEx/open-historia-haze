@@ -67,7 +67,7 @@ How to play it by hand, with a pretend AI and in Firefox, and what was never pla
 
 ## What is left
 
-Being worked on when this was written: the **looks** of the great works. The owner found the first ones too much like a drawing; the Ring was remade, he liked it, and the other eleven follow on `claude/project-thread-jgl6m7`. He sees pictures of all twelve before they go in. The rules of them are in already.
+Nothing of space is being worked on. The last part, the **looks** of the great works, is finished: all twelve were remade in 3D, the owner saw the pictures and said yes on 27 December at 21:55 ([next/great-works.md](next/great-works.md), "The looks").
 
 Questions for the owner, none of them begun:
 

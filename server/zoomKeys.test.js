@@ -11,7 +11,7 @@ import { createRequire } from "node:module";
 import test from "node:test";
 
 const require = createRequire(import.meta.url);
-const { ZOOM_LEAST, ZOOM_MOST, attachZoomKeys, nextZoomLevel, zoomKeyOf } = require("../electron/zoomKeys.cjs");
+const { ZOOM_LEAST, ZOOM_MOST, attachZoomKeys, nextZoomLevel, zoomKeyOf, zoomPercent } = require("../electron/zoomKeys.cjs");
 
 const press = (fields) => ({ type: "keyDown", control: true, ...fields });
 
@@ -39,12 +39,12 @@ test("each press is half a step, held between the smallest and the largest", () 
   assert.equal(nextZoomLevel(undefined, "in"), 0.5);
 });
 
-test("a page shrunk with Ctrl+- grows again with Ctrl+=, and the keys go no further", () => {
-  const page = new EventEmitter();
+test("a page shrunk with Ctrl+- grows again with Ctrl+=, and the size is told for Settings", () => {
+  const page = new EventEmitter(), told = [];
   let level = 0;
   page.getZoomLevel = () => level;
   page.setZoomLevel = (next) => { level = next; };
-  attachZoomKeys(page);
+  attachZoomKeys(page, (size) => told.push(Math.round(size)));
   const send = (input) => {
     let stopped = false;
     page.emit("before-input-event", { preventDefault: () => { stopped = true; } }, input);
@@ -55,8 +55,15 @@ test("a page shrunk with Ctrl+- grows again with Ctrl+=, and the keys go no furt
   for (let times = 0; times < 3; times += 1) send(press({ key: "=", code: "Equal" }));
   assert.equal(level, 0);
   assert.equal(send(press({ key: "s", code: "KeyS" })), false, "other keys pass through");
-  // The main window has them.
+  assert.deepEqual(told, [91, 83, 76, 83, 91, 100]);
+  // From a size chosen in Settings the keys go on by the same half level.
+  level = Math.log(0.8) / Math.log(1.2);
+  send(press({ key: "=", code: "Equal" }));
+  assert.equal(Math.round(zoomPercent(level)), 88);
+  // The main window has them, with the size Settings shows.
   const main = fs.readFileSync(new URL("../electron/main.cjs", import.meta.url), "utf8");
-  assert.match(main, /const \{ attachZoomKeys \} = require\("\.\/zoomKeys\.cjs"\);/);
-  assert.match(main, /attachZoomKeys\(win\.webContents\);/);
+  assert.match(main, /attachZoomKeys\(win\.webContents, saveInterfaceSize\);/);
+  assert.match(main, /globalThis\.__ohInterfaceSize = \{/);
+  const server = fs.readFileSync(new URL("./server.js", import.meta.url), "utf8");
+  assert.match(server, /isLoopbackAddress\(req\.socket\?\.remoteAddress\) \? globalThis\.__ohInterfaceSize \|\| null : null/);
 });

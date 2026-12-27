@@ -6,6 +6,7 @@ import path from 'node:path'
 import { execFileSync } from 'node:child_process'
 import { createRequire } from 'node:module'
 import { reactMapMountGuard, reactMapMountGuardOptimizer } from './scripts/react-map-mount-guard.mjs'
+import { interfaceSizePlugin } from './scripts/interface-size.mjs'
 
 // The big map binaries live in public/ so the dev server and the Express server can
 // serve them off disk, but NEITHER build serves them from the bundle: the desktop
@@ -194,6 +195,8 @@ export default defineConfig(({ mode }) => ({
   optimizeDeps: { esbuildOptions: { plugins: [reactMapMountGuardOptimizer()] } },
   plugins: [
     reactMapMountGuard(),
+    // Settings > Interface size: px in the styles follows it too.
+    { ...interfaceSizePlugin(), enforce: 'pre' as const },
     react({
       babel: {
         plugins: [['babel-plugin-react-compiler']],
