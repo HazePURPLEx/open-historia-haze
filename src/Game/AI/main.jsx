@@ -263,7 +263,7 @@ import { recordLinesOf, withoutAsked } from "../../runtime/advisorProposals.js";
 import { withNotRecorded } from "../../runtime/recordChanges.js";
 import { commitDomesticDecision } from "../../runtime/domesticPoliticsIntegration.js";
 import { domesticAdvisorContext } from "../../runtime/domesticPoliticsContext.js";
-import { LIFE_MESSAGE_DRAFT_DIRECTIVE, lifeAdvisorTemplate } from "./lifeAdvisor.js";
+import { LIFE_FORMATTING_DIRECTIVE, LIFE_MESSAGE_DRAFT_DIRECTIVE, lifeAdvisorTemplate } from "./lifeAdvisor.js";
 import { describeWeatherForAdvisor } from "./advisorWeather.js";
 import { describeWarsForAdvisor } from "./advisorWars.js";
 import { describeLeaderStanding, describeOurFigures, describeTerritoryForConversation } from "./standingContext.js";
@@ -4228,7 +4228,7 @@ async function buildAdvisorSystemPrompt({ actionRequest = null, recipient = null
             const block = buildPriorityRulesBlock(getActiveWorldDirection(), { person: lifeView });
             return block ? `${block}\nA command these rules or the scenario make the player's word (such as EVENT > or FIX >, where the scenario has them) still happens exactly as he writes it.` : "";
         })()),
-        typed ? "" : stays(ADVISOR_FORMATTING_DIRECTIVE),
+        typed ? "" : stays(lifeView ? LIFE_FORMATTING_DIRECTIVE : ADVISOR_FORMATTING_DIRECTIVE),
         // One-to-one replies retain their durable memory suffix. Group
         // speakers may pass without memory; shared batches use a JSON field.
         typed ? "" : stays(advisorMemoryDirectiveForMode(meetingMode)),
