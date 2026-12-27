@@ -145,7 +145,7 @@ const underAge = (person, date) => { const age = ageOn(person?.born, dateOf(date
 // Whether he knows somebody well enough to know how old they are (marks.js): they are talking, seeing each other, friends or family, or were; they work
 // for him; or he has met them and they get on. Till then he sees Adult, Child or Ageless.
 const TOLD_AGE = new Set(["talking", "dating", "girlfriend", "wife", "ex", "friend", "family"]);
-export const knowsAge = (person) => Boolean(person) && (worksForHim(person) || TOLD_AGE.has(person.stage) || (Boolean(person.stage) && ["warm", "close"].includes(person.standing)));
+export const knowsAge = (person) => Boolean(person) && (worksForHim(person) || TOLD_AGE.has(person.stage) || (!neverMet(person) && ["warm", "close"].includes(person.standing)));
 // Whether `stage` may be someone's on `date`: nothing romantic for one known to be under 18.
 export const stageAllowed = (person, stage, date = "") => !ROMANTIC_STAGES.includes(stage) || !underAge(person, date);
 

@@ -98,7 +98,7 @@ export function PersonPage({ one, world, date, player, people, commands, texting
   const agreed = household.arrangements.filter((arrangement) => arrangementPeople(household, arrangement).some((who) => who.toLowerCase() === name.toLowerCase()));
   const private_ = card ? lifeOf(household, card) : null, rows = leadsTo(world, one, { date, at }), past = pastWith(world, one);
   const since = togetherSince(one, record);
-  const line = [ofYou(one.job), toYou(one.tie || tieOf(card)), age === null || !knowsAge(card) ? "" : `${/^-?\d+$/.test(card.born) ? "about " : ""}${age}`].filter(Boolean).join(" · ");
+  const line = [one.job, toYou(one.tie || tieOf(card)), age === null || !knowsAge(card) ? "" : `${/^-?\d+$/.test(card.born) ? "about " : ""}${age}`].filter(Boolean).join(" · ");
   const text = () => openTextsWith({ name, role: card ? cardRoleOf(card) : "" });
   const look = useMemo(() => canEditLook(world, name, date), [world, name, date]);
   const contact = household.contacts.find((entry) => entry.name.toLowerCase() === name.toLowerCase());
