@@ -67,7 +67,7 @@ How to play it by hand, with a pretend AI and in Firefox, and what was never pla
 
 ## What is left
 
-Finished on `claude/project-thread-jgl6m7` and waiting for the owner's yes: the **looks** of the great works. The owner found the first ones too much like a drawing; all twelve are remade in 3D ([next/great-works.md](next/great-works.md), "The looks"). The rules of them are in already.
+Nothing of space is being worked on. The last part, the **looks** of the great works, is finished: all twelve were remade in 3D, the owner saw the pictures and said yes on 27 December at 21:55 ([next/great-works.md](next/great-works.md), "The looks").
 
 Questions for the owner, none of them begun:
 

@@ -27,7 +27,7 @@ There are twelve enormous things to build in space, one of each in the whole gal
 | 12 | The Crown | the centre of the galaxy, once he holds it | From then on each region that fills up sends people on to one more | 40, 10 | 3, 12 |
 
 ## The looks: made as they would be, not drawn
-jj, 27 December, 20:17, of the first drawings: "they very cartooney". The Ring was made anew first, as the planets are, and shown to jj; at 20:47 jj chose "Yes, make all eleven" for the rest. The old drawings are gone from the code. The rules were not changed.
+jj, 27 December, 20:17, of the first drawings: "they very cartooney". The Ring was made anew first, as the planets are, and shown to jj; at 20:47 jj chose "Yes, make all eleven" for the rest. jj saw the pictures of all twelve and chose "Yes, put all twelve in" at 21:55. The old drawings are gone from the code. The rules were not changed.
 
 ![All twelve on their cards](great-works-real.webp)
 
