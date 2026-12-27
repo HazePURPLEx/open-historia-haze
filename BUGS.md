@@ -54,7 +54,7 @@ A thing you would have designed differently is not a bug. Neither are the 23 kno
 ## Open bugs
 
 **Still open on 27 December, evening; everything else below is mended or closed, whatever an old entry's first line says.**
-- **Outside space, nobody has them:** B-585 (an Action that sends more men than he has; the one that breaks a rule of his), B-586 (a question to him first), B-587 to B-589, B-590 (the age check: only ever stricter), B-591 to B-595.
+- **Outside space, nobody has them:** B-585 (an Action that sends more men than he has; the one that breaks a rule of his), B-586 (a question to him first), B-587 to B-589, B-590 (the age check: only ever stricter), B-591 to B-597 (B-590 is mended).
 - **His to say:** what else the AI needn't read (B-29, B-31; how far that has come: `docs/integration/ai-text/README.md`); whether his powers should help her stamina too (B-63).
 - **Looks, all small:** B-515, B-523 to B-525, B-527, B-529.
 - **Scenes:** B-413 (a short man with a tall woman), B-520 (the covers in bed, part of the picture), B-522 (a finish he types; the counts at the end can be put right by hand), B-557 (a night's ending, and the boathouse).
@@ -2537,3 +2537,8 @@ No reading of his words (house rule). Two ways that need none: where the answer 
 - **How:** a card with no birth date, notes "a teenager" ("schoolgirl, 15", "16/f", "turns 16 in May", "nearly 17"), and Adult from the AI or on the form: Adult. With no mark the game asks.
 - **Why:** only ages said as "15-year-old", "aged 15" and the like are read (`statedAges`, `src/runtime/ages.js`), and the owner wants no word lists. Two ways without one: read a bare number under 18 beside a mark as unsure, and ask; and have the AI's prompt say that such a person is `grown: child` (more text to the AI: his yes).
 - **State:** open, nobody has it, 27 Dec 20:50 (Claude F). It may only be made stricter. Found by "Test finished work with Alpha".
+
+### B-597 · P2 · "Minor aristocracy" in a profile reads as under 18
+- **How:** an adult with a birth date and "Minor aristocracy, an old house in Kent" or "a minor celebrity" in her profile's life: her page says Child, and a scene is refused.
+- **Why:** `adultOnRecord` in `src/runtime/household.js` takes the word "minor" as an age. It is an old check, and a word match of the kind the owner rules out.
+- **State:** open, nobody has it, 27 Dec 21:15 (Claude F). Mending it makes the age check looser, so it needs the owner's yes. Until then: reword the profile.
