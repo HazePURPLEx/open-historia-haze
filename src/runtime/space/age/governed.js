@@ -99,5 +99,8 @@ const saidOf = (one) => (one?.ai ? "your robots" : one?.name || "");
 // (By the record alone, for the count of what waits: waits.js.)
 export const governedIn = (age, place) => chainOf(place).some((key) => rowOf(age.posts?.[key]).run);
 // What whoever governs a place makes of it: how much more of a line, or of money; how much more power, and how many fewer children, with an AI.
-export const ledBy = (world, place, what) => { const one = governorAt(world, place); return one && !one.ai && one.good === what ? 1 + DIALS.good / 100 : 1; };
-export const aiAt = (world, place) => Boolean(governorAt(world, place)?.ai);
+// (Those two go by the posts alone, so they are read once for as long as no post changes.)
+const leads = new WeakMap();
+const leadAt = (world, place) => { const { posts } = ageOf(world); if (!leads.has(posts)) leads.set(posts, new Map()); const book = leads.get(posts); if (!book.has(place)) { const one = governorAt(world, place); book.set(place, { ai: Boolean(one?.ai), good: one && !one.ai ? one.good : "" }); } return book.get(place); };
+export const ledBy = (world, place, what) => (what && leadAt(world, place).good === what ? 1 + DIALS.good / 100 : 1);
+export const aiAt = (world, place) => leadAt(world, place).ai;

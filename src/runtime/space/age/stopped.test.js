@@ -11,6 +11,7 @@ import { EARTH_WAITS, hearsHim, isEarthStopped, withHimNow } from "./earthWaits.
 import { withHim, withHisStay } from "./him.js";
 import { awayPage, homecomingBlock, readyForHome, withHome } from "./homecoming.js";
 import { ageOf } from "./record.js";
+import { thereWithHim, togetherSaid } from "./together.js";
 import { nextNewsDay } from "./waits.js";
 import { cantStop, goingHome, monthsOn, settleSpaceOnly, settleSpaceSlowly, stepsAhead, stoppedOf, withEarthGoing, withEarthStopped } from "./stopped.js";
 
@@ -48,6 +49,12 @@ test("whoever is with him hears him; everybody else waits", () => {
   assert.equal(hearsHim(at, date, ["Mia Reed", "Ana Cole"]), false);
   assert.equal(hearsHim(withEarthGoing(at), date, ["Ana Cole"]), true);
   assert.ok(Object.values(EARTH_WAITS).every((line) => line.length < 110 && !line.includes("—")));
+});
+
+test("whoever is up there with him is told so once it is switched on, and nobody else ever", () => {
+  const { date, world: at } = stopped();
+  assert.equal(thereWithHim(at, date, "mia reed"), "Ares, on Mars"); assert.equal(thereWithHim(at, date, "Ana Cole"), ""); assert.equal(thereWithHim(world(), DAY, "Mia Reed"), "");
+  assert.equal(togetherSaid(at, date, "Mia Reed", true), ", and you are there with him"); assert.equal(togetherSaid(at, date, "Mia Reed", false), ""); assert.equal(togetherSaid(at, date, "Ana Cole", true), "");
 });
 
 test("a skip of space is as long as he asks, in one press or in twelve, and nothing on Earth moves", async () => {

@@ -7,7 +7,7 @@ import { gripOf } from "./grip.js";
 import { leaderOf } from "./leadersChanged.js";
 import { electionOf, hisSeats, ladderOf, partyLeader, partyText, raceFor, seatsText, withElectionCalled, withStand } from "./races.js";
 import { voteNight } from "./regions/index.js";
-import { advisorVotesBlock, fileVoteReply, normalizeVotes, openVotes, sharesOf, skipVotesBlock, splitVoteLines, voteCards, voteThatStops, votedHere, weighed } from "./votes.js";
+import { advisorVotesBlock, fileVoteReply, normalizeVotes, openVotes, sharesOf, skipVotesBlock, splitVoteLines, voteCards, voteThatStops, votedHere, votesRecap, weighed } from "./votes.js";
 
 const scenario = JSON.parse(readFileSync(new URL("../../server/seed/bundled/fate/scenario.json", import.meta.url), "utf8")).scenario;
 const beats = scenario.features.worldDirection.scriptedEvents, player = "Rowan Marsh", GB = "United Kingdom";
@@ -187,4 +187,15 @@ test("a party whose own name begins with The is not called the The (B-418)", () 
   assert.equal(partyText("The Dawn Party"), "The Dawn Party");
   assert.equal(partyText("Labour Party"), "the Labour Party");
   assert.equal(partyText("New Dawn"), "New Dawn");
+});
+
+test("a vote he stood in is in his own summary, won or lost, and one he had no hand in isn't (B-555)", () => {
+  const stood = withStand(game(), { for: "parliament", in: "Leeds", party: "Labour" }, at).world, race = openVotes(stood, at).find((one) => one.mine), counted = runDays(stood, { from: at.date, to: race.date, beats }).world;
+  const result = normalizeVotes(counted.votes).find((one) => one.id === race.id).result, told = votesRecap(stood, counted);
+  assert.deepEqual(told.map(({ name, his, stood: him }) => [name, his, him]), [[race.name, result.side === race.mine ? "won" : "lost", true]]);
+  assert.ok(told[0].won && told[0].by);
+  assert.deepEqual(votesRecap(counted, counted), []);
+  const other = race.sides.find((side) => side.name !== race.mine).name, turned = { ...counted, votes: counted.votes.map((one) => (one.id === race.id ? { ...one, result: { ...one.result, side: result.side === race.mine ? other : race.mine } } : one)) };
+  assert.equal(votesRecap(stood, turned)[0].his, result.side === race.mine ? "lost" : "won");
+  assert.deepEqual(votesRecap(game(), runDays(game(), { from: "2020-05-01", to: "2020-05-07", beats }).world), []);
 });

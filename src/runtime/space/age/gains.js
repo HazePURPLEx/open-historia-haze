@@ -10,7 +10,7 @@ import { RESEARCH } from "./dials.js";
 import { MORE } from "./techsMore.js";
 
 const plain = (value) => String(value ?? "").replace(/\s+/g, " ").trim().toLowerCase();
-const DOES = new Map(MORE.map((one) => [plain(one.name), one.does]));
+const DOES = new Map([...MORE.map((one) => [one.name, one.does]), ...Object.entries(RESEARCH.alsoDoes)].map(([name, does]) => [plain(name), does]));
 // The lines whose steps can bring each word: { word: [[line, by]] }.
 const STEPS = {}; for (const [line, ways] of Object.entries(RESEARCH.steps)) for (const [key, by] of Object.entries(ways)) (STEPS[key] ||= []).push([line, by]);
 // (Once for each list of what he has found: { word: [[on, by]] }.)

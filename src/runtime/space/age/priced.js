@@ -1,0 +1,13 @@
+/*! Open Historia — what a next step costs, in words © 2026 Nicholas Krol, AGPL-3.0-or-later (see LICENSE). */
+// For the rows of what he needs next (nextUp.js) and the lines over the Earth's maps (forEarth.js): two figures are enough there, and what he has is said
+// only where it is less. A file of its own, so that neither asks for the other. Pure.
+import { fortuneOf } from "../../character.js";
+
+export const money = (value) => (value >= 1e9 ? `£${Number((value / 1e9).toPrecision(2))}bn` : value >= 1e6 ? `£${Number((value / 1e6).toPrecision(2))}m` : `£${Math.round(value >= 1e3 ? Number(value.toPrecision(2)) : value).toLocaleString("en-GB")}`);
+// What he has to spend: without end in a game that doesn't count it.
+export const holdsOf = (world, player) => { const holds = fortuneOf(world, player); return Number.isFinite(holds) && holds !== null ? Math.max(0, holds) : Infinity; };
+export const haveSaid = (holds) => `, and you have ${holds < 1e5 ? `£${Math.round(holds).toLocaleString("en-GB")}` : money(holds)}`;
+export const lacking = (holds, asks) => (holds < asks ? haveSaid(holds) : "");
+export const price = (holds, asks) => `It costs ${money(asks)}${lacking(holds, asks)}.`;
+// (Of research, which is paid for by the month.)
+export const monthly = (holds, asks) => `It costs ${money(asks)} a month${lacking(holds, asks)}.`;

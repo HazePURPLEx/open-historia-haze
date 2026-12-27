@@ -12,6 +12,7 @@ import { EditLook } from "./editLook.jsx";
 import { canEditOwnLook } from "../../runtime/lookAlone.js";
 import { ageNow, hasStopped } from "../../runtime/ages.js";
 import { CharacterHeader, OverviewTab, PossessionsTab, PropertiesTab, moneyWith } from "./characterScreen.jsx";
+import { FromResearch } from "../Space/WorthNow.jsx";
 import { WarlordsLedgerTab } from "./warlordsLedgerTab.jsx";
 import { bookOwner } from "../../runtime/dicksBook.js";
 import { DickTab } from "./dickTab.jsx";
@@ -56,6 +57,8 @@ import { companyBoost, companyMonthly, companyVentures } from "../../runtime/ven
 import { sharesHeld } from "../../runtime/enterprise.js";
 import { centresWorth } from "../../runtime/net/kept.js";
 import { moneyAYear } from "../../runtime/phoneLife.js";
+import { spaceAYear } from "../../runtime/space/program.js";
+import { openSpace } from "../Space/openSpace.js";
 import { postsOf } from "../../runtime/posts.js";
 import {
   BUSINESS_STATUSES, JOB_STATUSES, REGULAR_CHOICES, regularSaid, REGULAR_KINDS, STUDY_KINDS, STUDY_STATUSES, yearlyRegular, fileCharacterReply, fortuneOf, netWorthOf, withCentres, worthWith, normalizeCharacter, powerReadiness, wornIdentity, withCharacterFields, withCharacterRecord, withoutCharacterRecord, ageOn, bornFrom, nextBirthday, yearlyIncome, yearlyPay, yearlyUpkeep,
@@ -427,6 +430,8 @@ export const SheetScreen = ({ which, onClose }) => {
   // What a year brings and costs him, with the businesses he owns himself: the sum the phone's Bank shows too (phoneLife.js moneyAYear).
   const yearKept = useRuntimeState("world", (world) => JSON.stringify(moneyAYear(world, game.country, { date: game.gameDate })), `${game.country}|${game.gameDate}`);
   const year = useMemo(() => JSON.parse(yearKept), [yearKept]), { own, streets } = year;
+  // (What space brings, after what it costs: a line of its own here, though the sum of the year has it already.)
+  const space = useRuntimeState("world", (world) => { const its = spaceAYear(world, game.gameDate); return its.in || its.out ? Math.round(its.in - its.out) : null; }, `space|${game.gameDate}`) ?? null;
   const postsKept = useRuntimeState("world", (world) => JSON.stringify(postsOf(world, game.country, { date: game.gameDate })), `${game.country}|${game.gameDate}`), posts = useMemo(() => JSON.parse(postsKept), [postsKept]);
   // (And the shares he holds: Money and You had left them out, and the market's page had not. enterprise.js sharesHeld.)
   const shares = useRuntimeState("world", sharesHeld) || 0, sum = withCentres(worthWith(netWorthOf(sheet, fortune === undefined ? null : fortune), own.worth), useRuntimeState("world", centresWorth) || 0);
@@ -536,7 +541,7 @@ export const SheetScreen = ({ which, onClose }) => {
                 askAdvisor(question);
               }} />)}
         {tab === "overview" && <CharacterHeader name={game.country} sheet={sheet} person={person} home={shownHome} date={game.gameDate} fortune={fortune} fmt={fmt} onMoney={() => openTab("wealth")}>{editOwn}</CharacterHeader>}
-        {tab === "overview" && <OverviewTab sheet={sheet} worth={worth} fortune={fortune} fmt={fmt} date={game.gameDate} person={person} schedule={schedule} science={science} year={year} posts={posts} />}
+        {tab === "overview" && <OverviewTab sheet={sheet} worth={worth} fortune={fortune} fmt={fmt} date={game.gameDate} person={person} schedule={schedule} science={science} year={year} posts={posts} onPowers={() => openTab("powers")} />}
         {tab === "story" && <StorySoFar fmt={fmt} onClose={onClose} />}
         {tab === "wealth" && (<>
           {wornIdentity(sheet) ? <div style={{ ...card, border: "1px solid rgba(245,158,11,0.45)", color: "#fde68a", fontSize: "0.92rem" }}>{`You are ${wornIdentity(sheet).name} now: what you buy, spend and earn goes to him. His money and gear are under Who you are.`}</div> : null}
@@ -555,6 +560,7 @@ export const SheetScreen = ({ which, onClose }) => {
             <div><div style={soft}>Business income a year</div><div data-no-translate style={{ fontSize: "1rem", fontWeight: 700 }}>{fmt(yearlyIncome(sheet) + own.in)}</div></div>
             <div><div style={soft}>Pay a year</div><div data-no-translate style={{ fontSize: "1rem", fontWeight: 700 }}>{fmt(yearlyPay(sheet) + posts.reduce((sum, post) => sum + post.pay, 0))}</div></div>
             <div><div style={soft}>Regular money in a year</div><div data-no-translate style={{ fontSize: "1rem", fontWeight: 700 }}>{fmt(yearlyRegular(sheet).in)}</div></div>
+            {space !== null && <div data-oh-space-money=""><div style={soft}>Space a year, after its costs</div><div data-no-translate style={{ fontSize: "1rem", fontWeight: 700 }}>{fmt(space)}</div><button type="button" className="oh-win-quiet" onClick={() => { onClose(); openSpace({ level: 2, star: "sun" }); }}>Open Space</button></div>}
             {streets > 0 && <div><div style={soft}>Your streets a year</div><div data-no-translate style={{ fontSize: "1rem", fontWeight: 700 }}>{fmt(streets)}</div></div>}
             <div><div style={soft}>Costs a year</div><div data-no-translate style={{ fontSize: "1rem", fontWeight: 700 }}>{fmt(yearlyUpkeep(sheet) + yearlyRegular(sheet).out + keepAYear(units, game?.gameDate || "", unitsPart) + own.out)}</div></div>
           </div>
@@ -601,6 +607,7 @@ export const SheetScreen = ({ which, onClose }) => {
           <BornSetting key={`born-${sheet.born}`} born={sheet.born} stopped={sheet.stopped} date={game?.gameDate || ""} locked={locked} busy={busy} onSave={(born) => write((c) => withCharacterFields(c, { born }))} />
           <BodyAndLooks name={game?.country || ""} date={game?.gameDate || ""} edit={editOwn} sheet={sheet} locked={locked} busy={busy} write={write} figure={canEditOwnLook(sheet.born, game?.gameDate).ready ? game.country : ""} />
           {heading("Health")}
+          <FromResearch of={["healing", "training"]} />
           <TextSetting key={sheet.health.condition} label="Condition" value={sheet.health.condition} locked={locked} busy={busy} onSave={(condition) => write((c) => withCharacterFields(c, { health: { ...c.health, condition } }))} />
           {heading("Injuries")}
           <RecordList collection="injuries" records={sheet.health.injuries} empty="No injuries. One heals by itself when a time skip passes its date." {...common} />
@@ -629,7 +636,7 @@ export const SheetScreen = ({ which, onClose }) => {
         {tab === "investors" && <InvestorsTab game={game} sheet={sheet} fortune={fortune} locked={locked} fmt={fmt} />}
         {tab === "deals" && <DealsTab game={game} locked={locked} fmt={fmt} />}
         {tab === "settings" && (<>
-          <TextSetting key={`f${sheet.settings.fortuneStat}`} label="The stat that holds your Fortune (its key)" value={sheet.settings.fortuneStat} locked={locked} busy={busy} onSave={(fortuneStat) => write((c) => withCharacterFields(c, { settings: { ...c.settings, fortuneStat } }))} />
+          <TextSetting key={`f${sheet.settings.fortuneStat}`} label="The stat your Fortune is kept in" value={sheet.settings.fortuneStat} locked={locked} busy={busy} onSave={(fortuneStat) => write((c) => withCharacterFields(c, { settings: { ...c.settings, fortuneStat } }))} />
           <TextSetting key={`c${sheet.settings.categories.join()}`} label="Possession categories (comma-separated)" value={sheet.settings.categories.join(", ")} locked={locked} busy={busy} onSave={(text) => write((c) => withCharacterFields(c, { settings: { ...c.settings, categories: text.split(",").map((part) => part.trim()).filter(Boolean) } }))} />
           {/* Tax (character.js settleTaxes): a flat percent of his companies' profits and of what he earns, every time
               skip; cash untaxed; 0 for none. */}

@@ -26,8 +26,9 @@ import { normalizePerson } from "../../runtime/person.js";
 import { buildsOf, fadingStats, normalizeSchedule, upThere } from "../../runtime/schedule.js";
 import { hasYourStats, isYourBar } from "../../runtime/yourStats.js";
 import { withThe } from "../../runtime/withThe.js";
-import { OwnFaceOr } from "./people/FacePhoto.jsx";
+import { FacePick, OwnFaceOr } from "./people/FacePhoto.jsx";
 import { OnForm, YourBars } from "./YourBars.jsx";
+import { FromResearch } from "../Space/WorthNow.jsx";
 
 
 // The screen's own classes: its layout, and the narrow one for a phone.
@@ -104,7 +105,8 @@ export const CharacterHeader = ({ name, sheet, person, home, date, fortune, fmt,
   const money = <><em>Fortune</em><b data-no-translate>{fortune === undefined ? "—" : fmt(fortune)}</b>{moved !== 0 && <em data-no-translate data-down={moved < 0 ? "" : undefined}>{fmt(moved, { signed: true })} this month</em>}{sheet.cash > 0 && <em data-no-translate>{fmt(sheet.cash)} in cash</em>}</>;
   return (
     <header className="ohc-card oh-person-hero oh-sheet-hero">
-      <span className="oh-face" data-big="" aria-hidden="true" data-no-translate><OwnFaceOr name={name}>{initialsOf(name)}</OwnFaceOr></span>
+      {/* (Pressed, he puts a photo of himself there, as he does on anybody else's page.) */}
+      <FacePick name={name}><span className="oh-face" data-big="" aria-hidden="true" data-no-translate><OwnFaceOr name={name}>{initialsOf(name)}</OwnFaceOr></span></FacePick>
       <div>
         <h3 data-no-translate>{name || "You"}</h3>
         <p data-no-translate={who ? "" : undefined}>{who || "What you own, are and can do, kept by the game."}</p>
@@ -179,7 +181,9 @@ const Line = ({ left, right, tone, whole }) => (
   </div>
 );
 
-export const OverviewTab = ({ sheet, worth, fortune, fmt, date, person, schedule, science, year, posts = [] }) => {
+// (Sixteen were on, eight were shown, and nothing said there were more: BUGS.md B-552.)
+const POWERS_SHOWN = 8;
+export const OverviewTab = ({ sheet, worth, fortune, fmt, date, person, schedule, science, year, posts = [], onPowers = null }) => {
   // His regular money too (a loan, an allowance, rent, bills): it comes and goes every skip like the rest.
   const { in: income, out: costs, tax } = year;
   const monthly = (income - costs) / 12;
@@ -189,6 +193,7 @@ export const OverviewTab = ({ sheet, worth, fortune, fmt, date, person, schedule
   const next = hasStopped(sheet, date) ? null : nextBirthday(sheet.born, date);
   const studying = sheet.studies.filter((st) => st.status === "attending");
   const working = sheet.jobs.filter((job) => job.status === "working");
+  const on = sheet.powers.filter((power) => !powerIsOff(power));
   return (
     <>
       {hasYourStats({ person }) && <YourBars world={{ person, character: sheet }} date={date} />}
@@ -225,10 +230,11 @@ export const OverviewTab = ({ sheet, worth, fortune, fmt, date, person, schedule
         </Card>
         <Card title="Powers">
           {!sheet.powers.length && <Line left="No powers recorded." />}
-          {sheet.powers.filter((power) => !powerIsOff(power)).slice(0, 8).map((power) => {
+          {on.slice(0, POWERS_SHOWN).map((power) => {
             const readiness = powerReadiness(power, date);
             return <Line key={power.id} left={power.name} right={readiness ? (readiness.ready ? "Ready" : "Not ready") : undefined} tone={readiness && !readiness.ready ? RED : GREEN} />;
           })}
+          {on.length > POWERS_SHOWN && onPowers && <div style={{ marginTop: "0.35rem" }}><button type="button" onClick={onPowers} style={{ background: "none", border: 0, color: ACCENT, cursor: "pointer", font: "inherit", fontSize: "0.86rem", padding: 0 }}>{`Show all ${on.length}`}</button></div>}
           {sheet.powers.some(powerIsOff) && <div style={{ color: SOFT, fontSize: "0.86rem", marginTop: "0.35rem" }}>Off: <span data-no-translate>{sheet.powers.filter(powerIsOff).map((power) => power.name).join(", ")}</span></div>}
         </Card>
         <Card title="Health">
@@ -489,6 +495,7 @@ export const PropertiesTab = ({ sheet, locked, busy, write, fmt, RecordForm, for
         <Figure label="Rent in a year" value={fmt(rentIn)} tone={rentIn ? GREEN : INK} />
         <Figure label="Mortgages a year" value={fmt(mortgages)} tone={mortgages ? RED : INK} />
       </div>
+      <FromResearch of={["rent"]} />
       {behind.map((item) => (
         <div key={item.id} style={{ color: RED, fontSize: "0.9rem", marginBottom: "0.5rem" }}>
           <span data-no-translate>{item.name}</span>: {`${monthsBehind(item)} month${monthsBehind(item) === 1 ? "" : "s"} behind on its mortgage`}

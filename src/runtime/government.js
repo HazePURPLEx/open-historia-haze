@@ -409,8 +409,17 @@ const ADVISOR_GRAMMAR = [
   "Each acts on its own within its powers, never beyond them: what its card says needs his word waits for it.",
 ].join("\n");
 
-export const advisorGovernmentBlock = (government, { player = "" } = {}) => {
+// `person`: he is one person (groups.js playerIsPerson), whose lines fileGovernmentReply above refuses, whatever office he
+// holds: he is told of no line, and of the bodies only where the scenario gave him some.
+export const advisorGovernmentBlock = (government, { player = "", person = false } = {}) => {
   const g = normalizeGovernment(government);
+  if (person) {
+    return g.institutions.length ? [
+      `[${player ? `${player}'s` : "His"} Government: Its Own Bodies, Kept by the Game]`,
+      "The state's own bodies, as they stand. He is one person: nothing he asks here founds or changes one, and no line does.",
+      g.institutions.flatMap((entry) => cardLines(entry)).join("\n"),
+    ].join("\n\n") : "";
+  }
   return [
     `[${player ? `${player}'s` : "His"} Government: Its Own Bodies, Kept by the Game]`,
     // In game 22 (HazePURPLEx, 2026-12-10), asked to make his advisors "valid institutions", the Advisor wrote charters

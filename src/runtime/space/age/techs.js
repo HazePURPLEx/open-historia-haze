@@ -43,8 +43,8 @@ export const FIRST = Object.freeze([
   tech("Living", 2, "Living off the Land", ["Life Support"], "People can live on Mars. A base makes some of what it needs.", "now"),
   tech("Living", 3, "Domes", ["Living off the Land"], "Towns under glass: seven districts become nineteen.", "room"),
   tech("Living", 4, "Long Voyages", ["Living off the Land"], "People can go as far as you can send a ship.", "now"),
-  tech("Living", 5, "Turning Cities", ["Domes", "Orbital Works"], "A city in orbit round any world, turning so people have their weight.", "room"),
-  tech("Living", 5, "Long Sleep", ["Long Voyages"], "Years aboard pass like a night, and nobody grows older on the way.", "voyage"),
+  tech("Living", 5, "Turning Cities", ["Domes", "Orbital Works"], "Homes in orbit that turn, so people have their weight. A tenth more people move to your colonies.", "room"),
+  tech("Living", 5, "Long Sleep", ["Long Voyages"], "Years aboard pass like a night, with no food to carry. Sending people anywhere costs half.", "voyage"),
   tech("Living", 6, "City Gardens", ["Turning Cities"], "Food grown in vats: every farm makes half as much again, and a colony can grow into a world of ten million.", "keep"),
   tech("Living", 7, "Colony Seeds", ["City Gardens", "Self-Building Machines"], "A new colony begins as a town of 1,000.", "start"),
   tech("Living", 8, "At Home Anywhere", ["Colony Seeds", "First Green"], "People live in the open on a world only half made green.", "room"),
@@ -69,7 +69,7 @@ export const FIRST = Object.freeze([
   tech("Industry", 7, "Star Metal", ["Sun Swarm", "Antimatter Engine"], "Metal made under a star's weight: your robots and soldiers fight a quarter better.", "soldiers"),
   tech("Industry", 8, "World Factories", ["Star Metal"], "Your yards build ten ships in the time of one.", "build"),
   tech("Industry", 9, "Star Harvest", ["World Factories", "Warp Two"], "Fuel and metal taken straight from a star: a colony round it makes twice as much.", "money"),
-  tech("Stars", 1, "Great Telescope", [], "The nearest stars, and which of them have planets.", "see"),
+  tech("Stars", 1, "Great Telescope", [], "You see how good the worlds of the ten nearest stars are for people, building, ships and energy.", "see"),
   tech("Stars", 2, "Deep Probes", ["Great Telescope", "Ion Engine"], "A craft finds everything there is to find at a place in one journey.", "finds"),
   tech("Stars", 3, "Star Map", ["Deep Probes"], "You see how good every star's worlds are for people, building, ships and energy, before any ship goes there.", "map", true),
   tech("Stars", 4, "Far Laboratories", ["Star Map", "Domes"], "A laboratory off the Earth makes this tree go 10% faster, each, up to ten of them.", "research"),
@@ -99,7 +99,10 @@ const stepNamed = (said) => {
 };
 const fold = (value) => String(value ?? "").replace(/\s+/g, " ").trim().toLowerCase();
 const BY_NAME = new Map(TREE.map((one) => [fold(one.name), one]));
-export const techNamed = (name) => { const said = fold(name); return BY_NAME.get(said) || stepNamed(said); };
+const lookUp = (name) => { const said = fold(name); return BY_NAME.get(said) || stepNamed(said); };
+// (A long skip asks it tens of thousands of times, of the same few names: so each is looked up once.)
+const asked = new Map(), ASKED_MOST = 2000;
+export const techNamed = (name) => { if (typeof name !== "string") return lookUp(name); let one = asked.get(name); if (one === undefined) { if (asked.size >= ASKED_MOST) asked.clear(); asked.set(name, one = lookUp(name)); } return one; };
 // How many days it takes at plain pace with standard money: by its level, on Earth and in space; and a step by how many came before it.
 const takes = (tech) => RESEARCH.takes[tech.line] || 1, STEP_IS = RESEARCH.step, longer = ({ step }) => 1 + STEP_IS.more * (step - 1);
 export const daysOf = (tech) => (tech.step ? STEP_IS.days * longer(tech) : (tech.side === "earth" ? RESEARCH.earthDays : DAYS)[tech.level - 1]) * takes(tech);

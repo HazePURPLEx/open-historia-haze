@@ -74,6 +74,13 @@ test("they lead to what is kept of them, and every link opens", () => {
   for (const one of rows) for (const row of leadsTo(world, one, { date: DATE })) if (row.to) assert.ok(spotOf(world, row.to, { date: DATE }), `${one.name}: ${row.label}`);
 });
 
+test("somebody who is up in space with him is shown there, not where they live on the Earth, and only for the days they are", () => {
+  const up = { ...world, schedule: { ...world.schedule, there: [{ date: "2016-05-01", until: "2016-05-20", where: "Town 1, on Mars", with: ["Tom Ashby"] }] } };
+  const isIn = (name, date) => leadsTo(up, at(name), { date, at: { where: "Hackney, London" } }).filter((row) => row.label === "Is in").map((row) => row.text);
+  assert.deepEqual(isIn("Tom Ashby", DATE), ["Town 1, on Mars, with you"]);
+  assert.deepEqual(isIn("Omar Haddad", DATE), ["Hackney, London"]); assert.deepEqual(isIn("Tom Ashby", "2016-05-21"), ["Hackney, London"]);
+});
+
 test("those he hasn't met come only from what is kept, once each, and nobody he knows is among them", () => {
   const all = strangersOf(world, rows, { date: DATE, player: "Rowan Marsh", near: new Set(["joan adeyemi"]) }), by = (group) => all.filter((one) => one.group === group).map((one) => one.name);
   assert.deepEqual([by("gift"), by("near"), by("news")], [["Min-jun Park"], ["Joan Adeyemi"], ["Inès Morel"]]);

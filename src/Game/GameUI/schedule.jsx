@@ -50,7 +50,7 @@ const Form = ({ kind, initial, busy, onSave, onCancel }) => {
   return (
     <form onSubmit={(event) => { event.preventDefault(); if (ready) onSave(values); }} style={{ ...card, display: "grid", gap: "0.4rem", gridTemplateColumns: "repeat(auto-fill, minmax(9.5rem, 1fr))" }}>
       {FIELDS[kind].map(([key, said, type]) => [key, key === "builds" && yours ? BUILDS[kind] : said, type]).map(([key, label, type]) => (
-        <label key={key} style={{ ...soft, display: "grid", gap: "0.15rem", gridColumn: ["notes", "why", "builds"].includes(key) ? "1 / -1" : "auto" }}>
+        <label key={key} style={{ ...soft, alignContent: "space-between", display: "grid", gap: "0.15rem", gridColumn: ["notes", "why", "builds"].includes(key) ? "1 / -1" : "auto" }}>
           <span>{label}</span>
           <input type={type === "date" ? "date" : "text"} value={values[key] ?? ""} onChange={(event) => set(key, event.target.value)} style={field} />
         </label>

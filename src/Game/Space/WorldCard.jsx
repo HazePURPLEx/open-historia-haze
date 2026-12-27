@@ -36,13 +36,13 @@ export function WorldCard({ at, ...more }) {
   const { place, spot } = at, shared = { place, ...more };
   if (place === NOVA) return <NovaCard at={at} {...more} />;
   if (spot && landAt(place, spot)) return <LandCard key={`${place}:${spot}`} land={spot} {...shared} />;
-  return starOf(place) ? <StarWorld key={place} {...shared} /> : <SunWorld key={place} pick={at.pick || ""} {...shared} />;
+  return starOf(place) ? <StarWorld key={place} {...shared} /> : <SunWorld key={place} pick={at.pick || ""} form={at.form} {...shared} />;
 }
 
 // What a world he is turning green is like by then.
 const NOW_SAYS = Object.freeze({ thin: "The air is getting thicker, and warmer.", rain: "It rains there now, and the first sea has filled.", green: "Rivers, a sea, and green on the land.", earth: "A second Earth: air to breathe, seas and forests." });
 
-function SunWorld({ pick, ...shared }) {
+function SunWorld({ pick, form, ...shared }) {
   const { place, world, when, said } = shared, { date } = when, here = PLACES[place], km = place === "moon" ? 0 : kmBetween("earth", place, date), found = happened(world, "", date).filter((row) => row.place === place && row.find), craft = normalizeSpace(world?.hisSpace).craft.filter((one) => one.to === place && one.kind !== "satellites" && craftOn(one, date).state !== "home"), [open, setOpen] = useState(pick);
   // (What it was like as it was found is no longer so once he has made something of it.)
   const stage = stageOfWorld(barsOf(world, place, date)).key, says = (stage !== stageOfWorld(asFound(place)).key && NOW_SAYS[stage]) || here.says;
@@ -60,11 +60,11 @@ function SunWorld({ pick, ...shared }) {
     <LandsList {...shared} />
     {lives && more}
     <Go {...shared} />
-    <NewBase {...shared} />
+    <NewBase key={form} {...shared} sent={form === "base"} />
     {fleetsOf(world).length > 0 && <SendHere {...shared} />}
-    <GoYourself place={place} world={world} when={when} said={said} />
+    <GoYourself place={place} world={world} when={when} said={said} go={shared.go} />
     {!lives && more}
-    {found.length > 0 && <article><small>What you have found there</small>{found.map((row) => <p key={row.id} className="oh-space-news"><em data-no-translate="">{row.name}, {daySaid(row.date)}</em>{row.find}</p>)}</article>}
+    {found.length > 0 && <article><small>What you have found there</small>{found.map((row) => <p key={row.id} className="oh-space-news"><em data-no-translate="">{row.name}, {daySaid(row.date)}</em>{[row.find, ...(row.rest || [])].join(". ")}</p>)}</article>}
   </>;
 }
 
@@ -102,8 +102,9 @@ function Go({ place, world, player, when, said, go, map, onTree }) {
       {ways.length > 1 && <div className="oh-space-ways" role="group" aria-label="Which engine">{ways.map((one) => <button type="button" key={one.engine} aria-pressed={way.engine === one.engine} onClick={() => setEngine(one.engine)}><b>{ENGINES[one.engine].label}</b><span>{spanSaid(one.days)} on the way</span><em data-no-translate="">There on {daySaid(one.arrives)}</em></button>)}</div>}
       {way && <>
         <div className="oh-space-line"><span>{way.now ? "Leaves" : "Next chance to leave"}</span><b data-no-translate="">{way.now ? "Today" : daySaid(way.leaves)}</b></div>
-        <div className="oh-space-line"><span>There on</span><b data-no-translate="">{daySaid(way.arrives)}</b></div>
-        <div className="oh-space-line"><span>On the way</span><b>{spanSaid(way.days)}</b></div>
+        {/* (With more than one engine to choose from, each says both of itself above.) */}
+        {ways.length === 1 && <div className="oh-space-line"><span>There on</span><b data-no-translate="">{daySaid(way.arrives)}</b></div>}
+        {ways.length === 1 && <div className="oh-space-line"><span>On the way</span><b>{spanSaid(way.days)}</b></div>}
         {(crew || home) && back && <div className="oh-space-line"><span>Home again on</span><b data-no-translate="">{daySaid(back)}</b></div>}
         {!near && <p className="oh-space-under">{ENGINES[way.engine].says}</p>}
         {!near && <FleetsFaster world={world} place={place} date={date} than={way.arrives} />}

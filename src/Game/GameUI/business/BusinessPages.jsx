@@ -17,6 +17,7 @@ import { FirmsForSale } from "../firmsForSale.jsx";
 import { Card, Face, Hero, LeadsTo, Row } from "../people/PersonPage.jsx";
 import { HowVenturesWork, NewVenture, VentureEdit, VentureOrders, VenturePage } from "../ventures.jsx";
 import { field } from "../window/kit.js";
+import { FromResearch } from "../../Space/WorthNow.jsx";
 import { STAGE_SAID, leadsFrom } from "./model.js";
 
 const count = (value) => Math.round(Number(value) || 0).toLocaleString("en-GB");
@@ -49,6 +50,7 @@ export function CompaniesPage({ game, world, rows, desk, acts, fmt, locked, show
       : starting === "venture" ? <NewVenture desk={desk} fmt={fmt} onDone={made} />
       : starting === "record" ? addRecord(made)
       : <div className="oh-person-press oh-business-starts"><button type="button" data-strong="" onClick={() => setStarting("business")}>Start a business</button><button type="button" onClick={() => setStarting("venture")}>Start a venture</button><button type="button" onClick={onMarket}>Buy a firm</button><button type="button" onClick={() => setStarting("record")}>Write one in by hand</button></div>)}
+    <FromResearch of={["costs", "growth", "making"]} />
     {!rows.length && <p>Nothing started yet. Start one here, or tell the Advisor what you want to make.</p>}
     {show !== "ventures" && show !== "closed" && <Tiles name="Your companies" rows={companies} fmt={fmt} onOpen={onOpen} />}
     {show !== "companies" && show !== "closed" && <Tiles name="What they sell, and what you sell yourself" rows={sells} fmt={fmt} onOpen={onOpen} />}
@@ -139,7 +141,7 @@ export function VentureDetail({ world, game, one, rows, desk, fmt, locked, onGon
       {!locked && <div className="oh-person-press"><VentureOrders desk={desk} venture={venture} fmt={fmt} onEdit={() => setEditing(!editing)} onGone={onGone} /></div>}
     </Hero>
     {editing && !locked && <VentureEdit desk={desk} venture={venture} fmt={fmt} onDone={() => setEditing(false)} />}
-    <div className="oh-person-two"><VenturePage desk={desk} venture={venture} fmt={fmt} locked={locked}
+    <div className="oh-person-two"><VenturePage desk={desk} venture={venture} fmt={fmt} locked={locked} needs={one.needs}
       first={!one.gone && <Needs none={!one.needs.length}>{one.needs.map((need) => <p key={need} className="oh-person-warn" data-no-translate>{need}</p>)}</Needs>}
       beside={<LeadsTo rows={leads} />} /></div>
   </div>;
