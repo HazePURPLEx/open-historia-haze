@@ -19,7 +19,7 @@ The people got bigger heads and longer arms, and some held poses no longer fitte
 - **Tool:** `node tools/scene-maker-moves/poses.mjs [couples] [part of a name]` prints what is off in each held pose. The same poses can be photographed with `shot.mjs` under the names in `HELD`.
 
 ## Tests
-- `node --test src/SceneMaker/js/move/*.test.js src/runtime/sceneMoves.test.js`: TESTLINE
+- `node --test src/SceneMaker/js/move/*.test.js src/runtime/sceneMoves.test.js`: 53 of 53 pass, after joining with the test version.
 - How smooth all the scenes are, four couples, before and now: the biggest hand leap 34 mm, now 23; elbow 35, now 23; head 23, now 25. Scenes where a knee goes over 30 mm: 5, now 4.
 - The full suite was not run (near tests only).
 - AI requests: unchanged, nothing here is sent.
