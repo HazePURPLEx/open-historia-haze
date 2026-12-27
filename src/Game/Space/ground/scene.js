@@ -5,7 +5,7 @@
 // where there is no 3D.
 import {
   AmbientLight, BufferAttribute, BufferGeometry, Color, CustomToneMapping, DataTexture, DirectionalLight, DoubleSide, DynamicDrawUsage, Group, HalfFloatType, HemisphereLight, IcosahedronGeometry, InstancedBufferAttribute, InstancedMesh, LinearFilter, LinearMipmapLinearFilter,
-  Matrix4, Mesh, MeshLambertMaterial, PCFShadowMap, PerspectiveCamera, PlaneGeometry, Quaternion, Raycaster, RedFormat, RepeatWrapping, RGFormat, Scene, ShaderChunk, ShaderMaterial, SphereGeometry, Vector2, Vector3, WebGLRenderer, DataUtils,
+  Matrix4, Mesh, MeshLambertMaterial, PCFShadowMap, PerspectiveCamera, PlaneGeometry, Points, Quaternion, Raycaster, RedFormat, RepeatWrapping, RGFormat, Scene, ShaderChunk, ShaderMaterial, SphereGeometry, Vector2, Vector3, WebGLRenderer, DataUtils,
 } from "three";
 import { cellOf, middleOf, plotNear, PLOTS_MOST } from "../../../runtime/space/age/plots.js";
 import { districtGeometry, parkTrees } from "./buildings.js";
@@ -139,6 +139,9 @@ export const createGround = async (canvas, { place = "mars", seed = 0, near = ""
 
   // --- The sea
   const water = new Mesh(new PlaneGeometry(2 * EDGE, 2 * EDGE).rotateX(-Math.PI / 2), new ShaderMaterial({ uniforms: u, vertexShader: SEA_V, fragmentShader: SEA_F })); water.visible = false; scene.add(water);
+  // Where there is no air the sky is black by day too, and the stars stand in it. They go as air comes.
+  const lights = [], STARS = 9000; for (let n = 0; n < STARS; n += 1) { const y = hash(n, 3) * 0.8 - 0.2, a = hash(n, 7) * Math.PI * 2, r = Math.sqrt(1 - y * y); lights.push(Math.cos(a) * r * 140, y * 140, Math.sin(a) * r * 140); }
+  const stars = new Points(new BufferGeometry().setAttribute("position", new BufferAttribute(new Float32Array(lights), 3)).setAttribute("big", new BufferAttribute(Float32Array.from({ length: STARS }, (_, n) => hash(n, 1) ** 5), 1)), new ShaderMaterial({ uniforms: { how: { value: 0 }, dpr: { value: 1 } }, transparent: true, depthWrite: false, vertexShader: "attribute float big;varying float vBig;uniform float dpr;void main(){vBig=big;gl_PointSize=(1.3+big*1.5)*dpr;gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.);}", fragmentShader: "uniform float how;varying float vBig;void main(){gl_FragColor=vec4(.92,.94,1.,how*(.28+.72*vBig));}" })); stars.frustumCulled = false; stars.visible = false; scene.add(stars);
 
   // --- Trees: one crown drawn thousands of times
   const TREES = 12000 + 61 * 46, woods = new InstancedMesh(crown(1), material(u, { key: "tree", vertexColors: true, colour: "diffuseColor.rgb*=.75+.5*texture2D(grain,vAt.xz*1.9).g;" }), TREES); woods.castShadow = woods.receiveShadow = true; woods.count = 0; woods.frustumCulled = false; woods.instanceColor = new InstancedBufferAttribute(new Float32Array(TREES * 3), 3); scene.add(woods);
@@ -198,8 +201,8 @@ export const createGround = async (canvas, { place = "mars", seed = 0, near = ""
   // (Thin air is full of its dust, so the sky is the colour of the ground: Mars is orange, and a tan world tan.)
   const DUSK = [1, 3, 5].map((from) => parseInt(soil.dust.slice(from, from + 2), 16) / 255);
   const paint = () => {
-    const airy = step(0.12, 0.62, bars.air); u.sky.value.setRGB(mix(DUSK[0] * 1.28, 0.34, airy), mix(DUSK[1] * 1.6, 0.56, airy), mix(DUSK[2] * 1.76, 1, airy)); if (soil.airless) u.sky.value.lerp(new Color(0.5, 0.52, 0.56), 1 - airy);
-    u.haze.value.setRGB(mix(DUSK[0] * 0.92, 0.44, airy), mix(DUSK[1] * 1.07, 0.62, airy), mix(DUSK[2] * 1.15, 0.86, airy)); if (soil.airless) u.haze.value.lerp(new Color(0.012, 0.014, 0.018), 1 - airy); u.sun.value.setRGB(mix(1.45, 1.75, airy), mix(1.12, 1.56, airy), mix(0.86, 1.26, airy)); if (soil.airless) u.sun.value.lerp(new Color(1.7, 1.66, 1.58), 1 - airy);
+    const airy = step(0.12, 0.62, bars.air); stars.material.uniforms.how.value = soil.airless ? 1 - airy : 0; stars.visible = Boolean(soil.airless) && airy < 1; u.sky.value.setRGB(mix(DUSK[0] * 1.28, 0.34, airy), mix(DUSK[1] * 1.6, 0.56, airy), mix(DUSK[2] * 1.76, 1, airy)); if (soil.airless) u.sky.value.lerp(new Color(0.5, 0.52, 0.56), 1 - airy);
+    u.haze.value.setRGB(mix(DUSK[0] * 0.92, 0.44, airy), mix(DUSK[1] * 1.07, 0.62, airy), mix(DUSK[2] * 1.15, 0.86, airy)); if (soil.airless) u.haze.value.lerp(new Color(0.0022, 0.0025, 0.0035), 1 - airy); u.sun.value.setRGB(mix(1.45, 1.75, airy), mix(1.12, 1.56, airy), mix(0.86, 1.26, airy)); if (soil.airless) u.sun.value.lerp(new Color(1.7, 1.66, 1.58), 1 - airy);
     u.thick.value.x = mix(0.3, 0.42, bars.air); u.sea.value = seaOf(bars); u.cold.value = coldOf(bars); u.wet.value = bars.water; u.life.value = bars.life; u.thin.value = bars.air; u.overcast.value = step(0.25, 0.7, bars.air) * step(0.1, 0.5, bars.water);
     sun.color.copy(u.sun.value); dome.color.copy(u.sky.value).multiplyScalar(0.34); dome.groundColor.copy(u.sky.value).multiplyScalar(0.034); fill.color.setRGB(0.06, 0.045, 0.035); scene.background = u.haze.value; water.visible = u.sea.value > -4; water.position.y = u.sea.value;
   };
@@ -208,14 +211,14 @@ export const createGround = async (canvas, { place = "mars", seed = 0, near = ""
   // --- Looking round
   const START = { ...LOOK, x: 0.25, z: -0.42, side: 0, ...LOOKS[near], ...SHORES[shore]?.look }, view = { ...START }, aim = { ...view };
   const eye = () => {
-    const yaw = (view.yaw * Math.PI) / 180, tilt = (view.tilt * Math.PI) / 180; camera.position.set(view.x - Math.sin(yaw) * Math.cos(tilt) * view.far, 0.1 + Math.sin(tilt) * view.far, view.z + Math.cos(yaw) * Math.cos(tilt) * view.far); const floor = heightOn(net, camera.position.x, camera.position.z) + 0.8; if (camera.position.y < floor) camera.position.y = floor; camera.lookAt(view.x, 0.1, view.z); u.shift.value = view.far - LOOK.far;
+    const yaw = (view.yaw * Math.PI) / 180, tilt = (view.tilt * Math.PI) / 180; camera.position.set(view.x - Math.sin(yaw) * Math.cos(tilt) * view.far, 0.1 + Math.sin(tilt) * view.far, view.z + Math.cos(yaw) * Math.cos(tilt) * view.far); const floor = heightOn(net, camera.position.x, camera.position.z) + 0.8; if (camera.position.y < floor) camera.position.y = floor; camera.lookAt(view.x, 0.1, view.z); stars.position.copy(camera.position); u.shift.value = view.far - LOOK.far;
     // (The picture is as wide as the plan's however broad the window: only a tall one shows more above and below.)
     const wide = 2 * Math.atan(1 / 2.72); camera.aspect = W / Math.max(1, H); camera.fov = (2 * Math.atan(Math.max(Math.tan(wide / 2) / camera.aspect, 0.2)) * 180) / Math.PI; camera.near = Math.max(0.3, view.far * 0.08);
     // (`side`: how far to the right its middle is, in points of the window, where something lies over its left.)
     if (Math.abs(view.side) > 0.5) camera.setViewOffset(W, H, -view.side, 0, W, H); else if (camera.view?.enabled) camera.clearViewOffset();
     camera.updateProjectionMatrix(); camera.updateMatrixWorld();
   };
-  const within = () => { aim.tilt = Math.min(82, Math.max(16, aim.tilt)); aim.far = Math.min(FAR, Math.max(NEAR, aim.far)); const off = Math.hypot(aim.x, aim.z); if (off > 6) { aim.x *= 6 / off; aim.z *= 6 / off; } changed = true; };
+  const within = () => { aim.tilt = Math.min(82, Math.max(7, aim.tilt)); aim.far = Math.min(FAR, Math.max(NEAR, aim.far)); const off = Math.hypot(aim.x, aim.z); if (off > 6) { aim.x *= 6 / off; aim.z *= 6 / off; } changed = true; };
   const look = (to = {}) => { Object.assign(aim, to); within(); if (still()) Object.assign(view, aim); };
   const ray = new Raycaster(), point = new Vector2();
   const plotUnder = (event) => { const box = canvas.getBoundingClientRect(); point.set(((event.clientX - box.left) / box.width) * 2 - 1, 1 - ((event.clientY - box.top) / box.height) * 2); ray.setFromCamera(point, camera); const d = ray.ray.direction, o = ray.ray.origin; if (d.y > -0.01) return -1; const t = (PAD - o.y) / d.y; return plotNear(o.x + d.x * t - MIDDLE.x, o.z + d.z * t - MIDDLE.y, SIZE); };
@@ -234,7 +237,7 @@ export const createGround = async (canvas, { place = "mars", seed = 0, near = ""
   canvas.tabIndex = 0; const heard = [["pointerdown", down], ["pointermove", move], ["pointerup", lift], ["pointercancel", drop], ["contextmenu", menu], ["keydown", press], ["webglcontextlost", lost]]; for (const [name, f] of heard) canvas.addEventListener(name, f); canvas.addEventListener("wheel", wheel, { passive: false });
 
   // --- Drawing
-  const fit = () => { if (!W || !H) return; renderer.setPixelRatio(Math.min(STEPS[stepNow].dpr, globalThis.devicePixelRatio || 1)); renderer.setSize(W, H, false); changed = true; };
+  const fit = () => { if (!W || !H) return; renderer.setPixelRatio(Math.min(STEPS[stepNow].dpr, globalThis.devicePixelRatio || 1)); renderer.setSize(W, H, false); stars.material.uniforms.dpr.value = renderer.getPixelRatio(); changed = true; };
   const render = () => { eye(); renderer.info.reset(); renderer.render(scene, camera); calls = { tris: renderer.info.render.triangles, draws: renderer.info.render.calls }; };
   // Slower than it should be for a second or two: one step less. Quick for a good while: one more, once. Too slow with the least of everything (a
   // computer with no graphics card to speak of): onSlow, and the page shows it from above.
