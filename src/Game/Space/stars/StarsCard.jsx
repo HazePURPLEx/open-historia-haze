@@ -22,7 +22,7 @@ export function StarsCard({ world, when, at, go, onTree }) {
   const row = ({ key, name }) => { const one = his[key]; return <button type="button" className="oh-win-row" key={key} data-his={one.colonies.length ? "" : undefined} onClick={() => go({ star: key, level: 2 })}><span>{name}</span><em>{one.colonies.length ? <><span data-no-translate="">{one.colonies[0].name}</span>, {peopleSaid(one.people)}</> : one.seen ? "Your ships have been here" : farSaid(key)}</em></button>; };
   return <>
     <article>
-      <p className="oh-space-says">{seen ? <>Your ships have been to {seen} of the forty.</> : "Nobody has been to any of them. The first ship to get to one finds what its worlds are like."}</p>
+      <p className="oh-space-says">{seen ? <>Your ships have been to {seen} of the forty.</> : "Nobody has been to any of them. Press one to see its worlds."}</p>
       <div className="oh-space-line"><span>The nearest star</span><b>{road ? roadSaid(road, date) === "One step" ? "One step" : `${roadSaid(road, date)} by ${AGE_ENGINES[road.engine]?.label || "ship"}` : "Out of reach"}</b></div>
       {!road && <button type="button" className="oh-win-quiet" onClick={() => onTree("Antimatter Engine")}>You need an engine that can leave for a star</button>}
     </article>

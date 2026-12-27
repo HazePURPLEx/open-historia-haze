@@ -4,6 +4,7 @@ import { fortuneOf } from "../../runtime/character.js";
 import { techAtWork } from "../../runtime/techAtWork.js";
 import { clean, normalizeSpace, satellitesOn, storySpace } from "../../runtime/space/atWork.js";
 import { JOBS } from "../../runtime/space/places.js";
+import { launchSaves } from "../../runtime/space/launchSite.js";
 import { knows, launchesOn, monthOn, newName, priceOf, satellitesUp, siteOf, sitesFor, WAYS_UP, wayOf, withJob, withSatellites, withSite, withSpaceBusiness, withStoryJob } from "../../runtime/space/program.js";
 import { BasesHere, NewBase } from "./Bases.jsx";
 import { GoYourself } from "./Him.jsx";
@@ -60,6 +61,6 @@ export function EarthCard({ world, player, when, said, go, onTree }) {
 
 // Where his rockets leave from: what is his already first, then real places to build at.
 function Sites({ world, player, said, when, onDone }) {
-  const rides = wayOf(world) === "ride", home = String(world?.person?.home || ""), all = sitesFor(world, player, home).filter((one) => rides || one.own || one.price);
-  return <div className="oh-space-sites">{all.map((one) => <button type="button" className="oh-win-row" key={`${one.name}:${one.lng}`} disabled={said.busy} onClick={() => void said.write((was) => withSite(was, player, one, when), onDone)}><span data-no-translate="">{one.name}{one.country ? `, ${one.country}` : ""}</span><em>{one.own ? "Yours" : rides ? "For hire" : `Build it, ${moneySaid(one.price)}`}</em></button>)}</div>;
+  const rides = wayOf(world) === "ride", home = String(world?.person?.home || ""), all = sitesFor(world, player, home).filter((one) => rides || one.own || one.price).sort((a, b) => Number(Boolean(b.own)) - Number(Boolean(a.own)) || launchSaves(b) - launchSaves(a));
+  return <div className="oh-space-sites"><p>The nearer the equator, the less each launch costs: the Earth's turning helps. Land of yours works as well.</p>{all.map((one) => <button type="button" className="oh-win-row" key={`${one.name}:${one.lng}`} disabled={said.busy} onClick={() => void said.write((was) => withSite(was, player, one, when), onDone)}><span data-no-translate="">{one.name}{one.country ? `, ${one.country}` : ""}</span><em>{one.own ? "Yours" : rides ? "For hire" : `Build it, ${moneySaid(one.price)}`}{launchSaves(one) > 0 ? <i>Each launch costs {Math.round(launchSaves(one) * 100)}% less there</i> : null}</em></button>)}</div>;
 }

@@ -1,0 +1,97 @@
+/*! Open Historia — the posts in space, who holds each, and what they may do © 2026 Nicholas Krol, AGPL-3.0-or-later (see LICENSE). */
+// Every world his people live on has a post, every star and every sector (a region of the galaxy) one over those. Whoever holds the nearest post to a place
+// governs it, and does there what its switch says: MODES. A switch, a goal or a limit that is set nowhere on a world is the star's, and then the sector's.
+//
+// `age.posts`: { <a world's key, "s:<star>" or "r<region>">: { run, since, who, loyal, mode, goal, spend, spent, more, may, green } }
+//   run     an id in his circle, "robots" (an AI), "local:…" (one of those who live there) or nothing   who   a local: { name, good, keen, born }
+//   loyal   0 to 100, for a person              mode, goal   MODES, GOALS            spend   pounds a month, at the most    spent   of it, this month
+//   more    how many new colonies they may still start    may   the dearest thing he has said yes to    green   he has said they may make it green
+//
+// Only the record and what is read off it. Who may hold one and what they do is governors.js. Every size is dials.js GOVERNOR_DIALS. Nothing is told to the AI. Pure.
+import { isGameDate } from "../../gameDates.js";
+import { GOVERNOR_DIALS as DIALS } from "./dials.js";
+import { LINES } from "./lines.js";
+import { personOf } from "./people.js";
+import { ageOf, withAgeOn } from "./record.js";
+import { regionOfStar, starOf } from "./stars.js";
+import { pickOf } from "./waits.js";
+
+export const MODES = Object.freeze([
+  { key: "hand", name: "By hand", says: "Nothing is done unless you do it." },
+  { key: "help", name: "Help me", says: "They do the small things, and ask you before anything big." },
+  { key: "auto", name: "Automatic", says: "They do it all, within the limits you set." },
+].map(Object.freeze));
+// `likes`: the districts they build more of. `calling`: what they say a town is for.
+export const GOALS = Object.freeze([
+  { key: "", name: "Whatever it needs most", likes: [], calling: "" },
+  { key: "people", name: "More people", likes: ["homes", "farm", "park"], calling: "farm" },
+  { key: "building", name: "More metal", likes: ["mine"], calling: "factory" },
+  { key: "ships", name: "More fuel", likes: ["water"], calling: "trade" },
+  { key: "money", name: "More money", likes: ["works", "port"], calling: "factory" },
+  { key: "research", name: "Quicker research", likes: ["lab"], calling: "science" },
+  { key: "guard", name: "Safer worlds", likes: ["garrison", "shipyard"], calling: "fortress" },
+].map(Object.freeze));
+export const goalOf = (key) => GOALS.find((one) => one.key === key) || GOALS[0];
+// What a person can be good at: any of the lines, or money.
+export const skillsOf = () => [...LINES.map(({ key, name }) => ({ key, name })), { key: "money", name: "Money" }];
+
+// --- Which post -------------------------------------------------------------------------------------------------------------------------------------------
+export const starPost = (star) => `s:${star || "sun"}`, sectorPost = (n) => `r${n}`;
+export const rankOf = (key) => (/^r\d+$/.test(key) ? "sector" : key.startsWith("s:") ? "star" : "world");
+export const chainOf = (place) => { const star = starOf(place) || "sun"; return [place, starPost(star), sectorPost(regionOfStar(star))]; };
+// The posts right over one: a world's star, a star's sector.
+export const overIt = (key) => (rankOf(key) === "world" ? chainOf(key)[1] : rankOf(key) === "star" ? sectorPost(regionOfStar(key.slice(2))) : "");
+
+// --- As it is kept ------------------------------------------------------------------------------------------------------------------------------------------
+const whole = (value, most = Infinity) => { const n = Math.floor(Number(value)); return Number.isFinite(n) ? Math.max(0, Math.min(most, n)) : null; };
+const read = new WeakMap(), NONE = Object.freeze({});
+const rowOf = (raw) => {
+  if (!raw || typeof raw !== "object") return NONE;
+  if (read.has(raw)) return read.get(raw);
+  const run = String(raw.run ?? "").trim(), local = run.startsWith("local:"), who = local && raw.who?.name ? raw.who : null, kept = {}, held = run && (!local || who);
+  if (held) { kept.run = run; kept.since = isGameDate(raw.since) ? raw.since : "2016-01-01"; if (who) kept.who = who; if (run !== "robots") kept.loyal = Math.max(0, Math.min(100, Number(raw.loyal ?? 50) || 0)); }
+  if (MODES.some(({ key }) => key === raw.mode)) kept.mode = raw.mode; if (raw.goal !== undefined && GOALS.some(({ key }) => key === raw.goal)) kept.goal = raw.goal;
+  for (const key of ["spend", "spent", "more", "may"]) { const n = raw[key] === undefined || raw[key] === null ? null : whole(raw[key]); if (n !== null) kept[key] = n; }
+  if (raw.green) kept.green = 1;
+  read.set(raw, kept); return kept;
+};
+export const postOf = (world, key) => rowOf(ageOf(world).posts[key]);
+export const postsOf = (world) => Object.entries(ageOf(world).posts).map(([key, raw]) => ({ key, ...rowOf(raw) }));
+// `change(row)` gives the parts that are different; one that is null is taken away.
+// (`changes`: the same for several, a post → its parts.)
+export const withPosts = (world, changes, date = "") => withAgeOn(world, date, ({ posts }) => {
+  const next = { ...posts };
+  for (const [key, change] of Object.entries(changes)) { const row = Object.fromEntries(Object.entries({ ...rowOf(posts[key]), ...change }).filter(([, value]) => value !== null && value !== undefined)); if (Object.keys(row).length) next[key] = row; else delete next[key]; }
+  return { posts: next };
+});
+export const withPost = (world, key, change, date) => withPosts(world, { [key]: change(postOf(world, key)) }, date);
+
+// --- Who holds one -------------------------------------------------------------------------------------------------------------------------------------------
+// What somebody he knows is like up there: worked out from who they are, so the same each time, and kept nowhere.
+export const giftsOfPerson = (id) => { const skills = skillsOf(); return { good: skills[pickOf(`good ${id}`, skills.length)].key, keen: pickOf(`keen ${id}`, 3) === 0 }; };
+const holding = (world, key, row) => (row.run === "robots" ? { key, run: row.run, ai: true, name: "", good: "", keen: false, loyal: 100, since: row.since } : row.run ? { key, run: row.run, ai: false, name: row.who?.name || personOf(world, row.run)?.name || "", ...(row.who ? { good: row.who.good, keen: Boolean(row.who.keen) } : giftsOfPerson(row.run)), loyal: row.loyal, since: row.since } : null);
+export const holderOfPost = (world, key) => holding(world, key, postOf(world, key));
+// (Asked for every colony of every month: kept for as long as no post changes.)
+const kept = new WeakMap(), bookOf = (world) => { const { posts } = ageOf(world); if (!kept.has(posts)) kept.set(posts, new Map()); return kept.get(posts); };
+// Whoever governs a place: { key, run, ai, name, good, keen, loyal, since }, or null where every post over it is empty.
+export const governorAt = (world, place) => {
+  const { posts } = ageOf(world), book = bookOf(world); if (book.has(place)) { const at = book.get(place); return at ? holderOfPost(world, at) : null; }
+  const at = chainOf(place).find((key) => rowOf(posts[key]).run) || ""; book.set(place, at); return at ? holderOfPost(world, at) : null;
+};
+// How a place is run: { mode, goal, spend, more, may, at: { mode, goal, spend, more } }, `at` being the post each is set on. By hand where nobody governs it.
+const rules = new WeakMap();
+export const ruleAt = (world, place) => {
+  const { posts } = ageOf(world); if (!rules.has(posts)) rules.set(posts, new Map()); const book = rules.get(posts); if (book.has(place)) return book.get(place);
+  const chain = chainOf(place), of = (part) => chain.find((key) => rowOf(posts[key])[part] !== undefined) || "", at = { mode: of("mode"), goal: of("goal"), spend: of("spend"), more: of("more") }, told = (part, none) => (at[part] ? rowOf(posts[at[part]])[part] : none);
+  const run = chain.some((key) => rowOf(posts[key]).run), made = { run, mode: run ? told("mode", "help") : "hand", goal: told("goal", ""), spend: told("spend", null), more: told("more", null), may: rowOf(posts[place]).may || 0, green: Boolean(rowOf(posts[place]).green), at };
+  book.set(place, made); return made;
+};
+/** The same as a name to be read: "Mia Reed", "your robots", or "" where nobody does. */
+export const governorSaid = (world, place) => saidOf(governorAt(world, place));
+export const postSaid = (world, key) => saidOf(holderOfPost(world, key));
+const saidOf = (one) => (one?.ai ? "your robots" : one?.name || "");
+// (By the record alone, for the count of what waits: waits.js.)
+export const governedIn = (age, place) => chainOf(place).some((key) => rowOf(age.posts?.[key]).run);
+// What whoever governs a place makes of it: how much more of a line, or of money; how much more power, and how many fewer children, with an AI.
+export const ledBy = (world, place, what) => { const one = governorAt(world, place); return one && !one.ai && one.good === what ? 1 + DIALS.good / 100 : 1; };
+export const aiAt = (world, place) => Boolean(governorAt(world, place)?.ai);

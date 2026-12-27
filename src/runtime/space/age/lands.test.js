@@ -25,7 +25,7 @@ const world = (hisSpace = {}, age = {}, more = {}) => ({
 });
 const ok = (done) => { assert.equal(done.problem, undefined, done.problem); return done.world; }, json = (value) => JSON.parse(JSON.stringify(value));
 const run = (start, days, step = days) => { let next = start, at = DAY; const end = addGameDays(DAY, days); while (at < end) { const day = addGameDays(at, Math.min(step, diffGameDays(at, end))); next = json(settleSpace(next, HIM, at, day).world); at = day; } return next; };
-const old = (more) => ({ id: "colony-1", name: "Ares", place: "mars", site: "Jezero Crater", spot: { lng: 77.58, lat: 18.38 }, good: "flat", since: "2029-01-01", base: "", run: "", calling: "", own: true, people: 6, plots: [], next: [], ...more });
+const old = (more) => ({ id: "colony-1", name: "Ares", place: "mars", site: "Jezero Crater", spot: { lng: 77.58, lat: 18.38 }, good: "flat", since: "2029-01-01", base: "", calling: "", people: 6, plots: [], next: [], ...more });
 
 test("every solid world has several lands, more on a larger one, always the same, each with a name and a use of its own", () => {
   const made = STARS.slice(0, 14).flatMap(({ key }) => worldsRound(key)), all = [...PLACE_KEYS.filter((key) => key !== "orbit").map(placeAt), ...made, placeAt(NOVA)];

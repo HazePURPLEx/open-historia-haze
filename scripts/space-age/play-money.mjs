@@ -22,12 +22,14 @@ import { normalizeSpace, satellitesOn } from "../../src/runtime/space/atWork.js"
 import { knows, monthOn, needsFor, priceOf, settleSpace, sitesFor, wayOf, WAYS_UP, withAdded, withBase, withSatellites, withSite, withSpaceBusiness } from "../../src/runtime/space/program.js";
 import { TREE } from "../../src/runtime/space/age/techs.js";
 import { barsOf, stageOfWorld } from "../../src/runtime/space/age/green.js";
-import { coloniesOf, stageOf, withCalling, withOwnHand, withRunner, withSettlers } from "../../src/runtime/space/age/colony.js";
+import { coloniesOf, stageOf, withCalling, withSettlers } from "../../src/runtime/space/age/colony.js";
 import { fleetsOf, priceOfShip, SHIP_KEYS, tradePlaces, withOrder, withShips } from "../../src/runtime/space/age/fleets.js";
 import { programmesOn, PROGRAMME_STEPS } from "../../src/runtime/space/age/programmes.js";
 import { ageOf } from "../../src/runtime/space/age/record.js";
 import { moreMonth, priceOfStation, withSale } from "../../src/runtime/space/age/sales.js";
-import { doorPrice, galaxyOpen, galaxySum, GREAT_PLACES, PRIZES, REGION_COUNT, REGIONS, withDoor, withRegionRun } from "../../src/runtime/space/age/galaxy.js";
+import { governorAt, postOf, sectorPost } from "../../src/runtime/space/age/governed.js";
+import { withGovernor, withRule } from "../../src/runtime/space/age/governors.js";
+import { doorPrice, galaxyOpen, galaxySum, GREAT_PLACES, PRIZES, REGION_COUNT, REGIONS, withDoor } from "../../src/runtime/space/age/galaxy.js";
 import { regionAt } from "../../src/runtime/space/age/galaxyShape.js";
 import { withHim, withHimHome } from "../../src/runtime/space/age/him.js";
 import { NOVA } from "../../src/runtime/space/age/novaWorld.js";
@@ -90,7 +92,7 @@ const act = (start, who, date) => {
     if (next) buys(priceOf.part(world, base.place, next, date), () => withAdded(world, ME, { base: base.id, what: next }, when), 0.3); else buys(priceOf.people(world, base.place, 20, date), () => withAdded(world, ME, { base: base.id, what: "people", many: 20 }, when), 0.2);
   }
   for (const one of coloniesOf(world, date)) {
-    if (!one.run) { does(withRunner(world, one.id, "robots", when)); does(withOwnHand(world, one.id, false, when)); }
+    if (!governorAt(world, one.place)) { does(withGovernor(world, one.place, "robots", when)); does(withRule(world, one.place, { mode: "auto" }, when)); }
     if (stageOf(one.people).rings > 1 && !one.calling) does(withCalling(world, one.id, "factory", when));
     if (one.people < 1000 && !one.coming.length) buys(priceOf.people(world, one.place, 100, date), () => withSettlers(world, ME, { colony: one.id, many: 100 }, when), 0.2);
   }
@@ -111,7 +113,7 @@ const act = (start, who, date) => {
     const has = ageOf(world).regions, great = GREAT_PLACES.filter(({ key }) => PRIZES[key]).map(({ x, y }) => regionAt(x, y).n).find((n) => !has[n]), next = great || REGIONS.filter(({ n }) => !has[n]).sort((a, b) => a.fromSun - b.fromSun)[0]?.n;
     if (!next || !buys(doorPrice(world, next, date), () => withDoor(world, ME, next, when), 1)) break;
   }
-  if (!who.small) for (const [n, row] of Object.entries(ageOf(world).regions)) if (!row.run) does(withRegionRun(world, n, "robots", when));
+  if (!who.small) for (const n of Object.keys(ageOf(world).regions)) if (!postOf(world, sectorPost(n)).run) does(withGovernor(world, sectorPost(n), "robots", when));
   // Ships: Freighters for as long as one more pays, then what carries people and makes a world green.
   if (knows(world, "Orbital Dock", date) && !ageOf(world).yards.length) {
     const wants = who.small ? [] : [["ark", who.all ? 6 : 2], ["builder", who.all ? 12 : 4]];
