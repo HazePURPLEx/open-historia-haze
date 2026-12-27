@@ -4,4 +4,4 @@
 import React from "react";
 import { LIVES } from "../../../runtime/yourStats.js";
 
-export const FormPick = ({ value = "", set, off = false, className = undefined }) => LIVES.map((life) => <button type="button" key={life.key} className={className ? `${className}${value === life.key ? " liked" : ""}` : undefined} disabled={off} aria-pressed={value === life.key} onClick={() => set(life.key)}>{life.label}</button>);
+export const FormPick = ({ value = "", set, off = false, className = undefined }) => LIVES.map((life) => <button type="button" key={life.key} className={[className, className && value === life.key && "liked"].filter(Boolean).join(" ") || undefined} disabled={off} aria-pressed={value === life.key} onClick={() => set(life.key)}>{life.label}</button>);

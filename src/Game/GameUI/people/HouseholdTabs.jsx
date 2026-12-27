@@ -1,15 +1,14 @@
-/*! Open Historia — his home and family, the log, and what he remembers © 2026 Nicholas Krol, AGPL-3.0-or-later (see LICENSE). */
-// The household's records as pages of the People screen: what was Home and Bloodline, Lovers & Log and Affairs, and Chronicle. The lists and
-// forms are the household's own (household.jsx, HomeLife.jsx, affairsTab.jsx), each writing what it always wrote.
+/*! Open Historia — his home and family, and what he remembers © 2026 Nicholas Krol, AGPL-3.0-or-later (see LICENSE). */
+// The household's records as pages of the People screen: what was Home and Bloodline, and Chronicle (Lovers & Log and Affairs are LustTab.jsx). The lists and
+// forms are the household's own (household.jsx, HomeLife.jsx), each writing what it always wrote.
 import React, { useMemo, useState } from "react";
-import { blackCardHolders, normalizeHousehold } from "../../../runtime/household.js";
+import { normalizeHousehold } from "../../../runtime/household.js";
 import { normalizeCharacter } from "../../../runtime/character.js";
 import { ageOn } from "../../../runtime/ages.js";
 import { residentsOf } from "../../../runtime/property.js";
-import { AffairsTab } from "../affairsTab.jsx";
 import { Expecting } from "../expecting.jsx";
 import { HomeLife } from "../HomeLife.jsx";
-import { BlackCards, ChronicleList, GiveCard, LogTable, RecordList, toYou } from "../household.jsx";
+import { ChronicleList, RecordList, toYou } from "../household.jsx";
 import { card, field, pill } from "../window/kit.js";
 import { Link } from "../window/Link.jsx";
 import { Past } from "./PersonPage.jsx";
@@ -39,23 +38,6 @@ export function HomeTab({ world, people, date, open }) {
       <small>Your children</small><RecordList collection="children" records={household.children} empty="No children yet." {...list} household={null} onOpen={null} />
     </details>
     {!locked && <Part title="Your time at home"><HomeLife household={household} schedule={world?.schedule} character={world?.character} circle={circle} busy={busy} styles={{ field, card, pill }} send={people.routine} /></Part>}
-  </>;
-}
-
-export function LogTab({ world, people, date, open }) {
-  const { circle, household, locked, busy, home: write } = people;
-  // (A Bride or a girlfriend who is on the lovers' list too: whoever is neither has her card just above.)
-  const his = new Set([...household.brides, ...household.girlfriends].map((one) => fold(one.name))), also = household.lovers.filter((lover) => lover.bride || his.has(fold(lover.name)));
-  const list = { locked, busy, write, household, onOpen: open };
-  return <>
-    <Part title="The log"><LogTable household={household} locked={locked || busy} write={write} today={date} onOpen={open} /></Part>
-    <Part title="Agreed nights"><p className="oh-people-note">Each time skip logs the nights these cover, once for each of them a day.</p><RecordList collection="arrangements" records={household.arrangements} empty="None yet. Add one here, or tell your Advisor." {...list} onOpen={null} /></Part>
-    <Part title="Lovers"><AffairsTab household={household} date={date} locked={locked} busy={busy} write={write} onOpen={open} /></Part>
-    {also.length > 0 && <Part title="Lovers who are yours now"><RecordList collection="lovers" records={also} empty="" {...list} adding={false} /></Part>}
-    <Part title="Your black card"><p className="oh-people-note">Everyone holding one. Give one here, on their page, or by telling your Advisor.</p>
-      {!locked && <GiveCard household={household} circle={circle} busy={busy} write={write} />}
-      {blackCardHolders(household).length > 0 && <BlackCards household={household} locked={locked || busy} write={write} onOpen={open} />}
-    </Part>
   </>;
 }
 

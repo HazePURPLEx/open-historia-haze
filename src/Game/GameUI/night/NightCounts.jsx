@@ -17,10 +17,11 @@ export const NightCounts = ({ scene, household, change, off = false, forms = fal
   const [open, setOpen] = React.useState(-1), finishes = finishesOf(household?.bedroom), his = finishesTonight(scene, household), rows = nightTally(scene, household), several = scene.with.length > 1;
   const put = (fn) => { setOpen(-1); change(fn); };
   const theirs = scene.with.map((name) => [name, scene.beats.filter((beat) => beat.came?.includes(name)).length]);
+  const acts = rows.filter((row) => row.act), others = rows.filter((row) => !row.act && row.count > 0);
   return <section aria-label="Counted tonight"><h2 className="oh-night-lab" style={{ marginTop: 0 }}>Counted tonight</h2>
+    {acts.length ? <div className="oh-night-chips">{acts.map((row) => <button type="button" key={row.label} disabled={off} aria-pressed={row.count > 0} onClick={() => put((now, h) => withActTonight(now, h, row.label, !row.count))} data-no-translate>{row.label}</button>)}</div> : null}
     <table><tbody>
-      {rows.map((row) => <tr key={row.label}><td data-no-translate>{row.label}</td><td>{row.act
-        ? <button type="button" disabled={off} aria-pressed={row.count > 0} aria-label={`${row.label}: ${row.count}`} onClick={() => put((now, h) => withActTonight(now, h, row.label, !row.count))} data-no-translate>{row.count}</button> : <span data-no-translate>{row.count}</span>}</td></tr>)}
+      {others.map((row) => <tr key={row.label}><td data-no-translate>{row.label}</td><td data-no-translate>{row.count}</td></tr>)}
       <tr><td>You finished</td><td data-no-translate>{hisFinishes(scene)}</td></tr>
       {theirs.map(([name, times]) => <tr key={name}><td>{several ? `${name.split(" ")[0]} finished` : "She finished"}</td><td data-no-translate>{times}</td></tr>)}
     </tbody></table>

@@ -54,3 +54,35 @@
   .oh-people-screen .oh-person-lately { gap: .6rem; grid-template-columns: 5.4rem minmax(0, 1fr); }
   .oh-people-screen .ohc-main { overflow-x: hidden; }
 }
+
+/* Lust: the more she wants him, the larger and the redder her name. */
+.oh-people-screen .oh-lust { --warlord: #ff7a70; --architect: #35c9b0; --paragon: #8fbcff; display: grid; gap: .8rem; }
+.oh-people-screen .oh-lust ul { border-bottom: 1px solid var(--line); list-style: none; margin: 0; padding: 0; }
+.oh-people-screen .oh-lust p { margin: 0; }
+.oh-people-screen .oh-lust-sums { color: var(--soft); display: flex; flex-wrap: wrap; font-size: .98rem; gap: .2rem 1.4rem; }
+.oh-lust-sums b { color: var(--ink); font-size: 1.3rem; font-weight: 800; }
+.oh-people-screen .oh-lust-week { color: var(--soft); display: flex; flex-wrap: wrap; font-size: .98rem; gap: .2rem 1.4rem; }
+.oh-lust [data-form=warlord] { --form: var(--warlord); }
+.oh-lust [data-form=architect] { --form: var(--architect); }
+.oh-lust [data-form=paragon] { --form: var(--paragon); }
+.oh-lust-week b { color: var(--form); }
+.oh-lust-pair { align-items: center; background: rgba(214, 165, 75, .13); border-radius: 12px; display: flex; flex-wrap: wrap; gap: .7rem 1rem; justify-content: space-between; padding: .7rem .9rem; }
+.oh-people-screen .oh-lust-pair p { color: var(--ink); font-size: 1rem; }
+.oh-lust-pair > div, .oh-lust-tonight { align-items: center; display: flex; flex-wrap: wrap; gap: .5rem; }
+.oh-people-screen .oh-lust :is(.oh-lust-pair, .oh-lust-tonight) button:not(.oh-win-quiet) { background: none; border: 1.5px solid var(--form, rgba(244, 241, 234, .3)); border-radius: 99px; color: var(--ink); cursor: pointer; font: inherit; font-size: .95rem; font-weight: 700; min-height: var(--tap); padding: .3rem 1.05rem; }
+.oh-people-screen .oh-lust :is(.oh-lust-pair, .oh-lust-tonight) button:not(.oh-win-quiet):hover { background: rgba(244, 241, 234, .1); }
+.oh-people-screen .oh-lust-tonight button[data-last] { background: rgba(244, 241, 234, .1); }
+.oh-lust-tonight { color: var(--soft); font-size: .98rem; }
+.oh-lust-her { --want: var(--ink); border-top: 1px solid var(--line); }
+.oh-lust-her[data-step="1"] { --want: #ffc49b; }
+.oh-lust-her[data-step="2"] { --want: #ff9565; }
+.oh-lust-her[data-step="3"] { --want: #ff5a52; }
+.oh-people-screen .oh-lust-name { align-items: baseline; background: none; border: 0; color: inherit; cursor: pointer; display: grid; font: inherit; gap: .1rem 1rem; grid-template-columns: minmax(0, 1fr) auto; padding: .7rem .25rem; text-align: left; width: 100%; }
+.oh-people-screen .oh-lust-name:hover { background: rgba(244, 241, 234, .04); }
+.oh-lust-name strong { color: var(--want); font-size: 1.12rem; line-height: 1.2; overflow-wrap: anywhere; }
+.oh-lust-her[data-step="1"] strong { font-size: 1.25rem; }
+.oh-lust-her[data-step="2"] strong { font-size: 1.5rem; }
+.oh-lust-her[data-step="3"] strong { font-size: 1.75rem; }
+.oh-lust-name em { color: var(--want); font-size: .95rem; font-style: normal; font-weight: 700; }
+.oh-lust-name > span { color: var(--soft); font-size: .98rem; grid-column: 1 / -1; line-height: 1.4; }
+.oh-lust-more { display: grid; gap: .6rem; padding: 0 .25rem .9rem; }

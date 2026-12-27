@@ -530,7 +530,7 @@ export const emptyHousehold = () => normalizeHousehold({});
 // One already in shape is known again (`inShape`), so that what only reads it needn't shape it once more for every woman there is.
 const shaped = new WeakSet();
 export const normalizeHousehold = (raw) => { const h = shapeHousehold(raw); shaped.add(h); return h; };
-const inShape = (household) => (household && typeof household === "object" && shaped.has(household) ? household : normalizeHousehold(household));
+export const inShape = (household) => (household && typeof household === "object" && shaped.has(household) ? household : normalizeHousehold(household));
 const shapeHousehold = (raw) => {
   const source = raw && typeof raw === "object" ? raw : {};
   const columns = normalizeColumns(source.log?.columns);
@@ -1844,7 +1844,7 @@ const adultOnRecord = (h, person) => {
   return !statedAges(said).some((age) => age < 18);
 };
 // Whether nothing on his records says someone is under 18, by name (runtime/sceneGate.js): true for someone on none.
-export const adultByRecords = (household, name) => { const h = normalizeHousehold(household); return adultOnRecord(h, personIn(h, name)); };
+export const adultByRecords = (household, name) => { const h = inShape(household); return adultOnRecord(h, personIn(h, name)); };
 // Her affair with him in her own words' terms: how it stands and since when, what her partner knows, where they meet,
 // how they keep it quiet, and what she gives him. [] where she is his Bride or girlfriend, or no lover of his.
 const AFFAIR_NOW = {
@@ -1866,7 +1866,7 @@ const herAffairLines = (h, name, him) => {
   ].filter(Boolean);
 };
 
-export const herRecordBlock = (household, speaker, { date = "", leader = "", loose = false, bedroom: withBedroom = true } = {}) => {
+export const herRecordBlock = (household, speaker, { date = "", leader = "", loose = false, bedroom: withBedroom = true, wants = "" } = {}) => {
   const h = asTold(normalizeHousehold(household));
   if (!speaker || keeperRole(speaker, h) || isPrivateChannel(speaker, h) || cultNamed(h, speaker)) return "";
   const name = nameForIn(h, speaker, { loose });
@@ -1897,6 +1897,8 @@ export const herRecordBlock = (household, speaker, { date = "", leader = "", loo
     `What ${name} knows of her own life with ${him}${date ? `, as it stands on ${date}` : ""}: she remembers all of it and it is true. It is hers alone: she knows nothing of any other woman's record from it.`,
     ...(ownHistory ? [ownHistory] : []),
     ...personLines(h, person).map((line) => `- ${line}`),
+    // (How much she wants him, lust.js wantsLine.)
+    ...(wants ? [`- ${wants}`] : []),
     // Her affair with him, as it stands (runtime/affairs.js): only her side of it, never which of his voices it answers
     // to nor whom he keeps it from (review, 2026-12-12: her chat knew only "Lover, cheating on …").
     ...herAffairLines(h, name, him).map((line) => `- ${line}`),
@@ -2610,19 +2612,20 @@ const FULL_RECORD_CHRONICLE = 6;
 // The full record of each person named, as her profile shows it: her roster card, contact, profile, notes, nights and
 // the latest of the chronicle ("why can't the advisor review details from the roster pages?", HazePURPLEx,
 // 2026-12-10: it was told one line a person, her profile cut to 140 characters and her last chronicle line to 110).
-const fullRecordsBlock = (h, text, known = null, reading = undefined) => {
+const fullRecordsBlock = (h, text, known = null, reading = undefined, wants = null) => {
   const named = namedIn(h, text, known);
   if (!named.length) return [];
   return ["", "Their full records (named in this conversation), as the Household's pages have them:", ...named.flatMap((name) => {
     const person = personIn(h, name, reading);
     const trimmed = { ...person, chronicle: person.chronicle.slice(-FULL_RECORD_CHRONICLE).map((entry) => ({ ...entry, text: clipTo(entry.text, 600) })) };
-    return [`${name}:`, ...personLines(h, trimmed).map((line) => `- ${line}`)];
+    return [`${name}:`, ...[...personLines(h, trimmed), wants?.(name)].filter(Boolean).map((line) => `- ${line}`)];
   })];
 };
 
 // `scene`: whether a sex scene is under way (runtime/bedroom.js sceneUnderWay), for how much of the Bedroom goes.
 // `focus`: what this turn talks of (his message and the Advisor's last reply): whoever it names gets her full record.
-export const advisorHouseholdBlock = (household, { date = "", scene = true, focus = "", screen = false, filing = true, circle = null, call = false } = {}) => {
+// `wants`: name => how much she wants him, for theirs (lust.js wantsLine).
+export const advisorHouseholdBlock = (household, { date = "", scene = true, focus = "", screen = false, filing = true, circle = null, call = false, wants = null } = {}) => {
   const h = asTold(normalizeHousehold(household));
   const empty = !h.brides.length && !h.girlfriends.length && !h.lovers.length && !h.pregnancies.length && !h.children.length && !h.cults.length && !h.contacts.length && !h.arrangements.length && !h.profiles.length;
   // Everyone read once, for their lines and for whoever this turn names.
@@ -2655,7 +2658,7 @@ export const advisorHouseholdBlock = (household, { date = "", scene = true, focu
     ...(filing ? list(h.personal).flatMap(r => r.projects.filter(p => p.form === "paragon").map(p =>
       [r.name,p.title,p.due,p.answer,p.result || "organising",p.sponsored && (p.sponsored + " places already paid for")].filter(Boolean).join(" · "))).slice(-3) : []),
     ...(people.length ? [`Each of them${known > people.length ? ` (the ${people.length} he sees most of ${known})` : ""}:`, ...people] : []),
-    ...fullRecordsBlock(h, focus, persons, reading),
+    ...fullRecordsBlock(h, focus, persons, reading, wants),
     // (`filing`: how to change them, left out of a scene's own beats, which file nothing: AI/gameplay.js sceneVariables.)
     ...(!filing ? [`These are the household's records as they stand${date ? ` on ${date}` : ""}: use exactly these names and these figures.`] : []),
     ...(!filing ? [] : [`These are the household's records as they stand${date ? ` on ${date}` : ""}: use exactly these names and these figures. Your night and household report blocks are filed into the records by the game as you write them. For any other change, add a line:`,

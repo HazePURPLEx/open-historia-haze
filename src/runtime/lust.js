@@ -6,6 +6,7 @@
 //   formBonus(world, form, date)   what his nights as that one of his lives add that day (0.15: 15%), and over(world, form, from, to) as a day of a period has it
 //   bonusesNow(world, date)        for him to read: [{ form, by, days, does }]
 //   lustPage(world, date)          the page in People: { women: [{ name, score, … }], needsAge: [names] }
+//   wantsLine(world, name)         the one line the AI has of it, for her own record: off for now (TOLD_TO_AI)
 //   mindOf(name, score, date)      one line of what is on her mind, written here and by no AI
 //
 // It has no other side: nothing about her work, her moods or her life goes by it, nothing fades, and nothing here decides for her. She can say no as she always
@@ -13,7 +14,7 @@
 //
 // Every number of it is in LUST, each a first guess of the planner's and his to change. Pure, and runs in bare node.
 import { normalizeBedroom, whereOf } from "./bedroom.js";
-import { findPerson } from "./circle.js";
+import { findPerson, normalizeCircle } from "./circle.js";
 import { addGameDays as addDays, diffGameDays, isGameDate } from "./gameDates.js";
 import { HER_OWN, actsOfNightIn, foldName, normalizeHousehold, togetherWith } from "./household.js";
 import { realPolitician } from "./inPower/index.js";
@@ -91,25 +92,38 @@ export const lastForm = (world) => logOf(world)?.nights.at(-1)?.night.form || ""
 export const withFormOnNight = (world, scene) => (scene?.id && MIRROR_FORMS.includes(scene.form) && list(world?.household?.log?.nights).some((night) => night.sceneId === scene.id)
   ? { ...world, household: { ...world.household, log: { ...world.household.log, nights: world.household.log.nights.map((night) => (night.sceneId === scene.id ? { ...night, form: scene.form } : night)) } } } : world);
 
+// --- For the AI ---------------------------------------------------------------------------------------------------------------------------------
+// One short line on each of them who lusts after him or more, with the rest of her own record where she is in the story: her chats, her scenes, and the Advisor where a turn names
+// her. Never in a skip, which is told nothing of the bedroom. OFF until he has seen its size and said yes (docs/integration/lust/report.md): then this is true.
+export const TOLD_TO_AI = false;
+export const wantsLine = (world, name, { date = "", leader = "", told = TOLD_TO_AI } = {}) => {
+  const log = told && name ? logOf(world) : null, step = log ? lustStep(scoreIn(log, name)) : 0, him = leader || "him"; // i18n-ignore: for the AI
+  if (step < 2 || !sceneGate(world, [name], { date }).ok) return "";
+  return step === 2 ? `She lusts after ${him}: alone with him, she tells him what she's been thinking about, in detail.` : `She can't get enough of ${him}: alone with him, she starts it herself.`;
+};
+
 // --- The page -----------------------------------------------------------------------------------------------------------------------------------
 export const ORDERS = Object.freeze([["lust", "Most lust first"], ["nights", "Most nights first"], ["longest", "Longest since first"]]);
-export const lustPage = (world, date, order = "lust") => {
+export const lustPage = (world, date) => {
   const log = logOf(world);
   if (!log) return { women: [], needsAge: [] };
-  const { h, columns } = log, needsAge = [], women = [];
+  const { h, columns } = log, needsAge = [], women = [], circle = normalizeCircle(world.circle), read = { ...world, circle, household: h }; // (Read once, for all of them.)
   const names = [...new Map([...h.log.rows, ...h.brides, ...h.girlfriends, ...h.lovers.filter((lover) => lover.status !== "ended")].map((one) => [foldName(one.name), one.name])).values()];
   for (const name of names) {
-    const card = findPerson(world.circle, name, { loose: false });
+    const card = findPerson(circle, name, { loose: false });
     // (Whoever has died, left him or is against him is in the full table with her nights, and wants nothing here.)
     if (realPolitician(name) || realPolitician(card?.name) || card?.status === "dead" || card?.stage === "ex" || card?.standing === "hostile" || [...h.brides, ...h.girlfriends, ...h.lovers].some((one) => one.died && same(one.name, name))) continue;
-    const gate = sceneGate(world, [name], { date });
+    const gate = sceneGate(read, [name], { date });
     if (!gate.ok) { if (gate.needsAge.length) needsAge.push(name); continue; }
     const row = h.log.rows.find((one) => same(one.name, name)), score = scoreIn(log, name), last = isGameDate(row?.lastNight) ? row.lastNight : "";
     women.push({ name, score, step: lustStep(score), ...lustWord(score), nights: togetherWith(h, name)?.nights || 0, counts: h.log.columns.map((column) => ({ column, count: row?.counts[column] || 0, inside: columns.includes(column) })).filter((one) => one.count > 0),
       since: last && isGameDate(date) ? Math.max(0, diffGameDays(last, date)) : null, mind: mindOf(name, score, date) });
   }
+  return { women: inOrder(women), needsAge };
+};
+export const inOrder = (women, order = "lust") => {
   const by = { lust: (a, b) => b.score - a.score || b.nights - a.nights, nights: (a, b) => b.nights - a.nights || b.score - a.score, longest: (a, b) => (b.since ?? -1) - (a.since ?? -1) || b.score - a.score }[order] || (() => 0);
-  return { women: women.sort((a, b) => by(a, b) || a.name.localeCompare(b.name)), needsAge };
+  return [...women].sort((a, b) => by(a, b) || a.name.localeCompare(b.name));
 };
 // Two of them in the same city as he is tonight, with nothing of his own planned and neither of them away or busy, or null. `near`: the names of those the map has
 // near him (lifeOnMap.js); `away`: he is somewhere else, or has an evening.
@@ -124,9 +138,9 @@ export const bothFree = (world, women, { near = new Set(), away = false, date = 
 
 // What is on her mind: a thought, and never something that happened, which her records might not have.
 const MIND = Object.freeze([
-  ["She looks a second too long, and doesn't mind that you noticed.", "She's wondering what you'd say if she asked you out.", "She smiled at your name today.", "She'd like to know you better.", "She's saving a joke for you.", "She keeps finding reasons to stand near you.", "She's curious, and in no hurry.", "She likes the way you listen."],
-  ["She'd text first, if you don't.", "She's thinking about what to wear for you.", "She has a song stuck in her head, and it's about you.", "She'd say yes before you finished asking.", "She wants you to come and distract her.", "She's been smelling your cologne on her scarf.", "She's hoping you're free this week.", "She catches herself planning your next evening."],
-  ["She wants a rematch, and she plans to be on top.", "She's thinking about your mouth, and losing her place.", "She'd like to tell you exactly what she wants, slowly.", "She's bitten her lip twice since breakfast.", "She keeps going back over the last time.", "She has a few ideas, and one of them needs a locked door.", "She wants your hands on her hips.", "She'd skip dinner for you."],
+  ["She looks a second too long, and doesn't mind that you noticed.", "She's wondering what you're doing tonight.", "She smiles when somebody says your name.", "She'd like an evening with you, just the two of you.", "She's saving a joke for you.", "She keeps finding reasons to stand near you.", "She's curious, and in no hurry.", "She likes the way you listen."],
+  ["She'd text first, if you don't.", "She's thinking about what to wear for you.", "She has a song stuck in her head, and it's about you.", "She'd say yes before you finished asking.", "She wants you to come and distract her.", "She can still smell your cologne, and she isn't complaining.", "She's hoping you're free this week.", "She catches herself planning your next evening."],
+  ["She wants a rematch, and she plans to be on top.", "She's thinking about your mouth, and losing her place.", "She'd like to tell you exactly what she wants, slowly.", "She bites her lip whenever somebody says your name.", "She keeps going back over the last time.", "She has a few ideas, and one of them needs a locked door.", "She wants your hands on her hips.", "She'd skip dinner for you."],
   ["She isn't waiting for you to start.", "She's thinking about your hands, and smiling.", "She'd have your shirt off before the door shut.", "She wants you tonight, and again in the morning.", "She can't sit through a meeting without thinking of you.", "She knows exactly what she's going to do to you.", "She'd clear a whole weekend, and not leave the bed.", "She wants you, and she doesn't care who can tell."],
 ]);
 const hash = (value) => { let sum = 2166136261; for (const letter of String(value)) sum = Math.imul(sum ^ letter.codePointAt(0), 16777619) >>> 0; sum ^= sum >>> 15; return Math.imul(sum, 2246822519) >>> 0; };

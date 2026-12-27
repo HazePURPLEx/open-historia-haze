@@ -1,7 +1,8 @@
 /*! Open Historia — tests: how much each of them wants him, and his week after © 2026 Nicholas Krol, AGPL-3.0-or-later (see LICENSE). */
 import test from "node:test";
 import assert from "node:assert/strict";
-import { DOES, LUST, bonusesNow, bothFree, formBonus, formBonusOver, lastForm, lustOf, lustPage, lustWord, mindOf, withFormOnNight } from "./lust.js";
+import { DOES, LUST, bonusesNow, bothFree, inOrder, formBonus, formBonusOver, lastForm, lustOf, lustPage, lustWord, mindOf, TOLD_TO_AI, wantsLine, withFormOnNight } from "./lust.js";
+import { herRecordBlock } from "./household.js";
 import { addGameDays } from "./gameDates.js";
 import { lustGain, statsAtWork } from "./yourStats.js";
 
@@ -82,7 +83,7 @@ test("the page: those who want him, grown women alone; the rest are left in the 
 
 test("three orders, and two free the same night only where the game knows they are near", () => {
   const world = worldOf({ rows: [row(NADIA, 2, 6, { lastNight: "2016-02-09" }), row(ROSA, 4, 0, { lastNight: "2016-01-01" })] });
-  const names = (order) => lustPage(world, DAY, order).women.map((her) => her.name);
+  const names = (order) => inOrder(lustPage(world, DAY).women, order).map((her) => her.name);
   assert.deepEqual([names("lust"), names("nights"), names("longest")], [[NADIA, ROSA], [ROSA, NADIA], [ROSA, NADIA]]);
   const { women } = lustPage(world, DAY), near = new Set([NADIA, ROSA].map((name) => name.toLowerCase()));
   assert.deepEqual(bothFree(world, women, { near, date: DAY }), [NADIA, ROSA]);
@@ -100,4 +101,16 @@ test("what his week does: soldiers as the Warlord, Fame and Trust gained as the 
   assert.equal(lustGain(world("paragon"), "reputation", -5, { date: DAY }), -5);
   assert.equal(lustGain(world("paragon"), "fitness", 5, { date: DAY }), 5);
   assert.equal(lustGain({ ...world("paragon"), person: { name: "Alex Marsh" } }, "reputation", 5, { date: DAY }), 5);
+});
+
+test("the AI is told nothing of it until he says so; then one short line for those who lust after him, by the gate", () => {
+  const world = worldOf({ people: [person(NADIA), person(ROSA), person("Ida Bell", { born: "" })], rows: [row(NADIA, 11, 0), row(ROSA, 30, 0), row("Ida Bell", 30, 0)] });
+  assert.equal(TOLD_TO_AI, false);
+  assert.equal(wantsLine(world, ROSA, { date: DAY }), "");
+  const lines = [NADIA, ROSA, "Ida Bell", "Nobody Here"].map((name) => wantsLine(world, name, { date: DAY, told: true }));
+  assert.ok(lines[0].startsWith("She lusts after him") && lines[1].startsWith("She can't get enough of him") && lines.every((line) => line.length < 110));
+  assert.deepEqual(lines.slice(2), ["", ""]);
+  assert.equal(wantsLine(worldOf({ rows: [row(NADIA, 9, 0)] }), NADIA, { date: DAY, told: true }), "");
+  const on = herRecordBlock(world.household, ROSA, { date: DAY, wants: lines[1] }), off = herRecordBlock(world.household, ROSA, { date: DAY });
+  assert.equal(on.length - off.length, lines[1].length + 3);
 });
