@@ -23,17 +23,28 @@ Built on the one map, beside the factions (`factions.md`). **Switched off:** `TO
 
 ## Sizes, in characters
 
-Measured on a game in May 2046, with "Tell me of Tau Ceti and Star Gates, and how we are doing" in the galaxy chat, without the talk before it.
+What the AI gets in all, without the talk before it. In the galaxy chat he asks "Tell me of Tau Ceti and Star Gates, and how we are doing".
 
-| | Message to the Advisor | A skip (six months) | A message in the galaxy chat |
-|---|---|---|---|
-| Now, and with the switch off | 356 | 455 | 3,671 |
-| On, no faction yet (some begin in the skip) | 356 | 627 | 3,670 |
-| On, one faction | 562 | 713 | 3,891 |
-| On, three factions | 681 | 828 | 4,088 |
-| On, seven factions | 722 | 797 | 4,128 |
-| On, twelve factions | 741 | 765 | 4,119 |
+| Game | | Message to the Advisor | A skip (six months) | A message in the galaxy chat |
+|---|---|---|---|---|
+| Small, 2034: Mars and the Moon, one fleet | now, and with the switch off | 249 | 249 | 3,679 |
+| | on, one faction | 444 | 473 | 3,894 |
+| | on, three factions | 545 | 544 | 4,069 |
+| Middle, 2046: three colonies, four regions of the galaxy | now, and with the switch off | 356 | 455 | 3,671 |
+| | on, seven factions | 722 | 797 | 4,128 |
+| Large, 2134: 60 colonies, 24 fleets, 300 regions | now, and with the switch off | 394 | 394 | 4,142 |
+| | on, three factions | 712 | 745 | 4,370 |
+| | on, twelve factions | 765 | 810 | 4,471 |
 
+In the small game with three factions, the piece in the line reads:
+
+> People up there who speak for themselves (only the game says when they ask, strike, go or come back; they never fight): the people of Ares, content, asking him for a council of their own; the High Orbit Carriers, content, asking him for 120 loads of fusion fuel; the Shackleton League, restless.
+
+And in the large one with twelve:
+
+> People up there who speak for themselves (only the game says when they ask, strike, go or come back; they never fight): the people of Ares, ready to go, leaving on 21 February 2135 unless he wins them round; the followers of Ada Vane in The Core 13, unhappy, on strike until 20 May 2134; the people of the Gap 7, restless, asking him for a journey to the Earth; 9 more.
+
+- With no faction yet, nothing is added to a message. A skip in which the first ones begin is about 150 longer.
 - **The most it can be:** the line 897, against 457 today. A galaxy message with factions in it is held to 4,500: where there is no room, the colonies, the fleets and the factions are said shorter.
 
 ## While it is off
@@ -42,6 +53,6 @@ The AI knows nothing of factions. So it is also still told that a colony which h
 
 ## Checked
 
-- Switched off, all three texts are letter for letter those of the commit before, on that game with none, one, three, seven and twelve factions.
-- Tests: the limits with twelve factions with long names, nothing that has left said to be his, the goods and the forgotten governor, and each of the five orders. The space age's own 284 pass.
+- Switched off, all three texts are letter for letter those of `space/one-map` `e654399fc`, on all three games, with and without factions.
+- Tests: the limits with twelve factions with long names, nothing that has left said to be his, the goods and the forgotten governor, and each of the five orders. The space age's own 291 pass.
 - Not tried on a real AI.
