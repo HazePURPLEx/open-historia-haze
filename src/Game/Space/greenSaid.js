@@ -12,7 +12,7 @@ const takenSaid = ({ takes = [], shares = [] }, n) => (!(takes[n] > 0) ? "" : ` 
 export const barSaid = (now, n) => {
   const why = now.lacks.bars[n], held = n === 3 && now.bars[3] >= Math.min(now.bars[0], now.bars[2]) - 1e-6;
   if (now.bars[n] >= 100) return { text: "As much as it needs.", tech: "" };
-  if (why === "works") return { text: `${MOVES[n]}. Nothing is at work here yet.`, tech: "" };
+  if (why === "works") return { text: `${MOVES[n]}.${now.pace.some(Boolean) ? " Nothing is at work here yet." : ""}`, tech: "" }; // (With nothing at work on any of them, one line under them says so.)
   if (why === "builder") return { text: `${MOVES[n]}. Send a fleet with a Builder in it.`, tech: "" };
   if (why === "people") return { text: `${MOVES[n]}. It takes ${lineSaid(n)}, and nobody of yours lives round this star to make it.`, tech: "" };
   if (why) return { text: `Find ${why} first.`, tech: why };

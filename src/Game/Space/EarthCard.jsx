@@ -8,6 +8,7 @@ import { launchSaves } from "../../runtime/space/launchSite.js";
 import { priceOfPort, portSaid } from "../../runtime/space/age/portBuilt.js";
 import { portOf } from "../../runtime/space/age/port.js";
 import { freightersLanding } from "../../runtime/space/age/aloft.js";
+import { fleetsOf } from "../../runtime/space/age/fleets.js";
 import { knows, launchesOn, monthOn, newName, priceOf, satellitesUp, siteOf, sitesFor, WAYS_UP, wayOf, withJob, withSatellites, withSite, withSpaceBusiness, withStoryJob } from "../../runtime/space/program.js";
 import { placePort } from "../Map/placingPort.js";
 import { goOnEarth } from "./earthMaps.js";
@@ -24,7 +25,7 @@ const doing = (world, date) => {
   return { internet: money.internet ? `${moneySaid(money.internet)} a month` : "", weather: [money.weather ? `${moneySaid(money.weather)} a month` : "", now.companies.costs < plain.companies.costs ? `companies cost ${percent(plain.companies.costs - now.companies.costs)} less` : ""].filter(Boolean).join(", "), phones: now.companies.growth > plain.companies.growth ? `companies grow ${percent(now.companies.growth - plain.companies.growth)} faster` : "", watch: now.soldiers > plain.soldiers ? `your soldiers fight ${percent(now.soldiers - plain.soldiers)} better` : "" };
 };
 
-export function EarthCard({ world, player, when, said, at, go, onTree }) {
+export function EarthCard({ world, player, when, said, at, go, onTree, onFactions }) {
   const { date } = when, sats = satellitesOn(world, date), { most } = satellitesUp(world), site = siteOf(world), does = doing(world, date), has = Object.values(sats).some(Boolean);
   const [job, setJob] = useState("internet"), [many, setMany] = useState(1), [name, setName] = useState(""), [sites, setSites] = useState(false), [pressed, setBuilding] = useState(null), building = pressed ?? at.form === "site";
   const number = Math.min(many, most), { way, from, price } = satellitesUp(world, number, date), holds = fortuneOf(world, player), poor = Number.isFinite(holds) && holds !== null && holds < price;
@@ -41,7 +42,7 @@ export function EarthCard({ world, player, when, said, at, go, onTree }) {
     <button type="button" className="oh-win-quiet" onClick={() => go({ level: 2, star: "sun", place: "" })}>See what would take you further</button>
   </article>;
   return <>
-    <Choices {...{ world, player, when, said }} onWorld={(place) => go({ place })} />
+    <Choices {...{ world, player, when, said, onFactions }} onWorld={(place) => go({ place })} />
     <NextUp {...{ world, player, when, go, onTree }} here="orbit" most={2} />
     {first && wayUp}
     <article>
@@ -50,7 +51,7 @@ export function EarthCard({ world, player, when, said, at, go, onTree }) {
       <div className="oh-space-line"><span>How many</span><div role="group" aria-label="How many">{choices.map((n) => <button type="button" key={n} aria-pressed={number === n} onClick={() => setMany(n)}>{n}</button>)}</div></div>
       {then && <div className="oh-space-line"><span>{sats[job] > 0 ? "All of them then" : "What that brings"}</span><b>{then}</b></div>}
       <label className="oh-space-line"><span>Call it</span><input value={name} maxLength={40} placeholder={newName(world)} onChange={(event) => setName(event.target.value)} /></label>
-      <div className="oh-space-line"><span>Goes up on</span><b>{WAYS_UP[way].label}</b></div>
+      <div className="oh-space-line"><span>Goes up on</span><b>{WAYS_UP[way].label}{way === "ride" && wayOf(world, date) !== "ride" ? ", the cheapest for so few" : ""}</b></div>
       <div className="oh-space-line"><span>From</span><button type="button" className="oh-win-quiet" aria-expanded={sites} onClick={() => setSites(!sites)}>{from.name}</button></div>
       {sites && <Sites world={world} player={player} said={said} when={when} onDone={() => setSites(false)} />}
       <button type="button" className="oh-space-go" disabled={said.busy || poor} onClick={() => void said.write((was) => withSatellites(was, player, { job, many: number, name }, when), () => setName(""))}>Launch today, {moneySaid(price)}</button>
@@ -77,7 +78,7 @@ function Port({ world, poor, holds }) {
     <small>Your port</small>
     {port ? <><p>{portSaid(world)}. {lands ? `${lands === 1 ? "1 Freighter lands" : `${lands.toLocaleString("en-GB")} Freighters land`} there, so its trade grows and it needs you.` : "Freighters that trade with the Earth land there: its trade grows then, and it comes to need you."}</p>
       <button type="button" className="oh-win-quiet" onClick={() => goOnEarth({ map: "atlas", at: { lng: port.lng, lat: port.lat } })}>Show it on the Atlas</button></>
-      : <p>Goods from space land where you put it. That country&apos;s trade grows and it comes to need you, which counts towards it backing you. Your fleets are away again after two days at the Earth, and not four. It works once you have Freighters.</p>}
+      : <p>Goods from space land where you put it. That country&apos;s trade grows and it comes to need you, which counts towards it backing you. Your fleets are away again after two days at the Earth, and not four.{!fleetsOf(world).some((one) => one.ships.freighter) && " It works once you have Freighters."}</p>}
     <button type="button" className={port ? "oh-win-quiet" : "oh-space-go"} data-quiet={port ? undefined : ""} disabled={poor} onClick={placePort}>{port ? "Move it" : "Put it on the map"}, {moneySaid(priceOfPort())}</button>
     {poor && <p className="oh-space-under">You have {moneySaid(holds)}.</p>}
   </article>;

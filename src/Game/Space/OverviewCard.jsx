@@ -8,7 +8,7 @@ import { fleetsOf } from "../../runtime/space/age/fleets.js";
 import { starPost } from "../../runtime/space/age/governed.js";
 import { gateOn } from "../../runtime/space/age/starMap.js";
 import { ageOf } from "../../runtime/space/age/record.js";
-import { galaxySum, REGION_COUNT } from "../../runtime/space/age/galaxy.js";
+import { galaxySum, goneRegions, REGION_COUNT } from "../../runtime/space/age/galaxy.js";
 import { coloniesOf } from "../../runtime/space/age/standing.js";
 import { ageTechs, costFor, daysLeft, standsStill, withResearch } from "../../runtime/space/age/tree.js";
 import { craftOn, happened, knows, monthOn, saidOf, withHomeward } from "../../runtime/space/program.js";
@@ -50,7 +50,7 @@ export function OverviewCard({ world, player, when, said, at, go, onTree, onOthe
       {bases.map((base) => { const now = baseOn(base, date); return <button type="button" className="oh-win-row" key={base.id} onClick={() => go({ place: base.place })}><span data-no-translate="">{base.name}</span><em>{now.people === 1 ? "1 person" : `${now.people} people`}, {base.place === "orbit" ? "in orbit" : `on ${groundName(base.place)}`}</em></button>; })}
       {there.map((one) => <button type="button" className="oh-win-row" key={one.id} onClick={() => go({ place: one.to, pick: one.id })}><span data-no-translate="">{one.name}</span><em>At {placeSaid(one.to)}</em></button>)}
       <FleetsRow world={world} go={go} />
-      {galaxySum(world).begun > 0 && <button type="button" className="oh-win-row" onClick={() => go({ level: 4 })}><span>The galaxy</span><em>{`${galaxySum(world).begun} of ${REGION_COUNT} regions`}</em></button>}
+      {galaxySum(world).begun > 0 && <button type="button" className="oh-win-row" onClick={() => go({ level: 4 })}><span>The galaxy</span><em>{`${galaxySum(world).begun - goneRegions(world)} of ${REGION_COUNT} regions`}</em></button>}
       {months.length > 0 && <p className="oh-power-sum">{made >= 0 ? <>It brings you <b>{moneySaid(made)}</b> a month, before tax.</> : <>It costs you <b>{moneySaid(made)}</b> a month.</>}</p>}
     </article>}
     {going.length > 0 && <article>

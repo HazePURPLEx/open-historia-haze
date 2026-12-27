@@ -24,7 +24,7 @@ import { governorAt, holderOfPost, overIt, postsOf, quietSince, rankOf, ruleAt, 
 import { feelsForgotten, postName } from "./governors.js";
 import { portOf } from "./port.js";
 import { haveSaid, holdsOf, money, monthly, price } from "./priced.js";
-import { galaxySum, REGION_COUNT } from "./galaxy.js";
+import { galaxySum, goneRegions, REGION_COUNT } from "./galaxy.js";
 import { BAR_TECHS, barsOf, canGreen, stageOfWorld, takesOf, worldTech } from "./green.js";
 import { himOn } from "./him.js";
 import { LINES, richOf } from "./lines.js";
@@ -69,7 +69,8 @@ const shorts = ({ world, date, homes }) => [...new Set(homes.map((one) => starAt
 }).sort((a, b) => b.bad - a.bad);
 const TROUBLES = [
   // Somebody who has said they will leave him, and whom nothing he has done yet will keep.
-  ({ world }) => factionsOf(world).filter((one) => one.goes && !one.left).sort((a, b) => (a.goes < b.goes ? -1 : 1)).map((one) => ({ line: "people", place: "", key: `leaves:${one.id}`, words: `${factionName(world, one)} will leave you on ${daySaid(one.goes)}. Win them round before then.`, go: { page: "factions", pick: one.id } })),
+  // (Not while they ask him what he says to it: that stands on the same card, with the answers.)
+  ({ world }) => factionsOf(world).filter((one) => one.goes && !one.left && !(ageOf(world).choices?.open || []).some(({ kind, about, want }) => kind === "faction" && about === one.id && want === "go")).sort((a, b) => (a.goes < b.goes ? -1 : 1)).map((one) => ({ line: "people", place: "", key: `leaves:${one.id}`, words: `${factionName(world, one)} will leave you on ${daySaid(one.goes)}. Win them round before then.`, go: { page: "factions", pick: one.id } })),
   shorts,
   // Pirates: how to end them once their star is known, and until then a road nobody guards.
   ({ world, date }) => {
@@ -153,7 +154,7 @@ export const STEPS = Object.freeze([
   { key: "size", line: "building", place: "", done: ({ homes }) => !homes.length || stageOf(homes[0].people) === STAGES.at(-1), words: ({ homes: [one] }) => { const next = STAGES[STAGES.indexOf(stageOf(one.people)) + 1]; return `${one.name} has ${count(one.people)} people. At ${count(next.people)} it becomes ${next.key === "outpost" ? "an" : "a"} ${next.name.toLowerCase()}: build homes, a farm and a park there, or send people up.`; }, go: ({ homes: [one] }) => ({ colony: one.id }) },
   { key: "promote", line: "people", place: "", done: ({ world, date, homes }) => !ripe(world, date, homes), words: () => "Promote a governor to all the Sun's worlds: one switch and one limit for all of them.", go: { star: "sun" } },
   { key: "venus", line: "people", place: "venus", takes: ({ world }) => [...BAR_TECHS, worldTech("venus")].filter((name) => name && !knows(world, name)), why: "Venus can turn green then, as Mars does.", done: ({ world }) => Boolean(ageOf(world).worlds.venus?.bars), words: () => "Make Venus green as well: send Builders there.", go: { place: "venus" } },
-  { key: "region", line: "energy", place: "", takes: () => ["The Far Door"], why: "You can open a door to any region of the galaxy then.", words: ({ world }) => { const { begun } = galaxySum(world); return begun ? `Open the next region of the galaxy: you have ${count(begun)} of ${REGION_COUNT}.` : "Open a region of the galaxy."; }, done: ({ world }) => galaxySum(world).begun >= REGION_COUNT, go: { level: 4 } },
+  { key: "region", line: "energy", place: "", takes: () => ["The Far Door"], why: "You can open a door to any region of the galaxy then.", words: ({ world }) => { const { begun } = galaxySum(world); return begun ? `Open the next region of the galaxy: you have ${count(begun - goneRegions(world))} of ${REGION_COUNT}.` : "Open a region of the galaxy."; }, done: ({ world }) => galaxySum(world).begun >= REGION_COUNT, go: { level: 4 } },
 ].map(Object.freeze));
 
 // What he does about a find: research it, wait for it, or why it stands still. `goes`: whether something is under way for it.
