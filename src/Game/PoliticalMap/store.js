@@ -4,12 +4,12 @@
 // What else of the game asks for a place on the map comes here first (flyFlat), and to the world map where this one is not on show.
 import { useEffect, useSyncExternalStore } from "react";
 import { getMapSettingValue, MAP_SETTING_KEYS, setMapSettingValue, useMapSettingValue } from "../../runtime/mapSettings.js";
-import { getMapBody, setMapBody, useMapBody } from "../../runtime/mapBody.js";
 import { playerIsPerson } from "../../runtime/groups.js";
 import { useRuntimeState } from "../../runtime/useRuntimeState.js";
 import { inSharedGame, sharedGameRole, subscribeSharedGameRole } from "../../multiplayer/client/sharedGameBridge.js";
 import { isFictionalWorld } from "../../runtime/scenarioCanon.js";
 import { readShapes } from "./geometry.js";
+import { shutSpace } from "../Space/openSpace.js";
 
 const SHAPES_URL = `${import.meta.env?.BASE_URL || "/"}maps/fate-provinces.json`;
 const MADE_FOR = "fault-lines-2014-v1";
@@ -36,23 +36,23 @@ export const useFlatMap = () => {
   const person = useRuntimeState("world", (world) => Boolean(world && country && playerIsPerson(world, country)), country);
   const role = useSyncExternalStore(subscribeSharedGameRole, sharedGameRole, sharedGameRole);
   const now = useSyncExternalStore(watch, readNow, readNow);
-  const mode = useMapSettingValue(MAP_SETTING_KEYS.mapMode, "political"), body = useMapBody();
+  const mode = useMapSettingValue(MAP_SETTING_KEYS.mapMode, "political");
   const may = Boolean(owners && person && !role && !inSharedGame());
   useEffect(() => { if (may && !shapes && !failed) loadShapes(); }, [may]);
   const can = may && now !== "failed" && (!now || fitsShapes(owners, now.areas));
-  const ground = can && mode === "world" && body === "earth", net = can && mode === "net" && body === "earth";
-  return { can, shown: can && body === "earth" && ["political", "world", "net"].includes(mode), ground, net, shapes: now === "failed" ? null : now };
+  const ground = can && mode === "world", net = can && mode === "net";
+  return { can, shown: can && ["political", "world", "net"].includes(mode), ground, net, shapes: now === "failed" ? null : now };
 };
 
 // "when you first load in, it shows the old stupid diplomatic map" (HazePURPLEx, 2026-12-23; BUGS.md B-61): a game opened from the menu, the
-// same one again as well, opens on Political, whatever he looked at before. The Atlas, the Net, the Moon and Mars are for as long as he looks at them.
-export const openOnFlat = () => { setMapBody("earth"); if (["world", "net"].includes(getMapSettingValue(MAP_SETTING_KEYS.mapMode, "political"))) setMapSettingValue(MAP_SETTING_KEYS.mapMode, "political"); };
+// same one again as well, opens on Political, whatever he looked at before. The Atlas and the Net are for as long as he looks at them.
+export const openOnFlat = () => { if (["world", "net"].includes(getMapSettingValue(MAP_SETTING_KEYS.mapMode, "political"))) setMapSettingValue(MAP_SETTING_KEYS.mapMode, "political"); };
 // Whether it is the Net he has on it, and the way from there to Political, for what only that shows: a place's card, the days gone by.
 export const onNet = () => getMapSettingValue(MAP_SETTING_KEYS.mapMode, "political") === "net";
 export const offNet = () => { if (onNet()) setMapSettingValue(MAP_SETTING_KEYS.mapMode, "political"); };
 
 // To the Net, from what is told of it (GameUI/whatChanged.jsx).
-export const goToNet = () => { setMapBody("earth"); setMapSettingValue(MAP_SETTING_KEYS.mapMode, "net"); };
+export const goToNet = () => { shutSpace(); setMapSettingValue(MAP_SETTING_KEYS.mapMode, "net"); };
 
 // Between this map and space (Space/SpaceMap.jsx): `flatSpot` is what is in the middle of it, { lng, lat }, and `landOnFlat` brings him down over a place, as
 // near as he was to the globe (`radius`, in the window's pixels). Both do nothing where this map isn't the one behind it.
@@ -67,15 +67,15 @@ export const flyFlat = (to) => Boolean(flight?.(to));
 // up as soon as it is. (On the Earth, with the ground as he has it; from the Net, on Political.)
 let sought = null, flatHas = null;
 const askers = new Set();
-export const showOnFlat = (what) => { setMapBody("earth"); offNet(); sought = what; for (const asker of [...askers]) asker(); };
+export const showOnFlat = (what) => { shutSpace(); offNet(); sought = what; for (const asker of [...askers]) asker(); };
 export const takeShown = () => { const what = sought; sought = null; return what; };
 export const onShowOnFlat = (asker) => { askers.add(asker); return () => askers.delete(asker); };
 try { globalThis.window?.addEventListener?.("oh:active-game-changed", () => { sought = null; }); } catch { /* no window: tests */ }
-// Where he is on whichever map he looks at, for coming back to it (GameUI/window/trail.js): { world: "moon" or "mars" }, or what he has open
-// on this one, { province } or { country }, nothing where that is nothing.
+// Where he is on whichever map he looks at, for coming back to it (GameUI/window/trail.js): what he has open on it, { province } or { country },
+// nothing where that is nothing.
 export const setFlatHas = (has) => { flatHas = has; return () => { if (flatHas === has) flatHas = null; }; };
-export const onTheMap = () => { const body = getMapBody(); return body !== "earth" ? { world: body } : flatHas?.() || {}; };
-export const showOnMap = ({ world = "", province = "", country = "", lng, lat }) => { if (world) setMapBody(world); else showOnFlat({ province, country, lng, lat }); };
+export const onTheMap = () => flatHas?.() || {};
+export const showOnMap = ({ province = "", country = "", lng, lat }) => showOnFlat({ province, country, lng, lat });
 // Strikes are flown over whichever map he is looking at (Map/StrikeLayers.jsx): here, [{ plan, after }] of them, or null for the other.
 // `point([lng, lat])`: where that is on the window, { x, y }; undefined where he is looking at the other map.
 let sky = null;

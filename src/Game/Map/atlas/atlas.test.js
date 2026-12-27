@@ -226,9 +226,9 @@ test("begun with no network, nothing is asked of it", async () => {
 });
 
 test("offered on the flat political Earth alone", () => {
-  const earth = { builtInMap: "fault-lines-2014-v1", fictional: false, background: false, globe: false, body: "earth", mode: "political", builtin: true };
+  const earth = { builtInMap: "fault-lines-2014-v1", fictional: false, background: false, globe: false, mode: "political", builtin: true };
   assert.equal(atlasAvailable(earth), true);
-  for (const change of [{ fictional: true }, { background: true }, { globe: true }, { body: "mars" }, { mode: "diplomatic" }, { builtInMap: null }]) {
+  for (const change of [{ fictional: true }, { background: true }, { globe: true }, { mode: "diplomatic" }, { builtInMap: null }]) {
     assert.equal(atlasAvailable({ ...earth, ...change }), false);
   }
 });

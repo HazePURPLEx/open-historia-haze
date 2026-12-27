@@ -6,7 +6,6 @@ import { useLibraryState } from "../../runtime/library.js";
 import { SAFE_BOTTOM, SAFE_RIGHT } from "../../runtime/mobileUi.js";
 import { useIsMobile } from "../../runtime/useIsMobile.js";
 import { useDiplomaticMapState } from "../Map/useDiplomaticView.js";
-import { setMapBody, useMapBody } from "../../runtime/mapBody.js";
 import { DiplomaticLegend, DiplomaticTooltip } from "./DiplomaticLegend.jsx";
 import AtlasControl from "../Map/atlas/host/AtlasControl.jsx";
 import { toggleAtlas, useAtlasSession } from "../Map/atlas/host/session.js";
@@ -14,7 +13,6 @@ import { useDockGeometry } from "./hudDock.js";
 import { flyToHim, getWhereHeIs, subscribeWhereHeIs } from "../Map/whereHeIs.js";
 import { flatSpot, useFlatMap } from "../PoliticalMap/store.js";
 import { isSpaceShown, onSpaceShown, openSpace, shutSpace } from "../Space/openSpace.js";
-import { playerIsPerson } from "../../runtime/groups.js";
 import { asksOf } from "../../runtime/space/age/programmes.js";
 import { choicesOf } from "../../runtime/space/age/waits.js";
 import { useRuntimeState } from "../../runtime/useRuntimeState.js";
@@ -68,19 +66,6 @@ const DiplomaticIcon = () => (
     <circle cx="12" cy="12" r="10" />
     <path d="M12 2a14.5 14.5 0 0 0 0 20 14.5 14.5 0 0 0 0-20" />
     <path d="M2 12h20" />
-  </svg>
-);
-
-const MoonIcon = () => (
-  <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
-    <path d="M21 12.8A9 9 0 1 1 11.2 3a7 7 0 0 0 9.8 9.8z" />
-  </svg>
-);
-
-const MarsIcon = () => (
-  <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
-    <circle cx="12" cy="12" r="9" />
-    <path d="M6 9.5c2.5 1 4 .5 6-1s4-1.5 6 0M5 15c2 .8 4.5.6 7-.8s4.5-1 7 .3" />
   </svg>
 );
 
@@ -164,24 +149,18 @@ export const MapModeSelector = memo(function MapModeSelector({ dockStyle = DEFAU
   useMapModeKeptPerGame(mapMode);
   const { legendOpen } = useDiplomaticMapState();
 
-  // The Earth's two maps take the map back from the Moon (runtime/mapBody.js).
-  const body = useMapBody();
-  const onMoon = body !== "earth";
-  const setMode = (mode) => {
-    setMapBody("earth");
-    setMapSettingValue(MAP_SETTING_KEYS.mapMode, mode);
-  };
+  const setMode = (mode) => setMapSettingValue(MAP_SETTING_KEYS.mapMode, mode);
 
   // Where Political is the flat map (Game/PoliticalMap/), the one with its sea and hills has a button of its own.
   const { can: flat } = useFlatMap();
-  const player = useRuntimeState("game", selectCountry) || "", his = useRuntimeState("world", (world) => Boolean(world && player && playerIsPerson(world, player)), player) === true;
+  const player = useRuntimeState("game", selectCountry) || "";
   // How many things up there wait for his answer: what countries ask, and what he is to decide.
   const waits = useRuntimeState("world", (world) => (world?.hisSpace?.age ? asksOf(world).length + choicesOf(world).open.length : 0)) || 0;
   // (The Diplomatic map is a button on the flat one, Friends and enemies; a game left on it opens on Political.)
   const stale = flat && mapMode === "diplomatic";
   useEffect(() => { if (stale) setMapSettingValue(MAP_SETTING_KEYS.mapMode, "political"); }, [stale]);
-  const isDiplo = mapMode === "diplomatic" && !onMoon && !stale;
-  const isWorld = flat && mapMode === "world" && !onMoon, isNet = flat && mapMode === "net" && !onMoon, isPolitical = !isDiplo && !isWorld && !isNet && !onMoon;
+  const isDiplo = mapMode === "diplomatic" && !stale;
+  const isWorld = flat && mapMode === "world", isNet = flat && mapMode === "net", isPolitical = !isDiplo && !isWorld && !isNet;
   // "keep the atlas toggle on as the map and then we can swap between political and atlas and space" (HazePURPLEx, 2026-12-24): there the other
   // map is the Atlas, with its streets on whenever he is on it, by whichever way he came. (Asked for only then: the flat map needs none of it.)
   const atlas = useAtlasSession(), atlasOff = isWorld && Boolean(atlas) && !atlas.enabled;
@@ -190,11 +169,10 @@ export const MapModeSelector = memo(function MapModeSelector({ dockStyle = DEFAU
   const whereHeIs = useSyncExternalStore(subscribeWhereHeIs, getWhereHeIs, getWhereHeIs);
   const inSpace = useSyncExternalStore(onSpaceShown, isSpaceShown, isSpaceShown);
   const legendShown = isDiplo && legendOpen;
-  // A phone's bar has room for five beside search. Where there are two maps of the Earth, Find me stands above it with the streets,
-  // and the flat map keeps the Moon and Mars a press further away, on the Atlas.
-  const apart = isMobile && flat, few = apart && (isPolitical || isNet);
+  // A phone's bar has room for five beside search. Where there are two maps of the Earth, Find me stands above it with the streets.
+  const apart = isMobile && flat;
   // Find me: the map flies to where he is today (Map/LifeLayers.jsx).
-  const findMe = whereHeIs && !onMoon && (
+  const findMe = whereHeIs && (
     <button
       type="button"
       onClick={() => { shutSpace(); flyToHim(); }}
@@ -343,14 +321,13 @@ export const MapModeSelector = memo(function MapModeSelector({ dockStyle = DEFAU
             {!wordless && <span>Diplomatic</span>}
           </button>}
 
-          {/* Space (Game/Space/): the planets where they are, and what he has up there, in a game played as one person; the Moon's and Mars's own
-              ground is a press further in. While he stands on one, this is the way back up. */}
-          {his && <button
+          {/* Space (Game/Space/): the one way to everything off the Earth, in every game. */}
+          {player && <button
             type="button"
-            onClick={() => { if (inSpace) shutSpace(); else openSpace(onMoon ? { place: body } : { rise: flatSpot() || {} }); }}
+            onClick={() => { if (inSpace) shutSpace(); else openSpace({ rise: flatSpot() || {} }); }}
             title={waits ? `Space: ${waits === 1 ? "something waits" : `${waits} things wait`} for your answer` : "Space: the planets, your satellites and your ships"}
             aria-label={waits ? `Space, ${waits} waiting for your answer` : "Space"}
-            aria-pressed={onMoon || inSpace}
+            aria-pressed={inSpace}
             data-oh-theme-hud=""
             style={{
               display: "flex",
@@ -360,46 +337,17 @@ export const MapModeSelector = memo(function MapModeSelector({ dockStyle = DEFAU
               borderRadius: "8px",
               border: "none",
               cursor: "pointer",
-              background: onMoon || inSpace ? "var(--oh-ui-glass-active, rgba(255,255,255,0.14))" : "transparent",
-              color: onMoon || inSpace ? "#ffffff" : "rgba(255,255,255,0.55)",
+              background: inSpace ? "var(--oh-ui-glass-active, rgba(255,255,255,0.14))" : "transparent",
+              color: inSpace ? "#ffffff" : "rgba(255,255,255,0.55)",
               fontSize: "0.75rem",
-              fontWeight: onMoon || inSpace ? 600 : 400,
+              fontWeight: inSpace ? 600 : 400,
               transition: "all 0.15s ease",
             }}
           >
             <SpaceIcon />
-            {!wordless && <span>{onMoon ? (body === "mars" ? "Mars" : "The Moon") : "Space"}</span>}
+            {!wordless && <span>Space</span>}
             {waits > 0 && <i aria-hidden="true" style={{ background: "#d6a54b", borderRadius: "999px", color: "#14100d", fontSize: "0.68rem", fontStyle: "normal", fontWeight: 700, lineHeight: "1.05rem", minWidth: "1.05rem", padding: "0 0.25rem", textAlign: "center" }}>{waits}</i>}
           </button>}
-
-          {/* The Moon and Mars: each its own surface and the bases on it, in place of the Earth (Map/MoonLayer.jsx). */}
-          {!few && !his && [["moon", "Moon", "The Moon", MoonIcon], ["mars", "Mars", "Mars", MarsIcon]].map(([key, label, title, Icon]) => (
-            <button
-              key={key}
-              type="button"
-              onClick={() => setMapBody(body === key ? "earth" : key)}
-              title={title}
-              aria-pressed={body === key}
-              data-oh-theme-hud=""
-              style={{
-                display: "flex",
-                alignItems: "center",
-                gap: "0.35rem",
-                padding: wordless ? "0.35rem 0.55rem" : "0.35rem 0.65rem",
-                borderRadius: "8px",
-                border: "none",
-                cursor: "pointer",
-                background: body === key ? "var(--oh-ui-glass-active, rgba(255,255,255,0.14))" : "transparent",
-                color: body === key ? "#ffffff" : "rgba(255,255,255,0.55)",
-                fontSize: "0.75rem",
-                fontWeight: body === key ? 600 : 400,
-                transition: "all 0.15s ease",
-              }}
-            >
-              <Icon />
-              {!wordless && <span>{label}</span>}
-            </button>
-          ))}
 
           {!isMobile && (!flat || isWorld) && <AtlasControl compact={wordless} always={flat} />}
           {!apart && findMe}
