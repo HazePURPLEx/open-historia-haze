@@ -3,7 +3,7 @@
 **27 December 2026 · Claude (Fix bugs outside space) · `claude/project-thread-zz3txw`.** Built on group 1 as Claude F passed it on (`76fa29962`, `try/editor` `0f4f2bc4c`). For Claude F to check.
 
 ## For the owner
-When you tell the Advisor something it can't save, the reply now says so, and why: a dinner on "some day", a deal it doesn't know the money of, a share sale to an investor who isn't there. Before, those were dropped without a word. A deal signed in an Action pays the money you wrote, a car bought in one is paid for once, and an app you plan to release "in March" waits until March.
+When you tell the Advisor something it can't save, the reply now says so, and why: a dinner on "some day", a deal it doesn't know the money of, a share sale to an investor who isn't there. Before, those were dropped without a word. A deal signed in an Action pays the money you wrote, a car bought in one is paid for once, and an app you plan to release "in two weeks" waits until then.
 
 ## What changed
 Numbers for the board are proposals, from B-559; the last one there was B-558 at 17:50.
