@@ -162,8 +162,8 @@ const withMoved = (world, day, ids = null, change = (fleet) => fleet) => {
   // The first people on a world round another star. (Two Arks on one day, and the second brings hers to the first's.)
   for (const { fleet, place, people } of out.founded) {
     const there = colonyAt(next, place); if (there) { next = withPeople(next, there.id, people, day).world; continue; }
-    const { name, lands, good } = placeAt(place), one = withColony(next, { name, place, site: lands, good, people }, day); next = one.world;
-    tell({ on: day, what: "colony", id: one.id, place, says: `${fleet.name} brought the first ${count(people)} people to ${name}: it is a colony of yours now` });
+    const { name: known, lands, good } = placeAt(place), name = fleet.order?.call || known, one = withColony(next, { name, place, site: lands, good, people }, day); next = one.world;
+    tell({ on: day, what: "colony", id: one.id, place, says: `${fleet.name} brought the first ${count(people)} people to ${known}: ${name === known ? "it" : name} is a colony of yours now` });
   }
   return { world: next, happened: [...done.happened, ...round] };
 };
@@ -225,8 +225,9 @@ const withFinished = (world, day) => {
 
 // --- Pressing a button ----------------------------------------------------------------------------------------------------------------------------------
 // A new order. One on its way turns round, or goes on to its port first, whichever brings it there sooner; people aboard stay aboard.
-// (`war`: his word that it begins a war with a country that is in none. Never without it, and then only once.)
-export const withOrder = (world, player, id, { do: what = "", from = "earth", to = "", war = false } = {}, when) => {
+// (`war`: his word that it begins a war with a country that is in none. Never without it, and then only once. `call`: what a colony its people found is to
+// be called, else it has the name of its world.)
+export const withOrder = (world, player, id, { do: what = "", from = "earth", to = "", war = false, call = "" } = {}, when) => {
   const fleet = fleetNamed(world, id), kind = ORDERS[what], { date } = when;
   if (!fleet) return { world, problem: "That fleet is not there any more." };
   if (!kind) return { world: withHimAboard(withAgeOn(world, date, () => ({ fleets: tidied(fleetsOf(world).map((one) => (one === fleet ? tidy({ ...fleet, order: null, round: 0, ...(flying(fleet, date) ? {} : { leg: null }) }) : one))) })), date) };
@@ -240,7 +241,7 @@ export const withOrder = (world, player, id, { do: what = "", from = "earth", to
   if (what === "green" && (goal === "earth" || goal === "orbit")) return { world, problem: "The Earth is green already." };
   const peace = what === "fight" && !isAtWar(world, target, { fought: true });
   if (peace && !war) return { world, begins: true, problem: `You are at peace with ${target}. To fight it is to begin a war.` };
-  const order = { do: what, ...(kind.round ? { from } : {}), ...(kind.to ? { to: target } : {}), ...(kind.to === "country" ? { on: date } : {}), ...(peace ? { war: true, ...(clean(player) ? { by: clean(player) } : {}) } : {}) }, now = flying(fleet, date) ? "" : fleet.at;
+  const order = { do: what, ...(kind.round ? { from } : {}), ...(kind.to ? { to: target } : {}), ...(kind.to === "country" ? { on: date } : {}), ...(what === "carry" && clean(call, 40) && !colonyAt(world, to) ? { call: clean(call, 40) } : {}), ...(peace ? { war: true, ...(clean(player) ? { by: clean(player) } : {}) } : {}) }, now = flying(fleet, date) ? "" : fleet.at;
   // (A round is taken up at whichever end it comes to.)
   const first = !kind.round ? goal : now ? (now === start ? goal : start) : fleet.leg.to === goal ? goal : start;
   if (now ? now !== first && !roadOn(world, now, first, date) : fleet.leg.to !== first && !roadOn(world, fleet.leg.to, first, date)) return { world, problem: "Nothing you have can reach it." };
