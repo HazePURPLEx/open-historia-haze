@@ -71,7 +71,7 @@ test("the app does neither of the two when switched off", () => {
   assert.match(main, /updater: INSTALL_OPTIONS\.checkUpdates \? updater : null,/);
   assert.match(main, /if \(!INSTALL_OPTIONS\.discordLaunch\) \{\n\s*try \{ app\.removeAsDefaultProtocolClient/);
   const server = read("server/server.js");
-  assert.match(server, /if \(String\(process\.env\.OH_UPDATE_CHECKS \?\? ""\) === "0"\) \{\n\s*appUpdateReply\(res\);\n\s*return;\n\s*\}\n\s*if \(!manifestUrl\)/);
+  assert.match(server, /if \(String\(process\.env\.OH_UPDATE_CHECKS \?\? ""\) === "0"\) \{\n\s*appUpdateReply\(res, \{ checksOff: true \}\);\n\s*return;\n\s*\}\n\s*if \(!manifestUrl\)/);
 });
 
 test("installs are counted nowhere: no app and no installer has the count, or the files it downloaded", () => {

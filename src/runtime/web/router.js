@@ -41,12 +41,12 @@ const isAssetUpload = (domain, segments, method) =>
 // build updates from it too. Asked with `of=app`, the handover build reads the
 // app's feed, for the APK of the app it installs.
 const APP_UPDATE_MANIFESTS = {
-  stable: "https://github.com/Open-Historia/open-historia/releases/download/android/update.json",
-  beta: "https://github.com/Open-Historia/open-historia/releases/download/android-beta/update.json",
+  stable: "https://github.com/HazePURPLEx/open-historia-haze/releases/download/android/update.json",
+  beta: "https://github.com/HazePURPLEx/open-historia-haze/releases/download/android-beta/update.json",
 };
 const HANDOVER_UPDATE_MANIFESTS = {
-  stable: "https://github.com/Open-Historia/open-historia/releases/download/android/latest.json",
-  beta: "https://github.com/Open-Historia/open-historia/releases/download/android-beta/latest.json",
+  stable: "https://github.com/HazePURPLEx/open-historia-haze/releases/download/android/latest.json",
+  beta: "https://github.com/HazePURPLEx/open-historia-haze/releases/download/android-beta/latest.json",
 };
 
 // Native HTTP when Capacitor provides it — the WebView's own fetch is subject to
