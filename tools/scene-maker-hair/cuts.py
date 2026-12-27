@@ -33,29 +33,34 @@ def to_sections(H,Ps,s0s,k,seed=0,pull=(.25,.85),span=(-.05,.20),wave=None,layer
     return o,ls
 FULL={**LONG,'mid':(.0150,.0100,.0235,(0,1),1,.06),'top':(.0128,.0156,.0195,(0,1,3),1,.09)}
 FOURS=np.radians([194.,128.,52.,-14.])
-def drop(H,p,L,k=24,uneven=.06,seed=0,seg=26,volume=1.,rise=.040,layers=LONG,field=None,wave=None,crown_z=-.045,part_at=88.,sweep=.22,narrow=.085,pull=(.18,.55),keep=None,limit=None,tip=.24,reach=dict(under=.2,mid=.095,top=.055,fine=.075),rows=True,shoulders=True,wrap=1.1,flat_top=.55,strips=None,short_front=0.,span=(-.05,.20),thick=.46,taper=.50,layer=.014,apart=None):
-    """hair let down from a parting p: in layers that lie as they grow, the ones from the parting outermost; L: metres below the ear"""
-    pl=part_line(H,*p,z1=crown_z); A,B=pl[0],pl[-1]; A2=A+(A-B)*.6; f=field or fall_field(H,A2,B,sweep=sweep,split=-9,fwd=0.); it=[]
-    for li,(name,(gap,h,w,sp,cols,tw)) in enumerate(layers.items()):
-        if strips: sp=strips.get(name,sp)
-        rng=np.random.default_rng(seed*10+li+100); R=H.roots(gap,seed*10+li,lo=.0010); R=R[np.abs(seg_away(R,A,B)[0]).max(1)>.004]
-        if rows and name!='fine':
-            kk={'under':5,'mid':7,'top':8}[name]; t=np.linspace(.03,.97,kk)*(len(pl)-1); q=np.stack([np.interp(t,np.arange(len(pl)),pl[:,c]) for c in range(3)],1)
-            for sg in(1,-1): R=np.r_[R,H.on(q+np.array([sg*(.0014+.0012*li),0,0])-C0)]
-            if name!='top': hl=H.edge(np.concatenate([np.arange(12,66,9.)+li*3,-np.arange(12,66,9.)-li*3])); hl[:,1]+=.0025; R=np.r_[R,H.on(hl-C0)]
-        if name!='under': R=R[(R[:,1]>.054)|(R[:,2]<-.045)]   # (what grows at the sideburns lies under what comes down from above)
-        if keep is not None: R=R[keep(R,name)]
-        dp=np.linalg.norm(seg_away(R,A,B)[0],axis=1); r=reach.get(name,1.); m=dp<r*rng.uniform(.8,1.08,len(R)); R,dp=R[m],dp[m]; n=len(R); N=H.skull_n(R-C0); D=nrm(flat(f(R+N*.001,0,None),N))+N*((.30 if name!='top' else .38)*(.35+.65*st(.0,.050,np.linalg.norm(R-B,axis=1))))[:,None]
-        hh=h*volume*rng.uniform(.9,1.1,n)*(1-flat_top*st(.2*r,r,dp))*(1-.45*st(.10,.0,R[:,1])); hh=hh*(.72+.28*st(.0,.035,np.linalg.norm(R-A,axis=1)))*(.66+.34*st(.0,.045,np.linalg.norm(R-B,axis=1)))
-        to=np.where(H.az(R)*(1+.10*rng.uniform(-1,1,n))<part_at,1.,-1.)
-        def fl(X,s,d,to=to): # some of it goes in front of the shoulders and the rest behind them: which, is settled where it grows
-            o=f(X,s,d); k_=st(.025,-.060,X[:,1]); zt=np.where(to>0,.036,-.088); o[:,2]+=k_*to*1.1*np.clip((zt-X[:,2])*to/.05,0,1); o[:,0]-=st(-.06,-.12,X[:,1])*np.sign(X[:,0])*1.1*np.clip((np.abs(X[:,0])-narrow)/.05,0,1); return o
-        P=grow(H,R,D,.30+L+.05,lying(hh,rise,n),fl if shoulders else f,M=96,turn=.030); s=arc(P); y=P[...,1]; k0=np.where((y<.0).any(1),(y<.0).argmax(1),y.shape[1]-1); s0=s[np.arange(n),k0]
-        bl=L*np.ones(n)-short_front*st(.0,.05,R[:,2]); P=cut(P,s<=(s0+bl)[:,None]) if limit is None else cut(P,limit(R,P,s,s0,bl,name,rng)); it.append([name,R,P,s0,w*rng.uniform(.85,1.15,n),rng.choice(sp,n),cols,tw,n])
-    if k: Ps,ls=to_sections(H,[i[2] for i in it],[i[3] for i in it],k,seed,pull=pull,wave=wave,span=span,layer=layer)
-    else:
-        Ps,ls=[i[2] for i in it],[np.zeros(i[8],int) for i in it]
-        if apart: Ps=[P+H.hull(P)*((apart[i[0]]+np.random.default_rng(i[8]).uniform(-.0012,.0012,i[8]))[:,None]*st(.075,.030,P[...,1]))[...,None] for P,i in zip(Ps,it)]   # (each layer hangs outside the one before it)
+def drop(H,p,L,k=24,uneven=.06,seed=0,seg=26,volume=1.,rise=.040,layers=LONG,field=None,wave=None,crown_z=-.045,part_at=88.,sweep=.22,narrow=.085,pull=(.18,.55),keep=None,limit=None,tip=.24,reach=dict(under=.2,mid=.095,top=.055,fine=.075),rows=True,shoulders=True,before=None,wrap=1.1,flat_top=.55,strips=None,short_front=0.,span=(-.05,.20),thick=.46,taper=.50,layer=.014,apart=None):
+    """hair let down from a parting p: in layers that lie as they grow, the ones from the parting outermost; L: metres below the ear. before: dict(narrow, ahead, k), for the locks that go in front of the shoulders alone, another way for them (few sections, or their waves cross there); those behind stay as they are without it"""
+    pl=part_line(H,*p,z1=crown_z); A,B=pl[0],pl[-1]; A2=A+(A-B)*.6; f=field or fall_field(H,A2,B,sweep=sweep,split=-9,fwd=0.)
+    def paths(narrow,ahead=(.025,-.060,.036),k=k):
+        it=[]; ahead_of=[]
+        for li,(name,(gap,h,w,sp,cols,tw)) in enumerate(layers.items()):
+            if strips: sp=strips.get(name,sp)
+            rng=np.random.default_rng(seed*10+li+100); R=H.roots(gap,seed*10+li,lo=.0010); R=R[np.abs(seg_away(R,A,B)[0]).max(1)>.004]
+            if rows and name!='fine':
+                kk={'under':5,'mid':7,'top':8}[name]; t=np.linspace(.03,.97,kk)*(len(pl)-1); q=np.stack([np.interp(t,np.arange(len(pl)),pl[:,c]) for c in range(3)],1)
+                for sg in(1,-1): R=np.r_[R,H.on(q+np.array([sg*(.0014+.0012*li),0,0])-C0)]
+                if name!='top': hl=H.edge(np.concatenate([np.arange(12,66,9.)+li*3,-np.arange(12,66,9.)-li*3])); hl[:,1]+=.0025; R=np.r_[R,H.on(hl-C0)]
+            if name!='under': R=R[(R[:,1]>.054)|(R[:,2]<-.045)]   # (what grows at the sideburns lies under what comes down from above)
+            if keep is not None: R=R[keep(R,name)]
+            dp=np.linalg.norm(seg_away(R,A,B)[0],axis=1); r=reach.get(name,1.); m=dp<r*rng.uniform(.8,1.08,len(R)); R,dp=R[m],dp[m]; n=len(R); N=H.skull_n(R-C0); D=nrm(flat(f(R+N*.001,0,None),N))+N*((.30 if name!='top' else .38)*(.35+.65*st(.0,.050,np.linalg.norm(R-B,axis=1))))[:,None]
+            hh=h*volume*rng.uniform(.9,1.1,n)*(1-flat_top*st(.2*r,r,dp))*(1-.45*st(.10,.0,R[:,1])); hh=hh*(.72+.28*st(.0,.035,np.linalg.norm(R-A,axis=1)))*(.66+.34*st(.0,.045,np.linalg.norm(R-B,axis=1)))
+            to=np.where(H.az(R)*(1+.10*rng.uniform(-1,1,n))<part_at,1.,-1.)
+            def fl(X,s,d,to=to): # some of it goes in front of the shoulders and the rest behind them: which, is settled where it grows. `ahead`: between which heights (metres from the head bone) those in front go forwards, and how far. Her shoulder is at -.128 and falls away in front of .04: hair that is before that by then hangs in front of it, and has no corner to turn on top
+                o=f(X,s,d); k_=np.where(to>0,st(ahead[0],ahead[1],X[:,1]),st(.025,-.060,X[:,1])); zt=np.where(to>0,ahead[2],-.088); o[:,2]+=k_*to*1.1*np.clip((zt-X[:,2])*to/.05,0,1); o[:,0]-=st(-.06,-.12,X[:,1])*np.sign(X[:,0])*1.1*np.clip((np.abs(X[:,0])-narrow)/.05,0,1); return o
+            P=grow(H,R,D,.30+L+.05,lying(hh,rise,n),fl if shoulders else f,M=96,turn=.030); s=arc(P); y=P[...,1]; k0=np.where((y<.0).any(1),(y<.0).argmax(1),y.shape[1]-1); s0=s[np.arange(n),k0]
+            bl=L*np.ones(n)-short_front*st(.0,.05,R[:,2]); P=cut(P,s<=(s0+bl)[:,None]) if limit is None else cut(P,limit(R,P,s,s0,bl,name,rng)); ahead_of.append(to>0); it.append([name,R,P,s0,w*rng.uniform(.85,1.15,n),rng.choice(sp,n),cols,tw,n])
+        if k: Ps,ls=to_sections(H,[i[2] for i in it],[i[3] for i in it],k,seed,pull=pull,wave=wave,span=span,layer=layer)
+        else:
+            Ps,ls=[i[2] for i in it],[np.zeros(i[8],int) for i in it]
+            if apart: Ps=[P+H.hull(P)*((apart[i[0]]+np.random.default_rng(i[8]).uniform(-.0012,.0012,i[8]))[:,None]*st(.075,.030,P[...,1]))[...,None] for P,i in zip(Ps,it)]   # (each layer hangs outside the one before it)
+        return it,Ps,ls,ahead_of
+    it,Ps,ls,ahead_of=paths(narrow)
+    if before: _,P2,l2,_=paths(**before); Ps=[np.where(a[:,None,None],q,p_) for a,p_,q in zip(ahead_of,Ps,P2)]; ls=[np.where(a,m+k,l) for a,l,m in zip(ahead_of,ls,l2)]
     own=np.random.default_rng(seed+9).uniform(-.5,1.,200); ms=[]
     for li,(i,P,l) in enumerate(zip(it,Ps,ls)):
         name,R,_,s0,w,sp,cols,tw,n=i; rng=np.random.default_rng(seed*10+li+300); s=arc(P); less=np.maximum(0,uneven*(.5*own[l]+.75*rng.random(n)**1.2)*(1. if name!='under' else .8)); P=cut(P,s<=np.maximum(s[:,-1]-less,.03)[:,None])
@@ -73,7 +78,7 @@ def falls(H,p,long,n=4,seed=77):
     P=grow(H,R,D,L,lambda s,X:hh*(1-np.exp(-s/.022))+.0008,ff,M=80,turn=.034,cling=.40,hug=.10); P=wavy(H,P,np.full(2*n,.0040),rng.uniform(.12,.17,2*n),rng.uniform(0,6.28,2*n),start=.05,full=.12,lift=.5); return [tresses(H,P,.0135*rng.uniform(.75,1.2,2*n),rng.choice((3,0),2*n),th=.42,seg=18,arch=FOURS,gap=.40,root=.50,tip=.16,taper=.45,twist=.05,seed=seed,wrap=side_wrap(H,1.2))]
 
 STRAIGHT=dict(under=(5,0),mid=(0,5,1),top=(0,1),fine=(3,4))
-def her_wavy(H): return let_down(H,(-.020,-.012),.290,k=26,uneven=.09,seg=36,volume=1.15,part_at=103.,narrow=.074,pull=(.15,.40),wave=dict(amp=.0125,long=.165,start=(-.10,.05),lift=.7,end=1.2,lag=.14),seed=4)
+def her_wavy(H): return let_down(H,(-.020,-.012),.290,k=26,uneven=.09,seg=36,volume=1.15,part_at=103.,narrow=.074,before=dict(narrow=.060,ahead=(.060,-.030,.062),k=10),pull=(.15,.40),wave=dict(amp=.0125,long=.165,start=(-.10,.05),lift=.7,end=1.2,lag=.14),seed=4)
 def her_straight(H): return let_down(H,(0,0),.330,layers=FULL,k=30,uneven=.115,seg=22,volume=.95,part_at=104.,narrow=.066,pull=(.10,.62),span=(.02,.26),wave=dict(amp=.0045,long=.27,start=(-.03,.14),lift=.6,end=1.5),seed=5)
 def her_loose(H): return let_down(H,(-.026,-.012),.415,k=26,uneven=.14,seg=36,volume=1.60,rise=.050,part_at=128.,narrow=.074,pull=(.15,.52),span=(-.02,.30),wave=dict(amp=.0165,long=.185,start=(-.08,.06),lift=.85,end=1.15,lag=.12),seed=14)
 def her_flowing(H): return let_down(H,(.004,.002),.465,layers=FULL,k=28,uneven=.15,seg=31,volume=1.1,part_at=100.,narrow=.066,pull=(.10,.62),span=(.04,.36),wave=dict(amp=.0085,long=.30,start=(-.02,.16),lift=.7,end=1.7),seed=6)
