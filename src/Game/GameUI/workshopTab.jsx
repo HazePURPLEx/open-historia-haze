@@ -34,7 +34,7 @@ export const WorkshopTab = ({ character = null, builds, fortune, fmt, locked, bu
   const off = locked || busy;
   const taken = builds.some((build) => build.name.toLowerCase() === draft.name.trim().toLowerCase());
   // So many of one design are a squad (runtime/workers.js), their parts paid for each.
-  const many = Math.max(1, Math.min(Math.trunc(Number(draft.quantity)) || 1));
+  const many = Math.max(1, Math.min(mostOf("m-robots"), Math.trunc(Number(draft.quantity)) || 1));
   // (Faster and cheaper with what he has discovered: runtime/techAtWork.js.)
   const known = useRuntimeState("world", selectKnown);
   const cost = buildTerms(draft.size, known).cost * many;
