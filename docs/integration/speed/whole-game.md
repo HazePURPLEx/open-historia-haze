@@ -12,10 +12,10 @@ with four cores and no graphics card, the two builds one after the other with no
 
 | | Before | Now |
 |---|---|---|
-| Opening the game, till the cover goes | 16,291 (others: 16,853, 18,125) | 2,766 (one run) |
+| Opening the game, till the cover goes | 16,291, 15,155, 16,853 | 2,766, 2,644, 2,873 |
 | A month's skip, three in a row | 10,162, 8,528, 8,650 | 5,607, 4,058, 3,916 |
 | Of that, the page too busy to answer | 8,429, 8,434, 8,632 | 5,225, 4,803, 4,469 |
-| What one skip sends the store | 33 MB | 5 MB |
+| What one skip sends the store | 36 MB | 5 MB, or 8 where the world is saved once more after it |
 | The regions and the cities fetched for two skips | 17 and 16 times | 2 and 2 times |
 
 The skip by itself, in node with no page (`tools/game-speed/skip.mjs`), the second of two months: 9,351 to 9,457 of processor time before, 4,784 now (two runs and one). The AI answered at once in all
@@ -45,13 +45,13 @@ of these. The "opening" is with the map's tiles served from this machine; over a
 - `node --import ./tools/game-speed/env.mjs tools/game-speed/skip.mjs <checkout> <data folder> 2 30` times skips and hashes what came of them; `UNDO=1` takes them back as well.
 
 ## Tests
-- `src/runtime`, `src/Game/AI`, `src/Game/GameUI`, `src/Game/Map`, `src/Game/PoliticalMap`, `server`: 23 failures, the known ones (22 language packs, institution translations). `server/publicStatementStore.test.js` failed once
-  while three other runs were going, and passes by itself. `src/Game/AI` and `server` ran before items 6 to 8. The whole suite in one run: not done.
+- `src/runtime`, `src/Game/AI`, `src/Game/GameUI`, `src/Game/Map`, `src/Game/PoliticalMap`, `server`: 23 failures, the known ones (22 language packs, institution translations). Run part by part on the
+  code as it is here; the whole suite in one run: not done.
 - New: `settledRows.test.js`, `assets.askedAgain.test.js`, and cases in `mapReadiness`, `restorePointFiles` and the website's `libraryStore` tests.
 - AI requests: unchanged (the hash above).
 
 ## Players see
-No visual change. A line for the notice, for whoever keeps it: **"Games open several times faster, and skipping time takes the game about half as long."** No new strings.
+No visual change. A line for the notice, for whoever keeps it: **"Games open much faster, and skipping time takes the game about half as long."** No new strings.
 
 ## Open
 - Not measured yet: Firefox, a real graphics card, a phone, the website and the Android app (their store is tested, not timed).
