@@ -820,7 +820,7 @@ test("cash: a wallet apart from his bank, filled from the bank, by cash work and
   ].join("\n"));
   assert.equal(done.character.cash, 0);
   assert.equal(done.delta, -100 - 549);
-  assert.ok(done.warnings.some((note) => /none on him to lose/.test(note)));
+  assert.ok(done.warnings.some((note) => /none on you to lose/.test(note)));
   // The bank's statement is what moved the bank; cash lines carry their own amount.
   assert.deepEqual(done.character.ledger.filter((line) => !line.cash).map((line) => [line.text, line.amount]), [["Cash withdrawn", -100], ["Spent on a watch (the rest by card)", -549]]);
   assert.deepEqual(done.character.ledger.filter((line) => line.cash).map((line) => line.cash), [60, 100, -9, 300, -451]);

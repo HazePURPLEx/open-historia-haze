@@ -21,7 +21,7 @@ import { forcesOf, partsOf } from "./hisPart.js";
 import { castOf } from "./inPower/index.js";
 import { samePerson } from "./leadersChanged.js";
 import { behindIt, movementsOf } from "./movements.js";
-import { contractsOf, neededFor } from "./stateContracts.js";
+import { contractsOf, neededFor, worksBetter } from "./stateContracts.js";
 import { DOORS } from "./theWeb.js";
 import { holdOf } from "./theHouse.js";
 import { armyOf } from "./warForces.js";
@@ -93,7 +93,7 @@ const workedOut = (world, country, { date = "", player = "", as = "", threat = "
   // (And his fleets over it, which no soldier of theirs can reach: they count as his guns there do.)
   const ships = fleetsOver(world, country, date).filter((one) => one.do !== "guard");
   const forces = forcesOf(world, { date }).map((one) => ({ ...one, free: one.free + sent(one.id) })).filter((one) => one.free > 0), hidden = hiddenAs(world, as), went = (on) => list(hits).some((one) => one.on === on), soldiers = forces.reduce((sum, one) => sum + ((one.free * one.each * one.condition) / 100000) * (one.kind === "guards" && went("guards") ? SHUT_OUT : 1), 0) + ships.reduce((sum, one) => sum + one.soldiers, 0) / 1000, army = armyOf(world, country);
-  const needs = [...neededFor(world?.deals, country, date), ...techNeeds(world, country, date).filter((one) => !one.space)], loans = needs.filter((one, at) => contractsOf(world?.deals, date, country)[at]?.state.does === "loan"), others = needs.filter((one) => !loans.includes(one)), above = [...techNeeds(world, country, date).filter((one) => one.space), ...needsFromSpace(world, country, date), ...spaceNeeds(world, country, date)], worth = (rows) => rows.reduce((sum, one) => sum + one.worth, 0);
+  const needs = [...neededFor(world?.deals, country, date, worksBetter(world, date)), ...techNeeds(world, country, date).filter((one) => !one.space)], loans = needs.filter((one, at) => contractsOf(world?.deals, date, country)[at]?.state.does === "loan"), others = needs.filter((one) => !loans.includes(one)), above = [...techNeeds(world, country, date).filter((one) => one.space), ...needsFromSpace(world, country, date), ...spaceNeeds(world, country, date)], worth = (rows) => rows.reduce((sum, one) => sum + one.worth, 0);
   const { doors } = doorsBehind(world, country, { house: Boolean(world?.house) && holdOf(world, country, { date }).his });
   const identity = character.identities.find((one) => clean(as) && clean(one.name).toLowerCase() === clean(as).toLowerCase());
   const rows = [

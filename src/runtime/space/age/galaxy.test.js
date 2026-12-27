@@ -7,7 +7,9 @@ import { placeAt } from "../places.js";
 import { settleSpace } from "../program.js";
 import { STARS_EACH, starsIn } from "./farStars.js";
 import { withOrder } from "./fleets.js";
-import { daysToFull, doorPrice, galaxyLearns, galaxySum, GREAT_PLACES, galaxyOpen, PRIZES, reached, regionBrings, regionName, regionOf, REGIONS, REGION_COUNT, regionsOf, shareAt, towardsSaid, withDoor, withRegionName, withRegionRun, withTowards } from "./galaxy.js";
+import { sectorPost } from "./governed.js";
+import { withGovernor } from "./governors.js";
+import { daysToFull, doorPrice, galaxyLearns, galaxySum, GREAT_PLACES, galaxyOpen, PRIZES, reached, regionBrings, regionName, regionOf, REGIONS, REGION_COUNT, regionsOf, shareAt, towardsSaid, withDoor, withRegionName, withTowards } from "./galaxy.js";
 import { regionAt } from "./galaxyShape.js";
 import { GALAXY_DIALS } from "./dials.js";
 import { monthOfAge } from "./money.js";
@@ -97,7 +99,7 @@ test("a door, an Ark, a great place, somebody to run it, and what it brings", ()
   // An Ark to a world in a region far away founds a colony, and the region begins that day.
   const star = starsIn(250)[4], place = worldsRound(star.key)[0].key, sent = withOrder(world(TREE.map((one) => one.name), { fleets: [{ id: "fleet-1", name: "New Hope", colour: "gold", ships: { ark: 1 }, at: "earth" }] }), HIM, "fleet-1", { do: "carry", from: "earth", to: place }, when);
   assert.equal(sent.problem, undefined); const there = run(sent.world, 5); assert.equal(regionOf(there, 250).by, "ark"); assert.equal(regionOf(there, 250).begun, addGameDays(DAY, 1)); assert.equal(ageOf(there).colonies[0].place, place);
-  const ran = withRegionRun(open, crab, "robots", when).world; assert.equal(regionOf(ran, crab).run, "robots"); assert.match(withRegionRun(open, 5, "robots", when).problem, /can't/); assert.match(withRegionRun(open, crab, "nobody-i-know", when).problem, /can't/);
+  const ran = withGovernor(open, sectorPost(crab), "robots", when).world; assert.equal(regionOf(ran, crab).run, "robots"); assert.match(withGovernor(open, sectorPost(5), "robots", when).problem, /Nobody/); assert.match(withGovernor(open, sectorPost(crab), "nobody-i-know", when).problem, /can't/);
   const named = withRegionName(open, crab, "  New  Kent ", when).world; assert.equal(regionOf(named, crab).name, "New Kent"); assert.equal(regionName(named, crab), "New Kent"); assert.equal(regionName(withRegionName(named, crab, "", when).world, crab), REGIONS[crab - 1].name); assert.match(withRegionName(open, 5, "X", when).problem, /aren't there/);
   const later = run(open, 15000), brings = monthOfAge(later, addGameDays(DAY, 15000)).find((row) => row.key === "galaxy").amount, more = monthOfAge(run(ran, 15000), addGameDays(DAY, 15000)).find((row) => row.key === "galaxy").amount; assert.ok(brings > 1e9 && more > brings, `${brings}`);
 });
@@ -107,7 +109,7 @@ test("a game with none of it has none of it, and a full galaxy is small in a sav
   // Four hundred and eighty regions, each begun a little after the one before.
   const all = world(TREE.map((one) => one.name), { ...HOME, regions: Object.fromEntries(REGIONS.map(({ n }) => [n, { begun: "2020-01-01", at: n * 4000, sent: 1 }])), galaxy: { grown: 1.19e7, pace: 0, wait: 0, to: 0, brings: 0 } }), full = run(all, 4200);
   // All of it brings less than every country spends (some £28tn a year), a region its part of it, and each more brings more.
-  const some = (many, run_by) => { const { regions } = ageOf(full), now = withAge(full, () => ({ regions: Object.fromEntries(Object.entries(regions).slice(0, many).map(([n, row]) => [n, { ...row, run: run_by }])) })); return regionsOf(now).reduce((sum, one) => sum + regionBrings(now, one), 0); };
+  const some = (many, run_by) => { const { regions } = ageOf(full), now = withAge(full, () => ({ regions: Object.fromEntries(Object.entries(regions).slice(0, many).map(([n, row]) => [n, row])), posts: run_by ? Object.fromEntries(REGIONS.map(({ n }) => [sectorPost(n), { run: run_by, since: "2020-01-01" }])) : {} })); return regionsOf(now).reduce((sum, one) => sum + regionBrings(now, one), 0); };
   assert.ok(some(480, "robots") * 12 > 4e12 && some(480, "robots") * 12 < 1.4e13, `${some(480, "robots") * 12}`); assert.ok(some(480, "") < some(480, "robots") && some(479, "") < some(480, "") && some(240, "") > some(480, "") / 2);
   assert.ok(Math.abs(some(480, "") - galaxySum(full).brings) < 480); assert.equal(galaxySum(full).full, REGION_COUNT); assert.ok(JSON.stringify(full.hisSpace.age.regions).length < 40000); assert.ok(ageOf(full).told.some((row) => row.what === "full" && row.says.includes("whole galaxy is yours")));
   // As it fills he is told of so many full, each on a day of its own, however the days are gone through.

@@ -776,6 +776,7 @@ export const normalizeRecordChanges = (value) => list(value)
     ...(text(entry.messageId, 160) ? { messageId: text(entry.messageId, 160) } : {}),
     notes: list(entry.notes).map((note) => text(note, 300)).filter(Boolean).slice(0, NOTES_MOST),
     ...(list(entry.sheet).length ? { sheet: list(entry.sheet).map((note) => text(note, 300)).filter(Boolean).slice(0, NOTES_MOST) } : {}),
+    ...(list(entry.unsaved).length ? { unsaved: list(entry.unsaved).map((note) => text(note, 300)).filter(Boolean).slice(0, 6) } : {}),
     sections: list(entry.sections).map(sectionNow).filter((key) => RECORD_SECTIONS.includes(key)),
     stats: entry.stats && typeof entry.stats === "object" && !Array.isArray(entry.stats) ? entry.stats : {},
     ...(entry.snapshot && typeof entry.snapshot === "object" && !Array.isArray(entry.snapshot) ? { snapshot: entry.snapshot.high ? { ...entry.snapshot, taken: entry.snapshot.high } : entry.snapshot } : {}),
@@ -841,6 +842,17 @@ export const withRecordChange = (before, given, { id = "", source = "", date = "
   };
   const entries = normalizeRecordChanges(after.recordChanges).filter((row) => row.id !== entry.id);
   return { ...after, recordChanges: trimSnapshots([...entries, entry]).slice(-RECORD_CHANGES_MOST) };
+};
+
+// What a reply's lines asked for and could not be done as they were written (a plan for "some day", money out of an account he hasn't got): with what
+// it saved, or an entry of its own where it saved nothing. Its own field, not a note: the time skip is told some of the notes.
+export const withUnsaved = (world, unsaved, { id = "", source = "", date = "", round = 0, player = "", messageId = "" } = {}) => {
+  const said = list(unsaved).map((note) => text(note, 300)).filter(Boolean).slice(0, 6), key = text(id, 120);
+  if (!said.length || !key) return world;
+  const entries = normalizeRecordChanges(world?.recordChanges);
+  const kept = entries.some((entry) => entry.id === key) ? entries.map((entry) => (entry.id === key ? { ...entry, unsaved: said } : entry))
+    : [...entries, { id: key, at: new Date().toISOString(), date: text(date, 20), round, source: text(source, 80) || "Unknown", player: text(player, 120), ...(text(messageId, 160) ? { messageId: text(messageId, 160) } : {}), notes: [], unsaved: said, sections: [], stats: {}, undoable: false }];
+  return { ...world, recordChanges: kept.slice(-RECORD_CHANGES_MOST) };
 };
 
 // What a reply told and could not be filed: said under it in the history, where nothing would have been (BUGS.md B-51).

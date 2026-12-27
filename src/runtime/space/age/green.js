@@ -16,6 +16,7 @@ import { coloniesOf, doesOf } from "./colony.js";
 import { GREEN_DIALS } from "./dials.js";
 import { greenBill, greenShare, suppliedAt } from "./economy.js";
 import { shipsAt } from "./fleets.js";
+import { moreBy } from "./gains.js";
 import { knows } from "./knows.js";
 import { sortOf } from "./lines.js";
 import { ageOf, told, withAge, withAgeOn } from "./record.js";
@@ -66,7 +67,7 @@ export const lacksOf = (world, place, date, { ground, builders } = worksOn(world
 const fullPace = (world, place, date) => {
   const works = worksOn(world, place, date), all = works.ground + works.builders; if (!all || !canGreen(place, world)) return NONE;
   const lacks = lacksOf(world, place, date, works); if (lacks.world) return NONE;
-  const day = (WORK * 4 * Math.sqrt(all / 4) * (FASTER.find(([tech]) => knows(world, tech, date))?.[1] || 1) * MILLION) / YEAR;
+  const day = (WORK * 4 * Math.sqrt(all / 4) * (FASTER.find(([tech]) => knows(world, tech, date))?.[1] || 1) * moreBy(world, "green", date) * MILLION) / YEAR;
   return lacks.bars.map((one, n) => (one ? 0 : n === WARMTH && knows(world, "Moved Worlds", date) ? day * GREEN_DIALS.moved : day));
 };
 // Loads a month each bar takes as it rises, in the order of BARS. (A world put nearer its star warms by itself. Life that waits for air or water takes nothing.)

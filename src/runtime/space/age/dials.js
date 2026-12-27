@@ -30,6 +30,17 @@ export const GALAXY_DIALS = Object.freeze({
   brings: 1e10, run: 1.25, centre: 2,
 });
 
+// --- The regions of a world (lands.js) ----------------------------------------------------------------------------------------------------------------------
+// How many a world has: [the fewest, the most]. On a world round another star it goes by its size. The Sun's own have names, so theirs are lists (spots.js, and
+// scripts/space-age/make-lands.mjs for Mars and the Moon), which a test holds to these.
+export const LAND_DIALS = Object.freeze({
+  mars: Object.freeze([32, 32]),
+  // The Moon, Venus and Mercury; and the small moons and dwarf planets.
+  near: Object.freeze([12, 16]), small: Object.freeze([4, 6]),
+  // Round another star; and a rare one there that was green before he came, as Nova Prime is.
+  star: Object.freeze([6, 10]), rare: Object.freeze([20, 30]),
+});
+
 // --- What the Earth gives space (space/launchSite.js) ------------------------------------------------------------------------------------------------------
 export const EARTH_DIALS = Object.freeze({
   // The part of a launch's price saved from the best place on Earth, the equator, where the ground itself turns fastest. (Nothing ever costs more than from far away.)
@@ -77,6 +88,30 @@ export const ECONOMY_DIALS = Object.freeze({
   noMetal: 0.5,
 });
 
+// --- Pirates (pirates.js) and surprises (surprises.js) -----------------------------------------------------------------------------------------------------
+// Both go by whole months, and everything in them comes about on the first of one.
+export const PIRATE_DIALS = Object.freeze({
+  // How many months he has had a long road between stars before they are seen on it, and how many more before they first stop a load.
+  seen: 6, warned: 6,
+  // They stop one load in so many months at the most; and once their base is found, one in so many.
+  raids: 3, found: 8,
+  // Their base is found after so many loads taken, or after so many months in which every road was guarded.
+  taken: 3, guarded: 9,
+  // It is round one of so many stars nearest to the end of the road.
+  near: 5,
+  // What stands in the stores of their base: so many times what they took from him, and never less than so many pounds. And how many months nobody hears of pirates after it.
+  back: 2, least: 5e8, quiet: 120,
+});
+export const SURPRISE_DIALS = Object.freeze({
+  // His oldest colony is so many months old before the first; at least so many months lie between two; and from then on one month in so many brings one.
+  first: 24, apart: 10, chance: 4,
+  // A crop: how many months of what a star eats are lost, and how many are always left in store.
+  crop: 4, keeps: 6,
+  // A rich find: what it is worth (pounds, times how hard its world is to get to and the size of the colony it lies beside), how many more in a hundred come to live
+  // with those it is given to, and with each of the two where they share it.
+  find: 1.5e7, given: 20, shared: 8,
+});
+
 // --- People (economy.js) ---------------------------------------------------------------------------------------------------------------------------------
 export const GREEN_DIALS = Object.freeze({
   // The sorts of ground (lines.js) that can be made green.
@@ -90,6 +125,36 @@ export const NEXT_DIALS = Object.freeze({
   // "What you need next": how many rows, how many months of store left before it warns, and how near a colony must be to a size that is shut.
   rows: 4, soon: 6, near: 0.7,
 });
+// The countries that back him (backing.js, backers.js).
+export const BACKER_DIALS = Object.freeze({
+  // The grip on a country (of 100) from which it backs him if he asks: ministers take his calls there.
+  grip: 40,
+  // For the first that sends its people: how many a month, and how many more in a hundred come to each colony than would by themselves. For the first that
+  // puts its factories to work: how many in a hundred come off the price of what he builds.
+  people: 2000, pull: 25, works: 5,
+  // What each one after it adds, of what the one before it did.
+  less: 0.9,
+});
+// Governors, and what they do by themselves (governed.js, governors.js).
+export const GOVERNOR_DIALS = Object.freeze({
+  // How many in a hundred more a person makes of what they are good at. An AI: how many in a hundred more power it takes, and fewer children there are.
+  good: 15, aiPower: 5, aiFewer: 5,
+  // Pounds a month for a person, by the rank. An AI costs nothing but its power.
+  pay: Object.freeze({ world: 2e4, star: 2e5, sector: 2e6 }),
+  // Loyalty: a month without a wrong brings `well`, up to `most`; people going hungry there takes `hungry`; and so does
+  // each month take `keen` from one who is keen and has held the same post for so many years. `refused`: what a no of his to something they asked takes. What a promotion brings, and where they are unhappy enough to say so.
+  well: 0.5, most: 85, hungry: 2, refused: 4, keen: 0.5, years: 8, raised: 25, unhappy: 25,
+  // How long somebody has to have governed before they can be given a post over that one, in days; and the age at which one who isn't in his circle stops.
+  served: 365, stops: 75,
+  // "Help me": what is small, in hundredths of what he holds. "Automatic": the most any one thing may be.
+  small: 1, big: 10,
+  // Spreading to another land of the same world: how many people there have to be by the first, four times that by the second, nine by the third; how many days between two, how many go, what it costs.
+  each: 50000, apart: 180, go: 500, price: 1.5e8,
+  // How many days before the same thing is asked again after a no. How many months of store a star may have left before a route is opened, and how many of one line it may have.
+  again: 730, soon: 6, routes: 3,
+  // A bright idea: about one in so many months, whoever has it, and how much further it brings what is being researched, in hundredths.
+  ideas: 14, idea: 3,
+});
 export const PEOPLE_DIALS = Object.freeze({
   // How many times more children are born than the 2.5 to 5 in a thousand a month that farms give, and how many times that again on a world wholly green.
   births: 2, green: 4,
@@ -100,4 +165,30 @@ export const PEOPLE_DIALS = Object.freeze({
   aboard: 25, waiting: 12,
   // In a colony without enough food: after how many months people begin to leave, after how many they die, and how many in a hundred go each month where there is none at all.
   leaves: 3, dies: 24, goes: 2,
+});
+
+// --- More research: Earth's five lines, Places, Living together, and the steps that go on for ever (techsMore.js, gains.js, ageless.js) ----------
+export const RESEARCH = Object.freeze({
+  // How many days one of each level takes on Earth, at plain pace with standard money. (Space's lines go by the tree's own.)
+  earthDays: Object.freeze([300, 900, 2200, 5000, 10000, 20000]),
+  // What one of each level costs a year on Earth while it is under way, in pounds.
+  earthCosts: Object.freeze([2.5e5, 1e6, 4e6, 1.5e7, 6e7, 2.5e8]),
+  // What each technology does: 0.1 is a tenth more (or less, for what a thing costs). What each word means is in gains.js.
+  does: Object.freeze({
+    "Gene Reading": { healing: 0.1 }, "Grown Organs": { healing: 0.15 }, "Quick Mending": { recovery: 0.2 }, "No More Ageing": {}, "Stronger Bodies": { training: 0.2, hospitals: 0.25 }, "Perfect Health": { healing: 0.25, lasting: 0.1 },
+    "Better Batteries": { costs: 0.01 }, "Power Roofs": { rent: 0.05 }, "Small Reactors": { power: 0.25 }, "Star in a Bottle": { making: 0.05, costs: 0.02 }, "Power Through the Air": { sunPower: 0.15 }, "Endless Power": { costs: 0.03, power: 0.25 },
+    "Helping Hands": { making: 0.04 }, "Thinking Machines": { learning: 0.04 }, "Robot Builders": { workshop: 0.15 }, "Dark Factories": { making: 0.08 }, "Machines That Learn": { robots: 0.15 }, "Machines That Mend Themselves": { costs: 0.03, parts: 0.1 },
+    "Better Seeds": { food: 0.25 }, "Tower Farms": { growth: 0.02 }, "Green Deserts": { rent: 0.05 }, "Clean Water Everywhere": { hospitals: 0.15, food: 0.15 }, "New Islands": { rent: 0.08 }, "Food From Air": { food: 0.5, colonyKeep: 0.05 },
+    "Strong Glass": { homes: 0.25 }, "Light Steel": { parts: 0.05 }, "Soft Armour": { guardsHold: 0.1, holding: 0.05 }, "Printed Houses": { rent: 0.05, roads: 0.25 }, "Living Metal": { workshop: 0.1, robots: 0.05 }, "Sky Cable": { aloft: 0.05 },
+    "Moon Bricks": { aloft: 0.03 }, "Old Martian Water": { colonyKeep: 0.03 }, "Cloud Ships of Venus": { green: 0.05 }, "The Heart of Mercury": { colonyMoney: 0.03 }, "The Salt of Ceres": { parts: 0.05, making: 0.03 }, "Life Under the Ice": { healing: 0.15 }, "Titan's Seas": { shipKeep: 0.05 }, "Cold Thinking": { learning: 0.05 }, "The Dead Star": { soldiers: 0.05, holding: 0.05 }, "The Middle of Everything": { tree: 0.1 },
+    "Town Charters": { come: 0.05 }, "Shared Money": { trade: 0.05 }, "Open Courts": { colonyKeep: 0.03 }, "Free Harbours": { trade: 0.05 }, "Far Schools": { learning: 0.03 }, "Common Guard": { holding: 0.05 }, "Citizens of Space": { come: 0.1 }, "One Law": { colonyMoney: 0.05 }, "The Great Council": { needed: 0.25 }, "A Thousand Peoples": { galaxy: 0.05 },
+  }),
+  // The steps after a line's last technology. How much longer each takes than the one before it (1.25: a quarter longer).
+  stepLonger: 1.25,
+  // What a step of each line does, how much the first brings, and what all of them together can never pass.
+  steps: Object.freeze({
+    Engines: { does: "trade", first: 0.02, most: 0.4 }, Ships: { does: "shipKeep", first: 0.02, most: 0.3 }, Living: { does: "come", first: 0.02, most: 0.5 }, Worlds: { does: "green", first: 0.02, most: 0.5 }, Industry: { does: "colonyMoney", first: 0.02, most: 0.5 }, Stars: { does: "tree", first: 0.02, most: 0.5 },
+    Places: { does: "learning", first: 0.01, most: 0.15 }, "Living together": { does: "colonyKeep", first: 0.02, most: 0.3 },
+    Medicine: { does: "healing", first: 0.02, most: 0.5 }, Energy: { does: "costs", first: 0.01, most: 0.1 }, Machines: { does: "making", first: 0.02, most: 0.4 }, "Food and land": { does: "rent", first: 0.02, most: 0.3 }, Materials: { does: "workshop", first: 0.02, most: 0.4 },
+  }),
 });

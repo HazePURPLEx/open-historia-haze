@@ -6,6 +6,8 @@
 // mix that gives its own numbers. Those sections are left out here, by their exact headings, and what still holds of them
 // is said in a few lines. His own rules, records and people are never touched. Pure.
 
+import { saidShort } from "./lifeOrderWords.js";
+
 const HEADING = /^\[[A-Z][^\]\n]{2,120}\]\s*$/;
 // A prompt as its sections: what stands before the first heading, then each heading with what is under it.
 const sectionsOf = (text) => {
@@ -36,6 +38,14 @@ const GROUPS = "[Groups]";
 const DIPLOMACY = "[Diplomacy]";
 // i18n-ignore: the model's instructions, never shown.
 const LIFE_CHATS = `${DIPLOMACY}\nWhat was said in his chats binds the story: promises are kept unless an event gives a concrete reason they break, threats raise real tension, and what somebody said they would do they do or visibly drop. Whoever writes to him does it in their own voice, under a title that names what it is about; at most three new chats a time.`;
+// The country game's opening, said for one person, and what a polity is, in what a life needs of it.
+const OPENING = /^We are making an A\.I\.-powered turn-based strategy game,[^\n]*The player runs one polity; YOU simulate the rest of the world\.$/m;
+const POLITY = "[What a Polity Is]";
+// i18n-ignore: the model's instructions, never shown.
+const LIFE_OPENING = "We are making an A.I.-powered game told as a living timeline. The player lives one person's life; YOU simulate everybody else and the rest of the world.";
+const LIFE_POLITY = `${POLITY}\nA polity is a country or another body that acts in the world, and the player, one person, is written as one too. Its name is just its name, with no parentheses or descriptions added.`;
+// Where six capitals lie, for placing units and events by hand: a life's events name their city, and the engine finds it.
+const CITIES = "[City Coordinates]";
 // Ledgers with nothing in them, and rules for wars nobody is fighting.
 const emptyLedger = (section) => {
   const text = section.lines.join("\n");
@@ -83,7 +93,7 @@ const orderPage = (lines) => {
     .map((line) => NOT_HIS_NAMES.reduce((said, names) => said.replace(names, ""), line));
   const shapes = args < 0 ? [] : lines.slice(args).filter((line) => line.trim() && !NOT_HIS_POLITICS.some((start) => line.startsWith(start)))
     .map((line) => (line.startsWith("Dependency order") ? ORDER_OF_WORK : line));
-  return ["[How to Record What His Orders Do]", "For the events that carry out one of his orders, and only where the order does one of these. Each is a list in that event's impacts unless it says otherwise; most orders need none of them. An event that builds or puts up something lasting also has builds: true.", ...levers, LIFE_ORDER_FORMS, ...shapes].join("\n");
+  return ["[How to Record What His Orders Do]", "For the events that carry out one of his orders, and only where the order does one of these. Each is a list in that event's impacts unless it says otherwise; most orders need none of them. An event that builds or puts up something lasting also has builds: true.", ...levers.map(saidShort), LIFE_ORDER_FORMS, ...shapes.map(saidShort)].join("\n");
 };
 
 // The map of it: every country by its exact name, and what each is where the game says so.
@@ -128,7 +138,8 @@ export const lightLifePrompt = (prompt, { orders = false } = {}) => {
       if (!told) { out.push(`${LIFE_WORLD_RULES}\n`); told = true; }
       continue;
     }
-    if (emptyLedger(section) || section.heading === STANDING) continue;
+    if (emptyLedger(section) || section.heading === STANDING || section.heading === CITIES) continue;
+    if (section.heading === POLITY) { out.push(`${LIFE_POLITY}\n`); continue; }
     if (section.heading === LEDGER) {
       const lines = section.lines.filter((line) => !LEDGER_RULES.test(line.trim()));
       if (lines.slice(1).some((line) => line.trim())) out.push(lines.join("\n"));
@@ -138,5 +149,5 @@ export const lightLifePrompt = (prompt, { orders = false } = {}) => {
     if (section.heading.startsWith(MAP)) { out.push(`${namesOnly(section.lines)}\n`); continue; }
     out.push(section.lines.join("\n"));
   }
-  return out.join("\n").replace(RULES_ABOVE, "").replace(/\n{3,}/g, "\n\n");
+  return out.join("\n").replace(OPENING, LIFE_OPENING).replace(RULES_ABOVE, "").replace(/\n{3,}/g, "\n\n");
 };

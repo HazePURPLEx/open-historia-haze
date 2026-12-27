@@ -3,6 +3,7 @@
 //   map     the five levels of the one map, in pictures of the game's own (public/space-age/): press one and it is come down to, or drawn back to
 //   green   Mars from space, as the map draws it: press how far it has got and it turns to that
 //   tree    the space tree itself (Space/treeSpots.js): press one of four and the way to it lights up from the first rocket on, a level at a time
+//   earth   the five lines on Earth: press one of the thirty to read what it gives
 //   fleets  his ships between the Earth and Mars, and how fast they are with each engine: press one and they go at its pace
 //   you     a week of his own up there, day by day: press where, and it is that week
 //   galaxy  the galaxy filling region by region by the game's own rules (Space/galaxy/NoticeGalaxy.jsx): press what they have found and it goes at that pace
@@ -10,7 +11,8 @@
 // With Reduce motion the way, and a level, is there at once. Flat shapes only: nothing is a gradient, nothing purple.
 import React, { useEffect, useMemo, useState } from "react";
 
-import { techNamed, TREE, wayTo } from "../../../../runtime/space/age/tree.js";
+import { EARTH_LINES, FIRST as THE65, techsOf } from "../../../../runtime/space/age/techs.js";
+import { techNamed, wayTo } from "../../../../runtime/space/age/tree.js";
 import { usePlayed } from "../../../Space/usePlayed.js";
 import { VaultDoor } from "../../../Space/VaultCard.jsx";
 import { WorldView } from "../../../Space/world/WorldView.jsx";
@@ -58,7 +60,7 @@ function Tree({ goal, still, high }) {
   return (
     <svg aria-label={`The space tree, and the way to ${goal}`} role="img" style={{ display: "block", width: "100%" }} viewBox={`0 0 ${WIDE} ${high}`}>
       <g transform={`scale(1 ${high / 1000})`}>{ROADS.map(({ from, to, path }) => <path d={path} fill="none" key={`${from}>${to}`} opacity={on(to) ? 1 : 0.55} stroke={on(to) ? AGE_GOLD : AGE_LINE} strokeWidth={on(to) ? 2.4 : 1.3} style={eased} vectorEffect="non-scaling-stroke" />)}</g>
-      {TREE.map(({ name }) => { const { x, y } = SPOTS[name], mine = on(name), last = name === goal && mine; return <rect fill={mine ? AGE_GOLD : AGE_PANEL} height={h} key={name} rx="6" stroke={last ? AGE_INK : mine ? AGE_GOLD : AGE_LINE} strokeWidth={last ? 5 : 1.5} style={eased} width={w} x={x * WIDE - w / 2} y={y * high - h / 2} />; })}
+      {THE65.map(({ name }) => { const { x, y } = SPOTS[name], mine = on(name), last = name === goal && mine; return <rect fill={mine ? AGE_GOLD : AGE_PANEL} height={h} key={name} rx="6" stroke={last ? AGE_INK : mine ? AGE_GOLD : AGE_LINE} strokeWidth={last ? 5 : 1.5} style={eased} width={w} x={x * WIDE - w / 2} y={y * high - h / 2} />; })}
     </svg>
   );
 }
@@ -123,6 +125,23 @@ const GreenPage = ({ narrow }) => {
   );
 };
 
+const EarthPage = ({ narrow }) => {
+  const [name, setName] = useState("No More Ageing"), one = techNamed(name);
+  return (
+    <div>
+      {EARTH_LINES.map((line) => (
+        <section aria-label={line} key={line} style={{ alignItems: "center", display: "grid", gap: "0.4rem", gridTemplateColumns: narrow ? "minmax(0, 1fr)" : "8rem minmax(0, 1fr)", marginBottom: narrow ? "0.8rem" : "0.4rem" }}>
+          <b style={{ color: AGE_GOLD, fontSize: "0.95rem" }}>{line}</b>
+          <div style={{ display: "grid", gap: "0.4rem", gridTemplateColumns: `repeat(${narrow ? 2 : 6}, minmax(0, 1fr))` }}>
+            {techsOf(line).map((each) => <button aria-pressed={name === each.name} key={each.name} onClick={() => setName(each.name)} style={{ background: name === each.name ? AGE_GOLD : AGE_PANEL, border: `1px solid ${name === each.name ? AGE_GOLD : AGE_LINE}`, borderRadius: "8px", color: name === each.name ? AGE_NIGHT : AGE_INK, cursor: "pointer", font: "600 0.86rem/1.25 Figtree, system-ui, sans-serif", minHeight: narrow ? "2.75rem" : "3.1rem", padding: "0.3rem 0.4rem" }} type="button">{each.name}</button>)}
+          </div>
+        </section>
+      ))}
+      <p style={{ color: AGE_PALE, fontSize: "0.98rem", lineHeight: 1.45, margin: "1rem 0 0", minHeight: narrow ? "4.4em" : "2.9em" }}><b style={{ color: AGE_GOLD }}>{one.name}.</b> {one.gives}</p>
+    </div>
+  );
+};
+
 const VaultPage = ({ still, narrow }) => {
   const [open, setOpen] = useState(false);
   return (
@@ -165,7 +184,7 @@ const YouPage = ({ narrow }) => {
   );
 };
 
-const PAGES = { map: MapPage, tree: TreePage, fleets: FleetsPage, green: GreenPage, you: YouPage, galaxy: GalaxyPage, vault: VaultPage };
+const PAGES = { map: MapPage, tree: TreePage, earth: EarthPage, fleets: FleetsPage, green: GreenPage, you: YouPage, galaxy: GalaxyPage, vault: VaultPage };
 export default function SpaceAge({ banner, update }) {
   const still = useStill(), narrow = useNarrow(820), Page = PAGES[banner.scene] || TreePage;
   return (

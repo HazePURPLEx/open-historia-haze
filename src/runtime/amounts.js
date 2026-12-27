@@ -45,3 +45,19 @@ export const sumPer = (value, time) => {
   return said && times ? Math.round((parseAmount(said.sum) * timesAYear(said) * 100) / times) / 100 : parseAmount(value);
 };
 export const yearlySum = (value) => sumPer(value, { every: "year" });
+
+// A mark out of `most`, however it is written: "30", "+30", "about 30"; one out of something else, "60/100" or "8 out of 10", as much of `most`.
+// null for one with no number: what stood is kept.
+export const scoreSaid = (value, most) => {
+  const found = String(value ?? "").match(/(-?\d+(?:\.\d+)?)(?:\s*(?:\/|out of|of)\s*(\d+(?:\.\d+)?)|\s*%)?/i);
+  if (!found) return null;
+  const outOf = Number(found[2]) || (/%$/.test(found[0]) ? 100 : 0);
+  return Math.round(Math.min(most, Math.max(0, outOf ? (Number(found[1]) / outOf) * most : Number(found[1]))));
+};
+
+// The first sum in what is said, with its sign: "+£50k", "10% back", "£3,000 more". { sign, amount }; null for none. (With the spaces taken out first,
+// the "m" of "more" and the "b" of "back" were a million and a billion.)
+export const firstSum = (value) => {
+  const found = String(value ?? "").replace(/[£$€,]/g, "").match(/([+-]?)\s*(\d+(?:\.\d+)?\s*(?:(?:k|thousand|grand|m|mn|mil|million|bn?|billion)\b)?)/i);
+  return found ? { sign: found[1], amount: parseAmount(found[2]) } : null;
+};
