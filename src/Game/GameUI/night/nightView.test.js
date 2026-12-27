@@ -1,5 +1,5 @@
 import assert from "node:assert/strict"; import { test } from "node:test";
-import { cardSaid, fillSaid, fillWhy, nightChanged, partOf, pastHer, voicesOf, wholeNight } from "./nightView.js";
+import { cardSaid, fillSaid, fillShort, fillWhy, moveSaid, nightChanged, partOf, pastHer, voicesOf, wholeNight } from "./nightView.js";
 import { asYou } from "./nightView.js";
 import { nightEnds, nightOf } from "../../../runtime/sceneNight.js"; import { pictureFor, wearIn, wideView } from "../../../runtime/smallScenes.js"; import { SMALL } from "../../../SceneMaker/js/small/index.js";
 const bedroom = { voices: [{ name: "Dick", when: "always" }, { name: "Hers", when: "sex" }] };
@@ -22,6 +22,11 @@ test("the two voices, whichever way round the answer has them", () => {
 });
 test("the fill bar says its number and why there is no risk", () => {
   assert.equal(fillSaid({ at: 25, risk: 17, why: "" }), "25%, pregnancy risk 17%"); assert.equal(fillSaid({ at: 0 }), "Empty"); assert.match(fillSaid({ at: 25, risk: 0, why: "pill" }), /on the pill/); assert.match(fillWhy({ at: 0, why: "condom" }), /condom/);
+  assert.equal(fillShort({ at: 25, risk: 17, why: "" }), "25%, risk 17%"); assert.equal(fillShort({ at: 1, risk: 0, why: "never" }), "1%, no risk"); assert.equal(fillShort({ at: 0, why: "never" }), "Empty");
+});
+test("with several there a move is called by the name of the one it is for, and with one as it always was", () => {
+  assert.equal(moveSaid("Kiss her", "Mara"), "Kiss Mara"); assert.equal(moveSaid("Kiss her"), "Kiss her"); assert.equal(moveSaid("Take her to bed", "Mara"), "Take them to bed");
+  assert.equal(moveSaid("Stop", "Mara", "Stop here"), "Stop here"); assert.equal(moveSaid("I kiss her", "Mara"), "I kiss her");
 });
 test("what tonight changed: the same numbers as the screen showed, and nothing made up where nothing happened", () => {
   const played = scene(beat("Missionary", { how: { position: "Missionary" } }), beat("Finish: Inside her", { came: ["Him"], how: { position: "Missionary", where: "inside" } })), night = nightOf(world, played), rows = Object.fromEntries(nightChanged(night, nightEnds(world, played), { before: world }));
@@ -45,4 +50,5 @@ test("the ending has the words and the counts of the card, and none of the lines
 test("the game's own lines on her side say you for him", () => {
   assert.equal(asYou("Mara asks him to slow down, and he does, because he's shown her what he can do."), "Mara asks you to slow down, and you do, because you've shown her what you can do.");
   assert.equal(asYou("Mara washes his back, and shows the others there."), "Mara washes your back, and shows the others there.");
+  assert.equal(asYou("Mara makes the first move, before he can, because they know each other now."), "Mara makes the first move, before you can, because you know each other now.");
 });

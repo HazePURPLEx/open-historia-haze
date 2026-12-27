@@ -360,6 +360,11 @@ export const applyCircleOps = (circle, ops, { date = "", skip = false, room = 0,
     if (!found && robot?.(fields.name)) continue;
     if (op === "remove") {
       if (skip || !found) continue;
+      // (Somebody under 18 is taken off by his own hand alone: off and on again, their age was whatever the next line said. B-518.)
+      if (underAge(found, date)) {
+        notes.push(`${found.name}: under 18, so their card is taken off by you, on their page`);
+        continue;
+      }
       c = withoutPerson(c, found.id);
       notes.push(`${found.name} removed`);
       continue;
