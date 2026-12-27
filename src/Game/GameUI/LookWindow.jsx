@@ -1,7 +1,7 @@
 /*! Open Historia — the scene maker, for how one person looks © 2026 Nicholas Krol, AGPL-3.0-or-later (see LICENSE). */
 // Fetched when it is pressed (editLook.jsx), and not before: it brings the maker's own words with it.
 import React from "react";
-import { himAsSaid } from "../../runtime/figureMatch.js";
+import { looksHere } from "../../runtime/figureMatch.js";
 import { firstLook } from "../../runtime/firstLook.js";
 import { aloneIn } from "../../runtime/lookAlone.js";
 import { madeLists } from "../../runtime/makerKeep.js";
@@ -33,10 +33,10 @@ export default function LookWindow({ real = null, ...rest }) { return real ? <Po
 function LooksWindow({ name, who, you, made, world, date, born = "", origin = "", sheet = null, onClose }) {
   const here = React.useMemo(() => {
     const cards = world?.circle?.people || [], carded = !born || cards.some((card) => String(card?.name || "").trim().toLowerCase() === name.trim().toLowerCase());
-    const ageOf = agesIn(carded ? world : { ...world, circle: { ...world.circle, people: [...cards, { name, born, origin }] } }, date), one = hereNow({ made, you: who === "him" ? name : "", names: who === "him" ? [] : [name], ageOf });
+    const ageOf = agesIn(carded ? world : { ...world, circle: { ...world.circle, people: [...cards, { name, born, origin }] } }, date), one = hereNow({ made, you: who === "him" ? name : "", names: who === "him" ? [] : [name], ageOf: sheet ? looksHere({ ...world, character: sheet }, name, date) : ageOf });
     // A man nobody has made yet looks as his name gives him, as a woman does (people/newcomer.js), and not like the man of the ready scenes.
-    // (Himself as "Body and looks" says, and his name gives only the rest.)
-    if (who === "him" && !Object.keys(one.him.look).length && !Object.keys(one.him.shape).length) Object.assign(one.him, sheet ? himAsSaid(sheet, name, date) : newcomer("him", name, { age: ageOf(name), from: ageOf.from(name) }));
+    // (Himself as "Body and looks" says, in what he has on, and his name gives only the rest: figureMatch.js looksHere.)
+    if (who === "him" && !Object.keys(one.him.look).length && !Object.keys(one.him.shape).length) Object.assign(one.him, newcomer("him", name, { age: ageOf(name), from: ageOf.from(name) }));
     // (With what he chose on his card, where he has saved no look for him. Hers is on her already: sceneMoves.js looksOf.)
     if (who === "him" && !sheet && !madeFor(made, name, "him")) Object.assign(one.him, firstLook({ shape: one.him.shape, look: one.him.look }, ageOf.figure(name), "him"));
     return aloneIn(one, who);
