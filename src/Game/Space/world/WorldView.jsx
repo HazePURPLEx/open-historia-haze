@@ -55,7 +55,7 @@ export function WorldView({ place = "mars", bars, towns = [], sea = "", mirrors 
   useEffect(() => { told.current = onReady; });
   useEffect(() => { latest.current = { bars, towns, sea, mirrors, comets }; asked.current?.(); }, [bars, towns, sea, mirrors, comets]);
   useEffect(() => {
-    let gone = false, globe = null, maps = null, raf = 0, last = 0, changed = true, held = false, calm = 0, scale = 3, times = [], t = 0, skin = null, seaAt = null; const look = { ...START }, still = reduceMotionEnabled, canvas = ball.current, own = over.current, g = own.getContext("2d");
+    let gone = false, globe = null, maps = null, raf = 0, last = 0, changed = true, held = false, calm = 0, scale = 3, times = [], t = 0, skin = null, seaAt = null; const look = { ...START }, still = () => reduceMotionEnabled(), canvas = ball.current, own = over.current, g = own.getContext("2d");
     // (A small one is drawn at twice its size, or its shores would crawl.)
     const size = () => { const { width, height } = box.current.getBoundingClientRect(), dpr = Math.min(2, window.devicePixelRatio || 1), fine = globe ? Math.min(Math.min(width, height) < 560 ? 2 : dpr, SCALES[scale]) : 1; for (const [one, k] of [[canvas, fine], [own, dpr]]) { const w = Math.max(1, Math.round(width * k)), h = Math.max(1, Math.round(height * k)); if (one.width !== w || one.height !== h) { one.width = w; one.height = h; } } changed = true; ask(); };
     const draw = () => {
@@ -67,10 +67,10 @@ export function WorldView({ place = "mars", bars, towns = [], sea = "", mirrors 
         g2.clearRect(0, 0, W, H); g2.drawImage(part, W / 2 - (made.size * R) / r / 2, H / 2 - (made.size * R) / r / 2, (made.size * R) / r, (made.size * R) / r);
       }
       const k = own.width / W, ratio = own.width / box.current.clientWidth, big = R * k; g.setTransform(1, 0, 0, 1, 0, 0); g.clearRect(0, 0, own.width, own.height); g.translate(own.width / 2, own.height / 2);
-      if (now.mirrors) drawMirrors(g, big, t, ratio); if (now.comets && !still) drawComet(g, big, t, ratio); drawNames(g, big, { lon: look.lon, tilt: globe ? look.tilt : 0.175 }, { towns: now.towns, sea: now.bars.water > 0.2 ? now.sea : "", seaAt }, ratio);
+      if (now.mirrors) drawMirrors(g, big, t, ratio); if (now.comets && !still()) drawComet(g, big, t, ratio); drawNames(g, big, { lon: look.lon, tilt: globe ? look.tilt : 0.175 }, { towns: now.towns, sea: now.bars.water > 0.2 ? now.sea : "", seaAt }, ratio);
     };
     const step = (now) => {
-      raf = 0; if (gone || !maps) return; const ms = last ? now - last : 0, moving = !still && !held && globe; last = now;
+      raf = 0; if (gone || !maps) return; const ms = last ? now - last : 0, moving = !still() && !held && globe; last = now;
       if (moving) { t += Math.min(0.1, ms / 1000); look.lon -= SPIN * Math.min(0.1, ms / 1000); }
       // (As fine as the computer can keep smooth: a step down when it is slow, up again after a good while of quick ones.)
       if (globe && ms > 0 && ms < 1500 && moving) { times.push(ms); if (times.length >= 12) { const mid = times.sort((a, b) => a - b)[6]; times = []; if (mid > SLOW_MS && scale > 0) { scale = Math.max(0, scale - (mid > 90 ? 3 : 1)); calm = -1e9; size(); } else if (mid < 18 && (calm += 1) > 6 && scale < SCALES.length - 1 && mid > QUICK_MS - 9) { scale += 1; calm = 0; size(); } } }
