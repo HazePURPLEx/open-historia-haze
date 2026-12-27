@@ -75,6 +75,8 @@ export const dayOf = (world, player, name, when) => {
 };
 // What one costs a month while it is under way.
 export const costOf = (world, name, funding = treeOf(world).funding) => { const tech = techNamed(name); return tech ? (COSTS[tech.level - 1] * (FUNDING[funding] || FUNDING.standard).cost) / 12 : 0; };
+// And for so many days of it.
+export const costFor = (world, name, days) => (costOf(world, name) * 12 * days) / 365;
 
 // --- What is taken up ----------------------------------------------------------------------------------------------------------------------------
 // Each line that stands idle goes on: with what the goal needs first, then with what he had put aside, then, where he wants every line busy, with
@@ -136,8 +138,10 @@ export const withFound = (world, names, date) => {
 
 // --- A skip's days (settle.js) ------------------------------------------------------------------------------------------------------------------------
 const FAR_AHEAD = 40000;
-// Why nothing goes on, where that is for want of money: { since, day: what a day of it costs, has: what he holds }, or null.
-export const standsStill = (world, player) => { const { unpaid } = ageOf(world), tree = treeOf(world), month = active(tree).reduce((sum, one) => sum + costOf(world, one.name, tree.funding), 0); return unpaid && month ? { since: unpaid, day: (month * 12) / 365, has: Math.max(0, fortuneOf(world, player) || 0) } : null; };
+// What a day of all that is under way costs, and what he holds (null where the game keeps no fortune of his).
+export const purseOf = (world, player) => { const tree = treeOf(world), has = fortuneOf(world, player); return { day: (active(tree).reduce((sum, one) => sum + costOf(world, one.name, tree.funding), 0) * 12) / 365, has: Number.isFinite(has) && has !== null ? Math.max(0, has) : null }; };
+// Why nothing goes on, where that is for want of money: { day, has }, or null.
+export const standsStill = (world, player) => { const { day, has } = purseOf(world, player); return day && (ageOf(world).unpaid || (has !== null && has < day)) ? { day, has: has || 0 } : null; };
 const active = (tree) => (tree.funding === "paused" ? [] : tree.going.filter((one) => !one.rests));
 // What each has done by a day, from what it had on the last day worked out: for the days that were paid for (settle.js).
 const moved = (world, player, from, day, paid = Math.max(0, diffGameDays(from, day) || 0), known = null) => {

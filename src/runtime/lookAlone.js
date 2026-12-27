@@ -2,7 +2,9 @@
 // From somebody's page in People, and from his own on You (GameUI/editLook.jsx): the maker with nobody but them in it, to change how they look.
 // Asked before it can be pressed, by the scene's own check (sceneGate.js): a grown-up by their records, and nothing else (his word, 2026-12-25). The maker holds a man and a woman; the seat that isn't theirs is empty (`away`).
 import { ageOn } from "./ages.js";
+import { findPerson } from "./circle.js";
 import { realPolitician } from "./inPower/index.js";
+import { peopleOfHisLife } from "./phoneTexts.js";
 import { sceneGate } from "./sceneGate.js";
 import { supplierNamed } from "./turf/supplierList.js";
 
@@ -25,6 +27,17 @@ export const canEditLook = (world, name, date, { born = "" } = {}) => {
   return { shown, ready: ok, why: ok ? "" : ADULT_ONLY };
 };
 export const canEditOwnLook = (born, date) => { const age = ownAge(born, date); return { shown: age === null || age >= 18, ready: age !== null && age >= 18, why: age === null ? OWN_AGE_FIRST : "" }; };
+
+// Why somebody may be in no scene at all, however it is begun, "" where nothing says so: the scene's own check (sceneGate.js). Somebody of his life whose
+// age isn't known waits for it, as on their page; a name that is nobody of his game is only a figure. (His own age is asked for first, by whatever opens the
+// maker. `ageOnly`: only how they look is being made, which his family may have too. `checked`: those whoever opened it has asked the age of already.)
+export const notInScenes = (world, name, date, { ageOnly = false, checked = [] } = {}) => {
+  if (!fold(name) || fold(name) === fold(world?.character?.name)) return "";
+  const his = ownAge(world?.character?.born, date), gate = sceneGate(his === null ? { ...world, character: { ...world?.character, born: "1900-01-01" } } : world, [name], { date, ageOnly });
+  if (gate.ok) return ""; if (!gate.needsAge.length) return gate.problem;
+  const theirs = findPerson(world?.circle, name, { loose: false }) || peopleOfHisLife(world).some((one) => fold(one.name) === fold(name));
+  return theirs && !list(checked).some((one) => fold(one) === fold(name)) ? ADULT_ONLY : "";
+};
 
 const madeOf = (one) => { try { return typeof one?.what === "string" ? JSON.parse(one.what) : one?.what || null; } catch { return null; } };
 const savedAs = (made, name) => list(made).map(madeOf).find((what) => (what?.who === "her" || what?.who === "him") && fold(what.npc) && fold(what.npc) === fold(name));
