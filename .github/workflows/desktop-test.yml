@@ -63,6 +63,18 @@ jobs:
       - name: Build the game
         run: npm run build
 
+      # ONCE
+      - name: An earlier build to update from
+        env:
+          CSC_IDENTITY_AUTO_DISCOVERY: false
+        run: |
+          cp package.json package.kept; cp electron/build-id.json build-id.kept
+          echo '{"build":"1"}' > electron/build-id.json
+          sed -i 's/"version": "[^"]*"/"version": "0.0.1"/' package.json
+          node scripts/package-desktop.mjs --win --config electron-builder.test.yml --publish never
+          mv release/Open-Historia-Fate-Test-Setup.exe earlier.exe; rm -rf release
+          mv package.kept package.json; mv build-id.kept electron/build-id.json
+
       - name: Build the installer
         run: node scripts/package-desktop.mjs --win --config electron-builder.test.yml --publish never
         env:
@@ -82,10 +94,10 @@ jobs:
 
       # ONCE
       - name: Show the picture
-        run: echo "PICTURE $(base64 -w0 check/opened.png)" ; grep -v '"level":"debug"' check/app.log | head -40
-      - name: Keep the earlier installer
-        continue-on-error: true
-        run: curl -fsSL -o earlier.exe "https://github.com/$GITHUB_REPOSITORY/releases/download/$TAG/Open-Historia-Fate-Test-Setup.exe" || rm -f earlier.exe
+        run: |
+          echo "PICTURE $(base64 -w0 check/opened.png)"
+          grep -v '"level":"debug"' check/app.log | head -40
+
       # What an installed app fetches: only the chunks that changed (scripts/build-update-chunks.mjs). Without them (the
       # chunk release can be full for some hours after many builds) an installed app takes the whole installer instead.
       - name: Publish the update
@@ -105,13 +117,20 @@ jobs:
             --notes "The test version, for Windows. It installs beside Open Historia Fate with its own saves, reads that app's scenarios without changing them, and updates itself. Not the normal game: that is Open Historia Fate for Desktop."
           B="https://github.com/$GITHUB_REPOSITORY/releases/download/$TAG"
           printf '{\n  "build": "%s",\n  "notes": "A newer test version is ready.",\n  "windows": "%s/Open-Historia-Fate-Test-Setup.exe"\n}\n' "$GITHUB_RUN_ID" "$B" > latest.json
-          # The installer first, then the files that announce it.
-          gh release upload "$TAG" release/Open-Historia-Fate-Test-Setup.exe --clobber
+          # The installer first, then the files that announce it. It goes up under another name and takes the old one's
+          # place once it is all there: replaced outright, there is nothing to download for as long as the upload takes,
+          # and one upload has hung for many minutes.
+          setup=Open-Historia-Fate-Test-Setup.exe
+          cp "release/$setup" next-setup.exe
+          for try in 1 2 3; do timeout 300 gh release upload "$TAG" next-setup.exe --clobber && break; [ "$try" != 3 ]; done
+          id="$(gh api "repos/$GITHUB_REPOSITORY/releases/tags/$TAG" --jq '.assets[] | select(.name == "next-setup.exe" and .state == "uploaded") | .id')"
+          gh release delete-asset "$TAG" "$setup" --yes || true
+          gh api -X PATCH "repos/$GITHUB_REPOSITORY/releases/assets/$id" -f name="$setup" --silent
           gh release upload "$TAG" release/latest.yml latest.json --clobber
 
       # ONCE
       - name: Update from the earlier build
-        run: if [ -f earlier.exe ]; then node scripts/once-check-update.mjs earlier.exe; else echo "no earlier build"; fi
+        run: node scripts/once-check-update.mjs earlier.exe
 
       # A release holds 1,000 files; nothing uploaded in the last six hours is removed.
       - name: Remove the update chunks no build names any more

@@ -39,7 +39,7 @@ test("the app, its installer and its workflow name one release, and it is not th
   assert.match(workflow, new RegExp(`^  TAG: ${tag}$`, "m"));
   assert.doesNotMatch(workflow, /TAG: .*stable|--tag desktop-stable|- release$/m);
   assert.ok(workflow.includes(value("artifactName").replace("${ext}", "exe")), "latest.json names the installer that is built");
-  const order = ["check-test-client.mjs", "publish-update-chunks.mjs --dir", "Open-Historia-Fate-Test-Setup.exe --clobber", "release/latest.yml latest.json --clobber"].map((text) => workflow.indexOf(text));
+  const order = ["check-test-client.mjs", "publish-update-chunks.mjs --dir", "-f name=\"$setup\"", "release/latest.yml latest.json --clobber"].map((text) => workflow.indexOf(text));
   assert.ok(order.every((at, index) => at > 0 && (!index || at > order[index - 1])), "tried first, then the files, then the word that they are there");
 });
 
