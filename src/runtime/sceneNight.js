@@ -202,9 +202,11 @@ const isPress = (beat) => beat.turn?.sexual !== false && !isShower(beat) && (!is
 // The position a beat was in: as he set it, else the first of the Bedroom's that the answer says was done.
 const positionIn = (beat, night) => night.positions.get(fold(beat.how?.position))?.name || list(beat.acts).map((act) => night.positions.get(fold(act))?.name).find(Boolean) || "";
 const isSex = (night, position) => { const practice = night.positions.get(fold(position)); return Boolean(practice) && (practice.label || "") === night.sexLabel; };
-// Where he finished: as he chose, else the finish the answer names, else in her where the position is one of sex.
-const whereIn = (beat, night, position) => beat.how?.where || list(beat.acts).map((act) => night.bedroom.practices.find((practice) => practice.finish && same(practice.name, act))).filter(Boolean).map(whereOf)[0]
-  || (isSex(night, position) ? "inside" : "elsewhere");
+// Where he finished: as he chose, else the finish the answer names, "" where neither says. Never a guess (B-517: one typed "on her stomach" was counted as inside).
+const saidWhere = (beat, night) => beat.how?.where || list(beat.acts).map((act) => night.bedroom.practices.find((practice) => practice.finish && same(practice.name, act))).filter(Boolean).map(whereOf)[0] || "";
+// The same, for a beat from before he was asked, and for the rest of a night the game plays out itself (restOfNight.js): in her where the position is one of sex.
+const whereIn = (beat, night, position) => saidWhere(beat, night) || (beat.how?.ask ? UNSAID : isSex(night, position) ? "inside" : "elsewhere");
+export const UNSAID = "unsaid";
 const usedIn = (beat, before) => { const said = beat.how?.protection || clean(beat.asked).match(/\((?:[^()]*; )?protection: (used|none)\)$/)?.[1]; return said ? said === "used" : before; };
 
 // Each thing that made a bar climb faster or slower, as [times, why]; the product, and the words for those that count.
@@ -369,7 +371,7 @@ const lineOf = (last, s, night) => {
   if (!isHer) parts.push(`${many ? who : "Her"} +${Math.max(0, last.her)}${last.why.her[0] ? `, ${last.why.her[0]}` : ""}.`);
   if (others.length) parts.push(`${and(others)} finish${others.length > 1 ? "" : "es"} too.`);
   if (finish) parts.push(finish.empty ? "He finishes, but he's empty, so nothing is added." : finish.safe ? "He finishes in a condom, so her bar stays as it was."
-    : finish.where === "inside" ? `He finishes: her fill bar +${finish.added}.` : finish.where === "anal" ? `He finishes: anal +${finish.added}, no risk of a child.` : finish.where === "swallowed" ? `He finishes: swallowed +${finish.added}, no risk of a child.` : "He finishes elsewhere.");
+    : finish.where === UNSAID ? "He finishes." : finish.where === "inside" ? `He finishes: her fill bar +${finish.added}.` : finish.where === "anal" ? `He finishes: anal +${finish.added}, no risk of a child.` : finish.where === "swallowed" ? `He finishes: swallowed +${finish.added}, no risk of a child.` : "He finishes elsewhere.");
   else if (last.why.him[0]?.startsWith("he")) parts.push(`${last.why.him[0].charAt(0).toUpperCase()}${last.why.him[0].slice(1)}.`);
   else parts.push(`Him +${Math.max(0, last.him)}.`);
   return parts.join(" ");
@@ -489,7 +491,8 @@ export const nightAhead = (world, scene, { asked = "", how = null, date = "", tu
 
 // The answer's beat (scene.js beatFromAnswer) held to it: the bars as the game has them, `how` kept on it, whoever was told
 // they finish in `came`, and where he finished settled once and for all. A beat without contact leaves every bar alone.
-export const withNight = (beat, ahead, { world, scene, how = null, date = "" } = {}) => {
+// `settled`: nobody is there to ask (restOfNight.js), so where he finished is as it would be; else, where nothing says it, the beat asks (`how.ask`).
+export const withNight = (beat, ahead, { world, scene, how = null, date = "", settled = false } = {}) => {
   const night = nightFor(world, scene, date);
   if (!night || !beat) return beat;
   const was = played(night), full = howOf({ ...(ahead?.how || howFor(night, was, beat.asked, null)), ...howOf(how) }) || {};
@@ -506,7 +509,8 @@ export const withNight = (beat, ahead, { world, scene, how = null, date = "" } =
   const told = list(ahead?.women).filter((woman) => woman.peak && !apart.has(fold(woman.name))).map((woman) => woman.name);
   const came = [...new Set([...(ahead?.him?.peak ? [HIM] : []), ...list(beat.came), ...told])], done = { ...full };
   if (came.includes(HIM)) delete done.held; else delete done.where;
-  const s = stepOn(was, { ...beat, came, how: howOf(done) }, night), where = s.last.finish?.where || "", asked = positionIn({ ...beat, how: full }, night);
+  if (came.includes(HIM) && !settled && night.bedroom.practices.some((practice) => practice.finish) && !saidWhere({ ...beat, how: done }, night)) done.ask = true; else delete done.ask;
+  const s = stepOn(was, { ...beat, came, how: howOf(done) }, night), ended = s.last.finish?.where || "", where = ended === UNSAID ? "" : ended, asked = positionIn({ ...beat, how: full }, night);
   // (What none of them went along with is not one of the beat's acts either.)
   const not = (act) => (asked && !same(asked, s.position) && same(act, asked)) || (full.where && where && where !== full.where && night.bedroom.practices.some((practice) => practice.finish && same(practice.name, act) && whereOf(practice) === full.where));
   return { ...beat, came, ...(Array.isArray(beat.acts) ? { acts: beat.acts.filter((act) => !not(act)) } : {}), how: howOf({ ...done, closeness: s.closeness, pace: s.pace, position: s.position, whom: s.whom, where }), him: came.includes(HIM) ? 100 : whole(s.him.at), women: bars(s, came), depth: isSex(night, s.position) ? CLOSENESS_AT[s.closeness] : 0 };

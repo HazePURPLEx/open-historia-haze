@@ -34,13 +34,14 @@ import { sceneGate } from "./sceneGate.js";
 import { CITIES, areaById, areaNamed } from "./turf/areas.js";
 import { normalizeMirrors } from "./mirrorsRecords.js";
 import { countryNow } from "./countryNow.js";
-import { barValue } from "./yourStats.js";
+import { barValue, hasYourStats } from "./yourStats.js";
+import { formBonus } from "./lust.js";
 
 // --- Every figure of it (the planner's own: a change is one line) --------------------------------------------------------------------------
 // How it went, in the one word she gives with her reply, and what it adds.
 export const WARMER = Object.freeze({ colder: 0, same: 3, warmer: 10, "much warmer": 20 });
 export const CLOSE_AT = 20, TEMPTED_AT = 60;
-// Charm makes up to half as much again.
+// Charm makes up to half as much again, and a night as the Architect more for a week (lust.js).
 const CHARM_ADDS = 0.5;
 // A second woman at the same door in the same place makes it half as strong again.
 export const SECOND_ADDS = 0.5;
@@ -215,7 +216,7 @@ export const warmed = (world, who, word, { date = "" } = {}) => {
   if (!her || !Object.hasOwn(WARMER, key) || her.step >= HIS) return { world, problem: "", gained: 0, step: her?.step || 0 };
   const gate = webGate(world, her.name, { date });
   if (!gate.ok) return { world, problem: gate.problem, gained: 0, step: her.step };
-  const today = her.today?.date === day(date) ? her.today.gained : 0, worth = WARMER[key] * (1 + (CHARM_ADDS * barValue(world, "charm")) / 100), gained = Math.max(0, Math.round((worth - today) * 10) / 10);
+  const today = her.today?.date === day(date) ? her.today.gained : 0, worth = WARMER[key] * (1 + (CHARM_ADDS * barValue(world, "charm")) / 100) * (hasYourStats(world) ? 1 + formBonus(world, "architect", day(date)) : 1), gained = Math.max(0, Math.round((worth - today) * 10) / 10);
   if (!gained) return { world, problem: "", gained: 0, step: her.step };
   const next = withWoman(world, her.id, { warmth: her.warmth + gained, ...(day(date) ? { today: { date, gained: today + gained } } : {}) });
   return { world: next, problem: "", gained, step: womanOf(next, her.id).step };

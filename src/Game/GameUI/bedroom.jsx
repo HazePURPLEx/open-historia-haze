@@ -5,7 +5,7 @@
 
 import React, { useEffect, useState } from "react";
 import { BEDROOM_MOST, bandRule, bandsOf, bedroomCardClash, favoursOf, summaryLabelsOf, whereOf, withBedroomBands, withBedroomBar, withBedroomInches, withBedroomCard, withBedroomLabels, withBedroomText, withoutBedroomCard } from "../../runtime/bedroom.js";
-import { bedroomSummary, knownWomen, withBand, withHouseholdSettings, withSceneTrait } from "../../runtime/household.js";
+import { knownWomen, stageOf, withBand, withHouseholdSettings, withSceneTrait } from "../../runtime/household.js";
 import { EXPERIENCE, SIZE_TASTE, easeOf } from "../../runtime/sceneEase.js";
 import { sceneGate } from "../../runtime/sceneGate.js";
 import { action, card, field, pill, soft } from "./window/kit.js";
@@ -139,18 +139,6 @@ const Cards = ({ label, help, collection, fields, cards, most, locked, busy, wri
     </>
   );
 };
-
-// The summary at the top: nights, partners, his stage and what is done most, all counted by the game from the log.
-const tile = { background: "rgba(255,255,255,0.04)", border: "1px solid rgba(255,255,255,0.08)", borderRadius: "10px", minWidth: 0, padding: "0.5rem 0.6rem" };
-const tileLabel = { ...soft, fontSize: "0.78rem", fontWeight: 700, letterSpacing: "0.06em", textTransform: "uppercase" };
-const Summary = ({ summary }) => (
-  <div style={{ display: "grid", gap: "0.4rem", gridTemplateColumns: "repeat(auto-fit, minmax(7rem, 1fr))", margin: "0.2rem 0 0.4rem" }}>
-    <div style={tile}><div style={tileLabel}>Nights</div><div data-no-translate style={{ fontSize: "1.25rem", fontWeight: 800 }}>{summary.nights}</div></div>
-    <div style={tile}><div style={tileLabel}>Partners</div><div data-no-translate style={{ color: "#fb7185", fontSize: "1.25rem", fontWeight: 800 }}>{summary.partners}</div></div>
-    <div style={tile}><div style={tileLabel}>Stage</div><div data-no-translate style={{ color: "#fbbf24", fontSize: "0.95rem", fontWeight: 800, marginTop: "0.25rem", overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" }}>{summary.stage.tier || "—"}</div></div>
-    <div style={tile}><div style={tileLabel}>Most often</div><div data-no-translate style={{ fontSize: "1rem", fontWeight: 700, marginTop: "0.3rem", overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" }}>{summary.mostOften ? `${summary.mostOften.name} · ${summary.mostOften.count}` : "—"}</div></div>
-  </div>
-);
 
 // His stamina stage (household.js stageOf): where the count stands on the scenario's stages, and an editor for them.
 const STAGES_HELP = "Each stage and the count it starts at, and how many times he can finish in a night at it after an x, e.g. Virgin Phase 0 x3, Awakening 5 x4, Mastery 20 x6, Apex 60 (Awakening once 5 are done; no x, no limit). The scene screen ends the night when he reaches it.";
@@ -352,12 +340,10 @@ const SummaryLabels = ({ labels, locked, busy, write }) => {
 
 export const BedroomTab = ({ household, circle = null, date = "", locked, busy, write }) => {
   const b = household.bedroom;
-  const summary = bedroomSummary(household);
   return (
     <>
       <div style={{ ...soft, marginBottom: "0.3rem" }}>Your own rules for sex.</div>
-      <Summary summary={summary} />
-      <Stages household={household} stage={summary.stage} locked={locked} busy={busy} write={write} />
+      <Stages household={household} stage={stageOf(household)} locked={locked} busy={busy} write={write} />
       <TextPart label="His body" help="His body as it matters in bed. The Advisor always has it, and so do the women's own chats. His look for everyone else stays on the You screen, under Body and looks." part="body" value={b.body} most={BEDROOM_MOST.body} locked={locked} busy={busy} write={write} />
       <label style={{ ...soft, alignItems: "center", display: "flex", flexWrap: "wrap", gap: "0.5rem", marginBottom: "0.7rem" }}>
         <span>How long he is, in inches, for the scene screen to show how much she takes</span>

@@ -40,7 +40,7 @@ export const withRestPlayed = (world, raw, { date = "" } = {}) => {
   // (Nobody pressed it: what he does is what was going on. Protection is as the scene has it.)
   const more = (from, who, where = "") => withNight({
     asked: "", text: "…", him: null, women: last.women, choices: [], acts: [], came: who, turn: { kind: "move", response: "welcomes", sexual: true, reason: "", action: "", beat: from.beats.length },
-  }, null, { world, scene: from, date, how: { closeness: from.closeness, position: from.position, whom, ...(where ? { where } : {}), ...(from.protection === "used" ? { protection: "used" } : {}) } });
+  }, null, { world, scene: from, date, settled: true, how: { closeness: from.closeness, position: from.position, whom, ...(where ? { where } : {}), ...(from.protection === "used" ? { protection: "used" } : {}) } });
   const add = (from, beat) => withSceneBeat(from, withActsPlayed(beat, world?.household));
   const before = theirs.length ? add(scene, more(scene, theirs)) : scene;
   // Where he has finished with her tonight already, else as it would be anywhere: inside her where the position is one of sex.

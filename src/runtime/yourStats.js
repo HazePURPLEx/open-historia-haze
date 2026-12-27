@@ -23,6 +23,7 @@ import { normalizeMirrors } from "./mirrorsRecords.js";
 import { diffGameDays, isGameDate } from "./gameDates.js";
 import { withPowerEffects } from "./powerEffects.js";
 import { techAtWork, withTechOnStat } from "./techAtWork.js";
+import { formBonus, formBonusOver } from "./lust.js";
 
 const isRecord = (value) => Boolean(value) && typeof value === "object" && !Array.isArray(value);
 const list = (value) => (Array.isArray(value) ? value : []);
@@ -140,8 +141,16 @@ const atWork = (key, value) => ({
   ...Object.fromEntries(Object.entries(FROM_TO[key] || {}).map(([what, [low, high]]) => [what, fine(low + ((high - low) * Math.min(MOST, Math.max(0, value))) / MOST)])),
   ...(levelOf(value) === LEVELS.length ? LEVEL_FIVE[key] : {}),
 });
-// Everything his bars come to today. `date`: for his form, which eases by the day.
+// Everything his bars come to today. `date`: for his form, which eases by the day, and for the week after a night of his (lust.js): as the Warlord his soldiers
+// count for more. (His dealers' part is by the day, in turf/trade.js; the Architect's is in theWeb.js, the Paragon's in lustGain below.)
 export const statsAtWork = (world, { date = "" } = {}) => {
+  const now = barsAtWork(world, date), more = now.on && date ? formBonus(world, "warlord", date) : 0;
+  return more ? { ...now, soldiers: fine(now.soldiers * (1 + more)) } : now;
+};
+// What he gains of Fame or Trust, more in the week after a night as the Paragon: on a day, or over a period (`from`), where it isn't said which day of it.
+const PARAGON_GAINS = new Set(["publicProfile", "reputation"]);
+export const lustGain = (world, key, amount, { date = "", from = "" } = {}) => (amount > 0 && PARAGON_GAINS.has(key) && hasYourStats(world) ? two(amount * (1 + (from ? formBonusOver(world, "paragon", from, date) : formBonus(world, "paragon", date)))) : amount);
+const barsAtWork = (world, date) => {
   if (!hasYourStats(world)) return AS_BEFORE;
   const has = new Set(list(world.person.stats).map((stat) => stat?.key));
   const he = KEYS.filter((key) => has.has(key) && (key !== POWER_CONTROL.key || hasPowers(world))).reduce((all, key) => ({ ...all, ...atWork(key, barValue(world, key)) }), { ...AS_BEFORE, on: true, building: fine(1 + (FORM_BUILDS * formOf(world, date)) / MOST) });
@@ -212,7 +221,7 @@ export const counted = (world, { what = "", size = "medium", stat = "", by = 0, 
   for (const [key, amount] of Object.entries(builds)) {
     const points = Number(Array.isArray(amount) ? amount[Math.max(0, SIZES.indexOf(size))] : amount), row = list(next.person.stats).find((one) => one?.key === key);
     if (!row || !KEYS.includes(key) || !(points > 0) || (key === POWER_CONTROL.key && !hasPowers(next))) continue;
-    const done = moved(next, key, two(withTechOnStat(next, row, withPowerEffects(next.character, row, points, { stronger: statsAtWork(next).powers })) * building * (back.includes(key) && !herself ? HERS_BUILDS : 1)), { date, why });
+    const done = moved(next, key, lustGain(world, key, two(withTechOnStat(next, row, withPowerEffects(next.character, row, points, { stronger: statsAtWork(next).powers })) * building * (back.includes(key) && !herself ? HERS_BUILDS : 1)), { date }), { date, why });
     next = done.world;
     rows.push({ stat: key, before: done.before, after: done.after, ...(levelOf(done.after) > levelOf(done.before) ? { level: levelOf(done.after) } : {}) });
   }

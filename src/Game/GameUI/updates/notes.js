@@ -53,6 +53,22 @@ import { RELEASES } from "./notesReleases.js";
 // The updates since the notice existed, newest first (new ones at the top); with the past (notesPast.js) they
 // make UPDATES, newest first by date.
 const NEW_UPDATES = [
+  // runtime/lust.js, nightCounts.js, GameUI/people/LustTab.jsx (docs/integration/lust/).
+  {
+    id: "2026-12-lust",
+    kind: "minor",
+    date: "2026-12-27",
+    banners: [{
+      title: "Lust",
+      items: [
+        "The log in People is now Lust: everyone you've been with, her name larger and redder the more she wants you.",
+        "Every night she has with you makes her want you more. Press her name for her numbers, and to start a scene.",
+        "Play a scene as the Warlord, the Architect or the Paragon and it helps you for a week, by up to 20% for each woman: armies and streets, winning people over, or fame and trust.",
+        "When a scene ends you see what was counted, and can put it right before it's filed. If the game can't tell where you finished, it asks you.",
+        "The full table, the agreed nights, your lovers and your black card are folded at the bottom of the page.",
+      ],
+    }],
+  },
   // runtime/net/, Game/Net/, PoliticalMap/netLayer.js and netMarks.js (docs/integration/the-net/).
   {
     id: "2026-12-the-net",
@@ -202,10 +218,11 @@ const NEW_UPDATES = [
     banners: [{
       title: "More whole heads",
       items: [
-        "The first whole heads for a man: Callum, 35, Marcus, 30, and Arjun, 40. They are in the look editor, under Body, Face, Whose head.",
-        "Eighteen more for a woman. Astrid, Clara, Daria, Emma, Freya, Sienna and Vera are white, and so are Rowan, with ginger brows and freckles, and Vivian, in her fifties.",
-        "Mina, Mali and Naomi are East or South-East Asian, Anika and Leila South Asian, Dalia Middle Eastern, Elena Latina, and Imani and Estelle Black. Naomi and Estelle are about 50.",
+        "The first whole heads for a man: Callum, 35, Marcus, 30, Arjun, 40, Mateo, 28, Kenji, 30, and Walter, in his sixties, with a short grey beard. They are in the look editor, under Body, Face, Whose head.",
+        "Twenty-five more for a woman. Astrid, Clara, Daria, Emma, Freya, Hanna, Jade, Nora, Sienna and Vera are white, and so are Rowan, with ginger brows and freckles, and Vivian, in her fifties.",
+        "Mina, Mali and Naomi are East or South-East Asian, Anika and Leila South Asian, Dalia and Yasmin Middle Eastern, Miriam Jewish, Elena and Camila Latina, and Imani, Nia and Estelle Black. Naomi and Estelle are about 50.",
         "All of them have a shaved head and wear every hairstyle.",
+        "Mix their features: under Whose head, choose whose eyes, nose, mouth and jaw a woman's whole head gets. All her own again takes it back.",
       ],
     }],
   },
