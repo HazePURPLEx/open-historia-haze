@@ -8,14 +8,14 @@ import { DRAWS, glow, ROUND } from "./drawWork.js";
 const WIDE = 368, HIGH = 168, TURN = 26000;
 // Where each stands in its picture: { x, y, size }, in shares of it. Those that go round a star have it in the middle; the wide ones have theirs far off.
 const LIES = { ring: [0.5, 0.5, 0.25], well: [0.5, 0.8, 0.21], cage: [0.5, 0.5, 0.24], crown: [0.5, 0.62, 0.22], bridge: [0.52, 0.5, 0.42], yard: [0.52, 0.5, 0.42], cradle: [0.5, 0.5, 0.38], lanterns: [0.52, 0.52, 0.46], house: [0.52, 0.52, 0.42] };
-// Those made as they would look (workGl.js), each with a still picture of it: for Reduce motion, for the lighter picture of space, and till the moving one is there.
+// Those made as they would look (real/card.js), each with a still picture of it: for Reduce motion, for the lighter picture of space, and till the moving one is there.
 const REAL = Object.freeze({ ring: `${import.meta.env?.BASE_URL || "/"}space-age/works/ring.webp` });
 function RealPicture({ one, built, moves }) {
   const canvas = useRef(null), [shown, setShown] = useState(false), goes = moves && built === 1 && !reduceMotionEnabled() && lookNow().turns;
   useEffect(() => {
     if (!goes && built === 1) return undefined;
     let gone = false, frame = 0, made = null; const own = document.createElement("canvas");
-    void import("./workGl.js").then(({ createWorkGl }) => {
+    void import("./real/card.js").then(({ createWorkGl }) => {
       made = gone ? null : createWorkGl(own, one.key, WIDE, HIGH, Math.min(2, window.devicePixelRatio || 1), { slow: built < 1 || choiceNow() === "off" }); if (!made) return;
       const from = performance.now(), step = (time) => { made.draw({ seconds: Math.max(0, time - from) / 1000, built }); if (goes) frame = requestAnimationFrame(step); };
       step(from); canvas.current?.append(own); setShown(true);

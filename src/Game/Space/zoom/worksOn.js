@@ -67,7 +67,7 @@ const FAR = Object.freeze({
 const UNDER = Object.freeze({ ring: 1.5, well: 1.1, cage: 1.95, crown: 1.6 });
 // (How large each of the others is beside its star: half for what is far wider than it is tall, and no more than leaves the worlds there to be seen.)
 const SHARE = Object.freeze({ lighthouse: 0.75, voice: 0.72, library: 0.55 });
-// The Ring round the star he is at is no drawing: sky.js has it (works/ringGl.js). What it needs to know of it, or null; how far off it begins to be seen is as below.
+// The Ring round the star he is at is no drawing: sky.js has it (works/real/ring.js). What it needs to know of it, or null; how far off it begins to be seen is as below.
 const nearAt = (l) => smooth(ln(0.75), ln(0.28), l) * smooth(ln(0.02), ln(0.05), l);
 export const ringAt = (works, star, far) => { const one = works.find(({ key, at }) => key === "ring" && at === star), much = one ? nearAt(ln(far)) : 0; return much > 0.003 ? { built: one.status === "done" ? 1 : (one.paid || 0) / one.months, much } : null; };
 // Drawn under the roads and the ships. `works`: worksDrawn's rows, and the planned one. Gives back what can be pressed: [{ x, y, r, star }].

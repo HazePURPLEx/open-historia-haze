@@ -1,7 +1,7 @@
 /*! Open Historia — the Ring round a star, as it would look © 2026 Nicholas Krol, AGPL-3.0-or-later (see LICENSE). */
 // "very cartooney" (HazePURPLEx, 2026-12-27, of the first drawings). So this one is made as the planets are: a real shape, lit by the star in the middle of
 // it. On its inside lie land, seas and cloud, with the star always overhead; plates that go round between the two make the nights, and in them there are the
-// lights of towns. Its outside is bare hull, in the dark. The same for the map (zoom/sky.js) and for a card (workGl.js).
+// lights of towns. Its outside is bare hull, in the dark. The same for the map (zoom/sky.js) and for a card (card.js).
 //
 // Its size is in sizes of its star, its star is in its middle, and its axis is z. All in one drawing would have to know what is in front of what: it comes in
 // two halves, `back` to be drawn before the star and `front` after it.

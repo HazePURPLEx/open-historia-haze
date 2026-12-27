@@ -26,7 +26,7 @@ import { LOOKS } from "../ground/near.js";
 import { cutLands } from "./cutLands.js";
 import { createLandsOn } from "./landsOn.js";
 import { createShipsOn } from "./shipsOn.js";
-import { RING } from "../works/ringGl.js";
+import { RING } from "../works/real/ring.js";
 import { LIGHT, createStars } from "./sky.js";
 
 const AIRLESS = new Set(["mercury", "moon", "ceres", "pluto"]), GIANTS = { jupiter: 17, saturn: 14, uranus: 11, neptune: 11 };

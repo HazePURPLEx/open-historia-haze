@@ -3,7 +3,7 @@
 // it is placed from the middle of the view and measured by how far off he is, so that the graphics card only ever has numbers near 1 to deal with.
 import * as THREE from "three";
 import { sameDice, starsOf } from "../../../runtime/space/age/galaxyShape.js";
-import { createRing } from "../works/ringGl.js";
+import { createRing } from "../works/real/ring.js";
 import { C, HALF_LENS, S, STAR, clamp, ln, smooth } from "./levels.js";
 
 export const LIGHT = Object.freeze({ red: [1, 0.55, 0.36], orange: [1, 0.74, 0.46], yellow: [1, 0.93, 0.78], white: [0.82, 0.9, 1], dead: [0.9, 0.94, 1] });
@@ -51,7 +51,7 @@ export const createStars = (canvas) => {
     const m = keep(new THREE.ShaderMaterial({ ...GLOW, depthTest: false, uniforms: { ratio: { value: 1 } }, fragmentShader: "varying vec3 tint; varying float seen; void main() { float d = length(gl_PointCoord - .5) * 2.; float a = (exp(-d * d * 26.) * 1.3 + exp(-d * 4.2) * .5 * smoothstep(1., .6, d)) * seen; gl_FragColor = vec4(mix(tint, vec3(1.), exp(-d * d * 60.) * .7) * a, 1.); }", vertexShader: "attribute vec3 tint0; attribute float size, seen0; uniform float ratio; varying vec3 tint; varying float seen; void main() { tint = tint0; seen = seen0; gl_PointSize = size * ratio; gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.); }" }));
     add(new THREE.Points(g, m), 2); return { g, m, show: (rows) => { const n = Math.min(MOST, rows.length); for (let i = 0; i < n; i += 1) { const one = rows[i]; at.setXYZ(i, one.rx, one.ry, 0); tint.setXYZ(i, ...one.tint); size.setX(i, one.size); seen.setX(i, one.seen); } g.setDrawRange(0, n); for (const one of [at, tint, size, seen]) one.needsUpdate = true; } };
   })();
-  // The star he is at, never less than a dot; and the Ring round it, half of it behind and half before (works/ringGl.js), made the first time there is one.
+  // The star he is at, never less than a dot; and the Ring round it, half of it behind and half before (works/real/ring.js), made the first time there is one.
   const fire = fireOf(); own.push(fire); add(fire.mesh, 4);
   let greatRing = null; const ringHere = (fine) => { if (!greatRing) { greatRing = createRing(renderer, { fine }); greatRing.order(3.5, 4.5); scene.add(greatRing.back, greatRing.front); } return greatRing; };
 
