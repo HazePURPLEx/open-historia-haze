@@ -81,11 +81,15 @@ jobs:
           retention-days: 7
 
       # ONCE
+      - name: Show the picture
+        run: echo "PICTURE $(base64 -w0 check/opened.png)" ; grep -v '"level":"debug"' check/app.log | head -40
       - name: Keep the earlier installer
         continue-on-error: true
         run: curl -fsSL -o earlier.exe "https://github.com/$GITHUB_REPOSITORY/releases/download/$TAG/Open-Historia-Fate-Test-Setup.exe" || rm -f earlier.exe
-      # What an installed app fetches: only the chunks that changed (scripts/build-update-chunks.mjs).
+      # What an installed app fetches: only the chunks that changed (scripts/build-update-chunks.mjs). Without them (the
+      # chunk release can be full for some hours after many builds) an installed app takes the whole installer instead.
       - name: Publish the update
+        continue-on-error: true
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
