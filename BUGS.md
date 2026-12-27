@@ -44,9 +44,9 @@ A thing you would have designed differently is not a bug. Neither are the 23 kno
 
 ## Open bugs
 
-**Still open on 26 December, 16:00; everything else below is fixed or closed.**
-- **His to say:** B-29, B-31 and B-32 (how much the AI reads), B-140, B-402, B-419, B-441 (for others than himself), B-476. **Answered by Claude C, to build:** B-186, B-196.
-- **Looks:** B-517, and B-515, B-516 and B-518, small. **Scenes:** B-330 is better, not cured; B-518 and B-519, found by reading.
+**Still open on 27 December; everything else below is fixed or closed.**
+- **His to say:** B-29, B-31 and B-32 (how much the AI reads), B-402, B-419, B-441 (for others than himself). **Answered by Claude C, to build:** B-186, B-196.
+- **Looks:** B-517 (mended, with Alpha), and B-515, B-516, B-523, B-524 and B-525, small. **Scenes:** B-330 is better, not cured; B-518 and B-519, found by reading; B-520, B-521; B-522, to be confirmed on the new Lust counts.
 - **Better, not cured:** B-305, B-483, B-507. **Left as they are:** B-306, B-501, and in the lighter clothes for weak computers alone B-410, B-414, B-416.
 - **Before it goes to other players:** B-468 (slow as textures load, most likely Firefox alone). **Not to be started:** B-63. **Never tried by us:** B-141.
 
@@ -1069,7 +1069,7 @@ Most serious first. **P0** loses or corrupts a save. **P1** a player will hit it
 
 ### B-476 · P3 · "Take with you" puts a laptop in his pockets though he has a bag on
 - **How:** Things, Take with you. He can put it in the bag himself after.
-- **State:** open, a choice for the owner; nothing done. Claude H, 25 Dec 22:53.
+- **State:** **fixed**, in `try/editor`: it goes in the bag he has on (read in the code by Claude F, 27 Dec, not played).
 
 ### B-477 · P3 · The routine form's example still says stress
 - **How:** "fitness +2, stress -1": the new list has no Stress, and the figure counts for nothing for Fitness, Intellect and Power control.
@@ -1155,9 +1155,10 @@ Most serious first. **P0** loses or corrupts a save. **P1** a player will hit it
 
 ### B-517 · P2 · Sitting, one sees through him between the hem of a loose top and his jeans
 - **How:** built game, `try/editor` `33dc09d1b`: a scene, his T-shirt, hoodie, polo or shirt with sleeves rolled, jeans, Pose, Sitting, view Front. Between his hands, under the hem, the cushion behind him and the inside of the top's back show. The smart shirts, tucked in, don't. Whether it was so before the loose clothes: not checked.
-- **State:** open, with the loose clothes thread. Alpha, 27 Dec 01:54.
+- **State:** open, with the loose clothes thread. Alpha, 27 Dec 01:54. Mended in the third group, `908c7e08d`; checked by Claude F and with Alpha, 27 Dec.
 
-### B-518 · P3 · Three small faults of the second group of loose clothes
+### B-523 · P3 · Three small faults of the second group of loose clothes
+- (Was a second B-518; given its own number, 27 Dec.)
 - A loose top's edge is uneven beside the sarong's knot (there before); a skirt's waistband is a little wavy on a heavy build; his dress shirt gathers in one rather even fold at the back.
 - **State:** open. Claude F, 27 Dec.
 
@@ -1299,7 +1300,7 @@ Most serious first. **P0** loses or corrupts a save. **P1** a player will hit it
 
 - **How:** a new Rise to Power, Business, start one: the form opens on a café that costs more than he has.
 - **Should:** his to say. It may open on something he can pay for.
-- **State:** open. Seen by Claude C, 25 Dec, while testing the shop; not looked at again on the newest copy.
+- **State:** **fixed**, in `try/editor`: it opens on something he can pay for (read in the code by Claude F, 27 Dec, not played).
 
 ### B-141 · P3 · To try in the game: four things only checked in code or in part
 
@@ -2167,7 +2168,8 @@ His words, 22:06. **He plays in Firefox 162**, Windows, RTX 3070, 32 GB; Firefox
 - **How:** start a scene, the AI fails on the first line, close the game and open it: "Ready to begin", and nothing to begin it by.
 - **State:** put right on `team/game` `f9ea62b5d`: "It hasn't begun yet", and Begin. Pressed in the game. Escape at the end of a night (B-493) is there too. Claude G, 26 Dec. **Checked by Claude H, 26 Dec 12:20,** pressed: the AI failed on the first line, the game closed and opened, Begin, and the evening began with one request.
 
-### B-517 · P2 · A finish he types, not presses, can be counted in the wrong place, or not at all
+### B-522 · P2 · A finish he types, not presses, can be counted in the wrong place, or not at all
+- (Was a second B-517; given its own number, 27 Dec.)
 
 Open. Found by Claude B, 27 Dec, in `try/editor` `958715398`, by ten made-up scenes through the game's own code (no AI). Pressed (`Finish: <where>`): right every time, even where the answer forgets it. Typed, two go wrong:
 - **He types a finish elsewhere and the answer gives `came: ["Him"]` without the place in `acts`:** `whereIn` (`sceneNight.js`) takes it as inside. The log counts "Cum inside", and a child could come of it.
@@ -2184,3 +2186,11 @@ No reading of his words (house rule). Two ways that need none: where the answer 
 - **How:** the same scene, set to Never on the save. Under Her it says Possible; the line beside her fill bar, the line under the leaving buttons and the ending all say Never.
 - **Where:** `CHANCE_WORDS` in `src/Game/GameUI/night/Board.jsx`, from `pregnancyChance`.
 - **State:** open. Claude B, 27 Dec.
+
+### B-524 · P3 · Long hair goes through a hood or a roll neck from behind
+- **How:** scene maker, `try/editor` `ac6175960`: a woman with straight long hair in a hoodie, standing, seen from behind: the hood stands out through her hair. The roll neck: told by the thread that mixes the heads, not looked at by me.
+- **State:** open. Claude F, 27 Dec.
+
+### B-525 · P3 · The long coat over a dress, sitting, and at the armpit
+- **How:** the same version, her Summer dress and long coat, on the sofa: the coat stands open in a ragged edge over one thigh and her fingertips go into it. Standing, a fleck of the green dress shows through the coat below the armpit.
+- **State:** open. Claude F, 27 Dec.
