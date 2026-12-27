@@ -22,6 +22,6 @@ A new head joins with two commands: [tools/scene-maker-heads/mixing/README.md](.
 ## What is weak
 - Thick lashes that Meshy modelled (Amara's) come out thinner.
 - The ears of a mixed face have the shape of Clara's, laid where hers are.
-- Mouths stay shut and the editor's make-up still doesn't work, as on all his heads.
+- Mouths stay shut, as on all his heads. The editor's make-up works on a mixed face since 27 December ([make-up](make-up.md)).
 - A close look at the nostrils and the corners of the mouth shows small dark points on some.
 - Sophie can't be mixed (her hair is part of her head). Men can't yet: they need a shared mesh of their own.
