@@ -35,6 +35,7 @@ To see whether a commit is in the test version:
 | Our own Community page | `7d6acf939`, then its two mends at the tip of this branch | In since 19:38; the mends with Alpha | [our community](../our-community/README.md) |
 | Shorter text to the AI | `f65faff89`, report `59b5bf8fc`, on `claude/project-thread-y3gk15` | In since 20:03; the report still to be joined | `docs/integration/ai-text/README.md` on that branch |
 | Our own unit badges in place of game-icons.net's (the owner's yes, 27 Dec 20:05) | `8edd871d2`, in the tip of this branch | With Alpha | [unit badges](../unit-badges/report.md) |
+| Report a Bug opens a filled-in report on our own GitHub | `80805a138`, in the tip of this branch | With Alpha | [bug reports](../bug-reports/README.md) |
 | The night's bugs, clothes and hair (26 to 27 December) | in `be65550c5` | In | [bugs](../bug-groups/), [looks](../looks-130/) |
 
 **`de6eda3b8` must be joined with a normal merge, not squashed:** the Community page's list names a commit inside it.
@@ -62,7 +63,7 @@ To see whether a commit is in the test version:
 
 ## What is left
 - **Join what is with Alpha** (the table above).
-- **Faults known and not mended:** B-585 to B-594 in [BUGS.md](https://github.com/HazePURPLEx/open-historia-haze/blob/agents/board/BUGS.md).
+- **Faults known and not mended:** B-585 to B-595 in [BUGS.md](https://github.com/HazePURPLEx/open-historia-haze/blob/agents/board/BUGS.md).
 - **Not built, as the owner hasn't been asked:** The Emperor paying for army units made while the player is The Emperor; what to do when an Action names more men than the player has (the owner's written rule says the Action's figure wins, B-585).
 - **Waiting on the owner:** B-29, B-31 and B-32 (each cuts what the AI reads); which woman a typed finish counts for when two are in the scene; pay for seats outside the UK and the US; whether a girlfriend who is Chancellor, but not in the player's circle, brings her army.
 - **Never played:** a political life to its end, the Workshop, a movement. They were next.
