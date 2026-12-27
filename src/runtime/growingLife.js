@@ -1,7 +1,7 @@
 /*! Open Historia — what he does builds him: people, learning and his three lives © 2026 Nicholas Krol, AGPL-3.0-or-later (see LICENSE). */
 // The other half of growing.js (docs/integration/your-stats/plan.md, "He never sets one by hand"): who he has met and is owed by, what he has
 // learned, found and built, and what belongs to each of his three lives, off the records the game keeps of them. What a routine of his trains is
-// counted day by day where it is kept (schedule.js settleRoutines).
+// counted day by day where it is kept (schedule.js settleRoutines); a session he planned himself, here.
 //
 //   lifeGrown(before, after)      what is new between two worlds, each on its day
 //   lifeReached(after, once)      what counts once and for good, however often it comes and goes
@@ -19,7 +19,7 @@ import { mirrorNamed, mirrorsOf } from "./mirrors.js";
 import { movementsOf } from "./movements.js";
 import { pressOfficerOf } from "./press.js";
 import { seatsOf } from "./races.js";
-import { buildsOf, keepsSchedule, progressKey } from "./schedule.js";
+import { buildsOf, keepsSchedule, plannedSessions, progressKey } from "./schedule.js";
 import { crewsOf, fleetsOver } from "./space/age/aloft.js";
 import { LEVELS, openDoors } from "./theWeb.js";
 import { CITIES } from "./turf/areas.js";
@@ -56,6 +56,7 @@ export const lifeGrown = (before, after) => {
     for (const person of owedBy(after)) if (!owed.has(idOf(person))) facts.push({ what: "favourOwed", why: `${person.name} owes you` });
   }
   if (before?.schedule !== after?.schedule) {
+    facts.push(...plannedSessions(before, after));
     const plans = were(before?.schedule?.plans);
     for (const plan of list(after?.schedule?.plans)) if (plan?.status === "done" && clean(plan.with) && plans.get(idOf(plan))?.status !== "done") {
       facts.push({ what: "dateKept", date: plan.date, why: `${clean(plan.what) || "Time"} with ${clean(plan.with)}` });

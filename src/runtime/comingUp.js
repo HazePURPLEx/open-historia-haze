@@ -52,6 +52,8 @@ export const comingUp = (world, today, { votes = [], player = "", days = AHEAD_D
   const planned = (line) => rows.some((row) => { const text = clean(line.text).toLowerCase(), what = row.what.toLowerCase(); return row.kind === "plan" && row.date === line.date && (text === what || (Boolean(row.with) && text.includes(what) && text.includes(row.with.toLowerCase()))); });
   for (const line of household?.chronicle || []) if (line.date !== today && !planned(line)) add(line.date, "promise", line.text);
   const character = normalizeCharacter(world?.character);
+  // (His own, which nobody else's list has.)
+  for (const own of birthdaysAhead({ people: [{ name: "you", group: "circle", born: character.born }] }, today, days)) add(own.date, "own-birthday", String(own.turns));
   for (const study of character.studies) if (study.status === "attending") add(study.ends, "study", study.name);
   for (const build of character.builds || []) add(build.ready, "build", build.name, { to: { kind: "build", id: build.id, name: build.name } });
   if (world?.science) {
@@ -69,8 +71,9 @@ export const comingUp = (world, today, { votes = [], player = "", days = AHEAD_D
   return rows.sort((a, b) => compareGameDates(a.date, b.date) || KIND_ORDER.indexOf(a.kind) - KIND_ORDER.indexOf(b.kind) || (a.at || "").localeCompare(b.at || "") || a.what.localeCompare(b.what));
 };
 // His word to other people, of those: what he has said he will do, and what he has planned with somebody.
-export const promisedAhead = (rows) => rows.filter((row) => row.kind === "promise" || (row.kind === "plan" && row.with));
-const KIND_ORDER = ["vote", "plan", "promise", "appearance", "deal", "release", "away", "baby", "birthday", "research", "build", "study", "deal-ends"];
+// (`stranger(name)`: a plan to meet somebody he never has is his word to nobody yet.)
+export const promisedAhead = (rows, stranger = () => false) => rows.filter((row) => row.kind === "promise" || (row.kind === "plan" && row.with && !stranger(row.with)));
+const KIND_ORDER = ["vote", "plan", "promise", "appearance", "deal", "release", "away", "baby", "birthday", "own-birthday", "research", "build", "study", "deal-ends"];
 // The phone's Calendar (GameUI/phoneCalendar.jsx) with all of that in it: `shown` is its own fortnight (phoneLife.js calendarOf), which has his plans,
 // votes and birthdays on their days already. Each of its days gets what else there is, `ahead`, days it had nothing for are put in, and `later` is
 // everything after the fortnight.

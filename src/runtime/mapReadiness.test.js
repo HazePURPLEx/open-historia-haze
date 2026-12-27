@@ -8,6 +8,8 @@ globalThis.window = { dispatchEvent: (event) => events.push(event) };
 const {
   MAP_POLITIES_READY_EVENT,
   announceMapRerender,
+  mapShown,
+  markFlatMapDrawn,
   markMapIdle,
   markPolitiesReady,
   politiesFailed,
@@ -64,4 +66,22 @@ test("a redraw starts over, and a map that then draws is not failed", () => {
   assert.equal(politiesFailed(), false);
   markPolitiesReady("regions.geojson");
   assert.equal(politiesFailed(), false);
+});
+
+test("the flat map drawn is enough, with the polities in, for its own game and until a redraw", async () => {
+  setReadinessGame("game-flat");
+  markFlatMapDrawn();
+  assert.equal(mapShown(), false, "its polities aren't in yet");
+  markPolitiesReady("regions.geojson");
+  assert.equal(mapShown(), true);
+  assert.equal(politiesSettled(), false, "the world map under it still has its own way to go");
+  setReadinessGame("game-next");
+  markPolitiesReady("regions.geojson");
+  assert.equal(mapShown(), false, "the last game's map is not this one's");
+  await settle();
+  assert.equal(mapShown(), true, "a game without the flat map waits for the world map, as before");
+  markFlatMapDrawn();
+  announceMapRerender();
+  markPolitiesReady("regions.geojson");
+  assert.equal(mapShown(), false);
 });

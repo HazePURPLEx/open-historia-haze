@@ -15,6 +15,7 @@ import { compareGameDates, diffGameDays, isGameDate } from "./gameDates.js";
 import { normalizeHousehold } from "./household.js";
 import { normalizePerson } from "./person.js";
 import { RECAPS_KEPT, normalizeRecap, normalizeSchedule } from "./schedule.js";
+import { whereOn } from "./tidyLife.js";
 import { barsMoved, hasYourStats, isYourBar } from "./yourStats.js";
 
 const list = (value) => (Array.isArray(value) ? value : []);
@@ -55,10 +56,11 @@ export const buildRecap = ({ before = {}, after = {}, ventureTotals, unpaid = 0,
   // Where he was: each day of the period in his diary, by place, the days away apart.
   const where = new Map();
   for (const row of s.diary.filter((row) => inPeriod(row.date, from, to))) {
-    const away = row.status === "away";
-    const place = oneLine(away ? (row.note.split(":")[0] || row.where) : row.where, 80) || "Home";
-    const key = `${away ? 1 : 0}|${place}`;
-    where.set(key, { where: place, days: (where.get(key)?.days || 0) + 1, away });
+    // (A month of long ago is one row by now, with the days he spent at each place: tidyLife.js.)
+    for (const { where: place, away, days: spent } of row.spent || [{ ...whereOn(row), days: 1 }]) {
+      const key = `${away ? 1 : 0}|${place}`;
+      where.set(key, { where: place, days: (where.get(key)?.days || 0) + spent, away });
+    }
   }
   const places = [...where.values()].sort((a, b) => b.days - a.days);
 

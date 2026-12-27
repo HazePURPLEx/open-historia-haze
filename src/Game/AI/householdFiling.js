@@ -246,7 +246,7 @@ const prepareFiling = async (reply, { speaker = "", advisor = false, mayLaunch =
         if (forms.changed) { after = forms.world; household2 = null; }
       }
       // (What his Advisor's lines asked and could not be done as written, said under the reply: it went to the diagnostics alone.)
-      const unsaved = advisor && !fromSkip ? [...(sheetOnly.warnings || []), ...(scheduled.warnings || []), ...(dealt.warnings || [])] : [];
+      const unsaved = advisor && !fromSkip ? [...(sheetOnly.warnings || []), ...(scheduled.warnings || []), ...(lined.warnings || []), ...(dealt.warnings || [])] : [];
       if (!filed.changed && !sheet.changed && !science.changed && !days.changed && !forms?.changed) return { world, reply: told(restored(shown)), notes: [], unsaved };
       // Ages as their cards keep them, brought up to today, and whoever has died or left him (runtime/people.js settleAges).
       const next = withHouseholdStats(settleAges(household2 ? { ...after, household: household2 } : after, date), player);

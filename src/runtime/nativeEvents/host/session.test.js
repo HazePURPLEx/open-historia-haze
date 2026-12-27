@@ -388,6 +388,12 @@ test("the reminder of a date goes by itself once that day is past, seen at each 
   const over = play();
   over.land("2016-06-30");
   assert.equal(of(over).length, 0);
+  // One he would first see on the very day, above that day's result, and a July nobody could tell of any more (BUGS.md B-548).
+  const late = play();
+  late.land("2016-06-23");
+  assert.equal(of(late).length, 0);
+  late.land("2017-06-23");
+  assert.equal(late.world.nativeEvents.pending.filter((offer) => offer.subjectId === "ukJuly2016").length, 0);
 });
 
 test("with a press officer, a journalist never calls him: no card of it in any of the worlds that offered one",()=>{

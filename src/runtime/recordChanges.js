@@ -19,7 +19,7 @@ import { normalizeHousehold } from "./household.js";
 import { normalizeCharacter } from "./character.js";
 import { normalizeScience } from "./science.js";
 import { normalizeSchedule } from "./schedule.js";
-import { normalizeCircle } from "./circle.js";
+import { normalizeCircle, withMetByPlans } from "./circle.js";
 import { WANT_KEYS, wantNote } from "./wants.js";
 import { normalizeLaws } from "./laws.js";
 import { normalizeGovernment } from "./government.js";
@@ -814,7 +814,7 @@ export const withRecordChange = (before, given, { id = "", source = "", date = "
   // world was saved, after this had been written down, and an Undo left it as it was (BUGS.md B-510).
   const settles = undoable !== false && PEOPLE_LISTS.some((key) => given[key] !== before?.[key]) && describeRecordChanges(before, given, { player }).sections.length > 0
     && same(withPeopleInLine(before)?.circle ?? null, before?.circle ? normalizeCircle(before.circle) : null);   // (one the game has read; a file read raw is brought into line as it is saved)
-  const settled = settles ? withPeopleInLine(given) : given;
+  const settled = undoable === false ? given : withMetByPlans(before, settles ? withPeopleInLine(given) : given);
   // (And what follows a new leader, which is worked out as the world is saved too: gameState.js.)
   const changed = undoable !== false && Object.keys(officesMoved(before, settled)).length ? withNewLeaders(before, settled, { date: text(date, 20) }) : settled;
   // What he did builds him (growing.js); a time skip has counted its own by now. Kept apart from the records it changed, as his money is, so that

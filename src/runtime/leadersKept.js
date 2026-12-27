@@ -12,7 +12,7 @@
 import { compareGameDates, isGameDate } from "./gameDates.js";
 import { frontedFor, leaderOf, samePerson } from "./leadersChanged.js";
 import { officeChangeOps } from "./officeChanges.js";
-import { applyPoliticalActorOperation } from "./politicalActorOps.js";
+import { applyPoliticalActorOperation, withOwnPolitics } from "./politicalActorOps.js";
 import { getPoliticalProfile } from "./politicalActors.js";
 import { resolveScriptedPolityIdentity } from "./polityIdentity.js";
 import { LATER_COUNTRIES, isAbout, isGone } from "./votesLater.js";
@@ -44,7 +44,7 @@ export const isKept = (world, country, office) => normalize(world?.leadersKept).
 
 const withOffice = (world, { country, office, who }) => {
   if (same(holderIn(world, country, office), who)) return world;
-  const next = { ...world, politicalActors: structuredClone(world.politicalActors) };
+  const next = withOwnPolitics(world);
   for (const packed of officeChangeOps(world, [{ polityKey: country, office, name: who }]).ops) if (!applyPoliticalActorOperation(next, { ...JSON.parse(packed.argsJson), op: packed.op, polityKey: packed.polityKey }).applied) return world;
   return next;
 };
