@@ -13,5 +13,7 @@ const read = (path) => JSON.parse(fs.readFileSync(path, "utf8")), made = read(fi
 fs.cpSync(`${GAMES}/${base}`, dir, { recursive: true, filter: (from) => !/snapshots$/.test(from) });
 const world = read(`${dir}/world.json`); for (const key of ["hisSpace", "character", "science"]) world[key] = made[key];
 for (const key of ["whatChanged", "recordChanges", "nativeEvents", "lastJumpSummary", "lastJumpTargetDate"]) delete world[key];
+// (The scripts never pay income tax. What they earned untaxed would all be taxed in the first skip, and leave him with nothing.)
+delete world.character.taxable;
 fs.writeFileSync(`${dir}/world.json`, JSON.stringify(world)); fs.writeFileSync(`${dir}/game.json`, JSON.stringify({ ...read(`${dir}/game.json`), gameDate: date }));
 fs.writeFileSync(`${dir}/game-instance.json`, JSON.stringify({ ...read(`${dir}/game-instance.json`), id, name: id }, null, 2)); console.log(`${id}, ${date}: ${made.hisSpace.age.colonies.length} colonies`);

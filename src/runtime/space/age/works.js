@@ -135,21 +135,30 @@ const YEARLY = Object.freeze({
 // --- Its days (parts.js) ----------------------------------------------------------------------------------------------------------------------------------------
 const put = (world, key, change, ...rows) => withAge(world, (age) => ({ works: { ...age.works, [key]: { ...age.works[key], ...change } }, ...(rows.length ? told(age, ...rows) : {}) }));
 const without = ({ still: _still, ...row }) => row;
+// What he pays for one by the month is one line of his money for all of a skip: his ledger holds three hundred, and three works over ten years would push the
+// rest of what he spent and earned off it.
+const oneLine = (world, text, from) => {
+  const ledger = world.character?.ledger || [], last = ledger.at(-1), at = ledger.findIndex((line) => line !== last && line.text === text && line.date > from); if (at < 0 || last.text !== text) return world;
+  return { ...world, character: { ...world.character, ledger: [...ledger.slice(0, at), ...ledger.slice(at + 1, -1), { ...last, amount: Math.round((ledger[at].amount + last.amount) * 100) / 100 }] } };
+};
 export const worksPart = Object.freeze({
   key: "works",
+  begin: (_world, _player, from) => ({ from }),
   nextDay: ({ regions, works }, from) => (Object.keys(regions).length >= DIALS.steps[0].regions || Object.keys(works).length ? monthAfter(from) : ""),
-  onDay: (world, day, { player }) => {
+  onDay: (world, day, { player, kept }) => {
     if (day !== first(day) || (!Object.keys(ageOf(world).works).length && held(world).length < DIALS.steps[0].regions)) return { world };
     const happened = []; let next = world;
     for (const one of WORKS) {
       const row = ageOf(next).works[one.key]; if (!row?.at || row.on || row.since >= day) continue;
       const due = row.paid === row.months - 1 ? row.price - Math.round(row.price / row.months) * (row.months - 1) : Math.round(row.price / row.months), has = fortuneOf(next, player);
       if (Number.isFinite(has) && has !== null && has < due) { if (!row.still) next = put(next, one.key, { still: day }); continue; }
-      const paid = (row.paid || 0) + 1; next = withMoneyOut(next, player, { amount: due, text: `Building ${midway(one)}`, date: day }).world;
+      const paid = (row.paid || 0) + 1, text = `Building ${midway(one)}`; next = oneLine(withMoneyOut(next, player, { amount: due, text, date: day }).world, text, kept?.from || day);
       const whole = { ...without(ageOf(next).works[one.key]), paid, ...(paid === row.months ? { on: day } : {}) }; next = withAge(next, ({ works }) => ({ works: { ...works, [one.key]: whole } }));
       if (whole.on) { const said = { on: day, what: "work", id: one.key, place: `r${regionOfWork(whole)}`, says: `${one.name} is finished, at ${starSaid(whole.at)}. ${one.done}` }; next = withAge(next, (age) => told(age, said)); happened.push(said); const more = FINISHED[one.key]?.(next, whole, day); if (more) { next = more.world; happened.push(...more.happened); } }
     }
     if (day.endsWith("-01-01")) for (const [key, does] of Object.entries(YEARLY)) { const row = workDone(next, key, day), done = row && row.on < day ? does(next, row, day) : null; if (done) { next = done.world; happened.push(...done.happened); } }
+    // (Whoever governs goes first, and says so: it is his money. What they began isn't told as something he can build.)
+    const theirs = byGovernors(next, player, day); if (theirs) { next = theirs.world; happened.push(theirs.said); }
     // (What his builders can build now: told once.)
     const { works } = ageOf(next), fresh = WORKS.filter((one) => !works[one.key] && !lacksOf(next, one));
     if (fresh.length) {
@@ -157,14 +166,14 @@ export const worksPart = Object.freeze({
       next = withAge(next, (age) => ({ works: { ...age.works, ...Object.fromEntries(fresh.map(({ key }) => [key, { open: day }])) }, ...told(age, said) })); happened.push(said);
     }
     // (How fast his regions fill may go by one of them: the same from this day on, however the skip is cut.)
-    return { world: withSpeed(byGovernors(next, player, day), day), happened };
+    return { world: withSpeed(next, day), happened };
   },
   moved: (was, now) => WORKS.flatMap((one) => { const a = was.works?.[one.key], b = now.works?.[one.key]; return b?.at && !a?.at ? [`${one.name} begun, at ${starSaid(b.at)}, for ${poundsSaid(b.price)}`] : a?.at && !b?.at ? [`${one.name} is not being built`] : b?.on && !a?.on ? [`${one.name} finished`] : []; }),
 });
-// Whoever may: one at a time, of what he could begin, once a year of it is there to be paid.
+// Whoever may: one at a time, of what he could begin, once a year of it is there to be paid. { world, said }, or null.
 const byGovernors = (world, player, day) => {
-  if (worksOf(world, day).some(({ status }) => status === "building")) return world;
+  if (worksOf(world, day).some(({ status }) => status === "building")) return null;
   const has = fortuneOf(world, player), posts = Object.keys(ageOf(world).posts).filter((key) => mayBegin(world, key)).sort();
-  for (const post of posts) { const where = post.startsWith("s:") ? post.slice(2) : post, one = worksFor(world, where, day)[0]; if (one && (!Number.isFinite(has) || has === null || has >= one.month * 12)) { const done = withWork(world, one.key, where, { date: day }); if (!done.problem) return done.world; } }
-  return world;
+  for (const post of posts) { const where = post.startsWith("s:") ? post.slice(2) : post, one = worksFor(world, where, day)[0]; if (one && (!Number.isFinite(has) || has === null || has >= one.month * 12)) { const done = withWork(world, one.key, where, { date: day }); if (!done.problem) { const row = ageOf(done.world).works[one.key], said = { on: day, what: "canwork", id: one.key, says: `Your governors began ${midway(one)}, at ${starSaid(row.at)}. It costs ${poundsSaid(one.month)} a month, ${poundsSaid(row.price)} in all` }; return { world: withAge(done.world, (age) => told(age, said)), said }; } } }
+  return null;
 };
