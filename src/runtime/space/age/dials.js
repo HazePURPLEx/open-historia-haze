@@ -88,7 +88,7 @@ export const ECONOMY_DIALS = Object.freeze({
   sizes: Object.freeze([1, 2, 10, 60, 400, 2500]),
   // How many districts' worth of each line a colony needs. A line that isn't named needs nothing.
   needs: Object.freeze({
-    people: Object.freeze([1, 1, 2, 9, 27, 44]), building: Object.freeze([0.5, 1, 2, 8, 21, 33]), ships: Object.freeze([0.5, 0.5, 1, 4, 8, 11]), energy: Object.freeze([1, 1, 2, 5, 10.5, 17]),
+    people: Object.freeze([1, 1, 2, 9, 27, 55]), building: Object.freeze([0.5, 1, 2, 8, 25, 43]), ships: Object.freeze([0.5, 0.5, 1, 4, 8, 13]), energy: Object.freeze([1, 1, 2, 5, 10.5, 17]),
   }),
   // How much more than is needed governors see to, and how much more is plenty: then they build something else.
   spare: 1.05, plenty: 1.2,
@@ -191,7 +191,7 @@ export const PEOPLE_DIALS = Object.freeze({
   // How many times more children are born than the 2.5 to 5 in a thousand a month that farms give, and how many times that again on a world wholly green.
   births: 2, green: 4,
   // What part of that a colony keeps by its size, camp to homeworld: the more live there, the slower it grows.
-  slower: Object.freeze([1, 1, 1, 0.5, 0.4, 0.3]),
+  slower: Object.freeze([1, 1, 1, 0.55, 0.42, 0.32]),
   // How many people the Earth sends a month, and how many in a thousand a month his own cities and worlds do.
   earth: 2000, own: 3,
   // How many people go aboard Arks at once: out of a hundred of those living where they load, and from the Earth as many as have asked to go since
