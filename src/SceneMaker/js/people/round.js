@@ -13,7 +13,7 @@ export const rounded = (d) => {
   }
   const room = Math.min(Math.floor(n * MORE), MOST - n); if (!bent.length || coils > n * .05 || room <= 0) return d;
   if (bent.length > room) { bent.sort((a, b) => b[0] - a[0] || a[3] - b[3]); bent.length = room; }
-  const mid = new Map(bent.map(([, , , k], i) => [k, n + i])), N = n + bent.length, out = { ...d, plain: I };
+  const mid = new Map(bent.map(([, , , k], i) => [k, n + i])), N = n + bent.length, out = { ...d, plain: I, ends: Uint32Array.from(bent.flatMap(([, a, b]) => [a, b])) };
   const grow = (name, wide, value) => { const a = d[name], g = new a.constructor(N * wide); g.set(a); bent.forEach(([, i, j], m) => { const v = value(i, j); for (let c = 0; c < wide; c++) g[(n + m) * wide + c] = v[c]; }); out[name] = g; }, half = (a, wide) => (i, j) => Array.from({ length: wide }, (_, c) => (a[i * wide + c] + a[j * wide + c]) / 2);
   const run = (i, j) => { const s = [0, 1, 2].map((c) => pos[j * 3 + c] - pos[i * 3 + c]), p = unit(tan, i * 3), q = unit(tan, j * 3), long = Math.hypot(...s), way = s[0] * (p[0] + q[0]) + s[1] * (p[1] + q[1]) + s[2] * (p[2] + q[2]) < 0 ? -long : long; return { s, p, q, way }; };
   grow("pos", 3, (i, j) => { const { p, q, way } = run(i, j); return [0, 1, 2].map((c) => (pos[i * 3 + c] + pos[j * 3 + c]) / 2 + (p[c] - q[c]) * way / 8); });
@@ -37,6 +37,17 @@ export const rounded = (d) => {
 const pair = (g, h) => {
   const from = h.c === g.a ? g.b : g.a, end = g.c === h.a ? h.b : h.a, T = [from, g.m, g.c, g.m, h.m, g.c, g.m, h.c, h.m, h.c, end, h.m];   // (across at one end: from, g.c; at the other: h.c, end)
   if (from === g.b) for (let i = 0; i < 12; i += 3) [T[i + 1], T[i + 2]] = [T[i + 2], T[i + 1]]; return T;
+};
+
+/** Where a style's points for round bends come to be when only those it was made with have been moved (hair that lies on a pillow, whose locks are found by the order of their points): each on the curve between its two
+ *  neighbours again. `ends`: those two, for every new point; `lies`: { pos, nor, tan, open } of the points it was made with. Gives back the same for all of them. */
+export const between = (ends, { pos, nor, tan, open }) => {
+  const n = pos.length / 3, N = n + ends.length / 2, more = (a, wide) => { const g = new a.constructor(N * wide); g.set(a); return g; }, out = { pos: more(pos, 3), nor: more(nor, 3), tan: more(tan, 3), open: more(open, 1) };
+  for (let m = n; m < N; m++) {
+    const i = ends[(m - n) * 2] * 3, j = ends[(m - n) * 2 + 1] * 3, o = m * 3, p = unit(tan, i), q = unit(tan, j); let long = 0, way = 0; for (let c = 0; c < 3; c++) { const s = pos[j + c] - pos[i + c]; long += s * s; way += s * (p[c] + q[c]); } long = Math.sqrt(long) * (way < 0 ? -1 : 1);
+    for (let c = 0; c < 3; c++) { out.pos[o + c] = (pos[i + c] + pos[j + c]) / 2 + (p[c] - q[c]) * long / 8; out.nor[o + c] = (nor[i + c] + nor[j + c]) / 2; out.tan[o + c] = (tan[i + c] + tan[j + c]) / 2; } out.open[m] = (open[i / 3] + open[j / 3]) / 2;
+  }
+  return out;
 };
 
 const NEAR = 1.4; let at;

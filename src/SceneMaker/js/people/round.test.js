@@ -1,4 +1,4 @@
-import test from "node:test"; import assert from "node:assert/strict"; import fs from "node:fs"; import { fileURLToPath } from "node:url"; import { openPack } from "./data.js"; import { rounded } from "./round.js"; import { Figure } from "./figure.js"; import { fitHead, seat } from "./heads.js";
+import test from "node:test"; import assert from "node:assert/strict"; import fs from "node:fs"; import { fileURLToPath } from "node:url"; import { openPack } from "./data.js"; import { between, rounded } from "./round.js"; import { Figure } from "./figure.js"; import { fitHead, seat } from "./heads.js";
 const dir = fileURLToPath(new URL("../../../../public/scene-maker/assets/people/", import.meta.url)); globalThis.fetch = async (f) => new Response(fs.readFileSync(dir + f));
 const styles = fs.readdirSync(dir).filter((f) => /^(her|him)\.hair-.*\.bin$/.test(f));
 /** One lock 10 mm wide that goes round a circle of `r` metres, `turn` degrees at every row. */
@@ -27,4 +27,9 @@ test("hair cut close lies on the skin of another head, down the nape too, and th
     assert.ok(seen > 100 && far < seen * .03, `${key}: ${far} of ${seen} stand off`);
     const T = s.tint(d.edge, .34, P); let bare = 0, back = 0; near.forEach((o) => { const y = fit.pos[o + 1]; if (y < hy || y > hy + .08) return; back++; if (T[o / 3] < 200) bare++; }); assert.ok(back > 100 && bare < back * .02, `${key}: ${bare} of ${back} bare`);
   }
+});
+test("hair that lies on a pillow lies there as it did before its bends were made round, and the new points lie between the others", async () => {
+  const f = "her.hair-loose.bin", d = await openPack(f), r = rounded({ ...d }), n = d.pos.length / 3; assert.ok(r.ends.length > 0); assert.equal(r.ends.length / 2, r.pos.length / 3 - n);
+  const of = (x) => ({ pos: x.pos, nor: Float32Array.from(x.nor), tan: Float32Array.from(x.tan) }), all = between(r.ends, { ...of(d), open: new Uint8Array(n).fill(200) }); assert.equal(all.pos.length, r.pos.length); assert.ok(all.open.every((v) => v === 200));
+  let worst = 0; for (let i = 0; i < r.pos.length; i++) worst = Math.max(worst, Math.abs(all.pos[i] - r.pos[i])); assert.ok(worst < 1e-5, `moved by nothing, they are where they were: ${worst}`);
 });
