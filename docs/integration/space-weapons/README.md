@@ -5,4 +5,4 @@
 - `look/` holds the trial looks: `knell.js` (the weapon), `breaking.js` (a world that comes apart, driven by one number, `part`), `moonship.js`, and `stage.html`, which draws one picture of them when `draw(seconds)` is called (`?what=break` or `?what=moon`). It is a test page and stays out of the game. Serve the repo's root and open it.
 - All three are made with `works/real/kit.js`, so this branch has the new looks of the great works (`claude/project-thread-jgl6m7`) merged in.
 - The field a world leaves behind has to be the one made in "Make space look less bland", not a second kind.
-- Not measured: how fast they are on a graphics card or in Firefox. The broken world is about 330,000 triangles; that is the first thing to look at.
+- Not measured: how fast they are on a graphics card or in Firefox. The broken world is over 1.3 million triangles, about 840,000 of them the small stones; that is the first thing to bring down.
