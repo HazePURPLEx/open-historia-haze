@@ -84,7 +84,7 @@ test("ten years in one skip, by the month and by the week: the same steps, the s
 });
 test("a game with nothing of the space age is left as it is", () => { const bare = game(); delete bare.hisSpace.age; assert.equal(settleSpace(bare, HIM, DAY, "2017-01-06").world.hisSpace.age, undefined); assert.deepEqual(waitingFor(bare, { date: DAY }), []); });
 test("power and metal are asked for as he can give them, and sold by the page's own sale", () => {
-  const start = game({ found: found("Sun Power") }), later = run(start, DAY, 100, 100), [one] = asksOf(later), on = { date: addGameDays(DAY, 100) }, broke = { ...later, person: { ...later.person, values: { fortune: 10 } } };
+  const rich = game({ found: found("Sun Power") }), start = { ...rich, person: { ...rich.person, values: { fortune: 5e10 } } }, later = run(start, DAY, 100, 100), [one] = asksOf(later), on = { date: addGameDays(DAY, 100) }, broke = { ...later, person: { ...later.person, values: { fortune: 10 } } };
   assert.equal(one.kind, "power"); assert.equal(askTerms(later, one, on.date).cost, priceOfStation(later, on.date));
   assert.ok(withAnswer(later, one.id, "sell", on).problem); assert.ok(withAskAnswered(later, HIM, one.id, "give", on).problem);
   const sold = ok(withAskAnswered(later, HIM, one.id, "sell", on));

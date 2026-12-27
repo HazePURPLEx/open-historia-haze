@@ -5,7 +5,7 @@ import COUNTRY_NAMES from "../../runtime/generated/countryNames.js";
 import { knows } from "../../runtime/space/program.js";
 import { metalFreighters, needsFromSpace, SALES } from "../../runtime/space/age/aloft.js";
 import { ageOf } from "../../runtime/space/age/record.js";
-import { priceOfStation, STATION_DAYS, STATION_MONTH, withSale, withSaleTo } from "../../runtime/space/age/sales.js";
+import { moreMonth, priceOfStation, saleMonth, STATION_DAYS, withSale, withSaleTo } from "../../runtime/space/age/sales.js";
 import { landsFor, named } from "./OverCountry.jsx";
 import { daySaid, moneySaid } from "./spaceView.js";
 
@@ -20,7 +20,7 @@ export function SalesCard({ world, player, when, said }) {
   const { date } = when, sells = ageOf(world).sells, [what, setWhat] = useState(""), [to, setTo] = useState(""), [many, setMany] = useState("1"), [open, setOpen] = useState(""), ships = metalFreighters(world, date);
   if (!canSell(world, date)) return null;
   const count = Math.max(1, Math.min(1000, Math.floor(Number(many)) || 1)), sale = { country: to, what, many: count }, tried = what && to ? withSale(world, player, sale, when) : null;
-  const how = (one) => (!one.country ? "Nobody has it now" : one.what === "power" ? (one.on > date ? <>Ready on <span data-no-translate="">{daySaid(one.on)}</span></> : `${moneySaid(one.many * STATION_MONTH)} a month`) : ships ? "From your Freighters" : "Nothing yet: no Freighters bring any");
+  const how = (one) => (!one.country ? "Nobody has it now" : one.what === "power" ? (one.on > date ? <>Ready on <span data-no-translate="">{daySaid(one.on)}</span></> : `${moneySaid(saleMonth(world, one, date))} a month`) : ships ? "From your Freighters" : "Nothing yet: no Freighters bring any");
   return <article>
     <small>What countries buy from you</small>
     {!sells.length && <p>A country that runs on what you bring from space needs you, and listens to you for it.</p>}
@@ -32,10 +32,11 @@ export function SalesCard({ world, player, when, said }) {
         {one.country && <button type="button" className="oh-win-quiet" disabled={said.busy} onClick={() => void said.write((was) => withSaleTo(was, one.id, "", when), () => setOpen(""))}>{one.what === "power" ? "Turn it off for them" : "Sell them no more"}</button>}
       </div>}
     </div>; })}
-    <div className="oh-space-jobs">{KINDS.map((key) => { const has = knows(world, SALES[key].tech, date); return <button type="button" key={key} disabled={!has} data-locked={has ? undefined : ""} aria-pressed={what === key} onClick={() => { said.clear(); setWhat(what === key ? "" : key); }}><b>{SALES[key].label}</b><span>{key === "power" ? `A station that sends power down. ${moneySaid(STATION_MONTH)} a month each.` : "What your Freighters bring, shared among whoever buys it."}</span><em>{!has ? `Needs ${SALES[key].tech}` : key === "power" ? `${moneySaid(priceOfStation(world, date))} each, ready in ${STATION_DAYS} days` : ships ? (ships === 1 ? "1 Freighter brings it" : `${ships.toLocaleString("en-GB")} Freighters bring it`) : "Send Freighters to trade at the asteroids"}</em></button>; })}</div>
+    <div className="oh-space-jobs">{KINDS.map((key) => { const has = knows(world, SALES[key].tech, date); return <button type="button" key={key} disabled={!has} data-locked={has ? undefined : ""} aria-pressed={what === key} onClick={() => { said.clear(); setWhat(what === key ? "" : key); }}><b>{SALES[key].label}</b><span>{key === "power" ? `A station that sends power down. The first in a country brings ${moneySaid(moreMonth(world, ""))} a month, and each after it a little less.` : "What your Freighters bring, shared among whoever buys it."}</span><em>{!has ? `Needs ${SALES[key].tech}` : key === "power" ? `${moneySaid(priceOfStation(world, date))} each, ready in ${STATION_DAYS} days` : ships ? (ships === 1 ? "1 Freighter brings it" : `${ships.toLocaleString("en-GB")} Freighters bring it`) : "Send Freighters to trade at the asteroids"}</em></button>; })}</div>
     {what && <>
       <Country world={world} label="For" value={to} onPick={setTo} />
       {what === "power" && <label className="oh-space-line"><span>How many</span><input type="number" min="1" max="1000" value={many} onChange={(event) => setMany(event.target.value)} /></label>}
+      {what === "power" && to && <div className="oh-space-line"><span>Brings you</span><b>{moneySaid(moreMonth(world, to, count))} more a month</b></div>}
       {tried?.problem && <p className="oh-space-under">{tried.problem}</p>}
       <button type="button" className="oh-space-go" disabled={said.busy || !tried || Boolean(tried.problem)} onClick={() => void said.write((was) => withSale(was, player, sale, when), () => { setWhat(""); setTo(""); setMany("1"); })}>{what === "power" ? <>Build {count === 1 ? "it" : count}, {moneySaid(priceOfStation(world, date) * count)}</> : "Sell it to them"}</button>
     </>}

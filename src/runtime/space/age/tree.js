@@ -4,17 +4,17 @@
 // presses the one he is after, and what it needs is taken up by itself, lowest level first.
 //
 //   how fast   his own pace, as Science has it (science.js hisPace: his powers, his AIs, his best free laboratory), and what the tree itself adds
-//   what for   each under way costs what Science asks for its level, a year; one choice of funding for all of them
+//   what for   each under way costs what its level does, a year (techs.js COSTS); one choice of funding for all of them
 //
 // Nothing found is ever lost, and one put aside keeps what is done. Pure.
 import { diffGameDays, addGameDays } from "../../gameDates.js";
 import { galaxyLearns } from "./galaxy.js";
 import { wondersSeen } from "./starMap.js";
-import { FUNDING, hisPace, normalizeScience } from "../../science.js";
+import { FUNDING, hisPace } from "../../science.js";
 import { baseOn, handedOver, labsOpening, normalizeSpace } from "../atWork.js";
 import { foundOn, knows, normalizeTree, TREE_FUNDING, treeEmpty, treeOf } from "./knows.js";
 import { ageOf, told, withAge } from "./record.js";
-import { DAYS, LINES, needsOf, techNamed, TREE } from "./techs.js";
+import { COSTS, DAYS, LINES, needsOf, techNamed, TREE } from "./techs.js";
 
 export { LINES, TREE, techNamed } from "./techs.js";
 export { knows, treeOf } from "./knows.js";
@@ -72,8 +72,8 @@ export const dayOf = (world, player, name, when) => {
   }
   return "";
 };
-// What one costs a month while it is under way: what Science asks for its level.
-export const costOf = (world, name, funding = treeOf(world).funding) => { const { yearlyCost, costScale } = normalizeScience(world?.science).settings, tech = techNamed(name); return tech ? (yearlyCost[Math.min(5, tech.level) - 1] * costScale * (FUNDING[funding] || FUNDING.standard).cost) / 12 : 0; };
+// What one costs a month while it is under way.
+export const costOf = (world, name, funding = treeOf(world).funding) => { const tech = techNamed(name); return tech ? (COSTS[tech.level - 1] * (FUNDING[funding] || FUNDING.standard).cost) / 12 : 0; };
 
 // --- What is taken up ----------------------------------------------------------------------------------------------------------------------------
 // Each line that stands idle goes on: with what the goal needs first, then with what he had put aside, then, where he wants every line busy, with

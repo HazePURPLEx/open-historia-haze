@@ -7,18 +7,24 @@
 //     metal        as much as his Freighters bring from the asteroids, shared out among all who buy it: nothing while none do
 //   age.helped   { <country>: { on, ships } }: who had help from his ships, from which day, and the most Freighters there were at once (fleets.js)
 //
-// EVERY SIZE HERE IS A FIRST GUESS but the price and the money of a power station (plan.md). Nothing is told to the AI. Pure.
+// Its money was played over twenty years: docs/integration/space-age/numbers.md. Nothing is told to the AI. Pure.
 import { addGameDays } from "../../gameDates.js";
 import { withThe } from "../../withThe.js";
 import { clean, fold } from "../atWork.js";
 import { here, SALES } from "./aloft.js";
 import { paid, shipPart, three } from "./fleets.js";
 import { knows } from "./knows.js";
+import { MARKET, sold } from "./market.js";
 import { ageOf, newAgeId, told, withAge, withAgeOn } from "./record.js";
 
-const STATION = Object.freeze({ price: 3e9, days: 60, month: 1.46e8 });
+const STATION = Object.freeze({ price: 8e9, days: 60, month: MARKET.power });
 export const priceOfStation = (world, date = "") => three(STATION.price * shipPart(world, date));
-export const STATION_DAYS = STATION.days, STATION_MONTH = STATION.month;
+export const STATION_DAYS = STATION.days;
+// What a country pays a month for so many stations of his: less for each, the more it has (market.js).
+const powerMonth = (many) => sold(many * STATION.month, "power"), stationsOf = (world, country, date = "") => ageOf(world).sells.filter((row) => row.what === "power" && here(row, country) && (!date || row.on <= date)).reduce((sum, row) => sum + row.many, 0);
+// The part of it that one row of his brings; and what so many more would, beside those it has or has coming.
+export const saleMonth = (world, one, date, all = stationsOf(world, one.country, date)) => (all ? (powerMonth(all) * one.many) / all : 0);
+export const moreMonth = (world, country, many = 1) => { const had = country ? stationsOf(world, country) : 0; return powerMonth(had + many) - powerMonth(had); };
 
 // --- Pressing a button -----------------------------------------------------------------------------------------------------------------------------
 // A power station built for a country, or metal sold to it. { world, sale, cost } or { world, problem }.
@@ -56,7 +62,10 @@ export const salesPart = {
     const rows = ageOf(world).sells.filter((one) => one.what === "power" && one.country && one.on > from && one.on <= today).map((one) => ({ on: one.on, what: "power", id: one.id, says: `Your power from the Sun reaches ${withThe(one.country)}` }));
     return rows.length ? { world: withAge(world, (age) => told(age, ...rows)), happened: rows } : { world };
   },
-  month: (world, date) => ageOf(world).sells.filter((one) => one.what === "power" && one.country && one.on <= date).map((one) => ({ key: one.id, sale: one.id, name: `Power for ${withThe(one.country)}`, amount: one.many * STATION.month })),
+  month: (world, date) => {
+    const on = ageOf(world).sells.filter((one) => one.what === "power" && one.country && one.on <= date), all = new Map(); for (const one of on) all.set(fold(one.country), (all.get(fold(one.country)) || 0) + one.many);
+    return on.map((one) => ({ key: one.id, sale: one.id, name: `Power for ${withThe(one.country)}`, amount: saleMonth(world, one, date, all.get(fold(one.country))) }));
+  },
   moved: (was, now) => now.sells.flatMap((one) => { const old = was.sells.find((row) => row.id === one.id); return !old ? [lineOf(one)] : old.country === one.country ? [] : [one.country ? `${lineOf(one)}, instead` : `${withThe(old.country)} has no more power from you`.replace(/^./, (first) => first.toUpperCase())]; })
     .concat(was.sells.filter((one) => !now.sells.some((row) => row.id === one.id)).map((one) => `No longer: ${lineOf(one).toLowerCase().replace(fold(one.country), one.country)}`)),
 };
