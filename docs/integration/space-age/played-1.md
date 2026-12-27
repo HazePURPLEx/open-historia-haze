@@ -20,7 +20,7 @@ Put into the save by hand, and nothing else: £5bn once, on 8 January 2016, and 
 12. "There are homes for 0 more."
 13. Mars, a second Earth, still said "Its air is too thin to breathe".
 
-Tests for 2, 3, 4, 5, 6, 9 and 11. The rest were looked at in a new build, but for 5, 11, 12 and 13, which were not seen there.
+Tests for 2, 3, 4, 5, 6, 9 and 11. In a new build I looked at 1, 2, 4, 7, 8 and 10, and they are right; the rest were not seen there.
 
 ## Undo, and an old save
 
@@ -35,7 +35,7 @@ A Rise to Power save from before the space age (no record of space in it) opens 
 
 | What I did | What I saw | What I expected |
 | --- | --- | --- |
-| Put £5bn in on 8 January 2016, one colony on Mars, robots building, two Arks | £24.9bn in the year to July 2018, then **£433bn** in the year to August 2019. The whole tree was found by late October 2018 | `numbers.md` has £131bn a year in 2025 |
+| Put £5bn in on 8 January 2016, one colony on Mars, robots building, two Arks | £24.9bn in the year to July 2018, then **£433bn** in the year to August 2019. The whole tree was found by late October 2018 | `numbers.md` has £338m to £2.4bn for 2019. I played `f71f66081`, before the second half of 153 was joined, so this wants one more look with the new money |
 | Skipped a year, then four days | The four days show Fortune down £6.5bn: the year's tax (30% of £24.9bn) is taken in the next skip. After the second year it was £130bn. No money is lost | The tax beside what it is for |
 | Two Arks on a round to Mars, with Great Arks | 182 million people carried in about two years, for £1m a month each; "Send 100 people" on a rocket costs £103m | Perhaps right, but the button makes no sense beside it |
 | Sent one satellite on his own first rocket | £4.37m; a hired place was £1.58m, and can't be chosen any more | To choose either |
