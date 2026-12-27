@@ -113,7 +113,7 @@ const NEW_UPDATES = [
         lead: "Settle Mars region by region, build a city on it, then bring the rain. The mountains, canyons and lowlands are the real ones.",
         sections: [
           { heading: "Pick your ground", icon: "map", items: ["Mars has 32 regions, and every other solid world has places to come down. Each is good for something: ice, metal, sun or flat land.", "Several colonies fit on one world."] },
-          { heading: "Build it up", icon: "gear", items: ["A base becomes a town, then a city, then a world. Choose what stands where on its own ground in 3D.", "Or put somebody you know in charge, or your robots, and it builds itself."] },
+          { heading: "Build it up", icon: "gear", items: ["A base becomes a town, then a city, then a world. Choose what stands where on its own ground in 3D.", "Or give the world a governor: somebody you know, somebody who lives there, or an AI. Leave it all to them, or have them ask you first.", "Promote the best one to a whole star, and later to a region of the galaxy."] },
           { heading: "Make it green", icon: "sun", items: ["Bring air, warmth, water and life. The sea fills the lowest ground first, then come grass and forest, and people walk outside.", "It takes your power, metal, fuel and food, and stays green for good."] },
         ],
         button: "Break ground",
@@ -134,11 +134,11 @@ const NEW_UPDATES = [
         theme: "spaceAge",
         scene: "earth",
         title: "New on Earth",
-        lead: "Thirty things to find without leaving the ground, in medicine, energy, machines, food and land, and materials.",
+        lead: "Thirty things to find without leaving the ground, and maps of the Earth that feed what you do above it.",
         sections: [
           { heading: "On the Science screen", icon: "gear", items: ["Open Science and press New on Earth. All five lines can work at once, beside everything you have in space.", "Each one moves something you already have, from how fast you heal to what your homes bring in."] },
           { heading: "Stay the age you are", icon: "heart", items: ["Find No More Ageing and you can stop growing older, and give the same to people you know.", "It is only for people who are 21 or older by what is written on their card."] },
-          { heading: "Give it away", icon: "star", items: ["Give a country anything you've found. It lives better by it, and comes to need you."] },
+          { heading: "Your maps work for space", icon: "map", items: ["Political, the Atlas and the Net each say at the top what they can do for you in space.", "Build a port on the Atlas and your Freighters land there. Launch from near the equator and it costs less.", "With a satellite of yours up, a break-in on the Net takes half the days."] },
         ],
         button: "Get to work",
       },
@@ -150,7 +150,7 @@ const NEW_UPDATES = [
         sections: [
           { heading: "Nine orders", icon: "gear", items: ["Find the Orbital Dock, then open Space and press Fleets.", "Go somewhere, trade, carry settlers, make a world green, fight, guard, stand over a country, bring help, or come home."] },
           { heading: "Over the Earth", icon: "swords", items: ["Cruisers count in a war, and when you demand something of a country.", "Freighters land with doctors and food. Power from the Sun and metal from the asteroids make countries need you."] },
-          { heading: "Faster every time", icon: "star", items: ["Find a better engine and every ship has it at its next port. More trips are more money."] },
+          { heading: "Between the stars", icon: "star", items: ["Open a route on a star's card, and what it has to spare goes to another every month.", "Pirates may take a load, never a ship. A Cruiser at the far end keeps a road safe.", "Find a better engine and every ship has it at its next port."] },
         ],
         button: "Launch",
       },
@@ -161,10 +161,21 @@ const NEW_UPDATES = [
         lead: "Go to any world a ship of yours can reach, or live aboard your flagship, with whoever you like.",
         sections: [
           { heading: "Go yourself", icon: "heart", items: ["Open Space, go to a world and press Go there yourself. Choose who comes and how long you stay.", "Your plans, dates and calls go on up there, and nobody on Earth can arrest you."] },
-          { heading: "Something every month", icon: "book", items: ["Your colonies write home, post on Rostra, and now and then leave something for you to decide.", "The biggest thing in a skip comes first, with a picture. Press it and you are there."] },
-          { heading: "The other countries", icon: "flag", items: ["They go up too, on the days they really did, and you see their bases on the map. Give one a technology of yours and it comes to need you."] },
+          { heading: "Something every month", icon: "book", items: ["Your colonies write home, post on Rostra, and now and then leave something for you to decide.", "About once a year there's a surprise: a storm, a failed harvest, or a find two colonies both want. You hear of a storm a month before.", "The biggest thing in a skip comes first, with a picture. Press it and you are there."] },
         ],
         button: "Pack a bag",
+      },
+      {
+        theme: "spaceAge",
+        scene: "theirs",
+        title: "Who else is up there",
+        lead: "You are not alone in space. Countries go up beside you, and in time your own people come to want something of their own.",
+        sections: [
+          { heading: "The countries", icon: "flag", items: ["They go up on the days they really did, and later have bases of their own on the Moon and Mars. Give one a technology of yours and it comes to need you.", "Where your grip is strong enough, a country backs you with people or factories. Open Political and press Backers."] },
+          { heading: "They speak for themselves", icon: "star", items: ["Colonies, companies and countries ask for loads of food, metal or fuel, a council or a dock. Each answer says what it does before you press it.", "Open Space and press Factions to see who is coming, and why."] },
+          { heading: "Keep them happy", icon: "heart", items: ["Happy ones bring you more. Unhappy ones stop work for a season, and may say they will leave, always a year before.", "They never attack you, and those who left can be won back."] },
+        ],
+        button: "Meet them",
       },
       {
         theme: "spaceAge",

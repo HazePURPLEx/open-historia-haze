@@ -7,9 +7,9 @@
 export const TREE_DIALS = Object.freeze({
   // How long one technology of each level (1 to 10) takes at plain pace and standard funding, in days. He is about 5 times plain in his first week, 10
   // with a good laboratory, and far more later on: a level takes him its days over that. Half the number: found in half the time.
-  days: Object.freeze([300, 900, 2500, 7000, 18000, 45000, 100000, 200000, 350000, 600000]),
+  days: Object.freeze([300, 900, 2300, 4300, 7500, 14000, 30000, 90000, 300000, 700000]),
   // What one of each level costs a year at standard funding while it is under way, in pounds.
-  costs: Object.freeze([1e6, 4e6, 1.6e7, 4e7, 1e8, 2.5e8, 6e8, 1.5e9, 4e9, 1e10]),
+  costs: Object.freeze([1e6, 4e6, 1.4e7, 3e7, 6e7, 1.5e8, 4e8, 1.2e9, 4e9, 1e10]),
 });
 
 // --- The galaxy (galaxy.js) ------------------------------------------------------------------------------------------------------------------------------
@@ -30,12 +30,29 @@ export const GALAXY_DIALS = Object.freeze({
   brings: 1e10, run: 1.25, centre: 2,
 });
 
+// --- The regions of a world (lands.js) ----------------------------------------------------------------------------------------------------------------------
+// How many a world has: [the fewest, the most]. On a world round another star it goes by its size. The Sun's own have names, so theirs are lists (spots.js, and
+// scripts/space-age/make-lands.mjs for Mars and the Moon), which a test holds to these.
+export const LAND_DIALS = Object.freeze({
+  mars: Object.freeze([32, 32]),
+  // The Moon, Venus and Mercury; and the small moons and dwarf planets.
+  near: Object.freeze([12, 16]), small: Object.freeze([4, 6]),
+  // Round another star; and a rare one there that was green before he came, as Nova Prime is.
+  star: Object.freeze([6, 10]), rare: Object.freeze([20, 30]),
+});
+
 // --- What the Earth gives space (space/launchSite.js) ------------------------------------------------------------------------------------------------------
 export const EARTH_DIALS = Object.freeze({
   // The part of a launch's price saved from the best place on Earth, the equator, where the ground itself turns fastest. (Nothing ever costs more than from far away.)
   launchSaves: 0.25,
   // How far from the equator, in degrees, nothing is saved any more: as far as northern Norway.
   savesNothingFrom: 69.3,
+  // His port, where Freighters land what they bring. What it costs him, wherever he puts it, and each time he moves it; and how many days a fleet
+  // stands there between two journeys (four at the Earth without one).
+  port: 1e7, portDays: 1,
+  // What the country it is in gets out of it, at most: how much it comes to need him (of a grip of 100), and how much better its trade is. And how
+  // many Freighters bring half of that.
+  portNeed: 14, portTrade: 12, portHalf: 5,
 });
 
 // --- The lines between the worlds (lines.js) -------------------------------------------------------------------------------------------------------------
@@ -75,6 +92,30 @@ export const ECONOMY_DIALS = Object.freeze({
   opens: Object.freeze({ city: Object.freeze(["building", 2]), world: Object.freeze(["people", 3]) }),
   // How much of its growth a colony keeps that has no metal at all.
   noMetal: 0.5,
+});
+
+// --- Pirates (pirates.js) and surprises (surprises.js) -----------------------------------------------------------------------------------------------------
+// Both go by whole months, and everything in them comes about on the first of one.
+export const PIRATE_DIALS = Object.freeze({
+  // How many months he has had a long road between stars before they are seen on it, and how many more before they first stop a load.
+  seen: 6, warned: 6,
+  // They stop one load in so many months at the most; and once their base is found, one in so many.
+  raids: 3, found: 8,
+  // Their base is found after so many loads taken, or after so many months in which every road was guarded.
+  taken: 3, guarded: 9,
+  // It is round one of so many stars nearest to the end of the road.
+  near: 5,
+  // What stands in the stores of their base: so many times what they took from him, and never less than so many pounds. And how many months nobody hears of pirates after it.
+  back: 2, least: 5e8, quiet: 120,
+});
+export const SURPRISE_DIALS = Object.freeze({
+  // His oldest colony is so many months old before the first; at least so many months lie between two; and from then on one month in so many brings one.
+  first: 24, apart: 10, chance: 4,
+  // A crop: how many months of what a star eats are lost, and how many are always left in store.
+  crop: 4, keeps: 6,
+  // A rich find: what it is worth (pounds, times how hard its world is to get to and the size of the colony it lies beside), how many more in a hundred come to live
+  // with those it is given to, and with each of the two where they share it.
+  find: 1.5e7, given: 20, shared: 8,
 });
 
 // --- People (economy.js) ---------------------------------------------------------------------------------------------------------------------------------
@@ -132,12 +173,71 @@ export const PEOPLE_DIALS = Object.freeze({
   leaves: 3, dies: 24, goes: 2,
 });
 
+// --- Factions (factions.js) ------------------------------------------------------------------------------------------------------------------------------
+// People who come to want something of their own up there (factions.js). A mood goes from 0 to 100.
+export const FACTION_DIALS = Object.freeze({
+  // How many there are.
+  most: 12, // at once, those who have left him among them
+  mostOf: Object.freeze({ company: 3, countries: 3, city: 4, stars: 4, governor: 2 }), // of each kind
+  apart: 730, // days at least from one to the next, so that they come one after another
+  // What brings each about.
+  company: Object.freeze({ after: 365, settled: 1095 }), // days his rockets have carried for others; and, for a second and a third, days he has had somebody living at another place
+  countries: Object.freeze({ step: 5, together: 4 }), // how far a country's own programme has come (5: a base on the Moon), and how many countries go together in one
+  city: Object.freeze({ hungry: 12 }), // months a town has gone hungry till it speaks for itself; a city does so anyway
+  stars: Object.freeze({ after: 21915, together: 8, near: 12000 }), // days since the first people came there (sixty years); how many regions go together in one; and how near they are for that, in light years
+  // A governor of a sector who hears nothing from him: after so many days they lose `loses` of their loyalty a month. Below `below` those they govern stand behind them, at `start`,
+  // think of him by `leads` for each point of loyalty over 50 or under it, and can say they will go after `never` days. With loyalty and mood at `ends` again they are a faction no more.
+  // `thanks`: loyalty for anything they have of him; `pay` and `every`: a present costs so many months of their pay, and he can give one again after so many days.
+  governor: Object.freeze({ quiet: 2922, loses: 1, below: 25, start: 40, leads: 0.6, never: 730, ends: 55, thanks: 15, pay: 12, every: 365 }),
+  // How the mood moves.
+  start: 60, step: 1, // what it is at first; how far it goes in a month towards what they think of him
+  thinks: 55, // what they think of him with nothing for him or against him
+  had: 5, hadMost: 20, // for each thing they have had of him, and at the most for all
+  refused: 12, forgets: 3650, // against him for each thing refused, and the days till that is forgotten
+  living: 3, livingMost: 15, // for each technology of Living together, and at the most for all
+  leader: 8, // where somebody he knows runs what is theirs
+  visit: 10, visitLasts: 1825, // since he was last there himself, for so many days
+  far: Object.freeze({ near: 0, planets: 3, stars: 6, regions: 10 }), // against him, for how far away they are: half of it once The Far Door is found
+  many: 1, manyFrom: 3, manyMost: 8, // against him for each faction past the third, and at the most
+  short: 15, // against him where a colony of theirs gets none of what it needs, and less for less
+  fed: 8, fedLasts: 1825, // for goods they had of him, for so many days
+  gives: 15, trades: 5, refuses: 12, // at once: for a thing given, for one traded, and against him for one refused
+  argued: Object.freeze({ given: 6, shared: 2, lost: -6 }), // at once, where two of his colonies wanted the same find (surprises.js), for what he said
+  gift: 8, giftMonths: 3, giftEvery: 365, // for a present; what it costs, in months of what they bring him; and the days till he can give another
+  // What it does.
+  happy: 70, more: 0.25, // from here on they bring so much more, and a colony of theirs grows so much faster
+  strikes: 30, strikeDays: 90, strikeEvery: 730, // below this they stop work: for so many days, and never again before so many
+  warns: 20, stays: 35, // below this, and only after they have stopped work once, they say they will go; at this again by the day they said, they stay
+  notice: 366, never: 1461, // the days from saying it to going; and the days from their beginning before they can even say it (they go after five years at the soonest)
+  left: 0.2, // the part of what they brought him that goes on as trade once they have gone
+  back: Object.freeze({ after: 365, months: 36, mood: 60, free: 55 }), // to win them back: from so many days after; for so many months of what they brought; how they feel then; and the mood at which they come for nothing
+  // What they ask for.
+  // Loads of goods: so many months of all a colony of theirs needs of that line; for a company, at first, and for each country of a group; for regions, by each pound a month
+  // they bring him; at the least; days till they may want goods again; and what they pay for a load, in pounds, where he sells it to them.
+  goods: Object.freeze({ months: 1, company: 6, country: 8, region: 2.5e-7, least: 5, again: 1825, pays: 1.2e6 }),
+  asks: 912, first: 365, open: 2, // days from one wish of theirs to the next; to their first; and how many of all of them may wait for him at once
+  tradeMonths: 12, sayMonths: 6, // a wish that costs him a share is traded for so many months of what they bring; one that costs him nothing for so many
+  stayMonths: 24, stayMood: 45, ruleMood: 70, // to keep those who want to go: what it costs, in months, and how they feel then; and how they feel once they rule themselves
+  // What they bring.
+  companyMonth: 3e6, companyGrows: 0.2, companyMost: 10, // pounds a month of a new company; how much more each year; and at the most so many times as much
+  countryMonth: 9e6, // pounds a month of each country in a group
+  leastMonth: 2e6, // what a present, a dock or their staying is priced by at the least, for people whose home brings him nothing yet
+});
+
 // --- More research: Earth's five lines, Places, Living together, and the steps that go on for ever (techsMore.js, gains.js, ageless.js) ----------
 export const RESEARCH = Object.freeze({
   // How many days one of each level takes on Earth, at plain pace with standard money. (Space's lines go by the tree's own.)
-  earthDays: Object.freeze([300, 900, 2200, 5000, 10000, 20000]),
+  earthDays: Object.freeze([300, 1000, 2400, 5000, 9000, 15000]),
+  // How much longer (or shorter) a line takes over each of its finds than its level says, so that the lines don't all find something on one day and then
+  // nothing for a year. On Earth and in space.
+  takes: Object.freeze({
+    "Food and land": 0.7, Medicine: 0.85, Machines: 1, Materials: 1.2, Energy: 1.45,
+    Living: 0.7, Industry: 0.8, Engines: 0.9, Stars: 1, "Living together": 1.1, Places: 1.2, Ships: 1.3, Worlds: 1.4,
+  }),
+  // No find comes sooner than this many days after it is begun, by its level (1 to 10) and with `takes`, however fast he is and whatever he spends.
+  least: Object.freeze([60, 90, 170, 270, 390, 540, 700, 900, 1150, 1500]),
   // What one of each level costs a year on Earth while it is under way, in pounds.
-  earthCosts: Object.freeze([2.5e5, 1e6, 4e6, 1.5e7, 6e7, 2.5e8]),
+  earthCosts: Object.freeze([2.5e5, 1e6, 3e6, 8e6, 2.5e7, 1e8]),
   // What each technology does: 0.1 is a tenth more (or less, for what a thing costs). What each word means is in gains.js.
   does: Object.freeze({
     "Gene Reading": { healing: 0.1 }, "Grown Organs": { healing: 0.15 }, "Quick Mending": { recovery: 0.2 }, "No More Ageing": {}, "Stronger Bodies": { training: 0.2, hospitals: 0.25 }, "Perfect Health": { healing: 0.25, lasting: 0.1 },
@@ -148,8 +248,8 @@ export const RESEARCH = Object.freeze({
     "Moon Bricks": { aloft: 0.03 }, "Old Martian Water": { colonyKeep: 0.03 }, "Cloud Ships of Venus": { green: 0.05 }, "The Heart of Mercury": { colonyMoney: 0.03 }, "The Salt of Ceres": { parts: 0.05, making: 0.03 }, "Life Under the Ice": { healing: 0.15 }, "Titan's Seas": { shipKeep: 0.05 }, "Cold Thinking": { learning: 0.05 }, "The Dead Star": { soldiers: 0.05, holding: 0.05 }, "The Middle of Everything": { tree: 0.1 },
     "Town Charters": { come: 0.05 }, "Shared Money": { trade: 0.05 }, "Open Courts": { colonyKeep: 0.03 }, "Free Harbours": { trade: 0.05 }, "Far Schools": { learning: 0.03 }, "Common Guard": { holding: 0.05 }, "Citizens of Space": { come: 0.1 }, "One Law": { colonyMoney: 0.05 }, "The Great Council": { needed: 0.25 }, "A Thousand Peoples": { galaxy: 0.05 },
   }),
-  // The steps after a line's last technology. How much longer each takes than the one before it (1.25: a quarter longer).
-  stepLonger: 1.25,
+  // The steps after a line's last technology. How much longer each takes than the one before it (1.1: a tenth longer).
+  stepLonger: 1.1,
   // What a step of each line does, how much the first brings, and what all of them together can never pass.
   steps: Object.freeze({
     Engines: { does: "trade", first: 0.02, most: 0.4 }, Ships: { does: "shipKeep", first: 0.02, most: 0.3 }, Living: { does: "come", first: 0.02, most: 0.5 }, Worlds: { does: "green", first: 0.02, most: 0.5 }, Industry: { does: "colonyMoney", first: 0.02, most: 0.5 }, Stars: { does: "tree", first: 0.02, most: 0.5 },

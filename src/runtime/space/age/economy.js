@@ -15,11 +15,13 @@ import { lessBy, moreBy } from "./gains.js";
 import { knows } from "./knows.js";
 import { goodAt, LINES, richOf } from "./lines.js";
 import { burnersOf } from "./fleets.js";
+import { raidOn, waitsOn, withTaken } from "./raids.js";
 import { aiAt, ledBy } from "./governed.js";
 import { ageOf, withAge } from "./record.js";
 import { roadOn } from "./roads.js";
-import { coloniesOf, doesOf, stageOf, STAGES } from "./standing.js";
+import { coloniesOf, doesOf, stageOf, STAGES, wideOf } from "./standing.js";
 import { regionOfStar, starNamed, starOf } from "./stars.js";
+import { growsAt, leftWith, sendsAt } from "./theirs.js";
 
 const SUN = "sun", month1 = (date) => `${date.slice(0, -2)}01`, near = (value) => Math.round(value * 10) / 10;
 const sizeOf = (colony) => STAGES.indexOf(stageOf(colony.people));
@@ -47,14 +49,16 @@ export const lineStage = (world, line, date) => {
 const riches = new Map(), richHere = (place) => { if (!riches.has(place)) riches.set(place, richOf(place) || {}); return riches.get(place); };
 
 // --- One colony ------------------------------------------------------------------------------------------------------------------------------------------
-// { <line>: { made, need } }, loads a month.
+// { <line>: { made, need } }, loads a month. (People who have stopped work keep to themselves what they have to spare; those who have left live by their own,
+// and what they still trade is all there is of them here: theirs.js.)
 export const flowOf = (world, colony, date, lines = LINES) => {
-  const size = sizeOf(colony), each = DIALS.sizes[size], rich = (lines === LINES ? richHere(colony.place) : richOf(colony.place, lines) || {}), on = month1(date), gifts = giftsAt(world, colony.place, on), { green } = gifts, uses = lessBy(world, "colonyKeep", on);
+  const size = sizeOf(colony), each = DIALS.sizes[size], rich = (lines === LINES ? richHere(colony.place) : richOf(colony.place, lines) || {}), on = month1(date), gifts = giftsAt(world, colony.place, on), { green } = gifts, sends = sendsAt(world, colony.id, date), left = Boolean(leftWith(world, colony.id)), uses = lessBy(world, "colonyKeep", on);
   return Object.fromEntries(lines.filter((line) => line.from).map((line) => {
     const stage = lineStage(world, line, date), better = DIALS.stage ** stage, does = Object.entries(line.from).reduce((sum, [what, share]) => sum + share * doesOf(colony, what, date), 0) + (line.key === "ships" && gifts.water ? 1 : 0);
     // (Light counts for the Sun's power alone. From fusion on it is the same everywhere, and never less than the light gives.)
     const good = line.stays ? Math.max(rich[line.key] ?? 1, stage ? better : 0) : (rich[line.key] ?? 1) * better * (green ? DIALS.green[line.key] ?? 1 : 1);
-    return [line.key, { made: each * ((line.stays ? DIALS.ownPower : 0) + does * good * ledBy(world, colony.place, line.key)), need: each * (DIALS.needs[line.key]?.[size] ?? 0) * (line.stays && aiAt(world, colony.place) ? 1 + GOVERNOR_DIALS.aiPower / 100 : 1) * uses }];
+    const made = each * wideOf(colony) * ((line.stays ? DIALS.ownPower : 0) + does * good * ledBy(world, colony.place, line.key)), need = each * (DIALS.needs[line.key]?.[size] ?? 0) * (line.stays && aiAt(world, colony.place) ? 1 + GOVERNOR_DIALS.aiPower / 100 : 1) * uses, over = Math.max(0, made - need);
+    return [line.key, left ? { made: line.stays ? 0 : over * sends, need: 0 } : { made: line.stays ? made : made - over * (1 - sends), need }];
   }));
 };
 const adding = (all) => { const sum = {}; for (const one of all) for (const [key, { made, need }] of Object.entries(one)) { sum[key] ??= { made: 0, need: 0 }; sum[key].made += made; sum[key].need += need; } return sum; };
@@ -76,7 +80,7 @@ export const flowsAt = (world, key, date, lines = LINES) => {
 // The stars that are as one for goods have one store: "gates" for those with a star gate open, "all" for every star once goods go through a wormhole. Any
 // other star's is its own. `of` is a star, or a store there was before.
 const GATES = "gates", ALL = "all";
-const storeKey = (world, of, date) => {
+export const storeKey = (world, of, date) => {
   if (of === ALL || knows(world, "First Wormhole", date) || knows(world, "The Far Door", date)) return ALL;
   if (of === GATES) return of; const gate = ageOf(world).stars[of]?.gate; return gate && gate <= date ? GATES : of;
 };
@@ -96,6 +100,8 @@ const goodsOf = (world, star) => ageOf(world).goods?.[star] || {};
 export const storeAt = (world, star, date) => { const has = goodsOf(world, storeKey(world, star, date)); return Object.fromEntries(shared(LINES).map(({ key }) => [key, has[key] || 0])); };
 // How much of what it needs a star gets of a line, 0 to 1.
 export const coverAt = (world, star, line, date) => 1 - (goodsOf(world, storeKey(world, star, date)).short?.[line] || 0) / 100;
+// The same for one colony: those who have left see to themselves.
+export const coverFor = (world, colony, line, date) => (leftWith(world, colony.id) ? 1 : coverAt(world, starAt(colony.place), line, date));
 // What the Earth sends a month: { <line>: loads }, and what it asks for it.
 const NOTHING = Object.freeze({});
 export const fromEarth = (world, date) => goodsOf(world, storeKey(world, SUN, date)).buys || NOTHING;
@@ -138,29 +144,31 @@ export const withRoute = (world, { from, to, line }, date) => {
 };
 export const withoutRoute = (world, id) => ({ world: withAge(world, (age) => ({ routes: (age.routes || []).filter((one) => one.id !== id) })) });
 
-// --- Metal for what he builds -------------------------------------------------------------------------------------------------------------------------------------
+// --- Goods he takes out of store: metal for what he builds, and whatever he gives away -------------------------------------------------------------------------------------------------------------------------------------
 // It is taken from the store of the star it is built at, all but what a year of living there still needs, and what is lacking comes from the Earth that day.
 const spareOf = keptOf(() => new Map());
-const METAL = "building", spareAt = (world, star, date) => {
-  const store = storeKey(world, star, date), had = spareOf(world, date); if (had.has(store)) return had.get(store);
-  const has = goodsOf(world, store)[METAL] || 0; if (!has) return 0;
-  if (store === storeKey(world, SUN, date)) { had.set(store, has); return has; }
-  const { made, need } = adding(coloniesOf(world, date).filter((one) => storeKey(world, starAt(one.place), date) === store).map((one) => flowOf(world, one, date)))[METAL] || { made: 0, need: 0 }, spare = Math.max(0, has - DIALS.brings * Math.max(0, need - made));
-  had.set(store, spare); return spare;
+const METAL = "building", spareAt = (world, star, date, line) => {
+  const store = storeKey(world, star, date), kept = `${store}:${line}`, had = spareOf(world, date); if (had.has(kept)) return had.get(kept);
+  const has = goodsOf(world, store)[line] || 0; if (!has) return 0;
+  if (store === storeKey(world, SUN, date)) { had.set(kept, has); return has; }
+  const { made, need } = adding(coloniesOf(world, date).filter((one) => storeKey(world, starAt(one.place), date) === store).map((one) => flowOf(world, one, date)))[line] || { made: 0, need: 0 }, spare = Math.max(0, has - DIALS.brings * Math.max(0, need - made));
+  had.set(kept, spare); return spare;
 };
 // { loads, has, price }: how many something takes, how many of them are in store, and what the rest costs from the Earth.
-export const metalFor = (world, star, loads, date) => { const has = Math.min(loads, spareAt(world, star, date)), rest = loads - has; return { loads, has, price: Math.round(rest * DIALS.load * (1 + Math.min(rest, DIALS.most) / DIALS.climbs) ** 2) }; };
-export const withMetal = (world, star, loads, date) => {
-  const { has } = metalFor(world, star, loads, date), store = storeKey(world, star, date); if (!has) return world;
-  return withAge(world, ({ goods }) => { const { [METAL]: was, ...row } = goods[store], left = near(was - has); return { goods: { ...goods, [store]: { ...row, ...(left ? { [METAL]: left } : {}) } } }; });
+export const goodsFor = (world, star, line, loads, date) => { const has = Math.min(loads, spareAt(world, star, date, line)), rest = loads - has; return { loads, has, price: Math.round(rest * DIALS.load * (1 + Math.min(rest, DIALS.most) / DIALS.climbs) ** 2) }; };
+export const withGoods = (world, star, line, loads, date) => {
+  const { has } = goodsFor(world, star, line, loads, date), store = storeKey(world, star, date); if (!has) return world;
+  return withAge(world, ({ goods }) => { const { [line]: was, ...row } = goods[store], left = near(was - has); return { goods: { ...goods, [store]: { ...row, ...(left ? { [line]: left } : {}) } } }; });
 };
+export const metalFor = (world, star, loads, date) => goodsFor(world, star, METAL, loads, date);
+export const withMetal = (world, star, loads, date) => withGoods(world, star, METAL, loads, date);
 export const districtMetal = (world, colony, date) => DIALS.district * DIALS.sizes[sizeOf(colony)] * giftsAt(world, colony.place, date).build;
 
 // --- How well a colony does -----------------------------------------------------------------------------------------------------------------------------------
 // How much of its own need of power it makes, 0 to 1.
 export const powerOf = (world, colony, date) => { const { made, need } = flowOf(world, colony, date).energy; return need ? Math.min(1, made / need) : 1; };
 // How fast it grows, 0 to 1: by the worst of power, food and metal.
-export const thrives = (world, colony, date) => { const star = starAt(colony.place); return Math.min(powerOf(world, colony, date), coverAt(world, star, "people", date), DIALS.noMetal + (1 - DIALS.noMetal) * coverAt(world, star, "building", date)); };
+export const thrives = (world, colony, date) => Math.min(powerOf(world, colony, date), coverFor(world, colony, "people", date), DIALS.noMetal + (1 - DIALS.noMetal) * coverFor(world, colony, "building", date));
 // What keeps it from the next size: { size, line, stage, good }, or null where nothing does.
 export const heldBy = (world, colony, date) => {
   const next = STAGES[sizeOf(colony) + 1], [key, stage] = DIALS.opens[next?.key] || [], line = LINES.find((one) => one.key === key);
@@ -169,14 +177,15 @@ export const heldBy = (world, colony, date) => {
 
 // --- People -----------------------------------------------------------------------------------------------------------------------------------------------------
 // Children, in thousandths of a person a month.
-export const bornIn = (world, colony, date) => colony.people * (2.5 + Math.min(2.5, doesOf(colony, "farm", date))) * PEOPLE_DIALS.births * (1 + ((PEOPLE_DIALS.green - 1) * Math.min(...barsOf(world, colony.place, date))) / 100) * thrives(world, colony, date) * (aiAt(world, colony.place) ? 1 - GOVERNOR_DIALS.aiFewer / 100 : 1);
+export const bornIn = (world, colony, date) => colony.people * (2.5 + Math.min(2.5, doesOf(colony, "farm", date))) * PEOPLE_DIALS.births * (1 + ((PEOPLE_DIALS.green - 1) * Math.min(...barsOf(world, colony.place, date))) / 100) * thrives(world, colony, date) * growsAt(world, colony.id) * (aiAt(world, colony.place) ? 1 - GOVERNOR_DIALS.aiFewer / 100 : 1);
 // How many would come if somebody sent them, in thousandths. They come in ships, so fuel counts.
-export const asksFor = (world, colony, date) => { const parks = doesOf(colony, "park", date); return (colony.people * Math.min(100, 15 + 15 * parks) + 2000 * parks) * moreBy(world, "come", date) * thrives(world, colony, date) * coverAt(world, starAt(colony.place), "ships", date) * backedPull(world, date); };
+export const asksFor = (world, colony, date) => { const parks = doesOf(colony, "park", date); return (colony.people * Math.min(100, 15 + 15 * parks) + 2000 * parks) * moreBy(world, "come", date) * thrives(world, colony, date) * coverFor(world, colony, "ships", date) * growsAt(world, colony.id) * backedPull(world, date); };
 // Who goes where in a month: Map of a colony's id → people, in thousandths; less than nothing for one that sends more than it gets. They come from the Earth, and from
 // his own cities and worlds; the smallest places are filled first. `left(colony)`: how many it still has room for.
 const CITY = STAGES.findIndex(({ key }) => key === "city"), TOWN = CITY - 1;
 export const movesOn = (world, date, left = () => Infinity) => {
-  const all = coloniesOf(world, date), sends = new Map(all.map((one) => [one.id, sizeOf(one) >= CITY ? one.people * PEOPLE_DIALS.own : 0])), own = [...sends.values()].reduce((sum, one) => sum + one, 0), earth = all.length ? (PEOPLE_DIALS.earth + backedPeople(world, date)) * 1000 * moreBy(world, "come", date) : 0, moves = new Map();
+  // (Those who have left send nobody, and nobody of his goes to them.)
+  const all = coloniesOf(world, date).filter((one) => !leftWith(world, one.id)), sends = new Map(all.map((one) => [one.id, sizeOf(one) >= CITY ? one.people * PEOPLE_DIALS.own : 0])), own = [...sends.values()].reduce((sum, one) => sum + one, 0), earth = all.length ? (PEOPLE_DIALS.earth + backedPeople(world, date)) * 1000 * moreBy(world, "come", date) : 0, moves = new Map();
   // (Whether his people can come to another star goes by his engines, and is the same for all of them.)
   let pool = own + earth, far = null; const reaches = (place) => starAt(place) === SUN || (far ??= Boolean(roadOn(world, "earth", place, date)));
   for (const one of [...all].sort((a, b) => a.people - b.people)) {
@@ -215,9 +224,13 @@ export const goodsMonth = (world, day, player) => {
     one.flows = adding(one.all.map((home) => flowOf(world, home, day))); const fresh = adding(one.all.filter((home) => !home.got).map((home) => flowOf(world, home, day)));
     for (const { key } of lines) one.has[key] += (fresh[key]?.need || 0) * DIALS.brings + (one.flows[key]?.made || 0) - (one.flows[key]?.need || 0);
   }
-  for (const { from, to, line, on } of age.routes || []) {
-    const giver = stores.get(storeKey(world, from, day)), taker = stores.get(storeKey(world, to, day)); if (on > day || !giver || !taker || giver === taker) continue;
-    const goes = Math.min(Math.max(0, giver.has[line]), Math.max(0, -taker.has[line])); giver.has[line] -= goes; taker.has[line] += goes;
+  let raided = null;
+  for (const route of age.routes || []) {
+    const { id, from, to, line, on } = route;
+    const giver = stores.get(storeKey(world, from, day)), taker = stores.get(storeKey(world, to, day)); if (on > day || !giver || !taker || giver === taker || waitsOn(world, route, day)) continue;
+    const goes = Math.min(Math.max(0, giver.has[line]), Math.max(0, -taker.has[line])); giver.has[line] -= goes;
+    // (What pirates take is gone from the one, and never comes to the other: raids.js.)
+    if (goes >= 0.05 && raidOn(world, route, day)) raided = { id, line, goes }; else taker.has[line] += goes;
   }
   const holds = fortuneOf(world, player), purse = Number.isFinite(holds) && holds !== null ? Math.max(0, holds) : Infinity, sun = storeKey(world, SUN, day), goods = {};
   let left = purse;
@@ -232,7 +245,7 @@ export const goodsMonth = (world, day, player) => {
     for (const [key, one] of Object.entries({ buys, short, slow })) if (Object.keys(one).length) row[key] = one;
     if (Object.keys(row).length) goods[store] = row;
   }
-  return withAge(world, (now) => ({ goods, colonies: now.colonies.some((one) => !one.got && one.since <= day) ? now.colonies.map((one) => (one.got || one.since > day ? one : { ...one, got: 1 })) : now.colonies }));
+  return withAge(world, (now) => ({ goods, ...(raided ? withTaken(now, raided.id, raided.line, raided.goes) : {}), colonies: now.colonies.some((one) => !one.got && one.since <= day) ? now.colonies.map((one) => (one.got || one.since > day ? one : { ...one, got: 1 })) : now.colonies }));
 };
 export const ECONOMY = Object.freeze({
   key: "goods",
