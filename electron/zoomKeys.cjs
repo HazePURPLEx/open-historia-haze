@@ -8,12 +8,12 @@
 // row or keypad) zooms out, and with 0 puts it back.
 //
 // The zoom is also what Settings > Interface size sets (main.cjs
-// installInterfaceSize), so its four sizes are steps of the keys: there is one
-// size, whichever changed it.
+// installInterfaceSize), so there is one size, whichever changed it. The keys
+// go half a level up or down from whatever it is.
 
-const ZOOM_SIZES = [60, 70, 80, 90, 100, 110, 125, 150, 175, 200];
-const ZOOM_LEAST = ZOOM_SIZES[0];
-const ZOOM_MOST = ZOOM_SIZES[ZOOM_SIZES.length - 1];
+const ZOOM_STEP = 0.5;
+const ZOOM_LEAST = -3;
+const ZOOM_MOST = 4;
 
 // What a key press asks of the zoom: "in", "out", "reset", or "" for nothing.
 const zoomKeyOf = (input) => {
@@ -26,29 +26,29 @@ const zoomKeyOf = (input) => {
   return "";
 };
 
-// The size in percent a press leads to from `size`: the next step up or down,
-// from a size between two steps as well (an earlier version had others).
-const nextZoomSize = (size, asked) => {
-  const now = Number.isFinite(size) && size > 0 ? size : 100;
-  if (asked === "reset") return 100;
-  if (asked === "in") return ZOOM_SIZES.find((step) => step > now + 0.5) ?? ZOOM_MOST;
-  if (asked === "out") return ZOOM_SIZES.findLast((step) => step < now - 0.5) ?? ZOOM_LEAST;
-  return now;
+// The zoom level a press leads to from `level`, within ZOOM_LEAST..ZOOM_MOST.
+const nextZoomLevel = (level, asked) => {
+  const now = Number.isFinite(level) ? level : 0;
+  if (asked === "reset") return 0;
+  const next = asked === "in" ? now + ZOOM_STEP : asked === "out" ? now - ZOOM_STEP : now;
+  return Math.max(ZOOM_LEAST, Math.min(ZOOM_MOST, next));
 };
 
-const zoomSizeOf = (webContents) => Math.round(webContents.getZoomFactor() * 100);
+// A zoom level in percent, as Settings counts: level 0 is 100%.
+const zoomPercent = (level) => 1.2 ** level * 100;
+const zoomSizeOf = (webContents) => webContents.getZoomFactor() * 100;
 
 // Handles the zoom keys on a window's page before anything else sees them.
-// `onSize`: told the size each press led to.
+// `onSize`: told the size, in percent, each press led to.
 const attachZoomKeys = (webContents, onSize = () => {}) => {
   webContents.on("before-input-event", (event, input) => {
     const asked = zoomKeyOf(input);
     if (!asked) return;
     event.preventDefault();
-    const size = nextZoomSize(zoomSizeOf(webContents), asked);
-    webContents.setZoomFactor(size / 100);
-    onSize(size);
+    const level = nextZoomLevel(webContents.getZoomLevel(), asked);
+    webContents.setZoomLevel(level);
+    onSize(zoomPercent(level));
   });
 };
 
-module.exports = { ZOOM_LEAST, ZOOM_MOST, ZOOM_SIZES, attachZoomKeys, nextZoomSize, zoomKeyOf, zoomSizeOf };
+module.exports = { ZOOM_LEAST, ZOOM_MOST, ZOOM_STEP, attachZoomKeys, nextZoomLevel, zoomKeyOf, zoomPercent, zoomSizeOf };
