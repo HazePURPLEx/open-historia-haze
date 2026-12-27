@@ -87,6 +87,8 @@ test("left alone for 35 days, with nothing of his behind it, a bar eases a point
   const days = Array.from({ length: 63 }, (_, n) => addGameDays("2016-01-01", n)), cut = days.reduce((now, day) => skip(now, day, addGameDays(day, 1)), up);
   assert.equal(at(cut), at(skip(up, "2016-01-01", "2016-03-04")));
   assert.match(skip(up, "2016-01-01", "2016-03-04").person.yours.log.at(-1).why, /Left alone/);
+  const home = grown(up, up, { from: "2016-01-01", to: "2020-01-01", player, away: true }).world;
+  assert.equal(at(home), 30, "years in space with the Earth stopped leave nothing alone"); assert.equal(at(skip(home, "2020-01-01", "2020-01-30")), 30);
   const gym = { ...up, schedule: { entries: [{ id: "g", kind: "routine", what: "The gym", every: "daily", builds: "Fitness +9", active: true }] } };
   assert.equal(at(skip(gym, "2016-01-01", "2016-06-01")), 30, "a routine keeps it up");
   assert.equal(at(skip(skip(gym, "2016-01-01", "2016-06-01"), "2016-06-01", "2016-06-30")), 30);

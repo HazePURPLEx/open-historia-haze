@@ -62,7 +62,7 @@ function SunWorld({ pick, ...shared }) {
     <Go {...shared} />
     <NewBase {...shared} />
     {fleetsOf(world).length > 0 && <SendHere {...shared} />}
-    <GoYourself place={place} world={world} when={when} said={said} />
+    <GoYourself place={place} world={world} when={when} said={said} go={shared.go} />
     {!lives && more}
     {found.length > 0 && <article><small>What you have found there</small>{found.map((row) => <p key={row.id} className="oh-space-news"><em data-no-translate="">{row.name}, {daySaid(row.date)}</em>{row.find}</p>)}</article>}
   </>;
