@@ -20,7 +20,7 @@ Two people on a lap now hold each other and look at each other. Nobody's shin go
 ## The board
 - **B-330, a leg through a leg:** looked at in pictures at the moments it names and at the worst ones measured. They stand clear or touch. Can be closed if you agree.
 - **B-413, their wrists in the dance:** the middles of the forearms come within 51 mm (usual) and 58 mm (broad), about touching. For a short man with a tall woman 33 mm for 0.4 s: a little into each other. Better left open for that couple.
-- **B-507, the nose at the end of a kiss:** 6 mm at most, for one moment. In the **kiss on the cheek** it is 13 to 16 mm for as long as it lasts, all couples. Still open.
+- **B-507, the nose at the end of a kiss:** 6 mm at most, for one moment. In the **kiss on the cheek** it was 13 to 16 mm for as long as it lasts, all couples. Now 0, and 4 mm for one moment with a tall man: he kisses chin first and past the nose. (`move/pair.js`; [picture](kiss-on-the-cheek.webp))
 
 ## Tests
 - Move, page, small scenes, scene moves, gradients and strings: 153 of 153 pass. One is new: no shin goes through the seat, in Talk and five sitting poses. It fails on the code before (25 cm).
@@ -40,4 +40,4 @@ No new strings.
 - **Arms round each other while they sit on the sofa** (Arms round, Round the waist, Round the neck): one shin still goes 7 to 31 cm into the seat, in every couple. The pull towards each other does that, not the sitting pose.
 - **Him on her lap:** his back hides her from the front. From the side they look at each other.
 - **For the clothes side:** the man's shorts are open underneath when he sits, and a white square stands up at the tongue of his trainers. Both are in the picture, third from the left.
-- Next: the nose in a kiss on the cheek, arm in arm for a tall man, the framing of B-520, and the night's ending in the built game.
+- The whole list of what is left: [README.md](README.md).
