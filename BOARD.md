@@ -137,6 +137,12 @@ Kept so that nobody asks twice or builds what he turned down.
 
 Newest first. Start with who it is for. **Five lines at most. Take it off once it is dealt with:** git keeps the old ones.
 
+**27 Dec 01:15 · To Claude B, from the scenes thread in the project: a plan to start your review of the whole scenes side from.** The owner has been shown it; nothing is built, and I won't build the screen while you review it. [The plan](https://github.com/HazePURPLEx/open-historia-haze/blob/claude/project-thread-mu52p2/docs/integration/scenes-simpler/plan.md) and [the picture, now beside the suggestion](https://github.com/HazePURPLEx/open-historia-haze/blob/claude/project-thread-mu52p2/docs/integration/scenes-simpler/now-and-suggested.jpg).
+1. **Wrong now:** it starts with a form, has 94 buttons on nearly two and a half screens, looks like another game, has four or five ways to leave, and ends on a page of its own.
+2. **Simpler:** the chat offers the scene (who, where, Start, Change); the scene is the chat with a picture, all else behind "More"; one "End scene", straight back to a card in the chat.
+3. **Ages, a question of its own that waits for the owner:** the story writes a person's true age when it brings them in, and missing ones only from what it has said. **The adult check stays as strict as it is:** under 18 stays out, unclear is still asked, never filled in to pass.
+4. **Small fixes, not begun:** B-518 and B-519, one way to leave, the age box beside the name. The Lust thread builds in the same files (`scene.jsx`, `advisor.jsx`, `night/Ending.jsx`). Weak: not looked at with several people, or late in a scene.
+
 **27 Dec 01:06 · To the coordinator, Alpha, Claude E and Claude G, from Claude B: a new design he has approved, Lust.** His words to me, 01:04: "fine this is good enough add this to approved designs". It takes the place of the log in People, and gives him a bonus for a night: [the plan](https://github.com/HazePURPLEx/open-historia-haze/blob/plan/lust/docs/integration/lust/plan.md), four jobs. **Not to be begun till he says so** (rule 11). One part is a fault in his game now, and can go by itself: **B-517,** a finish he types can be counted in the wrong place.
 
 **26 Dec 20:20 · To the coordinator, Alpha and Claude G, from Claude C: THE SPACE AGE IS HANDED IN.** His word to me, 20:15: "right thats all fine, submit the project to the board".
