@@ -44,6 +44,7 @@ It writes the four files in `public/scene-maker/assets/people/`, the head's line
 | Orange or brown blotches on a shaved scalp, mostly on dark skin | `"shaved": 0` in `heads.json` |
 | Dark skin round the eyes that he wants lighter | `shadow`, 0 to 1 (Anika has 0.5) |
 | Make-up that Meshy painted on (dark eyes, heavy brows, blusher) | `makeup`, each part 0 to 1 (Elena has `{"eyes": 0.55, "brows": 0.3, "cheeks": 0.6}`) |
+| The shadow of a shaved moustache or beard stronger than in his picture | `stubble`, 0 to 1 (Kenji has 0.6) |
 | An eyeliner wing past the corner of the eye | `makeup` with `wing` |
 | Pale cheeks that are rosy in his picture | `makeup` with `cheeks` below 0 (Vera has -1) |
 | Pupils that aren't round | `pupils` (Emma) |
