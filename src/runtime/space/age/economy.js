@@ -77,7 +77,8 @@ export const daysBetween = (world, from, to, date) => { if (from === to) return 
 // What so many loads cost from the Earth, a month.
 export const earthPrice = (loads) => Math.round(loads * DIALS.load * (1 + loads / DIALS.climbs) ** 2);
 // As many of what is lacking as he can pay for.
-const affords = (lack, holds) => {
+const affords = (needs, holds) => {
+  const lack = Math.min(needs, DIALS.most);
   const most = Math.max(holds * DIALS.spends, Math.min(holds, earthPrice(DIALS.always))); if (earthPrice(lack) <= most) return lack;
   let low = 0, high = lack; for (let n = 0; n < 40; n += 1) { const mid = (low + high) / 2; if (earthPrice(mid) <= most) low = mid; else high = mid; } return Math.floor(low * 10) / 10;
 };

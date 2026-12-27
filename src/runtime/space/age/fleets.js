@@ -21,6 +21,7 @@ import { withThe } from "../../withThe.js";
 import { baseOn, clean, fold, normalizeSpace } from "../atWork.js";
 import { placeAt } from "../places.js";
 import { added, fleetAt, fleetNamed, fleetOf, fleetsOf, flying, howMany, isAtWar, ORDERS, OVER, shareOf, SHIP_KEYS, SHIPS, whereIs, whole } from "./aloft.js";
+import { canGreen } from "./green.js";
 import { foundOn, knows } from "./knows.js";
 import { shareSold } from "./market.js";
 import { runnerOf, runnerSaid } from "./people.js";
@@ -268,6 +269,7 @@ export const withOrder = (world, player, id, { do: what = "", from = "earth", to
   if (what === "carry" && !ground && !colonyAt(world, to) && !starOf(goal)) return { world, problem: "You have no colony there yet." };
   if (what === "trade" && ![start, goal].every((place) => tradePlaces(world, date).some((key) => placeOf(world, key) === place))) return { world, problem: "Nobody of yours is there to trade with yet." };
   if (what === "green" && (goal === "earth" || goal === "orbit")) return { world, problem: "The Earth is green already." };
+  if (what === "green" && !canGreen(goal, world)) return { world, problem: "That world can't be made green: it takes one with soil, or a thick sky." };
   const peace = what === "fight" && !isAtWar(world, target, { fought: true });
   if (peace && !war) return { world, begins: true, problem: `You are at peace with ${target}. To fight it is to begin a war.` };
   const order = { do: what, ...(kind.round ? { from } : {}), ...(kind.to ? { to: own?.colony ? own.id : ground ? goal : target } : {}), ...(ground && !own?.colony ? { land: ground.id } : {}), ...(kind.to === "country" ? { on: date } : {}), ...(what === "carry" && clean(call, 40) && !(ground ? own : colonyAt(world, to)) ? { call: clean(call, 40) } : {}), ...(peace ? { war: true, ...(clean(player) ? { by: clean(player) } : {}) } : {}) }, now = flying(fleet, date) ? "" : fleet.at;

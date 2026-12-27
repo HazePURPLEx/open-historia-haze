@@ -36,7 +36,7 @@ function Colony({ id, world, colony, player, when, said, wanted, go, map, onTree
   const onPick = useCallback((next) => { says.current.clear(); setTab("build"); setMine({ at: next, what: "" }); }, [setTab, setMine]), { ground } = map, { seed, near } = groundOf(colony), towers = now.stage.rings >= 3, plots = useMemo(() => colony.plots.map((one) => ({ at: one.at, what: standsOn(one, date) || "site" })), [colony, date]);
   useEffect(() => { ground({ seed, near, plots, free: now.free, pick: at, towers, onPick }); }, [ground, seed, near, plots, now.free, at, towers, onPick]);
   useEffect(() => () => ground(null), [ground]);
-  const tabs = TABS.filter(([key]) => key !== "green" || canGreen(colony.place));
+  const tabs = TABS.filter(([key]) => key !== "green" || canGreen(colony.place, world));
   return <div className="oh-colony">
     <nav className="oh-colony-tabs" aria-label="What to do there">{tabs.map(([key, name]) => <button type="button" key={key} aria-pressed={tab === key} onClick={() => setTab(key)}>{name}</button>)}</nav>
     {tab === "green" ? <GreenCard {...{ place: colony.place, world, player, when, said, map, onTree }} go={(to) => { if (to.colony === id || to.colony === colony.id) { setTab("build"); setMine({ at: null, what: to.pick || "" }); } else go(to); }} /> : <>

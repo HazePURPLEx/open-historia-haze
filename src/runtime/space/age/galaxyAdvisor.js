@@ -63,7 +63,7 @@ const nothingToDo = (world, fleet, date) => !fleet.order && fleetAt(world, fleet
 
 const coloniesSaid = (world, date, { colonies, names }) => {
   const all = [...coloniesOf(world, date)].sort((a, b) => b.people - a.people); if (!all.length) return "";
-  const greenOf = (place) => { if (!canGreen(place)) return ""; const now = greenOn(world, place, date), { key } = stageOfWorld(barsOf(world, place, date)); return `${key === "dead" ? "" : `, ${lower(now.stage.name)}`}${now.next && now.on ? `, ${lower(now.next.name)} by ${now.on.slice(0, 4)}` : ""}`; };
+  const greenOf = (place) => { if (!canGreen(place, world)) return ""; const now = greenOn(world, place, date), { key } = stageOfWorld(barsOf(world, place, date)); return `${key === "dead" ? "" : `, ${lower(now.stage.name)}`}${now.next && now.on ? `, ${lower(now.next.name)} by ${now.on.slice(0, 4)}` : ""}`; };
   const full = all.slice(0, colonies).map((one) => { const free = freePlots(world, one, date).length, going = one.plots.filter((plot) => plot.on > date).length; return `${one.name}${placeName(one.place) === one.name ? "" : ` (${placeSaid(one.place)})`}, ${short(one.people)}${one.calling ? `, ${lower(CALLINGS[one.calling].name)}` : ""}, ${one.run ? runnerSaid(world, one.run) : "nobody"}${greenOf(one.place)}${free ? `, ${some(free, "free plot")}` : ", no free plot"}${going ? `, ${going} being built` : ""}`; });
   const rest = all.slice(colonies);
   return `Colonies (world, people, what for, who runs it, how green): ${full.join("; ")}.${rest.length ? ` ${full.length ? "Smaller" : "They are"}: ${few(rest.map((one) => one.name), names)}.` : ""}`;
