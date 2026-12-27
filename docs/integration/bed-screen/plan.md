@@ -31,17 +31,26 @@ Nothing scrolls but the story, on 1600 by 900. From the top:
 
 ### Where everything goes
 
-Nothing is taken out but what is under "What works differently". Each part shows only where it applies, as now.
+Nothing is taken out but twelve powers and what is under "What works differently". Each part shows only where it applies, as now.
 
 | Tab | What is in it (`night/Board.jsx`, `Controls.jsx`) |
 |---|---|
 | **Now** | Closeness, pace, the position he is in (it opens Positions), what fits now, how she took his last move and why, why the tension is what it is |
 | **Positions** | Change position with its three marks, All together, Use your size, The life before, his own moves and Make one |
-| **Powers** | Every power: a switch, or a list where it has more than on and off; the voices |
+| **Powers** | Only the nine that do something in a scene (below): a switch, or a list where it has more than on and off; the voices |
 | **Her** | All her facts, moments, discretion, protection, her drive, things you gave her, ask her for |
 | **You** | Stage and the bar to the next, tonight, held back, the most you hold, your drive, the size bet, how deep, his own bar, what is counted tonight |
 
 ![The new screen, on Powers](bed-screen-powers.webp)
+
+### Which powers show
+
+His word, 27 December, 02:14: "can you also remove any powers show here that are irrelevent to the scenes screen?"
+
+- **Shown, 9:** The Creamer, The Grip, Slow Time, Regeneration Protocol, Mend (`sceneNight.js`), Magnetism (`sceneDrive.js`), Open Ears (`sceneHearing.js`), and Three Lives and Echo, which are marked as only for a scene.
+- **Not shown, 12:** Teleportation, Bio-Adaptive Camouflage, Shield, Plasma Swords, Lightning, X-ray Vision, Null-Gravity Aura, New Face, Rewind, Past Lives, Kinetic Engine, Fortune Thread. No sum of a scene reads them. They stay on his own Powers page, set as he left them.
+- **By exact name, or the mark `scene: true`,** in one list beside the sums. Never by words in what a power says it does. One he makes himself shows here if it has the mark.
+- **Still for him to say:** each reply is told what every power with a setting does, the twelve too, so one left on can still turn up in the story. Leaving them out as well would make that part 2,800 characters in place of 5,600, on the test copy. It sends the AI less, never more. Not to be done without his yes.
 
 **Her move, "She loved that", a fault and Try again** come between the story and the typing box, so they are never out of sight. How many exchanges, and "Writing response…", go beside the steps.
 
