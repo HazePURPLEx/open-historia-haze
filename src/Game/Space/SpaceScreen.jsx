@@ -44,14 +44,14 @@ export function SpaceScreen({ game = "", onClose }) {
   useEffect(() => onWantedSpace(() => { const wanted = takeWantedSpace(); if (wanted) go(wanted.place, wanted.craft); }), [go]);
   const seen = useMemo(() => (world && date ? skyOf(world, player, date) : null), [world, player, date]);
   // How much of the screen the card and the row of names cover.
-  const room = useCallback(() => { const own = box.current?.getBoundingClientRect(), its = card.current?.getBoundingClientRect(); if (!own || !its) return [0, 0, 0, 0]; return own.width <= 760 ? [52, 6, own.bottom - its.top + 6, 6] : [40, own.right - its.left + 10, 56, 14]; }, []);
+  const room = useCallback(() => { const own = box.current?.getBoundingClientRect(), its = card.current?.getBoundingClientRect(), row = box.current?.querySelector("nav")?.getBoundingClientRect(); if (!own || !its) return [0, 0, 0, 0]; return own.width <= 760 ? [52, 6, own.bottom - its.top + 6, 6] : [40, own.right - its.left + 10, row ? Math.max(56, own.bottom - row.top + 4) : 56, 14]; }, []);
 
   useEffect(() => {
     const own = createSky(canvas.current, { room, still: reduceMotionEnabled, onPick: (one) => { if (one.craft) setAt((was) => ({ place: was.place, pick: one.craft })); else if (one.base) fresh.current?.(one.base); else go(one.place); } });
     sky.current = own;
     const fit = () => { const size = box.current?.getBoundingClientRect(); if (size?.width) own.resize(size.width, size.height, Math.min(2, window.devicePixelRatio || 1)); };
     fit();
-    const watch = new ResizeObserver(fit); watch.observe(box.current); watch.observe(card.current);
+    const watch = new ResizeObserver(fit); watch.observe(box.current); watch.observe(card.current); watch.observe(box.current.querySelector("nav"));
     let gone = false;
     void landMasks().then((land) => { if (!gone) own.land(land?.fine, land?.small); });
     document.fonts?.load("600 12px Figtree").then(() => { if (!gone) own.again(); }).catch(() => {});

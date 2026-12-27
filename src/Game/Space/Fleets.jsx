@@ -1,7 +1,7 @@
 /*! Open Historia — his ships on the Space screen: the yard, his fleets, and what he tells them to do © 2026 Nicholas Krol, AGPL-3.0-or-later (see LICENSE). */
 // One card beside the planets, as a place's is. What is possible, what it costs and when it is there are the game's own sums (runtime/space/age/): an
 // order is tried on a copy first, so the day it says is the day it will be. Nothing here is told to the AI, and each press has its Undo.
-import React, { useState } from "react";
+import React, { useEffect, useRef, useState } from "react";
 import COUNTRY_NAMES from "../../runtime/generated/countryNames.js";
 import { PLACE_KEYS, placeName } from "../../runtime/space/places.js";
 import { knows } from "../../runtime/space/program.js";
@@ -47,7 +47,9 @@ export const hasFleets = (world, date) => fleetsOf(world).length > 0 || ageOf(wo
 
 // --- The yard --------------------------------------------------------------------------------------------------------------------------------------
 function Yard({ world, player, when, said, fleets, onTree }) {
-  const { date } = when, yards = yardsOf(world, date), being = ageOf(world).yards, [what, setWhat] = useState(""), [many, setMany] = useState("1"), [into, setInto] = useState(""), [where, setWhere] = useState("earth");
+  const { date } = when, yards = yardsOf(world, date), being = ageOf(world).yards, [what, setWhat] = useState(""), [many, setMany] = useState("1"), [into, setInto] = useState(""), [where, setWhere] = useState("earth"), foot = useRef(null);
+  // (What it takes and the button to build it are in sight as he picks one.)
+  useEffect(() => { if (what) foot.current?.scrollIntoView({ block: "nearest" }); }, [what]);
   const dock = knows(world, "Orbital Dock", date), one = SHIPS[what], count = what === "flagship" ? 1 : Math.max(1, Math.min(1000, Math.floor(Number(many)) || 1)), at = yards.some((yard) => yard.at === where) ? where : yards[0]?.at || "earth";
   const tried = what ? withShips(world, player, { what, many: count, at, fleet: into }, when) : null;
   return <article>
@@ -62,7 +64,7 @@ function Yard({ world, player, when, said, fleets, onTree }) {
       <div className="oh-space-line"><span>Costs to keep</span><b>{moneySaid(keepOf(world, { [what]: count }, date))} a month</b></div>
       {tried?.yard && <div className="oh-space-line"><span>{count > 1 ? "The last is finished on" : "Finished on"}</span><b data-no-translate="">{daySaid(yardDone(tried.world, tried.yard.id, date))}</b></div>}
       {tried?.problem && <p className="oh-space-under">{tried.problem}</p>}
-      <button type="button" className="oh-space-go" disabled={said.busy || Boolean(tried?.problem)} onClick={() => void said.write((was) => withShips(was, player, { what, many: count, at, fleet: into }, when), () => { setWhat(""); setMany("1"); })}>Build {shipsSaid({ [what]: count })}, {moneySaid(priceOfShip(world, what, date) * count)}</button>
+      <button type="button" className="oh-space-go" ref={foot} disabled={said.busy || Boolean(tried?.problem)} onClick={() => void said.write((was) => withShips(was, player, { what, many: count, at, fleet: into }, when), () => { setWhat(""); setMany("1"); })}>Build {shipsSaid({ [what]: count })}, {moneySaid(priceOfShip(world, what, date) * count)}</button>
     </>}
     {being.map((row) => <p key={row.id} className="oh-space-under">Being built: {shipsSaid({ [row.what]: row.count })}{row.count > 1 ? ", the last on " : ", on "}<span data-no-translate="">{daySaid(yardDone(world, row.id, date))}</span></p>)}
   </article>;

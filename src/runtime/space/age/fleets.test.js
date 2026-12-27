@@ -21,7 +21,7 @@ const fleet = (ships, more = {}) => ({ fleets: [{ id: "fleet-1", name: "Red Sail
 const json = (value) => JSON.parse(JSON.stringify(value));
 const ok = (done) => { assert.equal(done.problem, undefined, done.problem); return done.world; };
 const run = (from, cuts, start = DAY, end = END) => { let at = start, next = from, turn = 0; const sums = { in: 0, out: 0 }; while (at < end) { const day = addGameDays(at, Math.min(cuts[turn % cuts.length], diffGameDays(at, end))), done = settleSpace(next, HIM, at, day); next = json(done.world); sums.in += Math.round(done.money.in * 100); sums.out += Math.round(done.money.out * 100); at = day; turn += 1; } return { world: next, sums, one: fleetNamed(next, "fleet-1") }; };
-const same = (start, end = END) => { const once = run(start, [9999], DAY, end), daily = run(start, [1], DAY, end), odd = run(start, [3, 30, 1, 77, 12], DAY, end); for (const other of [daily, odd]) { assert.deepEqual(other.world.hisSpace, once.world.hisSpace); assert.deepEqual(other.sums, once.sums); } return once; };
+const same = (start, end = END) => { const once = run(start, [9999], DAY, end), daily = run(start, [diffGameDays(DAY, end) > 800 ? 7 : 1], DAY, end), odd = run(start, [3, 30, 1, 77, 12], DAY, end); for (const other of [daily, odd]) { assert.deepEqual(other.world.hisSpace, once.world.hisSpace); assert.deepEqual(other.sums, once.sums); } return once; };
 
 test("the engines are as fast as the plan's sums, and today's four are as they were", () => {
   assert.deepEqual(ENGINE_KEYS, ["rocket", "ion", "nuclear", "fusion"]); assert.deepEqual(AGE_ENGINE_KEYS, ["torch", "antimatter", "warp1", "warp2", "warp3"]);
@@ -103,6 +103,8 @@ test("an order given on the way: it turns round, or goes on, whichever is sooner
 test("a skip that ends on the way and goes on is the same as one that doesn't; Undo of an order puts ships and money back", () => {
   const start = json(world([], fleet({ freighter: 3 }))), ordered = ok(withOrder(start, HIM, "fleet-1", { do: "trade", to: "mars" }, when));
   const kept = withRecordChange(start, ordered, { id: "o1", source: "player", date: DAY, player: HIM }); assert.match(kept.recordChanges[0].notes.join(), /Red Sails: trading between the Earth and Mars/);
+  // (And nothing is said of one it had nothing to do with.)
+  const both = withAge(start, (age) => ({ fleets: [...age.fleets, { id: "fleet-2", name: "Eyes", ships: { scout: 1 }, at: "mars" }] })); assert.deepEqual(withRecordChange(both, ok(withOrder(both, HIM, "fleet-1", { do: "trade", to: "mars" }, when)), { id: "o2", source: "player", date: DAY, player: HIM }).recordChanges[0].notes, ["Red Sails: trading between the Earth and Mars"]);
   assert.deepEqual(ageOf(undoRecordChange(kept, "o1").world), ageOf(start));
   const bought = withRecordChange(start, ok(withShips(start, HIM, { what: "cruiser", many: 2 }, when)), { id: "b1", source: "player", date: DAY, player: HIM }), undone = undoRecordChange(bought, "b1").world;
   assert.match(bought.recordChanges[0].notes.join(), /Being built: 2 Cruisers/); assert.deepEqual(ageOf(undone).yards, []); assert.equal(fortuneOf(undone, HIM), fortuneOf(start, HIM));

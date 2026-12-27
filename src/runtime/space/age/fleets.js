@@ -83,6 +83,7 @@ export const fleetsOf = (world) => ageOf(world).fleets.map(fleetOf);
 export const fleetNamed = (world, id) => fleetsOf(world).find((one) => one.id === id) || null;
 // (Saved without what is empty.)
 const tidy = (fleet) => Object.fromEntries(Object.entries(fleet).filter(([key, value]) => key === "ships" || (value !== null && value !== undefined && value !== "" && value !== 0 && !(Array.isArray(value) && !value.length))));
+const saved = new WeakMap(), tidied = (fleets) => fleets.map((fleet) => { if (!saved.has(fleet)) saved.set(fleet, tidy(fleet)); return saved.get(fleet); });
 const flying = (fleet, date) => Boolean(fleet.leg) && fleet.leg.left <= date && fleet.leg.due > date;
 const shareOf = (leg, date, part = 0) => { const from = leg.on || leg.left, had = leg.had || 0, days = diffGameDays(from, leg.due); return Math.min(1, had + (1 - had) * (days > 0 ? Math.min(1, Math.max(0, (diffGameDays(from, date) + part) / days)) : 1)); };
 // Where one is on a day, `part` of it gone: { from, to, part, state, over, left, due, engine }.
@@ -173,9 +174,9 @@ const moved = (world, fleet, day, out) => {
 };
 // The world with some fleets gone over for a day, the people they brought put down (their colony takes them in: `coming`), and what they said kept.
 const withMoved = (world, day, ids = null, change = (fleet) => fleet) => {
-  const out = { rows: [], landed: [] }, fleets = fleetsOf(world).map((fleet) => { if (ids && !ids.includes(fleet.id)) return fleet; const next = moved(world, change(fleet), day, out); return next === fleet ? fleet : tidy(next); });
+  const out = { rows: [], landed: [] }, fleets = fleetsOf(world).map((fleet) => { if (ids && !ids.includes(fleet.id)) return fleet; const next = moved(world, change(fleet), day, out); return next; });
   const landed = (colony) => { const here = out.landed.filter((one) => one.id === colony.id).reduce((sum, one) => sum + one.people, 0); return here ? { ...colony, coming: [...list(colony.coming).filter((one) => one.on !== day), { people: here + list(colony.coming).filter((one) => one.on === day).reduce((sum, one) => sum + one.people, 0), on: day }] } : colony; };
-  return { world: withAge(world, (age) => ({ fleets, ...(out.landed.length ? { colonies: age.colonies.map(landed) } : {}), ...(out.rows.length ? told(age, ...out.rows) : {}) })), happened: out.rows };
+  return { world: withAge(world, (age) => ({ fleets: tidied(fleets), ...(out.landed.length ? { colonies: age.colonies.map(landed) } : {}), ...(out.rows.length ? told(age, ...out.rows) : {}) })), happened: out.rows };
 };
 
 // --- The yards ------------------------------------------------------------------------------------------------------------------------------------------
@@ -194,12 +195,12 @@ export const FLEET_COLOURS = Object.freeze(["gold", "red", "blue", "green", "whi
 const nameFor = (fleets, said = "") => { const had = new Set(fleets.map((one) => fold(one.name))), name = clean(said, 40); if (name && !had.has(fold(name))) return name; if (name) for (let turn = 2; ; turn += 1) if (!had.has(fold(`${name} ${turn}`))) return `${name} ${turn}`; for (let turn = 0; ; turn += 1) { const one = `${NUMBERS[turn] || `${turn + 1}th`} Fleet`; if (!had.has(fold(one))) return one; } };
 const newFleet = (world, more, date) => { const fleets = fleetsOf(world), last = Number(newAgeId(world, "fleet").split("-")[1]); return { id: newAgeId(world, "fleet"), name: nameFor(fleets, more.name), colour: FLEET_COLOURS.includes(more.colour) ? more.colour : FLEET_COLOURS[(last - 1) % FLEET_COLOURS.length], at: "earth", knew: bestEngine(world, date), ...more, ...(more.name ? { name: nameFor(fleets, more.name) } : {}) }; };
 // Some ships given to a fleet: at once where it is in port beside them, else when they have caught up with it.
-const givenTo = (world, id, ships, place, date) => withAge(world, () => ({ fleets: fleetsOf(world).map((fleet) => {
+const givenTo = (world, id, ships, place, date) => withAge(world, () => ({ fleets: tidied(fleetsOf(world).map((fleet) => {
   if (fleet.id !== id) return fleet;
   if (!flying(fleet, date) && fleet.at === place) return tidy({ ...fleet, ships: added(fleet.ships, ships) });
   const goes = flying(fleet, date) ? fleet.leg.to : fleet.at, on = goes === place ? date : roadOn(world, place, goes, date)?.arrives || date;
   return tidy({ ...fleet, joining: [...list(fleet.joining), { on, ships }] });
-}) }));
+})) }));
 // Ships of one kind begun. They are for `fleet`; or a new one is made of them the day the first is finished. { world, yard, cost } or { world, problem }.
 export const withShips = (world, player, { what = "", many = 1, at = "earth", fleet = "" } = {}, when) => {
   const kind = SHIPS[what], number = Math.max(1, Math.min(1000, Math.floor(Number(many)) || 1)), yard = yardsOf(world, when.date).find((one) => one.at === at);
@@ -238,7 +239,7 @@ const withFinished = (world, day) => {
 export const withOrder = (world, player, id, { do: what = "", from = "earth", to = "" } = {}, when) => {
   const fleet = fleetNamed(world, id), kind = ORDERS[what], { date } = when;
   if (!fleet) return { world, problem: "That fleet is not there any more." };
-  if (!kind) return { world: withAgeOn(world, date, () => ({ fleets: fleetsOf(world).map((one) => (one === fleet ? tidy({ ...fleet, order: null, round: 0, ...(flying(fleet, date) ? {} : { leg: null }) }) : one)) })) };
+  if (!kind) return { world: withAgeOn(world, date, () => ({ fleets: tidied(fleetsOf(world).map((one) => (one === fleet ? tidy({ ...fleet, order: null, round: 0, ...(flying(fleet, date) ? {} : { leg: null }) }) : one))) })) };
   if (kind.needs && !fleet.ships[kind.needs]) return { world, problem: `There is no ${SHIPS[kind.needs].label} in it.` };
   const target = kind.to === "country" ? clean(to) : kind.to ? to : "earth", goal = kind.to === "country" || !kind.to ? "earth" : placeOf(world, to), start = kind.round ? placeOf(world, from) : "";
   if (!target || !goal) return { world, problem: kind.to === "country" ? "Choose which country." : "Choose where." };
@@ -268,13 +269,13 @@ export const withFleet = (world, player, { id = "", from = "", ships = null, ...
   const lead = Object.hasOwn(more, "lead") ? runnerOf(world, more.lead, when.date) : undefined;
   if (lead === null) return { world, problem: "They can't lead it." };
   const set = (fleet, others) => tidy({ ...fleet, ...(clean(more.name, 40) ? { name: nameFor(others, more.name) } : {}), ...(FLEET_COLOURS.includes(more.colour) ? { colour: more.colour } : {}), ...(lead !== undefined ? { lead } : {}) }), fleets = fleetsOf(world);
-  if (id) return fleetNamed(world, id) ? { world: withAgeOn(world, when.date, () => ({ fleets: fleets.map((one) => (one.id === id ? set(one, fleets.filter((each) => each.id !== id)) : one)) })), id } : { world, problem: "That fleet is not there any more." };
+  if (id) return fleetNamed(world, id) ? { world: withAgeOn(world, when.date, () => ({ fleets: tidied(fleets.map((one) => (one.id === id ? set(one, fleets.filter((each) => each.id !== id)) : one))) })), id } : { world, problem: "That fleet is not there any more." };
   const old = fleetNamed(world, from), taken = Object.fromEntries(Object.entries(whole(ships)).map(([key, many]) => [key, Math.min(many, old?.ships[key] || 0)]).filter(([, many]) => many));
   if (!old || !howMany(taken)) return { world, problem: "Choose which ships." };
   if (howMany(taken) === howMany(old.ships)) return { world, problem: "Leave at least one ship in the old fleet." };
   const { id: _id, name: _name, colour: _colour, lead: _lead, joining: _joining, aboard: _aboard, order: _order, round: _round, trips: _trips, brought: _brought, ...where } = old, made = set(newFleet(world, { ...where, leg: flying(old, when.date) ? old.leg : null, ships: taken }, when.date), fleets);
   const left = Object.fromEntries(SHIP_KEYS.map((key) => [key, (old.ships[key] || 0) - (taken[key] || 0)]).filter(([, many]) => many));
-  return { world: withAgeOn(world, when.date, () => ({ fleets: [...fleets.map((one) => (one.id === from ? tidy({ ...one, ships: left }) : one)), made] })), id: made.id };
+  return { world: withAgeOn(world, when.date, () => ({ fleets: tidied([...fleets.map((one) => (one.id === from ? { ...one, ships: left } : one)), made]) })), id: made.id };
 };
 // One fleet put into another: its ships fly to it from wherever they are, and it is gone.
 export const withJoined = (world, player, { id = "", into = "" } = {}, when) => {
@@ -284,7 +285,7 @@ export const withJoined = (world, player, { id = "", into = "" } = {}, when) => 
   const goes = flying(other, date) ? other.leg.to : other.at, on = goes === place ? free : roadOn(world, place, goes, free)?.arrives;
   if (!on) return { world, problem: "Nothing you have can reach it." };
   return { world: withAgeOn(world, date, (age) => ({
-    fleets: fleetsOf(world).filter((each) => each !== one).map((each) => (each !== other ? each : tidy(same ? { ...other, ships: added(other.ships, one.ships), joining: [...list(other.joining), ...list(one.joining)] } : { ...other, joining: [...list(other.joining), { on, ships: one.ships }, ...list(one.joining).map((row) => (row.on > on ? row : { ...row, on }))] }))),
+    fleets: tidied(fleetsOf(world).filter((each) => each !== one).map((each) => (each !== other ? each : tidy(same ? { ...other, ships: added(other.ships, one.ships), joining: [...list(other.joining), ...list(one.joining)] } : { ...other, joining: [...list(other.joining), { on, ships: one.ships }, ...list(one.joining).map((row) => (row.on > on ? row : { ...row, on }))] })))),
     yards: age.yards.map((row) => (row.fleet === id ? { ...row, fleet: into } : row)),
   })), id: into };
 };

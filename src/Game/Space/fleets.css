@@ -2,6 +2,7 @@
 .oh-space aside .oh-space-jobs button:disabled { cursor: default; }
 .oh-space aside .oh-space-jobs button[data-locked] { border-style: dashed; }
 .oh-space aside .oh-space-jobs button[data-locked] b { color: var(--soft); }
+.oh-space aside article > .oh-space-jobs { margin-top: .5rem; }
 .oh-fleet { border-top: 1px solid var(--line); }
 .oh-fleet:first-of-type, .oh-fleet .oh-space-trip { border-top: none !important; }
 .oh-fleet .oh-space-trip > span { align-items: center; display: flex; gap: .55rem; }
