@@ -21,7 +21,9 @@ import { CountriesCard, CountriesPage } from "./CountriesPage.jsx";
 import { asksOf } from "../../runtime/space/age/programmes.js";
 import { ResearchCard, ResearchTree } from "./ResearchPage.jsx";
 import { START } from "../../runtime/space/age/green.js";
+import { knowsNova, NOVA } from "../../runtime/space/age/nova.js";
 import { ageOf } from "../../runtime/space/age/record.js";
+import { NovaPage } from "./NovaPage.jsx";
 import { WorldPage } from "./WorldPage.jsx";
 import { barsNow, rimOf, sameBars } from "./world/worldLook.js";
 import { loadMaps } from "./world/worldMaps.js";
@@ -55,7 +57,7 @@ export function SpaceScreen({ game = "", onClose }) {
   const planets = (next = null) => { if (next) setAt({ place: "", pick: "", ...next }); setOwn({ colony: "", what: "", globe: "" }); }, onTree = (tech = "") => planets({ tree: true, tech }), onFleets = () => planets({ place: "fleets" });
   const onColony = (colony, what = "") => setOwn((was) => ({ colony, what, globe: "", back: was.globe })), onWorld = (globe) => setOwn({ colony: "", what: "", globe });
   if (own.colony) return <Close key={own.colony} Page={ColonyPage} game={game} id={own.colony} first={own.what} {...{ onTree, onColony, onWorld, onFleets, onClose }} onBack={() => (own.back ? onWorld(own.back) : planets())} />;
-  if (own.globe) return <Close key={own.globe} Page={WorldPage} game={game} place={own.globe} {...{ onTree, onColony, onFleets, onClose }} onBack={() => planets()} />;
+  if (own.globe) return <Close key={own.globe} Page={own.globe === NOVA ? NovaPage : WorldPage} game={game} place={own.globe} {...{ onTree, onColony, onFleets, onClose }} onBack={() => planets()} />;
   return <Planets {...{ game, onClose, at, setAt, onColony, onWorld }} />;
 }
 function Close({ Page, onBack, ...more }) {
@@ -132,7 +134,7 @@ function Planets({ game, onClose, at, setAt, onColony, onWorld }) {
       <p data-no-translate="">{daySaid(date)}</p>
     </header>
     <button type="button" className="ohc-close oh-win-close" aria-label="Close" onClick={onClose}>✕</button>
-    {!at.tree && !at.others && <nav aria-label="Where to look"><button type="button" className="oh-space-research" onClick={() => onTree()}>Research</button><button type="button" onClick={() => onOthers()}>Countries{asks > 0 && <i>{asks}</i>}</button>{PLACE_KEYS.map((key) => <button type="button" key={key} aria-pressed={at.place === key} onClick={() => go(at.place === key ? "" : key)}>{key === "orbit" ? "Earth" : placeName(key).replace(/^The (?=Moon)/, "")}</button>)}{Object.entries(PAGES).filter(() => hasFleets(world, date) || at.place === "fleets").map(([key, name]) => <button type="button" className="oh-space-page" key={key} aria-pressed={at.place === key} onClick={() => go(at.place === key ? "" : key)}>{name}</button>)}</nav>}
+    {!at.tree && !at.others && <nav aria-label="Where to look"><button type="button" className="oh-space-research" onClick={() => onTree()}>Research</button><button type="button" onClick={() => onOthers()}>Countries{asks > 0 && <i>{asks}</i>}</button>{PLACE_KEYS.map((key) => <button type="button" key={key} aria-pressed={at.place === key} onClick={() => go(at.place === key ? "" : key)}>{key === "orbit" ? "Earth" : placeName(key).replace(/^The (?=Moon)/, "")}</button>)}{knowsNova(world, date) && <button type="button" onClick={() => onWorld(NOVA)}>{placeName(NOVA)}</button>}{Object.entries(PAGES).filter(() => hasFleets(world, date) || at.place === "fleets").map(([key, name]) => <button type="button" className="oh-space-page" key={key} aria-pressed={at.place === key} onClick={() => go(at.place === key ? "" : key)}>{name}</button>)}</nav>}
     {plan && !plan.near && <button type="button" className="oh-space-backplan" onClick={() => setPlan(null)}>Back to {PLACES[plan.to].name.replace(/^The /, "the ")}</button>}
     <aside ref={card} aria-label={at.tree ? "Space research" : at.others ? "The countries in space" : at.place ? titleOf(at.place) : "What you have in space"}>
       {unread ? <p>Finish reading the latest events first. This page has what came of them.</p>

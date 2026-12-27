@@ -9,8 +9,10 @@ import { pay } from "../program.js";
 import { coloniesOf } from "./colony.js";
 import { fleetAt, fleetsOf } from "./fleets.js";
 import { knows } from "./knows.js";
+import { NOVA_STAR } from "./novaWorld.js";
 import { ageOf, told, withAge, withAgeOn } from "./record.js";
 import { STARS, starNamed, starOf, worldsRound } from "./stars.js";
+import { vaultSince } from "./vault.js";
 
 // The technology that opens the map, or "" where it is open: the map itself, or an engine that can leave for a star.
 export const mapNeeds = (world, date) => (knows(world, "Star Map", date) || AGE_ENGINE_KEYS.some((key) => knows(world, AGE_ENGINES[key].tech, date)) ? "" : "Star Map");
@@ -29,6 +31,7 @@ const WORDS = ["No", "One", "Two", "Three", "Four", "Five", "Six", "Seven", "Eig
 // The first of his at a star: { world, row }, `row` what is told of it, or null where he has been before.
 export const withSeen = (world, star, fleet, day) => {
   const one = starNamed(star); if (!one || seenOn(world, star)) return { world, row: null };
+  if (one.hidden) return { world: withAge(world, (age) => ({ stars: { ...age.stars, [star]: { ...age.stars[star], seen: day } } })), row: { on: day, what: "star", id: star, place: star, says: `${fleet.name} is over ${worldsRound(star)[0].name}: seas, forests, and nobody at all` } };
   const worlds = worldsRound(star), green = worlds.find(({ kind }) => kind === "green"), sea = worlds.find(({ kind }) => kind === "sea");
   const more = green ? `, and ${green.name} has air, seas and forests` : sea ? `, and ${sea.name} is one great sea` : one.wonder ? ", and nothing like it anywhere near" : "";
   return { world: withAge(world, (age) => ({ stars: { ...age.stars, [star]: { ...age.stars[star], seen: day } } })), row: { on: day, what: "star", id: star, place: star, says: `${fleet.name} is the first ship at ${one.name}: ${(WORDS[worlds.length] || String(worlds.length)).toLowerCase()} worlds${more}` } };
@@ -42,7 +45,7 @@ export const gatePrice = () => GATE;
 export const gateFleets = (world, star, date) => fleetsOf(world).filter((one) => { const now = fleetAt(world, one.id, date); return now.state !== "flying" && starOf(now.from) === star; });
 export const withGate = (world, player, star, when) => {
   const { date } = when, one = starNamed(star), sun = star === "sun";
-  if (!one && !sun) return { world, problem: "Choose a star." };
+  if ((!one && !sun) || (one?.hidden && !vaultSince(world, date))) return { world, problem: "Choose a star." };
   if (!knows(world, "Star Gates", date)) return { world, problem: "You need Star Gates first." };
   if (gateOn(world, star)) return { world, problem: gateOpen(world, star, date) ? "There is a gate there already." : "It is being built." };
   if (!sun && !gateFleets(world, star, date).length) return { world, problem: "A fleet of yours has to bring the ring there first." };
@@ -51,11 +54,11 @@ export const withGate = (world, player, star, when) => {
 };
 
 // --- For the page ----------------------------------------------------------------------------------------------------------------------------------------------------
-// Everything of his at each star, in one going over: { <star>: { seen, gate, people, colonies, fleets } }, the Sun's under "sun".
+// Everything of his at each star, in one going over: { <star>: { seen, gate, people, colonies, fleets } }, the Sun's under "sun", and Nova Prime's from the day he knows of it (nova.js).
 export const hisStars = (world, date) => {
-  const all = Object.fromEntries([...STARS.map(({ key }) => key), "sun"].map((key) => [key, { seen: seenOn(world, key, date), gate: gateOn(world, key), people: 0, colonies: [], fleets: [] }]));
+  const all = Object.fromEntries([...STARS.map(({ key }) => key), ...(vaultSince(world, date) ? [NOVA_STAR.key] : []), "sun"].map((key) => [key, { seen: seenOn(world, key, date), gate: gateOn(world, key), people: 0, colonies: [], fleets: [] }]));
   for (const one of coloniesOf(world, date)) { const row = all[starOf(one.place)]; if (row) { row.colonies.push(one); row.people += one.people; } }
-  for (const one of fleetsOf(world)) { const now = fleetAt(world, one.id, date); if (now.state !== "flying" && starOf(now.from)) all[starOf(now.from)].fleets.push(one); }
+  for (const one of fleetsOf(world)) { const now = fleetAt(world, one.id, date); if (now.state !== "flying") all[starOf(now.from)]?.fleets.push(one); }
   return all;
 };
 
