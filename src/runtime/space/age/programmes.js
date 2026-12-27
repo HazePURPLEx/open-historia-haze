@@ -15,11 +15,12 @@ import { addGameDays, diffGameDays, isGameDate } from "../../gameDates.js";
 import { withThe } from "../../withThe.js";
 import { baseOn, normalizeSpace } from "../atWork.js";
 import { spaceTechNamed } from "../places.js";
-import { here, metalFreighters, SALES } from "./aloft.js";
+import { here, metalFreighters } from "./aloft.js";
 import { foundOn, knows } from "./knows.js";
 import { CHECKED_TO, FIRSTS, PLANS, ROWS } from "./programmeRows.js";
 import { normalizeBacks } from "./backing.js";
 import { ageOf, told, withAge } from "./record.js";
+import { SALES } from "./salesKinds.js";
 import { techNamed } from "./techs.js";
 
 const list = (value) => (Array.isArray(value) ? value : []);

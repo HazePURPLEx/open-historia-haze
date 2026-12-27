@@ -44,15 +44,27 @@ export const LAND_DIALS = Object.freeze({
 // --- What the Earth gives space (space/launchSite.js) ------------------------------------------------------------------------------------------------------
 export const EARTH_DIALS = Object.freeze({
   // The part of a launch's price saved from the best place on Earth, the equator, where the ground itself turns fastest. (Nothing ever costs more than from far away.)
-  launchSaves: 0.25,
+  launchSaves: 0.5,
   // How far from the equator, in degrees, nothing is saved any more: as far as northern Norway.
   savesNothingFrom: 69.3,
   // His port, where Freighters land what they bring. What it costs him, wherever he puts it, and each time he moves it; and how many days a fleet
   // stands there between two journeys (four at the Earth without one).
-  port: 1e7, portDays: 1,
+  port: 1e8, portDays: 2,
   // What the country it is in gets out of it, at most: how much it comes to need him (of a grip of 100), and how much better its trade is. And how
   // many Freighters bring half of that.
   portNeed: 14, portTrade: 12, portHalf: 5,
+});
+
+// --- What comes down to the Earth again (aloft.js) --------------------------------------------------------------------------------------------------------
+export const HOME_DIALS = Object.freeze({
+  // How many loads of metal a month, over from what his colonies round the Sun need, are as much as one Freighter brings from the asteroids.
+  loads: 100,
+  // The districts that dig it, and how much of one each counts for (the same as the Building line, lines.js).
+  digs: Object.freeze({ mine: 1, works: 0.5 }),
+  // How much lower prices get at most in a country with his power, and with his metal (of 100); and how much better its hospitals with his medicine.
+  power: Object.freeze({ prices: 8 }), metal: Object.freeze({ prices: 6 }), medicine: Object.freeze({ services: 14 }),
+  // How many laboratories bring half of what medicine can, one of a camp as 1, of a town as 10 (ECONOMY_DIALS.sizes); and how much a country comes to need him for it, at most.
+  half: 10, need: 12,
 });
 
 // --- The lines between the worlds (lines.js) -------------------------------------------------------------------------------------------------------------
@@ -143,7 +155,7 @@ export const BACKER_DIALS = Object.freeze({
   grip: 40,
   // For the first that sends its people: how many a month, and how many more in a hundred come to each colony than would by themselves. For the first that
   // puts its factories to work: how many in a hundred come off the price of what he builds.
-  people: 2000, pull: 25, works: 5,
+  people: 3000, pull: 60, works: 20,
   // What each one after it adds, of what the one before it did.
   less: 0.9,
 });

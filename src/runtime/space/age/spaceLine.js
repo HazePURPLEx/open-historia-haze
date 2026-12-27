@@ -32,6 +32,8 @@ const dayOf = (date, year) => { const [y, month, day] = date.split("-"); return 
 const TOLD = new Set(["world", "stage", "star", "gate", "colony", "built", "dug", "founded", "arrived", "home", "region", "great", "galaxy"]);
 
 const fit = (parts) => { for (const one of parts()) if (one.length <= LINE_MOST) return one; return ""; };
+// (Medicine from his colonies is left out until the owner has seen what the AI would be told of it.)
+const UNTOLD = "medicine";
 // `to`: the days until then are still to come (a skip); without it the line looks back to `from`, the day the last one began.
 export const spaceLine = (world, player, { date = "", from = date, to = "", factions = MAY.factions } = {}) => {
   if (!hasSpace(world) || !isGameDate(date)) return "";
@@ -44,7 +46,7 @@ export const spaceLine = (world, player, { date = "", from = date, to = "", fact
   const piece = factionsPiece(after, until, { from: since, on: factions });
   if (!homes.length && !fleets && !craft && !big.length && !piece) return "";
   const year = until.split("-")[0], needs = new Map();
-  for (const one of ageOf(world).sells.filter((each) => each.country && each.on <= date)) needs.set(one.country, one.what);
+  for (const one of ageOf(world).sells.filter((each) => each.country && each.on <= date && UNTOLD !== each.what)) needs.set(one.country, one.what);
   for (const one of dealsOf(world, "", date)) if (!needs.has(one.country)) needs.set(one.country, one.kind === "ride" ? "rides" : one.kind === "seat" ? "room" : one.kind);
   const homeSaid = (one, full) => `${one.name} ${one.place === "orbit" ? "in orbit" : `on ${placeSaid(one.place)}${full && WORLD[stageOfWorld(barsOf(world, one.place, date)).key] ? `, ${WORLD[stageOfWorld(barsOf(world, one.place, date)).key]}` : ""}`}, ${many(one.people, "person").replace("persons", "people")}${full && one.run ? `, run by ${one.run === "your robots" ? "his robots" : one.run}` : ""}`;
   const line = ({ homesMost, full, bigMost, needsMost }) => {
