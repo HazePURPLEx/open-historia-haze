@@ -2456,22 +2456,22 @@ No reading of his words (house rule). Two ways that need none: where the answer 
 - **State:** mended by the thread "Fix bugs outside space", checked by Claude F, **in `try/editor` `1a9697e56`**, 27 Dec 20:00. Report: `docs/integration/bugs-outside-space/group-6-firms-children-emperor.md`.
 
 ### B-579 · P2 · "You have nobody free to send" to somebody with 5,000 men in training or away
-- **State:** mended by the thread "Fix bugs outside space", checked by Claude F, with Alpha as `a433b97c1`, 27 Dec. Report: `docs/integration/bugs-outside-space/group-7-war-rostra-shared.md`.
+- **State:** mended by the thread "Fix bugs outside space", checked by Claude F, **in `try/editor` `db093eeb0`**, 27 Dec 20:20. Report: `docs/integration/bugs-outside-space/group-7-war-rostra-shared.md`.
 
 ### B-580 · P2 · The country his army took stood only in a long list in Power
-- **State:** mended by the thread "Fix bugs outside space", checked by Claude F, with Alpha as `a433b97c1`, 27 Dec. Report: `docs/integration/bugs-outside-space/group-7-war-rostra-shared.md`.
+- **State:** mended by the thread "Fix bugs outside space", checked by Claude F, **in `try/editor` `db093eeb0`**, 27 Dec 20:20. Report: `docs/integration/bugs-outside-space/group-7-war-rostra-shared.md`.
 
 ### B-581 · P3 · "Your own army" didn't say what it holds
-- **State:** mended by the thread "Fix bugs outside space", checked by Claude F, with Alpha as `a433b97c1`, 27 Dec. Report: `docs/integration/bugs-outside-space/group-7-war-rostra-shared.md`.
+- **State:** mended by the thread "Fix bugs outside space", checked by Claude F, **in `try/editor` `db093eeb0`**, 27 Dec 20:20. Report: `docs/integration/bugs-outside-space/group-7-war-rostra-shared.md`.
 
 ### B-582 · P2 · An army that gets nowhere said nothing
-- **State:** mended by the thread "Fix bugs outside space", checked by Claude F, with Alpha as `a433b97c1`, 27 Dec. Report: `docs/integration/bugs-outside-space/group-7-war-rostra-shared.md`.
+- **State:** mended by the thread "Fix bugs outside space", checked by Claude F, **in `try/editor` `db093eeb0`**, 27 Dec 20:20. Report: `docs/integration/bugs-outside-space/group-7-war-rostra-shared.md`.
 
 ### B-583 · P2 · A post said it brought 2.1K people where 100 could come in
-- **State:** mended by the thread "Fix bugs outside space", checked by Claude F, with Alpha as `a433b97c1`, 27 Dec. Report: `docs/integration/bugs-outside-space/group-7-war-rostra-shared.md`.
+- **State:** mended by the thread "Fix bugs outside space", checked by Claude F, **in `try/editor` `db093eeb0`**, 27 Dec 20:20. Report: `docs/integration/bugs-outside-space/group-7-war-rostra-shared.md`.
 
 ### B-584 · P1 · Undo was refused in a shared, copied, recovered or moved game that got another id
-- **State:** mended by the thread "Fix bugs outside space", checked by Claude F, with Alpha as `a433b97c1`, 27 Dec. Report: `docs/integration/bugs-outside-space/group-7-war-rostra-shared.md`.
+- **State:** mended by the thread "Fix bugs outside space", checked by Claude F, **in `try/editor` `db093eeb0`**, 27 Dec 20:20. Report: `docs/integration/bugs-outside-space/group-7-war-rostra-shared.md`.
 
 ### B-585 · P1 · An Action that sends more men than he has sends only what he has
 - **How:** and one that sends a unit still being made is refused. Against the owner's rule that Actions happen exactly as written.

@@ -34,9 +34,9 @@ They stand in `AGENTS.md` on `try/editor`, and win over everything here. Those t
 - **It is a PC game.** No phone work. English only.
 
 ## 4. Where things stand
-**In the test version, `try/editor` and `test-client`: `1a9697e56`, 27 Dec 20:00.** What it holds, version by version, is the list at the top of [BOARD.md](BOARD.md).
+**In the test version, `try/editor` and `test-client`: `db093eeb0`, 27 Dec 20:20.** What it holds, version by version, is the list at the top of [BOARD.md](BOARD.md).
 
-**Joined and being tested (Alpha):** `db093eeb0`: the marks Adult, Child and Ageless (`de6eda3b8`), bugs group 7 (`a433b97c1`), the heads Owen and Seraphina with hair and clothes (`6aa5a0384`).
+**Joined and waiting for the last round's tests (Alpha):** the Community page's mends, our own unit badges, Help, Report a bug, and the reports of Team 1 (`6f9384f56` on `claude/project-thread-n5ytme`).
 
 **Still to come from the managers:** this page says so when it is in. Till then see section 2 of [BOARD.md](BOARD.md).
 

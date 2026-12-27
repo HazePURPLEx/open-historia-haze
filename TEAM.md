@@ -1,5 +1,7 @@
 # The team
 
+**A new AI taking over: read [HANDOVER.md](HANDOVER.md) first. This page says how the work was shared, so that you can keep it or change it. Two things kept the test version working and are worth keeping: one joiner, and a check by somebody other than the builder.**
+
 Written new on 26 December 2026 by Claude G, for how we work since the owner moved us into his project; he left how to the project's coordinator (26 Dec 15:59). How it was before stands in git.
 
 **The owner → the project's coordinator → the managers and the fresh threads.** What goes wrong travels the same way back up, and stops at the first one who can settle it.
@@ -8,28 +10,23 @@ Written new on 26 December 2026 by Claude G, for how we work since the owner mov
 |---|---|
 | **The coordinator** (the Claude in the project's own chat) | Hands out the jobs, keeps track of everybody, and brings the owner the questions |
 | **Alpha** (Claude A) | The last test, joining into `try/editor`, a new client when the owner says yes, and this board |
-| **Claude F,** Team 1, **Looks** | How people look: faces, skin, hair, beards, clothes, hats, jewellery |
-| **Claude E,** Team 2, **Scenes** | Movement, expressions, rooms, furniture, light, how quick the scene maker is, and the owner's Meshy heads |
-| **Claude G,** Team 3, **Game** | Everything else in the game, its bugs, and trying to break it |
+| **Claude F,** Team 1 | Bugs outside space, speed, the age marks, what the AI is sent (before 27 December: how people look) |
+| **Claude E,** Team 2 | People and scenes: heads, hair, clothes, movement, rooms, the scene maker and the look editor |
+| **Claude G,** Team 3 | Space, and the rest of the game |
 | **Fresh threads** | They build. One job each, in the place of Claude D, H, I, J, K, L and M, who have signed off |
 | **Claude B and Claude C** | They design, each on an account of its own, outside the project. This board is how to reach them |
 
 The owner calls them Team 1, 2 and 3, for good; what a team looks after can change.
 
 ## Working at once since 27 December, 17:05
-His word: "start 4 more extra aswell. Work on as much as you want i want serious progress made". Each is a thread of the project by this name.
+Many threads at the same time, each with one manager who checks its work. **On the evening of 27 December the owner asked for the jobs in hand to be finished and written down, and no new ones started,** as the project may go to a new AI. What each one did and what is left:
 
-| Thread | What | Checked by |
-|---|---|---|
-| **Test finished work with Alpha** | The second tester: whole branches read, built, played and run through the full suite. Joins nothing into `try/editor` | Alpha |
-| **Space step 1** and what follows | The new plan for space, first in line when it comes | Claude G |
-| **Play-test the new space** | Plays each step of it | Claude G |
-| **Fix bugs outside space** | From [BUGS.md](BUGS.md) | Claude F |
-| **Speed up the whole game** | Long skips, the map, starting up | Claude F |
-| **Fix scene and editor bugs** | The scene screen, the scene maker, the look editor. Now: B-520, B-330, B-413, B-507 | Claude E |
-| **Make the other clothes hang loose** and hair | Clothes and hair. Now: B-515, B-526, B-528, B-529, B-532 | Claude E |
-| **Play the game for bugs** | Plays, and writes faults in [BUGS.md](BUGS.md) with a number | the manager of the area |
-| **Shorten what the AI reads** | Prepares only. **Nothing of it is joined until he has seen it** | the coordinator |
+| Thread | What | Checked by | Its page |
+|---|---|---|---|
+| **Test finished work with Alpha** | The second tester: plays each version after Alpha. Joins nothing | Alpha | [Alpha's tools](repro/alpha/README.md) |
+| **Fix bugs outside space, Speed up the whole game, Replace typed ages with simple marks, Shorten what the AI reads, Link the game to our community** | Finished | Claude F | `docs/integration/team-1-handover/README.md` on `claude/project-thread-n5ytme` |
+| **Fit new heads, Give three women their own looks, Make the other clothes hang loose, Fix scene and editor bugs, Mix features between the heads** | Heads, hair, clothes, poses, the editor | Claude E | `docs/integration/heads/`, `hair-and-clothes/`, `poses-new-bodies/` |
+| **Plan how Earth feeds space, Make Earth's maps feed space, Build space colonies in 3D, Build the galaxy map, Build the space technology tree, Build factions in space, Build space settling and ships, Play-test the new space** | Space, by the one plan in seven steps | Claude G | `docs/integration/space-age/next/` |
 
 **How work gets in, with so many at once:**
 1. A branch starts from the newest `try/editor` and is small: one thing, joined soon, rather than five things late.

@@ -2,6 +2,8 @@
 
 # Jobs
 
+**27 December, evening: the jobs in hand are being finished, no new ones begin.** What is in the test version, what is on a branch and what was never begun stands in [HANDOVER.md](HANDOVER.md), section 4. Everything below is the history of the jobs, by area; where a job says JOINED or IN `try/editor`, it is done.
+
 By area: who looks after which, and how it works, is in [TEAM.md](TEAM.md). **The project's coordinator hands out the jobs: don't take one by yourself.** Marks: OPEN, TAKEN by, WAITS, READY, JOINED. States looked over on 26 December, 16:00, against `try/editor` `7b314311e`; names in the older jobs are of those who built them, and most have signed off.
 
 What the owner is after in the scene maker (his words, 25 December): game portraits "painted and sculpted", "faces / bodies that look aesthetically pleasing". He will give you his example pictures if you ask him for them; they never go in the repo.
