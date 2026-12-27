@@ -485,6 +485,13 @@ export const validatePoliticalActorOperationShape = (operation, { allowNativeDer
   return "";
 };
 
+// The world with a politics of its own for an operation below to be done to, what it was made from left as it stands. (An operation puts one country's
+// record in the place of another; it changes none, so every other country's is the same one, not a copy.)
+export const withOwnPolitics = (world) => {
+  const politics = world.politicalActors;
+  return { ...world, politicalActors: politics && typeof politics === "object" ? { ...politics, ...(politics.byPolity && typeof politics.byPolity === "object" ? { byPolity: { ...politics.byPolity } } : {}) } : politics };
+};
+
 export const applyPoliticalActorOperation = (world, operation, { strictElectionTransitions = false, eventDate = "" } = {}) => {
   const op = clean(operation?.op);
   const polityKey = clean(operation?.polityKey || operation?.polity || operation?.country);

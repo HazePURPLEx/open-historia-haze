@@ -1,10 +1,11 @@
 /*! Open Historia — what countries take from him in space, and what help he carries them © 2026 Nicholas Krol, AGPL-3.0-or-later (see LICENSE). */
-// Power gathered in orbit, metal from the asteroids, and ships full of help: each makes a country the better for it while it lasts
-// (countrySums.js), and the first two make it need him (grip.js, takeover.js).
+// Power gathered in orbit, metal from the asteroids, medicine from his colonies, and ships full of help: each makes a country the better for it while
+// it lasts (countrySums.js), and all but the last make it need him (grip.js, takeover.js).
 //
 //   age.sells    [{ id, country, what, many, since, on }]
 //     power        `many` stations over it, there from `on` on. One whose country he has stopped is still his, with no `country`, till he picks another
-//     metal        as much as his Freighters bring from the asteroids, shared out among all who buy it: nothing while none do
+//     metal        as much as his Freighters bring from the asteroids and his colonies have over, shared out among all who buy it: nothing while none lands
+//     medicine     what the laboratories in his colonies make, shared out the same way
 //   age.helped   { <country>: { on, ships } }: who had help from his ships, from which day, and the most Freighters there were at once (fleets.js)
 //
 // Its money was played over twenty years: docs/integration/space-age/numbers.md. Nothing is told to the AI. Pure.
@@ -28,15 +29,15 @@ export const saleMonth = (world, one, date, all = stationsOf(world, one.country,
 export const moreMonth = (world, country, many = 1) => { const had = country ? stationsOf(world, country) : 0; return (powerMonth(had + many) - powerMonth(had)) * moreBy(world, "sunPower"); };
 
 // --- Pressing a button -----------------------------------------------------------------------------------------------------------------------------
-// A power station built for a country, or metal sold to it. { world, sale, cost } or { world, problem }.
+// A power station built for a country, or metal or medicine sold to it. { world, sale, cost } or { world, problem }.
 export const withSale = (world, player, { country = "", what = "power", many = 1 } = {}, when) => {
   const kind = SALES[what], to = clean(country), { date } = when;
   if (!kind) return { world, problem: "Choose what to sell." };
   if (!knows(world, kind.tech, date)) return { world, problem: `You need ${kind.tech} first.` };
   if (!to) return { world, problem: "Choose which country." };
   const sells = ageOf(world).sells, had = sells.find((one) => one.what === what && here(one, to));
-  if (what === "metal") {
-    if (had) return { world, problem: "It buys your metal already." };
+  if (what !== "power") {
+    if (had) return { world, problem: `It buys your ${what} already.` };
     const sale = { id: newAgeId(world, "sale"), country: to, what, many: 1, since: date, on: date };
     return { world: withAgeOn(world, date, () => ({ sells: [...sells, sale] })), sale, cost: 0 };
   }
@@ -45,7 +46,7 @@ export const withSale = (world, player, { country = "", what = "power", many = 1
   const sale = { id: newAgeId(world, "sale"), country: to, what, many: number, since: date, on: addGameDays(date, STATION.days) };
   return { world: withAgeOn(done.world, date, () => ({ sells: [...sells, sale] })), sale, cost };
 };
-// Sold to another country from today, or to nobody (""): a station stays his, and metal goes to whoever else buys it.
+// Sold to another country from today, or to nobody (""): a station stays his, and metal and medicine go to whoever else buys them.
 export const withSaleTo = (world, id, country, when) => {
   const one = ageOf(world).sells.find((row) => row.id === id), to = clean(country);
   if (!one) return { world, problem: "That is not there any more." };
@@ -55,7 +56,7 @@ export const withSaleTo = (world, id, country, when) => {
 export const withSalesCut = (world, country, date) => ageOf(world).sells.filter((one) => here(one, country)).reduce((next, one) => withSaleTo(next, one.id, "", { date }).world, world);
 
 // --- The part (parts.js) --------------------------------------------------------------------------------------------------------------------------------
-const lineOf = (one) => (one.what === "power" ? `${one.many > 1 ? `${one.many} power stations` : "A power station"} for ${withThe(one.country)}` : `Metal for ${withThe(one.country)}`);
+const lineOf = (one) => (one.what === "power" ? `${one.many > 1 ? `${one.many} power stations` : "A power station"} for ${withThe(one.country)}` : `${one.what === "metal" ? "Metal" : "Medicine"} for ${withThe(one.country)}`);
 const powered = new WeakMap();
 export const salesPart = {
   key: "sales",

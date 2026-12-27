@@ -13,7 +13,7 @@ import { ruleAt } from "../../runtime/space/age/governed.js";
 import { standsOn } from "../../runtime/space/age/plots.js";
 import { groundName } from "../../runtime/space/places.js";
 import { priceOf, waysTo } from "../../runtime/space/program.js";
-import { daysOf, firstSaid, gainSaid, groundOf, lowerName, metalSaid, peopleSaid, whySaid } from "./colonySaid.js";
+import { daysOf, firstSaid, gainSaid, groundOf, lowerName, manySaid, metalSaid, peopleSaid, whySaid } from "./colonySaid.js";
 import { GovernedLine, Governor, whoGoes } from "./Governor.jsx";
 import { GreenCard } from "./GreenCard.jsx";
 import { Lines } from "./Lines.jsx";
@@ -32,7 +32,7 @@ export function ColonyCard({ at, world, when, go, ...more }) {
 }
 
 function Colony({ id, world, colony, player, when, said, wanted, opens, go, map, onTree, onFactions }) {
-  const { date } = when, now = useMemo(() => colonyOn(world, colony, date), [world, colony, date]), [tab, setTab] = useState(opens), first = useMemo(() => chooses(world, colony, date), [world, colony, date]), { land } = standsAt(colony), holder = factionAt(world, colony.id), theirs = Boolean(holder?.left);
+  const { date } = when, now = useMemo(() => colonyOn(world, colony, date), [world, colony, date]), room = manySaid(now.room), [tab, setTab] = useState(opens), first = useMemo(() => chooses(world, colony, date), [world, colony, date]), { land } = standsAt(colony), holder = factionAt(world, colony.id), theirs = Boolean(holder?.left);
   // (What he pressed himself; until then, and after each thing he builds, what the colony needs most.)
   const [mine, setMine] = useState({ at: null, what: wanted }), at = mine.at ?? first?.at ?? -1, stands = colony.plots.find((one) => one.at === at), what = mine.what || (at === first?.at ? first.what : stands ? "" : first?.what || "homes");
   const act = (change, done) => void said.write((was) => { const own = asColony(was, id, date); return own.problem ? own : change(own.world, own.id); }, done), says = useRef(said);
@@ -46,7 +46,7 @@ function Colony({ id, world, colony, player, when, said, wanted, opens, go, map,
     {tab === "green" ? <GreenCard {...{ place: colony.place, world, player, when, said, map, onTree }} go={(to) => { if (to.colony === id || to.colony === colony.id) { setTab("build"); setMine({ at: null, what: to.pick || "" }); } else go(to); }} /> : <>
       <article className="oh-colony-sums">
         <p>{now.stage.name}{land?.named && land.name !== colony.name ? ` in ${landSaid(land)}` : ""}, on {groundName(colony.place)}</p>
-        <div className="oh-space-line"><span>Living there</span><b>{peopleSaid(colony.people)}, room for {now.room.toLocaleString("en-GB")}</b></div>
+        <div className="oh-space-line"><span>Living there</span><b>{peopleSaid(colony.people)}, room for {room}</b></div>
         <div className="oh-space-line"><span>{theirs ? "Brings you, in trade" : "Makes"}</span><b>{moneySaid(now.made)} a month</b></div>
         {!theirs && <div className="oh-space-line"><span>From the Earth</span><b>{now.costs > 0 ? `${moneySaid(now.costs)} a month` : "Nothing"}</b></div>}
         {now.after && <div className="oh-space-line"><span>{`${/^o/i.test(now.after.name) ? "An" : "A"} ${now.after.name.toLowerCase()} at`}</span><b>{peopleSaid(now.after.people)}</b></div>}
@@ -61,12 +61,12 @@ function Colony({ id, world, colony, player, when, said, wanted, opens, go, map,
 }
 
 function Build({ world, colony, player, date, now, first, at, what, stands, said, act, setMine, setTab }) {
-  const holds = fortuneOf(world, player), rich = (price) => !(Number.isFinite(holds) && holds !== null && holds < price), prices = useMemo(() => Object.fromEntries(DISTRICTS.map(({ key }) => [key, priceOfDistrict(world, colony, key, date)])), [world, colony, date]), ready = useMemo(() => readyOn(world, colony, date), [world, colony, date]);
+  const size = Math.max(now.size, now.built), holds = fortuneOf(world, player), rich = (price) => !(Number.isFinite(holds) && holds !== null && holds < price), prices = useMemo(() => Object.fromEntries(DISTRICTS.map(({ key }) => [key, priceOfDistrict(world, colony, key, date)])), [world, colony, date]), ready = useMemo(() => readyOn(world, colony, date), [world, colony, date]);
   const busy = stands && stands.on > date, waits = colony.next.find((one) => one.at === at), under = colony.plots.filter((one) => one.on > date).sort((a, b) => (a.on < b.on ? -1 : 1)), own = what && !busy && stands?.what !== what;
   const gain = own ? gainOf(world, colony, at, what, date) : null, would = own ? wouldDo(colony, at, what, date) : null, all = { at: null, what: "" }, more = opensMore(world, colony, date);
   return <article>
-    <div className="oh-space-line"><span>Districts</span><b>{now.built} of {now.size}</b></div>
-    {at < 0 && <p>{now.free.length ? "Press a free plot on the ground, marked in gold." : now.after && colony.people >= now.room * 0.97 && now.room < now.after.people ? "It is full, and every plot is built on. Press one and put homes there, and it can grow again." : more?.people && more.domes ? `Every plot is built on. The next opens at ${peopleSaid(more.people)}, once you have found Domes. Press one to put something else there.` : more?.people ? `Every plot is built on. The next opens at ${peopleSaid(more.people)}. Press one to put something else there.` : more ? "Every plot is built on. More open once you have found Domes. Press one to put something else there." : "Every plot is built on. Press one to put something else there."}</p>}
+    <div className="oh-space-line"><span>Districts</span><b>{now.built} of {size}</b></div>
+    {at < 0 && <p>{now.free.length ? "Press a free plot on the ground, marked in gold." : more?.people && colony.people >= now.room * 0.97 && now.room < more.people ? "It is full, and every plot is built on. Press one and put homes there, and it can grow again." : more?.people && more.domes ? `Every plot is built on. The next opens at ${peopleSaid(more.people)}, once you have found Domes. Press one to put something else there.` : more?.people ? `Every plot is built on. The next opens at ${peopleSaid(more.people)}. Press one to put something else there.` : more ? "Every plot is built on. More open once you have found Domes. Press one to put something else there." : "Every plot is built on. Press one to put something else there."}</p>}
     {at >= 0 && <>
       <h3>{busy ? `${districtOf(stands.what).name}, being built` : stands ? districtOf(stands.what).name : "Put a district here"}</h3>
       {!stands && first?.at === at && <p className="oh-colony-first">{firstSaid(first, now.room - colony.people)}</p>}

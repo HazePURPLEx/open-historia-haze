@@ -11,7 +11,7 @@
 // as a skip from April has to end on 8 June. Only where the calendar goes on after 2016 (votesLater.js goesOn). Pure.
 import { compareGameDates, formatGameDateReadable, isGameDate } from "./gameDates.js";
 import { leaderOf, samePerson } from "./leadersChanged.js";
-import { applyPoliticalActorOperation } from "./politicalActorOps.js";
+import { applyPoliticalActorOperation, withOwnPolitics } from "./politicalActorOps.js";
 import { getPoliticalProfile } from "./politicalActors.js";
 import { electionObligationOf } from "./electionSchedule.js";
 import { elects, withElectionOn } from "./races.js";
@@ -43,7 +43,7 @@ const after = (world, row, leads = "") => {
   if (!country || !samePerson(leader, row.leader) || isGone(world, country) || takenByHim(world, country) || !elects(world, country)) return null;
   if (row.call) { const due = electionObligationOf(getPoliticalProfile(world, country)?.government); return due && compareGameDates(due.latestDate, row.call) > 0 ? { country, world: withElectionOn(world, country, row.call) } : null; }
   if (!isAbout(world, country, row.to)) return null;
-  const title = leaderOf(world, country).title || "Prime Minister", next = { ...world, politicalActors: structuredClone(world.politicalActors) }, args = { office: "headOfGovernment", leader: { name: row.to, title } };
+  const title = leaderOf(world, country).title || "Prime Minister", next = withOwnPolitics(world), args = { office: "headOfGovernment", leader: { name: row.to, title } };
   return applyPoliticalActorOperation(next, { op: "replace-leader", polityKey: country, argsJson: JSON.stringify(args), ...args }).applied ? { country, world: next } : null;
 };
 

@@ -15,12 +15,13 @@ import { galaxyLearns } from "./galaxy.js";
 import { wondersSeen } from "./starMap.js";
 import { FUNDING, hisPace } from "../../science.js";
 import { baseOn, handedOver, labsOpening, normalizeSpace } from "../atWork.js";
-import { foundOn, knows, normalizeTree, stepsBy, TREE_FUNDING, treeEmpty, treeOf } from "./knows.js";
+import { foundOn, knows, normalizeTree, stepsBy, TREE_FUNDING, treeEmpty, treeOf, wayOfStep } from "./knows.js";
+import { RESEARCH } from "./dials.js";
 import { gainOf } from "./gains.js";
 import { ageOf, told, withAge } from "./record.js";
 import { leftWith } from "./theirs.js";
 import { costsOf, daysOf, EARTH_LINES, FAR, leastOf, LINES, needsOf, sideOf, stepName, techNamed, techsOf, TREE } from "./techs.js";
-import { NAMED_PLACES } from "./techsMore.js";
+import { gainSaid, NAMED_PLACES } from "./techsMore.js";
 import { anybodyAt, nextThere } from "./there.js";
 
 export { EARTH_LINES, LINES, SPACE_LINES, TREE, techNamed } from "./techs.js";
@@ -48,12 +49,12 @@ export const ageTechs = (world) => {
     return { ...one, status, missing, ...(found ? { on: foundOn(world, one.name) } : {}), ...(science && !found ? { done: Number(science.progress) || 0, science: true } : row && !found ? { done: row.done } : {}), ...(tree.goal === one.name ? { goal: true } : {}), ...(one.place && !found && !row && !anybodyAt(world, one.place) ? { nobody: true } : {}) };
   });
 };
-// A line's steps, once there is nothing else left to find in it: { name, line, step (the one he is on, or could begin), had, status, done }, or null.
+// A line's steps, once there is nothing else left to find in it: { name, line, step (the one he is on, or could begin), had, status, done, way (what it brings), want (what he asked for, ""), does: { way: how much }, ways: [{ key, by: how much a step brings, has: how much they have brought }] }, or null.
 const lineDone = (world, line, date = "") => techsOf(line).every((one) => knows(world, one.name, date));
 export const stepOf = (world, line) => {
   if (!lineDone(world, line)) return null;
-  const had = stepsBy(world, line), name = stepName(line, had + 1), row = treeOf(world).going.find((one) => one.name === name);
-  return { ...techNamed(name), had, status: row ? (row.rests ? "rests" : "going") : "open", missing: [], done: row?.done || 0 };
+  const { going, steps, ways } = treeOf(world), had = stepsBy(world, line), name = stepName(line, had + 1), row = going.find((one) => one.name === name), did = steps?.[line]?.did, want = ways?.[line] || "", way = wayOfStep(line, did, want), each = RESEARCH.steps[line];
+  return { ...techNamed(name), way, want, does: { [way]: each[way] }, ways: Object.entries(each).map(([key, by]) => ({ key, by, has: by * (did?.[key] || 0) })), had, status: row ? (row.rests ? "rests" : "going") : "open", missing: [], done: row?.done || 0 };
 };
 
 // --- How fast ---------------------------------------------------------------------------------------------------------------------------------
@@ -145,18 +146,21 @@ export const withResearch = (world, name, when) => {
 // One stopped: put aside with what is done, till he takes it up again.
 export const withRest = (world, name) => { const one = techNamed(name); return { world: one ? put(world, ({ going, goal }) => ({ going: going.map((row) => (row.name === one.name ? { ...row, rests: true } : row)), ...(goal && wayTo(world, goal).some((tech) => tech.name === one.name) ? { goal: "" } : {}), [one.side === "earth" ? "earth" : "all"]: false })) : world }; };
 export const withFunding = (world, funding) => (TREE_FUNDING.includes(funding) ? { world: put(world, () => ({ funding })) } : { world, problem: "Choose how much to spend." });
+// What a line's steps are to bring from now on, the one under way among them; "" for each thing in turn.
+export const withWay = (world, line, way) => (RESEARCH.steps[line] && (!way || Object.hasOwn(RESEARCH.steps[line], way)) ? { world: put(world, ({ ways }) => { const { [line]: _was, ...rest } = ways || {}; return { ways: way ? { ...rest, [line]: way } : rest }; }) } : { world, problem: "Choose what it is to bring." });
 // Whether the lines the goal has nothing for go on with the rest of the tree: space's, or Earth's.
 export const withAllLines = (world, all, when, side = "space") => ({ world: takeUp(put(world, () => ({ [side === "earth" ? "earth" : "all"]: Boolean(all) })), when.date) });
 // Some of them his at once (what the Vault holds): { world, happened }.
 export const withFound = (world, names, date) => {
   const fresh = list(names).map((name) => techNamed(name)).filter((one) => one && !knows(world, one.name));
   if (!fresh.length) return { world, happened: [] };
-  const happened = fresh.map((one) => ({ on: date, what: "found", id: one.name, says: `You found ${one.name}` }));
+  const { steps: before, ways } = treeOf(world), brings = (one) => wayOfStep(one.line, before?.[one.line]?.did, ways?.[one.line]);
+  const happened = fresh.map((one) => ({ on: date, what: "found", id: one.name, says: one.step ? `${one.name} is done. ${gainSaid(brings(one), RESEARCH.steps[one.line][brings(one)])}` : `You found ${one.name}` }));
   // (A step is counted, and the line goes on with the next.)
   const steps = fresh.filter((one) => one.step), rest = fresh.filter((one) => !one.step);
   let next = put(world, (tree) => ({
     ...(rest.length ? { found: [...tree.found, ...rest.map((one) => ({ name: one.name, on: date }))] } : {}),
-    ...(steps.length ? { steps: { ...tree.steps, ...Object.fromEntries(steps.map((one) => [one.line, { n: one.step, on: date }])) }, going: tree.going.map((row) => { const one = steps.find((each) => each.name === row.name); return one ? { name: stepName(one.line, one.step + 1), since: date, done: 0, ...(row.rests ? { rests: true } : {}) } : row; }) } : {}),
+    ...(steps.length ? { steps: { ...tree.steps, ...Object.fromEntries(steps.map((one) => { const did = before?.[one.line]?.did, last = brings(one); return [one.line, { n: one.step, on: date, did: { ...did, [last]: (did?.[last] || 0) + 1 }, last }]; })) }, going: tree.going.map((row) => { const one = steps.find((each) => each.name === row.name); return one ? { name: stepName(one.line, one.step + 1), since: date, done: 0, ...(row.rests ? { rests: true } : {}) } : row; }) } : {}),
   }));
   for (const row of happened) next = withAge(next, (age) => told(age, row));
   return { world: takeUp(next, date), happened };
@@ -219,6 +223,7 @@ export const treePart = {
     if (Boolean(after.all) !== Boolean(before.all)) says.push(after.all ? "every line kept busy" : "only what you ask for");
     if (Boolean(after.earth) !== Boolean(before.earth)) says.push(after.earth ? "every line on Earth kept busy" : "on Earth, only what you ask for");
     if (says.length) rows.push(`${[...found, ...begun, ...aside].some((name) => techNamed(name)?.side === "earth") || after.earth !== before.earth ? "Research" : "Space research"}: ${says.join("; ")}`);
+    for (const line of LINES) if ((after.ways?.[line] || "") !== (before.ways?.[line] || "")) { const way = after.ways?.[line]; rows.push(way ? `Each step of ${line} from now on: ${gainSaid(way, RESEARCH.steps[line][way])}` : `Each step of ${line} brings what it can in turn`); }
     if (after.funding !== before.funding) rows.push({ paused: "Nothing more is spent on space research", low: "Little is spent on space research", standard: "Space research has what it needs", crash: "All that can be is spent on space research" }[after.funding]);
     return rows;
   },

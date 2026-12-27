@@ -72,8 +72,8 @@ const TROUBLES = [
   // Pirates: how to end them once their star is known, and until then a road nobody guards.
   ({ world, date }) => {
     const pirates = piratesOn(world, date), goes = new Set(fleetsOf(world).filter(({ ships, order }) => isArmed(ships) && order?.do === "go").map(({ order }) => starAt(order.to)));
-    // (Nothing to say while a warship of his is on its way to end it, or to guard the road.)
-    const road = pirates?.unsafe.find(({ from, to }) => !goes.has(from) && !goes.has(to)); if (pirates?.base && goes.has(pirates.base)) return []; if (!pirates || (!pirates.base && !road)) return [];
+    // (Nothing to say while a warship of his is on its way to end it, or to guard the road; nor once no road of his takes any time, and there is nothing to rob.)
+    const road = pirates?.unsafe.find(({ from, to }) => !goes.has(from) && !goes.has(to)); if ((pirates?.base && goes.has(pirates.base)) || !(pirates?.unsafe.length || pirates?.safe.length)) return []; if (!pirates || (!pirates.base && !road)) return [];
     const far = road && (road.to === "sun" ? road.from : road.to), armed = fleetsOf(world).some(({ ships }) => isArmed(ships)), ship = knows(world, "Cruisers", date) || armed;
     return [{ line: road?.line || "ships", place: "", key: `pirates:${pirates.base || road.id}`, words: pirates.base ? `Pirates live at ${starSaid(pirates.base)}. One Cruiser sent there ends it.` : `Pirates are after ${road.fleet ? `the loads of ${road.fleet.name}` : `your ${goodSaid(world, road.line, date).toLowerCase()} on the way to ${starSaid(road.to)}`}. ${ship ? "" : "Find Cruisers: "}${ship ? "A" : "a"} Cruiser in port at ${starSaid(far)} keeps it safe.`, go: !ship ? { page: "research", pick: "Cruisers" } : { star: pirates.base || far, level: 2 } }];
   },
@@ -105,6 +105,8 @@ const ripe = (world, date, homes) => !holderOfPost(world, starPost("sun")) && ne
 const settled = (place) => ({ world, date }) => anywhere(world, date).includes(place) || normalizeSpace(world?.hisSpace).bases.some((one) => one.place === place && !one.closed);
 // The first of his worlds nobody governs, but for one he is being asked about already.
 const lacking = (world, homes) => homes.find((one) => !governorAt(world, one.place) && !(ageOf(world).choices?.open || []).some(({ kind, about }) => kind === "runner" && about === one.place));
+// Whether any of them has a laboratory, or one on the way.
+const withLab = (homes) => homes.some((one) => (one.plots || []).some(({ what }) => what === "lab"));
 // The world he is on himself, or on his way to; "" on the Earth.
 const placeOfHis = (world, date) => { const him = himOn(world, date); return him && him.state !== "coming" ? worldOf(world, him.at, date) : ""; };
 // The first colony with homes standing empty and too few people to grow, unless its governor can send for them.
@@ -128,6 +130,7 @@ export const STEPS = Object.freeze([
   { key: "ships", line: "ships", place: "orbit", takes: () => ["Orbital Dock"], why: "You can build ships of your own then, and trade between the worlds.", done: ({ world }) => fleetsOf(world).length > 0 || ageOf(world).yards.length > 0, words: () => "Build a Freighter, and give it a trade to run.", go: { page: "fleets" } },
   { key: "port", line: "ships", place: "orbit", done: ({ world }) => Boolean(portOf(world)), words: (all) => FOR_EARTH.atlas(all).words, go: (all) => FOR_EARTH.atlas(all).go },
   { key: "designs", line: "building", place: "orbit", done: ({ world, date }) => !Object.values(satellitesOn(world, date)).some(Boolean) || putTo(world, "military", "siphon").length > 0, words: (all) => FOR_EARTH.net(all).words, go: (all) => FOR_EARTH.net(all).go },
+  { key: "medicine", line: "people", place: "", takes: () => ["Orbital Works"], why: "Laboratories in your colonies can make medicine for the Earth then.", done: ({ world, homes }) => !homes.length || ageOf(world).sells.some(({ what, country }) => what === "medicine" && country), words: ({ homes }) => (withLab(homes) ? "Sell the medicine your colonies make to a country: its hospitals get better, and it comes to need you." : `Build a laboratory at ${homes[0].name}: it makes medicine you can sell to a country on Earth.`), go: ({ homes }) => (withLab(homes) ? { star: "sun" } : { colony: homes[0].id, pick: "lab" }) },
   { key: "fuel", line: "ships", place: "jupiter", takes: () => ["Fusion Engine"], why: "Fuel and power both do half as much again, and every world is weeks away.", go: { place: "jupiter" } },
   { key: "green", line: "people", place: "mars", takes: ({ world }) => [...BAR_TECHS, worldTech("mars")].filter((name) => name && !knows(world, name)), why: "Mars can turn green then: twice the food and the room, for good.", done: ({ world, date }) => stageOfWorld(barsOf(world, "mars", date)).key !== "dead" || fleetsOf(world).some((one) => one.order?.do === "green"), words: () => "Make Mars green: build Air works there, and send Builders.", go: { place: "mars" } },
   { key: "star", line: "energy", place: "", takes: ({ world, date }) => [engineNeeds(world, date), "Ark Ships"].filter(Boolean), why: "Your people can settle another star then.", done: ({ world, date }) => coloniesOf(world, date).some((one) => starOf(one.place)), words: () => "Send an Ark to a world of another star. Choose a star by what it is rich in.", go: { level: 3 } },
