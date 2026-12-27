@@ -53,7 +53,7 @@ const amongst = (rows, name) => {
   const same = rows.filter((one) => bare(one.name) === wanted), near = same.length ? same : rows.filter((one) => bare(one.name).startsWith(`${wanted} `));
   return near.length > 1 && !near.every((one) => one.key === near[0].key) ? { row: null, many: near.map((one) => one.name) } : { row: near[0] || null };
 };
-const no = (problem) => ({ problem });
+const no = (problem) => ({ problem }), unknown = (name, what, ask) => no(name ? `You know of no ${what} called ${name}.` : ask);
 const pickOf = (rows, name, what) => { const { row, many } = amongst(rows, name); return row ? { key: row.key } : no(many ? `More than one is called that: ${many.slice(0, 4).join(", ")}. Say which.` : name ? `There is no ${what} called ${name}.` : `Say which ${what}.`); };
 const NUMERALS = new Set(["I", "II", "III", "IV", "V", "VI", "VII", "VIII", "IX", "X"].map((one) => one.toLowerCase()));
 let far = null; const farByName = () => (far ||= new Map(REGIONS.flatMap(({ n }) => starsIn(n).map((one) => [fold(one.name), one.key]))));
@@ -94,16 +94,16 @@ const fleetWith = (world, name, needs, date) => {
   return all[0] ? { key: all[0].id } : no(`You have no ${SHIPS[needs].many} yet.`);
 };
 const DO = Object.freeze({ ...Object.fromEntries(Object.keys(ORDERS).map((key) => [key, key])), "carry people": "carry", "make green": "green", "stand over": "stand", "carry help": "help", "come home": "home", wait: "" });
-const sent = (done, id, date) => { if (done.problem) return done; const now = fleetAt(done.world, id, date); return { ...done, more: now?.due ? `${now.state === "loading" && now.left > date && now.left < now.due ? `Leaves on ${dayIn(now.left)}, there` : "There"} on ${dayIn(now.due)}` : "" }; };
+const sent = (done, id, date, call = "") => { if (done.problem) return done; const now = fleetAt(done.world, id, date); return { ...done, more: now?.due ? `${now.state === "loading" && now.left > date && now.left < now.due ? `Leaves on ${dayIn(now.left)}, there` : "There"} on ${dayIn(now.due)}${call ? `. It will be called ${call}` : ""}` : "" }; };
 const asHome = (world, id, date, change) => { const own = asColony(world, id, date); return own.problem ? { world, problem: own.problem } : change(own.world, own.id); };
 
 // --- The orders ----------------------------------------------------------------------------------------------------------------------------------------
 // Each: (world, said, { player, when, countries }) to { world } or { world, problem }, and `more`: the day it comes to, where there is one.
 const build = (world, said, { player, when }) => {
   const { date } = when, many = numberOf(said.count), what = bare(said.what);
-  if (what === "gate") { const star = !said.where || bare(said.where) === "sun" ? "sun" : starCalled(world, said.where, date), done = star ? withGate(world, player, star, when) : no("Choose a star."); return { ...done, more: done.on ? `Open on ${dayIn(done.on)}` : "" }; }
-  if (what === "door") return withDoor(world, player, regionNamed(world, said.where)?.n, when);
-  const kind = kindNamed(said.what); if (!kind) return no("Choose what to build.");
+  if (what === "gate" || what === "star gate") { const star = !said.where || bare(said.where) === "sun" ? "sun" : starCalled(world, said.where, date), done = star ? withGate(world, player, star, when) : unknown(said.where, "star", "Choose a star."); return { ...done, more: done.on ? `Open on ${dayIn(done.on)}` : "" }; }
+  if (what === "door" || what === "far door") return withDoor(world, player, regionNamed(world, said.where)?.n, when);
+  const kind = kindNamed(said.what); if (!kind) return no(said.what ? `${said.what} is nothing that can be built.` : "Choose what to build.");
   if (kind.ship) {
     const yards = yardsOf(world, date), home = said.where && !["earth", "dock over the earth"].includes(bare(said.where)) ? homeCalled(world, said.where) : { key: said.where ? "earth" : yards[0]?.at || "earth" }, into = said.for ? fleetCalled(world, said.for) : { key: "" };
     if (home.problem || into.problem) return no(home.problem || into.problem);
@@ -117,12 +117,12 @@ const build = (world, said, { player, when }) => {
   });
 };
 const settle = (world, said, { player, when }) => {
-  const { date } = when, place = worldCalled(world, said.world || said.where, date); if (!place || place === "earth") return no("Say which world.");
+  const { date } = when, place = worldCalled(world, said.world || said.where, date); if (!place || place === "earth") return place ? no("Say which world.") : unknown(said.world || said.where, "world", "Say which world.");
   const there = colonyAt(world, place), base = normalizeSpace(world?.hisSpace).bases.find((one) => one.place === place && !one.closed && !one.colony);
   // (In the Sun's own family the first six go from the Earth, as from its page; more follow by Ark.)
   if (PLACES[place] && !there && !base) { const go = waysTo(world, place, date, { people: true })[0], [spot] = spotsOn(place), done = withBase(world, player, { place, ...(spot ? { site: spot.site, good: spot.good } : {}), name: said["call it"] || "", engine: go?.engine || "" }, when); return { ...done, more: done.base ? `There on ${dayIn(done.base.since)}` : "" }; }
   const fleet = fleetWith(world, said.fleet, "ark", date); if (fleet.problem) return no(fleet.problem);
-  return sent(withOrder(world, player, fleet.key, { do: "carry", from: "earth", to: there?.id || place, call: said["call it"] || "" }, when), fleet.key, date);
+  return sent(withOrder(world, player, fleet.key, { do: "carry", from: "earth", to: there?.id || place, call: said["call it"] || "" }, when), fleet.key, date, said["call it"]);
 };
 const runBy = (world, said, { player, when }) => {
   const who = personCalled(world, said.who, when.date); return who.problem ? no(who.problem) : { ...givenTo(world, said, who, { player, when }), more: who.key ? `In charge: ${runnerSaid(world, who.key)}` : "" };
@@ -163,7 +163,7 @@ const himself = (world, said, { when }) => {
 };
 const spread = (world, said, { when }) => {
   const wanted = bare(said.towards), great = GREAT_PLACES.find((one) => bare(one.name) === wanted || one.key === wanted), region = regionNamed(world, said.towards);
-  return !wanted ? no("Choose where to.") : withTowards(world, wanted === "everywhere" ? "" : wanted === "stop" ? "stop" : great ? great.key : region ? `r${region.n}` : "?", when);
+  return !["everywhere", "stop"].includes(wanted) && !great && !region ? unknown(said.towards, "region", "Choose where to.") : withTowards(world, wanted === "everywhere" ? "" : wanted === "stop" ? "stop" : great ? great.key : `r${region.n}`, when);
 };
 const named = (world, said, { player, when }) => {
   const { date } = when, sea = /^(?:the )?sea (?:of|on) (.+)$/i.exec(clean(said.what))?.[1], name = said["call it"];
@@ -176,7 +176,7 @@ const SPEND = Object.freeze({ stopped: "paused", little: "low", normal: "standar
 const research = (world, said, { player, when }) => {
   let next = world, done = null;
   if (said.spend) { done = withFunding(next, SPEND[fold(said.spend)]); if (done.problem) return done; next = done.world; }
-  if (said.stop) { const one = techNamed(said.stop); if (!one) return no("There is no such technology."); next = withRest(next, one.name).world; }
+  if (said.stop) { const one = techNamed(said.stop); if (!one) return no(`There is no technology called ${said.stop}.`); next = withRest(next, one.name).world; }
   if (!said.tech) return next === world ? no("Say which technology.") : { world: next };
   done = withResearch(next, said.tech, when); if (done.problem) return done;
   const day = dayOf(done.world, player, said.tech, when); return { ...done, more: day ? `${techNamed(said.tech).name} about ${dayIn(day)}, as things stand` : "Nothing is being spent on it" };

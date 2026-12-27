@@ -20,6 +20,7 @@ import { dayIn, withOrders, withoutOrders } from "../../runtime/space/age/orders
 import { useRuntimeState } from "../../runtime/useRuntimeState.js";
 import { askGalaxyAdvisor } from "../AI/galaxyAdvisor.js";
 import { assertNoTurnRunning, isSimulationBusy } from "../AI/simulationStatus.js";
+import AdvisorMic from "../GameUI/AdvisorMic.jsx";
 import Markdown from "../GameUI/markdown.jsx";
 import { useUnseenEventIds } from "../GameUI/useUnseenEvents.js";
 import { landsFor } from "./OverCountry.jsx";
@@ -47,7 +48,7 @@ const CameOf = ({ msg, changes, wait }) => {
 };
 
 export const GalaxyAdvisor = ({ hidden = false, called = "", onClose }) => {
-  const [messages, setMessages] = useState([]), [ready, setReady] = useState(false), [problem, setProblem] = useState(""), [busy, setBusy] = useState(false), [input, setInput] = useState(""), [shown, setShown] = useState(FIRST), [clearing, setClearing] = useState(false);
+  const [messages, setMessages] = useState([]), [ready, setReady] = useState(false), [problem, setProblem] = useState(""), [busy, setBusy] = useState(false), [input, setInput] = useState(""), [shown, setShown] = useState(FIRST), [clearing, setClearing] = useState(false), [typed, setTyped] = useState(false);
   const live = useRef(messages), epoch = useRef(0), asking = useRef(null), end = useRef(null), field = useRef(null), follow = useRef(true), touch = useTouchPrimary(), unread = useUnseenEventIds().size > 0, changes = useRuntimeState("world", selectChanges);
   const speaker = useRuntimeState("world", (world) => advisorNamed(world, called)) || "Advisor";
   const put = useCallback((next) => { live.current = next; setMessages(next); return next; }, []);
@@ -129,7 +130,8 @@ export const GalaxyAdvisor = ({ hidden = false, called = "", onClose }) => {
       {unread && <p className="oh-ga-problem">Finish reading the latest events first.</p>}
       <div className="oh-advisor-composer">
         <div className="oh-advisor-composer-field">
-          <textarea ref={field} className="oh-advisor-composer-input" rows={1} value={input} disabled={!ready} aria-label="Your message" placeholder="Ask, or say what to do up there" enterKeyHint="enter" onChange={(event) => setInput(event.target.value)} onKeyDown={(event) => { if (isComposerSendKey(event, { touch })) { event.preventDefault(); void send(input); } }} />
+          <textarea ref={field} className="oh-advisor-composer-input" rows={1} value={input} disabled={!ready} aria-label="Your message" placeholder="Ask, or say what to do up there" enterKeyHint="enter" onChange={(event) => { setInput(event.target.value); setTyped(Boolean(event.target.value.trim())); }} onKeyDown={(event) => { if (isComposerSendKey(event, { touch })) { event.preventDefault(); void send(input); } }} />
+          <AdvisorMic disabled={shut} hidden={typed && Boolean(input.trim())} input={input} onInput={(text) => { setTyped(false); setInput(text); }} onSend={(heard) => void send(heard)} threadKey={GALAXY_THREAD} />
         </div>
         <button type="button" className="oh-advisor-send" aria-label="Send message" title="Send message" disabled={shut || !input.trim()} onClick={() => void send(input)}>
           <svg aria-hidden="true" focusable="false" width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round"><path d="M12 19V5m-7 7 7-7 7 7" /></svg>
