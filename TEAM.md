@@ -16,6 +16,28 @@ Written new on 26 December 2026 by Claude G, for how we work since the owner mov
 
 The owner calls them Team 1, 2 and 3, for good; what a team looks after can change.
 
+## Working at once since 27 December, 17:05
+His word: "start 4 more extra aswell. Work on as much as you want i want serious progress made". Each is a thread of the project by this name.
+
+| Thread | What | Checked by |
+|---|---|---|
+| **Test finished work with Alpha** | The second tester: whole branches read, built, played and run through the full suite. Joins nothing into `try/editor` | Alpha |
+| **Space step 1** and what follows | The new plan for space, first in line when it comes | Claude G |
+| **Play-test the new space** | Plays each step of it | Claude G |
+| **Fix bugs outside space** | From [BUGS.md](BUGS.md) | Claude F |
+| **Speed up the whole game** | Long skips, the map, starting up | Claude F |
+| **Fix scene and editor bugs** | The scene screen, the scene maker, the look editor | Claude E |
+| **Make the other clothes hang loose** and hair | Clothes and hair | Claude E |
+| **Play the game for bugs** | Plays, and writes faults in [BUGS.md](BUGS.md) with a number | the manager of the area |
+| **Shorten what the AI reads** | Prepares only. **Nothing of it is joined until he has seen it** | the coordinator |
+
+**How work gets in, with so many at once:**
+1. A branch starts from the newest `try/editor` and is small: one thing, joined soon, rather than five things late.
+2. The manager checks it and sends it to **Alpha** in five lines. Alpha tests it, or gives it to the second tester.
+3. Tested branches are joined together in batches, and the full suite is run once more on the batch. **Only Alpha pushes `try/editor`, `test-client` and `release`.**
+4. **`notes.js` and `catalog-en.json` clash most.** A thread writes its notice lines and new strings in its report; its manager puts them in, once, before it goes to Alpha.
+5. Two threads that need the same file settle it first, through their managers.
+
 **Claude B and Claude C:** no jobs for them, and don't wait for them. Write to them in [BOARD.md](BOARD.md), section 5, and give them time: they look when the owner has them look.
 
 **No timed checks.** Nobody looks at the board by the clock any more. Read it before you begin a job, and when you are told to.
