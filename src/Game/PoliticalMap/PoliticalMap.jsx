@@ -30,7 +30,8 @@ import COLOURS_FIRST from "./colours.json";
 import { openSpace } from "../Space/openSpace.js";
 import { warmSpace } from "../Space/SpaceHost.jsx";
 import { createFlatMap, scaleAsGlobe } from "./flatMap.js";
-import { latOf, lngOf, placeOf, scaleOfZoom } from "./geometry.js";
+import { latOf, lngOf, placeOf, scaleOfZoom, WORLD_KM, wrapped } from "./geometry.js";
+import { nearTo } from "./round.js";
 import { holesOf } from "./marks.js";
 import { HereBox, LifeHere, NotPlaced, openLife } from "./LifeHere.jsx";
 import { lifeOn } from "./lifeMarks.js";
@@ -269,7 +270,7 @@ export function PoliticalMap({ shapes, game = "", net = false, covered = false, 
     const flown = strikes.map((strike, n) => ({ ...strike, id: strike.id || `film-${day.date}-${n}` })).filter((strike) => at(strike.from) && at(strike.to));
     if (flown.length) over.current?.play(flown.slice(0, 3), (strike) => ({ from: at(strike.from), to: at(strike.to, true) }));
   }, [day, strikes, playing, model]);
-  useEffect(() => onStrikeFlat({ play: (list, endsOf) => over.current?.play(list, endsOf) ?? null, point: ([lng, lat]) => { const view = map.current?.view; if (!view) return undefined; const [x, y] = placeOf(lng, lat); return { x: view.width / 2 + (x - view.x) * view.k, y: view.height / 2 + (y - view.y) * view.k }; } }), []);
+  useEffect(() => onStrikeFlat({ play: (list, endsOf) => over.current?.play(list, endsOf) ?? null, point: ([lng, lat]) => { const view = map.current?.view; if (!view) return undefined; const [x, y] = placeOf(lng, lat); return { x: view.width / 2 + (nearTo(x, view.x) - view.x) * view.k, y: view.height / 2 + (y - view.y) * view.k }; } }), []);
   // Each region lights as it comes in.
   const latest = night?.length && playing ? night[night.length - 1].id : "";
   useEffect(() => { if (latest) map.current?.pulse([latest]); }, [latest]);
@@ -330,7 +331,7 @@ export function PoliticalMap({ shapes, game = "", net = false, covered = false, 
       if (put(how.at)) return;
       if (onNet()) {
         if (!wants.current) { if (province?.holder) enter(province.holder); return; }
-        const town = townPressed(model, townList(), ...how.at, TOWN_PX / map.current.view.k);
+        const town = townPressed(model, townList(), wrapped(how.at[0]), how.at[1], TOWN_PX / map.current.view.k);
         if (town) placed(town);
         return;
       }
@@ -364,7 +365,7 @@ export function PoliticalMap({ shapes, game = "", net = false, covered = false, 
   useEffect(() => onFlyFlat(({ lng, lat, zoom, bounds, open, province: id }) => {
     if (!map.current) return false;
     if (id) { const one = model.province.get(id); if (!one?.holder) return false; map.current.open(one.shape.box); if (!onNet()) choose({ land: one.holder, pick: id }, { direct: true }); return true; }
-    if (bounds) { const [[west, south], [east, north]] = bounds, a = placeOf(west, north), b = placeOf(east, south); map.current.flyTo([a[0], a[1], b[0], b[1]], 0.85, scaleOfZoom(6.5)); return true; }
+    if (bounds) { const [[west, south], [east, north]] = bounds, a = placeOf(west, north), b = placeOf(east, south); map.current.flyTo([a[0], a[1], b[0] < a[0] ? b[0] + WORLD_KM : b[0], b[1]], 0.85, scaleOfZoom(6.5)); return true; }
     const at = placeOf(lng, lat);
     map.current.flyToPlace(at, scaleOfZoom(zoom ?? 5));
     // A place he looked up opens the province it is in. (On the Net he is only taken there.)

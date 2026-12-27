@@ -2,7 +2,7 @@
 // The provinces the game says there are (runtime/regions/, provincesOf: [{ id, country, name, areas, holder, parts? }]) with the
 // shapes they are drawn by (geometry.js). A country here is everything one holder has, area by area, so land taken joins it at once,
 // a part of a province too. Outlines are kept from one time to the next: only what changed is worked out again. Pure.
-import { boxOf, inside, mainBox, nameSpot, outlineOf, pointsOf } from "./geometry.js";
+import { boxOf, inside, mainBox, nameSpot, outlineOf, pointsOf, WORLD_KM, wrapped } from "./geometry.js";
 
 const NAME = { country: 0.3, province: 0.45 };
 // Eight colours; -1 is land nobody holds.
@@ -90,9 +90,11 @@ const colourIn = (countries, touching, has, given) => {
   }
 };
 
-// The province at a place on the map, or one within `reach` km of it: small islands are hard to hit.
+// The province at a place on the map, or one within `reach` km of it: small islands are hard to hit. On whatever turn of the world the place is.
 export const provinceAt = (model, x, y, reach = 0) => {
-  const at = (px, py) => model.provinces.find(({ shape: { box, near } }) => px >= box[0] && px <= box[2] && py >= box[1] && py <= box[3] && inside(near, px, py)) || null;
+  const on = (px, py) => model.provinces.find(({ shape: { box, near } }) => px >= box[0] && px <= box[2] && py >= box[1] && py <= box[3] && inside(near, px, py)) || null;
+  // (Siberia's end lies past the map's edge: a place in the far west is looked for there as well.)
+  const at = (px, py) => { const own = wrapped(px); return on(own, py) || (own + WORLD_KM <= model.shapes.east ? on(own + WORLD_KM, py) : null); };
   let found = at(x, y);
   for (const part of [0.5, 1]) for (let turn = 0; turn < 8 && !found && reach; turn += 1) found = at(x + Math.cos((turn * Math.PI) / 4) * reach * part, y + Math.sin((turn * Math.PI) / 4) * reach * part);
   return found;

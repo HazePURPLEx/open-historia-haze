@@ -8,7 +8,7 @@ import { playerIsPerson } from "../../runtime/groups.js";
 import { useRuntimeState } from "../../runtime/useRuntimeState.js";
 import { inSharedGame, sharedGameRole, subscribeSharedGameRole } from "../../multiplayer/client/sharedGameBridge.js";
 import { isFictionalWorld } from "../../runtime/scenarioCanon.js";
-import { readShapes } from "./geometry.js";
+import { madeWhole, readShapes } from "./geometry.js";
 import { shutSpace } from "../Space/openSpace.js";
 
 const SHAPES_URL = `${import.meta.env?.BASE_URL || "/"}maps/fate-provinces.json`;
@@ -23,7 +23,7 @@ const watch = (watcher) => { watchers.add(watcher); return () => watchers.delete
 const readNow = () => (failed ? "failed" : shapes);
 // Once a page: 900 KB, from the game's own files.
 export const loadShapes = () => (asked ??= fetch(SHAPES_URL).then((answer) => { if (!answer.ok) throw new Error(`The map's shapes: ${answer.status}`); return answer.json(); })
-  .then((file) => { shapes = readShapes(file); tell(); })
+  .then((file) => { shapes = readShapes(madeWhole(file)); tell(); })
   .catch((error) => { console.warn("[political map]", error); failed = true; asked = null; tell(); }));
 
 export const fitsShapes = (owners, areas) => { const ids = Object.keys(owners || {}); return ids.length > 0 && ids.filter((id) => areas.has(id)).length >= ids.length * ENOUGH; };
