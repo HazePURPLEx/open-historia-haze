@@ -22,6 +22,8 @@ export const normalizeQuickCommands = (raw) => {
   return { person: commandsOf(source.person), advisor: commandsOf(source.advisor) };
 };
 
+// The one that waits for who he is to be, by its exact form: his identities stand under it to pick from.
+export const asksWho = (command) => /^AS\s*>$/.test(command?.text ?? "");
 // A person button's words for one person.
 export const commandText = (command, name = "") => String(command?.text ?? "").replace(/\{name\}/gi, line(name, 120));
 

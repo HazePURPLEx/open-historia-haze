@@ -33,7 +33,7 @@
 
 ## Tested
 - In the game at 1366x768, Chromium, a game set forward to 2046: the button with a faction's ask waiting and with only a country's; ten people sent to Mars and taken back (all of the saved world is as it was but the history of changes, which keeps its line); homes ordered and taken back; a faction's answer; the Money line and its button; the pages with the Advisor open.
-- Tests: TESTS
+- Tests, on that same newest `space/one-map`: 361 of the space age pass; of its screens, gradients and strings 77 pass and one fails, the one that lists the new strings below. Before that merge 1,211 near the changed files (character, history of changes, maps). No lint errors.
 - Not run: the full suite, the build, Firefox.
 - AI requests: nothing in them is touched.
 

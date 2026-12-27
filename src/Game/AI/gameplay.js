@@ -244,6 +244,7 @@ import { tableSeats } from "./tableSeats.js";
 import { spiesOnPlayersOf, whoSpiesBlock } from "./spiesOnPlayers.js";
 import { extractJsonPayload, parseEventsBeforeLoop, parseWithoutTrailingFields, unwrapMimickedToolCall } from "./jsonSalvage.js";
 import { RUNAWAY_MESSAGE, runawayTail } from "./runawayAnswer.js";
+import { failureClause } from "./failureSaid.js";
 import { OUTPUT_LIMIT_MESSAGE, REASONING_ONLY_MESSAGE, REASONING_ONLY_NOTE, UNPARSEABLE_STRUCTURED_TEXT_MESSAGE, isUnreachableError } from "./providerErrors.js";
 import { isCancelAllAbort } from "./aiRequestControl.js";
 import { isChatVisibleTo, withoutPlayerParticipant } from "./chatVisibility.js";
@@ -332,6 +333,7 @@ import { toldToFight } from "../../runtime/space/age/aloft.js";
 import { AWAY } from "../../runtime/space/age/dials.js";
 import { awayPage, beatsAtHome, homecomingBlock, readyForHome, withHome } from "../../runtime/space/age/homecoming.js";
 import { EARTH_WAITS, hearsHim, isEarthStopped } from "../../runtime/space/age/earthWaits.js";
+import { togetherSaid } from "../../runtime/space/age/together.js";
 import { goingHome, stoppedOf } from "../../runtime/space/age/stopped.js";
 import { splitNetLines } from "../../runtime/net/byChat.js";
 import { skipNetBlock } from "../../runtime/net/forAi.js";
@@ -375,7 +377,7 @@ import { besideHimText, canOffer, startsHighText, textedHighText, offerSaid, sai
 import { wornOff } from "../../runtime/taking.js";
 import { COUNTRIES_WITH_A_CAST, castOf } from "../../runtime/inPower/index.js";
 import { dayPlan, whenInDay, awayDays, keepsSchedule, plansWithBlock, settleSchedule, skipScheduleBlock, trainingKept, waitingPlansBlock, whereaboutsBlock, normalizeSchedule, withPlan, apartOn, upThereSaid } from "../../runtime/schedule.js";
-import { buildRecap, withBarsAgain, withRecap } from "../../runtime/recap.js";
+import { buildRecap, withBarsAgain, withRecap, withVotesTold } from "../../runtime/recap.js";
 import { bedroomForBeat, everydayVoicesBlock } from "../../runtime/bedroom.js";
 import { feelOfNight, focusOfBeat, leavesText, marksOf, nightToKeep, normalizeNights, usedAlready, withNightKept, withNightWords } from "../../runtime/sceneNights.js";
 import { SCENE_RECAP_REQUEST, unavailableSceneRecap } from "../../runtime/sceneRecap.js";
@@ -2159,7 +2161,7 @@ const callAIWithTaskLimit = (systemPrompt, history, options = {}) => {
       firstByteMs: idleMs ? AI_FIRST_BYTE_TIMEOUT_MS : 0,
       signal: options.signal ?? null,
       timeoutError: new Error(
-        `AI task "${options.taskKey || "ai"}" timed out: the model stopped answering. `
+        "The AI stopped answering. "
           + "Turn off \"Limit AI generation\" in Settings to wait as long as the model needs.",
       ),
     },
@@ -4904,7 +4906,7 @@ const runJsonTask = async (taskKey, {
   }
   const idleMs = taskIdleTimeoutMs();
   const timeoutError = new Error(
-    `AI task "${taskKey}" timed out: the model stopped answering. `
+    "The AI stopped answering. "
       + "Turn off \"Limit AI generation\" in Settings to wait as long as the model needs.",
   );
   // Two windows (idleDeadline.js): a long one for an answer that has not started
@@ -5919,7 +5921,8 @@ const runJsonTask = async (taskKey, {
   if (timelineIntegrityFailure) throw timelineIntegrityFailure;
 
   if (typeof fallback !== "function") {
-    throw Object.assign(new Error(`AI task "${taskKey}" failed: ${failureReason}`), transportFailure ? { transportFailure: true } : {});
+    // What the player is told of it: failureSaid.js. (An answer of its own that was turned down is what went wrong, whatever its retry met.)
+    throw Object.assign(new Error(`AI task "${taskKey}" failed: ${failureReason}`), { aiTask: taskKey, reason: failureReason, unusable: Boolean(firstFailureReason) }, transportFailure ? { transportFailure: true } : {});
   }
 
   console.warn(`[ai] task "${taskKey}" failed (${failureReason}) — using the deterministic fallback.`);
@@ -6004,7 +6007,7 @@ const reviewedProjectOps = ({ review, visibleEvents, hiddenEvents, idMap }) => {
 const projectsHeldError = (cause) => {
   const error = new Error(
     "Your events are ready, but the Projects & Operations board did not update, so nothing has been "
-    + `saved yet: ${cause?.message || "the board task returned no usable answer"}. `
+    + `saved yet: ${failureClause(cause)}. `
     + "Retry the board to finish the turn, or discard it and run the turn again.",
   );
   error.heldKind = HELD_TURN.board;
@@ -6653,15 +6656,11 @@ export {
 // this apart from an ordinary jump failure and offer to retry the one segment
 // that failed rather than regenerating the whole round.
 const segmentHeldError = ({ cause, completedSegments, segmentCount, segmentIndex }) => {
-  const kept = completedSegments === 0
-    ? "No part of the round has been generated yet"
-    : `The ${completedSegments === 1 ? "segment" : `${completedSegments} segments`} before it `
-      + `${completedSegments === 1 ? "is" : "are"} still here`;
+  const kept = completedSegments === 0 ? "" : `The ${completedSegments === 1 ? "part" : `${completedSegments} parts`} before it ${completedSegments === 1 ? "is" : "are"} still here. `;
   const error = new Error(
-    `Segment ${segmentIndex + 1} of ${segmentCount} of this jump failed, so nothing has been saved: `
-    + `${cause?.message || "the AI returned no usable answer"}. ${kept}. `
-    + "Retry that segment to carry on from where it stopped, or discard the turn — the game stays on "
-    + "its current date either way.",
+    `${segmentCount > 1 ? `Part ${segmentIndex + 1} of ${segmentCount} of this skip` : "This skip"} didn't come back, and nothing has been saved: `
+    + `${failureClause(cause)}. ${kept}`
+    + "Try that part again to go on from there, or discard the turn. The date stays as it is either way.",
   );
   error.heldKind = HELD_TURN.segment;
   error.segmentIndex = segmentIndex;
@@ -11851,7 +11850,7 @@ const applySimulationResult = async ({
   }
   // What he did in it builds him, each on its own day (runtime/growing.js); its wars once they are gone through, below.
   const growing = { to: normalizeString(nextGame.gameDate), player: normalizeString(nextGame.country) || normalizeString(baseGame.country) };
-  worldWithImpacts = grown(baseWorld, worldWithImpacts, { ...growing, from: normalizeString(baseGame.gameDate), bills: billsPaid, wars: !result.loop }).world;
+  worldWithImpacts = grown(baseWorld, worldWithImpacts, { ...growing, from: normalizeString(baseGame.gameDate), bills: billsPaid, wars: !result.loop, away: Boolean(away) }).world;
   const grownThrough = worldWithImpacts;
   const recordSource = result.mode === "interactive" ? "Scene" : reveal === "shown" ? "Intervene" : "Time skip";
   worldWithImpacts = withRecordChange(baseWorld, worldWithImpacts, {
@@ -12232,6 +12231,8 @@ const applySimulationResult = async ({
     // What its days came to besides: a war won, a seat.
     const all = grown({ ...grownThrough, wars: baseWorld.wars }, nextWorld, growing);
     nextWorld = all.grew.length ? { ...all.world, schedule: withBarsAgain(all.world.schedule, baseWorld, all.world, { from: normalizeString(baseGame.gameDate), to: normalizeString(nextGame.gameDate) }) } : all.world;
+    // And the votes counted in them that he had a hand in, for the same summary.
+    if (result.mode !== "interactive") nextWorld = withVotesTold(nextWorld, baseWorld, { from: normalizeString(baseGame.gameDate), to: normalizeString(nextGame.gameDate) });
   }
 
   // Permanent compact Stats history: snapshots only the numeric sheets that
@@ -15340,7 +15341,7 @@ const phoneVariables = async (bundle, { author = "", role = "", thread = null, a
       phoneTextCard: [card || (author ? `${author}${role ? `, ${role}` : ""}. Nothing more is on his cards about you: be who that makes you.` : "You are whichever of his people writes (below)."), author ? dealsWithText(world.deals, author) : ""].filter(Boolean).join("\n\n"),
       phoneTextThread: thread?.messages?.length ? textThreadLines(thread, { player: him }) : "No texts between you yet.",
       phoneTextLife: [
-        `${him}${home ? `, who ${lives} ${home}` : ""}${places.length ? `; he ${places.join("; ")}` : ""}.`,
+        `${him}${home ? `, who ${lives} ${home}${togetherSaid(world, normalizeString(bundle.game?.gameDate), author)}` : ""}${places.length ? `; he ${places.join("; ")}` : ""}.`,
         people.length ? `The people in his life: ${people.map((person) => `${person.name}${person.role ? ` (${person.role})` : ""}`).join("; ")}.` : "",
       ].filter(Boolean).join("\n"),
       phoneTextRecent: [
@@ -23595,7 +23596,7 @@ export const retryHeldPlayerEvents = async ({ keep = false, onEvents, onProgress
         restoreHeldState(state, before);
         holdTurn(HELD_TURN.events, held);
         logDebugEvent("turn", "Retrying the player's failed events failed; the turn is held as it was.", { reason: normalizeString(error?.message) });
-        throw playerEventsHeldError(failures, { retryError: normalizeString(error?.message) || "the AI returned no usable answer" });
+        throw playerEventsHeldError(failures, { retryError: failureClause(error) });
       }
       return finishTimelineJump({ context, signal, state });
     }, {

@@ -16,6 +16,7 @@ import { withThe } from "../../withThe.js";
 import { baseOn, normalizeSpace } from "../atWork.js";
 import { spaceTechNamed } from "../places.js";
 import { here, metalFreighters } from "./aloft.js";
+import { byFinds, keptBy } from "./kept.js";
 import { foundOn, knows } from "./knows.js";
 import { CHECKED_TO, FIRSTS, PLANS, ROWS } from "./programmeRows.js";
 import { normalizeBacks } from "./backing.js";
@@ -200,7 +201,8 @@ export const spaceWaiting = (world, { date = "" } = {}) => (world?.hisSpace?.age
 // --- The part (parts.js) -----------------------------------------------------------------------------------------------------------------------------
 // What is news: people going up, or further, from a country with a programme; and any step of one he has helped.
 const newsOf = (world) => [...new Set([...PROGRAMME_COUNTRIES.filter((name) => name !== "Soviet Union"), ...countriesOf(world).given.map((one) => one.country)])];
-const stepsIn = (world, from, to) => newsOf(world).flatMap((country) => roadOf(world, country).filter((one) => !one.more && (one.step > 2 || giftsTo(world, country).length) && one.on > from && one.on <= to).map((one) => ({ country, ...one }))).sort((a, b) => a.on.localeCompare(b.on) || a.country.localeCompare(b.country));
+const news = keptBy("countries' steps", (world) => [ageOf(world).countries, ...byFinds(world, "9999-12-31")], (world) => newsOf(world).flatMap((country) => roadOf(world, country).filter((one) => !one.more && (one.step > 2 || giftsTo(world, country).length)).map((one) => ({ country, ...one }))).sort((a, b) => a.on.localeCompare(b.on) || a.country.localeCompare(b.country)));
+const stepsIn = (world, from, to) => news(world, "").filter((one) => one.on > from && one.on <= to);
 const FAR = "9999-12-31";
 export const countriesPart = {
   key: "countries",

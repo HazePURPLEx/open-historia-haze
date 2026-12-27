@@ -113,7 +113,7 @@ test("one bounded correction, no retry after refusal, transport error or scope c
  const result=await runTypedAdvisorRequest({mode:"statement",context,ask});
  assert.equal(result.corrected,true);assert.equal(calls,2);
  calls=0;
- await assert.rejects(runTypedAdvisorRequest({mode:"statement",context,ask:async()=>{calls++;return "{}";}}),/after one correction/);
+ await assert.rejects(runTypedAdvisorRequest({mode:"statement",context,ask:async()=>{calls++;return "{}";}}),/nothing was proposed or done/);
  assert.equal(calls,2);
  calls=0;
  await assert.rejects(runTypedAdvisorRequest({mode:"statement",context,ask:async()=>{calls++;throw Error("transport");}}),/transport/);

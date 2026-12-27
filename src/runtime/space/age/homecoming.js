@@ -24,6 +24,7 @@ import { monthsOn, stoppedOf, withEarthGoing } from "./stopped.js";
 const list = (value) => (Array.isArray(value) ? value : []);
 const pounds = (value) => { const n = Math.abs(value), at = [[1e12, "tn"], [1e9, "bn"], [1e6, "m"]].find(([size]) => n >= size); return `${value < 0 ? "-" : ""}£${at ? `${Number((n / at[0]).toPrecision(3)).toLocaleString("en-GB")}${at[1]}` : Math.round(n).toLocaleString("en-GB")}`; };
 const clean = (value) => String(value ?? "").replace(/\s+/g, " ").trim();
+const daySaid = (date) => new Date(`${date}T00:00:00Z`).toLocaleDateString("en-GB", { day: "numeric", month: "long", year: "numeric", timeZone: "UTC" });
 const many = (count, one, more) => `${count.toLocaleString("en-GB")} ${count === 1 ? one : more}`;
 // "3 years and 2 months", "11 days".
 export const goneSaid = (since, to) => {
@@ -96,7 +97,7 @@ export const homecomingBlock = (away, { most = AWAY.most } = {}) => {
 // The Earth goes round again, and an office nobody was named for is empty rather than kept by somebody past the age.
 export const withHome = (world, away) => withEarthGoing(withOfficesPassed(world, away.old));
 
-const LEADERS = 8, VOTES = 12, CALENDAR = 12, BIRTHS = 6;
+const LEADERS = 8, VOTES = 12, CALENDAR = 12, BIRTHS = 6, PLANS = 4;
 const lastOf = (rows, most, more) => (rows.length > most ? [...rows.slice(-most), `${more} ${many(rows.length - most, "more", "more")} before them.`] : rows);
 const year = (date) => String(date).slice(0, 4);
 const leads = (world, country) => leaderOf(world, country);
@@ -111,11 +112,14 @@ export const awayPage = (away, after) => {
   add("Who leads now", [...countries.slice(0, LEADERS).map((country) => { const { name } = leads(after, country), then = leads(before, country).name; return name ? `${country}: ${name}, after ${then}` : `${country}: ${then} has left office. Nobody is named yet`; }),
     ...(countries.length > LEADERS ? [`And somebody new leads ${many(countries.length - LEADERS, "other country", "other countries")}.`] : [])]);
   const born = list(after.household?.children).filter((child) => isGameDate(child.born) && child.born > since && child.born <= to);
-  add("Born while you were away", [...born.slice(0, BIRTHS).map((child) => `${child.name || "A child"}, on ${child.born}${child.mother ? `, to ${child.mother}` : ""}`), ...(born.length > BIRTHS ? [`And ${born.length - BIRTHS} more. They are all on your People screen.`] : [])]);
+  add("Born while you were away", [...born.slice(0, BIRTHS).map((child) => `${child.name || "A child"}, on ${daySaid(child.born)}${child.mother ? `, to ${child.mother}` : ""}`), ...(born.length > BIRTHS ? [`And ${born.length - BIRTHS} more. They are all on your People screen.`] : [])]);
   add("What happened, as in real life", lastOf(passed.map((one) => `${year(one.date)}: ${one.title}`), CALENDAR, "And"));
+  const days = new Map(list(before.schedule?.plans).map((plan) => [plan?.id, plan?.date])), plans = list(after.schedule?.plans).filter((plan) => plan?.status === "planned" && days.has(plan.id) && days.get(plan.id) !== plan.date);
   add("Your own", [
-    ...(had !== null && has !== null ? [`Your pay came in and your bills went out as usual${had === has ? "" : `: you had ${pounds(had)} before, and ${pounds(has)} now`}.`] : []),
+    ...(had !== null && has !== null ? [`Your pay came in, and your bills and taxes went out, for all those days at once${had === has ? "" : `: you had ${pounds(had)} before that, and have ${pounds(has)} now`}.`] : []),
     `Nothing went against you${[held.led.length ? held.led.join(", ") : "", held.wars ? many(held.wars, "war of yours", "wars of yours") : "", held.votes.length ? many(held.votes.length, "vote of yours", "votes of yours") : ""].filter(Boolean).reduce((said, one, at, all) => `${said}${at ? (at === all.length - 1 ? " and " : ", ") : ": "}${one}`, "")}${held.led.length || held.wars || held.votes.length ? " waited for you." : "."}`,
+    ...plans.slice(0, PLANS).map((plan) => `${plan.what} waited for you: it is on ${daySaid(plan.date)} now.`),
+    ...(plans.length > PLANS ? [`And ${many(plans.length - PLANS, "other plan", "other plans")} of yours waited as well.`] : []),
     ...(waits ? [`${many(waits, "Action of yours is", "Actions of yours are")} still queued, for your next skip.`] : []),
   ]);
   return { since, to, parts };

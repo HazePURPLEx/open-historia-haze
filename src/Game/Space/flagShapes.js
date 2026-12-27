@@ -8,4 +8,4 @@ export const flagColours = (id) => COLOURS[numberOf(id) % COLOURS.length];
 const five = [0, 1, 2, 3, 4].map((n) => { const turn = ((n * 72 - 90) * Math.PI) / 180; return `<circle cx="${(22 + 8.5 * Math.cos(turn)).toFixed(2)}" cy="${(15 + 8.5 * Math.sin(turn)).toFixed(2)}" r="2.6"/>`; }).join("");
 const CUTS = { company: '<path d="M0 24 24 0h14L8 30H0z"/>', countries: five, city: '<path d="M0 20h44v10H0z"/><path d="M14 20a8 8 0 0 1 16 0z"/>', governor: '<path d="M10 25 22 13l12 12v-7L22 6 10 18z"/>', stars: '<circle cx="15" cy="15" r="6.5"/><circle cx="33" cy="9" r="2"/><circle cx="36" cy="21" r="2"/>' };
 export const flagDrawn = ({ id, kind }) => { const [field, mark] = flagColours(id); return `<path d="M0 0h44v30H0z" fill="${field}"/><g fill="${mark}">${CUTS[kind] || CUTS.stars}</g>`; };
-export const flagSrc = (one) => `data:image/svg+xml,${encodeURIComponent(`<svg xmlns="http://www.w3.org/2000/svg" width="264" height="180" viewBox="0 0 44 30">${flagDrawn(one)}</svg>`)}`;
+export const pictureOf = (one) => `data:image/svg+xml,${encodeURIComponent(`<svg xmlns="http://www.w3.org/2000/svg" width="264" height="180" viewBox="0 0 44 30">${flagDrawn(one)}</svg>`)}`;

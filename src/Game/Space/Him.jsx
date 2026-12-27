@@ -23,14 +23,14 @@ function Along({ world, date, picked, onChange, busy = false }) {
 const Stay = ({ value, onChange, busy = false }) => <div className="oh-space-ways" role="group" aria-label="How long">{STAYS.map(([key, label]) => <button type="button" key={key} disabled={busy} aria-pressed={value === key} onClick={() => onChange(key)}><b>{label}</b></button>)}</div>;
 
 // Going himself: to one of the places on a world (`place`), or aboard his flagship (`to`).
-export function GoYourself({ place = "", to = "", world, when, said }) {
+export function GoYourself({ place = "", to = "", world, when, said, go = null }) {
   const { date } = when, now = himOn(world, date), spots = to ? [{ key: to }] : spotsOn(world, place, date), [open, setOpen] = useState(false), [spot, setSpot] = useState(""), [along, setAlong] = useState(null), [stay, setStay] = useState("7");
   const key = spots.some((one) => one.key === spot) ? spot : spots.find((one) => one.key !== now?.at)?.key, with_him = along || (now ? now.with.map((one) => one.id) : []), way = key ? wayFor(world, key, date) : null;
   if (!key || ["going", "coming"].includes(now?.state) || (now?.at === key && now.state !== "waiting")) return null;
   const tried = open && way && !way.problem ? withHim(world, { to: key, along: with_him, stay }, when) : null, goes = tried && himOn(tried.world, date);
   // (On that very world already, all there is to choose is another place on it.)
   const here = !to && Boolean(now?.at) && worldOf(world, now.at, date) === place, small = to ? "Your flagship" : here ? "Somewhere else here" : "Go yourself";
-  if (!open || way.problem) return <article><small>{small}</small><p>{way.problem || (to ? "Live aboard it, with whoever you like, wherever it goes." : here ? "There is another place to go to on this world." : "Take whoever you like with you. Your plans, dates and calls go on where you are.")}</p>{!way.problem && <button type="button" className="oh-space-go" onClick={() => { said.clear(); setOpen(true); }}>{to ? "Go aboard" : here ? "Choose where" : "Go there yourself"}</button>}</article>;
+  if (!open || way.problem) return <article><small>{small}</small><p>{way.problem || (to ? "Live aboard it, with whoever you like, wherever it goes." : here ? "There is another place to go to on this world." : "Take whoever you like with you. Your plans, dates and calls go on where you are.")}</p>{!way.problem && !to && !now && !stoppedOf(world) && <p className="oh-space-under">Up there you can stop the Earth, and play on in space alone for as long as you like.</p>}{way.ship && go && <button type="button" className="oh-space-go" data-quiet="" onClick={() => go({ page: "fleets" })}>Build a ship</button>}{!way.problem && <button type="button" className="oh-space-go" onClick={() => { said.clear(); setOpen(true); }}>{to ? "Go aboard" : here ? "Choose where" : "Go there yourself"}</button>}</article>;
   return <article>
     <small>{small}</small>
     {spots.length > 1 && <label className="oh-space-line"><span>Where</span><select value={key} onChange={(event) => setSpot(event.target.value)}>{spots.filter((one) => one.key !== now?.at).map((one) => <option key={one.key} value={one.key} data-no-translate="">{one.name}</option>)}</select></label>}

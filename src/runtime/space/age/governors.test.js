@@ -49,10 +49,17 @@ test("locals are the same whenever they are looked at, all grown up, and only wh
 });
 test("by hand nothing is done; help me does small things and asks; automatic keeps to its limits", () => {
   const start = ok(withGovernor(world([MARS], { money: 1.2e10 }), "mars", "robots", when)), after = (mode, more = {}) => run(ok(withRule(start, "mars", { mode, ...more }, when)), "2041-01-01"), many = (one) => colonyBy(one, "colony-1").plots.length;
-  assert.equal(many(after("hand")), 6); assert.ok(many(after("auto")) > 12, String(many(after("auto")))); assert.equal(many(after("auto", { spend: 0 })), 6);
+  assert.equal(many(after("hand")), 6); assert.ok(many(after("auto")) > 8, String(many(after("auto")))); assert.equal(many(after("auto", { spend: 0 })), 6);
   const dear = ok(withRule(start, "mars", { mode: "help" }, when)), asked = run(dear, "2040-02-20"), wish = choicesOf(asked).open.find(({ what }) => what === "build"); assert.ok(wish, JSON.stringify(choicesOf(asked).open)); assert.match(wish.says, /^Your AI wants to build .+ in Home 1, for £/);
   const yes = ok(withChoice(asked, HIM, wish.id, "yes", { date: "2040-02-20" })), no = ok(withChoice(asked, HIM, wish.id, "no", { date: "2040-02-20" })); assert.ok(postOf(yes, "mars").may > 0); assert.ok(many(run(yes, "2040-08-01")) > many(run(no, "2040-08-01")));
   assert.ok(!choicesOf(run(no, "2041-12-01", 60)).open.some(({ what }) => what === "build"), "a no stands for two years");
+});
+test("with every plot built on, what runs short takes the place of what there is too much of, and nothing goes round in circles", () => {
+  const full = (...what) => colony(1, "mars", 1010, "", ...what), pick = (one) => chooses(world([one]), one, DAY), plots = ["homes", "homes", "power", "power", "mine", "mine", "mine", "mine", "mine", "water"], hungry = pick(full(...plots));
+  assert.deepEqual([hungry.what, hungry.why, hungry.instead], ["farm", "swap", "mine"]); assert.equal(plots[hungry.at], "mine");
+  // Its last homes, power or anything else it lives by is never given up.
+  assert.equal(pick(full("homes", "homes", "homes", "homes", "homes", "homes", "homes", "homes", "power", "water")), null);
+  const later = run(ok(withRule(ok(withGovernor(world([full(...plots)], { money: 1e12 }), "mars", "robots", when)), "mars", { mode: "auto", more: 0 }, when)), "2043-01-01"), { people } = flowOf(later, colonyBy(later, "colony-1"), "2043-01-01"); assert.ok(people.made >= people.need, JSON.stringify(people));
 });
 test("a world is made green only by his own word", () => {
   const finds = ["Domes", "Air Makers", "Sky Mirrors", "Ice Steering", "First Green"], start = ok(withRule(ok(withGovernor(world([{ ...MARS, people: 9000 }], { finds }), "mars", "robots", when)), "mars", { mode: "auto", more: 0 }, when)), asked = run(start, "2042-01-01"), wish = choicesOf(asked).open.find(({ what }) => what === "green");

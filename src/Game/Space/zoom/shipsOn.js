@@ -6,6 +6,7 @@
 import { diffGameDays, addGameDays } from "../../../runtime/gameDates.js";
 import { shipAt } from "../../../runtime/space/orbits.js";
 import { hisStars } from "../../../runtime/space/age/starMap.js";
+import { farPiratesOn } from "../../../runtime/space/age/farPirates.js";
 import { longRoads, piratesOn } from "../../../runtime/space/age/pirates.js";
 import { starOf } from "../../../runtime/space/age/stars.js";
 import { drawFleet, inkOf } from "../ships/drawFleet.js";
@@ -43,11 +44,11 @@ export const cut = (p, q, [left, top, right, bottom]) => {
   return [{ x: p.x + dx * from, y: p.y + dy * from }, { x: p.x + dx * to, y: p.y + dy * to }];
 };
 
-const roadsOf = (world, date) => { const pirates = piratesOn(world, date), unsafe = new Set((pirates?.unsafe || []).map(({ id }) => id)); return { routes: longRoads(world, date).filter(({ fleet }) => !fleet).map((one) => ({ ...one, unsafe: unsafe.has(one.id) })), base: pirates?.base || "" }; };
+const roadsOf = (world, date) => { const pirates = piratesOn(world, date), unsafe = new Set((pirates?.unsafe || []).map(({ id }) => id)); return { routes: longRoads(world, date).filter(({ fleet }) => !fleet).map((one) => ({ ...one, unsafe: unsafe.has(one.id) })), bases: [pirates?.base, farPiratesOn(world, date)?.base].filter(Boolean) }; };
 // onPick({ fleet } | { fleets } | { craft } | { base }): what he pressed.
 export const createShipsOn = (canvas, { onPick = () => {} } = {}) => {
   const g = canvas.getContext("2d");
-  let what = null, sky = null, stars = {}, roads = { routes: [], base: "" }, plan = null, pick = "", ships = null, wanted = false, gone = false, blank = true, ratio = 1, hits = [], boxes = [], words = [], pose = null, lapse = null, kept = new Map(), W = 1, H = 1;
+  let what = null, sky = null, stars = {}, roads = { routes: [], bases: [] }, plan = null, pick = "", ships = null, wanted = false, gone = false, blank = true, ratio = 1, hits = [], boxes = [], words = [], pose = null, lapse = null, kept = new Map(), W = 1, H = 1;
 
   // --- The pen -----------------------------------------------------------------------------------------------------------------------------------------
   const say = (text, x, y, { size = 12.5, bold = 600, colour = `rgba(${INK},.95)`, align = "center", alpha = 1, must = false } = {}) => {
@@ -110,8 +111,7 @@ export const createShipsOn = (canvas, { onPick = () => {} } = {}) => {
     if (apart > 0.02) {
       const close = smooth(ln(0.7), ln(0.25), l), much = apart * rest * (1 - 0.6 * close);
       for (const one of roads.routes) { const a = spotOf(one.from), b = spotOf(one.to); if (a && b) { const ink = one.unsafe ? RED : GOLD; line([a, b], `rgba(${ink},${0.12 * much})`, 5); line([a, b], `rgba(${ink},${0.8 * much})`, 1.4, [2, 5]); } }
-      const p = roads.base && spotOf(roads.base), at = p && seen(p);
-      if (at && inside(at) && close < 0.98) { const alpha = (1 - close) * rest; circle(at.x, at.y, 10.5, `rgba(${RED},${alpha})`, 2); say("Pirates", at.x, at.y - 21, { colour: "#f0a497", bold: 700, size: 13, alpha }); hits.push({ x: at.x, y: at.y, r: 15, what: { star: roads.base, level: 2 } }); }
+      for (const base of roads.bases) { const p = spotOf(base), at = p && seen(p); if (!at || !inside(at) || close >= 0.98) continue; const alpha = (1 - close) * rest; circle(at.x, at.y, 10.5, `rgba(${RED},${alpha})`, 2); say("Pirates", at.x, at.y - 21, { colour: "#f0a497", bold: 700, size: 13, alpha }); hits.push({ x: at.x, y: at.y, r: 15, what: { star: base, level: 2 } }); }
     }
 
     // --- His craft and their supplies, among the Sun's planets, and to the Moon.
