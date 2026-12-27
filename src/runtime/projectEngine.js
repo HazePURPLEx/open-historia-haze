@@ -43,6 +43,7 @@ import { openTreasuryPaymentClock } from "./nationalTreasurySettlement.js";
 import { nameKey, sameName } from "../../server/nameKey.js";
 import { NATIONAL_NATIVE_METRICS, normalizeStatSheetDefinition } from "./statIndexDefinitions.js";
 import { buildOwnerAliasMap, createOwnerResolver } from "./ownerNames.js";
+import { ruleNumber, usualOf } from "./rules/numbers.js";
 import { personFundsOf, personMonthlyProjectBudget } from "./personFunds.js";
 
 // ---- the vocabulary ---------------------------------------------------------
@@ -100,9 +101,9 @@ export const OVERRUN_TOTAL_MOST = 150;
 export const ADJUSTMENTS_KEPT = 8;
 // The countries nobody plays may run this many projects each at once, and this
 // many between them; a time skip may open this many.
-export const AI_OPEN_PER_COUNTRY_MOST = 3;
+export const AI_OPEN_PER_COUNTRY_MOST = usualOf("n-projects-each");
 export const AI_OPEN_TOTAL_MOST = 36;
-export const SKIP_CREATES_MOST = 4;
+export const SKIP_CREATES_MOST = usualOf("n-projects");
 
 const asArray = (value) => (Array.isArray(value) ? value : []);
 const asText = (value, most = 400) => String(value ?? "").replace(/\s+/g, " ").trim().slice(0, most).trim();
@@ -1708,7 +1709,9 @@ export const mergeTickedBoard = ({ base = [], ticked = [], current = [] } = {}) 
 // counts it when it does. A belief (isBelief) is no country's work: it is
 // counted among what the answer opens, never as its country's running work,
 // and may be of any country, a played one too.
-export const worldProjectGate = ({ board = [], players = [] } = {}) => {
+// `world`: with the numbers his scenario has for these (rules/numbers.js).
+export const worldProjectGate = ({ board = [], players = [], world = null } = {}) => {
+  const inOne = ruleNumber(world, "n-projects"), each = ruleNumber(world, "n-projects-each"), inAll = Math.max(AI_OPEN_TOTAL_MOST, each);
   const played = asArray(players).map((name) => asText(name, 120)).filter(Boolean);
   const isPlayed = (owner) => played.some((name) => sameName(name, owner));
   const open = asArray(board).filter((project) => isRecord(project) && isOpen(project) && !isBelief(project) && asText(project.ownerCode));
@@ -1724,14 +1727,14 @@ export const worldProjectGate = ({ board = [], players = [] } = {}) => {
     const owner = asText(project?.ownerCode || project?.owner, 120);
     if (owner && isBelief(project)) {
       if (!normalizeProjectPlan(project?.plan)) return "plan";
-      if (opened >= SKIP_CREATES_MOST) return "cap";
+      if (opened >= inOne) return "cap";
       opened += 1;
       return "";
     }
     if (!owner || isPlayed(owner)) return "theirs";
     if (!normalizeProjectPlan(project?.plan)) return "plan";
     const key = nameKey(owner);
-    if (opened >= SKIP_CREATES_MOST || total >= AI_OPEN_TOTAL_MOST || (openOf.get(key) ?? 0) >= AI_OPEN_PER_COUNTRY_MOST) return "cap";
+    if (opened >= inOne || total >= inAll || (openOf.get(key) ?? 0) >= each) return "cap";
     opened += 1;
     total += 1;
     openOf.set(key, (openOf.get(key) ?? 0) + 1);

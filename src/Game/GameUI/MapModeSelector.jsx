@@ -1,4 +1,5 @@
 /*! Open Historia — Map Mode Selector & Legend © 2026 Nicholas Krol, AGPL-3.0-or-later (see LICENSE). */
+import { sized } from "../../runtime/interfaceSize.js";
 import React, { memo, useEffect, useLayoutEffect, useRef, useState, useSyncExternalStore } from "react";
 import { MAP_SETTING_KEYS, setMapSettingValue, useMapSettingValue } from "../../runtime/mapSettings.js";
 import { getDiplomaticMapState, loadDiplomaticMapStateForGame, setDiplomaticMapState } from "../../runtime/diplomaticMapSettings.js";
@@ -109,13 +110,14 @@ const BESIDE_ADVISOR_REM = 4.5;
 const useNarrow = ({ bar, streets, drawerWidth, besideWarRoom, mobile }) => {
   const dock = useDockGeometry();
   const [full, setFull] = useState(0), [least, setLeast] = useState(0);
-  const [wide, setWide] = useState(() => window.innerWidth);
+  const [wide, setWide] = useState(() => window.innerWidth), [rem, setRem] = useState(() => sized(16));
   useEffect(() => {
-    const note = () => setWide(window.innerWidth);
+    // (At another Interface size its box is another size too, and is measured again.)
+    let was = sized(16);
+    const note = () => { setWide(window.innerWidth); const now = sized(16); if (now === was) return; was = now; setRem(now); setFull(0); setLeast(0); };
     window.addEventListener("resize", note);
     return () => window.removeEventListener("resize", note);
   }, []);
-  const rem = parseFloat(getComputedStyle(document.documentElement).fontSize) || 16;
   // Search begins beside the dock (search.jsx), and is a button and a gap wide.
   const taken = (parseFloat(besideWarRoom ? dock.besideWarRoomLeft : dock.besideDockLeft) + SEARCH_ROOM_REM) * rem;
   const narrow = !mobile && full > 0 && wide - drawerWidth - 0.5 * rem - taken < full;

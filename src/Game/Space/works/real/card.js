@@ -46,9 +46,9 @@ export const createWorkGl = (canvas, key, w, h, ratio, { slow = false } = {}) =>
   stars.frustumCulled = false; stars.renderOrder = 0; const round = Boolean(work.front); work.order(round ? 1 : 3, round ? 3 : 4); fire.mesh.renderOrder = 2; scene.add(stars, fire.mesh, work.back); if (round) scene.add(work.front);
   // (Where its star is behind it, the light comes round a little: else there would be nothing to see but its edge.)
   const sun = from.sun || [star.at[0], star.at[1], star.at[2] + 9];
-  const world = from.world ? worldOf(from.world, sun, tint) : null; if (world) scene.add(world);
+  const planet = from.world ? worldOf(from.world, sun, tint) : null; if (planet) scene.add(planet);
   return {
     draw: ({ seconds = 0, built = 1 }) => { work.set({ lean, sun, eye: camera.position, tint, built, seconds: hoop && built < 1 ? (ENDS - built) * ROUND_IN : seconds }); renderer.render(scene, camera); },
-    dispose: () => { work.dispose(); fire.dispose(); g.dispose(); m.dispose(); world?.geometry.dispose(); world?.material.dispose(); renderer.dispose(); renderer.forceContextLoss(); },
+    dispose: () => { work.dispose(); fire.dispose(); g.dispose(); m.dispose(); planet?.geometry.dispose(); planet?.material.dispose(); renderer.dispose(); renderer.forceContextLoss(); },
   };
 };

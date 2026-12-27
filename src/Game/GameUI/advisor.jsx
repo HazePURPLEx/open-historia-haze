@@ -106,6 +106,7 @@ import { SCENE_ASKED, takeSceneRequest } from "./sceneOpen.js";
 import { fileHouseholdReply } from "../AI/householdFiling.js";
 import { keepsBedroom } from "../../runtime/bedroom.js";
 import { knownWomen } from "../../runtime/household.js";
+import { sized } from "../../runtime/interfaceSize.js";
 
 const GalaxyAdvisor = React.lazy(() => import("../Space/GalaxyAdvisor.jsx").then((module) => ({ default: module.GalaxyAdvisor })));
 
@@ -1453,7 +1454,7 @@ const AdvisorPanel = ({ isAdvisorOpen, mapRef, onClose, width, onResize, onResiz
         }
 
         el.style.height = "0";
-        el.style.height = `${Math.min(el.scrollHeight, 300)}px`;
+        el.style.height = `${Math.min(el.scrollHeight, sized(300))}px`;
     }, []);
 
     React.useEffect(() => {

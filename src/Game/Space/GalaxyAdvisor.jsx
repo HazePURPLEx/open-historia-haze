@@ -24,6 +24,7 @@ import AdvisorMic from "../GameUI/AdvisorMic.jsx";
 import Markdown from "../GameUI/markdown.jsx";
 import { useUnseenEventIds } from "../GameUI/useUnseenEvents.js";
 import { landsFor } from "./OverCountry.jsx";
+import { sized } from "../../runtime/interfaceSize.js";
 import "./galaxyAdvisor.css";
 
 const LANDS = [...new Set(Object.values(COUNTRY_NAMES))], FIRST = 14, MORE = 20, MOVED_ON = "The date has moved on since you asked. Tell me again and it is done.";
@@ -64,7 +65,7 @@ export const GalaxyAdvisor = ({ hidden = false, called = "", onClose }) => {
   }, [put]);
   useEffect(() => { if (!hidden && follow.current) end.current?.scrollIntoView({ block: "end" }); }, [messages, busy, hidden]);
   useEffect(() => { if (!clearing) return undefined; const timer = setTimeout(() => setClearing(false), 4000); return () => clearTimeout(timer); }, [clearing]);
-  useEffect(() => { const box = field.current; if (box && !hidden) { box.style.height = "0"; box.style.height = `${Math.min(box.scrollHeight, 220)}px`; } }, [input, hidden]);
+  useEffect(() => { const box = field.current; if (box && !hidden) { box.style.height = "0"; box.style.height = `${Math.min(box.scrollHeight, sized(220))}px`; } }, [input, hidden]);
 
   const send = async (typed, { again = false } = {}) => {
     const text = String(typed ?? "").trim(); if (!text || asking.current || !ready || unread) return;

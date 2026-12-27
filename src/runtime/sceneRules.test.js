@@ -14,7 +14,7 @@ test("his rules for intimacy scenes go to the Advisor and with a scene, and with
 test("a scenario, a game and the editor keep them, and all of it is on the page", () => {
   assert.equal(normalizeWorldState(world).intimacyRules, world.intimacyRules); assert.equal(normalizeWorldState({}).intimacyRules, "");
   for (const file of ["../../server/libraryStore.js", "./web/storeConstants.js", "../multiplayer/host/projection.js", "../Game/GameUI/libraryBar.jsx"]) assert.match(read(file), /"makerRules",\n\s*"intimacyRules",/, file);
-  const page = read("../Game/GameUI/DesignerRulesAIWorkspace.jsx"); for (const shown of [/\{sceneRulesBlock\(form\)\}<\/pre>/, /\{CHECKED_TOO\}/, /\{ADULTS_ONLY\}<\/pre>/]) assert.match(page, shown);
+  const page = read("../Game/GameUI/DesignerRulesAIWorkspace.jsx"); for (const shown of [/\{sceneRulesBlock\(form\)\}<\/pre>/, /\{CHECKED_TOO\}/]) assert.match(page, shown); assert.equal(page.split('{CHECKED_TOO}').length, 2);
 });
 test("they stand written in Roboticist 6.7 and Rise to Power", async () => {
   for (const name of ["Fate-London-Roboticist-6.7", "Fate-Rise-to-Power-1.2"]) { const zip = await JSZip.loadAsync(fs.readFileSync(new URL(`../../scenarios/${name}-Scenario.zip`, import.meta.url))), kept = JSON.parse(await zip.file("scenario.json").async("string")).data.world; assert.equal(kept.intimacyRules, "Nobody drunk or high\nNo real politicians, or anybody else real", name); assert.match(kept.makerRules, /\nCan not use real people$/, name); assert.equal(sceneRulesBlock(kept).split("\n").length, 3); }

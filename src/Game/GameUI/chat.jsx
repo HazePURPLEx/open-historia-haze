@@ -97,6 +97,7 @@ import { setOpenConversation } from "../../runtime/openConversation.js";
 import { chatInboxSignature, holdChatsInListOrder, nextChatActivityOrdinal, promoteChatActivity, sortChatsForInbox } from "../../runtime/chatInboxOrder.js";
 import "./diplomacyInbox.css";
 import "./notificationInbox.css";
+import { sized } from "../../runtime/interfaceSize.js";
 import {chatMessageCount,isChatUnread,isIncomingDiplomaticMessage,foreignChatSender,notificationPreview,unreadNotificationItems,markNotificationItemsRead} from "./notificationInbox.js";
 
 // Who the player is and when it is: all this panel reads of game.json.
@@ -1592,7 +1593,7 @@ const ConversationView = ({ chat, playerCountry, gameDate, world = {}, onDelete,
         // exactly that, and overflow-y:auto shows a scrollbar on a single line of
         // text. Add the borders back and the bar appears only when it is real.
         const borders = el.offsetHeight - el.clientHeight;
-        el.style.height = `${Math.min(el.scrollHeight + borders, COMPOSER_MAX_HEIGHT)}px`;
+        el.style.height = `${Math.min(el.scrollHeight + borders, sized(COMPOSER_MAX_HEIGHT))}px`;
     }, []);
 
     // A letter the advisor drafted, arriving in the composer for the player to
