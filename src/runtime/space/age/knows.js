@@ -1,6 +1,7 @@
 /*! Open Historia — what he has found of space, asked in one place © 2026 Nicholas Krol, AGPL-3.0-or-later (see LICENSE). */
-// `hisSpace.age.tree`: { found: [{ name, on }], going: [{ name, since, done, rests }], steps: { <line>: { n, on, did, last } }, ways: { <line>: key }, goal, funding, all, earth }
+// `hisSpace.age.tree`: { found: [{ name, on }], going: [{ name, since, done, costs, rests }], steps: { <line>: { n, on, did, last } }, ways: { <line>: key }, goal, funding, all, earth }
 //   going     one at a time in each line, `done` 0 to 100 as it stood on the last day worked out; `rests`: put aside for another, with what is done kept
+//             `costs`: what a late one costs a year with standard money, settled on the day it was begun (dials.js RESEARCH.late)
 //   goal      the technology he is after; what it needs is taken up by itself, lowest level first
 //   steps     how many of a line's steps are found, once it has nothing else left (techs.js), and the day of the last: a count, so it never grows; `did` how
 //             many of them brought each thing they can bring (dials.js RESEARCH.steps), and `last` what the last one brought
@@ -33,7 +34,7 @@ const waysIn = (raw) => Object.fromEntries(LINES.filter((line) => raw?.[line] &&
 const stepsIn = (raw) => Object.fromEntries(LINES.map((line) => [line, raw?.[line]]).filter(([, one]) => one && Math.floor(Number(one.n)) > 0 && isGameDate(one.on)).map(([line, one]) => { const n = Math.min(STEPS_MOST, Math.floor(Number(one.n))); return [line, { n, on: one.on, ...didIn(line, one, n) }]; }));
 export const normalizeTree = (raw) => {
   const day = (value) => (isGameDate(value) ? value : ""), found = once(list(raw?.found).map((one) => { const tech = techNamed(one?.name); return tech && !tech.step && day(one.on) ? { name: tech.name, on: one.on } : null; })), has = new Set(found.map((one) => one.name)), busy = new Set(), steps = stepsIn(raw?.steps), ways = waysIn(raw?.ways);
-  const going = once(list(raw?.going).map((one) => { const tech = techNamed(one?.name); return tech && !has.has(tech.name) && (!tech.step || tech.step === (steps[tech.line]?.n || 0) + 1) ? { name: tech.name, since: day(one.since), done: Math.max(0, Math.min(100, Number(one.done) || 0)), ...(one.rests ? { rests: true } : {}) } : null; }))
+  const going = once(list(raw?.going).map((one) => { const tech = techNamed(one?.name); return tech && !has.has(tech.name) && (!tech.step || tech.step === (steps[tech.line]?.n || 0) + 1) ? { name: tech.name, since: day(one.since), done: Math.max(0, Math.min(100, Number(one.done) || 0)), ...(Number(one.costs) > 0 ? { costs: Number(one.costs) } : {}), ...(one.rests ? { rests: true } : {}) } : null; }))
     // (Never two at once in one line: the later one rests.)
     .map((one) => { const { line } = techNamed(one.name); if (one.rests) return one; if (busy.has(line)) return { ...one, rests: true }; busy.add(line); return one; });
   const goal = techNamed(raw?.goal)?.name || "";
