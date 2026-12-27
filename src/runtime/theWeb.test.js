@@ -39,7 +39,7 @@ test("places: a borough, a town in his own country, a region and a country abroa
 test("the gate stands at every step: her age, his child, his family, somebody real, and one who turns out to be under 18", () => {
   const w = world([card("Amy Vale", { born: "" }), card("Lily Stone", { born: "2001-01-01" }), card("Rose Bryce", { title: "his sister", stage: "family" }), card("Mia Stone")]);
   assert.deepEqual(putOnWeb(w, "Amy Vale", {}, { date: DAY }).needsAge, ["Amy Vale"]); assert.match(putOnWeb(w, "Lily Stone", {}, { date: DAY }).problem, /under 18/); assert.match(putOnWeb(w, "Rose Bryce", {}, { date: DAY }).problem, /family/);
-  assert.match(putOnWeb(w, "Theresa May", {}, { date: DAY }).problem, /real person/); assert.deepEqual(putOnWeb(w, "Theresa May", {}, { date: DAY }).world, w);
+  assert.match(putOnWeb(w, "Theresa May", {}, { date: DAY }).problem, /can't be on your web/); assert.deepEqual(putOnWeb(w, "Theresa May", {}, { date: DAY }).world, w);
   const on = must(putOnWeb(w, "Mia Stone", {}, { date: DAY })), young = { ...on, circle: { people: on.circle.people.map((one) => (one.name === "Mia Stone" ? { ...one, born: "2000-06-01" } : one)) } };
   assert.match(warmed(young, "Mia Stone", "much warmer", { date: DAY }).problem, /under 18/); assert.equal(womanOf(young, "Mia Stone").warmth, 0); assert.match(withJob(affair(young, "Mia Stone"), "Mia Stone", "open", { date: DAY }).problem, /under 18/);
   const child = { ...on, household: withRecord({}, "children", { name: "Mia Stone", mother: "Ana", born: "1984-05-02" }) }; assert.match(warmed(child, "Mia Stone", "warmer", { date: DAY }).problem, /your child/);

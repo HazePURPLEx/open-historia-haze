@@ -30,6 +30,7 @@ import { getWorldPlaceIndex } from "../../runtime/placeSearch.js";
 import { resolveRegionName } from "../../runtime/regionNameFixes.js";
 import { sharedGameSeats, subscribeSharedGameRole } from "../../multiplayer/client/sharedGameBridge.js";
 import { playerSeatFor } from "../../multiplayer/client/seatRoster.js";
+import { sized } from "../../runtime/interfaceSize.js";
 
 let _setSelection = null;
 let _currentSelection = null;
@@ -709,7 +710,7 @@ const RegionPopup = () => {
     // Wider on a touch screen that still anchors the card at the tap (a tablet,
     // a phone on its side): the finger-sized buttons took 140 of the header's
     // 216 px and broke the country's name mid-word.
-    const POPUP_WIDTH = isTouch ? 300 : 238;
+    const POPUP_WIDTH = sized(isTouch ? 300 : 238);
     const showFlagImage = Boolean(flagState.imageUrl && !flagImageFailed);
     // Only while the section is open: the cities and neighbours, from what the
     // map holds in memory (regionInfo.js), for no read and no request.

@@ -8,6 +8,7 @@ import { BLACK_MARKET, SHOP, buyFrom, goodsPrice } from "../../runtime/shop.js";
 import { TakeCash } from "./phoneMoney.jsx";
 import { Act, AppBar, Buttons, Form, INK, INK_FAINT, INK_SOFT, INPUT, LINE, Labelled, PickPerson, Problem, Scroll, Section, Tabs, stroke } from "./phoneKit.jsx";
 import { usePhoneWrite } from "./phoneWrite.js";
+import { ruleHolds } from "../../runtime/rules/numbers.js";
 
 const Lock = () => <svg width="18" height="18" viewBox="0 0 24 24" strokeWidth="1.8" {...stroke}><rect x="5.5" y="10.5" width="13" height="9" rx="1.8" /><path d="M8.500 10.500V8a3.500 3.500 0 0 1 7 0v2.500" /></svg>;
 const Goods = ({ name, price, sub = "", children }) => (
@@ -41,7 +42,7 @@ export const ShopApp = ({ world, date, fmt, fortune, cash = 0, purse = null, as 
   const [done, setDone] = useState("");
   const [offering, setOffering] = useState("");
   const [taking, setTaking] = useState(false);
-  const { busy, error, setError, write } = usePhoneWrite(), funds = behind ? cash : fortune;   // (the black market takes cash and nothing else)
+  const { busy, error, setError, write } = usePhoneWrite(), inCash = behind && ruleHolds(world, "n-cash"), funds = inCash ? cash : fortune;   // (the black market takes cash and nothing else, while that rule stands)
   const have = useMemo(() => hisDrugs(world), [world]);
   const on = useMemo(() => onNow(world, "", date).filter((drug) => drug.feel), [world, date]);
   const people = useMemo(() => (offering ? reachablePeople(world).filter((person) => canOffer(world, person.name, date)) : []), [world, date, offering]);
@@ -65,10 +66,10 @@ export const ShopApp = ({ world, date, fmt, fortune, cash = 0, purse = null, as 
         actions={behind ? null : <button type="button" className="oh-tap" onClick={() => turn(true)} style={{ alignItems: "center", background: "none", border: "none", color: INK_SOFT, cursor: "pointer", display: "inline-flex", fontFamily: "inherit", fontSize: "0.78rem", gap: "0.25rem", padding: "0.3rem 0" }}><Lock />Black market</button>} />
       {!behind && <Tabs at={shelf} onPick={(key) => { setShelf(key); setDone(""); setError(""); }} tabs={[["clothes", "Clothes"], ["gear", "Gear"], ["gifts", "Gifts"], ["gadgets", "Gadgets"], ["drink", "Drink and smokes"]]} />}
       <div role="status" style={{ color: INK_SOFT, fontSize: "0.75rem", lineHeight: 1.4, padding: "0.45rem 0.95rem" }}>
-        {behind && <b style={{ color: INK }}>Cash only. </b>}
-        {done || (behind ? <><span data-no-translate>{as || "You"}</span>{as ? " has " : " have "}<span data-no-translate>{fmt(cash)}</span> in cash.</> : as ? <><span data-no-translate>{as}</span> has <span data-no-translate>{fmt(fortune)}</span>.</> : <>You have <span data-no-translate>{fortune === null ? "—" : fmt(fortune)}</span>.</>)}
+        {inCash && <b style={{ color: INK }}>Cash only. </b>}
+        {done || (inCash ? <><span data-no-translate>{as || "You"}</span>{as ? " has " : " have "}<span data-no-translate>{fmt(cash)}</span> in cash.</> : as ? <><span data-no-translate>{as}</span> has <span data-no-translate>{fmt(fortune)}</span>.</> : <>You have <span data-no-translate>{fortune === null ? "—" : fmt(fortune)}</span>.</>)}
         <Problem>{error}</Problem>
-        {behind && purse?.bank > 0 && !taking && <div style={{ marginTop: "0.4rem" }}><Act tone="#0f766e" onClick={() => setTaking(true)}>Take out cash</Act></div>}
+        {inCash && purse?.bank > 0 && !taking && <div style={{ marginTop: "0.4rem" }}><Act tone="#0f766e" onClick={() => setTaking(true)}>Take out cash</Act></div>}
       </div>
       {behind && taking && <TakeCash purse={purse} fmt={fmt} onDone={() => setTaking(false)} />}
       <Scroll key={behind ? "behind" : shelf}>
