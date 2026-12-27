@@ -2,7 +2,7 @@
 Each file is named by who it is: woman-30-east-asian-1.glb, man-45-black-1.glb. A picture of the same name beside it (.png or .jpg: the one Meshy was given) tells how light the skin should be.
 Makes every head (head.py; its marks are found by find.py, and what heads.json says by hand counts first), writes the list the game reads (people/heads-list.js), and then:
   node sheet.mjs key key …   a small picture of each for the editor, and one sheet to look at: front, side, eyes shut.
-HIS FILES STAY OUT OF THE REPO, and each new head goes on GitHub only when he has said yes to it."""
+His files stay out of the game: they are on the branch heads/originals."""
 import sys,os,re,json,glob,traceback; HERE=os.path.dirname(os.path.abspath(__file__)); sys.path.insert(0,HERE); import head
 LIST=HERE+'/../../src/SceneMaker/js/people/heads-list.js'; J=HERE+'/heads.json'
 def rows(): return json.load(open(J))
