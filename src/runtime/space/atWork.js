@@ -7,7 +7,7 @@
 //   craft     [{ id, name, kind, job, count, from, engine, to, left, due, people, back: { left, due } }]
 //               kind   "satellites" (that many, one job), "probe", "crew"
 //               left, due   the day it goes up (which may be ahead: it waits for the planets to line up) and the day it is there
-//   bases     [{ id, name, place, site, left, since, people, engine, adds: [{ what, count, left, on }], marker, closed }]
+//   bases     [{ id, name, place, site, land, left, since, people, engine, adds: [{ what, count, left, on }], marker, closed }]
 //               adds   what was sent after it: a part (PARTS) or "people"; `marker`: one the story built, which he runs; `colony`,
 //               `handed`: the colony it has grown into, and from which day (age/carry.js): from then on all it is and does is the colony's
 //   jobs      { <a story satellite's id>: { job, since } }
@@ -42,7 +42,7 @@ const addOf = (raw) => (PARTS[raw?.what] || raw?.what === "people") && day(raw.o
 const baseOf = (raw) => {
   const id = clean(raw?.id), name = clean(raw?.name), since = day(raw?.since);
   if (!id || !name || !since || !PLACES[raw?.place]) return null;
-  return { id, name, place: raw.place, site: clean(raw.site) || PLACES[raw.place].lands, left: day(raw.left) || since, since, people: whole(raw.people, 1e6), engine: ENGINES[raw.engine] ? raw.engine : "rocket", adds: list(raw.adds).map(addOf).filter(Boolean), ...(spot(raw.from) ? { from: spot(raw.from) } : {}), ...(clean(raw.marker) ? { marker: clean(raw.marker) } : {}), ...(day(raw.closed) ? { closed: raw.closed } : {}), ...(GOODS[raw.good] ? { good: raw.good } : {}), ...(clean(raw.colony) && day(raw.handed) ? { colony: clean(raw.colony), handed: raw.handed } : {}) };
+  return { id, name, place: raw.place, site: clean(raw.site) || PLACES[raw.place].lands, left: day(raw.left) || since, since, people: whole(raw.people, 1e6), engine: ENGINES[raw.engine] ? raw.engine : "rocket", adds: list(raw.adds).map(addOf).filter(Boolean), ...(spot(raw.from) ? { from: spot(raw.from) } : {}), ...(clean(raw.marker) ? { marker: clean(raw.marker) } : {}), ...(day(raw.closed) ? { closed: raw.closed } : {}), ...(GOODS[raw.good] ? { good: raw.good } : {}), ...(clean(raw.land) ? { land: clean(raw.land) } : {}), ...(clean(raw.colony) && day(raw.handed) ? { colony: clean(raw.colony), handed: raw.handed } : {}) };
 };
 const unique = (rows) => { const seen = new Set(); return rows.filter((one) => one && !seen.has(one.id) && seen.add(one.id)); };
 const seen = new WeakMap();
@@ -97,5 +97,6 @@ export const spaceAtWork = (world, date = "", { better = false } = {}) => {
   return { growth: upTo(MOST.growth, 20, sats.phones * each), costs: upTo(MOST.costs, 20, sats.weather * each), soldiers: upTo(MOST.soldiers, 20, sats.watch * each), learning: Math.min(MOST.learning, labs * 0.04) };
 };
 // The laboratories of his colonies, by the plots they stand on (age/colony.js), and the days within a period, its first and last apart, on which one opens.
-const colonyLabs = (space) => list(space.age?.colonies).flatMap((one) => { const from = space.bases.find((base) => base.colony === one?.id)?.handed || one?.since; return list(one?.plots).filter((plot) => day(plot?.on) && (plot.what === "lab" || plot.was === "lab")).map((plot) => ({ plot, from })); });
+const labPlots = new WeakMap(), labsIn = (plots) => { if (!labPlots.has(plots)) labPlots.set(plots, plots.filter((plot) => day(plot?.on) && (plot.what === "lab" || plot.was === "lab"))); return labPlots.get(plots); };
+const colonyLabs = (space) => list(space.age?.colonies).flatMap((one) => { const from = space.bases.find((base) => base.colony === one?.id)?.handed || one?.since; return labsIn(list(one?.plots)).map((plot) => ({ plot, from })); });
 export const labsOpening = (world, from, to) => { const space = normalizeSpace(world?.hisSpace), days = space.bases.flatMap((base) => base.adds.filter((one) => one.what === "lab").map((one) => (one.on > base.since ? one.on : base.since)).filter((date) => !handedOver(base, date))).concat(colonyLabs(space).filter(({ plot, from }) => plot.what === "lab" && plot.on > from).map(({ plot }) => plot.on)); return [...new Set(days)].filter((date) => date > from && date < to).sort(); };

@@ -16,6 +16,7 @@
 // What a night counts is the scenario's own: the log's columns are whatever the reports count, added as they first
 // appear. Pure, and runs in bare node.
 
+import { parseAmount, sumEvery, sumPer } from "./amounts.js";
 import { keepLive } from "./keepLive.js";
 import { ageNumber } from "./ages.js";
 import { personalRecords, appearanceRecords, careFields, routineProgress } from "./personalRecords.js";
@@ -234,7 +235,10 @@ const normalizeStage = (raw) => {
 const normalizeLover = (raw) => {
   const name = oneLine(raw?.name, 80);
   if (!name) return null;
-  const allowance = Math.max(0, Math.round((Number(String(raw.allowance ?? "").replace(/[^\d.]/g, "")) || 0) * 100) / 100);
+  // (Said with its time, "£2,000 a month", or "£24,000 a year" a month: amounts.js.)
+  const timed = sumEvery(raw.allowance), allowanceEvery = choiceOf(raw.allowanceEvery, ALLOWANCE_EVERY) || (timed?.count === 1 && choiceOf(timed.every, ALLOWANCE_EVERY)) || "month";
+  const allowed = timed ? sumPer(raw.allowance, { every: allowanceEvery }) : parseAmount(raw.allowance);
+  const allowance = Math.max(0, Math.round((Number.isFinite(allowed) ? allowed : Number(String(raw.allowance ?? "").replace(/[^\d.]/g, "")) || 0) * 100) / 100);
   const reach = reachOf(raw.reach);
   return {
     id: oneLine(raw.id, 60), name, met: oneLine(raw.met, 120), firstNight: dateOf(raw.firstNight), cheatingOn: oneLine(raw.cheatingOn, 120), bride: raw.bride === true, rank: oneLine(raw.rank, 30), notes: oneLine(raw.notes, 300),
@@ -248,7 +252,7 @@ const normalizeLover = (raw) => {
     deceiving: oneLine(raw.deceiving, 160),
     meets: oneLine(raw.meets, 160),
     cover: oneLine(raw.cover, 200),
-    ...(allowance ? { allowance, allowanceEvery: choiceOf(raw.allowanceEvery, ALLOWANCE_EVERY) || "month", allowanceTo: oneLine(raw.allowanceTo, 100) } : {}),
+    ...(allowance ? { allowance, allowanceEvery, allowanceTo: oneLine(raw.allowanceTo, 100) } : {}),
     ...(reach.length ? { reach } : {}),
     standing: oneLine(raw.standing, 200),
   };
@@ -267,7 +271,7 @@ const normalizeChild = (raw) => {
   const mother = oneLine(raw.mother, 80);
   if (!name && !mother) return null;
   const suspicion = Math.max(0, Math.min(100, Math.trunc(Number(raw.suspicion) || 0)));
-  return { ...careFields(raw), ...lifeFields(raw), id: oneLine(raw.id, 60), name, born: dateOf(raw.born), mother, secret: raw.secret === true, raisedBy: oneLine(raw.raisedBy, 120), suspicion, notes: oneLine(raw.notes, 300),
+  return { ...careFields(raw), ...lifeFields(raw), id: oneLine(raw.id, 60), name, born: dateOf(raw.born), ...(dateOf(raw.stopped) ? { stopped: dateOf(raw.stopped) } : {}), mother, secret: raw.secret === true, raisedBy: oneLine(raw.raisedBy, 120), suspicion, notes: oneLine(raw.notes, 300),
     // The affair the child came of, and (the Shadow Ledger) what the child is heading for in the family raising it.
     ...(oneLine(raw.affair, 60) ? { affair: oneLine(raw.affair, 60) } : {}),
     ...(oneLine(raw.path, 200) ? { path: oneLine(raw.path, 200) } : {}) };

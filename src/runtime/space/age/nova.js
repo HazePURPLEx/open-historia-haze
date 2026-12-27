@@ -21,13 +21,13 @@ export const novaCapital = (world) => (ageOf(world).capital?.place === NOVA ? ag
 // Everything a page shows of it on a day, or null while he doesn't know the way:
 //   since     the day of the Vault            reached   the day a ship of his first got there, or ""          here   he can stand on it now
 //   road      { days, engine } from the Earth for a ship that leaves today, or null          fleets   [{ fleet, there, on }], those there or on the way
-//   places    NOVA_PLACES, each with `her`: the Mirror of that life where she is his again, or null          colony, capital
+//   places    NOVA_PLACES, each with `her`: the Mirror of that life where she is his again, or null          colonies, the first of them, capital
 export const novaOn = (world, date) => {
   const since = vaultSince(world, date); if (!since) return null;
-  const road = roadOn(world, "earth", NOVA, date), mirrors = mirrorsOf(world), colony = coloniesOf(world, date).find((one) => one.place === NOVA) || null;
+  const road = roadOn(world, "earth", NOVA, date), mirrors = mirrorsOf(world), colonies = coloniesOf(world, date).filter((one) => one.place === NOVA), colony = colonies[0] || null;
   const fleets = fleetsOf(world).map((fleet) => { const now = fleetAt(world, fleet.id, date); return { fleet, there: now.state !== "flying" && now.from === NOVA, on: (now.state === "flying" ? now.to : now.next) === NOVA ? now.due : "" }; }).filter((one) => one.there || one.on);
   return {
-    since, reached: seenOn(world, NOVA_STAR.key, date), here: Boolean(colony) || fleets.some((one) => one.there), road: road && { days: diffGameDays(date, road.arrives), engine: road.engine }, fleets, colony, capital: novaCapital(world),
+    since, reached: seenOn(world, NOVA_STAR.key, date), here: Boolean(colony) || fleets.some((one) => one.there), road: road && { days: diffGameDays(date, road.arrives), engine: road.engine }, fleets, colony, colonies, capital: novaCapital(world),
     places: NOVA_PLACES.map((one) => ({ ...one, her: mirrors.find((mirror) => mirror.form === one.form && mirror.back) || null })),
   };
 };

@@ -34,7 +34,7 @@ export const pictureSkin = (key) => {
       }
       done({ w, h, data });
     };
-    image.src = `${BASE}${key}/${key}.jpg`;
+    fetch(`${BASE}${key}/${key}.jpg`).then((answer) => answer.blob()).then((blob) => { image.src = URL.createObjectURL(blob); }).catch(() => done(null));
   }));
   return worn.get(key);
 };

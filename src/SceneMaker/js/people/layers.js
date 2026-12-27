@@ -128,3 +128,10 @@ export const hidden = (pair, V, I, well = .030) => {
   const inner = new Float32Array(V.length), gone = new Uint8Array(I.length / 3), { draw, deep } = pair; for (let v = 0; v < V.length; v++) inner[v] = draw[V[v]];
   for (let t = 0; t < I.length; t += 3) gone[t / 3] = Math.min(deep[V[I[t]]], deep[V[I[t + 1]]], deep[V[I[t + 2]]]) > well ? 1 : 0; return { inner, gone };
 };
+/** Trousers go down from a belly that has grown in a slant to the thighs. Laid on the skin all the way, they went in under it and folded over themselves, and a shirt came through. Only above where the
+ *  legs part, and nothing moves on the usual body (`hang`: Tie.hang). `hip`: [how high the hip joint is, how far forward], both on the usual body. */
+export const slanting = (from, to, hip, hang) => {
+  const n = from.length / 3, low = hip[0] - .16, own = to.slice(), legs = new Uint8Array(n); for (let i = 0; i < n; i++) if (from[i * 3 + 1] < low - .02) legs[i] = 1;
+  hang(from, to, hip[1], hip[0] + .16, [.16, .5], legs);
+  for (let i = 0; i < n; i++) { const k = soft((from[i * 3 + 1] - low) / .08); for (let c = i * 3; c < i * 3 + 3; c++) to[c] = own[c] + (to[c] - own[c]) * k; }
+};

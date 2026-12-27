@@ -1,0 +1,89 @@
+--- a/src/runtime/space/age/techs.js	2026-12-27 05:56:24.022992728 +0000
++++ b/src/runtime/space/age/techs.js	2026-12-27 13:49:05.292106855 +0000
+@@ -5,7 +5,7 @@
+ const tech = (line, level, name, needs, gives, moves, opens = false) => Object.freeze({ name, line, level, needs: Object.freeze(needs), gives, moves, ...(opens ? { opens } : {}) });
+ export const LINES = Object.freeze(["Engines", "Ships", "Living", "Worlds", "Industry", "Stars"]);
+ // How long one of each level takes at plain pace and standard funding, in days: set for how fast he really is (check_tree.py).
+-export const DAYS = Object.freeze([225, 450, 750, 1200, 1650, 2250, 3000, 3500, 4125, 4750]);
++export const DAYS = Object.freeze([300, 900, 2500, 7000, 18000, 45000, 100000, 200000, 350000, 600000]);
+ // What one of each level costs a year at standard funding while it is under way, in pounds.
+ export const COSTS = Object.freeze([4e6, 8e6, 1.6e7, 4e7, 1e8, 2.5e8, 6e8, 1.5e9, 4e9, 1e10]);
+ export const TREE = Object.freeze([
+--- a/src/runtime/space/age/galaxy.js	2026-12-27 06:28:41.333248542 +0000
++++ b/src/runtime/space/age/galaxy.js	2026-12-27 13:49:05.292366134 +0000
+@@ -29,7 +29,7 @@
+ 
+ // --- What makes it quicker -----------------------------------------------------------------------------------------------------------------------------
+ // How far along that curve a region gets in a year. (With nothing quicker than Warp One the first of it is a lifetime's work.)
+-const PACES = Object.freeze([["The Far Door", 2], ["Warp Three", 0.6], ["Warp Two", 0.3], ["Warp One", 0.12], ["", 0.05]]);
++const PACES = Object.freeze([["The Far Door", 0.1], ["Warp Three", 0.06], ["Warp Two", 0.03], ["Warp One", 0.012], ["", 0.005]]);
+ // What there is only one of, each a prize for whoever's people get to its region first: his.
+ export const PRIZES = Object.freeze({
+   centre: "Everything the galaxy brings you is doubled.",
+@@ -46,9 +46,9 @@
+ export const galaxyLearns = (world, date) => (reached(world, "carina", date) ? 1.25 : 1) * (reached(world, "crab", date) ? 1.25 : 1);
+ // { pace: millionths a day, wait: how many till one sends on, to: how many it sends to }.
+ const speedOf = (world, date) => {
+-  const seeds = knows(world, "Seed Ships", date), doors = knows(world, "A Thousand Doors", date), a_year = PACES.find(([tech]) => !tech || knows(world, tech, date))[1] * (seeds ? 3 : 1) * (reached(world, "eagle", date) ? 1.25 : 1);
++  const seeds = knows(world, "Seed Ships", date), doors = knows(world, "A Thousand Doors", date), a_year = PACES.find(([tech]) => !tech || knows(world, tech, date))[1] * (seeds ? 2 : 1) * (reached(world, "eagle", date) ? 1.25 : 1);
+   // (A Thousand Doors: a season for a region's own doors to stand, at the pace that goes with them.)
+-  return { pace: Math.round((a_year * MILLION) / YEAR), wait: Math.round((doors ? 1.5 : TENTH) * MILLION), to: (doors ? 6 : seeds ? 4 : 2) + (reached(world, "perseus", date) ? 1 : 0) };
++  return { pace: Math.round((a_year * MILLION) / YEAR), wait: Math.round(TENTH * MILLION), to: seeds ? 1 : 0 };
+ };
+ 
+ // --- As it stands ------------------------------------------------------------------------------------------------------------------------------------------
+@@ -116,15 +116,14 @@
+ const firstAfter = (day) => { const [year, month] = day.split("-").map(Number); return `${month === 12 ? year + 1 : year}-${String(month === 12 ? 1 : month + 1).padStart(2, "0")}-01`; };
+ 
+ // --- What he does himself -------------------------------------------------------------------------------------------------------------------------------------
+-const DOOR = 2e10;
+-export const doorPrice = () => DOOR;
++export const doorPrice = (world) => 2e10 * (1 + Object.keys(ageOf(world).regions).length) ** 2;
+ // The Far Door: a door to a region, open the same day, with nobody there yet to open it from the other side.
+ export const withDoor = (world, player, n, when) => {
+   const { date } = when, one = regionNamed(n);
+   if (!one) return { world, problem: "Choose a region." };
+   if (!knows(world, "The Far Door", date)) return { world, problem: "You need The Far Door first." };
+   if (ageOf(world).regions[one.n]) return { world, problem: "Your people are there already." };
+-  const paid = pay(world, player, DOOR, `The door to ${one.name}`, date);
++  const paid = pay(world, player, doorPrice(world), `The door to ${one.name}`, date);
+   return paid.problem ? { world, problem: paid.problem } : { world: withSpeed(withBegun(withAgeOn(paid.world, date, () => ({})), [[one.n, "door"]], date).world, date) };
+ };
+ export const withTowards = (world, towards, when) => (towards && towards !== "stop" && !aimOf(towards) ? { world, problem: "Choose where to." } : { world: withAgeOn(world, when.date, () => ({ towards: towards || "" })) });
+--- a/scripts/space-age/play-money.mjs	2026-12-27 06:28:12.347062476 +0000
++++ b/scripts/space-age/play-money.mjs	2026-12-27 13:49:05.292573120 +0000
+@@ -25,7 +25,7 @@
+ import { programmesOn, PROGRAMME_STEPS } from "../../src/runtime/space/age/programmes.js";
+ import { ageOf } from "../../src/runtime/space/age/record.js";
+ import { moreMonth, priceOfStation, withSale } from "../../src/runtime/space/age/sales.js";
+-import { galaxyOpen, galaxySum, GREAT_PLACES, PRIZES, REGION_COUNT, REGIONS, withDoor, withRegionRun } from "../../src/runtime/space/age/galaxy.js";
++import { galaxyOpen, galaxySum, GREAT_PLACES, PRIZES, REGION_COUNT, REGIONS, doorPrice, withDoor, withRegionRun } from "../../src/runtime/space/age/galaxy.js";
+ import { regionAt } from "../../src/runtime/space/age/galaxyShape.js";
+ import { withHim, withHimHome } from "../../src/runtime/space/age/him.js";
+ import { NOVA } from "../../src/runtime/space/age/novaWorld.js";
+@@ -107,7 +107,7 @@
+   // The galaxy: a door to each great place first, then to whatever is nearest.
+   if (!who.small && knows(world, "The Far Door", date) && galaxyOpen(world)) for (let turn = 0; turn < who.doors; turn += 1) {
+     const has = ageOf(world).regions, great = GREAT_PLACES.filter(({ key }) => PRIZES[key]).map(({ x, y }) => regionAt(x, y).n).find((n) => !has[n]), next = great || REGIONS.filter(({ n }) => !has[n]).sort((a, b) => a.fromSun - b.fromSun)[0]?.n;
+-    if (!next || !buys(2e10, () => withDoor(world, ME, next, when), 1)) break;
++    if (!next || !buys(doorPrice(world), () => withDoor(world, ME, next, when), 1)) break;
+   }
+   if (!who.small) for (const [n, row] of Object.entries(ageOf(world).regions)) if (!row.run) does(withRegionRun(world, n, "robots", when));
+   // Ships: Freighters for as long as one more pays, then what carries people and makes a world green.
+@@ -144,7 +144,7 @@
+ export const play = (who, years = YEARS, start = START) => {
+   let world = begun(who), at = start; const rows = [], happened = [], firsts = {}, first = (key, on) => { if (on && !firsts[key]) firsts[key] = on; };
+   for (let year = 0; year < years; year += 1) {
+-    const money = {}, had = holds(world), steps = year < 10 ? 12 : 4; let took = 0;
++    const money = {}, had = holds(world), steps = year < 6 ? 12 : year < 25 ? 4 : 1; let took = 0; const clock0 = Date.now();
+     for (let n = 0; n < steps; n += 1) {
+       const next = n === steps - 1 ? `${Number(at.slice(0, 4)) + (at.slice(5, 7) === "01" && n ? 0 : 1)}-01-01` : addGameDays(at, Math.round(365 / steps));
+       const before = holds(world); world = act(world, who, at); took += before - holds(world);
+@@ -155,6 +155,7 @@
+       for (const row of monthOn(world, at)) { const key = `${sourceOf(row)} ${row.amount > 0 ? "in" : "out"}`; money[key] = (money[key] || 0) + row.amount * (12 / steps); }
+     }
+     const colonies = coloniesOf(world, at), ships = Object.fromEntries(SHIP_KEYS.map((key) => [key, fleetsOf(world).reduce((sum, one) => sum + (one.ships[key] || 0), 0)]).filter(([, many]) => many)), done = programmesOn(world, at);
++    if ((year+1)%25===0) { console.error(at, "found", foundBy(world, at).size, "regions", galaxySum(world).begun, "full", galaxySum(world).full, "space KB", Math.round(JSON.stringify(world.hisSpace).length/1024), "world KB", Math.round(JSON.stringify(world).length/1024), "fortune", holds(world).toExponential(1), "year ms", Date.now()-clock0); fs.writeFileSync(`/tmp/w_${process.argv[2].slice(6)}_${year+1}.json`, JSON.stringify(world)); }
+     const space = Object.values(money).reduce((sum, one) => sum + one, 0);
+     rows.push({ year: Number(at.slice(0, 4)) - 1, found: foundBy(world, at).size, engine: ["Warp One", "Torch Engine", "Fusion Engine", "Nuclear Engine"].find((name) => knows(world, name, at)) || "", funding: treeOf(world).funding, pace: paceOfLine(world, ME, "Engines", at), sats: satellitesOn(world, at).internet, ships, bases: normalizeSpace(world.hisSpace).bases.length, colonies: colonies.length, people: colonies.reduce((sum, one) => sum + one.people, 0), green: colonies.length ? stageOfWorld(barsOf(world, "mars", at)).name : "", mars: barsOf(world, "mars", at).map(Math.round), regions: [galaxySum(world).begun, galaxySum(world).full], stations: ageOf(world).sells.filter((one) => one.what === "power").reduce((sum, one) => sum + one.many, 0), money, space, spent: took, has: holds(world), grew: holds(world) - had, others: PROGRAMME_STEPS.map((_, step) => done.filter((one) => one.step === step).length) });
+   }

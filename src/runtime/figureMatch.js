@@ -4,7 +4,7 @@
 import { familyOf } from "../SceneMaker/js/people/anybody.js";
 import { chosenOn, familiesLike, newcomer } from "../SceneMaker/js/people/newcomer.js";
 import { DEFAULT_LOOK, SHAPES } from "../SceneMaker/js/people/names.js";
-import { ageOn } from "./ages.js";
+import { ageNow } from "./ages.js";
 import { appearanceOf, CHOICES } from "./appearance.js";
 import { wornInScenes } from "./figureClothes.js";
 import { BUILD_SHAPES } from "./firstLook.js";
@@ -30,7 +30,7 @@ export const figureOf = (character, { shape = {}, look = {} } = {}) => {
 };
 // Him as he begins where he has made nobody of himself: as Body and looks says, and the rest as his name gives it. The same man in the editor and in a scene.
 // He begins with one of the whole heads, as everybody does: of a family that has the skin, eyes and hair he chose, where he chose any.
-export const himAsSaid = (character, name, date = "") => { const { skin = "", eyes = "", hairColour = "" } = appearanceOf(character), among = skin || eyes || hairColour ? familiesLike({ skin, eyes, hairColour }) : [], family = among.length ? familyOf("him", name, { among }) : ""; return figureOf(character, newcomer("him", name, { age: ageOn(character?.born, date), family })); };
+export const himAsSaid = (character, name, date = "") => { const { skin = "", eyes = "", hairColour = "" } = appearanceOf(character), among = skin || eyes || hairColour ? familiesLike({ skin, eyes, hairColour }) : [], family = among.length ? familyOf("him", name, { among }) : ""; return figureOf(character, newcomer("him", name, { age: ageNow(character, date), family })); };
 // agesIn (sceneMoves.js) with him in it: `him()`, his look where he has made none, and `on`, what he has on (figureClothes.js): the clothes on his Things
 // page are the ones he is seen in everywhere ("They'd become one", yes, HazePURPLEx, 2026-12-27).
 export const looksHere = (world, you, date) => Object.assign(agesIn(world, date), { on: you && world?.character ? wornInScenes(world.character) : null, him: () => (you && world?.character ? himAsSaid(world.character, you, date) : null) });
