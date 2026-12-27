@@ -26,7 +26,7 @@ To see whether a commit is in the test version:
 
 | Work | Commit | State at 20:00 | Report |
 |---|---|---|---|
-| Bugs outside space, groups 1 to 5 (B-535 to B-567) | `9b084cc24` | In since 19:15 | [group 1 to 5](../bugs-outside-space/) |
+| Bugs outside space, groups 1 to 5 (B-535 to B-567) | `9b084cc24` | In since 19:15 | [the guide, groups 1 to 5](../bugs-outside-space/README.md) |
 | Group 6: firms, children, The Emperor (B-568 to B-578) | `95e6f61f5` | With Alpha | [group 6](../bugs-outside-space/group-6-firms-children-emperor.md) |
 | Group 7: war, Rostra, a shared game's Undo (B-579 to B-584) | `a433b97c1` | With Alpha | [group 7](../bugs-outside-space/group-7-war-rostra-shared.md) |
 | Speed, batches 1 and 2 | `d7fb3c717` | In since 19:38 | [speed](../speed/whole-game.md) |
@@ -50,10 +50,7 @@ To see whether a commit is in the test version:
    Don't set `NODE_TEST_CONTEXT` in that shell: files are then skipped without a word.
 2. **The full suite,** `npm test`, about 13 minutes: 23 known failures (22 language packs, institution translations). Anything else is new.
 3. **A skip comes out the same,** save, AI text and Undo: `tools/game-speed/skip.mjs`, explained in [the speed report](../speed/whole-game.md). Run it whenever a skip, the records or the AI's text is touched.
-4. **Play it** with a pretend AI, never a paid one. Tools in [`tools/`](tools/):
-   - `play-new-game/`: a server, a pretend AI and a browser. `up.sh` starts them, `ed.js` has the presses, `mk.py` writes the AI's next answer.
-   - `play-in-code/`: skips and Advisor lines without a browser. `run.sh <folder> seed rich.mjs` makes a game, `run.sh <folder> jump 7,30` skips in it; `f.sh <script>` files Advisor lines.
-   - They are quick scripts that expect to lie in `/tmp/pl` and `/tmp/h`, with the repo at `/home/user/open-historia-haze`. Change those paths if yours differ. The browser driver also wants Playwright.
+4. **Play it** with a pretend AI, never a paid one. The tools and how to use them: [the guide to bugs outside space](../bugs-outside-space/README.md). Skips and Advisor lines run in seconds without a browser; a second set opens the built game.
 5. **Strings:** the catalogue test names what is missing. `tools/addcat.py <list.json>`, run in the repo's root, puts a list of them in order.
 
 ## Traps
@@ -64,8 +61,8 @@ To see whether a commit is in the test version:
 
 ## What is left
 - **Join what is with Alpha** (the table above).
-- **Faults known and not mended:** B-585 and the entries right after it in [BUGS.md](https://github.com/HazePURPLEx/open-historia-haze/blob/agents/board/BUGS.md).
-- **Not built, and the owner hasn't been asked:** The Emperor paying for army units made while the player is The Emperor; what to do when an Action names more men than the player has (the owner's written rule says the Action's figure wins, B-585).
+- **Faults known and not mended:** B-585 to B-594 in [BUGS.md](https://github.com/HazePURPLEx/open-historia-haze/blob/agents/board/BUGS.md).
+- **Not built, as the owner hasn't been asked:** The Emperor paying for army units made while the player is The Emperor; what to do when an Action names more men than the player has (the owner's written rule says the Action's figure wins, B-585).
 - **Waiting on the owner:** B-29, B-31 and B-32 (each cuts what the AI reads); which woman a typed finish counts for when two are in the scene; pay for seats outside the UK and the US; whether a girlfriend who is Chancellor, but not in the player's circle, brings her army.
 - **Never played:** a political life to its end, the Workshop, a movement. They were next.
 - **Never tried by us:** a real AI, a real graphics card, the Windows test client.

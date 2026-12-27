@@ -1,2 +1,0 @@
-import fs from "node:fs";const r=f=>fs.readFileSync(f,"utf8").trim().split("\n").map(l=>JSON.stringify(JSON.parse(l),null,1).split(/\\n/));
-const a=r("/tmp/h/g3a.txt"),b=r("/tmp/h/g3b.txt");a.forEach((x,i)=>{const y=b[i],sx=new Set(x),sy=new Set(y);console.log(i,x.join("").length,y.join("").length);x.filter(l=>!sy.has(l)).forEach(l=>console.log(" -",l.slice(0,500)));y.filter(l=>!sx.has(l)).forEach(l=>console.log(" +",l.slice(0,500)))});

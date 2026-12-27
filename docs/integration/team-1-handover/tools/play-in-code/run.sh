@@ -1,3 +1,0 @@
-#!/bin/bash
-# run.sh <datadir> args...
-d=$1; shift; mkdir -p $d; cd /home/user/open-historia-haze; OH_DATA_DIR=$d node --import ./docs/integration/phase-1b/env.mjs /tmp/h/h.mjs "$@"

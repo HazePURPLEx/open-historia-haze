@@ -1,2 +1,0 @@
-#!/bin/bash
-cat /tmp/pl/ed.js - | T=${T:-110} /tmp/pl/do

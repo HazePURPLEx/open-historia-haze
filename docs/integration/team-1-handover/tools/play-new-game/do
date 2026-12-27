@@ -1,2 +1,0 @@
-#!/bin/bash
-curl -s --noproxy '*' -m ${T:-170} --data-binary @- http://localhost:${P:-4600}/ | grep -v "arcgis\|pmtiles\|ERR_TUNNEL\|404 (Not\|could not be loaded\|could not be read\|ReadPixels\|FetchSource\|Generator.next\|structurePlacement\|vendor-maplibre\|T4e"
