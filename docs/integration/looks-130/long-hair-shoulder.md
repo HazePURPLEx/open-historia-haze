@@ -29,9 +29,20 @@ Built on Claude E's join `086f6ee41`. Before is that version.
 
 ## Weak
 
-- The step in the wavy styles and half-up hair is still there, as it was.
+- The step in "Loose waves, side parting" and half-up hair is still there, as it was.
 - With her head turned far (50 degrees) the hair on that shoulder still folds sharply, as before.
 - Laying those four styles takes 5 to 40% longer (20 to 75 ms here), in the worker beside the page.
+
+## New hair for "Long loose waves"
+
+![Before and now](long-loose-waves.webp)
+
+- Grown again with the tool that made it (`tools/scene-maker-hair`; unchanged, it gives the hair in the game back to within 0.6 mm). The same locks go forwards as before, but they start higher up and hang in front of her shoulder, in one soft wave. The hair down her back is grown as it was. Same length, colours and number of points (`her.hair-wavy.bin`, 288 KB, was 289).
+- Two tries. The first was soft in front but lined up the waves across her back. The second changes only the front locks, and gathers them in fewer groups, because two groups crossed in a zigzag when she turned her head.
+- Looked at beside the old hair: close up on a usual, heavy and thin body, from the front and 35 degrees to both sides; head turned; from the side and behind; in a T-shirt, shirt, blouse and hoodie; lying down, with a change of top while she lies there. On our own head. Imani, Astrid and Hazel, other colours, a hat and a roll neck were looked at with earlier settings of the same idea, not with the last one.
+- Hair inside her or her clothes: none in twelve cases (four tops, three bodies). 516 near tests pass.
+- "Long and straight" and "Half up" built with the changed tool come out the same as before, point for point. No other style in the game was touched.
+- Weak: from the side a triangle of her neck shows between the front locks and the back. With her head turned far to one side the lock still folds, less than before. The front locks are a little slimmer at the ends.
 
 ## Notice line
 

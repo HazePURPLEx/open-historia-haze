@@ -448,7 +448,7 @@ const NEW_UPDATES = [
         "In a hug, tops and dresses stay whole at the back under the hand that holds her.",
         "The back of a man's long coat no longer shows a ragged edge when he sits down.",
         "Long hair lies over hoods, roll necks and shirt collars instead of going through them, also when they turn their head. The dark patches in long hair on the whole heads are gone.",
-        "Straight and shoulder-length hair falls softly over the shoulder, instead of bending in a hard step.",
+        "Long and shoulder-length hair falls softly over the shoulder, instead of bending in a hard step.",
         "Sitting at the end of the sofa in a skirt, a dress or a dressing gown, you no longer see the cushion through them.",
         "Sitting down in a long coat or a dressing gown over a dress, the cloth lies neatly over the lap and the seat, and a hand no longer tears the hem of a skirt.",
         "A man's vest fits round the arms when he lifts them, and legs are whole under a wide skirt seen from below.",
