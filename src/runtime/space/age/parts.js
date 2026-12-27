@@ -9,7 +9,8 @@ import { treePart } from "./tree.js";
 //   key
 //   begin(world, player, from)                       what it wants to know as it stood when the skip began (his pace): kept for all of the skip
 //   nextDay(age, from, kept)                         the next day after `from` on which something of it happens, or ""
-//   onDay(world, day, { from, player, kept })        { world, happened: [rows] }: all that is due by `day`. `from` is the last day worked out to
+//   onDay(world, day, { from, player, kept, room })  { world, happened: [rows] }: all that is due by `day`. `from` is the last day worked out to
+//                                                    `room(world)`: how many more things may be asked of him this month (waiting.js)
 //   month(world, date)                               [{ key, name, amount }], pounds a month, less than nothing for what it costs
 //   moved(was, now)                                  lines for the history of changes, from the two records (ageOf)
 //

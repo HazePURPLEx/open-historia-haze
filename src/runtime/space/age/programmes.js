@@ -11,8 +11,7 @@
 //
 // Nothing here is told to the AI, and nothing of it is ever a rival, a threat or a loss. EVERY SUM OF MONEY IS A FIRST GUESS. Pure.
 import { addGameDays, diffGameDays, isGameDate } from "../../gameDates.js";
-import { withThe } from "../../hisOffice.js";
-import { roomToAsk } from "../../waiting.js";
+import { withThe } from "../../withThe.js";
 import { baseOn, normalizeSpace } from "../atWork.js";
 import { spaceTechNamed } from "../places.js";
 import { foundOn, knows } from "./knows.js";
@@ -185,8 +184,8 @@ export const countriesPart = {
     const now = { ...world, hisSpace: { ...world.hisSpace, age } }, step = stepsIn(now, from, FAR)[0]?.on || "", ask = KIND_KEYS.some((key) => KINDS[key].can(now, FAR)) ? nextAsking(from) : "";
     return step && ask ? (step < ask ? step : ask) : step || ask;
   },
-  onDay: (world, date, { from }) => {
-    const happened = stepsIn(world, from, date).map(({ country, step, on }) => ({ on, what: "country", id: country, step, says: `${theCountry(country)} ${NEWS[step]}` })), one = nextAsking(addGameDays(date, -1)) === date && roomToAsk(world, { date }) > 0 ? asked(world, date) : null;
+  onDay: (world, date, { from, room }) => {
+    const happened = stepsIn(world, from, date).map(({ country, step, on }) => ({ on, what: "country", id: country, step, says: `${theCountry(country)} ${NEWS[step]}` })), one = nextAsking(addGameDays(date, -1)) === date && room?.(world) > 0 ? asked(world, date) : null;
     let next = one ? put(world, ({ asks }) => ({ asks: [...asks, one] })) : world;
     if (one) happened.push({ on: date, what: "ask", id: one.id, says: askSaid(one) });
     if (happened.length) next = withAge(next, (age) => told(age, ...happened));

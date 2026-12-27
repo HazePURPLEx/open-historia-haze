@@ -3,6 +3,7 @@
 // money by the day: so ten years cost as little as what happened in them, and a year is the same in one skip and in 365. It knows nothing of what
 // the parts do: parts.js says what each gives, and what each must mind. Pure.
 import { addGameDays, diffGameDays, isGameDate } from "../../gameDates.js";
+import { roomToAsk } from "../../waiting.js";
 import { intoPurse, monthOfAge, purse } from "./money.js";
 import { partsOf } from "./parts.js";
 import { ageOf, withAge } from "./record.js";
@@ -24,7 +25,7 @@ export const settleAge = (world, player, from, to) => {
     // (What a month brings changes only on a day something is due, parts.js: so the quiet days between are read once.)
     const quiet = diffGameDays(at, day) - 1, rows = quiet > 0 ? monthOfAge(next, tomorrow) : [];
     for (let n = 0; n < quiet; n += 1) intoPurse(all, rows);
-    parts.forEach((part, n) => { const done = part.onDay?.(next, day, { from: at, player, kept: kept[n] }); if (done?.world) next = done.world; if (done?.happened?.length) happened.push(...done.happened); });
+    parts.forEach((part, n) => { const done = part.onDay?.(next, day, { from: at, player, kept: kept[n], room: (now) => roomToAsk(now, { date: day }) }); if (done?.world) next = done.world; if (done?.happened?.length) happened.push(...done.happened); });
     intoPurse(all, monthOfAge(next, day));
     at = day;
   }
