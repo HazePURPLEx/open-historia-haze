@@ -36,13 +36,13 @@ export function WorldCard({ at, ...more }) {
   const { place, spot } = at, shared = { place, ...more };
   if (place === NOVA) return <NovaCard at={at} {...more} />;
   if (spot && landAt(place, spot)) return <LandCard key={`${place}:${spot}`} land={spot} {...shared} />;
-  return starOf(place) ? <StarWorld key={place} {...shared} /> : <SunWorld key={place} pick={at.pick || ""} {...shared} />;
+  return starOf(place) ? <StarWorld key={place} {...shared} /> : <SunWorld key={place} pick={at.pick || ""} form={at.form} {...shared} />;
 }
 
 // What a world he is turning green is like by then.
 const NOW_SAYS = Object.freeze({ thin: "The air is getting thicker, and warmer.", rain: "It rains there now, and the first sea has filled.", green: "Rivers, a sea, and green on the land.", earth: "A second Earth: air to breathe, seas and forests." });
 
-function SunWorld({ pick, ...shared }) {
+function SunWorld({ pick, form, ...shared }) {
   const { place, world, when, said } = shared, { date } = when, here = PLACES[place], km = place === "moon" ? 0 : kmBetween("earth", place, date), found = happened(world, "", date).filter((row) => row.place === place && row.find), craft = normalizeSpace(world?.hisSpace).craft.filter((one) => one.to === place && one.kind !== "satellites" && craftOn(one, date).state !== "home"), [open, setOpen] = useState(pick);
   // (What it was like as it was found is no longer so once he has made something of it.)
   const stage = stageOfWorld(barsOf(world, place, date)).key, says = (stage !== stageOfWorld(asFound(place)).key && NOW_SAYS[stage]) || here.says;
@@ -64,7 +64,7 @@ function SunWorld({ pick, ...shared }) {
     {!now && !vaultOf(world)?.opened && vault}
     {lives && more}
     <Go {...shared} />
-    <NewBase {...shared} />
+    <NewBase key={form} {...shared} sent={form === "base"} />
     {fleetsOf(world).length > 0 && <SendHere {...shared} />}
     <GoYourself place={place} world={world} when={when} said={said} go={shared.go} />
     {!lives && more}

@@ -28,11 +28,30 @@ test("on the first day of a new game it says what to do, with little money and w
 
 test("research that stands still for want of money says so, and not how long it has to go", () => {
   const under = { tree: { found: [], going: [{ name: "Life Support", since: "2039-06-01", done: 40 }] } }, of = (now) => nextUp(now, HIM, DAY).find(({ key }) => key === "moon:Life Support").words;
-  assert.match(of(world({ money: 1e8, science: ["Rocketry"], ...under })), /^Life Support is under way, with .+ to go\. People can live on the Moon then\.$/); assert.match(of(world({ money: 100, science: ["Rocketry"], unpaid: "2039-12-01", ...under })), /^Life Support stands still: a day of research costs £[\d,]+, and you have £100\./);
+  assert.match(of(world({ money: 1e8, science: ["Rocketry"], ...under })), /^Life Support is under way, with .+ to go\. People can live on the Moon then\.$/); assert.match(of(world({ money: 100, science: ["Rocketry"], unpaid: "2039-12-01", ...under })), /^Life Support stands still: a day of research costs £[\d,]+, more than the £100 you have\./);
+});
+
+test("with too little for a satellite he is told what he has, and sent to earn it; with enough, to put it up", () => {
+  const poor = nextUp(world({ money: 2940 }), HIM, DAY), rich = nextUp(world({ money: 5e6 }), HIM, DAY);
+  assert.match(poor[0].words, /It costs £[\d.]+m, and you have £2,940\. A business of your own can earn that\.$/); assert.deepEqual(poor[0].go, { screen: "business", tab: "ventures" }); assert.equal(poor.filter(({ words }) => /and you have/.test(words)).length, 1, "said once"); assert.match(poor.find(({ key }) => key === "port").words, /It costs £100m\.$/);
+  assert.doesNotMatch(rich[0].words, /and you have|business/); assert.deepEqual(rich[0].go, { place: "orbit" });
+});
+
+test("what pays for the next step is among the steps: a launch business, a Freighter and what it costs, the trade for one that lies in port", () => {
+  const home = colony(1, "moon", 50, "homes", "farm", "power"), own = { science: EARLY, space: { site }, colonies: [home] }, find = (now, key) => nextUp(now, HIM, DAY, 40).find((row) => row.key === key), fleet = (order) => ({ id: "fleet-1", name: "First Fleet", colour: "gold", at: "earth", knew: "rocket", ships: { freighter: 1 }, ...(order ? { order } : {}) });
+  assert.deepEqual(find(world({ ...own, money: 1e9 }), "business").go, { place: "orbit", form: "business" }); assert.equal(find(world({ ...own, space: { site, business: { since: "2039-01-01" } } }), "business"), undefined); assert.equal(find(world({ ...own, science: ["Rocketry"] }), "business"), undefined);
+  assert.match(find(world({ ...own, finds: ["Orbital Dock"], money: 4e7, space: { site, bases: [{ id: "b", name: "B", place: "mars", since: "2039-01-01", people: 6, parts: [], adds: [] }] } }), "ships").words, /It costs £1\d0m, and you have £40m\.$/); assert.equal(find(world({ ...own, finds: ["Orbital Dock"], fleets: [fleet()] }), "ships"), undefined);
+  assert.deepEqual(find(world({ ...own, finds: ["Orbital Dock"], fleets: [fleet()] }), "trade").go, { page: "fleets", pick: "fleet-1" }); assert.match(find(world({ ...own, finds: ["Orbital Dock"], fleets: [fleet()] }), "trade").words, /^First Fleet lies in port\. Give it the trade between the Earth and Home 1:/);
+  assert.equal(find(world({ ...own, finds: ["Orbital Dock"], fleets: [fleet({ do: "trade", from: "earth", to: "colony-1" })] }), "trade"), undefined);
+});
+
+test("the medicine comes before the port, which takes far more money, and a base is built where the row sends him", () => {
+  const now = world({ science: EARLY, finds: ["Domes", "Orbital Dock", "Orbital Works"], space: { site }, money: 3e7, colonies: [colony(1, "moon", 50, "homes", "farm", "power")] }), all = keys(nextUp(now, HIM, DAY, 40)); assert.ok(all.indexOf("medicine") >= 0 && all.indexOf("medicine") < all.indexOf("port"), all.join(" "));
+  assert.deepEqual(nextUp(now, HIM, DAY, 40).find(({ key }) => key === "mars").go, { place: "mars", form: "base" });
 });
 
 test("the steps go outward one after another, and each is gone once he has taken it", () => {
-  const own = { science: EARLY, space: { site }, money: 1e9 }, first = nextUp(world(own), HIM, DAY); assert.deepEqual(keys(first).slice(0, 2), ["satellite", "moon"]);
+  const own = { science: EARLY, space: { site }, money: 1e9 }, first = nextUp(world(own), HIM, DAY); assert.deepEqual(keys(first).slice(0, 3), ["satellite", "business", "moon"]);
   assert.deepEqual(keys(nextUp(world({ ...own, space: {} }), HIM, DAY)).slice(0, 2), ["satellite", "site"]);
   const moon = nextUp(world({ ...own, colonies: [colony(1, "moon", 50, "homes", "farm", "power")] }), HIM, DAY); assert.ok(!keys(moon).includes("moon") && !keys(moon).includes("satellite")); assert.ok(keys(moon).includes("mars"), JSON.stringify(keys(moon)));
   assert.equal(new Set(STEPS.map(({ key }) => key)).size, STEPS.length); assert.ok(moon.length <= NEXT_DIALS.rows);
@@ -68,9 +87,4 @@ test("people who say they will leave are not said twice on one card: while he is
   const ares = { id: "faction-1", kind: "city", since: "2030-01-01", of: ["colony-1"], mood: 5, has: [], no: [], goes: "2041-01-01" }, home = colony(1, "mars", 6e4, "homes"), ask = { id: "faction:faction-1:go:2039-12-01", kind: "faction", on: "2039-12-01", about: "faction-1", name: "The people of Home 1", want: "go", says: "They go", stops: true };
   const rows = (open) => keys(nextUp(world({ money: 1e9, science: EARLY, colonies: [home], factions: [{ ...ares, ...(open.length ? { wants: "go", on: "2039-12-01" } : {}) }], choices: { open, done: [] } }), HIM, DAY));
   assert.equal(rows([])[0], "leaves:faction-1"); assert.ok(!rows([ask]).includes("leaves:faction-1"));
-});
-
-test("a find he has no money for says what he has, and one he can pay for doesn't", () => {
-  const row = (money) => nextUp(world({ money }), HIM, DAY).find(({ key }) => key === "rockets:Rocketry").words;
-  assert.match(row(0), /^Research Rocketry\. It costs £[\d,.a-z]+ a month, and you have £0\. /); assert.match(row(150e6), /^Research Rocketry\. It costs £[\d,.a-z]+ a month\. /);
 });

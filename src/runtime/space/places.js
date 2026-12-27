@@ -18,8 +18,8 @@ const BODIES = [
   place("neptune", "Neptune", 6, "Triton", "The last of the giants, and the windiest: 2,000 km an hour.", ["Geysers on Triton, throwing dark dust eight kilometres up.", "A moon that goes round backwards: a stray it caught.", "Ice so cold that the air itself has frozen on it."]),
   place("pluto", "Pluto", 7, "Sputnik Plain", "Five billion kilometres out. The Sun is only the brightest star.", ["A heart of frozen nitrogen a thousand kilometres across.", "Mountains of ice 3,500 metres high.", "Blue haze, in air that freezes and falls as snow."]),
 ];
-// The finds that are at a pole: only for who comes down beside the ice, or in no region at all (program.js).
-export const POLAR = Object.freeze({ moon: 0, mercury: 0 });
+// The first find of these is at a pole: only for who comes down in the region it is in, or in none at all (program.js).
+export const POLAR = Object.freeze({ moon: "shackleton", mercury: "prokofiev" });
 export const PLACES = Object.freeze(Object.fromEntries(BODIES.map((one) => [one.key, one])));
 export const PLACE_KEYS = Object.freeze(BODIES.map(({ key }) => key));
 // What any place he can go to is like, whether it goes round the Sun or another star (`p:<star>:<n>`, age/stars.js): the one place to ask. Null where there is none.

@@ -29,6 +29,7 @@ import {
 import { saveBlobToDisk } from "../../runtime/saveFile.js";
 import { copyToClipboard } from "../../runtime/clipboard.js";
 import { acceptFor } from "../../runtime/fileAccept.js";
+import { isCommunityPost } from "../../../server/ourCommunity.js";
 import { fetchHubIndex, hubIndexProblem } from "../../runtime/hubFiles.js";
 import { downloadHubBundle, downloadHubFile, fetchHubPosts, hubOriginalGone, hubPostUrl } from "../../runtime/hubPosts.js";
 import { borderRegionCounts, buildScenarioSnapshot, changedPathsOf, countChanges, diffScenarioBundles } from "../../runtime/scenarioChanges.js";
@@ -1087,6 +1088,8 @@ export const ScenarioCommunityCard = ({ scenario, busy, onSuggest, onUnlink, onR
     return groups;
   }, new Map())].sort((a, b) => b[1].length - a[1].length);
   const blocked = published?.blocked ?? [];
+  // A suggestion is a comment on a post, and our own community has none (server/ourCommunity.js).
+  const takesSuggestions = !isCommunityPost(origin?.postId);
   return (
     <div className={designer?"oh-ad-card oh-designer-community-card":undefined} style={designer?{display:"grid",gap:"0.8rem"}:{ ...cardStyle, display: "grid", gap: "0.8rem" }}>
       {origin && (
@@ -1095,13 +1098,13 @@ export const ScenarioCommunityCard = ({ scenario, busy, onSuggest, onUnlink, onR
           <div style={{ fontSize: "0.88rem" }}>
             {origin.author ? `“${postTitleOf(origin)}”, posted by ${origin.author}` : `“${postTitleOf(origin)}”`}
           </div>
-          <div style={quietTextStyle}>
+          {takesSuggestions && <div style={quietTextStyle}>
             {origin.editedAt
               ? "You have changed your copy. Suggest your changes to the author, and they can accept or reject each one."
               : draftDirty?"Save your draft changes before suggesting them to the author.":"Your copy is the same as the post. Change it, and you can suggest your changes to the author."}
-          </div>
+          </div>}
           <div style={{ display: "flex", flexWrap: "wrap", gap: "0.45rem" }}>
-            {(origin.editedAt||draftDirty) && (
+            {takesSuggestions && (origin.editedAt||draftDirty) && (
               <button type="button" className="oh-tap-row oh-community-primary" disabled={busy} onClick={onSuggest} style={tapFit(primaryButtonStyle, touch)}>Suggest changes</button>
             )}
             <a href={hubPostUrl(origin.postId)} target="_blank" rel="noopener noreferrer" className="oh-tap-row" style={{ ...tapFit(buttonStyle, touch), textDecoration: "none" }}>View the post ↗</a>

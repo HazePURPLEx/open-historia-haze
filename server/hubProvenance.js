@@ -51,6 +51,8 @@
 //   background is the world.background of the version that referenced it, put
 //   in place once the download lands; reason is why it failed last time.
 
+import { communityFileUrl } from "./ourCommunity.js";
+
 const MAX_POST_IDS = 10;
 // Far more than a player unlinks by hand: the cap only bounds a damaged file.
 const MAX_UNLINKED = 1000;
@@ -77,7 +79,8 @@ export const normalizeHubKey = (value) => {
   return HUB_KEY_PATTERN.test(key) ? key : "";
 };
 
-// The one and only hub. Not configurable by design. Here rather than in the
+// The original game's hub: shared flags, basemaps and music. The Community page's
+// scenarios are our own (ourCommunity.js). Not configurable by design. Here rather than in the
 // page's hub modules (src/runtime/hubIssues.js hands these on) because the
 // stores check a link's release address against it too.
 // i18n-ignore: the hub's repository.
@@ -100,8 +103,10 @@ const hubFileUrl = (value) => {
 // rule (src/runtime/hubFiles.js normalizeHubIndex), so whatever that file
 // says, a download never leaves the hub's releases for it.
 const HUB_RELEASE_PATTERN = new RegExp(`^https://github\\.com/${HUB_OWNER}/${HUB_REPO}/releases/download/[^\\s?#]+$`, "i");
+// A file of our own community's is as good (ourCommunity.js).
 export const hubReleaseUrl = (value) => {
   const url = String(value ?? "").trim();
+  if (communityFileUrl(url)) return url;
   return url.length <= MAX_HUB_URL && HUB_RELEASE_PATTERN.test(url) ? url : "";
 };
 

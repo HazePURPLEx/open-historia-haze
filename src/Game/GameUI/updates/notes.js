@@ -102,7 +102,7 @@ const NEW_UPDATES = [
         sections: [
           { heading: "Get about", icon: "map", items: ["Press Space, or keep scrolling out from Political, and you rise off the Earth. Scroll back in to come home.", "Scroll in on a planet, a star or a region to go there, or press a level on the left."] },
           { heading: "Look anywhere, today", icon: "eye", items: ["All of it is open from the first day, down to the ground of other worlds. Getting there is up to you.", "Running a country? You see the same map, with every country's bases on it.", "This update needs a new game."] },
-          { heading: "One card beside it", icon: "book", items: ["The card on the right is about where you are: what you can do there, and the food, metal, fuel and power it makes and needs.", "What you need next tells you what is about to run out, or the next step.", "If the map runs slowly it draws a lighter picture by itself. You can choose that in the settings too, under Reduce motion."] },
+          { heading: "One card beside it", icon: "book", items: ["The card on the right is about where you are: what you can do there, and the food, metal, fuel and power it makes and needs.", "What you need next tells you what is about to run out, or the next step, what it costs, and takes you there.", "The number on Space takes you straight to what waits for you. Changed your mind? Take it back stands where you gave the order.", "If the map runs slowly it draws a lighter picture by itself. You can choose that in the settings too, under Reduce motion."] },
         ],
         button: "Lift off",
       },
@@ -391,7 +391,22 @@ const NEW_UPDATES = [
       items: [
         "Your game opens in a few seconds, however long you have been playing it.",
         "Skipping time takes the game about half as long. The time your AI takes to answer is its own.",
+        "The Power page answers at once, also in a long game.",
         "Nothing plays or looks any different.",
+      ],
+    }],
+  },
+  // server/ourCommunity.js (docs/integration/our-community/)
+  {
+    id: "2026-12-our-community",
+    kind: "minor",
+    date: "2026-12-27",
+    banners: [{
+      title: "Our own Community page",
+      items: [
+        "The Community page now shows our own scenarios, starting with Fate: Rise to Power 1.2. Import it there, or press Play.",
+        "Its links lead to our own GitHub. The buttons to Open Historia's Discord, Reddit and bug reports are gone.",
+        "A scenario you downloaded from Open Historia before stays yours to play.",
       ],
     }],
   },
@@ -542,10 +557,12 @@ const NEW_UPDATES = [
         "No more white specks on hands in close-ups.",
         "In the scene editor, Face has a button of its own beside Body: the heads at the top, then mixing, then the eyes, brows, nose, mouth, cheeks and jaw, all on one page. Press somebody's head and Change the face takes you there too.",
         "The first whole heads for a man: Callum, 35, Marcus, 30, Arjun, 40, Mateo, 28, Kenji, 30, and Walter, in his sixties, with a short grey beard. They are in the look editor, under Face.",
-        "Men can have a beard on every whole head: stubble, a short one or a full one, with the Beard slider under Hair and skin or from Body and looks. It has the colour of their hair and goes along when they talk and smile. Walter keeps his own.",
-        "Necklaces lie round the neck again, and a cross or a locket hangs over the top instead of going under it.",
+        "Men can have a beard on every whole head: stubble, a short one or a full one, with the Beard slider under Hair and skin or from Body and looks. It has the colour of their hair, thins out softly on the cheek, runs into the sideburns, and goes along when they talk and smile. Walter keeps his own.",
+        "Men no longer all look related: noses, jaws, brows, eyes, hair, skin and the build of the face differ from one to the next, and a very thick neck has no edge under the jaw.",
+        "A Brows slider beside the eyes on every whole head: as they were made, or the colour of the hair.",
+        "Necklaces lie on the neck all the way round, and a cross, a locket or a pendant hangs over the top instead of going under it.",
         "The small pictures of hair, clothes, hats and jewellery in the scene editor show the new heads and bodies.",
-        "Twenty-five more for a woman. Astrid, Clara, Daria, Emma, Freya, Hanna, Jade, Nora, Sienna and Vera are white, and so are Rowan, with ginger brows and freckles, and Vivian, in her fifties.",
+        "Twenty-six more for a woman. Astrid, Clara, Daria, Emma, Freya, Hanna, Jade, Nora, Sienna, Tessa and Vera are white, and so are Rowan, with ginger brows and freckles, and Vivian, in her fifties.",
         "Mina, Mali and Naomi are East or South-East Asian, Anika and Leila South Asian, Dalia and Yasmin Middle Eastern, Miriam Jewish, Elena and Camila Latina, and Imani, Nia and Estelle Black. Naomi and Estelle are about 50.",
         "All of them have a shaved head and wear every hairstyle.",
         "Hats can be worn with every whole head now, Hazel and Sophie too: the cap, the beanie, the wide-brimmed hat, the flat cap and the fedora.",
