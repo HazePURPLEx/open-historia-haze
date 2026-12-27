@@ -1,8 +1,11 @@
 /*! Open Historia — the parts the space age is made of © 2026 Nicholas Krol, AGPL-3.0-or-later (see LICENSE). */
 import { COLONIES } from "./colony.js";
 import { fleetPart } from "./fleets.js";
+import { novaPart } from "./nova.js";
 import { salesPart } from "./sales.js";
+import { himPart } from "./him.js";
 import { GREEN } from "./green.js";
+import { GALAXY } from "./galaxy.js";
 import { STAR_GATES } from "./starMap.js";
 import { countriesPart } from "./programmes.js";
 import { treePart } from "./tree.js";
@@ -26,8 +29,8 @@ import { treePart } from "./tree.js";
 // (A function and not a list: the parts' files ask for one another, and must all have been read first. The tree
 // stands before the fleets, and so do the gates: an engine found on a day, or a gate that opens, is theirs that same day. And the ships before the colonies:
 // the people they bring that day are on the ground when their colony is looked at. The worlds come last: how fast they
-// turn green goes by what stands on them that day.)
-const PARTS_OF = () => [treePart, STAR_GATES, fleetPart, salesPart, COLONIES, GREEN, countriesPart];
+// turn green goes by what stands on them that day. And the galaxy last of all: a region begins with a colony, or with a technology, of the same day.)
+const PARTS_OF = () => [treePart, STAR_GATES, fleetPart, salesPart, COLONIES, himPart, GREEN, novaPart, countriesPart, GALAXY];
 let stand = null;
 export const partsOf = () => stand || PARTS_OF();
 // For tests only: other parts in their place, until it is called again with nothing.

@@ -8,6 +8,7 @@
 //
 // Nothing found is ever lost, and one put aside keeps what is done. Pure.
 import { diffGameDays, addGameDays } from "../../gameDates.js";
+import { galaxyLearns } from "./galaxy.js";
 import { wondersSeen } from "./starMap.js";
 import { FUNDING, hisPace, normalizeScience } from "../../science.js";
 import { baseOn, handedOver, labsOpening, normalizeSpace } from "../atWork.js";
@@ -48,7 +49,7 @@ const LABS_MOST = 10;
 // How many times plain pace each line goes at on a day, funding apart.
 const pacesOn = (world, player, date = "") => {
   const his = hisPace(date && world?.hisSpace ? { ...world, hisSpace: { ...world.hisSpace, on: date } } : world, player, { finds: foundBy(world, date).size })
-    * (knows(world, "Thinking Star", date) ? 3 : 1) * (knows(world, "Far Laboratories", date) ? 1 + 0.1 * Math.min(LABS_MOST, labsAway(world, date)) : 1) * (1 + 0.1 * wondersSeen(world, date)), ring = knows(world, "Particle Ring", date) ? 1.25 : 1;
+    * (knows(world, "Thinking Star", date) ? 3 : 1) * (knows(world, "Far Laboratories", date) ? 1 + 0.1 * Math.min(LABS_MOST, labsAway(world, date)) : 1) * (1 + 0.1 * wondersSeen(world, date)) * galaxyLearns(world, date), ring = knows(world, "Particle Ring", date) ? 1.25 : 1;
   return Object.fromEntries(LINES.map((line) => [line, his * (["Engines", "Industry"].includes(line) ? ring : 1)]));
 };
 export const paceOfLine = (world, player, line, date = "") => pacesOn(world, player, date)[line];

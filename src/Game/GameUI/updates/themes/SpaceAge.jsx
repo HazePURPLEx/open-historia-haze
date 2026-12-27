@@ -6,6 +6,7 @@
 //   colonies  a colony from above, as its own page draws it: press a size and it is that big
 //   green  Mars from space, drawn as its own page draws it: press how far it has got and it turns to that
 //   lands   how far the countries have come, as the Space screen has it: press one and what he gives it takes it a step further
+//   you     a week of his own up there, day by day: press where, and it is that week
 //   fleets  his ships between the Earth and Mars, and how fast they are with each engine: press one and they go at its pace
 //   stars   the forty near stars where they stand (Space/stars/chart.js): press an engine and those he gets to within a year light up
 // With Reduce motion the way is there at once. Flat shapes only: nothing is a gradient, nothing purple.
@@ -196,7 +197,36 @@ const LandsPage = ({ narrow }) => {
   );
 };
 
-const PAGES = { stars: StarsPage, tree: TreePage, fleets: FleetsPage, above: AbovePage, colonies: ColoniesPage, green: GreenPage, lands: LandsPage };
+// (With Warp One he is there the same day: him.test.js holds the week to it.)
+const WHERES = [
+  { name: "The Moon", disc: "#b9b6ad", marks: "#97948b", at: "Shackleton Crater", dinner: "Dinner for two at the edge of the crater", walk: "A walk in a sixth of your weight" },
+  { name: "Mars", disc: "#b5573a", marks: "#93422b", at: "Your colony", dinner: "Dinner for two under the dome", walk: "A walk along the old river" },
+  { name: "Your flagship", disc: "#3f7fb4", marks: "#5f9a5b", at: "Over the Earth", dinner: "Dinner for two with the Earth below", walk: "Once round the world before lunch" },
+];
+const WEEK = [["Mon", () => "Off you go, and there the same day"], ["Tue", (one) => one.dinner], ["Wed", () => "Work, from there"], ["Thu", () => "A call home"], ["Fri", () => "The gym, as every Friday"], ["Sat", (one) => one.walk], ["Sun", () => "Home by the evening"]];
+const YouPage = ({ narrow }) => {
+  const [name, setName] = useState("Mars"), one = WHERES.find((each) => each.name === name);
+  return (
+    <div>
+      <div style={{ alignItems: "center", display: "flex", flexWrap: "wrap", gap: "0.9rem 1.2rem", marginBottom: "1rem" }}>
+        <svg aria-hidden="true" height="64" viewBox="0 0 64 64" width="64"><circle cx="32" cy="32" fill={one.disc} r="30" /><g fill={one.marks}><circle cx="22" cy="22" r="7" /><circle cx="42" cy="36" r="9" /><circle cx="24" cy="45" r="4" /><circle cx="44" cy="17" r="3" /></g></svg>
+        <div aria-label="Where you go" role="group" style={{ display: "flex", flexWrap: "wrap", gap: "0.45rem" }}>
+          {WHERES.map((each) => <button aria-pressed={name === each.name} key={each.name} onClick={() => setName(each.name)} style={{ background: name === each.name ? AGE_GOLD : "transparent", border: `1px solid ${name === each.name ? AGE_GOLD : AGE_LINE}`, borderRadius: "999px", color: name === each.name ? AGE_NIGHT : AGE_PALE, cursor: "pointer", font: "700 0.95rem Figtree, system-ui, sans-serif", minHeight: "2.75rem", padding: "0.3rem 1.15rem" }} type="button">{each.name}</button>)}
+        </div>
+        <b style={{ color: AGE_INK, fontSize: "1.15rem" }}>{one.at}</b>
+      </div>
+      <div style={{ background: AGE_PANEL, borderRadius: "12px", display: "grid", gridTemplateColumns: narrow ? "minmax(0, 1fr)" : "repeat(7, minmax(0, 1fr))", overflow: "hidden" }}>
+        {WEEK.map(([day, what], n) => <section key={day} style={{ alignItems: "baseline", borderLeft: !narrow && n ? `1px solid ${AGE_LINE}` : 0, borderTop: narrow && n ? `1px solid ${AGE_LINE}` : 0, display: narrow ? "flex" : "block", gap: "0.9rem", minHeight: narrow ? 0 : "8.5rem", padding: narrow ? "0.6rem 0.8rem" : "0.8rem 0.75rem" }}>
+          <div style={{ color: AGE_SOFT, fontSize: "0.88rem", fontWeight: 600, minWidth: narrow ? "2.4rem" : 0 }}>{day}</div>
+          <Reveal delay={0} key={name} name="ohUpdFade" style={{ color: AGE_INK, fontSize: "0.98rem", fontWeight: 600, lineHeight: 1.35, marginTop: narrow ? 0 : "0.4rem" }}>{what(one)}</Reveal>
+        </section>)}
+      </div>
+      <p style={{ color: AGE_PALE, fontSize: "0.95rem", lineHeight: 1.45, margin: "1rem 0 0" }}>With Warp One you are there the same day. With today&apos;s ships the Moon takes three days, and Mars some months.</p>
+    </div>
+  );
+};
+
+const PAGES = { you: YouPage, stars: StarsPage, tree: TreePage, fleets: FleetsPage, above: AbovePage, colonies: ColoniesPage, green: GreenPage, lands: LandsPage };
 export default function SpaceAge({ banner, update }) {
   const still = useStill(), narrow = useNarrow(820), Page = PAGES[banner.scene] || TreePage;
   return (

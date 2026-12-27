@@ -129,7 +129,8 @@ const withSpeed = (world, day) => { const was = clockOf(ageOf(world)), now = spe
 export const GALAXY = Object.freeze({
   key: "galaxy",
   nextDay: (age, from) => {
-    const rows = Object.values(age.regions); if (!rows.length) return "";
+    // (A colony whose region hasn't begun, as in a save from before there was a galaxy: that is seen to at once.)
+    const rows = Object.values(age.regions); if (age.colonies.some((one) => one?.since <= from && starOf(one.place) && !age.regions[regionOfStar(starOf(one.place))])) return addGameDays(from, 1); if (!rows.length) return "";
     const { grown, pace, wait, to } = clockOf(age), month = firstAfter(from); if (!pace) return addGameDays(from, 1);
     const inDays = (row, u) => Math.max(1, Math.ceil((u - (grown - (row.at || 0))) / pace)), some = [];
     if (rows.length < REGION_COUNT && age.towards !== "stop") for (const row of rows) if ((row.sent || 0) < to) some.push(inDays(row, wait));
