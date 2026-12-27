@@ -13,14 +13,14 @@ import { putTo } from "../../net/running.js";
 import { normalizeSpace, satellitesOn } from "../atWork.js";
 import { placeName, placeSaid } from "../places.js";
 import { knows, needsFor, priceOf, siteOf, wayOf } from "../program.js";
-import { freePlots, leftIn, roomOf } from "./colony.js";
+import { freePlots, homesFor, leftIn, mostFor, opensMore, roomOf, settlersFor, settlersWithin } from "./colony.js";
 import { GOVERNOR_DIALS, NEXT_DIALS as DIALS } from "./dials.js";
 import { coverAt, flowsAt, fromEarth, heldBy, powerOf, starAt, storeAt } from "./economy.js";
-import { backersAmong } from "./backers.js";
+import { backersAmong, BACKS_AT } from "./backers.js";
 import { districtOf } from "./districts.js";
 import { fleetsOf } from "./fleets.js";
 import { FOR_EARTH } from "./forEarth.js";
-import { governorAt, holderOfPost, overIt, postsOf, quietSince, rankOf, starPost } from "./governed.js";
+import { governorAt, holderOfPost, overIt, postsOf, quietSince, rankOf, ruleAt, starPost } from "./governed.js";
 import { feelsForgotten, postName } from "./governors.js";
 import { portOf } from "./port.js";
 import { galaxySum, REGION_COUNT } from "./galaxy.js";
@@ -87,6 +87,9 @@ const TROUBLES = [
   // No room left, where it could have more.
   ({ world, date, homes }) => homes.filter((one) => leftIn(world, one, date) < roomOf(world, one, date) * 0.05 && !(heldBy(world, one, date)?.size.people - 1 <= one.people) && freePlots(world, one, date).length > 0 && !one.plots.some((plot) => plot.what === "homes" && plot.on > date)).slice(0, 1)
     .map((one) => ({ line: "people", place: one.place, key: `room:${one.id}`, words: `${one.name} is full. Build ${some("homes")}, and it grows again.`, go: { colony: one.id, pick: "homes" } })),
+  // Built full before it is large enough for more ground: nothing goes on by itself then, but where whoever governs it sees to it.
+  ({ world, date, homes }) => homes.filter((one) => !freePlots(world, one, date).length && homesFor(world, one, date) > 0 && leftIn(world, one, date) < roomOf(world, one, date) * 0.05 && !(heldBy(world, one, date)?.size.people - 1 <= one.people) && ruleAt(world, one.place).mode !== "auto").slice(0, 1)
+    .map((one) => ({ line: "people", place: one.place, key: `full:${one.id}`, words: `${one.name} is full, and so is its ground. Put homes in the place of something else: at ${count(opensMore(world, one, date).people)} people more ground opens.`, go: { colony: one.id } })),
   // A governor who has had enough.
   ({ world, date }) => postsOf(world).filter((one) => one.run && one.run !== "robots" && (one.loyal < GOVERNOR_DIALS.unhappy || feelsForgotten(world, one.key, date))).sort((a, b) => a.loyal - b.loyal).slice(0, 1).map(({ key, ...row }) => ({ line: "people", place: rankOf(key) === "world" ? key : "", key: `governor:${key}`, words: feelsForgotten(world, key, date) ? `${holderOfPost(world, key).name}, who governs ${postName(world, key)}, has heard nothing from you for ${Math.floor(diffGameDays(quietSince(row), date) / 365.25)} years. Go and see them, or send a present.` : `${holderOfPost(world, key).name}, who governs ${postName(world, key)}, is unhappy there. ${rankOf(key) === "sector" ? "Send a present" : "Promote them"}, or choose somebody else.`, go: rankOf(key) === "world" ? { place: key } : rankOf(key) === "star" ? { star: key.slice(2) } : { level: 4, region: Number(key.slice(1)) } })),
   // What a world being made green waits for.
@@ -103,23 +106,27 @@ const settled = (place) => ({ world, date }) => anywhere(world, date).includes(p
 const lacking = (world, homes) => homes.find((one) => !governorAt(world, one.place) && !(ageOf(world).choices?.open || []).some(({ kind, about }) => kind === "runner" && about === one.place));
 // The world he is on himself, or on his way to; "" on the Earth.
 const placeOfHis = (world, date) => { const him = himOn(world, date); return him && him.state !== "coming" ? worldOf(world, him.at, date) : ""; };
+// The first colony with homes standing empty and too few people to grow, unless its governor can send for them.
+const thin = (world, homes, date, holds) => homes.find((one) => settlersFor(world, one, date) && !settlersWithin(world, one, mostFor(ruleAt(world, one.place), holds), date));
 const price = (holds, asks) => (holds < asks ? `It costs ${money(asks)}, and you have ${money(holds)}.` : `It costs ${money(asks)}.`);
 const people = (place) => ({ world }) => ["Life Support", ...(place === "moon" ? [] : ["Living off the Land"])].filter((name) => needsFor(world, place, { people: true, stay: true }).includes(name));
 export const STEPS = Object.freeze([
   { key: "satellite", line: "ships", place: "orbit", done: ({ world, date }) => Object.values(satellitesOn(world, date)).some(Boolean) || anywhere(world, date).length > 0, words: ({ world, date, holds }) => `Put a satellite up${wayOf(world, date) === "ride" ? " on somebody else's rocket" : ""}: it earns or helps from its first day, and halves the days of every break-in on the Net. ${price(holds, priceOf.satellites(world, 1, date))}`, go: { place: "orbit" } },
   { key: "rockets", line: "ships", place: "orbit", takes: () => ["Rocketry"], why: "Your own rockets take people and heavy things up." },
   { key: "site", line: "ships", place: "orbit", done: ({ world }) => Boolean(siteOf(world)), words: () => "Choose where your rockets leave from.", go: { place: "orbit" } },
-  { key: "designs", line: "building", place: "orbit", done: ({ world, date }) => !Object.values(satellitesOn(world, date)).some(Boolean) || putTo(world, "military", "siphon").length > 0, words: (all) => FOR_EARTH.net(all).words, go: (all) => FOR_EARTH.net(all).go },
   { key: "reuse", line: "ships", place: "orbit", takes: () => ["Reusable Rockets"], why: "Every launch costs a quarter of what it does now." },
   { key: "moon", line: "building", place: "moon", takes: people("moon"), why: "People can live on the Moon then.", done: ({ world, date }) => settled("moon")({ world, date }) || coloniesOf(world, date).length > 0, words: ({ world, date, holds }) => `Build a base on the Moon: it is three days away, and rich in metal. ${price(holds, priceOf.base(world, "moon", 6, date))}`, go: { place: "moon" } },
   { key: "colony", line: "people", place: "moon", takes: () => ["Domes"], why: "A base can be a colony then, and grow into a town.", done: ({ world, date }) => coloniesOf(world, date).length > 0, words: () => "Build a district at a base of yours, and it is a colony.", go: ({ world, date }) => { const base = normalizeSpace(world.hisSpace).bases.find((one) => one.place !== "orbit" && !one.closed && one.since <= date); return base ? { colony: base.id } : { place: "moon" }; } },
+  // (Where whoever governs there sends for them by themselves, there is nothing for him to do.)
+  { key: "people", line: "people", place: "", done: ({ world, homes, date, holds }) => !thin(world, homes, date, holds), words: ({ world, homes, date, holds }) => { const one = thin(world, homes, date, holds), many = settlersFor(world, one, date); return `${one.name} has homes for ${count(leftIn(world, one, date))} more people, and too few live there for it to grow by itself. Send ${count(many)} from the Earth. ${price(holds, priceOf.people(world, one.place, many, date))}`; }, go: ({ world, homes, date, holds }) => ({ colony: thin(world, homes, date, holds).id, pick: "people" }) },
   { key: "vault", line: "energy", place: "moon", done: ({ world, date }) => !vaultKeyOf(world) || Boolean(vaultOf(world).opened) || placeOfHis(world, date) === vaultOf(world).place, words: ({ world }) => `You have the ${vaultOf(world).key}. Go to ${placeSaid(vaultOf(world).place)} yourself, and the Vault opens.${fleetsOf(world).length ? "" : " You need a ship of your own for it."}`, go: ({ world }) => ({ place: vaultOf(world).place }) },
   { key: "governor", line: "people", place: "", done: ({ world, homes }) => !lacking(world, homes), words: ({ world, homes }) => `Choose who governs ${placeSaid(lacking(world, homes).place)}: they can build it for you, as much or as little as you like.`, go: ({ world, homes }) => ({ place: lacking(world, homes).place }) },
-  // (Who would back him and hasn't been asked; with nobody who would and nobody who does, the one he is nearest to.)
-  { key: "backer", line: "people", place: "", done: ({ homes, near }) => !homes.length || (near().some((one) => one.back) && !near().some((one) => one.may && !one.back)), words: (all) => FOR_EARTH.political(all).words, go: ({ near }) => ({ page: "countries", pick: near().find((each) => !each.back)?.country || "" }) },
+  // (Who would back him and hasn't been asked; with nobody who would and nobody who does, the one he is nearest to, once he is half way there. The Earth's political map says it from the first day.)
+  { key: "backer", line: "people", place: "", done: ({ homes, near }) => !homes.length || !near().some((one) => one.may && !one.back) && (near().some((one) => one.back) || !near().some((one) => one.say >= BACKS_AT / 2)), words: (all) => FOR_EARTH.political(all).words, go: ({ near }) => ({ page: "countries", pick: near().find((each) => !each.back)?.country || "" }) },
   { key: "mars", line: "people", place: "mars", takes: people("mars"), why: "People can live on Mars then.", done: settled("mars"), words: ({ world, date, holds }) => `Build a base on Mars: the best soil there is, and it can be made green. ${price(holds, priceOf.base(world, "mars", 6, date))}`, go: { place: "mars" } },
   { key: "ships", line: "ships", place: "orbit", takes: () => ["Orbital Dock"], why: "You can build ships of your own then, and trade between the worlds.", done: ({ world }) => fleetsOf(world).length > 0 || ageOf(world).yards.length > 0, words: () => "Build a Freighter, and give it a trade to run.", go: { page: "fleets" } },
   { key: "port", line: "ships", place: "orbit", done: ({ world }) => Boolean(portOf(world)), words: (all) => FOR_EARTH.atlas(all).words, go: (all) => FOR_EARTH.atlas(all).go },
+  { key: "designs", line: "building", place: "orbit", done: ({ world, date }) => !Object.values(satellitesOn(world, date)).some(Boolean) || putTo(world, "military", "siphon").length > 0, words: (all) => FOR_EARTH.net(all).words, go: (all) => FOR_EARTH.net(all).go },
   { key: "fuel", line: "ships", place: "jupiter", takes: () => ["Fusion Engine"], why: "Fuel and power both do half as much again, and every world is weeks away.", go: { place: "jupiter" } },
   { key: "green", line: "people", place: "mars", takes: ({ world }) => [...BAR_TECHS, worldTech("mars")].filter((name) => name && !knows(world, name)), why: "Mars can turn green then: twice the food and the room, for good.", done: ({ world, date }) => stageOfWorld(barsOf(world, "mars", date)).key !== "dead" || fleetsOf(world).some((one) => one.order?.do === "green"), words: () => "Make Mars green: build Air works there, and send Builders.", go: { place: "mars" } },
   { key: "star", line: "energy", place: "", takes: ({ world, date }) => [engineNeeds(world, date), "Ark Ships"].filter(Boolean), why: "Your people can settle another star then.", done: ({ world, date }) => coloniesOf(world, date).some((one) => starOf(one.place)), words: () => "Send an Ark to a world of another star. Choose a star by what it is rich in.", go: { level: 3 } },
@@ -132,7 +139,7 @@ export const STEPS = Object.freeze([
 // What he does about a find: research it, wait for it, or why it stands still. `goes`: whether something is under way for it.
 const findRow = ({ world, player, date }, step, tech) => {
   const way = wayTo(world, tech), all = new Map(ageTechs(world).map((one) => [one.name, one])), going = way.map(({ name }) => all.get(name)).find((one) => one?.status === "going"), next = going || way.map(({ name }) => all.get(name)).find((one) => one && ["open", "rests", "next"].includes(one.status)) || all.get(tech), still = standsStill(world, player);
-  const name = next.name === tech ? next.name : `${next.name}, on the way to ${tech}`, { funding } = treeOf(world), days = going && !going.science ? daysLeft(world, player, going.name, date) : null;
+  const name = next.name === tech ? next.name : `${next.name}, on the way to ${tech},`, { funding } = treeOf(world), days = going && !going.science ? daysLeft(world, player, going.name, date) : null;
   const how = going && still && !going.science ? `${name} stands still: a day of research costs ${money(still.day)}, and you have ${money(still.has)}.` : going && funding === "paused" && !going.science ? `${name} waits: you have stopped the money for research.` : going ? `${name} is under way${days ? `, with ${span(days)} to go` : ""}.` : `Research ${name}. It costs ${money(costOf(world, next.name))} a month.`;
   return { line: step.line, place: step.place, key: `${step.key}:${next.name}`, words: `${how} ${step.why}`, go: { page: "research", pick: next.name } };
 };
