@@ -59,8 +59,9 @@ const NOTES_MOST = 40;
 // and clashes are what time skips worked out, kept out of the snapshot (a save stays small) and left as they are by an
 // undo.
 const schedulePlan = (raw) => {
-  const { entries, away, settings, plans } = normalizeSchedule(raw);
-  return { entries, away, settings, plans };
+  // (`there`: his days in space. Said by the space record's own line, and put back with it.)
+  const { entries, away, there, settings, plans } = normalizeSchedule(raw);
+  return { entries, away, ...(there ? { there } : {}), settings, plans };
 };
 const NORMALIZE = {
   laws: normalizeLaws,
@@ -159,7 +160,7 @@ const RESTORE = {
   laws: (_now, was) => normalizeLaws(was), net: (_now, was) => netBack(was),
   domesticEligibility: (_now, was) => was?.length ? was : undefined,
   domesticPolitics: (_now, was) => was?.campaignId ? was : undefined,
-  phone: restorePhone, sceneNights: (_now, was) => normalizeNights(was), sceneKeeps: (_now, was) => (Object.keys(was || {}).length ? was : undefined), schedule: (now, was) => normalizeSchedule({ ...normalizeSchedule(now), ...schedulePlan(was) }) };
+  phone: restorePhone, sceneNights: (_now, was) => normalizeNights(was), sceneKeeps: (_now, was) => (Object.keys(was || {}).length ? was : undefined), schedule: (now, was) => normalizeSchedule({ ...normalizeSchedule(now), there: undefined, ...schedulePlan(was) }) };
 
 // A section as an entry keeps it: only its parts the change moved ({ __parts: { log, lovers } }), not the whole record a
 // dozen times over, which was a sixth of a save and of every rollback point with it (HazePURPLEx's save, 2026-12-17). An

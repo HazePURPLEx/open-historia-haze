@@ -60,7 +60,7 @@ export function WorldView({ place = "mars", bars, towns = [], sea = "", mirrors 
     const size = () => { const { width, height } = box.current.getBoundingClientRect(), dpr = Math.min(2, window.devicePixelRatio || 1), fine = globe ? Math.min(Math.min(width, height) < 560 ? 2 : dpr, SCALES[scale]) : 1; for (const [one, k] of [[canvas, fine], [own, dpr]]) { const w = Math.max(1, Math.round(width * k)), h = Math.max(1, Math.round(height * k)); if (one.width !== w || one.height !== h) { one.width = w; one.height = h; } } changed = true; ask(); };
     const draw = () => {
       const now = latest.current, W = canvas.width, H = canvas.height, R = Math.min(W, H) * 0.4 * look.near, what = worldLook(place, now.bars);
-      if (globe) globe.draw({ ...what, R, x: W / 2, y: H / 2, lon: look.lon, tilt: look.tilt, drift: t * 0.0012, towns: now.towns.map((one) => townOf(one, one.people)) });
+      if (globe) globe.draw({ ...what, R, x: W / 2, y: H / 2, lon: look.lon, tilt: look.tilt, drift: t * 0.0012, towns: now.towns.filter((one) => one.people !== 0).map((one) => townOf(one, one.people)) });
       else {
         const key = JSON.stringify(now.bars); if (skin?.key !== key) skin = { key, it: worldSkin(maps, place, now.bars) };
         const r = Math.min(R, 420), made = ballOf(skin.it, r, { sun: [-0.62, 0.34, 0.71], spin: look.lon / (Math.PI * 2), air: rimOf(now.bars) }), g2 = canvas.getContext("2d"), part = document.createElement("canvas"); part.width = made.size; part.height = made.size; part.getContext("2d").putImageData(new ImageData(made.data, made.size, made.size), 0, 0);

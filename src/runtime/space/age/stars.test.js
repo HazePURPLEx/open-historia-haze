@@ -54,7 +54,7 @@ test("a world round another star is a place like any other", () => {
 });
 
 test("nobody meets the map before he has found it, and ships reach a star with the engine for it", () => {
-  assert.equal(mapNeeds(world(), DAY), "Star Map"); assert.equal(mapNeeds(world(["Star Map"]), DAY), ""); assert.equal(mapNeeds(world(["Torch Engine"]), DAY), "");
+  assert.equal(mapNeeds(world(), DAY), "Star Map"); assert.equal(mapNeeds(world(["Star Map"]), DAY), ""); assert.equal(mapNeeds(world(["Torch Engine"]), DAY), "Star Map"); assert.equal(mapNeeds(world(["Antimatter Engine"]), DAY), "");
   const years = (found, place = "p:proxima-centauri:2") => { const road = roadOn(world(found), "earth", place, DAY); return road && diffGameDays(DAY, road.arrives) / 365.25; };
   assert.equal(years([]), null); assert.ok(Math.abs(years(["Torch Engine"]) - 42.5) < 2); assert.ok(Math.abs(years(["Torch Engine", "Antimatter Engine"]) - 9.4) < 0.6); assert.ok(Math.abs(years(["Warp One"]) - 0.425) < 0.03);
   assert.equal(withOrder(world(["Warp One"], [fleet({ scout: 1 })]), HIM, "fleet-1", { do: "go", to: "p:nowhere:1" }, when).problem, "Choose where.");

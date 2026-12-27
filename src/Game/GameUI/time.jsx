@@ -1,5 +1,6 @@
 /*! Open Historia — portions (defensive date rendering) © 2026 Nicholas Krol, AGPL-3.0-or-later (see LICENSE). */
 import React, { useCallback, useEffect, useMemo, useRef, useState } from "react";
+import { HeIsAway } from "../Space/HeIsAway.jsx";
 import { EARTH_RETURN_MS, getMapBody, setMapBody } from "../../runtime/mapBody.js";
 import { flyFlat, onTheMap } from "../PoliticalMap/store.js";
 import { createEventFlagLookup, eventMatchesSearch, eventReaderMode } from "./eventsWorkspace.js";
@@ -1700,6 +1701,7 @@ const TimelineSkipPanel = ({
             <div style={{ fontWeight: 700 }}>You have a plan first</div>
             <div data-no-translate>{meeting.what}{meeting.what.toLowerCase().includes(meeting.with.toLowerCase()) ? "" : ` (${meeting.with})`}<br />{formatGameDateReadable(meeting.date) || meeting.date}{meeting.time ? `, ${timeLabel(meeting.time)}` : ""}</div>
             <div>Skipping past it lets the AI play it for you.</div>
+            <HeIsAway date={currentDate} on={meeting.date} who={meeting.with} button={{ className: "oh-tap-row", style: { background: "transparent", border: "1px solid rgba(255,255,255,0.2)", borderRadius: "8px", color: "white", cursor: "pointer", padding: "0.35rem", width: "100%" } }} />
             <button type="button" className="oh-tap-row" onClick={() => { setAsked(null); if (meeting.days > 0) onJump(meeting.days); }} style={{ background: "var(--oh-ui-active, rgba(37,99,235,0.2))", border: "1px solid var(--oh-ui-accent, rgba(96,165,250,0.45))", borderRadius: "8px", color: "white", cursor: "pointer", fontWeight: 700, padding: "0.35rem" }}>{meeting.days > 0 ? "Stop on that day" : "Stay and play it"}</button>
             <button type="button" className="oh-tap-row" onClick={() => { setAsked(null); asking.run(); }} style={{ background: "transparent", border: "1px solid rgba(255,255,255,0.2)", borderRadius: "8px", color: "white", cursor: "pointer", padding: "0.35rem" }}>Skip past it</button>
             {/* Played already in the chat, and the Advisor never marked it: done, and the skip goes on (schedule.js withPlanDone). */}

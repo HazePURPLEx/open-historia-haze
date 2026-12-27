@@ -6,6 +6,8 @@ import { formatGameDateReadable } from "../../../runtime/gameDates.js";
 import { reduceMotionEnabled } from "../../../runtime/mapSettings.js";
 import { useRuntimeState } from "../../../runtime/useRuntimeState.js";
 import { useBackToClose } from "../../../runtime/backToClose.js";
+import { mapNeeds } from "../../../runtime/space/age/starMap.js";
+import { openSpace } from "../openSpace.js";
 import { spaceTrial } from "../trial.js";
 import { GREAT_PLACES, REGION_COUNT, REGION_STARS, REGION_WORLDS } from "./shape.js";
 import { createGalaxyView } from "./view.js";
@@ -30,13 +32,15 @@ const usePace = () => {
 
 export default function Galaxy({ drawer = 0, events = false }) {
   const canvas = useRef(null), marks = useRef(null), view = useRef(null), [open, setOpen] = useState(null), [over, setOver] = useState(null), [none, setNone] = useState(false), [said, pace] = usePace();
-  const date = useRuntimeState("game", dateOf) || "";
+  const date = useRuntimeState("game", dateOf) || "", world = useRuntimeState("world", (value) => value), needs = mapNeeds(world, date), near = useRef(null);
+  // (The near stars are one map, the Space screen's: from here it opens as he goes closer to the Sun than this one does.)
+  useEffect(() => { near.current = () => { if (!needs) openSpace({ place: "stars" }); }; });
   useEffect(() => {
     const labels = [...marks.current.children], root = document.documentElement;
     // The names stay on their places as it moves: put there by hand, once a picture, and not by React.
     const look = ({ screenOf, width, height }) => GREAT_PLACES.forEach((one, n) => { const { x, y, on } = screenOf(one.x, one.y), seen = on && x > -160 && y > -40 && x < width + 40 && y < height + 40; labels[n].style.visibility = seen ? "visible" : "hidden"; if (seen) labels[n].style.transform = `translate(${x.toFixed(1)}px, ${y.toFixed(1)}px)`; });
     let own = null;
-    try { own = createGalaxyView(canvas.current, { onLook: look, onHover: setOver, onPick: setOpen, onPace: pace, still: reduceMotionEnabled }); } catch (error) { console.warn("[galaxy]", error); setNone(true); return undefined; }
+    try { own = createGalaxyView(canvas.current, { onLook: look, onHover: setOver, onPick: setOpen, onPace: pace, onSun: () => near.current?.(), still: reduceMotionEnabled }); } catch (error) { console.warn("[galaxy]", error); setNone(true); return undefined; }
     view.current = own; root.classList.add("oh-flat-map"); if (left) own.goTo(left);
     return () => { left = own.where(); own.dispose(); view.current = null; root.classList.remove("oh-flat-map"); };
   }, [pace]);
@@ -80,6 +84,7 @@ export default function Galaxy({ drawer = 0, events = false }) {
         <div><dt>Worlds worth living on</dt><dd>{`About ${million(REGION_WORLDS)}`}</dd></div>
       </dl>
       <button type="button" className="oh-flat-more" onClick={() => view.current?.toRegion(open)}>Look closer</button>
+      {open.fromSun < 1 && (needs ? <p>{needs} opens the map of the stars near the Sun.</p> : <button type="button" className="oh-flat-more" onClick={() => openSpace({ place: "stars" })}>The near stars</button>)}
     </aside>}
   </div>;
 }
