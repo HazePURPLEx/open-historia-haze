@@ -36,7 +36,7 @@ test("the channels are the ones the desktop app can be stamped with", () => {
   const { readChannel } = require("../electron/channel.cjs");
   assert.equal(readChannel(path.join(here, "no-such-folder"), {}), "stable");
   assert.ok(APP_CHANNELS.includes(readChannel(here, { OH_CHANNEL: "beta" })));
-  assert.deepEqual([...APP_CHANNELS].sort(), ["beta", "multiplayer", "stable"]);
+  assert.deepEqual([...APP_CHANNELS].sort(), ["beta", "multiplayer", "stable", "test"]);
   // And the desktop app tells its server, which is this same process.
   assert.ok(read("../electron/main.cjs").includes("process.env.OH_CHANNEL = CHANNEL;"));
 });
