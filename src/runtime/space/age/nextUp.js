@@ -23,6 +23,7 @@ import { governorAt, holderOfPost, overIt, postsOf, rankOf, starPost } from "./g
 import { postName } from "./governors.js";
 import { galaxySum, REGION_COUNT } from "./galaxy.js";
 import { BAR_TECHS, barsOf, canGreen, stageOfWorld, takesOf, worldTech } from "./green.js";
+import { himOn } from "./him.js";
 import { LINES, richOf } from "./lines.js";
 import { goodSaid, piratesOn, starSaid } from "./pirates.js";
 import { theCountry } from "./programmes.js";
@@ -34,6 +35,7 @@ import { factionsOf, leftWith } from "./theirs.js";
 import { starNamed, starOf } from "./stars.js";
 import { engineNeeds } from "./starMap.js";
 import { vaultKeyOf, vaultOf } from "./vault.js";
+import { worldOf } from "./whereHe.js";
 import { ageTechs, costOf, daysLeft, standsStill, treeOf, wayTo } from "./tree.js";
 
 const count = (value) => Math.round(value).toLocaleString("en-GB");
@@ -98,6 +100,8 @@ const ripe = (world, date, homes) => !holderOfPost(world, starPost("sun")) && ne
 const settled = (place) => ({ world, date }) => anywhere(world, date).includes(place) || normalizeSpace(world?.hisSpace).bases.some((one) => one.place === place && !one.closed);
 // The first of his worlds nobody governs, but for one he is being asked about already.
 const lacking = (world, homes) => homes.find((one) => !governorAt(world, one.place) && !(ageOf(world).choices?.open || []).some(({ kind, about }) => kind === "runner" && about === one.place));
+// The world he is on himself, or on his way to; "" on the Earth.
+const placeOfHis = (world, date) => { const him = himOn(world, date); return him && him.state !== "coming" ? worldOf(world, him.at, date) : ""; };
 const price = (holds, asks) => (holds < asks ? `It costs ${money(asks)}, and you have ${money(holds)}.` : `It costs ${money(asks)}.`);
 const people = (place) => ({ world }) => ["Life Support", ...(place === "moon" ? [] : ["Living off the Land"])].filter((name) => needsFor(world, place, { people: true, stay: true }).includes(name));
 export const STEPS = Object.freeze([
@@ -107,10 +111,10 @@ export const STEPS = Object.freeze([
   { key: "reuse", line: "ships", place: "orbit", takes: () => ["Reusable Rockets"], why: "Every launch costs a quarter of what it does now." },
   { key: "moon", line: "building", place: "moon", takes: people("moon"), why: "People can live on the Moon then.", done: ({ world, date }) => settled("moon")({ world, date }) || coloniesOf(world, date).length > 0, words: ({ world, date, holds }) => `Build a base on the Moon: it is three days away, and rich in metal. ${price(holds, priceOf.base(world, "moon", 6, date))}`, go: { place: "moon" } },
   { key: "colony", line: "people", place: "moon", takes: () => ["Domes"], why: "A base can be a colony then, and grow into a town.", done: ({ world, date }) => coloniesOf(world, date).length > 0, words: () => "Build a district at a base of yours, and it is a colony.", go: ({ world, date }) => { const base = normalizeSpace(world.hisSpace).bases.find((one) => one.place !== "orbit" && !one.closed && one.since <= date); return base ? { colony: base.id } : { place: "moon" }; } },
+  { key: "vault", line: "energy", place: "moon", done: ({ world, date }) => !vaultKeyOf(world) || Boolean(vaultOf(world).opened) || placeOfHis(world, date) === vaultOf(world).place, words: ({ world }) => `You have the ${vaultOf(world).key}. Go to ${placeSaid(vaultOf(world).place)} yourself, and the Vault opens.${fleetsOf(world).length ? "" : " You need a ship of your own for it."}`, go: ({ world }) => ({ place: vaultOf(world).place }) },
   { key: "governor", line: "people", place: "", done: ({ world, homes }) => !lacking(world, homes), words: ({ world, homes }) => `Choose who governs ${placeSaid(lacking(world, homes).place)}: they can build it for you, as much or as little as you like.`, go: ({ world, homes }) => ({ place: lacking(world, homes).place }) },
   // (Who would back him and hasn't been asked; with nobody who would and nobody who does, the one he is nearest to.)
   { key: "backer", line: "people", place: "", done: ({ homes, near }) => !homes.length || (near().some((one) => one.back) && !near().some((one) => one.may && !one.back)), words: ({ near }) => { const one = near().find((each) => !each.back); return one?.may ? `${theCountry(one.country)} would back you if you ask: its people settle your colonies, or its factories make what you build cheaper.` : `Countries send you people or factories once your grip there is ${BACKS_AT}.${one ? ` You are nearest to it in ${withThe(one.country)}, with ${one.say}.` : ""}`; }, go: ({ near }) => ({ page: "countries", pick: near().find((each) => !each.back)?.country || "" }) },
-  { key: "vault", line: "energy", place: "moon", done: ({ world }) => !vaultKeyOf(world) || Boolean(vaultOf(world).opened), words: ({ world }) => `You have the ${vaultOf(world).key}. Go to ${placeSaid(vaultOf(world).place)} yourself, and the Vault opens.${fleetsOf(world).length ? "" : " You need a ship of your own for it."}`, go: ({ world }) => ({ place: vaultOf(world).place }) },
   { key: "mars", line: "people", place: "mars", takes: people("mars"), why: "People can live on Mars then.", done: settled("mars"), words: ({ world, date, holds }) => `Build a base on Mars: the best soil there is, and it can be made green. ${price(holds, priceOf.base(world, "mars", 6, date))}`, go: { place: "mars" } },
   { key: "ships", line: "ships", place: "orbit", takes: () => ["Orbital Dock"], why: "You can build ships of your own then, and trade between the worlds.", done: ({ world }) => fleetsOf(world).length > 0 || ageOf(world).yards.length > 0, words: () => "Build a Freighter, and give it a trade to run.", go: { page: "fleets" } },
   { key: "fuel", line: "ships", place: "jupiter", takes: () => ["Fusion Engine"], why: "Fuel and power both do half as much again, and every world is weeks away.", go: { place: "jupiter" } },
