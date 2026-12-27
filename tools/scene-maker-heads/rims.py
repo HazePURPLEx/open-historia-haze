@@ -1,4 +1,5 @@
 """Where make-up goes on one of his heads: the edges of its eyes and of its lips, found on its own picture. python3 rims.py key …  (head.py does it by itself for a new one.) From the finished head alone; nothing of the head is changed.
+It writes that file anew, without the eyes that look aside: run sight.py on the head after it.
 Written beside it, <key>.rims.bin (under a kilobyte): `rims`, 3 rows of 48 places, four numbers each (0 to 255), read by people/heads.js:
   the eye at +x and the one at -x, from the nose outwards (.36 to 1.68): how high the upper edge of the opening is, and the lower one (-.35 to .45), and where the opening begins and ends;
   the lips, from her right to her left (-1.25 to 1.25): their upper edge, their lower one, the line where they meet (-.7 to .7, from `lips`), and 255 where there are lips at all.
