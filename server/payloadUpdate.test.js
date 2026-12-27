@@ -18,7 +18,7 @@ const require = createRequire(import.meta.url);
 const { chunkAssetName, headOf, planPayload, sha256 } = require("../electron/payloadChunks.cjs");
 const boot = require("../electron/payloadBoot.cjs");
 const { createPayloadUpdater, indexFromManifest, indexLocal, listFiles } = require("../electron/payloadUpdate.cjs");
-const { createLayeredUpdater } = require("../electron/layeredUpdate.cjs");
+const { createLayeredUpdater, isNewerVersion } = require("../electron/layeredUpdate.cjs");
 
 const noise = (bytes, seed = 1) => {
   const data = Buffer.alloc(bytes);
@@ -411,14 +411,37 @@ test("an update that can be made of chunks is, and the installer is never asked"
   assert.equal(relaunched, 1, "restarting is all there is to installing it");
 });
 
-test("nothing newer in chunks is nothing newer: the installer's feed is not asked", async () => {
-  const installer = fakeInstaller();
+test("nothing newer in chunks, and the installer's feed names the version that is running: up to date", async () => {
+  const installer = fakeInstaller({ version: "0.0.200" });
   const updater = createLayeredUpdater({ installer, payload: fakePayload({ state: "none", build: "200" }), runningVersion: "0.0.200", relaunch: () => {} });
   const events = heard(updater);
   assert.equal((await updater.checkForUpdates()).isUpdateAvailable, false);
   assert.deepEqual(events, ["checking-for-update", "update-not-available"]);
-  assert.deepEqual(installer.calls, []);
+  assert.deepEqual(installer.calls, ["check"]);
   await assert.rejects(updater.downloadUpdate(), /No update has been found/);
+});
+
+// Version 0.0.13 of the test app (2026-12-27): its chunks did not fit on their
+// release, so the head there still named 0.0.12, and every installed app said it
+// was up to date while its banner said it was not.
+test("a version published without its chunks is found through the installer's feed", async () => {
+  const installer = fakeInstaller({ version: "0.0.13" });
+  const updater = createLayeredUpdater({ installer, payload: fakePayload({ state: "none", build: "12" }), runningVersion: "0.0.12", relaunch: () => assert.fail("not a restart") });
+  const result = await updater.checkForUpdates();
+  assert.equal(result.isUpdateAvailable, true);
+  assert.equal(result.updateInfo.version, "0.0.13");
+  await updater.downloadUpdate();
+  updater.quitAndInstall(true, true);
+  assert.deepEqual(installer.calls, ["check", "download", "install:true,true"]);
+});
+
+test("a stale installer feed never takes the app back a version", async () => {
+  // Installed 0.0.9, running 0.0.13 out of chunks, and GitHub still hands out 0.0.12's feed.
+  const updater = createLayeredUpdater({ installer: fakeInstaller({ version: "0.0.12" }), payload: fakePayload({ state: "none", build: "13" }), runningVersion: "0.0.13", relaunch: () => {} });
+  assert.equal((await updater.checkForUpdates()).isUpdateAvailable, false);
+  assert.equal(isNewerVersion("0.0.10", "0.0.9"), true, "compared as numbers, not as text");
+  assert.equal(isNewerVersion("0.0.9", "0.0.10"), false);
+  assert.equal(isNewerVersion("0.0.9", "0.0.9"), false);
 });
 
 test("a release that needs the installer, or chunks that cannot be looked up, goes to the installer", async () => {

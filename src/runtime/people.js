@@ -29,7 +29,7 @@ import { settleFound } from "./foundPeople.js";
 import { withRobotTexts } from "./robotPeople.js";
 import { foldName, normalizeHousehold, withPartings, withPersonRenamed, withStageRecord } from "./household.js";
 import { CIRCLE_MOST, ROMANTIC_STAGES, normalizeCircle, normalizePerson, saysStage, stageAllowed, stageNamed, stageSince, withStage } from "./circle.js";
-import { ageNow, ageNumber, bornFromAge, isAgeless } from "./ages.js";
+import { ageNow, ageNumber, bornFromAge, isAgeless, saysUnder } from "./ages.js";
 
 // What the shared fields hold at most, on every list (circle.js FIELD_MOST, household.js normalizeContact/Profile).
 export const PEOPLE_FIELD_MOST = Object.freeze({ notes: 800, relationship: 60, met: 240 });
@@ -311,6 +311,8 @@ export const syncPeople = (given, { date = "" } = {}) => {
     const typedIndex = typedAt.get(key);
     const typed = typedIndex === undefined ? null : settleGoal(card, nextPrivately[typedIndex].goal, was);
     if (typed && typed.goal !== (nextPrivately[typedIndex].goal || "")) { nextPrivately[typedIndex] = { ...nextPrivately[typedIndex], goal: typed.goal }; householdChanged = true; }
+    // (Nor do words that say they are under 18 go from a card because another list of theirs says something else now: ages.js childByCard.)
+    if (card.born) for (const field of ["notes", "relationship"]) if (settled[field] !== card[field] && saysUnder(card[field]) && !saysUnder(settled[field])) settled[field] = card[field];
     const cardWants = { ...ofStage, notes: settled.notes, relationship: settled.relationship, met: settled.met, since, lastSeen, ...(where !== card.where ? { where } : {}),
       ...(typed?.wants ? { wants: typed.wants } : {}), ...(loyal === key && !card.wants && !typed?.wants ? { noWants: true } : {}) };
     if (!sameRecord(card, cardWants)) { people[cardIndex] = { ...card, ...cardWants }; cardsChanged = true; }

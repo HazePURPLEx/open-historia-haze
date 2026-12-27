@@ -3741,7 +3741,7 @@ const SettingsMenu = ({
                         tone="blue"
                         onClick={checkForUpdatesNow}
                     />
-                    {reportBugUrl && <QuickAction title="Report a Bug" description="Open the issue/report page" symbol="!" tone="amber" href={reportBugUrl} />}
+                    {reportBugUrl && <QuickAction title="Report a Bug" description="Opens our GitHub with the details filled in" symbol="!" tone="amber" href={reportBugUrl} />}
                     <QuickAction title="Privacy" description="What the game keeps and sends" symbol="§" href={PRIVACY_HREF} />
                 </div>
                 <div style={{ alignItems: isMobile ? "stretch" : "center", display: "flex", flexDirection: isMobile ? "column" : "row", gap: "0.55rem", justifyContent: "space-between" }}>

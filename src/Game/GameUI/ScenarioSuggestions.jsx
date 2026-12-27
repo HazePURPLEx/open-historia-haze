@@ -622,11 +622,11 @@ export const SuggestChangesDialog = ({ scenario, onClose, onUpdate = null }) => 
   return (
     <DialogFrame
       title="Suggest changes"
-      subtitle={origin ? `To “${postTitleOf(origin)}”${origin.author ? ` by ${origin.author}` : ""}, on the community hub` : ""}
+      subtitle={origin ? `To “${postTitleOf(origin)}”${origin.author ? ` by ${origin.author}` : ""}, on the Community page` : ""}
       onClose={onClose}
       footer={footer}
     >
-      {phase === "loading" && <div style={quietTextStyle}>Comparing your copy with the original on the hub…</div>}
+      {phase === "loading" && <div style={quietTextStyle}>Comparing your copy with the original on the Community page…</div>}
       {phase === "error" && (
         <div style={{ background: "rgba(248,113,113,0.12)", border: "1px solid rgba(248,113,113,0.34)", borderRadius: 14, color: "#fecaca", padding: "0.7rem 0.8rem" }}>
           {error}
@@ -638,8 +638,8 @@ export const SuggestChangesDialog = ({ scenario, onClose, onUpdate = null }) => 
       {phase === "outdated" && (
         <div style={{ ...quietTextStyle, color: "#fde68a" }}>
           {canUpdate
-            ? "The file this copy came from is not one the community hub offers any more, so your changes cannot be compared with it. Update the scenario first, then make your changes and suggest them."
-            : "The community hub no longer offers this scenario, so changes to it cannot be suggested."}
+            ? "The file this copy came from is not one the Community page offers any more, so your changes cannot be compared with it. Update the scenario first, then make your changes and suggest them."
+            : "The Community page no longer offers this scenario, so changes to it cannot be suggested."}
         </div>
       )}
       {phase === "ready" && (
@@ -1123,7 +1123,7 @@ export const ScenarioCommunityCard = ({ scenario, busy, onSuggest, onUnlink, onR
       )}
       {published && (
         <div style={{ display: "grid", gap: "0.45rem" }}>
-          <span style={labelStyle}>Your post on the hub</span>
+          <span style={labelStyle}>Your post on the Community page</span>
           {published.postIds.length ? (
             <div style={{ display: "flex", flexWrap: "wrap", gap: "0.45rem" }}>
               {published.postIds.map((postId) => (
@@ -1131,7 +1131,7 @@ export const ScenarioCommunityCard = ({ scenario, busy, onSuggest, onUnlink, onR
               ))}
             </div>
           ) : (
-            <div style={quietTextStyle}>Waiting to find your post on the hub. Once you have posted it, it shows here, with any changes people suggest.</div>
+            <div style={quietTextStyle}>Waiting to find your post on the Community page. Once you have posted it, it shows here, with any changes people suggest.</div>
           )}
           {open.length > 0 ? (
             <div style={{ display: "grid", gap: "0.6rem" }}>
@@ -1189,7 +1189,7 @@ export const ScenarioCommunityCard = ({ scenario, busy, onSuggest, onUnlink, onR
               className="oh-tap-row"
               disabled={busy}
               onClick={onForgetPost}
-              title="Stop looking for suggestions on this post, for good. The post itself stays on the hub, and it cannot be linked to this scenario again."
+              title="Stop looking for suggestions on this post, for good. The post itself stays on the Community page, and it cannot be linked to this scenario again."
               style={tapFit(buttonStyle, touch)}
             >
               Unlink the post
@@ -1203,7 +1203,7 @@ export const ScenarioCommunityCard = ({ scenario, busy, onSuggest, onUnlink, onR
         <div style={{ display: "grid", gap: "0.45rem" }}>
           {!origin && <span style={labelStyle}>Community</span>}
           <div style={{ alignItems: "center", display: "flex", flexWrap: "wrap", gap: "0.45rem" }}>
-            <span style={quietTextStyle}>If you publish this scenario to the hub from the Community tab, the changes people suggest on your post show here.</span>
+            <span style={quietTextStyle}>If you publish this scenario to the Community page, the changes people suggest on your post show here.</span>
             <button type="button" className="oh-tap-row" disabled={busy} onClick={() => fileRef.current?.click()} style={tapFit(buttonStyle, touch)}>Open a suggestion file</button>
           </div>
         </div>

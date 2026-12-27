@@ -113,6 +113,11 @@ const NATIVE_DOWNLOAD_URL = process.platform === "win32"
     ? "https://github.com/HazePURPLEx/open-historia-haze/releases/download/native-experimental/Open-Historia-Native-macOS.dmg"
     : "https://github.com/HazePURPLEx/open-historia-haze/releases/download/native-experimental/Open-Historia-Native-Linux-x86_64.tar.gz";
 
+// Neither is published by this project: there is no desktop-beta and no
+// native-experimental release, so both buttons opened GitHub's "page not found".
+// The update screen offers them again when this says so.
+const OTHER_BUILDS_PUBLISHED = false;
+
 // Everything the app writes lives under Electron's per-user data directory.
 // Program Files is read-only for a normal user and the app bundle is read-only
 // full stop, so nothing may be written next to the code (see server/dataDir.js).
@@ -1223,9 +1228,9 @@ const boot = async () => {
     fs,
     recordFile: path.join(USER_ROOT, "launch-update.json"),
     showWindow: openSetupWindow,
-    // The stable app's update screen also offers the beta (setup.html); the
-    // beta has nothing newer to offer.
-    send: (payload) => sendToSetup("setup:update", { ...payload, betaOffer: !IS_BETA && !IS_TEST }),
+    // The stable app's update screen can also offer the beta and the native app
+    // (setup.html); the beta has nothing newer to offer.
+    send: (payload) => sendToSetup("setup:update", { ...payload, betaOffer: OTHER_BUILDS_PUBLISHED && !IS_BETA && !IS_TEST }),
     waitForLater: waitForUpdateLater,
     canRestart: () => !runsTranslocated(),
     log: logMain,

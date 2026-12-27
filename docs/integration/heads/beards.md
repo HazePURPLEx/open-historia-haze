@@ -6,10 +6,12 @@ Stubble, a short beard and a full one can be seen on every man's whole head, cho
 
 ![Close, from the front](beards-front.webp)
 
+![Eight men as their names make them](beards-by-name.webp)
+
 ![The slider](beard-slider.webp)
 
 - **What it is**: `him.beard.bin`, made for our own head, laid on each head by its measures (`laidOn` in `people/beard.js`: chin, lips, eyes, earlobe). Each tuft is rooted in the nearest corner of that head's skin, so it goes along with the jaw, a smile and the face's sliders. Tufts that would stand by themselves under the jaw go to where hair is. The stubble is painted around the same roots.
-- **Whose it is**: kept with the head, `look.heads[key].beard`, 0 to 1, as eyes and skin are. Nobody has one unless it was chosen. Body and looks sets 0.45, 0.62 or 1; "none" shaves it.
+- **Whose it is**: kept with the head, `look.heads[key].beard`, 0 to 1, as eyes and skin are. Whose it was not chosen for has one by his name: about one man in three from 25 up, mostly stubble, some short, seldom full (`beardFor` in `newcomer.js`). The man a scene begins with has none. Body and looks sets 0.45, 0.62 or 1; "none" shaves it.
 - **Walter keeps his own**: it is part of his picture. No slider for him, nor for a mixed face with his jaw.
 - **Colour**: that of the hair.
 - A new head needs nothing. `beard.test.js` tries every man's head by itself.

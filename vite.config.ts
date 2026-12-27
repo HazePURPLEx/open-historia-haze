@@ -3,6 +3,7 @@ import { defineConfig } from 'vite'
 import react from '@vitejs/plugin-react'
 import fs from 'node:fs'
 import path from 'node:path'
+import { execFileSync } from 'node:child_process'
 import { createRequire } from 'node:module'
 import { reactMapMountGuard, reactMapMountGuardOptimizer } from './scripts/react-map-mount-guard.mjs'
 import { interfaceSizePlugin } from './scripts/interface-size.mjs'
@@ -95,6 +96,20 @@ const emitWebVersion = (isWeb: boolean) => {
     },
   }
 }
+
+// build.json beside the build: the commit it was made from and that commit's day, for a bug report (src/runtime/bugReport.js). A file of its own
+// and not part of the code, so that no piece of the game changes its name, and is fetched again by an update, for a new commit alone.
+const emitBuildFile = () => ({
+  name: 'oh-build-file',
+  apply: 'build' as const,
+  generateBundle(this: { emitFile: (file: { type: 'asset'; fileName: string; source: string }) => void }) {
+    let commit = '', day = ''
+    try {
+      [commit, day] = execFileSync('git', ['log', '-1', '--format=%H %cs'], { cwd: import.meta.dirname, encoding: 'utf8', stdio: ['ignore', 'pipe', 'ignore'] }).trim().split(' ')
+    } catch { /* no git here: a download of the code */ }
+    this.emitFile({ type: 'asset', fileName: 'build.json', source: JSON.stringify({ commit, day }) })
+  },
+})
 
 // Open Historia counts no visits: no Google Analytics and no Umami in any build
 // (removed 2026-12-26). This keeps it so: a build fails if a visit counter is
@@ -189,6 +204,7 @@ export default defineConfig(({ mode }) => ({
     }),
     dropMapBinaries(mode === 'web' || mode === 'android'),
     emitWebVersion(mode === 'web'),
+    emitBuildFile(),
     dropWebAnalytics(),
     dropOnDeviceSpeech(mode === 'android'),
   ],

@@ -10,6 +10,21 @@ def lap_of(V,F_):
     A=sp.coo_matrix((np.concatenate(W),(np.concatenate(I),np.concatenate(J))),shape=(n,n)).tocsr(); area=np.linalg.norm(np.cross(V[F_[:,1]]-V[F_[:,0]],V[F_[:,2]]-V[F_[:,0]]),axis=1)/2; m=np.zeros(n)
     for k in range(3): np.add.at(m,F_[:,k],area/3)
     return sp.diags(np.asarray(A.sum(1)).ravel())-A,np.maximum(m,1e-9)
+def own_legs(V,F_,O,legs,ease=.06):
+    """trousers and shorts: below the crotch each leg of them goes with its own leg. Wide ones lie as near to the other thigh, and the inner side of them hung between the two: it tore across the lap when the knees went apart. The crotch is where the cloth, cut off level, first falls in two. ease: over how much from there down the other leg lets go"""
+    from scipy.sparse.csgraph import connected_components
+    y=V[:,1]; lo=y.min(); side=None; top=0.
+    for c in np.arange(y.max(),lo+.01,-.01):
+        f=F_[(y[F_]<c).all(1)]
+        if not len(f): continue
+        e=np.r_[f[:,:2],f[:,1:]]; k=connected_components(sp.coo_matrix((np.ones(len(e)),(e[:,0],e[:,1])),(len(V),len(V))),directed=False)[1]; on=np.unique(f); ids,at_=np.unique(k[on],return_inverse=True); wide=np.array([np.ptp(V[on[at_==i],0]) for i in range(len(ids))]); mid=np.array([V[on[at_==i],0].mean() for i in range(len(ids))]); big=wide>.10
+        if (big&(mid>.04)).any() and (big&(mid<-.04)).any() and not (big&(np.abs(mid)<=.04)).any(): side=np.zeros(len(V)); side[on]=np.sign(mid)[at_]; top=c; break
+    if side is None: return O
+    k=np.clip((y-(top-ease))/ease,0,1); most=.5*k*k*(3-2*k); O=O.copy()
+    for sg,own,other in((1,0,1),(-1,1,0)):
+        i=side==sg; g=[l[other] for l in legs]; has=O[:,g].sum(1); keep=np.where(i&(has>most),most/np.maximum(has,1e-9),1.)
+        for l in legs: d=O[:,l[other]]*(1-keep); O[:,l[other]]-=d; O[:,l[own]]+=d
+    return O
 def follow(who,V,F_,slot,sleeve=None,split=None,skirt=False,collar=False,loose=.010,even=.022,heeled=False,legs=False,hangs=False):
     """slot as in the file's meta; sleeve: True for points of a sleeve (None: it has none). collar: it stands up the neck and goes with it. split: how low down it is open in front, each side then going with its own leg. hangs: a loose top, whose hem in front goes with the legs under it however far off them it hangs, or it could not lie on them when they sit. Gives (n, bones)"""
     if heeled:   # a shoe with a heel is one stiff thing on the foot; a boot's leg goes with the shin
@@ -65,7 +80,7 @@ def follow(who,V,F_,slot,sleeve=None,split=None,skirt=False,collar=False,loose=.
     if not legs and (skirt or slot in('onepiece','over')): sure=np.where(y<hip+.03,np.maximum(sure,.5),sure)
     if hangs: sure=np.maximum(sure,.6*low_*ahead)
     L,m=lap_of(V,F_); on=np.where(T.max(0)>1e-4)[0]; k=even**2
-    A_=(sp.diags(m*sure/k)+L).tocsc(); X=np.maximum(sla.splu(A_).solve((m*sure/k)[:,None]*T[:,on]),0); O=np.zeros((n,nb)); O[:,on]=X/X.sum(1,keepdims=True); return O
+    A_=(sp.diags(m*sure/k)+L).tocsc(); X=np.maximum(sla.splu(A_).solve((m*sure/k)[:,None]*T[:,on]),0); O=np.zeros((n,nb)); O[:,on]=X/X.sum(1,keepdims=True); return own_legs(V,F_,O,legs) if slot in('bottom','onepiece') else O   # (a skirt never falls in two)
 def four(W):
     """the four strongest, in whole numbers that add up to 255. The fifth is taken off them all, so that a bone comes and goes gently from one thread to the next"""
     i=np.argsort(-W,1)[:,:5]; w=np.take_along_axis(W,i,1); w=np.maximum(w[:,:4]-w[:,4:],0); i=i[:,:4]; w/=np.maximum(w.sum(1,keepdims=True),1e-9); q=np.round(w*255).astype(int); q[:,0]+=255-q.sum(1); i[q==0]=0; return i.astype(np.uint8),q.astype(np.uint8)
