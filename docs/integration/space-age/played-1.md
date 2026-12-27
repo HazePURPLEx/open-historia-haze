@@ -48,6 +48,8 @@ A Rise to Power save from before the space age (no record of space in it) opens 
 
 Small: "Answer" in the overview is grey where other buttons are gold. Finding technologies gives a lot of Intellect (41 in a month), and it falls by 36 in a year in which none is found.
 
+Mended when joined (Claude G): research has a line of its own, "Space research, 28 days"; of several technologies found the furthest up the tree is told first. The rest stands.
+
 ## Not tried
 
 A real AI and what it is told. A station in orbit. Colonies anywhere but the Moon and Mars. The Flagship, his own journeys past a week on the Moon, the stars, the galaxy, Nova Prime. A colony run by a person. Rival launches and technology given to a country. Speed. Other scenarios. A save with satellites in it from before the space age. The full test suite: only the tests near the change were run (188 pass).

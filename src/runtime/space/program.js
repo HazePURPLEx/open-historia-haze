@@ -290,7 +290,9 @@ const settledSpace = (world, player, from, to, { round = 0 } = {}) => {
   if (income) next = withMoneyIn(next, player, { amount: income, text: `Space, ${count(days)} days`, date: to, taxable: true }).world;
   if (finds) next = withMoneyIn(next, player, { amount: finds, text: "What your ships found", date: to, taxable: true }).world;
   if (wallet.spent) next = holdingNow(next, player, holdingOf(next, player) - wallet.spent);
-  if (out) next = withMoneyOut(next, player, { amount: out, text: `Keeping ${age.money.out ? "what you have" : "your people"} in space, ${count(days)} days`, date: to }).world;
+  const research = pennies(wallet.waited / 100), keeping = pennies((wallet.out - wallet.waited) / 100);
+  if (keeping) next = withMoneyOut(next, player, { amount: keeping, text: `Keeping ${age.money.out > research ? "what you have" : "your people"} in space, ${count(days)} days`, date: to }).world;
+  if (research) next = withMoneyOut(next, player, { amount: research, text: `Space research, ${count(days)} days`, date: to }).world;
   // What he had booked, and went up on its day: the last three, for the map to show.
   for (const row of rows.filter((one) => one.what === "launched").slice(-3)) { const space = normalizeSpace(next.hisSpace), one = [...space.craft, ...space.bases].find((each) => each.id === row.id); if (one?.from) next = goingUp(next, { id: one.id, from: one.from, date: one.left, round, player, name: one.name }); }
   return { world: put(next, () => ({}), to), happened: rows, ofAge: age.happened, money: { in: pennies(wallet.in / 100), out }, unpaid: pennies(wallet.short / 100) };

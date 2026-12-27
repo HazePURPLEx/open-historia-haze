@@ -22,10 +22,10 @@ export const intoPurse = (all, rows) => {
 };
 
 // --- What he holds, by the day ---------------------------------------------------------------------------------------------------------------
-// { has, in, out, short, spent }, all in pence: what he holds (null where the game keeps no fortune of his: then all of it is paid), what came in and
-// went out, what he had nothing left to pay with, and what the parts paid for themselves on a day (a district begun).
+// { has, in, out, waited, short, spent }, all in pence: what he holds (null where the game keeps no fortune of his: then all of it is paid), what came in and
+// went out (`waited`: how much of that was for what waits, research), what he had nothing left to pay with, and what the parts paid for themselves on a day (a district begun).
 export const holdingOf = (world, player) => { const has = fortuneOf(world, player); return Number.isFinite(has) && has !== null ? Math.max(0, Math.round(has * 100)) : null; };
-export const walletOf = (world, player) => ({ has: holdingOf(world, player), in: 0, out: 0, short: 0, spent: 0 });
+export const walletOf = (world, player) => ({ has: holdingOf(world, player), in: 0, out: 0, waited: 0, short: 0, spent: 0 });
 // A month's rows as a day needs them: those paid as they come, and what a day of the ones that wait costs, in whole pence.
 export const byTheDay = (rows) => ({ rows: rows.filter((row) => !row.waits), waits: rows.reduce((sum, row) => sum + (row.waits ? Math.round((Math.abs(row.amount) / MONTH) * 100) : 0), 0) });
 // One day of it, `all` being the space age's own purse and `near` what the rest of his space brings and costs that day. Whether what waits was paid.
@@ -33,10 +33,10 @@ export const payDay = (wallet, all, { rows, waits }, near = null) => {
   const was = { in: all.in, out: all.out }; intoPurse(all, rows);
   const gained = all.in - was.in + (near?.in || 0), owed = all.out - was.out + (near?.out || 0);
   wallet.in += gained;
-  if (wallet.has === null) { wallet.out += owed + waits; all.out += waits; return true; }
+  if (wallet.has === null) { wallet.out += owed + waits; wallet.waited += waits; all.out += waits; return true; }
   wallet.has += gained; const paid = Math.min(wallet.has, owed); wallet.has -= paid; wallet.out += paid; wallet.short += owed - paid;
   if (waits > wallet.has) return false;
-  wallet.has -= waits; wallet.out += waits; all.out += waits; return true;
+  wallet.has -= waits; wallet.out += waits; wallet.waited += waits; all.out += waits; return true;
 };
 // The world with his fortune at so many pence, with no line for it in his ledger: that is written once, for the whole of the skip (program.js).
 export const holdingNow = (world, player, pence) => { const now = holdingOf(world, player); return pence === null || now === null || now === pence ? world : withFortune(world, player, (pence - now) / 100, world.character?.settings?.fortuneStat || "fortune").world; };
