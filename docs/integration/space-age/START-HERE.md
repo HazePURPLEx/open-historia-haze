@@ -13,7 +13,7 @@ It has no end date. It was agreed with the owner in seven steps on 27 December, 
 | 1 | One map from the ground to the galaxy | [next/one-map.md](next/one-map.md) and its parts `one-map-a.md` to `one-map-d.md`, [galaxy-drawing.md](galaxy-drawing.md) |
 | 2 | Four lines every place makes and needs (people, building, ships, energy), regions on every world, trade between the stars, governors | [next/economy-and-governors.md](next/economy-and-governors.md); how it was measured: [next/economy.md](next/economy.md), [next/governors.md](next/governors.md) |
 | 3 | What the Earth's maps do for space, and what space gives the Earth | [next/earth.md](next/earth.md) |
-| 4 | Research on Earth and in space, and steps that never end | [next/research.md](next/research.md), [next/research-pace.md](next/research-pace.md) |
+| 4 | Research on Earth and in space, and steps that never end | [next/research-guide.md](next/research-guide.md); what a new player finds and when: [next/research-first-years.md](next/research-first-years.md) |
 | 5 | Pirates, surprises, factions | [next/pirates.md](next/pirates.md), [next/far-pirates.md](next/far-pirates.md), [next/factions.md](next/factions.md) |
 | 6 | The space skip: "Stop the Earth" | [next/job-2.md](next/job-2.md), [next/everything-at-once.md](next/everything-at-once.md) |
 | 7 | A hundred years, played by script and by hand | [next/long-game.md](next/long-game.md) |
@@ -29,14 +29,14 @@ It has no end date. It was agreed with the owner in seven steps on 27 December, 
 - He starts the first colony of a world; the rest can spread by themselves. A governor, a person or an AI, can run a world, and be promoted to a star and a region.
 - No going down into a gas giant. The view never locks and never turns by itself. The Earth's own maps stay as they are.
 - **What the AI is told is his to say, each time,** from the exact words and their length. He has said yes to the factions, to the note on coming home, and to telling somebody that he is up there with them (`TOLD` in `dials.js`; [next/told.md](next/told.md)). Anything new is built switched off until he has seen it.
-- Parked, not dropped: a second galaxy (`next/great-works.md` says where it lies).
+- Parked, not dropped: a second galaxy ([next/second-galaxy-parked.md](next/second-galaxy-parked.md) says where it lies and how to bring it back).
 
 ## How it is built
 
 - **The sums** are in `src/runtime/space/age/`, one file for one thing, each with a first line that says what it is. They are pure: they take the world and a date and give a new world. `settle.js` works out the days; `parts.js` is the list of what has days to be worked out, so a new part is one entry more. `record.js` is what is kept in a save.
 - **The screens** are in `src/Game/Space/`. `SpaceMap.jsx` is the map and its card; `zoom/` draws the way from ground to galaxy, `ground/` a colony's ground, `galaxy/` and `stars/` the cards out there, `world/` a world turning green.
-- **Every number he may want to turn is in one file, `src/runtime/space/age/dials.js`,** in named groups, each with a line on what it does: `TREE_DIALS` and `RESEARCH` (research), `ECONOMY_DIALS`, `LINE_DIALS`, `PLOT_DIALS`, `PEOPLE_DIALS` (colonies), `GOVERNOR_DIALS`, `GALAXY_DIALS`, `LAND_DIALS`, `GREEN_DIALS`, `EARTH_DIALS`, `HOME_DIALS`, `BACKER_DIALS` (the Earth), `PIRATE_DIALS`, `SURPRISE_DIALS`, `FACTION_DIALS`, `ASK_DIALS`, `AWAY` (the skip), `TOLD` (what the AI is told).
-- **Lists, not cases.** The four lines and their stages (`lines.js`), districts (`districts.js`), technologies (`techs.js`, `techsMore.js`), what is asked of him (`choices.js`), what may happen (`surprises.js`), next steps (`nextUp.js`): another of any is one row more.
+- **Every number he may want to turn is in one file, `src/runtime/space/age/dials.js`,** in named groups, each with a line on what it does: `TREE_DIALS` and `RESEARCH` (research), `ECONOMY_DIALS`, `LINE_DIALS`, `PLOT_DIALS`, `PEOPLE_DIALS` (colonies), `GOVERNOR_DIALS`, `GALAXY_DIALS`, `LAND_DIALS`, `GREEN_DIALS`, `EARTH_DIALS`, `HOME_DIALS`, `BACKER_DIALS` (the Earth), `PIRATE_DIALS`, `SURPRISE_DIALS`, `WORK_DIALS` (the great works), `FACTION_DIALS`, `ASK_DIALS`, `AWAY` (the skip), `TOLD` (what the AI is told).
+- **Lists, not cases.** The four lines and their stages (`lines.js`), great works (`works.js`), districts (`districts.js`), technologies (`techs.js`, `techsMore.js`), what is asked of him (`choices.js`), what may happen (`surprises.js`), next steps (`nextUp.js`): another of any is one row more.
 - **What can be worked out is never kept.** A star's planets come from its name (`farStars.js`), a world's regions from its map (`lands.js`).
 
 ## Rules that are easy to break
