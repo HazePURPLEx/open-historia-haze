@@ -23,3 +23,7 @@ test("standing, both heads are in the wide picture, whoever is the taller, and n
   for (const heads of [[1.6, 1.52], [1.82, 1.42], [1.49, 1.55]]) { const [on, far] = wideView("hug", view, 6, heads); assert.ok(on[1] + far * half >= Math.max(...heads) + .25); assert.ok(on[1] - far * half <= Math.min(...heads) - .1); assert.ok(far >= wideView("hug", view, 6)[1]); }
   assert.deepEqual(wideView("sofa", view, 6, [1.8, 1.4]), wideView("sofa", view, 6)); assert.deepEqual(wideView("hug", view, 6, [NaN, 1.4]), wideView("hug", view, 6));
 });
+test("a night that ended before the bed doesn't end on one", () => {
+  for (const reached of ["mood", "close"]) { const key = pictureFor({ step: "end", reached, beats: 2 }); assert.equal(SMALL.find((scene) => scene.key === key).place, "living", key); }
+  assert.ok(PICTURES_AT.end.includes(pictureFor({ step: "end", reached: "after", beats: 7 }))); assert.ok(PICTURES_AT.end.includes(pictureFor({ step: "end", beats: 7 })));
+});
