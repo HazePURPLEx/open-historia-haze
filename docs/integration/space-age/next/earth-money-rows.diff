@@ -1,0 +1,158 @@
+diff --git a/src/runtime/space/age/dials.js b/src/runtime/space/age/dials.js
+index a16046fe8..5d9798702 100644
+--- a/src/runtime/space/age/dials.js
++++ b/src/runtime/space/age/dials.js
+@@ -160,6 +160,12 @@ export const NEXT_DIALS = Object.freeze({
+   // "What you need next": how many rows, how many months of store left before it warns, and how near a colony must be to a size that is shut.
+   rows: 4, soon: 6, near: 0.7,
+ });
++// The quickest money for what he can't pay for yet (moneyFor.js).
++export const MONEY_DIALS = Object.freeze({
++  // How many ways are shown at once. Something is a way where it brings what is lacking within so many `months`; satellites, where they have paid themselves
++  // `back` within so many; and his cash, where it is this part of the price.
++  ways: 2, months: 24, back: 14, worthIt: 0.05,
++});
+ // The countries that back him (backing.js, backers.js).
+ export const BACKER_DIALS = Object.freeze({
+   // The grip on a country (of 100) from which it backs him if he asks: ministers take his calls there.
+diff --git a/src/runtime/space/age/moneyFor.js b/src/runtime/space/age/moneyFor.js
+new file mode 100644
+index 000000000..cad7e3594
+--- /dev/null
++++ b/src/runtime/space/age/moneyFor.js
+@@ -0,0 +1,53 @@
++/*! Open Historia — the quickest money for what he can't pay for yet © 2026 Nicholas Krol, AGPL-3.0-or-later (see LICENSE). */
++// He begins with a few thousand pounds, and the first satellite takes a million. Under the first row of what he needs next (nextUp.js) that takes more than he
++// has stand the quickest ways to it that the game really has, read off its own sums: what lies in his pocket, an offer somebody has made him, a business of his
++// that would sell, more satellites, the streets of his city, a business that costs nothing to begin. A list, so that another way is one entry more. Each is { key,
++// words, go }, or null where there is nothing in it for him: `asks` is what the thing costs, `holds` what is in his bank. How long each takes from the first
++// day: docs/integration/space-age/next/earth.md. Nothing is kept, and nothing is told to the AI. Pure.
++import { normalizeCharacter } from "../../character.js";
++import { whatItTakes } from "../../companyDesk.js";
++import { normalizeInvestors, ventureForSale, WHOLE_FROM } from "../../investors.js";
++import { CITIES } from "../../turf/areas.js";
++import { cityGround, fightPlan, gangsOf } from "../../turf/ground.js";
++import { EARNING_STAGES, normalizeVentures, VENTURE_KINDS, ventureWorth } from "../../ventures.js";
++import { satellitesOn } from "../atWork.js";
++import { satellitesBring, satellitesUp, siteOf, wayOf } from "../program.js";
++import { MONEY_DIALS as DIALS } from "./dials.js";
++import { keptBy } from "./kept.js";
++import { money } from "./priced.js";
++
++const list = (value) => (Array.isArray(value) ? value : []);
++// The city whose streets he could hold, where he lives in its country.
++const cityOf = (world, date) => CITIES.find((one) => one.country === world?.person?.home && Number(String(date).slice(0, 4)) >= one.from) || null;
++// The kinds that cost next to nothing to begin and make the most, and what each makes a month after a year with somebody running it for him.
++const BEGINS = Object.freeze(["studio", "book", "shop", "construction"]);
++const bestBusiness = keptBy("the business that makes the most", (world, date) => [world?.person, world?.household, world?.science, world?.character?.ais, world?.character?.cash, world?.ventures?.settings, String(date).slice(0, 7)], (world, date) => BEGINS.map((kind) => ({ kind, ...whatItTakes(world, "", date, { kind, operator: "advisor" }) })).filter(({ makes }) => makes > 0).sort((a, b) => b.makes - a.makes)[0] || null);
++
++export const MONEY_WAYS = Object.freeze([
++  // Everything in space is paid for from the bank, and his streets pay in cash.
++  ({ world, asks }) => { const { cash } = normalizeCharacter(world?.character); return cash >= Math.max(1000, asks * DIALS.worthIt) ? { key: "cash", words: `You have ${money(cash)} in cash. Pay it into your bank, on your phone: rockets are paid for from there.`, go: { screen: "phone", app: "bank" } } : null; },
++  ({ world }) => { const [offer] = normalizeInvestors(world?.deals).offers.filter((one) => one.status === "offered" && one.kind === "whole" && ventureForSale(world, one.what)).sort((a, b) => b.money - a.money); return offer ? { key: "offer", words: `${offer.who} offers ${money(offer.money)} for ${offer.what}. Say yes and it is in your bank today.`, go: { screen: "business", tab: "investors" } } : null; },
++  ({ world, date, asks, holds }) => {
++    const sought = new Set(normalizeInvestors(world?.deals).seeking), [best] = normalizeVentures(world?.ventures).ventures.filter((one) => EARNING_STAGES.includes(one.stage) && ventureForSale(world, one.name)).map((one) => ({ name: one.name, worth: ventureWorth(one, date) })).sort((a, b) => b.worth - a.worth);
++    return best && best.worth >= WHOLE_FROM && best.worth + holds >= asks && !sought.has(best.name) ? { key: "sell", words: `${best.name} would sell for about ${money(best.worth)}. Put it up for sale, and offers come within weeks.`, go: { screen: "business", tab: "investors" } } : null;
++  },
++  // Where a rocket of his own takes many at once they pay themselves back within months.
++  ({ world, date, holds }) => {
++    if (wayOf(world, date) === "ride" || !siteOf(world)) return null;
++    const has = satellitesOn(world, date).internet || 0, { most } = satellitesUp(world, 1, date), many = [most, ...[30, 20, 10, 5].filter((one) => one < most)].find((one) => satellitesUp(world, one, date).price <= holds); if (!many) return null;
++    const { price } = satellitesUp(world, many, date), more = satellitesBring(world, has + many, date) - satellitesBring(world, has, date);
++    return price <= more * DIALS.back ? { key: "satellites", words: `Put ${many} more satellites up for the internet: they cost ${money(price)}, and bring ${money(more)} a month.`, go: { place: "orbit" } } : null;
++  },
++  ({ world, date, asks, holds }) => {
++    const city = cityOf(world, date), free = city ? cityGround(world, city).filter((one) => !one.his && one.gang) : [], pays = free.reduce((sum, one) => sum + one.pays, 0);
++    if (!free.length || gangsOf(world).fights.length || pays * DIALS.months < asks - holds) return null;
++    const [first] = free.map((one) => ({ ...one, days: fightPlan(world, { gang: one.gang.id, area: one.id, date }).days })).sort((a, b) => b.pays / b.days - a.pays / a.days);
++    return { key: "streets", words: `Take ${city.name}'s streets: ${free.length === 1 ? "the last borough brings" : `its ${free.length === city.areas.length ? "" : "other "}${free.length} boroughs bring`} ${money(pays)} a month, in cash. A fight is always won, and ${first.name} takes ${first.days === 1 ? "a day" : `${first.days} days`}.`, go: { screen: "power", place: city.country, tab: "underworld" } };
++  },
++  ({ world, date, asks, holds }) => {
++    if (list(normalizeVentures(world?.ventures).ventures).some(({ stage }) => stage !== "closed")) return null;
++    const best = bestBusiness(world, date); if (!best || best.makes * DIALS.months < asks - holds) return null;
++    return { key: "firm", words: `Start a business and let ${normalizeVentures(world?.ventures).settings.manager || "your Advisor"} run it: a ${VENTURE_KINDS[best.kind].label.toLowerCase()} ${best.out < 1000 ? "costs next to nothing to begin" : `costs ${money(best.out)} to begin`}, and makes about ${money(best.makes)} a month after a year. Or sell it whole.`, go: { screen: "business", tab: "ventures" } };
++  },
++]);
++export const moneyFor = (all, asks) => MONEY_WAYS.map((way) => way({ ...all, asks })).filter(Boolean).slice(0, DIALS.ways).map((row) => ({ line: "ships", place: "", ...row, key: `money:${row.key}` }));
+diff --git a/src/runtime/space/age/nextUp.js b/src/runtime/space/age/nextUp.js
+index fb2fbfb52..13db5ef92 100644
+--- a/src/runtime/space/age/nextUp.js
++++ b/src/runtime/space/age/nextUp.js
+@@ -22,6 +22,7 @@ import { fleetsOf, priceOfShip } from "./fleets.js";
+ import { FOR_EARTH } from "./forEarth.js";
+ import { governorAt, holderOfPost, overIt, postsOf, quietSince, rankOf, ruleAt, starPost } from "./governed.js";
+ import { feelsForgotten, postName } from "./governors.js";
++import { moneyFor } from "./moneyFor.js";
+ import { portOf } from "./port.js";
+ import { haveSaid, holdsOf, money, monthly, price } from "./priced.js";
+ import { galaxySum, REGION_COUNT } from "./galaxy.js";
+@@ -122,16 +123,14 @@ const placeOfHis = (world, date) => { const him = himOn(world, date); return him
+ const thin = (world, homes, date, holds) => homes.find((one) => settlersFor(world, one, date) && !settlersWithin(world, one, mostFor(ruleAt(world, one.place), holds), date));
+ // A Freighter that lies in port with no order.
+ const idle = (world) => fleetsOf(world).find((one) => one.ships.freighter && !one.order && !one.leg);
+-// What the first satellite costs, where he hasn't got that.
+-const short = ({ world, date, holds }) => { const asks = priceOf.satellites(world, 1, date); return holds < asks ? asks : 0; };
+ const people = (place) => ({ world }) => ["Life Support", ...(place === "moon" ? [] : ["Living off the Land"])].filter((name) => needsFor(world, place, { people: true, stay: true }).includes(name));
+ export const STEPS = Object.freeze([
+-  { key: "satellite", line: "ships", place: "orbit", done: ({ world, date }) => Object.values(satellitesOn(world, date)).some(Boolean) || anywhere(world, date).length > 0, words: ({ world, date, holds }) => `Put a satellite up${wayOf(world, date) === "ride" ? " on somebody else's rocket" : ""}: it earns or helps from its first day, and halves the days of every break-in on the Net. ${price(holds, priceOf.satellites(world, 1, date))}${short({ world, date, holds }) ? " A business of your own can earn that." : ""}`, go: (all) => (short(all) ? { screen: "business", tab: "ventures" } : { place: "orbit" }) },
++  { key: "satellite", line: "ships", place: "orbit", done: ({ world, date }) => Object.values(satellitesOn(world, date)).some(Boolean) || anywhere(world, date).length > 0, words: ({ world, date, holds }) => `Put a satellite up${wayOf(world, date) === "ride" ? " on somebody else's rocket" : ""}: it earns or helps from its first day, and halves the days of every break-in on the Net. ${price(holds, priceOf.satellites(world, 1, date))}`, asks: ({ world, date }) => priceOf.satellites(world, 1, date), go: { place: "orbit" } },
+   { key: "rockets", line: "ships", place: "orbit", takes: () => ["Rocketry"], why: "Your own rockets take people and heavy things up." },
+-  { key: "site", line: "ships", place: "orbit", done: ({ world }) => Boolean(siteOf(world)), words: ({ holds }) => `Choose where your rockets leave from: people and bases need it. ${price(holds, priceOf.pad())}`, go: { place: "orbit", form: "site" } },
++  { key: "site", line: "ships", place: "orbit", done: ({ world }) => Boolean(siteOf(world)), words: ({ holds }) => `Choose where your rockets leave from: people and bases need it. ${price(holds, priceOf.pad())}`, asks: () => priceOf.pad(), go: { place: "orbit", form: "site" } },
+   { key: "reuse", line: "ships", place: "orbit", takes: () => ["Reusable Rockets"], why: "Every launch costs a quarter of what it does now." },
+-  { key: "business", line: "ships", place: "orbit", done: ({ world, date }) => !knows(world, "Reusable Rockets", date) || !siteOf(world) || Boolean(normalizeSpace(world?.hisSpace).business), words: ({ holds }) => `Open a launch business: others pay to ride on your rockets, every month, and more of them each year. ${price(holds, priceOf.business())}`, go: { place: "orbit", form: "business" } },
+-  { key: "moon", line: "building", place: "moon", takes: people("moon"), why: "People can live on the Moon then.", done: ({ world, date }) => settled("moon")({ world, date }) || coloniesOf(world, date).length > 0, words: ({ world, date, holds }) => `Build a base on the Moon: it is three days away, and rich in metal. ${price(holds, priceOf.base(world, "moon", 6, date))}`, go: { place: "moon", form: "base" } },
++  { key: "business", line: "ships", place: "orbit", done: ({ world, date }) => !knows(world, "Reusable Rockets", date) || !siteOf(world) || Boolean(normalizeSpace(world?.hisSpace).business), words: ({ holds }) => `Open a launch business: others pay to ride on your rockets, every month, and more of them each year. ${price(holds, priceOf.business())}`, asks: () => priceOf.business(), go: { place: "orbit", form: "business" } },
++  { key: "moon", line: "building", place: "moon", takes: people("moon"), why: "People can live on the Moon then.", done: ({ world, date }) => settled("moon")({ world, date }) || coloniesOf(world, date).length > 0, words: ({ world, date, holds }) => `Build a base on the Moon: it is three days away, and rich in metal. ${price(holds, priceOf.base(world, "moon", 6, date))}`, asks: ({ world, date }) => priceOf.base(world, "moon", 6, date), go: { place: "moon", form: "base" } },
+   { key: "colony", line: "people", place: "moon", takes: () => ["Domes"], why: "A base can be a colony then, and grow into a town.", done: ({ world, date }) => coloniesOf(world, date).length > 0, words: () => "Build a district at a base of yours, and it is a colony.", go: ({ world, date }) => { const base = normalizeSpace(world.hisSpace).bases.find((one) => one.place !== "orbit" && !one.closed && one.since <= date); return base ? { colony: base.id } : { place: "moon" }; } },
+   // (Where whoever governs there sends for them by themselves, there is nothing for him to do.)
+   { key: "people", line: "people", place: "", done: ({ world, homes, date, holds }) => !thin(world, homes, date, holds), words: ({ world, homes, date, holds }) => { const one = thin(world, homes, date, holds), { many, cost } = settlersWithin(world, one, holds, date) || settlersWithin(world, one, Infinity, date); return `${one.name} has homes for ${count(leftIn(world, one, date))} more people, and too few live there for it to grow by itself. Send ${count(many)} from the Earth. ${price(holds, cost)}`; }, go: ({ world, homes, date, holds }) => ({ colony: thin(world, homes, date, holds).id, pick: "people" }) },
+@@ -139,8 +138,8 @@ export const STEPS = Object.freeze([
+   { key: "governor", line: "people", place: "", done: ({ world, homes }) => !lacking(world, homes), words: ({ world, homes }) => `Choose who governs ${placeSaid(lacking(world, homes).place)}: they can build it for you, as much or as little as you like.`, go: ({ world, homes }) => ({ place: lacking(world, homes).place }) },
+   // (Who would back him and hasn't been asked; with nobody who would and nobody who does, the one he is nearest to, once he is half way there. The Earth's political map says it from the first day.)
+   { key: "backer", line: "people", place: "", done: ({ homes, near }) => !homes.length || !near().some((one) => one.may && !one.back) && (near().some((one) => one.back) || !near().some((one) => one.say >= BACKS_AT / 2)), words: (all) => FOR_EARTH.political(all).words, go: ({ near }) => ({ page: "countries", pick: near().find((each) => !each.back)?.country || "" }) },
+-  { key: "mars", line: "people", place: "mars", takes: people("mars"), why: "People can live on Mars then.", done: settled("mars"), words: ({ world, date, holds }) => `Build a base on Mars: the best soil there is, and it can be made green. ${price(holds, priceOf.base(world, "mars", 6, date))}`, go: { place: "mars", form: "base" } },
+-  { key: "ships", line: "ships", place: "orbit", takes: () => ["Orbital Dock"], why: "You can build ships of your own then, and trade between the worlds.", done: ({ world }) => fleetsOf(world).some(({ ships }) => ships.freighter) || ageOf(world).yards.length > 0, words: ({ world, date, holds }) => `Build a Freighter: it earns money between the Earth and your colonies, and brings down what they sell. ${price(holds, priceOfShip(world, "freighter", date))}`, go: { page: "fleets" } },
++  { key: "mars", line: "people", place: "mars", takes: people("mars"), why: "People can live on Mars then.", done: settled("mars"), words: ({ world, date, holds }) => `Build a base on Mars: the best soil there is, and it can be made green. ${price(holds, priceOf.base(world, "mars", 6, date))}`, asks: ({ world, date }) => priceOf.base(world, "mars", 6, date), go: { place: "mars", form: "base" } },
++  { key: "ships", line: "ships", place: "orbit", takes: () => ["Orbital Dock"], why: "You can build ships of your own then, and trade between the worlds.", done: ({ world }) => fleetsOf(world).some(({ ships }) => ships.freighter) || ageOf(world).yards.length > 0, words: ({ world, date, holds }) => `Build a Freighter: it earns money between the Earth and your colonies, and brings down what they sell. ${price(holds, priceOfShip(world, "freighter", date))}`, asks: ({ world, date }) => priceOfShip(world, "freighter", date), go: { page: "fleets" } },
+   { key: "trade", line: "ships", place: "", done: ({ world, homes }) => !homes.length || !idle(world), words: ({ world, homes }) => `${idle(world).name} lies in port. Give it the trade between the Earth and ${homes[0].name}: it brings money every month, and brings down what your colonies sell.`, go: ({ world }) => ({ page: "fleets", pick: idle(world).id }) },
+   // (Before the port and the Net: neither is needed for it, and the port takes far more money. With a laboratory and no Freighter that lands, the rows above say what is lacking.)
+   { key: "medicine", line: "people", place: "", takes: () => ["Orbital Works"], why: "Laboratories in your colonies can make medicine for the Earth then.", done: ({ world, homes, date }) => !homes.length || ageOf(world).sells.some(({ what, country }) => what === "medicine" && country) || (withLab(homes) && !comes(world, "medicine", date)),
+@@ -161,12 +160,12 @@ const findRow = ({ world, player, date, holds }, step, tech) => {
+   const way = wayTo(world, tech), all = new Map(ageTechs(world).map((one) => [one.name, one])), going = way.map(({ name }) => all.get(name)).find((one) => one?.status === "going"), next = going || way.map(({ name }) => all.get(name)).find((one) => one && ["open", "rests", "next"].includes(one.status)) || all.get(tech), still = standsStill(world, player);
+   const name = next.name === tech ? next.name : `${next.name}, on the way to ${tech}`, comma = next.name === tech ? "" : ",", { funding } = treeOf(world), days = going && !going.science ? daysLeft(world, player, going.name, date) : null;
+   const how = going && still && !going.science ? `${name}${comma} stands still: a day of research costs ${money(still.day)}, more than the ${money(still.has)} you have.` : going && funding === "paused" && !going.science ? `${name}${comma} waits: you have stopped the money for research.` : going ? `${name}${comma} is under way${days ? `, with ${span(days)} to go` : ""}.` : `Research ${name}. ${monthly(holds, costOf(world, next.name))}`;
+-  return { line: step.line, place: step.place, key: `${step.key}:${next.name}`, words: `${how} ${step.why}`, go: { page: "research", pick: next.name } };
++  return { line: step.line, place: step.place, key: `${step.key}:${next.name}`, words: `${how} ${step.why}`, ...(next.status === "going" ? {} : { asks: costOf(world, next.name) }), go: { page: "research", pick: next.name } };
+ };
+ const stepRow = (all, step) => {
+   if (step.done?.(all)) return null;
+   const lacks = (step.takes?.(all) || []).filter((name) => !knows(all.world, name)); if (lacks.length) return findRow(all, step, lacks[0]);
+-  return step.words ? { line: step.line, place: step.place, key: step.key, words: step.words(all), go: typeof step.go === "function" ? step.go(all) : step.go } : null;
++  return step.words ? { line: step.line, place: step.place, key: step.key, words: step.words(all), ...(step.asks ? { asks: step.asks(all) } : {}), go: typeof step.go === "function" ? step.go(all) : step.go } : null;
+ };
+ 
+ // What his people round one star go short of, for that star's own card.
+diff --git a/src/runtime/space/program.js b/src/runtime/space/program.js
+index 1a7896a3d..48aa57886 100644
+--- a/src/runtime/space/program.js
++++ b/src/runtime/space/program.js
+@@ -75,14 +75,16 @@ const MONTH = 365 / 12, BETTER = 1.5;
+ export const KEEP = { orbit: 4e4, moon: 6e4, mars: 1e5 }, KEEP_FAR = 1.5e5, VISITORS = { orbit: 1.2e6, moon: 1.6e6, mars: 2e6 }, VISITORS_FAR = 2.4e6;
+ // What a works makes for each of up to two hundred people who live there.
+ export const WORKS = 2e4;
+-const internet = (sats) => (sats ? (3.2e6 * sats * 5.5) / (sats + 300) : 0);
++const internet = (sats) => (sats ? (3.2e6 * sats * 5.5) / (sats + 300) : 0), eachDoes = (world, date) => (knows(world, "Small Satellites", date) ? BETTER : 1);
++// (What so many for the internet bring a month.)
++export const satellitesBring = (world, many, date = "") => internet(many * eachDoes(world, date));
+ // All of it, the space age's own rows after the rest (age/money.js).
+ export const monthOn = (world, date) => [...nearMonthOn(world, date), ...monthOfAge(world, date)];
+ // What so many people in a base cost a month: food, air and ships.
+ export const keepOf = (world, place, people, date, parts = {}) => people * (KEEP[place] || KEEP_FAR) * WAYS_UP[wayOf(world, date)].keep * (parts.farm ? 0.67 : 1) * (parts.water ? 0.75 : 1) * (knows(world, "Living off the Land", date) ? 0.8 : 1);
+ // The satellites, others' launches and the bases: what is here and not in the space age. A base that is a colony now is counted there.
+ const nearMonthOn = (world, date) => {
+-  const space = normalizeSpace(world?.hisSpace), sats = satellitesOn(world, date), each = knows(world, "Small Satellites", date) ? BETTER : 1, rows = [];
++  const space = normalizeSpace(world?.hisSpace), sats = satellitesOn(world, date), each = eachDoes(world, date), rows = [];
+   if (sats.internet) rows.push({ key: "internet", name: "Internet from orbit", amount: internet(sats.internet * each) });
+   if (sats.weather) rows.push({ key: "weather", name: "Weather forecasts", amount: sats.weather * each * 15e3 });
+   if (space.business && by(date, space.business.since)) rows.push({ key: "business", name: "Others' launches", amount: launchesOn(space, date) * 1.5e6 });

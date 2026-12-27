@@ -10,6 +10,7 @@ import { ageTechs } from "../../runtime/space/age/tree.js";
 import { baseOn, normalizeSpace } from "../../runtime/space/atWork.js";
 import { knows } from "../../runtime/space/program.js";
 import { withThe } from "../../runtime/withThe.js";
+import { saleSaid } from "./saleSaid.jsx";
 import { Backers, Backing } from "./Backing.jsx";
 import { daySaid, moneySaid } from "./spaceView.js";
 import "./countries.css";
@@ -40,6 +41,7 @@ export function CountriesPage({ world, date, pick, onPick, looks = false }) {
   </div>;
 }
 
+const same = (a, b) => String(a || "").trim().toLowerCase() === String(b || "").trim().toLowerCase();
 function Ask({ one, world, player, said, when, onPick }) {
   const { sale } = KINDS[one.kind], { cost, month } = askTerms(world, one, when.date), answer = (how) => void said.write((was) => withAskAnswered(was, player, one.id, how, when));
   return <div className="oh-lands-ask">
@@ -79,7 +81,7 @@ export function CountriesCard({ world, player, when, said, pick, onPick, onTree,
 }
 
 function CountryCard({ country, world, player, when, said, onPick, onTree, looks }) {
-  const { date } = when, now = programmeOf(world, country, date), given = countriesOf(world).given.filter((one) => one.country === country && !one.till), deals = dealsOf(world, country, date), asks = asksOf(world).filter((one) => one.country === country), had = new Set(given.map((one) => one.name)), can = ageTechs(world).filter((one) => one.side === "space" && one.status === "found" && !had.has(one.name)), [name, setName] = useState(""), next = now.next;
+  const { date } = when, now = programmeOf(world, country, date), given = countriesOf(world).given.filter((one) => one.country === country && !one.till), deals = dealsOf(world, country, date), asks = asksOf(world).filter((one) => one.country === country), had = new Set(given.map((one) => one.name)), can = ageTechs(world).filter((one) => one.side === "space" && one.status === "found" && !had.has(one.name)), [name, setName] = useState(""), next = now.next, sells = looks ? [] : ageOf(world).sells.filter((one) => same(one.country, country));
   return <>
     <article>
       <button type="button" className="oh-win-quiet" onClick={() => onPick("")}>‹ All the countries</button>
@@ -92,6 +94,10 @@ function CountryCard({ country, world, player, when, said, onPick, onTree, looks
     {deals.length > 0 && <article>
       <small>What it has from you</small>
       {deals.map((one) => <div className="oh-space-line" key={one.id}><span>{KINDS[one.kind].label}<br /><b>{one.free ? "For nothing" : `${moneySaid(KINDS[one.kind].month)} a month`}</b></span><button type="button" className="oh-win-quiet" disabled={said.busy} onClick={() => void said.write((was) => withDealEnded(was, one.id, when))}>Stop</button></div>)}
+    </article>}
+    {sells.length > 0 && <article>
+      <small>What it buys from you</small>
+      {sells.map((one) => <div className="oh-space-line" key={one.id}><span>{one.what === "power" ? (one.many === 1 ? "1 power station" : `${one.many} power stations`) : one.what === "metal" ? "Metal" : "Medicine"}</span><b>{saleSaid(world, one, date)}</b></div>)}
     </article>}
     {!looks && <article><small>Backing you</small><Backing {...{ world, country, player, when, said }} /></article>}
     {!looks && <article>

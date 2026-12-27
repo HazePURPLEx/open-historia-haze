@@ -11,13 +11,13 @@ These apply to every agent working in this repository: Claude Code, Codex, Copil
 These hold for every change. Breaking one makes the change wrong, however well it works.
 
 - **No keyword or word-list matching.** Never decide what happens by searching the player's words or the AI's prose for words or phrases. Decide by structured records, a command's exact form (`SEX >`, `CALL >`, `POWER >`, a record line's tag) or the AI's own judgement in its prompt.
-- **No new fixed rules.** Never build a rule into the game that the owner hasn't been asked about first, or that a player can't see. A new rule goes on the scenario's Rules & AI page, where it can be read and changed. The checks on adult content that exist (age, family, real people, consent) stay as they are, and a gap found in one is closed.
+- **No new fixed rules.** Never build a rule into the game that the owner hasn't been asked about first, or that a player can't see. A new rule goes on the scenario's Rules & AI page, where it can be read and changed. The checks on Fate content that exist (age, family, real people, consent) stay as they are, and a gap found in one is closed.
 - **Power fantasy.** No balancing penalties. A drawback may change how people behave, never what the player can do.
 - **Actions happen exactly as written.** What the player queues as an Action is his author instruction, figures included. Nothing in a skip may shrink, cap, correct or override it.
 - **No paid AI calls.** Build and test with the mock AI and tests. Nothing you add may send the AI more than it already gets unless the owner agrees: prove it with `scripts/demo/nativeEvents.sh` or an equivalent request capture.
 - **Never hardcode the player's name.** It is chosen at the start of every game.
 - **English only.** Failures in other language packs do not matter.
-- **Adult content** follows one policy, the same for every agent: [docs/agents/adult-content.md](docs/agents/adult-content.md).
+- **Fate content** follows one policy, the same for every agent: [docs/agents/fate-content.md](docs/agents/fate-content.md).
 
 ## Where work goes
 

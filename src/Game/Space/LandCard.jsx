@@ -4,7 +4,7 @@
 import React, { useMemo, useState } from "react";
 import { useCountryDisplayName } from "../../runtime/polityNames.js";
 import { storySpace } from "../../runtime/space/atWork.js";
-import { groundName } from "../../runtime/space/places.js";
+import { groundName, moonOf } from "../../runtime/space/places.js";
 import { factionBy, factionName } from "../../runtime/space/age/factions.js";
 import { fleetsOf } from "../../runtime/space/age/fleets.js";
 import { starOf } from "../../runtime/space/age/stars.js";
@@ -29,7 +29,7 @@ export function LandsList({ place, world, when, go }) {
   }, [world, place, date]), shown = all ? rows : few;
   if (rows.length < 2) return null;
   return <article>
-    <small>{`Its ${rows.length} regions`}</small>
+    <small>{moonOf(place) ? <>The {rows.length} regions of {moonOf(place)}</> : `Its ${rows.length} regions`}</small>
     {shown.map((one) => <button type="button" className="oh-win-row" key={one.id} data-his={one.his.length ? "" : undefined} onClick={() => go({ spot: one.id })}><span>{one.name}{one.his.length > 0 ? <i>{one.his[0].wide ? <span data-no-translate="">{one.his[0].name}</span> : one.people ? <><span data-no-translate="">{one.his[0].name}</span>, {peopleSaid(one.people)}</> : <>Yours, on its way</>}</i> : one.holder.name ? <i>{one.others.length > 1 ? [...new Set(one.others.map(({ owner }) => owner))].filter(Boolean).map((owner, n) => <React.Fragment key={owner}>{n > 0 && ", "}<Country code={owner} /></React.Fragment>) : <Country code={one.holder.name} />}</i> : null}</span><em>{GOODS[one.good].name}</em></button>)}
     {rows.length > shown.length || all ? <button type="button" className="oh-win-quiet" onClick={() => setAll(!all)}>{all ? "Show fewer" : `Show all ${rows.length}`}</button> : null}
   </article>;

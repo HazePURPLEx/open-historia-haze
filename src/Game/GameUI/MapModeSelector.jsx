@@ -14,10 +14,12 @@ import { useDockGeometry } from "./hudDock.js";
 import { flyToHim, getWhereHeIs, subscribeWhereHeIs } from "../Map/whereHeIs.js";
 import { flatSpot, useFlatMap } from "../PoliticalMap/store.js";
 import { warmSpace } from "../Space/SpaceHost.jsx";
+import { firstWaiting } from "../Space/firstWaiting.js";
 import { isSpaceShown, onSpaceShown, openSpace, shutSpace } from "../Space/openSpace.js";
 import { asksOf } from "../../runtime/space/age/programmes.js";
 import { choicesOf } from "../../runtime/space/age/waits.js";
 import { useRuntimeState } from "../../runtime/useRuntimeState.js";
+import { getRuntimeValue } from "../../runtime/runtimeStore.js";
 
 const DEFAULT_DOCK_STYLE = { right: "0.5rem" };
 const SEARCH_ROOM_REM = 3.6;
@@ -148,6 +150,8 @@ export const MapModeSelector = memo(function MapModeSelector({ dockStyle = DEFAU
   const bar = useRef(null);
   const streets = useRef(null);
   const { narrow, under, over } = useNarrow({ bar, streets, drawerWidth, besideWarRoom, mobile: isMobile }), wordless = narrow || isMobile;
+  // (The cards that end above these buttons end that much higher while they stand over the bar: spaceMap.css, politicalMap.css.)
+  useLayoutEffect(() => { const { style } = document.documentElement; if (over && !isMobile) style.setProperty("--oh-modes-up", "4.5rem"); return () => style.removeProperty("--oh-modes-up"); }, [over, isMobile]);
   const mapMode = useMapSettingValue(MAP_SETTING_KEYS.mapMode, "political");
   useMapModeKeptPerGame(mapMode);
   const { legendOpen } = useDiplomaticMapState();
@@ -328,7 +332,7 @@ export const MapModeSelector = memo(function MapModeSelector({ dockStyle = DEFAU
           {player && <button
             type="button"
             onPointerEnter={warmSpace}
-            onClick={() => { if (inSpace) shutSpace(); else openSpace({ rise: flatSpot() || {} }); }}
+            onClick={() => { if (inSpace) shutSpace(); else openSpace({ ...(waits ? firstWaiting(getRuntimeValue("world")) : null), rise: flatSpot() || {} }); }}
             title={waits ? `Space: ${waits === 1 ? "something waits" : `${waits} things wait`} for your answer` : "Space: the planets, your satellites and your ships"}
             aria-label={waits ? `Space, ${waits} waiting for your answer` : "Space"}
             aria-pressed={inSpace}

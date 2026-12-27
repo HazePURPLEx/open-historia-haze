@@ -422,7 +422,7 @@ test("a scene is only ever with adults whose age is known, and nothing else is a
     assert.match(gate([name]).problem, why);
     assert.equal(gate(["Clemency Ashworth", name]).ok, false, `${name} with another`);
   }
-  assert.equal(gate(["Lorraine Zandarian"]).problem, "Lorraine Zandarian is family.", "nor with his mother (docs/agents/adult-content.md)");
+  assert.equal(gate(["Lorraine Zandarian"]).problem, "Lorraine Zandarian is family.", "nor with his mother (docs/agents/fate-content.md)");
   assert.equal(gate(["Gone Now"]).ok, true, "his own rules decide the rest");
   assert.deepEqual(gate(["Nell Draycott"]).needsAge, ["Nell Draycott"], "an age on no record is asked for");
   assert.deepEqual(gate(["Just Maybe"]).needsAge, ["Just Maybe"], "a year that may still be seventeen settles nothing");

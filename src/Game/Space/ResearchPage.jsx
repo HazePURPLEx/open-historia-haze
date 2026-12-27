@@ -11,6 +11,7 @@ import { gainSaid, NAMED_PLACES, pct } from "../../runtime/space/age/techsMore.j
 import { Ageless } from "./Ageless.jsx";
 import { GiveTech } from "./CountriesPage.jsx";
 import { daysSince, daySaid, moneySaid, spanSaid } from "./spaceView.js";
+import { WorthNow } from "./WorthNow.jsx";
 import { LAYERS, leadsTo, PAGES, pageWith } from "./treeSpots.js";
 import "./research.css";
 
@@ -96,7 +97,7 @@ export function ResearchCard({ world, player, when, said, pick, onPick, onOthers
       <small>How much you spend on it</small>
       <p>One choice for all of it, on Earth and in space.</p>
       <div className="oh-space-line oh-tree-steps"><div role="group" aria-label="How much you spend on it">{STEPS.map(([key, name]) => <button type="button" key={key} aria-pressed={tree.funding === key} disabled={said.busy} onClick={() => void said.write((was) => withFunding(was, key))}>{name}</button>)}</div></div>
-      <p>{tree.funding === "paused" ? "Nothing goes on, and nothing is lost." : <>{tree.funding === "crash" ? "Up to twice as fast, for three times the money." : tree.funding === "low" ? "Half as fast, for less than half the money." : "The usual."} {cost > 0 ? <>It costs <b>{moneySaid(cost)}</b> a year now.</> : null}</>}</p>
+      <p>{tree.funding === "paused" ? "Nothing goes on, and nothing is lost." : <>{tree.funding === "crash" ? "Up to twice as fast, for up to three times the money." : tree.funding === "low" ? "Half as fast, for less than half the money." : "The usual."} {cost > 0 ? <>It costs <b>{moneySaid(cost)}</b> a year now.</> : null}</>}</p>
       {full > 0 ? <p className="oh-tree-still">{full === under.length && full > 1 ? "All of these come as soon as they ever can" : full === 1 ? (under.length === 1 ? "It comes as soon as it ever can" : "One of these comes as soon as it ever can") : `${full} of these come as soon as they ever can`} with {tree.funding === "crash" ? "Normal" : "Little"} already.</p>
         : atOnce > 0 && <p>{atOnce === under.length && atOnce > 1 ? "All of these come as soon as they ever can." : atOnce === 1 ? (under.length === 1 ? "It comes as soon as it ever can." : "One of these comes as soon as it ever can.") : `${atOnce} of these come as soon as they ever can.`}</p>}
       {short && <p>What you have now pays for {spanSaid(lasts)} of it.</p>}
@@ -134,6 +135,7 @@ function TechCard({ one, world, player, when, said, goal, onPick, onOthers, coun
       <small>{one.line}, level {one.level}</small>
       <h3>{one.name}</h3>
       <p className="oh-space-says">{one.gives}</p>
+      <WorthNow world={world} name={one.name} date={date} found={one.status === "found"} shut={one.side === "earth"} />
       {one.status === "found" ? <p>Yours{one.on ? <> since <span data-no-translate="">{daySaid(one.on)}</span></> : ""}.</p> : <>
         {one.done > 0 && <div className="oh-tree-done"><em>{Math.floor(one.done)}% done{one.status === "rests" ? ", put aside" : ""}</em><i aria-hidden="true"><b style={{ width: `${one.done}%` }} /></i></div>}
         {!one.science && <>

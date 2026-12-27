@@ -37,7 +37,7 @@ Two pieces, each a commit of its own, and one small mend after the merge (`dd3db
 - `marks.js` says what is shown; `circle.js` `knowsAge` says when he knows the age itself; `ages.js` `atLeast` is the youngest somebody can be, for the places that need a number.
 - The form on a card has "Adult or child" and an age that may be left empty. An age he hasn't learned yet says so.
 - Birthdays in the calendar are only of people whose age he knows.
-- The policy, `docs/agents/adult-content.md`, says how the game knows and what Ageless means.
+- The policy, `docs/agents/fate-content.md`, says how the game knows and what Ageless means.
 
 ## What always blocks
 **Read `markOf` in `src/runtime/sceneGate.js` with care before changing anything here; the rest leans on it.** Claude F has read it.

@@ -52,7 +52,7 @@ A mock-up: everybody and every number in it is made up. The game's own window, m
 
 - **No side effects on her.** Her work, her moods and the rest of her life carry on as they are. No withdrawal, no trouble at work, no anger, nothing that fades or sours if he stays away.
 - She wants him because she enjoys him. She can say no, here and in the scene, and nothing in this decides for her.
-- Grown women only, by `sceneGate`; never his family. [The policy](../../agents/adult-content.md) holds.
+- Grown women only, by `sceneGate`; never his family. [The policy](../../agents/fate-content.md) holds.
 - No dice and no downsides. Every number is shown.
 
 ## Counting it right

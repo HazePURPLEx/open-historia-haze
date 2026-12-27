@@ -2,7 +2,7 @@
 // The age check of the scene screen, in code (HazePURPLEx, 2026-12-16: "i don't mind the age thing"). Everyone in a scene,
 // him included, is an adult whose age the game knows; asked again before every beat (AI/gameplay.js playSceneBeat). An
 // age nobody has written down is asked for once (GameUI/scene.jsx SceneStart). Nobody in one is his child or his family
-// (docs/agents/adult-content.md). All of it stands in plain words on the scenario's Rules & AI page (sceneRules.js). Nothing else is decided here: his own rules say the rest, and no other limit is added without his asking.
+// (docs/agents/fate-content.md). All of it stands in plain words on the scenario's Rules & AI page (sceneRules.js). Nothing else is decided here: his own rules say the rest, and no other limit is added without his asking.
 //
 // Pure, and runs in bare node.
 
@@ -77,7 +77,7 @@ export const isChild = (child, names, born) => {
   return !(DAY.test(child.born) && DAY.test(born)) && Boolean(child.name) && names.some((name) => first(name) === first(child.name)) && Math.abs(year(child.born) - year(born)) <= 1;
 };
 const DAY = /^-?\d+-\d\d-\d\d$/;
-// His family, never in one (docs/agents/adult-content.md): whoever is of his blood by their card's own word, whatever else the
+// His family, never in one (docs/agents/fate-content.md): whoever is of his blood by their card's own word, whatever else the
 // records say; and one only filed under family, or of it by marriage, unless his records have her as his already. How a card
 // is grouped never keeps him from his own wife, his girlfriend or a lover.
 const isHis = (household, same) => [household.brides, household.girlfriends, household.lovers, household.order, household.mirrors, household.log?.rows].some((records) => list(records).some(same))

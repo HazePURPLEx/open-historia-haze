@@ -43,7 +43,7 @@ export function NovaCard({ at, world, player, when, said, go, map, close }) {
       <small>Your ships</small>
       {now.fleets.map(({ fleet, there, on }) => <p key={fleet.id}><span data-no-translate="">{fleet.name}</span> {there ? "is there." : <>gets there on <span data-no-translate="">{daySaid(on)}</span>.</>}</p>)}
       {now.road && free.map((fleet) => <button type="button" className="oh-win-row" key={fleet.id} disabled={said.busy} onClick={() => write((was) => withOrder(was, player, fleet.id, { do: fleet.ships.ark && !now.colony ? "carry" : "go", to: NOVA }, when))}><span>Send <span data-no-translate="">{fleet.name}</span></span><em>{fleet.ships.ark && !now.colony ? "To settle it" : "To go there"}</em></button>)}
-      {!fleetsOf(world).length && <button type="button" className="oh-win-row" onClick={() => go({ page: "fleets" })}><span>Build your first ship</span></button>}
+      {!fleetsOf(world).length && <button type="button" className="oh-win-row" onClick={() => go({ page: "fleets", pick: "yard" })}><span>Build your first ship</span></button>}
     </article>}
     {!one && now.colony && <article>
       <small>The city</small>

@@ -15,6 +15,7 @@ import { plansWith } from "../../../runtime/phoneReplies.js";
 import { memoriesOf } from "../../../runtime/phoneLife.js";
 import { lifeOf } from "../../../runtime/personalLife.js";
 import { whenInDay } from "../../../runtime/schedule.js";
+import { thereWithHim } from "../../../runtime/space/age/together.js";
 
 const list = (value) => (Array.isArray(value) ? value : []);
 const clean = (value) => String(value ?? "").replace(/\s+/g, " ").trim();
@@ -164,7 +165,10 @@ export const pastWith = (world, one) => {
 export const leadsTo = (world, one, { date = "", at = null } = {}) => {
   const rows = [], h = normalizeHousehold(world?.household), { card, office } = one;
   const put = (label, text, to = null, rest = "") => { if (clean(text)) rows.push({ label, text: clean(text), to, rest }); };
-  if (at) put("Is in", at.where || at.name, { kind: "place", name: at.where, lng: at.lng, lat: at.lat });
+  // (Up there with him, and not where the map of the Earth would have them.)
+  const there = date ? thereWithHim(world, date, one.name) : "";
+  if (there) put("Is in", `${there}, with you`);
+  else if (at) put("Is in", at.where || at.name, { kind: "place", name: at.where, lng: at.lng, lat: at.lat });
   if (office) {
     put("In power in", office.country, { kind: "office", id: office.id, name: one.name, country: office.country }, office.role);
     put("Party", office.party, { kind: "office", id: office.id, name: one.name, country: office.country });
