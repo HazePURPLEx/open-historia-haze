@@ -46,9 +46,9 @@ A thing you would have designed differently is not a bug. Neither are the 23 kno
 
 **Still open on 27 December; everything else below is fixed or closed.**
 - **His to say:** B-29, B-31 and B-32 (how much the AI reads), B-402, B-419, B-441 (for others than himself). **Answered by Claude C, to build:** B-186, B-196.
-- **Looks:** B-515, B-516, B-523, B-524, B-525, B-526 and B-527, small. **Scenes:** B-330 is better, not cured; B-518 and B-519, found by reading; B-520, B-521; B-522, to be confirmed on the new Lust counts.
+- **Looks:** B-515, B-516, B-523, B-524, B-525, B-526 and B-527, small. **Scenes:** B-330 is better, not cured; B-522, to be confirmed on the new Lust counts.
 - **Better, not cured:** B-305, B-483, B-507. **Left as they are:** B-306, B-501, and in the lighter clothes for weak computers alone B-410, B-414, B-416.
-- **Before it goes to other players:** B-468 (slow as textures load, most likely Firefox alone). **Not to be started:** B-63. **Never tried by us:** B-141.
+- **Before it goes to other players:** B-468 (slow as textures load, most likely Firefox alone; the editor's part is mended, for him to try). **Not to be started:** B-63. **Never tried by us:** B-141.
 
 Most serious first. **P0** loses or corrupts a save. **P1** a player will hit it. **P2** wrong but minor or rare. **P3** cosmetic.
 
@@ -1147,11 +1147,11 @@ Most serious first. **P0** loses or corrupts a save. **P1** a player will hit it
 ### B-518 · P2 · The story can write over an age that is already on somebody's card
 - **Where:** `src/runtime/circle.js`, `if (born) next.born = born`: a later `[CIRCLE]` line with `born` or `age` takes the place of the one there, even from under 18 to over. `sceneGate` reads that field.
 - **Right would be:** the Advisor fills in an age only where there is none; an age that is there changes by the player's own hand alone.
-- **State:** **fixed** on `claude/project-thread-mu52p2` `f051fcfad`, 27 Dec, waiting for the check of Claude E and Claude G. Read in the code of `try/editor` `8cf2f5f8d`, not played. Found by the scenes thread, 27 Dec.
+- **State:** mended in `try/editor` `3b96c3715` (the scenes thread, checked by Claude E and Claude G), 27 Dec. Read in the code of `try/editor` `8cf2f5f8d`, not played. Found by the scenes thread, 27 Dec.
 
 ### B-519 · P3 · The way a scene was to begin is lost when an age is asked
 - **Where:** `startScene` in `src/Game/GameUI/advisor.jsx`: refused by the gate, it opens the form again with the names, the place and the plan, without `opener`.
-- **State:** **fixed** on `claude/project-thread-mu52p2` `f051fcfad`, 27 Dec, waiting for the check of Claude E and Claude G. Read in the code, not played. Found by the scenes thread, 27 Dec.
+- **State:** mended in `try/editor` `3b96c3715` (the scenes thread, checked by Claude E and Claude G), 27 Dec. Read in the code, not played. Found by the scenes thread, 27 Dec.
 
 ### B-517 · P2 · Sitting, one sees through him between the hem of a loose top and his jeans
 - **How:** built game, `try/editor` `33dc09d1b`: a scene, his T-shirt, hoodie, polo or shirt with sleeves rolled, jeans, Pose, Sitting, view Front. Between his hands, under the hem, the cushion behind him and the inside of the top's back show. The smart shirts, tucked in, don't. Whether it was so before the loose clothes: not checked.
@@ -2138,6 +2138,7 @@ The slit: whole in the full shirt, at 158 cm and weight .8 with her arms up, ope
 
 ### B-468 · The game slows down "quite a bit" as textures load, on his PC (Alpha, 25 Dec 22:15)
 His words, 22:06. **He plays in Firefox 162**, Windows, RTX 3070, 32 GB; Firefox does use the card (`about:support`, seen). **All our looks are in Chrome.** Likely, not proven: the browser list in his `about:support` has no `KHR_parallel_shader_compile`, and `stage.js` leans on it (`renderer.compileAsync`) to make shaders without a stop; without it Three.js says "ready" at once and the browser stops at the first draw instead. Not yet known: where he sees it (scene maker or map), and whether it recovers. He is trying the same in Edge or Chrome. **25 Dec 22:56, his word: "it seems fine on the client"** (Electron, so Chrome's engine). So it is likely Firefox alone, and not proven. He tests in the client from now on. **P3 for him, to be put right before it goes to players on Discord;** nobody's yet, after the map.
+- **27 Dec:** the part in the scene editor is mended in `try/editor` `3b96c3715` (B-468, `docs/integration/firefox-speed/report.md`): in Firefox 162 on Linux 8 stops in place of 24 after it opens, 1.2 s in place of 3.9 s. Not tried on Windows; the map was not measured. For him to try.
 
 ### B-469 · P3 · A plait kinks and thins at her throat when she looks to the side
 
@@ -2184,12 +2185,12 @@ No reading of his words (house rule). Two ways that need none: where the answer 
 ### B-520 · P2 · In bed the covers fill nearly half the scene's picture, and the buttons lie over their faces
 - **How:** built game, `try/editor` `8cf2f5f8d`: a scene, Kiss her twice, so the step says Together. Missionary and Cowgirl both, at 1600x900 and 1366x768. The covers stand up in front of the camera on the left; the two of them are pushed to the right, under "Play the rest of the night" and the line about the rest of the night.
 - **Should:** the two of them in the middle of the picture, their faces clear, still covered.
-- **State:** **half fixed** on `claude/project-thread-mu52p2` `f051fcfad`, 27 Dec, waiting for the check of Claude E and Claude G. The buttons and the line are off the picture; the covers are open, with Claude B (`scenes/bed-camera`). Found by Claude B in a review of the scene screen he asked for, 27 Dec, pretend AI.
+- **State:** mended in `try/editor` `3b96c3715`, 27 Dec: the buttons and the line are off the picture (the scenes thread), and seven pictures are seen from a better place (Claude B). Seen by Alpha in Missionary alone: both faces clear; the covers still take the left third, and the top of his head leaves the picture as he bends down. Found by Claude B in a review of the scene screen he asked for, 27 Dec, pretend AI.
 
 ### B-521 · P3 · "Pregnancy: Possible" on the scene screen while new pregnancies are set to Never
 - **How:** the same scene, set to Never on the save. Under Her it says Possible; the line beside her fill bar, the line under the leaving buttons and the ending all say Never.
 - **Where:** `CHANCE_WORDS` in `src/Game/GameUI/night/Board.jsx`, from `pregnancyChance`.
-- **State:** **fixed** on `claude/project-thread-mu52p2` `f051fcfad`, 27 Dec, waiting for the check of Claude E and Claude G. Claude B, 27 Dec.
+- **State:** mended in `try/editor` `3b96c3715` (the scenes thread, checked by Claude E and Claude G), 27 Dec. Claude B, 27 Dec.
 
 ### B-524 · P3 · Long hair goes through a hood or a roll neck from behind
 - **How:** scene maker, `try/editor` `ac6175960`: a woman with straight long hair in a hoodie, standing, seen from behind: the hood stands out through her hair. The roll neck: told by the thread that mixes the heads, not looked at by me.
