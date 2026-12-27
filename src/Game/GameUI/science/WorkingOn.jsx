@@ -3,7 +3,7 @@ import React, { useMemo, useState } from "react";
 import { addGameDays, formatGameDateReadable, isGameDate } from "../../../runtime/gameDates.js";
 import { personStatRow } from "../../../runtime/person.js";
 import { FUNDING, daysLeft, missingFor, onlyGranted, techStatus, withScienceRecord, withScienceSettings, withoutScienceRecord, yearlyCostOf } from "../../../runtime/science.js";
-import { techDoes } from "../../../runtime/techAtWork.js";
+import { techSaid } from "../../../runtime/techAtWork.js";
 import { hasYourStats } from "../../../runtime/yourStats.js";
 
 const FEW = 8, money = (value) => (Number.isFinite(Number(value)) ? Math.round(Number(value)).toLocaleString("en-GB") : "—");
@@ -30,7 +30,7 @@ export function WorkingOn({ science, view, world, game, does, locked, busy, writ
       return <article key={project.id} className="ohc-card oh-found">
         <div className="oh-person-top"><span className="oh-face" aria-hidden="true" data-no-translate>{initials(project.tech)}</span><span><b data-no-translate>{project.tech}</b><em>{project.stalled ? "Stalled" : <><span>{project.funding === "paused" ? "Paused" : "Working on it,"}</span> <span data-no-translate>{Math.floor(project.progress)}%</span></>}</em></span></div>
         <div className="oh-found-bar" role="img" aria-label={`${Math.floor(project.progress)}%`}><i style={{ width: `${project.progress}%` }} /></div>
-        {does && <p data-no-translate>{techDoes(science, tech, { yours: hasYourStats(world) }).does}</p>}
+        {does && <p data-no-translate>{techSaid(science, tech, { yours: hasYourStats(world) }).short}</p>}
         <p><b>{done ? <><span>Done by:</span> <span data-no-translate>{`about ${formatGameDateReadable(done, left < 300 ? "D MMMM" : "MMMM YYYY")}`}</span></> : project.funding === "paused" ? "It goes on when you pay for it again." : "Waiting for what it needs"}</b>{project.stalled && lacks(project).length > 0 && <span data-no-translate>{`: ${lacks(project).join(", ")}`}</span>}</p>
         <p data-no-translate>{paid(yearlyCostOf(science, project))} a year</p>
         {/* (The choice is read when it is made: write() runs the change later, in the world's queue, and by then React had put the select back
@@ -43,7 +43,7 @@ export function WorkingOn({ science, view, world, game, does, locked, busy, writ
       </article>;
     })}</div>
     <section className="ohc-card" aria-label="Next, if you want it"><small>Next, if you want it</small>
-      {next.length === 0 ? <p>Nothing new is open to you yet. Each thing found opens others.</p> : (all ? next : next.slice(0, FEW)).map(({ tech, days }) => <div key={tech.id || tech.name} className="oh-found-next"><span><span data-no-translate>{tech.name}</span>{does && <em data-no-translate>{techDoes(science, tech, { yours: hasYourStats(world) }).does}</em>}</span><b>{about(days)}</b>{!locked && <button type="button" className="oh-win-quiet" aria-label={`Research ${tech.name}`} disabled={busy} onClick={() => void start(tech)}>Research</button>}</div>)}
+      {next.length === 0 ? <p>Nothing new is open to you yet. Each thing found opens others.</p> : (all ? next : next.slice(0, FEW)).map(({ tech, days }) => <div key={tech.id || tech.name} className="oh-found-next"><span><span data-no-translate>{tech.name}</span>{does && <em data-no-translate>{techSaid(science, tech, { yours: hasYourStats(world) }).short}</em>}</span><b>{about(days)}</b>{!locked && <button type="button" className="oh-win-quiet" aria-label={`Research ${tech.name}`} disabled={busy} onClick={() => void start(tech)}>Research</button>}</div>)}
       {next.length > FEW && <button type="button" className="oh-win-quiet" onClick={() => setAll((was) => !was)}>{all ? "Show fewer" : `Show all ${next.length}`}</button>}
     </section>
     {/* The game chooses the research (runtime/science.js autoResearch). */}
