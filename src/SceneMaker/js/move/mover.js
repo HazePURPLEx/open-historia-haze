@@ -95,7 +95,7 @@ export const createMover = ({ ground = () => 0, places = [] } = {}) => {
   // Both of them lie down, and near each other.
   const lying = () => ready() && dist(pair.b[0].P[5], pair.b[1].P[5]) < .8 && pair.b.every((B) => Math.cos(B.x[LEAN]) < .91 && B.H[1] - G(B.H[0], B.H[2]) < .5);
   const api = {
-    parts, pose: (p) => { stop(); held = null; now = mend(p); load(now); solve({ step: false }); return shown(false); }, current: () => { const p = copyPose(now); return p; },
+    parts, pose: (p) => { stop(); held = null; now = mend(p); for (const b of pair.b) b.measure(); /* (somebody new stands on their own legs, not on those of whoever was there before) */ load(now); solve({ step: false }); return shown(false); }, current: () => { const p = copyPose(now); return p; },
     attach: (who, person) => { const i = whoOf(who); people[i] = person; pair.b[i].attach(person); if (ready()) { load(now); solve({ step: false }); save(now); } return api; },
     grab, drag, release,
     turn: (deg, axis, who, part) => { if (held && !who) { const h = held; save(now); const pick = [h.all ? "both" : WHO[h.i], h.part]; release(); const r = api.turn(deg, axis, ...pick); grab(...pick); return r; } if (!Number.isFinite(deg)) return shown(); if (who === "both") return change((p) => { p.both.yaw += deg; }, { step: false }); const w = WHO[whoOf(who)], base = PARTS.find((q) => q.key === part)?.of || part; return change((p) => { const q = p[w]; if (part === "body") return turnBody(q, deg); if (part === "face") part = "head"; const o = q[base]; if (o && axis in o && typeof o[axis] === "number") { o[axis] += deg; if (base === "hips" && axis === "yaw") for (const f of ["footL", "footR"]) q[f].turn -= deg; } }, { step: false }); },

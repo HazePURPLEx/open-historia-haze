@@ -31,3 +31,7 @@ export const plotNear = (x, y, size = 1) => {
   if (da > db && da > dc) a = -b - c; else if (db > dc) b = -a - c;
   return plotAt(a, b);   // (`${-0}` is "0", so a minus nought finds its plot)
 };
+
+// What stands on a plot on a day, of a save's rows { at, what, since, on, was }: what was there before does its work until what is being built in
+// its place is ready. "" for nothing yet.
+export const standsOn = (plot, date) => (plot.on <= date ? plot.what : plot.was || "");

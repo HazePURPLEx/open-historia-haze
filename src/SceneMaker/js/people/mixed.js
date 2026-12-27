@@ -1,7 +1,7 @@
 // A face put together from several of his heads (look.heads[key].mix = { eyes, nose, mouth, jaw: another head's key }): her own but for those parts.
 // It works because every head was also laid onto one shared mesh (tools/scene-maker-heads/mixing/): there the same place of the face is the same corner of the mesh and the same point of the picture for all of them. These files are only fetched for a
 // mixed face; a head worn as it is keeps its own. A new head joins by having its three `.mix` files: the list (heads-list.js) then says `mixes`. Pure, but for `openMixed`.
-import { openPack } from "./data.js"; import { openRims } from "./heads.js"; import { WHOLE_HEADS } from "./heads-list.js"; import { normals } from "./figure.js";
+import { openPack, openRims } from "./data.js";  import { WHOLE_HEADS } from "./heads-list.js"; import { normals } from "./figure.js";
 
 /** The parts that can be another's, in the order the files have them, and what the editor calls them. The eyes bring their brows. */
 export const PARTS = ["eyes", "nose", "mouth", "jaw"];
@@ -41,32 +41,42 @@ const lipLight = (B, H, v) => { const on = lipsOn(B, H), g = 1 / (1 + .35 * ligh
 
 /** The pictures, four bytes to a point, written into her own (`base`: { colour, slopes }). `from`: [{ part (its number), by (as `toned` gives it), lips (lipsOn, for the mouth), colour, slopes }]; `mask`: which part is where, half as wide and in two halves (eyes, nose, mouth; jaw, the eyeball, the lips); `size`: how wide the pictures are. Gives way now and then. */
 export function* mixPictures(size, base, mask, from) {
-  const half = size / 2, wide = size, SPOT = [[0, 0], [0, 1], [0, 2], [half, 0]], few = from.map((f) => ({ ...f, dx: SPOT[f.part][0], ch: SPOT[f.part][1] })), g = new Float32Array(few.length), C = base.colour, S = base.slopes;
+  const half = size / 2, wide = size, SPOT = [[0, 0], [0, 1], [0, 2], [half, 0]], few = from.map((f) => ({ ...f, dx: SPOT[f.part][0], ch: SPOT[f.part][1], far: 0, lit: 0 })), many = few.length, off = Int32Array.from(few, (f) => f.dx * 4 + f.ch), g = new Float32Array(many), C = base.colour, S = base.slopes, eyes = few[0].part ? 0 : 1, most = half - 1.001, last = half - 1;
+  // for each row of the mask where the first and the last point is that any of these parts has something of: most of the picture is none of theirs
+  const first = new Int32Array(half).fill(half), end = new Int32Array(half).fill(-1); for (let y = 0; y < half; y++) { const o = y * wide * 4, any = (x) => { for (let i = 0; i < many; i++) if (mask[o + x * 4 + off[i]]) return true; return false; }; let a = 0; while (a < half && !any(a)) a++; if (a === half) continue; let b = last; while (!any(b)) b--; first[y] = a; end[y] = b; }
   for (let y = 0; y < size; y++) {
-    if (y % 128 === 127) yield; const v = Math.max(0, Math.min(half - 1.001, (y - .5) / 2)), y0 = v | 0, fy = v - y0;
-    for (let x = 0; x < size; x++) {
-      const u = Math.max(0, Math.min(half - 1.001, (x - .5) / 2)), x0 = u | 0, fx = u - x0, o0 = y0 * wide + x0, o1 = o0 + wide, at = (dx, ch) => { const a = (o0 + dx) * 4 + ch, b = (o1 + dx) * 4 + ch; return ((mask[a] * (1 - fx) + mask[a + 4] * fx) * (1 - fy) + (mask[b] * (1 - fx) + mask[b + 4] * fx) * fy) / 255; };
-      let sum = 0; for (let i = 0; i < few.length; i++) sum += g[i] = at(few[i].dx, few[i].ch); if (sum < .002) continue; if (sum > 1) { for (let i = 0; i < few.length; i++) g[i] /= sum; sum = 1; }
-      const o = (y * size + x) * 4, own = 1 - sum, ball = few[0].part ? 0 : at(half, 1); for (const f of few) if (f.lips) { f.far = f.lips.much * at(half, 2); if (f.far) { const L = Math.max(.02, bright(LIN[f.colour[o]], LIN[f.colour[o + 1]], LIN[f.colour[o + 2]]) / f.lips.from); f.lit = (.40 + .13 * Math.min(2, L)) / L; } }
-      for (let c = 0; c < 3; c++) { let l = own * LIN[C[o + c]], s = own * S[o + c]; for (let i = 0; i < few.length; i++) { const f = few[i], v = f.colour[o + c], by = f.far ? f.by[c][v] * (1 - f.far) + LIN[v] * f.lips.by[c] * f.lit * f.far : f.by[c][v]; l += g[i] * (f.part ? by : by * (1 - ball) + LIN[v] * ball); s += g[i] * f.slopes[o + c]; } C[o + c] = BACK[l >= 1 ? FINE : Math.round(l * FINE)]; S[o + c] = Math.round(s); }
+    if (y % 128 === 127) yield; const v = Math.max(0, Math.min(most, (y - .5) / 2)), y0 = v | 0, fy = v - y0, gy = 1 - fy, row0 = y0 * wide, y1 = Math.min(last, y0 + 1), stop = Math.min(size - 1, Math.max(end[y0], end[y1]) * 2 + 3);
+    for (let x = Math.max(0, Math.min(first[y0], first[y1]) * 2 - 3); x <= stop; x++) {
+      const u = Math.max(0, Math.min(most, (x - .5) / 2)), x0 = u | 0, fx = u - x0, gx = 1 - fx, o0 = (row0 + x0) * 4, o1 = o0 + wide * 4;
+      let sum = 0; for (let i = 0; i < many; i++) { const a = o0 + off[i], b = o1 + off[i], m = mask[a] | mask[a + 4] | mask[b] | mask[b + 4]; sum += g[i] = m ? ((mask[a] * gx + mask[a + 4] * fx) * gy + (mask[b] * gx + mask[b + 4] * fx) * fy) / 255 : 0; } if (sum < .002) continue; if (sum > 1) { for (let i = 0; i < many; i++) g[i] /= sum; sum = 1; }
+      const o = (y * size + x) * 4, own = 1 - sum, at = (ch) => { const a = o0 + half * 4 + ch, b = o1 + half * 4 + ch; return ((mask[a] * gx + mask[a + 4] * fx) * gy + (mask[b] * gx + mask[b + 4] * fx) * fy) / 255; }, ball = eyes ? at(1) : 0; for (let i = 0; i < many; i++) { const f = few[i]; if (f.lips) { f.far = f.lips.much * at(2); if (f.far) { const L = Math.max(.02, bright(LIN[f.colour[o]], LIN[f.colour[o + 1]], LIN[f.colour[o + 2]]) / f.lips.from); f.lit = (.40 + .13 * Math.min(2, L)) / L; } } }
+      for (let c = 0; c < 3; c++) { let l = own * LIN[C[o + c]], s = own * S[o + c]; for (let i = 0; i < many; i++) { if (!g[i]) continue; const f = few[i], v = f.colour[o + c], by = f.far ? f.by[c][v] * (1 - f.far) + LIN[v] * f.lips.by[c] * f.lit * f.far : f.by[c][v]; l += g[i] * (f.part ? by : by * (1 - ball) + LIN[v] * ball); s += g[i] * f.slopes[o + c]; } C[o + c] = BACK[l >= 1 ? FINE : Math.round(l * FINE)]; S[o + c] = Math.round(s); }
     }
   }
 }
 
-/** Opens what mixing needs, and keeps the small of it. `at`: the folder of the people's files. */
+// How many heads are kept opened for mixing: one face is made of five at most.
+const OPEN = 6;
+const ALIKE = ["mix-c", "mix-n"];   // (its colours, and its slopes)
+/** Opens what mixing needs, and keeps the small of it, for the last few heads. `at`: the folder of the people's files; `alone`: nothing else waits for it, so it needn't give way. */
 export class Mixer {
-  constructor(at, onBytes) { this.at = at; this.onBytes = onBytes; this.kept = new Map(); }
+  constructor(at, onBytes, alone = false) { this.at = at; this.onBytes = onBytes; this.alone = alone; this.kept = new Map(); this.heads = new Map(); }
+  // (a head's files go together, once six others were wanted since)
+  #wanted(keys) { for (const k of keys) { this.heads.delete(k); this.heads.set(k, true); } while (this.heads.size > OPEN) { const [old] = this.heads.keys(); this.heads.delete(old); for (const name of [...this.kept.keys()]) if (name.startsWith(`${old}.`)) this.kept.delete(name); } }
   #keep(name, get) { if (!this.kept.has(name)) this.kept.set(name, get().catch((e) => { this.kept.delete(name); throw e; })); return this.kept.get(name); }
   #file(name) { return this.#keep(name, async () => { const res = await fetch(this.at + name); if (!res.ok) throw new Error(`${name}: ${res.status}`); const b = await res.blob(); this.onBytes?.(b.size); return b; }); }
   #pack(name) { return this.#keep(name, () => openPack(this.at + name, this.onBytes)); }
+  /** Where each part of a face is; the last one asked for stays open, as nearly everybody after them is asked for by the same one. */
+  #mask(who) { if (this.mask?.who !== who) { const points = this.#points(`shared.${who}.parts.webp`); this.mask = { who, points }; points.catch(() => { if (this.mask?.points === points) this.mask = null; }); } return this.mask.points; }
   /** Its points, as they are in the file. */
   async #points(name) { const bmp = await createImageBitmap(await this.#file(name), { colorSpaceConversion: "none", premultiplyAlpha: "none" }), { width: w, height: h } = bmp, cv = typeof OffscreenCanvas === "function" ? new OffscreenCanvas(w, h) : Object.assign(document.createElement("canvas"), { width: w, height: h }), cx = cv.getContext("2d", { willReadFrequently: true }); cx.drawImage(bmp, 0, 0); bmp.close(); return cx.getImageData(0, 0, w, h); }
   /** { data, colour, slopes }: the shape as openPack gives one, and two ImageData. `mix` as mixOf gives it. */
   async open(who, key, mix) {
-    const names = [...new Set([key, ...Object.values(mix)])], [S, ...heads] = await Promise.all([this.#pack(`shared.${who}.bin`), ...names.map((k) => this.#pack(`${k}.mix.bin`).then(async (H) => { if (!("rims" in H)) Object.assign(H, { rims: null }, await openRims(this.at, k, this.onBytes)); return H; }))]), of = (k) => heads[names.indexOf(k)], from = Object.fromEntries(Object.entries(mix).map(([p, k]) => [p, of(k)])), data = mixShape(S, of(key), from), breath = () => new Promise((r) => setTimeout(r));
-    await breath(); const mask = await this.#points(`shared.${who}.parts.webp`), base = {}; base.colour = await this.#points(`${key}.mix-c.webp`); base.slopes = await this.#points(`${key}.mix-n.webp`); const had = new Map(), bits = [];
-    for (const [p, k] of Object.entries(mix)) { if (!had.has(k)) had.set(k, { colour: (await this.#points(`${k}.mix-c.webp`)).data, slopes: (await this.#points(`${k}.mix-n.webp`)).data }); bits.push({ part: PARTS.indexOf(p), by: toned(of(key), of(k)), lips: p === "mouth" ? lipsOn(of(key), of(k)) : null, ...had.get(k) }); }
-    const work = mixPictures(base.colour.width, { colour: base.colour.data, slopes: base.slopes.data }, mask.data, bits); let last = performance.now(); while (!work.next().done) if (performance.now() - last > 24) { await breath(); last = performance.now(); }
+    // (its pictures are opened all at once, while the shape is made)
+    const names = [...new Set([key, ...Object.values(mix)])]; this.#wanted(names); const pictures = [this.#mask(who), ...names.flatMap((k) => ALIKE.map((n) => this.#points(`${k}.${n}.webp`)))]; for (const q of pictures) q.catch(() => {}); const [S, ...heads] = await Promise.all([this.#pack(`shared.${who}.bin`), ...names.map((k) => this.#pack(`${k}.mix.bin`).then(async (H) => { if (!("rims" in H)) Object.assign(H, { rims: null }, await openRims(this.at, k, this.onBytes)); return H; }))]), of = (k) => heads[names.indexOf(k)], from = Object.fromEntries(Object.entries(mix).map(([p, k]) => [p, of(k)])), data = mixShape(S, of(key), from), breath = () => (this.alone ? null : new Promise((r) => setTimeout(r)));
+    await breath(); const [mask, ...points] = await Promise.all(pictures), its = (k) => { const i = names.indexOf(k) * 2; return { colour: points[i], slopes: points[i + 1] }; }, base = its(key);
+    const bits = Object.entries(mix).map(([p, k]) => ({ part: PARTS.indexOf(p), by: toned(of(key), of(k)), lips: p === "mouth" ? lipsOn(of(key), of(k)) : null, colour: its(k).colour.data, slopes: its(k).slopes.data }));
+    const work = mixPictures(base.colour.width, { colour: base.colour.data, slopes: base.slopes.data }, mask.data, bits); let last = performance.now(); while (!work.next().done) if (!this.alone && performance.now() - last > 24) { await breath(); last = performance.now(); }
     return { data, ...base };
   }
 }

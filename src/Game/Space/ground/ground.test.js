@@ -31,7 +31,7 @@ test("life brings trees one at a time, none before there is any and none in the 
 test("the domes come down when the air can be breathed, and then the city goes up", () => { assert.equal(domeOf(GREEN), 1); assert.equal(domeOf(EARTH), 0); assert.ok(tallOf(EARTH) > 2 * tallOf(GREEN)); });
 
 test("there is a model for each of the twelve districts, standing on its own plot, and the same one each time", () => {
-  assert.deepEqual([...KINDS].sort(), [...DISTRICT_KEYS].sort()); assert.equal(DISTRICTS.length, 12); for (const one of DISTRICTS) for (const key of one.better) assert.ok(districtOf(key)); for (const key of [...DOMED, ...DUG]) assert.ok(districtOf(key));
+  assert.deepEqual([...KINDS].sort(), [...DISTRICT_KEYS, "site"].sort()); assert.equal(DISTRICTS.length, 12); for (const one of DISTRICTS) for (const key of one.better) assert.ok(districtOf(key)); for (const key of [...DOMED, ...DUG]) assert.ok(districtOf(key));
   for (const what of KINDS) for (const at of [0, 5, 40]) for (const towers of [false, true]) {
     const g = districtGeometry(what, at, { tall: 1, towers }), p = g.attributes.position, n = g.attributes.normal; assert.ok(p.count > 40, what); assert.equal(g.attributes.color.count, p.count);
     for (let i = 0; i < p.count; i += 1) { assert.ok([p.getX(i), p.getY(i), p.getZ(i)].every(Number.isFinite)); assert.ok(Math.hypot(p.getX(i), p.getZ(i)) <= SIZE * 1.02, `${what} reaches over its edge: ${Math.hypot(p.getX(i), p.getZ(i)) / SIZE}`); assert.ok(Math.abs(Math.hypot(n.getX(i), n.getY(i), n.getZ(i)) - 1) < 0.2, what); }

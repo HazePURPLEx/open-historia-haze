@@ -1,5 +1,5 @@
 import test from "node:test"; import assert from "node:assert/strict"; import fs from "node:fs"; import { fileURLToPath } from "node:url";
-import { WHOLE_HEADS } from "./heads-list.js"; import { openPack } from "./data.js"; import { PARTS, canMix, mixName, mixOf, mixPictures, mixShape, toned, lipsOn } from "./mixed.js"; import { openRims } from "./heads.js"; import { mixOn, mixesWith, onHead, setMix } from "../page/heads.js";
+import { WHOLE_HEADS } from "./heads-list.js"; import { openPack, openRims } from "./data.js"; import { PARTS, canMix, mixName, mixOf, mixPictures, mixShape, toned, lipsOn } from "./mixed.js"; import { mixOn, mixesWith, onHead, setMix } from "../page/heads.js";
 const at = fileURLToPath(new URL("../../../../public/scene-maker/assets/people/", import.meta.url)), mixes = WHOLE_HEADS.filter((h) => h.mixes), [a, b, c] = mixes;
 globalThis.fetch = async (u) => new Response(fs.readFileSync(at + u));
 
