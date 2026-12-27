@@ -38,7 +38,8 @@ const bright = (r, g, b) => .2126 * r + .7152 * g + .0722 * b, lighterBy = (B, H
 /** A nose painted much lighter than the cheeks (`nose` in the file, the men's) is no lighter beside the new ones than her own was there. */
 export const toned = (B, H, nose = false) => { const g = 1 / (1 + .35 * lighterBy(B, H)), b = B.meta, h = H.meta, over = nose && b.nose && h.nose ? Math.log(bright(...h.nose) / bright(...h.tone)) : 0, up = over > .05 ? Math.min(g, Math.max(0, Math.log(bright(...b.nose) / bright(...b.tone)) / over)) : g; return b.tone.map((v, c) => LIN.map((l) => { const q = l / h.tone[c]; return v * q ** (q > 1 ? up : g); })); };
 /** The lips of dark skin on much lighter skin: as bright beside it as they are beside their own, they would be white. There they are darker than the skin round them, as lips are on it, and keep what is pink in them, a little warmer. Null where that isn't so. */
-export const lipsOn = (B, H) => { const much = Math.min(1, lighterBy(B, H) / .8); return much > .05 ? { much, from: bright(...H.meta.tone), by: B.meta.tone.map((v, c) => v / H.meta.tone[c] * [1.12, .94, .8][c]) } : null; };
+const WARM = { him: [1.02, .62, .58] };   // (a man's: measured on the lips of the lighter men, or they were grey)
+export const lipsOn = (B, H) => { const much = Math.min(1, lighterBy(B, H) / .8); return much > .05 ? { much, from: bright(...H.meta.tone), by: B.meta.tone.map((v, c) => v / H.meta.tone[c] * (WARM[B.meta.who] ?? [1.12, .94, .8])[c]) } : null; };
 // how light a lip of `H` that is `v` light comes out on `B`, by the two above: lipstick goes by it
 const lipLight = (B, H, v) => { const on = lipsOn(B, H), g = 1 / (1 + .35 * lighterBy(B, H)), L = on && Math.max(.02, v / on.from), much = on?.much ?? 0; return [.30, .59, .11].reduce((sum, w, c) => sum + w * (B.meta.tone[c] * (v / H.meta.tone[c]) ** g * (1 - much) + (on ? v * on.by[c] * (.40 + .13 * Math.min(2, L)) / L * much : 0)), 0); };
 
