@@ -9,6 +9,7 @@ import {
   restorePointProblem,
   restorePointsFor,
   storedActionsForMerge,
+  theDayHeLeft,
   undoableTurns,
 } from "./turnCommit.js";
 
@@ -138,4 +139,17 @@ test("legacy held turns do not retry after the date or player changed within the
   assert.equal(heldTurnOutdated({ ...base, gameDate: "2026-03-12" }, base), true);
   assert.equal(heldTurnOutdated({ ...base, country: "South Shore" }, base), true);
   assert.equal(heldTurnOutdated({ round: 4 }, base), false);
+});
+
+test("the day he stopped the Earth stands beside the restore points, and is never one of them", () => {
+  const left = { id: "left", round: 5, left: true, fromDate: "2016-03-31" }, turns = [{ id: "c", round: 7 }, { id: "b", round: 6 }, { id: "a", round: 4 }];
+  const kept = [left, ...turns];
+  assert.deepEqual(restorePointsFor(kept, { round: 8 }), turns);
+  assert.equal(undoableTurns(kept, { round: 8 }), undoableTurns(turns, { round: 8 }));
+  assert.equal(theDayHeLeft(kept, { round: 8 }), left);
+  assert.equal(theDayHeLeft(kept, { round: 5 }), left);
+  assert.equal(theDayHeLeft(kept, { round: 4 }), null, "undone further back than the day he left");
+  assert.equal(theDayHeLeft(turns, { round: 8 }), null);
+  assert.equal(restorePointIndexEntry(left).left, true);
+  assert.equal("left" in restorePointIndexEntry(turns[0]), false);
 });

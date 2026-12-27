@@ -12,6 +12,7 @@
 // manager (managed), and pays each one's money, from every way it makes it, to whoever owns it, less its costs and
 // staff (settleVentures). Nothing fades for want of his work. Pure, and runs in bare node.
 import { keepLive } from "./keepLive.js";
+import { parseAmount, sumPer } from "./amounts.js";
 import { helpsCompanies, techAtWork, withTechBoost } from "./techAtWork.js";
 import { sellsMore } from "./moneyDoors.js";
 import { readersFrom } from "./net/news.js";
@@ -28,6 +29,7 @@ import { whereSaid } from "./regions/whereSaid.js";
 import { addGameDays, diffGameDays, isGameDate, normalizeGameDate } from "./gameDates.js";
 import { goodTimesOf, moreFor } from "./goodTimes.js";
 import { occasionsOf } from "./household.js";
+import { saidDay } from "./saidDay.js";
 import { KNOWN, crowdBy, growthBy, knownSaid, stayBy, supplyBy, takesBy, wageBy, workBy } from "./firmKnown.js";
 import { PAYING_USUAL, USUAL_TIERS, VERDICTS, buzzAfter, buzzGrowth, buzzWord, moveTiers, normalizeTiers, paidOf, readTiers, releaseEffect, sizeLabels, sizeOf, tierTakings, tierUsers, tiersFromSubscription, withPaid } from "./ventureTiers.js";
 import { doorSays } from "./doorsSay.js";
@@ -246,11 +248,11 @@ export const kindOf = (value) => {
 };
 const stageOf = (value) => (VENTURE_STAGES.includes(fold(value)) ? fold(value) : "");
 const momentumOf = (value) => (MOMENTUMS.includes(fold(value)) ? fold(value) : "");
+// ("+20", "£1.2 million", "3bn", and a count with its people after it: "30 staff".)
 const numberOf = (value) => {
-  const said = String(value ?? "").replace(/[,£$€\s]/g, "").toLowerCase();
-  const match = said.match(/^([+-]?\d+(?:\.\d+)?)(k|m)?$/);
-  if (!match) return null;
-  return Number(match[1]) * (match[2] === "k" ? 1000 : match[2] === "m" ? 1000000 : 1);
+  const said = String(value ?? "").trim(), sign = /^[+-]/.test(said) ? said[0] : "", rest = sign ? said.slice(1) : said;
+  const read = parseAmount(rest), found = Number.isFinite(read) ? read : parseAmount(rest.replace(/^([\d.,]+)\s+(?!thousand|million|billion)\p{L}{3,}$/iu, "$1"));
+  return Number.isFinite(found) ? (sign === "-" ? -found : found) : null;
 };
 
 // (Cut at a word: "…every tier, readi" was read as the whole of it.)
@@ -299,10 +301,10 @@ const launchSaid = (value, today) => {
   const said = oneLine(value, 200);
   if (!said) return null;
   if (/^(now|today|immediately|live|yes)\b/i.test(said) || (isGameDate(today) && dateOf(said) && diffGameDays(dateOf(said), today) >= 0)) return { launch: "now" };
-  if (dateOf(said)) return { launch: dateOf(said) };
   if (/^(none|no|not set|unset|cancel(led)?|off|-)$/i.test(said)) return { launch: "" };
   const held = said.match(/^(?:on |put on |keep on )?(?:hold|held|paused?|wait(?:ing)?)\b[\s:,;–—-]*(.*)$/i);
-  return held ? { launch: "hold", hold: held[1].replace(/^until\s+/i, "") } : null;
+  if (held) return { launch: "hold", hold: held[1].replace(/^until\s+/i, "") };
+  return saidDay(said, today) ? { launch: saidDay(said, today) } : null;
 };
 // Out in the world from today, with its launch as a release whose effect the next skip works out.
 const goneLive = (venture, date, releaseId = newId("rel")) => {
@@ -894,11 +896,13 @@ export const readVentureLines = (text, { tagged = true } = {}) => {
 };
 export const withoutVentureLines = (reply) => String(reply ?? "").replace(/\r/g, "").split("\n").filter((line) => !TAGGED.test(line)).join("\n").replace(/\n{3,}/g, "\n\n").trim();
 
+const PAID_BY = Object.freeze({ wage: { every: "year" }, siterent: { every: "month" }, subscription: { every: "month" }, promospend: { every: "week" } });
+
 // The audience a line gives: "+350", "-2%", "12,400", "12.4k", and as people write one, "~12,400", "12,400 active users",
 // "17,129 → 23,400 (a record)". null for none.
 const audienceAfter = (now, said) => {
   const text = String(said ?? "").replace(/\([^)]*\)/g, " ").split(/→|->|\bto\b/i).at(-1).trim()
-    .replace(/^(?:~|≈|about|around|roughly|nearly|over)\s*/i, "").replace(/^([+-]?[\d.,]+\s?[km]?)(?:\s+[\p{L}][\p{L}\s'-]*)$/iu, "$1");
+    .replace(/^(?:~|≈|about|around|roughly|nearly|over)\s*/i, "").replace(/^([+-]?[\d.,]+(?:\s?(?:k|m|mn|bn|thousand|million|billion))?)(?:\s+(?!(?:k|m|mn|bn|thousand|million|billion)\b)[\p{L}][\p{L}\s'-]*)$/iu, "$1");
   if (!text) return null;
   const percent = text.replace(/\s+/g, "").match(/^([+-]\d+(?:\.\d+)?)%$/);
   if (percent) return whole(now * (1 + Number(percent[1]) / 100));
@@ -919,8 +923,11 @@ export const applyVentureOps = (record, ops, { date = "", skip: fromSkip = false
   const ordered = {};
   const notes = [];
   const touched = new Set();
-  for (const { op, fields } of list(ops)) {
+  for (const { op, fields: written } of list(ops)) {
     if (op === "buy") continue;
+    // (A release's day in words is that day; one that is no day, "the spring", leaves it planned. Both had come out the day they were told.)
+    const fields = { ...written };
+    if (fields.date !== undefined && !/^\s*(now|immediately)\b/i.test(fields.date)) { const day = saidDay(fields.date, date); if (day) fields.date = day; else delete fields.date; }
     // (His own Action's line is filed as his Advisor's would be: a new venture, its price, its wage.)
     const own = fromSkip && isHisOrder(fields.action, orders);
     const skip = fromSkip && !own;
@@ -950,7 +957,8 @@ export const applyVentureOps = (record, ops, { date = "", skip: fromSkip = false
     // A new name ("new name: …"), where no other venture has it.
     if (!skip && found && oneLine(fields.newname, 80) && !findVenture(v, fields.newname)) next.name = oneLine(fields.newname, 80);
     if (!skip && fields.kind !== undefined && kindOf(fields.kind)) next.kind = kindOf(fields.kind);
-    if (!skip && fields.costs !== undefined && numberOf(fields.costs) !== null) next.costs = Math.max(0, numberOf(fields.costs));
+    const costs = fields.costs === undefined ? Number.NaN : sumPer(fields.costs, { every: "month" });
+    if (!skip && fields.costs !== undefined && (Number.isFinite(costs) || numberOf(fields.costs) !== null)) next.costs = Math.max(0, Number.isFinite(costs) ? costs : numberOf(fields.costs));
     if (!skip && fields.rate !== undefined && numberOf(fields.rate) !== null) next.rate = Math.max(0, numberOf(fields.rate));
     // A business's trade: his choices from the Advisor or the panel; what it can serve and how often people order
     // also from the time skip (riders who quit, a kitchen that burned down, a habit that caught on).
@@ -960,7 +968,8 @@ export const applyVentureOps = (record, ops, { date = "", skip: fromSkip = false
     if (fields.marketing !== undefined && fields.promospend === undefined && !marketingLevelOf(fields.marketing) && numberOf(String(fields.marketing)) !== null) fields.promospend = fields.marketing;
     for (const key of skip ? ["capacity", "market", "orders", "staff", "sites"] : ["sites", "siterent", "opening", "price", "cut", "capacity", "market", "orders", "promospend", "stake", "sale", "unitcost", "subscription", "paying", "staff", "wage"]) {
       if (skip && key === "staff" && controls?.[base.id]?.staff) continue;
-      const said = String(fields[key] ?? "").replace(/%$/, "");
+      // (Money with its time in it, "wage: £2,500 a month", by the time it is kept by.)
+      const said = PAID_BY[key] && Number.isFinite(sumPer(fields[key], PAID_BY[key])) ? String(sumPer(fields[key], PAID_BY[key])) : String(fields[key] ?? "").replace(/%$/, "");
       if (fields[key] === undefined || numberOf(said) === null) continue;
       const field = { promospend: "promoSpend", unitcost: "unitCost", siterent: "siteRent" }[key] || key;
       // (His +20 is on the staff he had, not on those its manager took on for the period.)
@@ -1056,7 +1065,8 @@ export const applyVentureOps = (record, ops, { date = "", skip: fromSkip = false
     }
     if (launched && beforeLaunch(next)) { Object.assign(next, goneLive(next, date)); delete next.launch; delete next.launchHold; notes.push(`${next.name}: launched`); }
     if (fields.momentum !== undefined && momentumOf(fields.momentum)) next.momentum = momentumOf(fields.momentum);
-    if (fields.quality !== undefined && numberOf(fields.quality) !== null) next.quality = Math.min(100, whole(/^[+-]/.test(String(fields.quality).trim()) ? (base.quality ?? 50) + numberOf(fields.quality) : numberOf(fields.quality)));
+    const quality = String(fields.quality ?? "").trim().replace(/\s*(?:%|\/\s*100)$/, "");
+    if (quality && numberOf(quality) !== null) next.quality = Math.min(100, whole(/^[+-]/.test(quality) ? (base.quality ?? 50) + numberOf(quality) : numberOf(quality)));
     // (Nobody but him has one that is not out: no skip gives it people, but in the period it launches in.)
     const out = !beforeLaunch(next) || (isGameDate(next.launch) && isGameDate(date) && diffGameDays(next.launch, date) >= 0);
     if (fields.audience !== undefined && (!skip || !his || out)) {

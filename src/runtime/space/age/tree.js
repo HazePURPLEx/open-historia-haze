@@ -19,7 +19,7 @@ import { foundOn, knows, normalizeTree, stepsBy, TREE_FUNDING, treeEmpty, treeOf
 import { gainOf } from "./gains.js";
 import { ageOf, told, withAge } from "./record.js";
 import { leftWith } from "./theirs.js";
-import { costsOf, daysOf, EARTH_LINES, FAR, LINES, needsOf, sideOf, stepName, techNamed, techsOf, TREE } from "./techs.js";
+import { costsOf, daysOf, EARTH_LINES, FAR, leastOf, LINES, needsOf, sideOf, stepName, techNamed, techsOf, TREE } from "./techs.js";
 import { NAMED_PLACES } from "./techsMore.js";
 import { anybodyAt, nextThere } from "./there.js";
 
@@ -34,6 +34,8 @@ const put = (world, change) => withAge(world, () => { const tree = treeOf(world)
 export const foundBy = (world, date = "") => new Set(TREE.filter((one) => knows(world, one.name, date)).map((one) => one.name));
 // One of the nine that his Science has under way already (begun before the tree was, or by his Advisor): it goes on there.
 const inScience = (world, name) => list(world?.science?.research).find((one) => fold(one?.tech) === fold(name)) || null;
+// The one each line that stands idle would do best to begin with: the lowest there is of what can be begun, one a line, in the order of the lines.
+export const nextOf = (rows, lines = LINES) => lines.flatMap((line) => { const here = rows.filter((one) => one.line === line), one = here.some((each) => each.status === "going") ? null : here.filter((each) => (each.status === "open" || each.status === "rests" || (each.status === "next" && !each.missing.length)) && !each.nobody).sort((a, b) => (b.status === "rests") - (a.status === "rests") || a.level - b.level)[0]; return one ? [one] : []; });
 // What a goal takes up, itself among it. (The Thinking Star comes first for the furthest: everything after it goes three times faster, so it is
 // the quicker way there.)
 export const wayTo = (world, goal) => { const one = techNamed(goal); if (!one) return []; const all = new Set([...needsOf(one.name), one.name]); if (one.side === "space" && one.level >= FAR) for (const name of [...needsOf("Thinking Star"), "Thinking Star"]) all.add(name); return TREE.filter((tech) => all.has(tech.name) && !knows(world, tech.name)); };
@@ -68,10 +70,12 @@ const pacesOn = (world, player, date = "") => {
 export const paceOfLine = (world, player, line, date = "") => pacesOn(world, player, date)[line];
 const MILLION = 1e6;
 // Percent a day, in whole millionths and never a day longer for it, so that a year in one go and in 365 comes to the same.
-const perDay = (paces, tech, funding) => { const speed = (FUNDING[funding] || FUNDING.standard).speed; return speed ? Math.max(1, Math.ceil((100 / daysOf(tech)) * paces[tech.line] * speed * MILLION - 1e-6)) / MILLION : 0; };
+const perDay = (paces, tech, funding) => { const speed = (FUNDING[funding] || FUNDING.standard).speed; return speed ? Math.max(1, Math.ceil(100 * Math.min((paces[tech.line] * speed) / daysOf(tech), 1 / leastOf(tech)) * MILLION - 1e-6)) / MILLION : 0; };
 const daysTo = (done, a) => (a ? Math.max(1, Math.ceil(Math.round((100 - done) * MILLION) / Math.round(a * MILLION))) : null);
 // How long one would take from now, needs apart and as things stand; null where nothing is spent on it.
 export const daysLeft = (world, player, name, date = "") => { const tech = techNamed(name), tree = treeOf(world); return tech && !knows(world, tech.name) ? daysTo(tree.going.find((one) => one.name === tech.name)?.done || 0, perDay(pacesOn(world, player, date), tech, tree.funding)) : null; };
+// Whether that is as soon as it can ever be (dials.js RESEARCH.least), so that no more money and no quicker mind brings it any sooner.
+export const soonest = (world, player, name, date = "", funding = treeOf(world).funding) => { const tech = techNamed(name), { speed } = FUNDING[funding] || FUNDING.standard; return Boolean(tech && speed && (pacesOn(world, player, date)[tech.line] * speed) / daysOf(tech) >= 1 / leastOf(tech)); };
 // The day he would have one if he went after it from now, with all it needs and as things stand; "" where nothing is spent on it.
 export const dayOf = (world, player, name, when) => {
   const tech = techNamed(name), start = tech && !knows(world, tech.name) ? (tech.step ? withResearch : withGoal)(world, tech.name, when) : null;

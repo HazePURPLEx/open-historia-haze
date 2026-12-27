@@ -18,7 +18,7 @@ test("homes say how many more can live there, a works what it makes, and a good 
   assert.deepEqual(whySaid(wouldDo(colony, 2, "homes", DAY), "homes"), ["Beside a park, it does a quarter more"]); assert.match(whySaid(wouldDo(colony, 5, "park", DAY), "park")[0], /with a view/);
 });
 test("it opens on what the colony needs, in a line of its own", () => {
-  const camp = seen([]), first = chooses(camp.now, camp.colony, DAY); assert.equal(first.what, "homes"); assert.equal(firstSaid(first, 0), "Homes are what it needs: it is full."); assert.equal(firstSaid({ what: "farm", why: "lacks" }, 9), "It has no farm yet."); assert.equal(firstSaid(null, 0), "");
+  const camp = seen([]), first = chooses(camp.now, camp.colony, DAY); assert.equal(first.what, "homes"); assert.equal(firstSaid(first, 0), "Homes are what it needs: it is full."); assert.equal(firstSaid({ what: "farm", why: "lacks" }, 9), "It has no farm yet."); assert.equal(firstSaid({ what: "homes", why: "room" }, 40764), "Homes: it takes many more to be the next size."); assert.equal(firstSaid(null, 0), "");
   assert.deepEqual([daysOf(1), daysOf(1200)], ["tomorrow", "in 1,200 days"]);
 });
 

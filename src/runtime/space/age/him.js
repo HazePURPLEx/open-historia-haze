@@ -12,7 +12,7 @@
 import { addGameDays, diffGameDays } from "../../gameDates.js";
 import { normalizeSchedule } from "../../schedule.js";
 import { baseOn, clean, normalizeSpace } from "../atWork.js";
-import { placeAt, PLACES, placeSaid } from "../places.js";
+import { groundName, placeAt, PLACES, placeSaid } from "../places.js";
 import { firstSteps } from "../program.js";
 import { fleetAt, fleetsOf, howMany } from "./aloft.js";
 import { canRun, personOf, whoCanRun } from "./people.js";
@@ -27,8 +27,7 @@ const later = (a, b) => (a > b ? a : b);
 
 // --- Where things are ------------------------------------------------------------------------------------------------------------------------------
 // (The far planets have no ground: what is his there stands on a moon of theirs.)
-const GROUND = Object.freeze({ jupiter: "Callisto", saturn: "Titan", uranus: "Titania", neptune: "Triton", ceres: "Ceres" });
-const groundSaid = (world, place) => GROUND[place] || (placeAt(place) ? placeSaid(place) : whereSaid(world, place));
+const groundSaid = (world, place) => (placeAt(place) ? groundName(place) : whereSaid(world, place));
 // In words: "Ares, on Mars", "Jezero Crater, on Mars", "the flagship, over the Earth".
 export const spotSaid = (world, key, date) => {
   if (key === "flagship") { const at = worldOf(world, key, date); return `the flagship, ${at === "earth" ? "over" : "at"} ${whereSaid(world, at)}`; }
@@ -36,7 +35,7 @@ export const spotSaid = (world, key, date) => {
   // (A city he hasn't named has its world's name, which is said once.)
   if (own) return place === "orbit" ? `${own.name}, in orbit` : own.name === groundSaid(world, place) ? own.name : `${own.name}, on ${groundSaid(world, place)}`;
   if (place === "venus") return "a ship high over Venus";
-  return PLACES[place] && !GROUND[place] ? `${PLACES[place].lands}, on ${placeSaid(place)}` : groundSaid(world, place);
+  return PLACES[place] && groundName(place) === placeSaid(place) ? `${PLACES[place].lands}, on ${placeSaid(place)}` : groundSaid(world, place);
 };
 // Where he could stand on a world, his own first: [{ key, name }]. On any of them there is the ground itself.
 export const spotsOn = (world, place, date) => {
