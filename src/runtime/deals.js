@@ -445,7 +445,7 @@ const HIM = /^(him|he|his|me|mine|us|ours?|the player)$/i;
 const closes = ({ fields }) => { const said = STATUS_SAID(fields?.status); return Boolean(said) && said !== "talking"; };
 export const applyDealOps = (record, ops, { date = "", skip = false, maySign = true, incoming = [] } = {}) => {
   let kept = normalizeDeals(record);
-  const notes = [];
+  const notes = [], warnings = [];
   const all = list(ops);
   // An investor's offer open now, or arriving in this skip (`incoming`), as the game keeps it.
   const openOffers = [...list(kept.offers), ...list(incoming)].filter((o) => o?.status === "offered");
@@ -511,8 +511,10 @@ export const applyDealOps = (record, ops, { date = "", skip = false, maySign = t
       if (now.theirs !== term.theirs || now.his !== term.his) next.ready = false;
       if (skip && now.theirs !== term.theirs) next.turn = "him";
     }
-    if (op === "offer" && OPEN(next)) {
-      const side = !skip && HIM.test(String(fields.from ?? "him").trim()) ? "his" : "theirs";
+    // (The money said on the deal's own line, "add | with: … | once: £1.2 million", is theirs unless it says it is from him: it was left out, and a
+    // deal signed on that line paid nothing.)
+    if ((op === "offer" || (op !== "term" && ["once", "amount", "rate"].some((key) => numberOf(fields[key]) > 0))) && OPEN(next)) {
+      const side = !skip && HIM.test(String(fields.from ?? (op === "offer" ? "him" : "them")).trim()) ? "his" : "theirs";
       next.offers = { ...next.offers, [side]: offerSaid(fields, next.offers[side]) };
       next.ready = false;
       if (skip) next.turn = "him";
@@ -534,13 +536,13 @@ export const applyDealOps = (record, ops, { date = "", skip = false, maySign = t
     kept = withDeal(kept, next, { date });
     if (fresh) { opened.add(next.id); notes.push(`Deal opened with ${next.with}${next.about ? `: ${oneLine(next.about, 60)}` : ""}`); }
     if (!skip && status && status !== "talking") {
-      if (!maySign) notes.push(`Deal with ${next.with}: nothing signed or refused. Only you do that`);
+      if (!maySign) warnings.push(`Deal with ${next.with}: nothing signed or refused. Only you do that`);
       else if (status === "accepted") {
         if (OPEN(next)) {
           const on = /^(his|him|ours?)/i.test(fields.terms || "") ? "his" : /^their/i.test(fields.terms || "") ? "theirs" : "";
           const signed = acceptDeal(kept, next.id, { date, on });
           if (normalizeDeals(signed).deals.find((one) => one.id === next.id)?.status === "accepted") { kept = signed; notes.push(`Deal with ${next.with} signed`); }
-          else notes.push(next.offerId ? `Deal with ${next.with}: decided on the investor's offer, not here` : `Deal with ${next.with}: not signed. Say how often its money is paid first`);
+          else warnings.push(next.offerId ? `Deal with ${next.with}: decided on the investor's offer, not here` : `Deal with ${next.with}: not signed. Say how often its money is paid first`);
         }
       }
       else if (status === "off") { kept = withLinkedOffer(changed(kept, next.id, (one) => ({ status: "off", history: told(one, date, "They pulled out") })), next, "gone"); notes.push(`Deal with ${next.with}: they pulled out`); }
@@ -559,7 +561,7 @@ export const applyDealOps = (record, ops, { date = "", skip = false, maySign = t
     }
     if (!fresh && !notes.some((note) => note.includes(next.with)) && JSON.stringify(kept.deals.find((one) => one.id === next.id)) !== JSON.stringify(found)) notes.push(`Deal with ${next.with} updated`);
   }
-  return { deals: kept, changed: JSON.stringify(kept) !== JSON.stringify(normalizeDeals(record)), notes };
+  return { deals: kept, changed: JSON.stringify(kept) !== JSON.stringify(normalizeDeals(record)), notes, warnings };
 };
 const applyDecisionOps = (record, ops, { date = "" } = {}) => {
   let kept = normalizeDeals(record);
@@ -597,7 +599,7 @@ export const fileDealReply = (world, reply, { date = "", player = "", leader = "
   const settledWorld = moved ? withDealsChanged(world, both.deals, date) : world;
   const told = applyPressOps(settledWorld, press, { date, skip, his: maySign, player });
   const sold = applyInvestorOps(told.changed ? told.world : settledWorld, investors, { date, player, leader, his: maySign && !skip });
-  return { world: sold.world, changed: moved || told.changed || sold.changed, notes: [...done.notes, ...both.notes, ...told.notes, ...sold.notes], warnings: sold.warnings, reply: withoutDealLines(reply) };
+  return { world: sold.world, changed: moved || told.changed || sold.changed, notes: [...done.notes, ...both.notes, ...told.notes, ...sold.notes], warnings: [...done.warnings, ...sold.warnings], reply: withoutDealLines(reply) };
 };
 
 // --- What the AI is told ------------------------------------------------------------------------------
