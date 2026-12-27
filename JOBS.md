@@ -155,7 +155,7 @@ The install counter out · what each woman of the Architect did this month · a 
 | **138** | N8, the Advisor and Actions, and what the AI is told | Claude G | `net/by-chat` | BUILT, tested and played, 26 Dec 21:16 (`22f3f1e95`, newest `try/editor` merged in; 15,606 tests, only the known failures). He said yes to the size of the AI text at 21:16. JOINED 21:26, `2e7ac6363` |
 | **139** | N9, the gold marks and the update notice | Thread "Build the Net's map" | `net/last-step` `246f106e1` | BUILT, and the whole Net checked in the game, 26 Dec 21:45. JOINED 22:02, `be59f8de6`. The suppliers' notice followed at 22:13 |
 
-### Lust: the log in People, made into something · CHECKED, with Alpha to join in the test version, 27 Dec 02:15, Claude G
+### Lust: the log in People, made into something · JOINED in the test version, `ed552e2ce`, 27 Dec 02:34 (checked by Claude G)
 Branch `check/lust` `f25a64e50` (built by the thread "Rework the Lust stats", design by Claude B). He asked for it in the test version once checked, and said yes to its line to the AI. Full suite: only the known failures. Report: `docs/integration/lust/report.md` there. Left: on a night with several, the end puts right where, not with whom.
 
 **Kept for the later briefs.** N3: its six nodes stand on `netPlaces(...).sites`, or they miss the gold land. N7: a long skip STOPS on the day a country catches him (his word, 17:06). N8: a way past "you need more servers". N9: the update notice. Chaos in all six at once is softer than being caught at once (his word, 17:06): 60 Notice for all six; with a weak network, or in a well-guarded country, he can still be caught.
