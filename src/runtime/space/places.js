@@ -36,7 +36,8 @@ export const PADS = Object.freeze([
 ].map(Object.freeze));
 
 // --- The technologies ----------------------------------------------------------------------------------------------------------------
-// Put on his tree when he starts one (startSpaceTech, program.js), and not before: the tree is told to his Advisor, and is his scenario's own.
+// The nine there were before the space tree (age/techs.js), which has them all: he researches them there. Begun by his Advisor they go on his own tree,
+// as they always did, and are found there.
 // `opens`: what he can do once it is found, as he reads it.
 const tech = (name, tier, requires, opens, description) => Object.freeze({ name, tier, requires: Object.freeze(requires), opens, description });
 export const SPACE_TECHS = Object.freeze([

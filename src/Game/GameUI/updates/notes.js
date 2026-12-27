@@ -53,6 +53,38 @@ import { RELEASES } from "./notesReleases.js";
 // The updates since the notice existed, newest first (new ones at the top); with the past (notesPast.js) they
 // make UPDATES, newest first by date.
 const NEW_UPDATES = [
+  // The space age (runtime/space/age/, Game/Space/; docs/integration/space-age/build.md). It grows a stage at a time: each part adds its own page.
+  {
+    id: "2026-12-space-age",
+    kind: "major",
+    date: "2026-12-27",
+    banners: [
+      {
+        theme: "spaceAge",
+        scene: "tree",
+        title: "The space age",
+        lead: "Space has a tree of its own now: 65 technologies, from your first rocket to doors across the whole galaxy. No other country is anywhere near you.",
+        sections: [
+          { heading: "Pick where you're going", icon: "map", items: ["Open Space and press Research. Press the one you want, and everything it needs first is taken up by itself.", "The way to it lights up in gold, with the day you'll have it as things stand."] },
+          { heading: "Six at once", icon: "gear", items: ["Engines, ships, living, worlds, industry and stars each work on one at a time. Tick Keep every line busy and none of them ever stands still.", "Change your mind whenever you like. One you put aside keeps what's done."] },
+          { heading: "As fast as you are", icon: "star", items: ["Your mind, your powers, your AIs and your best free laboratory all speed it up, and so do some of the finds.", "One choice sets what you spend on all of it, from nothing to full."] },
+        ],
+        button: "Open the way",
+      },
+      {
+        theme: "spaceAge",
+        scene: "fleets",
+        title: "Ships and fleets",
+        lead: "Build ships at a dock over the Earth, put them into fleets, and give each fleet one order. It goes on with that by itself until you say otherwise.",
+        sections: [
+          { heading: "Six kinds of ship", icon: "gear", items: ["Scouts, Freighters, Builders, Cruisers, Arks full of settlers, and one flagship that is yours alone.", "Find the Orbital Dock, then open Space and press Your fleets. You see the price and the day before you build."] },
+          { heading: "Eight orders", icon: "map", items: ["Go somewhere, trade, carry people, make a world green, fight, guard a country, stand over one, or come home.", "Change your mind on the way and it turns round from where it is. Each fleet has its own name, colour and somebody you know to lead it."] },
+          { heading: "Faster every time", icon: "star", items: ["Find a better engine and every ship has it at its next port. One still on a slow road is fetched on by a faster ship.", "More trips is more money: a Freighter to Mars earns seven times as much with a Torch as with Fusion."] },
+        ],
+        button: "Launch",
+      },
+    ],
+  },
   // SceneMaker/js/page/bring.js, move/glb.js, fit.js, own.js (docs/integration/own-moves/report.md).
   {
     id: "2026-12-your-own-moves",

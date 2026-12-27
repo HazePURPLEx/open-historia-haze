@@ -4,9 +4,10 @@ import test from "node:test";
 import { fortuneOf } from "../character.js";
 import { addGameDays, diffGameDays } from "../gameDates.js";
 import { personStatValue } from "../person.js";
+import { applyScienceOps } from "../science.js";
 import { techAtWork } from "../techAtWork.js";
 import { baseOn, normalizeSpace, satellitesOn } from "./atWork.js";
-import { craftOn, enginesOf, happened, monthOn, needsFor, settleSpace, sitesFor, spaceAYear, spaceChanged, spaceMarkers, spaceTechs, startSpaceTech, supplyOf, waysTo, wayOf, withAdded, withBase, withCraft, withHomeward, withSatellites, withSite, withSpaceBusiness, withStoryBase, withStoryJob } from "./program.js";
+import { craftOn, enginesOf, happened, monthOn, needsFor, settleSpace, sitesFor, spaceAYear, spaceChanged, spaceMarkers, supplyOf, waysTo, wayOf, withAdded, withBase, withCraft, withHomeward, withSatellites, withSite, withSpaceBusiness, withStoryBase, withStoryJob } from "./program.js";
 import { PLACE_KEYS, SPACE_TECHS } from "./places.js";
 
 const HIM = "Zed Smith", DAY = "2017-07-15", when = { date: DAY, round: 19 };
@@ -109,10 +110,10 @@ test("further, as he finds more; and quicker", () => {
   assert.match(withCraft(world(), HIM, { kind: "crew", to: "mars" }, when).problem, /Life Support/);
 });
 
-test("a technology goes on his tree only when he begins it", () => {
-  const now = world(), rows = spaceTechs(now); assert.deepEqual(rows.filter(({ status }) => status === "open").map(({ name }) => name), ["Rocketry", "Small Satellites", "Life Support"]);
-  const done = startSpaceTech(now, "Rocketry", when).world.science; assert.deepEqual(done.tree.at(-1), { ...done.tree.at(-1), name: "Rocketry", field: "Craft", tier: 3, requires: ["Engineering"] }); assert.deepEqual(done.research.map(({ tech }) => tech), ["Rocketry"]);
-  assert.equal(done.tree.length, 3); assert.match(startSpaceTech(now, "Fusion Engine", when).problem, /needs Nuclear Engine/);
+// (Where he researches them himself is the space tree: age/tree.test.js.)
+const byAdvisor = (now, name) => ({ ...now, science: applyScienceOps(now.science, [{ kind: "research", op: "start", fields: { tech: name } }], { date: DAY }).science });
+test("one of today's technologies his Advisor begins goes on his own tree, as places.js has it, and can be researched there", () => {
+  const done = byAdvisor(world(), "Rocketry").science; assert.equal(done.tree.length, 3); assert.deepEqual([done.tree.at(-1).name, done.tree.at(-1).tier, done.research.map(({ tech }) => tech)], ["Rocketry", 3, ["Rocketry"]]);
   for (const one of SPACE_TECHS) { assert.ok(one.tier < 6, `${one.name} can be researched`); for (const need of one.requires) assert.ok(["Engineering", "Computing", ...ALL].includes(need)); }
 });
 
@@ -125,7 +126,7 @@ test("a craft that stayed can be told to come home, and what the story built can
 test("a laboratory on Mars makes research quicker from the day it opens, however the days are cut", async () => {
   const { settleResearch, normalizeScience } = await import("../science.js");
   const lab = { on: DAY, bases: [{ id: "m", name: "Mars Base", place: "mars", since: DAY, left: DAY, people: 6, adds: [{ what: "lab", count: 1, left: DAY, on: "2017-08-20" }] }] };
-  const begin = (hisSpace) => { const now = world({ hisSpace }); return startSpaceTech(now, "Rocketry", when).world; };
+  const begin = (hisSpace) => { const now = world({ hisSpace }); return byAdvisor(now, "Rocketry"); };
   const go = (start, step) => { let at = DAY, next = start; const end = addGameDays(DAY, 72); while (at < end) { const to = addGameDays(at, step); next = settleResearch(next, HIM, at, to).world; next = settleSpace(next, HIM, at, to).world; at = to; } return normalizeScience(next.science).research[0].progress; };
   const [whole, weeks] = [72, 6].map((step) => go(begin(lab), step)); assert.ok(Math.abs(whole - weeks) < 0.2, `${whole} and ${weeks}`); assert.ok(whole > go(begin(undefined), 72) + 0.3);
 });
