@@ -27,9 +27,10 @@ import {
   normalizeHubSuggestionRef,
   normalizeHubUnlinked,
 } from "../../server/hubProvenance.js";
-import { checkedSuggestionsOf, fetchHubFile, fetchHubIndex, releaseCopyOf, requireReleaseCopy } from "./hubFiles.js";
-import { countHubImport, fetchImportCounts, importCountIn } from "./hubImportCount.js";
-import { HUB_API, HUB_URL, fetchHubPages, fetchHubScenarioIssues, firstHubImage } from "./hubIssues.js";
+import { checkedSuggestionsOf, fetchCommunityIndex, fetchHubFile, hubIndexProblem, releaseCopyOf, requireReleaseCopy } from "./hubFiles.js";
+import { countHubImport, importCountIn } from "./hubImportCount.js";
+import { HUB_API, HUB_URL, fetchHubPages, firstHubImage } from "./hubIssues.js";
+import { COMMUNITY_URL, isCommunityPost } from "../../server/ourCommunity.js";
 import { FLAT_MAP_LABEL, declareFlatMapFromPost, postSaysFlatMap } from "../../server/mapProjection.js";
 import { HUB_IMPORTED_KEY, hubImportedIncludes, normalizeHubImported } from "../../server/hubImported.js";
 
@@ -37,7 +38,8 @@ export { HUB_OWNER, HUB_REPO, HUB_URL } from "./hubIssues.js";
 export const HUB_NEW_POST_URL = `${HUB_URL}/issues/new?template=scenario.yml`;
 const CACHE_TTL_MS = 5 * 60 * 1000;
 
-export const hubPostUrl = (postId) => `${HUB_URL}/issues/${Number(postId)}`;
+// A post of our own community has no page of its own: its list's page.
+export const hubPostUrl = (postId) => (isCommunityPost(postId) ? COMMUNITY_URL : `${HUB_URL}/issues/${Number(postId)}`);
 
 // First GitHub-hosted .json (release asset, attachment or raw) link in an issue
 // body = the bundle. Release links come first in official posts so imports go
@@ -45,7 +47,7 @@ export const hubPostUrl = (postId) => `${HUB_URL}/issues/${Number(postId)}`;
 // It is the post's file as the post names it, which is what the file's checked
 // copy is looked up by; the file itself is only ever downloaded from that copy.
 export const BUNDLE_LINK_PATTERN =
-  /https:\/\/(?:github\.com\/[^\s)<>"']+\/releases\/download\/[^\s)<>"']+\.(?:json|zip)|github\.com\/[^\s)<>"']+\/files\/[^\s)<>"']+|github\.com\/user-attachments\/files\/[^\s)<>"']+|raw\.githubusercontent\.com\/[^\s)<>"']+\.json)/i;
+  /https:\/\/(?:github\.com\/[^\s)<>"']+\/releases\/download\/[^\s)<>"']+\.(?:json|zip)|github\.com\/[^\s)<>"']+\/files\/[^\s)<>"']+|github\.com\/user-attachments\/files\/[^\s)<>"']+|raw\.githubusercontent\.com\/[^\s)<>"']+\.(?:json|zip))/i;
 
 // The cover is the body's first image hosted by GitHub (hubIssues.js
 // firstHubImage), shown from its checked copy in the hub's releases as the
@@ -108,7 +110,7 @@ export const parsePost = (issue, hubIndex, importCounts = null) => {
     title: String(issue.title ?? "").replace(/^\[Scenario\]\s*/i, "").trim() || `Scenario #${issue.number}`,
     author: issue.user?.login ?? "unknown",
     avatarUrl: issue.user?.avatar_url ?? null,
-    url: issue.html_url,
+    url: isCommunityPost(issue.number) ? COMMUNITY_URL : issue.html_url,
     createdAt: issue.created_at,
     // The "pinned" label can only be applied by hub collaborators: GitHub
     // silently drops labels set by anyone without push access (API, issue
@@ -143,26 +145,24 @@ export const parsePost = (issue, hubIndex, importCounts = null) => {
 };
 
 // Exported so the translator can pre-translate the Community tab's posts.
-// The issue list is the one every hub screen shares (hubIssues.js), read from
-// the hub's index together with the index itself, and the import counts from
-// the counter; the posts made of them, with their import counts and checked
-// copies, are kept as long as that index and those counts are.
-let hubCache = { index: null, counts: null, posts: null };
+// The Community page's scenarios are our own community's (server/ourCommunity.js),
+// not the original hub's. Nobody counts their imports. The posts made of the list
+// are kept as long as it is.
+let hubCache = { index: null, posts: null };
 export const fetchHubPosts = async ({ force = false } = {}) => {
-  const [issues, hubIndex, counts] = await Promise.all([
-    fetchHubScenarioIssues({ force }),
-    fetchHubIndex({ force }),
-    fetchImportCounts({ force }),
-  ]);
-  if (hubCache.posts && hubCache.index === hubIndex && hubCache.counts === counts) return hubCache.posts;
-  const posts = issues
-    .map((issue) => parsePost(issue, hubIndex, counts))
+  const index = await fetchCommunityIndex({ force });
+  const problem = hubIndexProblem(index);
+  if (problem) throw new Error(problem);
+  if (hubCache.posts && hubCache.index === index) return hubCache.posts;
+  const posts = index.posts
+    .filter((issue) => issue.labels.includes("scenario") && isCommunityPost(issue.number))
+    .map((issue) => parsePost(issue, index))
     // The parser finds the post's scenario file, and the index that file's
     // checked copy. A post without either has nothing to import, so it is not
     // surfaced: a malformed or misfiled "scenario" issue, or one whose file
     // the index does not hold under the address the post gives it.
     .filter((post) => Boolean(post.bundleUrl && post.releaseUrl));
-  hubCache = { index: hubIndex, counts, posts };
+  hubCache = { index, posts };
   return posts;
 };
 
@@ -347,7 +347,8 @@ export const downloadHubScenario = async ({ postId, bundleUrl, title, author, sy
   const importedBefore = await hubPostImportedBefore(postId);
   const downloaded = await downloadHubBundle(release, { update: update || again || importedBefore });
   if (!importedBefore) await rememberHubImport(postId);
-  if (!importedBefore && !update && !again) void countHubImport(postId);
+  // The counter is the original hub's, and so are the posts it knows.
+  if (!importedBefore && !update && !again && !isCommunityPost(postId)) void countHubImport(postId);
   // What the hub's maintainers said of the post (parseScenarioPost flatMap),
   // for a file that declares no projection of its own.
   const bundle = flatMap ? declareFlatMapFromPost(downloaded, { labels: [FLAT_MAP_LABEL] }) : downloaded;

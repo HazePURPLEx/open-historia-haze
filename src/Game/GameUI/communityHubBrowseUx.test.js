@@ -11,7 +11,7 @@ const source = fs.readFileSync(new URL("./communityHub.jsx", import.meta.url), "
 test("community discovery has one curated spotlight and one sortable browse grid", () => {
   assert.match(source, /<FeaturedShelf posts=\{featuredPosts\}/);
   assert.match(source, /<h2>Browse Community<\/h2>/);
-  assert.match(source, /const \[browseSort, setBrowseSort\] = useState\("installs"\)/);
+  assert.match(source, /const \[browseSort, setBrowseSort\] = useState\(COMMUNITY_TAKES_POSTS \? "installs" : "recent"\)/);
   assert.match(source, /posts=\{searchQuery.trim\(\) \? searchResults : rows.browse\}/);
   assert.match(source, /const COMMUNITY_GRID_TEMPLATE = "repeat\(auto-fill, minmax\(min\(100%, 16\.5rem\), 1fr\)\)"/);
   assert.match(source, /gridTemplateColumns: COMMUNITY_GRID_TEMPLATE/);
@@ -34,10 +34,18 @@ test("N054 detail renders the actual full author description, constrained artwor
   const excerpt = source.slice(source.indexOf("const CARD_WIDTH = "), source.indexOf("// A scenario on a detailed map"));
   const { code } = transformSync(excerpt + "\nmodule.exports = { ScenarioDetail, FeaturedShelf, ScenarioCard };", { loader: "jsx", jsx: "automatic", format: "cjs" });
   const module = { exports: {} };
-  new Function("require", "module", "LANGUAGES", code)(require, module, [{ code: "en", native: "English" }]);
-  const { ScenarioDetail, FeaturedShelf, ScenarioCard } = module.exports;
+  const load = (takesPosts) => {
+    new Function("require", "module", "LANGUAGES", "COMMUNITY_TAKES_POSTS", code)(require, module, [{ code: "en", native: "English" }], takesPosts);
+    return module.exports;
+  };
+  // Our own community takes no posts: nothing leads to one (server/ourCommunity.js).
+  const Closed = load(false).ScenarioDetail;
+  const { ScenarioDetail, FeaturedShelf, ScenarioCard } = load(true);
   const post = { id: 604, title: "Test scenario", author: "Test author", createdAt: "2026-11-04", startDate: "1946-01-01", url: "https://github.com/example/example/issues/604", bundleUrl: "https://example.test/checked.zip", coverImageUrl: "https://example.test/tall.png", fullDescription: "Full author text", description: "Short teaser", installs: 5, upvotes: 2, comments: 1, languages: ["en"] };
   const render = (overrides = {}) => renderToStaticMarkup(React.createElement(ScenarioDetail, { post, busy: false, onImport() {}, onPlay() {}, onBack() {}, touch: false, library: { copy: null, status: null }, ...overrides }));
+  const closed = renderToStaticMarkup(React.createElement(Closed, { post, busy: false, onImport() {}, onPlay() {}, onBack() {}, touch: false, library: { copy: null, status: null } }));
+  assert.doesNotMatch(closed, /Likes|Comment/);
+  assert.match(closed, /Import &amp; Play/);
   const missing = render();
   assert.match(missing, /class="oh-hub-detail-art"/);
   assert.match(missing, /aspect-ratio:16 \/ 9/);
