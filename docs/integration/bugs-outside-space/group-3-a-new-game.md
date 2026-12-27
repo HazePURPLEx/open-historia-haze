@@ -21,7 +21,7 @@ No word lists: a day's own form is read, whole, in the field of a record line. "
 
 ## Tests
 - Each mend has a test that fails without it, except B-541, B-544 and the "in cash" line, which are on the page only. New ones are in `growingLife`, `circle`, `laterBritain`, `recap`, `nativeEvents`, `comingUp`, `phoneLife` and `saidDay`.
-- The tests near these files pass (about 760, in groups). `i18nCatalog.test.js` fails on the five new strings below, and on nothing else. The full suite was not run.
+- The tests near these files pass: 357 in one last run, and 207 round ventures, deals, money and science before it (some are in both). `i18nCatalog.test.js` fails on the five new strings below, and on nothing else. The full suite was not run.
 - **What the AI is sent.** Against `0f4f2bc4c`: two skips of a week, the same byte for byte (193,193), and four longer ones to July 2016 the same (408,641). Five skips on through the 2017 election to May 2018: the same lines with the right seats in them, one or two characters more a request (12 has a digit more than 5).
 - **Tried in the built game,** pretend AI, Chromium, 1600x900: a new game's form, sent, and the 1 gone; Contacts, Calendar and Bank, cash paid in (£60, on the statement, balance right); the planner's lists; a gym session and "Meet Harriet Penrose" planned, nothing under Promised, then a week's skip: Fitness +1.3 for the session, and Harriet under People you know as "You've met"; the Games page.
 - **Tried in code only:** the election counts, the recap, reminders, and months in Advisor lines.
