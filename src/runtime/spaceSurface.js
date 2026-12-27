@@ -2,14 +2,14 @@
 // A structure in space (markerFamily.js spaceBodyOf) keeps its `lng`/`lat` on
 // the Earth: the launch site it went up from, which is where the map found it
 // a place. A base on the Moon or Mars also stands somewhere on that body, and
-// the Moon view (Map/MoonLayer.jsx) and the Moon in the globe's sky
-// (Map/spaceScene.js) draw it there:
+// the Moon's and Mars's globes in Space (Game/Space/) and the Moon in the
+// Earth's sky (Map/spaceScene.js) draw it there:
 //
 //   - its own `surface` { lng, lat }, when one was set (kept by gameState.js
-//     normalizeMarkerEntry; a later step lets the story or the Game Master set it);
+//     normalizeMarkerEntry; the story and the Game Master name one, spaceSites.js);
 //   - else a place of its own, the same each time, from its id: on the Moon
 //     toward the south pole, where the real plans for bases are (62° to 76°
-//     south: the pole itself is beyond what the flat map can show), and on
+//     south), and on
 //     Mars between 40° north and 40° south.
 //
 // Pure. Loads in plain Node.

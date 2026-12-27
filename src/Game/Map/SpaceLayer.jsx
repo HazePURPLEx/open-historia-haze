@@ -11,32 +11,28 @@
 // map's own frames.
 //
 // A click on a satellite or station opens its card, as a structure's on the
-// ground does (Selection/Features.jsx); a click on the Moon or Mars opens its
-// own view (runtime/mapBody.js). The canvas itself takes no pointer: the click
+// ground does (Selection/Features.jsx); a click on the Moon or Mars opens
+// Space there (Space/openSpace.js). The canvas itself takes no pointer: the click
 // is caught on its way to the map, and let through when it is on nothing here.
 //
 // Something new in orbit is ringed by a pulse when it first appears, and when
 // a launch that went up near it reaches orbit (strikeScene.js, the event
-// LAUNCH_REACHED_ORBIT_EVENT). On the Moon's or Mars's view (`body`) the
-// globe's poles are drawn from the body's own map (public/moon/caps.jpg,
-// public/mars/caps.jpg), and on the Moon's the Earth in its sky.
+// LAUNCH_REACHED_ORBIT_EVENT).
 //
 // His fleets that are over a country are here too, small, above it
 // (Space/ships/overLand.js); a click on one opens its page. Their models are
 // fetched the first time there is one to draw, and never before.
 import { useEffect, useMemo, useRef, useState, useSyncExternalStore } from "react";
 import { useMap } from "react-map-gl/maplibre";
-import { getNationColors } from "../../runtime/assets.js";
 import { reduceMotionEnabled } from "../../runtime/mapSettings.js";
 import { getWorldPlaceIndex, subscribeWorldPlaceIndex } from "../../runtime/placeSearch.js";
 import { useRuntimeState } from "../../runtime/useRuntimeState.js";
 import { useWorldState } from "./useWorldState.js";
-import { createOwnerRgbResolver, ownerDisplayCss } from "./ownerColors.js";
+import { useOwnerColour } from "./useOwnerColour.js";
 import { globeTransitionOpacity, subsolarPoint } from "./globeSunMath.js";
 import { drawSpaceScene, releaseSpaceScene, spaceHitAt, spaceObjectsOf } from "./spaceScene.js";
 import { LAUNCH_REACHED_ORBIT_EVENT } from "./strikeScene.js";
 import { onFeatureSelected } from "../Selection/Features";
-import { setMapBody } from "../../runtime/mapBody.js";
 import { openSpace } from "../Space/openSpace.js";
 import { drawOnGlobe, fleetsOnGlobe } from "../Space/ships/overLand.js";
 import { HIS_SPACE, useHisSpaceMarkers } from "../Space/useHisSpace.js";
@@ -47,66 +43,26 @@ const LAUNCH_NEAR_DEG = 4;
 const CLICK_SLOP_PX = 5;
 
 const MOVING_FRAME_MS = 1000 / 15;
-const CAPS_URL = Object.freeze({ moon: "/moon/caps.jpg", mars: "/mars/caps.jpg" });
 const UNOWNED = "rgb(235, 240, 255)";
 const NO_FLEETS = [];
 const selectHisSpace = (world) => world?.hisSpace;
 const selectDate = (game) => String(game?.gameDate ?? "").slice(0, 10);
 const placesNow = () => getWorldPlaceIndex().polities;
 
-const SpaceLayer = ({ active, body = "earth" }) => {
+const SpaceLayer = ({ active }) => {
   const { current: map } = useMap();
   const { markers: built, polityOverrides } = useWorldState();
   // (And what he put up himself: Space/useHisSpace.js.)
   const own = useHisSpaceMarkers();
   const markers = useMemo(() => (own.length ? [...(built ?? []), ...own] : built), [built, own]);
-  const [colorMap, setColorMap] = useState({});
-
-  // The owners' colours, re-read when they change, as MarkersLayer.jsx does.
-  useEffect(() => {
-    let cancelled = false;
-    let generation = 0;
-    const refreshColors = () => {
-      const current = ++generation;
-      getNationColors()
-        .then((next) => {
-          if (!cancelled && current === generation) setColorMap(next);
-        })
-        .catch(() => {});
-    };
-    refreshColors();
-    window.addEventListener("oh:colors-updated", refreshColors);
-    window.addEventListener("oh:active-game-changed", refreshColors);
-    return () => {
-      cancelled = true;
-      window.removeEventListener("oh:colors-updated", refreshColors);
-      window.removeEventListener("oh:active-game-changed", refreshColors);
-    };
-  }, []);
 
   const objects = useMemo(() => spaceObjectsOf(markers), [markers]);
-  const colourOf = useMemo(() => {
-    const resolve = createOwnerRgbResolver(colorMap, polityOverrides);
-    return (owner) => ownerDisplayCss(resolve, owner, UNOWNED);
-  }, [colorMap, polityOverrides]);
-  // The body's polar caps picture, once loaded.
-  const [caps, setCaps] = useState(null);
-  useEffect(() => {
-    setCaps(null);
-    const url = CAPS_URL[body];
-    if (!url || typeof Image === "undefined") return undefined;
-    let cancelled = false;
-    const image = new Image();
-    image.onload = () => { if (!cancelled) setCaps(image); };
-    image.onerror = () => console.warn(`[space] The ${body}'s polar caps could not be loaded.`);
-    image.src = url;
-    return () => { cancelled = true; };
-  }, [body]);
+  const colourOf = useOwnerColour(polityOverrides, UNOWNED);
   // His fleets over a country, and their pictures once there is one.
   const hisSpace = useRuntimeState("world", selectHisSpace);
   const date = useRuntimeState("game", selectDate) || "";
   const places = useSyncExternalStore(subscribeWorldPlaceIndex, placesNow, placesNow);
-  const fleets = useMemo(() => (active && body === "earth" && date && hisSpace?.age?.fleets?.length ? fleetsOnGlobe({ hisSpace }, date, places) : NO_FLEETS), [active, body, date, hisSpace, places]);
+  const fleets = useMemo(() => (active && date && hisSpace?.age?.fleets?.length ? fleetsOnGlobe({ hisSpace }, date, places) : NO_FLEETS), [active, date, hisSpace, places]);
   const [ships, setShips] = useState(null);
   const anyFleet = fleets.length > 0;
   useEffect(() => {
@@ -116,7 +72,7 @@ const SpaceLayer = ({ active, body = "earth" }) => {
     return () => { cancelled = true; };
   }, [anyFleet]);
   const latest = useRef(null);
-  latest.current = { objects, colourOf, markers, body, caps, fleets, ships };
+  latest.current = { objects, colourOf, markers, fleets, ships };
   // What has been seen in orbit (null until the first look, so nothing pulses on opening a game),
   // and when each new thing arrived (ms).
   const seenRef = useRef(null);
@@ -174,7 +130,7 @@ const SpaceLayer = ({ active, body = "earth" }) => {
       }
     };
     const drawNow = () => {
-      const { objects: shown, colourOf: colour, body: world, caps: poles, fleets: flying, ships: pictures } = latest.current;
+      const { objects: shown, colourOf: colour, fleets: flying, ships: pictures } = latest.current;
       const still = reduceMotionEnabled();
       const now = Date.now();
       const arrivals = {};
@@ -191,8 +147,6 @@ const SpaceLayer = ({ active, body = "earth" }) => {
       const pixelRatio = Math.min(1.5, window.devicePixelRatio || 1);
       hitsRef.current = drawSpaceScene({
         canvas,
-        body: world,
-        caps: poles,
         arrivals,
         matrix: transform?.modelViewProjectionMatrix,
         cameraPosition: transform?.cameraPosition,
@@ -215,7 +169,7 @@ const SpaceLayer = ({ active, body = "earth" }) => {
     mapInstance.on("render", draw);
     const moving = window.setInterval(() => {
       if (document.visibilityState === "hidden" || reduceMotionEnabled()) return;
-      if (latest.current.body === "earth" && (latest.current.objects.some((object) => object.body === "orbit") || hitsRef.current.some((hit) => hit.fleet))) draw();
+      if (latest.current.objects.some((object) => object.body === "orbit") || hitsRef.current.some((hit) => hit.fleet)) draw();
     }, MOVING_FRAME_MS);
     const handleContextLost = () => releaseSpaceScene(canvas);
     const mapCanvas = mapInstance.getCanvas();
@@ -237,7 +191,7 @@ const SpaceLayer = ({ active, body = "earth" }) => {
         return;
       }
       if (hit.body) {
-        setMapBody(hit.body);
+        openSpace({ place: hit.body });
         return;
       }
       const marker = (latest.current.markers ?? []).find((entry) => String(entry?.id ?? "") === hit.id || String(entry?.name ?? "") === hit.id);
@@ -285,16 +239,13 @@ const SpaceLayer = ({ active, body = "earth" }) => {
 
   // What is up there changed: drawn again at once (and said in the console, to tell a drawing that fails from nothing to draw).
   useEffect(() => {
-    if (active && map && body !== "earth") (map.getMap?.() ?? map).triggerRepaint?.();
-  }, [active, map, body, caps]);
-  useEffect(() => {
-    if (!active || !map || body !== "earth") return;
+    if (!active || !map) return;
     console.info(`[space] ${objects.length} structure(s) in space to draw on the globe.`);
     (map.getMap?.() ?? map).triggerRepaint?.();
-  }, [active, map, objects, colourOf, body]);
+  }, [active, map, objects, colourOf]);
   useEffect(() => {
-    if (active && map && body === "earth") (map.getMap?.() ?? map).triggerRepaint?.();
-  }, [active, map, body, fleets, ships]);
+    if (active && map) (map.getMap?.() ?? map).triggerRepaint?.();
+  }, [active, map, fleets, ships]);
 
   return null;
 };

@@ -1,0 +1,10 @@
+The Earth of Open Historia's Space map
+
+base.webp, heights.webp and rivers.webp are made by scripts/space-age/earth-maps.py from the
+game's own offline relief (public/offline-relief), which is:
+
+ETOPO1 Global Relief Model, color shaded relief ("Ice Surface" version), by the NOAA National
+Centers for Environmental Information (NCEI). A work of the United States Government: public domain.
+
+The colours of the land (deserts, forests, ice) are painted by that script; the heights are read
+back from the relief's colours, and are good enough for a globe and nothing else.

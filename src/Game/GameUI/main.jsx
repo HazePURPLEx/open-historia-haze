@@ -27,10 +27,10 @@ import { DateWidget } from "./time";
 import { Other } from "./other";
 import { Toolbar } from "./chat";
 import MapModeSelector from "./MapModeSelector.jsx";
-import { SpaceHost } from "../Space/SpaceHost.jsx";
-import { isSpaceShown, shutSpace } from "../Space/openSpace.js";
+import { SpaceHost, SpaceSaid, useSpaceOver } from "../Space/SpaceHost.jsx";
+import { openSpace } from "../Space/openSpace.js";
 import { openOnFlat, useFlatMap } from "../PoliticalMap/store.js";
-import { getDiplomaticMapState } from "../../runtime/diplomaticMapSettings.js";
+import { loadDiplomaticMapStateForGame } from "../../runtime/diplomaticMapSettings.js";
 import { MapBack } from "./window/MapBack.jsx";
 import { panelIs } from "./window/trail.js";
 import { Search } from "./search";
@@ -138,8 +138,6 @@ const LazyAdvisorPanel = lazy(() =>
 );
 // The flat Political map (Game/PoliticalMap/): loaded with the first game that has one.
 const LazyPoliticalMap = lazy(() => import("../PoliticalMap/PoliticalMap.jsx"));
-// The galaxy (Game/Space/galaxy/), in its place while he looks at that.
-const LazyGalaxy = lazy(() => import("../Space/galaxy/Galaxy.jsx"));
 // Its sea alone while its shapes are read, or the map he isn't looking at would be there first (BUGS.md B-61).
 const FlatMapComing = () => <div aria-hidden="true" style={{ position: "fixed", inset: 0, background: "#10161b" }} />;
 const LazyCountryPanel = lazy(() =>
@@ -352,6 +350,8 @@ const WarRoomButton = ({ open, isMobile, onToggle }) => {
 // The wrapper round the HUD's own controls: nothing of its own to lay out
 // while they show, and all of them gone with it while the war room is open.
 const HUD_IN_SIGHT = Object.freeze({ display: "contents" });
+// (It stays as he left it, to be come down on: only out of sight.)
+const MAP_UNDER_SPACE = Object.freeze({ display: "contents", visibility: "hidden" });
 const HUD_OUT_OF_SIGHT = Object.freeze({ display: "none" });
 
 // The country a game's own record names, or null while there is no record yet.
@@ -461,7 +461,7 @@ const Main = ({
   // typed into the settings, because every edit announces itself.
   const mainMenuOpen = useMainMenuOpen();
   // Whatever map he had, the next game he opens, this one too, is on its own (PoliticalMap/store.js). A game without one is as he left it.
-  useEffect(() => { if (mainMenuOpen && flat.can) openOnFlat(getDiplomaticMapState().opens); }, [mainMenuOpen, flat.can]);
+  useEffect(() => { if (mainMenuOpen && flat.can) openOnFlat(); }, [mainMenuOpen, flat.can]);
   // The menu was closed to open the page's first game, and that game has not
   // landed yet (the library enters it when it has; a flow that fails opens the
   // menu again). There is no game to show under the closed menu, so the cover
@@ -827,6 +827,10 @@ const Main = ({
   useEffect(() => {
     if (gameEntered && activeGame?.id && !showGameLoading) noteGameDrawn(activeGame.id);
   }, [gameEntered, activeGame?.id, showGameLoading]);
+  // "A switch then says which map the game opens on: the Earth or the galaxy" (docs/integration/space-age/plan.md, 5): the galaxy is the map of space
+  // from the furthest off, over the Earth's own. (Once the game is on show, and each time it is opened.)
+  const opensOut = gameEntered && !mainMenuOpen && !showGameLoading && flat.can ? String(activeGame?.id || "") : "";
+  useEffect(() => { if (opensOut && loadDiplomaticMapStateForGame(opensOut).opens === "galaxy") openSpace({ level: 4 }); }, [opensOut]);
   // The war room is there for troops built up on a border in peace too: open
   // then, it is no war, and its music is the game's ("if you have deployed
   // troops but no conflicts there should be no war music", the owner,
@@ -847,9 +851,7 @@ const Main = ({
       transform: rightDrawerOpen ? "none" : `translateX(${advisorCssWidth})`,
       transition: `transform ${ADVISOR_SLIDE}`,
     }), [advisorCssWidth, rightDrawerOpen, isMobile]);
-  // (The Space screen lies over them all, and each opened under it, lit in the bar and not to be seen: it gives way to whatever he opens, B-110.)
   const toggleBottomPanel = useCallback((panelName) => {
-    if (isSpaceShown()) { shutSpace(); setActiveBottomPanel(panelName); return; }
     setActiveBottomPanel((currentPanel) => (
       currentPanel === panelName ? null : panelName
     ));
@@ -858,6 +860,7 @@ const Main = ({
   // While the Events panel is open the map shows every troop of a battlefield
   // from far off, as the war room does (Map/troopDetail.js): what happened is
   // read in the panel, and where it happened is looked for on the map.
+  const spaceOver = useSpaceOver();
   const eventsOpen = activeBottomPanel === "history";
   useEffect(() => {
     showEveryTroop("events", eventsOpen);
@@ -946,7 +949,7 @@ const Main = ({
   useEffect(() => (makerWanted ? keepMakerReady() : undefined), [makerWanted]);
   const toggleAdvisor = useCallback(() => { setIsWarRoomOpen(false); setIsCountryOpen(false); setIsAdvisorOpen((open) => !open); }, []);
   // What he opens or shuts himself begins his way back afresh (window/trail.js).
-  useEffect(() => { panelIs(activeBottomPanel); if (activeBottomPanel) shutSpace(); }, [activeBottomPanel]);
+  useEffect(() => { panelIs(activeBottomPanel); }, [activeBottomPanel]);
 
   // An interactive event opens from the card of the event a time skip offered,
   // and from the time panel's note while one is offered or in progress (time.jsx
@@ -970,9 +973,10 @@ const Main = ({
       {showWebGLWarning && <WebGLWarningPopup />}
       {gameEntered && flat.shown && (
         <Suspense fallback={<FlatMapComing />}>
-          {flat.galaxy ? <div style={hudStyle}><LazyGalaxy key={activeGame?.id} drawer={rightDrawerOpen && !isMobile ? advisorWidth : 0} events={eventsOpen && !isMobile} /></div> : !flat.shapes ? <FlatMapComing /> : <div style={hudStyle}><LazyPoliticalMap key={activeGame?.id} game={String(activeGame?.id || "")} shapes={flat.shapes} net={flat.net} covered={isMobile && Boolean(activeBottomPanel || isAdvisorOpen || isCountryOpen)} drawer={rightDrawerOpen && !isMobile ? advisorWidth : 0} events={eventsOpen && !isMobile} /></div>}
+          {!flat.shapes ? <FlatMapComing /> : <div style={spaceOver ? MAP_UNDER_SPACE : hudStyle}><LazyPoliticalMap key={activeGame?.id} game={String(activeGame?.id || "")} shapes={flat.shapes} net={flat.net} covered={isMobile && Boolean(activeBottomPanel || isAdvisorOpen || isCountryOpen)} drawer={rightDrawerOpen && !isMobile ? advisorWidth : 0} events={eventsOpen && !isMobile} /></div>}
         </Suspense>
       )}
+      {gameEntered && <div style={hudStyle}><SpaceHost drawer={rightDrawerOpen && !isMobile ? advisorWidth : 0} events={eventsOpen && !isMobile} /></div>}
       <div data-oh-hud="" style={hudStyle}>
         <LibraryTopBar settingsOpen={isSettingsOpen} onOpenSettings={() => {
           setSettingsScope("app");
@@ -1005,7 +1009,7 @@ const Main = ({
               mapRef={mapRef}
               actionsTab={actionsTab}
             />
-            <SpaceHost />
+            <SpaceSaid />
             <MapModeSelector dockStyle={advisorDockStyle} drawerWidth={rightDrawerOpen ? advisorWidth : 0} besideWarRoom={hasFronts} />
             {!powered && <Other
               dockStyle={advisorDockStyle}
