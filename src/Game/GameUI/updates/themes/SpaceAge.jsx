@@ -243,7 +243,6 @@ const YouPage = ({ narrow }) => {
   );
 };
 
-<<<<<<< HEAD
 // Real news of the game's own (newsRows.js), four months of it from each.
 const PAPERS = [
   { name: "The Moon", home: "Halley", disc: "#b9b6ad", marks: "#97948b", keys: ["salad", "football", "stone", "jump"] },
@@ -270,10 +269,7 @@ const NewsPage = ({ narrow }) => {
   );
 };
 
-const PAGES = { you: YouPage, news: NewsPage, tree: TreePage, fleets: FleetsPage, above: AbovePage, colonies: ColoniesPage, green: GreenPage, lands: LandsPage };
-=======
-const PAGES = { you: YouPage, stars: StarsPage, tree: TreePage, fleets: FleetsPage, above: AbovePage, colonies: ColoniesPage, green: GreenPage, lands: LandsPage, vault: VaultPage };
->>>>>>> origin/space/age
+const PAGES = { you: YouPage, news: NewsPage, stars: StarsPage, tree: TreePage, fleets: FleetsPage, above: AbovePage, colonies: ColoniesPage, green: GreenPage, lands: LandsPage, vault: VaultPage };
 export default function SpaceAge({ banner, update }) {
   const still = useStill(), narrow = useNarrow(820), Page = PAGES[banner.scene] || TreePage;
   return (
