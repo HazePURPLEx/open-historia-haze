@@ -108,6 +108,16 @@ test("a power's setting is told, off leaves it out, a change shows, and only tho
   assert.equal(normalizeCharacter(used).powers[0].lastUsed, "2016-02-06");
 });
 
+test("a power no sum of a scene reads is left out of one, by its exact name; one marked for scenes, or his own, is not", () => {
+  const c = normalizeCharacter({ powers: [
+    { name: "Shield", does: "it stops blows", settings: "Off, Skin", setting: "Skin" }, { name: "Lightning", does: "it strikes", settings: "Off, On", setting: "Off" }, { name: "Rewind", does: "back a moment", settings: "Off, On", setting: "On", scene: true },
+    { name: "Shield Wall", does: "his own", settings: "Off, On", setting: "On" }, { name: "Magnetism", does: "heads turn", settings: "Off, Full", setting: "Full" },
+  ] });
+  assert.deepEqual(powersNow(c), ["Rewind: On", "Shield Wall: On", "Magnetism: Full"]);
+  assert.doesNotMatch(scenePowersText(c), /stops blows|Lightning/);
+  assert.equal(c.powers[0].setting, "Skin", "set as he left it");
+});
+
 test("the ready powers: a switch for one he has, the rest to add, none twice, and none for a scene without a Bedroom", () => {
   const mine = normalizeCharacter({ powers: [{ name: "The Creamer", does: "his own words" }] }).powers;
   const ready = readyPowersFor(mine, { bedroom: true });

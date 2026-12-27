@@ -14,7 +14,8 @@ export const WhereAsk = ({ finishes, off = false, onPick, children = null }) => 
   <div className="oh-night-chips">{finishes.map((finish) => <button type="button" key={finish.name} disabled={off} onClick={() => onPick(finish.name)} data-no-translate>{finish.name}</button>)}{children}</div></div>;
 
 // `change(fn)`: (scene, household) => the scene put right. `forms`: whether his lives are in this game. `rest`: what the rest of the night comes to, where he had it played out.
-export const NightCounts = ({ scene, household, change, off = false, forms = false, rest = "" }) => {
+// `power`: the life his power has him in. `children`: what is asked under the counts, on this page alone.
+export const NightCounts = ({ scene, household, change, off = false, forms = false, power = "", rest = "", children = null }) => {
   const [open, setOpen] = React.useState(-1), finishes = finishesOf(household?.bedroom), his = finishesTonight(scene, household), rows = nightTally(scene, household), several = scene.with.length > 1, first = (name) => name.split(" ")[0];
   const put = (fn) => { setOpen(-1); change(fn); };
   const theirs = scene.with.map((name) => [name, scene.beats.filter((beat) => beat.came?.includes(name)).length]);
@@ -35,6 +36,7 @@ export const NightCounts = ({ scene, household, change, off = false, forms = fal
       ? <WhereAsk finishes={finishes} off={off} onPick={(name) => put((now, h) => withOneMore(now, h, name))}><button type="button" onClick={() => setOpen(-1)}>Never mind</button></WhereAsk>
       : <div className="oh-night-quiet"><button type="button" disabled={off} onClick={() => setOpen(-2)}>You finished once more</button></div>) : null}
     {rest ? <p className="oh-night-small">{rest}</p> : null}
-    {forms ? <><div className="oh-night-lab">Tonight you were</div><div className="oh-night-chips"><FormPick value={scene.form || ""} off={off} set={(form) => put((now) => ({ ...now, form }))} /></div></> : null}
+    {forms ? <><div className="oh-night-lab">Tonight you were</div><div className="oh-night-chips"><FormPick value={scene.form || ""} power={power} off={off} set={(form) => put((now) => ({ ...now, form }))} /></div></> : null}
+    {children}
   </section>;
 };

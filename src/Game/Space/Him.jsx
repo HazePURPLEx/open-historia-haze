@@ -22,7 +22,7 @@ const Stay = ({ value, onChange, busy = false }) => <div className="oh-space-way
 export function GoYourself({ place = "", to = "", world, when, said }) {
   const { date } = when, now = himOn(world, date), spots = to ? [{ key: to }] : spotsOn(world, place, date), [open, setOpen] = useState(false), [spot, setSpot] = useState(""), [along, setAlong] = useState(null), [stay, setStay] = useState("7");
   const key = spots.some((one) => one.key === spot) ? spot : spots.find((one) => one.key !== now?.at)?.key, with_him = along || (now ? now.with.map((one) => one.id) : []), way = key ? wayFor(world, key, date) : null;
-  if (!key || (now?.at === key && now.state !== "waiting")) return null;
+  if (!key || ["going", "coming"].includes(now?.state) || (now?.at === key && now.state !== "waiting")) return null;
   const tried = open && way && !way.problem ? withHim(world, { to: key, along: with_him, stay }, when) : null, goes = tried && himOn(tried.world, date);
   const small = to ? "Your flagship" : "Go yourself";
   if (!open || way.problem) return <article><small>{small}</small><p>{way.problem || (to ? "Live aboard it, with whoever you like, wherever it goes." : "Go there yourself, with whoever you like. Your plans, dates and calls go on where you are.")}</p>{!way.problem && <button type="button" className="oh-space-go" onClick={() => { said.clear(); setOpen(true); }}>{to ? "Go aboard" : "Go there yourself"}</button>}</article>;

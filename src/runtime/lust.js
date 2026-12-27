@@ -88,9 +88,14 @@ export const formBonusOver = (world, form, from, to) => {
 export const bonusesNow = (world, date) => MIRROR_FORMS.flatMap((form) => { const rows = running(world, date).filter((one) => one.form === form); return rows.length ? [{ form, by: formBonus(world, form, date), days: Math.max(...rows.map((one) => LUST.days - diffGameDays(one.date, date))), does: DOES[form] }] : []; });
 // What he was last, for the next time: he picks it once and it stays till he picks another.
 export const lastForm = (world) => logOf(world)?.nights.at(-1)?.night.form || "";
+// The life his power has him in, where Three Lives is his and set to one of them: that is who he is that night, over what he picks ("" for off, and in a game without
+// his own bars, which has no such lives). Never the other way.
+const THREE_LIVES = "three lives"; // i18n-ignore: the power's own name (readyPowers.js)
+export const lifeOn = (world) => { if (!world?.person?.yours) return ""; const set = foldName(list(world?.character?.powers).find((power) => foldName(power?.name) === THREE_LIVES)?.setting); return MIRROR_FORMS.includes(set) ? set : ""; };
 // The night's own lines in the log with who he was, as it is filed.
-export const withFormOnNight = (world, scene) => (scene?.id && MIRROR_FORMS.includes(scene.form) && list(world?.household?.log?.nights).some((night) => night.sceneId === scene.id)
-  ? { ...world, household: { ...world.household, log: { ...world.household.log, nights: world.household.log.nights.map((night) => (night.sceneId === scene.id ? { ...night, form: scene.form } : night)) } } } : world);
+const formOfNight = (world, scene) => lifeOn(world) || scene?.form;
+export const withFormOnNight = (world, scene) => (scene?.id && MIRROR_FORMS.includes(formOfNight(world, scene)) && list(world?.household?.log?.nights).some((night) => night.sceneId === scene.id)
+  ? { ...world, household: { ...world.household, log: { ...world.household.log, nights: world.household.log.nights.map((night) => (night.sceneId === scene.id ? { ...night, form: formOfNight(world, scene) } : night)) } } } : world);
 
 // Whoever has died, left him or is against him wants nothing of him, whatever the log has of her; nor anybody who truly lives.
 const wantsNothing = (h, card, name) => realPolitician(name) || realPolitician(card?.name) || card?.status === "dead" || card?.stage === "ex" || card?.standing === "hostile" || [...h.brides, ...h.girlfriends, ...h.lovers].some((one) => one.died && same(one.name, name));

@@ -26,6 +26,7 @@ import { arrangementPeople, normalizeHousehold, occasionsOf, parseLooseDate, sch
 import { personStatRow, personStatValue, withPersonStat } from "./person.js";
 import { withTechOnStat } from "./techAtWork.js";
 import { barValue, counted as countedBar, hasYourStats, isYourBar } from "./yourStats.js";
+import { thereOn } from "./upThere.js";
 
 export const SCHEDULE_KINDS = Object.freeze(["place", "appearance", "work", "routine"]);
 export const SCHEDULE_MOST = Object.freeze({ entries: 120, away: 200, diary: 400, clashes: 20, plans: 300 });
@@ -237,7 +238,7 @@ export const withPlanDone = (schedule, id) => {
 };
 export const keepsSchedule = (world) => {
   const s = normalizeSchedule(world?.schedule);
-  return Boolean(s.entries.length || s.away.length || s.there?.length || s.settings.home || s.plans.length);
+  return Boolean(s.entries.length || s.away.length || s.settings.home || s.plans.length);
 };
 
 // --- The panel's own changes (Game/GameUI/schedule.jsx) ----------------------------------------------
@@ -360,7 +361,6 @@ const rarity = (entry) => {
 };
 const awayOn = (schedule, date) => schedule.away.findLast((away) => away.date === date || (away.until && diffGameDays(away.date, date) >= 0 && diffGameDays(date, away.until) >= 0)) || null;
 
-const thereOn = (schedule, date) => (schedule.there || []).findLast((one) => compareGameDates(one.date, date) <= 0 && (!one.until || compareGameDates(date, one.until) <= 0)) || null;
 // Whether somebody is with him on such a day: always, where he lives there.
 const withHimThere = (there, name) => !there || there.lives || there.with.some((one) => fold(one) === fold(name));
 // Where he is up there on a day, or null: { where, with, lives }. (Away on Earth by a line of its own, he is there and not here.)
@@ -702,7 +702,7 @@ export const settleSchedule = (world, from, to, { events = [], leader = "", line
     .filter((op) => op.kind !== "plan" || !isGameDate(to) || !(diffGameDays(to, looseDay(op.fields.date, from) || to) > 0));
   const filed = applyScheduleOps(world?.schedule, ops, { date: to, source: "time skip" });
   let next = filed.notes.length ? { ...world, schedule: filed.schedule } : world;
-  if (!keepsSchedule(next)) {
+  if (!keepsSchedule(next) && !normalizeSchedule(next.schedule).there) {
     // Nothing scheduled, but what routines built still fades.
     if (!Object.keys(normalizeSchedule(next.schedule).built).length) return { world: next, days: [], clashes: [], notes: filed.notes };
     const routines = settleRoutines(next, periodPlan(next, from, to), { player });

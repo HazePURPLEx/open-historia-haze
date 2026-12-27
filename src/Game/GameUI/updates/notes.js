@@ -110,6 +110,18 @@ const NEW_UPDATES = [
       },
       {
         theme: "spaceAge",
+        scene: "you",
+        title: "Go yourself",
+        lead: "Go to any world a ship of yours can reach, or live aboard your flagship, with whoever you like. Your life goes on wherever you are.",
+        sections: [
+          { heading: "Bring somebody", icon: "heart", items: ["Open Space, press a world, then Go there yourself. Choose who comes, and stay a week, a month, or for good.", "Aboard your flagship you are wherever it is, whatever order you give it."] },
+          { heading: "Nothing stops for it", icon: "calendar", items: ["Your plans, your work and your training go on up there. Nights are with whoever came, until you live there and they all come to you.", "Your calls, texts, dates and scenes know where you are."] },
+          { heading: "Home when you like", icon: "phone", items: ["When somebody on Earth is waiting for you, your calendar says you're away, with the day you'd be back and a button to come home.", "While you're up there, nobody on Earth can arrest you."] },
+        ],
+        button: "Pack a bag",
+      },
+      {
+        theme: "spaceAge",
         scene: "green",
         title: "Green worlds",
         lead: "Turn a dead world into one people can walk about on, and watch it happen from space: the real mountains of Mars, with the sea filling the lowest ground first.",
@@ -145,6 +157,38 @@ const NEW_UPDATES = [
         button: "To the Moon",
       },
     ],
+  },
+  // GameUI/scene.jsx, GameUI/night/, runtime/circle.js, settingUp.js (docs/integration/bed-screen/).
+  {
+    id: "2026-12-one-screen-scenes",
+    kind: "minor",
+    date: "2026-12-27",
+    banners: [{
+      title: "The scene screen, on one screen",
+      items: [
+        "It all stands in one place now: the picture clear on top, the story and what you do on the left, the bars and five tabs on the right: Now, Positions, Powers, Her and You.",
+        "The story writes down how old people are as they come into it, so you are asked far less often. Anyone under 18 stays out, and where an age isn't clear you are still asked.",
+        "When the chat comes to a scene it offers it under the reply, with who and how old they are. Press Start, or Change to pick everything yourself.",
+        "One End scene. Whether you both agreed throughout is now a tick on the page of the night's counts.",
+        "The Grip works by its setting, for both of you, and only the powers that do something in a scene are shown there.",
+        "While Three Lives is set to one of your lives, that is who you are that night.",
+      ],
+    }],
+  },
+  // runtime/smallScenes.js WIDE, SceneMaker/js/stage/covers.js `over` (docs/integration/bed-camera/).
+  {
+    id: "2026-12-pictures-in-bed",
+    kind: "minor",
+    date: "2026-12-27",
+    banners: [{
+      title: "Better pictures in bed",
+      items: [
+        "In bed, the picture shows the two of you: the camera is nearer, and the covers no longer fill half of it.",
+        "Seven of the positions are seen from a better place, so that you see both faces.",
+        "Hands, elbows and straps no longer come up through the covers.",
+        "The black strip at the side of the wide pictures is gone.",
+      ],
+    }],
   },
   // SceneMaker/js/page/bring.js, move/glb.js, fit.js, own.js (docs/integration/own-moves/report.md).
   {
