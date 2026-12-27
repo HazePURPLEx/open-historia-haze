@@ -192,9 +192,9 @@ Branch `check/lust` `f25a64e50` (built by the thread "Rework the Lust stats", de
 
 | | Job | After | State |
 |---|---|---|---|
-| **157** | 1, The slower pace and the harder galaxy | none | STARTED, `space/next-1` |
+| **157** | 1, The slower pace and the harder galaxy | none | CHECKED, on `space/age` `efbe1b5bd`, with Alpha to join |
 | **158** | 2, The space skip: the Earth stops while he works up there | none | STARTED, `space/next-2` |
-| **159** | 3, More research, on Earth and in space | none | STARTED, `space/next-3` |
+| **159** | 3, More research, on Earth and in space | none | BUILT, being checked with 157 |
 | **160** | 4, Factions in space | reads 159 | STARTED, `space/next-4` |
 | **161** | 5, Wonders in every region, and the galaxy beyond ours | 157 | after 157, `space/next-5` |
 | **162** | 6, Playing it for a century | 157 to 160 | TO DO, `space/next-6` |
