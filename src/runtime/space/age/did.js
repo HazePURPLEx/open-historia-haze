@@ -11,7 +11,7 @@ import { isGameDate } from "../../gameDates.js";
 import { moneyOf } from "./colony.js";
 import { districtOf } from "./districts.js";
 import { flowOf } from "./economy.js";
-import { regionBrings, regionOf } from "./galaxy.js";
+import { galaxyOn, regionBrings, regionOf } from "./galaxy.js";
 import { chainOf, rankOf } from "./governed.js";
 import { homesUnder } from "./governors.js";
 import { LINES } from "./lines.js";
@@ -30,7 +30,8 @@ const listed = (all) => (all.length > 1 ? `${all.slice(0, -1).join(", ")} and ${
 const daySaid = (date) => new Date(`${date}T00:00:00Z`).toLocaleDateString("en-GB", { day: "numeric", month: "long", year: "numeric", timeZone: "UTC" });
 
 /** How it stands under a post on a day, small enough to keep: [people, pounds a month, hundredths of each line's need made, and of a region how much of it is his]. */
-export const standsAt = (world, post, date) => {
+export const standsAt = (now, post, date) => {
+  const world = rankOf(post) === "sector" ? galaxyOn(now, date) : now;
   const homes = homesUnder(world, post, date), region = rankOf(post) === "sector" ? regionOf(world, post.slice(1)) : null, sums = LINES.map(() => ({ made: 0, need: 0 })); let people = 0, brings = region ? regionBrings(world, region, date) : 0;
   for (const one of homes) { const flow = flowOf(world, one, date), { makes, costs } = moneyOf(world, one, date); people += one.people; brings += makes - costs; LINES.forEach(({ key }, n) => { sums[n].made += flow[key].made; sums[n].need += flow[key].need; }); }
   return [people, Math.round(brings), ...sums.map(({ made, need }) => (need ? Math.min(999, Math.round((made / need) * 100)) : 100)), Math.round((region?.share || 0) * 100)];
