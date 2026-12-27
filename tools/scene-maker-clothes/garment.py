@@ -12,6 +12,18 @@ def pieces(f):
     from scipy.sparse import coo_matrix
     from scipy.sparse.csgraph import connected_components
     u,i=np.unique(f,return_inverse=True); i=i.reshape(-1,3); a=np.concatenate([i[:,0],i[:,1]]); b=np.concatenate([i[:,1],i[:,2]]); return connected_components(coo_matrix((np.ones(len(a)),(a,b)),shape=(len(u),)*2),False)[1][i[:,0]]
+def unlapped(q,V,T,bin=.01,gap=.006):
+    """A front that is open at the top but shut lower down (a long coat's) is one piece, and laid flat its two edges can swing over each other: what is painted along the one then shows on the other as well. They are moved aside by as much as they lap. q: the piece laid flat, V: where it is on the body"""
+    x=V[:,0]; e=np.sort(np.r_[T[:,:2],T[:,1:],T[:,[2,0]]],1); shut=e[(x[e[:,0]]*x[e[:,1]]<=0)]
+    if not len(shut) or min((x>.01).sum(),(x<-.01).sum())<.2*len(x): return q
+    side=np.where(x>=0,1.,-1.)*np.sign(np.corrcoef(x,q[:,0])[0,1]); y=q[:,1]; ends=(np.quantile(y[shut],.002),np.quantile(y[shut],.998)); q=q.copy()
+    for at,way in((ends[1],1),(ends[0],-1)):
+        up=(y-at)*way; m=(up>0)&(np.abs(x)<.12); n=int(up.max()/bin)+1
+        if up.max()<.03: continue
+        b=np.minimum((up[m]/bin).astype(int),n-1); l=np.full(n,-9.); r=np.full(n,9.); np.maximum.at(l,b[side[m]<0],q[m,0][side[m]<0]); np.minimum.at(r,b[side[m]>0],q[m,0][side[m]>0]); lap=np.where((l>-9)&(r<9),l-r,-9)
+        if lap.max()<=.002: continue
+        go=np.maximum.accumulate(np.maximum(lap+gap,0)/2); go=np.convolve(np.r_[0,0,go,go[-1],go[-1]],[.2]*5,'valid') if n>4 else go; go=np.maximum(go,np.maximum(lap+.002,0)/2); print(f'   its edges lapped by {lap.max()*1000:.0f} mm laid flat: moved aside'); q[:,0]+=np.where(up>0,side*np.interp(up,np.r_[0,(np.arange(n)+.5)*bin],np.r_[0,go]),0)
+    return q
 def cut_charts(V,F_,lab,up,more=()):
     """lab: which pattern piece each triangle is. Gives drawn corners: src point, uv (metres, packed), triangles"""
     src=[];uv=[];tri=[];off=0;ch=[]
@@ -23,7 +35,7 @@ def cut_charts(V,F_,lab,up,more=()):
         # keep the picture the right way round
         a=q[i[:,1]]-q[i[:,0]]; b=q[i[:,2]]-q[i[:,0]]
         if (a[:,0]*b[:,1]-a[:,1]*b[:,0]).sum()<0: q[:,0]*=-1
-        q=upright(q,V[u],up[k][u] if isinstance(up,dict) and k in up else V[u,1]); ch.append(q); src.append(u); tri.append(i+off); off+=len(u)
+        q=upright(q,V[u],up[k][u] if isinstance(up,dict) and k in up else V[u,1]); q=unlapped(q,V[u],i); ch.append(q); src.append(u); tri.append(i+off); off+=len(u)
     k=len(ch); ch,S=pack_charts(ch+list(more)); return np.concatenate(src),np.concatenate(ch[:k]),np.concatenate(tri),S,ch[k:]
 
 @fj

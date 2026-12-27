@@ -33,8 +33,8 @@ def piece(V,F2,out,flat=None,part=0,sh=None,**kw):
     if flat is not None: o['flat']=flat
     if sh is not None: o['sh']=sh
     return o
-def turned(C,path,wide,stand=lambda t:0*t,rows=8,lift=.0042,part=0,thick=.003,lead=None,**kw):
-    """a lapel or a collar: turned over from the edge `path` on to the cloth. wide(t): how far it reaches there, stand(t): how high it stands first; t runs 0..1 along it"""
+def turned(C,path,wide,stand=lambda t:0*t,rows=8,lift=.0042,part=0,thick=.003,lead=None,rim=False,**kw):
+    """a lapel or a collar: turned over from the edge `path` on to the cloth. wide(t): how far it reaches there, stand(t): how high it stands first; t runs 0..1 along it. rim: its outer edge is rounded over and goes well down under the cloth. (Else it ends a millimetre over it, and where the cloth rises by that much when worn the edge goes in and out of it and looks torn.)"""
     n=len(path); t=np.linspace(0,1,n); T=np.gradient(path,axis=0); T/=np.linalg.norm(T,axis=1,keepdims=True); P,N_=C.on(path); mid=C.X.mean(0); D=np.cross(N_,T); inn=C.on(path+D*.012)[0]-path; q=(inn*D).sum(1); 
     # away from the opening: where there is cloth
     a=C.t.query(path+D*.02)[0].mean(); b=C.t.query(path-D*.02)[0].mean(); D=D if a<b else -D
@@ -45,10 +45,11 @@ def turned(C,path,wide,stand=lambda t:0*t,rows=8,lift=.0042,part=0,thick=.003,le
     K=np.stack(K);Q=np.stack(Q)
     for u in us:
         i=int(round(u*steps)); roll=np.sin(np.pi*min(u*1.6,1.)) if u<.63 else 0; R.append(K[i]+Q[i]*(lift+.0035*roll+(.0015 if u==0 else 0))+up*(st*(1-u)**1.4)[:,None]); Ns.append(Q[i])
-    R.append(K[-1]+Q[-1]*(lift-thick)-d*.0006); Ns.append(Q[-1]); V=np.stack(R)
+    for o,i in ((lift-.0014,-.0005),(-.0035,.0004)) if rim else ((lift-thick,.0006),): R.append(K[-1]+Q[-1]*o-d*i); Ns.append(Q[-1])
+    V=np.stack(R)
     for _ in range(2): V[1:-1,1:-1]=V[1:-1,1:-1]*.5+.25*(V[1:-1,2:]+V[1:-1,:-2])
-    r=len(R); L=np.r_[0,np.cumsum(np.linalg.norm(np.diff(path,axis=0),axis=1))]; h=np.r_[-.004,us,1.02]; flat=np.stack([np.tile(L,(r,1)),(h[:,None]*w[None])],2).reshape(-1,2); flat=flat[:,::-1]*[1,1]
-    sh=np.zeros((r,n)); sh[-1]=-.10; sh[-2]=.02; return piece(V.reshape(-1,3),grid_faces(r,n),np.stack(Ns).reshape(-1,3),flat,part,sh.ravel(),light=True,**kw)
+    r=len(R); L=np.r_[0,np.cumsum(np.linalg.norm(np.diff(path,axis=0),axis=1))]; h=np.r_[-.004,us,[1.,1.] if rim else 1.02]; flat=np.stack([np.tile(L,(r,1)),(h[:,None]*w[None])],2).reshape(-1,2); flat=flat[:,::-1]*[1,1]
+    sh=np.zeros((r,n)); sh[len(us)+1:]=0 if rim else -.10; sh[len(us)]=.02; return piece(V.reshape(-1,3),grid_faces(r,n),np.stack(Ns).reshape(-1,3),flat,part,sh.ravel(),light=True,**kw)
 def standing(path,high,lean=.12,part=0,thick=.004,rows=5,closed=False,flare=0.,sh=0.,**kw):
     """a band that stands up from an edge: a turtleneck's, a bomber's, a mandarin collar"""
     c=path.mean(0); n=len(path); O=path-c; O[:,1]=0; O/=np.linalg.norm(O,axis=1,keepdims=True)+1e-9; h=high if np.ndim(high) else np.full(n,high); up=np.array([0,1.,.10]); R=[];Ns=[]; f=[]

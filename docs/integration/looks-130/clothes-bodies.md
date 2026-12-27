@@ -42,7 +42,17 @@ Agreed with Claude E, everything else is as it was:
 - His vest over shorts, heavy, sitting: the hem is a little wavy.
 - Pale bits a few millimetres wide beside her shorts at very full hips, and at the top of the inside of the thigh, only close by.
 - A finger can come through the cloth where a hand rests, for a few millimetres.
-- Two small faults that were reported, the ragged rolled cuff of her shirt and a line under the far knee, did not show in close pictures of her sitting on the sofa, in the ordinary pose and in the one of "Talk".
+- A line under the far knee that was reported did not show in close pictures of her sitting on the sofa.
+- Her long coat, heavy, sitting: the tip of her left thumb is nicked by the cloth. New with the coat made again, a few millimetres.
+
+## Second round: edges that looked torn
+
+Two faults from the check in the editor, both older than this work. ![Before and after](clothes-bodies-edges.webp)
+
+- **Her shirt's rolled cuff**, sitting: a loose strip hung at the inside of the right elbow. The sleeve is cut off straight across the arm, but points low on the inside of the arm were left out of the cut, and a tongue of 7 cm stayed on. It is cut off now (`sleeve_cut` in `tailor.py`), and the edge is even all round.
+- **The lapels** of her blazer and long coat, and of his suit jacket and long coat: their outer edges went in and out like torn paper. Two causes. A lapel ended a millimetre over the cloth, and dipped into it wherever the cloth rose when worn: its rim now goes down under the cloth (`rim` in `turned`, `pieces.py`). And the two fronts of her blazer and coat, laid flat, lay over each other by 3 to 5 cm, so the sewing of the one was painted on the other as a row of beads: they are moved aside (`unlapped` in `garment.py`).
+
+The five garments are made again; nothing in the game's own code changed. The long coats have a few hundred triangles more, so that they lie better under a hand.
 
 ## Tests
 
