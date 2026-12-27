@@ -18,9 +18,11 @@ import { withPeople } from "./colony.js";
 import { SURPRISE_DIALS as DIALS } from "./dials.js";
 import { flowsAt, routesOf, starAt, storeAt, storeKey } from "./economy.js";
 import { starSaid } from "./pirates.js";
+import { withArgued } from "./factions.js";
 import { ageOf, told, withAge } from "./record.js";
 import { placeOf, roadOn } from "./roads.js";
 import { colonyBy, coloniesOf, stageOf } from "./standing.js";
+import { leftWith } from "./theirs.js";
 import { choicesOf, choiceSaid, pickOf, withChoices } from "./waits.js";
 
 const OPEN_MOST = 3, FOOD = "people";
@@ -29,10 +31,13 @@ const monthsOf = (date) => { const [year, month] = date.split("-"); return Numbe
 const MONTHS = ["January", "February", "March", "April", "May", "June", "July", "August", "September", "October", "November", "December"], monthSaid = (date) => MONTHS[Number(date.slice(5, 7)) - 1];
 const near = (value) => Math.round(value * 10) / 10, unique = (all) => [...new Set(all)], choose = (all, text) => all[pickOf(text, all.length)];
 
+// (Those who have left him see to themselves: theirs.js.)
+const ours = (world, date) => coloniesOf(world, date).filter(({ id }) => !leftWith(world, id));
+
 // --- The harvest ------------------------------------------------------------------------------------------------------------------------------------------
 // How many loads of food a star can lose on a day: never so many that less than half a year of it is left.
 const cropOf = (world, star, date) => { const need = flowsAt(world, star, date)?.[FOOD]?.need || 0; return near(Math.max(0, Math.min(need * DIALS.crop, (storeAt(world, star, date)[FOOD] || 0) - need * DIALS.keeps))); };
-const farmers = (world, date) => coloniesOf(world, date).filter((one) => one.plots.some(({ what, on }) => what === "farm" && on && on <= date));
+const farmers = (world, date) => ours(world, date).filter((one) => one.plots.some(({ what, on }) => what === "farm" && on && on <= date));
 
 // --- The find ----------------------------------------------------------------------------------------------------------------------------------------------
 export const RICH = Object.freeze({ platinum: "A mountain with a core of platinum", diamonds: "A valley floor covered in diamonds", helium: "A field of helium that will last for centuries", gold: "A river of gold, long since gone hard" });
@@ -45,7 +50,7 @@ export const richBrings = (world, one) => {
 export const withRich = (world, player, one, answer, date) => {
   const both = [one.about, one.other?.id], at = both.indexOf(answer); if (at < 0 && answer !== "share") return { world, problem: "Choose whose it is." };
   const { money, given, shared } = richBrings(world, one), names = [one.name, one.other.name]; let next = withMoneyIn(world, player, { amount: money, text: `${RICH[one.find]}, at ${one.name}`, date, taxable: true }).world;
-  both.forEach((id, n) => { const come = answer === "share" ? shared[n] : n === at ? given[n] : 0; if (come) next = withPeople(next, id, come, date).world; });
+  both.forEach((id, n) => { const come = answer === "share" ? shared[n] : n === at ? given[n] : 0; if (come) next = withPeople(next, id, come, date).world; next = withArgued(next, id, answer === "share" ? "shared" : n === at ? "given" : "lost", date); });
   return { world: withAge(next, (age) => told(age, { on: date, what: "rich", id: one.about, says: `${RICH[one.find]}, at ${one.name}: ${answer === "share" ? `${names[0]} and ${names[1]} share it` : `it belongs to ${names[at]}`}` })) };
 };
 
@@ -67,8 +72,8 @@ const KINDS = Object.freeze({
     },
   },
   rich: {
-    at: (world, day) => { const homes = coloniesOf(world, day).filter(({ place, people }) => place !== "orbit" && people > 0); return homes.length > 1 ? homes.map(({ id }) => id) : []; },
-    asks: (world, at, day) => { const homes = coloniesOf(world, day), one = homes.find(({ id }) => id === at), others = homes.filter(({ id, people }) => id !== at && people > 0), close = others.filter(({ place }) => starAt(place) === starAt(one.place)), other = choose(close.length ? close : others, `other ${day}`); return { id: `rich:${day}`, kind: "rich", on: day, about: at, name: one.name, other: { id: other.id, name: other.name }, find: choose(Object.keys(RICH), `find ${day} ${at}`) }; },
+    at: (world, day) => { const homes = ours(world, day).filter(({ place, people }) => place !== "orbit" && people > 0); return homes.length > 1 ? homes.map(({ id }) => id) : []; },
+    asks: (world, at, day) => { const homes = ours(world, day), one = homes.find(({ id }) => id === at), others = homes.filter(({ id, people }) => id !== at && people > 0), close = others.filter(({ place }) => starAt(place) === starAt(one.place)), other = choose(close.length ? close : others, `other ${day}`); return { id: `rich:${day}`, kind: "rich", on: day, about: at, name: one.name, other: { id: other.id, name: other.name }, find: choose(Object.keys(RICH), `find ${day} ${at}`) }; },
   },
 });
 // What is on or on its way, for the cards: { kind, at, on, until }, or null.
@@ -100,7 +105,7 @@ export const surprisesPart = Object.freeze({
     if (now.kind && now.on === day) { const done = KINDS[now.kind].comes?.(next, now.at, day); if (done) { next = done.world; if (done.row) happened.push(done.row); } }
     if (now.kind && now.until <= day) { now = { last: now.last, was: now.was }; next = withAge(next, () => ({ surprise: now })); }
     const oldest = coloniesOf(next, day).reduce((most, { since }) => Math.max(most, monthsIn(since, day)), 0); if (now.kind || oldest < DIALS.first || (now.last && monthsIn(now.last, day) < DIALS.apart) || pickOf(`surprise ${day} ${oldest}`, DIALS.chance)) return { world: next, happened };
-    const can = Object.entries(KINDS).filter(([key, { asks }]) => key !== now.was && (!asks || (choicesOf(next).open.length < OPEN_MOST && room?.(next) > 0))).map(([key, one]) => [key, one.at(next, day)]).filter(([, all]) => all.length); if (!can.length) return { world: next, happened };
+    const can = Object.entries(KINDS).filter(([key, { asks }]) => key !== now.was && (!asks || (choicesOf(next).open.filter((one) => one.kind !== "faction").length < OPEN_MOST && room?.(next) > 0))).map(([key, one]) => [key, one.at(next, day)]).filter(([, all]) => all.length); if (!can.length) return { world: next, happened };
     const [kind, all] = choose(can, `which ${day}`), at = choose(all, `where ${day}`), on = monthAfter(day);
     if (KINDS[kind].asks) { const one = KINDS[kind].asks(next, at, day); next = withChoices(next, ({ open }) => ({ open: [...open, one] })); tell({ on: day, what: "choice", id: one.id, says: choiceSaid(one) }, { last: day, was: kind }); }
     else tell({ on: day, what: kind, id: at, says: KINDS[kind].tells(next, at, on) }, { kind, at, on, until: monthAfter(on), last: day, was: kind });

@@ -37,9 +37,10 @@ import { withHimAboard } from "./him.js";
 import { NOVA } from "./novaWorld.js";
 import { homeAt } from "./settled.js";
 import { landAt, landSaid } from "./lands.js";
-import { bestEngine, colonyAt, ENGINE_FINDS, placeOf, roadOn, starOf, whereSaid } from "./roads.js";
+import { colonyAt, ENGINE_FINDS, engineKey, placeOf, roadOn, starOf, whereSaid } from "./roads.js";
 import { vaultSince } from "./vault.js";
 import { withSeen } from "./starMap.js";
+import { leftWith } from "./theirs.js";
 
 export { fleetAt, fleetNamed, fleetsOf, fleetsOver, howMany, ORDERS, SHIP_KEYS, SHIPS, soldiersEach } from "./aloft.js";
 
@@ -156,7 +157,7 @@ const comeIn = (world, fleet, day, out) => {
 };
 // A better engine found since it was last looked over: every ship has it from its next port, and one on the way is fetched on by a faster one.
 const refitted = (world, fleet, day, out) => {
-  const knew = bestEngine(world, day);
+  const knew = engineKey(world, day);
   if (fleet.knew === knew) return fleet;
   const next = { ...fleet, knew }, { leg } = fleet;
   if (!leg || leg.due <= day) return next;
@@ -166,13 +167,13 @@ const refitted = (world, fleet, day, out) => {
   if (diffGameDays(road.arrives, leg.due) > 30) out.rows.push({ on: day, what: "fetched", id: fleet.id, place: leg.to, due: road.arrives, says: `${fleet.name} was fetched on by a faster ship, and is there ${diffGameDays(road.arrives, leg.due) > 800 ? `${count(diffGameDays(road.arrives, leg.due) / 365)} years` : `${count(diffGameDays(road.arrives, leg.due))} days`} sooner` });
   return { ...next, round, leg: { ...leg, due: road.arrives, engine: road.engine, had: shareOf(leg, day), on: day } };
 };
-// Freighters that have settled into their trade, on a road that takes as long on any day (by warp, or through a door or a gate): every round is as the one
+// Freighters that have settled into their trade, on a road that takes as long on any day (from star to star, through a door or a gate, and round one star once he has warp): every round is as the one
 // before it, and what they bring a month stays as it is. With such engines one is home every day or two, and in a hundred years that would be all a skip
 // stops for: so it isn't stopped for, and their rounds are gone through together, each on its own day, when something else is.
-const WARPS = new Set(["warp1", "warp2", "warp3"]);
+const STEADY = /^warp\d\+(?:torch|antimatter)$/;
 const settledIn = (world, fleet, day) => {
-  const { order, leg } = fleet; if (order?.do !== "trade" || !leg || !fleet.round || !(fleet.trips >= 2) || list(fleet.joining).length || !goodsOnly(fleet).goods || fleet.knew !== bestEngine(world, day)) return false;
-  return knows(world, "The Far Door", day) || knows(world, "First Wormhole", day) || starOf(placeOf(world, order.from)) !== starOf(placeOf(world, order.to)) || WARPS.has(fleet.knew);
+  const { order, leg } = fleet; if (order?.do !== "trade" || !leg || !fleet.round || !(fleet.trips >= 2) || list(fleet.joining).length || !goodsOnly(fleet).goods || fleet.knew !== engineKey(world, day)) return false;
+  return knows(world, "The Far Door", day) || knows(world, "First Wormhole", day) || starOf(placeOf(world, order.from)) !== starOf(placeOf(world, order.to)) || STEADY.test(fleet.knew);
 };
 const settled = (world, fleet, day) => {
   if (!settledIn(world, fleet, day)) return false;
@@ -221,7 +222,7 @@ const withMoved = (world, day, ids = null, change = (fleet) => fleet) => {
 
 // --- The yards ------------------------------------------------------------------------------------------------------------------------------------------
 // Where he can build ships on a day: the dock over the Earth, each colony with a Shipyard, and the capital (nova.js). [{ at, name }].
-export const yardsOf = (world, date) => [...(knows(world, "Orbital Dock", date) ? [{ at: "earth", name: "The dock over the Earth" }] : []), ...ageOf(world).colonies.filter((one) => one.place === ageOf(world).capital?.place || list(one.plots).some((plot) => plot?.what === "shipyard" && plot.on && plot.on <= date)).map((one) => ({ at: one.id, name: one.name }))];
+export const yardsOf = (world, date) => [...(knows(world, "Orbital Dock", date) ? [{ at: "earth", name: "The dock over the Earth" }] : []), ...ageOf(world).colonies.filter((one) => !leftWith(world, one.id) && (one.place === ageOf(world).capital?.place || list(one.plots).some((plot) => plot?.what === "shipyard" && plot.on && plot.on <= date))).map((one) => ({ at: one.id, name: one.name }))];
 const atOnce = (world, date) => (knows(world, "World Factories", date) ? 10 : 1);
 // The day all of an order is finished, with those before it in its line.
 export const yardDone = (world, id, date) => {
@@ -233,7 +234,7 @@ export const yardDone = (world, id, date) => {
 const NUMBERS = ["First", "Second", "Third", "Fourth", "Fifth", "Sixth", "Seventh", "Eighth", "Ninth", "Tenth", "Eleventh", "Twelfth"];
 export const FLEET_COLOURS = Object.freeze(["gold", "red", "blue", "green", "white", "orange", "teal", "brown"]);
 const nameFor = (fleets, said = "") => { const had = new Set(fleets.map((one) => fold(one.name))), name = clean(said, 40); if (name && !had.has(fold(name))) return name; if (name) for (let turn = 2; ; turn += 1) if (!had.has(fold(`${name} ${turn}`))) return `${name} ${turn}`; for (let turn = 0; ; turn += 1) { const one = `${NUMBERS[turn] || `${turn + 1}th`} Fleet`; if (!had.has(fold(one))) return one; } };
-const newFleet = (world, more, date) => { const fleets = fleetsOf(world), last = Number(newAgeId(world, "fleet").split("-")[1]); return { id: newAgeId(world, "fleet"), name: nameFor(fleets, more.name), colour: FLEET_COLOURS.includes(more.colour) ? more.colour : FLEET_COLOURS[(last - 1) % FLEET_COLOURS.length], at: "earth", knew: bestEngine(world, date), ...more, ...(more.name ? { name: nameFor(fleets, more.name) } : {}) }; };
+const newFleet = (world, more, date) => { const fleets = fleetsOf(world), last = Number(newAgeId(world, "fleet").split("-")[1]); return { id: newAgeId(world, "fleet"), name: nameFor(fleets, more.name), colour: FLEET_COLOURS.includes(more.colour) ? more.colour : FLEET_COLOURS[(last - 1) % FLEET_COLOURS.length], at: "earth", knew: engineKey(world, date), ...more, ...(more.name ? { name: nameFor(fleets, more.name) } : {}) }; };
 // Some ships given to a fleet: at once where it is in port beside them, else when they have caught up with it.
 const givenTo = (world, id, ships, place, date) => withAge(world, () => ({ fleets: tidied(fleetsOf(world).map((fleet) => {
   if (fleet.id !== id) return fleet;
@@ -343,7 +344,7 @@ export const fleetPart = {
   key: "fleets",
   // (An engine his Science finds within the skip is dated already, and the fleets are looked over that day. What the space tree finds is a day of its
   // own, and the tree is worked out before the fleets.)
-  begin: (world, player, from) => ({ world, from, best: bestEngine(world, from), finds: ENGINE_FINDS.map((name) => foundOn(world, name)).filter((day) => day > from) }),
+  begin: (world, player, from) => ({ world, from, best: engineKey(world, from), finds: ENGINE_FINDS.map((name) => foundOn(world, name)).filter((day) => day > from) }),
   nextDay: (age, from, kept) => {
     const fleets = age.fleets.map(fleetOf);
     if (!fleets.length && !age.yards.length) return "";
