@@ -77,7 +77,7 @@ export function SpaceMap({ game = "", onClose, drawer = 0, events = false, going
   // --- Going somewhere: the card at once, and the map after it
   const go = useCallback((place, pick, more) => {
     const { world: its, at: was } = latest.current, to = partOf(its, wordsOf(place, pick, more)), next = { ...was, ...to }; setPlan(null); setGround(null); setAt(next); now.current = next;
-    if ("level" in to || "place" in to || "star" in to || to.region) zoom.current?.to({ level: next.level, star: next.place ? "" : next.star, place: next.place, region: next.level === 4 ? next.region : 0, spot: next.level === 0 ? next.spot : "" });
+    if ("level" in to || "place" in to || "star" in to || to.region) zoom.current?.to({ level: next.level, star: next.place ? "" : next.star, place: next.place, region: next.level === 4 ? next.region : 0, spot: next.level < 2 ? next.spot : "" });
   }, []);
   const onTree = useCallback((tech = "") => go({ page: "research", pick: tech }), [go]), onOthers = useCallback((land = "") => go({ page: "countries", pick: land }), [go]);
   useEffect(() => { ensureScreenStyles(); }, []);
@@ -98,9 +98,9 @@ export function SpaceMap({ game = "", onClose, drawer = 0, events = false, going
       const { world: its, date: day } = latest.current, colony = level === 0 ? coloniesOf(its, day).find((one) => one.id === next.spot)?.id || "" : ""; now.current = { ...was, ...next, colony, region: level === 4 ? was.region : 0 };
       setGround(null); setAt((had) => ({ ...had, ...next, colony, region: level === 4 ? had.region : 0 }));
     };
-    try { own = createZoom(box.current, { still: reduceMotionEnabled, onTell, onPick: (one) => { if (one.fleet || one.fleets) go({ page: "fleets", pick: one.fleet || "" }); else if (one.craft) go({ page: "", pick: one.craft }); else if (one.base) { const base = basesOf(latest.current.world).find((it) => it.id === one.base); if (base) go({ place: base.place }); } else go(one); }, onEarth: leave, earthMaps, covered }); } catch (error) { console.warn("[space]", error); setNone(true); return () => root.classList.remove("oh-space-on"); }
+    try { own = createZoom(box.current, { still: reduceMotionEnabled, onTell, onPick: (one) => { if (one.fleet || one.fleets) go({ page: "fleets", pick: one.fleet || "" }); else if (one.craft) go({ page: "", pick: one.craft }); else if (one.base) { const base = basesOf(latest.current.world).find((it) => it.id === one.base); if (base) go({ place: base.place }); } else if (one.spot) go({ ...one, level: latest.current.at.spot === one.spot || latest.current.at.level === 0 ? 0 : 1 }); else go(one); }, onEarth: leave, earthMaps, covered }); } catch (error) { console.warn("[space]", error); setNone(true); return () => root.classList.remove("oh-space-on"); }
     zoom.current = own; own.show(latest.current.shows); const { at: first } = latest.current, wanted = latest.current.rise;
-    if (wanted) own.rise(wanted); else own.put({ level: first.level, star: first.place ? "" : first.star, place: first.place, region: first.level === 4 ? first.region : 0, spot: first.level === 0 ? first.spot : "" });
+    if (wanted) own.rise(wanted); else own.put({ level: first.level, star: first.place ? "" : first.star, place: first.place, region: first.level === 4 ? first.region : 0, spot: first.level < 2 ? first.spot : "" });
     own.start(); if (import.meta.env?.DEV || window.ohSpaceTest) window.ohSpace = own;
     return () => { zoom.current = null; own.destroy(); root.classList.remove("oh-space-on"); };
   }, [go, leave]);
