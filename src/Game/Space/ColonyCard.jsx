@@ -15,6 +15,7 @@ import { placeSaid } from "../../runtime/space/places.js";
 import { priceOf, waysTo } from "../../runtime/space/program.js";
 import { daysOf, firstSaid, gainSaid, groundOf, lowerName, metalSaid, peopleSaid, whySaid } from "./colonySaid.js";
 import { GreenCard } from "./GreenCard.jsx";
+import { Lines } from "./Lines.jsx";
 import { daySaid, moneySaid } from "./spaceView.js";
 import "./colony.css";
 
@@ -44,9 +45,11 @@ function Colony({ id, world, colony, player, when, said, wanted, go, map, onTree
         <p>{now.stage.name}{land?.named && land.name !== colony.name ? ` in ${landSaid(land)}` : ""}, on {placeSaid(colony.place)}</p>
         <div className="oh-space-line"><span>Living there</span><b>{peopleSaid(colony.people)}, room for {now.room.toLocaleString("en-GB")}</b></div>
         <div className="oh-space-line"><span>Makes</span><b>{moneySaid(now.made)} a month</b></div>
-        <div className="oh-space-line"><span>Costs to keep</span><b>{now.costs > 0 ? `${moneySaid(now.costs)} a month` : "Nothing"}</b></div>
+        <div className="oh-space-line"><span>From the Earth</span><b>{now.costs > 0 ? `${moneySaid(now.costs)} a month` : "Nothing"}</b></div>
         {now.after && <div className="oh-space-line"><span>{`${/^o/i.test(now.after.name) ? "An" : "A"} ${now.after.name.toLowerCase()} at`}</span><b>{peopleSaid(now.after.people)}</b></div>}
+        {now.held && <p className="oh-space-under">{`To grow into a ${now.held.size.name.toLowerCase()} it needs ${now.held.good.toLowerCase()}.`}</p>}
       </article>
+      <Lines world={world} date={date} at={id} place={colony.place} />
       {tab === "build" ? <Build {...{ world, colony, player, date, now, first, at, what, stands, said, act, setMine, setTab }} /> : <People {...{ world, colony, player, date, now, said, act }} />}
       {said.error && <p role="alert" className="oh-space-no">{said.error}</p>}
     </>}

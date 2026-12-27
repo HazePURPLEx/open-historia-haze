@@ -1,10 +1,10 @@
 // The six suppliers' faces (src/runtime/turf/supplierList.js), for wherever their initials would be: public/suppliers/<id>.webp, drawn by the scene
-// maker itself. Each is who their name, age and country make them there (people/anybody.js), so they look the same in a scene. Draw them again when
+// maker itself. Each is who their name, age and country make them there (people/newcomer.js), so they look the same in a scene. Draw them again when
 // one of the six or the maker's faces change:   node tools/scene-maker-cast/suppliers.mjs [id …]
 import fs from "node:fs"; import http from "node:http"; import path from "node:path"; import { createRequire } from "node:module"; import { fileURLToPath } from "node:url";
 import { resolveStockCountryCode } from "../../src/runtime/polityIdentity.js";
 import { SUPPLIERS } from "../../src/runtime/turf/supplierList.js";
-import { anybody } from "../../src/SceneMaker/js/people/anybody.js";
+import { newcomer } from "../../src/SceneMaker/js/people/newcomer.js";
 
 const { chromium } = createRequire(import.meta.url)("playwright"), root = fileURLToPath(new URL("../../", import.meta.url)), out = `${root}public/suppliers/`, SIZE = 720, SMALL = 256;
 const DARKER = new Set(["dark", "deep"]), wanted = SUPPLIERS.filter((one) => process.argv.length < 3 || process.argv.includes(one.id)), TYPES = { ".js": "text/javascript", ".webp": "image/webp", ".json": "application/json" };
@@ -38,7 +38,7 @@ tab.on("pageerror", (error) => console.log(error.message.slice(0, 300)));
 await tab.goto(`http://127.0.0.1:${server.address().port}/`); await tab.waitForFunction("window.ready", null, { timeout: 120000 });
 fs.mkdirSync(out, { recursive: true });
 for (const { id, name, who, age, country } of wanted) {
-  const made = anybody(who, name, { age, from: resolveStockCountryCode(country) || "" });
+  const made = newcomer(who, name, { age, from: resolveStockCountryCode(country) || "" });
   const picture = await tab.evaluate((one) => window.draw(one), { who, ...made, light: DARKER.has(made.look.skin) ? 1.3 : 1 }); // (a dark skin is lost in a small round otherwise)
   fs.writeFileSync(`${out}${id}.webp`, Buffer.from(picture.split(",")[1], "base64")); console.log("drawn:", name);
 }

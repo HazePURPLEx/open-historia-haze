@@ -7,7 +7,7 @@
 // A field holds one of the choices' keys, or words of his own or the story's. What the story changes (his hair, beard, clothes and marks, and
 // nothing else) is kept in `log` with what it was, and can be put back. So is what training does (`training`: the sessions since the last
 // step of each). Pure.
-import { EYE_COLOURS, HAIR_COLOURS, HEADS, SKINS, WARDROBE } from "../SceneMaker/js/people/names.js";
+import { EYE_COLOURS, HAIR_COLOURS, SKINS, WARDROBE } from "../SceneMaker/js/people/names.js";
 
 const pairs = (rows) => Object.freeze(rows.map(([key, label]) => Object.freeze({ key, label })));
 const taken = (rows) => pairs(rows.map((one) => [one.key || "classic", one.label]));
@@ -15,9 +15,9 @@ export const HEIGHT = Object.freeze({ min: 120, max: 230 });
 // (From least to most: training goes up them, a step at a time.)
 export const BUILDS = pairs([["slim", "Slim"], ["lean", "Lean"], ["athletic", "Athletic"], ["muscular", "Muscular"], ["big", "Big"]]);
 export const DEFINED = pairs([["soft", "Soft"], ["some", "A little defined"], ["defined", "Defined"], ["very", "Very defined"]]);
-// The face, colours and hair are the scene maker's own, so that his figure can be made to match.
+// The colours and hair are the scene maker's own, so that his figure can be made to match. (A face is one of the heads there, and has no word of its own: what was set here before stays as it was said.)
 export const CHOICES = Object.freeze({
-  build: BUILDS, defined: DEFINED, face: taken(HEADS.him), eyes: taken(EYE_COLOURS), hair: taken(WARDROBE.him.hair), hairColour: taken(HAIR_COLOURS),
+  build: BUILDS, defined: DEFINED, face: [], eyes: taken(EYE_COLOURS), hair: taken(WARDROBE.him.hair), hairColour: taken(HAIR_COLOURS),
   beard: pairs([["none", "Clean-shaven"], ["stubble", "Stubble"], ["short", "Short beard"], ["full", "Full beard"]]), skin: taken(SKINS),
 });
 export const LABELS = Object.freeze({ height: "Height", build: "Build", defined: "How defined you are", face: "Face", eyes: "Eyes", hair: "Hair", hairColour: "Hair colour", beard: "Beard", skin: "Skin", dress: "How you dress" });
