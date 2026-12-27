@@ -38,10 +38,12 @@ export const fleetSaid = (world, fleet, date) => {
   return capital(on(now.from));
 };
 
-// `at.pick`: the fleet he has opened, here or on the map.
+// `at.pick`: the fleet he has opened, here or on the map; or "yard:cruiser", where he pressed to build one: the yard comes first then, with that picked.
 export function FleetsCard({ world, player, when, said, at, go, map, onTree }) {
-  const { date } = when, fleets = fleetsOf(world), open = at.pick, onOpen = (id) => go(id ? { ...whereFleet(world, id, date), page: "fleets", pick: id } : { page: "fleets", pick: "" });
+  const { date } = when, fleets = fleetsOf(world), open = at.pick, wants = /^yard\b/.test(open || "") ? open.slice(5) : null, onOpen = (id) => go(id ? { ...whereFleet(world, id, date), page: "fleets", pick: id } : { page: "fleets", pick: "" });
+  const yard = <Yard key="yard" world={world} player={player} when={when} said={said} fleets={fleets} onTree={onTree} wants={wants || ""} />;
   return <>
+    {wants !== null && yard}
     {fleets.length > 0 && <article>
       <small>Your fleets</small>
       {fleets.map((fleet) => { const now = fleetAt(world, fleet.id, date), on = open === fleet.id; return <div key={fleet.id} className="oh-fleet" data-open={on ? "" : undefined}>
@@ -52,15 +54,15 @@ export function FleetsCard({ world, player, when, said, at, go, map, onTree }) {
     {said.error && <p role="alert" className="oh-space-no">{said.error}</p>}
     <WhereYouAre world={world} when={when} said={said} only="flagship" />
     {fleets.some((one) => one.ships.flagship) && <GoYourself to="flagship" world={world} when={when} said={said} />}
-    <Yard world={world} player={player} when={when} said={said} fleets={fleets} onTree={onTree} />
+    {wants === null && yard}
   </>;
 }
 // Whether there is anything on it for him: ships, or the dock to build them at.
 export const hasFleets = (world, date) => fleetsOf(world).length > 0 || ageOf(world).yards.length > 0 || knows(world, "Orbital Dock", date);
 
 // --- The yard --------------------------------------------------------------------------------------------------------------------------------------
-function Yard({ world, player, when, said, fleets, onTree }) {
-  const { date } = when, yards = yardsOf(world, date), being = ageOf(world).yards, [what, setWhat] = useState(""), [many, setMany] = useState("1"), [into, setInto] = useState(""), [where, setWhere] = useState("earth"), foot = useRef(null);
+function Yard({ world, player, when, said, fleets, onTree, wants }) {
+  const { date } = when, yards = yardsOf(world, date), being = ageOf(world).yards, [what, setWhat] = useState(() => (SHIPS[wants] && knows(world, "Orbital Dock", date) && knows(world, SHIPS[wants].tech, date) ? wants : "")), [many, setMany] = useState("1"), [into, setInto] = useState(""), [where, setWhere] = useState("earth"), foot = useRef(null);
   // (What it takes and the button to build it are in sight as he picks one.)
   useEffect(() => { if (what) foot.current?.scrollIntoView({ block: "nearest" }); }, [what]);
   const dock = knows(world, "Orbital Dock", date), one = SHIPS[what], count = what === "flagship" ? 1 : Math.max(1, Math.min(1000, Math.floor(Number(many)) || 1)), at = yards.some((yard) => yard.at === where) ? where : yards[0]?.at || "earth";

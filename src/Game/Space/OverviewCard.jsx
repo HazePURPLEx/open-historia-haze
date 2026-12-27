@@ -21,7 +21,7 @@ import { Governor, whoGoes } from "./Governor.jsx";
 import { Lines } from "./Lines.jsx";
 import { NextUp } from "./NextUp.jsx";
 import { EarthStopped } from "./SpaceTime.jsx";
-import { Roads } from "./Roads.jsx";
+import { Roads, Storm } from "./Roads.jsx";
 import { SalesCard } from "./Sales.jsx";
 import { roadOn } from "../../runtime/space/age/roads.js";
 import { Gate } from "./stars/Gate.jsx";
@@ -39,6 +39,7 @@ export function OverviewCard({ world, player, when, said, at, go, onTree, onOthe
   return <>
     <WhereYouAre world={world} when={when} said={said} />
     <EarthStopped world={world} date={date} />
+    <Storm world={world} date={date} star="sun" />
     {hungry && next}
     <Choices {...{ world, player, when, said, onFactions }} onWorld={(place) => go({ place })} />
     {asks.length > 0 && <article className="oh-lands-first"><small>{asks.length === 1 ? "A country asks you for something" : `${asks.length} countries ask you for something`}</small>{asks.map((one) => <button type="button" className="oh-win-row" key={one.id} onClick={() => onOthers(one.country)}><span>{askSaid(one)}</span><em>Answer</em></button>)}</article>}
