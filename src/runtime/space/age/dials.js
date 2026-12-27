@@ -37,3 +37,11 @@ export const EARTH_DIALS = Object.freeze({
   // How far from the equator, in degrees, nothing is saved any more: as far as northern Norway.
   savesNothingFrom: 69.3,
 });
+
+// --- The lines between the worlds (lines.js) -------------------------------------------------------------------------------------------------------------
+export const LINE_DIALS = Object.freeze({
+  // How much more or less a place makes of a line it is rich in, fair at, or poor in.
+  rich: 3, fair: 1, poor: 1 / 3,
+  // Energy goes by the light of its star. The brightest a place can count for (the Earth is 1), and how fast it falls with the cold: higher falls faster.
+  brightest: 3, fades: 2.4,
+});

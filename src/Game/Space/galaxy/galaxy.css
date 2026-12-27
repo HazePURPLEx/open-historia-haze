@@ -33,8 +33,14 @@
 .oh-galaxy .oh-galaxy-line :is(button, select) { font-size: 14px; min-height: 36px; padding: 4px 12px; }
 .oh-galaxy-top .oh-galaxy-over em { color: #f0cd8b; font-style: normal; margin-left: 10px; }
 /* A region's stars, close to, and his ships among the regions: buttons that are only their dot and their name. */
-.oh-galaxy .oh-galaxy-marks > button { background: none; border: 0; border-radius: 0; font: inherit; left: 0; min-height: 0; padding: 0; pointer-events: none; position: absolute; text-shadow: 0 0 5px var(--bg), 0 0 3px var(--bg), 0 0 1px var(--bg); top: 0; visibility: hidden; white-space: nowrap; }
-.oh-galaxy .oh-galaxy-marks > button :is(i, b) { pointer-events: auto; }
+/* (No button here may take its time to move, as every other does: it would trail behind its star.) */
+.oh-galaxy .oh-galaxy-marks button { transition: none; background: none; border: 0; border-radius: 0; font: inherit; left: 0; min-height: 0; padding: 0; pointer-events: none; position: absolute; text-shadow: 0 0 5px var(--bg), 0 0 3px var(--bg), 0 0 1px var(--bg); top: 0; visibility: hidden; white-space: nowrap; }
+.oh-galaxy .oh-galaxy-marks button :is(i, b) { pointer-events: auto; }
+.oh-galaxy .oh-galaxy-stars[data-faint] button :is(i, b), .oh-galaxy .oh-galaxy-stars [data-going] button :is(i, b) { pointer-events: none; }
+.oh-galaxy-stars { transition: opacity .16s linear; }
+.oh-galaxy-stars > div { animation: oh-galaxy-names .28s ease-out; }
+.oh-galaxy-stars > [data-going] { animation: oh-galaxy-names .28s ease-in reverse forwards; }
+@keyframes oh-galaxy-names { from { opacity: 0; } }
 .oh-galaxy-stars button { --star: #ffdb86; }
 .oh-galaxy-stars [data-look=red] { --star: #f0744a; }
 .oh-galaxy-stars [data-look=orange] { --star: #f4a45c; }
@@ -45,7 +51,7 @@
 .oh-galaxy-stars button:is(:hover, :focus-visible) i { border-color: #fff; }
 .oh-galaxy-stars button:is(:hover, :focus-visible) b { text-decoration: underline; }
 .oh-galaxy-stars button[data-his] i { border-color: var(--you); box-shadow: 0 0 0 2px #05070a, 0 0 0 4px var(--you); }
-.oh-galaxy-marks > [data-his] b { color: #f0cd8b; }
+.oh-galaxy-marks [data-his] b { color: #f0cd8b; }
 .oh-galaxy-ships button i { background: var(--you); border: 2px solid #05070a; border-radius: 2px; height: 14px; left: -7px; top: -7px; transform: rotate(45deg); width: 14px; }
 .oh-galaxy-ships button b { color: #f0cd8b; font-size: 14px; }
 /* The card of a region. */
