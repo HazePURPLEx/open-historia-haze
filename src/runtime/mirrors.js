@@ -3,6 +3,7 @@
 // with in every time skip, the money one of them puts away, how long one of them has gone without, and what the AI is told
 // of it all. No score, no test and no penalty: he finds them when he likes, and each comes back to him in the story.
 // Pure.
+import { firstSum } from "./amounts.js";
 import { barValue, hasYourStats, levelOf, statsAtWork } from "./yourStats.js";
 import { settleHome } from "./homeLife.js";
 import { settlePersonalLife } from "./personalLife.js";
@@ -27,7 +28,6 @@ const withMirror = (world, mirror) => ({ ...world, household: normalizeHousehold
 // --- Lines ----------------------------------------------------------------------------------------
 const TAGGED = taggedLine("LEDGER");
 const MIRROR = taggedLine("MIRROR");
-const numberOf = (value) => { const match = String(value ?? "").replace(/[£$€,\s]/g, "").match(/([+-]?)(\d+(?:\.\d+)?)(k|m|bn?)?/i); return match ? { sign: match[1], amount: Number(match[2]) * ({ k: 1e3, m: 1e6, b: 1e9, bn: 1e9 }[String(match[3] || "").toLowerCase()] || 1) } : null; };
 const isYes = (value) => /^(y|yes|true|on|done)$/i.test(oneLine(value, 10));
 // "[LEDGER] mirror | name: Sophie Sterling | knows: yes | back: yes | left him: yes | hidden: -50000 | fed: today" and
 // "[LEDGER] pick | name: <a woman> | about: … | status: agreed": { world, changed, notes, reply }.
@@ -65,7 +65,7 @@ export const fileMirrorsReply = (world, reply, { date = "" } = {}) => {
     // (What she put at his disposal, used: kept only once she knows him.)
     if (fields.helped && next.knows === "yes" && isGameDate(date) && !list(mirror.helped).some((one) => one.date === date && same(one.what, fields.helped))) next.helped = [...list(mirror.helped), { what: oneLine(fields.helped, 120), date }].slice(-40);
     if (fields.fed && mirror.craves) next.fed = isGameDate(fields.fed) ? fields.fed : date;
-    const sum = fields.hidden && mirror.hidden !== undefined ? numberOf(fields.hidden) : null;
+    const sum = fields.hidden && mirror.hidden !== undefined ? firstSum(fields.hidden) : null;
     if (sum) next.hidden = Math.max(0, sum.sign === "-" ? mirror.hidden - sum.amount : sum.sign === "+" ? mirror.hidden + sum.amount : sum.amount);
     if (JSON.stringify(next) === JSON.stringify(mirror)) continue;
     const before = isSovereign(mirrors);

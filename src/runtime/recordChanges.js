@@ -431,6 +431,45 @@ const characterNotes = (beforeRaw, afterRaw) => {
   return notes;
 };
 
+// The rest of the sheet, which came out as a bare "Records changed": a new job, a course begun, the rent set up, cash taken, an identity made (2026-12-27).
+// Apart from the notes above, because the time skip is told what changed beside his government (government.js governmentChangesSinceSkip), and it
+// is told no more for these (`sheet` on the entry).
+const EVERY_ONE = Object.freeze({ week: "a week", month: "a month", term: "a term", year: "a year" });
+const sheetNotes = (beforeRaw, afterRaw, currency) => {
+  const b = normalizeCharacter(beforeRaw);
+  const a = normalizeCharacter(afterRaw);
+  const notes = [];
+  // `said`: what is told of one that is new, and of one that changed ("" where only something small did).
+  const told = (label, was, now, { fresh = () => "", moved = () => "", kept = [] } = {}) => {
+    const diff = compare(was, now, (r) => fold(r.name));
+    for (const r of diff.added) notes.push(`${label}: + ${text(r.name, 60)}${fresh(r) ? `, ${fresh(r)}` : ""}${r.secret ? " (secret)" : ""}`);
+    for (const r of diff.removed) notes.push(`${label}: − ${text(r.name, 60)}`);
+    for (const [from, to] of diff.changed) {
+      if (from.status !== to.status) notes.push(`${label}: ${text(to.name, 60)} ${from.status} → ${to.status}`);
+      else if (moved(from, to)) notes.push(`${label}: ${text(to.name, 60)} ${moved(from, to)}`);
+      else if (!same(without(from, kept), without(to, kept))) notes.push(`${label}: ${text(to.name, 60)} updated`);
+    }
+  };
+  const flow = (r) => `${money(r.kind === "income" ? r.amount : -r.amount, currency)} ${EVERY_ONE[r.every] || `every ${text(r.every, 20)}`}`;
+  told("Regular money", b.regular, a.regular, { fresh: flow, moved: (was, now) => (flow(was) !== flow(now) ? flow(now) : "") });
+  const wage = (r) => (r.pay ? `${money(r.pay, currency)} a year` : "");
+  told("Job", b.jobs, a.jobs, { fresh: (r) => [text(r.role, 60), wage(r)].filter(Boolean).join(", "), moved: (was, now) => (was.pay !== now.pay ? wage(now) || "unpaid" : "") });
+  told("Studies", b.studies, a.studies, { fresh: (r) => text(r.subject, 60) });
+  told("Identity", b.identities, a.identities, { kept: ["fortune", "cash"] });
+  for (const now of a.identities) {
+    const was = b.identities.find((one) => fold(one.name) === fold(now.name)) || { fortune: 0, cash: 0 };
+    if (was.fortune !== now.fortune) notes.push(`${text(now.name, 60)}'s account: ${money(now.fortune - was.fortune, currency)}`);
+    if (was.cash !== now.cash) notes.push(`${text(now.name, 60)}'s cash: ${money(now.cash - was.cash, currency)}`);
+  }
+  if (b.cash !== a.cash) notes.push(`Cash on you: ${money(a.cash - b.cash, currency)}`);
+  told("Outfits", b.outfits, a.outfits);
+  told("Your AIs", b.ais, a.ais, { kept: ["memory"] });
+  told("Suits", b.suits, a.suits);
+  told("Places", b.places, a.places);
+  if (b.born !== a.born) notes.push(a.born ? `Born ${a.born}` : "Date of birth cleared");
+  return notes;
+};
+
 const scienceNotes = (beforeRaw, afterRaw) => {
   const b = normalizeScience(beforeRaw);
   const a = normalizeScience(afterRaw);
@@ -697,12 +736,13 @@ export const describeRecordChanges = (before, after, { player = "" } = {}) => {
     ? phoneContactSnapshot(before?.phone, after?.phone).length + phoneSentSnapshot(before?.phone, after?.phone).length > 0
     : key === "offices" ? Object.keys(officesMoved(before, after)).length > 0
     : !same(compared(key, before?.[key]), compared(key, after?.[key])));
-  const notes = sections.flatMap((key) => NOTES_OF[key](sectionOf(before, key), sectionOf(after, key)));
   const stats = sections.length ? statMoves(before, after, player) : {};
   const fortuneStat = normalizeCharacter(after?.character).settings.fortuneStat;
   const row = personStatRow(after?.person, fortuneStat);
   const currency = row && (row.prefix || row.suffix) ? { prefix: row.prefix || "", suffix: row.suffix || "" } : undefined;
-  return { notes: [...notes, ...statNotes(stats, fortuneStat, currency)].slice(0, NOTES_MOST), sections, stats };
+  const sheet = sections.includes("character") ? sheetNotes(before?.character, after?.character, currency) : [];
+  const notes = sections.flatMap((key) => [...NOTES_OF[key](sectionOf(before, key), sectionOf(after, key)), ...(key === "character" ? sheet : [])]);
+  return { notes: [...notes, ...statNotes(stats, fortuneStat, currency)].slice(0, NOTES_MOST), sections, stats, sheet };
 };
 
 const newId = () => `change-${globalThis.crypto?.randomUUID?.() || `${Date.now().toString(36)}-${Math.random().toString(36).slice(2, 10)}`}`;
@@ -735,6 +775,8 @@ export const normalizeRecordChanges = (value) => list(value)
     player: text(entry.player, 120),
     ...(text(entry.messageId, 160) ? { messageId: text(entry.messageId, 160) } : {}),
     notes: list(entry.notes).map((note) => text(note, 300)).filter(Boolean).slice(0, NOTES_MOST),
+    ...(list(entry.sheet).length ? { sheet: list(entry.sheet).map((note) => text(note, 300)).filter(Boolean).slice(0, NOTES_MOST) } : {}),
+    ...(list(entry.unsaved).length ? { unsaved: list(entry.unsaved).map((note) => text(note, 300)).filter(Boolean).slice(0, 6) } : {}),
     sections: list(entry.sections).map(sectionNow).filter((key) => RECORD_SECTIONS.includes(key)),
     stats: entry.stats && typeof entry.stats === "object" && !Array.isArray(entry.stats) ? entry.stats : {},
     ...(entry.snapshot && typeof entry.snapshot === "object" && !Array.isArray(entry.snapshot) ? { snapshot: entry.snapshot.high ? { ...entry.snapshot, taken: entry.snapshot.high } : entry.snapshot } : {}),
@@ -779,7 +821,7 @@ export const withRecordChange = (before, given, { id = "", source = "", date = "
   // undoing a deal doesn't take back all else that has built him since. (Where his own stats changed as well, the snapshot of them holds it all.)
   const count = undoable === false ? { world: changed, grew: [] } : grown(before, changed, { to: text(date, 20), player: text(player, 120) }), after = count.world;
   const plain = describeRecordChanges(before, changed, { player }), apart = after !== changed && !plain.sections.includes("person");
-  const { notes, sections, stats } = after === changed ? plain : apart ? { ...plain, notes: [...plain.notes, ...NOTES_OF.person(sectionOf(before, "person"), sectionOf(after, "person"))].slice(0, NOTES_MOST) } : describeRecordChanges(before, after, { player });
+  const { notes, sections, stats, sheet } = after === changed ? plain : apart ? { ...plain, notes: [...plain.notes, ...NOTES_OF.person(sectionOf(before, "person"), sectionOf(after, "person"))].slice(0, NOTES_MOST) } : describeRecordChanges(before, after, { player });
   if (!sections.length) return after;
   const entry = {
     id: text(id, 120) || newId(),
@@ -791,6 +833,7 @@ export const withRecordChange = (before, given, { id = "", source = "", date = "
     player: text(player, 120),
     ...(text(messageId, 160) ? { messageId: text(messageId, 160) } : {}),
     notes: notes.length ? notes : ["Records changed"],
+    ...(sheet.length ? { sheet } : {}),
     sections,
     stats,
     ...(apart ? { grew: { grew: count.grew, most: count.most, ...lastBuilt(changed, after) } } : {}),
@@ -799,6 +842,17 @@ export const withRecordChange = (before, given, { id = "", source = "", date = "
   };
   const entries = normalizeRecordChanges(after.recordChanges).filter((row) => row.id !== entry.id);
   return { ...after, recordChanges: trimSnapshots([...entries, entry]).slice(-RECORD_CHANGES_MOST) };
+};
+
+// What a reply's lines asked for and could not be done as they were written (a plan for "some day", money out of an account he hasn't got): with what
+// it saved, or an entry of its own where it saved nothing. Its own field, not a note: the time skip is told some of the notes.
+export const withUnsaved = (world, unsaved, { id = "", source = "", date = "", round = 0, player = "", messageId = "" } = {}) => {
+  const said = list(unsaved).map((note) => text(note, 300)).filter(Boolean).slice(0, 6), key = text(id, 120);
+  if (!said.length || !key) return world;
+  const entries = normalizeRecordChanges(world?.recordChanges);
+  const kept = entries.some((entry) => entry.id === key) ? entries.map((entry) => (entry.id === key ? { ...entry, unsaved: said } : entry))
+    : [...entries, { id: key, at: new Date().toISOString(), date: text(date, 20), round, source: text(source, 80) || "Unknown", player: text(player, 120), ...(text(messageId, 160) ? { messageId: text(messageId, 160) } : {}), notes: [], unsaved: said, sections: [], stats: {}, undoable: false }];
+  return { ...world, recordChanges: kept.slice(-RECORD_CHANGES_MOST) };
 };
 
 // What a reply told and could not be filed: said under it in the history, where nothing would have been (BUGS.md B-51).
