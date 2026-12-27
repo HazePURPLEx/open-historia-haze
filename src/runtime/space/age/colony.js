@@ -1,6 +1,7 @@
 /*! Open Historia — his colonies: districts, people, and what they make © 2026 Nicholas Krol, AGPL-3.0-or-later (see LICENSE). */
-// `age.colonies`: [{ id, name, place, site, spot, good, since, base, run, calling, own, people, bit, plots, next, coming }]
+// `age.colonies`: [{ id, name, place, site, spot, land, good, since, base, run, calling, own, people, bit, plots, next, coming }]
 //
+//   spot     where on the globe: { lng, lat }     land     which of its world's lands that is (lands.js); none on one from before there were any
 //   people   how many live there             bit      what was left under one person, in thousandths, for the month after
 //   plots    [{ at, what, since, on, was }]  a district on a plot (plots.js), begun and ready on a day; `was`: what it takes the place of
 //   next     [{ at, what }]                  what he has chosen and could not pay for yet: it waits, and is begun on the first of a month he can
@@ -176,7 +177,7 @@ export const withSettlers = (world, player, { colony: id = "", many = 10 } = {},
   return paid.problem ? { world, problem: paid.problem } : { world: withRow(paid.world, id, ({ coming }) => ({ coming: [...coming, { people: number, on: go.arrives > when.date ? go.arrives : addGameDays(when.date, 1) }] }), when.date), on: go.arrives, cost };
 };
 // A colony from nothing, on a day (an Ark that has landed): { world, id }. One of a base of his is carry.js's.
-export const withColony = (world, { name, place, site = "", spot = null, good = "", people = 6, run = "" }, date) => { const id = newAgeId(world, "colony"), start = Math.max(people, seedsOf(world, date)); return { world: withAge(world, (age) => ({ colonies: [...age.colonies, { id, name: clean(name, 40) || "The colony", place, site, spot: spot || { lng: 0, lat: 0 }, ...(GOODS[good] ? { good } : {}), since: date, base: "", run, calling: "", own: true, people: start, plots: [], next: [] }] })), id }; };
+export const withColony = (world, { name, place, site = "", spot = null, land = "", good = "", people = 6, run = "" }, date) => { const id = newAgeId(world, "colony"), start = Math.max(people, seedsOf(world, date)); return { world: withAge(world, (age) => ({ colonies: [...age.colonies, { id, name: clean(name, 40) || "The colony", place, site, spot: spot || { lng: 0, lat: 0 }, ...(land ? { land } : {}), ...(GOODS[good] ? { good } : {}), since: date, base: "", run, calling: "", own: true, people: start, plots: [], next: [] }] })), id }; };
 
 // --- Its days (parts.js) ---------------------------------------------------------------------------------------------------------------------------------------
 const nextMonth = (from) => month1(addGameDays(month1(from), 32));
