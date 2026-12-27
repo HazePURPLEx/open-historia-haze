@@ -58,9 +58,12 @@ export const hasStopped = (person, date = "") => Boolean(person?.stopped) && sur
 export const ageNow = (person, date) => { const age = ageOn(person?.born, hasStopped(person, date) ? person.stopped : date); return isAgeless(person) && age !== null && age >= 18 ? null : age; };
 
 // --- Those who have no age ("people like jax should not have age requirments hes immortal", HazePURPLEx, 2026-12-27) ----------------------------------
-// Plain facts on a card, set where a scenario is made and nowhere else (circle.js withPerson keeps them, and lets nothing add them):
-//   human: false, ageless: true   not a human being, and doesn't age. One without the other is nothing.
-//   grown: "adult" | "child"      what they are in form and mind. Never filled in where it isn't said.
+// Plain facts on a card, which circle.js withPerson keeps and nothing said of them changes:
+//   human: false, ageless: true   not a human being, and doesn't age. One without the other is nothing. Set where a scenario is made, and nowhere else.
+//   grown: "adult" | "child"      what they are, in form and mind, where no age says it. Never filled in where it isn't said. circle.js withGrown is the
+//                                 one way to say it later, and never makes an adult of a child, nor of anybody ageless.
 // What the two come to is asked in one place, sceneGate.js markOf: there an age under 18 on any record comes first, whatever stands here.
 export const GROWN = Object.freeze(["adult", "child"]);
+// The youngest somebody can be on `date`: their age, 18 where only a mark says that they are an adult, NaN where nothing says. A child's mark is no age.
+export const atLeast = (person, date) => { const age = ageOn(person?.born, date); return person?.grown === "child" ? Math.min(age ?? 0, 17) : age ?? (person?.grown === "adult" ? 18 : NaN); };
 export function isAgeless(person) { return person?.human === false && person?.ageless === true; }

@@ -3,15 +3,16 @@
 import test from "node:test";
 import assert from "node:assert/strict";
 import fs from "node:fs";
-import { ageNow } from "./ages.js";
-import { advisorCircleBlock, applyCircleOps, circleText, fileCircleReply, fileCircleSkipLines, findPerson, normalizeCircle, normalizePerson, withPerson, withoutPerson } from "./circle.js";
+import { ageNow, atLeast } from "./ages.js";
+import { MARKS_ASKED, advisorCircleBlock, ageRule, applyCircleOps, circleText, fileCircleReply, fileCircleSkipLines, findPerson, knowsAge, normalizeCircle, normalizePerson, skipAgeField, skipCircleBlock, withBornTyped, withGrown, withPerson, withoutPerson } from "./circle.js";
 import { canEditLook, notInScenes } from "./lookAlone.js";
+import { MARK_LABEL, ageSeen, markLabel, markShown } from "./marks.js";
 import { settleAges } from "./people.js";
 import { birthdaysAhead } from "./phoneLife.js";
 import { withSaidAge } from "./saidAge.js";
 import { agesIn } from "./sceneMoves.js";
 import { ageSaid, markOf, sceneGate } from "./sceneGate.js";
-import { agelessIn } from "./settingUp.js";
+import { agelessIn, agesAsked } from "./settingUp.js";
 import { webGate } from "./theWeb.js";
 
 const DATE = "2016-01-01";
@@ -91,4 +92,78 @@ test("the facts are kept as they are, saved and read again", () => {
   const card = normalizePerson({ name: "JAX", ...FACTS });
   assert.deepEqual(normalizePerson(JSON.parse(JSON.stringify(card))), card);
   assert.equal(ageSaid(JSON.parse(JSON.stringify(game())), "JAX", { date: DATE }), "adult");
+});
+
+// --- Everybody else: Adult or Child --------------------------------------------------------------------------------------
+const people = (...cards) => ({ character: { born: "1990-01-01" }, circle: { people: cards.map((one) => ({ group: "people", ...one })) }, household: {} });
+const line = (world, said, skip = false) => (skip ? fileCircleSkipLines(world, [`circle ${said}`], { date: DATE }) : fileCircleReply(world, `[CIRCLE] ${said}`, { date: DATE })).world;
+const cardOf = (world, name) => findPerson(world.circle, name, { loose: false });
+
+test("somebody marked an adult is one with no age typed, in how they look and in scenes; a child never is; nobody said is asked", () => {
+  const world = people({ name: "Mara Finch", grown: "adult" }, { name: "Teddy Finch", grown: "child" }, { name: "Olu Bright" });
+  assert.deepEqual(["Mara Finch", "Teddy Finch", "Olu Bright"].map((name) => [markLabel(world, name, DATE), passes(world, name)]), [["Adult", YES], ["Child", NO], ["", NO]]);
+  assert.deepEqual(sceneGate(world, ["Olu Bright"], { date: DATE }).needsAge, ["Olu Bright"]); assert.deepEqual(sceneGate(world, ["Teddy Finch"], { date: DATE }).needsAge, [], "refused, never asked");
+  assert.equal(sceneGate(world, ["Mara Finch", "Teddy Finch"], { date: DATE }).ok, false, "nor beside an adult");
+});
+test("an age under 18, written or described, beats an adult's mark", () => {
+  for (const world of [people({ name: "Mara Finch", grown: "adult", born: "2000-06-01" }), ...[{ profiles: [{ name: "Mara Finch", age: "16" }] }, { contacts: [{ name: "Mara Finch", notes: "a 15-year-old" }] }].map((household) => ({ ...people({ name: "Mara Finch", grown: "adult" }), household }))]) {
+    assert.equal(markOf(world, "Mara Finch", { date: DATE }), "child"); assert.deepEqual(passes(world, "Mara Finch"), NO);
+  }
+  assert.equal(markOf(people({ name: "Mara Finch", grown: "adult", born: "1998" }), "Mara Finch", { date: DATE }), "", "18 this year, and perhaps not yet: asked");
+});
+test("a child grows up on their 18th birthday by the date they were born, and not a day before", () => {
+  const world = people({ name: "Teddy Finch", born: "1998-03-10" }), on = (date) => [markLabel(world, "Teddy Finch", date), sceneGate(world, ["Teddy Finch"], { date }).ok, canEditLook(world, "Teddy Finch", date).ready];
+  assert.deepEqual(on("2016-03-09"), ["Child", false, false]); assert.deepEqual(on("2016-03-10"), ["Adult", true, true]);
+});
+test("what the story says of somebody new is a fact on their card, on the Advisor's line and a skip's", () => {
+  for (const skip of [false, true]) {
+    const world = line(line(line(people(), "add | name: Nova Reed | group: people | grown: adult", skip), "add | name: Kit Reed | group: people | grown: child", skip), "add | name: Sam Vale | group: people | role: a grown man", skip);
+    assert.deepEqual(["Nova Reed", "Kit Reed", "Sam Vale"].map((name) => markLabel(world, name, DATE)), ["Adult", "Child", ""], "and no words but its own say it");
+    assert.equal(markLabel(line(people(), "add | name: Nova Reed | group: people | age: 15 | grown: adult", skip), "Nova Reed", DATE), "Child", "their age comes first");
+    assert.equal(markLabel(line(people(), "add | name: Nova Reed | group: people | grown: probably adult", skip), "Nova Reed", DATE), "");
+  }
+});
+test("no child is made an adult by a line, by hand or by an age", () => {
+  for (const child of [{ name: "Teddy Finch", grown: "child" }, { name: "Teddy Finch", born: "2005-02-03" }]) {
+    const world = people(child), id = cardOf(world, "Teddy Finch").id;
+    for (const said of ["grown: adult", "age: 25", "born: 1980-01-01", "age: 25 | grown: adult"]) for (const skip of [false, true]) assert.equal(markLabel(line(world, `update | name: Teddy Finch | ${said}`, skip), "Teddy Finch", DATE), "Child", said);
+    assert.equal(markLabel(line(line(world, "remove | name: Teddy Finch"), "add | name: Teddy Finch | age: 25 | grown: adult"), "Teddy Finch", DATE), "Child", "nor off and on again");
+    assert.equal(markOf({ circle: withGrown(world.circle, "Teddy Finch", "adult") }, "Teddy Finch", { date: DATE }), "child");
+    for (const born of ["1980", "1998-01-01", "2115", ...(child.born ? [""] : [])]) { const typed = withBornTyped(world.circle, id, born, DATE); assert.ok(typed.problem, born); assert.deepEqual(typed.circle, normalizeCircle(world.circle)); }
+    assert.equal(markLabel({ ...world, circle: withPerson(world.circle, { ...cardOf(world, "Teddy Finch"), grown: "adult" }) }, "Teddy Finch", DATE), "Child");
+    assert.equal(markLabel(settleAges({ ...world, household: { profiles: [{ name: "Teddy Finch", age: "30" }] } }, DATE), "Teddy Finch", DATE), "Child");
+  }
+});
+test("a child whose age is written after all grows up by it", () => {
+  const world = people({ name: "Teddy Finch", grown: "child" }), id = cardOf(world, "Teddy Finch").id;
+  for (const next of [line(world, "update | name: Teddy Finch | age: 16"), { ...world, circle: withBornTyped(world.circle, id, "2000", DATE).circle }, settleAges({ ...world, household: { profiles: [{ name: "Teddy Finch", age: "16" }] } }, DATE)]) {
+    const card = cardOf(next, "Teddy Finch"); assert.deepEqual([card.born, card.grown], ["2000", undefined]);
+    assert.deepEqual([markLabel(next, "Teddy Finch", DATE), markOf({ ...next, household: {} }, "Teddy Finch", { date: "2019-01-01" })], ["Child", "adult"]);
+  }
+});
+test("an adult by their mark can be told to be a child, and an age is his to add", () => {
+  const world = people({ name: "Mara Finch", grown: "adult" });
+  assert.equal(markLabel(line(world, "update | name: Mara Finch | grown: child"), "Mara Finch", DATE), "Child");
+  const aged = line(world, "update | name: Mara Finch | age: 34"); assert.deepEqual([markLabel(aged, "Mara Finch", DATE), atLeast(cardOf(aged, "Mara Finch"), DATE)], ["Adult", 34]);
+  assert.equal(findPerson(withGrown(game({ grown: undefined }).circle, "JAX", "adult"), "JAX").grown, undefined, "nor does it finish what a scenario left out of somebody ageless");
+});
+test("how old somebody is, he sees once he knows them; till then their mark", () => {
+  const seen = (more) => ageSeen(people({ name: "Mara Finch", born: "1991-02-03", ...more }), "Mara Finch", DATE);
+  for (const more of [{}, { stage: "met" }, { stage: "known", standing: "cold" }, { standing: "warm" }]) assert.equal(seen(more), "Adult", JSON.stringify(more));
+  for (const more of [{ stage: "talking" }, { stage: "friend" }, { stage: "family" }, { stage: "ex" }, { stage: "met", standing: "warm" }, { group: "secret" }]) assert.equal(seen(more), "24", JSON.stringify(more));
+  assert.equal(ageSeen(game(), "JAX", DATE), "Ageless"); assert.equal(ageSeen(people({ name: "Mara Finch", grown: "adult", stage: "friend" }), "Mara Finch", DATE), "Adult");
+  assert.deepEqual(birthdaysAhead(people({ name: "Mara Finch", born: "1991-02-03", stage: "met" }).circle, DATE, 60), []); assert.equal(knowsAge(null), false);
+  assert.deepEqual(Object.keys(MARK_LABEL), ["adult", "child", "ageless"]);
+});
+test("a grown child of his is an adult on their name, and still nobody for a scene", () => {
+  const world = (born) => ({ ...people({ name: "Rose Smith", born, stage: "family" }), household: { children: [{ name: "Rose Smith", born }] } });
+  assert.equal(markShown(world("1990-04-01"), "Rose Smith", DATE), "adult"); assert.equal(markShown(world("2010-04-01"), "Rose Smith", DATE), "child");
+  assert.deepEqual(passes(world("1990-04-01"), "Rose Smith"), NO);
+});
+test("nothing new is asked of the AI until the owner has seen the words", () => {
+  assert.equal(MARKS_ASKED, false);
+  const world = people({ name: "Olu Bright" });
+  for (const said of [ageRule(), skipAgeField(), agesAsked(world), advisorCircleBlock(world.circle, { date: DATE }), skipCircleBlock(world.circle, { date: DATE })]) assert.doesNotMatch(said, /grown:/);
+  for (const said of [ageRule(true), skipAgeField(true), agesAsked(world, true)]) assert.match(said, /grown: /);
+  assert.deepEqual(agelessIn(people({ name: "Mara Finch", grown: "adult" }, { name: "Olu Bright" }, { name: "Ivy Lane", grown: "adult", stage: "friend" })).sort(), ["Ivy Lane", "Olu Bright"], "an adult he hardly knows is no longer asked after");
 });

@@ -5,7 +5,8 @@
 import React, { useEffect, useMemo, useState } from "react";
 import { expectingOf } from "../../runtime/expecting.js";
 import { canRateLooks } from "../../runtime/household.js";
-import { ageNow } from "../../runtime/ages.js";
+import { atLeast } from "../../runtime/ages.js";
+import { markLabel } from "../../runtime/marks.js";
 import { formatGameDateReadable } from "../../runtime/gameDates.js";
 import { doesOf, findPerson } from "../../runtime/circle.js";
 import { plansWith } from "../../runtime/phoneReplies.js";
@@ -65,7 +66,7 @@ const ContactCard = ({ person, world, today, onBack, onMessage, onCall, onGift, 
   const alive = person.status !== "dead";
   const next = plansWith(world.schedule, person.name, today)[0];
   const profile = profileOf(world.household, person.name) || {};
-  const age = ageNow(person, today), looks = Number(profile.attraction) > 0 && canRateLooks(world.household, person.name, age ?? NaN) ? Number(profile.attraction) : 0;
+  const mark = markLabel(world, person.name, today), looks = Number(profile.attraction) > 0 && canRateLooks(world.household, person.name, atLeast(person, today)) ? Number(profile.attraction) : 0;
   const carrying = useMemo(() => expectingOf(world, today, { mother: person.name }).pregnancies[0] || null, [world, today, person.name]);
   return (
     <>
@@ -77,6 +78,7 @@ const ContactCard = ({ person, world, today, onBack, onMessage, onCall, onGift, 
           <div data-no-translate style={{ color: INK_SOFT, fontSize: "0.75rem" }}>{doesOf(person)}</div>
           <div style={{ display: "flex", flexWrap: "wrap", gap: "0.3rem", justifyContent: "center" }}>
             {!alive && <span style={badge("#fca5a5")}>Passed away</span>}
+            {mark && <span style={badge(INK_SOFT)}>{mark}</span>}
             {looks > 0 && <span style={looksBadge(looks)} aria-label={`Attractiveness ${looks} out of 10`}><span data-no-translate>{looks}</span> {LOOKS_LABEL[looks]}</span>}
             {person.stage && <span style={badge(STAGE_TONE[person.stage])}>{STAGE_LABEL[person.stage]}</span>}
             {person.standing && <span style={badge(STANDING_TONE[person.standing])}>{STANDING_LABEL[person.standing]}</span>}

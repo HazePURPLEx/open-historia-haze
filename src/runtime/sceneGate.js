@@ -38,16 +38,16 @@ const bornOpen = (born, date) => Boolean(normalizeBorn(born)) && !bySaid(born, d
 const ageOpen = (value) => !NO_AGE.has(fold(value).replace(/\.$/, "")) && !byAge(value);
 // THE ONE ANSWER TO WHAT SOMEBODY IS, for how they look and for every scene alike: "child", "adult", "ageless" (and an adult), or "" where nothing settles
 // it, and he is asked. In this order:
-//   child     any record that says under 18, a child of his, or a card marked so. Nothing below is even looked at then, ageless or not.
-//   adult     an age of 18 or over on a record.
-//   ageless   their card says they are no human being and don't age, AND that they are an adult in form and mind (ages.js). Without the second: "".
+//   child     any record that says under 18, a child of his, or a card marked so. Nothing below is even looked at then, whatever else is said of them.
+//   adult     an age of 18 or over on a record; or, where no record has an age, a card marked so (ages.js `grown`).
+//   ageless   an adult by the line above whose card says they are no human being and don't age. Those two facts alone are "", and he is asked.
 export const markOf = (world, name, { date = "", household = normalizeHousehold(world?.household) } = {}) => {
   const card = findPerson(world?.circle, name, { loose: false }), known = clean(card?.name) || name;
   const same = (record) => fold(record?.name) === fold(known) || fold(record?.name) === fold(name);
   const ages = [...household.brides, ...household.girlfriends, ...household.profiles, ...household.lovers, ...household.contacts].filter(same).map((record) => record.age);
   const said = [bySaid(card?.born, date), ...ages.map(byAge)];
   if (said.includes("under") || card?.grown === "child" || !adultByRecords(household, known)) return "child";
-  const adult = said.includes("adult") || (isAgeless(card) && card.grown === "adult" && !bornOpen(card.born, date) && !ages.some(ageOpen));
+  const adult = said.includes("adult") || (card?.grown === "adult" && !bornOpen(card.born, date) && !ages.some(ageOpen));
   return !adult ? "" : isAgeless(card) ? "ageless" : "adult";
 };
 // The same, for whoever asks only of 18: "under", "adult", or "" where nothing settles it.

@@ -405,10 +405,13 @@ export const settleAges = (world, date) => {
       if (card.status === "dead") return record;
       if (!card.born) {
         // (An age typed of somebody ageless makes them no birthday. It stays on its own record, where the scene's check reads it.)
+        // (Nor is a child by their mark made any older by one: under 18 it takes the mark's place, circle.js.)
         if (isAgeless(card)) return record;
+        const { grown: _grown, ...unmarked } = card, child = card.grown === "child";
+        if (child && !(ageNumber(record.age) < 18)) return record;
         const born = bornFromAge(record.age, date);
         if (!born) return record;
-        people[index] = { ...card, born };
+        people[index] = { ...(child ? unmarked : card), born };
         cardsChanged = true;
         return record;
       }

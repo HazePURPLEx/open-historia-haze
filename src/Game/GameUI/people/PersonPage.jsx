@@ -5,9 +5,9 @@
 // it is kept. A page of somebody he hasn't met yet says what he could know, and what he doesn't yet.
 import React, { useMemo, useState } from "react";
 import { affairsOf } from "../../../runtime/affairs.js";
-import { ageNow } from "../../../runtime/ages.js";
+import { ageNow, atLeast } from "../../../runtime/ages.js";
 import { keepsBedroom } from "../../../runtime/bedroom.js";
-import { ROMANTIC_STAGES, STAGES, atWork, neverMet, saysStage, worksForHim } from "../../../runtime/circle.js";
+import { ROMANTIC_STAGES, STAGES, atWork, knowsAge, neverMet, saysStage, worksForHim } from "../../../runtime/circle.js";
 import { formatGameDateReadable } from "../../../runtime/gameDates.js";
 import { arrangementPeople, canRateLooks, personLines, personOf, togetherWith, withRecord } from "../../../runtime/household.js";
 import { cardRoleOf, peopleListsOf } from "../../../runtime/people.js";
@@ -15,7 +15,8 @@ import { keepsPerson } from "../../../runtime/person.js";
 import { lifeOf } from "../../../runtime/personalLife.js";
 import { askAdvisor, commandText } from "../../../runtime/quickCommands.js";
 import { isFollowing, withFollow } from "../../../runtime/rostraPeople.js";
-import { markOf, sceneGate } from "../../../runtime/sceneGate.js";
+import { MARK_LABEL, markShown } from "../../../runtime/marks.js";
+import { sceneGate } from "../../../runtime/sceneGate.js";
 import { mix } from "../../PoliticalMap/paint.js";
 import { AffairsTab } from "../affairsTab.jsx";
 import { Expecting } from "../expecting.jsx";
@@ -63,11 +64,11 @@ export const WaysIn = ({ meet = "", knows }) => <Card title="How you could meet"
 </Card>;
 // The top of anybody's page: who they are, and what he can do.
 export const LOOKS_BIG = Object.freeze({ fontSize: "0.95rem", fontWeight: 800, letterSpacing: 0, padding: "0.12rem 0.65rem", textTransform: "none" });
-// `looks`: how they look, in words, and `rating`, right under the name. `photo`: a person's page, where he can put a photo of his own on it.
-export function Hero({ one, line, looks = "", rating = 0, photo = false, children }) {
+// `mark`: Adult, Child or Ageless, on their name (runtime/marks.js). `looks`: how they look, in words, and `rating`, right under the name. `photo`: a person's page, where he can put a photo of his own on it.
+export function Hero({ one, line, mark = "", looks = "", rating = 0, photo = false, children }) {
   return <section className="ohc-card oh-person-hero" aria-label={one.name} style={{ "--party": one.colour, "--light": mix(one.colour, "#ffffff", 0.45) }}>
     {photo ? <FacePick name={one.name}><Face name={one.name} colour={one.colour} big /></FacePick> : <Face name={one.name} colour={one.colour} big />}
-    <div><h3 data-no-translate>{one.name}</h3><p className="oh-person-who" data-no-translate>{line}</p>
+    <div><h3><span data-no-translate>{one.name}</span>{" "}{MARK_LABEL[mark] && <em className="oh-mark" data-mark={mark}>{MARK_LABEL[mark]}</em>}</h3><p className="oh-person-who" data-no-translate>{line}</p>
       {(looks || rating > 0) && <p className="oh-person-look">{rating > 0 && <span style={{ ...looksBadge(rating), ...LOOKS_BIG }} aria-label={`Attractiveness ${rating} out of 10: ${LOOKS_LABEL[rating]}`}>{rating} {LOOKS_LABEL[rating]}</span>}{looks && <span data-no-translate>{looks}</span>}</p>}{children}</div>
   </section>;
 }
@@ -89,21 +90,21 @@ export function PersonPage({ one, world, date, player, people, commands, texting
   const [sure, setSure] = useState(false), [naming, setNaming] = useState(false);
   const { card, name } = one, { busy, locked, home } = people, household = people.household;
   const kept = useMemo(() => personOf(household, name), [household, name]), profile = profileOf(household, name) || {}, record = recordOf(household, name) || one.record;
-  const age = card ? ageNow(card, date) : null, mark = markOf(world, name, { date }), young = card?.grown === "child" || (age !== null && age < 18), works = Boolean(card) && worksForHim(card), alive = !one.gone;
+  const age = card ? ageNow(card, date) : null, mark = useMemo(() => markShown(world, name, date), [world, name, date]), young = card?.grown === "child" || (age !== null && age < 18), works = Boolean(card) && worksForHim(card), alive = !one.gone;
   const stage = card?.stage || one.stage, romance = ["talking", "dating", "girlfriend", "wife"].includes(stage), unmet = one.place === "new";
-  const rating = card && canRateLooks(household, name, age ?? NaN) ? Number(profile.attraction) || 0 : 0;
+  const rating = card && canRateLooks(household, name, atLeast(card, date)) ? Number(profile.attraction) || 0 : 0;
   const together = togetherWith(household, name), lines = personLines(household, kept).map(toYou);
   const lists = peopleListsOf(world, name), affair = affairsOf(household).filter(({ lover }) => lover.name.toLowerCase() === name.toLowerCase());
   const agreed = household.arrangements.filter((arrangement) => arrangementPeople(household, arrangement).some((who) => who.toLowerCase() === name.toLowerCase()));
   const private_ = card ? lifeOf(household, card) : null, rows = leadsTo(world, one, { date, at }), past = pastWith(world, one);
   const since = togetherSince(one, record);
-  const line = [one.job, toYou(one.tie || tieOf(card)), mark === "ageless" ? "Ageless" : age === null ? "" : `${/^-?\d+$/.test(card.born) ? "about " : ""}${age}`].filter(Boolean).join(" · ");
+  const line = [ofYou(one.job), toYou(one.tie || tieOf(card)), age === null || !knowsAge(card) ? "" : `${/^-?\d+$/.test(card.born) ? "about " : ""}${age}`].filter(Boolean).join(" · ");
   const text = () => openTextsWith({ name, role: card ? cardRoleOf(card) : "" });
   const look = useMemo(() => canEditLook(world, name, date), [world, name, date]);
   const contact = household.contacts.find((entry) => entry.name.toLowerCase() === name.toLowerCase());
   const notes = [card?.notes || contact?.notes, record?.notes && !String(card?.notes || "").includes(record.notes) ? record.notes : ""].filter(Boolean).join(" ");
   return <div className="oh-person-page">
-    <Hero one={one} line={line} photo looks={profile.looks || record?.looks || ""} rating={rating}>
+    <Hero one={one} line={line} mark={mark} photo looks={profile.looks || record?.looks || ""} rating={rating}>
       {alive && <div className="oh-person-press">
         {unmet && !locked && <button type="button" data-strong="" onClick={() => askAdvisor(meetWords(name, one.job))}>Meet them</button>}
         {!locked && texting && <button type="button" data-strong={unmet ? undefined : ""} onClick={text}>Text</button>}

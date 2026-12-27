@@ -57,7 +57,7 @@ const KNOWS = Object.freeze({ known: "knows him", talking: "he and they are gett
 export const ROSTRA_PEOPLE_MOST = 24;
 export const rostraPeopleOf = (world, { date = "" } = {}) => list(world?.circle?.people)
   // (Nor does somebody he only buys from abroad post about their life where everybody can read it: turf/suppliers.js.)
-  .filter((person) => clean(person?.name) && person.group !== "secret" && !(person.group === "people" && supplierNamed(person.name)) && !["dead", "missing", "captured"].includes(person.status))
+  .filter((person) => clean(person?.name) && person.group !== "secret" && person.grown !== "child" && !(person.group === "people" && supplierNamed(person.name)) && !["dead", "missing", "captured"].includes(person.status))
   .map((person) => ({ name: clean(person.name), role: clean(person.role), where: clean(person.where), age: person.born && date && ageOn(person.born, date) !== null ? ageNow(person, date) : null, knows: KNOWS[person.stage] || (person.stage === "met" || clean(person.met) ? "has met him" : "") }))
   // (Nobody under 18 is given to it.)
   .filter((person) => person.age === null || person.age === undefined || person.age >= 18)
