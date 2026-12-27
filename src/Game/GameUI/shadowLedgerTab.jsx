@@ -75,7 +75,7 @@ export const ShadowLedgerTab = ({ children = null, date = "", fmt }) => {
         </div>
       )}
       <RaisedByOthers date={date} fmt={fmt} />
-      <div style={{ ...soft, ...faint, marginTop: "0.9rem" }}>The affairs behind it are kept, and edited, on the log in People.</div>
+      <div style={{ ...soft, ...faint, marginTop: "0.9rem" }}>The affairs behind it are kept, and edited, under Lust in People.</div>
     </div>
   );
 };

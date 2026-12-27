@@ -144,4 +144,10 @@ zip.file("scenario.json", JSON.stringify(pack));
 const date = new Date("2016-01-01T00:00:00Z");
 zip.forEach((_, file) => { file.date = date; });
 fs.writeFileSync(TO, await zip.generateAsync({ type: "nodebuffer", compression: "DEFLATE", compressionOptions: { level: 9 } }));
+// The game ships it too (server/bundledScenarios.js): the same files, unpacked. (Not where a trial was asked for with --to.)
+if (!process.argv.some((one) => one.startsWith("--to="))) for (const [name, file] of Object.entries(zip.files)) if (!file.dir) {
+  const to = `server/seed/bundled/rise-to-power/${name}`;
+  fs.mkdirSync(to.slice(0, to.lastIndexOf("/")), { recursive: true });
+  fs.writeFileSync(to, await file.async("nodebuffer"));
+}
 console.log(TO, fs.statSync(TO).size, `rules: skip ${world.simulationRules.length}, Advisor ${world.chatRules.length}`);

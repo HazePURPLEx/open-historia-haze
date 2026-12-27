@@ -39,7 +39,7 @@ export function YourNetwork({ onPlace, onOpen }) {
       <Row name="All yours" say={count(now.allHis)} />
       <Row name="Servers in use" say={`${count(servers.busy)} of ${count(servers.has)}`}>
         <Bar share={servers.has ? servers.busy / servers.has : 0} />
-        <p>{now.centres.length ? <><span>{now.centres.length === 1 ? "1 data centre" : `${now.centres.length} data centres`}</span><span data-no-translate>{`: ${and([...new Set(now.centres.map((one) => one.town || polityDisplayName(one.country)))])}`}</span></> : "Each system you hold keeps one busy, and so does each break-in. You have none yet."}</p>
+        <p>{now.centres.length ? <><span>{now.centres.length === 1 ? "1 data centre" : `${now.centres.length} data centres`}</span><span data-no-translate>{`: ${and([...new Set(now.centres.map((one) => one.town || polityDisplayName(one.country)))])}`}</span></> : now.own ? `Each system you hold keeps one busy, and so does each break-in. Your AIs run these ${now.own} by themselves.` : "Each system you hold keeps one busy, and so does each break-in. You have none yet."}</p>
         {servers.free < 0 && <p className="warn">You need more than you have. Nothing stops, but you can&apos;t start anything new.</p>}
       </Row>
     </dl>
