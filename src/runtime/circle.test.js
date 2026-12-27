@@ -408,7 +408,7 @@ test("an age is filed with somebody new, and no line changes one that is there",
   assert.match(file(card({ born: "2011" }), "[CIRCLE] update | name: Ada Cole | age: 24").notes.join(), /changed there/);
   assert.doesNotMatch(file(card({ born: "2011" }), "[CIRCLE] update | name: Ada Cole | age: 15").notes.join(), /changed there/, "said again: nothing to say of it");
   assert.match(advisorCircleBlock({}, {}), /Their age goes on the add line, always/);
-  assert.match(skipCircleBlock({}, {}), /age: <their true age in years, whatever it is; left out where it isn't clear>/);
+  assert.match(skipCircleBlock({}, {}), /age: <their true age in years, whatever it is; where only that is plain, grown: <adult or child> instead; neither where it isn't clear>/);
 });
 
 // Seen by a plan of his own, played out in a skip that wrote no word of her card (BUGS.md B-543).

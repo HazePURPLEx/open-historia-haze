@@ -700,8 +700,8 @@ const wantersOf = (circle, about = "", room = WANTS_ROOM.skip) => {
 // Their age goes down with them (the owner's yes, 2026-12-27: "is there no way for age of people to be done automatically"), so that he is not asked for
 // it before every scene. A new character's is part of making them up; of anybody else, only what the story shows. The check is not here: sceneGate.js.
 // i18n-ignore: the model's instructions, never shown.
-// The words that let it say Adult or Child where the years aren't clear: read when they come (withGrown), and asked for only once the owner has seen them.
-export const MARKS_ASKED = false;
+// The words that let it say Adult or Child where the years aren't clear: read when they come (withGrown), and asked for since the owner saw them and said yes (2026-12-27).
+export const MARKS_ASKED = true;
 const AGES_ASKED = "- Their age goes on the add line, always (age: <years>): somebody you bring into the story yourself has one from the start, and of anybody else write what the story says or plainly shows. It is their true age, children and teenagers too, never one chosen so that something can happen. Where it isn't clear, leave it out: the game asks him.";
 const MARKS_TOO = "- Their age goes on the add line, always (age: <years>): somebody you bring into the story yourself has one from the start, and of anybody else write what the story says or plainly shows. It is their true age, children and teenagers too, never one chosen so that something can happen. Where the years aren't clear but it is plain which they are, write grown: adult or grown: child instead, just as truly. Where neither is clear, leave both out: the game asks him.";
 export const ageRule = (marks = MARKS_ASKED) => (marks ? MARKS_TOO : AGES_ASKED);
