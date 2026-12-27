@@ -25,6 +25,7 @@ import { ageNumber, ageOn, bornFromAge, normalizeBorn } from "./ages.js";
 import { normalizeFigure } from "./firstLook.js";
 import { ADVISOR_WANTS, WANTS_ASKED, WANTS_ROOM, WANTS_TOLD, byLatest, fitting, ownWantText, skipWantsText, wantBits, wantOf, withWantLine } from "./wants.js";
 import { statsAtWork } from "./yourStats.js";
+import { settledRows } from "./settledRows.js";
 export const CIRCLE_GROUPS = Object.freeze(["circle", "friend", "secret", "people"]);
 // "if theres is a women / a teacher / a boss we want to keep track of theres no real system for this" (HazePURPLEx,
 // 2026-12-13): the People column, everyone else in his life (a teacher, a boss, a colleague, a neighbour, a rival),
@@ -181,13 +182,14 @@ export const normalizePerson = (raw) => {
   return { ...person, ...wantOf(raw) };
 };
 
+const personAsIs = settledRows(normalizePerson);
 export const normalizeCircle = (raw) => {
   const source = raw && typeof raw === "object" ? raw : {};
   const taken = new Set();
   const names = new Set();
   const people = [];
   for (const entry of list(source.people)) {
-    const person = normalizePerson(entry);
+    const person = personAsIs(entry);
     // One card a name.
     if (!person || names.has(fold(person.name))) continue;
     names.add(fold(person.name));
@@ -195,7 +197,7 @@ export const normalizeCircle = (raw) => {
     let index = people.length;
     while (!id || taken.has(id)) id = `person-${(index += 1)}`;
     taken.add(id);
-    people.push({ ...person, id });
+    people.push(person.id === id ? person : { ...person, id });
     if (people.length >= CIRCLE_MOST.people) break;
   }
   // What each person's shared fields said the last time the lists were brought into line (runtime/people.js

@@ -32,6 +32,7 @@ import { KNOWN, crowdBy, growthBy, knownSaid, stayBy, supplyBy, takesBy, wageBy,
 import { PAYING_USUAL, USUAL_TIERS, VERDICTS, buzzAfter, buzzGrowth, buzzWord, moveTiers, normalizeTiers, paidOf, readTiers, releaseEffect, sizeLabels, sizeOf, tierTakings, tierUsers, tiersFromSubscription, withPaid } from "./ventureTiers.js";
 import { doorSays } from "./doorsSay.js";
 import { powersCompanies } from "./net/power.js";
+import { settledRows } from "./settledRows.js";
 
 // Each kind: its audience as counted; what one of it brings a month in ads, streams and in-app money (its "ads" line,
 // the usual for the kind); `seed`, the people a launched one of average quality finds a month with nobody behind it
@@ -523,12 +524,13 @@ const tradeOf = (raw, kind = "business") => {
     } : null,
   };
 };
+const ventureAsIs = settledRows(normalizeVenture);
 export const normalizeVentures = (raw) => {
   const source = raw && typeof raw === "object" && !Array.isArray(raw) ? raw : {};
   const seen = new Set();
   const ventures = [];
   for (const entry of list(source.ventures)) {
-    const venture = normalizeVenture(entry);
+    const venture = ventureAsIs(entry);
     if (!venture || seen.has(fold(venture.name))) continue;
     seen.add(fold(venture.name));
     ventures.push(venture);
@@ -1357,8 +1359,9 @@ export const settleVentures = (record, from, to, { lines = [], plans = [], routi
   const notes = [...filed.notes];
   const payments = [];
   const costs = [];
-  const ventures = filed.ventures.ventures.map((venture) => {
-    const was = before.ventures.find((row) => row.id === venture.id) || venture;
+  const ventures = filed.ventures.ventures.map((given) => {
+    const had = before.ventures.find((row) => row.id === given.id);
+    let venture = given, was = had || given;
     if (settled.has(venture.id)) return was;
     const from = startOf(venture);
     const days = from === period.from ? period.days : Math.max(0, diffGameDays(from, to) ?? 0);
@@ -1385,7 +1388,8 @@ export const settleVentures = (record, from, to, { lines = [], plans = [], routi
     if (launchedNow) {
       // Preview and actual settlement must generate the same launch verdict: releaseEffect uses the release id.
       next = goneLive(withAiStaff(venture, routines), venture.launch, `rel-launch-${venture.launch}-${venture.id.slice(0, 38)}`);
-      venture.releases = next.releases;
+      venture = { ...venture, releases: next.releases };
+      if (!had) was = venture;
       notes.push(`${venture.name}: launched`);
     }
     // A release planned for a day of the period that the skip did not tell of came out on its day all the same (the

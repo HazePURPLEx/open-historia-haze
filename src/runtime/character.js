@@ -43,6 +43,7 @@ import { companyVentures, companyWorth, hisOwnBusinesses, directorEffect, direct
 import { keepFor, keepPart } from "./units.js";
 import { centresWorth } from "./net/kept.js";
 import { ENGINE_FIELDS, engineOf, engineRunOf, isEngineRun } from "./engineRun.js";
+import { settledRows } from "./settledRows.js";
 
 export const CHARACTER_MOST = Object.freeze({ businesses: 100, possessions: 600, powers: 60, injuries: 40, ledger: 300, body: 3000, identities: 30, studies: 20, jobs: 20, rivals: 60, turf: 60, gifts: 80, movements: 20, places: 80, regular: 30 });
 // Each no longer than that, what is over (`done`) the first to go: a new job is never refused for the ones he has left.
@@ -623,14 +624,20 @@ const buildsKept = (source) => {
 // One part of his sheet, tidied as the whole is (normalizeCharacter below): for a question about his companies or his identities alone, which are
 // asked many times on every day of a skip.
 const sourceOf = (raw) => (raw && typeof raw === "object" ? raw : {});
-const businessesIn = (raw) => withIds(upTo("businesses", list(sourceOf(raw).businesses).map(normalizeBusiness).filter(Boolean), (firm) => ["closed", "sold"].includes(firm.status)), "biz");
-const identitiesIn = (raw) => withIds(upTo("identities", list(sourceOf(raw).identities).map(normalizeIdentity).filter(Boolean), (one) => one.status === "burned"), "identity");
+// A row of his that is in order already is given back as it stands (settledRows.js); his things by the categories he sorts them in.
+const asIs = {
+  business: settledRows(normalizeBusiness), identity: settledRows(normalizeIdentity), power: settledRows(normalizePower), study: settledRows(normalizeStudy), job: settledRows(normalizeJob), rival: settledRows(normalizeRival), turf: settledRows(normalizeTurf), gift: settledRows(normalizeGift), movement: settledRows(normalizeMovement), place: settledRows(normalizePlace), regular: settledRows(normalizeRegular), injury: settledRows(normalizeInjury), ledgerLine: settledRows(normalizeLedgerLine),
+  possession: settledRows((raw, sorts) => normalizePossession(raw, sorts.split("\n"))),
+};
+const businessesIn = (raw) => withIds(upTo("businesses", list(sourceOf(raw).businesses).map(asIs.business).filter(Boolean), (firm) => ["closed", "sold"].includes(firm.status)), "biz");
+const identitiesIn = (raw) => withIds(upTo("identities", list(sourceOf(raw).identities).map(asIs.identity).filter(Boolean), (one) => one.status === "burned"), "identity");
 const fortuneStatIn = (raw) => { const { settings } = sourceOf(raw); return settings?.fortuneStat === undefined ? "fortune" : oneLine(settings.fortuneStat, 60); };
 export const normalizeCharacter = (raw) => {
   const source = sourceOf(raw);
   const given = list(source.settings?.categories).map((entry) => oneLine(entry, 40)).filter(Boolean);
   const categories = [...new Set(given.length ? given : DEFAULT_CATEGORIES)].slice(0, 20);
-  const possessions = settledThings(withIds(list(source.possessions).map((entry) => normalizePossession(entry, categories)).filter(Boolean).slice(0, CHARACTER_MOST.possessions), "item"));
+  const sorts = categories.join("\n");
+  const possessions = settledThings(withIds(list(source.possessions).map((entry) => asIs.possession(entry, sorts)).filter(Boolean).slice(0, CHARACTER_MOST.possessions), "item"));
   const outfits = normalizeOutfits(source.outfits, possessions);
   return {
     businesses: businessesIn(source),
@@ -649,7 +656,7 @@ export const normalizeCharacter = (raw) => {
     // The AIs he built and the job each does (ais.js).
     ...(mindsSettled(aisOf(source), source.builds).length ? { ais: mindsSettled(aisOf(source), source.builds) } : {}),
     ...(Number(source.aisMade) > 0 || mindsSettled(aisOf(source), source.builds).length < aisOf(source).length ? { aisMade: aisMadeOf(source) } : {}),
-    powers: withIds(list(source.powers).map(normalizePower).filter(Boolean).slice(0, CHARACTER_MOST.powers), "power"),
+    powers: withIds(list(source.powers).map(asIs.power).filter(Boolean).slice(0, CHARACTER_MOST.powers), "power"),
     identities: identitiesIn(source),
     // Who gets him out when the police have him, by name: one of his people (standoff.js). None: an ordinary lawyer.
     ...(oneLine(source.lawyer, 100) ? { lawyer: oneLine(source.lawyer, 100) } : {}),
@@ -657,21 +664,21 @@ export const normalizeCharacter = (raw) => {
     wearing: oneLine(source.wearing, 60),
     // The cash he has on him, apart from his bank (his Fortune): never below nothing.
     cash: cents(Math.max(0, Number(source.cash) || 0)),
-    studies: withIds(upTo("studies", list(source.studies).map(normalizeStudy).filter(Boolean), (study) => ["finished", "dropped out"].includes(study.status)), "study"),
-    jobs: withIds(upTo("jobs", list(source.jobs).map(normalizeJob).filter(Boolean), (job) => ["left", "fired"].includes(job.status)), "job"),
+    studies: withIds(upTo("studies", list(source.studies).map(asIs.study).filter(Boolean), (study) => ["finished", "dropped out"].includes(study.status)), "study"),
+    jobs: withIds(upTo("jobs", list(source.jobs).map(asIs.job).filter(Boolean), (job) => ["left", "fired"].includes(job.status)), "job"),
     // The Warlord's Ledger (runtime/warlordsLedgerRecords.js): the Blood Roll of his enemies, and the turf he holds.
-    rivals: withIds(upTo("rivals", list(source.rivals).map(normalizeRival).filter(Boolean), (rival) => ["broken", "bowed", "ended"].includes(rival.status)), "rival"),
-    turf: withIds(upTo("turf", list(source.turf).map(normalizeTurf).filter(Boolean), (one) => one.status === "lost"), "turf"),
+    rivals: withIds(upTo("rivals", list(source.rivals).map(asIs.rival).filter(Boolean), (rival) => ["broken", "bowed", "ended"].includes(rival.status)), "rival"),
+    turf: withIds(upTo("turf", list(source.turf).map(asIs.turf).filter(Boolean), (one) => one.status === "lost"), "turf"),
     // The Paragon's Ledger (runtime/paragonsLedgerRecords.js): what he brings to the world, and his movements.
-    gifts: withIds(list(source.gifts).map(normalizeGift).filter(Boolean).slice(0, CHARACTER_MOST.gifts), "gift"),
-    movements: withIds(list(source.movements).map(normalizeMovement).filter(Boolean).slice(0, CHARACTER_MOST.movements), "movement"),
-    places: withIds(list(source.places).map(normalizePlace).filter(Boolean).slice(-CHARACTER_MOST.places), "place"),
-    regular: withIds(list(source.regular).map(normalizeRegular).filter(Boolean).slice(0, CHARACTER_MOST.regular), "regular"),
+    gifts: withIds(list(source.gifts).map(asIs.gift).filter(Boolean).slice(0, CHARACTER_MOST.gifts), "gift"),
+    movements: withIds(list(source.movements).map(asIs.movement).filter(Boolean).slice(0, CHARACTER_MOST.movements), "movement"),
+    places: withIds(list(source.places).map(asIs.place).filter(Boolean).slice(-CHARACTER_MOST.places), "place"),
+    regular: withIds(list(source.regular).map(asIs.regular).filter(Boolean).slice(0, CHARACTER_MOST.regular), "regular"),
     health: {
       condition: oneLine(source.health?.condition, 300),
-      injuries: withIds(list(source.health?.injuries).map(normalizeInjury).filter(Boolean).slice(0, CHARACTER_MOST.injuries), "injury"),
+      injuries: withIds(list(source.health?.injuries).map(asIs.injury).filter(Boolean).slice(0, CHARACTER_MOST.injuries), "injury"),
     },
-    ledger: list(source.ledger).map(normalizeLedgerLine).filter(Boolean).slice(-CHARACTER_MOST.ledger),
+    ledger: list(source.ledger).map(asIs.ledgerLine).filter(Boolean).slice(-CHARACTER_MOST.ledger),
     // What he has earned that is taxed and not yet taxed (settleTaxes).
     ...(Number(source.taxable) > 0 ? { taxable: cents(Number(source.taxable)) } : {}),
     settings: {
