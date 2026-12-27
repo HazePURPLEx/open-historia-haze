@@ -139,7 +139,7 @@ His word, 26 Dec 04:47: "yes to build face sliders if they look good yes the haz
 
 | Works | Doesn't, so hide it in the editor |
 | --- | --- |
-| Glasses, earrings, scarves, necklaces | Hats (not drawn) |
+| Glasses ([how they fit](glasses.md)), earrings, scarves, necklaces | Hats (not drawn) |
 | Every body slider, every face slider but two, and eye colour (job 122) | Hairstyle, hair colour, streaks, skin colour (Sophie; on Hazel they work) |
 | Talk, kiss, hug, dance, sofa, sit, walk | Face to start from, shaping the face by hand |
 | | Make-up, freckles and marks, beard; the sliders for Age and Brow thickness |
