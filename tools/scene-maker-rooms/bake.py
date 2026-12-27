@@ -70,11 +70,13 @@ def room(name, quads, lamps, fixed, sky, albedo, rays=900):
     l = np.concatenate(l).astype(float) / S; l[:, 1] = 1 - l[:, 1]; V, F, UV, K = np.concatenate(m.v), np.concatenate(m.f), np.concatenate(m.uv), np.array(m.k); nn = np.cross(V[F[::2, 1]] - V[F[::2, 0]], V[F[::2, 2]] - V[F[::2, 0]]); nn /= np.linalg.norm(nn, axis=1, keepdims=True); names = [k for k in ("wall", *albedo) if k in K]
     for (q, k, c), (x, y, w, h) in zip(quads[:5], rect): print("  ", name, k, "mean", out[y:y + h, x:x + w].mean((0, 1)).round(2), "max", out[y:y + h, x:x + w].max().round(2))
     return dict(p=V, n=np.repeat(nn, 4, 0), uv=UV, c=np.concatenate(m.c), groups=[(k, F[K == k]) for k in names]), l, top, [(np.array(q, float), np.array([[x, S - y], [x + w, S - y], [x + w, S - y - h], [x, S - y - h]]) / S) for (q, *_), (x, y, w, h) in zip(quads, rect[len(quads):])]
-def behind(p, quads):
-    """Where on the picture of the light the wall nearest each point is. quads: [(corners, their places on the picture)]"""
+def behind(p, quads, n=None):
+    """Where on the picture of the light the wall nearest each point is. quads: [(corners, their places on the picture)]. `n`: which way each point looks, where a wall that looks another way isn't to be taken."""
     best, uv = np.full(len(p), 1e9), np.zeros((len(p), 2))
     for q, l in quads:
-        a, b = q[1] - q[0], q[3] - q[0]; n = np.cross(a, b); n /= np.linalg.norm(n); d = p - q[0]; u, v = d @ a / (a @ a), d @ b / (b @ b); cu, cv = u.clip(.01, .99), v.clip(.01, .99); far = np.linalg.norm(p - (q[0] + cu[:, None] * a + cv[:, None] * b), axis=1); m = far < best - 1e-6; best[m] = far[m]; uv[m] = (l[0] + cu[:, None] * (l[1] - l[0]) + cv[:, None] * (l[3] - l[0]))[m]
+        a, b = q[1] - q[0], q[3] - q[0]; d = p - q[0]; u, v = d @ a / (a @ a), d @ b / (b @ b); cu, cv = u.clip(.01, .99), v.clip(.01, .99); far = np.linalg.norm(p - (q[0] + cu[:, None] * a + cv[:, None] * b), axis=1)
+        if n is not None: way = np.cross(a, b); far = far + .4 * (1 - n @ (way / np.linalg.norm(way))) * (min(np.linalg.norm(a), np.linalg.norm(b)) < .3)
+        m = far < best - 1e-6; best[m] = far[m]; uv[m] = (l[0] + cu[:, None] * (l[1] - l[0]) + cv[:, None] * (l[3] - l[0]))[m]
     return uv
 def kept_walls(d, raw):
     """The walls of a room carried over, read back from the file."""
@@ -100,6 +102,12 @@ def tile(path):
 ROOMS = {
     "cafe": dict(window=[2.45, .55, 2.40, -2.72], quads=lambda: walls(2.45, .55, 2.40, "#ddd0b8", {"left": "#c9b79c"}, "tile", "#efe8da"), lamps=[[.0, 1.80, -1.45, 0.60, .40, .23, .07], [2.15, 1.80, .55, 0.60, .40, .23, .07], [-2.45, 2.55, -.9, .40, .29, .19, .06], [-2.45, 2.55, .7, .40, .29, .19, .06], [.2, 2.60, 2.1, .60, .46, .32, .06]], sky=[.012, .016, .030], albedo=dict(tile=[205, 197, 183]), rays=160),
     "office": dict(window=[2.75, .85, 2.40, -2.72], quads=lambda: walls(2.75, .85, 2.40, "#e4e4df", {"left": "#8b9aa3"}, "carpet", "#f3f3ef", "#7c8489"), lamps=[[x + dx, 2.62, z + dz, .165, .166, .162, .13] for x, z in pieces.PANELS for dx in (-.14, .14) for dz in (-.14, .14)], sky=[.012, .016, .030], albedo=dict(carpet=[235, 235, 235]), rays=160),
+    # Away from the Earth. It is day outside, whichever world that is: a little plain light comes in, and the window itself is lit by what is there.
+    "dome": dict(window=[*pieces.DOME.values(), -2.72], quads=lambda: walls(*pieces.DOME.values(), "#ddd7ca", {"left": "#b99b82"}, "floor", "#eeebe2", "#d8c4a6"), lamps=[[.62 * np.cos(a), 2.66, -.35 + .62 * np.sin(a), .34, .27, .19, .05] for a in np.arange(8) * np.pi / 4] + [[-3.12, y, z, .035, .034, .028, .03] for y in (.72, 1.22, 1.78) for z in (1.95, 2.7)], sky=[.16, .15, .14], albedo=dict(floor=[150, 105, 72]), rays=160, facing=True),
+    "domebar": dict(window=[*pieces.DOME.values(), -2.72], quads=lambda: walls(*pieces.DOME.values(), "#cdbfa6", {"left": "#a8876b"}, "tile", "#e2d8c4"), lamps=[[.0, 1.80, -1.45, 0.60, .40, .23, .07], [2.15, 1.80, .55, 0.60, .40, .23, .07], [-2.45, 2.55, -.9, .40, .29, .19, .06], [-2.45, 2.55, .7, .40, .29, .19, .06], [.2, 2.60, 2.1, .60, .46, .32, .06]], sky=[.14, .13, .12], albedo=dict(tile=[205, 197, 183]), rays=160, facing=True),
+    # Aboard a ship: nothing comes in but the lamps.
+    "cabin": dict(window=[*pieces.CABIN.values(), -2.72], quads=lambda: walls(*pieces.CABIN.values(), "#c9cbc7", {"left": "#5d7078"}, "carpet", "#d9dad6", "#5b5f63"), lamps=[[x, 2.66, z, .30, .255, .20, .05] for x in (-1.9, 1.9) for z in (-1.7, -.5, .7, 1.9, 3.0)], sky=[.02, .022, .028], albedo=dict(carpet=[235, 235, 235]), rays=160, facing=True),
+    "bridge": dict(window=[*pieces.BRIDGE.values(), -2.72], quads=lambda: walls(*pieces.BRIDGE.values(), "#8f979a", {}, "carpet", "#8d9496", "#3d4347"), lamps=[[x, 2.66, z, .52, .47, .40, .05] for z in (-1.7, .2, 2.1) for x in (-1.9, -.65, .65, 1.9)], sky=[.02, .022, .028], albedo=dict(carpet=[235, 235, 235]), rays=160, facing=True),
 }
 def main(only):
     at, used = art.paint(OUT / "art.webp"); pieces.CELLS.update(at); tile(OUT / "tile.webp"); was, raw = json.loads((OUT / "rooms.json").read_text()), unzip((OUT / "rooms.bin").read_bytes()); F, meta = File(), dict(pieces={}, rooms={}, fixed={}, kinds=[])
@@ -119,7 +127,7 @@ def main(only):
             b = pieces.FIXED[name]().baked(); box_ = np.concatenate([[np.array(q)[[0, 1, 2]], np.array(q)[[0, 2, 3]]] for q, *_ in walls(*{"living": (2.25, .1, 2.42), "bedroom": (1.55, .86, 2.3)}.get(name) or R["window"][:3])])
             if R: s, l, top, lit = room(name, R["quads"](), R["lamps"], b, R["sky"], R["albedo"], int(os.environ.get("RAYS", R["rays"]))); d = write(F, s, np.ones(len(s["p"])), l); d["top"], d["window"] = round(top, 4), R["window"]
             else: d, lit = carry(was["rooms"][name]), kept_walls(was["rooms"][name], raw)
-            meta["rooms"][name] = d; meta["fixed"][name] = write(F, b, shaded(b, box_), behind(b["p"], lit)); print("fixed", name, len(b["p"]), sum(len(i) for _, i in b["groups"]))
+            meta["rooms"][name] = d; meta["fixed"][name] = write(F, b, shaded(b, box_), behind(b["p"], lit, b["n"] if R and R.get("facing") else None)); print("fixed", name, len(b["p"]), sum(len(i) for _, i in b["groups"]))
         else: meta["fixed"][name], meta["rooms"][name] = carry(was["fixed"][name]), carry(was["rooms"][name])
     meta["kinds"] = sorted({g[0] for d in [*meta["pieces"].values(), *meta["rooms"].values(), *meta["fixed"].values()] for g in d["groups"]}); (OUT / "rooms.bin").write_bytes(gzip.compress(b"".join(F.parts), 9, mtime=0)); (OUT / "rooms.json").write_text(json.dumps(meta, separators=(",", ":"))); print("rooms.bin", F.n)
 if __name__ == "__main__": main(sys.argv[1:])
