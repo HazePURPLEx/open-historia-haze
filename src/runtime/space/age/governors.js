@@ -25,13 +25,13 @@ import { regionName } from "./galaxy.js";
 import { giftsOfPerson, governorAt, holderOfPost, MODES, GOALS, overIt, postOf, postsOf, rankOf, ruleAt, sectorPost, starPost, withPost, withPosts } from "./governed.js";
 import { BAR_TECHS, canGreen, worldTech } from "./green.js";
 import { knows } from "./knows.js";
-import { landAt, landSaid } from "./lands.js";
+import { landSaid } from "./lands.js";
 import { LINES } from "./lines.js";
 import { localsAt } from "./locals.js";
 import { canRun, personOf, whoCanRun } from "./people.js";
 import { ageOf, told, withAge } from "./record.js";
 import { roadOn } from "./roads.js";
-import { freeLands, homesOn } from "./settled.js";
+import { bestFree } from "./spread.js";
 import { coloniesOf } from "./standing.js";
 import { regionOfStar, starNamed, starOf, STARS, worldsRound } from "./stars.js";
 import { choicesIn, pickOf } from "./waits.js";
@@ -89,10 +89,8 @@ export const withRule = (world, key, rule, when) => {
 export const nextLand = (world, place, date) => {
   const homes = coloniesOf(world, date).filter((one) => one.place === place), people = homes.reduce((sum, one) => sum + one.people, 0);
   if (!homes.length || starOf(place) || people < homes.length ** 2 * DIALS.each || homes.some((one) => diffGameDays(one.since, date) < DIALS.apart)) return null;
-  const free = freeLands(world, place); if (!free.length) return null;
-  // (Beside one of theirs, and of a kind of ground they haven't got.)
-  const had = new Set(homesOn(world, place).map((one) => landAt(place, one.land)).filter(Boolean).map(({ good }) => good)), near = new Set(homesOn(world, place).flatMap((one) => (one.land && landAt(place, one.land)?.beside) || [])), worth = (land) => (near.has(land.id) ? 2 : 0) + (had.has(land.good) ? 0 : 1);
-  const land = free.reduce((best, one) => (worth(one) > worth(best) ? one : best)), from = homes.reduce((most, one) => (one.people > most.people ? one : most));
+  const land = bestFree(world, place, date); if (!land) return null;
+  const from = homes.reduce((most, one) => (one.people > most.people ? one : most));
   return { land, from, go: DIALS.go, cost: DIALS.price };
 };
 const spreadTo = (world, player, place, date) => {
