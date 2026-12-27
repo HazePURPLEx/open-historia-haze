@@ -1,6 +1,6 @@
 # The space age: an Advisor for the galaxy
 
-**2026-12-27 · helper One · `claude/project-thread-dikidj` · board job 151 (job 12 of `jobs.md`).** Built on `space/age` `813d7ea0e` with the finished galaxy (150, `a584b151e`) joined in, so 150 goes in first or with it.
+**2026-12-27 · helper One · `claude/project-thread-dikidj` · board job 151 (job 12 of `jobs.md`).** Built on `space/age` `2367fe933`, with the galaxy (150) and the new money in it.
 
 ## For the owner
 Once your galaxy is open, your Advisor has a second chat, The galaxy, beside the one you have. In Rise to Power JAX speaks there. Say what you want done up there and it is done, by the same rules as the buttons: under the answer you see what came of each order, with the day and the price, or why it couldn't be done, and one Undo. A question changes nothing. The Advisor you have is told nothing of it.
@@ -70,7 +70,7 @@ The people in charge are people in his life: say what they have done, never what
 - **Names** can be cut short where only one begins that way: Imogen, for Imogen Thursfield.
 
 ## Tests
-- Near tests: 851 pass, none fails (the space age, the Advisor, the notice, the texts' list, no gradients). The full suite was not run.
+- Near tests: 843 pass, none fails (the space age, the Advisor, the notice, the texts' list, no gradients). The full suite was not run.
 - Every one of the 15 orders said in chat gives the same world as its button, to the last figure (`orders.test.js`).
 - Played on the mock AI, at 1366x768, 1920x1080 and 390 wide, and in the built game: several orders at once, one refused, Undo, a question.
 - Nova Prime is never named or hinted at before the Vault, even when he asks for it.
