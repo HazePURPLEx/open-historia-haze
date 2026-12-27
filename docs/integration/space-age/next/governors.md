@@ -1,5 +1,7 @@
 # Governors, and what they do by themselves
 
+**New here? Read [economy-and-governors.md](economy-and-governors.md) first.** This page keeps what was measured and seen.
+
 Each world, each star and each region of the galaxy has a post. A person holds it, or an AI, or nobody. Whoever holds it builds there as far as the
 player's switch lets them. Every number is in `GOVERNOR_DIALS` in `src/runtime/space/age/dials.js`.
 
@@ -29,9 +31,9 @@ player's switch lets them. Every number is in `GOVERNOR_DIALS` in `src/runtime/s
 | --- | --- |
 | By hand | Nothing. |
 | Help me (the first) | Builds what costs no more than 1% of what he holds. Asks before a new colony or a supply route it takes. |
-| Automatic | Builds up to 10% of it at once, begins colonies on the best free region (`freeBest`, spread.js) and opens supply routes. |
+| Automatic | Builds up to 10% of it at once, begins colonies on the best free region (`freeBest`, spread.js), opens supply routes, chooses which find is dug first and sends a Cruiser of their own against pirates. |
 
-Always asked for: making a world green, and settling a new star. A no is remembered for two years, and takes 4 off their loyalty. A question left open
+Always asked for, until he has answered it for good: making a world green, and settling a new star. A no is remembered for two years, and takes 4 off their loyalty. A question left open
 costs nothing.
 
 Three more settings: what they work towards, how much they may spend a month, and how many new colonies they may begin. Each is taken from the post itself,
@@ -100,3 +102,30 @@ What it took:
   poor ground, and lived short for good.
 
 To look again: `node scripts/space-age/long-game.mjs --who=steady` (or `governors`, `all`), the lines "made is less than is needed". `play-money.mjs` says for each year how many of each were begun.
+
+# What a big empire asks of him
+
+Counted by `scripts/space-age/presses.mjs`: the governors' game of `play-money.mjs` after fifty years, 62 colonies, every governor on Automatic, played on for five years a month at a time. Whatever waits is answered, then the next skip.
+
+| What asked for a press | Before | Now | Now, each kind answered for good | A real choice? |
+| --- | --- | --- | --- | --- |
+| People up there want goods | 10 | 10 | 1 | The first time. After that the same answer |
+| Which of two finds is dug first | 8 | 1 | 1 | Not where a governor has a goal: they choose |
+| A world to be made green | 3 | 3 | 1 | Yes, it is for good; or once for all of them |
+| Two colonies want the same find | 2 | 2 | 1 | Hardly |
+| A sea wants a name | 2 | 2 | 1 | Only for whoever likes naming |
+| A faction wants a say | 1 | 1 | 1 | Yes |
+| Who governs a new town | 1 | 1 | 1 | Once |
+| A new star | 1 | 0 | 0 | Yes. None came up in the second play |
+| **All** | **28** | **20** | **7** | |
+| **A month** | **0.47** | **0.33** | **0.12** | |
+
+- Never more than two on one day. In 45 of 61 skips nothing asked; with standing answers in 55.
+- In a smaller game (20 colonies, 2041) 28 things asked in five years, seven of them countries: with standing answers 6.
+- "What you need next" said that pirates were after his loads on 53 of 61 skips. A governor sees to it now: once. Short of power: 7, now 1.
+- What he does unasked, for a game that goes on growing: about 23 presses in the five years, each his own idea.
+- What a country asks stands in the same list as everything else now, and no longer on a card of its own.
+
+![Three things to decide, with the tick that answers for good](governors/decide.webp)
+![What he always answers](governors/always.webp)
+![What they did for him, on a region's card](governors/did.webp)

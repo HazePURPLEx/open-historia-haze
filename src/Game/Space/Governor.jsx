@@ -1,11 +1,13 @@
 /*! Open Historia — who governs a world, a star or a region, and what they may do by themselves © 2026 Nicholas Krol, AGPL-3.0-or-later (see LICENSE). */
 // The same on the card of a colony, a world, a star, the Sun and a region of the galaxy: `post` is whose it is (runtime/space/age/governed.js). Who can hold
 // one, what they do and what they ask first are runtime/space/age/governors.js; every size is dials.js GOVERNOR_DIALS.
-import React, { useMemo, useState } from "react";
+import React, { useEffect, useMemo, useState } from "react";
 import { diffGameDays } from "../../runtime/gameDates.js";
 import { GOVERNOR_DIALS as DIALS } from "../../runtime/space/age/dials.js";
 import { GOALS, governorAt, holderOfPost, MODES, overIt, postOf, quietSince, rankOf, ruleAt, skillsOf } from "../../runtime/space/age/governed.js";
 import { feelsForgotten, hasPost, postName, presentFor, whoCanGovern, withGovernor, withPresent, withRule } from "../../runtime/space/age/governors.js";
+import { didAt, didLines, lookOf } from "../../runtime/space/age/did.js";
+import { lastLook, looked } from "./looks.js";
 import { daySaid, moneySaid } from "./spaceView.js";
 import "./colony.css";
 import "./governor.css";
@@ -16,6 +18,19 @@ const loyalSaid = (loyal) => (loyal < DIALS.unhappy ? "Unhappy" : loyal < 50 ? "
 const up = (text) => text.charAt(0).toUpperCase() + text.slice(1);
 // Where a switch, a goal or a limit comes from, where it isn't set here.
 const fromSaid = (world, key) => `As ${postName(world, key)}`;
+
+const seenFrom = (world, post, date) => { const now = didAt(world, post) ? lookOf(world, post, date) : null; return { now, told: now && didLines(world, post, date, lastLook(post, now)) }; };
+/** What whoever governs a place did for him there, and what is better: since he last looked at it, or since they began. The same for a world, a star and a region. */
+export function Did({ world, post, date, waits = false }) {
+  const { now, told } = useMemo(() => seenFrom(world, post, date), [world, post, date]);
+  useEffect(() => { if (now) looked(post, now); }, [post, now]);
+  if (!told) return waits ? <div className="oh-governor-did"><small>What they did for you</small><p>Nothing yet. They see what is needed on the first of each month.</p></div> : null;
+  return <div className="oh-governor-did">
+    <small>What they did for you</small>
+    <p className="oh-space-under">{told.looked ? "Since you last looked, on" : "Since"} <span data-no-translate="">{told.sinceSaid}</span></p>
+    <ul>{told.lines.map((line) => <li key={line}>{line}</li>)}</ul>
+  </div>;
+}
 
 /** `onUp(key)`: goes to the card of the post over this one. `write`: how a change is made, where it isn't `said.write` (ColonyCard.jsx). */
 export function Governor({ world, player, post, when, said, write = said.write, onUp = null }) {
@@ -40,6 +55,7 @@ export function Governor({ world, player, post, when, said, write = said.write, 
         {onUp && over && served >= DIALS.served && !holderOfPost(world, over) && <button type="button" className="oh-win-quiet" onClick={() => onUp(over)}>{`Promote them to govern ${postName(world, over)}`}</button>}
       </>}
     </> : above ? <p>{above.ai ? "An AI" : <span data-no-translate="">{above.name}</span>}{`, who governs ${postName(world, above.key)}, looks after it as well.`}</p> : <p>{rank === "world" ? "Nobody yet, so nothing is done here unless you do it." : "Nobody yet. Each of its worlds goes by whoever governs it."}</p>}
+    <Did world={world} post={post} date={date} waits={Boolean(by) && rule.mode !== "hand"} />
     <button type="button" className={own ? "oh-win-quiet" : "oh-space-go"} data-quiet={own ? undefined : ""} aria-expanded={open} onClick={() => setOpen(!open)}>{own ? "Choose somebody else" : "Choose a governor"}</button>
     {open && <div className="oh-colony-list">
       {shown.filter(({ id }) => id !== own?.run).map((one) => <button type="button" className="oh-win-row" key={one.id} disabled={said.busy} onClick={() => pick(one.id)}><span>{one.from === "robots" ? "An AI" : <b data-no-translate="">{one.name}</b>}<i>{one.from === "robots" ? "Steady, but takes more power" : one.from === "post" ? `Governs ${postName(world, one.at)} now, and leaves it empty` : one.from === "local" ? "Lives there" : one.at ? `Governs ${postName(world, one.at)} now` : "Somebody you know"}</i></span><em>{one.good ? `Good at ${skillsOf().find(({ key }) => key === one.good)?.name.toLowerCase()}` : ""}{one.keen ? ", wants to rise" : ""}</em></button>)}
@@ -49,7 +65,7 @@ export function Governor({ world, player, post, when, said, write = said.write, 
     </div>}
     {by && <>
       <div className="oh-colony-kinds oh-governor-modes" role="group" aria-label="What they do by themselves">{MODES.map((one) => <button type="button" key={one.key} disabled={said.busy} aria-pressed={rule.mode === one.key} onClick={() => sets("mode", mine.mode === one.key && above && above !== own ? null : one.key)}><b>{one.name}</b></button>)}</div>
-      <p className="oh-space-under">{MODES.find(({ key }) => key === rule.mode).says}{rule.mode !== "hand" ? " You are always asked before a world is made green or a new star is settled." : ""}{rule.at.mode && rule.at.mode !== post ? ` ${fromSaid(world, rule.at.mode)}.` : ""}</p>
+      <p className="oh-space-under">{MODES.find(({ key }) => key === rule.mode).says}{rule.mode !== "hand" ? " You are asked before a world is made green or a new star is settled, until you have answered that for good." : ""}{rule.at.mode && rule.at.mode !== post ? ` ${fromSaid(world, rule.at.mode)}.` : ""}</p>
       {rule.mode !== "hand" && <>
         <label className="oh-space-line"><span>Working towards</span><select value={rule.goal} disabled={said.busy} onChange={(event) => sets("goal", event.target.value)}>{GOALS.map((one) => <option key={one.key} value={one.key}>{one.name}</option>)}</select></label>
         <label className="oh-space-line"><span>Spends at most</span><select value={rule.spend ?? ""} disabled={said.busy} onChange={(event) => sets("spend", event.target.value === "" ? null : Number(event.target.value))}><option value="">No limit</option><option value="0">Nothing</option>{[...new Set([...SPEND, ...(rule.spend ? [rule.spend] : [])])].sort((a, b) => a - b).map((one) => <option key={one} value={one}>{`${moneySaid(one)} a month`}</option>)}</select></label>

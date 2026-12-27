@@ -206,6 +206,8 @@ export const GOVERNOR_DIALS = Object.freeze({
   each: 50000, apart: 180, go: 500, price: 1.5e8,
   // How many days before the same thing is asked again after a no. How many months of store a star may have left before a route is opened, and how many of one line it may have.
   again: 730, soon: 6, routes: 3,
+  // How many others have to be on Automatic, all of them, for a new one to start so.
+  usual: 3,
   // A bright idea: about one in so many months, whoever has it, and how much further it brings what is being researched, in hundredths.
   ideas: 14, idea: 3,
 });
