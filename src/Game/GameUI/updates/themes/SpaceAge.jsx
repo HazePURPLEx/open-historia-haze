@@ -8,11 +8,15 @@
 //   lands   how far the countries have come, as the Space screen has it: press one and what he gives it takes it a step further
 //   you     a week of his own up there, day by day: press where, and it is that week
 //   fleets  his ships between the Earth and Mars, and how fast they are with each engine: press one and they go at its pace
+//   stars   the forty near stars where they stand (Space/stars/chart.js): press an engine and those he gets to within a year light up
 // With Reduce motion the way is there at once. Flat shapes only: nothing is a gradient, nothing purple.
 import React, { useEffect, useMemo, useState } from "react";
 
 import { programmeOf, PROGRAMME_STEPS } from "../../../../runtime/space/age/programmes.js";
 import { techNamed, TREE, wayTo } from "../../../../runtime/space/age/tree.js";
+import { AGE_ENGINES, daysAcross, LIGHT_YEAR_KM } from "../../../../runtime/space/orbits.js";
+import { STARS } from "../../../../runtime/space/age/stars.js";
+import { namesPlaced, onScreen, RINGS, spotOf } from "../../../Space/stars/chart.js";
 import { usePlayed } from "../../../Space/usePlayed.js";
 import { WorldView } from "../../../Space/world/WorldView.jsx";
 import { GroundFlat } from "../../../Space/ground/GroundFlat.jsx";
@@ -129,6 +133,28 @@ const ColoniesPage = ({ narrow }) => {
   );
 };
 
+const STAR_INK = { red: "#e8744a", orange: "#f0a45c", yellow: "#ffdb86", white: "#cddeff", dead: "#eceff8" }, BIG = new Set(["Vega", "Sirius", "Tau Ceti", "TRAPPIST-1", "51 Pegasi", "Fomalhaut", "61 Virginis", "Alpha Centauri", "Epsilon Eridani", "82 Eridani", "Eta Cassiopeiae", "Kapteyn's Star", "Ross 128", "55 Cancri"]);
+const daysTo = (engine, ly) => daysAcross(engine, ly * LIGHT_YEAR_KM), spanOf = (days) => (days > 800 ? `${Math.round(days / 365.25)} years` : days > 75 ? `${Math.round(days / 30.4)} months` : `${Math.round(days / 7)} weeks`);
+const StarsPage = ({ still, narrow }) => {
+  const [engine, setEngine] = useState("warp1"), cam = { x: 0, y: 0, z: 0, turn: 0, tilt: 0.45, scale: 12.6 }, mid = { x: 500, y: 268 }, flat = Math.sin(0.45), size = narrow ? 19 : 14, tau = STARS.find((one) => one.key === "tau-ceti"), near = STARS.filter(({ ly }) => daysTo(engine, ly) <= 366).length;
+  // (Each name where it covers no other star: those that have no such place go without one.)
+  const named = [{ key: "sun", name: "The Sun", big: true }, ...STARS.map(({ key, name }) => ({ key, name, big: BIG.has(name) }))].sort((a, b) => Number(b.big) - Number(a.big)).map((one) => ({ ...one, ...onScreen(spotOf(one.key), cam, mid), r: one.key === "sun" ? 13 : 9, wide: one.big ? one.name.length * size * 0.56 : 1e4, high: size * 1.25 })), seats = new Map(namesPlaced(named, [], [60, 0, 940, 500]).map((seat, n) => [named[n].key, seat && { ...seat, wide: named[n].wide }])), put = (key) => { const seat = seats.get(key); return { textAnchor: seat.side < 0 ? "end" : "start", x: seat.side < 0 ? seat.left + seat.wide : seat.left, y: seat.top + size }; };
+  return (
+    <div>
+      <svg aria-label="The forty near stars" role="img" style={{ background: "#06080b", borderRadius: "12px", display: "block", width: "100%" }} viewBox={narrow ? "60 0 880 500" : "0 0 1000 500"}>
+        {RINGS.map((ring) => <ellipse cx={mid.x} cy={mid.y} fill="none" key={ring} rx={ring * cam.scale} ry={ring * cam.scale * flat} stroke={AGE_LINE} strokeWidth="1" />)}
+        {STARS.map(({ key, name, look, ly }) => { const spot = spotOf(key), { x, y } = onScreen(spot, cam, mid), foot = onScreen({ ...spot, z: 0 }, cam, mid), lit = daysTo(engine, ly) <= 366; return <g key={key} opacity={lit ? 1 : 0.42} style={still ? undefined : { transition: `opacity 500ms ease ${Math.round(ly * 18)}ms` }}><path d={`M${x} ${y} L${x} ${foot.y}`} stroke={AGE_LINE} strokeWidth="1" /><circle cx={x} cy={y} fill={STAR_INK[look]} r={look === "white" ? 5.6 : look === "red" ? 3.6 : 4.8} />{lit && <circle cx={x} cy={y} fill="none" r="9" stroke={AGE_GOLD} strokeWidth="1.6" />}{seats.get(key) && <text fill={lit ? AGE_INK : AGE_SOFT} fontSize={size} fontWeight="600" {...put(key)}>{name}</text>}</g>; })}
+        <circle cx={mid.x} cy={mid.y} fill="#ffeebe" r="7.5" /><circle cx={mid.x} cy={mid.y} fill="none" r="12" stroke={AGE_GOLD} strokeWidth="2" />{seats.get("sun") && <text fill={AGE_GOLD} fontSize={size + 1} fontWeight="700" {...put("sun")}>The Sun</text>}
+      </svg>
+      <div style={{ display: "grid", gap: narrow ? "0.8rem" : "1.6rem", gridTemplateColumns: narrow ? "minmax(0, 1fr)" : "auto minmax(0, 1fr)", alignItems: "center", marginTop: "1rem" }}>
+        <div aria-label="Which engine they have" role="group" style={{ display: "flex", flexWrap: "wrap", gap: "0.45rem" }}>
+          {["antimatter", "warp1", "warp2"].map((key) => <button aria-pressed={engine === key} key={key} onClick={() => setEngine(key)} style={{ background: engine === key ? AGE_GOLD : "transparent", border: `1px solid ${engine === key ? AGE_GOLD : AGE_LINE}`, borderRadius: "999px", color: engine === key ? AGE_NIGHT : AGE_PALE, cursor: "pointer", font: "700 0.9rem Figtree, system-ui, sans-serif", minHeight: "2.4rem", padding: "0.3rem 1rem" }} type="button">{AGE_ENGINES[key].tech}</button>)}
+        </div>
+        <p style={{ color: AGE_PALE, fontSize: "0.95rem", lineHeight: 1.45, margin: 0 }}><b style={{ color: AGE_GOLD }}>{near === STARS.length ? "All forty within a year." : near ? `${near} of them within a year.` : "None of them within a year yet."}</b> {`Tau Ceti in ${spanOf(daysTo(engine, tau.ly))}.`}</p>
+      </div>
+    </div>
+  );
+};
 const WAYS = [{ name: "Today", bars: MARS, says: "Red dust, and air too thin to breathe." }, { name: "Thin air", bars: { air: 0.24, warmth: 0.46, water: 0.18, life: 0.08 }, says: "Frost, and building there costs a quarter less." }, { name: "First rain", bars: { air: 0.5, warmth: 0.68, water: 0.45, life: 0.28 }, says: "The first sea. You name it." }, { name: "Green", bars: { air: 0.76, warmth: 0.86, water: 0.72, life: 0.64 }, says: "Twice the room for people." }, { name: "A second Earth", bars: { air: 0.98, warmth: 0.98, water: 0.95, life: 0.96 }, says: "Nobody needs a dome, and it costs nothing to keep." }];
 const NOBODY = [];
 const GreenPage = ({ narrow }) => {
@@ -200,7 +226,7 @@ const YouPage = ({ narrow }) => {
   );
 };
 
-const PAGES = { you: YouPage, tree: TreePage, fleets: FleetsPage, above: AbovePage, colonies: ColoniesPage, green: GreenPage, lands: LandsPage };
+const PAGES = { you: YouPage, stars: StarsPage, tree: TreePage, fleets: FleetsPage, above: AbovePage, colonies: ColoniesPage, green: GreenPage, lands: LandsPage };
 export default function SpaceAge({ banner, update }) {
   const still = useStill(), narrow = useNarrow(820), Page = PAGES[banner.scene] || TreePage;
   return (

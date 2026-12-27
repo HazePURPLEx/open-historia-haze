@@ -49,7 +49,7 @@ void main() {
 const FLAT = "varying vec2 spot; void main() { spot = uv * 2. - 1.; gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.); }";
 const DOT = "varying vec3 tint; varying float seen; void main() { float d = length(gl_PointCoord - .5) * 2.; float a = smoothstep(1., .15, d); if (a * seen < .004) discard; gl_FragColor = vec4(tint * a * seen, 1.); }";
 
-export const createGalaxyView = (canvas, { onLook = () => {}, onHover = () => {}, onPick = () => {}, onPace = () => {}, still = () => false } = {}) => {
+export const createGalaxyView = (canvas, { onLook = () => {}, onHover = () => {}, onPick = () => {}, onPace = () => {}, onSun = () => {}, still = () => false } = {}) => {
   const renderer = new THREE.WebGLRenderer({ canvas, antialias: true, powerPreference: "high-performance" });
   renderer.setClearColor(DEEP, 1); renderer.outputColorSpace = THREE.LinearSRGBColorSpace;   // (its colours are written as they are to be seen)
   const scene = new THREE.Scene(), camera = new THREE.PerspectiveCamera(LENS, 1, 100, 1e6), own = [], keep = (one) => { own.push(one); return one; };
@@ -139,7 +139,8 @@ export const createGalaxyView = (canvas, { onLook = () => {}, onHover = () => {}
   // --- His hand ------------------------------------------------------------------------------------------------------------------------
   const hands = new Map(); let grab = null, pinch = 0;
   const spotOn = (event) => { const box = canvas.getBoundingClientRect(); return [event.clientX - box.left, event.clientY - box.top]; };
-  const zoomAt = (px, py, by) => { const held = under_(px, py, aim); aim.far = clamp(aim.far * by, NEAREST, whole()); const after = under_(px, py, aim); if (held && after) { aim.x += held.x - after.x; aim.y += held.y - after.y; } slide.x = 0; slide.y = 0; kept(aim); ask(); };
+  // (As near as it goes and still closer, with the Sun in sight: that is where the map of the near stars begins.)
+  const zoomAt = (px, py, by) => { if (by < 1 && aim.far <= NEAREST * 1.001 && Math.hypot(aim.x - SUN.x, aim.y - SUN.y) < NEAREST) { onSun(); return; } const held = under_(px, py, aim); aim.far = clamp(aim.far * by, NEAREST, whole()); const after = under_(px, py, aim); if (held && after) { aim.x += held.x - after.x; aim.y += held.y - after.y; } slide.x = 0; slide.y = 0; kept(aim); ask(); };
   const down = (event) => { if (event.button > 0) return; canvas.setPointerCapture?.(event.pointerId); const [x, y] = spotOn(event); hands.set(event.pointerId, [x, y]); moved = 0; slide.x = 0; slide.y = 0; Object.assign(aim, now); grab = { ...under_(x, y), time: event.timeStamp }; pinch = 0; };
   const move = (event) => {
     const [x, y] = spotOn(event), was = hands.get(event.pointerId);
