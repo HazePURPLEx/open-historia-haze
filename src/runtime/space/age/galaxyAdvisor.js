@@ -10,7 +10,7 @@ import { placeAt, placeName, placeSaid } from "../places.js";
 import { choicesOf, choiceSaid, FINDS } from "./choices.js";
 import { CALLINGS, coloniesOf, freePlots } from "./colony.js";
 import { fleetAt, fleetsOf, orderSaid, priceOfShip, SHIP_KEYS, SHIPS, shipsSaid } from "./fleets.js";
-import { galaxySum, REGION_COUNT, regionName, regionsOf, towardsSaid } from "./galaxy.js";
+import { galaxySum, REGION_COUNT, regionName, regionsOf, sendsOn, towardsSaid } from "./galaxy.js";
 import { barsOf, canGreen, greenOn, stageOfWorld } from "./green.js";
 import { himOn } from "./him.js";
 import { knows } from "./knows.js";
@@ -81,7 +81,7 @@ const waitingSaid = (world) => [...choicesOf(world).open.map((one) => `${choiceS
 const regionsSaid = (world, { regions }) => {
   const { begun, full, worlds } = galaxySum(world); if (!begun) return "";
   const rows = regionsOf(world).sort((a, b) => b.share - a.share || a.n - b.n), near = rows.filter((one) => !one.full).slice(0, regions).map((one) => `${regionName(world, one.n)} ${one.share < 0.01 ? "just begun" : `${Math.floor(one.share * 100)}% full`}${one.run ? `, ${runnerSaid(world, one.run)}` : ""}`);
-  return `The galaxy: ${begun} of ${REGION_COUNT} regions begun${full ? `, ${full} full` : ""}, ${short(worlds)} worlds${near.length ? `; ${near.join("; ")}` : ""}. Spreading: ${towardsSaid(ageOf(world).towards)}.`;
+  return `The galaxy: ${begun} of ${REGION_COUNT} regions begun${full ? `, ${full} full` : ""}, ${short(worlds)} worlds${near.length ? `; ${near.join("; ")}` : ""}.${sendsOn(world) ? ` Spreading: ${towardsSaid(ageOf(world).towards)}.` : ""}`;
 };
 // As much of it as there is room for: what is most his first, and names before counts.
 const SIZES = Object.freeze([

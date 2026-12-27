@@ -45,7 +45,7 @@ test("the 65 are the plan's own, and hold together", () => {
 test("the one he is after takes up what it needs, one in each line, lowest level first", () => {
   const start = ok(withGoal(game(), "Lift Engine", when)); assert.deepEqual(going(start), ["Rocketry"]); assert.equal(status(start, "Reusable Rockets"), "next"); assert.equal(status(start, "Life Support"), "open");
   const days = daysLeft(start, HIM, "Rocketry", DAY); assert.equal(days, DAYS[0]);
-  const { world, rows } = over(start, DAY, addGameDays(DAY, 5000)); assert.deepEqual(rows.map((row) => row.id), ["Rocketry", "Reusable Rockets", "Nuclear Engine", "Lift Engine"]);
+  const { world, rows } = over(start, DAY, addGameDays(DAY, 20000)); assert.deepEqual(rows.map((row) => row.id), ["Rocketry", "Reusable Rockets", "Nuclear Engine", "Lift Engine"]);
   assert.deepEqual([rows[0].on, rows[0].what, rows[0].says], [addGameDays(DAY, days), "found", "You found Rocketry"]); assert.equal(treeOf(world).goal, ""); assert.deepEqual(going(world), []);
   // Six at once, and never two in a line.
   const all = ok(withAllLines(game(), true, when)); assert.equal(going(all).length, 4, "two lines have nothing without a need at first");
@@ -74,11 +74,11 @@ test("how long it takes is the plan's sum, at his own pace", () => {
     }
     return done;
   };
-  const sums = plan(TREE.map((one) => one.name)), { rows } = over(ok(withAllLines(game(), true, when)), DAY, addGameDays(DAY, 20000)); assert.equal(rows.length, 65);
+  const sums = plan(TREE.map((one) => one.name)), { rows } = over(ok(withAllLines(game(), true, when)), DAY, addGameDays(DAY, 1500000)); assert.equal(rows.length, 65);
   for (const row of rows) assert.ok(Math.abs(diffGameDays(DAY, row.on) / sums.get(row.id) - 1) < 0.02, `${row.id}: ${diffGameDays(DAY, row.on)} and ${sums.get(row.id)}`);
-  // As he really is, his mind four times as quick and with a good laboratory, the whole of it is some five years, and half that at full funding.
-  const him = game({ learning: 4, labs: [{ name: "The Lab", field: "Craft", quality: 50 }] }), years = (world) => diffGameDays(DAY, over(world, DAY, addGameDays(DAY, 20000)).rows.at(-1).on) / 365.25, plain = years(ok(withAllLines(him, true, when)));
-  assert.ok(plain > 4 && plain < 5.9, plain); const quick = years(ok(withAllLines(ok(withFunding(him, "crash")), true, when))); assert.ok(Math.abs(quick - plain / 2) < 0.1, quick);
+  // As he really is, his mind four times as quick and with a good laboratory, the whole of it is some two hundred years, and half that at full funding (dials.js).
+  const him = game({ learning: 4, labs: [{ name: "The Lab", field: "Craft", quality: 50 }] }), years = (world) => diffGameDays(DAY, over(world, DAY, addGameDays(DAY, 1500000)).rows.at(-1).on) / 365.25, plain = years(ok(withAllLines(him, true, when)));
+  assert.ok(plain > 170 && plain < 230, plain); const quick = years(ok(withAllLines(ok(withFunding(him, "crash")), true, when))); assert.ok(Math.abs(quick - plain / 2) < 2, quick);
 });
 
 test("each of its own that makes research quicker does as it says", () => {
@@ -96,7 +96,7 @@ test("his pace is the one Science gives him, in his best free laboratory", () =>
 });
 
 test("one put aside keeps what is done, and money stopped stops nothing but the days", () => {
-  let now = over(ok(withResearch(game(), "Small Satellites", when)), DAY, addGameDays(DAY, 90)).world; const done = treeOf(now).going[0].done; assert.ok(done > 35 && done < 45);
+  let now = over(ok(withResearch(game(), "Small Satellites", when)), DAY, addGameDays(DAY, 90)).world; const done = treeOf(now).going[0].done; assert.ok(done > 28 && done < 32);
   const later = { date: addGameDays(DAY, 90) }; now = ok(withFound(now, ["Rocketry"], later.date)); now = ok(withResearch(now, "Orbital Works", later)); assert.equal(treeOf(now).goal, "Orbital Works", "it needs the other first"); assert.deepEqual(going(now), ["Small Satellites"]);
   const stopped = withRest(now, "Small Satellites").world; assert.deepEqual([going(stopped), treeOf(stopped).going[0].done, treeOf(stopped).goal], [[], done, ""]); assert.deepEqual(treePart.month(stopped), []);
   assert.equal(treeOf(ok(withResearch(stopped, "Small Satellites", later))).going[0].done, done);

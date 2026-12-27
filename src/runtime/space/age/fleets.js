@@ -138,8 +138,24 @@ const refitted = (world, fleet, day, out) => {
   if (diffGameDays(road.arrives, leg.due) > 30) out.rows.push({ on: day, what: "fetched", id: fleet.id, place: leg.to, due: road.arrives, says: `${fleet.name} was fetched on by a faster ship, and is there ${diffGameDays(road.arrives, leg.due) > 800 ? `${count(diffGameDays(road.arrives, leg.due) / 365)} years` : `${count(diffGameDays(road.arrives, leg.due))} days`} sooner` });
   return { ...next, round, leg: { ...leg, due: road.arrives, engine: road.engine, had: shareOf(leg, day), on: day } };
 };
+// Freighters that have settled into their trade, on a road that takes as long on any day (by warp, or through a door or a gate): every round is as the one
+// before it, and what they bring a month stays as it is. With such engines one is home every day or two, and in a hundred years that would be all a skip
+// stops for: so it isn't stopped for, and their rounds are gone through together, each on its own day, when something else is.
+const WARPS = new Set(["warp1", "warp2", "warp3"]);
+const settledIn = (world, fleet, day) => {
+  const { order, leg } = fleet; if (order?.do !== "trade" || !leg || !fleet.round || !(fleet.trips >= 2) || list(fleet.joining).length || !goodsOnly(fleet).goods || fleet.knew !== bestEngine(world, day)) return false;
+  return knows(world, "The Far Door", day) || knows(world, "First Wormhole", day) || starOf(placeOf(world, order.from)) !== starOf(placeOf(world, order.to)) || WARPS.has(fleet.knew);
+};
+const settled = (world, fleet, day) => {
+  if (!settledIn(world, fleet, day)) return false;
+  // (Gone through once more, and the round that begins then is the same.)
+  const home = placeOf(world, fleet.order.from), none = { rows: [], landed: [], founded: [], seen: [] }; let next = fleet;
+  for (let turn = 0; turn < 4; turn += 1) { if (!next.leg) return false; next = movedOn(world, next, next.leg.due, none); if (next.at === home && next.trips > fleet.trips) return next.round === fleet.round && Boolean(next.leg); }
+  return false;
+};
+const moved = (world, fleet, day, out) => { let now = fleet; while (now.leg?.due < day && settledIn(world, now, now.leg.due)) now = movedOn(world, now, now.leg.due, out); return movedOn(world, now, day, out); };
 // All that is due of one fleet by a day.
-const moved = (world, fleet, day, out) => {
+const movedOn = (world, fleet, day, out) => {
   let now = refitted(world, fleet, day, out);
   for (let turn = 0; turn < 6; turn += 1) {
     if (now.leg && now.leg.due <= day) now = comeIn(world, now, day, out);
@@ -295,13 +311,14 @@ export const fleetPart = {
   key: "fleets",
   // (An engine his Science finds within the skip is dated already, and the fleets are looked over that day. What the space tree finds is a day of its
   // own, and the tree is worked out before the fleets.)
-  begin: (world, player, from) => ({ from, best: bestEngine(world, from), finds: ENGINE_FINDS.map((name) => foundOn(world, name)).filter((day) => day > from) }),
+  begin: (world, player, from) => ({ world, from, best: bestEngine(world, from), finds: ENGINE_FINDS.map((name) => foundOn(world, name)).filter((day) => day > from) }),
   nextDay: (age, from, kept) => {
     const fleets = age.fleets.map(fleetOf);
     if (!fleets.length && !age.yards.length) return "";
     if (kept && from === kept.from && fleets.some((one) => one.knew !== kept.best)) return addGameDays(from, 1);
     if (fleets.some((one) => helpsNow(one) && (age.helped[one.order.to]?.ships || 0) < one.ships.freighter)) return addGameDays(from, 1);
-    return soonest([...age.yards.map((one) => one.on), ...fleets.flatMap((one) => [one.leg?.due, ...(flying(one, from) ? [] : list(one.joining).map((each) => each.on))]), ...list(kept?.finds).filter((day) => day > from)]);
+    const now = kept && { ...kept.world, hisSpace: { ...kept.world.hisSpace, age } };
+    return soonest([...age.yards.map((one) => one.on), ...fleets.flatMap((one) => [now && settled(now, one, from) ? "" : one.leg?.due, ...(flying(one, from) ? [] : list(one.joining).map((each) => each.on))]), ...list(kept?.finds).filter((day) => day > from)]);
   },
   onDay: (world, day) => {
     if (!ageOf(world).fleets.length && !ageOf(world).yards.length) return { world };

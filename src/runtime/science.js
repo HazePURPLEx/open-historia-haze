@@ -569,8 +569,11 @@ export const paceOf = (science, project, { world = null, player = "" } = {}) => 
 const spaceField = (s) => (s.settings.fields.find((one) => foldName(one.name) === "space") || s.settings.fields.find((one) => foldName(one.name) === "craft") || s.settings.fields.find((one) => worksOf(one) === "craft") || s.settings.fields.at(-1))?.name || "";
 // How many times plain pace he goes at in the space tree (space/age/tree.js), which is kept apart from his own: in whichever of his laboratories
 // nothing is being researched in does the most for it, with `finds` of the tree's own as its momentum. Funding is the tree's, and is not in it.
+// (Asked on every day a long skip in space stops at, of the one record: so that is read once.)
+let lastRead = { raw: null, s: null };
 export const hisPace = (world, player, { finds = 0 } = {}) => {
-  const s = normalizeScience(world?.science), field = spaceField(s), work = { tech: "", lab: "", funding: "standard" }, hers = doorSays("labOfHers", world, [...s.research, work], work);
+  if (!lastRead.s || lastRead.raw !== world?.science) lastRead = { raw: world?.science, s: normalizeScience(world?.science) };
+  const { s } = lastRead, field = spaceField(s), work = { tech: "", lab: "", funding: "standard" }, hers = doorSays("labOfHers", world, [...s.research, work], work);
   const free = s.labs.filter((lab) => !s.research.some((project) => project.funding !== "paused" && same(project.lab, lab.name)));
   return Math.max(...[{}, ...(hers ? [{ hers }] : []), ...free.map((lab) => ({ lab }))].map((where) => makesFast(s, { field, finds, ...where }, { world, player }).all));
 };

@@ -2,7 +2,37 @@
 
 **27 December 2026 · Helper Two · `claude/project-thread-gd8lma`.** Played on `space/age` `e4637b289`, with the Vault, Nova Prime and the galaxy in it.
 
-## For the owner
+> **Since the evening of 27 December the pace is slower and the galaxy harder** ([next/job-1.md](next/job-1.md)): the tree's days and the galaxy's sizes are in `dials.js` now. What follows about money and prices still holds; the years, the times and the galaxy's own numbers below are the old ones. The new ones are here.
+
+## The new pace, a hundred years of it
+Played on by the same script, `node scripts/space-age/play-money.mjs --who=steady,all --years=100`. It opens regions by doors only, never from a colony.
+
+| | Steady | All of it |
+|---|---|---|
+| The Vault, and Warp One with it | March 2019 | January 2019 |
+| First star, and the first region with it | December 2028 | December 2023 |
+| A city on Nova Prime | December 2068 | October 2035 |
+| The Far Door | August 2090 | by 2052 |
+| Every technology | by 2116 | by 2058 |
+| Regions in 2116, and full | 21, none | 61, 17 |
+
+| Year | Steady: found | Regions | From space | Fortune | All of it: found | Regions | From space | Fortune |
+|---|---|---|---|---|---|---|---|---|
+| 2016 | 6 | none | £66m | £107m | 15 | none | -£71m | £51m |
+| 2020 | 14 | none | £595m | £345m | 31 | none | £6.3bn | £3.8bn |
+| 2025 | 17 | none | £21bn | £34bn | 37 | 1 | £72bn | £32bn |
+| 2030 | 25 | 1 | £77bn | £72bn | 42 | 1 | £291bn | £94bn |
+| 2040 | 34 | 1 | £316bn | £1.6tn | 56 | 1 | £604bn | £3.1tn |
+| 2060 | 38 | 1 | £439bn | £9.4tn | 65 | 15 | £818bn | £1.5tn |
+| 2080 | 45 | 1 | £458bn | £18tn | 65 | 28 | £1.1tn | £3.8tn |
+| 2100 | 50 | 11 | £544bn | £20tn | 65 | 42 | £1.8tn | £12tn |
+| 2115 | 65 | 21 | £681bn | £7.4tn | 65 | 61 | £2.1tn | £26tn |
+
+- **The longest with nothing new:** nearly six years for the steady player (from June 2097), four for the other (from March 2102). "New" is as below.
+- **The save:** all of space is 84 KB for the steady player and 137 KB for the other after a hundred years. It was 80 and 136 KB after seventy-five.
+- **A skip of ten years** in those games takes 3 to 4 seconds here (it was 6 to 7), and 6 in the busiest, 2041 for whoever puts everything in (it was 17).
+
+## For the owner, as it was first
 - **Space costs you money at first,** earns billions a year from the first colony on, and trillions once the galaxy fills. Before, it made money meaningless within three years.
 - **The more you sell, the less each load brings, but more always brings more.** Nothing is capped, refused or taken away. With every region of the galaxy full it is about £5.5tn a year. All the countries together spend about £28tn.
 - **Research goes on for the days you can pay for.** If your money runs out it waits, nothing is lost or owed, and its page says so.
