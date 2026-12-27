@@ -57,6 +57,8 @@ import { RobotsHere } from "./RobotsHere.jsx";
 import { SpendHere } from "./SpendHere.jsx";
 import { BackHere } from "../Space/Backing.jsx";
 import { LaunchHere } from "./LaunchHere.jsx";
+import { MAP_SETTING_KEYS, useMapSettingValue } from "../../runtime/mapSettings.js";
+import { ForSpace } from "./ForSpace.jsx";
 import { FromAbove } from "./FromAbove.jsx";
 import { FleetsOver } from "../Space/FleetsOver.jsx";
 import { OrbitsOver } from "../Space/OrbitsOver.jsx";
@@ -90,6 +92,7 @@ const playerOf = (game) => String(game?.country ?? ""), roundOf = (game) => Numb
 // of Political's buttons; what he had open on Political is as he left it when he goes back, and the other way about.
 export function PoliticalMap({ shapes, game = "", net = false, covered = false, drawer = 0, events = false }) {
   const world = useRuntimeState("world", (value) => value), phone = useIsMobile(), onBar = useMemo(() => usesPhoneForChats(world), [world]);
+  const onAtlas = useMapSettingValue(MAP_SETTING_KEYS.mapMode, "political") === "world";
   const canvas = useRef(null), men = useRef(null), sky = useRef(null), over = useRef(null), map = useRef(null), top = useRef(null), card = useRef(null), bar = useRef(null), zoom = useRef(null);
   // Where he left it (whereLeft.js): what is open, and what the map shows.
   const [open, setOpen] = useState(() => { const { land, pick, layer } = readLeft(game); return { land, pick, layer }; });
@@ -305,7 +308,7 @@ export function PoliticalMap({ shapes, game = "", net = false, covered = false, 
     if (next.land && window.matchMedia("(max-width: 700px)").matches) window.dispatchEvent(new CustomEvent(MAP_CARD_OPENED));
   }, []);
   useLayoutEffect(() => {
-    const put = ([x, y]) => pressToPlace({ lng: lngOf(x), lat: latOf(y), atSea: () => !provinceAt(model, x, y) });
+    const put = ([x, y]) => pressToPlace({ lng: lngOf(x), lat: latOf(y), atSea: () => !provinceAt(model, x, y), landAt: () => { const its = provinceAt(today, x, y); return its?.holder ? { id: its.id, country: its.holder } : null; } });
     putAt.current = ([x, y]) => { const { view } = map.current; return put([(x - view.width / 2) / view.k + view.x, (y - view.height / 2) / view.k + view.y]); };
     click.current = (province, how) => {
       if (put(how.at)) return;
@@ -325,7 +328,7 @@ export function PoliticalMap({ shapes, game = "", net = false, covered = false, 
       else if (how.direct(province)) choose({ land: holder, pick: id }, { at, direct: true });
       else choose({ land: holder, pick: model.country.get(holder).provinces.length === 1 ? id : null }, { at });
     };
-  }, [land, pick, model, choose, placed, enter]);
+  }, [land, pick, model, today, choose, placed, enter]);
   const watchFrom = (country, share) => { if (land === country && !pick) map.current?.flyTo(model.country.get(land).main, share); else choose({ land: country, pick: null }, { film: share }); };
   const showWar = (war) => { watching.watchWar(war); watchFrom(war.about, 0.8); };
   const showVote = (vote) => { watching.watchVote(vote); watchFrom(vote.country, 0.95); };
@@ -361,6 +364,7 @@ export function PoliticalMap({ shapes, game = "", net = false, covered = false, 
       const what = takeShown();
       if (!what) return;
       if (what.turf) { const one = cityById(what.turf); if (one) { setToTurf((times) => times + 1); asked.current = null; flown.current = { land: one.country, pick: null }; setOpen({ land: one.country, pick: null, layer: "turf" }); } return; }
+      if (what.net) { enter(what.net); return; }
       if (what.bounds) { flyFlat(what); return; }
       const { province = "", country = "", lng, lat } = what, holder = model.province.get(province)?.holder;
       if (holder) flyFlat({ province }); else if (model.country.has(country)) choose({ land: country, pick: null }); else if (Number.isFinite(lng)) flyFlat({ lng, lat, zoom: 6, open: true });
@@ -369,7 +373,7 @@ export function PoliticalMap({ shapes, game = "", net = false, covered = false, 
     };
     take();
     return onShowOnFlat(take);
-  }, [ready, model, choose]);
+  }, [ready, model, choose, enter]);
   useEffect(() => setFlatHas(() => (onNet() ? {} : pick ? { province: pick } : land ? { country: land } : {})), [land, pick]);
 
   const view = useMemo(() => (!world || !land ? null : pick ? provinceView(world, pick, when) : countryView2(world, land, when) || { ...EMPTY, name: land, country: land, holder: land }), [world, land, pick, when]);
@@ -403,6 +407,8 @@ export function PoliticalMap({ shapes, game = "", net = false, covered = false, 
           {watching.lately.slice(0, 2).map((war) => <button key={war.id} type="button" className="oh-flat-watch" onClick={() => showWar(war)}><span>Watch</span>: <span data-no-translate>{`${war.title}, ${formatGameDateReadable(war.from, "D MMM")} to ${formatGameDateReadable(war.to, "D MMM")}`}</span></button>)}
           {watching.counted.map((vote) => <button key={vote.id} type="button" className="oh-flat-watch" onClick={() => showVote(vote)}><span>Watch the count</span>: <span data-no-translate>{vote.name}</span></button>)}
         </>}
+      {/* (A country he has open says for itself on its card what Political is for.) */}
+      {!watch && !(net ? into : land && !onAtlas) && world && date && <ForSpace world={world} map={net ? "net" : onAtlas ? "atlas" : "political"} player={player} date={date} />}
     </div>
     <div className="oh-flat-zoom" ref={zoom}>
       <button type="button" aria-label="Zoom in" onClick={() => map.current?.zoomBy(1.5)}>+</button>

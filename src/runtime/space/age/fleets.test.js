@@ -32,8 +32,8 @@ test("the engines are as fast as the plan's sums, and today's four are as they w
   const years = (engine, ly) => daysAcross(engine, ly * LIGHT_YEAR_KM) / 365.25, near = (value, wanted) => assert.ok(Math.abs(value / wanted - 1) < 0.06, `${value}, not ${wanted}`);
   near(years("torch", 4.24), 42.5); near(years("antimatter", 4.24), 9.4); near(years("antimatter", 40.7), 82); near(years("warp1", 40.7), 4.07); near(years("warp2", 26000), 260); near(years("warp3", 26000), 26); near(daysAcross("warp3", 40.7 * LIGHT_YEAR_KM), 14.9);
   const to = (found, place = "mars") => roadOn(world(found), "earth", place, DAY);
-  assert.ok(diffGameDays(DAY, to(["Torch Engine"]).arrives) <= 5); assert.ok(diffGameDays(DAY, to(["Torch Engine"], "pluto").arrives) <= 20); assert.equal(to(["Torch Engine", "Warp One"]).arrives, DAY); assert.equal(to([]).engine, "fusion");
-  assert.equal(roadOn({}, "earth", "mars", DAY).engine, "rocket"); assert.equal(roadOn(world(), "earth", "p:proxima:1", DAY), null);
+  assert.ok(diffGameDays(DAY, to(["Torch Engine"]).arrives) <= 5); assert.ok(diffGameDays(DAY, to(["Torch Engine"], "pluto").arrives) <= 20); assert.equal(to(["Torch Engine", "Warp One"]).engine, "torch", "warp is for between the stars"); assert.equal(to(["Warp One"]).engine, "fusion"); assert.equal(to(["Fusion Engine", "Antimatter Engine", "Warp Two"]).engine, "antimatter"); assert.equal(roadOn(world(["Warp One"]), "earth", "p:alpha-centauri:1", DAY).engine, "warp1"); assert.equal(to([]).engine, "fusion");
+  assert.equal(roadOn({}, "earth", "mars", DAY).engine, "rocket"); assert.equal(roadOn(world(), "earth", "p:alpha-centauri:1", DAY), null);
   // From the Moon it is as from here.
   assert.ok(roadOn({}, "moon", "mars", DAY).arrives > DAY); assert.equal(diffGameDays(DAY, roadOn({}, "earth", "moon", DAY).arrives), 3);
 });
@@ -42,7 +42,7 @@ test("a freighter to Mars makes some 4 trips a year with Fusion and 28 with a To
   const trade = (found) => same(ok(withOrder(world(found, fleet({ freighter: 2 })), HIM, "fleet-1", { do: "trade", from: "earth", to: "mars" }, when)), CYCLE), CYCLE = "2034-04-15"; // (two of Mars's rounds of the Earth: near and far alike)
   const a_year = (done) => (done.one.trips * 365.25) / diffGameDays(DAY, CYCLE);
   const fusion = trade([]), torch = trade(["Torch Engine"]), warp = trade(["Torch Engine", "Warp One"]);
-  assert.ok(Math.abs(a_year(fusion) - 4.2) < 0.7, `${a_year(fusion)}`); assert.ok(Math.abs(a_year(torch) - 28) < 4, `${a_year(torch)}`); assert.ok(a_year(warp) > 50);
+  assert.ok(Math.abs(a_year(fusion) - 4.2) < 0.7, `${a_year(fusion)}`); assert.ok(Math.abs(a_year(torch) - 28) < 4, `${a_year(torch)}`); assert.ok(Math.abs(a_year(warp) - a_year(torch)) < 3, "by Torch all the same");
   // £12m a Freighter a trip, to within the trip that is under way.
   for (const { sums, one } of [fusion, torch, warp]) assert.ok(Math.abs(sums.in / 100 / 2.4e7 - one.trips) <= 1.01, `${sums.in / 2.4e9} for ${one.trips}`);
   // Their crews, and their fuel from the Earth: a quarter of a load a month.
@@ -137,11 +137,16 @@ test("an engine the space tree finds on a day is the fleets' that same day, howe
   assert.equal(fleetNamed(settleSpace(start, HIM, DAY, found.on).world, "fleet-1").knew, "torch"); assert.equal(fleetNamed(settleSpace(start, HIM, DAY, addGameDays(found.on, -1)).world, "fleet-1").knew, "fusion");
 });
 
-test("by warp the rounds of a trade are gone through together, and come to the same as day by day: a port built on the way, and one more engine", () => {
+test("with warp found the rounds of a trade are gone through together, and come to the same as day by day: a port built on the way, and one more engine", () => {
   const colony = { colonies: [{ id: "colony-1", name: "Ares", place: "mars", since: "2025-01-01", people: 2000, plots: [{ at: 0, what: "port", since: "2029-12-01", on: "2030-05-07" }] }] }, traded = ok(withOrder(world(["Torch Engine", "Antimatter Engine", "Warp One", ["Warp Two", "2030-08-11"]], { ...fleet({ freighter: 5 }), ...colony }), HIM, "fleet-1", { do: "trade", from: "earth", to: "mars" }, when));
-  const done = same(traded); assert.ok(done.one.trips > 40, done.one.trips); assert.equal(done.one.knew, "warp2"); assert.equal(done.one.round, 5, "four days at home and one in the port");
+  const done = same(traded); assert.ok(done.one.trips > 20, done.one.trips); assert.equal(done.one.knew, "warp2+antimatter"); assert.ok(done.one.round > 5, `${done.one.round}`);
   // Once settled it is nothing a skip stops for; an Ark is, as what it brings changes the colony.
-  const at = { world: done.world, from: END }, age = ageOf(done.world), next = fleetPart.nextDay(age, END, { ...at, best: "warp2", finds: [] }); assert.equal(next, ""); assert.notEqual(fleetPart.nextDay({ ...age, fleets: age.fleets.map((one) => ({ ...one, trips: 1 })) }, END, { ...at, best: "warp2", finds: [] }), "");
+  const at = { world: done.world, from: END }, age = ageOf(done.world), next = fleetPart.nextDay(age, END, { ...at, best: "warp2+antimatter", finds: [] }); assert.equal(next, ""); assert.notEqual(fleetPart.nextDay({ ...age, fleets: age.fleets.map((one) => ({ ...one, trips: 1 })) }, END, { ...at, best: "warp2+antimatter", finds: [] }), "");
+});
+
+test("ships finished for a fleet that has settled into its trade join it the same day, however the skip is cut", () => {
+  const found = ["Torch Engine", "Antimatter Engine", "Warp One", "Orbital Dock"], colony = { colonies: [{ id: "colony-1", name: "Ares", place: "mars", since: "2025-01-01", people: 2000 }], yards: [{ id: "yard-1", what: "freighter", count: 2, at: "earth", fleet: "fleet-1", on: "2030-07-09" }] };
+  const done = same(ok(withOrder(world(found, { ...fleet({ freighter: 3 }), ...colony }), HIM, "fleet-1", { do: "trade", from: "earth", to: "mars" }, when))); assert.equal(done.one.ships.freighter, 5); assert.ok(done.one.trips > 5);
 });
 
 test("over the countries: at once from the ground, or when it is home, and it counts for more as he finds more", () => {

@@ -4,9 +4,9 @@
 import React, { useMemo, useState } from "react";
 import { diffGameDays } from "../../runtime/gameDates.js";
 import { GOVERNOR_DIALS as DIALS } from "../../runtime/space/age/dials.js";
-import { GOALS, governorAt, holderOfPost, MODES, overIt, postOf, rankOf, ruleAt, skillsOf } from "../../runtime/space/age/governed.js";
-import { hasPost, postName, whoCanGovern, withGovernor, withRule } from "../../runtime/space/age/governors.js";
-import { moneySaid } from "./spaceView.js";
+import { GOALS, governorAt, holderOfPost, MODES, overIt, postOf, quietSince, rankOf, ruleAt, skillsOf } from "../../runtime/space/age/governed.js";
+import { feelsForgotten, hasPost, postName, presentFor, whoCanGovern, withGovernor, withPresent, withRule } from "../../runtime/space/age/governors.js";
+import { daySaid, moneySaid } from "./spaceView.js";
 import "./colony.css";
 import "./governor.css";
 
@@ -18,11 +18,11 @@ const up = (text) => text.charAt(0).toUpperCase() + text.slice(1);
 const fromSaid = (world, key) => `As ${postName(world, key)}`;
 
 /** `onUp(key)`: goes to the card of the post over this one. `write`: how a change is made, where it isn't `said.write` (ColonyCard.jsx). */
-export function Governor({ world, post, when, said, write = said.write, onUp = null }) {
+export function Governor({ world, player, post, when, said, write = said.write, onUp = null }) {
   const { date } = when, [open, setOpen] = useState(false), [all, setAll] = useState(false), can = useMemo(() => hasPost(world, post, date), [world, post, date]), people = useMemo(() => (open && can ? whoCanGovern(world, post, date) : []), [open, can, world, post, date]);
   if (!can) return null;
   const rank = rankOf(post), own = holderOfPost(world, post), mine = postOf(world, post), over = overIt(post), above = [over, over && overIt(over)].filter(Boolean).map((key) => holderOfPost(world, key)).find(Boolean), act = (change, done) => void write(change, done), name = postName(world, post);
-  const by = own || above, rule = rank === "world" ? ruleAt(world, post) : aboveRule(world, post, Boolean(by)), sets = (part, value) => act((was) => withRule(was, post, { [part]: value }, when)), served = own && !own.ai ? diffGameDays(own.since, date) : 0;
+  const by = own || above, rule = rank === "world" ? ruleAt(world, post) : aboveRule(world, post, Boolean(by)), sets = (part, value) => act((was) => withRule(was, post, { [part]: value }, when)), present = presentFor(world, post, date), forgotten = feelsForgotten(world, post, date), served = own && !own.ai ? diffGameDays(own.since, date) : 0;
   const pick = (id) => act((was) => withGovernor(was, post, id, when), () => setOpen(false)), shown = all ? people : people.filter((one, n) => n < FIRST_SHOWN || one.from === "local" || one.from === "robots");
   return <article className="oh-governor">
     <small>Who governs {name}</small>
@@ -32,6 +32,11 @@ export function Governor({ world, post, when, said, write = said.write, onUp = n
         <p>{goodAtSaid(own.good)}.{own.keen ? " Wants to rise." : ""}</p>
         <div className="oh-space-line"><span>{loyalSaid(own.loyal)}</span><b className="oh-governor-loyal" data-low={own.loyal < DIALS.unhappy ? "" : undefined} role="img" aria-label={`Loyalty ${Math.round(own.loyal)} of 100`}><i style={{ width: `${own.loyal}%` }} /></b></div>
         <div className="oh-space-line"><span>Paid</span><b>{moneySaid(DIALS.pay[rank])} a month</b></div>
+        {present && <>
+          <p className={forgotten ? "oh-space-no" : "oh-space-under"}>{forgotten ? "They feel forgotten, and grow less loyal every month. In the end those they govern stand behind them." : "Governing so far away, they want to hear from you now and then: a visit, a present, or a yes to what they ask."} {mine.seen ? "They last had something of you on" : "They have been there since"} <span data-no-translate="">{daySaid(quietSince(mine))}</span>.</p>
+          <button type="button" className="oh-space-go" data-quiet="" disabled={said.busy || Boolean(present.from)} onClick={() => act((was) => withPresent(was, player, post, when))}>Send them a present, {moneySaid(present.costs)}</button>
+          {present.from && <p className="oh-space-under">{`They can have another from ${daySaid(present.from)}.`}</p>}
+        </>}
         {onUp && over && served >= DIALS.served && !holderOfPost(world, over) && <button type="button" className="oh-win-quiet" onClick={() => onUp(over)}>{`Promote them to govern ${postName(world, over)}`}</button>}
       </>}
     </> : above ? <p>{above.ai ? "An AI" : <span data-no-translate="">{above.name}</span>}{`, who governs ${postName(world, above.key)}, looks after it as well.`}</p> : <p>{rank === "world" ? "Nobody yet, so nothing is done here unless you do it." : "Nobody yet. Each of its worlds goes by whoever governs it."}</p>}

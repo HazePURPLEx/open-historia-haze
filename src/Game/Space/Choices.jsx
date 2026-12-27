@@ -1,5 +1,5 @@
 /*! Open Historia — what he is asked to decide in space © 2026 Nicholas Krol, AGPL-3.0-or-later (see LICENSE). */
-// First on the Space screen's own page: a name for a sea, who governs a world, which of two finds comes first, whose a rich one is, what a governor of his wants (runtime/space/age/choices.js). Every answer is one
+// First on the Space screen's own page: a name for a sea, who governs a world, which of two finds comes first, whose a rich one is, what a governor of his or people out there want (runtime/space/age/choices.js). Every answer is one
 // press, says what it brings, and has its Undo like the rest of what he does there. Nothing is lost by leaving one for later.
 import React, { useMemo, useState } from "react";
 import { choicesOf, findBrings, findSaid, FINDS, withChoice } from "../../runtime/space/age/choices.js";
@@ -8,6 +8,8 @@ import { skillsOf } from "../../runtime/space/age/governed.js";
 import { whoCanGovern } from "../../runtime/space/age/governors.js";
 import { placeSaid } from "../../runtime/space/places.js";
 import { SEA_NAMES } from "./greenSaid.js";
+import { asksSaid, factionAt, factionBy, factionName } from "../../runtime/space/age/factions.js";
+import { FactionAsk } from "./Factions.jsx";
 import { moneySaid } from "./spaceView.js";
 import "./green.css";
 import "./countries.css";
@@ -50,18 +52,28 @@ function Dig({ one, world, when, said, answer }) {
     {one.finds.map((key) => <button type="button" className="oh-win-row oh-space-find" key={key} disabled={said.busy} onClick={() => answer(key)}><span>{FINDS[key].name}</span><em>{findSaid(findBrings(world, one.about, key, when.date), moneySaid)}</em></button>)}
   </>;
 }
+function Faction({ one, world, when, said, answer, onFactions }) {
+  const who = factionBy(world, one.about); if (!who) return null;
+  return <>
+    <h3><span data-no-translate="">{factionName(world, who)}</span> {asksSaid(world, who, one.want, when.date)}</h3>
+    <FactionAsk {...{ one: who, world, said, answer }} date={when.date} />
+    {onFactions && <button type="button" className="oh-win-quiet" onClick={() => onFactions(who.id)}>See who they are</button>}
+  </>;
+}
 function Rich({ one, world, said, answer }) {
   const { money, given, shared } = richBrings(world, one), people = (many) => many.toLocaleString("en-GB");
   return <>
     <h3>{RICH[one.find]} was found at <span data-no-translate="">{one.name}</span></h3>
     <p>People of <span data-no-translate="">{one.other.name}</span> found it, and both say it is theirs. It brings you {moneySaid(money)} whatever you say.</p>
+    {[one.about, one.other.id].some((id) => factionAt(world, id)) && <p>Those who speak for themselves think better of you for getting it, and worse for losing it.</p>}
     {[[one.about, one.name], [one.other.id, one.other.name]].map(([id, name], n) => <button type="button" className="oh-win-row oh-space-find" key={id} disabled={said.busy} onClick={() => answer(id)}><span>It belongs to <span data-no-translate="">{name}</span></span><em>{people(given[n])} more people go to live there</em></button>)}
     <button type="button" className="oh-win-row oh-space-find" disabled={said.busy} onClick={() => answer("share")}><span>They share it</span><em>{people(shared[0])} more people go to <span data-no-translate="">{one.name}</span>, and {people(shared[1])} to <span data-no-translate="">{one.other.name}</span></em></button>
   </>;
 }
-const KIND = { sea: Sea, runner: Runner, dig: Dig, wish: Wish, rich: Rich };
-export function Choices({ world, player, when, said, onWorld }) {
+const KIND = { sea: Sea, runner: Runner, dig: Dig, wish: Wish, rich: Rich, faction: Faction };
+export function Choices({ world, player, when, said, onWorld, onFactions }) {
   const { open } = choicesOf(world); if (!open.length) return null;
-  return <>{open.map((one) => { const Ask = KIND[one.kind]; return <article className="oh-lands-first" key={one.id}><small>For you to decide</small><Ask {...{ one, world, when, said, onWorld }} answer={(how) => void said.write((was) => withChoice(was, player, one.id, how, when))} /></article>; })}
+  // (What can't wait for ever comes first.)
+  return <>{[...open].sort((a, b) => Number(Boolean(b.stops)) - Number(Boolean(a.stops))).map((one) => { const Ask = KIND[one.kind]; return <article className="oh-lands-first" key={one.id}><small>For you to decide</small><Ask {...{ one, world, when, said, onWorld, onFactions }} answer={(how) => void said.write((was) => withChoice(was, player, one.id, how, when))} /></article>; })}
     {said.error && <p role="alert" className="oh-space-no">{said.error}</p>}</>;
 }
