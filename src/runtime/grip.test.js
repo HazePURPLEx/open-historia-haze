@@ -3,7 +3,10 @@
 // (docs/integration/politics-rework/plan.md, "Your grip"; HazePURPLEx said yes on 2026-12-22.)
 import test from "node:test";
 import assert from "node:assert/strict";
-import { GRIP_MOST, gripOf, listens, STEPS } from "./grip.js";
+import { GRIP_MOST, gripOf, gripsWorth, listens, STEPS } from "./grip.js";
+import { withRecord } from "./household.js";
+import { withSeat } from "./theHouse.js";
+import { putOnWeb } from "./theWeb.js";
 import { powerView } from "../Game/GameUI/power/model.js";
 
 const UK = "United Kingdom";
@@ -66,4 +69,34 @@ test("a name nobody knows is his makes no face of him, and one they have found o
   assert.equal(hidden.got, 2);
   assert.deepEqual(hidden.why, ["Everybody knows The Emperor. Nobody knows it's you"]);
   assert.equal(as("burned").title, "A known face");
+});
+
+// (B-186: sixteen women of his in Congress, or one as Chancellor, and Power said "Nobody yet".)
+test("women of his who hold an office count as his people in power, by their post, and an open door as nothing he holds", () => {
+  const D = "2016-01-05", must = (done) => { assert.equal(done.problem, ""); return done.world; };
+  const herIn = (from, name, place, more = {}) => {
+    const known = { ...from, circle: { people: [...from.circle.people, { id: name.toLowerCase().replace(/ /g, "-"), name, group: "people", born: "1980-02-02" }] } }, on = must(putOnWeb(known, name, { class: "politics", level: 3, place, ...more }, { date: D }));
+    return { ...on, household: withRecord(on.household, "lovers", { name, status: "ongoing", firstNight: "2015-01-01" }) };
+  };
+  const about = { date: D, player: "Rowan Marsh" }, start = { ...world({ character: { born: "1990-01-01" } }), household: {} }, people = (from, country) => gripOf(from, country, about).rows.find((row) => row.key === "people");
+  const two = ["Ada Holt", "Bea Lund"].reduce((from, name) => herIn(from, name, "United States"), start), US = "United States";
+  assert.equal(people(two, US).got, 0, "his, and in no office");
+  const sit = must(withSeat(must(withSeat(two, "Ada Holt", { house: "Senate" }, { date: D })), "Bea Lund", { house: "House of Representatives" }, { date: D })), grip = gripOf(sit, US, about);
+  assert.deepEqual([people(sit, US).got, people(sit, US).why], [15, ["Ada Holt", "Bea Lund"]]);
+  assert.deepEqual([grip.step, grip.value, grip.title, grip.says], [0, 15, "Well connected", "You have somebody on the inside. The rest of the country hardly knows you."]);
+  assert.deepEqual([grip.foothold, got(grip, "hold"), gripsWorth(sit, [US, "Germany"], about)], [true, 0, [US]]);
+  const over = { ...sit, household: { lovers: sit.household.lovers.map((one) => ({ ...one, status: "ended" })) } };
+  assert.equal(people(over, US).got, 0, "nobody of his any more");
+
+  // As Chancellor, whether or not she sits in the Bundestag besides: one person, once.
+  const chancellor = (from) => ({ ...from, politicalActors: { byPolity: { ...from.politicalActors.byPolity, Germany: { government: { headOfGovernment: { name: "Cara Voss", title: "Chancellor" }, headOfState: "Joachim Gauck" }, leader: { name: "Cara Voss", title: "Chancellor" }, parties: [] } } } });
+  const leads = chancellor(herIn(start, "Cara Voss", "Germany")), both = must(withSeat(leads, "Cara Voss", { house: "Bundestag" }, { date: D }));
+  for (const one of [leads, both]) assert.deepEqual([people(one, "Germany").got, people(one, "Germany").why], [20, ["Cara Voss"]]);
+  assert.equal(gripOf(leads, "Germany", about).title, "Known locally");
+  assert.deepEqual(gripsWorth(leads, [US, "Germany"], about), ["Germany"]);
+  const seen = powerView(leads, "Germany", about); assert.deepEqual([seen.mine, seen.people.find((one) => one.leads).stands, seen.grip.value], [["Cara Voss"], "Yours", 20]);
+  // One of his circle there, on no web, the same.
+  assert.equal(people(chancellor({ ...start, circle: { people: [card("Cara Voss")] } }), "Germany").got, 20);
+  // Where nobody votes, by how near the top she stands.
+  const ringed = must(withSeat(herIn(start, "Dana Wren", "China"), "Dana Wren", { ring: "top" }, { date: D })); assert.equal(people(ringed, "China").got, 13);
 });

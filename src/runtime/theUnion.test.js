@@ -132,3 +132,20 @@ test("so does a circle, day by day as her friends come; and Europe opens it ever
   assert.deepEqual(["Germany", "Brazil"].map((country) => doorAt(europe, "politics", { country }).level), [4, 4]); assert.ok(openerOf(europe, doorAt(europe, "politics", { country: "Brazil" }).women[0]).name);
   assert.deepEqual(normalizeHouse(base().house), normalizeHouse(undefined)); assert.equal(doorAt(base(), "politics", { country: "Germany" }).level, 0);
 });
+
+// (B-196: Leave won, and the list kept Britain for years.)
+test("Britain is out on 31 January 2020 if Leave won, the same by one long skip as by many short ones", () => {
+  const voted = (side) => ({ ...base(), votes: [{ id: "eu-referendum-2016", pushes: [], result: { date: "2016-06-23", side } }] }), days = (world, from, to) => runDays(world, { from, to }).world, isIn = (world) => membersNow(world).includes(UK);
+  const left = voted("Leave"), eve = days(left, "2020-01-10", "2020-01-30"), long = days(left, "2020-01-10", "2020-02-20");
+  assert.deepEqual([isIn(eve), isIn(long), membersNow(long).length], [true, false, 27]);
+  let cut = left; for (const [from, to] of [["2020-01-10", "2020-01-30"], ["2020-01-30", "2020-01-31"], ["2020-01-31", "2020-02-01"], ["2020-02-01", "2020-02-20"]]) cut = days(cut, from, to);
+  assert.deepEqual(cut.institutions, long.institutions);
+  const last = long.institutions.byId.eu.membershipHistory.at(-1); assert.deepEqual([last.action, last.polity, last.date], ["left", UK, "2020-01-31"]);
+  // An old game that is years past it already: out by its next day, on the same date.
+  assert.deepEqual(days(left, "2022-05-01", "2022-05-02").institutions, long.institutions);
+  // Remain won, or no vote at all: nothing.
+  for (const stays of [voted("Remain"), base()]) assert.equal(isIn(days(stays, "2020-01-10", "2020-02-20")), true);
+  // Something since says otherwise: it was let in again, before the day or after it.
+  const back = (world, date) => applyInstitutionMembershipResolution({ world, institutionId: "eu", op: "join", polity: UK, date }).world;
+  for (const world of [back(left, "2019-05-01"), back(long, "2021-03-01")]) assert.equal(isIn(days(world, "2021-03-02", "2021-03-20")), true);
+});

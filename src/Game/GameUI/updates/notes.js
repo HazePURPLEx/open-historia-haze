@@ -343,6 +343,19 @@ const NEW_UPDATES = [
       ],
     }],
   },
+  // docs/integration/bug-groups/
+  {
+    id: "2026-12-small-things-of-yours",
+    kind: "minor",
+    date: "2026-12-27",
+    banners: [{
+      title: "Power and Europe, put right",
+      items: [
+        "Power counts your own people who hold office: a senator, a member of parliament or a Chancellor who is yours.",
+        "Britain leaves the European Union on 31 January 2020 if Leave won the vote.",
+      ],
+    }],
+  },
   // runtime/recordChanges.js, Map/vnext/polityGeometry.js (docs/integration/undo/undo.md).
   {
     id: "2026-12-undo-everything",
@@ -372,6 +385,9 @@ const NEW_UPDATES = [
         "The collars of shirts, polos and pyjama tops lie on the shoulders, with no gap under the edge.",
         "In a hug, tops and dresses stay whole at the back under the hand that holds her.",
         "The back of a man's long coat no longer shows a ragged edge when he sits down.",
+        "Long hair lies over hoods, roll necks and shirt collars instead of going through them, also when they turn their head. The dark patches in long hair on the whole heads are gone.",
+        "Sitting at the end of the sofa in a skirt, a dress or a dressing gown, you no longer see the cushion through them.",
+        "In Firefox, the scene editor no longer stops and starts for several seconds after it opens.",
       ],
     }],
   },
@@ -407,6 +423,7 @@ const NEW_UPDATES = [
         "Surprise me now makes a new woman out of the whole heads: one's face with another's eyes, nose, mouth or jaw, and other hair and skin. Press it again for another.",
         "Glasses sit where they should on every face, men's and women's: on the nose, close to the eyes and over the ears. Sunglasses are dark on the whole heads now, and clear glass is clear.",
         "Roll necks end below the chin on women with a whole head.",
+        "On a phone, the scene editor's messages stand lower, so they no longer cover the face of whoever you are making.",
       ],
     }],
   },
@@ -477,7 +494,7 @@ const NEW_UPDATES = [
     banners: [{
       title: "Clothes that hang like clothes",
       items: [
-        "Her tops, skirt and dresses hang like real cloth now, with real folds: from her vest, blouse and hoodie to her long dress. So do his T-shirt, vest, polo, shirts, jumper and hoodie.",
+        "Her tops, skirt and dresses hang like real cloth now, with real folds: from her vest, blouse and hoodie to her long dress and jumpsuit. So do his T-shirt, vest, polo, shirts, jumper and hoodie, and the pyjamas and robes of both.",
         "When somebody sits down, their top lies across their lap, over whatever they wear below.",
         "A loose top stays neat under a jacket, and tucks in to a skirt or trousers.",
         "With her arms folded, you no longer see where her arm ends inside the sleeve.",
