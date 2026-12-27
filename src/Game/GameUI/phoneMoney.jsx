@@ -7,7 +7,7 @@ import { formatGameDateReadable } from "../../runtime/gameDates.js";
 import { useRuntimeState } from "../../runtime/useRuntimeState.js";
 import { cardRoleOf } from "../../runtime/people.js";
 import { normalizeCircle } from "../../runtime/circle.js";
-import { GIFTS, businessesOf, companyAccounts, moneyAYear, reachablePeople, sendGift, sendMoney, takeOutCash } from "../../runtime/phoneLife.js";
+import { GIFTS, businessesOf, companyAccounts, moneyAYear, payInCash, reachablePeople, sendGift, sendMoney, takeOutCash } from "../../runtime/phoneLife.js";
 import { Act, AppBar, Buttons, Empty, Form, INK, INK_FAINT, INK_SOFT, INPUT, LINE, Labelled, PickPerson, Problem, Row, Scroll, Section, Tabs } from "./phoneKit.jsx";
 import { toYou } from "./household.jsx";
 import { usePhoneWrite } from "./phoneWrite.js";
@@ -48,17 +48,18 @@ const Balance = ({ label, value, children = null }) => (
 const Statement = ({ lines, fmt }) => lines.slice(0, 40).map((line, index) => (
   <Row key={`${line.date}${index}`} left={toYou(line.text)} sub={formatGameDateReadable(line.date, "D MMM YYYY") || line.date} right={fmt(line.amount, { signed: true })} tone={line.amount < 0 ? BAD : GOOD} />
 ));
-// Cash out of the bank into his pocket, on the Bank's page and on the black market's (phoneShop.jsx). `purse`: whose (character.js purseOf).
-export const TakeCash = ({ purse, fmt, onDone }) => {
+// Cash out of the bank into his pocket, on the Bank's page and on the black market's (phoneShop.jsx); and `back`, into the bank again. `purse`: whose
+// (character.js purseOf).
+export const TakeCash = ({ purse, fmt, onDone, back = false }) => {
   const [amount, setAmount] = useState("");
   const { busy, error, write } = usePhoneWrite();
-  const take = async () => { if (await write((now, at) => { const out = takeOutCash(now, at.player, { amount: Number(amount), date: at.date }); return out.problem ? out : out.world; })) onDone(Number(amount)); };
+  const take = async () => { if (await write((now, at) => { const out = (back ? payInCash : takeOutCash)(now, at.player, { amount: Number(amount), date: at.date }); return out.problem ? out : out.world; })) onDone(Number(amount)); };
   return (
     <Form onSubmit={() => void take()}>
       <Labelled label="How much cash"><input type="number" min="0" step="0.01" inputMode="decimal" value={amount} onChange={(event) => setAmount(event.target.value)} style={INPUT} /></Labelled>
-      <div style={{ color: INK_FAINT, fontSize: "0.75rem" }}><span data-no-translate>{purse.name || "You"}</span>{purse.name ? " has " : " have "}<span data-no-translate>{fmt(purse.bank)}</span> in the bank.</div>
+      <div style={{ color: INK_FAINT, fontSize: "0.75rem" }}><span data-no-translate>{purse.name || "You"}</span>{purse.name ? " has " : " have "}<span data-no-translate>{fmt(back ? purse.cash : purse.bank)}</span>{back ? " in cash." : " in the bank."}{back && <> <button type="button" className="oh-tap-row" onClick={() => setAmount(String(purse.cash))} style={{ background: "none", border: "none", color: INK, cursor: "pointer", font: "inherit", padding: 0, textDecoration: "underline" }}>All of it</button></>}</div>
       <Problem>{error}</Problem>
-      <Buttons><Act quiet onClick={() => onDone(0)}>Back</Act><Act type="submit" tone="#0f766e" disabled={busy || !(Number(amount) > 0)}>Take it out</Act></Buttons>
+      <Buttons><Act quiet onClick={() => onDone(0)}>Back</Act><Act type="submit" tone="#0f766e" disabled={busy || !(Number(amount) > 0)}>{back ? "Pay it in" : "Take it out"}</Act></Buttons>
     </Form>
   );
 };
@@ -93,9 +94,9 @@ export const BankApp = ({ purse = null, world, fortune, sheet, fmt, currency, on
             {/* The cash on him, apart from the bank (runtime/character.js cash). */}
             <div style={{ color: INK_SOFT, fontSize: "0.78rem", marginTop: "0.35rem" }}>On you: <span data-no-translate style={{ color: INK, fontWeight: 700 }}>{fmt(sheet.cash || 0)}</span> in cash</div>
             {purse?.name && <div style={{ color: INK_SOFT, fontSize: "0.78rem" }}><span data-no-translate>{purse.name}</span> has <span data-no-translate style={{ color: INK, fontWeight: 700 }}>{fmt(purse.cash || 0)}</span> in cash</div>}
-            {fortune !== null && !sending && !taking && <div style={{ display: "flex", flexWrap: "wrap", gap: "0.5rem", marginTop: "0.6rem" }}><Act tone="#0f766e" onClick={() => setSending(true)}>Send money</Act>{purse?.bank > 0 && <Act tone="#0f766e" onClick={() => setTaking(true)}>Take out cash</Act>}</div>}
+            {fortune !== null && !sending && !taking && <div style={{ display: "flex", flexWrap: "wrap", gap: "0.5rem", marginTop: "0.6rem" }}><Act tone="#0f766e" onClick={() => setSending(true)}>Send money</Act>{purse?.bank > 0 && <Act tone="#0f766e" onClick={() => setTaking("out")}>Take out cash</Act>}{purse?.cash > 0 && <Act tone="#0f766e" onClick={() => setTaking("in")}>Pay in cash</Act>}</div>}
           </Balance>
-          {taking && <TakeCash purse={purse} fmt={fmt} onDone={() => setTaking(false)} />}
+          {taking && <TakeCash key={taking} back={taking === "in"} purse={purse} fmt={fmt} onDone={() => setTaking(false)} />}
           {sending && <SendMoney world={world} currency={currency} from={purse?.name ? `${purse.name} sends it, and has ${fmt(purse.bank)}.` : ""} onDone={(to) => { setSending(false); if (to) onSent(to); }} />}
           <Section title="Each year">
             <Row left="Coming in (jobs, businesses)" right={fmt(income)} tone={GOOD} />

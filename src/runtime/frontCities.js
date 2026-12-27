@@ -53,7 +53,7 @@ export const frontCitiesOf = (citiesGeojson, world, game) => {
 
 // The same list read from the game's own cities file.
 export const readFrontCities = async (world, game) => frontCitiesOf(
-  await readJson(JSON_URLS.citiesGeojson, { defaultValue: null }).catch(() => null),
+  await readJson(JSON_URLS.citiesGeojson, { defaultValue: null, clone: false }).catch(() => null),
   world,
   game,
 );

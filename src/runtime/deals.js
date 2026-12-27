@@ -19,7 +19,7 @@
 //
 // Only he accepts, refuses, counters or settles anything: from the card, or by telling his Advisor. A time skip moves
 // the other side alone, and the records' check signs nothing. Pure.
-import { saidDay } from "./saidDay.js";
+import { saidWhen } from "./saidDay.js";
 import { keepLive } from "./keepLive.js";
 import { lineBody, taggedLine, wordLine } from "./recordLine.js";
 import { daysSaid, diffGameDays, isGameDate, normalizeGameDate } from "./gameDates.js";
@@ -498,7 +498,7 @@ export const applyDealOps = (record, ops, { date = "", skip = false, maySign = t
     for (const key of ["about", "venture", "into", "notes"]) if (fields[key] !== undefined && (!skip || fresh || key === "notes")) next[key] = fields[key];
     if (fields.shows !== undefined && (!skip || fresh)) next.shows = showsOf(fields.shows);
     if ((fields.state !== undefined || fields.does !== undefined || fields.size !== undefined) && (OPEN(next) || !skip)) { const said = contractSaid({ country: fields.state ?? next.state?.country, does: fields.does ?? next.state?.does, size: fields.size ?? next.state?.size }); if (said) next.state = said; }
-    for (const key of ["starts", "ends"]) if (saidDay(fields[key], date) && (OPEN(next) || !skip)) next[key] = saidDay(fields[key], date);
+    for (const key of ["starts", "ends"]) if (saidWhen(fields[key], date) && (OPEN(next) || !skip)) next[key] = saidWhen(fields[key], date);
     if (fields.next !== undefined) next.next = nextSaid(fields.next);
     // The copy of an investor's offer, by its exact id where it is still open: never by the party's name.
     if (fields.offer !== undefined && !next.offerId && list(kept.offers).some((one) => one.id === fields.offer.trim() && one.status === "offered")) next.offerId = fields.offer.trim();

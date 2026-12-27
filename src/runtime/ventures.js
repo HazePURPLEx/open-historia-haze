@@ -29,11 +29,12 @@ import { whereSaid } from "./regions/whereSaid.js";
 import { addGameDays, diffGameDays, isGameDate, normalizeGameDate } from "./gameDates.js";
 import { goodTimesOf, moreFor } from "./goodTimes.js";
 import { occasionsOf } from "./household.js";
-import { saidDay } from "./saidDay.js";
+import { saidWhen } from "./saidDay.js";
 import { KNOWN, crowdBy, growthBy, knownSaid, stayBy, supplyBy, takesBy, wageBy, workBy } from "./firmKnown.js";
 import { PAYING_USUAL, USUAL_TIERS, VERDICTS, buzzAfter, buzzGrowth, buzzWord, moveTiers, normalizeTiers, paidOf, readTiers, releaseEffect, sizeLabels, sizeOf, tierTakings, tierUsers, tiersFromSubscription, withPaid } from "./ventureTiers.js";
 import { doorSays } from "./doorsSay.js";
 import { powersCompanies } from "./net/power.js";
+import { settledRows } from "./settledRows.js";
 
 // Each kind: its audience as counted; what one of it brings a month in ads, streams and in-app money (its "ads" line,
 // the usual for the kind); `seed`, the people a launched one of average quality finds a month with nobody behind it
@@ -304,7 +305,7 @@ const launchSaid = (value, today) => {
   if (/^(none|no|not set|unset|cancel(led)?|off|-)$/i.test(said)) return { launch: "" };
   const held = said.match(/^(?:on |put on |keep on )?(?:hold|held|paused?|wait(?:ing)?)\b[\s:,;–—-]*(.*)$/i);
   if (held) return { launch: "hold", hold: held[1].replace(/^until\s+/i, "") };
-  return saidDay(said, today) ? { launch: saidDay(said, today) } : null;
+  return saidWhen(said, today) ? { launch: saidWhen(said, today) } : null;
 };
 // Out in the world from today, with its launch as a release whose effect the next skip works out.
 const goneLive = (venture, date, releaseId = newId("rel")) => {
@@ -525,12 +526,13 @@ const tradeOf = (raw, kind = "business") => {
     } : null,
   };
 };
+const ventureAsIs = settledRows(normalizeVenture);
 export const normalizeVentures = (raw) => {
   const source = raw && typeof raw === "object" && !Array.isArray(raw) ? raw : {};
   const seen = new Set();
   const ventures = [];
   for (const entry of list(source.ventures)) {
-    const venture = normalizeVenture(entry);
+    const venture = ventureAsIs(entry);
     if (!venture || seen.has(fold(venture.name))) continue;
     seen.add(fold(venture.name));
     ventures.push(venture);
@@ -921,13 +923,14 @@ const audienceAfter = (now, said) => {
 export const applyVentureOps = (record, ops, { date = "", skip: fromSkip = false, owners = null, controls = {}, mayLaunch = true, orders = [], unmanaged = null } = {}) => {
   let v = normalizeVentures(record);
   const ordered = {};
-  const notes = [];
+  // `warnings`: a day he gave that is none the game can read, said under the reply. ("In March" had been left out without a word.)
+  const notes = [], warnings = [], noDay = (name, said, so) => { warnings.push(`${name}: "${oneLine(said, 40)}" is not a day the game can read, so ${so}`); };
   const touched = new Set();
   for (const { op, fields: written } of list(ops)) {
     if (op === "buy") continue;
     // (A release's day in words is that day; one that is no day, "the spring", leaves it planned. Both had come out the day they were told.)
     const fields = { ...written };
-    if (fields.date !== undefined && !/^\s*(now|immediately)\b/i.test(fields.date)) { const day = saidDay(fields.date, date); if (day) fields.date = day; else delete fields.date; }
+    if (fields.date !== undefined && !/^\s*(now|immediately)\b/i.test(fields.date)) { const day = saidWhen(fields.date, date); if (day) fields.date = day; else delete fields.date; }
     // (His own Action's line is filed as his Advisor's would be: a new venture, its price, its wage.)
     const own = fromSkip && isHisOrder(fields.action, orders);
     const skip = fromSkip && !own;
@@ -1052,6 +1055,8 @@ export const applyVentureOps = (record, ops, { date = "", skip: fromSkip = false
       const said = fields.launch !== undefined ? launchSaid(fields.launch, date) : asRelease && next.launch !== "hold" ? launchSaid(fields.date, date) : null;
       const meant = mayLaunch || said?.launch === "hold" ? said : null;
       if (said && !meant && beforeLaunch(next)) notes.push(`${next.name}: not launched, and no launch day set. Only you do that`);
+      const unread = asRelease ? fields.launch ?? written.date : fields.launch;
+      if (unread && !said && beforeLaunch(next)) noDay(next.name, unread, "its launch day is as it was");
       if (asRelease) { delete fields.release; delete fields.what; }
       if (meant && (beforeLaunch(next) || !found)) {
         if (meant.launch === "now") launched = true;
@@ -1080,6 +1085,7 @@ export const applyVentureOps = (record, ops, { date = "", skip: fromSkip = false
     // (A skip tells how one he planned did. It makes none of its own for one of his.)
     if (what && (at >= 0 || !skip || !his)) {
       const result = oneLine(fields.result, 240);
+      if (!skip && written.date && fields.date === undefined) noDay(next.name, written.date, `"${oneLine(what, 60)}" has no day of its own`);
       const told = fromSkip || Boolean(result);
       // A new one its own id: one made from its words alone could be another's ("rel-invitation-email-and-private-
       // application" twice in Fate London game 3).
@@ -1100,15 +1106,15 @@ export const applyVentureOps = (record, ops, { date = "", skip: fromSkip = false
       ? `${found.name}${made.audience !== found.audience ? `: ${found.audience.toLocaleString("en-GB")} → ${made.audience.toLocaleString("en-GB")} ${unitOf(made)}` : " updated"}${what ? ` (${what})` : ""}`
       : `${made.name} started (${VENTURE_KINDS[made.kind].label})`);
   }
-  return { ventures: v, changed: notes.length > 0, notes, touched: [...touched].filter(Boolean), ordered };
+  return { ventures: v, changed: notes.length > 0, notes, warnings, touched: [...touched].filter(Boolean), ordered };
 };
 
 // The Advisor's reply: its [VENTURE] lines filed and taken out. { world, changed, notes, reply }
 export const fileVentureReply = (world, reply, { date = "", mayLaunch = true } = {}) => {
   const ops = readVentureLines(reply, { tagged: true });
-  if (!ops.length) return { world, changed: false, notes: [], reply: String(reply ?? "") };
+  if (!ops.length) return { world, changed: false, notes: [], warnings: [], reply: String(reply ?? "") };
   const done = applyVentureOps(world?.ventures, ops, { date, mayLaunch });
-  return { world: done.changed ? withNamesFollowed(world, { ...world, ventures: done.ventures }) : world, changed: done.changed, notes: done.notes, reply: withoutVentureLines(reply) };
+  return { world: done.changed ? withNamesFollowed(world, { ...world, ventures: done.ventures }) : world, changed: done.changed, notes: done.notes, warnings: done.warnings, reply: withoutVentureLines(reply) };
 };
 
 // --- A time skip ----------------------------------------------------------------------------------------
@@ -1367,8 +1373,9 @@ export const settleVentures = (record, from, to, { lines = [], plans = [], routi
   const notes = [...filed.notes];
   const payments = [];
   const costs = [];
-  const ventures = filed.ventures.ventures.map((venture) => {
-    const was = before.ventures.find((row) => row.id === venture.id) || venture;
+  const ventures = filed.ventures.ventures.map((given) => {
+    const had = before.ventures.find((row) => row.id === given.id);
+    let venture = given, was = had || given;
     if (settled.has(venture.id)) return was;
     const from = startOf(venture);
     const days = from === period.from ? period.days : Math.max(0, diffGameDays(from, to) ?? 0);
@@ -1395,7 +1402,8 @@ export const settleVentures = (record, from, to, { lines = [], plans = [], routi
     if (launchedNow) {
       // Preview and actual settlement must generate the same launch verdict: releaseEffect uses the release id.
       next = goneLive(withAiStaff(venture, routines), venture.launch, `rel-launch-${venture.launch}-${venture.id.slice(0, 38)}`);
-      venture.releases = next.releases;
+      venture = { ...venture, releases: next.releases };
+      if (!had) was = venture;
       notes.push(`${venture.name}: launched`);
     }
     // A release planned for a day of the period that the skip did not tell of came out on its day all the same (the

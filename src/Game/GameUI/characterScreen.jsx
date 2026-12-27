@@ -101,7 +101,7 @@ export const CharacterHeader = ({ name, sheet, person, home, date, fortune, fmt,
   // (Up in space, that is where he is; and where he lives, once he has said so: Space/Him.jsx.)
   const up = useRuntimeState("world", (world) => { const there = upThere(world, date); return there?.lives ? `home: ${there.where}` : ""; }), now = useRuntimeState("world", (world) => { const there = upThere(world, date); return there && !there.lives ? `now: ${there.where}` : ""; });
   const who = [age !== null ? `${age}` : "", sheet.born ? `born ${formatGameDateReadable(sheet.born)}` : "", up || (home ? `lives in ${withThe(home)}` : ""), now].filter(Boolean).join(" · ");
-  const money = <><em>Fortune</em><b data-no-translate>{fortune === undefined ? "—" : fmt(fortune)}</b>{moved !== 0 && <em data-no-translate data-down={moved < 0 ? "" : undefined}>{fmt(moved, { signed: true })} this month</em>}</>;
+  const money = <><em>Fortune</em><b data-no-translate>{fortune === undefined ? "—" : fmt(fortune)}</b>{moved !== 0 && <em data-no-translate data-down={moved < 0 ? "" : undefined}>{fmt(moved, { signed: true })} this month</em>}{sheet.cash > 0 && <em data-no-translate>{fmt(sheet.cash)} in cash</em>}</>;
   return (
     <header className="ohc-card oh-person-hero oh-sheet-hero">
       <span className="oh-face" data-big="" aria-hidden="true" data-no-translate><OwnFaceOr name={name}>{initialsOf(name)}</OwnFaceOr></span>
