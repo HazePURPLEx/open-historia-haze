@@ -163,8 +163,11 @@ const Little = ({ found, taken, off, line, onFind }) => (
   </div>
 );
 
+// So few with nothing to do are shown at once.
+const IDLE_OPEN = 3;
 export const RobotsTab = ({ sheet, locked, busy, fileLine, write, date, onWorkshop, onClose }) => {
-  const [showIdle, setShowIdle] = useState(false);
+  // (Folded away, the one robot he had just built looked gone: BUGS.md B-555.)
+  const [foldIdle, setShowIdle] = useState(null);
   const [showOther, setShowOther] = useState(false);
   const off = locked || busy, away = JSON.parse(useRuntimeState("world", selectAway) || "[]"), namesakes = JSON.parse(useRuntimeState("world", selectNamesakes) || "[]");
   // Those told to work somewhere the map can't find, as one string.
@@ -174,7 +177,7 @@ export const RobotsTab = ({ sheet, locked, busy, fileLine, write, date, onWorksh
   const shown = all.filter((build) => build.status !== "broken");
   // The little one first, then those at work, the last sent first; those with no job fold into a line.
   const working = shown.filter((build) => build.companion || build.job || build.status === "building" || away.some((one) => one.name === build.name)).sort((a, b) => Number(Boolean(b.companion)) - Number(Boolean(a.companion)) || String(b.job?.since || "").localeCompare(String(a.job?.since || "")));
-  const idle = shown.filter((build) => !working.includes(build)), heads = headsOf(sheet);
+  const idle = shown.filter((build) => !working.includes(build)), showIdle = foldIdle ?? idle.length <= IDLE_OPEN, heads = headsOf(sheet);
   const props = { taken, off, line: fileLine, away, lost, namesakes, sheet, onClose };
   return (
     <div data-oh-robots="">
@@ -182,7 +185,7 @@ export const RobotsTab = ({ sheet, locked, busy, fileLine, write, date, onWorksh
       {heads > 1 && <div style={{ ...soft, marginBottom: "0.5rem" }}>{`${heads.toLocaleString("en-GB")} robots in all`}</div>}
       {working.map((build) => <Robot key={build.id} build={build} {...props} />)}
       {idle.length > 0 && <>
-        <button type="button" className="ohc-card" aria-expanded={showIdle} onClick={() => setShowIdle((now) => !now)} style={{ ...card, color: "inherit", cursor: "pointer", font: "inherit", fontSize: "0.96rem", textAlign: "left", width: "100%" }}>
+        <button type="button" className="ohc-card" aria-expanded={showIdle} onClick={() => setShowIdle(!showIdle)} style={{ ...card, color: "inherit", cursor: "pointer", font: "inherit", fontSize: "0.96rem", textAlign: "left", width: "100%" }}>
           {`${idle.reduce((sum, build) => sum + countOf(build), 0).toLocaleString("en-GB")} with no job`} <span aria-hidden="true">{showIdle ? "▴" : "▾"}</span>
         </button>
         {showIdle && idle.map((build) => <Robot key={build.id} build={build} {...props} />)}

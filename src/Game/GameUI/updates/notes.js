@@ -383,6 +383,21 @@ const NEW_UPDATES = [
       ],
     }],
   },
+  // docs/integration/bugs-outside-space/ (group 4)
+  {
+    id: "2026-12-said-plainly",
+    kind: "minor",
+    date: "2026-12-27",
+    banners: [{
+      title: "Said plainly",
+      items: [
+        "When the AI gives an answer the game can't use, it says so in plain words, and that nothing was changed.",
+        "The skip buttons say which vote stops a longer skip.",
+        "What your research costs is in what goes out each year.",
+        "A buyer's offer on Deals takes you to where you can say yes.",
+      ],
+    }],
+  },
   // docs/integration/bugs-outside-space/
   {
     id: "2026-12-better-first-week",
