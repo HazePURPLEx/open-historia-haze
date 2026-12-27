@@ -20,6 +20,11 @@ uniform vec4 bars[${BARS * 2 + 16}];
 #define BALLS ${BARS * 2 + 11}
 const ivec2 LOTS[5] = ivec2[5](${LOTS.map(([a, b]) => `ivec2(${a}, ${b})`).join(", ")});
 // How far a corner has to go along \`way\` to be out of everything that presses there; \`hair\`: straight away from it instead.
+// Under somebody whose thighs lie level cloth lies on what they sit on: it hangs no lower than a little under their thighs, from their seat to their knees. (It hung down into the seat, and the seat showed inside it.)
+vec3 onSeat(vec3 p) {
+  vec4 a = bars[CORE + 3], b = bars[CORE + 4], c = bars[CORE + 7], e = bars[CORE + 8]; if (a.w <= 0. || c.w <= 0.) return p; vec3 M = (a.xyz + c.xyz) * .5, L = (b.xyz + e.xyz) * .5 - M; float ll = max(length(L), 1e-3), level = 1. - smoothstep(.25, .45, abs(L.y) / ll); if (level <= 0.) return p;
+  float t = dot(p - M, L) / (ll * ll), low = M.y + L.y * t - mix(a.w + c.w, b.w + e.w, clamp(t, 0., 1.)) * .5 + .026, d = low - p.y; if (d <= 0. || t < .05 || t > 1.12) return p;
+  p.y += d * .92 * level * smoothstep(.05, .25, t) * (1. - smoothstep(.98, 1.12, t)) * (1. - smoothstep(.06, .11, d)); return p; }
 vec3 pressed(vec3 p, vec3 n, float most, bool loose, bool hair) {
   // (Somebody else's leg against a skirt: the cloth it meets all goes the one way, from that leg's hip towards the middle of her, till it is past the
   // leg, and what is beside it is drawn along; what was in front stays in front. Her own legs stop it.)
@@ -52,7 +57,7 @@ vec3 pressed(vec3 p, vec3 n, float most, bool loose, bool hair) {
     vec3 N = cross(L, w); N /= max(length(N), 1e-6); if (dot(N, n) < 0.) N = -N; float c0 = dot(N, n), h = dot(p - P.xyz, N); if (u > 0. && u < 1. && c0 > .3 && h > 0.) room = min(room, max((h - mix(P.w, Q.w, u) + (most > .237 ? .012 : .010) + (most > .237 ? .018 : .012) * min(4. * u * (1. - u) * 1.4, 1.)) / c0, 0.)); }
   if (hair) return p + aside; return p + n * (outward > inward ? min(outward, most) : -min(inward, loose ? room * .85 : room));
 }`;
-export const PRESS = { cloth: "transformed = pressed(transformed, normalize(objectNormal), .045, false, false);", skirt: "transformed = pressed(transformed, normalize(objectNormal), .24, true, false);", coat: "transformed = pressed(transformed, normalize(objectNormal), .235, true, false);", hair: "transformed = pressed(transformed, vec3(0., 1., 0.), 0., false, true);", skin: "transformed = pressed(transformed, normalize(objectNormal), .016, false, false);" };
+export const PRESS = { cloth: "transformed = pressed(transformed, normalize(objectNormal), .045, false, false); transformed = onSeat(transformed);", skirt: "transformed = pressed(transformed, normalize(objectNormal), .24, true, false); transformed = onSeat(transformed);", coat: "transformed = pressed(transformed, normalize(objectNormal), .235, true, false); transformed = onSeat(transformed);", hair: "transformed = pressed(transformed, vec3(0., 1., 0.), 0., false, true);", skin: "transformed = pressed(transformed, normalize(objectNormal), .016, false, false);" };
 const step = (a, b, v) => { const k = Math.min(1, Math.max(0, (v - a) / (b - a))); return k * k * (3 - 2 * k); };
 const overLap = (bars, p, n) => { // (the way a skirt is pressed over a lap: see above)
   const i = BARS * 8 + 12; if (!(bars[i + 3] > 0 && bars[i + 19] > 0)) return n; const at = (k, j) => bars[i + k + j], dot = (x, y) => x[0] * y[0] + x[1] * y[1] + x[2] * y[2], each = (f) => [f(0), f(1), f(2)], M = each((j) => (at(0, j) + at(16, j)) / 2), L = each((j) => (at(4, j) + at(20, j)) / 2 - M[j]), ll = Math.max(Math.hypot(...L), 1e-3), t = Math.min(1.1, Math.max(0, dot(each((j) => p[j] - M[j]), L) / (ll * ll))), P = each((j) => mix(at(0, j), at(4, j), t));
