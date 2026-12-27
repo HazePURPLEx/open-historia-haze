@@ -544,7 +544,7 @@ const NEW_UPDATES = [
         "Poses fit the new bodies: a kiss on the hand, an arm round somebody, a hand under the chin, a head on a shoulder, and sitting close on the sofa. Hands that hang stay clear of the thighs.",
         "No more white specks on hands in close-ups.",
         "In the scene editor, Face has a button of its own beside Body: the heads at the top, then mixing, then the eyes, brows, nose, mouth, cheeks and jaw, all on one page. Press somebody's head and Change the face takes you there too.",
-        "The first whole heads for a man: Callum, 35, Marcus, 30, Arjun, 40, Mateo, 28, Kenji, 30, and Walter, in his sixties, with a short grey beard. They are in the look editor, under Face.",
+        "The first whole heads for a man: Owen, 25, with light stubble, Callum, 35, Marcus, 30, Arjun, 40, Mateo, 28, Kenji, 30, and Walter, in his sixties, with a short grey beard. They are in the look editor, under Face.",
         "Men can have a beard on every whole head: stubble, a short one or a full one, with the Beard slider under Hair and skin or from Body and looks. It has the colour of their hair, thins out softly on the cheek, runs into the sideburns, and goes along when they talk and smile. Walter keeps his own.",
         "Men no longer all look related: noses, jaws, brows, eyes, hair, skin and the build of the face differ from one to the next, and a very thick neck has no edge under the jaw.",
         "A Brows slider beside the eyes on every whole head: as they were made, or the colour of the hair.",
