@@ -51,7 +51,8 @@ export const landAt = (x, y, seed = 0, lush = false, near = "") => {
 // --- What the four bars do to it ------------------------------------------------------------------------------------------------------------------
 // `bars`: { air, warmth, water, life }, each 0 to 1. Everything drawn comes from these alone, so what he sees is what he has.
 const DRY = -9;
-export const seaOf = ({ water = 0 } = {}) => (water < 0.1 ? DRY : mix(-2.6, -0.3, step(0.08, 0.95, water) ** 0.52));
+// (Without air there is no sea: what water there is lies frozen in the ground.)
+export const seaOf = ({ water: has = 0, air = 1 } = {}, water = has * step(0.04, 0.2, air)) => (water < 0.1 ? DRY : mix(-2.6, -0.3, step(0.08, 0.95, water) ** 0.52));
 export const coldOf = ({ warmth = 0 } = {}) => mix(-40, 16, warmth);
 // How much of a dome still stands (1) when the air can be breathed (0), and how high the city may build with it.
 export const domeOf = ({ air = 0 } = {}) => 1 - step(0.84, 0.97, air);

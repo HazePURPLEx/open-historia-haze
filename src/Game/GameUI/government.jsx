@@ -17,6 +17,7 @@ import { assertNoTurnRunning } from "../AI/simulationStatus.js";
 import { inSharedGame } from "../../multiplayer/client/sharedGameBridge.js";
 import { requestDiplomaticChat } from "./chat.jsx";
 import { RecordChangesList } from "./recordChanges.jsx";
+import { dayOf } from "./window/kit.js";
 
 const selectGovernment = (world) => world?.government ?? null;
 const selectGame = (game) => ({ country: String(game?.country ?? ""), gameDate: String(game?.gameDate ?? ""), round: Number(game?.round) || 0 });
@@ -154,7 +155,7 @@ const InstitutionCard = ({ entry, locked, onEdit, onRemove, onTalk }) => {
         <div style={{ marginTop: "0.35rem" }}>
           {[...entry.deeds].reverse().slice(0, 3).map((deed, index) => (
             <div key={`${deed.date}${index}`} data-no-translate style={{ ...soft, display: "flex", gap: "0.5rem" }}>
-              <span style={{ color: "rgba(255,255,255,0.4)", minWidth: "4.8rem" }}>{deed.date}</span>
+              <span style={{ color: "rgba(255,255,255,0.4)", minWidth: "4.8rem" }}>{dayOf(deed.date)}</span>
               <span style={{ flex: 1 }}>{deed.text}</span>
             </div>
           ))}

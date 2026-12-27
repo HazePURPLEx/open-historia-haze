@@ -13,14 +13,21 @@
 - **"Describe her"** no longer lists the old faces or a beard to the AI, so it is sent less. She keeps the head she has on, unless her skin or age says somebody quite different: then she gets one that fits.
 - **A head that can't be fetched**: a plain face with the skin that was chosen, and the choice is kept.
 
+## The older faces are deleted
+
+One commit of its own: the nine `{who}.faces-<family>.bin`, the 17 named faces inside `{who}.faces.bin`, `{who}.lines.webp`, two sheets of small pictures, their names, and what made them in `tools/scene-maker-faces/`. Every body opens with 0.5 MB less to read, and looks as it did: twelve pictures, with the heads and without, compared before and after. They are in the history before that commit.
+
+**What stays of our own head, unseen**: the head in `{who}.bin` (hair, hats and glasses sit by it, the neck and the lids too), the later sliders in `{who}.faces.bin` and `{who}.faces-hand.bin` (his heads move by them), the pictures of its skin (the plain face where a head can't be fetched), `him.beard.bin`. In `materials.js` the lines for age, freckles, marks and faces from scans are still there with nothing to switch them on.
+
 ## Checked
 
 - Five people in one scene, no graphics card, against the version before: opening the editor 4.4 seconds (4.3), the scene's picture 5.3 (5.1), everybody there and dressed 25 (18). 27 megabytes are read from the disk instead of 11, as each mixed face reads up to five heads. `soak.mjs`: nothing grows.
 - The lighter setting has the same heads.
 
+Beards came after this: [beards.md](beards.md).
+
 ## Weak
 
-- **A beard can't be seen on these heads**, but for Walter's own. "Short beard" on Body and looks is still told to the story and isn't in the picture.
 - **Six men.** White men under 56 are all Callum with other features; three to five of them in one room look related.
 - Women over 44 are Vivian, Naomi or Estelle with each other's features.
 - Somebody who grows older in a long game changes to an older head once, at 44, 49 or 56.

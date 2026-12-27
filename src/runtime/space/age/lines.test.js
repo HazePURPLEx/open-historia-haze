@@ -6,7 +6,7 @@ import { PLACE_KEYS } from "../places.js";
 import { settleSpace } from "../program.js";
 import { coloniesOf, withColony } from "./colony.js";
 import { LINE_DIALS } from "./dials.js";
-import { barsAt, goodAt, goodsOpenedBy, LINE_STAGES, LINES, richOf, richSaid, sortOf } from "./lines.js";
+import { barsAt, goodAt, goodsOpenedBy, goodsToCome, LINE_STAGES, LINES, richOf, richSaid, sortOf } from "./lines.js";
 import { NOVA } from "./novaWorld.js";
 import { KINDS, STARS, worldsRound } from "./stars.js";
 import { techNamed } from "./techs.js";
@@ -71,6 +71,9 @@ test("a find says which goods it opens, and what a colony can grow into with the
   assert.deepEqual(goodsOpenedBy("Orbital Works"), [{ line: "Building", good: "Titanium", instead: "Steel", times: 1.5, where: "", size: "city" }]);
   assert.deepEqual(goodsOpenedBy("Fusion Engine").map(({ line, good }) => [line, good]), [["Ships", "Fusion fuel"], ["Energy", "Fusion power"]]);
   assert.deepEqual(goodsOpenedBy("Star Harvest").map(({ good, times, where }) => [good, times, where]), [["Neutronium", 3.4, "galaxy"], ["Black hole power", 3.4, "galaxy"]]);
+  // What is still to come of each line, by what he has: the next one of each, and nothing of a line he has all of.
+  assert.deepEqual(goodsToCome(() => false).map(({ good, instead, find }) => [good, instead, find]), LINES.map((line) => [line.goods[1], line.goods[0], line.opens[1]]));
+  assert.deepEqual(goodsToCome((name) => name !== "City Gardens").map(({ key, good }) => [key, good]), [["people", "Cultured food"]]); assert.deepEqual(goodsToCome(() => true), []);
   assert.equal(goodsOpenedBy("City Gardens")[0].size, "world"); assert.deepEqual(goodsOpenedBy("Rocketry"), []); assert.deepEqual(goodsOpenedBy(""), []);
   // Every stage past the first is opened by something in the tree.
   for (const line of LINES) for (const name of line.opens.slice(1)) assert.ok(techNamed(name), name);

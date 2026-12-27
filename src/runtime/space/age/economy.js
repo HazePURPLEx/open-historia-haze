@@ -100,6 +100,19 @@ const goodsOf = (world, star) => ageOf(world).goods?.[star] || {};
 export const storeAt = (world, star, date) => { const has = goodsOf(world, storeKey(world, star, date)); return Object.fromEntries(shared(LINES).map(({ key }) => [key, has[key] || 0])); };
 // How much of what it needs a star gets of a line, 0 to 1.
 export const coverAt = (world, star, line, date) => 1 - (goodsOf(world, storeKey(world, star, date)).short?.[line] || 0) / 100;
+// How long what is in store lasts, for each store his people live on: [{ store, stars, line, months, cover }], the lines they make less of than they need. `months`
+// is Infinity where something brings the rest: the Earth round the Sun, or a route from a store that has some. (A place whose first month hasn't been counted yet isn't in it.)
+export const lastsOn = (world, date) => {
+  const homes = new Map(), age = ageOf(world), sun = storeKey(world, SUN, date);
+  for (const one of coloniesOf(world, date)) if (one.got && !leftWith(world, one.id)) { const key = storeKey(world, starAt(one.place), date); homes.set(key, [...(homes.get(key) || []), one]); }
+  return [...homes].flatMap(([store, all]) => {
+    const flows = adding(all.map((one) => flowOf(world, one, date))), stars = [...new Set(all.map((one) => starAt(one.place)))], has = goodsOf(world, store);
+    return shared(LINES).filter(({ key }) => flows[key].need > flows[key].made).map(({ key }) => {
+      const fed = store === sun || (age.routes || []).some((one) => one.line === key && one.on <= date && storeKey(world, one.to, date) === store && storeKey(world, one.from, date) !== store && goodsOf(world, storeKey(world, one.from, date))[key] > 0);
+      return { store, stars, line: key, months: fed ? Infinity : (has[key] || 0) / (flows[key].need - flows[key].made), cover: 1 - (has.short?.[key] || 0) / 100 };
+    });
+  });
+};
 // The same for one colony: those who have left see to themselves.
 export const coverFor = (world, colony, line, date) => (leftWith(world, colony.id) ? 1 : coverAt(world, starAt(colony.place), line, date));
 // What the Earth sends a month: { <line>: loads }, and what it asks for it.
@@ -177,7 +190,7 @@ export const heldBy = (world, colony, date) => {
 
 // --- People -----------------------------------------------------------------------------------------------------------------------------------------------------
 // Children, in thousandths of a person a month.
-export const bornIn = (world, colony, date) => colony.people * (2.5 + Math.min(2.5, doesOf(colony, "farm", date))) * PEOPLE_DIALS.births * (1 + ((PEOPLE_DIALS.green - 1) * Math.min(...barsOf(world, colony.place, date))) / 100) * thrives(world, colony, date) * growsAt(world, colony.id) * (aiAt(world, colony.place) ? 1 - GOVERNOR_DIALS.aiFewer / 100 : 1);
+export const bornIn = (world, colony, date) => colony.people * (2.5 + Math.min(2.5, doesOf(colony, "farm", date))) * PEOPLE_DIALS.births * PEOPLE_DIALS.slower[sizeOf(colony)] * (1 + ((PEOPLE_DIALS.green - 1) * Math.min(...barsOf(world, colony.place, date))) / 100) * thrives(world, colony, date) * growsAt(world, colony.id) * (aiAt(world, colony.place) ? 1 - GOVERNOR_DIALS.aiFewer / 100 : 1);
 // How many would come if somebody sent them, in thousandths. They come in ships, so fuel counts.
 export const asksFor = (world, colony, date) => { const parks = doesOf(colony, "park", date); return (colony.people * Math.min(100, 15 + 15 * parks) + 2000 * parks) * moreBy(world, "come", date) * thrives(world, colony, date) * coverFor(world, colony, "ships", date) * growsAt(world, colony.id) * backedPull(world, date); };
 // Who goes where in a month: Map of a colony's id → people, in thousandths; less than nothing for one that sends more than it gets. They come from the Earth, and from

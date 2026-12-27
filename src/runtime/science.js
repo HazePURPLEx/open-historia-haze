@@ -42,6 +42,7 @@ import { lineBody, taggedLine, wordLine } from "./recordLine.js";
 import { addGameDays, diffGameDays, isGameDate, normalizeGameDate } from "./gameDates.js";
 import { parseLooseDate } from "./household.js";
 import { parseAmount } from "./character.js";
+import { scoreSaid } from "./amounts.js";
 import { militaryLookup } from "./militaryStats.js";
 import { personStatRow, personStatValue, withPersonStat } from "./person.js";
 import { powerEffectsOf } from "./powerEffects.js";
@@ -161,6 +162,8 @@ const matchField = (settings, value) => {
 };
 const fieldOf = (settings, value) => matchField(settings, value) || settings.fields.at(-1)?.name || "General";
 // "Tier 4", "4 (advanced)": the first number (review, 2026-12-10: read as tier 1).
+// The best a lab and one of its scientists can be.
+const LAB_MOST = 50, SKILL_MOST = 25;
 const tierOf = (value) => clamp(Math.trunc(Number(String(value ?? "").match(/\d+/)?.[0])) || 1, 1, TIER_MOST);
 // A funding level as written: "Crash program", "crash", "high", "halted" (review, 2026-12-10: only the bare word was
 // read, and anything else was standard).
@@ -310,13 +313,13 @@ const normalizeDiscovery = (raw, settings) => {
 const normalizeLab = (raw, settings) => {
   const name = oneLine(raw?.name, 100);
   if (!name) return null;
-  return { id: oneLine(raw.id, 60), name, field: raw.field ? fieldOf(settings, raw.field) : "", quality: clamp(Math.trunc(Number(raw.quality)) || 0, 0, 50), location: oneLine(raw.location, 120), notes: oneLine(raw.notes, 300), secret: yes(raw.secret) };
+  return { id: oneLine(raw.id, 60), name, field: raw.field ? fieldOf(settings, raw.field) : "", quality: clamp(Math.trunc(Number(raw.quality)) || 0, 0, LAB_MOST), location: oneLine(raw.location, 120), notes: oneLine(raw.notes, 300), secret: yes(raw.secret) };
 };
 const normalizeScientist = (raw, settings) => {
   const name = oneLine(raw?.name, 100);
   if (!name) return null;
   const status = SCIENTIST_STATUSES.find((entry) => entry === oneLine(raw.status, 20).toLowerCase()) || "working";
-  return { id: oneLine(raw.id, 60), name, field: raw.field ? fieldOf(settings, raw.field) : "", lab: oneLine(raw.lab, 100), skill: clamp(Math.trunc(Number(raw.skill)) || 0, 0, 25), status, notes: oneLine(raw.notes, 300) };
+  return { id: oneLine(raw.id, 60), name, field: raw.field ? fieldOf(settings, raw.field) : "", lab: oneLine(raw.lab, 100), skill: clamp(Math.trunc(Number(raw.skill)) || 0, 0, SKILL_MOST), status, notes: oneLine(raw.notes, 300) };
 };
 const normalizeRival = (raw, settings) => {
   const name = oneLine(raw?.name, 100);
@@ -883,6 +886,8 @@ export const applyScienceOps = (science, ops, { date = "", round = 0, public: fr
       const known = (kind === "tech" ? s.tree : kind === "lab" ? s.labs : kind === "scientist" ? s.scientists : []).some((entry) => same(entry.name, name));
       if (["lab", "scientist", "research"].includes(kind) || known) delete fields.field;
     }
+    // ("60/100" was a lab of no quality at all.)
+    for (const [key, most] of [["quality", LAB_MOST], ["skill", SKILL_MOST]]) if (fields[key] !== undefined && fields[key] !== "") { const score = scoreSaid(fields[key], most); if (score === null) delete fields[key]; else fields[key] = score; }
     if (fields.funding !== undefined && fundingOf(fields.funding)) fields.funding = fundingOf(fields.funding);
     // What only the space tree has (space/age/tree.js) is found there and nowhere else, whoever writes its name; one of the same name that is on
     // his own tree is a thing of its own.

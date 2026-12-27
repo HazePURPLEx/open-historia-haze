@@ -2,7 +2,7 @@
 // The card beside the one map while he looks at the Sun and all that goes round it. `at.pick`: one of his ships on its way, on the card and on the map.
 import React, { useState } from "react";
 import { baseOn, normalizeSpace, satellitesOn, storySpace } from "../../runtime/space/atWork.js";
-import { JOBS, placeSaid } from "../../runtime/space/places.js";
+import { groundName, JOBS, placeSaid } from "../../runtime/space/places.js";
 import { askSaid, asksOf } from "../../runtime/space/age/programmes.js";
 import { fleetsOf } from "../../runtime/space/age/fleets.js";
 import { starPost } from "../../runtime/space/age/governed.js";
@@ -20,6 +20,7 @@ import { WhereYouAre } from "./Him.jsx";
 import { Governor, whoGoes } from "./Governor.jsx";
 import { Lines } from "./Lines.jsx";
 import { NextUp } from "./NextUp.jsx";
+import { EarthStopped } from "./SpaceTime.jsx";
 import { Roads } from "./Roads.jsx";
 import { SalesCard } from "./Sales.jsx";
 import { roadOn } from "../../runtime/space/age/roads.js";
@@ -35,14 +36,15 @@ export function OverviewCard({ world, player, when, said, at, go, onTree, onOthe
   const back = happened(world, "", date).filter((row) => row.what !== "back").concat(ageOf(world).told.filter((row) => row.says && row.on <= date).map((row) => ({ ...row, date: row.on }))).reverse().sort((a, b) => (a.date < b.date ? 1 : a.date > b.date ? -1 : 0)), [all, setAll] = useState(false), asks = asksOf(world);
   return <>
     <WhereYouAre world={world} when={when} said={said} />
+    <EarthStopped world={world} date={date} />
     <Choices {...{ world, player, when, said, onFactions }} onWorld={(place) => go({ place })} />
     {asks.length > 0 && <article className="oh-lands-first"><small>{asks.length === 1 ? "A country asks you for something" : `${asks.length} countries ask you for something`}</small>{asks.map((one) => <button type="button" className="oh-win-row" key={one.id} onClick={() => onOthers(one.country)}><span>{askSaid(one)}</span><em>Answer</em></button>)}</article>}
     <NextUp {...{ world, player, when, go, onTree }} />
     {!nothing && <article>
       <small>What you have</small>
       {many > 0 && <button type="button" className="oh-win-row" onClick={() => go({ place: "orbit" })}><span>{many === 1 ? "1 satellite" : `${many} satellites`}</span><em>{Object.entries(sats).filter(([, n]) => n).map(([job, n]) => `${n} ${JOBS[job].label.toLowerCase()}`).join(", ")}</em></button>}
-      {[...colonies].sort((a, b) => b.people - a.people).map((one) => <button type="button" className="oh-win-row" key={one.id} onClick={() => go({ colony: one.id })}><span data-no-translate="">{one.name}</span><em>{leftWith(world, one.id) ? "Rules itself, " : ""}{peopleSaid(one.people)}, on {placeSaid(one.place)}</em></button>)}
-      {bases.map((base) => { const now = baseOn(base, date); return <button type="button" className="oh-win-row" key={base.id} onClick={() => go({ place: base.place })}><span data-no-translate="">{base.name}</span><em>{now.people === 1 ? "1 person" : `${now.people} people`}, {base.place === "orbit" ? "in orbit" : `on ${placeSaid(base.place)}`}</em></button>; })}
+      {[...colonies].sort((a, b) => b.people - a.people).map((one) => <button type="button" className="oh-win-row" key={one.id} onClick={() => go({ colony: one.id })}><span data-no-translate="">{one.name}</span><em>{leftWith(world, one.id) ? "Rules itself, " : ""}{peopleSaid(one.people)}, on {groundName(one.place)}</em></button>)}
+      {bases.map((base) => { const now = baseOn(base, date); return <button type="button" className="oh-win-row" key={base.id} onClick={() => go({ place: base.place })}><span data-no-translate="">{base.name}</span><em>{now.people === 1 ? "1 person" : `${now.people} people`}, {base.place === "orbit" ? "in orbit" : `on ${groundName(base.place)}`}</em></button>; })}
       {there.map((one) => <button type="button" className="oh-win-row" key={one.id} onClick={() => go({ place: one.to, pick: one.id })}><span data-no-translate="">{one.name}</span><em>At {placeSaid(one.to)}</em></button>)}
       <FleetsRow world={world} go={go} />
       {galaxySum(world).begun > 0 && <button type="button" className="oh-win-row" onClick={() => go({ level: 4 })}><span>The galaxy</span><em>{`${galaxySum(world).begun} of ${REGION_COUNT} regions`}</em></button>}

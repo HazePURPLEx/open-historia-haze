@@ -22,8 +22,9 @@ import { lineBody, taggedLine, wordLine } from "./recordLine.js";
 import { tidyDiary } from "./tidyLife.js";
 import { normalizeBusinessRecap } from "./recapShape.js";
 import { addGameDays, compareGameDates, diffGameDays, isGameDate, normalizeGameDate } from "./gameDates.js";
-import { arrangementPeople, normalizeHousehold, occasionsOf, parseLooseDate, scheduleOf } from "./household.js";
+import { arrangementPeople, normalizeHousehold, occasionsOf, scheduleOf } from "./household.js";
 import { personStatRow, personStatValue, withPersonStat } from "./person.js";
+import { saidDay } from "./saidDay.js";
 import { withTechOnStat } from "./techAtWork.js";
 import { barValue, counted as countedBar, hasYourStats, isYourBar } from "./yourStats.js";
 import { thereOn } from "./upThere.js";
@@ -482,18 +483,16 @@ const findEntry = (entries, kind, what) => {
   });
   return hits.length === 1 ? hits[0][1] : -1;
 };
-// A day as written: "2016-01-14", "January 14, 2016", "14 Jan" (the next one from `ref`). "" where there is none.
-const looseDay = (value, ref) => dateOf(value) || parseLooseDate(value, ref);
 // An away line's days: its date (or from, day, dates, when), a range in it split ("2016-01-14 to 2016-01-16", "January
 // 14 - January 16"), and its until. Only a strict "date:" was read, and the rest put him away today (review, 2026-12-10).
 const awaySpan = (fields, ref) => {
   const said = oneLine(fields.date || fields.from || fields.every, 80);
   const range = said.match(/^(.+?)\s+(?:to|until|till|through|thru|[-–—])\s+(.+)$/i);
-  const start = looseDay(range ? range[1] : said, ref);
+  const start = saidDay(range ? range[1] : said, ref);
   const lastSaid = oneLine(fields.until, 80) || (range ? range[2] : "");
   // "January 14 to 16, 2016": the last day alone takes the first's month and year.
   const dayOnly = lastSaid.match(/^(\d{1,2})(?:st|nd|rd|th)?(?:,?\s*\d{3,6})?$/);
-  const last = looseDay(lastSaid, start || ref) || (start && dayOnly ? looseDay(`${start.slice(0, -2)}${dayOnly[1].padStart(2, "0")}`, ref) : "");
+  const last = saidDay(lastSaid, start || ref) || (start && dayOnly ? saidDay(`${start.slice(0, -2)}${dayOnly[1].padStart(2, "0")}`, ref) : "");
   return { date: start, until: last };
 };
 export const readScheduleLines = (reply, { bare = false } = {}) => {
@@ -533,10 +532,10 @@ export const readScheduleLines = (reply, { bare = false } = {}) => {
 };
 export const withoutScheduleLines = (reply) => String(reply ?? "").replace(/\r/g, "").split("\n").filter((line) => !TAGGED.test(line)).join("\n").replace(/\n{3,}/g, "\n\n").trim();
 
-// The schedule with `ops` made. { schedule, notes }.
+// The schedule with `ops` made. { schedule, notes, warnings: what could not be kept, for him to read }.
 export const applyScheduleOps = (schedule, ops, { date = "", source = "you" } = {}) => {
   let s = normalizeSchedule(schedule);
-  const notes = [];
+  const notes = [], warnings = [];
   for (const { kind, op, fields } of list(ops)) {
     if (kind === "home") {
       const home = oneLine(fields.where || fields.what, 120);
@@ -560,9 +559,9 @@ export const applyScheduleOps = (schedule, ops, { date = "", source = "you" } = 
       continue;
     }
     if (kind === "plan") {
-      const day = looseDay(fields.date, date);
+      const day = saidDay(fields.date, date);
       const what = oneLine(fields.what, 120);
-      if (!day || !what) continue;
+      if (!what) continue;
       const part = partOfTime(timeOf(fields.part)) || oneLine(fields.part, 20).toLowerCase();
       // The plan a line names: its day and its words (exactly, else the one plan of the day whose words hold the
       // line's or the other way about), and its part where two of the day share words.
@@ -570,22 +569,32 @@ export const applyScheduleOps = (schedule, ops, { date = "", source = "you" } = 
       const words = entryWords(what);
       const hits = ofDay.filter((plan) => same(plan.what, what)).length ? ofDay.filter((plan) => same(plan.what, what))
         : ofDay.filter((plan) => { const own = entryWords(plan.what); return own.length && words.length && (words.every((w) => own.includes(w)) || own.every((w) => words.includes(w))); });
-      const found = hits.length === 1 ? hits[0] : hits.find((plan) => plan.part === part) || null;
+      const here = hits.length === 1 ? hits[0] : hits.find((plan) => plan.part === part) || null;
+      // Moved ("plan update | date: 2016-01-16 | what: Dinner", which stood on the 15th), played on another day than it was for, or called off with
+      // no day said: the one plan of his still to come that it can mean. (It was looked for on the day the line gave alone, and left where it was.)
+      const other = !here && op !== "add" && source !== "time skip" ? s.plans.filter((plan) => plan.date !== day && plan.status === "planned" && !(dateOf(date) && diffGameDays(plan.date, date) > 0)) : [];
+      const meant = other.filter((plan) => same(plan.what, what)).length ? other.filter((plan) => same(plan.what, what))
+        : other.filter((plan) => { const own = entryWords(plan.what); return own.length && words.length && (words.every((w) => own.includes(w)) || own.every((w) => words.includes(w))); });
+      const moved = meant.length === 1 && (day || !fields.date) ? meant[0] : null;
+      const found = here || moved;
       if (op === "remove" || op === "cancel" || op === "end") {
         if (found) { s = { ...s, plans: s.plans.filter((plan) => plan.id !== found.id) }; notes.push(`plan cancelled: ${found.what} (${found.date})`); }
         continue;
       }
       if (found) {
         const status = PLAN_STATUSES.includes(oneLine(fields.status, 20).toLowerCase()) ? oneLine(fields.status, 20).toLowerCase() : fields.outcome ? "done" : found.status;
-        const next = normalizePlan({ ...found, ...Object.fromEntries(Object.entries({ where: fields.where, with: fields.with, outcome: fields.outcome, outfit: fields.outfit, part: fields.part, ...(fields.part ? { time: timeOf(fields.part) || (part === found.part ? found.time : "") } : {}) }).filter(([, value]) => value)), ...(fields.part && part !== found.part && !timeOf(fields.part) ? { time: "" } : {}), status });
+        const next = normalizePlan({ ...found, ...(moved && day ? { id: "", date: day } : {}), ...Object.fromEntries(Object.entries({ where: fields.where, with: fields.with, outcome: fields.outcome, outfit: fields.outfit, part: fields.part, ...(fields.part ? { time: timeOf(fields.part) || (part === found.part ? found.time : "") } : {}) }).filter(([, value]) => value)), ...(fields.part && part !== found.part && !timeOf(fields.part) ? { time: "" } : {}), status });
         if (next && JSON.stringify(next) !== JSON.stringify(found)) {
           s = { ...s, plans: s.plans.map((plan) => (plan.id === found.id ? next : plan)) };
-          notes.push(status !== "planned" ? `${found.what} (${found.date}): ${status}${next.outcome ? `, ${next.outcome}` : ""}` : `plan updated: ${found.what} (${found.date})`);
+          notes.push(status !== "planned" ? `${found.what} (${found.date}): ${status}${next.outcome ? `, ${next.outcome}` : ""}` : moved && day ? `plan moved: ${found.what} (${found.date} to ${next.date})` : `plan updated: ${found.what} (${found.date})`);
         }
         continue;
       }
       // Only an add makes a plan: a skip's answer for a plan that is not there makes none.
-      if (op !== "add" || source === "time skip") continue;
+      if (source === "time skip") continue;
+      if (op === "add" && !day) warnings.push(`${what}: ${fields.date ? `"${oneLine(fields.date, 40)}" is not a day the planner can read` : "no day was given"}, so it is not in your plans`);
+      if (op !== "add" && !day && fields.date) warnings.push(`${what}: "${oneLine(fields.date, 40)}" is not a day the planner can read, so nothing was moved`);
+      if (op !== "add" || !day) continue;
       const made = normalizePlan({ date: day, part, time: timeOf(fields.part), what, kind: fields.kind, where: fields.where, with: fields.with, outfit: fields.outfit, source });
       if (made && s.plans.length < SCHEDULE_MOST.plans) {
         s = normalizeSchedule({ ...s, plans: [...s.plans.filter((plan) => plan.id !== made.id), made] });
@@ -612,7 +621,7 @@ export const applyScheduleOps = (schedule, ops, { date = "", source = "you" } = 
       if (made) { s = { ...s, entries: [...s.entries, made] }; notes.push(`${kind} added: ${what}${made.every ? ` (${made.every})` : ""}`); }
     }
   }
-  return { schedule: normalizeSchedule(s), notes };
+  return { schedule: normalizeSchedule(s), notes, warnings };
 };
 // A reply's [SCHEDULE] lines made, and taken out of what is shown: { world, changed, notes, reply }.
 export const fileScheduleReply = (world, reply, { date = "", source = "Advisor" } = {}) => {
@@ -621,7 +630,7 @@ export const fileScheduleReply = (world, reply, { date = "", source = "Advisor" 
   if (!ops.length) return { world, changed: false, notes: [], reply: shown };
   const done = applyScheduleOps(world?.schedule, ops, { date, source });
   const changed = JSON.stringify(done.schedule) !== JSON.stringify(normalizeSchedule(world?.schedule));
-  return { world: changed ? { ...world, schedule: done.schedule } : world, changed, notes: done.notes, reply: shown };
+  return { world: changed ? { ...world, schedule: done.schedule } : world, changed, notes: done.notes, warnings: done.warnings, reply: shown };
 };
 
 // --- A time skip ---------------------------------------------------------------------------------
@@ -701,7 +710,7 @@ export const settleSchedule = (world, from, to, { events = [], leader = "", line
   // A plan's answer only for a day the period reached: an auto skip is shown the plans of the month ahead and may stop
   // after a week (review, 2026-12-13), and a later plan answered then would be done before its day.
   const ops = readScheduleLines(list(lines).map(String).join("\n"), { bare: true })
-    .filter((op) => op.kind !== "plan" || !isGameDate(to) || !(diffGameDays(to, looseDay(op.fields.date, from) || to) > 0));
+    .filter((op) => op.kind !== "plan" || !isGameDate(to) || !(diffGameDays(to, saidDay(op.fields.date, from) || to) > 0));
   const filed = applyScheduleOps(world?.schedule, ops, { date: to, source: "time skip" });
   let next = filed.notes.length ? { ...world, schedule: filed.schedule } : world;
   if (!keepsSchedule(next) && !normalizeSchedule(next.schedule).there) {

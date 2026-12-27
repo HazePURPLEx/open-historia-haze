@@ -1,18 +1,21 @@
 // Plays the space age in code from the first day of Fate: Rise to Power, with the game's own functions and no AI, and shows its money year by year. Not
 // part of the game: a tool for whoever changes a price or an income up there (docs/integration/space-age/numbers.md).
 //
-//   node scripts/space-age/play-money.mjs [--who=steady,all,little] [--years=30] [--json=file] [--keep=folder] [--with=people,works,port,best,north] [--shake=5]
+//   node scripts/space-age/play-money.mjs [--who=steady,all,little] [--years=30] [--finds] [--json=file] [--keep=folder] [--with=people,works,port,best,north] [--shake=5]
 //
 // --with is what the Earth gives him, to see what each is worth against the same game without it: `people` and `works`, the United Kingdom backs him with its
 // people or its factories from the first day; `port`, a port there as soon as he has Freighters; `best` and `north`, his launch site near the equator or where
 // it saves nothing. With any of them (`none` for none) he leads the United Kingdom, so that all of them begin alike.
 // --shake begins him with so many in a hundred more or less: he buys a thing or just misses it, so one game against another says little, and ten of each do.
-// --keep writes the game down there every 25 years (<who>-<years>.json), for whoever measures a long one, and says how big it is and how long a year took.
+// --finds says when each level of the research came instead of the money. --keep writes the game down there every 25 years (<who>-<years>.json), for whoever measures a long one, and says how big it is and how long a year took.
 //
 // Three kinds of player. Each month (each quarter after six years, each year after 25) he does what somebody like him would, and then the days go by:
 //   steady   £150m and good research, as in a game a year or so old; £5m a month from what he has on Earth. Puts about a third of what he has into space
 //   all      the same, with £20m a month, every line of research going, and nearly all of it into space, for as long as a thing pays for itself in ten years
 //   little   £3m and £1m a month. Satellites, one station, one base on the Moon, a few ships
+//   new      from the first day of the game: nothing, and £200,000 a month more each month till it is £5m. Every line on Earth busy too, never more than
+//            standard funding. No ring
+//   rich     £10bn and £1bn a month, the best laboratory there is, everything busy and all the money there is on it: as fast as it can go
 // The first two have the Vault's ring from the start of 2019 and go there by the first ship that takes them. They send an Ark to a near star with Warp
 // One and to Nova Prime with Warp Two, and with The Far Door they open doors: `doors` a month at most. When what they were after is found, every line of
 // research goes on till all 65 are.
@@ -24,7 +27,8 @@ import { addGameDays, diffGameDays } from "../../src/runtime/gameDates.js";
 import { normalizeStartForm, startFormLines, startFormValues, withPlayerName } from "../../src/runtime/startForm.js";
 import { normalizeSpace, satellitesOn } from "../../src/runtime/space/atWork.js";
 import { knows, monthOn, needsFor, priceOf, settleSpace, sitesFor, wayOf, WAYS_UP, withAdded, withBase, withSatellites, withSite, withSpaceBusiness } from "../../src/runtime/space/program.js";
-import { TREE } from "../../src/runtime/space/age/techs.js";
+import { LINES as GOODS } from "../../src/runtime/space/age/lines.js";
+import { EARTH_LINES, SPACE_LINES, techsOf, TREE } from "../../src/runtime/space/age/techs.js";
 import { barsOf, stageOfWorld } from "../../src/runtime/space/age/green.js";
 import { coloniesOf, stageOf, withCalling, withSettlers } from "../../src/runtime/space/age/colony.js";
 import { fleetsOf, priceOfShip, SHIP_KEYS, tradePlaces, withOrder, withShips } from "../../src/runtime/space/age/fleets.js";
@@ -52,6 +56,8 @@ const SHAKE = Number(asked("shake", "0")), shaken = (value) => value * (1 + SHAK
 const PLAYERS = {
   steady: { ring: "2019-01-01", doors: 1, has: 150e6, earns: 5e6, share: 0.35, back: 60, labs: true, goals: ["Reusable Rockets", "Life Support", "Orbital Dock", "Living off the Land", "Sun Power", "Domes", "Torch Engine", "Ark Ships", "First Green", "Asteroid Mines", "City Gardens", "Warp One", "Second Earths", "Star Gates", "The Far Door", "A Thousand Doors"] },
   all: { ring: "2019-01-01", doors: 3, has: 150e6, earns: 20e6, share: 0.85, back: 120, labs: true, all: true, goals: ["Reusable Rockets", "Orbital Dock", "Living off the Land", "Sun Power", "Torch Engine", "Domes", "Asteroid Mines", "Ark Ships", "First Green", "Antimatter Engine", "Warp One", "Thinking Star", "A Thousand Doors"] },
+  new: { has: 0, earns: 5e6, grows: 2e5, share: 0.35, back: 60, earth: true, busy: 5e7, most: "standard", goals: ["Reusable Rockets", "Life Support", "Orbital Dock", "Living off the Land", "Orbital Works", "Sun Power", "Domes", "Fusion Engine", "Asteroid Mines", "Torch Engine", "Ark Ships", "First Green", "City Gardens", "Antimatter Engine"] },
+  rich: { doors: 3, has: 1e10, earns: 1e9, share: 0.85, back: 120, labs: true, all: true, earth: true, goals: [] },
   little: { has: 3e6, earns: 1e6, share: 0.2, back: 36, small: true, goals: ["Reusable Rockets", "Life Support", "Orbital Dock", "Living off the Land"] },
 };
 // What counts as something new: not the month's news, a ship built, a sale or a load brought home.
@@ -88,8 +94,10 @@ const act = (start, who, date) => {
   // The tree: the next thing he is after, and as much for it as he can well pay.
   if (treeOf(world).goal === "") { const goal = who.goals.find((name) => !knows(world, name)); if (goal) does(withGoal(world, goal, when)); else if (!who.small && !treeOf(world).all) does(withAllLines(world, true, when)); }
   if (who.all && !treeOf(world).all) does(withAllLines(world, true, when));
+  if (who.busy && !treeOf(world).all && holds(world) > who.busy) does(withAllLines(world, true, when));
+  if (who.earth && !treeOf(world).earth) does(withAllLines(world, true, when, "earth"));
   const on = treeOf(world).going.filter((one) => !one.rests), costs = (funding) => on.reduce((sum, one) => sum + costOf(world, one.name, funding), 0), rest = incomeOf(world, date) + costs(treeOf(world).funding) + who.earns;
-  const funding = ["crash", "standard", "low"].find((one) => costs(one) <= Math.max(0, rest) * (who.all ? 0.8 : 0.5) + (holds(world) / 24) * who.share) || "paused";
+  const funding = ["crash", "standard", "low"].slice(who.most ? 1 : 0).find((one) => costs(one) <= Math.max(0, rest) * (who.all ? 0.8 : 0.5) + (holds(world) / 24) * who.share) || "paused";
   if (on.length && funding !== treeOf(world).funding) does(withFunding(world, funding));
 
   // Satellites and other people's launches.
@@ -162,12 +170,13 @@ const act = (start, who, date) => {
 
 // --- What came of it ----------------------------------------------------------------------------------------------------------------------------------
 const sourceOf = (row) => (row.key === "tree" ? "research" : ["internet", "weather", "business"].includes(row.key) ? "satellites" : row.fleet ? "ships" : row.colony ? "colonies" : row.base ? "bases" : row.key === "galaxy" ? "galaxy" : row.sale ? "power" : "countries");
-export const play = (who, years = YEARS, start = START) => {
-  let world = begun(who), at = start; const rows = [], happened = [], firsts = {}, first = (key, on) => { if (on && !firsts[key]) firsts[key] = on; };
+export const play = (one, years = YEARS, start = START) => {
+  let world = begun(one), at = start, who = one, months = 0; const rows = [], happened = [], firsts = {}, first = (key, on) => { if (on && !firsts[key]) firsts[key] = on; };
   for (let year = 0; year < years; year += 1) {
     const money = {}, had = holds(world), steps = year < 6 ? 12 : year < 25 ? 4 : 1; let took = 0; const began = Date.now();
     for (let n = 0; n < steps; n += 1) {
       const next = n === steps - 1 ? `${Number(at.slice(0, 4)) + (at.slice(5, 7) === "01" && n ? 0 : 1)}-01-01` : addGameDays(at, Math.round(365 / steps));
+      if (one.grows) who = { ...one, earns: Math.min(one.earns, one.grows * (months + 1)) }; months += 12 / steps;
       const before = holds(world); world = act(world, who, at); took += before - holds(world);
       const done = settleSpace(world, ME, at, next); happened.push(...done.ofAge.filter((one) => NEW.has(one.what))); world = withMoneyIn(done.world, ME, { amount: shaken(who.earns) * (12 / steps), text: "From what he has on Earth", date: next }).world; at = next;
       const homes = coloniesOf(world, at).filter((one) => starOf(one.place)), sum = galaxySum(world);
@@ -176,7 +185,7 @@ export const play = (who, years = YEARS, start = START) => {
       for (const row of monthOn(world, at)) { const key = `${sourceOf(row)} ${row.amount > 0 ? "in" : "out"}`; money[key] = (money[key] || 0) + row.amount * (12 / steps); }
     }
     const colonies = coloniesOf(world, at), ships = Object.fromEntries(SHIP_KEYS.map((key) => [key, fleetsOf(world).reduce((sum, one) => sum + (one.ships[key] || 0), 0)]).filter(([, many]) => many)), done = programmesOn(world, at);
-    if (KEEP && (year + 1) % 25 === 0) { const kb = (one) => Math.round(JSON.stringify(one).length / 1024); fs.writeFileSync(`${KEEP}/${Object.keys(PLAYERS).find((key) => PLAYERS[key] === who)}-${year + 1}.json`, JSON.stringify(world)); console.error(`${at}: ${foundBy(world, at).size} found, ${galaxySum(world).begun} regions, ${galaxySum(world).full} full, space ${kb(world.hisSpace)} KB of ${kb(world)}, the year in ${Date.now() - began} ms`); }
+    if (KEEP && (year + 1) % 25 === 0) { const kb = (one) => Math.round(JSON.stringify(one).length / 1024); fs.writeFileSync(`${KEEP}/${Object.keys(PLAYERS).find((key) => PLAYERS[key] === one)}-${year + 1}.json`, JSON.stringify(world)); console.error(`${at}: ${foundBy(world, at).size} found, ${galaxySum(world).begun} regions, ${galaxySum(world).full} full, space ${kb(world.hisSpace)} KB of ${kb(world)}, the year in ${Date.now() - began} ms`); }
     const space = Object.values(money).reduce((sum, one) => sum + one, 0);
     rows.push({ year: Number(at.slice(0, 4)) - 1, found: foundBy(world, at).size, engine: ["Warp One", "Torch Engine", "Fusion Engine", "Nuclear Engine"].find((name) => knows(world, name, at)) || "", funding: treeOf(world).funding, pace: paceOfLine(world, ME, "Engines", at), sats: satellitesOn(world, at).internet, ships, bases: normalizeSpace(world.hisSpace).bases.length, colonies: colonies.length, people: colonies.reduce((sum, one) => sum + one.people, 0), green: colonies.length ? stageOfWorld(barsOf(world, "mars", at)).name : "", mars: barsOf(world, "mars", at).map(Math.round), regions: [galaxySum(world).begun, galaxySum(world).full], stations: ageOf(world).sells.filter((one) => one.what === "power").reduce((sum, one) => sum + one.many, 0), money, space, spent: took, has: holds(world), grew: holds(world) - had, others: PROGRAMME_STEPS.map((_, step) => done.filter((one) => one.step === step).length) });
   }
@@ -189,9 +198,18 @@ export const table = (rows) => [`| Year | Found | Engine | Ships | Colonies, peo
   ...rows.map((row) => `| ${row.year} | ${row.found} | ${row.engine.replace(" Engine", "") || "Rockets"} | ${Object.entries(row.ships).map(([key, many]) => `${many} ${key[0].toUpperCase()}`).join(" ") || "-"} | ${row.colonies ? `${row.colonies}, ${people(row.people)}` : row.bases ? `${row.bases} base${row.bases > 1 ? "s" : ""}` : "-"} | ${row.green || "-"} | ${row.regions[0] ? row.regions.join(", ") : "-"} | ${row.stations || "-"} | ${SOURCES.map((one) => { const net = (row.money[`${one} in`] || 0) + (row.money[`${one} out`] || 0); return net ? pounds(net) : "-"; }).join(" | ")} | ${pounds(row.space)} | ${pounds(row.spent)} | ${pounds(row.has)} |`)].join("\n");
 // The longest he waits with nothing new.
 export const waits = (happened, from, to) => { const days = [from, ...new Set(happened.map((one) => one.on)), to].sort(); return days.slice(1).map((day, n) => ({ from: days[n], days: diffGameDays(days[n], day) })).sort((a, b) => b.days - a.days).slice(0, 4); };
+// When each was found, by its level: on Earth, in space, and what opens each stage of the four lines; and the longest without one.
+const YEAR = (on) => (on ? on.slice(0, 7) : "-"), foundTable = (happened) => {
+  const on = Object.fromEntries(happened.filter((one) => one.what === "found").map((one) => [one.id, one.on])), days = Object.values(on).sort();
+  const levels = (lines) => { const has = lines.flatMap((line) => techsOf(line)), top = Math.max(...has.map((one) => one.level)); return Array.from({ length: top }, (_, n) => { const at = has.filter((one) => one.level === n + 1), got = at.map((one) => on[one.name]).filter(Boolean).sort(); return `| ${n + 1} | ${got.length} of ${at.length} | ${YEAR(got[0])} | ${got.length === at.length ? YEAR(got.at(-1)) : "-"} |`; }); };
+  const head = ["| Level | Found | The first | The last |", "|---|---|---|---|"];
+  return [`${days.length} finds, ${happened.filter((one) => one.what === "found" && techNamed(one.id) && !techNamed(one.id).step).length} of ${TREE.length} with a name`, "", "On Earth", "", ...head, ...levels(EARTH_LINES), "", "In space", "", ...head, ...levels(SPACE_LINES), "", "The four lines", "", "| Line | Second | Third | Fourth |", "|---|---|---|---|", ...GOODS.map((line) => `| ${line.name} | ${line.opens.slice(1).map((find) => `${find}: ${YEAR(on[find])}`).join(" | ")} |`), "",
+    "Finds a year: " + Array.from({ length: YEARS }, (_, n) => days.filter((day) => day.startsWith(String(2016 + n))).length).join(", "), "Longest without a find: " + waits(happened.filter((one) => one.what === "found"), START, `${2016 + YEARS}-01-01`).map((one) => `${one.days} days from ${one.from}`).join("; ")].join("\n");
+};
 const all = {};
 for (const name of WHO) {
   const from = Date.now(), { rows, firsts, happened, at } = play(PLAYERS[name]); all[name] = { rows, firsts, waits: waits(happened, START, at), happened };
+  if (process.argv.includes("--finds")) { console.log(`\n### ${name}\n\n${foundTable(happened)}`); continue; }
   console.log(`\n### ${name} (${((Date.now() - from) / 1000).toFixed(0)} s to play)\n\n${table(rows)}\n\n${Object.entries(firsts).sort((a, b) => (a[1] < b[1] ? -1 : 1)).map(([what, on]) => `${what}: ${on}`).join("; ")}\n\nThe longest with nothing new: ${all[name].waits.map((one) => `${one.days} days from ${one.from}`).join("; ")}\n\nOthers by step at the end: ${PROGRAMME_STEPS.map((step, n) => `${step}: ${rows.at(-1).others[n]}`).join("; ")}`);
 }
 if (asked("json", "")) fs.writeFileSync(asked("json", ""), JSON.stringify(all, null, 1));
