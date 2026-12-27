@@ -22,8 +22,8 @@ test("no secret rules: everything the code tells the AI is on the list, and the 
 test("only the four that are always on are fixed", () => {
   const fixed = catalog.rules.filter((rule) => rule[RULE.fixed]).map((rule) => rule[RULE.text]);
   assert.deepEqual([...FIXED].filter((text) => !fixed.includes(text)), [], "each is still said by the code");
-  assert.equal(ADULTS_ONLY.split("\n").length, 5);
-  const world = { builtInRules: withRule({}, find("1. Adults only")[RULE.id], "") };
+  assert.equal(ADULTS_ONLY.split("\n").length, 6);
+  const world = { builtInRules: withRule({}, find("1. Only adults, 18 or over.")[RULE.id], "") };
   assert.deepEqual(ruleChanges(world, catalog.rules), []);
   const small = ruleChanges({ builtInRules: withRule({}, "a", "") }, [["a", 0, "No family."], ["f", 0, "2. No family.", 1]]);
   assert.equal(withRuleChanges("2. No family.\nNo family.\nEnd.", small), "2. No family.\nEnd.");

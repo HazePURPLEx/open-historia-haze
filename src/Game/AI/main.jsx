@@ -3194,11 +3194,11 @@ export async function callAI(systemPrompt, history, opts = {}) {
     } catch {
         // Without the save the call goes out as it was built.
     }
-    const directive = languageMode === "none" ? ""
+    const directive = withRuleChanges(languageMode === "none" ? ""
         : languageMode === "chat" ? chatLanguageDirective()
-        : languageDirective();
+        : languageDirective(), ruleChangesHere);
     if (directive) {
-        systemPrompt = `${systemPrompt}\n\n${withRuleChanges(directive, ruleChangesHere)}`;
+        systemPrompt = `${systemPrompt}\n\n${directive}`;
     }
     // A shared round another player's device pays for (multiplayer/host/
     // settings.js payment "cycle"): each request of the round's skip goes, as
