@@ -20,9 +20,10 @@ import { reachOf, workDone } from "./workDone.js";
 import { readingOf, standsAt, withReading, WORKS, workPrice, worksAt, worksFor, worksOf, withWork, yearOfSpace } from "./works.js";
 
 const DAY = "2060-01-01", HIM = "Zed Smith", HOME = regionOfStar("sun"), YEAR = 365;
-const [ONE, TWO] = [...REGIONS].sort((a, b) => a.fromSun - b.fromSun).map(({ n }) => n).filter((n) => n !== HOME), begun = (n, at = 0) => [n, { begun: "2040-01-01", at }];
+const [ONE, TWO, ...OTHERS] = [...REGIONS].sort((a, b) => a.fromSun - b.fromSun).map(({ n }) => n).filter((n) => n !== HOME), begun = (n, at = 0) => [n, { begun: "2040-01-01", at }];
+const SIX = [HOME, ONE, TWO, ...OTHERS.slice(0, 3)].map((n) => begun(n));
 const HOUSE = { id: "colony-1", name: "Home", place: "moon", site: "", spot: { lng: 0, lat: 0 }, since: "2030-01-01", base: "", run: "", calling: "", own: true, people: 900, plots: ["homes", "farm", "power"].map((what, at) => ({ at, what, since: "2029-01-01", on: "2029-06-01" })), next: [] };
-const world = ({ money = 1e13, regions = [begun(HOME), begun(ONE), begun(TWO)], more = {} } = {}) => ({
+const world = ({ money = 1e13, regions = SIX, more = {} } = {}) => ({
   person: { home: "United Kingdom", stats: [{ key: "fortune", label: "Fortune", kind: "currency", decimals: 2, minimum: 0 }], values: { fortune: money } }, character: { settings: { fortuneStat: "fortune" } },
   science: { discoveries: ["Rocketry", "Reusable Rockets", "Life Support", "Nuclear Engine", "Fusion Engine"].map((name) => ({ name, date: "2020-01-01" })) },
   hisSpace: { on: DAY, site: { name: "Unst", lng: 0, lat: 60, own: true }, bases: [], age: { on: DAY, colonies: [HOUSE], regions: Object.fromEntries(regions), galaxy: { grown: 9e6 }, tree: { found: ["Orbital Dock", "Cruisers", "Antimatter Engine", "Warp One", "First Wormhole", "The Far Door"].map((name) => ({ name, on: "2030-01-01" })) }, ...more } },
@@ -35,7 +36,7 @@ test("each kind says all it has to, and its step is one there is", () => {
   for (const one of WORKS) { assert.ok(DIALS.steps[one.step], one.key); for (const part of ["name", "says", "brings", "done"]) assert.ok(one[part], `${one.key}: ${part}`); assert.doesNotMatch(one.done, /\.$/); assert.ok(["region", "star", "centre"].includes(one.in)); }
 });
 
-test("the first opens with his third region, and is told of once", () => {
+test("the first opens with his sixth region, and is told of once", () => {
   assert.equal(worksOf(world({ regions: [begun(HOME), begun(ONE)] }))[0].status, "shut"); const now = run(world(), DAY, 3 * YEAR);
   assert.equal(told(now, "canwork").length, 1); assert.match(told(now, "canwork")[0].says, /The Lighthouse/); assert.equal(worksOf(now)[0].status, "open");
   assert.ok(withWork(world({ regions: [begun(HOME), begun(ONE)] }), "lighthouse", `r${ONE}`, { date: DAY }).problem);
@@ -60,7 +61,7 @@ test("with too little money it stands still, and goes on where it was once he ha
 
 test("no pirates where the Lighthouse shines, and those who were there are gone", () => {
   let now = run(world(), DAY, 2 * YEAR); const { region } = farPiratesOn(now, on(now)); now = run(start(now, "lighthouse", `r${region}`), on(now), 5 * YEAR); assert.ok(workDone(now, "lighthouse"));
-  assert.equal(reachOf(region).size, 7); now = run(now, on(now), 15 * YEAR); assert.ok(!reachOf(region).has(ageOf(now).farPirates?.region)); assert.ok([HOME, ONE, TWO].every((n) => reachOf(n).has(region)) ? !farPiratesOn(now, on(now)) : true);
+  assert.equal(reachOf(region).size, 7); now = run(now, on(now), 15 * YEAR); assert.ok(!reachOf(region).has(ageOf(now).farPirates?.region)); assert.ok(SIX.every(([n]) => reachOf(region).has(n)) ? !farPiratesOn(now, on(now)) : true);
 });
 
 test("a long skip and a day at a time come to the same, and the AI is told nothing", () => {
@@ -108,7 +109,7 @@ test("the Great Library finishes one thing each New Year's Day: what he chose, o
 
 test("the Mother Yard begins a colony every other year, at a star of his regions where he had none, and it can live", () => {
   const at = stood(world(), "yard", starIn(ONE)), now = same(at, 400), more = run(now, on(now), 5 * YEAR), made = ageOf(more).colonies.slice(1); assert.equal(told(now, "colony").length, 1);
-  assert.equal(made.length, 3); assert.equal(new Set(made.map(({ place }) => starOf(place))).size, 3); for (const one of made) { assert.ok([HOME, ONE, TWO].includes(regionOfStar(starOf(one.place)))); assert.ok(one.people >= DIALS.yard.people * 0.9, `${one.name} ${one.people}`); }
+  assert.equal(made.length, 3); assert.equal(new Set(made.map(({ place }) => starOf(place))).size, 3); for (const one of made) { assert.ok(SIX.map(([n]) => n).includes(regionOfStar(starOf(one.place)))); assert.ok(one.people >= DIALS.yard.people * 0.9, `${one.name} ${one.people}`); }
 });
 
 test("the Cradle fills its region on the day, and all the others half as fast again", () => {
