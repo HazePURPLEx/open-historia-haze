@@ -54,7 +54,7 @@ A thing you would have designed differently is not a bug. Neither are the 23 kno
 ## Open bugs
 
 **Still open on 27 December, evening; everything else below is mended or closed, whatever an old entry's first line says.**
-- **Outside space, nobody has them:** B-585 (an Action that sends more men than he has; the one that breaks a rule of his), B-586 (a question to him first), B-587 to B-589, B-590 (the age check: only ever stricter), B-591 to B-597 (B-590 is mended).
+- **Outside space, nobody has them:** B-585 (an Action that sends more men than he has; the one that breaks a rule of his), B-586 (a question to him first), B-587 to B-589, B-590 (the age check: only ever stricter), B-591 to B-598 (B-590 is mended; B-598 was seen once).
 - **His to say:** what else the AI needn't read (B-29, B-31; how far that has come: `docs/integration/ai-text/README.md`); whether his powers should help her stamina too (B-63).
 - **Looks, all small:** B-515, B-523 to B-525, B-527, B-529.
 - **Scenes:** B-413 (a short man with a tall woman), B-520 (the covers in bed, part of the picture), B-522 (a finish he types; the counts at the end can be put right by hand), B-557 (a night's ending, and the boathouse).
@@ -2542,3 +2542,8 @@ No reading of his words (house rule). Two ways that need none: where the answer 
 - **How:** an adult with a birth date and "Minor aristocracy, an old house in Kent" or "a minor celebrity" in her profile's life: her page says Child, and a scene is refused.
 - **Why:** `adultOnRecord` in `src/runtime/household.js` takes the word "minor" as an age. It is an old check, and a word match of the kind the owner rules out.
 - **State:** open, nobody has it, 27 Dec 21:15 (Claude F). Mending it makes the age check looser, so it needs the owner's yes. Until then: reword the profile.
+
+### B-598 · P2 · The Atlas showed the countries on black, without its ground (seen once)
+- **How:** once, after about an hour in one sitting with Space opened several times: leave the Atlas with its ground half loaded for The Net, and come back. "+", "Whole world" and Political and back didn't help; opening the game again did. About 13 more tries didn't bring it back. Test version `b8848df6d`, on a machine with no graphics card that can't reach the streets' server.
+- **Why:** not known. If you see it, look first whether the world map's canvas has lost its graphics: `src/Game/Map/mapInstrumentation.js` then writes "[OH PERF GPU] WebGL context lost" in the browser's console. It only notes it; nothing mends it.
+- **State:** open, nobody has it, 27 Dec 22:15 (Claude F). Found by "Test finished work with Alpha".
