@@ -31,8 +31,8 @@ import "./galaxy.css";
 const dateOf = (game) => String(game?.gameDate ?? ""), playerOf = (game) => String(game?.country ?? ""), roundOf = (game) => Number(game?.round) || 0;
 const short = (value) => (value < 10 ? String(Math.round(value * 10) / 10) : String(Math.round(value))), many = (value) => (value >= 1e9 ? `${short(value / 1e9)} billion` : value >= 1e6 ? `${short(value / 1e6)} million` : Math.round(value).toLocaleString("en-GB"));
 const lightYears = (value) => `${(Math.round(value / 100) * 100).toLocaleString("en-GB")} light years`, shareSaid = (share) => (share >= 1 ? "Full" : share < 0.01 ? "Just begun" : `${Math.min(99, Math.floor(share * 100))}% full`);
-// Closer than this a region's stars can be told apart.
-const STARS_FROM = 10500;
+// Closer than the second a region's stars have their names, faint at first, and from the first on they are as clear as they get.
+const NAMES_CLEAR = 10500, NAMES_FROM = 14500;
 // Where he left it, for as long as the page is open: he comes back from the Earth to the place he was looking at.
 let left = null;
 // His fleets out among the regions, or on their way there or back: { id, name, says, x, y }. (Those nearer are on the map of the near stars.)
@@ -53,29 +53,35 @@ const usePace = () => {
 };
 
 export default function Galaxy({ drawer = 0, events = false }) {
-  const canvas = useRef(null), marks = useRef(null), dots = useRef(null), ships = useRef(null), view = useRef(null), [open, setOpen] = useState(null), [over, setOver] = useState(null), [close, setClose] = useState(0), [none, setNone] = useState(false), [paceSaid, pace] = usePace();
+  const canvas = useRef(null), marks = useRef(null), dots = useRef(null), ships = useRef(null), view = useRef(null), [open, setOpen] = useState(null), [over, setOver] = useState(null), [{ close, before }, setClose] = useState({ close: 0, before: 0 }), [none, setNone] = useState(false), [paceSaid, pace] = usePace();
   const date = useRuntimeState("game", dateOf) || "", player = useRuntimeState("game", playerOf) || "", round = useRuntimeState("game", roundOf) || 0, live = useRuntimeState("world", (value) => value), unread = useUnseenEventIds().size > 0;
   // (What a turn has brought is on the map once he has read of it.)
   const [kept, setKept] = useState(live); useEffect(() => { if (!unread) setKept(live); }, [live, unread]);
   const world = unread ? kept : live, rows = regionsOf(world), sum = galaxySum(world), fleets = world && date ? fleetsOut(world, date) : [], his = new Map(rows.map((one) => [one.n, one]));
-  const near = useRef(null), placed = useRef({ stars: [], fleets: [] }), stars = useMemo(() => (close ? starsIn(close) : []), [close]), needs = mapNeeds(world, date), said = useSpaceSaid({ player, date, round }), when = useMemo(() => ({ date, round }), [date, round]);
+  const near = useRef(null), placed = useRef([]), needs = mapNeeds(world, date), said = useSpaceSaid({ player, date, round }), when = useMemo(() => ({ date, round }), [date, round]);
   const seen = world && close ? hisStars(world, date) : {};
   // (The near stars are one map, the Space screen's: from here it opens as he goes closer to the Sun than this one does.)
   useEffect(() => { near.current = () => { if (!needs) openSpace({ place: "stars" }); }; });
   const spots = JSON.stringify(fleets.map(({ x, y }) => [Math.round(x), Math.round(y)]));
-  useEffect(() => { placed.current = { stars, fleets: JSON.parse(spots).map(([x, y]) => ({ x, y })) }; view.current?.again(); }, [stars, spots]);
+  useEffect(() => { placed.current = JSON.parse(spots).map(([x, y]) => ({ x, y })); view.current?.again(); }, [close, spots]);
   useEffect(() => {
     const labels = [...marks.current.children], root = document.documentElement;
     // The names stay on their places as it moves: put there by hand, once a picture, and not by React.
     const look = ({ screenOf, x: midX, y: midY, far, width, height }) => {
       const put = (mark, spot) => { if (!mark || !spot) return; const { x, y, on } = screenOf(spot.x, spot.y), shown = on && x > -160 && y > -40 && x < width + 40 && y < height + 40; mark.style.visibility = shown ? "visible" : "hidden"; if (shown) mark.style.transform = `translate(${x.toFixed(1)}px, ${y.toFixed(1)}px)`; };
-      GREAT_PLACES.forEach((one, n) => put(labels[n], one)); [...(dots.current?.children || [])].forEach((mark, n) => put(mark, placed.current.stars[n]?.spot)); [...(ships.current?.children || [])].forEach((mark, n) => put(mark, placed.current.fleets[n]));
-      setClose(far < STARS_FROM ? regionAt(midX, midY)?.n || 0 : 0);
+      GREAT_PLACES.forEach((one, n) => put(labels[n], one)); [...(ships.current?.children || [])].forEach((mark, n) => put(mark, placed.current[n]));
+      const clear = Math.min(1, Math.max(0, (NAMES_FROM - far) / (NAMES_FROM - NAMES_CLEAR))), next = clear ? regionAt(midX, midY)?.n || 0 : 0;
+      for (const each of dots.current?.children || []) { const all = starsIn(Number(each.dataset.region)); [...each.children].forEach((mark, n) => put(mark, all[n]?.spot)); }
+      if (dots.current) { dots.current.style.opacity = clear.toFixed(3); dots.current.toggleAttribute("data-faint", clear < .4); }
+      // (Those of the region he leaves go out as the next one's come up.)
+      setClose((was) => (was.close === next ? was : { close: next, before: was.close }));
     };
     let own = null;
     try { own = createGalaxyView(canvas.current, { onLook: look, onHover: setOver, onPick: setOpen, onPace: pace, onSun: () => near.current?.(), still: reduceMotionEnabled }); } catch (error) { console.warn("[galaxy]", error); setNone(true); return undefined; }
+    // (The names lie over the map, and the wheel goes through them.)
+    const over = [dots.current, ships.current], wheel = (event) => own.wheel(event); over.forEach((one) => one.addEventListener("wheel", wheel, { passive: false }));
     view.current = own; root.classList.add("oh-flat-map"); if (left) own.goTo(left);
-    return () => { left = own.where(); own.dispose(); view.current = null; root.classList.remove("oh-flat-map"); };
+    return () => { over.forEach((one) => one.removeEventListener("wheel", wheel)); left = own.where(); own.dispose(); view.current = null; root.classList.remove("oh-flat-map"); };
   }, [pace]);
   useEffect(() => { view.current?.show(regionsOf(world)); }, [world]);
   useEffect(() => { view.current?.choose(open); }, [open]);
@@ -97,7 +103,7 @@ export default function Galaxy({ drawer = 0, events = false }) {
   return <div className="oh-flat oh-galaxy" data-card={open ? "" : undefined} data-events={events ? "" : undefined}>
     <canvas ref={canvas} tabIndex={0} onKeyDown={keys} aria-label="The galaxy, from above. Arrow keys move it, plus and minus zoom." />
     <div className="oh-galaxy-marks" ref={marks} aria-hidden="true">{GREAT_PLACES.map((one) => <span key={one.key} data-at={one.key} data-his={his.has(regionAt(one.x, one.y)?.n) ? "" : undefined}><i /><b>{one.name}</b><small>{one.says}</small></span>)}</div>
-    <div className="oh-galaxy-marks oh-galaxy-stars" ref={dots}>{stars.map((one) => <button type="button" key={one.key} data-look={one.look} data-his={seen[one.key]?.colonies.length ? "" : undefined} onClick={() => openSpace({ place: "stars", craft: one.key })}><i /><b>{one.name}</b></button>)}</div>
+    <div className="oh-galaxy-marks oh-galaxy-stars" ref={dots}>{[before, close].filter(Boolean).map((region) => <div key={region} data-region={region} data-going={region === before ? "" : undefined} onAnimationEnd={() => { if (region === before) setClose((was) => (was.before === region ? { ...was, before: 0 } : was)); }}>{starsIn(region).map((one) => <button type="button" key={one.key} data-look={one.look} data-his={seen[one.key]?.colonies.length ? "" : undefined} onClick={() => openSpace({ place: "stars", craft: one.key })}><i /><b>{one.name}</b></button>)}</div>)}</div>
     <div className="oh-galaxy-marks oh-galaxy-ships" ref={ships}>{fleets.map((one) => <button type="button" key={one.id} title={one.says} onClick={() => openSpace({ place: "fleets", craft: one.id })}><i /><b data-no-translate="">{one.name}</b></button>)}</div>
     <div className="oh-galaxy-top">
       <h1>The galaxy</h1>
