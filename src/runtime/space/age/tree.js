@@ -7,6 +7,7 @@
 //   what for   each under way costs what its level does, a year (techs.js COSTS); one choice of funding for all of them
 //
 // Nothing found is ever lost, and one put aside keeps what is done. Pure.
+import { fortuneOf } from "../../character.js";
 import { diffGameDays, addGameDays } from "../../gameDates.js";
 import { galaxyLearns } from "./galaxy.js";
 import { wondersSeen } from "./starMap.js";
@@ -135,10 +136,12 @@ export const withFound = (world, names, date) => {
 
 // --- A skip's days (settle.js) ------------------------------------------------------------------------------------------------------------------------
 const FAR_AHEAD = 40000;
+// Why nothing goes on, where that is for want of money: { since, day: what a day of it costs, has: what he holds }, or null.
+export const standsStill = (world, player) => { const { unpaid } = ageOf(world), tree = treeOf(world), month = active(tree).reduce((sum, one) => sum + costOf(world, one.name, tree.funding), 0); return unpaid && month ? { since: unpaid, day: (month * 12) / 365, has: Math.max(0, fortuneOf(world, player) || 0) } : null; };
 const active = (tree) => (tree.funding === "paused" ? [] : tree.going.filter((one) => !one.rests));
-// What each has done by a day, from what it had on the last day worked out.
-const moved = (world, player, from, day) => {
-  const tree = treeOf(world), days = Math.max(0, diffGameDays(from, day) || 0), on = new Set(active(tree).map((one) => one.name));
+// What each has done by a day, from what it had on the last day worked out: for the days that were paid for (settle.js).
+const moved = (world, player, from, day, paid = Math.max(0, diffGameDays(from, day) || 0)) => {
+  const tree = treeOf(world), days = paid, on = new Set(active(tree).map((one) => one.name));
   if (!on.size) return tree.going;
   const paces = pacesOn(world, player, from);
   return tree.going.map((one) => (on.has(one.name) ? { ...one, done: Math.min(100, Math.round(one.done * MILLION + days * Math.round(perDay(paces, techNamed(one.name), tree.funding) * MILLION)) / MILLION) } : one));
@@ -153,13 +156,13 @@ export const treePart = {
     const paces = pacesOn(now, player, from), days = rows.map((one) => addGameDays(from, daysTo(one.done, perDay(paces, techNamed(one.name), tree.funding)))), labs = labsOpening(world, from, addGameDays(from, FAR_AHEAD))[0];
     return [...days, ...(labs ? [labs] : [])].sort((a, b) => (diffGameDays(a, b) > 0 ? -1 : 1))[0];
   },
-  onDay: (world, day, { from, player }) => {
+  onDay: (world, day, { from, player, paid }) => {
     if (!treeOf(world).going.length) return { world, happened: [] };
-    const going = moved(world, player, from, day), done = going.filter((one) => one.done >= 100 && !one.rests).map((one) => one.name);
+    const going = moved(world, player, from, day, paid), done = going.filter((one) => one.done >= 100 && !one.rests).map((one) => one.name);
     const next = put(world, () => ({ going }));
     return done.length ? withFound(next, done, day) : { world: takeUp(next, day), happened: [] };
   },
-  month: (world) => { const tree = treeOf(world), rows = active(tree), amount = rows.reduce((sum, one) => sum + costOf(world, one.name, tree.funding), 0); return amount ? [{ key: "tree", name: "Space research", amount: -amount }] : []; },
+  month: (world) => { const tree = treeOf(world), rows = active(tree), amount = rows.reduce((sum, one) => sum + costOf(world, one.name, tree.funding), 0); return amount ? [{ key: "tree", name: "Space research", amount: -amount, waits: true }] : []; },
   moved: (was, now) => {
     const before = normalizeTree(was?.tree), after = normalizeTree(now?.tree), had = new Set(before.found.map((one) => one.name)), on = (tree) => new Map(tree.going.filter((one) => !one.rests).map((one) => [one.name, one])), then = on(before), rows = [];
     for (const one of after.found) if (!had.has(one.name)) rows.push(`Space research: ${one.name} found`);

@@ -38,7 +38,7 @@ The Eagle, once reached, is why it is a little quicker than the plan. A year in 
 - `Game/Space/stars/`: one far star by itself, and Nova Prime's star at the edge, only for whoever knows the way.
 
 ## What was chosen (first guesses: say if you want them otherwise)
-- **Money:** a full region brings £10bn a month, a quarter more with somebody in charge. All 480 full and the centre reached: £9.6tn a month, before tax.
+- **Money:** a full region is worth £10bn a month at its full price, a quarter more with somebody in charge, and the price falls as more is sold. All 480 full and the centre reached: about £5tn a year ([numbers.md](numbers.md)).
 - **The prizes:** the centre doubles what the galaxy brings; the Eagle fills every region a quarter faster; Carina and the Crab each make space research a quarter faster; Perseus sends on to one more region each time.
 - **A door** by The Far Door costs £20bn.
 - **A Thousand Doors** passes a region on after about three months, not the same day: at once, all 480 would have begun in days. Its line on the tree says so now.

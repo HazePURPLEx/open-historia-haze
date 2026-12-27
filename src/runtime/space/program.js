@@ -20,7 +20,7 @@ import { JOBS, PADS, PARTS, PLACE_KEYS, placeAt, PLACES, placeSaid, spaceTechNam
 import { knows } from "./age/knows.js";
 import { hasYourStats, lustGain, withReason } from "../yourStats.js";
 import { doorSays } from "../doorsSay.js";
-import { monthOfAge } from "./age/money.js";
+import { holdingNow, holdingOf, monthOfAge, walletOf } from "./age/money.js";
 import { partsOf } from "./age/parts.js";
 import { ageOf } from "./age/record.js";
 import { GOODS } from "./age/spots.js";
@@ -90,11 +90,11 @@ const nearMonthOn = (world, date) => {
 // How many launches a month others buy, more as the years go by.
 export const launchesOn = (space, date) => (space.business && by(date, space.business.since) ? Math.min(8, 1 + Math.floor(diffGameDays(space.business.since, date) / 182)) : 0);
 export const spaceAYear = (world, date = "") => { const rows = hasSpace(world) ? monthOn(world, date || normalizeSpace(world.hisSpace).on) : []; return { in: rows.reduce((sum, row) => sum + Math.max(0, row.amount) * 12, 0), out: rows.reduce((sum, row) => sum + Math.max(0, -row.amount) * 12, 0) }; };
-// Over some days, to the penny and however they are cut: each day's own pence. { in, out }.
-const over = (world, from, to) => {
-  const days = Math.max(0, diffGameDays(from, to) || 0), all = { in: 0, out: 0 };
-  for (let n = 1; n <= days; n += 1) for (const { amount } of nearMonthOn(world, addGameDays(from, n))) all[amount > 0 ? "in" : "out"] += Math.round((Math.abs(amount) / MONTH) * 100);
-  return { in: all.in / 100, out: all.out / 100 };
+// What it comes to on one day, in whole pence, and so the same however the days are cut: { in, out }.
+const nearDay = (world, date) => {
+  const all = { in: 0, out: 0 };
+  for (const { amount } of nearMonthOn(world, date)) all[amount > 0 ? "in" : "out"] += Math.round((Math.abs(amount) / MONTH) * 100);
+  return all;
 };
 
 // --- Where everything is ----------------------------------------------------------------------------------------------------------------------------
@@ -274,20 +274,24 @@ const worthOf = (row) => (row.find ? PLACES[row.place].hard * 1.5e6 : 0) + (row.
 
 // --- A skip's days ---------------------------------------------------------------------------------------------------------------------------------------------------
 const pennies = (value) => Math.round(value * 100) / 100;
-// { world, happened, ofAge, money: { in, out }, unpaid }: `ofAge` what happened of the space age. The same whether the days are gone through at once or a few at a time.
+// { world, happened, ofAge, money: { in, out }, unpaid }: `ofAge` what happened of the space age. The same whether the days are gone through at once or a few at a time,
+// for whoever has too little as well: it takes what he holds, down to nothing and never further, and `unpaid` is what there was nothing left for. Nothing of his stops for
+// it but research, which goes on for the days that are paid (age/settle.js).
 export const settleSpace = (world, player, from, to, { round = 0 } = {}) => {
   if (!hasSpace(world) || !isGameDate(from) || !isGameDate(to) || !(diffGameDays(from, to) > 0)) return { world, happened: [], ofAge: [], money: { in: 0, out: 0 }, unpaid: 0 };
-  // (The space age first: a base that became a colony in these days is the colony's from that day.)
-  const age = settleAge(famous(world, from, to), player, from, to), near = over(age.world, from, to), sums = { in: pennies(near.in + age.money.in), out: pennies(near.out + age.money.out) };
-  const rows = happened(world, from, to), finds = rows.reduce((sum, row) => sum + worthOf(row), 0), days = diffGameDays(from, to);
-  let next = age.world;
-  if (sums.in) next = withMoneyIn(next, player, { amount: sums.in, text: `Space, ${count(days)} days`, date: to, taxable: true }).world;
+  const rows = happened(world, from, to), finds = rows.reduce((sum, row) => sum + worthOf(row), 0), days = diffGameDays(from, to), start = famous(world, from, to), wallet = walletOf(start, player), held = wallet.has;
+  const found = rows.reduce((all, row) => { const worth = worthOf(row); return worth ? { ...all, [row.date]: (all[row.date] || 0) + worth * 100 } : all; }, {});
+  const age = settleAge(start, player, from, to, null, wallet, (now, day) => { const near = nearDay(now, day); return found[day] ? { ...near, in: near.in + found[day] } : near; });
+  // (In his ledger it is a line each for the whole of the skip: so his fortune is put back to what it was, and moved by those.)
+  let next = holdingNow(age.world, player, held);
+  const income = pennies(wallet.in / 100 - finds), out = pennies(wallet.out / 100);
+  if (income) next = withMoneyIn(next, player, { amount: income, text: `Space, ${count(days)} days`, date: to, taxable: true }).world;
   if (finds) next = withMoneyIn(next, player, { amount: finds, text: "What your ships found", date: to, taxable: true }).world;
-  const holds = fortuneOf(next, player), short = sums.out > 0 && Number.isFinite(holds) && holds !== null && holds < sums.out;
-  if (sums.out && !short) next = withMoneyOut(next, player, { amount: sums.out, text: `Keeping ${age.money.out ? "what you have" : "your people"} in space, ${count(days)} days`, date: to }).world;
+  if (wallet.spent) next = holdingNow(next, player, holdingOf(next, player) - wallet.spent);
+  if (out) next = withMoneyOut(next, player, { amount: out, text: `Keeping ${age.money.out ? "what you have" : "your people"} in space, ${count(days)} days`, date: to }).world;
   // What he had booked, and went up on its day: the last three, for the map to show.
   for (const row of rows.filter((one) => one.what === "launched").slice(-3)) { const space = normalizeSpace(next.hisSpace), one = [...space.craft, ...space.bases].find((each) => each.id === row.id); if (one?.from) next = goingUp(next, { id: one.id, from: one.from, date: one.left, round, player, name: one.name }); }
-  return { world: put(next, () => ({}), to), happened: rows, ofAge: age.happened, money: { in: Math.round((sums.in + finds) * 100) / 100, out: short ? 0 : sums.out }, unpaid: short ? sums.out : 0 };
+  return { world: put(next, () => ({}), to), happened: rows, ofAge: age.happened, money: { in: pennies(wallet.in / 100), out }, unpaid: pennies(wallet.short / 100) };
 };
 
 // --- In words -----------------------------------------------------------------------------------------------------------------------------------------------------------

@@ -112,7 +112,7 @@ test("its money is in the month's and the year's sums, and beside what he had th
 test("where he can't pay, nothing of his stops", () => {
   standInParts([ship]);
   const poor = settleSpace(world({ fleets: BUSY.fleets }, { money: 10 }), HIM, DAY, END);
-  assert.ok(poor.unpaid > 1000); assert.equal(fortuneOf(poor.world, HIM), 10); assert.equal(ageOf(poor.world).fleets[0].trips, 28);
+  assert.ok(poor.unpaid > 1000); assert.equal(fortuneOf(poor.world, HIM), 0); assert.equal(poor.money.out, 10); assert.equal(ageOf(poor.world).fleets[0].trips, 28);
 });
 
 test("money past £90 trillion is in whole pounds, and none of it goes astray", () => {

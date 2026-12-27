@@ -82,6 +82,8 @@ test("what he can't pay for is not lost: it waits, nothing is taken, and it is b
   assert.ok(no.problem && no.world === poor);
   const waits = withDistrict(poor, HIM, { colony: id, at: 6, what: "park", wait: true }, when); assert.equal(fortuneOf(waits.world, HIM), 1e3); assert.deepEqual(colonyBy(waits.world, id).next, [{ at: 6, what: "park" }]);
   assert.deepEqual(colonyBy(withoutNext(waits.world, id, 6, when).world, id).next, []);
+  // (The money of the days before is his on that day, however long the skip.)
+  assert.deepEqual(run(waits.world, DAY, "2031-06-01", 9999).world.hisSpace, run(waits.world, DAY, "2031-06-01", 30).world.hisSpace);
   const later = colonyBy(run(waits.world, DAY, "2031-06-01", 30).world, id); assert.equal(later.next.length, 0); const built = later.plots.find((one) => one.at === 6); assert.equal(built.what, "park"); assert.ok(built.since.endsWith("-01") && built.since > DAY);
 });
 
