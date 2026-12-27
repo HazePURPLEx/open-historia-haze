@@ -41,3 +41,12 @@ No new strings.
 - **Him on her lap:** his back hides her from the front. From the side they look at each other.
 - **For the clothes side:** the man's shorts are open underneath when he sits, and a white square stands up at the tongue of his trainers. Both are in the picture, third from the left.
 - The whole list of what is left: [README.md](README.md).
+
+## Afterwards: on the lap from Talk (Claude E, 27 December, 22:00)
+
+The second tester found that from Talk she lay over his shoulder with her head against his face. Two causes, both mended in `prepare` (`move/ready.js`), with a test (`move/onlap.test.js`, which fails on the code before for all four couples):
+
+- From Talk's second pose her hand stayed on his knee and bent her double. It comes off now.
+- With a tall man and a much shorter woman their eyes were 8 to 15 cm apart. She leans back like anybody else now, and he leans a little further to the side.
+
+Somebody broader than whoever holds them, such as him on her lap, sits as before. Still close: a slim couple of nearly the same height, about 13 to 16 cm between the eyes.
