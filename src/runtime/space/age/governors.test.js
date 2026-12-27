@@ -5,7 +5,7 @@ import { addGameDays, diffGameDays } from "../../gameDates.js";
 import { spaceTechNamed } from "../places.js";
 import { settleSpace } from "../program.js";
 import { choicesOf, withChoice } from "./choices.js";
-import { chooses, colonyBy } from "./colony.js";
+import { chooses, colonyBy, roomOf } from "./colony.js";
 import { GOVERNOR_DIALS } from "./dials.js";
 import { flowOf, routesOf } from "./economy.js";
 import { governorAt, holderOfPost, postOf, ruleAt } from "./governed.js";
@@ -65,6 +65,11 @@ test("once enough people live there they go on to another land: by themselves on
   assert.equal(coloniesOf(run(auto, "2042-01-01"), "2042-01-01").length, 2, "no more than he allows"); assert.equal(nextLand(auto, "mars", "2040-05-01"), null);
   const asked = run(start, "2040-03-01"), wish = choicesOf(asked).open.find(({ what }) => what === "spread"); assert.ok(wish); assert.equal(coloniesOf(asked, "2040-03-01").length, 1); const yes = ok(withChoice(asked, HIM, wish.id, "yes", { date: "2040-03-01" })); assert.equal(coloniesOf(yes, "2040-03-01").length, 2);
   assert.equal(coloniesOf(yes, "2040-03-01").reduce((sum, one) => sum + one.people, 0), coloniesOf(asked, "2040-03-01").reduce((sum, one) => sum + one.people, 0), "nobody is made of nothing");
+});
+test("round another star a colony that goes on to another land stays one, with more room and more made", () => {
+  const [near] = worldsRound("proxima-centauri"), finds = TREE.map(({ name }) => name).filter((name) => !["First Wormhole", "The Far Door"].includes(name)), start = ok(withRule(ok(withGovernor(world([colony(1, near.key, 9e4, "", "homes", "farm", "power")], { finds }), near.key, "robots", when)), near.key, { mode: "auto", more: 1 }, when)), done = run(start, "2041-06-01"), one = coloniesOf(done, "2041-06-01");
+  assert.equal(one.length, 1); assert.equal(one[0].lands.length, 1); const bare = withAge(done, ({ colonies }) => ({ colonies: colonies.map(({ lands: _lands, ...all }) => all) })); assert.equal(roomOf(done, one[0], "2041-06-01"), 2 * roomOf(bare, colonyBy(bare, "colony-1"), "2041-06-01"));
+  assert.ok(flowOf(done, one[0], "2041-06-01").people.made > flowOf(bare, colonyBy(bare, "colony-1"), "2041-06-01").people.made * 1.9); assert.equal(postOf(done, near.key).more, 0);
 });
 test("a star that runs short gets a route by itself, and none where he does it by hand", () => {
   const [near] = worldsRound("proxima-centauri"), finds = TREE.map(({ name }) => name).filter((name) => !["First Wormhole", "The Far Door"].includes(name)), farm = colony(2, "mars", 2e5, "", ...Array(12).fill("farm"), "power", "power", "homes"), dry = { ...colony(1, near.key, 3e5, "", "power", "homes", "homes"), since: "2039-06-01" };

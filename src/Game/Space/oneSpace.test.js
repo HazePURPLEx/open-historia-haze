@@ -43,5 +43,5 @@ test("in a game run as a country the map has a card to look at, and nothing on i
   const map = read("Game/Space/SpaceMap.jsx"), card = read("Game/Space/Looking.jsx");
   assert.match(map, /!person \? <Looking at=\{at\} world=\{world\} when=\{when\} go=\{go\} \/>\n\s*: <Here /);
   assert.match(map, /PAGES\.filter\(\(\[key\]\) => person \|\| TO_LOOK\.has\(key\)\)/); assert.match(map, /TO_LOOK = new Set\(\["", "countries"\]\)/);
-  assert.doesNotMatch(card, /\bsaid\b|mutateWorldState|fortuneOf|program\.js/); assert.match(card, /othersOn\(world, place\)/);
+  assert.doesNotMatch(card, /\bsaid\b|mutateWorldState|fortuneOf|program\.js/); assert.match(card, /othersOn\(world, place, when\.date\)/);
 });

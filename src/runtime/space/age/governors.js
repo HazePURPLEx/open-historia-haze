@@ -25,15 +25,16 @@ import { regionName } from "./galaxy.js";
 import { giftsOfPerson, governorAt, holderOfPost, MODES, GOALS, overIt, postOf, postsOf, rankOf, ruleAt, sectorPost, starPost, withPost, withPosts } from "./governed.js";
 import { BAR_TECHS, canGreen, worldTech } from "./green.js";
 import { knows } from "./knows.js";
-import { landAt, landSaid } from "./lands.js";
+import { landSaid } from "./lands.js";
 import { LINES } from "./lines.js";
 import { localsAt } from "./locals.js";
 import { canRun, personOf, whoCanRun } from "./people.js";
 import { ageOf, told, withAge } from "./record.js";
 import { roadOn } from "./roads.js";
-import { freeLands, homesOn } from "./settled.js";
+import { freeBest } from "./spread.js";
 import { coloniesOf } from "./standing.js";
 import { regionOfStar, starNamed, starOf, STARS, worldsRound } from "./stars.js";
+import { heldBack, leftWith } from "./theirs.js";
 import { choicesIn, pickOf } from "./waits.js";
 
 const month1 = (date) => `${date.slice(0, -2)}01`, nextMonth = (from) => month1(addGameDays(month1(from), 32));
@@ -43,9 +44,11 @@ const holdsOf = (world, player) => { const holds = fortuneOf(world, player); ret
 // --- The posts there are ------------------------------------------------------------------------------------------------------------------------------------------
 // Whether a colony stands under a post: on that world, round that star, in that region.
 const under = (key) => { const rank = rankOf(key); return ({ place }) => (rank === "world" ? place === key : rank === "star" ? starPost(starAt(place)) === key : sectorPost(regionOfStar(starAt(place))) === key); };
-const homesUnder = (world, key, date) => coloniesOf(world, date).filter(under(key));
+// (Those who have left him are nobody's to govern but their own: theirs.js.)
+const homesUnder = (world, key, date) => coloniesOf(world, date).filter((one) => under(key)(one) && !leftWith(world, one.id));
 /** Whether there is anything of his there to govern. */
-export const hasPost = (world, key, date) => (rankOf(key) === "sector" && Boolean(ageOf(world).regions[key.slice(1)])) || homesUnder(world, key, date).length > 0;
+export const hasPost = (world, key, date) => (rankOf(key) === "sector" && Boolean(ageOf(world).regions[key.slice(1)]) && !leftWith(world, key)) || homesUnder(world, key, date).length > 0;
+const nobodyThere = (world, key, date) => heldBack(world, key) || coloniesOf(world, date).filter(under(key)).map(({ id }) => heldBack(world, id)).find(Boolean) || "Nobody of yours lives there yet.";
 /** What a post is over, to read: "Mars", "the Sun's worlds", "the Orion Spur". */
 export const postName = (world, key) => { const rank = rankOf(key), star = key.slice(2); return rank === "world" ? placeSaid(key) : rank === "star" ? (star === "sun" ? "the Sun's worlds" : `the worlds of ${starNamed(star)?.name || "that star"}`) : regionName(world, key.slice(1)).replace(/^The /, "the "); };
 
@@ -65,7 +68,7 @@ const HELD = Object.freeze({ run: null, since: null, who: null, loyal: null });
 const seated = (id, who, date, loyal) => ({ ...HELD, run: id, since: date, ...(who ? { who } : {}), ...(id === "robots" ? {} : { loyal }) });
 /** Gives a post to somebody, or with "" to nobody. One who held another leaves it, and is the more loyal for being promoted. { world } or { world, problem }. */
 export const withGovernor = (world, key, id, when) => {
-  const { date } = when; if (!hasPost(world, key, date)) return { world, problem: "Nobody of yours lives there yet." };
+  const { date } = when; if (!hasPost(world, key, date)) return { world, problem: nobodyThere(world, key, date) };
   if (postOf(world, key).run === id || (!id && !postOf(world, key).run)) return { world };
   if (!id) return { world: withPost(world, key, () => HELD, date) };
   if (id !== "robots" && !whoCanGovern(world, key, date).some((one) => one.id === id)) return { world, problem: "They can't go." };
@@ -73,33 +76,43 @@ export const withGovernor = (world, key, id, when) => {
   const loyal = Math.min(100, (old?.loyal ?? 55 + pickOf(`loyal ${id}`, 20)) + (raised ? DIALS.raised : 0));
   return { world: withPosts(world, { ...(old ? { [old.key]: HELD } : {}), [key]: seated(id, who, date, loyal) }, date) };
 };
+/** Gives what is governed for him to one of those who grew up there, where there is one: what people who want a leader of their own ask (factions.js). */
+export const withOneOfTheirs = (world, key, date) => {
+  const now = key && (rankOf(key) === "world" ? governorAt(world, key) : holderOfPost(world, key)); if (!now || now.run.startsWith("local:")) return world;
+  const next = after(world, key, date, new Set(postsOf(world).map(({ run }) => run))); return next.who ? withPost(world, key, () => next, date) : world;
+};
 const RANKS = ["world", "star", "sector"];
 const number = (value) => { const n = Math.floor(Number(value)); return value !== null && value !== "" && Number.isFinite(n) && n >= 0 ? n : null; };
 /** How a post is run: any of { mode, goal, spend, more }. One given as null is as the post over it has it. { world } or { world, problem }. */
 export const withRule = (world, key, rule, when) => {
-  if (!hasPost(world, key, when.date)) return { world, problem: "Nobody of yours lives there yet." };
+  if (!hasPost(world, key, when.date)) return { world, problem: nobodyThere(world, key, when.date) };
   if ((rule.mode && !MODES.some((one) => one.key === rule.mode)) || (rule.goal && !GOALS.some((one) => one.key === rule.goal))) return { world, problem: "Choose one of these." };
   const change = {}; for (const part of ["mode", "goal"]) if (part in rule) change[part] = rule[part] ?? null; for (const part of ["spend", "more"]) if (part in rule) change[part] = number(rule[part]);
   return { world: withPost(world, key, () => change, when.date) };
 };
 
 // --- Another land of the same world ---------------------------------------------------------------------------------------------------------------------------------------
-// (Round another star the people of a world are counted as one: the galaxy map and the sums are the same for any number of lands there.)
+// (Round another star a world runs as one, with one set of bars: its colony goes on to the next land and stays one colony, standing.js wideOf.)
 // Where the next one would be, and what it would take: { land, from, go, cost }, or null while there is no cause for one.
 export const nextLand = (world, place, date) => {
-  const homes = coloniesOf(world, date).filter((one) => one.place === place), people = homes.reduce((sum, one) => sum + one.people, 0);
-  if (!homes.length || starOf(place) || people < homes.length ** 2 * DIALS.each || homes.some((one) => diffGameDays(one.since, date) < DIALS.apart)) return null;
-  const free = freeLands(world, place); if (!free.length) return null;
-  // (Beside one of theirs, and of a kind of ground they haven't got.)
-  const had = new Set(homesOn(world, place).map((one) => landAt(place, one.land)).filter(Boolean).map(({ good }) => good)), near = new Set(homesOn(world, place).flatMap((one) => (one.land && landAt(place, one.land)?.beside) || [])), worth = (land) => (near.has(land.id) ? 2 : 0) + (had.has(land.good) ? 0 : 1);
-  const land = free.reduce((best, one) => (worth(one) > worth(best) ? one : best)), from = homes.reduce((most, one) => (one.people > most.people ? one : most));
+  const homes = homesUnder(world, place, date), people = homes.reduce((sum, one) => sum + one.people, 0);
+  const had = homes.flatMap(({ lands }) => lands.map(({ id }) => id)), many = homes.length + had.length, last = homes.flatMap(({ since, lands }) => [since, ...lands.map(({ on }) => on)]);
+  if (!homes.length || people < many ** 2 * DIALS.each || last.some((on) => diffGameDays(on, date) < DIALS.apart)) return null;
+  const land = freeBest(world, place, date).find(({ id }) => !had.includes(id)); if (!land) return null;
+  const from = homes.reduce((most, one) => (one.people > most.people ? one : most));
   return { land, from, go: DIALS.go, cost: DIALS.price };
 };
 const spreadTo = (world, player, place, date) => {
   const one = nextLand(world, place, date), by = one && governorAt(world, place); if (!one) return { world, problem: "There is no room for another there now." };
+  const who = by?.ai ? "Your AI" : by?.name || "Your people";
+  if (starOf(place)) {
+    const paid = pay(world, player, one.cost, `${one.from.name}: on to ${landSaid(one.land)}`, date); if (paid.problem) return { world, problem: paid.problem };
+    const row = { on: date, what: "spread", id: one.from.id, place, says: `${who} took ${one.from.name} on to ${landSaid(one.land)}, on ${placeSaid(place)}: more room, and more of all it makes` };
+    return { world: withAge(paid.world, (age) => ({ colonies: age.colonies.map((each) => (each.id === one.from.id ? { ...each, lands: [...(each.lands || []), { id: one.land.id, on: date }] } : each)), ...told(age, row) })), happened: [row], cost: one.cost };
+  }
   const name = ageOf(world).colonies.some((each) => each.name === one.land.name) ? `${one.land.name}, ${placeName(place)}` : one.land.name, paid = pay(world, player, one.cost, `${name}: a new colony on ${placeSaid(place)}`, date); if (paid.problem) return { world, problem: paid.problem };
   const left = withAge(paid.world, ({ colonies }) => ({ colonies: colonies.map((each) => (each.id === one.from.id ? { ...each, people: each.people - one.go } : each)) })), made = withColony(left, { name, place, land: one.land.id, spot: { lng: one.land.lng, lat: one.land.lat }, good: one.land.good, people: one.go, exact: true }, date);
-  const row = { on: date, what: "colony", id: made.id, place, says: `${by?.ai ? "Your AI" : by?.name || "Your people"} began a colony on ${placeSaid(place)}: ${name}` };
+  const row = { on: date, what: "colony", id: made.id, place, says: `${who} began a colony on ${placeSaid(place)}: ${name}` };
   return { world: withAge(made.world, (age) => told(age, row)), happened: [row], cost: one.cost };
 };
 
@@ -125,13 +138,13 @@ const WISHES = Object.freeze({
     yes: (world, player, { to, fleet }, when) => { const one = fleetNamed(world, fleet); return !one || one.order ? { world, problem: "That fleet has something else to do by now." } : withOrder(world, player, fleet, { do: "carry", from: "earth", to }, when); },
   },
   spread: {
-    all: (world, player, date) => governed(world, date).filter(({ place }) => ruleAt(world, place).mode === "help" && ruleAt(world, place).more !== 0).flatMap(({ place, by }) => { const one = nextLand(world, place, date); return one && one.cost <= holdsOf(world, player) ? [{ about: place, says: `${sayer(by)} wants to start another colony on ${placeSaid(place)}, in ${landSaid(one.land)}`, more: `It costs ${money(one.cost)}, and ${one.go} people go there from ${one.from.name}.` }] : []; }),
+    all: (world, player, date) => governed(world, date).filter(({ place }) => ruleAt(world, place).mode === "help" && ruleAt(world, place).more !== 0).flatMap(({ place, by }) => { const one = nextLand(world, place, date); return one && one.cost <= holdsOf(world, player) ? [{ about: place, says: `${sayer(by)} ${starOf(place) ? `wants to take ${one.from.name} on to ${landSaid(one.land)}` : `wants to start another colony on ${placeSaid(place)}, in ${landSaid(one.land)}`}`, more: starOf(place) ? `It costs ${money(one.cost)}. It stays one colony, with more room, and makes more of everything.` : `It costs ${money(one.cost)}, and ${one.go} people go there from ${one.from.name}.` }] : []; }),
     yes: (world, player, { about }, when) => { const done = spreadTo(world, player, about, when.date); return done.problem ? done : { world: startedOne(done.world, about, done.cost, when.date) }; },
   },
   build: {
     all: (world, player, date) => {
       const holds = holdsOf(world, player), had = new Set();
-      return coloniesOf(world, date).flatMap((one) => {
+      return coloniesOf(world, date).filter((one) => !leftWith(world, one.id)).flatMap((one) => {
         const rule = ruleAt(world, one.place), by = rule.mode === "help" && !had.has(one.place) && governorAt(world, one.place), next = by && chooses(world, one, date), cost = next ? priceOfDistrict(world, one, next.what, date) : 0;
         if (!cost || cost <= mostFor(rule, holds) || cost > (holds * DIALS.big) / 100) return [];
         had.add(one.place); return [{ about: one.place, cost, says: `${sayer(by)} wants to build ${districtOf(next.what).name} in ${one.name}, for ${money(cost)}`, more: `It is more than they spend without asking. Say yes, and anything up to ${money(cost * 1.5)} on ${placeSaid(one.place)} is theirs to decide.` }];
@@ -141,7 +154,7 @@ const WISHES = Object.freeze({
   },
 });
 // The worlds somebody governs, and not by hand: [{ place, by }].
-const governed = (world, date) => [...new Set(coloniesOf(world, date).map(({ place }) => place))].filter((place) => ruleAt(world, place).mode !== "hand").map((place) => ({ place, by: governorAt(world, place) })).filter(({ by }) => by);
+const governed = (world, date) => [...new Set(coloniesOf(world, date).filter((one) => !leftWith(world, one.id)).map(({ place }) => place))].filter((place) => ruleAt(world, place).mode !== "hand").map((place) => ({ place, by: governorAt(world, place) })).filter(({ by }) => by);
 /** What a governor would ask him on a day, most important first (choices.js asks it when there is room). Never the same within two years of his answer. */
 export const wishesOn = (world, player, date) => {
   const age = ageOf(world); if (!Object.keys(age.posts).length) return [];
@@ -167,7 +180,7 @@ const moods = (world, day) => {
   }
   return change;
 };
-// Who is gone, and who takes over by themselves: the best of those who grew up there, or an AI where nobody has yet.
+// Who is gone, and who takes over by themselves: the best of those who live there, or an AI where nobody has yet.
 const gone = new WeakMap(), deadIn = (world) => { const circle = world?.circle; if (!circle || typeof circle !== "object") return new Set(); if (!gone.has(circle)) gone.set(circle, new Set(normalizeCircle(circle).people.filter(({ status }) => status === "dead").map(({ id }) => id))); return gone.get(circle); };
 const leaves = (world, { run, who }, day) => (who ? (ageOn(who.born, day) ?? 0) >= DIALS.stops : deadIn(world).has(run) || (day.endsWith("-01-01") && !canRun(world, personOf(world, run), day)));
 const after = (world, key, day, had) => {
@@ -221,7 +234,7 @@ export const GOVERNORS = Object.freeze({
     }
     return { world: supplies(next, day), happened };
   },
-  month: (world) => postsOf(world).filter(({ run }) => run && run !== "robots").map((one) => ({ key: `post:${one.key}`, name: `${holderOfPost(world, one.key).name}, who governs ${postName(world, one.key)}`, amount: -DIALS.pay[rankOf(one.key)] })),
+  month: (world, date) => postsOf(world).filter(({ key, run }) => run && run !== "robots" && hasPost(world, key, date)).map((one) => ({ key: `post:${one.key}`, name: `${holderOfPost(world, one.key).name}, who governs ${postName(world, one.key)}`, amount: -DIALS.pay[rankOf(one.key)] })),
   // (Loyalty and what was spent come and go by the month and are no news. Who took over by themselves is told on its day.)
   moved: (was, now) => {
     const name = (key) => postName({ hisSpace: { age: now } }, key), said = [];
