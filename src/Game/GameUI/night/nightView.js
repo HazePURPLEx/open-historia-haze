@@ -30,8 +30,12 @@ export const partOf = (night, asked = []) => {
 };
 
 // The game's own lines on her side of a beat (sceneDrive.js, which the AI has too, as "he") as he reads them: "you".
-const HE_IS_YOU = [[/\bhe does\b/g, "you do"], [/\bhe leaves\b/g, "you leave"], [/\bhe's\b/g, "you've"], [/\bhe\b/g, "you"], [/\bhim\b/g, "you"], [/\bhis\b/g, "your"]];
+const HE_IS_YOU = [[/\bhe does\b/g, "you do"], [/\bhe leaves\b/g, "you leave"], [/\bhe's\b/g, "you've"], [/\bhe\b/g, "you"], [/\bhim\b/g, "you"], [/\bhis\b/g, "your"], [/\bthey know each other\b/g, "you know each other"]];
 export const asYou = (line) => HE_IS_YOU.reduce((said, [he, you]) => said.replace(he, you), String(line || ""));
+
+// What a move of the screen's own is called with several women there: by the name of the one it is for (his pick, or whom he is with). What is sent stays the move.
+const FOR_HER = Object.freeze({ "Make her laugh": (name) => `Make ${name} laugh`, "Compliment her": (name) => `Compliment ${name}`, "Kiss her": (name) => `Kiss ${name}`, "Keep kissing her": (name) => `Keep kissing ${name}`, [BED_MOVE]: () => "Take them to bed", "Check in with her": (name) => `Check in with ${name}`, "Let her lead": (name) => `Let ${name} lead` });
+export const moveSaid = (move, name = "", label = move) => (name && Object.hasOwn(FOR_HER, move) ? FOR_HER[move](name) : label);
 
 // Every reason the last beat moved each bar, hers first, and what in it was a moment worth keeping.
 export const whySaid = (last) => [["Her", last?.why?.her], ["You", last?.why?.him]].filter(([, why]) => list(why).length).map(([who, why]) => `${who}: ${why.join(", ")}.`);
@@ -56,12 +60,13 @@ export const wholeNight = (night, names = []) => {
   return { ...made, tension: { ...made.tension, why: list(made.tension.why) }, tags: list(made.tags), fill: made.fill || {}, swallowed: made.swallowed || {}, anal: made.anal || {}, women: women.length ? women : names.map((name) => ({ name, at: 0, finishes: 0, sensitive: false })) };
 };
 
-// "25%, pregnancy risk 17%", or why there is none.
+// "25%, pregnancy risk 17%", or why there is none; and as short as the place beside the bar, so that the two bars stand level.
 const NO_RISK = Object.freeze({ condom: "you're wearing a condom, so nothing is added", pill: "she's on the pill, so there's no risk", never: "new pregnancies are set to Never", carrying: "she's already expecting", days: "it isn't one of her days, so there's no risk" });
 export const fillSaid = (fill) => {
   const at = whole(fill?.at), why = NO_RISK[fill?.why] || "";
   return !at ? "Empty" : `${at}%, ${why || `pregnancy risk ${whole(fill?.risk)}%`}`;
 };
+export const fillShort = (fill) => { const at = whole(fill?.at); return !at ? "Empty" : NO_RISK[fill?.why] ? `${at}%, no risk` : `${at}%, risk ${whole(fill?.risk)}%`; };
 export const fillWhy = (fill) => (!whole(fill?.at) && NO_RISK[fill?.why] ? `${NO_RISK[fill.why][0].toUpperCase()}${NO_RISK[fill.why].slice(1)}.` : "");
 
 const AFTER = Object.freeze({ guilty: "She feels guilty", glowing: "She's glowing", hooked: "She's hooked" });

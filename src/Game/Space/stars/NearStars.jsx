@@ -15,6 +15,7 @@ import { gateFleets, gateOpen, gatePrice, hisStar, hisStars, seenOn, withGate } 
 import { NOVA, NOVA_STAR } from "../../../runtime/space/age/nova.js";
 import { NOVA_WORLD } from "../../../runtime/space/age/novaWorld.js";
 import { isFar, KINDS, STARS, starNamed, starOf, worldsRound } from "../../../runtime/space/age/stars.js";
+import { YouThere } from "../Him.jsx";
 import { daySaid, fleetLine, moneySaid, spanSaid } from "../spaceView.js";
 import { farSaid as far } from "./chart.js";
 import { createChart } from "./chartView.js";
@@ -123,6 +124,7 @@ function World({ it, seen, open, onOpen, world, player, when, said, go, onColony
       {colony ? <button type="button" className="oh-space-go" data-quiet="" onClick={() => onColony(colony.id)}>Open <span data-no-translate="">{colony.name}</span></button> : null}
       {seen && it.kind !== "giant" && <button type="button" className="oh-win-quiet" onClick={() => onWorld(it.key)}>See it from space</button>}
       <Send place={it.key} settled={Boolean(colony)} {...{ world, player, when, said, go, onTree }} />
+      {seen && <YouThere place={it.key} world={world} when={when} said={said} />}
     </div>}
   </div>;
 }
@@ -131,16 +133,16 @@ function World({ it, seen, open, onOpen, world, player, when, said, go, onColony
 function Send({ place, settled, world, player, when, said, go }) {
   const { date } = when, fleets = fleetsOf(world), [id, setId] = useState(""), [what, setWhat] = useState("go"), fleet = fleets.find((one) => one.id === id) || (fleets.length === 1 ? fleets[0] : null), dos = [["go", "Go there"], ["carry", settled ? "Bring people" : "Settle it"], ...(canGreen(place) ? [["green", "Make it green"]] : [])], lacks = (key) => Boolean(fleet && ORDERS[key].needs && !fleet.ships[ORDERS[key].needs]), doing = lacks(what) ? "go" : what;
   if (!fleets.length) return <><p className="oh-space-under">You have no ships of your own to send.</p><button type="button" className="oh-win-quiet" onClick={() => go("fleets")}>Build some</button></>;
-  const order = { do: doing, from: "earth", to: doing === "carry" ? colonyIn(world, place, date)?.id || place : place }, tried = fleet ? withOrder(world, player, fleet.id, order, when) : null, now = fleet && fleetAt(world, fleet.id, date), next = tried && !tried.problem ? fleetAt(tried.world, fleet.id, date) : null, there = now && now.state !== "flying" && now.from === place && doing === "go", ports = next ? placeOf(world, next.next || next.to) : "";
+  const order = { do: doing, from: "earth", to: doing === "carry" ? colonyIn(world, place, date)?.id || place : place }, tried = fleet ? withOrder(world, player, fleet.id, order, when) : null, now = fleet && fleetAt(world, fleet.id, date), next = tried && !tried.problem ? fleetAt(tried.world, fleet.id, date) : null, there = now && now.state !== "flying" && now.from === place && doing === "go", told = fleet?.order?.do === doing && placeOf(world, fleet.order.to) === place, ports = next ? placeOf(world, next.next || next.to) : "";
   return <div className="oh-stars-send">
     <small>Send a fleet here</small>
     {fleets.length > 1 && <label className="oh-space-line"><span>Which</span><select value={fleet?.id || ""} onChange={(event) => { said.clear(); setId(event.target.value); }}><option value="">Choose a fleet</option>{fleets.map((one) => <option key={one.id} value={one.id} data-no-translate="">{one.name}</option>)}</select></label>}
     {fleet && <><p className="oh-space-under">{shipsSaid(fleet.ships)}. {fleetLine(world, fleet, date)}.</p>
       <div className="oh-fleet-dos">{dos.map(([key, label]) => <button type="button" key={key} disabled={lacks(key)} aria-pressed={doing === key} onClick={() => { said.clear(); setWhat(key); }}><b>{label}</b>{lacks(key) && <span>No {SHIPS[ORDERS[key].needs].label} in it</span>}</button>)}</div>
       {doing === "carry" && <p className="oh-space-under">{peopleSaid(fleet.ships.ark * settlersEach(world, date))} from the Earth each time{settled ? "" : ", and the first of them found a colony here"}.</p>}
-      {there ? <p className="oh-space-under">It is here.</p> : next && <div className="oh-space-line"><span>{ports === place ? "Gets here" : ports === "earth" ? "Loads at the Earth" : "First in port"}</span><b data-no-translate="">{next.due && next.due > date ? daySaid(next.due) : "Today"}</b></div>}
-      {tried?.problem && <p className="oh-space-under">{tried.problem}</p>}
-      <button type="button" className="oh-space-go" disabled={said.busy || !next || there} onClick={() => void said.write((was) => withOrder(was, player, fleet.id, order, when))}>{doing === "go" ? "Send it" : doing === "carry" ? (settled ? "Bring people here" : "Settle this world") : "Make this world green"}</button></>}
+      {there ? <p className="oh-space-under">It is here.</p> : told ? <p className="oh-space-under">That is its order already.</p> : next && <div className="oh-space-line"><span>{ports === place ? "Gets here" : ports === "earth" ? "Loads at the Earth" : "First in port"}</span><b data-no-translate="">{next.due && next.due > date ? daySaid(next.due) : "Today"}</b></div>}
+      {!told && tried?.problem && <p className="oh-space-under">{tried.problem}</p>}
+      <button type="button" className="oh-space-go" disabled={said.busy || !next || there || told} onClick={() => void said.write((was) => withOrder(was, player, fleet.id, order, when))}>{doing === "go" ? "Send it" : doing === "carry" ? (settled ? "Bring people here" : "Settle this world") : "Make this world green"}</button></>}
     {said.error && <p role="alert" className="oh-space-no">{said.error}</p>}
   </div>;
 }

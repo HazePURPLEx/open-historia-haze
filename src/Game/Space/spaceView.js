@@ -6,6 +6,7 @@ import { PLACES } from "../../runtime/space/places.js";
 import { craftOn, supplyOf } from "../../runtime/space/program.js";
 import { spaceSiteNamed } from "../../runtime/spaceSites.js";
 import { fleetAt, fleetsOf, orderSaid } from "../../runtime/space/age/fleets.js";
+import { withThe } from "../../runtime/withThe.js";
 import { whereSaid } from "../../runtime/space/age/roads.js";
 import { vaultOf } from "../../runtime/space/age/vault.js";
 
@@ -38,7 +39,7 @@ export const fleetLine = (world, fleet, date) => {
   const now = fleetAt(world, fleet.id, date), days = now.due ? Math.max(0, diffGameDays(date, now.due)) : 0;
   if (now.state === "flying") return `To ${whereSaid(world, now.to)}, there in ${spanSaid(days)}`;
   if (now.state === "loading") return `Leaves for ${whereSaid(world, now.next)} ${diffGameDays(date, now.left) === 1 ? "tomorrow" : `in ${spanSaid(diffGameDays(date, now.left))}`}`;
-  return now.over ? `Over ${now.over}` : fleet.order ? orderSaid(world, fleet.order) : "Waiting for you";
+  return now.over ? `Over ${withThe(now.over)}` : fleet.order ? orderSaid(world, fleet.order) : "Waiting for you";
 };
 export const fleetsIn = (world, date) => fleetsOf(world).map((one) => { const now = fleetAt(world, one.id, date); return { id: one.id, name: one.name, colour: one.colour, ships: one.ships, leg: one.leg, at: now.state === "flying" ? "" : now.from, flying: now.state === "flying", over: now.over, says: fleetLine(world, one, date) }; });
 // Everything of his on its way or waiting to go, the soonest first: [{ id, name, place, state, said, share, date }].

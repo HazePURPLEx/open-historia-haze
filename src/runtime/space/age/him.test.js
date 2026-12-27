@@ -79,7 +79,7 @@ test("standing nights are kept with who came, and nobody else, till he is home",
 
 test("who can come: grown up, alive, free, and somebody he has met", () => {
   assert.deepEqual(whoCanCome(world(), DAY).map((one) => one.name), ["Ana Cole", "Mia Reed"]);
-  for (const id of ["kit", "sam", "joe", "nobody"]) assert.ok(withHim(world(), { to: "col-1", along: [id] }, when).problem);
+  for (const id of ["kit", "sam", "joe", "una", "nobody"]) assert.ok(withHim(world(), { to: "col-1", along: [id] }, when).problem);
 });
 
 test("only with a ship of his own; no rocket is hired", () => {

@@ -2374,6 +2374,8 @@ const TimelineHistoryPanel = ({
             </div>
         )}
         {!live && record && totalEvents === 0 && (record.filedEvents?.length ?? 0) > 0 && <FiledEventsSection events={record.filedEvents} />}
+        {/* (A skip with no event of the world's has no list for it to stand under, and changed things of his all the same.) */}
+        {record && totalEvents === 0 && readingOn && changedCard}
         {!live && record?.receipt && <EngineChangesNote receipt={record.receipt} />}
         {/* Under the cards, so the list reads as a finished turn's would. */}
         {progress && (

@@ -3,6 +3,7 @@
 import React, { useState } from "react";
 import { himOn, spotsOn, wayFor, whoCanCome, withHim, withHimHome, withHisStay } from "../../runtime/space/age/him.js";
 import { personOf } from "../../runtime/space/age/people.js";
+import { ageOf } from "../../runtime/space/age/record.js";
 import { worldOf } from "../../runtime/space/age/whereHe.js";
 import { daySaid } from "./spaceView.js";
 
@@ -47,8 +48,8 @@ export function GoYourself({ place = "", to = "", world, when, said }) {
 export function WhereYouAre({ world, when, said, only = null }) {
   const { date } = when, now = himOn(world, date), [more, setMore] = useState(false);
   if (!now || (only !== null && now.at !== only)) return null;
-  const home = now.state === "coming" ? null : withHimHome(world, when), stays = now.lives ? "lives" : now.back ? "" : "open";
-  const says = { waiting: now.from ? `You are at ${now.where}` : `You go to ${now.to}`, going: `On your way to ${now.to}`, there: now.lives ? `You live at ${now.where}` : `You are at ${now.where}`, coming: "On your way home" }[now.state];
+  const home = now.state === "coming" ? null : withHimHome(world, when), stays = now.lives ? "lives" : now.back ? "" : "open", aboard = now.at === "flagship";
+  const says = { waiting: now.from ? `You are at ${now.where}` : `You go to ${now.to}`, going: `On your way to ${now.to}`, there: now.lives ? (aboard ? `You live aboard ${now.where}` : `You live at ${now.where}`) : aboard ? `You are aboard ${now.where}` : `You are at ${now.where}`, coming: "On your way home" }[now.state];
   return <article>
     <small>You</small>
     <h3 data-no-translate="">{says}</h3>
@@ -65,3 +66,8 @@ export function WhereYouAre({ world, when, said, only = null }) {
     {said.error && <p role="alert" className="oh-space-no">{said.error}</p>}
   </article>;
 }
+// Both, for a world round another star: where he is, while he is on it, or the way there.
+export const YouThere = ({ place, world, when, said }) => <>
+  {worldOf(world, ageOf(world).him?.at, when.date) === place && <WhereYouAre world={world} when={when} said={said} />}
+  <GoYourself key={place} place={place} world={world} when={when} said={said} />
+</>;
