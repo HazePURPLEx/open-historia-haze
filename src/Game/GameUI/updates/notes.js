@@ -465,7 +465,8 @@ const NEW_UPDATES = [
       title: "Our own Community page",
       items: [
         "The Community page now shows our own scenarios, starting with Fate: Rise to Power 1.2. It knows the copy that comes with the game, so just press Play.",
-        "Its links lead to our own GitHub. The buttons to Open Historia's Discord, Reddit and bug reports are gone.",
+        "Its links lead to our own GitHub. The buttons to Open Historia's Discord and Reddit are gone.",
+        "Report a Bug, in the menu under Help, opens a report on our own GitHub with your version, scenario and screen already filled in.",
         "A scenario you downloaded from Open Historia before stays yours to play.",
       ],
     }],
