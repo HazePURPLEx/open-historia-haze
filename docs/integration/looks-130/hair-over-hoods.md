@@ -18,17 +18,17 @@ No hair, garment or head file is changed, and no saved person. Nothing is sent t
 
 **Cost:** laying long hair on a hoodie takes about 0.33 s instead of 0.18 s, beside the page; on a shirt it is a little quicker than before (0.15 s). Measured without a graphics card.
 
-**Looked at, beside the version before:** hers, straight, wavy, plaited, braided and shoulder length, in a hoodie, a roll neck, a shirt, a T-shirt and a jumper, from behind, the side and the front, head straight and turned 45 degrees either way, on our own head and on nine of the new ones; under a blazer and a coat; sitting on the floor. His three long styles in a hoodie, a roll neck and a smart shirt, on our own head and one of the new ones.
+**Looked at, beside the version before:** hers, straight, wavy, plaited, braided and shoulder length, in a hoodie, a roll neck, a shirt, a T-shirt and a jumper, from behind, the side and the front, head straight and turned 45 degrees either way, on our own head and on nine of the new ones (the hoodie on four of them); under a blazer and a coat; sitting on the floor. His three long styles in a hoodie, a roll neck and a smart shirt, on our own head and one of the new ones.
 
 **Hair that was right:** in a T-shirt and a jumper it looks the same, but isn't the same to the dot. On our own head 1 to 5% of the picture differs, by locks that lie a few millimetres elsewhere.
 
-**Tests:** 429 near tests pass, with three new ones. Not run: the full suite, the four long head-shape files, the build, a saved game.
+**Tests:** 430 near tests pass, with three new ones. Not run: the full suite, the four long head-shape files, the build, a saved game.
 
 **Still weak:**
 - With the head turned far, hair over a hood bends sharply at the shoulder.
 - "Wild loose waves" has curled ends standing off at the shoulders, as before.
 - On the floor in a shirt, one thin strand lies across the collar, and the front lock spreads out a little on the shoulder.
-- Dalia's box braids still have two narrow gaps (six before).
+- Dalia's box braids still have two narrow gaps (more before).
 - Not looked at: hair over a hood in a hug, a dance or lying down, and the other 24 heads.
 
 **For the notice:** "Long hair now lies over hoods, roll necks and shirt collars instead of going through them, also when they turn their head. The dark patches in long hair on the new heads are gone."
