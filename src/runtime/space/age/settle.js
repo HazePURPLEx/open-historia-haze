@@ -21,7 +21,9 @@ export const settleAge = (world, player, from, to) => {
     const age = ageOf(next), tomorrow = addGameDays(at, 1);
     // (What is overdue is done the day after, and never missed.)
     const day = parts.reduce((soonest, part, n) => { const due = part.nextDay?.(age, at, kept[n]) || ""; return isGameDate(due) && due < soonest ? (due > at ? due : tomorrow) : soonest; }, to);
-    for (let n = 1, quiet = diffGameDays(at, day); n < quiet; n += 1) intoPurse(all, monthOfAge(next, addGameDays(at, n)));
+    // (What a month brings changes only on a day something is due, parts.js: so the quiet days between are read once.)
+    const quiet = diffGameDays(at, day) - 1, rows = quiet > 0 ? monthOfAge(next, tomorrow) : [];
+    for (let n = 0; n < quiet; n += 1) intoPurse(all, rows);
     parts.forEach((part, n) => { const done = part.onDay?.(next, day, { from: at, player, kept: kept[n] }); if (done?.world) next = done.world; if (done?.happened?.length) happened.push(...done.happened); });
     intoPurse(all, monthOfAge(next, day));
     at = day;
