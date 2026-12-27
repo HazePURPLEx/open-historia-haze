@@ -137,6 +137,8 @@ const LazyAdvisorPanel = lazy(() =>
 );
 // The flat Political map (Game/PoliticalMap/): loaded with the first game that has one.
 const LazyPoliticalMap = lazy(() => import("../PoliticalMap/PoliticalMap.jsx"));
+// The galaxy (Game/Space/galaxy/), in its place while he looks at that.
+const LazyGalaxy = lazy(() => import("../Space/galaxy/Galaxy.jsx"));
 // Its sea alone while its shapes are read, or the map he isn't looking at would be there first (BUGS.md B-61).
 const FlatMapComing = () => <div aria-hidden="true" style={{ position: "fixed", inset: 0, background: "#10161b" }} />;
 const LazyCountryPanel = lazy(() =>
@@ -967,7 +969,7 @@ const Main = ({
       {showWebGLWarning && <WebGLWarningPopup />}
       {gameEntered && flat.shown && (
         <Suspense fallback={<FlatMapComing />}>
-          {!flat.shapes ? <FlatMapComing /> : <div style={hudStyle}><LazyPoliticalMap key={activeGame?.id} game={String(activeGame?.id || "")} shapes={flat.shapes} net={flat.net} covered={isMobile && Boolean(activeBottomPanel || isAdvisorOpen || isCountryOpen)} drawer={rightDrawerOpen && !isMobile ? advisorWidth : 0} events={eventsOpen && !isMobile} /></div>}
+          {flat.galaxy ? <div style={hudStyle}><LazyGalaxy key={activeGame?.id} drawer={rightDrawerOpen && !isMobile ? advisorWidth : 0} events={eventsOpen && !isMobile} /></div> : !flat.shapes ? <FlatMapComing /> : <div style={hudStyle}><LazyPoliticalMap key={activeGame?.id} game={String(activeGame?.id || "")} shapes={flat.shapes} net={flat.net} covered={isMobile && Boolean(activeBottomPanel || isAdvisorOpen || isCountryOpen)} drawer={rightDrawerOpen && !isMobile ? advisorWidth : 0} events={eventsOpen && !isMobile} /></div>}
         </Suspense>
       )}
       <div data-oh-hud="" style={hudStyle}>

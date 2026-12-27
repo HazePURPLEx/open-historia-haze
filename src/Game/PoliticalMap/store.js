@@ -10,6 +10,7 @@ import { useRuntimeState } from "../../runtime/useRuntimeState.js";
 import { inSharedGame, sharedGameRole, subscribeSharedGameRole } from "../../multiplayer/client/sharedGameBridge.js";
 import { isFictionalWorld } from "../../runtime/scenarioCanon.js";
 import { readShapes } from "./geometry.js";
+import { spaceTrial } from "../Space/trial.js";
 
 const SHAPES_URL = `${import.meta.env?.BASE_URL || "/"}maps/fate-provinces.json`;
 const MADE_FOR = "fault-lines-2014-v1";
@@ -30,7 +31,7 @@ export const fitsShapes = (owners, areas) => { const ids = Object.keys(owners ||
 const selectOwn = (world) => (world?.builtInMap === MADE_FOR && !world?.background && !isFictionalWorld(world) ? world.regionOwnershipOverrides || null : null);
 const selectCountry = (game) => String(game?.country ?? "");
 
-// { can: this game has the flat map; shown: it is what he is looking at; ground: with the Atlas under it; net: as the Net; shapes }.
+// { can: this game has the flat map; shown: it is what he is looking at; ground: with the Atlas under it; net: as the Net; galaxy: the galaxy in its place (Space/galaxy/); shapes }.
 export const useFlatMap = () => {
   const owners = useRuntimeState("world", selectOwn), country = useRuntimeState("game", selectCountry) || "";
   const person = useRuntimeState("world", (world) => Boolean(world && country && playerIsPerson(world, country)), country);
@@ -40,22 +41,26 @@ export const useFlatMap = () => {
   const may = Boolean(owners && person && !role && !inSharedGame());
   useEffect(() => { if (may && !shapes && !failed) loadShapes(); }, [may]);
   const can = may && now !== "failed" && (!now || fitsShapes(owners, now.areas));
-  const ground = can && mode === "world" && body === "earth", net = can && mode === "net" && body === "earth";
-  return { can, shown: ground || net || (can && mode === "political" && body === "earth"), ground, net, shapes: now === "failed" ? null : now };
+  const ground = can && mode === "world" && body === "earth", net = can && mode === "net" && body === "earth", galaxy = can && spaceTrial("galaxy") && mode === "galaxy" && body === "earth";
+  return { can, shown: ground || net || galaxy || (can && mode === "political" && body === "earth"), ground, net, galaxy, shapes: now === "failed" ? null : now };
 };
 
 // "when you first load in, it shows the old stupid diplomatic map" (HazePURPLEx, 2026-12-23; BUGS.md B-61): a game opened from the menu, the
-// same one again as well, opens on Political, whatever he looked at before. The Atlas, the Net, the Moon and Mars are for as long as he looks at them.
-export const openOnFlat = () => { setMapBody("earth"); if (["world", "net"].includes(getMapSettingValue(MAP_SETTING_KEYS.mapMode, "political"))) setMapSettingValue(MAP_SETTING_KEYS.mapMode, "political"); };
+// same one again as well, opens on Political, whatever he looked at before. The Atlas, the Net, the galaxy, the Moon and Mars are for as long as he looks at them.
+// (Opened by the galaxy's own address, to be tried, it opens on that.)
+export const openOnFlat = () => { setMapBody("earth"); if (["world", "net", "galaxy"].includes(getMapSettingValue(MAP_SETTING_KEYS.mapMode, "political"))) setMapSettingValue(MAP_SETTING_KEYS.mapMode, "political"); };
+export const firstMode = (kept) => (spaceTrial("galaxy") ? "galaxy" : kept);
 // Whether it is the Net he has on it, and the way from there to Political, for what only that shows: a place's card, the days gone by.
 export const onNet = () => getMapSettingValue(MAP_SETTING_KEYS.mapMode, "political") === "net";
-export const offNet = () => { if (onNet()) setMapSettingValue(MAP_SETTING_KEYS.mapMode, "political"); };
+export const onGalaxy = () => getMapSettingValue(MAP_SETTING_KEYS.mapMode, "political") === "galaxy";
+export const offNet = () => { if (onNet() || onGalaxy()) setMapSettingValue(MAP_SETTING_KEYS.mapMode, "political"); };
 
 // To the Net, from what is told of it (GameUI/whatChanged.jsx).
 export const goToNet = () => { setMapBody("earth"); setMapSettingValue(MAP_SETTING_KEYS.mapMode, "net"); };
 
 // Somebody asks for a place, { lng, lat, zoom }, { bounds: [[west, south], [east, north]] } or { province: "<its id>" }, which opens it. True where this map took him there.
-export const flyFlat = (to) => Boolean(flight?.(to));
+// (From the galaxy he is brought back to the Earth for it.)
+export const flyFlat = (to) => { if (flight || !onGalaxy() || getMapBody() !== "earth") return Boolean(flight?.(to)); showOnFlat(to); return true; };
 // Something kept is asked for by its own name: a province by its id, a country, or a spot on the globe. The map may not be on show yet: it is taken
 // up as soon as it is. (On the Earth, with the ground as he has it; from the Net, on Political.)
 let sought = null, flatHas = null;

@@ -1,6 +1,7 @@
 /*! Open Historia — portions (reasoning toggle + small-screen menu) © 2026 Nicholas Krol, AGPL-3.0-or-later (see LICENSE). */
 import React, { lazy, Suspense, useEffect, useId, useLayoutEffect, useMemo, useRef, useState, useSyncExternalStore } from "react";
 import { useFlatMap } from "../PoliticalMap/store.js";
+import { spaceTrial } from "../Space/trial.js";
 import { APP_HEIGHT, SAFE_BOTTOM, SAFE_LEFT, SAFE_RIGHT, SAFE_TOP, useTouchPrimary } from "../../runtime/mobileUi.js";
 import { useBackToClose } from "../../runtime/backToClose.js";
 import { createPortal } from "react-dom";
@@ -3178,6 +3179,7 @@ const SettingsWorkspace = ({
                             <option value="political">Political (Countries and borders)</option>
                             {flatMap.can && <option value="world">World (The sea, the hills and the streets)</option>}
                             {flatMap.can && <option value="net">The Net (Every country's systems)</option>}
+                            {flatMap.can && spaceTrial("galaxy") && <option value="galaxy">The galaxy (480 regions of it)</option>}
                             {!flatMap.can && <option value="diplomatic">Diplomatic (Allies, enemies, trade partners)</option>}
                         </select>
                         {!flatMap.can && <div style={helperStyle}>Diplomatic mode colours each country by where it stands with you: your puppets, allies, friends, hostile countries and enemies at war.</div>}
