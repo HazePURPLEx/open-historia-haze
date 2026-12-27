@@ -310,7 +310,7 @@ const WhoIsInWhich = ({ household, circle, date, locked, busy, write }) => {
           </div>
         );
       })}
-      {ageless.length > 0 && <div style={{ ...soft, marginTop: "0.35rem" }}>Put their age on their page first: <span data-no-translate>{ageless.join(", ")}</span></div>}
+      {ageless.length > 0 && <div style={{ ...soft, marginTop: "0.35rem" }}>Their page has to say Adult or Ageless first: <span data-no-translate>{ageless.join(", ")}</span></div>}
       {!locked && others.length > 0 && (
         <select aria-label="Add someone else" value="" disabled={busy} onChange={(event) => { const name = event.target.value; if (name) setAdded((now) => [...now, name]); }} style={{ ...field, marginTop: "0.45rem", width: "auto" }}>
           <option value="">Add someone else…</option>

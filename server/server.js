@@ -1118,7 +1118,7 @@ app.get("/api/games/:gameId/snapshots", (req, res) => {
 
 app.put("/api/games/:gameId/snapshots", oneWriter((req) => ({ gameId: req.params.gameId })), largeJsonParser, (req, res) => {
   try {
-    res.json(writeGameSnapshots(req.params.gameId, req.body));
+    res.json(writeGameSnapshots(req.params.gameId, req.body, { from: String(req.query.from ?? "") }));
   } catch (error) {
     sendError(res, 400, error);
   }

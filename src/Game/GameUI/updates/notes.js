@@ -394,6 +394,36 @@ const NEW_UPDATES = [
       ],
     }],
   },
+  // runtime/warsTold.js, runtime/hisPart.js, server/campaignMove.js (docs/integration/bugs-outside-space/group-7-war-rostra-shared.md)
+  {
+    id: "2026-12-your-army-abroad",
+    kind: "minor",
+    date: "2026-12-27",
+    banners: [{
+      title: "Your army abroad",
+      items: [
+        "A country your army takes has its own button in Power, and Your own army says how much of it you hold.",
+        "An army that can't get anywhere says so, and what to do about it.",
+        "With nobody free to send, you're told who is away and when the next are ready.",
+        "A post on Rostra says how many people it really brought to your business.",
+        "Undo works in a game somebody shared with you, and in one you moved over.",
+      ],
+    }],
+  },
+  // runtime/sceneGate.js markOf, runtime/marks.js (docs/integration/ages-and-marks/report.md)
+  {
+    id: "2026-12-adult-child-ageless",
+    kind: "minor",
+    date: "2026-12-27",
+    banners: [{
+      title: "Adult, Child or Ageless",
+      items: [
+        "Everybody's page says Adult, Child or Ageless, so you no longer have to find out dates of birth.",
+        "JAX is Ageless: nobody asks how old he is any more.",
+        "Get to know somebody and you learn their real age and birthday.",
+      ],
+    }],
+  },
   // runtime/character.js businessOwner (docs/integration/bugs-outside-space/group-6-firms-children-emperor.md)
   {
     id: "2026-12-the-emperors-firms",

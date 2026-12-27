@@ -1,5 +1,5 @@
 /*! Open Historia — standing chapter duties. AGPL-3.0-or-later (see LICENSE). */
-import { ageOn } from "./ages.js";
+import { atLeast } from "./ages.js";
 import { addGameDays, compareGameDates } from "./gameDates.js";
 import { cultRanks, withCultMember, HOUSEHOLD_MOST } from "./household.js";
 
@@ -26,7 +26,7 @@ export function officers(world,scope) {
 
 export function candidates(world,scope,date) {
   const c = chapter(world,scope);
-  return (world.circle?.people || []).filter(p => c && p.id && p.status === "active" && ageOn(p.born,date) >= 18 &&
+  return (world.circle?.people || []).filter(p => c && p.id && p.status === "active" && atLeast(p,date) >= 18 &&
     ["warm","close"].includes(p.standing) && !c.members.some(m => same(m.name,p.name)) &&
     !world.household.mirrors?.some(m => same(m.name,p.name)));
 }
@@ -82,7 +82,7 @@ export function finishChapter(world,order) {
   // Give an eligible specialist first choice, then rotate to share experience.
   const last=order.history.at(-1)?.lead;
   const pool=task==="service" ? attending.filter(m=>m.id && "member:"+m.id!==agent &&
-    m.devotion>=60 && ageOn(contacts.get(m.name.toLowerCase())?.born,due)>=18) : [];
+    m.devotion>=60 && atLeast(contacts.get(m.name.toLowerCase()),due)>=18) : [];
   const rank=m=>Number(m.id!==last)*4+Number(aligned.has(m.id))*2+m.devotion/101;
   const lead=pool.sort((a,b)=>rank(b)-rank(a))[0];
   const impact = (lead ? aligned.has(lead.id) ? 3 : 1 : 0) + aligned.size + (support ? 5 : 0) + 1 + officer.leadership + attending.filter(m => m.devotion >= 75).length;

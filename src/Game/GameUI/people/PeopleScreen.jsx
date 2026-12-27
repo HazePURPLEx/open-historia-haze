@@ -15,6 +15,7 @@ import { lifeOf } from "../../../runtime/personalLife.js";
 import { ADVISOR_PROMPT_EVENT, normalizeQuickCommands } from "../../../runtime/quickCommands.js";
 import { useRuntimeState } from "../../../runtime/useRuntimeState.js";
 import { mix } from "../../PoliticalMap/paint.js";
+import { MARK_LABEL } from "../../../runtime/marks.js";
 import { getPlaceFinder, subscribePlaceFinder } from "../../Map/whereHeIs.js";
 import { BedroomTab } from "../bedroom.jsx";
 import { PersonForm } from "../circleForm.jsx";
@@ -146,7 +147,7 @@ function KnowPage({ rows, open, typed }) {
     {dead.length > 0 && <div><button type="button" className="oh-win-quiet" aria-expanded={gone} onClick={() => setGone(!gone)}><span>Passed away</span> <span data-no-translate>{dead.length}</span></button>{gone && <Tiles people={dead} onOpen={open} first={60} />}</div>}
   </>;
 }
-const strangerLine = (one) => [clip(one.job, 90), one.age].filter(Boolean).join(", ");
+const strangerLine = (one) => [clip(one.job, 90), MARK_LABEL[one.mark]].filter(Boolean).join(", ");
 function NewPage({ strangers, rows, typed, find, onFind, open, locked, onFound }) {
   const { looking, said } = useFinding(), here = useRef(true);
   useEffect(() => { here.current = true; return () => { here.current = false; sayOfFinding(""); }; }, []);
