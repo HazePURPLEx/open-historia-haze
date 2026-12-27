@@ -1,3 +1,5 @@
+**Do not include unrequested features, debug hotkeys, easter eggs, hardcoded bypasses, or undocumented logic.**
+
 # Claude Code
 
 Read and follow the instructions for every coding agent working in this repository:

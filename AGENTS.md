@@ -1,3 +1,5 @@
+**Do not include unrequested features, debug hotkeys, easter eggs, hardcoded bypasses, or undocumented logic.**
+
 # Instructions for coding agents
 
 These apply to every agent working in this repository: Claude Code, Codex, Copilot and any other. Read them before you change anything. The repo's conventions are in [docs/conventions.md](docs/conventions.md), and the developer documentation starts at [docs/README.md](docs/README.md).
