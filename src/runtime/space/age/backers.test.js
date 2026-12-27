@@ -11,7 +11,7 @@ import { ageOf } from "./record.js";
 import { nextUp } from "./nextUp.js";
 
 const HIM = "Rowan Vale", DAY = "2020-01-06", when = { date: DAY, round: 1 };
-const colony = (people = 900) => ({ id: "colony-1", name: "Halley", place: "moon", site: "", spot: { lng: 0, lat: 0 }, since: "2019-01-01", base: "", run: "", calling: "", own: true, people, plots: ["homes", "homes", "homes", "power", "farm", "mine"].map((what, at) => ({ at, what, since: "2019-01-01", on: "2019-02-01" })) });
+const colony = (people = 900) => ({ id: "colony-1", name: "Halley", place: "moon", site: "", spot: { lng: 0, lat: 0 }, since: "2019-01-01", base: "", calling: "", people, plots: ["homes", "homes", "homes", "power", "farm", "mine"].map((what, at) => ({ at, what, since: "2019-01-01", on: "2019-02-01" })) });
 // (Where he leads the government his grip is all of it; where somebody else does, he has none.)
 const actors = (his) => ({ byPolity: Object.fromEntries(["Brazil", "France", "Japan"].map((land) => { const name = his.includes(land) ? HIM : `Somebody of ${land}`; return [land, { government: { headOfGovernment: name, headOfState: name, approval: 50, stability: 80 }, leader: { name, title: "President" }, parties: [] }]; })) });
 const game = (his = ["Brazil", "France"], home = colony()) => ({ person: { home: "United Kingdom", name: HIM, stats: [{ key: "fortune", label: "Fortune", kind: "currency", decimals: 2, minimum: 0 }], values: { fortune: 5e10 } }, character: { settings: { fortuneStat: "fortune" } }, politicalActors: actors(his), science: { discoveries: [] }, hisSpace: { on: DAY, craft: [], bases: [], age: { on: DAY, tree: { found: ["Rocketry", "Life Support", "Living off the Land", "Domes"].map((name) => ({ name, on: "2019-01-01" })) }, colonies: [home] } } });

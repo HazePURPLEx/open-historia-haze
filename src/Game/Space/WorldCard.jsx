@@ -20,6 +20,7 @@ import { craftOn, happened, homeOn, needsFor, newName, priceOf, siteOf, waysTo, 
 import { BasesHere, NewBase, YoursHere } from "./Bases.jsx";
 import { GreenHere } from "./GreenCard.jsx";
 import { GoYourself, WhereYouAre, YouThere } from "./Him.jsx";
+import { Governor, whoGoes } from "./Governor.jsx";
 import { LandCard, LandsList, TheirsHere } from "./LandCard.jsx";
 import { Lines } from "./Lines.jsx";
 import { NovaCard } from "./NovaCard.jsx";
@@ -45,6 +46,7 @@ function SunWorld({ pick, ...shared }) {
     {craft.length > 0 && <article><small>Your ships</small>{craft.map((one) => <React.Fragment key={one.id}><button type="button" className="oh-win-row" aria-expanded={open === one.id} onClick={() => setOpen(open === one.id ? "" : one.id)}><span data-no-translate="">{one.name}</span><em>{{ waiting: "Waiting to leave", going: "On its way", there: "There", coming: "Coming home" }[craftOn(one, date).state]}</em></button>{open === one.id && <Trip world={world} id={one.id} date={date} said={said} when={when} />}</React.Fragment>)}</article>}
     {worldOf(world, ageOf(world).him?.at, date) === place && <WhereYouAre world={world} when={when} said={said} />}
     <YoursHere {...shared} />
+    <Governor world={world} post={place} when={when} said={said} onUp={(post) => shared.go(whoGoes(post))} />
     <Lines world={world} date={date} at={place} />
     <BasesHere {...shared} land="" />
     <TheirsHere {...shared} />
@@ -70,6 +72,7 @@ function StarWorld(shared) {
         <div className="oh-space-line"><span>Its ground is good for</span><b>{GOODS[it.good].name}</b></div></> : <p className="oh-space-under">A telescope shows how big it is. What it is like is known once a ship of yours has been here.</p>}
     </article>
     <YoursHere {...shared} />
+    <Governor world={world} post={place} when={when} said={said} onUp={(post) => shared.go(whoGoes(post))} />
     <Lines world={world} date={date} at={place} />
     <BasesHere {...shared} land="" />
     {seen && <LandsList {...shared} />}

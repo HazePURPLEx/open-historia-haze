@@ -10,7 +10,9 @@ import { whatChangedOn, withWhatChanged } from "../../whatChanged.js";
 import { normalizeSpace } from "../atWork.js";
 import { settleSpace, spaceMoved } from "../program.js";
 import { choicesOf, FINDS, findBrings, withChoice } from "./choices.js";
-import { colonyBy, withColony, withPeople, withRunner } from "./colony.js";
+import { governorAt } from "./governed.js";
+import { withGovernor } from "./governors.js";
+import { colonyBy, withColony, withPeople } from "./colony.js";
 import { withSeaName } from "./green.js";
 import { NEWS } from "./newsRows.js";
 import { spacePosts, withSpacePosts } from "./posts.js";
@@ -60,10 +62,10 @@ test("the first sea wants a name; he gives it, there or on its own page, and is 
   for (const now of [named, there]) assert.ok(!choicesOf(run(now, "2030-02-02", "2031-06-01", 40)).open.some(({ kind }) => kind === "sea"));
   assert.ok(spaceMoved(asked.hisSpace, named.hisSpace).some((line) => line.includes("Sea of Zed")));
 });
-test("a colony grown to a town asks who runs it: robots, somebody he knows, or himself", () => {
+test("a colony grown to a town asks who governs its world: an AI, somebody he knows, or himself", () => {
   const { world, id } = withColony(game({ bases: [] }), { name: "Ares", place: "mars", people: 990 }, "2029-12-28"), grown = settleSpace(withPeople(world, id, 20, DAY).world, HIM, DAY, "2030-02-01").world, one = choicesOf(grown).open.find(({ kind }) => kind === "runner"), when = { date: "2030-02-02" };
-  assert.equal(one.about, id); assert.equal(colonyBy(withChoice(grown, HIM, one.id, "robots", when).world, id).run, "robots"); assert.equal(choicesOf(withRunner(grown, id, "robots", when).world).open.length, 0);
-  const own = withChoice(grown, HIM, one.id, "", when).world; assert.equal(colonyBy(own, id).run, ""); assert.ok(!choicesOf(run(own, "2030-02-02", "2031-06-01", 90)).open.some(({ kind }) => kind === "runner")); assert.ok(withChoice(grown, HIM, one.id, "nobody-he-knows", when).problem);
+  assert.equal(one.about, "mars"); assert.ok(governorAt(withChoice(grown, HIM, one.id, "robots", when).world, "mars").ai); assert.equal(choicesOf(withGovernor(grown, "mars", "robots", when).world).open.length, 0);
+  const own = withChoice(grown, HIM, one.id, "", when).world; assert.equal(governorAt(own, "mars"), null); assert.ok(!choicesOf(run(own, "2030-02-02", "2031-06-01", 90)).open.some(({ kind }) => kind === "runner")); assert.ok(withChoice(grown, HIM, one.id, "nobody-he-knows", when).problem);
 });
 test("two finds: never one that was made there before, while there is another of its kind", () => {
   const all = Object.keys(FINDS), left = { room: "cave", money: "iron", mind: "sun" }, had = all.filter((key) => !Object.values(left).includes(key));
@@ -92,7 +94,7 @@ const full = () => { let { world } = withColony(game({ bases: [{ ...BASE, id: "s
 test("the line is facts only, with what will really come about, and never longer than the one agreed", () => {
   const agreed = readFileSync(new URL("../../../../docs/integration/space-age/told.txt", import.meta.url), "utf8"); assert.ok(agreed.includes("[In space, kept by the game]")); assert.equal(LINE_MOST, 457);
   assert.equal(spaceLine({}, HIM, { date: DAY }), ""); assert.equal(spaceLine(game({ bases: [] }), HIM, { date: DAY }), "");
-  const world = full(), id = ageOf(world).colonies.find(({ name }) => name === "Ares").id, ran = withRunner(world, id, "robots", { date: DAY }).world, line = spaceLine(ran, HIM, { date: DAY, to: "2030-06-01" });
+  const world = full(), ran = withGovernor(world, "mars", "robots", { date: DAY }).world, line = spaceLine(ran, HIM, { date: DAY, to: "2030-06-01" });
   assert.match(line, /^\[In space, kept by the game\] He has 3 bases and colonies \(Ares on Mars, with its first sea, 49,990 people, run by his robots; Tranquility on the Moon, 1,200 people; Station One in orbit, 6 people\)\. In these days: Ares is a city now, with [\d,]+ people \(\d+ [A-Z][a-z]+\)\. What is built/); assert.ok(line.length <= LINE_MOST);
   // What the skip then does is what it said; and the world itself is as it was.
   const after = settleSpace(ran, HIM, DAY, "2030-06-01").world; assert.ok(spaceLine(after, HIM, { date: "2030-06-01", from: DAY }).includes(line.match(/Ares is a city now[^)]*\)/)[0])); assert.match(spaceLine(after, HIM, { date: "2030-06-01", from: DAY }), /Since last time: /);

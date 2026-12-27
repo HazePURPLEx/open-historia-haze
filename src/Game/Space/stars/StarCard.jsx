@@ -4,11 +4,13 @@ import React, { useEffect, useRef } from "react";
 import { AGE_ENGINES } from "../../../runtime/space/orbits.js";
 import { coloniesOf } from "../../../runtime/space/age/colony.js";
 import { shipsSaid } from "../../../runtime/space/age/fleets.js";
+import { starPost } from "../../../runtime/space/age/governed.js";
 import { barsOf } from "../../../runtime/space/age/green.js";
 import { roadOn } from "../../../runtime/space/age/roads.js";
 import { gateOpen, hisStar, seenOn } from "../../../runtime/space/age/starMap.js";
 import { KINDS, starNamed, worldsRound } from "../../../runtime/space/age/stars.js";
 import { peopleSaid } from "../colonySaid.js";
+import { Governor, whoGoes } from "../Governor.jsx";
 import { Lines } from "../Lines.jsx";
 import { daySaid, farSaid } from "../spaceView.js";
 import { Gate } from "./Gate.jsx";
@@ -35,6 +37,7 @@ function Star({ world, player, when, said, at, go, onTree }) {
       {!seen && <p className="oh-space-under">A telescope shows how big they are. What they are like is known once a ship of yours has been here.</p>}
       {worlds.map((it) => <World key={it.key} it={it} seen={Boolean(seen)} {...{ world, date, go }} />)}
     </article>
+    <Governor world={world} post={starPost(star)} when={when} said={said} onUp={(post) => go(whoGoes(post))} />
     <Lines world={world} date={date} at={star} />
     <Gate star={star} world={world} player={player} when={when} said={said} onTree={onTree} />
   </>;

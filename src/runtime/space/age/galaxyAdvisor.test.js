@@ -25,12 +25,13 @@ const his = (level, age = {}, money = 9e12) => {
     hisSpace: { on: "2020-01-01", site: { name: "Hackney Pad", lng: -0.05, lat: 51.55, own: true }, bases: [], age: { tree: { found: found.filter((name) => !spaceTechNamed(name)).map((name) => ({ name, on: "2030-01-01" })) }, ...age } },
   };
 };
-const small = () => his(6, { colonies: [{ id: "c1", name: "Ares", place: "mars", since: "2028-01-01", people: 60000, calling: "factory", run: "person-2", plots: [] }, { id: "c2", name: "Haven", place: "p:tau-ceti:3", since: "2033-01-01", people: 900, plots: [] }], fleets: [{ id: "fleet-1", name: "Red Sails", ships: { freighter: 12 }, at: "earth" }], worlds: { mars: { bars: [50, 60, 50, 10] } } });
+const small = () => his(6, { colonies: [{ id: "c1", name: "Ares", place: "mars", since: "2028-01-01", people: 60000, calling: "factory", plots: [] }, { id: "c2", name: "Haven", place: "p:tau-ceti:3", since: "2033-01-01", people: 900, plots: [] }], fleets: [{ id: "fleet-1", name: "Red Sails", ships: { freighter: 12 }, at: "earth" }], worlds: { mars: { bars: [50, 60, 50, 10] } }, posts: { mars: { run: "person-2", since: "2030-01-01" } } });
 const PLACES = ["mars", "moon", "venus", "mercury", "titan", "europa", ...STARS.filter((star) => !star.hidden).flatMap((star) => worldsRound(star.key).map((one) => one.key))].slice(0, 60);
 const huge = () => his(10, {
-  colonies: PLACES.map((place, n) => ({ id: `c${n}`, name: `A Long Named Colony ${n}`, place, since: "2040-01-01", people: 9e8 / (n + 1), calling: "factory", run: n % 2 ? "person-1" : "robots", plots: [{ at: 0, what: "shipyard", since: "2041-01-01", on: "2042-01-01" }] })),
+  colonies: PLACES.map((place, n) => ({ id: `c${n}`, name: `A Long Named Colony ${n}`, place, since: "2040-01-01", people: 9e8 / (n + 1), calling: "factory", plots: [{ at: 0, what: "shipyard", since: "2041-01-01", on: "2042-01-01" }] })),
   fleets: Array.from({ length: 24 }, (_, n) => ({ id: `fleet-${n + 1}`, name: `Grand Fleet of the Line ${n + 1}`, ships: { cruiser: 200 + n, scout: 12, freighter: 40, ark: 5 }, at: "earth", lead: "person-1" })),
   regions: Object.fromEntries(Array.from({ length: 300 }, (_, n) => [n + 1, { begun: "2100-01-01" }])),
+  posts: Object.fromEntries(PLACES.map((place, n) => [place, { run: n % 2 ? "person-1" : "robots", since: "2101-01-01" }])),
 }, 9e15);
 
 test("its rules are short, are for the orders the game knows, and name nobody of themselves", () => {

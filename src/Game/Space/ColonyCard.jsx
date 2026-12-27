@@ -5,15 +5,16 @@
 import React, { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { fortuneOf } from "../../runtime/character.js";
 import { diffGameDays } from "../../runtime/gameDates.js";
-import { asColony, CALLINGS, chooses, colonyBy, colonyOn, DISTRICTS, gainOf, growthOf, mayChoose, metalOfDistrict, opensMore, plotOn, priceOfDistrict, readyOn, SHIPLOAD, whoCanRun, withCalling, withColonyName, withDistrict, withoutNext, withOwnHand, withRunner, withSettlers, wouldDo } from "../../runtime/space/age/colony.js";
+import { asColony, CALLINGS, chooses, colonyBy, colonyOn, DISTRICTS, gainOf, growthOf, mayChoose, metalOfDistrict, opensMore, plotOn, priceOfDistrict, readyOn, SHIPLOAD, withCalling, withColonyName, withDistrict, withoutNext, withSettlers, wouldDo } from "../../runtime/space/age/colony.js";
 import { districtOf } from "../../runtime/space/age/districts.js";
 import { canGreen } from "../../runtime/space/age/green.js";
 import { landSaid, standsAt } from "../../runtime/space/age/lands.js";
-import { runnerSaid } from "../../runtime/space/age/people.js";
+import { ruleAt } from "../../runtime/space/age/governed.js";
 import { standsOn } from "../../runtime/space/age/plots.js";
 import { placeSaid } from "../../runtime/space/places.js";
 import { priceOf, waysTo } from "../../runtime/space/program.js";
 import { daysOf, firstSaid, gainSaid, groundOf, lowerName, metalSaid, peopleSaid, whySaid } from "./colonySaid.js";
+import { GovernedLine, Governor, whoGoes } from "./Governor.jsx";
 import { GreenCard } from "./GreenCard.jsx";
 import { Lines } from "./Lines.jsx";
 import { daySaid, moneySaid } from "./spaceView.js";
@@ -50,7 +51,7 @@ function Colony({ id, world, colony, player, when, said, wanted, go, map, onTree
         {now.held && <p className="oh-space-under">{`To grow into a ${now.held.size.name.toLowerCase()} it needs ${now.held.good.toLowerCase()}.`}</p>}
       </article>
       <Lines world={world} date={date} at={id} place={colony.place} />
-      {tab === "build" ? <Build {...{ world, colony, player, date, now, first, at, what, stands, said, act, setMine, setTab }} /> : <People {...{ world, colony, player, date, now, said, act }} />}
+      {tab === "build" ? <Build {...{ world, colony, player, date, now, first, at, what, stands, said, act, setMine, setTab }} /> : <People {...{ world, colony, player, when, now, said, act, go }} />}
       {said.error && <p role="alert" className="oh-space-no">{said.error}</p>}
     </>}
   </div>;
@@ -58,7 +59,7 @@ function Colony({ id, world, colony, player, when, said, wanted, go, map, onTree
 
 function Build({ world, colony, player, date, now, first, at, what, stands, said, act, setMine, setTab }) {
   const holds = fortuneOf(world, player), rich = (price) => !(Number.isFinite(holds) && holds !== null && holds < price), prices = useMemo(() => Object.fromEntries(DISTRICTS.map(({ key }) => [key, priceOfDistrict(world, colony, key, date)])), [world, colony, date]), ready = useMemo(() => readyOn(world, colony, date), [world, colony, date]);
-  const busy = stands && stands.on > date, waits = colony.next.find((one) => one.at === at), under = colony.plots.filter((one) => one.on > date).sort((a, b) => (a.on < b.on ? -1 : 1)), who = runnerSaid(world, colony.run), own = what && !busy && stands?.what !== what;
+  const busy = stands && stands.on > date, waits = colony.next.find((one) => one.at === at), under = colony.plots.filter((one) => one.on > date).sort((a, b) => (a.on < b.on ? -1 : 1)), own = what && !busy && stands?.what !== what;
   const gain = own ? gainOf(world, colony, at, what, date) : null, would = own ? wouldDo(colony, at, what, date) : null, all = { at: null, what: "" }, more = opensMore(world, colony, date);
   return <article>
     <div className="oh-space-line"><span>Districts</span><b>{now.built} of {now.size}</b></div>
@@ -80,15 +81,15 @@ function Build({ world, colony, player, date, now, first, at, what, stands, said
         {waits && <p className="oh-space-under">{districtOf(waits.what).name} waits here for the money. <button type="button" className="oh-win-quiet" disabled={said.busy} onClick={() => act((was, own1) => withoutNext(was, own1, at, { date }))}>Forget it</button></p>}
       </>}
     </>}
-    {who ? <button type="button" className="oh-space-go" data-quiet="" disabled={said.busy} onClick={() => act((was, own1) => withOwnHand(was, own1, !colony.own, { date }))}>{colony.own ? <>Let {colony.run === "robots" ? "your robots" : <span data-no-translate="">{who.split(" ")[0]}</span>} build it</> : "Build it yourself again"}</button> : <button type="button" className="oh-win-quiet oh-colony-who" onClick={() => setTab("people")}>Have somebody build it for you</button>}
-    {who && !colony.own && <p className="oh-space-under">{colony.run === "robots" ? <>Your robots choose and build on the first of each month, out of your money. You can still build here too.</> : <><span data-no-translate="">{who.split(" ")[0]}</span> chooses and builds on the first of each month, out of your money. You can still build here too.</>}</p>}
+    <GovernedLine world={world} place={colony.place} />
+    {ruleAt(world, colony.place).mode === "hand" && <button type="button" className="oh-win-quiet oh-colony-who" onClick={() => setTab("people")}>Have somebody build it for you</button>}
     {under.length > 0 && <div className="oh-colony-list"><small>Being built</small>{under.slice(0, 6).map((one) => <button type="button" className="oh-win-row" key={one.at} onClick={() => setMine({ at: one.at, what: "" })}><span>{districtOf(one.what).name}</span><em data-no-translate="">{daySaid(one.on)}</em></button>)}{under.length > 6 && <p className="oh-space-under">And {under.length - 6} more.</p>}</div>}
     {colony.next.length > 0 && <div className="oh-colony-list"><small>Waiting for the money</small>{colony.next.slice(0, 6).map((one) => <button type="button" className="oh-win-row" key={one.at} onClick={() => setMine({ at: one.at, what: one.what })}><span>{districtOf(one.what).name}</span><em>{moneySaid(prices[one.what])}</em></button>)}</div>}
   </article>;
 }
 
-function People({ world, colony, player, date, now, said, act }) {
-  const [name, setName] = useState(null), who = useMemo(() => whoCanRun(world, date), [world, date]), grows = growthOf(world, colony, date), left = now.room - colony.people, coming = colony.coming.reduce((sum, one) => sum + one.people, 0), go = useMemo(() => waysTo(world, colony.place, date, { people: true })[0], [world, colony.place, date]), holds = fortuneOf(world, player);
+function People({ world, colony, player, when, now, said, act, go }) {
+  const { date } = when, [name, setName] = useState(null), grows = growthOf(world, colony, date), left = now.room - colony.people, coming = colony.coming.reduce((sum, one) => sum + one.people, 0), way = useMemo(() => waysTo(world, colony.place, date, { people: true })[0], [world, colony.place, date]), holds = fortuneOf(world, player);
   return <>
     <article>
       <small>Growing</small>
@@ -98,15 +99,13 @@ function People({ world, colony, player, date, now, said, act }) {
       </>}
       <p className="oh-space-under">Parks bring more people, and farms more children.</p>
       {colony.coming.map((one, n) => <p key={`${one.on}:${n}`} className="oh-space-under">{peopleSaid(one.people)}, there on <span data-no-translate="">{daySaid(one.on)}</span></p>)}
-      {go && <div className="oh-colony-list">{[10, SHIPLOAD].map((many) => { const price = priceOf.people(world, colony.place, many, date), poor = Number.isFinite(holds) && holds !== null && holds < price; return <button type="button" className="oh-win-row" key={many} disabled={said.busy || poor} onClick={() => act((was, own) => withSettlers(was, player, { colony: own, many }, { date }))}><span>Send {many} people<i>There on <span data-no-translate="">{daySaid(go.arrives)}</span></i></span><em>{moneySaid(price)}</em></button>; })}</div>}
-      {go && left - coming < 10 && left > 0 && <p className="oh-space-under">{left > coming ? <>There are homes for {(left - coming).toLocaleString("en-GB")} more. Nobody is turned away, but they live close together.</> : <>Those on their way take the last homes. Nobody is turned away, but they live close together.</>}</p>}
+      {way && <div className="oh-colony-list">{[10, SHIPLOAD].map((many) => { const price = priceOf.people(world, colony.place, many, date), poor = Number.isFinite(holds) && holds !== null && holds < price; return <button type="button" className="oh-win-row" key={many} disabled={said.busy || poor} onClick={() => act((was, own) => withSettlers(was, player, { colony: own, many }, { date }))}><span>Send {many} people<i>There on <span data-no-translate="">{daySaid(way.arrives)}</span></i></span><em>{moneySaid(price)}</em></button>; })}</div>}
+      {way && left - coming < 10 && left > 0 && <p className="oh-space-under">{left > coming ? <>There are homes for {(left - coming).toLocaleString("en-GB")} more. Nobody is turned away, but they live close together.</> : <>Those on their way take the last homes. Nobody is turned away, but they live close together.</>}</p>}
     </article>
+    <Governor world={world} post={colony.place} when={when} said={said} write={(change, done) => act((was) => change(was), done)} onUp={(post) => go(whoGoes(post))} />
     <article>
-      <small>Who runs it</small>
-      <label className="oh-space-line"><span>Run by</span><select value={colony.run} disabled={said.busy} onChange={(event) => { const run = event.target.value; act((was, own) => withRunner(was, own, run, { date })); }}><option value="">Nobody</option><option value="robots">Your robots</option>{who.map((one) => <option key={one.id} value={one.id} data-no-translate="">{one.name}</option>)}</select></label>
-      <p className="oh-space-under">Somebody you know, or your robots. They can build it for you.</p>
       {mayChoose(colony) ? <>
-        <small className="oh-colony-for">What it&apos;s for</small>
+        <small>What {colony.name} is for</small>
         <div className="oh-colony-kinds" role="group" aria-label="What it's for">{Object.entries(CALLINGS).map(([key, one]) => <button type="button" key={key} disabled={said.busy} aria-pressed={colony.calling === key} onClick={() => act((was, own) => withCalling(was, own, colony.calling === key ? "" : key, { date }))}><b>{one.name}</b><span>{districtOf(one.what).name}: double</span></button>)}</div>
       </> : <p className="oh-space-under">From a town of 1,000 on, you say what it is for, and that kind of district does double.</p>}
       <label className="oh-space-line"><span>Its name</span><input value={name ?? colony.name} maxLength={40} onChange={(event) => setName(event.target.value)} /></label>

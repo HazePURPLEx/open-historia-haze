@@ -11,7 +11,7 @@ import { placeSaid } from "../places.js";
 import { settleSpace } from "../program.js";
 import { fleetsOf } from "./aloft.js";
 import { barsOf, stageOfWorld } from "./green.js";
-import { runnerSaid } from "./people.js";
+import { governorSaid } from "./governed.js";
 import { dealsOf } from "./programmes.js";
 import { REGION_COUNT } from "./galaxyShape.js";
 import { ageOf } from "./record.js";
@@ -31,7 +31,7 @@ const fit = (parts) => { for (const one of parts()) if (one.length <= LINE_MOST)
 // `to`: the days until then are still to come (a skip); without it the line looks back to `from`, the day the last one began.
 export const spaceLine = (world, player, { date = "", from = date, to = "" } = {}) => {
   if (!hasSpace(world) || !isGameDate(date)) return "";
-  const homes = [...coloniesOf(world, date).map((one) => ({ name: one.name, place: one.place, people: one.people, run: one.run })), ...normalizeSpace(world.hisSpace).bases.filter((base) => !handedOver(base, date)).map((base) => ({ name: base.name, place: base.place, people: baseOn(base, date)?.people || 0 })).filter(({ people }) => people)].sort((a, b) => b.people - a.people);
+  const homes = [...coloniesOf(world, date).map((one) => ({ name: one.name, place: one.place, people: one.people, run: governorSaid(world, one.place) })), ...normalizeSpace(world.hisSpace).bases.filter((base) => !handedOver(base, date)).map((base) => ({ name: base.name, place: base.place, people: baseOn(base, date)?.people || 0 })).filter(({ people }) => people)].sort((a, b) => b.people - a.people);
   const fleets = fleetsOf(world).length, craft = Object.values(satellitesOn(world, date)).reduce((sum, one) => sum + one, 0);
   let after = world, since = from, until = date;
   if (isGameDate(to) && diffGameDays(date, to) > 0) { try { after = settleSpace(world, player, date, to).world; } catch { after = world; } since = from; until = to; }
@@ -41,7 +41,7 @@ export const spaceLine = (world, player, { date = "", from = date, to = "" } = {
   const year = until.split("-")[0], needs = new Map();
   for (const one of ageOf(world).sells.filter((each) => each.country && each.on <= date)) needs.set(one.country, one.what);
   for (const one of dealsOf(world, "", date)) if (!needs.has(one.country)) needs.set(one.country, one.kind === "ride" ? "rides" : one.kind === "seat" ? "room" : one.kind);
-  const homeSaid = (one, full) => `${one.name} ${one.place === "orbit" ? "in orbit" : `on ${placeSaid(one.place)}${full && WORLD[stageOfWorld(barsOf(world, one.place, date)).key] ? `, ${WORLD[stageOfWorld(barsOf(world, one.place, date)).key]}` : ""}`}, ${many(one.people, "person").replace("persons", "people")}${full && one.run && runnerSaid(world, one.run) ? `, run by ${one.run === "robots" ? "his robots" : runnerSaid(world, one.run)}` : ""}`;
+  const homeSaid = (one, full) => `${one.name} ${one.place === "orbit" ? "in orbit" : `on ${placeSaid(one.place)}${full && WORLD[stageOfWorld(barsOf(world, one.place, date)).key] ? `, ${WORLD[stageOfWorld(barsOf(world, one.place, date)).key]}` : ""}`}, ${many(one.people, "person").replace("persons", "people")}${full && one.run ? `, run by ${one.run === "your robots" ? "his robots" : one.run}` : ""}`;
   const line = ({ homesMost, full, bigMost, needsMost }) => {
     const shown = homes.slice(0, homesMost).map((one) => homeSaid(one, full)), more = homes.length - shown.length, has = [
       homes.length ? (homes.length === 1 && shown.length ? shown[0] : `${homes.length} bases and colonies${shown.length ? ` (${shown.join("; ")}${more ? `; ${more} more` : ""})` : ""}`) : "", regions ? `people in ${regions} of the galaxy's ${REGION_COUNT} regions` : "", fleets ? many(fleets, "fleet") : "", craft ? many(craft, "satellite") : ""].filter(Boolean);

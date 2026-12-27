@@ -4,12 +4,13 @@ import React from "react";
 import { formatGameDateReadable } from "../../../runtime/gameDates.js";
 import { GALAXY_DIALS } from "../../../runtime/space/age/dials.js";
 import { starsIn } from "../../../runtime/space/age/farStars.js";
-import { daysToFull, doorPrice, greatIn, PRIZES, REGIONS, regionBrings, regionOf, sendsOn, settledIn, withDoor, withRegionName, withRegionRun, withTowards } from "../../../runtime/space/age/galaxy.js";
+import { daysToFull, doorPrice, greatIn, PRIZES, REGIONS, regionBrings, regionOf, sendsOn, settledIn, withDoor, withRegionName, withTowards } from "../../../runtime/space/age/galaxy.js";
 import { REGION_WORLDS } from "../../../runtime/space/age/galaxyShape.js";
 import { knows } from "../../../runtime/space/age/knows.js";
-import { whoCanRun } from "../../../runtime/space/age/people.js";
+import { sectorPost } from "../../../runtime/space/age/governed.js";
 import { ageOf } from "../../../runtime/space/age/record.js";
 import { hisStars } from "../../../runtime/space/age/starMap.js";
+import { Governor } from "../Governor.jsx";
 import { moneySaid, spanSaid } from "../spaceView.js";
 import { lightYears, manySaid, shareSaid } from "./galaxySaid.js";
 import "./galaxy.css";
@@ -33,8 +34,6 @@ export function RegionCard({ world, player, when, said, at, go, onTree }) {
         {days !== null && <Line says="Full in">{spanSaid(days)}</Line>}
         <Line says="Brings you">{own.share > 0.0001 ? <>{moneySaid(regionBrings(world, own))} a month</> : "Nothing yet"}</Line>
         <label className="oh-space-line"><span>Called</span><input key={own.name} defaultValue={own.name} maxLength={40} disabled={said.busy} onKeyDown={(event) => { if (event.key === "Enter") event.currentTarget.blur(); }} onBlur={(event) => { const name = event.target.value; if (name.trim() !== own.name) act((was) => withRegionName(was, n, name, when)); }} /></label>
-        <label className="oh-space-line"><span>Run by</span><select value={own.run} disabled={said.busy} onChange={(event) => { const run = event.target.value; act((was) => withRegionRun(was, n, run, when)); }}><option value="">Nobody</option><option value="robots">Your robots</option>{whoCanRun(world, date).map((one) => <option key={one.id} value={one.id} data-no-translate="">{one.name}</option>)}</select></label>
-        <p className="oh-space-under">{own.run ? "It brings in a quarter more for that." : "With somebody in charge it brings in a quarter more."}</p>
       </> : <>
         <Line says="From the Sun">{home ? "Around it" : lightYears(region.fromSun)}</Line>
         <Line says="Worlds worth living on">{`About ${manySaid(REGION_WORLDS)}`}</Line>
@@ -46,6 +45,8 @@ export function RegionCard({ world, player, when, said, at, go, onTree }) {
       {own?.sent > 0 && <p className="oh-space-under">{own.sent === 1 ? "It has sent people on to one more region." : `It has sent people on to ${own.sent} more.`}</p>}
       {said.error && <p className="oh-space-no" role="alert">{said.error}</p>}
     </article>
+    {own && <Governor world={world} post={sectorPost(n)} when={when} said={said} />}
+    {own && !own.run && <p className="oh-space-under">With a governor of its own a region brings in a quarter more.</p>}
     <article>
       <small>Stars to settle yourself</small>
       {home && <button type="button" className="oh-win-row" onClick={() => go({ star: "sun", level: 3 })}><span>The stars near the Sun</span><em>Forty real ones</em></button>}
