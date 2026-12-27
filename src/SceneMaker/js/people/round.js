@@ -1,0 +1,45 @@
+// A lock of hair is a strip of flat pieces, and where it waves the outline had corners in it. Here the pieces that turn most are halved as a style is opened, each new point put where the curve would run
+// (its ends and the way the hair runs at them say where). So waves are round, and what hangs straight costs nothing more.
+const TURNS = 9, COILS = 30, MORE = .8, MOST = 65000, SIDE = 40, INNER = 77;   // (degrees between the ends of a piece from which it is halved; what turns more than that much, in coils and small plaits, was made that way; how many points more a style may have, and how many in all; how far apart in the picture of strands two points along one line of a lock may be; how open, of 255, a lock lies that is under the others, where no corner is seen)
+const unit = (a, i) => { const l = Math.hypot(a[i], a[i + 1], a[i + 2]) || 1; return [a[i] / l, a[i + 1] / l, a[i + 2] / l]; };
+
+/** An opened style (data.js) with its bends made round: the same arrays, with points added at the end. What has no bends to speak of, or is all coils, comes back as it is. */
+export const rounded = (d) => {
+  const n = d.pos.length / 3, { I, uv, tan, pos } = d, key = (a, b) => (a < b ? a * n + b : b * n + a), seen = new Set(), bent = []; let coils = 0;
+  const along = (a, b) => Math.abs(uv[a * 2] - uv[b * 2]) <= SIDE && uv[a * 2 + 1] !== uv[b * 2 + 1];
+  for (let t = 0; t < I.length; t += 3) for (let e = 0; e < 3; e++) {
+    const a = I[t + e], b = I[t + (e + 1) % 3], k = key(a, b); if (seen.has(k)) continue; seen.add(k); if (!along(a, b)) continue;
+    const p = unit(tan, a * 3), q = unit(tan, b * 3), turn = Math.acos(Math.min(1, Math.max(-1, p[0] * q[0] + p[1] * q[1] + p[2] * q[2]))) * 57.29578; if (turn > COILS) coils++; if (turn > TURNS && Math.max(d.ha[a * 4 + 1], d.ha[b * 4 + 1]) > INNER) bent.push([turn, a, b, k]);
+  }
+  const room = Math.min(Math.floor(n * MORE), MOST - n); if (!bent.length || coils > n * .05 || room <= 0) return d;
+  if (bent.length > room) { bent.sort((a, b) => b[0] - a[0] || a[3] - b[3]); bent.length = room; }
+  const mid = new Map(bent.map(([, , , k], i) => [k, n + i])), N = n + bent.length, out = { ...d, plain: I };
+  const grow = (name, wide, value) => { const a = d[name], g = new a.constructor(N * wide); g.set(a); bent.forEach(([, i, j], m) => { const v = value(i, j); for (let c = 0; c < wide; c++) g[(n + m) * wide + c] = v[c]; }); out[name] = g; }, half = (a, wide) => (i, j) => Array.from({ length: wide }, (_, c) => (a[i * wide + c] + a[j * wide + c]) / 2);
+  const run = (i, j) => { const s = [0, 1, 2].map((c) => pos[j * 3 + c] - pos[i * 3 + c]), p = unit(tan, i * 3), q = unit(tan, j * 3), long = Math.hypot(...s), way = s[0] * (p[0] + q[0]) + s[1] * (p[1] + q[1]) + s[2] * (p[2] + q[2]) < 0 ? -long : long; return { s, p, q, way }; };
+  grow("pos", 3, (i, j) => { const { p, q, way } = run(i, j); return [0, 1, 2].map((c) => (pos[i * 3 + c] + pos[j * 3 + c]) / 2 + (p[c] - q[c]) * way / 8); });
+  grow("tan", 3, (i, j) => { const { s, p, q, way } = run(i, j), v = [0, 1, 2].map((c) => 1.5 * s[c] / (way || 1) - .25 * (p[c] + q[c])), l = Math.hypot(...v) || 1; return v.map((x) => Math.round(x / l * 127)); });
+  grow("nor", 3, (i, j) => { const v = half(d.nor, 3)(i, j), l = Math.hypot(...v) || 1; return v.map((x) => Math.round(x / l * 127)); });
+  for (const [name, wide] of [["uv", 2], ["ha", 4], ["sw", 4]]) grow(name, wide, half(d[name], wide)); grow("si", 4, (i) => d.si.subarray(i * 4, i * 4 + 4));
+  { const a = out.sw; for (let i = n; i < N; i++) a[i * 4] += 255 - a[i * 4] - a[i * 4 + 1] - a[i * 4 + 2] - a[i * 4 + 3]; }   // (four shares of one whole)
+  // Two halves of a piece that share its slant are taken together, so that it is cut across and not only at its sides.
+  const slant = new Map(), T = [], cut = (t) => { for (let e = 0; e < 3; e++) { const a = I[t + e], b = I[t + (e + 1) % 3], m = mid.get(key(a, b)); if (m !== undefined) return { a, b, c: I[t + (e + 2) % 3], m }; } return null; };
+  for (let t = 0; t < I.length; t += 3) {
+    const h = cut(t); if (!h) { T.push(I[t], I[t + 1], I[t + 2]); continue; } const { a, b, c, m } = h, across = (i) => Math.abs(uv[i * 2 + 1] - uv[c * 2 + 1]), over = across(a) > across(b) ? key(a, c) : key(b, c), was = slant.get(over);
+    if (was && (was.c === a || was.c === b) && (c === was.a || c === was.b)) { slant.delete(over); T.push(...pair(was, h)); } else if (was) T.push(a, m, c, m, b, c); else slant.set(over, h);
+  }
+  for (const { a, b, c, m } of slant.values()) T.push(a, m, c, m, b, c); out.I = Uint32Array.from(T); return out;
+};
+/** The two halves of a piece, each with one long side a-b that is cut at m, and its far corner c on the other's side: four triangles, cut across from middle to middle, facing as they did. */
+const pair = (g, h) => {
+  const from = h.c === g.a ? g.b : g.a, end = g.c === h.a ? h.b : h.a, T = [from, g.m, g.c, g.m, h.m, g.c, g.m, h.c, h.m, h.c, end, h.m];   // (across at one end: from, g.c; at the other: h.c, end)
+  if (from === g.b) for (let i = 0; i < 12; i += 3) [T[i + 1], T[i + 2]] = [T[i + 2], T[i + 1]]; return T;
+};
+
+const NEAR = 1.4; let at;
+/** Draws hair with its points for round bends only where those are seen: near by. Its shadow, and hair further off than NEAR metres, are drawn from the points it was made with (`I`, which are still there). */
+export const plainFar = (mesh, I) => {
+  const head = mesh.skeleton.bones.find((o) => o.name === "head") ?? mesh, g = mesh.geometry, full = g.index, plain = new full.constructor(Uint16Array.from(I), 1), swap = () => { if (g.index === full) g.index = plain; }, back = () => { if (g.index === plain) g.index = full; };   // (under a hat, or with part of them out of the picture, it has an index of its own: that is left alone)
+  mesh.onBeforeShadow = swap; mesh.onAfterShadow = back; mesh.onAfterRender = back;
+  mesh.onBeforeRender = (r, s, camera) => { at ??= camera.position.clone(); const m = camera.matrixWorld.elements;
+    const e = head.matrixWorld.elements, far = at.set(e[12] - m[12], e[13] - m[13], e[14] - m[14]).length(); if (far > NEAR || camera.near > far - .3) swap(); };   // (the second: what lies behind a face seen close is drawn first and out of focus, close.js; next to nothing of the hair is in that)
+};
