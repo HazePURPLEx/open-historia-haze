@@ -38,6 +38,9 @@ export const goodAt = (line, stage) => line.goods[Math.min(stage, line.goods.len
 // `size` the key of what a colony can grow into from then on (dials.js opens). Empty for a find that opens none.
 export const goodsOpenedBy = (name) => LINES.flatMap((line) => line.opens.flatMap((find, n) => (find && find === name ? [{ line: line.name, good: goodAt(line, n), instead: goodAt(line, n - 1), times: Math.round(ECONOMY_DIALS.stage ** n * 10) / 10, where: line.where?.[n] || "", size: Object.entries(ECONOMY_DIALS.opens).find(([, [key, stage]]) => key === line.key && stage === n + 1)?.[0] || "" }] : [])));
 
+// The next find for each line, for the space tree: [{ key, good, instead, find }], a line with nothing better to come left out. `has`: whether he has one.
+export const goodsToCome = (has) => LINES.flatMap((line) => { const n = line.opens.findIndex((find) => find && !has(find)); return n < 0 ? [] : [{ key: line.key, good: goodAt(line, n), instead: goodAt(line, n - 1), find: line.opens[n] }]; });
+
 // The five sorts of ground there are, one rule for the Sun's worlds and for every other star's: those by the kind they are (stars.js KINDS).
 const SORT_OF_KIND = Object.freeze({ green: "soil", sea: "cloud", rock: "rock", lava: "rock", ice: "ice", giant: "gas" });
 const SORT_HERE = Object.freeze({ moon: "rock", mercury: "rock", ceres: "rock", mars: "soil", venus: "cloud", jupiter: "gas", saturn: "gas", uranus: "ice", neptune: "ice", pluto: "ice" });

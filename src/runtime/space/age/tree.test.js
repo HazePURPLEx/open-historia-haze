@@ -9,9 +9,9 @@ import { techAtWork } from "../../techAtWork.js";
 import { enginesOf, wayOf } from "../program.js";
 import { SPACE_TECHS } from "../places.js";
 import { normalizeTree } from "./knows.js";
-import { COSTS, DAYS, FIRST, FIRST_LINES, techNamed } from "./techs.js";
+import { COSTS, daysOf, EARTH_LINES, FIRST, FIRST_LINES, leastOf, sideOf, techNamed, techsOf } from "./techs.js";
 import { ageOf } from "./record.js";
-import { ageTechs, costOf, daysLeft, foundBy, knows, LINES, paceOfLine, TREE, treeOf, standsStill, treePart, withAllLines, withFound, withFunding, withGoal, withResearch, withRest } from "./tree.js";
+import { ageTechs, costOf, daysLeft, foundBy, knows, LINES, paceOfLine, TREE, treeOf, nextOf, soonest, standsStill, treePart, withAllLines, withFound, withFunding, withGoal, withResearch, withRest } from "./tree.js";
 
 const HIM = "Zed Smith", DAY = "2017-07-15", when = { date: DAY, round: 19 };
 const game = ({ found = [], labs = [], hisSpace, tree = [], learning = 1 } = {}) => ({
@@ -44,7 +44,7 @@ test("the 65 are the plan's own, and hold together", () => {
 
 test("the one he is after takes up what it needs, one in each line, lowest level first", () => {
   const start = ok(withGoal(game(), "Lift Engine", when)); assert.deepEqual(going(start), ["Rocketry"]); assert.equal(status(start, "Reusable Rockets"), "next"); assert.equal(status(start, "Life Support"), "open");
-  const days = daysLeft(start, HIM, "Rocketry", DAY); assert.equal(days, DAYS[0]);
+  const days = daysLeft(start, HIM, "Rocketry", DAY); assert.equal(days, Math.ceil(daysOf(techNamed("Rocketry"))));
   const { world, rows } = over(start, DAY, addGameDays(DAY, 20000)); assert.deepEqual(rows.map((row) => row.id), ["Rocketry", "Reusable Rockets", "Nuclear Engine", "Lift Engine"]);
   assert.deepEqual([rows[0].on, rows[0].what, rows[0].says], [addGameDays(DAY, days), "found", "You found Rocketry"]); assert.equal(treeOf(world).goal, ""); assert.deepEqual(going(world), []);
   // Seven at once (the eighth of space's lines needs somebody to be there), and never two in a line.
@@ -68,18 +68,36 @@ test("how long it takes is the plan's sum, at his own pace", () => {
     while (left.size) {
       const pace = Math.min(2, 1 + 0.05 * done.size) * (done.has("Thinking Star") ? 3 : 1);
       for (const line of LINES) if (!free[line]) { const next = TREE.filter((one) => one.line === line && left.has(one.name) && one.needs.every((need) => done.has(need))).sort((a, b) => a.level - b.level)[0]; if (next) free[line] = { next, part: 0 }; }
-      const wait = Math.min(...Object.values(free).filter(Boolean).map((one) => (DAYS[one.next.level - 1] * (1 - one.part)) / (pace * (["Engines", "Industry"].includes(one.next.line) && done.has("Particle Ring") ? 1.25 : 1))));
+      const wait = Math.min(...Object.values(free).filter(Boolean).map((one) => (daysOf(one.next) * (1 - one.part)) / (pace * (["Engines", "Industry"].includes(one.next.line) && done.has("Particle Ring") ? 1.25 : 1))));
       days += wait;
-      for (const line of LINES) if (free[line]) { free[line].part += (wait * pace * (["Engines", "Industry"].includes(line) && done.has("Particle Ring") ? 1.25 : 1)) / DAYS[free[line].next.level - 1]; if (free[line].part > 1 - 1e-9) { done.set(free[line].next.name, days); left.delete(free[line].next.name); free[line] = null; } }
+      for (const line of LINES) if (free[line]) { free[line].part += (wait * pace * (["Engines", "Industry"].includes(line) && done.has("Particle Ring") ? 1.25 : 1)) / daysOf(free[line].next); if (free[line].part > 1 - 1e-9) { done.set(free[line].next.name, days); left.delete(free[line].next.name); free[line] = null; } }
     }
     return done;
   };
   const all = TREE.filter((one) => one.side === "space" && !one.place), found = (world) => over(world, DAY, addGameDays(DAY, 1500000)).rows.filter((row) => !techNamed(row.id).step), sums = plan(all.map((one) => one.name)), rows = found(ok(withAllLines(game(), true, when))); assert.equal(rows.length, 75);
   // (Far Schools and the steps past a line's end make the rest a little quicker than that sum.)
   for (const row of rows) assert.ok(Math.abs(diffGameDays(DAY, row.on) / sums.get(row.id) - 1) < 0.05, `${row.id}: ${diffGameDays(DAY, row.on)} and ${sums.get(row.id)}`);
-  // As he really is, his mind four times as quick and with a good laboratory, the whole of it is some two hundred years, and half that at full funding (dials.js).
+  // As he really is, his mind four times as quick and with a good laboratory, the whole of it is some hundred and fifty years, and half that at full funding (dials.js).
   const him = game({ learning: 4, labs: [{ name: "The Lab", field: "Craft", quality: 50 }] }), years = (world) => diffGameDays(DAY, found(world).at(-1).on) / 365.25, plain = years(ok(withAllLines(him, true, when)));
-  assert.ok(plain > 170 && plain < 230, plain); const quick = years(ok(withAllLines(ok(withFunding(him, "crash")), true, when))); assert.ok(Math.abs(quick - plain / 2) < 2, quick);
+  assert.ok(plain > 130 && plain < 180, plain); const quick = years(ok(withAllLines(ok(withFunding(him, "crash")), true, when))); assert.ok(Math.abs(quick - plain / 2) < 2, quick);
+});
+
+test("none comes sooner than its level says, however quick he is and whatever he spends", () => {
+  const him = game({ learning: 1000, fortune: 1e15 }), every = ok(withAllLines(ok(withAllLines(ok(withFunding(him, "crash")), true, when)), true, when, "earth"));
+  for (const { name } of treeOf(every).going) assert.equal(daysLeft(every, HIM, name, DAY), Math.ceil(leastOf(techNamed(name))), name);
+  const { rows } = over(every, DAY, addGameDays(DAY, 3000)), on = (name) => rows.find((row) => row.id === name).on;
+  for (const one of TREE.filter((each) => each.needs.length === 1 && rows.some((row) => row.id === each.name))) assert.ok(diffGameDays(on(one.needs[0]), on(one.name)) >= Math.floor(leastOf(one)), one.name);
+  // He is told so: with all the money there is, and by a plain mind with the usual never.
+  assert.ok(soonest(every, HIM, "Rocketry", DAY) && soonest(every, HIM, "Rocketry", DAY, "standard") && !soonest(game(), HIM, "Rocketry", DAY, "crash"));
+  // And the lines don't all find something on one day.
+  const first = EARTH_LINES.map((line) => on(techsOf(line)[0].name)); assert.equal(new Set(first).size, first.length);
+});
+
+test("what he could begin next is one in each line that stands idle, the lowest first, and none that waits for anything", () => {
+  const next = (world) => nextOf(ageTechs(world), LINES.filter((line) => sideOf(line) === "space")).map((one) => one.name);
+  assert.deepEqual(next(game()), ["Rocketry", "Life Support", "Small Satellites", "Great Telescope"]);
+  const on = ok(withResearch(game(), "Rocketry", when)); assert.deepEqual(next(on), ["Life Support", "Small Satellites", "Great Telescope"]);
+  assert.ok(next(withRest(on, "Rocketry").world).includes("Rocketry"), "one put aside comes first"); assert.ok(!next(ok(withFound(game(), ["Life Support"], DAY))).includes("Moon Bricks"), "nobody is on the Moon");
 });
 
 test("each of its own that makes research quicker does as it says", () => {
@@ -97,7 +115,7 @@ test("his pace is the one Science gives him, in his best free laboratory", () =>
 });
 
 test("one put aside keeps what is done, and money stopped stops nothing but the days", () => {
-  let now = over(ok(withResearch(game(), "Small Satellites", when)), DAY, addGameDays(DAY, 90)).world; const done = treeOf(now).going[0].done; assert.ok(done > 28 && done < 32);
+  let now = over(ok(withResearch(game(), "Small Satellites", when)), DAY, addGameDays(DAY, 90)).world; const done = treeOf(now).going[0].done; const share = 9000 / daysOf(techNamed("Small Satellites")); assert.ok(done > share - 2 && done < share + 2);
   const later = { date: addGameDays(DAY, 90) }; now = ok(withFound(now, ["Rocketry"], later.date)); now = ok(withResearch(now, "Orbital Works", later)); assert.equal(treeOf(now).goal, "Orbital Works", "it needs the other first"); assert.deepEqual(going(now), ["Small Satellites"]);
   const stopped = withRest(now, "Small Satellites").world; assert.deepEqual([going(stopped), treeOf(stopped).going[0].done, treeOf(stopped).goal], [[], done, ""]); assert.deepEqual(treePart.month(stopped), []);
   assert.equal(treeOf(ok(withResearch(stopped, "Small Satellites", later))).going[0].done, done);
