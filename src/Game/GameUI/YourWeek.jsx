@@ -56,11 +56,12 @@ const Change = ({ value, children }) => <span data-no-translate data-up={value >
 const Business = ({ business, fmt }) => (<>
   {business.ventures.length > 0 && (
     <Section title="Your businesses">
-      {business.ventures.map((row) => (
-        <Row key={row.name} said={row.earned !== 0 ? <Change value={row.earned}>{fmt(row.earned, { signed: true })}</Change> : null}>
+      {business.ventures.map((row) => (<React.Fragment key={row.name}>
+        <Row said={row.earned !== 0 ? <Change value={row.earned}>{fmt(row.earned, { signed: true })}</Change> : null}>
           <Company name={row.name} />{row.launched ? <b> launched</b> : null}{row.change !== 0 && <> <Up value={row.change}>{count(row.change)}</Up> <span>{Math.abs(row.change) === 1 ? row.unit.replace(/s( a month)?$/, "$1") : row.unit}</span></>}
         </Row>
-      ))}
+        {row.opened > 0 && <Row soft said={<Change value={-1}>{fmt(-row.opened, { signed: true })}</Change>}>Of it, on opening new locations</Row>}
+      </React.Fragment>))}
     </Section>
   )}
   {business.companies.length > 0 && (

@@ -25,7 +25,10 @@ export const businessRecap = (before = {}, after = {}, period = {}) => {
     if (venture.stage === "closed" || (EARLY.includes(venture.stage))) return [];
     const change = venture.audience - (was?.audience || 0);
     const earned = periodResult(venture, was, period);
-    return change || earned || launched ? [{ name: venture.name, users: venture.audience, change, unit: unitOf(venture), earned, ...(launched ? { launched: true } : {}) }] : [];
+    // What of that went on new places, where any opened in it (kept as "spent on running it", a good month read as a loss).
+    const rows = Array.isArray(venture.history) ? venture.history : [], counted = rows.at(-1)?.date || "";
+    const opened = venture.last?.opened > 0 && counted > (period.from || "") && !(was?.history?.at(-1)?.date === counted) ? venture.last.opened : 0;
+    return change || earned || launched ? [{ name: venture.name, users: venture.audience, change, unit: unitOf(venture), earned, ...(opened ? { opened } : {}), ...(launched ? { launched: true } : {}) }] : [];
   });
   const had = new Map(normalizeCharacter(before?.character).businesses.map((b) => [b.id || b.name, b]));
   const a = normalizeDeals(after?.deals);

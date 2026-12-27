@@ -178,3 +178,16 @@ test("a vote he lost is put into the summary once the period's days are gone thr
   const same = { schedule, votes: [counted] };
   assert.equal(withVotesTold(same, same, period), same);
 });
+
+test("what a business spent on new locations is told apart from how it did (B-569)", () => {
+  const cafe = (audience, more) => ({ ventures: { ventures: [{ id: "v", name: "Corner Coffee", kind: "cafe", stage: "growing", audience, sites: 3, staff: 18, quality: 60, sale: 6, ...more }] } });
+  const before = cafe(2400, { history: [{ date: "2016-01-08", audience: 2400, earned: 4000 }] });
+  const after = cafe(3200, { sites: 4, last: { opened: 60000, days: 24 }, history: [{ date: "2016-01-08", audience: 2400, earned: 4000 }, { date: "2016-02-01", audience: 3200, earned: -45000 }] });
+  const told = (now, from, to) => normalizeSchedule(withRecap({}, buildRecap({ before, after: now, from, to }))).recaps.at(-1).business.ventures[0];
+  const row = told(after, "2016-01-08", "2016-02-07");
+  assert.equal(row.earned, -45000);
+  assert.equal(row.opened, 60000);
+  // One of an earlier skip is not told again.
+  const quiet = buildRecap({ before: after, after: { ventures: { ventures: [{ ...after.ventures.ventures[0], audience: 3210 }] } }, from: "2016-02-07", to: "2016-02-08" });
+  assert.equal(quiet.business.ventures[0].opened, undefined);
+});

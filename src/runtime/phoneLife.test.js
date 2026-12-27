@@ -3,6 +3,7 @@
 import test from "node:test";
 import assert from "node:assert/strict";
 import { birthdaysAhead, businessesOf, calendarOf, companyAccounts, memoriesOf, nextUp, placesOf, sendGift, sendMoney, storiesAboutHim } from "./phoneLife.js";
+import { reachOf } from "./ventures.js";
 import { fortuneOf } from "./character.js";
 import { textThreadLines, textThreadWith } from "./phoneTexts.js";
 import { withPlan, withScheduleEntry } from "./schedule.js";
@@ -97,4 +98,16 @@ test("research going on is in what a year costs him, and none of it once it is p
   assert.equal(out(w([work])) - out(w([])), 2500);
   assert.equal(out(w([{ ...work, funding: "paused" }])), out(w([])));
   assert.equal(out(w([work], "strategicReserves")), out(w([])));
+});
+
+test("a place full to its room isn't told as shrinking; one that is losing people with room to spare is (B-568)", () => {
+  const cafe = (audience, more = {}) => businessesOf(world({ ventures: { ventures: [{ id: "v", name: "Corner Coffee", kind: "cafe", stage: "growing", audience, sites: 5, staff: 28, quality: 50, sale: 5, ...more }] } }), "Zandar")[0];
+  const reach = reachOf(cafe(100).venture), full = cafe(Math.round(reach * 0.995));
+  assert.ok(full.grows < 0, "it settles just under full");
+  assert.ok(full.alerts.includes("It's full. A new location would let it grow."));
+  assert.ok(!full.alerts.includes("It's shrinking."));
+  assert.equal(full.stage, "growing");
+  const dear = cafe(Math.round(reach * 0.8), { sale: 60, quality: 10, momentum: "falling" });
+  assert.ok(dear.alerts.includes("It's shrinking."));
+  assert.equal(dear.stage, "shrinking");
 });

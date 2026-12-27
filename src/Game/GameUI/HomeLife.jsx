@@ -43,7 +43,7 @@ export function HomeLife({ household, schedule, character, circle, styles, busy,
       const care = p.care;
       const ref = {collection,id:p.id};
       return <article key={collection+p.id} style={{...card,...stack}}>
-        <strong>{p.name || p.mother} · {day(p.due || p.born)}</strong>
+        <strong>{p.name || (p.born ? `${p.mother}'s child` : p.mother)} · {day(p.due || p.born)}</strong>
         {p.raisedBy && <div>Raised by {p.raisedBy}</div>}
         <div>Preparation · {care?.prepared || 0} / Family evenings · {care?.visits || 0}</div>
         <button style={{...pill(!care?.active),justifySelf:"start"}} onClick={() => send({...ref,type:"care",active:!care?.active})}>
