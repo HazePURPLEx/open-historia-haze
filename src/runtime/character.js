@@ -17,10 +17,12 @@ import { normalizeIdentityWomen } from "./identityWomen.js";
 import { withNamesFollowed } from "./companyNames.js";
 import { lineBody, taggedLine, wordLine } from "./recordLine.js";
 import { scheduleOf } from "./paySchedule.js";
+import { parseAmount, sumEvery, sumPer, timesAYear, yearlySum } from "./amounts.js";
 import { normalizeRival, normalizeTurf } from "./warlordsLedgerRecords.js";
 import { normalizeGift, normalizeMovement } from "./paragonsLedgerRecords.js";
 import { addGameDays, addGameMonths, compareGameDates, daysSaid, diffGameDays, formatGameDateReadable, isGameDate, normalizeGameDate } from "./gameDates.js";
 import { parseLooseDate } from "./household.js";
+import { dayAfter, saidDay } from "./saidDay.js";
 import { personStatRow, personStatValue, withPersonStat } from "./person.js";
 import { taxOfCountry } from "./countryLife.js";
 import { powerEffectsOf } from "./powerEffects.js";
@@ -90,23 +92,8 @@ const yes = (value) => value === true || /^(y|yes|true|1|secret|wearing|on)$/i.t
 // (Past £90 trillion a number can't hold its pence any more: whole pounds from there, HazePURPLEx's space age.)
 const cents = (value) => (Math.abs(value) >= 9e13 ? Math.round(value) : Math.round(value * 100) / 100);
 
-// "$250,000", "1.2m", "3 bn", "€40k", "12,5" → a number; NaN when there is none. As the Advisor also writes them
-// (review, 2026-12-10: "40m a year", "$2.5M/yr", "750,000 USD", "about 3m" and "2.5 million dollars" read as nothing,
-// and a business's income given so was 0 for good): "a year" and the like, a currency's word, code or sign, and an
-// "about" are set aside, and one comma before one or two digits is a decimal point ("12,5").
-const PER_YEAR = /\s*(?:\/\s*(?:yr|year|annum|a)|\b(?:a|per|each|every)\s+(?:year|yr|annum)|\bp\.?\s?a\.?|\bannually|\byearly|\bannual)\.?\s*$/;
-const CURRENCY = /\b(?:us|usd|eur|euros?|gbp|pounds?(?:\s+sterling)?|dollars?|bucks|yen|jpy|cny|rmb|yuan|chf|francs?|rub|roubles?|rubles?|inr|rupees?|credits?|crowns?|lira|lire)\b\.?|[$€£¥₹₽¢]/g;
-const ABOUT = /^\s*(?:~|≈|about|approx\.?|approximately|around|roughly|circa|nearly|almost|some|c\.)\s*/;
-export const parseAmount = (value) => {
-  if (typeof value === "number") return value;
-  let raw = oneLine(value, 80).toLowerCase().replace(PER_YEAR, "").replace(CURRENCY, " ").replace(ABOUT, "").trim();
-  if ((raw.match(/,/g) || []).length === 1 && /^-?\d+,\d{1,2}(?!\d)/.test(raw)) raw = raw.replace(",", ".");
-  raw = raw.replace(/[,\s]/g, "");
-  const match = raw.match(/^(-?\d+(?:\.\d+)?)(k|thousand|m|mn|mil|million|b|bn|billion|t|tn|trillion)?$/);
-  if (!match) return Number.NaN;
-  const scale = { k: 1e3, thousand: 1e3, m: 1e6, mn: 1e6, mil: 1e6, million: 1e6, b: 1e9, bn: 1e9, billion: 1e9, t: 1e12, tn: 1e12, trillion: 1e12 }[match[2]] || 1;
-  return Number(match[1]) * scale;
-};
+// How an amount is read is amounts.js: "1.2m", "£2,500 a month".
+export { parseAmount };
 // A stake as written: "51", "51%", "51 percent", "51% (controlling)", "majority" (51), "half", "full" → a percent; NaN
 // where it gives none (review, 2026-12-10: all but the first two read as 0, and the business paid him nothing).
 const STAKE_WORDS = { majority: 51, controlling: 51, half: 50, full: 100, whole: 100, wholly: 100, sole: 100, all: 100, entire: 100, outright: 100 };
@@ -1158,6 +1145,24 @@ const KINDS = new Set(["business", "item", "power", "injury", "health", "body", 
 const COLLECTION = { business: "businesses", item: "possessions", power: "powers", identity: "identities", study: "studies", job: "jobs", place: "places", regular: "regular" };
 const NORMALIZE = { business: normalizeBusiness, power: normalizePower, identity: normalizeIdentity, study: normalizeStudy, job: normalizeJob, place: normalizePlace, regular: normalizeRegular };
 
+// What the sheet keeps by the year.
+const A_YEAR_KEYS = Object.freeze({ job: ["pay"], business: ["income"], item: ["upkeep", "let"] });
+// A regular money line's sum and how often, however it names them ("cost: £500", "amount: £1,500 a month", "amount: 500 | per: week"). A sum with
+// one time in it that is paid by another ("£18,000 a year | every: month") is that much of it each time. (A "cost" was a price: £500 was
+// taken from him once, as for a thing he bought, and the rent itself was kept as nothing.)
+const regularFields = (said) => {
+  const { price, income, upkeep, per, ...fields } = said || {};
+  const sum = fields.amount ?? income ?? price ?? upkeep, timed = sumEvery(sum);
+  if (sum !== undefined && sum !== "") fields.amount = sum;
+  if (fields.every === undefined && per) fields.every = per;
+  if (!fields.kind && income !== undefined && income !== "") fields.kind = "income";
+  if (!timed) return fields;
+  const every = scheduleOf(fields.every);
+  if (!fields.every) fields.every = timed.count > 1 ? `${timed.count} ${timed.every}s` : timed.every;
+  fields.amount = String(every ? sumPer(sum, every) : parseAmount(timed.sum));
+  return fields;
+};
+
 // A tagged line, however the Advisor set it off: quoted, bulleted, bold or in backticks.
 const TAGGED = taggedLine("CHARACTER");
 // Any record line's tag, however set off ("- [CIRCLE] …", "1. [SCHEDULE] …"): where a body or health line's own lines end.
@@ -1344,15 +1349,11 @@ const findRecord = (records, name, op, nameOf = (record) => record.name) => reco
   || (op === "add" ? null : oneByWords(records, name, nameOf));
 // "heals: in six weeks", "in 10 days", "a couple of months": from `today` (review, 2026-12-10: read as no date, and
 // the injury never healed).
-const COUNT_WORDS = { a: 1, an: 1, one: 1, two: 2, three: 3, four: 4, five: 5, six: 6, seven: 7, eight: 8, nine: 9, ten: 10, eleven: 11, twelve: 12, few: 3, couple: 2 };
-const dateFrom = (value, today) => {
-  const loose = parseLooseDate(value, today);
-  if (loose || !isGameDate(today)) return loose;
-  const said = oneLine(value, 60).toLowerCase().match(/\b(\d+|an?|one|two|three|four|five|six|seven|eight|nine|ten|eleven|twelve|few|couple)(?:\s+of)?\s+(day|week|month|year)s?\b/);
-  if (!said) return "";
-  const count = Number(said[1]) || COUNT_WORDS[said[1]];
-  if (said[2] === "month" || said[2] === "year") return addGameMonths(today, count * (said[2] === "year" ? 12 : 1));
-  return addDays(today, count * (said[2] === "week" ? 7 : 1));
+const dateFrom = (value, today) => saidDay(value, today) || dayAfter(value, today);
+// The day something began or begins: "4 January" told on the 9th is five days ago, not next year.
+const startFrom = (value, today) => {
+  const next = dateFrom(value, today), last = parseLooseDate(value, today, { direction: "past" });
+  return last && next && diffGameDays(last, today) < diffGameDays(today, next) ? last : next;
 };
 
 // `public`: the ops come from a time skip, which knows nothing secret and cannot change his body or powers.
@@ -1372,7 +1373,7 @@ export const applyCharacterOps = (character, ops, { date = "", public: fromWorld
     if (!KINDS.has(kind)) continue;
     // A power's effects are the player's to set (runtime/powerEffects.js), never a line's: they change the game's sums.
     const { effects: _effects, ...unset } = kind === "power" ? (said || {}) : {};
-    const fields = kind === "power" ? unset : said;
+    const fields = kind === "power" ? unset : kind === "regular" ? regularFields(said) : said;
     // Whose money a line moves: the identity it names, else the one he is wearing ("i want basically you to switch to
     // it", HazePURPLEx, 2026-12-14), else his own. "held by: him" is always his own.
     const ownLine = /^(him|me|himself|his own|his|myself|mine|the player)$/i.test(String(fields?.heldBy ?? "").trim());
@@ -1452,14 +1453,16 @@ export const applyCharacterOps = (character, ops, { date = "", public: fromWorld
       const sum = cents(Math.abs(amount));
       const holder = holderOfLine();
       const line = what ? `${kind === "spend" ? "Spent on" : "Earned from"} ${what}` : kind === "spend" ? "Spent" : "Earned";
+      let byCard = false;
       if (kind === "earn") {
         if (inCash) withWallet(holder, sum, line); else throughBank(holder, sum, line);
       } else if (inCash) {
         // Cash he does not have is paid by card: never a wallet below nothing.
         const { short } = takeCash(holder, sum, line);
-        if (short) { throughBank(holder, -short, `${line} (the rest by card)`); notes.push(`only ${money(cents(sum - short))} in cash: the rest by card`); }
+        if (short) { throughBank(holder, -short, short < sum ? `${line} (the rest by card)` : line); notes.push(short < sum ? `only ${money(cents(sum - short))} in cash: the rest by card` : "no cash on him: paid by card"); }
+        byCard = short === sum;
       } else throughBank(holder, -sum, line);
-      notes.push(`${holder ? `${holder.name} ` : ""}${kind === "spend" ? "spent" : "earned"} ${money(sum)}${inCash ? " in cash" : ""}${what ? ` (${what})` : ""}`);
+      notes.push(`${holder ? `${holder.name} ` : ""}${kind === "spend" ? "spent" : "earned"} ${money(sum)}${inCash && !byCard ? " in cash" : ""}${what ? ` (${what})` : ""}`);
       // ("spend | amount: 20 | on: four pints | drinks: 4": drunk where they were bought.)
       const drinks = kind === "spend" ? Math.trunc(Number(fields.drinks)) || 0 : 0;
       if (drinks > 0) { took.push({ what: "drink", amount: drinks, date: tookOn(fields) }); notes.push(`${drinks} ${drinks === 1 ? "drink" : "drinks"}`); }
@@ -1477,9 +1480,9 @@ export const applyCharacterOps = (character, ops, { date = "", public: fromWorld
       const sum = cents(amount);
       if (verb === "withdraw") { throughBank(holder, -sum, "Cash withdrawn"); withWallet(holder, sum, "Cash from the bank"); }
       else if (verb === "deposit") { const { taken } = takeCash(holder, sum, "Paid into the bank"); if (taken) throughBank(holder, taken, "Cash paid in"); if (taken < sum) notes.push(`only ${money(taken)} in cash to pay in`); }
-      else if (verb === "lose") { const { taken } = takeCash(holder, sum, how ? `Lost: ${how}` : "Cash lost"); if (!taken) { warn("cash: none on him to lose"); continue; } }
+      else if (verb === "lose") { const { taken } = takeCash(holder, sum, how ? `Lost: ${how}` : "Cash lost"); if (!taken) { warn("cash: none on you to lose"); continue; } }
       else if (verb === "set") {
-        if (walletOf(holder) || (!holder && c.ledger.some((entry) => entry.cash))) { warn("cash is moved by what he spends and earns, never set"); continue; }
+        if (walletOf(holder) || (!holder && c.ledger.some((entry) => entry.cash))) { warn("cash is moved by what you spend and earn, never set"); continue; }
         withWallet(holder, sum, "Cash on you");
       } else withWallet(holder, sum, how ? `Cash: ${how}` : "Cash in hand");
       notes.push(`${holder ? `${holder.name}'s ` : ""}cash: ${verb} ${money(sum)}`);
@@ -1509,7 +1512,7 @@ export const applyCharacterOps = (character, ops, { date = "", public: fromWorld
       }
       // Something too big for where he lives (homeRise.js).
       const big = buildSizeOf(list(c.builds).find((build) => same(build.name, name))?.size || fields.size);
-      if (!finished && !homeFits(c, big)) { warn(`${name}: too big to build where he lives. It needs ${HOME_KINDS[NEEDS_HOME[big]].label.toLowerCase().replace("your own", "his own")}`); continue; }
+      if (!finished && !homeFits(c, big)) { warn(`${name}: too big to build where you live. It needs ${HOME_KINDS[NEEDS_HOME[big]].label.toLowerCase()}`); continue; }
       const known = atWorkshop(engineWorld), begun = beginBuild(list(c.builds), { name, does: oneLine(fields.does || fields.notes, 400), size: fields.size || (kind === "worker" ? "robot" : ""), quantity: op === "add" ? fields.quantity : 0, workshop: known.workshop, parts: known.parts }, date);
       if (!begun) { if (name) warn(`${name} is still being built`); continue; }
       if (finished) begun.build = begun.more ? { ...begun.build, coming: { ...begun.build.coming, ready: date } } : { ...begun.build, ready: date };
@@ -1576,9 +1579,9 @@ export const applyCharacterOps = (character, ops, { date = "", public: fromWorld
         if (c.wearing) { notes.push(`back to himself${found ? ` (was ${found.name})` : ""}`); c = { ...c, wearing: "" }; }
         continue;
       }
-      if (!found) { warn(`${name}: not one of his identities${op === "become" ? ", so he is still himself" : ", so no money moved"}`); continue; }
+      if (!found) { warn(`${name}: not one of your identities${op === "become" ? ", so you are still yourself" : ", so no money moved"}`); continue; }
       if (op === "become") {
-        if (found.status === "burned") { warn(`${found.name} is burned, so he cannot become it`); continue; }
+        if (found.status === "burned") { warn(`${found.name} is burned, so you cannot become it`); continue; }
         if (c.wearing !== found.id) { c = { ...c, wearing: found.id }; notes.push(`now as ${found.name}`); }
         continue;
       }
@@ -1590,6 +1593,8 @@ export const applyCharacterOps = (character, ops, { date = "", public: fromWorld
       if (mine(fields.to)) {
         const done = withIdentityMoney(c, found.name, -sum, { date, text: `${money(Math.min(sum, found.fortune))} moved to his Fortune` });
         c = done.character;
+        // (Its line above is in the identity's own name, and counts nothing: his bank has one of its own, as with a company of his.)
+        if (done.moved) c = withLedger(c, { date, text: `From ${found.name}`, amount: -done.moved });
         delta += -done.moved;
         if (done.moved > -sum) warn(`${found.name} held only ${money(-done.moved)}, so that is what moved`);
         notes.push(`${money(-done.moved)} from ${found.name} to his Fortune`);
@@ -1597,7 +1602,7 @@ export const applyCharacterOps = (character, ops, { date = "", public: fromWorld
         const fromHim = mine(fields.from);
         const done = withIdentityMoney(c, found.name, sum, { date, text: fromHim ? `${money(sum)} from your Fortune` : `${money(sum)} earned${fields.from ? ` from ${oneLine(fields.from, 60)}` : ""}`, own: fromHim });
         c = done.character;
-        if (fromHim) delta -= done.moved;
+        if (fromHim && done.moved) { delta -= done.moved; c = withLedger(c, { date, text: `Into ${found.name}`, amount: -done.moved }); }
         notes.push(`${money(done.moved)} into ${found.name}'s account${fromHim ? " from his Fortune" : ""}`);
       }
       continue;
@@ -1606,7 +1611,7 @@ export const applyCharacterOps = (character, ops, { date = "", public: fromWorld
     // amount: … | to: him" pays him (or the identity that holds it), "from: him" puts his money in, from anyone else it
     // earned it.
     if (kind === "business" && op === "money") {
-      if (!found) { warn(`${name}: not one of his businesses, so no money moved`); continue; }
+      if (!found) { warn(`${name}: not one of your businesses, so no money moved`); continue; }
       const closedWithMoney = !found.account && found.bank > 0;
       if (!found.account && !closedWithMoney) { warn(`${found.name} keeps no business account of its own (account: yes gives it one), so no money moved`); continue; }
       const sum = amount(fields.amount || fields.price || fields.value);
@@ -1661,7 +1666,7 @@ export const applyCharacterOps = (character, ops, { date = "", public: fromWorld
       const bag = into && !place ? findRecord(c.possessions, into.replace(/^(his|my|the|a) /i, ""), "carry") : null, inBag = bag && bag !== found ? normalizeCharacter(withItemInside(c, found.id, bag.id, { date })) : null;
       if (inBag && inBag.possessions.find((item) => item.id === found.id)?.inside === bag.id) c = inBag;
       else {
-        if (into && !place) warn(`${found.name}: he has no ${into} to put it in, so it is on him`);
+        if (into && !place) warn(`${found.name}: you have no ${into} to put it in, so it is on you`);
         c = normalizeCharacter(withItemState(c, found.id, op === "carry" ? "carried" : "away", { date, where, place }));
       }
       const now = c.possessions.find((item) => item.id === found.id);
@@ -1704,6 +1709,18 @@ export const applyCharacterOps = (character, ops, { date = "", public: fromWorld
         if (kind === "item") notes.push(`${name}: not in his possessions, so nothing was taken off`);
         continue;
       }
+      // Part of a company sold ("business sell | name: Orion Ltd | stake: 10 | price: 20000"): it is his still, with that much less of it. (The whole
+      // company went, and all that was in its bank, for the price of a tenth.)
+      const part = kind === "business" && fields.how === "sell" ? parseStake(fields.stake) : Number.NaN;
+      if (part > 0 && part < found.stake) {
+        const left = Math.round((found.stake - part) * 100) / 100, seller = holderOf(c, found), line = `Sold ${part}% of ${found.name}`;
+        c = { ...c, businesses: records.map((record) => (record === found ? normalizeBusiness({ ...record, stake: left }) : record)) };
+        if (price && seller) c = withIdentityMoney(c, seller.name, price, { date, text: `${line}, ${money(price)}` }).character;
+        else if (price) { delta += price; c = withLedger(c, { date, text: line, amount: price }); }
+        else warn(`${found.name}: ${part}% sold with no price given, so your Fortune is unchanged`);
+        notes.push(`${part}% of ${found.name} sold, ${left}% still his`);
+        continue;
+      }
       // One at a time: an item given, used or sold comes off its stack one by one unless a quantity says how many, and
       // "quantity: all" takes the stack. (A remove with no quantity used to take the whole stack: ten black cards gone
       // for the one he gave.)
@@ -1742,7 +1759,7 @@ export const applyCharacterOps = (character, ops, { date = "", public: fromWorld
       if (proceeds && sellerIdentity) c = withIdentityMoney(c, sellerIdentity.name, proceeds, { date, text: `sold ${found.name} for ${money(price)}` }).character;
       else if (proceeds && sellerCompany) c = withCompanyMoney(c, sellerCompany.name, proceeds, { date, text: `Sold ${found.name}` }).character;
       else if (proceeds) { delta += proceeds; c = withLedger(c, { date, text: `Sold ${found.name}${owing ? " (after its mortgage)" : ""}`, amount: proceeds }); }
-      else if (fields.how === "sell") warn(`${found.name}: sold with no price given, so his Fortune is unchanged`);
+      else if (fields.how === "sell") warn(`${found.name}: sold with no price given, so your Fortune is unchanged`);
       const how = price ? "sold" : HOW[fields.how] || "gone";
       const to = fields.how === "give" && oneLine(fields.to || fields.with, 80);
       // The gift as the line named it where one was given ("a Black card", not his "Black cards").
@@ -1764,9 +1781,14 @@ export const applyCharacterOps = (character, ops, { date = "", public: fromWorld
       ? { name: directorName(fields.director ?? fields.removedirector, player), leaves: fields.removedirector !== undefined, role: oneLine(fields.role, 60), salary: fields.pay ?? fields.salary, rating: fields.rating, helps: fields.helps, posts: fields.postson ?? fields.posts ?? fields.accounts, often: fields.often, tone: fields.tone }
       : null;
     if (director) for (const key of ["director", "removedirector", "role", "pay", "salary", "rating", "helps", "postson", "posts", "accounts", "often", "tone"]) delete given[key];
+    // Money with its time in it ("salary: £2,000 a month", "rent: £300 a week"), by the time the sheet keeps it.
+    const times = kind === "job" ? scheduleOf(given.per ?? given.every) : null;
+    if (times && given.pay !== undefined && !sumEvery(given.pay) && Number.isFinite(parseAmount(given.pay))) given.pay = String(cents(parseAmount(given.pay) * timesAYear(times)));
+    for (const key of A_YEAR_KEYS[kind] || []) if (given[key] !== undefined && sumEvery(given[key])) given[key] = String(yearlySum(given[key]));
+    if (kind === "item" && given.payment !== undefined && sumEvery(given.payment)) given.payment = String(sumPer(given.payment, { every: "month" }));
     // An amount or a stake the reading cannot make out leaves what the sheet had, and is told: an income read as 0 was
     // marked set, and never asked for again (review, 2026-12-10).
-    for (const key of ["income", "value"]) {
+    for (const key of kind === "regular" ? ["amount"] : ["income", "value", "upkeep", "let"]) {
       if (given[key] !== undefined && !Number.isFinite(parseAmount(given[key]))) { warn(`${name}: ${key} "${oneLine(given[key], 40)}" is not an amount, so it was left as it was`); delete given[key]; }
     }
     if (kind === "business" && given.stake !== undefined && !Number.isFinite(parseStake(given.stake))) { warn(`${name}: stake "${oneLine(given.stake, 40)}" is not a percent, so it was left as it was`); delete given.stake; }
@@ -1776,7 +1798,9 @@ export const applyCharacterOps = (character, ops, { date = "", public: fromWorld
     }
     if (kind === "business" && given.income !== undefined) given.incomeSet = true;
     // "started: September 2016", "ends: in three years": read as the days they are, from the game's date.
-    if (kind === "study" || kind === "job") for (const key of ["started", "ends"]) if (given[key]) given[key] = dateOf(given[key]) || dateFrom(given[key], date) || given[key];
+    // (Regular money keeps them as its from and until, which it had read once and never again: "until: 2016-06-01" ended nothing already on the sheet.)
+    if (kind === "regular") for (const [key, said] of [["from", fields.started ?? fields.from], ["until", fields.ends]]) if (said) given[key] = /^(none|never|no end)$/i.test(said.trim()) ? "" : (key === "from" ? startFrom : dateFrom)(said, date) || dateOf(found?.[key]);
+    if (kind === "study" || kind === "job") for (const key of ["started", "ends"]) if (given[key]) given[key] = (key === "started" ? startFrom : dateFrom)(given[key], date) || given[key];
     if (kind === "job" && given.pay !== undefined && !Number.isFinite(parseAmount(given.pay))) { warn(`${name}: pay "${oneLine(given.pay, 40)}" is not an amount, so it was left as it was`); delete given.pay; }
     const make = (base) => (kind === "item" ? normalizePossession(base, c.settings.categories) : NORMALIZE[kind](base));
     if (found) {
@@ -1825,7 +1849,7 @@ export const applyCharacterOps = (character, ops, { date = "", public: fromWorld
       const company = c.businesses.find((b) => same(b.name, found?.name || name));
       const now = list(company?.directors);
       const had = now.find((d) => same(d.name, director.name));
-      const salary = director.salary === undefined ? had?.salary ?? 0 : parseAmount(director.salary);
+      const salary = director.salary === undefined ? had?.salary ?? 0 : yearlySum(director.salary);
       // How good a hire is, 1 to 5 (ventures.js DIRECTOR_ROLES): as the line says; else as it was.
       const rated = director.rating !== undefined && String(director.rating).trim() !== "";
       const directors = director.leaves
@@ -1936,7 +1960,7 @@ export const fileCharacterReply = (world, reply, { player = "", date = "", publi
   const applied = applyCharacterOps(before, ops, { date, public: fromWorld, player, engineRun, engineWorld: world, sharedWith: (name) => offeredTo(world, name, date) });
   const done = { ...applied, character: withPremisesPayers(applied.character, world?.ventures) };
   const changed = JSON.stringify(done.character) !== JSON.stringify(before) || done.delta !== 0 || done.took.length > 0;
-  if (!changed) return { world, changed: false, notes: done.warnings, gifts: [], reply: shown };
+  if (!changed) return { world, changed: false, notes: done.warnings, warnings: done.warnings, gifts: [], reply: shown };
   // A new home of his moves where his Schedule says he is on a day with nothing planned (runtime/property.js).
   done.character = withThingsAlong(before, done.character);
   const homed = withHomeFollowed(world, before, done.character);
@@ -1945,7 +1969,7 @@ export const fileCharacterReply = (world, reply, { player = "", date = "", publi
   const notes = done.delta < 0 && moved.fortune !== null && Number(moved.fortune) < 0
     ? [...done.notes, `Fortune below zero (-${money(-Number(moved.fortune))}): he has spent more than he had`]
     : done.notes;
-  return { world: done.took.reduce((next, one) => withTaken(next, one.who || "", one.what, one.amount, one.date), withNamesFollowed(world, moved.world)), changed: true, notes, gifts: done.gifts, reply: shown };
+  return { world: done.took.reduce((next, one) => withTaken(next, one.who || "", one.what, one.amount, one.date), withNamesFollowed(world, moved.world)), changed: true, notes, warnings: done.warnings, gifts: done.gifts, reply: shown };
 };
 
 // His black cards on the sheet, by the household's record of whom he gave one (runtime/household.js): a woman newly

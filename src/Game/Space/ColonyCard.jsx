@@ -11,7 +11,7 @@ import { canGreen } from "../../runtime/space/age/green.js";
 import { landSaid, standsAt } from "../../runtime/space/age/lands.js";
 import { ruleAt } from "../../runtime/space/age/governed.js";
 import { standsOn } from "../../runtime/space/age/plots.js";
-import { placeSaid } from "../../runtime/space/places.js";
+import { groundName } from "../../runtime/space/places.js";
 import { priceOf, waysTo } from "../../runtime/space/program.js";
 import { daysOf, firstSaid, gainSaid, groundOf, lowerName, metalSaid, peopleSaid, whySaid } from "./colonySaid.js";
 import { GovernedLine, Governor, whoGoes } from "./Governor.jsx";
@@ -45,7 +45,7 @@ function Colony({ id, world, colony, player, when, said, wanted, go, map, onTree
     <nav className="oh-colony-tabs" aria-label="What to do there">{tabs.map(([key, name]) => <button type="button" key={key} aria-pressed={tab === key} onClick={() => setTab(key)}>{name}</button>)}</nav>
     {tab === "green" ? <GreenCard {...{ place: colony.place, world, player, when, said, map, onTree }} go={(to) => { if (to.colony === id || to.colony === colony.id) { setTab("build"); setMine({ at: null, what: to.pick || "" }); } else go(to); }} /> : <>
       <article className="oh-colony-sums">
-        <p>{now.stage.name}{land?.named && land.name !== colony.name ? ` in ${landSaid(land)}` : ""}, on {placeSaid(colony.place)}</p>
+        <p>{now.stage.name}{land?.named && land.name !== colony.name ? ` in ${landSaid(land)}` : ""}, on {groundName(colony.place)}</p>
         <div className="oh-space-line"><span>Living there</span><b>{peopleSaid(colony.people)}, room for {now.room.toLocaleString("en-GB")}</b></div>
         <div className="oh-space-line"><span>{theirs ? "Brings you, in trade" : "Makes"}</span><b>{moneySaid(now.made)} a month</b></div>
         {!theirs && <div className="oh-space-line"><span>From the Earth</span><b>{now.costs > 0 ? `${moneySaid(now.costs)} a month` : "Nothing"}</b></div>}
@@ -53,9 +53,9 @@ function Colony({ id, world, colony, player, when, said, wanted, go, map, onTree
         {!theirs && now.held && <p className="oh-space-under">{`To grow into a ${now.held.size.name.toLowerCase()} it needs ${now.held.good.toLowerCase()}.`}</p>}
         {holder && <FactionRow one={holder} world={world} onOpen={() => onFactions(holder.id)} />}
       </article>
-      {!theirs && <Lines world={world} date={date} at={id} place={colony.place} />}
       {theirs ? <article><p>They build here for themselves now, and pay their own way. You get some trade out of it. Win them back and it is yours to build again.</p><button type="button" className="oh-space-go" onClick={() => onFactions(holder.id)}>See what that takes</button></article> : tab === "build" ? <Build {...{ world, colony, player, date, now, first, at, what, stands, said, act, setMine, setTab }} /> : <People {...{ world, colony, player, when, now, said, act, go }} />}
       {said.error && <p role="alert" className="oh-space-no">{said.error}</p>}
+      {!theirs && <Lines world={world} date={date} at={id} place={colony.place} />}
     </>}
   </div>;
 }
@@ -66,7 +66,7 @@ function Build({ world, colony, player, date, now, first, at, what, stands, said
   const gain = own ? gainOf(world, colony, at, what, date) : null, would = own ? wouldDo(colony, at, what, date) : null, all = { at: null, what: "" }, more = opensMore(world, colony, date);
   return <article>
     <div className="oh-space-line"><span>Districts</span><b>{now.built} of {now.size}</b></div>
-    {at < 0 && <p>{now.free.length ? "Press a free plot on the ground, marked in gold." : more?.stage && more.domes ? `Every plot is built on. More open when it is a ${more.stage.name.toLowerCase()}, once you have found Domes. Press one to put something else there.` : more?.stage ? `Every plot is built on. More open when it is a ${more.stage.name.toLowerCase()}. Press one to put something else there.` : more ? "Every plot is built on. More open once you have found Domes. Press one to put something else there." : "Every plot is built on. Press one to put something else there."}</p>}
+    {at < 0 && <p>{now.free.length ? "Press a free plot on the ground, marked in gold." : now.after && colony.people >= now.room * 0.97 && now.room < now.after.people ? "It is full, and every plot is built on. Press one and put homes there, and it can grow again." : more?.people && more.domes ? `Every plot is built on. The next opens at ${peopleSaid(more.people)}, once you have found Domes. Press one to put something else there.` : more?.people ? `Every plot is built on. The next opens at ${peopleSaid(more.people)}. Press one to put something else there.` : more ? "Every plot is built on. More open once you have found Domes. Press one to put something else there." : "Every plot is built on. Press one to put something else there."}</p>}
     {at >= 0 && <>
       <h3>{busy ? `${districtOf(stands.what).name}, being built` : stands ? districtOf(stands.what).name : "Put a district here"}</h3>
       {!stands && first?.at === at && <p className="oh-colony-first">{firstSaid(first, now.room - colony.people)}</p>}

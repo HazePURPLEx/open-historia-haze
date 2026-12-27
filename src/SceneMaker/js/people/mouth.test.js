@@ -23,3 +23,8 @@ test("what a face asks of the jaw: nothing at rest; and it is opened only once f
 test("a kiss: lips open where both mouths can, and stay shut where one can't", () => {
   const pair = (a, b) => ({ b: [{ person: { whole: a } }, { person: { whole: b } }] }), opens = { opens: true }, shut = { opens: false }; assert.equal(lipsStayShut(pair(null, null)), false); assert.equal(lipsStayShut(pair(opens, opens)), false); assert.equal(lipsStayShut(pair(opens, null)), false); assert.equal(lipsStayShut(pair(opens, shut)), true); assert.equal(lipsStayShut({}), false);
 });
+test("the jaw moves in the head's own space: before the bones take it along, in the picture and in its shadow", async () => {
+  const { headMaterial, headShadow } = await import("./heads.js"), { ShaderLib } = await import("three"), key = "man-35-white-1", H = await load(key), got = { data: H, map: null, slopes: null }; assert.ok(openMouth(got));
+  const m = headMaterial(got), s = { uniforms: {}, vertexShader: ShaderLib.standard.vertexShader, fragmentShader: ShaderLib.standard.fragmentShader }; m.onBeforeCompile(s); const jaw = s.vertexShader.indexOf("jaw.x*lips.x"); assert.ok(jaw > 0 && jaw < s.vertexShader.indexOf("#include <skinning_vertex>"));
+  const d = headShadow(m).depth, t = { uniforms: {}, vertexShader: ShaderLib.depth.vertexShader, fragmentShader: ShaderLib.depth.fragmentShader }; d.onBeforeCompile(t); const too = t.vertexShader.indexOf("jaw.x*lips.x"); assert.ok(too > 0 && !/#include <skinning_vertex>[\s\S]*jaw\.x\*lips\.x/.test(t.vertexShader));
+});

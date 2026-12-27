@@ -5,7 +5,7 @@
 //   place   where somebody of his, or a laboratory, has to be before it can be begun (there.js)          ageing   it opens ageless.js
 import { RESEARCH } from "./dials.js";
 
-const pct = (value) => `${Math.round(value * 1000) / 10}%`;
+export const pct = (value) => `${Math.round(value * 1000) / 10}%`;
 // What each kind of thing it can do is: as he reads it, and the sum it moves (gains.js says who asks for it). `off`: it is so much less, not more.
 const word = (sum, says) => Object.freeze({ sum, says });
 export const GAINS = Object.freeze({
@@ -16,6 +16,7 @@ export const GAINS = Object.freeze({
   food: word("contracts to feed a country: how much better off it is, and how much it needs him", (v) => `A country you feed under a contract gets ${v} more from it, and needs you ${v} more`), power: word("contracts for a country's power and water: the same", (v) => `A country you power under a contract gets ${v} more from it, and needs you ${v} more`), hospitals: word("contracts for a country's hospitals: the same", (v) => `A country whose hospitals you run gets ${v} more from it, and needs you ${v} more`), homes: word("contracts for a country's homes: the same", (v) => `A country you build homes for gets ${v} more from it, and needs you ${v} more`), roads: word("contracts for a country's roads and building: the same", (v) => `A country you build roads for gets ${v} more from it, and needs you ${v} more`),
   sunPower: word("what countries pay for power from space", (v) => `Countries pay ${v} more for your power from space`), needed: word("how much countries need him for what comes from space", (v) => `Countries need you ${v} more for what you sell them from space`), aloft: word("what building off the Earth costs", (v) => `Building anything off the Earth costs ${v} less`),
   trade: word("what his Freighters earn", (v) => `Your Freighters earn ${v} more`), shipKeep: word("what his ships cost to run", (v) => `Your ships cost ${v} less to run`), come: word("how many people move to a colony", (v) => `${v} more people move to your colonies`), colonyMoney: word("what his colonies make", (v) => `Your colonies make ${v} more`), colonyKeep: word("what his colonies need", (v) => `Your colonies need ${v} less of everything`),
+  fills: word("how fast the regions of the galaxy fill", (v) => `The regions of the galaxy fill ${v} faster`),
   green: word("how fast worlds turn green", (v) => `Worlds turn green ${v} faster`), galaxy: word("what the regions of the galaxy bring", (v) => `The galaxy brings you ${v} more`), tree: word("how fast everything on this tree goes", (v) => `Everything on this tree goes ${v} faster`),
 });
 export const gainSaid = (key, by) => GAINS[key].says(pct(by));

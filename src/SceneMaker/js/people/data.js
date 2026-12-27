@@ -29,7 +29,7 @@ export const openPack = async (url, onBytes) => {
   return out;
 };
 
-/** The faces to start from and the later sliders (`{who}.faces.bin`) put with the body they belong to. Each is one more end: a `face` is all or nothing (look.face), a slider
+/** The later sliders (`{who}.faces.bin`, `{who}.faces-hand.bin`) put with the body they belong to. Each is one more end: it
     goes from its middle (`from`) as far as `per`. They move the skin of the head; only what is `always` there (her neck, made a
     little shorter) moves bones too. */
 export const withFaces = (data, faces) => {

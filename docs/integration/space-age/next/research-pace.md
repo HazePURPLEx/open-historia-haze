@@ -9,7 +9,7 @@ Before this, a new player found a whole level of Earth on one day (five on 12 Ap
 - **A floor (`least`).** No find comes sooner than so many days after it is begun, whoever he is and whatever he spends: 60 at level 1, 90, 170, 270, 390, 540, 700, 900, 1,150, and 1,500 at level 10. Steps past the end of a line have it too.
 - **Each line at its own length (`takes`).** Food and land takes 0.7 of its level's days, Energy 1.45, and so on, the floor included. So the lines no longer find something on the same day.
 - **The middle nearer.** In space levels 3 to 9 take fewer days (4 to 8 about a third to two thirds of what they were), level 10 more, and levels 3 to 8 cost less (level 4 £30m a year for £40m, level 5 £60m for £100m). Earth's levels 5 and 6 are a little shorter and levels 3 to 6 cheaper: a normal player could not pay for all of it, and it went at half speed.
-- **Steps past the end of a line** each take a tenth longer than the one before, not a quarter, so that there is still something to find after 60 years.
+- **Steps past the end of a line** never end, and each can bring one of two things: "After the end", below.
 - The whole tree in space is some 150 years for a clever player at normal funding who has every line busy, where it was some 200.
 
 ## A new player
@@ -111,5 +111,75 @@ No longer used by this page (look whether another still does):
  "Twice as fast, for three times the money.",
  "Twice as fast, for three times the money. {{value}}",
  "You have found all there was to find here. It goes on in steps, for ever: each takes a quarter longer than the one before, and gives a little."
+]
+```
+
+## After the end
+**What was wrong.** A step was as slow as its line's last find, so a space line had one every 14 to 31 years. Each brought less than the one before and all of them together ran into a limit, and there was nothing to choose.
+
+**Now** (`dials.js` `RESEARCH.step` and `RESEARCH.steps`):
+- The first step of any line takes 20,000 days at plain pace, never fewer than 400, times what its line takes (`takes`). Each after it takes and costs a tenth of that more: the eleventh twice as much, the twenty-first three times. It costs £500m a year on Earth and £10bn in space for the first.
+- **Each line's steps can bring two things, and he chooses** on the step's card, whenever he likes, also for the one under way; or has each in turn. No two lines have the same two. Each step brings as much as the last, and there is no limit.
+- Only what is more of something is in the list: what costs less can't cost less for ever. Nothing that only quickens research is, since a step can't come sooner than its floor anyway. Colonies' keep, ships' keep, the green of worlds and research itself are therefore out of it; the finds that move those are as they were.
+- New among what they bring: the regions of the galaxy fill faster (`fills`, `galaxy.js` `speedOf`).
+- The news of one says what it brought: "Engines, step 3 is done. Your Freighters earn 5% more".
+
+Kept in a save: `tree.steps.<line>` `{ n, on, did, last }`, and `tree.ways` where he has chosen. It doesn't grow with the years.
+
+**Played by script** (`play-money.mjs --who=new,rich --years=200 --keep=...`), with each in turn. Things found, named finds and steps together:
+
+| | 2050s | 2080s | 2100s | 2130s | 2160s | 2190s |
+|---|---|---|---|---|---|---|
+| New player | 47 | 30 | 26 | 34 | 25 | 22 |
+
+So in the year 160 of the game there are still two or three a year. The longest wait in 200 years is 708 days. The seven he never finds need somebody at Venus, Mercury, Jupiter's moons and further, where the script's player never goes. The very rich one was still running when this was written; by 2116 it had 365 steps, held 121 regions, and paid £845bn a year for research out of about £7,900bn.
+
+**Is one best for ever?** What one more step is worth a year, in £bn, by the script's games:
+
+| | Freighters | Colonies | Power sold from space (at 3%) | The galaxy |
+|---|---|---|---|---|
+| New player, 2066 | 5 | 5 | 9 | 0 |
+| New player, 2116 | 8 | 15 | 12 | 3 |
+| New player, 2191 | 11 | 15 | 16 | 25 |
+| Very rich, 2066 | 7 | 10 | 27 | 11 |
+| Very rich, 2116 | 9 | 18 | 34 | 107 |
+
+(In those games power went up by 4% and 5% a step. It was three to five times what the others brought, so it is 3% now.) Power is best early and the galaxy late, and the more he has of one the less the next adds beside it. The other ten things (people for his colonies, how fast the galaxy fills, soldiers, healing and so on) bring no money of their own, so they are a choice of another kind.
+
+**For whoever has the economy:** by 2191 the new player holds £257tn with nothing to spend it on. Research takes about a twelfth of what comes in.
+
+## The tree beside the Advisor
+Where the page is narrower than the tree, it moves sideways: dragged, by the wheel or by its bar. The names of the lines and the two buttons at the top stay, and a find pressed anywhere is brought into view. Seen at 1366 by 768 with the Advisor open.
+
+New strings of this part:
+
+```json
+[
+ "You have found everything in this line. It goes on in steps, for ever, each a little longer than the one before.",
+ "What each step brings",
+ "None of it yet",
+ "so far",
+ "Each in turn",
+ "The one you have least of comes next",
+ "{{spanSaid}} to go",
+ "{{pct}} so far"
+]
+```
+
+No longer used by this page (look whether another still does):
+
+```json
+[
+ "All of it is yours. It can go on",
+ "All of it is yours, and a step past it. It can go on",
+ "All of it is yours, and {{had}} steps past it. It can go on",
+ "a step",
+ "{{had}} steps",
+ ", past the end of it",
+ "{{line}}, past the end of it",
+ "With this one:",
+ "With this one: {{gainSaid}}.",
+ "So far: {{gainSaid}}.",
+ "You have found all there was to find here. It goes on in steps, for ever: each takes a little longer than the one before, and gives a little."
 ]
 ```

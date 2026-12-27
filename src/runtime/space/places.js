@@ -25,6 +25,10 @@ export const placeAt = (key) => PLACES[key] || starWorld(key);
 export const placeName = (key) => placeAt(key)?.name || "";
 // In the middle of a sentence: "to the Moon", "to Mars", "into Earth orbit".
 export const placeSaid = (key) => placeName(key).replace(/^The /, "the ");
+// The same for where what is his there stands: the far planets have no ground, so it is on a moon of theirs.
+const GROUND = Object.freeze({ jupiter: "Callisto", saturn: "Titan", uranus: "Titania", neptune: "Triton", ceres: "Ceres" });
+export const moonOf = (key) => GROUND[key] || "";
+export const groundName = (key) => moonOf(key) || placeSaid(key);
 
 // Where rockets really go up from, for one he hires, and for a pad of his own.
 export const PADS = Object.freeze([

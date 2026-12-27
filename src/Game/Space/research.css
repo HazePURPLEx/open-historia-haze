@@ -1,6 +1,12 @@
 /*! Open Historia — the space tree's page. AGPL-3.0-or-later. */
 /* It fills what the card at the right leaves of the Space screen, whatever that is: 1366 wide as well as 1920. Plain colours, and nothing that moves. */
-.oh-tree { background: #0a0c0f; bottom: 0; box-sizing: border-box; display: grid; gap: .5rem .6rem; grid-template: auto auto minmax(0, 1fr) auto / 4.6rem minmax(0, 1fr); left: 0; padding: 4.9rem 1.1rem .8rem 1.25rem; position: absolute; right: 25.5rem; top: 0; }
+.oh-tree { background: #0a0c0f; bottom: 0; box-sizing: border-box; display: grid; gap: .5rem .6rem; grid-template: auto auto minmax(0, 1fr) auto / 4.6rem minmax(0, 1fr); left: 0; padding: 4.9rem 1.1rem .8rem 1.25rem; position: absolute; right: 25.5rem; top: 0; container-type: inline-size; overflow: auto hidden; scrollbar-color: #4b545d transparent; scrollbar-width: thin; }
+/* Where it is wider than its page it goes sideways, and its two buttons and the names of the lines stay where they are. */
+.oh-tree-pages, .oh-tree-lines { left: 0; position: sticky; }
+.oh-tree { user-select: none; }
+.oh-tree-lines { background: #0a0c0f; left: -1.25rem; margin-left: -1.25rem; padding-left: 1.25rem; z-index: 2; }
+.oh-tree-lines::before { background: inherit; bottom: 100%; content: ""; height: 3.4rem; left: 0; position: absolute; right: 0; }
+.oh-tree-pages { max-width: calc(100cqw - 2.4rem); z-index: 2; }
 .oh-tree-layers { display: grid; grid-column: 2; grid-template-columns: repeat(10, minmax(0, 1fr)); }
 .oh-tree-layers > div { border-bottom: 2px solid var(--gold); margin: 0 .3rem; padding-bottom: .3rem; }
 .oh-tree-layers b { color: var(--ink); display: block; font-size: .92rem; font-weight: 700; }
