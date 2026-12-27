@@ -6,7 +6,7 @@ import { REGIONS, REGION_CORNERS, REGION_COUNT, REGION_WIDE, sameDice, SUN } fro
 
 export const STARS_EACH = 12;
 // (One name for each of the 5,760, and never the same twice: so many beginnings, middles and ends, gone through in a stride that meets them all.)
-const FRONT = ["Al", "Ar", "Bel", "Cal", "Cor", "Da", "El", "Far", "Gal", "Hal", "Is", "Jor", "Kel", "Lor", "Mar", "Nor", "Or", "Per", "Quin", "Ral", "Sel", "Tal", "Ul", "Ver"], MIDDLE = ["a", "e", "i", "o", "u", "ae", "ia", "avo", "eri", "ilo", "ona", "uri", "ata", "eso", "imo", "ola", "ane", "ovi", "udi", "ebe"], END = ["n", "s", "x", "th", "l", "nd", "ra", "lis", "mar", "dor", "rix", "ven", "tis", "nos", "sa", "ne"];
+const FRONT = ["Al", "Ar", "Bel", "Cal", "Cor", "Da", "El", "Far", "Gal", "Hal", "Is", "Jor", "Kel", "Lor", "Mar", "Nor", "Or", "Per", "Quin", "Ral", "Sel", "Tal", "Ul", "Ver"], MIDDLE = ["a", "e", "i", "o", "u", "ae", "ia", "avo", "eri", "ilo", "ona", "uri", "ata", "eso", "imo", "ola", "ane", "ovi", "udi", "ebe"], END = ["n", "s", "x", "th", "l", "nd", "ra", "lis", "mar", "dor", "kos", "ven", "tis", "nos", "sa", "ne"];
 const NAMES = FRONT.length * MIDDLE.length * END.length, STRIDE = 2971;
 const nameOf = (n) => { const at = (n * STRIDE + 1213) % NAMES, rest = Math.floor(at / FRONT.length); return FRONT[at % FRONT.length] + MIDDLE[rest % MIDDLE.length] + END[Math.floor(rest / MIDDLE.length)]; };
 const LOOKS = [["red", "red dwarf", 0.01, 0.3], ["orange", "orange star", 0.35, 0.8], ["yellow", "star like the Sun", 1, 1], ["yellow", "star like the Sun", 0.8, 0.92], ["white", "white star", 12, 1.9], ["orange", "orange star", 0.25, 0.75]];
