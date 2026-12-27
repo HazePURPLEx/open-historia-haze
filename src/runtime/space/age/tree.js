@@ -165,12 +165,16 @@ export const treePart = {
   month: (world) => { const tree = treeOf(world), rows = active(tree), amount = rows.reduce((sum, one) => sum + costOf(world, one.name, tree.funding), 0); return amount ? [{ key: "tree", name: "Space research", amount: -amount, waits: true }] : []; },
   moved: (was, now) => {
     const before = normalizeTree(was?.tree), after = normalizeTree(now?.tree), had = new Set(before.found.map((one) => one.name)), on = (tree) => new Map(tree.going.filter((one) => !one.rests).map((one) => [one.name, one])), then = on(before), rows = [];
-    for (const one of after.found) if (!had.has(one.name)) rows.push(`Space research: ${one.name} found`);
-    if (after.goal !== before.goal) rows.push(after.goal ? `Space research: ${after.goal} is what you are after` : "Space research: nothing in particular to be after");
-    for (const [name] of on(after)) if (!then.has(name)) rows.push(`Space research: ${name} begun`);
-    for (const [name] of then) if (!on(after).has(name) && !after.found.some((one) => one.name === name)) rows.push(`Space research: ${name} put aside`);
+    // (One line for the research itself, however much of it moved: an order for a far goal begins several at once.)
+    const names = (all) => (all.length > 1 ? `${all.slice(0, -1).join(", ")} and ${all.at(-1)}` : all[0]), found = after.found.filter((one) => !had.has(one.name)).map((one) => one.name), begun = [...on(after).keys()].filter((name) => !then.has(name));
+    const aside = [...then.keys()].filter((name) => !on(after).has(name) && !after.found.some((one) => one.name === name)), says = [];
+    if (found.length) says.push(`${names(found)} found`);
+    if (after.goal !== before.goal) says.push(after.goal ? `${after.goal} is what you are after` : "nothing in particular to be after");
+    if (begun.length) says.push(`${names(begun)} begun`);
+    if (aside.length) says.push(`${names(aside)} put aside`);
+    if (Boolean(after.all) !== Boolean(before.all)) says.push(after.all ? "every line kept busy" : "only what you ask for");
+    if (says.length) rows.push(`Space research: ${says.join("; ")}`);
     if (after.funding !== before.funding) rows.push({ paused: "Nothing more is spent on space research", low: "Little is spent on space research", standard: "Space research has what it needs", crash: "All that can be is spent on space research" }[after.funding]);
-    if (Boolean(after.all) !== Boolean(before.all)) rows.push(after.all ? "Space research: every line kept busy" : "Space research: only what you ask for");
     return rows;
   },
 };
