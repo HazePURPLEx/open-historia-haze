@@ -40,6 +40,6 @@ export const PLACES = [
   { id: "domebar", label: "Bar under a dome", tint: "#ffffff", room: "domebar", outside: "ground", dome: 1, pieces: CAFE, spots: CAFE_SPOTS },
   { id: "cabin", label: "Ship's cabin", tint: "#ffffff", room: "cabin", outside: "space", fill: .5, pieces: BEDROOM, spots: BEDROOM_SPOTS },
   { id: "lounge", label: "Ship's lounge", tint: "#ffffff", room: "cabin", outside: "space", fill: .5, pieces: LIVING, spots: LIVING_SPOTS },
-  { id: "bridge", label: "Ship's bridge", tint: "#ffffff", room: "bridge", outside: "space", fill: .8, pieces: [["helm", -1.75, -1.95, 0], ["captainB", -1.75, -1.02, 180], ["helmB", 1.75, -1.95, 0], ["captainC", 1.75, -1.02, 180], ["captain", 0, -2.02, 180], ["starchart", 2.35, 1.30, 0]], spots: [stand("middle", "Middle of the bridge", 0, .45), stand("window", "At the window", 0, -2.12, 180)] },
+  { id: "bridge", label: "Ship's bridge", tint: "#ffffff", room: "bridge", outside: "space", fill: .8, pieces: [["helm", -1.75, -1.95, 0], ["captainB", -1.75, -1.02, 180], ["helmB", 1.75, -1.95, 0], ["captainC", 1.75, -1.02, 180], ["captain", -2.15, .75, 165], ["starchart", 2.35, 1.30, 0]], spots: [stand("middle", "Middle of the bridge", 0, .45), stand("window", "At the window", 0, -2.12, 180)] },
   { id: "plain", label: "Plain", tint: "#8a8073", room: null, pieces: [], extra: ["sofa", "armchair", "pouf", "table", "bed", "rug", "lamp", "plant", "block", "cube", "cubeB", "cubeC", "cubeD"], spots: [stand("middle", "Middle", 0, .2)] },
 ];
