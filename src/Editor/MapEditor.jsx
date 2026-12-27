@@ -14,7 +14,7 @@ import { flushSync } from "react-dom";
 import "ol/ol.css";
 import OlMap from "./OlMap.jsx";
 import { editorShortcutKey,editorShortcutBlocked,isEditorTextInput } from "../runtime/editorShortcutKey.js";
-import EditorSidebar, { SIDEBAR_WIDTH } from "./EditorSidebar.jsx";
+import EditorSidebar, { sidebarWidth } from "./EditorSidebar.jsx";
 import EditorToolDock from "./EditorToolDock.jsx";
 import { selectedCountryFromMap } from "./selectedCountryFromMap.js";
 
@@ -167,7 +167,7 @@ const MapEditor = ({ onClose, scenarioName, onApplyToScenario, initialMap, revie
     }
   };
   const [exitAsk, setExitAsk] = useState(false);
-  const dock = isMobile || sidebarHidden ? 0 : SIDEBAR_WIDTH;
+  const dock = isMobile || sidebarHidden ? 0 : sidebarWidth();
   const dockLeft = sidebarSide === "left" ? dock : 0;
   const dockRight = sidebarSide === "left" ? 0 : dock;
   useEffect(() => {

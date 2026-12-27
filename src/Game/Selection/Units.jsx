@@ -34,6 +34,7 @@ import { TURN_RUNNING_NOTE } from "../AI/simulationStatus.js";
 import { useTurnRunning } from "../GameUI/useTurnRunning.js";
 import { useCardScreenPos } from "./mapCards.js";
 import { formatGameDateReadable } from "../../runtime/gameDates.js";
+import { sized } from "../../runtime/interfaceSize.js";
 
 let _setSelection = null;
 let _currentSelection = null;
@@ -289,7 +290,7 @@ const UnitPopup = () => {
 
   if (!selection || !unit || (!asSheet && !screenPos)) return null;
 
-  const POPUP_WIDTH = 240;
+  const POPUP_WIDTH = sized(240);
   const isOwn = unit.ownerCode === getPlayerCode();
   // Strength is a percentage of established strength, so the bar is the value.
   const strengthPct = Math.max(2, Math.min(100, unit.strength));

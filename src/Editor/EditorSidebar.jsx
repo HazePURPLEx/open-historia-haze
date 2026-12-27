@@ -9,8 +9,10 @@ import EditorWorkspaceNav from "./EditorWorkspaceNav.jsx";
 import { TOOL_GROUPS, TOOLS } from "./editorToolCatalog.js";
 import { EDITOR_CARD, EDITOR_NAV, inputStyle, navButton, panelSurface, sectionLabel, toolButton } from "./editorStyles.js";
 import { useBackToClose } from "../runtime/backToClose.js";
+import { sized } from "../runtime/interfaceSize.js";
 
-export const SIDEBAR_WIDTH = 268;
+// At the interface's size: the map gets the rest (MapEditor.jsx).
+export const sidebarWidth = () => Math.round(sized(268));
 
 const SAVE = {
   saved: { color: "#22c55e", label: "Working map saved" },
@@ -86,7 +88,7 @@ const EditorSidebar = ({
         top: 0,
         [onRight ? "right" : "left"]: 0,
         bottom: 0,
-        width: isMobile ? "min(300px, 88vw)" : SIDEBAR_WIDTH,
+        width: isMobile ? "min(300px, 88vw)" : sidebarWidth(),
         display: "flex",
         flexDirection: "column",
         background: EDITOR_NAV,
@@ -269,7 +271,7 @@ const EditorSidebar = ({
       style={{
         position: "fixed",
         top: "50%",
-        [onRight ? "right" : "left"]: hidden ? 0 : SIDEBAR_WIDTH - 1,
+        [onRight ? "right" : "left"]: hidden ? 0 : sidebarWidth() - 1,
         transform: "translateY(-50%)",
         zIndex: 34,
         display: "flex",
