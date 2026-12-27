@@ -340,6 +340,7 @@ const NEW_UPDATES = [
         "Long hair lies over hoods, roll necks and shirt collars instead of going through them, also when they turn their head. The dark patches in long hair on the whole heads are gone.",
         "Sitting at the end of the sofa in a skirt, a dress or a dressing gown, you no longer see the cushion through them.",
         "Sitting down in a long coat or a dressing gown over a dress, the cloth lies neatly over the lap and the seat, and a hand no longer tears the hem of a skirt.",
+        "A man's vest fits round the arms when he lifts them, and legs are whole under a wide skirt seen from below.",
         "In Firefox, the scene editor no longer stops and starts for several seconds after it opens.",
       ],
     }],
