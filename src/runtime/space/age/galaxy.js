@@ -1,5 +1,5 @@
 /*! Open Historia — his galaxy: the regions that fill, and spread by themselves © 2026 Nicholas Krol, AGPL-3.0-or-later (see LICENSE). */
-// `age.regions`: { <n>: { begun, at, sent, by, run, name } }, only those his people have come to; `age.towards`: where he has pointed them; and `age.galaxy`:
+// `age.regions`: { <n>: { begun, at, sent, by, name } }, only those his people have come to; `age.towards`: where he has pointed them; and `age.galaxy`:
 // { grown, pace, wait, to, brings }. The first begins with his first colony round another star. Any other begins the day he opens it, by a door or from a
 // colony of his that stands there, and each costs more than the one before; or the day one beside it sends people on. From then it fills by itself, slowly,
 // then fast, then slowly to the end, and with Seed Ships it sends on once, when it is a tenth full, the way he has pointed. To hold all of it is the work of
@@ -14,7 +14,7 @@ import { coloniesOf } from "./standing.js";
 import { GREAT_PLACES, REGION_COUNT, REGION_WORLDS, REGIONS, regionAt } from "./galaxyShape.js";
 import { knows } from "./knows.js";
 import { sold, shareSold } from "./market.js";
-import { runnerOf } from "./people.js";
+import { postOf, sectorPost } from "./governed.js";
 import { ageOf, told, withAge, withAgeOn } from "./record.js";
 import { regionOfStar, starOf } from "./stars.js";
 
@@ -58,7 +58,7 @@ const uOf = (row, grown) => Math.max(0, grown - (row.at || 0)) / MILLION;
 // Galaxy mode is there from his first colony round another star, or from the day a door can be opened anywhere in it. (Asked as every map is drawn.)
 export const galaxyOpen = (world) => { const age = world?.hisSpace?.age; return Boolean(age) && (Object.keys(age.regions || {}).length > 0 || (age.colonies || []).some((one) => starOf(one?.place)) || knows(world, "The Far Door")); };
 // Every region he is in: [{ n, name, begun, share, full, worlds, run, by, sent }].
-export const regionsOf = (world) => { const age = ageOf(world), { grown } = clockOf(age); return Object.entries(age.regions).map(([n, row]) => { const share = shareAt(uOf(row, grown)); return { n: Number(n), name: clean(row.name, 40) || regionNamed(n)?.name || "", begun: row.begun, by: row.by || "", run: row.run || "", sent: row.sent || 0, share, full: share >= 1, worlds: Math.max(1, Math.round(share * REGION_WORLDS)) }; }); };
+export const regionsOf = (world) => { const age = ageOf(world), { grown } = clockOf(age); return Object.entries(age.regions).map(([n, row]) => { const share = shareAt(uOf(row, grown)); return { n: Number(n), name: clean(row.name, 40) || regionNamed(n)?.name || "", begun: row.begun, by: row.by || "", run: postOf(world, sectorPost(n)).run || "", sent: row.sent || 0, share, full: share >= 1, worlds: Math.max(1, Math.round(share * REGION_WORLDS)) }; }); };
 export const regionOf = (world, n) => regionsOf(world).find((one) => one.n === Number(n)) || null;
 // All of it in one line: { begun, full, worlds, share: of the whole galaxy, brings: a month }.
 export const galaxySum = (world) => { const all = regionsOf(world); return { begun: all.length, full: all.filter((one) => one.full).length, worlds: all.reduce((sum, one) => sum + one.worlds, 0), share: all.reduce((sum, one) => sum + one.share, 0) / REGION_COUNT, brings: clockOf(ageOf(world)).brings }; };
@@ -131,11 +131,6 @@ export const withDoor = (world, player, n, when) => {
   return paid.problem ? { world, problem: paid.problem } : { world: withSpeed(withBegun(withAgeOn(paid.world, date, () => ({})), [[one.n, settled ? "ark" : "door"]], date).world, date) };
 };
 export const withTowards = (world, towards, when) => (towards && towards !== "stop" && !aimOf(towards) ? { world, problem: "Choose where to." } : { world: withAgeOn(world, when.date, () => ({ towards: towards || "" })) });
-export const withRegionRun = (world, n, id, when) => {
-  const run = runnerOf(world, id, when.date);
-  if (run === null || !ageOf(world).regions[n]) return { world, problem: "They can't go." };
-  return { world: withAgeOn(world, when.date, ({ regions }) => { const { run: _was, ...row } = regions[n]; return { regions: { ...regions, [n]: { ...row, ...(run ? { run } : {}) } } }; }) };
-};
 // "" gives it its own name back.
 export const withRegionName = (world, n, name, when) => (ageOf(world).regions[n] ? { world: withAgeOn(world, when.date, ({ regions }) => { const { name: _was, ...row } = regions[n], said = clean(name, 40); return { regions: { ...regions, [n]: { ...row, ...(said && said !== regionNamed(n).name ? { name: said } : {}) } } }; }) } : { world, problem: "Your people aren't there yet." });
 const withSpeed = (world, day) => { const was = clockOf(ageOf(world)), now = speedOf(world, day); return Object.keys(now).every((key) => was[key] === now[key]) ? world : withAge(world, () => ({ galaxy: { ...was, ...now } })); };
@@ -179,6 +174,5 @@ export const GALAXY = Object.freeze({
     ...Object.entries(now.regions).filter(([n, row]) => row.by === "door" && !was.regions[n]).map(([n]) => `A door opened to ${regionNamed(n)?.name}`),
     ...Object.entries(now.regions).filter(([n, row]) => row.by === "ark" && !was.regions[n]).map(([n]) => `Your people go out from their colony to fill ${regionNamed(n)?.name}`),
     ...((was.towards || "") !== (now.towards || "") ? [`Your people spread towards ${towardsSaid(now.towards)}`] : []),
-    ...Object.entries(now.regions).filter(([n, row]) => was.regions[n] && (row.run || "") !== (was.regions[n].run || "")).map(([n, row]) => (row.run ? `${regionNamed(n)?.name} has somebody to run it` : `Nobody runs ${regionNamed(n)?.name} now`)),
   ],
 });

@@ -8,6 +8,7 @@
 //   asks    [{ id, country, kind, on, base }]       what one has asked him for, and waits for
 //   deals   [{ id, country, kind, since, free, base, till }]
 //   no      [{ country, kind, on }]                 what he has said no to: not asked again for three years
+//   backs   [{ country, sends, since, off }]        who backs him, and with what (backing.js, backers.js)
 //
 // Nothing here is told to the AI, and nothing of it is ever a rival, a threat or a loss. EVERY SUM OF MONEY IS A FIRST GUESS. Pure.
 import { addGameDays, diffGameDays, isGameDate } from "../../gameDates.js";
@@ -17,6 +18,7 @@ import { spaceTechNamed } from "../places.js";
 import { here, metalFreighters, SALES } from "./aloft.js";
 import { foundOn, knows } from "./knows.js";
 import { CHECKED_TO, FIRSTS, PLANS, ROWS } from "./programmeRows.js";
+import { normalizeBacks } from "./backing.js";
 import { ageOf, told, withAge } from "./record.js";
 import { techNamed } from "./techs.js";
 
@@ -40,7 +42,7 @@ export const PROGRAMME_COUNTRIES = Object.freeze(ROWS.map(([country]) => country
 export const theCountry = (country) => withThe(country).replace(/^the /, "The ");
 
 // --- The record --------------------------------------------------------------------------------------------------------------------------------
-const day = (value) => (isGameDate(value) ? value : ""), NONE = Object.freeze({ given: [], asks: [], deals: [], no: [] });
+const day = (value) => (isGameDate(value) ? value : ""), NONE = Object.freeze({ given: [], asks: [], deals: [], no: [], backs: [] });
 const read = new WeakMap();
 export const normalizeCountries = (raw) => {
   if (!raw || typeof raw !== "object") return NONE;
@@ -51,6 +53,7 @@ export const normalizeCountries = (raw) => {
     asks: list(raw.asks).filter((one) => one?.id && one.country && KINDS[one.kind] && day(one.on)).map((one) => ({ id: one.id, country: one.country, kind: one.kind, on: one.on, ...base(one) })),
     deals: list(raw.deals).filter((one) => one?.id && one.country && KINDS[one.kind] && day(one.since)).map((one) => ({ id: one.id, country: one.country, kind: one.kind, since: one.since, ...(one.free ? { free: true } : {}), ...base(one), ...till(one) })),
     no: list(raw.no).filter((one) => one?.country && KINDS[one.kind] && day(one.on)).map(({ country, kind, on }) => ({ country, kind, on })),
+    backs: normalizeBacks(raw.backs),
   };
   read.set(raw, made); read.set(made, made);
   return made;
@@ -58,6 +61,8 @@ export const normalizeCountries = (raw) => {
 const countriesIn = (age) => normalizeCountries(age?.countries);
 export const countriesOf = (world) => countriesIn(ageOf(world));
 const put = (world, change) => withAge(world, (age) => { const now = countriesIn(age), next = { ...now, ...change(now) }, kept = Object.fromEntries(Object.entries(next).filter(([, rows]) => rows.length)); return { countries: Object.keys(kept).length ? kept : null }; });
+// (For backers.js, which asks for his grip, and that asks for this file.)
+export const withBacks = (world, change) => put(world, ({ backs }) => ({ backs: change(backs) }));
 const stands = (one, date, from = "on") => !(date && one[from] > date) && !(one.till && (!date || one.till <= date));
 
 // --- How far each has come -----------------------------------------------------------------------------------------------------------------------
