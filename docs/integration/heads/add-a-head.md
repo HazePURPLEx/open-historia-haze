@@ -47,6 +47,7 @@ It writes the four files in `public/scene-maker/assets/people/`, the head's line
 | An eyeliner wing past the corner of the eye | `makeup` with `wing` |
 | Pale cheeks that are rosy in his picture | `makeup` with `cheeks` below 0 (Vera has -1) |
 | Pupils that aren't round | `pupils` (Emma) |
+| Eyes that shine like milk, as they got too few triangles | `balls`, about 0.42 (Nia) |
 | Teeth between lips a little apart | `"parted": 1` (Daria) |
 | Blotches on temples or scalp, or an edge where a paler scalp starts | `even`, 0 to 1 (Vera has 0.9) |
 | A frown or a mouth harder than in his picture | `move`: boxes like those of `smooth`, and how far the skin goes (Vera) |
