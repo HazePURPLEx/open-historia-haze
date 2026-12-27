@@ -21,11 +21,11 @@ Her jumpsuit, pyjama trousers and robe, and his pyjamas and robe, now fall like 
 
 ## Looked at
 
-Before and after: standing and sitting. Only the new ones: heavy and thin builds, standing, from the front and behind (his robe was remade afterwards, and looked at again on usual and heavy builds, from the front and one side); robes with arms up; straight from the front at lap height, usual and heavy. The robes were always worn closed, over pyjamas and a top. For the rule about slivers: a blazer, a leather jacket, a long coat, a shirt's collar, a hood and the off-shoulder top, standing, from in front.
+Before and after: standing and sitting. Only the new ones: standing, a heavy build from the front and a thin one from behind (both robes were remade after that, and looked at again on usual and heavy builds, his from one side too); the robes with arms up, before they were remade; straight from the front at lap height, usual and heavy. The robes were always worn closed, over pyjamas and a top. For the rule about slivers: a blazer, a leather jacket, a long coat, a shirt's collar, a hood and the off-shoulder top, standing, from in front.
 
 ## Tests
 
-People, other Scene Maker, notice, gradient and catalogue tests: 398 pass, none fail. There is no test of its own for the jumpsuit's legs or the slivers: they show only in a drawn picture. The full suite and a build were not run.
+People, other Scene Maker, notice, gradient and catalogue tests, with `try/editor` `ac6175960` joined in: 434 pass, none fail. There is no test of its own for the jumpsuit's legs or the slivers: they show only in a drawn picture. The full suite and a build were not run.
 
 ## Players see
 
@@ -40,7 +40,7 @@ The notice `2026-12-loose-tshirt`, its line now naming the jumpsuit, pyjamas and
 
 ## What still isn't loose, and why
 
-- **Cut close on purpose:** jeans, trousers, smart trousers, chinos, joggers, shorts, leggings; the turtlenecks; her crop top, cocktail dress, pencil skirt and miniskirt.
+- **Cut close on purpose:** jeans, trousers, chinos, joggers, shorts, leggings; the turtlenecks; her crop top, cocktail dress, pencil skirt and miniskirt.
 - **Stiff, made to keep their shape:** blazer, suit jacket, waistcoat, bomber, leather jackets, long coats.
 - **Worn on the skin:** underwear and swimwear, his swim shorts and rash vest among them.
 - **Her sarong skirt:** tied at the hip, with folds of its own made for the knot. It could be made to hang, but its edge by the knot would need its own work first.
