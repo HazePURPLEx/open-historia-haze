@@ -146,9 +146,9 @@ export const GALAXY = Object.freeze({
     const { grown, pace, wait, to } = clockOf(age), month = firstAfter(from); if (!pace) return addGameDays(from, 1);
     const inDays = (row, u) => Math.max(1, Math.ceil((u - (grown - (row.at || 0))) / pace)), some = [];
     if (rows.length < REGION_COUNT && age.towards !== "stop") for (const row of rows) if ((row.sent || 0) < to) some.push(inDays(row, wait));
-    // (The first to be full, and the last of all of them.)
-    const at = rows.map((row) => row.at || 0), first = Math.min(...at), last = Math.max(...at);
-    for (const one of rows.length === REGION_COUNT ? [first, last] : [first]) if (grown - one < FULL * MILLION) some.push(inDays({ at: one }, FULL * MILLION));
+    // (The first to be full, so many of them, and the last of all.)
+    const at = rows.map((row) => row.at || 0).sort((a, b) => a - b);
+    for (const one of [1, ...MILESTONES, REGION_COUNT].filter((many) => many <= at.length).map((many) => at[many - 1])) if (grown - one < FULL * MILLION) some.push(inDays({ at: one }, FULL * MILLION));
     const soon = some.length ? addGameDays(from, Math.min(...some)) : month; return soon < month ? soon : month;
   },
   onDay: (world, day, { from }) => {
@@ -161,9 +161,10 @@ export const GALAXY = Object.freeze({
     if (arks.length) take(withBegun(next, arks, day));
     next = withSpeed(next, day);
     take(spread(next, day)); next = withSpeed(next, day);
-    // The first that is full, and all of them.
+    // The first that is full, so many of them, and all.
     const rows = Object.entries(ageOf(next).regions), end = (row, at) => at - (row.at || 0) >= FULL * MILLION, news = [], now = rows.filter(([, row]) => end(row, grown)).length, before = rows.filter(([, row]) => end(row, was.grown)).length;
     if (now && !before) news.push({ on: day, what: "full", id: `r${rows.find(([, row]) => end(row, grown))[0]}`, says: `${regionNamed(rows.find(([, row]) => end(row, grown))[0]).name.replace(/^The Sun's own region$/, "The Sun's own region of the galaxy")} is full: eight million worlds with people on them` });
+    const many = MILESTONES.findLast((one) => one <= now && one > before); if (many) news.push({ on: day, what: "full", id: String(many), says: `${many} of the galaxy's ${REGION_COUNT} regions are full` });
     if (now === REGION_COUNT && before < now) news.push({ on: day, what: "full", id: "all", says: "The whole galaxy is yours: every world worth living on has people of yours on it" });
     if (news.length) { next = withAge(next, (age) => told(age, ...news)); happened.push(...news); }
     if (day.endsWith("-01") || !was.pace) { const brings = bringsOf(next); next = withAge(next, (age) => ({ galaxy: { ...clockOf(age), brings } })); }

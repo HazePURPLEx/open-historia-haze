@@ -95,4 +95,7 @@ test("a game with none of it has none of it, and a full galaxy is small in a sav
   const some = (many, run_by) => { const { regions } = ageOf(full), now = withAge(full, () => ({ regions: Object.fromEntries(Object.entries(regions).slice(0, many).map(([n, row]) => [n, { ...row, run: run_by }])) })); return regionsOf(now).reduce((sum, one) => sum + regionBrings(now, one), 0); };
   assert.ok(some(480, "robots") * 12 > 4e12 && some(480, "robots") * 12 < 1.4e13, `${some(480, "robots") * 12}`); assert.ok(some(480, "") < some(480, "robots") && some(479, "") < some(480, "") && some(240, "") > some(480, "") / 2);
   assert.ok(Math.abs(some(480, "") - galaxySum(full).brings) < 480); assert.equal(galaxySum(full).full, REGION_COUNT); assert.ok(JSON.stringify(full.hisSpace.age.regions).length < 40000); assert.ok(ageOf(full).told.some((row) => row.what === "full" && row.says.includes("whole galaxy is yours")));
+  // As it fills he is told of so many full, each on a day of its own, however the days are gone through.
+  const fulls = (one) => ageOf(one).told.filter((row) => row.what === "full" && /regions are full/.test(row.says)).map((row) => `${row.on} ${row.id}`), told = fulls(full); assert.deepEqual(told.map((row) => row.split(" ")[1]).sort((a, b) => a - b), ["10", "50", "240"], "100 and 240 on one day here, and the greater is told");
+  assert.deepEqual(fulls(run(world(TREE.map((one) => one.name), HOME), 1300, 23)).sort(), told.sort());
 });
