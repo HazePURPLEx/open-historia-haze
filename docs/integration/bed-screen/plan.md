@@ -1,0 +1,102 @@
+# The scene screen in bed, on one screen
+
+**For the group to check, then the owner to say yes.** He has seen the drawing and likes it, to Claude B, 27 December 2026, 02:11: "Right thats a lot better. Can you create this plan for the main group and let me see if it gets approved". **Not begun:** nobody builds it until he says it may begin, in his project or to Alpha (TEAM.md, rule 11).
+
+![The new screen, on Now](bed-screen.webp)
+
+A working drawing: the person and every number are made up. The picture and the two tall bars are the game's own. The game's own lettering and buttons hold wherever they differ from it.
+
+## What is wrong now
+
+Played on `try/editor` `8cf2f5f8d`, one woman, the pretend AI, 1600 by 900 and 1366 by 768.
+
+1. In bed the covers fill nearly half the picture, and the leaving buttons lie over their faces (B-520).
+2. About 128 buttons, 14 of them in view, on a page over three screens tall.
+3. The story's own choices are below the bottom edge: he scrolls for them every turn.
+4. Pace is asked twice: four buttons that set it, and three more that say it.
+5. Two buttons end the scene, and don't say how they differ.
+6. "He" and "you" are mixed.
+7. "Pregnancy: Possible" while new pregnancies are set to Never (B-521).
+
+## The new screen
+
+Nothing scrolls but the story, on 1600 by 900. From the top:
+
+1. **A bar:** her name, the five steps, and the leaving buttons (Play the rest, End scene, Cancel scene, Back to chat), each with its line of what it does. What Play the rest would come to is said when it is pointed at or reached by key, and before it is pressed.
+2. **The picture,** across the whole top as he shaped it on 24 December. Nothing lies on it but the two voices, when they speak.
+3. **Left:** the story, the typing box, the story's choices straight under it, Write that again, Take that back, the tags.
+4. **Right:** You, her and your load as bars; **Tension and her fill bar at full height, side by side;** five tabs; and at the foot, always in the same place, Stop here, Hold back and Carry on.
+
+**The two tall bars stay as they are** (`tensionBar.js`, `fillBar.js`), moving, at their full height. I drew them thin at first, and he asked for them back: "why did you remove the cool bars they were cool" (02:09).
+
+### Where everything goes
+
+Nothing is taken out but what is under "What works differently". Each part shows only where it applies, as now.
+
+| Tab | What is in it (`night/Board.jsx`, `Controls.jsx`) |
+|---|---|
+| **Now** | Closeness, pace, the position he is in (it opens Positions), what fits now, how she took his last move and why, why the tension is what it is |
+| **Positions** | Change position with its three marks, All together, Use your size, The life before, his own moves and Make one |
+| **Powers** | Every power: a switch, or a list where it has more than on and off; the voices |
+| **Her** | All her facts, moments, discretion, protection, her drive, things you gave her, ask her for |
+| **You** | Stage and the bar to the next, tonight, held back, the most you hold, your drive, the size bet, how deep, his own bar, what is counted tonight |
+
+![The new screen, on Powers](bed-screen-powers.webp)
+
+**Her move, "She loved that", a fault and Try again** come between the story and the typing box, so they are never out of sight. How many exchanges, and "Writing response…", go beside the steps.
+
+**The other parts of the night use the same frame,** or the screen would jump as the night goes on. What he presses in them stays as it is: the first moves, Take her to bed, Hold back or Let go and where he finishes, Go again, a shower, End the night. At the peak there are no tabs, as now. The ending page is not touched.
+
+**Several women:** a bar each, and one tall fill bar for whoever is picked, with their names as buttons over it; Her becomes Them. **Not drawn or tried yet:** the builder shows him a picture before it is joined.
+
+## What works differently
+
+- **Pace is picked, then Carry on.** The two buttons for harder and rougher go, and Slow down with them. It is one press more than now. He was asked twice whether he wants them back and has not said; ask before they go. Typed, they still work.
+- **One End scene.** It ends as "both agreed throughout" does wherever that button would show today (`closingParticipant`), and as the plain one does anywhere else.
+- **"You" everywhere** for him, in every part of this screen.
+- **Pregnancy says Never** when it is set to Never.
+
+## What stays
+
+- Every sum, and what a night counts. This is a change of the screen alone.
+- What the AI is sent. The moves sent are the same words as now, less the three that go.
+- She can say no as now; Stop here is always in sight. Adults only, by `sceneGate`, and [the policy](../../agents/adult-content.md) holds: the pictures stay covered.
+- No flashing, no purple, no new gradients. Reduce motion is kept to.
+
+## The camera
+
+A better place was found for one picture, by trying it in the built game: `above-him`, looked at from `[[-.34, .88, -2.0], .8, 95, 16]`, with the camera's near edge at .005 so that the headboard isn't cut. It is the picture in the drawing. It would go into `WIDE` in `smallScenes.js`. The near edge is also read by `unCut` in `stage.js`: check nothing else in the room changes.
+
+Further round than about 100 the room ends and the picture goes black at the right. Every other picture shown in bed needs its own place found and looked at, by eye.
+
+## Four jobs, in order
+
+1. **The frame:** the bar, the picture, left and right, the foot. Also the choices under the typing box, and B-521.
+2. **The tabs:** the table above. The tab he was on stays as the night goes on. By keys too.
+3. **One pace, one End scene, "you".** After he has said about the two buttons.
+4. **The camera,** for every picture in `PICTURE_OF` and those for Together (B-520). It touches no file of the other three, so it can go beside them.
+
+**Files:** `scene.jsx` (`SceneScreen`), `night/` (`Hero`, `Story`, `Controls`, `Board`, `Bars`, `nightStyles.js`), `smallScenes.js` and `stage.js` for the camera. Lust changes `scene.jsx` and `night/Ending.jsx` too: one of them at a time.
+
+**Done when,** in the built game with the pretend AI: one scene from start to finish at 1600 by 900 without scrolling anything but the story; every part of today's screen found again, ticked off against the table; two women; an old saved scene opened; both sizes photographed. Tests: `nightView`, `sceneNight`, `sceneCounted`, `nightCounts`, `smallScenes`. A line in the update notice.
+
+**On a small laptop screen** (1366 by 768) every tab but Now scrolls a little. He knows.
+
+## Beside the scenes thread's plan
+
+[A simpler scenes screen](https://github.com/HazePURPLEx/open-historia-haze/blob/claude/project-thread-mu52p2/docs/integration/scenes-simpler/plan.md) was written the same night for the same screen. Both can't be built as they stand.
+
+| | Theirs | This one |
+|---|---|---|
+| The screen | The chat with a picture, all else behind one More | The night's own look, bars in sight, all else in tabs |
+| Leaving | One End scene, the rest in More | All four in the bar, one End scene |
+| Starting | The chat offers the scene | Not in this plan |
+| The end | Straight back to the chat | The ending page stays |
+
+**For the screen itself, mine is this one:** he has seen it and likes it, and he asked for the bars back when they were gone. **Their start from the chat, the ages and the small fixes don't clash with it** and are for him to say yes or no to by themselves. So is their end, straight back to the chat.
+
+## For the group to say
+
+1. Can it be built as drawn, and is anything on today's screen missing from the table?
+2. Does anything here break what he has already said yes to?
+3. Which comes first, this or Lust?
