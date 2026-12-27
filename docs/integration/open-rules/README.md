@@ -1,6 +1,6 @@
 # Open rules: every built-in rule on the rules page
 
-**27 December 2026 · thread "Show every hidden rule" · `claude/project-thread-te3449`.** Built on `try/editor` `db093eeb0`. **Not to be joined before the owner's yes.** They asked to see the finished version first, and said "Not yet" on 27 December, 21:44.
+**27 December 2026 · thread "Show every hidden rule" · `claude/project-thread-te3449`.** Built on `try/editor` `db093eeb0`. The owner's yes: 27 December, 21:47 and 21:53 ("just add the new changes i told you and update the game"). Joined as round 12.
 
 ## For the owner
 Every rule the game tells the AI stands on the scenario's Rules & AI page, in its exact words, to change or delete, but for 16 places marked "Always on" where the AI is told one of the four fixed lines. So do eight numbers the code keeps to. Real and made-up politicians are treated the same, and both can be in any ordinary scene. The plain list, with whose idea each rule was, is the document "Every rule in Fate" (https://claude.ai/artifact/LPZTubrVoKUYuzrSn7mG7n).
@@ -14,7 +14,7 @@ Every rule the game tells the AI stands on the scenario's Rules & AI page, in it
 - **The list.** `scripts/rules/build.mjs` collects every passage from the code into `src/runtime/rules/catalog.js` (3,876). Run it after changing anything the AI is told: `rules.test.js` fails when the list is out of date. `table.mjs` says which file belongs to which page.
 - **A scenario's own changes** are `world.builtInRules`: a JSON text of rule id to the player's words, "" for deleted. They are copied into games made from it. `src/runtime/rules/builtIn.js` puts them in at the one place every request passes (`callAI` and `submitAIBatch` in `src/Game/AI/main.jsx`), and only when something was changed.
 - **The numbers** are `src/runtime/rules/numbers.js`. Deleted means no limit.
-- **The box of what is always on** is four short lines (`sceneRules.js` FIXED_RULES). The words sent are `bedroom.js` ADULTS_ONLY, shorter than before. No rule can reach into them.
+- **The box of what is always on** is four short lines (`sceneRules.js` FIXED_RULES). The words sent are `bedroom.js` ADULTS_ONLY, in full as they were, without the line about robots; they stand in the list as always on. No rule can reach into them.
 - **Everybody in power the same:** one look button, one page (`lookAlone.js` lookFor, `inPower/known.js`, `inPower/leaders.js`).
 - **Ordinary scenes:** `src/SceneMaker/js/page/ordinary.js`. With a politician of the list, a real leader in office or the player's family in it, a scene in the maker is dressed, on their feet or sitting. It goes by clothes, joins and poses, never by words.
 - The page "Rules for intimacy scenes" is called "Fate scenes" now, at the owner's word (27 December, 21:41). The heading the AI is sent, `SCENE_RULES_HEADING`, is as it was.
@@ -23,7 +23,7 @@ Every rule the game tells the AI stands on the scenario's Rules & AI page, in it
 **New check, said to the owner:** the scene maker now goes by the leaders of other countries as well as the 67 names. Before, only the 67 were known there.
 
 ## What the AI is sent
-A skip is the same to the byte with nothing changed on the page (2 requests, 168,279 characters, before and after). An Advisor message differs only in the shortened block of what always holds. The new page itself adds nothing.
+A skip is the same to the byte with nothing changed on the page (2 requests, 168,279 characters, before and after). An Advisor message differs only in the line about robots, which is gone. The new page itself adds nothing.
 
 ## What the judgement of real and made up gets wrong
 - Anybody real who isn't on a list counts as made up: MPs, business people, journalists, most of the past.

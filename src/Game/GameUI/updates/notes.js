@@ -53,6 +53,21 @@ import { RELEASES } from "./notesReleases.js";
 // The updates since the notice existed, newest first (new ones at the top); with the past (notesPast.js) they
 // make UPDATES, newest first by date.
 const NEW_UPDATES = [
+  // Everything the game tells the AI, his to change (docs/integration/open-rules/README.md).
+  {
+    id: "2026-12-every-rule",
+    kind: "minor",
+    date: "2026-12-27",
+    banners: [{
+      title: "Every rule, yours to change",
+      items: [
+        "Every rule the game gives your AI is on the scenario's Rules & AI page now. Change one, delete one, or put it back.",
+        "The numbers the game keeps to are there too, such as how many things a month wait for your answer.",
+        "Politicians and your family can be in any ordinary scene you make: a speech, a dinner, a walk.",
+        "Everybody in power has the same page and the same buttons.",
+      ],
+    }],
+  },
   // Smaller or larger panels (docs/integration/interface-size/README.md).
   {
     id: "2026-12-interface-size",
