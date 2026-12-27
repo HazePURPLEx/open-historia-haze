@@ -1,0 +1,98 @@
+/*! Open Historia — a world turning green, seen from space © 2026 Nicholas Krol, AGPL-3.0-or-later (see LICENSE). */
+// "visible terraforming" (HazePURPLEx, 2026-12-26). One ball, drawn a point at a time by the graphics card from the maps of worldMaps.js and four numbers:
+// air, warmth, water and life. Water stands wherever the ground is lower than the sea, so the lowest fills first; ice, green, cloud, the blue of the rim
+// and the ice at the poles all follow from the numbers. The recipe is docs/integration/space-age/look/globe.c, that of the film he was shown.
+// createGlobe(canvas) throws where there is no WebGL 2; worldSkin.js draws the same world without it.
+const NOISE = `
+float hs(ivec3 p){uint n=uint(p.x)*374761393u+uint(p.y)*668265263u+uint(p.z)*2246822519u;n=(n^(n>>13))*1274126177u;return float((n^(n>>16))&0xffffffu)/16777216.;}
+float n3(vec3 p){ivec3 i=ivec3(floor(p));vec3 f=fract(p);f=f*f*f*(f*(f*6.-15.)+10.);
+return mix(mix(mix(hs(i),hs(i+ivec3(1,0,0)),f.x),mix(hs(i+ivec3(0,1,0)),hs(i+ivec3(1,1,0)),f.x),f.y),mix(mix(hs(i+ivec3(0,0,1)),hs(i+ivec3(1,0,1)),f.x),mix(hs(i+ivec3(0,1,1)),hs(i+ivec3(1,1,1)),f.x),f.y),f.z);}
+float fbm(vec3 p,int o){float s=0.,a=.5,t=0.;for(int i=0;i<o;i++){s+=a*n3(p);t+=a;a*=.5;p=vec3(p.x*1.6+p.y*1.2+7.1,-p.x*1.2+p.y*1.6+3.3,p.z*2.01+1.7);}return s/t;}`;
+const FRAGMENT = `#version 300 es
+precision highp float;precision highp int;
+uniform sampler2D heights,rivers,clouds,base;uniform vec2 size,middle;uniform float R,lon,tilt,air,warm,wat,life,drift,sea,merc,veil,roof;uniform vec3 veilColour;uniform vec4 towns[8];uniform int townCount;out vec4 done;
+const float PI=3.14159265;const vec3 SUN=normalize(vec3(-.62,.34,.71));
+#define st(a,b,v) smoothstep(a,b,v)
+${NOISE}
+float down(float a,float b,float v){return 1.-smoothstep(b,a,v);}
+vec3 lin(vec3 c){return mix(c/12.92,pow((c+.055)/1.055,vec3(2.4)),step(.04045,c));}
+vec3 hex(int h){return lin(vec3(float((h>>16)&255),float((h>>8)&255),float(h&255))/255.);}
+vec3 tone(vec3 c){c=max(c,0.)*.8;c=c*(2.51*c+.03)/(c*(2.43*c+.59)+.14);c=clamp(c,0.,1.);return mix(c*12.92,1.055*pow(c,vec3(1./2.4))-.055,step(.0031308,c));}
+float high(vec2 p){vec3 t=textureLod(heights,p,0.).rgb*255.;return -8000.+8.*(t.r*16.+t.g/17.);}
+void main(){
+  vec2 p=(gl_FragCoord.xy-middle)/R;float r2=dot(p,p),r=sqrt(r2);float bl=st(.12,.62,air);
+  vec3 tau=mix(vec3(.085,.05,.028),vec3(.0272,.0612,.1564),bl)*pow(air,.75)+.03,sky=mix(vec3(.80,.46,.27),vec3(.30,.52,1.),bl);
+  tau=mix(tau,veilColour*.12,veil);sky=mix(sky,veilColour,veil);
+  vec3 o=vec3(0.);float whole=0.;
+  if(r<1.){
+    float ct=cos(tilt),sn=sin(tilt),z=sqrt(1.-r2);vec3 n=vec3(p,z);float y1=p.y*ct+z*sn,z1=-p.y*sn+z*ct,la=asin(clamp(y1,-1.,1.)),turn=atan(p.x,z1),lo=turn+lon,cla=max(.08,cos(la)),lad=degrees(la);
+    vec2 uv=vec2(lo/(2.*PI)+.5,.5-la/PI);vec3 wp=vec3(cos(la)*cos(lo),y1,cos(la)*sin(lo));
+    vec2 e=1./vec2(textureSize(heights,0));float hh=high(uv),dx=high(uv+vec2(e.x/cla,0.))-high(uv-vec2(e.x/cla,0.)),dy=high(uv-vec2(0.,e.y))-high(uv+vec2(0.,e.y));
+    // (Coarser maps are stretched over more ground: their slopes are as steep all the same.)
+    float fine=2048.*e.x;dx/=fine;dy/=fine;
+    float n1=fbm(wp*60.,4),n2=fbm(vec3(wp.x*14.+9.,wp.y*14.,wp.z*14.+2.),4),lk=textureLod(heights,uv,0.).b*2550.;vec2 rw=textureLod(rivers,uv,0.).rg;float rv=rw.x,ws=rw.y;
+    float lkOn=st(.30,.65,wat);bool isSea=hh<sea,isLake=!isSea&&lkOn>.02&&lk>mix(1700.,430.,lkOn);
+    float temp=mix(-52.,15.,warm)+30.*(cos(la)*cos(la)-.45)-(isSea?0.:max(0.,(hh+2000.)/1000.)*3.4*st(.1,.8,air))+(n2-.5)*9.;
+    // The ground, and how it comes to life.
+    float v=merc>.5?clamp(.5-log(tan(PI/4.+clamp(la,-1.4748,1.4748)/2.))/(2.*PI),.0003,.9997):uv.y;vec3 col=lin(textureLod(base,vec2(uv.x,v),0.).rgb)*vec3(.92,.98,1.06);
+    float moist=clamp(ws*1.5+.44*(n2-.5)+.10*wat,0.,1.);col*=mix(1.,.66,st(.25,.8,moist)*st(.2,.6,wat));
+    float ok=st(-7.,6.,temp)*st(.05,.42,moist+life*.33+(n1-.5)*.35)*down(9000.,3500.,hh),grow=st(0.,1.,life*1.45+(n2-.5)*.55-(1.-moist)*.95)*ok;
+    vec3 grass=mix(hex(0x8c8a4c),hex(0x6f8443),n2),g=mix(hex(0x85703f),grass,st(.12,.45,grow+(n1-.5)*.3));g=mix(g,mix(hex(0x37562f),hex(0x28482a),st(14.,26.,temp)),st(.42,.80,grow*mix(.7,1.15,moist)+(n1-.5)*.55));
+    col=mix(col,g*(.75+.5*n1),st(0.,.42,grow));
+    if(rv>0.&&lkOn>0.)col=mix(col,vec3(.03,.11,.15),st(.10,.6,rv)*lkOn*.85*st(-10.,-2.,temp));
+    float snow=down(-9.,-20.,temp+(n1-.5)*14.+(n2-.5)*10.)*st(.10,.32,air)*st(.08,.30,wat)*mix(.65,1.,down(-14.,-26.,temp));col=mix(col,vec3(.84,.89,.94),snow*.94);
+    float ex=5.5,shine=0.;
+    if(isSea||isLake){float d=isSea?sea-hh:lk;vec3 wc=mix(mix(hex(0x3c9a9e),hex(0x0f5478),st(20.,520.,d)),hex(0x062a4e),st(420.,2600.,d))*(.86+.28*n2);float ice=down(-5.,-13.,temp+(n1-.5)*13.);col=mix(wc,mix(vec3(.62,.76,.84),vec3(.88,.92,.95),n1),ice);shine=1.-ice;ex=.12+ice*.8;}
+    else if(hh<sea+110.&&wat>.15)col=mix(col,hex(0xc9b083),.55*(1.-(hh-sea)/110.));
+    float cap=mix(80.5,84.5,warm)+(n2-.5)*7.,k=st(cap,cap+1.6,abs(lad));col=mix(col,vec3(.88,.91,.94),k*(1.-.9*st(.55,.95,warm)));
+    vec3 east=vec3(cos(turn),0.,-sin(turn)),n0=vec3(-sin(la)*sin(turn),cos(la),-sin(la)*cos(turn)),north=vec3(n0.x,n0.y*ct-n0.z*sn,n0.y*sn+n0.z*ct),e2=vec3(east.x,-east.z*sn,east.z*ct);
+    vec3 nn=normalize(n-e2*dx*ex/26800.-north*dy*ex/26800.);float mu=dot(n,SUN),ml=dot(nn,SUN);
+    // Cloud, and its shadow.
+    float cover=st(.10,.85,air)*st(.05,.55,wat),th=mix(.80,.535,cover);vec2 cu=uv+vec2(drift,0.);float cd=textureLod(clouds,cu,0.).r+(n1-.5)*.05,k1=st(th,th+.13,cd)*mix(.55,.97,cover),k2=st(.60,.80,textureLod(clouds,uv+vec2(drift*1.6+.3,0.),0.).g)*.40*st(.10,.5,air),shd=st(th,th+.13,textureLod(clouds,cu-vec2(.0035/cla,.0025),0.).r)*.55*cover;
+    float dl=st(-.06,.28,mu);vec3 li=exp(-tau/(max(mu,0.)+.10))*1.25;
+    o=col*(li*max(0.,ml)*st(-.05,.1,mu)*(1.-shd)+sky*(.012+.055*air)*dl);
+    if(shine>0.){vec3 hv=normalize(SUN+vec3(0.,0.,1.)),wn=normalize(n+vec3((n1-.5)*.05,(n2-.5)*.05,0.));float q=max(0.,dot(wn,hv)),s=pow(q,260.)*.85+pow(q,26.)*.05;o+=li*s*shine*(1.-shd)*(1.-k1)*st(0.,.15,mu)+sky*pow(1.-z,4.)*.12*dl*shine*air;}
+    vec3 cw=li*.80*st(-.10,.75,mu+(cd-.62)*.8)*mix(.72,1.,st(th,th+.3,cd))+sky*.06*dl;o=mix(o,cw,k1);o=mix(o,cw,k2*(1.-k1));
+    // A world that hides under its own cloud until it has cooled.
+    if(veil>0.){float w=textureLod(clouds,vec2(uv.x+drift*2.,uv.y*.8+.1),0.).g;o=mix(o,veilColour*(.72+.5*w)*li*max(0.,mu)*.85,veil);}
+    // A roof with a sky under it, for one too small to hold its air.
+    if(roof>0.){vec2 c=vec2(lad/7.5,degrees(lo)*cla/7.5);float line=1.-min(st(0.,.05,abs(fract(c.x)-.5)*2.),st(0.,.05,abs(fract(c.y+floor(c.x)*.5)-.5)*2.));o+=vec3(.55,.68,.8)*line*roof*.10*max(0.,mu);}
+    // The lights of his towns, after dark.
+    float dark=down(.10,-.10,mu);if(dark>0.){float lights=0.;for(int i=0;i<townCount;i++){float d=distance(wp,towns[i].xyz)/towns[i].w;if(d<1.)lights+=pow(1.-d,1.4)*(hs(ivec3(floor(wp*560.)))>.5?1.:.16)*st(.30,.62,fbm(wp*70.,3)+.35*(1.-d));}if(!isSea||isLake)o+=vec3(1.,.62,.26)*min(1.,lights)*dark*1.1*(1.-k1*.8);}
+    // The air over it.
+    float pv=1./(z+.11)-.55;vec3 ti=mix(tau,vec3(tau.y*.9,tau.y,tau.z*.62),bl),ab=1.-exp(-ti*pv*.40),sl=mix(vec3(1.25,.42,.16),vec3(1.1),st(-.06,.34,mu));
+    o=o*(1.-ab)+ab*mix(sky,vec3(.62,.78,1.),.55*bl*(1.-veil))*sl*st(-.18,.50,mu)*.85;
+    whole=1.;o*=clamp((1.-r)*R+.2,0.,1.);
+  }else{float hgt=r-1.;if(hgt<.13){float mu=dot(p,SUN.xy)/r,d=exp(-hgt/.0085)*.9+exp(-hgt/.022)*.10;vec3 ab=1.-exp(-tau*8.*d),sl=mix(vec3(1.25,.42,.16),vec3(1.1),st(-.30,.10,mu));o=ab*sky*sl*st(-.45,.45,mu)*.95*(1.-st(.08,.13,hgt));}}
+  vec3 c=tone(o);done=vec4(c,max(whole*clamp((1.-r)*R+.5,0.,1.),max(c.r,max(c.g,c.b))));
+}`;
+const VERTEX = "#version 300 es\nin vec2 at;void main(){gl_Position=vec4(at,0.,1.);}";
+const PLAIN = ["R", "lon", "tilt", "air", "warm", "wat", "life", "drift", "sea", "merc", "veil", "roof"];
+
+export const createGlobe = (canvas) => {
+  const gl = canvas.getContext("webgl2", { alpha: true, premultipliedAlpha: true, antialias: false, powerPreference: "high-performance" }); if (!gl) throw new Error("no WebGL 2");
+  const made = (type, text) => { const one = gl.createShader(type); gl.shaderSource(one, text); gl.compileShader(one); if (!gl.getShaderParameter(one, gl.COMPILE_STATUS)) throw new Error(gl.getShaderInfoLog(one) || "a shader failed"); return one; };
+  const program = gl.createProgram(); gl.attachShader(program, made(gl.VERTEX_SHADER, VERTEX)); gl.attachShader(program, made(gl.FRAGMENT_SHADER, FRAGMENT)); gl.linkProgram(program); if (!gl.getProgramParameter(program, gl.LINK_STATUS)) throw new Error(gl.getProgramInfoLog(program) || "a shader failed");
+  gl.useProgram(program); gl.bindBuffer(gl.ARRAY_BUFFER, gl.createBuffer()); gl.bufferData(gl.ARRAY_BUFFER, new Float32Array([-1, -1, 3, -1, -1, 3]), gl.STATIC_DRAW); const at = gl.getAttribLocation(program, "at"); gl.enableVertexAttribArray(at); gl.vertexAttribPointer(at, 2, gl.FLOAT, false, 0, 0);
+  const spot = Object.fromEntries([...PLAIN, "size", "middle", "veilColour", "towns", "townCount"].map((name) => [name, gl.getUniformLocation(program, name)]));
+  let merc = 0;
+  return {
+    // The maps of one world (worldMaps.js).
+    wear: (maps) => {
+      ["heights", "rivers", "clouds", "base"].forEach((name, n) => {
+        const { w, h, data } = maps[name]; gl.activeTexture(gl.TEXTURE0 + n); gl.bindTexture(gl.TEXTURE_2D, gl.createTexture()); gl.pixelStorei(gl.UNPACK_PREMULTIPLY_ALPHA_WEBGL, false); gl.pixelStorei(gl.UNPACK_FLIP_Y_WEBGL, false);
+        gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA8, w, h, 0, gl.RGBA, gl.UNSIGNED_BYTE, new Uint8Array(data.buffer, data.byteOffset, data.byteLength));
+        gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_S, gl.REPEAT); gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_T, gl.CLAMP_TO_EDGE); gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MIN_FILTER, gl.LINEAR); gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MAG_FILTER, gl.LINEAR); gl.uniform1i(gl.getUniformLocation(program, name), n);
+      });
+      merc = maps.base.merc ? 1 : 0;
+    },
+    // One picture. `look`: { R, x, y (in points of the canvas, y up), lon, tilt (radians), bars, sea, drift, veil, veilColour, roof, towns: [[x, y, z, size]] }.
+    draw: (look) => {
+      const { width, height } = canvas, { bars, towns = [] } = look, all = { ...look, air: bars.air, warm: bars.warmth, wat: bars.water, life: bars.life, merc };
+      gl.viewport(0, 0, width, height); for (const name of PLAIN) gl.uniform1f(spot[name], all[name] || 0);
+      gl.uniform2f(spot.size, width, height); gl.uniform2f(spot.middle, look.x, look.y); gl.uniform3fv(spot.veilColour, look.veilColour || [0, 0, 0]);
+      const few = towns.slice(0, 8), flat = new Float32Array(32); few.forEach((one, n) => flat.set(one, n * 4)); gl.uniform4fv(spot.towns, flat); gl.uniform1i(spot.townCount, few.length); gl.drawArrays(gl.TRIANGLES, 0, 3);
+    },
+    destroy: () => gl.getExtension("WEBGL_lose_context")?.loseContext(),
+  };
+};
