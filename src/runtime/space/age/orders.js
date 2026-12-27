@@ -97,6 +97,8 @@ const DO = Object.freeze({ ...Object.fromEntries(Object.keys(ORDERS).map((key) =
 const sent = (done, id, date, call = "") => { if (done.problem) return done; const now = fleetAt(done.world, id, date); return { ...done, more: now?.due ? `${now.state === "loading" && now.left > date && now.left < now.due ? `Leaves on ${dayIn(now.left)}, there` : "There"} on ${dayIn(now.due)}${call ? `. It will be called ${call}` : ""}` : "" }; };
 const asHome = (world, id, date, change) => { const own = asColony(world, id, date); return own.problem ? { world, problem: own.problem } : change(own.world, own.id); };
 
+// i18n-ignore: how the Advisor may name it.
+const AT_EARTH = ["earth", "dock over the earth"];
 // --- The orders ----------------------------------------------------------------------------------------------------------------------------------------
 // Each: (world, said, { player, when, countries }) to { world } or { world, problem }, and `more`: the day it comes to, where there is one.
 const build = (world, said, { player, when }) => {
@@ -105,7 +107,7 @@ const build = (world, said, { player, when }) => {
   if (what === "door" || what === "far door") return withDoor(world, player, regionNamed(world, said.where)?.n, when);
   const kind = kindNamed(said.what); if (!kind) return no(said.what ? `${said.what} is nothing that can be built.` : "Choose what to build.");
   if (kind.ship) {
-    const yards = yardsOf(world, date), home = said.where && !["earth", "dock over the earth"].includes(bare(said.where)) ? homeCalled(world, said.where) : { key: said.where ? "earth" : yards[0]?.at || "earth" }, into = said.for ? fleetCalled(world, said.for) : { key: "" };
+    const yards = yardsOf(world, date), home = said.where && !AT_EARTH.includes(bare(said.where)) ? homeCalled(world, said.where) : { key: said.where ? "earth" : yards[0]?.at || "earth" }, into = said.for ? fleetCalled(world, said.for) : { key: "" };
     if (home.problem || into.problem) return no(home.problem || into.problem);
     const done = withShips(world, player, { what: kind.ship, many, at: home.key, fleet: into.key }, when); return done.problem ? done : { ...done, more: `Finished on ${dayIn(yardDone(done.world, done.yard.id, date))}` };
   }

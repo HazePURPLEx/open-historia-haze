@@ -183,6 +183,18 @@ const NEW_UPDATES = [
       },
       {
         theme: "spaceAge",
+        scene: "tell",
+        title: "Say it and it's done",
+        lead: "Once your galaxy is open, your Advisor has a second chat beside the first. Say what you want done up there, in your own words.",
+        sections: [
+          { heading: "A chat of its own", icon: "phone", items: ["Open the Advisor and press The galaxy. It knows your colonies, fleets, regions and research, and the day it is.", "Your life on Earth stays in the other chat, and neither one mixes into the other."] },
+          { heading: "Whatever a button does", icon: "gear", items: ["Research, build, settle, send a fleet, put somebody in charge, sell, name a sea, or go yourself. Say several at once.", "Under the answer you see what came of each: the day, the price, or why it couldn't be done."] },
+          { heading: "Only what you say", icon: "eye", items: ["A question changes nothing. Nothing is done that you didn't ask for.", "One Undo takes back everything done by that answer."] },
+        ],
+        button: "Give the word",
+      },
+      {
+        theme: "spaceAge",
         scene: "vault",
         title: "The Vault on the Moon",
         lead: "In Rise to Power there is a Vault under the Moon, and nobody alive knows of it but you. What it holds is faster than light.",

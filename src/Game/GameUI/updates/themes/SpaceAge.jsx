@@ -12,6 +12,7 @@
 //   fleets  his ships between the Earth and Mars, and how fast they are with each engine: press one and they go at its pace
 //   stars   the forty near stars where they stand (Space/stars/chart.js): press an engine and those he gets to within a year light up
 //   galaxy  the galaxy filling region by region by the game's own rules (Space/galaxy/NoticeGalaxy.jsx): press what they have found and it goes at that pace
+//   tell    the galaxy's own chat (Space/NoticeTell.jsx): press something to say, and it is answered and done
 // With Reduce motion the way is there at once. Flat shapes only: nothing is a gradient, nothing purple.
 import React, { useEffect, useMemo, useState } from "react";
 
@@ -28,6 +29,7 @@ import { GroundFlat } from "../../../Space/ground/GroundFlat.jsx";
 import { HALF, LEVELS, ROADS, SPOTS } from "../../../Space/treeSpots.js";
 import { FeatureCards, Plate, Reveal, noticeDate, useNarrow, useStill } from "../updateKit.jsx";
 import { GalaxyPage } from "../../../Space/galaxy/NoticeGalaxy.jsx";
+import { TellPage } from "../../../Space/NoticeTell.jsx";
 import { AGE_GOLD, AGE_INK, AGE_LINE, AGE_NIGHT, AGE_PALE, AGE_PANEL, AGE_SOFT } from "./spaceAgeChrome.js";
 
 const GOALS = ["Lift Engine", "Warp One", "Star Gates", "A Thousand Doors"], WIDE = 1000;
@@ -271,7 +273,7 @@ const NewsPage = ({ narrow }) => {
   );
 };
 
-const PAGES = { you: YouPage, news: NewsPage, galaxy: GalaxyPage, stars: StarsPage, tree: TreePage, fleets: FleetsPage, above: AbovePage, colonies: ColoniesPage, green: GreenPage, lands: LandsPage, vault: VaultPage };
+const PAGES = { you: YouPage, news: NewsPage, galaxy: GalaxyPage, tell: TellPage, stars: StarsPage, tree: TreePage, fleets: FleetsPage, above: AbovePage, colonies: ColoniesPage, green: GreenPage, lands: LandsPage, vault: VaultPage };
 export default function SpaceAge({ banner, update }) {
   const still = useStill(), narrow = useNarrow(820), Page = PAGES[banner.scene] || TreePage;
   return (
