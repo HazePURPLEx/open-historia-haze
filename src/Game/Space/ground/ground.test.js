@@ -8,7 +8,9 @@ import { flatPicture, flatTrees } from "./flat.js";
 import { DOMED, DUG } from "./kinds.js";
 import { SHORES, shoreAt } from "./novaLand.js";
 import { domeOf, heightOn, landAt, landNet, MIDDLE, PAD, seaOf, SIZE, tallOf, treeNow, treeSpots } from "./land.js";
-import { soilOf } from "./soils.js";
+import { iceAt, iceLeft, NEARS } from "./near.js";
+import { landOf, soilOf } from "./soils.js";
+import { NEAR } from "../../../runtime/space/age/spots.js";
 
 const whole = (many, seed) => { const work = landNet(many, seed); for (;;) { const now = work.next(); if (now.done) return now.value; } };
 const NET = whole(160), TREES = treeSpots(NET), DEAD = { air: 0.01, warmth: 0.3, water: 0.05, life: 0 }, GREEN = { air: 0.76, warmth: 0.88, water: 0.76, life: 0.62 }, EARTH = { air: 1, warmth: 1, water: 0.95, life: 1 };
@@ -52,4 +54,14 @@ test("the three shores of Nova Prime: each its own land, its mark on dry ground 
   const sea = seaOf({ water: 0.96 });
   for (const [key, { mark: [x, y] }] of Object.entries(SHORES)) { assert.ok(shoreAt(key, x, y) > sea + 0.1, key); assert.equal(shoreAt(key, x, y), shoreAt(key, x, y)); let wet = 0, all = 0; for (let a = -9; a <= 9; a += 0.5) for (let b = -7; b <= 7; b += 0.5) { all += 1; if (shoreAt(key, a, b) < sea) wet += 1; } assert.ok(wet / all > 0.05 && wet / all < 0.7, `${key}: ${wet / all}`); }
   assert.notEqual(landAt(-7.2, -3.6, 4, true), landAt(-7.2, -3.6, 4)); for (let at = 0; at < 19; at += 1) { const mid = middleOf(at, SIZE); assert.ok(Math.abs(landAt(mid.x + MIDDLE.x, mid.y + MIDDLE.y, 4, true) - 0.12) < 0.12); }
+});
+test("what lies beside a colony: each its own land, the plots level and dry whichever it is, and nothing beside one that is told of none", () => {
+  assert.deepEqual([...NEARS].sort(), [...NEAR].sort()); const sea = seaOf(EARTH), mean = (rows) => rows.reduce((sum, one) => sum + one, 0) / rows.length;
+  const behind = (near, seed) => Array.from({ length: 200 }, (_, n) => landAt((n % 20) - 10, -4.8 - Math.floor(n / 20) * 0.9, seed, false, near)), front = (near, seed) => Array.from({ length: 60 }, (_, n) => landAt(5 + (n % 6), Math.floor(n / 6) * 0.9 - 2, seed, false, near));
+  for (const seed of [1, 40, 777, 9000]) {
+    for (const near of NEARS) for (let at = 0; at < PLOTS_MOST; at += 1) { const mid = middleOf(at, SIZE), high = landAt(mid.x + MIDDLE.x, mid.y + MIDDLE.y, seed, false, near); assert.ok(Number.isFinite(high)); if (Math.hypot(mid.x, mid.y) < 4.2) assert.ok(high > sea + 0.3 && high > 0.03 && high < PAD + 0.04, `${near}, seed ${seed}, plot ${at}: ${high}`); }
+    assert.ok(Math.min(...behind("canyon", seed)) < -2.5 && Math.min(...behind("crater", seed)) < -1.2 && Math.max(...behind("mountain", seed)) > 4 && Math.max(...behind("plain", seed)) < 1.8, `seed ${seed}`); assert.ok(mean(front("shore", seed)) < mean(front("", seed)));
+    assert.equal(iceAt("ice", 0, 12, seed), 1); assert.equal(iceAt("ice", 0, 3, seed), 0); assert.equal(iceAt("canyon", 0, 12, seed), 0); assert.equal(landOf("mars")(3, -8, seed), landAt(3, -8, seed));
+  }
+  assert.ok(iceLeft(-40) === 1 && iceLeft(16) === 0); assert.notDeepEqual(behind("canyon", 5), behind("canyon", 6));
 });

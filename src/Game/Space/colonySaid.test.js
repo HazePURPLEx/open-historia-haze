@@ -3,7 +3,7 @@ import assert from "node:assert/strict";
 import test from "node:test";
 import { asColony, chooses, colonyBy, gainOf, wouldDo } from "../../runtime/space/age/colony.js";
 import { DISTRICT_KEYS } from "../../runtime/space/age/districts.js";
-import { daysOf, firstSaid, gainSaid, whySaid } from "./colonySaid.js";
+import { daysOf, firstSaid, gainSaid, metalSaid, whySaid } from "./colonySaid.js";
 
 const DAY = "2030-01-01", add = (what) => ({ what, count: 1, left: "2028-01-01", on: "2028-06-01" });
 const world = (adds, people = 6) => ({ person: {}, science: { discoveries: ["Life Support", "Living off the Land"].map((name) => ({ name, date: "2020-01-01" })) }, hisSpace: { on: DAY, bases: [{ id: "b", name: "Ares", place: "mars", site: "Gale Crater", left: "2027-01-01", since: "2027-09-01", people, adds: adds.map(add) }] } });
@@ -20,4 +20,8 @@ test("homes say how many more can live there, a works what it makes, and a good 
 test("it opens on what the colony needs, in a line of its own", () => {
   const camp = seen([]), first = chooses(camp.now, camp.colony, DAY); assert.equal(first.what, "homes"); assert.equal(firstSaid(first, 0), "Homes are what it needs: it is full."); assert.equal(firstSaid({ what: "farm", why: "lacks" }, 9), "It has no farm yet."); assert.equal(firstSaid(null, 0), "");
   assert.deepEqual([daysOf(1), daysOf(1200)], ["tomorrow", "in 1,200 days"]);
+});
+
+test("the metal it takes: what is in store, and what the rest costs from the Earth", () => {
+  assert.equal(metalSaid({ loads: 30, has: 30, price: 0 }), "30 loads, all in store"); assert.match(metalSaid({ loads: 30, has: 12, price: 18.6e6 }), /^30 loads: 12 in store, the rest from the Earth for £18\.6m of that$/); assert.match(metalSaid({ loads: 3, has: 0, price: 3e6 }), /^3 loads from the Earth, £3m of that$/);
 });

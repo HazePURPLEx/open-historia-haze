@@ -1,0 +1,107 @@
+/*! Open Historia — what he needs next in space, and where to go for it © 2026 Nicholas Krol, AGPL-3.0-or-later (see LICENSE). */
+// One short list that is right on the first day of a new game and in its hundredth year: first what is going wrong with what he has (TROUBLES), then the next
+// steps further out that he hasn't taken (STEPS). Both are lists, so another thing to tell him is one entry more. Each row:
+//
+//   { line, place, key, words, go }
+//      line    the line it is of (lines.js), for its colour        place    where, or ""        key    the same thing has the same key on any day
+//      go      where on the one map it is done, as the cards' own `go` takes it (SpaceMap.jsx `at`): { place }, { colony, pick }, { page, pick } …
+//
+// Nothing in it is a guess: each is read off the sums that make it so. Nothing is kept, and nothing is told to the AI. Pure.
+import { fortuneOf } from "../../character.js";
+import { normalizeSpace, satellitesOn } from "../atWork.js";
+import { placeName } from "../places.js";
+import { knows, needsFor, priceOf, siteOf, wayOf } from "../program.js";
+import { freePlots, leftIn, roomOf } from "./colony.js";
+import { NEXT_DIALS as DIALS } from "./dials.js";
+import { coverAt, flowsAt, fromEarth, heldBy, powerOf, starAt, storeAt } from "./economy.js";
+import { districtOf } from "./districts.js";
+import { fleetsOf } from "./fleets.js";
+import { galaxySum, REGION_COUNT } from "./galaxy.js";
+import { BAR_TECHS, barsOf, canGreen, stageOfWorld, takesOf, worldTech } from "./green.js";
+import { LINES, richOf } from "./lines.js";
+import { ageOf } from "./record.js";
+import { coloniesOf, STAGES, stageOf } from "./standing.js";
+import { starNamed, starOf } from "./stars.js";
+import { ageTechs, costOf, daysLeft, standsStill, treeOf, wayTo } from "./tree.js";
+
+const count = (value) => Math.round(value).toLocaleString("en-GB");
+const money = (value) => (value >= 1e9 ? `£${Number((value / 1e9).toPrecision(2))}bn` : value >= 1e6 ? `£${Number((value / 1e6).toPrecision(2))}m` : `£${count(value >= 1e3 ? Number(value.toPrecision(2)) : value)}`);
+const span = (days) => (days < 21 ? `${count(days)} ${days === 1 ? "day" : "days"}` : days < 90 ? `${count(days / 7)} weeks` : days < 730 ? `${count(days / 30.4)} months` : `${count(days / 365.25)} years`);
+const WORDS = Object.freeze({ people: "food", building: "metal", ships: "fuel", energy: "power" }), wordFor = (line) => WORDS[line.key] || line.name.toLowerCase();
+// The main district that makes a line, and more of one.
+const main = (line) => Object.keys(line.from)[0], MORE = Object.freeze({ farm: "more farms", mine: "more mines", water: "more Water districts", power: "more Power" }), some = (what) => MORE[what] || `more ${districtOf(what).name}`;
+
+// --- What is going wrong ---------------------------------------------------------------------------------------------------------------------------------
+// Each looks at all his colonies on a day and gives rows, the worst first.
+const bySize = (world, date) => [...coloniesOf(world, date)].sort((a, b) => b.people - a.people);
+// The colony to build a district in: the one whose ground is best for that line, with a plot free if any has.
+const bestFor = (world, line, homes, date) => [...homes].sort((a, b) => Number(freePlots(world, b, date).length > 0) - Number(freePlots(world, a, date).length > 0) || (richOf(b.place)?.[line.key] || 0) - (richOf(a.place)?.[line.key] || 0) || b.people - a.people)[0];
+const TROUBLES = [
+  // A line his people go short of, or will within some months, round each star.
+  ({ world, date, homes }) => [...new Set(homes.map((one) => starAt(one.place)))].flatMap((star) => {
+    const here = homes.filter((one) => starAt(one.place) === star), flows = flowsAt(world, star, date), store = storeAt(world, star, date), buys = fromEarth(world, date);
+    return LINES.filter((line) => line.from && !line.stays).flatMap((line) => {
+      const cover = coverAt(world, star, line.key, date), lacks = flows[line.key].need - flows[line.key].made, months = lacks > 0 && !(star === "sun" && buys[line.key]) ? store[line.key] / lacks : Infinity, where = star === "sun" ? "Your colonies" : `Your people round ${starNamed(star)?.name || "that star"}`;
+      if (cover > 0.95 && !(months < DIALS.soon && store[line.key] > 0)) return [];
+      const home = bestFor(world, line, here, date), name = here.length === 1 ? home.name : where;
+      return [{ line: line.key, place: home.place, key: `short:${star}:${line.key}`, bad: cover > 0.95 ? 0.2 : 1 - cover + (line.key === "people" ? 1 : 0), words: `${name} ${cover > 0.95 ? `${here.length === 1 ? "has" : "have"} ${wordFor(line)} in store for ${span(Math.max(1, months * 30.4))}` : `${here.length === 1 ? "gets" : "get"} ${Math.round(cover * 100)}% of the ${wordFor(line)} ${here.length === 1 ? "it needs" : "they need"}`}. Build ${some(main(line))} in ${home.name}.`, go: { colony: home.id, pick: main(line) } }];
+    });
+  }).sort((a, b) => b.bad - a.bad),
+  // Power, which each makes for itself.
+  ({ world, date, homes }) => homes.filter((one) => stageOf(one.people) !== STAGES[0]).map((one) => ({ one, has: powerOf(world, one, date) })).filter(({ has }) => has < 0.9).sort((a, b) => a.has - b.has).slice(0, 1)
+    .map(({ one, has }) => { const line = LINES.find((each) => each.stays); return { line: line.key, place: one.place, key: `power:${one.id}`, words: `${one.name} makes ${Math.round(has * 100)}% of the ${wordFor(line)} it needs, and grows that much slower. Build ${some(main(line))}.`, go: { colony: one.id, pick: main(line) } }; }),
+  // The next size, shut till a line has come to a stage.
+  ({ world, date, homes }) => homes.map((one) => ({ one, held: heldBy(world, one, date) })).filter(({ one, held }) => held && one.people >= held.size.people * DIALS.near).slice(0, 1).map(({ one, held }) => {
+    const line = LINES.find(({ key }) => key === held.line), tech = line.opens[held.stage], name = held.size.name.toLowerCase();
+    return { line: held.line, place: one.place, key: `held:${one.id}`, words: knows(world, tech, date) ? `${one.name} can be a ${name} once you have ${held.good}, and that takes a colony ${line.where[held.stage] === "galaxy" ? "in another region of the galaxy" : "round another star"}.` : `${one.name} can be a ${name} once you have ${held.good}. Find ${tech}.`, go: knows(world, tech, date) ? { level: line.where[held.stage] === "galaxy" ? 4 : 3 } : { page: "research", pick: tech } };
+  }),
+  // No room left, where it could have more.
+  ({ world, date, homes }) => homes.filter((one) => leftIn(world, one, date) < roomOf(world, one, date) * 0.05 && !(heldBy(world, one, date)?.size.people - 1 <= one.people) && freePlots(world, one, date).length > 0 && !one.plots.some((plot) => plot.what === "homes" && plot.on > date)).slice(0, 1)
+    .map((one) => ({ line: "people", place: one.place, key: `room:${one.id}`, words: `${one.name} is full. Build ${some("homes")}, and it grows again.`, go: { colony: one.id, pick: "homes" } })),
+  // What a world being made green waits for.
+  ({ world, date }) => Object.keys(ageOf(world).worlds).filter((place) => canGreen(place, world) && !coloniesOf(world, date).some((one) => one.place === place) && takesOf(world, place, date).some(Boolean) && starOf(place)).slice(0, 1).map((place) => ({ line: "people", place, key: `green:${place}`, words: `${placeName(place)} needs people of yours nearby to go on turning green.`, go: { place } })),
+];
+
+// --- The next step -------------------------------------------------------------------------------------------------------------------------------------------
+// In the order he comes to them; the last is there as long as there is a galaxy. `takes`: the finds it needs. `done`: he has it. `words`: what he can do now that nothing is lacking.
+const anywhere = (world, date) => [...normalizeSpace(world?.hisSpace).bases.filter((one) => !one.closed).map(({ place }) => place), ...coloniesOf(world, date).map(({ place }) => place)];
+const settled = (place) => ({ world, date }) => anywhere(world, date).includes(place) || normalizeSpace(world?.hisSpace).bases.some((one) => one.place === place && !one.closed);
+const price = (holds, asks) => (holds < asks ? `It costs ${money(asks)}, and you have ${money(holds)}.` : `It costs ${money(asks)}.`);
+const people = (place) => ({ world }) => ["Life Support", ...(place === "moon" ? [] : ["Living off the Land"])].filter((name) => needsFor(world, place, { people: true, stay: true }).includes(name));
+export const STEPS = Object.freeze([
+  { key: "satellite", line: "ships", place: "orbit", done: ({ world, date }) => Object.values(satellitesOn(world, date)).some(Boolean) || anywhere(world, date).length > 0, words: ({ world, date, holds }) => `Put a satellite up${wayOf(world, date) === "ride" ? " on somebody else's rocket" : ""}: it earns or helps from its first day. ${price(holds, priceOf.satellites(world, 1, date))}`, go: { place: "orbit" } },
+  { key: "rockets", line: "ships", place: "orbit", takes: () => ["Rocketry"], why: "Your own rockets take people and heavy things up." },
+  { key: "site", line: "ships", place: "orbit", done: ({ world }) => Boolean(siteOf(world)), words: () => "Choose where your rockets leave from.", go: { place: "orbit" } },
+  { key: "reuse", line: "ships", place: "orbit", takes: () => ["Reusable Rockets"], why: "Every launch costs a quarter of what it does now." },
+  { key: "moon", line: "building", place: "moon", takes: people("moon"), why: "People can live on the Moon then.", done: ({ world, date }) => settled("moon")({ world, date }) || coloniesOf(world, date).length > 0, words: ({ world, date, holds }) => `Build a base on the Moon: it is three days away, and rich in metal. ${price(holds, priceOf.base(world, "moon", 2, date))}`, go: { place: "moon" } },
+  { key: "colony", line: "people", place: "moon", takes: () => ["Domes"], why: "A base can be a colony then, and grow into a town.", done: ({ world, date }) => coloniesOf(world, date).length > 0, words: () => "Build a district at a base of yours, and it is a colony.", go: ({ world, date }) => ({ place: anywhere(world, date).find((place) => place !== "orbit") || "moon" }) },
+  { key: "mars", line: "people", place: "mars", takes: people("mars"), why: "People can live on Mars then.", done: settled("mars"), words: ({ world, date, holds }) => `Build a base on Mars: the best soil there is, and it can be made green. ${price(holds, priceOf.base(world, "mars", 2, date))}`, go: { place: "mars" } },
+  { key: "ships", line: "ships", place: "orbit", takes: () => ["Orbital Dock"], why: "You can build ships of your own then, and trade between the worlds.", done: ({ world }) => fleetsOf(world).length > 0 || ageOf(world).yards.length > 0, words: () => "Build a Freighter, and give it a trade to run.", go: { page: "fleets" } },
+  { key: "fuel", line: "ships", place: "jupiter", takes: () => ["Fusion Engine"], why: "Fuel and power both do half as much again, and every world is weeks away.", go: { place: "jupiter" } },
+  { key: "green", line: "people", place: "mars", takes: ({ world }) => [...BAR_TECHS, worldTech("mars")].filter((name) => name && !knows(world, name)), why: "Mars can turn green then: twice the food and the room, for good.", done: ({ world, date }) => stageOfWorld(barsOf(world, "mars", date)).key !== "dead" || fleetsOf(world).some((one) => one.order?.do === "green"), words: () => "Make Mars green: build Air works there, and send Builders.", go: { place: "mars" } },
+  { key: "star", line: "energy", place: "", takes: () => ["Antimatter Engine", "Ark Ships"], why: "Your people can settle another star then.", done: ({ world, date }) => coloniesOf(world, date).some((one) => starOf(one.place)), words: () => "Send an Ark to a world of another star. Choose a star by what it is rich in.", go: { level: 3 } },
+  { key: "size", line: "building", place: "", done: ({ homes }) => !homes.length || stageOf(homes[0].people) === STAGES.at(-1), words: ({ homes: [one] }) => { const next = STAGES[STAGES.indexOf(stageOf(one.people)) + 1]; return `${one.name} has ${count(one.people)} people. At ${count(next.people)} it is a ${next.name.toLowerCase()}: give it homes, farms and Power.`; }, go: ({ homes: [one] }) => ({ colony: one.id }) },
+  { key: "venus", line: "people", place: "venus", takes: ({ world }) => [...BAR_TECHS, worldTech("venus")].filter((name) => name && !knows(world, name)), why: "Venus can turn green then, as Mars does.", done: ({ world }) => Boolean(ageOf(world).worlds.venus?.bars), words: () => "Make Venus green as well: send Builders there.", go: { place: "venus" } },
+  { key: "region", line: "energy", place: "", takes: () => ["Warp One"], why: "The galaxy opens then, a region at a time.", words: ({ world }) => { const { begun } = galaxySum(world); return begun ? `Open the next region of the galaxy: you have ${count(begun)} of ${REGION_COUNT}.` : "Open a region of the galaxy."; }, done: ({ world }) => galaxySum(world).begun >= REGION_COUNT, go: { level: 4 } },
+].map(Object.freeze));
+
+// What he does about a find: research it, wait for it, or why it stands still. `goes`: whether something is under way for it.
+const findRow = ({ world, player, date }, step, tech) => {
+  const way = wayTo(world, tech), all = new Map(ageTechs(world).map((one) => [one.name, one])), going = way.map(({ name }) => all.get(name)).find((one) => one?.status === "going"), next = going || way.map(({ name }) => all.get(name)).find((one) => one && ["open", "rests", "next"].includes(one.status)) || all.get(tech), still = standsStill(world, player);
+  const name = next.name === tech ? next.name : `${next.name}, on the way to ${tech}`, { funding } = treeOf(world), days = going && !going.science ? daysLeft(world, player, going.name, date) : null;
+  const how = going && still && !going.science ? `${name} stands still: a day of research costs ${money(still.day)}, and you have ${money(still.has)}.` : going && funding === "paused" && !going.science ? `${name} waits: you have stopped the money for research.` : going ? `${name} is under way${days ? `, with ${span(days)} to go` : ""}.` : `Research ${name}. It costs ${money(costOf(world, next.name))} a month.`;
+  return { line: step.line, place: step.place, key: `${step.key}:${next.name}`, words: `${how} ${step.why}`, go: { page: "research", pick: next.name } };
+};
+const stepRow = (all, step) => {
+  if (step.done?.(all)) return null;
+  const lacks = (step.takes?.(all) || []).filter((name) => !knows(all.world, name)); if (lacks.length) return findRow(all, step, lacks[0]);
+  return step.words ? { line: step.line, place: step.place, key: step.key, words: step.words(all), go: typeof step.go === "function" ? step.go(all) : step.go } : null;
+};
+
+// The rows to show, the first the most pressing: no more than `most`, and always one step further out among them.
+export const nextUp = (world, player, date, most = DIALS.rows) => {
+  const holds = fortuneOf(world, player), all = { world, player, date, holds: Number.isFinite(holds) && holds !== null ? Math.max(0, holds) : Infinity, homes: bySize(world, date) }, rows = [], had = new Set();
+  for (const trouble of all.homes.length || Object.keys(ageOf(world).worlds).length ? TROUBLES : []) for (const { bad: _bad, ...row } of trouble(all)) if (rows.length < most - 1) rows.push(row);
+  for (const step of STEPS) { if (rows.length >= most) break; if (step.key === "region" && rows.some(({ key }) => key.startsWith("star"))) break; const row = stepRow(all, step); if (row && !had.has(row.go.pick || row.key)) { had.add(row.go.pick || row.key); rows.push(row); } }
+  return rows;
+};

@@ -24,6 +24,7 @@ import { lineBody, taggedLine, wordLine } from "./recordLine.js";
 import { daysSaid, diffGameDays, isGameDate, normalizeGameDate } from "./gameDates.js";
 import { withMoneyIn, withMoneyOut } from "./character.js";
 import { scheduleOf as readSchedule } from "./paySchedule.js";
+import { parseAmount, sumEvery, sumPer } from "./amounts.js";
 import { canJoin, takeUp, withJoined } from "./ventureReach.js";
 import { applyInvestorOps, isInvestorLine, normalizeInvestors, readInvestorLines } from "./investors.js";
 import { applyPressOps, isPressLine, normalizePress, normalizeOfficerLeft, normalizePressOfficer, readPressLines } from "./press.js";
@@ -41,9 +42,11 @@ const numberOf = (value) => {
   const said = String(value ?? "").trim().toLowerCase();
   const pence = said.match(/^([\d.,]+)\s*p(?:ence)?\b/);
   if (pence) return Number(pence[1].replace(/,/g, "")) / 100;
-  const found = said.replace(/[,£$€]/g, "").match(/-?\d+(?:\.\d+)?\s*([km]\b)?/);
-  if (!found) return null;
-  return Number.parseFloat(found[0]) * ({ k: 1e3, m: 1e6 }[found[1]] || 1);
+  // ("£1.2 million", "3bn": the whole of it. Else the first number in what is said, "£10k up front".)
+  const whole = parseAmount(said);
+  if (Number.isFinite(whole)) return whole;
+  const found = said.replace(/[,£$€]/g, "").replace(/\d+(?:\.\d+)?\s*(?:%|percent\b)/g, "").match(/-?\d+(?:\.\d+)?\s*(?:(?:k|m|mn|bn|b|thousand|million|billion)\b)?/);
+  return found ? parseAmount(found[0]) : null;
 };
 let made = 0;
 const newId = (kind) => `${kind}-${globalThis.crypto?.randomUUID?.().slice(0, 8) || `${Date.now().toString(36)}${(made += 1)}`}`;
@@ -414,9 +417,12 @@ const nextSaid = (value) => {
 const offerSaid = (fields, was) => {
   const offer = { ...(was || {}) };
   for (const key of ["once", "amount", "rate", "volume"]) if (fields[key] !== undefined && numberOf(fields[key]) !== null) offer[key] = Math.max(0, numberOf(fields[key]));
+  // (Said with the sum, "£3,000 a month": its own time, or that much of it by the time given beside it.)
+  const timed = sumEvery(fields.amount), every = fields.every ?? (timed ? `${timed.count} ${timed.every}s` : undefined), beside = timed && readSchedule(fields.every);
+  if (timed) offer.amount = beside ? sumPer(fields.amount, beside) : parseAmount(timed.sum);
   // How often: one of the schedules, or one payment; said some other way, or never said for a new amount, it is unclear
   // (no longer a month's: a £300,000 investment written with no "every" had become £300,000 a month).
-  if (fields.every !== undefined) { delete offer.count; Object.assign(offer, isOnce(fields.every) ? { every: "once" } : scheduleKept(fields.every)); }
+  if (every !== undefined) { delete offer.count; Object.assign(offer, isOnce(every) ? { every: "once" } : scheduleKept(every)); }
   else if (!offer.every) offer.every = fields.amount !== undefined ? UNCLEAR : "month";
   if (fields.per !== undefined) offer.per = fields.per;
   if (fields.out !== undefined) offer.out = yes(fields.out);

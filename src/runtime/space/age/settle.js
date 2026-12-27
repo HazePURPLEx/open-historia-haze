@@ -37,6 +37,7 @@ export const settleAge = (world, player, from, to, each = null, wallet = walletO
     next = withWallet(next, player, wallet, (now) => parts.reduce((was, part, n) => { const done = part.onDay?.(was, day, { from: at, player, kept: kept[n], paid, room: (then) => roomToAsk(then, { date: day }) }); if (done?.happened?.length) happened.push(...done.happened); return done?.world || was; }, now));
     spend(day, byTheDay(monthOfAge(next, day)));
     at = day;
+    parts.forEach((part, n) => part.after?.(next, day, kept[n]));
     each?.(day, next);
   }
   return { world: withAge(next, () => ({ on: to, pence: all.over, unpaid: still })), money: { in: all.in / 100, out: all.out / 100 }, happened };

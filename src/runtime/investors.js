@@ -279,7 +279,7 @@ export const tradeShares = (world, name, percent, { date = "", player = "" } = {
 //   [INVESTOR] seek | what: Z Corpo      stop | what: …      float | company: … | percent: 20      sell / buy | company: … | percent: 5
 const TAGGED = taggedLine("INVESTORS?");
 export const isInvestorLine = (line) => TAGGED.test(line);
-const amountOf = (value) => { const found = String(value ?? "").toLowerCase().replace(/[,£$€%\s]/g, "").match(/^(\d+(?:\.\d+)?)(k|m|bn|b)?/); return found ? Number(found[1]) * ({ k: 1e3, m: 1e6, b: 1e9, bn: 1e9 }[found[2]] || 1) : 0; };
+const amountOf = (value) => { const found = String(value ?? "").toLowerCase().replace(/[,£$€%\s]/g, "").match(/^(\d+(?:\.\d+)?)(thousand|k|m|bn|b)?/); return found ? Number(found[1]) * ({ thousand: 1e3, k: 1e3, m: 1e6, b: 1e9, bn: 1e9 }[found[2]] || 1) : 0; };
 export const readInvestorLines = (text) => String(text ?? "").replace(/\r/g, "").split("\n").flatMap((line) => {
   const match = line.match(TAGGED);
   if (!match) return [];

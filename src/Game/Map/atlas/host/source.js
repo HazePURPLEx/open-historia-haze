@@ -6,6 +6,6 @@ export const STREETS_URL = "https://tiles.openfreemap.org/planet";
 export const HEIGHTS_SOURCE = "atlas-heights";
 export const FAR_SOURCE = "atlas-heights-far";
 
-export const atlasAvailable = ({ builtInMap, fictional, background, globe, body, mode, builtin }) =>
+export const atlasAvailable = ({ builtInMap, fictional, background, globe, mode, builtin }) =>
   builtInMap === "fault-lines-2014-v1" && !fictional && !background && !globe &&
-  body === "earth" && mode === "political" && builtin;
+  mode === "political" && builtin;
