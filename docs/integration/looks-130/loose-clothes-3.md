@@ -1,6 +1,6 @@
 # Looks: the third group of clothes that hang (27 December 2026)
 
-Branch `claude/project-thread-kl3xso`, with `try/editor` `33dc09d1b` in it. Before: [loose-clothes.md](loose-clothes.md), [loose-clothes-2.md](loose-clothes-2.md).
+Branch `claude/project-thread-kl3xso`, with `try/editor` `ed552e2ce` in it. Before: [loose-clothes.md](loose-clothes.md), [loose-clothes-2.md](loose-clothes-2.md).
 
 ![Before and after: standing](loose-clothes-3.webp)
 
@@ -30,7 +30,7 @@ Before and after: standing from the front and behind, sitting, arms up, thin and
 
 ## Tests
 
-People, other Scene Maker, notice, gradient and catalogue tests: 343 pass, none fail. The four `head-shape` files: 25 pass. New: the straps keep their width on four builds and have no step in them (`nape.test.js`), and a loose top moves as the skirt it goes in to (`lap.test.js`). The full suite and a build were not run.
+People, other Scene Maker, notice, gradient and catalogue tests, with that test version joined in: 394 pass, none fail. The four `head-shape` files: 25 pass (run just before joining it). New: the straps keep their width on four builds and have no step in them (`nape.test.js`), and a loose top moves as the skirt it goes in to (`lap.test.js`). The full suite and a build were not run.
 
 ## Players see
 
