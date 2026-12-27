@@ -108,3 +108,13 @@
 .oh-him-along button { align-items: center; background: rgba(214, 165, 75, .14); border: 1px solid var(--gold); border-radius: 999px; color: var(--ink); cursor: pointer; display: flex; font: inherit; font-size: .88rem; gap: .4rem; min-height: 2rem; padding: .15rem .75rem; }
 .oh-him-along i { color: var(--soft); font-style: normal; }
 .oh-space > nav button > i { background: var(--gold); border-radius: 999px; color: #14100a; font-size: .76rem; font-style: normal; font-weight: 800; margin-left: .4rem; padding: .05rem .42rem; }
+
+/* What a place makes, of what it needs: a row a line, with the map's own two colours. */
+.oh-lines > div { align-items: baseline; column-gap: .6rem; display: grid; grid-template-columns: 5rem minmax(0, 1fr) auto; padding: .3rem 0; }
+.oh-lines > div > span { color: #c6ccd2; font-size: .92rem; }
+.oh-lines > div > em { font-style: normal; font-variant-numeric: tabular-nums; }
+.oh-lines > div > i { background: rgba(244, 241, 234, .12); border-radius: 2px; grid-column: 1 / -1; height: 4px; margin-top: .2rem; overflow: hidden; }
+.oh-lines > div > i > i { background: #6fbf73; display: block; height: 100%; }
+.oh-lines > div[data-short] > i > i { background: #e0604f; }
+.oh-space .oh-lines > p { color: #c6ccd2; font-size: .92rem; margin: .4rem 0 0; }
+.oh-space .oh-lines > p[data-no] { color: #f0a497; }

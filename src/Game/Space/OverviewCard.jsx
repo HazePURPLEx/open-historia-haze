@@ -15,6 +15,7 @@ import { Choices } from "./Choices.jsx";
 import { peopleSaid } from "./colonySaid.js";
 import { FleetsRow } from "./Fleets.jsx";
 import { WhereYouAre } from "./Him.jsx";
+import { Lines } from "./Lines.jsx";
 import { SalesCard } from "./Sales.jsx";
 import { roadOn } from "../../runtime/space/age/roads.js";
 import { Gate } from "./stars/Gate.jsx";
@@ -47,6 +48,7 @@ export function OverviewCard({ world, player, when, said, at, go, onTree, onOthe
       {going.map((one) => <button type="button" className="oh-space-trip" key={one.id} aria-pressed={pick === one.id} onClick={() => onPick(pick === one.id ? "" : one.id)}><span data-no-translate="">{one.name}</span><em>{waySaid(one)}</em><i aria-hidden="true"><b style={{ width: `${Math.round(one.share * 100)}%` }} /></i></button>)}
       {pick && <Trip world={world} id={pick} date={date} said={said} when={when} />}
     </article>}
+    <Lines world={world} date={date} at="sun" />
     <SalesCard world={world} player={player} when={when} said={said} />
     <Further world={world} player={player} when={when} said={said} onTree={onTree} />
     {(knows(world, "Star Gates", date) || gateOn(world, "sun")) && <Gate star="sun" {...{ world, player, when, said, onTree }} />}
