@@ -8,7 +8,7 @@ Top left: picked. Top right: the clothes with it on. Bottom left: saved, the gam
 
 - In the look editor: Body, Face, "Whose head": Our own, and the heads made for that body, each with its picture. For a man there is nothing to choose yet, so nothing shows.
 - It is kept in the look (`look.head`) with everything else: Save, Your people, scenes, Undo. What was set for our own face stays there and is back with Our own.
-- Hidden while it is on, with one line saying why: whatever that head can't do. For Sophie that is the face to start from, hair, skin colour, make-up, marks, beard, hats, and the faces in Pose that it can't make; the face's sliders and eye colour work since job 122 (below). The brush under Shape passes the head by.
+- Hidden while it is on, with one line saying why: whatever that head can't do. For Sophie that is the face to start from, hair, skin colour, make-up, marks, beard, and the faces in Pose that it can't make; the face's sliders and eye colour work since job 122 (below). The brush under Shape passes the head by.
 - If a head's file can't be had: our own face, one line saying so, and the choice is kept.
 - Nobody has one until he picks it. The portraits of real politicians never do. Nothing more is sent to the AI.
 - "Generate" leaves the head on, and says so. "Surprise me" makes somebody new, so she has our own face; Undo brings the head back.
@@ -17,7 +17,7 @@ Top left: picked. Top right: the clothes with it on. Bottom left: saved, the gam
 
 ![Hazel picked, her hair changed, saved and opened again, and Sophie after her](picking-hazel.webp)
 
-Hazel wears our hair, so Hair stays under Clothes. What the editor shows for a head comes from its own line in `WHOLE_HEADS`: `bald` gives hair; `does: [...]` gives any of `face` (the face's sliders), `start`, `shape`, `skin`, `eyes`, `makeup`, `marks`, `hat`; `not: [...]` takes single sliders of the face away again, by key. The line of words is made from what is left out.
+Hazel wears our hair, so Hair stays under Clothes. What the editor shows for a head comes from its own line in `WHOLE_HEADS`: `bald` gives hair; `does: [...]` gives any of `face` (the face's sliders), `start`, `shape`, `skin`, `eyes`, `makeup`, `marks`; `not: [...]` takes single sliders of the face away again, by key. The line of words is made from what is left out. Hats go on every head ([hats.md](hats.md)).
 
 What he sets on a head is kept by itself, for each head: `look.heads = { hazel: { shape: { noseLength: .4 }, skin, eyes } }` (job 122). Nothing there: the head as it was made. Our own face's `shape`, `look.skin` and the rest are never touched by it.
 
