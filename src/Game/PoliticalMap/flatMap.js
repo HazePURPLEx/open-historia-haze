@@ -214,7 +214,7 @@ export const createFlatMap = (canvas, { men = null, room = () => [0, 0, 0, 0], o
   // (Come down out of space by the wheel, the same turn of it takes him no nearer: a new one does.)
   let outward = 0, lastOut = 0, landed = 0, carried = 0;
   const onWheel = (event) => {
-    event.preventDefault(); const now = performance.now(); if (now - carried < 220 && now - landed < 1600) { carried = now; return; } if (event.deltaY > 0 && view.k <= least() * 1.001) { outward = now - lastOut < 700 ? outward + 1 : 1; lastOut = now; if (outward === 1) onEdge(); if (outward > 2) { outward = 0; onOut?.(); return; } } else outward = 0;
+    event.preventDefault(); const now = performance.now(); if ((now - carried < 220 && now - landed < 2500) || (event.deltaY < 0 && now - landed < 1000)) { carried = now; return; } if (event.deltaY > 0 && view.k <= least() * 1.001) { outward = now - lastOut < 700 ? outward + 1 : 1; lastOut = now; if (outward === 1) onEdge(); if (outward > 2) { outward = 0; onOut?.(); return; } } else outward = 0;
     zoomBy(Math.exp(-event.deltaY * (event.deltaMode ? 0.05 : event.ctrlKey ? 0.01 : 0.0016)), ...at(event));
   };
   const onKey = (event) => {
