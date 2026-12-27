@@ -119,8 +119,12 @@ export const aboutNamed = (world, player, date, text) => {
 
 // --- All of it ------------------------------------------------------------------------------------------------------------------------------------------
 export const galaxyPrompt = (world, player, date, text = "", name = "") => [rulesFor(name), sheetOf(world, player, date), aboutNamed(world, player, date, text)].filter(Boolean).join("\n\n");
-// Who speaks: his Advisor by the name he gave it (`called`), or by the one this game's own records have for it, or none.
-export const advisorNamed = (world, called = "") => clean(called, 60) || clean(world?.household?.settings?.recordsKeeper, 60) || clean(world?.ventures?.settings?.manager, 60);
+// Who speaks: whoever keeps his records or runs his ventures, where that is somebody this game knows (JAX, in Rise to Power); else his Advisor, by the name
+// he gave it (`called`), or by none.
+export const advisorNamed = (world, called = "") => {
+  const known = (name) => Boolean(name) && ((world?.circle?.people || []).some((one) => fold(one?.name) === fold(name)) || Boolean(world?.polityOverrides?.[name]));
+  return [world?.household?.settings?.recordsKeeper, world?.ventures?.settings?.manager].map((name) => clean(name, 60)).find(known) || clean(called, 60);
+};
 
 // What the two of them have said, as it is sent: each answer with the lines it wrote, and what the game said of them at the head of his next message. The
 // last of it word for word; of what came before only what was ordered and done. [{ role, parts }].
