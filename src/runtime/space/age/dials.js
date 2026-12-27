@@ -73,6 +73,14 @@ export const ECONOMY_DIALS = Object.freeze({
 });
 
 // --- People (economy.js) ---------------------------------------------------------------------------------------------------------------------------------
+export const GREEN_DIALS = Object.freeze({
+  // The sorts of ground (lines.js) that can be made green.
+  suited: Object.freeze(["soil", "cloud"]),
+  // How many loads of its line each of the hundred points of a bar takes.
+  takes: 60,
+  // How many times quicker a world warms that is put into a better orbit (it takes no metal then), and the room a roof gives where nothing can be made green.
+  moved: 10, roofed: 2,
+});
 export const PEOPLE_DIALS = Object.freeze({
   // How many times more children are born than the 2.5 to 5 in a thousand a month that farms give, and how many times that again on a world wholly green.
   births: 2, green: 4,

@@ -60,11 +60,11 @@
 | 4 | **Air Makers** | Works that make air you can see from space. | Sky Mirrors |
 | 4 | **Ice Steering** | Fleets push comets down onto a dry world, and seas begin. | Builder Ships, Sky Mirrors |
 | 5 | **First Green** | Moss, then grass, then forest. | Air Makers, Ice Steering |
-| 6 | **Roofed Worlds** | A sky under a roof, for worlds too small to hold air: the Moon, Ceres, Mercury, the far moons. | First Green, Turning Cities |
+| 6 | **Roofed Worlds** | A sky under a roof, for worlds that can't be made green: twice the room for people on the Moon, Mercury and their like. | First Green, Turning Cities |
 | 6 | **Cool Skies** | Shade for worlds that are too hot: Venus. | First Green, Sun Power |
 | 7 | **Weather Making** | Worlds turn green twice as fast. | First Green, Antimatter Engine |
 | 8 | **Second Earths** | Twice as fast again, round any star. | Weather Making, Warp One |
-| 9 | **Moved Worlds** | Planets put into better orbits: no world is too cold or too hot to be made green. | Second Earths, Star Metal |
+| 9 | **Moved Worlds** | Planets put into better orbits: a world you are making green is warm within a year or two, and takes no metal for it. | Second Earths, Star Metal |
 | 10 | **Worldmaker** | A dead rock to seas and forests in a year. | Moved Worlds, Star Harvest |
 
 ## Industry
