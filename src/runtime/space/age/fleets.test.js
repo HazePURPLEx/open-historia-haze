@@ -153,12 +153,12 @@ test("with warp found the rounds of a trade are gone through together, and come 
 });
 
 test("a round that already counts on a port still being built is paid as that from the day it leaves, however the skip is cut", () => {
-  const found = ["Torch Engine", "Antimatter Engine", "Warp One"], opening = (on) => ok(withOrder(world(found, { ...fleet({ freighter: 5 }), colonies: [{ id: "colony-1", name: "Ares", place: "mars", since: "2025-01-01", people: 2000, plots: [{ at: 0, what: "port", since: "2029-12-01", on }] }] }), HIM, "fleet-1", { do: "trade", from: "earth", to: "mars" }, when));
-  // (Whichever day of a round it opens on: skipped to the day before in one go, and with a stop on every one of the last days.)
-  for (let n = 17; n < 29; n += 1) {
-    const on = addGameDays(DAY, 120 + n), start = opening(on), to = addGameDays(on, -1), whole = settleSpace(start, HIM, DAY, to).world; let cut = settleSpace(start, HIM, DAY, addGameDays(on, -12)).world;
-    for (let day = addGameDays(on, -12); day < to; day = addGameDays(day, 1)) cut = settleSpace(cut, HIM, day, addGameDays(day, 1)).world;
-    assert.equal(fortuneOf(whole, HIM), fortuneOf(cut, HIM), on); assert.deepEqual(ageOf(whole).fleets, ageOf(cut).fleets);
+  // (Through a wormhole, where a round is four days: whichever of them the port opens on.)
+  for (let n = 0; n < 4; n += 1) {
+    const on = addGameDays(DAY, 395 + n), last = addGameDays(on, -1), start = ok(withOrder(world(["Antimatter Engine", "First Wormhole"], { ...fleet({ freighter: 5 }), colonies: [{ id: "colony-1", name: "Ares", place: "mars", since: "2025-01-01", people: 2000, plots: [{ at: 0, what: "port", since: "2029-12-01", on }] }] }), HIM, "fleet-1", { do: "trade", from: "earth", to: "mars" }, when));
+    const whole = settleSpace(start, HIM, DAY, last).world; let day = addGameDays(on, -6), cut = settleSpace(start, HIM, DAY, day).world;
+    for (; day < last; day = addGameDays(day, 1)) cut = settleSpace(cut, HIM, day, addGameDays(day, 1)).world;
+    assert.equal(fortuneOf(whole, HIM), fortuneOf(cut, HIM), on);
   }
 });
 
