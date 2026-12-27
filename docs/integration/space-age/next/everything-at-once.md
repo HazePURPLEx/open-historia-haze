@@ -1,67 +1,91 @@
-# Everything in space at once: Undo, saves, speed, and company up there
+# The space skip: what was measured, what waits, what is left
 
-Follows [job-2.md](job-2.md) (the space skip). Everything here ran on the mock AI, and nothing the AI is sent has changed.
+How the skip works, and in which files: [job-2.md](job-2.md). This page is the state on 27 December 2026. Everything ran on a pretend AI; no real one has been tried.
 
-## Undo and saves
+## Waiting for the owner's yes: words for the AI
 
-Played in Chromium at 1366x768 with 40 colonies, governors of three kinds, routes, factions (one that left), pirates, a port, a region, a world being made green and a rival's base, the Earth stopped and him on Mars:
+Both are built and tested, and **off** in `TOLD` (`src/runtime/space/age/dials.js`). Off, what the AI gets is the same to the letter as before (compared on whole requests, 24 years away). To switch one on: `false` to `true`, nothing else.
 
-| What was done | Outcome | Time |
-|---|---|---|
-| Skips of space: 2 years, 15 months, ten years, one year | played | 5.0 s, 2.9 s, 8.1 s, 2.5 s |
-| Undo of a skip | `world.json` the same to the byte | not timed |
-| The page opened again | the same to the byte | not timed |
-| Home after 13 years | played | 19.7 s |
-| An ordinary week, a reload, then "Back to the day you left" | `world.json` and `game.json` the same to the byte as on the day he left | not timed |
-| A call and a scene up there, a month of space, Undo | `world.json` the same to the byte, call and scene still in it | not timed |
+### `TOLD.offices`: who leads after a long time
 
-310 random plays (`skip-fuzz.mjs` 160, `stopped-earth-fuzz.mjs` 150), each as one skip and cut up: no differences. The new test `allAtOnce.test.js` does ten years with everything going, in one press, and by the month from a save opened each time.
+**Why.** The game knows real leaders and votes up to about 2026. Coming home later than that, the presidents and chancellors of 2025 still lead, unless the AI thinks of it.
 
-## Speed
+**What the game can settle by itself:** a President of France or the United States who won twice, and whose next vote is past, is out. That is a fact it knows (`votesDue` in `awayYears.js`). It never makes up a name: if the AI names nobody, the page says that they have left office and nobody is named yet. Of any other vote it knows only the day. Who won is for the AI to say. China and Russia have no vote on their record, so the age of 85 is what ends it there.
 
-The same work by the old code and the new, on the same container. In the first three the record afterwards was the same to the byte (the old code was given the mend of a company's yearly growth below, so that only speed differed). The fourth is held by the test, not by a comparison with the old code. All were timed before the last joins:
+**The words,** after 24 years away, only on coming home after more than a year:
+
+> These have had their two terms, so somebody new holds the office. Make up a fitting name for each, in one event dated 2039-05-06 whose officeChanges name them all: France: headOfState (was Emmanuel Macron); United States: headOfState and headOfGovernment (was Donald Trump).
+> Voted on since, with nobody told who won: Germany (2029, was Friedrich Merz). Settle each in an event dated 2039-05-06, whose officeChanges name whoever leads there now: the same one only if they would have won again.
+> Anybody else in office who would have died or left it by then is followed by somebody new, named in officeChanges.
+
+The last line is there today, without "else".
+
+### `TOLD.waits`: his queued Actions
+
+**Why.** Actions he had queued are kept for the skip after he is back, as the page says. The AI isn't shown them, but the same request says that every queued order happens "this period", and nothing says that his wait.
+
+**The words,** only when some are queued:
+
+> The 2 Actions he has queued are for the skip after this one: tell of none of them here.
+
+### Sizes, of the whole request in characters
+
+| | Now | `waits` on | Both on |
+|---|---|---|---|
+| A month away, 2 Actions queued | 85,500 | 85,588 | 85,588 |
+| 24 years away, 2 Actions queued | 89,574 | 89,662 | 90,160 |
+
+The whole note on coming home can never be longer than 2,000 characters (`AWAY.most`), with these or without.
+
+### Already on
+
+That somebody he texts or calls is up there with him: "and you are there with him", 28 characters (`TOLD.together`; the owner's yes on 27 December).
+
+## The note on coming home as it is sent today
+
+> [Home After 3 years and 1 month] He was away in space from 2016-03-31 to 2019-05-01, out of everybody's reach, and is back on 2019-05-01. The game has worked those days out: every vote, number and price here stands as it is on 2019-05-01.
+> Tell only 2018-05-01 to 2019-05-01, as the world is by then; earlier days are done, so give no event an earlier date. Nothing went against him while he was away: his companies, his wars, his votes, his people and his good name stand as he left them. No event of these days has him do, say or meet anything before 2019-05-01, or takes anything of his. One event, dated 2019-04-30, tells that he is on his way home, and how that is met.
+> Settled already, and told by the game (don't tell them again): Britain votes to leave the European Union (2016); [five more]; and 1 before them.
+> 27 real events of the years before happened as in real life.
+> Anybody in office who would have died or left it by then is followed by somebody new, named in officeChanges.
+
+After a very long time it also lists the offices whose holders would be over 85, for the AI to name somebody new.
+
+## How long it takes
+
+All on a slow container with no graphics card, so compare them with each other only.
 
 | Case | Before | Now |
 |---|---|---|
-| A real late game with 118 colonies, 8 months | 24.1 s | 1.1 s |
-| Ten years, 40 colonies growing to about 80 | 10.4 s | 4.7 s |
-| Everything found, 4 years | 5.2 s | 2.6 s |
-| The test's 40 colonies with everything going, ten years | 12.6 s | 3.7 s |
+| In the game: ten years, a late empire (2019 to 2029), saving included | 9.1 s | 5.2 s |
+| The longest the page stands still during it | 0.45 s | 0.2 to 0.3 s |
+| Only the sums: 118 colonies, 8 months | 24.1 s | 1.1 s |
+| Only the sums: 40 colonies growing to about 80, ten years | 10.4 s | 4.7 s |
+| Coming home after 14 years, one request to the pretend AI | not changed | 18.6 s |
 
-**Not reached:** ten years of the real game with 118 colonies still take about 6.3 s, over the 5 asked for. In the game, ten years with saving and the reports took 8.1 s.
+What it was: the same sums worked out again for every colony, governor and day (now kept, `kept.js`); the map painting as often as it could behind it (now four times a second while a skip runs, `zoomView.js`); the Earth's weather and countries drawn again under the space map (now not at all, `unhurried.js`); and a skip that ended early being worked out twice (`spaceDays`).
 
-Where it went: the same sums were worked out again for every colony, governor and day. They are now kept while the parts of the record they go by are the same things (`kept.js`). The biggest single cost in a real game was the circle of people, read again for every governor. `allAtOnce.test.js` works every kept sum out anew at each use and compares. **For whoever adds a sum there:** say in its key everything it goes by, or that test fails.
+![The years go by](years-going.webp)
 
-## Two mends that change a result
+## Checked
 
-- **A company's yearly growth** changed on a day no skip stopped at, so one skip and the same skip cut up differed by thousands of pounds. It now counts whole years on one day of the month (`factions.js`, `DAY_OF`).
-- **A trading fleet** isn't held as settled while a port or a gate at either end still has its opening day to come (`fleets.js`, `opensYet`). Seed 5124 comes out the same to the penny.
+- **Exact:** 320 random plays through the scripts in `scripts/space-age/check/`, 110 of them after joining `space/one-map` `049c0d716`: the same in one skip, cut up, and with the Earth stopped. (310 more in the round before.) 40 plays of `undo-fuzz.mjs` too.
+- **Undo, saves and "Back to the day you left"**, played in the browser with 40 colonies and everything going: `world.json` the same to the byte. Played again on the joined code: a year away, home, two Undos, the same to the byte. (Two, because the days of the way home are a turn of their own: after the first Undo he is back but the Earth is still stopped, and "Go home" catches it up again.)
+- **The page on coming home,** played after 1, 3 and 24 years: the money from the day he left, births only there and not before, ages, a loan that ended, his seat in Parliament, a plan that waited.
+- **"Start the Earth from here",** then an ordinary week with him still on Mars: he stays there, the AI is told so, and his queued Actions go with that skip.
+- **A call and a scene** with somebody who is with him. Whoever stayed on the Earth is refused in plain words and nothing is sent.
+- **Tests** after that join: 1,180 near tests pass; one fails, for the new texts below. A production build works.
 
-## A call and a scene with somebody who is with him
-
-Played with the Earth stopped, him and one person at a town on Mars, and another left on the Earth.
-
-- **The call works:** ringing, one exchange, hanging up, and it stands in their texts.
-- **The scene works:** it opens, one exchange, and it ends and is filed. The AI is told "Where: Town 1, on Mars."
-- **Whoever stayed on the Earth is refused** in plain words, for a call and for a scene, and nothing is sent.
-- **Mended:** the page of somebody who is with him said they were in Westminster, London. It now says "Town 1, on Mars, with you" (`together.js`, `people/model.js`).
-
-## For the owner to see first: 28 characters to the AI, off
-
-In a text or a call the AI is told where he is, but not that the person it writes as is there too, so they may answer from London. The words, only for somebody who is up there with him:
-
-> Rowan Marsh, who is at Town 1, on Mars**, and you are there with him**; [as today]
-
-28 characters. Built and tested, but **off**: `TOLD.together` in `dials.js`.
+**Not tried:** a real AI; the years going by at 1920x1080, under Reduce motion and on the Timeline; the full suite after this join.
 
 ## Left
 
-- **The picture in a scene on Mars is a city flat**, with a skyline at the window. It needs a room up there, which is the scene editor's work.
-- A night up there is filed without its place when he leaves "Where" empty. Filling it in would put the place in what the AI is later told of that night, so it wasn't done.
-- Not tried: a real AI, 1920x1080 this round, a production build and the full suite after the last join.
+1. **Coming home takes long** (18.6 s after 14 years). About 13 s are the years on Earth: the provinces of every country are read and cleaned again each day (`regionsOf`, `keptFrom` in `src/runtime/regions/kept.js`, 5.3 s) and so are the countries' sums (`normalizeSums` in `countrySums.js`, 3.5 s with the rest of that step). Keeping them, as `kept.js` does for space, is the way. It would help every ordinary skip too. The page isn't frozen meanwhile, but he can't read anything of it yet: showing "While you were away" before the AI has answered is the other half.
+2. **He can't take a seat in his own rocket** when it takes others to the station or the Moon; he goes there by his own trip only (`him.js`). Meant: the same price a seat, and from there he may stop the Earth as from Mars. Not begun.
+3. **A night up there is filed without its place** when "Where" is left empty. Filling it in puts the place's name, such as "Town 1, on Mars", in what the AI is later told of that night. That is more for the AI, so it needs the owner's yes first. Not begun.
+4. **A king can count as who leads a country** once a new one comes to the throne (Thailand after October 2016), so the page names him after the prime minister. It comes from `leaderIn` in `leadersChanged.js`: a country not marked as led by a parliament goes by the name the record gives as leader, and the change of king writes that.
+5. "What you need next" can say that colonies round the Sun have food for some weeks, although the Earth sends it (`nextUp.js`).
 
-## For whoever joins it
+## Texts for the catalogue
 
-One new text on screen: `"{place}, with you"`, put together in `people/model.js` and not in the catalogue. No line for the notice is needed beyond the space skip's own; if one is wanted: "Somebody who is up in space with you is shown there on their page."
-
-Checked after joining `space/one-map` `49dcc2cbb`: 446 near tests pass, 0 fail (space, the space pages, People, the phone, scenes, his days).
+New on screen, not yet in `public/lang/catalog-en.json`: "Space moves on to {date}." (read out only, for screen readers) and "{place}, with you" (put together in `people/model.js`). The lines in his money that said "1 days" are now made with `daysSaid`: "Space, {days}", "Keeping what you have in space, {days}", "Keeping your people in space, {days}", "Space research, {days}". `node --test src/runtime/i18nCatalog.test.js` names the exact six.

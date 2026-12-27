@@ -1,12 +1,14 @@
 /*! Open Historia — the Earth stopped: skips of space only, what waits, and coming home © 2026 Nicholas Krol, AGPL-3.0-or-later (see LICENSE). */
 import assert from "node:assert/strict";
 import test from "node:test";
+import { fortuneOf } from "../../character.js";
+import { expectingOf } from "../../expecting.js";
 import { diffGameDays } from "../../gameDates.js";
 import { normalizeHousehold } from "../../household.js";
 import { awayPageOn, whatChangedOn, withSpaceChanged } from "../../whatChanged.js";
 import { settleSpace } from "../program.js";
 import { yearsOnEarth, withOfficesPassed } from "./awayYears.js";
-import { AWAY } from "./dials.js";
+import { AWAY, TOLD } from "./dials.js";
 import { EARTH_WAITS, hearsHim, isEarthStopped, withHimNow } from "./earthWaits.js";
 import { withHim, withHisStay } from "./him.js";
 import { awayPage, homecomingBlock, readyForHome, withHome } from "./homecoming.js";
@@ -34,7 +36,7 @@ test("he stops it only once he is up there, and only that is kept of it", () => 
   assert.match(cantStop(world(), DAY), /Go up there/);
   const { date, world: at } = up(), next = withEarthStopped(at, { date, round: 4 }).world;
   assert.equal(cantStop(at, date), "");
-  assert.deepEqual(stoppedOf(next), { since: date, round: 4 });
+  assert.deepEqual(stoppedOf(next), { since: date, round: 4, with: ["Mia Reed"] });
   assert.equal(isEarthStopped(at), false);
   assert.match(withEarthStopped(next, { date }).problem, /already/);
   // Started again, the game is what it was to the byte.
@@ -95,18 +97,29 @@ test("it ends early for what needs him at once, and for nothing else", () => {
   assert.equal(settleSpaceOnly(asked({ stops: true }), ME, on, to).to, to);
 });
 
-test("a child is born on the day, whoever carries it, and never twice", () => {
+test("a child of whoever is with him is born on its day, and one on the Earth is told of when he is back, on its own day too", async () => {
   const pregnancies = ["Mia Reed", "Ana Cole"].map((mother) => ({ id: `preg-${mother}`, mother, kind: "lover", conceived: "2030-02-01", due: "2030-11-08" }));
-  const { date, world: at } = stopped({ household: normalizeHousehold({ lovers: [{ name: "Mia Reed" }, { name: "Ana Cole" }], settings: { begins: "let" }, pregnancies }) }), to = monthsOn(date, 12);
-  const once = settleSpaceOnly(at, ME, date, to), again = settleSpaceOnly(once.world, ME, to, monthsOn(to, 12));
-  assert.deepEqual(once.births.map((one) => one.mother).sort(), ["Ana Cole", "Mia Reed"]);
-  assert.equal(again.births.length, 0);
-  assert.equal(again.world.household.children.length, once.world.household.children.length);
-  const told = withSpaceChanged(at, once.world, { from: date, to, round: 5, births: once.births.filter((one) => one.mother === "Mia Reed") });
-  const family = whatChangedOn(told, to).find((part) => part.system === "family");
-  assert.equal(family.lines.length, 1);
-  assert.match(family.lines[0], /Mia Reed/);
+  const { date, world: at } = stopped({ politicalActors: politics(), household: normalizeHousehold({ lovers: [{ name: "Mia Reed" }, { name: "Ana Cole" }], settings: { begins: "let" }, pregnancies }) }), to = monthsOn(date, 12);
+  const once = settleSpaceOnly(at, ME, date, to), again = settleSpaceOnly(once.world, ME, to, monthsOn(to, 12)), mothers = (one) => one.household.children.map(({ mother }) => mother).sort();
+  assert.deepEqual(once.births.map((one) => one.mother), ["Mia Reed"]); assert.equal(again.births.length, 0); assert.deepEqual(mothers(again.world), ["Mia Reed"]);
+  assert.deepEqual(again.world.household.pregnancies.map(({ mother }) => mother), ["Ana Cole"]);
+  const [hers] = expectingOf(again.world, again.to).pregnancies; if (hers) assert.ok(hers.days > 0, "she stands as he left her");
+  const told = withSpaceChanged(at, once.world, { from: date, to, round: 5, births: once.births }), family = whatChangedOn(told, to).find((part) => part.system === "family");
+  assert.equal(family.lines.length, 1); assert.match(family.lines[0], /Mia Reed/);
   assert.ok((whatChangedOn(told, to).find((part) => part.system === "space")?.lines.length || 0) <= AWAY.lines);
+  const { bundle, away } = await readyForHome({ game: { country: ME, gameDate: again.to, round: 9 }, world: again.world, actions: [], events: [], chats: [] });
+  assert.deepEqual(mothers(bundle.world), ["Ana Cole", "Mia Reed"]); assert.deepEqual(bundle.world.household.children.map(({ born }) => born), ["2030-11-08", "2030-11-08"]); assert.equal(bundle.world.household.pregnancies.length, 0);
+  assert.match(awayPage(away, withHome(bundle.world, away)).parts[0].lines.join(" "), /to Ana Cole: 1 now/);
+});
+
+test("the page on coming home has his own news first, from the day he stopped the Earth", async () => {
+  const { date, world: at } = up({ politicalActors: politics(), household: normalizeHousehold({ children: [{ id: "c", name: "Leo", mother: "Ana Cole", born: "2028-06-10" }] }) });
+  const could = { ...at, person: { ...at.person, stats: [{ key: "fortune", label: "Fortune", kind: "currency", decimals: 2, minimum: 0 }], values: { ...at.person.values, fortune: 2e9 } }, character: { ...at.character, regular: [{ id: "r", name: "Business loan", kind: "cost", amount: 2500, every: "month", from: "2029-01-01", until: monthsOn(date, 5) }], possessions: [{ id: "h", name: "The house", value: 9, quantity: 1, owed: 5 }] } };
+  const had = fortuneOf(could, ME), start = withEarthStopped(could, { date, round: 4, player: ME }).world, to = monthsOn(date, 36), later = settleSpaceOnly(start, ME, date, to).world;
+  assert.equal(had, 2e9); assert.equal(stoppedOf(later).had, had);
+  const { bundle, away } = await readyForHome({ game: { country: ME, gameDate: to, round: 9 }, world: later, actions: [], events: [], chats: [] }), after = withHome({ ...bundle.world, character: { ...bundle.world.character, possessions: [{ id: "h", name: "The house", value: 9, quantity: 1 }] } }, away);
+  const [first] = awayPage({ ...away, passed: [{ date: "2031-01-01", title: "A comet" }] }, after).parts, said = first.lines.join(" ");
+  assert.equal(first.title, "Your own"); assert.match(said, /Leo is \d now/); assert.match(said, /Business loan: the last of it was paid on/); assert.match(said, /What you owed on The house is paid off/); assert.match(said, /You had £2bn the day you stopped the Earth/);
 });
 
 test("home is reached by the day it takes, or at once where he is home", () => {
@@ -119,10 +132,10 @@ test("home is reached by the day it takes, or at once where he is home", () => {
 // --- Coming home ---------------------------------------------------------------------------------------------------------------------------------------
 const LANDS = Object.freeze(["United Kingdom", "France", "Spain"]);
 const politics = () => ({ schemaVersion: 1, byPolity: Object.fromEntries(LANDS.map((name) => [name, { government: { headOfState: `Old ${name}`, headOfGovernment: `Chief ${name}`, system: "Republic" }, parties: [] }])) });
-const home = async (years, more = {}) => {
+const home = async (years, more = {}, told = {}) => {
   const { date, world: at } = stopped({ politicalActors: politics(), ...more }), to = monthsOn(date, years * 12), away = settleSpaceOnly(at, ME, date, to).world;
   const bundle = { game: { country: ME, gameDate: to, round: 9 }, world: { ...away, simulationHistory: [{ mode: "space", date: to }, { mode: "jump", date }] }, actions: [{ id: "a", status: "planned", text: "Buy the harbour" }], events: [], chats: [] };
-  return { date, to, bundle, ...(await readyForHome(bundle)) };
+  return { date, to, bundle, ...(await readyForHome(bundle, told)) };
 };
 
 test("what is told of a long time is its last months, and space is not settled again", async () => {
@@ -161,6 +174,31 @@ test("a lifetime: whoever is in office past the age is followed, by the story's 
   assert.match(lines, /France: (Lise Moreau|Paul Girard), after/);
   assert.ok(awayPageOn({ whatChanged: { to: done.to, away: page } }, done.to));
   assert.equal(awayPageOn({ whatChanged: { to: done.to, away: page } }, done.date), null);
+});
+
+test("whose terms ran out, and the votes nobody told of: off, the story is sent what it was; on, it is asked who came", async () => {
+  const on = (day, kind) => ({ status: "scheduled", kind, earliestDate: day, latestDate: day }), base = politics(), land = (name, government) => ({ ...base.byPolity[name], government: { ...base.byPolity[name].government, ...government } });
+  const politicalActors = { ...base, byPolity: { ...base.byPolity, France: land("France", { headOfState: { name: "Emmanuel Macron", title: "President" }, nextElection: on("2032-05-01", "head-of-state") }), Spain: land("Spain", { nextElection: on("2031-11-01", "legislative") }) } };
+  const won = (later, date) => ({ id: later, date, race: { later, kind: "country", country: "France", sides: [{ name: "En Marche!", short: "Emmanuel Macron" }] }, result: { side: "En Marche!" } });
+  const more = { politicalActors, votes: [won("fr-president-2017", "2017-05-07"), won("fr-president-2022", "2022-04-24")] };
+  const off = await home(5, more), told = await home(5, more, { offices: true });
+  assert.equal(TOLD.offices, false); assert.equal(TOLD.waits, false);
+  assert.deepEqual(off.away.old, []); assert.equal(off.away.due, undefined);
+  assert.deepEqual(plain(off.bundle), plain(told.bundle));
+  const before = homecomingBlock(off.away), after = homecomingBlock(told.away);
+  assert.match(before, /\nAnybody in office who would have died or left it by then is followed by somebody new, named in officeChanges\.$/);
+  assert.doesNotMatch(before, /two terms|Voted on since|queued/);
+  assert.deepEqual(told.away.old.map((one) => [one.country, one.offices]), [["France", ["headOfState"]]]);
+  assert.match(after, /These have had their two terms, so somebody new holds the office\..*France: headOfState \(was Emmanuel Macron\)\./);
+  assert.match(after, /Voted on since, with nobody told who won: Spain \(2031, was Chief Spain\)\./);
+  assert.match(after, /\nAnybody else in office who would have died/);
+  assert.ok(after.length <= AWAY.most, String(after.length));
+  // Nobody was named: the President with no term left is out all the same, and nobody else is.
+  const back = withHome(told.bundle.world, told.away).politicalActors.byPolity;
+  assert.equal(back.France.government.headOfState?.name, undefined); assert.equal(back.Spain.government.headOfGovernment, "Chief Spain");
+  // His Actions wait: said only when it is switched on, and only when he has some.
+  assert.equal(homecomingBlock(off.away, { waits: true }), `${before}\nThe Action he has queued is for the skip after this one: don't tell of it here.`);
+  assert.equal(homecomingBlock({ ...off.away, waits: 0 }, { waits: true }), before);
 });
 
 test("the block stays inside its size however many there are to name", () => {

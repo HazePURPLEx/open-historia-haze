@@ -58,6 +58,7 @@ NODE_OPTIONS=--max-old-space-size=4600 npm run build && PORT=3000 node server/se
 npm test                                                            # about twenty minutes; 23 known failures, all language packs
 node scripts/space-age/long-game.mjs --who=steady                   # a hundred years by script, 1 to 3 minutes; also all, governors
 node scripts/space-age/play-money.mjs --who=new --years=30          # month by month, from the first day
+node scripts/space-age/check/skip-fuzz.mjs 1 100                    # random plays: one long skip against the same days cut up (README.md there has the rest)
 ```
 
 How to play it by hand, with a pretend AI and in Firefox, and what was never played: see [next/playing.md](next/playing.md).

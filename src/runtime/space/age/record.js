@@ -19,7 +19,7 @@
 //   worlds, stars, regions      by their own key          towards
 //   vault                       what only he knows of, where a scenario has it (vault.js)
 //   him, been                   where he himself is, and the first day he stood on each world (him.js)
-//   stopped                     { since, round }: the Earth stands still from that day, while he works up here (stopped.js)
+//   stopped                     { since, round, with: [name], had }: the Earth stands still from that day, while he works up here (stopped.js)
 //   factions  [{ id, kind, name, since, of, mood, … }]        who has come to want something of their own (theirs.js)
 //   told      [{ on, what, id, … }]: the last 200 things that happened
 //
@@ -55,7 +55,7 @@ const READ = {
   goods: object, routes: (raw) => rows(raw, "id", (one) => day(one.on)),
   sells: (raw) => rows(raw, "id", (one) => typeof one.country === "string" && day(one.on)), helped: object,
   him: object, been: object, vault: object, pirates: object, farPirates: object, works: object, surprise: object, worlds: object, stars: object, regions: object, posts: object, always: object, did: object, port: object, galaxy: object,
-  stopped: (raw) => (day(raw?.since) ? { since: raw.since, round: Math.max(1, Math.floor(Number(raw.round)) || 1) } : null),
+  stopped: (raw) => (day(raw?.since) ? { since: raw.since, round: Math.max(1, Math.floor(Number(raw.round)) || 1), with: (Array.isArray(raw.with) ? raw.with : []).filter((one) => typeof one === "string" && one), ...(Number.isFinite(raw.had) ? { had: raw.had } : {}) } : null),
   told: (raw) => { const all = list(raw).filter((one) => day(one?.on) && typeof one.what === "string" && one.what); return all.length > TOLD_MOST ? all.slice(-TOLD_MOST) : all; },
 };
 const hasAny = (value) => (Array.isArray(value) ? value.length > 0 : object(value) ? Object.keys(value).length > 0 : value !== undefined && value !== null && value !== "" && value !== false);
