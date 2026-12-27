@@ -1,0 +1,69 @@
+"""Every head on one shared mesh, so that the scene maker can put a face together from several (people/mixed.js): one woman's eyes, another's nose, mouth or jaw.
+  python3 shared.py her               ->  shared.her.bin, shared.her.parts.webp: the mesh, and which part of the face each place of it is of
+  python3 shared.py KEY [KEY ...]     ->  KEY.mix.bin, KEY.mix-c.webp, KEY.mix-n.webp: this head on it (about a minute each)
+  python3 shared.py new               ->  that, for every head that has none yet or has been made anew since
+All from the finished head files, never his own. The head itself, worn as it is, isn't touched. Look at each one beside its original before it goes in (README.md)."""
+import os,sys,json,subprocess,numpy as np,cv2; from scipy.sparse import coo_matrix,diags; from scipy.sparse.linalg import splu; from scipy.spatial import cKDTree; from scipy.ndimage import distance_transform_edt as far
+from marks import load,marksOf,P,R,WORK; from matplotlib.path import Path; from wrap import weld,normals,raster,rebuilt; from pack import Pack; 
+SHARED={'her':'woman-27-white-1'}   # (whose mesh it is; the men want one of their own, with a man's neck)
+CREASE={'her':((-.87,-2.92,1.45),.32)}   # (a place under the jaw where that mesh is folded: evened out)
+LIPS=[61,146,91,181,84,17,314,405,321,375,291,409,270,269,267,0,37,39,40,185]   # (round the lips, among the 478 marks)
+PARTS=('eyes','nose','mouth','jaw'); SLOPES=.7; SIZE=2048; HEADS=json.load(open(R+'tools/scene-maker-heads/heads.json'))
+soft=lambda a,b,x:(lambda k:k*k*(3-2*k))(np.clip((x-a)/(b-a),0,1)); lin=lambda c:(c/255.)**2.2
+def steep(S,was,now=SLOPES):
+    """Slopes drawn for one strength, for another: the light falls on them as it did."""
+    q=np.stack([S[...,2]/127.5-1,S[...,1]/127.5-1],-1); t=q*was/now/np.sqrt(np.maximum(.04,1-(q**2).sum(-1,keepdims=True))); q=t/np.sqrt(1+(t**2).sum(-1,keepdims=True)); return np.dstack([S[...,0],((q[...,1]+1)*127.5).round(),((q[...,0]+1)*127.5).round()]).clip(0,255).astype(np.uint8)
+class Shared:
+    def __init__(s,who):
+        s.who=who; s.key=SHARED[who]; s.A=load(s.key); V,s.w=weld(s.A['p']); T=s.w[s.A['I']]; s.T=T; s.ok=T[(T[:,0]!=T[:,1])&(T[:,1]!=T[:,2])&(T[:,0]!=T[:,2])]; n=len(V); E=s.E=np.unique(np.sort(np.r_[s.ok[:,[0,1]],s.ok[:,[1,2]],s.ok[:,[2,0]]],1),axis=0); near=coo_matrix((np.ones(2*len(E)),(np.r_[E[:,0],E[:,1]],np.r_[E[:,1],E[:,0]])),shape=(n,n)).tocsr(); s.near=diags(1/np.asarray(near.sum(1)).ravel())@near
+        at,wide=CREASE[who]; m=np.clip(1.6-np.linalg.norm(V-at,axis=1)/wide,0,1)[:,None]
+        for _ in range(80): V=V+(s.near@V-V)*m*.7
+        s.V=V; s.A['p']=V[s.w]; m=m[s.w]; s.A['n']=s.A['n']*(1-m)+normals(V,s.ok)[s.w]*m; f=WORK+f'cover-{s.key}.npz'
+        if not os.path.exists(f): t,b=raster(s.A['uv'],s.A['I'],SIZE); np.savez(f,tri=t,bar=b)
+        z=np.load(f); s.cover=z['tri'],z['bar']; s.on=s.cover[0]>=0; s.ti=s.cover[0][s.on]; b=s.cover[1][s.on].clip(0,1); s.ba=b/b.sum(1,keepdims=True); s.first=np.unique(s.w,return_index=True)[1]
+        # which part of the face each place is of, 0 to 1 each, going over softly; what none of them takes is the head itself: skull, ears, neck
+        x,y,z=abs(V[:,0]),V[:,1],V[:,2]; front=soft(1.2,2.4,z)
+        nose=soft(1.25,.70,x/np.interp(y,[-1.7,-1.2,-.6,0,.5],[.95,1.0,.75,.42,.36]))*soft(-1.62,-1.42,y)*soft(.75,.05,y)*front
+        eyes=soft(1.3,.85,np.hypot(np.maximum(0,x-1.05)/1.05,(y-.28)/1.0))*soft(-.95,-.45,y)*front*(1-nose)
+        mouth=soft(1.35,.85,np.hypot(x/1.25,(y+1.98)/.62))*front*(1-nose)
+        jaw=soft(-.6,-1.7,y+.25*soft(.6,2.2,x))*soft(-.6,.9,z+1.2*soft(-1,-2.5,y))*soft(-4.3,-3.75,y)*(1-mouth)*(1-nose)*(1-eyes)
+        whole=np.maximum(1,eyes+nose+mouth+jaw); s.parts=np.stack([eyes,nose,mouth,jaw],1)/whole[:,None]
+        s.open=(np.hypot((x-1.0)/.50,(y-.03)/.24)<1)&(z>2); v=s.open*1.
+        for _ in range(3): v=s.near@v
+        s.eye=v
+        # each part keeps its own form, and what doesn't meet between two of them is spread out evenly; the eyes stay in their place
+        s.G=coo_matrix((np.r_[np.ones(len(E)),-np.ones(len(E))],(np.r_[np.arange(len(E)),np.arange(len(E))],np.r_[E[:,1],E[:,0]])),shape=(len(E),n)).tocsr(); s.D=diags(1/(np.linalg.norm(V[E[:,0]]-V[E[:,1]],axis=1)+.004)); s.hold=np.where(s.open,2.,0)+np.where(y<-4.2,.5,0)+1e-6; s.lu=splu((s.G.T@s.D@s.G+diags(s.hold)).tocsc())
+    def rest(s,X):
+        """What each part of this head (`X`: how far it is from the shared one) does to the whole of a face, beyond its own places: smooth, so it takes little room."""
+        out=[]
+        for i,k in enumerate(PARTS): W=s.parts[:,i]; g=((W[s.E[:,0]]+W[s.E[:,1]])/2)[:,None]*(s.G@X); h=s.hold*(s.open if k=='eyes' else 0); out.append(s.lu.solve(s.G.T@(s.D@g)+h[:,None]*X)-W[:,None]*X)
+        return out
+    def write(s):
+        m=s.A['meta']; marks={**{k:v for k,v in m['at'].items()},'corner':[*m['corner'],m['at']['lips'][2]]}; t=cKDTree(s.V); ids={k:int(t.query(v)[1]) for k,v in marks.items()}
+        k=Pack(); k.meta=dict(who=s.who,marks=ids,slopes=SLOPES,parts=PARTS); A=s.A; k.add('at',s.V,'q16',4e-4); k.add('place',s.w,'d16'); k.add('uv',np.round(A['uv']*65535).astype(np.uint16)); k.add('I',A['I'],'tri'); k.add('dark',A['dark']); k.add('part',s.parts,'q16',1/32000); print(k.save(P+f'shared.{s.who}.bin'),'bytes, the mesh')
+        a=np.zeros((SIZE,SIZE,5),np.uint8); v=np.c_[s.parts,s.eye]; a[s.on]=np.round((v[s.T[s.ti]]*s.ba[...,None]).sum(1)*255); j=far(~s.on,return_distances=False,return_indices=True); a=a[j[0],j[1]]; q=marksOf(s.key,s.A)[LIPS]; xy=(s.V[s.T[s.ti]]*s.ba[...,None]).sum(1); lips=np.zeros((SIZE,SIZE),np.uint8); lips[s.on]=255*(Path(q).contains_points(xy[:,:2])&(xy[:,2]>2)); a=np.dstack([a,cv2.GaussianBlur(lips,(0,0),5)]); a=cv2.resize(a,(SIZE//2,SIZE//2),interpolation=cv2.INTER_AREA); f=P+f'shared.{s.who}.parts.webp'; cv2.imwrite(f,np.hstack([a[...,[2,1,0]],np.dstack([a[...,5],a[...,4],a[...,3]])]),[cv2.IMWRITE_WEBP_QUALITY,101]); print(os.path.getsize(f),'bytes, which part is where')
+    def head(s,key):
+        B=load(key); assert B['meta']['who']==s.who,key; h=dict(X=s.V,nor=s.A['n'],C=s.A['C'],S=s.A['S']) if key==s.key else rebuilt(s.key,s.A,key,B,s.cover); a=s.V; X=h['X']; N=normals(X,s.ok)
+        skin=(abs(a[:,0])<1.9)&(a[:,2]>2)&(((a[:,1]>1.1)&(a[:,1]<1.7))|((a[:,1]<-.75)&(a[:,1]>-1.3)&(abs(a[:,0])>.95))); m=skin[s.T].all(1)[s.ti]; tone=np.median(lin(h['C'][s.on][m].astype(float)),0)[::-1]; nor=h['nor'][s.first]
+        C,S=h['C'],steep(h['S'],B['meta'].get('slopes',1)); cv2.imwrite(P+key+'.mix-c.webp',C,[cv2.IMWRITE_WEBP_QUALITY,86]); cv2.imwrite(P+key+'.mix-n.webp',S,[cv2.IMWRITE_WEBP_QUALITY,82])
+        k=Pack(); k.meta={**B['meta'],'slopes':SLOPES,'tone':[round(float(v),5) for v in tone]}; k.add('off',X-s.V,'q16',4e-4)   # (how far each place is from where the shared mesh has it: it takes the least room)
+        for n,v in zip(PARTS,s.rest(X-s.V)): k.add(n,v,'q16',4e-4)
+        k.add('nor',np.round(nor*127).astype(np.int8)); f=P+key+'.mix.bin'; k.save(f); lidded(f,X[s.w],s.A['uv'],s.A['I'],C,k); print(key,*(os.path.getsize(P+f'{key}.mix{x}') for x in('.bin','-c.webp','-n.webp')),'bytes')
+def lidded(f,p,uv,I,C,k):
+    """Its shut eyes and the colour of its neck, as every head has them (lids.py)."""
+    from lids import lids_lie,shut_eyes,ring; m=k.meta
+    if m.get('lashes'): k.add('lie',lids_lie(p,uv,I,C))
+    k.add('shut',shut_eyes(p,uv,I,C)); k.add('ring',ring(p,uv,I,C,m['low'])); k.save(f)
+def wanted():
+    for k,h in HEADS.items():
+        if h['who'] not in SHARED or k=='sophie': continue   # (Sophie's hair is one with her skull)
+        f=P+k+'.mix.bin'
+        if not os.path.exists(f) or os.path.getmtime(f)<os.path.getmtime(P+k+'.head.bin'): yield k
+if __name__=='__main__':
+    names=sys.argv[1:]; todo=[k for n in names for k in ([] if n in SHARED else wanted() if n=='new' else [n])]
+    for w in SHARED:
+        mine=[k for k in todo if HEADS[k]['who']==w]
+        if w in names or mine:
+            s=Shared(w)
+            if w in names: s.write()
+            for k in mine: s.head(k)
