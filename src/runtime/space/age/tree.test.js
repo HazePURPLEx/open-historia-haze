@@ -134,7 +134,7 @@ test("what is kept is put right as it is read, and a game without it has none", 
   assert.deepEqual(normalizeTree({ found: [{ name: "domes", on: DAY }, { name: "Domes", on: DAY }, { name: "Nonsense", on: DAY }], going: [{ name: "Domes", done: 5 }, { name: "Rocketry", since: DAY, done: 400 }, { name: "Ion Engine", since: DAY, done: 3 }], goal: "Domes", funding: "all of it" }),
     { found: [{ name: "Domes", on: DAY }], going: [{ name: "Rocketry", since: DAY, done: 100 }, { name: "Ion Engine", since: DAY, done: 3, rests: true }], goal: "", funding: "standard" });
   const old = game(); assert.equal(treePart.onDay(old, "2018-01-01", { from: DAY, player: HIM }).world, old); assert.equal(treePart.nextDay(undefined, DAY, treePart.begin(old, HIM, DAY)), "");
-  assert.deepEqual(treePart.moved({}, ok(withGoal(game(), "Domes", when)).hisSpace.age), ["Space research: Domes is what you are after", "Space research: Life Support begun"]);
+  assert.deepEqual(treePart.moved({}, ok(withGoal(game(), "Domes", when)).hisSpace.age), ["Space research: Domes is what you are after; Life Support begun"]);
 });
 
 test("worked out with all else he has in space, a year in one skip and in 365 costs the same to the penny", async () => {
@@ -144,7 +144,7 @@ test("worked out with all else he has in space, a year in one skip and in 365 co
   const run = (step) => { let at = DAY, next = start; while (at < end) { const to = addGameDays(at, Math.min(step, diffGameDays(at, end))); next = settleSpace(next, HIM, at, to).world; at = to; } return next; };
   const [whole, days, weeks] = [365, 1, 9].map(run);
   for (const other of [days, weeks]) { assert.deepEqual(other.hisSpace.age, whole.hisSpace.age); assert.equal(fortuneOf(other, HIM), fortuneOf(whole, HIM)); }
-  assert.ok(treeOf(whole).found.length > 5); assert.equal(ageOf(whole).unpaid, ""); assert.ok(spaceChanged(start, whole, { from: DAY, to: end }).includes("You found Rocketry.")); assert.ok(spaceMoved(world.hisSpace, start.hisSpace).includes("Space research: Warp One is what you are after"));
+  assert.ok(treeOf(whole).found.length > 5); assert.equal(ageOf(whole).unpaid, ""); assert.ok(spaceChanged(start, whole, { from: DAY, to: end }).includes("You found Rocketry.")); assert.ok(spaceMoved(world.hisSpace, start.hisSpace).some((row) => row.startsWith("Space research: Warp One is what you are after; ")));
   const { hisSpace: _his, ...bare } = world; assert.equal(JSON.stringify(settleSpace(bare, HIM, DAY, end).world), JSON.stringify(bare));
 });
 
