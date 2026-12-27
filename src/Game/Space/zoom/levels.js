@@ -23,7 +23,9 @@ export const wholeWorld = (r) => r * 7.4, landing = (r) => r * 1.22, lowest = (r
 // The forty real ones: each as far from the Sun as it is, and in the direction it is, laid flat.
 export const THE_SUN = Object.freeze({ key: "sun", name: "The Sun", look: "yellow", kind: "our own star", bright: 1, heavy: 1, x: SUN.x, y: SUN.y, sun: true });
 const laid = (one) => { const at = spotOf(one.ra, one.dec, one.ly), dx = at.x - SUN.x, dy = at.y - SUN.y, flat = Math.hypot(dx, dy) || 1; return { ...one, x: SUN.x + (dx / flat) * one.ly, y: SUN.y + (dy / flat) * one.ly }; };
-export const NEAR_STARS = STARS.map(laid), NOVA_SUN = laid(NOVA_STAR);
+// (What goes round some of them, as their `kind` says.)
+const PAIRS = Object.freeze({ "alpha-centauri": "orange", sirius: "dead", "luyten-726-8": "red", "61-cygni": "orange", procyon: "dead", "groombridge-34": "red", "kruger-60": "red", "40-eridani": "dead", "70-ophiuchi": "orange", "eta-cassiopeiae": "orange", "55-cancri": "red" });
+export const NEAR_STARS = STARS.map((one) => ({ ...laid(one), ...(PAIRS[one.key] ? { pair: PAIRS[one.key] } : {}) })), NOVA_SUN = laid(NOVA_STAR);
 
 // Where a point of the ground is seen: { x, y } in the picture, from a view { x, y, far }, for a window of w by h; `deep` how far in front of him it is.
 export const seenAt = (view, w, h, x, y) => { const rx = (x - view.x) / view.far, ry = (y - view.y) / view.far, deep = 1 + ry * S, k = h / 2 / HALF_LENS / Math.max(0.02, deep); return { x: w / 2 + rx * k, y: h / 2 - ry * C * k, deep, k }; };

@@ -7,6 +7,8 @@
 import * as THREE from "three";
 import { ARMS, EDGE, KPC, REGION_COUNT, REGION_CORNERS, REGIONS, starsOf } from "../../../runtime/space/age/galaxyShape.js";
 
+import { FAR_CLOUDS, cloudPicture, createClouds } from "../zoom/clouds.js";
+
 const CLOSE = 700, HALF = 17 * KPC, SLANT = 44 * Math.PI / 180, LENS = 32, STARS = 130000, LIGHTS = 70, GRAIN = 900, DEEP = 0x05070a, GOLD = 0xd6a54b;
 const RAD = Math.PI / 180, clamp = (v, a, b) => Math.min(b, Math.max(a, v));
 
@@ -67,11 +69,14 @@ export const createGalaxyView = (canvas) => {
     const from = (d) => d * RAD, tan = (d) => Math.tan(d * RAD);
     const paint = new THREE.ShaderMaterial({ vertexShader: "varying vec2 spot; void main() { spot = uv * 2. - 1.; gl_Position = vec4(position.xy, 0., 1.); }", fragmentShader: LIGHT, depthTest: false, depthWrite: false, blending: THREE.NoBlending, uniforms: {
       bend: { value: ARMS.map((a) => new THREE.Vector4(from(a.at), a.r, tan(a.before), tan(a.after))) }, reach: { value: ARMS.map((a) => new THREE.Vector4(from(a.seen[0]), from(a.seen[1]), from(a.from), from(a.to))) }, look: { value: ARMS.map((a) => new THREE.Vector3(tan(a.on), a.bright, a.wide)) } } });
-    const mesh = new THREE.Mesh(sheet, paint), stage = new THREE.Scene(); mesh.frustumCulled = false; stage.add(mesh); renderer.setRenderTarget(picture); renderer.render(stage, camera); renderer.setRenderTarget(null); paint.dispose();
+    const mesh = new THREE.Mesh(sheet, paint), stage = new THREE.Scene(); mesh.frustumCulled = false; stage.add(mesh); renderer.setRenderTarget(picture); renderer.render(stage, camera); renderer.setRenderTarget(null); paint.dispose(); gas.bake();
   };
   const add = (geometry, material, order, more = {}) => { const mesh = Object.assign(new THREE.Mesh(keep(geometry), keep(material)), { renderOrder: order, frustumCulled: false }, more); scene.add(mesh); return mesh; };
   const glow = { depthTest: false, depthWrite: false, transparent: true, blending: THREE.AdditiveBlending };
   const haze = add(sheet, new THREE.ShaderMaterial({ ...glow, vertexShader: FLAT, uniforms: { picture: { value: picture.texture }, much: { value: 1 }, near: { value: 0 } }, fragmentShader: HAZE }), 1); haze.scale.set(HALF, HALF, 1);
+
+  // The coloured clouds along the arms (zoom/clouds.js).
+  const gas = keep(cloudPicture(renderer)), clouds = keep(createClouds(gas.texture, FAR_CLOUDS.length, 0.8)); clouds.show(FAR_CLOUDS); clouds.mesh.renderOrder = 1.5; scene.add(clouds.mesh);
 
   // Every star keeps to one spot of the map, however near he looks from: all of them lie on the ground the regions are drawn on, or they would slide
   // over it as he comes closer. The thickness of the middle is where each would be seen against that ground, from the slant he always looks at.
@@ -144,7 +149,7 @@ export const createGalaxyView = (canvas) => {
     // (Nearer than that only its light is left, as something far behind him: every star and line of it goes out before it, as from there on they would
     // stay where they are on the screen while all else grows. The stars he flies among are zoom/sky.js's.)
     const near = clamp(Math.log(whole() / now.far) / Math.log(whole() / 9000), 0, 1), out = clamp((now.far - CLOSE) / CLOSE, 0, 1), dots = out * out * (3 - 2 * out); stand({ ...now, far: Math.max(CLOSE, now.far) });
-    haze.material.uniforms.much.value = 1 - .7 * near; haze.material.uniforms.near.value = near; stars.uniforms.near.value = near; gold.near.value = near; sky.uniforms.much.value = dots; stars.uniforms.much.value = dots; gold.much.value = dots; lines.opacity = (.2 + .06 * near) * dots;
+    haze.material.uniforms.much.value = 1 - .7 * near; haze.material.uniforms.near.value = near; stars.uniforms.near.value = near; gold.near.value = near; clouds.m.uniforms.much.value = 0.5 + 0.25 * near; sky.uniforms.much.value = dots; stars.uniforms.much.value = dots; gold.much.value = dots; lines.opacity = (.2 + .06 * near) * dots;
     for (const { m, points, wide } of grains) { const much = clamp((wide * 1.2 - now.far) / (wide * .5), 0, 1) * dots; m.uniforms.much.value = much; points.visible = much > .01; m.uniforms.here.value.set(now.x, now.y); m.uniforms.mid.value.set(Math.floor(now.x / m.uniforms.wide.value), Math.floor(now.y / m.uniforms.wide.value)); }
     renderer.render(scene, camera);
   };
