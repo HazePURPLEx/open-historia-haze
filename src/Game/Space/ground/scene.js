@@ -18,7 +18,7 @@ import { landOf, soilOf } from "./soils.js";
 
 const rgb = (hex) => new Color(hex);
 const BARE = Object.freeze({ air: 0, warmth: 0, water: 0, life: 0 });
-const LOOK = Object.freeze({ yaw: -10, tilt: 38, far: 21 }), NEAR = 7, FAR = 34;
+const LOOK = Object.freeze({ yaw: -10, tilt: 38, far: 21 }), NEAR = 7, FAR = 54;
 // What a slower card is spared, a step at a time: how fine the picture, how many trees.
 const STEPS = [{ dpr: 0.75, trees: 2500 }, { dpr: 1, trees: 5000 }, { dpr: 1, trees: 9000 }, { dpr: 1.5, trees: 12000 }, { dpr: 2, trees: 12000 }];
 const SLOW_MS = 24, QUICK_MS = 9, HOPELESS_MS = 125;
@@ -204,11 +204,14 @@ export const createGround = async (canvas, { place = "mars", seed = 0, near = ""
   const draw = (fresh = false) => { paint(); build(fresh); dig(); plant(); strew(); glaze(); mark(); renderer.shadowMap.needsUpdate = true; changed = true; };
 
   // --- Looking round
-  const START = { ...LOOK, x: 0.25, z: -0.42, ...LOOKS[near], ...SHORES[shore]?.look }, view = { ...START }, aim = { ...view };
+  const START = { ...LOOK, x: 0.25, z: -0.42, side: 0, ...LOOKS[near], ...SHORES[shore]?.look }, view = { ...START }, aim = { ...view };
   const eye = () => {
     const yaw = (view.yaw * Math.PI) / 180, tilt = (view.tilt * Math.PI) / 180; camera.position.set(view.x - Math.sin(yaw) * Math.cos(tilt) * view.far, 0.1 + Math.sin(tilt) * view.far, view.z + Math.cos(yaw) * Math.cos(tilt) * view.far); const floor = heightOn(net, camera.position.x, camera.position.z) + 0.8; if (camera.position.y < floor) camera.position.y = floor; camera.lookAt(view.x, 0.1, view.z); u.shift.value = view.far - LOOK.far;
     // (The picture is as wide as the plan's however broad the window: only a tall one shows more above and below.)
-    const wide = 2 * Math.atan(1 / 2.72); camera.aspect = W / Math.max(1, H); camera.fov = (2 * Math.atan(Math.max(Math.tan(wide / 2) / camera.aspect, 0.2)) * 180) / Math.PI; camera.near = Math.max(0.3, view.far * 0.08); camera.updateProjectionMatrix(); camera.updateMatrixWorld();
+    const wide = 2 * Math.atan(1 / 2.72); camera.aspect = W / Math.max(1, H); camera.fov = (2 * Math.atan(Math.max(Math.tan(wide / 2) / camera.aspect, 0.2)) * 180) / Math.PI; camera.near = Math.max(0.3, view.far * 0.08);
+    // (`side`: how far to the right its middle is, in points of the window, where something lies over its left.)
+    if (Math.abs(view.side) > 0.5) camera.setViewOffset(W, H, -view.side, 0, W, H); else if (camera.view?.enabled) camera.clearViewOffset();
+    camera.updateProjectionMatrix(); camera.updateMatrixWorld();
   };
   const within = () => { aim.tilt = Math.min(82, Math.max(16, aim.tilt)); aim.far = Math.min(FAR, Math.max(NEAR, aim.far)); const off = Math.hypot(aim.x, aim.z); if (off > 6) { aim.x *= 6 / off; aim.z *= 6 / off; } changed = true; };
   const look = (to = {}) => { Object.assign(aim, to); within(); if (still()) Object.assign(view, aim); };
@@ -243,7 +246,7 @@ export const createGround = async (canvas, { place = "mars", seed = 0, near = ""
   const lively = () => water.visible || u.overcast.value > 0;
   const tick = (now) => {
     if (gone) return; raf = requestAnimationFrame(tick); if (document.hidden || !W) { last = 0; return; } const ms = last ? now - last : 16; last = now;
-    let turned = false; for (const key of ["yaw", "tilt", "far", "x", "z"]) { const off = aim[key] - view[key]; if (Math.abs(off) > 1e-3) { view[key] += off * Math.min(1, ms * 0.012); turned = true; } else view[key] = aim[key]; }
+    let turned = false; for (const key of ["yaw", "tilt", "far", "x", "z", "side"]) { const off = aim[key] - view[key]; if (Math.abs(off) > 1e-3) { view[key] += off * Math.min(1, ms * 0.012); turned = true; } else view[key] = aim[key]; }
     if (rising.length) { for (const it of rising) { it.size = Math.min(1, it.size + ms / 700); it.mesh.scale.y = Math.max(0.02, step(0, 1, it.size)); } rising = rising.filter((it) => it.size < 1); glaze(); renderer.shadowMap.needsUpdate = true; changed = true; }
     const go = lively() && !still(); if (go) u.time.value += Math.min(50, ms) / 1000; if (!(changed || turned || go)) { last = 0; if (second) { second = frames = 0; onPace?.({ ...told(), fps: 0 }); } return; } if (!second) second = now; changed = false; render(); if (ms < 4000) pace(ms);
     frames += 1; if (now - second > 1000) { onPace?.({ ...told(), fps: Math.round((frames * 1000) / (now - second)) }); frames = 0; second = now; }
