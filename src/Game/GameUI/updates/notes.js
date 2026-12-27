@@ -79,7 +79,7 @@ const NEW_UPDATES = [
         sections: [
           { heading: "Six kinds of ship", icon: "gear", items: ["Scouts, Freighters, Builders, Cruisers, Arks full of settlers, and one flagship that is yours alone.", "Find the Orbital Dock, then open Space and press Your fleets. You see the price and the day before you build."] },
           { heading: "Nine orders", icon: "map", items: ["Go somewhere, trade, carry people, make a world green, fight, guard a country, stand over one, carry help to one, or come home.", "Change your mind on the way and it turns round from where it is. Each fleet has its own name, colour and somebody you know to lead it."] },
-          { heading: "Faster every time", icon: "star", items: ["Find a better engine and every ship has it at its next port. One still on a slow road is fetched on by a faster ship.", "More trips is more money: a Freighter to Mars earns seven times as much with a Torch as with Fusion."] },
+          { heading: "Faster every time", icon: "star", items: ["Find a better engine and every ship has it at its next port. One still on a slow road is fetched on by a faster ship.", "More trips is more money: with a Torch a Freighter goes to Mars seven times as often as with Fusion.", "The more your ships, colonies and power stations sell, the less each load brings, but more always earns you more."] },
           { heading: "Watch them fly", icon: "eye", items: ["Every fleet is on the planets with its name and its road. Press one that's in port to see it close up, and it sets off as you give the order.", "A fleet guarding a country, fighting there or standing over it flies above it on the Political map, and on the 3D globe where a game has one."] },
         ],
         button: "Launch",
@@ -167,6 +167,31 @@ const NEW_UPDATES = [
           { heading: "One step away", icon: "star", items: ["With Star Gates, build one ring at the Sun and one at a star, and whole fleets step through on the day they leave.", "Colonies, trade, green worlds and research all work out there as they do on Mars."] },
         ],
         button: "Set off",
+      },
+      {
+        theme: "spaceAge",
+        scene: "galaxy",
+        title: "The galaxy",
+        lead: "The whole galaxy is a map of its own, in 480 regions. Settle one and your people fill it, go on to the next by themselves, and turn it gold as they go.",
+        sections: [
+          { heading: "A map beside Political", icon: "map", items: ["It opens with your first colony round another star. Press Galaxy, and drag and zoom as on any map.", "Choose there whether the game opens on the Earth or on the galaxy. You can go back any day."] },
+          { heading: "Point the way", icon: "flag", items: ["They spread everywhere, towards the centre, a nebula or any region you press, or stay where they are.", "Put somebody you know in charge of a region, and it brings in more."] },
+          { heading: "Great places", icon: "star", items: ["Five of them, each with a prize for getting there: the Crab, the Eagle, Carina, the Perseus Arm, and the black hole in the middle."] },
+          { heading: "Any star you like", icon: "eye", items: ["Zoom into a region to see its stars, and press one for its worlds. Send an Ark to any of them, down to building one city yourself.", "With The Far Door, open a door to any region and people go through the same day. Then find A Thousand Doors."] },
+        ],
+        button: "Take all of it",
+      },
+      {
+        theme: "spaceAge",
+        scene: "tell",
+        title: "Say it and it's done",
+        lead: "Once your galaxy is open, your Advisor has a second chat beside the first. Say what you want done up there, in your own words.",
+        sections: [
+          { heading: "A chat of its own", icon: "phone", items: ["Open the Advisor and press The galaxy. It knows your colonies, fleets, regions and research, and the day it is.", "Your life on Earth stays in the other chat, and neither one mixes into the other."] },
+          { heading: "Whatever a button does", icon: "gear", items: ["Research, build, settle, send a fleet, put somebody in charge, sell, name a sea, or go yourself. Say several at once.", "Under the answer you see what came of each: the day, the price, or why it couldn't be done."] },
+          { heading: "Only what you say", icon: "eye", items: ["A question changes nothing. Nothing is done that you didn't ask for.", "One Undo takes back everything done by that answer."] },
+        ],
+        button: "Give the word",
       },
       {
         theme: "spaceAge",
@@ -357,6 +382,19 @@ const NEW_UPDATES = [
       ],
     }],
   },
+  // docs/integration/bug-groups/
+  {
+    id: "2026-12-small-things-of-yours",
+    kind: "minor",
+    date: "2026-12-27",
+    banners: [{
+      title: "Power and Europe, put right",
+      items: [
+        "Power counts your own people who hold office: a senator, a member of parliament or a Chancellor who is yours.",
+        "Britain leaves the European Union on 31 January 2020 if Leave won the vote.",
+      ],
+    }],
+  },
   // runtime/recordChanges.js, Map/vnext/polityGeometry.js (docs/integration/undo/undo.md).
   {
     id: "2026-12-undo-everything",
@@ -386,6 +424,10 @@ const NEW_UPDATES = [
         "The collars of shirts, polos and pyjama tops lie on the shoulders, with no gap under the edge.",
         "In a hug, tops and dresses stay whole at the back under the hand that holds her.",
         "The back of a man's long coat no longer shows a ragged edge when he sits down.",
+        "Long hair lies over hoods, roll necks and shirt collars instead of going through them, also when they turn their head. The dark patches in long hair on the whole heads are gone.",
+        "Sitting at the end of the sofa in a skirt, a dress or a dressing gown, you no longer see the cushion through them.",
+        "Sitting down in a long coat or a dressing gown over a dress, the cloth lies neatly over the lap and the seat, and a hand no longer tears the hem of a skirt.",
+        "In Firefox, the scene editor no longer stops and starts for several seconds after it opens.",
       ],
     }],
   },
@@ -416,11 +458,13 @@ const NEW_UPDATES = [
         "Mina, Mali and Naomi are East or South-East Asian, Anika and Leila South Asian, Dalia and Yasmin Middle Eastern, Miriam Jewish, Elena and Camila Latina, and Imani, Nia and Estelle Black. Naomi and Estelle are about 50.",
         "All of them have a shaved head and wear every hairstyle.",
         "Hats can be worn with every whole head now, Hazel and Sophie too: the cap, the beanie, the wide-brimmed hat, the flat cap and the fedora.",
-        "Mix their features: under Whose head, choose whose eyes, nose, mouth and jaw a woman's whole head gets. All her own again takes it back.",
+        "Mix their features: under Whose head, choose whose eyes, nose, mouth and jaw a woman's or a man's whole head gets. Walter's beard goes on whole. All her own again, or all his, takes it back.",
         "Make-up works on every whole head: the Make-up slider under Hair and skin paints lips, eyes and cheeks. It goes along when they blink and smile, and on a mixed face too.",
-        "Surprise me now makes a new woman out of the whole heads: one's face with another's eyes, nose, mouth or jaw, and other hair and skin. Press it again for another.",
+        "Surprise me now makes a new woman or man out of the whole heads: one's face with another's eyes, nose, mouth or jaw, and other hair and skin. Press it again for another.",
         "Glasses sit where they should on every face, men's and women's: on the nose, close to the eyes and over the ears. Sunglasses are dark on the whole heads now, and clear glass is clear.",
         "Roll necks end below the chin on women with a whole head.",
+        "The scene editor stays quick however long you use it, and Surprise me brings somebody new in about half the time.",
+        "On a phone, the scene editor's messages stand lower, so they no longer cover the face of whoever you are making.",
       ],
     }],
   },
@@ -491,7 +535,7 @@ const NEW_UPDATES = [
     banners: [{
       title: "Clothes that hang like clothes",
       items: [
-        "Her tops, skirt and dresses hang like real cloth now, with real folds: from her vest, blouse and hoodie to her long dress. So do his T-shirt, vest, polo, shirts, jumper and hoodie.",
+        "Her tops, skirt and dresses hang like real cloth now, with real folds: from her vest, blouse and hoodie to her long dress and jumpsuit. So do his T-shirt, vest, polo, shirts, jumper and hoodie, and the pyjamas and robes of both.",
         "When somebody sits down, their top lies across their lap, over whatever they wear below.",
         "A loose top stays neat under a jacket, and tucks in to a skirt or trousers.",
         "With her arms folded, you no longer see where her arm ends inside the sleeve.",

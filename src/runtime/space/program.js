@@ -67,6 +67,8 @@ export const priceOf = {
 const MONTH = 365 / 12, BETTER = 1.5;
 // (By the place, and what it is anywhere further. A colony counts by the same: age/colony.js.)
 export const KEEP = { orbit: 4e4, moon: 6e4, mars: 1e5 }, KEEP_FAR = 1.5e5, VISITORS = { orbit: 1.2e6, moon: 1.6e6, mars: 2e6 }, VISITORS_FAR = 2.4e6;
+// What a works makes for each of up to two hundred people who live there.
+export const WORKS = 2e4;
 const internet = (sats) => (sats ? (3.2e6 * sats * 5.5) / (sats + 300) : 0);
 // All of it, the space age's own rows after the rest (age/money.js).
 export const monthOn = (world, date) => [...nearMonthOn(world, date), ...monthOfAge(world, date)];
@@ -81,7 +83,7 @@ const nearMonthOn = (world, date) => {
     if (!now) continue;
     const saves = (now.parts.farm ? 0.67 : 1) * (now.parts.water ? 0.75 : 1) * (knows(world, "Living off the Land", date) ? 0.8 : 1);
     rows.push({ key: base.id, base: base.id, name: `${base.name}: food, air and ships`, amount: -now.people * (KEEP[base.place] || KEEP_FAR) * keep * saves });
-    const made = (now.parts.works ? now.parts.works * Math.min(200, now.people) * 6e4 : 0) + (now.parts.visitors ? now.parts.visitors * (VISITORS[base.place] || VISITORS_FAR) : 0);
+    const made = (now.parts.works ? now.parts.works * Math.min(200, now.people) * WORKS : 0) + (now.parts.visitors ? now.parts.visitors * (VISITORS[base.place] || VISITORS_FAR) : 0);
     if (made) rows.push({ key: `${base.id}:made`, base: base.id, name: base.name, amount: made });
   }
   return rows;

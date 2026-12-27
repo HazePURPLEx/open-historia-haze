@@ -3,7 +3,7 @@
 // with the price and the record of those: here an ask of either is met by that very sale. (In a file of its own: sales.js asks for his ships and his
 // money, and programmes.js is asked for by files those ask for.) Pure.
 import { asksOf, KINDS, withAnswer, withoutAsk } from "./programmes.js";
-import { priceOfStation, STATION_MONTH, withSale } from "./sales.js";
+import { moreMonth, priceOfStation, withSale } from "./sales.js";
 
 // `answer`: "sell", "give" (nothing of what is sold by sales.js) or "no". { world } or { world, problem }.
 export const withAskAnswered = (world, player, id, answer, when) => {
@@ -13,4 +13,4 @@ export const withAskAnswered = (world, player, id, answer, when) => {
   return done.problem ? { world, problem: done.problem } : withoutAsk(done.world, id);
 };
 // What selling it comes to: { cost } to build, and { month } from it. Metal is neither: it is worth what they come to need him for it.
-export const askTerms = (world, one, date) => (one.kind === "power" ? { cost: priceOfStation(world, date), month: STATION_MONTH } : { cost: 0, month: KINDS[one.kind].month });
+export const askTerms = (world, one, date) => (one.kind === "power" ? { cost: priceOfStation(world, date), month: moreMonth(world, one.country) } : { cost: 0, month: KINDS[one.kind].month });

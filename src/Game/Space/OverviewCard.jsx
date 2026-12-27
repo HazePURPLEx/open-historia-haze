@@ -6,6 +6,7 @@ import { askSaid, asksOf } from "../../runtime/space/age/programmes.js";
 import { fleetsOf } from "../../runtime/space/age/fleets.js";
 import { mapNeeds } from "../../runtime/space/age/starMap.js";
 import { ageOf } from "../../runtime/space/age/record.js";
+import { galaxySum, REGION_COUNT } from "../../runtime/space/age/galaxy.js";
 import { coloniesOf } from "../../runtime/space/age/standing.js";
 import { ageTechs, daysLeft, withResearch } from "../../runtime/space/age/tree.js";
 import { craftOn, happened, monthOn, saidOf, withHomeward } from "../../runtime/space/program.js";
@@ -16,7 +17,7 @@ import { WhereYouAre } from "./Him.jsx";
 import { SalesCard } from "./Sales.jsx";
 import { daySaid, moneySaid, onTheWay, spanSaid, waySaid } from "./spaceView.js";
 
-export function OverviewCard({ world, player, when, said, go, pick, onPick, onTree, onOthers, onColony, onWorld }) {
+export function OverviewCard({ world, player, when, said, go, pick, onPick, onTree, onOthers, onColony, onWorld, onGalaxy }) {
   const { date } = when, space = normalizeSpace(world?.hisSpace), sats = satellitesOn(world, date), many = Object.values(sats).reduce((sum, one) => sum + one, 0) + storySpace(world, player).filter((one) => one.place === "orbit" && !one.station && !space.jobs[one.marker.id || one.marker.name]).length;
   const going = onTheWay(world, date), there = space.craft.filter((one) => one.kind !== "satellites" && craftOn(one, date).state === "there"), colonies = coloniesOf(world, date), bases = space.bases.filter((base) => baseOn(base, date) && !colonies.some((one) => one.base === base.id)), months = monthOn(world, date), made = months.reduce((sum, row) => sum + row.amount, 0), needs = mapNeeds(world, date), nothing = !many && !going.length && !there.length && !bases.length && !colonies.length && !fleetsOf(world).length;
   const back = happened(world, "", date).filter((row) => row.what !== "back").concat(ageOf(world).told.filter((row) => row.says && row.on <= date).map((row) => ({ ...row, date: row.on }))).reverse().sort((a, b) => (a.date < b.date ? 1 : a.date > b.date ? -1 : 0)), [all, setAll] = useState(false), asks = asksOf(world);
@@ -32,6 +33,7 @@ export function OverviewCard({ world, player, when, said, go, pick, onPick, onTr
       {bases.map((base) => { const now = baseOn(base, date); return <button type="button" className="oh-win-row" key={base.id} onClick={() => go(base.place)}><span data-no-translate="">{base.name}</span><em>{now.people === 1 ? "1 person" : `${now.people} people`}, {base.place === "orbit" ? "in orbit" : `on ${placeSaid(base.place)}`}</em></button>; })}
       {there.map((one) => <button type="button" className="oh-win-row" key={one.id} onClick={() => go(one.to, one.id)}><span data-no-translate="">{one.name}</span><em>At {placeSaid(one.to)}</em></button>)}
       <FleetsRow world={world} go={go} />
+      {onGalaxy && galaxySum(world).begun > 0 && <button type="button" className="oh-win-row" onClick={onGalaxy}><span>The galaxy</span><em>{`${galaxySum(world).begun} of ${REGION_COUNT} regions`}</em></button>}
       {months.length > 0 && <p className="oh-power-sum">{made >= 0 ? <>It brings you <b>{moneySaid(made)}</b> a month, before tax.</> : <>It costs you <b>{moneySaid(made)}</b> a month.</>}</p>}
     </article>}
     {going.length > 0 && <article>

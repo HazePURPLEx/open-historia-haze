@@ -1,5 +1,6 @@
 // The rooms and the furniture, as baked by tools/scene-maker-rooms/bake.py: one file of numbers and one that says what is where.
 import * as THREE from "three";
+import { looseOf } from "./sitters.js";
 const TAU8 = 8;  // a UV of 1 is eight metres
 
 /** (A server that unpacks it by itself gives the plain bytes.) */
@@ -13,6 +14,7 @@ export const loadRooms = async (base) => {
     g.setAttribute("normal", new THREE.InterleavedBufferAttribute(new THREE.InterleavedBuffer(new Int8Array(bin, d.nn, n * 4), 4), 3, 0, true));
     g.setAttribute("uv", new THREE.BufferAttribute(new Int16Array(bin, d.u, n * 2), 2, true));
     g.setAttribute("color", new THREE.BufferAttribute(new Uint8Array(bin, d.c, n * 4), 4, true));
+    if (d.loose) g.setAttribute("loose", new THREE.BufferAttribute(looseOf(new Uint8Array(bin, d.c, n * 4), d.loose), 1));
     if (d.l !== null) g.setAttribute("uv1", new THREE.BufferAttribute(new Uint16Array(bin, d.l, n * 2), 2, true));
     g.setIndex(new THREE.BufferAttribute(d.wide ? new Uint32Array(bin, d.idx, d.i) : new Uint16Array(bin, d.idx, d.i), 1));
     d.groups.forEach(([, from, count], i) => g.addGroup(from, count, i));
@@ -25,7 +27,7 @@ export const loadRooms = async (base) => {
 };
 
 // What things are made of. The colour is on the corners (with each thing's own shade beside it); cloth, wood and floor add their grain.
-export const createMaterials = (base, renderer) => {
+export const createMaterials = (base, renderer, sitters = null) => {
   const loader = new THREE.TextureLoader(), all = [], most = Math.min(8, renderer.capabilities.getMaxAnisotropy());
   const map = (file, metres, { colour = false, offset = 0, aniso = most } = {}) => { const t = loader.load(base + file); t.wrapS = t.wrapT = THREE.RepeatWrapping; const [u, v] = [].concat(metres); t.repeat.set(TAU8 / u, TAU8 / (v ?? u)); t.offset.set(offset, offset); t.anisotropy = aniso; if (colour) t.colorSpace = THREE.SRGBColorSpace; all.push(t); return t; };
   const whole = (file) => { const t = loader.load(base + file); t.colorSpace = THREE.SRGBColorSpace; t.anisotropy = most; all.push(t); return t; }, art = whole("art.webp"), tile = map("tile.webp", [1.04, 1.04 / 1.3344], { colour: true });
@@ -39,9 +41,9 @@ export const createMaterials = (base, renderer) => {
         .replace("#include <aomap_fragment>", "#include <aomap_fragment>\nreflectedLight.indirectDiffuse *= ownShade; reflectedLight.indirectSpecular *= ownShade * ownShade; reflectedLight.directDiffuse *= mix(1., ownShade, .45); reflectedLight.directSpecular *= ownShade;");
     }; m.customProgramCacheKey = () => "own-shade"; all.push(m); return m;
   };
-  const S = (o) => shade(new THREE.MeshStandardMaterial(o)), n = (k) => new THREE.Vector2(k, k);
+  const S = (o, seat) => { const m = shade(new THREE.MeshStandardMaterial(o)); if (seat && sitters) { const was = m.onBeforeCompile; m.onBeforeCompile = (s) => { was(s); sitters.into(s); }; m.customProgramCacheKey = () => "own-shade-seat"; } return m; }, n = (k) => new THREE.Vector2(k, k);
   const kinds = {
-    cloth: () => S({ roughness: .96, normalMap: cloth, normalScale: n(.55), envMapIntensity: .75 }), knit: () => S({ roughness: 1, normalMap: knit, normalScale: n(.9), envMapIntensity: .75 }), wood: () => S({ roughness: .52, map: oak }),
+    cloth: () => S({ roughness: .96, normalMap: cloth, normalScale: n(.55), envMapIntensity: .75 }, true), knit: () => S({ roughness: 1, normalMap: knit, normalScale: n(.9), envMapIntensity: .75 }), wood: () => S({ roughness: .52, map: oak }),
     solid: () => S({ roughness: .62 }), rug: () => S({ roughness: 1, map: rug, normalMap: knit, normalScale: n(.35), envMapIntensity: .7 }), rugB: () => S({ roughness: 1, map: rugB, normalMap: knit, normalScale: n(.35), envMapIntensity: .7 }),
     shade: () => S({ roughness: .9, side: THREE.DoubleSide, emissive: 0xffc178, emissiveIntensity: .95 }), bulb: () => S({ emissive: 0xffd9a0, emissiveIntensity: 5 }), leaf: () => S({ roughness: .48, side: THREE.DoubleSide }),
     wall: () => S({ roughness: .94, normalMap: wall, normalScale: n(.35), envMapIntensity: .3 }), floor: () => S({ roughness: .46, map: floor, normalMap: floorN, normalScale: n(.6), envMapIntensity: .55 }),

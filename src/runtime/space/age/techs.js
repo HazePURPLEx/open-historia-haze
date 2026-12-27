@@ -6,6 +6,8 @@ const tech = (line, level, name, needs, gives, moves, opens = false) => Object.f
 export const LINES = Object.freeze(["Engines", "Ships", "Living", "Worlds", "Industry", "Stars"]);
 // How long one of each level takes at plain pace and standard funding, in days: set for how fast he really is (check_tree.py).
 export const DAYS = Object.freeze([225, 450, 750, 1200, 1650, 2250, 3000, 3500, 4125, 4750]);
+// What one of each level costs a year at standard funding while it is under way, in pounds.
+export const COSTS = Object.freeze([4e6, 8e6, 1.6e7, 4e7, 1e8, 2.5e8, 6e8, 1.5e9, 4e9, 1e10]);
 export const TREE = Object.freeze([
   tech("Engines", 1, "Rocketry", [], "Your own rockets, from your own launch site.", "now"),
   tech("Engines", 2, "Reusable Rockets", ["Rocketry"], "Rockets that land and fly again: a launch costs a quarter, and others pay to ride on yours.", "now"),
@@ -71,7 +73,7 @@ export const TREE = Object.freeze([
   tech("Stars", 8, "First Wormhole", ["Fast Talk", "Sun Swarm"], "A hole the size of a coin between two worlds of yours: news and goods go through at once.", "trips"),
   tech("Stars", 9, "Star Gates", ["First Wormhole", "World Factories", "Warp Two"], "A ring at each end, and whole fleets step through. A ship has to carry the second ring there first.", "gates", true),
   tech("Stars", 10, "The Far Door", ["Star Gates", "Warp Three", "Star Harvest"], "The end of the tree. A wormhole to any star in the galaxy, with nothing at the other end.", "gates", true),
-  tech("Stars", 10, "A Thousand Doors", ["The Far Door", "Seed Ships"], "Doors that open doors. A region passes it on the moment it is begun, to six at once.", "galaxy", true),
+  tech("Stars", 10, "A Thousand Doors", ["The Far Door", "Seed Ships"], "Doors that open doors. A region passes it on within three months, to six at once.", "galaxy", true),
 ]);
 const fold = (value) => String(value ?? "").replace(/\s+/g, " ").trim().toLowerCase();
 const BY_NAME = new Map(TREE.map((one) => [fold(one.name), one]));

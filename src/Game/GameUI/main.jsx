@@ -30,6 +30,7 @@ import MapModeSelector from "./MapModeSelector.jsx";
 import { SpaceHost } from "../Space/SpaceHost.jsx";
 import { isSpaceShown, shutSpace } from "../Space/openSpace.js";
 import { openOnFlat, useFlatMap } from "../PoliticalMap/store.js";
+import { getDiplomaticMapState } from "../../runtime/diplomaticMapSettings.js";
 import { MapBack } from "./window/MapBack.jsx";
 import { panelIs } from "./window/trail.js";
 import { Search } from "./search";
@@ -460,7 +461,7 @@ const Main = ({
   // typed into the settings, because every edit announces itself.
   const mainMenuOpen = useMainMenuOpen();
   // Whatever map he had, the next game he opens, this one too, is on its own (PoliticalMap/store.js). A game without one is as he left it.
-  useEffect(() => { if (mainMenuOpen && flat.can) openOnFlat(); }, [mainMenuOpen, flat.can]);
+  useEffect(() => { if (mainMenuOpen && flat.can) openOnFlat(getDiplomaticMapState().opens); }, [mainMenuOpen, flat.can]);
   // The menu was closed to open the page's first game, and that game has not
   // landed yet (the library enters it when it has; a flow that fails opens the
   // menu again). There is no game to show under the closed menu, so the cover
