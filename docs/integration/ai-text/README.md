@@ -43,13 +43,27 @@ Answers are still read with the full schema, so an answer that writes one of the
 ## Players see
 No visual change, and no notice: nothing a player would notice.
 
+## The next cuts (27 December, evening; each its own commit, so any one can be left out)
+Only in one person's life. Exact text before and after was given to the owner.
+
+| Cut | Commit title | Smaller by, new game |
+|---|---|---|
+| Government with no bodies yet: how to set up the first, all of it from then on | "a government with no bodies yet is told in three lines" | 946 |
+| Weather: the zones that have any, the rest clear | "the weather where there is any, not every climate zone" | 1,059 |
+| Layout of replies and charts | "how replies and charts are laid out, said shorter" | 2,374 |
+| Empty sections; the science figures by name | "nothing told where there is nothing, science figures by name" | 1,311 |
+| Difficulty explained once in a skip | "the difficulty explained once" | 435 |
+
+With the first cut: an Advisor message 137,474 to 131,784 (three years in: 179,850 to 174,309); a skip 101,509 to 96,935 (135,345 to 130,771); a skip with an Action 136,255 to 128,967 (170,176 to 162,888).
+
+`lifeAdvisorShort.test.js` covers the Advisor's cuts as one commit of its own: leaving a cut out means leaving its test out too. Tests round them pass (advisor, life, prompts, government, science, Rostra, difficulty).
+
 ## Found, not built (each needs the owner's yes)
-- **Longer texts in an Advisor message, about 7,000 characters (5%):** rules for government bodies when there are none (1,700), the whole world's weather instead of his place's (1,400), rules on how a reply is displayed and on charts said shorter (2,400), empty sections (850), notes on science for a country (950).
-- **Difficulty is told twice in a skip:** about 1,200.
 - **The formats for people's records in the Advisor, about 30,000:** the largest saving, and the riskiest, as many of those lines were added after a record was lost.
 - **Minor events in one paragraph:** the most likely to make a skip quicker, since most of the wait is probably the AI writing. Earlier trial with example replies: 17 to 20% shorter answers.
-- **Nothing of a life's skip is marked for a Claude connection to reuse** (`staticPrefixEndOf` no longer matches once `lightLifePrompt` has changed the start). A mend changes no words and makes repeat reading cheaper there only.
+- **Nothing of a life's skip is marked for a Claude connection to reuse** (`staticPrefixEndOf` no longer matches once `lightLifePrompt` has changed the start). Looked at and left alone: only the first 9,800 characters of such a skip are the same from one to the next, so a mend alone saves almost nothing. The unchanging rules would have to move to the front, which changes what the AI gives weight to.
+- **His powers, 15,000 in every skip and 11,800 in every Advisor message,** are the scenario's own words. Only the owner should shorten them.
 - **For Claude G:** the lists of Moon and Mars sites in the page for Actions (about 650) could be sent only once he can reach space.
 
 ## Open
-- The owner's yes to this first cut, then to the rest.
+- The owner's yes to each cut.
