@@ -78,7 +78,7 @@ import { campaignChanged } from "../../runtime/campaignGuard.js";
 import { TURN_RUNNING_NOTE, assertNoTurnRunning, isSimulationBusy, onSimulationsIdle } from "../AI/simulationStatus.js";
 import { inSharedGame, isSharedMultiplayerSession, requestFromHost, sharedAdvisorRefusal, subscribeSharedGameRole } from "../../multiplayer/client/sharedGameBridge.js";
 import { SceneChatCard, SceneScreen, SceneStart } from "./scene.jsx";
-import { SceneEnding } from "./sceneEnding.jsx";
+import { SceneEnding, SceneLook } from "./sceneEnding.jsx";
 import { withRecordChange } from "../../runtime/recordChanges.js";
 import { RewindPicker } from "./rewindPicker.jsx";
 import { backTo, canGoBack, rewindNote, withMoment } from "../../runtime/rewind.js";
@@ -88,7 +88,10 @@ import { CatchUpStrip } from "./catchUp.jsx";
 import { storyAhead } from "../../runtime/storyDate.js";
 import { currentPartner, knownAs, newScene, playedInChat, readSceneIntent, runOfScene, sceneBuildUp, sceneEndedOn, sceneFromAdvisorReply, withHerLike, womanInStory } from "../../runtime/scene.js";
 import { sceneOpeningText } from "../../runtime/sceneRecap.js";
-import { cancelScene, endScene, playSceneBeat, takeBackSceneBeat } from "../AI/gameplayLazy.js";
+import { cancelScene, endScene, playSceneBeat, putNightRight, takeBackSceneBeat } from "../AI/gameplayLazy.js";
+import { closingParticipant } from "../../runtime/privateContinuity.js";
+import { lastForm } from "../../runtime/lust.js";
+import { PLAY_THE_REST } from "../../runtime/restOfNight.js";
 import { sceneGate } from "../../runtime/sceneGate.js";
 import { withoutFamily } from "../../runtime/people.js";
 import { storySoFar } from "../AI/recordsLast.js";
@@ -2222,6 +2225,17 @@ const AdvisorPanel = ({ isAdvisorOpen, mapRef, onClose, width, onResize, onResiz
     const [writeUp, setWriteUp] = useState("");
     const endingShown = ending ? <SceneEnding scene={ending} writing={sceneBusy === "end" || writeUps > 0} text={writeUp} player={actorGame?.country || ""} onClose={() => setEnding(null)} /> : null;
     const [sceneError, setSceneError] = useState("");
+    // How he is ending it, while he looks over its counts and before anything is filed ({ how }); null for no look.
+    const [looking, setLooking] = useState(null);
+    const putRight = (change) => void putNightRight(String(scene?.start || ""), change).catch((error) => setSceneError(String(error?.message || error)));
+    const lookFirst = (how) => { if (sceneBusy) return; if (!scene?.happened) { void finishScene(how); return; } setSceneError(""); setLooking({ how }); };
+    // (What the two of them close it on goes by the scene as he has put it right.)
+    const keepNight = (world) => {
+        const { how } = looking, both = how && typeof how === "object", participant = both ? closingParticipant(world, world.scene) : "";
+        setLooking(null);
+        void finishScene(both ? (participant ? { mutualRun: runOfScene(world.scene), participant } : undefined) : how);
+    };
+    const lookShown = looking && scene && !sceneBusy ? <SceneLook played={looking.how === PLAY_THE_REST} player={actorGame?.country || ""} error={sceneError} change={putRight} onKeep={keepNight} /> : null;
     const [scenePicker, setScenePicker] = useState(null);
     // The offer to carry on, on the scene screen, what a reply played in the chat after all ({ id }); null for none.
     const [sexOffer, setSexOffer] = useState(null);
@@ -2295,7 +2309,7 @@ const AdvisorPanel = ({ isAdvisorOpen, mapRef, onClose, width, onResize, onResiz
     // i18n-ignore: chat text the Advisor reads.
     const sceneCard = (scene) => ({ id: `scene-${scene.id}`, role: "advisor", text: sceneOpeningText(scene), time: actorGame?.gameDate || "", at: new Date().toISOString(), scene: { id: scene.id, with: scene.with, status: "live" } });
     // `ages`: { name: age } he has given in the picker for those whose age was on no record, kept with them from now on.
-    const startScene = async ({ with: women, place, plan = "", ages = {}, opener = "" }) => {
+    const startScene = async ({ with: women, place, plan = "", ages = {}, opener = "", form = "" }) => {
         if (pendingSceneCompletion) {
             try { await flushSceneCompletion(pendingSceneCompletion); } catch (error) { setSceneError(String(error?.message || error)); return; }
         }
@@ -2306,13 +2320,14 @@ const AdvisorPanel = ({ isAdvisorOpen, mapRef, onClose, width, onResize, onResiz
             await mutateWorldState((latest) => given.reduce((world, [name, age]) => withSaidAge(world, name, age, actorGame?.gameDate || ""), latest));
         }
         const gate = await gateFor(names);
-        if (!gate.ok) { setScenePicker({ with: names, place, plan }); return; }
+        if (!gate.ok) { setScenePicker({ with: names, place, plan, form }); return; }
         const chief = await readAdvisorMessages({ force: true }).catch(() => []);
         // i18n-ignore: chat text the Advisor reads.
         const before = sceneBuildUp(advisorMessagesFor(chief, CHIEF_ADVISOR_THREAD), { him: actorGame?.country || "He" });
         const scene = newScene({ with: names, place, plan, opener, date: actorGame?.gameDate || "", before, fresh });
         if (!scene) return;
-        await mutateWorldState((latest) => ({ ...latest, scene }));
+        // (Which of his lives he is: the one he picked, or the one he was last.)
+        await mutateWorldState((latest) => ({ ...latest, scene: hasYourStats(latest) ? { ...scene, form: form || lastForm(latest) } : scene }));
         await postToChief(sceneCard(scene)).catch(() => {});
         setScenePicker(null);
         setSceneHidden(false);
@@ -2767,8 +2782,8 @@ const AdvisorPanel = ({ isAdvisorOpen, mapRef, onClose, width, onResize, onResiz
     // Before the panel's first opening: only a scene kept on the world (a save loaded mid-scene) or one asked for.
     if (!hasOpened) return sceneShown || scenePicker || ending ? (
         <>
-        {endingShown}
-        {sceneShown ? <SceneScreen key={scene?.start || "none"} run={scene} busy={sceneBusy} error={sceneError} draft={sceneDraft} onAddLike={addHerLike} player={actorGame?.country || ""} onSend={(move, settings) => sceneStep(move, settings)} onEnd={(how) => finishScene(how)} onCancel={cancelSceneNow} onClose={() => setSceneHidden(true)} onStop={() => sceneStop.current?.abort()} onRetry={sceneFailed ? () => sceneStep(sceneFailed.move, sceneFailed.settings) : null} onAgain={() => sceneStep("", { again: true })} onTakeBack={() => void takeBackSceneBeat(scene?.start).catch((error) => setSceneError(String(error?.message || error)))} /> : null}
+        {endingShown}{lookShown}
+        {sceneShown ? <SceneScreen key={scene?.start || "none"} run={scene} busy={sceneBusy} error={sceneError} draft={sceneDraft} onAddLike={addHerLike} player={actorGame?.country || ""} onSend={(move, settings) => sceneStep(move, settings)} onEnd={lookFirst} onPutRight={putRight} onCancel={cancelSceneNow} onClose={() => setSceneHidden(true)} onStop={() => sceneStop.current?.abort()} onRetry={sceneFailed ? () => sceneStep(sceneFailed.move, sceneFailed.settings) : null} onAgain={() => sceneStep("", { again: true })} onTakeBack={() => void takeBackSceneBeat(scene?.start).catch((error) => setSceneError(String(error?.message || error)))} /> : null}
         {scenePicker ? <SceneStart initial={scenePicker} women={pickable ? pickable.split("\u0000") : []} check={checkScene} busy={Boolean(sceneBusy)} player={actorGame?.country || ""} onStart={(chosen) => startScene(chosen)} onCancel={() => setScenePicker(null)} /> : null}
         </>
     ) : null;
@@ -3123,10 +3138,10 @@ const AdvisorPanel = ({ isAdvisorOpen, mapRef, onClose, width, onResize, onResiz
         {sceneShown ? (
             <SceneScreen key={scene?.start || "none"} run={scene} busy={sceneBusy} error={sceneError} draft={sceneDraft} onAddLike={addHerLike} player={actorGame?.country || ""}
             onSend={(move, settings) => sceneStep(move, settings)}
-            onEnd={(how) => finishScene(how)} onCancel={cancelSceneNow}
+            onEnd={lookFirst} onPutRight={putRight} onCancel={cancelSceneNow}
             onClose={() => setSceneHidden(true)} onStop={() => sceneStop.current?.abort()} onRetry={sceneFailed ? () => sceneStep(sceneFailed.move, sceneFailed.settings) : null} onAgain={() => sceneStep("", { again: true })} onTakeBack={() => void takeBackSceneBeat(scene?.start).catch((error) => setSceneError(String(error?.message || error)))} />
         ) : null}
-        {endingShown}
+        {endingShown}{lookShown}
         {rewindOpen ? <RewindPicker moments={(moments || []).filter((moment) => moment.date === actorGame?.gameDate && messages.some((message) => message?.moment === moment.id))} busy={isLoading} onPick={(id) => void rewindTo(id)} onCancel={() => setRewindOpen(false)} /> : null}
         {scenePicker ? (
             <SceneStart initial={scenePicker} women={pickable ? pickable.split("\u0000") : []} check={checkScene} busy={Boolean(sceneBusy)} player={actorGame?.country || ""}

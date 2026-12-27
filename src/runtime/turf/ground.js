@@ -53,7 +53,8 @@ export const menWithHim = (world, ground = everyArea(world)) => {
   return ground.reduce((sum, one) => sum + (one.his || stands[one.gang?.id]?.how === "allied" ? one.men : 0), 0);
 };
 export const himself = (world) => statsAtWork(world).men ?? HIMSELF;
-export const hisMen = (world, ground = everyArea(world)) => { const { soldiers, herMen } = statsAtWork(world); return Math.round((himself(world) + herMen + menWithHim(world, ground) * soldiers) * 10) / 10; };
+// (`date`: for the week after a night of his as the Warlord, lust.js.)
+export const hisMen = (world, ground = everyArea(world), date = "") => { const { soldiers, herMen } = statsAtWork(world, { date }); return Math.round((himself(world) + herMen + menWithHim(world, ground) * soldiers) * 10) / 10; };
 export const fightDays = (theirs, his) => Math.max(1, Math.ceil((2 * theirs) / his));
 // What streets that bring `pays` a month cost him: less, the better his Street name.
 export const costOf = (world, pays) => Math.round(pays * YEARS_TAKE * statsAtWork(world).prices);
@@ -138,7 +139,7 @@ export const buyGround = (world, player, { gang: gangId = "", area = "", date })
 export const fightPlan = (world, { gang = "", area = "", date }) => { const { ground, men } = targetOf(world, gang, area); return fightOf(world, men, date, ground); };
 // The same against any number of men. (A fight for a supplier's business, suppliers.js, stands in the same queue.)
 export const fightOf = (world, men, date, ground = everyArea(world)) => {
-  const { fights, suppliers } = gangsOf(world), days = statsAtWork(world).quickFight ? 1 : fightDays(men, hisMen(world, ground));
+  const { fights, suppliers } = gangsOf(world), days = statsAtWork(world).quickFight ? 1 : fightDays(men, hisMen(world, ground, date));
   const begun = [...fights, ...list(suppliers).map((one) => one?.fight)].reduce((day, one) => (isCanonicalGameDate(one?.due) ? later(one.due, day) : day), date);
   return { men, days, begun, due: addGameDays(begun, days) };
 };

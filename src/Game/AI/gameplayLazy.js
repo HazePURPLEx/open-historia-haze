@@ -320,6 +320,7 @@ export const answerRostraMessage = async (...args) => (await gameplay()).answerR
 // The scene screen's beats and its end (gameplay.js playSceneBeat, endScene).
 export const playSceneBeat = async (...args) => (await gameplay()).playSceneBeat(...args);
 export const takeBackSceneBeat = async (...args) => (await gameplay()).takeBackSceneBeat(...args);
+export const putNightRight = async (...args) => (await gameplay()).putNightRight(...args);
 export const endScene = async (...args) => (await gameplay()).endScene(...args);
 export const cancelScene = async (...args) => (await gameplay()).cancelScene(...args);
 // A text on his phone: a person's answer to his, and someone texting him first (gameplay.js answerPhoneText, sendPhoneTextFirst).

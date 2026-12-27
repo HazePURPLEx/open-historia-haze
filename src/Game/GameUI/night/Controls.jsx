@@ -7,12 +7,13 @@ import { favoursOf } from "../../../runtime/bedroom.js";
 import { SHOWER_MOVE } from "../../../runtime/sceneNight.js";
 import { BED_MOVE, CLOSENESS, FAVOURS, PACES, pastHer } from "./nightView.js";
 import { Fill, Meter, Tension } from "./Bars.jsx";
+import { WhereAsk } from "./NightCounts.jsx";
 
 const Pick = ({ label, name, options, value, set, row }) => <>
   <div className="oh-night-lab">{label}</div>
   <div className={`oh-night-row ${row}`} role="group" aria-label={name}>{options.map(([key, word]) => <button type="button" key={key} aria-pressed={value === key} onClick={() => set(key)}>{word}</button>)}</div></>;
 
-export const Controls = ({ night, part, how, set, send, busy, women, group, colourOf, whom, pickWhom, finishes, asking, setAsking, positions, spotFound, toPositions, choices, drive, onEndNight, beats }) => {
+export const Controls = ({ night, part, how, set, send, busy, women, group, colourOf, whom, pickWhom, finishes, asking, setAsking, positions, spotFound, toPositions, choices, drive, onEndNight, beats, askWhere = null }) => {
   const off = Boolean(busy), early = part === "mood" || part === "close", edge = part === "edge", first = (name) => name.split(" ")[0];
   const position = positions.find((one) => one.name === how.position);
   const hard = <div className="oh-night-row three" style={{ marginTop: 8 }}>
@@ -26,6 +27,8 @@ export const Controls = ({ night, part, how, set, send, busy, women, group, colo
   return <section aria-label="The two of them">
     <div className="oh-night-pair"><Meter label="Him" at={night.him.at} colour="#4a9ae6" />
       {women.map((woman) => <Meter key={woman.name} label={group ? first(woman.name) : "Her"} at={woman.at} colour={group ? colourOf(woman.name) : "#e8447f"} />)}</div>
+    {/* He finished in the last beat and nothing says where: asked once, here, with no request; it is on the night's last page too. */}
+    {askWhere && !off ? <WhereAsk finishes={finishes} onPick={askWhere} /> : null}
     {early ? <>
       {part === "mood"
         ? <div className="oh-night-row three"><button type="button" disabled={off} onClick={() => send("Make her laugh")}>Make her laugh</button><button type="button" disabled={off} onClick={() => send("Compliment her")}>Compliment her</button><button type="button" className="on" disabled={off} onClick={() => send("Kiss her")}>Kiss her</button></div>

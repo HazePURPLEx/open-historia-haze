@@ -88,6 +88,6 @@ export const Board = ({ positionsRef, bedroom, household, run, beat, busy, waiti
     </Part>
     {beat.tally?.length ? <Part title="Tonight">
       <Chips>{beat.tally.map((entry) => <span key={entry.name}>{entry.name} <strong>{entry.count}</strong></span>)}{(run.acts || []).map((act) => <span key={`act-${act.name}`}>{act.name} <strong>{act.count}</strong></span>)}</Chips>
-      <p style={{ marginTop: 10 }}>Counted as you play. End scene writes the night up in the Advisor's chat and files it on the log in People, her page and your sheet.</p></Part> : null}
+      <p style={{ marginTop: 10 }}>Counted as you play. End scene writes the night up in the Advisor's chat and files it under Lust in People, her page and your sheet.</p></Part> : null}
   </div>;
 };
