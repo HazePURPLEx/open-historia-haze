@@ -9,7 +9,12 @@
 import React, { useState } from "react";
 import { ageOn, normalizeBorn } from "../../runtime/ages.js";
 import { CIRCLE_STATUSES, ROMANTIC_STAGES, STAGES, STANDINGS, doesOf } from "../../runtime/circle.js";
+import { HEIGHT } from "../../runtime/appearance.js";
+import { FIGURE_LISTS, HAIR } from "../../runtime/firstLook.js";
 import { canRateLooks } from "../../runtime/household.js";
+import { realPolitician } from "../../runtime/inPower/index.js";
+import { drawnAs, hasOwnLook } from "../../runtime/lookAlone.js";
+import { useMade } from "../../runtime/makerKeep.js";
 import { WANT_MOST } from "../../runtime/wants.js";
 import { DateInput } from "./dateInput.jsx";
 import { LOOKS_LABEL, STAGE_LABEL, STANDING_LABEL, STATUS_LABEL, field, pill, profileOf, recordOf, soft } from "./circleKit.jsx";
@@ -45,6 +50,23 @@ const Part = ({ title, children }) => (
   </fieldset>
 );
 
+// How they are described, as choices: for the look they begin with, and no more (runtime/firstLook.js). `who`: which of the two they are
+// drawn as, "" where nothing says; then the hair of both is there.
+const FigureChoices = ({ figure, who, saved, onChange }) => {
+  const now = figure || {}, put = (key) => (event) => onChange({ ...now, [key]: event.target.value });
+  const options = (rows) => rows.map(({ key, label }) => <option key={key || "classic"} value={key}>{label}</option>);
+  const pick = (key, label, inside) => <Box label={label}><select value={now[key] || ""} onChange={put(key)} style={field}><option value="">Not chosen</option>{inside}</select></Box>;
+  const both = [...HAIR.her, ...HAIR.him.filter((one) => !HAIR.her.some((hers) => hers.key === one.key))];
+  return <Part title="Their figure">
+    <span style={{ ...soft, gridColumn: "1 / -1" }}>{saved ? "You have saved a look for them, and it stays as it is. These are for somebody you haven't made a look for." : "What they look like in 3D until you save a look for them. The AI isn't told."}</span>
+    <Box label="Height (cm)"><input type="number" inputMode="numeric" min={HEIGHT.min} max={HEIGHT.max} value={now.height || ""} placeholder="Not chosen" onChange={put("height")} style={field} /></Box>
+    {pick("build", "Build", options(FIGURE_LISTS.build))}
+    {pick("eyes", "Eyes", options(FIGURE_LISTS.eyes))}
+    {pick("hair", "Hair", options(who ? HAIR[who] : both))}
+    {pick("hairColour", "Hair colour", options(FIGURE_LISTS.hairColour))}
+  </Part>;
+};
+
 export const PersonForm = ({ person, busy, gameDate = "", household = null, onSave, onCancel }) => {
   const [draft, setDraft] = useState(() => draftOf(person, household));
   const age = ageTyped(draft.born, gameDate);
@@ -57,6 +79,8 @@ export const PersonForm = ({ person, busy, gameDate = "", household = null, onSa
   const tick = (key, label) => <label style={{ ...soft, alignItems: "center", display: "flex", gap: "0.4rem", gridColumn: "1 / -1" }}><input type="checkbox" checked={draft[key] === true} onChange={check(key)} /><span>{label}</span></label>;
   const together = draft.stage === "girlfriend" || draft.stage === "wife";
   const ready = String(draft.name || "").trim() && !busy;
+  const made = useMade("people"), was = person.name || draft.name, saved = hasOwnLook(made, was);
+  const hers = together || ["talking", "dating"].includes(draft.stage) || Boolean(recordOf(household, was));
   return (
     <form onSubmit={(event) => { event.preventDefault(); if (ready) onSave(draft); }} style={{ display: "grid", gap: "1rem" }} data-oh-circle-form="">
       <Part title="Who they are">
@@ -118,6 +142,7 @@ export const PersonForm = ({ person, busy, gameDate = "", household = null, onSa
         {!young && <Box label="What they like" wide>{area("likes", 300)}</Box>}
         {!young && <Box label="What they won't do" wide>{area("limits", 300)}</Box>}
       </Part>
+      {!young && !realPolitician(was) && <FigureChoices figure={draft.figure} who={drawnAs(made, was, { hers })} saved={saved} onChange={(figure) => setDraft((now) => ({ ...now, figure }))} />}
       <Part title="Working for you">
         <Box label="Do they work for you?">
           <select value={draft.works} onChange={set("works")} style={field}>

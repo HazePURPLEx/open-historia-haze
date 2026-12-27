@@ -5,13 +5,13 @@ import { anybody } from "../SceneMaker/js/people/anybody.js";
 import { DEFAULT_LOOK, SHAPES } from "../SceneMaker/js/people/names.js";
 import { ageOn } from "./ages.js";
 import { appearanceOf, CHOICES } from "./appearance.js";
+import { BUILD_SHAPES } from "./firstLook.js";
 import { madeLists } from "./makerKeep.js";
 import { agesIn, hereNow } from "./sceneMoves.js";
 
 const TALL = SHAPES.find((one) => one.key === "height" && one.who === "him");
 export const FIGURE_HEIGHT = Object.freeze({ min: TALL.min, max: TALL.max });
 // (The maker's own sliders, -1 to 1; abs and the beard from 0.)
-const BUILD = { slim: { muscle: -0.5, weight: -0.4 }, lean: { muscle: 0, weight: -0.2 }, athletic: { muscle: 0.3, weight: -0.05 }, muscular: { muscle: 0.6, weight: 0.05 }, big: { muscle: 0.8, weight: 0.5 } };
 const ABS = { soft: 0, some: 0.3, defined: 0.65, very: 1 };
 const BEARD = { none: 0, stubble: 0.45, short: 0.65, full: 1 };
 const known = (field, value) => CHOICES[field].some((one) => one.key === value);
@@ -20,7 +20,7 @@ const known = (field, value) => CHOICES[field].some((one) => one.key === value);
 export const figureOf = (character, { shape = {}, look = {} } = {}) => {
   const a = appearanceOf(character), nextShape = { ...shape }, nextLook = { ...DEFAULT_LOOK.him, ...look };
   if (a.height) nextShape.height = Math.min(TALL.max, Math.max(TALL.min, a.height));
-  Object.assign(nextShape, BUILD[a.build] || {});
+  Object.assign(nextShape, BUILD_SHAPES.him[a.build] || {});
   if (a.defined in ABS) nextShape.abs = ABS[a.defined];
   for (const field of ["eyes", "hair", "hairColour", "skin"]) if (a[field] && known(field, a[field])) nextLook[field] = a[field];
   if (a.face && known("face", a.face)) nextLook.face = a.face === "classic" ? "" : a.face;

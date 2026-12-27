@@ -73,7 +73,7 @@ export const usePeople = ({ game, circle }) => {
       const stage = years < 18 && ROMANTIC_STAGES.includes(draft.stage) ? "met" : draft.stage || "";
       const card = {
         ...withWantTyped(draft, draft, was), born, loyalty: "",
-        ...(does !== doesWas ? { title: "", role: does } : {}), ...(notHuman ? {} : { species: "" }),
+        ...(does !== doesWas ? { title: "", role: does } : {}), ...(notHuman ? {} : { species: "" }), figure: years < 18 ? null : draft.figure,
         group: works || (stage === "friend" || stage === "family" ? "friend" : "people"), stage: was?.stage || "",
       };
       const saved = await people((read) => {

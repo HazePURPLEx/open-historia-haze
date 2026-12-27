@@ -22,6 +22,7 @@
 import { lineBody, taggedLine, wordLine } from "./recordLine.js";
 import { addGameDays, diffGameDays, isGameDate, normalizeGameDate } from "./gameDates.js";
 import { ageNumber, ageOn, bornFromAge, normalizeBorn } from "./ages.js";
+import { normalizeFigure } from "./firstLook.js";
 import { ADVISOR_WANTS, WANTS_ASKED, WANTS_ROOM, WANTS_TOLD, byLatest, fitting, ownWantText, skipWantsText, wantBits, wantOf, withWantLine } from "./wants.js";
 import { statsAtWork } from "./yourStats.js";
 export const CIRCLE_GROUPS = Object.freeze(["circle", "friend", "secret", "people"]);
@@ -167,6 +168,8 @@ export const normalizePerson = (raw) => {
   person.born = normalizeBorn(raw.born);
   // The country their family is from (his yes, 2026-12-25), for how somebody he has made no look for looks (sceneMoves.js agesIn): only where it is said.
   const origin = oneLine(raw.origin, 60); if (origin) person.origin = origin;
+  // How they are described, as choices of his (firstLook.js): for how they are drawn, and never told to the AI.
+  const figure = normalizeFigure(raw.figure); if (figure) person.figure = figure;
   person.deeds = list(raw.deeds).map(normalizeDeed).filter(Boolean).slice(-CIRCLE_MOST.deeds);
   person.quiet = dateOf(raw.quiet) || (oneLine(raw.quiet, 20) === UNDATED || oneLine(raw.quiet, 20) === "0000-01-01" ? UNDATED : "");
   // Orders carried out or given up end them: "orders: done" is no orders (the skip's way to close a task).
