@@ -58,3 +58,47 @@
 - `{{value}} of {{REGION_COUNT}} regions`
 - `Your last order{{value}}`
 - `Take it back, and {{more}} after it`
+
+# The testers' third list
+
+From `play-test/lot-3.md` in the project files, points 4, 5, 6, 8, 10, 11 and 12. Built on `space/one-map` `d56c35120`.
+
+| Point | How it is now |
+| --- | --- |
+| The five tabs | In one row at 1366 wide, with a number on two of them, and with the Advisor open |
+| 4. The launch site | The Earth's card names it, under The way up |
+| 5. Research with £0 | It says that he hasn't the money (`monthly` in `nextUp.js`, made in another thread at the same time: theirs was kept) |
+| 6. An empty colony | What they landed in stands on the ground until they have homes: a ship on its legs, round huts, two panels (`campedOn` in `groundSigns.js`, `camp` in `ground/buildings.js`). It keeps no plot from him |
+| 8. An unopened business | Its page says what its staff cost a month until it opens |
+| 10. Clutter | One engine under "Go there", the quickest, with the others behind a press: all cost the same. A country's card says what it buys from him, and what that brings (`saleSaid.jsx`) |
+| 11. Words | Venus no longer says that ships stop in the clouds. "Ships land" goes once somebody of his lives there. Ice at a pole is only found by who comes down there (`POLAR` in `places.js`). A colony that buys nothing from the Earth doesn't say "Nothing". Small loads are said to the tenth, so "1 of 1" is never short. Jupiter's regions, and where a base goes, are said to be on Callisto; the other giants the same |
+| 12. Looks | The colour of a region thins out as he comes closer and is dark on the night side (`zoom/landsOn.js`). "See it" stands above the map's buttons. The Vault's card stands before "Go there", and first of all once he has the ring |
+
+**Tested:** in the game at 1366x768 in Chromium, all but "1 of 1", the Vault with the ring and the research line, which is another thread's. Tests: 366 of the space age pass; of the screens and strings 78 pass and one fails, which lists the new strings below. The rest of the files these touch: 99 pass. Not run: the full suite, the build, Firefox.
+
+## Left, for whoever takes over
+- **Spare food and fuel have no use** (point 10): only metal and medicine can be sold. That is a choice about the economy, not a word.
+- **Old points not begun:** 7 (votes from different elections without their dates in "What changed for you") and 9 (sums that read oddly late in the game).
+- **A base of six becomes a city of 100,000** the moment "Build a colony here" is pressed, once City Seeds is found. It is what that technology says, but the card doesn't say it beforehand.
+- **The save after Take it back** is as it was but for the history of changes, which keeps its line. That is how Undo works everywhere.
+- The first find on Mars, "the bed of an old river", is said in any region of it. It wasn't changed.
+
+## For the notice
+- "Your first people on a world have a camp on its ground from the day they land."
+- "A country's card in Space says what it buys from you."
+
+## New strings of the third list
+- `Where on`
+- `What it buys from the Earth`
+- `What it buys from you`
+- `Your launch site`
+- `The`
+- `regions of`
+- `Where they landed`
+- `Its staff cost {{fmt}} a month until it opens.`
+- `Where on {{moonOf}}`
+- `The {{rowsCount}} regions of {{moonOf}}`
+- `1 power station. {{saleSaid}}`
+- `{{many}} power stations. {{saleSaid}}`
+- `Metal. {{saleSaid}}`
+- `Medicine. {{saleSaid}}`

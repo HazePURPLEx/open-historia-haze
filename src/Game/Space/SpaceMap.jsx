@@ -34,7 +34,7 @@ import { CountriesCard, CountriesPage } from "./CountriesPage.jsx";
 import { FactionsCard } from "./Factions.jsx";
 import { groundOf } from "./colonySaid.js";
 import { flagColours, pictureOf } from "./flagShapes.js";
-import { flagPlot, signsOf } from "./groundSigns.js";
+import { campedOn, flagPlot, signsOf } from "./groundSigns.js";
 import { basesOf as theirBases } from "./ground/bases.js";
 import { EarthCard } from "./EarthCard.jsx";
 import { FleetsCard } from "./Fleets.jsx";
@@ -221,7 +221,7 @@ function useShows(world, player, date, at, ground, plan) {
       return { place, ...groundOf(colony), ...(spot && spot !== home.land ? landGround(place, spot) : {}), plots: colony.plots.map((one) => ({ at: one.at, what: standsOn(one, date) || "site" })), towers: colonyOn(world, colony, date).stage.rings >= 3, free: [], pick: -1, signs: signsOf(world, colony, date), flags: theirFlag(world, colony) };
     };
     // (With the bases countries have there beside it, or alone.)
-    const all = (place, spot) => { const is = { ...standsAt(place, spot), ...(ground && place === at.place && spot === at.spot ? ground : {}) }, flags = (spot && base.spots?.(place).find((one) => one.id === spot)?.flags) || []; if (!flags.length) return is; const theirs = theirBases(flags, [...(is.plots || []).map((one) => one.at), ...(is.free || [])]); return { towers: false, free: [], pick: -1, ...is, plots: [...(is.plots || []), ...theirs.plots], flags: [...(is.flags || []), ...theirs.flags] }; };
+    const all = (place, spot) => { const is = campedOn({ ...standsAt(place, spot), ...(ground && place === at.place && spot === at.spot ? ground : {}) }, homeAt(world, place, spot), spot, date), flags = (spot && base.spots?.(place).find((one) => one.id === spot)?.flags) || []; if (!flags.length) return is; const theirs = theirBases(flags, [...(is.plots || []).map((one) => one.at), ...(is.free || [])]); return { towers: false, free: [], pick: -1, ...is, plots: [...(is.plots || []), ...theirs.plots], flags: [...(is.flags || []), ...theirs.flags] }; };
     return { ...base, region: at.level === 4 ? at.region : 0, ships: { world, player, date, plan: plan && !plan.near ? plan : null, pick: at.page === "fleets" ? at.pick : "" }, ground: all };
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [base, ground, plan, player, at.level, at.region, at.place, at.spot, at.page, at.pick]);

@@ -113,7 +113,7 @@ const NEW_UPDATES = [
         lead: "Settle Mars region by region, build a city on it, then bring the rain. The mountains, canyons and lowlands are the real ones.",
         sections: [
           { heading: "Pick your ground", icon: "map", items: ["Mars has 32 regions, and every other solid world has places to come down. Each is good for something: ice, metal, sun or flat land.", "Several colonies fit on one world."] },
-          { heading: "Build it up", icon: "gear", items: ["A base becomes a town, then a city, then a world. Choose what stands where on its own ground in 3D.", "Or give the world a governor: somebody you know, somebody who lives there, or an AI. Leave it all to them, or have them ask you first.", "Promote the best one to a whole star, and later to a region of the galaxy. They swap a building there is too much of for one your people are short of.", "Signs over a colony show what is being built, a strike, a storm on its way, and who governs."] },
+          { heading: "Build it up", icon: "gear", items: ["Your first people have a camp on the ground from the day they land. A base becomes a town, then a city, then a world. Choose what stands where on its own ground in 3D.", "Or give the world a governor: somebody you know, somebody who lives there, or an AI. Leave it all to them, or have them ask you first.", "Promote the best one to a whole star, and later to a region of the galaxy. They swap a building there is too much of for one your people are short of.", "Signs over a colony show what is being built, a strike, a storm on its way, and who governs."] },
           { heading: "Make it green", icon: "sun", items: ["Bring air, warmth, water and life. The sea fills the lowest ground first, then come grass and forest, and people walk outside.", "It takes your power, metal, fuel and food, and stays green for good."] },
         ],
         button: "Break ground",
@@ -378,6 +378,35 @@ const NEW_UPDATES = [
         "Once you've met them they're among your people: text them, ring them, start a scene, and see their town marked on the map.",
         "Viagra is on the black market too, and your dealers can sell it.",
         "Do it all from the page, by telling your Advisor, or as an Action.",
+      ],
+    }],
+  },
+  // One who leads a country founds its bodies of state (docs/integration/ai-text/README.md).
+  {
+    id: "2026-12-your-government",
+    kind: "minor",
+    date: "2026-12-27",
+    banners: [{
+      title: "Your government",
+      items: [
+        "Lead a country and its government is yours: found a council, courts or a treasury, by asking the Advisor, with an Action, or on the Power screen under The country.",
+        "Out of office you can still read what each body did. It waits as it was until you lead that country again.",
+      ],
+    }],
+  },
+  // runtime/character.js businessOwner (docs/integration/bugs-outside-space/group-6-firms-children-emperor.md)
+  {
+    id: "2026-12-the-emperors-firms",
+    kind: "minor",
+    date: "2026-12-27",
+    banners: [{
+      title: "The Emperor's own firms",
+      items: [
+        "Buy a firm or start a business as The Emperor and his bank pays, and it's his. If he's short, you can pay with your own money instead.",
+        "What a business spends on new locations has a line of its own, so you can see how it's really doing.",
+        "A business that's full is no longer called shrinking.",
+        "You can change your baby's name in the first year.",
+        "After a long skip, your Fortune says since when it went up or down.",
       ],
     }],
   },

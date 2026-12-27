@@ -12,6 +12,7 @@ import { LAUNCH_COST, boardRoleOf, businessCommand, enterpriseOf, ensureMarket, 
 import { SECTORS, picksOf, searchIssuers, sectorOutlook } from "../../runtime/marketRegistry.js";
 import { futureKnowledgeOf } from "../../runtime/foresight.js";
 import { aisOf } from "../../runtime/ais.js";
+import { fortuneOf, wornIdentity } from "../../runtime/character.js";
 import { howLong } from "../../runtime/firmSays.js";
 import { normalizeVentures, payerOf, venturesOwners } from "../../runtime/ventures.js";
 import { assertNoTurnRunning } from "../AI/simulationStatus.js";
@@ -60,17 +61,19 @@ export const StartForm = ({ world, game, locked, desk, fmt, onDone }) => {
   const kinds = useMemo(() => startKinds(), []);
   const companies = (world?.character?.businesses || []).filter((business) => business?.account && !["closed", "sold"].includes(business.status));
   const ais = aisOf(world?.character);
-  const [values, setValues] = useState(() => ({ kind: startsOn(world, String(game?.country || ""), String(game?.gameDate || "")), name: "", ownership: "personal", company: "", newCompany: "", startingCash: "", operator: "you", ai: "", strategy: "conserve", tech: "" }));
+  const [values, setValues] = useState(() => ({ kind: startsOn(world, String(game?.country || ""), String(game?.gameDate || "")), name: "", ownership: "personal", company: "", newCompany: "", startingCash: "", operator: "you", ai: "", strategy: "conserve", tech: "", by: "" }));
+  // While he is one of his identities, that man starts it: his money, and his business; "him": himself all the same.
+  const worn = useMemo(() => wornIdentity(world?.character), [world?.character]), by = values.by || (worn ? worn.name : "him"), asHim = Boolean(worn) && by === worn.name, own = fortuneOf(world, String(game?.country || ""));
   const set = (key) => (event) => { const value = event.target.value; setValues((now) => ({ ...now, [key]: value })); };
   const robotics = values.kind === "robotics";
   const tech = manufacturingTech(world || {});
   // What one like this takes to get going, and what it makes once it has (companyDesk.js whatItTakes).
   const { kind, operator, ai, ownership, company, startingCash } = values;
-  const takes = useMemo(() => (world ? whatItTakes(world, String(game?.country || ""), String(game?.gameDate || ""), { kind, operator, ai, ownership, company, startingCash }) : null), [world, game?.country, game?.gameDate, kind, operator, ai, ownership, company, startingCash]);
+  const takes = useMemo(() => (world ? whatItTakes(world, String(game?.country || ""), String(game?.gameDate || ""), { kind, operator, ai, ownership, company, startingCash, by }) : null), [world, game?.country, game?.gameDate, kind, operator, ai, ownership, company, startingCash, by]);
   if (locked) return null;
   const submit = async (event) => {
     event.preventDefault();
-    const done = await desk.write((current) => startBusiness(current, String(game?.country || ""), String(game?.gameDate || ""), { ...values, startingCash: Number(values.startingCash) || 0, id: `start-${globalThis.crypto?.randomUUID?.() || Date.now().toString(36)}` }), "Start a business");
+    const done = await desk.write((current) => startBusiness(current, String(game?.country || ""), String(game?.gameDate || ""), { ...values, by, startingCash: Number(values.startingCash) || 0, id: `start-${globalThis.crypto?.randomUUID?.() || Date.now().toString(36)}` }), "Start a business");
     if (done) onDone();
   };
   return (
@@ -84,7 +87,7 @@ export const StartForm = ({ world, game, locked, desk, fmt, onDone }) => {
       </div>
       {robotics ? (
         <div style={row}>
-          <label style={{ ...soft, ...row }}>Starting capital, from your account
+          <label style={{ ...soft, ...row }}>{worn ? "Starting capital, from your own account" : "Starting capital, from your account"}
             <input aria-label="Starting capital" type="number" min="1" step="1" required value={values.startingCash} onChange={set("startingCash")} style={{ ...field, width: 140 }} />
           </label>
           {tech ? <span style={soft}>{`Manufacturing requires ${tech}.`}</span> : (world?.science?.tree || []).length ? (
@@ -94,9 +97,15 @@ export const StartForm = ({ world, game, locked, desk, fmt, onDone }) => {
           ) : null}
         </div>
       ) : (<>
+        {worn && <div style={row}>
+          <label style={{ ...soft, ...row }}>Who starts it
+            <select aria-label="Who starts it" value={by} onChange={set("by")} style={field}><option value={worn.name}>{`${worn.name}, who you are now`}</option><option value="him">You, as yourself</option></select>
+          </label>
+          <span style={soft}>{asHim ? `He pays, and it's his. He has ${fmt(worn.fortune || 0)}.` : "You pay, and it's yours."}</span>
+        </div>}
         <div style={row}>
           <label style={{ ...soft, ...row }}>Owned by
-            <select aria-label="Owned by" value={values.ownership} onChange={set("ownership")} style={field}><option value="personal">You, in your own name</option><option value="company">A company account</option></select>
+            <select aria-label="Owned by" value={values.ownership} onChange={set("ownership")} style={field}><option value="personal">{asHim ? `${worn.name}, in his own name` : "You, in your own name"}</option><option value="company">A company account</option></select>
           </label>
           {values.ownership === "company" ? (<>
             <select aria-label="Which company" value={values.company} onChange={set("company")} style={field}>
@@ -124,10 +133,11 @@ export const StartForm = ({ world, game, locked, desk, fmt, onDone }) => {
             <select aria-label="Which AI" required value={values.ai} onChange={set("ai")} style={field}><option value="">Pick one</option>{ais.map((ai) => <option key={ai.id} value={ai.id}>{ai.name}</option>)}</select>
           ) : null}
         </div>
-        <div style={soft}>{values.ownership === "company" ? "Only the starting cash you enter moves from your account. The company pays its own costs from then on." : "In your own name it pays into and out of your account. Nothing moves now."}</div>
+        <div style={soft}>{values.ownership === "company" ? asHim ? "Only the starting cash you enter moves from his account. The company pays its own costs from then on." : "Only the starting cash you enter moves from your account. The company pays its own costs from then on." : asHim ? "In his own name it pays into and out of his account. Nothing moves now." : "In your own name it pays into and out of your account. Nothing moves now."}</div>
         {takes && <div style={{ color: "#f4f1ea", fontSize: "0.96rem", lineHeight: 1.45 }}>
           <span>{takes.pays === null ? "Run like this it wouldn't pay its way within a year." : takes.out < 50 ? `Opened today, it pays its way from the start, and makes about ${fmt(roughly(takes.makes))} a month after a year.` : `Opened today, it costs about ${fmt(roughly(takes.out))} before it pays its way, in about ${howLong(takes.pays)}, and makes about ${fmt(roughly(takes.makes))} a month after a year.`}</span>
-          {takes.held !== null && takes.held < takes.out && <> <span style={{ color: "#fdba74" }}>{ownership === "company" ? `${fmt(takes.held)} in the company isn't enough to get it there.` : `The ${fmt(takes.held)} you have isn't enough to get it there.`}</span></>}
+          {takes.held !== null && takes.held < takes.out && <> <span style={{ color: "#fdba74" }}>{ownership === "company" ? `${fmt(takes.held)} in the company isn't enough to get it there.` : asHim ? `The ${fmt(takes.held)} he has isn't enough to get it there.` : `The ${fmt(takes.held)} you have isn't enough to get it there.`}</span></>}
+          {asHim && ownership !== "company" && takes.held !== null && takes.held < takes.out && !(own !== null && own < takes.out) && <> <button type="button" onClick={() => setValues((now) => ({ ...now, by: "him" }))} style={button}>Start it with your own money</button></>}
         </div>}
       </>)}
       {robotics && <div style={soft}>{`Once its pilot is passed its first production line costs ${fmt(LAUNCH_COST / 100)}, and what goes into each unit about ${fmt(4000)}.`}</div>}
