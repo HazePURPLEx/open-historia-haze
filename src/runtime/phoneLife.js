@@ -130,6 +130,14 @@ export const takeOutCash = (world, player, { amount = 0, date = "" } = {}) => {
   const next = fileCharacterReply(world, `[CHARACTER] cash withdraw | amount: ${sum}`, { player, date }).world;
   return { world: next, taken: cents(purseOf(next, player).cash - cash), problem: "" };
 };
+// And back: the cash he has on him paid into his bank, which only the Advisor could do (BUGS.md B-547). { world, paid, problem }
+export const payInCash = (world, player, { amount = 0, date = "" } = {}) => {
+  const sum = cents(amount), { bank, cash } = purseOf(world, player);
+  if (!(sum > 0)) return { world, paid: 0, problem: "Say how much." };
+  if (bank === null || !(Number(cash) >= sum)) return { world, paid: 0, problem: "You don't have that much in cash." };
+  const next = fileCharacterReply(world, `[CHARACTER] cash deposit | amount: ${sum}`, { player, date }).world;
+  return { world: next, paid: cents(cash - purseOf(next, player).cash), problem: "" };
+};
 // What the Gifts app offers, with what each costs; anything else he names himself at his own price.
 export const GIFTS = Object.freeze([
   { item: "Bunch of flowers", price: 45 }, { item: "Box of chocolates", price: 25 }, { item: "Book", price: 15 }, { item: "Bottle of champagne", price: 55 },

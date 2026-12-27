@@ -37,6 +37,7 @@ import { elects, seatsOf } from "./races.js";
 import { lineBody, taggedLine } from "./recordLine.js";
 import { voteNight } from "./regions/votesHere.js";
 import { PARTY_CALLED, SEATS } from "./seats.js";
+import { OTHERS, rowOf, seatsMoved, whole } from "./seatsVoted.js";
 import { HIS, NATIONAL, WORLD, classOf, womanOf, womenOf } from "./theWeb.js";
 import { COMMISSION, EU_KINDS, EUROPE, GROUPS, LEANS, PARLIAMENT, TABLE, aboutProblem, europeIsHis, hisInEurope, inEurope, isEurope, leanSaid, membersNow, needsAll, parliamentOn, tableHis, tableOn, titleFor, unionDone } from "./theUnion.js";
 import { countryNow } from "./votes.js";
@@ -51,7 +52,7 @@ export const RING_SAID = Object.freeze({ top: "Close to the top", runs: "Runs so
 export const SMALL = 10, BIG = 20, CIRCLE_HIS = 30, PROVINCE_HIS = 10;
 const HEARD = 3, COURT_FRIENDS = 6, NO_TABLE_OF = 100;
 export const WAYS = Object.freeze(["for", "against", "half"]), ASKS = Object.freeze(["for", "against", "away"]);
-const OTHERS = "others", KEPT_MOST = 40;
+const KEPT_MOST = 40;
 
 const list = (value) => (Array.isArray(value) ? value : []);
 const clean = (value, most = 160) => String(value ?? "").replace(/\s+/g, " ").trim().slice(0, most).trim();
@@ -95,20 +96,13 @@ const partiesOf = (world, country) => list(getPoliticalProfile(world, country)?.
 // "one", "two" or "circle"; the seven by their table, and any other by whether its record says it votes.
 export const kindOf = (world, country) => (isEurope(country) ? "union" : null) || tableOf(world, country)?.kind || (elects(world, country) ? "one" : "circle");
 export const housesOf = (world, country) => { const table = tableOf(world, country); return isEurope(country) ? [PARLIAMENT] : kindOf(world, country) === "circle" ? [] : table?.houses ? Object.keys(table.houses) : ["Parliament"]; };
-// Parts to whole seats that add up to `of`, the largest remainders first.
-const whole = (parts, of) => {
-  const all = Object.values(parts).reduce((sum, n) => sum + n, 0), exact = Object.entries(parts).map(([key, n]) => [key, all ? (n * of) / all : 0]), out = Object.fromEntries(exact.map(([key, n]) => [key, Math.floor(n)]));
-  let left = all ? of - Object.values(out).reduce((sum, n) => sum + n, 0) : 0;
-  for (const [key] of exact.sort((a, b) => (b[1] % 1) - (a[1] % 1) || a[0].localeCompare(b[0]))) if (left > 0) { out[key] += 1; left -= 1; }
-  return out;
-};
 const heldOf = (world, id) => list(world?.votes).find((vote) => vote?.result && (vote.id === id || vote.race?.later === id)) || null;
 const partyId = (world, country, name) => partiesOf(world, country).find((party) => fold(party.name) === fold(name) || fold(party.shortName) === fold(name) || party.id === name)?.id || "";
 // A term whose vote went otherwise than it did: each party's real seats, by how far its share moved.
 const asVoted = (row, held) => {
   const real = laterVote(row.vote)?.sides, shares = held?.result.shares;
   if (!real || !shares) return row.seats;
-  const moved = Object.fromEntries(Object.entries(row.seats).map(([id, n]) => { const one = real.find((side) => side.id === id), now = one && (shares[one.party] ?? shares[one.short]); return [id, one && Number.isFinite(now) && one.start ? n * (now / one.start) : n]; }));
+  const moved = seatsMoved(row, (id) => { const one = real.find((side) => side.id === id), now = one && (shares[one.party] ?? shares[one.short]); return one && Number.isFinite(now) && one.start ? now / one.start : 1; });
   return whole(moved, Object.values(row.seats).reduce((sum, n) => sum + n, 0));
 };
 // How a house stands on a day: { house, of, need, seats: { "<party id>": n } }.
@@ -121,10 +115,12 @@ const standsIn = (world, country, house, date, table) => {
   const past = (on) => !isGameDate(date) || compareGameDates(on, date) <= 0, term = table.houses[house].filter((row, at) => at === 0 || (past(row.from) && (!row.vote || heldOf(world, row.vote)))).at(-1);
   // (An election the game held after it, on no list of history's: its seats as they were counted on the night, or by its shares.)
   const own = kindOf(world, country) === "one" ? list(world?.votes).filter((vote) => vote?.race?.kind === "country" && vote.result && !vote.race.later && vote.race.country === country && compareGameDates(vote.result.date, term.from) > 0 && past(vote.result.date)).sort((a, b) => compareGameDates(a.result.date, b.result.date)).at(-1) : null;
-  let seats = asVoted(term, term.vote ? heldOf(world, term.vote) : null);
-  if (own) {
-    const counted = voteNight(world, own.id).at(-1), won = counted?.unit === "seats" ? counted.electors : own.result.shares, by = {};
-    for (const [name, n] of Object.entries(won || {})) { const id = partyId(world, country, name === own.race.who ? own.race.party || name : name) || OTHERS; by[id] = (by[id] || 0) + n; }
+  // (One of history's that was counted region by region is as it was counted too, which is by the real seats: seatsVoted.js.)
+  const held = term.vote ? heldOf(world, term.vote) : null, told = own || held, counted = told && (own || rowOf(term.vote)) ? voteNight(world, told.id).at(-1) : null, night = counted?.unit === "seats" ? counted.electors : null;
+  let seats = asVoted(term, held);
+  if (own || night) {
+    const won = night || own.result.shares, by = {};
+    for (const [name, n] of Object.entries(won || {})) { const id = partyId(world, country, name === told.race?.who ? told.race.party || name : name) || OTHERS; by[id] = (by[id] || 0) + n; }
     seats = whole(by, term.of);
   }
   const need = typeof table.need === "object" ? table.need[house] : Math.floor(term.of / 2) + 1;
