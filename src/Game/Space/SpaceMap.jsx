@@ -62,7 +62,7 @@ const partOf = (world, to) => {
 };
 // The words of openSpace, and of the cards that still ask as they did for the old screen.
 const wordsOf = (place, pick = "", more = {}) => (typeof place === "object" ? place : place === "fleets" ? { page: "fleets", pick } : place === "stars" ? (pick ? { star: pick, ...(more.world ? { place: more.world, level: 1 } : {}) } : { level: 3 }) : place ? { place, pick } : { star: "sun" });
-const askedFor = (wanted) => (wanted.rise ? { place: "orbit" } : wanted.tree ? { page: "research", pick: wanted.craft } : wanted.others ? { page: "countries", pick: "" } : wanted.place || wanted.craft ? wordsOf(wanted.place, wanted.craft) : "level" in wanted ? { level: wanted.level, star: wanted.star || "sun" } : null);
+const askedFor = (wanted) => (wanted.rise ? { place: "orbit" } : wanted.tree ? { page: "research", pick: wanted.craft } : wanted.others ? { page: "countries", pick: "" } : wanted.place || wanted.craft ? wordsOf(wanted.place, wanted.craft) : "level" in wanted ? { level: wanted.level, star: wanted.star || "sun", region: wanted.region || 0 } : null);
 
 export function SpaceMap({ game = "", onClose, drawer = 0, events = false, going = false }) {
   const live = useRuntimeState("world", (value) => value), date = useRuntimeState("game", dateOf) || "", player = useRuntimeState("game", playerOf) || "", round = useRuntimeState("game", roundOf) || 0, unread = useUnseenEventIds().size > 0;
