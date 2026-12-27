@@ -1615,7 +1615,9 @@ export const settleVentures = (record, from, to, { lines = [], plans = [], routi
     const how = { ...payerOf(next, owners), ...(next.cash ? { cash: true } : {}) };
     if (income > 0) payments.push({ ventureId: next.id, name: venture.name, amount: income, days: liveDays, ...how });
     if (cost > 0) costs.push({ ventureId: next.id, name: venture.name, amount: cost, days, ...(arrears > 0 ? { credit: cents(Math.max(arrears, costsToRun(next) * boost.costs * CREDIT_MONTHS * share)) } : {}), ...how });
-    next.earned = cents(income - cost);
+    // (What it owed from before is charged with this count's costs, but it was a loss of the count that made it: counted here too, a debt of
+    // £2,300 a week came to £27,000 in six weeks' summary.)
+    next.earned = cents(income - (cost - arrears));
     next.history = [...next.history, { date: to, from, days, operatingResult: cents(gross - wholeCost), audience: next.audience, earned: next.earned }].slice(-VENTURES_MOST.history);
     return next;
   });

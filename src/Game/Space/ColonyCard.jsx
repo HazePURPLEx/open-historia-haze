@@ -22,6 +22,8 @@ import { factionAt } from "../../runtime/space/age/theirs.js";
 import { daySaid, moneySaid } from "./spaceView.js";
 import "./colony.css";
 
+// (Whoever an Ark brought before there were homes. While there are fewer homes than people, nobody more comes and none are born: colony.js leftIn.)
+const HOMELESS = "The rest live packed together in what they landed in. Until there are homes for them nobody more comes by themselves, and no children are born.";
 const NONE = Object.freeze([]), TABS = [["build", "Build"], ["people", "People"], ["green", "Green"]];
 
 // `at.colony`: a colony of his, or a base. `at.pick`: a district to begin with, or "people" for the people there.
@@ -46,7 +48,9 @@ function Colony({ id, world, colony, player, when, said, wanted, opens, go, map,
     {tab === "green" ? <GreenCard {...{ place: colony.place, world, player, when, said, map, onTree }} go={(to) => { if (to.colony === id || to.colony === colony.id) { setTab("build"); setMine({ at: null, what: to.pick || "" }); } else go(to); }} /> : <>
       <article className="oh-colony-sums">
         <p>{now.stage.name}{land?.named && land.name !== colony.name ? ` in ${landSaid(land)}` : ""}, on {groundName(colony.place)}</p>
-        <div className="oh-space-line"><span>Living there</span><b>{peopleSaid(colony.people)}, room for {room}</b></div>
+        <div className="oh-space-line"><span>Living there</span><b>{peopleSaid(colony.people)}</b></div>
+        <div className="oh-space-line"><span>Homes for</span><b>{room}</b></div>
+        {!theirs && colony.people > now.room && <p className="oh-space-under">{HOMELESS}</p>}
         <div className="oh-space-line"><span>{theirs ? "Brings you, in trade" : "Makes"}</span><b>{moneySaid(now.made)} a month</b></div>
         {!theirs && <div className="oh-space-line"><span>From the Earth</span><b>{now.costs > 0 ? `${moneySaid(now.costs)} a month` : "Nothing"}</b></div>}
         {now.after && <div className="oh-space-line"><span>{`${/^o/i.test(now.after.name) ? "An" : "A"} ${now.after.name.toLowerCase()} at`}</span><b>{peopleSaid(now.after.people)}</b></div>}
@@ -97,7 +101,8 @@ function People({ world, colony, player, when, now, said, act, go }) {
   return <>
     <article>
       <small>Growing</small>
-      {left <= 0 ? <p>It is full. Build more homes and it grows again.</p> : <>
+      {/* (With more people than homes, what that means stands above.) */}
+      {left < 0 ? null : left === 0 ? <p>It is full. Build more homes and it grows again.</p> : <>
         <div className="oh-space-line"><span>Born each month</span><b>{grows.born < 1000 ? "One now and then" : now.born.toLocaleString("en-GB")}</b></div>
         <div className="oh-space-line"><span>Come to live there each month</span><b>{grows.come < 1000 ? "One now and then" : now.come.toLocaleString("en-GB")}</b></div>
       </>}

@@ -1,7 +1,13 @@
 /*! Open Historia — where the community lives © 2026 Nicholas Krol, AGPL-3.0-or-later (see LICENSE). */
-// The three doors out of the app, in one place: the main menu's Help tab, the
-// Community tab's corner button and the quick menu's Tools row all point here,
-// so an invite that changes changes once.
-export const DISCORD_URL = "https://discord.gg/QaqAK7fQAg";
-export const REDDIT_URL = "https://www.reddit.com/r/OpenHistoria";
-export const GITHUB_URL = "https://github.com/Open-Historia/open-historia";
+// The doors out of the app, in one place: the Community tab's corner button,
+// the quick menu's Tools row and its Support page all point here, so an invite
+// that changes changes once.
+//
+// They are our own, never the original game's (HazePURPLEx, 2026-12-27: "link
+// the community to ours rather then Open historia"). An empty one has no
+// address yet, and its button isn't shown.
+export const DISCORD_URL = "";
+export const REDDIT_URL = "";
+export const GITHUB_URL = "https://github.com/HazePURPLEx/open-historia-haze";
+// Where a player reports a bug: the repository takes no issues, so nowhere yet.
+export const REPORT_BUG_URL = "";

@@ -62,7 +62,7 @@ export const ShopApp = ({ world, date, fmt, fortune, cash = 0, purse = null, as 
   return (
     <>
       <AppBar title={behind ? "Black market" : "Shop"} back={behind ? "Shop" : ""} onHome={behind ? () => turn(false) : onHome}
-        actions={behind ? null : <button type="button" className="oh-tap" aria-label="The black market" title="The black market" onClick={() => turn(true)} style={{ background: "none", border: "none", color: INK_SOFT, cursor: "pointer", display: "inline-flex", padding: "0.3rem" }}><Lock /></button>} />
+        actions={behind ? null : <button type="button" className="oh-tap" onClick={() => turn(true)} style={{ alignItems: "center", background: "none", border: "none", color: INK_SOFT, cursor: "pointer", display: "inline-flex", fontFamily: "inherit", fontSize: "0.78rem", gap: "0.25rem", padding: "0.3rem 0" }}><Lock />Black market</button>} />
       {!behind && <Tabs at={shelf} onPick={(key) => { setShelf(key); setDone(""); setError(""); }} tabs={[["clothes", "Clothes"], ["gear", "Gear"], ["gifts", "Gifts"], ["gadgets", "Gadgets"], ["drink", "Drink and smokes"]]} />}
       <div role="status" style={{ color: INK_SOFT, fontSize: "0.75rem", lineHeight: 1.4, padding: "0.45rem 0.95rem" }}>
         {behind && <b style={{ color: INK }}>Cash only. </b>}
