@@ -1,4 +1,4 @@
-import test from "node:test"; import assert from "node:assert/strict"; import fs from "node:fs"; import { fileURLToPath } from "node:url"; import { openPack, withFaces } from "./data.js"; import { Figure, Tie } from "./figure.js"; import { besideNeck, collarDown, shorter, layDown, without } from "./nape.js"; import { fitHead, WHOLE_HEADS } from "./heads.js";
+import test from "node:test"; import assert from "node:assert/strict"; import fs from "node:fs"; import { fileURLToPath } from "node:url"; import { openPack, withFaces } from "./data.js"; import { Figure, Tie } from "./figure.js"; import { besideNeck, collarDown, shorter, layDown, strapsUp, without } from "./nape.js"; import { fitHead, WHOLE_HEADS } from "./heads.js";
 const dir = fileURLToPath(new URL("../../../../public/scene-maker/assets/people/", import.meta.url)); globalThis.fetch = async (f) => new Response(fs.readFileSync(dir + f));
 const body = async (who, much) => new Figure(shorter(withFaces(await openPack(`${who}.bin`), await openPack(`${who}.faces.bin`)), much));
 const root = (f) => f.joints[f.data.meta.bones.indexOf("neck01") * 6 + 1];
@@ -38,6 +38,14 @@ for (const [key, has] of [["her.shirt", true], ["him.polo", true], ["him.shirt",
   const d = await openPack(`${key}.bin`), tri = Uint32Array.from(d.I, (v) => d.V[v]), was = d.pos.slice(); collarDown(d, tri); const moved = []; for (let i = 0; i < was.length / 3; i++) { const m = Math.hypot(...[0, 1, 2].map((c) => d.pos[i * 3 + c] - was[i * 3 + c])); if (m > 1e-5) moved.push(i); assert.ok(m < .016, `${m}`); }
   if (!has) { assert.equal(moved.length, 0); return; } assert.ok(moved.length > 20 && moved.length < was.length / 3 * .2, `${moved.length}`); for (const i of moved) assert.ok(d.free[i >> 3] & (1 << (i & 7)) && d.lip.includes(i));
   const now = d.pos.slice(); collarDown(d, tri); assert.deepEqual(d.pos, now); const hair = without(d.pos, d.lip); assert.ok(d.lip.every((i) => hair[i * 3 + 1] === -9) && d.pos.every((v, i) => v === now[i]));
+});
+test("the straps of her camisole lie on her shoulders all the way over, on any build", async () => {
+  const f = await body("her"), d = await openPack("her.camisole.bin"), tri = Uint32Array.from(d.I, (i) => d.V[i]), out = Float32Array.from(d.tn, (v) => v / 127), tie = new Tie(f, d.pos, out, d.meta.tie), to = new Float32Array(d.pos.length), y = f.data.joints[f.data.meta.bones.indexOf("neck01") * 6 + 1];
+  const off = (P, B, N, i) => { let near = 9, h = 0; for (const j of tie.ix.subarray(tie.start[i], tie.start[i + 1])) { const v = [0, 1, 2].map((c) => P[i * 3 + c] - B[j * 3 + c]), l = Math.hypot(...v); if (l < near) { near = l; h = v[0] * N[j * 3] + v[1] * N[j * 3 + 1] + v[2] * N[j * 3 + 2]; } } return h; };
+  for (const shape of [{}, { weight: .8 }, { weight: -.7 }]) {
+    f.set(shape); tie.move(f, d.pos, to); tie.ease(d.pos, to, out, tri); layDown(f, tie, d, to, tri); const was = to.slice(); strapsUp(f, tie, d, to); let low = 0, still = 0, all = 0;
+    for (let i = 0; i < to.length / 3; i++) { const o = i * 3, x = Math.abs(d.pos[o]); if (d.pos[o + 1] < y - .07) { assert.equal(to[o + 1], was[o + 1], "what is not on the shoulders stays"); continue; } if (x < .05 || x > .19 || off(d.pos, f.data.pos, f.restNor, i) <= .001) continue; all++; if (off(was, f.pos, f.nor, i) < .0005) low++; if (off(to, f.pos, f.nor, i) < .0005) still++; }
+    assert.ok(all > 20 && still <= all * .04, `${JSON.stringify(shape)}: ${still} of ${all} in the skin (${low} before)`); }
 });
 for (const who of ["her", "him"]) test(`${who}: a lifted arm takes no skin beside the neck with it, takes hold little by little, and the armpit is as it was`, async () => {
   const d = (await body(who)).data, sw = besideNeck(d, d), B = d.meta.bones, arm = B.map((b) => /^upperarm/.test(b)), out = d.joints[B.indexOf("upperarm01.L") * 6], low = d.joints[B.indexOf("neck01") * 6 + 1], took = new Float32Array(d.pos.length / 3); let less = 0;

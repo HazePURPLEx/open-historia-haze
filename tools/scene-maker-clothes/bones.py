@@ -10,8 +10,8 @@ def lap_of(V,F_):
     A=sp.coo_matrix((np.concatenate(W),(np.concatenate(I),np.concatenate(J))),shape=(n,n)).tocsr(); area=np.linalg.norm(np.cross(V[F_[:,1]]-V[F_[:,0]],V[F_[:,2]]-V[F_[:,0]]),axis=1)/2; m=np.zeros(n)
     for k in range(3): np.add.at(m,F_[:,k],area/3)
     return sp.diags(np.asarray(A.sum(1)).ravel())-A,np.maximum(m,1e-9)
-def follow(who,V,F_,slot,sleeve=None,split=None,skirt=False,collar=False,loose=.010,even=.022,heeled=False,legs=False):
-    """slot as in the file's meta; sleeve: True for points of a sleeve (None: it has none). collar: it stands up the neck and goes with it. split: how low down it is open in front, each side then going with its own leg. Gives (n, bones)"""
+def follow(who,V,F_,slot,sleeve=None,split=None,skirt=False,collar=False,loose=.010,even=.022,heeled=False,legs=False,hangs=False):
+    """slot as in the file's meta; sleeve: True for points of a sleeve (None: it has none). collar: it stands up the neck and goes with it. split: how low down it is open in front, each side then going with its own leg. hangs: a loose top, whose hem in front goes with the legs under it however far off them it hangs, or it could not lie on them when they sit. Gives (n, bones)"""
     if heeled:   # a shoe with a heel is one stiff thing on the foot; a boot's leg goes with the shin
         B=body(who); O=np.zeros((len(V),len(B.BONES))); a=B.heads[B.BONES.index('foot.L')][1]; k=np.clip((V[:,1]-a+.01)/.06,0,1); k=k*k*(3-2*k)
         for q,sg in(('L',1),('R',-1)): m=V[:,0]*sg>0; O[m,B.BONES.index('foot.'+q)]=1-k[m]; O[m,B.BONES.index('lowerleg02.'+q)]=k[m]
@@ -51,6 +51,10 @@ def follow(who,V,F_,slot,sleeve=None,split=None,skirt=False,collar=False,loose=.
         s=soft(V[:,0]/(.26+.5*np.maximum(0,hip-y)+1.1*np.maximum(0,hip-y-.22))+.5)   # (low down a long skirt goes over from the one leg to the other so slowly that it never folds when the knees come together)
         if split is not None: fr=soft((V[:,2]-J('upperleg01.L')[2]+.01)/.05)*soft((split+.02-y)/.12); s=s*(1-fr)+soft(V[:,0]/.05+.5)*fr
         for l,r_ in legs: w_=T[:,l]+T[:,r_]; T[:,l]=w_*s; T[:,r_]=w_*(1-s)
+    if hangs:   # (one bone a thigh: at the middle of the hem there would be six, and only four are kept)
+        for k in(0,1): T[:,legs[1][k]]+=T[:,legs[0][k]]; T[:,legs[0][k]]=0
+        gl=[x for l in legs for x in l]; T/=np.maximum(T.sum(1,keepdims=True),1e-9); low_=soft((J('upperleg01.L')[1]+.105-y)/.11)*(1 if sleeve is None else (~sleeve)); ahead=soft((V[:,2]-J('upperleg01.L')[2]+.03)/.08); want=.88*low_*ahead*(.6+.4*soft(np.abs(V[:,0])/.10)); has=T[:,gl].sum(1); add=np.maximum(0,want-has); T[:,trunk]*=(1-add/np.maximum(T[:,trunk].sum(1),1e-9)).clip(0)[:,None]
+        for k,sg in((0,1),(1,-1)): T[:,legs[1][k]]+=add*soft(V[:,0]*sg/.16+.5)
     T/=np.maximum(T.sum(1,keepdims=True),1e-9)
     # how surely each point goes with the skin under it: close on it, surely; hanging free, as the cloth round it goes
     sure=np.exp(-(np.maximum(0,best-.006)/loose)**2)+.03
@@ -59,6 +63,7 @@ def follow(who,V,F_,slot,sleeve=None,split=None,skirt=False,collar=False,loose=.
         for q,sg in(('L',1),('R',-1)): a0=J('upperarm01.'+q); low=np.maximum(low,(V[:,0]*sg>0)*np.clip((a0[1]-.01-y)/.05,0,1))
         sure=sure*(1-low*np.exp(-(ds/.055)**2)*.995)
     if not legs and (skirt or slot in('onepiece','over')): sure=np.where(y<hip+.03,np.maximum(sure,.5),sure)
+    if hangs: sure=np.maximum(sure,.6*low_*ahead)
     L,m=lap_of(V,F_); on=np.where(T.max(0)>1e-4)[0]; k=even**2
     A_=(sp.diags(m*sure/k)+L).tocsc(); X=np.maximum(sla.splu(A_).solve((m*sure/k)[:,None]*T[:,on]),0); O=np.zeros((n,nb)); O[:,on]=X/X.sum(1,keepdims=True); return O
 def four(W):

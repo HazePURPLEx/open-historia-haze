@@ -135,6 +135,7 @@ def hoodie(who):
         for q in(1,-1):
             z0=s.shy-.050*h; L=[on_surface(X,F_,np.array([q*(.030*h+.004*np.sin(v*6)),z0-v*.17*h]))[0]+[0,0,.004] for v in np.linspace(0,1,14)]; o.append(line(C,np.array(L),.0055,part=1,thick=.0045,n=26))
         return o
+    if not f: return upper(who,'hoodie',.025,(.013,.023,.014),.024,.10,1.93,lambda s,P:s.hemy,dict(rx=.080,rf=.105,rb=.068,front=.08,back=.03,vee=.01),lambda s,V:folds(s,V,.0025,.0040,.0020,.0,.0060,.0050,.0050,14,.14)+np.where(sleeve_t(s,V)>0,0,-.008*ease01(s.hemy+.070,s.hemy+.042,V[:,1])),rise=.20,skin=.0070,sew=sew,parts=parts,fabric='jersey',arm_sig=.012,blend=.032,detail=.5,target=8800,meta=dict(trim='#e9e5dc',falls=1),drop=.045,drape=let_fall(who,.045,.035,.8,stiff=.95,band=.050,cuff=.050,down=True,skin=.0070,seed=5,wide=170,from_=(.06,.28),flat=lambda s,X:ease01(.19*s.h,.155*s.h,np.abs(X[:,0]))*ease01(s.waisty-.125*s.h,s.waisty-.100*s.h,X[:,1])*ease01(s.waisty+.085*s.h,s.waisty+.055*s.h,X[:,1])*(X[:,2]>s.zmid(X[:,1]))),dense=lap_points(who))
     return upper(who,'hoodie',.022 if f else .025,(.011,.018,.010) if f else (.010,.020,.011),.024,.24,1.93,lambda s,P:s.hemy,dict(rx=.078,rf=.100,rb=.066,front=.075,back=.03,vee=.01) if f else dict(rx=.080,rf=.105,rb=.068,front=.08,back=.03,vee=.01),lambda s,V:folds(s,V,.0052,.0040,.0060,.0040,.0068,.0055,.0036,14,.14)+np.where(sleeve_t(s,V)>0,0,.005*gauss(V[:,1]-s.hemy-.075,.03)-.008*ease01(s.hemy+.070,s.hemy+.042,V[:,1])),rise=.34,skin=.0065,sew=sew,parts=parts,fabric='jersey',arm_sig=.012,blend=.032,detail=.5,target=8200,meta=dict(trim='#e9e5dc'))
 def polo(who):
     f=F(who); s=fit(who); h=s.h
@@ -187,15 +188,15 @@ def strapped(s,front=.064,mid=.036,back=.004,side=.018,xs=None):
 def no_straps(s):
     """the straps of what is worn beneath are left out where shoulders are bare (there is skin under them)"""
     b=bust(s); k=s.h; return lambda P:P[:,1]>b[1]+np.where(P[:,2]>s.zmid(P[:,1]),np.interp(np.abs(P[:,0]),[0,.02*k,b[0]-.004,b[0]+.075*k,.2*k],[.002,.012*k,.058*k,.010*k,.0]),.002)
-def straps(s,X,F_,wide=.0085,xb=.070,xf=None,part=0,top=None):
-    """from the front edge over the shoulder to the back"""
+def straps(s,X,F_,wide=.0085,xb=.070,xf=None,part=0,top=None,behind=0.):
+    """from the front edge over the shoulder to the back. behind: how far in behind the cloth its ends go"""
     b=bust(s); f=s.f['all']; o=[]; C=Cloth(X,F_); xf=xf or b[0]-.002; yc=s.shy-.075*s.h; zc=s.zmid(np.array([s.shy]))[0]; e=X[np.concatenate([l for l in loops(F_) if X[l,1].mean()>b[1]-.08])]; yf=e[(e[:,2]>zc)&(np.abs(e[:,0]-xf)<.012)][:,1].max(); yb=e[(e[:,2]<zc)&(np.abs(e[:,0]-xb)<.012)][:,1].max()
     for q in(1,-1):
         P=[]
         for u in np.linspace(0,1,40):
             th=np.radians(-28+236*u); x=(xf*(1-u)+xb*u-.012*np.sin(np.pi*u)*0+.016*np.sin(np.pi*min(u*1.1,1)))*q; d=np.array([0,np.sin(th),np.cos(th)]); c=np.array([x,yc,zc]); r=np.linspace(.0,.24,241); g=sample(f,c+d*r[:,None]); i=np.where(g<=0)[0]; P.append(c+d*(r[i[-1]] if len(i) else 0))
         P=np.array(P); k=((P[:,2]>zc)&(P[:,1]>yf-.006))|((P[:,2]<=zc)&(P[:,1]>yb-.006)); P=P[k]; P,_=even_path(smoothly(P,8),34);  G=grad(f,P); G/=np.linalg.norm(G,axis=1,keepdims=True); G=smoothly(G,3); G/=np.linalg.norm(G,axis=1,keepdims=True); P=P+G*(.0032-sample(f,P))[:,None]; P=smoothly(P,3); L=np.r_[0,np.cumsum(np.linalg.norm(np.diff(P,axis=0),axis=1))]
-        for l,at,yy in((L,0,yf),(L[-1]-L,-1,yb)): c_=e[np.argmin(np.linalg.norm((e-P[at])*[1,.3,1],axis=1)+np.where(np.sign(e[:,0])==q,0,1))]; P=P+(c_-[0,.006,0]-P[at])*(np.clip(1-l/.055,0,1)**1.5)[:,None]
+        for l,at,yy in((L,0,yf),(L[-1]-L,-1,yb)): c_=e[np.argmin(np.linalg.norm((e-P[at])*[1,.3,1],axis=1)+np.where(np.sign(e[:,0])==q,0,1))]; P=P+(c_-[0,.006,0]-G[at]*behind-P[at])*(np.clip(1-l/.055,0,1)**1.5)[:,None]
         t=strip(P,G,wide,.0022,part); n_=np.cross(t['V'][t['F'][:,1]]-t['V'][t['F'][:,0]],t['V'][t['F'][:,2]]-t['V'][t['F'][:,0]])
         if (n_*np.tile(G,(4,1))[t['F'][:,0]]).sum()<0: t['F']=t['F'][:,::-1]
         t['body']=True; t['stiff']=False; o.append(t)
@@ -203,7 +204,7 @@ def straps(s,X,F_,wide=.0085,xb=.070,xf=None,part=0,top=None):
 def camisole(who):
     s=fit(who); h=s.h
     def sew(s,w): w.seams(.0005,.0014); w.hem('hem',.010,light=-.04); d,a=w.where(lambda Q:Q[:,1]>s.waisty+.1); w.h+=(1-sm(.0065,.008,d))*.0010; w.sh-=ridge(d,.008,.0013)*.10; return w.done()
-    return upper(who,'camisole',.0060,.006,.014,.70,.5,lambda s,P:s.hemy+.015*h,dict(rx=.05,rf=.06,rb=.05,front=.01,back=.01),lambda s,V:folds(s,V,.0042,.0,.0036,.0050,seed=20)*ease01(.0,.05,strapped(s)(V)),rise=.70,sew=sew,fabric='satin',sleeves=None,extra_cuts=[strapped(s)],parts=lambda s,X,F_:straps(s,X,F_),meta=dict(rough=.58),detail=.3,target=6500,size=512,loose=False,bare=no_straps(s))
+    return upper(who,'camisole',.0075,.006,.016,.21,.5,lambda s,P:s.hemy+.015*h,dict(rx=.05,rf=.06,rb=.05,front=.01,back=.01),lambda s,V:folds(s,V,.0015,.0,.0010,.0,seed=20)*ease01(.0,.05,strapped(s)(V)),rise=.24,sew=sew,fabric='satin',sleeves=None,extra_cuts=[strapped(s)],parts=lambda s,X,F_:straps(s,X,F_,behind=.0085),meta=dict(rough=.58,falls=1),detail=.3,target=7500,size=512,bare=no_straps(s),drop=.045,drape=let_fall(who,.10,stiff=.15,noise=.003,seed=9,wide=45,skin=.0050),dense=lap_points(who))
 # ---------- legs ----------
 def tailored(who,key,ease,hip_ease,leg,cuff,waist,fabric,sew,ex,parts=None,**kw):
     return lower(who,key,ease,hip_ease,kw.pop('sig',.013),kw.pop('slope',.30),1.95,waist,ex,sew=sew,fabric=fabric,leg=leg,cuffy=cuff,parts=parts,**kw)
