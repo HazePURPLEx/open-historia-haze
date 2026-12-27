@@ -19,7 +19,7 @@ The people got bigger heads and longer arms, and some held poses no longer fitte
 - **Tool:** `node tools/scene-maker-moves/poses.mjs [couples] [part of a name]` prints what is off in each held pose. The same poses can be photographed with `shot.mjs` under the names in `HELD`.
 
 - **B-556, his head cut off in the kiss picture on the scene screen:** the three standing pictures there (first kiss, hug, slow dance) now find how high both heads are and stand far enough back. ![Before on the left, now on the right](heads-in.webp) (`src/runtime/smallScenes.js`)
-- **B-413:** measured again in the dance of four couples: hands 9 mm or less into each other. Can be closed.
+- **B-413:** ~~hands 9 mm or less into each other, can be closed~~ Wrong: that run looked at two moments only. Four times a second it is 23 to 36 mm at 13.5 s, a hand on the other one's back or clothes. See `round-3.md`.
 
 ## Tests
 - `node --test src/SceneMaker/js/move/*.test.js src/runtime/sceneMoves.test.js`: 53 of 53 pass, after joining with the test version.
