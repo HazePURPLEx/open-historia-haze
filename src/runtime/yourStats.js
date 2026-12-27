@@ -75,9 +75,9 @@ export const BUILDS = Object.freeze({
   votePush: { politicalInfluence: [2, 4, 8], paragon: 2 }, seatWon: { politicalInfluence: 10 }, lawPassed: { politicalInfluence: 6, paragon: 5 }, movementDoubled: { politicalInfluence: 4, paragon: 3 },
   borough: { underworld: 4, warlord: 3 }, dealer: { underworld: 2 }, gangWithHim: { underworld: 10 }, gangTaken: { underworld: 10 },
   powerTraining: { ringControl: 1.3 },
-  enemyBroken: { warlord: 5 }, nationTaken: { warlord: 15 }, somebodyNew: { warlord: 2 }, bastard: { warlord: 5 },
-  affair: { architect: 3, paragon: 3 }, powerReached: { architect: 6 }, doorHigher: { architect: 3 }, childPlaced: { architect: 6, paragon: 3 }, hidden: { paragon: 3 },
-  gift: { paragon: 6 }, childNamed: { paragon: 6 }, wedding: { paragon: 5 },
+  enemyBroken: { warlord: 5 }, nationTaken: { warlord: 15 }, fleetFeared: { warlord: 8 }, fleetWar: { warlord: 6 }, somebodyNew: { warlord: 2 }, bastard: { warlord: 5 },
+  neededBy: { architect: 6 }, affair: { architect: 3, paragon: 3 }, powerReached: { architect: 6 }, doorHigher: { architect: 3 }, childPlaced: { architect: 6, paragon: 3 }, hidden: { paragon: 3 },
+  gift: { paragon: 6 }, helpCarried: { paragon: 6 }, childNamed: { paragon: 6 }, wedding: { paragon: 5 },
 });
 export const SIZES = Object.freeze(["small", "medium", "large"]);
 // What no record shows, as the AI says it in a word; and a choice of his that fits one of his lives, once for each scene.
@@ -298,7 +298,7 @@ const SAID = {
   met: "Somebody met", dateKept: "A date or a plan kept with somebody", grownClose: "Somebody grown close", metPowerful: "Somebody powerful met", favourOwed: "A favour owed to you", dealKept: "A deal kept to its end", monthPaid: "A month with every bill paid",
   dealSigned: "A deal signed, by its size", businessUp: "A business up a stage, bought or opened abroad", businessSold: "A business sold, or on the stock market", companyMonth: "A month your companies run", leadingMonth: "A month leading people, by how many", manager: "A first hire, or a manager",
   doubled: "Twice as many people", partyLed: "A party led", warWon: "A war won", votePush: "Something you did in a vote, by its size", seatWon: "A seat won", lawPassed: "A law passed", movementDoubled: "A movement with twice the people", borough: "A borough", dealer: "A dealer",
-  gangWithHim: "A gang that stands with you", gangTaken: "A gang taken over", powerTraining: "A session training your powers", enemyBroken: "An enemy broken", nationTaken: "A country taken", bastard: "A child outside marriage", affair: "An affair nobody knows of", powerReached: "Another kind of power your affairs reach", doorHigher: "One of those a level higher",
+  gangWithHim: "A gang that stands with you", gangTaken: "A gang taken over", powerTraining: "A session training your powers", enemyBroken: "An enemy broken", nationTaken: "A country taken", fleetFeared: "A country that gives in with your fleet over it", fleetWar: "A war won with your fleet", neededBy: "A country that comes to need what you have in space", helpCarried: "Help your ships carry to a country", bastard: "A child outside marriage", affair: "An affair nobody knows of", powerReached: "Another kind of power your affairs reach", doorHigher: "One of those a level higher",
   childPlaced: "A child brought up as another man's", hidden: "Something new to hide", gift: "Something given to the world", childNamed: "A child with your name", wedding: "A wedding",
 };
 export const waysTo = (key) => Object.entries(BUILDS).filter(([what, builds]) => SAID[what] && builds[key]).map(([what, builds]) => ({ say: SAID[what], most: [].concat(builds[key]).at(-1), by: [].concat(builds[key]).length > 1 ? `+${builds[key][0]} to +${builds[key].at(-1)}` : `+${builds[key]}` })).sort((a, b) => b.most - a.most).map(({ say, by }) => ({ say, by }));

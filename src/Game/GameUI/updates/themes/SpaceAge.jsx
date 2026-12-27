@@ -2,12 +2,18 @@
 // One page for each big part of it, told apart by the banner's `scene`:
 //   tree   the space tree itself, as the Space screen has it (Space/treeSpots.js): press one of four and the way to it lights up from the first
 //          rocket on, a level at a time
+//   above   his ships over a country: press what they do there, and it is seen
 //   colonies  a colony from above, as its own page draws it: press a size and it is that big
+//   green  Mars from space, drawn as its own page draws it: press how far it has got and it turns to that
+//   lands   how far the countries have come, as the Space screen has it: press one and what he gives it takes it a step further
 //   fleets  his ships between the Earth and Mars, and how fast they are with each engine: press one and they go at its pace
 // With Reduce motion the way is there at once. Flat shapes only: nothing is a gradient, nothing purple.
 import React, { useEffect, useMemo, useState } from "react";
 
+import { programmeOf, PROGRAMME_STEPS } from "../../../../runtime/space/age/programmes.js";
 import { techNamed, TREE, wayTo } from "../../../../runtime/space/age/tree.js";
+import { usePlayed } from "../../../Space/usePlayed.js";
+import { WorldView } from "../../../Space/world/WorldView.jsx";
 import { GroundFlat } from "../../../Space/ground/GroundFlat.jsx";
 import { HALF, LEVELS, ROADS, SPOTS } from "../../../Space/treeSpots.js";
 import { FeatureCards, Plate, Reveal, noticeDate, useNarrow, useStill } from "../updateKit.jsx";
@@ -74,6 +80,36 @@ const FleetsPage = ({ still, narrow }) => {
   );
 };
 
+// (What each order over a country does: aloft.js, wars.js, takeover.js. The ships stand where the order puts them, and the lines are what they do from there.)
+const OVER = [
+  { name: "Fight", says: "They count for the side that is at war with it. A Cruiser is worth 500 soldiers, and 10,000 once you find Star Lances.", hull: "#d2473d", ships: [[560, 70], [625, 98], [690, 70]], lines: [[560, 84, 540, 205], [625, 112, 640, 212], [690, 84, 725, 220]], land: "#a9554a" },
+  { name: "Guard", says: "They fight for its own land, whoever comes for it. They wait there as long as you like, and go into nobody else's.", hull: "#4c8fd6", ships: [[505, 118], [625, 70], [745, 118]], lines: [], shield: true, land: "#5f9f8f" },
+  { name: "Carry help", says: "Freighters land with doctors, food and tools. Hospitals, schools and safety rise while they are there.", hull: "#d6a54b", ships: [[540, 190], [630, 100], [715, 196]], lines: [], drops: true, land: "#5a9a58" },
+  { name: "Sell power", says: "A station gathers sunlight and sends it down: £146m a month for you, and a country that runs on you.", hull: "", ships: [], lines: [], station: true, land: "#c9a552" },
+];
+const AbovePage = ({ still, narrow }) => {
+  const [name, setName] = useState("Fight"), one = OVER.find((row) => row.name === name), eased = still ? undefined : { transition: "transform 600ms ease, fill 500ms ease" };
+  return (
+    <div>
+      <svg aria-label={`Your ships over a country: ${name}`} role="img" style={{ background: AGE_PANEL, borderRadius: "12px", display: "block", width: "100%" }} viewBox={narrow ? "350 10 550 300" : "0 10 1000 300"}>
+        {[[70, 60], [160, 130], [300, 40], [410, 110], [860, 60], [950, 130], [800, 34]].map(([x, y]) => <circle cx={x} cy={y} fill={AGE_SOFT} key={x} r="2" />)}
+        <circle cx="560" cy="1180" fill="#2f6fae" r="980" />
+        <path d="M60 330 L90 292 L170 262 L250 254 L300 268 L330 300 L320 330 Z M850 330 L842 296 L880 262 L940 270 L1000 292 L1000 330 Z" fill="#4f7f57" />
+        <path d="M430 330 L440 262 L480 232 L560 214 L650 218 L740 230 L800 258 L790 330 Z" fill={one.land} stroke={AGE_INK} strokeWidth="2" style={eased} />
+        {one.shield && <path d="M400 268 A 236 190 0 0 1 850 268" fill="none" stroke="#9fc6ea" strokeDasharray="16 9" strokeWidth="4" />}
+        {one.lines.map(([x1, y1, x2, y2], n) => <line key={n} stroke="#f0ede4" strokeDasharray="14 12" strokeLinecap="round" strokeWidth="4" x1={x1} x2={x2} y1={y1} y2={y2}>{!still && <animate attributeName="stroke-dashoffset" dur="0.7s" from="26" repeatCount="indefinite" to="0" />}</line>)}
+        {one.station && <g><path d="M625 104 L560 226 L690 226 Z" fill="#f0cd8b" opacity=".45" /><rect fill="#27435f" height="30" stroke={AGE_INK} strokeWidth="1.6" width="120" x="485" y="64" /><rect fill="#27435f" height="30" stroke={AGE_INK} strokeWidth="1.6" width="120" x="645" y="64" />{[525, 565, 685, 725].map((x) => <line key={x} stroke={AGE_INK} strokeWidth="1.2" x1={x} x2={x} y1="64" y2="94" />)}<circle cx="625" cy="80" fill={AGE_GOLD} r="22" stroke={AGE_INK} strokeWidth="2" /></g>}
+        {one.drops && [[540, 224], [715, 232]].map(([x, y]) => <g key={x} transform={`translate(${x} ${y})`}>{[-24, 0, 24].map((dx) => <rect fill="#f0ede4" height="13" key={dx} stroke={AGE_NIGHT} strokeWidth="1.4" width="17" x={dx - 8} y="0" />)}</g>)}
+        {one.ships.map(([x, y], n) => <g key={n} style={{ ...eased, transform: `translate(${x}px, ${y}px) scale(1.5)` }}><Hull colour={one.hull} /></g>)}
+      </svg>
+      <div style={{ display: "grid", gap: narrow ? "0.8rem" : "1.6rem", gridTemplateColumns: narrow ? "minmax(0, 1fr)" : "auto minmax(0, 1fr)", alignItems: "center", marginTop: "1rem" }}>
+        <div aria-label="What your ships do there" role="group" style={{ display: "flex", flexWrap: "wrap", gap: "0.45rem" }}>{OVER.map((row) => <button aria-pressed={name === row.name} key={row.name} onClick={() => setName(row.name)} style={{ background: name === row.name ? AGE_GOLD : "transparent", border: `1px solid ${name === row.name ? AGE_GOLD : AGE_LINE}`, borderRadius: "999px", color: name === row.name ? AGE_NIGHT : AGE_PALE, cursor: "pointer", font: "700 0.9rem Figtree, system-ui, sans-serif", minHeight: "2.4rem", padding: "0.3rem 1rem" }} type="button">{row.name}</button>)}</div>
+        <p style={{ color: AGE_PALE, fontSize: "0.95rem", lineHeight: 1.45, margin: 0, minHeight: narrow ? "4.2em" : "2.9em" }}>{one.says}</p>
+      </div>
+    </div>
+  );
+};
+
 const CITY = "homes park homes homes farm homes lab water works homes homes park homes farm farm lab port shipyard works homes homes homes park homes farm farm mine water garrison power power mine mine air air shipyard port".split(" ").map((what, at) => ({ at, what }));
 const SIZES = [{ name: "Camp", plots: 3, says: "Six people." }, { name: "Outpost", plots: 7, says: "A hundred people." }, { name: "Town", plots: 19, says: "A thousand people, under glass." }, { name: "City", plots: 37, says: "Fifty thousand people, and towers in the middle." }];
 const MARS = { air: 0.01, warmth: 0.3, water: 0.05, life: 0 };
@@ -92,7 +128,49 @@ const ColoniesPage = ({ narrow }) => {
   );
 };
 
-const PAGES = { tree: TreePage, colonies: ColoniesPage, fleets: FleetsPage };
+const WAYS = [{ name: "Today", bars: MARS, says: "Red dust, and air too thin to breathe." }, { name: "Thin air", bars: { air: 0.24, warmth: 0.46, water: 0.18, life: 0.08 }, says: "Frost, and building there costs a quarter less." }, { name: "First rain", bars: { air: 0.5, warmth: 0.68, water: 0.45, life: 0.28 }, says: "The first sea. You name it." }, { name: "Green", bars: { air: 0.76, warmth: 0.86, water: 0.72, life: 0.64 }, says: "Twice the room for people." }, { name: "A second Earth", bars: { air: 0.98, warmth: 0.98, water: 0.95, life: 0.96 }, says: "Nobody needs a dome, and it costs nothing to keep." }];
+const NOBODY = [];
+const GreenPage = ({ narrow }) => {
+  const [name, setName] = useState("Green"), one = WAYS.find((each) => each.name === name), [ready, setReady] = useState(false), { shown } = usePlayed("notice", one.bars, MARS, ready);
+  return (
+    <div style={{ alignItems: "center", display: "grid", gap: narrow ? "1rem" : "1.8rem", gridTemplateColumns: narrow ? "minmax(0, 1fr)" : "minmax(0, 1.35fr) minmax(0, 1fr)" }}>
+      <div style={{ borderRadius: "12px", height: narrow ? "17rem" : "clamp(15rem, 44vh, 27rem)", overflow: "hidden", position: "relative" }}><WorldView bars={shown} inPage label="Mars from space" mirrors={name !== "Today"} onReady={() => setReady(true)} place="mars" towns={NOBODY} /></div>
+      <div style={{ display: "grid", gap: narrow ? "0.8rem" : "1.1rem" }}>
+        <div aria-label="How far it has got" role="group" style={{ display: "flex", flexWrap: "wrap", gap: "0.45rem" }}>
+          {WAYS.map((each) => <button aria-pressed={name === each.name} key={each.name} onClick={() => setName(each.name)} style={{ background: name === each.name ? AGE_GOLD : "transparent", border: `1px solid ${name === each.name ? AGE_GOLD : AGE_LINE}`, borderRadius: "999px", color: name === each.name ? AGE_NIGHT : AGE_PALE, cursor: "pointer", font: "700 0.9rem Figtree, system-ui, sans-serif", minHeight: "2.4rem", padding: "0.3rem 1rem" }} type="button">{each.name}</button>)}
+        </div>
+        <p style={{ color: AGE_PALE, fontSize: "0.95rem", lineHeight: 1.45, margin: 0 }}><b style={{ color: AGE_GOLD }}>{one.name}.</b> {one.says}</p>
+      </div>
+    </div>
+  );
+};
+
+const LANDS = ["United States", "China", "Japan", "France", "India", "United Kingdom", "Brazil", "Nigeria"], FIRST = Object.fromEntries(LANDS.map((name) => [name, programmeOf({}, name, "2016-01-06").step])), LAST = PROGRAMME_STEPS.length - 1;
+const LandsPage = ({ narrow }) => {
+  const [at, setAt] = useState(FIRST), [last, setLast] = useState(""), helped = last && at[last] > FIRST[last];
+  const give = (name) => { setLast(name); setAt((was) => ({ ...was, [name]: Math.min(LAST, was[name] + 1) })); };
+  return (
+    <div>
+      <div style={{ background: AGE_PANEL, borderRadius: "12px", display: "grid", gridTemplateColumns: narrow ? "minmax(0, 1fr)" : `repeat(${LAST}, minmax(0, 1fr))`, overflow: "hidden" }}>
+        {PROGRAMME_STEPS.slice(1).map((step, n) => (
+          <section aria-label={step} key={step} style={{ borderLeft: !narrow && n ? `1px solid ${AGE_LINE}` : 0, borderTop: narrow && n ? `1px solid ${AGE_LINE}` : 0, minHeight: narrow ? "4.6rem" : "17rem", padding: "0.8rem 0.75rem" }}>
+            <div style={{ color: AGE_SOFT, fontSize: "0.88rem", fontWeight: 600, lineHeight: 1.3, minHeight: narrow ? 0 : "2.6em" }}>{step}</div>
+            <div style={{ display: "flex", flexDirection: narrow ? "row" : "column", flexWrap: narrow ? "wrap" : "nowrap", gap: "0.45rem", marginTop: "0.55rem" }}>
+              {LANDS.filter((name) => at[name] === n + 1).map((name) => { const his = at[name] > FIRST[name]; return (
+                <Reveal delay={0} key={`${name}:${at[name]}`} name="ohUpdFade">
+                  <button data-no-translate="" onClick={() => give(name)} style={{ background: his ? AGE_GOLD : "transparent", border: `1px solid ${his ? AGE_GOLD : AGE_LINE}`, borderRadius: "8px", color: his ? AGE_NIGHT : AGE_INK, cursor: "pointer", font: "700 0.9rem Figtree, system-ui, sans-serif", minHeight: "2.5rem", padding: "0.3rem 0.7rem", textAlign: "left", width: narrow ? "auto" : "100%" }} type="button">{name}</button>
+                </Reveal>
+              ); })}
+            </div>
+          </section>
+        ))}
+      </div>
+      <p style={{ color: AGE_PALE, fontSize: "0.95rem", lineHeight: 1.45, margin: "1rem 0 0", minHeight: "1.45em" }}>{helped ? <><b data-no-translate="" style={{ color: AGE_GOLD }}>{last}</b> {at[last] === LAST ? "has come as far as people on Mars, with your help." : "goes a step further within the year, with your help."}</> : "Where they stand as 2016 begins. Press one to help it."}</p>
+    </div>
+  );
+};
+
+const PAGES = { tree: TreePage, fleets: FleetsPage, above: AbovePage, colonies: ColoniesPage, green: GreenPage, lands: LandsPage };
 export default function SpaceAge({ banner, update }) {
   const still = useStill(), narrow = useNarrow(820), Page = PAGES[banner.scene] || TreePage;
   return (

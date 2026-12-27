@@ -18,12 +18,13 @@ import { gripOf, LISTENS_AT } from "./grip.js";
 import { withThe } from "./hisOffice.js";
 import { peopleInPower } from "./inPower/known.js";
 import { leaderOf, samePerson } from "./leadersChanged.js";
+import { fleetsOver } from "./space/age/aloft.js";
 import { isPowerLine, readPowerLine, SIZES } from "./powerLines.js";
 import { beforeLaunch, normalizeVentures } from "./ventures.js";
 import { armyOf, conditionWord } from "./warForces.js";
 import { normalizeWarOrders } from "./warOrders.js";
 import { EVERYBODY, formationNamed, goesIn, ledBy, membersOf, normalizeFormations, regrouped, reshaped, waits, withFormation, withoutFormation } from "./formations.js";
-import { defenceOf, hiddenDays, hisArmies, isOwn, isThere, isTold, leadsOf, liveWars, normalizeFight, sideIn, wouldCome } from "./wars.js";
+import { armyName, defenceOf, hiddenDays, hisArmies, isOwn, isThere, isTold, leadsOf, liveWars, normalizeFight, ownWar, sideIn, wouldCome } from "./wars.js";
 import { HEALS_HOME, normalizeUnits, readyOf, worthGoing } from "./units.js";
 import { designOf, unitsGrammar, withUnitsGone, withUnitsMade } from "./unitsMade.js";
 import { workersOf } from "./workers.js";
@@ -114,14 +115,13 @@ const newId = (orders, date) => newIds(orders, date)[0];
 const wholeOf = (value, all) => (/^(all|every|everything|everyone|the lot)?$/i.test(clean(value)) ? all : Math.max(0, Math.round(Number(clean(value).replace(/[,\s]/g, "")) || 0)));
 
 // --- An army of his own -----------------------------------------------------------------------------------------------------------
-// What it is called: as he says, or as the last one was, or after him.
-export const armyName = (world, player = "", said = "") => clean(said).slice(0, 80) || hisArmies(world).at(-1) || `${clean(player) || clean(world?.person?.name) || "His"}'s army`;
-const slug = (value) => fold(value).replace(/[^\p{L}\p{N}]+/gu, "-").replace(/^-+|-+$/g, "");
+// (What it is called, and the war it is: wars.js.)
+export { armyName, ownWar } from "./wars.js";
 // How one would stand against a country, before he sends it: { country, yours, theirs, enough, friends, all, enoughForAll, nuclear }, in
-// soldiers. `all`: with everybody who would come to its help; `later`: how many days
+// soldiers, a fleet of his that is over it to fight it among them. `all`: with everybody who would come to its help; `later`: how many days
 // longer they take, where nobody finds his at first.
 export const marchOdds = (world, country, forces = []) => {
-  const yours = Math.round(forces.reduce((sum, one) => sum + one.count * one.each * (one.condition / 100) * goesIn({ called: true, force: one }), 0)), theirs = Math.round(defenceOf(world, country) * 1000), friends = wouldCome(world, country), all = Math.round(defenceOf(world, country, friends) * 1000);
+  const yours = Math.round(forces.reduce((sum, one) => sum + one.count * one.each * (one.condition / 100) * goesIn({ called: true, force: one }), 0) + fleetsOver(world, country, world?.hisSpace?.on || "").filter((one) => one.do === "fight").reduce((sum, one) => sum + one.soldiers, 0)), theirs = Math.round(defenceOf(world, country) * 1000), friends = wouldCome(world, country), all = Math.round(defenceOf(world, country, friends) * 1000);
   return { country, yours, theirs, enough: yours > theirs, friends, all, enoughForAll: yours > all, later: hiddenDays(forces.map((one) => ({ thousands: one.count * one.each, force: one }))), nuclear: armyOf(world, country).nuclear };
 };
 export const toSend = (force, count) => ({ thousands: (count * force.each) / 1000, condition: force.condition, force: { kind: force.kind, id: force.id, name: force.name, count, ...(force.good ? { good: force.good, can: force.can } : {}), ...(force.form ? { form: force.form } : {}) }, what: force.count === 1 ? force.name : `${count.toLocaleString("en-GB")} ${force.kind === "guards" ? `guards of ${force.name}` : force.name}` });
@@ -143,11 +143,6 @@ export const marchesOf = (world) => { const by = new Map(); for (const one of no
 export const withoutMarch = (world, war) => ({ ...world, warOrders: normalizeWarOrders(world?.warOrders).filter((one) => !(one.do === "march" && one.war === war)) });
 // The countries an order can send one into: every one on the map that isn't his army's.
 export const canMarchOn = (world) => { const his = new Set(hisArmies(world)); return [...new Set(Object.values(world?.regionOwnershipOverrides || {}))].filter((country) => country && !his.has(country)).sort((a, b) => (a < b ? -1 : 1)); };
-// The war it is, or would be: { id, title, as, live }.
-export const ownWar = (world, country, { date = "", player = "", as = "" } = {}) => {
-  const live = liveWars(world).find((war) => war.own && same(leadsOf(war)[1], country)), waiting = normalizeWarOrders(world?.warOrders).find((one) => one.do === "march" && same(one.country, country)), name = live ? leadsOf(live)[0] : waiting?.as || armyName(world, player, as);
-  return { id: live?.id || waiting?.war || `own-${slug(country)}-${date}`, title: live?.title || `${name} in ${withThe(country)}`, as: name, live: Boolean(live) };
-};
 // { do: help | send | home | attack | hold | leave | join | talk | march | make | lose, war, country, name, count, what, size, place, beside, as }
 // → { world, note } or { world, problem }.
 export const withWarOrder = (world, row, { date = "", player = "", beats = [] } = {}) => {
