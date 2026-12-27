@@ -1268,13 +1268,8 @@
  "A technology your Advisor makes real at once is now told to the very next time skip, which shows it appearing on the timeline.",
  "A technology's effect now only changes figures your country's sheet already has. Before, an effect on a figure the sheet lacked, such as stability or energy autonomy, set it almost from zero, which hurt more than it helped.",
  "A technology's effects can now change how the game plays: your forces' weapons and training, your yearly economic and population growth, how far you power and feed yourself, and your stability.",
-<<<<<<< HEAD
-=======
  "A telescope shows how big it is. Nobody has seen it close up.",
- "A telescope shows how big it is. What it is like is known once a ship of yours has been here.",
  "A telescope shows how big they are. Nobody has seen one close up.",
- "A telescope shows how big they are. What they are like is known once a ship of yours has been here.",
->>>>>>> ed0a3ae90
  "A text now arrives even when the AI leaves out a detail that has nothing to say, like a plan when there is none.",
  "A text on his phone in a game where you play one person: how the person he texts answers, and who in his life texts him first, now and then, while you play.",
  "A text. They answer as themselves, as who they are to him.",
@@ -12089,6 +12084,7 @@
  "Known for",
  "Known for something",
  "Known for:",
+ "Known from the Earth",
  "Known in many countries",
  "Known locally",
  "Known projects abroad",
@@ -15284,12 +15280,8 @@
  "Nobody from your country has posted yet.",
  "Nobody has anything against you there.",
  "Nobody has been here.",
-<<<<<<< HEAD
- "Nobody has been to any of them. Press one to see its worlds.",
-=======
  "Nobody has been to any of them.",
- "Nobody has been to any of them. The first ship to get to one finds what its worlds are like.",
->>>>>>> ed0a3ae90
+ "Nobody has been to any of them. Press one to see its worlds.",
  "Nobody has crossed you. An enemy goes on the Blood Roll below.",
  "Nobody has it now",
  "Nobody has made an offer yet.",
@@ -15504,6 +15496,7 @@
  "Not studying. A school, college, university, course or apprenticeship shows here when you start one.",
  "Not to be crossed",
  "Not tonight",
+ "Not visited yet",
  "Not while a round is being resolved.",
  "Not while a round is being resolved: ask the Game Master once it has landed.",
  "Not with you yet",
