@@ -10,7 +10,7 @@
 //
 // By itself, because the count of what waits (waiting.js) is asked for by files these days are made of. Pure.
 import { diffGameDays, isGameDate } from "../../gameDates.js";
-import { ASK_DIALS } from "./dials.js";
+import { countsNow } from "./countsNow.js";
 import { governedIn } from "./governed.js";
 import { ageOf, withAge } from "./record.js";
 
@@ -32,9 +32,6 @@ export const withChoices = (world, change) => withAge(world, (age) => {
 });
 // What one says, in a line: "The first sea on Mars wants a name".
 export const choiceSaid = (one) => ({ sea: `The first sea on ${one.name} wants a name`, runner: `${one.name} has grown up, and asks who will govern it`, wish: one.says || "A governor of yours asks you for something", dig: `Two finds were made at ${one.name}, and you choose which is dug first`, rich: `People of ${one.other?.name} found something precious at ${one.name}, and both want it`, faction: one.says })[one.kind];
-// Whether something he has left open still counts of the two a month (dials.js). Two things nobody answered in the first year kept every other question, find
-// and wish from him for a hundred.
-export const countsNow = (on, date) => { const gone = date ? diffGameDays(on, date) : 0; return !(gone >= ASK_DIALS.counts); };
 // For the count of two a month (waiting.js): what is open and not left for long, and what he was asked in the last thirty days.
 export const choicesWaiting = (world, { date = "" } = {}) => {
   if (!world?.hisSpace?.age?.choices) return [];

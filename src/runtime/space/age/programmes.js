@@ -22,7 +22,7 @@ import { normalizeBacks } from "./backing.js";
 import { ageOf, told, withAge } from "./record.js";
 import { SALES } from "./salesKinds.js";
 import { techNamed } from "./techs.js";
-import { countsNow } from "./waits.js";
+import { countsNow } from "./countsNow.js";
 
 const list = (value) => (Array.isArray(value) ? value : []);
 const fold = (value) => String(value ?? "").replace(/\s+/g, " ").trim().toLowerCase();
