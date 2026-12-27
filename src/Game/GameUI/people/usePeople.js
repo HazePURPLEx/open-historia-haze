@@ -69,7 +69,7 @@ export const usePeople = ({ game, circle }) => {
       if (nameTaken(circle, draft)) { setError(`${draft.name} already has a card.`); return ""; }
       // Born: a date or a year as typed, or their age now, kept as the year it gives (runtime/ages.js).
       const born = normalizeBorn(draft.born) && !/^\d{1,3}$/.test(String(draft.born).trim()) ? normalizeBorn(draft.born) : bornFromAge(draft.born, date);
-      const was = draft.id ? circle.people.find((person) => person.id === draft.id) : null, grown = was?.grown || draft.grown || "", years = atLeast({ born, grown }, date);
+      const was = draft.id ? circle.people.find((person) => person.id === draft.id) : null, grown = was?.grown || draft.grown || "", years = atLeast({ ...draft, ...(does !== doesWas ? { title: "", role: does } : {}), born, grown }, date);
       const stage = years < 18 && ROMANTIC_STAGES.includes(draft.stage) ? "met" : draft.stage || "";
       const card = {
         ...withWantTyped(draft, draft, was), born, loyalty: "",

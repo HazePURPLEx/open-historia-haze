@@ -403,11 +403,11 @@ const PeopleOf = ({ collection, records, household, onOpen, empty }) => {
     </>
   );
 };
-// A black card given by hand, to anyone on his cards or contacts who holds none.
-export const GiveCard = ({ household, circle, busy, write }) => {
+// A black card given by hand, to anyone on his cards or contacts who holds none. (`under`: nobody under 18 is offered it: sceneGate.js.)
+export const GiveCard = ({ household, circle, under = () => false, busy, write }) => {
   const [name, setName] = useState("");
   const held = new Set(blackCardHolders(household).map((holder) => fold(holder.name)));
-  const names = [...new Set([...circle.people.filter((person) => person.status !== "dead").map((person) => person.name), ...household.contacts.map((contact) => contact.name)])].filter((other) => !held.has(fold(other))).sort((a, b) => a.localeCompare(b));
+  const names = [...new Set([...circle.people.filter((person) => person.status !== "dead").map((person) => person.name), ...household.contacts.map((contact) => contact.name)])].filter((other) => !held.has(fold(other)) && !under(other)).sort((a, b) => a.localeCompare(b));
   if (!names.length) return null;
   const give = async () => {
     const contact = household.contacts.find((entry) => fold(entry.name) === fold(name));
