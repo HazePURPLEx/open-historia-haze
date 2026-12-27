@@ -6,7 +6,7 @@
 //   rings    for each seed, the arcs round it in order, n for arc n and -1 - n for arc n backwards; its land is on the left as one goes round, looked
 //            at from above, so that a ring round a pole can't be taken for the rest of the world
 //   beside   for each seed, the seeds it has a border with
-// Pure, and it asks for heights alone: any world with heights can be cut by it.
+// Pure, and it asks for heights alone: any world with heights can be cut by it. `carving` is the same a little at a time, for the map to do between two pictures.
 const RAD = Math.PI / 180, onBall = (lng, lat) => [Math.cos(lat * RAD) * Math.cos(lng * RAD), Math.cos(lat * RAD) * Math.sin(lng * RAD), Math.sin(lat * RAD)];
 const unit = ([x, y, z]) => { const d = Math.hypot(x, y, z); return [x / d, y / d, z / d]; }, toLng = ([x, y]) => (Math.atan2(y, x) / RAD), toLat = ([, , z]) => Math.asin(Math.max(-1, Math.min(1, z))) / RAD;
 const softened = (from, w, h, r) => {
@@ -29,10 +29,12 @@ const heap = () => {
   };
 };
 // `climb`: how many metres up or down are as far as a degree along. `soft`: how many cells the heights are smoothed over. `near`: how close, in degrees, a border keeps to what was found.
-export const carveLands = ({ w, h, metres, seeds, climb = 260, soft = 3, near = 0.22 }) => {
-  const high = softened(metres, w, h, soft), whose = new Int16Array(w * h).fill(-1), queue = heap(), best = new Float64Array(w * h).fill(Infinity), row = Array.from({ length: h }, (_, y) => Math.cos((0.5 - (y + 0.5) / h) * Math.PI) * (360 / w)), tall = 180 / h;
+export const carveLands = (of) => { const work = carving(of); for (;;) { const next = work.next(); if (next.done) return next.value; } };
+export function* carving({ w, h, metres, seeds, climb = 260, soft = 3, near = 0.22 }) {
+  const high = softened(metres, w, h, soft); yield; const whose = new Int16Array(w * h).fill(-1), queue = heap(), best = new Float64Array(w * h).fill(Infinity), row = Array.from({ length: h }, (_, y) => Math.cos((0.5 - (y + 0.5) / h) * Math.PI) * (360 / w)), tall = 180 / h;
   seeds.forEach(({ lng, lat, lead = 0 }, n) => { const at = Math.min(h - 1, Math.max(0, Math.floor((0.5 - lat / 180) * h))) * w + (((Math.floor((lng / 360 + 0.5) * w) % w) + w) % w); best[at] = 60 - lead; whose[at] = n; queue.put(best[at], at); });
-  for (let next = queue.take(); next; next = queue.take()) {
+  let walked = 0; for (let next = queue.take(); next; next = queue.take()) {
+    if ((walked += 1) % 6000 === 0) yield;
     const [d, at] = next; if (d > best[at]) continue; const y = Math.floor(at / w), x = at % w;
     for (const [i, j] of [[1, 0], [-1, 0], [0, 1], [0, -1], [1, 1], [1, -1], [-1, 1], [-1, -1]]) {
       const v = y + j; if (v < 0 || v >= h) continue; const to = v * w + ((x + i + w) % w), along = Math.hypot(i ? (row[y] + row[v]) / 2 : 0, j ? tall : 0), cost = d + along + Math.abs(high[to] - high[at]) / climb; if (cost < best[to]) { best[to] = cost; whose[to] = whose[at]; queue.put(cost, to); }
@@ -47,6 +49,7 @@ export const carveLands = ({ w, h, metres, seeds, climb = 260, soft = 3, near = 
     for (let pass = 0; pass < 400; pass += 1) { let left = false; for (let at = 0; at < w * h; at += 1) { if (main.get(whose[at]) === piece[at]) continue; left = any = true; const y = Math.floor(at / w), x = at % w; for (const to of [y * w + ((x + 1) % w), y * w + ((x + w - 1) % w), y ? at - w : -1, y < h - 1 ? at + w : -1]) if (to >= 0 && main.get(whose[to]) === piece[to]) { whose[at] = whose[to]; piece[at] = piece[to]; break; } } if (!left) break; }
     if (!any) break;
   }
+  yield;
   // --- The borders, as walks along the corners of the cells. A step from corner to corner has a land on its left and another on its right.
   const cellAt = (x, y) => (y < 0 ? whose[0] : y >= h ? whose[(h - 1) * w] : whose[y * w + ((x + w) % w)]), corner = (x, y) => y * w + ((x + w) % w), steps = new Map();
   const add = (a, b, left, right) => { if (!steps.has(a)) steps.set(a, []); steps.get(a).push({ to: b, left, right, used: false }); };
@@ -59,6 +62,7 @@ export const carveLands = ({ w, h, metres, seeds, climb = 260, soft = 3, near = 
   const walk = (from, first) => { const points = [from], { left, right } = first; let step = first, at = from; for (;;) { step.used = true; const back = steps.get(step.to).find((one) => one.to === at && one.left === right && one.right === left && !one.used); if (back) back.used = true; at = step.to; points.push(at); if (meets(at) || at === from) break; step = steps.get(at).find((one) => !one.used && one.left === left && one.right === right); if (!step) break; } found.push({ points, left, right }); };
   for (const [at, all] of steps) if (meets(at)) for (const one of all) if (!one.used) walk(at, one);
   for (const [at, all] of steps) for (const one of all) if (!one.used) walk(at, one);
+  yield;
   for (const { points } of found) {
     // The stairs of the cells made smooth, its two ends where they are, and then no more points than its shape needs.
     const round = points[0] === points.at(-1); let line = points.map(spot);
@@ -74,4 +78,4 @@ export const carveLands = ({ w, h, metres, seeds, climb = 260, soft = 3, near = 
     return loops;
   });
   return { arcs, rings, beside: seeds.map((_, own) => [...new Set(found.flatMap(({ left, right }) => (left === own ? [right] : right === own ? [left] : [])))].sort((a, b) => a - b)), whose };
-};
+}

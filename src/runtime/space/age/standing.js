@@ -35,11 +35,12 @@ const plotsRead = (raw) => { const all = list(raw); if (plotted.has(all)) return
 export const colonyRow = (raw) => {
   if (read.has(raw)) return read.get(raw);
   const plots = plotsRead(raw.plots), room = Math.max(0, Math.floor(Number(raw.people)) || 0);
-  const made = { ...raw, name: clean(raw.name) || "The colony", site: clean(raw.site), run: clean(raw.run), calling: CALLINGS[raw.calling] ? raw.calling : "", own: raw.own !== false, people: room, bit: Math.max(0, Math.min(999, Math.floor(Number(raw.bit)) || 0)), hungry: Math.max(0, Math.floor(Number(raw.hungry)) || 0), plots, next: list(raw.next).filter((one) => isPlot(one?.at) && districtOf(one.what)), coming: list(raw.coming).filter((one) => isGameDate(one?.on) && one.people > 0) };
+  const made = { ...raw, name: clean(raw.name) || "The colony", site: clean(raw.site), calling: CALLINGS[raw.calling] ? raw.calling : "", people: room, bit: Math.max(0, Math.min(999, Math.floor(Number(raw.bit)) || 0)), hungry: Math.max(0, Math.floor(Number(raw.hungry)) || 0), plots, next: list(raw.next).filter((one) => isPlot(one?.at) && districtOf(one.what)), coming: list(raw.coming).filter((one) => isGameDate(one?.on) && one.people > 0) };
   read.set(raw, made); return made;
 };
 // His colonies that stand on a day (all of them, with no day), each part of a row there.
-const rows = new WeakMap(), rowsOf = (raw) => { if (!rows.has(raw)) rows.set(raw, raw.filter((one) => one && isGameDate(one.since)).map(colonyRow)); return rows.get(raw); };
+const dated = new WeakMap(), begins = (one) => { if (!one || typeof one !== "object") return false; if (!dated.has(one)) dated.set(one, isGameDate(one.since)); return dated.get(one); };
+const rows = new WeakMap(), rowsOf = (raw) => { if (!rows.has(raw)) rows.set(raw, raw.filter(begins).map(colonyRow)); return rows.get(raw); };
 export const coloniesOf = (world, date = "") => rowsOf(ageOf(world).colonies).filter((one) => !date || one.since <= date);
 export const colonyBy = (world, id) => rowsOf(ageOf(world).colonies).find((one) => one.id === id) || null;
 

@@ -101,7 +101,7 @@ const NEW_UPDATES = [
         lead: "Zoom from the ground of Mars to the whole galaxy, and stop anywhere on the way. It takes the place of the old Space screen and of the flat maps of the Moon and Mars.",
         sections: [
           { heading: "Get about", icon: "map", items: ["Press Space, or keep scrolling out from Political, and you rise off the Earth. Scroll back in to come home.", "Scroll in on a planet, a star or a region to go there, or press a level on the left."] },
-          { heading: "Look anywhere, today", icon: "eye", items: ["All of it is open from the first day, down to the ground of other worlds. Getting there is up to you.", "This update needs a new game."] },
+          { heading: "Look anywhere, today", icon: "eye", items: ["All of it is open from the first day, down to the ground of other worlds. Getting there is up to you.", "Running a country? You see the same map, with every country's bases on it.", "This update needs a new game."] },
           { heading: "One card beside it", icon: "book", items: ["The card on the right is about where you are: what you can do there, and the food, metal, fuel and power it makes and needs.", "What you need next tells you what is about to run out, or the next step.", "If the map runs slowly it draws a lighter picture by itself. You can choose that in the settings too, under Reduce motion."] },
         ],
         button: "Lift off",
@@ -122,12 +122,25 @@ const NEW_UPDATES = [
         theme: "spaceAge",
         scene: "tree",
         title: "Space research",
-        lead: "Space has a tree of its own: 65 technologies, from your first rocket to doors across the galaxy. No other country is anywhere near you.",
+        lead: "Space has a tree of its own: 85 technologies, from your first rocket to doors across the galaxy, and it never comes to an end.",
         sections: [
           { heading: "Pick where you're going", icon: "map", items: ["Open Space and press Research. Press the one you want, and everything it needs first is taken up by itself.", "The way to it lights up in gold, with the day you'll have it."] },
           { heading: "As fast as you are", icon: "star", items: ["Your mind, your powers, your AIs and your best laboratory all speed it up.", "One choice sets what you spend on all of it. If you can't pay for a day it waits: nothing is lost and nothing is owed."] },
+          { heading: "Better goods", icon: "gear", items: ["Some finds open the next stage of what your worlds live on: titanium after steel, fusion fuel after rocket fuel. Each says so on its card.", "Twenty more are under Places and people. Titan's seas and a dead star want somebody of yours there first."] },
         ],
         button: "Open the way",
+      },
+      {
+        theme: "spaceAge",
+        scene: "earth",
+        title: "New on Earth",
+        lead: "Thirty things to find without leaving the ground, in medicine, energy, machines, food and land, and materials.",
+        sections: [
+          { heading: "On the Science screen", icon: "gear", items: ["Open Science and press New on Earth. All five lines can work at once, beside everything you have in space.", "Each one moves something you already have, from how fast you heal to what your homes bring in."] },
+          { heading: "Stay the age you are", icon: "heart", items: ["Find No More Ageing and you can stop growing older, and give the same to people you know.", "It is only for people who are 21 or older by what is written on their card."] },
+          { heading: "Give it away", icon: "star", items: ["Give a country anything you've found. It lives better by it, and comes to need you."] },
+        ],
+        button: "Get to work",
       },
       {
         theme: "spaceAge",
@@ -137,7 +150,7 @@ const NEW_UPDATES = [
         sections: [
           { heading: "Nine orders", icon: "gear", items: ["Find the Orbital Dock, then open Space and press Fleets.", "Go somewhere, trade, carry settlers, make a world green, fight, guard, stand over a country, bring help, or come home."] },
           { heading: "Over the Earth", icon: "swords", items: ["Cruisers count in a war, and when you demand something of a country.", "Freighters land with doctors and food. Power from the Sun and metal from the asteroids make countries need you."] },
-          { heading: "Faster every time", icon: "star", items: ["Find a better engine and every ship has it at its next port. More trips are more money."] },
+          { heading: "Between the stars", icon: "star", items: ["Open a route on a star's card, and what it has to spare goes to another every month.", "Pirates may take a load, never a ship. A Cruiser at the far end keeps a road safe.", "Find a better engine and every ship has it at its next port."] },
         ],
         button: "Launch",
       },
@@ -148,7 +161,7 @@ const NEW_UPDATES = [
         lead: "Go to any world a ship of yours can reach, or live aboard your flagship, with whoever you like.",
         sections: [
           { heading: "Go yourself", icon: "heart", items: ["Open Space, go to a world and press Go there yourself. Choose who comes and how long you stay.", "Your plans, dates and calls go on up there, and nobody on Earth can arrest you."] },
-          { heading: "Something every month", icon: "book", items: ["Your colonies write home, post on Rostra, and now and then leave something for you to decide.", "The biggest thing in a skip comes first, with a picture. Press it and you are there."] },
+          { heading: "Something every month", icon: "book", items: ["Your colonies write home, post on Rostra, and now and then leave something for you to decide.", "About once a year there's a surprise: a storm, a failed harvest, or a find two colonies both want. You hear of a storm a month before.", "The biggest thing in a skip comes first, with a picture. Press it and you are there."] },
           { heading: "The other countries", icon: "flag", items: ["They go up too, on the days they really did, and you see their bases on the map. Give one a technology of yours and it comes to need you."] },
           { heading: "Or stop the Earth", icon: "sun", items: ["Once you're up there, press Stop the Earth on the Timeline or in Space. Then only space moves on: a month, a year or ten years at a press, as often as you like.", "Nothing goes against you on Earth meanwhile. Go home, and one page tells you all you missed: the votes, who leads now, and who was born.", "Not what you wanted? Back to the day you left takes back all of it."] },
         ],
@@ -174,7 +187,7 @@ const NEW_UPDATES = [
         sections: [
           { heading: "Go yourself", icon: "map", items: ["Its place is marked on your Moon. A probe or a crew finds nothing there: only you do.", "You need a ship of your own that reaches the Moon."] },
           { heading: "Bring its ring", icon: "eye", items: ["The Vault Ring opens it, and Valeria's trail leads to that. Without it the door stays shut, and waits for you.", "The day you stand there with the ring, it opens by itself."] },
-          { heading: "In a new game", icon: "star", items: ["Import Rise to Power 1.2 and start a new game to have it.", "Everywhere else, you work out faster than light in space research."] },
+          { heading: "In a new game", icon: "star", items: ["Start a new game of Rise to Power, under Scenarios, to have it.", "Everywhere else, you work out faster than light in space research."] },
         ],
         button: "To the Moon",
       },

@@ -6,7 +6,7 @@ import { PLACE_KEYS } from "../places.js";
 import { settleSpace } from "../program.js";
 import { coloniesOf, withColony } from "./colony.js";
 import { LINE_DIALS } from "./dials.js";
-import { barsAt, goodAt, LINE_STAGES, LINES, richOf, richSaid, sortOf } from "./lines.js";
+import { barsAt, goodAt, goodsOpenedBy, LINE_STAGES, LINES, richOf, richSaid, sortOf } from "./lines.js";
 import { NOVA } from "./novaWorld.js";
 import { KINDS, STARS, worldsRound } from "./stars.js";
 import { techNamed } from "./techs.js";
@@ -65,4 +65,13 @@ test("one more line and one more stage are one entry each, and an older save ope
   // Read, it is as it was; and what is kept of a line is a number under its key, so one more needs nothing mended.
   assert.equal(JSON.stringify(world), save); const { world: later } = settleSpace(world, HIM, DAY, addGameDays(DAY, 365)); assert.ok(coloniesOf(later)[0].people >= coloniesOf(world)[0].people); assert.deepEqual(more(later), joy);
   assert.doesNotMatch(JSON.stringify(later.hisSpace), /"(people|building|ships|energy|joy)":\{/);
+});
+
+test("a find says which goods it opens, and what a colony can grow into with them", () => {
+  assert.deepEqual(goodsOpenedBy("Orbital Works"), [{ line: "Building", good: "Titanium", instead: "Steel", times: 1.5, where: "", size: "city" }]);
+  assert.deepEqual(goodsOpenedBy("Fusion Engine").map(({ line, good }) => [line, good]), [["Ships", "Fusion fuel"], ["Energy", "Fusion power"]]);
+  assert.deepEqual(goodsOpenedBy("Star Harvest").map(({ good, times, where }) => [good, times, where]), [["Neutronium", 3.4, "galaxy"], ["Black hole power", 3.4, "galaxy"]]);
+  assert.equal(goodsOpenedBy("City Gardens")[0].size, "world"); assert.deepEqual(goodsOpenedBy("Rocketry"), []); assert.deepEqual(goodsOpenedBy(""), []);
+  // Every stage past the first is opened by something in the tree.
+  for (const line of LINES) for (const name of line.opens.slice(1)) assert.ok(techNamed(name), name);
 });

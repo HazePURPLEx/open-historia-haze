@@ -10,6 +10,7 @@
 // skip is shown what the world could know (secret items left out) and writes the same lines as characterUpdates. An
 // injury heals when a skip passes its date. Pure, and runs in bare node.
 
+import { ageNow, hasStopped } from "./ages.js";
 import { appearanceText, applyLookLine, normalizeAppearance } from "./appearance.js";
 import { keepLive } from "./keepLive.js";
 import { normalizeIdentityWomen } from "./identityWomen.js";
@@ -569,10 +570,11 @@ export const bornFrom = (said, today) => {
   return bornDate(addGameDays(addGameMonths(normalizeGameDate(today), -12 * age), -182));
 };
 // "Born 3 March 1989; 27 years old on 1 January 2016, turning 28 on 3 March 2016."
-export const bornText = (born, date) => {
+// `person`: the sheet it is on, where he may have stopped growing older.
+export const bornText = (born, date, person = null) => {
   const when = bornDate(born);
   if (!when) return "";
-  const age = ageOn(when, date);
+  const still = hasStopped(person, date), age = still ? ageNow(person, date) : ageOn(when, date);
   const next = nextBirthday(when, date);
   // His age first and the only age named: "turning 20 on 19 March 2017" was read as his age, and a nineteen-year-old
   // was written as "a twenty-year-old" (HazePURPLEx, 2026-12-15).
@@ -583,7 +585,7 @@ export const bornText = (born, date) => {
   const near = age !== null && Math.abs(day - age) <= 3 && day !== age;
   return age === null
     ? `Born ${formatGameDateReadable(when)}.`
-    : `He is ${age} (${ageWords(age)}) years old (born ${formatGameDateReadable(when)}), and stays ${ageWords(age)} until his next birthday, ${formatGameDateReadable(next?.date || when)}: never write him as any other age.${near ? ` The ${day} in those dates is the day of the month, never his age.` : ""}`;
+    : `He is ${age} (${ageWords(age)}) years old (born ${formatGameDateReadable(when)}), and stays ${ageWords(age)} ${still ? "for good" : `until his next birthday, ${formatGameDateReadable(next?.date || when)}`}: never write him as any other age.${near ? ` The ${day} in those dates is the day of the month, never his age.` : ""}`;
 };
 const ONES = ["zero", "one", "two", "three", "four", "five", "six", "seven", "eight", "nine", "ten", "eleven", "twelve", "thirteen", "fourteen", "fifteen", "sixteen", "seventeen", "eighteen", "nineteen"];
 const TENS = ["", "", "twenty", "thirty", "forty", "fifty", "sixty", "seventy", "eighty", "ninety"];
@@ -642,6 +644,8 @@ export const normalizeCharacter = (raw) => {
     // How he looks, field by field (appearance.js).
     ...(normalizeAppearance(source.appearance) ? { appearance: normalizeAppearance(source.appearance) } : {}),
     born: bornDate(source.born),
+    // The day he stopped growing older (ages.js ageNow), only where he has.
+    ...(bornDate(source.stopped) ? { stopped: bornDate(source.stopped) } : {}),
     // What he has built in his workshop (workshopRecords.js), in a game where he builds.
     ...buildsKept(source),
     // His suits, a Workshop build in each slot, and the one he wears (suits.js).
@@ -2430,7 +2434,7 @@ export const characterSheetText = (character, { secrets = false, fortune = null,
   // (Powers that say when they matter are told on their own, read last: powersInPlay.js.)
   const powers = powersToldLast(c) ? [] : c.powers.filter(shown);
   const lines = [];
-  if (c.born) lines.push(bornText(c.born, date));
+  if (c.born) lines.push(bornText(c.born, date, c));
   // His bank (his Fortune) and the cash on him, apart: crime and cash work pay the wallet, the rest the bank.
   if (fortune !== null) lines.push(`Fortune (his bank): ${money(fortune)}; cash on him: ${money(c.cash)}${yearlyCashIncome(c) ? ` (his cash businesses pay ${money(yearlyCashIncome(c))} a year into it)` : ""}; business income ${money(yearlyIncome({ ...c, businesses }))} a year;${yearlyPay(c) ? ` job pay ${money(yearlyPay(c))} a year;` : ""} living costs and upkeep ${money(yearlyUpkeep(c))} a year (paid by the game as time passes).`);
   // Tax, so the story knows it is paid (settleTaxes).
@@ -2591,7 +2595,7 @@ export const presenceCharacterBlock = (character, { player = "", date = "", to =
   const c = normalizeCharacter(character);
   const who = player || "The Player's Leader";
   const lines = [];
-  if (c.born && ageOn(c.born, date) !== null) lines.push(`Age: ${ageOn(c.born, date)}`);
+  if (c.born && ageOn(c.born, date) !== null) lines.push(`Age: ${ageNow(c, date)}`);
   if (appearanceText(c)) lines.push(`How he looks: ${appearanceText(c)}`);
   if (c.body) lines.push(`Body:\n${c.body.trim()}`);
   if (c.looks) lines.push(looksText(c));

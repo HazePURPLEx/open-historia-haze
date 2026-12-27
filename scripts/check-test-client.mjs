@@ -59,10 +59,15 @@ const held = {
 const bundle = await restoreBundleFiles(JSON.parse(await held.text("scenario.json")), held);
 const server = spawn(process.execPath, [path.join(ROOT, "server", "server.js")], { env: { ...process.env, OH_DATA_DIR: path.join(client, "server", "data"), PORT: "3000" }, stdio: "ignore" });
 await until("http://localhost:3000/api/scenarios", 60);
+// The client has it from its zip, as he imported it: this version of the game ships it too (server/bundledScenarios.js), so its own is taken out first.
+const taken = await fetch(`http://localhost:3000/api/scenarios/${SCENARIO}`, { method: "DELETE" });
+check(taken.ok || taken.status === 404, "the client starts without the one this version ships");
 const imported = await fetch("http://localhost:3000/api/scenarios/import", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(bundle) });
 check(imported.ok, `${zipName} is in the client's library`);
 kill(server);
 await wait(1000);
+const shipped = path.join(client, "server", "data", "bundled-scenarios.json");
+if (fs.existsSync(shipped)) fs.writeFileSync(shipped, JSON.stringify({ ...JSON.parse(fs.readFileSync(shipped, "utf8")), [SCENARIO]: undefined }, null, 2));
 const before = contents(client);
 
 const opened = async (name) => {

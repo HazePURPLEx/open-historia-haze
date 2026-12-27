@@ -53,6 +53,11 @@ test("a year in one press and in twelve ends on the same day with the same world
   while (day < once.to) { const [year, month] = day.split("-").map(Number), to = month === 12 ? `${year + 1}-01-01` : `${year}-${String(month + 1).padStart(2, "0")}-01`, done = settleSpaceOnly(many, ME, day, to < once.to ? to : once.to); many = done.world; day = done.to; }
   assert.deepEqual(ageOf(many).colonies, ageOf(once.world).colonies); assert.deepEqual(ageOf(many).goods, ageOf(once.world).goods);
 });
+test("a report says who governs the place, where somebody does", () => {
+  const before = world([colony("a", "Ares", "mars", 900)]), after = world([colony("a", "Ares", "mars", 1400)], { posts: { mars: { run: "local:1", since: DAY, who: { name: "Jane Vale", good: "people", keen: false, born: "2030-01-01" }, loyal: 60 } } });
+  assert.match(reportsOf(before, after, { from: DAY, to: "2061-01-01" })[0].more, /^From Jane Vale\. 1,400 people/);
+  const ai = world([colony("a", "Ares", FAR, 1400)], { posts: { "s:tau-ceti": { run: "robots", since: DAY } } }); assert.match(reportsOf(world([]), ai, { from: DAY, to: "2061-01-01" })[0].more, /^From the AI that governs it\./);
+});
 test("whoever runs a place may write its report, and the card shows them all, a line each", () => {
   const before = world([colony("a", "Ares", "mars", 900)]), after = world([colony("a", "Ares", "mars", 1400)]), voice = (_world, key) => (key === "mars" ? { says: "reports that you should see this", more: "Two new farms.", bad: false } : null);
   voices.push(voice);

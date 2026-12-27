@@ -14,6 +14,7 @@ import { happened } from "../program.js";
 import { AWAY, PEOPLE_DIALS } from "./dials.js";
 import { powerOf, starAt } from "./economy.js";
 import { regionName, regionsOf } from "./galaxy.js";
+import { governorAt, holderOfPost, sectorPost, starPost } from "./governed.js";
 import { barsOf, stageOfWorld, WORLD_STAGES } from "./green.js";
 import { ageOf } from "./record.js";
 import { GOODS_SAID, monthsSaid, runsShort } from "./runsShort.js";
@@ -58,12 +59,15 @@ const HEADS = [
   ({ built }) => (built ? { says: "reports that all is well" } : null),
 ];
 const biggest = (homes) => Math.max(-1, ...homes.map((one) => STAGES.indexOf(stageOf(one.people))));
-const besides = ({ was, now, built, found, share, had, key }) => [
+const besides = ({ was, now, built, found, share, had, key, by }) => [
+  by ? `From ${by}` : "",
   regionIn(key) && share >= 0.01 ? `${Math.round(share * 100)}% full${Math.round(had * 100) < Math.round(share * 100) ? `, from ${Math.round(had * 100)}%` : ""}` : "",
   now.people ? `${count(now.people)} people${was && now.people !== was.people ? `, ${count(Math.abs(now.people - was.people))} ${now.people > was.people ? "more" : "fewer"}` : ""}` : "",
-  built ? `${number(built, "new district", "new districts")}` : "", found,
+  was?.homes.length && now.homes.length > was.homes.length ? number(now.homes.length - was.homes.length, "new colony", "new colonies") : "", built ? number(built, "new district", "new districts") : "", found,
 ].filter(Boolean).map((one) => `${one.replace(/\.$/, "")}.`).map((one) => one[0].toUpperCase() + one.slice(1)).join(" ");
 
+// Who sends it: whoever governs the place (governed.js), and nobody where nobody does.
+const senderOf = (world, key) => { const one = starNamed(key) || regionIn(key) ? holderOfPost(world, regionIn(key) ? sectorPost(regionIn(key)) : starPost(key)) : governorAt(world, key); return !one ? "" : one.ai ? "the AI that governs it" : one.name; };
 // Whoever speaks for a place in place of all this: [(world, key, { was, from, to }) => { says, more, bad } | null]. A governor's own report goes here.
 export const voices = [];
 
@@ -76,7 +80,7 @@ export const reportsOf = (before, after, { from = "", to = "", ofAge = [] } = {}
   const rows = [...new Set([...has.keys(), ...had.keys(), ...regions.keys(), ...finds.keys(), ...visited, ...gates, ...worlds.keys()])].map((key) => {
     const was = had.get(key) || null, now = has.get(key) || { homes: [], bases: [], people: 0 }, places = worlds.get(key) || [], green = places.length ? greenest(after, places, to) : 0;
     const here = {
-      key, was, now, short: short.filter((one) => now.homes.some(({ place }) => one.stars.includes(starAt(place)))), greener: green > (places.length ? greenest(before, places, from) : 0) ? WORLD_STAGES[green].key : "",
+      key, was, now, by: senderOf(after, key), short: short.filter((one) => now.homes.some(({ place }) => one.stars.includes(starAt(place)))), greener: green > (places.length ? greenest(before, places, from) : 0) ? WORLD_STAGES[green].key : "",
       share: regions.get(key) || 0, had: wereRegions.get(key) || 0, gate: gates.includes(key), seen: visited.includes(key), found: finds.get(key) || "",
       dark: now.homes.some((one) => stageOf(one.people) !== STAGES[0] && powerOf(after, one, to) < 0.9), built: now.homes.reduce((sum, one) => sum + one.plots.filter(({ on }) => within(on)).length, 0),
     };

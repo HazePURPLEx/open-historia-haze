@@ -17,7 +17,7 @@ const world = ({ techs = BAR_TECHS, place = "mars", air = 4, builders = 4, bars 
   science: { discoveries: ["Rocketry", "Reusable Rockets", "Life Support", "Living off the Land", "Fusion Engine"].map((name) => ({ name, date: "2030-01-01" })) },
   hisSpace: { on: DAY, site: { name: "Unst", lng: 0, lat: 60, own: true }, age: {
     tree: { found: ["Domes", ...techs].map((name) => ({ name, on: "2035-01-01" })) }, ...(bars ? { worlds: { [place]: { bars } } } : {}),
-    colonies: [{ id: "colony-1", name: "Ares", place, site: "", spot: { lng: 0, lat: 0 }, since: "2036-01-01", base: "", run: "", calling: "", own: true, people: 500, next: [], plots: [0, 7, 9, 11, 13, 15, 17].slice(0, air).map((at) => ({ at, what: "air", since: "2036-01-01", on: "2036-06-01" })) }],
+    colonies: [{ id: "colony-1", name: "Ares", place, site: "", spot: { lng: 0, lat: 0 }, since: "2036-01-01", base: "", calling: "", people: 500, next: [], plots: [0, 7, 9, 11, 13, 15, 17].slice(0, air).map((at) => ({ at, what: "air", since: "2036-01-01", on: "2036-06-01" })) }],
     ...(builders ? { fleets: [{ id: "fleet-1", name: "First Fleet", colour: "gold", lead: "", ships: { builder: builders }, at: place, order: { do: "green", to: place }, leg: null, aboard: 0 }] } : {}),
   } },
 });

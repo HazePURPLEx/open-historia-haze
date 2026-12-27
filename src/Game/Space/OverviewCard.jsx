@@ -5,6 +5,7 @@ import { baseOn, normalizeSpace, satellitesOn, storySpace } from "../../runtime/
 import { JOBS, placeSaid } from "../../runtime/space/places.js";
 import { askSaid, asksOf } from "../../runtime/space/age/programmes.js";
 import { fleetsOf } from "../../runtime/space/age/fleets.js";
+import { starPost } from "../../runtime/space/age/governed.js";
 import { gateOn } from "../../runtime/space/age/starMap.js";
 import { ageOf } from "../../runtime/space/age/record.js";
 import { galaxySum, REGION_COUNT } from "../../runtime/space/age/galaxy.js";
@@ -15,9 +16,11 @@ import { Choices } from "./Choices.jsx";
 import { peopleSaid } from "./colonySaid.js";
 import { FleetsRow } from "./Fleets.jsx";
 import { WhereYouAre } from "./Him.jsx";
+import { Governor, whoGoes } from "./Governor.jsx";
 import { Lines } from "./Lines.jsx";
 import { NextUp } from "./NextUp.jsx";
 import { EarthStopped } from "./SpaceTime.jsx";
+import { Roads } from "./Roads.jsx";
 import { SalesCard } from "./Sales.jsx";
 import { roadOn } from "../../runtime/space/age/roads.js";
 import { Gate } from "./stars/Gate.jsx";
@@ -33,7 +36,7 @@ export function OverviewCard({ world, player, when, said, at, go, onTree, onOthe
   return <>
     <WhereYouAre world={world} when={when} said={said} />
     <EarthStopped world={world} date={date} />
-    <Choices {...{ world, player, when, said }} onColony={(colony) => go({ colony })} onWorld={(place) => go({ place })} />
+    <Choices {...{ world, player, when, said }} onWorld={(place) => go({ place })} />
     {asks.length > 0 && <article className="oh-lands-first"><small>{asks.length === 1 ? "A country asks you for something" : `${asks.length} countries ask you for something`}</small>{asks.map((one) => <button type="button" className="oh-win-row" key={one.id} onClick={() => onOthers(one.country)}><span>{askSaid(one)}</span><em>Answer</em></button>)}</article>}
     <NextUp {...{ world, player, when, go, onTree }} />
     {!nothing && <article>
@@ -51,7 +54,9 @@ export function OverviewCard({ world, player, when, said, at, go, onTree, onOthe
       {going.map((one) => <button type="button" className="oh-space-trip" key={one.id} aria-pressed={pick === one.id} onClick={() => onPick(pick === one.id ? "" : one.id)}><span data-no-translate="">{one.name}</span><em>{waySaid(one)}</em><i aria-hidden="true"><b style={{ width: `${Math.round(one.share * 100)}%` }} /></i></button>)}
       {pick && <Trip world={world} id={pick} date={date} said={said} when={when} />}
     </article>}
+    <Governor world={world} post={starPost("sun")} when={when} said={said} onUp={(post) => go(whoGoes(post))} />
     <Lines world={world} date={date} at="sun" />
+    <Roads {...{ world, player, when, said, go, onTree }} at={{ star: "sun" }} />
     <SalesCard world={world} player={player} when={when} said={said} />
     {(knows(world, "Star Gates", date) || gateOn(world, "sun")) && <Gate star="sun" {...{ world, player, when, said, onTree }} />}
     {back.length > 0 && <article><small>What has happened</small>{(all ? back : back.slice(0, 4)).map((row) => <p key={`${row.id}:${row.what}:${row.date}:${row.part || row.place || ""}`} className="oh-space-news"><em data-no-translate="">{daySaid(row.date)}</em>{row.says || saidOf(row)}.</p>)}{back.length > 4 && <button type="button" className="oh-win-quiet" onClick={() => setAll(!all)}>{all ? "Show less" : `Show all ${back.length}`}</button>}</article>}
