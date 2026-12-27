@@ -1,11 +1,11 @@
 import test from "node:test"; import assert from "node:assert/strict"; import fs from "node:fs"; import { fileURLToPath } from "node:url";
-import { WHOLE_HEADS } from "./heads-list.js"; import { openPack } from "./data.js"; import { PARTS, canMix, mixName, mixOf, mixPictures, mixShape, toned, lipsOn } from "./mixed.js"; import { openRims } from "./heads.js"; import { mixOn, mixesWith, onHead, setMix } from "../page/heads.js";
-const at = fileURLToPath(new URL("../../../../public/scene-maker/assets/people/", import.meta.url)), mixes = WHOLE_HEADS.filter((h) => h.mixes), [a, b, c] = mixes;
+import { WHOLE_HEADS } from "./heads-list.js"; import { openPack } from "./data.js"; import { PARTS, beardWhole, canMix, mixName, mixOf, mixPictures, mixShape, toned, lipsOn } from "./mixed.js"; import { openRims } from "./heads.js"; import { mixOn, mixesWith, onHead, setMix } from "../page/heads.js";
+const at = fileURLToPath(new URL("../../../../public/scene-maker/assets/people/", import.meta.url)), mixes = WHOLE_HEADS.filter((h) => h.mixes), women = mixes.filter((h) => h.who === "her"), men = mixes.filter((h) => h.who === "him"), [a, b, c] = women, beard = men.find((h) => h.beard), [d, e] = men.filter((h) => !h.beard);
 globalThis.fetch = async (u) => new Response(fs.readFileSync(at + u));
 
 test("a head as it was made is never put together: nothing, its own features, or heads that aren't there or can't be mixed", () => {
-  for (const mix of [undefined, null, {}, "x", { eyes: a.key }, { eyes: "nobody" }, { eyes: "sophie" }, { eyes: "man-35-white-1" }, { ears: b.key }, { eyes: 3 }]) assert.equal(mixOf(a.key, mix), null, JSON.stringify(mix));
-  assert.equal(mixOf("sophie", { eyes: a.key }), null); assert.equal(mixOf("man-35-white-1", { eyes: a.key }), null); assert.deepEqual(mixOf(a.key, { jaw: b.key, eyes: "nobody", nose: a.key }), { jaw: b.key });
+  for (const mix of [undefined, null, {}, "x", { eyes: a.key }, { eyes: "nobody" }, { eyes: "sophie" }, { eyes: d.key }, { ears: b.key }, { eyes: 3 }]) assert.equal(mixOf(a.key, mix), null, JSON.stringify(mix));
+  assert.equal(mixOf("sophie", { eyes: a.key }), null); assert.equal(mixOf(d.key, { eyes: a.key }), null); assert.deepEqual(mixOf(a.key, { jaw: b.key, eyes: "nobody", nose: a.key }), { jaw: b.key });
 });
 test("two faces have one name only when they are the same", () => { assert.equal(mixName(a.key, { eyes: b.key, nose: c.key }), mixName(a.key, { nose: c.key, eyes: b.key })); assert.notEqual(mixName(a.key, { eyes: b.key }), mixName(a.key, { nose: b.key })); assert.notEqual(mixName(a.key, { eyes: b.key }), mixName(b.key, { eyes: a.key })); });
 test("in the editor a feature is chosen, changed and given back, and what else was set on the head stays", () => {
@@ -14,12 +14,17 @@ test("in the editor a feature is chosen, changed and given back, and what else w
 });
 test("a head is offered every other that can be mixed with it, and one that can't be mixed none", () => { assert.deepEqual(mixesWith(WHOLE_HEADS, a), mixes.filter((h) => h !== a && h.who === a.who)); for (const h of [null, ...WHOLE_HEADS.filter((x) => !x.mixes)]) assert.deepEqual(mixesWith(WHOLE_HEADS, h), []); assert.ok(canMix("her", a.key) && !canMix("him", a.key)); });
 
+test("a beard goes on whole or not at all: mouth and jaw are then of the same man, whichever was chosen, and given back together", () => {
+  assert.deepEqual(mixOf(d.key, { jaw: beard.key }), { mouth: beard.key, jaw: beard.key }); assert.equal(mixOf(d.key, { mouth: beard.key }), null); assert.deepEqual(mixOf(d.key, { mouth: beard.key, jaw: e.key }), { mouth: e.key, jaw: e.key }); assert.deepEqual(mixOf(beard.key, { eyes: d.key, jaw: d.key }), { eyes: d.key, mouth: d.key, jaw: d.key }); assert.deepEqual(mixOf(d.key, { mouth: e.key }), { mouth: e.key });
+  for (const [on, first, then] of [[d, beard, e], [beard, d, e]]) for (const [part, other] of [["mouth", "jaw"], ["jaw", "mouth"]]) { const look = { head: on.key }; setMix(look, on, "nose", e.key); setMix(look, on, part, first.key); assert.deepEqual(mixOn(look, on), Object.fromEntries(PARTS.filter((p) => p !== "eyes").map((p) => [p, p === "nose" ? e.key : first.key]))); setMix(look, on, other, then.key); assert.equal(mixOn(look, on)[other], then.key); if (on === d) assert.equal(mixOn(look, on)[part], then.key); setMix(look, on, "jaw", ""); if (on === beard) assert.deepEqual(mixOn(look, on), { nose: e.key }); }
+  assert.deepEqual(beardWhole(a.key, { mouth: b.key }), { mouth: b.key });
+});
 test("every head that says it mixes has its files, on the one mesh of all of them", async () => {
   assert.ok(mixes.length > 15);
   for (const who of new Set(mixes.map((h) => h.who))) { const S = await openPack(`shared.${who}.bin`); assert.ok(fs.existsSync(`${at}shared.${who}.parts.webp`)); for (const h of mixes.filter((x) => x.who === who)) { const H = await openPack(`${h.key}.mix.bin`); assert.equal(H.off.length, S.at.length, h.key); for (const p of PARTS) assert.equal(H[p].length, S.at.length, h.key); assert.equal(H.meta.tone.length, 3); for (const f of ["mix-c", "mix-n"]) assert.ok(fs.existsSync(`${at}${h.key}.${f}.webp`), `${h.key}.${f}`); } }
 });
-test("the shape: each feature is as it is on the head it comes from, nothing is torn, and the eyes stay where every head has them", async () => {
-  const S = await openPack("shared.her.bin"), heads = await Promise.all([a, b, c].map((h) => openPack(`${h.key}.mix.bin`))), [A, B, C] = heads, got = mixShape(S, A, { eyes: B, nose: C }), n = S.at.length / 3, P = new Float32Array(n * 3); S.place.forEach((v, i) => { for (let k = 0; k < 3; k++) P[v * 3 + k] = got.pos[i * 3 + k]; });
+for (const [who, three] of [["her", [a, b, c]], ["him", [d, e, beard]]]) test(`${who}: the shape: each feature is as it is on the head it comes from, nothing is torn, and the eyes stay where every head has them`, async () => {
+  const S = await openPack(`shared.${who}.bin`), heads = await Promise.all(three.map((h) => openPack(`${h.key}.mix.bin`))), [A, B, C] = heads, got = mixShape(S, A, { eyes: B, nose: C }), n = S.at.length / 3, P = new Float32Array(n * 3); S.place.forEach((v, i) => { for (let k = 0; k < 3; k++) P[v * 3 + k] = got.pos[i * 3 + k]; });
   assert.ok(got.pos.every(Number.isFinite)); assert.equal(got.pos.length, S.place.length * 3); assert.equal(got.I, S.I);
   // inside a feature the distances between neighbours are those of the head it is from (a little of it is given up to meet the rest)
   for (const [part, H] of [["eyes", B], ["nose", C]]) { const i = PARTS.indexOf(part); let off = 0, all = 0; for (let t = 0; t < S.I.length; t += 3) { const [u, v] = [S.place[S.I[t]], S.place[S.I[t + 1]]]; if (u === v || S.part[u * 4 + i] < .98 || S.part[v * 4 + i] < .98) continue; const d = (f) => Math.hypot(...[0, 1, 2].map((k) => f(u * 3 + k) - f(v * 3 + k))), was = d((o) => S.at[o] + H.off[o]); off += Math.abs(d((o) => P[o]) - was); all += was; } assert.ok(all > 1, part); assert.ok(off / all < .08, `${part} ${off / all}`); }

@@ -7,7 +7,9 @@ import { openPack } from "./data.js"; import { openRims } from "./heads.js"; imp
 export const PARTS = ["eyes", "nose", "mouth", "jaw"];
 export const canMix = (who, key) => WHOLE_HEADS.some((h) => h.key === key && h.who === who && h.mixes);
 /** What is really another's on this head: { eyes: "hazel" }, or null where nothing is, and it is worn as it was made. */
-export const mixOf = (key, mix) => { const own = WHOLE_HEADS.find((h) => h.key === key); if (!own?.mixes || !mix || typeof mix !== "object") return null; const all = PARTS.filter((p) => typeof mix[p] === "string" && mix[p] !== key && canMix(own.who, mix[p])).map((p) => [p, mix[p]]); return all.length ? Object.fromEntries(all) : null; };
+export const mixOf = (key, mix) => { const own = WHOLE_HEADS.find((h) => h.key === key); if (!own?.mixes || !mix || typeof mix !== "object") return null; const all = PARTS.filter((p) => typeof mix[p] === "string" && mix[p] !== key && canMix(own.who, mix[p])).map((p) => [p, mix[p]]); const mixed = beardWhole(key, Object.fromEntries(all)), on = PARTS.filter((p) => mixed[p]); return on.length ? Object.fromEntries(on.map((p) => [p, mixed[p]])) : null; };
+/** A beard is on mouth and jaw at once, so it comes, stays and goes whole: where either of the two is of a head that has one, both are of the same head, the one that `first` is of. */
+export const beardWhole = (key, mix, first = "jaw") => { const other = first === "jaw" ? "mouth" : "jaw", a = mix[first] || key, b = mix[other] || key; if (a === b || !WHOLE_HEADS.some((h) => h.beard && (h.key === a || h.key === b))) return mix; const out = { ...mix, [other]: a }; if (a === key) delete out[other]; return out; };
 /** One name for one such face. */
 export const mixName = (key, mix) => `${key} ${PARTS.map((p) => mix[p] ?? "").join()}`;
 
@@ -33,7 +35,8 @@ export const mixShape = (S, B, from) => {
 };
 const bright = (r, g, b) => .2126 * r + .7152 * g + .0722 * b, lighterBy = (B, H) => Math.max(0, B.meta.tone.reduce((sum, v, c) => sum + Math.log2(v / H.meta.tone[c]), 0) / 3);
 /** What each of the 256 steps of red, green and blue on `H` is in the skin of `B`. On skin much lighter than her own, what stands out from it (the light on a nose) stands out less, or it would go white. */
-export const toned = (B, H) => { const g = 1 / (1 + .35 * lighterBy(B, H)); return B.meta.tone.map((v, c) => LIN.map((l) => v * (l / H.meta.tone[c]) ** g)); };
+/** A nose painted much lighter than the cheeks (`nose` in the file, the men's) is no lighter beside the new ones than her own was there. */
+export const toned = (B, H, nose = false) => { const g = 1 / (1 + .35 * lighterBy(B, H)), b = B.meta, h = H.meta, over = nose && b.nose && h.nose ? Math.log(bright(...h.nose) / bright(...h.tone)) : 0, up = over > .05 ? Math.min(g, Math.max(0, Math.log(bright(...b.nose) / bright(...b.tone)) / over)) : g; return b.tone.map((v, c) => LIN.map((l) => { const q = l / h.tone[c]; return v * q ** (q > 1 ? up : g); })); };
 /** The lips of dark skin on much lighter skin: as bright beside it as they are beside their own, they would be white. There they are darker than the skin round them, as lips are on it, and keep what is pink in them, a little warmer. Null where that isn't so. */
 export const lipsOn = (B, H) => { const much = Math.min(1, lighterBy(B, H) / .8); return much > .05 ? { much, from: bright(...H.meta.tone), by: B.meta.tone.map((v, c) => v / H.meta.tone[c] * [1.12, .94, .8][c]) } : null; };
 // how light a lip of `H` that is `v` light comes out on `B`, by the two above: lipstick goes by it
@@ -65,7 +68,7 @@ export class Mixer {
   async open(who, key, mix) {
     const names = [...new Set([key, ...Object.values(mix)])], [S, ...heads] = await Promise.all([this.#pack(`shared.${who}.bin`), ...names.map((k) => this.#pack(`${k}.mix.bin`).then(async (H) => { if (!("rims" in H)) Object.assign(H, { rims: null }, await openRims(this.at, k, this.onBytes)); return H; }))]), of = (k) => heads[names.indexOf(k)], from = Object.fromEntries(Object.entries(mix).map(([p, k]) => [p, of(k)])), data = mixShape(S, of(key), from), breath = () => new Promise((r) => setTimeout(r));
     await breath(); const mask = await this.#points(`shared.${who}.parts.webp`), base = {}; base.colour = await this.#points(`${key}.mix-c.webp`); base.slopes = await this.#points(`${key}.mix-n.webp`); const had = new Map(), bits = [];
-    for (const [p, k] of Object.entries(mix)) { if (!had.has(k)) had.set(k, { colour: (await this.#points(`${k}.mix-c.webp`)).data, slopes: (await this.#points(`${k}.mix-n.webp`)).data }); bits.push({ part: PARTS.indexOf(p), by: toned(of(key), of(k)), lips: p === "mouth" ? lipsOn(of(key), of(k)) : null, ...had.get(k) }); }
+    for (const [p, k] of Object.entries(mix)) { if (!had.has(k)) had.set(k, { colour: (await this.#points(`${k}.mix-c.webp`)).data, slopes: (await this.#points(`${k}.mix-n.webp`)).data }); bits.push({ part: PARTS.indexOf(p), by: toned(of(key), of(k), p === "nose"), lips: p === "mouth" ? lipsOn(of(key), of(k)) : null, ...had.get(k) }); }
     const work = mixPictures(base.colour.width, { colour: base.colour.data, slopes: base.slopes.data }, mask.data, bits); let last = performance.now(); while (!work.next().done) if (performance.now() - last > 24) { await breath(); last = performance.now(); }
     return { data, ...base };
   }
