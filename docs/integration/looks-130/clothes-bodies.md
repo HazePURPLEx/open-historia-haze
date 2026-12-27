@@ -47,3 +47,5 @@ Agreed with Claude E, everything else is as it was:
 ## Tests
 
 New: `fuller.test.js` (a skirt hangs on down from a belly and nothing moves on the usual body; what is sewn on stays on the cloth). Nothing more is sent to the AI.
+
+Run on this branch with the test version of 27 December, 07:00 (`51ec0bc5c`) in it: the Scene Maker's tests, 483 passed; the four head-shape files; `tools/scene-maker-speed/soak.mjs`, all right, nothing grew after 10 people. Not run: the full suite and a build.
