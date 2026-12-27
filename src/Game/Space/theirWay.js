@@ -14,6 +14,8 @@ export const whereFleet = (world, id, date) => {
 };
 // The road a fleet is on, or is about to be, in a world where its order was tried: as shipsOn.js draws it, or null where it stays.
 export const flightOf = (world, id, date) => { const leg = fleetsOf(world).find((one) => one.id === id)?.leg; return leg ? { from: leg.from, to: leg.to, engine: leg.engine, leaves: leg.left, arrives: leg.due, leavesSaid: leg.left <= date ? "Today" : daySaid(leg.left), arrivesSaid: daySaid(leg.due) } : null; };
+// Which road the map has gone out to show, if any, for the button that asked (SeeWay.jsx): "level:star", or "".
+export const createSeen = () => { let its = ""; const told = new Set(); return { now: () => its, on: (one) => { told.add(one); return () => told.delete(one); }, set: (next) => { if (next !== its) { its = next; for (const one of told) one(); } } }; };
 // Shown on the map for as long as the card that asks for it is open.
 export const useRoad = (map, plan) => {
   const as = plan ? JSON.stringify(plan) : "";
