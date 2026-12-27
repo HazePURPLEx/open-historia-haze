@@ -38,6 +38,7 @@
 .oh-flat-key span i { border-radius: 0; height: 10px; margin-right: -8px; width: 26px; }
 .oh-flat-key span i:last-child { margin-right: 0; }
 .oh-flat-top .oh-flat-watch { border-color: var(--you); max-width: min(100%, 34rem); overflow: hidden; pointer-events: auto; text-align: left; text-overflow: ellipsis; white-space: nowrap; }
+.oh-flat-top .oh-flat-space { border-color: #4d5963; border-radius: 14px; white-space: normal; }
 @media (min-width: 761px) { .oh-flat-player { bottom: calc(5rem + env(safe-area-inset-bottom, 0px)); left: calc(15.4rem + env(safe-area-inset-left, 0px)); position: fixed; }
   /* (As wide as the card at the right leaves it: 5.25rem and its 23.2rem.) */
   .oh-flat[data-card] .oh-flat-player { max-width: max(15rem, calc(100vw - 44.6rem - var(--oh-right-drawer-safe-offset, 0px))); } }

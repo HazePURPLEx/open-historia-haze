@@ -48,7 +48,7 @@ export function RegionCard({ world, player, when, said, at, go, onTree, onFactio
       {own?.sent > 0 && <p className="oh-space-under">{own.sent === 1 ? "It has sent people on to one more region." : `It has sent people on to ${own.sent} more.`}</p>}
       {said.error && <p className="oh-space-no" role="alert">{said.error}</p>}
     </article>
-    {own && !holder?.left && <Governor world={world} post={sectorPost(n)} when={when} said={said} />}
+    {own && !holder?.left && <Governor world={world} player={player} post={sectorPost(n)} when={when} said={said} />}
     {own && !own.run && !holder?.left && <p className="oh-space-under">With a governor of its own a region brings in a quarter more.</p>}
     <article>
       <small>Stars to settle yourself</small>

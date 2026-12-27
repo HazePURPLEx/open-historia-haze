@@ -24,12 +24,13 @@ import { placeAt } from "../places.js";
 import { added, fleetAt, fleetNamed, fleetOf, fleetsOf, flying, howMany, isAtWar, ORDERS, OVER, shareOf, SHIP_KEYS, SHIPS, whereIs, whole } from "./aloft.js";
 import { canGreen } from "./green.js";
 import { backedPeople, backedPrice } from "./backing.js";
-import { ECONOMY_DIALS, PEOPLE_DIALS } from "./dials.js";
+import { EARTH_DIALS, ECONOMY_DIALS, PEOPLE_DIALS } from "./dials.js";
 import { billOf, metalFor, restAt, starAt, withMetal } from "./economy.js";
 import { lessBy, moreBy } from "./gains.js";
 import { foundOn, knows } from "./knows.js";
 import { shareSold } from "./market.js";
 import { runnerOf, runnerSaid } from "./people.js";
+import { portOf } from "./port.js";
 import { withCarried } from "./carry.js";
 import { withColony, withKind, withPeople } from "./colony.js";
 import { ageOf, newAgeId, told, withAge, withAgeOn } from "./record.js";
@@ -102,9 +103,9 @@ export const keepOf = (world, ships, date) => SHIP_KEYS.reduce((sum, key) => sum
 export const paid = (world, player, amount, text, date) => { const holds = fortuneOf(world, player); return Number.isFinite(holds) && holds !== null && holds < amount ? { problem: `That costs £${count(amount)}, and you have £${count(holds)}.` } : { world: withMoneyOut(world, player, { amount, text, date }).world }; };
 
 // --- On the move -------------------------------------------------------------------------------------------------------------------------------------
-// Days in port between two roads: four at home and three at the far end, two each once the fleets have one mind, and one where a colony has a Port.
+// Days in port between two roads: four at home and three at the far end, two each once the fleets have one mind, and one where a colony has a Port, or at the Earth where he has.
 const built = (world, place, what, date) => ageOf(world).colonies.some((one) => one.place === place && list(one.plots).some((plot) => plot?.what === what && plot.on && plot.on <= date));
-const portDays = (world, fleet, place, date) => (built(world, place, "port", date) ? 1 : knows(world, "Fleet Mind", date) ? 2 : place === placeOf(world, fleet.order.from) ? 4 : 3);
+const portDays = (world, fleet, place, date) => (place === "earth" && portOf(world) ? EARTH_DIALS.portDays : built(world, place, "port", date) ? 1 : knows(world, "Fleet Mind", date) ? 2 : place === placeOf(world, fleet.order.from) ? 4 : 3);
 // Where its order takes it next from where it is, or "" where it stays.
 const nextPlace = (world, { at, order }) => {
   if (!order) return "";
@@ -182,7 +183,8 @@ const settled = (world, fleet, day) => {
   for (let turn = 0; turn < 4; turn += 1) { if (!next.leg) return false; next = movedOn(world, next, next.leg.due, none); if (next.at === home && next.trips > fleet.trips) return next.round === fleet.round && Boolean(next.leg); }
   return false;
 };
-const moved = (world, fleet, day, out) => { let now = fleet; while (now.leg?.due < day && settledIn(world, now, now.leg.due)) now = movedOn(world, now, now.leg.due, out); return movedOn(world, now, day, out); };
+const caughtUp = (world, fleet, day, out) => { let now = fleet; while (now.leg?.due < day && settledIn(world, now, now.leg.due)) now = movedOn(world, now, now.leg.due, out); return now; };
+const moved = (world, fleet, day, out) => movedOn(world, caughtUp(world, fleet, day, out), day, out);
 // All that is due of one fleet by a day.
 const movedOn = (world, fleet, day, out) => {
   let now = refitted(world, fleet, day, out);
@@ -355,7 +357,9 @@ export const fleetPart = {
   },
   onDay: (world, day) => {
     if (!ageOf(world).fleets.length && !ageOf(world).yards.length) return { world };
-    const yards = withFinished(world, day), fleets = withMoved(yards.world, day);
+    // (The rounds put off by a fleet that gets new ships today are gone through first: with those still to join, it isn't settled in any more.)
+    const out = { rows: [], landed: [], left: [], founded: [], seen: [] }, due = new Set(ageOf(world).yards.filter((one) => one.on && one.on <= day).map((one) => one.fleet)), were = fleetsOf(world), now = were.map((fleet) => (due.has(fleet.id) ? caughtUp(world, fleet, day, out) : fleet));
+    const yards = withFinished(now.some((one, n) => one !== were[n]) ? withAge(world, () => ({ fleets: tidied(now) })) : world, day), fleets = withMoved(yards.world, day);
     return { world: fleets.world, happened: [...yards.happened, ...fleets.happened] };
   },
   month: (world, date) => { const share = shareSold(fleetsOf(world).reduce((sum, one) => sum + tradeOf(world, one, date), 0), "trade") * moreBy(world, "trade", date); return fleetsOf(world).flatMap((one) => [

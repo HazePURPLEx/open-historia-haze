@@ -7,6 +7,7 @@ import { daySaid } from "../../runtime/net/kept.js";
 import { withBreakIn } from "../../runtime/net/program.js";
 import { NetMark } from "../PoliticalMap/NetTop.jsx";
 import { NET_CHAOS, NET_GOLD, NET_SYSTEMS } from "../PoliticalMap/netSystems.js";
+import { Above } from "./Above.jsx";
 import { Bar } from "./Bar.jsx";
 import { CaughtBox } from "./Caught.jsx";
 import { countrySaid } from "./countrySaid.js";
@@ -41,6 +42,7 @@ export function CountryPart({ country, neighbours, names, seen, onClose }) {
       <button type="button" className="oh-net-go" disabled={busy || !able || rest.missing > 0} onClick={() => breakIn(rest.systems)}>{REST[rest.systems.length]}</button>
       {able && <p><span>{serversSaid(rest.servers)}</span>, <span>{daysSaid(days)}</span><br /><span>Notice +{rest.notice}</span></p>}
     </div>}
+    {!said.allHis && <Above above={said.above} days={days} would={said.would} />}
     {said.whole && <UseAll whole={said.whole} used={said.rows.some((row) => row.use)} systems={said.rows.map((row) => row.system)} net={net} country={country} />}
     {!able && rest.systems.length > 0 && <p className="warn">Put one of your AIs on the Net first.</p>}
     {short && <p className="warn">{rest.missing === 1 ? "You need 1 more server for that." : `You need ${rest.missing} more servers for that.`}</p>}

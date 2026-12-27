@@ -9,7 +9,7 @@ Brought onto the one map since, on the slower tree and the new economy: what cha
 - **Fifty more technologies on the same tree and the same record.** Thirty on Earth in five lines (Medicine, Energy, Machines, Food and land, Materials), twenty in space in two (Places, Living together). Every one moves a sum the game had before. `DAYS` and `COSTS` are not touched.
 - **On Earth:** Science screen, a new page "New on Earth". It needs nothing in space. Days, prices and sizes are in `dials.js` `RESEARCH`.
 - **In space:** the research page has a second button, "Places and people". Each of the Places needs somebody of the player's, or a laboratory, at one place. "Begin it when they are there" waits for the day they land.
-- **Steps for ever.** A line with nothing left goes on in steps, each a quarter longer. Kept as one count a line. What they give adds up to less than a limit each line has.
+- **Steps for ever.** A line with nothing left goes on in steps, each a tenth longer. Kept as one count a line. What they give adds up to less than a limit each line has.
 - **No More Ageing.** Its card has a button for the player and a list of the people it may be given to.
 - The update notice has a page "New on Earth", and what it said of the tree is put right.
 
@@ -34,7 +34,7 @@ Only the day it stopped is kept (`stopped`), on the player's sheet, a person's c
 
 ## What is left
 
-- The prices and days on Earth are a first guess beside the slower tree in space.
+- The prices and days on Earth were a first guess; they are tried from a new game now (`research-pace.md`).
 - Titan's Seas and the other Places read bases, colonies and people as they stand. If job 2 or 5 adds a new kind of place, `there.js` is where to add it.
 - A grown child who had it before they had a card shows their true age on a card made later, until it is given again.
 

@@ -101,7 +101,7 @@ test("power and metal are asked for as he can give them, and sold by the page's 
 test("a country with people on the Moon has a base in a region there, its own, never one he was in first, and always the same", () => {
   const now = game({ found: ["Rocketry", "Life Support", "Living off the Land"].flatMap((name) => found(name)) }), late = "2060-01-01", names = programmesOn(now, late).filter((one) => one.step >= 5).map((one) => one.country).sort();
   assert.ok(names.length > 1); const bases = othersOn(now, "moon", late);
-  assert.deepEqual(bases.map((one) => one.owner).sort(), names); assert.equal(new Set(bases.map((one) => one.land)).size, bases.length); assert.deepEqual(othersOn(now, "moon", late), bases); assert.deepEqual(othersOn(now, "moon", DAY), []);
+  assert.deepEqual(bases.map((one) => one.owner).sort(), names); assert.equal(new Set(bases.map((one) => one.land)).size, Math.min(bases.length, 4), "a quarter of the Moon at the most"); assert.deepEqual(othersOn(now, "moon", late), bases); assert.deepEqual(othersOn(now, "moon", DAY), []);
   const [first] = [...bases].sort((a, b) => a.from.localeCompare(b.from)), his = { ...now, hisSpace: { ...now.hisSpace, bases: [{ id: "b1", name: "Mine", place: "moon", land: first.land, people: 6, since: "2017-01-01" }] } };
   assert.ok(othersOn(his, "moon", late).every((one) => one.land !== first.land)); assert.equal(othersOn(his, "moon", late).length, bases.length);
   const told = { ...now, markers: [{ id: "m1", name: "Moon Village", kind: "moon base", ownerCode: first.owner, surface: { lng: 5, lat: -66 } }] }; assert.equal(othersOn(told, "moon", late).filter((one) => one.owner === first.owner).length, 1);

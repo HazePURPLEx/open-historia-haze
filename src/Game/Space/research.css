@@ -21,6 +21,12 @@
 .oh-tree-map > button[data-state=going] { background: #2a2214; border-color: var(--gold); color: var(--ink); }
 .oh-tree-map > button[data-state=found] { background: #d6a54b; border-color: #d6a54b; color: #14100a; }
 .oh-tree-map > button[data-opens]:not([data-state=found]) { box-shadow: inset 0 3px 0 #a88440; }
+/* A find that opens better goods: a dot on its corner. */
+.oh-tree-map > button[data-goods] { overflow: visible; }
+.oh-tree-map > button[data-goods] > i { border-radius: 0 0 8px 8px; overflow: hidden; }
+.oh-tree-map > button[data-goods]::after, .oh-tree-key span[data-goods]::before { background: #f4f1ea; border: none; border-radius: 50%; content: ""; height: 7px; width: 7px; }
+.oh-tree-map > button[data-goods]::after { box-shadow: 0 0 0 2px #0a0c0f; position: absolute; right: -2px; top: -2px; }
+.oh-tree-key span[data-goods]::before { vertical-align: .08rem; }
 .oh-tree-map > button[data-state][data-goal] { box-shadow: 0 0 0 3px #f4f1ea; }
 .oh-tree-map > button[aria-pressed=true] { outline: 3px solid #f4f1ea; outline-offset: 1px; z-index: 1; }
 /* (With one pressed, what it has nothing to do with stands back: darker, and never see-through, for the lines run behind.) */
@@ -42,6 +48,8 @@
 .oh-tree-goal > button:not(.oh-win-quiet):hover { color: var(--gold); }
 :is(.oh-space, .oh-earth) .oh-space-trip:disabled { color: var(--soft); cursor: default; }
 :is(.oh-space, .oh-earth) .oh-space-trip:disabled:hover > span { color: var(--soft); }
+:is(.oh-space, .oh-earth) .oh-tree-name button { flex: none; font-size: .95rem; }
+:is(.oh-space, .oh-earth) .oh-space-trip > p { color: var(--soft); font-size: .88rem; font-weight: 500; margin: .15rem 0 0; }
 .oh-tree-steps > div { flex: 1; }
 .oh-tree-steps > div button { flex: 1; }
 .oh-tree-done { margin: .6rem 0 .3rem; }

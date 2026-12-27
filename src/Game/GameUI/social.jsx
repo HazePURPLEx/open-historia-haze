@@ -70,6 +70,7 @@ import { wornIdentity } from "../../runtime/character.js";
 import { DM_MAX_CHARS, followingPosts, normalizeRostra, threadWith, threadsByNewest, unreadThreads, withFollow, withThreadRead } from "../../runtime/rostraPeople.js";
 import { answerRostraMessage } from "./rostraMessage.js";
 import { useAnswering } from "./phoneAnswering.js";
+import { EARTH_WAITS, isEarthStopped } from "../../runtime/space/age/earthWaits.js";
 import { RetryButton } from "./RetryButton.jsx";
 import { AccountChips, ExplorePage, MyProfile, NotificationsPage, PostPage, ProfileView, StoriesStrip, StoryViewer, Tabs } from "./rostraPages.jsx";
 import { Avatar, BackIcon, BellIcon, CloseIcon, HomeIcon, MailIcon, PenIcon, PersonIcon, PhotoIcon, PollIcon, PostCard, QuotedPost, SearchIcon, StoryIcon, flagFor, personButton, pillButton, postDate } from "./rostraParts.jsx";
@@ -674,6 +675,7 @@ const SocialPanel = ({ isOpen, onClose, onSeen, embedded = false, startTab = "",
         // Read and written in the save's own queue, so nothing written meanwhile is lost.
         let refusal = "";
         await mutateWorldState((world) => {
+          if (isEarthStopped(world)) { refusal = EARTH_WAITS.order; return null; }
           const made = withPlayerPost(world, { by: country, text, quote: quoting?.id || "", date: game.gameDate, round: game.round, choices: poll, reply: replying?.id || "", photo: photo || "", story, about: account?.ven ? "" : about, account: life ? account : null });
           refusal = made.error || "";
           return made.error ? null : { ...made.world, rostra: normalizeRostra(withAccountsKept(normalizeRostra(made.world.rostra), accounts)) };
