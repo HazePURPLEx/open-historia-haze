@@ -20,3 +20,15 @@ reach: the band from 90 to 84.9 degrees north above the band from 84.9 to 90
 degrees south, each 512 x 48, taken from the original map unchanged but for
 its size. The globe draws them over its poles (src/Game/Map/spaceScene.js
 drawPolarCaps).
+
+heights.webp, rivers.webp and clouds.webp are for the globe of the Moon turning
+green (src/Game/Space/world/). The heights are the measured ones: the global
+map of NASA's laser altimeter LOLA, on the Lunar Reconnaissance Orbiter (LRO
+LOLA DEM Global 118 m, David E. Smith and the LOLA team, NASA Goddard Space
+Flight Center), as the USGS Astrogeology Science Center publishes it. NASA is
+credited as the source, as above.
+
+Changes: averaged to a 2048 x 1024 grid and set 500 m lower
+(docs/integration/space-age/look/moon.py), with a little made-up roughness
+smaller than the grid. Where water would gather and run is worked out from
+those heights, and the clouds are made up (look/prep.c).

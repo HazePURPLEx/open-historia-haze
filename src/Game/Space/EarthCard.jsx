@@ -4,8 +4,9 @@ import { fortuneOf } from "../../runtime/character.js";
 import { techAtWork } from "../../runtime/techAtWork.js";
 import { clean, normalizeSpace, satellitesOn, storySpace } from "../../runtime/space/atWork.js";
 import { JOBS } from "../../runtime/space/places.js";
-import { knows, launchesOn, monthOn, priceOf, siteOf, sitesFor, WAYS_UP, wayOf, withJob, withSatellites, withSite, withSpaceBusiness, withStoryJob } from "../../runtime/space/program.js";
+import { knows, launchesOn, monthOn, newName, priceOf, siteOf, sitesFor, WAYS_UP, wayOf, withJob, withSatellites, withSite, withSpaceBusiness, withStoryJob } from "../../runtime/space/program.js";
 import { BasesHere, NewBase } from "./Bases.jsx";
+import { GoYourself } from "./Him.jsx";
 import { moneySaid } from "./spaceView.js";
 
 const percent = (value) => `${Math.round(value * 1000) / 10}%`;
@@ -26,7 +27,7 @@ export function EarthCard({ world, player, when, said, go, onTree }) {
       <small>Put satellites up</small>
       <div className="oh-space-jobs" role="group" aria-label="What they are for">{Object.entries(JOBS).map(([key, one]) => <button type="button" key={key} aria-pressed={job === key} onClick={() => setJob(key)}><b>{one.label}</b>{sats[key] > 0 && <i>{sats[key]}</i>}<span>{one.does}</span>{does[key] && <em>Now: {does[key]}</em>}</button>)}</div>
       <div className="oh-space-line"><span>How many</span><div role="group" aria-label="How many">{choices.map((n) => <button type="button" key={n} aria-pressed={number === n} onClick={() => setMany(n)}>{n}</button>)}</div></div>
-      <label className="oh-space-line"><span>Call it</span><input value={name} maxLength={40} placeholder="Red Kite" onChange={(event) => setName(event.target.value)} /></label>
+      <label className="oh-space-line"><span>Call it</span><input value={name} maxLength={40} placeholder={newName(world)} onChange={(event) => setName(event.target.value)} /></label>
       <div className="oh-space-line"><span>Goes up on</span><b>{way.label}</b></div>
       <div className="oh-space-line"><span>From</span><button type="button" className="oh-win-quiet" aria-expanded={sites} onClick={() => setSites(!sites)}>{site ? site.name : "Choose a site"}</button></div>
       {(sites || !site) && <Sites world={world} player={player} said={said} when={when} onDone={() => setSites(false)} />}
@@ -40,6 +41,7 @@ export function EarthCard({ world, player, when, said, go, onTree }) {
       {story.map(({ marker }) => <label className="oh-space-line" key={idOf(marker)}><span data-no-translate="">{marker.name}</span><select value={space.jobs[idOf(marker)]?.job || ""} disabled={said.busy} onChange={(event) => { const next = event.target.value; void said.write((was) => withStoryJob(was, player, idOf(marker), next, when)); }}><option value="" disabled>Give it work</option>{Object.entries(JOBS).map(([key, each]) => <option key={key} value={key}>{each.label}</option>)}</select></label>)}
     </article>}
     <BasesHere place="orbit" world={world} player={player} when={when} said={said} />
+    <GoYourself place="orbit" world={world} when={when} said={said} />
     <NewBase place="orbit" world={world} player={player} when={when} said={said} onTree={onTree} />
     <article>
       <small>The way up</small>

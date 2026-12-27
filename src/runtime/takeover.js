@@ -26,7 +26,9 @@ import { DOORS } from "./theWeb.js";
 import { holdOf } from "./theHouse.js";
 import { armyOf } from "./warForces.js";
 import { wantOf } from "./wants.js";
+import { spaceNeeds } from "./space/age/programmes.js";
 import { techNeeds } from "./techAtWork.js";
+import { fleetsOver, needsFromSpace } from "./space/age/aloft.js";
 import { heldByHim, leadsOf } from "./wars.js";
 
 const list = (value) => (Array.isArray(value) ? value : []);
@@ -69,12 +71,12 @@ export const wordOf = (world, { player = "", as = "", date = "" } = {}) => {
 // Whether they know who is behind it: a name of his that nobody has found out leads them to nothing of his.
 // (One that is on no list of his, misspelt or renamed since, is nobody they know.)
 export const hiddenAs = (world, as) => Boolean(clean(as)) && normalizeCharacter(world?.character).identities.find((each) => fold(each.name) === fold(as))?.status !== "burned";
-// What stands behind a demand of his, and how steady the country is: { rows: [{ key, name, got, most, why }], sum, steady, takes, share }, `takes` what
+// What stands behind a demand of his, and how steady the country is: { rows: [{ key, name, got, most, why, above }] (`above`: as in grip.js), sum, steady, takes, share }, `takes` what
 // it needs of him to be handed over, `share` where he would start, of 100. `as`: the identity he makes it as, whose name they are afraid of. `threat`: what he says follows, one of THREATS;
 // `can`: those he has something for. `hits`: what they have gone for already (standoff.js).
 // (Asked many times of the same world, by the map, the time panel and every day of a skip: the last few answers are kept, for as long as
 // nothing they were worked out from has changed.)
-const FROM = ["character", "circle", "deals", "wars", "warOrders", "hisUnits", "ventures", "countrySums", "politicalActors", "person", "votes", "forces", "schedule", "regions", "regionOwnershipOverrides", "regionSovereigntyOverrides", "web", "household", "house", "polityOverrides"], KEEPS = 12;
+const FROM = ["character", "circle", "deals", "wars", "warOrders", "hisUnits", "ventures", "countrySums", "politicalActors", "person", "votes", "forces", "schedule", "regions", "regionOwnershipOverrides", "regionSovereigntyOverrides", "web", "household", "house", "polityOverrides", "hisSpace"], KEEPS = 12;
 let answers = [];
 export const behindHim = (world, country, about = {}) => {
   const key = JSON.stringify([country, about]), from = FROM.map((part) => world?.[part]), had = answers.find((one) => one.key === key && one.from.every((part, at) => part === from[at]));
@@ -88,24 +90,26 @@ const workedOut = (world, country, { date = "", player = "", as = "", threat = "
   const crowds = movementsOf(world).map((one) => ({ name: one.name, ...behindIt(world, one, country, date) })).filter((one) => one.n > 0), share = crowds.reduce((sum, one) => sum + one.share, 0);
   // (Those he has sent in against it are behind him as much as those at home.)
   const sent = (id) => partsOf(world).filter((one) => one.force?.id === id && same(one.against || leadsOf(list(world?.wars).find((war) => war.id === one.war))[1], country)).reduce((sum, one) => sum + one.force.count, 0);
-  const forces = forcesOf(world, { date }).map((one) => ({ ...one, free: one.free + sent(one.id) })).filter((one) => one.free > 0), hidden = hiddenAs(world, as), went = (on) => list(hits).some((one) => one.on === on), soldiers = forces.reduce((sum, one) => sum + ((one.free * one.each * one.condition) / 100000) * (one.kind === "guards" && went("guards") ? SHUT_OUT : 1), 0), army = armyOf(world, country);
-  const needs = [...neededFor(world?.deals, country, date), ...techNeeds(world, country, date)], loans = needs.filter((one, at) => contractsOf(world?.deals, date, country)[at]?.state.does === "loan"), others = needs.filter((one) => !loans.includes(one)), worth = (rows) => rows.reduce((sum, one) => sum + one.worth, 0);
+  // (And his fleets over it, which no soldier of theirs can reach: they count as his guns there do.)
+  const ships = fleetsOver(world, country, date).filter((one) => one.do !== "guard");
+  const forces = forcesOf(world, { date }).map((one) => ({ ...one, free: one.free + sent(one.id) })).filter((one) => one.free > 0), hidden = hiddenAs(world, as), went = (on) => list(hits).some((one) => one.on === on), soldiers = forces.reduce((sum, one) => sum + ((one.free * one.each * one.condition) / 100000) * (one.kind === "guards" && went("guards") ? SHUT_OUT : 1), 0) + ships.reduce((sum, one) => sum + one.soldiers, 0) / 1000, army = armyOf(world, country);
+  const needs = [...neededFor(world?.deals, country, date), ...techNeeds(world, country, date).filter((one) => !one.space)], loans = needs.filter((one, at) => contractsOf(world?.deals, date, country)[at]?.state.does === "loan"), others = needs.filter((one) => !loans.includes(one)), above = [...techNeeds(world, country, date).filter((one) => one.space), ...needsFromSpace(world, country, date), ...spaceNeeds(world, country, date)], worth = (rows) => rows.reduce((sum, one) => sum + one.worth, 0);
   const { doors } = doorsBehind(world, country, { house: Boolean(world?.house) && holdOf(world, country, { date }).his });
   const identity = character.identities.find((one) => clean(as) && clean(one.name).toLowerCase() === clean(as).toLowerCase());
   const rows = [
     { key: "people", name: "People in the streets", got: BEHIND_MOST.people * Math.sqrt(Math.min(1, share / STREETS)), why: crowds.map((one) => `${one.name}, ${count(one.n)}`) },
-    { key: "guns", name: "Your robots and guards", got: BEHIND_MOST.guns * Math.sqrt(Math.min(1, soldiers / Math.max(0.1, army.size))), why: forces.map((one) => `${one.name}${one.free > 1 ? ` ×${count(one.free)}` : ""}`) },
-    { key: "inside", name: "Your people inside", got: ((row("people").got + row("hold").got) / 2) * (went("inside") ? SHUT_OUT : 1), why: [...row("people").why, ...row("hold").why] },
-    { key: "need", name: "What they need from you", got: hidden ? 0 : row("business").got + worth(others) * 1.5, why: hidden ? [] : [...others.map((one) => one.what), ...row("business").why] },
+    { key: "guns", name: "Your robots and guards", got: BEHIND_MOST.guns * Math.sqrt(Math.min(1, soldiers / Math.max(0.1, army.size))), above: ships.map((one) => one.name), why: forces.map((one) => `${one.name}${one.free > 1 ? ` ×${count(one.free)}` : ""}`) },
+    { key: "inside", name: "Your people inside", got: ((row("people").got + row("hold").got) / 2) * (went("inside") ? SHUT_OUT : 1), above: [...row("people").above, ...row("hold").above], why: [...row("people").why, ...row("hold").why] },
+    { key: "need", name: "What they need from you", got: hidden ? 0 : row("business").got + worth([...others, ...above]) * 1.5, above: hidden ? [] : above.map((one) => one.what), why: hidden ? [] : [...others.map((one) => one.what), ...row("business").why] },
     { key: "money", name: "What they owe you", got: hidden ? 0 : worth(loans) * 1.5, why: hidden ? [] : loans.map((one) => one.what) },
     // (They work for him without a word: a government that goes for what he has never finds them.)
     ...(doors.length ? [{ key: "doors", name: "Your women in the right places", got: doors.length * DOOR, why: doors.map((door) => DOORS[door]) }] : []),
     { key: "fear", name: identity ? "The name they fear" : "Who you are", got: identity ? (Number(identity.fame) || 0) * 0.2 : row("known").got / 2, why: identity ? [identity.name] : [] },
-  ].map((one) => ({ ...one, got: Math.round(bounded(one.got, BEHIND_MOST[one.key])), most: BEHIND_MOST[one.key] }));
-  const got = Object.fromEntries(rows.map((one) => [one.key, one.got])), rests = { ...got, need: hidden ? 0 : Math.min(got.need, Math.round(worth(others) * 1.5)) };
+  ].map((one) => ({ above: [], ...one, got: Math.round(bounded(one.got, BEHIND_MOST[one.key])), most: BEHIND_MOST[one.key] }));
+  const got = Object.fromEntries(rows.map((one) => [one.key, one.got])), rests = { ...got, need: hidden ? 0 : Math.min(got.need, Math.round(worth([...others, ...above]) * 1.5)) };
   const can = Object.keys(THREATS).filter((key) => rests[THREATS[key].on] > 0), word = wordOf(world, { player, as, date });
   // (Once he has done it, it is no longer hanging over them: they feel it instead, in how steady they are.)
-  if (can.includes(threat) && !done) rows.push({ key: "threat", name: "Your threat", got: Math.round(bounded(rests[THREATS[threat].on] * THREATENS * word.value, BEHIND_MOST.threat)), why: [word.says], most: BEHIND_MOST.threat });
+  if (can.includes(threat) && !done) rows.push({ key: "threat", name: "Your threat", got: Math.round(bounded(rests[THREATS[threat].on] * THREATENS * word.value, BEHIND_MOST.threat)), above: [], why: [word.says], most: BEHIND_MOST.threat });
   const sum = rows.reduce((all, one) => all + one.got, 0), held = heldByHim(world, country), steady = Math.max(10, Math.round((feelingOf(world, country)?.stability ?? STEADY) * (1 - held))); // (what his army holds of it steadies nobody)
   const takes = Math.round(steady * DIGS_IN), hangs = rows.find((one) => one.key === "threat")?.got || 0;
   // (`ahead`: what he has done since he made it, in the same coin.)
@@ -123,5 +127,5 @@ const ANSWERS = Object.freeze({
 });
 export const answerOf = ({ how }) => ({ days: how === "gives" ? GIVES_IN : STALLS, says: ANSWERS[how][0], now: ANSWERS[how][1] });
 // Told to the AI beside where it stands: what is behind it, the most first. i18n-ignore.
-// (Of a name nobody knows is his: what stands behind it, and never whose or what it is called.)
-export const behindText = ({ rows, hidden = false }) => list(rows).filter((one) => one.got > 0).sort((a, b) => b.got - a.got).slice(0, 4).map((one) => `${one.name.toLowerCase()} ${one.got}${one.why.length && !hidden ? ` (${one.why.slice(0, 2).join(", ")})` : ""}`).join("; ");
+// (What stands behind it from space alone is left out: nothing up there is told to the AI. Of a name nobody knows is his: what stands behind it, and never whose or what it is called.)
+export const behindText = ({ rows, hidden = false }) => list(rows).filter((one) => one.got > 0 && (one.why.length || !one.above?.length)).sort((a, b) => b.got - a.got).slice(0, 4).map((one) => `${one.name.toLowerCase()} ${one.got}${one.why.length && !hidden ? ` (${one.why.slice(0, 2).join(", ")})` : ""}`).join("; ");

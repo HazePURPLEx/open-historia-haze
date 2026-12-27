@@ -6,6 +6,7 @@ import { PLACE_KEYS } from "../../../runtime/space/places.js";
 import { districtGeometry, KINDS, parkTrees } from "./buildings.js";
 import { flatPicture, flatTrees } from "./flat.js";
 import { DOMED, DUG } from "./kinds.js";
+import { SHORES, shoreAt } from "./novaLand.js";
 import { domeOf, heightOn, landAt, landNet, MIDDLE, PAD, seaOf, SIZE, tallOf, treeNow, treeSpots } from "./land.js";
 import { soilOf } from "./soils.js";
 
@@ -31,7 +32,7 @@ test("life brings trees one at a time, none before there is any and none in the 
 test("the domes come down when the air can be breathed, and then the city goes up", () => { assert.equal(domeOf(GREEN), 1); assert.equal(domeOf(EARTH), 0); assert.ok(tallOf(EARTH) > 2 * tallOf(GREEN)); });
 
 test("there is a model for each of the twelve districts, standing on its own plot, and the same one each time", () => {
-  assert.deepEqual([...KINDS].sort(), [...DISTRICT_KEYS].sort()); assert.equal(DISTRICTS.length, 12); for (const one of DISTRICTS) for (const key of one.better) assert.ok(districtOf(key)); for (const key of [...DOMED, ...DUG]) assert.ok(districtOf(key));
+  assert.deepEqual([...KINDS].sort(), [...DISTRICT_KEYS, "site"].sort()); assert.equal(DISTRICTS.length, 12); for (const one of DISTRICTS) for (const key of one.better) assert.ok(districtOf(key)); for (const key of [...DOMED, ...DUG]) assert.ok(districtOf(key));
   for (const what of KINDS) for (const at of [0, 5, 40]) for (const towers of [false, true]) {
     const g = districtGeometry(what, at, { tall: 1, towers }), p = g.attributes.position, n = g.attributes.normal; assert.ok(p.count > 40, what); assert.equal(g.attributes.color.count, p.count);
     for (let i = 0; i < p.count; i += 1) { assert.ok([p.getX(i), p.getY(i), p.getZ(i)].every(Number.isFinite)); assert.ok(Math.hypot(p.getX(i), p.getZ(i)) <= SIZE * 1.02, `${what} reaches over its edge: ${Math.hypot(p.getX(i), p.getZ(i)) / SIZE}`); assert.ok(Math.abs(Math.hypot(n.getX(i), n.getY(i), n.getZ(i)) - 1) < 0.2, what); }
@@ -47,3 +48,8 @@ test("the plan from above is the same place: sea where the 3D has sea, no trees 
 });
 
 test("every place he can settle has a ground of its own", () => { for (const place of PLACE_KEYS) if (place !== "orbit") { const soil = soilOf(place); assert.ok(["dust", "sand", "rust", "cliff", "leaf", "deep"].every((key) => /^#[0-9a-f]{6}$/.test(soil[key])), place); } assert.equal(soilOf("nowhere"), soilOf("mars")); });
+test("the three shores of Nova Prime: each its own land, its mark on dry ground with nothing in the way, and no crater anywhere", () => {
+  const sea = seaOf({ water: 0.96 });
+  for (const [key, { mark: [x, y] }] of Object.entries(SHORES)) { assert.ok(shoreAt(key, x, y) > sea + 0.1, key); assert.equal(shoreAt(key, x, y), shoreAt(key, x, y)); let wet = 0, all = 0; for (let a = -9; a <= 9; a += 0.5) for (let b = -7; b <= 7; b += 0.5) { all += 1; if (shoreAt(key, a, b) < sea) wet += 1; } assert.ok(wet / all > 0.05 && wet / all < 0.7, `${key}: ${wet / all}`); }
+  assert.notEqual(landAt(-7.2, -3.6, 4, true), landAt(-7.2, -3.6, 4)); for (let at = 0; at < 19; at += 1) { const mid = middleOf(at, SIZE); assert.ok(Math.abs(landAt(mid.x + MIDDLE.x, mid.y + MIDDLE.y, 4, true) - 0.12) < 0.12); }
+});

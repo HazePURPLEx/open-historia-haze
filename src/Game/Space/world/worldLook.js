@@ -1,0 +1,25 @@
+/*! Open Historia — how a world looks from its four numbers © 2026 Nicholas Krol, AGPL-3.0-or-later (see LICENSE). */
+// The sums that globeGl.js (the graphics card) and worldSkin.js (without one) share, where a place on the ball is on the screen, and the way from the
+// numbers he last saw to those of today. `bars` here are 0 to 1. Pure.
+import { placeAt } from "../../../runtime/space/places.js";
+import { seaLevel } from "./worldMaps.js";
+
+const RAD = Math.PI / 180;
+export const clamp = (value, low, high) => Math.max(low, Math.min(high, value));
+export const smooth = (from, to, value) => { const t = clamp((value - from) / (to - from), 0, 1); return t * t * (3 - 2 * t); };
+export const barsNow = (raw) => ({ air: raw[0] / 100, warmth: raw[1] / 100, water: raw[2] / 100, life: raw[3] / 100 });
+export const barsBetween = (from, to, part) => Object.fromEntries(Object.keys(to).map((key) => [key, from[key] + (to[key] - from[key]) * part]));
+export const sameBars = (a, b) => Object.keys(b).every((key) => Math.abs(a[key] - b[key]) < 1e-4);
+
+// Venus hides under its own cloud until it has cooled, and Titan under its haze until it is warm. A world too small to hold air has a roof.
+const VEILS = Object.freeze({ venus: [0.86, 0.68, 0.38], saturn: [0.72, 0.42, 0.14] }), OPEN = new Set(["mars", "venus", "saturn"]);
+export const worldLook = (place, bars) => ({ bars, sea: seaLevel(bars.water), veil: VEILS[place] ? 0.96 * (1 - smooth(0.12, 0.62, bars.warmth)) : 0, veilColour: VEILS[place] || [0, 0, 0], roof: OPEN.has(place) || placeAt(place)?.roof === false ? 0 : smooth(0.05, 0.3, bars.air) });
+// The colour of its rim, 0 to 255: dust while the air is thin, blue once it is thick; null for none.
+export const rimOf = (bars) => { const t = smooth(0.12, 0.62, bars.air), k = Math.min(1, bars.air * 2.4); return bars.air < 0.005 ? null : [226 - 90 * t, 164 + 26 * t, 124 + 126 * t].map((one) => one * (0.55 + 0.45 * k)); };
+
+// Where a place stands on the ball as it is turned: { x right, y up, z toward him }, each -1 to 1. `lon` and `tilt` in radians.
+export const onBall = (lng, lat, lon, tilt) => { const b = lat * RAD, a = lng * RAD - lon, x = Math.cos(b) * Math.sin(a), up = Math.sin(b), out = Math.cos(b) * Math.cos(a), c = Math.cos(tilt), s = Math.sin(tilt); return { x, y: up * c - out * s, z: up * s + out * c }; };
+// The same as the maps have it, for its lights: [x, y, z, how far they reach].
+export const townOf = ({ lng, lat }, people) => { const b = lat * RAD, a = lng * RAD; return [Math.cos(b) * Math.cos(a), Math.sin(b), Math.cos(b) * Math.sin(a), 0.018 + 0.03 * Math.max(0, Math.log10(Math.max(1, people) / 100))]; };
+// How long a change takes to go by: a little for a small one, never so long that he waits for it.
+export const playMs = (from, to) => { const most = Math.max(...Object.keys(to).map((key) => Math.abs(to[key] - from[key]))); return most < 1e-4 ? 0 : 2500 + 11500 * Math.min(1, most / 0.8); };

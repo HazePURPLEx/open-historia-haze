@@ -137,7 +137,7 @@ test("what is kept is put right as it is read, and a game without it has none", 
 });
 
 test("worked out with all else he has in space, a year in one skip and in 365 costs the same to the penny", async () => {
-  const { settleSpace, spaceChanged, spaceMoved } = await import("../program.js"), { fortuneOf } = await import("../../character.js");
+  const { settleSpace, spaceMoved } = await import("../program.js"), { spaceChanged } = await import("./whatHappened.js"), { fortuneOf } = await import("../../character.js");
   const world = { ...game({ learning: 4, hisSpace: { on: DAY, craft: [{ id: "a", name: "A", kind: "satellites", job: "internet", count: 5, to: "orbit", left: DAY, due: DAY }] } }), person: { home: "United Kingdom", stats: [{ key: "fortune", label: "Fortune", kind: "currency", decimals: 2, minimum: 0 }], values: { fortune: 5e7 } }, character: { settings: { fortuneStat: "fortune" }, powers: [{ name: "A quick mind", effects: "learning ×4", setting: "On" }] } };
   const start = ok(withAllLines(ok(withGoal(world, "Warp One", when)), true, when)), end = addGameDays(DAY, 365);
   const run = (step) => { let at = DAY, next = start; while (at < end) { const to = addGameDays(at, Math.min(step, diffGameDays(at, end))); next = settleSpace(next, HIM, at, to).world; at = to; } return next; };

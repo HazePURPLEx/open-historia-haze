@@ -4,7 +4,8 @@ import test, { afterEach } from "node:test";
 import { fortuneOf, withMoneyIn } from "../../character.js";
 import { addGameDays, diffGameDays } from "../../gameDates.js";
 import { labsOpening, normalizeSpace, spaceAtWork } from "../atWork.js";
-import { monthOn, settleSpace, spaceAYear, spaceChanged, spaceMoved, withAdded } from "../program.js";
+import { monthOn, settleSpace, spaceAYear, spaceMoved, withAdded } from "../program.js";
+import { spaceChanged } from "./whatHappened.js";
 import { undoRecordChange, withRecordChange } from "../../recordChanges.js";
 import { backTo, withMoment } from "../../rewind.js";
 import { colonyOf, readyToCarry, withCarried } from "./carry.js";
@@ -136,8 +137,8 @@ test("a base carried into a colony takes everything with it, and is never counte
   // The day before it was the base's, and from that day it is the colony's.
   const rows = (now, date) => monthOn(now, date).filter((row) => row.base === "ares").length;
   assert.deepEqual([rows(his, DAY), rows(saved, addGameDays(DAY, -1)), rows(saved, DAY)], [2, 2, 0]);
-  assert.deepEqual([labsOpening(his, DAY, END), labsOpening(saved, DAY, END)], [["2030-03-01"], []]);
-  assert.ok(spaceAtWork(his, END).learning > spaceAtWork(saved, END).learning);
+  assert.deepEqual([labsOpening(his, DAY, END), labsOpening(saved, DAY, END)], [["2030-03-01"], ["2030-03-01"]]);
+  for (const date of [DAY, addGameDays(DAY, -1), END]) assert.equal(spaceAtWork(his, date).learning, spaceAtWork(saved, date).learning);
   assert.ok(withAdded(saved, HIM, { base: "ares", what: "homes" }, { date: DAY }).problem); assert.ok(withCarried(saved, "ares", DAY).problem);
   assert.equal(colonyOf(BASE, "2030-02-01").people, 15);
 });

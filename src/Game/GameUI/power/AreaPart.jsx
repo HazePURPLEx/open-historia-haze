@@ -6,6 +6,7 @@ import { personStatRow } from "../../../runtime/person.js";
 import { buyGround, callOff, fightPlan, gangsOf, joinWith, partWays, priceOf, startFight } from "../../../runtime/turf/ground.js";
 import { moneyWith } from "../characterScreen.jsx";
 import { dayOf } from "../window/kit.js";
+import { HeIsAway } from "../../Space/HeIsAway.jsx";
 import { useSaid } from "./useSaid.js";
 
 export const useMoney = (world) => {
@@ -31,6 +32,7 @@ export function TakeIt({ world, date, player, round, area = null, gang = null })
   return <>
     {asked === "fight" ? <>
       <p>{`You win in ${days(plan.days)}, on ${dayOf(plan.due)}${plan.begun !== date ? ", after the fight you're in" : ""}. ${whose.name} will be at war with you.${allied ? " Their men are with you now, so it's quick. You'll no longer stand together." : ""}`}</p>
+      <HeIsAway date={date} round={round} player={player} />
       <div className="oh-person-press"><button type="button" data-strong="" disabled={busy} onClick={() => write((now) => startFight(now, { ...target, id: newId() }), done)}>Fight</button><button type="button" onClick={done}>Cancel</button></div>
     </> : asked === "buy" ? <>
       <p>{has >= price ? purse.name ? `${fmt(price)}, out of ${purse.name}'s cash first and then his bank. It's yours at once.` : `${fmt(price)}, out of your cash first and then your bank. It's yours at once.` : purse.name ? `It costs ${fmt(price)}. ${purse.name} has ${fmt(has)}.` : `It costs ${fmt(price)}. You have ${fmt(has)}.`}</p>

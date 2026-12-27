@@ -2134,7 +2134,8 @@ export const withPartings = (household, parted = [], { date = "" } = {}) => {
 // The records after a period from `from` to `to`: each active arrangement's nights logged, one a woman a day (a
 // night already logged that day is not logged again). { household, nights: [{ name, date }] }.
 // Days in `skip` (a Set of dates: the days the schedule has him away, runtime/schedule.js awayDays) are not logged.
-export const settleArrangements = (household, from, to, { skip = null } = {}) => {
+// `apart`: (date, name) => whether they can't be together that day (schedule.js apartOn).
+export const settleArrangements = (household, from, to, { skip = null, apart = null } = {}) => {
   let h = normalizeHousehold(household);
   // (Never one of them who has died.)
   const gone = goneIn(h);
@@ -2147,6 +2148,7 @@ export const settleArrangements = (household, from, to, { skip = null } = {}) =>
     for (const date of occasionsOf(arrangement, from, to)) {
       if (skip?.has?.(date)) continue;
       for (const name of people) {
+        if (apart?.(date, name)) continue;
         if (h.log.nights.some((night) => night.date === date && same(night.name, name) && night.arrangement === arrangement.id)) continue;
         h = applyOne(h, { kind: "night", op: "add", resolved: true, fields: { name, date, where: "", ...acts, __labels: acts.__labels, __arrangement: arrangement.id } }, { date }).household;
         nights.push({ name, date });

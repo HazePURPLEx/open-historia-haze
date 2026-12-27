@@ -153,7 +153,7 @@ test("wired in: the Advisor files and is told, a skip settles and is told, a dip
   assert.match(main, /whereaboutsBlock\(worldData/);
   const gameplay = read("../Game/AI/gameplay.js");
   assert.match(gameplay, /settleSchedule\(worldWithImpacts/);
-  assert.ok(gameplay.includes("{ skip: scheduleAway });"));
+  assert.ok(gameplay.includes("{ skip: scheduleAway, apart: apartOn(worldWithImpacts) });"));
   assert.match(gameplay, /skipScheduleBlock\(world, from, to/);
   assert.match(gameplay, /character: keepsCharacter\(bundle\.world\) \|\| keepsSchedule\(bundle\.world\)/);
   assert.match(read("../multiplayer/host/projection.js"), /"schedule",/);

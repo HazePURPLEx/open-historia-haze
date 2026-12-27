@@ -1,0 +1,18 @@
+/*! Open Historia — making a world green. AGPL-3.0-or-later. */
+.oh-green-bars { display: grid; gap: .75rem; list-style: none; margin: .9rem 0 0; padding: 0; }
+.oh-green-bars li { margin: 0; }
+.oh-green-bars li > div:first-child { display: flex; justify-content: space-between; }
+.oh-green-bars li > div:first-child span { color: var(--soft); font-weight: 600; }
+.oh-green-bars li > p { color: var(--soft); font-size: .86rem; margin: .25rem 0 0; }
+.oh-green .oh-win-quiet { margin-left: .4rem; }
+.oh-green > .oh-win-quiet { display: block; margin: .6rem 0 0; }
+.oh-green-bar { background: rgba(244, 241, 234, .1); border-radius: 999px; display: block; height: .5rem; margin-top: .3rem; position: relative; }
+.oh-green-bar > i { background: var(--bar, #9fc6e8); border-radius: 999px; display: block; height: 100%; }
+.oh-green-bar > u { background: var(--ink); border-radius: 2px; bottom: -.18rem; position: absolute; top: -.18rem; width: 2px; }
+[data-bar=air] { --bar: #a9d0ee; } [data-bar=warmth] { --bar: #e9a35c; } [data-bar=water] { --bar: #4f93d2; } [data-bar=life] { --bar: #74ad5c; }
+.oh-green-next { margin-top: .9rem !important; }
+.oh-green-small { display: grid; gap: .5rem .9rem; grid-template-columns: repeat(4, minmax(0, 1fr)); margin: .5rem 0 .7rem; }
+.oh-green-small em { color: var(--soft); font-size: .78rem; font-style: normal; }
+.oh-green-names { display: flex; flex-wrap: wrap; gap: .4rem; margin: .4rem 0 0; }
+.oh-green-names button { background: transparent; border: 1px solid rgba(244, 241, 234, .2); border-radius: 999px; color: var(--ink); cursor: pointer; font: 600 .84rem Figtree, system-ui, sans-serif; min-height: 2.1rem; padding: .2rem .8rem; }
+.oh-green-names button:hover { background: rgba(244, 241, 234, .09); }

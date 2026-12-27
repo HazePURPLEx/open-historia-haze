@@ -1,0 +1,8 @@
+/*! Open Historia — the Vault's door © 2026 Nicholas Krol, AGPL-3.0-or-later (see LICENSE). */
+.oh-vault { display: block; width: 100%; }
+.oh-vault-card .oh-vault { border-radius: 10px; margin: 0.35rem 0 0.6rem; }
+.oh-vault[data-open] .oh-vault-left { transform: translateX(-52px); }
+.oh-vault[data-open] .oh-vault-right { transform: translateX(52px); }
+.oh-vault[data-open] .oh-vault-ring { opacity: 0; }
+.oh-vault[data-moves] .oh-vault-left, .oh-vault[data-moves] .oh-vault-right { transition: transform 2.4s cubic-bezier(0.5, 0, 0.2, 1) 0.5s; }
+.oh-vault[data-moves] .oh-vault-ring { transition: opacity 0.5s linear; }

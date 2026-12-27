@@ -26,8 +26,8 @@ export const cloudy = (x, y, z, turns) => { let sum = 0, size = 0.5, all = 0; fo
 const CRATERS = [[-7.2, 3.6, 1.25], [-7.0, -3.4, 0.9], [1.2, -5.7, 0.55], [-4.4, 6.6, 0.8], [6.8, 6.4, 1.1], [-10, 0.2, 1], [-4.2, -6.6, 0.6]];
 
 // How high it is at a point. `seed` 0 is the plan's own piece of Mars; every other shifts the hills and nothing else, so that the plots always lie on
-// flat ground with the sea to the south-east.
-export const landAt = (x, y, seed = 0) => {
+// flat ground with the sea to the south-east. `lush`: a land nothing has ever fallen on, with no craters.
+export const landAt = (x, y, seed = 0, lush = false) => {
   const n = -y, a = seed ? (hash(seed, 3, 1) - 0.5) * 400 : 0, b = seed ? (hash(seed, 5, 2) - 0.5) * 400 : 0;
   const w = cloudy(x * 0.3 + 3 + a, n * 0.3 + 8 + b, 1, 4) - 0.5;
   let h = (cloudy(x * 0.26 + w + 11 + a, n * 0.26 + 4 + w + b, 2, 8) - 0.5) * 1.9 + 0.12;
@@ -35,7 +35,7 @@ export const landAt = (x, y, seed = 0) => {
   if (back > 0) { const ridge = 1 - Math.abs(2 * cloudy(x * 0.3 + 20 + a, n * 0.3 + 2 + b, 3, 8) - 1); h += 2.7 * back * (0.22 + 1.05 * ridge ** 3); }
   h -= 1.75 * step(4.2, 8.2, x * 0.92 - n * 0.42 + w * 3);
   h -= 1.05 * Math.exp(-(((n + 7 + 0.9 * Math.sin(x * 0.45 + 0.6) + w * 1.5) / 1.25) ** 2)) * step(-9, 1, x);
-  for (let k = 0; k < CRATERS.length; k += 1) {
+  for (let k = 0; k < CRATERS.length && !lush; k += 1) {
     const [cx, cn, r] = CRATERS[k]; let d = Math.hypot(x - cx, n - cn) / r; if (d > 2.4) continue;
     d += (cloudy(x * 1.5 + a, n * 1.5 + b, k, 3) - 0.5) * 0.35;
     h += 0.36 * r * (Math.exp(-((d - 1) ** 2) * 10) - 1.35 * Math.exp(-d * d * 2.4));
@@ -60,9 +60,10 @@ const from = (x) => { let u = clamp(x / EDGE, -1, 1); u = Math.sign(u) * Math.ab
 export const netLine = (many) => Float32Array.from({ length: many + 1 }, (_, n) => wide((n / many) * 2 - 1));
 export const netPlace = (x, many) => clamp(((from(x) + 1) / 2) * many, 0, many - 1e-4);
 // Worked out some rows at a time (yield), so that nothing on the screen waits for it. Gives { many, line, height }.
-export function* landNet(many, seed = 0) {
+// (`at(x, y)`: another land than landAt's.)
+export function* landNet(many, seed = 0, at = landAt) {
   const line = netLine(many), side = many + 1, height = new Float32Array(side * side);
-  for (let row = 0; row < side; row += 1) { for (let col = 0; col < side; col += 1) height[row * side + col] = landAt(line[col], line[row], seed); if (row % 4 === 3) yield row / side; }
+  for (let row = 0; row < side; row += 1) { for (let col = 0; col < side; col += 1) height[row * side + col] = at(line[col], line[row], seed); if (row % 4 === 3) yield row / side; }
   return { many, line, height };
 }
 export const heightOn = ({ many, height }, x, y) => { const u = netPlace(x, many), v = netPlace(y, many), i = Math.floor(u), j = Math.floor(v), s = u - i, t = v - j, side = many + 1, o = j * side + i; return mix(mix(height[o], height[o + 1], s), mix(height[o + side], height[o + side + 1], s), t); };

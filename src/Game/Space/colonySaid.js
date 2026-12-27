@@ -1,0 +1,33 @@
+/*! Open Historia — a colony in words © 2026 Nicholas Krol, AGPL-3.0-or-later (see LICENSE). */
+// What a district would bring, why it does more on one plot than on another, and which he is shown first: from colony.js's sums. Pure.
+import { districtOf } from "../../runtime/space/age/districts.js";
+import { GOODS } from "../../runtime/space/age/spots.js";
+import { moneySaid } from "./spaceView.js";
+
+const count = (value) => Math.round(value).toLocaleString("en-GB");
+export const peopleSaid = (n) => (n === 1 ? "1 person" : `${count(n)} people`);
+export const lowerName = (what) => districtOf(what)?.name.toLowerCase() || "";
+// Each of what it brings, the most telling first; or what it is for, where there is nobody there yet for it to tell.
+export const gainSaid = (gain, what) => {
+  const all = [], some = Math.round(gain.come), more = Math.round(gain.born);
+  if (gain.room > 0) all.push(`Room for ${count(gain.room)} more people`);
+  if (gain.makes > 500) all.push(`Makes ${moneySaid(gain.makes)} more a month`);
+  if (gain.costs < -500) all.push(`Costs ${moneySaid(-gain.costs)} less a month to keep`);
+  if (some > 0) all.push(`${some === 1 ? "1 more person comes" : `${count(some)} more people come`} each month`);
+  if (more > 0) all.push(`${more === 1 ? "1 more child" : `${count(more)} more children`} each month`);
+  if (gain.soldiers > 0) all.push(`${count(gain.soldiers)} soldiers`);
+  if (gain.cheaper > 0.005) all.push(`Building here costs ${Math.round(gain.cheaper * 100)}% less`);
+  const tells = all.length > 0;
+  if (gain.others > 0) all.push(gain.others === 1 ? "One district beside it does more" : `${count(gain.others)} districts beside it do more`);
+  return ["lab", "shipyard", "port", "air"].includes(what) || !tells ? [districtOf(what).does.replace(/\.$/, ""), ...all] : all;
+};
+// Why this plot is a good one for it: [], or a line for each.
+export const whySaid = (would, what) => [
+  ...(would.beside.length ? [`Beside ${/^[aeiou]/.test(lowerName(would.beside[0])) ? "an" : "a"} ${lowerName(would.beside[0]).replace(/^homes$/, "home")}, it does a quarter more`] : []),
+  ...(would.power ? ["Power beside it: a quarter more"] : []),
+  ...(would.ground ? [`Good ground for it, with ${Object.values(GOODS).find((one) => one.what === what).says}: a quarter more`] : []),
+];
+export const firstSaid = (first, left) => (!first ? "" : first.why === "full" ? (left > 0 ? `Homes are what it needs: there is room for only ${count(left)} more.` : "Homes are what it needs: it is full.") : first.why === "lacks" ? `It has no ${lowerName(first.what)} yet.` : `${districtOf(first.what).name}: it would do the most here.`);
+export const daysOf = (n) => (n <= 1 ? "tomorrow" : `in ${count(n)} days`);
+// Which piece of land it stands on: the same for a base and for the colony it becomes.
+export const seedOf = (colony) => [...`${colony.place}:${colony.base || colony.id}`].reduce((sum, one) => (sum * 31 + one.charCodeAt(0)) % 9973, 7);

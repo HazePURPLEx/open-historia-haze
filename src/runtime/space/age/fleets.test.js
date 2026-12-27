@@ -133,8 +133,8 @@ test("an engine the space tree finds on a day is the fleets' that same day, howe
 
 test("over the countries: at once from the ground, or when it is home, and it counts for more as he finds more", () => {
   const now = ok(withOrder(world([], fleet({ cruiser: 4 })), HIM, "fleet-1", { do: "stand", to: "France" }, when));
-  assert.deepEqual(fleetsOver(now, "france", DAY), [{ id: "fleet-1", name: "Red Sails", do: "stand", cruisers: 4, soldiers: 2000 }]); assert.deepEqual(fleetsOver(now, "Spain", DAY), []);
-  assert.equal(fleetsOver(ok(withOrder(world(["Shields", "Star Lances"], fleet({ cruiser: 1 })), HIM, "fleet-1", { do: "fight", to: "France" }, when)), "France", DAY)[0].soldiers, 10000);
+  assert.deepEqual(fleetsOver(now, "france", DAY), [{ id: "fleet-1", name: "Red Sails", do: "stand", cruisers: 4, landed: 0, soldiers: 2000 }]); assert.deepEqual(fleetsOver(now, "Spain", DAY), []);
+  assert.equal(fleetsOver(ok(withOrder(world(["Shields", "Star Lances"], fleet({ cruiser: 1 })), HIM, "fleet-1", { do: "fight", to: "France", war: true }, when)), "France", DAY)[0].soldiers, 10000);
   const away = ok(withOrder(world([], fleet({ cruiser: 4 }, { at: "mars" })), HIM, "fleet-1", { do: "guard", to: "France" }, when)); assert.deepEqual(fleetsOver(away, "France", DAY), []);
   const there = same(away); assert.equal(fleetsOver(there.world, "France", END).length, 1); assert.equal(ageOf(there.world).told[0].says, "Red Sails is over France");
 });
@@ -161,7 +161,7 @@ test("somebody he knows leads it, or his robots, and never a child", () => {
 test("what an order needs, and what can't be done, is said in words", () => {
   const his = world([], fleet({ scout: 1, freighter: 1, builder: 1 })), no = (order) => withOrder(his, HIM, "fleet-1", order, when).problem;
   for (const order of [{ do: "carry", to: "mars" }, { do: "fight", to: "France" }, { do: "go" }, { do: "go", to: "nowhere" }, { do: "go", to: "p:proxima:1" }, { do: "trade", to: "earth" }, { do: "trade", to: "pluto" }, { do: "green", to: "earth" }]) assert.ok(no(order), JSON.stringify(order));
-  assert.deepEqual(tradePlaces(his, DAY), ["earth", "colony-1"]); assert.deepEqual([Object.keys(ORDERS).length, SHIP_KEYS.length], [8, 6]);
+  assert.deepEqual(tradePlaces(his, DAY), ["earth", "colony-1"]); assert.deepEqual([Object.keys(ORDERS).length, SHIP_KEYS.length], [9, 6]);
   assert.equal(monthOn(his, DAY).length, 1); assert.ok(monthOn(his, DAY)[0].amount < 0);
 });
 
@@ -170,4 +170,10 @@ test("everything at once, for a year and however it is cut", () => {
   now = ok(withOrder(now, HIM, "fleet-1", { do: "trade", to: "colony-1" }, when)); now = ok(withOrder(now, HIM, "fleet-2", { do: "carry", to: "colony-1" }, when)); now = ok(withOrder(now, HIM, "fleet-3", { do: "green", to: "mars" }, when)); now = ok(withOrder(now, HIM, "fleet-4", { do: "go", to: "saturn" }, when));
   now = ok(withShips(now, HIM, { what: "freighter", many: 7, fleet: "fleet-1" }, when)); now = ok(withShips(now, HIM, { what: "cruiser", many: 2 }, when));
   const done = same(now); assert.equal(fleetsOf(done.world).length, 5); assert.deepEqual(done.one.ships, { freighter: 16 });
+});
+
+test("the first round of a trade is said, and paid, as long as the rest: with its days in port", () => {
+  const start = ok(withOrder(world(["Orbital Dock", "Lift Engine", "Torch Engine"], fleet({ freighter: 4 })), HIM, "fleet-1", { do: "trade", to: "mars" }, when)), first = start.hisSpace.age.fleets[0].round;
+  const later = settleSpace(start, HIM, DAY, addGameDays(DAY, first * 3 + 1)).world.hisSpace.age.fleets[0];
+  assert.ok(later.trips >= 1); assert.ok(Math.abs(later.round - first) <= 2, `${first} days, then ${later.round}`);
 });

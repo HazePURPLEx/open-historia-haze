@@ -13,6 +13,7 @@
 //   left and right edges too. Infinite longitudes there would switch off
 //   MapLibre's own single-world hold (it only applies with no lngRange at all),
 //   which is how the camera could pan sideways for ever.
+// - The Moon and Mars go as far as their maps do: a base at the Moon's pole is drawn at 84.5° (moonFeatures.js).
 // - On the 3D globe nothing changes: no longitude bounds, the square's
 //   latitudes for a scenario's own map.
 
@@ -22,7 +23,8 @@ import { MERCATOR_MAX_LAT, normalizeImageBounds } from "../../../server/mapProje
 // to the same pixel and makes the span zero (an infinite zoom in its constrain).
 export const ALMOST_180 = 180 - 1e-10;
 
-export const cameraMaxBounds = ({ customBg = null, noWrap = false, globe = false } = {}) => {
+export const cameraMaxBounds = ({ customBg = null, noWrap = false, globe = false, away = false } = {}) => {
+  if (away) return [[-Infinity, -MERCATOR_MAX_LAT], [Infinity, MERCATOR_MAX_LAT]];
   const ownMap = customBg?.kind === "image" || customBg?.kind === "vector";
   let south = ownMap ? -MERCATOR_MAX_LAT : -80;
   let north = ownMap ? MERCATOR_MAX_LAT : 85;

@@ -1,0 +1,134 @@
+/*! Open Historia — his colonies: what they are, what they do and how they grow © 2026 Nicholas Krol, AGPL-3.0-or-later (see LICENSE). */
+import assert from "node:assert/strict";
+import test from "node:test";
+import { fortuneOf } from "../../character.js";
+import { addGameDays, diffGameDays } from "../../gameDates.js";
+import { normalizeSpace } from "../atWork.js";
+import { PLACE_KEYS, spaceTechNamed } from "../places.js";
+import { monthOn, settleSpace, spaceMoved } from "../program.js";
+import { spaceChanged } from "./whatHappened.js";
+import { readyToCarry, withCarried } from "./carry.js";
+import { CALLINGS, chooses, colonyBy, colonyOn, coloniesOf, doesOf, freePlots, plotOn, plotsOf, priceOfDistrict, roomOf, SHIPLOAD, stageOf, STAGES, whoCanRun, withCalling, withColony, withDistrict, withKind, withoutNext, withOwnHand, withPeople, withRunner, withSettlers, wouldDo } from "./colony.js";
+import { DISTRICT_KEYS } from "./districts.js";
+import { besidePlot } from "./plots.js";
+import { ageOf, withAge } from "./record.js";
+import { goodOf, spotsOn } from "./spots.js";
+
+const HIM = "Zed Smith", DAY = "2030-01-01", when = { date: DAY };
+const TECHS = ["Rocketry", "Reusable Rockets", "Life Support", "Living off the Land", "Nuclear Engine", "Fusion Engine"];
+const world = ({ money = 4e12, techs = TECHS, bases = [], ...more } = {}) => ({
+  person: { home: "United Kingdom", stats: [{ key: "fortune", label: "Fortune", kind: "currency", decimals: 2, minimum: 0 }], values: { fortune: money } },
+  character: { settings: { fortuneStat: "fortune" } }, science: { discoveries: techs.map((name) => ({ name, date: "2020-01-01" })) }, hisSpace: { on: DAY, site: { name: "Unst", lng: 0, lat: 60, own: true }, bases, ...(techs.some((name) => !spaceTechNamed(name)) ? { age: { tree: { found: techs.filter((name) => !spaceTechNamed(name)).map((name) => ({ name, on: "2020-01-01" })) } } } : {}) }, ...more,
+});
+const DOMED = [...TECHS, "Domes"], json = (value) => JSON.parse(JSON.stringify(value));
+const plots = (...what) => what.map((one, at) => ({ at, what: one, since: "2029-01-01", on: "2029-06-01" }));
+const settled = (over = {}, more = {}) => { const { world: now, id } = withColony(world({ techs: DOMED, ...more }), { name: "Ares", place: "mars", site: "Gale Crater" }, "2029-01-01"); return { world: withAge(now, (age) => ({ colonies: age.colonies.map((one) => ({ ...one, ...over })) })), id }; };
+const run = (from, start, end, step = 366) => { let next = from, at = start; const all = { in: 0, out: 0, ofAge: [] }; while (at < end) { const day = addGameDays(at, Math.min(step, diffGameDays(at, end))), done = settleSpace(next, HIM, at, day); next = json(done.world); all.in += Math.round(done.money.in * 100); all.out += Math.round(done.money.out * 100); all.ofAge.push(...done.ofAge); at = day; } return { world: next, ...all }; };
+const sum = (rows, id) => rows.filter((row) => row.base === id || row.colony === id).reduce((all, row) => all + row.amount, 0);
+
+test("a base grown into a colony earns no less for it, whatever it had and wherever it is", () => {
+  let turn = 7; const dice = (most) => { turn = (turn * 7919 + 104729) % 1299709; return turn % most; };
+  for (let n = 0; n < 300; n += 1) {
+    const place = PLACE_KEYS.filter((key) => key !== "orbit")[dice(10)], add = (what, count) => Array.from({ length: count }, (_, at) => ({ what, count: 1, left: "2028-01-01", on: `2028-0${1 + ((at + dice(8)) % 8)}-01` }));
+    const base = { id: "b", name: "Ares", place, site: "", left: "2027-01-01", since: "2027-09-01", people: 4 + dice(3), engine: "nuclear", adds: [...add("homes", dice(4)), ...add("works", dice(4)), ...add("farm", dice(2)), ...add("water", dice(2)), ...add("visitors", dice(3)), ...add("lab", dice(2)), ...(dice(2) ? [{ what: "people", count: 1 + dice(30), left: "2028-01-01", on: "2028-05-01" }] : [])] };
+    const before = world({ bases: [base], techs: TECHS.slice(0, 2 + dice(5)) }), { world: after, id } = withCarried(before, "b", DAY), was = sum(monthOn(before, DAY), "b"), now = sum(monthOn(after, DAY), id);
+    assert.ok(now >= was - 1e-6, `${place}: ${was} before, ${now} after, ${JSON.stringify(base.adds.map((one) => one.what))}`); assert.equal(sum(monthOn(after, DAY), "b"), 0);
+  }
+});
+
+test("a colony with only a Works always pays for the six who run it, on every world", () => {
+  for (const place of PLACE_KEYS.filter((key) => key !== "orbit")) { const { world: now, id } = withColony(world(), { name: "Ares", place }, "2029-01-01"), made = withAge(now, (age) => ({ colonies: age.colonies.map((one) => ({ ...one, plots: plots("works") })) })); assert.ok(sum(monthOn(made, DAY), id) > 0, place); }
+});
+
+test("his first district on a base makes a colony of it, and Domes make one of every base on the ground", () => {
+  const base = { id: "b", name: "Red Hill", place: "mars", site: "Gale Crater", left: "2027-01-01", since: "2027-09-01", people: 6, engine: "nuclear", adds: [{ what: "works", count: 1, left: "2028-01-01", on: "2028-06-01" }] }, station = { ...base, id: "s", name: "Station One", place: "orbit" }, coming = { ...base, id: "c", name: "Late", since: "2030-03-10", adds: [] };
+  const pressed = withDistrict(world({ bases: [base, station] }), HIM, { colony: "b", at: 1, what: "homes" }, when), colony = colonyBy(pressed.world, pressed.id);
+  assert.deepEqual(colony.plots.map((one) => one.what), ["works", "homes"]); assert.equal(normalizeSpace(pressed.world.hisSpace).bases[0].colony, pressed.id); assert.ok(colony.plots[1].on > DAY && pressed.cost > 0); assert.equal(fortuneOf(pressed.world, HIM), 4e12 - pressed.cost);
+  assert.ok(spaceMoved(world({ bases: [base, station] }).hisSpace, pressed.world.hisSpace).some((line) => line.includes("Red Hill: homes begun")));
+  // (Found within the skip, by the tree's own part, which has a day of its own.)
+  const his = { ...world({ bases: [base, station, coming], techs: DOMED }) }; his.hisSpace.age = { ...his.hisSpace.age, towards: "mars" };
+  const once = run(his, DAY, "2031-01-01"), daily = run(his, DAY, "2031-01-01", 1);
+  assert.deepEqual(coloniesOf(once.world).map((one) => one.name), ["Red Hill", "Late"]); assert.deepEqual(daily.world.hisSpace, once.world.hisSpace); assert.deepEqual([daily.in, daily.out], [once.in, once.out]);
+  assert.ok(once.ofAge.some((row) => row.what === "colony" && row.on === "2030-03-10")); assert.ok(spaceChanged(null, once.world, { from: DAY, to: "2031-01-01" }).some((line) => /Red Hill, on Mars, is a colony now/.test(line)));
+  assert.equal(readyToCarry(once.world, "2031-01-01").length, 0);
+});
+
+test("a district does a quarter more beside what it likes, beside Power and on the right ground, and double where the colony is for it; never less", () => {
+  const { world: now, id } = settled({ plots: plots("homes", "park", "power"), people: 2000 }), colony = colonyBy(now, id);
+  assert.ok(besidePlot(0).includes(1) && besidePlot(0).includes(2)); assert.equal(plotOn(colony, 0, DAY).does, 1.25 * 1.25);
+  assert.equal(plotOn(colony, 1, DAY).does, 1.25 * 1.25);   // the park: beside Power, and Gale Crater has a view
+  assert.equal(doesOf(colonyBy(withCalling(now, id, "paradise", when).world, id), "park", DAY), 2 * 1.25 * 1.25); assert.ok(withCalling(settled({ people: 900 }).world, id, "paradise", when).problem);
+  for (const what of DISTRICT_KEYS) for (const at of freePlots(now, colony, DAY)) assert.ok(wouldDo(colony, at, what, DAY).does >= 1);
+  assert.deepEqual(wouldDo(colony, 7, "homes", DAY).beside, besidePlot(7).includes(1) ? ["park"] : []);
+  assert.deepEqual(Object.values(CALLINGS).filter((one) => !DISTRICT_KEYS.includes(one.what)), []);
+});
+
+test("it is as large as its people make it, past the first seven plots only under Domes, and each stage's homes are enough to reach the next", () => {
+  assert.deepEqual([0, 100, 1000, 5e4, 1e7, 1e9].map((n) => stageOf(n).key), STAGES.map((one) => one.key));
+  const size = (people, techs) => { const { world: now, id } = settled({ people }, { techs }); return plotsOf(now, colonyBy(now, id), DAY); };
+  assert.deepEqual([6, 100, 1000, 5e4, 1e7, 1e9].map((n) => size(n, DOMED)), [7, 7, 19, 37, 61, 61]); assert.equal(size(5e4, TECHS), 7);
+  STAGES.slice(0, -1).forEach((stage, n) => { const next = STAGES[n + 1], many = { 7: 4, 19: 7, 37: 13, 61: 17 }[size(Math.max(6, stage.people), DOMED)], { world: now, id } = settled({ people: Math.max(6, stage.people), plots: plots(...Array.from({ length: many }, () => "homes")) }); assert.ok(roomOf(now, colonyBy(now, id), DAY) >= next.people, `${stage.key}: ${roomOf(now, colonyBy(now, id), DAY)}`); });
+});
+
+test("one built on another takes its place the day it is ready, and until then the old one goes on", () => {
+  const { world: now, id } = settled({ plots: plots("works"), people: 150 }), next = withDistrict(now, HIM, { colony: id, at: 0, what: "lab" }, when), colony = colonyBy(next.world, id);
+  assert.equal(plotOn(colony, 0, DAY).what, "works"); assert.equal(plotOn(colony, 0, next.on).what, "lab"); assert.equal(withKind(next.world, "lab", DAY).length, 0); assert.equal(withKind(next.world, "lab", next.on).length, 1);
+  assert.ok(withDistrict(next.world, HIM, { colony: id, at: 0, what: "homes" }, when).problem); assert.ok(withDistrict(now, HIM, { colony: id, at: 0, what: "works" }, when).problem); assert.ok(withDistrict(now, HIM, { colony: id, at: 7, what: "works" }, when).problem);
+  assert.equal(colonyBy(run(next.world, DAY, addGameDays(next.on, 1)).world, id).plots[0].was, undefined);
+});
+
+test("what he can't pay for is not lost: it waits, nothing is taken, and it is begun on the first of a month he can", () => {
+  const { world: poor, id } = settled({ plots: plots("works", "works"), people: 150 }, { money: 1e3 }), no = withDistrict(poor, HIM, { colony: id, at: 2, what: "park" }, when);
+  assert.ok(no.problem && no.world === poor);
+  const waits = withDistrict(poor, HIM, { colony: id, at: 2, what: "park", wait: true }, when); assert.equal(fortuneOf(waits.world, HIM), 1e3); assert.deepEqual(colonyBy(waits.world, id).next, [{ at: 2, what: "park" }]);
+  assert.deepEqual(colonyBy(withoutNext(waits.world, id, 2, when).world, id).next, []);
+  const later = colonyBy(run(waits.world, DAY, "2031-06-01", 30).world, id); assert.equal(later.next.length, 0); assert.equal(later.plots[2].what, "park"); assert.ok(later.plots[2].since.endsWith("-01") && later.plots[2].since > DAY);
+});
+
+test("it is run only by somebody he knows, living and grown up, or by his robots", () => {
+  const people = [["p1", "Mia Reed"], ["p2", "Tom Hale", { status: "dead" }], ["p3", "Ivy Smith", { born: "2016-05-01" }], ["p4", "Max Smith"], ["p5", "Ada Smith"], ["p6", "Lily Smith"]].map(([id, name, more]) => ({ id, name, group: "circle", ...more })), household = { children: [{ name: "Max Smith", born: "2020-01-01" }, { name: "Ada Smith", born: "2005-01-01" }, { name: "Lily Smith" }] };
+  const { world: now, id } = settled({}, { circle: { people }, household });
+  assert.deepEqual(whoCanRun(now, DAY).map((one) => one.name), ["Ada Smith", "Mia Reed"]);
+  for (const no of ["p2", "p3", "p4", "p6", "nobody"]) assert.ok(withRunner(now, id, no, when).problem, no);
+  assert.ok(withOwnHand(now, id, false, when).problem);
+  const hers = withOwnHand(withRunner(now, id, "p1", when).world, id, false, when).world; assert.equal(colonyBy(hers, id).own, false);
+  assert.equal(colonyBy(hers, id).run, "p1"); assert.equal(colonyBy(withRunner(hers, id, "", when).world, id).own, true); assert.equal(colonyBy(withRunner(now, id, "robots", when).world, id).run, "robots");
+});
+
+test("left to her it fills by itself, with homes and one of everything it needs first, and mostly what it is for", () => {
+  const { world: now, id } = settled({ run: "robots", own: false, people: 6 }), done = run(now, DAY, "2032-01-01", 90), colony = colonyBy(done.world, id);
+  assert.equal(chooses(now, colonyBy(now, id), DAY).what, "homes"); assert.ok(colony.plots.length === 7 && ["homes", "works", "farm", "water", "park"].every((what) => colony.plots.some((one) => one.what === what)), JSON.stringify(colony.plots.map((one) => one.what)));
+  const { world: fort } = settled({ run: "robots", own: false, people: 5e4, calling: "fortress", plots: [] }), many = colonyBy(run(fort, DAY, "2032-01-01", 90).world, id).plots.reduce((all, { what }) => ({ ...all, [what]: (all[what] || 0) + 1 }), {});
+  assert.ok(many.garrison >= 3 && many.garrison >= many.lab, JSON.stringify(many));
+});
+
+test("from six people to a million, with a ship of a hundred now and then and no Ark, and then never past its room", () => {
+  let { world: now, id } = settled({ run: "robots", own: false }), at = DAY, years = 0; const seen = [];
+  while (colonyBy(now, id).people < 1e6 && years < 40) { if (years < 2) now = withSettlers(now, HIM, { colony: id, many: SHIPLOAD }, { date: at }).world; const next = addGameDays(at, 365), done = run(now, at, next); seen.push(...done.ofAge.filter((row) => row.what === "stage").map((row) => row.says)); now = done.world; at = next; years += 1; }
+  const colony = colonyBy(now, id), state = colonyOn(now, colony, at); console.log(`# a million after ${years} years: ${state.stage.name}, ${state.built} of ${state.size} plots, ${colony.people} people, makes £${Math.round(state.made / 1e6)}m a month, costs £${Math.round(state.costs / 1e6)}m`); console.log(`# ${seen.join(" | ")}`);
+  assert.ok(colony.people >= 1e6 && years <= 20, `${years} years, ${colony.people}`); assert.ok(seen.some((line) => /is a town now/.test(line)) && seen.some((line) => /is a city now/.test(line)));
+  assert.ok(roomOf(now, colony, at) >= colony.people);
+});
+
+test("a year in one skip and in 365 is the same colony and the same money, with everything going on at once", () => {
+  const { world: now, id } = settled({ run: "robots", own: false, people: 900, plots: plots("homes", "homes", "homes", "homes", "park"), coming: [{ people: 90, on: "2030-02-11" }], next: [{ at: 5, what: "farm" }] }), sent = withSettlers(now, HIM, { colony: id, many: 60 }, when).world;
+  const once = run(sent, DAY, "2031-01-01"), daily = run(sent, DAY, "2031-01-01", 1), odd = run(sent, DAY, "2031-01-01", 17);
+  assert.deepEqual(daily.world.hisSpace, once.world.hisSpace); assert.deepEqual(odd.world.hisSpace, once.world.hisSpace); assert.deepEqual([daily.in, daily.out], [once.in, once.out]); assert.deepEqual([odd.in, odd.out], [once.in, once.out]);
+  assert.equal(Math.round(fortuneOf(daily.world, HIM) * 100), Math.round(fortuneOf(once.world, HIM) * 100)); assert.ok(colonyBy(once.world, id).people > 1500);
+});
+
+test("people an Ark brings are never turned away, and mines make building cheaper", () => {
+  const { world: now, id } = settled({ people: 90 }), more = withPeople(now, id, 1000, DAY); assert.equal(colonyBy(more.world, id).people, 1090); assert.equal(more.happened[0].stage, "town"); assert.equal(ageOf(more.world).told.length, 1);
+  assert.equal(colonyBy(run(more.world, DAY, "2030-06-01").world, id).people, 1090);
+  const mined = settled({ people: 5e4, plots: plots("mine", "mine") }), bare = settled({ people: 5e4 }); assert.ok(priceOfDistrict(mined.world, colonyBy(mined.world, id), "homes", DAY) < priceOfDistrict(bare.world, colonyBy(bare.world, id), "homes", DAY));
+});
+
+test("there is a spot good for something on every world he can settle", () => { for (const place of PLACE_KEYS) { const all = spotsOn(place); assert.equal(all.length > 4, place !== "orbit", place); for (const one of all) assert.equal(goodOf(one), one.good); } assert.equal(goodOf({ site: "Korolev Crater" }), "ice"); });
+
+test("with Colony Seeds a new colony begins as a town of a thousand, and with City Seeds as a city, on its own ground or on a base", () => {
+  const base = { id: "b", name: "Ares", place: "mars", site: "", left: "2027-01-01", since: "2027-09-01", people: 6, engine: "nuclear", adds: [] };
+  for (const [name, people, stage] of [["Colony Seeds", 1000, "town"], ["City Seeds", 1e5, "city"]]) {
+    const start = world({ techs: [...TECHS, name], bases: [base] }), fresh = withColony(start, { name: "New", place: "mars" }, DAY), grown = withCarried(start, "b", DAY);
+    for (const { world: now, id } of [fresh, grown]) { const one = colonyBy(now, id); assert.equal(one.people, people); assert.equal(stageOf(one.people).key, stage); }
+  }
+});

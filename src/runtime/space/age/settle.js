@@ -3,15 +3,19 @@
 // money by the day: so ten years cost as little as what happened in them, and a year is the same in one skip and in 365. It knows nothing of what
 // the parts do: parts.js says what each gives, and what each must mind. Pure.
 import { addGameDays, diffGameDays, isGameDate } from "../../gameDates.js";
+import { roomToAsk } from "../../waiting.js";
+import { normalizeSpace } from "../atWork.js";
 import { intoPurse, monthOfAge, purse } from "./money.js";
 import { partsOf } from "./parts.js";
 import { ageOf, withAge } from "./record.js";
 
 // { world, money: { in, out }, happened }. Money in pounds, to the penny: it is for settleSpace to pay. What a part pays for itself on a day (a
 // ship begun) it has paid already.
-export const settleAge = (world, player, from, to) => {
+// `each(day, world)`: told each day it stops at, for whoever needs it as it stood then (skies.js).
+export const settleAge = (world, player, from, to, each = null) => {
   const none = { world, money: { in: 0, out: 0 }, happened: [] };
-  if (!world?.hisSpace?.age || !isGameDate(from) || !isGameDate(to)) return none;
+  // (A base of his alone is enough: what is told of it begins the record.)
+  if (!(world?.hisSpace?.age || normalizeSpace(world?.hisSpace).bases.length) || !isGameDate(from) || !isGameDate(to)) return none;
   // (Never the same day twice.)
   const { on, pence } = ageOf(world), start = on && on > from ? on : from;
   if (!(to > start)) return none;
@@ -24,9 +28,10 @@ export const settleAge = (world, player, from, to) => {
     // (What a month brings changes only on a day something is due, parts.js: so the quiet days between are read once.)
     const quiet = diffGameDays(at, day) - 1, rows = quiet > 0 ? monthOfAge(next, tomorrow) : [];
     for (let n = 0; n < quiet; n += 1) intoPurse(all, rows);
-    parts.forEach((part, n) => { const done = part.onDay?.(next, day, { from: at, player, kept: kept[n] }); if (done?.world) next = done.world; if (done?.happened?.length) happened.push(...done.happened); });
+    parts.forEach((part, n) => { const done = part.onDay?.(next, day, { from: at, player, kept: kept[n], room: (now) => roomToAsk(now, { date: day }) }); if (done?.world) next = done.world; if (done?.happened?.length) happened.push(...done.happened); });
     intoPurse(all, monthOfAge(next, day));
     at = day;
+    each?.(day, next);
   }
   return { world: withAge(next, () => ({ on: to, pence: all.over })), money: { in: all.in / 100, out: all.out / 100 }, happened };
 };

@@ -325,6 +325,9 @@ import { spaceBodyOf } from "../../runtime/markerFamily.js";
 import { spaceSiteNamed, spaceSiteNames } from "../../runtime/spaceSites.js";
 import { PADS } from "../../runtime/space/places.js";
 import { settleSpace } from "../../runtime/space/program.js";
+import { withSpacePosts } from "../../runtime/space/age/posts.js";
+import { spaceLine } from "../../runtime/space/age/spaceLine.js";
+import { toldToFight } from "../../runtime/space/age/aloft.js";
 import { splitNetLines } from "../../runtime/net/byChat.js";
 import { skipNetBlock } from "../../runtime/net/forAi.js";
 import { withNetOrders } from "../../runtime/net/kept.js";
@@ -365,7 +368,7 @@ import { ASKED_MOST, TAKEN_MOST, answerProblem, foundOf, withSomebodyNew } from 
 import { besideHimText, canOffer, startsHighText, textedHighText, offerSaid, saidYes, theirHighText, tookIt, withoutTakes } from "../../runtime/drugs.js";
 import { wornOff } from "../../runtime/taking.js";
 import { COUNTRIES_WITH_A_CAST, castOf } from "../../runtime/inPower/index.js";
-import { dayPlan, whenInDay, awayDays, keepsSchedule, plansWithBlock, settleSchedule, skipScheduleBlock, trainingKept, waitingPlansBlock, whereaboutsBlock, normalizeSchedule, withPlan } from "../../runtime/schedule.js";
+import { dayPlan, whenInDay, awayDays, keepsSchedule, plansWithBlock, settleSchedule, skipScheduleBlock, trainingKept, waitingPlansBlock, whereaboutsBlock, normalizeSchedule, withPlan, apartOn, upThereSaid } from "../../runtime/schedule.js";
 import { buildRecap, withBarsAgain, withRecap } from "../../runtime/recap.js";
 import { bedroomForBeat, everydayVoicesBlock } from "../../runtime/bedroom.js";
 import { feelOfNight, focusOfBeat, leavesText, marksOf, nightToKeep, normalizeNights, usedAlready, withNightKept, withNightWords } from "../../runtime/sceneNights.js";
@@ -3774,6 +3777,13 @@ const buildJumpLiveState = async ({ variables = {}, lookups = null, reminders = 
       const research = researchForecastText(world, playerName, { origin, from, to, round: Number(game?.round) || 0 });
       if (research) blocks.push(research);
     }
+  }
+  // What is his in space, and what will come about there in these days, run first on a copy as well (runtime/space/age/spaceLine.js): one line, and
+  // all the AI ever has of it.
+  if (!amendRetry) {
+    const origin = normalizeString(variables?.date) || normalizeString(game?.gameDate), from = normalizeString(variables?.periodFrom) || origin;
+    const space = spaceLine(world, playerName, { date: origin, from, to: isGameDate(normalizeString(variables?.targetDate)) ? normalizeString(variables.targetDate) : addGameDays(from, 30) });
+    if (space) blocks.push(space);
   }
 
   // What is in motion: storylines, pressures, economies and the diplomatic
@@ -11716,6 +11726,8 @@ const applySimulationResult = async ({
   // What he has in space over the same days (runtime/space/program.js): what it earned and cost, what came to where it was going, and the
   // rockets that went up on their day, for the map to show. A game with nothing up there is left as it is.
   worldWithImpacts = settleSpace(worldWithImpacts, normalizeString(nextGame.country) || normalizeString(baseGame.country), normalizeString(baseGame.gameDate), normalizeString(nextGame.gameDate), { round: Number(nextGame.round) || 0 }).world;
+  // And what of it is on Rostra, from the accounts of what is his up there (runtime/space/age/posts.js): written by the game, by no request.
+  if (isActiveFeatureEnabled("socialMedia")) worldWithImpacts = withSpacePosts(worldWithImpacts, { from: normalizeString(baseGame.gameDate), to: normalizeString(nextGame.gameDate), round: Number(nextGame.round) || 0 });
   // What he has on the Net over the same days (runtime/net/program.js): the break-ins that are done, each country's Notice, and those that
   // caught him. A game with nothing on it is left as it is.
   {
@@ -11732,7 +11744,7 @@ const applySimulationResult = async ({
   const householdLetters = [];
   {
     // The standing arrangements' nights in the period, logged first (runtime/household.js settleArrangements).
-    const arranged = settleArrangements(worldWithImpacts.household, normalizeString(baseGame.gameDate), normalizeString(nextGame.gameDate), { skip: scheduleAway });
+    const arranged = settleArrangements(worldWithImpacts.household, normalizeString(baseGame.gameDate), normalizeString(nextGame.gameDate), { skip: scheduleAway, apart: apartOn(worldWithImpacts) });
     if (arranged.nights.length) {
       worldWithImpacts = { ...worldWithImpacts, household: arranged.household };
       logDebugEvent("turn", `Household: ${arranged.nights.length} arranged night(s) logged.`, arranged.nights, { verbose: true });
@@ -15256,7 +15268,8 @@ const phoneVariables = async (bundle, { author = "", role = "", thread = null, a
   // (Its markers taken off, every section whole: runtime/ruleSections.js.)
   const rules = author ? rulesOfPerson(world, author, "The game's rules for you and his people (they hold over anything else):") : "";
   const places = placesOfHisLife(world);
-  const home = homeOf(world);
+  // (Up in space, that is where he is: the one place in this line, not another beside it. space/age/him.js.)
+  const home = upThereSaid(world, normalizeString(bundle.game?.gameDate)) || homeOf(world), lives = upThereSaid(world, normalizeString(bundle.game?.gameDate)) ? "is at" : "lives in";
   const people = peopleOfHisLife(world);
   // Whoever texts him knows of his private life only what they were there for (runtime/lifeEvents.js).
   const variables = await buildTemplateVariables(bundle, { taskKey: "phoneText", eventsKnownBy: author });
@@ -15280,7 +15293,7 @@ const phoneVariables = async (bundle, { author = "", role = "", thread = null, a
       phoneTextCard: [card || (author ? `${author}${role ? `, ${role}` : ""}. Nothing more is on his cards about you: be who that makes you.` : "You are whichever of his people writes (below)."), author ? dealsWithText(world.deals, author) : ""].filter(Boolean).join("\n\n"),
       phoneTextThread: thread?.messages?.length ? textThreadLines(thread, { player: him }) : "No texts between you yet.",
       phoneTextLife: [
-        `${him}${home ? `, who lives in ${home}` : ""}${places.length ? `; he ${places.join("; ")}` : ""}.`,
+        `${him}${home ? `, who ${lives} ${home}` : ""}${places.length ? `; he ${places.join("; ")}` : ""}.`,
         people.length ? `The people in his life: ${people.map((person) => `${person.name}${person.role ? ` (${person.role})` : ""}`).join("; ")}.` : "",
       ].filter(Boolean).join("\n"),
       phoneTextRecent: [
@@ -15404,7 +15417,7 @@ export const answerPhoneGroup = async ({ id, text, signal, again = false } = {})
       ].filter(Boolean).join("\n")).join("\n\n"),
       phoneTextThread: groupLines(group, { player: him }),
       // (Not the list of everyone in his life with what each is to him, as a text is told it: the group is not to know.)
-      phoneTextLife: [`${him}${homeOf(world) ? `, who lives in ${homeOf(world)}` : ""}${placesOfHisLife(world).length ? `; he ${placesOfHisLife(world).join("; ")}` : ""}.`, groupLooksLine(world, members, { date })].filter(Boolean).join("\n"),
+      phoneTextLife: [`${him}${upThereSaid(world, date) ? `, who is at ${upThereSaid(world, date)}` : homeOf(world) ? `, who lives in ${homeOf(world)}` : ""}${placesOfHisLife(world).length ? `; he ${placesOfHisLife(world).join("; ")}` : ""}.`, groupLooksLine(world, members, { date })].filter(Boolean).join("\n"),
       phoneTextAsk: [
         `The group chat "${group.name}": ${[him, ...members].join(", ")}. The last message in [The Group So Far] is his and new. Write one to five messages back, in the order they come, from whichever of them would answer: not everyone has to, they may answer each other, and nobody speaks for him. Each writes as themselves and short, as people text in a group.`,
         "WHAT EACH KNOWS: what stands under a name is known to that person and him alone. Nobody in the group knows, hints at or reacts to what another has with him in private, a secret least of all. They know each other only as their cards and the events show.",
@@ -15457,7 +15470,7 @@ export const findDates = async ({ signal } = {}) => {
         `"likesHim" is their own free choice, ${datingLikesLine(world)}. "bio" is what they wrote about themselves, short and as people really write it; "looks" what their photos show, clothed and everyday, nothing sexual.`,
         known.length ? `None of these, whom he knows or has seen there: ${known.slice(-60).join(", ")}.` : "",
       ].filter(Boolean).join("\n\n"),
-      phoneTextLife: [`${him}, ${age}${homeOf(world) ? `, ${homeOf(world)}` : ""}${placesOfHisLife(world).length ? `; he ${placesOfHisLife(world).join("; ")}` : ""}.`, appearanceText(character), normalizeString(character.body).slice(0, 600)].filter(Boolean).join("\n"),
+      phoneTextLife: [`${him}, ${age}${upThereSaid(world, date) || homeOf(world) ? `, ${upThereSaid(world, date) || homeOf(world)}` : ""}${placesOfHisLife(world).length ? `; he ${placesOfHisLife(world).join("; ")}` : ""}.`, appearanceText(character), normalizeString(character.body).slice(0, 600)].filter(Boolean).join("\n"),
     },
     validatePayload: (candidate) => (Array.isArray(candidate?.profiles) && candidate.profiles.length ? "" : "profiles must hold at least one person."),
   });
@@ -15479,7 +15492,7 @@ export const findSomebodyNew = async ({ words = "", signal } = {}) => {
   // (A turn that is running writes back the world it began with: whoever was found meanwhile would be gone.)
   assertNoTurnRunning();
   const campaign = activeCampaignId(), bundle = await readGameStateBundle({ force: true }), world = normalizeWorldState(bundle.world), date = normalizeString(bundle.game?.gameDate);
-  const day = dayPlan(world, date), where = normalizeString(day?.away ? day.away.where : homeOf(world)) || normalizeString(world.person?.home), home = normalizeString(world.person?.home);
+  const day = dayPlan(world, date), where = normalizeString(day?.away ? day.away.where : day?.there?.where || homeOf(world)) || normalizeString(world.person?.home), home = normalizeString(world.person?.home);
   const known = normalizeCircle(world.circle).people.map((person) => person.name).reverse(), told = [...foundOf(world).filter((one) => !one.met).map((one) => one.name).reverse(), ...known].slice(0, TAKEN_MOST);
   const { payload } = await runJsonTask("newPerson", {
     signal,
@@ -15526,7 +15539,7 @@ const sceneVariables = async (bundle, scene, { move = "", taskKey = "sceneBeat",
   // Each of them from her card, her record, their texts and their nights (runtime/sceneHer.js), not her record alone.
   const drive = names.length === 1 ? driveOfScene(world, scene, { date }) : null;
   const moved = scene.beats.some(beat => beat.turn?.kind === "private" && beat.turn.response === "together");
-  const location = moved ? "A private place after leaving the original venue" : scene.place;
+  const location = moved ? "A private place after leaving the original venue" : scene.place || upThereSaid(world, date);
   const women = names.map((name) => herSide(world, name, {
     date, him, scene: moved ? {...scene,place:location} : scene, desire: drive?.now[name]?.desire,
     withdrawn: turn?.response === "stops" || outTonight(scene).includes(name), refused: turn?.response === "declines",
@@ -22756,7 +22769,7 @@ const calendarBeats = () => normalizeArray(getActiveWorldDirection()?.scriptedEv
 // his own that is told to go in (it waited for ever where no war was on, 2026-12-23).
 const toldToMarch = (world) => normalizeWarOrders(world?.warOrders).some((order) => order.do === "march");
 const warLandOf = async (world, game, { may = false } = {}) => {
-  if (!may && !liveWars(world).length && !toldToMarch(world)) return null;
+  if (!may && !liveWars(world).length && !toldToMarch(world) && !toldToFight(world)) return null;
   const [regions, cities] = await Promise.all([createRenderedRegionsReader()(), readFrontCities(world, game).catch(() => [])]);
   return landOf(regions, cities);
 };

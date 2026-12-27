@@ -1,0 +1,39 @@
+/*! Open Historia — a world turning green, from its four numbers © 2026 Nicholas Krol, AGPL-3.0-or-later (see LICENSE). */
+import assert from "node:assert/strict";
+import { existsSync } from "node:fs";
+import test from "node:test";
+import { barsBetween, barsNow, onBall, playMs, rimOf, townOf, worldLook } from "./worldLook.js";
+import { FILES, heightAt, loadMaps, loadSkin, roughMaps, seaLevel } from "./worldMaps.js";
+import { worldSkin } from "./worldSkin.js";
+
+const grey = { w: 2, h: 1, data: new Uint8ClampedArray([128, 128, 128, 255, 128, 128, 128, 255]) }, maps = { ...roughMaps("moon"), clouds: grey };
+const count = ({ data }, is) => { let n = 0; for (let at = 0; at < data.length; at += 3) if (is(data[at], data[at + 1], data[at + 2])) n += 1; return n; };
+const skin = (...bars) => worldSkin(maps, "moon", barsNow(bars), 192, 96), blue = (r, g, b) => b > r + 25 && b > g, green = (r, g, b) => g > r + 8 && g > b + 8;
+
+test("no sea without water, then the lowest ground first, and never less for more", () => {
+  assert.ok(seaLevel(0.05) < -9000); let last = -1e9; for (let n = 12; n <= 100; n += 1) { const now = seaLevel(n / 100); assert.ok(now >= last); last = now; }
+  const { heights } = maps, under = (water) => { let n = 0; for (let at = 0; at < heights.data.length; at += 4) if (heightAt(heights.data[at], heights.data[at + 1]) < seaLevel(water)) n += 1; return n / (heights.w * heights.h); };
+  assert.equal(under(0.05), 0); assert.ok(under(0.4) > 0.02 && under(0.4) < under(0.9)); assert.ok(under(0.9) > 0.2 && under(0.9) < 0.5, String(under(0.9)));
+});
+test("what is drawn follows the numbers: sea with water, green with life, and neither on a dead world", () => {
+  const dead = skin(0, 45, 5, 0), wet = skin(60, 85, 70, 0), alive = skin(75, 90, 75, 70), all = 192 * 96;
+  assert.equal(count(dead, blue), 0); assert.equal(count(dead, green), 0); assert.ok(count(wet, blue) > all * 0.08); assert.ok(count(alive, green) > all * 0.03 && count(alive, green) > count(wet, green) * 3);
+});
+test("a year of the slowest work there is shows, whatever it starts from", () => {
+  for (const at of [1, 10, 25, 45, 65, 85]) { const a = skin(at, 30 + at * 0.65, at + 4, at * 0.8), b = skin(at + 1.6, 31.6 + at * 0.65, at + 5.6, at * 0.8 + 1.6); let n = 0; for (let k = 0; k < a.data.length; k += 3) if (Math.abs(a.data[k] - b.data[k]) + Math.abs(a.data[k + 1] - b.data[k + 1]) + Math.abs(a.data[k + 2] - b.data[k + 2]) > 12) n += 1; assert.ok(n > 120, `${at}: ${n}`); }
+});
+test("the way from one to the other, and what goes over it", () => {
+  const a = barsNow([10, 20, 30, 0]), b = barsNow([20, 40, 30, 10]); assert.deepEqual(barsBetween(a, b, 1), b); assert.equal(playMs(b, b), 0); assert.ok(playMs(a, b) > 2500 && playMs(a, b) < 14000);
+  assert.equal(rimOf(barsNow([0, 45, 5, 0])), null); assert.equal(worldLook("mars", b).roof, 0); assert.ok(worldLook("moon", barsNow([50, 50, 50, 50])).roof > 0.9); assert.ok(worldLook("venus", barsNow([100, 0, 2, 0])).veil > 0.9);
+  const { x, y, z } = onBall(0, 0, 0, 0); assert.deepEqual([x, y, z], [0, 0, 1]); assert.ok(onBall(180, 0, 0, 0).z < 0); assert.ok(townOf({ lng: 0, lat: 0 }, 1e6)[3] > townOf({ lng: 0, lat: 0 }, 1000)[3]);
+});
+test("every world fetches maps that are there", async (t) => {
+  const asked = [], real = { Image: globalThis.Image, document: globalThis.document }; t.after(() => Object.assign(globalThis, real));
+  globalThis.Image = class { naturalWidth = 1; naturalHeight = 1; set src(url) { asked.push(url); } async decode() {} };
+  globalThis.document = { createElement: () => ({ getContext: () => ({ drawImage() {}, getImageData: () => ({ data: new Uint8ClampedArray(4) }) }) }) };
+  for (const [place, files] of Object.entries(FILES)) { asked.length = 0; const maps = await loadMaps(place); assert.deepEqual(asked.sort(), files.map((path) => `/${path}`).sort(), place); for (const key of ["heights", "rivers", "clouds", "base"]) assert.ok(maps[key].data, `${place}: ${key}`); }
+  asked.length = 0; const { clouds } = await loadMaps("ceres"); assert.ok(clouds.data);
+  // (A world round another star that wears the Moon's skin is not a copy of our Moon.)
+  asked.length = 0; await loadSkin("moon"); assert.ok(!asked.some((url) => url.includes("moon/")));
+  for (const path of Object.values(FILES).flat()) assert.ok(existsSync(new URL(`../../../../public/${path}`, import.meta.url)), path);
+});
