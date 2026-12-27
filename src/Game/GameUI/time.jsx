@@ -307,8 +307,8 @@ const formatDate = (value, pattern = "D MMM YYYY") => {
 // same way here as there (12 hours is tomorrow). addGameDays alone truncates:
 // the custom row read today for a 12-hour skip that landed on tomorrow.
 const jumpLandingLabel = (from, days) =>
-    formatGameDateReadable(jumpTargetDate(from, days), "M/D/YYYY")
-    || dayjs(from).add(jumpDayStep(days), "day").format("M/D/YYYY");
+    formatGameDateReadable(jumpTargetDate(from, days), "D MMM YYYY")
+    || dayjs(from).add(jumpDayStep(days), "day").format("D MMM YYYY");
 
 const formatRange = (fromDate, toDate) => {
     if (!fromDate && !toDate) {
@@ -1417,6 +1417,8 @@ const TimelineSkipPanel = ({
     sharedRound = null,
     // How many days a skip of `days` really runs: to the day of a vote of his, where it would reach it (runtime/votes.js).
     lengthOf = (days) => days,
+    // What stops them: { date, name } (runtime/votes.js dayThatStops), or null.
+    stop = null,
     topOffset,
     undoCount,
     votes = [],
@@ -1486,6 +1488,7 @@ const TimelineSkipPanel = ({
         { label: "6 months", sublabel: jumpLandingLabel(currentDate, lengthOf(180)), days: 180 },
         { label: "1 year", sublabel: jumpLandingLabel(currentDate, lengthOf(365)), days: 365 },
     ];
+    const firstStopped = stop ? jumpOptions.find((opt) => opt.days >= 1 && lengthOf(opt.days) < opt.days) : null;
 
     return (
         <PanelChrome
@@ -1671,7 +1674,7 @@ const TimelineSkipPanel = ({
             width: "5.5rem",
         }}
         >
-        {formatGameDateReadable(currentDate, "M/D/YYYY") || dayjs(currentDate).format("M/D/YYYY")}
+        {formatGameDateReadable(currentDate, "D MMM YYYY") || dayjs(currentDate).format("D MMM YYYY")}
         </div>
 
         {sharedRound ? (
@@ -1729,6 +1732,13 @@ const TimelineSkipPanel = ({
         )}
         {jumpOptions.map((opt) => (
             <React.Fragment key={opt.label}>
+            {/* (Three months, six and a year all said 5 May 2016, with no word why: BUGS.md B-550.) */}
+            {opt === firstStopped && (
+                <div style={{ color: "#fde68a", fontSize: "0.7rem", lineHeight: 1.4, marginTop: "0.4rem", textAlign: "center", width: "12.5rem" }}>
+                <div>Longer skips stop on {jumpLandingLabel(currentDate, lengthOf(opt.days))}</div>
+                {stop.id !== "net" && <div data-no-translate>{stop.name}</div>}
+                </div>
+            )}
             <div style={{ background: "rgba(255,255,255,0.1)", height: "1.25rem", width: "2px" }} />
             <JumpNode isLoading={blocked} opt={opt} onJump={(days) => skipTo(days, () => onJump(days))} />
             </React.Fragment>
@@ -1792,7 +1802,7 @@ const TimelineSkipPanel = ({
             minWidth: 0,
             outline: "none",
             padding: "0.3rem 0.4rem",
-            width: "3.4rem",
+            width: "4.6rem",
         }}
         />
         <select
@@ -2260,7 +2270,7 @@ const TimelineHistoryPanel = ({
             </div>
         )}
         {!record ? (
-            <EmptyPanelState text="No event chain is available yet." />
+            <EmptyPanelState text="Nothing has happened yet. Skip some time, and what happens shows here." />
         ) : totalEvents === 0 ? (
             // Mid-skip an empty list just means the first event has not arrived.
             live ? null : <EmptyPanelState text="No world events were recorded for this time skip." />
@@ -3412,6 +3422,8 @@ const DateWidget = ({
         || polityLookup.get(playerCountryCode)
         || playerCountryCode)
     : "";
+    // Over the date where it wouldn't fit beside it ("FINN O'H…", BUGS.md B-555).
+    const overDate = stackCountry || String(playerCountry).length > 6;
 
     // Keeps the diagnostics log's header — and the in-game date stamped on every
     // entry it records from here on — in step with the campaign. This component
@@ -3948,6 +3960,7 @@ const DateWidget = ({
         sceneInProgress={sceneInProgress}
         sharedRound={sharedDays > 0 || inSharedGame() ? { days: sharedDays } : null}
         lengthOf={lengthOf}
+        stop={stop}
         topOffset={topOffset}
         undoCount={undoCount}
         votes={votes}
@@ -4045,7 +4058,7 @@ const DateWidget = ({
             <CountryStack
             {...(countryButton ? { type: "button", onClick: onToggleCountry, "aria-expanded": countryOpen } : null)}
             style={{
-                ...(stackCountry
+                ...(overDate
                     ? { alignItems: "center", display: "flex", flexDirection: "column", gap: "0.1rem", justifyContent: "center", maxWidth: "100%", minWidth: 0 }
                     : { alignItems: "baseline", display: "flex", gap: "0.5rem", justifyContent: "center", maxWidth: "100%", minWidth: 0 }),
                 ...(countryButton ? { background: "none", border: 0, color: "inherit", cursor: "pointer", font: "inherit", padding: 0 } : null),
@@ -4063,7 +4076,7 @@ const DateWidget = ({
                 textTransform: "uppercase",
                 whiteSpace: "nowrap",
                 // A column's items are as wide as their text unless told otherwise.
-                ...(stackCountry ? { maxWidth: "100%" } : null),
+                ...(overDate ? { maxWidth: "100%" } : null),
             }}
             >
             {playerCountry}

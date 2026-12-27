@@ -23,7 +23,7 @@ test("20% of a company's trading profit, from its account; money between it and 
   assert.equal(taxed.paid.companies["Z Corpo Ltd"], 1200);
   assert.equal(firm(taxed.world).bank, 50000 + 10000 - 4000 + 5000 - 1200);
   assert.ok(!("taxable" in firm(taxed.world)));
-  assert.ok(firm(taxed.world).books.some((line) => /Corporation tax \(20% of 6k profit\)/.test(line.text)));
+  assert.ok(firm(taxed.world).books.some((line) => /Corporation tax, 20% of the profit/.test(line.text)));
 });
 
 test("a loss is carried and set against later profit; tax it cannot pay is owed", () => {
@@ -110,7 +110,7 @@ test("a whole skip: salary, premises rent, an app's takings and costs, paying hi
   assert.equal(fortuneOf(w, P), 10000 + 2000 + 2000 + 5000 - 2700);
   // Each on its statement: his money record (the phone's Bank app) and the company's books.
   const ledger = normalizeCharacter(w.character).ledger.map((line) => line.text);
-  assert.ok(ledger.some((text) => /^Income tax \(30% of 9k earned\)$/.test(text)), ledger.join(" | "));
+  assert.ok(ledger.some((text) => /^Income tax, 30% of earnings$/.test(text)), ledger.join(" | "));
   assert.ok(firm(w).books.some((line) => /^Corporation tax/.test(line.text)));
   assert.ok(!("taxable" in normalizeCharacter(w.character)) && !("taxable" in firm(w)), "nothing left to tax twice");
 });

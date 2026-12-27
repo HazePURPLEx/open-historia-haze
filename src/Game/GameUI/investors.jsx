@@ -77,7 +77,7 @@ const OfferCard = ({ offer, company, companies, holder, gifts, offers, busy, loc
       {!locked && doing === "take" && (
         <div style={{ ...row, alignItems: "end", marginTop: "0.5rem" }}>
           {!whole && <Into company={company} holder={holder} value={into} onChange={setInto} />}
-          {whole && <span style={soft}>Sell it for good?</span>}
+          {whole && <span style={soft}>Sell it for good? It counts as income, so any tax on it comes with your next time skip.</span>}
           <button type="button" disabled={busy} style={pill(true)} onClick={() => void decide("accept")}>{`Yes, take ${fmt(offer.money)}`}</button>
           <button type="button" style={pill()} onClick={() => setDoing("")}>Not yet</button>
           {!whole && <OwnershipAfter preview={preview} company={company} fmt={fmt} />}
@@ -199,7 +199,7 @@ export const InvestorsTab = ({ game, sheet, fortune, locked, fmt }) => {
       {open.length === 0 && <div style={soft}>Nobody has made an offer yet.</div>}
       {open.map((offer) => <OfferCard key={`${offer.id}${offer.money}${offer.final}`} offer={offer} company={named(companies, offer.what)} companies={companies} holder={holderFirmOf(sheet, offer.what)} gifts={gifts} offers={offers} busy={busy} locked={locked} fmt={fmt} write={write} context={context} />)}
       <div style={heading}>Your companies</div>
-      {companies.length === 0 && <div style={soft}>You have no company yet.</div>}
+      {companies.length === 0 && <div style={soft}>{ventures.length > 0 ? "None yet. What you run yourself is below." : "You have no company yet."}</div>}
       {companies.map((company) => <CompanyCard key={company.id || company.name} company={company} holder={holderFirmOf(sheet, company.name)} free={publicPart({ gifts, offers }, company)} float={named(floats, company.name, "company")} seeking={sought(company.name)} busy={busy} locked={locked} fmt={fmt} fortune={fortune} write={write} context={context} />)}
       {ventures.length > 0 && <div style={heading}>Sell one of your apps or businesses</div>}
       {ventures.map((venture) => (
