@@ -34,8 +34,11 @@ const GONE = new Set(["planned", "abandoned", "destroyed"]), HALF = new Set(["un
 const theirOwn = (world, place, date, story) => {
   const rows = date ? programmeBases(world, place, date).filter(({ country }) => !story.some(({ owner }) => owner === country)) : []; if (!rows.length) return [];
   const all = landsOn(place), homes = homesOn(world, place), taken = new Set(story.map(({ land }) => land));
-  return rows.map(({ country, on, name }) => {
-    const free = all.filter(({ id }) => !taken.has(id) && !homes.some((one) => one.land === id && one.since <= on)), { id, lng, lat } = (free.length ? free : all)[seedOf(`${place}:${country}`) % (free.length || all.length)]; taken.add(id);
+  // (They take a quarter of a world between them, so that there is always somewhere left for him: whoever comes after that builds beside one that is there.)
+  const most = Math.ceil(all.length / 4), first = [];
+  return rows.map(({ country, on, name }, n) => {
+    if (n >= most) { const { id, lng, lat } = first[n % most]; return { id: `programme:${place}:${country}`, name, owner: country, note: "", from: on, land: id, lng: lng + 1.5 * (Math.floor(n / most) % 3), lat: lat - 1.5 * Math.ceil(n / most / 3) }; }
+    const free = all.filter(({ id }) => !taken.has(id) && !homes.some((one) => one.land === id && one.since <= on)), { id, lng, lat } = (free.length ? free : all)[seedOf(`${place}:${country}`) % (free.length || all.length)]; taken.add(id); first.push({ id, lng, lat });
     return { id: `programme:${place}:${country}`, name, owner: country, note: "", from: on, land: id, lng, lat };
   });
 };

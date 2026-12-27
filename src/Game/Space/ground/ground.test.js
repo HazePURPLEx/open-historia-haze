@@ -6,6 +6,7 @@ import { asFound } from "../../../runtime/space/age/green.js";
 import { STARS, worldsRound } from "../../../runtime/space/age/stars.js";
 import { paintOf } from "../world/worldPaint.js";
 import { PLACE_KEYS } from "../../../runtime/space/places.js";
+import { basesOf } from "./bases.js";
 import { districtGeometry, KINDS, parkTrees } from "./buildings.js";
 import { flatPicture, flatTrees } from "./flat.js";
 import { DOMED, DUG } from "./kinds.js";
@@ -82,4 +83,9 @@ test("he comes down on the world he saw: the ground of every made-up world has t
 test("without air there is no sea, however much ice there is, and with air it comes", () => {
   for (const place of PLACE_KEYS) { const [air, warmth, water, life] = asFound(place).map((v) => v / 100); if (soilOf(place).airless) assert.ok(seaOf({ air, warmth, water, life }) < -4, place); }
   assert.ok(seaOf({ air: 0.6, water: 0.6 }) > -3); assert.ok(seaOf({ air: 0.02, water: 0.9 }) < -4);
+});
+test("the bases of countries stand each on plots of their own, and keep off his", () => {
+  const flags = Array.from({ length: 6 }, (_, n) => ({ colour: `#00000${n}`, src: "" })), alone = basesOf(flags), all = [...alone.plots.map(({ at }) => at), ...alone.flags.map(({ at }) => at)];
+  assert.equal(alone.flags.length, 5); assert.ok(all.every((at) => at >= 0 && at < PLOTS_MOST)); assert.equal(new Set(all).size, all.length); assert.equal(alone.flags[0].colour, "#000000"); assert.equal(alone.plots[0].at, 0);
+  const his = Array.from({ length: 19 }, (_, at) => at), beside = basesOf(flags, his); assert.ok(beside.flags.length >= 1 || !beside.plots.length); assert.ok([...beside.plots, ...beside.flags].every(({ at }) => !his.includes(at))); assert.equal(basesOf(flags, [0]).flags.length, 4); assert.deepEqual(basesOf([]), { plots: [], flags: [] });
 });

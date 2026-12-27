@@ -4,8 +4,8 @@
 // gold. Press one and the card at the right says what he gets by it and how long it takes; one press more and it is what he is after. All of it is
 // the game's own sums (runtime/space/age/tree.js), and none of it is told to the AI.
 import React, { useMemo, useState } from "react";
-import { ageTechs, costFor, costOf, dayOf, daysLeft, EARTH_LINES, paceOfLine, purseOf, SPACE_LINES, standsStill, stepOf, techNamed, treeOf, wayTo, withAllLines, withFunding, withGoal, withResearch, withRest } from "../../runtime/space/age/tree.js";
-import { goodsOpenedBy } from "../../runtime/space/age/lines.js";
+import { ageTechs, costFor, costOf, dayOf, daysLeft, EARTH_LINES, knows, nextOf, paceOfLine, purseOf, soonest, SPACE_LINES, standsStill, stepOf, techNamed, TREE, treeOf, wayTo, withAllLines, withFunding, withGoal, withResearch, withRest } from "../../runtime/space/age/tree.js";
+import { goodsOpenedBy, goodsToCome } from "../../runtime/space/age/lines.js";
 import { AGELESS } from "../../runtime/space/age/ageless.js";
 import { stepsGain } from "../../runtime/space/age/gains.js";
 import { RESEARCH } from "../../runtime/space/age/dials.js";
@@ -19,6 +19,10 @@ import "./research.css";
 const part = (value) => `${Math.round(value * 1e5) / 1e3}%`;
 const SAID = { found: "Yours", going: "Under way", rests: "Put aside", next: "On your way", open: "Can begin", locked: "Needs more first" };
 const NOBODY = "Nobody of yours is there yet";
+// The finds that open a stage of the four lines (lines.js), each marked on the tree.
+const GOODS = new Set(TREE.filter((one) => goodsOpenedBy(one.name).length).map((one) => one.name));
+// What one does, as short as it can be said: the sum it moves where it moves one, else what he reads of it.
+const inShort = (one) => (Object.keys(one.does || {}).length ? Object.entries(one.does).map(([key, by]) => `${gainSaid(key, by)}.`).join(" ") : one.gives);
 const CALLED = [["first", "The space tree"], ["further", "Places and people"]];
 
 // `of`: "earth" for the Science screen's page; the Space screen's own two pages have a button each at the top.
@@ -35,12 +39,12 @@ export function ResearchTree({ world, pick, onPick, of = "" }) {
       <svg viewBox="0 0 1000 1000" preserveAspectRatio="none" aria-hidden="true">
         {ROADS.map(({ from, to, path }) => <path key={`${from}>${to}`} d={path} data-way={way.has(to) && (way.has(from) || has.has(from)) ? "" : undefined} data-done={has.has(to) ? "" : undefined} data-leads={pick && from === pick ? "" : undefined} />)}
       </svg>
-      {rows.map((one) => { const { x, y } = SPOTS[one.name]; return <button type="button" key={one.name} data-state={one.nobody && one.status === "open" ? "locked" : one.status} data-goal={one.goal ? "" : undefined} data-opens={one.opens ? "" : undefined} data-far={pick && !way.has(one.name) && !near.has(one.name) ? "" : undefined} aria-pressed={pick === one.name} aria-label={`${one.name}: ${one.nobody && one.status === "open" ? NOBODY : SAID[one.status]}`} onClick={() => onPick(pick === one.name ? "" : one.name)} style={{ height: part(HALF.y * 2), left: part(x - HALF.x), top: part(y - HALF.y), width: part(HALF.x * 2) }}>
+      {rows.map((one) => { const { x, y } = SPOTS[one.name]; return <button type="button" key={one.name} data-state={one.nobody && one.status === "open" ? "locked" : one.status} data-goal={one.goal ? "" : undefined} data-opens={one.opens ? "" : undefined} data-goods={GOODS.has(one.name) ? "" : undefined} data-far={pick && !way.has(one.name) && !near.has(one.name) ? "" : undefined} aria-pressed={pick === one.name} aria-label={`${one.name}: ${one.nobody && one.status === "open" ? NOBODY : SAID[one.status]}${GOODS.has(one.name) ? ". It opens better goods" : ""}`} onClick={() => onPick(pick === one.name ? "" : one.name)} style={{ height: part(HALF.y * 2), left: part(x - HALF.x), top: part(y - HALF.y), width: part(HALF.x * 2) }}>
         <span>{one.name}</span>
         {["going", "rests"].includes(one.status) && <i aria-hidden="true"><b style={{ width: `${Math.max(3, one.done)}%` }} /></i>}
       </button>; })}
     </div>
-    <p className="oh-tree-key" aria-hidden="true"><span data-state="found">Yours</span><span data-state="going">Under way</span><span data-state="next">On your way</span><span data-state="open">Can begin</span><span data-state="locked">Needs more first</span>{!of && <span data-opens="">Opens something new, or speeds everything up</span>}</p>
+    <p className="oh-tree-key" aria-hidden="true"><span data-state="found">Yours</span><span data-state="going">Under way</span><span data-state="next">On your way</span><span data-state="open">Can begin</span><span data-state="locked">Needs more first</span>{!of && <span data-opens="">Opens something new, or speeds everything up</span>}{page === "first" && <span data-goods="">Opens better goods</span>}</p>
   </div>;
 }
 
@@ -50,24 +54,36 @@ export function ResearchCard({ world, player, when, said, pick, onPick, onOthers
   const tree = treeOf(world), LINES = side === "earth" ? EARTH_LINES : SPACE_LINES, everything = ageTechs(world), steps = LINES.map((line) => stepOf(world, line)).filter(Boolean), step = steps.find((row) => row.name === pick || (row.line === techNamed(pick)?.line && techNamed(pick)?.step)), one = step || (pick ? everything.find((row) => row.name === pick) : null), { date } = when, rows = everything.filter((row) => row.side === side);
   if (step) return <StepCard key={step.line} {...{ step, world, player, when, said, onPick }} />;
   if (one) return <TechCard key={one.name} one={one} world={world} player={player} when={when} said={said} goal={tree.goal} onPick={onPick} onOthers={onOthers} countries={countries} />;
-  const found = rows.filter((row) => row.status === "found").length, under = [...rows.filter((row) => row.status === "going"), ...steps.filter((row) => row.status === "going")], cost = tree.funding === "paused" ? 0 : [...everything.filter((row) => row.status === "going" && !row.science), ...under.filter((row) => row.step), ...tree.going.filter((row) => !row.rests && techNamed(row.name).step && techNamed(row.name).side !== side)].reduce((sum, row) => sum + costOf(world, row.name), 0) * 12, fast = Math.max(...LINES.map((line) => paceOfLine(world, player, line, date))), still = standsStill(world, player), { day, has } = purseOf(world, player), lasts = day && has !== null && !still ? Math.floor(has / day) : null, short = lasts !== null && under.some((row) => !row.science && lasts < daysLeft(world, player, row.name, date));
+  const found = rows.filter((row) => row.status === "found").length, under = [...rows.filter((row) => row.status === "going"), ...steps.filter((row) => row.status === "going")], could = nextOf(rows, LINES), past = steps.filter((row) => row.status !== "going"), toCome = side === "earth" ? [] : goodsToCome((name) => knows(world, name, date)), less = { crash: "standard", standard: "low" }[tree.funding], full = less ? under.filter((row) => !row.science && soonest(world, player, row.name, date, less)).length : 0, atOnce = under.filter((row) => !row.science && soonest(world, player, row.name, date)).length, cost = tree.funding === "paused" ? 0 : [...everything.filter((row) => row.status === "going" && !row.science), ...under.filter((row) => row.step), ...tree.going.filter((row) => !row.rests && techNamed(row.name).step && techNamed(row.name).side !== side)].reduce((sum, row) => sum + costOf(world, row.name), 0) * 12, fast = Math.max(...LINES.map((line) => paceOfLine(world, player, line, date))), still = standsStill(world, player), { day, has } = purseOf(world, player), lasts = day && has !== null && !still ? Math.floor(has / day) : null, short = lasts !== null && under.some((row) => !row.science && lasts < daysLeft(world, player, row.name, date));
   return <>
     <article>
       <small>{side === "earth" ? "Research on Earth" : "Space research"}</small>
       <p className="oh-space-says">You have found {found} of the {rows.length}. Press the one you want, and what it needs first is taken up by itself.</p>
       {tree.goal && techNamed(tree.goal).side === side && <Goal name={tree.goal} world={world} player={player} when={when} said={said} onPick={onPick} />}
     </article>
+    {toCome.length > 0 && <article>
+      <small>What opens better goods</small>
+      {toCome.map(({ key, good, instead, find }) => <p className="oh-tree-name" key={key}><span>{good}, better than {instead.toLowerCase()}</span><button type="button" className="oh-link" onClick={() => onPick(find)}>{find}</button></p>)}
+    </article>}
     <article>
       <small>Under way</small>
       {still && <p role="status" className="oh-tree-still"><b>It stands still for want of money.</b> A day of it costs {moneySaid(still.day)}, and you have {moneySaid(still.has)}. {still.has >= still.day ? "You can pay for it now, so it goes on from tomorrow." : "It goes on by itself on every day you can pay for. Nothing that is done is lost, and you owe nothing for it."}</p>}
-      {LINES.map((line) => { const on = under.find((row) => row.line === line && !row.science) || under.find((row) => row.line === line), days = on && !on.science ? daysLeft(world, player, on.name, date) : null; const step = steps.find((row) => row.line === line); return <button type="button" className="oh-space-trip" key={line} disabled={!on && !step} onClick={() => onPick((on || step).name)}><span>{on ? on.name : line}</span><em>{!on ? (step ? `All of it is yours${step.had ? `, and ${step.had === 1 ? "a step" : `${step.had} steps`} past it` : ""}. It can go on` : "Nothing under way") : on.science ? "On your Science screen" : !days ? `${line}, stopped` : still ? `${line}, waits for money` : `${line}, ${spanSaid(days)} to go`}</em>{on && <i aria-hidden="true"><b style={{ width: `${Math.round(on.done)}%` }} /></i>}</button>; })}
+      {!under.length && <p>Nothing yet. Each line can be on one find at a time.</p>}
+      {LINES.flatMap((line) => { const on = under.find((row) => row.line === line && !row.science) || under.find((row) => row.line === line); if (!on) return []; const days = !on.science ? daysLeft(world, player, on.name, date) : null; return [<button type="button" className="oh-space-trip" key={line} onClick={() => onPick(on.name)}><span>{on.name}</span><em>{on.science ? "On your Science screen" : !days ? `${line}, stopped` : still ? `${line}, waits for money` : `${line}, ${spanSaid(days)} to go`}</em><i aria-hidden="true"><b style={{ width: `${Math.round(on.done)}%` }} /></i></button>]; })}
       <label className="oh-space-tick"><input type="checkbox" checked={Boolean(side === "earth" ? tree.earth : tree.all)} disabled={said.busy} onChange={(event) => { const all = event.target.checked; void said.write((was) => withAllLines(was, all, when, side)); }} /><span>Keep every line busy</span></label>
     </article>
+    {(could.length > 0 || past.length > 0) && <article>
+      <small>You can begin these now</small>
+      {could.map((row) => { const days = daysLeft(world, player, row.name, date); return <button type="button" className="oh-space-trip" key={row.line} onClick={() => onPick(row.name)}><span>{row.name}</span><em>{row.status === "rests" ? `${row.line}, put aside` : `${row.line}${days ? `, ${spanSaid(days)}` : ""}`}</em><p>{inShort(row)}</p></button>; })}
+      {past.map((row) => <button type="button" className="oh-space-trip" key={row.line} onClick={() => onPick(row.name)}><span>{row.line}</span><em>{row.had ? `All of it is yours, and ${row.had === 1 ? "a step" : `${row.had} steps`} past it. It can go on` : "All of it is yours. It can go on"}</em></button>)}
+    </article>}
     <article>
       <small>How much you spend on it</small>
       <p>One choice for all of it, on Earth and in space.</p>
       <div className="oh-space-line oh-tree-steps"><div role="group" aria-label="How much you spend on it">{STEPS.map(([key, name]) => <button type="button" key={key} aria-pressed={tree.funding === key} disabled={said.busy} onClick={() => void said.write((was) => withFunding(was, key))}>{name}</button>)}</div></div>
-      <p>{tree.funding === "paused" ? "Nothing goes on, and nothing is lost." : <>{tree.funding === "crash" ? "Twice as fast, for three times the money." : tree.funding === "low" ? "Half as fast, for less than half the money." : "The usual."} {cost > 0 ? <>It costs <b>{moneySaid(cost)}</b> a year now.</> : null}</>}</p>
+      <p>{tree.funding === "paused" ? "Nothing goes on, and nothing is lost." : <>{tree.funding === "crash" ? "Up to twice as fast, for three times the money." : tree.funding === "low" ? "Half as fast, for less than half the money." : "The usual."} {cost > 0 ? <>It costs <b>{moneySaid(cost)}</b> a year now.</> : null}</>}</p>
+      {full > 0 ? <p className="oh-tree-still">{full === under.length && full > 1 ? "All of these come as soon as they ever can" : full === 1 ? (under.length === 1 ? "It comes as soon as it ever can" : "One of these comes as soon as it ever can") : `${full} of these come as soon as they ever can`} with {tree.funding === "crash" ? "Normal" : "Little"} already.</p>
+        : atOnce > 0 && <p>{atOnce === under.length && atOnce > 1 ? "All of these come as soon as they ever can." : atOnce === 1 ? (under.length === 1 ? "It comes as soon as it ever can." : "One of these comes as soon as it ever can.") : `${atOnce} of these come as soon as they ever can.`}</p>}
       {short && <p>What you have now pays for {spanSaid(lasts)} of it.</p>}
       {fast >= 1.05 && <p>You research {Math.round(fast * 10) / 10} times as fast as most would: your mind, your powers, your AIs, your best free laboratory and what you have found already.</p>}
     </article>
@@ -110,6 +126,7 @@ function TechCard({ one, world, player, when, said, goal, onPick, onOthers, coun
           <div className="oh-space-line"><span>Costs</span><b>{moneySaid(costOf(world, one.name, treeOf(world).funding === "paused" ? "standard" : treeOf(world).funding) * 12)} a year{own ? `, ${moneySaid(costFor(world, one.name, own))} in all` : ""}</b></div>
           {way.length > 1 && <div className="oh-space-line"><span>With all it needs</span><b>{way.length} to find{day ? `, ${spanSaid(daysSince(date, day))}` : ""}</b></div>}
           {still && <p className="oh-tree-still">Your research stands still till you can pay for it.</p>}
+          {own && !still && soonest(world, player, one.name, date) ? <p className="oh-space-under">As soon as it can be, whatever you spend.</p> : null}
           {day && !still && <div className="oh-space-line"><span>Yours about</span><b data-no-translate="">{daySaid(day)}</b></div>}
         </>}
         {one.science && <p>It is under way on your Science screen.</p>}
@@ -138,7 +155,7 @@ function StepCard({ step, world, player, when, said, onPick }) {
       <button type="button" className="oh-win-quiet" onClick={() => onPick("")}>‹ Everything under way</button>
       <small>{step.line}, past the end of it</small>
       <h3>Step {step.step}</h3>
-      <p className="oh-space-says">You have found all there was to find here. It goes on in steps, for ever: each takes a quarter longer than the one before, and gives a little.</p>
+      <p className="oh-space-says">You have found all there was to find here. It goes on in steps, for ever: each takes a little longer than the one before, and gives a little.</p>
       {step.had > 0 && <p>So far: {gainSaid(how.does, had)}.</p>}
       <p>With this one: {gainSaid(how.does, then)}.</p>
       {step.done > 0 && <div className="oh-tree-done"><em>{Math.floor(step.done)}% done{step.status === "rests" ? ", put aside" : ""}</em><i aria-hidden="true"><b style={{ width: `${step.done}%` }} /></i></div>}

@@ -21,6 +21,7 @@ import { withChatsOnPhone } from "../../runtime/phoneChats.js";
 import { playerChatsFor } from "../../runtime/playerControlActions.js";
 import { withoutUnseenChats } from "../../runtime/unseenEvents.js";
 import { isSimulationBusy } from "../AI/simulationStatus.js";
+import { isEarthStopped } from "../../runtime/space/age/earthWaits.js";
 import { unseenEventIdsFor } from "./useUnseenEvents.js";
 import { openCharacterTab } from "./characterTabs.js";
 import { useWayBack } from "./window/trail.js";
@@ -78,7 +79,8 @@ const selectVentures = (world) => world?.ventures ?? null;
 const selectHigh = (world) => world?.taken ?? world?.high ?? null;
 // The private channel that keeps his records, if the game has one ("Fate": JAX), for the phone's dock.
 const selectPhone = (world) => world?.phone ?? null;
-const selectTextWaiting = (world) => !world?.scene && (world?.sceneNights || []).some((night) => night?.next?.length);
+// (None come while the Earth is stopped: they are there when it goes on.)
+const selectTextWaiting = (world) => !world?.scene && !isEarthStopped(world) && (world?.sceneNights || []).some((night) => night?.next?.length);
 const selectPersonGame = (world) => Boolean(world?.person);
 const selectPlayer = (game) => String(game?.country ?? "");
 const selectKeeper = (world) => String(world?.household?.settings?.recordsKeeper || "").trim();

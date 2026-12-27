@@ -8,14 +8,16 @@ They are in `TREE` with the 65 (`techs.js`), each with its `line` and its `side`
 
 Anybody can find these, with nothing in space. How long one of each level takes at plain pace, and what it costs a year with standard money:
 
-| Level | Days | Pounds a year |
-|---|---|---|
-| 1 | 300 | £250,000 |
-| 2 | 900 | £1,000,000 |
-| 3 | 2,200 | £4,000,000 |
-| 4 | 5,000 | £15,000,000 |
-| 5 | 10,000 | £60,000,000 |
-| 6 | 20,000 | £250,000,000 |
+| Level | Days | Never fewer than | Pounds a year |
+|---|---|---|---|
+| 1 | 300 | 60 | £250,000 |
+| 2 | 1,000 | 90 | £1,000,000 |
+| 3 | 2,400 | 170 | £3,000,000 |
+| 4 | 5,000 | 270 | £8,000,000 |
+| 5 | 9,000 | 390 | £25,000,000 |
+| 6 | 15,000 | 540 | £100,000,000 |
+
+Both are times what its line takes, on Earth and in space: Food and land 0.7, Medicine 0.85, Machines 1, Materials 1.2, Energy 1.45, Living 0.7, Industry 0.8, Engines 0.9, Stars 1, Living together 1.1, Places 1.2, Ships 1.3, Worlds 1.4. So the lines don't all find something on one day.
 
 ### Medicine
 
@@ -74,7 +76,7 @@ Anybody can find these, with nothing in space. How long one of each level takes 
 
 ## In space
 
-Days and prices are the tree's own, by level.
+Days and prices are the tree's own, by level, and the fewest days: 60 at level 1, 90 at level 2, 170 at level 3, 270 at level 4, 390 at level 5, 540 at level 6, 700 at level 7, 900 at level 8, 1,150 at level 9, 1,500 at level 10.
 
 ### Places
 
@@ -108,7 +110,7 @@ Days and prices are the tree's own, by level.
 
 ## Steps for ever
 
-When a line has nothing left to find it goes on by numbered steps ("Engines, step 1"). The first takes 25% longer than the line's last level, and each 25% longer than the one before. Each gives a little, always less than the one before it, and all of them together never reach the limit.
+When a line has nothing left to find it goes on by numbered steps ("Engines, step 1"). The first takes 10% longer than the line's last level, and each 10% longer than the one before. Each gives a little, always less than the one before it, and all of them together never reach the limit.
 
 | Line | The sum it moves | The first step | The limit |
 |---|---|---|---|

@@ -194,11 +194,11 @@ export const createGround = async (canvas, { place = "mars", seed = 0, near = ""
       const it = { mesh, what: one.what, key: `${one.what}:${one.what === "homes" ? `${tall}:${wantsTall(at)}` : ""}`, size: 1, up: true }; built.set(at, it); if (!fresh && !one.known && !still()) { it.size = 0.02; mesh.scale.y = 0.02; rising.push(it); } delete one.known;
     }
   };
-  // Whose it is, where it is a country's: its flag beside the first houses.
-  let flown = null, flownAs = "";
+  // Whose a base is, where it is a country's: its flag beside the houses.
+  let flown = [], flownAs = "";
   const fly = () => {
-    const as = JSON.stringify(shown.flag || null); if (as === flownAs) return; flownAs = as; if (flown) { scene.remove(flown.all); flown.drop(); flown = null; } if (!shown.flag) return;
-    flown = flagOn(shown.flag, () => { changed = true; }); const { x, z } = spotOf(2); flown.all.position.set(x, heightOn(net, x, z) - 0.02, z); flown.all.rotation.y = -0.35; scene.add(flown.all);
+    const as = JSON.stringify(shown.flags || []); if (as === flownAs) return; flownAs = as; for (const one of flown) { scene.remove(one.all); one.drop(); }
+    flown = (shown.flags || []).map((flag) => { const one = flagOn(flag, () => { changed = true; }), { x, z } = spotOf(flag.at); one.all.position.set(x, heightOn(net, x, z) - 0.02, z); one.all.rotation.y = -0.35; scene.add(one.all); return one; });
   };
   const mark = () => {
     for (const one of [...free.children]) free.remove(one); const taken = new Set(shown.plots.map((one) => one.at)), high = (x, z) => Math.max(PAD, seaOf(bars) + 0.02, heightOn(net, x, z) + 0.03);
@@ -228,15 +228,16 @@ export const createGround = async (canvas, { place = "mars", seed = 0, near = ""
   const within = () => { aim.tilt = Math.min(82, Math.max(7, aim.tilt)); aim.far = Math.min(FAR, Math.max(NEAR, aim.far)); const off = Math.hypot(aim.x, aim.z); if (off > 6) { aim.x *= 6 / off; aim.z *= 6 / off; } changed = true; };
   const look = (to = {}) => { Object.assign(aim, to); within(); if (still()) Object.assign(view, aim); };
   const ray = new Raycaster(), point = new Vector2();
+  const pressed = (at) => at >= 0 && (built.has(at) ? !shown.plots.find((one) => one.at === at)?.theirs : (shown.free || []).includes(at));
   const plotUnder = (event) => { const box = canvas.getBoundingClientRect(); point.set(((event.clientX - box.left) / box.width) * 2 - 1, 1 - ((event.clientY - box.top) / box.height) * 2); ray.setFromCamera(point, camera); const d = ray.ray.direction, o = ray.ray.origin; if (d.y > -0.01) return -1; const t = (PAD - o.y) / d.y; return plotNear(o.x + d.x * t - MIDDLE.x, o.z + d.z * t - MIDDLE.y, SIZE); };
   const down = (event) => { canvas.setPointerCapture?.(event.pointerId); moving = { x: event.clientX, y: event.clientY, far: 0, slide: event.button === 2 || event.button === 1 || event.shiftKey }; };
   const move = (event) => {
-    if (!moving) { const at = plotUnder(event); canvas.style.cursor = at >= 0 && (built.has(at) || (shown.free || []).includes(at)) ? "pointer" : "grab"; return; }
+    if (!moving) { const at = plotUnder(event); canvas.style.cursor = pressed(at) ? "pointer" : "grab"; return; }
     const dx = event.clientX - moving.x, dy = event.clientY - moving.y; moving.x = event.clientX; moving.y = event.clientY; moving.far += Math.abs(dx) + Math.abs(dy); if (moving.far < 5) return; canvas.style.cursor = "grabbing";
     if (moving.slide) { const k = (aim.far * 0.73) / Math.max(1, W), yaw = (aim.yaw * Math.PI) / 180, a = -dx * k, b = (-dy * k) / Math.sin((aim.tilt * Math.PI) / 180); aim.x += a * Math.cos(yaw) - b * Math.sin(yaw); aim.z += a * Math.sin(yaw) + b * Math.cos(yaw); } else { aim.yaw -= dx * 0.22; aim.tilt += dy * 0.16; }
     within(); Object.assign(view, aim);
   };
-  const lift = (event) => { const was = moving; moving = null; if (was && was.far < 5 && !was.slide) { const at = plotUnder(event); if (at >= 0 && (built.has(at) || (shown.free || []).includes(at))) onPick?.(at); } };
+  const lift = (event) => { const was = moving; moving = null; if (was && was.far < 5 && !was.slide) { const at = plotUnder(event); if (pressed(at)) onPick?.(at); } };
   const drop = () => { moving = null; }, wheel = (event) => { event.preventDefault(); look({ far: aim.far * Math.exp(Math.sign(event.deltaY) * Math.min(0.25, Math.abs(event.deltaY) * 0.0016)) }); }, menu = (event) => event.preventDefault();
   const KEYS = { ArrowLeft: { yaw: -8 }, ArrowRight: { yaw: 8 }, ArrowUp: { tilt: 5 }, ArrowDown: { tilt: -5 }, "+": { far: -2 }, "=": { far: -2 }, "-": { far: 2 } };
   const press = (event) => { const by = KEYS[event.key]; if (!by) return; event.preventDefault(); look(Object.fromEntries(Object.entries(by).map(([key, v]) => [key, aim[key] + v]))); };
@@ -265,12 +266,12 @@ export const createGround = async (canvas, { place = "mars", seed = 0, near = ""
   };
   let first = true;
   return {
-    /** `plots`: [{ at, what }], `bars`: { air, warmth, water, life }, `free`: plots he may build on, `pick`: the one he has pressed or -1, `towers`: a city, `flag`: { colour, src } of the country whose it is, or null. Anything left out stays as it is. */
+    /** `plots`: [{ at, what }], `bars`: { air, warmth, water, life }, `free`: plots he may build on, `pick`: the one he has pressed or -1, `towers`: a city, `flags`: [{ at, colour, src }] of the countries that have a base there (their plots have `theirs`, and cannot be pressed). Anything left out stays as it is. */
     show(next) { shown = { ...shown, ...next }; if (next.bars) bars = { ...BARE, ...next.bars }; draw(first); first = false; if (!raf) raf = requestAnimationFrame(tick); },
     resize(w, h) { W = Math.round(w); H = Math.round(h); fit(); if (!first) render(); }, look, get view() { return { ...view }; }, home: () => look({ ...START }),
     // For a test and for a picture: one frame, as it stands.
     snap(at = 0) { u.time.value = at; Object.assign(view, aim); for (const it of rising) { it.size = 1; it.mesh.scale.y = 1; } rising = []; glaze(); renderer.shadowMap.needsUpdate = true; render(); return calls; },
     step(n) { stepNow = Math.max(0, Math.min(STEPS.length - 1, n)); fit(); plant(); renderer.shadowMap.needsUpdate = true; },
-    destroy() { gone = true; flown?.drop(); cancelAnimationFrame(raf); for (const [name, f] of heard) canvas.removeEventListener(name, f); canvas.removeEventListener("wheel", wheel); scene.traverse((one) => { one.geometry?.dispose(); for (const m of [one.material].flat()) m?.dispose?.(); }); deepness.dispose(); u.grain.value.dispose(); sun.shadow.map?.dispose(); renderer.dispose(); renderer.forceContextLoss(); },
+    destroy() { gone = true; for (const one of flown) one.drop(); cancelAnimationFrame(raf); for (const [name, f] of heard) canvas.removeEventListener(name, f); canvas.removeEventListener("wheel", wheel); scene.traverse((one) => { one.geometry?.dispose(); for (const m of [one.material].flat()) m?.dispose?.(); }); deepness.dispose(); u.grain.value.dispose(); sun.shadow.map?.dispose(); renderer.dispose(); renderer.forceContextLoss(); },
   };
 };

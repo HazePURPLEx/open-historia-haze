@@ -21,6 +21,7 @@ import { BasesHere, NeedsSite, NewBase, YoursHere } from "./Bases.jsx";
 import { GreenHere } from "./GreenCard.jsx";
 import { GoYourself, WhereYouAre, YouThere } from "./Him.jsx";
 import { Governor, whoGoes } from "./Governor.jsx";
+import { EarthStopped } from "./SpaceTime.jsx";
 import { LandCard, LandsList, TheirsHere } from "./LandCard.jsx";
 import { Lines } from "./Lines.jsx";
 import { NovaCard } from "./NovaCard.jsx";
@@ -50,7 +51,7 @@ function SunWorld({ pick, ...shared }) {
   return <>
     <article><p className="oh-space-says">{says}</p>{place !== "moon" && <div className="oh-space-line"><span>From the Earth today</span><b>{kmSaid(km)}</b></div>}{here.lands !== here.name && <div className="oh-space-line"><span>{place === "venus" ? "Ships stop" : "Ships land"}</span><b data-no-translate="">{here.lands}</b></div>}</article>
     {craft.length > 0 && <article><small>Your ships</small>{craft.map((one) => <React.Fragment key={one.id}><button type="button" className="oh-win-row" aria-expanded={open === one.id} onClick={() => setOpen(open === one.id ? "" : one.id)}><span data-no-translate="">{one.name}</span><em>{{ waiting: "Waiting to leave", going: "On its way", there: "There", coming: "Coming home" }[craftOn(one, date).state]}</em></button>{open === one.id && <Trip world={world} id={one.id} date={date} said={said} when={when} />}</React.Fragment>)}</article>}
-    {worldOf(world, ageOf(world).him?.at, date) === place && <WhereYouAre world={world} when={when} said={said} />}
+    {worldOf(world, ageOf(world).him?.at, date) === place && <><WhereYouAre world={world} when={when} said={said} /><EarthStopped brief world={world} date={date} /></>}
     <YoursHere {...shared} />
     <Governor world={world} post={place} when={when} said={said} onUp={(post) => shared.go(whoGoes(post))} />
     <Lines world={world} date={date} at={place} />
