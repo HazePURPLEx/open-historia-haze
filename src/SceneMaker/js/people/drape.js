@@ -43,7 +43,8 @@ const known = new WeakMap(), ends = (tris, n) => { let of = known.get(tris); if 
 /** Locks that were grown inside her and could only be laid by going far to the side: they come out as loops beside the hair they belong under. Which points those are (1), or null when there are none. */
 export function aside(hung, hair, tris) { const of = ends(tris, hair.length / 3), far = new Uint8Array(of.length); let any = false; for (let i = 0; i < of.length; i++) if (Math.abs(hair[i * 3] - hung[i * 3]) > ASIDE) far[of[i]] = 1, any = true; return any ? far.map((_, i) => far[of[i]]) : null; }
 
-/** Locks that were grown through the inside of her neck. Laid, they would come out of the front of a slim or a short one, as a band across the throat: they are left out whole, and were never seen where they grew.
+/** Locks that were grown through the inside of her neck. Laid, they would come out of the front of a slim or a short one, as a band across the throat: from the neck down they are left out,
+ *  and were never seen where they grew. What of them is above it stays: nothing lays that, and it covers the crown (on a head that stands far forward, half the locks there run down through the neck).
  *  `body`: { pos, nor }; `root`: how high the neck's lowest bone is. Which points those are (1), or null when there are none. */
 const NECK = { from: -.01, to: .06, wide: .06, deep: .015, room: .03 };
 export function throughNeck(hung, body, root, tris) {
@@ -54,7 +55,7 @@ export function throughNeck(hung, body, root, tris) {
     for (let q = 0; q < P.length; q += 3) { const d = (P[q] - x) ** 2 + (P[q + 1] - y) ** 2 + (P[q + 2] - z) ** 2; if (d < best) { best = d; n = q; } }
     if ((x - P[n]) * N[n] + (y - P[n + 1]) * N[n + 1] + (z - P[n + 2]) * N[n + 2] < -NECK.deep) out[of[i]] = 1, any = true;
   }
-  return any ? out.map((_, i) => out[of[i]]) : null;
+  return any ? out.map((_, i) => (hung[i * 3 + 1] < root + NECK.to ? out[of[i]] : 0)) : null;
 }
 
 /** Hair that rests on her goes where that goes, not where her head goes: or with her head turned it is drawn through what it lay on. So from the chin down it follows, more and more, the bones that what is
