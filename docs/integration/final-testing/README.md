@@ -44,6 +44,8 @@ One agent joins finished work into the test version, `try/editor`. The second te
 | `db093eeb0` (age marks, bugs group 7) | an own army that takes Namibia and one that gets nowhere in France, nobody free to send, government bodies as Namibia's leader, a post for a full café, a firm paid with the player's own money while The Emperor is short, two Undos, and tries to get round the age check | can stay in the test version; the gaps for children were mended in `fbf6f5e16` |
 | `fbf6f5e16` (rounds 8 and 9: the name Fate, no Lobbies, stricter ages, unit badges, two new heads, Report a Bug) | the children again on a page, in the chat and by script; the badges on a war of twelve countries; Sophie Sterling and Valeria in the game; hug, talk and lap; the start screen, the older Rise to Power notice, a new game, a week and its Undo | can stay |
 | `b8848df6d` (round 10: maps that go round, the last of space) | a large empire: robbed by pirates in a far region, their end by one Cruiser, the Lighthouse begun by hand and finished in a five-year skip, all of it undone; the same year in one skip and in twelve; Political, the Atlas and The Net dragged past the Pacific, with a fleet over New Zealand; a talk in the four rooms of the Earth, drawn by round 9 and by round 10 | can stay |
+| `8e5207b4d` (rounds 11 and 12: the rules page, ordinary scenes, one look button for politicians, interface size, looks for three women) | rules changed, deleted and put back in a scenario, a new game from it and what the pretend AI was then sent; two skips with nothing changed, the same to the byte as round 10; a purchase on the black market; the pages of real and made-up politicians; 80, 100 and 110% in a game, an open scene and the map editor; Seraphina, Valeria and Sophie standing, sitting and dancing, coats on and off; scenes with family and with a politician | can stay |
+| `d3c4f3e91` (round 13: four faults in space) | a fleet's name pressed on Political opens the Fleets page | can stay |
 
 ## Found, and open when this was written
 Each was sent to the manager of its part. Whether it has been mended since: not looked at again, except where a line says so.
@@ -63,12 +65,13 @@ Each was sent to the manager of its part. Whether it has been mended since: not 
 - The Undo of a changed standing ("votes") and of a trading mandate ("ventures") is listed on no page. Space orders had the same fault, and now have "Take it back".
 - Mended, checked in round 6 by `quiet-countries.mjs`: two questions left unanswered kept countries silent for years.
 
-- A fleet's button on the Political map opens the solar system, and not the fleet's card (`FleetsOver.jsx`: no `place: "fleets"`). Seen in `b8848df6d`; older than that.
-- After a five-year skip "What changed for you" didn't name the Lighthouse that was finished in it: a great work counts the same as a place that became a city (`whatHappened.js`), and three lines are shown.
-- Fleets are named "21th", "22th" and "23th" (`fleets.js`).
+- Mended in round 13: a fleet's button opened the solar system (looked at), a finished great work wasn't named after a long skip, and fleets were called "21th" (both read, not played). A game that already has such names keeps them.
 
 **The maps** (manager F)
 - Seen once in `b8848df6d`, after about an hour of play: the Atlas had no ground, only the countries on black, until the game was opened again. About fifteen more tries did not bring it back, so the cause is unknown. Look first at whether the map's canvas has lost its context.
+
+**The rules page** (manager G)
+- With "The black market takes cash only" deleted, a purchase is paid from the bank, but the phone's Shop still says "Cash only" and greys out what costs more than the cash in hand: `phone.jsx` gives the Shop a world without `builtInRules`. Seen in `8e5207b4d`; mended in `626c2d4ef` on `claude/project-thread-te3449`, not played here.
 
 **War** (manager G)
 - The news of a peace shows an extra "Field Army". Fighters still being made are said to be made, or "nobody called". The message on coming home is wrong. The watch controls are covered at 1100 by 700. "In charge: You" shows during a replay.
@@ -76,9 +79,12 @@ Each was sent to the manager of its part. Whether it has been mended since: not 
 **Money and the Community page** (manager F)
 - "Business income £0" beside money from space, and "100,000 people, room for 6".
 - A bought firm: its running costs, and "Shrinking". "This month" covers the whole skip. "Companies 0".
-- The menu inside a game is see-through on the Political map, so its text lies over the "Watch" and "For space" lines (`settings.jsx`, `--oh-ui-overlay`; the other panels are nearly solid there). Seen in `fbf6f5e16`.
+- The menu inside a game was see-through on the Political map. It is nearly solid since round 11; bright text behind it still shows faintly (seen in `8e5207b4d`).
 
 **People and clothes** (manager E; pictures are in the project's files, `editor-second-test/`)
+- With family or a politician in a scene, a pick that isn't ordinary is refused, but only the join is taken off: after "Sit across the other's lap" she still lies across him, and after "Lying on the back" she stands on the sofa's seat (`8e5207b4d`, `final-testing/lap-refused-but-still-over-him.png` in the project's files). A mend exists, `4bb437baf` on `claude/project-thread-fk59se`. It was played and works, but the owner said not now, on 27 December: it is not in the test version, and nothing is to be built on it.
+- A child of the family is refused with "is family", though age is the reason.
+- In a dance the front of a long coat frays where his knee goes through it (`final-testing/coat-frays-at-the-knee.png`).
 - From the Talk scene, "Sit across the other's lap" puts her head on his face and her arm through his shoulder; from plain sitting it comes out right (`fbf6f5e16`).
 - Seen before round 8: Shorts tear when sitting. Hems of skirt and shirt are ragged. Skin shows through a blouse's cuff. A hand stands off the shoulder. A gap shows between a turtleneck and a mini skirt. A trainer has a grey piece. Mends for the shorts and the trainers were made on `claude/project-thread-kl3xso`, and are not in round 6.
 
