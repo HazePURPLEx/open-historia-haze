@@ -125,6 +125,9 @@ export const PIRATE_DIALS = Object.freeze({
   near: 5,
   // What stands in the stores of their base: so many times what they took from him, and never less than so many pounds. And how many months nobody hears of pirates after it.
   back: 2, least: 5e8, quiet: 60,
+  // And in the regions of the galaxy (farPirates.js), once no road near home takes any time: from so many regions of his on; one raid in so many months, and up to so
+  // many more; a load is what the region brings him in so many months; their base is found after so many loads taken; and it is one of so many that are fullest.
+  far: Object.freeze({ regions: 3, every: 36, more: 24, months: 1, taken: 1, of: 5 }),
 });
 export const SURPRISE_DIALS = Object.freeze({
   // His oldest colony is so many months old before the first; at least so many months lie between two; and from then on one month in so many brings one.
