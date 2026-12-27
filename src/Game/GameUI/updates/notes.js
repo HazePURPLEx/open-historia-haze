@@ -174,7 +174,7 @@ const NEW_UPDATES = [
         sections: [
           { heading: "The countries", icon: "flag", items: ["They go up on the days they really did, and later have bases of their own on the Moon and Mars. Give one a technology of yours and it comes to need you.", "Where your grip is strong enough, a country backs you with people or factories. Open Political and press Backers."] },
           { heading: "They speak for themselves", icon: "star", items: ["Colonies, companies and countries ask for loads of food, metal or fuel, a council or a dock. Each answer says what it does before you press it.", "Open Space and press Factions to see who is coming, and why."] },
-          { heading: "Keep them happy", icon: "heart", items: ["Happy ones bring you more. Unhappy ones stop work for a season, and may say they will leave, always a year before.", "They never attack you, and those who left can be won back."] },
+          { heading: "Keep them happy", icon: "heart", items: ["Happy ones bring you more. Unhappy ones stop work for a season, and may say they will leave, always a year before.", "Somebody who governs a region of the galaxy for you wants to hear from you now and then. Forget them for years, and those they govern stand behind them.", "They never attack you, and those who left can be won back."] },
         ],
         button: "Meet them",
       },

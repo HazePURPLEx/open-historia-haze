@@ -280,3 +280,8 @@ export const AWAY = Object.freeze({
   reports: 12,           // the most places that send a report after one, those with something wrong first
   warns: 6,              // a skip of space stops when what a colony lives on lasts no more than this many months
 });
+
+// What the AI is told of the new things up there. Off until the owner has seen how long each is: then nothing it gets is changed.
+export const TOLD = Object.freeze({
+  factions: false, // the factions: up to 440 characters more in the line of facts, and up to 480 and one order more in the galaxy Advisor's chat
+});

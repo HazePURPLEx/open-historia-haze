@@ -188,14 +188,14 @@ const YouPage = ({ narrow }) => {
 };
 
 // Who asks, for what, and what each of his three answers does to how they feel (runtime/space/age/dials.js FACTION_DIALS).
-const PEOPLES = [{ kind: "company", name: "A company", asks: "They want fuel for their freighters." }, { kind: "countries", name: "Four countries", asks: "They want metal for their bases on the Moon." }, { kind: "city", name: "A city on Mars", asks: "They want a council of their own." }, { kind: "stars", name: "A people of the stars", asks: "They want the name they gave their world." }];
+const PEOPLES = [{ kind: "company", name: "A company", asks: "They want fuel for their freighters." }, { kind: "countries", name: "Four countries", asks: "They want metal for their bases on the Moon." }, { kind: "city", name: "A city on Mars", asks: "They want a council of their own." }, { kind: "stars", name: "A people of the stars", asks: "They want to see the Earth, which none of them ever has." }];
 const ANSWERS = [["Give it", FACTION_DIALS.gives], ["Trade it", FACTION_DIALS.trades], ["Refuse", -FACTION_DIALS.refuses]];
 const TheirsPage = ({ still, narrow }) => {
   const [kind, setKind] = useState("city"), [said, setSaid] = useState(0), one = PEOPLES.find((each) => each.kind === kind), [name, by] = ANSWERS[said], mood = FACTION_DIALS.start + by;
   return (
     <div style={{ display: "grid", gap: narrow ? "1rem" : "1.6rem", gridTemplateColumns: narrow ? "minmax(0, 1fr)" : "minmax(0, 1fr) minmax(0, 1.2fr)" }}>
       <div aria-label="Who asks" role="group" style={{ display: "grid", gap: "0.5rem", gridTemplateColumns: narrow ? "minmax(0, 1fr) minmax(0, 1fr)" : "minmax(0, 1fr)" }}>
-        {PEOPLES.map((each) => <button aria-pressed={kind === each.kind} key={each.kind} onClick={() => setKind(each.kind)} style={{ alignItems: "center", background: AGE_PANEL, border: `2px solid ${kind === each.kind ? AGE_GOLD : AGE_LINE}`, borderRadius: "10px", color: AGE_INK, cursor: "pointer", display: "flex", font: "700 1rem Figtree, system-ui, sans-serif", gap: "0.8rem", minHeight: "3.4rem", padding: "0.4rem 0.9rem", textAlign: "left" }} type="button"><FactionFlag one={{ id: each.kind, kind: each.kind }} />{each.name}</button>)}
+        {PEOPLES.map((each, n) => <button aria-pressed={kind === each.kind} key={each.kind} onClick={() => setKind(each.kind)} style={{ alignItems: "center", background: AGE_PANEL, border: `2px solid ${kind === each.kind ? AGE_GOLD : AGE_LINE}`, borderRadius: "10px", color: AGE_INK, cursor: "pointer", display: "flex", font: "700 1rem Figtree, system-ui, sans-serif", gap: "0.8rem", minHeight: "3.4rem", padding: "0.4rem 0.9rem", textAlign: "left" }} type="button"><FactionFlag one={{ id: `faction-${n + 1}`, kind: each.kind }} />{each.name}</button>)}
       </div>
       <div style={{ background: AGE_PANEL, borderRadius: "12px", display: "grid", alignContent: "center", gap: "1rem", padding: narrow ? "1rem" : "1.4rem 1.6rem" }}>
         <p style={{ color: AGE_INK, fontSize: "1.25rem", fontWeight: 700, lineHeight: 1.3, margin: 0 }}>{one.asks}</p>
