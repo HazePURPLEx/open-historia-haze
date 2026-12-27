@@ -326,6 +326,7 @@ const NEW_UPDATES = [
         "Surprise me now makes a new woman or man out of the whole heads: one's face with another's eyes, nose, mouth or jaw, and other hair and skin. Press it again for another.",
         "Glasses sit where they should on every face, men's and women's: on the nose, close to the eyes and over the ears. Sunglasses are dark on the whole heads now, and clear glass is clear.",
         "Roll necks end below the chin on women with a whole head.",
+        "The scene editor stays quick however long you use it, and Surprise me brings somebody new in about half the time.",
         "On a phone, the scene editor's messages stand lower, so they no longer cover the face of whoever you are making.",
       ],
     }],
