@@ -383,6 +383,20 @@ const NEW_UPDATES = [
       ],
     }],
   },
+  // server/ourCommunity.js (docs/integration/our-community/)
+  {
+    id: "2026-12-our-community",
+    kind: "minor",
+    date: "2026-12-27",
+    banners: [{
+      title: "Our own Community page",
+      items: [
+        "The Community page now shows our own scenarios, starting with Fate: Rise to Power 1.2. Import it there, or press Play.",
+        "Its links lead to our own GitHub. The buttons to Open Historia's Discord, Reddit and bug reports are gone.",
+        "A scenario you downloaded from Open Historia before stays yours to play.",
+      ],
+    }],
+  },
   // docs/integration/bugs-outside-space/ (group 4)
   {
     id: "2026-12-said-plainly",
