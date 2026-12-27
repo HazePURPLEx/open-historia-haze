@@ -42,7 +42,7 @@ export function FleetsCard({ world, player, when, said, onTree, open, onOpen, go
     {fleets.length > 0 && <article>
       <small>Your fleets</small>
       {fleets.map((fleet) => { const now = fleetAt(world, fleet.id, date), on = open === fleet.id; return <div key={fleet.id} className="oh-fleet" data-open={on ? "" : undefined}>
-        <button type="button" className="oh-space-trip" aria-expanded={on} onClick={() => onOpen(on ? "" : fleet.id)}><span><Dot colour={fleet.colour} /><span data-no-translate="">{fleet.name}</span></span><em>{shipsSaid(fleet.ships)}</em><em>{fleetSaid(world, fleet, date)}{now.due ? <>, there on <span data-no-translate="">{daySaid(now.due)}</span></> : null}</em>{now.state === "flying" && <i aria-hidden="true"><b style={{ width: `${Math.round(now.part * 100)}%` }} /></i>}</button>
+        <button type="button" className="oh-space-trip" aria-expanded={on} onClick={() => onOpen(on ? "" : fleet.id)}><span><Dot colour={fleet.colour} /><span data-no-translate="">{fleet.name}</span></span><em>{shipsSaid(fleet.ships)}</em><em>{fleetSaid(world, fleet, date)}{now.state === "loading" && now.left > date ? <>, leaves on <span data-no-translate="">{daySaid(now.left)}</span></> : now.due ? <>, there on <span data-no-translate="">{daySaid(now.due)}</span></> : null}</em>{now.state === "flying" && <i aria-hidden="true"><b style={{ width: `${Math.round(now.part * 100)}%` }} /></i>}</button>
         {on && <Fleet key={fleet.id} fleet={fleet} world={world} player={player} when={when} said={said} fleets={fleets} go={go} />}
       </div>; })}
     </article>}

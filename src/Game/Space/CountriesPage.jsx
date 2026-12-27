@@ -7,6 +7,7 @@ import { countriesOf, dealsOf, KINDS, asksOf, programmeOf, programmesOn, PROGRAM
 import { ageOf } from "../../runtime/space/age/record.js";
 import { askTerms, withAskAnswered } from "../../runtime/space/age/asks.js";
 import { ageTechs } from "../../runtime/space/age/tree.js";
+import { baseOn, normalizeSpace } from "../../runtime/space/atWork.js";
 import { knows } from "../../runtime/space/program.js";
 import { withThe } from "../../runtime/withThe.js";
 import { daySaid, moneySaid } from "./spaceView.js";
@@ -18,8 +19,11 @@ const MOON = 4, LAST_WALK = "1972-12-14";
 // How far he could go himself: what takes people into orbit takes them to the Moon.
 const hisReach = (world, date) => { const can = (name) => knows(world, name, date); return can("Life Support") ? (can("Living off the Land") ? 6 : 4) : can("Rocketry") ? 2 : 1; };
 
+// Where he has people himself, on the ground: these steps are his alone, and "nobody since 1972" is wrong from then on.
+const hisPeople = (world, date) => { const on = (place) => normalizeSpace(world?.hisSpace).bases.some((base) => base.place === place && baseOn(base, date)) || ageOf(world).colonies.some((one) => one.place === place && one.since <= date && one.people > 0); return { 4: on("moon"), 5: on("moon"), 6: on("mars") }; };
+
 export function CountriesPage({ world, date, pick, onPick }) {
-  const rows = useMemo(() => programmesOn(world, date), [world, date]), reach = hisReach(world, date), asking = new Set(asksOf(world).map((one) => one.country)), buying = new Set([...dealsOf(world, "", date), ...ageOf(world).sells].map((one) => one.country)), [all, setAll] = useState(false);
+  const rows = useMemo(() => programmesOn(world, date), [world, date]), reach = hisReach(world, date), his = useMemo(() => hisPeople(world, date), [world, date]), asking = new Set(asksOf(world).map((one) => one.country)), buying = new Set([...dealsOf(world, "", date), ...ageOf(world).sells].map((one) => one.country)), [all, setAll] = useState(false);
   return <div className="oh-lands">
     {COLUMNS.map((step) => {
       const here = rows.filter((one) => one.step === step), named = here.filter((one) => one.programme || buying.has(one.country) || one.country === pick), more = here.filter((one) => !named.includes(one));
@@ -28,7 +32,7 @@ export function CountriesPage({ world, date, pick, onPick }) {
         <div>
           {[...named, ...(all ? more : [])].map((one) => <button type="button" key={one.country} data-small={one.programme ? undefined : ""} data-buys={buying.has(one.country) ? "" : undefined} aria-pressed={pick === one.country} onClick={() => onPick(pick === one.country ? "" : one.country)}><span data-no-translate="">{one.country}</span>{asking.has(one.country) && <i>Asks</i>}</button>)}
           {more.length > 0 && <button type="button" className="oh-lands-more" onClick={() => setAll(!all)}>{all ? "Show fewer" : `And ${more.length} more`}</button>}
-          {!here.length && <p>{step === MOON && date > LAST_WALK && !rows.some((one) => one.step > MOON) ? "Nobody since 1972" : step <= reach ? "Only you could" : "Nobody yet"}</p>}
+          {!here.length && <p>{his[step] ? "Only you" : step === MOON && date > LAST_WALK && !rows.some((one) => one.step > MOON) ? "Nobody since 1972" : step <= reach ? "Only you could" : "Nobody yet"}</p>}
         </div>
       </section>;
     })}
