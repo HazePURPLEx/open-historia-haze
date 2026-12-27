@@ -30,6 +30,18 @@ test("a date or a plan kept with somebody; one alone, or missed, is nothing to C
   assert.deepEqual(built(kept), { charm: 1.5 }); assert.equal(kept.person.yours.log[0].on, DAY);
   assert.deepEqual(built(between(start, plan({ status: "missed" }))), {}); assert.deepEqual(built(between(world(plan({ with: "" })), plan({ with: "", status: "done" }))), {});
 });
+test("a gym, a study and a powers' session he planned himself count as a routine's do, once each (B-542)", () => {
+  const entries = [{ id: "r", kind: "routine", what: "Boxing", every: "daily", builds: "fitness +4", active: true }, { id: "q", kind: "routine", what: "Piano", every: "Monday", builds: "", active: true }];
+  const plans = (status, ...some) => ({ schedule: { entries, plans: some.map(([what, kind, part = "", more = {}], at) => ({ id: `p${at}`, date: DAY, what, kind, part, status, ...more })) } });
+  const after = (...some) => built(between(world(plans("planned", ...some)), plans("done", ...some)));
+  assert.deepEqual(after(["Gym session", "training"]), { fitness: 1.3 });
+  assert.deepEqual(after(["Study on my own", "study"]), { intellect: 1.3 });
+  assert.deepEqual(after(["Train Mend", "training"]), { ringControl: 1.3 });
+  assert.deepEqual(after(["Gym session", "training", "morning", { source: "you" }], ["Gym session", "training", "morning", { source: "you" }], ["Gym session", "training", "evening", { source: "you" }]), { fitness: 2.6 }, "the same morning twice is one");
+  assert.deepEqual(after(["Boxing", "training"]), {}, "his routine counts that day already");
+  assert.deepEqual(after(["Piano", "training"]), {}, "a routine that builds nothing");
+  assert.deepEqual(built(between(world(plans("planned", ["Gym session", "training"])), plans("missed", ["Gym session", "training"]))), {});
+});
 test("a course finished, research found, something built by its size", () => {
   const start = world({ character: { powers: [], studies: [{ id: "s", name: "Law", status: "attending" }], builds: [{ id: "b", name: "Titan", size: "machine", mark: 1, status: "building", ready: DAY }] } });
   assert.deepEqual(built(between(start, { character: { ...start.character, studies: [{ id: "s", name: "Law", status: "finished", ends: DAY }] } })), { intellect: 5 });

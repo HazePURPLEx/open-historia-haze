@@ -21,7 +21,7 @@ import { normalizeRival, normalizeTurf } from "./warlordsLedgerRecords.js";
 import { normalizeGift, normalizeMovement } from "./paragonsLedgerRecords.js";
 import { addGameDays, addGameMonths, compareGameDates, daysSaid, diffGameDays, formatGameDateReadable, isGameDate, normalizeGameDate } from "./gameDates.js";
 import { parseLooseDate } from "./household.js";
-import { dayAfter, saidDay } from "./saidDay.js";
+import { dayAfter, saidMonth, saidWhen } from "./saidDay.js";
 import { personStatRow, personStatValue, withPersonStat } from "./person.js";
 import { taxOfCountry } from "./countryLife.js";
 import { powerEffectsOf } from "./powerEffects.js";
@@ -1352,10 +1352,10 @@ const findRecord = (records, name, op, nameOf = (record) => record.name) => reco
   || (op === "add" ? null : oneByWords(records, name, nameOf));
 // "heals: in six weeks", "in 10 days", "a couple of months": from `today` (review, 2026-12-10: read as no date, and
 // the injury never healed).
-const dateFrom = (value, today) => saidDay(value, today) || dayAfter(value, today);
+const dateFrom = (value, today) => saidWhen(value, today) || dayAfter(value, today);
 // The day something began or begins: "4 January" told on the 9th is five days ago, not next year.
 const startFrom = (value, today) => {
-  const next = dateFrom(value, today), last = parseLooseDate(value, today, { direction: "past" });
+  const next = dateFrom(value, today), last = parseLooseDate(value, today, { direction: "past" }) || saidMonth(value, today, { past: true });
   return last && next && diffGameDays(last, today) < diffGameDays(today, next) ? last : next;
 };
 

@@ -342,7 +342,7 @@ import { homeOf, keepsPerson, personStatRow, readPersonLines, settlePersonDrift,
 import { rulesForTurn } from "../../runtime/ruleSections.js";
 import { ownWantText } from "../../runtime/wants.js";
 import { roomIn } from "../../runtime/waiting.js";
-import { fileCircleSkipLines, findPerson, keepsCircle, normalizeCircle, peopleAtWork, settleCircleWork, skipCircleBlock, speakerCircleBlock, worksForHim } from "../../runtime/circle.js";
+import { fileCircleSkipLines, findPerson, keepsCircle, normalizeCircle, peopleAtWork, settleCircleWork, skipCircleBlock, speakerCircleBlock, withMetByPlans, worksForHim } from "../../runtime/circle.js";
 import { lightLifePrompt } from "./lifeSkipText.js";
 import { LIFE_ELECTION_RULE, LIFE_OFFICE_RULE, LIFE_ORDER_RULE, withLifeOrderLevers } from "./lifeOrderLevers.js";
 import { withOfficeChanges } from "../../runtime/officeChanges.js";
@@ -11607,7 +11607,9 @@ const applySimulationResult = async ({
     // The training he kept shows on him (appearance.js withTraining).
     const trained = days.world.character ? withTraining(days.world.character, trainingKept(worldWithImpacts, days, normalizeString(baseGame.gameDate), normalizeString(nextGame.gameDate)), { date: normalizeString(nextGame.gameDate) }) : { notes: [] };
     if (trained.notes.length) logDebugEvent("turn", `${trained.notes.join("; ")}.`, undefined, { verbose: true });
-    worldWithImpacts = trained.character && trained.character !== days.world.character ? { ...days.world, character: trained.character } : days.world;
+    const kept = trained.character && trained.character !== days.world.character ? { ...days.world, character: trained.character } : days.world;
+    // Whoever he saw by a plan of his own is somebody he has met.
+    worldWithImpacts = withMetByPlans(worldWithImpacts, kept);
     // His routines (schedule.js settleRoutines): what a period of keeping them built, moved by the game.
     if (days.gains?.length) logDebugEvent("turn", `Routines: ${days.gains.map((gain) => `${gain.stat} ${gain.change > 0 ? "+" : ""}${gain.change}`).join(", ")}.`, undefined, { verbose: true });
     if (days.days.length) {

@@ -685,6 +685,26 @@ const ADVISOR_COMMANDS = [
 // word of it: HazePURPLEx, 2026-12-16).
 // No meeting of any kind on their card. Texting alone ("talking") is no meeting.
 export const neverMet = (person) => !person?.met && !person?.since && !person?.relationship && ["", "talking", undefined].includes(person?.stage);
+// The people a plan of his with them, kept between two worlds, has had him meet: "See Harriet Penrose", played out in a skip with no word of
+// her card, left her under "Haven't met" (BUGS.md B-543). By the name on the plan, and never by what it says. Texting somebody stays as it is, with the
+// meeting written down.
+export const withMetByPlans = (before, after) => {
+  if (!after?.circle || before?.schedule === after?.schedule) return after;
+  const had = new Map(list(before?.schedule?.plans).map((plan) => [plan?.id, plan?.status])), met = new Map();
+  for (const plan of list(after?.schedule?.plans)) {
+    if (plan?.status !== "done" || !plan.with || had.get(plan.id) === "done") continue;
+    for (const name of [plan.with, ...String(plan.with).split(/\s*(?:,|&|\band\b)\s*/i)]) { const key = fold(name); if (key && !met.has(key)) met.set(key, plan); }
+  }
+  let changed = false;
+  const people = met.size ? list(after.circle.people).map((person) => {
+    const plan = met.get(fold(person?.name));
+    if (!plan || person.group !== "people" || person.status === "dead" || !neverMet(person)) return person;
+    changed = true;
+    const seen = { ...person, lastSeen: dateOf(plan.date) || person.lastSeen };
+    return person.stage ? { ...seen, met: oneLine(plan.where ? `${plan.what}, ${plan.where}` : plan.what, 200) } : withStage(seen, "met", plan.date);
+  }) : [];
+  return changed ? { ...after, circle: { ...after.circle, people } } : after;
+};
 const notMetYet = (circle) => {
   const names = normalizeCircle(circle).people.filter((p) => p.group === "people" && p.status !== "dead" && neverMet(p)).map((p) => p.name);
   return names.length ? `NO MEETING ON RECORD with: ${names.join(", ")}. The game takes each of them for a stranger to him. The moment he meets one in the story, or where this chat or the events show he already has, write it: [CIRCLE] update | name: <name> | met: <where and how, and the day>.` : "";
