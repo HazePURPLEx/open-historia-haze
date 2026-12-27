@@ -23,7 +23,8 @@ import { mediaFor } from "./mediaDoor.js";
 import { MOMENTS, momentDue, momentNamed, momentTitle, momentTold } from "./moments.js";
 import { cityOf } from "./countryLife.js";
 import { lustGain, statsAtWork, withReason } from "./yourStats.js";
-import { fortuneOf, livingHomeOf, parseAmount, withMoneyIn, withMoneyOut, worthOf } from "./character.js";
+import { yearlySum } from "./amounts.js";
+import { fortuneOf, livingHomeOf, withMoneyIn, withMoneyOut, worthOf } from "./character.js";
 import { doorSays } from "./doorsSay.js";
 
 const list = (value) => (Array.isArray(value) ? value : []);
@@ -386,7 +387,7 @@ export const applyPressOps = (world, ops, { date = "", skip = false, his = true,
       // (A salary it cannot read is the one they have, or the usual.)
       const had = pressOfficerOf(next);
       const same = had && fold(had.name) === fold(fields.name);
-      const salary = parseAmount(fields.salary);
+      const salary = yearlySum(fields.salary);
       const hired = withPressOfficer(next, { name: fields.name, salary: salary > 0 ? salary : same ? had.salary : PRESS_OFFICER_SALARY }, { date, player });
       if (JSON.stringify(pressOfficerOf(hired)) !== JSON.stringify(had)) { next = hired; notes.push(same ? `${had.name} is on ${count(pressOfficerOf(next).salary)} a year` : `${pressOfficerOf(next).name} hired as his press officer`); }
     } else if (!skip && his && op === "dismiss") {

@@ -16,6 +16,7 @@ import { normalizeIdentityWomen } from "./identityWomen.js";
 import { withNamesFollowed } from "./companyNames.js";
 import { lineBody, taggedLine, wordLine } from "./recordLine.js";
 import { scheduleOf } from "./paySchedule.js";
+import { parseAmount, sumEvery, sumPer, timesAYear, yearlySum } from "./amounts.js";
 import { normalizeRival, normalizeTurf } from "./warlordsLedgerRecords.js";
 import { normalizeGift, normalizeMovement } from "./paragonsLedgerRecords.js";
 import { addGameDays, addGameMonths, compareGameDates, daysSaid, diffGameDays, formatGameDateReadable, isGameDate, normalizeGameDate } from "./gameDates.js";
@@ -89,23 +90,8 @@ const yes = (value) => value === true || /^(y|yes|true|1|secret|wearing|on)$/i.t
 // (Past £90 trillion a number can't hold its pence any more: whole pounds from there, HazePURPLEx's space age.)
 const cents = (value) => (Math.abs(value) >= 9e13 ? Math.round(value) : Math.round(value * 100) / 100);
 
-// "$250,000", "1.2m", "3 bn", "€40k", "12,5" → a number; NaN when there is none. As the Advisor also writes them
-// (review, 2026-12-10: "40m a year", "$2.5M/yr", "750,000 USD", "about 3m" and "2.5 million dollars" read as nothing,
-// and a business's income given so was 0 for good): "a year" and the like, a currency's word, code or sign, and an
-// "about" are set aside, and one comma before one or two digits is a decimal point ("12,5").
-const PER_YEAR = /\s*(?:\/\s*(?:yr|year|annum|a)|\b(?:a|per|each|every)\s+(?:year|yr|annum)|\bp\.?\s?a\.?|\bannually|\byearly|\bannual)\.?\s*$/;
-const CURRENCY = /\b(?:us|usd|eur|euros?|gbp|pounds?(?:\s+sterling)?|dollars?|bucks|yen|jpy|cny|rmb|yuan|chf|francs?|rub|roubles?|rubles?|inr|rupees?|credits?|crowns?|lira|lire)\b\.?|[$€£¥₹₽¢]/g;
-const ABOUT = /^\s*(?:~|≈|about|approx\.?|approximately|around|roughly|circa|nearly|almost|some|c\.)\s*/;
-export const parseAmount = (value) => {
-  if (typeof value === "number") return value;
-  let raw = oneLine(value, 80).toLowerCase().replace(PER_YEAR, "").replace(CURRENCY, " ").replace(ABOUT, "").trim();
-  if ((raw.match(/,/g) || []).length === 1 && /^-?\d+,\d{1,2}(?!\d)/.test(raw)) raw = raw.replace(",", ".");
-  raw = raw.replace(/[,\s]/g, "");
-  const match = raw.match(/^(-?\d+(?:\.\d+)?)(k|thousand|m|mn|mil|million|b|bn|billion|t|tn|trillion)?$/);
-  if (!match) return Number.NaN;
-  const scale = { k: 1e3, thousand: 1e3, m: 1e6, mn: 1e6, mil: 1e6, million: 1e6, b: 1e9, bn: 1e9, billion: 1e9, t: 1e12, tn: 1e12, trillion: 1e12 }[match[2]] || 1;
-  return Number(match[1]) * scale;
-};
+// How an amount is read is amounts.js: "1.2m", "£2,500 a month".
+export { parseAmount };
 // A stake as written: "51", "51%", "51 percent", "51% (controlling)", "majority" (51), "half", "full" → a percent; NaN
 // where it gives none (review, 2026-12-10: all but the first two read as 0, and the business paid him nothing).
 const STAKE_WORDS = { majority: 51, controlling: 51, half: 50, full: 100, whole: 100, wholly: 100, sole: 100, all: 100, entire: 100, outright: 100 };
@@ -1154,6 +1140,24 @@ const KINDS = new Set(["business", "item", "power", "injury", "health", "body", 
 const COLLECTION = { business: "businesses", item: "possessions", power: "powers", identity: "identities", study: "studies", job: "jobs", place: "places", regular: "regular" };
 const NORMALIZE = { business: normalizeBusiness, power: normalizePower, identity: normalizeIdentity, study: normalizeStudy, job: normalizeJob, place: normalizePlace, regular: normalizeRegular };
 
+// What the sheet keeps by the year.
+const A_YEAR_KEYS = Object.freeze({ job: ["pay"], business: ["income"], item: ["upkeep", "let"] });
+// A regular money line's sum and how often, however it names them ("cost: £500", "amount: £1,500 a month", "amount: 500 | per: week"). A sum with
+// one time in it that is paid by another ("£18,000 a year | every: month") is that much of it each time. (A "cost" was a price: £500 was
+// taken from him once, as for a thing he bought, and the rent itself was kept as nothing.)
+const regularFields = (said) => {
+  const { price, income, upkeep, per, ...fields } = said || {};
+  const sum = fields.amount ?? income ?? price ?? upkeep, timed = sumEvery(sum);
+  if (sum !== undefined && sum !== "") fields.amount = sum;
+  if (fields.every === undefined && per) fields.every = per;
+  if (!fields.kind && income !== undefined && income !== "") fields.kind = "income";
+  if (!timed) return fields;
+  const every = scheduleOf(fields.every);
+  if (!fields.every) fields.every = timed.count > 1 ? `${timed.count} ${timed.every}s` : timed.every;
+  fields.amount = String(every ? sumPer(sum, every) : parseAmount(timed.sum));
+  return fields;
+};
+
 // A tagged line, however the Advisor set it off: quoted, bulleted, bold or in backticks.
 const TAGGED = taggedLine("CHARACTER");
 // Any record line's tag, however set off ("- [CIRCLE] …", "1. [SCHEDULE] …"): where a body or health line's own lines end.
@@ -1368,7 +1372,7 @@ export const applyCharacterOps = (character, ops, { date = "", public: fromWorld
     if (!KINDS.has(kind)) continue;
     // A power's effects are the player's to set (runtime/powerEffects.js), never a line's: they change the game's sums.
     const { effects: _effects, ...unset } = kind === "power" ? (said || {}) : {};
-    const fields = kind === "power" ? unset : said;
+    const fields = kind === "power" ? unset : kind === "regular" ? regularFields(said) : said;
     // Whose money a line moves: the identity it names, else the one he is wearing ("i want basically you to switch to
     // it", HazePURPLEx, 2026-12-14), else his own. "held by: him" is always his own.
     const ownLine = /^(him|me|himself|his own|his|myself|mine|the player)$/i.test(String(fields?.heldBy ?? "").trim());
@@ -1448,14 +1452,16 @@ export const applyCharacterOps = (character, ops, { date = "", public: fromWorld
       const sum = cents(Math.abs(amount));
       const holder = holderOfLine();
       const line = what ? `${kind === "spend" ? "Spent on" : "Earned from"} ${what}` : kind === "spend" ? "Spent" : "Earned";
+      let byCard = false;
       if (kind === "earn") {
         if (inCash) withWallet(holder, sum, line); else throughBank(holder, sum, line);
       } else if (inCash) {
         // Cash he does not have is paid by card: never a wallet below nothing.
         const { short } = takeCash(holder, sum, line);
-        if (short) { throughBank(holder, -short, `${line} (the rest by card)`); notes.push(`only ${money(cents(sum - short))} in cash: the rest by card`); }
+        if (short) { throughBank(holder, -short, short < sum ? `${line} (the rest by card)` : line); notes.push(short < sum ? `only ${money(cents(sum - short))} in cash: the rest by card` : "no cash on him: paid by card"); }
+        byCard = short === sum;
       } else throughBank(holder, -sum, line);
-      notes.push(`${holder ? `${holder.name} ` : ""}${kind === "spend" ? "spent" : "earned"} ${money(sum)}${inCash ? " in cash" : ""}${what ? ` (${what})` : ""}`);
+      notes.push(`${holder ? `${holder.name} ` : ""}${kind === "spend" ? "spent" : "earned"} ${money(sum)}${inCash && !byCard ? " in cash" : ""}${what ? ` (${what})` : ""}`);
       // ("spend | amount: 20 | on: four pints | drinks: 4": drunk where they were bought.)
       const drinks = kind === "spend" ? Math.trunc(Number(fields.drinks)) || 0 : 0;
       if (drinks > 0) { took.push({ what: "drink", amount: drinks, date: tookOn(fields) }); notes.push(`${drinks} ${drinks === 1 ? "drink" : "drinks"}`); }
@@ -1586,6 +1592,8 @@ export const applyCharacterOps = (character, ops, { date = "", public: fromWorld
       if (mine(fields.to)) {
         const done = withIdentityMoney(c, found.name, -sum, { date, text: `${money(Math.min(sum, found.fortune))} moved to his Fortune` });
         c = done.character;
+        // (Its line above is in the identity's own name, and counts nothing: his bank has one of its own, as with a company of his.)
+        if (done.moved) c = withLedger(c, { date, text: `From ${found.name}`, amount: -done.moved });
         delta += -done.moved;
         if (done.moved > -sum) warn(`${found.name} held only ${money(-done.moved)}, so that is what moved`);
         notes.push(`${money(-done.moved)} from ${found.name} to his Fortune`);
@@ -1593,7 +1601,7 @@ export const applyCharacterOps = (character, ops, { date = "", public: fromWorld
         const fromHim = mine(fields.from);
         const done = withIdentityMoney(c, found.name, sum, { date, text: fromHim ? `${money(sum)} from your Fortune` : `${money(sum)} earned${fields.from ? ` from ${oneLine(fields.from, 60)}` : ""}`, own: fromHim });
         c = done.character;
-        if (fromHim) delta -= done.moved;
+        if (fromHim && done.moved) { delta -= done.moved; c = withLedger(c, { date, text: `Into ${found.name}`, amount: -done.moved }); }
         notes.push(`${money(done.moved)} into ${found.name}'s account${fromHim ? " from his Fortune" : ""}`);
       }
       continue;
@@ -1700,6 +1708,18 @@ export const applyCharacterOps = (character, ops, { date = "", public: fromWorld
         if (kind === "item") notes.push(`${name}: not in his possessions, so nothing was taken off`);
         continue;
       }
+      // Part of a company sold ("business sell | name: Orion Ltd | stake: 10 | price: 20000"): it is his still, with that much less of it. (The whole
+      // company went, and all that was in its bank, for the price of a tenth.)
+      const part = kind === "business" && fields.how === "sell" ? parseStake(fields.stake) : Number.NaN;
+      if (part > 0 && part < found.stake) {
+        const left = Math.round((found.stake - part) * 100) / 100, seller = holderOf(c, found), line = `Sold ${part}% of ${found.name}`;
+        c = { ...c, businesses: records.map((record) => (record === found ? normalizeBusiness({ ...record, stake: left }) : record)) };
+        if (price && seller) c = withIdentityMoney(c, seller.name, price, { date, text: `${line}, ${money(price)}` }).character;
+        else if (price) { delta += price; c = withLedger(c, { date, text: line, amount: price }); }
+        else warn(`${found.name}: ${part}% sold with no price given, so his Fortune is unchanged`);
+        notes.push(`${part}% of ${found.name} sold, ${left}% still his`);
+        continue;
+      }
       // One at a time: an item given, used or sold comes off its stack one by one unless a quantity says how many, and
       // "quantity: all" takes the stack. (A remove with no quantity used to take the whole stack: ten black cards gone
       // for the one he gave.)
@@ -1760,9 +1780,14 @@ export const applyCharacterOps = (character, ops, { date = "", public: fromWorld
       ? { name: directorName(fields.director ?? fields.removedirector, player), leaves: fields.removedirector !== undefined, role: oneLine(fields.role, 60), salary: fields.pay ?? fields.salary, rating: fields.rating, helps: fields.helps, posts: fields.postson ?? fields.posts ?? fields.accounts, often: fields.often, tone: fields.tone }
       : null;
     if (director) for (const key of ["director", "removedirector", "role", "pay", "salary", "rating", "helps", "postson", "posts", "accounts", "often", "tone"]) delete given[key];
+    // Money with its time in it ("salary: £2,000 a month", "rent: £300 a week"), by the time the sheet keeps it.
+    const times = kind === "job" ? scheduleOf(given.per ?? given.every) : null;
+    if (times && given.pay !== undefined && !sumEvery(given.pay) && Number.isFinite(parseAmount(given.pay))) given.pay = String(cents(parseAmount(given.pay) * timesAYear(times)));
+    for (const key of A_YEAR_KEYS[kind] || []) if (given[key] !== undefined && sumEvery(given[key])) given[key] = String(yearlySum(given[key]));
+    if (kind === "item" && given.payment !== undefined && sumEvery(given.payment)) given.payment = String(sumPer(given.payment, { every: "month" }));
     // An amount or a stake the reading cannot make out leaves what the sheet had, and is told: an income read as 0 was
     // marked set, and never asked for again (review, 2026-12-10).
-    for (const key of ["income", "value"]) {
+    for (const key of kind === "regular" ? ["amount"] : ["income", "value", "upkeep", "let"]) {
       if (given[key] !== undefined && !Number.isFinite(parseAmount(given[key]))) { warn(`${name}: ${key} "${oneLine(given[key], 40)}" is not an amount, so it was left as it was`); delete given[key]; }
     }
     if (kind === "business" && given.stake !== undefined && !Number.isFinite(parseStake(given.stake))) { warn(`${name}: stake "${oneLine(given.stake, 40)}" is not a percent, so it was left as it was`); delete given.stake; }
@@ -1821,7 +1846,7 @@ export const applyCharacterOps = (character, ops, { date = "", public: fromWorld
       const company = c.businesses.find((b) => same(b.name, found?.name || name));
       const now = list(company?.directors);
       const had = now.find((d) => same(d.name, director.name));
-      const salary = director.salary === undefined ? had?.salary ?? 0 : parseAmount(director.salary);
+      const salary = director.salary === undefined ? had?.salary ?? 0 : yearlySum(director.salary);
       // How good a hire is, 1 to 5 (ventures.js DIRECTOR_ROLES): as the line says; else as it was.
       const rated = director.rating !== undefined && String(director.rating).trim() !== "";
       const directors = director.leaves
