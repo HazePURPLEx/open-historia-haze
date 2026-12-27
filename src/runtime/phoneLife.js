@@ -6,8 +6,8 @@
 // Pure, and runs in bare node.
 
 import { spaceAYear } from "./space/program.js";
-import { ageOn, bornFromAge, normalizeBorn } from "./ages.js";
-import { CIRCLE_MOST, STAGES, normalizeCircle, withPerson } from "./circle.js";
+import { ageOn, bornFromAge, hasStopped, normalizeBorn } from "./ages.js";
+import { CIRCLE_MOST, STAGES, neverMet, normalizeCircle, withPerson } from "./circle.js";
 import { seatsAYear } from "./seatPay.js";
 import { fileCharacterReply, fortuneOf, normalizeCharacter, purseOf, withMoneyOut, yearlyMoney } from "./character.js";
 import { pressOfficerOf } from "./press.js";
@@ -17,11 +17,12 @@ import { tradeMonth } from "./turf/trade.js";
 import { firmSays } from "./firmSays.js";
 import { keepAYear, keepPart } from "./units.js";
 import { familyDays } from "./expecting.js";
-import { addGameDays, diffGameDays, isGameDate } from "./gameDates.js";
+import { addGameDays, diffGameDays, formatGameDateReadable, isGameDate } from "./gameDates.js";
 import { normalizeHousehold, withGifts, withRecord } from "./household.js";
 import { normalizeSchedule, weeksPlan, whenInDay } from "./schedule.js";
-import { withDateSeen } from "./phoneGroups.js";
-import { normalizePhone, textThreadWith, withText } from "./phoneTexts.js";
+import { datingMatch, withDateSeen } from "./phoneGroups.js";
+import { mirrorNamed, mirrorsOf } from "./mirrors.js";
+import { normalizePhone, strangerToHim, textThreadWith, withText } from "./phoneTexts.js";
 import { GROWING_STAGES, VENTURE_KINDS, boostOf, stageNow, hisOwnBusinesses, capacityOf, expectedMonthly, isClientWork, isPlace, monthlyIncome, normalizeVentures, payerOf, priceOver, reachOf, routinesOf, shareOf, staffCover, staffNeeded, unitOf, venturesOwners, withAiStaff } from "./ventures.js";
 
 const list = (value) => (Array.isArray(value) ? value : []);
@@ -31,18 +32,22 @@ const cents = (value) => Math.round((Number(value) || 0) * 100) / 100;
 
 // --- Calendar -------------------------------------------------------------------------------------------
 
+// One of the world's he hasn't met, nor so much as texted: nobody whose birthday, or number, he has (BUGS.md B-549).
+const stranger = (person) => person.group === "people" && !person.stage && neverMet(person);
+// Whether he has no number of hers: nothing between them, no match on the dating app, and not one of the Mirrors, who know him from before.
+export const noNumberOf = (world, person) => stranger(person) && strangerToHim(world, person.name) && !datingMatch(world?.phone, person.name) && !mirrorNamed(mirrorsOf(world), person.name);
 // The birthdays of the living on his cards in the `days` from `today`, soonest first: [{ name, date, turns, days }].
 // Only those whose day is known: a year alone has none.
 export const birthdaysAhead = (circle, today, days = 60) => {
   if (!isGameDate(today)) return [];
   const year = Number(today.match(/^-?\d+/)[0]);
-  return normalizeCircle(circle).people.filter((person) => person.status !== "dead").map((person) => {
+  return normalizeCircle(circle).people.filter((person) => person.status !== "dead" && !stranger(person)).map((person) => {
     const born = normalizeBorn(person.born).match(/^-?\d+-(\d{2})-(\d{2})$/);
     if (!born) return null;
     // (One born on 29 February keeps it on the 28th where the year has no 29th.)
     const day = [year, year + 1].map((on) => `${on}-${born[1]}-${born[2]}`).map((date) => (isGameDate(date) ? date : date.replace(/\d\d$/, "28"))).find((date) => isGameDate(date) && diffGameDays(today, date) >= 0);
     const away = day ? diffGameDays(today, day) : Infinity;
-    return away <= days ? { name: person.name, date: day, turns: ageOn(person.born, day), days: away } : null;
+    return away <= days ? { name: person.name, date: day, turns: hasStopped(person, day) ? null : ageOn(person.born, day), days: away } : null;
   }).filter(Boolean).sort((a, b) => a.days - b.days);
 };
 // The next fourteen days he has something on, and what comes round every day said once: { every: [what], days: [{ date,
@@ -130,6 +135,14 @@ export const takeOutCash = (world, player, { amount = 0, date = "" } = {}) => {
   const next = fileCharacterReply(world, `[CHARACTER] cash withdraw | amount: ${sum}`, { player, date }).world;
   return { world: next, taken: cents(purseOf(next, player).cash - cash), problem: "" };
 };
+// And back: the cash he has on him paid into his bank, which only the Advisor could do (BUGS.md B-547). { world, paid, problem }
+export const payInCash = (world, player, { amount = 0, date = "" } = {}) => {
+  const sum = cents(amount), { bank, cash } = purseOf(world, player);
+  if (!(sum > 0)) return { world, paid: 0, problem: "Say how much." };
+  if (bank === null || !(Number(cash) >= sum)) return { world, paid: 0, problem: "You don't have that much in cash." };
+  const next = fileCharacterReply(world, `[CHARACTER] cash deposit | amount: ${sum}`, { player, date }).world;
+  return { world: next, paid: cents(cash - purseOf(next, player).cash), problem: "" };
+};
 // What the Gifts app offers, with what each costs; anything else he names himself at his own price.
 export const GIFTS = Object.freeze([
   { item: "Bunch of flowers", price: 45 }, { item: "Box of chocolates", price: 25 }, { item: "Book", price: 15 }, { item: "Bottle of champagne", price: 55 },
@@ -163,7 +176,7 @@ export const placesOf = (world, { home = "", today = "" } = {}) => {
   const add = (kind, name, what, more = {}) => { const place = clean(name, 120); if (place && !places.some((entry) => entry.kind === kind && fold(entry.name) === fold(place) && entry.what === what)) places.push({ kind, name: place, what, ...more }); };
   for (const plan of schedule.plans) {
     const away = isGameDate(today) ? diffGameDays(today, plan.date) : -1;
-    if (plan.status === "planned" && plan.where && away >= 0 && away <= CALENDAR_DAYS) add("plan", plan.where, [plan.what, [dayWord(plan.date, today) || plan.date, whenInDay(plan)].filter(Boolean).join(", "), plan.with].filter(Boolean).join(" · "));
+    if (plan.status === "planned" && plan.where && away >= 0 && away <= CALENDAR_DAYS) add("plan", plan.where, [plan.what, [dayWord(plan.date, today) || formatGameDateReadable(plan.date, "D MMM"), whenInDay(plan)].filter(Boolean).join(", "), plan.with].filter(Boolean).join(" · "));
   }
   if (home) add("home", home, "Home");
   for (const item of character.possessions.filter((entry) => entry.category === "Properties" && !entry.secret)) add("property", item.location || item.name, item.location ? item.name : "Yours");

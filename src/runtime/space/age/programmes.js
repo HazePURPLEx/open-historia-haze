@@ -8,6 +8,7 @@
 //   asks    [{ id, country, kind, on, base }]       what one has asked him for, and waits for
 //   deals   [{ id, country, kind, since, free, base, till }]
 //   no      [{ country, kind, on }]                 what he has said no to: not asked again for three years
+//   backs   [{ country, sends, since, off }]        who backs him, and with what (backing.js, backers.js)
 //
 // Nothing here is told to the AI, and nothing of it is ever a rival, a threat or a loss. EVERY SUM OF MONEY IS A FIRST GUESS. Pure.
 import { addGameDays, diffGameDays, isGameDate } from "../../gameDates.js";
@@ -17,6 +18,7 @@ import { spaceTechNamed } from "../places.js";
 import { here, metalFreighters, SALES } from "./aloft.js";
 import { foundOn, knows } from "./knows.js";
 import { CHECKED_TO, FIRSTS, PLANS, ROWS } from "./programmeRows.js";
+import { normalizeBacks } from "./backing.js";
 import { ageOf, told, withAge } from "./record.js";
 import { techNamed } from "./techs.js";
 
@@ -40,7 +42,7 @@ export const PROGRAMME_COUNTRIES = Object.freeze(ROWS.map(([country]) => country
 export const theCountry = (country) => withThe(country).replace(/^the /, "The ");
 
 // --- The record --------------------------------------------------------------------------------------------------------------------------------
-const day = (value) => (isGameDate(value) ? value : ""), NONE = Object.freeze({ given: [], asks: [], deals: [], no: [] });
+const day = (value) => (isGameDate(value) ? value : ""), NONE = Object.freeze({ given: [], asks: [], deals: [], no: [], backs: [] });
 const read = new WeakMap();
 export const normalizeCountries = (raw) => {
   if (!raw || typeof raw !== "object") return NONE;
@@ -51,6 +53,7 @@ export const normalizeCountries = (raw) => {
     asks: list(raw.asks).filter((one) => one?.id && one.country && KINDS[one.kind] && day(one.on)).map((one) => ({ id: one.id, country: one.country, kind: one.kind, on: one.on, ...base(one) })),
     deals: list(raw.deals).filter((one) => one?.id && one.country && KINDS[one.kind] && day(one.since)).map((one) => ({ id: one.id, country: one.country, kind: one.kind, since: one.since, ...(one.free ? { free: true } : {}), ...base(one), ...till(one) })),
     no: list(raw.no).filter((one) => one?.country && KINDS[one.kind] && day(one.on)).map(({ country, kind, on }) => ({ country, kind, on })),
+    backs: normalizeBacks(raw.backs),
   };
   read.set(raw, made); read.set(made, made);
   return made;
@@ -58,11 +61,13 @@ export const normalizeCountries = (raw) => {
 const countriesIn = (age) => normalizeCountries(age?.countries);
 export const countriesOf = (world) => countriesIn(ageOf(world));
 const put = (world, change) => withAge(world, (age) => { const now = countriesIn(age), next = { ...now, ...change(now) }, kept = Object.fromEntries(Object.entries(next).filter(([, rows]) => rows.length)); return { countries: Object.keys(kept).length ? kept : null }; });
+// (For backers.js, which asks for his grip, and that asks for this file.)
+export const withBacks = (world, change) => put(world, ({ backs }) => ({ backs: change(backs) }));
 const stands = (one, date, from = "on") => !(date && one[from] > date) && !(one.till && (!date || one.till <= date));
 
 // --- How far each has come -----------------------------------------------------------------------------------------------------------------------
 // What he has given a country, wherever he gave it: here, or (one of the nine) on his Science screen.
-const giftsTo = (world, country) => [...countriesOf(world).given.filter((one) => same(one.country, country)).map(({ on }) => on), ...list(world?.science?.shared).filter((one) => same(one?.country, country) && spaceTechNamed(one?.name) && day(one.date)).map((one) => one.date)].sort();
+const giftsTo = (world, country) => [...countriesOf(world).given.filter((one) => same(one.country, country) && techNamed(one.name)?.side === "space").map(({ on }) => on), ...list(world?.science?.shared).filter((one) => same(one?.country, country) && spaceTechNamed(one?.name) && day(one.date)).map((one) => one.date)].sort();
 const roads = new Map();
 // The days he found what each step takes: read once for one state of his finds.
 let lastFinds = { found: null, own: null, finds: [] };
@@ -114,14 +119,16 @@ export const programmesOn = (world, date) => {
 export const withGiven = (world, country, name, when) => {
   const tech = techNamed(name);
   if (!tech || !knows(world, tech.name, when.date)) return { world, problem: "You have to find it yourself first." };
+  if (tech.step) return { world, problem: "A step can't be given: give what the line has found." };
   if (!country) return { world, problem: "Choose a country." };
   if (countriesOf(world).given.some((one) => same(one.country, country) && one.name === tech.name && !one.till)) return { world, problem: `${country} has ${tech.name} already.` };
   return { world: put(world, ({ given }) => ({ given: [...given, { country, name: tech.name, on: when.date }] })) };
 };
 // He stops helping them with it. What they have done by it stays done.
 export const withoutGiven = (world, country, name, when) => ({ world: put(world, ({ given }) => ({ given: given.flatMap((one) => (same(one.country, country) && one.name === name && !one.till ? (one.on === when.date ? [] : [{ ...one, till: when.date }]) : [one])) })) });
+const WORKS_AS = Object.freeze({ Medicine: "body", "Food and land": "body" });
 // What they have of his on a day: [{ country, name, date, tier, works }], for what a shared technology does (techAtWork.js).
-export const givenInSpace = (world, date = "") => (world?.hisSpace?.age?.countries ? countriesOf(world).given.filter((one) => stands(one, date)).map(({ country, name, on }) => ({ country, name, date: on, tier: techNamed(name).level, works: "craft" })) : []);
+export const givenInSpace = (world, date = "") => (world?.hisSpace?.age?.countries ? countriesOf(world).given.filter((one) => stands(one, date)).map(({ country, name, on }) => ({ country, name, date: on, tier: techNamed(name).level, works: WORKS_AS[techNamed(name).line] || "craft" })) : []);
 
 // --- What they ask of him ---------------------------------------------------------------------------------------------------------------------------
 // (Gates come with the stars, and join this list with the job that builds them.)

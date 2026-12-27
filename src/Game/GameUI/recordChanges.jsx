@@ -126,6 +126,10 @@ const UndoButton = ({ entry, changes }) => {
 };
 
 const NOTES_SHOWN = 4;
+// What a reply asked for and could not be saved as it was written (runtime/recordChanges.js withUnsaved).
+const Unsaved = ({ entry }) => (entry.unsaved?.length ? (
+  <div style={{ color: "#e8c27a", marginTop: entry.notes.length ? "0.2rem" : 0 }}><strong>Not saved:</strong> {entry.unsaved.join(" · ")}</div>
+) : null);
 const Notes = ({ notes }) => {
   const [open, setOpen] = useState(false);
   const shown = open ? notes : notes.slice(0, NOTES_SHOWN);
@@ -298,8 +302,9 @@ export const RecordChangeLine = ({ msg, question = "", latest = false }) => {
     <>
       {entries.map((entry) => (
         <div key={entry.id} role="status" style={{ ...box, ...soft, color: "rgba(244,241,234,0.7)" }} data-oh-record-change="">
-          <strong style={{ color: "rgba(244,241,234,0.85)" }}>{entry.undone ? "Was saved, now undone:" : "Saved to your records:"}</strong>{" "}
-          <Notes notes={entry.notes} /> <UndoButton entry={entry} changes={changes} />
+          {entry.notes.length > 0 && <><strong style={{ color: "rgba(244,241,234,0.85)" }}>{entry.undone ? "Was saved, now undone:" : "Saved to your records:"}</strong>{" "}
+          <Notes notes={entry.notes} /> <UndoButton entry={entry} changes={changes} /></>}
+          <Unsaved entry={entry} />
         </div>
       ))}
       <div style={{ marginTop: "0.35rem" }}>
@@ -343,8 +348,8 @@ export const RecordChangesList = ({ sections = [] }) => {
               {[entry.date, entry.round ? `round ${entry.round}` : "", entry.sections.map((key) => SECTION_LABELS[key]).filter(Boolean).join(", ")].filter(Boolean).join(" · ")}
             </span>
           </div>
-          <div style={{ ...soft, color: "rgba(244,241,234,0.75)", marginTop: "0.2rem" }}><Notes notes={entry.notes} /></div>
-          <div style={{ marginTop: "0.2rem" }}><UndoButton entry={entry} changes={changes} /></div>
+          <div style={{ ...soft, color: "rgba(244,241,234,0.75)", marginTop: "0.2rem" }}><Notes notes={entry.notes} /><Unsaved entry={entry} /></div>
+          {entry.notes.length > 0 && <div style={{ marginTop: "0.2rem" }}><UndoButton entry={entry} changes={changes} /></div>}
         </div>
       ))}
       {entries.length > limit && (

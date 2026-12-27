@@ -19,7 +19,7 @@ import { HEADS, HEAD_KEYS, HEAD_SIZES, KINDS, PARTS, PART_KEYS, PART_SIZES, boun
 import { addGameDays, compareGameDates, diffGameDays, isGameDate } from "./gameDates.js";
 import { getPoliticalProfile, getPoliticalProfileKey } from "./politicalActors.js";
 import { SIZES } from "./powerLines.js";
-import { contractCountries, contractParts } from "./stateContracts.js";
+import { contractCountries, contractParts, worksBetter } from "./stateContracts.js";
 import { countriesFromSpace, partsFromSpace } from "./space/age/aloft.js";
 import { techCountries, techParts } from "./techAtWork.js";
 import { companyParts } from "./industry.js";
@@ -133,7 +133,7 @@ const keep = (world, entry) => ({ ...world, countrySums: [...normalizeSums(world
 const firmsIn = (world, country) => some(companyParts(world?.ventures, country, world?.person?.home));
 const yoursOf = (jobs, firms, contracts) => some(Object.fromEntries(PART_KEYS.map((part) => [part, (part === "jobs" ? jobs || 0 : 0) + (firms?.[part] || 0) + (contracts?.[part] || 0)])));
 // (With what he does for its government, and the discoveries he shares with it: stateContracts.js, techAtWork.js. And what he does to it on the Net: net/works.js; and from space: space/age/sales.js.)
-const doneFor = (world, country, date) => { const parts = { ...contractParts(world?.deals, country, date) }; for (const [part, by] of [...Object.entries(techParts(world, country, date)), ...Object.entries(netParts(world, country)), ...Object.entries(partsFromSpace(world, country, date))]) parts[part] = (parts[part] || 0) + by; return parts; };
+const doneFor = (world, country, date) => { const parts = { ...contractParts(world?.deals, country, date, worksBetter(world, date)) }; for (const [part, by] of [...Object.entries(techParts(world, country, date)), ...Object.entries(netParts(world, country)), ...Object.entries(partsFromSpace(world, country, date))]) parts[part] = (parts[part] || 0) + by; return parts; };
 const staffJobs = (world, country, counted = null) => jobsFrom(country, counted ?? staffIn(world?.ventures, country, world?.person?.home));
 // (`work`: how much of what is his in its jobs is his staff's, kept where something else of his moves them too. The days read it, and counted all
 // of `yours.jobs` as staff, so that the other was added again each day.)

@@ -2126,6 +2126,8 @@ const LibraryTopBar = ({ onOpenSettings, settingsOpen, onOpenDebugConsole, debug
   const exitToMenu = () => {
     setMenuOverGame(true);
     setMenuOpen(true);
+    // The Games page lists each game as it was when the list was last read: day one, for a game begun since (BUGS.md B-544).
+    refreshLibraryCatalog({ force: true }).catch(() => {});
   };
   // The menu closes over the game that is ALREADY the active one, with the
   // library opening nothing: hosting a lobby (the game the player has is the
@@ -3013,6 +3015,11 @@ const LibraryTopBar = ({ onOpenSettings, settingsOpen, onOpenDebugConsole, debug
     if (game?.scenarioMissing) {
       setMissingScenarioError("");
       setMissingScenarioGame(game);
+      return;
+    }
+    // A save from before the update that needs a new game: said, and its file left as it is.
+    if (game?.fromBefore) {
+      if (await confirmDialog("This game is from before the update, and the new version can't carry it on. Its file stays as it is. Start a new game to see everything the update brings.", { title: "This needs a new game", confirmLabel: "Start a new game", cancelLabel: "Not now" })) setActiveTab("scenarios");
       return;
     }
 

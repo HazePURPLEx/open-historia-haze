@@ -84,6 +84,20 @@ export const layDown = (figure, tie, data, to, tri) => {
   if (tie.beside) for (let t = 0, { start, to: J } = tie.beside; t < EVEN; t++) { const next = new Float32Array(n); for (let k = 0; k < n; k++) { const i = ids[k], c = start[i + 1] - start[i]; let v = 0; for (let j = start[i]; j < start[i + 1]; j++) v += whole[J[j]]; next[k] = c ? Math.min(down[k] + SPARE * (1 + 1.5 * hem[k]), whole[i] * .5 + v / c * .5) : whole[i]; } for (let k = 0; k < n; k++) whole[ids[k]] = next[k]; }
   for (let k = 0; k < n; k++) for (let c = 0; c < 3; c++) to[ids[k] * 3 + c] -= way[k * 3 + c] * Math.min(whole[ids[k]], most[k]);   // (`most`: down on to the skin, not into it)
 };
+/** What thin straps hold up was made to lie on her at its top edge. On another shape it came off there, by up to two centimetres at the back of a fuller woman, and one looked in behind it. It comes back
+    as near as it was made, and never further off than `OFF` metres. `lies`: how much each point does so (its file). */
+const OFF = .0028, ROUNDS = 14;
+export const lieOn = (figure, tie, data, to) => {
+  const { data: d, pos: B, nor: N } = figure, { lies } = data; if (!lies) return;
+  const off = (i, P, S, M, way, k) => { const o = i * 3; let near = 9; for (let j = tie.start[i]; j < tie.start[i + 1]; j++) { const p = tie.ix[j] * 3, l = (P[o] - S[p]) ** 2 + (P[o + 1] - S[p + 1]) ** 2 + (P[o + 2] - S[p + 2]) ** 2; if (l < near) near = l; } let all = 0, h = 0, x = 0, y = 0, z = 0;
+    for (let j = tie.start[i]; j < tie.start[i + 1]; j++) { const p = tie.ix[j] * 3, a = P[o] - S[p], b = P[o + 1] - S[p + 1], c = P[o + 2] - S[p + 2], w = Math.exp((near - a * a - b * b - c * c) / 1e-4); all += w; h += w * (a * M[p] + b * M[p + 1] + c * M[p + 2]); x += w * M[p]; y += w * M[p + 1]; z += w * M[p + 2]; }
+    if (way) { const l = Math.hypot(x, y, z) || 1; way[k * 3] = x / l; way[k * 3 + 1] = y / l; way[k * 3 + 2] = z / l; } return all ? h / all : 0; };
+  const { ids, made } = data.laid ??= (() => { const ids = []; for (let i = 0; i < lies.length; i++) if (lies[i] && tie.start[i + 1] > tie.start[i]) ids.push(i); return { ids, made: ids.map((i) => off(i, data.pos, d.pos, figure.restNor)) }; })();
+  const way = new Float32Array(ids.length * 3), goal = new Float32Array(ids.length); let by = new Float32Array(lies.length);
+  ids.forEach((i, k) => { const much = lies[i] / 255; by[i] = goal[k] = (off(i, to, B, N, way, k) - Math.min(made[k], OFF)) * much; });
+  if (tie.beside) for (let t = 0, { start, to: J } = tie.beside; t < ROUNDS; t++) { const next = new Float32Array(by.length); ids.forEach((i, k) => { const c = start[i + 1] - start[i]; let v = 0; for (let j = start[i]; j < start[i + 1]; j++) v += by[J[j]]; next[i] = goal[k] * .3 + (c ? v / c : by[i]) * .7; }); by = next; }   // (evened out along the cloth, so that its edge stays one line)
+  ids.forEach((i, k) => { for (let c = 0; c < 3; c++) to[i * 3 + c] -= way[k * 3 + c] * by[i]; });
+};
 /** The skin between the neck and the shoulder joint went partly with the upper arm, and folded over itself beside the neck once that was lifted. There it goes with the collarbone instead, the arm
     taking hold little by little over the whole shoulder. Clothes take their bones from the skin, so they go the same way; one that brings its own is given here too. Gives how much of each bone: { sw } anew. */
 const NEAR = [.42, .98], REACH = .245, TOP = [.030, .075], BACK = [.012, .040], UNDER = [.045, .130];   // (NEAR: from where to where the arm takes hold, as shares of the way out to its joint. On top of the shoulder and in front that ends well past the joint, REACH metres out from the middle, or the skin folds there; but not over the shoulder blade, or it stays behind when an arm goes round somebody. In metres, from the one to the other: TOP, below the neck's root, and BACK, behind the joint. UNDER, below the neck's root: to how it was, at the armpit)

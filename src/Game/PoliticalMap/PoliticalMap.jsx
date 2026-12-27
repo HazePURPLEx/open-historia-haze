@@ -6,7 +6,8 @@
 // It reads the world and changes nothing in it, and asks the AI for nothing.
 import React, { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState, useSyncExternalStore } from "react";
 import { getActiveWorldDirection } from "../../runtime/gameFeatures.js";
-import { reduceMotionEnabled } from "../../runtime/mapSettings.js";
+import { getMapSettingValue, MAP_SETTING_KEYS, reduceMotionEnabled } from "../../runtime/mapSettings.js";
+import { markFlatMapDrawn } from "../../runtime/mapReadiness.js";
 import { polityDisplayName, ensurePolityNames, subscribePolityNames } from "../../runtime/polityNames.js";
 import { formatGameDateReadable } from "../../runtime/gameDates.js";
 import { MAP_CARD_OPENED } from "../../runtime/mobileUi.js";
@@ -26,7 +27,9 @@ import { openPower } from "../GameUI/power/openPower.js";
 import { useMapBack } from "../GameUI/window/trail.js";
 import { getPlaceFinder, getWhereHeIs, subscribePlaceFinder, subscribeWhereHeIs } from "../Map/whereHeIs.js";
 import COLOURS_FIRST from "./colours.json";
-import { createFlatMap } from "./flatMap.js";
+import { openSpace } from "../Space/openSpace.js";
+import { warmSpace } from "../Space/SpaceHost.jsx";
+import { createFlatMap, scaleAsGlobe } from "./flatMap.js";
 import { latOf, lngOf, placeOf, scaleOfZoom } from "./geometry.js";
 import { holesOf } from "./marks.js";
 import { HereBox, LifeHere, NotPlaced, openLife } from "./LifeHere.jsx";
@@ -47,12 +50,14 @@ import { pressToPlace } from "../Map/pressToPlace.js";
 import { PALETTE, shadeOf, UNKNOWN } from "./paint.js";
 import { PlaceCard } from "./PlaceCard.jsx";
 import { Player } from "./Player.jsx";
-import { flyFlat, offNet, onFlyFlat, onNet, onShowOnFlat, onStrikeFlat, setFlatHas, takeShown } from "./store.js";
+import { flyFlat, offNet, onFlyFlat, onFlatEnds, onNet, onShowOnFlat, onStrikeFlat, setFlatHas, takeShown } from "./store.js";
 import { createStrikesOver } from "./strikesOver.js";
 import { NOTHING_OPEN, readLeft, writeLeft } from "./whereLeft.js";
 import { electorsAll, useWatching, wholeWar, wonBy } from "./useWatching.js";
 import { RobotsHere } from "./RobotsHere.jsx";
 import { SpendHere } from "./SpendHere.jsx";
+import { BackHere } from "../Space/Backing.jsx";
+import { LaunchHere } from "./LaunchHere.jsx";
 import { FromAbove } from "./FromAbove.jsx";
 import { FleetsOver } from "../Space/FleetsOver.jsx";
 import { OrbitsOver } from "../Space/OrbitsOver.jsx";
@@ -78,6 +83,7 @@ const startOf = (game) => String(game?.startDate ?? "");
 const PULSE_MOST = 60, NEAR_KM = 25, LEFT_MS = 300, TOWN_PX = 14, INTO_K = 8;
 // (A heading is as wide as the page: its words are not.)
 const words = (heading) => { const range = document.createRange(); range.selectNodeContents(heading); return range; };
+const onAtlas = () => getMapSettingValue(MAP_SETTING_KEYS.mapMode, "political") === "world";
 const dateOf = (game) => String(game?.gameDate ?? "");
 const playerOf = (game) => String(game?.country ?? ""), roundOf = (game) => Number(game?.round) || 0;
 
@@ -101,7 +107,7 @@ export function PoliticalMap({ shapes, game = "", net = false, covered = false, 
   const today = useMemo(() => buildModel(shapes, provinces, BUILT), [shapes, provinces]);
   // What the numbers ask of the screen: the day, the calendar's events (for the votes), and where a place is (for what is his).
   const when = useMemo(() => ({ date, beats: getActiveWorldDirection()?.scriptedEvents || [], find, locate: (lng, lat) => provinceAt(today, ...placeOf(lng, lat), NEAR_KM)?.areas[0] || "" }), [date, find, today]);
-  const every = useMemo(() => (world ? mapLayers(world, when) : []), [world, when]);
+  const every = useMemo(() => (world ? mapLayers(world, { ...when, player }) : []), [world, when, player]);
   const votes = useMemo(() => every.filter((one) => one.over).map((one) => ({ key: one.key, id: one.key.slice(one.key.indexOf(":") + 1), name: one.name, country: one.countries?.[0] || "" })), [every]);
   const began = useRuntimeState("game", startOf) || "", game1 = useMemo(() => ({ startDate: began }), [began]);
   const watching = useWatching({ world, game: game1, date, when, votes }), { watch, base, day, taken, strikes } = watching;
@@ -192,8 +198,8 @@ export function PoliticalMap({ shapes, game = "", net = false, covered = false, 
   useLayoutEffect(() => {
     let waiting = 0;
     const left = () => { waiting = 0; if (map.current) writeLeft(game, { view: map.current.place() }); };
-    const own = createFlatMap(canvas.current, { men: men.current, room, off: () => buttons.current, names, still: reduceMotionEnabled, onClick: (province, how) => click.current?.(province, how), onTurf: (id, at) => { if (!putAt.current?.(at)) setStreet((was) => (was?.id === id ? null : { id, at })); }, onLife: (mark, at, pressed = at) => { if (putAt.current?.(pressed)) return; if (mark.rows.length > 1 || !openLife(mark.rows[0])) setHere({ rows: mark.rows, at }); }, onView: () => { setHere(null); setStreet(null); waiting ||= window.setTimeout(left, LEFT_MS); }, start: readLeft(game).view, onDraw: window.__OH_FLAT_DRAWN__ || null });
-    map.current = own;
+    const own = createFlatMap(canvas.current, { men: men.current, room, off: () => buttons.current, names, still: reduceMotionEnabled, onClick: (province, how) => click.current?.(province, how), onTurf: (id, at) => { if (!putAt.current?.(at)) setStreet((was) => (was?.id === id ? null : { id, at })); }, onLife: (mark, at, pressed = at) => { if (putAt.current?.(pressed)) return; if (mark.rows.length > 1 || !openLife(mark.rows[0])) setHere({ rows: mark.rows, at }); }, onView: () => { setHere(null); setStreet(null); waiting ||= window.setTimeout(left, LEFT_MS); }, onOut: () => openSpace({ rise: spotNow() }), onEdge: warmSpace, start: readLeft(game).view, onDraw: window.__OH_FLAT_DRAWN__ || null });
+    map.current = own; const spotNow = () => ({ lng: lngOf(own.view.x), lat: latOf(own.view.y) }), unend = onFlatEnds({ spot: spotNow, land: ({ lng, lat, radius }) => { own.land(placeOf(lng, lat), scaleAsGlobe(radius, lat)); return true; } });
     over.current = createStrikesOver(sky.current, own.view, { still: reduceMotionEnabled });
     const fit = () => { own.resize(window.innerWidth, window.innerHeight, Math.min(2, window.devicePixelRatio || 1)); bring.current?.(); };
     fit();
@@ -201,9 +207,18 @@ export function PoliticalMap({ shapes, game = "", net = false, covered = false, 
     const { classList } = document.documentElement;
     classList.add("oh-flat-map");
     document.fonts?.load("700 20px Figtree").then(() => own.draw()).catch(() => {});
-    return () => { window.clearTimeout(waiting); left(); window.removeEventListener("resize", fit); classList.remove("oh-flat-map"); own.destroy(); over.current.destroy(); map.current = over.current = null; };
+    return () => { window.clearTimeout(waiting); left(); unend(); window.removeEventListener("resize", fit); classList.remove("oh-flat-map"); own.destroy(); over.current.destroy(); map.current = over.current = null; };
   }, [room, names, game]);
   useLayoutEffect(() => { map.current?.setModel(model); }, [model]);
+  // The screen a game opens under may go once this is what he sees, in its own letters: the frame after the one it is drawn in
+  // (runtime/mapReadiness.js). Not for the Atlas, whose ground is the world map's.
+  useEffect(() => {
+    if (!ready || onAtlas()) return undefined;
+    let gone = false;
+    const tell = () => requestAnimationFrame(() => requestAnimationFrame(() => { if (!gone && !onAtlas()) markFlatMapDrawn(); }));
+    Promise.resolve(document.fonts?.load("700 20px Figtree")).then(tell, tell);
+    return () => { gone = true; };
+  }, [game, ready]);
   const home = world?.person?.home || "", where = useSyncExternalStore(subscribeWhereHeIs, getWhereHeIs, getWhereHeIs), him = useMemo(() => { if (!where) return null; const [x, y] = placeOf(where.lng, where.lat); return { x, y }; }, [where]);
   const places = useMemo(() => Object.entries(regionsOf(world).kept).flatMap(([id, one]) => one.cities.map(({ name, lng, lat }) => ({ id, name, at: Number.isFinite(lng) && Number.isFinite(lat) ? placeOf(lng, lat) : null }))), [world]);
   // His robots, each squad where its job is: on the plain map and on Yours, as they are today.
@@ -408,6 +423,7 @@ export function PoliticalMap({ shapes, game = "", net = false, covered = false, 
       {watching.back && !watch && <button type="button" onClick={() => { offNet(); watching.lookBack(); }}>Look back</button>}
     </div>
     {around && !watch && <HereBox key={around.id} at={street.at} label={around.name} onClose={closeStreet}><AreaPart unread={unread} area={around} world={world} date={date} player={player} round={round} onOpen={() => { setStreet(null); openPower({ place: land, tab: "underworld" }); }} /></HereBox>}
+    {!net && <LaunchHere view={viewNow} />}
     {here && <LifeHere {...here} onClose={() => setHere(null)} />}
     {watch && watching.said && <p className="oh-flat-said" aria-live="polite" data-no-translate>{watching.said}</p>}
     {net && wanted && <p className="oh-net-place" role="status"><span>{phone ? "Tap a town" : "Press a town"}</span><button type="button" onClick={() => placed(null)}>Cancel</button></p>}
@@ -416,6 +432,7 @@ export function PoliticalMap({ shapes, game = "", net = false, covered = false, 
       <PlaceCard view={past ? { ...view, warzones: [], damage: null } : view} within={pick ? [] : within} back={pick ? land : ""} by={layer?.key || ""} since={pick ? keptOf(world, pick).line.on : ""} onOpen={openHis} names={names} onPick={(id) => choose({ pick: id })} onBack={() => choose({ pick: null })} onClose={back}
         top={boxes.map(({ war, held }) => { const whole = watch ? null : wholeWar(world, war.id); return <WarBox key={war.id} war={war} held={held} names={names} yours={watch ? "" : partsOf(world, { war: war.id }).map((one) => one.what).join(", ")} onWatch={whole && (() => showWar(whole))} />; })}>
         {!pick && !watch && <FromAbove world={world} country={land} date={date} />}
+        {!pick && !watch && <BackHere key={`back:${land}`} world={world} country={land} date={date} player={player} round={round} />}
         {pick && !watch && <SpendHere key={pick} world={world} id={pick} date={date} player={player} round={round} />}
         {pick && !watch && <RobotsHere key={`robots:${pick}`} world={world} id={pick} here={(view.his || []).filter((one) => one.kind === "robot").map((one) => one.name)} date={date} player={player} round={round} />}
         {pick && !watch && elects(world, land) && <button type="button" className="oh-flat-more oh-flat-power" onClick={() => openPower({ place: land, tab: "standing", stand: view.name })}>Stand here</button>}

@@ -21,10 +21,11 @@
 
 import { lineBody, taggedLine, wordLine } from "./recordLine.js";
 import { addGameDays, diffGameDays, isGameDate, normalizeGameDate } from "./gameDates.js";
-import { ageNumber, ageOn, bornFromAge, normalizeBorn } from "./ages.js";
+import { ageNow, ageNumber, ageOn, bornFromAge, normalizeBorn } from "./ages.js";
 import { normalizeFigure } from "./firstLook.js";
 import { ADVISOR_WANTS, WANTS_ASKED, WANTS_ROOM, WANTS_TOLD, byLatest, fitting, ownWantText, skipWantsText, wantBits, wantOf, withWantLine } from "./wants.js";
 import { statsAtWork } from "./yourStats.js";
+import { settledRows } from "./settledRows.js";
 export const CIRCLE_GROUPS = Object.freeze(["circle", "friend", "secret", "people"]);
 // "if theres is a women / a teacher / a boss we want to keep track of theres no real system for this" (HazePURPLEx,
 // 2026-12-13): the People column, everyone else in his life (a teacher, a boss, a colleague, a neighbour, a rival),
@@ -166,6 +167,8 @@ export const normalizePerson = (raw) => {
   if (raw.hush === true && person.stage === "girlfriend") person.hush = true;
   // When they were born, a date or a year (runtime/ages.js): their age is worked out from it, never kept.
   person.born = normalizeBorn(raw.born);
+  // The day they stopped growing older (ages.js ageNow), where he gave them that: only where it is so.
+  const stopped = dateOf(raw.stopped); if (stopped) person.stopped = stopped;
   // The country their family is from (his yes, 2026-12-25), for how somebody he has made no look for looks (sceneMoves.js agesIn): only where it is said.
   const origin = oneLine(raw.origin, 60); if (origin) person.origin = origin;
   // How they are described, as choices of his (firstLook.js): for how they are drawn, and never told to the AI.
@@ -181,13 +184,14 @@ export const normalizePerson = (raw) => {
   return { ...person, ...wantOf(raw) };
 };
 
+const personAsIs = settledRows(normalizePerson);
 export const normalizeCircle = (raw) => {
   const source = raw && typeof raw === "object" ? raw : {};
   const taken = new Set();
   const names = new Set();
   const people = [];
   for (const entry of list(source.people)) {
-    const person = normalizePerson(entry);
+    const person = personAsIs(entry);
     // One card a name.
     if (!person || names.has(fold(person.name))) continue;
     names.add(fold(person.name));
@@ -195,7 +199,7 @@ export const normalizeCircle = (raw) => {
     let index = people.length;
     while (!id || taken.has(id)) id = `person-${(index += 1)}`;
     taken.add(id);
-    people.push({ ...person, id });
+    people.push(person.id === id ? person : { ...person, id });
     if (people.length >= CIRCLE_MOST.people) break;
   }
   // What each person's shared fields said the last time the lists were brought into line (runtime/people.js
@@ -243,7 +247,16 @@ const resolvePerson = (people, name, { loose = true } = {}) => {
   });
   return hits.length === 1 ? hits[0] : null;
 };
-export const findPerson = (circle, name, options) => resolvePerson(normalizeCircle(circle).people, name, options);
+// (The map asks for one after another of the same circle: its people are read through once.)
+let lastAsked = { given: [], people: [] };
+const peopleOf = (circle) => {
+  const given = list(circle?.people);
+  if (!given.length || given.length !== lastAsked.given.length || given.some((one, index) => one !== lastAsked.given[index])) lastAsked = { given: [...given], people: normalizeCircle(circle).people };
+  return lastAsked.people;
+};
+export const findPerson = (circle, name, options) => resolvePerson(peopleOf(circle), name, options);
+// Whether a name is a person's of that name, said as findPerson lets it be: one name asked of one other, with no card to read.
+export const isNamed = (own, name) => { const named = oneLine(own, FIELD_MOST.name); return Boolean(named && resolvePerson([{ name: named }], name)); };
 // Whether a card saved from the panel would take a name another card has.
 export const nameTaken = (circle, person) => {
   const name = fold(person?.name);
@@ -254,13 +267,15 @@ export const nameTaken = (circle, person) => {
 
 export const withPerson = (circle, person) => {
   const c = normalizeCircle(circle);
-  const next = normalizePerson(person);
-  if (!next) return c;
+  const read = normalizePerson(person);
+  if (!read) return c;
+  // (The day somebody stopped growing older is never set by what is said of them: only ageless.js gives it, and their card keeps it.)
+  const { stopped: _said, ...next } = read;
   // By its id first: a card renamed onto another's name overwrote that one. Such a rename is refused (nameTaken).
   const byId = next.id ? c.people.findIndex((p) => p.id === next.id) : -1;
   if (byId >= 0 && nameTaken(c, next)) return c;
   const at = byId >= 0 ? byId : c.people.findIndex((p) => fold(p.name) === fold(next.name));
-  const people = at < 0 ? [...c.people, next] : c.people.map((p, i) => (i === at ? { ...next, id: p.id, ...(p.orders !== next.orders ? { ordersPeriods: 0 } : {}) } : p));
+  const people = at < 0 ? [...c.people, next] : c.people.map((p, i) => (i === at ? { ...next, ...(p.stopped ? { stopped: p.stopped } : {}), id: p.id, ...(p.orders !== next.orders ? { ordersPeriods: 0 } : {}) } : p));
   // The rest of the circle is kept: its sync marks (people.js) say which cards he removed, and without them a card
   // removed by hand came back from the phone (the Oxford game's "Nan", removed three times, HazePURPLEx, 2026-12-13).
   return normalizeCircle({ ...c, people });
@@ -564,7 +579,7 @@ const stageTold = (p) => {
 };
 const personLine = (p, { deeds = 0, date = "", wants = false, owes = false } = {}) => {
   // Their age today, from when they were born (runtime/ages.js); "about" where only the year is known. The dead grow no older.
-  const age = p.status === "dead" ? null : ageOn(p.born, date);
+  const age = p.status === "dead" ? null : ageNow(p, date);
   const bits = [
     p.title ? `${p.name}, ${p.title}` : p.name,
     p.role,
@@ -674,6 +689,26 @@ const ADVISOR_COMMANDS = [
 // word of it: HazePURPLEx, 2026-12-16).
 // No meeting of any kind on their card. Texting alone ("talking") is no meeting.
 export const neverMet = (person) => !person?.met && !person?.since && !person?.relationship && ["", "talking", undefined].includes(person?.stage);
+// The people a plan of his with them, kept between two worlds, has had him meet: "See Harriet Penrose", played out in a skip with no word of
+// her card, left her under "Haven't met" (BUGS.md B-543). By the name on the plan, and never by what it says. Texting somebody stays as it is, with the
+// meeting written down.
+export const withMetByPlans = (before, after) => {
+  if (!after?.circle || before?.schedule === after?.schedule) return after;
+  const had = new Map(list(before?.schedule?.plans).map((plan) => [plan?.id, plan?.status])), met = new Map();
+  for (const plan of list(after?.schedule?.plans)) {
+    if (plan?.status !== "done" || !plan.with || had.get(plan.id) === "done") continue;
+    for (const name of [plan.with, ...String(plan.with).split(/\s*(?:,|&|\band\b)\s*/i)]) { const key = fold(name); if (key && !met.has(key)) met.set(key, plan); }
+  }
+  let changed = false;
+  const people = met.size ? list(after.circle.people).map((person) => {
+    const plan = met.get(fold(person?.name));
+    if (!plan || person.group !== "people" || person.status === "dead" || !neverMet(person)) return person;
+    changed = true;
+    const seen = { ...person, lastSeen: dateOf(plan.date) || person.lastSeen };
+    return person.stage ? { ...seen, met: oneLine(plan.where ? `${plan.what}, ${plan.where}` : plan.what, 200) } : withStage(seen, "met", plan.date);
+  }) : [];
+  return changed ? { ...after, circle: { ...after.circle, people } } : after;
+};
 const notMetYet = (circle) => {
   const names = normalizeCircle(circle).people.filter((p) => p.group === "people" && p.status !== "dead" && neverMet(p)).map((p) => p.name);
   return names.length ? `NO MEETING ON RECORD with: ${names.join(", ")}. The game takes each of them for a stranger to him. The moment he meets one in the story, or where this chat or the events show he already has, write it: [CIRCLE] update | name: <name> | met: <where and how, and the day>.` : "";

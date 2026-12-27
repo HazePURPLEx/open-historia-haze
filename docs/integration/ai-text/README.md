@@ -1,6 +1,6 @@
 # What the AI reads: how much is sent, and a first cut
 
-**27 December 2026 · Claude (thread "Shorten what the AI reads") · `claude/project-thread-y3gk15`.** Built on `try/editor` `6e420a337`. **Prepared only: not to be joined before the owner has said yes to it.**
+**27 December 2026 · Claude (thread "Shorten what the AI reads") · `claude/project-thread-y3gk15`.** Built on `try/editor` `6e420a337`. The first cut was joined on the owner's yes (`9a126afd5`). The next five have the owner's yes too (27 December, 18:33).
 
 ## For the owner
 A skip in one person's life still carried leftovers of the country game. This takes them out: a skip gets 3 to 5% smaller, and nothing that works goes. The adult age rules, the other safety rules and the scenario's own rules are word for word the same. It could not be tried on a real AI.
@@ -37,13 +37,13 @@ Answers are still read with the full schema, so an answer that writes one of the
 ## Tests
 - `lifeOrderWords.test.js` (new): each long line is still in the source, every weapon named, every form's example passes the engine's own check.
 - The tests round it (skips, life, folded skip, politics, projects, shared games, prompt cache): 618 pass. Four tests that quoted the changed lines were brought up to date.
-- The full suite was not run.
+- The full suite with the first cut joined: only the 23 known failures. Played with a pretend AI: an Action that builds, an Action that founds a party, a country's letter. All were saved.
 - AI requests: the same number; each skip is smaller, the other kinds are unchanged.
 
 ## Players see
 No visual change, and no notice: nothing a player would notice.
 
-## The next cuts (27 December, evening; each its own commit, so any one can be left out)
+## The next cuts (27 December, evening; joined as one commit, and each its own commit on `claude/project-thread-y3gk15` up to `c52e3f872`, so any one can still be taken out)
 Only in one person's life. Exact text before and after was given to the owner.
 
 | Cut | Commit title | Smaller by, new game |
@@ -68,4 +68,4 @@ With the first cut: an Advisor message 137,474 to 131,784 (three years in: 179,8
 - **For Claude G:** the lists of Moon and Mars sites in the page for Actions (about 650) could be sent only once he can reach space.
 
 ## Open
-- The owner's yes to each cut.
+- Nothing here has been tried on a real AI. Watch for an Action done differently from how it was written, a first government body not saved, and untidy replies.

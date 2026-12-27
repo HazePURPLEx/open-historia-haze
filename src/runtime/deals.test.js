@@ -66,7 +66,7 @@ test("only he signs: never a time skip, nor lines read back off a story", () => 
   assert.deepEqual([deal.offers.his.rate, deal.offers.theirs.rate, deal.turn], [0.25, 0.22, "him"]);
   const checked = fileDealReply(world, "[DEAL] update | with: Booking.com | status: accepted", { date: T, maySign: false });
   assert.equal(one(checked.world.deals).status, "talking");
-  assert.ok(checked.notes.some((note) => /Only you do that/.test(note)));
+  assert.ok(checked.warnings.some((note) => /Only you do that/.test(note)));
   assert.equal(one(skip(world.deals, "deal update | with: Booking.com | status: off").deals).status, "off", "they may pull out");
   assert.equal(normalizeDeals(skip(world.deals, "deal add | with: TUI | about: in their app").deals).deals.length, 2, "somebody may put one to him");
 });
@@ -229,7 +229,7 @@ test("a new amount said with no schedule, or one the game cannot read, waits: ne
     assert.match(advisorDealsBlock(record), /300,000 \(how often not yet said\)/);
     const tried = applyDealOps(record, readDealLines("[DEAL] update | with: Acme Buyers | status: accepted | terms: theirs"), { date: "2016-01-26" });
     assert.equal(normalizeDeals(tried.deals).deals[0].status, "talking");
-    assert.match(tried.notes.join(" "), /how often/);
+    assert.match(tried.warnings.join(" "), /how often/);
   }
   // Said plainly, it signs and pays as said.
   const plain = applyDealOps({ deals: [] }, readDealLines("[DEAL] add | with: Acme Buyers\n[DEAL] offer | with: Acme Buyers | from: them | amount: 300000 | every: once"), { date: "2016-01-25" }).deals;
@@ -345,4 +345,13 @@ test("a word from him takes it up where it was left, a skip doesn't, and somethi
 test("a skip of his with nothing signed still lets old talks go quiet", () => {
   const { world } = withDealsPaid({ deals: { deals: [TALKS.deals[0]] } }, "Him", "2017-06-01", "2017-07-01");
   assert.equal(world.deals.deals[0].status, "quiet");
+});
+
+test("the money said on the deal's own line is the deal's, and one signed on that line pays it", () => {
+  const made = applyDealOps({}, lines("[DEAL] add | with: Northgate Media | about: a film | once: £1.2 million | status: accepted"), { date: "2016-01-04" }).deals.deals[0];
+  assert.deepEqual([made.status, made.pay.once], ["accepted", 1200000]);
+  const asked = applyDealOps({}, lines("[DEAL] add | with: Northgate Media | from: him | amount: £5,000 a month"), { date: "2016-01-04" }).deals.deals[0];
+  assert.deepEqual([asked.status, asked.offers.his.amount, asked.offers.theirs], ["talking", 5000, undefined]);
+  const bare = applyDealOps({}, lines("[DEAL] add | with: Northgate Media | about: a film"), { date: "2016-01-04" }).deals.deals[0];
+  assert.deepEqual(bare.offers, {});
 });

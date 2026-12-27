@@ -1,0 +1,32 @@
+# Beards on the men's heads
+
+Stubble, a short beard and a full one can be seen on every man's whole head, chosen under Body and looks or with the slider **Beard** in the scene editor (Hair and skin, "Clean shaven" to "Full beard").
+
+![The three on five men, front and side](beards.webp)
+
+![The slider](beard-slider.webp)
+
+- **What it is**: `him.beard.bin`, made for our own head, laid on each head by its measures (`laidOn` in `people/beard.js`: chin, lips, eyes, earlobe). Each tuft is rooted in the nearest corner of that head's skin, so it goes along with the jaw, a smile and the face's sliders. Tufts that would stand by themselves under the jaw go to where hair is. The stubble is painted around the same roots.
+- **Whose it is**: kept with the head, `look.heads[key].beard`, 0 to 1, as eyes and skin are. Nobody has one unless it was chosen. Body and looks sets 0.45, 0.62 or 1; "none" shaves it.
+- **Walter keeps his own**: it is part of his picture. No slider for him, nor for a mixed face with his jaw.
+- **Colour**: that of the hair.
+- A new head needs nothing. `beard.test.js` tries every man's head by itself.
+- Choosing the first beard takes a tenth of a second or two, once for each head.
+
+**Weak**: seen quite close, a little stubble goes on below the ear. A short beard on fair skin shows skin between the tufts on the cheek. The full one is long; there is no moustache or goatee by itself.
+
+## Mended on the way
+
+- **The jaw opened by the room's axes, not the head's**, so a mouth was crooked whenever somebody was turned (in the test version since the mouths came). It bends before the bones now, in the picture and in its shadow. A lower tooth at the end of the row stuck out over the lip: the row curves down at its ends.
+- **A scarf with loose hair stopped the figure from being drawn** ("reading 'lip'"; `without` in `people.js`).
+- **Necklaces** lay out on the shoulders and went under tops. They look for where the slope of the neck ends, and what hangs over a top is drawn before it. `wear.test.js`.
+
+## The small pictures
+
+`node tools/scene-maker-cast/tiles.mjs [sheet, or slot.key …]` draws the pictures of hair, clothes and things on Emma and Callum (Imani and Marcus for curls, afro, braids and buzz cut) and puts them in their sheets. After a garment is changed, name it there: `top.camisole`. The sheets `wear-*` and `swim-*` are as they were.
+
+## Seen, not mended
+
+- A man with neck and weight both at their most: a square step at the top of the neck.
+- In a sitting scene, in shorts, his left lower leg goes through the front of the sofa's cushion.
+- The man's small picture of a pendant looks like the chain: it hangs under his top.

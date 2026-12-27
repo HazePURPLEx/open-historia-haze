@@ -22,11 +22,13 @@ import { lineBody, taggedLine, wordLine } from "./recordLine.js";
 import { tidyDiary } from "./tidyLife.js";
 import { normalizeBusinessRecap } from "./recapShape.js";
 import { addGameDays, compareGameDates, diffGameDays, isGameDate, normalizeGameDate } from "./gameDates.js";
-import { arrangementPeople, normalizeHousehold, occasionsOf, parseLooseDate, scheduleOf } from "./household.js";
+import { arrangementPeople, normalizeHousehold, occasionsOf, scheduleOf } from "./household.js";
 import { personStatRow, personStatValue, withPersonStat } from "./person.js";
+import { saidDay } from "./saidDay.js";
 import { withTechOnStat } from "./techAtWork.js";
 import { barValue, counted as countedBar, hasYourStats, isYourBar } from "./yourStats.js";
 import { thereOn } from "./upThere.js";
+import { settledRows } from "./settledRows.js";
 
 export const SCHEDULE_KINDS = Object.freeze(["place", "appearance", "work", "routine"]);
 export const SCHEDULE_MOST = Object.freeze({ entries: 120, away: 200, diary: 400, clashes: 20, plans: 300 });
@@ -107,7 +109,8 @@ const normalizeDiary = (raw) => {
   const date = dateOf(raw?.date);
   if (!date) return null;
   const status = ["done", "away", "clash"].includes(raw.status) ? raw.status : "done";
-  return { date, where: oneLine(raw.where, 120), items: list(raw.items).map((item) => oneLine(item, 160)).filter(Boolean).slice(0, 12), nights: list(raw.nights).map((name) => oneLine(name, 80)).filter(Boolean).slice(0, 20), status, note: oneLine(raw.note, 300), ...(/^\d{4}-\d{2}$/.test(String(raw.month ?? "")) ? { month: raw.month } : {}) };
+  return { date, where: oneLine(raw.where, 120), items: list(raw.items).map((item) => oneLine(item, 160)).filter(Boolean).slice(0, 12), nights: list(raw.nights).map((name) => oneLine(name, 80)).filter(Boolean).slice(0, 20), status, note: oneLine(raw.note, 300), ...(/^\d{4}-\d{2}$/.test(String(raw.month ?? "")) ? { month: raw.month } : {}),
+    ...(list(raw.spent).length ? { spent: raw.spent.flatMap((one) => (oneLine(one?.where, 80) && one.days > 0 ? [{ where: oneLine(one.where, 80), away: one.away === true, days: Math.trunc(one.days) }] : [])).slice(0, 31) } : {}) };
 };
 // A plan's clock time ("9pm", "9.30 pm", "21:00") as "21:00", or "" ("the planner only knows evening", the phone plan,
 // HazePURPLEx, 2026-12-16): a plan may have one beside its part of the day, which it then settles.
@@ -187,12 +190,14 @@ export const normalizeRecap = (raw) => {
     nights: rows(raw.nights, 8, (row) => (oneLine(row?.name, 80) ? { name: oneLine(row.name, 80), count: Math.max(1, Math.trunc(num(row.count))) } : null)),
   };
 };
+const thereIn = (source) => list(source?.there).map(normalizeThere).filter(Boolean).sort((a, b) => compareGameDates(a.date, b.date)).slice(-THERE_MOST);
+const recapAsIs = settledRows(normalizeRecap);
 export const normalizeSchedule = (raw) => {
   const source = raw && typeof raw === "object" && !Array.isArray(raw) ? raw : {};
   return {
     entries: keepLive(list(source.entries).map((raw, index) => normalizeEntry(raw, index)).filter(Boolean), SCHEDULE_MOST.entries, (entry) => (entry.active ? 0 : 1)).slice(0, SCHEDULE_MOST.entries),
     away: list(source.away).map((raw, index) => normalizeAway(raw, index)).filter(Boolean).sort((a, b) => compareGameDates(a.date, b.date)).slice(-SCHEDULE_MOST.away),
-    ...(list(source.there).length ? { there: list(source.there).map(normalizeThere).filter(Boolean).sort((a, b) => compareGameDates(a.date, b.date)).slice(-THERE_MOST) } : {}),
+    ...(list(source.there).length ? { there: thereIn(source) } : {}),
     diary: list(source.diary).map(normalizeDiary).filter(Boolean).slice(-SCHEDULE_MOST.diary),
     clashes: list(source.clashes).map(normalizeClash).filter(Boolean).slice(-SCHEDULE_MOST.clashes),
     plans: [...new Map(list(source.plans).map(normalizePlan).filter(Boolean).map((plan) => [plan.id, plan])).values()].sort(byDayAndPart).slice(-SCHEDULE_MOST.plans),
@@ -208,7 +213,7 @@ export const normalizeSchedule = (raw) => {
     // What the last time skip's routines did: [{ what, sessions, of, stat, change }].
     kept: list(source.kept).map((row) => ({ what: oneLine(row?.what, 120), sessions: Math.max(0, Math.trunc(Number(row?.sessions)) || 0), of: Math.max(0, Math.trunc(Number(row?.of)) || 0) })).filter((row) => row.what).slice(0, 40),
     gains: list(source.gains).map((row) => ({ stat: oneLine(row?.stat, 60), change: Number(row?.change) })).filter((row) => row.stat && Number.isFinite(row.change) && row.change !== 0).slice(0, 40),
-    recaps: list(source.recaps).map(normalizeRecap).filter(Boolean).slice(-RECAPS_KEPT),
+    recaps: list(source.recaps).map((row) => recapAsIs(row)).filter(Boolean).slice(-RECAPS_KEPT),
   };
 };
 // His next plan still to come after `today` (not today's: that one is his to play now), for the Timeline's "Skip to
@@ -369,8 +374,9 @@ const withHimThere = (there, name) => !there || there.lives || there.with.some((
 export const upThere = (world, date) => { const s = normalizeSchedule(world?.schedule); return s.there && isGameDate(date) && !awayOn(s, date) ? thereOn(s, date) : null; };
 // The place's name alone, for a line that says where he is (nothing more is sent than was); "" on the Earth.
 export const upThereSaid = (world, date) => upThere(world, date)?.where || "";
-// Whether a place is one of those: no map of the Earth has it, and nobody is asked where it is.
-export const isUpThere = (world, where) => Boolean(where) && (normalizeSchedule(world?.schedule).there || []).some((one) => fold(one.where) === fold(where));
+// Whether a place is one of those: no map of the Earth has it, and nobody is asked where it is. (Asked of every place on the map: his days up
+// there are read by themselves.)
+export const isUpThere = (world, where) => Boolean(where) && thereIn(world?.schedule).some((one) => fold(one.where) === fold(where));
 // Whether a standing night with somebody can't be, that day: he is up there and they aren't.
 export const apartOn = (world) => { const s = normalizeSchedule(world?.schedule); return s.there ? (date, name) => !awayOn(s, date) && !withHimThere(thereOn(s, date), name) : null; };
 
@@ -482,18 +488,16 @@ const findEntry = (entries, kind, what) => {
   });
   return hits.length === 1 ? hits[0][1] : -1;
 };
-// A day as written: "2016-01-14", "January 14, 2016", "14 Jan" (the next one from `ref`). "" where there is none.
-const looseDay = (value, ref) => dateOf(value) || parseLooseDate(value, ref);
 // An away line's days: its date (or from, day, dates, when), a range in it split ("2016-01-14 to 2016-01-16", "January
 // 14 - January 16"), and its until. Only a strict "date:" was read, and the rest put him away today (review, 2026-12-10).
 const awaySpan = (fields, ref) => {
   const said = oneLine(fields.date || fields.from || fields.every, 80);
   const range = said.match(/^(.+?)\s+(?:to|until|till|through|thru|[-–—])\s+(.+)$/i);
-  const start = looseDay(range ? range[1] : said, ref);
+  const start = saidDay(range ? range[1] : said, ref);
   const lastSaid = oneLine(fields.until, 80) || (range ? range[2] : "");
   // "January 14 to 16, 2016": the last day alone takes the first's month and year.
   const dayOnly = lastSaid.match(/^(\d{1,2})(?:st|nd|rd|th)?(?:,?\s*\d{3,6})?$/);
-  const last = looseDay(lastSaid, start || ref) || (start && dayOnly ? looseDay(`${start.slice(0, -2)}${dayOnly[1].padStart(2, "0")}`, ref) : "");
+  const last = saidDay(lastSaid, start || ref) || (start && dayOnly ? saidDay(`${start.slice(0, -2)}${dayOnly[1].padStart(2, "0")}`, ref) : "");
   return { date: start, until: last };
 };
 export const readScheduleLines = (reply, { bare = false } = {}) => {
@@ -533,10 +537,10 @@ export const readScheduleLines = (reply, { bare = false } = {}) => {
 };
 export const withoutScheduleLines = (reply) => String(reply ?? "").replace(/\r/g, "").split("\n").filter((line) => !TAGGED.test(line)).join("\n").replace(/\n{3,}/g, "\n\n").trim();
 
-// The schedule with `ops` made. { schedule, notes }.
+// The schedule with `ops` made. { schedule, notes, warnings: what could not be kept, for him to read }.
 export const applyScheduleOps = (schedule, ops, { date = "", source = "you" } = {}) => {
   let s = normalizeSchedule(schedule);
-  const notes = [];
+  const notes = [], warnings = [];
   for (const { kind, op, fields } of list(ops)) {
     if (kind === "home") {
       const home = oneLine(fields.where || fields.what, 120);
@@ -560,9 +564,9 @@ export const applyScheduleOps = (schedule, ops, { date = "", source = "you" } = 
       continue;
     }
     if (kind === "plan") {
-      const day = looseDay(fields.date, date);
+      const day = saidDay(fields.date, date);
       const what = oneLine(fields.what, 120);
-      if (!day || !what) continue;
+      if (!what) continue;
       const part = partOfTime(timeOf(fields.part)) || oneLine(fields.part, 20).toLowerCase();
       // The plan a line names: its day and its words (exactly, else the one plan of the day whose words hold the
       // line's or the other way about), and its part where two of the day share words.
@@ -570,22 +574,32 @@ export const applyScheduleOps = (schedule, ops, { date = "", source = "you" } = 
       const words = entryWords(what);
       const hits = ofDay.filter((plan) => same(plan.what, what)).length ? ofDay.filter((plan) => same(plan.what, what))
         : ofDay.filter((plan) => { const own = entryWords(plan.what); return own.length && words.length && (words.every((w) => own.includes(w)) || own.every((w) => words.includes(w))); });
-      const found = hits.length === 1 ? hits[0] : hits.find((plan) => plan.part === part) || null;
+      const here = hits.length === 1 ? hits[0] : hits.find((plan) => plan.part === part) || null;
+      // Moved ("plan update | date: 2016-01-16 | what: Dinner", which stood on the 15th), played on another day than it was for, or called off with
+      // no day said: the one plan of his still to come that it can mean. (It was looked for on the day the line gave alone, and left where it was.)
+      const other = !here && op !== "add" && source !== "time skip" ? s.plans.filter((plan) => plan.date !== day && plan.status === "planned" && !(dateOf(date) && diffGameDays(plan.date, date) > 0)) : [];
+      const meant = other.filter((plan) => same(plan.what, what)).length ? other.filter((plan) => same(plan.what, what))
+        : other.filter((plan) => { const own = entryWords(plan.what); return own.length && words.length && (words.every((w) => own.includes(w)) || own.every((w) => words.includes(w))); });
+      const moved = meant.length === 1 && (day || !fields.date) ? meant[0] : null;
+      const found = here || moved;
       if (op === "remove" || op === "cancel" || op === "end") {
         if (found) { s = { ...s, plans: s.plans.filter((plan) => plan.id !== found.id) }; notes.push(`plan cancelled: ${found.what} (${found.date})`); }
         continue;
       }
       if (found) {
         const status = PLAN_STATUSES.includes(oneLine(fields.status, 20).toLowerCase()) ? oneLine(fields.status, 20).toLowerCase() : fields.outcome ? "done" : found.status;
-        const next = normalizePlan({ ...found, ...Object.fromEntries(Object.entries({ where: fields.where, with: fields.with, outcome: fields.outcome, outfit: fields.outfit, part: fields.part, ...(fields.part ? { time: timeOf(fields.part) || (part === found.part ? found.time : "") } : {}) }).filter(([, value]) => value)), ...(fields.part && part !== found.part && !timeOf(fields.part) ? { time: "" } : {}), status });
+        const next = normalizePlan({ ...found, ...(moved && day ? { id: "", date: day } : {}), ...Object.fromEntries(Object.entries({ where: fields.where, with: fields.with, outcome: fields.outcome, outfit: fields.outfit, part: fields.part, ...(fields.part ? { time: timeOf(fields.part) || (part === found.part ? found.time : "") } : {}) }).filter(([, value]) => value)), ...(fields.part && part !== found.part && !timeOf(fields.part) ? { time: "" } : {}), status });
         if (next && JSON.stringify(next) !== JSON.stringify(found)) {
           s = { ...s, plans: s.plans.map((plan) => (plan.id === found.id ? next : plan)) };
-          notes.push(status !== "planned" ? `${found.what} (${found.date}): ${status}${next.outcome ? `, ${next.outcome}` : ""}` : `plan updated: ${found.what} (${found.date})`);
+          notes.push(status !== "planned" ? `${found.what} (${found.date}): ${status}${next.outcome ? `, ${next.outcome}` : ""}` : moved && day ? `plan moved: ${found.what} (${found.date} to ${next.date})` : `plan updated: ${found.what} (${found.date})`);
         }
         continue;
       }
       // Only an add makes a plan: a skip's answer for a plan that is not there makes none.
-      if (op !== "add" || source === "time skip") continue;
+      if (source === "time skip") continue;
+      if (op === "add" && !day) warnings.push(`${what}: ${fields.date ? `"${oneLine(fields.date, 40)}" is not a day the planner can read` : "no day was given"}, so it is not in your plans`);
+      if (op !== "add" && !day && fields.date) warnings.push(`${what}: "${oneLine(fields.date, 40)}" is not a day the planner can read, so nothing was moved`);
+      if (op !== "add" || !day) continue;
       const made = normalizePlan({ date: day, part, time: timeOf(fields.part), what, kind: fields.kind, where: fields.where, with: fields.with, outfit: fields.outfit, source });
       if (made && s.plans.length < SCHEDULE_MOST.plans) {
         s = normalizeSchedule({ ...s, plans: [...s.plans.filter((plan) => plan.id !== made.id), made] });
@@ -612,7 +626,7 @@ export const applyScheduleOps = (schedule, ops, { date = "", source = "you" } = 
       if (made) { s = { ...s, entries: [...s.entries, made] }; notes.push(`${kind} added: ${what}${made.every ? ` (${made.every})` : ""}`); }
     }
   }
-  return { schedule: normalizeSchedule(s), notes };
+  return { schedule: normalizeSchedule(s), notes, warnings };
 };
 // A reply's [SCHEDULE] lines made, and taken out of what is shown: { world, changed, notes, reply }.
 export const fileScheduleReply = (world, reply, { date = "", source = "Advisor" } = {}) => {
@@ -621,7 +635,7 @@ export const fileScheduleReply = (world, reply, { date = "", source = "Advisor" 
   if (!ops.length) return { world, changed: false, notes: [], reply: shown };
   const done = applyScheduleOps(world?.schedule, ops, { date, source });
   const changed = JSON.stringify(done.schedule) !== JSON.stringify(normalizeSchedule(world?.schedule));
-  return { world: changed ? { ...world, schedule: done.schedule } : world, changed, notes: done.notes, reply: shown };
+  return { world: changed ? { ...world, schedule: done.schedule } : world, changed, notes: done.notes, warnings: done.warnings, reply: shown };
 };
 
 // --- A time skip ---------------------------------------------------------------------------------
@@ -701,7 +715,7 @@ export const settleSchedule = (world, from, to, { events = [], leader = "", line
   // A plan's answer only for a day the period reached: an auto skip is shown the plans of the month ahead and may stop
   // after a week (review, 2026-12-13), and a later plan answered then would be done before its day.
   const ops = readScheduleLines(list(lines).map(String).join("\n"), { bare: true })
-    .filter((op) => op.kind !== "plan" || !isGameDate(to) || !(diffGameDays(to, looseDay(op.fields.date, from) || to) > 0));
+    .filter((op) => op.kind !== "plan" || !isGameDate(to) || !(diffGameDays(to, saidDay(op.fields.date, from) || to) > 0));
   const filed = applyScheduleOps(world?.schedule, ops, { date: to, source: "time skip" });
   let next = filed.notes.length ? { ...world, schedule: filed.schedule } : world;
   if (!keepsSchedule(next) && !normalizeSchedule(next.schedule).there) {
@@ -766,6 +780,10 @@ export const settleSchedule = (world, from, to, { events = [], leader = "", line
   return { world: routines.world, days: rows, clashes, notes: filed.notes, gains: routines.gains, kept: routines.kept };
 };
 
+// (The same session put in his week twice for the same part of a day is one: B-173. What was asked for in words, an Action's or his Advisor's, counts
+// as it was written.)
+const eachOnce = (plans) => plans.filter((plan) => plan.source !== "you" || !plans.some((other) => other !== plan && same(other.what, plan.what) && other.date === plan.date && other.part === plan.part && (other.source !== "you" || plans.indexOf(other) < plans.indexOf(plan))));
+
 // How many sessions of training for his body he kept in a period (appearance.js withTraining), by the records and never by their words:
 // each day of a routine that builds Fitness, and each plan kept of the kind "training", but for one to train a power of his (the
 // planner's own "Train <its name>") or to do a routine that builds something else. A plan for a routine on its own day is one session.
@@ -776,10 +794,7 @@ export const trainingKept = (before, days, from, to) => {
   const powers = new Set(list(days?.world?.character?.powers).map((power) => fold(`Train ${power?.name}`))), waiting = new Set(normalizeSchedule(before?.schedule).plans.filter((plan) => plan.status === "planned").map((plan) => plan.id));
   const plans = s.plans.filter((plan) => plan.kind === "training" && plan.status === "done" && !powers.has(fold(plan.what)) && diffGameDays(plan.date, to) > 0 && (diffGameDays(from, plan.date) >= 0 || waiting.has(plan.id)));
   const running = (plan) => routines.find((entry) => same(entry.what, plan.what));
-  const alone = plans.filter((plan) => { const entry = running(plan); return !entry || (body(entry) && !onDay(entry, plan.date)); });
-  // (The same session put in his week twice for the same part of a day is one: B-173. What was asked for in words, an Action's or his Advisor's, counts
-  // as it was written.)
-  const once = alone.filter((plan) => plan.source !== "you" || !alone.some((other) => other !== plan && same(other.what, plan.what) && other.date === plan.date && other.part === plan.part && (other.source !== "you" || alone.indexOf(other) < alone.indexOf(plan))));
+  const once = eachOnce(plans.filter((plan) => { const entry = running(plan); return !entry || (body(entry) && !onDay(entry, plan.date)); }));
   return once.length + list(days?.kept).filter((row) => names.has(fold(row.what))).reduce((sum, row) => sum + row.sessions, 0);
 };
 
@@ -822,6 +837,21 @@ const trainedByRoutines = (world, plans, building) => {
   })); }).sort((a, b) => compareGameDates(a.date, b.date));
   const next = facts.reduce((now, fact) => countedBar(now, fact).world, world), keys = [...new Set(building.flatMap((entry) => buildsIn(world, entry).map((build) => barOf(world, build.stat))).filter(Boolean))];
   return { world: next, gains: keys.map((key) => ({ stat: personStatRow(next.person, key).label || key, change: Math.round((barValue(next, key) - barValue(world, key)) * 10) / 10 })).filter((gain) => gain.change) };
+};
+// The sessions of training and study he planned himself and kept between two worlds, as facts for his bars (growingLife.js): one to train a power of
+// his (the planner's own "Train <its name>") trains his powers, one to do a routine counts as that routine does (and not on the routine's own day,
+// where it is counted already), any other what its kind says.
+const KIND_TRAINS = { training: "training", study: "study" };
+export const plannedSessions = (before, after) => {
+  const s = normalizeSchedule(after?.schedule), had = new Map(normalizeSchedule(before?.schedule).plans.map((plan) => [plan.id, plan.status]));
+  const routines = s.entries.filter((entry) => ["routine", "work"].includes(entry.kind)), powers = new Set(list(after?.character?.powers).map((power) => fold(`Train ${power?.name}`)));
+  return eachOnce(s.plans.filter((plan) => KIND_TRAINS[plan.kind] && plan.status === "done" && had.get(plan.id) !== "done")).flatMap((plan) => {
+    const fact = { date: plan.date, why: plan.what };
+    if (powers.has(fold(plan.what))) return [{ what: "powerTraining", ...fact }];
+    const routine = routines.find((entry) => same(entry.what, plan.what));
+    if (!routine) return [{ what: KIND_TRAINS[plan.kind], ...fact }];
+    return onDay(routine, plan.date) ? [] : buildsIn(after, routine).filter((build) => build.change > 0).map((build) => A_SESSION[barOf(after, build.stat)]).filter(Boolean).map((what) => ({ what, ...fact }));
+  });
 };
 export const settleRoutines = (saved, plans, { player = "" } = {}) => {
   const s = normalizeSchedule(saved?.schedule);
