@@ -31,7 +31,7 @@ import { onIdentityChat, onPhoneAdvisorThread, takeIdentityChat, takePhoneAdviso
 import { normalizeStartForm, presetStatsOf, startFormFiledNote, startFormSent, withoutFiledNote, withPlayerName } from "../../runtime/startForm.js";
 import { hasYourStats, withYourStatsBegun } from "../../runtime/yourStats.js";
 import { fileRecordLines } from "../AI/main.jsx";
-import { normalizeQuickCommands } from "../../runtime/quickCommands.js";
+import { asksWho, normalizeQuickCommands } from "../../runtime/quickCommands.js";
 import AdvisorRecipients from "./AdvisorRecipients.jsx";
 import AdvisorMic from "./AdvisorMic.jsx";
 import { describeReplyProblems, extractProjectBlocks, looksLikeProjectOps } from "./advisorBlocks.js";
@@ -65,6 +65,7 @@ import { publicCharacterEvents } from "../AI/characterConversations.js";
 import { splitAdvisorMemory, stripAdvisorMemory } from "../AI/advisorMemory.js";
 import { commitWithVotingRuleBackfill } from "../AI/institutionGovernanceRetry.js";
 import { RetryButton, RetryIcon } from "./RetryButton.jsx";
+import { normalizeCharacter } from "../../runtime/character.js";
 import { gmChangesSince } from "../../runtime/gmChanges.js";
 import { compareGameDates, formatGameDateReadable } from "../../runtime/gameDates.js";
 import { useRuntimeState } from "../../runtime/useRuntimeState.js";
@@ -1283,6 +1284,8 @@ const AdvisorPanel = ({ isAdvisorOpen, mapRef, onClose, width, onResize, onResiz
     const [personStats, setPersonStats] = useState([]);
     // The scenario's buttons for its typed commands over the message box (runtime/quickCommands.js).
     const [advisorCommands, setAdvisorCommands] = useState([]);
+    // The names under "Become…" once it is pressed: his identities as they are now, [] where he has none (null: not pressed).
+    const [identities, setIdentities] = useState(null);
     useEffect(() => {
         let live = true;
         readWorldStateView().then((world) => {
@@ -1294,6 +1297,13 @@ const AdvisorPanel = ({ isAdvisorOpen, mapRef, onClose, width, onResize, onResiz
         }).catch(() => {});
         return () => { live = false; };
     }, []);
+    // Into the message box, after what is typed: the player still sends it. (One that waits for a name leaves a space for it.)
+    const putCommand = (text) => {
+        const words = text.endsWith(">") ? `${text} ` : text;
+        setInput((current) => (current.trim() ? `${current.replace(/\s+$/, "")}\n${words}` : words));
+        setTyped(true);
+        inputRef.current?.focus();
+    };
     // The bar's button no longer counts it once it is sent (startFormWaiting.js).
     const formSent = hasBootstrapped && activeThreadId === CHIEF_ADVISOR_THREAD && startFormSent(startForm, messages);
     // While it waits with nothing said yet, all the room is the form's: its Send button was under the fold, with nothing beneath it.
@@ -3092,11 +3102,15 @@ const AdvisorPanel = ({ isAdvisorOpen, mapRef, onClose, width, onResize, onResiz
             <div>
                 {advisorCommands.map((command) => (
                     <button key={command.label} type="button" title={command.text} disabled={recipientLocked}
+                        aria-expanded={asksWho(command) ? Boolean(identities) : undefined}
                         onClick={() => {
-                            // Into the message box, after what is typed: the player still sends it.
-                            setInput((current) => (current.trim() ? `${current.replace(/\s+$/, "")}\n${command.text}` : command.text));
-                            setTyped(true);
-                            inputRef.current?.focus();
+                            // (Who he can be is picked by name: "AS >" by itself stood in the box, and said nothing of what goes after it.)
+                            if (asksWho(command)) {
+                                if (identities) setIdentities(null);
+                                else void readWorldStateView().then((world) => setIdentities(normalizeCharacter(world?.character).identities.map((identity) => identity.name).filter(Boolean))).catch(() => setIdentities([]));
+                                return;
+                            }
+                            putCommand(command.text);
                         }}
                         className="oh-advisor-command">
                         {command.label}
@@ -3104,6 +3118,19 @@ const AdvisorPanel = ({ isAdvisorOpen, mapRef, onClose, width, onResize, onResiz
                 ))}
             </div>
                 <button type="button" className="oh-advisor-command oh-advisor-command-all" aria-expanded={allCommands} onClick={() => setAllCommands((all) => !all)}>{allCommands ? "Fewer" : "All"}</button>
+            </div>
+        )}
+        {advisorCommands.length > 0 && activeThreadId === CHIEF_ADVISOR_THREAD && identities && (
+            <div className="oh-advisor-commands" data-all="" role="group" aria-label="Who to become">
+            <div>
+                {identities.map((name) => (
+                    <button key={name} type="button" className="oh-advisor-command" disabled={recipientLocked} data-no-translate
+                        onClick={() => { putCommand(`AS > ${name}`); setIdentities(null); }}>
+                        {name}
+                    </button>
+                ))}
+                {identities.length === 0 && <span className="oh-advisor-command">You have no other identity yet. New identity makes one.</span>}
+            </div>
             </div>
         )}
         <div className="oh-advisor-composer" data-request-toolbar={canUseTypedModes ? "true" : undefined}>
