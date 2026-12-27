@@ -9,6 +9,9 @@
 ## For the owner
 "Surprise me" for a woman now puts one of your heads on her with other hair, skin and eyes. Her face stays very close to the head you made. It never shows the same head twice running. Men stay as they were until there are more of their heads.
 
+## Now with mixed features (27 December)
+No slider moves her face any more. `anyhead.js` picks a head, and for each of the eyes, nose, mouth and jaw seven times in ten another head's: never of somebody more than 12 years older or younger, and eyes only of her own family, as they bring their brows. All 26 women that can be mixed have `family` and `skins`. What follows about sliders (`TURNS`) is how it was before.
+
 ## What went wrong the first time
 - **All thirty or so face sliders were moved at once.** Each alone does no harm; together they made jaws heavy, mouths wide and features out of proportion.
 - **The editor's ready-made skins** turned several faces yellow or chalky, because they change the hue of his picture.
