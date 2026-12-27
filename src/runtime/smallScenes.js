@@ -29,13 +29,13 @@ const NEARER = 0.82, WIDE_FROM = 1.25;
 // near half of it and hide their faces, so he is seen from nearer by the pillow, and she from the other side of the bed. Against the wall: from further
 // round, the end of the room is in it.)
 const WIDE = Object.freeze({
-  behind: [[-0.42, 0.78, -1.96], 1.12, -50, 48],
+  behind: [[-0.42, 0.84, -1.97], 1.12, -50, 48],
   "above-him": [[-0.34, 0.88, -2], 0.8, 95, 16], "above-her": [[-0.36, 0.96, -2.02], 0.95, -92, 12],
   facing: [[-0.38, 0.8, -2.02], 1, 10, 58], tight: [[-0.36, 0.87, -1.98], 1, -94, 10],
   fingers: [[-0.37, 0.75, -2.04], 0.85, 0, 60], wall: [[1.98, 1.63, -2.2], 1.1, 84, 6],
 });
 // What is past the end of the room, where a wide picture shows it: the colour of the wall in that light, not black.
-export const PAST_THE_ROOM = "#3a322b";
+export const PAST_THE_ROOM = "#9c8f82";
 export const wideView = (key, view, shape) => {
   if (!Array.isArray(view) || !(shape > WIDE_FROM)) return view;
   const own = WIDE[key]; if (own) return own;
