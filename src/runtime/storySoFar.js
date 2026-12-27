@@ -30,6 +30,7 @@ import { partyText } from "./races.js";
 import { normalizeSchedule } from "./schedule.js";
 import { normalizeScience } from "./science.js";
 import { ageOf } from "./space/age/record.js";
+import { bigFirst } from "./space/age/whatHappened.js";
 import { happened, saidOf } from "./space/program.js";
 import { normalizeVentures } from "./ventures.js";
 import { normalizeVotes } from "./votes.js";
@@ -164,6 +165,7 @@ const powerRows = (world, { player }) => {
 };
 
 // --- Science and space -------------------------------------------------------------------------------
+const GREAT_UP_THERE = new Set(["vault", "star", "gate", "world", "you", "great", "galaxy", "full"]);
 const scienceRows = (world, { start, today }) => {
   const rows = [], add = (row) => rows.push({ part: "science", ...row });
   for (const { id, name, date, secret, stolenFrom } of normalizeScience(world?.science).discoveries) if (date && (!start || compareGameDates(date, start) > 0)) add({ id: `found:${id}`, date, sign: "science", text: stolenFrom ? `You took ${name} from ${stolenFrom}` : `You discovered ${name}`, link: { screen: "science", tab: "found" }, secret });
@@ -171,7 +173,11 @@ const scienceRows = (world, { start, today }) => {
   const age = ageOf(world);
   // Each place reached the first time, each base, and the first thing of his up there.
   const been = new Set(); for (const row of happened(world, "", today)) { const first = `${row.what}:${row.kind === "satellites" ? "satellites" : row.place}`; if (row.what === "founded" || (["launched", "arrived"].includes(row.what) && (row.what === "arrived" || row.kind === "satellites") && !been.has(first))) add({ id: `space:${row.what}:${row.id}`, date: row.date, sign: "space", text: saidOf(row), link: { screen: "space", place: row.place } }); been.add(first); }
-  for (const { name, on } of age.tree.found) add({ id: `tech:${name}`, date: on, sign: "space", text: `You discovered ${name}`, link: { screen: "space", tree: true } });
+  // (The tree gives a dozen in some months: more than two in one are a line together, the last found first.)
+  const found = {}; for (const { name, on } of age.tree.found) if (day(on)) (found[day(on).slice(0, -3)] ||= []).push({ name, on: day(on) });
+  for (const [month, all] of Object.entries(found)) { const [last, next, ...more] = [...all].sort((a, b) => compareGameDates(b.on, a.on)), link = { screen: "space", tree: true }; if (more.length) add({ id: `tech:${month}`, date: last.on, sign: "space", text: `You discovered ${last.name}, ${next.name} and ${many(more.length, "more thing", "more things")}`, link }); else for (const { name, on } of all) add({ id: `tech:${name}`, date: on, sign: "space", text: `You discovered ${name}`, link }); }
+  // The great days up there: the Vault, a star, a world made green, his own first steps, the galaxy.
+  for (const row of bigFirst(world, { to: today })) if (GREAT_UP_THERE.has(row.what) && row.size >= 8.5) add({ id: `up:${row.what}:${row.id || row.place}:${row.stage || ""}:${row.on}`, date: day(row.on), sign: "space", text: row.says, link: { screen: "space" } });
   for (const { id, name, since, place } of age.colonies) if (since && name) add({ id: `colony:${id}`, date: day(since), sign: "space", text: `${name} was founded`, link: { screen: "space", place: clean(place) } });
   return rows;
 };
@@ -200,5 +206,5 @@ export const storySoFar = ({ world, events = [], game = {}, unseen = new Set(), 
   const months = [...new Set([...Object.keys(by), ...Object.keys(own)])].sort((a, b) => compareGameDates(`${b}-01`, `${a}-01`)).map((month) => ({ month, rows: (by[month] || []).map((row, at) => [row, at]).sort(([a, x], [b, y]) => compareGameDates(b.date, a.date) || x - y).map(([row]) => row), own: own[month] || 0 }));
   const of = (sign) => rows.filter((row) => row.id.startsWith(`${sign}:`)).length;
   return { months, from: start, to: before && unseen.size ? before : today, held: unseen.size > 0,
-    count: { met: of("met"), won: rows.filter((row) => row.sign === "office").length, leads: unseen.size ? 0 : countriesHeLeads(world, player).length, businesses: of("venture"), born: of("born"), found: of("found") + of("tech") } };
+    count: { met: of("met"), won: rows.filter((row) => row.sign === "office").length, leads: unseen.size ? 0 : countriesHeLeads(world, player).length, businesses: of("venture"), born: of("born"), found: of("found") + (world.hisSpace ? ageOf(world).tree.found.filter(({ on }) => now(day(on))).length : 0) } };
 };

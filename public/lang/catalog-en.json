@@ -27794,6 +27794,7 @@
  "You did what you said.",
  "You didn't",
  "You discovered {{name}}",
+ "You discovered {{name}}, {{name2}} and {{many}}",
  "You do not draw the line: it runs where the two sides’ land meets on your map. Paint the land each side holds in the map editor, then name the sides here.",
  "You do not have the money for it.",
  "You do, as",

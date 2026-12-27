@@ -99,6 +99,14 @@ test("offices taken and lost in the story, from the event's own record", () => {
   assert.deepEqual(rows.map(({ date, text }) => [date, text]), [["2016-05-05", "Anne Roy took over from you as the leader of France"], ["2016-03-03", "You took office as the leader of France"]]);
 });
 
+test("space: many finds of a month in one line, and the great days up there", () => {
+  const found = [["Rocketry", "2016-02-01"], ["Moon Rocket", "2016-03-02"], ["Life Support", "2016-03-05"], ["Ion Engine", "2016-03-05"], ["Mars Lander", "2016-03-20"]].map(([name, on]) => ({ name, on }));
+  const up = { on: "2016-09-01", age: { on: "2016-09-01", tree: { found }, told: [{ on: "2016-04-01", what: "star", id: "tau-ceti", says: "Pathfinder is the first ship at Tau Ceti" }, { on: "2016-04-02", what: "life", id: "x", says: "A quiet month at Ares" }] } };
+  const { months, count } = storySoFar({ world: { ...world(), hisSpace: up }, events: [], game }), rows = months.flatMap((one) => one.rows).filter(({ id }) => /^(tech|up):/.test(id));
+  assert.deepEqual(rows.map(({ date, text }) => `${date} ${text}`), ["2016-04-01 Pathfinder is the first ship at Tau Ceti", "2016-03-20 You discovered Mars Lander, Life Support and 2 more things", "2016-02-01 You discovered Rocketry"]);
+  assert.equal(count.found, storySoFar({ world: world(), events: [], game }).count.found + 5);
+});
+
 test("what only he knows is marked", () => {
   const rows = Object.fromEntries(all(storySoFar({ world: world(), events: [], game })).map((row) => [row.id, row]));
   assert.equal(rows["girlfriend:p4:2016-05-06"].secret, true);
