@@ -2476,7 +2476,7 @@ No reading of his words (house rule). Two ways that need none: where the answer 
 ### B-585 · P1 · An Action that sends more men than he has sends only what he has
 - **How:** and one that sends a unit still being made is refused. Against the owner's rule that Actions happen exactly as written.
 - **See it:** new game of Rise to Power, a security firm or a unit with 50 men, then an Action "send 5,000 of my men into Kosovo", and skip a week: 50 go. Then make a unit in Power and send it by an Action before it is ready: refused.
-- **Where:** `src/runtime/hisPart.js`.
+- **Where:** `src/runtime/hisPart.js`. The line the AI is taught for going into a country has no count either (`MARCH_RULE`, `HIS_RULE` in `warsTold.js`), so "3,000 of my guards" may send them all: read, not tried. How it should be, and one command that shows it: `docs/integration/bugs-outside-space/README.md`.
 - **State:** open, nobody has it, 27 Dec 20:05 (Claude F). Not begun. Report: `docs/integration/bugs-outside-space/group-7-war-rostra-shared.md`, Questions.
 
 ### B-586 · P2 · Army units made while he is The Emperor are paid from his own bank
@@ -2523,3 +2523,8 @@ No reading of his words (house rule). Two ways that need none: where the answer 
 - **How:** a long game, skip a year.
 - **Why:** The days are gone through about five times. It wants a plan first: `docs/integration/speed/whole-game.md`, What was left.
 - **State:** open, nobody has it, 27 Dec 20:05 (Claude F).
+
+### B-595 · P2 · Settings tells the player to put the whole log in a public report
+- **How:** in a game, Settings, Advanced, Diagnostics: "save it for a GitHub issue".
+- **Why:** the log can hold names and story out of a game, and our repository is public. The words should say so, or the log should leave them out. Report a Bug itself sends none of it.
+- **State:** open, nobody has it, 27 Dec 20:25 (Claude F). Found by "Send bug reports to our GitHub".
