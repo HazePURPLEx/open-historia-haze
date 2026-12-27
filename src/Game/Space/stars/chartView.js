@@ -48,7 +48,7 @@ export const createChart = (canvas, { onPick = () => {}, onNear = () => {}, room
   };
 
   const draw = () => {
-    const mid = middle(), base = whole(mid), zoom = cam.zoom, scale = base * zoom, lens = { ...cam, scale }, at = (point) => onScreen(point, lens, mid), small = mid.w < 900, names = [], flying = [];
+    const mid = middle(), base = whole(mid), zoom = cam.zoom, scale = base * zoom, lens = { ...cam, scale }, at = (point) => onScreen(point, lens, mid), small = mid.w < 1000, names = [], flying = [];
     // (How much of what is close shows, and how much of the whole map: one gives way to the other.)
     const close = view.star && view.star !== "sun" ? smooth(CLOSE * 0.35, CLOSE * 0.85, zoom) : 0, far = 1 - 0.75 * close, seconds = still() ? null : clock / 1000;
     hits = []; behind();
@@ -90,7 +90,7 @@ export const createChart = (canvas, { onPick = () => {}, onNear = () => {}, room
   };
   // One star with its worlds round it, and his fleets in port over the world they came to.
   const closeUp = (spot, mid, alpha, seconds, put) => {
-    const worlds = worldsRound(view.star), { seen, colonies } = view.his[view.star], reach = Math.min(mid.w * 0.43, mid.h * 0.8), rows = worldsAt(worlds, diffGameDays("2000-01-01", view.date) || 0, reach, TILT), short = mid.w < 900;
+    const worlds = worldsRound(view.star), { seen, colonies } = view.his[view.star], reach = Math.min(mid.w * 0.43, mid.h * 0.8), rows = worldsAt(worlds, diffGameDays("2000-01-01", view.date) || 0, reach, TILT), short = mid.w < 1000;
     g.globalAlpha = alpha; for (const { key, ring } of rows) { g.strokeStyle = key === view.world ? `rgba(${GOLD},.8)` : `rgba(${INK},.22)`; g.lineWidth = key === view.world ? 1.5 : 1; g.beginPath(); g.ellipse(spot.x, spot.y, ring, ring * Math.sin(TILT), 0, 0, TAU); g.stroke(); }
     const labels = rows.sort((a, b) => a.near - b.near).map((row) => {
       const world = worlds.find((one) => one.key === row.key), x = spot.x + row.x, y = spot.y + row.y, r = row.r * (short ? 0.8 : 1), here = colonies.filter((one) => one.place === row.key), picture = seen ? ball(row.key, r) : null; g.globalAlpha = alpha;

@@ -15,7 +15,7 @@ import { programmeOf, PROGRAMME_STEPS } from "../../../../runtime/space/age/prog
 import { techNamed, TREE, wayTo } from "../../../../runtime/space/age/tree.js";
 import { AGE_ENGINES, daysAcross, LIGHT_YEAR_KM } from "../../../../runtime/space/orbits.js";
 import { STARS } from "../../../../runtime/space/age/stars.js";
-import { onScreen, RINGS, spotOf } from "../../../Space/stars/chart.js";
+import { namesPlaced, onScreen, RINGS, spotOf } from "../../../Space/stars/chart.js";
 import { usePlayed } from "../../../Space/usePlayed.js";
 import { WorldView } from "../../../Space/world/WorldView.jsx";
 import { GroundFlat } from "../../../Space/ground/GroundFlat.jsx";
@@ -135,13 +135,15 @@ const ColoniesPage = ({ narrow }) => {
 const STAR_INK = { red: "#e8744a", orange: "#f0a45c", yellow: "#ffdb86", white: "#cddeff", dead: "#eceff8" }, BIG = new Set(["Vega", "Sirius", "Tau Ceti", "TRAPPIST-1", "51 Pegasi", "Fomalhaut", "61 Virginis", "Alpha Centauri", "Epsilon Eridani", "82 Eridani", "Eta Cassiopeiae", "Kapteyn's Star", "Ross 128", "55 Cancri"]);
 const daysTo = (engine, ly) => daysAcross(engine, ly * LIGHT_YEAR_KM), spanOf = (days) => (days > 800 ? `${Math.round(days / 365.25)} years` : days > 75 ? `${Math.round(days / 30.4)} months` : `${Math.round(days / 7)} weeks`);
 const StarsPage = ({ still, narrow }) => {
-  const [engine, setEngine] = useState("warp1"), cam = { x: 0, y: 0, z: 0, turn: 0, tilt: 0.36, scale: narrow ? 13 : 14.5 }, mid = { x: 500, y: 262 }, flat = 0.352, tau = STARS.find((one) => one.key === "tau-ceti"), near = STARS.filter(({ ly }) => daysTo(engine, ly) <= 366).length;
+  const [engine, setEngine] = useState("warp1"), cam = { x: 0, y: 0, z: 0, turn: 0, tilt: 0.45, scale: 12.6 }, mid = { x: 500, y: 268 }, flat = Math.sin(0.45), size = narrow ? 19 : 14, tau = STARS.find((one) => one.key === "tau-ceti"), near = STARS.filter(({ ly }) => daysTo(engine, ly) <= 366).length;
+  // (Each name where it covers no other star: those that have no such place go without one.)
+  const named = [{ key: "sun", name: "The Sun", big: true }, ...STARS.map(({ key, name }) => ({ key, name, big: BIG.has(name) }))].sort((a, b) => Number(b.big) - Number(a.big)).map((one) => ({ ...one, ...onScreen(spotOf(one.key), cam, mid), r: one.key === "sun" ? 13 : 9, wide: one.big ? one.name.length * size * 0.56 : 1e4, high: size * 1.25 })), seats = new Map(namesPlaced(named, [], [60, 0, 940, 500]).map((seat, n) => [named[n].key, seat && { ...seat, wide: named[n].wide }])), put = (key) => { const seat = seats.get(key); return { textAnchor: seat.side < 0 ? "end" : "start", x: seat.side < 0 ? seat.left + seat.wide : seat.left, y: seat.top + size }; };
   return (
     <div>
       <svg aria-label="The forty near stars" role="img" style={{ background: "#06080b", borderRadius: "12px", display: "block", width: "100%" }} viewBox={narrow ? "60 0 880 500" : "0 0 1000 500"}>
         {RINGS.map((ring) => <ellipse cx={mid.x} cy={mid.y} fill="none" key={ring} rx={ring * cam.scale} ry={ring * cam.scale * flat} stroke={AGE_LINE} strokeWidth="1" />)}
-        {STARS.map(({ key, name, look, ly }) => { const spot = spotOf(key), { x, y } = onScreen(spot, cam, mid), foot = onScreen({ ...spot, z: 0 }, cam, mid), lit = daysTo(engine, ly) <= 366, left = x > 900; return <g key={key} opacity={lit ? 1 : 0.42} style={still ? undefined : { transition: `opacity 500ms ease ${Math.round(ly * 18)}ms` }}><path d={`M${x} ${y} L${x} ${foot.y}`} stroke={AGE_LINE} strokeWidth="1" /><circle cx={x} cy={y} fill={STAR_INK[look]} r={look === "white" ? 5.6 : look === "red" ? 3.6 : 4.8} />{lit && <circle cx={x} cy={y} fill="none" r="9" stroke={AGE_GOLD} strokeWidth="1.6" />}{BIG.has(name) && <text fill={lit ? AGE_INK : AGE_SOFT} fontSize={narrow ? 19 : 14} fontWeight="600" textAnchor={left ? "end" : "start"} x={x + (left ? -13 : 13)} y={y + 5}>{name}</text>}</g>; })}
-        <circle cx={mid.x} cy={mid.y} fill="#ffeebe" r="7.5" /><circle cx={mid.x} cy={mid.y} fill="none" r="12" stroke={AGE_GOLD} strokeWidth="2" /><text fill={AGE_GOLD} fontSize={narrow ? 20 : 15} fontWeight="700" textAnchor="end" x={mid.x - 17} y={mid.y + 5}>The Sun</text>
+        {STARS.map(({ key, name, look, ly }) => { const spot = spotOf(key), { x, y } = onScreen(spot, cam, mid), foot = onScreen({ ...spot, z: 0 }, cam, mid), lit = daysTo(engine, ly) <= 366; return <g key={key} opacity={lit ? 1 : 0.42} style={still ? undefined : { transition: `opacity 500ms ease ${Math.round(ly * 18)}ms` }}><path d={`M${x} ${y} L${x} ${foot.y}`} stroke={AGE_LINE} strokeWidth="1" /><circle cx={x} cy={y} fill={STAR_INK[look]} r={look === "white" ? 5.6 : look === "red" ? 3.6 : 4.8} />{lit && <circle cx={x} cy={y} fill="none" r="9" stroke={AGE_GOLD} strokeWidth="1.6" />}{seats.get(key) && <text fill={lit ? AGE_INK : AGE_SOFT} fontSize={size} fontWeight="600" {...put(key)}>{name}</text>}</g>; })}
+        <circle cx={mid.x} cy={mid.y} fill="#ffeebe" r="7.5" /><circle cx={mid.x} cy={mid.y} fill="none" r="12" stroke={AGE_GOLD} strokeWidth="2" />{seats.get("sun") && <text fill={AGE_GOLD} fontSize={size + 1} fontWeight="700" {...put("sun")}>The Sun</text>}
       </svg>
       <div style={{ display: "grid", gap: narrow ? "0.8rem" : "1.6rem", gridTemplateColumns: narrow ? "minmax(0, 1fr)" : "auto minmax(0, 1fr)", alignItems: "center", marginTop: "1rem" }}>
         <div aria-label="Which engine they have" role="group" style={{ display: "flex", flexWrap: "wrap", gap: "0.45rem" }}>
