@@ -15,13 +15,16 @@ const NET_MS = 33, FLY_MS = 520, LIFT_MS = 170, PULSE_MS = 1500, CLICK_PX = 8;
 // A country that would fill the screen from less than this much nearer is big enough as it is; and how clear of a card's edge a place is kept.
 const NEAR_ENOUGH = 2, EDGE = 48;
 // The world as he first sees it, in kilometres; on a phone, Europe with Africa and Asia beside it.
+// (Kilometres on the map to a degree across it: what a globe of the same size has in its middle is this map's own scale there.)
+const A_DEGREE = 111.32;
+export const scaleAsGlobe = (radius, lat) => (radius * Math.PI / 180 * Math.cos(lat * Math.PI / 180)) / A_DEGREE;
 const WORLD = [-19000, -11800, 19900, 7200], WORLD_PHONE = [-2600, -11000, 6200, -3200];
 const between = (low, value, high) => Math.max(low, Math.min(high, value));
 
 // `room()`: [top, right, bottom, left], how much of each side something else covers. `off()`: the buttons names keep out from under. `onClick(province or null, view)`. `onLife(mark, [x, y], pressed)`: he pressed
 // somebody or something of his (lifeMarks.js), where that is on the screen. `onTurf(area id, [x, y])`: he pressed a city's area while its streets are shown. `still()`:
 // whether things should jump and not glide (Reduce motion). `start`: where he left it, { x, y, k }, or null for the whole world. `onDraw(ms)`: how long a picture took, for whoever measures it.
-export const createFlatMap = (canvas, { men = null, room = () => [0, 0, 0, 0], off = () => [], onClick = () => {}, onLife = () => {}, onTurf = () => {}, still = () => false, names, onView = () => {}, onDraw = null, start: left = null } = {}) => {
+export const createFlatMap = (canvas, { men = null, room = () => [0, 0, 0, 0], off = () => [], onClick = () => {}, onLife = () => {}, onTurf = () => {}, still = () => false, names, onView = () => {}, onOut = null, onEdge = () => {}, onDraw = null, start: left = null } = {}) => {
   const g = canvas.getContext("2d"), over = men?.getContext("2d") || null;
   const view = { x: 0, y: 0, k: 0.04, width: 1, height: 1, ratio: 1 };
   const scene = createWarScene({ still });
@@ -207,7 +210,12 @@ export const createFlatMap = (canvas, { men = null, room = () => [0, 0, 0, 0], o
   };
   const onCancel = (event) => { fingers.delete(event.pointerId); };
   const onLeave = (event) => { hoverAt = null; lifePressed = ""; if (event.pointerType === "mouse" && scene.point(null, view)) drawMen(); if (hover || squadOn || lifeOn || streetOn) { streetOn = ""; hover = squadOn = lifeOn = null; draw(); } };
-  const onWheel = (event) => { event.preventDefault(); zoomBy(Math.exp(-event.deltaY * (event.deltaMode ? 0.05 : event.ctrlKey ? 0.01 : 0.0016)), ...at(event)); };
+  // (Turned further out than the whole world, a few times over: he goes on up, into space.)
+  let outward = 0, lastOut = 0;
+  const onWheel = (event) => {
+    event.preventDefault(); const now = performance.now(); if (event.deltaY > 0 && view.k <= least() * 1.001) { outward = now - lastOut < 700 ? outward + 1 : 1; lastOut = now; if (outward === 1) onEdge(); if (outward > 2) { outward = 0; onOut?.(); return; } } else outward = 0;
+    zoomBy(Math.exp(-event.deltaY * (event.deltaMode ? 0.05 : event.ctrlKey ? 0.01 : 0.0016)), ...at(event));
+  };
   const onKey = (event) => {
     const step = { ArrowLeft: [60, 0], ArrowRight: [-60, 0], ArrowUp: [0, 60], ArrowDown: [0, -60] }[event.key];
     if (step) moveBy(...step); else if (event.key === "+" || event.key === "=") zoomBy(1.4); else if (event.key === "-") zoomBy(1 / 1.4); else return;
@@ -257,6 +265,8 @@ export const createFlatMap = (canvas, { men = null, room = () => [0, 0, 0, 0], o
       if (away) clear(null, at); else if (to.k > k * NEAR_ENOUGH) go(to); else clear(box, at || [(box[0] + box[2]) / 2, (box[1] + box[3]) / 2]);
     },
     goHome: () => go(home()),
+    // Come down on it out of space: over a place at once, so near, and a little nearer still.
+    land: ([x, y], k) => { halt(); Object.assign(view, kept({ x, y, k })); onView(view); draw(); go({ x, y, k: k * 1.3 }); },
     // Where it is, or is on its way to.
     place: () => { const { x, y, k } = goal || view; return { x, y, k }; },
     // `width` and `height` in the page's pixels. The first time it is where he left it, or the whole world; after that it stays where it is.

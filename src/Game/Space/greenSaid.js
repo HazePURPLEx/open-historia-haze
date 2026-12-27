@@ -18,3 +18,8 @@ export const worksSaid = (ground, builders) => {
 };
 // Real names, of the low ground where the sea of each comes first: he may take one, or write his own.
 export const SEA_NAMES = Object.freeze({ mars: ["Vastitas Borealis", "Acidalia", "Utopia", "Chryse"], moon: ["Mare Imbrium", "Mare Tranquillitatis", "Mare Serenitatis"], venus: ["Atalanta", "Guinevere", "Sedna"], saturn: ["Kraken Mare", "Ligeia Mare"], mercury: ["Caloris", "Borealis"], jupiter: ["Valhalla", "Asgard"] });
+// What it takes before anything can be changed there, in a line: the technologies he hasn't found, the world's own first. "" once he has them all.
+export const takesSaid = (now) => {
+  const lacks = [now.lacks.world, ...now.lacks.bars.filter((one) => one && !["works", "builder"].includes(one))].filter(Boolean); if (!now.next || !lacks.length) return "";
+  return `You can change it once you have ${lacks.length > 1 ? `${lacks.slice(0, -1).join(", ")} and ${lacks.at(-1)}` : lacks[0]}.`;
+};

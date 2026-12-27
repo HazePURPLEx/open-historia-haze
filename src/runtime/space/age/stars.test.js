@@ -45,7 +45,7 @@ test("a world round another star is a place like any other", () => {
     assert.equal(place, one); assert.equal(starOf(one.key), key); assert.equal(starWorld(one.key), one);
     for (const has of Object.keys(PLACES.mars)) assert.ok(place[has] !== undefined, `${one.key} has no ${has}`);
     assert.ok(GOODS[place.good] && KINDS[place.kind] && PLACES[place.soil] && SKIN_KEYS.includes(place.skin) && SKIN_KEYS.includes(place.globe), one.key);
-    assert.ok(place.bars.length === 4 && place.bars.every((bar) => bar >= 0 && bar <= 100)); assert.deepEqual(spotsOn(one.key).map(({ good }) => good), [place.good]);
+    assert.ok(place.bars.length === 4 && place.bars.every((bar) => bar >= 0 && bar <= 100)); assert.equal(spotsOn(one.key)[0].good, place.good); assert.equal(spotsOn(one.key)[0].name, place.lands);
     assert.ok(canGreen(one.key)); assert.deepEqual(barsOf({}, one.key), place.bars); assert.ok(["", "Roofed Worlds"].includes(worldTech(one.key)));
   }
   assert.equal(placeName("p:tau-ceti:3"), "Tau Ceti III"); assert.equal(placeSaid("p:proxima-centauri:2"), "Proxima Centauri b"); assert.equal(whereSaid({}, "p:tau-ceti:3"), "Tau Ceti III");

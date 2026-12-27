@@ -12,7 +12,6 @@ import { fortuneOf, withMoneyIn, withMoneyOut } from "../character.js";
 import { addGameDays, diffGameDays, isGameDate } from "../gameDates.js";
 import { personStatRow, personStatValue, withPersonStat } from "../person.js";
 import { isProperty } from "../property.js";
-import { spaceSiteNamed } from "../spaceSites.js";
 import { normalizeStrikes, STRIKES_KEPT_MOST } from "../strikes.js";
 import { techAtWork, withTechOnStat } from "../techAtWork.js";
 import { baseOn, clean, fold, handedOver, hasSpace, normalizeSpace, ROOM_AT_FIRST, satellitesOn, storySpace } from "./atWork.js";
@@ -25,6 +24,8 @@ import { doorSays } from "../doorsSay.js";
 import { holdingNow, holdingOf, monthOfAge, walletOf } from "./age/money.js";
 import { partsOf } from "./age/parts.js";
 import { ageOf } from "./age/record.js";
+import { homeAt } from "./age/settled.js";
+import { landAt, landsOn, standsAt } from "./age/lands.js";
 import { GOODS } from "./age/spots.js";
 import { settleAge } from "./age/settle.js";
 import { withSameMap } from "../polityIdentity.js";
@@ -188,13 +189,15 @@ export const withCraft = (world, player, { kind = "probe", to = "", engine = "",
   const one = { id: nextId(normalizeSpace(world?.hisSpace), slug(called)), name: called, kind, to, engine: go.engine, from: siteOf(world), left: go.leaves, due: go.arrives, ...(crew ? { people: aboard } : {}), ...(back ? { back: { left: back.leaves, due: back.arrives, engine: back.engine } } : {}) };
   return { world: famous(launched(put(paid.world, (space) => ({ craft: [...space.craft, one] }), when.date), one, when, player), "", when.date, one.id), craft: one, cost };
 };
-// Somewhere to live. Its first six leave with it; more go as he sends them, and as there is room.
-export const withBase = (world, player, { place = "moon", site = "", good = "", engine = "", name = "" } = {}, when) => {
+// Somewhere to live. Its first six leave with it; more go as he sends them, and as there is room. `land`: which of a world's it goes to (lands.js); with none,
+// `site` and `good` as they are said.
+export const withBase = (world, player, { place = "moon", land = "", site = "", good = "", engine = "", name = "" } = {}, when) => {
+  const at = land ? landAt(place, land) : null, there = at && homeAt(world, place, at.id); if ((land && !at) || there) return { world, problem: there ? `${there.name} is there already.` : "Choose where." };
   const needs = needsFor(world, place, { people: true, stay: true }), go = PLACES[place] ? waysTo(world, place, when.date, { people: true }).find((one) => !engine || one.engine === engine) : null, no = ready(world), cost = go ? priceOf.base(world, place, ROOM_AT_FIRST, when.date) : 0;
   if (no || needs.length || !go) return { world, problem: no || (needs.length ? `You need ${needs.join(" and ")} first.` : "Nothing you have can reach it.") };
   const called = nameFor(world, name, place === "orbit" ? "Station One" : `${place === "ceres" ? "Ceres" : PLACES[place].name.replace(/^The /, "")} Base`), paid = pay(world, player, cost, `${called}, ${place === "orbit" ? "in orbit" : `on ${placeSaid(place)}`}`, when.date);
   if (paid.problem) return { world, problem: paid.problem };
-  const one = { id: nextId(normalizeSpace(world?.hisSpace), slug(called)), name: called, place, site: PLACES[place].sites.includes(site) ? site : PLACES[place].lands, left: go.leaves, since: go.arrives, people: ROOM_AT_FIRST, engine: go.engine, from: siteOf(world), adds: [], ...(GOODS[good] ? { good } : {}) };
+  const one = { id: nextId(normalizeSpace(world?.hisSpace), slug(called)), name: called, place, site: at ? at.name : PLACES[place].sites.includes(site) ? site : PLACES[place].lands, left: go.leaves, since: go.arrives, people: ROOM_AT_FIRST, engine: go.engine, from: siteOf(world), adds: [], ...(at ? { good: at.good, land: at.id } : GOODS[good] ? { good } : {}) };
   return { world: famous(launched(put(paid.world, (space) => ({ bases: [...space.bases, one] }), when.date), one, when, player), "", when.date, one.id), base: one, cost };
 };
 // Something more for a base he has: a part, or people. It goes on the next ship.
@@ -324,7 +327,7 @@ export const spaceMoved = (before, after) => {
   return notes.length ? notes : ["What you have in space changed"];
 };
 
-// --- What the maps draw (Map/SpaceLayer.jsx, Map/MoonLayer.jsx) ---------------------------------------------------------------------------------------------------
+// --- What the maps draw (Map/SpaceLayer.jsx, Space/world/) ---------------------------------------------------------------------------------------------------
 // His satellites, stations and bases as the map's own structures are, so that the one drawing serves both: never kept, and never told to the AI.
 const DOTS_MOST = 40;
 export const spaceMarkers = (world, player, date) => {
@@ -334,5 +337,5 @@ export const spaceMarkers = (world, player, date) => {
   return [...up.flatMap((one) => Array.from({ length: Math.max(1, Math.round(one.count * share)) }, (_, at) => row(`his-space:${one.id}:${at}`, at ? `${one.name} ${at + 1}` : one.name, "satellite", one.from, { note: JOBS[one.job].does }))),
     ...bases.filter((one) => !one.marker && baseOn(one, now)).map((one) => row(`his-space:${one.id}`, one.name, one.place === "orbit" ? "space station" : one.place === "moon" ? "moon base" : one.place === "mars" ? "mars base" : "", one.from, siteSpot(one))).filter((one) => one.kind)];
 };
-const siteSpot = (one) => { const found = spaceSiteNamed(one.place, one.site); return found ? { surface: { lng: found.lng, lat: found.lat } } : {}; };
+const siteSpot = (one) => { if (!landsOn(one.place).length) return {}; const { lng, lat } = standsAt(one); return { surface: { lng, lat } }; };
 export { knows, PLACE_KEYS, spaceTechNamed };

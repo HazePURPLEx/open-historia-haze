@@ -1,6 +1,7 @@
 /*! Open Historia — a colony in words © 2026 Nicholas Krol, AGPL-3.0-or-later (see LICENSE). */
 // What a district would bring, why it does more on one plot than on another, and which he is shown first: from colony.js's sums. Pure.
 import { districtOf } from "../../runtime/space/age/districts.js";
+import { landGround } from "../../runtime/space/age/lands.js";
 import { GOODS } from "../../runtime/space/age/spots.js";
 import { moneySaid } from "./spaceView.js";
 
@@ -30,5 +31,5 @@ export const whySaid = (would, what) => [
 ];
 export const firstSaid = (first, left) => (!first ? "" : first.why === "full" ? (left > 0 ? `Homes are what it needs: there is room for only ${count(left)} more.` : "Homes are what it needs: it is full.") : first.why === "lacks" ? `It has no ${lowerName(first.what)} yet.` : `${districtOf(first.what).name}: it would do the most here.`);
 export const daysOf = (n) => (n <= 1 ? "tomorrow" : `in ${count(n)} days`);
-// Which piece of land it stands on: the same for a base and for the colony it becomes.
-export const seedOf = (colony) => [...`${colony.place}:${colony.base || colony.id}`].reduce((sum, one) => (sum * 31 + one.charCodeAt(0)) % 9973, 7);
+// The ground it stands on, { seed, near }: the same for a base and for the colony it becomes. (One from before there were lands keeps the ground it had, with nothing beside it.)
+export const groundOf = (colony) => (colony.land ? landGround(colony.place, colony.land) : { seed: [...`${colony.place}:${colony.base || colony.id}`].reduce((sum, one) => (sum * 31 + one.charCodeAt(0)) % 9973, 7), near: "" });

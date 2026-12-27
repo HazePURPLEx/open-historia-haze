@@ -12,7 +12,7 @@ import { ageOf } from "../../runtime/space/age/record.js";
 import { coloniesOf } from "../../runtime/space/age/standing.js";
 import { worldsRound } from "../../runtime/space/age/stars.js";
 import { bigFirst } from "../../runtime/space/age/whatHappened.js";
-import { seedOf } from "./colonySaid.js";
+import { groundOf } from "./colonySaid.js";
 import { GroundFlat } from "./ground/GroundFlat.jsx";
 import { openSpace } from "./openSpace.js";
 import { ShipPicture } from "./ships/ShipPicture.jsx";
@@ -44,7 +44,7 @@ export default function HappenedPicture({ from, to }) {
   if (!it) return null;
   return <button type="button" ref={box} className="oh-happened" aria-label={it.row.says} title="See it on the Space screen" onClick={() => openSpace({ place: ship ? "fleets" : at.includes(":") ? "" : at })}>
     <span inert aria-hidden="true" data-size={colony ? (plots.length <= 7 ? "small" : plots.length <= 19 ? "town" : undefined) : undefined}>
-      {!seen ? null : colony ? <GroundFlat {...{ plots, bars }} place={at} seed={seedOf(colony)} label={colony.name} /> : ship ? <ShipPicture kind={ship} long={210} high={120} /> : <WorldView inPage place={place} bars={bars} towns={towns} sea={ageOf(world).worlds[place]?.named?.sea || ""} label={placeSaid(place)} />}
+      {!seen ? null : colony ? <GroundFlat {...{ plots, bars }} place={at} {...groundOf(colony)} label={colony.name} /> : ship ? <ShipPicture kind={ship} long={210} high={120} /> : <WorldView inPage place={place} bars={bars} towns={towns} sea={ageOf(world).worlds[place]?.named?.sea || ""} label={placeSaid(place)} />}
     </span>
   </button>;
 }
