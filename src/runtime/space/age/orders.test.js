@@ -9,7 +9,7 @@ import { withAskAnswered } from "./asks.js";
 import { withChoice } from "./choices.js";
 import { asColony, plotFor, colonyBy, withCalling, withColonyName, withDistrict, withRunner, withSettlers } from "./colony.js";
 import { withFleet, withJoined, withOrder, withShips } from "./fleets.js";
-import { greatIn, REGIONS, withDoor, withRegionName, withRegionRun, withTowards, greatIn } from "./galaxy.js";
+import { greatIn, REGIONS, withDoor, withRegionName, withRegionRun, withTowards } from "./galaxy.js";
 import { withSeaName } from "./green.js";
 import { withHim, withHimHome, withHisStay } from "./him.js";
 import { ORDER_NAMES, readOrders, withOrders, withoutOrders } from "./orders.js";

@@ -224,8 +224,9 @@ const indexOf = (world) => {
 const isRecord = (value) => Boolean(value) && typeof value === "object";
 // What is kept of a world's two records while `work` goes on, or null: { index, names }.
 const keptOf = (world) => {
+  if (!onRecords) return null;
   const map = world?.regionOwnershipOverrides, countries = world?.polityOverrides;
-  if (!onRecords || !isRecord(map) || !isRecord(countries)) return null;
+  if (!isRecord(map) || !isRecord(countries)) return null;
   let on = onRecords.get(map);
   if (!on) onRecords.set(map, on = new WeakMap());
   if (!on.has(countries)) on.set(countries, { index: null, names: new Map(), custom: false, codes: null });
