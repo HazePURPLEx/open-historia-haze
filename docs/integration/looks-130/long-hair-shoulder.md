@@ -29,20 +29,29 @@ Built on Claude E's join `086f6ee41`. Before is that version.
 
 ## Weak
 
-- The step in "Loose waves, side parting" and half-up hair is still there, as it was.
+- The step in half-up hair is still there, as it was.
 - With her head turned far (50 degrees) the hair on that shoulder still folds sharply, as before.
 - Laying those four styles takes 5 to 40% longer (20 to 75 ms here), in the worker beside the page.
 
-## New hair for "Long loose waves"
+## New hair for the two loose waves
 
-![Before and now](long-loose-waves.webp)
+"Long loose waves":
 
-- Grown again with the tool that made it (`tools/scene-maker-hair`; unchanged, it gives the hair in the game back to within 0.6 mm). The same locks go forwards as before, but they start higher up and hang in front of her shoulder, in one soft wave. The hair down her back is grown as it was. Same length, colours and number of points (`her.hair-wavy.bin`, 288 KB, was 289).
-- Two tries. The first was soft in front but lined up the waves across her back. The second changes only the front locks, and gathers them in fewer groups, because two groups crossed in a zigzag when she turned her head.
-- Looked at beside the old hair: close up on a usual, heavy and thin body, from the front and 35 degrees to both sides; head turned; from the side and behind; in a T-shirt, shirt, blouse and hoodie; lying down, with a change of top while she lies there. On our own head. Imani, Astrid and Hazel, other colours, a hat and a roll neck were looked at with earlier settings of the same idea, not with the last one.
-- Hair inside her or her clothes: none in twelve cases (four tops, three bodies). 516 near tests pass.
-- "Long and straight" and "Half up" built with the changed tool come out the same as before, point for point. No other style in the game was touched.
-- Weak: from the side a triangle of her neck shows between the front locks and the back. With her head turned far to one side the lock still folds, less than before. The front locks are a little slimmer at the ends.
+![Long loose waves, before and now](long-loose-waves.webp)
+
+"Loose waves, side parting":
+
+![Loose waves, before and now](loose-waves.webp)
+
+- Grown again with the tool that made them (`tools/scene-maker-hair`; unchanged, it gives "Long loose waves" in the game back to within 0.6 mm). The front locks start forwards higher up and hang in front of her shoulder in one soft wave, so that nothing has to bend on top of it. Same length, colours and number of points; the files are about as large as before.
+- **"Long loose waves"**, two tries. The first was soft in front but lined up the waves across her back. The second changes only the front locks and gathers them in fewer groups, because two groups crossed in a zigzag when she turned her head. Afterwards the locks just behind them were brought a little forward, to cover more of her neck from the side.
+- **"Loose waves, side parting"**, two tries. This one sent hair forwards from much further back (128 degrees round her head, now 105). With all of that kept, her left side still climbed over the shoulder; with less of it, both sides hang in one wave. So her front locks are slimmer and there is more hair down her back.
+- **Her neck from the side.** Smaller now on "Long loose waves", most on her right. On "Loose waves" two ways of closing it spoilt the front, so it stays open there.
+- Both looked at beside the old hair: close up on a usual, heavy and thin body, from the front and 35 degrees to both sides; with her head turned; from the side and behind; and in a T-shirt and shirt. In bed with a change of top, and over a hoodie: "Long loose waves" before the last touch at the neck, "Loose waves" in bed only. From further off, in five colours, with a blouse, a slip, a roll neck and a hat: "Long loose waves" on Hazel, "Loose waves" on Imani.
+- Hair inside her or her clothes: none in 18 cases (two styles, three tops, three bodies). "Loose waves" had a point 19 mm deep before, on a heavy body in a shirt.
+- 516 near tests and the soak test pass (nothing grows after 10 people). The head-shape tests, the full suite and Firefox were not run on this.
+- "Long and straight" and "Half up" built with the changed tool come out the same as before, point for point. No other style's file was touched.
+- Weak: a triangle of her neck shows from the side, clearly on "Loose waves". With her head turned far to one side the lock still folds, less than before. The front locks are slimmer at the ends.
 
 ## Notice line
 

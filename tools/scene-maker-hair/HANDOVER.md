@@ -17,7 +17,7 @@ In this folder: `node dump.mjs; python3 heads.py; python3 strips.py` (3 minutes)
 - **Hairline of those three** (later the same evening): `SOFT` is lower and uneven; `down` has more and finer short hairs, fewer the further into the skin (`short` says how many and how far); `wisps` are locks that have come loose beside the face.
 - **`softwaves` again** (night): `falls=True` roots every lock on the parting (`part_roots`), so the front falls over the hairline; `roam` lets each part of the head wave in its own way and run smoothly into the next, so that none cross; `strands` are single hairs in front; `even` under 1 spends more corners on the waves. **Keep a style under 65,536 points**: over it, stray lines were drawn across her face.
 
-- **`before`** (`drop` in `cuts.py`, 27 December): another way for the locks that go in front of the shoulders, and only those. "Long loose waves" has it: they start forwards higher up and hang in front of the shoulder, in few sections, so that nothing bends on top of it and no two waves cross. What hangs behind is grown as it was. Before the first build: `mkdir x`.
+- **`before`** (`drop` in `cuts.py`, 27 December): another way for the locks that go in front of the shoulders, and only those. The two loose waves have it: they start forwards higher up and hang in front of the shoulder, in few sections, so that nothing bends on top of it and no two waves cross. What hangs behind is grown as it was. `beside` brings a few locks from behind them a little forward, to cover her neck from the side; on "Loose waves" that spoilt the front. Before the first build: `mkdir x`.
 
 ## Still weak
 - His textured crop: a thin bare strip in front of the ear, close up.
