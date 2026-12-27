@@ -6,3 +6,7 @@
 - All three are made with `works/real/kit.js`, so this branch has the new looks of the great works (`claude/project-thread-jgl6m7`) merged in.
 - The field a world leaves behind has to be the one made in "Make space look less bland", not a second kind.
 - Not measured: how fast they are on a graphics card or in Firefox. The broken world is over 1.3 million triangles, about 840,000 of them the small stones; that is the first thing to bring down.
+
+## The bell is out (27 December, 22:41)
+
+The owner does not want a bell shape for the planet destroyer. `look/knell.js` and the film that uses it are only kept until the film is made again. Two shapes stand in its place, for the owner to pick from, in `look/destroyers.js`: a claw of three blades that closes round the planet (`stage.html?what=claw`) and a ring with nine spears that slide into it (`stage.html?what=spears`). Neither is in the game, and the plan page still shows the bell.
