@@ -203,7 +203,8 @@ const NEW_UPDATES = [
       title: "More whole heads",
       items: [
         "The first whole heads for a man: Callum, 35, Marcus, 30, and Arjun, 40. They are in the look editor, under Body, Face, Whose head.",
-        "Twelve more for a woman: Freya, tanned and freckled, Mina, East Asian, Anika and Leila, South Asian, Dalia, Middle Eastern with green eyes, Elena, Latina, Imani, Black with a round face, Rowan, fair with ginger brows and freckles, Clara, with pale blue eyes, Astrid, with bright blue ones, Sienna, tanned with blue eyes, and Vivian, in her fifties.",
+        "Eighteen more for a woman. Astrid, Clara, Daria, Emma, Freya, Sienna and Vera are white, and so are Rowan, with ginger brows and freckles, and Vivian, in her fifties.",
+        "Mina, Mali and Naomi are East or South-East Asian, Anika and Leila South Asian, Dalia Middle Eastern, Elena Latina, and Imani and Estelle Black. Naomi and Estelle are about 50.",
         "All of them have a shaved head and wear every hairstyle.",
       ],
     }],

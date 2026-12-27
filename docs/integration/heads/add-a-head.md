@@ -1,6 +1,6 @@
 # Add one of his Meshy heads
 
-For whoever makes the next one. Claude E keeps the tool (`tools/scene-maker-heads/`) and the list, looks at every head, and hands them to Alpha in groups. **Nothing goes to Alpha before the owner's yes to that head.**
+For whoever makes the next one. Claude E keeps the tool (`tools/scene-maker-heads/`) and the list, looks at every head, and hands them to Alpha in groups. The owner said on 26 December 2026 that heads he sends go into the test version without his yes to each one, so the look you and Claude E take at it is the last one. Still show him the finished picture. **Ask him first only if something can't be made to look right, or if there is a real choice to make.**
 
 ## Before you start
 
@@ -36,12 +36,19 @@ It writes the four files in `public/scene-maker/assets/people/`, the head's line
 | Thin dark cracks under the eyes or in the brows (hairs that Meshy modelled) | `flat` in `heads.json`: boxes like those of `smooth`; the skin there lies as what is round it does |
 | Torn, jagged folds inside the ears | `ears` in `heads.json`: 10 or so (Sienna has 10) |
 | A neck much broader than ours, which steps in below the chin | `slim`: how broad it stays (Imani has 0.86). Not `smooth`: it folds the skin over itself there |
+| An older face looks younger than its picture | `lined`, 1 to 2: the lines it has get deeper, with `"slopes": 1` (Estelle); `folds`, about 1, with `freckles`: the lines of the picture are laid on (Naomi) |
 | Freckles that Meshy smoothed away | `freckles` in `heads.json`: `[2.6, x, y, half]`: how strong, and in the picture's own points the middle between the eyes and half the distance between them |
 | Freckles that Meshy painted too strong, or that stop at the neck | `fade`: `{"face": 0.35, "neck": 1, "skull": 0.65}`, how much of them goes (Rowan) |
 | Thin threads hanging from an ear | `threads`: boxes like those of `smooth`, but on one side only |
 | Orange or brown blotches on a shaved scalp, mostly on dark skin | `"shaved": 0` in `heads.json` |
 | Dark skin round the eyes that he wants lighter | `shadow`, 0 to 1 (Anika has 0.5) |
 | Make-up that Meshy painted on (dark eyes, heavy brows, blusher) | `makeup`, each part 0 to 1 (Elena has `{"eyes": 0.55, "brows": 0.3, "cheeks": 0.6}`) |
+| An eyeliner wing past the corner of the eye | `makeup` with `wing` |
+| Pale cheeks that are rosy in his picture | `makeup` with `cheeks` below 0 (Vera has -1) |
+| Pupils that aren't round | `pupils` (Emma) |
+| Teeth between lips a little apart | `"parted": 1` (Daria) |
+| Blotches on temples or scalp, or an edge where a paler scalp starts | `even`, 0 to 1 (Vera has 0.9) |
+| A frown or a mouth harder than in his picture | `move`: boxes like those of `smooth`, and how far the skin goes (Vera) |
 | Eyes, lips or brows duller than in his picture | `tint` (Astrid has `{"iris": [1.25, 1.2, 1.32], "lips": [1.12, 1.18, 1.16]}`) |
 | Nostrils the colour of skin, or a dark line round a broad nose | `nostrils`, and `sides` below 1 (Mina and Clara have 0.15) |
 | The face against his picture: skin, brows, lines, how broad the neck is | `tone`, `size` |
@@ -52,6 +59,6 @@ It writes the four files in `public/scene-maker/assets/people/`, the head's line
 
 ## Show him, then hand over
 
-1. One picture for the owner: his own picture on the left, the head in the game beside it (front, turned, side, with hair, in a scene). Say what is weak. Ask for a yes.
-2. On his yes: push the branch and tell Claude E's thread the branch, the commit and what is weak. In it only your head's own files, its line in `heads.json` and in `heads-list.js`. **A change the tool needs goes to Claude E as words or a patch, not on your branch.**
+1. One picture for the owner: his own picture on the left, the head in the game beside it (front, turned, side, with hair, in a scene). Say what is weak. He doesn't have to answer.
+2. Push the branch, put his file and picture on `heads/originals` (fetch first, others add to it too), and tell Claude E's thread the branch, the commit and what is weak. In it only your head's own files, its line in `heads.json` and in `heads-list.js`. **A change the tool needs goes to Claude E as words or a patch, not on your branch.**
 3. The notice: one entry for the whole group, `2026-12-more-heads`; Claude E adds the line.
