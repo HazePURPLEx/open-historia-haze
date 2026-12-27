@@ -1,5 +1,5 @@
 /*! Open Historia — his colonies: districts, people, and what they make © 2026 Nicholas Krol, AGPL-3.0-or-later (see LICENSE). */
-// `age.colonies`: [{ id, name, place, site, spot, land, good, since, base, calling, people, bit, plots, next, coming }]
+// `age.colonies`: [{ id, name, place, site, spot, land, good, since, base, calling, people, bit, plots, next, coming, lands }]
 //
 //   spot     where on the globe: { lng, lat }     land     which of its world's lands that is (lands.js); none on one from before there were any
 //   people   how many live there             bit      what was left under one person, in thousandths, for the month after
@@ -20,13 +20,14 @@ import { canCarry, readyToCarry, withCarried, seedsOf } from "./carry.js";
 import { backedPrice } from "./backing.js";
 import { DISTRICT_KEYS, DISTRICTS, districtOf } from "./districts.js";
 import { GOVERNOR_DIALS, PEOPLE_DIALS } from "./dials.js";
+import { landAt, landSaid } from "./lands.js";
 import { goalOf, ledBy, postOf, postsOf, ruleAt, withPost } from "./governed.js";
 import { asksFor, billOf, bornIn, coverAt, districtMetal, flowOf, heldBy, lacksMost, lineStage, metalFor, movesOn, starAt, withMetal } from "./economy.js";
 import { canGreen, giftsAt } from "./green.js";
 import { shipsAt } from "./fleets.js";
 import { shareSold } from "./market.js";
 import { besidePlot, isPlot, plotsWithin, standsOn } from "./plots.js";
-import { CALLINGS, colonyBy, colonyRow, coloniesOf, doesOf, mayChoose, plotOn, soldiersOf, stageOf, STAGES, standing, TOWN } from "./standing.js";
+import { CALLINGS, colonyBy, colonyRow, coloniesOf, doesOf, mayChoose, plotOn, soldiersOf, stageOf, STAGES, standing, TOWN, wideOf } from "./standing.js";
 import { goodAt, LINES } from "./lines.js";
 import { ageOf, newAgeId, told, withAge, withAgeOn } from "./record.js";
 import { GOODS, goodOf } from "./spots.js";
@@ -52,7 +53,7 @@ export const wouldDo = (colony, at, what, date) => {
 // (What he has found counts from the first of the month after, so that the money of a month is one sum however a skip is cut.)
 const month1 = (date) => `${date.slice(0, -2)}01`;
 const ROOM_AT_FIRST = 6, MOST_HEADS = 200;
-export const roomOf = (world, colony, date) => { const gifts = giftsAt(world, colony.place, date); return Math.floor((ROOM_AT_FIRST + doesOf(colony, "homes", date) * stageOf(colony.people).homes) * gifts.room); };
+export const roomOf = (world, colony, date) => { const gifts = giftsAt(world, colony.place, date); return Math.floor((ROOM_AT_FIRST + doesOf(colony, "homes", date) * stageOf(colony.people).homes) * gifts.room * wideOf(colony)); };
 // Heads as money counts them: each of the first two hundred, and ever less for each after that, because a city does things together.
 const heads = (people) => (people <= MOST_HEADS ? people : MOST_HEADS * (people / MOST_HEADS) ** 0.25);
 // What all it makes in a month is worth at its full price.
@@ -249,6 +250,7 @@ export const COLONIES = Object.freeze({
     for (const plot of before.plots) if (!one.plots.some((own) => own.at === plot.at)) said.push(`${one.name}: ${districtOf(plot.what).name.toLowerCase()} taken back`);
     if (one.next.length > before.next.length) said.push(`${one.name}: ${one.next.filter((plot) => !before.next.some((own) => own.at === plot.at && own.what === plot.what)).map((plot) => districtOf(plot.what).name.toLowerCase()).join(", ")}, when there is money`); else if (one.next.length < before.next.length && one.plots.length === before.plots.length) said.push(`${one.name}: one thing fewer waits`);
     const sent = (all) => all.coming.reduce((sum, each) => sum + each.people, 0); if (sent(one) > sent(before)) said.push(`${one.name}: ${count(sent(one) - sent(before))} more people on their way`);
+    if (one.lands.length > before.lands.length) said.push(`${one.name} went on to ${one.lands.slice(before.lands.length).map(({ id }) => landSaid(landAt(one.place, id) || { name: id })).join(", ")}`);
     if (before.calling !== one.calling) said.push(one.calling ? `${one.name} is for: ${CALLINGS[one.calling].name.toLowerCase()}` : `${one.name} is for nothing special`);
     return said;
   }).concat(was.colonies.filter((old) => !now.colonies.some((one) => one.id === old.id)).map((old) => `${old.name}: a base again`)),

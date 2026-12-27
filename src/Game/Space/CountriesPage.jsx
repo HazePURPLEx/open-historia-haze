@@ -92,7 +92,7 @@ function CountryCard({ country, world, player, when, said, onPick, onTree, looks
       <small>What it has from you</small>
       {deals.map((one) => <div className="oh-space-line" key={one.id}><span>{KINDS[one.kind].label}<br /><b>{one.free ? "For nothing" : `${moneySaid(KINDS[one.kind].month)} a month`}</b></span><button type="button" className="oh-win-quiet" disabled={said.busy} onClick={() => void said.write((was) => withDealEnded(was, one.id, when))}>Stop</button></div>)}
     </article>}
-    <article><small>Backing you</small><Backing {...{ world, country, player, when, said }} /></article>
+    {!looks && <article><small>Backing you</small><Backing {...{ world, country, player, when, said }} /></article>}
     {!looks && <article>
       <small>Your technology</small>
       {given.map((one) => <div className="oh-space-line" key={one.name}><button type="button" className="oh-link" onClick={() => onTree(one.name)}>{one.name}</button><button type="button" className="oh-win-quiet" disabled={said.busy} onClick={() => void said.write((was) => withoutGiven(was, country, one.name, when))}>Stop helping them</button></div>)}

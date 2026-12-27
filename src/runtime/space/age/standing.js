@@ -35,7 +35,7 @@ const plotsRead = (raw) => { const all = list(raw); if (plotted.has(all)) return
 export const colonyRow = (raw) => {
   if (read.has(raw)) return read.get(raw);
   const plots = plotsRead(raw.plots), room = Math.max(0, Math.floor(Number(raw.people)) || 0);
-  const made = { ...raw, name: clean(raw.name) || "The colony", site: clean(raw.site), calling: CALLINGS[raw.calling] ? raw.calling : "", people: room, bit: Math.max(0, Math.min(999, Math.floor(Number(raw.bit)) || 0)), hungry: Math.max(0, Math.floor(Number(raw.hungry)) || 0), plots, next: list(raw.next).filter((one) => isPlot(one?.at) && districtOf(one.what)), coming: list(raw.coming).filter((one) => isGameDate(one?.on) && one.people > 0) };
+  const made = { ...raw, name: clean(raw.name) || "The colony", site: clean(raw.site), calling: CALLINGS[raw.calling] ? raw.calling : "", people: room, bit: Math.max(0, Math.min(999, Math.floor(Number(raw.bit)) || 0)), lands: list(raw.lands).filter((one) => one?.id && isGameDate(one.on)), hungry: Math.max(0, Math.floor(Number(raw.hungry)) || 0), plots, next: list(raw.next).filter((one) => isPlot(one?.at) && districtOf(one.what)), coming: list(raw.coming).filter((one) => isGameDate(one?.on) && one.people > 0) };
   read.set(raw, made); return made;
 };
 // His colonies that stand on a day (all of them, with no day), each part of a row there.
@@ -46,6 +46,8 @@ export const colonyBy = (world, id) => rowsOf(ageOf(world).colonies).find((one) 
 
 // --- What each district does ------------------------------------------------------------------------------------------------------------------
 const BESIDE = 0.25;
+// Round another star a colony that has gone on to other lands of its world is still one, with one set of bars: how many times over it has room and makes things.
+export const wideOf = (colony) => 1 + (colony.lands?.length || 0);
 // How much a plot does, 1 for a district by itself: a quarter more beside what it is better beside, for a Power district beside it and for the ground, and
 // double where the colony is for that.
 // (The same plots do the same from the day one of them is ready to the day the next is, however many people come to live there: so it is worked out once
