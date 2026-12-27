@@ -1712,13 +1712,17 @@ export const fileReply = (household, reply, { date = "", reports = false, kinds 
     return [{ ...op, fields: { ...fields, __sceneId: sceneId } }];
   });
   // An age under 18 on his records is made 18 or more by his own hand alone, as on a card (B-518, circle.js), and by no line, nor by taking her off and putting
-  // her on again in one reply: the check for a scene reads it (sceneGate.js).
-  const known = peopleIn(h), minor = (name) => [h.brides, h.girlfriends, h.profiles].flat().some((record) => same(record.name, nameIn(known, name)) && ageNumber(record.age) !== null && ageNumber(record.age) < 18), kept = [];
-  const told = trustedOps.map((op) => {
-    if (!["bride", "girlfriend", "profile"].includes(op.kind) || op.op === "remove" || !(ageNumber(op.fields?.age) >= 18) || !minor(op.fields.name)) return op;
-    kept.push(`${nameIn(known, op.fields.name)}: how old they are is on their page already, and is changed there`);
-    const { age: _age, ...fields } = op.fields;
-    return { ...op, fields };
+  // her on again, for that is his own hand's too: the check for a scene reads it (sceneGate.js).
+  const known = peopleIn(h), kept = [], young18 = (value) => ageNumber(value) !== null && ageNumber(value) < 18;
+  const minor = (name) => [h.brides, h.girlfriends, h.profiles].flat().find((record) => same(record.name, nameIn(known, name)) && young18(record.age));
+  const told = trustedOps.flatMap((op) => {
+    const has = ["bride", "girlfriend", "profile"].includes(op.kind) ? minor(op.fields?.name) : null;
+    if (!has) return op;
+    if (op.op === "remove") { kept.push(`${has.name}: under 18, so their record is taken off by you, on their page`); return []; }
+    if (young18(op.fields.age)) return op;
+    // (An age in words that give no number says nothing against it either; and a new record of hers, which takes the place of the other, says it too.)
+    if (op.fields.age) kept.push(`${has.name}: how old they are is on their page already, and is changed there`);
+    return { ...op, fields: { ...op.fields, age: has.age } };
   });
   const filed = applyOps(h, told, { date, cult, robot, young }), done = kept.length ? { ...filed, notes: [...filed.notes, ...new Set(kept)] } : filed;
   return { ...done, reply: withoutHouseholdLines(reply) };

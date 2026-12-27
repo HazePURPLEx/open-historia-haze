@@ -87,8 +87,23 @@ test("no line of the story makes somebody the records have under 18 any older, w
       assert.equal(sceneGate(world(told.household), ["Noa Reed"], { date: DAY }).ok, false, line);
       assert.ok(told.notes.some((note) => /changed there/.test(note)));
     }
+    // (Taken off by one reply and put on by the next, or told in words that give no number first: the age stays too.)
+    for (const first of [`[HOUSEHOLD] ${kind} remove | name: Noa Reed`, `[HOUSEHOLD] ${kind} update | name: Noa Reed | age: grown up`, "[HOUSEHOLD] bride add | name: Noa Reed"]) {
+      let now = household;
+      for (const line of [first, `[HOUSEHOLD] ${kind} add | name: Noa Reed | age: 21`, "[HOUSEHOLD] bride update | name: Noa Reed | age: 21"]) now = fileReply(now, line, { date: DAY }).household;
+      assert.equal(sceneGate(world(now), ["Noa Reed"], { date: DAY }).problem, "Noa Reed is under 18.", `${kind}: ${first}`);
+    }
     assert.ok(JSON.stringify(fileReply(household, `[HOUSEHOLD] ${kind} update | name: Noa Reed | age: 21 | job: barista`, { date: DAY }).household).includes("barista"), "the rest of the line is filed");
   }
   const grown = fileReply({}, "[HOUSEHOLD] profile add | name: Ada Example | age: 25", { date: DAY }).household;
   assert.equal(fileReply(grown, "[HOUSEHOLD] profile update | name: Ada Example | age: 26", { date: DAY }).household.profiles[0].age, "26");
+});
+
+test("somebody whose card says they are under 18 is taken off by no line of the story, so that the next can't put them on again older", async () => {
+  const { fileCircleReply } = await import("./circle.js"), DAY = "2016-03-14", say = (world, line) => fileCircleReply(world, line, { date: DAY });
+  const world = say({ character: { born: "1980-01-01" }, circle: { people: [] } }, "[CIRCLE] add | name: Noa Reed | group: people | born: 2000-02-02\n[CIRCLE] add | name: Ada Example | group: people | age: 25").world;
+  const off = say(world, "[CIRCLE] remove | name: Noa Reed"), on = say(off.world, "[CIRCLE] add | name: Noa Reed | group: people | age: 25").world;
+  assert.ok(off.notes.some((note) => /taken off by you/.test(note)));
+  assert.equal(sceneGate(on, ["Noa Reed"], { date: DAY }).problem, "Noa Reed is under 18.");
+  assert.equal(say(world, "[CIRCLE] remove | name: Ada Example").world.circle.people.length, 1, "anybody grown up goes as told");
 });
