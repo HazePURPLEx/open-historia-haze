@@ -24,8 +24,10 @@ import { postName } from "./governors.js";
 import { galaxySum, REGION_COUNT } from "./galaxy.js";
 import { BAR_TECHS, barsOf, canGreen, stageOfWorld, takesOf, worldTech } from "./green.js";
 import { LINES, richOf } from "./lines.js";
+import { goodSaid, piratesOn, starSaid } from "./pirates.js";
 import { theCountry } from "./programmes.js";
 import { ageOf } from "./record.js";
+import { isArmed } from "./raids.js";
 import { coloniesOf, STAGES, stageOf } from "./standing.js";
 import { starNamed, starOf } from "./stars.js";
 import { ageTechs, costOf, daysLeft, standsStill, treeOf, wayTo } from "./tree.js";
@@ -55,6 +57,14 @@ const TROUBLES = [
       return [{ line: line.key, place: home.place, key: `short:${star}:${line.key}`, bad: cover > 0.95 ? 0.2 : 1 - cover + (line.key === "people" ? 1 : 0), words: `${name} ${cover > 0.95 ? `${here.length === 1 ? "has" : "have"} ${wordFor(line)} in store for ${span(Math.max(1, months * 30.4))}` : `${here.length === 1 ? "gets" : "get"} ${Math.round(cover * 100)}% of the ${wordFor(line)} ${here.length === 1 ? "it needs" : "they need"}`}. ${mend(here, main(line), date, `Build ${some(main(line))} in ${home.name}.`)}`, go: { colony: home.id, pick: main(line) } }];
     });
   }).sort((a, b) => b.bad - a.bad),
+  // Pirates: how to end them once their star is known, and until then a road nobody guards.
+  ({ world, date }) => {
+    const pirates = piratesOn(world, date), goes = new Set(fleetsOf(world).filter(({ ships, order }) => isArmed(ships) && order?.do === "go").map(({ order }) => starAt(order.to)));
+    // (Nothing to say while a warship of his is on its way to end it, or to guard the road.)
+    const road = pirates?.unsafe.find(({ from, to }) => !goes.has(from) && !goes.has(to)); if (pirates?.base && goes.has(pirates.base)) return []; if (!pirates || (!pirates.base && !road)) return [];
+    const far = road && (road.to === "sun" ? road.from : road.to), armed = fleetsOf(world).some(({ ships }) => isArmed(ships)), ship = knows(world, "Cruisers", date) || armed;
+    return [{ line: road?.line || "ships", place: "", key: `pirates:${pirates.base || road.id}`, words: pirates.base ? `Pirates live at ${starSaid(pirates.base)}. One Cruiser sent there ends it.` : `Pirates are after ${road.fleet ? `the loads of ${road.fleet.name}` : `your ${goodSaid(world, road.line, date).toLowerCase()} on the way to ${starSaid(road.to)}`}. ${ship ? "" : "Find Cruisers: "}${ship ? "A" : "a"} Cruiser in port at ${starSaid(far)} keeps it safe.`, go: !ship ? { page: "research", pick: "Cruisers" } : { star: pirates.base || far, level: 2 } }];
+  },
   // Power, which each makes for itself.
   ({ world, date, homes }) => homes.filter((one) => stageOf(one.people) !== STAGES[0]).map((one) => ({ one, has: powerOf(world, one, date) })).filter(({ has }) => has < 0.9).sort((a, b) => a.has - b.has).slice(0, 1)
     .map(({ one, has }) => { const line = LINES.find((each) => each.stays); return { line: line.key, place: one.place, key: `power:${one.id}`, words: `${one.name} makes ${Math.round(has * 100)}% of the ${wordFor(line)} it needs, and grows that much slower. ${mend([one], main(line), date, `Build ${some(main(line))}.`)}`, go: { colony: one.id, pick: main(line) } }; }),
