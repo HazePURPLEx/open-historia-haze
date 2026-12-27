@@ -207,6 +207,7 @@ const NEW_UPDATES = [
         "Mina, Mali and Naomi are East or South-East Asian, Anika and Leila South Asian, Dalia and Yasmin Middle Eastern, Miriam Jewish, Elena and Camila Latina, and Imani, Nia and Estelle Black. Naomi and Estelle are about 50.",
         "All of them have a shaved head and wear every hairstyle.",
         "Mix their features: under Whose head, choose whose eyes, nose, mouth and jaw a woman's whole head gets. All her own again takes it back.",
+        "Make-up works on every whole head: the Make-up slider under Hair and skin paints lips, eyes and cheeks. It goes along when they blink and smile, and on a mixed face too.",
       ],
     }],
   },

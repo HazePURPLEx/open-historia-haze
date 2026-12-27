@@ -1,5 +1,5 @@
 import test from "node:test"; import assert from "node:assert/strict"; import fs from "node:fs"; import { fileURLToPath } from "node:url";
-import { WHOLE_HEADS } from "./heads-list.js"; import { openPack } from "./data.js"; import { PARTS, canMix, mixName, mixOf, mixPictures, mixShape } from "./mixed.js"; import { mixOn, mixesWith, onHead, setMix } from "../page/heads.js";
+import { WHOLE_HEADS } from "./heads-list.js"; import { openPack } from "./data.js"; import { PARTS, canMix, mixName, mixOf, mixPictures, mixShape } from "./mixed.js"; import { openRims } from "./heads.js"; import { mixOn, mixesWith, onHead, setMix } from "../page/heads.js";
 const at = fileURLToPath(new URL("../../../../public/scene-maker/assets/people/", import.meta.url)), mixes = WHOLE_HEADS.filter((h) => h.mixes), [a, b, c] = mixes;
 globalThis.fetch = async (u) => new Response(fs.readFileSync(at + u));
 
@@ -25,6 +25,11 @@ test("the shape: each feature is as it is on the head it comes from, nothing is 
   for (const [part, H] of [["eyes", B], ["nose", C]]) { const i = PARTS.indexOf(part); let off = 0, all = 0; for (let t = 0; t < S.I.length; t += 3) { const [u, v] = [S.place[S.I[t]], S.place[S.I[t + 1]]]; if (u === v || S.part[u * 4 + i] < .98 || S.part[v * 4 + i] < .98) continue; const d = (f) => Math.hypot(...[0, 1, 2].map((k) => f(u * 3 + k) - f(v * 3 + k))), was = d((o) => S.at[o] + H.off[o]); off += Math.abs(d((o) => P[o]) - was); all += was; } assert.ok(all > 1, part); assert.ok(off / all < .08, `${part} ${off / all}`); }
   let far = 0; for (let t = 0; t < S.I.length; t += 3) for (let k = 0; k < 3; k++) { const u = S.place[S.I[t + k]], v = S.place[S.I[t + (k + 1) % 3]], d = (f) => Math.hypot(...[0, 1, 2].map((q) => f(u * 3 + q) - f(v * 3 + q))); far = Math.max(far, d((o) => P[o]) - Math.max(...heads.map((H) => d((o) => S.at[o] + H.off[o])))); } assert.ok(far < .05, `a side longer by ${far}`);
   assert.deepEqual(got.meta.iris, B.meta.iris); for (const k of Object.keys(A.meta.at)) assert.ok(got.meta.at[k].every(Number.isFinite), k);
+});
+test("make-up on a mixed face goes round the eyes it has and on the lips it has, where they came to be", async () => {
+  const S = await openPack("shared.her.bin"), [A, B, C] = await Promise.all([a, b, c].map(async (h) => ({ ...await openPack(`${h.key}.mix.bin`), ...await openRims("", h.key) }))), eyes = 2 * 48 * 4, both = mixShape(S, A, { eyes: B, mouth: C });
+  assert.deepEqual(both.rims.subarray(0, eyes), B.rims.subarray(0, eyes)); assert.deepEqual(both.rims.subarray(eyes), C.rims.subarray(eyes)); const [wide, bent, end] = both.meta.mouth; assert.ok(Math.abs(wide - 1) < .15 && Math.abs(bent) < .1 && end === both.meta.corner[0], String(both.meta.mouth));
+  const nose = mixShape(S, A, { nose: B }); assert.deepEqual(nose.rims, A.rims); assert.ok(nose.lit.every((v, i) => Math.abs(v - A.lit[i]) < 1e-9)); assert.equal(mixShape(S, { ...A, rims: null }, { nose: B }).rims, undefined);
 });
 test("the pictures: only where the feature is, in the skin of the head it goes on, and an eyeball in its own colour", () => {
   const size = 4, dot = (v) => Uint8ClampedArray.from({ length: size * size * 4 }, (_, i) => (i % 4 === 3 ? 255 : v)), mask = new Uint8ClampedArray(size * size * 4), base = { colour: dot(200), slopes: dot(128) }, other = { part: 0, by: [.5, .5, .5], colour: dot(200), slopes: dot(90) };

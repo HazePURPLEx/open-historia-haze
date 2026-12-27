@@ -1,7 +1,7 @@
 // His own heads, made in Meshy, on our bodies (look.head). tools/scene-maker-heads/head.py makes the files.
 // The whole head is one piece: it blinks and smiles, its mouth stays shut and its eyes look ahead.
 import { ShaderChunk, BufferGeometry, BufferAttribute, DataTexture, RepeatWrapping, MeshStandardMaterial, SRGBColorSpace, Texture, Vector2, Vector3, Vector4, Color, LinearFilter, RGFormat, LinearMipmapLinearFilter } from "three";
-import { openPack } from "./data.js"; import { WHOLE_HEADS } from "./heads-list.js"; import { reshape } from "./head-shape.js"; import { EYE_COLOURS, SKINS } from "./names.js"; import { THROAT_AT, THROAT_BY } from "./materials.js";
+import { openPack } from "./data.js"; import { WHOLE_HEADS } from "./heads-list.js"; import { reshape } from "./head-shape.js"; import { EYE_COLOURS, LID_COLOURS, LIP_COLOURS, SKINS } from "./names.js"; import { THROAT_AT, THROAT_BY } from "./materials.js";
 export { WHOLE_HEADS };
 
 /** The key of a head that this body can wear, or "". */
@@ -11,10 +11,12 @@ const hold = (v) => Math.min(1, Math.max(0, v)), soft = (a, b, x) => { const k =
 // Files measure in half the distance between the eyes (u). UNIT: how much that is on somebody 168 cm tall (a woman) or 180 (a man); CHIN: how far below the neck's last joint the chin is.
 const TALL = { her: 1.68, him: 1.8 }, UNIT = { her: .02864, him: .0312 }, CHIN = .06767, OWN = .08807, CUT = .012, BAND = .040, FADE = .010, LEAD = .046, BACK = 7;   // (BACK: by how many degrees our hair sits further back on another skull, so that the forehead is as high as it should be)
 
+/** Where make-up goes on it: the edges of its eyes and lips (tools/scene-maker-heads/rims.py), and how light the lips are. Without that file it can wear none. */
+export const openRims = (at, key, onBytes) => openPack(`${at}${key}.rims.bin`, onBytes).then(({ rims, meta }) => ({ rims, lit: meta.lit }), () => ({}));
 /** The file and its two pictures. */
 export const openHead = async (at, key, onBytes) => {
   const picture = async (name, colour) => { const res = await fetch(`${at}${key}.${name}.webp`); if (!res.ok) throw new Error(`${key}.${name}: ${res.status}`); const blob = await res.blob(); onBytes?.(blob.size); return pictured(blob, colour); };
-  const [data, map, slopes] = await Promise.all([openPack(`${at}${key}.head.bin`, onBytes), picture("head-c", true), picture("head-n")]); return { data, map, slopes };
+  const [data, map, slopes, edges] = await Promise.all([openPack(`${at}${key}.head.bin`, onBytes), picture("head-c", true), picture("head-n"), openRims(at, key, onBytes)]); return { data: { ...data, ...edges }, map, slopes };
 };
 const pictured = async (from, colour) => { const t = new Texture(await createImageBitmap(from, { colorSpaceConversion: "none", premultiplyAlpha: "none" })); t.flipY = false; t.generateMipmaps = true; t.minFilter = LinearMipmapLinearFilter; t.magFilter = LinearFilter; t.anisotropy = 8; if (colour) t.colorSpace = SRGBColorSpace; t.needsUpdate = true; return t; };
 /** The same of a face put together (mixed.js). */
@@ -103,19 +105,38 @@ const neckTone = ({ r, g, b }) => {
 
 // a man's throat is a little darker than a woman's in the same skin (his body's own picture): without it a line of light lay across the neck where the two meet
 const THROAT = { him: .87 };
-/** The colours set on this head: its skin (the body's goes with it) and its eyes; missing, its own. Gives the colour of the skin. */
-export const paintHead = (material, { data: { meta } }, { skin, eyes } = {}) => {
+/** What is set on this head: the colour of its skin (the body's goes with it) and of its eyes; missing, its own; and its make-up, as our own face has it (names.js): `makeup`, one amount for all of it, or each kind apart in `paint`. Gives the colour of the skin. */
+export const paintHead = (material, { data: { meta, rims } }, { skin, eyes, makeup, paint } = {}) => {
   const u = material.userData.u, hex = (list, k) => (k?.[0] === "#" ? k : list.find((c) => c.key === k)?.hex), own = new Color(meta.skin), to = new Color(hex(SKINS, skin) ?? meta.skin), eye = meta.iris && hex(EYE_COLOURS, eyes); const now = neckTone(to), was = neckTone(own); u.skinBy.value.set(...now.map((v, i) => v / was[i])); u.neck.value.set(...now.map((v) => v * (THROAT[meta.who] ?? 1)));
-  if (eye) { const c = new Color(eye); u.irisBy.value.set(c.r, c.g, c.b, meta.iris[3]); } else u.irisBy.value.w = 0; return to;
+  if (eye) { const c = new Color(eye); u.irisBy.value.set(c.r, c.g, c.b, meta.iris[3]); } else u.irisBy.value.w = 0;
+  const much = (k) => { const v = rims ? +(paint?.[k] ?? makeup ?? 0) : 0; return Number.isFinite(v) ? hold(v) : 0; }; u.made.value.set(much("liner"), much("shadow"), much("cheeks"), much("lips")); u.madeLash.value = much("lashes"); u.lipTone.value.set(hex(LIP_COLOURS, paint?.lipColour) ?? hex(LIP_COLOURS, "rose")); u.lidTone.value.set(hex(LID_COLOURS, paint?.shadowColour) ?? hex(LID_COLOURS, "taupe")); u.madeOn.value.set(...now, was[0] * .30 + was[1] * .59 + was[2] * .11); return to;
 };
 
+/** Make-up, laid on the skin of a head: `c`, its colour there; `l`, how light it was made; `shut`, how far this eye is; `lid`, how much of the shut lid is there. All of it goes by the edges of its own eyes and lips (`rims`), in the measures of the head as it was made, so that it goes
+    along with the sliders and with a smile; and the edge of the upper lid comes down as it shuts, with the line and the shadow on it. What is dark on the skin already, lashes most, stays dark: a shadow only tints what is there. */
+const MADE = `uniform sampler2D rims;uniform vec4 made,madeOn,mouth;uniform float madeLash;uniform vec3 lipTone,lidTone;uniform vec2 lit;
+vec4 rimAt(float t,float row){return texture2D(rims,vec2((clamp(t,0.,1.)*47.+.5)/48.,(row+.5)/3.));}
+vec3 madeUp(vec3 c,float l,float shut,float lid,out float gloss){
+float x=abs(vHead.x),y=vHead.y,front=smoothstep(1.6,2.4,vHead.z),deep=smoothstep(.50,.05,dot(madeOn.rgb,vec3(.33)));
+{vec2 q=vec2(x-1.66,y+.98-.42*(x-1.66))/vec2(.62,.34);c=mix(c,mix(c*vec3(1.03,.60,.62),vec3(.62,.17,.15),.16+.10*deep),exp(-dot(q,q))*front*made.z*.32);}
+if(x>.3&&x<1.9&&y>-.45&&y<.7){vec4 t=rimAt((x-.36)/1.32,vHead.x>0.?0.:1.);float up=t.x*.8-.35,low=t.y*.8-.35,a=.36+1.32*t.z,s=(x-a)/(1.32*(t.w-t.z)),e=(x-1.)/.526,r=max(0.,1.-e*e),mid=.0195*e;
+float edge=mix(up,mix(mid+.208*pow(r,.75),mid-.172*pow(r,.7),shut),smoothstep(0.,.25,shut)),h=y-up,o=y-edge,over=smoothstep(-.014,.004,o),below=y-mix(low,min(low,edge),shut),under=smoothstep(.004,-.012,below);
+vec3 to=clamp(mix(lidTone,madeOn.rgb*lidTone*1.7,.45)/madeOn.rgb,0.,1.7);
+c*=mix(vec3(1.),to,made.y*.80*smoothstep(-.14,.12,s)*max(over*smoothstep(.31+.09*s,.08,h)*smoothstep(1.55,1.02,s-.5*max(0.,h)),.45*under*smoothstep(-.10,-.02,below)*smoothstep(.3,.8,s)*smoothstep(1.35,1.0,s)));
+float hairy=1.-smoothstep(.22,.72,mix(l/madeOn.w,1.,lid));c*=1.-.55*madeLash*hairy*smoothstep(-.15,0.,s)*smoothstep(1.55,1.25,s)*max(over*smoothstep(.30,.14,h),under*smoothstep(-.19,-.12,below));
+float wide=mix(.014,.052,smoothstep(.0,.95,s))*smoothstep(1.22,1.,s);c=mix(c,vec3(.010,.007,.007),made.x*.94*mix(.12,1.,smoothstep(.0,.35,s))*smoothstep(-.06,.04,s)*max(over*smoothstep(wide+.014,wide-.006,o)*smoothstep(1.2,1.04,s),.38*under*smoothstep(-.032,-.014,below)*smoothstep(.25,.75,s)*smoothstep(1.06,.98,s)));}
+{vec2 q=vec2(vHead.x*mouth.y,y-mouth.x-mouth.z*(vHead.x*vHead.x)/(mouth.w*mouth.w));if(abs(q.x)<1.2&&abs(q.y)<.68){vec4 t=rimAt(q.x/2.5+.5,2.);vec3 at=t.xyz*1.4-.7;float on=smoothstep(.014,-.016,q.y-at.x)*smoothstep(-.014,.016,q.y-at.y)*smoothstep(.2,.8,t.w)*front,fold=pow(clamp(l/mix(lit.y,lit.x,smoothstep(-.03,.03,q.y-at.z)),0.,2.4),.72);
+gloss=on*made.w;c=mix(c,mix(lipTone,lipTone*vec3(.42,.34,.36)+c*.25,deep)*fold,gloss*.80);}}
+return c;}`;
+
 /** Its skin and hair. The lids are painted over the open eyes as they shut (`blink`, his left and right); a smile lifts the corners of the mouth and the cheeks. The edge at the neck fades into the skin of the body. */
-export const headMaterial = ({ data: { meta, dark, shut, lie, ring }, map, slopes }, like = null) => {
+export const headMaterial = ({ data: { meta, dark, shut, lie, ring, rims, lit }, map, slopes }, like = null) => {
   const lids = new DataTexture(shut, 64, 88); lids.colorSpace = SRGBColorSpace; lids.minFilter = lids.magFilter = LinearFilter; lids.needsUpdate = true;   // (the skin over each eye when it is shut: tools/scene-maker-heads/lids.py)
   const lay = new DataTexture(lie ?? new Uint8Array([128, 128]), lie ? 64 : 1, lie ? 88 : 1, RGFormat); lay.minFilter = lay.magFilter = LinearFilter; lay.needsUpdate = true;   // (and how that skin is turned)
   const m = new MeshStandardMaterial({ map, normalMap: slopes, roughnessMap: slopes, metalness: 0, roughness: 1, transparent: true }); m.normalScale.set(1, -1).multiplyScalar(meta.slopes ?? 1);   // (Meshy's pictures lie the other way up from three's, flipY: read as they are, up and down change places, and a line shows wherever two pieces of the picture meet)
   const round = new DataTexture(ring, 24, 1); round.colorSpace = SRGBColorSpace; round.minFilter = round.magFilter = LinearFilter; round.wrapS = RepeatWrapping; round.needsUpdate = true;
-  const u = m.userData.u = { ring: { value: round }, neck: { value: new Vector3() }, cut: { value: new Vector2(-9, .01) }, throat: { value: new Vector2(9, 9) }, blink: { value: new Vector2() }, smile: { value: 0 }, unit: { value: .0286 }, lids: { value: lids }, corner: { value: new Vector2(...meta.corner) }, hairTone: { value: new Vector3() }, nose: { value: dark ? meta.sides ?? 1 : 0 }, lashes: { value: meta.lashes ? 1 : 0 }, lay: { value: lay }, laid: { value: lie ? 1 : 0 }, skinBy: { value: new Vector3(1, 1, 1) }, skinOf: { value: new Color(meta.skin) }, iris: { value: new Vector3(...(meta.iris ?? [1, 0, 0])) }, irisBy: { value: new Vector4() }, ...like };
+  const edges = new DataTexture(rims ?? new Uint8Array(4), rims ? 48 : 1, rims ? 3 : 1); edges.minFilter = edges.magFilter = LinearFilter; edges.needsUpdate = true;
+  const u = m.userData.u = { ring: { value: round }, neck: { value: new Vector3() }, cut: { value: new Vector2(-9, .01) }, throat: { value: new Vector2(9, 9) }, blink: { value: new Vector2() }, smile: { value: 0 }, unit: { value: .0286 }, lids: { value: lids }, corner: { value: new Vector2(...meta.corner) }, hairTone: { value: new Vector3() }, nose: { value: dark ? meta.sides ?? 1 : 0 }, lashes: { value: meta.lashes ? 1 : 0 }, lay: { value: lay }, laid: { value: lie ? 1 : 0 }, skinBy: { value: new Vector3(1, 1, 1) }, skinOf: { value: new Color(meta.skin) }, iris: { value: new Vector3(...(meta.iris ?? [1, 0, 0])) }, irisBy: { value: new Vector4() }, rims: { value: edges }, made: { value: new Vector4() }, madeLash: { value: 0 }, madeOn: { value: new Vector4(1, 1, 1, 1) }, lipTone: { value: new Color() }, lidTone: { value: new Color() }, lit: { value: new Vector2(...(lit ?? [1, 1])) }, mouth: { value: new Vector4(meta.at.lips[1], ...(meta.mouth ?? [1, 0, 1])) }, ...like };
   m.onBeforeCompile = (s) => {
     Object.assign(s.uniforms, u);
     s.vertexShader = s.vertexShader.replace("#include <common>", "#include <common>\n" + THROAT_AT + "varying vec3 vHead;varying float vUp;attribute vec3 hp;varying vec3 vLid;attribute float under,dark,low;uniform vec2 throat;varying float vUnder,vDark,vSide,vLow;uniform float smile,unit,nose,laid;uniform sampler2D lay;uniform vec2 corner;")
@@ -125,21 +146,22 @@ vHead=hp;vLow=low;vThroat=low*atThroat(vec3(position.x,position.yz-throat));vUnd
     s.vertexShader = s.vertexShader.replace("#include <skinnormal_vertex>", "#include <skinnormal_vertex>\nvAhead=vec3(0.,0.,1.);\n#ifdef USE_SKINNING\nvAhead=(skinMatrix*vec4(vAhead,0.)).xyz;\n#endif\nvAhead=normalMatrix*vAhead;\n{vec3 l=normalize(vec3(sign(hp.x)*(.16+(abs(hp.x)-1.)*.62),(hp.y-.02)*.75+.04,1.));\nif(laid>.5&&hp.z>2.){vec2 at=(vec2(abs(hp.x),hp.y)-vec2(.30,-.52))/vec2(1.56,1.08);if(at==clamp(at,0.,1.)){vec2 q=(texture2D(lay,vec2(at.x,(clamp(at.y*44.,.5,43.5)+(hp.x>0.?0.:44.))/88.)).rg*255.-128.)/80.;l=normalize(vec3(sign(hp.x)*q.x,q.y,1.));}}\n#ifdef USE_SKINNING\nl=(skinMatrix*vec4(l,0.)).xyz;\n#endif\nvLid=normalMatrix*l;}");
     // the neck is drawn as if it stood 4 mm nearer, so that ours below it never comes through where the two are laid on each other
     s.vertexShader = s.vertexShader.replace("#include <project_vertex>", "#include <project_vertex>\n{float k=min(1.,low*2.);vec4 q=projectionMatrix*vec4(mvPosition.xyz*(1.-.004*k/length(mvPosition.xyz)),1.);gl_Position.z=q.z/q.w*gl_Position.w;}");
-    s.fragmentShader = s.fragmentShader.replace("#include <common>", "#include <common>\n" + THROAT_BY + "varying vec3 vHead,vLid;varying float vUp;varying float vUnder,vDark,vSide,vLow;uniform vec2 cut,blink;uniform sampler2D lids,ring;uniform vec3 neck,hairTone,skinBy,skinOf,iris;uniform vec4 irisBy;uniform float lashes;\nvec3 dyed(vec3 c){if(skinBy==vec3(1.))return c;vec3 w=vec3(.30,.59,.11);return mix(c,skinOf*dot(c,w)/dot(skinOf,w),.68*(1.-min(1.,dot(skinBy,w))))*skinBy;}")
+    s.fragmentShader = s.fragmentShader.replace("#include <common>", "#include <common>\n" + THROAT_BY + "varying vec3 vHead,vLid;varying float vUp;varying float vUnder,vDark,vSide,vLow;uniform vec2 cut,blink;uniform sampler2D lids,ring;uniform vec3 neck,hairTone,skinBy,skinOf,iris;uniform vec4 irisBy;uniform float lashes;" + MADE + "\nvec3 dyed(vec3 c){if(skinBy==vec3(1.))return c;vec3 w=vec3(.30,.59,.11);return mix(c,skinOf*dot(c,w)/dot(skinOf,w),.68*(1.-min(1.,dot(skinBy,w))))*skinBy;}")
       .replace("#include <map_fragment>", `#include <map_fragment>
-float lidOn=0.,lash=0.,rim=0.,even=0.;{float e=(abs(vHead.x)-1.)/.526,r=max(0.,1.-e*e),mid=.0195*e,shut=vHead.x>0.?blink.x:blink.y;vec2 at=(vec2(abs(vHead.x),vHead.y)-vec2(.30,-.52))/vec2(1.56,1.08);
+float lidOn=0.,lash=0.,rim=0.,even=0.,gloss=0.;{float e=(abs(vHead.x)-1.)/.526,r=max(0.,1.-e*e),mid=.0195*e,shut=vHead.x>0.?blink.x:blink.y;vec2 at=(vec2(abs(vHead.x),vHead.y)-vec2(.30,-.52))/vec2(1.56,1.08);
 float open=vHead.z>2.1&&abs(e)<1.?smoothstep(-.012,.012,mid+.182*pow(r,.75)-vHead.y)*smoothstep(-.012,.012,vHead.y-mid+.149*pow(r,.7)):0.,l=dot(diffuseColor.rgb,vec3(.30,.59,.11));
 if(irisBy.w>0.){float d=distance(vec2(abs(vHead.x),vHead.y),iris.xy)/iris.z,on=open*smoothstep(1.10,.94,d)*(1.-smoothstep(3.2,5.,l/irisBy.w));diffuseColor.rgb=mix(diffuseColor.rgb,irisBy.rgb*.58*min(2.4,pow(l/irisBy.w,1.25)),on*.94);}
 if(shut>.01&&vHead.z>2.1&&at.x>0.&&at.x<1.&&at.y>0.&&at.y<1.){vec4 skin=texture2D(lids,vec2(at.x,(clamp(at.y*44.,.5,43.5)+(vHead.x>0.?0.:44.))/88.));float low=mid-.172*pow(r,.7),edge=mix(mid+.208*pow(r,.75),low,shut),y=vHead.y-edge,crease=mid+.05+.215*pow(r,.6);
 lidOn=skin.a*smoothstep(-.0097,.0097,y)*smoothstep(0.,.25,shut);even=lashes*lidOn*smoothstep(0.,.30,1.-e*e*.62-pow((vHead.y-mid)/.47,2.));skin.rgb*=(1.+.10*r*smoothstep(low,mid+.05,vHead.y)*smoothstep(crease,mid+.05,vHead.y))*(1.-.22*smoothstep(.05,0.,abs(vHead.y-crease))*smoothstep(0.,.35,r));skin.rgb*=mix(vec3(1.),mix(vec3(.86,.83,.82),vec3(.92,.90,.89),smoothstep(.02,.30,r)*smoothstep(low+.32,low+.10,vHead.y)),lashes);diffuseColor.rgb=mix(diffuseColor.rgb,skin.rgb,lidOn);
-lash=smoothstep(.034,.008,abs(y+.006))*smoothstep(1.04,.80,abs(e))*.92*smoothstep(.05,.3,shut);rim=smoothstep(.075,.03,abs(y+.01))*smoothstep(1.12,.95,abs(e))*smoothstep(.6,1.,shut);}
+lash=smoothstep(.034+.016*madeLash,.008,abs(y+.006))*smoothstep(1.04,.80,abs(e))*.92*smoothstep(.05,.3,shut);rim=smoothstep(.075,.03,abs(y+.01))*smoothstep(1.12,.95,abs(e))*smoothstep(.6,1.,shut);}
 diffuseColor.rgb=mix(dyed(diffuseColor.rgb),diffuseColor.rgb,open*(1.-lidOn));
+if(vHead.z>1.6&&(madeLash>0.||made!=vec4(0.)))diffuseColor.rgb=madeUp(diffuseColor.rgb,l,shut,lidOn,gloss);
 if(vLow>0.){vec3 was=dyed(texture2D(ring,vec2(atan(vHead.x,vHead.z)/6.28319+.5,.5)).rgb);diffuseColor.rgb*=mix(vec3(1.),clamp(neck/was,.5,2.),vLow);}
 diffuseColor.rgb=mix(diffuseColor.rgb,vec3(.022,.014,.011),lash);
 diffuseColor.rgb=mix(diffuseColor.rgb,hairTone*.45,vUnder*.72);diffuseColor.rgb=mix(diffuseColor.rgb,vec3(.018,.006,.004),smoothstep(.40,.68,vDark)*.97);diffuseColor.a*=smoothstep(cut.x,cut.x+cut.y,vUp);if(diffuseColor.a<.004)discard;}`)
       .replace("#include <lights_fragment_begin>", ShaderChunk.lights_fragment_begin.replace(/RE_Direct\( directLight/g, "directLight.color*=pastNeck(directLight.direction);RE_Direct( directLight"))
       .replace("#include <lights_fragment_end>", "#include <lights_fragment_end>\n{float k=(1.-.92*smoothstep(.10,.42,vDark))*(1.-.85*vSide);reflectedLight.directDiffuse*=k;reflectedLight.directSpecular*=k*(1.-rim);reflectedLight.indirectSpecular*=1.-rim;}")   // (in the nostrils and behind the sides of the nose, where no shadow is fine enough)
-      .replace("#include <roughnessmap_fragment>", "float roughnessFactor=mix(roughness*texture2D(roughnessMap,vRoughnessMapUv).b,.66,max(lidOn,lash));roughnessFactor=mix(roughnessFactor,.72,vLow*.85);")
+      .replace("#include <roughnessmap_fragment>", "float roughnessFactor=mix(roughness*texture2D(roughnessMap,vRoughnessMapUv).b,.66,max(lidOn,lash));roughnessFactor=mix(roughnessFactor,.72,vLow*.85);roughnessFactor*=1.-.18*gloss;")
       .replace("#include <normal_fragment_maps>", "{vec2 q=(texture2D(normalMap,vNormalMapUv).xy*2.-1.)*(1.-lidOn);normal=normalize(tbn*vec3(q*normalScale,sqrt(max(.04,1.-dot(q,q)))));normal=normalize(mix(normal,normalize(vLid),even));}");
   }; m.customProgramCacheKey = () => "whole-head"; return m;
 };
