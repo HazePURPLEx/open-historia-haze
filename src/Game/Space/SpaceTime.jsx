@@ -11,6 +11,7 @@ import { openSpace } from "./openSpace.js";
 import { Reports } from "./Reports.jsx";
 import { pressSpaceTime } from "./spaceTimePress.js";
 import { daySaid } from "./spaceView.js";
+import { YearsGoing } from "./YearsGoing.jsx";
 
 const lengthSaid = ({ years, months }) => (years === 1 ? "A year in space" : years ? `${years} years in space` : months === 1 ? "A month in space" : `${months} months in space`);
 // What he can press today: { since, skips, home: { due, problem } | null, asks }, or null where the Earth goes round.
@@ -37,6 +38,7 @@ export default function SpaceTime({ world, date, left = "", busy = false, press 
     {back && <><Line />{back}</>}
   </>;
   return <>
+    <YearsGoing small />
     <Line />
     <div role="status" style={{ color: "#e4e4e7", fontSize: "0.78rem", lineHeight: 1.45, maxWidth: "15rem", textAlign: "center" }}><b>The Earth is stopped</b> since {daySaid(now.since)}. Only space moves on.</div>
     {now.asks && <><Line /><Node warm name="Something up there needs you" under="Open Space to answer it." disabled={busy} onClick={() => openSpace()} /></>}

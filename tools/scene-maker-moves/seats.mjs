@@ -1,0 +1,5 @@
+// Whether a shin goes down through the sofa: node seats.mjs [couple]. Every ready pose, him and her, pressed while the two sit on it; those more than 4 cm in. LAB_DIR: another copy of the game.
+const { moverFor } = await import("./lab.mjs"); const pair = process.argv[2] || "usual"; const { READY_DO } = await import("../../src/SceneMaker/js/move/ready.js");
+const m = await moverFor(pair, "living"); m.places_ = () => m.room.places; const P = m.pair, G = m.room.ground; let seat; for (const p of m.places_()) for (const s of p.spots) if (s.id === "sofa-middle") seat = s; const bad = [];
+for (const key of Object.keys(READY_DO)) for (const who of ["him", "her"]) { m.pose(null); m.place("both", seat); m.together({ gap: .84 }); m.ready("sit", "him"); m.ready("sit", "her"); m.ready(key, who); m.pose(m.current()); const B = P.b[who === "him" ? 0 : 1]; for (const k of [0,1]) { let d = 0; for (let u = 0; u <= 1.001; u += .05) { const p = B.knee[k].map((x, i) => x + (B.ankle[k][i] - x) * u); d = Math.max(d, G(p[0], p[2]) - p[1]); } if (d > .04) bad.push(`${key} ${who}${k} ${(d*100).toFixed(0)}cm`); } }
+console.log(pair, bad.join("; ") || "none"); process.exit(0)

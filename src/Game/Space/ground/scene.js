@@ -266,6 +266,12 @@ export const createGround = async (canvas, { place = "mars", seed = 0, near = ""
     resize(w, h) { W = Math.round(w); H = Math.round(h); fit(); if (!first) render(); }, look, get view() { return { ...view }; },
     /** Turned by his hand, by so many points of the window: it goes with the hand, not after it. */
     turn(dx, dy) { aim.yaw -= dx * 0.22; aim.tilt += dy * 0.16; within(); view.yaw = aim.yaw; view.tilt = aim.tilt; }, home: () => look({ ...START }),
+    /** What a window there looks out on: a picture `w` by `h`, `wide` degrees across, from `high` over the ground at `x`, `z`, turned `yaw` and `tilt` degrees down. Gives the canvas it is on, whole till the next picture. */
+    through({ w, h, wide = 110, x = 0, z = 0, high = 0.5, yaw = 0, tilt = 0 }) {
+      this.snap(); renderer.setPixelRatio(1); renderer.setSize(w, h, false); stars.material.uniforms.dpr.value = 1; u.shift.value = 0;
+      const own_ = new PerspectiveCamera((2 * Math.atan((Math.tan((wide * Math.PI) / 360) * h) / w) * 180) / Math.PI, w / h, 0.03, 160), a = (yaw * Math.PI) / 180, down_ = (tilt * Math.PI) / 180;
+      own_.position.set(x, Math.max(PAD, heightOn(net, x, z)) + high, z); own_.lookAt(x + Math.sin(a), own_.position.y - Math.tan(down_), z - Math.cos(a)); own_.updateMatrixWorld(); stars.position.copy(own_.position); renderer.render(scene, own_); return canvas;
+    },
     /** Nobody sees it (`on`): once there is a picture of it no more are drawn, until it is wanted again. */
     rest(on) { if (on === resting) return; resting = on; if (on) return; changed = true; last = 0; if (!raf && !first) raf = requestAnimationFrame(tick); },
     // For a test and for a picture: one frame, as it stands.

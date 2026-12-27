@@ -32,7 +32,7 @@ const stableWorkflow = read(".github/workflows/android-apk.yml");
 const router = read("src/runtime/web/router.js");
 
 const STABLE_ID = JSON.parse(read("mobile/capacitor.config.json")).appId;
-const REPO = "https://github.com/Open-Historia/open-historia";
+const REPO = "https://github.com/HazePURPLEx/open-historia-haze";
 
 // `gh release <verb> <tag>` lines in a workflow, as [verb, tag].
 const releaseCommands = (workflow) => [...workflow.matchAll(/gh release (create|edit|upload) ([\w.-]+)/g)].map((m) => [m[1], m[2]]);

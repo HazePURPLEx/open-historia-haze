@@ -38,7 +38,7 @@ const bornOpen = (born, date) => Boolean(normalizeBorn(born)) && !bySaid(born, d
 const ageOpen = (value) => !NO_AGE.has(fold(value).replace(/\.$/, "")) && !byAge(value);
 // THE ONE ANSWER TO WHAT SOMEBODY IS, for how they look and for every scene alike: "child", "adult", "ageless" (and an adult), or "" where nothing settles
 // it, and he is asked. In this order:
-//   child     any record that says under 18, a child of his, a card marked so, or one that has no age and says in its own words that they are under 18. Nothing below is even looked at then, whatever else is said of them.
+//   child     any record that says under 18, a child of his, a card marked so, or one that says in its own words that they are under 18, whatever birth date or age stands beside them. Nothing below is even looked at then, whatever else is said of them.
 //   adult     an age of 18 or over on a record; or, where no record has an age, a card marked so (ages.js `grown`).
 //   ageless   an adult by the line above whose card says they are no human being and don't age. Those two facts alone are "", and he is asked.
 export const markOf = (world, name, { date = "", household = normalizeHousehold(world?.household) } = {}) => {
@@ -46,7 +46,7 @@ export const markOf = (world, name, { date = "", household = normalizeHousehold(
   const same = (record) => fold(record?.name) === fold(known) || fold(record?.name) === fold(name);
   const ages = [...household.brides, ...household.girlfriends, ...household.profiles, ...household.lovers, ...household.contacts].filter(same).map((record) => record.age);
   const said = [bySaid(card?.born, date), ...ages.map(byAge)];
-  if (said.includes("under") || card?.grown === "child" || (childByCard(card) && !said.includes("adult")) || !adultByRecords(household, known)) return "child";
+  if (said.includes("under") || childByCard(card) || !adultByRecords(household, known)) return "child";
   const adult = said.includes("adult") || (card?.grown === "adult" && !bornOpen(card.born, date) && !ages.some(ageOpen));
   return !adult ? "" : isAgeless(card) ? "ageless" : "adult";
 };
@@ -99,7 +99,8 @@ export const sceneGate = (world, names, { date = "", ageOnly = false, family = !
     const age = ageSaid(world, name, { date, household });
     if (family && household.children.some((child) => isChild(child, [known, name], normalizeBorn(card?.born)))) return no(`${known} is your child.`);
     if (family && isFamily(household, card, name, same)) return no(`${known} is family.`);
-    if (age === "under") return no(`${known} is under 18.`);
+    // (Said of its words where nothing else says it, as he may know them to be of somebody else.)
+    if (age === "under") return no(card && card.grown !== "child" && childByCard(card) && bySaid(card.born, date) === "adult" ? `What is written on ${known}'s card says they are under 18.` : `${known} is under 18.`);
     if (!age) needsAge.push(known);
   }
   return { ok: !needsAge.length, problem: needsAge.length ? `How old ${needsAge.length > 1 ? "are" : "is"} ${needsAge.join(" and ")}?` : "", needsAge };

@@ -172,7 +172,7 @@ vec3 ht=hairTone*mix(vec3(1.),vec3(.62,.55,.48),fair),c=diffuseColor.rgb;c=mix(c
 `;
 /** The brows (look.heads[key].brows, 0 as they were made to 1): as far as they are darker than the skin they take the colour of the hair, and get finer. */
 const BROWS = `if(brows>0.&&vHead.z>1.6){float x=abs(vHead.x),own=max(.01,dot(skinOf*skinBy,vec3(.30,.59,.11))),k=dot(diffuseColor.rgb,vec3(.30,.59,.11))/own,on=smoothstep(.34,.44,vHead.y)*smoothstep(1.04,.88,vHead.y)*smoothstep(.12,.30,x)*smoothstep(2.05,1.8,x)*(1.-lidOn)*smoothstep(.82,.45,k)*brows;
-vec3 to=mix(hairTone*(.50+.75*k),skinOf*skinBy*.82,.30*smoothstep(.25,.6,k)+.12);diffuseColor.rgb=mix(diffuseColor.rgb,to,on*.92);}
+vec3 w=vec3(.30,.59,.11),skin=skinOf*skinBy;float much=max(.004,dot(hairTone,w)),fair=smoothstep(.10,.32,much);vec3 tone=mix(hairTone,skin*much/own,.55*fair);tone*=mix(1.,min(1.,own*.62/much),fair);vec3 to=mix(tone*(.50+.75*k),skin*.82,.30*smoothstep(.25,.6,k)+.12);diffuseColor.rgb=mix(diffuseColor.rgb,to,on*.92);}
 `;
 const LINED = `if(vKind<.5&&jaw.x>0.&&abs(vHead.x*mouth.y)<1.2&&vHead.z>1.6){float x=vHead.x*mouth.y,o=vHead.y-mouth.x-mouth.z*(vHead.x*vHead.x)/(mouth.w*mouth.w);vec4 t=texture2D(rims,vec2((clamp(x/2.5+.5,0.,1.)*47.+.5)/48.,2.5/3.))*1.4-.7;float was=dot(diffuseColor.rgb,vec3(.30,.59,.11)),to=mix(lit.y,lit.x,step(t.z,o))*.8;diffuseColor.rgb*=mix(1.,clamp(to/max(was,.004),1.,2.6),smoothstep(1.,.65,abs(x))*smoothstep(.09,.03,abs(o-t.z))*smoothstep(.01,.08,jaw.x));}`;
 /** The eyes in a laugh: the lower lids come up, and the upper ones down a little. */

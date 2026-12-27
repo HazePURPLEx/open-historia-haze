@@ -4,6 +4,7 @@
 // it waits, so it is only done for somebody who uses the maker, on a machine that can spare it, and it is given back when he leaves his game.
 import { isConstrainedDevice } from "../../runtime/deviceProfile.js";
 import { madeLists } from "../../runtime/makerKeep.js";
+import { roomsReady } from "./sceneRooms.js";
 
 export const MAKER_BASE = "/scene-maker/assets/";
 const USED = "oh_maker_used", FIRST = 20_000, AGAIN = 15_000, STILL = 3_000;
@@ -30,7 +31,7 @@ export const sceneOpened = () => { rooms += 1; return () => { rooms -= 1; if (!r
 export const makerOpened = () => { open += 1; try { globalThis.localStorage?.setItem(USED, "1"); } catch { /* storage blocked */ } return () => { open -= 1; soon?.(AGAIN); }; };
 
 /** While a game is on the screen. Gives what stops it and gives the memory back. */
-export const keepMakerReady = ({ bring = () => import("../../SceneMaker/js/main.js"), uses = usesMaker, poor = isConstrainedDevice, first = FIRST, wait = 1000, watch = createQuiet } = {}) => {
+export const keepMakerReady = ({ bring = async () => { await roomsReady(); return import("../../SceneMaker/js/main.js"); }, uses = usesMaker, poor = isConstrainedDevice, first = FIRST, wait = 1000, watch = createQuiet } = {}) => {
   if (poor()) return () => {};
   let gone = false, timer = 0, maker = null; const { quiet, stop } = watch(), breathe = async () => { do { if (rooms) await new Promise((done) => setTimeout(done, wait)); else await quiet(); } while (rooms && !gone); };
   const go = async () => { try { if (!await uses()) return; await quiet(); if (gone || open || rooms) return; maker = await bring(); await quiet(); if (gone || open || rooms) return; await maker.getReady({ base: MAKER_BASE, breathe }); } catch (error) { console.warn("The scene maker couldn't be got ready beforehand.", error); } };

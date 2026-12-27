@@ -71,7 +71,7 @@ export const showDemoNotice = () => {
       el("p", { className: "oh-demo-p", textContent: bootText("demoLag") }),
       el("p", { className: "oh-demo-p", textContent: bootText("demoSaved") }),
       el("div", { className: "oh-demo-acts" },
-        el("a", { className: "oh-demo-btn ghost", href: "https://github.com/Open-Historia/open-historia/releases/tag/desktop-stable", target: "_blank", rel: "noopener", textContent: bootText("demoGetApp") }),
+        el("a", { className: "oh-demo-btn ghost", href: "https://github.com/HazePURPLEx/open-historia-haze/releases/tag/desktop-stable", target: "_blank", rel: "noopener", textContent: bootText("demoGetApp") }),
         go,
       ),
     ),

@@ -13,6 +13,12 @@
 //     ("Fate's automatic update can overwrite your own edits", review, HazePURPLEx, 2026-12-13);
 //   - one the player had brought in himself that is this very version is left alone, and no second one comes in;
 //   - one the player deleted after it was seeded stays deleted, the latest-version copy too.
+// One that is on our Community page too says so in a community.json beside its scenario.json, which
+// scripts/community/build-index.mjs writes: the link a copy imported from that page would carry (hubProvenance.js
+// hubOrigin). The library's copy is given it, so the page knows the player has the scenario and offers to play it, and
+// an Update from there replaces this copy instead of adding a second. Such a copy, unedited, is still the game's to
+// update, and is left alone while it is the newer of the two.
+//
 // Which revision of each was last brought in is kept in the data directory, in bundled-scenarios.json.
 //
 // Never throws: a scenario that cannot be read or imported is logged and skipped, and the game starts without it.
@@ -99,9 +105,11 @@ const alreadyHas = (store, id, bundle) => {
 // What was recorded for a scenario: { revision, stamp }; a record from before stamps were kept is its revision alone.
 const recordOf = (value) => (typeof value === "string" ? { revision: value, stamp: "" } : value && typeof value === "object" ? { revision: String(value.revision || ""), stamp: String(value.stamp || "") } : null);
 export const LATEST_SUFFIX = "-latest";
+const COMMUNITY_POST = "community.json";
 
 // Brings every bundled scenario into the library as described above. `store`: the library's importScenarioBundle,
-// updateScenarioFromBundle, exportScenarioBundle and a scenarioExists(id). Returns what it did, one line each.
+// updateScenarioFromBundle, exportScenarioBundle, a scenarioExists(id), and scenarioHubOrigin and linkScenarioToPost for
+// a scenario with a community.json. Returns what it did, one line each.
 export const seedBundledScenarios = async ({ store, dataDir, seedRoot = BUNDLED_SEED_ROOT, log = console } = {}) => {
   const done = [];
   if (!store || !dataDir || !fs.existsSync(seedRoot)) return done;
@@ -117,39 +125,64 @@ export const seedBundledScenarios = async ({ store, dataDir, seedRoot = BUNDLED_
       if (!id) continue;
       const revision = revisionOf(dir, raw);
       const record = recordOf(marker[id]);
-      if (record?.revision === revision) continue;
+      const latestId = `${id}${LATEST_SUFFIX}`;
+      const post = readJson(path.join(dir, COMMUNITY_POST), null);
+      // What is recorded of a copy, with the post's file it was linked to.
+      const mark = (copyId, stamp) => { marker[copyId] = { revision, stamp, ...(post ? { post: post.bundleUrl } : {}) }; };
+      const link = (copyId) => { if (post) store.linkScenarioToPost(copyId, post); };
+      if (record?.revision === revision) {
+        // Brought in before it was on the Community page: linked now, while it is as it was brought in.
+        for (const copyId of post ? [id, latestId] : []) {
+          const copy = recordOf(marker[copyId]);
+          if (copy?.revision !== revision || !copy.stamp || marker[copyId].post === post.bundleUrl || !store.scenarioExists(copyId)) continue;
+          if (libraryStampOf(store, copyId) === copy.stamp) link(copyId);
+          mark(copyId, copy.stamp);
+          changed = true;
+        }
+        continue;
+      }
       const exists = store.scenarioExists(id);
       // Seeded before and deleted by the player since: it stays deleted.
       if (!exists && record) continue;
       const bundle = restoreFromFolder(raw, dir);
       if (!exists) {
         store.importScenarioBundle(bundle, { setSelected: true });
-        marker[id] = { revision, stamp: libraryStampOf(store, id) };
+        link(id);
+        mark(id, libraryStampOf(store, id));
         done.push(`added ${id}`);
+        changed = true;
+        continue;
+      }
+      // Brought in here, and since then updated from the Community page: that file, unless this one is newer.
+      const origin = post && record?.stamp ? store.scenarioHubOrigin(id) : null;
+      const fromPage = Boolean(origin) && origin.postId === post.postId && !origin.editedAt;
+      if (fromPage && (origin.bundleUrl === post.bundleUrl || Date.parse(origin.fileAt) > Date.parse(post.fileAt))) {
+        mark(id, record.stamp);
         changed = true;
         continue;
       }
       // Still exactly as it was brought in: updated in place.
       const stamp = libraryStampOf(store, id);
-      if (record?.stamp && stamp && record.stamp === stamp) {
+      if (fromPage || (record?.stamp && stamp && record.stamp === stamp)) {
         store.updateScenarioFromBundle(id, bundle);
-        marker[id] = { revision, stamp: libraryStampOf(store, id) };
+        link(id);
+        mark(id, libraryStampOf(store, id));
         done.push(`updated ${id}`);
         changed = true;
         continue;
       }
       // The player's, and this very version: nothing to bring in. (It stays the player's: no stamp.)
       if (!record && alreadyHas(store, id, bundle)) {
-        marker[id] = { revision, stamp: "" };
+        if (post && !store.scenarioHubOrigin(id)) link(id);
+        mark(id, "");
         changed = true;
         continue;
       }
       // The player's: left as it is, and the new version brought in beside it.
-      const latestId = `${id}${LATEST_SUFFIX}`;
       const latestRecord = recordOf(marker[latestId]);
       const latestExists = store.scenarioExists(latestId);
       const latestBundle = { ...bundle, scenario: { ...bundle.scenario, id: latestId, name: `${bundle.scenario?.name || id} (latest version)` } };
-      marker[id] = { revision, stamp: record?.stamp || "" };
+      mark(id, record?.stamp || "");
       changed = true;
       if (!latestExists && latestRecord) {
         done.push(`kept your ${id}; its latest version was deleted, so it is not brought back`);
@@ -157,14 +190,16 @@ export const seedBundledScenarios = async ({ store, dataDir, seedRoot = BUNDLED_
       }
       if (!latestExists) {
         store.importScenarioBundle(latestBundle, { setSelected: false });
-        marker[latestId] = { revision, stamp: libraryStampOf(store, latestId) };
+        link(latestId);
+        mark(latestId, libraryStampOf(store, latestId));
         done.push(`kept your ${id}; added ${latestId}`);
         continue;
       }
       const latestStamp = libraryStampOf(store, latestId);
       if (latestRecord?.stamp && latestStamp && latestRecord.stamp === latestStamp) {
         store.updateScenarioFromBundle(latestId, latestBundle);
-        marker[latestId] = { revision, stamp: libraryStampOf(store, latestId) };
+        link(latestId);
+        mark(latestId, libraryStampOf(store, latestId));
         done.push(`kept your ${id}; updated ${latestId}`);
       } else {
         done.push(`kept your ${id} and your edited ${latestId}; the new version was not brought in`);
