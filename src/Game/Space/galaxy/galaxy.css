@@ -72,3 +72,9 @@
 .oh-galaxy .oh-galaxy-link { background: none; border: 0; border-radius: 4px; color: #f0cd8b; font: inherit; font-weight: 600; min-height: 0; padding: 0; text-align: left; text-decoration: underline; text-underline-offset: 3px; }
 .oh-flat-card nav { display: flex; flex-wrap: wrap; gap: 4px 14px; margin-top: 16px; }
 .oh-flat-card nav small { color: var(--soft); flex-basis: 100%; font-size: 14px; }
+/* The galaxy's cards beside the one map of space. (All else about them is space.css's.) */
+.oh-space .oh-galaxy-share { background: rgba(244, 241, 234, .12); border-radius: 5px; height: 10px; margin: .7rem 0 .3rem; overflow: hidden; }
+.oh-space .oh-galaxy-share i { background: var(--gold); display: block; height: 100%; }
+.oh-space aside .oh-galaxy-prize { background: rgba(214, 165, 75, .12); border-radius: 10px; color: var(--ink); margin: .6rem 0 .2rem; padding: .55rem .8rem; }
+.oh-space .oh-galaxy-prize b { color: #f0cd8b; }
+.oh-space .oh-win-row[data-his] > span:first-child { color: #f0cd8b; }

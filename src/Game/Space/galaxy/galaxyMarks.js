@@ -1,0 +1,18 @@
+/*! Open Historia — what has a name on the galaxy: its great places, his regions, and the rest © 2026 Nicholas Krol, AGPL-3.0-or-later (see LICENSE). */
+// For the one map of space (zoom/zoomView.js), which writes them where there is room, the first in the list first. Where each is, is in light years on the
+// galaxy's own ground, and `from` and `to` are how near and how far off he sees it. Pure: a game and a day in, the names out.
+import { regionName, regionsOf } from "../../../runtime/space/age/galaxy.js";
+import { GREAT_PLACES, regionAt, REGIONS } from "../../../runtime/space/age/galaxyShape.js";
+import { shareSaid } from "./galaxySaid.js";
+
+// How far off each kind is seen, in light years: a great place from anywhere, one of his from where a few dozen fit in the picture (from further where he
+// has given it a name of his own), and any other as he comes to it. Nearer than `NEAR` he is among the stars of one, and they have the names.
+const NEAR = 5200, HIS = 48000, OTHERS = 21000, ALL = 1e6;
+
+// [{ key, name, says, x, y, his, region, from, to }]: `region`: which one a press on it opens.
+export const galaxyMarks = (world) => {
+  const his = new Map(regionsOf(world).map((one) => [one.n, one])), rows = [...his.values()].sort((a, b) => b.share - a.share || a.n - b.n);
+  const great = GREAT_PLACES.map((one) => { const n = regionAt(one.x, one.y)?.n || 0; return { key: `great:${one.key}`, name: one.name, says: one.says, x: one.x, y: one.y, his: his.has(n), region: n, from: 2600, to: ALL }; });
+  const place = (n, says, mine, to) => { const { x, y, name } = REGIONS[n - 1], own = regionName(world, n); return { key: `r${n}`, name: own, says, x, y, his: mine, region: n, from: NEAR, to: mine && own !== name ? ALL : to }; };
+  return [...great, ...rows.map((one) => place(one.n, shareSaid(one.share), true, HIS)), ...REGIONS.filter(({ n }) => !his.has(n)).map(({ n }) => place(n, "", false, OTHERS))];
+};
