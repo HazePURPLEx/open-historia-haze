@@ -247,7 +247,8 @@ export const yardDone = (world, id, date) => {
 };
 const NUMBERS = ["First", "Second", "Third", "Fourth", "Fifth", "Sixth", "Seventh", "Eighth", "Ninth", "Tenth", "Eleventh", "Twelfth"];
 export const FLEET_COLOURS = Object.freeze(["gold", "red", "blue", "green", "white", "orange", "teal", "brown"]);
-const nameFor = (fleets, said = "") => { const had = new Set(fleets.map((one) => fold(one.name))), name = clean(said, 40); if (name && !had.has(fold(name))) return name; if (name) for (let turn = 2; ; turn += 1) if (!had.has(fold(`${name} ${turn}`))) return `${name} ${turn}`; for (let turn = 0; ; turn += 1) { const one = `${NUMBERS[turn] || `${turn + 1}th`} Fleet`; if (!had.has(fold(one))) return one; } };
+const nth = (n) => `${n}${(n % 100 > 10 && n % 100 < 14) || !"123".includes(n % 10 || "x") ? "th" : ["st", "nd", "rd"][(n % 10) - 1]}`;
+const nameFor = (fleets, said = "") => { const had = new Set(fleets.map((one) => fold(one.name))), name = clean(said, 40); if (name && !had.has(fold(name))) return name; if (name) for (let turn = 2; ; turn += 1) if (!had.has(fold(`${name} ${turn}`))) return `${name} ${turn}`; for (let turn = 0; ; turn += 1) { const one = `${NUMBERS[turn] || nth(turn + 1)} Fleet`; if (!had.has(fold(one))) return one; } };
 const newFleet = (world, more, date) => { const fleets = fleetsOf(world), last = Number(newAgeId(world, "fleet").split("-")[1]); return { id: newAgeId(world, "fleet"), name: nameFor(fleets, more.name), colour: FLEET_COLOURS.includes(more.colour) ? more.colour : FLEET_COLOURS[(last - 1) % FLEET_COLOURS.length], at: "earth", knew: engineKey(world, date), ...more, ...(more.name ? { name: nameFor(fleets, more.name) } : {}) }; };
 // Some ships given to a fleet: at once where it is in port beside them, else when they have caught up with it.
 const givenTo = (world, id, ships, place, date) => withAge(world, () => ({ fleets: tidied(fleetsOf(world).map((fleet) => {

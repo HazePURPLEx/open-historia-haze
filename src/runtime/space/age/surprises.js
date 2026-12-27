@@ -67,7 +67,7 @@ const KINDS = Object.freeze({
     // (The first of the month after: gone from the store, and no more.)
     comes: (world, at, day) => {
       const colony = colonyBy(world, at), star = colony && starAt(colony.place), lost = colony ? cropOf(world, star, day) : 0; if (!lost) return { world };
-      const store = storeKey(world, star, day), row = { on: day, what: "crop", id: at, place: colony.place, says: `The harvest failed at ${colony.name}: ${lost.toLocaleString("en-GB")} loads of food are gone from the store, and there is plenty left` };
+      const store = storeKey(world, star, day), row = { on: day, what: "crop", id: at, place: colony.place, says: `The harvest failed at ${colony.name}: ${Math.round(lost).toLocaleString("en-GB")} loads of food are gone from the store, and there is plenty left` };
       return { world: withAge(world, (age) => ({ goods: { ...age.goods, [store]: { ...age.goods[store], [FOOD]: near(age.goods[store][FOOD] - lost) } }, ...told(age, row) })), row };
     },
   },
