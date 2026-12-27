@@ -30,7 +30,7 @@ import { WorldPage } from "./WorldPage.jsx";
 import { barsNow, rimOf, sameBars } from "./world/worldLook.js";
 import { loadMaps } from "./world/worldMaps.js";
 import { worldSkin } from "./world/worldSkin.js";
-import { onWantedSpace, takeWantedSpace } from "./openSpace.js";
+import { onWantedSpace, takeWantedSpace, wantedSpace } from "./openSpace.js";
 import { createSky } from "./skyScene.js";
 import { landMasks, pictureSkin } from "./skins.js";
 import { daySaid, daysSince, skyOf, spanSaid } from "./spaceView.js";
@@ -60,7 +60,9 @@ const openAt = (world, date, place, pick, more = {}) => { if (place === "stars")
 
 // The planets, or one colony of his in their place, or one world close up (`globe`: its place).
 export function SpaceScreen({ game = "", onClose }) {
-  const world = useRuntimeState("world", (value) => value), date = useRuntimeState("game", dateOf) || "", [own, setOwn] = useState({ colony: "", what: "", globe: "" }), [at, setAt] = useState(() => { const wanted = takeWantedSpace(), was = left.get(game); left.delete(game); if (was?.date === date && !wanted?.place && !wanted?.craft && !wanted?.tree && !wanted?.others) return was.at; const first = openAt(world, date, wanted?.place || "", wanted?.craft || ""); return { ...first, tree: first.tree || Boolean(wanted?.tree), others: Boolean(wanted?.others) }; });
+  const world = useRuntimeState("world", (value) => value), date = useRuntimeState("game", dateOf) || "", [own, setOwn] = useState({ colony: "", what: "", globe: "" }), [at, setAt] = useState(() => { const wanted = wantedSpace(), was = left.get(game); if (was?.date === date && !wanted?.place && !wanted?.craft && !wanted?.tree && !wanted?.others) return was.at; const first = openAt(world, date, wanted?.place || "", wanted?.craft || ""); return { ...first, tree: first.tree || Boolean(wanted?.tree), others: Boolean(wanted?.others) }; });
+  // (Both are let go of once it stands, and not while it is drawn: that may begin twice.)
+  useEffect(() => { takeWantedSpace(); left.delete(game); }, [game]);
   const planets = (next = null) => { if (next) setAt({ place: "", pick: "", ...next }); setOwn({ colony: "", what: "", globe: "" }); }, onTree = (tech = "") => planets({ tree: true, tech }), onFleets = () => planets({ place: "fleets" });
   const onColony = (colony, what = "") => setOwn((was) => ({ colony, what, globe: "", back: was.globe })), onWorld = (globe) => setOwn({ colony: "", what: "", globe });
   if (own.colony) return <Close key={own.colony} Page={ColonyPage} game={game} id={own.colony} first={own.what} {...{ onTree, onColony, onWorld, onFleets, onClose }} onBack={() => (own.back ? onWorld(own.back) : planets())} />;
