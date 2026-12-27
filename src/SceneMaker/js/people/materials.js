@@ -294,7 +294,7 @@ export const clothMaterial = (map, weave, lap, bars, loose) => {
     head: "varying float vPart, vRest, vLift; bool outer; uniform float cutY, falls; uniform sampler2D clothMap, weave; uniform vec3 tint, tint2, tint3; uniform vec2 kind; uniform float fuzz, rough, tile, fade, detail; vec4 cM, wV; float isTrim, isHard, flatly; vec3 fuzzC;" + PRINT,
     colour: /* glsl */`
       if (vRest < cutY + (falls > 0. ? .050 * step(1.5, vPart) : 0.)) discard;   // (a loose top goes on down inside a skirt's waistband, #waist in people.js; its buttons there would stand out through it)
-      outer = gl_FrontFacing || (${loose === "skirt" ? "true" : "falls > 0."} && dot(vNormal, vViewPosition) > 0.);
+      outer = gl_FrontFacing || dot(vNormal, vViewPosition) > 0.;
       // flatly: 0 where the picture is drawn out along a narrow strip (the stand inside a collar, a turned edge): its grain is stripes there, and a lamp lit them up
       { vec3 p = dFdx(vViewPosition), q = dFdy(vViewPosition); vec2 a = dFdx(vP), b = dFdy(vP); float even = 2. * abs(a.x * b.y - a.y * b.x) * length(cross(p, q)) / max(dot(a, a) * dot(q, q) - 2. * dot(a, b) * dot(p, q) + dot(b, b) * dot(p, p), 1e-20); flatly = smoothstep(.10, .32, even); }
       cM = texture2D(clothMap, vP); cM.a = mix(.5, cM.a, flatly); isTrim = smoothstep(.5, .9, vPart) * (1. - smoothstep(1.1, 1.5, vPart)); isHard = smoothstep(1.5, 1.9, vPart);
