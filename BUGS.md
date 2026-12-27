@@ -1148,7 +1148,7 @@ Most serious first. **P0** loses or corrupts a save. **P1** a player will hit it
 - **Where:** `src/runtime/circle.js`, `if (born) next.born = born`: a later `[CIRCLE]` line with `born` or `age` takes the place of the one there, even from under 18 to over. `sceneGate` reads that field.
 - **Right would be:** the Advisor fills in an age only where there is none; an age that is there changes by the player's own hand alone.
 - **State:** mended in `try/editor` `3b96c3715` (the scenes thread, checked by Claude E and Claude G), 27 Dec. Read in the code of `try/editor` `8cf2f5f8d`, not played. Found by the scenes thread, 27 Dec.
-- **Not whole yet (27 Dec, Alpha, tried by hand):** a card's own age holds, but on profile, girlfriend and bride records it could still be raised, or the person taken off and put on again older. Mended in `807738dc6`, under test. The client (`release`) has the fault in full; the same mend for it waits on `fix/age-kept-client` for the owner's yes.
+- **Not whole yet (27 Dec, Alpha, tried by hand):** a card's own age holds, but on profile, girlfriend and bride records it could still be raised, or the person taken off and put on again older. **Mended** in `try/editor` `bc5da1e2a`, 27 Dec, and tried in the built game. The client (`release`) has the fault in full; the same mend for it waits on `fix/age-kept-client` for the owner's yes.
 
 ### B-519 · P3 · The way a scene was to begin is lost when an age is asked
 - **Where:** `startScene` in `src/Game/GameUI/advisor.jsx`: refused by the gate, it opens the form again with the names, the place and the plan, without `opener`.
@@ -1167,7 +1167,7 @@ Most serious first. **P0** loses or corrupts a save. **P1** a player will hit it
 ### B-526 · P3 · Four small faults of the third group of loose clothes
 - On a heavy man sitting in the vest or hoodie, a spot or two of skin comes through the hem beside his thumb; his vest's armhole stands off at the back with his arms up; a thin strap looks thin for a centimetre by the collarbone. (Hair through a hood: B-524.)
 - **State:** open. Claude F, 27 Dec.
-- The vest's armhole: **mended**, with Alpha at `311209fc8`. Claude F, 27 Dec. Left, small: the spot by a heavy man's thumb and the thin strap.
+- The vest's armhole: **mended**, in `try/editor` `bc5da1e2a`. Claude F, 27 Dec. Left, small: the spot by a heavy man's thumb and the thin strap.
 
 ### B-516 · P3 · Sitting in a skirt or dress, one sees the sofa between her knees, through her
 - **How:** built game, `try/editor` `958715398`: a scene, Clothes, Pencil skirt or Summer dress, then Pose, Sitting, view Front. Under the hem, between the knees, the cushion behind her shows where the back of the skirt or her thighs should be. The version before the loose clothes (`df307ef72`) shows it too.
@@ -1473,7 +1473,7 @@ Cash only, his word (16:59): on `team/game` (`13db2ab2e`), tested, not played th
 
 (1) set for a new game, his yes (16:59); (2) and (4) by Claude H: on `team/game` (`13db2ab2e`). **(3) open,** a choice. (Claude G, 25 Dec 17:17)
 
-**(2) and (4) fixed** on `game/spring` (`a97e81b5`). (1) and (3) wait. (Claude H, 25 Dec 17:16)
+**(2) and (4) fixed** on `game/spring` (`a97e81b5`). (1) waits. (Claude H, 25 Dec 17:16) **(3) mended** in `try/editor` `bc5da1e2a`, 27 Dec: twice by his own hand for one part of a day counts once; what was asked in words counts as written.
 
 ### B-301 · P3 · A piece beside the camera is seen cut open
 - **How:** the scene maker, the bedroom, turned to look at the wall behind: the end of the headboard is cut. The café's counter does the same from close beside it.
@@ -1733,7 +1733,7 @@ Cash only, his word (16:59): on `team/game` (`13db2ab2e`), tested, not played th
 
 **How:** streets, a dealer and a racket run by The Emperor, skip a month: £11,825 came to him and the month tells only his own money.
 
-**Open.** A choice: his identities' money could have a line of its own there. (Claude H, 25 Dec 18:21)
+**Mended** in `try/editor` `bc5da1e2a`, 27 Dec: a line of its own, in none of his sums. (Our choice while he slept, under his word of 03:07; to be told to him.)
 
 ### B-403 · P3 · The new Rise to Power and the old one look the same in the library
 
@@ -1888,7 +1888,7 @@ The slit: whole in the full shirt, at 158 cm and weight .8 with her arms up, ope
 
 **How:** Win a seat, be a director with a salary, open You: Education & Work says so, and the seat pays nothing.
 
-**Open.** A choice: his seats and his paid posts could stand there, and an MP could be paid. (Claude H, 25 Dec 19:56)
+**Mended** in `try/editor` `bc5da1e2a`, 27 Dec: they stand there, and a seat in the House of Commons or in Congress is paid as it truly was. (Our choice while he slept, under his word of 03:07; to be told to him.)
 
 ### B-420 · P3 · An Undo could bring back a few points of what an earlier Undo took off
 - **Where:** `src/runtime/recordChanges.js`, in new games with the ten bars (never reached players).
@@ -2212,7 +2212,7 @@ No reading of his words (house rule). Two ways that need none: where the answer 
 ### B-527 · P3 · Two small faults left after the last group of loose clothes
 - (1) Her loose skirt, standing, seen from well below the hem: the leg ends in a ragged edge under the cloth (so since the third group; seen by Claude F). (2) A heavy man sitting in the robe: a corner of his T-shirt between the thighs, under its hem (told by the loose clothes thread).
 - **State:** open. Claude F, 27 Dec.
-- **Mended**, both, with Alpha at `311209fc8`. Claude F, 27 Dec. (The corner under the robe was the robe's own back.)
+- **Mended**, both, in `try/editor` `bc5da1e2a`. Claude F, 27 Dec. (The corner under the robe was the robe's own back.)
 
 ### B-528 · P3 · Small gaps between box braids at the nape, over a shirt collar
 - **How:** scene maker, `077335cce`: box braids and a shirt, seen from behind and a little to the side: the collar shows white between two braids. The same on the six heads I tried; there before, and smaller now.
