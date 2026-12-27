@@ -16,7 +16,7 @@ export const colonyOf = (base, date, stands = null) => {
   const now = baseOn(base, date) || { people: base.people }, site = stands || spaceSiteNamed(base.place, base.site);
   const parts = base.adds.filter((one) => DISTRICT_OF[one.what]).flatMap((one) => Array.from({ length: one.count }, () => one)).sort((a, b) => (a.on < b.on ? -1 : a.on > b.on ? 1 : 0));
   const coming = base.adds.filter((one) => one.what === "people" && one.on > date).map((one) => ({ people: one.count, on: one.on }));
-  return { name: base.name, place: base.place, site: base.site, spot: { lng: site?.lng ?? 0, lat: site?.lat ?? 0 }, since: base.since, base: base.id, run: "", calling: "", own: true, people: now.people, plots: parts.map((one, at) => ({ at, what: DISTRICT_OF[one.what], since: one.left, on: one.on })), next: [], ...(coming.length ? { coming } : {}) };
+  return { name: base.name, place: base.place, site: base.site, spot: { lng: site?.lng ?? 0, lat: site?.lat ?? 0 }, ...(base.good ? { good: base.good } : {}), since: base.since, base: base.id, run: "", calling: "", own: true, people: now.people, plots: parts.map((one, at) => ({ at, what: DISTRICT_OF[one.what], since: one.left, on: one.on })), next: [], ...(coming.length ? { coming } : {}) };
 };
 // The world with one of his bases a colony from a day on. { world, id } or { world, problem }.
 export const withCarried = (world, baseId, date) => {
