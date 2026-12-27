@@ -36,6 +36,7 @@ import { galaxyMarks } from "./galaxy/galaxyMarks.js";
 import { RegionCard } from "./galaxy/RegionCard.jsx";
 import { onWantedSpace, takeWantedSpace, wantedSpace } from "./openSpace.js";
 import { OverviewCard } from "./OverviewCard.jsx";
+import { createSeen } from "./theirWay.js";
 import { useWorldBars } from "./useWorldBars.js";
 import { WorldCard } from "./WorldCard.jsx";
 import { ColonyCard } from "./ColonyCard.jsx";
@@ -84,15 +85,15 @@ export function SpaceMap({ game = "", onClose, onReady, drawer = 0, events = fal
   const [kept, setKept] = useState(live); useEffect(() => { if (!unread) setKept(live); }, [live, unread]);
   const world = unread ? kept : live, said = useSpaceSaid({ player, date, round, onUp: () => { if (!reduceMotionEnabled()) onClose(); } }), when = useMemo(() => ({ date, round }), [date, round]);
   const [at, setAt] = useState(() => { const wanted = wantedSpace(), to = wanted && askedFor(wanted); return { ...NOWHERE, ...(left.get(game) || {}), page: "", ...(to ? partOf(live, to) : {}) }; });
-  const [told, setTold] = useState({ waiting: false, over: 0, moon: "" }), [ground, setGround] = useState(null), [plan, setPlan] = useState(null), [none, setNone] = useState(false), [free, setFree] = useState({ left: 0, width: "100%" }), [, setSeeing] = useState("");
+  const [told, setTold] = useState({ waiting: false, over: 0, moon: "" }), [ground, setGround] = useState(null), [plan, setPlan] = useState(null), [none, setNone] = useState(false), [free, setFree] = useState({ left: 0, width: "100%" }), [seen] = useState(createSeen);
   const box = useRef(null), card = useRef(null), head = useRef(null), rail = useRef(null), dot = useRef(null), zoom = useRef(null), latest = useRef(null), now = useRef(null), way = useRef(null);
   useEffect(() => { left.set(game, at); });
 
-  // --- A look at a road from the card beside a world (SeeWay.jsx): the map goes out to it, and the card stays till he comes back or goes somewhere himself.
-  const see = useCallback((to, { stay = false } = {}) => {
-    const had = way.current, was = latest.current?.at; way.current = to; setSeeing(to ? `${to.level}:${to.star}` : "");
-    if (to) zoom.current?.to(viewOf(to)); else if (had && !stay) { if (was.page) { now.current = { ...was, place: "", spot: "", colony: "", ...had }; setAt((one) => ({ ...one, place: "", spot: "", colony: "", ...had })); } else zoom.current?.to(viewOf(was)); }
-  }, []);
+  // --- A look at a road from the card beside a world (SeeWay.jsx): the map goes out to it, and the card stays till he comes back or goes somewhere himself. `shut`: the card has gone, and beside his fleets the map stays with the road.
+  const see = useCallback((to, { stay = false, shut = false } = {}) => {
+    const had = way.current, was = latest.current?.at; way.current = to; seen.set(to ? `${to.level}:${to.star}` : "");
+    if (to) zoom.current?.to(viewOf(to)); else if (had && !stay) { if (was.page && shut) { now.current = { ...was, place: "", spot: "", colony: "", ...had }; setAt((one) => ({ ...one, place: "", spot: "", colony: "", ...had })); } else zoom.current?.to(viewOf(was)); }
+  }, [seen]);
   // --- Going somewhere: the card at once, and the map after it
   const go = useCallback((place, pick, more) => {
     const { world: its, at: was } = latest.current, to = partOf(its, wordsOf(place, pick, more)), next = { ...was, ...to }; setAt(next); now.current = next;
@@ -134,7 +135,7 @@ export function SpaceMap({ game = "", onClose, onReady, drawer = 0, events = fal
   useEffect(() => { if (card.current) card.current.scrollTop = 0; }, [at.page, at.level, at.place, at.star, at.region, at.colony, at.pick]);
 
   // (The cards keep it from one drawing to the next. `again`: the world he is at goes through how it turned green, from the day it was found.)
-  const played = useRef(null), [, setPlaying] = useState(false), map = useMemo(() => ({ ground: setGround, road: setPlan, again: () => played.current?.again(), get playing() { return Boolean(played.current?.playing); }, see, get seeing() { return way.current ? `${way.current.level}:${way.current.star}` : ""; } }), [see]);
+  const played = useRef(null), [, setPlaying] = useState(false), map = useMemo(() => ({ ground: setGround, road: setPlan, again: () => played.current?.again(), get playing() { return Boolean(played.current?.playing); }, see, seen }), [see, seen]);
   const onPlayed = useCallback((place, its) => { played.current = its; zoom.current?.green(place, its?.playing ? its.shown : null); setPlaying(Boolean(its?.playing)); }, []);
   if (!world || !date) return null;
   const shared = { world, player, when, said, at, go, map, onTree, onOthers, close: onClose, plan, onPlan: setPlan, onColony: (colony) => go({ colony }), onWorld: (place) => go({ place }) };
