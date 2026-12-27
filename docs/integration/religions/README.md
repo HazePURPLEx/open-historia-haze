@@ -11,4 +11,6 @@
 ## What it builds on
 The month of a movement (`src/runtime/movements.js`) for growth · the map's `sides` layers (`regions/view.js`) · a side in a vote (`withMovementSide`) · his say in a country (`grip.js`, "You're known there") · the fifteen numbers (`countrySums.js`) for a ban · `help` rows of a war (`warFight.js`) · moods up there (`space/age/factions.js`) · the rules page's numbers (`rules/numbers.js`, on `claude/project-thread-te3449`). His cults (`regions/his/faith.js`) stay as they are.
 
+- `sums/drift.mjs`: how a country changes by itself, by its own real pace from 2010 to 2020 (jj, 27 December 23:18: religion should change over time). Before building, every country needs its 2010 and 2020 shares; so far only the changes of 5 points or more were read.
+
 No visual change.
