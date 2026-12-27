@@ -73,7 +73,7 @@ function SunCard({ world, player, when, said, go, onTree }) {
   return <><article><p className="oh-space-says">Home: the Earth, and every planet you can see from it.</p>{here > 0 && <button type="button" className="oh-win-row" onClick={() => go("fleets")}><span>{here === 1 ? "1 fleet" : `${here} fleets`} here</span><em>Your fleets</em></button>}<button type="button" className="oh-space-go" data-quiet="" onClick={() => go("")}>See the planets</button></article><Gate star="sun" world={world} player={player} when={when} said={said} onTree={onTree} /></>;
 }
 
-function StarCard({ star, at, world, player, when, said, go, onTree, onColony }) {
+function StarCard({ star, at, world, player, when, said, go, onTree, onColony, onWorld }) {
   const { date } = when, one = starNamed(star), worlds = worldsRound(star), seen = seenOn(world, star, date), his = hisStars(world, date)[star], road = roadOn(world, "earth", worlds[0].key, date), open = at.world || "";
   return <>
     <article>
@@ -88,7 +88,7 @@ function StarCard({ star, at, world, player, when, said, go, onTree, onColony })
     <article>
       <small>{worlds.length === 1 ? "Its world" : `Its ${worlds.length} worlds`}</small>
       {!seen && <p className="oh-space-under">A telescope shows how big they are. What they are like is known once a ship of yours has been here.</p>}
-      {worlds.map((it) => <World key={it.key} it={it} seen={Boolean(seen)} open={open === it.key} onOpen={() => { said.clear(); go("stars", star, { world: open === it.key ? "" : it.key }); }} {...{ world, player, when, said, go, onColony, onTree }} />)}
+      {worlds.map((it) => <World key={it.key} it={it} seen={Boolean(seen)} open={open === it.key} onOpen={() => { said.clear(); go("stars", star, { world: open === it.key ? "" : it.key }); }} {...{ world, player, when, said, go, onColony, onWorld, onTree }} />)}
     </article>
     <Gate star={star} world={world} player={player} when={when} said={said} onTree={onTree} />
   </>;
@@ -105,7 +105,7 @@ function Ball({ place, bars, seen }) {
   return seen ? <canvas className="oh-stars-ball" ref={canvas} aria-hidden="true" /> : <i className="oh-stars-ball" data-dark="" aria-hidden="true" />;
 }
 const colonyIn = (world, place, date) => coloniesOf(world, date).find((one) => one.place === place) || null;
-function World({ it, seen, open, onOpen, world, player, when, said, go, onColony, onTree }) {
+function World({ it, seen, open, onOpen, world, player, when, said, go, onColony, onWorld, onTree }) {
   const { date } = when, bars = barsOf(world, it.key, date), colony = colonyIn(world, it.key, date), row = useRef(null);
   useEffect(() => { if (open) row.current?.scrollIntoView({ block: "nearest" }); }, [open]);
   return <div className="oh-stars-world" data-open={open ? "" : undefined} data-his={colony ? "" : undefined} ref={row}>
@@ -114,9 +114,10 @@ function World({ it, seen, open, onOpen, world, player, when, said, go, onColony
       {seen && <p>{it.says}</p>}<p>{it.about}</p>
       {seen && <><p className="oh-space-under">{it.finds.join(" ")}</p>
         <div className="oh-space-line"><span>Its ground is good for</span><b>{GOODS[it.good].name}</b></div>
-        <div className="oh-space-line"><span>The world today</span><b>{stageOfWorld(bars).name}</b></div>
+        <div className="oh-space-line"><span>The world today</span><b>{bars.some((bar) => bar >= 20) && stageOfWorld(bars).key === "dead" ? "Dead" : stageOfWorld(bars).name}</b></div>
         <dl className="oh-stars-bars">{BARS.map(([key, name], n) => <div key={key}><dt>{name}</dt><dd><i style={{ width: `${bars[n]}%` }} /></dd></div>)}</dl></>}
       {colony ? <button type="button" className="oh-space-go" data-quiet="" onClick={() => onColony(colony.id)}>Open <span data-no-translate="">{colony.name}</span></button> : null}
+      {seen && it.kind !== "giant" && <button type="button" className="oh-win-quiet" onClick={() => onWorld(it.key)}>See it from space</button>}
       <Send place={it.key} settled={Boolean(colony)} {...{ world, player, when, said, go, onTree }} />
     </div>}
   </div>;

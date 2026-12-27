@@ -1,7 +1,7 @@
 /*! Open Historia — one world from space, as its four numbers have it © 2026 Nicholas Krol, AGPL-3.0-or-later (see LICENSE). */
 // The ball fills what it is given; he turns it by dragging, comes nearer with the wheel, and it turns by itself, slowly, while he leaves it alone.
 //   place · bars { air, warmth, water, life }, 0 to 1 · towns [{ id, name, lng, lat, people }] · sea: what he called it
-//   mirrors, comets: whether they are at work there now · onSlow: it is drawn without the graphics card
+//   inPage: it stands in a page that scrolls, so the wheel is the page's · mirrors, comets: whether they are at work there now · onSlow: it is drawn without the graphics card
 // Over it, on a canvas of its own: the mirrors going round, the comets coming down, and the names.
 import React, { useEffect, useRef, useState } from "react";
 import { reduceMotionEnabled } from "../../../runtime/mapSettings.js";
@@ -50,13 +50,14 @@ const drawNames = (g, R, look, { towns, sea, seaAt }, ratio) => {
   g.globalAlpha = 1;
 };
 
-export function WorldView({ place = "mars", bars, towns = [], sea = "", mirrors = false, comets = false, label = "The world from space", onReady }) {
+export function WorldView({ place = "mars", bars, towns = [], sea = "", mirrors = false, comets = false, label = "The world from space", inPage = false, onReady }) {
   const box = useRef(null), ball = useRef(null), over = useRef(null), latest = useRef(null), asked = useRef(null), told = useRef(onReady), [ready, setReady] = useState(""), [plain, setPlain] = useState(false);
   useEffect(() => { told.current = onReady; });
   useEffect(() => { latest.current = { bars, towns, sea, mirrors, comets }; asked.current?.(); }, [bars, towns, sea, mirrors, comets]);
   useEffect(() => {
     let gone = false, globe = null, maps = null, raf = 0, last = 0, changed = true, held = false, calm = 0, scale = 3, times = [], t = 0, skin = null, seaAt = null; const look = { ...START }, still = reduceMotionEnabled, canvas = ball.current, own = over.current, g = own.getContext("2d");
-    const size = () => { const { width, height } = box.current.getBoundingClientRect(), dpr = Math.min(2, window.devicePixelRatio || 1), fine = globe ? Math.min(dpr, SCALES[scale]) : 1; for (const [one, k] of [[canvas, fine], [own, dpr]]) { const w = Math.max(1, Math.round(width * k)), h = Math.max(1, Math.round(height * k)); if (one.width !== w || one.height !== h) { one.width = w; one.height = h; } } changed = true; ask(); };
+    // (A small one is drawn at twice its size, or its shores would crawl.)
+    const size = () => { const { width, height } = box.current.getBoundingClientRect(), dpr = Math.min(2, window.devicePixelRatio || 1), fine = globe ? Math.min(Math.min(width, height) < 560 ? 2 : dpr, SCALES[scale]) : 1; for (const [one, k] of [[canvas, fine], [own, dpr]]) { const w = Math.max(1, Math.round(width * k)), h = Math.max(1, Math.round(height * k)); if (one.width !== w || one.height !== h) { one.width = w; one.height = h; } } changed = true; ask(); };
     const draw = () => {
       const now = latest.current, W = canvas.width, H = canvas.height, R = Math.min(W, H) * 0.4 * look.near, what = worldLook(place, now.bars);
       if (globe) globe.draw({ ...what, R, x: W / 2, y: H / 2, lon: look.lon, tilt: look.tilt, drift: t * 0.0012, towns: now.towns.map((one) => townOf(one, one.people)) });
@@ -82,20 +83,20 @@ export function WorldView({ place = "mars", bars, towns = [], sea = "", mirrors 
     const wheel = (event) => { event.preventDefault(); look.near = clamp(look.near * Math.exp(-event.deltaY * 0.0012), 0.7, 3.2); asked.current(); };
     const press = (event) => { const by = { ArrowLeft: ["lon", -0.15], ArrowRight: ["lon", 0.15], ArrowUp: ["tilt", 0.12], ArrowDown: ["tilt", -0.12] }[event.key]; if (by) look[by[0]] = by[0] === "tilt" ? clamp(look.tilt + by[1], -1.3, 1.3) : look.lon + by[1]; else if (event.key === "+" || event.key === "=") look.near = Math.min(3.2, look.near * 1.15); else if (event.key === "-") look.near = Math.max(0.7, look.near / 1.15); else return; event.preventDefault(); asked.current(); };
     const lost = (event) => { event.preventDefault(); plainly("the graphics card let go of it"); }, seen = () => { last = 0; changed = true; ask(); };
-    const heard = [["pointerdown", down], ["pointermove", move], ["pointerup", up], ["pointercancel", up], ["keydown", press]]; for (const [name, f] of heard) own.addEventListener(name, f); own.addEventListener("wheel", wheel, { passive: false }); canvas.addEventListener("webglcontextlost", lost); document.addEventListener("visibilitychange", seen); const watch = new ResizeObserver(size); watch.observe(box.current);
+    const heard = [["pointerdown", down], ["pointermove", move], ["pointerup", up], ["pointercancel", up], ["keydown", press]]; for (const [name, f] of heard) own.addEventListener(name, f); if (!inPage) own.addEventListener("wheel", wheel, { passive: false }); canvas.addEventListener("webglcontextlost", lost); document.addEventListener("visibilitychange", seen); const watch = new ResizeObserver(size); watch.observe(box.current);
     void (async () => {
       try {
         const [all, { createGlobe }] = await Promise.all([loadMaps(place), import("./globeGl.js")]); if (gone) return;
         if (!plain) try { globe = createGlobe(canvas); globe.wear(all); } catch (error) { plainly(error); return; }
-        maps = all; seaAt = seaSpot(place, all); size(); setReady(place); told.current?.();
+        if (Math.min(box.current.clientWidth, box.current.clientHeight) < 560) scale = SCALES.length - 1; maps = all; seaAt = seaSpot(place, all); size(); setReady(place); told.current?.();
       } catch (error) { console.warn("The maps of this world couldn't be read.", error); if (!gone) setReady("none"); }
     })();
     return () => { gone = true; cancelAnimationFrame(raf); watch.disconnect(); asked.current = null; for (const [name, f] of heard) own.removeEventListener(name, f); own.removeEventListener("wheel", wheel); canvas.removeEventListener("webglcontextlost", lost); document.removeEventListener("visibilitychange", seen); globe?.destroy(); };
-  }, [place, plain]);
+  }, [place, plain, inPage]);
   return <div className="oh-world" ref={box}>
     {/* (A key: a canvas that has given its 3D back can't be drawn on again.) */}
     <canvas key={`${place}:${plain}`} ref={ball} aria-hidden="true" />
-    <canvas ref={over} role="img" aria-label={label} tabIndex={0} />
+    <canvas ref={over} role="img" aria-label={label} tabIndex={0} style={inPage ? { touchAction: "pan-y" } : undefined} />
     {!ready && <p role="status">Flying out to it</p>}{ready === "none" && <p role="alert">Its maps couldn&apos;t be read. Close this and open it again.</p>}
   </div>;
 }

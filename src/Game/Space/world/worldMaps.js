@@ -6,6 +6,7 @@
 //   base      what it looks like today; `merc`: that one is in the map's own projection
 // Mars has its real ones, measured from orbit (public/mars/CREDITS.txt). Another world's are made from the skin its globe has (globes.js): the dark
 // ground low and the bright ground high, spread as Mars's heights are, so that the same numbers bring the same amount of sea. Pure but for loadMaps.
+import { placeAt } from "../../../runtime/space/places.js";
 import { SKIN, skinOf } from "../globes.js";
 
 export const LOWEST = -8000, STEP = 8, SEA_DRY = -9900;
@@ -27,7 +28,7 @@ const softened = (from, w, h, r) => {
   return out;
 };
 export const roughMaps = (place) => {
-  const { w, h } = SKIN, { data } = skinOf(SKIN_FOR[place] || place), light = new Float32Array(w * h), heights = new Uint8ClampedArray(w * h * 4), rivers = new Uint8ClampedArray(w * h * 4), base = new Uint8ClampedArray(w * h * 4);
+  const { w, h } = SKIN, { data } = skinOf(placeAt(place)?.skin || SKIN_FOR[place] || place), light = new Float32Array(w * h), heights = new Uint8ClampedArray(w * h * 4), rivers = new Uint8ClampedArray(w * h * 4), base = new Uint8ClampedArray(w * h * 4);
   for (let n = 0; n < light.length; n += 1) light[n] = data[n * 3] * 0.3 + data[n * 3 + 1] * 0.59 + data[n * 3 + 2] * 0.11;
   const wide = softened(softened(light, w, h, 9), w, h, 9), near = softened(light, w, h, 1), all = near.map((one, n) => one * 0.45 + wide[n] * 1.2), rank = Uint32Array.from(all.keys()).sort((a, b) => all[a] - all[b]), metres = new Float32Array(w * h);
   // (By how much of the ball each row really is.)

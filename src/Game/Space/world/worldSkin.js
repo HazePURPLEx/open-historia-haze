@@ -7,7 +7,7 @@ import { heightAt } from "./worldMaps.js";
 const into = (to, rgb, part) => { if (part <= 0) return; for (let n = 0; n < 3; n += 1) to[n] += (rgb[n] - to[n]) * part; };
 const OLIVE = [133, 122, 66], GRASS = [118, 135, 70], FOREST = [55, 86, 47], DEEP = [8, 44, 80], SHOAL = [44, 126, 138], ICE = [226, 234, 240], SNOW = [236, 240, 244], WHITE = [246, 248, 250];
 export const worldSkin = (maps, place, bars, w = 768, h = 384) => {
-  const out = new Uint8ClampedArray(w * h * 3), { heights, rivers, clouds, base } = maps, { sea, veil, veilColour } = worldLook(place, bars), { air, warmth, water, life } = bars, lakes = smooth(0.3, 0.65, water), cover = smooth(0.1, 0.85, air) * smooth(0.05, 0.55, water), thin = 0.8 - 0.265 * cover, rgb = [0, 0, 0], hazy = veilColour.map((one) => one * 255);
+  const out = new Uint8ClampedArray(w * h * 3), { heights, rivers, clouds, base } = maps, { sea, veil, veilColour } = worldLook(place, bars), { air, warmth, water, life } = bars, lakes = smooth(0.3, 0.65, water), frost = 84 - 44 * clamp((air - 0.01) / 0.15, 0, 1) ** 0.6, cover = smooth(0.1, 0.85, air) * smooth(0.05, 0.55, water), thin = 0.8 - 0.265 * cover, rgb = [0, 0, 0], hazy = veilColour.map((one) => one * 255);
   const point = (map, x, y) => (Math.min(map.h - 1, Math.floor(y * map.h)) * map.w + Math.min(map.w - 1, Math.floor(x * map.w))) * 4;
   for (let row = 0; row < h; row += 1) {
     const y = (row + 0.5) / h, la = (0.5 - y) * Math.PI, lat = (la * 180) / Math.PI, cos = Math.cos(la), baseY = base.merc ? clamp(0.5 - Math.log(Math.tan(Math.PI / 4 + clamp(la, -1.4748, 1.4748) / 2)) / (2 * Math.PI), 0, 0.9999) : y;
@@ -19,7 +19,7 @@ export const worldSkin = (maps, place, bars, w = 768, h = 384) => {
       else {
         const moist = clamp(damp * 1.5 + grain * 0.4 + 0.1 * water, 0, 1), ok = smooth(-7, 6, temp) * smooth(0.05, 0.42, moist + life * 0.33) * (1 - smooth(3500, 9000, high)), grow = smooth(0, 1, life * 1.45 + grain * 0.5 - (1 - moist) * 0.95) * ok, shade = 1 + clamp(slope / 5200, -0.3, 0.3);
         into(rgb, OLIVE, smooth(0, 0.42, grow)); into(rgb, GRASS, smooth(0.12, 0.45, grow)); into(rgb, FOREST, smooth(0.42, 0.8, grow * (0.7 + 0.45 * moist))); for (let n = 0; n < 3; n += 1) rgb[n] *= shade;
-        into(rgb, DEEP, smooth(0.1, 0.6, river) * lakes * 0.85 * smooth(-10, -2, temp)); into(rgb, SNOW, (1 - smooth(-20, -9, temp)) * smooth(0.1, 0.32, air) * smooth(0.08, 0.3, water) * 0.94);
+        into(rgb, DEEP, smooth(0.1, 0.6, river) * lakes * 0.85 * smooth(-10, -2, temp)); into(rgb, SNOW, (1 - smooth(-20, -9, temp)) * smooth(0.1, 0.32, air) * smooth(0.08, 0.3, water) * 0.94); into(rgb, SNOW, smooth(frost, frost + 11, Math.abs(lat) + grain * 20) * 0.78 * (1 - smooth(-14, 2, temp)) * smooth(0.008, 0.02, air));
       }
       const cap = 80.5 + 4 * warmth + grain * 7; into(rgb, SNOW, smooth(cap, cap + 1.6, Math.abs(lat)) * (1 - 0.9 * smooth(0.55, 0.95, warmth)));
       into(rgb, WHITE, smooth(thin, thin + 0.13, cloud) * (0.55 + 0.42 * cover) * (cover > 0 ? 1 : 0)); if (veil) into(rgb, hazy, veil * (0.86 + 0.14 * cloud));

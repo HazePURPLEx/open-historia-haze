@@ -20,7 +20,7 @@ export const BARS = Object.freeze([["air", "Air"], ["warmth", "Warmth"], ["water
 export const START = Object.freeze({ moon: [0, 45, 5, 0], mercury: [0, 100, 2, 0], venus: [100, 0, 2, 0], mars: [1, 30, 5, 0], ceres: [0, 10, 30, 0], jupiter: [0, 8, 40, 0], saturn: [90, 5, 25, 0], uranus: [0, 4, 40, 0], neptune: [1, 2, 40, 0], pluto: [1, 1, 40, 0] });
 const NONE = Object.freeze([0, 0, 0, 0]);
 // How a world is found: the Sun's own by START, one round another star as it is made (stars.js).
-const asFound = (place) => START[place] || placeAt(place)?.bars || NONE;
+export const asFound = (place) => START[place] || placeAt(place)?.bars || NONE;
 export const barsOf = (world, place, _date = "") => { const raw = ageOf(world).worlds[place]?.bars; return Array.isArray(raw) && raw.length === 4 && raw.every(Number.isFinite) ? raw : asFound(place); };
 // The stages, in order: each is reached when all of its bars are. `gives`: what it does for every colony there.
 export const WORLD_STAGES = Object.freeze([
@@ -59,6 +59,8 @@ export const paceOf = (world, place, date) => {
   const day = Math.round((WORK * 4 * Math.sqrt(all / 4) * (FASTER.find(([tech]) => knows(world, tech, date))?.[1] || 1) * MILLION) / YEAR);
   return lacks.bars.map((one) => (one ? 0 : day));
 };
+// Whether there is anything to show of it yet: he lives there, or something of it is found or done.
+export const showsGreen = (world, place, date) => canGreen(place) && (Boolean(ageOf(world).worlds[place]) || coloniesOf(world, date).some((one) => one.place === place) || BAR_TECHS.some((tech) => knows(world, tech, date)) || shipsAt(world, place, "builder", date) > 0);
 const inMillionths = (bars) => bars.map((one) => Math.round(one * MILLION));
 // The bars some days on. Life rises by itself up to what air and water allow and no further, and nothing ever goes back: so it comes to the same however
 // many days are taken at once.

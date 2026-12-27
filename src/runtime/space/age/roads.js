@@ -5,7 +5,7 @@
 import { addGameDays } from "../../gameDates.js";
 import { AGE_ENGINE_KEYS, AGE_ENGINES, daysAcross, journeyOf, LIGHT_YEAR_KM, straightDays } from "../orbits.js";
 import { placeAt, placeSaid } from "../places.js";
-import { knows } from "../program.js";
+import { knows } from "./knows.js";
 import { ageOf } from "./record.js";
 import { lightYears, starOf } from "./stars.js";
 

@@ -21,61 +21,21 @@ import { giftsAt } from "./green.js";
 import { shipsAt } from "./fleets.js";
 import { runnerOf, whoCanRun } from "./people.js";
 import { besidePlot, isPlot, plotsWithin, standsOn } from "./plots.js";
+import { CALLINGS, colonyBy, colonyRow, coloniesOf, doesOf, mayChoose, plotOn, soldiersOf, stageOf, STAGES, standing, TOWN } from "./standing.js";
 import { ageOf, newAgeId, told, withAge, withAgeOn } from "./record.js";
 import { GOODS, goodOf } from "./spots.js";
 
 export { DISTRICTS };
+export { CALLINGS, colonyBy, coloniesOf, doesOf, mayChoose, plotOn, soldiersOf, stageOf, STAGES } from "./standing.js";
 const list = (value) => (Array.isArray(value) ? value : []);
 const count = (value) => Math.round(value).toLocaleString("en-GB");
 
-// What it is, by how many live there. `homes`: how many one district of homes holds; `price`: how much bigger what is built there is.
-export const STAGES = Object.freeze([
-  { key: "camp", name: "Camp", people: 0, rings: 1, homes: 60, price: 1, soldiers: 50 },
-  { key: "outpost", name: "Outpost", people: 100, rings: 1, homes: 300, price: 1, soldiers: 200 },
-  { key: "town", name: "Town", people: 1e3, rings: 2, homes: 8e3, price: 2, soldiers: 1e3 },
-  { key: "city", name: "City", people: 5e4, rings: 3, homes: 8e5, price: 5, soldiers: 1e4 },
-  { key: "world", name: "World", people: 1e7, rings: 4, homes: 6e7, price: 15, soldiers: 1e5 },
-  { key: "homeworld", name: "Homeworld", people: 1e9, rings: 4, homes: 5e8, price: 50, soldiers: 1e6 },
-].map(Object.freeze));
-export const stageOf = (people) => STAGES.findLast((stage) => people >= stage.people) || STAGES[0];
-// What it is for, from a town on: that kind of district does twice as much.
-export const CALLINGS = Object.freeze({
-  factory: { name: "Factory", what: "works" }, farm: { name: "Farm", what: "farm" }, science: { name: "Science", what: "lab" },
-  fortress: { name: "Fortress", what: "garrison" }, paradise: { name: "Paradise", what: "park" }, trade: { name: "Trade", what: "port" },
-});
-const TOWN = STAGES.findIndex(({ key }) => key === "town");
-export const mayChoose = (colony) => colony.people >= STAGES[TOWN].people;
-
 // --- As it is kept -----------------------------------------------------------------------------------------------------------------------
-const read = new WeakMap();
-const colonyRow = (raw) => {
-  if (read.has(raw)) return read.get(raw);
-  const plots = list(raw.plots).filter((one, n, all) => isPlot(one?.at) && districtOf(one.what) && isGameDate(one.on) && all.findIndex((other) => other?.at === one.at) === n), room = Math.max(0, Math.floor(Number(raw.people)) || 0);
-  const made = { ...raw, name: clean(raw.name) || "The colony", site: clean(raw.site), run: clean(raw.run), calling: CALLINGS[raw.calling] ? raw.calling : "", own: raw.own !== false, people: room, bit: Math.max(0, Math.min(999, Math.floor(Number(raw.bit)) || 0)), plots, next: list(raw.next).filter((one) => isPlot(one?.at) && districtOf(one.what)), coming: list(raw.coming).filter((one) => isGameDate(one?.on) && one.people > 0) };
-  read.set(raw, made); return made;
-};
-// His colonies that stand on a day (all of them, with no day), each part of a row there.
-export const coloniesOf = (world, date = "") => ageOf(world).colonies.filter((one) => one && isGameDate(one.since) && (!date || one.since <= date)).map(colonyRow);
-export const colonyBy = (world, id) => coloniesOf(world).find((one) => one.id === id) || null;
 const withRow = (world, id, change, pressed = "") => (pressed ? withAgeOn : (now, _date, how) => withAge(now, how))(world, pressed, (age) => ({ colonies: age.colonies.map((one) => (one.id === id ? tidy({ ...one, ...change(colonyRow(one)) }) : one)) }));
 // (A row keeps nothing that says nothing.)
 const tidy = ({ bit, coming, ...one }) => ({ ...one, ...(bit ? { bit } : {}), ...(coming?.length ? { coming } : {}) });
 
 // --- What each district does ------------------------------------------------------------------------------------------------------------------
-const BESIDE = 0.25;
-// How much a plot does, 1 for a district by itself: a quarter more beside what it is better beside, for a Power district beside it and for the ground, and
-// double where the colony is for that.
-const doing = new WeakMap();
-const standing = (colony, date) => {
-  const kept = doing.get(colony); if (kept?.date === date) return kept.all;
-  const what = new Map(), good = GOODS[goodOf(colony)]?.what || ""; for (const plot of colony.plots) { const now = standsOn(plot, date); if (now) what.set(plot.at, now); }
-  const all = new Map([...what].map(([at, own]) => { const by = besidePlot(at).map((one) => what.get(one)), { better } = districtOf(own); return [at, { what: own, does: (1 + (better.some((one) => by.includes(one)) ? BESIDE : 0)) * (1 + (own !== "power" && by.includes("power") ? BESIDE * (good === "power" ? 1 + BESIDE : 1) : 0)) * (1 + (own === good ? BESIDE : 0)) * (colony.calling && CALLINGS[colony.calling].what === own && mayChoose(colony) ? 2 : 1) }]; }));
-  doing.set(colony, { date, all }); return all;
-};
-// { what, does } on one plot, or null.
-export const plotOn = (colony, at, date) => standing(colony, date).get(at) || null;
-// All of one kind together: 0 for none, 2.25 for one by itself and one beside what it likes.
-export const doesOf = (colony, what, date) => [...standing(colony, date).values()].reduce((sum, one) => sum + (one.what === what ? one.does : 0), 0);
 // What a district put on a free plot would do there, and why: { does, beside, power, ground }.
 export const wouldDo = (colony, at, what, date) => {
   const by = besidePlot(at).map((one) => plotOn(colony, one, "9999-12-31")?.what), liked = districtOf(what).better.filter((one) => by.includes(one)), row = { ...colony, plots: [...colony.plots.filter((one) => one.at !== at), { at, what, since: date, on: date }] };
@@ -103,7 +63,6 @@ export const growthOf = (world, colony, date) => {
   const farms = doesOf(colony, "farm", date), parks = doesOf(colony, "park", date);
   return { born: colony.people * (2.5 + Math.min(2.5, farms)), come: colony.people * Math.min(150, 20 + 25 * parks) + 2000 * parks };
 };
-export const soldiersOf = (colony, date) => Math.round(doesOf(colony, "garrison", date) * stageOf(colony.people).soldiers);
 // How many plots there are to build on: by what it has grown to, and past the first seven only under Domes (or where nobody needs one).
 export const plotsOf = (world, colony, date) => { const stage = stageOf(colony.people); return plotsWithin(stage.rings > 1 && !knows(world, "Domes", date) && !giftsAt(world, colony.place, date).open ? 1 : stage.rings); };
 export const freePlots = (world, colony, date) => { const taken = new Set(colony.plots.map((one) => one.at)); return Array.from({ length: plotsOf(world, colony, date) }, (_, at) => at).filter((at) => !taken.has(at)); };
