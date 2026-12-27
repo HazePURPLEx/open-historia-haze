@@ -12,9 +12,9 @@ From Claude E's list for the editor and the people (hair). Built on `try/editor`
 
 ## Checked
 
-- 28 of the 39 styles on six heads (Walter, Kenji, Mateo, Astrid, Imani, Dalia), from the front and from behind, in light, middle and dark hair. Not looked at: blunt, lob, braid, sleek, topknot, afro (hers), crown braid, side braids, combed waves, soft waves, glossy.
-- 463 tests near this work pass. New: `round.test.js` (a bend lies on its curve; no style gets a hole or too many points; stubble lies on another man's skin and the skin under it is coloured).
-- The soak test passes: nothing grows after 10 people. 24 presses, middle time 1.53 s against 1.48 s before.
+- All 39 styles, each on three of six heads (his on Walter, Kenji and Mateo; hers on Astrid, Imani and Dalia), from the front and from behind, in a light, a middle and a dark colour. Bodies of the usual size, standing, in a T-shirt.
+- 468 tests near this work pass, on top of `bc5da1e2a`. The full suite was not run. New: `round.test.js` (a bend lies on its curve; no style gets a hole or too many points; stubble lies on another man's skin and the skin under it is coloured).
+- The soak test passes (before the last join with `try/editor`): nothing grows after 10 people. 24 presses, middle time 1.53 s against 1.48 s before.
 - Drawing a face close up, in software (no graphics card here): buzz cut 1% quicker, shoulder length 2% quicker, medium the same, slicked and her loose waves 2% slower. What lies behind other hair is now thrown out before its strands are looked at, which paid for most of the extra points.
 
 ## Weak
@@ -22,6 +22,7 @@ From Claude E's list for the editor and the people (hair). Built on `try/editor`
 - Opening a style for the first time takes up to 0.1 s longer here, for the bends.
 - The heaviest waves (soft waves, combed waves) are near the most points a style can have, so few of their bends are halved. Some corners can still be found in long loose waves close up.
 - The crop is better in light colours, still tufted from behind.
+- The thin loose strands beside the face in combed waves are dotted from further off, as before.
 - Between box braids at the nape a little skin shows, as before.
 - A few tufts stand past the edge of the colour at the nape.
 
