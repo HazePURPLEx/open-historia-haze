@@ -5,7 +5,7 @@ const work = () => { const P = [], N = []; for (let x = -.2; x <= .2; x += .01) 
   return { hair: Float32Array.from(hair), rests: new Float32Array(n), on: [body], top: .35, skins: [{ pos: body.pos, I, W }], I: hI, W: hW, as: [0, 1], tris: Uint16Array.from(tris), head: 0 }; };
 const all = (g) => { let r = g.next(); while (!r.done) r = g.next(); return r.value; };
 test("laying is the hair moved out and then hung on what it lies on, and nothing else", () => {
-  const a = work(), b = work(), bones = all(laying(a)); drape(b.hair, b.on, b.top, b.rests); assert.deepEqual(a.hair, b.hair); assert.deepEqual(a.rests, b.rests); assert.deepEqual(bones, all(following(b.hair, b.top, b.skins, b.I, b.W, b.as, b.tris, b.head)));
+  const a = work(), b = work(), bones = all(laying(a)); drape(b.hair, b.on, b.top, b.rests, b.top, b.tris); assert.deepEqual(a.hair, b.hair); assert.deepEqual(a.rests, b.rests); assert.deepEqual(bones, all(following(b.hair, b.top, b.skins, b.I, b.W, b.as, b.tris, b.head)));
   assert.ok(a.hair.some((v, i) => i % 3 === 2 && v > .004), "it lies on her"); assert.ok([...bones.I].includes(1), "and goes with her");
 });
 test("where there is no worker the page does it", () => assert.equal(beside(work()), null));
