@@ -107,7 +107,7 @@ Both were given the Vault's ring at the start of 2019. In a real game the story 
 
 | What | Old | New | Kept in |
 |---|---|---|---|
-| Research a year at standard funding, by level 1 to 10 | Science's own price: £2,500 to £125,000 for levels 1 to 5 in Rise to Power, level 5's for all above | £4m, £8m, £16m, £40m, £100m, £250m, £600m, £1.5bn, £4bn, £10bn | `COSTS`, `techs.js` |
+| Research a year at standard funding, by level 1 to 10 | Science's own price: £2,500 to £125,000 for levels 1 to 5 in Rise to Power, level 5's for all above | £4m, £8m, £16m, £40m, £100m, £250m, £600m, £1.5bn, £4bn, £10bn; since the evening of 27 December £1m and £4m for the first two, so that £3m is enough to begin with | `COSTS`, `techs.js` |
 | What a month sells at its full price | no end to it | ships £100m; colonies £200m; power £146m in each country; the galaxy £2bn. Past that four times as much brings three times the money, a hundred times as much brings nineteen | `MARKET`, `market.js` |
 | The galaxy: one full region a month | £10bn, however many | £10bn at full price: £6.9bn for the first, £87bn for 100 and £194bn for all 480. A quarter more goods from one that somebody runs, and the centre doubles it all, as before | `BRINGS`, `galaxy.js`, and `MARKET` |
 | A Freighter's load, Moon | £3m | £2m | `LOAD`, `fleets.js` |
