@@ -5,3 +5,5 @@
 .oh-work-row { display: grid; gap: .1rem; margin: 0; padding: .55rem 0; }
 .oh-work-row + .oh-work-row { border-top: 1px solid rgba(244, 241, 234, .1); }
 .oh-work-row > span { color: var(--soft); font-size: .88rem; }
+/* On the card after a skip: all of its width. */
+.oh-happened .oh-work-picture { border: 0; border-radius: 0; height: 100%; margin: 0; object-fit: cover; }

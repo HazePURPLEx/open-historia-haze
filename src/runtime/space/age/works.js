@@ -48,6 +48,8 @@ export const workNamed = (key) => WORKS.find((one) => one.key === key) || null;
 // The region the middle of the galaxy is in.
 let middle = 0;
 const centre = () => (middle ||= REGIONS.find(({ n }) => greatIn(n).some(({ key }) => key === "centre"))?.n || 0);
+// (Its name within a sentence: the Lighthouse.)
+export const midway = ({ name }) => name.replace(/^The /, "the ");
 const first = (date) => `${date.slice(0, -2)}01`, monthAfter = (date) => first(addGameDays(first(date), 32));
 const poundsSaid = (value) => (value >= 1e12 ? `£${Number((value / 1e12).toPrecision(2))}tn` : `£${Number((value / 1e9).toPrecision(2))}bn`);
 export const starSaid = (key) => (key === "sun" ? "the Sun" : starNamed(key)?.name || key);
@@ -143,7 +145,7 @@ export const worksPart = Object.freeze({
       const row = ageOf(next).works[one.key]; if (!row?.at || row.on || row.since >= day) continue;
       const due = row.paid === row.months - 1 ? row.price - Math.round(row.price / row.months) * (row.months - 1) : Math.round(row.price / row.months), has = fortuneOf(next, player);
       if (Number.isFinite(has) && has !== null && has < due) { if (!row.still) next = put(next, one.key, { still: day }); continue; }
-      const paid = (row.paid || 0) + 1; next = withMoneyOut(next, player, { amount: due, text: `Building ${one.name}`, date: day }).world;
+      const paid = (row.paid || 0) + 1; next = withMoneyOut(next, player, { amount: due, text: `Building ${midway(one)}`, date: day }).world;
       const whole = { ...without(ageOf(next).works[one.key]), paid, ...(paid === row.months ? { on: day } : {}) }; next = withAge(next, ({ works }) => ({ works: { ...works, [one.key]: whole } }));
       if (whole.on) { const said = { on: day, what: "work", id: one.key, place: `r${regionOfWork(whole)}`, says: `${one.name} is finished, at ${starSaid(whole.at)}. ${one.done}` }; next = withAge(next, (age) => told(age, said)); happened.push(said); const more = FINISHED[one.key]?.(next, whole, day); if (more) { next = more.world; happened.push(...more.happened); } }
     }
@@ -151,7 +153,7 @@ export const worksPart = Object.freeze({
     // (What his builders can build now: told once.)
     const { works } = ageOf(next), fresh = WORKS.filter((one) => !works[one.key] && !lacksOf(next, one));
     if (fresh.length) {
-      const names = fresh.map(({ name }) => name), said = { on: day, what: "canwork", id: fresh[0].key, says: `Your builders can build ${names.length > 1 ? `${names.slice(0, -1).join(", ")} and ${names.at(-1)}` : names[0]} now` };
+      const names = fresh.map(midway), said = { on: day, what: "canwork", id: fresh[0].key, says: `Your builders can build ${names.length > 1 ? `${names.slice(0, -1).join(", ")} and ${names.at(-1)}` : names[0]} now` };
       next = withAge(next, (age) => ({ works: { ...age.works, ...Object.fromEntries(fresh.map(({ key }) => [key, { open: day }])) }, ...told(age, said) })); happened.push(said);
     }
     // (How fast his regions fill may go by one of them: the same from this day on, however the skip is cut.)

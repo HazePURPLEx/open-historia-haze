@@ -38,7 +38,7 @@ test("each kind says all it has to, and its step is one there is", () => {
 
 test("the first opens with his seventh region, and is told of once", () => {
   assert.equal(worksOf(world({ regions: [begun(HOME), begun(ONE)] }))[0].status, "shut"); const now = run(world(), DAY, 3 * YEAR);
-  assert.equal(told(now, "canwork").length, 1); assert.match(told(now, "canwork")[0].says, /The Lighthouse/); assert.equal(worksOf(now)[0].status, "open");
+  assert.equal(told(now, "canwork").length, 1); assert.match(told(now, "canwork")[0].says, /the Lighthouse/); assert.equal(worksOf(now)[0].status, "open");
   assert.ok(withWork(world({ regions: [begun(HOME), begun(ONE)] }), "lighthouse", `r${ONE}`, { date: DAY }).problem);
 });
 

@@ -65,8 +65,8 @@ const FAR = Object.freeze({
 });
 // (How far under the middle of its star the name of each of those round one stands, in sizes of the star.)
 const UNDER = Object.freeze({ ring: 1.3, well: 1.1, cage: 1.95, crown: 1.6 });
-// (Those that are far wider than they are tall.)
-const WIDE = new Set(["bridge", "yard", "cradle", "lanterns", "house"]);
+// (How large each of the others is beside its star: half for what is far wider than it is tall, and no more than leaves the worlds there to be seen.)
+const SHARE = Object.freeze({ lighthouse: 0.75, voice: 0.72, library: 0.55 });
 // Drawn under the roads and the ships. `works`: worksDrawn's rows, and the planned one. Gives back what can be pressed: [{ x, y, r, star }].
 export const drawWorks = (works, { g, view, seen, spotOf, H, inside, say, seconds, rest }) => {
   const l = ln(view.far), near = smooth(ln(0.75), ln(0.28), l) * smooth(ln(0.02), ln(0.05), l), far = smooth(ln(900), ln(2600), l), between = smooth(ln(0.75), ln(1.6), l) * (1 - far), turn = seconds === null ? 0.06 : (seconds / TURN + 0.06) % 1, hits = [], beside = new Map();
@@ -82,8 +82,8 @@ export const drawWorks = (works, { g, view, seen, spotOf, H, inside, say, second
     // Round its star; or beside it, further out than the worlds that go round it, one after another.
     const says = done ? one.name : `${one.name}, ${Math.round(built * 100)}% built`, around = Boolean(ROUND[one.key]); g.save(); g.globalAlpha = near * rest;
     if (around) { const r = Math.max(3, ((spot.size || STAR) / view.far) * at.k); if (inside(at, r * 8)) DRAWS[one.key](g, { x: at.x, y: at.y, size: r, turn, built }); g.restore(); if (inside(at)) say(says, at.x, at.y + r * (UNDER[one.key] || 1.2) + 13 + (beside.get(`${one.at}:r`) || 0), { colour: "#f0cd8b", bold: 700, size: 13, alpha: near * rest, must: true }); beside.set(`${one.at}:r`, (beside.get(`${one.at}:r`) || 0) + 17); continue; }
-    const many = beside.get(one.at) || 0, angle = 0.95 + many * 1.25, by = seen({ x: spot.x + REACH * 1.05 * Math.cos(angle), y: spot.y + REACH * 1.05 * Math.sin(angle) }), size = clamp((0.019 / view.far) * by.k, 24, H * 0.22) * (WIDE.has(one.key) ? 0.5 : 1); beside.set(one.at, many + 1);
-    if (inside(by, size * 5)) DRAWS[one.key]?.(g, { x: by.x, y: by.y, size, turn, built }); g.restore(); if (inside(by, size * 5)) say(says, by.x, by.y + size + 13, { colour: "#f0cd8b", bold: 700, size: 13, alpha: near * rest });
+    const many = beside.get(one.at) || 0, angle = 0.95 + many * 1.25, by = seen({ x: spot.x + REACH * 1.05 * Math.cos(angle), y: spot.y + REACH * 1.05 * Math.sin(angle) }), size = clamp((0.019 / view.far) * by.k, 24, H * 0.22) * (SHARE[one.key] || 0.5); beside.set(one.at, many + 1);
+    if (inside(by, size * 5)) DRAWS[one.key]?.(g, { x: by.x, y: by.y, size, turn, built }); g.restore(); if (inside(by, size * 5)) say(says, by.x, by.y + size * 1.12 + 13, { colour: "#f0cd8b", bold: 700, size: 13, alpha: near * rest });
   }
   return hits;
 };
