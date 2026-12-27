@@ -104,6 +104,18 @@ export const provinceAt = (model, x, y, reach = 0) => {
 // state is so far above everybody that all the rest would look alike. One that is out of something (`most`) is from nothing to all of it.
 // Where all of a province goes to whoever is ahead in it (`whole`), the closest of them still has a colour that says whose it is.
 const ENDS = 0.02, FEW = 60, AHEAD = 24, WHOLE = 0.5;
+// Whether there is anything to colour them by: `apart`, only where they aren't all the same. (By spreadOf's own rules, without working it out.)
+export const hasSpread = (layer, provinces, apart = false) => {
+  const counts = layer.kind === "sides" ? Boolean : Number.isFinite;
+  let first;
+  return provinces.some(({ id }) => {
+    const value = layer.value(id);
+    if (!counts(value)) return false;
+    if (!apart || layer.kind === "sides") return true;
+    if (first === undefined) { first = value; return false; }
+    return value !== first;
+  });
+};
 export const spreadOf = (layer, provinces) => {
   // (Several sides: which is ahead, and by how much.)
   if (layer.kind === "sides") {
