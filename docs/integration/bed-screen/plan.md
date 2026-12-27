@@ -13,7 +13,7 @@ Played on `try/editor` `8cf2f5f8d`, one woman, the pretend AI, 1600 by 900 and 1
 1. In bed the covers fill nearly half the picture, and the leaving buttons lie over their faces (B-520).
 2. About 128 buttons, 14 of them in view, on a page over three screens tall.
 3. The story's own choices are below the bottom edge: he scrolls for them every turn.
-4. Pace is asked twice: four buttons that set it, and three more that say it.
+4. Pace is asked in two places: four buttons that set it, and three more that say it, two of them shown before he has kissed her.
 5. Two buttons end the scene, and don't say how they differ.
 6. "He" and "you" are mixed.
 7. "Pregnancy: Possible" while new pregnancies are set to Never (B-521).
@@ -25,7 +25,7 @@ Nothing scrolls but the story, on 1600 by 900. From the top:
 1. **A bar:** her name, the five steps, and the leaving buttons (Play the rest, End scene, Cancel scene, Back to chat), each with its line of what it does. What Play the rest would come to is said when it is pointed at or reached by key, and before it is pressed.
 2. **The picture,** across the whole top as he shaped it on 24 December. Nothing lies on it but the two voices, when they speak.
 3. **Left:** the story, the typing box, the story's choices straight under it, Write that again, Take that back, the tags.
-4. **Right:** You, her and your load as bars; **Tension and her fill bar at full height, side by side;** five tabs; and at the foot, always in the same place, Stop here, Hold back and Carry on.
+4. **Right:** You, her and your load as bars; **Tension and her fill bar at full height, side by side;** five tabs; and at the foot, always in the same place, Stop here, Hold back, Fuck harder, Fuck rough and Carry on.
 
 **The two tall bars stay as they are** (`tensionBar.js`, `fillBar.js`), moving, at their full height. I drew them thin at first, and he asked for them back: "why did you remove the cool bars they were cool" (02:09).
 
@@ -51,7 +51,7 @@ Nothing is taken out but what is under "What works differently". Each part shows
 
 ## What works differently
 
-- **Pace is picked, then Carry on.** The two buttons for harder and rougher go, and Slow down with them. It is one press more than now. He was asked twice whether he wants them back and has not said; ask before they go. Typed, they still work.
+- **Slow down goes:** Gentle, then Carry on, does it. **Fuck harder and Fuck rough stay,** one press each, sending what they send now: "fine go with your suggestion", 27 December, 02:14.
 - **One End scene.** It ends as "both agreed throughout" does wherever that button would show today (`closingParticipant`), and as the plain one does anywhere else.
 - **"You" everywhere** for him, in every part of this screen.
 - **Pregnancy says Never** when it is set to Never.
@@ -59,7 +59,7 @@ Nothing is taken out but what is under "What works differently". Each part shows
 ## What stays
 
 - Every sum, and what a night counts. This is a change of the screen alone.
-- What the AI is sent. The moves sent are the same words as now, less the three that go.
+- What the AI is sent. The moves sent are the same words as now, less Slow down.
 - She can say no as now; Stop here is always in sight. Adults only, by `sceneGate`, and [the policy](../../agents/adult-content.md) holds: the pictures stay covered.
 - No flashing, no purple, no new gradients. Reduce motion is kept to.
 
@@ -73,7 +73,7 @@ Further round than about 100 the room ends and the picture goes black at the rig
 
 1. **The frame:** the bar, the picture, left and right, the foot. Also the choices under the typing box, and B-521.
 2. **The tabs:** the table above. The tab he was on stays as the night goes on. By keys too.
-3. **One pace, one End scene, "you".** After he has said about the two buttons.
+3. **Slow down goes, one End scene, "you".** Fuck harder and Fuck rough only once they are together.
 4. **The camera,** for every picture in `PICTURE_OF` and those for Together (B-520). It touches no file of the other three, so it can go beside them.
 
 **Files:** `scene.jsx` (`SceneScreen`), `night/` (`Hero`, `Story`, `Controls`, `Board`, `Bars`, `nightStyles.js`), `smallScenes.js` and `stage.js` for the camera. Lust changes `scene.jsx` and `night/Ending.jsx` too: one of them at a time.
