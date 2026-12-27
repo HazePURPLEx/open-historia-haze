@@ -86,6 +86,13 @@ What a player would notice gets a line in the update notice `2026-12-more-heads`
 - The policy for the adult parts is [adult-content.md](../../agents/adult-content.md). Nothing explicit is made here.
 - The originals of the heads are on the branch `heads/originals`, never merged into the game. Meshy's ready-made moves may only be used on Meshy's own characters, so they are out; moves from its Text to Motion are fine.
 
+## Added without the owner asking
+
+Their rule of 27 December, 21:07: nothing they did not ask for goes into the game. These were our own choice, made before that rule, and they were asked about them that evening:
+
+- About one new man in three from 25 up gets stubble or a beard by his name, and fair or red-haired people get brows to match (`beardFor` and the brows in `people/newcomer.js`). Both can be changed on every person.
+- The hair and coats made for Seraphina, Valeria and Sophie Sterling can be picked for anybody in the wardrobe.
+
 ## What is left
 
 **People and heads**

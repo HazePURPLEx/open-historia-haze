@@ -58,19 +58,23 @@ In the game: start Rise to Power, open the scene editor, and pick one under Peop
 
 - Seen: front, both sides and back, full length, sitting on the sofa, without the coat, Sophie with a hat.
 - All tests of `src/SceneMaker/js/people`, `page` and `move` pass, with the test version of 27 December (`8ba2969c3`) joined in.
-- **Not looked at:** lying down, a kiss or a hug in the new hair, Firefox, the built game. The soak test (`tools/scene-maker-speed/soak.mjs`) was not run.
+- Looked at by Claude E when joining: a hug, a kiss, the sofa and lying down, all three. The soak test was run too.
+- **Not looked at:** Firefox, the built game.
 
 ## Weak
 
-- A few of Seraphina's locks end bluntly on her right shoulder; seen from that side and from behind.
+- Seraphina's hair ends in a hard edge on top of her shoulder; seen from the side and in a kiss. Tried without gain: `uneven` .085 and .10, `ends` .020 (it bunches on the shoulder or opens gaps).
 - Behind, a thin gap shows between the two halves of Seraphina's hair.
 - One or two dark thin strands stand off beside Sophie's chest.
 - Valeria's hairline on the tucked side is a little uneven close up.
 - Seraphina is described in stiletto boots: the game has none, so she has ankle boots. Sophie's pendant is a plain disc.
 - When they sit, the hem of the long coats is a little ragged at the sides, as the plain long coat's is.
 
-## For whoever joins this
+## Not asked for by the owner
 
-No line was added to `notes.js` or `catalog-en.json`, as asked. For the update notice: "Seraphina, Valeria and Sophie Sterling have looks of their own: hair, coats and make-up made for each of them."
+- The three hairstyles and the three coats stand in the wardrobe, so they can be given to anybody. The owner asked for looks for these three women only.
+- `unsaid: true` on them: "Describe" leaves them out of what it tells the AI, so that the AI is sent nothing new.
 
-New words in the editor, for `public/lang/catalog-en.json`: "Seraphina's long waves", "Valeria's long, straight hair", "Sophie's waves with a gold clasp", "Long coat with gold trim", "Long coat with chains", "Embroidered robe".
+## Joined by Claude E
+
+The notice line and the six new words are in `notes.js` and `catalog-en.json`.
