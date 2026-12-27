@@ -1,4 +1,6 @@
-# The space economy: four lines of four stages
+# The space economy: the design and its trial
+
+**For how it works now, read [economy-and-governors.md](economy-and-governors.md).** This page keeps the design it was built from and how its numbers were tried.
 
 Replaces the five-goods design that stood here before. The owner agreed the lines and stages, energy as the
 fourth line, pirates, and "each zoom level is a stage, one rule at every level". Everything else is our pick.
