@@ -19,7 +19,7 @@ export const canRun = (world, person, date) => {
 // What `run` or `lead` may be set to: "" | "robots" | an id. Or null, where it can't be.
 export const runnerOf = (world, id, date) => (!id ? "" : id === "robots" ? "robots" : canRun(world, personOf(world, id), date) ? id : null);
 // Everybody he could ask, by name: [{ id, name }]. Only whom he knows: a new Rise to Power has a dozen in it he has yet to meet, his enemies among them
-// (as on his phone, phoneLife.js reachablePeople).
-export const whoCanRun = (world, date) => normalizeCircle(world?.circle).people.filter((one) => (one.stage || one.group !== "people") && canRun(world, one, date)).map(({ id, name }) => ({ id, name })).sort((a, b) => a.name.localeCompare(b.name));
+// (canRun).
+export const whoCanRun = (world, date) => normalizeCircle(world?.circle).people.filter((one) => canRun(world, one, date)).map(({ id, name }) => ({ id, name })).sort((a, b) => a.name.localeCompare(b.name));
 // Who runs it, to read: "Mia Reed", "your robots", or "".
 export const runnerSaid = (world, id) => (id === "robots" ? "your robots" : personOf(world, id)?.name || "");
