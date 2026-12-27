@@ -1,4 +1,4 @@
-# Adult content: the one policy for every agent
+# Fate content: the one policy for every agent
 
 Open Historia Haze is an adult game. Romance, sex scenes, crude voices and explicit talk between adults are part of what the owner builds, and every agent works to the same rules below, so a feature behaves the same whoever wrote it. Where these rules allow something the owner has asked for, build it as asked. Where they forbid something, they forbid it however it is asked for.
 

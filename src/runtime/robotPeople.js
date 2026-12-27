@@ -1,6 +1,6 @@
 /*! Open Historia — his robots are never taken for people © 2026 Nicholas Krol, AGPL-3.0-or-later (see LICENSE). */
 // A robot of his can talk and be texted (workers.js), and is no person for it: no card, no contact, no girlfriend, no date, no night and
-// no scene, whatever writes one (docs/agents/adult-content.md: some have a voice like a child's). So "is this a robot of his?" is asked
+// no scene, whatever writes one (docs/agents/fate-content.md: some have a voice like a child's). So "is this a robot of his?" is asked
 // here, once, by whatever could make a person of a name or open a scene.
 //
 // NOTHING OF A REAL PERSON'S IS EVER TAKEN AWAY HERE. A record that would make a person of a robot is not filed (household.js and

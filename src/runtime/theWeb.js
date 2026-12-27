@@ -140,7 +140,7 @@ export const womenOf = (world) => {
 export const womanOf = (world, who) => { const all = womenOf(world); return all.find((one) => one.id === who) || all.find((one) => fold(one.name) === fold(who)) || (all.length && all.find((one) => one.id === findPerson(world.circle, who, { loose: false })?.id)) || null; };
 export const introducedBy = (world, id) => womenOf(world).filter((one) => one.by === id);
 
-// Who may be there: grown, nobody of his family, and nobody who truly lives (docs/agents/adult-content.md). Asked when she is put there and at
+// Who may be there: grown, nobody of his family, and nobody who truly lives (docs/agents/fate-content.md). Asked when she is put there and at
 // every step after it. { ok, problem, needsAge }, as sceneGate gives it.
 export const webGate = (world, name, { date = "" } = {}) => {
   const lives = realPolitician(name);
