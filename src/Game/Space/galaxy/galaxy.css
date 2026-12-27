@@ -16,9 +16,10 @@
 /* (Those to the left of the Sun are named on their left, or they would stand over it.) */
 .oh-galaxy-marks > :is([data-at=eagle], [data-at=perseus]) :is(b, small) { left: auto; right: 13px; text-align: right; }
 /* (The middle is the brightest place there is: its name stands on a dark plate of its own, a little off it.) */
-.oh-galaxy-marks > [data-at=centre] :is(b, small) { background: rgba(16, 22, 27, .86); left: 40px; padding: 0 8px; }
-.oh-galaxy-marks > [data-at=centre] b { border-radius: 8px 8px 0 0; padding-top: 3px; top: -21px; width: 128px; }
-.oh-galaxy-marks > [data-at=centre] small { border-radius: 0 0 8px 8px; box-sizing: content-box; padding-bottom: 3px; top: 0; width: 128px; }
+.oh-galaxy-marks > [data-at=centre] :is(b, small) { background: rgba(16, 22, 27, .86); box-sizing: border-box; left: 40px; padding: 0 8px; width: 122px; }
+.oh-galaxy-marks > [data-at=centre] b { border-radius: 8px 8px 0 0; padding-top: 3px; top: -21px; }
+.oh-galaxy-marks > [data-at=centre] small { border-radius: 0 0 8px 8px; padding-bottom: 4px; top: 0; }
 .oh-galaxy-marks > [data-at=centre] i { border-color: #10161b; }
 .oh-galaxy-marks > [data-at=sun] i { background: #ffe9bd; border-color: var(--you); }
 .oh-galaxy-pace { background: rgba(16, 22, 27, .82); border-radius: 8px; bottom: calc(8.4rem + env(safe-area-inset-bottom, 0px)); color: var(--soft); font-size: 14px; font-variant-numeric: tabular-nums; left: calc(.75rem + env(safe-area-inset-left, 0px)); margin: 0; padding: 3px 10px; pointer-events: none; position: fixed; z-index: 9990; }
+.oh-galaxy[data-events] .oh-galaxy-pace { left: calc(.75rem + var(--beside) + env(safe-area-inset-left, 0px)); }
