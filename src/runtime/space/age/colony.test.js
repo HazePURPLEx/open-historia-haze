@@ -4,7 +4,7 @@ import test from "node:test";
 import { fortuneOf } from "../../character.js";
 import { addGameDays, diffGameDays } from "../../gameDates.js";
 import { normalizeSpace } from "../atWork.js";
-import { PLACE_KEYS } from "../places.js";
+import { PLACE_KEYS, spaceTechNamed } from "../places.js";
 import { monthOn, settleSpace, spaceChanged, spaceMoved } from "../program.js";
 import { readyToCarry, withCarried } from "./carry.js";
 import { CALLINGS, chooses, colonyBy, colonyOn, coloniesOf, doesOf, freePlots, plotOn, plotsOf, priceOfDistrict, roomOf, SHIPLOAD, stageOf, STAGES, whoCanRun, withCalling, withColony, withDistrict, withKind, withoutNext, withOwnHand, withPeople, withRunner, withSettlers, wouldDo } from "./colony.js";
@@ -17,7 +17,7 @@ const HIM = "Zed Smith", DAY = "2030-01-01", when = { date: DAY };
 const TECHS = ["Rocketry", "Reusable Rockets", "Life Support", "Living off the Land", "Nuclear Engine", "Fusion Engine"];
 const world = ({ money = 4e12, techs = TECHS, bases = [], ...more } = {}) => ({
   person: { home: "United Kingdom", stats: [{ key: "fortune", label: "Fortune", kind: "currency", decimals: 2, minimum: 0 }], values: { fortune: money } },
-  character: { settings: { fortuneStat: "fortune" } }, science: { discoveries: techs.map((name) => ({ name, date: "2020-01-01" })) }, hisSpace: { on: DAY, site: { name: "Unst", lng: 0, lat: 60, own: true }, bases }, ...more,
+  character: { settings: { fortuneStat: "fortune" } }, science: { discoveries: techs.map((name) => ({ name, date: "2020-01-01" })) }, hisSpace: { on: DAY, site: { name: "Unst", lng: 0, lat: 60, own: true }, bases, ...(techs.some((name) => !spaceTechNamed(name)) ? { age: { tree: { found: techs.filter((name) => !spaceTechNamed(name)).map((name) => ({ name, on: "2020-01-01" })) } } } : {}) }, ...more,
 });
 const DOMED = [...TECHS, "Domes"], json = (value) => JSON.parse(JSON.stringify(value));
 const plots = (...what) => what.map((one, at) => ({ at, what: one, since: "2029-01-01", on: "2029-06-01" }));
@@ -45,7 +45,7 @@ test("his first district on a base makes a colony of it, and Domes make one of e
   assert.deepEqual(colony.plots.map((one) => one.what), ["works", "homes"]); assert.equal(normalizeSpace(pressed.world.hisSpace).bases[0].colony, pressed.id); assert.ok(colony.plots[1].on > DAY && pressed.cost > 0); assert.equal(fortuneOf(pressed.world, HIM), 4e12 - pressed.cost);
   assert.ok(spaceMoved(world({ bases: [base, station] }).hisSpace, pressed.world.hisSpace).some((line) => line.includes("Red Hill: homes begun")));
   // (Found within the skip, by the tree's own part, which has a day of its own.)
-  const his = { ...world({ bases: [base, station, coming], techs: DOMED }) }; his.hisSpace.age = { towards: "mars" };
+  const his = { ...world({ bases: [base, station, coming], techs: DOMED }) }; his.hisSpace.age = { ...his.hisSpace.age, towards: "mars" };
   const once = run(his, DAY, "2031-01-01"), daily = run(his, DAY, "2031-01-01", 1);
   assert.deepEqual(coloniesOf(once.world).map((one) => one.name), ["Red Hill", "Late"]); assert.deepEqual(daily.world.hisSpace, once.world.hisSpace); assert.deepEqual([daily.in, daily.out], [once.in, once.out]);
   assert.ok(once.ofAge.some((row) => row.what === "colony" && row.on === "2030-03-10")); assert.ok(spaceChanged(null, once.world, { from: DAY, to: "2031-01-01" }).some((line) => /Red Hill, on Mars, is a colony now/.test(line)));
@@ -123,3 +123,11 @@ test("people an Ark brings are never turned away, and mines make building cheape
 });
 
 test("there is a spot good for something on every world he can settle", () => { for (const place of PLACE_KEYS) { const all = spotsOn(place); assert.equal(all.length > 4, place !== "orbit", place); for (const one of all) assert.equal(goodOf(one), one.good); } assert.equal(goodOf({ site: "Korolev Crater" }), "ice"); });
+
+test("with Colony Seeds a new colony begins as a town of a thousand, and with City Seeds as a city, on its own ground or on a base", () => {
+  const base = { id: "b", name: "Ares", place: "mars", site: "", left: "2027-01-01", since: "2027-09-01", people: 6, engine: "nuclear", adds: [] };
+  for (const [name, people, stage] of [["Colony Seeds", 1000, "town"], ["City Seeds", 1e5, "city"]]) {
+    const start = world({ techs: [...TECHS, name], bases: [base] }), fresh = withColony(start, { name: "New", place: "mars" }, DAY), grown = withCarried(start, "b", DAY);
+    for (const { world: now, id } of [fresh, grown]) { const one = colonyBy(now, id); assert.equal(one.people, people); assert.equal(stageOf(one.people).key, stage); }
+  }
+});

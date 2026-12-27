@@ -15,7 +15,7 @@ const doing = (world, date) => {
   return { internet: money.internet ? `${moneySaid(money.internet)} a month` : "", weather: [money.weather ? `${moneySaid(money.weather)} a month` : "", now.companies.costs < plain.companies.costs ? `companies cost ${percent(plain.companies.costs - now.companies.costs)} less` : ""].filter(Boolean).join(", "), phones: now.companies.growth > plain.companies.growth ? `companies grow ${percent(now.companies.growth - plain.companies.growth)} faster` : "", watch: now.soldiers > plain.soldiers ? `your soldiers fight ${percent(now.soldiers - plain.soldiers)} better` : "" };
 };
 
-export function EarthCard({ world, player, when, said, go }) {
+export function EarthCard({ world, player, when, said, go, onTree }) {
   const { date } = when, sats = satellitesOn(world, date), way = WAYS_UP[wayOf(world, date)], site = siteOf(world), does = doing(world, date), has = Object.values(sats).some(Boolean);
   const [job, setJob] = useState("internet"), [many, setMany] = useState(1), [name, setName] = useState(""), [sites, setSites] = useState(false);
   const number = Math.min(many, way.most), price = priceOf.satellites(world, number, date), holds = fortuneOf(world, player), poor = Number.isFinite(holds) && holds !== null && holds < price;
@@ -40,7 +40,7 @@ export function EarthCard({ world, player, when, said, go }) {
       {story.map(({ marker }) => <label className="oh-space-line" key={idOf(marker)}><span data-no-translate="">{marker.name}</span><select value={space.jobs[idOf(marker)]?.job || ""} disabled={said.busy} onChange={(event) => { const next = event.target.value; void said.write((was) => withStoryJob(was, player, idOf(marker), next, when)); }}><option value="" disabled>Give it work</option>{Object.entries(JOBS).map(([key, each]) => <option key={key} value={key}>{each.label}</option>)}</select></label>)}
     </article>}
     <BasesHere place="orbit" world={world} player={player} when={when} said={said} />
-    <NewBase place="orbit" world={world} player={player} when={when} said={said} />
+    <NewBase place="orbit" world={world} player={player} when={when} said={said} onTree={onTree} />
     <article>
       <small>The way up</small>
       <p>{wayOf(world, date) === "ride" ? "You hire a place on other people's rockets. Research Rocketry to fly your own, from your own launch site." : wayOf(world, date) === "own" ? "Your own rockets carry ten satellites at a time. Research Reusable Rockets and a launch costs a quarter." : "Your rockets land and fly again, forty satellites at a time."}</p>

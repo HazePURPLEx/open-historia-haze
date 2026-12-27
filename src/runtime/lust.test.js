@@ -104,14 +104,22 @@ test("what his week does: soldiers as the Warlord, Fame and Trust gained as the 
   assert.equal(lustGain({ ...world("paragon"), person: { name: "Alex Marsh" } }, "reputation", 5, { date: DAY }), 5);
 });
 
-test("the AI is told one short line of those who lust after him, by the gate, and nothing of anybody else", () => {
+test("the AI is told of those who lust after him, and how good it is for whoever he is with, by the gate, and nothing of anybody else", () => {
   const world = worldOf({ people: [person(NADIA), person(ROSA), person("Ida Bell", { born: "" })], rows: [row(NADIA, 11, 0), row(ROSA, 30, 0), row("Ida Bell", 30, 0)] });
   assert.equal(TOLD_TO_AI, true);
   assert.equal(wantsLine(world, ROSA, { date: DAY, told: false }), "");
   const lines = [NADIA, ROSA, "Ida Bell", "Nobody Here"].map((name) => wantsLine(world, name, { date: DAY }));
-  assert.ok(lines[0].startsWith("She lusts after him") && lines[1].startsWith("She can't get enough of him") && lines.every((line) => line.length < 110));
+  assert.ok(lines[0].startsWith("She lusts after him") && lines[1].startsWith("She can't get enough of him") && lines.every((line) => line.length < 260));
   assert.deepEqual(lines.slice(2), ["", ""]);
-  assert.equal(wantsLine(worldOf({ rows: [row(NADIA, 9, 0)] }), NADIA, { date: DAY }), "");
+  // Hers to talk about, and her own count of it where there is one; not one he only had a night with, nor one it has ended with.
+  const said = (card, counts, more = {}) => wantsLine(worldOf({ people: [person(NADIA, card)], rows: [row(NADIA, 2, 0, { counts })], ...more }), NADIA, { date: DAY });
+  const columns = { log: { columns: ["sex", "orgasm"], rows: [{ name: NADIA, times: 2, counts: { sex: 2, orgasm: 3 }, lastNight: DAY }], nights: [] } };
+  assert.match(said({}, {}, columns), /^She has come at least 3 times with him\. How good it is for her, .* is hers to bring up in private/);
+  assert.match(said({}, { sex: 2 }), /^How good it is for her/, "none counted: no number is said");
+  assert.equal(said({ stage: "friend" }, { sex: 2 }), "");
+  assert.match(said({ stage: "friend" }, { sex: 2 }, { lovers: [{ name: NADIA, status: "ongoing" }] }), /^How good/);
+  assert.equal(said({ stage: "friend" }, { sex: 2 }, { lovers: [{ name: NADIA, status: "ended" }] }), "");
+  assert.equal(said({ born: "" }, { sex: 2 }), "", "nor anybody whose age nobody knows");
   for (const over of [{ stage: "ex" }, { standing: "hostile" }, { status: "dead" }]) assert.equal(wantsLine(worldOf({ people: [person(ROSA, over)], rows: [row(ROSA, 30, 0)] }), ROSA, { date: DAY }), "", "nor of one who has left him, is against him or has died");
   const on = herRecordBlock(world.household, ROSA, { date: DAY, wants: lines[1] }), off = herRecordBlock(world.household, ROSA, { date: DAY });
   assert.equal(on.length - off.length, lines[1].length + 3);

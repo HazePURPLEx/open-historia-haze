@@ -58,9 +58,9 @@ function Base({ base, world, player, when, said, onColony }) {
     {said.error && <p role="alert" className="oh-space-no">{said.error}</p>}
   </article>;
 }
-export function NewBase({ place, world, player, when, said }) {
+export function NewBase({ place, world, player, when, said, onTree }) {
   const { date } = when, needs = needsFor(world, place, { people: true, stay: true }), [open, setOpen] = useState(false), [spot, setSpot] = useState(0), spots = spotsOn(place), [name, setName] = useState(""), go = waysTo(world, place, date, { people: true })[0], what = place === "orbit" ? "a space station" : `a base on ${placeSaid(place)}`;
-  if (needs.length) return open ? <Further world={world} when={when} said={said} only={needs} /> : <article><small>Live there</small><p>Build {what}: people live there, and it makes things. You need {needs.join(" and ")} first.</p><button type="button" className="oh-win-quiet" onClick={() => setOpen(true)}>What that takes</button></article>;
+  if (needs.length) return open ? <Further world={world} player={player} when={when} said={said} onTree={onTree} only={needs} /> : <article><small>Live there</small><p>Build {what}: people live there, and it makes things. You need {needs.join(" and ")} first.</p><button type="button" className="oh-win-quiet" onClick={() => setOpen(true)}>What that takes</button></article>;
   if (!go) return null;
   return <article>
     <small>Live there</small>

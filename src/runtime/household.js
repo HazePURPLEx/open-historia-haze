@@ -28,7 +28,7 @@ import { normalizeFollowers, withStart } from "./regions/his/faith.js";
 import { normalizeForms } from "./threeFormsRecords.js";
 import { lineBody, taggedLine } from "./recordLine.js";
 import { addGameDays, addGameMonths, diffGameDays, isGameDate, normalizeGameDate, parseGameDate, shiftGameYear } from "./gameDates.js";
-import { bandsOf, bedroomBlock, countsByLabel, keepsBedroom, normalizeBedroom } from "./bedroom.js";
+import { THROAT, bandsOf, bedroomBlock, countsByLabel, keepsBedroom, normalizeBedroom } from "./bedroom.js";
 import { EXPERIENCE, SIZE_TASTE } from "./sceneEase.js";
 import { BEGINS, NIGHT_CAME, OWN_LINES, childrenOf, expectedText, inRoom, lifeFields, lifeToChild, normalizeLife, saidSex } from "./expectingRecords.js";
 import { personStatRow, personStatValue, withPersonStat } from "./person.js";
@@ -470,7 +470,8 @@ const nightExtras = (night) => {
     ...(MIRROR_FORMS.includes(night?.form) ? { form: night.form } : {}) };
 };
 const COLUMN_RE = /^[\p{L}][\p{L}\p{N} '()-]{0,30}$/u; // brackets for a night label's column ("Cum inside (anal)")
-const normalizeColumns = (value) => [...new Set(list(value).map((column) => oneLine(column, 30).toLowerCase()).filter((column) => COLUMN_RE.test(column)))].slice(0, HOUSEHOLD_MOST.columns);
+// (The two each of them has of her own always have room, however many he has made.)
+const normalizeColumns = (value) => { const all = [...new Set(list(value).map((column) => oneLine(column, 30).toLowerCase()).filter((column) => COLUMN_RE.test(column)))]; return all.filter((column, at) => at < HOUSEHOLD_MOST.columns || column === THROAT || column === "orgasm"); };
 // What nights no longer listed had come to (withNightsPutAway): `earlier` how many, `earlierGroups` how many with more than one, `earlierStage` how many
 // more his stage had counted, and `twice` what was done on them that is in more than one woman's line.
 const putAwayOf = (log, columns) => {
@@ -793,6 +794,8 @@ const rowsLess = (rows, night, brought) => rows.flatMap((row) => {
 // { column: how many } over them all. What was done on a night with several is in each of their rows whole (scene.js sceneNightReport files the
 // night's acts with every woman there), and is counted here once; her own peaks are hers alone.
 export const HER_OWN = "orgasm";
+// What is each of theirs alone, whoever else was there: her peaks, and him down her throat (scene.js sceneNightReport).
+const HERS_ALONE = new Set([HER_OWN, THROAT]);
 const twiceIn = (h) => {
   const shared = nightsIn(h).filter(({ rows, sceneId }) => rows.length > 1 && (sceneId || (rows[0].report && rows.every((night) => night.report === rows[0].report)))), twice = {};
   if (!shared.length) return twice;
@@ -809,7 +812,7 @@ const twiceIn = (h) => {
     });
     for (const column of new Set(acts.flatMap(Object.keys))) {
       const counts = acts.map((one) => one[column] || 0), over = counts.reduce((sum, value) => sum + value, 0) - Math.max(...counts);
-      if (column !== HER_OWN && over) twice[column] = (twice[column] || 0) + over;
+      if (!HERS_ALONE.has(column) && over) twice[column] = (twice[column] || 0) + over;
     }
   }
   return twice;

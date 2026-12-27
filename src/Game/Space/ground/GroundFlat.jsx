@@ -1,6 +1,7 @@
 /*! Open Historia — a colony's ground as a plan from above © 2026 Nicholas Krol, AGPL-3.0-or-later (see LICENSE). */
 // What the page falls back to where there is no 3D, and what he can choose instead: the same land (flat.js), the plots with what stands on them, and
 // the same presses. It costs a computer next to nothing: it is drawn when something changes, and then stands still.
+import "./ground.css";
 import React, { useEffect, useMemo, useRef, useState } from "react";
 import { cornersOf, middleOf, plotNear } from "../../../runtime/space/age/plots.js";
 import { districtOf } from "../../../runtime/space/age/districts.js";

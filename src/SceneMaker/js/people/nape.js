@@ -31,6 +31,33 @@ export const shorter = (data, much = SHORT) => {
   for (const l of Object.values(meta.land)) l.ends[e] = l.ends[e].map((v, c) => (c === 1 ? v - much : v)); for (const w of ["left", "right"]) meta.eyes[w].ends[e] = meta.eyes[w].ends[e].map((v, c) => (c === 1 ? v - much : v));
   data.shorter = much; return data;
 };
+/** Her neck goes by her weight, and a head made in Meshy has the jaw it has: on a heavier woman a narrow jaw stood on a neck as wide as itself. So it is made slimmer than her weight has it, until it is to the jaw as it is on
+    most of them: `jaw.wide`, how wide that is (metres), and `jaw.most`, how much of it the neck may be. Never by more than MOST, and what is set with the slider for the neck comes on top of it as ever. Gives how far to pull that slider's thin end. */
+const MOST = 1.5, OVER = .0040;   // (OVER: what the round of `nape` adds here beside what the sliders do, metres)
+export const slimmer = (data, move, k, { wide, most }) => {
+  const { meta, pos } = data, S = data.neckSides ??= (() => { const y = data.joints[meta.bones.indexOf("neck01") * 6 + 1], ids = []; for (let i = 0; i < pos.length / 3; i++) if (pos[i * 3] > .03 && pos[i * 3] < .08 && pos[i * 3 + 1] > y + .034 && pos[i * 3 + 1] < y + .046) ids.push(i);
+    const ends = meta.ends.flatMap((e, i) => { if (e.k !== "neck") return []; const ix = data[`m${i}i`], d = data[`m${i}d`], by = new Float32Array(ids.length), at = ix && new Map(Array.from(ix, (v, j) => [v, j])); ids.forEach((v, n) => { const j = at ? at.get(v) : v; if (j !== undefined) by[n] = d[j * 3] * 1e-4; }); return [{ i, thin: e.s < 0, by }]; }); return { ids, ends, thin: ends.find((e) => e.thin) }; })();
+  if (!S.thin) return 0; let x = 0, by = 0; S.ids.forEach((v, n) => { let to = pos[v * 3] + move[v * 3]; for (const e of S.ends) to -= k[e.i] * e.by[n]; if (to > x) { x = to; by = S.thin.by[n]; } });
+  return by < 0 ? Math.min(MOST, Math.max(0, (x + OVER - wide * most / 2) / -by)) : 0;
+};
+/** A roll neck was made to stand up to the chin of our own heads. Under one made in Meshy the chin went down into it, some of the throat came out through it, and at the sides it stood off the neck in two points. Under such a head it is
+    turned down: its edge runs from a little below the chin up to the back of the neck, and lies round the neck as it is. Only cloth that goes all round the neck, that high in front. `fit`: how the head sits (fitHead); `to`: where the cloth is (moved here). */
+const FRONT = .013, BEHIND = .031, LOOSE = .0045, FROM = -.012;   // (metres on somebody of the usual height. How far above the head's cut the edge is in front, and behind; how far off the neck it lies; and from where on the cloth is changed)
+export const rollDown = ({ cut, z0, fade, round }, to) => {
+  const N = 48, tall = fade / .010, ids = [], top = new Float32Array(N).fill(-9), thin = new Float32Array(N).fill(9), turn = (o) => Math.atan2(to[o], to[o + 2] - z0), at = (a) => (a / (2 * Math.PI) * N + N * 2) % N, low = cut + FROM * tall;
+  for (let o = 0; o < to.length; o += 3) if (to[o + 1] > low && Math.hypot(to[o], to[o + 2] - z0) < .085 * tall) { ids.push(o); const q = Math.round(at(turn(o))) % N; top[q] = Math.max(top[q], to[o + 1]); }
+  if (top.some((v) => v < cut + FRONT * tall)) return false;
+  for (const o of ids) { const q = Math.round(at(turn(o))) % N; if (to[o + 1] > top[q] - .012 * tall) thin[q] = Math.min(thin[q], Math.hypot(to[o], to[o + 2] - z0)); }
+  // (evened out all round, so that the edge is one line)
+  const even = (l, m) => { for (let t = 0; t < 3; t++) { const was = l.slice(); for (let q = 0; q < N; q++) l[q] = m(was[(q + N - 1) % N], was[q], was[(q + 1) % N]); } return (a) => { const q = at(a), i = q | 0, f = q - i; return l[i % N] * (1 - f) + l[(i + 1) % N] * f; }; }, high = even(top, (a, b, c) => (a + 2 * b + c) / 4), inner = even(thin, (a, b, c) => (a + 2 * b + c) / 4);
+  // (the neck where the edge comes to lie; under some chins the throat goes far forward there, and the edge doesn't go out to that)
+  const rim = even(Float32Array.from({ length: N }, (_, q) => { const a = q / N * 2 * Math.PI, below = round(a, cut + fade * .5); return Math.min(below + .004 * tall, round(a, cut + (FRONT + (BEHIND - FRONT) * (1 - Math.cos(a)) / 2) * tall)); }), (a, b, c) => (a + 2 * b + c) / 4);
+  for (const o of ids) {
+    const a = turn(o), r = Math.hypot(to[o], to[o + 2] - z0), t = Math.min(1.1, (to[o + 1] - low) / (high(a) - low)), s = (1 - Math.cos(a)) / 2, edge = Math.min(high(a), cut + (FRONT + (BEHIND - FRONT) * s) * tall), y = low + (edge - low) * t, on = t * t * (3 - 2 * Math.min(1, t));
+    const q = 1 + (rim(a) + LOOSE * tall - inner(a)) * on / r; to[o] *= q; to[o + 1] = y; to[o + 2] = z0 + (to[o + 2] - z0) * q;
+  }
+  return true;
+};
 /** The clothes on somebody's shoulders were made standing a little off them, the edge beside the neck most: one looked in under it. There the cloth is laid down on the skin as it is now, less and
     less towards the arms and the chest. (Not under a collar that stands.) `to`: where the cloth is (moved here); `data.pos`: where it was made; `tri`: its triangles, by points. */
 const LIES = .0014, STAYS = .15, EVEN = 3, SPARE = .0004, HEM = [.006, .024];   // (metres off the skin that are left alone, and how much is left of what is over that. The neckline itself, as far from its edge as HEM says, lies down on the skin, or there is a gap to look into beside the neck)
@@ -72,12 +99,44 @@ export const besideNeck = ({ joints, meta }, { pos, si, sw }) => {
   }
   return to;
 };
+/** The points of thin straps, by themselves and not cloth: [point, how much it is on the shoulder, the points beside it within `BROAD` metres, how much each counts]. */
+const BROAD = .016;
+const strapPoints = (pos, { start, to: J }, ids, root) => {
+  const n = pos.length / 3, piece = new Int32Array(n).fill(-1), box = []; for (let i = 0; i < n; i++) if (piece[i] < 0 && start[i + 1] > start[i]) { const all = [i], b = [9, -9, 9, -9]; piece[i] = box.length; while (all.length) { const p = all.pop(); b[0] = Math.min(b[0], pos[p * 3]); b[1] = Math.max(b[1], pos[p * 3]); b[2] = Math.min(b[2], pos[p * 3 + 1]); b[3] = Math.max(b[3], pos[p * 3 + 1]); for (let j = start[p]; j < start[p + 1]; j++) if (piece[J[j]] < 0) { piece[J[j]] = box.length; all.push(J[j]); } } box.push(b); }
+  const on = ids.filter((i) => { const b = box[piece[i]]; return b && b[0] * b[1] > 0 && b[1] - b[0] < .09 && b[3] - b[2] > .08; }), soft = (t) => { const v = Math.min(1, Math.max(0, t)); return v * v * (3 - 2 * v); };
+  return on.map((i) => { const near = [], much = []; let all = 0; for (const j of on) { if (piece[j] !== piece[i]) continue; const l = Math.hypot(pos[i * 3] - pos[j * 3], pos[i * 3 + 1] - pos[j * 3 + 1], pos[i * 3 + 2] - pos[j * 3 + 2]); if (l < BROAD) { near.push(j); much.push(1 - .8 * l / BROAD); all += 1 - .8 * l / BROAD; } } return [i, soft((pos[i * 3 + 1] - root + .07) / .035), near, much.map((v) => v / all)]; });
+};
+/** The skin near each point of a strap, by its triangles: on the ridge of a shoulder the nearest point of the body lies up to a centimetre and a half off, and says little of how high something is there. */
+const skinNear = ({ pos: B, bodyI: I, bodyV: V }, pos, strap) => {
+  const all = [], low = [9, 9, 9], top = [-9, -9, -9]; for (const [i] of strap) for (let c = 0; c < 3; c++) { low[c] = Math.min(low[c], pos[i * 3 + c] - .04); top[c] = Math.max(top[c], pos[i * 3 + c] + .04); }
+  for (let t = 0; t < I.length; t += 3) { const v = [V[I[t]] * 3, V[I[t + 1]] * 3, V[I[t + 2]] * 3]; if ([0, 1, 2].every((c) => B[v[0] + c] > low[c] && B[v[0] + c] < top[c])) all.push(v); }
+  return strap.map(([i]) => all.filter((v) => v.some((p) => Math.hypot(B[p] - pos[i * 3], B[p + 1] - pos[i * 3 + 1], B[p + 2] - pos[i * 3 + 2]) < .032)));
+};
+/** How high a point is over that skin, and which way is up there: [height, x, y, z]. */
+const over = (skin, i, P, B, N) => {
+  const p = [P[i * 3], P[i * 3 + 1], P[i * 3 + 2]], at = (A, v) => [A[v], A[v + 1], A[v + 2]]; let least = 9, h = 0, n = [0, 1, 0];
+  for (const [a, b, c] of skin) { const A = at(B, a), Q = at(B, b), C = at(B, c), s = nearestOn(p, A, Q, C), e = p.map((v, k) => v - A[k] * s[0] - Q[k] * s[1] - C[k] * s[2]), l = Math.hypot(...e); if (l >= least) continue; least = l; n = [0, 1, 2].map((k) => N[a + k] * s[0] + N[b + k] * s[1] + N[c + k] * s[2]); h = e[0] * n[0] + e[1] * n[1] + e[2] * n[2] < 0 ? -l : l; }
+  const l = Math.hypot(...n) || 1; return [h, n[0] / l, n[1] / l, n[2] / l];
+};
+/** A strap goes over the shoulder as one band: each stretch of it moves as a whole, and comes up, or down, as a whole until none of it lies lower on the skin than it was made. Point by point it spread out into a flap there on a fuller woman. */
+const liftStraps = (figure, tie, data, to, strap) => {
+  const { pos: B, nor: N, data: d } = figure, rest = data.pos, D = new Float32Array(to.length), next = new Float32Array(to.length);
+  const { skin, made } = data.strapOn ??= (() => { const skin = skinNear(d, rest, strap); return { skin, made: strap.map(([i], k) => over(skin[k], i, rest, d.pos, figure.restNor)[0]) }; })();
+  for (let k = 0; k < 3; k++) { for (const [i] of strap) for (let c = i * 3; c < i * 3 + 3; c++) D[c] = to[c] - rest[c]; for (const [i, w, near, much] of strap) for (let c = 0; c < 3; c++) { let v = 0; near.forEach((j, e) => { v += D[j * 3 + c] * much[e]; }); next[i * 3 + c] = D[i * 3 + c] * (1 - w) + v * w; } for (const [i] of strap) for (let c = i * 3; c < i * 3 + 3; c++) to[c] = rest[c] + next[c]; }
+  for (let turn = 0; turn < 3; turn++) {
+    const up = new Float32Array(to.length / 3), way = new Float32Array(to.length), most = new Float32Array(to.length / 3); strap.forEach(([i], k) => { const [h, x, y, z] = over(skin[k], i, to, B, N); way.set([x, y, z], i * 3); up[i] = made[k] + .0006 - h; });
+    for (const [i, , near] of strap) { let m = -9; for (const j of near) if (Math.hypot(rest[i * 3] - rest[j * 3], rest[i * 3 + 1] - rest[j * 3 + 1], rest[i * 3 + 2] - rest[j * 3 + 2]) < BROAD * .6) m = Math.max(m, up[j]); most[i] = m; }
+    for (const [i, w, near, much] of strap) for (let c = 0; c < 3; c++) { let v = 0; near.forEach((j, e) => { v += way[j * 3 + c] * most[j] * much[e]; }); next[i * 3 + c] = v * w; }
+    for (const [i] of strap) for (let c = i * 3; c < i * 3 + 3; c++) to[c] += next[c];
+  }
+};
 /** A thin strap over the round top of a shoulder follows the skin beside it as much as the skin under it, and so went in there, with a gap in it to be seen. What lies lower on the skin than it was made
     comes back up to a little over that, with what is sewn to it, `CLEAR` metres at most. Its turned-in edges stay in the skin as they were made. (Beside the neck and on the shoulders only.) */
 const CLEAR = .0036;
 const high = (tie, i, P, B, N) => { let near = 9, h = 0; const o = i * 3; for (let j = tie.start[i]; j < tie.start[i + 1]; j++) { const p = tie.ix[j] * 3, a = P[o] - B[p], b = P[o + 1] - B[p + 1], c = P[o + 2] - B[p + 2], l = a * a + b * b + c * c; if (l < near) { near = l; h = p; } } return [(P[o] - B[h]) * N[h] + (P[o + 1] - B[h + 1]) * N[h + 1] + (P[o + 2] - B[h + 2]) * N[h + 2], h]; };
 export const strapsUp = (figure, tie, data, to) => {
   const { data: d, pos: B, nor: N } = figure, at = d.meta.bones.indexOf("neck01") * 6, { ids, was } = data.straps ??= (() => { const root = d.joints.subarray(at, at + 3), ids = [], was = []; for (let i = 0; i < data.pos.length / 3; i++) { const y = data.pos[i * 3 + 1] - root[1], x = Math.abs(data.pos[i * 3]); if (y < -.07 || y > .05 || x < .05 || x > .19 || tie.start[i] === tie.start[i + 1]) continue; ids.push(i); const h = high(tie, i, data.pos, d.pos, figure.restNor)[0]; was.push(h > 0 ? Math.min(CLEAR, h + .0018) : h); } return { ids, was }; })();
+  const strap = tie.beside ? data.strap ??= strapPoints(data.pos, tie.beside, ids, d.joints[at + 1]) : []; if (strap.length) return liftStraps(figure, tie, data, to, strap);
   if (!ids.length) return; for (let turn = 0; turn < 2; turn++) {   // (twice: on the round of the shoulder what comes up has other skin nearest)
     const up = new Float32Array(to.length / 3), way = new Int32Array(ids.length); ids.forEach((i, k) => { const [h, p] = high(tie, i, to, B, N); way[k] = p; up[i] = Math.max(0, was[k] - h); });
     if (tie.beside && !turn) for (let t = 0, { start, to: J } = tie.beside; t < 3; t++) { const next = new Float32Array(ids.length); ids.forEach((i, k) => { let v = 0; const c = start[i + 1] - start[i]; for (let j = start[i]; j < start[i + 1]; j++) v += up[J[j]]; next[k] = c ? Math.max(up[i], v / c) : up[i]; }); ids.forEach((i, k) => { up[i] = next[k]; }); }

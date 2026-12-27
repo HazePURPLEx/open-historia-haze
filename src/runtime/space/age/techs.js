@@ -1,0 +1,80 @@
+/*! Open Historia — the 65 technologies of the space tree © 2026 Nicholas Krol, AGPL-3.0-or-later (see LICENSE). */
+// As docs/integration/space-age/tree.json has them (a test holds the two together). Six lines, ten levels; `needs`: what is found first; `gives`: what
+// he gets by it, as he reads it; `moves`: the sum it moves, for whoever builds that; `opens`: it opens a new layer, or speeds everything up.
+// Its names are never sent to an AI, but for the nine that were on his Science tree before it (places.js SPACE_TECHS).
+const tech = (line, level, name, needs, gives, moves, opens = false) => Object.freeze({ name, line, level, needs: Object.freeze(needs), gives, moves, ...(opens ? { opens } : {}) });
+export const LINES = Object.freeze(["Engines", "Ships", "Living", "Worlds", "Industry", "Stars"]);
+// How long one of each level takes at plain pace and standard funding, in days: set for how fast he really is (check_tree.py).
+export const DAYS = Object.freeze([225, 450, 750, 1200, 1650, 2250, 3000, 3500, 4125, 4750]);
+export const TREE = Object.freeze([
+  tech("Engines", 1, "Rocketry", [], "Your own rockets, from your own launch site.", "now"),
+  tech("Engines", 2, "Reusable Rockets", ["Rocketry"], "Rockets that land and fly again: a launch costs a quarter, and others pay to ride on yours.", "now"),
+  tech("Engines", 2, "Ion Engine", ["Small Satellites"], "Craft with nobody aboard can leave any day, and reach the far planets years sooner.", "now"),
+  tech("Engines", 3, "Nuclear Engine", ["Reusable Rockets"], "Journeys take about two thirds of the time.", "now"),
+  tech("Engines", 4, "Lift Engine", ["Nuclear Engine"], "Flying ships. They rise off the ground with no rocket, hang in the sky, and cross the Earth in hours.", "speed", true),
+  tech("Engines", 4, "Fusion Engine", ["Nuclear Engine"], "Straight to any planet, any day.", "now"),
+  tech("Engines", 5, "Torch Engine", ["Fusion Engine", "Lift Engine"], "It pushes the whole way: any planet in days. The first craft can leave for a star.", "speed", true),
+  tech("Engines", 6, "Antimatter Engine", ["Torch Engine", "Moon Mines"], "Half the speed of light. People can leave for the nearest stars.", "speed"),
+  tech("Engines", 7, "Warp One", ["Antimatter Engine", "Bending Space"], "Ten times the speed of light.", "speed", true),
+  tech("Engines", 8, "Warp Two", ["Warp One"], "A hundred times the speed of light.", "speed"),
+  tech("Engines", 9, "Warp Three", ["Warp Two", "Star Metal"], "A thousand times the speed of light.", "speed"),
+  tech("Ships", 2, "Orbital Dock", ["Reusable Rockets"], "Ships built up there, not carried up in pieces: scouts and freighters, and your first fleet.", "ships"),
+  tech("Ships", 3, "Robot Crews", ["Orbital Dock"], "Your robots fly them: a ship needs nobody aboard, and costs half as much to keep.", "keep"),
+  tech("Ships", 4, "Builder Ships", ["Robot Crews"], "Ships that put up a colony's districts twice as fast, and carry what makes a world green.", "build"),
+  tech("Ships", 4, "Cruisers", ["Lift Engine", "Orbital Dock"], "Warships. One over a battlefield on Earth counts for 500 soldiers, and nothing there can reach it.", "soldiers"),
+  tech("Ships", 5, "Ark Ships", ["Long Voyages", "Orbital Dock"], "1,000 settlers at a time.", "settlers", true),
+  tech("Ships", 6, "Shields", ["Cruisers", "Torch Engine"], "A cruiser counts for 2,000 soldiers, and can cover a city from anything fired at it.", "soldiers"),
+  tech("Ships", 6, "The Flagship", ["Ark Ships", "Torch Engine"], "A ship of your own to live on, as big as a town, with whoever you like aboard.", "home"),
+  tech("Ships", 7, "Great Arks", ["Ark Ships", "Antimatter Engine"], "20,000 settlers at a time.", "settlers"),
+  tech("Ships", 8, "Fleet Mind", ["Fast Talk", "Robot Crews"], "One order to every fleet at once, and they turn round in no time: a third more trips.", "trips"),
+  tech("Ships", 9, "Star Lances", ["Shields", "Star Metal"], "A cruiser counts for 10,000 soldiers.", "soldiers"),
+  tech("Ships", 9, "Seed Ships", ["Fleet Mind", "World Factories", "Thinking Star"], "Ships that land, build more of themselves and fly on. Every region fills three times faster, and sends on to four more, not two.", "galaxy", true),
+  tech("Ships", 10, "Worldships", ["Great Arks", "Warp Three"], "A city that flies: a million settlers at a time.", "settlers"),
+  tech("Living", 1, "Life Support", [], "People can go: to a station in orbit, and to the Moon.", "now"),
+  tech("Living", 2, "Living off the Land", ["Life Support"], "People can live on Mars. A base makes some of what it needs.", "now"),
+  tech("Living", 3, "Domes", ["Living off the Land"], "Towns under glass: seven districts become nineteen.", "room"),
+  tech("Living", 4, "Long Voyages", ["Living off the Land"], "People can go as far as you can send a ship.", "now"),
+  tech("Living", 5, "Turning Cities", ["Domes", "Orbital Works"], "A city in orbit round any world, turning so people have their weight.", "room"),
+  tech("Living", 5, "Long Sleep", ["Long Voyages"], "Years aboard pass like a night, and nobody grows older on the way.", "voyage"),
+  tech("Living", 6, "City Gardens", ["Turning Cities"], "Every colony feeds itself: nothing to pay to keep one.", "keep"),
+  tech("Living", 7, "Colony Seeds", ["City Gardens", "Self-Building Machines"], "A new colony begins as a town of 1,000.", "start"),
+  tech("Living", 8, "At Home Anywhere", ["Colony Seeds", "First Green"], "People live in the open on a world only half made green.", "room"),
+  tech("Living", 9, "City Seeds", ["At Home Anywhere", "World Factories"], "A new colony begins as a city of 100,000.", "start"),
+  tech("Worlds", 3, "Sky Mirrors", ["Living off the Land", "Orbital Works"], "Mirrors in orbit that warm a frozen world.", "warmth"),
+  tech("Worlds", 4, "Air Makers", ["Sky Mirrors"], "Works that make air you can see from space.", "air"),
+  tech("Worlds", 4, "Ice Steering", ["Builder Ships", "Sky Mirrors"], "Fleets push comets down onto a dry world, and seas begin.", "water"),
+  tech("Worlds", 5, "First Green", ["Air Makers", "Ice Steering"], "Moss, then grass, then forest.", "life", true),
+  tech("Worlds", 6, "Roofed Worlds", ["First Green", "Turning Cities"], "A sky under a roof, for worlds too small to hold air: the Moon, Ceres, Mercury, the far moons.", "worlds"),
+  tech("Worlds", 6, "Cool Skies", ["First Green", "Sun Power"], "Shade for worlds that are too hot: Venus.", "worlds"),
+  tech("Worlds", 7, "Weather Making", ["First Green", "Antimatter Engine"], "Worlds turn green twice as fast.", "speed of green"),
+  tech("Worlds", 8, "Second Earths", ["Weather Making", "Warp One"], "Twice as fast again, round any star.", "speed of green"),
+  tech("Worlds", 9, "Moved Worlds", ["Second Earths", "Star Metal"], "Planets put into better orbits: no world is too cold or too hot to be made green.", "worlds"),
+  tech("Worlds", 10, "Worldmaker", ["Moved Worlds", "Star Harvest"], "A dead rock to seas and forests in a year.", "speed of green"),
+  tech("Industry", 1, "Small Satellites", [], "Each satellite does half as much again.", "now"),
+  tech("Industry", 2, "Orbital Works", ["Small Satellites", "Rocketry"], "Things that can only be made without weight. Every works off the Earth makes twice as much.", "money"),
+  tech("Industry", 3, "Moon Mines", ["Orbital Works", "Living off the Land"], "Building anything off the Earth costs a third less.", "cost"),
+  tech("Industry", 3, "Sun Power", ["Orbital Works"], "Sunlight gathered in orbit and sold to countries, day and night. They come to need it.", "money, grip"),
+  tech("Industry", 4, "Asteroid Mines", ["Moon Mines"], "Freighters bring metal home, and your factories and Workshop pay less for it.", "money, parts"),
+  tech("Industry", 5, "Self-Building Machines", ["Asteroid Mines", "Robot Crews"], "Districts go up in half the time.", "build"),
+  tech("Industry", 6, "Sun Swarm", ["Sun Power", "Self-Building Machines"], "A million mirrors round the Sun: all your ships and yards cost half as much to run.", "keep"),
+  tech("Industry", 7, "Star Metal", ["Sun Swarm", "Antimatter Engine"], "Metal made under a star's weight: your robots and soldiers fight a quarter better.", "soldiers"),
+  tech("Industry", 8, "World Factories", ["Star Metal"], "Your yards build ten ships in the time of one.", "build"),
+  tech("Industry", 9, "Star Harvest", ["World Factories", "Warp Two"], "Fuel and metal taken straight from a star: a colony round it makes twice as much.", "money"),
+  tech("Stars", 1, "Great Telescope", [], "The nearest stars, and which of them have planets.", "see"),
+  tech("Stars", 2, "Deep Probes", ["Great Telescope", "Ion Engine"], "A craft finds everything there is to find at a place in one journey.", "finds"),
+  tech("Stars", 3, "Star Map", ["Deep Probes"], "The map of the near stars opens: forty real ones, and what goes round them.", "map", true),
+  tech("Stars", 4, "Far Laboratories", ["Star Map", "Domes"], "A laboratory off the Earth makes this tree go 10% faster, each, up to ten of them.", "research"),
+  tech("Stars", 5, "Particle Ring", ["Far Laboratories", "Asteroid Mines"], "A ring round the Moon that breaks matter open: Industry and Engines go a quarter faster.", "research"),
+  tech("Stars", 6, "Bending Space", ["Particle Ring", "Sun Power"], "Space itself can be bent. Without it there is no warp and no wormhole.", "opens"),
+  tech("Stars", 7, "Fast Talk", ["Bending Space"], "You can ring anybody, anywhere, at once.", "talk"),
+  tech("Stars", 7, "Thinking Star", ["Bending Space", "Sun Swarm"], "Machines round the Sun that do nothing but think. Everything on this tree goes three times faster.", "research", true),
+  tech("Stars", 8, "First Wormhole", ["Fast Talk", "Sun Swarm"], "A hole the size of a coin between two worlds of yours: news and goods go through at once.", "trips"),
+  tech("Stars", 9, "Star Gates", ["First Wormhole", "World Factories", "Warp Two"], "A ring at each end, and whole fleets step through. A ship has to carry the second ring there first.", "gates", true),
+  tech("Stars", 10, "The Far Door", ["Star Gates", "Warp Three", "Star Harvest"], "The end of the tree. A wormhole to any star in the galaxy, with nothing at the other end.", "gates", true),
+  tech("Stars", 10, "A Thousand Doors", ["The Far Door", "Seed Ships"], "Doors that open doors. A region passes it on the moment it is begun, to six at once.", "galaxy", true),
+]);
+const fold = (value) => String(value ?? "").replace(/\s+/g, " ").trim().toLowerCase();
+const BY_NAME = new Map(TREE.map((one) => [fold(one.name), one]));
+export const techNamed = (name) => BY_NAME.get(fold(name)) || null;
+// Everything one of them rests on, itself left out.
+export const needsOf = (name, seen = new Set()) => { for (const need of techNamed(name)?.needs || []) if (!seen.has(need)) { seen.add(need); needsOf(need, seen); } return seen; };

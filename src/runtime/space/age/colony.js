@@ -15,7 +15,7 @@ import { addGameDays, isGameDate } from "../../gameDates.js";
 import { clean, normalizeSpace } from "../atWork.js";
 import { placeSaid } from "../places.js";
 import { KEEP, KEEP_FAR, knows, lift, makes, pay, priceOf, two, VISITORS, VISITORS_FAR, wayOf, WAYS_UP, waysTo } from "../program.js";
-import { canCarry, readyToCarry, withCarried } from "./carry.js";
+import { canCarry, readyToCarry, withCarried, seedsOf } from "./carry.js";
 import { DISTRICT_KEYS, DISTRICTS, districtOf } from "./districts.js";
 import { barsOf, giftsOf } from "./green.js";
 import { shipsAt } from "./fleets.js";
@@ -191,7 +191,7 @@ export const withSettlers = (world, player, { colony: id = "", many = 10 } = {},
   return paid.problem ? { world, problem: paid.problem } : { world: withRow(paid.world, id, ({ coming }) => ({ coming: [...coming, { people: number, on: go.arrives > when.date ? go.arrives : addGameDays(when.date, 1) }] }), when.date), on: go.arrives, cost };
 };
 // A colony from nothing, on a day (an Ark that has landed): { world, id }. One of a base of his is carry.js's.
-export const withColony = (world, { name, place, site = "", spot = null, good = "", people = 6, run = "" }, date) => { const id = newAgeId(world, "colony"); return { world: withAge(world, (age) => ({ colonies: [...age.colonies, { id, name: clean(name, 40) || "The colony", place, site, spot: spot || { lng: 0, lat: 0 }, ...(GOODS[good] ? { good } : {}), since: date, base: "", run, calling: "", own: true, people, plots: [], next: [] }] })), id }; };
+export const withColony = (world, { name, place, site = "", spot = null, good = "", people = 6, run = "" }, date) => { const id = newAgeId(world, "colony"), start = Math.max(people, seedsOf(world, date)); return { world: withAge(world, (age) => ({ colonies: [...age.colonies, { id, name: clean(name, 40) || "The colony", place, site, spot: spot || { lng: 0, lat: 0 }, ...(GOODS[good] ? { good } : {}), since: date, base: "", run, calling: "", own: true, people: start, plots: [], next: [] }] })), id }; };
 
 // --- Its days (parts.js) ---------------------------------------------------------------------------------------------------------------------------------------
 const nextMonth = (from) => month1(addGameDays(month1(from), 32));
