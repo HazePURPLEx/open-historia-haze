@@ -16,6 +16,7 @@ import { ownSmall } from "../SceneMaker/js/small/own.js";
 import { CAST } from "../SceneMaker/js/page/cast.js";
 import { anybodies } from "../SceneMaker/js/people/anybody.js";
 import { ageOn } from "./ages.js";
+import { firstLook } from "./firstLook.js";
 import { realPolitician } from "./inPower/index.js";
 import { moveKindOf } from "./sceneDrive.js";
 
@@ -44,8 +45,8 @@ export const madeFor = (people, name, who) => {
 // (people/anybody.js), so she is the same every time and no two in a scene are alike.
 const MOST = 5;
 // How old somebody is in his game, from their card: a function of the name, null where it isn't known.
-// With it, `from`: the country their family is from, as its three letters, "" where no card says.
-export const agesIn = (world, date) => { const card = (name) => { const cards = (Array.isArray(world?.circle?.people) ? world.circle.people : []).filter((one) => fold(one?.name) && fold(one.name) === fold(name)); return cards.length === 1 ? cards[0] : null; }; return Object.assign((name) => { const one = card(name); return one ? ageOn(one.born, date) : null; }, { from: (name) => countryCode(card(name)?.origin) }); };
+// With it, `figure`: how he has described them on their card (firstLook.js), null where he has not; and `from`: the country their family is from, as its three letters, "" where no card says.
+export const agesIn = (world, date) => { const card = (name) => { const cards = (Array.isArray(world?.circle?.people) ? world.circle.people : []).filter((one) => fold(one?.name) && fold(one.name) === fold(name)); return cards.length === 1 ? cards[0] : null; }; return Object.assign((name) => { const one = card(name); return one ? ageOn(one.born, date) : null; }, { from: (name) => countryCode(card(name)?.origin), figure: (name) => { const one = card(name), age = one ? ageOn(one.born, date) : null; return one && !(age !== null && age < 18) ? one.figure || null : null; } }); };
 // (The parts of the United Kingdom, and two short names, aren't countries on the game's own list.)
 const ALSO = { england: "GBR", scotland: "GBR", wales: "GBR", "northern ireland": "GBR", uk: "GBR", britain: "GBR", us: "USA", america: "USA" };
 const countryCode = (value) => (clean(value, 60) ? resolveStockCountryCode(clean(value, 60)) || ALSO[fold(value)] || "" : "");
@@ -53,8 +54,8 @@ const isNamed = (person, name) => Boolean(fold(name)) && fold(person?.npc || per
 const readyFor = (name, who) => { const one = CAST.find((c) => c.who === who && isNamed(c, name)); return one ? { shape: one.shape, look: one.look } : null; };
 const inMove = (shown, name, who) => { const one = [shown?.people, ...Object.values(shown?.more || {}).map((pair) => pair?.people)].map((pair) => pair?.[who]).find((person) => isNamed(person, name)); return one ? { shape: one.shape || {}, look: one.look || {} } : null; };
 // How each of these women looks: as he has made her; else as she is in this very move, if she is the one it was made with; else as she comes with the game;
-// else the look that goes with her name. Never as somebody else.
-export const looksOf = (people, names, shown = null, ageOf = null) => { const list = (Array.isArray(names) ? names : []).slice(0, MOST), own = anybodies("her", list.map((name) => clean(name, 80)), ageOf); return list.map((name, at) => madeFor(people, name, "her") || inMove(shown, name, "her") || readyFor(name, "her") || own[at]); };
+// else the look that goes with her name. These two with what he chose on her card. Never as somebody else.
+export const looksOf = (people, names, shown = null, ageOf = null) => { const list = (Array.isArray(names) ? names : []).slice(0, MOST), own = anybodies("her", list.map((name) => clean(name, 80)), ageOf); return list.map((name, at) => madeFor(people, name, "her") || inMove(shown, name, "her") || firstLook(readyFor(name, "her") || own[at], ageOf?.figure?.(name), "her")); };
 export const othersFor = (people, names) => looksOf(people, names);
 // The man is whoever he plays (`you`): as he has made him; else the man of the move, unless that is somebody else.
 // (`ageOf.him`, figureMatch.js: as his own page says, where he has made nobody of himself.)
