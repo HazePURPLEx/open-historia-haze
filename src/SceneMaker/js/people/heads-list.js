@@ -35,4 +35,6 @@ export const WHOLE_HEADS = [
   { key: "man-30-east-asian-1", name: "Kenji", who: "him", picture: "man-30-east-asian-1.head.webp", bald: true, family: "eastasian", skins: ["#e0b29b", "#c4997d", "#af8870"], mixes: true, does: ["face", "skin", "eyes", "makeup"], not: ["age", "browThickness"] },
   { key: "man-62-white-1", name: "Walter", who: "him", picture: "man-62-white-1.head.webp", bald: true, family: "white", skins: ["#c1998a", "#a98470", "#977563"], irises: ["grey", "green", "hazel", "brown"], age: 62, beard: true, mixes: true, does: ["face", "skin", "eyes", "makeup"], not: ["age", "browThickness"] },
   { key: "woman-28-white-3", name: "Tessa", who: "her", picture: "woman-28-white-3.head.webp", bald: true, family: "white", skins: ["#d7ab98", "#bd937b", "#a8836d"], mixes: true, does: ["face", "skin", "eyes", "makeup"], not: ["age", "browThickness"] },
+  { key: "man-25-white-1", name: "Owen", who: "him", picture: "man-25-white-1.head.webp", bald: true, family: "white", skins: ["#d7a691", "#bd8f75", "#a87f68"], age: 25, mixes: true, does: ["face", "skin", "eyes", "makeup"], not: ["age", "browThickness"] },
+  { key: "woman-30-white-3", name: "Seraphina", who: "her", picture: "woman-30-white-3.head.webp", bald: true, does: ["face", "skin", "eyes", "makeup"], not: ["age", "browThickness"] },
 ];
