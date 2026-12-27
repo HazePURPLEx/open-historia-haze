@@ -183,7 +183,7 @@ export function PersonPage({ one, world, date, player, people, commands, texting
               <option value="">Not met yet</option>
               {STAGES.filter((each) => !young || !ROMANTIC_STAGES.includes(each)).map((each) => <option key={each} value={each}>{STAGE_LABEL[each]}</option>)}
             </select></div>}
-          <Row label={romance ? "Together since" : "Since"}>{since && day(since)}</Row>
+          <Row label={romance && stage !== "talking" ? "Together since" : "Since"}>{since && day(since)}</Row>
           {onlyTexted(one) && <p>You've only texted. You haven't met in person yet.</p>}
           <Row label="How things are">{card?.relationship && !saysStage(card) ? card.relationship : ""}</Row>
           <Said label="How you met">{card?.met || contact?.met}</Said>

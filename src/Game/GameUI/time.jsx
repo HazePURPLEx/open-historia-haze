@@ -2270,7 +2270,7 @@ const TimelineHistoryPanel = ({
             </div>
         )}
         {!record ? (
-            <EmptyPanelState text="No event chain is available yet." />
+            <EmptyPanelState text="Nothing has happened yet. Skip some time, and what happens shows here." />
         ) : totalEvents === 0 ? (
             // Mid-skip an empty list just means the first event has not arrived.
             live ? null : <EmptyPanelState text="No world events were recorded for this time skip." />
@@ -3422,6 +3422,8 @@ const DateWidget = ({
         || polityLookup.get(playerCountryCode)
         || playerCountryCode)
     : "";
+    // Over the date where it wouldn't fit beside it ("FINN O'H…", BUGS.md B-555).
+    const overDate = stackCountry || String(playerCountry).length > 6;
 
     // Keeps the diagnostics log's header — and the in-game date stamped on every
     // entry it records from here on — in step with the campaign. This component
@@ -4056,7 +4058,7 @@ const DateWidget = ({
             <CountryStack
             {...(countryButton ? { type: "button", onClick: onToggleCountry, "aria-expanded": countryOpen } : null)}
             style={{
-                ...(stackCountry
+                ...(overDate
                     ? { alignItems: "center", display: "flex", flexDirection: "column", gap: "0.1rem", justifyContent: "center", maxWidth: "100%", minWidth: 0 }
                     : { alignItems: "baseline", display: "flex", gap: "0.5rem", justifyContent: "center", maxWidth: "100%", minWidth: 0 }),
                 ...(countryButton ? { background: "none", border: 0, color: "inherit", cursor: "pointer", font: "inherit", padding: 0 } : null),
@@ -4074,7 +4076,7 @@ const DateWidget = ({
                 textTransform: "uppercase",
                 whiteSpace: "nowrap",
                 // A column's items are as wide as their text unless told otherwise.
-                ...(stackCountry ? { maxWidth: "100%" } : null),
+                ...(overDate ? { maxWidth: "100%" } : null),
             }}
             >
             {playerCountry}
