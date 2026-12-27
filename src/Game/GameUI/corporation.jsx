@@ -31,7 +31,8 @@ const Stat = ({ label, value, colour }) => (
 export const EmpireCard = ({ empire, fmt }) => (
   <div style={{ ...card, borderColor: "rgba(245,196,81,0.35)" }} data-oh-empire="">
     <div style={{ ...row, gap: "1.1rem" }}>
-      <Stat label="Companies" value={String(empire.companies)} />
+      {/* (None, but something he runs himself: "Companies 0" stood beside his studio, BUGS.md B-553.) */}
+      {(empire.companies > 0 || !empire.products) && <Stat label="Companies" value={String(empire.companies)} />}
       <Stat label="Worth in all" value={fmt(empire.worth)} />
       <Stat label="Your part" value={fmt(empire.yours)} colour="#f5c451" />
       <Stat label="Makes a year" value={fmt(empire.year, { signed: true })} colour={empire.year < 0 ? "#f28b82" : "#86efac"} />

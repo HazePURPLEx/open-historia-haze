@@ -244,6 +244,7 @@ import { tableSeats } from "./tableSeats.js";
 import { spiesOnPlayersOf, whoSpiesBlock } from "./spiesOnPlayers.js";
 import { extractJsonPayload, parseEventsBeforeLoop, parseWithoutTrailingFields, unwrapMimickedToolCall } from "./jsonSalvage.js";
 import { RUNAWAY_MESSAGE, runawayTail } from "./runawayAnswer.js";
+import { failureClause } from "./failureSaid.js";
 import { OUTPUT_LIMIT_MESSAGE, REASONING_ONLY_MESSAGE, REASONING_ONLY_NOTE, UNPARSEABLE_STRUCTURED_TEXT_MESSAGE, isUnreachableError } from "./providerErrors.js";
 import { isCancelAllAbort } from "./aiRequestControl.js";
 import { isChatVisibleTo, withoutPlayerParticipant } from "./chatVisibility.js";
@@ -2159,7 +2160,7 @@ const callAIWithTaskLimit = (systemPrompt, history, options = {}) => {
       firstByteMs: idleMs ? AI_FIRST_BYTE_TIMEOUT_MS : 0,
       signal: options.signal ?? null,
       timeoutError: new Error(
-        `AI task "${options.taskKey || "ai"}" timed out: the model stopped answering. `
+        "The AI stopped answering. "
           + "Turn off \"Limit AI generation\" in Settings to wait as long as the model needs.",
       ),
     },
@@ -4904,7 +4905,7 @@ const runJsonTask = async (taskKey, {
   }
   const idleMs = taskIdleTimeoutMs();
   const timeoutError = new Error(
-    `AI task "${taskKey}" timed out: the model stopped answering. `
+    "The AI stopped answering. "
       + "Turn off \"Limit AI generation\" in Settings to wait as long as the model needs.",
   );
   // Two windows (idleDeadline.js): a long one for an answer that has not started
@@ -5919,7 +5920,8 @@ const runJsonTask = async (taskKey, {
   if (timelineIntegrityFailure) throw timelineIntegrityFailure;
 
   if (typeof fallback !== "function") {
-    throw Object.assign(new Error(`AI task "${taskKey}" failed: ${failureReason}`), transportFailure ? { transportFailure: true } : {});
+    // What the player is told of it: failureSaid.js. (An answer of its own that was turned down is what went wrong, whatever its retry met.)
+    throw Object.assign(new Error(`AI task "${taskKey}" failed: ${failureReason}`), { aiTask: taskKey, reason: failureReason, unusable: Boolean(firstFailureReason) }, transportFailure ? { transportFailure: true } : {});
   }
 
   console.warn(`[ai] task "${taskKey}" failed (${failureReason}) — using the deterministic fallback.`);
@@ -6004,7 +6006,7 @@ const reviewedProjectOps = ({ review, visibleEvents, hiddenEvents, idMap }) => {
 const projectsHeldError = (cause) => {
   const error = new Error(
     "Your events are ready, but the Projects & Operations board did not update, so nothing has been "
-    + `saved yet: ${cause?.message || "the board task returned no usable answer"}. `
+    + `saved yet: ${failureClause(cause)}. `
     + "Retry the board to finish the turn, or discard it and run the turn again.",
   );
   error.heldKind = HELD_TURN.board;
@@ -6653,15 +6655,11 @@ export {
 // this apart from an ordinary jump failure and offer to retry the one segment
 // that failed rather than regenerating the whole round.
 const segmentHeldError = ({ cause, completedSegments, segmentCount, segmentIndex }) => {
-  const kept = completedSegments === 0
-    ? "No part of the round has been generated yet"
-    : `The ${completedSegments === 1 ? "segment" : `${completedSegments} segments`} before it `
-      + `${completedSegments === 1 ? "is" : "are"} still here`;
+  const kept = completedSegments === 0 ? "" : `The ${completedSegments === 1 ? "part" : `${completedSegments} parts`} before it ${completedSegments === 1 ? "is" : "are"} still here. `;
   const error = new Error(
-    `Segment ${segmentIndex + 1} of ${segmentCount} of this jump failed, so nothing has been saved: `
-    + `${cause?.message || "the AI returned no usable answer"}. ${kept}. `
-    + "Retry that segment to carry on from where it stopped, or discard the turn — the game stays on "
-    + "its current date either way.",
+    `${segmentCount > 1 ? `Part ${segmentIndex + 1} of ${segmentCount} of this skip` : "This skip"} didn't come back, and nothing has been saved: `
+    + `${failureClause(cause)}. ${kept}`
+    + "Try that part again to go on from there, or discard the turn. The date stays as it is either way.",
   );
   error.heldKind = HELD_TURN.segment;
   error.segmentIndex = segmentIndex;
@@ -23595,7 +23593,7 @@ export const retryHeldPlayerEvents = async ({ keep = false, onEvents, onProgress
         restoreHeldState(state, before);
         holdTurn(HELD_TURN.events, held);
         logDebugEvent("turn", "Retrying the player's failed events failed; the turn is held as it was.", { reason: normalizeString(error?.message) });
-        throw playerEventsHeldError(failures, { retryError: normalizeString(error?.message) || "the AI returned no usable answer" });
+        throw playerEventsHeldError(failures, { retryError: failureClause(error) });
       }
       return finishTimelineJump({ context, signal, state });
     }, {
