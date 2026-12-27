@@ -10,6 +10,8 @@ import { knows } from "../../../runtime/space/age/knows.js";
 import { sectorPost } from "../../../runtime/space/age/governed.js";
 import { ageOf } from "../../../runtime/space/age/record.js";
 import { hisStars } from "../../../runtime/space/age/starMap.js";
+import { factionAt } from "../../../runtime/space/age/theirs.js";
+import { FactionRow } from "../Factions.jsx";
 import { Governor } from "../Governor.jsx";
 import { moneySaid, spanSaid } from "../spaceView.js";
 import { lightYears, manySaid, shareSaid } from "./galaxySaid.js";
@@ -17,9 +19,9 @@ import "./galaxy.css";
 
 const Line = ({ says, children }) => <div className="oh-space-line"><span>{says}</span><b>{children}</b></div>;
 
-export function RegionCard({ world, player, when, said, at, go, onTree }) {
+export function RegionCard({ world, player, when, said, at, go, onTree, onFactions }) {
   const region = REGIONS[at.region - 1], { date } = when; if (!region) return null;
-  const { n } = region, own = regionOf(world, n), great = greatIn(n), days = own && !own.full ? daysToFull(world, n) : null, home = region.fromSun < 1, towards = ageOf(world).towards === `r${n}`, begun = Object.keys(ageOf(world).regions).length > 0;
+  const { n } = region, own = regionOf(world, n), holder = own && factionAt(world, `r${n}`), great = greatIn(n), days = own && !own.full ? daysToFull(world, n) : null, home = region.fromSun < 1, towards = ageOf(world).towards === `r${n}`, begun = Object.keys(ageOf(world).regions).length > 0;
   const settled = !own && settledIn(world, n, date), can = settled || knows(world, "The Far Door", date), tried = !own && can ? withDoor(world, player, n, when) : null, act = (change) => void said.write(change), stars = hisStars(world, date);
   return <>
     <article>
@@ -32,8 +34,9 @@ export function RegionCard({ world, player, when, said, at, go, onTree }) {
         <Line says="How full">{shareSaid(own.share)}</Line>
         <Line says="Worlds with your people">{manySaid(own.worlds)}</Line>
         {days !== null && <Line says="Full in">{spanSaid(days)}</Line>}
-        <Line says="Brings you">{own.share > 0.0001 ? <>{moneySaid(regionBrings(world, own))} a month</> : "Nothing yet"}</Line>
+        <Line says="Brings you">{own.share > 0.0001 ? <>{moneySaid(regionBrings(world, own, date))} a month</> : "Nothing yet"}</Line>
         <label className="oh-space-line"><span>Called</span><input key={own.name} defaultValue={own.name} maxLength={40} disabled={said.busy} onKeyDown={(event) => { if (event.key === "Enter") event.currentTarget.blur(); }} onBlur={(event) => { const name = event.target.value; if (name.trim() !== own.name) act((was) => withRegionName(was, n, name, when)); }} /></label>
+        {holder && <FactionRow one={holder} world={world} onOpen={() => onFactions(holder.id)} />}
       </> : <>
         <Line says="From the Sun">{home ? "Around it" : lightYears(region.fromSun)}</Line>
         <Line says="Worlds worth living on">{`About ${manySaid(REGION_WORLDS)}`}</Line>
@@ -45,8 +48,8 @@ export function RegionCard({ world, player, when, said, at, go, onTree }) {
       {own?.sent > 0 && <p className="oh-space-under">{own.sent === 1 ? "It has sent people on to one more region." : `It has sent people on to ${own.sent} more.`}</p>}
       {said.error && <p className="oh-space-no" role="alert">{said.error}</p>}
     </article>
-    {own && <Governor world={world} post={sectorPost(n)} when={when} said={said} />}
-    {own && !own.run && <p className="oh-space-under">With a governor of its own a region brings in a quarter more.</p>}
+    {own && !holder?.left && <Governor world={world} post={sectorPost(n)} when={when} said={said} />}
+    {own && !own.run && !holder?.left && <p className="oh-space-under">With a governor of its own a region brings in a quarter more.</p>}
     <article>
       <small>Stars to settle yourself</small>
       {home && <button type="button" className="oh-win-row" onClick={() => go({ star: "sun", level: 3 })}><span>The stars near the Sun</span><em>Forty real ones</em></button>}

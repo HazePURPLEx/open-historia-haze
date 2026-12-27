@@ -119,7 +119,7 @@ export const createGalaxyView = (canvas) => {
   const under = add(face, plain(0xffffff, .07), 4, { visible: false }), pressed = add(face, plain(GOLD, .16), 4, { visible: false }), edge = add(sides, new THREE.ShaderMaterial({ depthTest: false, depthWrite: false, transparent: true, vertexShader: "attribute float mid; varying float edge; void main() { edge = mid; gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.); }", fragmentShader: "varying float edge; void main() { float a = 1. - smoothstep(2., 3.2, (1. - edge) / fwidth(edge)); if (a <= 0.) discard; gl_FragColor = vec4(1., .84, .5, a); }" }), 5, { visible: false });
 
   // What is his: each region's own six sides, gold by how full it is, and lights in it that come on as it fills. `full`: 0 where he has nobody, else
-  // from a little to 1; one number to a region, told to every corner of it.
+  // from a little to 1; one number to a region, told to every corner of it. `theirs`: 1 where they have gone their own way (theirs.js): sea green, not gold.
   const gold = (() => {
     const c = six(1), at = [], mid = [], lights = [], when = [], mix = (n) => { const x = Math.sin(n) * 43758.5453; return x - Math.floor(x); };
     for (const { n: own, x, y } of REGIONS) {
@@ -127,14 +127,14 @@ export const createGalaxyView = (canvas) => {
       for (let n = 0; n < LIGHTS; n += 1) { const s = own * 97.3 + n * 7.7, k = Math.floor(mix(s) * 6), a = c[k], b = c[(k + 1) % 6]; let u = mix(s + 1.3), v = mix(s + 2.9); if (u + v > 1) { u = 1 - u; v = 1 - v; } lights.push(x + (a[0] * u + b[0] * v) * .95, y + (a[1] * u + b[1] * v) * .95, 0); when.push((n + .5) / LIGHTS); }
     }
     const put = (values, wide) => new THREE.BufferAttribute(new Float32Array(values), wide), ground = keep(new THREE.BufferGeometry()), points = keep(new THREE.BufferGeometry());
-    ground.setAttribute("position", put(at, 3)); ground.setAttribute("mid", put(mid, 1)); ground.setAttribute("full", put(new Array(REGION_COUNT * 18).fill(0), 1));
-    points.setAttribute("position", put(lights, 3)); points.setAttribute("when", put(when, 1)); points.setAttribute("full", put(new Array(REGION_COUNT * LIGHTS).fill(0), 1));
+    ground.setAttribute("position", put(at, 3)); ground.setAttribute("mid", put(mid, 1)); ground.setAttribute("full", put(new Array(REGION_COUNT * 18).fill(0), 1)); ground.setAttribute("theirs", put(new Array(REGION_COUNT * 18).fill(0), 1));
+    points.setAttribute("position", put(lights, 3)); points.setAttribute("when", put(when, 1)); points.setAttribute("full", put(new Array(REGION_COUNT * LIGHTS).fill(0), 1)); points.setAttribute("theirs", put(new Array(REGION_COUNT * LIGHTS).fill(0), 1));
     const over = { depthTest: false, depthWrite: false, transparent: true }, near = { value: 0 }, much = { value: 1 };
-    const cover = keep(new THREE.ShaderMaterial({ ...over, uniforms: { near, lit: much }, vertexShader: "attribute float mid, full; varying float edge, much; void main() { edge = mid; much = full; gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.); }",
-      fragmentShader: "uniform float near, lit; varying float edge, much; void main() { if (much <= 0.) discard; float px = fwidth(edge), rim = (1. - smoothstep(.8, 1.7, (1. - edge) / px)) * lit; float a = mix((.13 + .37 * much) * (1. - .72 * near), .5 + .4 * much, rim); gl_FragColor = vec4(mix(vec3(.66, .47, .18), vec3(.93, .74, .38), max(much * .7, rim * .6)), a); }" }));
-    const dots = keep(new THREE.ShaderMaterial({ ...glow, uniforms: { ratio: { value: 1 }, near, lit: much }, fragmentShader: DOT, vertexShader: "attribute float when, full; uniform float ratio, near, lit; varying vec3 tint; varying float seen; void main() { tint = vec3(1., .84, .52); seen = full > 0. && when <= full ? (.5 + .5 * near) * lit : 0.; gl_PointSize = (1.5 + 2.6 * near) * ratio; gl_Position = seen > 0. ? projectionMatrix * modelViewMatrix * vec4(position, 1.) : vec4(2., 2., 2., 1.); }" }));
+    const cover = keep(new THREE.ShaderMaterial({ ...over, uniforms: { near, lit: much }, vertexShader: "attribute float mid, full, theirs; varying float edge, much, gone; void main() { edge = mid; much = full; gone = theirs; gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.); }",
+      fragmentShader: "uniform float near, lit; varying float edge, much, gone; void main() { if (much <= 0.) discard; float px = fwidth(edge), rim = (1. - smoothstep(.8, 1.7, (1. - edge) / px)) * lit; float a = mix((.13 + .37 * much) * (1. - .72 * near), .5 + .4 * much, rim); gl_FragColor = vec4(mix(mix(vec3(.66, .47, .18), vec3(.93, .74, .38), max(much * .7, rim * .6)), mix(vec3(.10, .42, .42), vec3(.42, .80, .74), max(much * .7, rim * .6)), gone), a); }" }));
+    const dots = keep(new THREE.ShaderMaterial({ ...glow, uniforms: { ratio: { value: 1 }, near, lit: much }, fragmentShader: DOT, vertexShader: "attribute float when, full, theirs; uniform float ratio, near, lit; varying vec3 tint; varying float seen; void main() { tint = mix(vec3(1., .84, .52), vec3(.60, .95, .88), theirs); seen = full > 0. && when <= full ? (.5 + .5 * near) * lit : 0.; gl_PointSize = (1.5 + 2.6 * near) * ratio; gl_Position = seen > 0. ? projectionMatrix * modelViewMatrix * vec4(position, 1.) : vec4(2., 2., 2., 1.); }" }));
     const mesh = Object.assign(new THREE.Mesh(ground, cover), { renderOrder: 2.5, frustumCulled: false, visible: false }), sparks = Object.assign(new THREE.Points(points, dots), { renderOrder: 2.6, frustumCulled: false, visible: false }); scene.add(mesh, sparks);
-    return { dots, near, much, set: (rows) => { const all = ground.attributes.full, each = points.attributes.full; all.array.fill(0); each.array.fill(0); for (const { n, share } of rows) { const much = Math.max(.02, share); all.array.fill(much, (n - 1) * 18, n * 18); each.array.fill(much, (n - 1) * LIGHTS, n * LIGHTS); } all.needsUpdate = true; each.needsUpdate = true; mesh.visible = rows.length > 0; sparks.visible = rows.length > 0; } };
+    return { dots, near, much, set: (rows) => { const all = ground.attributes.full, each = points.attributes.full, face = ground.attributes.theirs, dot = points.attributes.theirs; for (const one of [all, each, face, dot]) one.array.fill(0); for (const { n, share, left } of rows) { if (left) { face.array.fill(1, (n - 1) * 18, n * 18); dot.array.fill(1, (n - 1) * LIGHTS, n * LIGHTS); } const much = Math.max(.02, share); all.array.fill(much, (n - 1) * 18, n * 18); each.array.fill(much, (n - 1) * LIGHTS, n * LIGHTS); } for (const one of [all, each, face, dot]) one.needsUpdate = true; mesh.visible = rows.length > 0; sparks.visible = rows.length > 0; } };
   })();
 
   // --- Looking -------------------------------------------------------------------------------------------------------------------------
@@ -166,7 +166,7 @@ export const createGalaxyView = (canvas) => {
   return {
     // One picture from there, now: { x, y, far }, in light years. And from how far off the whole of it is seen.
     hold: (at) => { Object.assign(now, at); begun = true; paint(); }, far: () => whole(),
-    // His regions: [{ n, share }]. The one he has open, and the one under his pointer: one of REGIONS, or null.
+    // His regions: [{ n, share, left }]. The one he has open, and the one under his pointer: one of REGIONS, or null.
     show: (rows) => { gold.set(rows); ask(); }, choose: (region) => { mark(pressed, region); mark(edge, region); ask(); }, over: (region) => { mark(under, region); ask(); },
     dispose: () => { gone = true; if (frame) cancelAnimationFrame(frame); watch.disconnect(); canvas.removeEventListener("webglcontextlost", fell); canvas.removeEventListener("webglcontextrestored", back); for (const one of own) one.dispose(); renderer.dispose(); },
   };

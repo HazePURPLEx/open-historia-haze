@@ -29,24 +29,30 @@ import { theCountry } from "./programmes.js";
 import { ageOf } from "./record.js";
 import { isArmed } from "./raids.js";
 import { coloniesOf, STAGES, stageOf } from "./standing.js";
+import { factionName } from "./factions.js";
+import { factionsOf, leftWith } from "./theirs.js";
 import { starNamed, starOf } from "./stars.js";
 import { ageTechs, costOf, daysLeft, standsStill, treeOf, wayTo } from "./tree.js";
 
 const count = (value) => Math.round(value).toLocaleString("en-GB");
 const money = (value) => (value >= 1e9 ? `£${Number((value / 1e9).toPrecision(2))}bn` : value >= 1e6 ? `£${Number((value / 1e6).toPrecision(2))}m` : `£${count(value >= 1e3 ? Number(value.toPrecision(2)) : value)}`);
 const span = (days) => (days < 21 ? `${count(days)} ${days === 1 ? "day" : "days"}` : days < 90 ? `${count(days / 7)} weeks` : days < 730 ? `${count(days / 30.4)} months` : `${count(days / 365.25)} years`);
+const daySaid = (date) => new Date(`${date}T00:00:00Z`).toLocaleDateString("en-GB", { day: "numeric", month: "long", year: "numeric", timeZone: "UTC" });
 const WORDS = Object.freeze({ people: "food", building: "metal", ships: "fuel", energy: "power" }), wordFor = (line) => WORDS[line.key] || line.name.toLowerCase();
 // The main district that makes a line, and more of one.
 const main = (line) => Object.keys(line.from)[0], MORE = Object.freeze({ farm: "more farms", mine: "more mines", water: "more Water districts", power: "more Power" }), some = (what) => MORE[what] || `more ${districtOf(what).name}`;
 
 // --- What is going wrong ---------------------------------------------------------------------------------------------------------------------------------
 // Each looks at all his colonies on a day and gives rows, the worst first.
-const bySize = (world, date) => [...coloniesOf(world, date)].sort((a, b) => b.people - a.people);
+// (Those who have left see to themselves: theirs.js.)
+const bySize = (world, date) => coloniesOf(world, date).filter((one) => !leftWith(world, one.id)).sort((a, b) => b.people - a.people);
 // The colony to build a district in: the one whose ground is best for that line, with a plot free if any has.
 const bestFor = (world, line, homes, date) => [...homes].sort((a, b) => Number(freePlots(world, b, date).length > 0) - Number(freePlots(world, a, date).length > 0) || (richOf(b.place)?.[line.key] || 0) - (richOf(a.place)?.[line.key] || 0) || b.people - a.people)[0];
 // What he does about it: build more, or nothing where more is on its way already.
 const mend = (homes, what, date, otherwise) => { const soon = homes.flatMap(({ plots }) => plots).filter((plot) => plot.what === what && plot.on > date).map(({ on }) => on).sort()[0]; return soon ? `More is being built, and is ready in ${span(diffGameDays(date, soon))}.` : otherwise; };
 const TROUBLES = [
+  // Somebody who has said they will leave him, and whom nothing he has done yet will keep.
+  ({ world }) => factionsOf(world).filter((one) => one.goes && !one.left).sort((a, b) => (a.goes < b.goes ? -1 : 1)).map((one) => ({ line: "people", place: "", key: `leaves:${one.id}`, words: `${factionName(world, one)} will leave you on ${daySaid(one.goes)}. Win them round before then.`, go: { page: "factions", pick: one.id } })),
   // A line his people go short of, or will within some months, round each star.
   ({ world, date, homes }) => [...new Set(homes.map((one) => starAt(one.place)))].flatMap((star) => {
     const here = homes.filter((one) => starAt(one.place) === star), flows = flowsAt(world, star, date), store = storeAt(world, star, date), buys = fromEarth(world, date);
