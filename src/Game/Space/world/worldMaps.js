@@ -47,11 +47,15 @@ const pointsOf = async (url) => {
   return { w: canvas.width, h: canvas.height, data: g.getImageData(0, 0, canvas.width, canvas.height).data };
 };
 const kept = new Map(), once = (key, make) => { if (!kept.has(key)) kept.set(key, make().catch((error) => { kept.delete(key); throw error; })); return kept.get(key); };
-const file = (name, from = "mars") => once(`${from}/${name}`, () => pointsOf(`${BASE}${from}/${name}`));
+const file = (path) => once(path, () => pointsOf(`${BASE}${path}`));
+// The worlds that have maps of their own, under public/: heights, rivers, clouds, and what they look like today.
+export const FILES = Object.freeze({
+  mars: ["mars/heights.webp", "mars/rivers.webp", "mars/clouds.webp", "mars/mars.jpg"],
+  [NOVA]: ["nova/heights.webp", "nova/rivers.webp", "nova/clouds.webp", "nova/base.webp"],
+});
 // Everything of one world, fetched or made the first time it is looked at.
 export const loadMaps = (place) => once(`world:${place}`, async () => {
-  if (place === NOVA) { const [heights, rivers, clouds, base] = await Promise.all(["heights.webp", "rivers.webp", "clouds.webp", "base.webp"].map((name) => file(name, "nova"))); return { heights, rivers, clouds, base: { ...base, merc: false } }; }
-  if (place !== "mars") return { ...roughMaps(place), clouds: await file("clouds.webp") };
-  const [heights, rivers, clouds, base] = await Promise.all(["heights.webp", "rivers.webp", "clouds.webp", "mars.jpg"].map(file));
-  return { heights, rivers, clouds, base: { ...base, merc: true } };
+  if (!FILES[place]) return { ...roughMaps(place), clouds: await file("mars/clouds.webp") };
+  const [heights, rivers, clouds, base] = await Promise.all(FILES[place].map((path) => file(path)));
+  return { heights, rivers, clouds, base: { ...base, merc: FILES[place][3].endsWith(".jpg") } };
 });
