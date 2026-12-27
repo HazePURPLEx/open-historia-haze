@@ -42,7 +42,7 @@ export function* draping(hair, surfaces, top, lies = null, high = top, tris = nu
 
 /** Hair that has to go far out starts on its way higher up: all of it within a few centimetres was a step, or a ledge, at the top of the shoulder. From the shoulder (`RISE` below `top`) upwards it goes out less and
  *  less, by no more than `SLOPE` of the way up, and up by no more than `STEEP`; where it is as gentle as that by itself nothing changes, nor further down. */
-const ahead = (z) => ease((z + .02) / .08), SLOPE = .4, STEEP = .12, RISE = .08;
+const ahead = (z) => ease((z + .05) / .06), SLOPE = .4, STEEP = .12, RISE = .08;
 function* sooner(hair, had, top, mid) {
   const at = new Map(), from = Math.round((top - RISE) / WIDE); let high = -Infinity;
   for (let i = 0; i < hair.length; i += 3) { const b = Math.round(had[i + 1] / WIDE); if (b < from) continue; const k = key(Math.round(had[i] / WIDE), b, Math.round(had[i + 2] / WIDE)); let v = at.get(k); if (!v) at.set(k, v = [0, 0, 0, 0, b]); v[0] += hair[i] - had[i]; v[1] += hair[i + 1] - had[i + 1]; v[2] += hair[i + 2] - had[i + 2]; v[3]++; if (b > high) high = b; }
