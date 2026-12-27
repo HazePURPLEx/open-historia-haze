@@ -36,7 +36,7 @@ export function SalesCard({ world, player, when, said }) {
     {what && <>
       <Country world={world} label="For" value={to} onPick={setTo} />
       {what === "power" && <label className="oh-space-line"><span>How many</span><input type="number" min="1" max="1000" value={many} onChange={(event) => setMany(event.target.value)} /></label>}
-      {what === "power" && to && <div className="oh-space-line"><span>Brings you</span><b>{moneySaid(moreMonth(world, to, count))} a month</b></div>}
+      {what === "power" && to && <div className="oh-space-line"><span>Brings you</span><b>{moneySaid(moreMonth(world, to, count))} more a month</b></div>}
       {tried?.problem && <p className="oh-space-under">{tried.problem}</p>}
       <button type="button" className="oh-space-go" disabled={said.busy || !tried || Boolean(tried.problem)} onClick={() => void said.write((was) => withSale(was, player, sale, when), () => { setWhat(""); setTo(""); setMany("1"); })}>{what === "power" ? <>Build {count === 1 ? "it" : count}, {moneySaid(priceOfStation(world, date) * count)}</> : "Sell it to them"}</button>
     </>}

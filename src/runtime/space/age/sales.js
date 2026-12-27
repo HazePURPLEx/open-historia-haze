@@ -14,10 +14,10 @@ import { clean, fold } from "../atWork.js";
 import { here, SALES } from "./aloft.js";
 import { paid, shipPart, three } from "./fleets.js";
 import { knows } from "./knows.js";
-import { sold } from "./market.js";
+import { MARKET, sold } from "./market.js";
 import { ageOf, newAgeId, told, withAge, withAgeOn } from "./record.js";
 
-const STATION = Object.freeze({ price: 8e9, days: 60, month: 1.46e8 });
+const STATION = Object.freeze({ price: 8e9, days: 60, month: MARKET.power });
 export const priceOfStation = (world, date = "") => three(STATION.price * shipPart(world, date));
 export const STATION_DAYS = STATION.days;
 // What a country pays a month for so many stations of his: less for each, the more it has (market.js).
