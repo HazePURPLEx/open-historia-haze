@@ -10,7 +10,7 @@ import { useRuntimeState } from "../../runtime/useRuntimeState.js";
 import { inSharedGame, sharedGameRole, subscribeSharedGameRole } from "../../multiplayer/client/sharedGameBridge.js";
 import { isFictionalWorld } from "../../runtime/scenarioCanon.js";
 import { readShapes } from "./geometry.js";
-import { hasGalaxy } from "../../runtime/space/age/galaxy.js";
+import { galaxyOpen } from "../../runtime/space/age/galaxy.js";
 import { spaceTrial } from "../Space/trial.js";
 
 const SHAPES_URL = `${import.meta.env?.BASE_URL || "/"}maps/fate-provinces.json`;
@@ -30,7 +30,7 @@ export const loadShapes = () => (asked ??= fetch(SHAPES_URL).then((answer) => { 
 
 export const fitsShapes = (owners, areas) => { const ids = Object.keys(owners || {}); return ids.length > 0 && ids.filter((id) => areas.has(id)).length >= ids.length * ENOUGH; };
 const selectOwn = (world) => (world?.builtInMap === MADE_FOR && !world?.background && !isFictionalWorld(world) ? world.regionOwnershipOverrides || null : null);
-const galaxyOf = (world) => hasGalaxy(world);
+const galaxyOf = (world) => galaxyOpen(world);
 const selectCountry = (game) => String(game?.country ?? "");
 
 // { can: this game has the flat map; shown: it is what he is looking at; ground: with the Atlas under it; net: as the Net; galaxy: the galaxy in its place (Space/galaxy/); shapes }.
@@ -46,7 +46,7 @@ export const useFlatMap = () => {
   const can = may && now !== "failed" && (!now || fitsShapes(owners, now.areas));
   const ground = can && mode === "world" && body === "earth", net = can && mode === "net" && body === "earth", galaxy = can && has && mode === "galaxy" && body === "earth";
   // (Left on a galaxy he has none of, as after an Undo, he is on Political.)
-  return { can, shown: can && body === "earth" && ["political", "world", "net", "galaxy"].includes(mode), ground, net, galaxy, hasGalaxy: can && has, shapes: now === "failed" ? null : now };
+  return { can, shown: can && body === "earth" && ["political", "world", "net", "galaxy"].includes(mode), ground, net, galaxy, galaxyOpen: can && has, shapes: now === "failed" ? null : now };
 };
 
 // "when you first load in, it shows the old stupid diplomatic map" (HazePURPLEx, 2026-12-23; BUGS.md B-61): a game opened from the menu, the

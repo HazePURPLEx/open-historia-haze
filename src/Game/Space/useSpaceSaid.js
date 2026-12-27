@@ -5,10 +5,10 @@ import { mutateWorldState } from "../../runtime/gameState.js";
 import { withRecordChange } from "../../runtime/recordChanges.js";
 import { assertNoTurnRunning } from "../AI/simulationStatus.js";
 
-// `write(change, done)`: `change(world)` gives { world, problem }. `onUp`: something left the ground by it.
+// `write(change, done)`: `change(world)` gives { world, problem }. `onUp`: something left the ground by it (not with `stay`: he has more to send).
 export const useSpaceSaid = ({ player, date, round, onUp }) => {
   const [busy, setBusy] = useState(false), [error, setError] = useState("");
-  const write = async (change, done) => {
+  const write = async (change, done, { stay = false } = {}) => {
     setBusy(true); setError("");
     try {
       assertNoTurnRunning();
@@ -19,7 +19,7 @@ export const useSpaceSaid = ({ player, date, round, onUp }) => {
         up = (next.world.strikes || []).some((one) => !had.has(one.id));
         return next.world === now ? now : withRecordChange(now, next.world, { source: "You (Space)", date, round, player });
       });
-      if (problem) setError(problem); else { done?.(); if (up) onUp?.(); }
+      if (problem) setError(problem); else { done?.(); if (up && !stay) onUp?.(); }
     } catch (caught) { setError(String(caught?.message || caught)); } finally { setBusy(false); }
   };
   return { busy, error, clear: () => setError(""), write };

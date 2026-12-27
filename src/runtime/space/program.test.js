@@ -7,7 +7,8 @@ import { personStatValue } from "../person.js";
 import { applyScienceOps } from "../science.js";
 import { techAtWork } from "../techAtWork.js";
 import { baseOn, normalizeSpace, satellitesOn } from "./atWork.js";
-import { craftOn, enginesOf, happened, monthOn, needsFor, settleSpace, sitesFor, spaceAYear, spaceChanged, spaceMarkers, supplyOf, waysTo, wayOf, withAdded, withBase, withCraft, withHomeward, withSatellites, withSite, withSpaceBusiness, withStoryBase, withStoryJob } from "./program.js";
+import { craftOn, enginesOf, happened, monthOn, needsFor, settleSpace, sitesFor, spaceAYear, spaceMarkers, supplyOf, waysTo, wayOf, withAdded, withBase, withCraft, withHomeward, withSatellites, withSite, withSpaceBusiness, withStoryBase, withStoryJob } from "./program.js";
+import { spaceChanged } from "./age/whatHappened.js";
 import { PLACE_KEYS, SPACE_TECHS } from "./places.js";
 
 const HIM = "Zed Smith", DAY = "2017-07-15", when = { date: DAY, round: 19 };

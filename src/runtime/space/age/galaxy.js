@@ -51,7 +51,7 @@ const speedOf = (world, date) => {
 const clockOf = (age) => ({ grown: 0, pace: 0, wait: 0, to: 0, brings: 0, ...age.galaxy });
 const uOf = (row, grown) => Math.max(0, grown - (row.at || 0)) / MILLION;
 // Galaxy mode is there from his first colony round another star, or from the day a door can be opened anywhere in it. (Asked as every map is drawn.)
-export const hasGalaxy = (world) => { const age = world?.hisSpace?.age; return Boolean(age) && (Object.keys(age.regions || {}).length > 0 || (age.colonies || []).some((one) => starOf(one?.place)) || knows(world, "The Far Door")); };
+export const galaxyOpen = (world) => { const age = world?.hisSpace?.age; return Boolean(age) && (Object.keys(age.regions || {}).length > 0 || (age.colonies || []).some((one) => starOf(one?.place)) || knows(world, "The Far Door")); };
 // Every region he is in: [{ n, name, begun, share, full, worlds, run, by, sent }].
 export const regionsOf = (world) => { const age = ageOf(world), { grown } = clockOf(age); return Object.entries(age.regions).map(([n, row]) => { const share = shareAt(uOf(row, grown)); return { n: Number(n), name: regionNamed(n)?.name || "", begun: row.begun, by: row.by || "", run: row.run || "", sent: row.sent || 0, share, full: share >= 1, worlds: Math.max(1, Math.round(share * REGION_WORLDS)) }; }); };
 export const regionOf = (world, n) => regionsOf(world).find((one) => one.n === Number(n)) || null;

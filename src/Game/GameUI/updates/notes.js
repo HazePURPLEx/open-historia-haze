@@ -134,6 +134,18 @@ const NEW_UPDATES = [
       },
       {
         theme: "spaceAge",
+        scene: "news",
+        title: "Life up there",
+        lead: "As soon as anybody lives in a base of yours, there is something to read from it every month, and now and then something for you to decide.",
+        sections: [
+          { heading: "What happened", icon: "book", items: ["After a skip the biggest thing comes first, with a picture of it: a world's first rain, a town that became a city, a ship home.", "Press the picture and you are there."] },
+          { heading: "You decide", icon: "flag", items: ["Name the first sea on a world. Say who runs a city. Choose which of two finds is dug first, and the other follows a year later.", "Every answer brings you something, and nothing is lost by waiting. The Space button shows how many wait."] },
+          { heading: "The Earth hears of it", icon: "phone", items: ["Your colonies and ships have accounts on Rostra, and post the big moments themselves.", "Your Advisor and the story know what you have up there, and what happened to it."] },
+        ],
+        button: "Read the news",
+      },
+      {
+        theme: "spaceAge",
         scene: "lands",
         title: "The other countries",
         lead: "They go up there too, on the days they really did, and on by themselves after that. None of them ever goes a step you couldn't take yourself.",
@@ -168,6 +180,18 @@ const NEW_UPDATES = [
           { heading: "Any star you like", icon: "eye", items: ["Zoom into a region to see its stars, and press one for its worlds. Send an Ark to any of them, down to building one city yourself.", "With The Far Door, open a door to any region and people go through the same day. Then find A Thousand Doors."] },
         ],
         button: "Take all of it",
+      },
+      {
+        theme: "spaceAge",
+        scene: "vault",
+        title: "The Vault on the Moon",
+        lead: "In Rise to Power there is a Vault under the Moon, and nobody alive knows of it but you. What it holds is faster than light.",
+        sections: [
+          { heading: "Go yourself", icon: "map", items: ["Its place is marked on your Moon, on the map and on the Space screen. A probe or a crew finds nothing there: only you do.", "You need a ship of your own that reaches the Moon."] },
+          { heading: "Bring its ring", icon: "eye", items: ["The Vault Ring opens it, and Valeria's trail leads to that. Without it the door stays shut, and waits for you.", "The day you stand there with the ring, it opens by itself."] },
+          { heading: "In a new game", icon: "star", items: ["Import Rise to Power 1.2 and start a new game to have it. Games you have already begun stay as they are.", "Everywhere else, you work out faster than light on the space tree."] },
+        ],
+        button: "To the Moon",
       },
     ],
   },
@@ -816,7 +840,7 @@ const NEW_UPDATES = [
             "Open You: the bars, their levels and what moved each this month. Press one for its levels and what builds it.",
             "After a time skip, Your month lists every rise with its reason, and a new level is news.",
             "Your Advisor plays to your best ones, and says what would bring up one that's in your way. Tell it something no record shows, like a speech that landed, and that counts too.",
-            "To have them, import Rise to Power 1.1 and start a new game. Games you have already begun keep the stats they had.",
+            "To have them, import Rise to Power 1.2 and start a new game. Games you have already begun keep the stats they had.",
           ],
         },
       ],
@@ -1311,7 +1335,7 @@ const NEW_UPDATES = [
       ],
     }],
   },
-  // scenarios/Fate-Rise-to-Power-1.1-Scenario.zip, made by scripts/scenarios/rise-to-power.mjs.
+  // scenarios/Fate-Rise-to-Power-1.2-Scenario.zip, made by scripts/scenarios/rise-to-power.mjs.
   {
     id: "2026-12-fate-rise-to-power",
     kind: "minor",

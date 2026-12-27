@@ -1,8 +1,9 @@
 /*! Open Historia — a world turning green, from its four numbers © 2026 Nicholas Krol, AGPL-3.0-or-later (see LICENSE). */
 import assert from "node:assert/strict";
+import { existsSync } from "node:fs";
 import test from "node:test";
 import { barsBetween, barsNow, onBall, playMs, rimOf, townOf, worldLook } from "./worldLook.js";
-import { heightAt, roughMaps, seaLevel } from "./worldMaps.js";
+import { FILES, heightAt, loadMaps, loadSkin, roughMaps, seaLevel } from "./worldMaps.js";
 import { worldSkin } from "./worldSkin.js";
 
 const grey = { w: 2, h: 1, data: new Uint8ClampedArray([128, 128, 128, 255, 128, 128, 128, 255]) }, maps = { ...roughMaps("moon"), clouds: grey };
@@ -25,4 +26,14 @@ test("the way from one to the other, and what goes over it", () => {
   const a = barsNow([10, 20, 30, 0]), b = barsNow([20, 40, 30, 10]); assert.deepEqual(barsBetween(a, b, 1), b); assert.equal(playMs(b, b), 0); assert.ok(playMs(a, b) > 2500 && playMs(a, b) < 14000);
   assert.equal(rimOf(barsNow([0, 45, 5, 0])), null); assert.equal(worldLook("mars", b).roof, 0); assert.ok(worldLook("moon", barsNow([50, 50, 50, 50])).roof > 0.9); assert.ok(worldLook("venus", barsNow([100, 0, 2, 0])).veil > 0.9);
   const { x, y, z } = onBall(0, 0, 0, 0); assert.deepEqual([x, y, z], [0, 0, 1]); assert.ok(onBall(180, 0, 0, 0).z < 0); assert.ok(townOf({ lng: 0, lat: 0 }, 1e6)[3] > townOf({ lng: 0, lat: 0 }, 1000)[3]);
+});
+test("every world fetches maps that are there", async (t) => {
+  const asked = [], real = { Image: globalThis.Image, document: globalThis.document }; t.after(() => Object.assign(globalThis, real));
+  globalThis.Image = class { naturalWidth = 1; naturalHeight = 1; set src(url) { asked.push(url); } async decode() {} };
+  globalThis.document = { createElement: () => ({ getContext: () => ({ drawImage() {}, getImageData: () => ({ data: new Uint8ClampedArray(4) }) }) }) };
+  for (const [place, files] of Object.entries(FILES)) { asked.length = 0; const maps = await loadMaps(place); assert.deepEqual(asked.sort(), files.map((path) => `/${path}`).sort(), place); for (const key of ["heights", "rivers", "clouds", "base"]) assert.ok(maps[key].data, `${place}: ${key}`); }
+  asked.length = 0; const { clouds } = await loadMaps("ceres"); assert.ok(clouds.data);
+  // (A world round another star that wears the Moon's skin is not a copy of our Moon.)
+  asked.length = 0; await loadSkin("moon"); assert.ok(!asked.some((url) => url.includes("moon/")));
+  for (const path of Object.values(FILES).flat()) assert.ok(existsSync(new URL(`../../../../public/${path}`, import.meta.url)), path);
 });

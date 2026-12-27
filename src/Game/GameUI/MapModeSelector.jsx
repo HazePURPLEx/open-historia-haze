@@ -15,6 +15,8 @@ import { flyToHim, getWhereHeIs, subscribeWhereHeIs } from "../Map/whereHeIs.js"
 import { firstMode, useFlatMap } from "../PoliticalMap/store.js";
 import { isSpaceShown, onSpaceShown, openSpace, shutSpace } from "../Space/openSpace.js";
 import { playerIsPerson } from "../../runtime/groups.js";
+import { asksOf } from "../../runtime/space/age/programmes.js";
+import { choicesOf } from "../../runtime/space/age/waits.js";
 import { useRuntimeState } from "../../runtime/useRuntimeState.js";
 
 const DEFAULT_DOCK_STYLE = { right: "0.5rem" };
@@ -179,13 +181,15 @@ export const MapModeSelector = memo(function MapModeSelector({ dockStyle = DEFAU
   };
 
   // Where Political is the flat map (Game/PoliticalMap/), the one with its sea and hills has a button of its own.
-  const { can: flat, hasGalaxy } = useFlatMap();
+  const { can: flat, galaxyOpen } = useFlatMap();
   const player = useRuntimeState("game", selectCountry) || "", his = useRuntimeState("world", (world) => Boolean(world && player && playerIsPerson(world, player)), player) === true;
+  // How many things up there wait for his answer: what countries ask, and what he is to decide.
+  const waits = useRuntimeState("world", (world) => (world?.hisSpace?.age ? asksOf(world).length + choicesOf(world).open.length : 0)) || 0;
   // (The Diplomatic map is a button on the flat one, Friends and enemies; a game left on it opens on Political.)
   const stale = flat && mapMode === "diplomatic";
   useEffect(() => { if (stale) setMapSettingValue(MAP_SETTING_KEYS.mapMode, "political"); }, [stale]);
   const isDiplo = mapMode === "diplomatic" && !onMoon && !stale;
-  const isWorld = flat && mapMode === "world" && !onMoon, isNet = flat && mapMode === "net" && !onMoon, isGalaxy = flat && hasGalaxy && mapMode === "galaxy" && !onMoon, isPolitical = !isDiplo && !isWorld && !isNet && !isGalaxy && !onMoon;
+  const isWorld = flat && mapMode === "world" && !onMoon, isNet = flat && mapMode === "net" && !onMoon, isGalaxy = flat && galaxyOpen && mapMode === "galaxy" && !onMoon, isPolitical = !isDiplo && !isWorld && !isNet && !isGalaxy && !onMoon;
   // "keep the atlas toggle on as the map and then we can swap between political and atlas and space" (HazePURPLEx, 2026-12-24): there the other
   // map is the Atlas, with its streets on whenever he is on it, by whichever way he came. (Asked for only then: the flat map needs none of it.)
   const atlas = useAtlasSession(), atlasOff = isWorld && Boolean(atlas) && !atlas.enabled;
@@ -287,7 +291,7 @@ export const MapModeSelector = memo(function MapModeSelector({ dockStyle = DEFAU
             gap: "0.2rem",
           }}
         >
-          {[["political", "Political", "Political map mode", MapIcon, isPolitical && !inSpace], ...(flat ? [["world", "Atlas", "The Atlas: the world, with its sea, hills and streets", AtlasIcon, isWorld && !inSpace], ["net", "The Net", "The Net: every country's systems, and which are yours", NetIcon, isNet && !inSpace]] : []), ...(flat && hasGalaxy ? [["galaxy", "Galaxy", "The galaxy: all 480 regions of it", GalaxyIcon, isGalaxy && !inSpace]] : [])].map(([key, label, title, Icon, on]) => (
+          {[["political", "Political", "Political map mode", MapIcon, isPolitical && !inSpace], ...(flat ? [["world", "Atlas", "The Atlas: the world, with its sea, hills and streets", AtlasIcon, isWorld && !inSpace], ["net", "The Net", "The Net: every country's systems, and which are yours", NetIcon, isNet && !inSpace]] : []), ...(flat && galaxyOpen ? [["galaxy", "Galaxy", "The galaxy: all 480 regions of it", GalaxyIcon, isGalaxy && !inSpace]] : [])].map(([key, label, title, Icon, on]) => (
             <button
               key={key}
               type="button"
@@ -352,8 +356,8 @@ export const MapModeSelector = memo(function MapModeSelector({ dockStyle = DEFAU
           {his && <button
             type="button"
             onClick={() => openSpace({ place: onMoon ? body : "" })}
-            title="Space: the planets, your satellites and your ships"
-            aria-label="Space"
+            title={waits ? `Space: ${waits === 1 ? "something waits" : `${waits} things wait`} for your answer` : "Space: the planets, your satellites and your ships"}
+            aria-label={waits ? `Space, ${waits} waiting for your answer` : "Space"}
             aria-pressed={onMoon || inSpace}
             data-oh-theme-hud=""
             style={{
@@ -373,6 +377,7 @@ export const MapModeSelector = memo(function MapModeSelector({ dockStyle = DEFAU
           >
             <SpaceIcon />
             {!wordless && <span>{onMoon ? (body === "mars" ? "Mars" : "The Moon") : "Space"}</span>}
+            {waits > 0 && <i aria-hidden="true" style={{ background: "#d6a54b", borderRadius: "999px", color: "#14100d", fontSize: "0.68rem", fontStyle: "normal", fontWeight: 700, lineHeight: "1.05rem", minWidth: "1.05rem", padding: "0 0.25rem", textAlign: "center" }}>{waits}</i>}
           </button>}
 
           {/* The Moon and Mars: each its own surface and the bases on it, in place of the Earth (Map/MoonLayer.jsx). */}

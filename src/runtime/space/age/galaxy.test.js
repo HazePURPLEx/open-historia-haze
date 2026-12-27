@@ -7,7 +7,7 @@ import { placeAt } from "../places.js";
 import { settleSpace } from "../program.js";
 import { STARS_EACH, starsIn } from "./farStars.js";
 import { withOrder } from "./fleets.js";
-import { daysToFull, galaxyLearns, galaxySum, GREAT_PLACES, hasGalaxy, PRIZES, reached, regionOf, REGIONS, REGION_COUNT, regionsOf, shareAt, towardsSaid, withDoor, withRegionRun, withTowards } from "./galaxy.js";
+import { daysToFull, galaxyLearns, galaxySum, GREAT_PLACES, galaxyOpen, PRIZES, reached, regionOf, REGIONS, REGION_COUNT, regionsOf, shareAt, towardsSaid, withDoor, withRegionRun, withTowards } from "./galaxy.js";
 import { regionAt } from "./galaxyShape.js";
 import { monthOfAge } from "./money.js";
 import { ageOf } from "./record.js";
@@ -34,7 +34,7 @@ test("the stars of a region: twelve in each, no two with one name, and the same 
 });
 
 test("it begins with his first colony round another star, and fills slowly, then fast, then to the end", () => {
-  assert.equal(hasGalaxy(world()), false); assert.equal(hasGalaxy(world([], { colonies: [{ id: "colony-1", name: "Ares", place: "mars", since: DAY, people: 60 }] })), false); assert.equal(hasGalaxy(world([], HOME)), true); assert.equal(hasGalaxy(world(["The Far Door"])), true); assert.equal(hasGalaxy(null), false);
+  assert.equal(galaxyOpen(world()), false); assert.equal(galaxyOpen(world([], { colonies: [{ id: "colony-1", name: "Ares", place: "mars", since: DAY, people: 60 }] })), false); assert.equal(galaxyOpen(world([], HOME)), true); assert.equal(galaxyOpen(world(["The Far Door"])), true); assert.equal(galaxyOpen(null), false);
   const next = run(world(["Warp Two"], HOME), 3); assert.deepEqual(regionsOf(next).map(({ n, begun, by }) => [n, begun, by]), [[regionOfStar("sun"), addGameDays(DAY, 1), "ark"]]);
   assert.match(ageOf(next).told.at(-1).says, /the first of 480/);
   assert.equal(shareAt(0), 0); assert.equal(shareAt(12), 1); assert.ok(Math.abs(shareAt(9) - 0.525) < 0.01); assert.ok(Math.abs(shareAt(9 - Math.log(9)) - 0.105) < 0.002);
@@ -89,5 +89,5 @@ test("a door, an Ark, a great place, somebody to run it, and what it brings", ()
 
 test("a game with none of it has none of it, and a full galaxy is small in a save", () => {
   const none = run(world(["Warp Two"]), 400); assert.equal(none.hisSpace.age.regions, undefined); assert.equal(none.hisSpace.age.galaxy, undefined);
-  const full = run(world(TREE.map((one) => one.name), HOME), 1300, 1300); assert.equal(galaxySum(full).full, REGION_COUNT); assert.ok(JSON.stringify(full.hisSpace.age.regions).length < 40000); assert.match(ageOf(full).told.at(-1).says + ageOf(full).told.at(-2).says, /whole galaxy is yours/);
+  const full = run(world(TREE.map((one) => one.name), HOME), 1300, 1300); assert.equal(galaxySum(full).full, REGION_COUNT); assert.ok(JSON.stringify(full.hisSpace.age.regions).length < 40000); assert.ok(ageOf(full).told.some((row) => row.what === "full" && row.says.includes("whole galaxy is yours")));
 });
