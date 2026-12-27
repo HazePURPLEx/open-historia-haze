@@ -16,6 +16,8 @@ import { firstMode, useFlatMap } from "../PoliticalMap/store.js";
 import { spaceTrial } from "../Space/trial.js";
 import { isSpaceShown, onSpaceShown, openSpace, shutSpace } from "../Space/openSpace.js";
 import { playerIsPerson } from "../../runtime/groups.js";
+import { asksOf } from "../../runtime/space/age/programmes.js";
+import { choicesOf } from "../../runtime/space/age/waits.js";
 import { useRuntimeState } from "../../runtime/useRuntimeState.js";
 
 const DEFAULT_DOCK_STYLE = { right: "0.5rem" };
@@ -182,6 +184,8 @@ export const MapModeSelector = memo(function MapModeSelector({ dockStyle = DEFAU
   // Where Political is the flat map (Game/PoliticalMap/), the one with its sea and hills has a button of its own.
   const flat = useFlatMap().can;
   const player = useRuntimeState("game", selectCountry) || "", his = useRuntimeState("world", (world) => Boolean(world && player && playerIsPerson(world, player)), player) === true;
+  // How many things up there wait for his answer: what countries ask, and what he is to decide.
+  const waits = useRuntimeState("world", (world) => (world?.hisSpace?.age ? asksOf(world).length + choicesOf(world).open.length : 0)) || 0;
   // (The Diplomatic map is a button on the flat one, Friends and enemies; a game left on it opens on Political.)
   const stale = flat && mapMode === "diplomatic";
   useEffect(() => { if (stale) setMapSettingValue(MAP_SETTING_KEYS.mapMode, "political"); }, [stale]);
@@ -353,8 +357,8 @@ export const MapModeSelector = memo(function MapModeSelector({ dockStyle = DEFAU
           {his && <button
             type="button"
             onClick={() => openSpace({ place: onMoon ? body : "" })}
-            title="Space: the planets, your satellites and your ships"
-            aria-label="Space"
+            title={waits ? `Space: ${waits === 1 ? "something waits" : `${waits} things wait`} for your answer` : "Space: the planets, your satellites and your ships"}
+            aria-label={waits ? `Space, ${waits} waiting for your answer` : "Space"}
             aria-pressed={onMoon || inSpace}
             data-oh-theme-hud=""
             style={{
@@ -374,6 +378,7 @@ export const MapModeSelector = memo(function MapModeSelector({ dockStyle = DEFAU
           >
             <SpaceIcon />
             {!wordless && <span>{onMoon ? (body === "mars" ? "Mars" : "The Moon") : "Space"}</span>}
+            {waits > 0 && <i aria-hidden="true" style={{ background: "#d6a54b", borderRadius: "999px", color: "#14100d", fontSize: "0.68rem", fontStyle: "normal", fontWeight: 700, lineHeight: "1.05rem", minWidth: "1.05rem", padding: "0 0.25rem", textAlign: "center" }}>{waits}</i>}
           </button>}
 
           {/* The Moon and Mars: each its own surface and the bases on it, in place of the Earth (Map/MoonLayer.jsx). */}

@@ -217,6 +217,7 @@ import { commitmentsBlock } from "../../runtime/commitments.js";
 import { everydayVoicesBlock, sceneUnderWay, voicesRollCall } from "../../runtime/bedroom.js";
 import { advisorGovernmentBlock, keepsGovernment, speakerGovernmentBlock } from "../../runtime/government.js";
 import { advisorScienceBlock } from "../../runtime/science.js";
+import { spaceLine } from "../../runtime/space/age/spaceLine.js";
 import * as advisorFiling from "./householdFiling.js";
 import { observeAdvisorCampaign } from "../../runtime/advisorCampaign.js";
 import { unseenEvents } from "../../runtime/unseenEvents.js";
@@ -4331,6 +4332,8 @@ ${recipient.personality ? `Personality and operating principles: ${recipient.per
     // The player's science (runtime/science.js): the tree, research, labs, discoveries and the race, always, so that a
     // tree can be started from the Advisor.
     const scienceDirective = advisorScienceBlock(worldData?.science, { world: worldData, player: gameData?.country || "", date: gameData?.gameDate || "", round: Number(gameData?.round) || 0, describe: (key) => flattenStatSheetRows(statDefinition).find((row) => row.key === key)?.description || "" });
+    // What is his in space (runtime/space/age/spaceLine.js): one line for his own Advisor, looking back to the day the last skip began. All of it there is.
+    const spaceDirective = !recipient ? spaceLine(worldData, gameData?.country || "", { date: gameData?.gameDate || "", from: worldData?.whatChanged?.to === gameData?.gameDate ? worldData.whatChanged.from : gameData?.gameDate || "" }) : "";
     // His schedule (runtime/schedule.js): the coming week day by day and how to change it, in a game that keeps one or
     // keeps his household or sheet (where one is started from the Advisor).
     const chiefPaths = !recipient && !meetingMode && !isSharedMultiplayerSession()
@@ -4403,7 +4406,7 @@ ${recipient.personality ? `Personality and operating principles: ${recipient.per
     // What a thing needs to work at all, with what never changes, and what stands half set up now (runtime/settingUp.js).
     if (lifeView && keepsRecords && !recipient) standing.push(SETTING_UP);
     const unfinishedLast = lifeView && keepsRecords && !recipient ? unfinishedBlock(worldData, { date: gameData?.gameDate || "" }) : "";
-    return { systemPrompt: `${rendered}\n\n${[...standing, ...directives, identity, chiefIdentity, budgetDirective, typedDirective, householdDirective, affairsDirective, characterDirective, ledgerDirective, paragonDirective, personDirective, changedWorld, threadsDirective, votesDirective, countryDirective, warsDirective, netDirective, historyDirective, namesDirective, textsDirective, scienceDirective, scheduleDirective, circleDirective, venturesDirective, governmentDirective, rulesNow, todayLast, unfinishedLast, filingLast, powersLast, dealsDirective, settledLast, voicesLast].filter(Boolean).join("\n\n")}`, lookups,
+    return { systemPrompt: `${rendered}\n\n${[...standing, ...directives, identity, chiefIdentity, budgetDirective, typedDirective, householdDirective, affairsDirective, characterDirective, ledgerDirective, paragonDirective, personDirective, changedWorld, threadsDirective, votesDirective, countryDirective, warsDirective, netDirective, historyDirective, namesDirective, textsDirective, scienceDirective, spaceDirective, scheduleDirective, circleDirective, venturesDirective, governmentDirective, rulesNow, todayLast, unfinishedLast, filingLast, powersLast, dealsDirective, settledLast, voicesLast].filter(Boolean).join("\n\n")}`, lookups,
         yourBars: hasYourStats(worldData),
         askRecords: Boolean(lifeView && filingLast && !recipient) && !!actionContext?.steps.some(step => !step.order),
         filesRecords: keepsRecords, politics, autonomy,

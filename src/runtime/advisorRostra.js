@@ -1,5 +1,5 @@
 /*! Open Historia - read-only briefing from retained Rostra records. AGPL-3.0-or-later. */
-import { normalizeSocialFeed, postEngagement, promptPosts } from "./socialFeed.js";
+import { postEngagement, promptPosts, spokenPosts } from "./socialFeed.js";
 
 const STOP_WORDS = new Set([
   "the", "and", "for", "that", "with", "this", "from", "have", "are", "was", "were",
@@ -69,7 +69,7 @@ const ROW = "Each: [id, date, author, role, country, kind, quotes, reposts, like
 
 export const advisorRostraContext = ({ feed, round = 0, query = "", enabled = false } = {}) => {
   if (!enabled) return "";
-  const posts = normalizeSocialFeed(feed);
+  const posts = spokenPosts(feed);
   const queryWords = queryTermsFor(query);
 
   const relevant = queryWords.length

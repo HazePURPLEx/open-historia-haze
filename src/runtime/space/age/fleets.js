@@ -94,7 +94,7 @@ const nextPlace = (world, { at, order }) => {
   return goal === at ? "" : goal;
 };
 const goodsOnly = (fleet) => ({ goods: fleet.order?.do === "trade" && howMany(fleet.ships) === fleet.ships.freighter });
-// How long its trade takes, there and back and in port at both ends, for one that came home on a day.
+// How long its trade takes, there and back and in port at both ends, for one that came home on a day. (The first round has as long in port as the rest.)
 const roundOf = (world, fleet, home, leaves) => {
   const from = placeOf(world, fleet.order.from), to = placeOf(world, fleet.order.to), out = roadOn(world, from, to, leaves, goodsOnly(fleet)), back = out && roadOn(world, to, from, addGameDays(out.arrives, portDays(world, fleet, to, out.arrives)), goodsOnly(fleet));
   return back ? Math.max(1, diffGameDays(home, back.arrives)) : 0;
@@ -104,7 +104,7 @@ const setOff = (world, fleet, day) => {
   if (!to) return null;
   const turn = ORDERS[fleet.order.do].round && fleet.came ? addGameDays(fleet.came, portDays(world, fleet, fleet.at, day)) : day, ready = turn > day ? turn : day, road = roadOn(world, fleet.at, to, ready, goodsOnly(fleet));
   if (!road) return null;
-  const atHome = fleet.at === placeOf(world, fleet.order.from), round = fleet.order.do === "trade" ? (atHome ? roundOf(world, fleet, fleet.came || day, ready) : fleet.round) : 0;
+  const atHome = fleet.at === placeOf(world, fleet.order.from), round = fleet.order.do === "trade" ? (atHome ? roundOf(world, fleet, fleet.came || addGameDays(ready, -portDays(world, fleet, fleet.at, day)), ready) : fleet.round) : 0;
   return { ...fleet, leg: { from: fleet.at, to, left: road.leaves, due: road.arrives, engine: road.engine }, round, ...(fleet.order.do === "carry" && atHome ? { aboard: (fleet.ships.ark || 0) * settlersEach(world, day) } : {}) };
 };
 const joined = (fleet, day) => { const here = list(fleet.joining).filter((one) => one.on <= day); return here.length ? { ...fleet, ships: here.reduce((ships, one) => added(ships, one.ships), fleet.ships), joining: fleet.joining.filter((one) => one.on > day) } : fleet; };

@@ -171,3 +171,9 @@ test("everything at once, for a year and however it is cut", () => {
   now = ok(withShips(now, HIM, { what: "freighter", many: 7, fleet: "fleet-1" }, when)); now = ok(withShips(now, HIM, { what: "cruiser", many: 2 }, when));
   const done = same(now); assert.equal(fleetsOf(done.world).length, 5); assert.deepEqual(done.one.ships, { freighter: 16 });
 });
+
+test("the first round of a trade is said, and paid, as long as the rest: with its days in port", () => {
+  const start = ok(withOrder(world(["Orbital Dock", "Lift Engine", "Torch Engine"], fleet({ freighter: 4 })), HIM, "fleet-1", { do: "trade", to: "mars" }, when)), first = start.hisSpace.age.fleets[0].round;
+  const later = settleSpace(start, HIM, DAY, addGameDays(DAY, first * 3 + 1)).world.hisSpace.age.fleets[0];
+  assert.ok(later.trips >= 1); assert.ok(Math.abs(later.round - first) <= 2, `${first} days, then ${later.round}`);
+});

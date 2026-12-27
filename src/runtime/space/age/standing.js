@@ -10,14 +10,14 @@ import { GOODS, goodOf } from "./spots.js";
 
 const list = (value) => (Array.isArray(value) ? value : []);
 
-// What it is, by how many live there. `homes`: how many one district of homes holds; `price`: how much bigger what is built there is.
+// What it is, by how many live there. `homes`: how many one district of homes holds; `price`: how much bigger what is built there is. `find`: how much more what is dug up there is worth.
 export const STAGES = Object.freeze([
-  { key: "camp", name: "Camp", people: 0, rings: 1, homes: 60, price: 1, soldiers: 50 },
-  { key: "outpost", name: "Outpost", people: 100, rings: 1, homes: 300, price: 1, soldiers: 200 },
-  { key: "town", name: "Town", people: 1e3, rings: 2, homes: 1.2e4, price: 4, soldiers: 1e3 },
-  { key: "city", name: "City", people: 5e4, rings: 3, homes: 1.5e6, price: 30, soldiers: 1e4 },
-  { key: "world", name: "World", people: 1e7, rings: 4, homes: 6e7, price: 300, soldiers: 1e5 },
-  { key: "homeworld", name: "Homeworld", people: 1e9, rings: 4, homes: 6e7, price: 3000, soldiers: 1e6 },
+  { key: "camp", name: "Camp", people: 0, rings: 1, homes: 60, price: 1, find: 1, soldiers: 50 },
+  { key: "outpost", name: "Outpost", people: 100, rings: 1, homes: 300, price: 1, find: 1, soldiers: 200 },
+  { key: "town", name: "Town", people: 1e3, rings: 2, homes: 1.2e4, price: 4, find: 2, soldiers: 1e3 },
+  { key: "city", name: "City", people: 5e4, rings: 3, homes: 1.5e6, price: 30, find: 5, soldiers: 1e4 },
+  { key: "world", name: "World", people: 1e7, rings: 4, homes: 6e7, price: 300, find: 15, soldiers: 1e5 },
+  { key: "homeworld", name: "Homeworld", people: 1e9, rings: 4, homes: 6e7, price: 3000, find: 50, soldiers: 1e6 },
 ].map(Object.freeze));
 export const stageOf = (people) => STAGES.findLast((stage) => people >= stage.people) || STAGES[0];
 // What it is for, from a town on: that kind of district does twice as much.

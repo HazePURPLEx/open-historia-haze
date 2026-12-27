@@ -7,7 +7,7 @@ import { normalizeSpace } from "../../runtime/space/atWork.js";
 import { PLACES } from "../../runtime/space/places.js";
 import { showsGreen } from "../../runtime/space/age/green.js";
 import { coloniesOf } from "../../runtime/space/age/standing.js";
-import { craftOn, happened, needsFor, priceOf, siteOf, waysTo, withCraft } from "../../runtime/space/program.js";
+import { craftOn, happened, homeOn, needsFor, newName, priceOf, siteOf, waysTo, withCraft } from "../../runtime/space/program.js";
 import { BasesHere, NewBase } from "./Bases.jsx";
 import { VaultCard } from "./VaultCard.jsx";
 import { vaultOf } from "../../runtime/space/age/vault.js";
@@ -41,7 +41,7 @@ export function PlaceCard({ place, pick, world, player, when, said, onPlan, plan
 // Sending something there: a craft or people, with which engine, and the road it would take drawn among the planets.
 function Go({ place, world, player, when, said, onPlan, plan, onTree }) {
   const { date } = when, [kind, setKind] = useState("probe"), [home, setHome] = useState(false), [engine, setEngine] = useState(""), [name, setName] = useState(""), crew = kind === "crew", near = Boolean(PLACES[place].near);
-  const ways = useMemo(() => waysTo(world, place, date, { people: crew }), [world, place, date, crew]), way = ways.find((one) => one.engine === engine) || ways[0], needs = needsFor(world, place, { people: crew }), price = crew ? priceOf.crew(world, place, 4, date) : priceOf.probe(world, place, { home }, date), holds = fortuneOf(world, player), poor = Number.isFinite(holds) && holds !== null && holds < price, site = siteOf(world);
+  const ways = useMemo(() => waysTo(world, place, date, { people: crew }), [world, place, date, crew]), way = ways.find((one) => one.engine === engine) || ways[0], back = way ? homeOn(world, place, way.arrives, { people: crew }) : "", needs = needsFor(world, place, { people: crew }), price = crew ? priceOf.crew(world, place, 4, date) : priceOf.probe(world, place, { home }, date), holds = fortuneOf(world, player), poor = Number.isFinite(holds) && holds !== null && holds < price, site = siteOf(world);
   const looking = Boolean(plan) && !near;
   // (The road is worked out again for another engine while he is looking at it.)
   useEffect(() => { if (looking && way && (plan.engine !== way.engine || plan.leaves !== way.leaves)) onPlan(roadFor(place, way)); }, [looking, way, plan, place, onPlan]);
@@ -54,10 +54,11 @@ function Go({ place, world, player, when, said, onPlan, plan, onTree }) {
         <div className="oh-space-line"><span>{way.now ? "Leaves" : "Next chance to leave"}</span><b data-no-translate="">{way.now ? "Today" : daySaid(way.leaves)}</b></div>
         <div className="oh-space-line"><span>There on</span><b data-no-translate="">{daySaid(way.arrives)}</b></div>
         <div className="oh-space-line"><span>On the way</span><b>{spanSaid(way.days)}</b></div>
+        {(crew || home) && back && <div className="oh-space-line"><span>Home again on</span><b data-no-translate="">{daySaid(back)}</b></div>}
         {!near && <p className="oh-space-under">{ENGINES[way.engine].says}</p>}
         {!near && <button type="button" className="oh-win-quiet" onClick={() => onPlan(looking ? null : roadFor(place, way))}>{looking ? "Back to it" : "See the way there"}</button>}
         {!crew && <label className="oh-space-tick"><input type="checkbox" checked={home} onChange={(event) => setHome(event.target.checked)} /><span>Have it bring back what it finds</span></label>}
-        <label className="oh-space-line"><span>Call it</span><input value={name} maxLength={40} placeholder="Skylark" onChange={(event) => setName(event.target.value)} /></label>
+        <label className="oh-space-line"><span>Call it</span><input value={name} maxLength={40} placeholder={newName(world)} onChange={(event) => setName(event.target.value)} /></label>
         <button type="button" className="oh-space-go" disabled={said.busy || poor || !site} onClick={() => void said.write((was) => withCraft(was, player, { kind, to: place, engine: way.engine, home, people: 4, name }, when), () => { setName(""); onPlan(null); })}>{way.now ? "Launch today" : "Book it"}, {moneySaid(price)}</button>
         {poor && <p className="oh-space-under">You have {moneySaid(holds)}.</p>}
         {!site && <p className="oh-space-under">Choose where your rockets leave from first, on the Earth&apos;s page.</p>}
