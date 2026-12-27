@@ -34,7 +34,7 @@
 
 ## Checked
 
-- 1,045 tests of space, scenes and the scene maker pass. The full suite wasn't run.
+- 1,098 of 1,099 tests of space, scenes and the scene maker pass, with everything of `space/one-map` joined in; the one left asks for the new string. The full suite wasn't run.
 - In the built game: living at Mars Base (the maker's own starts, one opened and played, the lounge, the bridge and the Earth's rooms picked by hand), on the way to Mars, and on the Earth: Chromium. On Mars also in Firefox 162 at 1366x768: closing the maker gives back every texture and buffer the rooms took.
 - Drawn by themselves: Mars, the Moon, a green world and a world of another star under the dome; Mars, the Earth and Jupiter from a ship.
 
