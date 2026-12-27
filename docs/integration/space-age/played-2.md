@@ -44,4 +44,4 @@ Played on `space/age` `f71f66081` (stages one to five) in Rise to Power 1.2, as 
 ## Tests
 Three new ones (`onEarth.test.js`, `nova.test.js`) and one longer (`him.test.js`). The tests of space, wars, growing and the phone pass; the full suite was not run. The string test fails on one line of the scene screen, which Claude F has added on the way to Alpha. The last wording ("aboard the flagship", "home: …") came after the last build and was not seen in the game.
 
-New strings, already in the catalog: seven. No notice of its own: these are mends of something that has its page in the notice.
+New strings, already in the catalog: nine; three that no line uses any more are out. No notice of its own: these are mends of something that has its page in the notice.
