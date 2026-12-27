@@ -50,7 +50,7 @@ void main() {
 const FLAT = "varying vec2 spot; void main() { spot = uv * 2. - 1.; gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.); }";
 const DOT = "varying vec3 tint; varying float seen; void main() { float d = length(gl_PointCoord - .5) * 2.; float a = smoothstep(1., .15, d); if (a * seen < .004) discard; gl_FragColor = vec4(tint * a * seen, 1.); }";
 
-export const createGalaxyView = (canvas, { onLook = () => {}, onHover = () => {}, onPick = () => {}, onPace = () => {}, onSun = () => {}, still = () => false } = {}) => {
+export const createGalaxyView = (canvas, { onLook = () => {}, onHover = () => {}, onPick = () => {}, onPace = () => {}, onSun = () => {}, still = () => false, held = false } = {}) => {
   const renderer = new THREE.WebGLRenderer({ canvas, antialias: true, powerPreference: "high-performance" });
   renderer.setClearColor(DEEP, 1); renderer.outputColorSpace = THREE.LinearSRGBColorSpace;   // (its colours are written as they are to be seen)
   const scene = new THREE.Scene(), camera = new THREE.PerspectiveCamera(LENS, 1, 100, 1e6), own = [], keep = (one) => { own.push(one); return one; };
@@ -145,8 +145,14 @@ export const createGalaxyView = (canvas, { onLook = () => {}, onHover = () => {}
   const kept = (at) => { at.far = clamp(at.far, NEAREST, whole()); const out = Math.hypot(at.x, at.y), most = EDGE * clamp(1.05 - .75 * at.far / whole(), .12, 1); if (out > most) { at.x *= most / out; at.y *= most / out; } return at; };
   const screenOf = (x, y, z = 0) => { to.set(x, y, z).project(camera); return { x: (to.x + 1) / 2 * width, y: (1 - to.y) / 2 * height, on: to.z < 1 }; };
 
+  const paint = () => {
+    stand(now); const near = clamp(Math.log(whole() / now.far) / Math.log(whole() / 9000), 0, 1);
+    haze.material.uniforms.much.value = 1 - .7 * near; haze.material.uniforms.near.value = near; stars.uniforms.near.value = near; gold.near.value = near; lines.opacity = .2 + .06 * near;
+    for (const { m, points, wide } of grains) { const much = clamp((wide * 1.2 - now.far) / (wide * .5), 0, 1); m.uniforms.much.value = much; points.visible = much > .01; m.uniforms.here.value.set(now.x, now.y); m.uniforms.mid.value.set(Math.floor(now.x / m.uniforms.wide.value), Math.floor(now.y / m.uniforms.wide.value)); }
+    renderer.render(scene, camera); onLook({ screenOf, near, x: now.x, y: now.y, far: now.far, width, height });
+  };
   const draw = (time = performance.now()) => {
-    frame = 0; if (gone || lost) return;
+    frame = 0; if (gone || lost) return; if (held) { paint(); return; }
     const gap = last ? Math.min(80, time - last) : 16; if (last) onPace(time - last); last = time;
     if (slide.x || slide.y) { aim.x += slide.x * gap; aim.y += slide.y * gap; const slow = Math.exp(-gap / 160); slide.x *= slow; slide.y *= slow; if (Math.hypot(slide.x, slide.y) < aim.far * 1e-6) { slide.x = 0; slide.y = 0; } }
     // (A picture that came late moves it no further than any other, or it would jump. And the middle goes as the distance does, so that the star under his
@@ -154,10 +160,7 @@ export const createGalaxyView = (canvas, { onLook = () => {}, onHover = () => {}
     kept(aim); const step = still() ? 1 : 1 - Math.exp(-Math.min(gap, 34) / 85), far = now.far * (aim.far / now.far) ** step, part = Math.abs(aim.far - now.far) > now.far * 1e-4 ? (far - now.far) / (aim.far - now.far) : step;
     now.x += (aim.x - now.x) * part; now.y += (aim.y - now.y) * part; now.far = far;
     const going = Math.hypot(aim.x - now.x, aim.y - now.y) > now.far * 2e-4 || Math.abs(Math.log(aim.far / now.far)) > 5e-4 || slide.x || slide.y; if (!going) Object.assign(now, aim);
-    stand(now); const near = clamp(Math.log(whole() / now.far) / Math.log(whole() / 9000), 0, 1);
-    haze.material.uniforms.much.value = 1 - .7 * near; haze.material.uniforms.near.value = near; stars.uniforms.near.value = near; gold.near.value = near; lines.opacity = .2 + .06 * near;
-    for (const { m, points, wide } of grains) { const much = clamp((wide * 1.2 - now.far) / (wide * .5), 0, 1); m.uniforms.much.value = much; points.visible = much > .01; m.uniforms.here.value.set(now.x, now.y); m.uniforms.mid.value.set(Math.floor(now.x / m.uniforms.wide.value), Math.floor(now.y / m.uniforms.wide.value)); }
-    renderer.render(scene, camera); onLook({ screenOf, near, x: now.x, y: now.y, far: now.far, width, height });
+    paint();
     if (going) ask(); else last = 0;
   };
   const ask = () => { if (!frame && !gone) frame = requestAnimationFrame(draw); };
@@ -189,7 +192,7 @@ export const createGalaxyView = (canvas, { onLook = () => {}, onHover = () => {}
   const twice = (event) => { const [x, y] = spotOn(event); zoomAt(x, y, .45); };
   const fell = (event) => { event.preventDefault(); lost = true; }, back = () => { lost = false; bake(); ask(); };
   const heard = [["pointerdown", down], ["pointermove", move], ["pointerup", up], ["pointercancel", up], ["pointerleave", away], ["wheel", wheel, { passive: false }], ["dblclick", twice], ["webglcontextlost", fell], ["webglcontextrestored", back]];
-  for (const [name, take, how] of heard) canvas.addEventListener(name, take, how);
+  if (!held) for (const [name, take, how] of heard) canvas.addEventListener(name, take, how);
   const fit = (first = false) => {
     const box = canvas.getBoundingClientRect(), was = whole(), all = aim.far >= was * .999; width = Math.max(1, box.width); height = Math.max(1, box.height); ratio = Math.min(2, globalThis.devicePixelRatio || 1);
     renderer.setPixelRatio(ratio); renderer.setSize(width, height, false); camera.aspect = width / height; camera.updateProjectionMatrix(); for (const m of [sky, stars, gold.dots, ...grains.map((one) => one.m)]) m.uniforms.ratio.value = ratio; if (first || all) { aim.far = whole(); now.far = first ? whole() : now.far; } ask();
@@ -198,6 +201,8 @@ export const createGalaxyView = (canvas, { onLook = () => {}, onHover = () => {}
 
   const goTo = (at) => { slide.x = 0; slide.y = 0; Object.assign(aim, at); kept(aim); if (still()) Object.assign(now, aim); ask(); };
   return {
+    // For whoever moves it himself (`held`): one picture from there, now.
+    hold: (at) => { Object.assign(now, at); Object.assign(aim, at); if (!lost) paint(); }, far: () => whole(),
     goTo, whole: () => goTo({ x: 0, y: -2500, far: whole() }), zoom: (by) => zoomAt((width + pad.left - pad.right) / 2, height / 2, by), nudge: (dx, dy) => goTo({ x: aim.x + dx * aim.far * .16, y: aim.y + dy * aim.far * .16, far: aim.far }),
     toSun: () => goTo({ x: SUN.x, y: SUN.y, far: 16000 }), // (`side`: so many pixels at the right are covered.)
     toRegion: (region, side = 0) => { const fits = clamp(9200 * Math.max(1, 1.62 * height / Math.max(320, width - pad.left - pad.right - side)), 9200, 10400), far = regionAt(aim.x, aim.y) === region ? Math.min(aim.far, fits) : fits, one = 2 * Math.tan(LENS / 2 * RAD) * far / height; goTo({ x: region.x + side / 2 * one, y: region.y, far }); },

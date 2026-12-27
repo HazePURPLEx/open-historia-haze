@@ -43,7 +43,7 @@ export const roughMaps = (place) => {
 
 const BASE = import.meta.env?.BASE_URL || "/";
 const pointsOf = async (url) => {
-  const image = new Image(); image.src = url; await image.decode();
+  const image = new Image(); image.src = URL.createObjectURL(await (await fetch(url)).blob()); await image.decode(); URL.revokeObjectURL(image.src);
   const canvas = document.createElement("canvas"); canvas.width = image.naturalWidth; canvas.height = image.naturalHeight; const g = canvas.getContext("2d", { willReadFrequently: true }); g.drawImage(image, 0, 0);
   return { w: canvas.width, h: canvas.height, data: g.getImageData(0, 0, canvas.width, canvas.height).data };
 };
