@@ -17,7 +17,6 @@ on:
   push:
     branches:
       - test-client
-      - claude/project-thread-bfswkf
 
 permissions:
   contents: write
@@ -63,18 +62,6 @@ jobs:
       - name: Build the game
         run: npm run build
 
-      # ONCE
-      - name: An earlier build to update from
-        env:
-          CSC_IDENTITY_AUTO_DISCOVERY: false
-        run: |
-          cp package.json package.kept; cp electron/build-id.json build-id.kept
-          echo '{"build":"1"}' > electron/build-id.json
-          sed -i 's/"version": "[^"]*"/"version": "0.0.1"/' package.json
-          node scripts/package-desktop.mjs --win --config electron-builder.test.yml --publish never
-          mv release/Open-Historia-Fate-Test-Setup.exe earlier.exe; rm -rf release
-          mv package.kept package.json; mv build-id.kept electron/build-id.json
-
       - name: Build the installer
         run: node scripts/package-desktop.mjs --win --config electron-builder.test.yml --publish never
         env:
@@ -91,12 +78,6 @@ jobs:
           path: check
           if-no-files-found: ignore
           retention-days: 7
-
-      # ONCE
-      - name: Show the picture
-        run: |
-          echo "PICTURE $(base64 -w0 check/opened.png)"
-          grep -v '"level":"debug"' check/app.log | head -40
 
       # What an installed app fetches: only the chunks that changed (scripts/build-update-chunks.mjs). Without them (the
       # chunk release can be full for some hours after many builds) an installed app takes the whole installer instead.
@@ -127,10 +108,6 @@ jobs:
           gh release delete-asset "$TAG" "$setup" --yes || true
           gh api -X PATCH "repos/$GITHUB_REPOSITORY/releases/assets/$id" -f name="$setup" --silent
           gh release upload "$TAG" release/latest.yml latest.json --clobber
-
-      # ONCE
-      - name: Update from the earlier build
-        run: node scripts/once-check-update.mjs earlier.exe
 
       # A release holds 1,000 files; nothing uploaded in the last six hours is removed.
       - name: Remove the update chunks no build names any more
