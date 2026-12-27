@@ -1148,6 +1148,7 @@ Most serious first. **P0** loses or corrupts a save. **P1** a player will hit it
 - **Where:** `src/runtime/circle.js`, `if (born) next.born = born`: a later `[CIRCLE]` line with `born` or `age` takes the place of the one there, even from under 18 to over. `sceneGate` reads that field.
 - **Right would be:** the Advisor fills in an age only where there is none; an age that is there changes by the player's own hand alone.
 - **State:** mended in `try/editor` `3b96c3715` (the scenes thread, checked by Claude E and Claude G), 27 Dec. Read in the code of `try/editor` `8cf2f5f8d`, not played. Found by the scenes thread, 27 Dec.
+- **Not whole yet (27 Dec, Alpha, tried by hand):** a card's own age holds, but on profile, girlfriend and bride records it could still be raised, or the person taken off and put on again older. Mended in `807738dc6`, under test. The client (`release`) has the fault in full; the same mend for it waits on `fix/age-kept-client` for the owner's yes.
 
 ### B-519 · P3 · The way a scene was to begin is lost when an age is asked
 - **Where:** `startScene` in `src/Game/GameUI/advisor.jsx`: refused by the gate, it opens the form again with the names, the place and the plan, without `opener`.
@@ -1177,7 +1178,7 @@ Most serious first. **P0** loses or corrupts a save. **P1** a player will hit it
 - **What:** a 3 mm nick where collar and lapel meet when she sits on the floor; his fingertips dip into the long coat over his knees; a small triangle of shirt shows through the trousers when sitting knees apart; a dark step beside the fly with a dress shirt tucked into jeans; loose tufts of "Shoulder length" hair over a collar on the floor.
 - **State:** open, small. Found by Claude F's helper while mending B-214 and B-230, 26 Dec.
 - The tufts of hair over a collar: **mended**, in `try/editor` `2f93a2d1f`. Claude F, 27 Dec. The rest is being worked on.
-- The fingertips in the long coat: **mended**, with Alpha at `78b53ccb0`. Claude F, 27 Dec.
+- The fingertips in the long coat: **mended**, in `try/editor` `a6d49651d`. Claude F, 27 Dec.
 - The triangle of shirt didn't show again. Left, small: the 3 mm collar nick and the faint step beside the fly. Claude F, 27 Dec.
 
 ### B-509 · P2 · A gift or money taken back stayed in the texts
@@ -2206,7 +2207,7 @@ No reading of his words (house rule). Two ways that need none: where the answer 
 ### B-525 · P3 · The long coat over a dress, sitting, and at the armpit
 - **How:** the same version, her Summer dress and long coat, on the sofa: the coat stands open in a ragged edge over one thigh and her fingertips go into it. Standing, a fleck of the green dress shows through the coat below the armpit.
 - **State:** open. Claude F, 27 Dec.
-- **Mended** by the loose clothes thread, checked by Claude F, with Alpha at `78b53ccb0`, 27 Dec.
+- **Mended** in `try/editor` `a6d49651d`, 27 Dec: by the loose clothes thread, checked by Claude F.
 
 ### B-527 · P3 · Two small faults left after the last group of loose clothes
 - (1) Her loose skirt, standing, seen from well below the hem: the leg ends in a ragged edge under the cloth (so since the third group; seen by Claude F). (2) A heavy man sitting in the robe: a corner of his T-shirt between the thighs, under its hem (told by the loose clothes thread).
