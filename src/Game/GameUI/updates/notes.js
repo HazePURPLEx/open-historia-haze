@@ -156,6 +156,18 @@ const NEW_UPDATES = [
         ],
         button: "Set off",
       },
+      {
+        theme: "spaceAge",
+        scene: "vault",
+        title: "The Vault on the Moon",
+        lead: "In Rise to Power there is a Vault under the Moon, and nobody alive knows of it but you. What it holds is faster than light.",
+        sections: [
+          { heading: "Go yourself", icon: "map", items: ["Its place is marked on your Moon, on the map and on the Space screen. A probe or a crew finds nothing there: only you do.", "You need a ship of your own that reaches the Moon."] },
+          { heading: "Bring its ring", icon: "eye", items: ["The Vault Ring opens it, and Valeria's trail leads to that. Without it the door stays shut, and waits for you.", "The day you stand there with the ring, it opens by itself."] },
+          { heading: "In a new game", icon: "star", items: ["Import Rise to Power 1.2 and start a new game to have it. Games you have already begun stay as they are.", "Everywhere else, you work out faster than light on the space tree."] },
+        ],
+        button: "To the Moon",
+      },
     ],
   },
   // GameUI/scene.jsx, GameUI/night/, runtime/circle.js, settingUp.js (docs/integration/bed-screen/).
@@ -803,7 +815,7 @@ const NEW_UPDATES = [
             "Open You: the bars, their levels and what moved each this month. Press one for its levels and what builds it.",
             "After a time skip, Your month lists every rise with its reason, and a new level is news.",
             "Your Advisor plays to your best ones, and says what would bring up one that's in your way. Tell it something no record shows, like a speech that landed, and that counts too.",
-            "To have them, import Rise to Power 1.1 and start a new game. Games you have already begun keep the stats they had.",
+            "To have them, import Rise to Power 1.2 and start a new game. Games you have already begun keep the stats they had.",
           ],
         },
       ],
@@ -1298,7 +1310,7 @@ const NEW_UPDATES = [
       ],
     }],
   },
-  // scenarios/Fate-Rise-to-Power-1.1-Scenario.zip, made by scripts/scenarios/rise-to-power.mjs.
+  // scenarios/Fate-Rise-to-Power-1.2-Scenario.zip, made by scripts/scenarios/rise-to-power.mjs.
   {
     id: "2026-12-fate-rise-to-power",
     kind: "minor",

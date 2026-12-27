@@ -171,6 +171,8 @@ export const waysTo = (world, place, date, { people = false } = {}) => (PLACES[p
 const wayHome = (world, place, date, people) => waysHome(world, place, date, people)[0] || null;
 const waysHome = (world, place, date, people) => (place === "orbit" ? [{ leaves: date, arrives: date, engine: "rocket" }] : enginesOf(world).filter((engine) => !people || engine !== "ion").map((engine) => ({ engine, ...journeyOf(place, "earth", engine, date) })).filter((one) => one.leaves).sort((a, b) => (a.arrives < b.arrives ? -1 : 1)));
 const STAYS = 30;
+// The day whoever goes that way is home again, or "" where nothing could bring them yet.
+export const homeOn = (world, to, arrives, { people = false } = {}) => wayHome(world, to, addGameDays(arrives, to === "orbit" ? 10 : STAYS), people)?.arrives || "";
 // A craft to a place: a robot one ("probe"), which stays or comes home, or one with people ("crew"), who always do.
 export const withCraft = (world, player, { kind = "probe", to = "", engine = "", people = 4, home = false, name = "" } = {}, when) => {
   const crew = kind === "crew", needs = needsFor(world, to, { people: crew }), ways = PLACES[to] ? waysTo(world, to, when.date, { people: crew }) : [], go = ways.find((one) => one.engine === engine) || ways[0], no = ready(world), aboard = crew ? Math.max(1, Math.min(12, Math.floor(Number(people)) || 4)) : 0;

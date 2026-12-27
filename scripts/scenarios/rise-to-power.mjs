@@ -1,4 +1,4 @@
-// Builds scenarios/Fate-Rise-to-Power-1.1-Scenario.zip (HazePURPLEx, 2026-12-24: "a Major focus should now be creating a brand new senario based on all
+// Builds scenarios/Fate-Rise-to-Power-1.2-Scenario.zip (HazePURPLEx, 2026-12-24: "a Major focus should now be creating a brand new senario based on all
 // these changes. 6.6 WAS BASED on stuff that has been fundametalyl changed"). The same man, women, powers and world of January 2016 as Roboticist 6.7;
 // a new story, new rules (rise-to-power/world.md, advisor.md, opening.md) and a start with three strengths to pick from. 6.6 and 6.7 are only read.
 //   node scripts/scenarios/rise-to-power.mjs [--to=<file>]
@@ -9,7 +9,7 @@ import { yourStatRows } from "../../src/runtime/yourStats.js";
 const HERE = new URL("./rise-to-power/", import.meta.url);
 const text = (name) => fs.readFileSync(new URL(name, HERE), "utf8").trim();
 const FROM = "scenarios/Fate-London-Roboticist-6.7-Scenario.zip";
-const TO = process.argv.find((one) => one.startsWith("--to="))?.slice(5) || "scenarios/Fate-Rise-to-Power-1.1-Scenario.zip";
+const TO = process.argv.find((one) => one.startsWith("--to="))?.slice(5) || "scenarios/Fate-Rise-to-Power-1.2-Scenario.zip";
 const START = "2016-01-01";
 
 const zip = await JSZip.loadAsync(fs.readFileSync(FROM));
@@ -22,7 +22,7 @@ const once = (whole, now, instead) => {
 
 // --- What it's called ---
 Object.assign(pack.scenario, {
-  id: "fate-rise-to-power", name: "Fate: Rise to Power 1.1", heroTitle: "Fate: Rise to Power 1.1", eyebrow: "Scenario version 1.1",
+  id: "fate-rise-to-power", name: "Fate: Rise to Power 1.2", heroTitle: "Fate: Rise to Power 1.2", eyebrow: "Scenario version 1.2",
   subtitle: "Eighteen, broke and furious, with a ring that remembers three lives of conquest.",
   heroSubtitle: "Britain, 1 January 2016. A drug company priced your mother's treatment out of reach and she died. Your father's heart gave out months later. The man who set the price has just been knighted. You're 18, a genius, nearly broke, and there's a ring on your finger that remembers three lives of conquest. Make them pay, then take everything else.",
   description: [
@@ -109,6 +109,11 @@ him.possessions.push(
 // (The ring is on his finger and nobody's to see, as its own note says: "undetectable to everyone but the Mirrors".)
 const ring = him.possessions.find((item) => item.wearing && item.category === "Artifacts"); if (!ring) throw new Error("6.7's ring isn't there.");
 Object.assign(ring, { slot: "fingers", secret: true });
+
+// --- The Vault, on the Moon ---
+// Where it is, and the ring that opens it, by its name on his sheet (advisor.md 3.3): his to see from the first day, and nobody else's (src/runtime/space/age/vault.js).
+// Under Reiner Gamma, the pale swirl on the Moon's near side that nobody has explained.
+world.hisSpace = { age: { vault: { place: "moon", lng: -59, lat: 7.5, key: "Vault Ring" } } };
 
 // --- The start form ---
 const before = world.startForm.fields.find((field) => field.id === "start").options[0].lines;

@@ -35,6 +35,7 @@ import { createSky } from "./skyScene.js";
 import { landMasks, pictureSkin } from "./skins.js";
 import { daySaid, daysSince, skyOf, spanSaid } from "./spaceView.js";
 import { NearStars, NearStarsCard } from "./stars/NearStars.jsx";
+import { showEventOnTimeline } from "../GameUI/turnReveal.js";
 import { useSpaceSaid } from "./useSpaceSaid.js";
 import "../GameUI/window/window.css";
 import "../GameUI/power/power.css";
@@ -44,6 +45,8 @@ const dateOf = (game) => String(game?.gameDate ?? "").slice(0, 10), playerOf = (
 const NAMES = Object.fromEntries(PLACE_KEYS.map((key) => [key === "orbit" ? "earth" : key, key === "orbit" ? "Earth" : key === "ceres" ? "Ceres" : placeName(key).replace(/^The /, "")]));
 // The day he last looked, while the page is open: what has moved since is gone through again as it opens.
 const looked = new Map();
+// What was open as a rocket of his went up on the map: found again when he comes back the same day.
+const left = new Map();
 // Pages of their own beside the planets, which are all in sight behind them: opened as a place is, from the end of the row of places.
 const PAGES = { fleets: "Your fleets", stars: "The near stars" }, titleOf = (key) => PAGES[key] || placeName(key);
 const GIANTS = new Set(["jupiter", "saturn", "uranus", "neptune"]);
@@ -57,8 +60,9 @@ const openAt = (world, date, place, pick, more = {}) => { if (place === "stars")
 
 // The planets, or one colony of his in their place, or one world close up (`globe`: its place).
 export function SpaceScreen({ game = "", onClose }) {
-  const world = useRuntimeState("world", (value) => value), date = useRuntimeState("game", dateOf) || "", [own, setOwn] = useState({ colony: "", what: "", globe: "" }), [at, setAt] = useState(() => { const wanted = wantedSpace(); const first = openAt(world, date, wanted?.place || "", wanted?.craft || ""); return { ...first, tree: first.tree || Boolean(wanted?.tree), others: Boolean(wanted?.others) }; });
-  useEffect(() => { takeWantedSpace(); }, []);
+  const world = useRuntimeState("world", (value) => value), date = useRuntimeState("game", dateOf) || "", [own, setOwn] = useState({ colony: "", what: "", globe: "" }), [at, setAt] = useState(() => { const wanted = wantedSpace(), was = left.get(game); if (was?.date === date && !wanted?.place && !wanted?.craft && !wanted?.tree && !wanted?.others) return was.at; const first = openAt(world, date, wanted?.place || "", wanted?.craft || ""); return { ...first, tree: first.tree || Boolean(wanted?.tree), others: Boolean(wanted?.others) }; });
+  // (Both are let go of once it stands, and not while it is drawn: that may begin twice.)
+  useEffect(() => { takeWantedSpace(); left.delete(game); }, [game]);
   const planets = (next = null) => { if (next) setAt({ place: "", pick: "", ...next }); setOwn({ colony: "", what: "", globe: "" }); }, onTree = (tech = "") => planets({ tree: true, tech }), onFleets = () => planets({ place: "fleets" });
   const onColony = (colony, what = "") => setOwn((was) => ({ colony, what, globe: "", back: was.globe })), onWorld = (globe) => setOwn({ colony: "", what: "", globe });
   if (own.colony) return <Close key={own.colony} Page={ColonyPage} game={game} id={own.colony} first={own.what} {...{ onTree, onColony, onWorld, onFleets, onClose }} onBack={() => (own.back ? onWorld(own.back) : planets())} />;
@@ -80,8 +84,10 @@ function Planets({ game, onClose, at, setAt, onColony, onWorld }) {
   const back = useCallback(() => { if (plan) setPlan(null); else if (at.tree && at.tech) setAt((was) => ({ ...was, tech: "" })); else if (at.others && at.land) setAt((was) => ({ ...was, land: "" })); else if (at.place === "stars" && at.pick) setAt({ place: "stars", pick: "" }); else if (at.place === "fleets" && at.look) setAt({ place: "fleets", pick: "" }); else if (at.tree || at.others || at.place || at.pick) setAt({ place: "", pick: "" }); else onClose(); }, [plan, at, setAt, onClose]);
   useEscape(back);
   const latest = useRef(null);
-  useEffect(() => { latest.current = { world, date }; });
+  useEffect(() => { latest.current = { world, date, at }; });
   const go = useCallback((place, pick = "", more = {}) => { setPlan(null); setAt(openAt(latest.current?.world, latest.current?.date, place, pick, more)); }, [setAt]);
+  // (Every page of the card is read from its top.)
+  useEffect(() => { if (card.current) card.current.scrollTop = 0; }, [at.place, at.tree, at.tech, at.others, at.land]);
   // The space tree, on one of its technologies where one is named: its page takes the place of the planets.
   const onTree = useCallback((tech = "") => { setPlan(null); setAt({ place: "", pick: "", tree: true, tech }); }, [setAt]);
   // How far the countries have come, or one of them.
@@ -124,7 +130,7 @@ function Planets({ game, onClose, at, setAt, onColony, onWorld }) {
   useEffect(() => { if (!date || opened.current) return; opened.current = true; const was = looked.get(game); looked.set(game, date); if (!at.place) sky.current?.lapse(was === undefined ? LAPSE_FIRST : Math.min(LAPSE_MOST, daysSince(was, date))); }, [date, game, at.place]);
 
   // What goes up today is seen on the map: this makes way for it. (Not under Reduce motion, where nothing is.)
-  const up = useCallback(() => { if (reduceMotionEnabled()) return; setMapBody("earth"); onClose(); }, [onClose]);
+  const up = useCallback(() => { if (reduceMotionEnabled()) return; setMapBody("earth"); left.set(game, latest.current); onClose(); }, [game, onClose]);
   const said = useSpaceSaid({ player, date, round, onUp: up });
   const when = useMemo(() => ({ date, round }), [date, round]);
   if (!world || !seen) return null;
@@ -143,7 +149,7 @@ function Planets({ game, onClose, at, setAt, onColony, onWorld }) {
     {!at.tree && !at.others && <nav aria-label="Where to look"><button type="button" className="oh-space-research" onClick={() => onTree()}>Research</button><button type="button" onClick={() => onOthers()}>Countries{asks > 0 && <i>{asks}</i>}</button>{at.place === "stars" ? <button type="button" onClick={() => go("")}>The planets</button> : PLACE_KEYS.map((key) => <button type="button" key={key} aria-pressed={at.place === key} onClick={() => go(at.place === key ? "" : key)}>{key === "orbit" ? "Earth" : placeName(key).replace(/^The (?=Moon)/, "")}</button>)}{knowsNova(world, date) && <button type="button" onClick={() => onWorld(NOVA)}>{placeName(NOVA)}</button>}{Object.entries(PAGES).filter(([key]) => at.place === key || (key === "stars" ? !mapNeeds(world, date) : hasFleets(world, date))).map(([key, name]) => <button type="button" className="oh-space-page" key={key} aria-pressed={at.place === key} onClick={() => go(at.place === key ? "" : key)}>{name}</button>)}</nav>}
     {plan && !plan.near && <button type="button" className="oh-space-backplan" onClick={() => setPlan(null)}>Back to {PLACES[plan.to].name.replace(/^The /, "the ")}</button>}
     <aside ref={card} aria-label={at.tree ? "Space research" : at.others ? "The countries in space" : at.place ? titleOf(at.place) : "What you have in space"}>
-      {unread ? <p>Finish reading the latest events first. This page has what came of them.</p>
+      {unread ? <><p>Finish reading the latest events first. This page has what came of them.</p><button type="button" className="oh-space-go" onClick={() => { onClose(); showEventOnTimeline("", { open: true }); }}>Read them</button></>
         : at.tree ? <ResearchCard {...shared} pick={at.tech || ""} onPick={onTree} />
         : at.others ? <CountriesCard {...shared} pick={at.land || ""} onPick={onOthers} />
         : at.place === "orbit" ? <EarthCard key="orbit" {...shared} />
