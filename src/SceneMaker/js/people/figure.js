@@ -27,6 +27,12 @@ const besideOf = (tri, n, all) => {
   for (let t = 0; t < tri.length; t += 3) { const a = tri[t], b = tri[t + 1], c = tri[t + 2]; put(a, b); if (all) put(a, c); put(b, c); if (all) put(b, a); put(c, a); if (all) put(c, b); }
   let k = 0; for (let i = 0; i < n; i++) { const from = start[i], stop = at[i]; start[i] = k; for (let j = from; j < stop; j++, k++) { to[k] = to[j]; w[k] = w[j]; } end[i] = k; } start[n] = k; return { start, to: to.slice(0, k), w: w.slice(0, k), many };
 };
+/** Which way is out, evened over the cloth about each point. */
+const evenOut = (out, { start, to, w, many }, n) => {
+  let A = Float32Array.from(out), B = new Float32Array(n * 3);
+  for (let k = 0; k < 12; k++) { for (let i = 0; i < n; i++) for (let e = 0, m = many[i]; e < 3; e++) { let v = 0; for (let j = start[i]; j < start[i + 1]; j++) v += A[to[j] * 3 + e] * w[j]; B[i * 3 + e] = m ? A[i * 3 + e] * .4 + v / m * .6 : A[i * 3 + e]; } [A, B] = [B, A]; }
+  for (let i = 0; i < n * 3; i += 3) { const l = Math.max(.35, Math.hypot(A[i], A[i + 1], A[i + 2])); A[i] /= l; A[i + 1] /= l; A[i + 2] /= l; } return A;
+};
 /** What is sewn on to a garment: its belt, lapels, pockets, buttons, zip. Each is a piece of its own that lies on the cloth all over (a strap or a cord, that goes off by itself, is not).
     For every point of one, the points of the cloth it is sewn to: { at, start, to, w }, or null. */
 const sewnOn = (pos, tri, n) => {
@@ -136,6 +142,7 @@ const sides3 = (tri, n) => { const many = new Uint32Array(n + 1), l = []; for (l
 /** Ties a garment (or hair) to the body: every point follows the body points near it that face the same way, softly, so cloth spans hollows. */
 export class Tie {
   constructor(figure, pos, nor, { reach = .035, facing = .15, keep = 14 } = {}) {
+    this.chest = figure.data.joints[figure.data.meta.bones.indexOf("neck01") * 6 + 1] - .13;
     const B = figure.data.pos, BN = figure.restNor ??= figure.guided(normals(B, figure.tri, new Float32Array(B.length))), n = pos.length / 3, m = B.length / 3, cell = .03;
     // Cloth follows points about a centimetre apart, all over: where the skin is drawn much finer (hands, wrists, feet), only some of them count, or each thread would go its own way.
     const far = figure.data.guide ? 1.1e-4 : 0, near_ = figure.grid ??= (() => { const g = new Map(), near = (i) => { const x = B[i * 3], y = B[i * 3 + 1], z = B[i * 3 + 2]; for (let a = -.012; a < .02; a += .012) for (let b = -.012; b < .02; b += .012) for (let c = -.012; c < .02; c += .012) for (const j of g.get(key(x + a, y + b, z + c)) ?? []) if ((B[j * 3] - x) ** 2 + (B[j * 3 + 1] - y) ** 2 + (B[j * 3 + 2] - z) ** 2 < far && BN[j * 3] * BN[i * 3] + BN[j * 3 + 1] * BN[i * 3 + 1] + BN[j * 3 + 2] * BN[i * 3 + 2] > .2) return true; return false; };
@@ -203,7 +210,9 @@ export class Tie {
       for (let k = 0; k < 4; k++) { for (let i = 0; i < n; i++) { let m = s[i]; for (let j = start[i], e = start[i + 1]; j < e; j++) { const v = s[J[j]]; if (v > m) m = v; } q[i] = m; } [s, q] = [q, s]; }
       for (let k = 0; k < 8; k++) { for (let i = 0; i < n; i++) { const m = many[i]; if (!m) { q[i] = s[i]; continue; } let v = 0; for (let j = start[i], e = start[i + 1]; j < e; j++) v += s[J[j]] * K[j]; q[i] = s[i] * .4 + v / m * .6; } [s, q] = [q, s]; }
     }
-    for (let i = 0; i < n; i++) for (let e = 0, o = i * 3; e < 3; e++, o++) to[o] = from[o] + A[o] + out[o] * s[i];
+    // (straight out from the cloth about it, and not each point its own way: at the open corner of a jacket those go three ways, and it was drawn out to a spike. At the shoulders it stays as it was: a neckline lies just so)
+    const N = some ? this.outs ??= evenOut(out, this.beside, n) : out;
+    for (let i = 0; i < n; i++) for (let e = 0, o = i * 3, k = Math.min(1, s[i] / .004) * Math.min(1, Math.max(0, (this.chest - from[i * 3 + 1]) / .06)); e < 3; e++, o++) to[o] = from[o] + A[o] + (out[o] + (N[o] - out[o]) * k) * s[i];
     // and what is sewn on goes with the cloth it is sewn to: by itself a belt stood off at the sides, and a lapel tore
     const on = this.sewn === undefined ? this.sewn = sewnOn(from, tri, n) : this.sewn; if (!on) return;
     for (let k = 0; k < on.at.length; k++) for (let e = 0; e < 3; e++) { let v = 0; for (let j = on.start[k]; j < on.start[k + 1]; j++) { const q = on.to[j] * 3 + e; v += (to[q] - from[q]) * on.w[j]; } to[on.at[k] * 3 + e] = from[on.at[k] * 3 + e] + v; }
@@ -259,6 +268,7 @@ export class Tie {
     hold(figure.pos, .30); if (under) hold(under, .30);   // (at rest the hands are wider out than this)
     for (let a = 0; a < A; a++) { const row = new Float32Array(ROWS); for (let r = 0; r < ROWS; r++) { let m = -9; for (let q = Math.max(0, r - 1); q <= Math.min(ROWS - 1, r + 1); q++) m = Math.max(m, far[q * A + a]); row[r] = m; } for (let r = 0, k = Math.min(ROWS - 1, Math.floor((knee + .02) / H)); r < ROWS; r++) far[r * A + a] = r < k && co[a] > 0 ? Math.max(row[r], row[k]) : row[r]; }   // (and in front straight down from the knees)
     for (let k = 0; k < 2; k++) { const was = top.slice(); for (let r = 0; r < ROWS; r++) for (let c = 0; c < C; c++) { let m = -9; for (let a = Math.max(0, r - 1); a <= Math.min(ROWS - 1, r + 1); a++) for (let b = Math.max(0, c - (k ? 0 : 1)); b <= Math.min(C - 1, c + (k ? 0 : 1)); b++) m = Math.max(m, was[a * C + b]); top[r * C + c] = m; } }
+    if (split) for (let r = 0; r < ROWS; r++) for (const side of [1, -1]) for (let c = side > 0 ? C - 2 : 1; side > 0 ? c >= C / 2 : c < C / 2; c -= side) if (top[r * C + c + side] > -8) top[r * C + c] = Math.max(top[r * C + c], top[r * C + c + side] - .45 * W);   // (a coat is stiff: past the inside of a leg its open edge goes on nearly level, and not straight down where there is no leg)
     const flat = Float32Array.from(pos), { start, to: J } = this.beside3 ??= sides3(tri, n), even = (P, w, m, times) => { const sum = new Float32Array(n * 3); for (let k = 0; k < times; k++) { for (let i = 0; i < n; i++) { const c = start[i + 1] - start[i]; let x = 0, y = 0, z = 0; for (let j = start[i]; j < start[i + 1]; j++) { const q = J[j] * w; x += P[q]; y += P[q + 1]; z += P[q + 2]; } sum[i * 3] = c ? x / c : P[i * w]; sum[i * 3 + 1] = c ? y / c : P[i * w + 1]; sum[i * 3 + 2] = c ? z / c : P[i * w + 2]; } for (let i = 0; i < n; i++) for (let e = 0; e < 3; e++) P[i * w + e] += (sum[i * 3 + e] - P[i * w + e]) * m; } };
     even(flat, 3, .6, 16); const wide = skirt || split ? pos : Float32Array.from(flat), pleat = new Float32Array(n * 3); if (wide !== pos) { even(wide, 3, .6, 30); for (let i = 0; i < n; i++) if (Math.abs(pos[i * 3]) < .2 && pos[i * 3 + 2] > mid) pleat[i * 3] = Math.min(1, Math.max(0, (Math.abs(wide[i * 3 + 2] - pos[i * 3 + 2]) - .005) / .009)); even(pleat, 3, .6, 10); }   // (a deep pleat has both its sides in one place, seen from in front: laid flat, they lie beside each other)
     const smooth = (q) => { const c = Math.min(1, Math.max(0, q)); return c * c * (3 - 2 * c); }; let hem = 9; for (let i = 1; i < pos.length; i += 3) if (pos[i] < hem) hem = pos[i]; const short = split ? 1 : smooth((hem - knee + .12) / .06), below = knee - .06 - .10 * short;   // (how far down its back lies under the thighs. One that ends about the knee does so to its hem, or that hangs down between her calves in a bunch; a longer one hangs from the knees)
@@ -273,6 +283,7 @@ export class Tie {
       if (short && v < 0) { const b = Math.floor((knee + .05) / H), h = q < b ? far[b * A + A / 2] : far[q * A + A / 2] * (1 - t) + far[(q + 1) * A + A / 2] * t; if (h > -8) out[i * 4 + 2] += (-h - (under ? .032 : .010) + (under ? .03 : .12) * (z - flat[o + 2] + mid) - z - out[i * 4 + 2]) * short * smooth(-v * 2 - .4) * smooth((.32 - Math.abs(x)) / .07) * smooth((from - .10 - y) / .12); }   // (between the thighs its folds lie flat on the seat, one beside the other)
       const end = knee + (split ? .06 : .16); if ((split || under) && v < 0 && y < end) out[i * 4 + 1] += (end - y) * .97 * smooth(-v * 2 - .2) * smooth((.24 - Math.abs(x)) / .10);   // (a long coat's back ends at the edge of the seat: it would go through that, and hang between her calves)
     }
+    if (split) { const lain = out.slice(); even(lain, 4, .6, 12); for (let i = 0; i < n; i++) { const o = i * 4, m = smooth((pos[i * 3 + 2] - mid) / .05) * smooth((from + .02 - pos[i * 3 + 1]) / .06) * smooth((.14 - Math.abs(pos[i * 3])) / .06); for (let e = 0; e < 3; e++) out[o + e] += (lain[o + e] - out[o + e]) * m; } }   // (the open edges run evenly down the legs: from thread to thread the depth between the thighs changes so fast that they came out jagged, with a corner folded over)
     return out;
   }
   /** For a top cut loose (`falls` in its file) on somebody sitting: from each point low on its front and sides to where it lies on what is worn beneath it, or on the skin (`on`: { pos, nor, I, W }), `gap` over it.
