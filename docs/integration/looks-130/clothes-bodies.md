@@ -42,10 +42,22 @@ Agreed with Claude E, everything else is as it was:
 - His vest over shorts, heavy, sitting: the hem is a little wavy.
 - Pale bits a few millimetres wide beside her shorts at very full hips, and at the top of the inside of the thigh, only close by.
 - A finger can come through the cloth where a hand rests, for a few millimetres.
-- Two small faults that were reported, the ragged rolled cuff of her shirt and a line under the far knee, did not show in close pictures of her sitting on the sofa, in the ordinary pose and in the one of "Talk".
+- A line under the far knee that was reported did not show in close pictures of her sitting on the sofa.
+- Her long coat, heavy, sitting: the tip of her left thumb is nicked by the cloth. New with the coat made again, a few millimetres.
+
+## Second round: edges that looked torn
+
+Two faults from the check in the editor, both older than this work. ![Before and after](clothes-bodies-edges.webp)
+
+- **Her shirt's rolled cuff**, sitting: a loose strip hung at the inside of the right elbow. The sleeve is cut off straight across the arm, but points low on the inside of the arm were left out of the cut, and a tongue of 7 cm stayed on. It is cut off now (`sleeve_cut` in `tailor.py`), and the edge is even all round.
+- **The lapels** of her blazer and long coat, and of his suit jacket and long coat: their outer edges went in and out like torn paper. Two causes. A lapel ended a millimetre over the cloth, and dipped into it wherever the cloth rose when worn: its rim now goes down under the cloth (`rim` in `turned`, `pieces.py`). And the two fronts of her blazer and coat, laid flat, lay over each other by 3 to 5 cm, so the sewing of the one was painted on the other as a row of beads: they are moved aside (`unlapped` in `garment.py`).
+
+The five garments are made again; nothing in the game's own code changed. The long coats have a few hundred triangles more, so that they lie better under a hand.
 
 ## Tests
 
 New: `fuller.test.js` (a skirt hangs on down from a belly and nothing moves on the usual body; what is sewn on stays on the cloth). Nothing more is sent to the AI.
 
 Run on this branch with the test version of 27 December, 07:00 (`51ec0bc5c`) in it: the Scene Maker's tests, 483 passed; the four head-shape files; `tools/scene-maker-speed/soak.mjs`, all right, nothing grew after 10 people. Not run: the full suite and a build.
+
+Second round, with the test version of 27 December (`c2acf5173`) in it: the Scene Maker's tests and those of the game that use it, 508 passed, 0 failed. The four head-shape files, the soak, the full suite and a build were not run again: only garments were made again.
