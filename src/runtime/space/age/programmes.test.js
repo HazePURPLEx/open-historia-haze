@@ -1,0 +1,76 @@
+import assert from "node:assert/strict";
+import test from "node:test";
+import { addGameDays, diffGameDays } from "../../gameDates.js";
+import { fortuneOf } from "../../character.js";
+import { gripOf } from "../../grip.js";
+import { LATER_YEARS } from "../../laterYears.js";
+import { techCountries, techNeeds } from "../../techAtWork.js";
+import { waitingFor } from "../../waiting.js";
+import { settleSpace } from "../program.js";
+import { asksOf, countriesOf, dealsOf, PROGRAMME_COUNTRIES, programmeOf, programmesOn, spaceNeeds, withAnswer, withDealEnded, withGiven, withoutGiven } from "./programmes.js";
+import { ROWS } from "./programmeRows.js";
+import { TREE } from "./techs.js";
+
+const HIM = "Rowan Vale", DAY = "2016-01-06", when = { date: DAY, round: 1 };
+const found = (...names) => names.map((name) => ({ name, on: "2016-01-02" }));
+const game = (tree = {}, more = {}) => ({ person: { home: "United Kingdom", name: HIM, stats: [{ key: "fortune", label: "Fortune", kind: "currency", decimals: 2, minimum: 0 }], values: { fortune: 5e9 } }, character: { settings: { fortuneStat: "fortune" } }, hisSpace: { on: DAY, craft: [], bases: [], jobs: {}, age: { on: DAY, tree } }, ...more });
+const ok = ({ world, problem }) => { assert.ok(!problem, problem); return world; };
+const run = (world, from, days, cut) => { let at = from, next = world; const end = addGameDays(from, days); while (at < end) { const to = addGameDays(at, Math.min(cut, diffGameDays(at, end))); next = settleSpace(next, HIM, at, to).world; at = to; } return next; };
+
+test("on 1 January 2016 each stands where it really stood", () => {
+  const at = (country) => programmeOf({}, country, "2016-01-01");
+  for (const country of ["United States", "Russia", "China"]) assert.equal(at(country).step, 3, country);
+  for (const country of ["France", "Japan", "India", "Israel", "Iran", "North Korea", "Italy"]) assert.equal(at(country).step, 2, country);
+  for (const country of ["Ukraine", "South Korea", "United Kingdom", "Germany", "Canada", "Brazil", "Australia", "Spain", "Saudi Arabia", "Turkey", "Mexico", "Laos"]) assert.equal(at(country).step, 1, country);
+  for (const country of ["New Zealand", "Finland", "Ireland", "Chad"]) assert.equal(at(country).step, 0, country);
+  assert.match(at("United States").says, /Russian rockets/); assert.equal(at("China").since, "2003-10-15");
+});
+test("what truly happened after 2016 happens, on the days the news has it", () => {
+  assert.equal(programmeOf({}, "New Zealand", "2018-01-21").step, 2); assert.equal(programmeOf({}, "South Korea", "2022-06-20").step, 1); assert.equal(programmeOf({}, "South Korea", "2022-06-21").step, 2); assert.equal(programmeOf({}, "Germany", "2026-12-01").step, 2);
+  const news = new Set(LATER_YEARS.map(({ date }) => date));
+  for (const [country, on] of [["China", "2019-01-03"], ["United States", "2020-05-30"], ["India", "2023-08-23"]]) { assert.ok(news.has(on), on); assert.ok(ROWS.find(([name]) => name === country).some((row) => row[0] === on), country); }
+  for (const [country, ...rows] of ROWS) for (let n = 1; n < rows.length; n += 1) assert.ok(rows[n][0] > rows[n - 1][0] && rows[n][1] >= rows[n - 1][1], country);
+});
+test("ten years by themselves are small, and none goes past what he has found himself", () => {
+  const nothing = {}, much = game({ found: found(...TREE.map((one) => one.name)) });
+  for (const country of PROGRAMME_COUNTRIES) assert.equal(programmeOf(nothing, country, "2090-01-01").step, programmeOf(nothing, country, "2026-12-27").step, country);
+  assert.equal(programmeOf(much, "United States", "2028-03-30").step, 3); assert.equal(programmeOf(much, "United States", "2028-03-31").step, 4); assert.equal(programmeOf(much, "China", "2030-01-01").step, 4); assert.ok(programmeOf(much, "United States", "2036-12-27").step < 5);
+  // (None of them goes a second step in the ten years after what is known.)
+  for (const country of PROGRAMME_COUNTRIES) assert.ok(programmeOf(much, country, "2036-12-27").step - programmeOf(much, country, "2026-12-27").step <= 1, country);
+  // The rest come as far as satellites by themselves, and nobody past Mars.
+  for (const { country, programme, step } of programmesOn(much, "2200-01-01")) assert.ok(step <= (programme ? 6 : 1), country);
+  // Rocketry alone takes nobody up.
+  assert.equal(programmeOf(game({ found: found("Rocketry") }), "India", "2060-01-01").step, 2);
+});
+test("one he gives a technology goes a step further within the year, once for each, and keeps it when he stops", () => {
+  const start = game({ found: found("Rocketry", "Life Support", "Living off the Land") }), one = ok(withGiven(start, "United Kingdom", "Rocketry", when));
+  assert.equal(programmeOf(one, "United Kingdom", DAY).step, 1); assert.equal(programmeOf(one, "United Kingdom", addGameDays(DAY, 364)).step, 2); assert.equal(programmeOf(start, "United Kingdom", addGameDays(DAY, 364)).step, 1);
+  const two = ok(withGiven(one, "United Kingdom", "Life Support", when)); assert.equal(programmeOf(two, "United Kingdom", addGameDays(DAY, 599)).step, 2); assert.equal(programmeOf(two, "United Kingdom", addGameDays(DAY, 601)).step, 3);
+  assert.equal(programmeOf(ok(withoutGiven(two, "United Kingdom", "Rocketry", { date: "2020-01-01" })), "United Kingdom", "2020-06-01").step, 3);
+  assert.equal(programmeOf(ok(withGiven(start, "Chad", "Rocketry", when)), "Chad", "2017-01-01").step, 1); assert.ok(programmesOn(ok(withGiven(start, "Chad", "Rocketry", when)), "2017-01-01").some((row) => row.country === "Chad"));
+  assert.ok(withGiven(start, "Chad", "Warp One", when).problem); assert.ok(withGiven(one, "United Kingdom", "Rocketry", when).problem);
+  // It is at work there as any technology he shares is, and they need him for it.
+  assert.deepEqual(techCountries(one, "2016-02-01"), ["United Kingdom"]); assert.match(techNeeds(one, "United Kingdom", "2016-02-01")[0].what, /Rocketry/); assert.deepEqual(techCountries(ok(withoutGiven(one, "United Kingdom", "Rocketry", { date: "2016-03-01" })), "2016-04-01"), []);
+  // Shared from his Science screen counts the same.
+  assert.equal(programmeOf({ ...start, science: { shared: [{ country: "Germany", name: "Rocketry", date: DAY }] } }, "Germany", "2017-01-01").step, 2);
+});
+test("they ask, two at the most wait, and every answer stands", () => {
+  const start = game({ found: found("Rocketry", "Life Support", "Sun Power", "Moon Mines", "Star Gates") }), later = run(start, DAY, 365, 365), asks = asksOf(later);
+  assert.equal(asks.length, 2); assert.notEqual(asks[0].kind, asks[1].kind); assert.equal(waitingFor(later, { date: "2017-01-05" }).filter((one) => one.id.startsWith("ask:")).length, 2);
+  const [one, two] = asks, on = { date: "2017-01-05" }, sold = ok(withAnswer(later, one.id, "sell", on)), gave = ok(withAnswer(sold, two.id, "give", on));
+  assert.equal(asksOf(gave).length, 0); assert.equal(dealsOf(gave).length, 2); assert.ok(withAnswer(gave, one.id, "sell", on).problem);
+  const month = (world) => { const before = fortuneOf(world, HIM); return fortuneOf(settleSpace(world, HIM, "2017-01-05", "2017-02-04").world, HIM) - before; };
+  assert.ok(month(sold) > month(later)); assert.equal(month(gave), month(sold));
+  assert.ok(spaceNeeds(gave, two.country, "2017-01-06")[0].worth > 0); assert.equal(spaceNeeds(later, two.country, "2017-01-06").length, 0);
+  const grip = (world) => gripOf(world, two.country, { date: "2017-01-06", player: HIM, people: [] }).value; assert.ok(grip(gave) > grip(later));
+  assert.equal(dealsOf(ok(withDealEnded(sold, dealsOf(sold)[0].id, { date: "2017-03-01" })), "", "2017-03-01").length, 0);
+  // Said no to: that country doesn't ask for that again for three years.
+  const no = ok(withAnswer(later, one.id, "no", on)); assert.ok(!run(no, "2017-01-05", 900, 900).hisSpace.age.countries.asks.some((each) => each.country === one.country && each.kind === one.kind)); assert.equal(countriesOf(no).no.length, 1);
+});
+test("ten years in one skip, by the month and by the week: the same steps, the same asks, the same money", () => {
+  const start = game({ found: found("Rocketry", "Life Support", "Living off the Land", "Sun Power"), goal: "Warp One", all: true, funding: "low" }), sold = (() => { const later = run(start, DAY, 200, 200); return ok(withAnswer(later, asksOf(later)[0].id, "sell", { date: addGameDays(DAY, 200) })); })(), from = addGameDays(DAY, 200);
+  const [whole, months, weeks] = [3650, 30, 7].map((cut) => run(sold, from, 3650, cut));
+  for (const other of [months, weeks]) { assert.deepEqual(other.hisSpace.age, whole.hisSpace.age); assert.equal(fortuneOf(other, HIM), fortuneOf(whole, HIM)); }
+  assert.ok(whole.hisSpace.age.told.some((row) => row.says === "Germany has reached orbit with its own rocket") || whole.hisSpace.age.on < "2026-09-05"); assert.ok(whole.hisSpace.age.told.some((row) => row.what === "country"));
+});
+test("a game with nothing of the space age is left as it is", () => { const bare = game(); delete bare.hisSpace.age; assert.equal(settleSpace(bare, HIM, DAY, "2017-01-06").world.hisSpace.age, undefined); assert.deepEqual(waitingFor(bare, { date: DAY }), []); });

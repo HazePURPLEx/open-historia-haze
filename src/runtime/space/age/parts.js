@@ -16,9 +16,10 @@
 //   2. What `month` reads changes only on a day `nextDay` gave (a birth on the first of the month, a ship on the day it comes).
 //
 // (A function and not a list: the parts' files ask for one another, and must all have been read first.)
+import { countriesPart } from "./programmes.js";
 import { treePart } from "./tree.js";
 
-const PARTS_OF = () => [treePart];
+const PARTS_OF = () => [treePart, countriesPart];
 let stand = null;
 export const partsOf = () => stand || PARTS_OF();
 // For tests only: other parts in their place, until it is called again with nothing.
