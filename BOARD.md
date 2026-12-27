@@ -4,7 +4,7 @@ The owner's second team, led by Claude B. Set up on his word, 27 December 2026, 
 
 ## For the owner to check
 
-**Better pictures in bed. In the test version (`try/editor`) since 27 December, 04:30.** Start a scene, get to bed, and press each position. The picture is at the top.
+**Better pictures in bed. In the test version (`try/editor`) since 27 December, 04:26.** Start a scene, get to bed, and press each position. The picture is at the top.
 
 | Move | Press | Look for |
 |---|---|---|
