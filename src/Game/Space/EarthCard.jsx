@@ -7,6 +7,7 @@ import { JOBS } from "../../runtime/space/places.js";
 import { knows, launchesOn, monthOn, newName, priceOf, siteOf, sitesFor, WAYS_UP, wayOf, withJob, withSatellites, withSite, withSpaceBusiness, withStoryJob } from "../../runtime/space/program.js";
 import { BasesHere, NewBase } from "./Bases.jsx";
 import { GoYourself } from "./Him.jsx";
+import { NextUp } from "./NextUp.jsx";
 import { moneySaid } from "./spaceView.js";
 
 const percent = (value) => `${Math.round(value * 1000) / 10}%`;
@@ -23,6 +24,7 @@ export function EarthCard({ world, player, when, said, go, onTree }) {
   const space = normalizeSpace(world?.hisSpace), idOf = (marker) => clean(marker.id) || clean(marker.name), story = storySpace(world, player).filter((one) => one.place === "orbit" && !one.station);
   const choices = way.most <= 4 ? [1, 2, 4] : way.most <= 10 ? [1, 5, 10] : [1, 10, 40];
   return <>
+    <NextUp {...{ world, player, when, go, onTree }} here="orbit" most={2} />
     <article>
       <small>Put satellites up</small>
       <div className="oh-space-jobs" role="group" aria-label="What they are for">{Object.entries(JOBS).map(([key, one]) => <button type="button" key={key} aria-pressed={job === key} onClick={() => setJob(key)}><b>{one.label}</b>{sats[key] > 0 && <i>{sats[key]}</i>}<span>{one.does}</span>{does[key] && <em>Now: {does[key]}</em>}</button>)}</div>

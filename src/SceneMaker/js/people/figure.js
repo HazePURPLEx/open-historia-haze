@@ -1,5 +1,5 @@
 // One person's body: the sliders moved into one shape, once, whenever they change. Then plain skinning.
-import { shapesOf } from "./names.js"; import { nape, slimmer } from "./nape.js";
+import { shapesOf } from "./names.js"; import { nape, slimmer } from "./nape.js"; import { BUILD, grow, taller } from "./build.js";
 
 /** Smooth outward direction at every point, from the triangles round it. */
 export const normals = (pos, tri, out, more) => {
@@ -86,29 +86,34 @@ export class Figure {
     meta.ends.forEach((e, i) => { k[i] = 0; if (e.k === "height") return; const c = e.always ? 1 : e.face ? Number(e.face === this.face) : Math.max(0, (pull(e.k) - (e.from || 0)) * e.s / (e.per || 1)); if (c) add(i, k[i] = c); });
     const tall = (a) => a[meta.crown * 3 + 1] - a[meta.sole * 3 + 1];
     if (this.jaw) { const e = meta.ends.findIndex((x) => x.k === "neck" && x.s < 0), c = e < 0 ? 0 : Math.min(slimmer(data, move, k, this.jaw), 1.7 - k[e]); if (c > 0) { add(e, c); k[e] += c; } }   // (a neck for the head that is worn: nape.js)
-    const miss = want.height / 100 - (tall(data.pos) + tall(move)), e = meta.ends.findIndex((x) => x.k === "height" && x.s === (miss < 0 ? -1 : 1));
-    const d = data[`m${e}d`], per = (d[meta.crown * 3 + 1] - d[meta.sole * 3 + 1]) * 1e-4;
-    if (Math.abs(miss) > 5e-4) add(e, k[e] = miss / per);
+    // (their head grows after this, build.js, and their crown goes up with it: that much is left for it here)
+    const nj = data.joints.length, at_ = ["head", "neck01"].map((n) => meta.bones.indexOf(n) * 6 + 1), crown = meta.crown * 3 + 1, high = at_.map((o) => k.reduce((y, c, i) => y + c * data.jointEnds[i * nj + o], data.joints[o]));
+    const miss = want.height / 100 - (tall(data.pos) + tall(move)) - taller(meta.who, data.pos[crown] + move[crown], ...high), e = meta.ends.findIndex((x) => x.k === "height" && x.s === (miss < 0 ? -1 : 1));
+    const d = data[`m${e}d`], per = (d[crown] - d[meta.sole * 3 + 1]) * 1e-4;
+    if (Math.abs(miss) > 5e-4) add(e, k[e] = miss / (per + taller(meta.who, d[crown] * 1e-4, ...at_.map((o) => data.jointEnds[e * nj + o]))));
+    const inner = tall(data.pos) + tall(move);
     const drop = (this.lift || 0) - (data.pos[meta.sole * 3 + 1] + move[meta.sole * 3 + 1]);
     for (let i = 0; i < n; i++) move[i * 3 + 1] += drop;
     const { ids, go } = data.nape ??= this.#nape(); for (let i = 0; i < ids.length; i++) for (let c = 0; c < 3; c++) move[ids[i] * 3 + c] += go[i * 3 + c];   // (the slope from the neck to the shoulders: nape.js)
-    if (this.sculpt) for (let i = 0; i < move.length; i++) move[i] += this.sculpt[i];   // (shaped by hand: sculpt.js. How tall they are, and their bones, are the body's own)
-    for (let i = 0; i < move.length; i++) this.pos[i] = data.pos[i] + move[i];
-    const up = this.heeled(this.heel); if (up) up.ids.forEach((i, k) => { this.pos[i * 3 + 1] += up.go[k * 2]; this.pos[i * 3 + 2] += up.go[k * 2 + 1]; });
-    this.drop = drop; this.height = want.height / 100;
+    this.drop = drop; this.height = want.height / 100; this.inner = inner; this.grown = BUILD[meta.who].head;   // (inner: how tall they would be with the head they came with, which is what its size goes by)
     // bones
-    const J = this.joints, je = data.jointEnds, nj = J.length; J.set(data.joints);
+    const J = this.joints, je = data.jointEnds; J.set(data.joints);
     for (let i = 0; i < k.length; i++) if (k[i]) for (let j = 0, o = i * nj; j < nj; j++) J[j] += je[o + j] * k[i];
     for (let j = 1; j < nj; j += 3) J[j] += drop;
+    // the head, arms and hands of a grown person (build.js); then what was shaped by hand, as it was shaped
+    const head = meta.bones.indexOf("head") * 6, was = J.slice(head, head + 3); for (let i = 0; i < move.length; i++) this.pos[i] = data.pos[i] + move[i]; grow(data, this.pos, J);
+    if (this.sculpt) for (let i = 0; i < move.length; i++) this.pos[i] += this.sculpt[i];   // (sculpt.js. How tall they are, and their bones, are the body's own)
+    for (let i = 0; i < move.length; i++) move[i] = this.pos[i] - data.pos[i];
+    const up = this.heeled(this.heel); if (up) up.ids.forEach((i, k) => { this.pos[i * 3 + 1] += up.go[k * 2]; this.pos[i * 3 + 2] += up.go[k * 2 + 1]; });
     const mix = (base, ends) => { let v = base; for (let i = 0; i < k.length; i++) if (k[i]) v += ends(i) * k[i]; return v; };
-    const hs = this.height / meta.height, dense = (i) => meta.ends[i].k === "height";
-    this.radii = meta.radii.map((r, b) => mix(r, (i) => dense(i) ? 0 : meta.radiiEnds[i][b]) * hs);
-    this.girth = Object.fromEntries(Object.entries(meta.girth).map(([b, g], bi) => [b, g.map((r, c) => mix(r, (i) => dense(i) ? 0 : meta.girthEnds[i][bi][c]) * hs)]));
+    const hs = inner / meta.height, by = BUILD[meta.who], large = meta.bones.map((b) => (b === "head" ? by.head : /^(wrist|finger)/.test(b) ? by.hand : 1)), dense = (i) => meta.ends[i].k === "height";
+    this.radii = meta.radii.map((r, b) => mix(r, (i) => dense(i) ? 0 : meta.radiiEnds[i][b]) * hs * large[b]);
+    this.girth = Object.fromEntries(Object.entries(meta.girth).map(([b, g], bi) => [b, g.map((r, c) => mix(r, (i) => dense(i) ? 0 : meta.girthEnds[i][bi][c]) * hs * large[meta.bones.indexOf(b)])]));
     this.shape = shape; const h = J.subarray(meta.bones.indexOf("head") * 6, meta.bones.indexOf("head") * 6 + 3);
-    const at = (l) => l.at.map((v, c) => mix(v, (i) => l.ends[i][c]) + (c === 1 ? drop : 0) - h[c]);
+    const at = (l) => l.at.map((v, c) => mix(v, (i) => l.ends[i][c]) + (c === 1 ? drop : 0) - was[c]).map((v) => v * by.head);   // (from where the head begins, as large as it has grown)
     this.mouth = Object.fromEntries(Object.entries(meta.land).map(([n, l]) => [n, at(l)]));
     this.eyes = { left: at(meta.eyes.left), right: at(meta.eyes.right) };
-    this.eyeSize = { left: mix(meta.eyes.left.r, (i) => meta.eyes.left.ends[i][3]), right: mix(meta.eyes.right.r, (i) => meta.eyes.right.ends[i][3]) };
+    this.eyeSize = { left: mix(meta.eyes.left.r, (i) => meta.eyes.left.ends[i][3]) * by.head, right: mix(meta.eyes.right.r, (i) => meta.eyes.right.ends[i][3]) * by.head };
     normals(this.pos, this.tri, this.nor); this.guided(this.nor);
     this.want = want; this.own = { mouth: this.mouth, eyes: this.eyes, eyeSize: this.eyeSize, head: h.slice() }; this.ride();
   }

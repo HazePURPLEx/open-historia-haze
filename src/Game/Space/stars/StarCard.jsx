@@ -9,6 +9,7 @@ import { roadOn } from "../../../runtime/space/age/roads.js";
 import { gateOpen, goodKnown, hisStar, seenOn } from "../../../runtime/space/age/starMap.js";
 import { KINDS, starNamed, worldsRound } from "../../../runtime/space/age/stars.js";
 import { peopleSaid } from "../colonySaid.js";
+import { Lines } from "../Lines.jsx";
 import { daySaid, farSaid } from "../spaceView.js";
 import { Gate } from "./Gate.jsx";
 import { GoodFor, NotKnown } from "./GoodFor.jsx";
@@ -35,6 +36,7 @@ function Star({ world, player, when, said, at, go, onTree }) {
       {!good && (worlds.length === 1 ? <NotKnown one onTree={onTree} /> : <NotKnown onTree={onTree} />)}
       {worlds.map((it) => <World key={it.key} it={it} good={good} {...{ world, date, go }} />)}
     </article>
+    <Lines world={world} date={date} at={star} />
     <Gate star={star} world={world} player={player} when={when} said={said} onTree={onTree} />
   </>;
 }

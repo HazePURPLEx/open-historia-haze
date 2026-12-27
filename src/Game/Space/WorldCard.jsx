@@ -6,7 +6,7 @@ import { fortuneOf } from "../../runtime/character.js";
 import { ENGINES, kmBetween } from "../../runtime/space/orbits.js";
 import { normalizeSpace } from "../../runtime/space/atWork.js";
 import { placeAt, PLACES } from "../../runtime/space/places.js";
-import { barsOf, canGreen, stageOfWorld } from "../../runtime/space/age/green.js";
+import { barsOf, stageOfWorld } from "../../runtime/space/age/green.js";
 import { fleetsOf } from "../../runtime/space/age/fleets.js";
 import { landAt } from "../../runtime/space/age/lands.js";
 import { NOVA } from "../../runtime/space/age/nova.js";
@@ -20,6 +20,7 @@ import { BasesHere, NewBase, YoursHere } from "./Bases.jsx";
 import { GreenHere } from "./GreenCard.jsx";
 import { GoYourself, WhereYouAre, YouThere } from "./Him.jsx";
 import { LandCard, LandsList, TheirsHere } from "./LandCard.jsx";
+import { Lines } from "./Lines.jsx";
 import { NovaCard } from "./NovaCard.jsx";
 import { FleetsFaster, Further, Trip } from "./OverviewCard.jsx";
 import { daySaid, kmSaid, moneySaid, spanSaid } from "./spaceView.js";
@@ -38,16 +39,17 @@ export function WorldCard({ at, ...more }) {
 function SunWorld({ pick, ...shared }) {
   const { place, world, when, said } = shared, { date } = when, here = PLACES[place], km = place === "moon" ? 0 : kmBetween("earth", place, date), found = happened(world, "", date).filter((row) => row.place === place && row.find), craft = normalizeSpace(world?.hisSpace).craft.filter((one) => one.to === place && one.kind !== "satellites" && craftOn(one, date).state !== "home"), [open, setOpen] = useState(pick);
   // (What it was like before he made a second Earth of it is no longer so.)
-  const second = canGreen(place) && stageOfWorld(barsOf(world, place, date)).key === "earth";
+  const second = stageOfWorld(barsOf(world, place, date)).key === "earth";
   return <>
     <article><p className="oh-space-says">{second ? "A second Earth: air to breathe, seas and forests." : here.says}</p>{place !== "moon" && <div className="oh-space-line"><span>From the Earth today</span><b>{kmSaid(km)}</b></div>}{here.lands !== here.name && <div className="oh-space-line"><span>{place === "venus" ? "Ships stop" : "Ships land"}</span><b data-no-translate="">{here.lands}</b></div>}</article>
     {craft.length > 0 && <article><small>Your ships</small>{craft.map((one) => <React.Fragment key={one.id}><button type="button" className="oh-win-row" aria-expanded={open === one.id} onClick={() => setOpen(open === one.id ? "" : one.id)}><span data-no-translate="">{one.name}</span><em>{{ waiting: "Waiting to leave", going: "On its way", there: "There", coming: "Coming home" }[craftOn(one, date).state]}</em></button>{open === one.id && <Trip world={world} id={one.id} date={date} said={said} when={when} />}</React.Fragment>)}</article>}
     {worldOf(world, ageOf(world).him?.at, date) === place && <WhereYouAre world={world} when={when} said={said} />}
     <YoursHere {...shared} />
+    <Lines world={world} date={date} at={place} />
     <BasesHere {...shared} land="" />
     <TheirsHere {...shared} />
     <LandsList {...shared} />
-    {canGreen(place) && <GreenHere {...shared} />}
+    <GreenHere {...shared} />
     {vaultOf(world)?.place === place && <VaultCard world={world} when={when} said={said} />}
     <GoYourself place={place} world={world} when={when} said={said} />
     <Go {...shared} />
@@ -70,9 +72,10 @@ function StarWorld(shared) {
       {goodKnown(world, star, date) ? <GoodFor place={place} /> : <NotKnown one onTree={onTree} />}
     </article>
     <YoursHere {...shared} />
+    <Lines world={world} date={date} at={place} />
     <BasesHere {...shared} land="" />
     {seen && <LandsList {...shared} />}
-    {seen && canGreen(place) && <GreenHere {...shared} />}
+    {seen && <GreenHere {...shared} />}
     <SendHere {...shared} />
     {seen && <YouThere place={place} world={world} when={when} said={said} />}
   </>;

@@ -1,4 +1,4 @@
-import test from "node:test"; import assert from "node:assert/strict"; import fs from "node:fs"; import { fileURLToPath } from "node:url"; import { openPack } from "./data.js"; import { between, rounded } from "./round.js"; import { Figure } from "./figure.js"; import { fitHead, seat } from "./heads.js";
+import test from "node:test"; import assert from "node:assert/strict"; import fs from "node:fs"; import { fileURLToPath } from "node:url"; import { openPack } from "./data.js"; import { between, rounded } from "./round.js"; import { Figure, Tie } from "./figure.js"; import { fitHead, seat } from "./heads.js";
 const dir = fileURLToPath(new URL("../../../../public/scene-maker/assets/people/", import.meta.url)); globalThis.fetch = async (f) => new Response(fs.readFileSync(dir + f));
 const styles = fs.readdirSync(dir).filter((f) => /^(her|him)\.hair-.*\.bin$/.test(f));
 /** One lock 10 mm wide that goes round a circle of `r` metres, `turn` degrees at every row. */
@@ -19,9 +19,9 @@ test("no style gets a hole, a turned piece or more points than can be counted", 
   }
 });
 test("hair cut close lies on the skin of another head, down the nape too, and the skin under it has its colour", async () => {
-  const f = new Figure(await openPack("him.bin")); f.set({}); const hy = f.joints[f.data.meta.bones.indexOf("head") * 6 + 1], d = await openPack("him.hair-buzz.bin");
+  const f = new Figure(await openPack("him.bin")); f.set({}); const hy = f.joints[f.data.meta.bones.indexOf("head") * 6 + 1], d = await openPack("him.hair-buzz.bin"), tie = new Tie(f, d.pos, Float32Array.from(d.nor), d.meta.tie), laid = new Float32Array(d.pos.length); tie.move(f, d.pos, laid);   // (on our own head as it is now)
   for (const key of ["man-30-east-asian-1", "man-62-white-1"]) {
-    const head = { data: await openPack(`${key}.head.bin`) }, fit = fitHead(f, head), s = seat(f, fit, head), P = Float32Array.from(d.pos); s.move(P, d.edge); const near = []; let far = 0, seen = 0;
+    const head = { data: await openPack(`${key}.head.bin`) }, fit = fitHead(f, head), s = seat(f, fit, head), P = laid.slice(); s.move(P, d.edge); const near = []; let far = 0, seen = 0;
     for (let i = 0; i < fit.pos.length; i += 3) if (fit.pos[i + 2] < fit.z0 && Math.abs(fit.pos[i]) < .05) near.push(i);
     for (let i = 0; i < P.length; i += 3) { if (P[i + 2] > fit.z0 - .03 || Math.abs(P[i]) > .03 || P[i + 1] > hy + .06) continue; let best = 9; for (const o of near) best = Math.min(best, Math.hypot(P[i] - fit.pos[o], P[i + 1] - fit.pos[o + 1], P[i + 2] - fit.pos[o + 2])); seen++; if (best > .007) far++; }
     assert.ok(seen > 100 && far < seen * .03, `${key}: ${far} of ${seen} stand off`);
