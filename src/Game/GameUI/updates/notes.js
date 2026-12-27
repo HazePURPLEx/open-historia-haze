@@ -382,6 +382,7 @@ const NEW_UPDATES = [
         "With nobody free to send, you're told who is away and when the next are ready.",
         "A post on Rostra says how many people it really brought to your business.",
         "Undo works in a game somebody shared with you, and in one you moved over.",
+        "Every unit in a war has a new badge, drawn for this game. Units you designed keep theirs, in its new drawing.",
       ],
     }],
   },

@@ -34,6 +34,7 @@ To see whether a commit is in the test version:
 | Adult, Child and Ageless marks | `de6eda3b8` | Being tested by Alpha as `db093eeb0` | [ages and marks](../ages-and-marks/report.md) |
 | Our own Community page | `7d6acf939`, then its two mends at the tip of this branch | In since 19:38; the mends with Alpha | [our community](../our-community/README.md) |
 | Shorter text to the AI | `f65faff89`, report `59b5bf8fc`, on `claude/project-thread-y3gk15` | In since 20:03; the report still to be joined | `docs/integration/ai-text/README.md` on that branch |
+| Our own unit badges in place of game-icons.net's (the owner's yes, 27 Dec 20:05) | `8edd871d2`, in the tip of this branch | With Alpha | [unit badges](../unit-badges/report.md) |
 | The night's bugs, clothes and hair (26 to 27 December) | in `be65550c5` | In | [bugs](../bug-groups/), [looks](../looks-130/) |
 
 **`de6eda3b8` must be joined with a normal merge, not squashed:** the Community page's list names a commit inside it.
