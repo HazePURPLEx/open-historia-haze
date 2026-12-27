@@ -379,6 +379,7 @@ const NEW_UPDATES = [
       items: [
         "Your game opens in a few seconds, however long you have been playing it.",
         "Skipping time takes the game about half as long. The time your AI takes to answer is its own.",
+        "The Power page answers at once, also in a long game.",
         "Nothing plays or looks any different.",
       ],
     }],
