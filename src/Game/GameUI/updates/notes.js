@@ -407,6 +407,7 @@ const NEW_UPDATES = [
         "With nobody free to send, you're told who is away and when the next are ready.",
         "A post on Rostra says how many people it really brought to your business.",
         "Undo works in a game somebody shared with you, and in one you moved over.",
+        "Every unit in a war has a new badge, drawn for this game. Units you designed keep theirs, in its new drawing.",
       ],
     }],
   },
@@ -463,7 +464,7 @@ const NEW_UPDATES = [
     banners: [{
       title: "Our own Community page",
       items: [
-        "The Community page now shows our own scenarios, starting with Fate: Rise to Power 1.2. Import it there, or press Play.",
+        "The Community page now shows our own scenarios, starting with Fate: Rise to Power 1.2. It knows the copy that comes with the game, so just press Play.",
         "Its links lead to our own GitHub. The buttons to Open Historia's Discord, Reddit and bug reports are gone.",
         "A scenario you downloaded from Open Historia before stays yours to play.",
       ],

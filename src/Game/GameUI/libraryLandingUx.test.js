@@ -111,7 +111,7 @@ test("a copy downloaded the old way asks for its Update in the open, and an edit
   // release (runtime/hubPosts.js hubUpdateReason: "unchecked"). Its card says
   // why it should be updated where it can be read, not only in a tooltip, in
   // the Recently Used row and in the library's grid.
-  assert.match(source, /^const UPDATE_UNCHECKED_NOTE = "This copy was downloaded before the community hub started checking its files\. [^"]+";$/m);
+  assert.match(source, /^const UPDATE_UNCHECKED_NOTE = "This copy was downloaded before the Community page started checking its files\. [^"]+";$/m);
   assert.match(source, /\{updateReason === "unchecked" && !updating && \(/);
   assert.match(source, /<span style=\{\{ flex: "1 1 10rem" \}\}>\{UPDATE_UNCHECKED_NOTE\}<\/span>/);
   assert.equal(source.match(/updateReason=\{scenarioUpdateReason\(scenario\)\}/g)?.length, 2);
@@ -153,7 +153,7 @@ test("a copy downloaded the old way asks for its Update in the open, and an edit
   for (const text of [source, hub]) assert.doesNotMatch(text, /\.hubOrigin = |downloadHubBundle/);
 
   // The Community tab's badge says the same of such a copy.
-  assert.match(hub, /unchecked: \{ label: "Update available", title: "Your copy was downloaded before the hub started checking its files\. Update it from the Scenarios tab\." \},/);
+  assert.match(hub, /unchecked: \{ label: "Update available", title: "Your copy was downloaded before the Community page started checking its files\. Update it from the Scenarios tab\." \},/);
   assert.match(hub, /const update = status === "update" \|\| status === "unchecked";/);
 });
 
@@ -177,7 +177,7 @@ test("Suggest changes on a copy whose original is gone says to update first, and
   // The Update is offered there only while the post is still on the hub.
   assert.match(card, /const canUpdate = phase === "outdated" && Boolean\(hubPost && onUpdate\);/);
   assert.match(card, /\{canUpdate && \(\s+<button type="button" className="oh-tap-row" onClick=\{\(\) => onUpdate\(hubPost\)\}/);
-  assert.match(card, /"The community hub no longer offers this scenario, so changes to it cannot be suggested\."/);
+  assert.match(card, /"The Community page no longer offers this scenario, so changes to it cannot be suggested\."/);
   // The library runs it as any other Update, with the post the dialog found:
   // one of an edited copy asks first, like a press on its card.
   assert.match(source, /onUpdate=\{\(post\) => \{\s+const scenario = scenarioById\(suggestTarget\);\s+setSuggestTarget\(null\);\s+handleScenarioUpdate\(scenario, \{ post \}\);\s+\}\}/);

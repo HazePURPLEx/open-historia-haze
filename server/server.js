@@ -19,6 +19,8 @@ import {
   ensureScenarioStore,
   exportGameBundle,
   exportScenarioBundle,
+  linkScenarioToPost,
+  scenarioHubOrigin,
   getGameCatalog,
   getGameDetails,
   getLibraryCatalog,
@@ -328,6 +330,9 @@ seedBundledScenarios({
     updateScenarioFromBundle,
     // To tell a copy the player has edited from one still as it was brought in (never written over when edited).
     exportScenarioBundle,
+    // Which post on the Community page a copy is of.
+    scenarioHubOrigin,
+    linkScenarioToPost,
     scenarioExists: (id) => getScenarioCatalog().scenarios.some((scenario) => scenario.id === id),
   },
 }).then((done) => { if (done.length) console.log(`[bundled scenarios] ${done.join("; ")}`); }).catch((error) => console.warn("[bundled scenarios] failed:", error.message));
