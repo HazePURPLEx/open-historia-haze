@@ -42,6 +42,6 @@ Update notice `2026-12-one-screen-scenes` (minor). [The offer in the chat](chat-
 
 ## Open, and weak
 - All tabs but Now scroll inside their box; at 1366 by 768 Now does too.
-- Not tried: a real AI; three women or more; gifts, the size bet and The life before in the new tabs; the peak and the choice of a finish pressed on the screen (tests cover their sums); a phone.
+- Not tried: a real AI; three women or more; gifts, the size bet and The life before in the new tabs; a phone. (Claude E played the peak and the choice of a finish on the screen; the list that was cut off at its top there is mended.)
 - In the first half second of a new scene a move can be pressed too early, and the screen says it is still writing its last beat. Nothing is lost. It was so before.
 - How well a real AI keeps to writing true ages is not known yet.
