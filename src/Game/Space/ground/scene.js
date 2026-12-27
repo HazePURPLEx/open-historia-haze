@@ -1,0 +1,255 @@
+/*! Open Historia — the ground of a colony in 3D © 2026 Nicholas Krol, AGPL-3.0-or-later (see LICENSE). */
+// "visible terraforming" (HazePURPLEx, 2026-12-26). The land, the sea, the woods and the city on their plots, drawn by the graphics card from the
+// numbers of the colony alone: createGround(canvas, …) and then show({ plots, bars, … }) as often as they change. What stands still is worked out
+// once (the land, the shadows); only the water and the clouds' shade move. Fetched only when somebody opens it, and flat.js draws the same place
+// where there is no 3D.
+import {
+  AmbientLight, BufferAttribute, BufferGeometry, Color, CustomToneMapping, DataTexture, DirectionalLight, DoubleSide, DynamicDrawUsage, Group, HalfFloatType, HemisphereLight, IcosahedronGeometry, InstancedBufferAttribute, InstancedMesh, LinearFilter, LinearMipmapLinearFilter,
+  Matrix4, Mesh, MeshLambertMaterial, PCFShadowMap, PerspectiveCamera, PlaneGeometry, Quaternion, Raycaster, RedFormat, RepeatWrapping, RGFormat, Scene, ShaderChunk, ShaderMaterial, SphereGeometry, Vector2, Vector3, WebGLRenderer, DataUtils,
+} from "three";
+import { cellOf, middleOf, plotNear, PLOTS_MOST } from "../../../runtime/space/age/plots.js";
+import { districtGeometry, parkTrees } from "./buildings.js";
+import { DOMED, DUG } from "./kinds.js";
+import { coldOf, domeOf, EDGE, hash, heightOn, landNet, MIDDLE, mix, PAD, seaOf, SIZE, step, tallOf, treeNow, treeSpots } from "./land.js";
+import { soilOf } from "./soils.js";
+
+const rgb = (hex) => new Color(hex);
+const BARE = Object.freeze({ air: 0, warmth: 0, water: 0, life: 0 });
+const LOOK = Object.freeze({ yaw: -10, tilt: 38, far: 21 }), NEAR = 7, FAR = 34;
+// What a slower card is spared, a step at a time: how fine the picture, how many trees.
+const STEPS = [{ dpr: 0.75, trees: 2500 }, { dpr: 1, trees: 5000 }, { dpr: 1, trees: 9000 }, { dpr: 1.5, trees: 12000 }, { dpr: 2, trees: 12000 }];
+const SLOW_MS = 24, QUICK_MS = 9, HOPELESS_MS = 125;
+
+// The light of the plan's pictures: three.js's own tone curves grey these colours.
+ShaderChunk.tonemapping_pars_fragment = ShaderChunk.tonemapping_pars_fragment.replace("vec3 CustomToneMapping( vec3 color ) { return color; }", "vec3 CustomToneMapping( vec3 color ) { vec3 c = max( color, 0. ) * .896 * toneMappingExposure; return clamp( c * ( 2.51 * c + .03 ) / ( c * ( 2.43 * c + .59 ) + .14 ), 0., 1. ); }");
+
+// Smooth noise that repeats, as a picture: what makes soil, grass and waves uneven. Two kinds, one in each channel.
+const NOISE = 512, CELLS = 16;
+const noisePicture = () => {
+  const data = new Uint8Array(NOISE * NOISE * 2);
+  for (let kind = 0; kind < 2; kind += 1) {
+    const sum = new Float32Array(NOISE * NOISE); let size = 0.5, all = 0;
+    for (let turn = 0; turn < 5; turn += 1) {
+      const cells = CELLS << turn, wide = NOISE / cells, at = Float32Array.from({ length: cells * cells }, (_, n) => hash(n % cells, Math.floor(n / cells), 40 + kind * 10 + turn));
+      for (let y = 0; y < NOISE; y += 1) { const cy = Math.floor(y / wide), v = step(0, 1, y / wide - cy), up = cy * cells, down = ((cy + 1) % cells) * cells; for (let x = 0; x < NOISE; x += 1) { const cx = Math.floor(x / wide), u = step(0, 1, x / wide - cx), r = (cx + 1) % cells; sum[y * NOISE + x] += size * mix(mix(at[up + cx], at[up + r], u), mix(at[down + cx], at[down + r], u), v); } }
+      all += size; size *= 0.5;
+    }
+    for (let n = 0; n < sum.length; n += 1) data[n * 2 + kind] = Math.round((sum[n] / all) * 255);
+  }
+  const t = new DataTexture(data, NOISE, NOISE, RGFormat); t.wrapS = t.wrapT = RepeatWrapping; t.magFilter = LinearFilter; t.minFilter = LinearMipmapLinearFilter; t.generateMipmaps = true; t.anisotropy = 4; t.needsUpdate = true; return t;
+};
+
+// Everything far away takes the colour of the air, and the end of the land is never seen.
+const AIR = `uniform vec3 haze;uniform vec2 thick;uniform float shift;
+vec3 inAir(vec3 c,float d){float t=d-shift;return mix(c,haze,max(smoothstep(20.,36.,t)*thick.x,smoothstep(30.,52.,t)));}`;
+const CLOUD = `uniform sampler2D grain;uniform float time;uniform float overcast;
+float shade(vec2 p){return 1.-.42*overcast*smoothstep(.54,.68,texture2D(grain,p*.0175+vec2(time*.0011,time*.0004)).g);}`;
+// A material of three's own (light and shadows are its), with `colour` worked out here, the clouds' shade on the sunlight, and the air between.
+const material = (shared, { own = {}, vertex = "", place = "", head = "", colour = "", key, ...rest }) => {
+  const m = new MeshLambertMaterial(rest);
+  m.onBeforeCompile = (s) => {
+    Object.assign(s.uniforms, shared, own);
+    s.vertexShader = s.vertexShader.replace("#include <common>", `#include <common>\nvarying vec3 vAt;varying vec3 vUp;varying float vFar;${vertex}`)
+      .replace("#include <project_vertex>", `#include <project_vertex>\n{vec4 q=vec4(transformed,1.);vec3 n=objectNormal;\n#ifdef USE_INSTANCING\nq=instanceMatrix*q;n=mat3(instanceMatrix)*n;\n#endif\nvAt=(modelMatrix*q).xyz;vUp=normalize(mat3(modelMatrix)*n);vFar=length(mvPosition.xyz);}${place}`);
+    s.fragmentShader = s.fragmentShader.replace("#include <common>", `#include <common>\nvarying vec3 vAt;varying vec3 vUp;varying float vFar;${AIR}${CLOUD}${head}`)
+      .replace("#include <color_fragment>", `#include <color_fragment>\nfloat dim=1.;${colour}`)
+      .replace("#include <lights_fragment_end>", "#include <lights_fragment_end>\nreflectedLight.directDiffuse*=shade(vAt.xz);reflectedLight.indirectDiffuse*=dim;")
+      .replace("#include <opaque_fragment>", "outgoingLight=inAir(outgoingLight,vFar);\n#include <opaque_fragment>");
+  };
+  m.customProgramCacheKey = () => `ground-${key}`; return m;
+};
+const SOIL = `uniform float sea,cold,wet,life,thin;uniform vec3 dust,sand,rust,cliff,moss,olive,leaf,beach,rime;varying float vHollow;`;
+const LAND = `{float n1=texture2D(grain,vAt.xz*.1875).r,n2=texture2D(grain,vAt.zx*1.0625+.3).g,n3=texture2D(grain,vAt.xz*.05+.6).r;n1=mix(n1,texture2D(grain,vAt.zx*.071+.1).g,.35);
+float h=vAt.y,ny=normalize(vUp).y,near=smoothstep(1.5,-.1,h-sea-(n3-.5)*1.6),temp=cold-(h>.6?(h-.6)*7.:0.),slope=smoothstep(.93,.72,ny);
+vec3 c=mix(dust,sand,smoothstep(.25,.75,n1));c=mix(c,rust,smoothstep(.52,.72,n3)*.6);c*=.72+.56*n2;float n4=texture2D(grain,vAt.xz*4.3+.7).r,close=smoothstep(30.,8.,vFar);c*=1.+(n4-.5)*(.30+.45*close);c=mix(c,cliff*(.7+.6*n2),slope*.75);c*=mix(1.,.62,near*smoothstep(.10,.4,wet));
+float g=smoothstep(.0,.46,life*1.35+(n1-.5)*.55+(n3-.5)*.5-(1.-near)*.52)*smoothstep(-6.,4.,temp)*(1.-slope*.75);vec3 k=mix(moss,mix(olive,leaf,clamp(n1*1.2-.1,0.,1.)),smoothstep(.1,.55,g));c=mix(c,k*(.72+.55*n2)*(1.+(n4-.5)*(.2+.5*close)),g);
+if(wet>.12)c=mix(c,beach*(.8+.4*n2),smoothstep(.075,.03,h-sea+(n1-.5)*.05));
+float snow=smoothstep(-9.,-19.,temp+(n1-.5)*12.+(n3-.5)*8.+6.*smoothstep(.86,.74,ny))*smoothstep(.10,.28,thin)*smoothstep(.06,.22,wet);c=mix(c,rime,snow);diffuseColor.rgb=c;dim=1.-.55*vHollow;}`;
+// Windows on the walls that have them, a few of them lit.
+const WALLS = `if(vLit>0.&&abs(normalize(vUp).y)<.4){vec3 q=abs(vUp);float a=q.x>q.z?vAt.z:vAt.x;vec2 f=vec2(a/.052,(vAt.y-${PAD.toFixed(2)})/.062),i=floor(f);f-=i;float seen=smoothstep(26.,14.,vFar-shift)*.8+.2,r=fract(sin(dot(i,vec2(12.9,78.2))+floor(q.x>q.z?vAt.x*4.:vAt.z*4.)*3.7)*43758.5);if(f.x>.24&&f.x<.78&&f.y>.25&&f.y<.74)diffuseColor.rgb=mix(diffuseColor.rgb,r>.8?vec3(1.,.74,.34):vec3(.025,.047,.069),.78*vLit*seen);}`;
+
+const DOME_V = "varying vec3 vN;varying vec3 vP;varying vec3 vW;void main(){vN=normalize(position);vP=position;vec4 w=modelMatrix*instanceMatrix*vec4(position,1.);vW=w.xyz;gl_Position=projectionMatrix*viewMatrix*w;}";
+const DOME_F = `uniform vec3 sky,sun,toSun;${AIR}varying vec3 vN;varying vec3 vP;varying vec3 vW;
+void main(){vec3 n=normalize(vec3(vN.x,vN.y*1.2,vN.z)),d=normalize(vW-cameraPosition);float f=abs(dot(n,d)),fr=.05+.75*pow(1.-f,2.6),an=atan(vN.z,vN.x)/.5236,el=asin(clamp(vN.y,0.,1.))/.4488;an-=floor(an+.5);el-=floor(el+.5);
+float w=max(1.,fwidth(vP.y)*26.),rib=max(smoothstep(.050*w,.02,abs(an)*sqrt(max(0.,1.-vN.y*vN.y))),smoothstep(.045*w,.02,abs(el)))*(gl_FrontFacing?.42:.16),glint=pow(max(0.,dot(n,normalize(toSun-d))),900.)*2.6;
+float a=gl_FrontFacing?fr*.62+.06:.03;vec3 c=mix(sky*.75,vec3(.75,.86,.88),.45);float all=a+rib*(1.-a);c=(c*a*(1.-rib)+vec3(.78,.82,.84)*rib)/max(all,.001);
+gl_FragColor=vec4(inAir(c+sun*glint/max(all,.05),length(vW-cameraPosition)),clamp(all+glint*.3,0.,1.));
+#include <tonemapping_fragment>
+#include <colorspace_fragment>
+}`;
+const SEA_V = "varying vec3 vW;void main(){vec4 w=modelMatrix*vec4(position,1.);vW=w.xyz;gl_Position=projectionMatrix*viewMatrix*w;}";
+const SEA_F = `uniform vec3 sky,sun,toSun,shoal,deep,soil;uniform sampler2D ground;uniform float cold,reach;${AIR}${CLOUD}varying vec3 vW;
+void main(){float dep=vW.y-texture2D(ground,vW.xz/(2.*reach)+.5).r;vec3 d=normalize(vW-cameraPosition);float still=length(vW-cameraPosition)-shift;
+vec2 p=vW.xz;float a=texture2D(grain,p*vec2(.42,.7)+time*vec2(.011,.006)).r-.5,b=texture2D(grain,p.yx*vec2(.8,.5)-time*vec2(.008,.012)).g-.5,n1=texture2D(grain,p*.1875).r;
+float calm=smoothstep(34.,12.,still);vec3 n=normalize(vec3((a+b)*.34*(.35+.65*calm),1.,(a-b)*.34*(.35+.65*calm)));
+vec3 c=mix(shoal,deep,smoothstep(.02,.85,dep));c=mix(mix(soil,shoal,.45),c,smoothstep(0.,.16,dep));float ice=smoothstep(-4.,-12.,cold+(n1-.5)*12.),foam=smoothstep(.024,.0,dep+a*.03)*(1.-ice);c=mix(c,vec3(.80,.88,.93),ice);c=mix(c,vec3(.9,.94,.95),foam*.6);
+float s=shade(p);vec3 o=c*(sun*toSun.y*s*.9+sky*.30);o+=sun*pow(max(0.,dot(n,normalize(toSun-d))),120.)*s*(1.-ice);o=mix(o,sky*.95,(.03+.5*pow(1.-max(0.,-dot(d,n)),5.))*(1.-ice));
+gl_FragColor=vec4(inAir(o,length(vW-cameraPosition)),1.);
+#include <tonemapping_fragment>
+#include <colorspace_fragment>
+}`;
+const RING_F = `uniform vec3 paint;uniform float power;varying vec3 vW;void main(){gl_FragColor=vec4(paint,power);
+#include <colorspace_fragment>
+}`;
+// The outline of a free plot, lying on whatever ground is there, and a plus on the one he has picked.
+const hexLine = (r0, r1) => { const pos = [], index = []; for (let n = 0; n <= 6; n += 1) for (const r of [r0, r1]) pos.push(Math.cos((n * Math.PI) / 3) * r * SIZE, 0, Math.sin((n * Math.PI) / 3) * r * SIZE); for (let n = 0; n < 6; n += 1) index.push(n * 2, n * 2 + 1, n * 2 + 2, n * 2 + 1, n * 2 + 3, n * 2 + 2); return flat(pos, index); };
+const flat = (pos, index) => { const g = new BufferGeometry(); g.setAttribute("position", new BufferAttribute(Float32Array.from(pos), 3)); g.setIndex(index); return g; };
+const plus = () => { const a = 0.03 * SIZE, b = 0.17 * SIZE, bar = (w, d) => [-w, 0, d, w, 0, d, w, 0, -d, -w, 0, -d]; return flat([...bar(b, a), ...bar(a, b)], [0, 1, 2, 0, 2, 3, 4, 5, 6, 4, 6, 7]); };
+const hexFill = () => { const pos = [0, 0, 0], index = []; for (let n = 0; n < 6; n += 1) { pos.push(Math.cos((n * Math.PI) / 3) * 0.94 * SIZE, 0, Math.sin((n * Math.PI) / 3) * 0.94 * SIZE); index.push(0, ((n + 1) % 6) + 1, n + 1); } return flat(pos, index); };
+
+// A round crown, a little lumpy, darker underneath.
+const crown = (detail) => {
+  const g = new IcosahedronGeometry(1, detail), p = g.attributes.position, c = new Float32Array(p.count * 3);
+  for (let n = 0; n < p.count; n += 1) { const x = p.getX(n), y = p.getY(n), z = p.getZ(n), k = 0.86 + 0.24 * hash(Math.round(x * 40), Math.round(y * 40), Math.round(z * 40)); p.setXYZ(n, x * k, y * k, z * k); c.fill(0.62 + 0.38 * step(-0.7, 0.6, y), n * 3, n * 3 + 3); }
+  g.setAttribute("color", new BufferAttribute(c, 3)); g.computeVertexNormals(); return g;
+};
+
+/** `place`: whose soil it is (soils.js); `seed`: which piece of it; `still()`: Reduce motion; `onPick(at)`: a plot pressed, free or built on; `onPace({ fps, … })`: once a second, and with fps 0 when nothing moves and so nothing is drawn; `onSlow()`: this computer can't.
+    Rejects where the browser has no WebGL 2. */
+export const createGround = async (canvas, { place = "mars", seed = 0, still = () => false, onPick, onPace, onSlow, fine = true } = {}) => {
+  const renderer = new WebGLRenderer({ canvas, antialias: true, powerPreference: "high-performance" }); renderer.toneMapping = CustomToneMapping; renderer.shadowMap.enabled = true; renderer.shadowMap.autoUpdate = false; renderer.shadowMap.type = PCFShadowMap; renderer.info.autoReset = false;
+  let gone = false; const breathe = () => new Promise((done) => setTimeout(done));
+  const net = await (async () => { const work = landNet(fine ? 512 : 320, seed); let last = performance.now(); for (;;) { const now = work.next(); if (now.done) return now.value; if (performance.now() - last > 14) { await breathe(); last = performance.now(); } } })();
+  const spots = treeSpots(net, seed), soil = soilOf(place), scene = new Scene(), camera = new PerspectiveCamera(24, 1, 1, 160), sun = new DirectionalLight(0xffffff, Math.PI), dome = new HemisphereLight(0xffffff, 0xffffff, Math.PI), fill = new AmbientLight(0xffffff, Math.PI);
+  const toSun = new Vector3(Math.cos((143 * Math.PI) / 180) * Math.cos((37 * Math.PI) / 180), Math.sin((37 * Math.PI) / 180), Math.sin((143 * Math.PI) / 180) * Math.cos((37 * Math.PI) / 180));
+  sun.position.copy(toSun).multiplyScalar(40); sun.castShadow = true; Object.assign(sun.shadow.camera, { left: -15, right: 15, top: 13, bottom: -13, near: 10, far: 70 }); sun.shadow.mapSize.set(fine ? 4096 : 2048, fine ? 4096 : 2048); sun.shadow.bias = -0.0006; sun.shadow.normalBias = 0.018; sun.shadow.intensity = 0.94;
+  scene.add(sun, sun.target, dome, fill);
+
+  // How high the ground is, as a picture for the sea to read its depth from.
+  const REACH = 26, WIDE = 384, deepness = new DataTexture(Uint16Array.from({ length: WIDE * WIDE }, (_, n) => DataUtils.toHalfFloat(heightOn(net, (((n % WIDE) + 0.5) / WIDE - 0.5) * 2 * REACH, ((Math.floor(n / WIDE) + 0.5) / WIDE - 0.5) * 2 * REACH))), WIDE, WIDE, RedFormat, HalfFloatType); deepness.magFilter = deepness.minFilter = LinearFilter; deepness.needsUpdate = true;
+  const u = {
+    haze: { value: new Color() }, thick: { value: new Vector2(0.3, 0) }, shift: { value: 0 }, grain: { value: noisePicture() }, time: { value: 0 }, overcast: { value: 0 }, sky: { value: new Color() }, sun: { value: new Color() }, toSun: { value: toSun },
+    sea: { value: -9 }, cold: { value: -40 }, wet: { value: 0 }, life: { value: 0 }, thin: { value: 0 }, ground: { value: deepness }, reach: { value: REACH },
+    ...Object.fromEntries(Object.entries(soil).filter(([, hex]) => typeof hex === "string").map(([key, hex]) => [key, { value: rgb(hex) }])), soil: { value: rgb(soil.sand) },
+  };
+
+  // --- The land
+  const side = net.many + 1, own = net.height.slice(), pos = new Float32Array(side * side * 3), hollow = new Float32Array(side * side), index = new Uint32Array(net.many * net.many * 6);
+  for (let j = 0, n = 0; j < side; j += 1) for (let i = 0; i < side; i += 1, n += 1) { pos[n * 3] = net.line[i]; pos[n * 3 + 1] = own[n]; pos[n * 3 + 2] = net.line[j]; }
+  for (let j = 0, n = 0; j < net.many; j += 1) for (let i = 0; i < net.many; i += 1) { const a = j * side + i, b = a + 1, c = a + side, d = c + 1; index[n++] = a; index[n++] = c; index[n++] = b; index[n++] = b; index[n++] = c; index[n++] = d; }
+  // Hollows get less of the sky: how far a point lies under the middle of those round it.
+  for (const r of [3, 8]) for (let j = 0; j < side; j += 1) for (let i = 0; i < side; i += 1) { const at = (a, b) => own[Math.min(side - 1, Math.max(0, j + b)) * side + Math.min(side - 1, Math.max(0, i + a))], low = (at(-r, 0) + at(r, 0) + at(0, -r) + at(0, r) + at(-r, -r) + at(r, r) + at(-r, r) + at(r, -r)) / 8 - own[j * side + i]; hollow[j * side + i] = Math.min(1, hollow[j * side + i] + Math.max(0, low) * (r === 3 ? 1.1 : 0.8)); }
+  await breathe();
+  const landShape = new BufferGeometry(); landShape.setAttribute("position", new BufferAttribute(pos, 3).setUsage(DynamicDrawUsage)); landShape.setAttribute("hollow", new BufferAttribute(hollow, 1)); landShape.setIndex(new BufferAttribute(index, 1)); landShape.computeVertexNormals();
+  const land = new Mesh(landShape, material(u, { key: "land", vertex: "attribute float hollow;varying float vHollow;", place: "vHollow=hollow;", head: SOIL, colour: LAND })); land.castShadow = land.receiveShadow = true; scene.add(land);
+  await breathe();
+
+  // --- The sea
+  const water = new Mesh(new PlaneGeometry(2 * EDGE, 2 * EDGE).rotateX(-Math.PI / 2), new ShaderMaterial({ uniforms: u, vertexShader: SEA_V, fragmentShader: SEA_F })); water.visible = false; scene.add(water);
+
+  // --- Trees: one crown drawn thousands of times
+  const TREES = 12000 + 61 * 46, woods = new InstancedMesh(crown(1), material(u, { key: "tree", vertexColors: true, colour: "diffuseColor.rgb*=.75+.5*texture2D(grain,vAt.xz*1.9).g;" }), TREES); woods.castShadow = woods.receiveShadow = true; woods.count = 0; woods.frustumCulled = false; woods.instanceColor = new InstancedBufferAttribute(new Float32Array(TREES * 3), 3); scene.add(woods);
+  // (In the order of their luck, so that a slower card draws fewer of them, evenly.)
+  spots.sort((a, b) => a.luck - b.luck);
+
+  // --- Stones lying about, until the grass is over most of them
+  const STONES = 1500, stones = new InstancedMesh(new IcosahedronGeometry(1, 0), material(u, { key: "stone", colour: "diffuseColor.rgb*=.7+.6*texture2D(grain,vAt.xz*1.3).g;" }), STONES); stones.material.color.copy(rgb(soil.cliff)).lerp(rgb(soil.dust), 0.45); stones.castShadow = stones.receiveShadow = true; stones.frustumCulled = false; scene.add(stones);
+  const rocks = Array.from({ length: STONES }, (_, n) => { const x = (hash(n, 1, 31) - 0.5) * 25, y = (hash(n, 2, 31) - 0.5) * 22, r = 0.022 + 0.085 * hash(n, 3, 31) ** 5; return { x, y, r, ground: heightOn(net, x, y), turn: hash(n, 4, 31) * 6.3, luck: hash(n, 5, 31), wide: 0.7 + 0.6 * hash(n, 6, 31) }; });
+
+  // --- The city
+  const city = new Group(), walls = material(u, { key: "walls", vertexColors: true, vertex: "attribute float lit;varying float vLit;", place: "vLit=lit;", head: "varying float vLit;", colour: `diffuseColor.rgb*=.86+.28*texture2D(grain,vAt.xz*.9).g;${WALLS}`, side: DoubleSide }), built = new Map(); scene.add(city);
+  walls.shadowSide = DoubleSide;
+  const glass = new InstancedMesh(new SphereGeometry(1, 36, 12, 0, Math.PI * 2, 0, Math.PI / 2), new ShaderMaterial({ uniforms: u, vertexShader: DOME_V, fragmentShader: DOME_F, transparent: true, depthWrite: false, side: DoubleSide }), PLOTS_MOST); glass.count = 0; glass.frustumCulled = false; glass.renderOrder = 3; scene.add(glass);
+  const gold = (power, extra = {}) => new ShaderMaterial({ uniforms: { paint: { value: rgb("#ffd98a") }, power: { value: power } }, vertexShader: SEA_V, fragmentShader: RING_F, transparent: true, depthWrite: false, side: DoubleSide, ...extra });
+  const free = new Group(), edge = hexLine(0.97, 0.925), line = gold(0.5, { depthTest: false }), chosen = new Group(); chosen.add(new Mesh(hexFill(), gold(0.16, { depthTest: false })), new Mesh(hexLine(0.99, 0.92), gold(1, { depthTest: false })), new Mesh(plus(), gold(1, { depthTest: false }))); chosen.visible = false; chosen.traverse((one) => { one.renderOrder = 5; }); scene.add(free, chosen);
+  const spotOf = (at) => { const mid = middleOf(at, SIZE); return { x: mid.x + MIDDLE.x, z: mid.y + MIDDLE.y }; };
+
+  let shown = { plots: [], bars: BARE, free: [], pick: -1, towers: false }, bars = { ...BARE }, stepNow = fine ? 3 : 1, W = 0, H = 0, changed = true, raf = 0, last = 0, spent = [], frames = 0, second = 0, moving = null, rising = [], calls = { tris: 0, draws: 0 };
+  const matrix = new Matrix4(), turn = new Quaternion(), where = new Vector3(), big = new Vector3(), UP = new Vector3(0, 1, 0), leafy = new Color(), LEAF = [rgb("#3d6330"), rgb("#5c7f3c"), rgb("#2b4f30")];
+
+  const plant = () => {
+    const sea = seaOf(bars), most = STEPS[stepNow].trees, taken = new Set(shown.plots.map((one) => one.at)); let n = 0;
+    const put = (x, y, z, r, high, kind, mixed) => { matrix.compose(where.set(x, y, z), turn.setFromAxisAngle(UP, mixed * 6.3), big.set(r, high, r)); woods.setMatrixAt(n, matrix); if (kind > 0.35) leafy.copy(LEAF[0]).lerp(LEAF[1], mixed); else leafy.copy(LEAF[2]); woods.setColorAt(n, leafy); n += 1; };
+    if (bars.life > 0.02) for (const spot of spots) { if (n >= most) break; const grown = treeNow(spot, bars.life, sea); if (!grown || taken.has(plotNear(spot.x - MIDDLE.x, spot.y - MIDDLE.y, SIZE))) continue; const r = spot.r * grown, high = r * (0.72 + 0.6 * spot.tall); put(spot.x, spot.ground + high * 0.7, spot.y, r, high, spot.kind, spot.tall); }
+    for (const one of shown.plots) if (one.what === "park" && built.get(one.at)?.up) { const mid = spotOf(one.at); for (const [x, z, r] of parkTrees(one.at)) put(mid.x + x * SIZE, PAD + r * SIZE * 0.8, mid.z + z * SIZE, r * SIZE, r * SIZE * 1.1, hash(one.at, Math.round(x * 90), 4), hash(one.at, Math.round(z * 90), 5)); }
+    woods.count = n; woods.instanceMatrix.needsUpdate = true; woods.instanceColor.needsUpdate = true;
+  };
+  const strew = () => { const sea = seaOf(bars), taken = new Set(shown.plots.map((one) => one.at)); let n = 0; for (const one of rocks) { if (one.ground < sea - 0.05 || one.luck < bars.life * 0.7 || taken.has(plotNear(one.x - MIDDLE.x, one.y - MIDDLE.y, SIZE))) continue; matrix.compose(where.set(one.x, one.ground + one.r * 0.15, one.y), turn.setFromAxisAngle(UP, one.turn), big.set(one.r * one.wide, one.r * 0.75, one.r)); stones.setMatrixAt(n, matrix); n += 1; } stones.count = n; stones.instanceMatrix.needsUpdate = true; };
+  const glaze = () => {
+    const left = domeOf(bars); let n = 0; if (left > 0.01) for (const one of shown.plots) { const it = built.get(one.at); if (!DOMED.includes(one.what) || !it) continue; const mid = spotOf(one.at), k = left * it.size; if (k < 0.02) continue; matrix.compose(where.set(mid.x, PAD - 0.01, mid.z), turn.identity(), big.set(SIZE * 0.8, SIZE * 0.66 * k, SIZE * 0.8)); glass.setMatrixAt(n, matrix); n += 1; }
+    glass.count = n; glass.instanceMatrix.needsUpdate = true;
+  };
+  // The land makes way under a pit and under a pool.
+  const dig = () => {
+    const open = new Set(shown.plots.filter((one) => DUG.includes(one.what)).map((one) => one.at)); let any = false;
+    for (let j = 0; j < side; j += 1) { const z = net.line[j]; if (Math.abs(z) > 7) continue; for (let i = 0; i < side; i += 1) { const x = net.line[i]; if (Math.abs(x) > 7) continue; const n = j * side + i, at = plotNear(x - MIDDLE.x, z - MIDDLE.y, SIZE); let to = own[n]; if (open.has(at)) { const mid = spotOf(at); if (Math.hypot(x - mid.x, z - mid.z) < SIZE * 0.8) to = -0.5; } if (pos[n * 3 + 1] !== to) { pos[n * 3 + 1] = to; any = true; } } }
+    if (any) landShape.attributes.position.needsUpdate = true;
+  };
+  const wantsTall = (at) => Boolean(shown.towers) && cellOf(at).ring <= (shown.plots.length > 40 ? 2 : 1);
+  const build = (fresh) => {
+    const want = new Map(shown.plots.filter((one) => cellOf(one.at)).map((one) => [one.at, one])), tall = Math.round(tallOf(bars) * 20) / 20;
+    for (const [at, it] of built) { const one = want.get(at), key = one && `${one.what}:${one.what === "homes" ? `${tall}:${wantsTall(at)}` : ""}`; if (key === it.key) { want.delete(at); continue; } it.mesh.geometry.dispose(); city.remove(it.mesh); built.delete(at); if (one) one.known = it.what === one.what; }
+    for (const [at, one] of want) {
+      const mesh = new Mesh(districtGeometry(one.what, at, { tall, towers: wantsTall(at) }), walls), mid = spotOf(at); mesh.position.set(mid.x, PAD, mid.z); mesh.castShadow = mesh.receiveShadow = true; city.add(mesh);
+      const it = { mesh, what: one.what, key: `${one.what}:${one.what === "homes" ? `${tall}:${wantsTall(at)}` : ""}`, size: 1, up: true }; built.set(at, it); if (!fresh && !one.known && !still()) { it.size = 0.02; mesh.scale.y = 0.02; rising.push(it); } delete one.known;
+    }
+  };
+  const mark = () => {
+    for (const one of [...free.children]) free.remove(one); const taken = new Set(shown.plots.map((one) => one.at)), high = (x, z) => Math.max(PAD, seaOf(bars) + 0.02, heightOn(net, x, z) + 0.03);
+    for (const at of shown.free || []) { if (taken.has(at) || !cellOf(at) || at === shown.pick) continue; const m = new Mesh(edge, line), mid = spotOf(at); m.position.set(mid.x, high(mid.x, mid.z), mid.z); m.renderOrder = 4; free.add(m); }
+    const at = shown.pick; chosen.visible = Boolean(cellOf(at)); if (chosen.visible) { const mid = spotOf(at), on = taken.has(at); chosen.position.set(mid.x, high(mid.x, mid.z) + 0.01, mid.z); chosen.children[2].visible = chosen.children[0].visible = !on; }
+  };
+  const paint = () => {
+    const airy = step(0.12, 0.62, bars.air); u.sky.value.setRGB(mix(0.78, 0.34, airy), mix(0.47, 0.56, airy), mix(0.28, 1, airy)); if (soil.airless) u.sky.value.lerp(new Color(0.5, 0.52, 0.56), 1 - airy);
+    u.haze.value.setRGB(mix(0.56, 0.44, airy), mix(0.31, 0.62, airy), mix(0.18, 0.86, airy)); if (soil.airless) u.haze.value.lerp(new Color(0.012, 0.014, 0.018), 1 - airy); u.sun.value.setRGB(mix(1.45, 1.75, airy), mix(1.12, 1.56, airy), mix(0.86, 1.26, airy)); if (soil.airless) u.sun.value.lerp(new Color(1.7, 1.66, 1.58), 1 - airy);
+    u.thick.value.x = mix(0.3, 0.42, bars.air); u.sea.value = seaOf(bars); u.cold.value = coldOf(bars); u.wet.value = bars.water; u.life.value = bars.life; u.thin.value = bars.air; u.overcast.value = step(0.25, 0.7, bars.air) * step(0.1, 0.5, bars.water);
+    sun.color.copy(u.sun.value); dome.color.copy(u.sky.value).multiplyScalar(0.34); dome.groundColor.copy(u.sky.value).multiplyScalar(0.034); fill.color.setRGB(0.06, 0.045, 0.035); scene.background = u.haze.value; water.visible = u.sea.value > -4; water.position.y = u.sea.value;
+  };
+  const draw = (fresh = false) => { paint(); build(fresh); dig(); plant(); strew(); glaze(); mark(); renderer.shadowMap.needsUpdate = true; changed = true; };
+
+  // --- Looking round
+  const view = { ...LOOK, x: 0.25, z: -0.42 }, aim = { ...view };
+  const eye = () => {
+    const yaw = (view.yaw * Math.PI) / 180, tilt = (view.tilt * Math.PI) / 180; camera.position.set(view.x - Math.sin(yaw) * Math.cos(tilt) * view.far, 0.1 + Math.sin(tilt) * view.far, view.z + Math.cos(yaw) * Math.cos(tilt) * view.far); const floor = heightOn(net, camera.position.x, camera.position.z) + 0.8; if (camera.position.y < floor) camera.position.y = floor; camera.lookAt(view.x, 0.1, view.z); u.shift.value = view.far - LOOK.far;
+    // (The picture is as wide as the plan's however broad the window: only a tall one shows more above and below.)
+    const wide = 2 * Math.atan(1 / 2.72); camera.aspect = W / Math.max(1, H); camera.fov = (2 * Math.atan(Math.max(Math.tan(wide / 2) / camera.aspect, 0.2)) * 180) / Math.PI; camera.near = Math.max(0.3, view.far * 0.08); camera.updateProjectionMatrix(); camera.updateMatrixWorld();
+  };
+  const within = () => { aim.tilt = Math.min(82, Math.max(16, aim.tilt)); aim.far = Math.min(FAR, Math.max(NEAR, aim.far)); const off = Math.hypot(aim.x, aim.z); if (off > 6) { aim.x *= 6 / off; aim.z *= 6 / off; } changed = true; };
+  const look = (to = {}) => { Object.assign(aim, to); within(); if (still()) Object.assign(view, aim); };
+  const ray = new Raycaster(), point = new Vector2();
+  const plotUnder = (event) => { const box = canvas.getBoundingClientRect(); point.set(((event.clientX - box.left) / box.width) * 2 - 1, 1 - ((event.clientY - box.top) / box.height) * 2); ray.setFromCamera(point, camera); const d = ray.ray.direction, o = ray.ray.origin; if (d.y > -0.01) return -1; const t = (PAD - o.y) / d.y; return plotNear(o.x + d.x * t - MIDDLE.x, o.z + d.z * t - MIDDLE.y, SIZE); };
+  const down = (event) => { canvas.setPointerCapture?.(event.pointerId); moving = { x: event.clientX, y: event.clientY, far: 0, slide: event.button === 2 || event.button === 1 || event.shiftKey }; };
+  const move = (event) => {
+    if (!moving) { const at = plotUnder(event); canvas.style.cursor = at >= 0 && (built.has(at) || (shown.free || []).includes(at)) ? "pointer" : "grab"; return; }
+    const dx = event.clientX - moving.x, dy = event.clientY - moving.y; moving.x = event.clientX; moving.y = event.clientY; moving.far += Math.abs(dx) + Math.abs(dy); if (moving.far < 5) return; canvas.style.cursor = "grabbing";
+    if (moving.slide) { const k = (aim.far * 0.73) / Math.max(1, W), yaw = (aim.yaw * Math.PI) / 180, a = -dx * k, b = (-dy * k) / Math.sin((aim.tilt * Math.PI) / 180); aim.x += a * Math.cos(yaw) - b * Math.sin(yaw); aim.z += a * Math.sin(yaw) + b * Math.cos(yaw); } else { aim.yaw -= dx * 0.22; aim.tilt += dy * 0.16; }
+    within(); Object.assign(view, aim);
+  };
+  const lift = (event) => { const was = moving; moving = null; if (was && was.far < 5 && !was.slide) { const at = plotUnder(event); if (at >= 0 && (built.has(at) || (shown.free || []).includes(at))) onPick?.(at); } };
+  const drop = () => { moving = null; }, wheel = (event) => { event.preventDefault(); look({ far: aim.far * Math.exp(Math.sign(event.deltaY) * Math.min(0.25, Math.abs(event.deltaY) * 0.0016)) }); }, menu = (event) => event.preventDefault();
+  const KEYS = { ArrowLeft: { yaw: -8 }, ArrowRight: { yaw: 8 }, ArrowUp: { tilt: 5 }, ArrowDown: { tilt: -5 }, "+": { far: -2 }, "=": { far: -2 }, "-": { far: 2 } };
+  const press = (event) => { const by = KEYS[event.key]; if (!by) return; event.preventDefault(); look(Object.fromEntries(Object.entries(by).map(([key, v]) => [key, aim[key] + v]))); };
+  const lost = (event) => { event.preventDefault(); cancelAnimationFrame(raf); };
+  canvas.tabIndex = 0; const heard = [["pointerdown", down], ["pointermove", move], ["pointerup", lift], ["pointercancel", drop], ["contextmenu", menu], ["keydown", press], ["webglcontextlost", lost]]; for (const [name, f] of heard) canvas.addEventListener(name, f); canvas.addEventListener("wheel", wheel, { passive: false });
+
+  // --- Drawing
+  const fit = () => { if (!W || !H) return; renderer.setPixelRatio(Math.min(STEPS[stepNow].dpr, globalThis.devicePixelRatio || 1)); renderer.setSize(W, H, false); changed = true; };
+  const render = () => { eye(); renderer.info.reset(); renderer.render(scene, camera); calls = { tris: renderer.info.render.triangles, draws: renderer.info.render.calls }; };
+  // Slower than it should be for a second or two: one step less. Quick for a good while: one more, once. Too slow with the least of everything (a
+  // computer with no graphics card to speak of): onSlow, and the page shows it from above.
+  let calm = 0, sum = 0;
+  const pace = (ms) => {
+    spent.push(ms); sum += ms; if (spent.length < 60 && (sum < 2500 || spent.length < 3)) return; spent.sort((a, b) => a - b); const mid = spent[spent.length >> 1]; spent = []; sum = 0; const was = stepNow;
+    if (mid > SLOW_MS) { if (stepNow > 0) { stepNow = Math.max(0, stepNow - (mid > 100 ? 4 : 1)); calm = -1e9; } else if (mid > HOPELESS_MS) onSlow?.(); } else if (mid < QUICK_MS && (calm += 1) > 4 && stepNow < STEPS.length - 1) { stepNow += 1; calm = 0; }
+    if (stepNow !== was) { fit(); plant(); renderer.shadowMap.needsUpdate = true; }
+  };
+  const told = () => ({ ...calls, trees: woods.count, dpr: renderer.getPixelRatio(), step: stepNow });
+  const lively = () => water.visible || u.overcast.value > 0;
+  const tick = (now) => {
+    if (gone) return; raf = requestAnimationFrame(tick); if (document.hidden || !W) { last = 0; return; } const ms = last ? now - last : 16; last = now;
+    let turned = false; for (const key of ["yaw", "tilt", "far", "x", "z"]) { const off = aim[key] - view[key]; if (Math.abs(off) > 1e-3) { view[key] += off * Math.min(1, ms * 0.012); turned = true; } else view[key] = aim[key]; }
+    if (rising.length) { for (const it of rising) { it.size = Math.min(1, it.size + ms / 700); it.mesh.scale.y = Math.max(0.02, step(0, 1, it.size)); } rising = rising.filter((it) => it.size < 1); glaze(); renderer.shadowMap.needsUpdate = true; changed = true; }
+    const go = lively() && !still(); if (go) u.time.value += Math.min(50, ms) / 1000; if (!(changed || turned || go)) { last = 0; if (second) { second = frames = 0; onPace?.({ ...told(), fps: 0 }); } return; } if (!second) second = now; changed = false; render(); if (ms < 4000) pace(ms);
+    frames += 1; if (now - second > 1000) { onPace?.({ ...told(), fps: Math.round((frames * 1000) / (now - second)) }); frames = 0; second = now; }
+  };
+  let first = true;
+  return {
+    /** `plots`: [{ at, what }], `bars`: { air, warmth, water, life }, `free`: plots he may build on, `pick`: the one he has pressed or -1, `towers`: a city. Anything left out stays as it is. */
+    show(next) { shown = { ...shown, ...next }; if (next.bars) bars = { ...BARE, ...next.bars }; draw(first); first = false; if (!raf) raf = requestAnimationFrame(tick); },
+    resize(w, h) { W = Math.round(w); H = Math.round(h); fit(); if (!first) render(); }, look, get view() { return { ...view }; }, home: () => look({ ...LOOK, x: 0.25, z: -0.42 }),
+    // For a test and for a picture: one frame, as it stands.
+    snap(at = 0) { u.time.value = at; Object.assign(view, aim); for (const it of rising) { it.size = 1; it.mesh.scale.y = 1; } rising = []; glaze(); renderer.shadowMap.needsUpdate = true; render(); return calls; },
+    step(n) { stepNow = Math.max(0, Math.min(STEPS.length - 1, n)); fit(); plant(); renderer.shadowMap.needsUpdate = true; },
+    destroy() { gone = true; cancelAnimationFrame(raf); for (const [name, f] of heard) canvas.removeEventListener(name, f); canvas.removeEventListener("wheel", wheel); scene.traverse((one) => { one.geometry?.dispose(); for (const m of [one.material].flat()) m?.dispose?.(); }); deepness.dispose(); u.grain.value.dispose(); sun.shadow.map?.dispose(); renderer.dispose(); renderer.forceContextLoss(); },
+  };
+};

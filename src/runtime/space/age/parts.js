@@ -1,0 +1,26 @@
+/*! Open Historia — the parts the space age is made of © 2026 Nicholas Krol, AGPL-3.0-or-later (see LICENSE). */
+import { fleetPart } from "./fleets.js";
+import { treePart } from "./tree.js";
+
+// Each part is an object its own file gives, and is put in this list, in the order they are worked out on a day. settle.js and money.js go
+// through it and know nothing of what is in them.
+//
+//   key
+//   begin(world, player, from)                       what it wants to know as it stood when the skip began (his pace): kept for all of the skip
+//   nextDay(age, from, kept)                         the next day after `from` on which something of it happens, or ""
+//   onDay(world, day, { from, player, kept })        { world, happened: [rows] }: all that is due by `day`. `from` is the last day worked out to
+//   month(world, date)                               [{ key, name, amount }], pounds a month, less than nothing for what it costs
+//   moved(was, now)                                  lines for the history of changes, from the two records (ageOf)
+//
+// All but `key` may be left out. Two rules keep a year in one skip and in 365 the same:
+//   1. onDay is called for every part on each day that any part has something, AND on a skip's last day, whatever that is. So a part that moves a
+//      little every day (a technology, a world turning green) adds what the days since `from` bring, in whole small steps (a millionth, say), never
+//      a share worked out afresh; and does nothing twice.
+//   2. What `month` reads changes only on a day `nextDay` gave (a birth on the first of the month, a ship on the day it comes).
+// (A function and not a list: the parts' files ask for one another, and must all have been read first. The tree
+// stands before the fleets: an engine it finds on a day is theirs that same day.)
+const PARTS_OF = () => [treePart, fleetPart];
+let stand = null;
+export const partsOf = () => stand || PARTS_OF();
+// For tests only: other parts in their place, until it is called again with nothing.
+export const standInParts = (parts = null) => { stand = parts; };
