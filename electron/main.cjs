@@ -23,7 +23,7 @@ const { TEST_APP_NAME } = require("./channel.cjs");
 const { borrowClientMap, followClientScenarios } = require("./clientLibrary.cjs");
 const { carryOverLibrary } = require("./carryOver.cjs");
 const { createLayeredUpdater } = require("./layeredUpdate.cjs");
-const { ZOOM_LEAST, ZOOM_MOST, attachZoomKeys, zoomSizeOf } = require("./zoomKeys.cjs");
+const { ZOOM_LEAST, ZOOM_MOST, attachZoomKeys, zoomPercent, zoomSizeOf } = require("./zoomKeys.cjs");
 const { installMicrophonePermission } = require("./microphone.cjs");
 const { createSystemSpeech } = require("./speechSystem.cjs");
 const { createPayloadUpdater } = require("./payloadUpdate.cjs");
@@ -622,7 +622,7 @@ const INTERFACE_SIZE_FILE = path.join(USER_ROOT, "interface-size.json");
 const readInterfaceSize = () => {
   try {
     const size = Number(JSON.parse(fs.readFileSync(INTERFACE_SIZE_FILE, "utf8"))?.size);
-    return size >= ZOOM_LEAST && size <= ZOOM_MOST ? size : null;
+    return size >= zoomPercent(ZOOM_LEAST) && size <= zoomPercent(ZOOM_MOST) ? size : null;
   } catch {
     return null;
   }
@@ -635,12 +635,12 @@ const saveInterfaceSize = (size) => {
   }
 };
 const applyInterfaceSize = (win, size = readInterfaceSize()) => {
-  if (!size || !win || win.isDestroyed() || zoomSizeOf(win.webContents) === size) return;
+  if (!size || !win || win.isDestroyed() || Math.abs(zoomSizeOf(win.webContents) - size) < 0.01) return;
   win.webContents.setZoomFactor(size / 100);
 };
 const installInterfaceSize = () => {
   globalThis.__ohInterfaceSize = {
-    get: () => ({ supported: true, size: mainWindow && !mainWindow.isDestroyed() ? zoomSizeOf(mainWindow.webContents) : readInterfaceSize() ?? 100 }),
+    get: () => ({ supported: true, size: mainWindow && !mainWindow.isDestroyed() ? Math.round(zoomSizeOf(mainWindow.webContents)) : Math.round(readInterfaceSize() ?? 100) }),
     set: (size) => {
       saveInterfaceSize(size);
       applyInterfaceSize(mainWindow, size);

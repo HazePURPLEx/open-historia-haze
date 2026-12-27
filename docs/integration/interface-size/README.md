@@ -14,7 +14,7 @@ Settings > General > Display has a new line, Interface size: 80%, 90%, 100% or 1
 
 About half of the screens are written in `px`, which ignores the root font. A small build step (`scripts/interface-size.mjs`, a Vite plugin) rewrites `px` in styles to the same length in `rem` while the game is built, and in `npm run dev`. The source files are not changed, and nobody has to write differently from now on. It leaves alone: lines under 3px, media queries, letters drawn on a canvas, map styles, the names on the space map, and measured positions such as `${x}px`.
 
-**In the desktop app** the size is the window's own zoom, the one Ctrl with + and - already changed. So there is one size there: the setting shows what the keys did, the keys go on from what the setting is, and the two can't add up. The app keeps it in `interface-size.json` beside its other settings and has it again after a restart. The page asks for it at `/api/desktop/interface-size` (this machine only, and only the four sizes). The keys have more steps, 60% to 200%; the setting then says, for example, "It's 125% now."
+**In the desktop app** the size is the window's own zoom, the one Ctrl with + and - already changed. So there is one size there: the setting shows what the keys did, the keys go on from what the setting is, and the two can't add up. The app keeps it in `interface-size.json` beside its other settings and has it again after a restart. The page asks for it at `/api/desktop/interface-size` (this machine only, and only the four sizes). The keys keep the steps they always had, about 10% up or down from whatever the size is, 58% to 207%; the setting then says, for example, "It's 91% now."
 
 **Letters at 80% stay readable.** Letters of 10.5px or less at 100% keep their size, and larger ones never go below 10.5px. This does nothing at 100% and over.
 
@@ -37,7 +37,8 @@ About half of the screens are written in `px`, which ignores the root font. A sm
 - 80% and 110% looked at in Chromium: the Advisor, the map, the You and Power pages, Space and the scene editor, at 1280×720 and 2560×1440 (You and Power on the small one only). The Phone, People, Business, Science and Actions at 80%, 1366×768. No letters under 9.6px were found on the screens looked at.
 - Presses at 100%, 80% and 110% hit the same thing at the same place: the flat map, the Atlas, and a fleet in Space. Every map and scene kept its full number of pixels.
 - Firefox 162 (Linux): all three sizes draw correctly, and presses on the flat map land right.
-- The desktop app (Electron 44, Linux): the setting, Ctrl +, Ctrl - and Ctrl 0 agree, and 110% was still there after a restart.
+- The desktop app (Electron 44, Linux), with the keys' old steps: Ctrl - from 100% gives 91% and 83%, Ctrl + gives 110% and 120%, Ctrl 0 gives 100%, and from 80% in the setting Ctrl + gives 88%. The setting shows the same size each time, and 83% was still there after a restart.
+- After the keys got their old steps back (they had been round ones for a while, which nobody had asked for): `server/zoomKeys.test.js` and `src/runtime/interfaceSize.test.js`, 12 pass. The full suite was not run again for it.
 - AI requests: unchanged. Nothing here goes near them; no requests were captured.
 
 ## Players see
@@ -53,8 +54,7 @@ Strings for `public/lang/catalog-en.json`, not added either. Until they are, `sr
 - `It's {{size}}% now.`
 
 ## Beyond what was asked
-The owner asked for smaller or larger panels and said yes to four sizes in Settings. These came with it, for a yes or no:
-- **Ctrl with + and - in the desktop app** now moves in round steps (60, 70, 80, 90, 100, 110, 125, 150, 175, 200%). Before, each press was about 10% and gave uneven sizes. The two had to share a size so as not to add up.
+The owner asked for smaller or larger panels and said yes to four sizes in Settings. These came with it:
 - **The desktop app remembers a size chosen with the keys too**, also after a restart, as it is the same size as the setting's.
 - **Small letters stop shrinking** at 80% and 90%, so they stay readable.
 - **Two lines of help under the setting**: what it does, and how it goes with Ctrl + and -. A third line shows when the keys led to a size that is none of the four.
