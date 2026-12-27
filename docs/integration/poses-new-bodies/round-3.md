@@ -36,7 +36,7 @@ Lines for the notice (not in `notes.js`):
 No new strings.
 
 ## Open
-- **Going into the hug** the arms still cross for a tenth of a second (12 to 19 mm between the middles), and **letting go** of it for the tall man.
+- **Going into the hug** the arms still cross for a tenth of a second (12 to 19 mm between the middles). **Letting go at the end of the kiss** a tall man's and a small woman's arms still go through each other, for about half a second.
 - **Arms round each other while they sit on the sofa** (Arms round, Round the waist, Round the neck): one shin still goes 7 to 31 cm into the seat, in every couple. The pull towards each other does that, not the sitting pose.
 - **Him on her lap:** his back hides her from the front. From the side they look at each other.
 - **For the clothes side:** the man's shorts are open underneath when he sits, and a white square stands up at the tongue of his trainers. Both are in the picture, third from the left.
