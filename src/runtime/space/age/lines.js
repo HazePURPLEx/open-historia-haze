@@ -5,6 +5,7 @@
 import { pathOf } from "../orbits.js";
 import { PLACE_KEYS, placeAt } from "../places.js";
 import { LINE_DIALS } from "./dials.js";
+import { flowsAt } from "./economy.js";
 import { starNamed, worldsRound } from "./stars.js";
 
 // How far out he has come, one for each step of the zoom.
@@ -20,13 +21,14 @@ const { rich: RICH, fair: FAIR, poor: POOR } = LINE_DIALS;
 const lightAt = (one) => { const warm = one.warm || 278 / Math.sqrt(pathOf(one.key)?.a || 1); return Math.round(Math.min(LINE_DIALS.brightest, (warm / 278) ** LINE_DIALS.fades) * 100) / 100; };
 
 // `goods`: what it is at each stage. `opens`: the find (techs.js) that opens the stage. `rich`: how good each sort of ground is for it, fair where it isn't
-// said; or a sum of its own, `(place) => number`. `sum(world, key, date)`: { made, need } at any place, star or region, once the economy is in; till then
-// there is none, and nothing is shown.
+// said; or a sum of its own, `(place) => number`. `from`: the districts that make it, and how much of one each counts for, the main one first (economy.js).
+// `where`: how far he must have come for a stage besides ("stars", "galaxy"). `stays`: it is used where it is made. `sum(world, key, date)`, in place of
+// `from`: { made, need } by a sum of its own.
 export const LINES = Object.freeze([
-  { key: "people", name: "People", goods: ["Crops", "Hydroponics", "Cultured food", "Replicated food"], opens: ["", "Living off the Land", "City Gardens", "World Factories"], rich: { soil: RICH, cloud: RICH, gas: FAIR, rock: POOR, ice: POOR } },
-  { key: "building", name: "Building", goods: ["Steel", "Titanium", "Starsteel", "Neutronium"], opens: ["", "Orbital Works", "Star Metal", "Star Harvest"], rich: { rock: RICH, soil: FAIR, ice: FAIR, cloud: POOR, gas: POOR } },
-  { key: "ships", name: "Ships", goods: ["Rocket fuel", "Fusion fuel", "Antimatter", "Exotic matter"], opens: ["", "Fusion Engine", "Antimatter Engine", "Warp Two"], rich: { gas: RICH, ice: RICH, rock: FAIR, cloud: FAIR, soil: POOR } },
-  { key: "energy", name: "Energy", goods: ["Solar power", "Fusion power", "Star power", "Black hole power"], opens: ["", "Fusion Engine", "Sun Swarm", "Star Harvest"], rich: lightAt },
+  { key: "people", name: "People", goods: ["Crops", "Hydroponics", "Cultured food", "Replicated food"], opens: ["", "Living off the Land", "City Gardens", "World Factories"], rich: { soil: RICH, cloud: RICH, gas: FAIR, rock: POOR, ice: POOR }, from: { farm: 1 }, where: ["", "", "", "galaxy"] },
+  { key: "building", name: "Building", goods: ["Steel", "Titanium", "Starsteel", "Neutronium"], opens: ["", "Orbital Works", "Star Metal", "Star Harvest"], rich: { rock: RICH, soil: FAIR, ice: FAIR, cloud: POOR, gas: POOR }, from: { mine: 1, works: 0.5 }, where: ["", "", "stars", "galaxy"] },
+  { key: "ships", name: "Ships", goods: ["Rocket fuel", "Fusion fuel", "Antimatter", "Exotic matter"], opens: ["", "Fusion Engine", "Antimatter Engine", "Warp Two"], rich: { gas: RICH, ice: RICH, rock: FAIR, cloud: FAIR, soil: POOR }, from: { water: 1, port: 0.5, shipyard: 0.5 }, where: ["", "", "", "galaxy"] },
+  { key: "energy", name: "Energy", goods: ["Solar power", "Fusion power", "Star power", "Black hole power"], opens: ["", "Fusion Engine", "Sun Swarm", "Star Harvest"], rich: lightAt, from: { power: 1 }, where: ["", "", "", "galaxy"], stays: true },
 ].map((one) => Object.freeze({ ...one, goods: Object.freeze(one.goods), opens: Object.freeze(one.opens) })));
 
 // What it is at a stage (0 is the first): of a line with none named for it, the last it has.
@@ -48,9 +50,10 @@ export const richOf = (key, lines = LINES) => {
 // In a word.
 export const richSaid = (rich) => (rich >= (RICH + FAIR) / 2 ? "Rich" : rich >= (FAIR + POOR) / 2 ? "Fair" : "Poor");
 
-// The bars of a place, a star or a region: [{ key, name, made, need, has }], `has` from -1 (it has none of what it needs) by 0 (just enough) to 1 (far more
-// than it needs). A line with no sum to it has no bar, and where none has one it is null: nothing is ever shown that isn't counted.
+// The bars of a colony, a place, a star or a region: [{ key, name, made, need, has }], `has` from -1 (it has none of what it needs) by 0 (just enough) to 1
+// (far more than it needs). Null where nothing of his is: nothing is ever shown that isn't counted.
 export const barsAt = (world, key, date, lines = LINES) => {
-  const all = lines.flatMap((line) => { const sum = line.sum?.(world, key, date); return sum ? [{ key: line.key, name: line.name, made: sum.made, need: sum.need, has: sum.made === sum.need ? 0 : (sum.made - sum.need) / Math.max(sum.made, sum.need) }] : []; });
+  const flows = world && key ? flowsAt(world, String(key), date, lines) : null;
+  const all = lines.flatMap((line) => { const sum = line.sum ? line.sum(world, key, date) : flows?.[line.key]; return sum ? [{ key: line.key, name: line.name, made: sum.made, need: sum.need, has: sum.made === sum.need ? 0 : (sum.made - sum.need) / Math.max(sum.made, sum.need) }] : []; });
   return all.length ? all : null;
 };

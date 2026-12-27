@@ -146,7 +146,7 @@ const NEW_UPDATES = [
         sections: [
           { heading: "Four things to bring", icon: "gear", items: ["Air, warmth, water and life. Build Air works on the ground, and send Builders with the order to make it green.", "Each says what moves it, or what to find first, and how much it gains in a year."] },
           { heading: "See it change", icon: "map", items: ["Press a world, then See it from space. After a skip it goes by itself from how you last saw it to how it is now.", "Your colony's ground changes with it: frost, a shore, grass, then forest. When people can breathe, the domes come down."] },
-          { heading: "Worth it at every step", icon: "star", items: ["Building costs less, then there is twice the room, then ten times the room and nothing to pay to keep it.", "Mars first. Find more and you can do it to Venus, the Moon and any world at all."] },
+          { heading: "Worth it at every step", icon: "star", items: ["Building costs less, then there is twice the room and twice the food, then ten times the room. A green world gives less metal.", "Mars first. Find more and you can do it to Venus, the Moon and any world at all."] },
         ],
         button: "Bring the rain",
       },

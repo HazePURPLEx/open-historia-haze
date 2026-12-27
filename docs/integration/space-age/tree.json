@@ -307,7 +307,7 @@
   "needs": [
    "Turning Cities"
   ],
-  "gives": "Every colony feeds itself: nothing to pay to keep one.",
+  "gives": "Food grown in vats: every farm makes half as much again, and a colony can grow into a world of ten million.",
   "moves": "keep"
  },
  {
