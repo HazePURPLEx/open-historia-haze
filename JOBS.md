@@ -164,7 +164,7 @@ Branch `check/lust` `f25a64e50` (built by the thread "Rework the Lust stats", de
 **What passes between 131 and 132:** `netView(world, date)` in `src/runtime/net/view.js`, written by 131: `{ servers: [{ id, at, town, country, holds }], home, countries: Map(name now → { held: { system: use }, coming: [{ system, from, done, share }], notice, caught }) }`. 132 draws from that alone.
 
 ### 140 to 156. The space age · BEING BUILT since 27 Dec 03:31 (his yes that night, and his first priority). Led by Claude G. **Read [what is settled](https://github.com/HazePURPLEx/open-historia-haze/blob/space/age/docs/integration/space-age/build.md) first: branch from `space/age`, not from `try/editor`.** The design is finished and he is happy with it, 26 Dec 20:15
-**Where it stands, 27 Dec 05:00.** Everything is joined on `space/age`; Alpha takes it a stage at a time. In the test version since 05:55: 140 to 149, 154, 156 and both trials, each with the full suite clean and played. Joined and under test: 145, 146, 147, 149, 154. Being built: 148 (Helper One), 155 (Two), 156 (Three), 150 (Four). To come: 151, 152, 153. A report for each is in `docs/integration/space-age/` there. Nobody else needs to touch `src/runtime/space/` or `src/Game/Space/` meanwhile.
+**Where it stands, 27 Dec 05:00.** Everything is joined on `space/age`; Alpha takes it a stage at a time. In the test version since 06:36: 140 to 149, 152, 154 to 156 and both trials, each with the full suite clean and played. Joined and under test: 145, 146, 147, 149, 154. Being built: 148 (Helper One), 155 (Two), 156 (Three), 150 (Four). To come: 151, 152, 153. A report for each is in `docs/integration/space-age/` there. Nobody else needs to touch `src/runtime/space/` or `src/Game/Space/` meanwhile.
 
 [The plan](https://github.com/HazePURPLEx/open-historia-haze/blob/plan/space/docs/integration/space-age/plan.md) and [its seventeen jobs](https://github.com/HazePURPLEx/open-historia-haze/blob/plan/space/docs/integration/space-age/jobs.md), by Claude C: 140 is job 1, 156 is job 17. What each has to do, and when it is done, stands there. **The two trials may come first (144 and 150).**
 
@@ -182,10 +182,10 @@ Branch `check/lust` `f25a64e50` (built by the thread "Rework the Lust stats", de
 | **149** | 10, The near stars | 142, 144, 145 | IN THE TEST VERSION, `a6d49651d` |
 | **150** | 11, Galaxy mode, a map mode (first a trial: the empty galaxy) | 149 | JOINED on `space/age`, stage six, under test |
 | **151** | 12, The galaxy Advisor, its own tab and chat | 149 | BEING BUILT |
-| **152** | 13, What happens up there, and the story | 144, 145, 147 | WITH ALPHA, `space/stage-5` |
-| **153** | 14, Playing it, after every stage | each stage | HALF DONE: the money is right (`space/stage-5`); the play to the last technology goes on |
+| **152** | 13, What happens up there, and the story | 144, 145, 147 | IN THE TEST VERSION, `51ec0bc5c` |
+| **153** | 14, Playing it, after every stage | each stage | HALF DONE: the money is right (in the test version, `51ec0bc5c`); the play to the last technology goes on |
 | **154** | 15, After 2025 the Earth carries on | before 150 | IN THE TEST VERSION, `17c6b1b7c` |
-| **155** | 16, The Vault on the Moon, opened by the Vault Ring | 141, 148 | WITH ALPHA, `space/stage-5` |
+| **155** | 16, The Vault on the Moon, opened by the Vault Ring | 141, 148 | IN THE TEST VERSION, `51ec0bc5c` |
 | **156** | 17, Nova Prime, a lush paradise and empty | 149, 155 | IN THE TEST VERSION, `a6d49651d` |
 
 ### 18. The next step of the criminal path: suppliers · JOINED, all three parts, 26 Dec 22:13, `427e0ae7d`

@@ -1148,7 +1148,7 @@ Most serious first. **P0** loses or corrupts a save. **P1** a player will hit it
 - **Where:** `src/runtime/circle.js`, `if (born) next.born = born`: a later `[CIRCLE]` line with `born` or `age` takes the place of the one there, even from under 18 to over. `sceneGate` reads that field.
 - **Right would be:** the Advisor fills in an age only where there is none; an age that is there changes by the player's own hand alone.
 - **State:** mended in `try/editor` `3b96c3715` (the scenes thread, checked by Claude E and Claude G), 27 Dec. Read in the code of `try/editor` `8cf2f5f8d`, not played. Found by the scenes thread, 27 Dec.
-- **Not whole yet (27 Dec, Alpha, tried by hand):** a card's own age holds, but on profile, girlfriend and bride records it could still be raised, or the person taken off and put on again older. **Mended** in `try/editor` `bc5da1e2a`, 27 Dec, and tried in the built game. The client (`release`) has the fault in full; the same mend for it waits on `fix/age-kept-client` for the owner's yes.
+- **Not whole yet (27 Dec, Alpha, tried by hand):** a card's own age holds, but on profile, girlfriend and bride records it could still be raised, or the person taken off and put on again older. **Mended** in `try/editor` `bc5da1e2a`, 27 Dec, and tried in the built game. The client (`release`) has the fault in full; the same mend for it waits on `fix/age-kept-client`, tested in full, for the owner's yes.
 
 ### B-519 · P3 · The way a scene was to begin is lost when an age is asked
 - **Where:** `startScene` in `src/Game/GameUI/advisor.jsx`: refused by the gate, it opens the form again with the names, the place and the plan, without `opener`.
