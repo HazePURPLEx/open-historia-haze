@@ -101,7 +101,7 @@ const NEW_UPDATES = [
         lead: "Zoom from the ground of Mars to the whole galaxy, and stop anywhere on the way. It takes the place of the old Space screen and of the flat maps of the Moon and Mars.",
         sections: [
           { heading: "Get about", icon: "map", items: ["Press Space, or keep scrolling out from Political, and you rise off the Earth. Scroll back in to come home.", "Scroll in on a planet, a star or a region to go there, or press a level on the left."] },
-          { heading: "Look anywhere, today", icon: "eye", items: ["All of it is open from the first day, down to the ground of other worlds. Getting there is up to you.", "This update needs a new game."] },
+          { heading: "Look anywhere, today", icon: "eye", items: ["All of it is open from the first day, down to the ground of other worlds. Getting there is up to you.", "Running a country? You see the same map, with every country's bases on it.", "This update needs a new game."] },
           { heading: "One card beside it", icon: "book", items: ["The card on the right is about where you are: what you can do there, and the food, metal, fuel and power it makes and needs.", "What you need next tells you what is about to run out, or the next step.", "If the map runs slowly it draws a lighter picture by itself. You can choose that in the settings too, under Reduce motion."] },
         ],
         button: "Lift off",
@@ -173,7 +173,7 @@ const NEW_UPDATES = [
         sections: [
           { heading: "Go yourself", icon: "map", items: ["Its place is marked on your Moon. A probe or a crew finds nothing there: only you do.", "You need a ship of your own that reaches the Moon."] },
           { heading: "Bring its ring", icon: "eye", items: ["The Vault Ring opens it, and Valeria's trail leads to that. Without it the door stays shut, and waits for you.", "The day you stand there with the ring, it opens by itself."] },
-          { heading: "In a new game", icon: "star", items: ["Import Rise to Power 1.2 and start a new game to have it.", "Everywhere else, you work out faster than light in space research."] },
+          { heading: "In a new game", icon: "star", items: ["Start a new game of Rise to Power, under Scenarios, to have it.", "Everywhere else, you work out faster than light in space research."] },
         ],
         button: "To the Moon",
       },

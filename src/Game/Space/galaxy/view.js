@@ -7,7 +7,7 @@
 import * as THREE from "three";
 import { ARMS, EDGE, KPC, REGION_COUNT, REGION_CORNERS, REGIONS, starsOf } from "../../../runtime/space/age/galaxyShape.js";
 
-const HALF = 17 * KPC, SLANT = 44 * Math.PI / 180, LENS = 32, STARS = 130000, LIGHTS = 70, GRAIN = 900, DEEP = 0x05070a, GOLD = 0xd6a54b;
+const CLOSE = 700, HALF = 17 * KPC, SLANT = 44 * Math.PI / 180, LENS = 32, STARS = 130000, LIGHTS = 70, GRAIN = 900, DEEP = 0x05070a, GOLD = 0xd6a54b;
 const RAD = Math.PI / 180, clamp = (v, a, b) => Math.min(b, Math.max(a, v));
 
 // The light of it, in kiloparsecs from the middle. (Colours on a map of the sky, worked out for each point of it: no surface of the game's is shaded so.)
@@ -80,13 +80,13 @@ export const createGalaxyView = (canvas) => {
   const sky = (() => {
     const SKY = 3600, { tint, big } = starsOf(SKY, 99), flat = new Float32Array(SKY * 3); for (let i = 0; i < SKY; i += 1) { const v = Math.sin(i * 91.7) * 43758.5, w = Math.sin(i * 17.3 + 4) * 24634.6; flat[i * 3] = ((v - Math.floor(v)) * 2 - 1) * EDGE * 3.2; flat[i * 3 + 1] = ((w - Math.floor(w)) * 2 - .8) * EDGE * 2.4; }
     const g = keep(new THREE.BufferGeometry()); g.setAttribute("position", new THREE.BufferAttribute(flat, 3)); g.setAttribute("tint0", new THREE.BufferAttribute(tint, 3, true)); g.setAttribute("big", new THREE.BufferAttribute(big, 1));
-    const m = keep(new THREE.ShaderMaterial({ ...glow, uniforms: { ratio: { value: 1 } }, vertexShader: "attribute vec3 tint0; attribute float big; uniform float ratio; varying vec3 tint; varying float seen; void main() { tint = tint0; seen = .30; gl_PointSize = (.9 + big * .5) * ratio; gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.); }", fragmentShader: DOT }));
+    const m = keep(new THREE.ShaderMaterial({ ...glow, uniforms: { ratio: { value: 1 }, much: { value: 1 } }, vertexShader: "attribute vec3 tint0; attribute float big; uniform float ratio, much; varying vec3 tint; varying float seen; void main() { tint = tint0; seen = .30 * much; gl_PointSize = (.9 + big * .5) * ratio; gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.); }", fragmentShader: DOT }));
     const points = Object.assign(new THREE.Points(g, m), { renderOrder: 0, frustumCulled: false }); scene.add(points); return m;
   })();
   const stars = (() => {
     const { at, tint, big } = starsOf(STARS), g = keep(new THREE.BufferGeometry()); g.setAttribute("position", new THREE.BufferAttribute(laid(at), 3)); g.setAttribute("tint0", new THREE.BufferAttribute(tint, 3, true)); g.setAttribute("big", new THREE.BufferAttribute(big, 1));
     // (Nearer, each is a little larger; no star is ever more than a few points across.)
-    const m = keep(new THREE.ShaderMaterial({ ...glow, uniforms: { ratio: { value: 1 }, near: { value: 0 } }, vertexShader: "attribute vec3 tint0; attribute float big; uniform float ratio, near; varying vec3 tint; varying float seen; void main() { tint = tint0; seen = .36 + .6 * near; gl_PointSize = (1.0 + big * (.55 + 1.5 * near)) * ratio; gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.); }", fragmentShader: DOT }));
+    const m = keep(new THREE.ShaderMaterial({ ...glow, uniforms: { ratio: { value: 1 }, near: { value: 0 }, much: { value: 1 } }, vertexShader: "attribute vec3 tint0; attribute float big; uniform float ratio, near, much; varying vec3 tint; varying float seen; void main() { tint = tint0; seen = (.36 + .6 * near) * much; gl_PointSize = (1.0 + big * (.55 + 1.5 * near)) * ratio; gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.); }", fragmentShader: DOT }));
     scene.add(Object.assign(new THREE.Points(g, m), { renderOrder: 2, frustumCulled: false })); return m;
   })();
   // The finer ones: one square of them laid again and again round where he looks, turned another way each time, and only where the picture has stars.
@@ -129,20 +129,23 @@ export const createGalaxyView = (canvas) => {
     const put = (values, wide) => new THREE.BufferAttribute(new Float32Array(values), wide), ground = keep(new THREE.BufferGeometry()), points = keep(new THREE.BufferGeometry());
     ground.setAttribute("position", put(at, 3)); ground.setAttribute("mid", put(mid, 1)); ground.setAttribute("full", put(new Array(REGION_COUNT * 18).fill(0), 1));
     points.setAttribute("position", put(lights, 3)); points.setAttribute("when", put(when, 1)); points.setAttribute("full", put(new Array(REGION_COUNT * LIGHTS).fill(0), 1));
-    const over = { depthTest: false, depthWrite: false, transparent: true }, near = { value: 0 };
-    const cover = keep(new THREE.ShaderMaterial({ ...over, uniforms: { near }, vertexShader: "attribute float mid, full; varying float edge, much; void main() { edge = mid; much = full; gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.); }",
-      fragmentShader: "uniform float near; varying float edge, much; void main() { if (much <= 0.) discard; float px = fwidth(edge), rim = 1. - smoothstep(.8, 1.7, (1. - edge) / px); float a = mix((.13 + .37 * much) * (1. - .72 * near), .5 + .4 * much, rim); gl_FragColor = vec4(mix(vec3(.66, .47, .18), vec3(.93, .74, .38), max(much * .7, rim * .6)), a); }" }));
-    const dots = keep(new THREE.ShaderMaterial({ ...glow, uniforms: { ratio: { value: 1 }, near }, fragmentShader: DOT, vertexShader: "attribute float when, full; uniform float ratio, near; varying vec3 tint; varying float seen; void main() { tint = vec3(1., .84, .52); seen = full > 0. && when <= full ? .5 + .5 * near : 0.; gl_PointSize = (1.5 + 2.6 * near) * ratio; gl_Position = seen > 0. ? projectionMatrix * modelViewMatrix * vec4(position, 1.) : vec4(2., 2., 2., 1.); }" }));
+    const over = { depthTest: false, depthWrite: false, transparent: true }, near = { value: 0 }, much = { value: 1 };
+    const cover = keep(new THREE.ShaderMaterial({ ...over, uniforms: { near, lit: much }, vertexShader: "attribute float mid, full; varying float edge, much; void main() { edge = mid; much = full; gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.); }",
+      fragmentShader: "uniform float near, lit; varying float edge, much; void main() { if (much <= 0.) discard; float px = fwidth(edge), rim = (1. - smoothstep(.8, 1.7, (1. - edge) / px)) * lit; float a = mix((.13 + .37 * much) * (1. - .72 * near), .5 + .4 * much, rim); gl_FragColor = vec4(mix(vec3(.66, .47, .18), vec3(.93, .74, .38), max(much * .7, rim * .6)), a); }" }));
+    const dots = keep(new THREE.ShaderMaterial({ ...glow, uniforms: { ratio: { value: 1 }, near, lit: much }, fragmentShader: DOT, vertexShader: "attribute float when, full; uniform float ratio, near, lit; varying vec3 tint; varying float seen; void main() { tint = vec3(1., .84, .52); seen = full > 0. && when <= full ? (.5 + .5 * near) * lit : 0.; gl_PointSize = (1.5 + 2.6 * near) * ratio; gl_Position = seen > 0. ? projectionMatrix * modelViewMatrix * vec4(position, 1.) : vec4(2., 2., 2., 1.); }" }));
     const mesh = Object.assign(new THREE.Mesh(ground, cover), { renderOrder: 2.5, frustumCulled: false, visible: false }), sparks = Object.assign(new THREE.Points(points, dots), { renderOrder: 2.6, frustumCulled: false, visible: false }); scene.add(mesh, sparks);
-    return { dots, near, set: (rows) => { const all = ground.attributes.full, each = points.attributes.full; all.array.fill(0); each.array.fill(0); for (const { n, share } of rows) { const much = Math.max(.02, share); all.array.fill(much, (n - 1) * 18, n * 18); each.array.fill(much, (n - 1) * LIGHTS, n * LIGHTS); } all.needsUpdate = true; each.needsUpdate = true; mesh.visible = rows.length > 0; sparks.visible = rows.length > 0; } };
+    return { dots, near, much, set: (rows) => { const all = ground.attributes.full, each = points.attributes.full; all.array.fill(0); each.array.fill(0); for (const { n, share } of rows) { const much = Math.max(.02, share); all.array.fill(much, (n - 1) * 18, n * 18); each.array.fill(much, (n - 1) * LIGHTS, n * LIGHTS); } all.needsUpdate = true; each.needsUpdate = true; mesh.visible = rows.length > 0; sparks.visible = rows.length > 0; } };
   })();
 
   // --- Looking -------------------------------------------------------------------------------------------------------------------------
   const stand = (at) => { camera.position.set(at.x, at.y - Math.sin(SLANT) * at.far, Math.cos(SLANT) * at.far); camera.up.set(0, 1, 0); camera.lookAt(at.x, at.y, 0); camera.near = at.far * .05; camera.far = at.far * 6 + 2 * EDGE; camera.updateProjectionMatrix(); camera.updateMatrixWorld(); };
   const paint = () => {
-    if (gone || lost) return; stand(now); const near = clamp(Math.log(whole() / now.far) / Math.log(whole() / 9000), 0, 1);
-    haze.material.uniforms.much.value = 1 - .7 * near; haze.material.uniforms.near.value = near; stars.uniforms.near.value = near; gold.near.value = near; lines.opacity = .2 + .06 * near;
-    for (const { m, points, wide } of grains) { const much = clamp((wide * 1.2 - now.far) / (wide * .5), 0, 1); m.uniforms.much.value = much; points.visible = much > .01; m.uniforms.here.value.set(now.x, now.y); m.uniforms.mid.value.set(Math.floor(now.x / m.uniforms.wide.value), Math.floor(now.y / m.uniforms.wide.value)); }
+    if (gone || lost) return;
+    // (Nearer than that only its light is left, as something far behind him: every star and line of it goes out before it, as from there on they would
+    // stay where they are on the screen while all else grows. The stars he flies among are zoom/sky.js's.)
+    const near = clamp(Math.log(whole() / now.far) / Math.log(whole() / 9000), 0, 1), out = clamp((now.far - CLOSE) / CLOSE, 0, 1), dots = out * out * (3 - 2 * out); stand({ ...now, far: Math.max(CLOSE, now.far) });
+    haze.material.uniforms.much.value = 1 - .7 * near; haze.material.uniforms.near.value = near; stars.uniforms.near.value = near; gold.near.value = near; sky.uniforms.much.value = dots; stars.uniforms.much.value = dots; gold.much.value = dots; lines.opacity = (.2 + .06 * near) * dots;
+    for (const { m, points, wide } of grains) { const much = clamp((wide * 1.2 - now.far) / (wide * .5), 0, 1) * dots; m.uniforms.much.value = much; points.visible = much > .01; m.uniforms.here.value.set(now.x, now.y); m.uniforms.mid.value.set(Math.floor(now.x / m.uniforms.wide.value), Math.floor(now.y / m.uniforms.wide.value)); }
     renderer.render(scene, camera);
   };
   // (What changes on it while the map stands still: the picture again, once, however much has changed.)
