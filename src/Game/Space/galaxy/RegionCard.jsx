@@ -15,6 +15,7 @@ import { FactionRow } from "../Factions.jsx";
 import { Governor } from "../Governor.jsx";
 import { RegionPirates } from "../Roads.jsx";
 import { moneySaid, spanSaid } from "../spaceView.js";
+import { WorksHere } from "../works/Works.jsx";
 import { lightYears, manySaid, shareSaid } from "./galaxySaid.js";
 import "./galaxy.css";
 
@@ -50,6 +51,7 @@ export function RegionCard({ world, player, when, said, at, go, onTree, onFactio
       {said.error && <p className="oh-space-no" role="alert">{said.error}</p>}
     </article>
     {own && <RegionPirates {...{ world, player, when, said, at, go, onTree }} />}
+    {own && !holder?.left && <WorksHere {...{ world, when, said, at }} />}
     {own && !holder?.left && <Governor world={world} player={player} post={sectorPost(n)} when={when} said={said} />}
     {own && !own.run && !holder?.left && <p className="oh-space-under">With a governor of its own a region brings in a quarter more.</p>}
     <article>

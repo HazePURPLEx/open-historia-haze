@@ -22,8 +22,9 @@ import { placeOf, roadOn } from "./roads.js";
 import { coloniesOf } from "./standing.js";
 import { lightYears, regionOfStar, isFar, starNamed, starOf, STARS } from "./stars.js";
 import { pickOf } from "./waits.js";
+import { isLit } from "./workDone.js";
 
-const SUN = "sun", first = (date) => `${date.slice(0, -2)}01`;
+const SUN = "sun", HOME = regionOfStar(SUN), first = (date) => `${date.slice(0, -2)}01`;
 export const monthAfter = (date, many = 1) => { let on = first(date); for (let n = 0; n < many; n += 1) on = first(addGameDays(on, 32)); return on; };
 const monthsOf = (date) => { const [year, month] = date.split("-"); return Number(year) * 12 + Number(month); };
 export const monthsIn = (from, to) => monthsOf(to) - monthsOf(from);
@@ -43,7 +44,7 @@ export const longRoads = (world, date) => [
 const farEnd = ({ from, to }) => (to === SUN ? from : to);
 // What he may know of them on a day, for the map and the cards: null while there is nothing. { base (only once it is found), warned, taken, took, unsafe: [roads nobody guards], safe: [{ …, guard }] }.
 export const piratesOn = (world, date) => {
-  const { pirates } = ageOf(world); if (!pirates?.warned || pirates.warned > date) return null;
+  const { pirates } = ageOf(world); if (!pirates?.warned || pirates.warned > date || isLit(world, HOME, date)) return null;
   const roads = longRoads(world, date).map((one) => ({ ...one, guard: guardOf(world, one, date) }));
   return { base: pirates.found ? pirates.base : "", warned: pirates.warned, taken: pirates.taken || 0, took: pirates.took || {}, unsafe: roads.filter(({ guard }) => !guard), safe: roads.filter(({ guard }) => guard) };
 };
@@ -91,6 +92,8 @@ export const piratesPart = Object.freeze({
   onDay: (world, day, { player }) => {
     const happened = [], end = beaten(world, player, day); if (end) return { world: end.world, happened: [end.row] };
     if (day !== first(day) || ageOf(world).pirates?.quiet > day) return { world };
+    // (With the Lighthouse shining on the Sun's own region there is nowhere left to hide: workDone.js.)
+    if (isLit(world, HOME, day)) return { world: ageOf(world).pirates ? withAge(world, () => ({ pirates: null })) : world };
     const roads = longRoads(world, day); if (!roads.length && !ageOf(world).pirates) return { world };
     const raid = ageOf(world).pirates ? raided(world, player, day, roads) : { world }; let next = raid.world; if (raid.row) happened.push(raid.row);
     if (!roads.length) return { world: next, happened };

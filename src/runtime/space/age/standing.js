@@ -47,7 +47,7 @@ export const colonyBy = (world, id) => rowsOf(ageOf(world).colonies).find((one) 
 // --- What each district does ------------------------------------------------------------------------------------------------------------------
 const BESIDE = 0.25;
 // Round another star a colony that has gone on to other lands of its world is still one, with one set of bars: how many times over it has room, makes things and needs them.
-export const wideOf = (colony) => 1 + (colony.lands?.length || 0);
+export const wideOf = (colony) => (1 + (colony.lands?.length || 0)) * (colony.ring || 1);
 // How much a plot does, 1 for a district by itself: a quarter more beside what it is better beside, for a Power district beside it and for the ground, and
 // double where the colony is for that.
 // (The same plots do the same from the day one of them is ready to the day the next is, however many people come to live there: so it is worked out once

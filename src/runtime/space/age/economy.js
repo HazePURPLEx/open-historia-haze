@@ -21,6 +21,7 @@ import { ageOf, withAge } from "./record.js";
 import { roadOn } from "./roads.js";
 import { coloniesOf, doesOf, stageOf, STAGES, wideOf } from "./standing.js";
 import { regionOfStar, starNamed, starOf } from "./stars.js";
+import { inReach } from "./workDone.js";
 import { growsAt, leftWith, sendsAt } from "./theirs.js";
 
 const SUN = "sun", month1 = (date) => `${date.slice(0, -2)}01`, near = (value) => Math.round(value * 10) / 10;
@@ -58,6 +59,9 @@ export const flowOf = (world, colony, date, lines = LINES) => {
     // (Light counts for the Sun's power alone. From fusion on it is the same everywhere, and never less than the light gives.)
     const good = line.stays ? Math.max(rich[line.key] ?? 1, stage ? better : 0) : (rich[line.key] ?? 1) * better * (green ? DIALS.green[line.key] ?? 1 : 1);
     const made = each * wideOf(colony) * ((line.stays ? DIALS.ownPower : 0) + does * good * ledBy(world, colony.place, line.key)), need = each * wideOf(colony) * (DIALS.needs[line.key]?.[size] ?? 0) * (line.stays && aiAt(world, colony.place) ? 1 + GOVERNOR_DIALS.aiPower / 100 : 1) * uses, over = Math.max(0, made - need);
+    // (In reach of the Cage of Light nobody is short of power, and in reach of the Star Well nobody needs fuel from anywhere: works.js.)
+    if (!left && line.key === "energy" && need > made && inReach(world, "cage", colony.place, on)) return [line.key, { made: need, need }];
+    if (!left && line.key === "ships" && need && inReach(world, "well", colony.place, on)) return [line.key, { made: made - over * (1 - sends), need: 0 }];
     return [line.key, left ? { made: line.stays ? 0 : over * sends, need: 0 } : { made: line.stays ? made : made - over * (1 - sends), need }];
   }));
 };
@@ -70,7 +74,7 @@ const isRegion = (key) => /^\d+$/.test(String(key ?? ""));
 const isAt = (key) => ({ id, place }) => id === key || place === key || starAt(place) === key || (isRegion(key) && regionOfStar(starOf(place)) === Number(key));
 // What the worlds that are being made green take (green.js) and what his fleets burn (fleets.js), as rows of the same shape: they make nothing.
 // [{ id, place, takes: { <line>: loads a month } }]
-const greens = keptOf((world, date) => greensOf(world, date)), takers = keptOf((world, date) => [...greens(world, date).map((one) => ({ ...one, id: greenId(one.place) })), ...burnersOf(world)]), needing = ({ takes }) => Object.fromEntries(Object.entries(takes).map(([key, need]) => [key, { made: 0, need }]));
+const greens = keptOf((world, date) => greensOf(world, date)), takers = keptOf((world, date) => [...greens(world, date).map((one) => ({ ...one, id: greenId(one.place) })), ...burnersOf(world).filter(({ place }) => !inReach(world, "well", place, date))]), needing = ({ takes }) => Object.fromEntries(Object.entries(takes).map(([key, need]) => [key, { made: 0, need }]));
 export const flowsAt = (world, key, date, lines = LINES) => {
   const all = key ? [...coloniesOf(world, date).filter(isAt(key)).map((one) => flowOf(world, one, date, lines)), ...takers(world, date).filter(isAt(key)).map(needing)] : [];
   return all.length ? adding([Object.fromEntries(lines.filter((line) => line.from).map((line) => [line.key, { made: 0, need: 0 }])), ...all]) : null;

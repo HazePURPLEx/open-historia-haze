@@ -14,6 +14,7 @@ import { Governor, whoGoes } from "../Governor.jsx";
 import { Lines } from "../Lines.jsx";
 import { PirateBase, Roads } from "../Roads.jsx";
 import { daySaid, farSaid } from "../spaceView.js";
+import { WorksHere } from "../works/Works.jsx";
 import { Gate } from "./Gate.jsx";
 import { GoodFor, NotKnown } from "./GoodFor.jsx";
 import { roadSaid } from "./StarsCard.jsx";
@@ -40,6 +41,7 @@ function Star({ world, player, when, said, at, go, onTree }) {
       {!good && (worlds.length === 1 ? <NotKnown one onTree={onTree} /> : <NotKnown onTree={onTree} />)}
       {worlds.map((it) => <World key={it.key} it={it} good={good} {...{ world, date, go }} />)}
     </article>
+    <WorksHere {...{ world, when, said, at }} />
     <Governor world={world} post={starPost(star)} when={when} said={said} onUp={(post) => go(whoGoes(post))} />
     <Lines world={world} date={date} at={star} />
     <Roads {...{ world, player, when, said, at, go, onTree }} />
