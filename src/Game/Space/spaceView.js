@@ -8,6 +8,7 @@ import { spaceSiteNamed } from "../../runtime/spaceSites.js";
 import { fleetAt, fleetsOf, orderSaid } from "../../runtime/space/age/fleets.js";
 import { withThe } from "../../runtime/withThe.js";
 import { whereSaid } from "../../runtime/space/age/roads.js";
+import { starNamed } from "../../runtime/space/age/stars.js";
 import { vaultOf } from "../../runtime/space/age/vault.js";
 
 const DAY = new Intl.DateTimeFormat("en-GB", { day: "numeric", month: "long", year: "numeric", timeZone: "UTC" });
@@ -15,6 +16,8 @@ export const daySaid = (date) => (date ? DAY.format(new Date(`${date}T00:00:00Z`
 export const spanSaid = (days) => { const n = Math.max(0, Math.round(days)), some = (value, one) => `${value} ${one}${value === 1 ? "" : "s"}`; return n < 21 ? some(n, "day") : n < 75 ? some(Math.round(n / 7), "week") : n < 700 ? some(Math.round(n / 30.4), "month") : n < 3650 ? some(Math.round(n / 36.525) / 10, "year") : some(Math.round(n / 365.25), "year"); };
 export const moneySaid = (value) => { const n = Math.abs(value), short = (size, word) => { const at = n / size; return `${at >= 100 ? Math.round(at) : at >= 10 ? Math.round(at * 10) / 10 : Math.round(at * 100) / 100}${word}`; }; return `£${n >= 1e12 ? short(1e12, "tn") : n >= 1e9 ? short(1e9, "bn") : n >= 1e6 ? short(1e6, "m") : Math.round(n).toLocaleString("en-GB")}`; };
 export const kmSaid = (km) => (km >= 1e9 ? `${Math.round(km / 1e8) / 10} billion km` : km >= 1e6 ? `${Math.round(km / 1e6)} million km` : `${Math.round(km).toLocaleString("en-GB")} km`);
+// How far a star is.
+export const farSaid = (key) => { const { ly } = starNamed(key); return `${ly < 100 ? ly.toFixed(1) : (Math.round(ly / 10) * 10).toLocaleString("en-GB")} light years`; };
 
 const DOTS = 48;
 // The two stations that aren't his, from the day people first lived there (docs/integration/space-age/programmes-checked.md).
