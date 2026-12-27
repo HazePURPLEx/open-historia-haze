@@ -25,9 +25,9 @@ const ok = (done) => { assert.equal(done.problem, undefined, done.problem); retu
 const run = (from, start, end, step) => { let at = start, next = from; while (at < end) { const to = addGameDays(at, Math.min(step, diffGameDays(at, end))); next = settleSpace(next, HIM, at, to).world; at = to; } return next; };
 
 test("anybody with the money can put a satellite up today, and it is on the map once, from where rockets are hired", () => {
-  const before = world({ money: 4e6 }), done = withSatellites(before, HIM, { job: "internet", many: 1, name: "Red Kite" }, when);
+  const before = world({ money: 3e6 }), done = withSatellites(before, HIM, { job: "internet", many: 1, name: "Red Kite" }, when);
   const after = ok(done);
-  assert.ok(done.cost > 1.05e6 && done.cost < 1.15e6, `two fifths off the ride, from Florida: ${done.cost}`); assert.equal(fortuneOf(after, HIM), 4e6 - done.cost);
+  assert.ok(done.cost > 1.05e6 && done.cost < 1.15e6, `two fifths off the ride, from Florida: ${done.cost}`); assert.equal(fortuneOf(after, HIM), 3e6 - done.cost);
   assert.deepEqual(after.strikes.map(({ id, weapon, from, eventId, date }) => [id, weapon, from.name, eventId, date]), [["his-launch:red-kite", "rocket launch", "Cape Canaveral", "", DAY]]);
   assert.deepEqual(satellitesOn(after, DAY), { internet: 1, watch: 0, phones: 0, weather: 0 });
   assert.ok(personStatValue(after, "publicProfile") > 5, "his first is news"); assert.deepEqual([before.strikes, before.hisSpace], [undefined, undefined]);

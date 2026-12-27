@@ -43,13 +43,13 @@ test("a country he sells it to has better hospitals and needs him; it is shared 
 
 test("metal his colonies dig beyond what they use lowers prices where he sells it, with no ship of his at the asteroids", () => {
   const start = world({ people: 60000, builds: ["mine", "mine", "mine", "works", "works", "works", "mine", "mine", "mine"], found: ["Asteroid Mines"] }), one = sold(start, "Portugal", "metal"), { trade, prices } = partsFromSpace(one, "Portugal", DAY);
-  assert.ok(trade > 0 && prices > 0 && prices < HOME_DIALS.metal.prices); assert.equal(fromSpaceSaid(one, "Portugal", DAY).say, "Metal");
+  assert.ok(trade > 0 && prices > 0 && prices < HOME_DIALS.metal.prices); assert.equal(fromSpaceSaid(one, "Portugal", DAY).all[0].name, "Metal");
   assert.equal(fromColonies(world({ builds: ["homes"] }), DAY).metal, 0, "never less than none");
   assert.deepEqual(HOME_DIALS.digs, LINES.find(({ key }) => key === "building").from, "the same districts as the line");
 });
 
 test("the country's card has a row that says what comes from him and what it does", () => {
-  const one = sold(world({ people: 60000 }), "Portugal"), said = fromSpaceSaid(one, "Portugal", DAY); assert.equal(said.say, "Medicine"); assert.match(said.all[0].say, /^hospitals and schools \+\d/);
+  const one = sold(world({ people: 60000 }), "Portugal"), said = fromSpaceSaid(one, "Portugal", DAY); assert.match(said.say, /^Medicine: hospitals and schools \+\d/);
   const row = (now) => countryView2(now, "Portugal", { date: DAY })?.rows.find(({ key }) => key === "space");
   assert.deepEqual(row(one), { change: "", key: "space", name: "From you in space", ...said }); assert.equal(row(world()), undefined);
 });

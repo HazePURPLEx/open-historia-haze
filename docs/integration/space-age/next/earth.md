@@ -25,13 +25,21 @@ As built, 27 December 2026. Test version only. Nothing of it is told to the AI.
 - Both of the Net's cards say so from the first day, and lead to putting a satellite up.
 - Code: `FROM_ABOVE` in `net/numbers.js`, `seesFromAbove` in `net/program.js`, `Net/Above.jsx`.
 
+## The way back: what space gives the Earth
+- Three things come down, all on the card "What countries buy from you" (Space, round the Sun): power from his stations, metal, and medicine, which is new.
+- Metal is what his Freighters bring from the asteroids and, new, what his colonies round the Sun dig beyond their own use. Medicine is what the laboratories in those colonies make: it opens with Orbital Works, and grows with how many live there. Either comes only while a Freighter trades with the Earth, and is shared among all who buy it.
+- While it comes, power gives a country growth (up to 16) and lower prices (up to 8), metal trade (12) and lower prices (6), medicine better hospitals and schools (14). Each makes it need him (up to 14, 12 and 12 of a grip of 100), so it helps that country to back him. It stops the day he stops selling.
+- Where it shows: a row "From you in space" on the country's card, on Political and the Atlas, that opens to what each brings; the "For space" line on Political counts the countries helped, once one backs him; and "What you need next" leads to a first laboratory, then a first country.
+- Metal from colonies is counted by districts and people alone, not by how rich the ground is or by finds: the exact sum (`economy.js`) can't be asked from there without the files asking for each other in a ring. So it is a little less than the Building bar says is left over.
+- Code: `age/aloft.js` (`fromColonies`, `comes`, `fromSpaceSaid`), `age/salesKinds.js` (the list of what can be sold), `age/sales.js`, `Space/Sales.jsx`. Sizes: `HOME_DIALS`. Tests: `age/home.test.js`.
+
 ## What each map is for, at once
 - A line at the top of each map, "For space: ...", from the first day: the next step there for space, or what he has of it. A press takes him to it. On Political it goes while a country is open, as its card says the same.
 - The same words stand in "What you need next": the steps `designs` and `port` are new, and `backer` and `satellite` say more.
 - Code: `age/forEarth.js` (all the words, one function a map), `PoliticalMap/ForSpace.jsx`, `Space/earthMaps.js` (where a press goes).
 
 ## What the AI is told
-Nothing new, and no more characters. The Net's line to it already gave the days into an ordinary country: with a satellite up that number is half. A test holds that the port isn't in the line about space. What it is told of backers is off until the owner has seen the words and their size.
+Nothing new, and no more characters. The Net's line to it already gave the days into an ordinary country: with a satellite up that number is half. A test holds that the port isn't in the line about space. Medicine is left out of the line about space, by a test and by looking at what a skip sent. What it is told of backers is off until the owner has seen the words and their size.
 
 ## For whoever joins it: strings for the catalogue
 Run `node scripts/i18n/build-catalog.mjs`. `i18nCatalog.test.js` fails until then, by design: the strings are left out of this branch.
@@ -42,9 +50,14 @@ Run `node scripts/i18n/build-catalog.mjs`. `i18nCatalog.test.js` fails until the
 - Put a satellite up, and every break-in on the Net takes half the days.
 - Your launch site and your port have their own marks on the map.
 - See in one place which countries back you in space, and which are nearest to it.
+- Laboratories in your colonies make medicine you can sell to a country: its hospitals get better, and it comes to need you.
+- Power and metal from space now lower prices where you sell them, and your colonies' own metal counts too.
+- A country's card says what it gets from you in space, and what that does there.
 
 ## Played, 27 December 2026, in Chromium with the pretend AI
 From a new game of Rise to Power, with £3m and with £150m: all three lines, the port placed and refused, the satellite and the United States going from 7 days to 4. Then a later game made by hand (leading the United Kingdom, five Freighters on the Moon run): its people asked for, a launch site at Kourou, four months skipped, the port working, and the turn undone.
+
+Then, in Firefox 162 with the pretend AI: a hand-made game with a colony of 62,000 on the Moon. Medicine sold to Portugal, its card on Political and the Atlas, three months skipped, its hospitals and schools moved by 13 in the save.
 
 ## How far each puts him ahead in ten years
 `scripts/space-age/play-money.mjs --with=people|works|port|best|north --shake=N`, 27 December 2026, no AI. Four games each, begun with a little more or less money, against the same games without. "Ahead" is how much sooner he has the same people in his colonies (30 to 3,000), or has made the same money (£100m to £10bn), over the steps he reaches.
@@ -62,6 +75,7 @@ From a new game of Rise to Power, with £3m and with £150m: all three lines, th
 
 ## Open
 - The sizes of break-ins from above and of what the port does for its country are first guesses.
-- Not tried in Firefox or on a phone.
+- Not tried on a phone. In Firefox the sale was not undone by hand, and no new game was played through to a first laboratory.
+- The sizes of what comes down are first guesses.
 - A game played as a country has no backers and no port, as Space there is for looking only.
 - "Undo" of one single press was tested in code, not pressed in the browser.

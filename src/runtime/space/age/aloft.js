@@ -147,11 +147,11 @@ const lifts = (world, country, date) => {
   ].map(([name, parts]) => ({ name, parts: Object.fromEntries(Object.entries(parts).map(([part, by]) => [part, one(by)]).filter(([, by]) => by)) })).filter(({ parts }) => Object.keys(parts).length);
 };
 export const partsFromSpace = (world, country, date = "") => { const sum = {}; for (const { parts } of lifts(world, country, date)) for (const [part, by] of Object.entries(parts)) sum[part] = Math.round(((sum[part] || 0) + by) * 10) / 10; return sum; };
-// In words, for its card: { say: "Power and medicine", all: [{ name, say }] }, or null where nothing of his comes down there.
+// In words, for its card: { say: "Power and medicine", all: [{ name, say }] } (of one thing, what it does as well), or null where nothing of his comes down there.
 const DOES = Object.freeze({ growth: "growth", prices: "lower prices", trade: "trade", services: "hospitals and schools", safety: "safety" });
 export const fromSpaceSaid = (world, country, date = "") => {
   const all = lifts(world, country, date).map(({ name, parts }) => ({ name, say: Object.entries(parts).map(([part, by]) => `${DOES[part]} +${by}`).join(", ") })); if (!all.length) return null;
-  const names = all.map(({ name }, at) => (at ? name.toLowerCase() : name)); return { say: names.length > 1 ? `${names.slice(0, -1).join(", ")} and ${names.at(-1)}` : names[0], all };
+  const names = all.map(({ name }, at) => (at ? name.toLowerCase() : name)); return { say: names.length > 1 ? `${names.slice(0, -1).join(", ")} and ${names.at(-1)}` : `${names[0]}: ${all[0].say}`, all };
 };
 export const countriesFromSpace = (world, date = "") => (inSpace(world) ? [...new Set([...salesOn(world, day(world, date)).map((one) => one.country), ...ageOf(world).fleets.filter((one) => one.order?.do === "help").map((one) => one.order.to), ...(portOf(world) && freightersLanding(world) ? [landOfPort(world)].filter(Boolean) : [])])] : []);
 // How well he is known in a country for the help his ships carried there: the most Freighters there were, or 0.
