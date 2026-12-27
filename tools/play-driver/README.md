@@ -50,3 +50,5 @@ node tools/play-driver/space/port-day.mjs             # one prepared game; also 
 ```
 
 **`age-gate-tries.mjs`** tries to get a child past the age check by lines, by hand and by other records. Read it after any change to ages, cards or scenes.
+
+**`child-ratings.mjs`** takes a game's `world.json` and tries to rate a child, or to give them a band or the black card, by a line, a gift and by hand. Run it after any change to ages or to the household's records.
