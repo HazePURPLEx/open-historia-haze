@@ -366,7 +366,7 @@ class Person {
     const thin = this.lib.light ? d.I.filter((_, i) => d.ha[d.I[i - i % 3] * 4 + 2] < 130) : d.I;
     geo.setIndex(attr(Uint16Array.from(thin), 1)); geo.setAttribute("position", attr(new Float32Array(n * 3), 3)); geo.setAttribute("normal", attr(i8(d.nor), 3, true)); geo.setAttribute("tan", attr(i8(d.tan), 3, true));
     geo.setAttribute("uv", attr(f32(d.uv, 1 / 32767), 2)); geo.setAttribute("ha", attr(Uint8Array.from(d.ha), 4, true)); geo.setAttribute("skinIndex", attr(Uint8Array.from(d.si), 4)); geo.setAttribute("skinWeight", attr(Uint8Array.from(d.sw), 4, true));
-    const mat = hairMaterial(this.lib.strips, this.press), mesh = this.#add(geo, mat, null); mesh.customDepthMaterial = this.hairShade; mat.userData.u.solid.value = d.meta.solid || 0; if (d.plain && !d.meta.solid && !d.meta.close) { let base = 0; while (base < n && d.ha[base * 4 + 2] === d.ha[2] && !d.ha[base * 4]) base++; if (base > 600) mat.userData.u.rooted.value.set(.22, base); } if (d.plain) plainFar(mesh, d.plain);
+    const mat = hairMaterial(this.lib.strips, this.press), mesh = this.#add(geo, mat, null); mesh.customDepthMaterial = this.hairShade; mat.userData.u.solid.value = d.meta.solid || 0; if (d.short && !d.meta.solid && !d.meta.close) { let base = 0; while (base < n && d.ha[base * 4 + 2] === d.ha[2] && !d.ha[base * 4]) base++; if (base > 600) mat.userData.u.rooted.value.set(.22, base); } if (d.plain) plainFar(mesh, d.plain);
     const w = this.worn[slot] = { key, data: d, mat, tie, mesh, hair: true }; this.#edge(d.edge, d.meta); this.#fit(w);
   }
   /** A full beard (look.beard past its middle): fetched when he first has one. */
@@ -464,7 +464,7 @@ class Person {
     }
     this.#tones(); this.#strips(); this.#tintHead();
   }
-  #tintHead() { const w = this.whole; if (!w?.got.data.meta.bald) return; const g = w.mesh.geometry.attributes.under; if (this.worn.hair) { g.array.set(this.#seat().tint(this.worn.hair.data.edge, this.worn.hair.key === FADED ? .06 : .34)); } else g.array.fill(0); g.needsUpdate = true; const c = this.skin.userData.u.hairTone.value, u = w.mesh.material.userData.u; u.hairTone.value.set(c.r, c.g, c.b); u.cropped.value = this.worn.hair?.data.meta.close ? 1 : 0; }
+  #tintHead() { const w = this.whole; if (!w?.got.data.meta.bald) return; const g = w.mesh.geometry.attributes.under; if (this.worn.hair) { g.array.set(this.#seat().tint(this.worn.hair.data.edge, this.worn.hair.key === FADED ? .06 : .34, this.worn.hair.data.meta.close && this.worn.hair.key !== FADED ? this.worn.hair.mesh.geometry.attributes.position.array : null)); } else g.array.fill(0); g.needsUpdate = true; const c = this.skin.userData.u.hairTone.value, u = w.mesh.material.userData.u; u.hairTone.value.set(c.r, c.g, c.b); u.cropped.value = this.worn.hair?.data.meta.close ? 1 : 0; }
   /** Bands of another colour on clothes and skin, and streaks in the hair (look.strips, see strips.js). */
   #strips() {
     const all = mendStrips(this.look.strips), names = this.figure.data.meta.bones, limbs = (m, whole) => { const g = m.geometry, a = g.attributes; if (!a.limbs) g.setAttribute("limbs", attr(limbsOf(names, a.skinIndex.array, a.skinWeight.array, whole), 4, true)); };
