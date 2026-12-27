@@ -10,7 +10,7 @@ import { glasses, faceOf, earrings } from "./extras.js"; import { edgeOf, tucked
 import { createPress, pressOn } from "../move/press.js";
 import { aside, atNape, throughNeck } from "./drape.js"; import { beside, laying, readyBeside } from "./laying.js"; import { above, easeOut, endAt, hidden, inside, intoBoot, intoSkirt, laidWith, movesWith, pairUp, rims, sharing, skirtLap } from "./layers.js";
 import { unpackSculpt } from "./sculpt.js"; import { between, plainFar, rounded } from "./round.js"; import { Clay, patchOf } from "./clay.js";
-import { layMix, onPillow } from "./pillow.js"; import { WHOLE_HEADS, soundHead, openHead, headFrom, jawOf, fitHead, underHead, hatOn, headGeometry, headMaterial, lookOf, paintHead, seat } from "./heads.js"; import { mixName, mixOf } from "./mixed.js"; import { createMixing } from "./mixing.js"; import { again, spare } from "./spare.js";
+import { layMix, onPillow } from "./pillow.js"; import { WHOLE_HEADS, soundHead, openHead, headFrom, jawOf, fitHead, underHead, hatOn, headGeometry, headMaterial, headShadow, openMouth, lookOf, paintHead, seat } from "./heads.js"; import { mixName, mixOf } from "./mixed.js"; import { createMixing } from "./mixing.js"; import { jawFor } from "./mouth.js"; import { again, spare } from "./spare.js";
 import { bandsOn, dyeOf, dyeOn, limbsOf, mendStrips, newBands, packBands } from "./strips.js";
 import { FAMILIES, COLOURS, SKINS, HAIR_COLOURS, EYE_COLOURS, LIP_COLOURS, LID_COLOURS, WARDROBE, DEFAULT_LOOK, FACE_KEYS, BEAUTY, SCARS, spotOf } from "./names.js";
 import { drawnIn, facing, handsOf, placed } from "./hands.js";
@@ -159,7 +159,7 @@ class Person {
   /** One of his own heads (look.head, heads.js) in the place of ours, hair and all; null: ours again. The body takes its skin. */
   #ownHead(key, got) {
     const was = this.whole; if ((was?.key ?? "") === (got ? key : "") && (was?.got ?? null) === got) return false; if (was) { this.whole = null; this.meshes.splice(this.meshes.indexOf(was.mesh), 1); this.root.remove(was.mesh); was.mesh.geometry.dispose(); was.mesh.material.dispose(); if (!got) this.meshes.unshift(this.head); }
-    if (got) { const mesh = this.#add(headGeometry(got), headMaterial(got), null); mesh.customDepthMaterial = this.lib.shadow.depth; mesh.customDistanceMaterial = this.lib.shadow.dist; mesh.renderOrder = 5; this.whole = { key, got, mesh }; for (const h of [this.worn.hair]) if (h) h.lies = null; if (!was) this.meshes.splice(this.meshes.indexOf(this.head), 1); }   // (what is not drawn is nothing a hand could come to lie on either)
+    if (got) { const opens = openMouth(got), { hideKind, hideB, hideGlow, hideSet } = this.skin.userData.u, mesh = this.#add(headGeometry(got), headMaterial(got, { hideKind, hideB, hideGlow, hideSet }), null), shade = opens ? headShadow(mesh.material) : this.lib.shadow; mesh.customDepthMaterial = shade.depth; mesh.customDistanceMaterial = shade.dist; mesh.renderOrder = 5; this.whole = { key, got, mesh, opens }; for (const h of [this.worn.hair]) if (h) h.lies = null; if (!was) this.meshes.splice(this.meshes.indexOf(this.head), 1); }   // (what is not drawn is nothing a hand could come to lie on either)
     const own = !got; this.head.visible = own; this.lashes.visible = own; this.eyeL.visible = this.eyeR.visible = own; this.turning = true; this.setShape(this.shape); this.turning = false; this.setFace({}); return true;   // (the hair is laid once, when all of them is on: setLook)
   }
   /** Only this head's own sliders have moved: the body and the clothes are as they were. The hair is set on the new face once the slider rests, as that takes a moment. */
@@ -618,7 +618,7 @@ class Person {
     const f = this.face; Object.assign(f, face); const all = whole(f, this.shown ??= {}), get = (k) => all[k] || 0;
     const lid = this.who === "her" ? .15 : .05; // at ease the upper lid lies over the top of the iris
     FACE_KEYS.forEach((k, i) => { let v = get(k); if (k.startsWith("blink")) v = lid * (1 - get("stare")) + (1 - lid) * v; this.head.morphTargetInfluences[i] = v; this.lashes.morphTargetInfluences[i] = v; }); if (this.beard) faceBeard(this.beard.mesh, get);
-    if (this.whole) { const u = this.whole.mesh.material.userData.u; u.blink.value.set(get("blinkL"), get("blinkR")); u.look.value.set(...lookOf(f.lookX, f.lookY, f.lookIn)); u.smile.value = Math.max(get("smile"), .6 * get("smirk")); }
+    if (this.whole) { const u = this.whole.mesh.material.userData.u; u.blink.value.set(get("blinkL"), get("blinkR")); u.look.value.set(...lookOf(f.lookX, f.lookY, f.lookIn)); u.smile.value = Math.max(get("smile"), .6 * get("smirk")); if (this.whole.opens) { u.jaw.value.set(...jawFor(get)); u.squint.value = Math.max(0, u.smile.value * 2 - 1) * Math.min(1, get("open") * 4); } }
     this.throat.visible = !this.headless && this.head.visible && get("teeth") > .02;
     const x = (f.lookX || 0) * .5, y = -(f.lookY || 0) * .38; this.eyeL.rotation.set(y, x + .02, 0); this.eyeR.rotation.set(y, x - .02, 0); this.eyeMat.userData.u.look.value.set(Math.sin(x), -Math.sin(y));
   }

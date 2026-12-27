@@ -437,7 +437,7 @@ const NEW_UPDATES = [
       ],
     }],
   },
-  // SceneMaker/js/people/expressions.js, move/play.js, move/ready.js (docs/integration/small-scene-faults/report.md).
+  // SceneMaker/js/people/expressions.js, move/play.js, move/ready.js (docs/integration/small-scene-faults/report.md); page/page.js, folk.js, stage/stage.js (docs/integration/editor-small-faults/report.md).
   {
     id: "2026-12-tidier-scenes",
     kind: "minor",
@@ -448,6 +448,10 @@ const NEW_UPDATES = [
         "Open mouths and smiles look right close up: the inside of the mouth is dark, the back teeth keep their shape, and nothing pokes through under the chin.",
         "When two people walk close together to somewhere new, they draw apart a little on the way, so their legs hardly touch.",
         "On the sofa in Talk, her far arm is whole. It used to sink into the cushions at the elbow.",
+        "Save somebody in Edit how they look and their face becomes their small picture everywhere their letters stood. A photo you have put on them stays.",
+        "In the scene editor, Surprise me keeps the view you chose, and People shows the whole person, hat and all.",
+        "A scene you leave unfinished shows a picture of it in Your scenes.",
+        "Going close in the scene editor, you no longer end up inside an armchair or the sofa.",
       ],
     }],
   },
@@ -472,6 +476,8 @@ const NEW_UPDATES = [
         "Two people with whole heads look at each other now: when they talk or stand close their eyes meet, go to the other's lips, and glance away for a moment.",
         "Hair looks more like hair: buzz cuts and fades are full, hairlines are soft, fair and grey hair has fine strands, and none goes missing over bare shoulders.",
         "Clothes fit fuller bodies better: skirts, dresses and loose tops hang straight down from a belly, shorts stay whole when somebody sits, and belts, lapels and pockets lie on the cloth.",
+        "Mouths open now on every whole head, mixed faces too: they talk, laugh and kiss with their lips apart, and their eyes narrow a little in a laugh.",
+        "Patterns on the skin, such as freckles, spots, stripes and scales, run on over the neck and the face of a whole head now, instead of stopping at the neck.",
         "The scene editor stays quick however long you use it, and Surprise me brings somebody new in about half the time.",
         "On a phone, the scene editor's messages stand lower, so they no longer cover the face of whoever you are making.",
       ],
