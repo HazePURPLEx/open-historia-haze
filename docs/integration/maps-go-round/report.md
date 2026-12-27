@@ -29,8 +29,8 @@ The black was not a map of the wrong size. The canvas and the Atlas's ground fol
 
 ## Checked
 
-- 836 tests of the maps and space pass, on the join with `try/editor` `db093eeb0`. New: `round.test.js`, which covers each point above and that the canvas always has the window's size. After joining `8ba2969c3` the map's own tests were run again and pass.
-- In the built game, Chromium: all three maps over the Pacific, six drags round, 3200 wide zoomed right out, Canada pressed on the left and the right copy on Political and the Atlas, Siberia's end pressed, "Find me".
+- 836 tests of the maps and space pass, on the join with `try/editor` `db093eeb0`. New: `round.test.js`: the whole land, a place found and a country pressed on any copy, every copy drawn, the short way round, dragging for ever, and that the canvas always has the window's size. After joining `8ba2969c3` the map's own tests were run again and pass.
+- In the built game, Chromium: all three maps over the Pacific, six drags round, 3200 wide zoomed right out, Canada pressed on the left and the right copy on Political and the Atlas, Siberia's end pressed, "Find me". A fleet over New Zealand follows onto the next copy with its button.
 - The same pictures before and after: a country close by is identical to the pixel on all five of its views. The whole world differs only at Siberia's end, where the cut is gone.
 - The space maps (`SpaceMap.jsx`, `zoom/zoomView.js`, `galaxy/view.js`, `world/WorldView.jsx`) were read for the same fault. Each follows its place's size. Nothing to mend.
 
@@ -50,6 +50,7 @@ The Atlas costs more only where there used to be black: there is ground to draw 
 
 ## Not tried
 
+- Strikes in flight and a satellite's first round, seen on a second copy or crossing the Pacific edge. The code draws them on every copy; nobody has watched it. **Look hardest here.**
 - A real graphics card, a phone, and the Windows client (Electron isn't installed here). Page zoom was tried only as a change of window size.
 - The Atlas's streets: their server can't be reached from here.
 
