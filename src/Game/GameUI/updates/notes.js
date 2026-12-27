@@ -65,6 +65,23 @@ const NEW_UPDATES = [
         "Lowering a number never removes what a game already has. It only stops new ones.",
         "With \"cash only\" deleted, the phone's Shop takes money from your bank too.",
         "Press a fleet on a map and the Fleets page opens at that fleet, however long the list is.",
+        ],
+      }],
+    },
+  // Panels that fold, and a line that says what the map shows (docs/integration/usability/folding-panels.md).
+  {
+    id: "2026-12-folding-panels",
+    kind: "minor",
+    date: "2026-12-27",
+    banners: [{
+      title: "Panels that fold, and always knowing where you are",
+      items: [
+        "Press – on the panel at the right of a map to fold it down to its name. Press the name to open it again.",
+        "A folded panel stays folded on every map, in space and on the Net, until you open it.",
+        "The Advisor folds to a tab at the edge of the screen.",
+        "A line at the top left of the map says which country you are looking at.",
+        "When the country you have open is off the screen, the line says so, with a button to go to it. The rest of the map keeps its colours.",
+        "A country's panel no longer covers the one in space as you zoom out.",
       ],
     }],
   },

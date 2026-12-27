@@ -2,6 +2,8 @@
 /* It lies where the Earth's own maps do (politicalMap.css): behind the date, the Advisor and every window, with its card where a country's is. */
 :root.oh-space-on { --oh-hud-blur: none; --oh-hud-bg: rgba(20, 25, 31, .95); --oh-hud-bg-strong: rgba(20, 25, 31, .97); --oh-ui-glass-pill: rgba(20, 25, 31, .95); --oh-hud-border: #333d46; }
 :root.oh-space-over-map:not(.oh-flat-map) .oh-world-shell { visibility: hidden; }
+/* (What stands over the Earth's map goes as soon as space comes up over it: a country's card lay on top of the Earth's own till the picture had faded in.) */
+:root:has(.oh-space-map:not([data-going])) .oh-flat > :not(canvas) { visibility: hidden; }
 .ohc-screen.oh-space.oh-space-map { background: none; border: 0; box-shadow: none; display: block; inset: auto; margin: 0; padding: 0; position: static; z-index: auto; }
 .oh-space-box { background: #07090c; bottom: 0; cursor: grab; overflow: hidden; position: fixed; top: 0; touch-action: none; user-select: none; -webkit-user-select: none; transition: opacity .5s ease-out; z-index: 0; }
 .oh-space-map[data-coming] .oh-space-box { opacity: 0; }
