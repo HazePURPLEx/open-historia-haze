@@ -93,7 +93,7 @@ export const BankApp = ({ purse = null, world, fortune, sheet, fmt, currency, on
             {runway && <div style={{ color: lasts !== null && lasts < 3 ? BAD : INK_SOFT, fontSize: "0.75rem", marginTop: "0.25rem" }}>{runway}</div>}
             {/* The cash on him, apart from the bank (runtime/character.js cash). */}
             <div style={{ color: INK_SOFT, fontSize: "0.78rem", marginTop: "0.35rem" }}>On you: <span data-no-translate style={{ color: INK, fontWeight: 700 }}>{fmt(sheet.cash || 0)}</span> in cash</div>
-            {purse?.name && <div style={{ color: INK_SOFT, fontSize: "0.78rem" }}><span data-no-translate>{purse.name}</span> has <span data-no-translate style={{ color: INK, fontWeight: 700 }}>{fmt(purse.cash || 0)}</span> in cash</div>}
+            {purse?.name && <div style={{ color: INK_SOFT, fontSize: "0.78rem" }}><span data-no-translate>{purse.name}</span> has <span data-no-translate style={{ color: INK, fontWeight: 700 }}>{fmt(purse.bank || 0)}</span> in the bank and <span data-no-translate style={{ color: INK, fontWeight: 700 }}>{fmt(purse.cash || 0)}</span> in cash. You are him now, so what you send and buy is paid by him.</div>}
             {fortune !== null && !sending && !taking && <div style={{ display: "flex", flexWrap: "wrap", gap: "0.5rem", marginTop: "0.6rem" }}><Act tone="#0f766e" onClick={() => setSending(true)}>Send money</Act>{purse?.bank > 0 && <Act tone="#0f766e" onClick={() => setTaking("out")}>Take out cash</Act>}{purse?.cash > 0 && <Act tone="#0f766e" onClick={() => setTaking("in")}>Pay in cash</Act>}</div>}
           </Balance>
           {taking && <TakeCash key={taking} back={taking === "in"} purse={purse} fmt={fmt} onDone={() => setTaking(false)} />}

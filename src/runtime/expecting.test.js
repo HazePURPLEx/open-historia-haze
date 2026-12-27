@@ -2,7 +2,7 @@
 import test from "node:test";
 import assert from "node:assert/strict";
 import { affairsBlock } from "./affairs.js";
-import { actExpecting, chanceWith, choicesOf, expectingOf, familyChanged, familyDays, hourSaid, settleExpecting, weightSaid, withBirthControl, withNightCame } from "./expecting.js";
+import { actExpecting, chanceWith, choicesOf, expectingOf, familyChanged, familyDays, hourSaid, livingWith, settleExpecting, weightSaid, withBirthControl, withNightCame } from "./expecting.js";
 import { areTwins, chanceOn, monthDay, normalizeLife, rollOf, stepDate, stepDays, weekOf } from "./expectingRecords.js";
 import { addGameDays, diffGameDays } from "./gameDates.js";
 import { advisorHouseholdBlock, applyOps, birthsDue, herRecordBlock, normalizeHousehold, personOf, recordText, skipHouseholdBlock, withHouseholdSettings, withPersonRenamed, withRecord } from "./household.js";
@@ -76,6 +76,14 @@ test("a birth has its hour and weight; a name he chose is the child's, one left 
   assert.notEqual(later.children[0].name, "");
   const { world: named } = actExpecting(nobody, { id: nobody.household.children[0].id, do: "call", value: "Otis" }, { date: addGameDays(DAY, 281) });
   assert.equal(settleExpecting(named, addGameDays(DAY, 281), addGameDays(DAY, 330)).world.household.children[0].name, "Otis");
+  // The name she chose for him can still be changed, as he is told, for a year (B-570).
+  const card = (at) => expectingOf({ ...nobody, household: later }, addGameDays(DAY, at)).children[0];
+  assert.deepEqual([card(330).mayName, card(330).mayRename, card(700).mayRename], [false, true, false]);
+  // It lives with him from the day it is born, and so does its mother where she is his wife (B-571).
+  const day = addGameDays(DAY, 281), wed = { ...named, household: { ...named.household, brides: [{ name: "Mia Torres" }] } };
+  assert.deepEqual(livingWith(named, day), ["Otis"]);
+  assert.deepEqual(livingWith(wed, day, ["Mia Torres", "Tom"]), ["Mia Torres", "Tom", "Otis"]);
+  assert.deepEqual(livingWith(wed, day), ["Mia Torres", "Otis"]);
   assert.equal(hourSaid("00:20"), "12:20 at night");
   assert.equal(hourSaid("16:05"), "4:05 in the afternoon");
   assert.equal(weightSaid(3289), "7 lb 4 oz");

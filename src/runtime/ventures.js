@@ -920,7 +920,7 @@ const audienceAfter = (now, said) => {
 // his own Actions this period. A skip's line that names one of them (action: <id>) is his author instruction: its staff
 // and marketing are taken as he gave them, whoever manages it (B-2, 2026-12-21). Any other line is the story's, and a
 // manager's decisions stand over it. `unmanaged`: the ventures before their managers' turn. `ordered` in the answer: what he set so, by venture id.
-export const applyVentureOps = (record, ops, { date = "", skip: fromSkip = false, owners = null, controls = {}, mayLaunch = true, orders = [], unmanaged = null } = {}) => {
+export const applyVentureOps = (record, ops, { date = "", skip: fromSkip = false, owners = null, controls = {}, mayLaunch = true, orders = [], unmanaged = null, as = "" } = {}) => {
   let v = normalizeVentures(record);
   const ordered = {};
   // `warnings`: a day he gave that is none the game can read, said under the reply. ("In March" had been left out without a word.)
@@ -942,7 +942,8 @@ export const applyVentureOps = (record, ops, { date = "", skip: fromSkip = false
       continue;
     }
     if (!found && (skip || op !== "add")) continue;
-    const base = found || { name: fields.name, started: date, releases: [], history: [] };
+    // (`as`: the identity he is wearing. One he starts as that man is that man's, unless its line says whose it is.)
+    const base = found || { name: fields.name, started: date, releases: [], history: [], ...(as ? { owner: as } : {}) };
     const his = !skip || ownerOf(base, owners) !== "other";
     // A place or a client firm, new or turned into one, starts with its kind's usual pay, staff and wage (usualOf), under
     // whatever the line says.
@@ -1110,10 +1111,10 @@ export const applyVentureOps = (record, ops, { date = "", skip: fromSkip = false
 };
 
 // The Advisor's reply: its [VENTURE] lines filed and taken out. { world, changed, notes, reply }
-export const fileVentureReply = (world, reply, { date = "", mayLaunch = true } = {}) => {
+export const fileVentureReply = (world, reply, { date = "", mayLaunch = true, as = "" } = {}) => {
   const ops = readVentureLines(reply, { tagged: true });
   if (!ops.length) return { world, changed: false, notes: [], warnings: [], reply: String(reply ?? "") };
-  const done = applyVentureOps(world?.ventures, ops, { date, mayLaunch });
+  const done = applyVentureOps(world?.ventures, ops, { date, mayLaunch, as });
   return { world: done.changed ? withNamesFollowed(world, { ...world, ventures: done.ventures }) : world, changed: done.changed, notes: done.notes, warnings: done.warnings, reply: withoutVentureLines(reply) };
 };
 
@@ -1346,9 +1347,9 @@ const managed = (venture, from, to, { control, plans, routines, funds = null, ma
 // trade at its audience (the average of where it started and ended), less what it costs, its promo, its staff and its
 // running costs. `plans`: his plans of the period; `routines`: his routines (routinesOf). `owners` (ownerOf, payerOf):
 // whose money it is, paid where it goes: his Fortune, a company's account, an identity's. `funds(venture)`: what its
-// payer holds now, for a manager hiring. { ventures, notes, payments: [{ name, amount, days, company?, identity?, cash? }],
+// payer holds now, for a manager hiring; `as`: the identity he is wearing, whose a business an Action of his starts then is. { ventures, notes, payments: [{ name, amount, days, company?, identity?, cash? }],
 // costs: [...] } — the money is paid by the caller (character.js withMoneyIn), as wages are.
-export const settleVentures = (record, from, to, { lines = [], plans = [], routines = [], owners = null, controls = {}, funds = null, orders = [], unmanaged = null } = {}) => {
+export const settleVentures = (record, from, to, { lines = [], plans = [], routines = [], owners = null, controls = {}, funds = null, orders = [], unmanaged = null, as = "" } = {}) => {
   const days = isGameDate(from) && isGameDate(to) ? Math.max(0, diffGameDays(from, to) ?? 0) : 0;
   const before = normalizeVentures(record);
   // One begun part of the way through counts from its own first day (the books begin before he opened it, businessDays.js).
@@ -1361,7 +1362,7 @@ export const settleVentures = (record, from, to, { lines = [], plans = [], routi
   const manager = before.settings.manager || "Auto-manage";
   const read = readVentureLines(list(lines).map(String).join("\n"), { tagged: false });
   const pending = read.filter(({ fields }) => !settled.has(findVenture(before, fields.name)?.id));
-  const filed = applyVentureOps(before, pending, { date: to, skip: true, owners, controls, orders, unmanaged });
+  const filed = applyVentureOps(before, pending, { date: to, skip: true, owners, controls, orders, unmanaged, as });
   // Where the skip gave a venture's new total ("audience: 990", not "+380"), that is where it ended: its own growth is
   // in it already, and is not added again (Fate London game 2's skip wrote 990 from 608).
   const totalled = new Set(read.filter(({ fields }) => fields.audience !== undefined && !/^\s*[+-]/.test(String(fields.audience)) && audienceAfter(0, fields.audience) !== null).map(({ fields }) => fold(fields.name)));
@@ -1614,7 +1615,7 @@ export const settleVentures = (record, from, to, { lines = [], plans = [], routi
     if (!isPlace(next) && !isClientWork(next) && reachOf(next) > 0 && next.audience >= reachOf(next) && was.audience < reachOf(next)) notes.push(`${venture.name}: has reached everyone it can where it is`);
     const how = { ...payerOf(next, owners), ...(next.cash ? { cash: true } : {}) };
     if (income > 0) payments.push({ ventureId: next.id, name: venture.name, amount: income, days: liveDays, ...how });
-    if (cost > 0) costs.push({ ventureId: next.id, name: venture.name, amount: cost, days, ...(arrears > 0 ? { credit: cents(Math.max(arrears, costsToRun(next) * boost.costs * CREDIT_MONTHS * share)) } : {}), ...how });
+    if (cost > 0) costs.push({ ventureId: next.id, name: venture.name, amount: cost, days, ...(openCost > 0 ? { opened: cents(Math.min(cost, openCost * share)) } : {}), ...(arrears > 0 ? { credit: cents(Math.max(arrears, costsToRun(next) * boost.costs * CREDIT_MONTHS * share)) } : {}), ...how });
     // (What it owed from before is charged with this count's costs, but it was a loss of the count that made it: counted here too, a debt of
     // £2,300 a week came to £27,000 in six weeks' summary.)
     next.earned = cents(income - (cost - arrears));
