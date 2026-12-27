@@ -7,7 +7,7 @@ import { compareGameDates, addGameDays, diffGameDays, isGameDate } from "./gameD
 import { normalizeCharacter } from "./character.js";
 import { normalizeDeals } from "./deals.js";
 import { normalizeHousehold } from "./household.js";
-import { ageOn, hasStopped } from "./ages.js";
+import { ageOn } from "./ages.js";
 import { birthdayOf } from "./expectingRecords.js";
 import { birthdaysAhead } from "./phoneLife.js";
 import { normalizeSchedule, weeksPlan, whenInDay } from "./schedule.js";
@@ -41,7 +41,7 @@ export const comingUp = (world, today, { votes = [], player = "", days = AHEAD_D
   // (His children who have no card of their own, as his phone's Calendar has them: expecting.js familyDays.)
   const carded = new Set((world?.circle?.people || []).filter((person) => person?.born).map((person) => clean(person.name).toLowerCase()));
   for (const child of household?.children || []) {
-    const age = child.name && child.life?.stance !== "letgo" && !carded.has(child.name.toLowerCase()) && !hasStopped(child, today) ? ageOn(child.born, today) : null;
+    const age = child.name && child.life?.stance !== "letgo" && !carded.has(child.name.toLowerCase()) ? ageOn(child.born, today) : null;
     const turns = age === null ? undefined : [age, age + 1].find((years) => years > 0 && isGameDate(birthdayOf(child.born, years)) && diffGameDays(today, birthdayOf(child.born, years)) >= 0);
     if (turns) add(birthdayOf(child.born, turns), "birthday", child.name, { more: String(turns), to: { kind: "family", name: child.name } });
   }

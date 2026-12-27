@@ -5,7 +5,6 @@
 import { diffGameDays } from "../../gameDates.js";
 import { clean, fold, normalizeSpace } from "../atWork.js";
 import { coloniesOf, soldiersOf } from "./standing.js";
-import { moreBy } from "./gains.js";
 import { knows } from "./knows.js";
 import { ageOf } from "./record.js";
 import { placeOf } from "./roads.js";
@@ -112,8 +111,8 @@ const inSpace = (world) => Boolean(world?.hisSpace?.age);
 // What it needs him for, as a contract's is (stateContracts.js neededFor): [{ what, worth }].
 export const needsFromSpace = (world, country, date = "") => {
   if (!inSpace(world)) return [];
-  const { power, metal } = takes(world, country, date), more = moreBy(world, "needed", date);
-  return [...(power ? [{ what: SALES.power.need, worth: Math.round(upTo(14, 1, power) * more) }] : []), ...(metal ? [{ what: SALES.metal.need, worth: Math.max(1, Math.round(upTo(12, 10, metal) * more)) }] : [])];
+  const { power, metal } = takes(world, country, date);
+  return [...(power ? [{ what: SALES.power.need, worth: Math.round(upTo(14, 1, power)) }] : []), ...(metal ? [{ what: SALES.metal.need, worth: Math.max(1, Math.round(upTo(12, 10, metal))) }] : [])];
 };
 // What the better it is for it: { "<part>": points }, as a contract's are.
 export const partsFromSpace = (world, country, date = "") => {

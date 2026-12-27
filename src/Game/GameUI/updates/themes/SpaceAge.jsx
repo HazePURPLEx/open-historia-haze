@@ -2,7 +2,6 @@
 // One page for each big part of it, told apart by the banner's `scene`:
 //   tree   the space tree itself, as the Space screen has it (Space/treeSpots.js): press one of four and the way to it lights up from the first
 //          rocket on, a level at a time
-//   earth   the five lines on Earth: press one of the thirty to read what it gives
 //   above   his ships over a country: press what they do there, and it is seen
 //   colonies  a colony from above, as its own page draws it: press a size and it is that big
 //   green  Mars from space, drawn as its own page draws it: press how far it has got and it turns to that
@@ -19,8 +18,7 @@ import React, { useEffect, useMemo, useState } from "react";
 
 import { programmeOf, PROGRAMME_STEPS } from "../../../../runtime/space/age/programmes.js";
 import { NEWS } from "../../../../runtime/space/age/newsRows.js";
-import { EARTH_LINES, FIRST as THE65, techsOf } from "../../../../runtime/space/age/techs.js";
-import { techNamed, wayTo } from "../../../../runtime/space/age/tree.js";
+import { techNamed, TREE, wayTo } from "../../../../runtime/space/age/tree.js";
 import { AGE_ENGINES, daysAcross, LIGHT_YEAR_KM } from "../../../../runtime/space/orbits.js";
 import { STARS } from "../../../../runtime/space/age/stars.js";
 import { namesPlaced, onScreen, RINGS, spotOf } from "../../../Space/stars/chart.js";
@@ -48,7 +46,7 @@ function Tree({ goal, still, high }) {
   return (
     <svg aria-label={`The space tree, and the way to ${goal}`} role="img" style={{ display: "block", width: "100%" }} viewBox={`0 0 ${WIDE} ${high}`}>
       <g transform={`scale(1 ${high / 1000})`}>{ROADS.map(({ from, to, path }) => <path d={path} fill="none" key={`${from}>${to}`} opacity={on(to) ? 1 : 0.55} stroke={on(to) ? AGE_GOLD : AGE_LINE} strokeWidth={on(to) ? 2.4 : 1.3} style={eased} vectorEffect="non-scaling-stroke" />)}</g>
-      {THE65.map(({ name }) => { const { x, y } = SPOTS[name], mine = on(name), last = name === goal && mine; return <rect fill={mine ? AGE_GOLD : AGE_PANEL} height={h} key={name} rx="6" stroke={last ? AGE_INK : mine ? AGE_GOLD : AGE_LINE} strokeWidth={last ? 5 : 1.5} style={eased} width={w} x={x * WIDE - w / 2} y={y * high - h / 2} />; })}
+      {TREE.map(({ name }) => { const { x, y } = SPOTS[name], mine = on(name), last = name === goal && mine; return <rect fill={mine ? AGE_GOLD : AGE_PANEL} height={h} key={name} rx="6" stroke={last ? AGE_INK : mine ? AGE_GOLD : AGE_LINE} strokeWidth={last ? 5 : 1.5} style={eased} width={w} x={x * WIDE - w / 2} y={y * high - h / 2} />; })}
     </svg>
   );
 }
@@ -182,23 +180,6 @@ const GreenPage = ({ narrow }) => {
   );
 };
 
-const EarthPage = ({ narrow }) => {
-  const [name, setName] = useState("No More Ageing"), one = techNamed(name);
-  return (
-    <div>
-      {EARTH_LINES.map((line) => (
-        <section aria-label={line} key={line} style={{ alignItems: "center", display: "grid", gap: "0.4rem", gridTemplateColumns: narrow ? "minmax(0, 1fr)" : "8rem minmax(0, 1fr)", marginBottom: narrow ? "0.8rem" : "0.4rem" }}>
-          <b style={{ color: AGE_GOLD, fontSize: "0.95rem" }}>{line}</b>
-          <div style={{ display: "grid", gap: "0.4rem", gridTemplateColumns: `repeat(${narrow ? 2 : 6}, minmax(0, 1fr))` }}>
-            {techsOf(line).map((each) => <button aria-pressed={name === each.name} key={each.name} onClick={() => setName(each.name)} style={{ background: name === each.name ? AGE_GOLD : AGE_PANEL, border: `1px solid ${name === each.name ? AGE_GOLD : AGE_LINE}`, borderRadius: "8px", color: name === each.name ? AGE_NIGHT : AGE_INK, cursor: "pointer", font: "600 0.86rem/1.25 Figtree, system-ui, sans-serif", minHeight: narrow ? "2.75rem" : "3.1rem", padding: "0.3rem 0.4rem" }} type="button">{each.name}</button>)}
-          </div>
-        </section>
-      ))}
-      <p style={{ color: AGE_PALE, fontSize: "0.98rem", lineHeight: 1.45, margin: "1rem 0 0", minHeight: narrow ? "4.4em" : "2.9em" }}><b style={{ color: AGE_GOLD }}>{one.name}.</b> {one.gives}</p>
-    </div>
-  );
-};
-
 const LANDS = ["United States", "China", "Japan", "France", "India", "United Kingdom", "Brazil", "Nigeria"], FIRST = Object.fromEntries(LANDS.map((name) => [name, programmeOf({}, name, "2016-01-06").step])), LAST = PROGRAMME_STEPS.length - 1;
 const LandsPage = ({ narrow }) => {
   const [at, setAt] = useState(FIRST), [last, setLast] = useState(""), helped = last && at[last] > FIRST[last];
@@ -292,7 +273,7 @@ const NewsPage = ({ narrow }) => {
   );
 };
 
-const PAGES = { earth: EarthPage, you: YouPage, news: NewsPage, galaxy: GalaxyPage, tell: TellPage, stars: StarsPage, tree: TreePage, fleets: FleetsPage, above: AbovePage, colonies: ColoniesPage, green: GreenPage, lands: LandsPage, vault: VaultPage };
+const PAGES = { you: YouPage, news: NewsPage, galaxy: GalaxyPage, tell: TellPage, stars: StarsPage, tree: TreePage, fleets: FleetsPage, above: AbovePage, colonies: ColoniesPage, green: GreenPage, lands: LandsPage, vault: VaultPage };
 export default function SpaceAge({ banner, update }) {
   const still = useStill(), narrow = useNarrow(820), Page = PAGES[banner.scene] || TreePage;
   return (

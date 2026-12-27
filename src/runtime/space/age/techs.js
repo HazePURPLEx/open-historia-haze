@@ -2,22 +2,13 @@
 // As docs/integration/space-age/tree.json has them (a test holds the two together). Six lines, ten levels; `needs`: what is found first; `gives`: what
 // he gets by it, as he reads it; `moves`: the sum it moves, for whoever builds that; `opens`: it opens a new layer, or speeds everything up.
 // Its names are never sent to an AI, but for the nine that were on his Science tree before it (places.js SPACE_TECHS).
-import { RESEARCH } from "./dials.js";
-import { EARTH_LINES, FURTHER_LINES, MORE } from "./techsMore.js";
+import { TREE_DIALS } from "./dials.js";
 
-const tech = (line, level, name, needs, gives, moves, opens = false) => Object.freeze({ name, line, level, side: "space", needs: Object.freeze(needs), gives, moves, ...(opens ? { opens } : {}) });
-export const FIRST_LINES = Object.freeze(["Engines", "Ships", "Living", "Worlds", "Industry", "Stars"]);
-export const SPACE_LINES = Object.freeze([...FIRST_LINES, ...FURTHER_LINES]);
-export const LINES = Object.freeze([...SPACE_LINES, ...EARTH_LINES]);
-export { EARTH_LINES } from "./techsMore.js";
-// From this level on, the way to a goal goes by the Thinking Star (tree.js).
-export const FAR = 9;
-// How long one of each level takes at plain pace and standard funding, in days: set for how fast he really is (check_tree.py).
-export const DAYS = Object.freeze([225, 450, 750, 1200, 1650, 2250, 3000, 3500, 4125, 4750]);
-// What one of each level costs a year at standard funding while it is under way, in pounds.
-export const COSTS = Object.freeze([4e6, 8e6, 1.6e7, 4e7, 1e8, 2.5e8, 6e8, 1.5e9, 4e9, 1e10]);
-// The 65 there were at first, which the plan holds; and with them all that came after (techsMore.js).
-export const FIRST = Object.freeze([
+const tech = (line, level, name, needs, gives, moves, opens = false) => Object.freeze({ name, line, level, needs: Object.freeze(needs), gives, moves, ...(opens ? { opens } : {}) });
+export const LINES = Object.freeze(["Engines", "Ships", "Living", "Worlds", "Industry", "Stars"]);
+// How long one of each level takes at plain pace and standard funding, in days; and what one costs a year at standard funding while it is under way, in pounds.
+export const DAYS = TREE_DIALS.days, COSTS = TREE_DIALS.costs;
+export const TREE = Object.freeze([
   tech("Engines", 1, "Rocketry", [], "Your own rockets, from your own launch site.", "now"),
   tech("Engines", 2, "Reusable Rockets", ["Rocketry"], "Rockets that land and fly again: a launch costs a quarter, and others pay to ride on yours.", "now"),
   tech("Engines", 2, "Ion Engine", ["Small Satellites"], "Craft with nobody aboard can leave any day, and reach the far planets years sooner.", "now"),
@@ -39,7 +30,7 @@ export const FIRST = Object.freeze([
   tech("Ships", 7, "Great Arks", ["Ark Ships", "Antimatter Engine"], "20,000 settlers at a time.", "settlers"),
   tech("Ships", 8, "Fleet Mind", ["Fast Talk", "Robot Crews"], "One order to every fleet at once, and they turn round in no time: a third more trips.", "trips"),
   tech("Ships", 9, "Star Lances", ["Shields", "Star Metal"], "A cruiser counts for 10,000 soldiers.", "soldiers"),
-  tech("Ships", 9, "Seed Ships", ["Fleet Mind", "World Factories", "Thinking Star"], "Ships that land, build more of themselves and fly on. Every region fills three times faster, and sends on to four more, not two.", "galaxy", true),
+  tech("Ships", 9, "Seed Ships", ["Fleet Mind", "World Factories", "Thinking Star"], "Ships that land, build more of themselves and fly on. Every region fills twice as fast, and sends people on to one more by itself.", "galaxy", true),
   tech("Ships", 10, "Worldships", ["Great Arks", "Warp Three"], "A city that flies: a million settlers at a time.", "settlers"),
   tech("Living", 1, "Life Support", [], "People can go: to a station in orbit, and to the Moon.", "now"),
   tech("Living", 2, "Living off the Land", ["Life Support"], "People can live on Mars. A base makes some of what it needs.", "now"),
@@ -81,29 +72,11 @@ export const FIRST = Object.freeze([
   tech("Stars", 7, "Thinking Star", ["Bending Space", "Sun Swarm"], "Machines round the Sun that do nothing but think. Everything on this tree goes three times faster.", "research", true),
   tech("Stars", 8, "First Wormhole", ["Fast Talk", "Sun Swarm"], "A hole the size of a coin between two worlds of yours: news and goods go through at once.", "trips"),
   tech("Stars", 9, "Star Gates", ["First Wormhole", "World Factories", "Warp Two"], "A ring at each end, and whole fleets step through. A ship has to carry the second ring there first.", "gates", true),
-  tech("Stars", 10, "The Far Door", ["Star Gates", "Warp Three", "Star Harvest"], "The end of the tree. A wormhole to any star in the galaxy, with nothing at the other end.", "gates", true),
-  tech("Stars", 10, "A Thousand Doors", ["The Far Door", "Seed Ships"], "Doors that open doors. A region passes it on within three months, to six at once.", "galaxy", true),
+  tech("Stars", 10, "The Far Door", ["Star Gates", "Warp Three", "Star Harvest"], "A wormhole to any star in the galaxy, with nothing at the other end. Open a door to any region.", "gates", true),
+  tech("Stars", 10, "A Thousand Doors", ["The Far Door", "Seed Ships"], "Doors that open doors. A door to any region costs you half of what it did.", "galaxy", true),
 ]);
-export const TREE = Object.freeze([...FIRST, ...MORE]);
-export const sideOf = (line) => (EARTH_LINES.includes(line) ? "earth" : "space");
-const inLine = Object.fromEntries(LINES.map((line) => [line, Object.freeze(TREE.filter((one) => one.line === line))]));
-export const techsOf = (line) => inLine[line] || [];
-
-// --- The steps that go on for ever ---------------------------------------------------------------------------------------------------------------
-// Once a line has nothing left to find it goes on by steps, "Engines, step 1" and so on: each is a technology like another, but that they are kept as a
-// count (knows.js) and that there is no last one.
-export const stepName = (line, step) => `${line}, step ${step}`;
-const stepsMade = new Map(), STEP = /^(.+), step ([1-9]\d{0,3})$/;
-const stepNamed = (said) => {
-  const [, start, number] = STEP.exec(said) || [], line = start && LINES.find((one) => one.toLowerCase() === start); if (!line) return null;
-  const name = stepName(line, number); if (!stepsMade.has(name)) stepsMade.set(name, Object.freeze({ name, line, step: Number(number), level: Math.max(...techsOf(line).map((one) => one.level)), side: sideOf(line), needs: Object.freeze(techsOf(line).map((one) => one.name)), gives: "", moves: RESEARCH.steps[line].does }));
-  return stepsMade.get(name);
-};
 const fold = (value) => String(value ?? "").replace(/\s+/g, " ").trim().toLowerCase();
 const BY_NAME = new Map(TREE.map((one) => [fold(one.name), one]));
-export const techNamed = (name) => { const said = fold(name); return BY_NAME.get(said) || stepNamed(said); };
-// How many days it takes at plain pace with standard money, and what it costs a year: by its level, on Earth and in space; and a step by its line's last.
-export const daysOf = (tech) => (tech.side === "earth" ? RESEARCH.earthDays : DAYS)[tech.level - 1] * (tech.step ? RESEARCH.stepLonger ** tech.step : 1);
-export const costsOf = (tech) => (tech.side === "earth" ? RESEARCH.earthCosts : COSTS)[tech.level - 1];
+export const techNamed = (name) => BY_NAME.get(fold(name)) || null;
 // Everything one of them rests on, itself left out.
 export const needsOf = (name, seen = new Set()) => { for (const need of techNamed(name)?.needs || []) if (!seen.has(need)) { seen.add(need); needsOf(need, seen); } return seen; };

@@ -45,13 +45,3 @@ export const ageOn = (born, date) => {
   if (birth && `${today[2]}-${today[3]}` < `${birth[2]}-${birth[3]}`) years -= 1;
   return years >= 0 ? years : null;
 };
-
-// --- Those who have stopped growing older (space/age/ageless.js) -------------------------------------------------------
-// `stopped` beside `born`: the day it stopped. When they were born is never touched, so whatever asks whether somebody is old enough asks ageOn above,
-// which knows nothing of it. It counts only for somebody who was 21 or older that day whatever day of the year they were born on, by the very record it
-// stands on: on anybody else it is as if it were not there. So nobody can be younger than 21 by it, and nobody at all is ever older.
-export const STOPS_FROM = 21;
-export const surelyGrown = (born, date) => { const age = ageOn(born, date); return age !== null && age - (YEAR.test(normalizeBorn(born)) ? 1 : 0) >= STOPS_FROM; };
-export const hasStopped = (person, date = "") => Boolean(person?.stopped) && surelyGrown(person.born, person.stopped) && (!date || String(person.stopped) <= String(date));
-// The age somebody is on `date`, to show and to tell: the one they stopped at, or the one the years have given them. Null where it isn't known.
-export const ageNow = (person, date) => ageOn(person?.born, hasStopped(person, date) ? person.stopped : date);

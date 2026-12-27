@@ -11,8 +11,7 @@
 import React, { useMemo, useState } from "react";
 import { HOME_KINDS, homeKindOf, nextHome } from "../../runtime/homeRise.js";
 import { addGameDays, diffGameDays, formatGameDateReadable } from "../../runtime/gameDates.js";
-import { ageNow, hasStopped } from "../../runtime/ages.js";
-import { powerIsOff, monthsBehind, nextBirthday, normalizeCharacter, powerReadiness, withoutCharacterRecord, withCharacterRecord, withPropertyEdit } from "../../runtime/character.js";
+import { powerIsOff, ageOn, monthsBehind, nextBirthday, normalizeCharacter, powerReadiness, withoutCharacterRecord, withCharacterRecord, withPropertyEdit } from "../../runtime/character.js";
 import { workersOf } from "../../runtime/workers.js";
 import { isProperty } from "../../runtime/property.js";
 import { isPlaced } from "../../runtime/placeProperty.js";
@@ -95,7 +94,7 @@ const monthMove = (ledger, date) => {
 // The top of his Overview, as the page of anybody he knows begins (people/PersonPage.jsx): till 2026-12-24 the head of the whole screen.
 export const CharacterHeader = ({ name, sheet, person, home, date, fortune, fmt, onMoney = null, children = null }) => {
   const record = normalizePerson(person);
-  const age = ageNow(sheet, date);
+  const age = ageOn(sheet.born, date);
   const counts = record.stats.filter((stat) => stat.kind === "number" && !/fortune/i.test(stat.key));
   const moved = monthMove(sheet.ledger, date);
   // (Up in space, that is where he is; and where he lives, once he has said so: Space/Him.jsx.)
@@ -186,7 +185,7 @@ export const OverviewTab = ({ sheet, worth, fortune, fmt, date, person, schedule
   const lasts = fortune !== undefined && monthly < 0 ? fortune / -monthly : null;
   const worn = sheet.possessions.filter((item) => seenOn(item, sheet.possessions));
   const carried = sheet.possessions.filter((item) => item.carried);
-  const next = hasStopped(sheet, date) ? null : nextBirthday(sheet.born, date);
+  const next = nextBirthday(sheet.born, date);
   const studying = sheet.studies.filter((st) => st.status === "attending");
   const working = sheet.jobs.filter((job) => job.status === "working");
   return (

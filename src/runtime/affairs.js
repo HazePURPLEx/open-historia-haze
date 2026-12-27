@@ -13,7 +13,6 @@
 
 import { withRecord, normalizeHousehold, foldName } from "./household.js";
 import { relationshipUpdate } from "./relationshipUpdate.js";
-import { ageNow, hasStopped } from "./ages.js";
 import { diffGameDays, isGameDate } from "./gameDates.js";
 
 const same = (a, b) => Boolean(foldName(a)) && foldName(a) === foldName(b);
@@ -22,9 +21,7 @@ const DAYS_PER = { week: 7, month: 365 / 12, year: 365 };
 const VOICE_LABEL = { warlord: "Warlord", architect: "Architect", paragon: "Paragon" };
 
 // Whole years from `born` to `date`, or null.
-// (`person`: the record it is on, where it says that they have stopped growing older: ages.js.)
-export const ageAt = (born, date, person = null) => {
-  if (hasStopped(person, date)) return ageNow(person, date);
+export const ageAt = (born, date) => {
   if (!isGameDate(born) || !isGameDate(date)) return null;
   const days = diffGameDays(born, date);
   return days < 0 ? null : Math.floor(days / 365.25);
@@ -64,7 +61,7 @@ export const allowancesFor = (household, from, to) => {
 };
 
 const childLine = (child, date) => {
-  const age = ageAt(child.born, date, child);
+  const age = ageAt(child.born, date);
   return [
     child.name || "a child not yet named",
     child.born ? `born ${child.born}${age !== null ? `, ${age === 0 ? "under a year old" : `age ${age}`}` : ""}` : "",
@@ -169,7 +166,7 @@ export const shadowLedgerOf = (household, { date = "", onWeb = [], web = [] } = 
   const families = affairs.map((affair) => ({
     ...affair,
     family: affair.lover.cheatingOn || "",
-    seeded: affair.children.filter((child) => child.secret || child.raisedBy).map((child) => ({ ...child, age: ageAt(child.born, date, child) })),
+    seeded: affair.children.filter((child) => child.secret || child.raisedBy).map((child) => ({ ...child, age: ageAt(child.born, date) })),
   }));
   const reach = {};
   for (const { lover } of families) for (const kind of lover.reach || []) reach[kind] = (reach[kind] || 0) + 1;

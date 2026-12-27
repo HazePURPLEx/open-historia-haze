@@ -227,7 +227,7 @@
    "World Factories",
    "Thinking Star"
   ],
-  "gives": "Ships that land, build more of themselves and fly on. Every region fills three times faster, and sends on to four more, not two.",
+  "gives": "Ships that land, build more of themselves and fly on. Every region fills twice as fast, and sends people on to one more by itself.",
   "moves": "galaxy"
  },
  {
@@ -671,7 +671,7 @@
    "Warp Three",
    "Star Harvest"
   ],
-  "gives": "The end of the tree. A wormhole to any star in the galaxy, with nothing at the other end.",
+  "gives": "A wormhole to any star in the galaxy, with nothing at the other end. Open a door to any region.",
   "moves": "gates"
  },
  {
@@ -682,7 +682,7 @@
    "The Far Door",
    "Seed Ships"
   ],
-  "gives": "Doors that open doors. A region passes it on within three months, to six at once.",
+  "gives": "Doors that open doors. A door to any region costs you half of what it did.",
   "moves": "galaxy"
  }
 ]

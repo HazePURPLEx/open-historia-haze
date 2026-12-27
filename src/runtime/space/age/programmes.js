@@ -62,7 +62,7 @@ const stands = (one, date, from = "on") => !(date && one[from] > date) && !(one.
 
 // --- How far each has come -----------------------------------------------------------------------------------------------------------------------
 // What he has given a country, wherever he gave it: here, or (one of the nine) on his Science screen.
-const giftsTo = (world, country) => [...countriesOf(world).given.filter((one) => same(one.country, country) && techNamed(one.name)?.side === "space").map(({ on }) => on), ...list(world?.science?.shared).filter((one) => same(one?.country, country) && spaceTechNamed(one?.name) && day(one.date)).map((one) => one.date)].sort();
+const giftsTo = (world, country) => [...countriesOf(world).given.filter((one) => same(one.country, country)).map(({ on }) => on), ...list(world?.science?.shared).filter((one) => same(one?.country, country) && spaceTechNamed(one?.name) && day(one.date)).map((one) => one.date)].sort();
 const roads = new Map();
 // The days he found what each step takes: read once for one state of his finds.
 let lastFinds = { found: null, own: null, finds: [] };
@@ -114,16 +114,14 @@ export const programmesOn = (world, date) => {
 export const withGiven = (world, country, name, when) => {
   const tech = techNamed(name);
   if (!tech || !knows(world, tech.name, when.date)) return { world, problem: "You have to find it yourself first." };
-  if (tech.step) return { world, problem: "A step can't be given: give what the line has found." };
   if (!country) return { world, problem: "Choose a country." };
   if (countriesOf(world).given.some((one) => same(one.country, country) && one.name === tech.name && !one.till)) return { world, problem: `${country} has ${tech.name} already.` };
   return { world: put(world, ({ given }) => ({ given: [...given, { country, name: tech.name, on: when.date }] })) };
 };
 // He stops helping them with it. What they have done by it stays done.
 export const withoutGiven = (world, country, name, when) => ({ world: put(world, ({ given }) => ({ given: given.flatMap((one) => (same(one.country, country) && one.name === name && !one.till ? (one.on === when.date ? [] : [{ ...one, till: when.date }]) : [one])) })) });
-const WORKS_AS = Object.freeze({ Medicine: "body", "Food and land": "body" });
 // What they have of his on a day: [{ country, name, date, tier, works }], for what a shared technology does (techAtWork.js).
-export const givenInSpace = (world, date = "") => (world?.hisSpace?.age?.countries ? countriesOf(world).given.filter((one) => stands(one, date)).map(({ country, name, on }) => ({ country, name, date: on, tier: techNamed(name).level, works: WORKS_AS[techNamed(name).line] || "craft" })) : []);
+export const givenInSpace = (world, date = "") => (world?.hisSpace?.age?.countries ? countriesOf(world).given.filter((one) => stands(one, date)).map(({ country, name, on }) => ({ country, name, date: on, tier: techNamed(name).level, works: "craft" })) : []);
 
 // --- What they ask of him ---------------------------------------------------------------------------------------------------------------------------
 // (Gates come with the stars, and join this list with the job that builds them.)

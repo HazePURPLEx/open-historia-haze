@@ -13,7 +13,6 @@ import { withThe } from "../../withThe.js";
 import { clean, fold } from "../atWork.js";
 import { here, SALES } from "./aloft.js";
 import { paid, shipPart, three } from "./fleets.js";
-import { moreBy } from "./gains.js";
 import { knows } from "./knows.js";
 import { MARKET, sold } from "./market.js";
 import { ageOf, newAgeId, told, withAge, withAgeOn } from "./record.js";
@@ -24,8 +23,8 @@ export const STATION_DAYS = STATION.days;
 // What a country pays a month for so many stations of his: less for each, the more it has (market.js).
 const powerMonth = (many) => sold(many * STATION.month, "power"), stationsOf = (world, country, date = "") => ageOf(world).sells.filter((row) => row.what === "power" && here(row, country) && (!date || row.on <= date)).reduce((sum, row) => sum + row.many, 0);
 // The part of it that one row of his brings; and what so many more would, beside those it has or has coming.
-export const saleMonth = (world, one, date, all = stationsOf(world, one.country, date)) => (all ? (powerMonth(all) * moreBy(world, "sunPower", date) * one.many) / all : 0);
-export const moreMonth = (world, country, many = 1) => { const had = country ? stationsOf(world, country) : 0; return (powerMonth(had + many) - powerMonth(had)) * moreBy(world, "sunPower"); };
+export const saleMonth = (world, one, date, all = stationsOf(world, one.country, date)) => (all ? (powerMonth(all) * one.many) / all : 0);
+export const moreMonth = (world, country, many = 1) => { const had = country ? stationsOf(world, country) : 0; return powerMonth(had + many) - powerMonth(had); };
 
 // --- Pressing a button -----------------------------------------------------------------------------------------------------------------------------
 // A power station built for a country, or metal sold to it. { world, sale, cost } or { world, problem }.
@@ -56,6 +55,7 @@ export const withSalesCut = (world, country, date) => ageOf(world).sells.filter(
 
 // --- The part (parts.js) --------------------------------------------------------------------------------------------------------------------------------
 const lineOf = (one) => (one.what === "power" ? `${one.many > 1 ? `${one.many} power stations` : "A power station"} for ${withThe(one.country)}` : `Metal for ${withThe(one.country)}`);
+const powered = new WeakMap();
 export const salesPart = {
   key: "sales",
   nextDay: (age, from) => age.sells.map((one) => one.on).filter((on) => on > from).reduce((first, on) => (!first || on < first ? on : first), ""),
@@ -64,8 +64,11 @@ export const salesPart = {
     return rows.length ? { world: withAge(world, (age) => told(age, ...rows)), happened: rows } : { world };
   },
   month: (world, date) => {
-    const on = ageOf(world).sells.filter((one) => one.what === "power" && one.country && one.on <= date), all = new Map(); for (const one of on) all.set(fold(one.country), (all.get(fold(one.country)) || 0) + one.many);
-    return on.map((one) => ({ key: one.id, sale: one.id, name: `Power for ${withThe(one.country)}`, amount: saleMonth(world, one, date, all.get(fold(one.country))) }));
+    // (Every country's power, on every day a skip stops at: worked out once for as long as the same stations send it.)
+    const { sells } = ageOf(world), had = powered.get(sells); if (had && had.since <= date && (!had.till || date < had.till)) return had.rows;
+    const on = sells.filter((one) => one.what === "power" && one.country && one.on <= date), all = new Map(); for (const one of on) all.set(fold(one.country), (all.get(fold(one.country)) || 0) + one.many);
+    const rows = on.map((one) => ({ key: one.id, sale: one.id, name: `Power for ${withThe(one.country)}`, amount: saleMonth(world, one, date, all.get(fold(one.country))) }));
+    powered.set(sells, { since: date, till: sells.map((one) => one.on).filter((day) => day > date).sort()[0] || "", rows }); return rows;
   },
   moved: (was, now) => now.sells.flatMap((one) => { const old = was.sells.find((row) => row.id === one.id); return !old ? [lineOf(one)] : old.country === one.country ? [] : [one.country ? `${lineOf(one)}, instead` : `${withThe(old.country)} has no more power from you`.replace(/^./, (first) => first.toUpperCase())]; })
     .concat(was.sells.filter((one) => !now.sells.some((row) => row.id === one.id)).map((one) => `No longer: ${lineOf(one).toLowerCase().replace(fold(one.country), one.country)}`)),

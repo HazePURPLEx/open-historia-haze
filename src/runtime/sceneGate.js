@@ -46,7 +46,7 @@ export const saidUnderAge = (world, name, date = "") => ageSaid(world, name, { d
 // or by first name and year where a card has no more than the year. (Renamed on a card, or carded under a longer name, a grown
 // child of his was somebody the records had never heard of: the review, 2026-12-24.)
 const first = (value) => fold(value).split(" ")[0];
-export const isChild = (child, names, born) => {
+const isChild = (child, names, born) => {
   if (child.name && names.some((name) => fold(name) === fold(child.name))) return true;
   if (!child.born || !born) return false;
   if (child.born === born && DAY.test(born)) return true;

@@ -267,7 +267,7 @@ const normalizeChild = (raw) => {
   const mother = oneLine(raw.mother, 80);
   if (!name && !mother) return null;
   const suspicion = Math.max(0, Math.min(100, Math.trunc(Number(raw.suspicion) || 0)));
-  return { ...careFields(raw), ...lifeFields(raw), id: oneLine(raw.id, 60), name, born: dateOf(raw.born), ...(dateOf(raw.stopped) ? { stopped: dateOf(raw.stopped) } : {}), mother, secret: raw.secret === true, raisedBy: oneLine(raw.raisedBy, 120), suspicion, notes: oneLine(raw.notes, 300),
+  return { ...careFields(raw), ...lifeFields(raw), id: oneLine(raw.id, 60), name, born: dateOf(raw.born), mother, secret: raw.secret === true, raisedBy: oneLine(raw.raisedBy, 120), suspicion, notes: oneLine(raw.notes, 300),
     // The affair the child came of, and (the Shadow Ledger) what the child is heading for in the family raising it.
     ...(oneLine(raw.affair, 60) ? { affair: oneLine(raw.affair, 60) } : {}),
     ...(oneLine(raw.path, 200) ? { path: oneLine(raw.path, 200) } : {}) };

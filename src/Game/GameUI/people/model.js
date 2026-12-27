@@ -4,7 +4,7 @@
 // knows, and those he hasn't met. Which, is read from what their card and the household already keep of them, a stage, a standing, whether
 // they work for him, and never from the words written about them. Nothing is stored, and nobody is made up. Pure.
 import { affairsOf } from "../../../runtime/affairs.js";
-import { ageNow, ageOn } from "../../../runtime/ages.js";
+import { ageOn } from "../../../runtime/ages.js";
 import { atWork, doesOf, findPerson, neverMet, normalizeCircle, saysStage, stageSince, worksForHim } from "../../../runtime/circle.js";
 import { formatGameDateReadable } from "../../../runtime/gameDates.js";
 import { togetherDays } from "../../../runtime/people.js";
@@ -109,7 +109,7 @@ export const everybody = (world, date = "") => {
   const together = togetherDays(world);
   const rows = people.map((card) => {
     const lover = lovers.has(fold(card.name)), office = offices.get(fold(card.name)) || null, [place, group] = placeOf(card, office, lover);
-    const one = { name: card.name, card, stage: card.stage, place, group, gone: card.status === "dead", job: doesOf(card), lover, tie: tieOf(card, { lover }), age: ageNow(card, date), wants: card.status === "dead" ? "" : clean(card.wants), owes: card.status === "dead" ? "" : clean(card.owes), seen: [card.lastSeen, together.get(foldName(card.name)) || ""].sort().at(-1), office, rating: card.status === "dead" ? 0 : ratingOf(h, card.name, ageOn(card.born, date)) };
+    const one = { name: card.name, card, stage: card.stage, place, group, gone: card.status === "dead", job: doesOf(card), lover, tie: tieOf(card, { lover }), age: ageOn(card.born, date), wants: card.status === "dead" ? "" : clean(card.wants), owes: card.status === "dead" ? "" : clean(card.owes), seen: [card.lastSeen, together.get(foldName(card.name)) || ""].sort().at(-1), office, rating: card.status === "dead" ? 0 : ratingOf(h, card.name, ageOn(card.born, date)) };
     return { ...one, colour: toneOf(one) };
   });
   const has = new Set(rows.map((one) => fold(one.name))), born = new Set(h.children.map((child) => fold(child.name)));

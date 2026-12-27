@@ -10,7 +10,6 @@ import { SLOTS } from "../../runtime/belongings.js";
 import { SLOT_LABEL } from "./wornPanel.jsx";
 import { EditLook } from "./editLook.jsx";
 import { canEditOwnLook } from "../../runtime/lookAlone.js";
-import { ageNow, hasStopped } from "../../runtime/ages.js";
 import { CharacterHeader, OverviewTab, PossessionsTab, PropertiesTab, moneyWith } from "./characterScreen.jsx";
 import { WarlordsLedgerTab } from "./warlordsLedgerTab.jsx";
 import { bookOwner } from "../../runtime/dicksBook.js";
@@ -325,18 +324,17 @@ const TextSetting = ({ label, value, locked, busy, multiline = false, onSave }) 
 // His date of birth (runtime/character.js `born`): typed by the player, or set by the start form or the Advisor, his
 // age worked out from it on the game's date ("On this tab perhaps we could add a option to enter your custom dob as
 // captured from form or manually by player", HazePURPLEx, 2026-12-12).
-const BornSetting = ({ born, stopped = "", date, locked, busy, onSave }) => {
+const BornSetting = ({ born, date, locked, busy, onSave }) => {
   const [draft, setDraft] = useState(born);
   const made = bornFrom(draft, date);
   const changed = draft.trim() !== born;
-  const still = hasStopped({ born, stopped }, date), age = still ? ageNow({ born, stopped }, date) : ageOn(born, date);
+  const age = ageOn(born, date);
   const next = nextBirthday(born, date);
   const day = (value) => formatGameDateReadable(value);
   const status = changed && draft.trim()
     ? (made ? `Will be saved as ${day(made)}.` : "Write a date, such as 1989-03-03, or an age.")
     : !born ? "Not set. The start form or the Advisor sets it when your age is first given, or write it here."
       : age === null ? `${day(born)}. You get older as time passes.`
-        : still ? `${day(born)}: ${age} years old, and you stay ${age}.`
         : `${day(born)}: ${age} years old today, ${next.turns} on ${day(next.date)}. You get older as time passes.`;
   return (
     <form onSubmit={(event) => { event.preventDefault(); if (changed && (made || !draft.trim())) onSave(draft.trim() ? made : ""); }} style={{ display: "grid", gap: "0.3rem", marginBottom: "0.9rem" }}>
@@ -598,7 +596,7 @@ export const SheetScreen = ({ which, onClose }) => {
         </>)}
         {tab === "properties" && <PropertiesTab sheet={sheet} locked={locked} busy={busy} write={write} fmt={fmt} RecordForm={RecordForm} fortune={fortune} onPlace={(what) => { placeProperty(what); onClose(); }} />}
         {tab === "body" && (<>
-          <BornSetting key={`born-${sheet.born}`} born={sheet.born} stopped={sheet.stopped} date={game?.gameDate || ""} locked={locked} busy={busy} onSave={(born) => write((c) => withCharacterFields(c, { born }))} />
+          <BornSetting key={`born-${sheet.born}`} born={sheet.born} date={game?.gameDate || ""} locked={locked} busy={busy} onSave={(born) => write((c) => withCharacterFields(c, { born }))} />
           <BodyAndLooks name={game?.country || ""} date={game?.gameDate || ""} edit={editOwn} sheet={sheet} locked={locked} busy={busy} write={write} figure={canEditOwnLook(sheet.born, game?.gameDate).ready ? game.country : ""} />
           {heading("Health")}
           <TextSetting key={sheet.health.condition} label="Condition" value={sheet.health.condition} locked={locked} busy={busy} onSave={(condition) => write((c) => withCharacterFields(c, { health: { ...c.health, condition } }))} />

@@ -15,7 +15,7 @@ import { moveAlone, soundScene } from "../SceneMaker/js/page/scene.js";
 import { ownSmall } from "../SceneMaker/js/small/own.js";
 import { CAST } from "../SceneMaker/js/page/cast.js";
 import { anybodies } from "../SceneMaker/js/people/anybody.js";
-import { ageNow, ageOn } from "./ages.js";
+import { ageOn } from "./ages.js";
 import { firstLook } from "./firstLook.js";
 import { realPolitician } from "./inPower/index.js";
 import { moveKindOf } from "./sceneDrive.js";
@@ -46,7 +46,7 @@ export const madeFor = (people, name, who) => {
 const MOST = 5;
 // How old somebody is in his game, from their card: a function of the name, null where it isn't known.
 // With it, `figure`: how he has described them on their card (firstLook.js), null where he has not; and `from`: the country their family is from, as its three letters, "" where no card says.
-export const agesIn = (world, date) => { const card = (name) => { const cards = (Array.isArray(world?.circle?.people) ? world.circle.people : []).filter((one) => fold(one?.name) && fold(one.name) === fold(name)); return cards.length === 1 ? cards[0] : null; }; return Object.assign((name) => { const one = card(name); return one ? ageNow(one, date) : null; }, { from: (name) => countryCode(card(name)?.origin), figure: (name) => { const one = card(name), age = one ? ageOn(one.born, date) : null; return one && !(age !== null && age < 18) ? one.figure || null : null; } }); };
+export const agesIn = (world, date) => { const card = (name) => { const cards = (Array.isArray(world?.circle?.people) ? world.circle.people : []).filter((one) => fold(one?.name) && fold(one.name) === fold(name)); return cards.length === 1 ? cards[0] : null; }; return Object.assign((name) => { const one = card(name); return one ? ageOn(one.born, date) : null; }, { from: (name) => countryCode(card(name)?.origin), figure: (name) => { const one = card(name), age = one ? ageOn(one.born, date) : null; return one && !(age !== null && age < 18) ? one.figure || null : null; } }); };
 // (The parts of the United Kingdom, and two short names, aren't countries on the game's own list.)
 const ALSO = { england: "GBR", scotland: "GBR", wales: "GBR", "northern ireland": "GBR", uk: "GBR", britain: "GBR", us: "USA", america: "USA" };
 const countryCode = (value) => (clean(value, 60) ? resolveStockCountryCode(clean(value, 60)) || ALSO[fold(value)] || "" : "");

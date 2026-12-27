@@ -20,7 +20,6 @@ import { withThe } from "../../withThe.js";
 import { baseOn, clean, fold, normalizeSpace } from "../atWork.js";
 import { placeAt } from "../places.js";
 import { added, fleetAt, fleetNamed, fleetOf, fleetsOf, flying, howMany, isAtWar, ORDERS, OVER, shareOf, SHIP_KEYS, SHIPS, whereIs, whole } from "./aloft.js";
-import { lessBy, moreBy } from "./gains.js";
 import { foundOn, knows } from "./knows.js";
 import { shareSold } from "./market.js";
 import { runnerOf, runnerSaid } from "./people.js";
@@ -75,9 +74,9 @@ export const shipsAt = (world, place, what, date, { green = false } = {}) => fle
 
 // --- Prices -----------------------------------------------------------------------------------------------------------------------------------------
 // What part of its price anything built up there costs him.
-export const shipPart = (world, date) => techAtWork(world).making.cost * (knows(world, "Moon Mines", date) ? 2 / 3 : 1) * lessBy(world, "aloft", date);
+export const shipPart = (world, date) => techAtWork(world).making.cost * (knows(world, "Moon Mines", date) ? 2 / 3 : 1);
 export const priceOfShip = (world, what, date = "") => (SHIPS[what] ? three(SHIPS[what].price * shipPart(world, date)) : 0);
-const keepShare = (world, date) => (knows(world, "Robot Crews", date) ? 0.5 : 1) * (knows(world, "Sun Swarm", date) ? 0.5 : 1) * lessBy(world, "shipKeep", date);
+const keepShare = (world, date) => (knows(world, "Robot Crews", date) ? 0.5 : 1) * (knows(world, "Sun Swarm", date) ? 0.5 : 1);
 // (Fuel made where a fleet goes: a colony with Water at either end of its order saves it a tenth of what it costs to run, and more Water more, up to a third.)
 const waterAt = (world, fleet, date) => { const ends = new Set([fleet.order?.from, fleet.order?.to].map((key) => key && placeOf(world, key)).filter(Boolean)); return ends.size ? withKind(world, "water", date).filter((one) => ends.has(one.place)).reduce((sum, one) => sum + one.does, 0) : 0; };
 export const fuelShare = (world, fleet, date) => Math.max(2 / 3, 1 - 0.1 * waterAt(world, fleet, date));
@@ -139,8 +138,24 @@ const refitted = (world, fleet, day, out) => {
   if (diffGameDays(road.arrives, leg.due) > 30) out.rows.push({ on: day, what: "fetched", id: fleet.id, place: leg.to, due: road.arrives, says: `${fleet.name} was fetched on by a faster ship, and is there ${diffGameDays(road.arrives, leg.due) > 800 ? `${count(diffGameDays(road.arrives, leg.due) / 365)} years` : `${count(diffGameDays(road.arrives, leg.due))} days`} sooner` });
   return { ...next, round, leg: { ...leg, due: road.arrives, engine: road.engine, had: shareOf(leg, day), on: day } };
 };
+// Freighters that have settled into their trade, on a road that takes as long on any day (by warp, or through a door or a gate): every round is as the one
+// before it, and what they bring a month stays as it is. With such engines one is home every day or two, and in a hundred years that would be all a skip
+// stops for: so it isn't stopped for, and their rounds are gone through together, each on its own day, when something else is.
+const WARPS = new Set(["warp1", "warp2", "warp3"]);
+const settledIn = (world, fleet, day) => {
+  const { order, leg } = fleet; if (order?.do !== "trade" || !leg || !fleet.round || !(fleet.trips >= 2) || list(fleet.joining).length || !goodsOnly(fleet).goods || fleet.knew !== bestEngine(world, day)) return false;
+  return knows(world, "The Far Door", day) || knows(world, "First Wormhole", day) || starOf(placeOf(world, order.from)) !== starOf(placeOf(world, order.to)) || WARPS.has(fleet.knew);
+};
+const settled = (world, fleet, day) => {
+  if (!settledIn(world, fleet, day)) return false;
+  // (Gone through once more, and the round that begins then is the same.)
+  const home = placeOf(world, fleet.order.from), none = { rows: [], landed: [], founded: [], seen: [] }; let next = fleet;
+  for (let turn = 0; turn < 4; turn += 1) { if (!next.leg) return false; next = movedOn(world, next, next.leg.due, none); if (next.at === home && next.trips > fleet.trips) return next.round === fleet.round && Boolean(next.leg); }
+  return false;
+};
+const moved = (world, fleet, day, out) => { let now = fleet; while (now.leg?.due < day && settledIn(world, now, now.leg.due)) now = movedOn(world, now, now.leg.due, out); return movedOn(world, now, day, out); };
 // All that is due of one fleet by a day.
-const moved = (world, fleet, day, out) => {
+const movedOn = (world, fleet, day, out) => {
   let now = refitted(world, fleet, day, out);
   for (let turn = 0; turn < 6; turn += 1) {
     if (now.leg && now.leg.due <= day) now = comeIn(world, now, day, out);
@@ -296,20 +311,21 @@ export const fleetPart = {
   key: "fleets",
   // (An engine his Science finds within the skip is dated already, and the fleets are looked over that day. What the space tree finds is a day of its
   // own, and the tree is worked out before the fleets.)
-  begin: (world, player, from) => ({ from, best: bestEngine(world, from), finds: ENGINE_FINDS.map((name) => foundOn(world, name)).filter((day) => day > from) }),
+  begin: (world, player, from) => ({ world, from, best: bestEngine(world, from), finds: ENGINE_FINDS.map((name) => foundOn(world, name)).filter((day) => day > from) }),
   nextDay: (age, from, kept) => {
     const fleets = age.fleets.map(fleetOf);
     if (!fleets.length && !age.yards.length) return "";
     if (kept && from === kept.from && fleets.some((one) => one.knew !== kept.best)) return addGameDays(from, 1);
     if (fleets.some((one) => helpsNow(one) && (age.helped[one.order.to]?.ships || 0) < one.ships.freighter)) return addGameDays(from, 1);
-    return soonest([...age.yards.map((one) => one.on), ...fleets.flatMap((one) => [one.leg?.due, ...(flying(one, from) ? [] : list(one.joining).map((each) => each.on))]), ...list(kept?.finds).filter((day) => day > from)]);
+    const now = kept && { ...kept.world, hisSpace: { ...kept.world.hisSpace, age } };
+    return soonest([...age.yards.map((one) => one.on), ...fleets.flatMap((one) => [now && settled(now, one, from) ? "" : one.leg?.due, ...(flying(one, from) ? [] : list(one.joining).map((each) => each.on))]), ...list(kept?.finds).filter((day) => day > from)]);
   },
   onDay: (world, day) => {
     if (!ageOf(world).fleets.length && !ageOf(world).yards.length) return { world };
     const yards = withFinished(world, day), fleets = withMoved(yards.world, day);
     return { world: fleets.world, happened: [...yards.happened, ...fleets.happened] };
   },
-  month: (world, date) => { const share = shareSold(fleetsOf(world).reduce((sum, one) => sum + tradeOf(world, one), 0), "trade") * moreBy(world, "trade", date); return fleetsOf(world).flatMap((one) => [
+  month: (world, date) => { const share = shareSold(fleetsOf(world).reduce((sum, one) => sum + tradeOf(world, one), 0), "trade"); return fleetsOf(world).flatMap((one) => [
     { key: one.id, fleet: one.id, name: `${one.name}: crews and fuel`, amount: -keepOf(world, list(one.joining).reduce((ships, each) => added(ships, each.ships), one.ships), date) * fuelShare(world, one, date) },
     ...(tradeOf(world, one) ? [{ key: `${one.id}:made`, fleet: one.id, name: one.name, amount: tradeOf(world, one) * share }] : []),
   ]); },

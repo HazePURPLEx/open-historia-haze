@@ -40,24 +40,17 @@
 .oh-tree-goal { border-left: 3px solid var(--gold); margin-top: .8rem; padding-left: .8rem; }
 .oh-tree-goal > button:not(.oh-win-quiet) { background: none; border: none; color: var(--ink); cursor: pointer; font: 800 1.1rem Figtree, system-ui, sans-serif; padding: 0; text-align: left; }
 .oh-tree-goal > button:not(.oh-win-quiet):hover { color: var(--gold); }
-:is(.oh-space, .oh-earth) .oh-space-trip:disabled { color: var(--soft); cursor: default; }
-:is(.oh-space, .oh-earth) .oh-space-trip:disabled:hover > span { color: var(--soft); }
+.oh-space .oh-space-trip:disabled { color: var(--soft); cursor: default; }
+.oh-space .oh-space-trip:disabled:hover > span { color: var(--soft); }
 .oh-tree-steps > div { flex: 1; }
 .oh-tree-steps > div button { flex: 1; }
 .oh-tree-done { margin: .6rem 0 .3rem; }
 .oh-tree-done > i { background: rgba(244, 241, 234, .12); border-radius: 3px; display: block; height: 5px; margin-top: .35rem; overflow: hidden; }
 .oh-tree-done > i > b { background: var(--gold); display: block; height: 100%; }
-:is(.oh-space, .oh-earth) .oh-tree-is { color: #f0cd8b; font-weight: 700; margin-top: .6rem; }
-:is(.oh-space, .oh-earth) .oh-tree-still { border-left: 2px solid #d6a54b; margin: .3rem 0 .7rem; padding-left: .7rem; }
-:is(.oh-space, .oh-earth) .oh-tree-name { align-items: baseline; display: flex; gap: 1rem; justify-content: space-between; margin: 0; padding: .35rem 0; }
-:is(.oh-space, .oh-earth) .oh-tree-name[data-has] em { color: #f0cd8b; }
-/* Its two pages, and the shorter one. */
-.oh-tree-pages { display: flex; gap: .3rem; left: 17rem; position: absolute; top: 1.15rem; }
-.oh-tree-pages button { background: rgba(15, 19, 24, .82); border: 1px solid rgba(244, 241, 234, .14); border-radius: 999px; color: var(--soft); cursor: pointer; font: 600 .84rem Figtree, system-ui, sans-serif; min-height: 2.2rem; padding: .2rem .9rem; }
-.oh-tree-pages button:hover { color: var(--ink); }
-.oh-tree-pages button[aria-pressed=true] { background: rgba(214, 165, 75, .18); border-color: var(--gold); color: var(--ink); }
-.oh-tree[data-page=further] { grid-template-rows: auto minmax(0, 20rem) auto; align-content: start; }
+.oh-space .oh-tree-is { color: #f0cd8b; font-weight: 700; margin-top: .6rem; }
+.oh-space .oh-tree-still { border-left: 2px solid #d6a54b; margin: .3rem 0 .7rem; padding-left: .7rem; }
+.oh-space .oh-tree-name { align-items: baseline; display: flex; gap: 1rem; justify-content: space-between; margin: 0; padding: .35rem 0; }
+.oh-space .oh-tree-name[data-has] em { color: #f0cd8b; }
 @media (max-width: 760px) {
-  .oh-tree-pages { left: 1rem; top: 3.6rem; }
   .oh-tree { bottom: 54%; grid-template: auto 34rem auto / 4.2rem 62rem; overflow: auto; padding: 4.4rem .9rem .8rem; right: 0; }
 }

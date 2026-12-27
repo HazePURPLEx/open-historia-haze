@@ -29,7 +29,7 @@ import { settleFound } from "./foundPeople.js";
 import { withRobotTexts } from "./robotPeople.js";
 import { foldName, normalizeHousehold, withPartings, withPersonRenamed, withStageRecord } from "./household.js";
 import { CIRCLE_MOST, ROMANTIC_STAGES, normalizeCircle, normalizePerson, saysStage, stageAllowed, stageNamed, stageSince, withStage } from "./circle.js";
-import { ageNow, ageNumber, bornFromAge } from "./ages.js";
+import { ageNumber, ageOn, bornFromAge } from "./ages.js";
 
 // What the shared fields hold at most, on every list (circle.js FIELD_MOST, household.js normalizeContact/Profile).
 export const PEOPLE_FIELD_MOST = Object.freeze({ notes: 800, relationship: 60, met: 240 });
@@ -410,7 +410,7 @@ export const settleAges = (world, date) => {
         cardsChanged = true;
         return record;
       }
-      const age = ageNow(card, date);
+      const age = ageOn(card.born, date);
       if (age === null || ageNumber(record.age) === age) return record;
       householdChanged = true;
       // The number brought up to date, the rest of what was written kept ("20, looks older" → "21, looks older").

@@ -13,7 +13,7 @@ def up(n,s=None):
 for t in T: assert t['name'] not in up(t['name']),('a ring',t['name'])
 print('the Far Door needs',len(up('The Far Door')),'of the others')
 # Set for how fast he really is: the game itself makes him 4.6 times plain in his first week (his powers alone are 4), 10.5 with a good laboratory and twelve found, twice that at full funding.
-DAYS=[225,450,750,1200,1650,2250,3000,3500,4125,4750]
+DAYS=[300,900,2500,7000,18000,45000,100000,200000,350000,600000]   # dials.js TREE_DIALS.days
 # (What is begun once the Thinking Star is found goes three times faster.)
 # One at a time in each branch (six at once), lowest level first; `x`: how much faster than plain he is.
 def play(x,goal=None):

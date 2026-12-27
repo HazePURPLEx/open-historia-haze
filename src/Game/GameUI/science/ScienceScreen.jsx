@@ -15,7 +15,6 @@ import { usesPhoneForChats } from "../hudDock.js";
 import { ProjectsBoard } from "../projects.jsx";
 import { RobotsTab } from "../robotsTab.jsx";
 import { RecordList, STATUS_COLOUR, SettingsForm, TechDoes } from "../science.jsx";
-import { EarthResearch } from "../../Space/EarthResearch.jsx";
 import { openSpace } from "../../Space/openSpace.js";
 import { OneWindow } from "../window/OneWindow.jsx";
 import { afresh } from "../window/trail.js";
@@ -40,7 +39,7 @@ export function ScienceScreen({ onOpenAdvisor, mapRef, financeRequest = null, on
   const write = (edit) => desk.change((now) => ({ ...now, science: edit(normalizeScience(now?.science)) }));
   // (Projects are here where the Actions panel isn't on the bar any more: hudDock.js.)
   const makes = life && Boolean(sheet.builds?.length || sheet.powers.some((power) => power.act === "build")), powered = useRuntimeState("world", usesPhoneForChats);
-  const has = { ais: life, earth: life, robots: makes, workshop: makes, projects: powered }, tabs = SCIENCE_TABS.filter(([key]) => has[key] ?? true);
+  const has = { ais: life, robots: makes, workshop: makes, projects: powered }, tabs = SCIENCE_TABS.filter(([key]) => has[key] ?? true);
   const [at, setAt] = useState(() => takeWantedScience() || kept), tab = tabs.some(([key]) => key === at) ? at : "working";
   useEffect(() => onWantedScience(() => { const wanted = takeWantedScience(); if (wanted) setAt(wanted); }), []);
   useEffect(() => { kept = tab; }, [tab]);
@@ -87,8 +86,6 @@ export function ScienceScreen({ onOpenAdvisor, mapRef, financeRequest = null, on
       {/* (Those that take him into space have a tree of their own, which nobody is told: runtime/space/age/tree.js.) */}
       {powered && <section className="ohc-card" aria-label="Space"><p>Rockets, engines and living on other worlds have their own technologies, on the Space screen.</p><div className="oh-win-top"><button type="button" onClick={() => { onClose(); openSpace({ tree: true }); }}>Open space research</button></div></section>}
     </div>}
-    {/* (Earth's own lines of the second tree, told to nobody either: runtime/space/age/techsMore.js.) */}
-    {tab === "earth" && <EarthResearch world={world} player={game.country} date={game.date} round={game.round} locked={locked} />}
     {tab === "ais" && <AisPanel sheet={sheet} ventures={world?.ventures} locked={locked} busy={busy} write={desk.write} />}
     {tab === "robots" && <RobotsTab sheet={sheet} locked={locked} busy={busy} fileLine={desk.fileLine} write={desk.write} date={game.date} onWorkshop={() => setAt("workshop")} onClose={onClose} />}
     {tab === "workshop" && <WorkshopTab character={sheet} builds={sheet.builds || []} fortune={desk.fortune} fmt={desk.fmt} locked={locked} busy={busy} fileLine={desk.fileLine} date={game.date} game={whole} />}

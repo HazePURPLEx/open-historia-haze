@@ -6,7 +6,7 @@
 // Pure, and runs in bare node.
 
 import { spaceAYear } from "./space/program.js";
-import { ageOn, bornFromAge, hasStopped, normalizeBorn } from "./ages.js";
+import { ageOn, bornFromAge, normalizeBorn } from "./ages.js";
 import { CIRCLE_MOST, STAGES, normalizeCircle, withPerson } from "./circle.js";
 import { seatsAYear } from "./seatPay.js";
 import { fileCharacterReply, fortuneOf, normalizeCharacter, purseOf, withMoneyOut, yearlyMoney } from "./character.js";
@@ -42,7 +42,7 @@ export const birthdaysAhead = (circle, today, days = 60) => {
     // (One born on 29 February keeps it on the 28th where the year has no 29th.)
     const day = [year, year + 1].map((on) => `${on}-${born[1]}-${born[2]}`).map((date) => (isGameDate(date) ? date : date.replace(/\d\d$/, "28"))).find((date) => isGameDate(date) && diffGameDays(today, date) >= 0);
     const away = day ? diffGameDays(today, day) : Infinity;
-    return away <= days ? { name: person.name, date: day, turns: hasStopped(person, day) ? null : ageOn(person.born, day), days: away } : null;
+    return away <= days ? { name: person.name, date: day, turns: ageOn(person.born, day), days: away } : null;
   }).filter(Boolean).sort((a, b) => a.days - b.days);
 };
 // The next fourteen days he has something on, and what comes round every day said once: { every: [what], days: [{ date,

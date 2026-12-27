@@ -20,7 +20,6 @@ import { DISTRICT_KEYS, DISTRICTS, districtOf } from "./districts.js";
 import { giftsAt } from "./green.js";
 import { shipsAt } from "./fleets.js";
 import { shareSold } from "./market.js";
-import { lessBy, moreBy } from "./gains.js";
 import { runnerOf, whoCanRun } from "./people.js";
 import { besidePlot, isPlot, plotsWithin, standsOn } from "./plots.js";
 import { CALLINGS, colonyBy, colonyRow, coloniesOf, doesOf, mayChoose, plotOn, soldiersOf, stageOf, STAGES, standing, TOWN } from "./standing.js";
@@ -63,16 +62,16 @@ const fullsOf = (world, date) => { const kept = fulls.get(world); if (kept?.date
 export const moneyOf = (world, colony, date) => {
   const on = month1(date), has = (name) => knows(world, name, on), gifts = giftsAt(world, colony.place, date), all = (what) => doesOf(colony, what, date), full = fullOf(world, colony, date);
   let others = 0; for (const [id, one] of fullsOf(world, date)) if (id !== colony.id) others += one;
-  const made = full * shareSold(others + full, "goods") * moreBy(world, "colonyMoney", on);
+  const made = full * shareSold(others + full, "goods");
   // (A Works pays for the six who run it. From an outpost on, what is needed is made there and not flown up.)
   const plants = [...standing(colony, date).values()].filter((one) => one.what === "works").length, keep = stageOf(colony.people).key === "camp" ? WAYS_UP[wayOf(world, on)].keep : 1;
-  const costs = gifts.free || has("City Gardens") ? 0 : Math.max(0, heads(colony.people) - 6 * plants) * (KEEP[colony.place] || KEEP_FAR) * keep * (has("Living off the Land") ? 0.8 : 1) * lessBy(world, "colonyKeep", on) / (1 + all("farm") * 0.5) / (1 + (gifts.water ? Math.max(1, all("water")) : all("water")) / 3);
+  const costs = gifts.free || has("City Gardens") ? 0 : Math.max(0, heads(colony.people) - 6 * plants) * (KEEP[colony.place] || KEEP_FAR) * keep * (has("Living off the Land") ? 0.8 : 1) / (1 + all("farm") * 0.5) / (1 + (gifts.water ? Math.max(1, all("water")) : all("water")) / 3);
   return { makes: made, costs };
 };
 // How many more there are after a month, in thousandths of a person: { born, come }.
 export const growthOf = (world, colony, date) => {
   const farms = doesOf(colony, "farm", date), parks = doesOf(colony, "park", date);
-  return { born: colony.people * (2.5 + Math.min(2.5, farms)), come: (colony.people * Math.min(100, 15 + 15 * parks) + 2000 * parks) * moreBy(world, "come", date) };
+  return { born: colony.people * (2.5 + Math.min(2.5, farms)), come: colony.people * Math.min(100, 15 + 15 * parks) + 2000 * parks };
 };
 // How many plots there are to build on: by what it has grown to, and past the first seven only under Domes (or where nobody needs one).
 // What opens more of its ground: { stage, domes }, the next size that has more (null at the size it is) and whether Domes are still to be found. Or null, once
@@ -100,7 +99,7 @@ export const withKind = (world, what, date) => coloniesOf(world, date).map((one)
 const PRICE = Object.freeze({ homes: 15e6, farm: 10e6, water: 12e6, power: 12e6, mine: 15e6, works: 20e6, lab: 10e6, shipyard: 30e6, port: 20e6, garrison: 20e6, park: 25e6, air: 20e6 });
 export const priceOfDistrict = (world, colony, what, date) => {
   const stage = stageOf(colony.people), gifts = giftsAt(world, colony.place, date), mines = doesOf(colony, "mine", date);
-  return two((PRICE[what] * stage.price * makes(world) * (knows(world, "Moon Mines", date) ? 2 / 3 : 1) * gifts.build * lessBy(world, "aloft", date)) / (1 + 0.15 * mines) + (stage.key === "camp" ? lift(world, colony.place, 1, date) : 0));
+  return two((PRICE[what] * stage.price * makes(world) * (knows(world, "Moon Mines", date) ? 2 / 3 : 1) * gifts.build) / (1 + 0.15 * mines) + (stage.key === "camp" ? lift(world, colony.place, 1, date) : 0));
 };
 // The day one begun on a day is ready. A camp's comes from the Earth, on the next ship; from an outpost on it is made there. With a Builder at that world
 // it takes half as long.
