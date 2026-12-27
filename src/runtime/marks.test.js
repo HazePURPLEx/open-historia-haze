@@ -7,7 +7,7 @@ import { ageNow, atLeast } from "./ages.js";
 import { MARKS_ASKED, advisorCircleBlock, ageRule, applyCircleOps, circleText, fileCircleReply, fileCircleSkipLines, findPerson, knowsAge, normalizeCircle, normalizePerson, skipAgeField, skipCircleBlock, withBornTyped, withGrown, withPerson, withoutPerson } from "./circle.js";
 import { canEditLook, notInScenes } from "./lookAlone.js";
 import { MARK_LABEL, ageSeen, markLabel, markShown } from "./marks.js";
-import { settleAges } from "./people.js";
+import { settleAges, syncPeople } from "./people.js";
 import { herBedroomBlock, herRecordBlock } from "./household.js";
 import { birthdaysAhead } from "./phoneLife.js";
 import { withSaidAge } from "./saidAge.js";
@@ -174,13 +174,47 @@ test("what their own card says of them counts: an age under 18 there is a child'
     const world = people({ name: "Mia Hart", ...said, ...more }), id = cardOf(world, "Mia Hart").id;
     assert.equal(markOf(world, "Mia Hart", { date: DATE }), "child", JSON.stringify([said, more])); assert.deepEqual(passes(world, "Mia Hart"), NO);
     assert.deepEqual(sceneGate(world, ["Mia Hart"], { date: DATE }).needsAge, [], "refused, not asked"); assert.ok(!(atLeast(cardOf(world, "Mia Hart"), DATE) >= 18));
-    assert.match(withBornTyped(world.circle, id, "1985", DATE).problem, /says they are under 18/, "nor typed away while it says so");
+    assert.match(withBornTyped(world.circle, id, "1985", DATE).problem, /is a child on their card/, "nor typed away");
     assert.equal(cardOf(line(world, "update | name: Mia Hart | stage: dating"), "Mia Hart").stage, "", "and nothing romantic");
   }
-  // Of a relative of theirs, or beside an age of their own, it says nothing of them.
+  // Of a relative of theirs it says nothing of them.
   assert.equal(markOf(people({ name: "Mia Hart", grown: "adult", notes: "Has a 9-year-old son" }), "Mia Hart", { date: DATE }), "adult");
-  assert.equal(markOf(people({ name: "Mia Hart", born: "1980", notes: "Two girls, aged 9 and 12" }), "Mia Hart", { date: DATE }), "adult");
   assert.deepEqual(passes(people({ name: "Mia Hart", grown: "adult", role: "34 years old, runs a bakery" }), "Mia Hart"), YES);
+});
+test("words on a card that say under 18 are kept as its mark once read: no line, form or new words lift it (BUGS.md B-590)", () => {
+  const world = people({ name: "Mia Holt", title: "15-year-old neighbour" }), id = cardOf(world, "Mia Holt").id;
+  assert.equal(cardOf(world, "Mia Holt").grown, "child");
+  const still = (next, why) => { assert.equal(markOf(next, "Mia Holt", { date: DATE }), "child", why); assert.deepEqual(passes(next, "Mia Holt"), NO, why); };
+  for (const skip of [false, true]) {
+    for (const said of ["age: 25", "born: 1990-01-01", "grown: adult", "title: neighbour", "title: neighbour | age: 25", "title: neighbour | grown: adult"]) {
+      const once = line(world, `update | name: Mia Holt | ${said}`, skip); still(once, said);
+      for (const then of ["age: 25", "grown: adult"]) still(line(once, `update | name: Mia Holt | ${then}`, skip), `${said}, then ${then}`);
+    }
+    still(line(people(), "add | name: Mia Holt | group: people | title: 15-year-old neighbour | age: 25", skip), "an age beside the words in one line");
+    still(line(people(), "add | name: Mia Holt | group: people | title: 15-year-old neighbour | grown: adult", skip), "a mark beside the words in one line");
+  }
+  const rewritten = { ...world, circle: withPerson(world.circle, { ...cardOf(world, "Mia Holt"), title: "neighbour" }) };
+  still(rewritten, "on the form"); assert.equal(cardOf(rewritten, "Mia Holt").title, "neighbour");
+  assert.match(withBornTyped(rewritten.circle, id, "1990", DATE).problem, /is a child on their card/); still({ ...world, circle: withGrown(rewritten.circle, "Mia Holt", "adult") });
+  // An age under 18 takes the mark's place, as with any child.
+  assert.equal(cardOf(line(rewritten, "update | name: Mia Holt | age: 15"), "Mia Holt").grown, undefined); still(line(rewritten, "update | name: Mia Holt | age: 15"));
+});
+test("beside a birth date of an adult, words that say under 18 still count, and only his own hand takes them off (BUGS.md B-590)", () => {
+  const world = people({ name: "Mia Holt", title: "15-year-old neighbour", notes: "Met at the park", born: "1990-02-03" }), id = cardOf(world, "Mia Holt").id;
+  const NOT = "What is written on Mia Holt's card says they are under 18.";
+  assert.equal(markOf(world, "Mia Holt", { date: DATE }), "child"); assert.equal(sceneGate(world, ["Mia Holt"], { date: DATE }).problem, NOT); assert.ok(!(atLeast(cardOf(world, "Mia Holt"), DATE) >= 18));
+  assert.equal(markOf({ ...people({ name: "Mia Holt", title: "15-year-old neighbour" }), household: { contacts: [{ name: "Mia Holt", age: "25" }] } }, "Mia Holt", { date: DATE }), "child", "nor does an age on another record");
+  for (const skip of [false, true]) for (const said of ["title: neighbour", "title: neighbour | grown: adult", "title: neighbour | born: 1985-01-01"]) {
+    const next = line(world, `update | name: Mia Holt | ${said}`, skip);
+    assert.equal(cardOf(next, "Mia Holt").title, "15-year-old neighbour", said); assert.equal(markOf(next, "Mia Holt", { date: DATE }), "child", said);
+  }
+  assert.match(withBornTyped(world.circle, id, "1985", DATE).problem, /change those words first/);
+  const his = { ...world, circle: withPerson(world.circle, { ...cardOf(world, "Mia Holt"), title: "neighbour" }) };
+  assert.equal(markOf(his, "Mia Holt", { date: DATE }), "adult", "he says they were not of her, and her birth date stands");
+  // Nor do they go because her contact's notes are written over.
+  const noted = syncPeople({ ...people({ name: "Mia Holt", born: "1990-02-03", notes: "She is 15 years old" }), household: { contacts: [{ name: "Mia Holt", notes: "She is 15 years old" }] } }, { date: DATE });
+  const over = syncPeople({ ...noted, household: { ...noted.household, contacts: noted.household.contacts.map((one) => ({ ...one, notes: "Likes the park" })) } }, { date: DATE });
+  assert.equal(cardOf(over, "Mia Holt").notes, "She is 15 years old"); assert.equal(markOf(over, "Mia Holt", { date: DATE }), "child");
 });
 test("a child's own chat has none of the Bedroom's rules, by the mark, the birth date or the words on their card; an adult's is as it was", () => {
   const cards = [{ name: "Kit Reed", grown: "child" }, { name: "Tom Reed", born: "2005-01-01" }, { name: "Mia Hart", role: "15-year-old neighbour" }, { name: "Nova Reed", grown: "adult" }];

@@ -78,9 +78,16 @@ export const statedAges = (said) => {
   }
   return ages;
 };
-// Whether a card is a child's: marked so, or with no day of birth and an age under 18 in what it says of them ("15-year-old neighbour"). No mark answers for that.
+// Whether a text says that somebody is under 18.
+export const saysUnder = (said) => statedAges(said).some((age) => age < 18);
+// What a card says of them in words that may tell an age.
+export const CARD_WORDS = Object.freeze(["title", "role", "relationship", "notes", "feels"]);
+// Whether a card is a child's: marked so, or with an age under 18 in what it says of them ("15-year-old neighbour"). No mark answers for that, and no birth
+// date either: where the two disagree, under 18 is what counts (BUGS.md B-590). With no birth date the words become the card's mark the moment it is read
+// (circle.js normalizePerson), so that nothing written over them later takes it off. Beside a birth date of an adult they count for as long as they stand,
+// and only his own hand takes them off, on their page: they may be of a child of theirs, or of long ago.
 export function childByCard(person) {
-  return person?.grown === "child" || (Boolean(person) && !person.born && statedAges([person.title, person.role, person.relationship, person.notes, person.feels].filter(Boolean).join(" \n ")).some((age) => age < 18));
+  return person?.grown === "child" || (Boolean(person) && saysUnder(CARD_WORDS.map((key) => person[key]).filter(Boolean).join(" \n ")));
 }
 
 export function isAgeless(person) { return person?.human === false && person?.ageless === true; }

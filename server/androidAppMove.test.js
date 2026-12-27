@@ -40,7 +40,7 @@ const beta = read(".github/workflows/android-apk-beta.yml");
 const router = read("src/runtime/web/router.js");
 const boot = read("src/runtime/web/index.js");
 const appMove = read("src/runtime/native/appMove.js");
-const REPO = "https://github.com/Open-Historia/open-historia";
+const REPO = "https://github.com/HazePURPLEx/open-historia-haze";
 
 test("the app's id and address are its own, and stay on plain http", () => {
   assert.equal(config.appId, "io.github.arkniem.openhistoria");

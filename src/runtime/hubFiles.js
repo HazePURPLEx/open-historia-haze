@@ -60,8 +60,13 @@ const INDEX_TIMEOUT_MS = 8000;
 export const HUB_FILE_TEXTS = Object.freeze({
   unreachable: "The community hub could not be reached. Check your connection and try again.",
   notListed: "The community hub's list cannot be read yet. Try again later.",
-  notReleased: "This file is not among the community hub's checked files. Its post may have been updated or taken down, or may still be waiting to be checked.",
-  suggestionUnchecked: "This suggestion is not among the ones the community hub has checked. It may still be waiting to be checked, or it was removed.",
+  notReleased: "This file is not among the community's checked files. Its post may have been updated or taken down, or may still be waiting to be checked.",
+  suggestionUnchecked: "This suggestion is not among the ones the Community page has checked. It may still be waiting to be checked, or it was removed.",
+});
+// The same of our own list, which is all the Community page reads.
+export const COMMUNITY_LIST_TEXTS = Object.freeze({
+  unreachable: "The Community page could not be reached. Check your connection and try again.",
+  notListed: "The Community page's list cannot be read yet. Try again later.",
 });
 
 // The index is written by the hub's workflow and read as a stranger's file
@@ -207,9 +212,9 @@ const UNREAD_INDEX = Object.freeze({
 // Why an index gives no list and no files, as a sentence for the player, or
 // null when it does: the hub could not be reached, or what it published is
 // from before it kept a list.
-export const hubIndexProblem = (index) => {
+export const hubIndexProblem = (index, texts = HUB_FILE_TEXTS) => {
   if (index?.listed) return null;
-  return !index || index.unread ? HUB_FILE_TEXTS.unreachable : HUB_FILE_TEXTS.notListed;
+  return !index || index.unread ? texts.unreachable : texts.notListed;
 };
 
 // An index read from `url`, kept five minutes and shared by callers asking at the same time.

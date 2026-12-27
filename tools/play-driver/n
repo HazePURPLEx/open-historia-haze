@@ -1,0 +1,2 @@
+#!/bin/bash
+cat /tmp/pl/ed.js /tmp/pl/skip.js /tmp/pl/pages.js - | /tmp/pl/do

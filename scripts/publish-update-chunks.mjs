@@ -14,6 +14,12 @@
 // with a fixed name): an app is never told of a build whose manifest and chunks
 // are not all there yet.
 //
+// Where the chunks cannot all go up (a release that is full, uploads that
+// failed), a head of another kind goes up in their place: it names the build
+// and says it comes by the installer (installerHead). Without it the head there
+// still names the build before, and every installed app reads that as "nothing
+// newer" and stays on its old version.
+//
 // A release holds 1,000 files at most, so the chunks of builds nobody is
 // pointed at any more have to come off. --prune-only does that and nothing
 // else: it removes the chunks and manifests no head on the release leads to.
@@ -22,12 +28,14 @@
 // (--prune-unreferenced does the same at the end of a publish, for a release
 // made by hand from one machine.) Two things are never removed: anything a
 // head leads to, and anything uploaded in the last six hours, which a publish
-// still under way somewhere may be about to name.
+// still under way somewhere may be about to name (--keep-hours changes the
+// six, for a release only one job ever publishes to).
 //
 // Uses the `gh` command, with the token the workflow gives it (GH_TOKEN).
 
 import { execFileSync } from "node:child_process";
 import fs from "node:fs";
+import os from "node:os";
 import path from "node:path";
 import url from "node:url";
 
@@ -63,10 +71,38 @@ export const planPublish = ({ local, remote, referenced = null }) => {
 
 // Of the files that may go, the ones old enough to be sure of.
 //   born: Map(name -> when it was uploaded, as the release says it)
-export const settledStale = (stale, born, now = Date.now()) => stale.filter((name) => {
+export const settledStale = (stale, born, now = Date.now(), youngMs = YOUNG_CHUNK_MS) => stale.filter((name) => {
   const at = Date.parse(born.get(name) ?? "");
-  return Number.isFinite(at) && now - at > YOUNG_CHUNK_MS;
+  return Number.isFinite(at) && now - at > youngMs;
 });
+
+// The head of a build that has no chunks to offer. An app reads a format it
+// does not know as "newer, and it comes by the installer" (electron/
+// payloadUpdate.cjs check), and so does every app already installed, so it
+// takes the whole installer instead.
+const INSTALLER_FORMAT = "installer";
+export const installerHead = ({ build, version, channel, platform }) => ({ format: INSTALLER_FORMAT, build, version, channel, platform });
+
+// Everything the heads on a release lead to, or null when that is not known: no
+// head at all, or one that does not say. A head that sends apps to the installer
+// leads to nothing, and is known to.
+//   heads:        the heads, parsed
+//   readManifest: a manifest's name -> the manifest, parsed
+export const referencedBy = (heads, readManifest) => {
+  const referenced = new Set();
+  let known = heads.length > 0;
+  for (const head of heads) {
+    if (head.format === INSTALLER_FORMAT) continue;
+    const name = head.manifest?.name;
+    if (!name) {
+      known = false;
+      continue;
+    }
+    referenced.add(name);
+    for (const id of Object.keys(readManifest(name).chunks ?? {})) referenced.add(`c-${id.slice(0, 40)}.bin`);
+  }
+  return known ? referenced : null;
+};
 
 const run = (args, options = {}) => execFileSync("gh", args, { encoding: "utf8", stdio: ["ignore", "pipe", "pipe"], maxBuffer: 1 << 26, ...options });
 const firstLine = (error) => String(error?.stderr || error?.message || error).trim().split("\n")[0];
@@ -83,6 +119,8 @@ if (isMain) {
   const dir = pruneOnly ? "" : path.resolve(flag("--dir") || ".");
   const tag = flag("--tag");
   const repo = flag("--repo");
+  const keepHours = Number(flag("--keep-hours")) || 0;
+  const youngMs = keepHours > 0 ? keepHours * 60 * 60 * 1000 : YOUNG_CHUNK_MS;
   if (!tag || !repo || (!pruneOnly && (!flag("--dir") || !fs.existsSync(dir)))) {
     console.error("usage: publish-update-chunks.mjs --dir <folder> --tag <release tag> --repo <owner/name> [--prune-unreferenced]\n       publish-update-chunks.mjs --prune-only --tag <release tag> --repo <owner/name>");
     process.exit(2);
@@ -119,26 +157,30 @@ if (isMain) {
   // manifest, and the chunks that manifest names.
   let referenced = null;
   if (prune) {
-    referenced = new Set();
     const onDisk = new Set(local);
     const read = (name) => (onDisk.has(name)
       ? fs.readFileSync(path.join(dir, name), "utf8")
       : run(["release", "download", tag, "-R", repo, "--pattern", name, "--output", "-"]));
-    for (const name of new Set([...remote, ...local].filter((entry) => HEAD_NAME.test(entry)))) {
-      const manifestName = JSON.parse(read(name)).manifest?.name;
-      if (!manifestName) continue;
-      referenced.add(manifestName);
-      for (const id of Object.keys(JSON.parse(read(manifestName)).chunks ?? {})) referenced.add(`c-${id.slice(0, 40)}.bin`);
-    }
-    // No head at all is a release nothing reads yet, or one that cannot be
-    // read: either way nothing on it is known to be unneeded.
-    if (!referenced.size) referenced = null;
+    const heads = [...new Set([...remote, ...local].filter((entry) => HEAD_NAME.test(entry)))];
+    referenced = referencedBy(heads.map((name) => JSON.parse(read(name))), (name) => JSON.parse(read(name)));
   }
 
   const plan = planPublish({ local, remote, referenced });
   if (!pruneOnly) {
+    // This build's chunks are not all there: apps are sent to its installer.
+    const sendToInstaller = () => {
+      const folder = fs.mkdtempSync(path.join(os.tmpdir(), "oh-installer-head-"));
+      for (const name of plan.heads) {
+        const file = path.join(folder, name);
+        fs.writeFileSync(file, JSON.stringify(installerHead(JSON.parse(fs.readFileSync(path.join(dir, name), "utf8")))));
+        run(["release", "upload", tag, "-R", repo, file, "--clobber"]);
+        console.log(`::warning::${tag}: ${name} sends installed apps to this build's whole installer`);
+      }
+      fs.rmSync(folder, { recursive: true, force: true });
+    };
     if (plan.full) {
       console.error(`The release ${tag} would hold ${plan.after} files, and a release holds ${RELEASE_FILE_LIMIT}. Remove the chunks no build names any more first: publish-update-chunks.mjs --prune-only --tag ${tag} --repo ${repo}`);
+      sendToInstaller();
       process.exit(1);
     }
     const needed = local.filter(byContent);
@@ -175,7 +217,8 @@ if (isMain) {
       missing = needed.filter((name) => !remote.includes(name));
     }
     if (missing.length) {
-      console.error(`${missing.length} file(s) did not reach the release (${missing.slice(0, 3).join(", ")}...). The head was not published, so no app is pointed at them.`);
+      console.error(`${missing.length} file(s) did not reach the release (${missing.slice(0, 3).join(", ")}...). No app is pointed at them.`);
+      sendToInstaller();
       process.exit(1);
     }
 
@@ -186,7 +229,7 @@ if (isMain) {
 
   if (plan.stale.length) {
     const born = new Map(assets('.[] | "\\(.name)\\t\\(.created_at)"').map((line) => line.split("\t")).filter((pair) => pair.length === 2));
-    const going = settledStale(plan.stale, born);
+    const going = settledStale(plan.stale, born, Date.now(), youngMs);
     let gone = 0;
     for (const name of going) {
       try {
