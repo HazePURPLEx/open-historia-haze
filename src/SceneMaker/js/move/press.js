@@ -20,10 +20,10 @@ uniform vec4 bars[${BARS * 2 + 16}];
 #define BALLS ${BARS * 2 + 11}
 const ivec2 LOTS[5] = ivec2[5](${LOTS.map(([a, b]) => `ivec2(${a}, ${b})`).join(", ")});
 // How far a corner has to go along \`way\` to be out of everything that presses there; \`hair\`: straight away from it instead.
-// Under somebody whose thighs lie level cloth lies on what they sit on: it hangs no lower than a little under their thighs, from their seat to their knees. (It hung down into the seat, and the seat showed inside it.)
+// Under somebody whose thighs lie level cloth lies on what they sit on: it hangs no lower than a little under their thighs, from their seat to their knees. (It hung down into the seat, and the seat showed inside it. Where one thigh lies over the other, legs crossed or on one's side, it is the lower one that counts, or the cloth went up into that leg.)
 vec3 onSeat(vec3 p) {
   vec4 a = bars[CORE + 3], b = bars[CORE + 4], c = bars[CORE + 7], e = bars[CORE + 8]; if (a.w <= 0. || c.w <= 0.) return p; vec3 M = (a.xyz + c.xyz) * .5, L = (b.xyz + e.xyz) * .5 - M; float ll = max(length(L), 1e-3), level = 1. - smoothstep(.25, .45, abs(L.y) / ll); if (level <= 0.) return p;
-  float t = dot(p - M, L) / (ll * ll), low = M.y + L.y * t - mix(a.w + c.w, b.w + e.w, clamp(t, 0., 1.)) * .5 + .036, d = low - p.y; if (d <= 0. || t < .05 || t > 1.12) return p;
+  float t = dot(p - M, L) / (ll * ll), low = min(mix(a.y, b.y, t) - mix(a.w, b.w, clamp(t, 0., 1.)), mix(c.y, e.y, t) - mix(c.w, e.w, clamp(t, 0., 1.))) + .036, d = low - p.y; if (d <= 0. || t < .05 || t > 1.12) return p;
   p.y += d * .92 * level * smoothstep(.05, .25, t) * (1. - smoothstep(.98, 1.12, t)) * (1. - smoothstep(.06, .11, d)); return p; }
 vec3 pressed(vec3 p, vec3 n, float most, bool loose, bool hair) {
   // (Somebody else's leg against a skirt: the cloth it meets all goes the one way, from that leg's hip towards the middle of her, till it is past the
@@ -65,7 +65,7 @@ const overLap = (bars, p, n) => { // (the way a skirt is pressed over a lap: see
 // (cloth under level thighs, held up on the seat: see above)
 const onSeat = (bars, o) => {
   const i = BARS * 8 + 12; if (!(bars[i + 3] > 0 && bars[i + 19] > 0)) return o; const mid = (k) => (bars[i + k] + bars[i + 16 + k]) / 2, M = [mid(0), mid(1), mid(2)], L = [mid(4) - M[0], mid(5) - M[1], mid(6) - M[2]], ll = Math.max(Math.hypot(...L), 1e-3), level = 1 - step(.25, .45, Math.abs(L[1]) / ll); if (level <= 0) return o;
-  const t = ((o[0] - M[0]) * L[0] + (o[1] - M[1]) * L[1] + (o[2] - M[2]) * L[2]) / (ll * ll), d = M[1] + L[1] * t - mix(bars[i + 3] + bars[i + 19], bars[i + 7] + bars[i + 23], Math.min(1, Math.max(0, t))) * .5 + .036 - o[1]; if (d <= 0 || t < .05 || t > 1.12) return o;
+  const t = ((o[0] - M[0]) * L[0] + (o[1] - M[1]) * L[1] + (o[2] - M[2]) * L[2]) / (ll * ll), under = (k) => mix(bars[i + k + 1], bars[i + k + 5], t) - mix(bars[i + k + 3], bars[i + k + 7], Math.min(1, Math.max(0, t))), d = Math.min(under(0), under(16)) + .036 - o[1]; if (d <= 0 || t < .05 || t > 1.12) return o;
   o[1] += d * .92 * level * step(.05, .25, t) * (1 - step(.98, 1.12, t)) * (1 - step(.06, .11, d)); return o; };
 // The same for one corner, in numbers. `kind`: a key of PRESS.
 export const pressed = (bars, kind, p, n, o) => {
