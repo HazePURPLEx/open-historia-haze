@@ -141,6 +141,7 @@ const VentureFigures = ({ venture: saved, fmt, owners, manager, routines, held, 
             last.opened ? `new locations −${fmt(last.opened)}` : "",
             last.spent - last.wages - (last.rent || 0) - (last.opened || 0) > 0.5 ? `costs −${fmt(last.spent - last.wages - (last.rent || 0) - (last.opened || 0))}` : "",
           ].filter(Boolean).map((part) => ` · ${part}`).join("")}
+          {last.opened > 0 && Number.isFinite(last.revenue - last.spent) && <> <span style={{ color: "#f4f1ea" }}>{`Without the new locations it made ${fmt(last.revenue - last.spent + last.opened, { signed: true })}.`}</span></>}
         </div>
       )}
       {/* (Not again where the page has it above, under what it needs from him.) */}

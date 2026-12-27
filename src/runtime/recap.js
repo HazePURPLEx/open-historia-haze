@@ -11,7 +11,7 @@ import { streetsRecap } from "./turf/trade.js";
 import { normalizeCharacter } from "./character.js";
 import { businessRecap } from "./recapBusiness.js";
 import { neverMet, normalizeCircle } from "./circle.js";
-import { compareGameDates, diffGameDays, isGameDate } from "./gameDates.js";
+import { addGameDays, compareGameDates, diffGameDays, isGameDate } from "./gameDates.js";
 import { normalizeHousehold } from "./household.js";
 import { normalizePerson } from "./person.js";
 import { RECAPS_KEPT, normalizeRecap, normalizeSchedule } from "./schedule.js";
@@ -123,7 +123,8 @@ export const buildRecap = ({ before = {}, after = {}, ventureTotals, unpaid = 0,
   // (Not what went into the wallet of one of his identities, which is that man's: the game writes his name before it.)
   const had = normalizeCharacter(before?.character).ledger, sheet = normalizeCharacter(after?.character), others = sheet.identities.map((identity) => `${identity.name}: `), gained = added(had, sheet.ledger);
   // (What each of them took in is a line of its own, in none of his sums: "Your month" said nothing of £11,825 The Emperor had from his streets, B-402.)
-  const theirs = sheet.identities.map((identity) => ({ name: identity.name, amount: Math.round(gained.filter((line) => line.of === identity.id).reduce((sum, line) => sum + line.theirs, 0) * 100) / 100 })).filter((row) => row.amount > 0);
+  const ofOne = (identity, key) => Math.round(gained.filter((line) => line.of === identity.id).reduce((sum, line) => sum + (Number(line[key]) || 0), 0) * 100) / 100;
+  const theirs = sheet.identities.map((identity) => ({ name: identity.name, amount: ofOne(identity, "theirs"), out: ofOne(identity, "gave") })).filter((row) => row.amount > 0 || row.out > 0);
   const lines = moneyIn(gained, others), earlier = betweenSkips(before, had, others);
   // (`unpaid`: the bills he had nothing left to pay with.)
   const short = Math.max(0, Math.round((Number(unpaid) || 0) * 100) / 100);
@@ -176,3 +177,12 @@ export const recapFor = (schedule, from, to) => normalizeSchedule(schedule).reca
 
 // The card's title: "Your day", "Your week", "Your fortnight", "Your month", "Your year", else "Your N days".
 export const recapTitle = (days) => (days <= 1 ? "Your day" : days < 6 ? `Your ${days} days` : days <= 8 ? "Your week" : days <= 16 ? "Your fortnight" : days <= 35 ? "Your month" : days >= 364 && days <= 367 ? "Your year" : `Your ${days} days`);
+
+// How his Fortune moved over the 30 days to `date`, by the ledger; or since a longer skip that ended in them began, whose lines all stand on
+// its last day: a year's money stood there as "this month" (BUGS.md B-579). { moved, since: the day, or "" for a month }
+export const monthMove = (ledger, date, skip = null) => {
+  const month = addGameDays(date, -30);
+  if (!month) return { moved: 0, since: "" };
+  const since = skip?.from && skip?.to && diffGameDays(month, skip.to) > 0 && diffGameDays(skip.from, skip.to) > 31 ? skip.from : "", from = since || month;
+  return { since, moved: ledger.filter((line) => line.date && diffGameDays(from, line.date) > 0 && diffGameDays(line.date, date) >= 0).reduce((sum, line) => sum + (Number(line.amount) || 0), 0) };
+};

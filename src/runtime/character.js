@@ -482,6 +482,8 @@ const normalizeLedgerLine = (raw) => {
   return { date: dateOf(raw.date), text: said, amount: Number.isFinite(sum) ? cents(sum) : 0, ...(Number.isFinite(cash) && cash ? { cash: cents(cash) } : {}),
     // What one of his identities took in, and which (its id), for "Your week" (recap.js): never his own, and none of it moved his Fortune.
     ...(Number(raw.theirs) > 0 && oneLine(raw.of, 60) ? { theirs: cents(Number(raw.theirs)), of: oneLine(raw.of, 60) } : {}),
+    // (And what one paid out: a business of that man's, its wages and its new places.)
+    ...(Number(raw.gave) > 0 && oneLine(raw.of, 60) ? { gave: cents(Number(raw.gave)), of: oneLine(raw.of, 60) } : {}),
     // (A whole month of long ago in one line: tidyLife.js.)
     ...(/^\d{4}-\d{2}$/.test(String(raw.month ?? "")) ? { month: raw.month } : {}) };
 };
@@ -729,7 +731,7 @@ const withIdentityMoney = (c, name, delta, line) => {
   const moved = cents(after - identity.fortune);
   if (!moved) return { character: c, moved: 0 };
   const identities = c.identities.map((entry) => (entry === identity ? { ...entry, fortune: after } : entry));
-  return { character: withLedger({ ...c, identities }, { date: line.date, text: `${identity.name}: ${line.text}`, amount: 0, ...(moved > 0 && !line.own ? { theirs: moved, of: identity.id } : {}) }), moved };
+  return { character: withLedger({ ...c, identities }, { date: line.date, text: `${identity.name}: ${line.text}`, amount: 0, ...(moved > 0 && !line.own ? { theirs: moved, of: identity.id } : moved < 0 && !line.own ? { gave: cents(-moved), of: identity.id } : {}) }), moved };
 };
 // A company of his by its name, its ending however written ("Ltd", "Limited"): one keeping its own account.
 const firmOf = (value) => fold(value).replace(/[.,]/g, "").replace(/\b(limited|ltd|plc|inc|llc|co)\b/g, "").replace(/\s+/g, " ").trim();

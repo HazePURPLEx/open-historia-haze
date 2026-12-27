@@ -162,14 +162,17 @@ export const YourWeek = ({ from, to, open: startOpen = true }) => {
               {recap.money.unpaid > 0 && <Row said={<Change value={-1}>{fmt(recap.money.unpaid)}</Change>}><b>Bills you couldn't pay</b></Row>}
               {recap.money.lines.map((line, index) => <Row key={`${line.text}-${index}`} soft said={<Change value={line.amount > 0 ? 1 : -1}>{fmt(line.amount, { signed: true })}</Change>}>{line.text}</Row>)}
               {recap.money.more && <Row soft said={<Change value={recap.money.more.amount > 0 ? 1 : -1}>{fmt(recap.money.more.amount, { signed: true })}</Change>}>{`${recap.money.more.count} smaller`}</Row>}
-              {recap.money.earlier && <>
+              </>}
+              {/* One of his identities' own, in none of the sums above. */}
+              {(recap.theirs || []).map((row) => <React.Fragment key={`theirs-${row.name}`}>
+                {row.amount > 0 && <Row said={<Change value={1}>{fmt(row.amount, { signed: true })}</Change>}><b data-no-translate>{row.name}</b> <span>took in</span></Row>}
+                {row.out > 0 && <Row said={<Change value={-1}>{fmt(-row.out, { signed: true })}</Change>}><b data-no-translate>{row.name}</b> <span>paid out</span></Row>}
+              </React.Fragment>)}
+              {recap.money?.earlier && <>
                 <Row><b>Between this skip and the last</b></Row>
                 {recap.money.earlier.lines.map((line, index) => <Row key={`earlier-${index}`} soft said={<Change value={line.amount > 0 ? 1 : -1}>{fmt(line.amount, { signed: true })}</Change>}>{line.text}</Row>)}
                 {recap.money.earlier.more && <Row soft said={<Change value={recap.money.earlier.more.amount > 0 ? 1 : -1}>{fmt(recap.money.earlier.more.amount, { signed: true })}</Change>}>{`${recap.money.earlier.more.count} smaller`}</Row>}
               </>}
-              </>}
-              {/* One of his identities' own, in none of the sums above. */}
-              {(recap.theirs || []).map((row) => <Row key={`theirs-${row.name}`} said={<Change value={1}>{fmt(row.amount, { signed: true })}</Change>}><b data-no-translate>{row.name}</b> <span>took in</span></Row>)}
             </Section>
           )}
           {recap.people.length > 0 && (

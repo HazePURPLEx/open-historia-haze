@@ -211,10 +211,14 @@ const settledBusiness = (world, player, { from = "", to = "", lines = [], orders
       if (done.paid) { paid.push(`${entry.name}: +${done.paid}`); posted.push({ key: `in:${entry.ventureId}`, date: end, days: entry.days, text, said: (days) => `${entry.name}, ${daysSaid(days)}` }); }
     }
     for (const entry of settled.costs) {
-      const text = `${entry.name}: running costs, ${daysSaid(entry.days)}`;
-      const done = paidOut(next, player, { amount: entry.amount, text, date: end, from: entry.identity || "", cash: Boolean(entry.cash), company: entry.company || "", taxable: !entry.cash });
+      // (What its new places cost to open is a line of its own: put with what running it costs, a business that grows read as one that fails.)
+      const text = `${entry.name}: running costs, ${daysSaid(entry.days)}`, opened = Number(entry.opened) || 0, from = { date: end, from: entry.identity || "", cash: Boolean(entry.cash), company: entry.company || "", taxable: !entry.cash };
+      const ran = paidOut(next, player, { ...from, amount: cents(entry.amount - opened), text }), opening = opened > 0 ? paidOut(ran.world, player, { ...from, amount: opened, text: `${entry.name}: new locations` }) : { world: ran.world, paid: 0 };
+      const done = { world: opening.world, paid: cents((ran.paid || 0) + (opening.paid || 0)) };
       next = done.world;
-      if (done.paid) { paid.push(`${entry.name}: -${done.paid}`); posted.push({ key: `out:${entry.ventureId}`, date: end, days: entry.days, text, said: (days) => `${entry.name}: running costs, ${daysSaid(days)}` }); }
+      if (done.paid) paid.push(`${entry.name}: -${done.paid}`);
+      if (ran.paid) posted.push({ key: `out:${entry.ventureId}`, date: end, days: entry.days, text, said: (days) => `${entry.name}: running costs, ${daysSaid(days)}` });
+      if (opening.paid) posted.push({ key: `open:${entry.ventureId}`, date: end, days: entry.days, text: `${entry.name}: new locations`, said: () => `${entry.name}: new locations` });
       // What his Fortune could not cover (it stops at nothing): kept on a business, so the story and the next books
       // know its riders or suppliers went unpaid.
       const short = Math.round((entry.amount - (done.paid || 0)) * 100) / 100;
