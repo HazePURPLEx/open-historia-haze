@@ -9,6 +9,7 @@ import { startBusiness, whatItTakes } from "./companyDesk.js";
 import { fileFirmLines, firmsFor, settleFirmsBought, withFirmBought } from "./firmsForSale.js";
 import { addGameDays } from "./gameDates.js";
 import { acceptOffer } from "./investors.js";
+import { undoRecordChange, withRecordChange } from "./recordChanges.js";
 import { fileVentureReply } from "./ventures.js";
 
 const ME = "Rowan Marsh", AS = "The Grey Man", DAY = "2016-01-08", CAFE = { country: "United Kingdom", trade: "cafe", size: "small" };
@@ -80,4 +81,11 @@ test("Start a business: in that man's name and from his account, or his own wher
   assert.throws(() => start({ ownership: "company", newCompany: "Grey Trading", startingCash: 50000 }, world({ his: 0 })), /The Grey Man's account holds £0/);
   assert.equal(whatItTakes(world({ his: 1234 }), ME, DAY, { kind: "cafe" }).held, 1234);
   assert.equal(whatItTakes(world({ his: 1234 }), ME, DAY, { kind: "cafe", by: "him" }).held, 5e6);
+});
+
+test("Undo after a buy as that man puts his money back and the firm away", () => {
+  const before = world(), after = withRecordChange(before, withFirmBought(before, ME, CAFE, { date: DAY }).world, { id: "c1", source: "You (Ventures)", date: DAY, player: ME });
+  assert.deepEqual([bank(after), after.ventures.ventures.length], [2e6 - price, 1]);
+  const undone = undoRecordChange(after, "c1"), back = undone.world || undone;
+  assert.deepEqual([bank(back), own(back), back.ventures.ventures.length, back.character.wearing], [2e6, 5e6, 0, "i1"]);
 });

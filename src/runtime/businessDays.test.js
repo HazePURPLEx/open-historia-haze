@@ -161,7 +161,7 @@ test("one in his own name is paid out of his bank and then the cash on him, and 
   assert.equal(Math.round(moved * 100), Math.round((has(split) - 50100) * 100));
 });
 
-test("what new locations cost is a line of its own in the ledger, apart from what running it costs (B-578)", () => {
+test("what new locations cost is a line of its own in the ledger, apart from what running it costs (B-569)", () => {
   const ME = "Rowan Marsh", start = { person: { home: "United Kingdom", stats: [{ key: "fortune", label: "Fortune", kind: "money" }], values: { fortune: 5e6 } }, character: { settings: { fortuneStat: "fortune" } },
     ventures: { ventures: [{ id: "cafe", name: "Corner Coffee", kind: "cafe", stage: "growing", audience: 2400, sites: 3, siteRent: 1500, staff: 18, wage: 17000, quality: 60, orders: 1.5, price: 6, unitCost: 2, auto: true, started: "2015-01-01" }] } };
   const { world } = settleBusiness(start, ME, { from: "2016-01-08", to: "2016-02-07" });

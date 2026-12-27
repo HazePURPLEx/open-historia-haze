@@ -179,7 +179,7 @@ export const recapFor = (schedule, from, to) => normalizeSchedule(schedule).reca
 export const recapTitle = (days) => (days <= 1 ? "Your day" : days < 6 ? `Your ${days} days` : days <= 8 ? "Your week" : days <= 16 ? "Your fortnight" : days <= 35 ? "Your month" : days >= 364 && days <= 367 ? "Your year" : `Your ${days} days`);
 
 // How his Fortune moved over the 30 days to `date`, by the ledger; or since a longer skip that ended in them began, whose lines all stand on
-// its last day: a year's money stood there as "this month" (BUGS.md B-579). { moved, since: the day, or "" for a month }
+// its last day: a year's money stood there as "this month" (BUGS.md B-578). { moved, since: the day, or "" for a month }
 export const monthMove = (ledger, date, skip = null) => {
   const month = addGameDays(date, -30);
   if (!month) return { moved: 0, since: "" };

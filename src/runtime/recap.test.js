@@ -197,7 +197,7 @@ test("what a business spent on new locations is told apart from how it did (B-56
   assert.equal(quiet.business.ventures[0].opened, undefined);
 });
 
-test("what his Fortune moved by says since when, where the last skip was longer than a month (B-579)", () => {
+test("what his Fortune moved by says since when, where the last skip was longer than a month (B-578)", () => {
   const ledger = [{ date: "2017-05-01", amount: 7 }, { date: "2017-09-01", amount: 5 }, { date: "2018-06-01", amount: 1000 }, { date: "2018-06-01", amount: -10 }];
   assert.deepEqual(monthMove(ledger, "2018-06-01", { from: "2017-06-01", to: "2018-06-01" }), { moved: 995, since: "2017-06-01" });
   assert.deepEqual(monthMove(ledger, "2018-06-01", { from: "2018-05-02", to: "2018-06-01" }), { moved: 990, since: "" });
