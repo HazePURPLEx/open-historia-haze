@@ -1,28 +1,35 @@
+// Four lines: food, metal, fuel (shared along the routes) and energy (each colony its own). Needs are counted in districts of the colony's own size.
 import { coloniesOf, doesOf, stageOf, STAGES } from "../../src/runtime/space/age/colony.js";
-import { fleetsOf } from "../../src/runtime/space/age/fleets.js";
+import { knows } from "../../src/runtime/space/program.js";
+import { starOf } from "../../src/runtime/space/age/stars.js";
 import { fortuneOf, withMoneyOut } from "../../src/runtime/character.js";
-const ON = process.env.ECO !== "0", EARTH = process.env.EARTH !== "0", ONLY = process.env.ONLY || "", FAST = Number(process.env.FAST || 2), W = [1, 2, 10, 60, 400, 2500], PRICE = 1e6;
-const GOODS = { food: "farm", fuel: "water", metal: "mine", machines: "works" }, BEST = { moon: "fuel", mars: "food", venus: "food", mercury: "machines", ceres: "metal", jupiter: "fuel", saturn: "fuel", "p:nova:1": "food", "p:tau-ceti:1": "metal" };
-const NEED = { town: { food: 60, fuel: 30, metal: 10, machines: 30 }, city: { food: 1200, fuel: 600, metal: 600, machines: 1200 }, world: { food: 24000, fuel: 12000, metal: 12000, machines: 24000 }, homeworld: { food: 4e5, fuel: 2e5, metal: 2e5, machines: 4e5 } };
-globalThis.GROWS = {}; const been = {}, paidFor = {}; let spent = 0, now = null, waited = 0; const log = [];
-const add = (a, b, k = 1) => { for (const key of Object.keys(b)) a[key] = (a[key] || 0) + b[key] * k; return a; };
+import { diffGameDays } from "../../src/runtime/gameDates.js";
+const ON = process.env.ECO !== "0", EARTH = process.env.EARTH !== "0", SMART = process.env.SMART !== "0", HALF = Number(process.env.HALF || 25), CAP = process.env.CAP !== "0", MORE = Number(process.env.MORE || 1.5);
+const W = [1, 2, 10, 60, 400, 2500], R = 3, F = 1, P = 1 / 3;
+const NEED = JSON.parse(process.env.NEED || "null") || { food: [1, 1, 2, 4, 7, 10], metal: [0.5, 1, 1.5, 3, 5, 7], fuel: [0.5, 0.5, 1, 2, 3, 4], energy: [1, 1, 2, 4, 6, 9] };
+const FROM = { food: "farm", metal: "mine", fuel: "water", energy: "power" }, IS = { moon: [P, R, F], mars: [R, F, P], mercury: [P, R, F], ceres: [P, R, F], jupiter: [F, P, R], saturn: [F, P, R], "p:nova:1": [R, P, F], "p:tau-ceti:1": [P, R, F] }, SUN = { mercury: 3, moon: 1, mars: 0.5, ceres: 0.33, jupiter: 0.1, saturn: 0.05 };
+const STAGE = { food: ["Living off the Land", "City Gardens", "World Factories"], metal: ["Orbital Works", "Star Metal", "Star Harvest"], fuel: ["Fusion Engine", "Antimatter Engine", "Warp Two"], energy: ["Fusion Engine", "Sun Swarm", "Star Harvest"] };
+globalThis.GROWS = {}; globalThis.WANT = {}; const been = {}, log = []; let spent = 0; const low = {};
+const down = (since, at) => Math.max(1 / 3, 0.5 ** (diffGameDays(since, at) / 365 / HALF));
 export const eco = (world, me, at, months) => {
-  const all = coloniesOf(world, at), made = { food: 0, fuel: 0, metal: 0, machines: 0 };
-  for (const one of all) { const n = STAGES.indexOf(stageOf(one.people)); been[one.id] ??= { place: one.place, on: {} }; been[one.id].on[STAGES[n].key] ??= at.slice(0, 7); if (paidFor[one.id] && n >= paidFor[one.id]) { delete paidFor[one.id]; delete globalThis.GROWS[one.id]; } if (now?.id === one.id && n >= now.n) now = null;
-    for (const [good, what] of Object.entries(GOODS)) made[good] += doesOf(one, what, at) * W[n] * (BEST[one.place] === good ? 3 : 1); }
-  if (ON) {
-    if (!now) { const free = all.filter((one) => !paidFor[one.id] && NEED[STAGES[STAGES.indexOf(stageOf(one.people)) + 1]?.key] && (!ONLY || one.place === ONLY)).sort((a, b) => a.people - b.people)[0]; if (free) { const n = STAGES.indexOf(stageOf(free.people)) + 1; now = { id: free.id, place: free.place, n, key: STAGES[n].key, had: {}, from: at, bought: 0, cost: 0 }; } }
-    if (now) {
-      const need = NEED[now.key]; add(now.had, made, months);
-      const short = Object.entries(need).reduce((sum, [good, many]) => sum + Math.max(0, many - (now.had[good] || 0)), 0), cost = short * PRICE * (1 + short / 1000);
-      if (!short || (EARTH && cost <= (fortuneOf(world, me) || 0) * 0.2)) {
-        if (cost) { world = withMoneyOut(world, me, { amount: cost, text: "Goods from the Earth", date: at }).world; spent += cost; }
-        log.push(`${now.place} ${now.key} ${now.from.slice(0, 7)}>${at.slice(0, 7)} earth ${Math.round(100 * short / Object.values(need).reduce((a, b) => a + b))}% £${(cost / 1e9).toFixed(1)}bn`);
-        paidFor[now.id] = now.n; globalThis.GROWS[now.id] = FAST; now = null;
-      }
+  const all = coloniesOf(world, at), at3 = Object.fromEntries(Object.entries(STAGE).map(([line, names]) => [line, names.reduce((n, name) => (knows(world, name, at) ? n + 1 : n), 1)])), sum = { food: [0, 0], metal: [0, 0], fuel: [0, 0] }, own = new Map();
+  for (const one of all) {
+    const n = STAGES.indexOf(stageOf(one.people)), is = IS[one.place]; been[one.id] ??= { place: one.place, on: {} }; been[one.id].on[STAGES[n].key] ??= at.slice(0, 7);
+    ["food", "metal", "fuel"].forEach((line, i) => { sum[line][0] += doesOf(one, FROM[line], at) * W[n] * is[i] * MORE ** (at3[line] - 1) * (line === "food" ? 1 : down(one.since, at)); sum[line][1] += NEED[line][n] * W[n]; });
+    // (Every colony begins with enough of its own power for a camp.)
+    const energy = (0.7 + doesOf(one, "power", at)) * Math.max(starOf(one.place) ? 1 : SUN[one.place] ?? 1, at3.energy > 1 ? MORE ** (at3.energy - 1) : 0); own.set(one.id, energy / NEED.energy[n]);
+  }
+  if (ON && all.length) {
+    const ratio = Object.fromEntries(Object.entries(sum).map(([line, [made, need]]) => [line, made / need]));
+    for (const line of ["food", "metal"]) if (EARTH && ratio[line] < 1) { const gap = (sum[line][1] - sum[line][0]) * months, cost = gap * 1e6 * (1 + gap / 1000); if (cost < Math.max(0, fortuneOf(world, me) || 0) * 0.1) { world = withMoneyOut(world, me, { amount: cost, text: `${line} from the Earth`, date: at }).world; spent += cost; ratio[`bought${line}`] = true; } }
+    for (const one of all) {
+      const n = STAGES.indexOf(stageOf(one.people)), is = IS[one.place], next = STAGES[n + 1], most = CAP ? [2, 3, 4, 5][Math.min(at3.food, at3.energy) - 1] : 5, held = next && n + 1 > [1, 3, 4, 5][Math.min(at3.food, at3.energy) - 1] && CAP && one.people > next.people * 0.9;
+      const has = Math.min(1, own.get(one.id), ratio.boughtfood ? 1 : ratio.food, ratio.boughtmetal ? 1 : 0.5 + ratio.metal / 2); globalThis.GROWS[one.id] = held ? 1e-9 : Math.max(1e-9, has);
+      const y = at.slice(0, 4); if (has < 0.95) { low[y] ??= {}; const why = has === own.get(one.id) ? "energy" : ratio.food <= ratio.metal ? "food" : "metal"; low[y][why] = (low[y][why] || 0) + months; }
+      if (SMART) { const lines = ["food", "metal", "fuel"].map((line, i) => [ratio[line] / is[i], line, is[i]]).filter(([, line, fit]) => ratio[line] < 1.15 && fit >= F).sort((a, b) => a[0] - b[0]); const want = own.get(one.id) < 1.05 ? "power" : lines[0] ? FROM[lines[0][1]] : ""; globalThis.WANT[one.id] = want && one.plots.some((plot) => plot.what === want && plot.on > at) ? "" : want; }
     }
   }
-  if (/^20(25|30|35|40|50)-01-01$/.test(at)) log.push(`${at.slice(0, 4)}: a month ${Object.entries(made).map(([k, v]) => `${k} ${Math.round(v)}`).join(", ")}; freighters ${fleetsOf(world).reduce((s, f) => s + (f.ships.freighter || 0), 0)}`);
+  if (/-01-01$/.test(at) && all.length && [2021, 2023, 2025, 2027, 2030, 2035, 2040, 2050, 2060, 2075].includes(Number(at.slice(0, 4)))) log.push(`${at.slice(0, 4)}: ${Object.entries(sum).map(([line, [made, need]]) => `${line} ${made.toFixed(0)}/${need.toFixed(0)}`).join(" ")} energy ${all.map((o) => own.get(o.id).toFixed(1)).join(",")} stages ${Object.values(at3).join("")} fortune ${((fortuneOf(world, me) || 0) / 1e9).toFixed(1)}bn`);
   return world;
 };
-process.on("exit", () => { console.error(log.join("\n")); for (const one of Object.values(been)) console.error("STAGE", one.place, JSON.stringify(one.on)); console.error("spent on Earth", (spent / 1e9).toFixed(1), "bn"); });
+process.on("exit", () => { console.error(log.join("\n")); for (const one of Object.values(been)) console.error("STAGE", one.place, JSON.stringify(one.on)); console.error(`Earth ${(spent / 1e9).toFixed(2)}bn; colony-months slowed: ${JSON.stringify(low)}`); });

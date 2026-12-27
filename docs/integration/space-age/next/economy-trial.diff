@@ -20,7 +20,7 @@ index e863c4d38..8203b79c9 100644
        first("First region", Object.values(ageOf(world).regions).map((one) => one.begun).sort()[0]); first("The Far Door", treeOf(world).found.find((one) => one.name === "The Far Door")?.on); if (foundBy(world, at).size === TREE.length) first("Every technology", at); if (sum.begun === REGION_COUNT) first("Every region begun", at); if (sum.full === REGION_COUNT) first("All of it full", at);
        for (const row of monthOn(world, at)) { const key = `${sourceOf(row)} ${row.amount > 0 ? "in" : "out"}`; money[key] = (money[key] || 0) + row.amount * (12 / steps); }
 diff --git a/src/runtime/space/age/colony.js b/src/runtime/space/age/colony.js
-index c8677a236..6ab949b9e 100644
+index c8677a236..087d7842e 100644
 --- a/src/runtime/space/age/colony.js
 +++ b/src/runtime/space/age/colony.js
 @@ -71,7 +71,8 @@ export const moneyOf = (world, colony, date) => {
@@ -33,3 +33,13 @@ index c8677a236..6ab949b9e 100644
  };
  // How many plots there are to build on: by what it has grown to, and past the first seven only under Domes (or where nobody needs one).
  // What opens more of its ground: { stage, domes }, the next size that has more (null at the size it is) and whether Domes are still to be found. Or null, once
+@@ -136,7 +137,8 @@ export const chooses = (world, colony, date) => {
+   const gifts = giftsAt(world, colony.place, date), has = Object.fromEntries(DISTRICT_KEYS.map((key) => [key, colony.plots.filter((one) => one.what === key).length])), later = { ...colony, plots: colony.plots.map((one) => ({ ...one, on: date })) };
+   const skip = (key) => (key === "water" && gifts.water) || (key === "air" && gifts.free), full = colony.people >= roomOf(world, later, date) * 0.6, likes = (key) => LIKES[key] * (colony.calling && CALLINGS[colony.calling].what === key ? 4 : 1);
+   const needs = full && has.homes < colony.plots.length * 0.6 + 1, lacks = FIRST.find((key) => !has[key] && !skip(key));
+-  const what = needs ? "homes" : lacks || DISTRICT_KEYS.filter((key) => !skip(key)).reduce((best, key) => ((has[key] + 1) / likes(key) < (has[best] + 1) / likes(best) ? key : best));
++  const wanted = !needs && globalThis.WANT?.[colony.id]; if (wanted) globalThis.WANT[colony.id] = "";
++  const what = needs ? "homes" : wanted || lacks || DISTRICT_KEYS.filter((key) => !skip(key)).reduce((best, key) => ((has[key] + 1) / likes(key) < (has[best] + 1) / likes(best) ? key : best));
+   return { at: bestOf(later, free, what, date), what, why: needs ? "full" : lacks ? "lacks" : "" };
+ };
+ // The plot for a kind of district: where it does the most, and does the most for what is beside it; the nearest to the middle of those.
