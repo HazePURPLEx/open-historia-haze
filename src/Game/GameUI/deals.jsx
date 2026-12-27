@@ -17,6 +17,7 @@ import { diffGameDays, isGameDate } from "../../runtime/gameDates.js";
 import { assertNoTurnRunning } from "../AI/simulationStatus.js";
 import { DateInput } from "./dateInput.jsx";
 import { action, card, dayOf, field, pill, soft } from "./window/kit.js";
+import { openCharacterTab } from "./characterTabs.js";
 import { Link } from "./window/Link.jsx";
 
 const selectDeals = (world) => world?.deals ?? null;
@@ -292,9 +293,10 @@ export const DealsTab = ({ game, locked, fmt: whole = count }) => {
       {investments.map(o => (
         <div key={o.id} style={{ ...soft, padding: "0.5rem 0", overflowWrap: "anywhere" }}>
           <strong data-no-translate>{o.who} · {fmt(o.money)} · {o.percent}% {o.what}</strong>
-          <div>Review ownership and accept on Investors. Refusing here closes the same offer.</div>
+          <div>Say yes, or ask for more, on Investors. Refusing here closes the same offer.</div>
+          <button type="button" style={action()} onClick={() => openCharacterTab("investors")}>See it on Investors</button>{" "}
           {!locked && <button type="button" style={action()} disabled={busy} onClick={() => write(now =>
-            resolveBusinessOffer({ deals: now }, { offerId: o.id, decision: "refuse", date }).world.deals)}>Refuse investment</button>}
+            resolveBusinessOffer({ deals: now }, { offerId: o.id, decision: "refuse", date }).world.deals)}>Refuse the offer</button>}
         </div>
       ))}
       {!investments.length && record.deals.length === 0 && <div style={soft}>No deals yet.</div>}

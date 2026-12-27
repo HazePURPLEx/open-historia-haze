@@ -29,6 +29,6 @@ test("a roll neck ends below the chin and lies round the neck, in one line; a ju
   }
 });
 test("the skin of a face put together is not paler than her neck; a head worn as it was made keeps its own", () => {
-  const paint = (head) => { const u = { skinBy: { value: new Vector3() }, neck: { value: new Vector3() }, irisBy: { value: new Vector4() }, made: { value: new Vector4() }, madeLash: { value: 0 }, madeOn: { value: new Vector4() }, lipTone: { value: new Color() }, lidTone: { value: new Color() } }; paintHead({ userData: { u } }, head, {}); return u; }, u = paint(both), t = both.data.meta.tone; assert.ok(t, "it says how light her skin is");
+  const paint = (head) => { const u = { brows: { value: 0 }, skinBy: { value: new Vector3() }, neck: { value: new Vector3() }, irisBy: { value: new Vector4() }, made: { value: new Vector4() }, madeLash: { value: 0 }, madeOn: { value: new Vector4() }, lipTone: { value: new Color() }, lidTone: { value: new Color() } }; paintHead({ userData: { u } }, head, {}); return u; }, u = paint(both), t = both.data.meta.tone; assert.ok(t, "it says how light her skin is");
   assert.deepEqual(paint(rowan).skinBy.value.toArray(), [1, 1, 1]); const lit = (v) => .30 * v[0] + .59 * v[1] + .11 * v[2], on = u.skinBy.value.toArray().map((v, i) => t[i] * v / u.neck.value.toArray()[i]); assert.ok(lit(on) < 1.02, `${on}`); assert.ok(on[0] >= on[1], `${on}`);
 });

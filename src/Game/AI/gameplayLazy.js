@@ -19,12 +19,21 @@ import { inSharedGame, requestFromHost } from "../../multiplayer/client/sharedGa
 import { RATINGS_ASKED_MOST } from "../../multiplayer/game/messages.js";
 import { readGameData, readWorldStateView } from "../../runtime/gameState.js";
 import { sharedStatSheetClaim } from "../../runtime/sharedStatSheetClaim.js";
+import { forTheScreen } from "./failureSaid.js";
 
 let modulePromise = null;
 
+// (A task that failed reaches the screen in words for the player: failureSaid.js.)
+const spoken = (module) => new Proxy({}, {
+  get: (_, name) => {
+    const own = module[name];
+    if (typeof own !== "function") return own;
+    return async (...args) => { try { return await own(...args); } catch (error) { throw forTheScreen(error); } };
+  },
+});
 const gameplay = () => {
-  if (!modulePromise) modulePromise = import("./gameplay.js");
-  return modulePromise;
+  if (!modulePromise) modulePromise = import("./gameplay.js").then((module) => ({ spoken: spoken(module) }));
+  return modulePromise.then((held) => held.spoken);
 };
 
 // A page playing a shared game (multiplayer/) never runs the game itself: the
