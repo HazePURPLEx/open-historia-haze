@@ -2502,7 +2502,7 @@ No reading of his words (house rule). Two ways that need none: where the answer 
 ### B-590 · P2 · An old birth date beats an age under 18 written on the same card
 - **How:** add somebody described as "15-year-old neighbour" with a birth date in 1990: Adult. Without the date the words win and block.
 - **Why:** As it was before the marks. `childByCard` and `markOf` in `src/runtime/ages.js` and `sceneGate.js`. Change it only so that the check gets stricter. Report: `docs/integration/ages-and-marks/report.md`, Known.
-- **State:** open, nobody has it, 27 Dec 20:05 (Claude F).
+- **State:** mended by Claude F, `c89a24469` on `claude/project-thread-n5ytme`, with Alpha, 27 Dec 20:50: under 18 counts, whichever of the two says it, and words can't be written over to lift it. Report: the end of `docs/integration/ages-and-marks/report.md`.
 
 ### B-591 · P2 · Some orders can be undone, but no page lists them
 - **How:** new game, Power, Stand for something, Councillor, Stand, then look for its Undo. A trading mandate and an order in space are the same.
@@ -2528,3 +2528,8 @@ No reading of his words (house rule). Two ways that need none: where the answer 
 - **How:** in a game, Settings, Advanced, Diagnostics: "save it for a GitHub issue".
 - **Why:** the log can hold names and story out of a game, and our repository is public. The words should say so, or the log should leave them out. Report a Bug itself sends none of it.
 - **State:** open, nobody has it, 27 Dec 20:25 (Claude F). Found by "Send bug reports to our GitHub".
+
+### B-596 · P1 · Words that mean under 18 without a plain age pass beside an Adult mark
+- **How:** a card with no birth date, notes "a teenager" ("schoolgirl, 15", "16/f", "turns 16 in May", "nearly 17"), and Adult from the AI or on the form: Adult. With no mark the game asks.
+- **Why:** only ages said as "15-year-old", "aged 15" and the like are read (`statedAges`, `src/runtime/ages.js`), and the owner wants no word lists. Two ways without one: read a bare number under 18 beside a mark as unsure, and ask; and have the AI's prompt say that such a person is `grown: child` (more text to the AI: his yes).
+- **State:** open, nobody has it, 27 Dec 20:50 (Claude F). It may only be made stricter. Found by "Test finished work with Alpha".
