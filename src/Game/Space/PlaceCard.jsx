@@ -9,6 +9,8 @@ import { showsGreen } from "../../runtime/space/age/green.js";
 import { coloniesOf } from "../../runtime/space/age/standing.js";
 import { craftOn, happened, needsFor, priceOf, siteOf, waysTo, withCraft } from "../../runtime/space/program.js";
 import { BasesHere, NewBase } from "./Bases.jsx";
+import { VaultCard } from "./VaultCard.jsx";
+import { vaultOf } from "../../runtime/space/age/vault.js";
 import { GoYourself, WhereYouAre } from "./Him.jsx";
 import { worldOf } from "../../runtime/space/age/whereHe.js";
 import { ageOf } from "../../runtime/space/age/record.js";
@@ -27,6 +29,7 @@ export function PlaceCard({ place, pick, world, player, when, said, onPlan, plan
     {worldOf(world, ageOf(world).him?.at, date) === place && <WhereYouAre world={world} when={when} said={said} />}
     <BasesHere place={place} world={world} player={player} when={when} said={said} onColony={onColony} />
     {lives && green}
+    {vaultOf(world)?.place === place && <VaultCard world={world} when={when} said={said} />}
     <GoYourself key={`you:${place}`} place={place} world={world} when={when} said={said} />
     <Go key={`go:${place}`} place={place} world={world} player={player} when={when} said={said} onPlan={onPlan} plan={plan} onTree={onTree} />
     {!lives && green}

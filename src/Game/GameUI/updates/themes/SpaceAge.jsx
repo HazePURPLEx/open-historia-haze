@@ -7,6 +7,7 @@
 //   green  Mars from space, drawn as its own page draws it: press how far it has got and it turns to that
 //   lands   how far the countries have come, as the Space screen has it: press one and what he gives it takes it a step further
 //   you     a week of his own up there, day by day: press where, and it is that week
+//   vault   the Vault's door under the Moon, as its own page draws it: put the ring on and it opens
 //   fleets  his ships between the Earth and Mars, and how fast they are with each engine: press one and they go at its pace
 //   stars   the forty near stars where they stand (Space/stars/chart.js): press an engine and those he gets to within a year light up
 // With Reduce motion the way is there at once. Flat shapes only: nothing is a gradient, nothing purple.
@@ -18,6 +19,7 @@ import { AGE_ENGINES, daysAcross, LIGHT_YEAR_KM } from "../../../../runtime/spac
 import { STARS } from "../../../../runtime/space/age/stars.js";
 import { namesPlaced, onScreen, RINGS, spotOf } from "../../../Space/stars/chart.js";
 import { usePlayed } from "../../../Space/usePlayed.js";
+import { VaultDoor } from "../../../Space/VaultCard.jsx";
 import { WorldView } from "../../../Space/world/WorldView.jsx";
 import { GroundFlat } from "../../../Space/ground/GroundFlat.jsx";
 import { HALF, LEVELS, ROADS, SPOTS } from "../../../Space/treeSpots.js";
@@ -197,6 +199,19 @@ const LandsPage = ({ narrow }) => {
   );
 };
 
+const VaultPage = ({ still, narrow }) => {
+  const [open, setOpen] = useState(false);
+  return (
+    <div style={{ background: AGE_PANEL, borderRadius: "12px", display: "grid", gridTemplateColumns: narrow ? "minmax(0, 1fr)" : "minmax(0, 1.7fr) minmax(0, 1fr)", overflow: "hidden" }}>
+      <VaultDoor moves={!still} open={open} />
+      <div style={{ alignContent: "center", display: "grid", gap: "0.8rem", padding: narrow ? "1rem" : "1.4rem" }}>
+        <p style={{ color: AGE_PALE, fontSize: "1rem", lineHeight: 1.5, margin: 0, minHeight: narrow ? 0 : "6em" }}>{open ? "Bending Space and Warp One are yours that day, years before anyone could have worked them out." : "You stand at the door, under the pale swirl nobody on the Earth can explain. It stays shut to everybody else."}</p>
+        <button onClick={() => setOpen(!open)} style={{ background: open ? "transparent" : AGE_GOLD, border: `1px solid ${AGE_GOLD}`, borderRadius: "8px", color: open ? AGE_INK : AGE_NIGHT, cursor: "pointer", font: "700 0.98rem Figtree, system-ui, sans-serif", justifySelf: "start", minHeight: "2.7rem", padding: "0.4rem 1rem" }} type="button">{open ? "Shut it again" : "Put the ring on"}</button>
+      </div>
+    </div>
+  );
+};
+
 // (With Warp One he is there the same day: him.test.js holds the week to it.)
 const WHERES = [
   { name: "The Moon", disc: "#b9b6ad", marks: "#97948b", at: "Shackleton Crater", dinner: "Dinner for two at the edge of the crater", walk: "A walk in a sixth of your weight" },
@@ -226,7 +241,7 @@ const YouPage = ({ narrow }) => {
   );
 };
 
-const PAGES = { you: YouPage, stars: StarsPage, tree: TreePage, fleets: FleetsPage, above: AbovePage, colonies: ColoniesPage, green: GreenPage, lands: LandsPage };
+const PAGES = { you: YouPage, stars: StarsPage, tree: TreePage, fleets: FleetsPage, above: AbovePage, colonies: ColoniesPage, green: GreenPage, lands: LandsPage, vault: VaultPage };
 export default function SpaceAge({ banner, update }) {
   const still = useStill(), narrow = useNarrow(820), Page = PAGES[banner.scene] || TreePage;
   return (
