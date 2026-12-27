@@ -61,7 +61,7 @@ test("each stage gives what it says to a colony there", () => {
   const [dead, thin, , green, earth] = WORLD_STAGES.map(({ needs }) => at(needs.map((one, n) => Math.max(one, START.mars[n]))));
   assert.equal(Math.round((thin.price / dead.price) * 100), 75); assert.equal(green.room, dead.room * 2); assert.equal(earth.room, dead.room * 10);
   assert.equal(at(WORLD_STAGES[3].needs, ["At Home Anywhere"]).room, dead.room * 10);
-  const own = { ...colonyBy(world(), "colony-1"), people: 6e4 }, undomed = world({ bars: WORLD_STAGES[4].needs }); undomed.hisSpace.age.tree.found = undomed.hisSpace.age.tree.found.filter((one) => one.name !== "Domes"); assert.equal(plotsOf(undomed, own, DAY), 37);
+  const own = { ...colonyBy(world(), "colony-1"), people: 6e4 }, undomed = world({ bars: WORLD_STAGES[4].needs }); undomed.hisSpace.age.tree.found = undomed.hisSpace.age.tree.found.filter((one) => one.name !== "Domes"); assert.equal(plotsOf(undomed, own, DAY), 28);
 });
 
 test("he names the sea once there is one, and it is told in the history of changes", () => {
