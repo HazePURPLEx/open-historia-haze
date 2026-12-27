@@ -88,7 +88,7 @@ def main(key,path,*_):
             dark=(255*np.clip(v*1.25,0,1)[kk]).round().astype(np.uint8)
         print('nostrils:',near.sum(),'corners near,',(dark>128).sum(),'dark')
     if R.get('nostrils'): k.add('dark',dark)
-    o=np.arange(len(q)); k.add('pos',q[o],'q16',4e-4); k.add('nor',np.round(nn*127).astype(np.int8)); k.add('uv',np.round(uv*65535).astype(np.uint16)); k.add('I',T,'tri'); size=k.save(OUT+f'{key}.head.bin'); print(key,len(q),'points',len(T),'triangles; bytes',size,*(os.path.getsize(OUT+f'{key}.head-{x}.webp') for x in 'cn')); print(json.dumps(k.meta)); from lids import add; add(key); import rims; print(*rims.add(key),'bytes: where make-up goes')
+    o=np.arange(len(q)); k.add('pos',q[o],'q16',4e-4); k.add('nor',np.round(nn*127).astype(np.int8)); k.add('uv',np.round(uv*65535).astype(np.uint16)); k.add('I',T,'tri'); size=k.save(OUT+f'{key}.head.bin'); print(key,len(q),'points',len(T),'triangles; bytes',size,*(os.path.getsize(OUT+f'{key}.head-{x}.webp') for x in 'cn')); print(json.dumps(k.meta)); from lids import add; add(key); import rims; print(*rims.add(key),'bytes: where make-up goes'); import sight; print(*sight.add(key),'bytes: with its eyes, so that they can look aside')
 def creased(P,N,U,I):
     """A file that has been through Blender can have hard edges all over the skin: one point, one place in the picture, and yet turned several ways, which shows as torn edges on nose, lips and ears. There every point is turned as the skin round it is."""
     n=len(np.unique(np.c_[np.round(P,5),np.round(U,5)],axis=0))

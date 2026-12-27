@@ -34,7 +34,8 @@ for (const [who, three] of [["her", [a, b, c]], ["him", [d, e, beard]]]) test(`$
 test("make-up on a mixed face goes round the eyes it has and on the lips it has, where they came to be", async () => {
   const S = await openPack("shared.her.bin"), [A, B, C] = await Promise.all([a, b, c].map(async (h) => ({ ...await openPack(`${h.key}.mix.bin`), ...await openRims("", h.key) }))), eyes = 2 * 48 * 4, both = mixShape(S, A, { eyes: B, mouth: C });
   assert.deepEqual(both.rims.subarray(0, eyes), B.rims.subarray(0, eyes)); assert.deepEqual(both.rims.subarray(eyes), C.rims.subarray(eyes)); const [wide, bent, end] = both.meta.mouth; assert.ok(Math.abs(wide - 1) < .15 && Math.abs(bent) < .1 && end === both.meta.corner[0], String(both.meta.mouth));
-  const nose = mixShape(S, A, { nose: B }); assert.deepEqual(nose.rims, A.rims); assert.ok(nose.lit.every((v, i) => Math.abs(v - A.lit[i]) < 1e-9)); assert.equal(mixShape(S, { ...A, rims: null }, { nose: B }).rims, undefined);
+  assert.deepEqual([both.sight, both.irises], [B.sight, B.irises]);   // (and they look aside as the head does that they are from)
+  const nose = mixShape(S, A, { nose: B }); assert.deepEqual(nose.rims, A.rims); assert.equal(nose.sight, A.sight); assert.ok(nose.lit.every((v, i) => Math.abs(v - A.lit[i]) < 1e-9)); assert.equal(mixShape(S, { ...A, rims: null }, { nose: B }).rims, undefined);
 });
 test("the pictures: only where the feature is, in the skin of the head it goes on, and an eyeball in its own colour", () => {
   const size = 4, dot = (v) => Uint8ClampedArray.from({ length: size * size * 4 }, (_, i) => (i % 4 === 3 ? 255 : v)), mask = new Uint8ClampedArray(size * size * 4), base = { colour: dot(200), slopes: dot(128) }, other = { part: 0, by: toned({ meta: { tone: [.2, .2, .2] } }, { meta: { tone: [.4, .4, .4] } }), colour: dot(200), slopes: dot(90) };
