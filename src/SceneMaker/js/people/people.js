@@ -9,7 +9,7 @@ import { skinMaterial, HIDES, clothMaterial, eyeMaterial, lashMaterial, hairMate
 import { glasses, faceOf, earrings } from "./extras.js"; import { edgeOf, tuckedAway, gathered, IN_CODE, METALS, SMALL, made, skullOf, underHat } from "./wear.js";
 import { createPress, pressOn } from "../move/press.js";
 import { aside, throughNeck } from "./drape.js"; import { beside, laying, readyBeside } from "./laying.js"; import { above, easeOut, endAt, hidden, inside, intoBoot, intoSkirt, laidWith, movesWith, pairUp, rims, sharing, skirtLap } from "./layers.js";
-import { unpackSculpt } from "./sculpt.js"; import { Clay, patchOf } from "./clay.js";
+import { Dark } from "./dark.js"; import { unpackSculpt } from "./sculpt.js"; import { Clay, patchOf } from "./clay.js";
 import { layMix, onPillow } from "./pillow.js"; import { WHOLE_HEADS, soundHead, openHead, headFrom, jawOf, fitHead, underHead, hatOn, headGeometry, headMaterial, paintHead, seat } from "./heads.js"; import { Mixer, mixName, mixOf } from "./mixed.js";
 import { bandsOn, dyeOf, dyeOn, limbsOf, mendStrips, newBands, packBands } from "./strips.js";
 import { FAMILIES, COLOURS, SKINS, HAIR_COLOURS, EYE_COLOURS, LIP_COLOURS, LID_COLOURS, WARDROBE, DEFAULT_LOOK, FACE_KEYS, BEAUTY, SCARS, spotOf } from "./names.js";
@@ -75,6 +75,7 @@ class Person {
     // eyes
     const eg = lib.eye; this.eyeL = new Mesh(eg, this.eyeMat); this.eyeR = new Mesh(eg, this.eyeMat); this.bones.head.add(this.eyeL, this.eyeR);
     this.throat = new Mesh(eg, new MeshBasicMaterial({ color: "#1c0806", side: BackSide })); this.throat.visible = false; this.bones.head.add(this.throat);   // the dark at the back of an open mouth
+    this.dark = new Dark(this.skeleton, meta.bones); root.add(this.dark.mesh);   // (and inside a skirt, on somebody sitting)
     this.face = Object.fromEntries(FACE_KEYS.map((k) => [k, 0]));
     this.setShape({}); this.setLook(DEFAULT_LOOK[who]);
   }
@@ -491,7 +492,7 @@ class Person {
   #cover() {
     const high = (P) => { let h = -9; for (let i = 1; i < P.length; i += 3) if (P[i] > h) h = P[i]; return h; }, low = (P) => { let h = 9; for (let i = 1; i < P.length; i += 3) if (P[i] < h) h = P[i]; return h; };
     const whole = Object.values(this.worn).filter((w) => !w.through), d = this.figure.data, all = d.bodyI, hide = new Uint8Array(all.length / 6 + 1), bare = whole.find((w) => w.data.bare)?.data.bare, hip = d.joints[d.meta.bones.indexOf("upperleg01.L") * 6 + 1];   // (bare shoulders: no straps of what is worn beneath, so there is skin)
-    const belly = this.across ? high(this.worn.bottom.data.pos) + .10 : 0;   // (a loose top's hem lies out across the lap: from in front one looks in under it, and must see trousers and skin, not the inside of its back)
+    const belly = this.across && this.#lying() ? high(this.worn.bottom.data.pos) + .10 : 0;   // (a loose top's hem lies out across the lap: from in front one looks in under it, and must see trousers and skin, not the inside of its back)
     for (const w of whole) { const c = this.lapped && w.data.cover2 || w.data.cover; const b = w === this.worn.under && bare, rim = w.data.meta.tall ? high(w.data.pos) - .05 : 9, hem = this.lapped && w.lap && !w.data.meta.legs && w.data.meta.slot !== "top" ? w === this.worn.over && w.long ? hip : Math.min(hip - .06, low(w.data.pos) + (this.worn.over?.long ? .28 : .16)) : -9, leg = (i) => { if (rim > 8 && hem < 0 && !(belly > 0 && w === this.worn.top)) return true; const y = d.pos[d.bodyV[all[i * 6]] * 3 + 1]; if (belly > 0 && w === this.worn.top && y < belly) return false; return y < rim && y > hem; }; /* (the leg goes on down into a long boot, and up under a hem that slides back on a lap, or there are ragged holes where it isn't drawn; a long coat falls open there, and covers no leg at all) */ if (c) for (let i = 0; i < hide.length; i++) if (c[i >> 3] & (1 << (i & 7)) && leg(i) && !(b && b[i >> 3] & (1 << (i & 7)))) hide[i] = 1; }
     const gloved = this.small.gloves?.hides; if (gloved) for (let i = 0; i < hide.length; i++) if (gloved[i]) hide[i] = 1;
     // nor in the armpit of anything with sleeves: cloth folds there when an arm moves, and what is behind the fold is more cloth, never skin
@@ -588,8 +589,9 @@ class Person {
     for (const q of ["L", "R"]) this.bones["upperleg02." + q].updateWorldMatrix(true, false);
     this.#lap();
     const skirt = this.worn.onepiece?.lap ?? this.worn.bottom?.lap, lapped = !!skirt && Math.max(skirt.value.x, skirt.value.y) > .22;
-    const top = this.worn.top, across = this.#lying() && !!this.worn.bottom && Math.max(top.lap.value.x, top.lap.value.y) > .22;   // (a loose top's hem lies across the lap)
+    const top = this.worn.top, over = this.worn.over, raised = (g) => Math.max(g.lap.value.x, g.lap.value.y) > .22, across = !!top && !!this.worn.bottom && (this.#lying() ? raised(top) : Boolean(over?.long && over.lap) && !this.worn.bottom.lap && raised(over));   // (a loose top's hem lies across the lap. And under a dressing gown or a long coat, which parts there, what is worn beneath is whole)
     if (lapped !== !!this.lapped || across !== !!this.across) { this.lapped = lapped; this.across = across; this.#cover(); }
+    { const w = [this.worn.onepiece, this.worn.bottom, over?.long && over].find((g) => g?.lap && !g.data.meta.legs && raised(g) && !g.through && g.mesh.visible); this.dark.show(!this.off && w, this.figure, this.version); }
     const w = this.worn.hair; if (!w) return;
     const s = this.swing ??= { at: new Vector3(), v: new Vector3(), last: null, q: new Quaternion(), d: new Vector3(), p: new Vector3() }, h = this.bones.head; h.updateWorldMatrix(true, false);
     h.getWorldQuaternion(s.q); s.d.set(0, -1, 0).applyQuaternion(s.q); s.d.set(-s.d.x, -1 - s.d.y, -s.d.z).multiplyScalar(.16); s.p.setFromMatrixPosition(h.matrixWorld);
@@ -604,7 +606,7 @@ class Person {
     if (w.laid) this.#onPillow(w, lying * lying * (3 - 2 * lying));
     w.mat.userData.u.fall.value.copy(s.at).multiplyScalar(1 - lying); this.oldHair?.mat.userData.u.fall.value.copy(s.at);
   }
-  dispose() { this.gone = true; this.hands?.mesh.geometry.dispose(); clearTimeout(this.laying); clearTimeout(this.facing); this.#stopLaying(); this.#dropOld(); for (const m of this.extras ?? []) { m.geometry.dispose(); m.material.dispose(); } for (const s of Object.keys(this.worn)) this.#off(s); for (const s of Object.keys(this.small)) this.#drop(s); for (const m of this.meshes) m.geometry.dispose(); if (this.whole) { this.head.geometry.dispose(); this.whole.mesh.material.dispose(); } for (const m of [this.skin, this.bodySkin, this.lash, this.eyeMat, this.throat.material, this.hairShade, ...(this.beard ? [this.beard.mat] : []), ...Object.values(this.shadow).flatMap((s) => [s.depth, s.dist])]) m.dispose(); this.skeleton.dispose(); this.root.removeFromParent(); this.lib.made.delete(this); }
+  dispose() { this.gone = true; this.dark.dispose(); this.hands?.mesh.geometry.dispose(); clearTimeout(this.laying); clearTimeout(this.facing); this.#stopLaying(); this.#dropOld(); for (const m of this.extras ?? []) { m.geometry.dispose(); m.material.dispose(); } for (const s of Object.keys(this.worn)) this.#off(s); for (const s of Object.keys(this.small)) this.#drop(s); for (const m of this.meshes) m.geometry.dispose(); if (this.whole) { this.head.geometry.dispose(); this.whole.mesh.material.dispose(); } for (const m of [this.skin, this.bodySkin, this.lash, this.eyeMat, this.throat.material, this.hairShade, ...(this.beard ? [this.beard.mat] : []), ...Object.values(this.shadow).flatMap((s) => [s.depth, s.dist])]) m.dispose(); this.skeleton.dispose(); this.root.removeFromParent(); this.lib.made.delete(this); }
 }
 
 class People {
