@@ -26,6 +26,7 @@ import { placeAt, placeName } from "../../runtime/space/places.js";
 import { useRuntimeState } from "../../runtime/useRuntimeState.js";
 import { ensureScreenStyles } from "../GameUI/characterScreen.jsx";
 import { useOwnerColour } from "../Map/useOwnerColour.js";
+import { useOwnerFlag } from "../Map/useOwnerFlag.js";
 import { showEventOnTimeline } from "../GameUI/turnReveal.js";
 import { useEscape } from "../GameUI/useEscape.js";
 import { useUnseenEventIds } from "../GameUI/useUnseenEvents.js";
@@ -197,18 +198,18 @@ function Turning({ world, place, date, game, ready, onPlayed }) {
 
 // Everything the map is told of the game (zoomView.js, show). `ground`: what the card says stands there, or null for the colony as it is.
 function useShows(world, player, date, at, ground, plan) {
-  const colourOf = useOwnerColour(world?.polityOverrides, UNOWNED);
+  const colourOf = useOwnerColour(world?.polityOverrides, UNOWNED), flagOf = useOwnerFlag(world);
   const base = useMemo(() => {
     if (!world || !date) return {};
     const colonies = coloniesOf(world, date), stars = hisStars(world, date), green = ageOf(world).worlds, his = new Set([...colonies.map((one) => one.place), ...Object.keys(stars).filter((key) => stars[key].colonies.length)]);
     const bars = (place) => (green[place]?.bars ? barsNow(greenOn(world, place, date).bars) : START[place] ? barsNow(START[place]) : placeAt(place)?.bars ? barsNow(placeAt(place).bars) : null);
     const lines = (key) => { const row = barsAt(world, key, date); return row ? row.map((one) => one.has) : null; };
     // (Asked for with every picture, so worked out once for a day. A land is called by who lives in it, once somebody does: his own before a country's base.)
-    const seen = new Map(), spots = (place) => { if (!seen.has(place)) seen.set(place, spotsSeen(world, place, date, { colourOf }).map(({ his: mine, others, holder, ...land }) => { const own = holder.kind === "his" || holder.kind === "left" ? mine.find((one) => !one.due) : null, home = own || others[0]; return { ...land, his: Boolean(own), left: holder.kind === "left", others: others.length > 0, ...(home ? { name: home.name, lng: home.lng, lat: home.lat } : {}) }; }).concat(place === NOVA ? NOVA_PLACES.map(({ key, name, spot }) => ({ id: key, name, his: false, others: false, people: 0, edge: null, ...spot })) : [])); return seen.get(place); };
+    const seen = new Map(), spots = (place) => { if (!seen.has(place)) seen.set(place, spotsSeen(world, place, date, { colourOf }).map(({ his: mine, others, holder, ...land }) => { const own = holder.kind === "his" || holder.kind === "left" ? mine.find((one) => !one.due) : null, home = own || others[0]; return { ...land, his: Boolean(own), left: holder.kind === "left", others: others.length > 0, flag: holder.kind === "other" ? { colour: colourOf(holder.name), src: flagOf(holder.name) } : null, ...(home ? { name: home.name, lng: home.lng, lat: home.lat } : {}) }; }).concat(place === NOVA ? NOVA_PLACES.map(({ key, name, spot }) => ({ id: key, name, his: false, others: false, people: 0, edge: null, ...spot })) : [])); return seen.get(place); };
     return { date, bars, lines, his, spots, marks: galaxyMarks(world), regions: regionsOf(world).map((one) => (leftWith(world, `r${one.n}`) ? { ...one, left: true } : one)), nova: knowsNova(world, date) };
-  }, [world, date, colourOf]);
+  }, [world, date, colourOf, flagOf]);
   return useMemo(() => {
-    const standsAt = (place, spot) => { const home = homeAt(world, place, spot), colony = home?.colony ? coloniesOf(world, date).find((one) => one.id === home.id) : null; if (!colony) return { place, ...(spot && landAt(place, spot) ? landGround(place, spot) : {}), ...(!home && spot && base.spots(place).some((one) => one.id === spot && one.others) ? { plots: THEIR_BASE, towers: false, free: [], pick: -1 } : {}) }; const day = colonyOn(world, colony, date); return { place, ...groundOf(colony), plots: colony.plots.map((one) => ({ at: one.at, what: standsOn(one, date) || "site" })), towers: day.stage.rings >= 3, free: [], pick: -1 }; };
+    const standsAt = (place, spot) => { const home = homeAt(world, place, spot), colony = home?.colony ? coloniesOf(world, date).find((one) => one.id === home.id) : null, theirs = !home && spot ? base.spots(place).find((one) => one.id === spot && one.others) : null; if (!colony) return { place, ...(spot && landAt(place, spot) ? landGround(place, spot) : {}), ...(theirs ? { plots: THEIR_BASE, towers: false, free: [], pick: -1, flag: theirs.flag } : {}) }; const day = colonyOn(world, colony, date); return { place, ...groundOf(colony), plots: colony.plots.map((one) => ({ at: one.at, what: standsOn(one, date) || "site" })), towers: day.stage.rings >= 3, free: [], pick: -1 }; };
     return { ...base, region: at.level === 4 ? at.region : 0, ships: { world, player, date, plan: plan && !plan.near ? plan : null, pick: at.page === "fleets" ? at.pick : "" }, ground: (place, spot) => ({ ...standsAt(place, spot), ...(ground && place === at.place && spot === at.spot ? ground : {}) }) };
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [base, ground, plan, player, at.level, at.region, at.place, at.spot, at.page, at.pick]);

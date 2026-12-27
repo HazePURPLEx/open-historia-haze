@@ -9,6 +9,7 @@ import {
 } from "three";
 import { cellOf, middleOf, plotNear, PLOTS_MOST } from "../../../runtime/space/age/plots.js";
 import { districtGeometry, parkTrees } from "./buildings.js";
+import { flagOn } from "./flag.js";
 import { DOMED, DUG } from "./kinds.js";
 import { coldOf, domeOf, EDGE, hash, heightOn, landNet, MIDDLE, mix, PAD, seaOf, SIZE, step, tallOf, treeNow, treeSpots } from "./land.js";
 import { markShape } from "./marks.js";
@@ -193,6 +194,12 @@ export const createGround = async (canvas, { place = "mars", seed = 0, near = ""
       const it = { mesh, what: one.what, key: `${one.what}:${one.what === "homes" ? `${tall}:${wantsTall(at)}` : ""}`, size: 1, up: true }; built.set(at, it); if (!fresh && !one.known && !still()) { it.size = 0.02; mesh.scale.y = 0.02; rising.push(it); } delete one.known;
     }
   };
+  // Whose it is, where it is a country's: its flag beside the first houses.
+  let flown = null, flownAs = "";
+  const fly = () => {
+    const as = JSON.stringify(shown.flag || null); if (as === flownAs) return; flownAs = as; if (flown) { scene.remove(flown.all); flown.drop(); flown = null; } if (!shown.flag) return;
+    flown = flagOn(shown.flag, () => { changed = true; }); const { x, z } = spotOf(2); flown.all.position.set(x, heightOn(net, x, z) - 0.02, z); flown.all.rotation.y = -0.35; scene.add(flown.all);
+  };
   const mark = () => {
     for (const one of [...free.children]) free.remove(one); const taken = new Set(shown.plots.map((one) => one.at)), high = (x, z) => Math.max(PAD, seaOf(bars) + 0.02, heightOn(net, x, z) + 0.03);
     for (const at of shown.free || []) { if (taken.has(at) || !cellOf(at) || at === shown.pick) continue; const m = new Mesh(edge, line), mid = spotOf(at); m.position.set(mid.x, high(mid.x, mid.z), mid.z); m.renderOrder = 4; free.add(m); }
@@ -206,7 +213,7 @@ export const createGround = async (canvas, { place = "mars", seed = 0, near = ""
     u.thick.value.x = mix(0.3, 0.42, bars.air); u.sea.value = seaOf(bars); u.cold.value = coldOf(bars); u.wet.value = bars.water; u.life.value = bars.life; u.thin.value = bars.air; u.overcast.value = step(0.25, 0.7, bars.air) * step(0.1, 0.5, bars.water);
     sun.color.copy(u.sun.value); dome.color.copy(u.sky.value).multiplyScalar(0.34); dome.groundColor.copy(u.sky.value).multiplyScalar(0.034); fill.color.setRGB(0.06, 0.045, 0.035); scene.background = u.haze.value; water.visible = u.sea.value > -4; water.position.y = u.sea.value;
   };
-  const draw = (fresh = false) => { paint(); build(fresh); dig(); plant(); strew(); glaze(); mark(); renderer.shadowMap.needsUpdate = true; changed = true; };
+  const draw = (fresh = false) => { paint(); build(fresh); dig(); plant(); strew(); glaze(); mark(); fly(); renderer.shadowMap.needsUpdate = true; changed = true; };
 
   // --- Looking round
   const START = { ...LOOK, x: 0.25, z: -0.42, side: 0, ...LOOKS[near], ...SHORES[shore]?.look }, view = { ...START }, aim = { ...view };
@@ -258,12 +265,12 @@ export const createGround = async (canvas, { place = "mars", seed = 0, near = ""
   };
   let first = true;
   return {
-    /** `plots`: [{ at, what }], `bars`: { air, warmth, water, life }, `free`: plots he may build on, `pick`: the one he has pressed or -1, `towers`: a city. Anything left out stays as it is. */
+    /** `plots`: [{ at, what }], `bars`: { air, warmth, water, life }, `free`: plots he may build on, `pick`: the one he has pressed or -1, `towers`: a city, `flag`: { colour, src } of the country whose it is, or null. Anything left out stays as it is. */
     show(next) { shown = { ...shown, ...next }; if (next.bars) bars = { ...BARE, ...next.bars }; draw(first); first = false; if (!raf) raf = requestAnimationFrame(tick); },
     resize(w, h) { W = Math.round(w); H = Math.round(h); fit(); if (!first) render(); }, look, get view() { return { ...view }; }, home: () => look({ ...START }),
     // For a test and for a picture: one frame, as it stands.
     snap(at = 0) { u.time.value = at; Object.assign(view, aim); for (const it of rising) { it.size = 1; it.mesh.scale.y = 1; } rising = []; glaze(); renderer.shadowMap.needsUpdate = true; render(); return calls; },
     step(n) { stepNow = Math.max(0, Math.min(STEPS.length - 1, n)); fit(); plant(); renderer.shadowMap.needsUpdate = true; },
-    destroy() { gone = true; cancelAnimationFrame(raf); for (const [name, f] of heard) canvas.removeEventListener(name, f); canvas.removeEventListener("wheel", wheel); scene.traverse((one) => { one.geometry?.dispose(); for (const m of [one.material].flat()) m?.dispose?.(); }); deepness.dispose(); u.grain.value.dispose(); sun.shadow.map?.dispose(); renderer.dispose(); renderer.forceContextLoss(); },
+    destroy() { gone = true; flown?.drop(); cancelAnimationFrame(raf); for (const [name, f] of heard) canvas.removeEventListener(name, f); canvas.removeEventListener("wheel", wheel); scene.traverse((one) => { one.geometry?.dispose(); for (const m of [one.material].flat()) m?.dispose?.(); }); deepness.dispose(); u.grain.value.dispose(); sun.shadow.map?.dispose(); renderer.dispose(); renderer.forceContextLoss(); },
   };
 };
