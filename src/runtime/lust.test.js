@@ -112,6 +112,7 @@ test("the AI is told one short line of those who lust after him, by the gate, an
   assert.ok(lines[0].startsWith("She lusts after him") && lines[1].startsWith("She can't get enough of him") && lines.every((line) => line.length < 110));
   assert.deepEqual(lines.slice(2), ["", ""]);
   assert.equal(wantsLine(worldOf({ rows: [row(NADIA, 9, 0)] }), NADIA, { date: DAY }), "");
+  for (const over of [{ stage: "ex" }, { standing: "hostile" }, { status: "dead" }]) assert.equal(wantsLine(worldOf({ people: [person(ROSA, over)], rows: [row(ROSA, 30, 0)] }), ROSA, { date: DAY }), "", "nor of one who has left him, is against him or has died");
   const on = herRecordBlock(world.household, ROSA, { date: DAY, wants: lines[1] }), off = herRecordBlock(world.household, ROSA, { date: DAY });
   assert.equal(on.length - off.length, lines[1].length + 3);
 });

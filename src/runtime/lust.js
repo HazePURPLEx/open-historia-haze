@@ -92,13 +92,16 @@ export const lastForm = (world) => logOf(world)?.nights.at(-1)?.night.form || ""
 export const withFormOnNight = (world, scene) => (scene?.id && MIRROR_FORMS.includes(scene.form) && list(world?.household?.log?.nights).some((night) => night.sceneId === scene.id)
   ? { ...world, household: { ...world.household, log: { ...world.household.log, nights: world.household.log.nights.map((night) => (night.sceneId === scene.id ? { ...night, form: scene.form } : night)) } } } : world);
 
+// Whoever has died, left him or is against him wants nothing of him, whatever the log has of her; nor anybody who truly lives.
+const wantsNothing = (h, card, name) => realPolitician(name) || realPolitician(card?.name) || card?.status === "dead" || card?.stage === "ex" || card?.standing === "hostile" || [...h.brides, ...h.girlfriends, ...h.lovers].some((one) => one.died && same(one.name, name));
+
 // --- For the AI ---------------------------------------------------------------------------------------------------------------------------------
 // One short line on each of them who lusts after him or more, with the rest of her own record where she is in the story: her chats, her scenes, and the Advisor where a turn names
 // her. Never in a skip, which is told nothing of the bedroom. On since he saw its size and said yes (HazePURPLEx, 2026-12-27).
 export const TOLD_TO_AI = true;
 export const wantsLine = (world, name, { date = "", leader = "", told = TOLD_TO_AI } = {}) => {
   const log = told && name ? logOf(world) : null, step = log ? lustStep(scoreIn(log, name)) : 0, him = leader || "him"; // i18n-ignore: for the AI
-  if (step < 2 || !sceneGate(world, [name], { date }).ok) return "";
+  if (step < 2 || wantsNothing(log.h, findPerson(world.circle, name, { loose: false }), name) || !sceneGate(world, [name], { date }).ok) return "";
   return step === 2 ? `She lusts after ${him}: alone with him, she tells him what she's been thinking about, in detail.` : `She can't get enough of ${him}: alone with him, she starts it herself.`;
 };
 
@@ -111,8 +114,7 @@ export const lustPage = (world, date) => {
   const names = [...new Map([...h.log.rows, ...h.brides, ...h.girlfriends, ...h.lovers.filter((lover) => lover.status !== "ended")].map((one) => [foldName(one.name), one.name])).values()];
   for (const name of names) {
     const card = findPerson(circle, name, { loose: false });
-    // (Whoever has died, left him or is against him is in the full table with her nights, and wants nothing here.)
-    if (realPolitician(name) || realPolitician(card?.name) || card?.status === "dead" || card?.stage === "ex" || card?.standing === "hostile" || [...h.brides, ...h.girlfriends, ...h.lovers].some((one) => one.died && same(one.name, name))) continue;
+    if (wantsNothing(h, card, name)) continue; // (She is in the full table with her nights.)
     const gate = sceneGate(read, [name], { date });
     if (!gate.ok) { if (gate.needsAge.length) needsAge.push(name); continue; }
     const row = h.log.rows.find((one) => same(one.name, name)), score = scoreIn(log, name), last = isGameDate(row?.lastNight) ? row.lastNight : "";
