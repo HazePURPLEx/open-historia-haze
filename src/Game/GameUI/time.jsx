@@ -1,8 +1,8 @@
 /*! Open Historia — portions (defensive date rendering) © 2026 Nicholas Krol, AGPL-3.0-or-later (see LICENSE). */
 import React, { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { HeIsAway } from "../Space/HeIsAway.jsx";
-import { EARTH_RETURN_MS, getMapBody, setMapBody } from "../../runtime/mapBody.js";
-import { flyFlat, onTheMap } from "../PoliticalMap/store.js";
+import { flyFlat } from "../PoliticalMap/store.js";
+import { shutSpace } from "../Space/openSpace.js";
 import { createEventFlagLookup, eventMatchesSearch, eventReaderMode } from "./eventsWorkspace.js";
 import { APP_HEIGHT, SAFE_BOTTOM, SAFE_LEFT, SAFE_RIGHT, useTouchPrimary } from "../../runtime/mobileUi.js";
 import dayjs from "dayjs";
@@ -464,17 +464,11 @@ const loadCountryBounds = async () => {
 
 const getMapInstance = (mapRef) => mapRef?.current?.getMap?.() ?? mapRef?.current ?? null;
 
-// Every place an event names is on the Earth. While the map shows the Moon or
-// Mars (runtime/mapBody.js) the camera following events stays where it is; a
-// place the player asks to see (`asked`: a link, a launch to watch) takes the
-// map back to the Earth first, and goes there once it has come back.
+// Every place an event names is on the Earth. One the player asks to see
+// (`asked`: a link, a launch to watch) is seen on its map, so Space is shut if
+// it lies over it; the camera following events moves the map and shuts nothing.
 const focusMapOnBounds = (mapRef, bounds, { asked = false } = {}) => {
-    if (getMapBody() !== "earth") {
-        if (!asked || !bounds) return;
-        setMapBody("earth");
-        window.setTimeout(() => focusMapOnBounds(mapRef, bounds), EARTH_RETURN_MS);
-        return;
-    }
+    if (asked && bounds) shutSpace();
     if (bounds && flyFlat({ bounds })) return;
     const map = getMapInstance(mapRef);
     if (!map || !bounds) {
@@ -3664,17 +3658,15 @@ const DateWidget = ({
             unitName: unitNameById,
         }),
         // (On a phone they lie over the whole map: they are put away first, and the map's Back brings them back.)
-        focusLink: (bounds) => { const { world } = onTheMap(); if (isMobile && goTo({ screen: "map", ...(world ? { world } : {}) })) putAwayRef.current?.(); focusMapOnBounds(mapRef, bounds, { asked: true }); },
+        focusLink: (bounds) => { if (isMobile && goTo({ screen: "map" })) putAwayRef.current?.(); focusMapOnBounds(mapRef, bounds, { asked: true }); },
         eventDocuments: (event) => documentsForEvent(documentReports, event?.id, documentPlayer),
         eventStrikes: (event) => strikesOfEvent(worldStrikes, event?.id),
         watchStrikes: (event) => {
             const bounds = strikeBounds(strikesOfEvent(worldStrikes, event?.id));
-            // (From the Moon or Mars, the map goes back to the Earth first: strikes fly there.)
-            const returning = getMapBody() !== "earth";
-            if (returning) setMapBody("earth");
-            if (bounds) window.setTimeout(() => focusMapOnBounds(mapRef, bounds), returning ? EARTH_RETURN_MS : 0);
+            shutSpace();
+            if (bounds) window.setTimeout(() => focusMapOnBounds(mapRef, bounds), 0);
             // (Once the camera is on its way there: a launch is over in a moment.)
-            window.setTimeout(() => replayStrikes({ eventId: event?.id }), (bounds ? 900 : 0) + (returning ? EARTH_RETURN_MS : 0));
+            window.setTimeout(() => replayStrikes({ eventId: event?.id }), bounds ? 900 : 0);
         },
     }), [lookups, currentFocusContext, mapRef, documentReports, documentPlayer, worldStrikes, events, unseenEventIds, eventFlag, isMobile]);
 

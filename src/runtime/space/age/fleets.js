@@ -5,9 +5,11 @@
 //   yards     [{ id, at, what, count, since, on, fleet }]       `count` still to come; `on` the day the next is finished, on the first of a place's
 //             own line only: the others wait for it; `fleet`: the one they are for
 //   fleets    [{ id, name, colour, lead, ships, at, order: { do, from, to }, leg, aboard, … }]
-//      order    one over a country has `on` too, the day he gave it; and `war`, where he said in as many words that it begins one
+//      order    one over a country has `on` too, the day he gave it; and `war`, where he said in as many words that it begins one. One that carries
+//               people to ground nobody is on yet has `land`, which of that world's (lands.js), and `call`, what its colony is to be called
 //      at       where it is, or was last                leg      { from, to, left, due, engine }: `left` may be ahead (loading, or the planets have yet
 //               to line up). Taken on by a faster ship, or turned round: `on` that day, and `had` how much of the road it had behind it
+//      took     the day it last took people aboard at the Earth
 //      came     the day it last came into port          knew     the best engine he had when it was last looked over
 //      round    how many days its trade's round takes   trips    how many times it has been there and back; `brought`: people it has carried
 //      joining  [{ on, ships }], ships that are on their way to it
@@ -20,13 +22,19 @@ import { withThe } from "../../withThe.js";
 import { baseOn, clean, fold, normalizeSpace } from "../atWork.js";
 import { placeAt } from "../places.js";
 import { added, fleetAt, fleetNamed, fleetOf, fleetsOf, flying, howMany, isAtWar, ORDERS, OVER, shareOf, SHIP_KEYS, SHIPS, whereIs, whole } from "./aloft.js";
+import { canGreen } from "./green.js";
+import { ECONOMY_DIALS, PEOPLE_DIALS } from "./dials.js";
+import { billOf, metalFor, restAt, starAt, withMetal } from "./economy.js";
 import { foundOn, knows } from "./knows.js";
 import { shareSold } from "./market.js";
 import { runnerOf, runnerSaid } from "./people.js";
+import { withCarried } from "./carry.js";
 import { withColony, withKind, withPeople } from "./colony.js";
 import { ageOf, newAgeId, told, withAge, withAgeOn } from "./record.js";
 import { withHimAboard } from "./him.js";
 import { NOVA } from "./novaWorld.js";
+import { homeAt } from "./settled.js";
+import { landAt, landSaid } from "./lands.js";
 import { bestEngine, colonyAt, ENGINE_FINDS, placeOf, roadOn, starOf, whereSaid } from "./roads.js";
 import { vaultSince } from "./vault.js";
 import { withSeen } from "./starMap.js";
@@ -47,7 +55,7 @@ export const settlersEach = (world, date) => (knows(world, "Worldships", date) ?
 // --- The orders --------------------------------------------------------------------------------------------------------------------------------
 export const orderSaid = (world, order) => {
   if (!ORDERS[order?.do]) return "Waiting for you";
-  const from = whereSaid(world, order.from), to = whereSaid(world, order.to), land = withThe(order.to);
+  const from = whereSaid(world, order.from), ground = order.land && landAt(order.to, order.land), to = ground ? `${landSaid(ground)}, on ${whereSaid(world, order.to)}` : whereSaid(world, order.to), land = withThe(order.to);
   return { go: `Going to ${to}`, trade: `Trading between ${from} and ${to}`, carry: `Carrying people from ${from} to ${to}`, green: `Making ${to} green`, fight: `Fighting ${land}`, guard: `Guarding ${land}`, stand: `Standing over ${land}`, help: `Carrying help to ${land}`, home: "Coming home" }[order.do];
 };
 
@@ -56,7 +64,11 @@ export const orderSaid = (world, order) => {
 const LOAD = Object.freeze({ moon: 2e6, venus: 1e7, mars: 1.2e7, mercury: 1.6e7, ceres: 1.8e7, jupiter: 2.2e7, saturn: 2.6e7, uranus: 3.2e7, neptune: 3.2e7, pluto: 3.8e7 }), LOAD_FAR = 6e7;
 const loadOf = (world, a, b) => Math.max(...[a, b].map((key) => { const place = placeOf(world, key); return starOf(place) ? LOAD_FAR : LOAD[place] || 0; }));
 // What a fleet's trade is worth a month at its full price.
-const tradeOf = (world, one) => (one.order?.do === "trade" && one.round && one.ships.freighter ? (one.ships.freighter * loadOf(world, one.order.from, one.order.to) * MONTH) / one.round : 0);
+const tradeOf = (world, one, date) => (one.order?.do === "trade" && one.round && one.ships.freighter ? (one.ships.freighter * loadOf(world, one.order.from, one.order.to) * MONTH * (ECONOMY_DIALS.noFuel + (1 - ECONOMY_DIALS.noFuel) * fuelledOf(world, one, date))) / one.round : 0);
+// Where a fleet takes its fuel, and how much the ones with something to do burn a month: for economy.js.
+const fuelsAt = (world, one) => placeOf(world, one.order?.from) || "earth";
+export const fuelledOf = (world, one, date) => restAt(world, starAt(fuelsAt(world, one)), "ships", date);
+export const burnersOf = (world) => fleetsOf(world).filter((one) => one.order).map((one) => ({ id: one.id, place: fuelsAt(world, one), takes: { ships: SHIP_KEYS.reduce((sum, key) => sum + (one.ships[key] || 0) * SHIPS[key].price, 0) * ECONOMY_DIALS.shipFuel } }));
 // Where there is something to trade: the Earth, wherever people of his live, and the asteroids once he mines them.
 export const tradePlaces = (world, date) => {
   const { bases } = normalizeSpace(world?.hisSpace), had = new Set(), all = ["earth", ...ageOf(world).colonies.map(({ id }) => id), ...bases.filter((base) => base.place !== "orbit" && baseOn(base, date)).map(({ place }) => place), ...(knows(world, "Asteroid Mines", date) ? ["ceres"] : [])];
@@ -76,6 +88,9 @@ export const shipsAt = (world, place, what, date, { green = false } = {}) => fle
 // What part of its price anything built up there costs him.
 export const shipPart = (world, date) => techAtWork(world).making.cost * (knows(world, "Moon Mines", date) ? 2 / 3 : 1);
 export const priceOfShip = (world, what, date = "") => (SHIPS[what] ? three(SHIPS[what].price * shipPart(world, date)) : 0);
+// (With the metal it takes that isn't in store where it is built: economy.js.)
+export const metalOfShips = (world, what, many, at, date) => { const star = starAt(placeOf(world, at) || "earth"), loads = SHIPS[what].price * many * ECONOMY_DIALS.shipMetal; return { star, ...metalFor(world, star, loads, date) }; };
+export const priceOfShips = (world, what, many, at, date) => (SHIPS[what] ? priceOfShip(world, what, date) * many + metalOfShips(world, what, many, at, date).price : 0);
 const keepShare = (world, date) => (knows(world, "Robot Crews", date) ? 0.5 : 1) * (knows(world, "Sun Swarm", date) ? 0.5 : 1);
 // (Fuel made where a fleet goes: a colony with Water at either end of its order saves it a tenth of what it costs to run, and more Water more, up to a third.)
 const waterAt = (world, fleet, date) => { const ends = new Set([fleet.order?.from, fleet.order?.to].map((key) => key && placeOf(world, key)).filter(Boolean)); return ends.size ? withKind(world, "water", date).filter((one) => ends.has(one.place)).reduce((sum, one) => sum + one.does, 0) : 0; };
@@ -100,15 +115,26 @@ const roundOf = (world, fleet, home, leaves) => {
   const from = placeOf(world, fleet.order.from), to = placeOf(world, fleet.order.to), out = roadOn(world, from, to, leaves, goodsOnly(fleet)), back = out && roadOn(world, to, from, addGameDays(out.arrives, portDays(world, fleet, to, out.arrives)), goodsOnly(fleet));
   return back ? Math.max(1, diffGameDays(home, back.arrives)) : 0;
 };
-const setOff = (world, fleet, day) => {
+// Who goes aboard its Arks: from a colony of his no more than some of those who live there, and they are gone from it; from the Earth as many as have asked
+// to go since it was last there. { people, id, took }: `id` the colony they leave.
+const boards = (world, fleet, day) => {
+  const room = (fleet.ships.ark || 0) * settlersEach(world, day), place = placeOf(world, fleet.order.from), from = place === "earth" ? null : colonyAt(world, fleet.order.from);
+  if (!from) return { people: Math.min(room, Math.floor(PEOPLE_DIALS.earth * Math.min(PEOPLE_DIALS.waiting, fleet.took ? diffGameDays(fleet.took, day) / MONTH : PEOPLE_DIALS.waiting))), took: day };
+  return { people: Math.min(room, Math.floor((from.people * PEOPLE_DIALS.aboard) / 100)), id: from.id };
+};
+const setOff = (world, fleet, day, out = null) => {
   const to = nextPlace(world, fleet);
   if (!to) return null;
   const turn = ORDERS[fleet.order.do].round && fleet.came ? addGameDays(fleet.came, portDays(world, fleet, fleet.at, day)) : day, ready = turn > day ? turn : day, road = roadOn(world, fleet.at, to, ready, goodsOnly(fleet));
   if (!road) return null;
   const atHome = fleet.at === placeOf(world, fleet.order.from), round = fleet.order.do === "trade" ? (atHome ? roundOf(world, fleet, fleet.came || addGameDays(ready, -portDays(world, fleet, fleet.at, day)), ready) : fleet.round) : 0;
-  return { ...fleet, leg: { from: fleet.at, to, left: road.leaves, due: road.arrives, engine: road.engine }, round, ...(fleet.order.do === "carry" && atHome ? { aboard: (fleet.ships.ark || 0) * settlersEach(world, day) } : {}) };
+  let taken = {};
+  if (fleet.order.do === "carry" && atHome && !fleet.aboard) { const { people, id, took } = boards(world, fleet, day); taken = { aboard: people, ...(took ? { took } : {}) }; if (id && people) out?.left.push({ id, people }); }
+  return { ...fleet, leg: { from: fleet.at, to, left: road.leaves, due: road.arrives, engine: road.engine }, round, ...taken };
 };
 const joined = (fleet, day) => { const here = list(fleet.joining).filter((one) => one.on <= day); return here.length ? { ...fleet, ships: here.reduce((ships, one) => added(ships, one.ships), fleet.ships), joining: fleet.joining.filter((one) => one.on > day) } : fleet; };
+// The colony its people go to: the one in the land he chose, else the one he named, or the first on that world. None yet: they found it.
+const theirs = (world, { to, land = "" }) => (land ? ageOf(world).colonies.find((one) => one.id === homeAt(world, to, land)?.id) : colonyAt(world, to)) || null;
 // Come into port. What it says of itself, only where he would want to know: an order carried out, and the first round of one that goes on.
 const comeIn = (world, fleet, day, out) => {
   const at = fleet.leg.to, { order } = fleet; if (starOf(at)) out.seen.push({ star: starOf(at), fleet });
@@ -117,8 +143,8 @@ const comeIn = (world, fleet, day, out) => {
   if (!ORDERS[order.do].round) { if (!nextPlace(world, next)) say("reached", order.do === "help" ? `${fleet.name} brings help to ${withThe(order.to)}` : OVER.has(order.do) ? `${fleet.name} is over ${withThe(order.to)}` : order.do === "home" ? `${fleet.name} is home` : `${fleet.name} reached ${whereSaid(world, at === placeOf(world, order.to) ? order.to : at)}`); return at === "earth" ? { ...next, aboard: 0 } : next; }
   const home = at === placeOf(world, order.from), there = at === placeOf(world, order.to);
   if (order.do === "carry" && there && next.aboard) {
-    const colony = colonyAt(world, order.to);
-    if (!colony) out.founded.push({ fleet, place: at, people: next.aboard });
+    const colony = theirs(world, order);
+    if (!colony) out.founded.push({ fleet, place: at, land: order.land || "", people: next.aboard });
     if (colony) { out.landed.push({ id: colony.id, people: next.aboard }); if (!next.brought) say("landed", `${fleet.name} brought ${count(next.aboard)} people to ${colony.name}`, { people: next.aboard }); }
     return { ...next, brought: (next.brought || 0) + next.aboard, aboard: 0 };
   }
@@ -138,14 +164,30 @@ const refitted = (world, fleet, day, out) => {
   if (diffGameDays(road.arrives, leg.due) > 30) out.rows.push({ on: day, what: "fetched", id: fleet.id, place: leg.to, due: road.arrives, says: `${fleet.name} was fetched on by a faster ship, and is there ${diffGameDays(road.arrives, leg.due) > 800 ? `${count(diffGameDays(road.arrives, leg.due) / 365)} years` : `${count(diffGameDays(road.arrives, leg.due))} days`} sooner` });
   return { ...next, round, leg: { ...leg, due: road.arrives, engine: road.engine, had: shareOf(leg, day), on: day } };
 };
+// Freighters that have settled into their trade, on a road that takes as long on any day (by warp, or through a door or a gate): every round is as the one
+// before it, and what they bring a month stays as it is. With such engines one is home every day or two, and in a hundred years that would be all a skip
+// stops for: so it isn't stopped for, and their rounds are gone through together, each on its own day, when something else is.
+const WARPS = new Set(["warp1", "warp2", "warp3"]);
+const settledIn = (world, fleet, day) => {
+  const { order, leg } = fleet; if (order?.do !== "trade" || !leg || !fleet.round || !(fleet.trips >= 2) || list(fleet.joining).length || !goodsOnly(fleet).goods || fleet.knew !== bestEngine(world, day)) return false;
+  return knows(world, "The Far Door", day) || knows(world, "First Wormhole", day) || starOf(placeOf(world, order.from)) !== starOf(placeOf(world, order.to)) || WARPS.has(fleet.knew);
+};
+const settled = (world, fleet, day) => {
+  if (!settledIn(world, fleet, day)) return false;
+  // (Gone through once more, and the round that begins then is the same.)
+  const home = placeOf(world, fleet.order.from), none = { rows: [], landed: [], left: [], founded: [], seen: [] }; let next = fleet;
+  for (let turn = 0; turn < 4; turn += 1) { if (!next.leg) return false; next = movedOn(world, next, next.leg.due, none); if (next.at === home && next.trips > fleet.trips) return next.round === fleet.round && Boolean(next.leg); }
+  return false;
+};
+const moved = (world, fleet, day, out) => { let now = fleet; while (now.leg?.due < day && settledIn(world, now, now.leg.due)) now = movedOn(world, now, now.leg.due, out); return movedOn(world, now, day, out); };
 // All that is due of one fleet by a day.
-const moved = (world, fleet, day, out) => {
+const movedOn = (world, fleet, day, out) => {
   let now = refitted(world, fleet, day, out);
   for (let turn = 0; turn < 6; turn += 1) {
     if (now.leg && now.leg.due <= day) now = comeIn(world, now, day, out);
     if (!flying(now, day)) now = joined(now, day);
     if (now.leg) break;
-    const next = setOff(world, now, day);
+    const next = setOff(world, now, day, out);
     if (!next) break;
     now = next;
   }
@@ -156,19 +198,21 @@ const helpsNow = (fleet) => fleet.order?.do === "help" && fleet.at === "earth" &
 const sinceOf = (fleet) => ((fleet.came || "") > (fleet.order.on || "") ? fleet.came : fleet.order.on || "");
 // The world with some fleets gone over for a day, the people they brought put down (their colony takes them in: `coming`), and what they said kept.
 const withMoved = (world, day, ids = null, change = (fleet) => fleet) => {
-  const out = { rows: [], landed: [], founded: [], seen: [] }, fleets = fleetsOf(world).map((fleet) => { if (ids && !ids.includes(fleet.id)) return fleet; const next = moved(world, change(fleet), day, out); return next; });
+  const out = { rows: [], landed: [], left: [], founded: [], seen: [] }, fleets = fleetsOf(world).map((fleet) => { if (ids && !ids.includes(fleet.id)) return fleet; const next = moved(world, change(fleet), day, out); return next; });
   const landed = (colony) => { const here = out.landed.filter((one) => one.id === colony.id).reduce((sum, one) => sum + one.people, 0); return here ? { ...colony, coming: [...list(colony.coming).filter((one) => one.on !== day), { people: here + list(colony.coming).filter((one) => one.on === day).reduce((sum, one) => sum + one.people, 0), on: day }] } : colony; };
+  const gone = (colony) => { const went = out.left.filter((one) => one.id === colony.id).reduce((sum, one) => sum + one.people, 0); return went ? { ...colony, people: Math.max(0, colony.people - went) } : colony; };
   // (Who has had help from him, from the day after his ships began: not for a word taken back the same day.)
   const { helped } = ageOf(world), more = ids ? [] : fleets.filter((one) => helpsNow(one) && (one.came || "") <= day && sinceOf(one) <= day && (helped[one.order.to]?.ships || 0) < one.ships.freighter);
-  const done = { world: withAge(world, (age) => ({ fleets: tidied(fleets), ...(more.length ? { helped: more.reduce((all, one) => ({ ...all, [one.order.to]: { on: all[one.order.to]?.on || sinceOf(one), ships: Math.max(all[one.order.to]?.ships || 0, one.ships.freighter) } }), helped) } : {}), ...(out.landed.length ? { colonies: age.colonies.map(landed) } : {}), ...(out.rows.length ? told(age, ...out.rows) : {}) })), happened: out.rows }, round = [];
+  const done = { world: withAge(world, (age) => ({ fleets: tidied(fleets), ...(more.length ? { helped: more.reduce((all, one) => ({ ...all, [one.order.to]: { on: all[one.order.to]?.on || sinceOf(one), ships: Math.max(all[one.order.to]?.ships || 0, one.ships.freighter) } }), helped) } : {}), ...(out.landed.length || out.left.length ? { colonies: age.colonies.map(gone).map(landed) } : {}), ...(out.rows.length ? told(age, ...out.rows) : {}) })), happened: out.rows }, round = [];
   let next = done.world;
   const tell = (row) => { if (row) { round.push(row); next = withAge(next, (age) => told(age, row)); } };
   for (const { star, fleet } of out.seen) { const one = withSeen(next, star, fleet, day); next = one.world; tell(one.row); }
-  // The first people on a world round another star. (Two Arks on one day, and the second brings hers to the first's.)
-  for (const { fleet, place, people } of out.founded) {
-    const there = colonyAt(next, place); if (there) { next = withPeople(next, there.id, people, day).world; continue; }
-    const { name: known, lands, good, town = null } = placeAt(place), name = fleet.order?.call || known, one = withColony(next, { name, place, site: lands, spot: town, good, people }, day); next = one.world;
-    tell({ on: day, what: "colony", id: one.id, place, says: `${fleet.name} brought the first ${count(people)} people to ${known}: ${name === known ? "it" : name} is a colony of yours now` });
+  // The first people in a land. (Two Arks on one day, and the second brings hers to the first's; a base of his that stands there is a colony by it.)
+  for (const { fleet, place, land, people } of out.founded) {
+    const base = land ? homeAt(next, place, land) : null; if (base && !base.colony) next = withCarried(next, base.id, day).world;
+    const there = theirs(next, { to: place, land }); if (there) { next = withPeople(next, there.id, people, day).world; continue; }
+    const { name: known } = placeAt(place), at = landAt(place, land), own = at.named || ageOf(next).colonies.some((one) => fold(one.name) === fold(known)), name = fleet.order?.call || (own ? at.name : known), one = withColony(next, { name, place, site: at.name, spot: { lng: at.lng, lat: at.lat }, land: at.id, good: at.good, people }, day); next = one.world;
+    tell({ on: day, what: "colony", id: one.id, place, says: `${fleet.name} brought the first ${count(people)} people to ${known}${own ? `, in ${landSaid(at)}` : ""}: ${name === (own ? at.name : known) ? "it" : name} is a colony of yours now` });
   }
   return { world: next, happened: [...done.happened, ...round] };
 };
@@ -204,10 +248,10 @@ export const withShips = (world, player, { what = "", many = 1, at = "earth", fl
   if (!yard) return { world, problem: "There is no shipyard there." };
   if (fleet && !fleetNamed(world, fleet)) return { world, problem: "That fleet is not there any more." };
   if (what === "flagship" && (number > 1 || hasFlagship(world))) return { world, problem: "There is only one flagship." };
-  const cost = priceOfShip(world, what, when.date) * number, done = paid(world, player, cost, shipsSaid({ [what]: number }), when.date);
+  const cost = priceOfShips(world, what, number, at, when.date), metal = metalOfShips(world, what, number, at, when.date), done = paid(world, player, cost, shipsSaid({ [what]: number }), when.date);
   if (done.problem) return { world, problem: done.problem };
   const waits = ageOf(world).yards.some((one) => one.at === at), row = { id: newAgeId(world, "yard"), at, what, count: number, since: when.date, ...(waits ? {} : { on: addGameDays(when.date, kind.days) }), ...(fleet ? { fleet } : {}) };
-  return { world: withAgeOn(done.world, when.date, (age) => ({ yards: [...age.yards, row] })), yard: row, cost };
+  return { world: withAgeOn(withMetal(done.world, metal.star, metal.loads, when.date), when.date, (age) => ({ yards: [...age.yards, row] })), yard: row, cost };
 };
 export const hasFlagship = (world) => fleetsOf(world).some((one) => one.ships.flagship || list(one.joining).some((each) => each.ships?.flagship)) || ageOf(world).yards.some((one) => one.what === "flagship");
 const withFinished = (world, day) => {
@@ -231,8 +275,8 @@ const withFinished = (world, day) => {
 // --- Pressing a button ----------------------------------------------------------------------------------------------------------------------------------
 // A new order. One on its way turns round, or goes on to its port first, whichever brings it there sooner; people aboard stay aboard.
 // (`war`: his word that it begins a war with a country that is in none. Never without it, and then only once. `call`: what a colony its people found is to
-// be called, else it has the name of its world.)
-export const withOrder = (world, player, id, { do: what = "", from = "earth", to = "", war = false, call = "" } = {}, when) => {
+// be called, else it has the name of its land, or of its world where that has none of its own yet. `land`: which of a world's they go to; where he has a colony there already, it is hers they go to.)
+export const withOrder = (world, player, id, { do: what = "", from = "earth", to = "", war = false, call = "", land = "" } = {}, when) => {
   const fleet = fleetNamed(world, id), kind = ORDERS[what], { date } = when;
   if (!fleet) return { world, problem: "That fleet is not there any more." };
   if (!kind) return { world: withHimAboard(withAgeOn(world, date, () => ({ fleets: tidied(fleetsOf(world).map((one) => (one === fleet ? tidy({ ...fleet, order: null, round: 0, ...(flying(fleet, date) ? {} : { leg: null }) }) : one))) })), date) };
@@ -241,12 +285,14 @@ export const withOrder = (world, player, id, { do: what = "", from = "earth", to
   const target = kind.to === "country" ? clean(to) : kind.to ? to : "earth", goal = kind.to === "country" || !kind.to ? "earth" : placeOf(world, to), start = kind.round ? placeOf(world, from) : "";
   if (!target || !goal || [goal, start].some((one) => one === NOVA && !vaultSince(world, date))) return { world, problem: kind.to === "country" ? "Choose which country." : "Choose where." };
   if (kind.round && (!start || start === goal)) return { world, problem: "Choose two different places." };
-  if (what === "carry" && !colonyAt(world, to) && !starOf(goal)) return { world, problem: "You have no colony there yet." };
+  const ground = what === "carry" && land ? landAt(goal, land) : null, own = ground && homeAt(world, goal, ground.id); if (what === "carry" && land && !ground) return { world, problem: "Choose where." };
+  if (what === "carry" && !ground && !colonyAt(world, to) && !starOf(goal)) return { world, problem: "You have no colony there yet." };
   if (what === "trade" && ![start, goal].every((place) => tradePlaces(world, date).some((key) => placeOf(world, key) === place))) return { world, problem: "Nobody of yours is there to trade with yet." };
   if (what === "green" && (goal === "earth" || goal === "orbit")) return { world, problem: "The Earth is green already." };
+  if (what === "green" && !canGreen(goal, world)) return { world, problem: "That world can't be made green: it takes one with soil, or a thick sky." };
   const peace = what === "fight" && !isAtWar(world, target, { fought: true });
   if (peace && !war) return { world, begins: true, problem: `You are at peace with ${target}. To fight it is to begin a war.` };
-  const order = { do: what, ...(kind.round ? { from } : {}), ...(kind.to ? { to: target } : {}), ...(kind.to === "country" ? { on: date } : {}), ...(what === "carry" && clean(call, 40) && !colonyAt(world, to) ? { call: clean(call, 40) } : {}), ...(peace ? { war: true, ...(clean(player) ? { by: clean(player) } : {}) } : {}) }, now = flying(fleet, date) ? "" : fleet.at;
+  const order = { do: what, ...(kind.round ? { from } : {}), ...(kind.to ? { to: own?.colony ? own.id : ground ? goal : target } : {}), ...(ground && !own?.colony ? { land: ground.id } : {}), ...(kind.to === "country" ? { on: date } : {}), ...(what === "carry" && clean(call, 40) && !(ground ? own : colonyAt(world, to)) ? { call: clean(call, 40) } : {}), ...(peace ? { war: true, ...(clean(player) ? { by: clean(player) } : {}) } : {}) }, now = flying(fleet, date) ? "" : fleet.at;
   // (A round is taken up at whichever end it comes to.)
   const first = !kind.round ? goal : now ? (now === start ? goal : start) : fleet.leg.to === goal ? goal : start;
   if (now ? now !== first && !roadOn(world, now, first, date) : fleet.leg.to !== first && !roadOn(world, fleet.leg.to, first, date)) return { world, problem: "Nothing you have can reach it." };
@@ -295,22 +341,23 @@ export const fleetPart = {
   key: "fleets",
   // (An engine his Science finds within the skip is dated already, and the fleets are looked over that day. What the space tree finds is a day of its
   // own, and the tree is worked out before the fleets.)
-  begin: (world, player, from) => ({ from, best: bestEngine(world, from), finds: ENGINE_FINDS.map((name) => foundOn(world, name)).filter((day) => day > from) }),
+  begin: (world, player, from) => ({ world, from, best: bestEngine(world, from), finds: ENGINE_FINDS.map((name) => foundOn(world, name)).filter((day) => day > from) }),
   nextDay: (age, from, kept) => {
     const fleets = age.fleets.map(fleetOf);
     if (!fleets.length && !age.yards.length) return "";
     if (kept && from === kept.from && fleets.some((one) => one.knew !== kept.best)) return addGameDays(from, 1);
     if (fleets.some((one) => helpsNow(one) && (age.helped[one.order.to]?.ships || 0) < one.ships.freighter)) return addGameDays(from, 1);
-    return soonest([...age.yards.map((one) => one.on), ...fleets.flatMap((one) => [one.leg?.due, ...(flying(one, from) ? [] : list(one.joining).map((each) => each.on))]), ...list(kept?.finds).filter((day) => day > from)]);
+    const now = kept && { ...kept.world, hisSpace: { ...kept.world.hisSpace, age } };
+    return soonest([...age.yards.map((one) => one.on), ...fleets.flatMap((one) => [now && settled(now, one, from) ? "" : one.leg?.due, ...(flying(one, from) ? [] : list(one.joining).map((each) => each.on))]), ...list(kept?.finds).filter((day) => day > from)]);
   },
   onDay: (world, day) => {
     if (!ageOf(world).fleets.length && !ageOf(world).yards.length) return { world };
     const yards = withFinished(world, day), fleets = withMoved(yards.world, day);
     return { world: fleets.world, happened: [...yards.happened, ...fleets.happened] };
   },
-  month: (world, date) => { const share = shareSold(fleetsOf(world).reduce((sum, one) => sum + tradeOf(world, one), 0), "trade"); return fleetsOf(world).flatMap((one) => [
-    { key: one.id, fleet: one.id, name: `${one.name}: crews and fuel`, amount: -keepOf(world, list(one.joining).reduce((ships, each) => added(ships, each.ships), one.ships), date) * fuelShare(world, one, date) },
-    ...(tradeOf(world, one) ? [{ key: `${one.id}:made`, fleet: one.id, name: one.name, amount: tradeOf(world, one) * share }] : []),
+  month: (world, date) => { const share = shareSold(fleetsOf(world).reduce((sum, one) => sum + tradeOf(world, one, date), 0), "trade"); return fleetsOf(world).flatMap((one) => [
+    { key: one.id, fleet: one.id, name: `${one.name}: crews and fuel`, amount: -keepOf(world, list(one.joining).reduce((ships, each) => added(ships, each.ships), one.ships), date) * fuelShare(world, one, date) - billOf(world, one, date) },
+    ...(tradeOf(world, one, date) ? [{ key: `${one.id}:made`, fleet: one.id, name: one.name, amount: tradeOf(world, one, date) * share }] : []),
   ]); },
   moved: (was, now) => {
     const had = new Map(was.fleets.map((one) => [one.id, one])), has = new Set(now.fleets.map((one) => one.id)), notes = [];

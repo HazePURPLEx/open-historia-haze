@@ -1,24 +1,40 @@
 /*! Open Historia — his bases and stations: who lives there, what it has, what it makes, and the next ship © 2026 Nicholas Krol, AGPL-3.0-or-later (see LICENSE). */
 import React, { useState } from "react";
+import { fortuneOf } from "../../runtime/character.js";
 import { baseOn, clean, normalizeSpace, storySpace } from "../../runtime/space/atWork.js";
 import { PARTS, PLACES, placeSaid } from "../../runtime/space/places.js";
-import { monthOn, needsFor, priceOf, supplyOf, waysTo, withAdded, withBase, withBaseShut, withStoryBase } from "../../runtime/space/program.js";
+import { keepOf, monthOn, needsFor, priceOf, siteOf, supplyOf, waysTo, withAdded, withBase, withBaseShut, withStoryBase } from "../../runtime/space/program.js";
 import { coloniesOf, colonyBy, colonyOn } from "../../runtime/space/age/colony.js";
 import { districtOf } from "../../runtime/space/age/districts.js";
-import { GOODS, spotsOn } from "../../runtime/space/age/spots.js";
+import { landAt, landSaid, landWhere } from "../../runtime/space/age/lands.js";
+import { freeLands, homesOn } from "../../runtime/space/age/settled.js";
+import { GOODS } from "../../runtime/space/age/spots.js";
+import { spaceBodyOf } from "../../runtime/markerFamily.js";
+import { surfacePlaceOf } from "../../runtime/spaceSurface.js";
 import { ENGINES } from "../../runtime/space/orbits.js";
 import { FleetsFaster, Further } from "./OverviewCard.jsx";
 import { daySaid, moneySaid } from "./spaceView.js";
 
+// What does more on a piece of ground, and why.
+export const GoodFor = ({ land }) => <><div className="oh-space-line"><span>Good for</span><b>{districtOf(GOODS[land.good].what).name}</b></div><p className="oh-space-under">There is {GOODS[land.good].says}, so it does a quarter more there.</p></>;
+const landOfMarker = (place, marker) => { const { lng, lat } = surfacePlaceOf(marker); return landWhere(place, lng, lat)?.id || ""; };
 const peopleSaid = (n) => (n === 1 ? "1 person" : `${n} people`);
-export function BasesHere({ place, world, player, when, said, onColony }) {
-  const { date } = when, space = normalizeSpace(world?.hisSpace), bases = space.bases.filter((base) => base.place === place && !(base.closed && base.closed <= date) && !(base.colony && colonyBy(world, base.colony))), run = new Set(space.bases.map((one) => one.marker).filter(Boolean)), idOf = (marker) => clean(marker.id) || clean(marker.name);
-  const story = storySpace(world, player).filter((one) => one.place === place && (place !== "orbit" || one.station) && !run.has(idOf(one.marker)));
+// (`land`: only what stands in one of its lands, or with "" in none.)
+export function BasesHere({ place, land, world, player, when, said, go }) {
+  const { date } = when, own = land !== undefined ? new Set(homesOn(world, place).filter((one) => one.land === land).map((one) => one.id)) : null, here = (id) => !own || own.has(id), space = normalizeSpace(world?.hisSpace), bases = space.bases.filter((base) => base.place === place && here(base.id) && !(base.closed && base.closed <= date) && !(base.colony && colonyBy(world, base.colony))), run = new Set(space.bases.map((one) => one.marker).filter(Boolean)), idOf = (marker) => clean(marker.id) || clean(marker.name);
+  const story = storySpace(world, player).filter((one) => one.place === place && (place !== "orbit" || one.station) && !run.has(idOf(one.marker)) && (land === undefined || landOfMarker(place, one.marker) === land));
   return <>
-    {coloniesOf(world, date).filter((one) => one.place === place).map((one) => <ColonyRow key={one.id} colony={one} world={world} date={date} onOpen={() => onColony(one.id)} />)}
-    {bases.map((base) => <Base key={base.id} base={base} world={world} player={player} when={when} said={said} onColony={onColony} />)}
+    {coloniesOf(world, date).filter((one) => one.place === place && here(one.id)).map((one) => <ColonyRow key={one.id} colony={one} world={world} date={date} onOpen={() => go({ colony: one.id })} />)}
+    {bases.map((base) => <Base key={base.id} base={base} world={world} player={player} when={when} said={said} go={go} />)}
     {story.map(({ marker }) => <article key={idOf(marker)}><small>{place === "orbit" ? "In orbit" : "Yours already"}</small><h3 data-no-translate="">{marker.name}</h3>{marker.note && <p data-no-translate="">{marker.note}</p>}<p>Nobody runs it yet. Put four people there and it can grow.</p><button type="button" className="oh-space-go" disabled={said.busy} onClick={() => void said.write((was) => withStoryBase(was, player, idOf(marker), when))}>Run it yourself</button></article>)}
   </>;
+}
+// In a row each: a colony is gone down to, a base is in its land.
+export function YoursHere({ place, world, player, go }) {
+  const homes = homesOn(world, place).filter((one) => one.land), run = new Set(normalizeSpace(world?.hisSpace).bases.map((one) => one.marker).filter(Boolean)), story = storySpace(world, player).map(({ marker }) => ({ id: clean(marker.id) || clean(marker.name), name: marker.name, land: landOfMarker(place, marker), at: spaceBodyOf(marker) })).filter((one) => one.at === place && one.land && !run.has(one.id));
+  if (!homes.length && !story.length) return null;
+  const row = (one, says, to) => <button type="button" className="oh-win-row" key={one.id} onClick={() => go(to)}><span data-no-translate="">{one.name}<i>{landAt(place, one.land).name}</i></span><em>{says}</em></button>;
+  return <article><small>Yours here</small>{homes.sort((a, b) => b.people - a.people).map((one) => row(one, peopleCount(one.people), one.colony ? { colony: one.id } : { spot: one.land }))}{story.map((one) => row(one, "Nobody runs it", { spot: one.land }))}</article>;
 }
 const peopleCount = (n) => (n === 1 ? "1 person" : `${n.toLocaleString("en-GB")} people`);
 function ColonyRow({ colony, world, date, onOpen }) {
@@ -31,7 +47,7 @@ function ColonyRow({ colony, world, date, onOpen }) {
     <button type="button" className="oh-space-go" onClick={onOpen}>Go down to it</button>
   </article>;
 }
-function Base({ base, world, player, when, said, onColony }) {
+function Base({ base, world, player, when, said, go }) {
   const { date } = when, now = baseOn(base, date), [adding, setAdding] = useState(false), [shutting, setShutting] = useState(false);
   if (!now) return <article><small>On its way</small><h3 data-no-translate="">{base.name}</h3><p>{base.left > date ? <>Leaves on <b data-no-translate="">{daySaid(base.left)}</b>. </> : null}There on <b data-no-translate="">{daySaid(base.since)}</b>, with {peopleSaid(base.people)}.</p></article>;
   const month = monthOn(world, date).filter((row) => row.base === base.id), made = month.filter((row) => row.amount > 0).reduce((sum, row) => sum + row.amount, 0), kept = month.filter((row) => row.amount < 0).reduce((sum, row) => sum - row.amount, 0), ship = supplyOf(world, base, date), coming = base.adds.filter((one) => one.on > date), has = Object.entries(now.parts), planned = { ...now.parts };
@@ -47,7 +63,7 @@ function Base({ base, world, player, when, said, onColony }) {
     {ship && <div className="oh-space-line"><span>Next ship</span><b data-no-translate="">{ship.leaves <= date && ship.arrives > date ? `There on ${daySaid(ship.arrives)}` : `Leaves on ${daySaid(ship.leaves)}`}</b></div>}
     {has.length > 0 && <ul className="oh-space-parts">{has.map(([key, n]) => <li key={key}><b>{PARTS[key].label}{n > 1 ? ` (${n})` : ""}</b><span>{PARTS[key].does}</span></li>)}</ul>}
     {coming.map((one, n) => <p key={`${one.what}:${one.on}:${n}`} className="oh-space-under">{one.what === "people" ? peopleSaid(one.count) : PARTS[one.what].label}, there on <span data-no-translate="">{daySaid(one.on)}</span></p>)}
-    {base.place !== "orbit" && <><button type="button" className="oh-space-go" onClick={() => onColony(base.id)}>Build a colony here</button><p className="oh-space-under">See its ground and choose where each thing goes. It grows into a town, and then a city.</p></>}
+    {base.place !== "orbit" && <><button type="button" className="oh-space-go" onClick={() => go({ colony: base.id })}>Build a colony here</button><p className="oh-space-under">See its ground and choose where each thing goes. It grows into a town, and then a city.</p></>}
     <button type="button" className="oh-win-quiet" aria-expanded={adding} onClick={() => setAdding(!adding)}>Send something there</button>
     {adding && <div className="oh-space-sites">
       <button type="button" className="oh-win-row" disabled={said.busy || room < 1} onClick={() => void said.write((was) => withAdded(was, player, { base: base.id, what: "people", many: Math.min(room, 10) }, when), null, { stay: true })}><span>{room < 1 ? "More people" : `${Math.min(room, 10)} more people`}</span><em>{room < 1 ? "No room yet" : moneySaid(priceOf.people(world, base.place, Math.min(room, 10), date))}</em></button>
@@ -58,20 +74,26 @@ function Base({ base, world, player, when, said, onColony }) {
     {said.error && <p role="alert" className="oh-space-no">{said.error}</p>}
   </article>;
 }
-export function NewBase({ place, world, player, when, said, onTree }) {
-  const { date } = when, needs = needsFor(world, place, { people: true, stay: true }), [open, setOpen] = useState(false), [spot, setSpot] = useState(0), spots = spotsOn(place), [name, setName] = useState(""), go = waysTo(world, place, date, { people: true })[0], what = place === "orbit" ? "a space station" : `a base on ${placeSaid(place)}`;
+// (His own rockets leave from a launch site of his: built on the Earth's card.)
+export const NeedsSite = ({ world, go }) => (siteOf(world) ? null : <p className="oh-space-under">Your rockets need a launch site of their own first. <button type="button" className="oh-win-quiet" onClick={() => go({ place: "orbit" })}>Build one on the Earth</button></p>);
+export function NewBase({ place, land = "", world, player, when, said, onTree, go: goTo }) {
+  const { date } = when, site = siteOf(world), needs = needsFor(world, place, { people: true, stay: true }), [open, setOpen] = useState(false), [picked, setPicked] = useState(""), lands = place === "orbit" ? [] : freeLands(world, place), at = lands.find((one) => one.id === (land || picked)) || (land ? null : lands[0]), [name, setName] = useState(""), go = waysTo(world, place, date, { people: true })[0], what = place === "orbit" ? "a space station" : land && at ? `a base in ${landSaid(at)}` : `a base on ${placeSaid(place)}`, price = priceOf.base(world, place, 6, date), holds = fortuneOf(world, player), poor = Number.isFinite(holds) && holds !== null && holds < price;
+  if (place !== "orbit" && !at) return null;
   if (needs.length) return open ? <Further world={world} player={player} when={when} said={said} onTree={onTree} only={needs} /> : <article><small>Live there</small><p>Build {what}: people live there, and it makes things. You need {needs.join(" and ")} first.</p><button type="button" className="oh-win-quiet" onClick={() => setOpen(true)}>What that takes</button></article>;
   if (!go) return null;
   return <article>
     <small>Live there</small>
     {!open ? <><p>Six people go first, with a home, air and food. More follow when there is room.</p><button type="button" className="oh-space-go" data-quiet="" onClick={() => setOpen(true)}>Build {what}</button></> : <>
-      {spots.length > 1 && <><label className="oh-space-line"><span>Where</span><select value={spot} onChange={(event) => setSpot(Number(event.target.value))}>{spots.map((one, n) => <option key={`${one.site}:${one.good}`} value={n}>{one.named ? `${one.site}: ${GOODS[one.good].name.toLowerCase()}` : GOODS[one.good].name}</option>)}</select></label><p className="oh-space-under">Good for {districtOf(GOODS[spots[spot].good].what).name.toLowerCase()}: {GOODS[spots[spot].good].says}, so it does a quarter more there.</p></>}
+      {!land && lands.length > 1 && <><label className="oh-space-line"><span>Where</span><select value={at.id} onChange={(event) => setPicked(event.target.value)}>{lands.map((one) => <option key={one.id} value={one.id}>{one.name}: {GOODS[one.good].name.toLowerCase()}</option>)}</select></label><GoodFor land={at} /></>}
       <label className="oh-space-line"><span>Call it</span><input value={name} maxLength={40} placeholder={place === "orbit" ? "Station One" : `${PLACES[place].name.replace(/^The /, "")} Base`} onChange={(event) => setName(event.target.value)} /></label>
       <div className="oh-space-line"><span>{go.now ? "Leaves" : "Next chance"}</span><b data-no-translate="">{go.now ? "Today" : daySaid(go.leaves)}</b></div>
       <div className="oh-space-line"><span>There on</span><b data-no-translate="">{daySaid(go.arrives)}</b></div>
       <div className="oh-space-line"><span>With a</span><b>{ENGINES[go.engine].label}</b></div>
+      <div className="oh-space-line"><span>Costs to keep</span><b>{moneySaid(keepOf(world, place, 6, date))} a month</b></div>
       {!PLACES[place].near && place !== "orbit" && <FleetsFaster world={world} place={place} date={date} than={go.arrives} />}
-      <button type="button" className="oh-space-go" disabled={said.busy} onClick={() => void said.write((was) => withBase(was, player, { place, ...(spots[spot] ? { site: spots[spot].site, good: spots[spot].good } : {}), name, engine: go.engine }, when), () => setOpen(false))}>{go.now ? "Launch today" : "Book it"}, {moneySaid(priceOf.base(world, place, 6, date))}</button>
+      <button type="button" className="oh-space-go" disabled={said.busy || poor || !site} onClick={() => void said.write((was) => withBase(was, player, { place, land: at?.id || "", name, engine: go.engine }, when), () => setOpen(false))}>{go.now ? "Launch today" : "Book it"}, {moneySaid(price)}</button>
+      {poor && <p className="oh-space-under">You have {moneySaid(holds)}.</p>}
+      {place === "orbit" ? !site && <p className="oh-space-under">Your rockets need a launch site of their own first: it is below, under The way up.</p> : <NeedsSite world={world} go={goTo} />}
       {said.error && <p role="alert" className="oh-space-no">{said.error}</p>}
     </>}
   </article>;

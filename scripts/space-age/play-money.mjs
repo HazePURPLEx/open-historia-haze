@@ -1,9 +1,11 @@
 // Plays the space age in code from the first day of Fate: Rise to Power, with the game's own functions and no AI, and shows its money year by year. Not
 // part of the game: a tool for whoever changes a price or an income up there (docs/integration/space-age/numbers.md).
 //
-//   node scripts/space-age/play-money.mjs [--who=steady,all,little] [--years=30] [--json=file]
+//   node scripts/space-age/play-money.mjs [--who=steady,all,little] [--years=30] [--json=file] [--keep=folder]
 //
-// Three kinds of player. Each month (each quarter after ten years) he does what somebody like him would, and then the days go by:
+// --keep writes the game down there every 25 years (<who>-<years>.json), for whoever measures a long one, and says how big it is and how long a year took.
+//
+// Three kinds of player. Each month (each quarter after six years, each year after 25) he does what somebody like him would, and then the days go by:
 //   steady   £150m and good research, as in a game a year or so old; £5m a month from what he has on Earth. Puts about a third of what he has into space
 //   all      the same, with £20m a month, every line of research going, and nearly all of it into space, for as long as a thing pays for itself in ten years
 //   little   £3m and £1m a month. Satellites, one station, one base on the Moon, a few ships
@@ -25,7 +27,7 @@ import { fleetsOf, priceOfShip, SHIP_KEYS, tradePlaces, withOrder, withShips } f
 import { programmesOn, PROGRAMME_STEPS } from "../../src/runtime/space/age/programmes.js";
 import { ageOf } from "../../src/runtime/space/age/record.js";
 import { moreMonth, priceOfStation, withSale } from "../../src/runtime/space/age/sales.js";
-import { galaxyOpen, galaxySum, GREAT_PLACES, PRIZES, REGION_COUNT, REGIONS, withDoor, withRegionRun } from "../../src/runtime/space/age/galaxy.js";
+import { doorPrice, galaxyOpen, galaxySum, GREAT_PLACES, PRIZES, REGION_COUNT, REGIONS, withDoor, withRegionRun } from "../../src/runtime/space/age/galaxy.js";
 import { regionAt } from "../../src/runtime/space/age/galaxyShape.js";
 import { withHim, withHimHome } from "../../src/runtime/space/age/him.js";
 import { NOVA } from "../../src/runtime/space/age/novaWorld.js";
@@ -34,7 +36,7 @@ import { vaultOf } from "../../src/runtime/space/age/vault.js";
 import { costOf, foundBy, paceOfLine, techNamed, treeOf, withAllLines, withFunding, withGoal } from "../../src/runtime/space/age/tree.js";
 
 const asked = (name, usual) => process.argv.find((one) => one.startsWith(`--${name}=`))?.split("=")[1] || usual;
-const YEARS = Number(asked("years", 30)), WHO = asked("who", "steady,all,little").split(","), START = "2016-01-01", ME = "Zed Smith", MONTH = 365 / 12;
+const YEARS = Number(asked("years", 30)), KEEP = asked("keep", ""), WHO = asked("who", "steady,all,little").split(","), START = "2016-01-01", ME = "Zed Smith", MONTH = 365 / 12;
 
 const PLAYERS = {
   steady: { ring: "2019-01-01", doors: 1, has: 150e6, earns: 5e6, share: 0.35, back: 60, labs: true, goals: ["Reusable Rockets", "Life Support", "Orbital Dock", "Living off the Land", "Sun Power", "Domes", "Torch Engine", "Ark Ships", "First Green", "Asteroid Mines", "City Gardens", "Warp One", "Second Earths", "Star Gates", "The Far Door", "A Thousand Doors"] },
@@ -107,7 +109,7 @@ const act = (start, who, date) => {
   // The galaxy: a door to each great place first, then to whatever is nearest.
   if (!who.small && knows(world, "The Far Door", date) && galaxyOpen(world)) for (let turn = 0; turn < who.doors; turn += 1) {
     const has = ageOf(world).regions, great = GREAT_PLACES.filter(({ key }) => PRIZES[key]).map(({ x, y }) => regionAt(x, y).n).find((n) => !has[n]), next = great || REGIONS.filter(({ n }) => !has[n]).sort((a, b) => a.fromSun - b.fromSun)[0]?.n;
-    if (!next || !buys(2e10, () => withDoor(world, ME, next, when), 1)) break;
+    if (!next || !buys(doorPrice(world, next, date), () => withDoor(world, ME, next, when), 1)) break;
   }
   if (!who.small) for (const [n, row] of Object.entries(ageOf(world).regions)) if (!row.run) does(withRegionRun(world, n, "robots", when));
   // Ships: Freighters for as long as one more pays, then what carries people and makes a world green.
@@ -144,7 +146,7 @@ const sourceOf = (row) => (row.key === "tree" ? "research" : ["internet", "weath
 export const play = (who, years = YEARS, start = START) => {
   let world = begun(who), at = start; const rows = [], happened = [], firsts = {}, first = (key, on) => { if (on && !firsts[key]) firsts[key] = on; };
   for (let year = 0; year < years; year += 1) {
-    const money = {}, had = holds(world), steps = year < 10 ? 12 : 4; let took = 0;
+    const money = {}, had = holds(world), steps = year < 6 ? 12 : year < 25 ? 4 : 1; let took = 0; const began = Date.now();
     for (let n = 0; n < steps; n += 1) {
       const next = n === steps - 1 ? `${Number(at.slice(0, 4)) + (at.slice(5, 7) === "01" && n ? 0 : 1)}-01-01` : addGameDays(at, Math.round(365 / steps));
       const before = holds(world); world = act(world, who, at); took += before - holds(world);
@@ -155,6 +157,7 @@ export const play = (who, years = YEARS, start = START) => {
       for (const row of monthOn(world, at)) { const key = `${sourceOf(row)} ${row.amount > 0 ? "in" : "out"}`; money[key] = (money[key] || 0) + row.amount * (12 / steps); }
     }
     const colonies = coloniesOf(world, at), ships = Object.fromEntries(SHIP_KEYS.map((key) => [key, fleetsOf(world).reduce((sum, one) => sum + (one.ships[key] || 0), 0)]).filter(([, many]) => many)), done = programmesOn(world, at);
+    if (KEEP && (year + 1) % 25 === 0) { const kb = (one) => Math.round(JSON.stringify(one).length / 1024); fs.writeFileSync(`${KEEP}/${Object.keys(PLAYERS).find((key) => PLAYERS[key] === who)}-${year + 1}.json`, JSON.stringify(world)); console.error(`${at}: ${foundBy(world, at).size} found, ${galaxySum(world).begun} regions, ${galaxySum(world).full} full, space ${kb(world.hisSpace)} KB of ${kb(world)}, the year in ${Date.now() - began} ms`); }
     const space = Object.values(money).reduce((sum, one) => sum + one, 0);
     rows.push({ year: Number(at.slice(0, 4)) - 1, found: foundBy(world, at).size, engine: ["Warp One", "Torch Engine", "Fusion Engine", "Nuclear Engine"].find((name) => knows(world, name, at)) || "", funding: treeOf(world).funding, pace: paceOfLine(world, ME, "Engines", at), sats: satellitesOn(world, at).internet, ships, bases: normalizeSpace(world.hisSpace).bases.length, colonies: colonies.length, people: colonies.reduce((sum, one) => sum + one.people, 0), green: colonies.length ? stageOfWorld(barsOf(world, "mars", at)).name : "", mars: barsOf(world, "mars", at).map(Math.round), regions: [galaxySum(world).begun, galaxySum(world).full], stations: ageOf(world).sells.filter((one) => one.what === "power").reduce((sum, one) => sum + one.many, 0), money, space, spent: took, has: holds(world), grew: holds(world) - had, others: PROGRAMME_STEPS.map((_, step) => done.filter((one) => one.step === step).length) });
   }
