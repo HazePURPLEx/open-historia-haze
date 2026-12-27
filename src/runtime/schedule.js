@@ -179,6 +179,8 @@ export const normalizeRecap = (raw) => {
     stats: rows(raw.stats, 24, (row) => (oneLine(row?.stat, 60) && num(row.change) ? { stat: oneLine(row.stat, 60), from: Number.isFinite(Number(row.from)) && row.from !== null ? Number(row.from) : null, to: num(row.to), change: num(row.change), ...(isYourBar(row.bar) ? { bar: row.bar, why: list(row.why).map((one) => ({ why: oneLine(one?.why, 120), times: Math.max(1, Math.trunc(num(one?.times)) || 1) })).filter((one) => one.why).slice(0, 2), ...(row.level >= 1 && row.level <= 5 ? { level: Math.trunc(row.level) } : {}) } : {}) } : null)),
     money: money && (money.in || money.out || money.unpaid || money.lines.length) ? money : null,
     people: rows(raw.people, 12, (name) => oneLine(name, 80) || null),
+    // What each of his identities took in, which is none of his own money: [{ name, amount }].
+    ...(rows(raw.theirs, 30, (row) => (oneLine(row?.name, 80) && num(row.amount) > 0 ? { name: oneLine(row.name, 80), amount: num(row.amount) } : null)).length ? { theirs: rows(raw.theirs, 30, (row) => (oneLine(row?.name, 80) && num(row.amount) > 0 ? { name: oneLine(row.name, 80), amount: num(row.amount) } : null)) } : {}),
     // His streets: the boroughs won and lost, and who has left his house on her own day (turf/trade.js streetsRecap).
     ...(raw.streets && typeof raw.streets === "object" ? { streets: { won: rows(raw.streets.won, 33, (name) => oneLine(name, 60) || null), lost: rows(raw.streets.lost, 33, (name) => oneLine(name, 60) || null), left: rows(raw.streets.left, 12, (name) => oneLine(name, 60) || null) } } : {}),
     ...(normalizeBusinessRecap(raw.business) ? { business: normalizeBusinessRecap(raw.business) } : {}),
@@ -775,7 +777,10 @@ export const trainingKept = (before, days, from, to) => {
   const plans = s.plans.filter((plan) => plan.kind === "training" && plan.status === "done" && !powers.has(fold(plan.what)) && diffGameDays(plan.date, to) > 0 && (diffGameDays(from, plan.date) >= 0 || waiting.has(plan.id)));
   const running = (plan) => routines.find((entry) => same(entry.what, plan.what));
   const alone = plans.filter((plan) => { const entry = running(plan); return !entry || (body(entry) && !onDay(entry, plan.date)); });
-  return alone.length + list(days?.kept).filter((row) => names.has(fold(row.what))).reduce((sum, row) => sum + row.sessions, 0);
+  // (The same session put in his week twice for the same part of a day is one: B-173. What was asked for in words, an Action's or his Advisor's, counts
+  // as it was written.)
+  const once = alone.filter((plan) => plan.source !== "you" || !alone.some((other) => other !== plan && same(other.what, plan.what) && other.date === plan.date && other.part === plan.part && (other.source !== "you" || alone.indexOf(other) < alone.indexOf(plan))));
+  return once.length + list(days?.kept).filter((row) => names.has(fold(row.what))).reduce((sum, row) => sum + row.sessions, 0);
 };
 
 // The world after the routines of a period's days (`plans`, periodPlan): each routine (or work) that builds something

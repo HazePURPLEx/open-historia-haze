@@ -41,11 +41,11 @@ export const readTally = (line) => {
   return inside.split("|").map((part) => part.match(/^\s*([^:]+?)\s*:\s*(\d+)\s*$/)).filter(Boolean)
     .map((match) => ({ name: clean(match[1]), count: Math.max(0, Math.trunc(Number(match[2]))) }));
 };
-// A reply as the chat shows it: without its count line, where a line is that record and nothing else, every part of it a name and a number. (What is saved,
-// read and sent keeps it: it is how a scene is known to be under way.)
-const COUNT_LINE = /^\s*\[\s*[^\][|:\n]+:\s*\d+\s*(?:\|\s*[^\][|:\n]+:\s*\d+\s*)*\]\s*$/;
+// A reply as the chat shows it: without a count line that counts nothing yet, where a line is that record and nothing else, every part of it a name and a
+// nought. One with something in it stays: in a scene played in the chat it is where he sees the count. (What is saved, read and sent keeps both.)
+const NO_COUNT = /^\s*\[\s*[^\][|:\n]+:\s*0+\s*(?:\|\s*[^\][|:\n]+:\s*0+\s*)*\]\s*$/;
 export const withoutCountLines = (text) => {
-  const lines = String(text ?? "").split("\n"), kept = lines.filter((line) => !(SCENE_TALLY.test(line) && COUNT_LINE.test(line)));
+  const lines = String(text ?? "").split("\n"), kept = lines.filter((line) => !(SCENE_TALLY.test(line) && NO_COUNT.test(line)));
   return kept.length === lines.length ? String(text ?? "") : kept.join("\n").replace(/\n{3,}/g, "\n\n").trimEnd();
 };
 
