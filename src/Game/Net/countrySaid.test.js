@@ -43,7 +43,7 @@ test("half the days beside a country that is all his, by the neighbours the map 
 test("too few servers: how many are missing; and with none of his AIs on the Net, no days", () => {
   let world = ready;
   for (const country of ["Italy", "Greece", "Egypt", "Brazil", "India", "Japan", "Norway"]) world = did(withBreakIn(world, { country, systems: SYSTEMS }, when));
-  world = did(withBreakIn(world, { country: "Peru", systems: SYSTEMS.slice(0, 4) }, when));
+  world = did(withBreakIn(world, { country: "Peru", systems: SYSTEMS }, when)); world = did(withBreakIn(world, { country: "Chile", systems: SYSTEMS.slice(0, 1) }, when));
   assert.deepEqual([said(world).rest.missing, said(world).one.missing], [2, 0]);
   assert.ok(withBreakIn(world, { country: "Spain", systems: SYSTEMS }, when).problem);
   assert.equal(said(START).days, null);
