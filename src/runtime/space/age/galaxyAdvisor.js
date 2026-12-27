@@ -23,7 +23,7 @@ import { bestEngine, roadOn, whereSaid } from "./roads.js";
 import { STARS, worldsRound } from "./stars.js";
 import { ageTechs, dayOf, TREE, treeOf } from "./tree.js";
 import { vaultSince } from "./vault.js";
-import { bigFirst, forHimAlone } from "./whatHappened.js";
+import { bigFirst } from "./whatHappened.js";
 
 export const SHEET_MOST = 1300, ABOUT_MOST = 600;
 
@@ -91,7 +91,7 @@ const SIZES = Object.freeze([
 export const sheetOf = (world, player, date) => {
   const him = himOn(world, date), engine = bestEngine(world, date), holds = fortuneOf(world, player), month = monthOfAge(world, date), sum = (sign) => month.filter((row) => row.amount * sign > 0).reduce((all, row) => all + row.amount, 0);
   const people = coloniesOf(world, date).reduce((all, one) => all + one.people, 0), yards = ageOf(world).yards, prices = SHIP_KEYS.filter((key) => key !== "flagship" && knows(world, "Orbital Dock", date) && knows(world, SHIPS[key].tech, date)).map((key) => `${SHIPS[key].label} ${pounds(priceOfShip(world, key, date))}`);
-  const waits = waitingSaid(world), last = bigFirst(world, { from: "", to: date }).filter((row) => row.on && !forHimAlone(row) && diffGameDays(row.on, date) <= 120), where = !him ? "on the Earth" : `${him.state === "there" ? "at" : him.state === "coming" ? "on his way home from" : "going to"} ${him.where}${him.with.length ? `, with ${and(him.with.map((one) => one.name))}` : ""}`;
+  const waits = waitingSaid(world), last = bigFirst(world, { from: "", to: date }).filter((row) => row.on && diffGameDays(row.on, date) <= 120), where = !him ? "on the Earth" : `${him.state === "there" ? "at" : him.state === "coming" ? "on his way home from" : "going to"} ${him.where}${him.with.length ? `, with ${and(him.with.map((one) => one.name))}` : ""}`;
   const sheet = (size) => [
     `[The game's count, ${dayIn(date)}] He is ${where}.${Number.isFinite(holds) && holds !== null ? ` He has ${pounds(holds)}.` : ""} Space brings ${pounds(sum(1))} a month and costs ${pounds(sum(-1))}. People off the Earth: ${short(people)}.`,
     `Fastest: ${(AGE_ENGINES[engine] || ENGINES[engine]).label}. ${researchSaid(world, player, date, size)}`,

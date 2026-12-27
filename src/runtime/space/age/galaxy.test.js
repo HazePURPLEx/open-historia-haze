@@ -10,7 +10,6 @@ import { withOrder } from "./fleets.js";
 import { daysToFull, doorPrice, galaxyLearns, galaxySum, GREAT_PLACES, galaxyOpen, PRIZES, reached, regionBrings, regionName, regionOf, REGIONS, REGION_COUNT, regionsOf, shareAt, towardsSaid, withDoor, withRegionName, withRegionRun, withTowards } from "./galaxy.js";
 import { regionAt } from "./galaxyShape.js";
 import { GALAXY_DIALS } from "./dials.js";
-import { giftOf } from "./gifts.js";
 import { monthOfAge } from "./money.js";
 import { ageOf, withAge } from "./record.js";
 import { lightYears, regionOfStar, starNamed, worldsRound } from "./stars.js";
@@ -38,7 +37,7 @@ test("the stars of a region: twelve in each, no two with one name, and the same 
 test("it begins with his first colony round another star, and fills slowly, then fast, then to the end", () => {
   assert.equal(galaxyOpen(world()), false); assert.equal(galaxyOpen(world([], { colonies: [{ id: "colony-1", name: "Ares", place: "mars", since: DAY, people: 60 }] })), false); assert.equal(galaxyOpen(world([], HOME)), true); assert.equal(galaxyOpen(world(["The Far Door"])), true); assert.equal(galaxyOpen(null), false);
   const next = run(world(["Warp Two"], HOME), 3); assert.deepEqual(regionsOf(next).map(({ n, begun, by }) => [n, begun, by]), [[regionOfStar("sun"), addGameDays(DAY, 1), "ark"]]);
-  assert.match(ageOf(next).told.find((row) => row.what === "region").says, /the first of 480/);
+  assert.match(ageOf(next).told.at(-1).says, /the first of 480/);
   assert.equal(shareAt(0), 0); assert.equal(shareAt(12), 1); assert.ok(Math.abs(shareAt(9) - 0.525) < 0.01); assert.ok(Math.abs(shareAt(9 - Math.log(9)) - 0.105) < 0.002);
   // A second colony, in a region of its own, begins nothing by itself: he opens that region from there (below).
   const two = run(world(["Warp Two"], { colonies: [...HOME.colonies, { id: "colony-2", name: "Far Haven", place: worldsRound(starsIn(250)[4].key)[0].key, since: "2029-06-01", people: 1000 }] }), 400); assert.deepEqual(regionsOf(two).map(({ n }) => n), [250], "the first of them");
@@ -53,12 +52,12 @@ test("how long one takes to fill, and to send people on: once, and not before Se
 });
 
 test("a door costs more for each region he holds, and less by what he has found and reached", () => {
-  const all = TREE.map((one) => one.name), perseus = GREAT_PLACES.find((one) => one.key === "perseus"), held = (many, extra = {}) => ({ regions: { ...Object.fromEntries(REGIONS.filter((one) => one.n !== regionAt(perseus.x, perseus.y).n).slice(0, many).map(({ n }) => [n, { begun: DAY, at: 0 }])), ...extra } }), plain = (from, n) => Math.round(doorPrice(from, n, DAY) * giftOf(from, "doors") / 1e6) * 1e6, price = (names, more) => plain(world(names, more), 480);
+  const all = TREE.map((one) => one.name), perseus = GREAT_PLACES.find((one) => one.key === "perseus"), held = (many, extra = {}) => ({ regions: { ...Object.fromEntries(REGIONS.filter((one) => one.n !== regionAt(perseus.x, perseus.y).n).slice(0, many).map(({ n }) => [n, { begun: DAY, at: 0 }])), ...extra } }), price = (names, more) => doorPrice(world(names, more), 480, DAY);
   assert.deepEqual([0, 1, 2, 9].map((many) => price(without("A Thousand Doors"), held(many))), [2e10, 8e10, 1.8e11, 2e12]);
   assert.equal(price(all, held(9)), 1e12); assert.equal(price(without("A Thousand Doors"), held(8, { [regionAt(perseus.x, perseus.y).n]: { begun: DAY, at: 0 } })), 1.5e12);
   const place = worldsRound(starsIn(250)[4].key)[0].key, his = (names, more = {}) => world(names, { ...held(1), colonies: [{ id: "colony-1", name: "Far Haven", place, since: "2029-12-01", people: 1000 }], ...more });
   // From a colony of his there: half of it, and no Far Door needed; and it is that colony's people who fill it.
-  assert.equal(plain(his(["Warp Two"]), 250), 4e10); assert.equal(plain(his(["Warp Two"]), 249), 8e10); const open = withDoor(his(["Warp Two"]), HIM, 250, when).world; assert.equal(regionOf(open, 250).by, "ark"); assert.equal(open.person.values.fortune, 9e12 - doorPrice(his(["Warp Two"]), 250, DAY)); assert.match(withDoor(his(["Warp Two"]), HIM, 249, when).problem, /The Far Door first, or a colony there/);
+  assert.equal(doorPrice(his(["Warp Two"]), 250, DAY), 4e10); assert.equal(doorPrice(his(["Warp Two"]), 249, DAY), 8e10); const open = withDoor(his(["Warp Two"]), HIM, 250, when).world; assert.equal(regionOf(open, 250).by, "ark"); assert.equal(open.person.values.fortune, 9e12 - 4e10); assert.match(withDoor(his(["Warp Two"]), HIM, 249, when).problem, /The Far Door first, or a colony there/);
   // What each technology and great place says is what the numbers do.
   const says = (name) => TREE.find((one) => one.name === name).gives; assert.match(says("Seed Ships"), /fills twice as fast, and sends people on to one more/); assert.match(says("A Thousand Doors"), /costs you half/); assert.match(PRIZES.perseus, /a quarter less/); assert.match(PRIZES.eagle, /a quarter faster/); assert.match(PRIZES.carina, /a quarter faster/); assert.match(PRIZES.crab, /a quarter faster/); assert.match(PRIZES.centre, /doubled/);
   const { seedShips, sends, sendsWithSeeds, thousandDoors, perseus: third, eagle, carina, crab, centre } = GALAXY_DIALS; assert.deepEqual([seedShips, sends, sendsWithSeeds, thousandDoors, third, eagle, carina, crab, centre], [2, 0, 1, 0.5, 0.75, 1.25, 1.25, 1.25, 2], "turn one of these, and mend what it says of itself");
@@ -66,7 +65,7 @@ test("a door costs more for each region he holds, and less by what he has found 
 
 test("a galaxy begun by the old numbers stays as it is, and goes on by the new", () => {
   const all = TREE.map((one) => one.name), regions = Object.fromEntries(REGIONS.slice(0, 300).map(({ n }) => [n, { begun: "2028-01-01", at: 0, ...(n < 100 ? { sent: 7 } : {}) }])), was = world(all, { regions, galaxy: { grown: 8e6, pace: 16427, wait: 1.5e6, to: 7, brings: 5e10 } }), next = run(was, 1);
-  assert.equal(galaxySum(was).begun, 300); assert.ok(galaxySum(next).share >= galaxySum(was).share); assert.ok(ageOf(next).galaxy.pace < 700 * giftOf(next, "filling") && ageOf(next).galaxy.to === 1); assert.equal(galaxySum(run(was, 3)).begun, 480, "those that never sent on do so, once"); assert.equal(regionOf(run(was, 3), 50).sent, 7);
+  assert.equal(galaxySum(was).begun, 300); assert.ok(galaxySum(next).share >= galaxySum(was).share); assert.ok(ageOf(next).galaxy.pace < 700 && ageOf(next).galaxy.to === 1); assert.equal(galaxySum(run(was, 3)).begun, 480, "those that never sent on do so, once"); assert.equal(regionOf(run(was, 3), 50).sent, 7);
   const full = world(all, { regions: Object.fromEntries(REGIONS.map(({ n }) => [n, { begun: "2028-01-01", at: 0, sent: 7 }])), galaxy: { grown: 13e6, pace: 16427, wait: 1.5e6, to: 7, brings: 2e11 } }); assert.equal(galaxySum(run(full, 400)).full, REGION_COUNT);
 });
 
@@ -94,7 +93,7 @@ test("a door, an Ark, a great place, somebody to run it, and what it brings", ()
   const crab = regionAt(GREAT_PLACES.find((one) => one.key === "crab").x, GREAT_PLACES.find((one) => one.key === "crab").y).n;
   assert.match(withDoor(world(without(...LAST)), HIM, crab, when).problem, /The Far Door/);
   const base = world(TREE.map((one) => one.name)), open = withDoor(base, HIM, crab, when).world; assert.equal(regionOf(open, crab).by, "door"); assert.equal(open.person.values.fortune, 9e12 - 1e10, "half, with A Thousand Doors");
-  assert.match(withDoor(open, HIM, crab, when).problem, /there already/); assert.equal(reached(open, "crab", DAY), DAY); assert.equal(galaxyLearns(open, DAY), 1.25 * giftOf(open, "research")); assert.ok(ageOf(open).told.some((row) => row.what === "great" && row.says.includes("Crab"))); assert.equal(GREAT_PLACES.filter(({ key }) => PRIZES[key]).length, 5);
+  assert.match(withDoor(open, HIM, crab, when).problem, /there already/); assert.equal(reached(open, "crab", DAY), DAY); assert.equal(galaxyLearns(open, DAY), 1.25); assert.ok(ageOf(open).told.some((row) => row.what === "great" && row.says.includes("Crab"))); assert.equal(Object.keys(PRIZES).length, 5);
   // An Ark to a world in a region far away founds a colony, and the region begins that day.
   const star = starsIn(250)[4], place = worldsRound(star.key)[0].key, sent = withOrder(world(TREE.map((one) => one.name), { fleets: [{ id: "fleet-1", name: "New Hope", colour: "gold", ships: { ark: 1 }, at: "earth" }] }), HIM, "fleet-1", { do: "carry", from: "earth", to: place }, when);
   assert.equal(sent.problem, undefined); const there = run(sent.world, 5); assert.equal(regionOf(there, 250).by, "ark"); assert.equal(regionOf(there, 250).begun, addGameDays(DAY, 1)); assert.equal(ageOf(there).colonies[0].place, place);
@@ -110,7 +109,7 @@ test("a game with none of it has none of it, and a full galaxy is small in a sav
   // All of it brings less than every country spends (some £28tn a year), a region its part of it, and each more brings more.
   const some = (many, run_by) => { const { regions } = ageOf(full), now = withAge(full, () => ({ regions: Object.fromEntries(Object.entries(regions).slice(0, many).map(([n, row]) => [n, { ...row, run: run_by }])) })); return regionsOf(now).reduce((sum, one) => sum + regionBrings(now, one), 0); };
   assert.ok(some(480, "robots") * 12 > 4e12 && some(480, "robots") * 12 < 1.4e13, `${some(480, "robots") * 12}`); assert.ok(some(480, "") < some(480, "robots") && some(479, "") < some(480, "") && some(240, "") > some(480, "") / 2);
-  assert.ok(some(480, "") < galaxySum(full).brings && some(480, "") > galaxySum(full).brings * 0.95, "all but what visitors pay to see its wonders"); assert.equal(galaxySum(full).full, REGION_COUNT); assert.ok(JSON.stringify(full.hisSpace.age.regions).length < 40000); assert.ok(ageOf(full).told.some((row) => row.what === "full" && row.says.includes("whole galaxy is yours")));
+  assert.ok(Math.abs(some(480, "") - galaxySum(full).brings) < 480); assert.equal(galaxySum(full).full, REGION_COUNT); assert.ok(JSON.stringify(full.hisSpace.age.regions).length < 40000); assert.ok(ageOf(full).told.some((row) => row.what === "full" && row.says.includes("whole galaxy is yours")));
   // As it fills he is told of so many full, each on a day of its own, however the days are gone through.
   const fulls = (one) => ageOf(one).told.filter((row) => row.what === "full" && /regions are full/.test(row.says)).map((row) => `${row.on} ${row.id}`), told = fulls(full); assert.deepEqual(told.map((row) => row.split(" ")[1]).sort((a, b) => a - b), ["10", "50", "100", "240"]);
   assert.deepEqual(fulls(run(all, 4200, 23)).sort(), told.sort());

@@ -19,7 +19,6 @@ import { canCarry, readyToCarry, withCarried, seedsOf } from "./carry.js";
 import { DISTRICT_KEYS, DISTRICTS, districtOf } from "./districts.js";
 import { giftsAt } from "./green.js";
 import { shipsAt } from "./fleets.js";
-import { giftOf } from "./gifts.js";
 import { shareSold } from "./market.js";
 import { runnerOf, whoCanRun } from "./people.js";
 import { besidePlot, isPlot, plotsWithin, standsOn } from "./plots.js";
@@ -72,7 +71,7 @@ export const moneyOf = (world, colony, date) => {
 // How many more there are after a month, in thousandths of a person: { born, come }.
 export const growthOf = (world, colony, date) => {
   const farms = doesOf(colony, "farm", date), parks = doesOf(colony, "park", date);
-  return { born: colony.people * (2.5 + Math.min(2.5, farms)), come: (colony.people * Math.min(100, 15 + 15 * parks) + 2000 * parks) * giftOf(world, "settlers") };
+  return { born: colony.people * (2.5 + Math.min(2.5, farms)), come: colony.people * Math.min(100, 15 + 15 * parks) + 2000 * parks };
 };
 // How many plots there are to build on: by what it has grown to, and past the first seven only under Domes (or where nobody needs one).
 // What opens more of its ground: { stage, domes }, the next size that has more (null at the size it is) and whether Domes are still to be found. Or null, once

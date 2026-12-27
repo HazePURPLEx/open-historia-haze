@@ -29,25 +29,3 @@ export const GALAXY_DIALS = Object.freeze({
   // What a full region brings a month at its full price, in pounds (past market.js's sum the price falls); how many times that where somebody runs it; and what the centre makes of it all.
   brings: 1e10, run: 1.25, centre: 2,
 });
-
-// --- The wonders (wonders.js, gifts.js) ------------------------------------------------------------------------------------------------------------------
-export const WONDER_DIALS = Object.freeze({
-  // How many a region has, at the least and at the most.
-  least: 3, most: 6,
-  // What each one found gives, by its kind; all of a kind are added up. (0.01: one of them makes it a hundredth better, and a hundred would double it.)
-  research: 0.01, filling: 0.01, ships: 0.01, doors: 0.01, soldiers: 0.01, green: 0.01, settlers: 0.01,
-  // And those that people pay to see: what one brings a month at its full price, in pounds (the galaxy's own market, market.js).
-  visitors: 2.5e8,
-});
-
-// --- Andromeda (galaxy.js) -------------------------------------------------------------------------------------------------------------------------------
-// The first galaxy beyond ours. What isn't here goes there as it does at home, by GALAXY_DIALS: how a region fills, Seed Ships, what one brings.
-export const ANDROMEDA_DIALS = Object.freeze({
-  // The long door, which A Thousand Doors lets him begin: what it costs him, in pounds, and how many years it takes. Its first region begins the day it opens.
-  opens: 2e13, years: 25,
-  // How fast its regions fill beside ours (0.5: half as fast), and what a door to one costs before the square of how many he holds there, in pounds.
-  slower: 0.5, door: 2e11,
-  // How many times faster they fill with his people at NGC 206; what part of a door's price he pays with them at M32; how many times faster all his space
-  // research goes for M110; and what the Double Heart makes of all that Andromeda brings.
-  cloud: 1.25, m32: 0.75, m110: 1.25, heart: 2,
-});

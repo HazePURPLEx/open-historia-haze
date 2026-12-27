@@ -5,7 +5,6 @@
 // A world's key is `p:<star>:<n>`, counted outwards. places.js placeAt gives one in the shape of any other place. Knows nothing of a game. Pure.
 
 import { farStar } from "./farStars.js";
-import { betweenGalaxies, galaxyOfRegion } from "./galaxies.js";
 import { regionAt, spotOf, SUN } from "./galaxyShape.js";
 import { NOVA_STAR, NOVA_WORLD } from "./novaWorld.js";
 
@@ -72,7 +71,6 @@ export const regionOfStar = (key) => (isSun(key) ? HOME : starNamed(key) ? starN
 // How far apart two of them are; null where there is no such star.
 export const lightYears = (a, b) => {
   if ((!isSun(a) && !starNamed(a)) || (!isSun(b) && !starNamed(b))) return null;
-  const from = galaxyOfRegion(regionOfStar(a)), to = galaxyOfRegion(regionOfStar(b)); if (from !== to) return betweenGalaxies(from, to);
   const [p, q] = farStar(a) || farStar(b) ? [inGalaxy(a), inGalaxy(b)] : [starSpot(a), starSpot(b)]; return Math.hypot(p.x - q.x, p.y - q.y, p.z - q.z);
 };
 
