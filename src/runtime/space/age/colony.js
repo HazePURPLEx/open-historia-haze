@@ -23,7 +23,7 @@ import { byColonies, keptBy } from "./kept.js";
 import { GOVERNOR_DIALS, PEOPLE_DIALS, PLOT_DIALS } from "./dials.js";
 import { landAt, landSaid } from "./lands.js";
 import { goalOf, ledBy, postOf, postsOf, ruleAt, withPost } from "./governed.js";
-import { asksFor, billOf, bornIn, coverFor, districtMetal, flowOf, greenSaid, heldBy, lacksMost, lineStage, metalFor, movesOn, starAt, withMetal } from "./economy.js";
+import { asksFor, billOf, bornIn, coverFor, districtMetal, flowOf, greenSaid, heldBy, lacksMost, plentyAt, spareIn, lineStage, metalFor, movesOn, starAt, withMetal } from "./economy.js";
 import { canGreen, giftsAt } from "./green.js";
 import { shipsAt, takesFuel } from "./fleets.js";
 import { shareSold } from "./market.js";
@@ -109,8 +109,8 @@ export const withKind = (world, what, date) => {
 // --- Building --------------------------------------------------------------------------------------------------------------------------------------
 const PRICE = Object.freeze({ homes: 15e6, farm: 10e6, water: 12e6, power: 12e6, mine: 15e6, works: 20e6, lab: 10e6, shipyard: 30e6, port: 20e6, garrison: 20e6, park: 25e6, air: 20e6 });
 // (In pounds, and the metal it takes that isn't in store: economy.js.)
-export const metalOfDistrict = (world, colony, date) => metalFor(world, starAt(colony.place), districtMetal(world, colony, date), date);
-export const priceOfDistrict = (world, colony, what, date) => two(bareOf(world, colony, what, date) + metalOfDistrict(world, colony, date).price);
+export const metalOfDistrict = (world, colony, what, date) => metalFor(world, starAt(colony.place), districtMetal(world, colony, what, date), date);
+export const priceOfDistrict = (world, colony, what, date) => two(bareOf(world, colony, what, date) + metalOfDistrict(world, colony, what, date).price);
 const bareOf = (world, colony, what, date) => {
   const stage = stageOf(colony.people), gifts = giftsAt(world, colony.place, date), mines = doesOf(colony, "mine", date);
   return (PRICE[what] * stage.price * makes(world) * (knows(world, "Moon Mines", date) ? 2 / 3 : 1) * backedPrice(world, date) * gifts.build * lessBy(world, "aloft", date)) / (1 + 0.15 * mines) + (stage.key === "camp" ? lift(world, colony.place, 1, date) : 0);
@@ -138,7 +138,7 @@ export const withDistrict = (world, player, { colony: id = "", at = 0, what = ""
   if (paid.problem && !wait) return { world, problem: paid.problem };
   if (paid.problem) return { world: withRow(carried.world, colony.id, ({ next }) => ({ next: [...next.filter((one) => one.at !== at), { at, what }] }), when.date), id: colony.id, waits: true };
   const on = readyOn(carried.world, colony, when.date);
-  return { world: withRow(withMetal(paid.world, starAt(colony.place), districtMetal(carried.world, colony, when.date), when.date), colony.id, (now) => begun(now, { at, what }, when.date, on), when.date), id: colony.id, on, cost };
+  return { world: withRow(withMetal(paid.world, starAt(colony.place), districtMetal(carried.world, colony, what, when.date), when.date), colony.id, (now) => begun(now, { at, what }, when.date, on), when.date), id: colony.id, on, cost };
 };
 // What waits for the money, taken back.
 export const withoutNext = (world, id, at, when) => ({ world: withRow(world, id, ({ next }) => ({ next: next.filter((one) => one.at !== at) }), when.date) });
@@ -148,7 +148,7 @@ export const homesFor = (world, colony, date) => {
   const more = opensMore(world, colony, date)?.people || 0; if (!more) return 0;
   const all = { ...colony, plots: colony.plots.map((one) => ({ ...one, on: date })) }; return Math.max(0, Math.ceil((more / (giftsAt(world, colony.place, date).room * wideOf(colony)) - ROOM_AT_FIRST) / stageOf(more - 1).homes - doesOf(all, "homes", date)));
 };
-// What whoever runs it builds next, and what he is shown first: { at, what, why }, `why` "full" (homes: hardly any room), "room" (homes: its last plots, for the size after this one), "short" (a line runs short), "lacks" (it has none) or "".
+// What whoever runs it builds next, and what he is shown first: { at, what, why }, `why` "full" (homes: hardly any room), "room" (homes: its last plots, for the size after this one), "short" (a line runs short), "swap" (the same, in the place of `instead`), "lacks" (it has none) or "".
 // Enough homes first, one each of what everybody needs, then by what the colony is for.
 // (Hardly any homes: fewer than so many.)
 const FEWEST = 10;
@@ -160,14 +160,17 @@ export const chooses = (world, colony, date) => {
   const first = green && !turns && !has.air && !gifts.free && canGreen(colony.place, world);
   // (Built full and too small to grow into the size that opens more ground: whoever governs there puts homes in the place of what there is most of.)
   if (!free.length && !first && mode !== "hand" && homesFor(world, colony, date) > 0 && leftIn(world, later, date) < FEWEST) { const [most] = ["works", "mine", "lab", "park", "water"].sort((a, b) => has[b] - has[a]), old = has[most] && colony.plots.findLast((one) => one.what === most && one.on <= date); return old ? { at: old.at, what: "homes", why: "full" } : null; }
-  if (!free.length) { const [most] = first ? ["works", "mine", "park", "lab"].sort((a, b) => has[b] - has[a]) : [], old = has[most] > 1 && colony.plots.findLast((one) => one.what === most && one.on <= date); return old ? { at: old.at, what: "air", why: "lacks" } : null; }
+  if (!free.length) { const [most] = first ? ["works", "mine", "park", "lab"].sort((a, b) => has[b] - has[a]) : [], old = has[most] > 1 && colony.plots.findLast((one) => one.what === most && one.on <= date); if (old) return { at: old.at, what: "air", why: "lacks" };
+    // (And with every plot built on, what runs short takes the place of what there is too much of, one at a time.)
+    const what = colony.plots.some((one) => one.on > date) ? "" : lacksMost(world, colony, date, 1), spare = what && spareIn(world, colony, date, [...wanted, colony.calling && CALLINGS[colony.calling].what]); return spare ? { at: spare.at, what, why: "swap", instead: spare.what } : null; }
   const skip = (key) => (key === "water" && gifts.water) || (key === "air" && (gifts.free || (canGreen(colony.place, world) && !green && !turns))), full = colony.people >= roomOf(world, later, date) * 0.6, likes = (key) => LIKES[key] * (colony.calling && CALLINGS[colony.calling].what === key ? 3 : 1) * (wanted.includes(key) ? 3 : 1);
   // (The last free plots are kept for the homes it takes to come to where the next one opens.)
   const stage = stageOf(colony.people), homesLeft = homesFor(world, later, date);
   const needs = !first && ((full && has.homes < colony.plots.length * 0.6 + 1) || (homesLeft > 0 && free.length <= homesLeft)), lacks = first ? "air" : FIRST.find((key) => !has[key] && !skip(key));
   // (A small one has room for one of each and its homes, and the Earth for the rest.)
   const short = needs || first || (lacks && stage.rings === 1) ? "" : lacksMost(world, colony, date);
-  const what = needs ? "homes" : short || lacks || DISTRICT_KEYS.filter((key) => !skip(key)).reduce((best, key) => ((has[key] + 1) / likes(key) < (has[best] + 1) / likes(best) ? key : best));
+  const plenty = needs || short || lacks ? null : plentyAt(world, colony, date);
+  const what = needs ? "homes" : short || lacks || DISTRICT_KEYS.filter((key) => !skip(key) && !(plenty.has(key) && likes(key) === LIKES[key])).reduce((best, key) => ((has[key] + 1) / likes(key) < (has[best] + 1) / likes(best) ? key : best));
   return { at: bestOf(later, free, what, date), what, why: needs ? (full ? "full" : "room") : short ? "short" : lacks ? "lacks" : "" };
 };
 // The plot for a kind of district: where it does the most, and does the most for what is beside it; the nearest to the middle of those.
@@ -225,7 +228,7 @@ export const withCostSpent = (world, key, cost, day) => (key ? withPost(world, k
 const purseOf = (world, player) => { const holds = fortuneOf(world, player); return { left: Number.isFinite(holds) && holds !== null ? holds : Infinity, bill: 0, many: 0 }; };
 const building = (world, id, day, player, spent, purse) => {
   let next = world;
-  const begin = (one, price = null) => { const own = price === null, now = colonyBy(next, id), cost = own ? priceOfDistrict(next, now, one.what, day) : price; if (cost > purse.left) return false; const paid = own ? pay(next, player, cost, `${now.name}: ${districtOf(one.what).name.toLowerCase()}`, day) : { world: next }; if (paid.problem) return false; purse.left -= cost; if (!own) { purse.bill += cost; purse.many += 1; } next = withRow(withMetal(paid.world, starAt(now.place), districtMetal(next, now, day), day), id, (row) => begun(row, one, day, readyOn(next, now, day))); return true; };
+  const begin = (one, price = null) => { const own = price === null, now = colonyBy(next, id), cost = own ? priceOfDistrict(next, now, one.what, day) : price; if (cost > purse.left) return false; const paid = own ? pay(next, player, cost, `${now.name}: ${districtOf(one.what).name.toLowerCase()}`, day) : { world: next }; if (paid.problem) return false; purse.left -= cost; if (!own) { purse.bill += cost; purse.many += 1; } next = withRow(withMetal(paid.world, starAt(now.place), districtMetal(next, now, one.what, day), day), id, (row) => begun(row, one, day, readyOn(next, now, day))); return true; };
   for (const one of colonyBy(next, id).next) if (!begin(one)) break;
   const now = colonyBy(next, id);
   // (Whoever governs there builds one a month in a camp and more as it grows, each no dearer than their switch allows and all of them within the limit he set: governed.js.)
