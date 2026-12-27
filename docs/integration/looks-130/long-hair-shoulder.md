@@ -36,3 +36,8 @@ Built on Claude E's join `086f6ee41`. Before is that version.
 ## Notice line
 
 "Straight and shoulder-length hair falls softly over the shoulder, instead of bending in a hard step."
+
+## Checked by Claude F
+
+- Looked at close up beside `086f6ee41`: shoulder length, long and straight, straight fringe; usual, heavy and thin. The loose waves are as they were.
+- One line mended in `people.js` (`#onPillow`): with her clothes changed while she lay in bed, hair that isn't rounded was lit as if turned twice (its directions up to 248 of 254 off, now 0). The Scene Maker's near tests: 490 pass, 0 fail.
