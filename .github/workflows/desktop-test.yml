@@ -79,8 +79,9 @@ jobs:
           if-no-files-found: ignore
           retention-days: 7
 
-      # What an installed app fetches: only the chunks that changed (scripts/build-update-chunks.mjs). Without them (the
-      # chunk release can be full for some hours after many builds) an installed app takes the whole installer instead.
+      # What an installed app fetches: only the chunks that changed (scripts/build-update-chunks.mjs). Where they do not
+      # fit (the chunk release can be full for a while after many builds) an installed app is told to take the whole
+      # installer instead (scripts/publish-update-chunks.mjs).
       - name: Publish the update
         continue-on-error: true
         env:
@@ -109,9 +110,11 @@ jobs:
           gh api -X PATCH "repos/$GITHUB_REPOSITORY/releases/assets/$id" -f name="$setup" --silent
           gh release upload "$TAG" release/latest.yml latest.json --clobber
 
-      # A release holds 1,000 files; nothing uploaded in the last six hours is removed.
+      # A release holds 1,000 files. An hour is enough to keep a build no head names any more: only this job publishes
+      # here, one at a time, so the wait is only for an app in the middle of fetching it. With the usual six, a day of
+      # many versions fills the release.
       - name: Remove the update chunks no build names any more
         continue-on-error: true
         env:
           GH_TOKEN: ${{ github.token }}
-        run: node scripts/publish-update-chunks.mjs --prune-only --tag "$TAG-chunks" --repo "$GITHUB_REPOSITORY"
+        run: node scripts/publish-update-chunks.mjs --prune-only --keep-hours 1 --tag "$TAG-chunks" --repo "$GITHUB_REPOSITORY"

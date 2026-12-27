@@ -215,13 +215,15 @@ test("the setup window can show the update and offer to open the game now", () =
   assert.match(page, /id="later"/);
 });
 
-// The stable app's update screen offers the beta; the beta's own never does.
-test("the stable app's update screen offers the beta, opened in the player's browser", () => {
+// The stable app's update screen can offer the beta and the native app. This project publishes neither, and both buttons
+// opened GitHub's "page not found", so they stay hidden until it does.
+test("the update screen offers no build that does not exist", () => {
   const read = (file) => fs.readFileSync(path.join(ROOT, file), "utf8");
   const main = read("electron/main.cjs");
   const preload = read("electron/preload.cjs");
   const page = read("electron/setup.html");
-  assert.match(main, /send: \(payload\) => sendToSetup\("setup:update", \{ \.\.\.payload, betaOffer: !IS_BETA && !IS_TEST \}\)/, "offered by the stable build only");
+  assert.match(main, /send: \(payload\) => sendToSetup\("setup:update", \{ \.\.\.payload, betaOffer: OTHER_BUILDS_PUBLISHED && !IS_BETA && !IS_TEST \}\)/);
+  assert.match(main, /const OTHER_BUILDS_PUBLISHED = false;/);
   assert.match(main, /ipcMain\.handle\("setup:open-beta", \(\) => shell\.openExternal\(BETA_DOWNLOAD_URL\)\)/);
   const url = /const BETA_DOWNLOAD_URL = process\.platform === "win32"\s*\? "([^"]+)"\s*: "([^"]+)";/.exec(main);
   assert.ok(url, "the beta's address is a constant in main.cjs");
@@ -236,17 +238,10 @@ test("the stable app's update screen offers the beta, opened in the player's bro
   assert.match(mapMode, /beta\.hidden = true;/);
 });
 
-// The Android app's update cover (AppUpdateBanner.jsx) makes the same offer.
-test("the stable Android app's update cover offers the Android beta", () => {
-  const banner = fs.readFileSync(path.join(ROOT, "src/runtime/AppUpdateBanner.jsx"), "utf8");
-  assert.match(
-    banner,
-    /const ANDROID_BETA_APK = "https:\/\/github\.com\/Open-Historia\/open-historia\/releases\/download\/android-beta\/open-historia-beta\.apk";/,
-  );
-  assert.match(banner, /const offerBeta = isApp && APP_TRACK !== "beta";/, "the stable app only: not the beta, not the website");
-  assert.match(banner, /\{offerBeta \? \(/);
-  assert.match(banner, /onClick=\{openBetaDownload\}/);
-  // Only while the update downloads: the offer sits in the cover's download stage.
-  const cover = banner.slice(banner.indexOf("if (launch) {"));
-  assert.ok(cover.indexOf("Not now") < cover.indexOf("{offerBeta ? ("), "after the cover's own button");
+// Nothing the update check asks, offers or opens belongs to the project this one was made from: its installer would
+// put the original game in this one's place.
+test("the update check never leads to the original project", () => {
+  for (const file of ["src/runtime/AppUpdateBanner.jsx", "src/runtime/web/router.js", "src/runtime/web/demoNotice.js", "src/runtime/native/appMoveCard.js", "server/server.js", "electron/main.cjs", "package.json", "electron-builder.test.yml", "electron-builder.beta.yml"]) {
+    assert.doesNotMatch(fs.readFileSync(path.join(ROOT, file), "utf8"), /github\.com\/Open-Historia\/open-historia\/releases/i, file);
+  }
 });
