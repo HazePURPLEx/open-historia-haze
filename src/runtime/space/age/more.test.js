@@ -43,7 +43,7 @@ test("the names hold together: each its own, each does something the game asks f
 
 test("Earth's lines are for anybody, with nothing in space, at Earth's days and prices, and leave space's alone", () => {
   const start = ok(withResearch(game(), "Gene Reading", when)); assert.deepEqual(start.hisSpace.bases, []); assert.equal(start.hisSpace.site, null); assert.deepEqual(going(start), ["Gene Reading"]);
-  assert.equal(dayOf(game(), HIM, "Gene Reading", when), addGameDays(DAY, RESEARCH.earthDays[0])); assert.equal(costsOf(techNamed("Gene Reading")), RESEARCH.earthCosts[0]);
+  assert.equal(dayOf(game(), HIM, "Gene Reading", when), addGameDays(DAY, Math.ceil(RESEARCH.earthDays[0] * RESEARCH.takes.Medicine))); assert.equal(costsOf(techNamed("Gene Reading")), RESEARCH.earthCosts[0]);
   const every = ok(withAllLines(game(), true, when, "earth")); assert.deepEqual(going(every).map((name) => techNamed(name).side), EARTH_LINES.map(() => "earth")); assert.ok(!treeOf(every).all);
   assert.ok(!going(ok(withAllLines(game(), true, when))).some((name) => techNamed(name).side === "earth"), "a game that keeps every line busy already pays for none of these");
   // The way to one goes through other lines of Earth, and never through space.
@@ -79,10 +79,10 @@ test("a place has to have somebody of his, or a laboratory, before what is there
   const left = { ...one, hisSpace: { ...one.hisSpace, bases: [base(DAY, { closed: addGameDays(DAY, 100) })] } }; assert.ok(treeOf(run(left, 300)).going.length || knows(run(left, 300), "Titan's Seas"));
 });
 
-test("a line with nothing left goes on in steps, each a quarter longer, as a count, and never past its limit", () => {
+test("a line with nothing left goes on in steps, each a little longer, as a count, and never past its limit", () => {
   const done = found(line("Medicine").concat(line("Machines"), line("Materials"))), step = stepOf(done, "Medicine"); assert.equal(step.name, "Medicine, step 1"); assert.equal(stepOf(game(), "Medicine"), null);
   assert.match(withResearch(game(), "Medicine, step 1", when).problem, /everything else/); assert.match(withResearch(done, "Medicine, step 2", when).problem, /everything else/); assert.ok(withFound(done, ["Medicine, step 1"], DAY).world);
-  const top = techNamed("Perfect Health"), days = (n) => daysOf(techNamed(stepName("Medicine", n))); assert.deepEqual([days(1) / daysOf(top), days(8) / days(7)], [1.25, 1.25]); assert.equal(costsOf(techNamed(stepName("Medicine", 3))), costsOf(top));
+  const top = techNamed("Perfect Health"), days = (n) => daysOf(techNamed(stepName("Medicine", n))); for (const by of [days(1) / daysOf(top), days(8) / days(7)]) assert.ok(Math.abs(by - RESEARCH.stepLonger) < 1e-9); assert.equal(costsOf(techNamed(stepName("Medicine", 3))), costsOf(top));
   const start = ok(withResearch(done, "Medicine, step 1", when)); let world = run(start, 365 * 150); const n = stepsBy(world, "Medicine"); assert.ok(n >= 2, n); assert.deepEqual(going(world), [stepName("Medicine", n + 1)]); assert.equal(treeOf(world).found.length, treeOf(done).found.length);
   assert.ok(knows(world, "Medicine, step 1")); assert.ok(!knows(world, stepName("Medicine", n + 1))); assert.equal(stepsBy(world, "Medicine", addGameDays(treeOf(world).steps.Medicine.on, -1)), n - 1);
   // Put aside it stays aside, whatever else is found, and nothing done of it is lost.
