@@ -20,7 +20,7 @@ import { Governor, whoGoes } from "./Governor.jsx";
 import { Lines } from "./Lines.jsx";
 import { NextUp } from "./NextUp.jsx";
 import { EarthStopped } from "./SpaceTime.jsx";
-import { Roads } from "./Roads.jsx";
+import { Roads, Storm } from "./Roads.jsx";
 import { WorksHere } from "./works/Works.jsx";
 import { SalesCard } from "./Sales.jsx";
 import { roadOn } from "../../runtime/space/age/roads.js";
@@ -41,6 +41,7 @@ export function OverviewCard({ world, player, when, said, at, go, onTree, onOthe
   return <>
     <WhereYouAre world={world} when={when} said={said} />
     <EarthStopped world={world} date={date} />
+    <Storm world={world} date={date} star="sun" />
     {hungry && next}
     <Choices {...{ world, player, when, said, onFactions, onOthers }} onWorld={(place) => go({ place })} />
     {!hungry && next}

@@ -60,7 +60,7 @@ node scripts/space-age/long-game.mjs --who=steady                   # a hundred 
 node scripts/space-age/play-money.mjs --who=new --years=30          # month by month, from the first day
 ```
 
-How to play it by hand, with a pretend AI and in Firefox, and what was never played: see the page on playing space in [next/](next/).
+How to play it by hand, with a pretend AI and in Firefox, and what was never played: see [next/playing.md](next/playing.md).
 
 ## Branches
 
