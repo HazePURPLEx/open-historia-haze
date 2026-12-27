@@ -49,26 +49,32 @@ export const rootStyleAt = (size, zoomed = false) => {
     };
 };
 
+// Everything takes its new size at once, and not over a transition: what
+// measures itself next would read a size on the way. (With Reduce motion on, the
+// stylesheet gives everything a very short one.)
+const atOnce = () => {
+    const sheet = document.createElement("style");
+    sheet.textContent = "*, *::before, *::after { transition: none !important; }";
+    document.head.append(sheet);
+    return sheet;
+};
+
 const draw = (size, zoomed) => {
     const root = globalThis.document?.documentElement;
     if (!root) return;
-    let changed = false;
-    // At once: with Reduce motion on, the stylesheet gives everything a very
-    // short transition, and whoever measures next would read the size before.
-    root.style.setProperty("transition", "none", "important");
-    for (const [name, value] of Object.entries(rootStyleAt(size, zoomed))) {
-        if (root.style.getPropertyValue(name) === value) continue;
-        changed = true;
+    const changes = Object.entries(rootStyleAt(size, zoomed)).filter(([name, value]) => root.style.getPropertyValue(name) !== value);
+    if (!changes.length) return;
+    const still = atOnce();
+    for (const [name, value] of changes) {
         if (value) root.style.setProperty(name, value);
         else root.style.removeProperty(name);
     }
     void getComputedStyle(root).fontSize;
-    root.style.removeProperty("transition");
-    if (!changed) return;
     window.dispatchEvent(new Event(CHANGED));
     // What measures itself (the Advisor's drawer, the bar, the rows at the top)
     // does so again as it does for a window of another size.
     if (!zoomed) window.dispatchEvent(new Event("resize"));
+    setTimeout(() => still.remove(), 250);
 };
 
 const heard = (told) => {
