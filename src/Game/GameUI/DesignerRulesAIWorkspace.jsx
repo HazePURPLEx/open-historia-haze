@@ -12,7 +12,6 @@ import {uiString} from "../../runtime/translator.js";
 import {documentOutline} from "../../runtime/documentOutline.js";
 import {generationBlock} from "../../runtime/generationLimits.js";
 import {ALWAYS,PRESET} from "../../SceneMaker/js/page/describe.js";
-import {ADULTS_ONLY} from "../../runtime/bedroom.js";
 import {CHECKED_TOO,FIXED_RULES,sceneRulesBlock} from "../../runtime/sceneRules.js";
 import BuiltInRules,{rulesOfSection,useBuiltInRules} from "./BuiltInRules.jsx";
 import "./designerRulesAI.css";
@@ -47,6 +46,7 @@ function FixedRules(){
  return <section className="oh-rules-fixed" aria-label={uiString("Always on")}>
   <header><strong>Always on</strong><small>The same in every scenario</small></header>
   <ol>{FIXED_RULES.map(rule=><li key={rule}>{rule}</li>)}</ol>
+  <small>{CHECKED_TOO}</small>
  </section>;
 }
 function WritingAssistant({form,scenarioId,section,segment,value,englishDefault,busy,onApply}){
@@ -190,7 +190,7 @@ export default function DesignerRulesAIWorkspace({form,details,onChange,busy,foc
     </>}/>}
    <aside className="oh-context-inspector oh-rules-inspector">
     {section===LIMITS&&<section className="oh-world-tools"><strong>Exactly what is sent</strong><p>This is the whole of it, word for word, in front of each request that makes something up. The words around your lists only tell the AI how to use them.</p>{generationBlock(form)?<pre className="oh-rules-sent" tabIndex={0} data-no-translate>{generationBlock(form)}</pre>:<p>Both lists are empty, so nothing is sent.</p>}<p>Keep them short: they go with every one of those requests. The AI debug console shows every request in full.</p></section>}
-    {section===INTIMACY&&<><section className="oh-world-tools"><strong>Exactly what is sent</strong>{sceneRulesBlock(form)?<pre className="oh-rules-sent" tabIndex={0} data-no-translate>{sceneRulesBlock(form)}</pre>:<p>Nothing is written here, so nothing is sent.</p>}</section><section className="oh-world-tools"><strong>What always holds</strong><p>Your AI is given these too, word for word, whatever you write in your own box.</p><pre className="oh-rules-sent" tabIndex={0} data-no-translate>{ADULTS_ONLY}</pre><p>{CHECKED_TOO}</p></section></>}
+    {section===INTIMACY&&<section className="oh-world-tools"><strong>Exactly what is sent</strong>{sceneRulesBlock(form)?<pre className="oh-rules-sent" tabIndex={0} data-no-translate>{sceneRulesBlock(form)}</pre>:<p>Nothing is written here, so nothing is sent.</p>}</section>}
     {section===PEOPLE&&<section className="oh-world-tools"><strong>What else is sent</strong><p>{ALWAYS.join(" ")}</p><p>The rest is the lists to choose from: sliders, hair, clothes and colours. Press "See the rules it's given" beside Generate in the scene maker to read all of it.</p><button type="button" className={buttonClass} disabled={disabled||!form.makerRules} onClick={()=>update("")}>Reset to default</button></section>}
     {!showBuiltIn&&<WritingAssistant key={scenarioId+":"+section.key+":"+segment.id} form={form} scenarioId={scenarioId} section={section} segment={segment} value={current} englishDefault={english[segment.id]??""} busy={disabled} onApply={value=>update(value,{discrete:true})}/>}
     <section className="oh-world-tools oh-rules-contract"><strong>How long a passage can be</strong><p>Each passage you write has its own limit. What the game itself tells your AI is in each section, under "Built into the game".</p><label><input type="checkbox" checked={bypass} disabled={disabled} onChange={e=>onChange("prompts",{...pack,bypassLengthLimit:e.target.checked})}/><span><strong>Bypass prompt length limit</strong><small>Passages can be any length. Players are warned when they start a game that it will use a lot more tokens.</small></span></label></section>

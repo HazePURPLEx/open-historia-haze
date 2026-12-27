@@ -1,9 +1,9 @@
 # Open rules: every built-in rule on the rules page
 
-**27 December 2026 · thread "Show every hidden rule" · `claude/project-thread-te3449`.** Built on `try/editor` `db093eeb0`. **Not to be joined before the owner's yes.** They asked to see the finished version first.
+**27 December 2026 · thread "Show every hidden rule" · `claude/project-thread-te3449`.** Built on `try/editor` `db093eeb0`. **Not to be joined before the owner's yes.** They asked to see the finished version first, and said "Not yet" on 27 December, 21:44.
 
 ## For the owner
-Every rule the game tells the AI stands on the scenario's Rules & AI page, in its exact words, to change or delete. So do eight numbers the code keeps to. Real and made-up politicians are treated the same, and both can be in any ordinary scene. The plain list, with whose idea each rule was, is the document "Every rule in Fate" (https://claude.ai/artifact/LPZTubrVoKUYuzrSn7mG7n).
+Every rule the game tells the AI stands on the scenario's Rules & AI page, in its exact words, to change or delete, but for 16 places marked "Always on" where the AI is told one of the four fixed lines. So do eight numbers the code keeps to. Real and made-up politicians are treated the same, and both can be in any ordinary scene. The plain list, with whose idea each rule was, is the document "Every rule in Fate" (https://claude.ai/artifact/LPZTubrVoKUYuzrSn7mG7n).
 
 ![Simulation Rules](pictures/1-simulation-rules.png)
 ![Fate scenes, before called Rules for intimacy scenes](pictures/2-always-on.png)
