@@ -5,6 +5,7 @@ import { createPortrait } from "./close.js";
 import { createGlass } from "./glass.js";
 import { createMaterials, loadRooms } from "./load.js";
 import { NAMED, STEPS, createPace } from "./pace.js";
+import { createSitters } from "./sitters.js";
 import { PIECES, PLACES } from "./places.js";
 
 const LENS = 30, PORTRAIT = 1.8, rad = Math.PI / 180, clamp = (v, a, b) => Math.max(a, Math.min(b, v)), V = (a) => new THREE.Vector3(...a);
@@ -12,7 +13,7 @@ export const createStage = async (canvas, { base = "assets/", quality = "auto" }
   const renderer = new THREE.WebGLRenderer({ canvas, antialias: true, powerPreference: "high-performance", preserveDrawingBuffer: false });
   renderer.debug.checkShaderErrors = false; renderer.shadowMap.enabled = true; renderer.shadowMap.autoUpdate = false; renderer.shadowMap.type = THREE.PCFShadowMap; renderer.toneMapping = THREE.ACESFilmicToneMapping; renderer.toneMappingExposure = .78;
   const scene = new THREE.Scene(), camera = new THREE.PerspectiveCamera(LENS, 1, .05, 40), back = new THREE.Color("#15110e"); scene.background = back;
-  const rooms = await loadRooms(base), materials = createMaterials(base, renderer), lights = new THREE.Group(), here = new THREE.Group(); scene.add(lights, here);
+  const rooms = await loadRooms(base), sitters = createSitters(), materials = createMaterials(base, renderer, sitters), lights = new THREE.Group(), here = new THREE.Group(); scene.add(lights, here);
 
   // --- Light -------------------------------------------------------------------------------------------------------------------------
   const key = new THREE.SpotLight("#ffefdf", 48, 12, 44 * rad, .85, 2); key.position.set(-2.0, 3.35, 3.5); key.target.position.set(.1, .7, -.1); key.castShadow = true; key.shadow.bias = -.0009; key.shadow.normalBias = .05; key.shadow.radius = 6; key.shadow.camera.near = 1; key.shadow.camera.far = 9;
@@ -89,7 +90,7 @@ export const createStage = async (canvas, { base = "assets/", quality = "auto" }
   const soft = (() => { const n = 32, a = new Uint8Array(n * n); for (let y = 0; y < n; y += 1) for (let x = 0; x < n; x += 1) a[y * n + x] = 255 * Math.max(0, 1 - Math.hypot(x - 15.5, y - 15.5) / 15.5) ** 1.5; const t = new THREE.DataTexture(a, n, n, THREE.RedFormat); t.magFilter = t.minFilter = THREE.LinearFilter; t.needsUpdate = true; return t; })();
   const TOUCH = [["foot.L", .20, .34], ["foot.R", .20, .34], ["root", .46, .46], ["spine02", .46, .42], ["lowerleg01.L", .22, .30], ["lowerleg01.R", .22, .30]];
   const setPerson = (who, person) => { const was = people.get(who); if (was) { scene.remove(was.root, ...was.under); for (const m of was.under) m.material.dispose(); people.delete(who); } if (!person) return; const under = TOUCH.map(([bone, w, l]) => { const m = shadowOf({ texture: soft, box: [-w / 2, w / 2, -l / 2, l / 2] }); m.material.fragmentShader = "uniform sampler2D map; uniform float k; varying vec2 u; void main(){ gl_FragColor = vec4(.04, .025, .016, texture2D(map, u).r * k); }"; m.material.uniforms.k = { value: 0 }; m.userData.bone = bone; scene.add(m); return m; }); scene.add(person.root); people.set(who, { person, root: person.root, under }); person.root.traverse((o) => { if (o.isMesh) { o.castShadow = o.castShadow !== false; o.receiveShadow = true; o.frustumCulled = false; } }); changed = true; };
-  const at = new THREE.Vector3(), to = new THREE.Vector3(), under = () => { for (const { person, root, under: list } of people.values()) for (const m of list) { const b = person.bones?.[m.userData.bone]; if (!b || !root.visible) { m.visible = false; continue; } b.getWorldPosition(at); const g = ground(at.x, at.z), up = at.y - g; m.visible = up < .42 && up > -.2; m.position.set(at.x, g + .006, at.z); if (/foot/.test(m.userData.bone)) { to.set(0, 0, .09).applyQuaternion(b.getWorldQuaternion(new THREE.Quaternion())); m.position.x += to.x; m.position.z += to.z; m.rotation.z = Math.atan2(to.x, to.z); } m.material.uniforms.k.value = .72 * clamp(1 - (up - .06) / .34, 0, 1); } };
+  const at = new THREE.Vector3(), to = new THREE.Vector3(), under = () => { sitters.update(people.values()); for (const { person, root, under: list } of people.values()) for (const m of list) { const b = person.bones?.[m.userData.bone]; if (!b || !root.visible) { m.visible = false; continue; } b.getWorldPosition(at); const g = ground(at.x, at.z), up = at.y - g; m.visible = up < .42 && up > -.2; m.position.set(at.x, g + .006, at.z); if (/foot/.test(m.userData.bone)) { to.set(0, 0, .09).applyQuaternion(b.getWorldQuaternion(new THREE.Quaternion())); m.position.x += to.x; m.position.z += to.z; m.rotation.z = Math.atan2(to.x, to.z); } m.material.uniforms.k.value = .72 * clamp(1 - (up - .06) / .34, 0, 1); } };
 
   // How close a face is looked at (0 not, 1 so that it fills the picture), and where, seen from the eye, what is behind it begins. Closer by, the soft light draws a face more clearly, and the light from behind is cooler.
   const dim = [key, rim, fill, side, face], portraitOf = () => {
