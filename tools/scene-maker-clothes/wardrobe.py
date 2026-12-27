@@ -27,7 +27,7 @@ def top_loops(s):
         if c[1]>s.shy-.03 and abs(c[0])<.05: return 'neck'
         return 'hem' if abs(c[0])<.08 else 'cuff'
     return w
-def lie_down(s,X,F_,near=.0035,full=.006,far=.050):
+def lie_down(s,X,F_,near=.0028,full=.006,far=.050):
     """what is held up by thin straps lies on the skin along its top edge: `near` it as far down as `full`, and as it was made from `far` on. (It hung straight down from the bust's highest place to the edge and stood off there by 15 mm: from the side one looked in behind the far cup.) Between the breasts it still goes across, but no longer as a board"""
     over=skin_under(s); top=np.concatenate([l for l in loops(F_) if X[l,1].mean()>s.waisty+.05]); d=cKDTree(X[top]).query(X)[0]; k=1-ease01(full,far,d)
     A=adj(len(X),F_); D=sp.diags(1/np.maximum(np.asarray(A.sum(1)).ravel(),1)); L=D@A; X0=X; h,G=over(X); G=calm(G,F_,np.ones(len(X)),40); n=max(6,int((.022/np.median(np.linalg.norm(X[F_[:,0]]-X[F_[:,1]],axis=1)))**2)); print('lies down: evened over',n)

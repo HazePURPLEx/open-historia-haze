@@ -211,7 +211,7 @@ def straps(s,X,F_,wide=.0085,xb=.070,xf=None,part=0,top=None,behind=0.):
 def camisole(who):
     s=fit(who); h=s.h
     def sew(s,w): w.seams(.0005,.0014); w.hem('hem',.010,light=-.04); d,a=w.where(lambda Q:Q[:,1]>s.waisty+.1); w.h+=(1-sm(.0065,.008,d))*.0010; w.sh-=ridge(d,.008,.0013)*.10; return w.done()
-    return upper(who,'camisole',.0075,.006,.016,.21,.5,lambda s,P:s.hemy+.015*h,dict(rx=.05,rf=.06,rb=.05,front=.01,back=.01),lambda s,V:folds(s,V,.0015,.0,.0010,.0,seed=20)*ease01(.0,.05,strapped(s)(V)),rise=.24,sew=sew,fabric='satin',sleeves=None,extra_cuts=[strapped(s)],lies=True,parts=lambda s,X,F_:straps(s,X,F_,behind=.0050),meta=dict(rough=.58,falls=1),detail=.3,target=7500,size=512,bare=no_straps(s),drop=.045,drape=let_fall(who,.10,stiff=.15,noise=.003,seed=9,wide=45,skin=.0050),dense=lap_points(who))
+    return upper(who,'camisole',.0075,.006,.016,.21,.5,lambda s,P:s.hemy+.015*h,dict(rx=.05,rf=.06,rb=.05,front=.01,back=.01),lambda s,V:folds(s,V,.0015,.0,.0010,.0,seed=20)*ease01(.0,.05,strapped(s)(V)),rise=.24,sew=sew,fabric='satin',sleeves=None,extra_cuts=[strapped(s)],lies=True,parts=lambda s,X,F_:straps(s,X,F_,behind=.0020),meta=dict(rough=.58,falls=1),detail=.3,target=7500,size=512,bare=no_straps(s),drop=.045,drape=let_fall(who,.10,stiff=.15,noise=.003,seed=9,wide=45,skin=.0050),dense=lap_points(who))
 # ---------- legs ----------
 def tailored(who,key,ease,hip_ease,leg,cuff,waist,fabric,sew,ex,parts=None,**kw):
     return lower(who,key,ease,hip_ease,kw.pop('sig',.013),kw.pop('slope',.30),1.95,waist,ex,sew=sew,fabric=fabric,leg=leg,cuffy=cuff,parts=parts,**kw)
@@ -259,7 +259,7 @@ def cocktail(who):
 def slip(who):
     s=fit(who); h=s.h
     def sew(s,w,y0): w.hem('hem',.008,light=-.03); d,a=w.where(lambda Q:Q[:,1]>s.waisty+.1); w.h+=(1-sm(.0060,.0075,d))*.0010; w.sh-=ridge(d,.0075,.0013)*.10; w.h-=ridge(w.seam,0,.0012)*.0004; return w.done()
-    return gown(who,'slip',lambda s:s.waisty+.004,lambda d:.02+.20*sm(.20,.6,d),lambda s:s.leg['L'][1][1]-.10*h,None,None,sew=sew,pleats=9,deep=.011,start=.25,above=lambda s,V:folds(s,V,.0018,.0,.0024,.0022,seed=7),seed=7,hip=.0065,ease=.0055,drape=let_swing(who,.10,stiff=.40,noise=.004,seed=7,wide=90),fabric='satin',cuts=[lambda s,P:strapped(s,.064,.030)(P)],target=9500,lies=True,parts=lambda s,X,F_:straps(s,X,F_,behind=.0050),pinedge=lambda s,V:strapped(s,.064,.030)(V)<.012,meta=dict(rough=.56),detail=.25,bare=no_straps(s))
+    return gown(who,'slip',lambda s:s.waisty+.004,lambda d:.02+.20*sm(.20,.6,d),lambda s:s.leg['L'][1][1]-.10*h,None,None,sew=sew,pleats=9,deep=.011,start=.25,above=lambda s,V:folds(s,V,.0018,.0,.0024,.0022,seed=7),seed=7,hip=.0065,ease=.0055,drape=let_swing(who,.10,stiff=.40,noise=.004,seed=7,wide=90),fabric='satin',cuts=[lambda s,P:strapped(s,.064,.030)(P)],target=9500,lies=True,parts=lambda s,X,F_:straps(s,X,F_,behind=.0020),pinedge=lambda s,V:strapped(s,.064,.030)(V)<.012,meta=dict(rough=.56),detail=.25,bare=no_straps(s))
 def belt_round(s,X,F_,y,wide,part=0,thick=.0036,buckle=True):
     """a belt at the height y"""
     r=Rays((X,F_)); th=np.linspace(0,2*np.pi,73); D=np.stack([np.sin(th),0*th,np.cos(th)],1)
