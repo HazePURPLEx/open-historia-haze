@@ -21,6 +21,7 @@ import { powerEffectsOf } from "./powerEffects.js";
 import { spaceAtWork } from "./space/atWork.js";
 import { SPACE_TECHS, spaceTechNamed } from "./space/places.js";
 import { metalFreighters } from "./space/age/aloft.js";
+import { gainOf } from "./space/age/gains.js";
 import { knows } from "./space/age/knows.js";
 import { givenInSpace } from "./space/age/programmes.js";
 import { hasYourStats, statsAtWork } from "./yourStats.js";
@@ -87,6 +88,7 @@ const knownByStanding = (world) => {
   const { fields, tierFrom = 20, tierStep = 20, grantedFrom = 11 } = world.science?.settings || {}, reach = new Map(list(fields).filter((field) => field?.stat).map((field) => { const mine = Number(world.person.values?.[field.stat]); return [fold(field.name), mine >= tierFrom ? Math.floor((mine - tierFrom) / Math.max(1, tierStep)) + 1 : 0]; }));
   return list(world.science?.tree).filter((tech) => tech?.name && tierOf(tech.tier) < grantedFrom && tierOf(tech.tier) <= (reach.get(fold(tech.field)) || 0));
 };
+const FURTHER = Object.freeze(["healing", "training", "recovery", "lasting", "costs", "growth", "making", "workshop", "parts", "robots", "soldiers", "holding", "guardsHold", "learning"]);
 const METAL_MOST = 0.25, METAL_HALF = 10;
 // { points: { body … vault }, and what they come to: multipliers, 1 where he has found nothing }.
 export const techAtWork = (world, { date = "" } = {}) => {
@@ -99,6 +101,8 @@ export const techAtWork = (world, { date = "" } = {}) => {
   }
   // (Those that take him into space count as they did when they were on his own tree, wherever he found them: space/age/knows.js.)
   if (isOneLife(world)) for (const one of SPACE_TECHS) if (!had.has(fold(one.name)) && knows(world, one.name, date)) tiers.craft.push(one.tier);
+  // (And what he has found on Earth and further out of the second kind, with the steps after it: each the one sum it names, space/age/dials.js.)
+  if (isOneLife(world) && world.hisSpace?.age?.tree) for (const key of FURTHER) { const by = gainOf(world, key, date); if (by) more[key] = (more[key] || 0) + by; }
   const points = Object.fromEntries(Object.entries(tiers).map(([key, all]) => [key, pointsFrom(all)])), p = points, extra = (key) => more[key] || 0;
   // What his satellites and his laboratories off the Earth add (space/atWork.js); nothing where he has none.
   const up = (world?.person && typeof world.person === "object" && spaceAtWork(world, date, { better: knows(world, "Small Satellites", date) })) || { growth: 0, costs: 0, soldiers: 0, learning: 0 };
@@ -107,7 +111,7 @@ export const techAtWork = (world, { date = "" } = {}) => {
   return {
     points,
     healing: two(1 + p.body * 0.04 + extra("healing")), training: two(1 + p.body * 0.03 + extra("training")),
-    learning: two(1 + p.mind * 0.02 + up.learning), social: two(1 + p.social * 0.03 + extra("social")),
+    learning: two(1 + p.mind * 0.02 + up.learning + extra("learning")), social: two(1 + p.social * 0.03 + extra("social")),
     companies: { costs: two(Math.max(0.6, 1 - p.money * 0.01 - extra("costs") - up.costs)), growth: two(1 + p.money * 0.015 + extra("growth") + up.growth) },
     making: { capacity: two(1 + p.craft * 0.02 + extra("making")), cost: two(Math.max(0.6, 1 - p.craft * 0.008) * metal) },
     workshop: two(1 + p.craft * 0.04 + extra("workshop")),
