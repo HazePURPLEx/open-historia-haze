@@ -8,6 +8,8 @@ Branch `claude/project-thread-kl3xso`, built on `try/editor` `427e0ae7d`. Her T-
 
 ![Before and after: under a jacket](loose-clothes-jackets.webp)
 
+![The dress's hem over the knees, with her hands off it](loose-clothes-hem.webp)
+
 ## For the owner
 
 Her shirt, jumper, camisole and dress, and his T-shirt and hoodie, now fall like cloth, as her T-shirt does. Sitting down, the tops lie across the lap, on him too. Under a jacket they stay neat. The owner said yes to these six (26 December, 23:06), and to making the rest the same way.

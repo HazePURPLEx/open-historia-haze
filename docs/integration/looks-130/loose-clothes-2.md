@@ -28,7 +28,7 @@ Before and after: standing from the front and behind, sitting, arms up, thin and
 
 ## Tests
 
-TESTS
+The people (154, without `head-shape.test.js`, which this doesn't touch), the other Scene Maker (130) and notice (23) tests pass. `lap.test.js` has a new one for tops in a skirt. The full suite and a build were not run.
 
 ## Players see
 
