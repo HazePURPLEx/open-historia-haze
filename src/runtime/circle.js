@@ -245,7 +245,16 @@ const resolvePerson = (people, name, { loose = true } = {}) => {
   });
   return hits.length === 1 ? hits[0] : null;
 };
-export const findPerson = (circle, name, options) => resolvePerson(normalizeCircle(circle).people, name, options);
+// (The map asks for one after another of the same circle: its people are read through once.)
+let lastAsked = { given: [], people: [] };
+const peopleOf = (circle) => {
+  const given = list(circle?.people);
+  if (!given.length || given.length !== lastAsked.given.length || given.some((one, index) => one !== lastAsked.given[index])) lastAsked = { given: [...given], people: normalizeCircle(circle).people };
+  return lastAsked.people;
+};
+export const findPerson = (circle, name, options) => resolvePerson(peopleOf(circle), name, options);
+// Whether a name is a person's of that name, said as findPerson lets it be: one name asked of one other, with no card to read.
+export const isNamed = (own, name) => { const named = oneLine(own, FIELD_MOST.name); return Boolean(named && resolvePerson([{ name: named }], name)); };
 // Whether a card saved from the panel would take a name another card has.
 export const nameTaken = (circle, person) => {
   const name = fold(person?.name);
