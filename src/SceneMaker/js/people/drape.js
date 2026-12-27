@@ -55,8 +55,9 @@ export function standing(on, top) {
 /** Which lock each point belongs to: the points that triangles join, by the lowest number among them. */
 const known = new WeakMap(), ends = (tris, n) => { let of = known.get(tris); if (of) return of; of = Int32Array.from({ length: n }, (_, i) => i); const root = (i) => { while (of[i] !== i) i = of[i] = of[of[i]]; return i; }; for (let i = 0; i < tris.length; i += 3) { const a = root(tris[i]), b = root(tris[i + 1]), e = root(tris[i + 2]), m = Math.min(a, b, e); of[a] = of[b] = of[e] = m; } for (let i = 0; i < n; i++) of[i] = root(i); known.set(tris, of); return of; };
 
-/** Locks that were grown inside her and could only be laid by going far to the side: they come out as loops beside the hair they belong under. Which points those are (1), or null when there are none. */
-export function aside(hung, hair, tris) { const of = ends(tris, hair.length / 3), far = new Uint8Array(of.length); let any = false; for (let i = 0; i < of.length; i++) if (Math.abs(hair[i * 3] - hung[i * 3]) > ASIDE) far[of[i]] = 1, any = true; return any ? far.map((_, i) => far[of[i]]) : null; }
+/** Locks that were grown inside her and could only be laid by going far to the side: they come out as loops beside the hair they belong under. Which points those are (1), or null when there are none.
+ *  `below` (metres): only on her chest, from there down. On a bare shoulder all the ends of shorter hair go that far out together, and with them left out her ear and neck showed. */
+export function aside(hung, hair, tris, below = Infinity) { const of = ends(tris, hair.length / 3), far = new Uint8Array(of.length); let any = false; for (let i = 0; i < of.length; i++) if (hung[i * 3 + 1] < below && Math.abs(hair[i * 3] - hung[i * 3]) > ASIDE) far[of[i]] = 1, any = true; return any ? far.map((_, i) => far[of[i]]) : null; }
 
 /** Locks that were grown through the inside of her neck. Laid, they would come out of the front of a slim or a short one, as a band across the throat: from the neck down they are left out,
  *  and were never seen where they grew. (One that hangs down her back, and is in the back half of the neck all the way, comes out at the nape, under the rest: it stays, or braids part there and show her neck.) What of them is above it stays: nothing lays that, and it covers the crown (on a head that stands far forward, half the locks there run down through the neck).
@@ -109,6 +110,24 @@ export function* following(hair, top, skins, I, W, as, tris, head, plaited = fal
     for (let q = 0; q < 8; q++) { const u = q & 1, v = q >> 1 & 1, w = q >> 2, k = key(a + u, b + v, e + w); let r = corners.get(k); if (r === undefined) { corners.set(k, r = corner(a + u, b + v, e + w)); if (!(++n & 15)) yield; } if (!r) continue; const s = (u ? x - a : 1 - x + a) * (v ? y - b : 1 - y + b) * (w ? z - e : 1 - z + e); all += s; for (let t = 0; t < r.length; t += 2) give(r[t], r[t + 1] * s); }
     if (!(all > 0)) continue; for (const g of used) own[g] *= f / all; give(head, 1 - f);
     let left = 0; for (let t = 0; t < 4; t++) { let m = used[0]; for (const g of used) if (own[g] > own[m] || (own[g] === own[m] && g < m)) m = g; out.I[i * 4 + t] = m; left += own[m]; sum[t] = own[m]; own[m] = 0; } let rest = 255; for (let t = 3; t > 0; t--) rest -= out.W[i * 4 + t] = Math.round(sum[t] / left * 255); out.W[i * 4] = rest; if (!(i & 1023)) yield;
+  }
+  return out;
+}
+
+/** A close cut at the nape goes where the skin under it goes: grown to go with the head alone, it stood in the air behind the neck when the head tipped back, and sank in when it bent forward. `skin`: { pos, I, W }, four bones
+ *  to a point; `I`, `W`: the hair's own; `top`: only what is below that (metres) counts. The closer it lies, the more it goes along. Gives back the hair's new bones. */
+const NAPE = { cell: .02, wide: .004, near: .008, far: .03 };
+export function atNape(hair, { pos, I: SI, W: SW }, I, W, top) {
+  const out = { I: Uint8Array.from(I), W: Uint8Array.from(W) }, { cell, wide, near, far } = NAPE, box = (v) => Math.floor(v / cell), at = new Map(), own = new Map(); let low = Infinity; for (let i = 1; i < hair.length; i += 3) if (hair[i] < low) low = hair[i]; if (low > top) return out;
+  for (let i = 0; i < pos.length; i += 3) { if (pos[i + 1] > top + far || pos[i + 1] < low - far) continue; const k = key(box(pos[i]), box(pos[i + 1]), box(pos[i + 2])), l = at.get(k); if (l) l.push(i); else at.set(k, [i]); }
+  const R = Math.ceil(far / cell), D = [], Q = [];
+  for (let i = 0; i < hair.length; i += 3) {
+    const x = hair[i], y = hair[i + 1], z = hair[i + 2]; if (y > top) continue; const X = box(x), Y = box(y), Z = box(z); let best = far * far, n = 0;
+    for (let a = X - R; a <= X + R; a++) for (let b = Y - R; b <= Y + R; b++) for (let e = Z - R; e <= Z + R; e++) for (const o of at.get(key(a, b, e)) ?? []) { const d = (pos[o] - x) ** 2 + (pos[o + 1] - y) ** 2 + (pos[o + 2] - z) ** 2; if (d > far * far) continue; D[n] = d; Q[n++] = o; if (d < best) best = d; }
+    const f = 1 - ease((Math.sqrt(best) - near) / (far - near)); if (!n || !(f > 0)) continue; let all = 0; own.clear(); const p = i / 3 * 4, give = (g, v) => { if (v) own.set(g, (own.get(g) ?? 0) + v); };
+    for (let q = 0; q < n; q++) { const w = Math.exp((best - D[q]) / (2 * wide * wide)); if (w < .01) continue; const o = Q[q] / 3 * 4; for (let e = 0; e < 4; e++) { give(SI[o + e], SW[o + e] * w); all += SW[o + e] * w; } }
+    if (!(all > 0)) continue; for (const [g, v] of own) own.set(g, v * f / all); for (let e = 0; e < 4; e++) give(I[p + e], W[p + e] / 255 * (1 - f));
+    const most = [...own].sort((a, b) => b[1] - a[1]).slice(0, 4), sum = most.reduce((v, m) => v + m[1], 0); let rest = 255; for (let e = 3; e >= 0; e--) { const w = e ? Math.round((most[e]?.[1] ?? 0) / sum * 255) : rest; out.I[p + e] = most[e]?.[0] ?? 0; out.W[p + e] = w; rest -= w; }
   }
   return out;
 }

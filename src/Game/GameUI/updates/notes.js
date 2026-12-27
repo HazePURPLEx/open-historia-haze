@@ -470,6 +470,8 @@ const NEW_UPDATES = [
         "Glasses sit where they should on every face, men's and women's: on the nose, close to the eyes and over the ears. Sunglasses are dark on the whole heads now, and clear glass is clear.",
         "Roll necks end below the chin on women with a whole head.",
         "Two people with whole heads look at each other now: when they talk or stand close their eyes meet, go to the other's lips, and glance away for a moment.",
+        "Hair looks more like hair: buzz cuts and fades are full, hairlines are soft, fair and grey hair has fine strands, and none goes missing over bare shoulders.",
+        "Clothes fit fuller bodies better: skirts, dresses and loose tops hang straight down from a belly, shorts stay whole when somebody sits, and belts, lapels and pockets lie on the cloth.",
         "The scene editor stays quick however long you use it, and Surprise me brings somebody new in about half the time.",
         "On a phone, the scene editor's messages stand lower, so they no longer cover the face of whoever you are making.",
       ],
