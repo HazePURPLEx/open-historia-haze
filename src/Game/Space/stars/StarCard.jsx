@@ -36,12 +36,13 @@ function Star({ world, player, when, said, at, go, onTree }) {
       {seen && <div className="oh-space-line"><span>Your first ship came</span><b data-no-translate="">{daySaid(seen)}</b></div>}
     </article>
     {his.fleets.length > 0 && <article><small>Your fleets here</small>{his.fleets.map((fleet) => <button type="button" className="oh-win-row" key={fleet.id} onClick={() => go({ page: "fleets", pick: fleet.id })}><span data-no-translate="">{fleet.name}</span><em>{shipsSaid(fleet.ships)}</em></button>)}</article>}
+    <WorksHere {...{ world, when, said, at }} part="here" />
     <article>
       <small>{worlds.length === 1 ? "Its world" : `Its ${worlds.length} worlds`}</small>
       {!good && (worlds.length === 1 ? <NotKnown one onTree={onTree} /> : <NotKnown onTree={onTree} />)}
       {worlds.map((it) => <World key={it.key} it={it} good={good} {...{ world, date, go }} />)}
     </article>
-    <WorksHere {...{ world, when, said, at }} />
+    <WorksHere {...{ world, when, said, at }} part="can" />
     <Governor world={world} post={starPost(star)} when={when} said={said} onUp={(post) => go(whoGoes(post))} />
     <Lines world={world} date={date} at={star} />
     <Roads {...{ world, player, when, said, at, go, onTree }} />

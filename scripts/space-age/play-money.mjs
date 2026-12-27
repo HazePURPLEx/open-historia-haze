@@ -41,6 +41,7 @@ import { governorAt, postOf, sectorPost } from "../../src/runtime/space/age/gove
 import { withGovernor, withRule } from "../../src/runtime/space/age/governors.js";
 import { doorPrice, galaxyOpen, galaxySum, GREAT_PLACES, PRIZES, REGION_COUNT, REGIONS, settledIn, withDoor } from "../../src/runtime/space/age/galaxy.js";
 import { regionAt } from "../../src/runtime/space/age/galaxyShape.js";
+import { withWork, worksFor, worksOf } from "../../src/runtime/space/age/works.js";
 import { portOf } from "../../src/runtime/space/age/port.js";
 import { priceOfPort, withPort } from "../../src/runtime/space/age/portBuilt.js";
 import { withBacker } from "../../src/runtime/space/age/backers.js";
@@ -160,6 +161,12 @@ export const act = (start, who, date) => {
     if (!next || !buys(doorPrice(world, next, date), () => withDoor(world, ME, next, when), 1)) break;
   }
   if (!who.small) for (const n of Object.keys(ageOf(world).regions)) if (!postOf(world, sectorPost(n)).run) does(withGovernor(world, sectorPost(n), "robots", when));
+  // The great works: one at a time, with a year of it in hand (whoever spends nearly all he has, three, with half a year); or whoever governs is told to.
+  if (!who.small) {
+    const posts = [...Object.keys(ageOf(world).regions).map(sectorPost), ...new Set(coloniesOf(world, date).map((one) => `s:${starOf(one.place) || "sun"}`))];
+    if (who.leaves) { for (const post of posts) { if (!postOf(world, post).run) does(withGovernor(world, post, "robots", when)); if (postOf(world, post).run && !postOf(world, post).works) does(withRule(world, post, { works: true }, when)); } }
+    else for (const post of posts) for (const one of worksFor(world, post.startsWith("s:") ? post.slice(2) : post, date)) if (worksOf(world, date).filter(({ status }) => status === "building").length < (who.all ? 3 : 1) && holds(world) >= one.month * (who.all ? 6 : 12)) does(withWork(world, one.key, post.startsWith("s:") ? post.slice(2) : post, when));
+  }
   // Ships: Freighters for as long as one more pays, then what carries people and makes a world green.
   if (knows(world, "Orbital Dock", date) && !ageOf(world).yards.length) {
     const wants = who.small ? [] : who.leaves ? [["builder", 4]] : [["ark", who.all ? 6 : 2], ["builder", who.all ? 12 : 4]];

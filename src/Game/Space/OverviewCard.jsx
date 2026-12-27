@@ -22,6 +22,7 @@ import { Lines } from "./Lines.jsx";
 import { NextUp } from "./NextUp.jsx";
 import { EarthStopped } from "./SpaceTime.jsx";
 import { Roads } from "./Roads.jsx";
+import { WorksHere } from "./works/Works.jsx";
 import { SalesCard } from "./Sales.jsx";
 import { roadOn } from "../../runtime/space/age/roads.js";
 import { Gate } from "./stars/Gate.jsx";
@@ -57,6 +58,7 @@ export function OverviewCard({ world, player, when, said, at, go, onTree, onOthe
     </article>}
     <Governor world={world} post={starPost("sun")} when={when} said={said} onUp={(post) => go(whoGoes(post))} />
     <Lines world={world} date={date} at="sun" />
+    <WorksHere {...{ world, when, said }} at={{ star: "sun" }} />
     <Roads {...{ world, player, when, said, go, onTree }} at={{ star: "sun" }} />
     <SalesCard world={world} player={player} when={when} said={said} />
     {(knows(world, "Star Gates", date) || gateOn(world, "sun")) && <Gate star="sun" {...{ world, player, when, said, onTree }} />}

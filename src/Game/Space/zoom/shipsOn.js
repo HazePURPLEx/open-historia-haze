@@ -12,9 +12,8 @@ import { starOf } from "../../../runtime/space/age/stars.js";
 import { drawFleet, inkOf } from "../ships/drawFleet.js";
 import { fewOf, inFormation, seatOn, shareOn, wayOf } from "../ships/formation.js";
 import { daySaid, skyOf } from "../spaceView.js";
-import { worksOf } from "../../../runtime/space/age/works.js";
 import { clamp, ln, outOf, REACH, smooth } from "./levels.js";
-import { drawWorks, plannedWork } from "./worksOn.js";
+import { drawWorks, plannedWork, withLinks, worksDrawn } from "./worksOn.js";
 
 const TAU = Math.PI * 2, INK = "191,197,203", GOLD = "214,165,75", LIT = "#f0cd8b", GATE = "127,223,227", RED = "224,96,79", FONT = "Figtree, system-ui, sans-serif";
 // (The ships are seen from as high as the ground is: levels.js SLANT.)
@@ -96,7 +95,7 @@ export const createShipsOn = (canvas, { onPick = () => {} } = {}) => {
     const split = (road, share, one, { before, after, thick = 1.4, dash = [3, 5] }) => { const n = Math.ceil(share * 48), at = road.way(share); line([...road.points.slice(0, n), at], before, thick); line([at, ...road.points.slice(n)], after, Math.max(1, thick - 0.3), dash); };
 
     // --- The great works, and the one he is thinking of.
-    { const plan = plannedWork(), all = plan ? [...works, plan] : works; if (all.length) for (const { star, ...at } of drawWorks(all, { g, view, seen, spotOf, H, inside, say, seconds, rest })) hits.push({ ...at, what: { star, level: 2 } }); }
+    { const plan = plannedWork(), all = plan ? [...works, withLinks(what.world, plan)] : works; if (all.length) for (const { star, ...at } of drawWorks(all, { g, view, seen, spotOf, H, inside, say, seconds, rest })) hits.push({ ...at, what: { star, level: 2 } }); }
 
     // --- The gates: with one at the Sun every other is one step from it; without it they are one step from each other.
     const gates = Object.entries(stars).filter(([, one]) => one.gate).map(([key, one]) => { const at = spotOf(key); return at && { key, open: one.gate <= what.date, on: one.gate, x: at.x + REACH * 1.12 * Math.cos(2.45), y: at.y + REACH * 1.12 * Math.sin(2.45), star: at }; }).filter(Boolean), hub = gates.find((one) => one.key === "sun" && one.open) || gates.find((one) => one.open);
@@ -228,7 +227,7 @@ export const createShipsOn = (canvas, { onPick = () => {} } = {}) => {
         const was = sky?.fleets.find((each) => each.id === pick), going = skyOf(world, player, date), it = going.fleets.find((each) => each.id === pick);
         // (The fleet he is looking at has been sent off: it is seen to go.)
         if (pose && !pose.leaves && was && !was.flying && it?.flying && one === pick) pose = { id: it.id, fleet: was, at: undefined, leaves: true };
-        what = { world, player, date }; sky = going; stars = hisStars(world, date); roads = roadsOf(world, date); works = worksOf(world, date).filter(({ at }) => at); kept = new Map();
+        what = { world, player, date }; sky = going; stars = hisStars(world, date); roads = roadsOf(world, date); works = worksDrawn(world, date); kept = new Map();
       }
       if (since > 0) lapse = { days: since };
       if (!next || next.near) plan = null; else if (!plan || ["from", "to", "engine", "leaves"].some((key) => plan[key] !== next[key])) plan = { ...next }; else plan = { ...next, begun: plan.begun };

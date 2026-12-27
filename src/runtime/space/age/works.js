@@ -45,7 +45,9 @@ export const WORKS = Object.freeze([
 ].map(Object.freeze));
 export const workNamed = (key) => WORKS.find((one) => one.key === key) || null;
 
-const CENTRE = REGIONS.find(({ n }) => greatIn(n).some(({ key }) => key === "centre"))?.n || 0;
+// The region the middle of the galaxy is in.
+let middle = 0;
+const centre = () => (middle ||= REGIONS.find(({ n }) => greatIn(n).some(({ key }) => key === "centre"))?.n || 0);
 const first = (date) => `${date.slice(0, -2)}01`, monthAfter = (date) => first(addGameDays(first(date), 32));
 const poundsSaid = (value) => (value >= 1e12 ? `£${Number((value / 1e12).toPrecision(2))}tn` : `£${Number((value / 1e9).toPrecision(2))}bn`);
 export const starSaid = (key) => (key === "sun" ? "the Sun" : starNamed(key)?.name || key);
@@ -58,11 +60,11 @@ const stepOf = (one) => DIALS.steps[one.step], round = (value) => { const by = 1
 export const yearOfSpace = (world, date) => 12 * monthOfAge(world, date).reduce((sum, { amount }) => sum + Math.max(0, amount), 0);
 export const workPrice = (world, one, date) => round(stepOf(one).years * Math.max(DIALS.least, yearOfSpace(world, date)));
 // What is lacking before he can begin it: { regions, works: how many more of each, centre: whether he has yet to come to the middle of the galaxy }, or null.
-const lacksOf = (world, one) => { const { regions, works } = stepOf(one), a = Math.max(0, regions - held(world).length), b = Math.max(0, works - finished(world)), centre = one.in === "centre" && !held(world).some(({ n }) => n === CENTRE); return a || b || centre ? { regions: a, works: b, centre } : null; };
+const lacksOf = (world, one) => { const { regions, works } = stepOf(one), a = Math.max(0, regions - held(world).length), b = Math.max(0, works - finished(world)), far = one.in === "centre" && !held(world).some(({ n }) => n === centre()); return a || b || far ? { regions: a, works: b, centre: far } : null; };
 
 // The star it would stand at, pressed there or in its region: "" where it can't.
 export const standsAt = (one, where) => {
-  const n = Number(/^r(\d+)$/.exec(where || "")?.[1]) || 0; if (one.in === "star") return n ? "" : where; if (!n || (one.in === "centre" && n !== CENTRE)) return "";
+  const n = Number(/^r(\d+)$/.exec(where || "")?.[1]) || 0; if (one.in === "star") return n ? "" : where; if (!n || (one.in === "centre" && n !== centre())) return "";
   // (Each of those in one region at a star of its own.)
   const stars = starsIn(n).filter(({ key }) => key !== NOVA_STAR.key), all = WORKS.filter((each) => each.in !== "star"); return n === regionOfStar("sun") ? "sun" : stars[all.findIndex(({ key }) => key === one.key) % stars.length]?.key || "";
 };
