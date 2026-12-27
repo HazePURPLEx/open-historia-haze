@@ -14,6 +14,11 @@ export const standing = (id, furniture = null) => {
   return all.map((p) => ({ ...p, ...own.get(p.id), what: PIECES[p.id] })).filter((p) => !p.away);
 };
 const seatsOf = (p) => p.what.spots.filter((s) => s.kind === "seat"), like = (p) => p.what.as || p.id;
+/** Whether somebody can stand at x, z: `r` clear of what stands there and of the walls (as stage.js `free`, but from the numbers alone; what has no top, such as a lamp or a plant, counts as half a metre wide). */
+export const clearFloor = (list, x, z, r = .2) => Math.abs(x) <= 3.1 - r && z >= -2.5 + r && z <= 3.3 - r && list.every((p) => {
+  if (p.what.flat) return true; const [a, b] = turn(x - p.x, z - p.z, -p.yaw), tops = p.what.top?.map(([x0, x1, z0, z1]) => [x0 - .1, x1 + .1, z0 - .1, z1 + .1]) || [[-.25, .25, -.25, .25]];
+  return tops.every(([x0, x1, z0, z1]) => Math.hypot(a - Math.min(x1, Math.max(x0, a)), b - Math.min(z1, Math.max(z0, b))) >= r);
+});
 /** The piece somebody sits on, if they do. (`any`: also one that has no seat, such as a table) */
 const under = (list, x, z, any = false) => { let best = null, high = .2; for (const p of list) { const [a, b] = turn(x - p.x, z - p.z, -p.yaw); for (const [x0, x1, z0, z1, y] of p.what.top || []) if (a > x0 && a < x1 && b > z0 && b < z1 && y > high) { high = y; best = p; } } return best && (any || seatsOf(best).length) ? best : null; };
 /** The seat of a piece that everything on it is measured from: its middle one, or the one nearest to where they are. */
