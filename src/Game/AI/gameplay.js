@@ -407,7 +407,7 @@ import { endsWithHis, normalizeRostra, profileOf, rostraPrivatePromptBlock, thre
 import { namesOf, ownRules, rulesAbout } from "../../runtime/rulesAbout.js";
 import { beatFromAnswer, discretionOf, sceneSnapshotMatches, momentOfBeat, nightByLabel, normalizeScene, paceAsked, partialField, runOfScene, sceneHappened, sceneNightReport, sceneMessage, sceneTonight, sceneTranscript, tookPart, withActsPlayed, withSceneBeat, withoutLastBeat } from "../../runtime/scene.js";
 import { driveOfScene, groupTurn, groupTurnText, lastEncounterText, nextTurn, outTonight, turnAsPlayed, turnText, withEncounterKept, withoutEncounter, withoutTypedIn } from "../../runtime/sceneDrive.js";
-import { saidUnderAge, sceneGate } from "../../runtime/sceneGate.js";
+import { saidUnderAge, sceneGate, underAges } from "../../runtime/sceneGate.js";
 import { normalizeBedroom } from "../../runtime/bedroom.js";
 import { takenNamesBlock } from "../../runtime/takenNames.js";
 import { SKIP_AFFAIR_RULE, affairsBlock, allowancesFor, fileAffairSkipLines, shadowLedgerBlock } from "../../runtime/affairs.js";
@@ -11596,7 +11596,7 @@ const applySimulationResult = async ({
     }
     // What the period's events had him give a woman of his records, on her profile and in the chronicle.
     if (filedHoldings.gifts?.length) {
-      const gifts = withGifts(worldWithImpacts.household, filedHoldings.gifts, { date: normalizeString(nextGame.gameDate), people: giftedOnCards(worldWithImpacts) });
+      const gifts = withGifts(worldWithImpacts.household, filedHoldings.gifts, { date: normalizeString(nextGame.gameDate), people: giftedOnCards(worldWithImpacts), under: underAges(worldWithImpacts, normalizeString(nextGame.gameDate)) });
       if (gifts.given.length) worldWithImpacts = { ...worldWithImpacts, household: gifts.household };
     }
     if (settled.income || settled.healed.length || settled.finished?.length || filedHoldings.notes.length) {
@@ -15656,7 +15656,7 @@ const sceneVariables = async (bundle, scene, { move = "", taskKey = "sceneBeat",
     sceneMove: move || "Begin the scene",
     sceneOwnBar: bedroom.bar.name ? `his own bar, "${bedroom.bar.name}", 0 to 100.${bedroom.bar.moves ? ` What moves it, in his words: ${bedroom.bar.moves}` : ""}` : "0 (he keeps no bar of his own).",
     // (A beat files nothing, so it is not told how; the end is: what changed is written there.)
-    sceneHousehold: advisorHouseholdBlock({ ...world.household, bedroom: bedroomForBeat(bedroom, momentOfBeat(scene, world.household, { ending })) }, { date, scene: true, focus: `${names.join(", ")}\n${move}`, screen: true, filing: taskKey === "sceneEnd" }),
+    sceneHousehold: advisorHouseholdBlock({ ...world.household, bedroom: bedroomForBeat(bedroom, momentOfBeat(scene, world.household, { ending })) }, { date, scene: true, focus: `${names.join(", ")}\n${move}`, screen: true, filing: taskKey === "sceneEnd", under: underAges(world, date) }),
     sceneWomen: women,
     sceneCharacter: sceneCharacterBlock(world.character, { player: him, date }),
     // Of the world's rules, those set above all others and those about the people in it, not the whole book of them.

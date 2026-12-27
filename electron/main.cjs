@@ -63,6 +63,8 @@ const IS_TEST = CHANNEL === "test";
 // This fork ships as its own application, "Open Historia Fate": its own profile, saves and settings beside an
 // installed Open Historia, never over them (HazePURPLEx, 2026-12-12).
 const APP_NAME = IS_BETA ? BETA_APP_NAME : IS_MULTIPLAYER ? MULTIPLAYER_APP_NAME : IS_TEST ? TEST_APP_NAME : STABLE_APP_NAME;
+// What the player reads in a window's title or a message. APP_NAME stays: the saves' folder is found by it.
+const SHOWN_NAME = IS_TEST ? "Fate Test" : IS_BETA || IS_MULTIPLAYER ? APP_NAME : "Fate";
 
 // Electron derives userData — the Chromium profile, and with it the single-instance
 // lock — from the app name, which for both builds would otherwise be package.json's
@@ -971,7 +973,7 @@ const handlePageGone = (win, details, { quitting: isQuitting = false } = {}) => 
   const reason = String(details?.reason || "unknown");
   if (reason === "clean-exit" || isQuitting || !win || win.isDestroyed()) return false;
   logMain("error", "window.pageGone", `The game's page stopped (${reason}).`, { reason, exitCode: details?.exitCode });
-  const name = APP_NAME;
+  const name = SHOWN_NAME;
   const { message, detail } = pageGoneWording(reason, name);
   dialog
     .showMessageBox(win, { type: "error", title: name, message, detail, buttons: [uiWord("Reload"), uiWord("Quit")], defaultId: 0, cancelId: 1, noLink: true })
@@ -1002,7 +1004,7 @@ const createMainWindow = () => {
     autoHideMenuBar: true,
     backgroundColor: "#131315",
     show: false,
-    title: APP_NAME,
+    title: SHOWN_NAME,
     // Explicit even though it's already Electron's default — the whole reason
     // this window needs a context menu at all is to surface what this enables.
     webPreferences: { spellcheck: true },
@@ -1180,7 +1182,7 @@ const startServer = async () => {
   requestedPort = requested;
   const port = await findFreePort(requested);
   if (port !== requested) {
-    console.log(`Port ${requested} is in use — starting Open Historia on ${port} instead.`);
+    console.log(`Port ${requested} is in use — starting Fate on ${port} instead.`);
     logMain("warn", "server.portInUse", `Port ${requested} is in use; using ${port} instead.`);
   }
   // Both server.js and the loadURL below read this, so they cannot disagree.
@@ -1312,7 +1314,7 @@ const boot = async () => {
 const reportFatalBootError = (error) => {
   const message = String((error && error.message) || error || "Unknown error");
   logMain("error", "main.bootFailed", message, { code: error && error.code });
-  const name = APP_NAME;
+  const name = SHOWN_NAME;
   const portClash = (error && error.code === "EADDRINUSE") || message.includes("EADDRINUSE") || message.startsWith("No free port");
   dialog.showErrorBox(
     uiWord("{{name}} could not start", { name }),

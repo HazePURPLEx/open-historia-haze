@@ -1320,6 +1320,42 @@ const withoutYoung = (h, op, young) => {
   if (one(op.fields.name) || one(op.fields.mother) || (op.kind === "arrangement" && kept.length < others.length)) return null;
   return kept.length === others.length ? op : { ...op, fields: { ...op.fields, with: kept } };
 };
+// What stands on somebody's records for adults alone: what the scene screen goes by, how attractive he finds them, and his black card. Never kept
+// of, asked for or told of anybody under 18. `under`: whether a name is one, by every record there is (sceneGate.js underAges).
+const RATED = ["band", "bandBy", "attraction", "attractionBy", "experience", "size"];
+const FOR_ADULTS = [...RATED, "ease", "tried", "spot", "allOf", "control", "limits"];
+const lacking = (record, keys) => Object.fromEntries(Object.entries(record).filter(([key]) => !keys.includes(key)));
+const hasAny = (record, keys) => keys.some((key) => record?.[key]);
+// The records without it. The same object where there is none of it.
+export const withoutAdultRecords = (household, under) => {
+  const rated = list(household?.profiles).some((one) => hasAny(one, RATED) && under(one.name)), carded = list(household?.contacts).some((one) => one?.card && under(one.name));
+  return !rated && !carded ? household : { ...household,
+    ...(rated ? { profiles: household.profiles.map((one) => (hasAny(one, RATED) && under(one.name) ? lacking(one, RATED) : one)) } : {}),
+    ...(carded ? { contacts: household.contacts.map((one) => (one?.card && under(one.name) ? { ...one, card: false } : one)) } : {}) };
+};
+// The records as the AI is told of them: nor is anybody under 18 told of as his wife, his girlfriend or his lover.
+const toldOfAdults = (h, under) => {
+  if (!under) return h;
+  const kept = (rows) => rows.filter((one) => !under(one.name)), clean = withoutAdultRecords(h, under);
+  return { ...clean, brides: kept(h.brides), girlfriends: kept(h.girlfriends), lovers: kept(h.lovers), profiles: clean.profiles.map((one) => (hasAny(one, FOR_ADULTS) && under(one.name) ? lacking(one, FOR_ADULTS) : one)) };
+};
+// A line of somebody under 18, by the world's records or by the age it gives itself: without all that, or null where nothing is left of it to file.
+// (`refused` gets what to say of it.)
+const ADULTS_ONLY = new Set(["bride", "girlfriend", "sister"]);
+const withoutRatings = (h, op, under, refused) => {
+  if (!op?.fields || op.op === "remove" || !(ADULTS_ONLY.has(op.kind) || op.kind === "contact" || op.kind === "profile")) return op;
+  const name = nameIn(peopleIn(h), op.fields.name), age = ageNumber(op.fields.age), child = () => Boolean(oneLine(name)) && Boolean(under?.(name));
+  if (ADULTS_ONLY.has(op.kind)) {
+    if (!child()) return op;
+    refused.push(`${name} is under 18`);
+    return null;
+  }
+  const barred = op.kind === "contact" ? ["card"] : [...RATED, "looks", "control", "limits"];
+  if (!barred.some((key) => op.fields[key] !== undefined) || !((age !== null && age < 18) || child())) return op;
+  if (op.kind === "contact" ? yes(op.fields.card) || /^(given|has|got)/i.test(oneLine(op.fields.card, 20)) : hasAny(op.fields, RATED)) refused.push(`${name} is under 18, so ${op.kind === "contact" ? "they can't have your black card" : "nothing is kept of how attractive they are"}`);
+  const fields = lacking(op.fields, barred);
+  return op.kind === "profile" && !Object.keys(fields).some((key) => key !== "name" && !key.startsWith("__")) ? null : { ...op, fields };
+};
 const withoutRobots = (h, op, robot) => {
   if (!robot || !op || op.op === "remove" || !OF_A_PERSON.has(op.kind) || !op.fields) return op;
   const known = peopleIn(h), one = (name) => Boolean(oneLine(name)) && robot(nameIn(known, name)), others = nightWith(op.fields.with), kept = others.filter((name) => !one(name));
@@ -1337,8 +1373,8 @@ const sharedBy = (h, op) => {
 export const applyOps = (household, ops, options = {}) => {
   let h = normalizeHousehold(household);
   let changed = 0;
-  const notes = [];
-  for (const op of list(ops).map((one) => withoutYoung(h, withoutRobots(h, one, options.robot), options.young)).flatMap((one) => (one ? [one, ...sharedBy(h, one)] : []))) {
+  const notes = [], refused = [];
+  for (const op of list(ops).map((one) => withoutRatings(h, withoutYoung(h, withoutRobots(h, one, options.robot), options.young), options.under, refused)).flatMap((one) => (one ? [one, ...sharedBy(h, one)] : []))) {
     if (!op || !RECORD_KINDS.has(op.kind)) continue;
     const before = JSON.stringify(h);
     const done = applyOne(h, op, options);
@@ -1350,7 +1386,7 @@ export const applyOps = (household, ops, options = {}) => {
       notes.push(...done.notes);
     }
   }
-  return { household: normalizeHousehold(h), changed, notes };
+  return { household: normalizeHousehold(h), changed, notes, refused: [...new Set(refused)] };
 };
 
 // --- [HOUSEHOLD] lines ------------------------------------------------------------------
@@ -1704,7 +1740,7 @@ export const readReports = (reply, { date: today = "", ranks = ["Bud", "Bloom", 
 
 // The records with a reply's [HOUSEHOLD] lines (and, with `reports`, its night and household reports) filed:
 // { household, changed, notes, reply (without the lines) }.
-export const fileReply = (household, reply, { date = "", reports = false, kinds = null, cult = "", sceneId = "", sceneParticipants = [], hers = false, robot = null, young = null } = {}) => {
+export const fileReply = (household, reply, { date = "", reports = false, kinds = null, cult = "", sceneId = "", sceneParticipants = [], hers = false, robot = null, young = null, under = null } = {}) => {
   const h = normalizeHousehold(household);
   // `kinds`: only those records (a cult's channel files its members alone, `cult` its own).
   const ops = [...(reports ? readReports(reply, { date, ranks: allRanks(h), people: peopleIn(h) }) : []), ...(reports ? readProfileCards(reply) : []), ...readHouseholdLines(reply)].filter((op) => !kinds || kinds.includes(op.kind));
@@ -1728,7 +1764,7 @@ export const fileReply = (household, reply, { date = "", reports = false, kinds 
     if (op.fields.age) kept.push(`${has.name}: how old they are is on their page already, and is changed there`);
     return { ...op, fields: { ...op.fields, age: has.age } };
   });
-  const filed = applyOps(h, told, { date, cult, robot, young }), done = kept.length ? { ...filed, notes: [...filed.notes, ...new Set(kept)] } : filed;
+  const filed = applyOps(h, told, { date, cult, robot, young, under }), done = kept.length ? { ...filed, refused: [...new Set(kept), ...filed.refused], notes: [...filed.notes, ...new Set(kept)] } : filed;
   return { ...done, reply: withoutHouseholdLines(reply) };
 };
 
@@ -1876,7 +1912,7 @@ const herAffairLines = (h, name, him) => {
 };
 
 export const herRecordBlock = (household, speaker, { date = "", leader = "", loose = false, bedroom: withBedroom = true, wants = "", adult = true } = {}) => {
-  const h = asTold(normalizeHousehold(household));
+  const h = toldOfAdults(asTold(normalizeHousehold(household)), adult ? null : (one) => same(one, speaker) || same(one, nameForIn(normalizeHousehold(household), speaker, { loose })));
   if (!speaker || keeperRole(speaker, h) || isPrivateChannel(speaker, h) || cultNamed(h, speaker)) return "";
   const name = nameForIn(h, speaker, { loose });
   const ownRecord = h.personal?.find(r => same(r.name,speaker));
@@ -2517,7 +2553,8 @@ const clipTo = (value, most) => {
 // `people`: those on his Inner Circle cards he is seeing (people.js giftedOnCards): one he is only getting to know is on no
 // household record yet, and what he gave her was kept nowhere (a play-through of 2026-12-17).
 const onlyFirst = (people, to) => { const some = list(people).filter((person) => foldName(person).split(" ")[0] === foldName(to)); return some.length === 1 ? some[0] : ""; };
-export const withGifts = (household, gifts, { date = "", people = [] } = {}) => {
+// (`under`: nobody under 18 is given his black card by it.)
+export const withGifts = (household, gifts, { date = "", people = [], under = null } = {}) => {
   let h = normalizeHousehold(household);
   const given = [];
   const skipped = [];
@@ -2543,7 +2580,7 @@ export const withGifts = (household, gifts, { date = "", people = [] } = {}) => 
     // his sheet with the give line, and the records' card is not taken off it a second time (householdFiling.js reads
     // the change before the gifts).
     // (A black card only: a birthday card is a gift like any other.)
-    const isBlackCard = /\bblack\b/i.test(item) && /\bcards?\b/i.test(item);
+    const isBlackCard = /\bblack\b/i.test(item) && /\bcards?\b/i.test(item) && !under?.(name);
     const contacts = !isBlackCard ? h.contacts
       : h.contacts.some((contact) => same(contact.name, name))
         ? h.contacts.map((contact) => (same(contact.name, name) ? { ...contact, card: true } : contact))
@@ -2636,8 +2673,9 @@ const fullRecordsBlock = (h, text, known = null, reading = undefined, wants = nu
 // `scene`: whether a sex scene is under way (runtime/bedroom.js sceneUnderWay), for how much of the Bedroom goes.
 // `focus`: what this turn talks of (his message and the Advisor's last reply): whoever it names gets her full record.
 // `wants`: name => how much she wants him, for theirs (lust.js wantsLine).
-export const advisorHouseholdBlock = (household, { date = "", scene = true, focus = "", screen = false, filing = true, circle = null, call = false, wants = null } = {}) => {
-  const h = asTold(normalizeHousehold(household));
+// `under`: whether a name is somebody under 18 (sceneGate.js underAges): nothing of them that is for adults is told or asked for.
+export const advisorHouseholdBlock = (household, { date = "", scene = true, focus = "", screen = false, filing = true, circle = null, call = false, wants = null, under = null } = {}) => {
+  const h = toldOfAdults(asTold(normalizeHousehold(household)), under);
   const empty = !h.brides.length && !h.girlfriends.length && !h.lovers.length && !h.pregnancies.length && !h.children.length && !h.cults.length && !h.contacts.length && !h.arrangements.length && !h.profiles.length;
   // Everyone read once, for their lines and for whoever this turn names.
   const reading = readingOf(h);
@@ -2659,7 +2697,7 @@ export const advisorHouseholdBlock = (household, { date = "", scene = true, focu
     inRoom((more) => `Pregnant: ${h.pregnancies.map((p) => `${p.mother}${p.due ? `, due ${p.due}` : ""}${more && expectedText(p) ? ` ${expectedText(p)}` : ""}`).join("; ") || "none"}`, filing ? ADVISOR_ROOM : 0),
     `Children: ${h.children.map((c) => `${c.name || saidSex(c.life?.sex, "a girl", "a boy", "unnamed")} (${c.mother}${c.secret ? ", secret" : ""})`).join(", ") || "none"}`,
     ...h.cults.map((cult) => `${cult.name}${cult.secret ? " (secret)" : ""}: ${cultRanks(cult).length ? [...cultRanks(cult)].reverse().map((rank) => { const names = cult.members.filter((member) => same(member.rank, rank)).map((member) => member.name); return names.length ? `${rank}: ${names.join(", ")}` : ""; }).filter(Boolean).join("; ") || "nobody yet" : cult.members.map((member) => member.name).join(", ") || "nobody yet"}`),
-    ((talking) => (talking.length ? `Talking to: ${talking.map((c) => `${c.name}${c.stage === "dating" ? " (dating)" : ""}${c.card ? " (black card)" : ""}`).join(", ")}` : ""))(talkingTo(h, circle)),
+    ((talking) => (talking.length ? `Talking to: ${talking.map((c) => `${c.name}${c.stage === "dating" ? " (dating)" : ""}${c.card ? " (black card)" : ""}`).join(", ")}` : ""))(talkingTo(h, circle).filter((c) => !under?.(c.name))),
     h.arrangements.some((a) => a.active) ? `Arranged: ${h.arrangements.filter((a) => a.active).map((a) => `${a.with}, ${a.every}`).join("; ")}` : "",
   ].filter(Boolean).join(" | ");
   return [
@@ -2682,14 +2720,14 @@ export const advisorHouseholdBlock = (household, { date = "", scene = true, focu
     ...(h.cults.length ? ["", "His cults (their members are above):", ...h.cults.flatMap((cult) => cultText(cult, { members: false, heading: true }))] : []),
     // The Bedroom's rules, scenes, voices and practices (runtime/bedroom.js), all of them.
     ...(keepsBedroom(h.bedroom) ? ["", bedroomBlock(h.bedroom, { for: "advisor", scene, screen, call })] : []),
-    ...(screen ? [] : bandsAndAttractionAsk(h)),
+    ...(screen ? [] : bandsAndAttractionAsk(h, under)),
   ].join("\n");
 };
 // The women on his records the Advisor still has to give a band and an attraction (household.js normalizeProfile), and
-// how: on the Bedroom's bands, and a fixed scale so a 9 means the same in every game. Only women whose records give no
-// age under 18. [] where the Bedroom names no bands.
+// how: on the Bedroom's bands, and a fixed scale so a 9 means the same in every game. Only women of whom nothing says
+// that they are under 18, their card and its mark included (`under`). [] where the Bedroom names no bands.
 const ATTRACTION_SCALE = "1–3 plain, or not his type; 4–6 ordinary-looking, the most common; 7–8 clearly attractive, people notice her; 9 stunning; 10 the most beautiful woman he has met";
-const bandsAndAttractionAsk = (h) => {
+const bandsAndAttractionAsk = (h, under = null) => {
   const bands = bandsOf(h.bedroom);
   if (!bands.length) return [];
   const records = [...h.brides, ...h.girlfriends, ...h.lovers, ...h.contacts, ...h.profiles];
@@ -2700,13 +2738,13 @@ const bandsAndAttractionAsk = (h) => {
     const age = ageOf(name);
     if (age !== undefined && age < 18) return false;
     const profile = h.profiles.find((entry) => same(entry.name, name));
-    return !profile?.band || !profile?.attraction;
+    return (!profile?.band || !profile?.attraction) && !under?.(name);
   }).slice(0, 12);
   // Who each is, where nobody has written it down: five of the six women of his save were blank pages, so a scene had
   // nobody in particular to write (HazePURPLEx, 2026-12-16: "very samey").
   const blank = names.filter((name) => {
     const age = ageOf(name);
-    return age >= 18;
+    return age >= 18 && !under?.(name);
   }).map((name) => {
     const profile = h.profiles.find((entry) => same(entry.name, name));
     const gaps = [!profile?.personality && "personality", !profile?.likes && "likes", !profile?.experience && "experience", !profile?.size && "size"].filter(Boolean);

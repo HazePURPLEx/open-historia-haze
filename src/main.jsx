@@ -87,7 +87,7 @@ setDebugLogContext({
     build: buildLabel(import.meta.env),
     language: typeof navigator !== "undefined" ? navigator.language : "",
 });
-logDebugEvent("app", "Open Historia started.");
+logDebugEvent("app", "Fate started.");
 
 // The music (runtime/ambientMusic.js): it waits for the player's first click
 // or key press, and asks for a file only when it is about to play and only

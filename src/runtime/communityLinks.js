@@ -8,6 +8,8 @@
 // address yet, and its button isn't shown.
 export const DISCORD_URL = "";
 export const REDDIT_URL = "";
+// The one door to the original game: the credit in the main menu's rail.
+export const ORIGINAL_GAME_URL = "https://github.com/Open-Historia/open-historia";
 export const GITHUB_URL = "https://github.com/HazePURPLEx/open-historia-haze";
 // Where a player reports a bug: a new issue on our repository, which bugReport.js fills in. (Its Issues have to be on in GitHub's settings, or
 // the page isn't there. Empty, the button is hidden.)

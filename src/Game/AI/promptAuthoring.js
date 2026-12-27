@@ -14,7 +14,7 @@ export const promptPackFromImport = (value) => {
         : value;
 
   if (!("promptModel" in candidate) && !("guidance" in candidate)) {
-    throw new Error("That file does not contain an Open Historia prompt pack.");
+    throw new Error("That file does not contain a prompt pack of this game.");
   }
 
   return candidate;
