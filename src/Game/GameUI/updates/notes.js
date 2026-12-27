@@ -81,6 +81,8 @@ const NEW_UPDATES = [
         "Every night she has with you makes her want you more. Press her name for her numbers, and to start a scene.",
         "Play a scene as the Warlord, the Architect or the Paragon and it helps you for a week, by up to 20% for each woman: armies and streets, winning people over, or fame and trust.",
         "When a scene ends you see what was counted, and can put it right before it's filed. If the game can't tell where you finished, it asks you.",
+        "Each of them now has her own count of her orgasms and of how often you finished down her throat. You can put both right at the end of a night.",
+        "How good it is for her is something you can talk about now: ask her by text, or see if she brings it up.",
         "The full table, the agreed nights, your lovers and your black card are folded at the bottom of the page.",
       ],
     }],
