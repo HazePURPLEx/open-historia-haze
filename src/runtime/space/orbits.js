@@ -64,9 +64,9 @@ export const LIGHT_YEAR_KM = 9.4607e12;
 export const AGE_ENGINES = Object.freeze({
   torch: { label: "Torch engine", tech: "Torch Engine", push: G, top: LIGHT * 0.1, longer: 1, says: "It pushes the whole way: any planet in days." },
   antimatter: { label: "Antimatter engine", tech: "Antimatter Engine", push: G, top: LIGHT * 0.5, longer: 1, says: "Half the speed of light." },
-  warp1: { label: "Warp One", tech: "Warp One", top: LIGHT * 10, says: "Ten times the speed of light." },
-  warp2: { label: "Warp Two", tech: "Warp Two", top: LIGHT * 100, says: "A hundred times the speed of light." },
-  warp3: { label: "Warp Three", tech: "Warp Three", top: LIGHT * 1000, says: "A thousand times the speed of light." },
+  warp1: { label: "Warp One", tech: "Warp One", top: LIGHT * 10, says: "Ten times the speed of light, from star to star." },
+  warp2: { label: "Warp Two", tech: "Warp Two", top: LIGHT * 100, says: "A hundred times the speed of light, from star to star." },
+  warp3: { label: "Warp Three", tech: "Warp Three", top: LIGHT * 1000, says: "A thousand times the speed of light, from star to star." },
 });
 export const AGE_ENGINE_KEYS = Object.freeze(Object.keys(AGE_ENGINES));
 // How many days to the Moon, 384,400 km away: three, as it took in 1969. (An ion engine takes most of a year to spiral out to it.)
@@ -100,6 +100,11 @@ export const straightDays = (from, to, engine, date) => {
     for (let turn = 0; turn < 6; turn += 1) days = daysAcross(engine, km(days));
     return Math.round(days);
   });
+};
+// The same as it is on the whole, whatever the day: across the distance the two keep from each other, near and far alike.
+export const steadyDays = (from, to, engine) => {
+  const [a, b] = [from, to].map((one) => PATHS[one === "moon" ? "earth" : one]?.[0]); if (from === to) return 0; if (!a || !b || a === b) return straightDays(from, to, engine, "2016-01-01");
+  const big = Math.max(a, b), small = Math.min(a, b); return Math.round(daysAcross(engine, big * (1 + (small / big) ** 2 / 4) * AU_KM));
 };
 const memo = new Map();
 const kept = (key, make) => { if (memo.has(key)) return memo.get(key); if (memo.size > 600) memo.clear(); const made = make(); memo.set(key, made); return made; };

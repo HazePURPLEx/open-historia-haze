@@ -6,7 +6,9 @@ import { spaceBodyOf } from "../../markerFamily.js";
 import { SPACE_SITES } from "../../spaceSites.js";
 import { surfacePlaceOf } from "../../spaceSurface.js";
 import { baseOn, handedOver, normalizeSpace } from "../atWork.js";
+import { seedOf } from "./madeGround.js";
 import { landsOn, landWhere, standsAt } from "./lands.js";
+import { programmeBases } from "./programmes.js";
 import { vaultOf } from "./vault.js";
 import { coloniesOf, stageOf, STAGES } from "./standing.js";
 import { leftWith } from "./theirs.js";
@@ -26,11 +28,21 @@ export const freeLands = (world, place) => { const taken = new Set(homesOn(world
 
 // Not one that is only planned, or that is gone.
 const GONE = new Set(["planned", "abandoned", "destroyed"]), HALF = new Set(["under_construction", "inactive"]);
-/** The bases countries and companies have on the Moon and Mars, and those the story built him that he doesn't run yet: [{ id, name, owner, note, from, land, lng, lat }], `from` the day it was founded, with `faint` on one that isn't working. */
-export const othersOn = (world, place) => {
+// The bases of the countries' own programmes, each in a land of its own: where nobody was the day it came, and always the same one. (One the story gave a base there has that.)
+const theirOwn = (world, place, date, story) => {
+  const rows = date ? programmeBases(world, place, date).filter(({ country }) => !story.some(({ owner }) => owner === country)) : []; if (!rows.length) return [];
+  const all = landsOn(place), homes = homesOn(world, place), taken = new Set(story.map(({ land }) => land));
+  return rows.map(({ country, on, name }) => {
+    const free = all.filter(({ id }) => !taken.has(id) && !homes.some((one) => one.land === id && one.since <= on)), { id, lng, lat } = (free.length ? free : all)[seedOf(`${place}:${country}`) % (free.length || all.length)]; taken.add(id);
+    return { id: `programme:${place}:${country}`, name, owner: country, note: "", from: on, land: id, lng, lat };
+  });
+};
+/** The bases countries and companies have on the Moon and Mars, and those the story built him that he doesn't run yet: [{ id, name, owner, note, from, land, lng, lat }], `from` the day it was founded, with `faint` on one that isn't working. With a day, those of the countries' own programmes too. */
+export const othersOn = (world, place, date = "") => {
   if (!SPACE_SITES[place]) return [];
   const his = new Set(normalizeSpace(world?.hisSpace).bases.map((one) => one.marker).filter(Boolean));
-  return (world?.markers || []).filter((one) => spaceBodyOf(one) === place && clean(one?.name) && !GONE.has(clean(one?.status).toLowerCase()) && !clean(one?.id).startsWith("his-space:") && !his.has(idOf(one))).map((one) => { const { lng, lat } = surfacePlaceOf(one); return { id: idOf(one), name: clean(one.name), owner: clean(one.ownerCode), note: clean(one.note), from: isGameDate(one.foundedAt) ? one.foundedAt : "", land: landWhere(place, lng, lat)?.id || "", lng, lat, ...(HALF.has(clean(one.status).toLowerCase()) ? { faint: true } : {}) }; });
+  const story = (world?.markers || []).filter((one) => spaceBodyOf(one) === place && clean(one?.name) && !GONE.has(clean(one?.status).toLowerCase()) && !clean(one?.id).startsWith("his-space:") && !his.has(idOf(one))).map((one) => { const { lng, lat } = surfacePlaceOf(one); return { id: idOf(one), name: clean(one.name), owner: clean(one.ownerCode), note: clean(one.note), from: isGameDate(one.foundedAt) ? one.foundedAt : "", land: landWhere(place, lng, lat)?.id || "", lng, lat, ...(HALF.has(clean(one.status).toLowerCase()) ? { faint: true } : {}) }; });
+  return [...story, ...theirOwn(world, place, date, story)];
 };
 // Who a land belongs to, by who is in it: he, wherever he has anybody; those of his who have gone their own way, where only they are; else whoever has the most bases there that work, the first of those with as many.
 const heldBy = (his, others) => {
@@ -39,7 +51,7 @@ const heldBy = (his, others) => {
   return most ? { kind: "other", name: most } : { kind: "", name: "" };
 };
 /** { kind, name }: "his"; "left" and which faction, for those of his who rule themselves; "other" and whose, for a country's or a company's; or "" where it is nobody's. */
-export const holderOf = (world, place, land, date) => heldBy(homesOn(world, place, date).filter((one) => one.land === land), othersOn(world, place).filter((one) => one.land === land));
+export const holderOf = (world, place, land, date) => heldBy(homesOn(world, place, date).filter((one) => one.land === land), othersOn(world, place, date).filter((one) => one.land === land));
 
 export const HIS_COLOUR = "#e0b04c", LEFT_COLOUR = "#6bccbd";
 /**
@@ -49,7 +61,7 @@ export const HIS_COLOUR = "#e0b04c", LEFT_COLOUR = "#6bccbd";
  * What stands in no land (a base of the story's on a world with no map, or the Vault, `vault` true and for him alone) has a row of its own, with no id. `colourOf(owner)`: a country's own colour.
  */
 export const spotsSeen = (world, place, date, { colourOf = () => "" } = {}) => {
-  const own = homesOn(world, place), theirs = othersOn(world, place);
+  const own = homesOn(world, place), theirs = othersOn(world, place, date);
   const row = (land, his, others) => {
     const holder = heldBy(his.filter((one) => one.since <= date), others);
     return { ...land, his: his.map(({ since, land: _land, ...one }) => ({ ...one, ...(one.colony ? { size: STAGES.indexOf(stageOf(one.people)) } : {}), ...(since > date ? { due: since } : {}) })), others, people: his.reduce((sum, one) => sum + (one.since <= date ? one.people : 0), 0), holder, colour: holder.kind === "his" ? HIS_COLOUR : holder.kind === "left" ? LEFT_COLOUR : holder.kind ? colourOf(holder.name) : "" };

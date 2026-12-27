@@ -3,11 +3,13 @@
 // it there, whichever map he has pressed: the world map's (Nations.jsx) and the flat one's (PoliticalMap/PoliticalMap.jsx) both ask here first.
 import { logDebugEvent } from "../../runtime/debugLog.js";
 import { SETTLE_NOT_SAVED, saveSettledStructure } from "../../runtime/structurePlacement.js";
+import { savePortAt } from "./placingPort.js";
 import { savePropertyAt } from "./placingProperty.js";
 import { UNIT_NOT_SAVED, clearInteractionMode, deployUnit, getInteractionMode, placeUnitAdmin, setInteractionMode } from "./unitsController.js";
 
-// True where the press was for that, and is not one that opens anything. `atSea()`: whether there is no land under it, asked only where it matters.
-export const pressToPlace = ({ lng, lat, atSea = () => false }) => {
+// True where the press was for that, and is not one that opens anything. `atSea()`: whether there is no land under it, asked only where it matters; so is `landAt()`,
+// the province there, { id, country }, or null.
+export const pressToPlace = ({ lng, lat, atSea = () => false, landAt = () => null }) => {
   const mode = getInteractionMode();
   // Move on an approximately placed structure's popup (Selection/Features.jsx):
   // it goes where the player clicks, sea included, and is settled. One the
@@ -29,6 +31,17 @@ export const pressToPlace = ({ lng, lat, atSea = () => false }) => {
     void savePropertyAt(mode, { lng, lat, atSea: atSea() })
       .catch((error) => {
         logDebugEvent("warn", "[map] Placing the property failed.", error);
+        if (getInteractionMode().kind === "idle") setInteractionMode({ ...mode, error: String(error?.message || "") || SETTLE_NOT_SAVED });
+      });
+    return true;
+  }
+
+  // His port for goods from space (placingPort.js): on land, in whichever country he presses.
+  if (mode.kind === "port-place") {
+    clearInteractionMode();
+    void savePortAt({ lng, lat, land: landAt() })
+      .catch((error) => {
+        logDebugEvent("warn", "[map] Placing the port failed.", error);
         if (getInteractionMode().kind === "idle") setInteractionMode({ ...mode, error: String(error?.message || "") || SETTLE_NOT_SAVED });
       });
     return true;

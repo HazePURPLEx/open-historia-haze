@@ -44,7 +44,7 @@ export const Theirs = ({ one }) => <article>
   {one.faint && <p className="oh-space-under">Nobody works there now.</p>}
 </article>;
 // (Those that stand in no land have no other place to be shown.)
-export const TheirsHere = ({ place, land = "", world, player }) => { const run = new Set(storySpace(world, player).map(({ marker }) => marker.id || marker.name)); return othersOn(world, place).filter((one) => one.land === land && !run.has(one.id)).map((one) => <Theirs key={one.id} one={one} />); };
+export const TheirsHere = ({ place, land = "", world, player, when }) => { const run = new Set(storySpace(world, player).map(({ marker }) => marker.id || marker.name)); return othersOn(world, place, when.date).filter((one) => one.land === land && !run.has(one.id)).map((one) => <Theirs key={one.id} one={one} />); };
 
 // What a land is, and whose.
 export function LandHead({ place, land, world, date, go }) {
@@ -62,7 +62,7 @@ export function LandCard({ place, land: id, world, player, when, said, go, map, 
   return <>
     <LandHead {...{ place, land, world, date, go }} />
     <BasesHere {...shared} />
-    <TheirsHere place={place} land={id} world={world} player={player} />
+    <TheirsHere place={place} land={id} world={world} player={player} when={when} />
     {!home && !star && <NewBase {...shared} />}
     {(star || fleetsOf(world).length > 0) && <SendHere {...shared} />}
   </>;

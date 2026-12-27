@@ -29,7 +29,7 @@ function Runner({ one, world, when, said, answer, onWorld }) {
   return <>
     <h3>Who governs <span data-no-translate="">{placeSaid(one.about)}</span>?</h3>
     <p>Enough people live there now. Whoever you choose builds the small things by themselves, and asks you before anything big. You can let them do more.</p>
-    {shown.map((each) => <button type="button" className="oh-win-row" key={each.id} disabled={said.busy} onClick={() => answer(each.id)}><span>{each.from === "robots" ? "An AI" : <span data-no-translate="">{each.name}</span>}</span><em>{each.from === "robots" ? "Steady, but takes more power" : `${each.from === "local" ? "Grew up there" : "You know them"}. Good at ${skills.find(({ key }) => key === each.good)?.name.toLowerCase()}`}</em></button>)}
+    {shown.map((each) => <button type="button" className="oh-win-row" key={each.id} disabled={said.busy} onClick={() => answer(each.id)}><span>{each.from === "robots" ? "An AI" : <span data-no-translate="">{each.name}</span>}</span><em>{each.from === "robots" ? "Steady, but takes more power" : `${each.from === "local" ? "Lives there" : "You know them"}. Good at ${skills.find(({ key }) => key === each.good)?.name.toLowerCase()}`}</em></button>)}
     {shown.length < people.length && <button type="button" className="oh-win-quiet" onClick={() => setAll(true)}>{`Show ${people.length - shown.length} more`}</button>}
     <button type="button" className="oh-win-row" disabled={said.busy} onClick={() => answer("")}><span>Nobody but you</span><em>You build it yourself</em></button>
     {onWorld && <button type="button" className="oh-win-quiet" onClick={() => onWorld(one.about)}>See it first</button>}
