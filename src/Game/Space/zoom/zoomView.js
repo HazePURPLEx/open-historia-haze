@@ -125,7 +125,7 @@ export const createZoom = (box, { still = () => false, onTell = () => {}, onPick
     if (bordered.from !== from || bordered.by !== by) bordered = { from, by, all: from.map((one) => (by.has(one.id) ? { ...one, edge: by.get(one.id) } : one)) }; return bordered.all;
   };
   // Another world, which turns the side to him where most people of his live.
-  const choose = (one) => { if (one === ball) return; ball = one; spot = null; const home = spotsHere().filter((it) => it.his).sort((a, b) => b.people - a.people)[0]; if (home) { lon = (home.lng * Math.PI) / 180; tilt = clamp((home.lat * Math.PI) / 180, -1.2, 1.2); } else tilt = 0.27; };
+  const choose = (one) => { if (one === ball) return; ball = one; spot = null; letLoose(); const home = spotsHere().filter((it) => it.his).sort((a, b) => b.people - a.people)[0]; if (home) { lon = (home.lng * Math.PI) / 180; tilt = clamp((home.lat * Math.PI) / 180, -1.2, 1.2); } else tilt = 0.27; };
   // (Where he goes down when he hasn't chosen: the place nearest to the middle of what he sees.)
   const under_ = () => { let best = null, most = -2; for (const one of spotsHere()) { const { z } = onBall(one.lng, one.lat, lon, tilt); if (z > most) { most = z; best = one; } } return best; };
   const piece = (one) => { const it = has.ground(one.place, spot?.id || "") || {}; return { place: it.place || one.place, seed: it.seed || 0, shore: it.shore || "", near: it.near || "", rings: ringsOf(it.plots || [], it.free || []) }; };
@@ -158,8 +158,9 @@ export const createZoom = (box, { still = () => false, onTell = () => {}, onPick
 
   // Where on the world he is at a point of the picture is, { lng, lat }, or null beside it.
   const pointOn = (px, py) => { if (!ball) return null; const v = view(), to = spotOf(ball), at = seenAt(v, W, H, to.x, to.y), r = (ball.size / v.far / HALF_LENS) * (H / 2), x = (px - at.x) / r, y = (at.y - py) / r, d = x * x + y * y; if (d > 0.96) return null; const z = Math.sqrt(1 - d), c = Math.cos(tilt), s = Math.sin(tilt), up = y * c + z * s, out = z * c - y * s; return { lng: ((((lon + Math.atan2(x, out)) * 180) / Math.PI + 540) % 360 + 360) % 360 - 180, lat: (Math.asin(clamp(up, -1, 1)) * 180) / Math.PI }; };
+  // (What he points at may be beside the world by then: it comes as near to that as it can, and never all at once.)
   // Turns the world till `at` ({ lng, lat }) is `x`, `y` from its middle (in its own radii), a part of the way at a time.
-  const turnTo = ({ lng, lat }, x, y, part) => { for (let n = 0; n < 3; n += 1) { const now_ = onBall(lng, lat, lon, tilt); if (now_.z < 0.15) { const goal = (lng * Math.PI) / 180, turns = Math.round((lon - goal) / (Math.PI * 2)) * Math.PI * 2 + goal; lon += (turns - lon) * part; tilt += ((lat * Math.PI) / 180 - tilt) * part; return; } lon += ((now_.x - x) / Math.max(0.3, now_.z)) * part; tilt = clamp(tilt + ((now_.y - y) / Math.max(0.3, now_.z)) * part, -1.35, 1.35); } };
+  const turnTo = ({ lng, lat }, x, y, part) => { const out = Math.hypot(x, y); if (out > 0.92) { x *= 0.92 / out; y *= 0.92 / out; } for (let n = 0; n < 3; n += 1) { const now_ = onBall(lng, lat, lon, tilt); if (now_.z < 0.15) { const goal = (lng * Math.PI) / 180, turns = Math.round((lon - goal) / (Math.PI * 2)) * Math.PI * 2 + goal; lon += (turns - lon) * part; tilt += ((lat * Math.PI) / 180 - tilt) * part; return; } lon += ((now_.x - x) / Math.max(0.3, now_.z)) * part; tilt = clamp(tilt + ((now_.y - y) / Math.max(0.3, now_.z)) * part, -1.35, 1.35); } };
 
   // --- Going there --------------------------------------------------------------------------------------------------------------------------------
   // (`line`: the spot he scrolls in on, high above. The distance follows the wheel a little behind, and the middle keeps in step with it so that the spot
@@ -174,11 +175,13 @@ export const createZoom = (box, { still = () => false, onTell = () => {}, onPick
       else if (was > dl.pick) { const { one } = fresh ? nearestStar(px, py, was) : { one: null }; if (one && one.key !== star.key && far > 0.8) { const m = middle(was); arrive(one); keep(m.x, m.y, was); } off.x *= 0.94; off.y *= 0.94; }
       else if (!ball || (fresh && was > ln(wholeWorld(ball.size) * 2.6))) { const { one } = nearestWorld(px, py); if (one) choose(one); }
       // (Close to a world he goes down to what he points at: that stays under the pointer.)
-      if (ball?.solid && was < ln(wholeWorld(ball.size) * 1.6) && was > ln(landing(ball.size)) && (fresh || !held)) { const at = pointOn(px, py); held = at ? { ...at, px, py } : null; if (at && fresh && !fly.length) spot = null; }
+      if (ball?.solid && was > ln(landing(ball.size)) && (fresh || !held)) { wish = { px, py, anew: fresh && was < ln(wholeWorld(ball.size) * 1.6) }; hold(); }
       pan.x *= 0.8; pan.y *= 0.8;
-    } else { held = null; off.x *= 0.95; off.y *= 0.95; pan.x *= 0.85; pan.y *= 0.85; if (next > ln(SYSTEM * 1.6)) { ball = null; spot = null; } }
+    } else { letLoose(); off.x *= 0.95; off.y *= 0.95; pan.x *= 0.85; pan.y *= 0.85; if (next > ln(SYSTEM * 1.6)) { ball = null; spot = null; } }
     aim = clamp(next, bottom(), dl.whole()); if (still()) { now.l = aim; Object.assign(now, middle(aim)); }
   };
+  // (Which point that is is known only once the picture itself has come near, whatever his wheel has asked for by then: held from far off it made the world spin.)
+  let wish = null; const letLoose = () => { held = null; wish = null; }, hold = () => { if (!wish || !ball?.solid || now.l > ln(wholeWorld(ball.size) * 1.6)) return; const { px, py, anew } = wish, at = now.l > ln(landing(ball.size)) ? pointOn(px, py) : null; wish = null; held = at ? { ...at, px, py } : null; if (at && anew && !fly.length) spot = null; };
   // Holds the middle at a spot of the galaxy, whatever star is chosen.
   const keep = (x, y, l) => { off.x = off.y = pan.x = pan.y = 0; const m = middle(l), s = Math.max(0.05, smooth(ln(0.12), ln(8), l)), far = Math.exp(l); off.x = (x - m.x) / far / s; off.y = (y - m.y) / far / s; };
   // (High above, with no star chosen yet, the middle hangs on the star nearest to it, so that nothing pulls it back.)
@@ -204,7 +207,7 @@ export const createZoom = (box, { still = () => false, onTell = () => {}, onPick
     const its = level === 4 && region ? REGIONS[region - 1] : null, to = its ? (its.n === regionAt(SUN.x, SUN.y).n ? THE_SUN : farStar(starsIn(region)[0])) : key ? starBy(key) : place ? starBy(starOf(place)) : region ? farStar(starsIn(region)[0]) : star, near = level ?? (id ? 0 : place ? 1 : key ? 2 : region ? 4 : 2); if (!to) return null;
     return { star: to, world: near < 2 ? place || (to.key === star.key && ball) || "first" : null, spot: near < 2 ? id || "" : undefined, l: near === 0 ? "ground" : near === 1 ? (id ? "region" : "world") : near === 2 ? ln(SYSTEM) : near === 3 ? ln(NEARBY) : region ? ln(8200) : dl.whole(), ...(its ? { mid: { x: its.x, y: its.y } } : {}) };
   };
-  const to = (at) => { const way = wayTo(at); if (!way) return; if (way.star.key === star.key && way.world === undefined) return; held = null; go(way); if (way.l === dl.whole()) { off.x = off.y = 0; } };
+  const to = (at) => { const way = wayTo(at); if (!way) return; if (way.star.key === star.key && way.world === undefined) return; letLoose(); go(way); if (way.l === dl.whole()) { off.x = off.y = 0; } };
   // The same with no way there: for the first picture.
   const put = (at) => { const way = wayTo(at); if (!way) return; letGo(); fly = [{ star: way.star }]; step(); fly = [{ ...way, star: undefined }]; step(); letGo(); now.l = aim; if (!way.mid) off.x = off.y = pan.x = pan.y = 0; Object.assign(now, middle(aim)); if (spot) { lon = (spot.lng * Math.PI) / 180; tilt = (spot.lat * Math.PI) / 180; } };
 
@@ -255,7 +258,7 @@ export const createZoom = (box, { still = () => false, onTell = () => {}, onPick
       if (worn !== ball.key) { globe.wear(maps.get(ball.key)); worn = ball.key; }
       // (It turns by itself only while he is far enough off to see all of it, and never against his hand.)
       if (!hand && !still() && look.turns && !bound) lon -= gap * 0.00002 * smooth(ln(wholeWorld(ball.size)), ln(wholeWorld(ball.size) * 1.7), l);
-      if (bound && spot) turnTo(spot, 0, 0, (1 - Math.exp(-gap / 240)) * smooth(ln(SYSTEM * 0.6), ln(wholeWorld(ball.size) * 1.2), l)); else if (held && !hand && Math.abs(aim - l) > 0.0005) turnTo(held, (held.px - here.x) / size, (here.y - held.py) / size, 1);
+      hold(); if (bound && spot) turnTo(spot, 0, 0, (1 - Math.exp(-gap / 240)) * smooth(ln(SYSTEM * 0.6), ln(wholeWorld(ball.size) * 1.2), l)); else if (held && !hand && Math.abs(aim - l) > 0.0005) { const was = { lon, tilt }, most = gap * 0.004; turnTo(held, (held.px - here.x) / size, (here.y - held.py) / size, 1); lon = was.lon + clamp(lon - was.lon, -most, most); tilt = was.tilt + clamp(tilt - was.tilt, -most, most); }
       const what = worldLook(ball.place === "orbit" ? "" : ball.of && !["moon", "saturn"].includes(ball.place) ? "" : ball.place, ball.bars); globe.draw({ ...what, roof: 0, R: size * R, x: here.x * R, y: (H - here.y) * R, lon, tilt, drift: day * 0.0006, sun: ball.lit, towns: spotsHere().filter((one) => one.people > 0).map((one) => townOf(one, one.people)) });
     }
     // Its ground: through the haze, and down.
@@ -316,7 +319,7 @@ export const createZoom = (box, { still = () => false, onTell = () => {}, onPick
     if (event.target.closest?.("[data-own]") && !hand) { pointer = null; return; } const at = whereAt(event); pointer = at; if (!hand) return; const dx = at[0] - hand.at[0], dy = at[1] - hand.at[1]; hand.moved += Math.hypot(dx, dy); if (hand.moved < 4) return; hand.at = at; letGo(); aim = clamp(aim, now.l - 3, now.l + 3);
     const l = now.l, k = HALF_LENS / (H / 2);
     if (ball && l < ln(landing(ball.size) * 1.1)) { ground?.own.turn(dx, dy); }
-    else if (ball && l < ln(ball.size * 14)) { hand.spin = true; bound = false; held = null; spot = null; const turn = 1 / Math.max(60, (ball.size / Math.exp(l)) / k); lon -= dx * turn; tilt = clamp(tilt + dy * turn, -1.2, 1.35); }
+    else if (ball && l < ln(ball.size * 14)) { hand.spin = true; bound = false; letLoose(); spot = null; const turn = 1 / Math.max(60, (ball.size / Math.exp(l)) / k); lon -= dx * turn; tilt = clamp(tilt + dy * turn, -1.2, 1.35); }
     else if (l < dl.pick) { pan.x = clamp(pan.x - dx * k, -0.5, 0.5); pan.y = clamp(pan.y + (dy * k) / C, -0.5, 0.5); now.x -= dx * k * Math.exp(l); now.y += ((dy * k) / C) * Math.exp(l); }
     else { const far = Math.exp(aim), x = now.x - dx * k * Math.exp(l), y = now.y + ((dy * k) / C) * Math.exp(l), out = Math.hypot(x, y); if (out < 52000) { keep(x, y, aim); now.x = x; now.y = y; } void far; }
   };
