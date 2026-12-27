@@ -53,6 +53,6 @@ The same small made-up map each time (`onEarth.test.js`): "Big" attacks "Small",
 ## Tests
 - `onEarth.test.js`, 12 tests: the table above, a skip whole and in odd pieces alike, Undo keeps the peace, and a hundred fleets over a hundred countries for a year in under 4 seconds.
 - The near tests: 331 pass, none fail. The notice, gradients and strings: 23 pass. The full suite was not run.
-- Played in Rise to Power with a pretend AI, a skip of 35 days each time: with guarding, help and three stations; with a war begun by the two presses; and without any of it.
-- **What the AI is sent:** with guarding, help and stations the requests are the same as without but for the money he has left. A war of his own is told as one begun by his army always was: 269 characters. No ship, fleet or colony is named.
+- Played in Rise to Power with a pretend AI, a skip of 35 days each time: with guarding, help and three stations; with a war begun by the two presses; and without any of it. The war was played again after the colonies were merged in.
+- **What the AI is sent:** with guarding, help and stations the requests are the same as without but for the money he has left. A war of his own is told as one begun by his army always was: about 290 characters. No ship, fleet or colony is named.
 - Looked at at 1920 by 1080 and 1366 by 768, and the notice at phone width.
