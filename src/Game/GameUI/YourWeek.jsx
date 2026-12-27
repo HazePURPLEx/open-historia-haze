@@ -18,6 +18,7 @@ import "./eventsWorkspace.css";
 
 const MONTHS = ["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"];
 // "2016-01-04" as "4 Jan".
+const yearOf = (date) => String(date || "").slice(0, -6);
 const shortDate = (date) => {
   const [, month, day] = String(date || "").match(/-(\d{2})-(\d{2})$/) || [];
   return month ? `${Number(day)} ${MONTHS[Number(month) - 1] || ""}` : "";
@@ -101,7 +102,7 @@ export const YourWeek = ({ from, to, open: startOpen = true }) => {
   return (
     <section className="oh-week" aria-label={title} data-oh-your-week="">
       <button type="button" className="oh-events-fold oh-tap-row" aria-expanded={open} onClick={() => setOpen((now) => !now)}>
-        <span><b>{title}</b> <span>{shortDate(recap.from)} – {shortDate(recap.to)}</span></span>
+        <span><b>{title}</b> <span>{shortDate(recap.from)}{yearOf(recap.from) === yearOf(recap.to) ? "" : ` ${yearOf(recap.from)}`} – {shortDate(recap.to)}{yearOf(recap.from) === yearOf(recap.to) ? "" : ` ${yearOf(recap.to)}`}</span></span>
         {!open && <em>{[startOpen && recap.business?.waiting.length ? `${recap.business.waiting.length} waiting for you` : "", recap.plans.length ? `${done} of ${plural(recap.plans.length, "plan")} done` : "", recap.stats.length ? plural(recap.stats.length, "stat") + " moved" : ""].filter(Boolean).join(" · ")}</em>}
       </button>
       {open && (

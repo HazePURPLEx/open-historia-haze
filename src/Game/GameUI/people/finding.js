@@ -17,6 +17,6 @@ export const lookForSomebody = async (words) => {
     const found = await findSomebodyNew({ words });
     set({ looking: false, said: found.name ? "" : "Nobody came back. Try again, or ask for somebody else." });
     return found.name ? found : null;
-  } catch (caught) { set({ looking: false, said: String(caught?.message || caught).replace(/^AI task "\w+" failed: /, "") }); return null; }
+  } catch (caught) { set({ looking: false, said: String(caught?.message || caught) }); return null; }
 };
 export const sayOfFinding = (said) => set({ ...state, said });
