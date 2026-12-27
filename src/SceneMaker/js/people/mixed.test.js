@@ -1,5 +1,5 @@
 import test from "node:test"; import assert from "node:assert/strict"; import fs from "node:fs"; import { fileURLToPath } from "node:url";
-import { WHOLE_HEADS } from "./heads-list.js"; import { openPack } from "./data.js"; import { PARTS, canMix, mixName, mixOf, mixPictures, mixShape } from "./mixed.js"; import { openRims } from "./heads.js"; import { mixOn, mixesWith, onHead, setMix } from "../page/heads.js";
+import { WHOLE_HEADS } from "./heads-list.js"; import { openPack } from "./data.js"; import { PARTS, canMix, mixName, mixOf, mixPictures, mixShape, toned, lipsOn } from "./mixed.js"; import { openRims } from "./heads.js"; import { mixOn, mixesWith, onHead, setMix } from "../page/heads.js";
 const at = fileURLToPath(new URL("../../../../public/scene-maker/assets/people/", import.meta.url)), mixes = WHOLE_HEADS.filter((h) => h.mixes), [a, b, c] = mixes;
 globalThis.fetch = async (u) => new Response(fs.readFileSync(at + u));
 
@@ -32,8 +32,16 @@ test("make-up on a mixed face goes round the eyes it has and on the lips it has,
   const nose = mixShape(S, A, { nose: B }); assert.deepEqual(nose.rims, A.rims); assert.ok(nose.lit.every((v, i) => Math.abs(v - A.lit[i]) < 1e-9)); assert.equal(mixShape(S, { ...A, rims: null }, { nose: B }).rims, undefined);
 });
 test("the pictures: only where the feature is, in the skin of the head it goes on, and an eyeball in its own colour", () => {
-  const size = 4, dot = (v) => Uint8ClampedArray.from({ length: size * size * 4 }, (_, i) => (i % 4 === 3 ? 255 : v)), mask = new Uint8ClampedArray(size * size * 4), base = { colour: dot(200), slopes: dot(128) }, other = { part: 0, by: [.5, .5, .5], colour: dot(200), slopes: dot(90) };
+  const size = 4, dot = (v) => Uint8ClampedArray.from({ length: size * size * 4 }, (_, i) => (i % 4 === 3 ? 255 : v)), mask = new Uint8ClampedArray(size * size * 4), base = { colour: dot(200), slopes: dot(128) }, other = { part: 0, by: toned({ meta: { tone: [.2, .2, .2] } }, { meta: { tone: [.4, .4, .4] } }), colour: dot(200), slopes: dot(90) };
   const go = (m) => { const at_ = { colour: base.colour.slice(), slopes: base.slopes.slice() }; for (const _ of mixPictures(size, at_, m, [other])); return at_; };
   assert.deepEqual(go(mask), base); const eye = mask.slice(); for (let i = 0; i < eye.length; i += 4) if ((i / 4) % size < 2) eye[i] = 255; const got = go(eye); assert.ok(got.colour[0] < 160 && got.colour[0] > 130, String(got.colour[0])); assert.equal(got.slopes[0], 90);
   const ball = eye.slice(); for (let i = 0; i < ball.length; i += 4) if ((i / 4) % size > 1) ball[i + 1] = 255; assert.equal(go(ball).colour[0], 200);
+});
+test("skin becomes the other's skin, on lighter skin what stands out from it doesn't go white, and between two alike nothing changes", () => {
+  const of = (...tone) => ({ meta: { tone } }), dark = of(.08, .05, .04), pale = of(.5, .35, .27), step = (l) => Math.round(255 * l ** (1 / 2.2)); toned(pale, dark).forEach((t, c) => { assert.ok(Math.abs(t[step(dark.meta.tone[c])] - pale.meta.tone[c]) < .02); assert.ok(t[step(dark.meta.tone[c] * 2.5)] < pale.meta.tone[c] * 1.9); });
+  toned(pale, pale)[0].forEach((l, i) => assert.ok(Math.abs(l - (i / 255) ** 2.2) < 1e-6));
+});
+test("the lips of dark skin are darker than the skin round them on light skin, and as they are on dark", () => {
+  const of = (...tone) => ({ meta: { tone } }), dark = of(.10, .045, .024), pale = of(.76, .4, .28), size = 4, dot = (...c) => Uint8ClampedArray.from({ length: size * size * 4 }, (_, i) => [...c, 255][i % 4]), mask = dot(0, 0, 255), step = (l) => Math.round(255 * l ** (1 / 2.2)), go = (B, H) => { const at_ = { colour: dot(...B.meta.tone.map(step)), slopes: dot(128, 128, 128) }, skin = [...at_.colour.slice(0, 3)]; for (const _ of mixPictures(size, at_, mask, [{ part: 2, by: toned(B, H), lips: lipsOn(B, H), colour: dot(...[.28, .092, .083].map(step)), slopes: dot(128, 128, 128) }])); return [skin, [...at_.colour.slice(0, 3)]]; };
+  const [skin, lips] = go(pale, dark); assert.ok(lips[1] < skin[1] * .9 && lips[0] > lips[1] * 1.2, `${skin} ${lips}`); assert.equal(lipsOn(dark, pale), null); assert.equal(lipsOn(dark, dark), null);
 });

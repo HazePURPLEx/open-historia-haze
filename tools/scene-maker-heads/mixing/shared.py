@@ -4,9 +4,10 @@
   python3 shared.py new               ->  that, for every head that has none yet or has been made anew since
 All from the finished head files, never his own. The head itself, worn as it is, isn't touched. Look at each one beside its original before it goes in (README.md)."""
 import os,sys,json,subprocess,numpy as np,cv2; from scipy.sparse import coo_matrix,diags; from scipy.sparse.linalg import splu; from scipy.spatial import cKDTree; from scipy.ndimage import distance_transform_edt as far
-from marks import load,P,R,WORK; from wrap import weld,normals,raster,rebuilt; from pack import Pack; 
+from marks import load,marksOf,P,R,WORK; from matplotlib.path import Path; from wrap import weld,normals,raster,rebuilt; from pack import Pack; 
 SHARED={'her':'woman-27-white-1'}   # (whose mesh it is; the men want one of their own, with a man's neck)
 CREASE={'her':((-.87,-2.92,1.45),.32)}   # (a place under the jaw where that mesh is folded: evened out)
+LIPS=[61,146,91,181,84,17,314,405,321,375,291,409,270,269,267,0,37,39,40,185]   # (round the lips, among the 478 marks)
 PARTS=('eyes','nose','mouth','jaw'); SLOPES=.7; SIZE=2048; HEADS=json.load(open(R+'tools/scene-maker-heads/heads.json'))
 soft=lambda a,b,x:(lambda k:k*k*(3-2*k))(np.clip((x-a)/(b-a),0,1)); lin=lambda c:(c/255.)**2.2
 def steep(S,was,now=SLOPES):
@@ -40,7 +41,7 @@ class Shared:
     def write(s):
         m=s.A['meta']; marks={**{k:v for k,v in m['at'].items()},'corner':[*m['corner'],m['at']['lips'][2]]}; t=cKDTree(s.V); ids={k:int(t.query(v)[1]) for k,v in marks.items()}
         k=Pack(); k.meta=dict(who=s.who,marks=ids,slopes=SLOPES,parts=PARTS); A=s.A; k.add('at',s.V,'q16',4e-4); k.add('place',s.w,'d16'); k.add('uv',np.round(A['uv']*65535).astype(np.uint16)); k.add('I',A['I'],'tri'); k.add('dark',A['dark']); k.add('part',s.parts,'q16',1/32000); print(k.save(P+f'shared.{s.who}.bin'),'bytes, the mesh')
-        a=np.zeros((SIZE,SIZE,5),np.uint8); v=np.c_[s.parts,s.eye]; a[s.on]=np.round((v[s.T[s.ti]]*s.ba[...,None]).sum(1)*255); j=far(~s.on,return_distances=False,return_indices=True); a=a[j[0],j[1]]; a=cv2.resize(a,(SIZE//2,SIZE//2),interpolation=cv2.INTER_AREA); f=P+f'shared.{s.who}.parts.webp'; cv2.imwrite(f,np.hstack([a[...,[2,1,0]],np.dstack([np.zeros_like(a[...,0]),a[...,4],a[...,3]])]),[cv2.IMWRITE_WEBP_QUALITY,101]); print(os.path.getsize(f),'bytes, which part is where')
+        a=np.zeros((SIZE,SIZE,5),np.uint8); v=np.c_[s.parts,s.eye]; a[s.on]=np.round((v[s.T[s.ti]]*s.ba[...,None]).sum(1)*255); j=far(~s.on,return_distances=False,return_indices=True); a=a[j[0],j[1]]; q=marksOf(s.key,s.A)[LIPS]; xy=(s.V[s.T[s.ti]]*s.ba[...,None]).sum(1); lips=np.zeros((SIZE,SIZE),np.uint8); lips[s.on]=255*(Path(q).contains_points(xy[:,:2])&(xy[:,2]>2)); a=np.dstack([a,cv2.GaussianBlur(lips,(0,0),5)]); a=cv2.resize(a,(SIZE//2,SIZE//2),interpolation=cv2.INTER_AREA); f=P+f'shared.{s.who}.parts.webp'; cv2.imwrite(f,np.hstack([a[...,[2,1,0]],np.dstack([a[...,5],a[...,4],a[...,3]])]),[cv2.IMWRITE_WEBP_QUALITY,101]); print(os.path.getsize(f),'bytes, which part is where')
     def head(s,key):
         B=load(key); assert B['meta']['who']==s.who,key; h=dict(X=s.V,nor=s.A['n'],C=s.A['C'],S=s.A['S']) if key==s.key else rebuilt(s.key,s.A,key,B,s.cover); a=s.V; X=h['X']; N=normals(X,s.ok)
         skin=(abs(a[:,0])<1.9)&(a[:,2]>2)&(((a[:,1]>1.1)&(a[:,1]<1.7))|((a[:,1]<-.75)&(a[:,1]>-1.3)&(abs(a[:,0])>.95))); m=skin[s.T].all(1)[s.ti]; tone=np.median(lin(h['C'][s.on][m].astype(float)),0)[::-1]; nor=h['nor'][s.first]
