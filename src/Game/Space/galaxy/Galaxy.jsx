@@ -15,7 +15,7 @@ import { REGION_WORLDS, regionAt, SUN } from "../../../runtime/space/age/galaxyS
 import { knows } from "../../../runtime/space/age/knows.js";
 import { whoCanRun } from "../../../runtime/space/age/people.js";
 import { ageOf } from "../../../runtime/space/age/record.js";
-import { hisStar, hisStars, mapNeeds } from "../../../runtime/space/age/starMap.js";
+import { hisStars, mapNeeds } from "../../../runtime/space/age/starMap.js";
 import { isFar, starNamed, starOf } from "../../../runtime/space/age/stars.js";
 import { useUnseenEventIds } from "../../GameUI/useUnseenEvents.js";
 import { useDiplomaticMapState } from "../../Map/useDiplomaticView.js";
@@ -28,7 +28,7 @@ import "../../PoliticalMap/politicalMap.css";
 import "./galaxy.css";
 
 const dateOf = (game) => String(game?.gameDate ?? ""), playerOf = (game) => String(game?.country ?? ""), roundOf = (game) => Number(game?.round) || 0;
-const many = (value) => (value >= 1e9 ? `${(value / 1e9).toFixed(value < 1e10 ? 1 : 0)} billion` : value >= 1e6 ? `${(value / 1e6).toFixed(value < 1e7 ? 1 : 0)} million` : Math.round(value).toLocaleString("en-GB"));
+const short = (value) => (value < 10 ? String(Math.round(value * 10) / 10) : String(Math.round(value))), many = (value) => (value >= 1e9 ? `${short(value / 1e9)} billion` : value >= 1e6 ? `${short(value / 1e6)} million` : Math.round(value).toLocaleString("en-GB"));
 const lightYears = (value) => `${(Math.round(value / 100) * 100).toLocaleString("en-GB")} light years`, shareSaid = (share) => (share >= 1 ? "Full" : share < 0.01 ? "Just begun" : `${Math.min(99, Math.floor(share * 100))}% full`);
 // Closer than this a region's stars can be told apart.
 const STARS_FROM = 10500;
@@ -90,6 +90,8 @@ export default function Galaxy({ drawer = 0, events = false }) {
     if (way) view.current?.nudge(...way); else if (event.key === "+" || event.key === "=") view.current?.zoom(1 / 1.5); else if (event.key === "-") view.current?.zoom(1.5); else return;
     event.preventDefault();
   };
+  // (Beside its card, and not half under it.)
+  const closer = (one) => view.current?.toRegion(one, window.innerWidth > 760 ? 460 : 0);
   const pick = (one) => { said.clear(); setOpen(one); }, overHis = over && his.get(over.n);
   return <div className="oh-flat oh-galaxy" data-card={open ? "" : undefined} data-events={events ? "" : undefined}>
     <canvas ref={canvas} tabIndex={0} onKeyDown={keys} aria-label="The galaxy, from above. Arrow keys move it, plus and minus zoom." />
@@ -113,7 +115,7 @@ export default function Galaxy({ drawer = 0, events = false }) {
       <button type="button" onClick={() => { shut(); view.current?.whole(); }}>Whole galaxy</button>
       <button type="button" onClick={() => view.current?.toSun()}>The Sun</button>
     </div>
-    {open && <Region key={open.n} region={open} onClose={shut} onCloser={() => view.current?.toRegion(open)} onPick={(one) => { pick(one); view.current?.toRegion(one); }} {...{ world, player, when, said, needs, unread }} />}
+    {open && <Region key={open.n} region={open} onClose={shut} onCloser={() => closer(open)} onPick={(one) => { pick(one); closer(one); }} {...{ world, player, when, said, needs, unread }} />}
   </div>;
 }
 
@@ -132,7 +134,7 @@ function Opens() {
 
 function Region({ region, world, player, when, said, needs, unread, onClose, onCloser, onPick }) {
   const { date } = when, { n } = region, own = regionOf(world, n), great = greatIn(n), days = own && !own.full ? daysToFull(world, n) : null, home = region.fromSun < 1, towards = ageOf(world).towards === `r${n}`, can = knows(world, "The Far Door", date), tried = !own && can ? withDoor(world, player, n, when) : null, busy = said.busy || unread, act = (change) => void said.write(change), somebody = ageOf(world).regions && Object.keys(ageOf(world).regions).length > 0;
-  const stars = starsIn(n), who = whoCanRun(world, date), row = ({ key, name, ly }) => { const { colonies, seen } = hisStar(world, key, date); return <button type="button" className="oh-galaxy-star" key={key} data-his={colonies.length ? "" : undefined} onClick={() => openSpace({ place: "stars", craft: key })}><span>{name}</span><em>{colonies.length ? <span data-no-translate="">{colonies[0].name}</span> : seen ? "Your ships have been here" : lightYears(ly)}</em></button>; };
+  const stars = starsIn(n), at = hisStars(world, date), who = whoCanRun(world, date), row = ({ key, name, ly }) => { const { colonies = [], seen = "" } = at[key] || {}; return <button type="button" className="oh-galaxy-star" key={key} data-his={colonies.length ? "" : undefined} onClick={() => openSpace({ place: "stars", craft: key })}><span>{name}</span><em>{colonies.length ? <span data-no-translate="">{colonies[0].name}</span> : seen ? "Your ships have been here" : lightYears(ly)}</em></button>; };
   return <aside className="oh-flat-card" aria-live="polite">
     <button type="button" className="oh-flat-close" aria-label="Close" onClick={onClose}>✕</button>
     <h2>{region.name}</h2>
@@ -144,7 +146,7 @@ function Region({ region, world, player, when, said, needs, unread, onClose, onC
         <div><dt>How full</dt><dd>{shareSaid(own.share)}</dd></div>
         <div><dt>Worlds with your people on them</dt><dd>{many(own.worlds)}</dd></div>
         {days !== null && <div><dt>Full in</dt><dd>{spanSaid(days)}</dd></div>}
-        <div><dt>Brings you</dt><dd>{moneySaid(regionBrings(world, own))} a month</dd></div>
+        <div><dt>Brings you</dt><dd>{own.share > 0.0001 ? <>{moneySaid(regionBrings(world, own))} a month</> : "Nothing yet"}</dd></div>
         <div><dt><label htmlFor="oh-galaxy-run">Run by</label></dt><dd><select id="oh-galaxy-run" value={own.run} disabled={busy} onChange={(event) => { const run = event.target.value; act((was) => withRegionRun(was, n, run, when)); }}><option value="">Nobody</option><option value="robots">Your robots</option>{who.map((one) => <option key={one.id} value={one.id} data-no-translate="">{one.name}</option>)}</select></dd><p>{own.run ? "It brings in a quarter more for that." : "With somebody in charge it brings in a quarter more."}</p></div>
       </> : <>
         <div><dt>From the Sun</dt><dd>{home ? "Around it" : lightYears(region.fromSun)}</dd></div>

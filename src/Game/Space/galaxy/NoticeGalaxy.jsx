@@ -10,7 +10,7 @@ import { TREE } from "../../../runtime/space/age/tree.js";
 import { AGE_GOLD, AGE_LINE, AGE_NIGHT, AGE_PALE } from "../../GameUI/updates/themes/spaceAgeChrome.js";
 
 const FROM = "2040-01-01", WAYS = Object.freeze([["Warp Three", ["The Far Door", "Seed Ships", "A Thousand Doors"]], ["Seed Ships", ["A Thousand Doors"]], ["A Thousand Doors", []]]);
-const LAY = 0.62, PLAYS = 7000, WIDE = 1000, HIGH = 560, STARS = 9000, SCALE = (WIDE * 0.47) / EDGE;
+const LAY = 0.57, PLAYS = 7000, WIDE = 1000, HIGH = 560, STARS = 9000, SCALE = (WIDE * 0.47) / EDGE;
 const spot = (x, y) => [WIDE / 2 + x * SCALE, HIGH / 2 - y * SCALE * LAY];
 // { steps: [[days from the first colony, [[region, how full]]]], end }: how it stands on each day something in it changes.
 const goneThrough = (without) => {
@@ -29,7 +29,7 @@ export function GalaxyPage({ still, narrow }) {
     const own = canvas.current, g = own.getContext("2d"), k = own.width / WIDE, back = document.createElement("canvas"); back.width = own.width; back.height = own.height;
     // What never changes, once: its stars and the lines of its regions.
     const b = back.getContext("2d"), { at, tint, big } = starsOf(STARS); b.setTransform(k, 0, 0, k, 0, 0); b.fillStyle = "#06080b"; b.fillRect(0, 0, WIDE, HIGH);
-    for (let n = 0; n < STARS; n += 1) { const [x, y] = spot(at[n * 3], at[n * 3 + 1]); b.globalAlpha = 0.5; b.fillStyle = `rgb(${tint[n * 3]},${tint[n * 3 + 1]},${tint[n * 3 + 2]})`; b.fillRect(x, y, 0.8 + big[n] * 0.5, 0.8 + big[n] * 0.5); }
+    for (let n = 0; n < STARS; n += 1) { const [x, y] = spot(at[n * 3], at[n * 3 + 1]); b.globalAlpha = 0.8; b.fillStyle = `rgb(${tint[n * 3]},${tint[n * 3 + 1]},${tint[n * 3 + 2]})`; b.fillRect(x, y, 1 + big[n] * 0.5, 1 + big[n] * 0.5); }
     const six = ({ x, y }, on) => { on.beginPath(); REGION_CORNERS.forEach((one, n) => { const [px, py] = spot(x + one.x * 0.97, y + one.y * 0.97); if (n) on.lineTo(px, py); else on.moveTo(px, py); }); on.closePath(); };
     b.globalAlpha = 0.5; b.strokeStyle = AGE_LINE; b.lineWidth = 0.7; for (const one of REGIONS) { six(one, b); b.stroke(); }
     const words = narrow ? 21 : 15;

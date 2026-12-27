@@ -3,8 +3,10 @@
 // goes down, or up, to that plane, as docs/integration/space-age/galaxy-and-near-stars.webp has them. Everything out to twenty light years is to
 // scale; what is further is drawn nearer than it is, in its true direction, or seven stars would make all the others one small heap. Pure sums.
 import { NOVA_STAR } from "../../../runtime/space/age/novaWorld.js";
-import { isFar, STARS, starSpot } from "../../../runtime/space/age/stars.js";
+import { isFar, starNamed, STARS, starSpot } from "../../../runtime/space/age/stars.js";
 
+// How far a star is, in words.
+export const farSaid = (key) => { const { ly } = starNamed(key); return `${ly < 100 ? ly.toFixed(1) : (Math.round(ly / 10) * 10).toLocaleString("en-GB")} light years`; };
 export const TRUE = 20, RINGS = Object.freeze([5, 10, 15, 20]);
 const SHORT = 0.4;
 // { x to the right, y toward him, z up }, in light years as they are drawn. (The minus is so that it isn't the sky in a mirror: seen from the north,

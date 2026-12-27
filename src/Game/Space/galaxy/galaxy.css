@@ -54,6 +54,7 @@
 .oh-flat-card .oh-galaxy-prize { background: #29261d; border-radius: 10px; color: var(--ink); margin: 10px 0 2px; padding: 8px 12px; }
 .oh-galaxy-prize b { color: #f0cd8b; }
 .oh-galaxy .oh-flat-card select { font-size: 14px; margin: -6px 0; max-width: 100%; min-height: 36px; padding: 4px 12px; }
+.oh-galaxy .oh-flat-card dl > div:has(select) { align-items: center; row-gap: 12px; }
 .oh-flat-card h3 { font-size: 16px; font-weight: 700; margin: 18px 0 4px; }
 .oh-galaxy .oh-flat-card .oh-flat-more { margin-right: 8px; }
 .oh-galaxy .oh-flat-card button:disabled { cursor: default; opacity: .5; }

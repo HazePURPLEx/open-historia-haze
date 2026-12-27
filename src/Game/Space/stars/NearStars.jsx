@@ -16,12 +16,12 @@ import { NOVA, NOVA_STAR } from "../../../runtime/space/age/nova.js";
 import { NOVA_WORLD } from "../../../runtime/space/age/novaWorld.js";
 import { isFar, KINDS, STARS, starNamed, starOf, worldsRound } from "../../../runtime/space/age/stars.js";
 import { daySaid, fleetLine, moneySaid, spanSaid } from "../spaceView.js";
+import { farSaid as far } from "./chart.js";
 import { createChart } from "./chartView.js";
 import { worldBall } from "./worldBall.js";
 import "./stars.css";
 
 const number = (value) => Math.round(value).toLocaleString("en-GB"), peopleSaid = (many) => (many === 1 ? "1 person" : `${number(many)} people`), capital = (text) => text.slice(0, 1).toUpperCase() + text.slice(1);
-const far = (key) => { const { ly } = starNamed(key); return `${ly < 100 ? ly.toFixed(1) : (Math.round(ly / 10) * 10).toLocaleString("en-GB")} light years`; };
 // His fleets on the map: at the Sun, at a star, or between two of them. (One among the Sun's own planets stands at the Sun.)
 const fleetsAmong = (world, date) => fleetsOf(world).map((one) => { const now = fleetAt(world, one.id, date), from = starOf(now.from) || "sun", to = starOf(now.to) || "sun"; return { id: one.id, name: one.name, colour: one.colour, ships: one.ships, from, to, place: now.from, flying: now.state === "flying" && from !== to, part: now.part, says: fleetLine(world, one, date) }; });
 
@@ -84,7 +84,7 @@ function StarCard({ star, at, world, player, when, said, go, onTree, onColony, o
       <p className="oh-space-says">{capital(one.kind)}, {far(star)} away.</p>
       {one.wonder && <p>{one.wonder}</p>}
       {one.wonder && <p className="oh-space-under">There is only one like it{seen ? ": all your space research goes a tenth faster since you came." : ". Get a ship there, and all your space research goes a tenth faster."}</p>}
-      <div className="oh-space-line"><span>From the Earth</span><b>{road ? roadSaid(road, date) === "One step" ? "One step, by the gate" : `${roadSaid(road, date)} by ${AGE_ENGINES[road.engine]?.label || "ship"}` : "Out of reach"}</b></div>
+      <div className="oh-space-line"><span>From the Earth</span><b>{road ? roadSaid(road, date) === "One step" ? gateOpen(world, star, date) && gateOpen(world, "sun", date) ? "One step, by the gate" : "One step, by The Far Door" : `${roadSaid(road, date)} by ${AGE_ENGINES[road.engine]?.label || "ship"}` : "Out of reach"}</b></div>
       {!road && <button type="button" className="oh-win-quiet" onClick={() => onTree("Antimatter Engine")}>You need an engine that can leave for a star</button>}
       {seen && <div className="oh-space-line"><span>Your first ship came</span><b data-no-translate="">{daySaid(seen)}</b></div>}
     </article>
@@ -113,7 +113,7 @@ function World({ it, seen, open, onOpen, world, player, when, said, go, onColony
   const { date } = when, bars = barsOf(world, it.key, date), colony = colonyIn(world, it.key, date), row = useRef(null);
   useEffect(() => { if (open) row.current?.scrollIntoView({ block: "nearest" }); }, [open]);
   return <div className="oh-stars-world" data-open={open ? "" : undefined} data-his={colony ? "" : undefined} ref={row}>
-    <button type="button" aria-expanded={open} onClick={onOpen}><Ball place={it.key} bars={bars} seen={seen} /><span><b>{it.name}</b><em>{colony ? <><span data-no-translate="">{colony.name}</span>, {peopleSaid(colony.people)}</> : seen ? KINDS[it.kind].name : it.real ? "Known from the Earth" : "Not visited yet"}</em></span></button>
+    <button type="button" aria-expanded={open} onClick={onOpen}><Ball place={it.key} bars={bars} seen={seen} /><span><b>{it.name}</b><em>{colony ? (colony.name === it.name ? peopleSaid(colony.people) : <><span data-no-translate="">{colony.name}</span>, {peopleSaid(colony.people)}</>) : seen ? KINDS[it.kind].name : it.real ? "Known from the Earth" : "Not visited yet"}</em></span></button>
     {open && <div>
       {seen && <p>{it.says}</p>}<p>{it.about}</p>
       {seen && <><p className="oh-space-under">{it.finds.join(" ")}</p>

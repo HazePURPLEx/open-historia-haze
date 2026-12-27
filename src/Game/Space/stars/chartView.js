@@ -7,7 +7,7 @@ import { isFar, starNamed, worldsRound } from "../../../runtime/space/age/stars.
 import { glowOf } from "../globes.js";
 import { drawFleet, inkOf } from "../ships/drawFleet.js";
 import { fewOf } from "../ships/formation.js";
-import { apart, namesPlaced, onScreen, RINGS, spotOf, starsShown, wholeScale, worldsAt } from "./chart.js";
+import { apart, namesPlaced, onScreen, RINGS, farSaid, spotOf, starsShown, wholeScale, worldsAt } from "./chart.js";
 import { worldBall } from "./worldBall.js";
 
 const TAU = Math.PI * 2, FONT = "Figtree, system-ui, sans-serif", GOLD = "214,165,75", GATE = "#7fdfe3", INK = "191,197,203";
@@ -69,7 +69,7 @@ export const createChart = (canvas, { onPick = () => {}, onNear = () => {}, room
       if (his.gate) { g.strokeStyle = GATE; g.lineWidth = 1.6; g.setLineDash(his.gate <= view.date ? [] : [3, 4]); g.beginPath(); g.arc(x, y, ring + 3.5, 0, TAU); g.stroke(); g.setLineDash([]); }
       if ((picked && close < 0.5) || hover?.star === key) { g.strokeStyle = "rgba(244,241,234,.9)"; g.lineWidth = 1.4; g.beginPath(); g.arc(x, y, ring + (his.gate ? 7 : 3.5), 0, TAU); g.stroke(); }
       g.globalAlpha = 1; hits.push({ x, y, r: Math.max(15, ring + 5), star: key });
-      const about = key === "sun" ? "" : his.colonies.length && close < 0.5 ? (his.colonies.length > 1 ? `${his.colonies.length} colonies, ${view.people(his.people)}` : `${his.colonies[0].name}, ${view.people(his.people)}`) : hover?.star === key || picked ? `${starNamed(key).ly.toFixed(1)} light years` : "", bold = mine || picked || hover?.star === key ? 700 : his.seen ? 700 : 600, size = mine || his.seen || picked ? 14 : 12.5, name = key === "sun" ? "The Sun" : starNamed(key).name;
+      const about = key === "sun" ? "" : his.colonies.length && close < 0.5 ? (his.colonies.length > 1 ? `${his.colonies.length} colonies, ${view.people(his.people)}` : `${his.colonies[0].name}, ${view.people(his.people)}`) : hover?.star === key || picked ? farSaid(key) : "", bold = mine || picked || hover?.star === key ? 700 : his.seen ? 700 : 600, size = mine || his.seen || picked ? 14 : 12.5, name = key === "sun" ? "The Sun" : starNamed(key).name;
       names.push({ x, y, r: ring + (his.gate ? 4 : 0), wide: Math.max(widthOf(name, size, bold), about ? widthOf(about, 12, 600) : 0), high: about ? 32 : 17, name, about, size, bold, colour: mine ? "#f0cd8b" : his.seen || picked || hover?.star === key ? "#f4f1ea" : `rgba(${INK},.72)`, alpha: key === view.star ? 1 : far * (1 - close), rank: hover?.star === key ? 0 : picked ? 1 : mine ? 2 : his.fleets.length || his.seen ? 3 : 4 + Math.hypot(x - sun.x, y - sun.y) / 1e4, must: mine || picked || hover?.star === key });
     }
     // His ships: on their road, or beside the star where they wait.
@@ -81,9 +81,9 @@ export const createChart = (canvas, { onPick = () => {}, onNear = () => {}, room
     }
     for (const key of KEYS) { const here = view.fleets.filter((one) => !one.flying && one.from === key); if (!here.length || (key === view.star && close > 0.5)) continue; const { x, y } = where.get(key), r = SIZES[key === "sun" ? "sun" : starNamed(key).look]; here.slice(0, 2).forEach((one, n) => put({ ...one, few: fewOf(one.ships).slice(0, 1) }, x + r + 17 + n * 9, y - r - 13 - n * 12, 18, small ? 20 : 26, 0.35)); }
     if (close > 0.02) closeUp(where.get(view.star), mid, close, seconds, put);
-    // The names, those that matter most first.
+    // The names, those that matter most first. (Close to one star there are only its worlds': its own stands over the page.)
     const order = names.filter((one) => one.alpha > 0.05).sort((a, b) => a.rank - b.rank), seats = namesPlaced(order, taken, mid.box);
-    seats.forEach((seat, n) => { const one = order[n]; if (!seat || (close > 0.5 && one.rank !== 1)) return; const align = seat.side < 0 ? "right" : seat.side > 0 ? "left" : "center", x = seat.side < 0 ? seat.left + one.wide : seat.side > 0 ? seat.left : seat.left + one.wide / 2; write(one.name, x, seat.top + 8.5, { ...one, align }); if (one.about) write(one.about, x, seat.top + 24, { size: 12, colour: `rgba(${INK},.95)`, align, alpha: one.alpha }); });
+    seats.forEach((seat, n) => { const one = order[n]; if (!seat || close > 0.5) return; const align = seat.side < 0 ? "right" : seat.side > 0 ? "left" : "center", x = seat.side < 0 ? seat.left + one.wide : seat.side > 0 ? seat.left : seat.left + one.wide / 2; write(one.name, x, seat.top + 8.5, { ...one, align }); if (one.about) write(one.about, x, seat.top + 24, { size: 12, colour: `rgba(${INK},.95)`, align, alpha: one.alpha }); });
     // How far the rings are, where no name of a star is in the way.
     if (close < 0.5 && KEYS[0] === "sun") { const free = RINGS.map((ring) => { const x = sun.x - ring * scale * 0.74, y = sun.y - ring * scale * 0.672 * Math.sin(cam.tilt), wide = widthOf(`${ring} light years`, 11.5, 600); return { x, y, r: 0, wide, high: 14 }; }), boxes = [...taken, ...seats.map((seat, n) => seat && [seat.left, seat.top, seat.left + order[n].wide, seat.top + order[n].high]).filter(Boolean), ...hits.filter((one) => one.star).map((one) => [one.x - 9, one.y - 9, one.x + 9, one.y + 9])]; namesPlaced(free, boxes, mid.box).forEach((seat, n) => { if (seat) write(`${RINGS[n]} light years`, seat.left, seat.top + 7, { size: 11.5, colour: `rgba(${INK},.5)`, alpha: 1 - close * 2 }); }); }
   };
@@ -96,7 +96,7 @@ export const createChart = (canvas, { onPick = () => {}, onNear = () => {}, room
       if (picture) g.drawImage(picture, x - picture.width / ratio / 2, y - picture.height / ratio / 2, picture.width / ratio, picture.height / ratio); else { g.fillStyle = "#1a2027"; g.beginPath(); g.arc(x, y, r, 0, TAU); g.fill(); g.strokeStyle = `rgba(${INK},.5)`; g.lineWidth = 1; g.stroke(); }
       if (here.length || row.key === view.world || hover?.world === row.key) { g.strokeStyle = here.length ? `rgb(${GOLD})` : "rgba(244,241,234,.9)"; g.lineWidth = 1.8; g.beginPath(); g.arc(x, y, r + 5, 0, TAU); g.stroke(); }
       g.globalAlpha = 1; if (alpha > 0.5) hits.push({ x, y, r: r + 9, star: view.star, world: row.key });
-      const about = here.length ? `${here[0].name}, ${view.people(here.reduce((sum, one) => sum + one.people, 0))}` : seen ? view.kindOf(there) : there.real ? "Known from the Earth" : "Not visited yet";
+      const about = here.length ? `${here[0].name === there.name ? "" : `${here[0].name}, `}${view.people(here.reduce((sum, one) => sum + one.people, 0))}` : seen ? view.kindOf(there) : there.real ? "Known from the Earth" : "Not visited yet";
       return { x, y, r: r + 6, name: there.name, about, wide: Math.max(widthOf(there.name, 14, 700), widthOf(about, 12.5, 600)), high: 34, must: true, gold: here.length > 0 };
     });
     const boxes = []; for (const one of view.fleets.filter((each) => !each.flying && each.from === view.star)) { const row = rows.find(({ key }) => key === one.place) || rows[0], n = boxes.length; if (n < 6 && row) boxes.push(put(one, spot.x + row.x + 46 + (n % 2) * 40, spot.y + row.y - 44 - n * 20, 14, short ? 34 : 52, 0.35)); }
