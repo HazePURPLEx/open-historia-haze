@@ -1,5 +1,5 @@
 /*! Open Historia — the lands of Mars © 2026 Nicholas Krol, AGPL-3.0-or-later (see LICENSE). */
-// Made by scripts/space-age/make-mars-lands.mjs from the heights of Mars: change it there. How to read it: lands.js.
+// Made by scripts/space-age/make-lands.mjs from the heights of Mars: change it there. How to read it: lands.js.
 // (Heights: public/mars/CREDITS.txt.)
 export const LANDS = [
   { id: "isidis", name: "Isidis", good: "flat", near: "crater", lng: 90.9, lat: 15.4, ring: [-20, 20, 50, -46, -44], beside: [6, 13, 14, 22, 23] },

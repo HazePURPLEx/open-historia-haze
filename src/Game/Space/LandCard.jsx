@@ -7,7 +7,7 @@ import { storySpace } from "../../runtime/space/atWork.js";
 import { placeAt, placeSaid } from "../../runtime/space/places.js";
 import { fleetsOf } from "../../runtime/space/age/fleets.js";
 import { starOf } from "../../runtime/space/age/stars.js";
-import { hasMap, landAt, landsOn } from "../../runtime/space/age/lands.js";
+import { landAt } from "../../runtime/space/age/lands.js";
 import { holderOf, homeAt, othersOn, spotsSeen } from "../../runtime/space/age/settled.js";
 import { GOODS } from "../../runtime/space/age/spots.js";
 import { BasesHere, GoodFor, NewBase } from "./Bases.jsx";
@@ -19,15 +19,17 @@ const NEAR_SAID = { ice: "Beside the ice.", crater: "Beside a great crater.", ca
 const Country = ({ code }) => { const name = useCountryDisplayName(code); return <span data-no-translate="">{name || code}</span>; };
 const whole = (place) => (["jupiter", "saturn", "uranus", "neptune", "ceres"].includes(place) ? placeAt(place).lands.replace(/^.*, /, "") : placeSaid(place));
 
-// Folded, those somebody else is in and the first free one of each kind (his own stand above it, YoursHere in Bases.jsx); or every one, his first.
+const FEW = 6;
+// Folded, those somebody else is in and the first free one of each kind (his own stand above it, YoursHere in Bases.jsx); or every one, his first. A far-off
+// world is run as one, so there they are all folded away until he wants them.
 export function LandsList({ place, world, when, go }) {
   const { date } = when, [all, setAll] = useState(false), { rows, few } = useMemo(() => {
-    const rank = (one) => (one.his.length ? 0 : one.others.length ? 1 : 2), seen = spotsSeen(world, place, date).filter((one) => one.id).sort((a, b) => rank(a) - rank(b) || b.people - a.people), free = seen.filter((one) => rank(one) === 2);
-    return { rows: seen, few: [...seen.filter((one) => rank(one) === 1), ...free.filter((one, n) => free.findIndex(({ good }) => good === one.good) === n)] };
+    const rank = (one) => (one.his.length ? 0 : one.others.length ? 1 : 2), seen = spotsSeen(world, place, date).filter((one) => one.id).sort((a, b) => rank(a) - rank(b) || b.people - a.people), free = starOf(place) ? [] : seen.filter((one) => rank(one) === 2);
+    return { rows: seen, few: [...seen.filter((one) => rank(one) === 1), ...free.filter((one, n) => free.length <= FEW || free.findIndex(({ good }) => good === one.good) === n)] };
   }, [world, place, date]), shown = all ? rows : few;
   if (rows.length < 2) return null;
   return <article>
-    <small>{hasMap(place) ? `Its ${rows.length} regions` : "Where to come down"}</small>
+    <small>Its {rows.length} regions</small>
     {shown.map((one) => <button type="button" className="oh-win-row" key={one.id} data-his={one.his.length ? "" : undefined} onClick={() => go({ spot: one.id })}><span>{one.name}{one.his.length > 0 ? <i>{one.people ? <><span data-no-translate="">{one.his[0].name}</span>, {peopleSaid(one.people)}</> : <>Yours, on its way</>}</i> : one.holder.name ? <i><Country code={one.holder.name} /></i> : null}</span><em>{GOODS[one.good].name}</em></button>)}
     {rows.length > shown.length || all ? <button type="button" className="oh-win-quiet" onClick={() => setAll(!all)}>{all ? "Show fewer" : `Show all ${rows.length}`}</button> : null}
   </article>;

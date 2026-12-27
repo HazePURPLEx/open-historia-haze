@@ -30,6 +30,17 @@ export const GALAXY_DIALS = Object.freeze({
   brings: 1e10, run: 1.25, centre: 2,
 });
 
+// --- The regions of a world (lands.js) ----------------------------------------------------------------------------------------------------------------------
+// How many a world has: [the fewest, the most]. On a world round another star it goes by its size. The Sun's own have names, so theirs are lists (spots.js, and
+// scripts/space-age/make-lands.mjs for Mars and the Moon), which a test holds to these.
+export const LAND_DIALS = Object.freeze({
+  mars: Object.freeze([32, 32]),
+  // The Moon, Venus and Mercury; and the small moons and dwarf planets.
+  near: Object.freeze([12, 16]), small: Object.freeze([4, 6]),
+  // Round another star; and a rare one there that was green before he came, as Nova Prime is.
+  star: Object.freeze([6, 10]), rare: Object.freeze([20, 30]),
+});
+
 // --- What the Earth gives space (space/launchSite.js) ------------------------------------------------------------------------------------------------------
 export const EARTH_DIALS = Object.freeze({
   // The part of a launch's price saved from the best place on Earth, the equator, where the ground itself turns fastest. (Nothing ever costs more than from far away.)
