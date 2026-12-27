@@ -50,7 +50,6 @@ The Atlas costs more only where there used to be black: there is ground to draw 
 
 ## Not tried
 
-- Strikes in flight and a satellite's first round, seen on a second copy or crossing the Pacific edge. The code draws them on every copy; nobody has watched it. **Look hardest here.**
 - A real graphics card, a phone, and the Windows client (Electron isn't installed here). Page zoom was tried only as a change of window size.
 - The Atlas's streets: their server can't be reached from here.
 
@@ -59,3 +58,9 @@ The Atlas costs more only where there used to be black: there is ground to draw 
 No new interface strings, no new rules of play. A line for the entry:
 
 > The maps go round. Drag Political, the Atlas or The Net sideways for as long as you like: no edge, and no more black at the side.
+
+## Checked again by Claude F, 27 December, 21:40
+- **Strikes and a satellite, watched** on the game's own code with a page round it, not in a whole game: missiles from Japan to California and bombers the other way fly over 180 degrees without a break, with the middle of the map on either side of it; a strike from London lands on Moscow on both copies of the world at once; a satellite rises and trails on both copies, and crosses the edge.
+- **Presses near 180 degrees:** Siberia's end, Wrangel, Fiji on both sides and New Zealand open the right land from four places of the map, and Siberia on the left, middle and right copy.
+- 830 tests of the maps and space pass on `1f02267f6`.
+- Still not tried: a real graphics card, a phone, the Windows client.

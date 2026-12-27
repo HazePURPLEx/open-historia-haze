@@ -53,6 +53,20 @@ import { RELEASES } from "./notesReleases.js";
 // The updates since the notice existed, newest first (new ones at the top); with the past (notesPast.js) they
 // make UPDATES, newest first by date.
 const NEW_UPDATES = [
+  // The flat maps have no edge (docs/integration/maps-go-round/report.md).
+  {
+    id: "2026-12-maps-go-round",
+    kind: "minor",
+    date: "2026-12-27",
+    banners: [{
+      title: "The maps go round",
+      items: [
+        "Drag Political, the Atlas or The Net sideways for as long as you like: no edge, and no more black at the side.",
+        "Zoomed right out, the world carries on at both sides, and you can press a country wherever you see it.",
+        "Strikes, satellites and the lines on The Net go over the Pacific, and Find me takes the shorter way.",
+      ],
+    }],
+  },
   // docs/integration/fate-name/
   {
     id: "2026-12-called-fate",
