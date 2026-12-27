@@ -152,14 +152,14 @@ export function PersonPage({ one, world, date, player, people, commands, texting
           {!unmet && <Said label="Notes">{ofYou(notes)}</Said>}
           {!notes && !card?.where && !profile.looks && !profile.personality && !profile.life && !record?.looks && !one.job && <p>Nothing written down about them yet.</p>}
           <Row label="Also known as">{profile.aka}</Row>
-          <Row label="Band">{profile.band}</Row>
+          {!young && <Row label="Band">{profile.band}</Row>}
           {!locked && <div className="oh-person-press">
             {card && <button type="button" onClick={onEdit}>Edit</button>}
-            <button type="button" onClick={() => setNaming(!naming)}>Nickname and band</button>
+            <button type="button" onClick={() => setNaming(!naming)}>{young ? "Nickname" : "Nickname and band"}</button>
             {card && (sure ? <><span>Remove them?</span><button type="button" data-danger="" onClick={async () => { setSure(false); await people.remove(card); onGone(); }}>Remove</button><button type="button" onClick={() => setSure(false)}>Keep</button></>
               : <button type="button" data-danger="" onClick={() => setSure(true)}>Remove</button>)}
           </div>}
-          {naming && <RecordForm collection="profiles" initial={kept.profile || { name }} busy={busy} onCancel={() => setNaming(false)} onSave={async (values) => {
+          {naming && <RecordForm collection="profiles" without={young ? ["band"] : []} initial={kept.profile || { name }} busy={busy} onCancel={() => setNaming(false)} onSave={async (values) => {
             // A band he set himself is his: the Advisor never changes it (runtime/household.js).
             const mine = String(values.band ?? "") !== String(kept.profile?.band ?? "") ? { bandBy: "you" } : {};
             if (await home((h) => withRecord(h, "profiles", { ...values, ...mine, name: kept.profile?.name || name }))) setNaming(false);

@@ -61,7 +61,8 @@ const LINE_OF = {
 // Dates a new record usually starts on the game's own day.
 const FILL_DATES = new Set(["since", "date", "firstNight", "bloomed", "lastSpoke", "from"]);
 
-export const RecordForm = ({ collection, initial, busy, onSave, onCancel, ranks = [] }) => {
+// `without`: boxes left out, such as the band on the page of somebody under 18.
+export const RecordForm = ({ collection, initial, busy, onSave, onCancel, ranks = [], without = [] }) => {
   const [values, setValues] = useState(() => ({ ...(collection === "arrangements" && !initial ? { active: true } : {}), ...(collection === "order" && !initial ? { rank: ranks[0] || "" } : {}), ...(initial || {}) }));
   const set = (key, value) => setValues((current) => ({ ...current, [key]: value }));
   const first = FIELDS[collection][0][0];
@@ -71,7 +72,7 @@ export const RecordForm = ({ collection, initial, busy, onSave, onCancel, ranks 
       onSubmit={(event) => { event.preventDefault(); if (ready) onSave(values); }}
       style={{ ...card, display: "grid", gap: "0.4rem", gridTemplateColumns: "repeat(auto-fill, minmax(9.5rem, 1fr))" }}
     >
-      {FIELDS[collection].map(([key, label, type]) => (
+      {FIELDS[collection].filter(([key]) => !without.includes(key)).map(([key, label, type]) => (
         <label key={key} style={{ ...soft, display: "grid", gap: "0.15rem", gridColumn: ["notes", "text", "looks", "with", "every", "acts", "personality", "life", "likes", "limits"].includes(key) ? "1 / -1" : "auto" }}>
           <span>{label}</span>
           {type === "rank" ? (
