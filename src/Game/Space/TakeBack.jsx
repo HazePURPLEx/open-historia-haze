@@ -7,8 +7,9 @@ import { SPACE_SOURCE } from "./useSpaceSaid.js";
 
 const lastOf = (recordChanges, date) => {
   const last = normalizeRecordChanges(recordChanges).findLast((one) => one.source === SPACE_SOURCE && !one.undone); if (!last || last.date !== date) return null;
-  const { entries, blocked } = undoPlanFor({ recordChanges }, last.id); return blocked ? null : { id: last.id, says: last.notes[0], more: entries.length - 1 };
+  const { entries, blocked } = undoPlanFor({ recordChanges }, last.id); return blocked ? null : { id: last.id, says: last.notes.find((note) => !/: .* → /.test(note)) || last.notes[0], more: entries.length - 1 };
 };
+// (What he did, before a number that moved with it: "Fame: 0 → 7".)
 export function TakeBack({ world, when, said }) {
   const last = useMemo(() => lastOf(world?.recordChanges, when.date), [world?.recordChanges, when.date]), [away, setAway] = useState("");
   if (!last || last.id === away) return null;

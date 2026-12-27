@@ -8,16 +8,18 @@ import { addGameDays, compareGameDates, diffGameDays, formatGameDateReadable, is
 import { SIZES, readPowerLine } from "./powerLines.js";
 import { armyOf, armyText, conditionWord } from "./warForces.js";
 import { contentWarId, mintWarId } from "./warRecord.js";
-import { armyGrammar, awayOf, forcesOf, formNow, HELP, membersNow, ownWar, partIn, partText, toSend, whoGoes } from "./hisPart.js";
+import { armyGrammar, awayOf, forcesOf, formNow, HELP, membersNow, ownWar, partIn, partText, toSend, whoGoes, whyNobody } from "./hisPart.js";
 import { normalizeFormations, withFormation } from "./formations.js";
 import { normalizeUnits, readyOf, unitNamed } from "./units.js";
 import { normalizeWarOrders } from "./warOrders.js";
 import { designOf, settleUnits, unitsGrammar, unitsSaid } from "./unitsMade.js";
-import { hiddenDays, hisArmies, isOwn, isQuiet, isTold, leadsOf, liveWars, normalizeFight, ownArmy, sideIn, standingOf } from "./wars.js";
+import { hiddenDays, hisArmies, isOwn, isQuiet, isTold, leadsOf, liveWars, normalizeFight, ownArmy, sideIn, standingOf, takenByHim } from "./wars.js";
+import { withThe } from "./withThe.js";
 
 const list = (value) => (Array.isArray(value) ? value : []);
 const clean = (value) => String(value ?? "").replace(/\s+/g, " ").trim();
 const fold = (value) => clean(value).toLowerCase();
+const upper = (text) => text.replace(/^./, (first) => first.toUpperCase());
 const day = (date) => formatGameDateReadable(date, "D MMMM") || date;
 const dayYear = (date) => formatGameDateReadable(date, "D MMMM YYYY") || date;
 const and = (names) => (names.length < 2 ? names.join("") : `${names.slice(0, -1).join(", ")} and ${names.at(-1)}`);
@@ -209,7 +211,7 @@ export const splitArmyLines = (world, lines, { events = [], orders = [], from = 
       const target = countryOn(world, row.country), going = his && target ? whoGoes(now, row, date) : [];
       if (!his) { no("It names no Action of his that was carried out."); continue; }
       if (!target) { no(`"${clean(row.country) || "?"}" isn't a country on the map.`); continue; }
-      if (!going.length) { no("Nobody of his is free to go."); continue; }
+      if (!going.length) { no(whyNobody(now, row.name, date)); continue; }
       const mine = ownWar(now, target, { date, player: clean(world?.person?.name), as: row.as });
       const hidden = hiddenDays(going.map((one) => ({ ...toSend(one, one.goes) })));
       for (const one of going) goes({ do: "march", date, war: mine.id, title: mine.title, as: mine.as, country: target, by: "", hidden, ...toSend(one, one.goes), ...(clean(row.place) ? { place: clean(row.place) } : {}) }, "march");
@@ -227,7 +229,7 @@ export const splitArmyLines = (world, lines, { events = [], orders = [], from = 
     if (row.do === "send") {
       const going = his && clean(row.name) ? whoGoes(now, row, date) : [];
       if (side < 0) { no(`${clean(row.country) || "Nobody"} is on neither side of ${war.title}.`); continue; }
-      if (!going.length) { no(his ? `You have no "${clean(row.name) || "?"}" free to send.` : "It names no Action of his that was carried out."); continue; }
+      if (!going.length) { no(his ? clean(row.name) ? whyNobody(now, row.name, date) : "It doesn't say who goes." : "It names no Action of his that was carried out."); continue; }
       for (const one of going) goes({ do: "help", date, war: war.id, side, by: "", his: true, ...toSend(one, one.goes) }, "send");
       continue;
     }
@@ -250,21 +252,30 @@ const storyCard = (world, war, date) => {
 };
 
 // --- To him ---------------------------------------------------------------------------------------------------------------
+// An army of his own that takes no ground, in words of his page's own; "" where it does, or isn't told to. (The AI is told howItGoes.)
+const stuck = (war) => {
+  const { fight } = war, [army, target] = leadsOf(war);
+  if (!isOwn(war, 0) || war.status !== "active" || fight.asked || fight.gained[0] || (fight.aims[0].do !== "attack" && !isQuiet(war, fight.on)) || !ownArmy(fight, fight.on).size) return "";
+  return Object.values(fight.going || {}).some((one) => one.by === 0) ? "" : `${army} has taken no ground: ${withThe(target)} is too strong for it. Send more of yours, or bring it home.`;
+};
 // The wars' part of the "what changed" page (whatChanged.js): those of his own country first.
 export const warsChanged = (before, after) => {
   const had = new Map(list(before?.wars).map((war) => [war.id, war])), home = clean(after?.person?.home);
   return list(after?.wars).flatMap((war) => {
     const fight = normalizeFight(war.fight), was = had.get(war.id), old = normalizeFight(was?.fight);
     if (!fight || (was && !["active", "ceasefire"].includes(was.status))) return [];
+    const own = war.own === true, target = leadsOf(war)[1];
     const { rows } = happened({ ...war, fight }, { from: old?.on || "" }), ground = rows.filter((one) => ["took", "freed"].includes(one.did)), held = heldText({ ...war, fight });
     const back = rows.filter((one) => one.did === "home").map((one) => `${one.who} came home from the war, worn out.`).join(" ");
-    const news = war.status === "ended" ? `${war.title} is over${war.note ? `: ${war.note}` : ""}.`
+    const news = war.status === "ended" ? `${war.title} is over${war.note ? `: ${war.note}` : ""}.${own && takenByHim(after, target) ? ` ${upper(withThe(target))} is yours.` : ""}`
       : !was ? `${war.title} has begun.${held ? ` ${held}.` : ""}`
       : rows.some((one) => one.did === "asked") ? `${war.title}: ${howItGoes({ ...war, fight }, fight.on)}`
       : ground.some((one) => one.capital) ? `${war.title}: ${ground.find((one) => one.capital).place} has ${ground.find((one) => one.capital).did === "freed" ? "been taken back" : "fallen"}. ${held}${held ? "." : ""}`
-      : ground.length ? `${war.title}: ${ground.length} place${ground.length > 1 ? "s" : ""} changed hands. ${held || "Nobody holds the other's land"}.` : "";
+      : ground.length ? `${war.title}: ${ground.length} place${ground.length > 1 ? "s" : ""} changed hands. ${held || "Nobody holds the other's land"}.`
+      // (An army of his own that gets nowhere says so: BUGS.md B-582.)
+      : own ? stuck({ ...war, fight }) || `${war.title}: ${fight.gained[0] ? "no ground changed hands" : "no ground taken yet"}.` : "";
     const text = [back, news].filter(Boolean).join(" ");
-    return text ? [{ text, rank: (back || (home && sideIn(war, home) >= 0) ? 0 : 10) + (war.status === "ended" ? 0 : !was ? 1 : 2) }] : [];
+    return text ? [{ text, rank: (back || own || (home && sideIn(war, home) >= 0) ? 0 : 10) + (war.status === "ended" ? 0 : !was ? 1 : 2) }] : [];
   }).sort((a, b) => a.rank - b.rank).map(({ text }) => text.trim());
 };
 // The Wars page: { id, title, since, open, how, why: [text], held, news: [text], friends: [text], armies: [{ who, text }], yours: his part (hisPart.js partIn), ended }.
@@ -277,7 +288,7 @@ export const warCards = (world, { date = list(world?.wars).map((war) => clean(wa
     const lately = Boolean(changed) && rows.some((one) => compareGameDates(one.date, changed) > 0);
     return {
       id: war.id, title: war.title, since: war.startedDate, over, open: !over && ((home && sideIn(war, home) >= 0) || partIn(world, war, { date }).length > 0 || lately || !isQuiet(war, date)),
-      how: over ? `Over since ${dayYear(war.endedDate)}${war.note ? `: ${war.note}` : ""}.` : howItGoes(war, date), held: heldText(war),
+      how: over ? `Over since ${dayYear(war.endedDate)}${war.note ? `: ${war.note}` : ""}.` : stuck(war) || howItGoes(war, date), held: heldText(war),
       why: [0, 1].flatMap((side) => (whyText(war, side) ? [`${leads[side]}: ${whyText(war, side)}`] : [])),
       friends: [0, 1].flatMap((side) => { const names = friendsOf(war, side, date); return names.length ? [`Beside ${leads[side]}: ${some(names, world, 5)}`] : []; }),
       armies: leads.map((who, side) => ({ who, text: isOwn(war, side) ? ownText(ownArmy(over ? null : war.fight, war.fight.on)) : armyText(armyOf(world, who)) })), own: war.own === true, yours: over ? [] : partIn(world, war, { date }), leads, news: lines, last: rows.at(-1)?.date || war.startedDate,

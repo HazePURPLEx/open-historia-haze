@@ -2209,7 +2209,8 @@ const TimelineHistoryPanel = ({
             count={turnPicker.count}
             onOlder={turnPicker.onOlder}
             onNewer={turnPicker.onNewer}
-            round={record.round}
+            // (The turns made with the Earth stopped are one page, from the day he stopped it: no one round's.)
+            round={record.mode === "space" ? 0 : record.round}
             rangeLabel={record.rangeLabel || ""}
             />
         ) : record?.rangeLabel ? <span className="oh-events-turn"><span>{record.rangeLabel}</span></span> : null}

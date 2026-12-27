@@ -25,7 +25,7 @@ import { armyOf, conditionWord } from "./warForces.js";
 import { normalizeWarOrders } from "./warOrders.js";
 import { EVERYBODY, formationNamed, goesIn, ledBy, membersOf, normalizeFormations, regrouped, reshaped, waits, withFormation, withoutFormation } from "./formations.js";
 import { armyName, defenceOf, hiddenDays, hisArmies, isOwn, isThere, isTold, leadsOf, liveWars, normalizeFight, ownWar, sideIn, wouldCome } from "./wars.js";
-import { HEALS_HOME, normalizeUnits, readyOf, worthGoing } from "./units.js";
+import { comingOf, HEALS_HOME, normalizeUnits, readyOf, worthGoing } from "./units.js";
 import { designOf, unitsGrammar, withUnitsGone, withUnitsMade } from "./unitsMade.js";
 import { workersOf } from "./workers.js";
 import { buildTitle, countOf } from "./workshopRecords.js";
@@ -143,6 +143,14 @@ export const marchesOf = (world) => { const by = new Map(); for (const one of no
 export const withoutMarch = (world, war) => ({ ...world, warOrders: normalizeWarOrders(world?.warOrders).filter((one) => !(one.do === "march" && one.war === war)) });
 // The countries an order can send one into: every one on the map that isn't his army's.
 export const canMarchOn = (world) => { const his = new Set(hisArmies(world)); return [...new Set(Object.values(world?.regionOwnershipOverrides || {}))].filter((country) => country && !his.has(country)).sort((a, b) => (a < b ? -1 : 1)); };
+// Why nobody can go: those by that name (or all of his) who are away already, or are still being made (BUGS.md B-579).
+const NOBODY = "You have nobody free to send: robots come from your Workshop, guards from a security firm, and you can design a unit of your own.";
+export const whyNobody = (world, name, date) => {
+  const everybody = !clean(name) || EVERYBODY.test(clean(name)), formation = everybody ? null : formationNamed(world, name), his = (one) => everybody || same(one.name, name) || same(one.id, name) || Boolean(formation?.parts.some((part) => part.id === one.id)), forces = forcesOf(world, { date }).filter(his);
+  const away = forces.filter((one) => one.count > 0 && one.free === 0).map((one) => one.name), coming = normalizeUnits(world?.hisUnits).filter(his).flatMap((unit) => comingOf(unit, date).map((lot) => `${lot.count.toLocaleString("en-GB")} ${unit.name} will be ready on ${formatGameDateReadable(lot.ready, "D MMMM") || lot.ready}`));
+  const said = [away.length ? `${away.join(", ")}: already away` : "", ...coming].filter(Boolean);
+  return said.length ? `${said.join(". ")}.` : everybody || forces.length ? NOBODY : `You have nobody called "${clean(name)}" to send: robots that work, the guards of a security firm, or a unit you made.`;
+};
 // { do: help | send | home | attack | hold | leave | join | talk | march | make | lose, war, country, name, count, what, size, place, beside, as }
 // → { world, note } or { world, problem }.
 export const withWarOrder = (world, row, { date = "", player = "", beats = [] } = {}) => {
@@ -178,7 +186,7 @@ export const withWarOrder = (world, row, { date = "", player = "", beats = [] } 
     const target = countryOn(world, row.country), going = whoGoes(world, row, date), mine = target ? ownWar(world, target, { date, player, as: row.as }) : null;
     if (!target) return no(`"${clean(row.country) || "?"}" isn't a country on the map.`);
     if (countryOn(world, mine.as) && !hisArmies(world).some((one) => same(one, mine.as))) return no(`${mine.as} is a country's name: call your army something else.`);
-    if (!going.length) return no(clean(row.name) && !forcesOf(world, { date }).some((one) => same(one.name, row.name)) ? `You have nobody called "${clean(row.name)}" to send: robots that work, the guards of a security firm, or a unit you made.` : "You have nobody free to send: robots come from your Workshop, guards from a security firm, and you can design a unit of your own.");
+    if (!going.length) return no(whyNobody(world, row.name, date));
     const ids = newIds(orders, date, going.length), made = going.map((one, at) => ({ id: ids[at], date, war: mine.id, do: "march", as: mine.as, country: target, by: player, ...toSend(one, one.goes), ...(clean(row.place) ? { place: clean(row.place) } : {}) }));
     return { world: { ...world, warOrders: normalizeWarOrders([...orders, ...made]) }, note: `${mine.as}: ${made.map((one) => one.what).join(", ")}, off to ${withThe(target)}` };
   }
@@ -198,8 +206,9 @@ export const withWarOrder = (world, row, { date = "", player = "", beats = [] } 
     }
     // A formation goes together, each with its place in it.
     const going = clean(row.name) ? whoGoes(world, row, date) : [], force = going[0] || forcesOf(world, { date }).find((one) => same(one.name, row.name) || same(one.id, row.name));
-    if (!force) return no(`You have nobody called "${clean(row.name) || "?"}" to send: robots that work, the guards of a security firm, or a unit you made.`);
-    if (!going.length) return no(`${force.name}: ${force.count === 1 || force.free === 0 ? "already away" : "nobody to send"}.`);
+    if (!force && clean(row.name)) return no(whyNobody(world, row.name, date));
+    if (!force) return no(`You have nobody called "?" to send: robots that work, the guards of a security firm, or a unit you made.`);
+    if (!going.length) return no(force.free === 0 ? whyNobody(world, row.name, date) : `${force.name}: nobody to send.`);
     const ids = newIds(orders, date, going.length), made = going.map((one, at) => ({ id: ids[at], date, war: war.id, do: "send", country, by, ...toSend(one, one.goes) }));
     // (The same thing told twice is one.)
     const plain = (one) => JSON.stringify({ ...one, id: "" });

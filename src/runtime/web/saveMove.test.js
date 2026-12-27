@@ -7,7 +7,7 @@ import { SAVE_MOVE_MAGIC, SAVE_MOVE_STATE_KEY, mergePackedSaves, openPackedSaves
 
 // A stand-in for idb.js: stores as Maps.
 const fakeDb = (seed = {}) => {
-  const STORES = { scenarios: "scenarios", games: "games", mapeditorDocs: "mapeditorDocs", basemapMeta: "basemapMeta", basemapPayload: "basemapPayload", flags: "flags", kv: "kv" };
+  const STORES = { scenarios: "scenarios", games: "games", mapeditorDocs: "mapeditorDocs", basemapMeta: "basemapMeta", basemapPayload: "basemapPayload", flags: "flags", kv: "kv", snapshotIndex: "snapshotIndex", snapshots: "snapshots" };
   const stores = Object.fromEntries(Object.keys(STORES).map((name) => [name, new Map()]));
   for (const [store, records] of Object.entries(seed)) for (const record of records) stores[store].set(record.id ?? record.key, record);
   return {
@@ -84,6 +84,20 @@ test("saves arrive beside what is here, and nothing here is replaced", async () 
   assert.equal(storage.map.get("theme"), "dark");
   assert.equal(storage.map.get("oh-ai-key"), "theirs");
   assert.equal(storage.map.has(SAVE_MOVE_STATE_KEY), false);
+});
+
+test("a game that arrives under a new id brings its records and its restore points with it", async () => {
+  const here = fakeDb({ games: [game("life", "2026-10-10")] });
+  const mine = { ...game("life", "2026-09-20"), json: { world: { domesticPolitics: { campaignId: "life" } } } };
+  await mergePackedSaves(await openPackedSaves(packSaves([
+    { store: "games", record: mine },
+    { store: "snapshotIndex", record: { id: "life", entries: [{ id: "snap-1", slot: "life/snap-1" }] } },
+    { store: "snapshots", record: { id: "life/snap-1", snapshot: { id: "snap-1", campaignId: "life" } } },
+  ])), here, fakeStorage());
+
+  assert.equal(here.stores.games.get("life-moved").json.world.domesticPolitics.campaignId, "life-moved");
+  const [entry] = here.stores.snapshotIndex.get("life-moved").entries;
+  assert.equal(here.stores.snapshots.get(entry.slot).snapshot.campaignId, "life-moved");
 });
 
 test("an empty library opens the game they were playing, and a second run adds nothing", async () => {
