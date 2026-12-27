@@ -31,6 +31,7 @@ import { asDone, beginBuild, buildTitle, buildsText, countOf, isDone, itemOfBuil
 import { WORKER_OPS, WORKERS_GRAMMAR, WORKERS_SKIP_RULE, applyWorkerOp, canBuild, isWorker, withWorkerItem, workersOf, workersText } from "./workers.js";
 import { suitsOf, suitsText, suitWorn } from "./suits.js";
 import { settleAppointments, payrollAgent, payrollReport } from "./advisorEmployment.js";
+import { seatPayFor } from "./seatPay.js";
 import { aisMadeOf, aisOf, aisText, mindsSettled } from "./ais.js";
 import { belongingFields, normalizeOutfits, outfitNamed, outfitsLine, needsSlot, seenHeld, seenOn, settledThings, slotOf, staysWhenUsed, withItemInside, withItemState, withSlot, withOutfitOn, withOutfitSaved } from "./belongings.js";
 import { offeredTo } from "./mayOffer.js";
@@ -490,6 +491,8 @@ const normalizeLedgerLine = (raw) => {
   // still what moved his Fortune ("Create a difference in cash and bank account", HazePURPLEx, 2026-12-14).
   const cash = Number(raw.cash);
   return { date: dateOf(raw.date), text: said, amount: Number.isFinite(sum) ? cents(sum) : 0, ...(Number.isFinite(cash) && cash ? { cash: cents(cash) } : {}),
+    // What one of his identities took in, and which (its id), for "Your week" (recap.js): never his own, and none of it moved his Fortune.
+    ...(Number(raw.theirs) > 0 && oneLine(raw.of, 60) ? { theirs: cents(Number(raw.theirs)), of: oneLine(raw.of, 60) } : {}),
     // (A whole month of long ago in one line: tidyLife.js.)
     ...(/^\d{4}-\d{2}$/.test(String(raw.month ?? "")) ? { month: raw.month } : {}) };
 };
@@ -712,7 +715,8 @@ export const identityHoldings = (character, identity) => {
     upkeep: cents(possessions.reduce((sum, item) => sum + (Number(item.upkeep) || 0), 0)),
   };
 };
-// The character with `name`'s account moved by `delta` (never below nothing), and a ledger line. { character, moved }.
+// The character with `name`'s account moved by `delta` (never below nothing), and a ledger line. { character, moved }. `line.own`: money of his own moved
+// into it, which it hasn't earned.
 const withIdentityMoney = (c, name, delta, line) => {
   const identity = c.identities.find((entry) => same(entry.name, name));
   if (!identity || !delta) return { character: c, moved: 0 };
@@ -720,7 +724,7 @@ const withIdentityMoney = (c, name, delta, line) => {
   const moved = cents(after - identity.fortune);
   if (!moved) return { character: c, moved: 0 };
   const identities = c.identities.map((entry) => (entry === identity ? { ...entry, fortune: after } : entry));
-  return { character: withLedger({ ...c, identities }, { date: line.date, text: `${identity.name}: ${line.text}`, amount: 0 }), moved };
+  return { character: withLedger({ ...c, identities }, { date: line.date, text: `${identity.name}: ${line.text}`, amount: 0, ...(moved > 0 && !line.own ? { theirs: moved, of: identity.id } : {}) }), moved };
 };
 // A company of his by its name, its ending however written ("Ltd", "Limited"): one keeping its own account.
 const firmOf = (value) => fold(value).replace(/[.,]/g, "").replace(/\b(limited|ltd|plc|inc|llc|co)\b/g, "").replace(/\s+/g, " ").trim();
@@ -824,11 +828,11 @@ export const delegateLine = (character, name, player = "") => {
 // What comes in and goes out a year, all of it: his businesses, jobs, regular money and salaries in; upkeep and regular
 // costs out (the phone's Bank app counted neither rent nor salary: HazePURPLEx, 2026-12-15). `press`: his press officer's
 // salary, kept with his deals (press.js), who left before he was warned (BUGS.md B-21). `units`: what the units he made cost to keep
-// (units.js keepAYear). `own`: what the businesses he owns himself bring and take (ventures.js hisOwnBusinesses), which the Overview and
+// (units.js keepAYear). `seats`: what his seats pay him (seatPay.js). `own`: what the businesses he owns himself bring and take (ventures.js hisOwnBusinesses), which the Overview and
 // the Bank left out, so that he was broke within a month on one screen and rich on the next (BUGS.md B-64). { in, out }
-export const yearlyMoney = (character, player = "", { press = 0, units = 0, own = null, space = null } = {}) => {
+export const yearlyMoney = (character, player = "", { press = 0, units = 0, own = null, space = null, seats = 0 } = {}) => {
   const c = normalizeCharacter(character), regular = regularIn(c), made = (own?.in || 0) + (space?.in || 0), lost = (own?.out || 0) + (space?.out || 0);
-  const income = incomeIn(c), pay = payIn(c), salary = salaryIn(c, player), lettings = lettingsIn(c), tax = taxOn(c, income + pay + salary + lettings, made - lost);
+  const income = incomeIn(c), pay = payIn(c), salary = salaryIn(c, player) + seats, lettings = lettingsIn(c), tax = taxOn(c, income + pay + salary + lettings, made - lost);
   return { in: income + pay + regular.in + salary + lettings + made, out: upkeepIn(c) + regular.out + mortgagesIn(c) + tax + press + units + lost, tax };
 };
 // His income tax a year on what he earns (settleTaxes): his businesses, jobs, salaries and rent, and what the businesses he owns
@@ -1587,7 +1591,7 @@ export const applyCharacterOps = (character, ops, { date = "", public: fromWorld
         notes.push(`${money(-done.moved)} from ${found.name} to his Fortune`);
       } else {
         const fromHim = mine(fields.from);
-        const done = withIdentityMoney(c, found.name, sum, { date, text: fromHim ? `${money(sum)} from your Fortune` : `${money(sum)} earned${fields.from ? ` from ${oneLine(fields.from, 60)}` : ""}` });
+        const done = withIdentityMoney(c, found.name, sum, { date, text: fromHim ? `${money(sum)} from your Fortune` : `${money(sum)} earned${fields.from ? ` from ${oneLine(fields.from, 60)}` : ""}`, own: fromHim });
         c = done.character;
         if (fromHim) delta -= done.moved;
         notes.push(`${money(done.moved)} into ${found.name}'s account${fromHim ? " from his Fortune" : ""}`);
@@ -2043,6 +2047,8 @@ export const settleCharacterPeriod = (world, player, from, to) => {
       if (payrollDue) world = payrollReport(world, c, player, company, to, payrollDue, payrollPaid);
     }
   }
+  // His seats in a parliament, as they truly pay (seatPay.js): taxed as a salary is.
+  for (const seat of days ? seatPayFor(world, from, to) : []) { salaryIn = cents(salaryIn + seat.amount); salaryLines.push({ text: `Pay as ${seat.title}, ${daysSaid(seat.days)}`, amount: seat.amount }); }
   // The rent he is paid for the properties he holds himself (runtime/property.js).
   const rentIn = days ? cents((yearlyLettings(c) * days) / 365) : 0;
   const income = cents(businessIncome + wages.amount + regular.in + salaryIn + rentIn);
@@ -2085,7 +2091,7 @@ export const settleCharacterPeriod = (world, player, from, to) => {
       const take = cents((yearlyCashIncome(c, identity) * days) / 365);
       if (!take) continue;
       c = { ...c, identities: c.identities.map((entry) => (entry.id === identity.id ? { ...entry, cash: cents(entry.cash + take) } : entry)) };
-      c = withLedger(c, { date: to, text: `${identity.name}: cash takings, ${daysSaid(days)}`, amount: 0, cash: take });
+      c = withLedger(c, { date: to, text: `${identity.name}: cash takings, ${daysSaid(days)}`, amount: 0, cash: take, theirs: take, of: identity.id });
       identityMoved = true;
     }
   }
@@ -2285,7 +2291,7 @@ export const withMoneyIn = (world, player, { amount: sum = 0, text: what = "", d
     c = identity
       ? { ...c, identities: c.identities.map((entry) => (entry === identity ? { ...entry, cash: cents(entry.cash + paid) } : entry)) }
       : { ...c, cash: cents(c.cash + paid) };
-    c = withLedger(c, { date, text: identity ? `${identity.name}: ${what}` : what, amount: 0, cash: paid });
+    c = withLedger(c, { date, text: identity ? `${identity.name}: ${what}` : what, amount: 0, cash: paid, ...(identity ? { theirs: paid, of: identity.id } : {}) });
     return { world: { ...world, character: normalizeCharacter(c) }, paid, into: identity ? identity.name : "", cash: true };
   }
   if (identity) {

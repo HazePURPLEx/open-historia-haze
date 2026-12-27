@@ -27,4 +27,5 @@
 article > .oh-colony-who { display: block; margin-top: .4rem; }
 .oh-colony aside .oh-colony-for { display: block; margin-top: .9rem; }
 .oh-colony-list { margin-top: .9rem; }
+.oh-colony aside .oh-win-row[aria-pressed=true] > span { color: var(--gold); font-weight: 700; }
 @media (max-width: 760px) { .oh-colony-ground { bottom: 54%; right: 0; } .oh-colony-far { bottom: calc(54% + .6rem); right: .8rem; } }

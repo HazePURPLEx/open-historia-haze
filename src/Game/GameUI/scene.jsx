@@ -44,7 +44,7 @@ import { Controls } from "./night/Controls.jsx";
 import { Hero } from "./night/Hero.jsx";
 import { Story } from "./night/Story.jsx";
 import { NIGHT_CSS } from "./night/nightStyles.js";
-import { CLOSENESS, PACES, asYou, notesOf, partOf, restSaid, voicesOf, whySaid, wholeNight } from "./night/nightView.js";
+import { CLOSENESS, PACES, asYou, moveSaid, notesOf, partOf, restSaid, voicesOf, whySaid, wholeNight } from "./night/nightView.js";
 
 const selectWorld = (world) => world ?? null;
 // Each woman's colour in a group scene: rose first, as with one; never purple.
@@ -79,6 +79,8 @@ const lastSaid = (last) => {
 
 // An answer of the AI's that wasn't as it was asked for: its own words are one press away.
 const NOT_WHOLE = /^AI task "\w+" failed: \$/;
+// Any other way the asking itself came to nothing (gameplay.js runAiTask's own words): said plainly, with those words under a press.
+const NO_ANSWER = /^AI task "\w+" failed: /;
 
 // `run`: the scene (runtime/scene.js runOfScene); `onSend(move, settings)`: a beat asked for, its settings { how, protection,
 // bet }; `busy`: a turn under way; `onClose`: back to the chat.
@@ -167,7 +169,7 @@ export const SceneScreen = ({ run, onSend, onEnd, onCancel = null, busy = "", er
   const driveSaid = !group && drive ? <>
     {turn ? <p data-oh-her-turn>{asYou(`${turn.action.replace(/[.!]$/, "")}, because ${turn.reason}.`)}{turn.initiative ? <strong> Her move.</strong> : null}</p> : last ? <p>{lastSaid(last)}</p> : null}
     {herNowIs && himNow ? <p>{first(alone)} {asYou(wantWord(herNowIs.desire))}, {tiredWord(herNowIs.stamina)}. You {youWantWord(himNow.desire)}, {tiredWord(himNow.stamina)}.</p> : null}</> : null;
-  const choices = group ? [{ key: "checkin", label: "Check in with her", move: "Check in with her" }, { key: "lead", label: "Let her lead", move: "Let her lead" }, { key: "stop", label: "Stop here", move: "Stop" }] : alone ? contextChoices(world, { ...scene, pace: how.pace }, { date }) : [];
+  const choices = group ? [...[["checkin", "Check in with her"], ["lead", "Let her lead"]].map(([key, move]) => ({ key, label: moveSaid(move, first(herName)), move })), { key: "stop", label: "Stop here", move: "Stop" }] : alone ? contextChoices(world, { ...scene, pace: how.pace }, { date }) : [];
   const quiet = !busy && !waiting && (onAgain || onTakeBack);
   const tabs = edge ? [] : tabsOf({
     bedroom, household, run, beat, busy, waiting, group, women, herName, pick: setPicked, colourOf, how, send, moves, showing, play, make: () => setMaking(true), gifts: giftsTonight(household, herName),
@@ -185,11 +187,11 @@ export const SceneScreen = ({ run, onSend, onEnd, onCancel = null, busy = "", er
       <Hero picture={shown} voices={busy ? [] : voices} busy={Boolean(busy)} />
       <main className="oh-night-two">
         <section className="oh-night-told" aria-label="The scene">
-          <Story beats={run.beats.map((one) => one.text)} busy={busy} draft={draft?.text || ""} move={busy === "beat" ? draft?.move || "" : ""} line={night.last.line} why={whySaid(night.last)} notes={notesOf(night)} waiting={busy === "end" ? "The night is being written up…" : busy ? (run.beats.length ? "The next beat is being written…" : "The scene is beginning…") : "…"} />
+          <Story beats={run.beats.map((one) => one.text)} busy={busy} draft={draft?.text || ""} move={busy === "beat" ? moveSaid(draft?.move || "", group ? first(herName) : "") : ""} line={night.last.line} why={whySaid(night.last)} notes={notesOf(night)} waiting={busy === "end" ? "The night is being written up…" : busy ? (run.beats.length ? "The next beat is being written…" : "The scene is beginning…") : "…"} />
           {/* What has to be answered stands between the story and the line he writes in, so that it is never out of sight. */}
           {busy === "end" ? <p className="oh-night-small">The night is being written up and filed…</p> : null}
           {waiting && !busy && !error ? <div className="oh-night-note"><p>It hasn&apos;t begun yet.</p><button type="button" onClick={() => (onRetry ? onRetry() : send("Begin the scene"))}>Begin</button></div> : null}
-          {error ? <div role="alert" className="oh-night-note bad">{NOT_WHOLE.test(error) ? <details><summary>The story didn&apos;t come back whole. Nothing is lost.</summary><small data-no-translate>{error}</small></details> : <p>{error}</p>}{!busy && (onRetry || waiting) ? <button type="button" onClick={() => (onRetry ? onRetry() : send("Begin the scene"))}>Try again</button> : null}</div> : null}
+          {error ? <div role="alert" className="oh-night-note bad">{NOT_WHOLE.test(error) ? <details><summary>The story didn&apos;t come back whole. Nothing is lost.</summary><small data-no-translate>{error}</small></details> : NO_ANSWER.test(error) ? <details><summary>The answer didn&apos;t come. Nothing is lost.</summary><small data-no-translate>{error}</small></details> : <p>{error}</p>}{!busy && (onRetry || waiting) ? <button type="button" onClick={() => (onRetry ? onRetry() : send("Begin the scene"))}>Try again</button> : null}</div> : null}
           {beat.herMove && !edge ? <div className="oh-night-hers" role="group" aria-label="Her move"><p>{`${group && moveBy ? `${first(moveBy)}'s move` : "Her move"}: ${beat.herMove}`}</p>
             <button type="button" disabled={Boolean(busy)} onClick={() => send("Go along with her")}>Go along</button>
             <button type="button" disabled={Boolean(busy)} onClick={() => { setInput("Steer it: "); inputRef.current?.focus(); }}>Steer it</button></div> : null}
@@ -285,7 +287,8 @@ export const SceneStart = ({ initial = {}, women = [], busy = false, player = ""
             {OPENERS.map((entry) => <button type="button" key={entry.id} className={`oh-scene-chip${opener === entry.id ? " liked" : ""}`} aria-pressed={opener === entry.id} onClick={() => setOpener(opener === entry.id ? "" : entry.id)}>{entry.label}</button>)}
           </div>
         </section>
-        <div style={{ display: "flex", gap: 8, justifyContent: "flex-end" }}>
+        {/* (In view however long the form is: it stays at the bottom of its box.) */}
+        <div style={{ position: "sticky", bottom: -18, margin: "0 -18px -18px", padding: "10px 18px 18px", background: "#2a121b", display: "flex", gap: 8, justifyContent: "flex-end" }}>
           <button type="button" className="oh-scene-btn" onClick={onCancel}>Cancel</button>
           <button type="submit" className="oh-scene-btn her" disabled={!ready}>Start</button>
         </div>

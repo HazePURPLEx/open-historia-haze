@@ -167,14 +167,15 @@ const Card = ({ title, children }) => (
     {children}
   </div>
 );
-const Line = ({ left, right, tone }) => (
+// (`whole`: a name too long for the line goes onto the next, instead of being cut.)
+const Line = ({ left, right, tone, whole }) => (
   <div style={{ display: "flex", fontSize: "0.92rem", gap: "0.5rem", padding: "0.12rem 0" }}>
-    <span data-no-translate style={{ color: SOFT, flex: 1, minWidth: 0, overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" }}>{left}</span>
+    <span data-no-translate style={{ color: SOFT, flex: 1, minWidth: 0, ...(whole ? {} : { overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" }) }}>{left}</span>
     {right !== undefined && <span data-no-translate style={{ color: tone || INK, fontWeight: 700 }}>{right}</span>}
   </div>
 );
 
-export const OverviewTab = ({ sheet, worth, fortune, fmt, date, person, schedule, science, year }) => {
+export const OverviewTab = ({ sheet, worth, fortune, fmt, date, person, schedule, science, year, posts = [] }) => {
   // His regular money too (a loan, an allowance, rent, bills): it comes and goes every skip like the rest.
   const { in: income, out: costs, tax } = year;
   const monthly = (income - costs) / 12;
@@ -207,9 +208,11 @@ export const OverviewTab = ({ sheet, worth, fortune, fmt, date, person, schedule
           {lasts !== null && <div style={{ color: lasts < 3 ? RED : SOFT, fontSize: "0.86rem", marginTop: "0.3rem" }}>{lasts <= 0 ? "You have no money left to pay your bills." : lasts < 1 ? "At this rate your money runs out within a month." : `At this rate your money lasts about ${Math.floor(lasts)} month${Math.floor(lasts) === 1 ? "" : "s"}.`}</div>}
         </Card>
         <Card title="Education & Work">
-          {!studying.length && !working.length && <Line left="Not studying or working." />}
+          {!studying.length && !working.length && !posts.length && <Line left="Not studying or working." />}
           {studying.map((st) => <Line key={st.id} left={`${st.subject ? `${st.subject}, ` : ""}${st.name}`} right={st.year ? `Year ${st.year}` : undefined} />)}
           {working.map((job) => <Line key={job.id} left={`${job.role ? `${job.role}, ` : ""}${job.name}`} right={job.pay ? `${fmt(job.pay)} a year` : undefined} />)}
+          {/* His offices, his seats and the companies that pay him (runtime/posts.js). */}
+          {posts.map((post) => <Line key={post.key} whole left={[post.title, post.at].filter(Boolean).join(", ")} right={post.pay ? `${fmt(post.pay)} a year` : undefined} />)}
         </Card>
         <Card title="Wearing now">
           {!worn.length && <Line left="Nothing marked as worn." />}

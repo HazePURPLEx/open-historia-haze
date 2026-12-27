@@ -55,6 +55,7 @@ import { companyBoost, companyMonthly, companyVentures } from "../../runtime/ven
 import { sharesHeld } from "../../runtime/enterprise.js";
 import { centresWorth } from "../../runtime/net/kept.js";
 import { moneyAYear } from "../../runtime/phoneLife.js";
+import { postsOf } from "../../runtime/posts.js";
 import {
   BUSINESS_STATUSES, JOB_STATUSES, REGULAR_CHOICES, regularSaid, REGULAR_KINDS, STUDY_KINDS, STUDY_STATUSES, yearlyRegular, fileCharacterReply, fortuneOf, netWorthOf, withCentres, worthWith, normalizeCharacter, powerReadiness, wornIdentity, withCharacterFields, withCharacterRecord, withoutCharacterRecord, ageOn, bornFrom, nextBirthday, yearlyIncome, yearlyPay, yearlyUpkeep,
   withHomeFollowed, withThingsAlong, PROPERTY_USES, taxRates,
@@ -424,6 +425,7 @@ export const SheetScreen = ({ which, onClose }) => {
   // What a year brings and costs him, with the businesses he owns himself: the sum the phone's Bank shows too (phoneLife.js moneyAYear).
   const yearKept = useRuntimeState("world", (world) => JSON.stringify(moneyAYear(world, game.country, { date: game.gameDate })), `${game.country}|${game.gameDate}`);
   const year = useMemo(() => JSON.parse(yearKept), [yearKept]), { own, streets } = year;
+  const postsKept = useRuntimeState("world", (world) => JSON.stringify(postsOf(world, game.country, { date: game.gameDate })), `${game.country}|${game.gameDate}`), posts = useMemo(() => JSON.parse(postsKept), [postsKept]);
   // (And the shares he holds: Money and You had left them out, and the market's page had not. enterprise.js sharesHeld.)
   const shares = useRuntimeState("world", sharesHeld) || 0, sum = withCentres(worthWith(netWorthOf(sheet, fortune === undefined ? null : fortune), own.worth), useRuntimeState("world", centresWorth) || 0);
   const worth = { ...sum, shares, total: sum.total + shares };
@@ -532,7 +534,7 @@ export const SheetScreen = ({ which, onClose }) => {
                 askAdvisor(question);
               }} />)}
         {tab === "overview" && <CharacterHeader name={game.country} sheet={sheet} person={person} home={shownHome} date={game.gameDate} fortune={fortune} fmt={fmt} onMoney={() => openTab("wealth")}>{editOwn}</CharacterHeader>}
-        {tab === "overview" && <OverviewTab sheet={sheet} worth={worth} fortune={fortune} fmt={fmt} date={game.gameDate} person={person} schedule={schedule} science={science} year={year} />}
+        {tab === "overview" && <OverviewTab sheet={sheet} worth={worth} fortune={fortune} fmt={fmt} date={game.gameDate} person={person} schedule={schedule} science={science} year={year} posts={posts} />}
         {tab === "story" && <StorySoFar fmt={fmt} onClose={onClose} />}
         {tab === "wealth" && (<>
           {wornIdentity(sheet) ? <div style={{ ...card, border: "1px solid rgba(245,158,11,0.45)", color: "#fde68a", fontSize: "0.92rem" }}>{`You are ${wornIdentity(sheet).name} now: what you buy, spend and earn goes to him. His money and gear are under Who you are.`}</div> : null}
@@ -549,7 +551,7 @@ export const SheetScreen = ({ which, onClose }) => {
           </div>
           <div style={{ ...card, display: "flex", flexWrap: "wrap", gap: "1.2rem" }}>
             <div><div style={soft}>Business income a year</div><div data-no-translate style={{ fontSize: "1rem", fontWeight: 700 }}>{fmt(yearlyIncome(sheet) + own.in)}</div></div>
-            <div><div style={soft}>Pay a year</div><div data-no-translate style={{ fontSize: "1rem", fontWeight: 700 }}>{fmt(yearlyPay(sheet))}</div></div>
+            <div><div style={soft}>Pay a year</div><div data-no-translate style={{ fontSize: "1rem", fontWeight: 700 }}>{fmt(yearlyPay(sheet) + posts.reduce((sum, post) => sum + post.pay, 0))}</div></div>
             <div><div style={soft}>Regular money in a year</div><div data-no-translate style={{ fontSize: "1rem", fontWeight: 700 }}>{fmt(yearlyRegular(sheet).in)}</div></div>
             {streets > 0 && <div><div style={soft}>Your streets a year</div><div data-no-translate style={{ fontSize: "1rem", fontWeight: 700 }}>{fmt(streets)}</div></div>}
             <div><div style={soft}>Costs a year</div><div data-no-translate style={{ fontSize: "1rem", fontWeight: 700 }}>{fmt(yearlyUpkeep(sheet) + yearlyRegular(sheet).out + keepAYear(units, game?.gameDate || "", unitsPart) + own.out)}</div></div>

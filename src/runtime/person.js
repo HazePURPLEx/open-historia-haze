@@ -21,6 +21,7 @@ import COUNTRY_NAMES from "./generated/countryNames.js";
 import { normalizeStatDefinition } from "../../server/statIndexDefinitions.js";
 import { lineBody, taggedLine, wordLine } from "./recordLine.js";
 import { addGameDays, diffGameDays, isGameDate } from "./gameDates.js";
+import { whereInstead } from "./upThere.js";
 import { withPowerEffects } from "./powerEffects.js";
 import { techFade, withTechOnStat } from "./techAtWork.js";
 import { BARS, barValue, CHOSE, counted as countedBar, formOf, formWords, hasYourStats, isYourBar, levelOf, levelWords, LIVES, normalizeYours, POWER_CONTROL, statsAtWork, TOLD, toNextLevel, withReason } from "./yourStats.js";
@@ -407,7 +408,10 @@ export const personStatsText = (world, { reasons = true, brief = false, bars = t
 };
 
 // (A home he has moved to since his country was last set is where he lives, its country the game's to find.)
-const homeLine = (world, person, name) => (person.home && person.at && clean(world?.schedule?.settings?.home, 120) && fold(world.schedule.settings.home) !== fold(person.at)
+// (Up in space, in a game that keeps no schedule to say it: where he is, in its place.)
+const homeLine = (world, person, name, date) => (whereInstead(world, date)
+  ? `${name} is at ${whereInstead(world, date)}.`
+  : person.home && person.at && clean(world?.schedule?.settings?.home, 120) && fold(world.schedule.settings.home) !== fold(person.at)
   ? `${name} lives in ${clean(world.schedule.settings.home, 120)}.`
   : person.home
   ? `${name} lives in ${fold(homeOf(world)) !== fold(person.home) ? `${homeOf(world)}, ` : ""}${person.home}${person.moves.length ? ` (before that: ${person.moves.slice(-3).map((move) => move.from).filter(Boolean).join(", ") || "nowhere recorded"})` : ""}.`
@@ -448,7 +452,7 @@ export const advisorPersonBlock = (world, { player = "", date = "" } = {}) => {
   const stats = toldOnce(personStatsText(world, { bars: !yours }).split("\n").filter(Boolean), MOVED_NOTES).join("\n");
   return [
     `[${name}'s Home and Personal Stats, Kept by the Game]`,
-    homeLine(world, person, name),
+    homeLine(world, person, name, date),
     ...personalLeads(world, person),
     ...(stats ? ["His personal stats (his alone, never any country's):", stats] : []),
     "To change them, add a line at the end of the reply (the game files it and takes it out of what is shown):",
@@ -467,7 +471,7 @@ export const skipPersonBlock = (world, { player = "", date = "" } = {}) => {
   const stats = personStatsText(world, { brief: true, bars: !yours });
   return [
     `[${name}'s Home and Personal Stats]`,
-    homeLine(world, person, name),
+    homeLine(world, person, name, date),
     ...personalLeads(world, person),
     ...(stats ? [stats] : []),
     `Among characterUpdates: "home | <country> | <why>" only when an event has ${name} really move to live in another country (never a trip)${others ? `; and "stat | <stat> | <new value, or +N / -N> | <why>" for each of his personal stats an event clearly moved: none for one counted by the game, and for one the game moves, only for anything else.` : "."} Never put his personal stats on any country's sheet.`,

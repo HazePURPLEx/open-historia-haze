@@ -1711,7 +1711,20 @@ export const fileReply = (household, reply, { date = "", reports = false, kinds 
         (fields.date && fields.date !== date)) return [];
     return [{ ...op, fields: { ...fields, __sceneId: sceneId } }];
   });
-  const done = applyOps(h, trustedOps, { date, cult, robot, young });
+  // An age under 18 on his records is made 18 or more by his own hand alone, as on a card (B-518, circle.js), and by no line, nor by taking her off and putting
+  // her on again, for that is his own hand's too: the check for a scene reads it (sceneGate.js).
+  const known = peopleIn(h), kept = [], young18 = (value) => ageNumber(value) !== null && ageNumber(value) < 18;
+  const minor = (name) => [h.brides, h.girlfriends, h.profiles].flat().find((record) => same(record.name, nameIn(known, name)) && young18(record.age));
+  const told = trustedOps.flatMap((op) => {
+    const has = ["bride", "girlfriend", "profile"].includes(op.kind) ? minor(op.fields?.name) : null;
+    if (!has) return op;
+    if (op.op === "remove") { kept.push(`${has.name}: under 18, so their record is taken off by you, on their page`); return []; }
+    if (young18(op.fields.age)) return op;
+    // (An age in words that give no number says nothing against it either; and a new record of hers, which takes the place of the other, says it too.)
+    if (op.fields.age) kept.push(`${has.name}: how old they are is on their page already, and is changed there`);
+    return { ...op, fields: { ...op.fields, age: has.age } };
+  });
+  const filed = applyOps(h, told, { date, cult, robot, young }), done = kept.length ? { ...filed, notes: [...filed.notes, ...new Set(kept)] } : filed;
   return { ...done, reply: withoutHouseholdLines(reply) };
 };
 
@@ -2125,7 +2138,8 @@ export const withPartings = (household, parted = [], { date = "" } = {}) => {
 // The records after a period from `from` to `to`: each active arrangement's nights logged, one a woman a day (a
 // night already logged that day is not logged again). { household, nights: [{ name, date }] }.
 // Days in `skip` (a Set of dates: the days the schedule has him away, runtime/schedule.js awayDays) are not logged.
-export const settleArrangements = (household, from, to, { skip = null } = {}) => {
+// `apart`: (date, name) => whether they can't be together that day (schedule.js apartOn).
+export const settleArrangements = (household, from, to, { skip = null, apart = null } = {}) => {
   let h = normalizeHousehold(household);
   // (Never one of them who has died.)
   const gone = goneIn(h);
@@ -2138,6 +2152,7 @@ export const settleArrangements = (household, from, to, { skip = null } = {}) =>
     for (const date of occasionsOf(arrangement, from, to)) {
       if (skip?.has?.(date)) continue;
       for (const name of people) {
+        if (apart?.(date, name)) continue;
         if (h.log.nights.some((night) => night.date === date && same(night.name, name) && night.arrangement === arrangement.id)) continue;
         h = applyOne(h, { kind: "night", op: "add", resolved: true, fields: { name, date, where: "", ...acts, __labels: acts.__labels, __arrangement: arrangement.id } }, { date }).household;
         nights.push({ name, date });
