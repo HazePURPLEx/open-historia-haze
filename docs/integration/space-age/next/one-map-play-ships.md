@@ -17,7 +17,7 @@ Every world round every star can be looked at from day one: its picture, and wha
 Satellites: the rocket is seen to go up on the Earth's map, and "See it" comes back. Craft and people to the Moon and the planets, orders, roads, gates, the solar system, other stars, and a first day with nothing.
 
 ## Left
-- Firefox, and 1920 x 1080 in the game.
+- Nothing of the playing: it works the same in Firefox 162, and at 1920 x 1080.
 - The update notice's page "The near stars" still says the Star Map opens the map, and that nobody knows what a world is like before a ship has been. It should say what stands above.
 
 Nothing more is told to the AI.
