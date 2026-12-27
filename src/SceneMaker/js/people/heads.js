@@ -1,7 +1,7 @@
 // His own heads, made in Meshy, on our bodies (look.head). tools/scene-maker-heads/head.py makes the files.
 // The whole head is one piece: it blinks and smiles, its mouth stays shut and its eyes look ahead.
 import { ShaderChunk, BufferGeometry, BufferAttribute, DataTexture, RepeatWrapping, MeshStandardMaterial, SRGBColorSpace, Texture, Vector2, Vector3, Vector4, Color, LinearFilter, RGFormat, LinearMipmapLinearFilter } from "three";
-import { openPack } from "./data.js"; import { WHOLE_HEADS } from "./heads-list.js"; import { reshape } from "./head-shape.js"; import { EYE_COLOURS, LID_COLOURS, LIP_COLOURS, SKINS } from "./names.js"; import { THROAT_AT, THROAT_BY } from "./materials.js";
+import { bitmapOf, openPack, openRims } from "./data.js"; import { WHOLE_HEADS } from "./heads-list.js"; import { reshape } from "./head-shape.js"; import { EYE_COLOURS, LID_COLOURS, LIP_COLOURS, SKINS } from "./names.js"; import { THROAT_AT, THROAT_BY } from "./materials.js";
 export { WHOLE_HEADS };
 
 /** The key of a head that this body can wear, or "". */
@@ -9,16 +9,14 @@ export const soundHead = (who, key) => (typeof key === "string" && WHOLE_HEADS.s
 
 const hold = (v) => Math.min(1, Math.max(0, v)), soft = (a, b, x) => { const k = hold((x - a) / (b - a)); return k * k * (3 - 2 * k); };
 // Files measure in half the distance between the eyes (u). UNIT: how much that is on somebody 168 cm tall (a woman) or 180 (a man); CHIN: how far below the neck's last joint the chin is.
-const TALL = { her: 1.68, him: 1.8 }, UNIT = { her: .02864, him: .0312 }, CHIN = .06767, OWN = .08807, CUT = .012, BAND = .040, FADE = .010, LEAD = .046, BACK = 7, LIFT = .009;   // (LIFT: how much higher a face put together stands, or its chin was down on the collarbones. BACK: by how many degrees our hair sits further back on another skull, so that the forehead is as high as it should be)
+const TALL = { her: 1.68, him: 1.8 }, UNIT = { her: .02864, him: .0312 }, CHIN = .06767, OWN = .08807, CUT = .012, BAND = .040, FADE = .010, LEAD = .046, BACK = 7, LIFT = { her: .009, him: 0 };   // (LIFT: how much higher a face put together stands, or her chin was down on the collarbones. BACK: by how many degrees our hair sits further back on another skull, so that the forehead is as high as it should be)
 
-/** Where make-up goes on it: the edges of its eyes and lips (tools/scene-maker-heads/rims.py), and how light the lips are. Without that file it can wear none. */
-export const openRims = (at, key, onBytes) => openPack(`${at}${key}.rims.bin`, onBytes).then(({ rims, meta }) => ({ rims, lit: meta.lit }), () => ({}));
 /** The file and its two pictures. */
 export const openHead = async (at, key, onBytes) => {
   const picture = async (name, colour) => { const res = await fetch(`${at}${key}.${name}.webp`); if (!res.ok) throw new Error(`${key}.${name}: ${res.status}`); const blob = await res.blob(); onBytes?.(blob.size); return pictured(blob, colour); };
   const [data, map, slopes, edges] = await Promise.all([openPack(`${at}${key}.head.bin`, onBytes), picture("head-c", true), picture("head-n"), openRims(at, key, onBytes)]); return { data: { ...data, ...edges }, map, slopes };
 };
-const pictured = async (from, colour) => { const t = new Texture(await createImageBitmap(from, { colorSpaceConversion: "none", premultiplyAlpha: "none" })); t.flipY = false; t.generateMipmaps = true; t.minFilter = LinearMipmapLinearFilter; t.magFilter = LinearFilter; t.anisotropy = 8; if (colour) t.colorSpace = SRGBColorSpace; t.needsUpdate = true; return t; };
+const pictured = async (from, colour) => { const t = new Texture(await bitmapOf(from)); t.flipY = false; t.generateMipmaps = true; t.minFilter = LinearMipmapLinearFilter; t.magFilter = LinearFilter; t.anisotropy = 8; if (colour) t.colorSpace = SRGBColorSpace; t.needsUpdate = true; return t; };
 /** The same of a face put together (mixed.js). */
 export const headFrom = async ({ data, colour, slopes }) => ({ mixed: true, data, map: await pictured(colour, true), slopes: await pictured(slopes) });
 
@@ -42,7 +40,7 @@ const neckOf = (pos, tri, low, high, x0, z0) => {
     Nothing of the face changes: only the neck, below the jaw, is led onto the skin of ours. `hung`: the bones of the last time, where only the shape has changed a little. `shape`: our face's sliders as they are set on this head (head-shape.js); `turn` is how each corner faces; `low`: how much it is neck, and goes over into the body's (colour, light, depth), and none of the face. */
 export const fitHead = (figure, head, hung = null, shape = null) => {
   const { data: H } = head, { meta } = H, f = figure, B = f.data.meta.bones, J = (n) => { const o = B.indexOf(n) * 6; return [f.joints[o], f.joints[o + 1], f.joints[o + 2]]; }, k = 1 + .35 * (f.height - TALL[meta.who]), unit = UNIT[meta.who] * k * (meta.size ?? 1), down = (.25 - meta.at.chin[1]) * unit / k, own = ["neck01", "neck02", "neck03", "head"], [n1, n2, n3, hd] = own.map(J), tall = (hd[1] - n1[1]) / .108;
-  const cut = n1[1] + CUT * tall, band = BAND * tall, fade = FADE * tall, eye = hd[1] + (down - CHIN) * k, lift = head.mixed ? LIFT * k : 0, D = f.data, near = []; for (const v of D.bodyV) { const p = v * 3; if (f.pos[p + 1] > cut - .03 && f.pos[p + 1] < cut + band + .02 && Math.abs(f.pos[p]) < .08) near.push(v); }
+  const cut = n1[1] + CUT * tall, band = BAND * tall, fade = FADE * tall, eye = hd[1] + (down - CHIN) * k, lift = head.mixed ? LIFT[meta.who] * k : 0, D = f.data, near = []; for (const v of D.bodyV) { const p = v * 3; if (f.pos[p + 1] > cut - .03 && f.pos[p + 1] < cut + band + .02 && Math.abs(f.pos[p]) < .08) near.push(v); }
   let front = -9, back = 9; for (const v of near) if (Math.abs(f.pos[v * 3 + 1] - cut) < .012) { front = Math.max(front, f.pos[v * 3 + 2]); back = Math.min(back, f.pos[v * 3 + 2]); } const z0 = (front + back) / 2;
   const skin = D.neckTri ??= (() => { const T = [], Y = D.joints[B.indexOf("neck01") * 6 + 1]; for (let t = 0; t < D.bodyI.length; t += 3) { const p = D.bodyV[D.bodyI[t]] * 3; if (D.pos[p + 1] > Y - .06 && D.pos[p + 1] < Y + .13 && Math.abs(D.pos[p]) < .11) T.push(D.bodyV[D.bodyI[t]], D.bodyV[D.bodyI[t + 1]], D.bodyV[D.bodyI[t + 2]]); } return T; })(), neck = neckOf(f.pos, skin, cut - .005, cut + band * .6, 0, z0);
   const n = H.pos.length / 3, pos = new Float32Array(n * 3), si = hung?.si ?? new Uint8Array(n * 4), sw = hung?.sw ?? new Uint8Array(n * 4), ties = hung?.ties ?? [], low = new Uint8Array(n), plain = new Uint8Array(n), jaw = (y, z) => soft(-.022, .004, (y - eye) / k + down - OWN + .0384 + Math.max(0, .007 + .75 * z / k));   // (the jaw and all above it: a slope from under the chin up to the ear)
@@ -174,7 +172,7 @@ diffuseColor.rgb=mix(diffuseColor.rgb,hairTone*mix(.45,.34,cropped),vUnder*mix(.
       .replace("#include <lights_fragment_end>", "#include <lights_fragment_end>\n{float k=(1.-.92*smoothstep(.10,.42,vDark))*(1.-.85*vSide);reflectedLight.directDiffuse*=k;reflectedLight.directSpecular*=k*(1.-rim);reflectedLight.indirectSpecular*=1.-rim;}")   // (in the nostrils and behind the sides of the nose, where no shadow is fine enough)
       .replace("#include <roughnessmap_fragment>", "float roughnessFactor=mix(roughness*texture2D(roughnessMap,vRoughnessMapUv).b,.66,max(lidOn,lash));roughnessFactor=mix(roughnessFactor,.72,vLow*.85);roughnessFactor*=1.-.18*gloss;")
       .replace("#include <normal_fragment_maps>", "{vec2 q=(texture2D(normalMap,vNormalMapUv).xy*2.-1.)*(1.-lidOn);normal=normalize(tbn*vec3(q*normalScale,sqrt(max(.04,1.-dot(q,q)))));normal=normalize(mix(normal,normalize(vLid),even));}");
-  }; m.customProgramCacheKey = () => "whole-head"; return m;
+  }; m.customProgramCacheKey = () => "whole-head"; m.addEventListener("dispose", () => { for (const t of [lids, lay, round, edges]) t.dispose(); }); return m;
 };
 
 /** This head as a hat meets it (skullOf in wear.js), with the head's joint at `hd`: { pos, ids (its points above the neck), mouth }. A hat comes as far down as on our own faces: to a little over the brows, and to the tops of the ears; on hair of the head's own it sits level, above what is tied up behind. */
