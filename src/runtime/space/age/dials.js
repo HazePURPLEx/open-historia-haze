@@ -129,6 +129,9 @@ export const PIRATE_DIALS = Object.freeze({
   near: 5,
   // What stands in the stores of their base: so many times what they took from him, and never less than so many pounds. And how many months nobody hears of pirates after it.
   back: 2, least: 5e8, quiet: 60,
+  // And in the regions of the galaxy (farPirates.js), once no road near home takes any time: from so many regions of his on; one raid in so many months, and up to so
+  // many more; a load is what the region brings him in so many months; their base is found after so many loads taken; and it is one of so many that are fullest.
+  far: Object.freeze({ regions: 3, every: 36, more: 24, months: 1, taken: 1, of: 5 }),
 });
 export const SURPRISE_DIALS = Object.freeze({
   // His oldest colony is so many months old before the first; at least so many months lie between two; and from then on one month in so many brings one.
@@ -276,9 +279,14 @@ export const RESEARCH = Object.freeze({
     "Moon Bricks": { aloft: 0.03 }, "Old Martian Water": { colonyKeep: 0.03 }, "Cloud Ships of Venus": { green: 0.05 }, "The Heart of Mercury": { colonyMoney: 0.03 }, "The Salt of Ceres": { parts: 0.05, making: 0.03 }, "Life Under the Ice": { healing: 0.15 }, "Titan's Seas": { shipKeep: 0.05 }, "Cold Thinking": { learning: 0.05 }, "The Dead Star": { soldiers: 0.05, holding: 0.05 }, "The Middle of Everything": { tree: 0.1 },
     "Town Charters": { come: 0.05 }, "Shared Money": { trade: 0.05 }, "Open Courts": { colonyKeep: 0.03 }, "Free Harbours": { trade: 0.05 }, "Far Schools": { learning: 0.03 }, "Common Guard": { holding: 0.05 }, "Citizens of Space": { come: 0.1 }, "One Law": { colonyMoney: 0.05 }, "The Great Council": { needed: 0.25 }, "A Thousand Peoples": { galaxy: 0.05 },
   }),
-  // The steps after a line's last technology, which never end. How many days the first takes at plain pace with standard money, how few it can take, what it
-  // costs a year on Earth and in space; and how much more each one after it takes and costs, of what the first did (0.1: the eleventh twice as much).
-  step: Object.freeze({ days: 20000, least: 400, earthCost: 5e8, spaceCost: 1e10, more: 0.1 }),
+  // The steps after a line's last technology, which never end. How many days the first takes at plain pace with standard money, how few it can take; and how
+  // much longer each one after it takes, of what the first did (0.1: the eleventh twice as long). What they cost is in `late`.
+  step: Object.freeze({ days: 20000, least: 400, more: 0.1 }),
+  // What late research costs: space's technologies from level `from` on, and every step. It goes by what space brings him in a year, on the day it is
+  // begun: `space` or `earth` of that for one line at standard money, once space brings far more than `half`; half as large a part at `half` pounds a year,
+  // and less below. With all thirteen lines at it that is 30% at the very most, and `full` times it (33%) with all the money it can use. One of the tree
+  // never costs less than its level says, and a step never less than `least`.
+  late: Object.freeze({ from: 9, space: 0.034, earth: 0.0055, half: 3e11, full: 1.1, least: Object.freeze({ space: 4e9, earth: 2e8 }) }),
   // The two things a step of each line can bring, and how much: he chooses which, or has them in turn. Each step brings as much as the last, and there is no
   // end to it. Only what is more of something stands here, for what costs less can't cost less for ever; and nothing that only makes research quicker,
   // which does nothing for steps that come as soon as they ever can.

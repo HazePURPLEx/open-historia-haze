@@ -68,11 +68,17 @@ const toldAt = (state) => (TOLD.includes(state) ? TOLD.indexOf(state) : TOLD.len
 //   player   the player's country
 //   date     the game's date
 //   seed     the campaign's id (the library's active game, as the map's)
-export const describeWeatherForAdvisor = ({ world = {}, player = "", date = "", seed = campaignSeed() } = {}) => {
+//   life     one person's life sim: the zones with any weather, the rest as clear, each season by its date
+export const describeWeatherForAdvisor = ({ world = {}, player = "", date = "", seed = campaignSeed(), life = false } = {}) => {
   if (!warSettingsOf(world).mechanics.weather) return "";
   const zones = zoneSkiesOf(world, { date, seed });
   const fronts = frontSkiesOf(world, player);
   if (!zones.length && !fronts.length) return "";
+  if (life && !fronts.length) {
+    const told = zones.filter((zone) => zone.state !== "clear").sort((a, b) => toldAt(a.state) - toldAt(b.state));
+    const byState = [...new Set(told.map((zone) => zone.state))].map((state) => `${state}: ${told.filter((zone) => zone.state === state).map((zone) => zone.name).join(", ")}`);
+    return `[Seasons and weather] Today's weather${clean(date) ? ` (${clean(date)})` : ""}, for when he asks: ${byState.length ? `${byState.join("; ")}; clear skies everywhere else` : "clear skies everywhere"}. The season is the one the date gives there.`;
+  }
   const lines = [
     `[Seasons and weather] The map shows the seasons and the weather only by their patterns, with no words. When the player asks what the season or the weather is somewhere, or what it will do to a campaign, answer from this${clean(date) ? ` (as of ${clean(date)})` : ""}. A season's cold, heat and slowness are felt on its clear days too.`,
   ];

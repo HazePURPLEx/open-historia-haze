@@ -110,7 +110,7 @@ Days and prices are the tree's own, by level, and the fewest days: 60 at level 1
 
 ## Steps for ever
 
-When a line has nothing left to find it goes on by numbered steps ("Engines, step 1"), and never ends. The first takes 20,000 days at plain pace (times what its line takes), never fewer than 400, and costs £500,000,000 a year on Earth or £10,000,000,000 in space; each after it takes and costs 10% of that more. He chooses which of two things it brings, or has them in turn. Every step brings as much as the last.
+When a line has nothing left to find it goes on by numbered steps ("Engines, step 1"), and never ends. The first takes 20,000 days at plain pace (times what its line takes), never fewer than 400; each after it takes 10% of that more. What one costs goes by what space brings him, never less than £200,000,000 a year on Earth or £4,000,000,000 in space. He chooses which of two things it brings, or has them in turn. Every step brings as much as the last.
 
 | Line | A step brings | Or |
 |---|---|---|

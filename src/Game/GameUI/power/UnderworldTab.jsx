@@ -13,7 +13,7 @@ import { TakeIt, useMoney } from "./AreaPart.jsx";
 import "./underworld.css";
 
 export function UnderworldTab({ world, city, date, player, round, onMap }) {
-  const fmt = useMoney(world), ground = cityGround(world, city), gangs = cityGangs(world, city), mine = ground.filter((one) => one.his), { fights } = gangsOf(world), { gangsOffer } = statsAtWork(world), common = { world, date, player, round };
+  const fmt = useMoney(world), ground = cityGround(world, city), gangs = cityGangs(world, city), mine = ground.filter((one) => one.his), { fights } = gangsOf(world), { gangsOffer, quickFight } = statsAtWork(world), common = { world, date, player, round };
   const row = (area) => <details key={area.id} className="oh-streets"><summary><b data-no-translate>{area.name}</b><span data-no-translate>{`${area.men} men · ${fmt(area.pays)} a month`}</span></summary><TakeIt area={area} {...common} /></details>;
   return <>
     <article className="ohc-card oh-under-you"><small>Your streets</small>
@@ -24,7 +24,7 @@ export function UnderworldTab({ world, city, date, player, round, onMap }) {
       <div className="oh-person-press"><button type="button" data-strong="" onClick={() => { showOnFlat({ turf: city.id }); onMap?.(); }}>Show it on the map</button></div>
     </article>
     {hasYourStats(world)
-      ? <p className="oh-under-how">A fight is always won. It takes twice their men divided by yours, in days, one fight after another. Streets cost a year of what they bring, or less for a name they know. Join with a gang and it keeps its streets, and its men count as yours. Each borough you take builds your Street name.</p>
+      ? <p className="oh-under-how">{quickFight ? "A fight is always won, and at your Fitness each takes a day, however many they are." : "A fight is always won. It takes twice their men divided by yours, in days, one fight after another."} Streets cost a year of what they bring, or less for a name they know. Join with a gang and it keeps its streets, and its men count as yours. Each borough you take builds your Street name.</p>
       : <p className="oh-under-how">A fight is always won. It takes twice their men divided by yours, in days, one fight after another. Streets cost a year of what they bring. Join with a gang and it keeps its streets, and its men count as yours. Each borough you take raises your Underworld standing by 3.</p>}
     <SuppliersPart {...common} />
     <h3 className="oh-under-gangs">Gangs</h3>

@@ -13,6 +13,7 @@ import { FactionAsk } from "./Factions.jsx";
 import { moneySaid } from "./spaceView.js";
 import "./green.css";
 import "./countries.css";
+import "./choices.css";
 
 function Sea({ one, said, answer, onWorld }) {
   const [name, setName] = useState(""), names = SEA_NAMES[one.about] || ["The First Water", "The Long Water", "The Quiet Sea"];
@@ -71,9 +72,15 @@ function Rich({ one, world, said, answer }) {
   </>;
 }
 const KIND = { sea: Sea, runner: Runner, dig: Dig, wish: Wish, rich: Rich, faction: Faction };
+// The first stands open, and the rest are a line each until he presses one: so what he needs next is never pushed off the card by what can wait.
 export function Choices({ world, player, when, said, onWorld, onFactions }) {
-  const { open } = choicesOf(world); if (!open.length) return null;
+  const [chosen, setChosen] = useState(""), { open } = choicesOf(world); if (!open.length) return null;
   // (What can't wait for ever comes first.)
-  return <>{[...open].sort((a, b) => Number(Boolean(b.stops)) - Number(Boolean(a.stops))).map((one) => { const Ask = KIND[one.kind]; return <article className="oh-lands-first" key={one.id}><small>For you to decide</small><Ask {...{ one, world, when, said, onWorld, onFactions }} answer={(how) => void said.write((was) => withChoice(was, player, one.id, how, when))} /></article>; })}
+  const all = [...open].sort((a, b) => Number(Boolean(b.stops)) - Number(Boolean(a.stops))), shown = all.some(({ id }) => id === chosen) ? chosen : all[0].id;
+  return <>{all.map((one, n) => { const Ask = KIND[one.kind], folded = one.id !== shown; return <article className="oh-lands-first oh-choice" data-folded={folded ? "" : undefined} key={one.id}>
+    {n === 0 && <small>{all.length === 1 ? "For you to decide" : `${all.length} things for you to decide`}</small>}
+    <Ask {...{ one, world, when, said, onWorld, onFactions }} answer={(how) => void said.write((was) => withChoice(was, player, one.id, how, when))} />
+    {folded && <button type="button" className="oh-win-quiet oh-choice-open" aria-expanded="false" onClick={() => setChosen(one.id)}>Decide</button>}
+  </article>; })}
     {said.error && <p role="alert" className="oh-space-no">{said.error}</p>}</>;
 }

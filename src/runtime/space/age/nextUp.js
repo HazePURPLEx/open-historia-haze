@@ -27,6 +27,8 @@ import { galaxySum, REGION_COUNT } from "./galaxy.js";
 import { BAR_TECHS, barsOf, canGreen, stageOfWorld, takesOf, worldTech } from "./green.js";
 import { himOn } from "./him.js";
 import { LINES, richOf } from "./lines.js";
+import { farPiratesOn } from "./farPirates.js";
+import { regionName } from "./galaxy.js";
 import { goodSaid, piratesOn, starSaid } from "./pirates.js";
 import { ageOf } from "./record.js";
 import { isArmed } from "./raids.js";
@@ -55,19 +57,20 @@ const bySize = (world, date) => coloniesOf(world, date).filter((one) => !leftWit
 const bestFor = (world, line, homes, date) => [...homes].sort((a, b) => Number(freePlots(world, b, date).length > 0) - Number(freePlots(world, a, date).length > 0) || (richOf(b.place)?.[line.key] || 0) - (richOf(a.place)?.[line.key] || 0) || b.people - a.people)[0];
 // What he does about it: build more, or nothing where more is on its way already.
 const mend = (homes, what, date, otherwise) => { const soon = homes.flatMap(({ plots }) => plots).filter((plot) => plot.what === what && plot.on > date).map(({ on }) => on).sort()[0]; return soon ? `More is being built, and is ready in ${span(diffGameDays(date, soon))}.` : otherwise; };
+// A line his people go short of, or will within some months, round each star.
+const shorts = ({ world, date, homes }) => [...new Set(homes.map((one) => starAt(one.place)))].flatMap((star) => {
+  const here = homes.filter((one) => starAt(one.place) === star), flows = flowsAt(world, star, date), store = storeAt(world, star, date), buys = fromEarth(world, date);
+  return LINES.filter((line) => line.from && !line.stays).flatMap((line) => {
+    const cover = coverAt(world, star, line.key, date), lacks = flows[line.key].need - flows[line.key].made, months = lacks > 0 && !(star === "sun" && buys[line.key]) ? store[line.key] / lacks : Infinity, where = star === "sun" ? "Your colonies" : `Your people round ${starNamed(star)?.name || "that star"}`;
+    if (cover > 0.95 && !(months < DIALS.soon && store[line.key] > 0)) return [];
+    const home = bestFor(world, line, here, date), name = here.length === 1 ? home.name : where;
+    return [{ line: line.key, place: home.place, key: `short:${star}:${line.key}`, bad: cover > 0.95 ? 0.2 : 1 - cover + (line.key === "people" ? 1 : 0), words: `${name} ${cover > 0.95 ? `${here.length === 1 ? "has" : "have"} ${wordFor(line)} in store for ${span(Math.max(1, months * 30.4))}` : `${here.length === 1 ? "gets" : "get"} ${Math.round(cover * 100)}% of the ${wordFor(line)} ${here.length === 1 ? "it needs" : "they need"}`}. ${mend(here, main(line), date, `Build ${some(main(line))} in ${home.name}.`)}`, go: { colony: home.id, pick: main(line) } }];
+  });
+}).sort((a, b) => b.bad - a.bad);
 const TROUBLES = [
   // Somebody who has said they will leave him, and whom nothing he has done yet will keep.
   ({ world }) => factionsOf(world).filter((one) => one.goes && !one.left).sort((a, b) => (a.goes < b.goes ? -1 : 1)).map((one) => ({ line: "people", place: "", key: `leaves:${one.id}`, words: `${factionName(world, one)} will leave you on ${daySaid(one.goes)}. Win them round before then.`, go: { page: "factions", pick: one.id } })),
-  // A line his people go short of, or will within some months, round each star.
-  ({ world, date, homes }) => [...new Set(homes.map((one) => starAt(one.place)))].flatMap((star) => {
-    const here = homes.filter((one) => starAt(one.place) === star), flows = flowsAt(world, star, date), store = storeAt(world, star, date), buys = fromEarth(world, date);
-    return LINES.filter((line) => line.from && !line.stays).flatMap((line) => {
-      const cover = coverAt(world, star, line.key, date), lacks = flows[line.key].need - flows[line.key].made, months = lacks > 0 && !(star === "sun" && buys[line.key]) ? store[line.key] / lacks : Infinity, where = star === "sun" ? "Your colonies" : `Your people round ${starNamed(star)?.name || "that star"}`;
-      if (cover > 0.95 && !(months < DIALS.soon && store[line.key] > 0)) return [];
-      const home = bestFor(world, line, here, date), name = here.length === 1 ? home.name : where;
-      return [{ line: line.key, place: home.place, key: `short:${star}:${line.key}`, bad: cover > 0.95 ? 0.2 : 1 - cover + (line.key === "people" ? 1 : 0), words: `${name} ${cover > 0.95 ? `${here.length === 1 ? "has" : "have"} ${wordFor(line)} in store for ${span(Math.max(1, months * 30.4))}` : `${here.length === 1 ? "gets" : "get"} ${Math.round(cover * 100)}% of the ${wordFor(line)} ${here.length === 1 ? "it needs" : "they need"}`}. ${mend(here, main(line), date, `Build ${some(main(line))} in ${home.name}.`)}`, go: { colony: home.id, pick: main(line) } }];
-    });
-  }).sort((a, b) => b.bad - a.bad),
+  shorts,
   // Pirates: how to end them once their star is known, and until then a road nobody guards.
   ({ world, date }) => {
     const pirates = piratesOn(world, date), goes = new Set(fleetsOf(world).filter(({ ships, order }) => isArmed(ships) && order?.do === "go").map(({ order }) => starAt(order.to)));
@@ -75,6 +78,13 @@ const TROUBLES = [
     const road = pirates?.unsafe.find(({ from, to }) => !goes.has(from) && !goes.has(to)); if ((pirates?.base && goes.has(pirates.base)) || !(pirates?.unsafe.length || pirates?.safe.length)) return []; if (!pirates || (!pirates.base && !road)) return [];
     const far = road && (road.to === "sun" ? road.from : road.to), armed = fleetsOf(world).some(({ ships }) => isArmed(ships)), ship = knows(world, "Cruisers", date) || armed;
     return [{ line: road?.line || "ships", place: "", key: `pirates:${pirates.base || road.id}`, words: pirates.base ? `Pirates live at ${starSaid(pirates.base)}. One Cruiser sent there ends it.` : `Pirates are after ${road.fleet ? `the loads of ${road.fleet.name}` : `your ${goodSaid(world, road.line, date).toLowerCase()} on the way to ${starSaid(road.to)}`}. ${ship ? "" : "Find Cruisers: "}${ship ? "A" : "a"} Cruiser in port at ${starSaid(far)} keeps it safe.`, go: !ship ? { page: "research", pick: "Cruisers" } : { star: pirates.base || far, level: 2 } }];
+  },
+  // And those who rob one of his regions of the galaxy.
+  ({ world, date }) => {
+    const pirates = farPiratesOn(world, date), goes = fleetsOf(world).filter(({ ships, order }) => isArmed(ships) && order?.do === "go").map(({ order }) => starAt(order.to));
+    if (!pirates || goes.includes(pirates.base || pirates.star) || (!pirates.base && pirates.guard)) return [];
+    const ship = knows(world, "Cruisers", date) || fleetsOf(world).some(({ ships }) => isArmed(ships));
+    return [{ line: "ships", place: "", key: `pirates:${pirates.base || `r${pirates.region}`}`, words: pirates.base ? `Pirates live at ${starSaid(pirates.base)}. One Cruiser sent there ends it.` : `Pirates are after the loads of ${regionName(world, pirates.region)}. ${ship ? "" : "Find Cruisers: "}${ship ? "A" : "a"} Cruiser in port at ${starSaid(pirates.star)} keeps it safe.`, go: !ship ? { page: "research", pick: "Cruisers" } : pirates.base ? { star: pirates.base, level: 2 } : { region: pirates.region, level: 4 } }];
   },
   // Power, which each makes for itself.
   ({ world, date, homes }) => homes.filter((one) => stageOf(one.people) !== STAGES[0]).map((one) => ({ one, has: powerOf(world, one, date) })).filter(({ has }) => has < 0.9).sort((a, b) => a.has - b.has).slice(0, 1)
@@ -151,6 +161,9 @@ const stepRow = (all, step) => {
   const lacks = (step.takes?.(all) || []).filter((name) => !knows(all.world, name)); if (lacks.length) return findRow(all, step, lacks[0]);
   return step.words ? { line: step.line, place: step.place, key: step.key, words: step.words(all), go: typeof step.go === "function" ? step.go(all) : step.go } : null;
 };
+
+// What his people round one star go short of, for that star's own card.
+export const shortRound = (world, star, date) => shorts({ world, date, homes: bySize(world, date).filter(({ place }) => starAt(place) === star) });
 
 // The rows to show, the first the most pressing: no more than `most`, and always one step further out among them.
 export const nextUp = (world, player, date, most = DIALS.rows) => {

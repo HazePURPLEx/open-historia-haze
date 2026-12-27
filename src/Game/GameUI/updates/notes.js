@@ -150,7 +150,7 @@ const NEW_UPDATES = [
         sections: [
           { heading: "Nine orders", icon: "gear", items: ["Find the Orbital Dock, then open Space and press Fleets.", "Go somewhere, trade, carry settlers, make a world green, fight, guard, stand over a country, bring help, or come home."] },
           { heading: "Over the Earth", icon: "swords", items: ["Cruisers count in a war, and when you demand something of a country.", "Freighters land with doctors and food. Power from the Sun and metal from the asteroids make countries need you."] },
-          { heading: "Between the stars", icon: "star", items: ["Open a route on a star's card, and what it has to spare goes to another every month.", "Pirates may take a load, never a ship. A Cruiser at the far end keeps a road safe.", "Find a better engine and every ship has it at its next port."] },
+          { heading: "Between the stars", icon: "star", items: ["Open a route on a star's card, and what it has to spare goes to another every month.", "Pirates may take a load, never a ship, and later they turn up in the far regions too. A Cruiser at the far end keeps a road safe.", "Find a better engine and every ship has it at its next port."] },
         ],
         button: "Launch",
       },
@@ -395,6 +395,21 @@ const NEW_UPDATES = [
       ],
     }],
   },
+  // docs/integration/bugs-outside-space/ (group 4)
+  {
+    id: "2026-12-said-plainly",
+    kind: "minor",
+    date: "2026-12-27",
+    banners: [{
+      title: "Said plainly",
+      items: [
+        "When the AI gives an answer the game can't use, it says so in plain words, and that nothing was changed.",
+        "The skip buttons say which vote stops a longer skip.",
+        "What your research costs is in what goes out each year.",
+        "A buyer's offer on Deals takes you to where you can say yes.",
+      ],
+    }],
+  },
   // docs/integration/bugs-outside-space/
   {
     id: "2026-12-better-first-week",
@@ -515,6 +530,9 @@ const NEW_UPDATES = [
         "Hands have clean fingertips and nails and longer fingers, and hang loosely when they rest.",
         "Dresses and tops with thin straps lie on her, at the neckline and over the shoulders, whatever her height and shape.",
         "Half-up hair falls softly in front of the shoulder.",
+        "Trousers sit properly on heavier people, a tucked-in shirt stays tucked in, and jeans, the mini skirt and leggings are more finely made.",
+        "Poses fit the new bodies: a kiss on the hand, an arm round somebody, a hand under the chin, a head on a shoulder, and sitting close on the sofa. Hands that hang stay clear of the thighs.",
+        "No more white specks on hands in close-ups.",
         "In the scene editor, Face has a button of its own beside Body: the heads at the top, then mixing, then the eyes, brows, nose, mouth, cheeks and jaw, all on one page. Press somebody's head and Change the face takes you there too.",
         "The first whole heads for a man: Callum, 35, Marcus, 30, Arjun, 40, Mateo, 28, Kenji, 30, and Walter, in his sixties, with a short grey beard. They are in the look editor, under Face.",
         "Men can have a beard on every whole head: stubble, a short one or a full one, with the Beard slider under Hair and skin or from Body and looks. It has the colour of their hair and goes along when they talk and smile. Walter keeps his own.",

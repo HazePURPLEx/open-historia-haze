@@ -1,5 +1,6 @@
 /*! Open Historia — a one-person life's lighter time skip: tests © 2026 Nicholas Krol, AGPL-3.0-or-later (see LICENSE). */
 // Run: node --test src/Game/AI/lifeSkipText.test.js
+import { difficultyPassage, difficultyPriorityBlock, taskCarriesDifficulty } from "../../runtime/difficulty.js";
 import test from "node:test";
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
@@ -82,4 +83,15 @@ test("the regions of the powers in play stay out whichever way the map is writte
   assert.ok(lightLifePrompt(`${PROMPT}[Relations and Agreements]\nFrance and Germany: 80, close.\n`).includes("France and Germany: 80, close."));
   const source = read("./gameplay.js");
   for (const phrase of ["The relevant slice of the ledger is under What Is in Motion above.", "How each change is recorded (the levers,", "Relations, agreements and client states are recorded as ${DIPLOMATIC_LEDGER_RULES_HEADING} above says."]) assert.ok(source.includes(phrase), phrase);
+});
+
+test("the difficulty is explained once: the priority in front of every skip has the rest", () => {
+  const passage = difficultyPassage("medium");
+  const said = lightLifePrompt(`Opening.\n\n[Units and Structures]\nUnits.\n\n[Difficulty]\n${passage}\nThe scenario's own words.\n\n[Your Role]\nHis.`);
+  assert.match(said, /\[Difficulty\]\nThe difficulty is Medium, as the priority at the top says;/);
+  assert.doesNotMatch(said, /It tilts what is uncertain/);
+  // The level's own way of judging, and the scenario's words, stay.
+  assert.ok(said.includes(passage.split("\n").slice(1).join("\n")) && said.includes("The scenario's own words."));
+  assert.ok(taskCarriesDifficulty("jumpForward") && taskCarriesDifficulty("autoJumpForward"));
+  assert.match(difficultyPriorityBlock("medium"), /each happens exactly as he wrote it, in full/);
 });

@@ -6,6 +6,7 @@ import { daysBetween, flowsAt, routesOf, starAt, storeAt, storeKey, withoutRoute
 import { fleetAt, fleetsOf, shipsSaid, withOrder } from "../../runtime/space/age/fleets.js";
 import { knows } from "../../runtime/space/age/knows.js";
 import { LINES } from "../../runtime/space/age/lines.js";
+import { farPiratesOn } from "../../runtime/space/age/farPirates.js";
 import { goodSaid, haulOf, longRoads, piratesOn, starSaid } from "../../runtime/space/age/pirates.js";
 import { isArmed } from "../../runtime/space/age/raids.js";
 import { coloniesOf } from "../../runtime/space/age/standing.js";
@@ -28,9 +29,19 @@ function Warships({ world, player, when, said, go, onTree, star }) {
   })}</>;
 }
 
+// On the card of a region of his that they rob: how to keep it safe, and how to end it.
+export function RegionPirates(shared) {
+  const { world, when, at, said, go } = shared, pirates = farPiratesOn(world, when.date); if (!pirates || pirates.region !== at.region) return null;
+  return <article className="oh-roads" data-pirates="">
+    <small>Pirates</small>
+    <p>{pirates.taken ? `They have robbed you ${pirates.taken === 1 ? "once" : `${loads(pirates.taken)} times`} here` : "They have taken nothing of yours yet"}. {pirates.guard ? <>It is safe with <span data-no-translate="">{pirates.guard.name}</span> there.</> : "A Cruiser in port at any star here keeps it safe."}</p>
+    {pirates.base ? <button type="button" className="oh-win-row oh-space-find" onClick={() => go({ star: pirates.base, level: 2 })}><span>End it: they live at {starSaid(pirates.base)}</span><em>See it</em></button> : !pirates.guard && <Warships {...shared} star={pirates.star} />}
+  </article>;
+}
+
 // The star they live at, once that is known.
 export function PirateBase(shared) {
-  const { world, when, at, said } = shared, pirates = piratesOn(world, when.date); if (!pirates?.base || pirates.base !== at.star) return null;
+  const { world, when, at, said } = shared, pirates = [piratesOn(world, when.date), farPiratesOn(world, when.date)].find((one) => one?.base && one.base === at.star); if (!pirates) return null;
   return <article className="oh-roads" data-pirates="">
     <small>The pirates live here</small>
     <p>{pirates.taken ? `They have robbed you ${pirates.taken === 1 ? "once" : `${loads(pirates.taken)} times`}` : "They have taken nothing of yours yet"}. There is {moneySaid(haulOf(pirates.took))} in their stores. One Cruiser that comes here ends it, and the stores are yours.</p>
@@ -64,14 +75,15 @@ export function Roads(shared) {
 // A new one: what goes, which way, and how long the first of it takes.
 function Open({ world, when, said, star, others, close }) {
   const { date } = when, lines = LINES.filter(({ from, stays }) => from && !stays), flows = Object.fromEntries([star, ...others].map((one) => [one, flowsAt(world, one, date)])), lacks = (one, key) => Math.max(0, (flows[one]?.[key]?.need || 0) - (flows[one]?.[key]?.made || 0)), spare = (one, key) => Math.max(0, (flows[one]?.[key]?.made || 0) - (flows[one]?.[key]?.need || 0));
-  // (It begins with what is shortest here or there and is to be had at the other end.)
-  const ways = others.flatMap((other) => lines.flatMap(({ key }) => [[star, other], [other, star]].map(([from, to]) => ({ from, to, line: key, goes: Math.min(spare(from, key), lacks(to, key)) })))).filter((one) => !routesOf(world).some(({ from, to, line }) => from === one.from && to === one.to && line === one.line)).sort((a, b) => b.goes - a.goes);
+  // (It begins with what is shortest here or there and is to be had at the other end; where nothing is, with what this star is shortest of. Never with taking from one that is short itself.)
+  const needsHere = (one) => (one.to === star ? lacks(star, one.line) : -lacks(star, one.line)), ways = others.flatMap((other) => lines.flatMap(({ key }) => [[star, other], [other, star]].map(([from, to]) => ({ from, to, line: key, goes: Math.min(spare(from, key), lacks(to, key)) })))).filter((one) => !routesOf(world).some(({ from, to, line }) => from === one.from && to === one.to && line === one.line)).sort((a, b) => b.goes - a.goes || needsHere(b) - needsHere(a));
   const [pick, setPick] = useState(() => ways[0] || { from: star, to: others[0], line: lines[0].key }), days = daysBetween(world, pick.from, pick.to, date), other = pick.from === star ? pick.to : pick.from, out = pick.from === star, set = (more) => { said.clear(); setPick({ ...pick, ...more }); };
   const good = (key) => goodSaid(world, key, date).toLowerCase(), has = spare(pick.from, pick.line), store = storeAt(world, pick.from, date)[pick.line] || 0, short = lacks(pick.to, pick.line);
   return <div className="oh-roads-open">
     <label className="oh-space-line"><span>What goes</span><select value={pick.line} onChange={(event) => set({ line: event.target.value })}>{lines.map(({ key }) => <option key={key} value={key}>{goodSaid(world, key, date)}</option>)}</select></label>
     <label className="oh-space-line"><span>Which way</span><select value={`${out ? "to" : "from"} ${other}`} onChange={(event) => { const [way, one] = event.target.value.split(" "); set(way === "to" ? { from: star, to: one } : { from: one, to: star }); }}>{others.flatMap((one) => [["to", `To ${starSaid(one)}`], ["from", `From ${starSaid(one)}`]].map(([way, text]) => <option key={`${way} ${one}`} value={`${way} ${one}`}>{text}</option>))}</select></label>
     <p>{`${starSaid(pick.from).replace(/^the /, "The ")} ${has >= 0.5 ? `makes ${loads(has)} loads of ${good(pick.line)} a month more than it needs` : `makes no more ${good(pick.line)} than it needs`}${store >= 0.5 ? `, and has ${loads(store)} in store` : ""}. ${starSaid(pick.to).replace(/^the /, "The ")} ${short >= 0.5 ? `is short of ${loads(short)} a month` : "is short of none"}.`}</p>
+    {has < 0.5 && store < 0.5 && <p className="oh-space-under">Nothing goes until there is some to spare.</p>}
     <div className="oh-space-line"><span>The first is there</span><b data-no-translate="">{days === null ? "Out of reach" : days ? `in ${spanSaid(days)}` : "Today"}</b></div>
     <button type="button" className="oh-space-go" disabled={said.busy || days === null} onClick={() => void said.write((was) => withRoute(was, pick, date), close)}>Open it</button>
     <button type="button" className="oh-win-quiet" onClick={close}>Not now</button>

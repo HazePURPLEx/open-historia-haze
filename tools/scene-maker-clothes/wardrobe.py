@@ -155,13 +155,25 @@ def leg_folds(s,V,wy,crotch=.0028,knee=.0030,ankle=.0050,side=.0020,seat=.0025,s
         if ankle: L+=[([Q(-80,ay+.105),Q(-15,ay+.052),Q(62,ay+.066)],ankle,.011),([Q(-20,ay+.108),Q(38,ay+.092),Q(110,ay+.150)],ankle*.8,.013),([Q(130,ay+.040),Q(180,ay+.080),Q(226,ay+.120)],ankle*.55,.014)]
         m=V[:,0]*sg>0; d+=np.where(m,lines(U,L,.005,seed+q)+lines(U+[2*np.pi*r,0],L,.005,seed+q),0)
     return d*ease01(wy-.05,wy-.11,y)*np.where(y>cy,ease01(0,.03,np.abs(V[:,0])),1)
+def bridged(s,X,F_,much=.8,up=.10,down=.20,step=.008):
+    """what is tight goes straight over the fold under the seat, and not down into it: behind, from the seat to the thigh, most of the way out to a line drawn over the hollow"""
+    N=normals(X,F_); bk=ease01(.15,.55,-N[:,2]); y0,y1=s.crotch-down,s.crotch+up; on=(bk>0)&(X[:,1]>y0)&(X[:,1]<y1); xs=np.arange(-.20,.2001,step); ys=np.arange(y0,y1+step/2,step)
+    t=cKDTree(X[on][:,:2]); gx,gy=np.meshgrid(xs,ys); d,k=t.query(np.stack([gx,gy],-1),k=6); w=np.exp(-(d/step)**2)+1e-12; Z=(X[on][:,2][k]*w).sum(-1)/w.sum(-1); far=d[...,0]>.012; Out=np.zeros_like(Z)
+    for c in range(len(xs)):
+        if far[:,c].all(): continue
+        z=Z[:,c]; h=[]   # (the line: the outermost points, joined)
+        for q in range(len(ys)):
+            while len(h)>1 and (z[h[-1]]-z[h[-2]])*(q-h[-2])>=(z[q]-z[h[-2]])*(h[-1]-h[-2]): h.pop()
+            h.append(q)
+        Out[:,c]=np.maximum(0,z-np.interp(np.arange(len(ys)),h,z[h]))*~far[:,c]
+    Out=ndi.gaussian_filter(Out,(1.2,1.5)); a=ndi.map_coordinates(Out,[(X[:,1]-y0)/step,(X[:,0]-xs[0])/step],order=1,mode='constant'); X=X.copy(); X[:,2]-=np.minimum(a,.030)*much*bk; return X
 def lower(who,key,ease,hip_ease,sig,slope,end,waist,extra,skin=.004,sew=None,fabric='cotton',target=9000,meta=None,pinw=.035,blend=.025,soft=1,cuffy=None,dip=.012,parts=None,slot='bottom',leg=None,snug=False,old=None,up_=.034,drape=None,gusset=0,**kw):
     """leg: half of how wide a leg is at the knee and at the hem. old: made to fall instead (the underwear's shorts), with these numbers for cloth.drop. gusset: how much lower the leg of very short trousers is cut between the thighs, so that they stay whole there"""
     s=fit(who); g=s.legsfield(ease,sig,slope,hip_ease,blend,None,leg); wy=waist(s); up_=0 if snug else up_; az=s.leg['L'][2][2]; cuts=[waistline(s,wy,dip),(lambda P:P[:,1]-cuffy(s,P)-up_*sm(az-.050,az+.078,P[:,2])) if cuffy else (lambda P:leg_cut(s,P,end)+gusset*(1-sm(.018,.055,np.abs(P[:,0]))))]
     V,F_=cutout(s,g,cuts); lz=lambda P:P[:,2]-np.interp(P[:,1],[s.leg['L'][2][1],s.leg['L'][1][1],s.crotch,s.waisty+.1],[s.leg['L'][2][2]-.012,s.leg['L'][1][2]-.012,s.leg['L'][0][2]-.018,s.leg['L'][0][2]-.005])
     V,F_,(le,fr)=smooth_labels(V,F_,[lambda P:P[:,0],lz]); lab=le*1+fr*2; V0_=V.copy()
     if old: X=soften(evenloop(drop(who,V,F_,extra(s,V),skin=skin,pin=V[:,1]>wy-pinw-dip,**old),F_,26),F_,soft)
-    else: b=np.where(s.Y<.13,.09,s.f['all']); X=settle(V,F_,extra(s,V,wy),b,skin); X=evenloop(drape(s,X,F_,b,wy) if drape else X,F_,10)
+    else: b=np.where(s.Y<.13,.09,s.f['all']); X=settle(V,F_,extra(s,V,wy),b,skin); X=evenloop(drape(s,X,F_,b,wy) if drape else X,F_,10); X=bridged(s,X,F_) if snug else X
     return finish(who,key,X,F_,lab,flat_from=V0_,target=target,fabric=fabric,shade=(lambda c:sew(s,Sew(c,X,F_,leg_loops(s)),wy)) if sew else None,meta=dict(slot=slot,**(meta or {})),extra_parts=parts(s,X,F_,wy) if parts else (),**kw)
 def jeans(who):
     f=who=='her'
@@ -179,7 +191,7 @@ def jeans(who):
         yk=wy-.052-.030*(1-ax/(.17*h)); yo=np.abs(y-yk); w.sh+=np.where(bk,ridge(yo,.0,.0011)*gold+ridge(yo,.006,.0011)*gold,0); w.h-=np.where(bk,ridge(yo,.003,.002)*.0006,0)
         return w.done()
     def parts(s,X,F_,wy): return loops_on_band(s,X,F_,wy)+[button(X,F_,np.array([.004,wy-.030,.5]),.0085)]
-    return lower(who,'jeans',(.005,.007,.010) if f else (.009,.011,.012),.005 if f else .007,.012,.30,1.93,lambda s:s.waisty-(.005 if f else .035),lambda s,V,wy:leg_folds(s,V,wy,.0026,.0020,.0046 if not f else .0036,seed=3 if f else 4),sew=sew,fabric='denim',leg=(.064,.055) if f else (.077,.066),cuffy=lambda s,P:.060,parts=parts,target=9500,detail=.55)
+    return lower(who,'jeans',(.005,.007,.010) if f else (.009,.011,.012),.005 if f else .007,.012,.30,1.93,lambda s:s.waisty-(.005 if f else .035),lambda s,V,wy:leg_folds(s,V,wy,.0026,.0020,.0046 if not f else .0036,seed=3 if f else 4),sew=sew,fabric='denim',leg=(.064,.055) if f else (.077,.066),cuffy=lambda s,P:.060,parts=parts,target=9500,detail=.55,q=94)
 def trousers(who):
     f=who=='her'
     def sew(s,w,wy):
