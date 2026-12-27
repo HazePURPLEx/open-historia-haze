@@ -4,14 +4,17 @@
 import "./ground.css";
 import React, { useEffect, useMemo, useRef, useState } from "react";
 import { cornersOf, middleOf, plotNear } from "../../../runtime/space/age/plots.js";
+import { NOVA } from "../../../runtime/space/age/novaWorld.js";
 import { districtOf } from "../../../runtime/space/age/districts.js";
 import { DOMED } from "./kinds.js";
 import { FLAT, flatPicture, flatTrees, MIDDLE, SIZE } from "./flat.js";
 import { domeOf, hash, landNet, treeSpots } from "./land.js";
+import { SHORES } from "./novaLand.js";
+import { landOf } from "./soils.js";
 
 const MANY = 256, kept = new Map();
 // (The land of a colony never changes, so it is worked out once: about a tenth of a second, a little at a time.)
-const landOf = (seed) => { if (!kept.has(seed)) { if (kept.size > 5) kept.delete(kept.keys().next().value); kept.set(seed, (async () => { const work = landNet(MANY, seed); let last = performance.now(); for (;;) { const now = work.next(); if (now.done) return { net: now.value, spots: treeSpots(now.value, seed, 9.7) }; if (performance.now() - last > 12) { await new Promise((done) => setTimeout(done)); last = performance.now(); } } })()); } return kept.get(seed); };
+const laidOut = (seed, place, shore) => { const key = `${shore || (place === NOVA ? NOVA : "")}:${seed}`; if (!kept.has(key)) { if (kept.size > 5) kept.delete(kept.keys().next().value); kept.set(key, (async () => { const work = landNet(MANY, seed, landOf(place, shore)); let last = performance.now(); for (;;) { const now = work.next(); if (now.done) return { net: now.value, spots: treeSpots(now.value, seed, 9.7).sort((a, b) => a.luck - b.luck) }; if (performance.now() - last > 12) { await new Promise((done) => setTimeout(done)); last = performance.now(); } } })()); } return kept.get(key); };
 const spot = (at) => { const mid = middleOf(at, SIZE); return { x: mid.x + MIDDLE.x, y: mid.y + MIDDLE.y }; };
 const HEX = (size) => cornersOf(SIZE * size).map((one) => `${one.x.toFixed(3)},${one.y.toFixed(3)}`).join(" "), WHOLE = HEX(0.97), LINE = HEX(0.94);
 
@@ -36,9 +39,9 @@ const FROM_ABOVE = {
 };
 const FLOOR = { park: C.grass, garrison: "#7d7f5e" };
 
-export function GroundFlat({ place = "mars", seed = 0, plots = [], free = [], pick = -1, bars, onPick, label = "The colony from above" }) {
+export function GroundFlat({ place = "mars", seed = 0, shore = "", plots = [], free = [], pick = -1, bars, onPick, label = "The colony from above" }) {
   const canvas = useRef(null), [land, setLand] = useState(null), { air = 0, warmth = 0, water = 0, life = 0 } = bars || {};
-  useEffect(() => { let gone = false; void landOf(seed).then((it) => { if (!gone) setLand(it); }); return () => { gone = true; }; }, [seed]);
+  useEffect(() => { let gone = false; void laidOut(seed, place, shore).then((it) => { if (!gone) setLand(it); }); return () => { gone = true; }; }, [seed, place, shore]);
   const now = useMemo(() => ({ air, warmth, water, life }), [air, warmth, water, life]);
   useEffect(() => { const own = canvas.current?.getContext("2d"); if (!own || !land) return; const picture = flatPicture(land.net, now, place, canvas.current.width, canvas.current.height); own.putImageData(new ImageData(picture.data, picture.w, picture.h), 0, 0); }, [land, now, place]);
   const trees = useMemo(() => { if (!land) return null; const taken = new Set(plots.map((one) => one.at)); return flatTrees(land.spots, now, (x, y) => taken.has(plotNear(x, y, SIZE))); }, [land, now, plots]);
@@ -48,6 +51,7 @@ export function GroundFlat({ place = "mars", seed = 0, plots = [], free = [], pi
     <canvas ref={canvas} width="1152" height="876" aria-hidden="true" />
     <svg viewBox={`${FLAT.x} ${FLAT.y} ${FLAT.w} ${FLAT.h}`} preserveAspectRatio="xMidYMid slice" role="group" aria-label={label}>
       <g>{trees?.map((one, n) => <circle key={n} cx={one.x} cy={one.y} r={one.r} fill={one.dark ? "#2b4f30" : "#446d34"} />)}</g>
+      {SHORES[shore] && <circle cx={SHORES[shore].mark[0]} cy={SHORES[shore].mark[1]} r="0.3" fill={C.white} stroke={C.gold} strokeWidth="0.09" />}
       {free.map((at) => { const mid = spot(at); return <g key={`f${at}`} className="oh-ground-free" transform={`translate(${mid.x} ${mid.y})`} aria-label={`A free plot, number ${at + 1}`} {...press(at)}><polygon points={LINE} />{at === pick && <path d="M-.16 0H.16M0-.16V.16" />}</g>; })}
       {plots.map(({ at, what }) => { const mid = spot(at); return <g key={at} className="oh-ground-plot" transform={`translate(${mid.x} ${mid.y})`} aria-label={districtOf(what)?.name || "Being built"} {...press(at)}><polygon points={WHOLE} fill={FLOOR[what] || "#a58d74"} /><g transform={`scale(${SIZE})`}>{FROM_ABOVE[what]?.(at)}</g>{glass > 0.02 && DOMED.includes(what) && <circle className="oh-ground-dome" r={SIZE * 0.8} opacity={glass} />}<polygon className="oh-ground-edge" points={WHOLE} /></g>; })}
     </svg>

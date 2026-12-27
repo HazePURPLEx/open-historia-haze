@@ -4,7 +4,7 @@
 // same time cut into other skips comes to the same:
 //
 //   business on its books days (B-49, businessDays.js, before the loop) · wars (wars.js) · the country's numbers (countrySums.js) · a country he has demanded (standoff.js) · an election called in Britain, and who follows whom there (laterBritain.js) · the headlines he writes for a side (net/headlines.js), then votes due (votes.js)
-//   · who leads abroad by his doing (leadersKept.js), and history abroad (leadersAbroad.js) · its provinces (regions/days.js), those who follow him in each (regions/his/faith.js), his movements (movements.js), what is voted on in a house where his women sit (theHouse.js), and what those of his web do for him (webWorks.js)
+//   · who leads abroad by his doing (leadersKept.js), and history abroad (leadersAbroad.js) · its provinces (regions/days.js), those who follow him in each (regions/his/faith.js), his movements (movements.js), Britain's leaving Europe (theUnion.js), what is voted on in a house where his women sit (theHouse.js), and what those of his web do for him (webWorks.js)
 //
 // Somebody new leading a country, by a vote of that day or in the story, starts afresh there and then (leadersChanged.js).
 //
@@ -38,17 +38,20 @@ import { landOf } from "./ventureAbroad.js";
 import { normalizeVentures } from "./ventures.js";
 import { votesBegun, votesDay } from "./votes.js";
 import { houseDay } from "./theHouse.js";
+import { unionDay } from "./theUnion.js";
 import { headlinesDay } from "./net/headlines.js";
 import { withNetOrders } from "./net/kept.js";
 import { netDays } from "./net/works.js";
 import { webDay } from "./webWorks.js";
+import { skiesOf } from "./space/age/skies.js";
+import { toldToFight } from "./space/age/aloft.js";
 import { liveWars, warsDay } from "./wars.js";
 import { whereSaid } from "./regions/whereSaid.js";
 
 // (Those who follow him, by province: his alone, and never told to a skip.)
 const followersDay = (state, { date }) => { const world = faithDay(state.world, date, faithMap(state.world, date)); return world === state.world ? state : { ...state, world }; };
 // (Asked for when a day is run, not as this file loads: some of them play days ahead with this very loop, standoff.js.)
-const stepsOf = () => [warsDay, statsDay, standoffsDay, britishDay, headlinesDay, votesDay, keptDay, abroadDay, regionsDay, followersDay, movementsDay, houseDay, webDay];
+const stepsOf = () => [warsDay, statsDay, standoffsDay, britishDay, headlinesDay, votesDay, keptDay, abroadDay, regionsDay, followersDay, movementsDay, unionDay, houseDay, webDay];
 const BY_DAY = ["stands", "pushes", "stats", "leaders", "staff", "wars", "regions", "kept"];
 const NONE = Object.freeze({ stands: [], pushes: [], stats: [], leaders: [], staff: [], wars: [], regions: [], kept: [] });
 const list = (value) => (Array.isArray(value) ? value : []);
@@ -72,6 +75,9 @@ export const runDays = (world, { from = "", to = "", beats = [], fired = null, g
   // (What he has on the Net as it stood on each day, for the countries' numbers and the wars. What the skip leaves of it is not these days' to say.)
   const nets = netDays(withNetOrders(at, given.net, from), from, to), onNet = (net) => { if (state.world.net !== net) { const { net: _was, ...rest } = state.world; state = { ...state, world: net ? { ...rest, net } : rest }; } };
   if (nets) onNet(nets(from));
+  // (And what of his is over the countries on each day: space/age/skies.js.)
+  const skies = skiesOf(at, from, to), onSpace = (hisSpace) => { if (state.world.hisSpace !== hisSpace) state = { ...state, world: { ...state.world, hisSpace } }; };
+  if (skies) onSpace(skies(from));
   state = votesBegun(state, { from, beats });
   // His companies as they stood when it began (`at`): what they became in it counts from its end (gameplay.js).
   for (const { country } of normalizeSums(state.world?.countrySums)) state = { ...state, world: withSumsYours(state.world, country, at) };
@@ -94,6 +100,7 @@ export const runDays = (world, { from = "", to = "", beats = [], fired = null, g
     // (Before the day moves anything: a week of theirs goes by the country as it stood when the day came.)
     if (books) today.given = { ...today.given, staff: [...today.given.staff, ...books(date, state.world.countrySums)] };
     if (nets) onNet(nets(date));
+    if (skies) onSpace(skies(date));
     const before = state.world;
     today.before = before;
     for (const step of steps) state = step(state, today);
@@ -102,6 +109,7 @@ export const runDays = (world, { from = "", to = "", beats = [], fired = null, g
     for (const change of [...today.given.leaders, ...leadersChanged(before, state.world)]) state = { ...state, world: withNewLeader(state.world, { ...change, date, was: at }) };
   }
   if (nets) onNet(world.net);
+  if (skies) onSpace(world.hisSpace);
   return state;
 };
 // The days beside his companies' books: what settleBusiness (businessDays.js) takes as `days`. null where he has no business, and
@@ -112,6 +120,6 @@ export const daysBeside = (world, options = {}, as = world) => {
   const trades = [world, as].flatMap((one) => normalizeVentures(one?.ventures).ventures.filter((venture) => venture.stage !== "closed")
     .flatMap((venture) => [landOf(venture, one?.person?.home), ...list(venture.openIn).map((said) => whereSaid(said)?.country)])).map(fold).filter(Boolean);
   if (!trades.length) return null;
-  const wars = list(options.given?.wars).length > 0 || list(world?.warOrders).length > 0 || liveWars(world).some((war) => [...list(war.sideA), ...list(war.sideB)].some((name) => trades.includes(fold(name))));
+  const wars = list(options.given?.wars).length > 0 || list(world?.warOrders).length > 0 || toldToFight(world, trades) || liveWars(world).some((war) => [...list(war.sideA), ...list(war.sideB)].some((name) => trades.includes(fold(name))));
   return (books) => runDays(world, { ...options, books, wars });
 };
