@@ -4,7 +4,7 @@
 // the stars as points, and further in finer ones come up, thick where the picture is bright, so there is always something nearer to see.
 // Drawn again only while something moves: left alone it costs nothing.
 import * as THREE from "three";
-import { ARMS, EDGE, KPC, REGIONS, REGION_CORNERS, SUN, regionAt, starsOf } from "./shape.js";
+import { ARMS, EDGE, KPC, REGIONS, REGION_CORNERS, SUN, regionAt, starsOf } from "../../../runtime/space/age/galaxyShape.js";
 
 const HALF = 17 * KPC, SLANT = 44 * Math.PI / 180, LENS = 32, NEAREST = 2600, STARS = 130000, GRAIN = 900, DEEP = 0x05070a, GOLD = 0xd6a54b;
 const RAD = Math.PI / 180, clamp = (v, a, b) => Math.min(b, Math.max(a, v));

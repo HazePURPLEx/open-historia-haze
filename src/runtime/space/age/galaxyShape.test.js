@@ -1,7 +1,7 @@
 /*! Open Historia — the galaxy's shape: its regions, its arms and where the great places are © 2026 Nicholas Krol, AGPL-3.0-or-later (see LICENSE). */
 import assert from "node:assert/strict";
 import test from "node:test";
-import { ARMS, EDGE, GREAT_PLACES, REGIONS, REGION_COUNT, SUN, armAt, armBy, besideRegion, onArm, regionAt, roundTheSky, starsOf } from "./shape.js";
+import { ARMS, EDGE, GREAT_PLACES, REGIONS, REGION_COUNT, SUN, armAt, armBy, besideRegion, onArm, regionAt, roundTheSky, starsOf } from "./galaxyShape.js";
 import { trialIn } from "../trial.js";
 
 test("480 regions, each with a name of its own, the Sun in the middle of its own", () => {

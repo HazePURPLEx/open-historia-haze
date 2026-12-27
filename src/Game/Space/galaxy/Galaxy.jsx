@@ -9,7 +9,7 @@ import { useBackToClose } from "../../../runtime/backToClose.js";
 import { mapNeeds } from "../../../runtime/space/age/starMap.js";
 import { openSpace } from "../openSpace.js";
 import { spaceTrial } from "../trial.js";
-import { GREAT_PLACES, REGION_COUNT, REGION_STARS, REGION_WORLDS } from "./shape.js";
+import { GREAT_PLACES, REGION_COUNT, REGION_STARS, REGION_WORLDS } from "../../../runtime/space/age/galaxyShape.js";
 import { createGalaxyView } from "./view.js";
 import "../../PoliticalMap/politicalMap.css";
 import "./galaxy.css";
