@@ -2234,6 +2234,7 @@ No reading of his words (house rule). Two ways that need none: where the answer 
 ### B-532 · P2 · On a heavy body: jacket through the shirt's collar, underwear above a neckline
 - **How:** Shirt with sleeves rolled under the long coat or blazer: two black points by the top button. Blouse, summer, long and cocktail dress: a dark edge above the neckline. Also small: a dark line under the far knee and a ragged rolled cuff, sitting. Played in the built game, `try/editor` `3b96c3715`, by a helper. I couldn't get the first two to show on `bc5da1e2a` on a heavy body of the maker's own, so they may need her shape.
 - **State:** open. Claude F, 27 Dec.
+- **More,** 27 Dec: what shows above the neckline is the black crop top the game gave her to wear underneath, from her name. The points at the collar are probably the same, not proved. Try it with "Crop top and shorts" on, on any body.
 
 ### B-533 · P2 · Patterns on the skin stop at the neck with a ready-made head
 - **How:** Hazel's head, then Freckles or Scales: chest and shoulders have it, the face doesn't. Played in the built game, `try/editor` `3b96c3715`, by a helper.
