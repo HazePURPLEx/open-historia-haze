@@ -187,7 +187,7 @@ const SpaceLayer = ({ active }) => {
       event.stopPropagation();
       event.preventDefault();
       if (hit.fleet) {
-        openSpace({ craft: hit.fleet });
+        openSpace({ place: "fleets", craft: hit.fleet });
         return;
       }
       if (hit.body) {
