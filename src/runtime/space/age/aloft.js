@@ -4,6 +4,7 @@
 // fleet is told something, built and moved is fleets.js's; how a sale is made, sales.js's. EVERY SIZE HERE IS A FIRST GUESS but those of plan.md. Pure.
 import { diffGameDays } from "../../gameDates.js";
 import { clean, fold, normalizeSpace } from "../atWork.js";
+import { coloniesOf, soldiersOf } from "./colony.js";
 import { knows } from "./knows.js";
 import { ageOf } from "./record.js";
 import { placeOf } from "./roads.js";
@@ -59,8 +60,19 @@ export const fleetAt = (world, id, date, part = 0) => {
   if (leg.left > date) return { from: fleet.at, to: fleet.at, part: 0, state: "loading", over: "", next: leg.to, left: leg.left, due: leg.due, engine: leg.engine };
   return { from: leg.from, to: leg.to, part: shareOf(leg, date, part), state: "flying", over: "", left: leg.left, due: leg.due, engine: leg.engine };
 };
-// Those over a country with Cruisers in them: [{ id, name, do, cruisers, soldiers }].
-export const fleetsOver = (world, country, date) => fleetsOf(world).filter((one) => ARMED.has(one.order?.do) && fold(one.order.to) === fold(country) && one.ships.cruiser && fleetAt(world, one.id, date).over).map((one) => ({ id: one.id, name: one.name, do: one.order.do, cruisers: one.ships.cruiser, soldiers: one.ships.cruiser * soldiersEach(world, date) }));
+// The soldiers of his colonies' garrisons go where his Cruisers go: as many as each fleet over a country has room for, and none of them in two places. They
+// come down in ships, so it takes the Lift Engine. { <fleet id>: soldiers aboard }.
+const ROOM = Object.freeze({ cruiser: 500, ark: 1000, flagship: 5000 }), landed = new WeakMap();
+export const roomFor = (ships) => Object.entries(ROOM).reduce((sum, [key, each]) => sum + (ships?.[key] || 0) * each, 0);
+export const inGarrisons = (world, date) => (inSpace(world) && ageOf(world).colonies.length ? coloniesOf(world, date).reduce((sum, one) => sum + soldiersOf(one, date), 0) : 0);
+const aboardOn = (world, date) => {
+  const space = world?.hisSpace, kept = landed.get(space); if (kept?.date === date) return kept.aboard;
+  let left = knows(world, "Lift Engine", date) ? inGarrisons(world, date) : 0;
+  const aboard = {}; if (left) for (const one of fleetsOf(world)) { if (!ARMED.has(one.order?.do) || !one.ships.cruiser || !fleetAt(world, one.id, date).over) continue; aboard[one.id] = Math.min(left, roomFor(one.ships)); left -= aboard[one.id]; }
+  landed.set(space, { date, aboard }); return aboard;
+};
+// Those over a country with Cruisers in them: [{ id, name, do, cruisers, landed, soldiers }]. `landed`: how many of the soldiers are from his garrisons.
+export const fleetsOver = (world, country, date) => fleetsOf(world).filter((one) => ARMED.has(one.order?.do) && fold(one.order.to) === fold(country) && one.ships.cruiser && fleetAt(world, one.id, date).over).map((one) => { const own = aboardOn(world, date)[one.id] || 0; return { id: one.id, name: one.name, do: one.order.do, cruisers: one.ships.cruiser, landed: own, soldiers: one.ships.cruiser * soldiersEach(world, date) + own }; });
 // The countries one of his fleets has gone to begin a war with, on his word, each with the day he said so and his name: [{ country, on, by }]. And whether he has told any to.
 export const foughtFromAbove = (world, date) => fleetsOf(world).filter((one) => one.order?.do === "fight" && one.order.war && one.ships.cruiser && fleetAt(world, one.id, date).over).map((one) => ({ country: one.order.to, on: one.order.on || "", by: one.order.by || "" }));
 export const toldToFight = (world, countries = null) => fleetsOf(world).some((one) => ["fight", "guard"].includes(one.order?.do) && (!countries || countries.includes(fold(one.order.to))));

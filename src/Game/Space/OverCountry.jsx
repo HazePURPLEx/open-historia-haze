@@ -7,8 +7,9 @@ import { canMarchOn, marchOdds } from "../../runtime/hisPart.js";
 import { withThe } from "../../runtime/hisOffice.js";
 import { behindHim } from "../../runtime/takeover.js";
 import { fold } from "../../runtime/space/atWork.js";
-import { fleetsOf, soldiersEach } from "../../runtime/space/age/fleets.js";
-import { isTold, partsFromSpace, warsWith } from "../../runtime/space/age/aloft.js";
+import { fleetsOf } from "../../runtime/space/age/fleets.js";
+import { knows } from "../../runtime/space/age/knows.js";
+import { fleetsOver, inGarrisons, isTold, partsFromSpace, warsWith } from "../../runtime/space/age/aloft.js";
 import { withAgeOn } from "../../runtime/space/age/record.js";
 import { daySaid } from "./spaceView.js";
 
@@ -29,7 +30,10 @@ const there = (world, id, date) => withAgeOn(world, date, () => ({ fleets: fleet
 
 // `tried`: the world with the order given. `begins`: nobody is at war with it, so to fight it is to begin one.
 export function OverCountry({ tried, fleet, order, date, player, begins = false }) {
-  const world = there(tried, fleet.id, date), land = named(order.to), foes = foesOf(tried, order.to).map(named), worth = <div className="oh-space-line"><span>Your ships count for</span><b>{number((fleet.ships.cruiser || 0) * soldiersEach(world, date))} soldiers</b></div>;
+  const world = there(tried, fleet.id, date), land = named(order.to), foes = foesOf(tried, order.to).map(named), own = fleetsOver(world, order.to, date).find((one) => one.id === fleet.id), worth = own && <>
+    <div className="oh-space-line"><span>Your ships count for</span><b>{number(own.soldiers - own.landed)} soldiers</b></div>
+    {own.landed > 0 ? <div className="oh-space-line"><span>And bring from your garrisons</span><b>{number(own.landed)}</b></div> : inGarrisons(world, date) > 0 && !knows(world, "Lift Engine", date) ? <p className="oh-space-under">Find the Lift Engine and the soldiers of your garrisons come down with them.</p> : null}
+  </>;
   if (order.do === "help") {
     const without = withAgeOn(tried, date, (age) => ({ fleets: age.fleets.filter((one) => one.id !== fleet.id) })), [was, now] = [partsFromSpace(without, order.to, date), partsFromSpace(world, order.to, date)], more = (key) => Math.round(((now[key] || 0) - (was[key] || 0)) * 10) / 10;
     return <>

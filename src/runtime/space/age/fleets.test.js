@@ -133,7 +133,7 @@ test("an engine the space tree finds on a day is the fleets' that same day, howe
 
 test("over the countries: at once from the ground, or when it is home, and it counts for more as he finds more", () => {
   const now = ok(withOrder(world([], fleet({ cruiser: 4 })), HIM, "fleet-1", { do: "stand", to: "France" }, when));
-  assert.deepEqual(fleetsOver(now, "france", DAY), [{ id: "fleet-1", name: "Red Sails", do: "stand", cruisers: 4, soldiers: 2000 }]); assert.deepEqual(fleetsOver(now, "Spain", DAY), []);
+  assert.deepEqual(fleetsOver(now, "france", DAY), [{ id: "fleet-1", name: "Red Sails", do: "stand", cruisers: 4, landed: 0, soldiers: 2000 }]); assert.deepEqual(fleetsOver(now, "Spain", DAY), []);
   assert.equal(fleetsOver(ok(withOrder(world(["Shields", "Star Lances"], fleet({ cruiser: 1 })), HIM, "fleet-1", { do: "fight", to: "France", war: true }, when)), "France", DAY)[0].soldiers, 10000);
   const away = ok(withOrder(world([], fleet({ cruiser: 4 }, { at: "mars" })), HIM, "fleet-1", { do: "guard", to: "France" }, when)); assert.deepEqual(fleetsOver(away, "France", DAY), []);
   const there = same(away); assert.equal(fleetsOver(there.world, "France", END).length, 1); assert.equal(ageOf(there.world).told[0].says, "Red Sails is over France");

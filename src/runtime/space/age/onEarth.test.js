@@ -21,7 +21,7 @@ import { fromAbove, leadsOf, strengthOf, takenByHim } from "../../wars.js";
 import { skipWarsBlock } from "../../warsTold.js";
 import { withYourStatsBegun, yourStatRows } from "../../yourStats.js";
 import { monthOn, settleSpace } from "../program.js";
-import { helpCarried, needsFromSpace } from "./aloft.js";
+import { fleetsOver, helpCarried, inGarrisons, needsFromSpace } from "./aloft.js";
 import { priceOfShip, withOrder } from "./fleets.js";
 import { ageOf } from "./record.js";
 import { priceOfStation, withSale, withSaleTo } from "./sales.js";
@@ -128,6 +128,15 @@ test("power and metal sold: they need him for it, more the more there is, and he
   // And what he makes himself of it costs less; which a threat to cut them off can rest on.
   const [a, b] = [techAtWork(play(start, [900])), techAtWork(brings)]; assert.deepEqual([a.making.cost, b.making.cost, a.parts, b.parts], [0.96, 0.84, 1, 0.88]); assert.ok(priceOfShip(brings, "freighter", end) < priceOfShip(start, "freighter", DAY));
   const threat = withStand(after, { for: "rule", country: "Small", threat: "cut" }, { date: addGameDays(DAY, 90), player: ME, beats: [] }).world, cut = withThreatDone(threat, "Small", { date: addGameDays(DAY, 90) }); assert.equal(cut.problem, undefined); assert.deepEqual(needsFromSpace(cut.world, "Small"), []);
+});
+
+test("garrisons: the soldiers of his colonies come down where his Cruisers are, as many as there is room for, and never in two places", () => {
+  const colony = { id: "colony-1", name: "Ares", place: "mars", since: "2029-01-01", people: 60000, plots: [{ at: 0, what: "garrison", since: "2029-01-01", on: "2029-02-01" }] }, fleets = [{ id: "fleet-1", name: "Red Sails", ships: { cruiser: 10, ark: 2 }, at: "earth" }, { id: "fleet-2", name: "Blue Sails", ships: { cruiser: 10 }, at: "earth" }];
+  const start = world({ ships: { cruiser: 1 }, age: { fleets, colonies: [colony] } }), two = ok(withOrder(told(start, { do: "guard", to: "Small" }), ME, "fleet-2", { do: "stand", to: "Big" }, when)), at = (w, country) => fleetsOver(w, country, DAY)[0];
+  assert.deepEqual([inGarrisons(start, DAY), at(two, "Small").landed, at(two, "Small").soldiers, at(two, "Big").landed, at(two, "Big").soldiers], [10000, 7000, 12000, 3000, 8000]);
+  // Without the ships nobody comes, and without the Lift Engine nobody can come down.
+  assert.deepEqual(fromAbove(start, WAR, DAY), []); assert.equal(at({ ...two, hisSpace: { ...two.hisSpace, age: { ...two.hisSpace.age, tree: { found: [{ name: "Cruisers", on: "2029-01-01" }] } } } }, "Small").landed, 0);
+  same(told({ ...start, wars: [WAR] }, { do: "guard", to: "Small" }), 120);
 });
 
 test("Star Metal: his soldiers and his robots a quarter better, and no more for one that is both", () => {

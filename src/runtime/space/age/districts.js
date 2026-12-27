@@ -10,7 +10,7 @@ export const DISTRICTS = Object.freeze([
   district("mine", "Mine", "Metal: building here is cheaper, and it earns."),
   district("works", "Works", "Makes things and earns money.", ["mine"]),
   district("lab", "Laboratory", "Your space research goes faster."),
-  district("yard", "Shipyard", "Builds ships here.", ["works"]),
+  district("shipyard", "Shipyard", "Builds ships here.", ["works"]),
   district("port", "Port", "Ships turn round quicker, so they make more trips."),
   district("garrison", "Garrison", "Soldiers who will fight for you in any war on Earth."),
   district("park", "Park", "More people want to come and live here."),
