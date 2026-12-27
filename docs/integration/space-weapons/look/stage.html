@@ -1,0 +1,36 @@
+<!doctype html><meta charset="utf-8"><style>body{margin:0;background:#000}canvas{display:block}</style><canvas id="c"></canvas>
+<script type="importmap">{"imports":{"three":"/node_modules/three/build/three.module.js"}}</script>
+<script type="module">
+// Trial page: draws one picture at a time, as asked (`draw`). Not part of the game.
+import * as THREE from "three";
+import { fireOf } from "/src/Game/Space/zoom/sky.js";
+import { starsOf, sameDice } from "/src/runtime/space/age/galaxyShape.js";
+import { createBreaking } from "./breaking.js";
+import { createKnell } from "./knell.js";
+import { createMoonship } from "./moonship.js";
+const q = new URLSearchParams(location.search), W = +q.get("w") || 1280, H = +q.get("h") || 720, what = q.get("what") || "break";
+const canvas = document.getElementById("c"), renderer = new THREE.WebGLRenderer({ canvas, antialias: true, preserveDrawingBuffer: true }); renderer.setClearColor(0x05070a, 1); renderer.outputColorSpace = THREE.LinearSRGBColorSpace; renderer.setPixelRatio(1); renderer.setSize(W, H);
+const scene = new THREE.Scene(), camera = new THREE.PerspectiveCamera(34, W / H, 0.02, 600);
+const load = (url) => new Promise((done, fail) => new THREE.TextureLoader().load(url, (t) => { t.wrapS = THREE.RepeatWrapping; t.colorSpace = THREE.NoColorSpace; t.flipY = false; t.generateMipmaps = false; t.minFilter = THREE.LinearFilter; done(t); }, undefined, fail));
+const sky = (seed, many) => { const dice = sameDice(seed), { tint, big } = starsOf(many, 41), at = new Float32Array(many * 3), g = new THREE.BufferGeometry(); for (let n = 0; n < many; n += 1) { const y = dice() * 2 - 1, a = dice() * 6.2832, r = Math.sqrt(1 - y * y); at.set([Math.cos(a) * r * 300, y * 300, Math.sin(a) * r * 300], n * 3); } g.setAttribute("position", new THREE.BufferAttribute(at, 3)); g.setAttribute("tint0", new THREE.BufferAttribute(tint, 3, true)); g.setAttribute("big", new THREE.BufferAttribute(big, 1));
+  const m = new THREE.ShaderMaterial({ depthWrite: false, transparent: true, blending: THREE.AdditiveBlending, vertexShader: "attribute vec3 tint0; attribute float big; varying vec3 tint; varying float seen; void main() { tint = tint0; seen = .14 + .5 * big * big; gl_PointSize = (1. + big * 1.1) * " + (H / 720).toFixed(2) + "; gl_Position = projectionMatrix * viewMatrix * vec4(position, 1.); }", fragmentShader: "varying vec3 tint; varying float seen; void main() { float d = length(gl_PointCoord - .5) * 2.; gl_FragColor = vec4(tint, seen * smoothstep(1., .2, d)); }" }), p = new THREE.Points(g, m); p.frustumCulled = false; p.renderOrder = 0; return p; };
+scene.add(sky(12, 3400));
+const fire = fireOf(); fire.m.uniforms.hot.value = 1; fire.m.uniforms.solid.value = 1; fire.m.uniforms.tint.value.setRGB(1, 0.93, 0.78); fire.mesh.renderOrder = 0.5; scene.add(fire.mesh);
+const look = (at, to, up, lens) => { camera.up.set(...up); camera.position.set(...at); camera.lookAt(...to); camera.fov = lens; camera.updateProjectionMatrix(); camera.updateMatrixWorld(); };
+const sunAt = (spot, size) => { const v = new THREE.Vector3(...spot), far = -v.clone().applyMatrix4(camera.matrixWorldInverse).z; fire.mesh.position.copy(v); fire.mesh.visible = far > 0; if (far > 0) fire.size(((H / 2) * size) / far / Math.tan((camera.fov * Math.PI) / 360), W, H); };
+const mix = (a, b, t) => a + (b - a) * t, ease = (t) => { t = Math.max(0, Math.min(1, t)); return t * t * (3 - 2 * t); };
+let draw;
+if (what === "break") {
+  const [heights, clouds] = await Promise.all([load("/public/nova/heights.webp"), load("/public/nova/clouds.webp")]), W0 = new THREE.Vector3(-0.62, 0.72, 0.18).normalize(), road = new THREE.Vector3(1, 0.22, -0.55).normalize();
+  const world = createBreaking({ heights, clouds }, { from: W0.toArray(), road: road.toArray() }), bell = createKnell(), facing = new THREE.Quaternion().setFromUnitVectors(new THREE.Vector3(0, 1, 0), W0); scene.add(world.group, bell.back); bell.order(4); const sun = [-0.62, 0.3, 0.62];
+  // `s`: seconds of the film. What has happened by then: the bell sounds from 1, the cracks run from 2.6 to 6.6, it opens then, and what is left drifts.
+  draw = (s, own = null) => { const part = s < 2.6 ? 0 : s < 6.6 ? ease((s - 2.6) / 4) * 0.98 : 0.98 + (s - 6.6) * 0.42, away = ease((s - 5.6) / 7), rings = ease((s - 0.6) / 1.4) * (1 - ease((s - 7.2) / 1.6)), back = ease((s - 6) / 7) * 0.9, hot = ease((s - 6.4) / 1.6) * Math.exp(-Math.max(0, s - 8) * 0.35);
+    const v = own || { at: [mix(0.55, 1.5, away), mix(0.3, 1.4, away), mix(5.0, 8.3, away)], to: [mix(-0.42, 0.0, away), mix(0.52, 0.45, away), 0], up: [0, 1, 0], lens: 36 }; look(v.at, v.to, v.up, v.lens); sunAt([200 * sun[0], 200 * sun[1], 200 * sun[2]], 3); world.set({ part, seconds: s, sun, eye: camera.position, turn: 2.2 + s * 0.012 });
+    const p = W0.clone().multiplyScalar(1.88 + back * 1.6); bell.set({ x: p.x, y: p.y, z: p.z, size: 0.4, facing, sun, eye: camera.position, seconds: s, rings, hot }); renderer.render(scene, camera); };
+} else {
+  const [heights, clouds] = await Promise.all([load("/public/nova/heights.webp"), load("/public/nova/clouds.webp")]), world = createBreaking({ heights, clouds }), ship = createMoonship(); world.group.position.set(9.5, -8.6, -15); world.group.scale.setScalar(9); scene.add(world.group, ship.back); ship.order(7); const facing = new THREE.Quaternion().setFromEuler(new THREE.Euler(0.1, 0.42, 0.13)), sun = [0.42, 0.42, 0.72];
+  draw = (s, own = null) => { const v = own || { at: [0.35, 0.35, 4.9], to: [-0.42, 0, 0], up: [0, 1, 0], lens: 33 }; look(v.at, v.to, v.up, v.lens); sunAt(own?.star || [300 * sun[0], 300 * sun[1], 300 * sun[2]], own?.star ? 5 : 3); const light = own?.sun || sun; world.group.visible = !own?.bare; world.set({ part: 0, seconds: s, sun: light, eye: camera.position, turn: 0.4 }); ship.set({ facing, sun: light, eye: camera.position, seconds: s }); renderer.render(scene, camera); };
+}
+window.draw = (...all) => { const t = performance.now(); draw(...all); const gl = renderer.getContext(); gl.readPixels(0, 0, 1, 1, gl.RGBA, gl.UNSIGNED_BYTE, new Uint8Array(4)); return Math.round(performance.now() - t); };
+window.shot = (type = "image/jpeg", how = 0.93) => canvas.toDataURL(type, how); window.ready = true;
+</script>
