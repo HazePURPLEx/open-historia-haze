@@ -60,18 +60,21 @@ From a new game of Rise to Power, with £3m and with £150m: all three lines, th
 Then, in Firefox 162 with the pretend AI: a hand-made game with a colony of 62,000 on the Moon. Medicine sold to Portugal, its card on Political and the Atlas, three months skipped, its hospitals and schools moved by 13 in the save.
 
 ## How far each puts him ahead in ten years
-`scripts/space-age/play-money.mjs --with=people|works|port|best|north --shake=N`, 27 December 2026, no AI. Four games each, begun with a little more or less money, against the same games without. "Ahead" is how much sooner he has the same people in his colonies (30 to 3,000), or has made the same money (£100m to £10bn), over the steps he reaches.
+`scripts/space-age/play-money.mjs --with=people|works|port|best|north --shake=N`, 27 December 2026, no AI. Four games each, begun with a little more or less money, against the same games without. "Before" is on `e654399fc`; "now" is with the slower growth of big places and plots that open one by one (`a4e982d37`) and the sizes below, with and without the help alike. "Ahead" is how much sooner he has the same people in his colonies (30 to 3,000), or has made the same money (£100m to £10bn), over the steps he reaches.
 
 | Steady player | Before: people, money | Now: people, money | Made more by year 5, year 10 |
 | --- | --- | --- | --- |
-| One country sends its people | 3.0, 0 months | 7.2, 0.3 months | £22m, £5.1bn |
-| One country's factories | 0.6, 0.7 | 1.5, 2.4 | £0.4bn, £7.7bn |
-| The port | 3.2, 2.9 | 1.7, 0.8 | £34m, £6.4bn (for £100m) |
-| The best launch site | 0.8, 0.5 | 1.7, 1.1 | £0.2bn, £1.8bn |
-| People, port and site together | not played | 9.9, 2.3 | £0.3bn, £11.1bn |
+| One country sends its people | 3.0, 0 months | 4.9, 0.1 months | £23m, £2.0bn |
+| One country's factories | 0.6, 0.7 | 0.8, 2.2 | £0.4bn, £9.1bn |
+| The port | 3.2, 2.9 | 1.3, 0.9 | £71m, £6.2bn (for £100m) |
+| The best launch site | 0.8, 0.5 | 1.7, 1.1 | £0.2bn, £2.3bn |
+| People, port and site together | not played | 7.5, 2.1 | £0.3bn, £12.8bn |
+| Two countries send their people | not played | 9.3, 0.4 | £57m, £5.0bn |
+| Two countries' people, the port and the site | not played | 11.8, 2.3 | £0.4bn, £14.7bn |
 
 - Sizes now: a country's people 3,000 a month and 60 in a hundred more to each colony (were 2,000 and 25); factories 20 in a hundred off (was 5); half off a launch at the equator (was a quarter), which also takes two fifths and not a fifth off the rides hired from Florida; the port £100m and 2 days (was £10m and 1, which was a must: thousands of times its price back).
-- Who goes all in gains about as much (people, port and site: 8.5 months), but his games differ by a month or two either way, by when an Ark leaves. Somebody who begins with £3m has no colony in ten years, with help or without: only money moves, by up to £0.13bn.
+- So about a year ahead takes two countries behind him, a port and a good site; no one of them is a must. (Two countries were played as one that sends 1.9 times as much.)
+- Who goes all in gained about as much before that growth was slowed (people, port and site: 8.5 months), but his games differ by a month or two either way, by when an Ark leaves. Somebody who begins with £3m has no colony in ten years, with help or without: only money moves, by up to £0.13bn.
 
 ## Open
 - The sizes of break-ins from above and of what the port does for its country are first guesses.
