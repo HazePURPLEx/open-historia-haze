@@ -582,6 +582,7 @@ const buildScenarioEditorState = (details) => {
     cannotGenerate: world.cannotGenerate ?? "",
     makerRules: world.makerRules ?? "",
     intimacyRules: world.intimacyRules ?? "",
+    builtInRules: world.builtInRules ?? "",
     // Its start form (runtime/startForm.js), edited as a draft, and the person's stats it may preset.
     startForm: world.startForm ?? null,
     startFormStats: presetStatsOf(world),
@@ -626,6 +627,7 @@ const buildGameEditorState = (details) => {
     cannotGenerate: world.cannotGenerate ?? "",
     makerRules: world.makerRules ?? "",
     intimacyRules: world.intimacyRules ?? "",
+    builtInRules: world.builtInRules ?? "",
     startingTimelineText: world.startingTimelineText ?? "",
     subtitle: gameMeta.subtitle ?? "",
   };
@@ -3253,6 +3255,7 @@ const LibraryTopBar = ({ onOpenSettings, settingsOpen, onOpenDebugConsole, debug
             cannotGenerate: editorState.cannotGenerate ?? "",
             makerRules: editorState.makerRules ?? "",
             intimacyRules: editorState.intimacyRules ?? "",
+            builtInRules: editorState.builtInRules ?? "",
             // Its start form, written only once it has had one (taken away: written as none).
             ...(editorState.startForm || currentWorld.startForm !== undefined ? { startForm: editorState.startForm ? finishedForm(editorState.startForm) : null } : {}),
             projectFundingMode: editorState.projectFundingMode === "nonmonetary" ? "nonmonetary" : "gdp-proxy",
@@ -3291,6 +3294,7 @@ const LibraryTopBar = ({ onOpenSettings, settingsOpen, onOpenDebugConsole, debug
           "cannotGenerate",
           "makerRules",
           "intimacyRules",
+          "builtInRules",
           "startingTimelineText",
         ]);
         const details = await saveGame(editorDetails.game.id, {

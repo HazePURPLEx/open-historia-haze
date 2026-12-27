@@ -14,7 +14,7 @@
 // By a line's named parts alone: his words are never read. Pure.
 import { compareGameDates, diffGameDays, formatGameDateReadable } from "./gameDates.js";
 import { normalizeCharacter } from "./character.js";
-import { gripOf, LISTENS_AT } from "./grip.js";
+import { gripOf, listensAt } from "./grip.js";
 import { withThe } from "./hisOffice.js";
 import { peopleInPower } from "./inPower/known.js";
 import { leaderOf, samePerson } from "./leadersChanged.js";
@@ -80,7 +80,7 @@ export const badgeOf = (world, force) => (force?.kind === "units" && normalizeUn
 export const saysIn = (world, country, { date = "", beats = [], player = "" } = {}) => {
   if (hisArmies(world).some((name) => same(name, country))) return { how: "yours", leader: country, card: "", value: 100 };
   const people = peopleInPower(world, country, { date, beats }), grip = gripOf(world, country, { date, beats, player, people }), name = leaderOf(world, country).name, leader = people.find((one) => samePerson(one.name, name));
-  const how = grip.leads ? "leads" : leader?.his ? "his" : grip.value >= LISTENS_AT ? "grip" : leader?.owes ? "owes" : "";
+  const how = grip.leads ? "leads" : leader?.his ? "his" : grip.value >= listensAt(world) ? "grip" : leader?.owes ? "owes" : "";
   return { how, leader: name || "Its leader", card: leader?.card || "", value: grip.value };
 };
 const spent = (world, id) => ({ ...world, circle: { ...world.circle, people: list(world.circle?.people).map((card) => { if (card.id !== id) return card; const { owes: _owed, ...rest } = card; return rest; }) } });
@@ -223,7 +223,7 @@ export const withWarOrder = (world, row, { date = "", player = "", beats = [] } 
   const beside = who === "join" ? leadsOf(war)[Math.max(0, sideIn(war, countryOn(world, row.beside) || clean(row.beside)))] : "";
   if (who === "join" && sideIn(war, countryOn(world, row.beside) || clean(row.beside)) < 0) return no(`Say which side ${withThe(country)} comes in on.`);
   const says = saysIn(world, country, { date, beats, player });
-  if (!says.how) return no(`${says.leader} doesn't do what you ask yet: your say in ${withThe(country)} is ${says.value} of 100, and it takes ${LISTENS_AT}, or their owing you one.`);
+  if (!says.how) return no(`${says.leader} doesn't do what you ask yet: your say in ${withThe(country)} is ${says.value} of 100, and it takes ${listensAt(world)}, or their owing you one.`);
   const next = says.how === "owes" && says.card ? spent(world, says.card) : world;
   const name = upper(withThe(country)), will = who === "join" ? `is coming in beside ${withThe(beside)}` : who === "talk" ? "will ask for peace" : SAID[who];
   return put(next, { war: war.id, do: who, country, ...(beside ? { beside } : {}), ...(SIZES.includes(row.size) ? { size: row.size } : {}), ...(clean(row.place) ? { place: clean(row.place) } : {}) }, `${war.title}: ${name} ${will}${says.how === "owes" ? `. ${says.leader} owed you one, and now doesn't` : ""}`);

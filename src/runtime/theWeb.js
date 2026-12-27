@@ -144,7 +144,7 @@ export const introducedBy = (world, id) => womenOf(world).filter((one) => one.by
 // every step after it. { ok, problem, needsAge }, as sceneGate gives it.
 export const webGate = (world, name, { date = "" } = {}) => {
   const lives = realPolitician(name);
-  return lives ? { ok: false, problem: `${lives.name} is a real person, so not on your web.`, needsAge: [] } : sceneGate(world, [name], { date });
+  return lives ? { ok: false, problem: `${lives.name} can't be on your web.`, needsAge: [] } : sceneGate(world, [name], { date });
 };
 
 // --- What he says of her ----------------------------------------------------------------------------------------------------------------------

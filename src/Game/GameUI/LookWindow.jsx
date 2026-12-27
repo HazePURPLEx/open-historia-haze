@@ -32,8 +32,8 @@ function PortraitWindow({ real, you, made, world, date, onClose }) {
 export default function LookWindow({ real = null, ...rest }) { return real ? <PortraitWindow real={real} {...rest} /> : <LooksWindow {...rest} />; }
 function LooksWindow({ name, who, you, made, world, date, born = "", origin = "", sheet = null, onClose }) {
   const here = React.useMemo(() => {
-    const cards = world?.circle?.people || [], carded = !born || cards.some((card) => String(card?.name || "").trim().toLowerCase() === name.trim().toLowerCase());
-    const ageOf = agesIn(carded ? world : { ...world, circle: { ...world.circle, people: [...cards, { name, born, origin }] } }, date), one = hereNow({ made, you: who === "him" ? name : "", names: who === "him" ? [] : [name], ageOf: sheet ? looksHere({ ...world, character: sheet }, name, date) : ageOf });
+    const all = world?.circle?.people || [], cards = !born ? all : all.map((card) => (String(card?.name || "").trim().toLowerCase() === name.trim().toLowerCase() && !card.born ? { ...card, born, origin: card.origin || origin } : card)), carded = !born || cards.some((card) => String(card?.name || "").trim().toLowerCase() === name.trim().toLowerCase());
+    const ageOf = agesIn(carded ? { ...world, circle: { ...world?.circle, people: cards } } : { ...world, circle: { ...world.circle, people: [...cards, { name, born, origin }] } }, date), one = hereNow({ made, you: who === "him" ? name : "", names: who === "him" ? [] : [name], ageOf: sheet ? looksHere({ ...world, character: sheet }, name, date) : ageOf });
     // A man nobody has made yet looks as his name gives him, as a woman does (people/newcomer.js), and not like the man of the ready scenes.
     // (Himself as "Body and looks" says, in what he has on, and his name gives only the rest: figureMatch.js looksHere.)
     if (who === "him" && !Object.keys(one.him.look).length && !Object.keys(one.him.shape).length) Object.assign(one.him, newcomer("him", name, { age: ageOf(name), from: ageOf.from(name) }));

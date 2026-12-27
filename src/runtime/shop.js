@@ -6,6 +6,7 @@ import { CHARACTER_MOST, normalizeCharacter, purseOf, withMoneyOut } from "./cha
 import { DRUGS, itemIdOf } from "./drugs.js";
 import { blackMarketBy } from "./moneyDoors.js";
 import { techAtWork } from "./techAtWork.js";
+import { ruleHolds } from "./rules/numbers.js";
 import { hasYourStats, statsAtWork } from "./yourStats.js";
 
 const cents = (value) => Math.round((Number(value) || 0) * 100) / 100;
@@ -59,7 +60,7 @@ export const buyFrom = (world, player, { id = "", many = 1, date = "" } = {}) =>
   const count = Math.max(1, Math.min(100, Math.trunc(Number(many)) || 1));
   if (!goods) return { world, paid: 0, problem: "It isn't sold here." };
   const cost = cents(goodsPrice(world, goods) * count);
-  const { name: holder, bank, cash } = purseOf(world, player), inCash = Boolean(goods.secret), has = inCash ? cash : bank;
+  const { name: holder, bank, cash } = purseOf(world, player), inCash = Boolean(goods.secret) && ruleHolds(world, "n-cash"), has = inCash ? cash : bank;
   if (has === null || !(Number(has) >= cost)) return { world, paid: 0, problem: inCash ? "You don't have that much in cash." : "You don't have that much." };
   const before = normalizeCharacter(world?.character);
   if (!hadOf(before, goods, holder) && before.possessions.length >= CHARACTER_MOST.possessions) return { world, paid: 0, problem: "You own as much as the game can keep. Let something go first." };
