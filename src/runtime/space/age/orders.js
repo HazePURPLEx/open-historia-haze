@@ -11,11 +11,13 @@ import { PLACE_KEYS, placeAt, placeName, PLACES } from "../places.js";
 import { waysTo, withBase } from "../program.js";
 import { withAskAnswered } from "./asks.js";
 import { choicesOf, FINDS, withChoice } from "./choices.js";
-import { asColony, CALLINGS, DISTRICTS, plotFor, colonyBy, withCalling, withColonyName, withDistrict, withRunner, withSettlers } from "./colony.js";
+import { asColony, CALLINGS, DISTRICTS, plotFor, colonyBy, withCalling, withColonyName, withDistrict, withSettlers } from "./colony.js";
 import { starsIn } from "./farStars.js";
 import { fleetAt, fleetsOf, ORDERS, SHIP_KEYS, SHIPS, withFleet, withJoined, withOrder, withShips, yardDone, yardsOf } from "./fleets.js";
-import { GREAT_PLACES, regionName, REGIONS, withDoor, withRegionName, withRegionRun, withTowards } from "./galaxy.js";
+import { GREAT_PLACES, regionName, REGIONS, withDoor, withRegionName, withTowards } from "./galaxy.js";
 import { regionAt } from "./galaxyShape.js";
+import { holderOfPost, postsOf, sectorPost } from "./governed.js";
+import { hasPost, whoCanGovern, withGovernor } from "./governors.js";
 import { withSeaName } from "./green.js";
 import { himOn, whoCanCome, withHim, withHimHome, withHisStay } from "./him.js";
 import { NOVA_STAR } from "./novaWorld.js";
@@ -24,7 +26,7 @@ import { asksOf, PROGRAMME_COUNTRIES, withGiven } from "./programmes.js";
 import { ageOf } from "./record.js";
 import { colonyAt } from "./roads.js";
 import { withSale } from "./sales.js";
-import { spotsOn } from "./spots.js";
+import { freeLands } from "./settled.js";
 import { withGate } from "./starMap.js";
 import { STARS, worldsRound } from "./stars.js";
 import { dayOf, techNamed, withFunding, withResearch, withRest } from "./tree.js";
@@ -78,7 +80,7 @@ const worldCalled = (world, name, date) => {
 const homesIn = (world) => [...ageOf(world).colonies.map((one) => ({ key: one.id, name: one.name })), ...normalizeSpace(world?.hisSpace).bases.filter((one) => !one.closed && !one.colony).map((one) => ({ key: one.id, name: one.name }))];
 const homeCalled = (world, name) => {
   const own = pickOf(homesIn(world), name, "colony"); if (own.key || !name) return own;
-  const place = worldCalled(world, name), there = place && [...ageOf(world).colonies, ...normalizeSpace(world?.hisSpace).bases.filter((one) => !one.closed && !one.colony)].filter((one) => one.place === place); return there?.length === 1 ? { key: there[0].id } : own;
+  const place = worldCalled(world, name), there = place && [...ageOf(world).colonies, ...normalizeSpace(world?.hisSpace).bases.filter((one) => !one.closed && !one.colony)].filter((one) => one.place === place); return there?.length === 1 ? { key: there[0].id } : there?.length ? no(`More than one is there: ${there.slice(0, 4).map((one) => one.name).join(", ")}. Say which.`) : own;
 };
 // (Wherever a fleet or he can go: a colony first, then a world.)
 const placeCalled = (world, name, date) => { const own = amongst(ageOf(world).colonies.map((one) => ({ key: one.id, name: one.name })), name).row, key = own?.key || worldCalled(world, name, date); return key ? { key } : no(name ? `There is no world called ${name}.` : "Say where."); };
@@ -123,21 +125,26 @@ const settle = (world, said, { player, when }) => {
   const { date } = when, place = worldCalled(world, said.world || said.where, date); if (!place || place === "earth") return place ? no("Say which world.") : unknown(said.world || said.where, "world", "Say which world.");
   const there = colonyAt(world, place), base = normalizeSpace(world?.hisSpace).bases.find((one) => one.place === place && !one.closed && !one.colony);
   // (In the Sun's own family the first six go from the Earth, as from its page; more follow by Ark.)
-  if (PLACES[place] && !there && !base) { const go = waysTo(world, place, date, { people: true })[0], [spot] = spotsOn(place), done = withBase(world, player, { place, ...(spot ? { site: spot.site, good: spot.good } : {}), name: said["call it"] || "", engine: go?.engine || "" }, when); return { ...done, more: done.base ? `There on ${dayIn(done.base.since)}` : "" }; }
+  if (PLACES[place] && !there && !base) { const go = waysTo(world, place, date, { people: true })[0], [land] = freeLands(world, place), done = withBase(world, player, { place, ...(land ? { land: land.id } : {}), name: said["call it"] || "", engine: go?.engine || "" }, when); return { ...done, more: done.base ? `There on ${dayIn(done.base.since)}` : "" }; }
   const fleet = fleetWith(world, said.fleet, "ark", date); if (fleet.problem) return no(fleet.problem);
   return sent(withOrder(world, player, fleet.key, { do: "carry", from: "earth", to: there?.id || place, call: said["call it"] || "" }, when), fleet.key, date, said["call it"]);
 };
+const whoGoverns = (world) => postsOf(world).filter(({ run }) => run).map(({ key, run }) => ({ id: run, name: holderOfPost(world, key).name }));
 const runBy = (world, said, { player, when }) => {
-  const who = personCalled(world, said.who, when.date); return who.problem ? no(who.problem) : { ...givenTo(world, said, who, { player, when }), more: who.key ? `In charge: ${runnerSaid(world, who.key)}` : "" };
+  // (Those who grew up on a world of his can be asked too, by name.)
+  const locals = [...new Set(ageOf(world).colonies.map(({ place }) => place))].flatMap((place) => whoCanGovern(world, place, when.date)).concat(whoGoverns(world)).filter(({ id }) => id.startsWith("local:")).map(({ id, name }) => ({ key: id, name })), born = amongst(locals, said.who).row, who = born ? { key: born.key } : personCalled(world, said.who, when.date);
+  return who.problem ? no(who.problem) : { ...givenTo(world, said, who, { player, when }), more: who.key ? `In charge: ${born?.name || runnerSaid(world, who.key)}` : "" };
 };
+const homePlace = (world, id) => colonyBy(world, id)?.place || "";
 const givenTo = (world, said, who, { player, when }) => {
   const { date } = when;
-  const region = regionNamed(world, said.what); if (region) return withRegionRun(world, region.n, who.key, when);
+  const region = regionNamed(world, said.what); if (region) return withGovernor(world, sectorPost(region.n), who.key, when);
   const fleet = amongst(fleetsOf(world).map((one) => ({ key: one.id, name: one.name })), said.what).row, home = homeCalled(world, said.what);
   if (fleet && !home.key) return withFleet(world, player, { id: fleet.key, lead: who.key }, when);
+  const place = worldCalled(world, said.what, date); if (home.problem && hasPost(world, place, date)) return withGovernor(world, place, who.key, when);
   if (home.problem) return no(home.problem);
-  const asked = choicesOf(world).open.find((one) => one.kind === "runner" && one.about === home.key);
-  return asked && who.key ? withChoice(world, player, asked.id, who.key, when) : asHome(world, home.key, date, (own, id) => withRunner(own, id, who.key, when));
+  const asked = choicesOf(world).open.find((one) => one.kind === "runner" && one.about === homePlace(world, home.key));
+  return asked && who.key ? withChoice(world, player, asked.id, who.key, when) : asHome(world, home.key, date, (own, id) => withGovernor(own, colonyBy(own, id).place, who.key, when));
 };
 const fleetTold = (world, said, { player, when, countries }) => {
   const { date } = when, own = fleetCalled(world, said.name || said.fleet), doing = fold(said.do); if (own.problem) return no(own.problem);

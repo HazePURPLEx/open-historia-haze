@@ -67,7 +67,10 @@ test("the advisor's and the leaders' prompts are sent with the prefix they were 
 // takes is left out of that skip (foldedSkip.js fitSkipRiders), and the board
 // and the history field are otherwise offered every time.
 test("the skip's function is the same from turn to turn", () => {
-  assert.match(gameplay, /wanted: \{ board: true, agentReports: dueAgentJobs\.length > 0, history: true \},/);
+  // (A life at peace with an empty board has no field for it until something is on it or he has an Action, and an Action
+  // changes that skip's function anyway: withoutCountryGame.)
+  assert.match(gameplay, /const idleBoard = Boolean\(state\.life && segmentVariables\.lifeCalm && !segmentVariables\.lifeOrders\) && boardIsEmpty\(/);
+  assert.match(gameplay, /wanted: \{ board: !idleBoard, agentReports: dueAgentJobs\.length > 0, history: true \},/);
   assert.match(gameplay, /foldJumpTool\(tool, riders\)/);
   assert.match(gameplay, /withSocialPosts\(advisedTool, isActiveFeatureEnabled\("socialMedia"\) && !variables\?\.rostraApart, \{ polls: true \}\)/);
 });

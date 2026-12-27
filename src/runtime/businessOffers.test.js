@@ -102,7 +102,7 @@ test("a chat line alone cannot take the copy of an offer; a line links a deal on
   assert.equal(byName.deals[0].offerId, undefined);
   const signed = applyDealOps(linked, readDealLines("[DEAL] update | with: Example Capital | status: accepted | terms: theirs"), { date: "2016-01-12" });
   assert.equal(signed.deals.deals[0].status, "talking");
-  assert.match(signed.notes.join(" "), /decided on the investor's offer/);
+  assert.match(signed.warnings.join(" "), /decided on the investor's offer/);
   assert.equal(signed.deals.offers[0].status, "offered");
 });
 

@@ -89,6 +89,7 @@ import {
 import { collectImpactOps, countImpactOps, otherImpactFamilies } from "./gmPreviewOps.js";
 // The feature types, with the glyph the map draws for each (mapFeatureKinds.js).
 import { spaceBodyOf } from "../../runtime/markerFamily.js";
+import { SPACE_SITES } from "../../runtime/spaceSites.js";
 import { GM_MAP_FEATURE_FAMILIES, GM_MAP_FEATURE_KINDS as MAP_FEATURE_KINDS, gmFeatureFamily } from "./mapFeatureKinds.js";
 import { applyPoliticalEditorStateToWorld, politicalActorToEditorState, politicalDebugSnapshotFromWorld, politicalEditorStateFromWorld, politicalEditorComposition } from "./countryEditorPolitical.js";
 import { PARTY_ROLE_LABELS } from "../../runtime/politics.js";
@@ -372,9 +373,6 @@ const CheatsPanel = ({ open, onClose, onForceHost }) => {
     // and map clicks route here instead of opening the region popup.
     const [clickMode, setClickMode] = useState(null);
     const clickHandlerRef = useRef(null);
-    // Whether the waiting pick takes a click on the Moon or Mars view: only
-    // placing a base there does (add-feature below).
-    const offEarthRef = useRef(false);
     const [enqueueClick] = useState(createSerialQueue);
     const isMobile = useIsMobile();
     // The Groups tool exists only while the game has groups switched on.
@@ -421,8 +419,6 @@ const CheatsPanel = ({ open, onClose, onForceHost }) => {
         // written overwrote it (two regions annexed in quick succession kept
         // only the second). A click waits for the one before it.
         setRegionClickInterceptor((props) => {
-            // A click on the Moon or Mars view is left alone by every tool but the one placing a base there.
-            if (props?.body && !offEarthRef.current) return false;
             const handler = clickHandlerRef.current;
             if (handler) enqueueClick(() => handler(props)).catch((error) => console.warn("[cheats] a map click failed:", error));
             return true;
@@ -430,15 +426,13 @@ const CheatsPanel = ({ open, onClose, onForceHost }) => {
         return () => setRegionClickInterceptor(null);
     }, [clickMode, enqueueClick]);
 
-    const beginClickMode = (label, handler, { offEarth = false } = {}) => {
+    const beginClickMode = (label, handler) => {
         clickHandlerRef.current = handler;
-        offEarthRef.current = offEarth;
         setClickMode({ label });
     };
 
     const endClickMode = () => {
         clickHandlerRef.current = null;
-        offEarthRef.current = false;
         setClickMode(null);
     };
     // While the panel waits for a pick on the map it is hidden behind the toast,
@@ -5953,6 +5947,8 @@ const ToolView = ({ tool, header, busy, status, statusFailed, game, polities, re
         const customKind = type === "other" ? String(fields.customKind ?? "").trim() : type;
         // How the map draws it (mapFeatureKinds.js gmFeatureFamily).
         const family = isCity ? "" : gmFeatureFamily(type, fields.family);
+        // The Moon or Mars, for a base on it ("orbit" for what circles the Earth, null for what stands on it).
+        const baseBody = isCity ? null : spaceBodyOf({ kind: customKind, family });
         const choiceStyle = (active) => ({
             ...buttonStyle,
             background: active ? "rgba(0,0,0,0.48)" : "rgba(255,255,255,0.05)",
@@ -5982,14 +5978,12 @@ const ToolView = ({ tool, header, busy, status, statusFailed, game, polities, re
             const note = String(fields.note ?? "").trim();
             const foundedAt = String(fields.foundedAt ?? game?.gameDate ?? "").trim();
 
-            // A base on the Moon or Mars is put where the Game Master clicks on
-            // that body's view; on the Earth's map, where it went up from.
-            const baseBody = isCity ? null : spaceBodyOf({ kind: customKind, family });
-            const onBody = baseBody === "moon" || baseBody === "mars" ? baseBody : null;
+            // A base on the Moon or Mars stands at the place picked in the form; the
+            // click says where it went up from.
+            const site = SPACE_SITES[baseBody]?.find((entry) => entry.name === fields.site);
             beginClickMode(`Click the map where “${name}” goes`, async (props) => {
                 try {
                     if (!props?.lngLat) throw new Error("That click did not contain map coordinates.");
-                    if (props.body && props.body !== onBody) throw new Error("Only a base on this world can be placed here. Switch the map back to the Earth for anything else.");
                     const lng = Number(props.lngLat.lng);
                     const lat = Number(props.lngLat.lat);
 
@@ -6027,7 +6021,7 @@ const ToolView = ({ tool, header, busy, status, statusFailed, game, polities, re
                             status: markerStatus,
                             lng,
                             lat,
-                            ...(props.body ? { surface: { lng, lat } } : {}),
+                            ...(site ? { surface: { lng: site.lng, lat: site.lat } } : {}),
                             note,
                             foundedAt,
                         },
@@ -6039,7 +6033,7 @@ const ToolView = ({ tool, header, busy, status, statusFailed, game, polities, re
                     endClickMode();
                     setStatus(`Failed: ${error.message}`, "error");
                 }
-            }, { offEarth: Boolean(onBody) });
+            });
         };
 
         const kindChoices = MAP_FEATURE_KINDS;
@@ -6079,6 +6073,17 @@ const ToolView = ({ tool, header, busy, status, statusFailed, game, polities, re
                             <option key={entry.id} value={entry.id}>{entry.icon} {entry.label}</option>
                         ))}
                     </select>
+                    </>
+                )}
+
+                {SPACE_SITES[baseBody] && (
+                    <>
+                    <label style={labelStyle}>{baseBody === "mars" ? "Where on Mars" : "Where on the Moon"}</label>
+                    <select value={SPACE_SITES[baseBody].some((entry) => entry.name === fields.site) ? fields.site : ""} onChange={(event) => setFields({ ...fields, site: event.target.value })} style={inputStyle}>
+                        <option value="">A place the game picks</option>
+                        {SPACE_SITES[baseBody].map((entry) => <option key={entry.name} value={entry.name}>{entry.name}</option>)}
+                    </select>
+                    <div style={{ color: "#bfdbfe", fontSize: "0.63rem", lineHeight: 1.45, marginTop: "0.4rem" }}>Your click on the map says where it went up from.</div>
                     </>
                 )}
 

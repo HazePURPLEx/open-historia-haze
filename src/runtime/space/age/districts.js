@@ -4,11 +4,11 @@
 const district = (key, name, does, better = []) => Object.freeze({ key, name, does, better: Object.freeze(better) });
 export const DISTRICTS = Object.freeze([
   district("homes", "Homes", "Room for people to live.", ["park"]),
-  district("farm", "Farm", "Feeds everybody, so the colony costs less to keep and more children are born.", ["water"]),
-  district("water", "Water", "Costs less to keep, and fuel: ships leave from here for less."),
-  district("power", "Power", "Every district beside it does a quarter more."),
-  district("mine", "Mine", "Metal: building here is cheaper, and it earns."),
-  district("works", "Works", "Makes things and earns money.", ["mine"]),
+  district("farm", "Farm", "Grows food, and more children are born.", ["water"]),
+  district("water", "Water", "Makes fuel, and ships leave from here for less."),
+  district("power", "Power", "Power for the colony. Every district beside it does a quarter more."),
+  district("mine", "Mine", "Digs metal, so building here is cheaper, and it earns."),
+  district("works", "Works", "Makes things and earns money, and some metal.", ["mine"]),
   district("lab", "Laboratory", "Your space research goes faster."),
   district("shipyard", "Shipyard", "Builds ships here.", ["works"]),
   district("port", "Port", "Ships turn round quicker, so they make more trips."),

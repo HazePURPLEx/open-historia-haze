@@ -1,0 +1,10 @@
+/* Open Historia — who governs a place, on its card © 2026 Nicholas Krol, AGPL-3.0-or-later (see LICENSE). */
+.oh-governor h3 { margin: .15rem 0 0; }
+.oh-governor .oh-governor-loyal { background: rgba(244, 241, 234, .12); border-radius: 4px; height: 8px; overflow: hidden; width: 45%; }
+.oh-governor .oh-governor-loyal i { background: var(--gold); display: block; height: 100%; }
+.oh-governor .oh-governor-loyal[data-low] i { background: #d99b8f; }
+.oh-governor .oh-governor-modes { margin-top: .9rem; }
+.oh-governor .oh-governor-modes button { padding: .5rem .4rem; text-align: center; }
+.oh-governor select { max-width: 60%; }
+.oh-governor .oh-win-row i { color: var(--soft); display: block; font-size: .82rem; font-style: normal; }
+.oh-governor .oh-win-row b { font-weight: 600; }

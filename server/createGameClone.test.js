@@ -89,3 +89,16 @@ test("a create that is refused leaves no directory behind", () => {
   assert.deepEqual(result.after, result.before);
   assert.ok(!result.listed.includes("orphan"));
 });
+
+test("a new game is of this version's kind, and so is its copy; a save without the stamp is from before the update", () => {
+  const result = run(`
+    store.createGame({ id: "fresh", name: "Fresh" });
+    store.createGame({ id: "copy", seedGameId: "fresh" });
+    store.createGame({ id: "older", name: "Older" });
+    const file = path.join(dataDir, "games", "older", "game.json"), { saveKind: _is, ...older } = JSON.parse(fs.readFileSync(file, "utf8"));
+    fs.writeFileSync(file, JSON.stringify(older));
+    store.updateGame("older", { name: "Older" });
+    ${report(`Object.fromEntries(store.getLibraryCatalog().games.map((game) => [game.id, Boolean(game.fromBefore)]))`)}
+  `);
+  assert.deepEqual([result.fresh, result.copy, result.older], [false, false, true]);
+});

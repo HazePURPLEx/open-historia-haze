@@ -15,6 +15,8 @@ const cents = (value) => Math.round((Number(value) || 0) * 100) / 100;
 const same = (a, b) => Boolean(fold(a)) && fold(a) === fold(b);
 const isHim = (director, player = "") => director?.name === "him" || (Boolean(player) && same(director?.name, player));
 const LIVE = (venture) => venture.stage !== "closed";
+// The ones whose income is coming in (as character.js pays it): one still setting up has its income only set ahead.
+const EARNS = new Set(["running", "growing", "struggling"]);
 
 // What one of his products makes a year after its running costs, with what its company's people do for it.
 const yearOf = (venture, owners) => cents(((EARNING_STAGES.includes(venture.stage) ? monthlyIncome(venture, boostOf(venture, owners)) : 0) - (venture.costs || 0) * (boostOf(venture, owners)?.costs || 1)) * 12);
@@ -30,7 +32,7 @@ const parentsOf = (companies) => Object.fromEntries([...parentsAmong(companies)]
 const companyRow = (world, b, owners, player) => {
   const products = companyVentures(world?.ventures, b.name).map((venture) => productOf(venture, owners));
   const directors = list(b.directors).filter((d) => !isHim(d, player)).length;
-  return { name: b.name, kind: b.kind, status: b.status, stake: b.stake, value: b.value, bank: b.account ? cents(b.bank) : 0, account: Boolean(b.account), income: b.income, year: cents(b.income + products.reduce((sum, p) => sum + p.year, 0)), staff: products.reduce((sum, p) => sum + p.staff, 0) + directors, products };
+  return { name: b.name, kind: b.kind, status: b.status, stake: b.stake, value: b.value, bank: b.account ? cents(b.bank) : 0, account: Boolean(b.account), income: b.income, year: cents((EARNS.has(b.status) ? b.income : 0) + products.reduce((sum, p) => sum + p.year, 0)), staff: products.reduce((sum, p) => sum + p.staff, 0) + directors, products };
 };
 
 // (2) His companies as a tree: { roots: [row with children], own: [products of his no company owns] }.

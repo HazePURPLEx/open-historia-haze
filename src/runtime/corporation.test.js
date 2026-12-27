@@ -116,3 +116,10 @@ test("shares he gives someone come out of his stake, show by name, and can be ta
   assert.deepEqual(shareholdersOf(filed.world, "Lorraine Labs").map((row) => [row.who, row.percent]), [["Zandarian", 80], ["Marian Tulloch", 20]], "a company under his holding is the holding's");
   assert.match(filed.notes[0], /20% given to Marian Tulloch/);
 });
+
+test("a company still setting up makes nothing a year, on the page as in the bank", () => {
+  const company = (status) => ({ character: { businesses: [{ name: "Corner Shop", kind: "newsagent", income: 40000, status }] } });
+  assert.equal(empireOf(company("setting up")).year, 0);
+  assert.equal(empireOf(company("running")).year, 40000);
+  assert.equal(companyTree(company("setting up")).roots[0].year, 0);
+});
