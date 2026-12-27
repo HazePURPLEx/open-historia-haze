@@ -1,5 +1,6 @@
 // Nobody under 18 is asked about, rated or given his black card, by any way in: the three gaps of 27 December 2026 (docs/integration/ages-and-marks/report.md).
 import assert from "node:assert/strict";
+import { readFileSync } from "node:fs";
 import { test } from "node:test";
 import { prepareHouseholdFiling } from "../Game/AI/householdFiling.js";
 import { fileCircleReply } from "./circle.js";
@@ -102,4 +103,10 @@ test("an age a line gives a marked child is left out, and the reply says so", as
   assert.equal(fileCircleReply(world, line, { date: DATE }).refused.length, 1);
   const out = (await prepareHouseholdFiling(line, { advisor: true }, { gameDate: DATE, country: "Me", round: 1 }))(world);
   assert.deepEqual(out.unsaved, ["Kit Reed is a child on their card, so that age was left out"]);
+});
+
+test("a child's page shows no band, and its form for a nickname has no box for one", () => {
+  const page = readFileSync(new URL("../Game/GameUI/people/PersonPage.jsx", import.meta.url), "utf8");
+  assert.match(page, /\{!young && <Row label="Band">/);
+  assert.match(page, /<RecordForm collection="profiles" without=\{young \? \["band"\] : \[\]\}/);
 });
