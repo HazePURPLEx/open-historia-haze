@@ -180,12 +180,12 @@ Branch `check/lust` `f25a64e50` (built by the thread "Rework the Lust stats", de
 | **147** | 8, The countries' own programmes | 140 | IN THE TEST VERSION, `17c6b1b7c` |
 | **148** | 9, He goes himself, and his people live there | 144 | IN THE TEST VERSION, `a6d49651d` |
 | **149** | 10, The near stars | 142, 144, 145 | IN THE TEST VERSION, `a6d49651d` |
-| **150** | 11, Galaxy mode, a map mode (first a trial: the empty galaxy) | 149 | BEING BUILT |
+| **150** | 11, Galaxy mode, a map mode (first a trial: the empty galaxy) | 149 | JOINED on `space/age`, stage six, under test |
 | **151** | 12, The galaxy Advisor, its own tab and chat | 149 | BEING BUILT |
-| **152** | 13, What happens up there, and the story | 144, 145, 147 | JOINED on `space/age`, stage five, being played |
-| **153** | 14, Playing it, after every stage | each stage | BEGUN: the numbers first; the play-through once 150 to 152 are in |
+| **152** | 13, What happens up there, and the story | 144, 145, 147 | WITH ALPHA, `space/stage-5` |
+| **153** | 14, Playing it, after every stage | each stage | HALF DONE: the money is right (`space/stage-5`); the play to the last technology goes on |
 | **154** | 15, After 2025 the Earth carries on | before 150 | IN THE TEST VERSION, `17c6b1b7c` |
-| **155** | 16, The Vault on the Moon, opened by the Vault Ring | 141, 148 | JOINED on `space/age`, stage five, played |
+| **155** | 16, The Vault on the Moon, opened by the Vault Ring | 141, 148 | WITH ALPHA, `space/stage-5` |
 | **156** | 17, Nova Prime, a lush paradise and empty | 149, 155 | IN THE TEST VERSION, `a6d49651d` |
 
 ### 18. The next step of the criminal path: suppliers · JOINED, all three parts, 26 Dec 22:13, `427e0ae7d`
