@@ -1,16 +1,16 @@
 // The people: him and her. See CONTRACT.md for what each call does.
 import { BackSide, Color, Group, Bone, SkinnedMesh, Mesh, MeshBasicMaterial, MeshStandardMaterial, BufferGeometry, BufferAttribute, SphereGeometry, Matrix4, Vector2, Vector3, Quaternion } from "three";
-import { openPack, openQuads, withFaces } from "./data.js"; import { besideNeck, collarDown, shorter, layDown, strapsUp, without } from "./nape.js";
+import { openPack, openQuads, withFaces } from "./data.js"; import { besideNeck, collarDown, rollDown, shorter, layDown, strapsUp, without } from "./nape.js";
 import { DIP, Figure, Tie, normals, onPoints, spread, seatOf } from "./figure.js";
 import { lids, lowLashes } from "./lids.js"; import { lining, MORE, OF_LIDS, apart, expressions, whole } from "./expressions.js";
 import { PeopleSkeleton } from "./skeleton.js";
 import { beardGeometry, beardLength, faceBeard, fitBeard } from "./beard.js";
 import { skinMaterial, HIDES, clothMaterial, eyeMaterial, lashMaterial, hairMaterial, metalMaterial, glassMaterial, hairShadow, clothShadow, shadowMaterials, picture, flat, FABRICS, PATTERNS } from "./materials.js";
-import { glasses, earrings } from "./extras.js"; import { edgeOf, tuckedAway, gathered, IN_CODE, METALS, SMALL, made, skullOf, underHat } from "./wear.js";
+import { glasses, faceOf, earrings } from "./extras.js"; import { edgeOf, tuckedAway, gathered, IN_CODE, METALS, SMALL, made, skullOf, underHat } from "./wear.js";
 import { createPress, pressOn } from "../move/press.js";
 import { aside, throughNeck } from "./drape.js"; import { beside, laying, readyBeside } from "./laying.js"; import { above, easeOut, endAt, hidden, inside, intoBoot, intoSkirt, laidWith, movesWith, pairUp, rims, sharing, skirtLap } from "./layers.js";
 import { unpackSculpt } from "./sculpt.js"; import { Clay, patchOf } from "./clay.js";
-import { layMix, onPillow } from "./pillow.js"; import { WHOLE_HEADS, soundHead, openHead, headFrom, fitHead, underHead, hatOn, headGeometry, headMaterial, paintHead, seat } from "./heads.js"; import { Mixer, mixName, mixOf } from "./mixed.js";
+import { layMix, onPillow } from "./pillow.js"; import { WHOLE_HEADS, soundHead, openHead, headFrom, jawOf, fitHead, underHead, hatOn, headGeometry, headMaterial, paintHead, seat } from "./heads.js"; import { Mixer, mixName, mixOf } from "./mixed.js";
 import { bandsOn, dyeOf, dyeOn, limbsOf, mendStrips, newBands, packBands } from "./strips.js";
 import { FAMILIES, COLOURS, SKINS, HAIR_COLOURS, EYE_COLOURS, LIP_COLOURS, LID_COLOURS, WARDROBE, DEFAULT_LOOK, FACE_KEYS, BEAUTY, SCARS, spotOf } from "./names.js";
 import { drawnIn, facing, handsOf, placed } from "./hands.js";
@@ -115,7 +115,7 @@ class Person {
     return data.moves = far.map(([k, full]) => { for (let i = 0; i < full.length; i++) moved[i] = data.pos[i] + full[i]; normals(moved, round, nor); const turn = new Float32Array(n * 3); for (let i = 0; i < n; i++) if (turns[i]) for (let c = i * 3; c < i * 3 + 3; c++) turn[c] = nor[c] - base[c]; return [k, full, turn]; });
   }
   setShape(shape = {}, byHand = false) {
-    const f = this.figure; f.set(shape); this.shape = { ...shape }; this.skull = null;
+    const f = this.figure, own = this.whole; f.jaw = own ? own.jaw ??= jawOf(own.got) : null; f.set(shape); this.shape = { ...shape }; this.skull = null;
     for (const m of [this.head, this.body, this.lashes]) this.#fill(m, f.pos, f.nor); this.#placeHands(); if (this.whole) this.#fitHead(this.along);
     for (const w of Object.values(this.worn)) if (!w.hair) this.#fit(w); else if (byHand && !this.lay && !this.#underHair(w)) this.#fit(w, true); else { w.lies = null; this.#stopLaying(); } this.#tuckIn(); this.#small(true); this.#shave();
     // While a slider is being drawn along, long hair goes with the head as it was laid, cloth keeps the way it lies on a lap, and the lids the way they shut; all are done anew once the slider rests, as that takes a moment.
@@ -197,7 +197,7 @@ class Person {
   }
   #fit(w, live = false) {
     if (w.hair) { const p = w.mesh.geometry.attributes.position, fall = this.#fall(w); w.tie.move(this.figure, w.data.pos, p.array); if (fall) for (let i = 0; i < fall.length; i++) p.array[i * 3 + 1] += fall[i]; if (this.whole) this.#seat().move(p.array); if (live && w.laid) for (let i = 0; i < w.laid.length; i++) p.array[i] += w.laid[i]; p.needsUpdate = true; if (live) this.#underHat(w); return; }
-    w.tie.move(this.figure, w.data.pos, w.pos); if (w.out) w.tie.ease(w.data.pos, w.pos, w.out, w.tri); if (!w.metal && /top|onepiece/.test(w.data.meta.slot) && !w.data.free) layDown(this.figure, w.tie, w.data, w.pos, w.tri); if (!w.metal && /top|onepiece|under/.test(w.data.meta.slot) && w.data.meta.sleeveless) strapsUp(this.figure, w.tie, w.data, w.pos); Tie.follow(w.data, w.pos, 3, w.data.pos); this.#patched(w, w.pos); normals(w.pos, w.tri, w.nor, w.few); this.#fill(w.mesh, w.pos, w.nor);
+    w.tie.move(this.figure, w.data.pos, w.pos); if (w.out) w.tie.ease(w.data.pos, w.pos, w.out, w.tri); if (!w.metal && /top|onepiece/.test(w.data.meta.slot) && !w.data.free) layDown(this.figure, w.tie, w.data, w.pos, w.tri); if (!w.metal && /top|onepiece|under/.test(w.data.meta.slot) && w.data.meta.sleeveless) strapsUp(this.figure, w.tie, w.data, w.pos); if (!w.metal && this.whole?.fit && this.who === "her" && w.data.meta.slot === "top") rollDown(this.whole.fit, w.pos); Tie.follow(w.data, w.pos, 3, w.data.pos); this.#patched(w, w.pos); normals(w.pos, w.tri, w.nor, w.few); this.#fill(w.mesh, w.pos, w.nor);
     if (w.lap && !live) w.lays = { pos: w.pos.slice(), nor: w.nor.slice(), J: this.figure.joints.slice() };   // (how it lies on a lap: worked out when somebody sits down in it)
   }
 
@@ -404,13 +404,13 @@ class Person {
   finish() { const { lay } = this; if (!lay) return; lay.away?.drop(); let r = lay.work.next(); while (!r.done) r = lay.work.next(); lay.h.bones = r.value; this.#laid(lay); }
   #stopLaying() { const { lay } = this; if (!lay) return; this.lay = null; this.held = false; lay.away?.drop(); clearTimeout(lay.timer); lay.end(); }
   #dropOld() { const o = this.oldHair; if (!o) return; this.oldHair = null; this.root.remove(o.mesh); o.mesh.geometry.dispose(); o.mat.dispose(); }
-  /** How far forward the skin about the nose is at a place, in the head's own space: (x, y, how near) -> z. */
-  #nose() { const { pos, n, own: { head: h } } = this.figure, e = this.eyes.left, l = []; for (let i = 0; i < n * 3; i += 3) { const x = pos[i] - h[0], y = pos[i + 1] - h[1], z = pos[i + 2] - h[2]; if (Math.abs(x) < .03 && Math.abs(y - e[1]) < .035 && z > e[2] - .02) l.push([x, y, z]); } return (x, y, near = .0045) => l.reduce((far, p) => (p[2] > far && Math.abs(p[0] - x) < near && Math.abs(p[1] - y) < near ? p[2] : far), -9); }
+  /** The skin of the face as it is now, his own head's where one is on, for glasses to sit on (extras.js). */
+  #skinAt() { const f = this.figure, [a, b, c] = f.own.head, pos = this.whole ? this.whole.fit.pos : f.pos, n = this.whole ? pos.length : f.n * 3; return faceOf((put) => { for (let i = 0; i < n; i += 3) put(pos[i] - a, pos[i + 1] - b, pos[i + 2] - c); }, { ...this.mouth, ...this.eyes }); }
   /** Glasses and earrings sit on the head and are cut to the face it has now. */
   #extras() {
     for (const m of this.extras ?? []) { m.removeFromParent(); m.geometry.dispose(); m.material.dispose(); }
-    this.extras = []; const { glasses: g, earrings: e } = this.look.wear, at = { ...this.mouth, ...this.eyes, front: g && g !== "none" ? this.#nose() : null }, put = (geo, mat) => { const m = new Mesh(geo, mat); m.castShadow = !mat.transparent; this.bones.head.add(m); this.extras.push(m); };
-    if (g && g !== "none") { const s = glasses(at, g); put(s.frame, g === "round" || g === "aviator" ? metalMaterial("#b89a62", true) : new MeshStandardMaterial({ color: "#1b1512", roughness: .35 })); put(s.lens, glassMaterial(g === "aviator" || g === "shades")); }
+    this.extras = []; const { glasses: g, earrings: e } = this.look.wear, at = { ...this.mouth, ...this.eyes }, put = (geo, mat) => { const m = new Mesh(geo, mat); m.castShadow = !mat.transparent; if (mat.transparent) m.renderOrder = 6; /* (after a head of his own, which is painted at 5) */ this.bones.head.add(m); this.extras.push(m); };
+    if (g && g !== "none") { const s = glasses({ ...at, face: this.#skinAt() }, g); put(s.frame, g === "round" || g === "aviator" ? metalMaterial("#b89a62", true) : new MeshStandardMaterial({ color: "#1b1512", roughness: .35 })); put(s.lens, glassMaterial(g === "aviator" || g === "shades")); }
     if (e && e !== "none") for (const [geo, way] of earrings(at, e)) put(geo, way === "pearl" ? new MeshStandardMaterial({ color: "#e9e1d3", roughness: .24 }) : metalMaterial(this.#metalOf("earrings"), true));
   }
   #metal(slot, key, g) {

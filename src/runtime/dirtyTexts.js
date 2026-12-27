@@ -52,6 +52,7 @@ export const withHeatSpent = (world, names) => list(names).reduce((now, name) =>
 export const DIRTY_LINES = Object.freeze([
   { label: "Still feel me?", text: "Can you still feel me?", had: true },
   { label: "Last time", text: "Can't stop thinking about the noise you made last time", had: true },
+  { label: "Good for her?", text: "Be honest, how good was it for you last time? What do you want more of?", had: true },
   { label: "All of it", text: "Next time you're taking all of it", had: true, size: true },
   { label: "Missing you", text: "I'm hard and it's your fault" },
   { label: "What she wants", text: "Tell me exactly what you want me to do to you" },

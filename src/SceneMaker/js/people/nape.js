@@ -31,6 +31,33 @@ export const shorter = (data, much = SHORT) => {
   for (const l of Object.values(meta.land)) l.ends[e] = l.ends[e].map((v, c) => (c === 1 ? v - much : v)); for (const w of ["left", "right"]) meta.eyes[w].ends[e] = meta.eyes[w].ends[e].map((v, c) => (c === 1 ? v - much : v));
   data.shorter = much; return data;
 };
+/** Her neck goes by her weight, and a head made in Meshy has the jaw it has: on a heavier woman a narrow jaw stood on a neck as wide as itself. So it is made slimmer than her weight has it, until it is to the jaw as it is on
+    most of them: `jaw.wide`, how wide that is (metres), and `jaw.most`, how much of it the neck may be. Never by more than MOST, and what is set with the slider for the neck comes on top of it as ever. Gives how far to pull that slider's thin end. */
+const MOST = 1.5, OVER = .0040;   // (OVER: what the round of `nape` adds here beside what the sliders do, metres)
+export const slimmer = (data, move, k, { wide, most }) => {
+  const { meta, pos } = data, S = data.neckSides ??= (() => { const y = data.joints[meta.bones.indexOf("neck01") * 6 + 1], ids = []; for (let i = 0; i < pos.length / 3; i++) if (pos[i * 3] > .03 && pos[i * 3] < .08 && pos[i * 3 + 1] > y + .034 && pos[i * 3 + 1] < y + .046) ids.push(i);
+    const ends = meta.ends.flatMap((e, i) => { if (e.k !== "neck") return []; const ix = data[`m${i}i`], d = data[`m${i}d`], by = new Float32Array(ids.length), at = ix && new Map(Array.from(ix, (v, j) => [v, j])); ids.forEach((v, n) => { const j = at ? at.get(v) : v; if (j !== undefined) by[n] = d[j * 3] * 1e-4; }); return [{ i, thin: e.s < 0, by }]; }); return { ids, ends, thin: ends.find((e) => e.thin) }; })();
+  if (!S.thin) return 0; let x = 0, by = 0; S.ids.forEach((v, n) => { let to = pos[v * 3] + move[v * 3]; for (const e of S.ends) to -= k[e.i] * e.by[n]; if (to > x) { x = to; by = S.thin.by[n]; } });
+  return by < 0 ? Math.min(MOST, Math.max(0, (x + OVER - wide * most / 2) / -by)) : 0;
+};
+/** A roll neck was made to stand up to the chin of our own heads. Under one made in Meshy the chin went down into it, some of the throat came out through it, and at the sides it stood off the neck in two points. Under such a head it is
+    turned down: its edge runs from a little below the chin up to the back of the neck, and lies round the neck as it is. Only cloth that goes all round the neck, that high in front. `fit`: how the head sits (fitHead); `to`: where the cloth is (moved here). */
+const FRONT = .013, BEHIND = .031, LOOSE = .0045, FROM = -.012;   // (metres on somebody of the usual height. How far above the head's cut the edge is in front, and behind; how far off the neck it lies; and from where on the cloth is changed)
+export const rollDown = ({ cut, z0, fade, round }, to) => {
+  const N = 48, tall = fade / .010, ids = [], top = new Float32Array(N).fill(-9), thin = new Float32Array(N).fill(9), turn = (o) => Math.atan2(to[o], to[o + 2] - z0), at = (a) => (a / (2 * Math.PI) * N + N * 2) % N, low = cut + FROM * tall;
+  for (let o = 0; o < to.length; o += 3) if (to[o + 1] > low && Math.hypot(to[o], to[o + 2] - z0) < .085 * tall) { ids.push(o); const q = Math.round(at(turn(o))) % N; top[q] = Math.max(top[q], to[o + 1]); }
+  if (top.some((v) => v < cut + FRONT * tall)) return false;
+  for (const o of ids) { const q = Math.round(at(turn(o))) % N; if (to[o + 1] > top[q] - .012 * tall) thin[q] = Math.min(thin[q], Math.hypot(to[o], to[o + 2] - z0)); }
+  // (evened out all round, so that the edge is one line)
+  const even = (l, m) => { for (let t = 0; t < 3; t++) { const was = l.slice(); for (let q = 0; q < N; q++) l[q] = m(was[(q + N - 1) % N], was[q], was[(q + 1) % N]); } return (a) => { const q = at(a), i = q | 0, f = q - i; return l[i % N] * (1 - f) + l[(i + 1) % N] * f; }; }, high = even(top, (a, b, c) => (a + 2 * b + c) / 4), inner = even(thin, (a, b, c) => (a + 2 * b + c) / 4);
+  // (the neck where the edge comes to lie; under some chins the throat goes far forward there, and the edge doesn't go out to that)
+  const rim = even(Float32Array.from({ length: N }, (_, q) => { const a = q / N * 2 * Math.PI, below = round(a, cut + fade * .5); return Math.min(below + .004 * tall, round(a, cut + (FRONT + (BEHIND - FRONT) * (1 - Math.cos(a)) / 2) * tall)); }), (a, b, c) => (a + 2 * b + c) / 4);
+  for (const o of ids) {
+    const a = turn(o), r = Math.hypot(to[o], to[o + 2] - z0), t = Math.min(1.1, (to[o + 1] - low) / (high(a) - low)), s = (1 - Math.cos(a)) / 2, edge = Math.min(high(a), cut + (FRONT + (BEHIND - FRONT) * s) * tall), y = low + (edge - low) * t, on = t * t * (3 - 2 * Math.min(1, t));
+    const q = 1 + (rim(a) + LOOSE * tall - inner(a)) * on / r; to[o] *= q; to[o + 1] = y; to[o + 2] = z0 + (to[o + 2] - z0) * q;
+  }
+  return true;
+};
 /** The clothes on somebody's shoulders were made standing a little off them, the edge beside the neck most: one looked in under it. There the cloth is laid down on the skin as it is now, less and
     less towards the arms and the chest. (Not under a collar that stands.) `to`: where the cloth is (moved here); `data.pos`: where it was made; `tri`: its triangles, by points. */
 const LIES = .0014, STAYS = .15, EVEN = 3, SPARE = .0004, HEM = [.006, .024];   // (metres off the skin that are left alone, and how much is left of what is over that. The neckline itself, as far from its edge as HEM says, lies down on the skin, or there is a gap to look into beside the neck)

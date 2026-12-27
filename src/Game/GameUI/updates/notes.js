@@ -53,6 +53,22 @@ import { RELEASES } from "./notesReleases.js";
 // The updates since the notice existed, newest first (new ones at the top); with the past (notesPast.js) they
 // make UPDATES, newest first by date.
 const NEW_UPDATES = [
+  // SceneMaker/js/page/bring.js, move/glb.js, fit.js, own.js (docs/integration/own-moves/report.md).
+  {
+    id: "2026-12-your-own-moves",
+    kind: "minor",
+    date: "2026-12-27",
+    banners: [{
+      title: "Your own moves",
+      items: [
+        "In the scene editor, press Add a move, then Add one from a file, and pick a GLB with a move you made yourself.",
+        "Tick the moves you want from it, name them, and watch each one on your own people before you keep it.",
+        "They stay on a list of your own, for any scene, until you delete them. The files never leave your computer.",
+        "Feet that stand stay where they are, and clothes and hair move along as always.",
+        "One person does each move. In Meshy, download it as GLB with the Mixamo skeleton.",
+      ],
+    }],
+  },
   // runtime/lust.js, nightCounts.js, GameUI/people/LustTab.jsx (docs/integration/lust/).
   {
     id: "2026-12-lust",
@@ -65,6 +81,8 @@ const NEW_UPDATES = [
         "Every night she has with you makes her want you more. Press her name for her numbers, and to start a scene.",
         "Play a scene as the Warlord, the Architect or the Paragon and it helps you for a week, by up to 20% for each woman: armies and streets, winning people over, or fame and trust.",
         "When a scene ends you see what was counted, and can put it right before it's filed. If the game can't tell where you finished, it asks you.",
+        "Each of them now has her own count of her orgasms and of how often you finished down her throat. You can put both right at the end of a night.",
+        "How good it is for her is something you can talk about now: ask her by text, or see if she brings it up.",
         "The full table, the agreed nights, your lovers and your black card are folded at the bottom of the page.",
       ],
     }],
@@ -225,6 +243,9 @@ const NEW_UPDATES = [
         "Hats can be worn with every whole head now, Hazel and Sophie too: the cap, the beanie, the wide-brimmed hat, the flat cap and the fedora.",
         "Mix their features: under Whose head, choose whose eyes, nose, mouth and jaw a woman's whole head gets. All her own again takes it back.",
         "Make-up works on every whole head: the Make-up slider under Hair and skin paints lips, eyes and cheeks. It goes along when they blink and smile, and on a mixed face too.",
+        "Surprise me now makes a new woman out of the whole heads: one's face with another's eyes, nose, mouth or jaw, and other hair and skin. Press it again for another.",
+        "Glasses sit where they should on every face, men's and women's: on the nose, close to the eyes and over the ears. Sunglasses are dark on the whole heads now, and clear glass is clear.",
+        "Roll necks end below the chin on women with a whole head.",
       ],
     }],
   },
