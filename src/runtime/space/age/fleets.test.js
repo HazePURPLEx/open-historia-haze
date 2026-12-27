@@ -7,7 +7,8 @@ import { undoRecordChange, withRecordChange } from "../../recordChanges.js";
 import { AGE_ENGINE_KEYS, daysAcross, ENGINE_KEYS, LIGHT_YEAR_KM } from "../orbits.js";
 import { spaceTechNamed } from "../places.js";
 import { monthOn, settleSpace } from "../program.js";
-import { fleetPart, fleetAt, fleetNamed, fleetsOf, fleetsOver, ORDERS, priceOfShip, SHIP_KEYS, SHIPS, shipsAt, tradePlaces, withFleet, withJoined, withOrder, withShips, yardDone, yardsOf } from "./fleets.js";
+import { fleetPart, fleetAt, fleetNamed, fleetsOf, fleetsOver, ORDERS, priceOfShip, priceOfShips, SHIP_KEYS, SHIPS, shipsAt, tradePlaces, withFleet, withJoined, withOrder, withShips, yardDone, yardsOf } from "./fleets.js";
+import { PEOPLE_DIALS } from "./dials.js";
 import { ageOf, withAge } from "./record.js";
 import { roadOn } from "./roads.js";
 
@@ -44,7 +45,8 @@ test("a freighter to Mars makes some 4 trips a year with Fusion and 28 with a To
   assert.ok(Math.abs(a_year(fusion) - 4.2) < 0.7, `${a_year(fusion)}`); assert.ok(Math.abs(a_year(torch) - 28) < 4, `${a_year(torch)}`); assert.ok(a_year(warp) > 50);
   // £12m a Freighter a trip, to within the trip that is under way.
   for (const { sums, one } of [fusion, torch, warp]) assert.ok(Math.abs(sums.in / 100 / 2.4e7 - one.trips) <= 1.01, `${sums.in / 2.4e9} for ${one.trips}`);
-  assert.ok(Math.abs(fusion.sums.out / 100 - (SHIPS.freighter.keep * 24 * diffGameDays(DAY, CYCLE)) / 365) < 1);
+  // Their crews, and their fuel from the Earth: a quarter of a load a month.
+  const months = (12 * diffGameDays(DAY, CYCLE)) / 365, crews = SHIPS.freighter.keep * 2 * months, fuel = fusion.sums.out / 100 - crews; assert.ok(fuel > 0.18e6 * months && fuel < 0.28e6 * months, `${fuel / months}`);
   assert.deepEqual(ageOf(torch.world).told.map(({ says }) => says), ["Red Sails came back with its first load"]);
 });
 
@@ -54,16 +56,20 @@ test("a fleet left alone for ten years does its round, on the slow road too", ()
   assert.equal(done.one.trips, 2, "a rocket waits for the planets at both ends"); assert.equal(done.one.order.do, "trade");
 });
 
-test("Arks bring settlers, who wait at their colony to be taken in; ten bring some 40,000 a year with Fusion, and six times that with a Torch", () => {
+test("Arks bring settlers, who wait at their colony to be taken in; from the Earth come as many as ask to, and from a colony of his some of those who live there", () => {
   const carry = (found) => same(ok(withOrder(world(found, fleet({ ark: 10 })), HIM, "fleet-1", { do: "carry", from: "earth", to: "colony-1" }, when))), brought = (done) => ageOf(done.world).colonies[0].coming.reduce((sum, one) => sum + one.people, 0);
   const fusion = carry([]), torch = carry(["Torch Engine"]);
-  assert.ok(brought(fusion) >= 3e4 && brought(fusion) <= 5e4, `${brought(fusion)}`); assert.ok(brought(torch) >= 20e4 && brought(torch) <= 30e4, `${brought(torch)}`); assert.equal(torch.one.brought, brought(torch));
-  assert.equal(brought(carry(["Torch Engine", "Great Arks"])), 20 * brought(torch));
+  // Ten thousand each time with Fusion. A Torch is quicker than people ask to go: a year's worth, those of the year before, and no more.
+  const year = PEOPLE_DIALS.earth * 12; assert.ok(brought(fusion) >= 1.5e4 && brought(fusion) <= 5e4, `${brought(fusion)}`); assert.ok(brought(torch) >= year * 0.9 && brought(torch) <= 2 * year, `${brought(torch)}`); assert.equal(torch.one.brought, brought(torch));
+  assert.ok(brought(carry(["Torch Engine", "Great Arks"])) >= brought(torch));
+  // A quarter of the town goes, once, and it is that many fewer.
+  const town = withAge(world(["Warp One"], fleet({ ark: 10 }, { at: "moon" })), (age) => ({ colonies: [{ ...age.colonies[0], people: 100 }, { id: "colony-2", name: "Luna", place: "moon", people: 8000 }] })), gone = ok(withOrder(town, HIM, "fleet-1", { do: "carry", from: "colony-2", to: "colony-1" }, when)), people = (now, n) => ageOf(now).colonies[n].people;
+  assert.equal(people(gone, 1), 8000 * (1 - PEOPLE_DIALS.aboard / 100)); same(gone);
 });
 
 test("the yard: paid for as he presses, one after another, a new fleet of them, and in line behind what is being built", () => {
   const start = world(); let now = ok(withShips(start, HIM, { what: "freighter", many: 3 }, when));
-  assert.equal(fortuneOf(start, HIM) - fortuneOf(now, HIM), 3 * priceOfShip(start, "freighter", DAY)); assert.equal(priceOfShip({ ...start, science: null }, "freighter", DAY), 1.2e8);
+  assert.equal(fortuneOf(start, HIM) - fortuneOf(now, HIM), priceOfShips(start, "freighter", 3, "earth", DAY)); assert.ok(priceOfShips(start, "freighter", 3, "earth", DAY) > 3 * priceOfShip(start, "freighter", DAY)); assert.equal(priceOfShip({ ...start, science: null }, "freighter", DAY), 1.2e8);
   now = ok(withShips(now, HIM, { what: "scout", many: 2 }, when));
   assert.deepEqual(ageOf(now).yards.map(({ on }) => on), ["2030-01-21", undefined]); assert.deepEqual([yardDone(now, "yard-1", DAY), yardDone(now, "yard-2", DAY)], ["2030-03-02", "2030-03-22"]);
   const done = same(now); assert.deepEqual(ageOf(done.world).yards, []); assert.deepEqual(fleetsOf(done.world).map(({ name, ships, at }) => [name, ships, at]), [["First Fleet", { freighter: 3 }, "earth"], ["Second Fleet", { scout: 2 }, "earth"]]);
@@ -72,7 +78,7 @@ test("the yard: paid for as he presses, one after another, a new fleet of them, 
   // Ten in the time of one.
   const quick = same(ok(withShips(world(["World Factories"]), HIM, { what: "cruiser", many: 25 }, when))); assert.equal(ageOf(quick.world).told[0].on, addGameDays(DAY, 120));
   // What he has yet to find, can't pay, or can have only one of.
-  assert.match(withShips(withAge(start, () => ({ tree: null })), HIM, { what: "scout" }, when).problem, /Orbital Dock/); assert.match(withShips(world([], {}, 1e6), HIM, { what: "scout" }, when).problem, /costs £4\d,\d+,000/);
+  assert.match(withShips(withAge(start, () => ({ tree: null })), HIM, { what: "scout" }, when).problem, /Orbital Dock/); assert.match(withShips(world([], {}, 1e6), HIM, { what: "scout" }, when).problem, /costs £\d\d,\d+,\d+/);
   const own = ok(withShips(start, HIM, { what: "flagship" }, when)); assert.match(withShips(own, HIM, { what: "flagship" }, when).problem, /only one/); assert.match(withShips(same(own).world, HIM, { what: "flagship" }, when).problem, /only one/);
   assert.ok(Math.abs(priceOfShip(world(["Moon Mines"]), "cruiser", DAY) / priceOfShip(world(), "cruiser", DAY) - 2 / 3) < 0.02);
 });

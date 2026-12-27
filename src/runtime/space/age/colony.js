@@ -19,7 +19,7 @@ import { knows, lift, makes, pay, priceOf, two, VISITORS, VISITORS_FAR, waysTo, 
 import { canCarry, readyToCarry, withCarried, seedsOf } from "./carry.js";
 import { DISTRICT_KEYS, DISTRICTS, districtOf } from "./districts.js";
 import { PEOPLE_DIALS } from "./dials.js";
-import { asksFor, billOf, bornIn, coverAt, flowOf, heldBy, lacksMost, lineStage, movesOn, starAt } from "./economy.js";
+import { asksFor, billOf, bornIn, coverAt, districtMetal, flowOf, heldBy, lacksMost, lineStage, metalFor, movesOn, starAt, withMetal } from "./economy.js";
 import { giftsAt } from "./green.js";
 import { shipsAt } from "./fleets.js";
 import { shareSold } from "./market.js";
@@ -99,9 +99,12 @@ export const withKind = (world, what, date) => coloniesOf(world, date).map((one)
 
 // --- Building --------------------------------------------------------------------------------------------------------------------------------------
 const PRICE = Object.freeze({ homes: 15e6, farm: 10e6, water: 12e6, power: 12e6, mine: 15e6, works: 20e6, lab: 10e6, shipyard: 30e6, port: 20e6, garrison: 20e6, park: 25e6, air: 20e6 });
-export const priceOfDistrict = (world, colony, what, date) => {
+// (In pounds, and the metal it takes that isn't in store: economy.js.)
+export const metalOfDistrict = (world, colony, date) => metalFor(world, starAt(colony.place), districtMetal(world, colony, date), date);
+export const priceOfDistrict = (world, colony, what, date) => two(bareOf(world, colony, what, date) + metalOfDistrict(world, colony, date).price);
+const bareOf = (world, colony, what, date) => {
   const stage = stageOf(colony.people), gifts = giftsAt(world, colony.place, date), mines = doesOf(colony, "mine", date);
-  return two((PRICE[what] * stage.price * makes(world) * (knows(world, "Moon Mines", date) ? 2 / 3 : 1) * gifts.build) / (1 + 0.15 * mines) + (stage.key === "camp" ? lift(world, colony.place, 1, date) : 0));
+  return (PRICE[what] * stage.price * makes(world) * (knows(world, "Moon Mines", date) ? 2 / 3 : 1) * gifts.build) / (1 + 0.15 * mines) + (stage.key === "camp" ? lift(world, colony.place, 1, date) : 0);
 };
 // The day one begun on a day is ready. A camp's comes from the Earth, on the next ship; from an outpost on it is made there. With a Builder at that world
 // it takes half as long.
@@ -125,7 +128,7 @@ export const withDistrict = (world, player, { colony: id = "", at = 0, what = ""
   if (paid.problem && !wait) return { world, problem: paid.problem };
   if (paid.problem) return { world: withRow(carried.world, colony.id, ({ next }) => ({ next: [...next.filter((one) => one.at !== at), { at, what }] }), when.date), id: colony.id, waits: true };
   const on = readyOn(carried.world, colony, when.date);
-  return { world: withRow(paid.world, colony.id, (now) => begun(now, { at, what }, when.date, on), when.date), id: colony.id, on, cost };
+  return { world: withRow(withMetal(paid.world, starAt(colony.place), districtMetal(carried.world, colony, when.date), when.date), colony.id, (now) => begun(now, { at, what }, when.date, on), when.date), id: colony.id, on, cost };
 };
 // What waits for the money, taken back.
 export const withoutNext = (world, id, at, when) => ({ world: withRow(world, id, ({ next }) => ({ next: next.filter((one) => one.at !== at) }), when.date) });
@@ -198,7 +201,7 @@ const hungers = (was, now, on) => (now.hungry === PEOPLE_DIALS.leaves + 1 ? { on
 const building = (world, id, day, player) => {
   // (What he holds that day: settle.js.)
   const holds = fortuneOf(world, player), purse = { left: Number.isFinite(holds) && holds !== null ? holds : Infinity }; let next = world;
-  const begin = (one) => { const now = colonyBy(next, id), cost = priceOfDistrict(next, now, one.what, day); if (cost > purse.left) return false; const paid = pay(next, player, cost, `${now.name}: ${districtOf(one.what).name.toLowerCase()}`, day); if (paid.problem) return false; purse.left -= cost; next = withRow(paid.world, id, (row) => begun(row, one, day, readyOn(next, now, day))); return true; };
+  const begin = (one) => { const now = colonyBy(next, id), cost = priceOfDistrict(next, now, one.what, day); if (cost > purse.left) return false; const paid = pay(next, player, cost, `${now.name}: ${districtOf(one.what).name.toLowerCase()}`, day); if (paid.problem) return false; purse.left -= cost; next = withRow(withMetal(paid.world, starAt(now.place), districtMetal(next, now, day), day), id, (row) => begun(row, one, day, readyOn(next, now, day))); return true; };
   for (const one of colonyBy(next, id).next) if (!begin(one)) break;
   const now = colonyBy(next, id);
   // (She builds one a month in a camp and more as it grows, and never spends more than a tenth of what he has on one.)
@@ -251,7 +254,7 @@ export const asColony = (world, id, date) => { const base = normalizeSpace(world
 //   goods     [{ line, good, more }]: how many loads more a month it makes of each line, "Titanium"
 //   cheaper   how much less building costs, 0 to 1            others   how many districts beside it do more for it
 export const gainOf = (world, colony, at, what, date) => {
-  const stands = colony.plots.map((one) => ({ ...one, on: date })), was = { ...colony, plots: stands }, now = { ...colony, plots: [...stands.filter((one) => one.at !== at), { at, what, since: date, on: date }] }, money = [was, now].map((one) => moneyOf(world, one, date)), grows = [was, now].map((one) => growthOf(world, one, date)), price = [was, now].map((one) => priceOfDistrict(world, one, "homes", date));
+  const stands = colony.plots.map((one) => ({ ...one, on: date })), was = { ...colony, plots: stands }, now = { ...colony, plots: [...stands.filter((one) => one.at !== at), { at, what, since: date, on: date }] }, money = [was, now].map((one) => moneyOf(world, one, date)), grows = [was, now].map((one) => growthOf(world, one, date)), price = [was, now].map((one) => bareOf(world, one, "homes", date));
   const flows = [was, now].map((one) => flowOf(world, one, date));
   return {
     room: roomOf(world, now, date) - roomOf(world, was, date), makes: money[1].makes - money[0].makes, costs: money[1].costs - money[0].costs, born: Math.round(grows[1].born - grows[0].born) / 1000, come: Math.round(grows[1].come - grows[0].come) / 1000, soldiers: soldiersOf(now, date) - soldiersOf(was, date), cheaper: 1 - price[1] / price[0],

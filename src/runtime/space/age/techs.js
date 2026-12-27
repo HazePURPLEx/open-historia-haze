@@ -31,7 +31,7 @@ export const TREE = Object.freeze([
   tech("Ships", 8, "Fleet Mind", ["Fast Talk", "Robot Crews"], "One order to every fleet at once, and they turn round in no time: a third more trips.", "trips"),
   tech("Ships", 9, "Star Lances", ["Shields", "Star Metal"], "A cruiser counts for 10,000 soldiers.", "soldiers"),
   tech("Ships", 9, "Seed Ships", ["Fleet Mind", "World Factories", "Thinking Star"], "Ships that land, build more of themselves and fly on. Every region fills twice as fast, and sends people on to one more by itself.", "galaxy", true),
-  tech("Ships", 10, "Worldships", ["Great Arks", "Warp Three"], "A city that flies: a million settlers at a time.", "settlers"),
+  tech("Ships", 10, "Worldships", ["Great Arks", "Warp Three"], "A city that flies: a million settlers at a time, out of a world of yours.", "settlers"),
   tech("Living", 1, "Life Support", [], "People can go: to a station in orbit, and to the Moon.", "now"),
   tech("Living", 2, "Living off the Land", ["Life Support"], "People can live on Mars. A base makes some of what it needs.", "now"),
   tech("Living", 3, "Domes", ["Living off the Land"], "Towns under glass: seven districts become nineteen.", "room"),

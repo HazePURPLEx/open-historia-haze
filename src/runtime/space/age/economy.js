@@ -3,7 +3,7 @@
 // is its own; the rest goes round one star by itself, into one store, and to another star by a route of his or a road that takes no time. Round the Sun the
 // Earth sells what is short. A star is the sum of its worlds and a region the sum of its stars, by the same two figures: { made, need }.
 //
-// `age.goods`: { <star, or a store several share>: { <line>: loads in store, buys: { <line>: loads a month from the Earth }, short: { <line>: hundredths of its need it goes without }, slow: { <line>: the same, of what making worlds green takes } } }
+// `age.goods`: { <star, or a store several share>: { <line>: loads in store, buys: { <line>: loads a month from the Earth }, short: { <line>: hundredths of its need it goes without }, slow: { <line>: the same, of what goes to fleets and to worlds being made green } } }
 // `age.routes`: [{ id, from, to, line, on }], stars; `on` the day the first of it is there.
 // Both change only on the first of a month, so a year in one skip and in 365 is the same. What it means in numbers is dials.js. Nothing is told to the AI. Pure.
 import { fortuneOf } from "../../character.js";
@@ -12,6 +12,7 @@ import { ECONOMY_DIALS as DIALS, PEOPLE_DIALS } from "./dials.js";
 import { barsOf, giftsAt, greensOf, worksOn } from "./green.js";
 import { knows } from "./knows.js";
 import { goodAt, LINES, richOf } from "./lines.js";
+import { burnersOf } from "./fleets.js";
 import { ageOf, withAge } from "./record.js";
 import { roadOn } from "./roads.js";
 import { coloniesOf, doesOf, stageOf, STAGES } from "./standing.js";
@@ -39,10 +40,13 @@ export const lineStage = (world, line, date) => {
   had.set(line, at); return at;
 };
 
+// (How good a place's ground is never changes, and is asked for every colony of every month.)
+const riches = new Map(), richHere = (place) => { if (!riches.has(place)) riches.set(place, richOf(place) || {}); return riches.get(place); };
+
 // --- One colony ------------------------------------------------------------------------------------------------------------------------------------------
 // { <line>: { made, need } }, loads a month.
 export const flowOf = (world, colony, date, lines = LINES) => {
-  const size = sizeOf(colony), each = DIALS.sizes[size], rich = richOf(colony.place, lines) || {}, gifts = giftsAt(world, colony.place, month1(date)), { green } = gifts;
+  const size = sizeOf(colony), each = DIALS.sizes[size], rich = (lines === LINES ? richHere(colony.place) : richOf(colony.place, lines) || {}), gifts = giftsAt(world, colony.place, month1(date)), { green } = gifts;
   return Object.fromEntries(lines.filter((line) => line.from).map((line) => {
     const stage = lineStage(world, line, date), better = DIALS.stage ** stage, does = Object.entries(line.from).reduce((sum, [what, share]) => sum + share * doesOf(colony, what, date), 0) + (line.key === "ships" && gifts.water ? 1 : 0);
     // (Light counts for the Sun's power alone. From fusion on it is the same everywhere, and never less than the light gives.)
@@ -53,13 +57,15 @@ export const flowOf = (world, colony, date, lines = LINES) => {
 const adding = (all) => { const sum = {}; for (const one of all) for (const [key, { made, need }] of Object.entries(one)) { sum[key] ??= { made: 0, need: 0 }; sum[key].made += made; sum[key].need += need; } return sum; };
 
 // --- A place, a star, a region ----------------------------------------------------------------------------------------------------------------------------
+const greenId = (place) => `green:${place}`;
 // The same for any of them: a colony's id, a place's key, a star's ("sun" is ours) or a region's number. Null where nothing of his is.
 const isRegion = (key) => /^\d+$/.test(String(key ?? ""));
 const isAt = (key) => ({ id, place }) => id === key || place === key || starAt(place) === key || (isRegion(key) && regionOfStar(starOf(place)) === Number(key));
-// What the worlds that are being made green take (green.js), as a row of the same shape: they make nothing.
-const greens = keptOf((world, date) => greensOf(world, date)), needing = ({ takes }) => Object.fromEntries(Object.entries(takes).map(([key, need]) => [key, { made: 0, need }]));
+// What the worlds that are being made green take (green.js) and what his fleets burn (fleets.js), as rows of the same shape: they make nothing.
+// [{ id, place, takes: { <line>: loads a month } }]
+const greens = keptOf((world, date) => greensOf(world, date)), takers = keptOf((world, date) => [...greens(world, date).map((one) => ({ ...one, id: greenId(one.place) })), ...burnersOf(world)]), needing = ({ takes }) => Object.fromEntries(Object.entries(takes).map(([key, need]) => [key, { made: 0, need }]));
 export const flowsAt = (world, key, date, lines = LINES) => {
-  const all = key ? [...coloniesOf(world, date).filter(isAt(key)).map((one) => flowOf(world, one, date, lines)), ...greens(world, date).filter(isAt(key)).map(needing)] : [];
+  const all = key ? [...coloniesOf(world, date).filter(isAt(key)).map((one) => flowOf(world, one, date, lines)), ...takers(world, date).filter(isAt(key)).map(needing)] : [];
   return all.length ? adding([Object.fromEntries(lines.filter((line) => line.from).map((line) => [line.key, { made: 0, need: 0 }])), ...all]) : null;
 };
 
@@ -91,12 +97,11 @@ export const coverAt = (world, star, line, date) => 1 - (goodsOf(world, storeKey
 const NOTHING = Object.freeze({});
 export const fromEarth = (world, date) => goodsOf(world, storeKey(world, SUN, date)).buys || NOTHING;
 export const earthBill = (world, date) => Object.values(fromEarth(world, date)).reduce((sum, loads) => sum + earthPrice(loads), 0);
-// The part of that bill that is one colony's, or one world's that is being made green: by what it lacks.
-const greenId = (place) => `green:${place}`;
+// The part of that bill that is one colony's, one fleet's, or one world's that is being made green: by what it lacks.
 const billsOf = keptOf((world, date) => {
   const buys = Object.entries(fromEarth(world, date)), bills = new Map(); if (!buys.length) return bills;
   const store = storeKey(world, SUN, date), all = coloniesOf(world, date).filter((one) => storeKey(world, starAt(one.place), date) === store).map((one) => ({ id: one.id, flow: flowOf(world, one, date) }));
-  for (const one of greens(world, date)) if (storeKey(world, starAt(one.place), date) === store) all.push({ id: greenId(one.place), flow: needing(one) });
+  for (const one of takers(world, date)) if (storeKey(world, starAt(one.place), date) === store) all.push({ id: one.id, flow: needing(one) });
   for (const [key, loads] of buys) {
     const lacks = all.map(({ id, flow }) => [id, Math.max(0, (flow[key]?.need || 0) - (flow[key]?.made || 0))]), sum = lacks.reduce((many, [, one]) => many + one, 0), price = earthPrice(loads);
     if (sum) for (const [id, one] of lacks) if (one) bills.set(id, (bills.get(id) || 0) + (price * one) / sum);
@@ -109,9 +114,11 @@ export const greenBill = (world, place, date) => billsOf(world, date).get(greenI
 // --- A world being made green -------------------------------------------------------------------------------------------------------------------------------
 // Whether there is anybody to give what it takes: the Earth round the Sun, and people of his in reach of that star's store anywhere else.
 export const suppliedAt = (world, place, date) => { const star = starAt(place); if (star === SUN) return true; const store = storeKey(world, star, date); return store === storeKey(world, SUN, date) || coloniesOf(world, date).some((one) => storeKey(world, starAt(one.place), date) === store); };
+// How much of what it takes anything but a colony gets at a star, 0 to 1: that comes after what people live on.
+export const restAt = (world, star, line, date) => 1 - (goodsOf(world, storeKey(world, star, date)).slow?.[line] || 0) / 100;
 // How much of what a bar takes it gets, 0 to 1. Power is what the colonies on that world have over, and Builders have their own.
 export const greenShare = (world, place, line, date, { takes, works: { ground, builders } }) => {
-  if (!LINES.find(({ key }) => key === line)?.stays) return 1 - (goodsOf(world, storeKey(world, starAt(place), date)).slow?.[line] || 0) / 100;
+  if (!LINES.find(({ key }) => key === line)?.stays) return restAt(world, starAt(place), line, date);
   const over = coloniesOf(world, date).filter((one) => one.place === place).reduce((sum, one) => { const { made, need } = flowOf(world, one, date)[line]; return sum + Math.max(0, made - need); }, 0);
   return Math.min(1, builders / (ground + builders) + over / takes);
 };
@@ -127,6 +134,24 @@ export const withRoute = (world, { from, to, line }, date) => {
   return { world: withAge(world, (age) => ({ routes: [...(age.routes || []), { id: `route-${last + 1}`, from, to, line, on }] })), on };
 };
 export const withoutRoute = (world, id) => ({ world: withAge(world, (age) => ({ routes: (age.routes || []).filter((one) => one.id !== id) })) });
+
+// --- Metal for what he builds -------------------------------------------------------------------------------------------------------------------------------------
+// It is taken from the store of the star it is built at, all but what a year of living there still needs, and what is lacking comes from the Earth that day.
+const spareOf = keptOf(() => new Map());
+const METAL = "building", spareAt = (world, star, date) => {
+  const store = storeKey(world, star, date), had = spareOf(world, date); if (had.has(store)) return had.get(store);
+  const has = goodsOf(world, store)[METAL] || 0; if (!has) return 0;
+  if (store === storeKey(world, SUN, date)) { had.set(store, has); return has; }
+  const { made, need } = adding(coloniesOf(world, date).filter((one) => storeKey(world, starAt(one.place), date) === store).map((one) => flowOf(world, one, date)))[METAL] || { made: 0, need: 0 }, spare = Math.max(0, has - DIALS.brings * Math.max(0, need - made));
+  had.set(store, spare); return spare;
+};
+// { loads, has, price }: how many something takes, how many of them are in store, and what the rest costs from the Earth.
+export const metalFor = (world, star, loads, date) => { const has = Math.min(loads, spareAt(world, star, date)), rest = loads - has; return { loads, has, price: Math.round(rest * DIALS.load * (1 + Math.min(rest, DIALS.most) / DIALS.climbs) ** 2) }; };
+export const withMetal = (world, star, loads, date) => {
+  const { has } = metalFor(world, star, loads, date), store = storeKey(world, star, date); if (!has) return world;
+  return withAge(world, ({ goods }) => { const { [METAL]: was, ...row } = goods[store], left = near(was - has); return { goods: { ...goods, [store]: { ...row, ...(left ? { [METAL]: left } : {}) } } }; });
+};
+export const districtMetal = (world, colony, date) => DIALS.district * DIALS.sizes[sizeOf(colony)] * giftsAt(world, colony.place, date).build;
 
 // --- How well a colony does -----------------------------------------------------------------------------------------------------------------------------------
 // How much of its own need of power it makes, 0 to 1.
@@ -163,11 +188,13 @@ export const movesOn = (world, date, left = () => Infinity) => {
 // --- What it is short of ---------------------------------------------------------------------------------------------------------------------------------------------
 // The district that would help a colony most, for whoever builds there: its own power first, then what its star is shortest of and its ground is good for. "" where nothing is short.
 export const lacksMost = (world, colony, date) => {
-  const own = flowOf(world, colony, date), rich = richOf(colony.place) || {}, airs = greens(world, date).find(({ place }) => place === colony.place)?.takes || {}, all = flowsAt(world, starAt(colony.place), date) || {}, main = (line) => Object.keys(line.from)[0], building = (what) => colony.plots.some((one) => one.what === what && one.on > date);
+  const own = flowOf(world, colony, date), rich = richHere(colony.place), airs = greens(world, date).find(({ place }) => place === colony.place)?.takes || {}, all = flowsAt(world, starAt(colony.place), date) || {}, main = (line) => Object.keys(line.from)[0], building = (what) => colony.plots.some((one) => one.what === what && one.on > date);
   for (const line of LINES) if (line.stays && own[line.key].made < own[line.key].need) return building(main(line)) ? "" : main(line);
   // (And the power a world's air takes, once a colony is big enough for one district to count: no more than one plot in four.)
   for (const line of LINES) if (line.stays && airs[line.key] && sizeOf(colony) >= TOWN && colony.plots.filter(({ what }) => what === main(line)).length * 4 < colony.plots.length && greenShare(world, colony.place, line.key, date, { takes: airs[line.key], works: worksOn(world, colony.place, date) }) < 1) return building(main(line)) ? "" : main(line);
-  const short = shared(LINES).map((line) => ({ what: main(line), has: all[line.key].need ? all[line.key].made / all[line.key].need / rich[line.key] : 9, enough: all[line.key].made >= all[line.key].need * 1.15 })).filter((one, n) => !one.enough && rich[shared(LINES)[n].key] >= 1).sort((a, b) => a.has - b.has)[0];
+  // (On poor ground only where he lives on none that is better round that star.)
+  const homes = coloniesOf(world, date).filter((one) => starAt(one.place) === starAt(colony.place)), worth = (key) => rich[key] >= 1 || !homes.some((one) => (richHere(one.place)[key] || 0) >= 1);
+  const short = shared(LINES).filter(({ key }) => all[key].made < all[key].need * 1.15 && worth(key)).map((line) => ({ what: main(line), has: all[line.key].made / all[line.key].need / rich[line.key] })).sort((a, b) => a.has - b.has)[0];
   return short && !building(short.what) ? short.what : "";
 };
 
@@ -177,8 +204,8 @@ const nextMonth = (from) => month1(addGameDays(month1(from), 32));
 export const goodsMonth = (world, day, player) => {
   const age = ageOf(world), lines = shared(LINES), stores = new Map(), at = (key) => { if (!stores.has(key)) stores.set(key, { all: [], green: {}, has: Object.fromEntries(lines.map((line) => [line.key, 0])) }); return stores.get(key); };
   for (const one of coloniesOf(world, day)) at(storeKey(world, starAt(one.place), day)).all.push(one);
-  // (What the worlds that are being made green take comes after what people live on.)
-  for (const one of greens(world, day)) if (suppliedAt(world, one.place, day)) { const { green } = at(storeKey(world, starAt(one.place), day)); for (const [key, some] of Object.entries(one.takes)) green[key] = (green[key] || 0) + some; }
+  // (What fleets burn and worlds being made green take comes after what people live on.)
+  for (const one of takers(world, day)) if (suppliedAt(world, one.place, day)) { const { green } = at(storeKey(world, starAt(one.place), day)); for (const [key, some] of Object.entries(one.takes)) green[key] = (green[key] || 0) + some; }
   // (What was in store at a star that is joined to others since comes into theirs.)
   for (const [key, row] of Object.entries(age.goods)) { const { has } = at(storeKey(world, key, day)); for (const line of lines) has[line.key] += row[line.key] || 0; }
   for (const one of stores.values()) {
@@ -206,8 +233,8 @@ export const goodsMonth = (world, day, player) => {
 };
 export const ECONOMY = Object.freeze({
   key: "goods",
-  nextDay: (age, from) => (age.colonies.length || age.fleets?.some(({ order }) => order?.do === "green") ? nextMonth(from) : ""),
-  onDay: (world, day, { player }) => ({ world: day === month1(day) && (coloniesOf(world, day).length || greens(world, day).length) ? goodsMonth(world, day, player) : world, happened: [] }),
+  nextDay: (age, from) => (age.colonies.length || age.fleets?.some(({ order }) => order?.do) ? nextMonth(from) : ""),
+  onDay: (world, day, { player }) => ({ world: day === month1(day) && (coloniesOf(world, day).length || takers(world, day).length) ? goodsMonth(world, day, player) : world, happened: [] }),
   moved: (was, now) => {
     const said = (one) => `${LINES.find(({ key }) => key === one.line)?.name || "Goods"} from ${starName(one.from)} to ${starName(one.to)}`, had = was.routes || [], has = now.routes || [];
     return [...has.filter((one) => !had.some(({ id }) => id === one.id)).map((one) => `A route opened: ${said(one)}`), ...had.filter((one) => !has.some(({ id }) => id === one.id)).map((one) => `A route closed: ${said(one)}`)];
