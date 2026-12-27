@@ -54,10 +54,14 @@ export const fromOf = (world, country) => {
 const followed = (world) => { const from = fromOf(world, world?.person?.home); return from && realCountry(from) ? [from] : []; };
 
 // --- Changing what is kept ---------------------------------------------------------------------------------------------------
+const OWN = Symbol("own");
 const edit = (state, id, change) => {
   if (!tableProvince(id)) return state;
   const was = state.kept[id] || NOTHING;
-  return { ...state, kept: { ...state.kept, [id]: { ...was, ...change(was) } } };
+  const now = { ...was, ...change(was) };
+  // (One day goes over its provinces many times: on its own copy, and nothing has read of it yet.)
+  if (state[OWN]) { state.kept[id] = now; return state; }
+  return { ...state, kept: { ...state.kept, [id]: now } };
 };
 const noted = (one, row) => [...one.log, row].slice(-LOG_MOST);
 // So many people move from one place to others, or the other way for less than none: nobody is lost on the way.
@@ -259,7 +263,7 @@ const nextDay = (world, state, date, atWar, staff) => {
     const from = fromOf(world, country), sums = world.countrySums.find((entry) => entry.country === country);
     if (from) countries[from] = { made: madeAfter(countries[from]?.made ?? madeBy(world, from, state.on), sums.now.growth, from) };
   }
-  let next = { ...state, countries };
+  let next = { ...state, countries, kept: { ...state.kept }, [OWN]: true };
   for (const id of new Set([...Object.keys(state.kept), ...atWar.keys(), ...Object.keys(staff)])) {
     const one = next.kept[id] || NOTHING, change = {};
     // What passes, passes.
@@ -279,7 +283,8 @@ const nextDay = (world, state, date, atWar, staff) => {
       next = edit(between(next, id, back, -all), id, (each) => ({ away: Object.fromEntries(Object.entries(each.away).map(([other, n]) => [other, n - back[other]]).filter(([, n]) => n > 0.5)) }));
     }
   }
-  return next;
+  const { [OWN]: _own, ...done } = next;
+  return done;
 };
 // How a vote settled that day went in each province, and what it leaves behind.
 // `before`: those of a game from before its provinces were followed, by how much of it has healed since.

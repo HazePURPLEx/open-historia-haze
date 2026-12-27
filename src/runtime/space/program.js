@@ -25,6 +25,7 @@ import { partsOf } from "./age/parts.js";
 import { ageOf } from "./age/record.js";
 import { GOODS } from "./age/spots.js";
 import { settleAge } from "./age/settle.js";
+import { withSameMap } from "../polityIdentity.js";
 
 const list = (value) => (Array.isArray(value) ? value : []);
 const count = (value) => Math.round(value).toLocaleString("en-GB");
@@ -273,7 +274,8 @@ const worthOf = (row) => (row.find ? PLACES[row.place].hard * 1.5e6 : 0) + (row.
 // --- A skip's days ---------------------------------------------------------------------------------------------------------------------------------------------------
 const pennies = (value) => Math.round(value * 100) / 100;
 // { world, happened, ofAge, money: { in, out }, unpaid }: `ofAge` what happened of the space age. The same whether the days are gone through at once or a few at a time.
-export const settleSpace = (world, player, from, to, { round = 0 } = {}) => {
+export const settleSpace = (world, player, from, to, options) => withSameMap(() => settledSpace(world, player, from, to, options));
+const settledSpace = (world, player, from, to, { round = 0 } = {}) => {
   if (!hasSpace(world) || !isGameDate(from) || !isGameDate(to) || !(diffGameDays(from, to) > 0)) return { world, happened: [], ofAge: [], money: { in: 0, out: 0 }, unpaid: 0 };
   // (The space age first: a base that became a colony in these days is the colony's from that day.)
   const age = settleAge(famous(world, from, to), player, from, to), near = over(age.world, from, to), sums = { in: pennies(near.in + age.money.in), out: pennies(near.out + age.money.out) };

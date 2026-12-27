@@ -45,6 +45,7 @@ import { webDay } from "./webWorks.js";
 import { skiesOf } from "./space/age/skies.js";
 import { toldToFight } from "./space/age/aloft.js";
 import { liveWars, warsDay } from "./wars.js";
+import { withSameMap } from "./polityIdentity.js";
 import { whereSaid } from "./regions/whereSaid.js";
 
 // (Those who follow him, by province: his alone, and never told to a skip.)
@@ -66,7 +67,8 @@ const withBegunToday = (state, before, counted, date) => {
   return world === state.world ? state : { ...state, world };
 };
 
-export const runDays = (world, { from = "", to = "", beats = [], fired = null, given = {}, at = world, land = null, books = null, wars = true } = {}) => {
+export const runDays = (world, options) => withSameMap(() => daysOf(world, options));
+const daysOf = (world, { from = "", to = "", beats = [], fired = null, given = {}, at = world, land = null, books = null, wars = true } = {}) => {
   let state = { world, events: [], settled: [], notes: [] };
   const steps = stepsOf().filter((step) => wars || step !== warsDay);
   const days = isGameDate(from) && isGameDate(to) ? diffGameDays(from, to) : null;

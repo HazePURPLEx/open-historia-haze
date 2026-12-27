@@ -182,6 +182,20 @@ const NEW_UPDATES = [
       },
     ],
   },
+  // runtime/polityIdentity.js withSameMap (docs/integration/space-age/speed.md).
+  {
+    id: "2026-12-long-skips-quicker",
+    kind: "minor",
+    date: "2026-12-27",
+    banners: [{
+      title: "Quicker skips",
+      items: [
+        "In a game with a lot in it, the game's own work on a long skip takes about a third of the time it did.",
+        "The page no longer freezes for seconds at a time while a skip is written into the record.",
+        "What happens in a skip is exactly the same as before.",
+      ],
+    }],
+  },
   // GameUI/scene.jsx, GameUI/night/, runtime/circle.js, settingUp.js (docs/integration/bed-screen/).
   {
     id: "2026-12-one-screen-scenes",

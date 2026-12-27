@@ -120,10 +120,15 @@ function Planets({ game, onClose, at, setAt, onColony, onWorld }) {
   const worlds = world ? ageOf(world).worlds : null;
   useEffect(() => {
     let gone = false;
-    for (const [place, row] of Object.entries(worlds || {})) {
-      if (!row?.bars || !START[place] || GIANTS.has(place)) continue; const bars = barsNow(row.bars); if (sameBars(barsNow(START[place]), bars)) continue;
-      void loadMaps(place).then((maps) => { if (!gone) sky.current?.wear(place, worldSkin(maps, place, bars), { rim: rimOf(bars), small: worldSkin(maps, place, bars, 128, 64) }); }).catch(() => {});
-    }
+    const green = Object.entries(worlds || {}).filter(([place, row]) => row?.bars && START[place] && !GIANTS.has(place) && !sameBars(barsNow(START[place]), barsNow(row.bars)));
+    // (One at a time, with a breath between: each takes a quarter of a second to make the first time, and the page never stands still for all of them.)
+    void (async () => {
+      for (const [place, row] of green) {
+        await new Promise((next) => { setTimeout(next, 30); }); if (gone) return;
+        const bars = barsNow(row.bars), maps = await loadMaps(place).catch(() => null); if (gone) return;
+        if (maps) sky.current?.wear(place, worldSkin(maps, place, bars), { rim: rimOf(bars), small: worldSkin(maps, place, bars, 128, 64) });
+      }
+    })();
     return () => { gone = true; };
   }, [worlds]);
   const opened = useRef(false);

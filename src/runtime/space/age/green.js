@@ -48,14 +48,14 @@ export const canGreen = (place) => asFound(place) !== NONE;
 // { ground, builders }: what works on it on a day.
 export const worksOn = (world, place, date) => ({ ground: coloniesOf(world, date).filter((one) => one.place === place).reduce((sum, one) => sum + doesOf(one, "air", date), 0), builders: shipsAt(world, place, "builder", date, { green: true }) });
 // What is missing, for each bar and for the world: { world, bars: [tech, "builder", "works" or ""] }.
-export const lacksOf = (world, place, date) => {
-  const { ground, builders } = worksOn(world, place, date), need = worldTech(place), shut = need && !knows(world, need, date) && !knows(world, "Moved Worlds", date) ? need : "";
+export const lacksOf = (world, place, date, { ground, builders } = worksOn(world, place, date)) => {
+  const need = worldTech(place), shut = need && !knows(world, need, date) && !knows(world, "Moved Worlds", date) ? need : "";
   return { world: shut, bars: BAR_TECHS.map((tech, n) => (!knows(world, tech, date) ? tech : !(ground + builders) ? "works" : n === WATER && !builders ? "builder" : "")) };
 };
 // How much each bar rises in a day, in whole millionths of a point.
 export const paceOf = (world, place, date) => {
-  const { ground, builders } = worksOn(world, place, date), all = ground + builders; if (!all || !canGreen(place)) return NONE;
-  const lacks = lacksOf(world, place, date); if (lacks.world) return NONE;
+  const works = worksOn(world, place, date), all = works.ground + works.builders; if (!all || !canGreen(place)) return NONE;
+  const lacks = lacksOf(world, place, date, works); if (lacks.world) return NONE;
   const day = Math.round((WORK * 4 * Math.sqrt(all / 4) * (FASTER.find(([tech]) => knows(world, tech, date))?.[1] || 1) * MILLION) / YEAR);
   return lacks.bars.map((one) => (one ? 0 : day));
 };

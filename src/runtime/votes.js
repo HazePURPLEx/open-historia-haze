@@ -39,6 +39,7 @@ import { afterRace, governed, ledBy, normalizeRace, partyText, raceDay, racesOf,
 import { britishAhead, britishText } from "./laterBritain.js";
 import { goesOn, laterVote, LATER_COUNTRIES, wentElse } from "./votesLater.js";
 import { readingWorld } from "./worldLookups.js";
+import { withSameMap } from "./polityIdentity.js";
 
 export const VOTE_SIZES = Object.freeze({ small: 0.5, medium: 1, large: 2, huge: 4 });
 // Of its government's Support, how much moves its side by one point.
@@ -348,7 +349,8 @@ export const numbersSaid = (world, events, country) => {
 // --- The day itself --------------------------------------------------------------------------------------------------------
 // The vote a skip from `from` to `to` ends on, where it would pass its day: the first at home, or of those he has had a hand
 // in ("abroad only where he has taken a side": his yes, 2026-12-22 21:59). null for none.
-export const voteThatStops = (world, { from = "", to = "", beats = [] } = {}) => {
+export const voteThatStops = (world, options) => withSameMap(() => soonestStop(world, options));
+const soonestStop = (world, { from = "", to = "", beats = [] } = {}) => {
   const home = homeNow(world);
   // (One not called yet, that will be on the way there.)
   world = britishAhead(world, { from, to, beats }).world;
@@ -362,7 +364,8 @@ export const voteThatStops = (world, { from = "", to = "", beats = [] } = {}) =>
 };
 // What a skip ends on, where it would pass it: that vote, or the day a country catches him on the Net (net/program.js), whichever is first. (The skip's own
 // text goes by voteThatStops: nothing it is sent has the Net in it.)
-export const dayThatStops = (world, { from = "", to = "", beats = [], player = "" } = {}) => {
+export const dayThatStops = (world, options) => withSameMap(() => dayOfStop(world, options));
+const dayOfStop = (world, { from = "", to = "", beats = [], player = "" } = {}) => {
   const vote = voteThatStops(world, { from, to, beats }), net = netStop(world, { from, to: vote?.date || to, player });
   return net && (!vote || compareGameDates(net.date, vote.date) < 0) ? { id: "net", name: `${withThe(net.country).replace(/^./, (first) => first.toUpperCase())} catches you on the Net`, date: net.date, country: net.country, sides: [], pushes: [] } : vote;
 };
