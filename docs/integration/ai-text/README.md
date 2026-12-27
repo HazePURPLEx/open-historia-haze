@@ -54,6 +54,8 @@ Only in one person's life. Exact text before and after was given to the owner.
 | Empty sections; the science figures by name | "nothing told where there is nothing, science figures by name" | 1,311 |
 | Difficulty explained once in a skip | "the difficulty explained once" | 435 |
 
+Taken back one at a time, four of the five come out cleanly with `git revert`. The layout one touches lines next to the empty sections one in `lifeAdvisor.js` and `main.jsx`, so leaving out only that needs a small mend by hand.
+
 With the first cut: an Advisor message 137,474 to 131,784 (three years in: 179,850 to 174,309); a skip 101,509 to 96,935 (135,345 to 130,771); a skip with an Action 136,255 to 128,967 (170,176 to 162,888).
 
 `lifeAdvisorShort.test.js` covers the Advisor's cuts as one commit of its own: leaving a cut out means leaving its test out too. Tests round them pass (advisor, life, prompts, government, science, Rostra, difficulty).
