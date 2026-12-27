@@ -4,6 +4,7 @@ import assert from "node:assert/strict";
 import { fileCharacterReply, normalizeCharacter } from "./character.js";
 import { applyDealOps, normalizeDeals, readDealLines } from "./deals.js";
 import { applyScienceOps, readScienceLines } from "./science.js";
+import { applyInvestorOps, readInvestorLines } from "./investors.js";
 import { saidDay } from "./saidDay.js";
 import { applyVentureOps, readVentureLines } from "./ventures.js";
 
@@ -58,4 +59,12 @@ test("a lab's and a scientist's marks out of something are as much of the game's
   assert.equal(file("[SCIENCE] lab update | name: Area 9 | quality: 45").labs[0].quality, 45);
   assert.equal(file("[SCIENCE] lab update | name: Area 9 | quality: excellent").labs[0].quality, 40);
   assert.equal(file("[SCIENCE] scientist add | name: Dr Roe | skill: 8 out of 10").scientists[0].skill, 20);
+});
+
+test("what an investor's line asks and cannot be done is told, and nothing moves", () => {
+  const world = { character: { businesses: [{ name: "Nova Ltd", stake: 100, value: 1000 }] } };
+  for (const line of ["[INVESTOR] float | company: Nova Ltd | percent: 20", "[INVESTOR] accept | who: Northgate Capital", "[INVESTOR] sell | company: Nova Ltd | percent: 10"]) {
+    const done = applyInvestorOps(world, readInvestorLines(line), { date: FRIDAY, player: "Rowan Marsh" });
+    assert.deepEqual([done.changed, done.notes.length, done.warnings.length], [false, 0, 1], line);
+  }
 });

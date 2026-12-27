@@ -597,7 +597,7 @@ export const fileDealReply = (world, reply, { date = "", player = "", leader = "
   const settledWorld = moved ? withDealsChanged(world, both.deals, date) : world;
   const told = applyPressOps(settledWorld, press, { date, skip, his: maySign, player });
   const sold = applyInvestorOps(told.changed ? told.world : settledWorld, investors, { date, player, leader, his: maySign && !skip });
-  return { world: sold.world, changed: moved || told.changed || sold.changed, notes: [...done.notes, ...both.notes, ...told.notes, ...sold.notes], reply: withoutDealLines(reply) };
+  return { world: sold.world, changed: moved || told.changed || sold.changed, notes: [...done.notes, ...both.notes, ...told.notes, ...sold.notes], warnings: sold.warnings, reply: withoutDealLines(reply) };
 };
 
 // --- What the AI is told ------------------------------------------------------------------------------
