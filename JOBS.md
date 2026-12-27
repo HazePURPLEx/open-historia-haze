@@ -163,8 +163,8 @@ Branch `check/lust` `f25a64e50` (built by the thread "Rework the Lust stats", de
 
 **What passes between 131 and 132:** `netView(world, date)` in `src/runtime/net/view.js`, written by 131: `{ servers: [{ id, at, town, country, holds }], home, countries: Map(name now → { held: { system: use }, coming: [{ system, from, done, share }], notice, caught }) }`. 132 draws from that alone.
 
-### 140 to 156. The space age · BEING BUILT since 27 Dec 03:31 (his yes that night, and his first priority). Led by Claude G. **Read [what is settled](https://github.com/HazePURPLEx/open-historia-haze/blob/space/age/docs/integration/space-age/build.md) first: branch from `space/age`, not from `try/editor`.** The design is finished and he is happy with it, 26 Dec 20:15
-**Where it stands, 27 Dec 07:25.** All seventeen are built. 140 to 149, 152 and 154 to 156 are in the test version; 150, 151 and 153, with much quicker long skips and the mends of two helpers who played it, are with Alpha on `space/stage-6`. What is left is his to judge: the pace (all of it over in eight to ten game years), how smoothly it runs on his PC, and how a real AI follows the galaxy Advisor's rules. A report for each is in `docs/integration/space-age/` on `space/age`; what was found and left is at the end of `played-1.md` and `played-2.md` there.
+### 140 to 156. The space age · IN THE TEST VERSION, begun 27 Dec 03:31 (his yes that night, and his first priority). Led by Claude G. **Read [what is settled](https://github.com/HazePURPLEx/open-historia-haze/blob/space/age/docs/integration/space-age/build.md) first: branch from `space/age`, not from `try/editor`.** The design is finished and he is happy with it, 26 Dec 20:15
+**Where it stands, 27 Dec 07:36.** All seventeen are built and in the test version, `c2acf5173`, with much quicker long skips and the mends of two helpers who played it. What is left is his to judge: the pace (all of it over in eight to ten game years), how smoothly it runs on his PC, and how a real AI follows the galaxy Advisor's rules. A report for each is in `docs/integration/space-age/` on `space/age`; what was found and left is at the end of `played-1.md` and `played-2.md` there.
 
 [The plan](https://github.com/HazePURPLEx/open-historia-haze/blob/plan/space/docs/integration/space-age/plan.md) and [its seventeen jobs](https://github.com/HazePURPLEx/open-historia-haze/blob/plan/space/docs/integration/space-age/jobs.md), by Claude C: 140 is job 1, 156 is job 17. What each has to do, and when it is done, stands there. **The two trials may come first (144 and 150).**
 
@@ -180,10 +180,10 @@ Branch `check/lust` `f25a64e50` (built by the thread "Rework the Lust stats", de
 | **147** | 8, The countries' own programmes | 140 | IN THE TEST VERSION, `17c6b1b7c` |
 | **148** | 9, He goes himself, and his people live there | 144 | IN THE TEST VERSION, `a6d49651d` |
 | **149** | 10, The near stars | 142, 144, 145 | IN THE TEST VERSION, `a6d49651d` |
-| **150** | 11, Galaxy mode, a map mode (first a trial: the empty galaxy) | 149 | WITH ALPHA, `space/stage-6` |
-| **151** | 12, The galaxy Advisor, its own tab and chat | 149 | WITH ALPHA, `space/stage-6` |
+| **150** | 11, Galaxy mode, a map mode (first a trial: the empty galaxy) | 149 | IN THE TEST VERSION, `c2acf5173` |
+| **151** | 12, The galaxy Advisor, its own tab and chat | 149 | IN THE TEST VERSION, `c2acf5173` |
 | **152** | 13, What happens up there, and the story | 144, 145, 147 | IN THE TEST VERSION, `51ec0bc5c` |
-| **153** | 14, Playing it, after every stage | each stage | WITH ALPHA, `space/stage-6`: played to the last technology and a full galaxy by script, and each part in the built game |
+| **153** | 14, Playing it, after every stage | each stage | IN THE TEST VERSION, `c2acf5173`: played to the last technology and a full galaxy by script, and each part in the built game |
 | **154** | 15, After 2025 the Earth carries on | before 150 | IN THE TEST VERSION, `17c6b1b7c` |
 | **155** | 16, The Vault on the Moon, opened by the Vault Ring | 141, 148 | IN THE TEST VERSION, `51ec0bc5c` |
 | **156** | 17, Nova Prime, a lush paradise and empty | 149, 155 | IN THE TEST VERSION, `a6d49651d` |
