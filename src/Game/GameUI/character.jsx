@@ -12,6 +12,7 @@ import { EditLook } from "./editLook.jsx";
 import { canEditOwnLook } from "../../runtime/lookAlone.js";
 import { ageNow, hasStopped } from "../../runtime/ages.js";
 import { CharacterHeader, OverviewTab, PossessionsTab, PropertiesTab, moneyWith } from "./characterScreen.jsx";
+import { FromResearch } from "../Space/WorthNow.jsx";
 import { WarlordsLedgerTab } from "./warlordsLedgerTab.jsx";
 import { bookOwner } from "../../runtime/dicksBook.js";
 import { DickTab } from "./dickTab.jsx";
@@ -606,6 +607,7 @@ export const SheetScreen = ({ which, onClose }) => {
           <BornSetting key={`born-${sheet.born}`} born={sheet.born} stopped={sheet.stopped} date={game?.gameDate || ""} locked={locked} busy={busy} onSave={(born) => write((c) => withCharacterFields(c, { born }))} />
           <BodyAndLooks name={game?.country || ""} date={game?.gameDate || ""} edit={editOwn} sheet={sheet} locked={locked} busy={busy} write={write} figure={canEditOwnLook(sheet.born, game?.gameDate).ready ? game.country : ""} />
           {heading("Health")}
+          <FromResearch of={["healing", "training"]} />
           <TextSetting key={sheet.health.condition} label="Condition" value={sheet.health.condition} locked={locked} busy={busy} onSave={(condition) => write((c) => withCharacterFields(c, { health: { ...c.health, condition } }))} />
           {heading("Injuries")}
           <RecordList collection="injuries" records={sheet.health.injuries} empty="No injuries. One heals by itself when a time skip passes its date." {...common} />

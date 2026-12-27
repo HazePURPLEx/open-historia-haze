@@ -17,6 +17,7 @@
 import { isGameDate } from "../../gameDates.js";
 import { FACTION_DIALS as DIAL } from "./dials.js";
 import { ageOf } from "./record.js";
+import { hearsHim } from "./workDone.js";
 
 const list = (value) => (Array.isArray(value) ? value : []), day = (value) => (isGameDate(value) ? value : ""), NONE = Object.freeze([]);
 export const FACTION_KINDS = Object.freeze(["company", "countries", "city", "stars", "governor"]);
@@ -79,6 +80,7 @@ export const tidyFaction = (one) => Object.fromEntries(Object.entries(one).filte
 
 // --- Whose a colony or a region is ------------------------------------------------------------------------------------------------------------
 const holders = new WeakMap(), PEOPLE = new Set(["city", "stars", "governor"]);
+export const PEOPLE_KINDS = PEOPLE;
 const holdersOf = (world) => { const all = factionsOf(world); if (!holders.has(all)) holders.set(all, new Map(all.filter(({ kind }) => PEOPLE.has(kind)).flatMap((one) => one.of.map((key) => [key, one])))); return holders.get(all); };
 // The people whose colony ("colony-3") or region ("r12") it is, or null.
 export const factionAt = (world, key) => (factionsOf(world).length ? holdersOf(world).get(key) || null : null);
@@ -93,7 +95,8 @@ export const shareOfAll = (one) => one.has.reduce((all, key) => all * (1 - WANTS
 export const onStrike = (one, date) => Boolean(one.strike) && one.strike > date;
 export const bringsNow = (one, date) => (one.left ? DIAL.left : onStrike(one, date) ? 0 : shareOfAll(one));
 export const growsNow = (one) => 1 + sumOf(one, "grows") + (!one.left && one.mood >= DIAL.happy ? DIAL.more : 0);
-export const bringsAt = (world, key, date) => { const one = factionAt(world, key); return one ? bringsNow(one, date) : 1; };
+// (Whoever is in reach of the Voice goes on working: works.js.)
+export const bringsAt = (world, key, date) => { const one = factionAt(world, key); return one ? (!one.left && onStrike(one, date) && hearsHim(world, key, date) ? shareOfAll(one) : bringsNow(one, date)) : 1; };
 export const growsAt = (world, key) => { const one = factionAt(world, key); return one ? growsNow(one) : 1; };
 // How much of what a colony has to spare still goes to the others: all of it, none while they stop work, and a part of it as trade once they have left.
-export const sendsAt = (world, key, date) => { const one = factionAt(world, key); return !one ? 1 : one.left ? DIAL.left : onStrike(one, date) ? 0 : 1; };
+export const sendsAt = (world, key, date) => { const one = factionAt(world, key); return !one ? 1 : one.left ? DIAL.left : onStrike(one, date) && !hearsHim(world, key, date) ? 0 : 1; };

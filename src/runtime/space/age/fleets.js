@@ -28,6 +28,7 @@ import { EARTH_DIALS, ECONOMY_DIALS, PEOPLE_DIALS } from "./dials.js";
 import { billOf, metalFor, restAt, starAt, withMetal } from "./economy.js";
 import { lessBy, moreBy } from "./gains.js";
 import { foundOn, knows } from "./knows.js";
+import { withPost } from "./governed.js";
 import { shareSold } from "./market.js";
 import { runnerOf, runnerSaid } from "./people.js";
 import { portOf } from "./port.js";
@@ -255,8 +256,9 @@ const givenTo = (world, id, ships, place, date) => withAge(world, () => ({ fleet
   const goes = flying(fleet, date) ? fleet.leg.to : fleet.at, on = goes === place ? date : roadOn(world, place, goes, date)?.arrives || date;
   return tidy({ ...fleet, joining: [...list(fleet.joining), { on, ships }] });
 })) }));
+// (`post`: a governor's, whose own the new fleet is to be: governed.js.)
 // Ships of one kind begun. They are for `fleet`; or a new one is made of them the day the first is finished. { world, yard, cost } or { world, problem }.
-export const withShips = (world, player, { what = "", many = 1, at = "earth", fleet = "" } = {}, when) => {
+export const withShips = (world, player, { what = "", many = 1, at = "earth", fleet = "", post = "" } = {}, when) => {
   const kind = SHIPS[what], number = Math.max(1, Math.min(1000, Math.floor(Number(many)) || 1)), yard = yardsOf(world, when.date).find((one) => one.at === at);
   if (!kind) return { world, problem: "Choose what to build." };
   if (!knows(world, "Orbital Dock", when.date)) return { world, problem: "You need the Orbital Dock first." };
@@ -266,7 +268,7 @@ export const withShips = (world, player, { what = "", many = 1, at = "earth", fl
   if (what === "flagship" && (number > 1 || hasFlagship(world))) return { world, problem: "There is only one flagship." };
   const cost = priceOfShips(world, what, number, at, when.date), metal = metalOfShips(world, what, number, at, when.date), done = paid(world, player, cost, shipsSaid({ [what]: number }), when.date);
   if (done.problem) return { world, problem: done.problem };
-  const waits = ageOf(world).yards.some((one) => one.at === at), row = { id: newAgeId(world, "yard"), at, what, count: number, since: when.date, ...(waits ? {} : { on: addGameDays(when.date, kind.days) }), ...(fleet ? { fleet } : {}) };
+  const waits = ageOf(world).yards.some((one) => one.at === at), row = { id: newAgeId(world, "yard"), at, what, count: number, since: when.date, ...(waits ? {} : { on: addGameDays(when.date, kind.days) }), ...(fleet ? { fleet } : {}), ...(post ? { post } : {}) };
   return { world: withAgeOn(withMetal(done.world, metal.star, metal.loads, when.date), when.date, (age) => ({ yards: [...age.yards, row] })), yard: row, cost };
 };
 export const hasFlagship = (world) => fleetsOf(world).some((one) => one.ships.flagship || list(one.joining).some((each) => each.ships?.flagship)) || ageOf(world).yards.some((one) => one.what === "flagship");
@@ -277,7 +279,7 @@ const withFinished = (world, day) => {
     const row = ageOf(next).yards.find((one) => one.id === id), ready = Math.min(row.count, atOnce(next, day)), left = row.count - ready, ships = { [row.what]: ready }, place = placeOf(next, row.at) || "earth";
     let fleet = fleetNamed(next, row.fleet);
     if (fleet) next = givenTo(next, fleet.id, ships, place, day);
-    else { fleet = newFleet(next, { at: place, ships }, day); next = withAge(next, (age) => ({ fleets: [...age.fleets, fleet] })); }
+    else { fleet = newFleet(next, { at: place, ships }, day); next = withAge(next, (age) => ({ fleets: [...age.fleets, fleet] })); if (row.post) { const { id: guard } = fleet; next = withPost(next, row.post, () => ({ guard }), day); } }
     next = withAge(next, (age) => {
       const yards = age.yards.map((one) => (one.id === id ? { ...one, count: left, fleet: fleet.id, on: addGameDays(day, SHIPS[row.what].days) } : one)).filter((one) => one.count > 0), first = left ? null : yards.find((one) => one.at === row.at && !one.on);
       return { yards: first ? yards.map((one) => (one === first ? { ...one, on: addGameDays(day, SHIPS[one.what].days) } : one)) : yards };

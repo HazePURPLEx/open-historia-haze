@@ -21,6 +21,7 @@ import { daySaid, doingSaid, moneySaid, spanSaid } from "./spaceView.js";
 import { SeeWay } from "./SeeWay.jsx";
 import { flightOf, whereFleet } from "./theirWay.js";
 import { ShipPicture } from "./ships/ShipPicture.jsx";
+import { FromResearch } from "./WorthNow.jsx";
 import "./fleets.css";
 
 const number = (value) => Math.round(value).toLocaleString("en-GB");
@@ -50,6 +51,7 @@ export function FleetsCard({ world, player, when, said, at, go, map, onTree }) {
         <button type="button" className="oh-space-trip" aria-expanded={on} onClick={() => onOpen(on ? "" : fleet.id)}><span><Dot colour={fleet.colour} /><span data-no-translate="">{fleet.name}</span></span><em>{shipsSaid(fleet.ships)}</em><em>{fleetSaid(world, fleet, date)}{now.state === "loading" && now.left > date ? <>, leaves on <span data-no-translate="">{daySaid(now.left)}</span></> : now.due ? <>, there on <span data-no-translate="">{daySaid(now.due)}</span></> : null}</em>{now.state === "flying" && <i aria-hidden="true"><b style={{ width: `${Math.round(now.part * 100)}%` }} /></i>}</button>
         {on && <Fleet key={fleet.id} fleet={fleet} world={world} player={player} when={when} said={said} fleets={fleets} map={map} onGone={() => onOpen(fleet.id)} />}
       </div>; })}
+      <FromResearch of={["trade", "shipKeep"]} />
     </article>}
     {said.error && <p role="alert" className="oh-space-no">{said.error}</p>}
     <WhereYouAre world={world} when={when} said={said} only="flagship" />

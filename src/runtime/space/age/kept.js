@@ -4,6 +4,7 @@
 // What a sum goes by has to be named in full: kept.test.js works each out afresh beside it, on every day of some years with everything in them. Pure.
 import { normalizeSpace } from "../atWork.js";
 import { ageOf } from "./record.js";
+import { worksSaid } from "./workDone.js";
 
 // For the test alone: `checkKept(told)` and each time one that was kept is used, told(name, it, fresh) is asked, `fresh()` working it out anew; until it is called again with nothing.
 let told = null;
@@ -28,8 +29,8 @@ const come = (days, date) => { let low = 0, high = days.length; while (low < hig
 const colonyDays = daysOf((one) => [one.since, ...list(one.plots).map(({ on }) => on), ...list(one.lands).map(({ on }) => on)]), comeOf = (colonies, date) => colonies.reduce((sum, one) => sum + come(colonyDays(one), date), 0), gateDays = daysOf((stars) => Object.values(stars).map((one) => one?.gate));
 const rowDays = daysOf((rows) => rows.flatMap((one) => [one.on, one.strike])), begunDays = daysOf((regions) => Object.values(regions).map((one) => one?.begun)), stepDays = daysOf((steps) => Object.values(steps).map((one) => one?.on)), dated = daysOf((rows) => rows.map((one) => one?.date));
 
-// What his finds are by a day.
-export const byFinds = (world, date) => { const { found, steps } = object(world?.hisSpace?.age?.tree), science = world?.science; return [found, steps, science, come(rowDays(found), date), come(stepDays(steps), date), come(dated(science?.discoveries), date)]; };
+// What his finds are by a day, and which of the great works stand: gains.js adds up both.
+export const byFinds = (world, date) => { const { found, steps } = object(world?.hisSpace?.age?.tree), science = world?.science; return [found, steps, science, come(rowDays(found), date), come(stepDays(steps), date), come(dated(science?.discoveries), date), worksSaid(world, date)]; };
 // All that a colony's money, needs and goods go by, but for his ships and how green its world is (economy.js greenSaid: such a world is another every day). (Asked for each fleet of a day: the same list for the same world and day.)
 let last = { world: null, date: "", of: null };
 export const byColonies = (world, date) => { if (last.world !== world || last.date !== date) last = { world, date, of: colonyThings(world, date) }; return last.of; };
