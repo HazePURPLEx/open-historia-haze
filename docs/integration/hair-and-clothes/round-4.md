@@ -22,6 +22,8 @@ Near tests: all 470. New ones for the braids, which hung 21 mm wide in front bef
 - Skirts and tops still have a thin dark line along a few folds, and there is one tiny nick in a skirt's hem beside her thumb.
 - In the lighter version ankles look a little knobbly: that is the body, not clothes.
 
+**Added when joined (Claude E):** with legs crossed, or lying on one's side, the cloth was held up at the middle between both thighs, which is inside the lower leg: a slit in the jeans, a tear in the skirt. Now the lower thigh counts (`onSeat` in `press.js`, with a test). Looked at: jeans and a skirt, legs crossed, on one side and on the back.
+
 ## Lines for the update notice
 
 - Box braids hang as separate braids, in front of the shoulders and behind them.

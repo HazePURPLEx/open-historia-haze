@@ -8,7 +8,7 @@ import { runDays } from "./countryDays.js";
 import { gripOf } from "./grip.js";
 import { productionPlan } from "./enterprise.js";
 import { paceOf } from "./science.js";
-import { pointsFrom, armsIt, techArms, techAtWork, techDoes, techCountries, techInWar, techNeeds, techParts, techTold, withTechOnStat, worksOf } from "./techAtWork.js";
+import { pointsFrom, armsIt, techArms, techAtWork, techDoes, techCountries, techInWar, techNeeds, techParts, techSaid, techTold, withTechOnStat, worksOf } from "./techAtWork.js";
 import { offersComing } from "./investors.js";
 import { boostOf, venturesOwners } from "./ventures.js";
 import { strengthOf } from "./wars.js";
@@ -228,4 +228,11 @@ test("where a power of his heals him already, the screen says so", () => {
   const world = worldWith("Peak Conditioning"); assert.match(techTold(world)[0].words, /^You heal 16% faster$/);
   world.character = { ...world.character, powers: [{ name: "Regeneration", effects: "healing ×20" }] };
   assert.equal(techTold(world)[0].words, "You heal 16% faster, on top of your power, which already heals you 20 times faster");
+});
+
+test("a technology says what it does itself first, then what all of its field does (B-555)", () => {
+  const { science } = worldWith(), found = (name) => techSaid(science, { name, field: "Craft" });
+  assert.match(found("Music Production").says, /^Your music finds listeners 25% faster\. Like all of Craft: the Workshop builds faster/);
+  assert.equal(found("Music Production").short, "Your music finds listeners 25% faster.");
+  assert.equal(found("Something of his own").says, "The Workshop builds faster, your factories make more for less, and your robots fight better.");
 });

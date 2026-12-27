@@ -45,6 +45,7 @@
 // fetchHubFile.
 
 import { HUB_OWNER, HUB_REPO, hubReleaseUrl } from "../../server/hubProvenance.js";
+import { COMMUNITY_INDEX_URL, communityFileUrl } from "../../server/ourCommunity.js";
 import { MAX_SCENARIO_LANGUAGES, scenarioLanguageCode } from "../../server/scenarioLanguages.js";
 
 export const HUB_INDEX_URL = `https://raw.githubusercontent.com/${HUB_OWNER}/${HUB_REPO}/hub-index/index.json`;
@@ -211,37 +212,49 @@ export const hubIndexProblem = (index) => {
   return !index || index.unread ? HUB_FILE_TEXTS.unreachable : HUB_FILE_TEXTS.notListed;
 };
 
-let cache = { at: 0, index: null, pending: null };
+// An index read from `url`, kept five minutes and shared by callers asking at the same time.
+const indexReader = (url) => {
+  let cache = { at: 0, index: null, pending: null };
 
-// The hub's index. Never throws: an index that could not be read is one that
-// lists nothing (hubIndexProblem says why), and whoever needed a post or a
-// file from it fails with that reason.
-export const fetchHubIndex = async ({ force = false } = {}) => {
-  if (!force && cache.index && Date.now() - cache.at < CACHE_TTL_MS) return cache.index;
-  if (cache.pending) return cache.pending;
-  const pending = (async () => {
-    try {
-      // no-store: raw.githubusercontent.com already holds it five minutes, and
-      // a browser cache on top would hold a pressed Refresh back further.
-      const response = await fetch(HUB_INDEX_URL, { cache: "no-store", signal: AbortSignal.timeout(INDEX_TIMEOUT_MS) });
-      if (!response.ok) throw new Error(`HTTP ${response.status}`);
-      const index = normalizeHubIndex(await response.json());
-      cache = { at: Date.now(), index, pending: null };
-      return index;
-    } catch {
-      // The last one read is better than none; a miss is asked again next time.
-      const index = cache.index ?? UNREAD_INDEX;
-      cache = { at: cache.index ? cache.at : 0, index: cache.index, pending: null };
-      return index;
-    }
-  })();
-  cache = { ...cache, pending };
-  return pending;
+  // The hub's index. Never throws: an index that could not be read is one that
+  // lists nothing (hubIndexProblem says why), and whoever needed a post or a
+  // file from it fails with that reason.
+  const read = async ({ force = false } = {}) => {
+    if (!force && cache.index && Date.now() - cache.at < CACHE_TTL_MS) return cache.index;
+    if (cache.pending) return cache.pending;
+    const pending = (async () => {
+      try {
+        // no-store: raw.githubusercontent.com already holds it five minutes, and
+        // a browser cache on top would hold a pressed Refresh back further.
+        const response = await fetch(url, { cache: "no-store", signal: AbortSignal.timeout(INDEX_TIMEOUT_MS) });
+        if (!response.ok) throw new Error(`HTTP ${response.status}`);
+        const index = normalizeHubIndex(await response.json());
+        cache = { at: Date.now(), index, pending: null };
+        return index;
+      } catch {
+        // The last one read is better than none; a miss is asked again next time.
+        const index = cache.index ?? UNREAD_INDEX;
+        cache = { at: cache.index ? cache.at : 0, index: cache.index, pending: null };
+        return index;
+      }
+    })();
+    cache = { ...cache, pending };
+    return pending;
+  };
+
+  return { read, reset: () => { cache = { at: 0, index: null, pending: null }; } };
 };
+
+const hubReader = indexReader(HUB_INDEX_URL);
+export const fetchHubIndex = hubReader.read;
+// Our own community's list, in the same form (server/ourCommunity.js): the Community page's scenarios.
+const communityReader = indexReader(COMMUNITY_INDEX_URL);
+export const fetchCommunityIndex = communityReader.read;
 
 // Tests only.
 export const resetHubIndexCache = () => {
-  cache = { at: 0, index: null, pending: null };
+  hubReader.reset();
+  communityReader.reset();
 };
 
 // What is worked out of an index once and kept with it: the set of its copies,
@@ -272,6 +285,8 @@ const derivedOf = (index) => {
 // asked for again while the hub still has it.
 export const releaseCopyOf = (index, fileUrl) => {
   const url = String(fileUrl ?? "").trim();
+  // A file of our own community is its own checked copy, whatever the hub lists.
+  if (communityFileUrl(url)) return url;
   if (!url || !record(index?.files)) return null;
   if (Object.hasOwn(index.files, url)) return index.files[url];
   return derivedOf(index).copies.has(url) ? url : null;
@@ -304,6 +319,8 @@ export const checkedSuggestionsOf = (index, postId) =>
 // The checked copy to download for a hub file, or an error a player can read:
 // the hub could not be read, or the file is not one it has released.
 export const requireReleaseCopy = async (fileUrl) => {
+  const ours = communityFileUrl(fileUrl);
+  if (ours) return ours;
   const index = await fetchHubIndex();
   const problem = hubIndexProblem(index);
   if (problem) throw new Error(problem);
@@ -349,7 +366,7 @@ export const fetchHubRelease = async (releaseUrl) => {
 export const fetchHubFile = async (fileUrl, { copy = true, update = false } = {}) => {
   if (copy) {
     const release = await requireReleaseCopy(fileUrl);
-    const updateCopy = update ? updateCopyOf(await fetchHubIndex(), release) : null;
+    const updateCopy = update && !communityFileUrl(release) ? updateCopyOf(await fetchHubIndex(), release) : null;
     if (updateCopy) {
       // One the hub has just replaced is the counted copy's to answer.
       const response = await proxied(updateCopy);

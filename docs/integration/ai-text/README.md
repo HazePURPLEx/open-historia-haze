@@ -60,6 +60,10 @@ With the first cut: an Advisor message 137,474 to 131,784 (three years in: 179,8
 
 `lifeAdvisorShort.test.js` covers the Advisor's cuts as one commit of its own: leaving a cut out means leaving its test out too. Tests round them pass (advisor, life, prompts, government, science, Rostra, difficulty).
 
+## Mend after the five (27 December, evening; waits for the owner's yes)
+Played by Alpha: the game refuses every [GOVERNMENT] line of one person (`fileGovernmentReply`, `playerIsPerson`), whatever office he holds; the Government screen is locked for him and a time skip leaves the lines out. So the short text told the AI to do what the game refuses, as the long one had before it. Now `advisorGovernmentBlock({ person })` tells one person nothing of it, and only shows bodies the scenario gave him. An Advisor message goes from 131,784 to 131,057. Whether a person who leads a country should be able to found one is the owner's choice; the rule is not changed.
+Left as they are: two passing words on "his government" (the filing checklist and a field's description), and the time skip's own block, which appears only where the scenario gave him bodies.
+
 ## Found, not built (each needs the owner's yes)
 - **The formats for people's records in the Advisor, about 30,000:** the largest saving, and the riskiest, as many of those lines were added after a record was lost.
 - **Minor events in one paragraph:** the most likely to make a skip quicker, since most of the wait is probably the AI writing. Earlier trial with example replies: 17 to 20% shorter answers.
@@ -68,4 +72,4 @@ With the first cut: an Advisor message 137,474 to 131,784 (three years in: 179,8
 - **For Claude G:** the lists of Moon and Mars sites in the page for Actions (about 650) could be sent only once he can reach space.
 
 ## Open
-- Nothing here has been tried on a real AI. Watch for an Action done differently from how it was written, a first government body not saved, and untidy replies.
+- Nothing here has been tried on a real AI. Watch for an Action done differently from how it was written, and untidy replies.

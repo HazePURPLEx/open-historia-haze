@@ -689,6 +689,8 @@ const ADVISOR_COMMANDS = [
 // word of it: HazePURPLEx, 2026-12-16).
 // No meeting of any kind on their card. Texting alone ("talking") is no meeting.
 export const neverMet = (person) => !person?.met && !person?.since && !person?.relationship && ["", "talking", undefined].includes(person?.stage);
+// One of the world's he hasn't met, nor so much as texted: nobody whose birthday or number he has, or who is on a list of his (BUGS.md B-549).
+export const isStranger = (person) => person?.group === "people" && !person.stage && neverMet(person);
 // The people a plan of his with them, kept between two worlds, has had him meet: "See Harriet Penrose", played out in a skip with no word of
 // her card, left her under "Haven't met" (BUGS.md B-543). By the name on the plan, and never by what it says. Texting somebody stays as it is, with the
 // meeting written down.
