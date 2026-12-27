@@ -18,9 +18,9 @@ function* skinSlowly(key) { let given = null; const w = 1024, h = 512; for (let 
 // { skin, air, lean } of a world as it looks now. `bars`: 0 to 100, or null for a world nobody can change.
 const looks = async (place, bars) => {
   const it = placeAt(place), key = it?.kind === "giant" ? it.globe : place;
-  if (place === "earth") { const maps = await earthMaps((await loadMaps("mars")).clouds); return { skin: worldSkin(maps, "earth", barsNow([100, 100, 100, 100]), 1024, 512), air: AIR.earth, lean: LEAN.earth }; }
-  if (it?.star && it.kind !== "giant") { const { clouds } = await loadMaps("mars"), maps = await between(madeMaps(it, 512, 256)); return { skin: worldSkin({ ...maps, clouds }, place, barsNow(bars || it.bars), 1024, 512), air: rimOf(barsNow(bars || it.bars)), lean: -12 }; }
-  if (FILES[place] && bars) return { skin: worldSkin(await loadMaps(place), place, barsNow(bars), 1024, 512), air: rimOf(barsNow(bars)), lean: LEAN[place] ?? -12 };
+  if (place === "earth") { const maps = await earthMaps((await loadMaps("mars")).clouds); return { skin: worldSkin(maps, "earth", barsNow([100, 100, 100, 100]), 768, 384), air: AIR.earth, lean: LEAN.earth }; }
+  if (it?.star && it.kind !== "giant") { const { clouds } = await loadMaps("mars"), maps = await between(madeMaps(it, 512, 256)); return { skin: worldSkin({ ...maps, clouds }, place, barsNow(bars || it.bars), 768, 384), air: rimOf(barsNow(bars || it.bars)), lean: -12 }; }
+  if (FILES[place] && bars) return { skin: worldSkin(await loadMaps(place), place, barsNow(bars), 768, 384), air: rimOf(barsNow(bars)), lean: LEAN[place] ?? -12 };
   return { skin: await between(skinSlowly(SKIN_KEYS.includes(key) ? key : "ice")), air: AIR[key] || null, lean: LEAN[key] ?? -12 };
 };
 /** `place`: the world out there ("" for none), `bars`: how green it is, `far`: true where it is a long way off yet. Gives { image, wide, rim }. */

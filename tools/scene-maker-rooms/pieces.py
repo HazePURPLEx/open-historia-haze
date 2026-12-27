@@ -269,7 +269,8 @@ def ringed(half, low, high, r, wall, z=-2.6, deep=-2.72, thick=.036, colour=SHEL
     for i, (sx, sy) in enumerate(((1, 1), (-1, 1), (-1, -1), (1, -1))):
         arc = a[i * 10:i * 10 + 10]; c = np.array([sx * half, cy + sy * (high - low) / 2, z + .001]); ks = (1, .97, .88, .7, .4, .001); m.add(np.concatenate([c + (arc - c) * k for k in ks]), [[a * 10 + k, a * 10 + 10 + k, a * 10 + 11 + k, a * 10 + 1 + k] for a in range(5) for k in range(9)], "wall", wall)
         back = arc * [1, 1, 0] + [0, 0, deep]; m.add(np.concatenate([arc, back]), [[k, k + 1, k + 11, k + 10] for k in range(9)], "wall", wall, None, 60)
-    m.join(tube(a + [0, 0, .004], thick, "solid", colour, 10, closed=True)); inner = np.array(ring(half - .012, (high - low) / 2 - .012, r - .012, 10)) + [cx, cy]; m.join(tube(np.array([[x, y, -2.692] for x, y in inner]), .022, "solid", GASKET, 8, closed=True))
+    # (Its frame in four lengths, so that no corner of it is shared where the wall behind it changes: bake.py `behind`.)
+    b = a + [0, 0, .004]; e = np.array([0, .001, 0]); [m.join(tube(part, thick, "solid", colour, 10, ends=False)) for part in ([b[0] - e, *b[:20], b[19] - e], [b[19] - 2 * e, b[20] + 2 * e], [b[20] + e, *b[20:], b[39] + e], [b[39] + 2 * e, b[0] - 2 * e])]; inner = np.array(ring(half - .012, (high - low) / 2 - .012, r - .012, 10)) + [cx, cy]; m.join(tube(np.array([[x, y, -2.692] for x, y in inner]), .022, "solid", GASKET, 8, closed=True))
     for x, y in path[::5]: q = np.array([x - cx, y - cy]); q = q / np.linalg.norm(q) * .062; m.join(at(turned([[.004, 0], [.011, .001], [.012, .005], [.001, .007]], "metal", STEEL, 10), [x + q[0], y + q[1], z], 0, (90, 0, 0)))
     return m
 def hatch(x, w=.94, h=2.04, colour="#c9c6be", band="#b8643a"):

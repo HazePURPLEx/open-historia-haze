@@ -36,7 +36,7 @@ const VIEW = `
       vec2 f = vec2(round_ + odd, up); float w = .007 + .5 * fwidth(up), tri = fract(up), x = fract(f.x), a = abs(x - tri * .5), d = abs(x - 1. + tri * .5); float bar = 1. - smoothstep(w, w * 1.9, min(min(tri, 1. - tri), min(min(a, abs(x - 1. - tri * .5)), min(d, abs(x + tri * .5)))) * .9);
       return max(bar, 1. - smoothstep(.0, .035, n.y)); }
     void main(){
-      vec3 way = normalize(at - cameraPosition); vec2 uv = vec2(way.x, way.y) / max(.05, -way.z) / across * .5 * 2.3 + .5; /* (as through a wide lens: more of it than a window that size would show) */ uv.x = 1. - abs(1. - mod(uv.x, 2.)); uv.y = clamp(uv.y, .004, .996);
+      vec3 way = normalize(at - cameraPosition); vec2 uv = vec2(way.x, way.y) / max(.05, -way.z) / across * .5 * 2.3 + .5; /* (as through a wide lens: more of it than a window that size would show) */ uv = 1. - abs(1. - mod(uv, 2.));
       vec3 c = mix(plain, pow(textureLod(seen, uv, soft).rgb, vec3(2.2)), there); if (dome > 0.) { float b = barsOn(way); c = mix(mix(c, vec3(dot(c, vec3(.33))) + .02, .05), ribs * (.35 + .65 * smoothstep(-.2, .9, way.y)), b * .8 * dome); }
       gl_FragColor = vec4(c * bright, 1.);
       #include <tonemapping_fragment>
@@ -44,7 +44,7 @@ const VIEW = `
     }`;
 export const createView = ([half, low, high, z], { dome = 0 } = {}) => {
   const none = new THREE.DataTexture(new Uint8Array([0, 0, 0, 255]), 1, 1); none.needsUpdate = true; let own = null;
-  const uniforms = { seen: { value: none }, plain: { value: new THREE.Color(.05, .05, .055) }, ribs: { value: new THREE.Color(.55, .57, .58) }, across: { value: new THREE.Vector2(1, .4) }, there: { value: 0 }, dome: { value: dome }, bright: { value: 1.05 }, soft: { value: .4 } };
+  const uniforms = { seen: { value: none }, plain: { value: dome ? new THREE.Color(.05, .05, .055) : new THREE.Color(.0015, .002, .003) }, ribs: { value: new THREE.Color(.55, .57, .58) }, across: { value: new THREE.Vector2(1, .4) }, there: { value: 0 }, dome: { value: dome }, bright: { value: 1.05 }, soft: { value: .4 } };
   const material = new THREE.ShaderMaterial({ uniforms, vertexShader: "varying vec3 at; void main(){ vec4 w = modelMatrix * vec4(position,1.); at = w.xyz; gl_Position = projectionMatrix * viewMatrix * w; }", fragmentShader: VIEW }), g = new THREE.PlaneGeometry(half * 2, high - low), mesh = new THREE.Mesh(g, material); mesh.position.set(0, (low + high) / 2, z);
   return {
     mesh, set: () => {}, dispose: () => { g.dispose(); material.dispose(); none.dispose(); own?.dispose(); },
