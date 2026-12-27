@@ -96,6 +96,11 @@ export const daysUntil = (bars, pace, needs) => {
   const life = was[LIFE] >= want[LIFE] ? 0 : Math.max(days(LIFE, want[LIFE]), days(0, want[LIFE]), days(WATER, want[LIFE]));
   return Math.max(days(0, want[0]), days(1, want[1]), days(WATER, want[WATER]), life);
 };
+// The days until a bar is full, or life has come as far as it can: what it takes is another from then on, so a skip stops there (parts.js).
+const turnsIn = (bars, pace) => {
+  const fulls = [0, WARMTH, WATER, LIFE].filter((n) => pace[n] && bars[n] < 100).map((n) => daysUntil(bars, pace, NONE.map((_, at) => (at === n ? 100 : 0)))), most = Math.min(bars[0], bars[WATER]);
+  return [...fulls, ...(pace[LIFE] && bars[LIFE] < most ? [daysUntil(bars, pace, [0, 0, 0, most])] : [])].filter(Number.isFinite);
+};
 const stageAfter = (bars) => WORLD_STAGES[AT[stageOfWorld(bars).key] + 1] || null;
 
 // Everything a page shows of one on a day: { bars, stage, next, on, pace, works, lacks, takes, shares, first, sea }. `pace` in points a year, `on` the day the next stage
@@ -123,7 +128,7 @@ export const GREEN = Object.freeze({
   key: "worlds",
   // (How fast each is going is what the days after go by, and is looked at again at the end of every day on which something happens: `after`.)
   begin: (world, _player, from) => ({ paces: pacesOf(world, from) }),
-  nextDay: (age, from, kept) => [...(kept?.paces || [])].map(([place, pace]) => { const bars = age.worlds[place]?.bars || asFound(place), next = stageAfter(bars), days = next ? daysUntil(bars, pace, next.needs) : Infinity; return Number.isFinite(days) ? addGameDays(from, Math.max(1, days)) : ""; }).filter(Boolean).sort()[0] || "",
+  nextDay: (age, from, kept) => [...(kept?.paces || [])].map(([place, pace]) => { const bars = age.worlds[place]?.bars || asFound(place), next = stageAfter(bars), days = Math.min(next ? daysUntil(bars, pace, next.needs) : Infinity, ...turnsIn(bars, pace)); return Number.isFinite(days) ? addGameDays(from, Math.max(1, days)) : ""; }).filter(Boolean).sort()[0] || "",
   onDay: (world, day, { from, kept }) => {
     const happened = [], days = diffGameDays(from, day); let next = world;
     for (const [place, pace] of kept?.paces || []) {

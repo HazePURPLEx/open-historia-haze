@@ -35,7 +35,7 @@
 | 8 | **Fleet Mind** | One order to every fleet at once, and they turn round in no time: a third more trips. | Fast Talk, Robot Crews |
 | 9 | **Star Lances** | A cruiser counts for 10,000 soldiers. | Shields, Star Metal |
 | 9 | **Seed Ships** | Ships that land, build more of themselves and fly on. Every region fills twice as fast, and sends people on to one more by itself. | Fleet Mind, World Factories, Thinking Star |
-| 10 | **Worldships** | A city that flies: a million settlers at a time. | Great Arks, Warp Three |
+| 10 | **Worldships** | A city that flies: a million settlers at a time, out of a world of yours. | Great Arks, Warp Three |
 
 ## Living
 
