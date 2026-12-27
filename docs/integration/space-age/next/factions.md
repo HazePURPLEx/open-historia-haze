@@ -25,7 +25,7 @@ Looked at once a month, on the 20th. At most one begins in two years, twelve at 
 A visit, a yes or a present counts as hearing from him. The Sun's own worlds never have a `governor` faction, and Nova Prime is never part of any.
 
 ## What they want
-- **One thing at a time,** half a year at the least after they began, then every two and a half years. One asks in a month, two wait at once.
+- **One thing at a time,** a year at the least after they began, then every two and a half years. One asks in a month, two wait at once.
 - **Goods first:** loads of food, metal or fuel. They come out of the store of their star, and the Earth sells the rest at its price. Wanted again after five years. Everything else is asked for once: a council, a dock, taxes of their own, a journey to the Earth, and so on.
 - **Three answers.** Give: it costs a share of what they bring, or a building. Trade: they pay him, or he pays less. No: held against him for ten years.
 - **Mood, 0 to 100.** It begins at 60 and goes one point a month towards what they think of him. Their card lists every reason with its number: what they have had, what he refused, how far away they are, how many factions he has, hunger, his last visit, a leader he knows.
@@ -76,7 +76,7 @@ A new wish for a kind there is needs only its row in `WANTS`. Its key is kept in
 - Done so far: 366 tests of the space age pass. In the game, in Chromium and Firefox 162: a year's skip with a strike, a warning and a town leaving, answers, a present.
 
 ## What is left
-- Nobody has played from a new game to the first faction by hand; the long play in `scripts/space-age/long-game.mjs` has.
+- Nobody has played from a new game to the first faction by hand. The long play (`scripts/space-age/long-game.mjs`) runs with factions in it, but its tables have no line for them.
 - Winning a faction back has been tested, and not pressed in the game.
 - The AI's answers with factions in its facts have only been tried with the mock AI.
 - For the owner to change if they like: how rarely they ask, 8 years for a governor, half of the money for those who rule themselves.
