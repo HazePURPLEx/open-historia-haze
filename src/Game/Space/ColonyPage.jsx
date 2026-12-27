@@ -12,7 +12,7 @@ import { runnerSaid } from "../../runtime/space/age/people.js";
 import { standsOn } from "../../runtime/space/age/plots.js";
 import { placeSaid } from "../../runtime/space/places.js";
 import { priceOf, waysTo } from "../../runtime/space/program.js";
-import { daysOf, firstSaid, gainSaid, lowerName, peopleSaid, whySaid } from "./colonySaid.js";
+import { daysOf, firstSaid, gainSaid, lowerName, peopleSaid, seedOf, whySaid } from "./colonySaid.js";
 import { GreenCard } from "./GreenCard.jsx";
 import { Ground } from "./Ground.jsx";
 import { useWorldBars } from "./WorldPage.jsx";
@@ -20,8 +20,6 @@ import { daySaid, moneySaid } from "./spaceView.js";
 import "./colony.css";
 
 const TABS = [["build", "Build"], ["people", "People"], ["green", "Green"]];
-// Which piece of land it stands on: the same for a base and for the colony it becomes.
-const seedOf = (colony) => [...`${colony.place}:${colony.base || colony.id}`].reduce((sum, one) => (sum * 31 + one.charCodeAt(0)) % 9973, 7);
 
 export function ColonyPage({ id, world, ...more }) {
   const { when: { date }, onBack } = more, seen = useMemo(() => asColony(world, id, date), [world, id, date]), colony = seen.id ? colonyBy(seen.world, seen.id) : null;

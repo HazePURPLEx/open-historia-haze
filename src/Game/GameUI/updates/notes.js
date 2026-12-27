@@ -79,8 +79,8 @@ const NEW_UPDATES = [
         sections: [
           { heading: "Six kinds of ship", icon: "gear", items: ["Scouts, Freighters, Builders, Cruisers, Arks full of settlers, and one flagship that is yours alone.", "Find the Orbital Dock, then open Space and press Your fleets. You see the price and the day before you build."] },
           { heading: "Nine orders", icon: "map", items: ["Go somewhere, trade, carry people, make a world green, fight, guard a country, stand over one, carry help to one, or come home.", "Change your mind on the way and it turns round from where it is. Each fleet has its own name, colour and somebody you know to lead it."] },
-          { heading: "Faster every time", icon: "star", items: ["Find a better engine and every ship has it at its next port. One still on a slow road is fetched on by a faster ship.", "More trips is more money: a Freighter to Mars earns seven times as much with a Torch as with Fusion."] },
-          { heading: "Watch them fly", icon: "eye", items: ["Every fleet is on the planets with its name and its road. Press one that's in port to see it close up, and it sets off as you give the order.", "A fleet guarding a country, fighting there or standing over it flies above it on the Political map."] },
+          { heading: "Faster every time", icon: "star", items: ["Find a better engine and every ship has it at its next port. One still on a slow road is fetched on by a faster ship.", "More trips is more money: with a Torch a Freighter goes to Mars seven times as often as with Fusion.", "The more your ships, colonies and power stations sell, the less each load brings, but more always earns you more."] },
+          { heading: "Watch them fly", icon: "eye", items: ["Every fleet is on the planets with its name and its road. Press one that's in port to see it close up, and it sets off as you give the order.", "A fleet guarding a country, fighting there or standing over it flies above it on the Political map, and on the 3D globe where a game has one."] },
         ],
         button: "Launch",
       },
@@ -124,13 +124,25 @@ const NEW_UPDATES = [
         theme: "spaceAge",
         scene: "green",
         title: "Green worlds",
-        lead: "Turn a dead world into one people can walk about on, and watch it happen from space: the real mountains of Mars, with the sea filling the lowest ground first.",
+        lead: "Turn a dead world into one people can walk about on, and watch it happen from space: the real mountains of Mars and craters of the Moon, with the sea filling the lowest ground first.",
         sections: [
           { heading: "Four things to bring", icon: "gear", items: ["Air, warmth, water and life. Build Air works on the ground, and send Builders with the order to make it green.", "Each says what moves it, or what to find first, and how much it gains in a year."] },
           { heading: "See it change", icon: "map", items: ["Press a world, then See it from space. After a skip it goes by itself from how you last saw it to how it is now.", "Your colony's ground changes with it: frost, a shore, grass, then forest. When people can breathe, the domes come down."] },
           { heading: "Worth it at every step", icon: "star", items: ["Building costs less, then there is twice the room, then ten times the room and nothing to pay to keep it.", "Mars first. Find more and you can do it to Venus, the Moon and any world at all."] },
         ],
         button: "Bring the rain",
+      },
+      {
+        theme: "spaceAge",
+        scene: "news",
+        title: "Life up there",
+        lead: "As soon as anybody lives in a base of yours, there is something to read from it every month, and now and then something for you to decide.",
+        sections: [
+          { heading: "What happened", icon: "book", items: ["After a skip the biggest thing comes first, with a picture of it: a world's first rain, a town that became a city, a ship home.", "Press the picture and you are there."] },
+          { heading: "You decide", icon: "flag", items: ["Name the first sea on a world. Say who runs a city. Choose which of two finds is dug first, and the other follows a year later.", "Every answer brings you something, and nothing is lost by waiting. The Space button shows how many wait."] },
+          { heading: "The Earth hears of it", icon: "phone", items: ["Your colonies and ships have accounts on Rostra, and post the big moments themselves.", "Your Advisor and the story know what you have up there, and what happened to it."] },
+        ],
+        button: "Read the news",
       },
       {
         theme: "spaceAge",
@@ -155,6 +167,18 @@ const NEW_UPDATES = [
           { heading: "One step away", icon: "star", items: ["With Star Gates, build one ring at the Sun and one at a star, and whole fleets step through on the day they leave.", "Colonies, trade, green worlds and research all work out there as they do on Mars."] },
         ],
         button: "Set off",
+      },
+      {
+        theme: "spaceAge",
+        scene: "vault",
+        title: "The Vault on the Moon",
+        lead: "In Rise to Power there is a Vault under the Moon, and nobody alive knows of it but you. What it holds is faster than light.",
+        sections: [
+          { heading: "Go yourself", icon: "map", items: ["Its place is marked on your Moon, on the map and on the Space screen. A probe or a crew finds nothing there: only you do.", "You need a ship of your own that reaches the Moon."] },
+          { heading: "Bring its ring", icon: "eye", items: ["The Vault Ring opens it, and Valeria's trail leads to that. Without it the door stays shut, and waits for you.", "The day you stand there with the ring, it opens by itself."] },
+          { heading: "In a new game", icon: "star", items: ["Import Rise to Power 1.2 and start a new game to have it. Games you have already begun stay as they are.", "Everywhere else, you work out faster than light on the space tree."] },
+        ],
+        button: "To the Moon",
       },
     ],
   },
@@ -406,6 +430,7 @@ const NEW_UPDATES = [
         "Surprise me now makes a new woman or man out of the whole heads: one's face with another's eyes, nose, mouth or jaw, and other hair and skin. Press it again for another.",
         "Glasses sit where they should on every face, men's and women's: on the nose, close to the eyes and over the ears. Sunglasses are dark on the whole heads now, and clear glass is clear.",
         "Roll necks end below the chin on women with a whole head.",
+        "Two people with whole heads look at each other now: when they talk or stand close their eyes meet, go to the other's lips, and glance away for a moment.",
         "The scene editor stays quick however long you use it, and Surprise me brings somebody new in about half the time.",
         "On a phone, the scene editor's messages stand lower, so they no longer cover the face of whoever you are making.",
       ],
@@ -828,7 +853,7 @@ const NEW_UPDATES = [
             "Open You: the bars, their levels and what moved each this month. Press one for its levels and what builds it.",
             "After a time skip, Your month lists every rise with its reason, and a new level is news.",
             "Your Advisor plays to your best ones, and says what would bring up one that's in your way. Tell it something no record shows, like a speech that landed, and that counts too.",
-            "To have them, import Rise to Power 1.1 and start a new game. Games you have already begun keep the stats they had.",
+            "To have them, import Rise to Power 1.2 and start a new game. Games you have already begun keep the stats they had.",
           ],
         },
       ],
@@ -1323,7 +1348,7 @@ const NEW_UPDATES = [
       ],
     }],
   },
-  // scenarios/Fate-Rise-to-Power-1.1-Scenario.zip, made by scripts/scenarios/rise-to-power.mjs.
+  // scenarios/Fate-Rise-to-Power-1.2-Scenario.zip, made by scripts/scenarios/rise-to-power.mjs.
   {
     id: "2026-12-fate-rise-to-power",
     kind: "minor",

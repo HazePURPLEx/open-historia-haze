@@ -29,3 +29,5 @@ export const whySaid = (would, what) => [
 ];
 export const firstSaid = (first, left) => (!first ? "" : first.why === "full" ? (left > 0 ? `Homes are what it needs: there is room for only ${count(left)} more.` : "Homes are what it needs: it is full.") : first.why === "lacks" ? `It has no ${lowerName(first.what)} yet.` : `${districtOf(first.what).name}: it would do the most here.`);
 export const daysOf = (n) => (n <= 1 ? "tomorrow" : `in ${count(n)} days`);
+// Which piece of land it stands on: the same for a base and for the colony it becomes.
+export const seedOf = (colony) => [...`${colony.place}:${colony.base || colony.id}`].reduce((sum, one) => (sum * 31 + one.charCodeAt(0)) % 9973, 7);

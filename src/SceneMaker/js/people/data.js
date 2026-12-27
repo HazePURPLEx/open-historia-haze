@@ -58,6 +58,6 @@ export const openQuads = async (url, onBytes) => {
 };
 
 /** Where make-up goes on it: the edges of its eyes and lips (tools/scene-maker-heads/rims.py), and how light the lips are. Without that file it can wear none. */
-export const openRims = (at, key, onBytes) => openPack(`${at}${key}.rims.bin`, onBytes).then(({ rims, meta }) => ({ rims, lit: meta.lit }), () => ({}));
+export const openRims = (at, key, onBytes) => openPack(`${at}${key}.rims.bin`, onBytes).then(({ rims, sight, meta }) => ({ rims, lit: meta.lit, ...(sight && { sight, irises: meta.irises }) }), () => ({}));
 /** The points of a picture as they are, for the graphics card: nothing of their colours is changed on the way. One that is made already stays as it is. */
 export const bitmapOf = (from) => (typeof ImageBitmap === "function" && from instanceof ImageBitmap ? from : createImageBitmap(from, { colorSpaceConversion: "none", premultiplyAlpha: "none" }));

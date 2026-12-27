@@ -25,7 +25,7 @@ import { fleetsOver, helpCarried, inGarrisons, needsFromSpace } from "./aloft.js
 import { priceOfShip, withOrder } from "./fleets.js";
 import { dealsOf, spaceNeeds, withAnswer, withGiven } from "./programmes.js";
 import { ageOf } from "./record.js";
-import { priceOfStation, withSale, withSaleTo } from "./sales.js";
+import { moreMonth, priceOfStation, withSale, withSaleTo } from "./sales.js";
 
 const square = (id, x, y, owner) => ({ properties: { id, name: `${owner} ${id}`, owner }, geometry: { type: "Polygon", coordinates: [[[x, y], [x + 1, y], [x + 1, y + 1], [x, y + 1], [x, y]]] } });
 const areas = [];
@@ -127,7 +127,7 @@ test("power and metal sold: they need him for it, more the more there is, and he
   const start = { ...world({ ships: { freighter: 10 } }), person: { name: ME, home: "Far", stats: [...yourStatRows(), { key: "fortune", label: "Fortune", kind: "currency", decimals: 2, minimum: 0 }], values: { fortune: 1e11 } }, character: { builds: [], settings: { fortuneStat: "fortune" } } };
   const sold = withSale(start, ME, { country: "Small", what: "power", many: 2 }, when), w = ok(sold), on = sold.sale.on;
   assert.equal(sold.cost, 2 * priceOfStation(start, DAY)); assert.equal(fortuneOf(start, ME) - fortuneOf(w, ME), sold.cost);
-  assert.deepEqual(needsFromSpace(w, "Small", DAY), []); assert.equal(monthOn(w, DAY).some((row) => row.sale), false); assert.equal(monthOn(w, on).find((row) => row.sale).amount, 2.92e8);
+  assert.deepEqual(needsFromSpace(w, "Small", DAY), []); assert.equal(monthOn(w, DAY).some((row) => row.sale), false); assert.equal(monthOn(w, on).find((row) => row.sale).amount, moreMonth(start, "Small", 2)); assert.equal(moreMonth(start, "Small"), 1.46e8); assert.ok(moreMonth(start, "Small", 2) > 1.8 * 1.46e8 && moreMonth(w, "Small") < 1.46e8);
   const after = same(w, 90), grip = (one) => gripOf(one, "Small", { date: addGameDays(DAY, 90), player: ME }); assert.equal(grip(after).value - grip(play(start, [90])).value, 9); assert.ok(sumsOf(after, "Small").yours.growth > 8);
   assert.deepEqual(gripsWorth(after, ["Big", "Small"], { date: addGameDays(DAY, 90) }), ["Small"]);
   // Stopped, a station is still his, and is sold to another for nothing.

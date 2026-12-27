@@ -325,6 +325,8 @@ import { spaceBodyOf } from "../../runtime/markerFamily.js";
 import { spaceSiteNamed, spaceSiteNames } from "../../runtime/spaceSites.js";
 import { PADS } from "../../runtime/space/places.js";
 import { settleSpace } from "../../runtime/space/program.js";
+import { withSpacePosts } from "../../runtime/space/age/posts.js";
+import { spaceLine } from "../../runtime/space/age/spaceLine.js";
 import { toldToFight } from "../../runtime/space/age/aloft.js";
 import { splitNetLines } from "../../runtime/net/byChat.js";
 import { skipNetBlock } from "../../runtime/net/forAi.js";
@@ -3775,6 +3777,13 @@ const buildJumpLiveState = async ({ variables = {}, lookups = null, reminders = 
       const research = researchForecastText(world, playerName, { origin, from, to, round: Number(game?.round) || 0 });
       if (research) blocks.push(research);
     }
+  }
+  // What is his in space, and what will come about there in these days, run first on a copy as well (runtime/space/age/spaceLine.js): one line, and
+  // all the AI ever has of it.
+  if (!amendRetry) {
+    const origin = normalizeString(variables?.date) || normalizeString(game?.gameDate), from = normalizeString(variables?.periodFrom) || origin;
+    const space = spaceLine(world, playerName, { date: origin, from, to: isGameDate(normalizeString(variables?.targetDate)) ? normalizeString(variables.targetDate) : addGameDays(from, 30) });
+    if (space) blocks.push(space);
   }
 
   // What is in motion: storylines, pressures, economies and the diplomatic
@@ -11717,6 +11726,8 @@ const applySimulationResult = async ({
   // What he has in space over the same days (runtime/space/program.js): what it earned and cost, what came to where it was going, and the
   // rockets that went up on their day, for the map to show. A game with nothing up there is left as it is.
   worldWithImpacts = settleSpace(worldWithImpacts, normalizeString(nextGame.country) || normalizeString(baseGame.country), normalizeString(baseGame.gameDate), normalizeString(nextGame.gameDate), { round: Number(nextGame.round) || 0 }).world;
+  // And what of it is on Rostra, from the accounts of what is his up there (runtime/space/age/posts.js): written by the game, by no request.
+  if (isActiveFeatureEnabled("socialMedia")) worldWithImpacts = withSpacePosts(worldWithImpacts, { from: normalizeString(baseGame.gameDate), to: normalizeString(nextGame.gameDate), round: Number(nextGame.round) || 0 });
   // What he has on the Net over the same days (runtime/net/program.js): the break-ins that are done, each country's Notice, and those that
   // caught him. A game with nothing on it is left as it is.
   {
