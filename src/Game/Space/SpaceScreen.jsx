@@ -12,6 +12,7 @@ import { ensureScreenStyles } from "../GameUI/characterScreen.jsx";
 import { useEscape } from "../GameUI/useEscape.js";
 import { useUnseenEventIds } from "../GameUI/useUnseenEvents.js";
 import { EarthCard } from "./EarthCard.jsx";
+import { FleetsCard, hasFleets } from "./Fleets.jsx";
 import { OverviewCard } from "./OverviewCard.jsx";
 import { PlaceCard } from "./PlaceCard.jsx";
 import { onWantedSpace, takeWantedSpace } from "./openSpace.js";
@@ -27,6 +28,8 @@ const dateOf = (game) => String(game?.gameDate ?? "").slice(0, 10), playerOf = (
 const NAMES = Object.fromEntries(PLACE_KEYS.map((key) => [key === "orbit" ? "earth" : key, key === "orbit" ? "Earth" : key === "ceres" ? "Ceres" : placeName(key).replace(/^The /, "")]));
 // The day he last looked, while the page is open: what has moved since is gone through again as it opens.
 const looked = new Map();
+// Pages of their own beside the planets, which are all in sight behind them: opened as a place is, from the end of the row of places.
+const PAGES = { fleets: "Your fleets" }, titleOf = (key) => PAGES[key] || placeName(key);
 const LAPSE_MOST = 420, LAPSE_FIRST = 45;
 
 export function SpaceScreen({ game = "", onClose }) {
@@ -56,7 +59,7 @@ export function SpaceScreen({ game = "", onClose }) {
   }, [room, go]);
   // (A base pressed in the view opens the place it stands on.)
   useEffect(() => { fresh.current = (id) => { const base = [...(seen?.bases || [])].find((one) => one.id === id); go(base ? base.place : "orbit"); }; });
-  useEffect(() => { if (seen) sky.current?.show({ ...seen, names: NAMES, place: at.place, pick: at.pick, plan: plan && !plan.near ? plan : null }); }, [seen, at, plan]);
+  useEffect(() => { if (seen) sky.current?.show({ ...seen, names: NAMES, place: PAGES[at.place] ? "" : at.place, pick: at.pick, plan: plan && !plan.near ? plan : null }); }, [seen, at, plan]);
   useEffect(() => { if (["moon", "mars"].includes(at.place)) { let gone = false; void pictureSkin(at.place).then((skin) => { if (skin && !gone) sky.current?.wear(at.place, skin); }); return () => { gone = true; }; } return undefined; }, [at.place]);
   const opened = useRef(false);
   useEffect(() => { if (!date || opened.current) return; opened.current = true; const was = looked.get(game); looked.set(game, date); if (!at.place) sky.current?.lapse(was === undefined ? LAPSE_FIRST : Math.min(LAPSE_MOST, daysSince(was, date))); }, [date, game, at.place]);
@@ -70,15 +73,16 @@ export function SpaceScreen({ game = "", onClose }) {
   return <section className="ohc-screen oh-win oh-space" role="dialog" aria-label="Space" ref={box}>
     <canvas ref={canvas} aria-label="The planets, where they are today" role="img" />
     <header>
-      <h2>{at.place ? <button type="button" onClick={back} aria-label="Back to all the planets">‹</button> : null}{at.place === "orbit" ? "Earth" : at.place ? placeName(at.place) : "Space"}</h2>
+      <h2>{at.place ? <button type="button" onClick={back} aria-label="Back to all the planets">‹</button> : null}{at.place === "orbit" ? "Earth" : at.place ? titleOf(at.place) : "Space"}</h2>
       <p data-no-translate="">{daySaid(date)}</p>
     </header>
     <button type="button" className="ohc-close oh-win-close" aria-label="Close" onClick={onClose}>✕</button>
-    <nav aria-label="Where to look">{PLACE_KEYS.map((key) => <button type="button" key={key} aria-pressed={at.place === key} onClick={() => go(at.place === key ? "" : key)}>{key === "orbit" ? "Earth" : placeName(key).replace(/^The (?=Moon)/, "")}</button>)}</nav>
+    <nav aria-label="Where to look">{PLACE_KEYS.map((key) => <button type="button" key={key} aria-pressed={at.place === key} onClick={() => go(at.place === key ? "" : key)}>{key === "orbit" ? "Earth" : placeName(key).replace(/^The (?=Moon)/, "")}</button>)}{Object.entries(PAGES).filter(() => hasFleets(world, date) || at.place === "fleets").map(([key, name]) => <button type="button" className="oh-space-page" key={key} aria-pressed={at.place === key} onClick={() => go(at.place === key ? "" : key)}>{name}</button>)}</nav>
     {plan && !plan.near && <button type="button" className="oh-space-backplan" onClick={() => setPlan(null)}>Back to {PLACES[plan.to].name.replace(/^The /, "the ")}</button>}
-    <aside ref={card} aria-label={at.place ? placeName(at.place) : "What you have in space"}>
+    <aside ref={card} aria-label={at.place ? titleOf(at.place) : "What you have in space"}>
       {unread ? <p>Finish reading the latest events first. This page has what came of them.</p>
         : at.place === "orbit" ? <EarthCard key="orbit" {...shared} />
+          : at.place === "fleets" ? <FleetsCard {...shared} />
           : at.place ? <PlaceCard key={at.place} place={at.place} pick={at.pick} {...shared} />
             : <OverviewCard {...shared} pick={at.pick} onPick={(pick) => setAt({ place: "", pick })} />}
     </aside>

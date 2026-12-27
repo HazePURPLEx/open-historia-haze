@@ -32,11 +32,11 @@ const lower = (text) => text.slice(0, 1).toLowerCase() + text.slice(1);
 // `days`: how long one takes to build, one after another. `keep`: pounds a month.
 const ship = (label, many, price, days, tech, does) => Object.freeze({ label, many, price, days, keep: price * 0.004, tech, does });
 export const SHIPS = Object.freeze({
-  scout: ship("Scout", "Scouts", 5e7, 10, "Orbital Dock", "Finds what is there. The first to any star."),
-  freighter: ship("Freighter", "Freighters", 1.2e8, 20, "Orbital Dock", "Goods both ways: money."),
+  scout: ship("Scout", "Scouts", 5e7, 10, "Orbital Dock", "Finds what is there, and is the first to any star."),
+  freighter: ship("Freighter", "Freighters", 1.2e8, 20, "Orbital Dock", "Carries goods both ways, and earns money."),
   builder: ship("Builder", "Builders", 2e8, 30, "Builder Ships", "Puts up districts twice as fast, and carries what makes a world green."),
-  cruiser: ship("Cruiser", "Cruisers", 6e8, 40, "Cruisers", "War."),
-  ark: ship("Ark", "Arks", 1e9, 60, "Ark Ships", "Settlers."),
+  cruiser: ship("Cruiser", "Cruisers", 6e8, 40, "Cruisers", "For war."),
+  ark: ship("Ark", "Arks", 1e9, 60, "Ark Ships", "Takes settlers."),
   flagship: ship("Flagship", "Flagships", 5e9, 180, "The Flagship", "Your own, to live on with whoever you like. There is only one."),
 });
 export const SHIP_KEYS = Object.freeze(Object.keys(SHIPS));

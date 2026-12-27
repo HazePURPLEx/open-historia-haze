@@ -3,11 +3,13 @@ import React, { useState } from "react";
 import { baseOn, normalizeSpace, satellitesOn, storySpace } from "../../runtime/space/atWork.js";
 import { JOBS, placeSaid } from "../../runtime/space/places.js";
 import { craftOn, happened, monthOn, saidOf, spaceTechs, startSpaceTech, withHomeward } from "../../runtime/space/program.js";
+import { fleetsOf } from "../../runtime/space/age/fleets.js";
+import { FleetsRow } from "./Fleets.jsx";
 import { daySaid, moneySaid, onTheWay, waySaid } from "./spaceView.js";
 
 export function OverviewCard({ world, player, when, said, go, pick, onPick }) {
   const { date } = when, space = normalizeSpace(world?.hisSpace), sats = satellitesOn(world, date), many = Object.values(sats).reduce((sum, one) => sum + one, 0) + storySpace(world, player).filter((one) => one.place === "orbit" && !one.station && !space.jobs[one.marker.id || one.marker.name]).length;
-  const going = onTheWay(world, date), there = space.craft.filter((one) => one.kind !== "satellites" && craftOn(one, date).state === "there"), bases = space.bases.filter((base) => baseOn(base, date)), months = monthOn(world, date), made = months.reduce((sum, row) => sum + row.amount, 0), nothing = !many && !going.length && !there.length && !bases.length;
+  const going = onTheWay(world, date), there = space.craft.filter((one) => one.kind !== "satellites" && craftOn(one, date).state === "there"), bases = space.bases.filter((base) => baseOn(base, date)), months = monthOn(world, date), made = months.reduce((sum, row) => sum + row.amount, 0), nothing = !many && !going.length && !there.length && !bases.length && !fleetsOf(world).length;
   const back = happened(world, "", date).filter((row) => row.what !== "back").reverse(), [all, setAll] = useState(false);
   return <>
     {nothing && <article><h3>Nothing of yours is up there yet</h3><p>A satellite can go up today, on somebody else&apos;s rocket. Your own rockets, people, the Moon and the planets come after.</p><button type="button" className="oh-space-go" onClick={() => go("orbit")}>Start with a satellite</button></article>}
@@ -16,6 +18,7 @@ export function OverviewCard({ world, player, when, said, go, pick, onPick }) {
       {many > 0 && <button type="button" className="oh-win-row" onClick={() => go("orbit")}><span>{many === 1 ? "1 satellite" : `${many} satellites`}</span><em>{Object.entries(sats).filter(([, n]) => n).map(([job, n]) => `${n} ${JOBS[job].label.toLowerCase()}`).join(", ")}</em></button>}
       {bases.map((base) => { const now = baseOn(base, date); return <button type="button" className="oh-win-row" key={base.id} onClick={() => go(base.place)}><span data-no-translate="">{base.name}</span><em>{now.people === 1 ? "1 person" : `${now.people} people`}, {base.place === "orbit" ? "in orbit" : `on ${placeSaid(base.place)}`}</em></button>; })}
       {there.map((one) => <button type="button" className="oh-win-row" key={one.id} onClick={() => go(one.to, one.id)}><span data-no-translate="">{one.name}</span><em>At {placeSaid(one.to)}</em></button>)}
+      <FleetsRow world={world} go={go} />
       {months.length > 0 && <p className="oh-power-sum">{made >= 0 ? <>It brings you <b>{moneySaid(made)}</b> a month.</> : <>It costs you <b>{moneySaid(made)}</b> a month.</>}</p>}
     </article>}
     {going.length > 0 && <article>
