@@ -4,7 +4,7 @@
 //   const bar = openFill(canvas, { still });  bar.set(0..1);  bar.dispose()
 import { BACK, CREAM, EDGE, EMPTY, SHADE, barCanvas, clamp, ease, light } from "./barCanvas.js";
 
-const TOP = 3, TALL = 78, MOST = 26, LUMP = "#EBD3C8", RIM = "#B98C7C", HEAD = "#FFFDFB";
+const TOP = 3, TALL = 104, MOST = 26, LUMP = "#EBD3C8", RIM = "#B98C7C", HEAD = "#FFFDFB";
 
 export const openFill = (canvas, { still = false } = {}) => {
   const swimmers = Array.from({ length: MOST }, (_, i) => ({ x: 0, v: 0.12 + 0.76 * ((i * 0.618) % 1), z: 0.55 + 0.25 * ((i * 0.377) % 1), d: 1, t: i * 1.7, a: 0, s: 0.7 + 0.6 * ((i * 0.271) % 1) }));

@@ -10,20 +10,26 @@ import { LIBIDO_STEPS, libidoOf, libidoStep, withLibido, withoutLibido } from ".
 const selectCharacter = (world) => world?.character ?? null;
 const keep = (change) => mutateWorldState(change).catch((failure) => console.warn("[scene] that could not be set:", failure?.message || failure));
 
+// A power that is only on or off is a switch: [off, on] as its own card writes them, or nothing where it has more settings than those.
+const switchOf = (words) => {
+  const [off, on] = ["off", "on"].map((key) => words.find((word) => word.toLowerCase() === key));
+  return words.length === 2 && off && on ? [off, on] : [];
+};
 // His powers with a setting (runtime/character.js settingsOf), changed here at any time: the next beat is told of it, and
 // it stays set for the next night ("a toggle during sex", HazePURPLEx, 2026-12-16).
 export const ScenePowers = ({ busy }) => {
   const stored = useRuntimeState("world", selectCharacter), date = useRuntimeState("game", (game) => String(game?.gameDate ?? ""));
   const powers = React.useMemo(() => scenePowers(stored), [stored]);
   if (!powers.length) return null;
+  const choose = (power, word) => void keep((world) => ({ ...world, character: withPowerSetting(world.character, power.id, word) }));
   return (
-    <section aria-label="His powers"><h2>His powers</h2>
+    <section aria-label="Your powers"><h2>Your powers</h2><div className="oh-night-powers">
       {powers.map((power) => {
-        const ready = powerReadiness(power, date);
-        return <div className="oh-night-seg" key={power.id} data-oh-power={power.name} role="group" aria-label={power.name}><span data-no-translate>{power.name}</span>
-          {settingsOf(power).map((word) => <button type="button" key={word} data-no-translate aria-pressed={power.setting === word} disabled={Boolean(busy)} onClick={() => void keep((world) => ({ ...world, character: withPowerSetting(world.character, power.id, word) }))}>{word}</button>)}
-          {ready && !ready.ready ? <small>{`Not ready until ${ready.from || "later"}`}</small> : null}</div>;
-      })}
+        const ready = powerReadiness(power, date), words = settingsOf(power), [off, on] = switchOf(words), isOn = power.setting === on;
+        return <div className="oh-night-power" key={power.id} data-oh-power={power.name}><span data-no-translate>{power.name}{ready && !ready.ready ? <small>{`Not ready until ${ready.from || "later"}`}</small> : null}</span>
+          {on ? <button type="button" role="switch" className="oh-night-switch" aria-checked={isOn} aria-label={power.name} disabled={Boolean(busy)} onClick={() => choose(power, isOn ? off : on)}><i aria-hidden="true" /></button>
+            : <select aria-label={power.name} value={power.setting} disabled={Boolean(busy)} onChange={(event) => choose(power, event.target.value)} data-no-translate>{words.map((word) => <option key={word} value={word}>{word}</option>)}</select>}</div>;
+      })}</div>
     </section>
   );
 };

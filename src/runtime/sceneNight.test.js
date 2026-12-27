@@ -56,7 +56,7 @@ test("the opening moves nothing, a press moves both, and what is told, saved and
   assert.ok(one.now.him.at > start.him.at && one.now.women[0].at > start.women[0].at);
   assert.deepEqual([one.ahead.him.at, one.ahead.women[0].at], [one.beat.him, one.beat.women[0].pct]);
   assert.deepEqual([one.now.him.at, one.now.women[0].at], [one.beat.him, one.beat.women[0].pct]);
-  assert.match(one.now.last.line, /^Her \+\d+.*Him \+\d+\.$/);
+  assert.match(one.now.last.line, /^Her \+\d+.*You \+\d+\.$/);
   assert.equal(nightOf(world, { ...one.scene, ended: true }), null);
   // Kissing before a position is picked is only warming up.
   const kiss = play(world, sceneOf(), "Kiss her", { closeness: "close", pace: "steady" });
@@ -250,7 +250,7 @@ test("what he gave her is worth more the first time it comes out, on another nig
   assert.equal(two.now.tension.at, 19 + 5 + 7);
   assert.ok(one.now.last.her >= play(world, sceneOf(), "Go on", AT).now.last.her + 10);
   const kept = nightKeeps(world, two.scene);
-  assert.equal(play(kept, sceneOf({ id: "s2" }), move, AT).now.last.why.her[0], "she likes what he gave her");
+  assert.equal(play(kept, sceneOf({ id: "s2" }), move, AT).now.last.why.her[0], "she likes what you gave her");
 });
 
 test("The Creamer: by pace, half on Low, nothing when Off, and its stages", () => {
@@ -341,7 +341,7 @@ test("ready again: two beats, one where she is a 9, sooner with the powers that 
   assert.deepEqual([wash.now.him.at, wash.now.women[0].at, wash.now.fill, wash.now.load], [done.now.him.at, done.now.women[0].at, done.now.fill, done.now.load]);
   const slow = (powers) => many(worldOf({ powers }), sceneOf(), [["Go on", AT]]).now;
   assert.ok(slow([{ name: "Slow Time" }]).him.at < slow([]).him.at);
-  assert.ok(slow([{ name: "Slow Time" }]).last.why.him.includes("Slow Time makes him last"));
+  assert.ok(slow([{ name: "Slow Time" }]).last.why.him.includes("Slow Time makes you last"));
 });
 
 test("a shower as her own turn has it (time together, no contact) clears what it should, for one and for several, and taken back it hasn't", () => {

@@ -24,7 +24,7 @@ test("the fill bar says its number and why there is no risk", () => {
 });
 test("what tonight changed: the same numbers as the screen showed, and nothing made up where nothing happened", () => {
   const played = scene(beat("Missionary", { how: { position: "Missionary" } }), beat("Finish: Inside her", { came: ["Him"], how: { position: "Missionary", where: "inside" } })), night = nightOf(world, played), rows = Object.fromEntries(nightChanged(night, nightEnds(world, played), { before: world }));
-  assert.equal(rows["He finished"], "Once"); assert.equal(rows["Her fill bar"], `${night.fill["Nadia Karim"].at}%`); assert.equal(rows["Pregnancy risk"], `${night.fill["Nadia Karim"].risk}%`);
+  assert.equal(rows["You finished"], "Once"); assert.equal(rows["Her fill bar"], `${night.fill["Nadia Karim"].at}%`); assert.equal(rows["Pregnancy risk"], `${night.fill["Nadia Karim"].risk}%`);
   assert.deepEqual(nightChanged(nightOf(world, scene()), nightEnds(world, scene())), [["Tonight", "Nothing happened between them"]]);
 });
 test("closeness is past her comfort only where it is", () => { assert.equal(pastHer("tease", { at: 46 }), false); assert.equal(pastHer("all", { at: 46 }), true); });
