@@ -52,6 +52,7 @@ import {
 // as scripts/seed-web-defaults.mjs bundles them.
 import { migrateToCommonNames, needsCommonNames, scenarioPredatesCommonNames } from "../../../server/commonNames.js";
 import COMMON_NAME_RENAMES from "./generated/commonNames.js";
+import { movedCampaign } from "../../../server/campaignMove.js";
 import { planRestorePointSlots, publicRestorePointIndex } from "../../../server/restorePoints.js";
 import { coverObjectUrl } from "./coverUrls.js";
 import { mapLogicFingerprint } from "../../../server/mapLogicFingerprint.js";
@@ -1567,7 +1568,7 @@ const createGame = async (body = {}) => {
     sourceGameSummary = await getGameSummary(body.seedGameId);
     const source = await getGame(body.seedGameId);
     record.json = {};
-    for (const key of JSON_ASSET_KEYS) record.json[key] = cloneJson(source.json?.[key] ?? JSON_ASSET_DEFAULTS[key]);
+    for (const key of JSON_ASSET_KEYS) record.json[key] = movedCampaign(cloneJson(source.json?.[key] ?? JSON_ASSET_DEFAULTS[key]), source.id, id);
     copyOptionalJsonAssets(record, source);
     record.cover = copyCover(source.cover);
   } else {
@@ -2570,6 +2571,8 @@ const exportGameBundle = async (id) => {
       eyebrow: game.eyebrow,
       heroSubtitle: game.heroSubtitle,
       heroTitle: game.heroTitle,
+      // Server twin: the id its records name it by.
+      id,
       name: game.name,
       subtitle: game.subtitle,
       updatedAt: meta.updatedAt,
@@ -2635,7 +2638,7 @@ const importGameBundle = async (bundle) => {
   for (const key of GAME_BUNDLE_DATA_KEYS) {
     const value = data[key];
     if (value === undefined && OPTIONAL_GAME_BUNDLE_KEYS.has(key)) continue;
-    const canonical = cloneJson(value ?? JSON_ASSET_DEFAULTS[key] ?? {});
+    const canonical = movedCampaign(cloneJson(value ?? JSON_ASSET_DEFAULTS[key] ?? {}), metaIn.id, id);
     if (OPTIONAL_JSON_ASSET_KEYS.includes(key)) record[key] = canonical;
     else record.json[key] = canonical;
   }
@@ -2679,8 +2682,8 @@ const readGameSnapshots = async (id) => {
   return readRestorePoints(record);
 };
 
-const writeGameSnapshots = async (id, snapshots) => {
-  await mutateGame(id, (record) => setGameSnapshots(record, Array.isArray(snapshots) ? snapshots : []), { reuseRestorePoints: false });
+const writeGameSnapshots = async (id, snapshots, { from = "" } = {}) => {
+  await mutateGame(id, (record) => setGameSnapshots(record, movedCampaign(Array.isArray(snapshots) ? snapshots : [], from, id)), { reuseRestorePoints: false });
   return { ok: true };
 };
 
@@ -2760,7 +2763,7 @@ export const handleRuntimeInstitutionLogo = async ({ method, segments }) => {
   }
 };
 
-export const handleGames = async ({ method, segments, body, rawBody, contentType, rangeHeader }) => {
+export const handleGames = async ({ method, segments, body, rawBody, contentType, query, rangeHeader }) => {
   const id = segments[0] ? decodeURIComponent(segments[0]) : null;
   try {
     if (!id) {
@@ -2781,7 +2784,7 @@ export const handleGames = async ({ method, segments, body, rawBody, contentType
     if (sub === "export" && method === "GET") return jsonResponse(await exportGameBundle(id));
     if (sub === "snapshots") {
       if (method === "GET") return jsonResponse(await readGameSnapshots(id));
-      if (method === "PUT") return jsonResponse(await writeGameSnapshots(id, body));
+      if (method === "PUT") return jsonResponse(await writeGameSnapshots(id, body, { from: query?.get("from") ?? "" }));
     }
     if (sub === "parked-turn") {
       if (method === "GET") return jsonResponse(await readGameParkedTurn(id));
