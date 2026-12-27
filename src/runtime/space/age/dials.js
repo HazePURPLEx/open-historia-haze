@@ -90,6 +90,36 @@ export const NEXT_DIALS = Object.freeze({
   // "What you need next": how many rows, how many months of store left before it warns, and how near a colony must be to a size that is shut.
   rows: 4, soon: 6, near: 0.7,
 });
+// The countries that back him (backing.js, backers.js).
+export const BACKER_DIALS = Object.freeze({
+  // The grip on a country (of 100) from which it backs him if he asks: ministers take his calls there.
+  grip: 40,
+  // For the first that sends its people: how many a month, and how many more in a hundred come to each colony than would by themselves. For the first that
+  // puts its factories to work: how many in a hundred come off the price of what he builds.
+  people: 2000, pull: 25, works: 5,
+  // What each one after it adds, of what the one before it did.
+  less: 0.9,
+});
+// Governors, and what they do by themselves (governed.js, governors.js).
+export const GOVERNOR_DIALS = Object.freeze({
+  // How many in a hundred more a person makes of what they are good at. An AI: how many in a hundred more power it takes, and fewer children there are.
+  good: 15, aiPower: 5, aiFewer: 5,
+  // Pounds a month for a person, by the rank. An AI costs nothing but its power.
+  pay: Object.freeze({ world: 2e4, star: 2e5, sector: 2e6 }),
+  // Loyalty: a month without a wrong brings `well`, up to `most`; people going hungry there takes `hungry`; and so does
+  // each month take `keen` from one who is keen and has held the same post for so many years. `refused`: what a no of his to something they asked takes. What a promotion brings, and where they are unhappy enough to say so.
+  well: 0.5, most: 85, hungry: 2, refused: 4, keen: 0.5, years: 8, raised: 25, unhappy: 25,
+  // How long somebody has to have governed before they can be given a post over that one, in days; and the age at which one who isn't in his circle stops.
+  served: 365, stops: 75,
+  // "Help me": what is small, in hundredths of what he holds. "Automatic": the most any one thing may be.
+  small: 1, big: 10,
+  // Spreading to another land of the same world: how many people there have to be by the first, four times that by the second, nine by the third; how many days between two, how many go, what it costs.
+  each: 50000, apart: 180, go: 500, price: 1.5e8,
+  // How many days before the same thing is asked again after a no. How many months of store a star may have left before a route is opened, and how many of one line it may have.
+  again: 730, soon: 6, routes: 3,
+  // A bright idea: about one in so many months, whoever has it, and how much further it brings what is being researched, in hundredths.
+  ideas: 14, idea: 3,
+});
 export const PEOPLE_DIALS = Object.freeze({
   // How many times more children are born than the 2.5 to 5 in a thousand a month that farms give, and how many times that again on a world wholly green.
   births: 2, green: 4,

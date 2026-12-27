@@ -22,10 +22,11 @@ import { FACTION_DIALS as DIAL } from "./dials.js";
 import { coverFor, flowOf, goodsFor, lineStage, starAt, withGoods } from "./economy.js";
 import { regionBrings, regionName, regionOf } from "./galaxy.js";
 import { REGIONS } from "./galaxyShape.js";
+import { governorAt, holderOfPost, sectorPost } from "./governed.js";
+import { withOneOfTheirs } from "./governors.js";
 import { himOn } from "./him.js";
 import { knows } from "./knows.js";
 import { goodAt, LINES } from "./lines.js";
-import { personOf } from "./people.js";
 import { dealsOf, programmeOf, programmesOn } from "./programmes.js";
 import { ageOf, newAgeId, told, withAge, withAgeOn } from "./record.js";
 import { STAGES } from "./standing.js";
@@ -65,11 +66,11 @@ const fullMonth = (world, one, date) => { const now = bringsNow(one, date), full
 const months = (world, one, many, date) => two(Math.round(Math.max(DIAL.leastMonth, fullMonth(world, one, date)) * many));
 
 // --- The goods they ask for ---------------------------------------------------------------------------------------------------------------------------
-const homesOfTheirs = (world, one) => (one.kind === "company" || one.kind === "countries" ? [] : one.of.map((key) => colonyBy(world, key)).filter(Boolean)), GOES = LINES.filter((line) => line.from && !line.stays), lineOf = (key) => LINES.find((line) => line.key === key) || LINES[0];
+const homesOfTheirs = (world, one) => (one.kind === "company" || one.kind === "countries" ? [] : one.of.map((key) => colonyBy(world, key)).filter(Boolean)), goes = () => LINES.filter((line) => line.from && !line.stays), lineOf = (key) => LINES.find((line) => line.key === key) || LINES[0];
 // Which line, and how many loads of it: what goes shortest where they live, by the size of what is theirs. { line, loads }.
 const goodsWanted = (world, one, date) => {
   const homes = homesOfTheirs(world, one), wanted = WANTS[one.kind].goods.goods, flows = homes.map((home) => [home, flowOf(world, home, date)]), sum = (key, part) => flows.reduce((all, [, flow]) => all + flow[key][part], 0);
-  const has = (key) => (homes.length ? Math.min(...homes.map((home) => coverFor(world, home, key, date))) + Math.min(1, sum(key, "made") / (sum(key, "need") || 1)) / 10 : 1), line = wanted === "short" ? GOES.reduce((worst, each) => (has(each.key) < has(worst.key) ? each : worst)).key : wanted;
+  const has = (key) => (homes.length ? Math.min(...homes.map((home) => coverFor(world, home, key, date))) + Math.min(1, sum(key, "made") / (sum(key, "need") || 1)) / 10 : 1), line = wanted === "short" ? goes().reduce((worst, each) => (has(each.key) < has(worst.key) ? each : worst)).key : wanted;
   const loads = one.kind === "company" ? DIAL.goods.company * (ownMonth(one, date) / DIAL.companyMonth) : one.kind === "countries" ? DIAL.goods.country * one.of.length : homes.length ? sum(line, "need") * DIAL.goods.months : fullMonth(world, one, date) * DIAL.goods.region;
   return { line, loads: Number(Math.max(DIAL.goods.least, Math.round(loads)).toPrecision(2)) };
 };
@@ -81,19 +82,21 @@ export const asksSaid = (world, one, key = one.wants, date = ageOf(world).on) =>
 /** What they will want next, and from when on at the soonest: { key, on }, or null where they are going or gone. Goods come again; everything else once. */
 export const nextWish = (world, one, date) => {
   if (one.left || one.goes || one.has.includes("go")) return null;
-  const key = Object.keys(WANTS[one.kind]).find((each) => each !== "go" && !one.has.includes(each) && !one.no.some(({ what }) => what === each) && !(WANTS[one.kind][each].goods && within(one.fed, date, DIAL.goods.again))); if (!key) return null;
+  const key = Object.keys(WANTS[one.kind]).find((each) => each !== "go" && !(each === "lead" && leaderOf(world, one) === "own") && !one.has.includes(each) && !one.no.some(({ what }) => what === each) && !(WANTS[one.kind][each].goods && within(one.fed, date, DIAL.goods.again))); if (!key) return null;
   return { key, on: [addGameDays(one.since, DIAL.first), one.asked ? addGameDays(one.asked, DIAL.asks) : "", date].sort().at(-1) };
 };
 
 // --- What they think of him -------------------------------------------------------------------------------------------------------------------
-const LIVING = TREE.filter(({ line }) => line === "Living together").map(({ name }) => name);
+let techs = null; const livingTechs = () => (techs ??= TREE.filter(({ line }) => line === "Living together").map(({ name }) => name));
 const placesOf = (world, one) => (one.kind === "company" ? one.of : one.of.map((key) => colonyBy(world, key)?.place).filter(Boolean));
 const farOf = (world, one, date) => {
   if (one.kind === "company" || one.kind === "countries") return 0;
   const far = one.of.some(isRegion) ? "regions" : placesOf(world, one).some((place) => starOf(place)) ? "stars" : placesOf(world, one).every((place) => ["orbit", "moon"].includes(place)) ? "near" : "planets";
   return Math.round(DIAL.far[far] * (knows(world, "The Far Door", date) ? 0.5 : 1));
 };
-const ledBy = (world, one) => one.has.includes("lead") || one.of.some((key) => personOf(world, isRegion(key) ? ageOf(world).regions[numberOf(key)]?.run : colonyBy(world, key)?.run));
+// Who governs what is theirs: "own" one of them, "known" somebody he knows, or "".
+const governs = (world, key) => (isRegion(key) ? holderOfPost(world, sectorPost(numberOf(key))) : governorAt(world, colonyBy(world, key)?.place || "earth"));
+const leaderOf = (world, one) => { if (one.kind === "company" || one.kind === "countries") return ""; const all = one.of.map((key) => governs(world, key)).filter((each) => each && !each.ai); return one.has.includes("lead") || all.some(({ run }) => run.startsWith("local:")) ? "own" : all.length ? "known" : ""; };
 // Whether he is with them on a day.
 const isThere = (world, one, date) => {
   const now = himOn(world, date); if (now?.state !== "there") return false;
@@ -101,17 +104,17 @@ const isThere = (world, one, date) => {
   return one.kind !== "countries" && Boolean(place) && place !== "earth" && (placesOf(world, one).includes(place) || (starOf(place) ? one.of.includes(`r${regionOfStar(starOf(place))}`) : false));
 };
 // How much they get of what they get least of, 0 to 1.
-const shortest = (world, one, date) => homesOfTheirs(world, one).reduce((least, home) => GOES.reduce((worst, { key }) => Math.min(worst, coverFor(world, home, key, date)), least), 1);
+const shortest = (world, one, date) => homesOfTheirs(world, one).reduce((least, home) => goes().reduce((worst, { key }) => Math.min(worst, coverFor(world, home, key, date)), least), 1);
 // Each thing that counts, for and against: [{ says, worth }]; and what they all come to, which the mood goes towards a step a month.
 export const reasonsOf = (world, one, date) => {
-  const living = LIVING.filter((name) => knows(world, name, date)).length, refused = one.no.filter(({ on }) => within(on, date, DIAL.forgets)).length, others = factionsOf(world).filter((each) => !each.left).length - DIAL.manyFrom;
+  const living = livingTechs().filter((name) => knows(world, name, date)).length, refused = one.no.filter(({ on }) => within(on, date, DIAL.forgets)).length, others = factionsOf(world).filter((each) => !each.left).length - DIAL.manyFrom;
   return [
     { says: "What they have had of you", worth: Math.min(DIAL.hadMost, one.has.length * DIAL.had) },
     { says: "What you refused them", worth: -refused * DIAL.refused },
     { says: "The goods they had of you", worth: within(one.fed, date, DIAL.fedLasts) ? DIAL.fed : 0 },
     { says: "What they go short of", worth: one.left ? 0 : -Math.round(DIAL.short * (1 - shortest(world, one, date))) },
     { says: "Living together", worth: Math.min(DIAL.livingMost, living * DIAL.living) },
-    { says: one.has.includes("lead") ? "One of their own leads them" : "Somebody you know runs it", worth: ledBy(world, one) ? DIAL.leader : 0 },
+    { says: leaderOf(world, one) === "own" ? "One of their own leads them" : "Somebody you know governs them", worth: leaderOf(world, one) ? DIAL.leader : 0 },
     { says: "You came to see them", worth: within(one.saw, date, DIAL.visitLasts) ? DIAL.visit : 0 },
     { says: "How far away they are", worth: -farOf(world, one, date) },
     { says: "How many you have to share yourself between", worth: -Math.max(0, Math.min(DIAL.manyMost, others * DIAL.many)) },
@@ -125,7 +128,7 @@ const put = (world, id, change, pressed = "") => (pressed ? withAgeOn : (now, _d
 // What a thing does once they have it, as he reads it.
 const doesSaid = (one, key) => {
   const { cut, more, grows } = WANTS[one.kind][key];
-  return [cut ? `They keep ${percent(cut)} of what they bring you` : "", more ? `They bring you ${percent(more)} more from then on` : "", grows ? `Their numbers grow ${percent(grows)} faster` : "", key === "lead" ? "Whoever runs it for you comes home" : ""].filter(Boolean).join(". ");
+  return [cut ? `They keep ${percent(cut)} of what they bring you` : "", more ? `They bring you ${percent(more)} more from then on` : "", grows ? `Their numbers grow ${percent(grows)} faster` : "", key === "lead" ? "One of those who grew up there governs it for you" : ""].filter(Boolean).join(". ");
 };
 // The three answers to what they ask: { give, trade, no }, each { does, costs, gets }. `costs` what he pays, `gets` what he is paid, in pounds.
 export const answersOf = (world, one, key, date) => {
@@ -155,7 +158,8 @@ export const wantSaid = (world, one, key, date) => `${factionName(world, one)} $
 const lower = (text) => text.slice(0, 1).toLowerCase() + text.slice(1);
 // What a wish of theirs is as a choice that waits for him (waits.js).
 const asChoice = (world, one, key, day) => ({ id: `faction:${one.id}:${key}:${day}`, kind: "faction", on: day, about: one.id, name: factionName(world, one), want: key, says: wantSaid(world, one, key, day), ...(key === "go" ? { stops: true } : {}) });
-const closed = (world, one, date) => withChoices(world, ({ open, done }) => ({ open: open.filter(({ about, kind }) => kind !== "faction" || about !== one.id), done: [...done, ...open.filter(({ about, kind }) => kind === "faction" && about === one.id).map(({ id, on }) => ({ id, on: date, asked: on }))] }));
+// (Kept for the count of the month alone, so those of theirs go again after a year: the save doesn't grow with them.)
+const closed = (world, one, date) => withChoices(world, ({ open, done }) => ({ open: open.filter(({ about, kind }) => kind !== "faction" || about !== one.id), done: [...done.filter(({ id, on }) => !id.startsWith("faction:") || diffGameDays(on, date) < 366), ...open.filter(({ about, kind }) => kind === "faction" && about === one.id).map(({ id, on }) => ({ id, on: date, asked: on }))] }));
 
 // "give", "trade" or "no". { world } or { world, problem }.
 export const withFactionAnswer = (world, player, id, answer, when) => {
@@ -169,13 +173,9 @@ export const withFactionAnswer = (world, player, id, answer, when) => {
   if (goods && answer !== "no") next = withGoods(next, storeOf(world, one), one.line, one.loads, date);
   if (key === "go") next = put(next, id, (now) => (answer === "give" ? { ...asked, has, no: [], goes: "", mood: Math.max(now.mood, DIAL.ruleMood) } : answer === "trade" ? { ...asked, no: [], goes: "", mood: Math.max(now.mood, DIAL.stayMood) } : asked), date);
   else next = put(next, id, (now) => (answer === "no" ? { ...asked, no: [...now.no.filter(({ what }) => what !== key), { what: key, on: date }], mood: bound(now.mood - DIAL.refuses) } : { ...asked, has, ...(goods ? { fed: date } : {}), mood: bound(now.mood + (answer === "give" ? DIAL.gives : DIAL.trades)) }), date);
-  if (key === "lead" && answer !== "no") next = withoutRunners(next, one);
+  if (key === "lead" && answer !== "no") for (const each of one.of) next = withOneOfTheirs(next, isRegion(each) ? sectorPost(numberOf(each)) : colonyBy(next, each)?.place, date);
   return { world: closed(next, one, date) };
 };
-const withoutRunners = (world, one) => withAge(world, (age) => ({
-  colonies: age.colonies.map((row) => (one.of.includes(row.id) && row.run ? { ...row, run: "" } : row)),
-  regions: Object.fromEntries(Object.entries(age.regions).map(([n, row]) => { if (!one.of.includes(`r${n}`) || !row.run) return [n, row]; const { run: _run, ...rest } = row; return [n, rest]; })),
-}));
 
 // --- What else he can do ------------------------------------------------------------------------------------------------------------------------------
 // A present, once a year: { costs, from } where he can give one again only from a day on.
@@ -228,7 +228,7 @@ const nextOf = (from) => { const on = inMonth(from.slice(0, -3)); if (on > from)
 // What is no longer there at all (a colony undone back to a base, a country that is gone) is no longer theirs.
 const stands = (world, one, key) => (one.kind === "company" ? true : one.kind === "countries" ? !dissolved(world, key) : isRegion(key) ? Boolean(ageOf(world).regions[numberOf(key)]) : Boolean(colonyBy(world, key)));
 const looked = (world, day) => { let next = world; for (const one of factionsOf(world)) { const of = one.of.filter((key) => stands(world, one, key)); if (of.length === one.of.length) continue; next = of.length ? put(next, one.id, () => ({ of })) : closed(withAge(next, (age) => ({ factions: factionsIn(age).filter(({ id }) => id !== one.id) })), one, day); } return next; };
-const month = (world, day, room) => {
+const month = (world, day) => {
   const happened = []; let next = looked(world, day);
   const tell = (id, what, says) => { const row = { on: day, what, id, says }; happened.push(row); next = withAge(next, (age) => told(age, row)); };
   const { joins, begins } = comingUp(next, day);
@@ -239,6 +239,7 @@ const month = (world, day, room) => {
     const many = (kind) => factionsOf(next).filter((one) => one.kind === kind).length, { kind, name, of, says } = begins.reduce((best, one) => (many(one.kind) < many(best.kind) ? one : best)), id = newAgeId(next, "faction");
     next = withAge(next, (age) => ({ factions: [...list(age.factions), { id, kind, name, since: day, of, mood: DIAL.start }] })); tell(id, "faction", `${factionName(next, factionBy(next, id))}: ${says}`);
   }
+  // (One of them a month asks for something, whatever else waits for him: governors ask often, and would never leave them any room.)
   for (const { id } of factionsOf(next)) {
     const towards = headsFor(next, factionBy(next, id), day), here = isThere(next, factionBy(next, id), day);
     next = put(next, id, (one) => ({ mood: one.mood < towards ? Math.min(towards, one.mood + DIAL.step) : Math.max(towards, one.mood - DIAL.step), no: one.no.filter(({ on }) => within(on, day, DIAL.forgets)), ...(here ? { saw: day } : {}) }));
@@ -248,7 +249,7 @@ const month = (world, day, room) => {
       const now = factionBy(next, id); next = withChoices(next, ({ open }) => ({ open: [...open, asChoice(next, now, "go", day)] })); tell(id, "warned", `${name} say they will leave you on ${dayIn(goes)}, unless you win them round`); continue;
     }
     if (one.mood < DIAL.strikes && !one.strike && !one.has.includes("go") && old >= DIAL.first && !within(one.struck, day, DIAL.strikeEvery)) { next = put(next, id, () => ({ strike: addGameDays(day, DIAL.strikeDays), struck: day })); tell(id, "strike", `${name} have stopped work for a season`); }
-    if (one.wants || one.goes || factionsOf(next).filter((each) => each.wants && each.wants !== "go").length >= DIAL.open || !(room?.(next) > 0)) continue;
+    if (one.wants || one.goes || factionsOf(next).filter((each) => each.wants && each.wants !== "go").length >= DIAL.open || factionsOf(next).some((each) => each.asked === day)) continue;
     const { key, on } = nextWish(next, one, day) || {}; if (!key || on > day) continue;
     next = put(next, id, () => ({ wants: key, on: day, asked: day, ...(WANTS[one.kind][key].goods ? goodsWanted(next, one, day) : {}) })); const now = factionBy(next, id);
     next = withChoices(next, ({ open }) => ({ open: [...open, asChoice(next, now, key, day)] })); tell(id, "wish", wantSaid(next, now, key, day));
@@ -263,7 +264,7 @@ export const factionPart = Object.freeze({
     const all = factionsIn(age); if (!all.length && !kept?.any && !age.colonies.length && !age.fleets.length && !Object.keys(age.regions).length) return "";
     return [nextOf(from), ...all.flatMap((one) => [one.strike, !one.left && kept?.said.has(`${one.id} ${one.goes}`) ? one.goes : ""])].filter(Boolean).sort()[0];
   },
-  onDay: (world, day, { kept, room }) => {
+  onDay: (world, day, { kept }) => {
     const happened = []; let next = world;
     const tell = (id, what, says) => { const row = { on: day, what, id, says }; happened.push(row); next = withAge(next, (age) => told(age, row)); };
     for (const one of factionsOf(world)) {
@@ -273,7 +274,7 @@ export const factionPart = Object.freeze({
       next = closed(put(next, one.id, () => ({ goes: "", wants: "", on: "", ...(one.mood >= DIAL.stays ? {} : { left: day, strike: "" }) })), one, day);
       if (one.mood >= DIAL.stays) tell(one.id, "stayed", `${name} have thought better of it, and stay with you`); else tell(one.id, "left", `${name} have gone their own way, with what is theirs`);
     }
-    if (isTheirDay(day)) { const done = month(next, day, room); next = done.world; happened.push(...done.happened); }
+    if (isTheirDay(day)) { const done = month(next, day); next = done.world; happened.push(...done.happened); }
     return { world: next, happened };
   },
   month: (world, date) => factionsOf(world).filter(({ kind }) => kind === "company" || kind === "countries").map((one) => ({ key: one.id, faction: one.id, name: one.name, amount: monthOfFaction(world, one, date) })),

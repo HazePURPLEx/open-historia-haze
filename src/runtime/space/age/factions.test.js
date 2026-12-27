@@ -6,10 +6,12 @@ import { undoRecordChange, withRecordChange } from "../../recordChanges.js";
 import { addGameDays, diffGameDays } from "../../gameDates.js";
 import { settleSpace, spaceMoved } from "../program.js";
 import { choicesOf, choiceSaid, withChoice } from "./choices.js";
-import { colonyBy, growthOf, moneyOf, withColony, withDistrict, withKind, withRunner, withSettlers } from "./colony.js";
+import { colonyBy, growthOf, moneyOf, withColony, withDistrict, withKind, withSettlers } from "./colony.js";
 import { FACTION_DIALS as DIAL } from "./dials.js";
 import { flowOf, flowsAt, storeAt } from "./economy.js";
 import { answersOf, factionBy, factionsOf, giftFor, factionAt, headsFor, nextWish, leftWith, monthOfFaction, WANTS, winBack, withGift, withWonBack } from "./factions.js";
+import { governorAt, withPost } from "./governed.js";
+import { withGovernor } from "./governors.js";
 import { regionBrings, regionsOf } from "./galaxy.js";
 import { sheetOf } from "./galaxyAdvisor.js";
 import { monthOfAge } from "./money.js";
@@ -23,7 +25,7 @@ const game = ({ business = "", age = null, bases = [] } = {}) => ({
   character: { settings: { fortuneStat: "fortune" } }, science: { discoveries: ["Rocketry", "Reusable Rockets", "Life Support", "Living off the Land"].map((name) => ({ name, date: "2020-01-01" })) },
   hisSpace: { on: DAY, site: { name: "Unst", lng: 0, lat: 60, own: true }, bases, ...(business ? { business: { since: business } } : {}), ...(age ? { age } : {}) },
 });
-const city = (world = game(), { name = "Ares", place = "mars", people = 80000, since = "2028-01-01" } = {}) => { const made = withColony(world, { name, place, people }, since); return { ...made, world: withAge(made.world, (age) => ({ colonies: age.colonies.map((one) => (one.id === made.id ? { ...one, run: "robots", plots: ["homes", "homes", "works", "farm", "lab", "garrison", "shipyard"].map((what, at) => ({ at, what, since, on: since })) } : one)) })) }; };
+const city = (world = game(), { name = "Ares", place = "mars", people = 80000, since = "2028-01-01" } = {}) => { const made = withColony(world, { name, place, people }, since); return { ...made, world: withPost(withAge(made.world, (age) => ({ colonies: age.colonies.map((one) => (one.id === made.id ? { ...one, plots: ["homes", "homes", "works", "farm", "lab", "garrison", "shipyard"].map((what, at) => ({ at, what, since, on: since })) } : one)) })), place, () => ({ run: "robots", since })) }; };
 const faction = (world, more = {}) => withAge(world, (age) => ({ factions: [...age.factions, { id: `faction-${age.factions.length + 1}`, kind: "city", name: "Ares", since: "2028-01-20", of: ["colony-1"], mood: 60, ...more }] }));
 const run = (from, start, end, step = 9999) => { let next = from, at = start; while (at < end) { const day = addGameDays(at, Math.min(step, diffGameDays(at, end))); next = settleSpace(next, HIM, at, day).world; at = day; } return next; };
 const wishes = (world) => choicesOf(world).open.filter(({ kind }) => kind === "faction"), one = (world) => factionsOf(world)[0];
@@ -111,11 +113,16 @@ test("nobody goes in the skip they say it in, however long; and by the day they 
 test("what has gone its own way is theirs: some trade and no costs, nothing of it his to order; and it can be won back", () => {
   const { world } = city(), start = faction(world, { left: "2029-06-20", mood: 20 }), colony = colonyBy(start, "colony-1"), had = moneyOf(world, colony, DAY), now = moneyOf(start, colony, DAY), when = { date: DAY };
   assert.ok(Math.abs(now.makes / had.makes - DIAL.left) < 1e-9); assert.equal(now.costs, 0); assert.equal(withKind(start, "shipyard", DAY).length, 0);
-  for (const done of [withDistrict(start, HIM, { colony: "colony-1", at: 6, what: "park" }, when), withRunner(start, "colony-1", "robots", when), withSettlers(start, HIM, { colony: "colony-1" }, when)]) assert.ok(/themselves|reach/.test(done.problem), done.problem);
+  for (const done of [withDistrict(start, HIM, { colony: "colony-1", at: 6, what: "park" }, when), withGovernor(start, "mars", "robots", when), withSettlers(start, HIM, { colony: "colony-1" }, when)]) assert.ok(/themselves|reach/.test(done.problem), done.problem);
   assert.ok(withWonBack(start, HIM, "faction-1", when).problem.includes("time")); const day = { date: "2030-07-01" }, { costs } = winBack(start, one(start), day.date); assert.ok(costs > 0);
-  const back = withWonBack(start, HIM, "faction-1", day).world; assert.equal(one(back).left, ""); assert.equal(Math.round(fortuneOf(start, HIM) - fortuneOf(back, HIM)), costs); assert.ok(!withRunner(back, "colony-1", "robots", day).problem);
+  const back = withWonBack(start, HIM, "faction-1", day).world; assert.equal(one(back).left, ""); assert.equal(Math.round(fortuneOf(start, HIM) - fortuneOf(back, HIM)), costs); assert.ok(!withGovernor(back, "mars", "", day).problem);
   const glad = faction(world, { left: "2029-06-20", mood: 58 }); assert.equal(winBack(glad, one(glad), day.date).costs, 0);
   const region = faction(withAge(game(), () => ({ regions: { 12: { begun: "1969-01-01", at: 0 } }, galaxy: { grown: 12e6, pace: 1, wait: 0, to: 0, brings: 0 } })), { kind: "stars", of: ["r12"], left: "2029-06-20" }), free = withAge(region, () => ({ factions: [] })); assert.ok(regionBrings(region, regionsOf(region)[0], DAY) < regionBrings(free, regionsOf(free)[0], DAY)); assert.equal(factionAt(region, "r12").id, "faction-1");
+});
+test("a leader from among them: one who grew up there governs instead, and then they don't ask for it", () => {
+  const { world } = city(), start = faction(world, { kind: "stars", wants: "lead", on: DAY, asked: DAY }), led = withChoice(withAge(start, () => ({ choices: { open: [{ id: "x", kind: "faction", on: DAY, about: "faction-1", name: "x", want: "lead", says: "x" }] } })), HIM, "x", "give", { date: DAY }).world;
+  assert.ok(governorAt(start, "mars").ai); assert.match(governorAt(led, "mars").run, /^local:/); assert.ok(headsFor(led, one(led), DAY) > headsFor(start, one(start), DAY));
+  const local = withGovernor(start, "mars", governorAt(led, "mars").run, { date: DAY }).world, asks = { ...one(local), wants: "", has: ["earth", "laws", "alone"], fed: DAY }; assert.equal(nextWish(local, asks, DAY), null); assert.equal(nextWish(start, asks, DAY).key, "lead");
 });
 test("a present once a year; a company and a group pay by themselves", () => {
   const { world } = city(), start = faction(world), gift = withGift(start, HIM, "faction-1", { date: DAY }); assert.equal(one(gift.world).mood, 60 + DIAL.gift); assert.ok(withGift(gift.world, HIM, "faction-1", { date: "2030-06-01" }).problem); assert.equal(giftFor(gift.world, one(gift.world), "2031-01-02").from, "");

@@ -18,3 +18,13 @@
 .oh-lands-ask > div { align-items: center; display: flex; flex-wrap: wrap; gap: .1rem 1.1rem; }
 .oh-space .oh-lands-ask .oh-space-go { flex: 1 0 100%; }
 @media (max-width: 760px) { .oh-lands { bottom: 54%; grid-template-columns: repeat(6, 9rem); overflow-x: auto; right: 0; } }
+/* Asking one to back him: on its card here, and on the Political map's. */
+.oh-backing { display: grid; gap: 8px; grid-template-columns: repeat(auto-fit, minmax(9.5rem, 1fr)); margin-top: 10px; }
+.oh-backing button { background: transparent; border: 1px solid rgba(244, 241, 234, .3); border-radius: 10px; color: inherit; cursor: pointer; display: grid; font: inherit; gap: 3px; min-height: 44px; padding: 9px 12px; text-align: left; }
+.oh-backing button b { font-size: 15px; font-weight: 700; }
+.oh-backing button span { font-size: 13px; line-height: 1.35; opacity: .82; }
+.oh-backing button:hover:not(:disabled) { border-color: #ffc04a; }
+.oh-backing button:disabled { cursor: default; opacity: .55; }
+.oh-backing-do { display: flex; flex-wrap: wrap; gap: 4px 16px; margin-top: 8px; }
+.oh-flat-card .oh-backing-do button { background: transparent; border: 0; color: #ffc04a; cursor: pointer; font: inherit; font-size: 14px; font-weight: 600; min-height: 40px; padding: 0; }
+.oh-flat-above > p { font-size: 14px; line-height: 1.45; margin: 6px 0 0; }

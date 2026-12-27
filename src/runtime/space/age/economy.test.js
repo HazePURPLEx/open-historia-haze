@@ -14,7 +14,7 @@ import { regionOfStar, starOf } from "./stars.js";
 
 const DAY = "2040-01-01", HIM = "Zed Smith", NOW = ["Rocketry", "Reusable Rockets", "Life Support", "Living off the Land", "Nuclear Engine"];
 const plots = (...what) => what.map((one, at) => ({ at, what: one, since: "2029-01-01", on: "2029-06-01" }));
-const colony = (n, place, people, ...what) => ({ id: `colony-${n}`, name: `Home ${n}`, place, site: "", spot: { lng: 0, lat: 0 }, since: "2030-01-01", base: "", run: "", calling: "", own: true, people, plots: plots(...what), next: [] });
+const colony = (n, place, people, ...what) => ({ id: `colony-${n}`, name: `Home ${n}`, place, site: "", spot: { lng: 0, lat: 0 }, since: "2030-01-01", base: "", calling: "", people, plots: plots(...what), next: [] });
 const world = (colonies, { money = 1e15, finds = [], ...age } = {}) => ({
   person: { home: "United Kingdom", stats: [{ key: "fortune", label: "Fortune", kind: "currency", decimals: 2, minimum: 0 }], values: { fortune: money } }, character: { settings: { fortuneStat: "fortune" } },
   science: { discoveries: NOW.map((name) => ({ name, date: "2020-01-01" })) },
@@ -90,7 +90,7 @@ test("a green world gives more food and less metal", () => {
 });
 
 test("a year in one skip and in 365 is the same, goods, people and money", () => {
-  const now = world([{ ...colony(1, "mars", 9e4, "farm", "homes", "homes", "homes"), run: "robots", own: false }, colony(2, "moon", 700, "mine", "homes", "park")], { money: 4e9, finds: ["Orbital Works", "Domes"] });
+  const now = world([colony(1, "mars", 9e4, "farm", "homes", "homes", "homes"), colony(2, "moon", 700, "mine", "homes", "park")], { money: 4e9, finds: ["Orbital Works", "Domes"], posts: { mars: { run: "robots", since: "2030-01-01", mode: "auto" } } });
   const once = run(now, DAY, 366), daily = run(now, DAY, 366, 1); assert.deepEqual(daily.hisSpace, once.hisSpace); assert.equal(Math.round(daily.person.values.fortune), Math.round(once.person.values.fortune));
 });
 
