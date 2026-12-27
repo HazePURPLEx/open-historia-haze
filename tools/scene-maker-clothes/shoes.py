@@ -116,7 +116,7 @@ def trainers(who):
         d,a=w.edge('top'); w.h+=np.where(up,sm(.018,.004,d)*.0022,0); w.stitch(d,a,.019,-.05,m=up*1.)
         for q in((z+.030+.35*(y-.05)),(z-.038+.55*(y-.05))): w.h-=np.where(up,ridge(q,0,.0014)*.0008,0); w.sh-=np.where(up,ridge(q,0,.0014)*.10,0)
         t=z-.112-.6*(y-.03); w.h+=np.where(up,sm(0,.002,t)*.0009,0); w.sh-=np.where(up,ridge(t,0,.0015)*.10,0); w.sh+=np.where(up,.012*w.noise(.01,1),0); return w.done()
-    build(who,'trainers',.024,.0030,.010,open_=topline(.086,.066,.092),sew=sew,extra=laces(5,.047,.100,.0165,tongue=.009),toe=(.013,.060,2.25,.046),bumper=.011,spring=.007,meta=dict(trim='#e8e4da',rough=.62),detail=.25,target=5200)
+    build(who,'trainers',.024,.0030,.010,open_=topline(.086,.066,.092),sew=sew,extra=laces(5,.047,.100,.0165),toe=(.013,.060,2.25,.046),bumper=.011,spring=.007,meta=dict(trim='#e8e4da',rough=.62),detail=.25,target=5200)
 def boots(who):
     def sew(f,w):
         z=(w.z-f.ank[2])/f.h; y=w.y/f.h; up=w.lab%10<4; e=np.exp(-((z-.004)/(.013+.10*np.clip(y-.06,0,1)))**6)*(y>.045); w.sh-=np.where(up,e*.12*(.7+.3*np.sin(w.z/.0007)),0); w.h-=np.where(up,e*.0010,0); w.hem('top',.008,light=-.05); return w.done()
