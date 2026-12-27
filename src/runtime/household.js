@@ -112,7 +112,7 @@ const idOf = (prefix, taken, seed) => {
 // "2016-03-03", "3 March 2016", "Friday 1 January 2016", "March 3, 2016", "3 Mar" (the year from `ref`, the next
 // such day on or after it). "" when it is none of those.
 const MONTHS = ["january", "february", "march", "april", "may", "june", "july", "august", "september", "october", "november", "december"];
-const monthOf = (word) => {
+export const monthOf = (word) => {
   const w = String(word || "").toLowerCase().replace(/\./g, "");
   if (w.length < 3) return 0;
   const index = MONTHS.findIndex((month) => month.startsWith(w));

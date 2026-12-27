@@ -9,7 +9,7 @@ import { ageOn } from "../../runtime/ages.js";
 import { formatGameDateReadable } from "../../runtime/gameDates.js";
 import { doesOf, findPerson } from "../../runtime/circle.js";
 import { plansWith } from "../../runtime/phoneReplies.js";
-import { dayWord, memoriesOf } from "../../runtime/phoneLife.js";
+import { dayWord, memoriesOf, noNumberOf } from "../../runtime/phoneLife.js";
 import { robotTexting, roleOfRobot } from "../../runtime/robotPeople.js";
 import { jobText, talkersOf } from "../../runtime/workers.js";
 import { whenInDay } from "../../runtime/schedule.js";
@@ -28,7 +28,7 @@ const groupsOf = (circle, household, world) => {
     ...STAGE_ORDER.map(([title, ...stages]) => [title, at(...stages)]),
     ["Inner circle", rest.filter((person) => person.group === "circle")],
     ["Secret", rest.filter((person) => person.group === "secret")],
-    ["People", rest.filter((person) => person.group === "people")],
+    ["People", rest.filter((person) => person.group === "people" && !noNumberOf(world, person))],
     ["Exes", at("ex")],
     ["Others", [...household.brides, ...household.girlfriends, ...household.contacts].filter((person) => !carded.has(person.name.toLowerCase())).map((person) => ({ name: person.name, title: person.job || person.met || "" }))],
     // (His robots with a voice: runtime/workers.js.)
