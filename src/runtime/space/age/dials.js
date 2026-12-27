@@ -138,8 +138,8 @@ export const WORK_DIALS = Object.freeze({
   // What each step of them takes: so many regions of his and so many works finished before it opens; so many years of what space brings him, as it stands on
   // the day he begins one; and so many months to build.
   steps: Object.freeze([
-    { regions: 6, works: 0, years: 1, months: 48 }, { regions: 9, works: 2, years: 2, months: 60 }, { regions: 12, works: 5, years: 3, months: 72 },
-    { regions: 20, works: 8, years: 3, months: 96 }, { regions: 30, works: 10, years: 3, months: 144 },
+    { regions: 7, works: 0, years: 1, months: 48 }, { regions: 10, works: 2, years: 2, months: 60 }, { regions: 16, works: 5, years: 3, months: 72 },
+    { regions: 28, works: 8, years: 3, months: 96 }, { regions: 40, works: 10, years: 3, months: 144 },
   ].map(Object.freeze)),
   // What a year of space counts for at the least, in pounds.
   least: 1e11,
@@ -150,7 +150,7 @@ export const WORK_DIALS = Object.freeze({
   // The Mother Yard begins a colony every so many years, with so many people.
   yard: Object.freeze({ every: 2, people: 20000 }),
   // How much more of each word of gains.js: how fast regions fill (the Cradle), what the galaxy brings and how much countries need him (the House).
-  gains: Object.freeze({ cradle: Object.freeze({ fills: 0.5 }), house: Object.freeze({ galaxy: 0.25, needed: 0.25 }) }),
+  gains: Object.freeze({ cradle: Object.freeze({ fills: 0.25 }), house: Object.freeze({ galaxy: 0.25, needed: 0.25 }) }),
 });
 export const SURPRISE_DIALS = Object.freeze({
   // His oldest colony is so many months old before the first; at least so many months lie between two; and from then on one month in so many brings one.

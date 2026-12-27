@@ -47,10 +47,10 @@ export const greatIn = (n) => GREAT_PLACES.filter(({ key }) => PLACE_REGION[key]
 export const reached = (world, key, date = "") => { const on = ageOf(world).regions[PLACE_REGION[key]]?.begun || ""; return on && (!date || on <= date) ? on : ""; };
 // How much faster all his space research goes for what he holds up there (tree.js).
 export const galaxyLearns = (world, date) => (reached(world, "carina", date) ? DIALS.carina : 1) * (reached(world, "crab", date) ? DIALS.crab : 1);
-// How far along that curve a region gets in a day, and so on: { pace: millionths a day, wait: how many till one sends on, to: how many it sends to, again: how many more once it is full (the Crown, works.js) }.
+// How far along that curve a region gets in a day, and so on: { pace: millionths a day, wait: how many till one sends on, to: how many it sends to, again: how far `grown` was as the Crown was finished (works.js): one that is full after that sends on to one more }.
 const speedOf = (world, date) => {
   const seeds = knows(world, "Seed Ships", date), a_year = DIALS.fills.find(([tech]) => !tech || knows(world, tech, date))[1] * (seeds ? DIALS.seedShips : 1) * (reached(world, "eagle", date) ? DIALS.eagle : 1) * moreBy(world, "fills", date);
-  return { pace: Math.round((a_year * MILLION) / YEAR), wait: Math.round(TENTH * MILLION), to: seeds ? DIALS.sendsWithSeeds : DIALS.sends, ...(workDone(world, "crown", date) ? { again: 1 } : {}) };
+  return { pace: Math.round((a_year * MILLION) / YEAR), wait: Math.round(TENTH * MILLION), to: seeds ? DIALS.sendsWithSeeds : DIALS.sends };
 };
 // Whether his people go on from region to region by themselves yet: then he can point the way.
 export const sendsOn = (world, date = "") => speedOf(world, date).to > 0;
@@ -97,12 +97,13 @@ export const withBegun = (world, list, day) => {
   for (const [n, how, by] of list) { if (next[n] || !regionNamed(n)) continue; next[n] = { begun: day, at: grown, ...(how === "spread" ? {} : { by: how }) }; many += 1; rows.push(...toldOf(n, by, how, many, day)); }
   return many === Object.keys(regions).length ? { world, happened: [] } : { world: withAge(world, (age) => ({ regions: next, ...(rows.length ? told(age, ...rows) : {}) })), happened: rows };
 };
+const oneMore = (row, again) => Boolean(again) && (row.at || 0) + FULL * MILLION >= again;
 const spread = (world, day) => {
   const age = ageOf(world), { grown, wait, to, again = 0 } = clockOf(age); if (age.towards === "stop") return { world, happened: [] };
   const aim = aimOf(age.towards), had = { ...age.regions }, on = [], sent = {}; let left = REGION_COUNT - Object.keys(had).length;
   // (Those that began first go first.)
   for (const [n, row] of Object.entries(age.regions).sort(([a, x], [b, y]) => (x.at || 0) - (y.at || 0) || a - b)) {
-    if (left <= 0) break; const old = grown - (row.at || 0), more = (old >= wait ? to : 0) + (old >= FULL * MILLION ? again : 0) - (row.sent || 0); if (more <= 0) continue;
+    if (left <= 0) break; const old = grown - (row.at || 0), more = (old >= wait ? to : 0) + (old >= FULL * MILLION && oneMore(row, again) ? 1 : 0) - (row.sent || 0); if (more <= 0) continue;
     let went = 0; for (; went < more && left > 0; went += 1, left -= 1) { const one = nextFrom(regionNamed(n), had, aim); had[one.n] = true; on.push([one.n, "spread", Number(n)]); }
     sent[n] = (row.sent || 0) + went;
   }
@@ -141,7 +142,7 @@ export const withDoor = (world, player, n, when) => {
 export const withTowards = (world, towards, when) => (towards && towards !== "stop" && !aimOf(towards) ? { world, problem: "Choose where to." } : { world: withAgeOn(world, when.date, () => ({ towards: towards || "" })) });
 // "" gives it its own name back.
 export const withRegionName = (world, n, name, when) => (ageOf(world).regions[n] ? { world: withAgeOn(world, when.date, ({ regions }) => { const { name: _was, ...row } = regions[n], said = clean(name, 40); return { regions: { ...regions, [n]: { ...row, ...(said && said !== regionNamed(n).name ? { name: said } : {}) } } }; }) } : { world, problem: "Your people aren't there yet." });
-export const withSpeed = (world, day) => { const was = clockOf(ageOf(world)), now = speedOf(world, day); return Object.keys(now).every((key) => was[key] === now[key]) ? world : withAge(world, () => ({ galaxy: { ...was, ...now } })); };
+export const withSpeed = (world, day) => { const was = clockOf(ageOf(world)), now = { ...speedOf(world, day), ...(workDone(world, "crown", day) ? { again: was.again || was.grown || 1 } : {}) }; return Object.keys(now).every((key) => was[key] === now[key]) ? world : withAge(world, () => ({ galaxy: { ...was, ...now } })); };
 
 // --- Its days (parts.js) ----------------------------------------------------------------------------------------------------------------------------------------
 export const GALAXY = Object.freeze({
@@ -151,7 +152,7 @@ export const GALAXY = Object.freeze({
     const rows = Object.values(age.regions); if (!rows.length) return age.colonies.some((one) => one?.since <= from && starOf(one.place)) ? addGameDays(from, 1) : "";
     const { grown, pace, wait, to, again = 0 } = clockOf(age), month = firstAfter(from); if (!pace) return addGameDays(from, 1);
     const inDays = (row, u) => Math.max(1, Math.ceil((u - (grown - (row.at || 0))) / pace)), some = [];
-    if (rows.length < REGION_COUNT && age.towards !== "stop") for (const row of rows) { if ((row.sent || 0) < to) some.push(inDays(row, wait)); else if ((row.sent || 0) < to + again) some.push(inDays(row, FULL * MILLION)); }
+    if (rows.length < REGION_COUNT && age.towards !== "stop") for (const row of rows) { if ((row.sent || 0) < to) some.push(inDays(row, wait)); else if ((row.sent || 0) <= to && oneMore(row, again)) some.push(inDays(row, FULL * MILLION)); }
     // (The first to be full, so many of them, and the last of all.)
     const at = rows.map((row) => row.at || 0).sort((a, b) => a - b);
     for (const one of [1, ...MILESTONES, REGION_COUNT].filter((many) => many <= at.length).map((many) => at[many - 1])) if (grown - one < FULL * MILLION) some.push(inDays({ at: one }, FULL * MILLION));
