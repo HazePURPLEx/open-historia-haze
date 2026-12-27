@@ -7,7 +7,7 @@ import { coloniesOf, colonyBy, colonyOn } from "../../runtime/space/age/colony.j
 import { districtOf } from "../../runtime/space/age/districts.js";
 import { GOODS, spotsOn } from "../../runtime/space/age/spots.js";
 import { ENGINES } from "../../runtime/space/orbits.js";
-import { Further } from "./OverviewCard.jsx";
+import { FleetsFaster, Further } from "./OverviewCard.jsx";
 import { daySaid, moneySaid } from "./spaceView.js";
 
 const peopleSaid = (n) => (n === 1 ? "1 person" : `${n} people`);
@@ -70,6 +70,7 @@ export function NewBase({ place, world, player, when, said, onTree }) {
       <div className="oh-space-line"><span>{go.now ? "Leaves" : "Next chance"}</span><b data-no-translate="">{go.now ? "Today" : daySaid(go.leaves)}</b></div>
       <div className="oh-space-line"><span>There on</span><b data-no-translate="">{daySaid(go.arrives)}</b></div>
       <div className="oh-space-line"><span>With a</span><b>{ENGINES[go.engine].label}</b></div>
+      {!PLACES[place].near && place !== "orbit" && <FleetsFaster world={world} place={place} date={date} than={go.arrives} />}
       <button type="button" className="oh-space-go" disabled={said.busy} onClick={() => void said.write((was) => withBase(was, player, { place, ...(spots[spot] ? { site: spots[spot].site, good: spots[spot].good } : {}), name, engine: go.engine }, when), () => setOpen(false))}>{go.now ? "Launch today" : "Book it"}, {moneySaid(priceOf.base(world, place, 6, date))}</button>
       {said.error && <p role="alert" className="oh-space-no">{said.error}</p>}
     </>}

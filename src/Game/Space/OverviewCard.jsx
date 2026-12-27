@@ -15,7 +15,11 @@ import { peopleSaid } from "./colonySaid.js";
 import { FleetsRow } from "./Fleets.jsx";
 import { WhereYouAre } from "./Him.jsx";
 import { SalesCard } from "./Sales.jsx";
+import { roadOn } from "../../runtime/space/age/roads.js";
 import { daySaid, moneySaid, onTheWay, spanSaid, waySaid } from "./spaceView.js";
+
+// (A rocket hired for one trip never has the engines of the tree that only ships have: so beside its day, how soon a fleet of his could be there.)
+export const FleetsFaster = ({ world, place, date, than }) => { const road = than && fleetsOf(world).length ? roadOn(world, "earth", place, date) : null; return road && road.arrives < than ? <p className="oh-space-under">Your fleets are faster: one could be there on <span data-no-translate="">{daySaid(road.arrives)}</span>.</p> : null; };
 
 export function OverviewCard({ world, player, when, said, go, pick, onPick, onTree, onOthers, onColony, onWorld, onGalaxy }) {
   const { date } = when, space = normalizeSpace(world?.hisSpace), sats = satellitesOn(world, date), many = Object.values(sats).reduce((sum, one) => sum + one, 0) + storySpace(world, player).filter((one) => one.place === "orbit" && !one.station && !space.jobs[one.marker.id || one.marker.name]).length;

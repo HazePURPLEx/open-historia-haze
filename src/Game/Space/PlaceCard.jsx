@@ -15,7 +15,7 @@ import { GoYourself, WhereYouAre } from "./Him.jsx";
 import { worldOf } from "../../runtime/space/age/whereHe.js";
 import { ageOf } from "../../runtime/space/age/record.js";
 import { GreenRow } from "./GreenCard.jsx";
-import { Further, Trip } from "./OverviewCard.jsx";
+import { FleetsFaster, Further, Trip } from "./OverviewCard.jsx";
 import { daySaid, kmSaid, moneySaid, spanSaid } from "./spaceView.js";
 
 export function PlaceCard({ place, pick, world, player, when, said, onPlan, plan, close, onTree, onColony, onWorld }) {
@@ -58,6 +58,7 @@ function Go({ place, world, player, when, said, onPlan, plan, onTree }) {
         <div className="oh-space-line"><span>On the way</span><b>{spanSaid(way.days)}</b></div>
         {(crew || home) && back && <div className="oh-space-line"><span>Home again on</span><b data-no-translate="">{daySaid(back)}</b></div>}
         {!near && <p className="oh-space-under">{ENGINES[way.engine].says}</p>}
+        {!near && <FleetsFaster world={world} place={place} date={date} than={way.arrives} />}
         {!near && <button type="button" className="oh-win-quiet" onClick={() => onPlan(looking ? null : roadFor(place, way))}>{looking ? "Back to it" : "See the way there"}</button>}
         {!crew && <label className="oh-space-tick"><input type="checkbox" checked={home} onChange={(event) => setHome(event.target.checked)} /><span>Have it bring back what it finds</span></label>}
         <label className="oh-space-line"><span>Call it</span><input value={name} maxLength={40} placeholder={newName(world)} onChange={(event) => setName(event.target.value)} /></label>
