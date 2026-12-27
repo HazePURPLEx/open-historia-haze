@@ -502,6 +502,7 @@ const NEW_UPDATES = [
         "Heads, arms and hands have the size they have on real people, short or tall, and people stand straighter with their arms at their sides.",
         "Hands have clean fingertips and nails and longer fingers, and hang loosely when they rest.",
         "Dresses and tops with thin straps lie on her, at the neckline and over the shoulders, whatever her height and shape.",
+        "Coats, jackets and shirts sit properly on people who sit down, whatever their size.",
         "Half-up hair falls softly in front of the shoulder.",
         "Trousers sit properly on heavier people, a tucked-in shirt stays tucked in, and jeans, the mini skirt and leggings are more finely made.",
         "Poses fit the new bodies: a kiss on the hand, an arm round somebody, a hand under the chin, a head on a shoulder, and sitting close on the sofa. Hands that hang stay clear of the thighs.",
