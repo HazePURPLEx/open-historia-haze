@@ -47,7 +47,7 @@ function SunWorld({ pick, form, ...shared }) {
   // (What it was like as it was found is no longer so once he has made something of it.)
   const stage = stageOfWorld(barsOf(world, place, date)).key, says = (stage !== stageOfWorld(asFound(place)).key && NOW_SAYS[stage]) || here.says;
   // (How to get there comes first, till somebody of his lives there.)
-  const lives = homesOn(world, place, date).length > 0, more = <GreenHere {...shared} />, vault = vaultOf(world)?.place === place ? <VaultCard world={world} when={when} said={said} /> : null;
+  const lives = homesOn(world, place, date).length > 0, more = <GreenHere {...shared} />, going = <GoYourself place={place} world={world} when={when} said={said} go={shared.go} />, vault = vaultOf(world)?.place === place ? <VaultCard world={world} when={when} said={said} /> : null;
   // (The Vault stands first once he has what opens it, and before what a journey takes until then; opened, it has no hurry.)
   const now = Boolean(vault) && !vaultOf(world).opened && Boolean(vaultKeyOf(world));
   return <>
@@ -58,6 +58,7 @@ function SunWorld({ pick, form, ...shared }) {
     <YoursHere {...shared} />
     <Governor world={world} post={place} when={when} said={said} onUp={(post) => shared.go(whoGoes(post))} />
     <Lines world={world} date={date} at={place} />
+    {lives && going}
     <BasesHere {...shared} land="" />
     <TheirsHere {...shared} />
     <LandsList {...shared} />
@@ -66,7 +67,7 @@ function SunWorld({ pick, form, ...shared }) {
     <Go {...shared} />
     <NewBase key={form} {...shared} sent={form === "base"} />
     {fleetsOf(world).length > 0 && <SendHere {...shared} />}
-    <GoYourself place={place} world={world} when={when} said={said} go={shared.go} />
+    {!lives && going}
     {!lives && more}
     {vaultOf(world)?.opened && vault}
     {found.length > 0 && <article><small>What you have found there</small>{found.map((row) => <p key={row.id} className="oh-space-news"><em data-no-translate="">{row.name}, {daySaid(row.date)}</em>{[row.find, ...(row.rest || [])].join(". ")}</p>)}</article>}

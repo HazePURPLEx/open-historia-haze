@@ -11,7 +11,7 @@ import { isGameDate } from "../../gameDates.js";
 import { moneyOf } from "./colony.js";
 import { districtOf } from "./districts.js";
 import { flowOf } from "./economy.js";
-import { regionBrings, regionOf } from "./galaxy.js";
+import { filledTo, regionBrings, regionOf } from "./galaxy.js";
 import { chainOf, rankOf } from "./governed.js";
 import { homesUnder } from "./governors.js";
 import { LINES } from "./lines.js";
@@ -37,12 +37,13 @@ export const standsAt = (world, post, date) => {
 };
 const rowOf = (raw) => (raw && isGameDate(raw.on) && Array.isArray(raw.was) ? { on: raw.on, was: raw.was, n: raw.n || {}, spent: raw.spent || 0 } : null);
 export const didAt = (world, post) => rowOf(ageOf(world).did[post]);
-/** Puts what was done on a day with the rest, on the card of each place's world, star and region. `rows`: [{ place, what, many, spent }]. `before`: the world as it was, for the first of all. */
-export const withDid = (world, rows, date, before = world) => {
+/** Puts what was done on a day with the rest, on the card of each place's world, star and region. `rows`: [{ place, what, many, spent }]. `before`: the world as it was, for the first of all, and
+ * `from` the day it was last worked out to: its regions have filled up since (they are only looked at after the governors, parts.js). */
+export const withDid = (world, rows, date, before = world, from = date) => {
   if (!rows.length) return world;
   const { did } = ageOf(world), next = { ...did };
   for (const { place, what, many = 1, spent = 0 } of rows) for (const post of chainOf(place)) {
-    const old = next[post] || { on: date, was: standsAt(before, post, date) }; next[post] = { ...old, n: { ...old.n, [what]: (old.n?.[what] || 0) + many }, ...(old.spent || spent ? { spent: Math.round((old.spent || 0) + spent) } : {}) };
+    const old = next[post] || { on: date, was: standsAt(filledTo(before, from, date), post, date) }; next[post] = { ...old, n: { ...old.n, [what]: (old.n?.[what] || 0) + many }, ...(old.spent || spent ? { spent: Math.round((old.spent || 0) + spent) } : {}) };
   }
   return withAge(world, () => ({ did: next }));
 };
