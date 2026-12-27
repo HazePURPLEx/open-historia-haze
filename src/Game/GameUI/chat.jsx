@@ -5860,7 +5860,7 @@ const DiplomacyDockIcon = () => (
     </svg>
 );
 
-const Toolbar = memo(({ onOpenAdvisor, advisorOpen = false, onToggleAdvisor, activePanel, onTogglePanel, onSetPanel, mapRef, actionsTab = null }) => {
+const Toolbar = memo(({ onOpenAdvisor, advisorOpen = false, onToggleAdvisor, advisorWaits = false, activePanel, onTogglePanel, onSetPanel, mapRef, actionsTab = null }) => {
     const actorEpoch=useRuntimeState("game",game=>game?.playerControl?.revision??0);
     const [hoveredChat, setHoveredChat]       = useState(false);
     const [hoveredActions, setHoveredActions] = useState(false);
@@ -5887,7 +5887,7 @@ const Toolbar = memo(({ onOpenAdvisor, advisorOpen = false, onToggleAdvisor, act
     // Played as one person: the bar of six, with the Advisor and the phone (window/BarButton.jsx). On a phone those two stand over the map, and are out
     // of the way of an open screen, which fills the rest.
     if (dock.bar) {
-        const advisor = <BarButton key="advisor" name="Advisor" open={advisorOpen} onPress={onToggleAdvisor} />, phone = <span key="phone" ref={setPhoneOnBar} style={{ display: "contents" }} />;
+        const advisor = <BarButton key="advisor" name="Advisor" open={advisorOpen} onPress={onToggleAdvisor} count={advisorWaits ? 1 : 0} />, phone = <span key="phone" ref={setPhoneOnBar} style={{ display: "contents" }} />;
         return <>
             {/* (All that opens from it, over the date and the map's own buttons; the bar over that.) */}
             <div style={{ position: "relative", zIndex: mobile ? 10000 : 9999 }}>

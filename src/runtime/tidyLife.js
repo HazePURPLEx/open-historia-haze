@@ -49,12 +49,19 @@ const oldBefore = (date) => {
   return (entry) => isGameDate(entry?.date) && diffGameDays(entry.date, first) > 0;
 };
 
+// Where he was on a day of his diary: { where, away }. On a day away the place is in its note.
+export const whereOn = (row) => {
+  const away = row.status === "away";
+  return { where: String((away && String(row.note || "").split(":")[0]) || row.where || "").replace(/\s+/g, " ").trim().slice(0, 80) || "Home", away };
+};
+// (`where`: the month in words, as the diary shows it; `spent`: the same for whoever counts them, BUGS.md B-546.)
 export const tidyDiary = (schedule, date) => {
   const old = oldBefore(date);
   const diary = grouped(list(schedule?.diary), (day) => old(day) && !day.month, (month, days) => {
-    const places = new Map();
+    const places = new Map(), spent = new Map();
+    for (const day of days) { const at = whereOn(day), key = `${at.away ? 1 : 0}|${at.where}`; spent.set(key, { ...at, days: (spent.get(key)?.days || 0) + 1 }); }
     for (const day of days) places.set(day.where || "no place set", (places.get(day.where || "no place set") || 0) + 1);
-    return [{ date: days.at(-1).date, month, where: [...places].sort((a, b) => b[1] - a[1]).slice(0, 4).map(([where, count]) => `${where} ${count} day${count === 1 ? "" : "s"}`).join(", "), items: [], nights: [], status: "done", note: "" }];
+    return [{ date: days.at(-1).date, month, where: [...places].sort((a, b) => b[1] - a[1]).slice(0, 4).map(([where, count]) => `${where} ${count} day${count === 1 ? "" : "s"}`).join(", "), items: [], nights: [], status: "done", note: "", spent: [...spent.values()] }];
   });
   return diary === schedule?.diary ? schedule : { ...schedule, diary };
 };

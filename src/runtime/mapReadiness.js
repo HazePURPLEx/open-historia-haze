@@ -1,5 +1,5 @@
 // The map's readiness, for the loading screen a game opens under
-// (GameUI/gameLoadingScreen.jsx). Three signals:
+// (GameUI/gameLoadingScreen.jsx). Four signals:
 //   - a game is being opened (library.js, before the request that activates
 //     it), so the screen can come up at once rather than when the new UI
 //     mounts a round trip later;
@@ -7,7 +7,11 @@
 //     worker's derivation has been committed to the map (or failed), and at
 //     once on a stock map, which has none to wait for;
 //   - the map went idle (World.jsx). An idle AFTER the polities landed means the
-//     layers, labels and tiles have actually been drawn.
+//     layers, labels and tiles have actually been drawn;
+//   - the flat Political map was drawn (PoliticalMap/PoliticalMap.jsx). It lies
+//     over the world map and hides it, so where it is what the player looks at
+//     there is no idle to wait for: that one is for ground, sea and weather
+//     nobody sees until he goes to the Atlas, and they go on loading meanwhile.
 // Every mark is stamped with the game it was made for (library.js keeps the
 // active game id here from setLibraryState, before the new UI mounts), so a
 // mark left by the previous game never passes for the next one's — and the
@@ -17,6 +21,7 @@
 export const GAME_OPENING_EVENT = "oh:game-opening";
 export const MAP_POLITIES_READY_EVENT = "oh:map-polities-ready";
 export const MAP_IDLE_EVENT = "oh:map-idle";
+export const FLAT_MAP_DRAWN_EVENT = "oh:flat-map-drawn";
 
 // An idle this soon after the mark can still be the one from before the layers
 // were added; the next one is the drawn map.
@@ -62,6 +67,7 @@ export const announceMapRerender = () => {
   if (typeof window === "undefined") return;
   store().polities = null;
   store().idleAt = 0;
+  store().flat = null;
   announceGameOpening(store().gameId ?? "");
 };
 
@@ -98,6 +104,19 @@ export const politiesSettled = () => {
   const record = currentRecord();
   const idleAt = store().idleAt ?? 0;
   return Boolean(record && idleAt > record.at + SETTLE_MARGIN_MS);
+};
+
+// The flat map is there, with this game's world on it.
+export const markFlatMapDrawn = () => {
+  if (typeof window === "undefined") return;
+  store().flat = { gameId: store().gameId ?? "", at: now() };
+  window.dispatchEvent(new CustomEvent(FLAT_MAP_DRAWN_EVENT, { detail: store().flat }));
+};
+
+// What the player looks at is drawn: the world map settled, or the flat map over it, once the polities are in.
+export const mapShown = () => {
+  const flat = store().flat;
+  return politiesSettled() || Boolean(currentRecord() && flat && flat.gameId === (store().gameId ?? ""));
 };
 
 // The polities are in but the last idle came too soon to count, and a finished map does not go idle again by itself.

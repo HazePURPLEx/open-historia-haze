@@ -82,11 +82,14 @@ export function matches(s,o) {
       id(c?.id) && c.id===d.choices[i].id && c.effect===d.choices[i].effect);
 }
 
-// A date he remembers, once its own day is behind him: there is nothing left to remind him of (BUGS.md B-178).
+// A date he remembers, once its own day is behind him: there is nothing left to remind him of (BUGS.md B-178). And who led the government on a
+// day in July, where a skip went past it with nobody known: that is no longer something still to be settled (B-548).
 export const dayPast = (s,o) => {
-  const day = only(definition(s,o?.definitionId)?.milestones, m=>m?.id===o.subjectId)?.date;
+  if (o?.comparison?.status==="unresolved") return date(o.date) && later(s.date,o.date);
+  const day = remindsOf(s,o);
   return date(day) && later(s.date,day);
 };
+const remindsOf = (s,o) => only(definition(s,o?.definitionId)?.milestones, m=>m?.id===o.subjectId)?.date;
 
 // Accept a trusted planner result only after settlement. Pass the actual landing date.
 export function acceptPlan(s, plan, from=s.world.nativeEvents?.through) {
@@ -137,7 +140,9 @@ export function acceptPlan(s, plan, from=s.world.nativeEvents?.through) {
     n.cooldowns[offer.cooldownKey]=addGameDays(offer.date,offer.cooldownDays);
   }
   const delivered=new Set(n.followUps.filter(q=>!later(q.date,s.date)).map(q=>JSON.stringify([q.parentId,q.definitionId])));
-  const over = n.pending.filter(o=>dayPast(s,o)).map(o=>o.occurrenceId);
+  // (One that would first be seen on the very day it is for comes too late as well.)
+  const known = new Set(saved.pending.map(o=>o.occurrenceId));
+  const over = n.pending.filter(o=>dayPast(s,o) || (!known.has(o.occurrenceId) && remindsOf(s,o)===s.date)).map(o=>o.occurrenceId);
   return {ok:true,snapshot:updated(s,prune({...n,through:s.date,
     pending:n.pending.filter(o=>!over.includes(o.occurrenceId)),resolvedIds:[...n.resolvedIds,...over],
     checks:rows(n.checks).filter(q=>!delivered.has(JSON.stringify([q.parentId,q.definitionId]))),

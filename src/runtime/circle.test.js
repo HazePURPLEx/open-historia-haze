@@ -1,8 +1,8 @@
 import test from "node:test";
 import assert from "node:assert/strict";
 import {
-  advisorCircleBlock, applyCircleOps, fileCircleReply, fileCircleSkipLines, findPerson, keepsCircle, normalizeCircle,
-  readCircleLines, skipCircleBlock, speakerCircleBlock, withPerson, withoutPerson,
+  advisorCircleBlock, applyCircleOps, fileCircleReply, fileCircleSkipLines, findPerson, keepsCircle, neverMet, normalizeCircle,
+  readCircleLines, skipCircleBlock, speakerCircleBlock, withMetByPlans, withPerson, withoutPerson,
 } from "./circle.js";
 import { describeRecordChanges } from "./recordChanges.js";
 
@@ -409,4 +409,15 @@ test("an age is filed with somebody new, and no line changes one that is there",
   assert.doesNotMatch(file(card({ born: "2011" }), "[CIRCLE] update | name: Ada Cole | age: 15").notes.join(), /changed there/, "said again: nothing to say of it");
   assert.match(advisorCircleBlock({}, {}), /Their age goes on the add line, always/);
   assert.match(skipCircleBlock({}, {}), /age: <their true age in years, whatever it is; left out where it isn't clear>/);
+});
+
+// Seen by a plan of his own, played out in a skip that wrote no word of her card (BUGS.md B-543).
+test("whoever he saw by a plan of his own has been met; one missed, or whose card already says, stays as it is", () => {
+  const world = (status) => ({ circle: { people: [{ id: "a", name: "Hana Vey", group: "people" }, { id: "b", name: "Tom Rusk", group: "people", stage: "talking" }, { id: "c", name: "Ida Moss", group: "people", met: "at school" }] },
+    schedule: { plans: [{ id: "p", what: "See Hana Vey", with: "Hana Vey", date: "2016-01-05", status }, { id: "q", what: "Dinner", where: "Lokal", with: "Tom Rusk and Ida Moss", date: "2016-01-06", status }] } });
+  const [hana, tom, ida] = withMetByPlans(world("planned"), world("done")).circle.people;
+  assert.deepEqual([hana.stage, hana.lastSeen, neverMet(hana)], ["met", "2016-01-05", false]);
+  assert.deepEqual([tom.stage, tom.met, neverMet(tom)], ["talking", "Dinner, Lokal", false]);
+  assert.equal(ida.met, "at school");
+  for (const status of ["planned", "missed"]) { const after = world(status); assert.equal(withMetByPlans(world("planned"), after), after); }
 });

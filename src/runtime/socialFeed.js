@@ -29,6 +29,7 @@ import { compareGameDates, diffGameDays, gameDateDayNumber, isGameDate } from ".
 import { derivePoliticalDecisionAuthority, getPoliticalProfile } from "./politicalActors.js";
 import { wornIdentity } from "./character.js";
 import { WENT } from "./rostraNetwork.js";
+import { settledRows } from "./settledRows.js";
 
 const clean = (value) => String(value ?? "").replace(/\s+/g, " ").trim();
 const fold = (value) => clean(value).toLocaleLowerCase();
@@ -293,11 +294,12 @@ export const normalizeSocialPost = (raw) => {
 
 // The feed as it is kept: every post well formed and once, oldest first, a
 // quote only of a post that is still there, and no more than the world keeps.
+const postAsIs = settledRows(normalizeSocialPost);
 export const normalizeSocialFeed = (raw) => {
   const seen = new Set();
   const posts = [];
   for (const entry of list(raw)) {
-    const post = normalizeSocialPost(entry);
+    const post = postAsIs(entry);
     if (!post || seen.has(post.id)) continue;
     seen.add(post.id);
     posts.push(post);

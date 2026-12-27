@@ -4501,7 +4501,9 @@ const withFormerSceneKeyMoved = (world) => {
 };
 
 import { normalizeDomesticPolitics } from "./domesticPolitics.js";
+import { settledRows } from "./settledRows.js";
 
+const polityAsIs = settledRows((value, key) => normalizePolityOverride(key, value));
 // What the whole of it is read against: the saved world with its polities and its regions' owners in order. For normalizeWorldState, and for the
 // few of its lists that are asked for by themselves below.
 const worldBegun = (world) => {
@@ -4516,7 +4518,7 @@ const worldBegun = (world) => {
   }
   const polityOverrides = Object.fromEntries(
     Object.entries(nextWorld.polityOverrides ?? {})
-      .map(([key, value]) => [key, normalizePolityOverride(key, value)])
+      .map(([key, value]) => [key, polityAsIs(value, key)])
       .filter(([, value]) => value),
   );
 
