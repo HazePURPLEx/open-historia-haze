@@ -73,15 +73,18 @@ export const createGalaxyView = (canvas, { onLook = () => {}, onHover = () => {}
   const glow = { depthTest: false, depthWrite: false, transparent: true, blending: THREE.AdditiveBlending };
   const haze = add(sheet, new THREE.ShaderMaterial({ ...glow, vertexShader: FLAT, uniforms: { picture: { value: picture.texture }, much: { value: 1 }, near: { value: 0 } }, fragmentShader: HAZE }), 1); haze.scale.set(HALF, HALF, 1);
 
-  // Far behind everything, the same from wherever he looks.
+  // Every star keeps to one spot of the map, however near he looks from: all of them lie on the ground the regions are drawn on, or they would slide
+  // over it as he comes closer. The thickness of the middle is where each would be seen against that ground, from the slant he always looks at.
+  const laid = (at) => { for (let i = 0; i < at.length; i += 3) { at[i + 1] += at[i + 2] * Math.tan(SLANT); at[i + 2] = 0; } return at; };
+  // The faintest, round the galaxy and past its edge.
   const sky = (() => {
-    const { at, tint, big } = starsOf(900, 99), flat = new Float32Array(900 * 3); for (let i = 0; i < 900; i += 1) { const v = Math.sin(i * 91.7) * 43758.5, w = Math.sin(i * 17.3 + 4) * 24634.6; flat[i * 3] = (v - Math.floor(v)) * 2 - 1; flat[i * 3 + 1] = (w - Math.floor(w)) * 2 - 1; flat[i * 3 + 2] = at[i * 3] * 0; }
+    const SKY = 3600, { tint, big } = starsOf(SKY, 99), flat = new Float32Array(SKY * 3); for (let i = 0; i < SKY; i += 1) { const v = Math.sin(i * 91.7) * 43758.5, w = Math.sin(i * 17.3 + 4) * 24634.6; flat[i * 3] = ((v - Math.floor(v)) * 2 - 1) * EDGE * 3.2; flat[i * 3 + 1] = ((w - Math.floor(w)) * 2 - .8) * EDGE * 2.4; }
     const g = keep(new THREE.BufferGeometry()); g.setAttribute("position", new THREE.BufferAttribute(flat, 3)); g.setAttribute("tint0", new THREE.BufferAttribute(tint, 3, true)); g.setAttribute("big", new THREE.BufferAttribute(big, 1));
-    const m = keep(new THREE.ShaderMaterial({ ...glow, uniforms: { ratio: { value: 1 } }, vertexShader: "attribute vec3 tint0; attribute float big; uniform float ratio; varying vec3 tint; varying float seen; void main() { tint = tint0; seen = .30; gl_PointSize = (.9 + big * .5) * ratio; gl_Position = vec4(position.xy, 0., 1.); }", fragmentShader: DOT }));
+    const m = keep(new THREE.ShaderMaterial({ ...glow, uniforms: { ratio: { value: 1 } }, vertexShader: "attribute vec3 tint0; attribute float big; uniform float ratio; varying vec3 tint; varying float seen; void main() { tint = tint0; seen = .30; gl_PointSize = (.9 + big * .5) * ratio; gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.); }", fragmentShader: DOT }));
     const points = Object.assign(new THREE.Points(g, m), { renderOrder: 0, frustumCulled: false }); scene.add(points); return m;
   })();
   const stars = (() => {
-    const { at, tint, big } = starsOf(STARS), g = keep(new THREE.BufferGeometry()); g.setAttribute("position", new THREE.BufferAttribute(at, 3)); g.setAttribute("tint0", new THREE.BufferAttribute(tint, 3, true)); g.setAttribute("big", new THREE.BufferAttribute(big, 1));
+    const { at, tint, big } = starsOf(STARS), g = keep(new THREE.BufferGeometry()); g.setAttribute("position", new THREE.BufferAttribute(laid(at), 3)); g.setAttribute("tint0", new THREE.BufferAttribute(tint, 3, true)); g.setAttribute("big", new THREE.BufferAttribute(big, 1));
     // (Nearer, each is a little larger; no star is ever more than a few points across.)
     const m = keep(new THREE.ShaderMaterial({ ...glow, uniforms: { ratio: { value: 1 }, near: { value: 0 } }, vertexShader: "attribute vec3 tint0; attribute float big; uniform float ratio, near; varying vec3 tint; varying float seen; void main() { tint = tint0; seen = .36 + .6 * near; gl_PointSize = (1.0 + big * (.55 + 1.5 * near)) * ratio; gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.); }", fragmentShader: DOT }));
     scene.add(Object.assign(new THREE.Points(g, m), { renderOrder: 2, frustumCulled: false })); return m;
@@ -98,7 +101,7 @@ export const createGalaxyView = (canvas, { onLook = () => {}, onHover = () => {}
       void main() {
         vec2 at = cell + mid, p = position.xy; float turn = dice(at); if (turn > .5) p = p.yx; if (fract(turn * 7.) > .5) p.x = 1. - p.x; if (fract(turn * 23.) > .5) p.y = 1. - p.y;
         vec2 spot = (at + p) * wide; float thick = texture2D(picture, spot / ${(2 * HALF).toFixed(1)} + .5).a;
-        tint = tint0; seen = much * (1. - smoothstep(2.2, 3., distance(spot, here) / wide)) * step(dice(p + at * .37), thick * 1.15 + .02); seen *= .35 + .5 * big; gl_PointSize = (1. + big * 1.35) * ratio; gl_Position = seen > 0. ? projectionMatrix * modelViewMatrix * vec4(spot, (position.z - .5) * 900., 1.) : vec4(2., 2., 2., 1.);
+        tint = tint0; seen = much * (1. - smoothstep(2.2, 3., distance(spot, here) / wide)) * step(dice(p + at * .37), thick * 1.15 + .02); seen *= .35 + .5 * big; gl_PointSize = (1. + big * 1.35) * ratio; gl_Position = seen > 0. ? projectionMatrix * modelViewMatrix * vec4(spot, 0., 1.) : vec4(2., 2., 2., 1.);
       }` }));
     const points = Object.assign(new THREE.Points(g, m), { renderOrder: 2, frustumCulled: false }); scene.add(points); return { m, points, wide };
   });
@@ -146,7 +149,10 @@ export const createGalaxyView = (canvas, { onLook = () => {}, onHover = () => {}
     frame = 0; if (gone || lost) return;
     const gap = last ? Math.min(80, time - last) : 16; if (last) onPace(time - last); last = time;
     if (slide.x || slide.y) { aim.x += slide.x * gap; aim.y += slide.y * gap; const slow = Math.exp(-gap / 160); slide.x *= slow; slide.y *= slow; if (Math.hypot(slide.x, slide.y) < aim.far * 1e-6) { slide.x = 0; slide.y = 0; } }
-    kept(aim); const step = still() ? 1 : 1 - Math.exp(-gap / 85); now.x += (aim.x - now.x) * step; now.y += (aim.y - now.y) * step; now.far *= (aim.far / now.far) ** step;
+    // (A picture that came late moves it no further than any other, or it would jump. And the middle goes as the distance does, so that the star under his
+    // pointer stays under it all the way.)
+    kept(aim); const step = still() ? 1 : 1 - Math.exp(-Math.min(gap, 34) / 85), far = now.far * (aim.far / now.far) ** step, part = Math.abs(aim.far - now.far) > now.far * 1e-4 ? (far - now.far) / (aim.far - now.far) : step;
+    now.x += (aim.x - now.x) * part; now.y += (aim.y - now.y) * part; now.far = far;
     const going = Math.hypot(aim.x - now.x, aim.y - now.y) > now.far * 2e-4 || Math.abs(Math.log(aim.far / now.far)) > 5e-4 || slide.x || slide.y; if (!going) Object.assign(now, aim);
     stand(now); const near = clamp(Math.log(whole() / now.far) / Math.log(whole() / 9000), 0, 1);
     haze.material.uniforms.much.value = 1 - .7 * near; haze.material.uniforms.near.value = near; stars.uniforms.near.value = near; gold.near.value = near; lines.opacity = .2 + .06 * near;
@@ -194,13 +200,13 @@ export const createGalaxyView = (canvas, { onLook = () => {}, onHover = () => {}
   return {
     goTo, whole: () => goTo({ x: 0, y: -2500, far: whole() }), zoom: (by) => zoomAt((width + pad.left - pad.right) / 2, height / 2, by), nudge: (dx, dy) => goTo({ x: aim.x + dx * aim.far * .16, y: aim.y + dy * aim.far * .16, far: aim.far }),
     toSun: () => goTo({ x: SUN.x, y: SUN.y, far: 16000 }), // (`side`: so many pixels at the right are covered.)
-    toRegion: (region, side = 0) => { const far = clamp(9200 * Math.max(1, 1.62 * height / Math.max(320, width - pad.left - pad.right - side)), 9200, 10400), one = 2 * Math.tan(LENS / 2 * RAD) * far / height; goTo({ x: region.x + side / 2 * one, y: region.y, far }); },
+    toRegion: (region, side = 0) => { const fits = clamp(9200 * Math.max(1, 1.62 * height / Math.max(320, width - pad.left - pad.right - side)), 9200, 10400), far = regionAt(aim.x, aim.y) === region ? Math.min(aim.far, fits) : fits, one = 2 * Math.tan(LENS / 2 * RAD) * far / height; goTo({ x: region.x + side / 2 * one, y: region.y, far }); },
     // His regions: [{ n, share }].
     show: (rows) => { gold.set(rows); ask(); }, again: ask,
     choose: (region) => { chosen = region; mark(pressed, chosen); mark(edge, chosen); ask(); },
     // What lies over it at the sides (the Advisor, a card): the middle of the galaxy keeps to the middle of what is left.
     room: (next) => { if (next.left === pad.left && next.right === pad.right) return; const all = aim.far >= whole() * .999; pad = next; if (all) aim.far = whole(); ask(); },
-    where: () => ({ ...now }), screenOf: (x, y, z) => { stand(now); return screenOf(x, y, z); },
+    wheel, where: () => ({ ...now }), screenOf: (x, y, z) => { stand(now); return screenOf(x, y, z); },
     dispose: () => { gone = true; if (frame) cancelAnimationFrame(frame); watch.disconnect(); for (const [name, take, how] of heard) canvas.removeEventListener(name, take, how); for (const one of own) one.dispose(); renderer.dispose(); },
   };
 };
