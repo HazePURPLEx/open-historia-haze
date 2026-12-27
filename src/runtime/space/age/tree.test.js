@@ -77,9 +77,9 @@ test("how long it takes is the plan's sum, at his own pace", () => {
   const all = TREE.filter((one) => one.side === "space" && !one.place), found = (world) => over(world, DAY, addGameDays(DAY, 1500000)).rows.filter((row) => !techNamed(row.id).step), sums = plan(all.map((one) => one.name)), rows = found(ok(withAllLines(game(), true, when))); assert.equal(rows.length, 75);
   // (Far Schools and the steps past a line's end make the rest a little quicker than that sum.)
   for (const row of rows) assert.ok(Math.abs(diffGameDays(DAY, row.on) / sums.get(row.id) - 1) < 0.05, `${row.id}: ${diffGameDays(DAY, row.on)} and ${sums.get(row.id)}`);
-  // As he really is, his mind four times as quick and with a good laboratory, the whole of it is some two hundred years, and half that at full funding (dials.js).
+  // As he really is, his mind four times as quick and with a good laboratory, the whole of it is some two hundred and thirty years, and half that at full funding (dials.js).
   const him = game({ learning: 4, labs: [{ name: "The Lab", field: "Craft", quality: 50 }] }), years = (world) => diffGameDays(DAY, found(world).at(-1).on) / 365.25, plain = years(ok(withAllLines(him, true, when)));
-  assert.ok(plain > 170 && plain < 230, plain); const quick = years(ok(withAllLines(ok(withFunding(him, "crash")), true, when))); assert.ok(Math.abs(quick - plain / 2) < 2, quick);
+  assert.ok(plain > 200 && plain < 260, plain); const quick = years(ok(withAllLines(ok(withFunding(him, "crash")), true, when))); assert.ok(Math.abs(quick - plain / 2) < 2, quick);
 });
 
 test("each of its own that makes research quicker does as it says", () => {

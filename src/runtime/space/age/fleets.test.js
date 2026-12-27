@@ -27,6 +27,14 @@ const ok = (done) => { assert.equal(done.problem, undefined, done.problem); retu
 const run = (from, cuts, start = DAY, end = END) => { let at = start, next = from, turn = 0; const sums = { in: 0, out: 0 }; while (at < end) { const day = addGameDays(at, Math.min(cuts[turn % cuts.length], diffGameDays(at, end))), done = settleSpace(next, HIM, at, day); next = json(done.world); sums.in += Math.round(done.money.in * 100); sums.out += Math.round(done.money.out * 100); at = day; turn += 1; } return { world: next, sums, one: fleetNamed(next, "fleet-1") }; };
 const same = (start, end = END) => { const once = run(start, [9999], DAY, end), daily = run(start, [diffGameDays(DAY, end) > 800 ? 7 : 1], DAY, end), odd = run(start, [3, 30, 1, 77, 12], DAY, end); for (const other of [daily, odd]) { assert.deepEqual(other.world.hisSpace, once.world.hisSpace); assert.deepEqual(other.sums, once.sums); } return once; };
 
+test("an Ark that is there and back within days waits for a month's people, and brings as many", () => {
+  const start = ok(withOrder(world(["Torch Engine", "Warp One"], fleet({ ark: 10 })), HIM, "fleet-1", { do: "carry", from: "earth", to: "colony-1" }, when)), done = same(start), one = fleetNamed(done.world, "fleet-1");
+  // Once a month from its second trip on, and never with more or fewer aboard for it.
+  assert.ok(one.trips >= 11 && one.trips <= 14, one.trips); assert.ok(Math.abs(one.brought / (10 * 1000 + PEOPLE_DIALS.earth * 11) - 1) < 0.05, one.brought); assert.ok(one.leg.left.endsWith("-01") || one.leg.to === "earth");
+  // Where the road is long it goes as soon as it can.
+  const slow = ageOf(run(ok(withOrder(world([], fleet({ ark: 1 })), HIM, "fleet-1", { do: "carry", from: "earth", to: "colony-1" }, when)), [9999], DAY, "2036-01-01").world).fleets[0]; assert.ok(slow.trips > 1);
+});
+
 test("the engines are as fast as the plan's sums, and today's four are as they were", () => {
   assert.deepEqual(ENGINE_KEYS, ["rocket", "ion", "nuclear", "fusion"]); assert.deepEqual(AGE_ENGINE_KEYS, ["torch", "antimatter", "warp1", "warp2", "warp3"]);
   const years = (engine, ly) => daysAcross(engine, ly * LIGHT_YEAR_KM) / 365.25, near = (value, wanted) => assert.ok(Math.abs(value / wanted - 1) < 0.06, `${value}, not ${wanted}`);

@@ -45,8 +45,8 @@ test("a colony starts with a year of all it needs, once, and so does one of an o
 });
 
 test("round the Sun the Earth sells what is short, dearer the more it is, and never more than a small part of what he holds", () => {
-  const got = (row) => ({ ...row, got: 1 }), bare = [got(colony(1, "moon", 1500))], rich = goodsMonth(world(bare), DAY, HIM);
-  assert.deepEqual(fromEarth(rich, DAY), { people: 20, building: 15, ships: 10 }); assert.equal(earthBill(rich, DAY), earthPrice(20) + earthPrice(15) + earthPrice(10)); assert.ok(earthPrice(2000) > 15 * earthPrice(200) && earthPrice(1) >= DIALS.load);
+  const got = (row) => ({ ...row, got: 1 }), bare = [got(colony(1, "moon", 1500))], rich = goodsMonth(world(bare), DAY, HIM), town = DIALS.needs.building[2] * DIALS.sizes[2];
+  assert.deepEqual(fromEarth(rich, DAY), { people: 20, building: town, ships: 10 }); assert.equal(earthBill(rich, DAY), earthPrice(20) + earthPrice(town) + earthPrice(10)); assert.ok(earthPrice(2000) > 15 * earthPrice(200) && earthPrice(1) >= DIALS.load);
   assert.equal(coverAt(rich, "sun", "people", DAY), 1); assert.ok(Math.abs(colonyOn(rich, colonyBy(rich, "colony-1"), DAY).costs - earthBill(rich, DAY)) < 1);
   const little = goodsMonth(world(bare, { money: 3e6 }), DAY, HIM); assert.ok(earthBill(little, DAY) > 0 && earthBill(little, DAY) <= 3e6); assert.ok(coverAt(little, "sun", "ships", DAY) < 1);
   const none = goodsMonth(world(bare, { money: 0 }), DAY, HIM); assert.equal(earthBill(none, DAY), 0); assert.equal(coverAt(none, "sun", "people", DAY), 0);
@@ -109,7 +109,7 @@ test("what he builds takes metal: from the store first, and what is lacking come
   const dock = { ...stocked, science: { discoveries: [...stocked.science.discoveries, { name: "Orbital Dock", date: "2020-01-01" }] } }, ships = withShips(dock, HIM, { what: "freighter", many: 2 }, { date: DAY, round: 1 }); assert.ok(!ships.problem, ships.problem); assert.equal(storeAt(ships.world, "sun", DAY).building, 1000 - 24);
   assert.ok(priceOfShips(bare, "freighter", 2, "earth", DAY) > priceOfShips(stocked, "freighter", 2, "earth", DAY));
   // Round another star he keeps what they need there for a year.
-  const nova = starOf(NOVA), far = world([{ ...colony(1, NOVA, 1500), got: 1 }], { goods: { [nova]: { building: 100 } } }); assert.equal(metalFor(far, nova, 50, DAY).has, 0); assert.equal(metalFor(withAge(far, () => ({ goods: { [nova]: { building: 300 } } })), nova, 50, DAY).has, 50);
+  const nova = starOf(NOVA), year = 12 * DIALS.needs.building[2] * DIALS.sizes[2], far = world([{ ...colony(1, NOVA, 1500), got: 1 }], { goods: { [nova]: { building: 100 } } }); assert.equal(metalFor(far, nova, 50, DAY).has, 0); assert.equal(metalFor(withAge(far, () => ({ goods: { [nova]: { building: year + 50 } } })), nova, 50, DAY).has, 50);
 });
 
 test("a fleet with something to do burns fuel, after what people need, and brings half as much without any", () => {
