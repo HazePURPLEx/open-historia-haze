@@ -49,22 +49,24 @@ const needsHim = (start, from) => {
 // --- The days of space only ---------------------------------------------------------------------------------------------------------------------------
 // A generator, so that whoever runs it can let the page breathe: it gives each day it has come to, and at last { world, to, happened, ofAge, births }.
 //   to      the day it ended: the one asked for, or sooner where something needs him, or he is home
-export const spaceOnlyDays = function* (world, player, from, until, { round = 0 } = {}) {
+export const spaceOnlyDays = function* (world, player, from, until, { round = 0, seen = null } = {}) {
   let to = homeOn(world, until), done = null; const ends = needsHim(world, from);
-  while (!done?.world) { if (done?.stopsOn) to = done.stopsOn; done = yield* spaceDays(world, player, from, to, { round, until: ends }); }
+  while (!done?.world) { if (done?.stopsOn) to = done.stopsOn; done = yield* spaceDays(world, player, from, to, { round, until: (day, now) => { seen?.(now); return ends(day, now); } }); }
+  to = done.to;
   // (Children come when they come. What was born is on the record by its day, so it is counted here and never again.)
   const lived = settleExpecting(done.world, from, to);
   return { world: withAgeOn(lived.world, to, () => ({})), to, happened: done.happened, ofAge: done.ofAge, births: lived.births };
 };
 const through = (days) => { let at = days.next(); while (!at.done) at = days.next(); return at.value; };
 export const settleSpaceOnly = (world, player, from, to, options) => withSameMap(() => through(spaceOnlyDays(world, player, from, to, options)));
-// The same with the page left free every so often: `rest(day)` is waited for.
+// The same with the page left free every so often: `rest(day, world)` is waited for, with his space as it stands by that day.
 export const settleSpaceSlowly = async (world, player, from, to, options, { rest = async () => {}, most = 40 } = {}) => {
-  const days = spaceOnlyDays(world, player, from, to, options);
+  let now = world;
+  const days = spaceOnlyDays(world, player, from, to, { ...options, seen: (next) => { now = next; } });
   for (;;) {
     const at = withSameMap(() => { const end = Date.now() + most; let one = days.next(); while (!one.done && Date.now() < end) one = days.next(); return one; });
     if (at.done) return at.value;
-    await rest(at.value);
+    await rest(at.value, now);
   }
 };
 

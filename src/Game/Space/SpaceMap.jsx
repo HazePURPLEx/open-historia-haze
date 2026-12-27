@@ -47,6 +47,7 @@ import { OverviewCard } from "./OverviewCard.jsx";
 import { createSeen } from "./theirWay.js";
 import { useWorldBars } from "./useWorldBars.js";
 import { WorldCard } from "./WorldCard.jsx";
+import { YearsGoing } from "./YearsGoing.jsx";
 import { ColonyCard } from "./ColonyCard.jsx";
 import { ResearchCard, ResearchTree } from "./ResearchPage.jsx";
 import { StarCard } from "./stars/StarCard.jsx";
@@ -162,6 +163,7 @@ export function SpaceMap({ game = "", onClose, onReady, drawer = 0, events = fal
       <div>{[4, 3, 2, 1, 0].map((n) => <button type="button" key={n} aria-pressed={at.level === n} onClick={() => (n === 4 ? go({ level: 4 }) : zoom.current?.level(n))}>{LEVELS[n]}</button>)}</div><i><b ref={dot} /></i>
       <span><button type="button" aria-label="Closer" onClick={() => zoom.current?.by(-0.75)}>+</button><button type="button" aria-label="Farther" onClick={() => zoom.current?.by(0.75)}>−</button></span>
     </div>
+    <YearsGoing />
     {table && <div className="oh-space oh-space-over">{page === "research" ? <ResearchTree world={world} pick={picked} onPick={onTree} /> : <CountriesPage world={world} date={date} pick={picked} onPick={onOthers} looks={!person} />}</div>}
     <aside ref={card} aria-label={here}>
       <nav className="oh-space-tabs" aria-label="Space">{PAGES.filter(([key]) => person || TO_LOOK.has(key)).map(([key, name]) => <button type="button" key={key} aria-pressed={page === key} onClick={() => setAt({ ...at, page: key, pick: "" })}>{name}{asks[key] > 0 && <i>{asks[key]}</i>}</button>)}</nav>

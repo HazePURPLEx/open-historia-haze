@@ -63,6 +63,7 @@ import { FromAbove } from "./FromAbove.jsx";
 import { FleetsOver } from "../Space/FleetsOver.jsx";
 import { OrbitsOver } from "../Space/OrbitsOver.jsx";
 import { WarBox } from "./WarBox.jsx";
+import { useAsLastSeen } from "../Map/unhurried.js";
 import { cityById, cityIn } from "../../runtime/turf/areas.js";
 import { cityGround, gangsOf } from "../../runtime/turf/ground.js";
 import { AreaPart } from "../GameUI/power/AreaPart.jsx";
@@ -92,7 +93,7 @@ const playerOf = (game) => String(game?.country ?? ""), roundOf = (game) => Numb
 // `events`: the Events panel is open, on the left. `net`: he has the Net on it (netLayer.js), which has a card of its own (Net/NetCard.jsx) and none
 // of Political's buttons; what he had open on Political is as he left it when he goes back, and the other way about.
 export function PoliticalMap({ shapes, game = "", net = false, covered = false, drawer = 0, events = false }) {
-  const world = useRuntimeState("world", (value) => value), phone = useIsMobile(), onBar = useMemo(() => usesPhoneForChats(world), [world]);
+  const world = useAsLastSeen(useRuntimeState("world", (value) => value)), phone = useIsMobile(), onBar = useMemo(() => usesPhoneForChats(world), [world]);
   const isAtlas = useMapSettingValue(MAP_SETTING_KEYS.mapMode, "political") === "world";
   const canvas = useRef(null), men = useRef(null), sky = useRef(null), over = useRef(null), map = useRef(null), top = useRef(null), card = useRef(null), bar = useRef(null), zoom = useRef(null);
   // Where he left it (whereLeft.js): what is open, and what the map shows.
@@ -101,7 +102,7 @@ export function PoliticalMap({ shapes, game = "", net = false, covered = false, 
   const names = polityDisplayName;
   useEffect(() => { ensurePolityNames(); return subscribePolityNames(() => { renamed((turn) => turn + 1); map.current?.draw(); }); }, []);
 
-  const date = useRuntimeState("game", dateOf) || "", find = useSyncExternalStore(subscribePlaceFinder, getPlaceFinder, getPlaceFinder);
+  const date = useAsLastSeen(useRuntimeState("game", dateOf) || ""), find = useSyncExternalStore(subscribePlaceFinder, getPlaceFinder, getPlaceFinder);
   const provinces = useMemo(() => (world ? provincesOf(world) : []), [world]);
   // The countries that are his to run.
   const player = useRuntimeState("game", playerOf) || "", round = useRuntimeState("game", roundOf) || 0, led = useMemo(() => (world && player ? countriesHeLeads(world, player) : []), [world, player]);

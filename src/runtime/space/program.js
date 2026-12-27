@@ -291,7 +291,7 @@ const worthOf = (row) => (row.find ? PLACES[row.place].hard * 1.5e6 : 0) + (row.
 
 // --- A skip's days ---------------------------------------------------------------------------------------------------------------------------------------------------
 const pennies = (value) => Math.round(value * 100) / 100;
-// { world, happened, ofAge, money: { in, out }, unpaid }: `ofAge` what happened of the space age. The same whether the days are gone through at once or a few at a time,
+// { world, to, happened, ofAge, money: { in, out }, unpaid }: `to` the day it ended, `ofAge` what happened of the space age. The same whether the days are gone through at once or a few at a time,
 // for whoever has too little as well: it takes what he holds, down to nothing and never further, and `unpaid` is what there was nothing left for. Nothing of his stops for
 // it but research, which goes on for the days that are paid (age/settle.js).
 export const settleSpace = (world, player, from, to, options) => withSameMap(() => { const days = spaceDays(world, player, from, to, options); let at = days.next(); while (!at.done) at = days.next(); return at.value; });
@@ -300,14 +300,15 @@ export const spaceDays = function* (world, player, from, to, { round = 0, until 
   // (While the Earth stands still, and as it catches up, what has been worked out up here is never worked out again.)
   const { stopped } = ageOf(world), { on: done } = normalizeSpace(world?.hisSpace);
   if (stopped && done > from) from = done;
-  if (!hasSpace(world) || !isGameDate(from) || !isGameDate(to) || !(diffGameDays(from, to) > 0)) return { world, happened: [], ofAge: [], money: { in: 0, out: 0 }, unpaid: 0 };
-  const rows = happened(world, from, to), finds = rows.reduce((sum, row) => sum + worthOf(row), 0), days = diffGameDays(from, to), start = famous(world, from, to), wallet = walletOf(start, player), held = wallet.has;
+  if (!hasSpace(world) || !isGameDate(from) || !isGameDate(to) || !(diffGameDays(from, to) > 0)) return { world, to, happened: [], ofAge: [], money: { in: 0, out: 0 }, unpaid: 0 };
+  const rows = happened(world, from, to), finds = rows.reduce((sum, row) => sum + worthOf(row), 0), start = famous(world, from, to), wallet = walletOf(start, player), held = wallet.has;
   const found = rows.reduce((all, row) => { const worth = worthOf(row); return worth ? { ...all, [row.date]: (all[row.date] || 0) + worth * 100 } : all; }, {});
   let last = "", age = null;
-  const walk = ageDays(start, player, from, to, until && ((day, now) => { if (!last && until(day, now)) last = day; }), wallet, (now, day) => { const near = nearDay(now, day); return found[day] ? { ...near, in: near.in + found[day] } : near; });
-  // (What it comes to is worked out for the days it was asked for: one that is to end sooner is asked for again, to that day.)
+  const walk = ageDays(start, player, from, to, until && ((day, now) => { if (last || !until(day, now)) return ""; last = day; if (rows.some((row) => row.date > day)) return ""; to = day; return "stop"; }), wallet, (now, day) => { const near = nearDay(now, day); return found[day] ? { ...near, in: near.in + found[day] } : near; });
+  // (One that is to end sooner ends there. Only where something he sent up was still to come after it, which was counted already, is it asked for again, to that day.)
   while (!age) { const at = walk.next(); if (at.done) age = at.value; else if (last && last < to) return { stopsOn: last }; else yield at.value; }
   // (In his ledger it is a line each for the whole of the skip: so his fortune is put back to what it was, and moved by those.)
+  const days = diffGameDays(from, to);
   let next = holdingNow(age.world, player, held);
   const income = pennies(wallet.in / 100 - finds), out = pennies(wallet.out / 100);
   if (income) next = withMoneyIn(next, player, { amount: income, text: `Space, ${count(days)} days`, date: to, taxable: true }).world;
@@ -318,7 +319,7 @@ export const spaceDays = function* (world, player, from, to, { round = 0, until 
   if (research) next = withMoneyOut(next, player, { amount: research, text: `Space research, ${count(days)} days`, date: to }).world;
   // What he had booked, and went up on its day: the last three, for the map to show.
   for (const row of rows.filter((one) => one.what === "launched").slice(-3)) { const space = normalizeSpace(next.hisSpace), one = [...space.craft, ...space.bases].find((each) => each.id === row.id); if (one?.from) next = goingUp(next, { id: one.id, from: one.from, date: one.left, round, player, name: one.name }); }
-  return { world: put(next, () => ({}), to), happened: rows, ofAge: age.happened, money: { in: pennies(wallet.in / 100), out }, unpaid: pennies(wallet.short / 100) };
+  return { world: put(next, () => ({}), to), to, happened: rows, ofAge: age.happened, money: { in: pennies(wallet.in / 100), out }, unpaid: pennies(wallet.short / 100) };
 };
 
 // --- In words -----------------------------------------------------------------------------------------------------------------------------------------------------------

@@ -62,3 +62,12 @@ test("ten years with all of it going are the same in one press and by the month,
   const months = going(start, 31, true).world; assert.deepEqual(plain(months.hisSpace), plain(once.world.hisSpace)); assert.equal(months.person.values.fortune, once.world.person.values.fortune);
   assert.deepEqual(plain(going(plain(start), 9999).world), plain(once.world), "the same again from the save");
 });
+
+test("a skip that something ends sooner is the very one he would have had by asking for that day", () => {
+  let world = all({ colonies: 12, money: 4e12 }).world || all({ colonies: 12, money: 4e12 }), from = DAY, sooner = 0;
+  for (let n = 0; n < 4 && from < END; n += 1) {
+    const long = settleSpaceOnly(world, ME, from, END); if (long.to < END) sooner += 1;
+    assert.deepEqual(plain(long), plain(settleSpaceOnly(world, ME, from, long.to))); world = long.world; from = long.to;
+  }
+  assert.ok(sooner, "something ends one sooner");
+});
