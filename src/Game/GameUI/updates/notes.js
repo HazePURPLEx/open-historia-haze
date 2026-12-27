@@ -487,6 +487,7 @@ const NEW_UPDATES = [
         "Everybody has one of the new heads now, women and men: you, the people you know, everybody in your scenes, and the portraits. The same name always has the same face, and it goes by their country, their age and what you chose on their card. The older faces are gone. Anybody you saved with one opens with the new head nearest to it.",
         "Heads, arms and hands have the size they have on real people, short or tall, and people stand straighter with their arms at their sides.",
         "Hands have clean fingertips and nails and longer fingers, and hang loosely when they rest.",
+        "Dresses and tops with thin straps lie on her, at the neckline and over the shoulders, however she sits or lifts her arms.",
         "In the scene editor, Face has a button of its own beside Body: the heads at the top, then mixing, then the eyes, brows, nose, mouth, cheeks and jaw, all on one page. Press somebody's head and Change the face takes you there too.",
         "The first whole heads for a man: Callum, 35, Marcus, 30, Arjun, 40, Mateo, 28, Kenji, 30, and Walter, in his sixties, with a short grey beard. They are in the look editor, under Face.",
         "Men can have a beard on every whole head: stubble, a short one or a full one, with the Beard slider under Hair and skin or from Body and looks. It has the colour of their hair and goes along when they talk and smile. Walter keeps his own.",

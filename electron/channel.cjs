@@ -23,6 +23,12 @@ const STABLE_APP_NAME = "Open Historia Fate";
 // electron-builder.multiplayer.yml (server/multiplayerPackaging.test.js).
 const MULTIPLAYER_APP_NAME = "Open Historia Multiplayer";
 
+// The owner's test app (`npm run dist:win:test`, .github/workflows/desktop-test.yml): the test version as a fourth
+// application, Windows only, beside the client and never over it (HazePURPLEx, 2026-12-27). Its own profile, saves and
+// settings; it reads the client's scenarios (electron/clientLibrary.cjs). It has to match `productName` in
+// electron-builder.test.yml (server/testClientPackaging.test.js).
+const TEST_APP_NAME = "Open Historia Fate Test";
+
 // Which build this is. scripts/stamp-channel.mjs writes electron/channel.json for
 // the beta build (`npm run dist:win:beta` and the beta release workflow); the
 // stable build ships no such file, reads "stable", and every branch that asks is
@@ -39,4 +45,4 @@ const readChannel = (dir, env = process.env) => {
   }
 };
 
-module.exports = { BETA_APP_NAME, MULTIPLAYER_APP_NAME, STABLE_APP_NAME, readChannel };
+module.exports = { BETA_APP_NAME, MULTIPLAYER_APP_NAME, STABLE_APP_NAME, TEST_APP_NAME, readChannel };

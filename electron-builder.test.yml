@@ -1,0 +1,71 @@
+# Packaging config for the owner's test app: the test version (`try/editor`) as an application of its own, for Windows
+# only (HazePURPLEx, 2026-12-27). Built by .github/workflows/desktop-test.yml, or `npm run dist:win:test`.
+#
+# Like electron-builder.beta.yml, it is passed with --config, so electron-builder IGNORES the `build` block in
+# package.json: this is a complete config, and the client's stays untouched by anything here.
+#
+#   appId / productName  its own install folder, Start menu entry and uninstall entry, beside the client. productName is
+#                        also TEST_APP_NAME in electron/channel.cjs, which gives the running app its own saves and
+#                        settings (%APPDATA%\Open Historia Fate Test). It reads the client's scenarios and never writes
+#                        to the client's folder (electron/clientLibrary.cjs).
+#   publish              its own release, desktop-test, the same tag as TEST_UPDATE_MANIFEST in electron/main.cjs.
+#
+# server/testClientPackaging.test.js keeps these in agreement.
+appId: io.github.hazepurplex.openhistoriafate.test
+# Without parentheses, for the same reason as the beta's.
+productName: Open Historia Fate Test
+
+# Identical to package.json's `build.files`.
+files:
+  - LICENSE
+  - dist/**
+  - "!dist/screenshots/**"
+  - "!dist/screenshot.png"
+  - server/**
+  - "!server/data/**"
+  - "!server/**/*.test.js"
+  - electron/**
+  - "!electron/speech/*.{cs,swift,plist}"
+  - scripts/fetch-map-assets.mjs
+  - scripts/map-assets.json
+  - fmg/dist/**
+  - package.json
+  - "!**/*.map"
+
+asarUnpack:
+  - scripts/**
+  # The system speech programs (electron/speechSystem.cjs; their sources stay
+  # out, above): nothing can be started from inside the archive.
+  - electron/speech/**
+
+publish:
+  - provider: generic
+    url: https://github.com/HazePURPLEx/open-historia-haze/releases/download/desktop-test
+    channel: latest
+
+directories:
+  output: release
+  buildResources: build
+
+# Chromium's own menus in English only: some 40 MB less to install.
+electronLanguages:
+  - en-US
+
+win:
+  target:
+    - target: nsis
+      arch:
+        - x64
+  icon: electron/test-assets/icon-test.png
+
+nsis:
+  differentialPackage: false
+  # One click: no questions, installed for this user, and it opens when it is done.
+  oneClick: true
+  include: build/installer-test.nsh
+  perMachine: false
+  createDesktopShortcut: true
+  createStartMenuShortcut: true
+  shortcutName: Open Historia Fate Test
+  uninstallDisplayName: Open Historia Fate Test
+  artifactName: Open-Historia-Fate-Test-Setup.${ext}
