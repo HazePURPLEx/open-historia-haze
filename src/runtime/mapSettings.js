@@ -22,6 +22,8 @@ export const MAP_SETTING_KEYS = {
     defaultBasemap: "map_basemap_default",
     defaultBasemapOn: "map_basemap_default_on",
     displayMode: "display_window_mode",
+    // How large the interface is, in percent (runtime/interfaceSize.js); unset is 100.
+    interfaceSize: "interface_size",
     mapMode: "map_mode",
     // Empty/unset means "use the scenario author's label font" (world.labelFont,
     // itself defaulting to Georgia). A family name here is a local, reversible
@@ -245,6 +247,7 @@ export function getMapSettingValue(key, fallback = "") {
 // The value settings' names in the diagnostics log, as the Settings panel shows
 // them; an empty value is the scenario author's choice.
 const VALUE_SETTING_LABELS = {
+    [MAP_SETTING_KEYS.interfaceSize]: "Interface size",
     [MAP_SETTING_KEYS.defaultBasemap]: "Default basemap",
     [MAP_SETTING_KEYS.labelFont]: "Label font",
     [MAP_SETTING_KEYS.polityLabelMaxZoom]: "Polity name visibility",

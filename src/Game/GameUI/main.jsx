@@ -37,6 +37,7 @@ import { panelIs } from "./window/trail.js";
 import { Search } from "./search";
 import { ForcesPanel } from "./forces";
 import { ADVISOR_SLIDE } from "./advisorSlide.js";
+import { sized } from "../../runtime/interfaceSize.js";
 import { useIsMobile } from "../../runtime/useIsMobile.js";
 import { useBackToClose } from "../../runtime/backToClose.js";
 import { MAP_CARD_OPENED, SAFE_BOTTOM, SAFE_LEFT, SAFE_RIGHT } from "../../runtime/mobileUi.js";
@@ -99,6 +100,7 @@ const ADVISOR_COUNTRY_WIDTH = 320; // (A country's game keeps it: wider, the map
 const ADVISOR_LEFT_CLEARANCE_REM = 23.5;
 // (`bar`: the bar of six is wider than that. It gives up its names for the drawer, hudDock.js, and the drawer stops short of the rest of it: on a
 // window with no room for its usual width beside them, it is as narrow as it goes.)
+// Widths are kept as they are at 100% and drawn at the interface's size (runtime/interfaceSize.js).
 const clampAdvisorWidth = (px, bar = false) => {
   const viewport = typeof window !== "undefined" ? window.innerWidth : 1280;
   const rem = typeof document !== "undefined"
@@ -107,16 +109,16 @@ const clampAdvisorWidth = (px, bar = false) => {
   // A window too narrow to leave that room (a phone) still gets the default width.
   const max = Math.max(
     viewport - (bar ? barRoomRem() : ADVISOR_LEFT_CLEARANCE_REM) * rem,
-    Math.min(bar ? ADVISOR_MIN_WIDTH : ADVISOR_COUNTRY_WIDTH, viewport - 16),
+    Math.min(sized(bar ? ADVISOR_MIN_WIDTH : ADVISOR_COUNTRY_WIDTH), viewport - 16),
   );
-  return Math.round(Math.min(Math.max(px, Math.min(ADVISOR_MIN_WIDTH, max)), max));
+  return Math.round(Math.min(Math.max(px, Math.min(sized(ADVISOR_MIN_WIDTH), max)), max));
 };
 const readAdvisorWidth = (bar = false) => {
   try {
     const saved = Number(localStorage.getItem("oh-advisor-width"));
-    if (Number.isFinite(saved) && saved > 0) return clampAdvisorWidth(saved, bar);
+    if (Number.isFinite(saved) && saved > 0) return clampAdvisorWidth(sized(saved), bar);
   } catch { /* private-mode storage — fall through to default */ }
-  return clampAdvisorWidth(bar ? ADVISOR_DEFAULT_WIDTH : ADVISOR_COUNTRY_WIDTH, bar);
+  return clampAdvisorWidth(sized(bar ? ADVISOR_DEFAULT_WIDTH : ADVISOR_COUNTRY_WIDTH), bar);
 };
 const baseStyle = {
   position: "fixed",
@@ -733,7 +735,7 @@ const Main = ({
     draggedAdvisorWidthRef.current = null;
     if (w === null) return;
     setAdvisorWidth(w);
-    try { localStorage.setItem("oh-advisor-width", String(w)); } catch { /* ignore */ }
+    try { localStorage.setItem("oh-advisor-width", String(Math.round(w / sized(1)))); } catch { /* ignore */ }
   }, []);
 
   // Keep the saved width valid if the window shrinks below it.

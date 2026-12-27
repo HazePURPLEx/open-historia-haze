@@ -58,6 +58,7 @@ import { earthMaps } from "./zoom/earthMaps.js";
 import "../GameUI/window/window.css";
 import "../GameUI/power/power.css";
 import "./space.css";
+import { sized } from "../../runtime/interfaceSize.js";
 import "./spaceMap.css";
 
 const dateOf = (game) => String(game?.gameDate ?? "").slice(0, 10), playerOf = (game) => String(game?.country ?? ""), roundOf = (game) => Number(game?.round) || 0;
@@ -139,7 +140,7 @@ export function SpaceMap({ game = "", onClose, onReady, drawer = 0, events = fal
   useLayoutEffect(() => { latest.current = { ...latest.current, world, date, at, ground, onClose, shows, rise: latest.current?.rise ?? wantedSpace()?.rise ?? null }; zoom.current?.show(shows); });
   // The middle of the map is the middle of what is not covered: so it is wider than the window, by as much as the card covers.
   useLayoutEffect(() => {
-    const fit = () => { const wide = window.innerWidth, its = card.current?.getBoundingClientRect(), from = events ? Math.min(37.5 * 16, Math.max(27 * 16, wide * 0.34)) + 12 : 0, to = its && wide > 760 ? its.left : wide, middle = (from + to) / 2, half = Math.max(middle, wide - middle); setFree((was) => (was.left === middle - half && was.width === half * 2 ? was : { left: middle - half, width: half * 2 })); };
+    const fit = () => { const wide = window.innerWidth, its = card.current?.getBoundingClientRect(), from = events ? Math.min(sized(600), Math.max(sized(432), wide * 0.34)) + 12 : 0, to = its && wide > 760 ? its.left : wide, middle = (from + to) / 2, half = Math.max(middle, wide - middle); setFree((was) => (was.left === middle - half && was.width === half * 2 ? was : { left: middle - half, width: half * 2 })); };
     fit(); const watch = new ResizeObserver(fit); if (card.current) watch.observe(card.current); window.addEventListener("resize", fit); return () => { watch.disconnect(); window.removeEventListener("resize", fit); };
   }, [drawer, events]);
   useEffect(() => { if (card.current) card.current.scrollTop = 0; }, [at.page, at.level, at.place, at.star, at.region, at.colony, at.pick]);

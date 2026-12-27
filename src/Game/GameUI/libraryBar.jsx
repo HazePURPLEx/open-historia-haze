@@ -5021,7 +5021,7 @@ const LibraryTopBar = ({ onOpenSettings, settingsOpen, onOpenDebugConsole, debug
                   justifyContent: "space-between",
                   margin: "0 auto",
                   maxWidth: APP_SHELL_MAX_WIDTH,
-                  minHeight: `calc(${BAR_HEIGHT}px + ${SAFE_TOP})`,
+                  minHeight: `calc(${BAR_HEIGHT / 16}rem + ${SAFE_TOP})`,
                   padding: `calc(0.85rem + ${SAFE_TOP}) calc(1.6rem + ${SAFE_RIGHT}) 0.85rem 1.6rem`,
                   width: "100%",
                 }}

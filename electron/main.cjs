@@ -23,7 +23,7 @@ const { TEST_APP_NAME } = require("./channel.cjs");
 const { borrowClientMap, followClientScenarios } = require("./clientLibrary.cjs");
 const { carryOverLibrary } = require("./carryOver.cjs");
 const { createLayeredUpdater } = require("./layeredUpdate.cjs");
-const { attachZoomKeys } = require("./zoomKeys.cjs");
+const { ZOOM_LEAST, ZOOM_MOST, attachZoomKeys, zoomSizeOf } = require("./zoomKeys.cjs");
 const { installMicrophonePermission } = require("./microphone.cjs");
 const { createSystemSpeech } = require("./speechSystem.cjs");
 const { createPayloadUpdater } = require("./payloadUpdate.cjs");
@@ -607,6 +607,41 @@ const installDesktopDisplayMode = () => {
   };
 };
 
+// --- interface size --------------------------------------------------------
+// Settings > Interface size, in percent: the zoom of the window's page, which
+// Ctrl with + and - change too (zoomKeys.cjs). Kept beside the app's data, as
+// the display mode is. Until one is chosen the window keeps the zoom it has.
+const INTERFACE_SIZE_FILE = path.join(USER_ROOT, "interface-size.json");
+const readInterfaceSize = () => {
+  try {
+    const size = Number(JSON.parse(fs.readFileSync(INTERFACE_SIZE_FILE, "utf8"))?.size);
+    return size >= ZOOM_LEAST && size <= ZOOM_MOST ? size : null;
+  } catch {
+    return null;
+  }
+};
+const saveInterfaceSize = (size) => {
+  try {
+    fs.writeFileSync(INTERFACE_SIZE_FILE, JSON.stringify({ size }));
+  } catch (error) {
+    logMain("warn", "interface-size.save", String(error?.message || error));
+  }
+};
+const applyInterfaceSize = (win, size = readInterfaceSize()) => {
+  if (!size || !win || win.isDestroyed() || zoomSizeOf(win.webContents) === size) return;
+  win.webContents.setZoomFactor(size / 100);
+};
+const installInterfaceSize = () => {
+  globalThis.__ohInterfaceSize = {
+    get: () => ({ supported: true, size: mainWindow && !mainWindow.isDestroyed() ? zoomSizeOf(mainWindow.webContents) : readInterfaceSize() ?? 100 }),
+    set: (size) => {
+      saveInterfaceSize(size);
+      applyInterfaceSize(mainWindow, size);
+      return { supported: true, size };
+    },
+  };
+};
+
 // The Advisor's microphone through the system's own speech recognition
 // (speechSystem.cjs), for POST /api/desktop/speech/listen.
 const installSystemSpeech = () => {
@@ -967,8 +1002,9 @@ const createMainWindow = () => {
     // this window needs a context menu at all is to surface what this enables.
     webPreferences: { spellcheck: true },
   });
-  // Ctrl+= zooms in as Ctrl+- zooms out (zoomKeys.cjs).
-  attachZoomKeys(win.webContents);
+  // Ctrl+= zooms in as Ctrl+- zooms out (zoomKeys.cjs); the size is the one in Settings.
+  attachZoomKeys(win.webContents, saveInterfaceSize);
+  win.webContents.on("dom-ready", () => applyInterfaceSize(win));
   // The Advisor's microphone, for the game's own page only (microphone.cjs).
   installMicrophonePermission(win.webContents.session, {
     origin: () => `http://localhost:${process.env.PORT || 3000}`,
@@ -1202,6 +1238,7 @@ const boot = async () => {
   if (launchUpdate.installing) return;
   installSharedGameEngine();
   installDesktopDisplayMode();
+  installInterfaceSize();
   installSystemSpeech();
   relocateLegacyStockMap();
   relocateOwnFolderMap();

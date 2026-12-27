@@ -23,6 +23,7 @@ import { keepsCharacter, showsCharacter } from "../../runtime/character.js";
 import { keepsCircle } from "../../runtime/circle.js";
 import { keepsGovernment } from "../../runtime/government.js";
 import { keepsPerson } from "../../runtime/person.js";
+import { sized } from "../../runtime/interfaceSize.js";
 import { inSharedGame } from "../../multiplayer/client/sharedGameBridge.js";
 
 // The pill itself.
@@ -65,7 +66,7 @@ export const usesPhoneForChats = (world) => keepsPerson(world) && !inSharedGame(
 export const BAR_SCREENS = Object.freeze(["you", "people", "business", "power", "science", "plan"]);
 export const BAR_WIDTH_REM = 44;
 export const BAR_SMALL_REM = 30;
-const BAR_NAMES_QUERY = "(min-width: 1040px)";
+const BAR_NAMES_FROM = 1040;
 // Search beside it, with the gaps before and after.
 const BAR_SEARCH_REM = 3.2;
 // How much of the window a drawer on the right has (main.jsx: the Advisor's): the bar gives up its names where they would lie over it, with
@@ -74,14 +75,11 @@ let drawer = 0;
 const drawerTells = new Set();
 export const noteRightDrawer = (px) => { const now = Math.max(0, Number(px) || 0); if (now === drawer) return; drawer = now; for (const tell of [...drawerTells]) tell(); };
 export const barRoomRem = (named = false) => tidy(DOCK_LEFT_REM + (named ? BAR_WIDTH_REM : BAR_SMALL_REM) + BAR_SEARCH_REM);
-const remNow = () => (typeof document !== "undefined" && typeof getComputedStyle === "function" && parseFloat(getComputedStyle(document.documentElement).fontSize)) || 16;
-export const namesFit = () => typeof window === "undefined" || !window.matchMedia || (window.matchMedia(BAR_NAMES_QUERY).matches && (!drawer || window.innerWidth - drawer >= barRoomRem(true) * remNow()));
+export const namesFit = () => typeof window === "undefined" || !window.innerWidth || (window.innerWidth >= sized(BAR_NAMES_FROM) && (!drawer || window.innerWidth - drawer >= sized(barRoomRem(true) * 16)));
 const onWidth = (tell) => {
-    const query = window.matchMedia?.(BAR_NAMES_QUERY);
-    query?.addEventListener?.("change", tell);
     window.addEventListener("resize", tell);
     drawerTells.add(tell);
-    return () => { query?.removeEventListener?.("change", tell); window.removeEventListener("resize", tell); drawerTells.delete(tell); };
+    return () => { window.removeEventListener("resize", tell); drawerTells.delete(tell); };
 };
 
 // Whether the dock shows the Government: a game with any institution.
