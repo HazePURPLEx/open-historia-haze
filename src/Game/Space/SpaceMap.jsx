@@ -132,7 +132,7 @@ export function SpaceMap({ game = "", onClose, onReady, drawer = 0, events = fal
   if (!world || !date) return null;
   const shared = { world, player, when, said, at, go, map, onTree, onOthers, close: onClose, plan, onPlan: setPlan, onColony: (colony) => go({ colony }), onWorld: (place) => go({ place }) };
   const star = starNamed(at.star), here = nameOf(world, at), asks = asksOf(world).length, picked = at.pick || "";
-  return <section className="ohc-screen oh-win oh-space oh-space-map" aria-label="Space" data-going={going ? "" : undefined} data-coming={ready ? undefined : ""} data-events={events ? "" : undefined}>
+  return <section className="ohc-screen oh-win oh-space oh-space-map" aria-label="Space" data-going={going ? "" : undefined} data-coming={ready ? undefined : ""} data-events={events ? "" : undefined} data-over={at.page === "research" || at.page === "countries" ? "" : undefined}>
     <div className="oh-space-box" ref={box} style={free} role="application" aria-label="Space, from the ground to the galaxy. Scroll to come closer or go farther, drag to look round." />
     {at.place && at.place !== "orbit" && showsGreen(world, at.place, date) && <Turning key={`${game}:${at.place}`} {...{ world, date, game, onPlayed }} place={at.place} ready={at.level < 2 && ready} />}
     <div className="oh-space-head" ref={head}>

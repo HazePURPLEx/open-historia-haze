@@ -9,7 +9,7 @@ import { gateOn } from "../../runtime/space/age/starMap.js";
 import { ageOf } from "../../runtime/space/age/record.js";
 import { galaxySum, REGION_COUNT } from "../../runtime/space/age/galaxy.js";
 import { coloniesOf } from "../../runtime/space/age/standing.js";
-import { ageTechs, daysLeft, withResearch } from "../../runtime/space/age/tree.js";
+import { ageTechs, costFor, daysLeft, standsStill, withResearch } from "../../runtime/space/age/tree.js";
 import { craftOn, happened, knows, monthOn, saidOf, withHomeward } from "../../runtime/space/program.js";
 import { Choices } from "./Choices.jsx";
 import { peopleSaid } from "./colonySaid.js";
@@ -68,16 +68,16 @@ export function Trip({ world, id, date, said, when }) {
   </div>;
 }
 
-// What takes him further: what is under way in the space tree, and the way to it; or, with `only`, those of it that something here needs.
+// What takes him further: what is under way in the space tree, and what a line that stands idle could begin; or, with `only`, those of it that something here needs.
 export function Further({ world, player, when, said, onTree, only = null }) {
-  const rows = ageTechs(world), left = rows.filter((one) => one.status !== "found"), going = left.filter((one) => one.status === "going"), next = left.filter((one) => one.status === "open"), shown = only ? left.filter((one) => only.includes(one.name)) : going.length ? going : next.slice(0, 3);
+  const rows = ageTechs(world), left = rows.filter((one) => one.status !== "found"), going = left.filter((one) => one.status === "going"), next = left.filter((one) => one.status === "open"), shown = only ? left.filter((one) => only.includes(one.name)) : [...going, ...next.filter((one) => !going.some(({ line }) => line === one.line)).slice(0, Math.max(0, 3 - going.length))], still = standsStill(world, player);
   if (only && !shown.length) return null;
   return <article>
     <small>{only ? "What it needs" : "Getting further"}</small>
     {!left.length && <p>You have found everything there is to find about space.</p>}
     {!only && going.length > 0 && next.length > 0 && !going.some((one) => !one.science) && <p>Nothing is under way in the space tree.</p>}
-    {shown.map((one) => { const days = one.status === "going" && !one.science ? daysLeft(world, player, one.name, when.date) : null; return <div className="oh-space-tech" key={one.name} data-state={one.status}>
-      <div><b>{one.name}</b><p>{one.gives}</p>{one.status === "going" && <p className="oh-space-under">{Math.floor(one.done)}% done{days ? `, ${spanSaid(days)} to go` : ""}</p>}{one.status === "locked" && <p className="oh-space-under">After {one.missing.join(" and ")}</p>}</div>
+    {shown.map((one) => { const days = !one.science && one.status !== "locked" ? daysLeft(world, player, one.name, when.date) : null; return <div className="oh-space-tech" key={one.name} data-state={one.status}>
+      <div><b>{one.name}</b><p>{one.gives}</p>{one.status === "going" && <p className="oh-space-under">{Math.floor(one.done)}% done{!days ? "" : still ? ", waits for money" : `, ${spanSaid(days)} to go`}</p>}{one.status === "open" && days && <p className="oh-space-under">{spanSaid(days)}, {moneySaid(costFor(world, one.name, days))} in all</p>}{one.status === "locked" && <p className="oh-space-under">After {one.missing.join(" and ")}</p>}</div>
       {["open", "rests", "locked"].includes(one.status) ? <button type="button" disabled={said.busy} onClick={() => void said.write((was) => withResearch(was, one.name, when))}>{one.status === "locked" ? "Go after it" : "Research it"}</button> : <span>{one.status === "going" ? "Under way" : one.status === "next" ? "Next" : ""}</span>}
     </div>; })}
     {onTree && <button type="button" className="oh-space-go" data-quiet="" onClick={() => onTree(only?.length === 1 ? only[0] : "")}>See all of space research</button>}

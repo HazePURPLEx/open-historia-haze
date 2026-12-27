@@ -19,10 +19,12 @@ const NEAR_SAID = { ice: "Beside the ice.", crater: "Beside a great crater.", ca
 const Country = ({ code }) => { const name = useCountryDisplayName(code); return <span data-no-translate="">{name || code}</span>; };
 const whole = (place) => (["jupiter", "saturn", "uranus", "neptune", "ceres"].includes(place) ? placeAt(place).lands.replace(/^.*, /, "") : placeSaid(place));
 
-// Folded, those somebody else is in and a few that are free (his own stand above it, YoursHere in Bases.jsx); or every one, his first.
-const FEW = 8;
+// Folded, those somebody else is in and the first free one of each kind (his own stand above it, YoursHere in Bases.jsx); or every one, his first.
 export function LandsList({ place, world, when, go }) {
-  const { date } = when, [all, setAll] = useState(false), rows = useMemo(() => { const rank = (one) => (one.his.length ? 0 : one.others.length ? 1 : 2); return spotsSeen(world, place, date).filter((one) => one.id).sort((a, b) => rank(a) - rank(b) || b.people - a.people); }, [world, place, date]), others = rows.filter((one) => !one.his.length), shown = all ? rows : others.slice(0, Math.max(FEW, others.filter((one) => one.others.length).length));
+  const { date } = when, [all, setAll] = useState(false), { rows, few } = useMemo(() => {
+    const rank = (one) => (one.his.length ? 0 : one.others.length ? 1 : 2), seen = spotsSeen(world, place, date).filter((one) => one.id).sort((a, b) => rank(a) - rank(b) || b.people - a.people), free = seen.filter((one) => rank(one) === 2);
+    return { rows: seen, few: [...seen.filter((one) => rank(one) === 1), ...free.filter((one, n) => free.findIndex(({ good }) => good === one.good) === n)] };
+  }, [world, place, date]), shown = all ? rows : few;
   if (rows.length < 2) return null;
   return <article>
     <small>{hasMap(place) ? `Its ${rows.length} regions` : "Where to come down"}</small>
