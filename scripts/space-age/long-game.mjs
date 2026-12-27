@@ -19,12 +19,13 @@ import { LINES } from "../../src/runtime/space/age/lines.js";
 import { nextUp } from "../../src/runtime/space/age/nextUp.js";
 import { ageOf } from "../../src/runtime/space/age/record.js";
 import { starOf } from "../../src/runtime/space/age/stars.js";
+import { worksOf } from "../../src/runtime/space/age/works.js";
 import { foundBy, treeOf } from "../../src/runtime/space/age/tree.js";
 
 const asked = (name, usual) => process.argv.find((one) => one.startsWith(`--${name}=`))?.split("=")[1] || usual;
 const WHO = asked("who", "steady"), YEARS = Number(asked("years", 100)), KEEP = asked("keep", ""), LOOKS = [10, 25, 50, 75, 100], who = PLAYERS[WHO];
 // What he sees for the first time, or what is another great thing: not the month's news, a ship built or a load brought home.
-const NEW = new Set(["found", "vault", "colony", "stage", "world", "star", "region", "great", "galaxy", "full", "country"]), SIZES = ["town", "city", "world", "homeworld"];
+const NEW = new Set(["found", "vault", "colony", "stage", "world", "star", "region", "great", "galaxy", "full", "country", "work"]), SIZES = ["town", "city", "world", "homeworld"];
 const kb = (one) => Math.round(JSON.stringify(one ?? 0).length / 1024), size = (world) => ({ space: kb(world.hisSpace), all: kb(world), parts: Object.entries(ageOf(world)).map(([key, one]) => [key, kb(one)]).sort((a, b) => b[1] - a[1]).slice(0, 4) });
 const timed = (world, at, days) => { const from = performance.now(); settleSpace(world, ME, at, addGameDays(at, days)); return Math.round(performance.now() - from); };
 
@@ -66,6 +67,7 @@ const out = [`### ${WHO}`, "", "| First | When |", "| --- | --- |", ...Object.en
   "| After | Colonies, stars | People | Regions, full | Found | Comes in a year | Goes out | Spent on building | He holds | A door costs | Made for each needed: people, building, ships, energy | Save: space, all | Month, year, ten years |", `|${" --- |".repeat(13)}`,
   ...looks.map((look) => { const row = years[look.after - 1]; return `| ${look.after} | ${row.colonies}, ${row.stars} | ${people(row.people)} | ${row.regions}, ${row.full} | ${row.found} | ${pounds(row.in)} | ${pounds(row.out)} | ${pounds(row.built)} | ${pounds(row.has)} | ${pounds(row.door)} | ${["people", "building", "ships", "energy"].map((key) => row.flows[key] ?? "-").join(", ")} | ${look.size.space}, ${look.size.all} KB | ${look.month}, ${look.year}, ${look.ten} ms |`; }), "",
   ...LINES.map(({ key, name }) => `- ${name} short: ${runs(years.filter((row) => row.short[key] >= 3).map((row) => row.year))}. From the Earth: ${runs(years.filter((row) => row.buys[key]).map((row) => row.year))}`),
+  `- Great works: ${worksOf(world, at).filter((one) => one.at).map((one) => `${one.name} (${one.since.slice(0, 4)} to ${one.on ? one.on.slice(0, 4) : `…, ${one.paid || 0} of ${one.months}`}, ${pounds(one.price)})`).join("; ") || "none"}`,
   ...LINES.map(({ key, name }) => `- ${name} pinches, where a tenth of his people or more live short of it: ${runs(years.filter((row) => row.hit?.[key] >= 10).map((row) => row.year))}`),
   ...LINES.map(({ key, name }) => `- ${name} made is less than is needed, for a tenth of his people or more: ${runs(years.filter((row) => row.less?.[key] >= 10).map((row) => row.year))}`),
   `- Told: ${Object.entries(counts).sort((a, b) => b[1] - a[1]).map(([what, many]) => `${what} ${many}`).join(", ")}`,

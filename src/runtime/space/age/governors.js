@@ -37,6 +37,7 @@ import { coloniesOf } from "./standing.js";
 import { regionOfStar, starNamed, starOf, STARS, worldsRound } from "./stars.js";
 import { heldBack, leftWith } from "./theirs.js";
 import { choicesIn, pickOf } from "./waits.js";
+import { hearsHim, inReach } from "./workDone.js";
 import { heIsOn } from "./whereHe.js";
 
 const QUIET = FACTION_DIALS.governor, month1 = (date) => `${date.slice(0, -2)}01`, nextMonth = (from) => month1(addGameDays(month1(from), 32));
@@ -89,7 +90,7 @@ const number = (value) => { const n = Math.floor(Number(value)); return value !=
 export const withRule = (world, key, rule, when) => {
   if (!hasPost(world, key, when.date)) return { world, problem: nobodyThere(world, key, when.date) };
   if ((rule.mode && !MODES.some((one) => one.key === rule.mode)) || (rule.goal && !GOALS.some((one) => one.key === rule.goal))) return { world, problem: "Choose one of these." };
-  const change = {}; for (const part of ["mode", "goal"]) if (part in rule) change[part] = rule[part] ?? null; for (const part of ["spend", "more"]) if (part in rule) change[part] = number(rule[part]);
+  const change = {}; for (const part of ["mode", "goal"]) if (part in rule) change[part] = rule[part] ?? null; for (const part of ["spend", "more"]) if (part in rule) change[part] = number(rule[part]); if ("works" in rule) change.works = rule.works ? 1 : null;
   return { world: withPost(world, key, () => change, when.date) };
 };
 
@@ -189,11 +190,13 @@ const isIn = (world, key, day) => { const place = heIsOn(world, day); return Boo
 // One new colony is off the limit he set, and its price off the month's.
 const startedOne = (world, place, cost, day) => { const { at } = ruleAt(world, place), next = withCostSpent(world, at.spend, cost, day); return at.more ? withPost(next, at.more, ({ more }) => ({ more: Math.max(0, more - 1) }), day) : next; };
 // Loyal or not, by the month: who goes hungry there, how long somebody keen has been kept where they are, and how long whoever governs a sector has heard nothing from him.
+// (Nobody in reach of the Voice grows unhappy: works.js.)
+const hearsPost = (world, key, day) => (rankOf(key) === "sector" ? hearsHim(world, key, day) : inReach(world, "voice", rankOf(key) === "star" ? key.slice(2) : key, day));
 const moods = (world, day) => {
   const hungry = new Set(coloniesOf(world, day).filter((one) => one.hungry).map((one) => governorAt(world, one.place)?.key)), change = {};
   for (const { key, run, since, loyal } of postsOf(world)) {
     if (!run || run === "robots") continue;
-    const kept = rankOf(key) !== "sector" && holderOfPost(world, key).keen && diffGameDays(since, day) >= DIALS.years * 365, worse = (hungry.has(key) ? DIALS.hungry : 0) + (kept ? DIALS.keen : 0) + (feelsForgotten(world, key, day) ? QUIET.loses : 0), next = wantsNothing(world, run) ? 100 : worse ? Math.max(0, loyal - worse) : loyal < DIALS.most ? Math.min(DIALS.most, loyal + DIALS.well) : loyal;
+    const kept = rankOf(key) !== "sector" && holderOfPost(world, key).keen && diffGameDays(since, day) >= DIALS.years * 365, worse = (hungry.has(key) ? DIALS.hungry : 0) + (kept ? DIALS.keen : 0) + (feelsForgotten(world, key, day) ? QUIET.loses : 0), next = wantsNothing(world, run) ? 100 : worse && !hearsPost(world, key, day) ? Math.max(0, loyal - worse) : loyal < DIALS.most ? Math.min(DIALS.most, loyal + DIALS.well) : loyal;
     if (next !== loyal) change[key] = { loyal: next };
     if (rankOf(key) === "sector" && isIn(world, key, day)) change[key] = { ...change[key], seen: day };
   }
@@ -267,6 +270,7 @@ export const GOVERNORS = Object.freeze({
       if (a.spend !== b.spend) said.push(b.spend === undefined ? `${cap(name(key))}: no limit on spending` : `${cap(name(key))}: up to ${money(b.spend)} a month`);
       if ((a.more ?? null) === null ? b.more !== undefined : b.more === undefined || b.more > a.more) said.push(b.more === undefined ? `${cap(name(key))}: as many new colonies as there is room for` : `${cap(name(key))}: up to ${b.more} new colonies`);
       if (b.gift && a.gift !== b.gift) said.push(`A present for whoever governs ${name(key)}`);
+      if (Boolean(a.works) !== Boolean(b.works)) said.push(b.works ? `Great works are begun by whoever governs ${name(key)}` : `Great works at ${name(key)} wait for you`);
       if (!a.green && b.green) said.push(`${cap(name(key))} is to be made green`);
       if ((b.may || 0) > (a.may || 0)) said.push(`${cap(name(key))}: up to ${money(b.may)} at a time without asking`);
     }

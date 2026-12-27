@@ -1,0 +1,9 @@
+/*! Open Historia — the great works on a card © 2026 Nicholas Krol, AGPL-3.0-or-later (see LICENSE). */
+.oh-work + .oh-work { border-top: 1px solid rgba(244, 241, 234, .1); margin-top: .9rem; padding-top: .9rem; }
+.oh-work-picture { aspect-ratio: 368 / 168; border: 1px solid rgba(214, 165, 75, .35); border-radius: 12px; box-sizing: border-box; display: block; margin: .35rem 0 .7rem; width: 100%; }
+.oh-work-brings { color: #f0cd8b !important; }
+.oh-work-row { display: grid; gap: .1rem; margin: 0; padding: .55rem 0; }
+.oh-work-row + .oh-work-row { border-top: 1px solid rgba(244, 241, 234, .1); }
+.oh-work-row > span { color: var(--soft); font-size: .88rem; }
+/* On the card after a skip: all of its width. */
+.oh-happened .oh-work-picture { border: 0; border-radius: 0; height: 100%; margin: 0; object-fit: cover; }

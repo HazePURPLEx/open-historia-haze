@@ -38,6 +38,7 @@ import { factionName } from "./factions.js";
 import { factionsOf, leftWith } from "./theirs.js";
 import { starNamed, starOf } from "./stars.js";
 import { engineNeeds } from "./starMap.js";
+import { workPrice, worksOf } from "./works.js";
 import { vaultKeyOf, vaultOf } from "./vault.js";
 import { worldOf } from "./whereHe.js";
 import { ageTechs, costOf, daysLeft, standsStill, treeOf, wayTo } from "./tree.js";
@@ -115,6 +116,7 @@ const ripe = (world, date, homes) => !holderOfPost(world, starPost("sun")) && ne
 const settled = (place) => ({ world, date }) => anywhere(world, date).includes(place) || normalizeSpace(world?.hisSpace).bases.some((one) => one.place === place && !one.closed);
 // The first of his worlds nobody governs, but for one he is being asked about already.
 const lacking = (world, homes) => homes.find((one) => !governorAt(world, one.place) && !(ageOf(world).choices?.open || []).some(({ kind, about }) => kind === "runner" && about === one.place));
+const openWork = (world, date) => worksOf(world, date).find(({ status }) => status === "open");
 // Whether any of them has a laboratory, or one on the way.
 const withLab = (homes) => homes.some((one) => (one.plots || []).some(({ what }) => what === "lab"));
 // The world he is on himself, or on his way to; "" on the Earth.
@@ -154,6 +156,8 @@ export const STEPS = Object.freeze([
   { key: "size", line: "building", place: "", done: ({ homes }) => !homes.length || stageOf(homes[0].people) === STAGES.at(-1), words: ({ homes: [one] }) => { const next = STAGES[STAGES.indexOf(stageOf(one.people)) + 1]; return `${one.name} has ${count(one.people)} people. At ${count(next.people)} it becomes ${next.key === "outpost" ? "an" : "a"} ${next.name.toLowerCase()}: build homes, a farm and a park there, or send people up.`; }, go: ({ homes: [one] }) => ({ colony: one.id }) },
   { key: "promote", line: "people", place: "", done: ({ world, date, homes }) => !ripe(world, date, homes), words: () => "Promote a governor to all the Sun's worlds: one switch and one limit for all of them.", go: { star: "sun" } },
   { key: "venus", line: "people", place: "venus", takes: ({ world }) => [...BAR_TECHS, worldTech("venus")].filter((name) => name && !knows(world, name)), why: "Venus can turn green then, as Mars does.", done: ({ world }) => Boolean(ageOf(world).worlds.venus?.bars), words: () => "Make Venus green as well: send Builders there.", go: { place: "venus" } },
+  // (A great work his builders can begin, while there is one: works.js.)
+  { key: "work", line: "building", place: "", done: ({ world, date }) => !openWork(world, date), words: ({ world, date }) => { const one = openWork(world, date); return `Your builders can build ${one.name}. ${one.brings} It takes ${span(one.months * 30.44)} and ${money(workPrice(world, one, date))}.`; }, go: { level: 4 } },
   { key: "region", line: "energy", place: "", takes: () => ["The Far Door"], why: "You can open a door to any region of the galaxy then.", words: ({ world }) => { const { begun } = galaxySum(world); return begun ? `Open the next region of the galaxy: you have ${count(begun - goneRegions(world))} of ${REGION_COUNT}.` : "Open a region of the galaxy."; }, done: ({ world }) => galaxySum(world).begun >= REGION_COUNT, go: { level: 4 } },
 ].map(Object.freeze));
 

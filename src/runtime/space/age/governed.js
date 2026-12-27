@@ -7,6 +7,7 @@
 //   seen, gift   whoever governs a sector: the day he last did something for them, and of his last present
 //   loyal   0 to 100, for a person              mode, goal   MODES, GOALS            spend   pounds a month, at the most    spent   of it, this month
 //   more    how many new colonies they may still start    may   the dearest thing he has said yes to    green   he has said they may make it green
+//   works   on a star or a sector: they begin great works by themselves (works.js)
 //
 // Only the record and what is read off it. Who may hold one and what they do is governors.js. Every size is dials.js GOVERNOR_DIALS. Nothing is told to the AI. Pure.
 import { isGameDate } from "../../gameDates.js";
@@ -54,7 +55,7 @@ const rowOf = (raw) => {
   if (MODES.some(({ key }) => key === raw.mode)) kept.mode = raw.mode; if (raw.goal !== undefined && GOALS.some(({ key }) => key === raw.goal)) kept.goal = raw.goal;
   for (const key of ["spend", "spent", "more", "may"]) { const n = raw[key] === undefined || raw[key] === null ? null : whole(raw[key]); if (n !== null) kept[key] = n; }
   for (const key of ["seen", "gift"]) if (held && run !== "robots" && isGameDate(raw[key])) kept[key] = raw[key];
-  if (raw.green) kept.green = 1;
+  if (raw.green) kept.green = 1; if (raw.works) kept.works = 1;
   read.set(raw, kept); return kept;
 };
 export const postOf = (world, key) => rowOf(ageOf(world).posts[key]);

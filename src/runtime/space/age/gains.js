@@ -4,9 +4,10 @@
 //   techAtWork.js     healing training recovery lasting costs growth making workshop parts robots soldiers holding guardsHold learning
 //   tree.js           rent             stateContracts.js, by way of grip.js and countrySums.js     food power hospitals homes roads
 //   sales.js          sunPower         aloft.js    needed        program.js, fleets.js, colony.js  aloft (what building off the Earth costs)
+//   works.js          what the great works that stand add to any of these comes on top of it
 //   fleets.js         trade shipKeep   colony.js   come colonyMoney colonyKeep     green.js  green     galaxy.js  galaxy fills     tree.js  tree
 // Only good comes of any of it. Asks nothing of the parts, so that it can be asked from anywhere. Pure.
-import { RESEARCH } from "./dials.js";
+import { RESEARCH, WORK_DIALS } from "./dials.js";
 import { MORE } from "./techsMore.js";
 
 const plain = (value) => String(value ?? "").replace(/\s+/g, " ").trim().toLowerCase();
@@ -19,9 +20,10 @@ const byWord = (found) => {
   if (!kept.has(found)) { const all = {}, had = new Set(); for (const one of found) { const name = plain(one?.name), does = !had.has(name) && one?.on && DOES.get(name); had.add(name); for (const [key, by] of Object.entries(does || NONE)) (all[key] ||= []).push([one.on, by]); } kept.set(found, all); }
   return kept.get(found);
 };
+// What the great works that stand add to it (works.js).
+const WORKS = Object.entries(WORK_DIALS.gains), byWorks = (works, key, date) => WORKS.reduce((sum, [work, gives]) => sum + (gives[key] && works[work]?.on && (!date || works[work].on <= date) ? gives[key] : 0), 0);
 export const gainOf = (world, key, date = "") => {
-  const tree = world?.hisSpace?.age?.tree; if (!tree) return 0;
-  let sum = 0;
+  const { tree, works } = world?.hisSpace?.age || NONE; let sum = works ? byWorks(works, key, date) : 0; if (!tree) return sum;
   if (Array.isArray(tree.found)) for (const [on, by] of byWord(tree.found)[key] || []) if (!date || on <= date) sum += by;
   // (Of a line's steps only the last is not yet his on a day before it.)
   if (tree.steps) for (const [line, by] of STEPS[key] || []) { const had = tree.steps[line], many = had?.did?.[key] || 0; if (many) sum += by * (many - (date && had.on > date && had.last === key ? 1 : 0)); }
