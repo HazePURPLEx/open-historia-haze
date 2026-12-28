@@ -1,0 +1,44 @@
+/*! Open Historia — the great peoples: whose is what © 2026 Nicholas Krol, AGPL-3.0-or-later (see LICENSE). */
+// OWNERS says whose each thing is, one word each: change that word and it is another people's, everywhere. The rest says what a thing is. How it is drawn is Game/Space/races/ and,
+// for ships and stations, theirs (ships/fleetShips.js, stations/). Nothing asks for a people by name where it can ask here. Nothing is told to the AI. Pure.
+import { chance } from "../../../SceneMaker/js/people/anybody.js";
+import { hasMet, otherBy } from "./others.js";
+import { homeOf } from "./homes.js";
+import { partyRead, partyRef } from "./parties.js";
+import { ageOf, withAge } from "./record.js";
+
+export const OWNERS = Object.freeze({
+  ilvane: "liss",
+  "liss-folk": "liss",
+  "celestial-ring": "liss",
+});
+
+// Who speaks for a people to somebody they meet: `kind`, a body (Game/Space/races/looks.js), and `home`, what is behind them (faceToFace.js).
+const SPEAKERS = Object.freeze({ ilvane: Object.freeze({ kind: "ilvane", drawn: "her", name: "Ilvane", home: "liss" }) });
+// The people in their streets. `kind`: their body; their names, women's and men's; and what they say to whoever stops, each line true on any day.
+const FOLK = Object.freeze({
+  "liss-folk": Object.freeze({
+    kind: "liss",
+    her: Object.freeze(["Aelis", "Mirea", "Sela", "Ione", "Wynna", "Nerys", "Talia", "Oruel", "Ysenne", "Liora", "Caith", "Elowe", "Senna", "Avaris", "Thessa", "Maruen"]),
+    him: Object.freeze(["Tharen", "Oriel", "Dorian", "Luen", "Kaeso", "Ilar", "Nerian", "Sorel", "Eskan", "Veyl", "Arden", "Taliesh", "Corin", "Hael", "Ruan", "Isander"]),
+    says: Object.freeze(["We listened to your radio for a century. Is it true that you argue about the weather?", "The light on my arms? My mother's pattern, and a little of a friend's.", "At home we would be lying in the shallows at this hour.", "You walk so fast, all of you. Is somebody waiting?", "I am older than your country. It isn't polite to ask how much.", "In our houses the women decide. I hear you do it otherwise.", "Listen. The ring sings when a ship comes in.", "Stay until the evening. We tell our stories in light."]),
+  }),
+});
+// A station that stands at their home from the day he has met them. `size` and `look`: stations.js; `people`: how many live there.
+const STATIONS = Object.freeze({ "celestial-ring": Object.freeze({ name: "Celestial Ring", size: "twin", look: "arms", people: 18000 }) });
+
+const theirs = (id, rows) => Object.keys(rows).filter((key) => OWNERS[key] === id);
+/** Who speaks for a people, or null where nobody is made yet. */
+export const speakerOf = (id) => SPEAKERS[theirs(id, SPEAKERS)[0]] || null;
+/** The people of a party's streets (parties.js), or null where they look as people of the Earth do. */
+export const folkOf = (owner) => { const read = partyRead(owner); return read?.kind === "other" ? FOLK[theirs(read.id, FOLK)[0]] || null : null; };
+/** Those about in a street of theirs, in the place of the ones who would be there: the same rows with names and bodies of that people, no two of one name. */
+export const asFolk = (folk, rows) => {
+  const had = new Set(); return rows.map((row) => { const names = folk[row.drawn], from = Math.floor(chance(`folk ${row.name}`)() * names.length), name = names.map((_, n) => names[(from + n) % names.length]).find((one) => !had.has(one)) || row.name; had.add(name); return { ...row, name, race: folk.kind }; });
+};
+/** From the day he has met a people, what is theirs stands at their home: the same world where all of it is there already. */
+export const withRace = (world, id, date) => {
+  if (!hasMet(world, id, date) || !otherBy(world, id)) return world; const place = homeOf(id), owner = partyRef("other", id), had = new Set(ageOf(world).stations.map((one) => one.id));
+  const rows = place ? theirs(id, STATIONS).map((key) => ({ id: `race-${key}`, ...STATIONS[key], owner, place, since: date })).filter((one) => !had.has(one.id)) : [];
+  return rows.length ? withAge(world, ({ stations }) => ({ stations: [...stations, ...rows] })) : world;
+};

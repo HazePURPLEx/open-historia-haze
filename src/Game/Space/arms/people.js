@@ -19,7 +19,7 @@ const pose = (body, x) => { body.x.set(x); body.trunk(); for (let k = 0; k < 2; 
 const OPEN = Object.freeze({ domes: [{ open: [] }], ways: [], airAt: () => 1, chokes: () => 0, pull: () => [0, 0], stopped: (_, x, z) => ({ x, z }) });
 
 /** `rows`: [{ name, age, drawn: "him" | "her", x, z, turn, stays }], all of them grown up: talk/town.js `folk`, whose `turn` 0 looks south. Whoever `stays` has a place there (behind the bar, in the alley) and leaves it only when there is shooting.
-    Each row gets `body`, the one who moves, and a body that has `talks` ({ x, z }) stands still and looks there. `city`: walk/plan.js; `air`: leak.js; `solid`: walk/solid.js; `looks(row)`: { shape, look } of somebody he has made, or null. */
+    Each row gets `body`, the one who moves, and a body that has `talks` ({ x, z }) stands still and looks there. `city`: walk/plan.js; `air`: leak.js; `solid`: walk/solid.js; `looks(row)`: { shape, look } of somebody he has made, or null; with `dress(person)` where something is laid over them once they stand there (races/). */
 export const createPeople = ({ scene, base, city, air, solid, looks = () => null, ground = 0.02 }) => {
   const all = [], parts = new Map(), inside = airIn(city); let gone = false, from = null;
   const clear = (x, z) => { const to = solid.clear(x, z); if (!inside) return to; const in_ = inside(to.x, to.z); return Math.hypot(in_.x - to.x, in_.z - to.z) > 1e-6 ? solid.clear(in_.x, in_.z) : to; }, free = (x, z) => { const got = solid.clear(x, z, 0.4); return Math.hypot(got.x - x, got.z - z) < 1e-6; };
@@ -39,7 +39,7 @@ export const createPeople = ({ scene, base, city, air, solid, looks = () => null
     async fill(rows, each = () => {}, { awaits = false } = {}) {
       from ??= await loadPeople({ base, light: false });
       for (const row of rows) {
-        const own = looks(row) || newcomer(row.drawn, row.name, { age: row.age, family: row.family || "" }), person = from.create(row.drawn); await person.settled; person.setShape(own.shape); await person.setLook(own.look); await person.settled; if (gone) { person.dispose(); return; }
+        const own = (await looks(row)) || newcomer(row.drawn, row.name, { age: row.age, family: row.family || "" }), person = from.create(row.drawn); await person.settled; person.setShape(own.shape); await person.setLook(own.look); await person.settled; if (!gone) await own.dress?.(person); if (gone) { person.dispose(); return; }
         const group = new Group(), body = new Body(row.drawn).attach(person), part = partOf(row.x, row.z), at = row.stays || !part.ways.spots.length ? [row.x, row.z] : part.ways.spots.reduce((a, b) => (Math.hypot(b[0] - row.x, b[1] - row.z) < Math.hypot(a[0] - row.x, a[1] - row.z) ? b : a)); group.add(person.root); scene.add(group);
         const one = createOne({ id: row.name, x: at[0], z: at[1], turn: Math.PI - (row.turn || 0), luck: (all.length * 0.37 + 0.13) % 1, stays: Boolean(row.stays) }); one.awaits = awaits; one.part = part; one.row = row; one.name = row.name; row.body = one; one.start = { x: one.x, z: one.z, turn: one.turn, stays: one.stays }; one.view = { person, group, body, x: new Float64Array(SIZE), stand: body.stand, wide: Math.abs(body.l[0].wide) }; show(one, 0); hangFree(person); all.push(one); each(row, all.length); await new Promise((go) => { setTimeout(go, 0); });
       }

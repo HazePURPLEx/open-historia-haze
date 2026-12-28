@@ -12,7 +12,7 @@ import { placeName } from "../../../runtime/space/places.js";
 import { YoungRow } from "../life/LifePage.jsx";
 import { daySaid, moneySaid } from "../spaceView.js";
 import { LissTalk } from "./LissTalk.jsx";
-import { PeoplePicture } from "./PeoplePicture.jsx";
+import { FaceToFace } from "../races/FaceToFace.jsx";
 import { moodWord, pointsSaid, WHY } from "./peopleSaid.js";
 import "../factions.css";
 import "./others.css";
@@ -59,7 +59,7 @@ export function PeopleCard({ world, player, when, said, go, onLife }) {
   const { name, word } = POWERS[LISS], heard = lissTold(world), home = homeOf(LISS), young = youngMet(world, date);
   return <>
     <article>
-      <PeoplePicture id={LISS} />
+      <FaceToFace id={LISS} />
       <div className="oh-faction-head"><h3 data-no-translate="">{name}</h3></div>
       <p className="oh-space-says">{word}. You have known them since <span className="oh-people-day" data-no-translate="">{daySaid(now.met)}</span>.</p>
       <span className="oh-faction-mood" data-mood={now.mood >= 70 ? "high" : now.mood < 25 ? "low" : undefined}><b>{moodWord(now.mood)}</b><i><u style={{ width: `${now.mood}%` }} /></i><em data-no-translate="">{now.mood}</em></span>

@@ -1,0 +1,11 @@
+/*! Open Historia — the light on the skin of the Liss © 2026 Nicholas Krol, AGPL-3.0-or-later (see LICENSE). */
+// What liss.js and ilvane.js both draw with, as pieces of a shader.
+import { Color, Vector3 } from "three";
+
+export const NOISE = "float dice_(vec3 p) { p = fract(p * .1031); p += dot(p, p.zyx + 31.32); return fract((p.x + p.y) * p.z); } float wave_(vec3 p) { vec3 i = floor(p), f = fract(p); f = f * f * (3. - 2. * f); return mix(mix(mix(dice_(i), dice_(i + vec3(1, 0, 0)), f.x), mix(dice_(i + vec3(0, 1, 0)), dice_(i + vec3(1, 1, 0)), f.x), f.y), mix(mix(dice_(i + vec3(0, 0, 1)), dice_(i + vec3(1, 0, 1)), f.x), mix(dice_(i + vec3(0, 1, 1)), dice_(i + vec3(1, 1, 1)), f.x), f.y), f.z); } float cloudy_(vec3 p) { return wave_(p) * .5 + wave_(p * 2.03 + 7.) * .27 + wave_(p * 4.1 + 3.) * .15 + wave_(p * 8.3) * .08; }";
+// Tide lines: rings that spread from the temples over the face and from the shoulders down the arms, broken here and there.
+export const TIDE = `${NOISE} float tide(float r, float step_, float wide, vec3 p) { float k = r / step_ + (wave_(p * .7) - .5) * .8, n = floor(k), f = abs(fract(k) - .5), long_ = wave_(p * .8 + n * 9.7), w = wide * smoothstep(.34, .8, long_), px = fwidth(r / step_); return smoothstep(w + px, w - px * .5, f) * smoothstep(.0, .05, w); }`;
+// The lines of a face: rings from the temples, two up the brow, one under each cheekbone.
+export const LINES = `{ float r = length((h - vec3(2.75, -.15, .1)) * vec3(1., .92, 1.)); float zone = smoothstep(3.55, 3.0, r) * smoothstep(1.5, 1.9, r) * smoothstep(-2.6, -1.6, h.y); mark = tide(r, .27, .17, h * vec3(1., 1.1, 1.)) * zone; { float a = .10 + .42 * pow(smoothstep(.75, 2.9, h.y), 1.6), w = .045 * smoothstep(.72, 1.25, h.y) * smoothstep(3.2, 1.6, h.y); mark = max(mark, smoothstep(w + .012, w - .012, abs(h.x - a)) * step(1.5, h.z) * smoothstep(.004, .012, w)); } { vec2 q = h.xy - vec2(1.62, -.52); float a = q.y + .20 * q.x * q.x - .32 * q.x, w = .035 * smoothstep(1.05, .2, abs(q.x)); mark = max(mark, smoothstep(w + .012, w - .012, abs(a)) * smoothstep(.004, .01, w) * step(1., h.z)); } }`;
+/** A colour as the shaders count it. */
+export const colourOf = (hex) => { const c = new Color(hex); return new Vector3(c.r, c.g, c.b); };

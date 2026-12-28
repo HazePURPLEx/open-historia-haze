@@ -1,0 +1,8 @@
+/*! Open Historia — how somebody of another people looks © 2026 Nicholas Krol, AGPL-3.0-or-later (see LICENSE). */
+// One line for each kind of body there is, fetched only when somebody of it is about to be seen. Whose people has which kind is runtime/space/age/races.js.
+const BODIES = Object.freeze({
+  liss: async ({ drawn, name }) => { const { dressAsLiss, lissLook } = await import("./liss.js"), it = lissLook(drawn, name); return { shape: it.shape, look: it.look, dress: (person) => dressAsLiss(person, it) }; },
+  ilvane: async (_, base) => { const { dressAsIlvane, ILVANE } = await import("./ilvane.js"), ways = {}; return { shape: ILVANE.shape, look: ILVANE.look, ways, dress: async (person) => { Object.assign(ways, await dressAsIlvane(person, base)); } }; },
+});
+/** `row`: { drawn, name }; `base`: where the game's files are. { shape, look, dress, ways }: what arms/people.js `looks` gives, and what else can be done with them once they stand there. */
+export const lookOfRace = (kind, row, base) => BODIES[kind](row, base);

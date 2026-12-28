@@ -6,6 +6,7 @@ import { jobsAt } from "./jobs.js";
 import { marketAt } from "./buying.js";
 import { doesAt, sizeOf } from "./stations.js";
 import { isYou } from "./parties.js";
+import { asFolk, folkOf } from "./races.js";
 
 // Who keeps what: a counter by what is done there (stations.js DOES).
 export const KEEPERS = Object.freeze({ bar: "keeps the bar", market: "sells on the market", mend: "runs the workshop", bed: "lets the rooms", yard: "runs the yard" });
@@ -22,11 +23,11 @@ const MOST = 8, SAYS = Object.freeze({
   new: ["The paint is still wet in places.", "Half the rooms are empty yet. It echoes."],
 });
 /** [{ name, born, age, drawn, keeps: a key of KEEPERS or "", who }] of a station: those at the counters first. `street`: which of its streets, with what `does` there. */
-export const folkAboard = (station, date, does, street = 0) => { const all = streetFolk({ id: `${station.id}${street ? `/${street}` : ""}` }, date, MOST), keeps = Object.keys(KEEPERS).filter((one) => does.includes(one)); return all.map((one, n) => ({ ...one, keeps: keeps[n] || "", who: keeps[n] ? KEEPERS[keeps[n]] : "lives here" })); };
+export const folkAboard = (station, date, does, street = 0) => { const all = streetFolk({ id: `${station.id}${street ? `/${street}` : ""}` }, date, MOST), keeps = Object.keys(KEEPERS).filter((one) => does.includes(one)); const folk = folkOf(station.owner); return (folk ? asFolk(folk, all) : all).map((one, n) => ({ ...one, keeps: keeps[n] || "", who: keeps[n] ? KEEPERS[keeps[n]] : "lives here" })); };
 /** What one of them says, another thing each time he asks. */
 export const saysAboard = (world, station, one, date, times = 0) => {
-  const rows = [...(SAYS[one.keeps] || [])], full = (station.people || 0) / sizeOf(station).people, work = jobsAt(world, station.id, date).length;
-  if (!one.keeps) { rows.push(...SAYS.street, ...(station.size === "twin" ? [] : SAYS.turning), ...(isYou(station.owner) ? SAYS.yours : []), ...(full < 0.5 ? SAYS.new : [])); }
+  const folk = folkOf(station.owner), rows = [...(folk ? [] : SAYS[one.keeps] || [])], full = (station.people || 0) / sizeOf(station).people, work = jobsAt(world, station.id, date).length;
+  if (folk) rows.push(...folk.says); else if (!one.keeps) { rows.push(...SAYS.street, ...(station.size === "twin" ? [] : SAYS.turning), ...(isYou(station.owner) ? SAYS.yours : []), ...(full < 0.5 ? SAYS.new : [])); }
   if (one.keeps === "bar" || !one.keeps) rows.push(work ? "There's work on the board by the lift, if you're looking." : "The board by the lift is empty. Quiet month.");
   if (one.keeps === "market" && doesAt(world, station.id, date).includes("market")) for (const good of marketAt(world, station.id, date)) if (good.cheap || good.dear) rows.push(good.cheap ? `${good.name} is cheap here. Take it somewhere that hasn't got any.` : `We never have enough of it here: ${good.name.toLowerCase()}. I'll pay well.`);
   const from = [...one.name].reduce((sum, letter) => sum + letter.charCodeAt(0), 0); return rows[(from + times) % rows.length];
