@@ -1,6 +1,6 @@
 # Calmer menus: the clear view
 
-**28 December 2026 · thread "Make the menus calmer and smaller" · `claude/project-thread-u3wyh5`.** Built on the joined branch `claude/project-thread-smw9wf` and merged with its newest, `25d572411` (the joined game with 0.0.27). `git merge` of this branch into it goes without a conflict.
+**28 December 2026 · thread "Make the menus calmer and smaller" · `claude/project-thread-u3wyh5`.** Built on the joined branch `claude/project-thread-smw9wf` and merged with `888e80dea` (the crew, and space for whoever plays a country). `git merge` of this branch into it goes without a conflict.
 
 ## For the owner
 The picture has the whole screen. One Menu button at the bottom left (or Tab) holds every page, every map, Settings and the way out. What you press opens a small card beside it, and More shows the rest a row at a time. Everything is an eighth smaller. No feature is gone.
@@ -28,14 +28,14 @@ The picture has the whole screen. One Menu button at the bottom left (or Tab) ho
 - `src/Game/GameUI/menu/`: `Menu.jsx` the button and its list, `clear.js` whether it applies (`useClear`, and the class `oh-clear` on the page), `offers.js` how the maps' switch, the phone, Search and the way out tell the menu what they have, `icons.jsx`, `menu.css` (also the windows and the Political map while it is clear).
 - `src/Game/Space/near/`: `nearSaid.js` what a card says and its few buttons, `NearCard.jsx`, `FleetNear.jsx`, `useBeside.js` where it stands, `near.css`.
 - `src/Game/GameUI/window/rows.js`: a long card as rows. It reads the card's own parts, so a new part is a row without doing anything.
-- `src/Game/Space/waiting.js`: how many things wait on each page of Space, for the menu and the tabs.
+- `src/Game/Space/waiting.js`: how many things wait on each page of Space, and whether there is a Crew page, for the menu and the tabs.
 - `src/Game/GameUI/business/BusinessNear.jsx`: Business small; the window itself is as it was.
 - `src/runtime/interfaceSize.js`: `USUAL_SCALE`.
 
 **To add something to the small card in Space:** one more in `acts` of `nearSaid.js`, opening a part of the full card by its `data-form`. To add a page to the menu: `PAGES` or `SPACE` in `Menu.jsx`.
 
 ## Tests
-250 test files, 1,498 tests, on the merged branch: none fails (all of space, the menus, windows, the update notices, the catalog, the maps and the interface size). ESLint: no errors. The full `npm test` was not run. The last mends (where a fleet's card stands, the Atlas's plates, Settings) were followed by the tests of those parts only: none fails. The production build works; the last mend of the fleet's card was seen in the dev build only. Played in Chromium at 1920 × 1080 on a late game with colonies and fleets. AI requests: unchanged; nothing in the prompts or in what is sent was touched.
+316 test files, 2,142 tests, on the merged branch: none fails (all of space, the menus, windows, the update notices, the catalog, the maps and the interface size). ESLint: no errors. The full `npm test` was not run. The last mends (where a fleet's card stands, the Atlas's plates, Settings) were followed by the tests of those parts only: none fails. The production build worked before the merge with the crew. After it, seen in the dev build: the Crew page and hiring as one person, and Space in a game as a country, which keeps the old bars and tabs. Played in Chromium at 1920 × 1080 on a late game with colonies and fleets. AI requests: unchanged; nothing in the prompts or in what is sent was touched.
 
 ## Players see
 `2027-01-clear-view`, with a look of its own.

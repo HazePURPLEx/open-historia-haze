@@ -69,7 +69,7 @@ import { FleetNear, FleetsNear } from "./near/FleetNear.jsx";
 import { useBeside } from "./near/useBeside.js";
 import { useRows } from "../GameUI/window/rows.js";
 import "../GameUI/window/rows.css";
-import { useIsMobile } from "../../runtime/useIsMobile.js";
+import { useClear } from "../GameUI/menu/clear.js";
 import { fleetNamed } from "../../runtime/space/age/fleets.js";
 import { WorldCard } from "./WorldCard.jsx";
 import { YearsGoing } from "./YearsGoing.jsx";
@@ -152,7 +152,7 @@ export function SpaceMap({ game = "", onClose, onReady, drawer = 0, events = fal
   useEffect(() => { left.set(game, at); });
 
   // --- Clear view (near/): one small card beside what he pressed, and the pages behind the menu (GameUI/menu/).
-  const phone = useIsMobile(), clear = !phone && playerIsPerson(world, player), nearFleet = clear && at.page === "fleets" && at.pick && fleetNamed(world, at.pick) ? at.pick : "", about = [at.page, nearFleet, at.level < 2 ? "" : at.level, at.star, at.place, at.spot, at.colony, at.region].join("|");
+  const clear = useClear() && playerIsPerson(world, player), nearFleet = clear && at.page === "fleets" && at.pick && fleetNamed(world, at.pick) ? at.pick : "", about = [at.page, nearFleet, at.level < 2 ? "" : at.level, at.star, at.place, at.spot, at.colony, at.region].join("|");
   const [shut, setShut] = useState(""), hidden = clear && !at.page && shut === about, [opened, setOpened] = useState({ about: "", more: false }), more = opened.about === about && opened.more, setMore = useCallback((on) => setOpened({ about, more: on }), [about]);
   const parts = useRef(null), line = useRef(null), table = at.page === "countries" || (at.page === "research" && (playerIsPerson(world, player) || (Boolean(player) && !inSharedGame()))), dock = !clear ? "" : at.page && !nearFleet && !at.among ? "right" : nearFleet || at.among ? "" : at.level > 1 ? "left" : at.level === 0 ? "right" : "", [, openRow] = useRows(parts, { on: clear && !table && !at.colony, about: `${about}|${at.page ? at.pick : ""}`, first: Boolean(at.page) });
   useBeside({ card, line, zoom, box, on: clear && !dock && !hidden, what: nearFleet || at.among?.[0] || "", right: drawer });
