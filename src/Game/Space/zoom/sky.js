@@ -8,7 +8,7 @@ import { NOISE } from "../works/real/kit.js";
 import { createRing } from "../works/real/ring.js";
 import { cloudPicture, cloudsAround, createBackdrop, createClouds } from "./clouds.js";
 import { createComets } from "./comets.js";
-import { createHoles } from "./holeOn.js";
+import { createHoles } from "./holeOn.js"; import { holeSeen } from "./holes.js";
 import { createRocks } from "./rocks.js";
 import { C, HALF_LENS, S, STAR, clamp, ln, smooth } from "./levels.js";
 
@@ -117,7 +117,7 @@ export const createStars = (canvas) => {
     lastPlaces = places; const { x, y, far } = view, l = ln(far), spot = (at) => ({ x: (at.x - x) / far, y: (at.y - y) / far }); back.uniforms.much.value = sky; if (!baked) { gas.bake(); baked = true; }
     // (A star with another beside it is two dots; a black hole is none.)
     const seen = []; for (const row of stars) { if (row.one.hole) continue; seen.push(row); if (row.one.pair) { const k = ((row.size * 0.2) / row.at.k); seen.push({ ...row, rx: row.rx + k, ry: row.ry - k * 0.5, size: row.size * 0.62, tint: LIGHT[row.one.pair] }); } } dots.show(seen);
-    holes.draw(stars.filter(({ one }) => one.hole).map((row) => ({ one: row.one, x: row.rx, y: row.ry, size: row.size, much: row.seen })), width, height, seconds);
+    holes.draw(stars.filter(({ one }) => one.hole).map((row) => ({ one: row.one, x: row.rx, y: row.ry, size: row.size, much: row.seen * holeSeen(row.size) })).filter(({ much }) => much > 0), width, height, seconds);
     clouds.show(cloudsAround(view)); if (homeSky.key !== home.key) homeSky = { key: home.key, much: 0 }; homeSky.much = Math.min(1, homeSky.much + gap / 900); sky_.draw(home, homeMuch * homeSky.much, width / height);
     const at_ = spot(home), dot = (2 * HALF_LENS) / height; comets.draw({ star: at_, far, much: loose, lines, dot, seconds }); rocks.draw({ star: at_, far, much: loose, fields: worldsAt(spot, far), ball: near && { ...near, ...spot(near), size: near.size / far }, seconds, tall: height / 2 / HALF_LENS, ratio, few });
     for (const { m, wide } of grains) { const much = clamp((wide * 5.6 - far) / (wide * 2.4), 0, 1), cx = x / wide, cy = y / wide, a = Math.floor(cx), b = Math.floor(cy); m.uniforms.much.value = much; m.uniforms.k.value = wide / far; m.uniforms.off.value.set(a - cx, b - cy); m.uniforms.mid.value.set(((a % 512) + 512) % 512, ((b % 512) + 512) % 512); }

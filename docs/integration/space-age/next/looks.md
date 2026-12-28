@@ -5,7 +5,7 @@
 ## For the owner
 Space has a lot more in it to look at. Nothing you own, earn or can do changes, no planet has moved or got another name, and the AI is told nothing new.
 
-- **Black holes.** A huge one in the middle of the galaxy, seen from anywhere in it, that you can fly down to. Ten more are real ones, where they really are. About fifty are made up, in every ninth region ("Black hole 13").
+- **Black holes.** A huge one in the middle of the galaxy that you can fly down to. It keeps to its size: on the galaxy map there is only the glow of the core, and the hole grows out of nothing on the way in (the owner, 28 December: "it should be to real scale"). Ten more are real ones, where they really are. About fifty are made up, in every ninth region ("Black hole 13").
 - **Asteroid fields.** Three round our Sun (the asteroid belt, and two camps on Jupiter's path) and one or more at most other stars. Press one, or scroll into it, and you are among the stones. Loose asteroids drift through every system and past the planet you are looking at.
 - **Planets.** Forty looks in place of nineteen, which were mostly the same ground in other colours: dunes, canyons, craters, salt, cracked ice, rivers of fire, eleven more kinds of giants. Some giants have rings. What a planet is worth stays with its kind (rock, ice, lava and so on), as before.
 - **Stars.** Red giants, small white dwarfs, and pairs that circle each other.

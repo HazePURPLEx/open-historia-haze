@@ -8,17 +8,24 @@ import { placeAt } from "../../../runtime/space/places.js";
 import { KINDS, STARS, starNamed, starOf, worldsRound } from "../../../runtime/space/age/stars.js";
 import { TYPES, typeOf } from "../world/worldTypes.js";
 import { cometAt, cometsOf } from "./comets.js";
-import { HOLES, holeNamed, holesIn, holeSize, NEAREST } from "./holes.js";
+import { HOLES, holeNamed, holesIn, holeSeen, holeSize, NEAREST } from "./holes.js";
 
 const some = [...STARS, ...[1, 77, 240, 400].flatMap((n) => starsIn(n))];
 
-test("the great black hole is in the middle, larger than any other from anywhere, and each one is found by its key and its region", () => {
+test("the great black hole is in the middle, larger than any other close by, and each one is found by its key and its region", () => {
   const [great, ...others] = HOLES; assert.ok(great.great && great.x === 0 && great.y === 0 && !others.some((one) => one.great));
-  for (const far of [60000, 9000, 700, 30, NEAREST]) for (const one of others.slice(0, 12)) assert.ok(holeSize(great, far, 900, 900) > holeSize(one, far, 900, 900), String(far));
+  for (const one of others.slice(0, 12)) assert.ok(holeSize(great, NEAREST, 900, 900) > holeSize(one, NEAREST, 900, 900));
   for (const one of HOLES) { assert.equal(holeNamed(one.key), one); assert.ok(one.region === 0 || holesIn(one.region).includes(one)); }
   assert.equal(new Set(HOLES.map(({ name }) => name)).size, HOLES.length); assert.equal(holeNamed("sun"), null); assert.equal(holeNamed(undefined), null);
   // (Nothing of the game takes one for a star or a place.)
   assert.equal(starNamed(great.key), null); assert.ok(holesIn(REGIONS[3].n).length <= HOLES.length);
+});
+
+test("the great black hole keeps to its size: nothing of it on the galaxy map, then it grows evenly out of nothing", () => {
+  const size = (far) => holeSize(HOLES[0], far, 1570, 900);
+  for (const far of [150000, 9000, 700, 60]) assert.equal(holeSeen(size(far)), 0, String(far));
+  for (let far = 40; far > NEAREST; far *= 0.8) { assert.ok(Math.abs(size(far * 0.8) / size(far) - 1.25) < 1e-9); assert.ok(holeSeen(size(far * 0.8)) >= holeSeen(size(far))); }
+  assert.equal(holeSeen(size(1)), 1); assert.ok(size(NEAREST) > 130);
 });
 
 test("asteroid fields: three round the Sun, the same ones each time, each found by its key, and no place to land", () => {
