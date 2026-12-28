@@ -37,7 +37,7 @@ import { requestDay } from "../AI/requestBudget.js";
 import { REQUEST_AGENT, describeRequestActivity, formatElapsedClock, requestActivity } from "../AI/requestActivity.js";
 import { agentClient, openAgentFolder } from "../AI/agentConnection.js";
 import { AGENT_BUTTON_STYLE } from "./agentWaitingNotice.jsx";
-import { getActivePlayerFocus, getActiveWorldDirection, useActiveFeatures, warsPlayOut } from "../../runtime/gameFeatures.js";
+import { getActivePlayerFocus, getActiveWorldDirection, useActiveFeatures } from "../../runtime/gameFeatures.js";
 import { logDebugEvent, setDebugLogContext } from "../../runtime/debugLog.js";
 import { useFailureReportButton } from "../../runtime/saveDebugLog.js";
 import { EVENT_TAG_ENUM } from "../../runtime/eventTags.js";
@@ -47,6 +47,7 @@ import YourWeek from "./YourWeek.jsx";
 import VoteCards from "./voteCard.jsx";
 import WhatChanged, { WhileYouWereAway } from "./whatChanged.jsx";
 import { runSpaceTime } from "../Space/spaceTimePress.js";
+import { pressTime } from "../Live/clock.js";
 import { forgetLive, liveSpeed } from "../Live/liveClock.js";
 import { LiveButtons, LiveDate, LiveNews, useLiveSpeed } from "../Live/LiveTime.jsx";
 // (The presses of the Earth stopped, only fetched by a game with him up there: Space/SpaceTime.jsx.)
@@ -3598,15 +3599,15 @@ const DateWidget = ({
         : { votes: [], stop: null }), [hasVotes, worldState, currentDate, calendar, gameData?.country]);
     const lengthOf = (days) => daysBefore(stop, { from: currentDate, days });
 
-    // Time that runs by itself (AI/liveTime.js), beside the skips: in a game that is only ever played as one person, as its wars go by themselves too.
+    // Time that runs by itself (AI/liveTime.js), beside the skips: in any scenario, whoever he plays. (What only a skip can settle stops it, liveDays.js cantRun.)
     // The Timeline's skips and its Undo begin from the day the save stands on, so opening it pauses.
-    const live = useLiveSpeed(), livePlays = hasVotes && !isMobile && warsPlayOut();
+    const live = useLiveSpeed(), livePlays = Boolean(gameData?.country) && !inSharedGame() && !(sharedDays > 0) && !isMobile;
     const pressLive = (what) => {
         if (what === "pause") { void pauseLive(); return; }
         if (isLoading || isRetryingHeld || isApplyingParked || sceneInProgress) return;
         if (openPanel === "skip") setPanel(null);
         logDebugEvent("turn", `Time runs by itself: ${what}.`, { round: gameData?.round ?? 0 });
-        void runLive(what).catch((error) => console.warn("[live time]", error));
+        void pressTime(what).catch((error) => console.warn("[live time]", error));
     };
     useEffect(() => { if (live && (openPanel === "skip" || mainMenuOpen)) void pauseLive(); }, [live, openPanel, mainMenuOpen]);
     useEffect(() => () => { if (liveSpeed()) void pauseLive().finally(forgetLive); else forgetLive(); }, []);
