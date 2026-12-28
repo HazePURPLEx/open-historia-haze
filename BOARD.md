@@ -55,9 +55,15 @@
 - `df1793704`: and the second part of the editable rules (the most of each thing, how the AI lays out its answers, how a new scenario is made), the phone's Shop following a deleted "cash only", the Fleets page scrolling to the fleet pressed.
 - `284dcfffd`: and the code scan's 1, 3 and 5 taken out: the Discord link, the hidden switch on the map of space, the lock on politicians' figure choices. It stands on the owner's own commit `34f229488`.
 
+- `bdda36d1d`: and the clearer Political map, panels that fold, the long coat in the dance, and eight known faults (B-585, 587, 588, 591, 592, 593, 595, 598). On the Windows test client as 0.0.21, 28 Dec 15:04.
+
+**ON HOLD since 28 Dec 15:18: nobody pushes to `try/editor` or `test-client`.** The owner pushed three commits of their own to `try/editor` (`2f24b9dbd`, `356236c4a`, `a4c925606`) and is designing the scene rules. Don't undo, overwrite or mend them. That version can't be built yet: files still import `realPolitician`, which is gone. Start new work from `bdda36d1d`.
+
+**Tested and waiting for that:** `91f027318` on `claude/project-thread-licfe3`: the new look of space with the black hole at real scale, the space mends, and religions without the five limits. The owner has said yes to all of it. 16,838 tests, only the 23 known fail, and "no secret rules" because of `34f229488`.
+
 **Before anything joins:** the owner's yes to a short list of what is in it, what was not asked for at the top ([HANDOVER.md](HANDOVER.md), section 5).
 
-**In the test version, `try/editor` `284dcfffd`, for you to look at**
+**In the test version, `bdda36d1d`, for you to look at**
 - **The space age, stage one:** Space, then Research: 65 technologies from the first rocket to doors across the galaxy, six lines at once. Press the one you want and all it needs is taken up by itself. With the Orbital Dock: ships and fleets, each with one order it goes on with.
 - **The space age, stage three:** fleets that fight, guard or stand over a country, or carry help to one; worlds that slowly turn green (press Mars, then See Mars from space); and a page of how far each country has come, which can ask you for rides, room, power and metal.
 - **Power and Europe:** a senator, a member of parliament or a Chancellor who is yours counts on the Power page. Britain leaves the European Union on 31 January 2020 if Leave won.

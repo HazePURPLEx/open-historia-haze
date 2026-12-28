@@ -37,11 +37,11 @@ They stand in `AGENTS.md` on `try/editor`, and win over everything here. Those t
 - **It is a PC game.** No phone work. English only.
 
 ## 4. Where things stand
-**In the test version, `try/editor` (the test client still has `8e5207b4d`): `284dcfffd`, 28 Dec 01:02.** What it holds, version by version, is the list at the top of [BOARD.md](BOARD.md).
+**The last good test version, also on the Windows test client as 0.0.21: `bdda36d1d`, 28 Dec 15:04. `try/editor` itself is on hold: see the top of [BOARD.md](BOARD.md).** What it holds, version by version, is the list at the top of [BOARD.md](BOARD.md).
 
 **Coming next, not joined yet:** `space/step-7` `bf530c360`, the new look of space (black holes, asteroids, more kinds of planets), with the owner's yes: put together on `df1793704` as `187da8e04` (`claude/project-thread-licfe3`), fully tested, and waiting. **All joins into `try/editor` are paused since 27 Dec 23:53**; only the code scan's 1, 3 and 5 went in since (`284dcfffd`, the owner's yes), on top of `34f229488`, a commit from the owner's account. Don't revert or finish that one, don't rebuild the rules list on top of it (one test, "no secret rules", fails because of it), and start new work from `df1793704`. **Left out on the owner's word:** the mend of a refused lap or lying down (`4bb437baf`, Claude E). Don't join it, and don't merge it into another branch.
 
-**The night of 28 December:** seven finished pieces wait for the owner's yes, one by one. Together, for testing only, they are `01170c04c` on `claude/project-thread-licfe3`, fully tested. Each piece's own commit is in Alpha's line of section 2 of [BOARD.md](BOARD.md).
+**The night of 28 December's seven pieces:** the owner said yes to all. Four are in `bdda36d1d`; space, its mends and religions wait in `91f027318` on `claude/project-thread-licfe3`.
 
 **The rules page:** everything the game tells the AI is collected in `src/runtime/rules/catalog.js`. After changing any of those words run `node scripts/rules/build.mjs`, or `rules.test.js` fails. Report: `docs/integration/open-rules/README.md`.
 
