@@ -182,7 +182,6 @@ export const RELIGION = Object.freeze([
   part("r-colony", 30, "Where {n}% or more of a colony follow a religion you founded, they think better of you:", never),
   part("r-mood", 10, "{n} of 100 better."),
 ]);
-// What he does in one part of the game and what it does in another: his name (growing.js), a demand (takeover.js) and votes (votes.js). A deleted one is that nothing of it happens.
 // Those he can talk to in a colony of his (runtime/talk/).
 export const COLONY_PEOPLE = Object.freeze([
   part("t-down", 5, "Talked into it, a dealer in a colony of yours comes down {n}% on everything, once a day at most."),
@@ -190,6 +189,7 @@ export const COLONY_PEOPLE = Object.freeze([
   part("t-dealer-years", 40, "The same dealer works in a colony of yours for {n} years, and then somebody else.", { ...never, high: 1000 }),
   part("t-dealer-new", 3, "When a dealer in a colony of yours has died, a new one turns up after {n} months. Deleted, nobody does.", { ...never, high: 1000 }),
 ]);
+// What he does in one part of the game and what it does in another: his name (growing.js), a demand (takeover.js) and votes (votes.js). A deleted one is that nothing of it happens.
 export const LINKS = Object.freeze([
   part("l-country", 20, "Coming to lead a country makes you known: {n} Fame."),
   part("l-war", 10, "Winning a war of your own, or of a country you lead: {n} Fame."),
