@@ -47,3 +47,15 @@ test("the AI isn't told what a country has in space", () => {
   const world = country(), when = { date: FROM, round: 1 }, up = withSatellites(world, LAND, { many: 1 }, when).world;
   assert.equal(spaceLine(up, LAND, { date: FROM, to: "2016-03-01" }), "");
 });
+test("the country that is played asks nothing of itself, and joins no group of others", () => {
+  const found = ["Rocketry", "Life Support", "Living off the Land"].map((name) => ({ name, on: FROM }));
+  const asked = (player) => {
+    const world = normalizeWorldState({ countryStats: { [player]: { economy: { gdp: 2e12 } } } }), up = { ...world, hisSpace: { on: FROM, craft: [], bases: [{ id: "base-1", name: "Halley", place: "moon", since: FROM, people: 6 }], jobs: {}, age: { on: FROM, tree: {} } } };
+    let now = { ...up, hisSpace: { ...up.hisSpace, age: { ...up.hisSpace.age, tree: { ...up.hisSpace.age?.tree, found } } } }; const all = new Set(), groups = new Set();
+    for (let day = FROM; day < "2046-01-01";) { const to = addGameDays(day, 100); now = settleSpace(now, player, day, to).world; day = to; for (const one of now.hisSpace.age.countries?.asks || []) all.add(one.country); for (const one of now.hisSpace.age.factions || []) if (one.kind === "countries") one.of.forEach((name) => groups.add(name)); }
+    return { all, groups };
+  };
+  const india = asked("India"), other = asked("Chile"), usa = asked("United States");
+  assert.ok(other.all.has("India"), [...other.all].join()); assert.ok(india.all.size > 5 && !india.all.has("India"));
+  assert.ok(other.groups.has("United States"), [...other.groups].join()); assert.ok(!usa.groups.has("United States"));
+});

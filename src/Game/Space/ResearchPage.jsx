@@ -166,7 +166,7 @@ function TechCard({ one, world, player, when, said, goal, onPick, onOthers, coun
     {one.needs.length > 0 && <article><small>What it needs</small>{one.needs.map((name) => <p className="oh-tree-name" key={name} data-has={one.missing.includes(name) ? undefined : ""}><Name name={name} /><em>{one.missing.includes(name) ? "Still to find" : "Yours"}</em></p>)}</article>}
     {leads.length > 0 && <article><small>What it leads to</small>{leads.map((name) => <p className="oh-tree-name" key={name}><Name name={name} /><em>{techNamed(name).line}</em></p>)}</article>}
     {one.status === "found" && one.name === AGELESS && <OnePerson {...{ world, player }}><Ageless {...{ world, when, said }} /></OnePerson>}
-    {one.status === "found" && <GiveTech name={one.name} {...{ world, when, said, onOthers, countries }} />}
+    {one.status === "found" && <GiveTech name={one.name} {...{ world, player, when, said, onOthers, countries }} />}
     {said.error && <p role="alert" className="oh-space-no">{said.error}</p>}
   </>;
 }

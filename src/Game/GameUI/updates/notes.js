@@ -53,6 +53,22 @@ import { RELEASES } from "./notesReleases.js";
 // The updates since the notice existed, newest first (new ones at the top); with the past (notesPast.js) they
 // make UPDATES, newest first by date.
 const NEW_UPDATES = [
+  // Space, and time that runs by itself, for whoever plays as a country (docs/integration/live-time/space-as-a-country.md).
+  {
+    id: "2027-01-space-as-a-country",
+    kind: "minor",
+    date: "2027-01-01",
+    banners: [{
+      title: "Take your country to space",
+      items: [
+        "Play as a country and open Space: put satellites up, research rockets, build stations and colonies, and send fleets.",
+        "It is paid from what your Projects leave over each month. What you don't spend is kept, and what space earns is added.",
+        "The Earth's card in Space shows what there is to spend now. Take it back undoes your last order.",
+        "Time can run by itself as a country too: press play beside the date.",
+        "Prices in space are in the currency you picked in Settings.",
+      ],
+    }],
+  },
   // Fleets and pirates that shoot back (docs/integration/space-age/next/battles.md).
   {
     id: "2027-01-space-battles",
