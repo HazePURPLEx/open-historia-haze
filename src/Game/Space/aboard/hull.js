@@ -129,8 +129,8 @@ const bed = (b) => {
   display(b, -2.1, 1.35, 2.75, 0.3, 0.2, -Math.PI / 2, 0.06, 0.4, GREEN); display(b, -2.1, 1.35, 3.5, 0.24, 0.2, -Math.PI / 2, 0.06, 0.55, "#7fd4ff");
 };
 const quarters = (b) => {
-  // (The desk aft of the bed and the screen on this cupboard are models of their own: things.js.)
-  b.box(-1.97, 1.5, 0.2, 0.36, 0.06, 0.92, paint, "#e4e8ea", { r: 0.03 }).box(-1.765, 1.5, 0.006, 0.1, 0.58, 0.62, paint, "#c23a2c").box(-1.765, 1.5, 0.006, 0.02, 0.5, 0.7, paint, "#c23a2c");
+  // (A white cross on green, the usual sign for first aid: a red one on white is protected by law. The desk aft of the bed and the screen on this cupboard are models of their own: things.js.)
+  b.box(-1.97, 1.5, 0.2, 0.36, 0.06, 0.92, paint, "#e4e8ea", { r: 0.03 }).box(-1.766, 1.5, 0.006, 0.16, 0.44, 0.76, paint, "#1f7a4d").box(-1.76, 1.5, 0.006, 0.105, 0.575, 0.625, paint, "#f2f6f4").box(-1.76, 1.5, 0.006, 0.025, 0.495, 0.705, paint, "#f2f6f4");
   // Four bunks, two over two, each with its lamp and a curtain; ladders between.
   for (const [z, first] of [[2.2, 0], [4.45, 2]]) {
     for (const [n, y] of [0.42, 1.38].entries()) { b.box(1.7, z, 0.46, 1.02, y - 0.16, y - 0.02, paint, "#75665a", { r: 0.02 }); soft(b, [1.7, y + 0.03, z], [0.43, 0.06, 0.98], "#8d8a80"); soft(b, [1.68, y + 0.07, z + 0.27], [0.425, 0.05, 0.7], ["#6e3b2a", "#3f5560", "#5c6448", "#7a6338"][first + n], { hard: 0.2 }); soft(b, [1.72, y + 0.13, z - 0.77], [0.27, 0.055, 0.16], "#cfcabd", { hard: 0.5 }); b.box(2.12, z - 0.72, 0.02, 0.1, y + 0.42, y + 0.45, lamp, WARM); b.box(1.25, z + 0.2, 0.012, 0.6, y + 0.06, y + 0.17, paint, "#75665a"); }

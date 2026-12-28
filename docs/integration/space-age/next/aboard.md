@@ -5,6 +5,8 @@ The inside of the ships he flies himself, and who is in it. Every number of the 
 - **Who works there** and what becomes of them: `src/runtime/space/age/crew.js` (the sums) and `crewed.js` (the save). **Vesper**, the ship's computer: `vesper.js` there.
 - **What is drawn:** `src/Game/Space/aboard/`. `plan.js` has the rooms, where everybody can be, and `things`: each model with its place and size. `hull.js` builds the walls, `things.js` puts the models in, `vesper.js` draws her, `screens.js` and `shown.js` are the console's six screens, `Aboard.jsx` is the walk.
 - **Another ship with rooms** needs a row in `INSIDES`, under its key in `OWN_SHIPS`. The Orionis has the Bastion's.
+- **For whoever builds on it:** `ForHire` in `Crew.jsx` is the list of people for hire at any place, a station too. The crew judge a job he did by its `marks` (`crewed.js`). His conversation with the computer is marked `SHIP_COMPUTER` (`robotPeople.js`), so she never becomes somebody he knows.
+- **Signs:** a white cross on green for first aid, never a red one on white, which is protected by law.
 
 ## Vesper
 
