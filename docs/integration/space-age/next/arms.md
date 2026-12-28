@@ -1,6 +1,6 @@
-# Weapons he carries (a trial, not in the game)
+# Weapons he carries (shooting is a trial; owning them is built, not joined)
 
-28 December 2026. The owner asked at 17:59 for "a weapon system" that links into the inventory system, saw the first test page, and answered at 18:29: "that is amazing", "have no limits placed please you can shoot anyone or anything", and that a dome can be shot and leak, "which should carry major risk". This is that version. Nothing in the game opens it yet. Nothing is told to the AI, and nobody has these weapons in a real game.
+28 December 2026. The owner asked at 17:59 for "a weapon system" that links into the inventory system, saw the first test page, and answered at 18:29: "that is amazing", "have no limits placed please you can shoot anyone or anything", and that a dome can be shot and leak, "which should carry major risk". This is that version. There are two parts. **Owning weapons** is built into the game on this branch: shops, garrison, Workshop, inventory. **Shooting** is a test page, and comes into the game when walking does, which isn't in it yet. Nothing new is told to the AI.
 
 ## What there is
 
@@ -24,6 +24,17 @@ Built on the walk (`walking.md`, `ce220e820`), without changing any of its files
 ## How a weapon is a thing of his
 
 An ordinary possession with a mark, `arm` (`pistol`, `shotgun`, `rifle`, `long`, `coil`, `beam`). The kind is never read from its name. `armsWithHim` gives those he wears or carries, hands first; what is at home can't be used. An old "Pistol with no papers" has no mark, so it isn't a weapon in the walk until it gets one. There are no rounds to buy, carry or count.
+
+## Where he gets them, in the game
+
+| Where | What | Code |
+| --- | --- | --- |
+| Black market on his phone | Pistol £1,500, shotgun £1,800, rifle £4,500, long rifle £9,000, all "with no papers", for cash and hidden as everything there is | `shop.js` `BLACK_MARKET` |
+| A garrison in a colony of his, pressed on the ground: "Its armoury" | All six, from his bank: £600, £900, £2,000, £6,000, coil £25,000, beam £60,000 | `shop.js` `ARMOURY`, `ColonyCard.jsx` |
+| His Workshop | He says which weapon it is; it takes an evening and a gadget's parts, and is among his Things when done | `workshopRecords.js`, `workshopTab.jsx` |
+| Anything he already owns | Things, press it, Change, "As a weapon it is" | `bodyScreen.js` `withArm`, `wornPanel.jsx` |
+
+No research is needed for any of them: the owner wants no limits. Bought ones go in a hand, a holster or a bag as anything else does (`slot: "right-hand"`). What the AI is told of a thing he owns is its name, as before; the mark is never told. The update notice is `2026-12-weapons-you-carry`; when shooting joins, its lines go in there too.
 
 ## What was struck, on the owner's word
 

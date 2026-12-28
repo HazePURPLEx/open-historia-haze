@@ -3,6 +3,7 @@
 // The screen is GameUI/wornPanel.jsx. Where a thing is and what it replaces is belongings.js's; how much is left of it, taking.js's. Here is only
 // what the screen asks of them. Nothing is guessed from a name. Pure.
 import { canBeOnHim, needsPlace, placesTaken, slotOf, stateOf, thingsIn, withItemInside, withItemState, withSlot } from "./belongings.js";
+import { armFields } from "./carriedArms.js";
 import { amountLeft, drugById, drugOfItem, drugWord, drunkNow, highNow, takesOf, takesWord } from "./taking.js";
 
 export const PLACE_LABEL = Object.freeze({
@@ -95,5 +96,7 @@ export const withTakes = (character, id, takes, per = 1) => ({ ...character, pos
 }) });
 // What it looks like in his picture (figureClothes.js).
 export const withLooks = (character, id, change) => ({ ...character, possessions: character.possessions.map((item) => (item.id === id ? { ...item, looks: { ...item.looks, ...change } } : item)) });
+// Which weapon it is, where he walks (carriedArms.js), or none. Nothing of it is read from its name.
+export const withArm = (character, id, kind) => ({ ...character, possessions: character.possessions.map((item) => { if (item.id !== id) return item; const { arm: _arm, ...rest } = item; return { ...rest, ...armFields({ arm: kind }) }; }) });
 export const withHidden = (character, id, secret) => ({ ...character, possessions: character.possessions.map((item) => (item.id === id ? { ...item, secret } : item)) });
 export { needsPlace };
