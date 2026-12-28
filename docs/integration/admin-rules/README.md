@@ -1,6 +1,9 @@
 # Admin rules: global rules, locked rules and the admin side
 
-**28 December 2026 · thread "Create rules only jj can edit" · `claude/project-thread-n8tp6m`.** Built on `try/editor`, with everything in it up to `f104b4f3c` (the Windows test client's 0.0.22) taken in. The owner's yes to the pictures: 28 December, 15:32. Not joined: the owner looks at it first.
+**28 December 2026 · thread "Create rules only jj can edit" · `claude/project-thread-n8tp6m`.** Built on `try/editor`, with everything in it up to `f104b4f3c` (the Windows test client's 0.0.22) taken in. The owner's yes to the pictures: 28 December, 15:32. The owner's yes to how it looks and works: 28 December, 16:39. Not joined yet.
+
+## For the join
+**The owner's own three commits (`2f24b9d`, `356236c`, `a4c9256`) have to be in before this, or with it.** They are on `try/editor`, not on `test-client`. Without them `ADULTS_ONLY` in `bedroom.js` still has its own lines 3 and 4, and the AI would be told the two of this page a second time, as 5 and 6.
 
 ## For the owner
 Rules & AI has a new first page, Global rules. There, and with a switch beside each of the game's own rules, you alone decide what players can change: open, locked in this scenario, or global. Players can read it all and change only what is open. It starts working once you have made your key and the game knows its two public lines.
@@ -12,9 +15,9 @@ Rules & AI has a new first page, Global rules. There, and with a switch beside e
 ![A game whose locks were changed](pictures/5-refused.png)
 
 ## Not asked for, however small
-- When you put "over 18" or "no incest" in other words, the game writes "Adults only." or "No family." in front of them. So other words can't switch them off by accident. They can't be left empty.
 - Two places on the page wait for your own words. While one is empty, the AI goes on being told what the Windows client 0.0.23 told it for that rule. It never counts as allowed. The page says so and shows the words. Once you have written it, its name and your words stand there instead. On `try/editor` those two lines weren't told since your commit `2f24b9d`, so this puts them back until you write yours. Your own file is untouched.
 - A time skip that may tell of a night together is told the same two lines, as 0.0.23 did in fewer words.
+- When you put "over 18" or "no incest" in other words, the game writes "Adults only." or "No family." in front of them. So other words can't switch them off by accident. They can't be left empty.
 - A rule you add is sent to the AI under the heading "[GLOBAL RULES: they hold in every game]". The page shows it exactly as it is sent. With no added rule, nothing is sent.
 - The game asks GitHub once, as it starts, for the newest global rules. With update checks switched off it doesn't. The privacy page says so.
 - A scenario or game whose locks were changed or cut out is refused, with a message. So is a new version without locks, over a scenario that has them. The same message now also shows why any other game or import couldn't be opened. Before, nothing was shown.
