@@ -103,7 +103,7 @@ export default function Flight({ said, player, go, bars, onEnd, wish }) {
     await latest.current.said.write((is) => { came = withFought(is, latest.current.player, { fight: one, result, ship: flownShip(is).id }, when.date); return came; }, () => { kept = true; }, { stay: true });
     if (!kept) return { problem: "This couldn't be written down, so it hasn't happened. The fight is still there." };
     const back = ageOf(came.world).fleets.filter(({ id }) => one.fleets.includes(id)).flatMap(({ joining }) => joining || []).map(({ on }) => on).sort()[0], mends = Object.keys(result.sides[0].downed).length > 0;
-    return { says: came.row.says, money: came.battle.money || 0, wakes: came.wakes?.name || "", won: came.won, mended: mends && back ? daySaid(back) : "" };
+    return { says: came.row.says, money: came.battle.money || 0, wakes: came.wakes?.name || "", lost: Boolean(came.wakes?.lost), won: came.won, mended: mends && back ? daySaid(back) : "" };
   }, []);
   const afterFight = useCallback(() => { setFight(null); setStage("fly"); again().catch((error) => { console.warn("[flight]", error); latest.current.onEnd(); }); }, [again]);
   const was = useRef(mode);

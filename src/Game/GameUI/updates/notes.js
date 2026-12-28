@@ -53,6 +53,24 @@ import { RELEASES } from "./notesReleases.js";
 // The updates since the notice existed, newest first (new ones at the top); with the past (notesPast.js) they
 // make UPDATES, newest first by date.
 const NEW_UPDATES = [
+  // Fleets and pirates that shoot back (docs/integration/space-age/next/battles.md).
+  {
+    id: "2027-01-space-battles",
+    kind: "major",
+    date: "2027-01-01",
+    banners: [{
+      theme: "spaceBattle",
+      title: "Battles in space",
+      lead: "Fly your own ship into the fight, with your fleet beside you. Shields flare, hulls break, and the pirates shoot back.",
+      sections: [
+        { heading: "Take the controls", icon: "ship", items: ["Fly to where the pirates live, or to a road they are about to raid, and press F to fight.", "Put your power into guns, shield or engine, and tell your fleet whom to attack."] },
+        { heading: "Or send a fleet", icon: "chess", items: ["When pirates are on their way, you are asked who goes, and you see how strong each side is."] },
+        { heading: "What it wins and costs", icon: "coins", items: ["Take their base and all it holds, and sell what is left of their ships. Beaten warships are mended in a month, and you never die."] },
+        { heading: "Where to find it", icon: "map", items: ["Open Space and press Fleets, for your own ship and your last battles. Every number is under Rules & AI."] },
+      ],
+      button: "To the stars",
+    }],
+  },
   // Somebody up there who wants his job (docs/integration/space-age/next/stands.md).
   {
     id: "2026-12-wants-your-job",

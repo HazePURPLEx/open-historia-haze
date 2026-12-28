@@ -29,7 +29,7 @@ test("when the ship that leads falls, the rest of its side leave; a side that me
 });
 test("he can lose: his ship goes down, the battle ends, and it tells how hard he was hit", () => {
   const state = make({ you: "kestrel" }); run(state, 1); state.you.shield = 0; state.you.hull = 0.5; state.ships.filter((one) => one.kind === "raider").forEach((one) => { one.at.copy(state.you.at).addScaledVector(state.sides[0].face, 60); one.goal = state.you.id; one.next = 99; }); run(state, 120);
-  assert.equal(state.over.how, "beaten"); assert.equal(state.over.won, ""); assert.ok(state.over.hit.where.length);
+  assert.equal(state.over.how, "beaten"); assert.equal(state.over.won, ""); for (const side of state.over.sides) assert.deepEqual(Object.keys(side.downed).filter((kind) => !(kind in side.ships)), []); assert.ok(state.over.hit.where.length);
 });
 test("his orders: all of them, only some, and they reach the ships", () => {
   const state = make({ you: "anvil" }), mine = state.ships.filter((one) => one.side === 0 && !one.you), foe = state.ships.find((one) => one.kind === "warship"); run(state, 4);

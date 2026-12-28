@@ -112,7 +112,7 @@ const withWoken = (world, wakes, date) => {
 };
 /**
  * A battle that has ended, in the save. `fight`: { what, id, star, place, sides, fleets: [ids] } (bands.js); `result`: as battle.js battleOf and bySum give it; `ship`: the id of the ship he flew, "" where he wasn't there.
- * { world, row, wakes }: the money, his ships that dropped out, where he woke. What it was about is not done here.
+ * { world, row, wakes }: the money, his ships that dropped out, where he woke, and whether that cost him what was in his hold (`lost`). What it was about is not done here.
  */
 export const withBattle = (world, player, { fight, result, ship = "" }, date) => {
   const [ours, theirs] = result.sides, won = result.won === ours.party, id = newAgeId(world, "battle"), fleets = fleetsOf(world).filter((one) => fight.fleets.includes(one.id));
@@ -122,7 +122,7 @@ export const withBattle = (world, player, { fight, result, ship = "" }, date) =>
   let next = withDropped(world, fight.fleets, ours.downed, date); if (money) next = withMoneyIn(next, player, { amount: money, text: `What was left of ${theirs.name}, at ${fight.at}`, date }).world;
   next = withAge(next, ({ battles }) => ({ battles: [...battles, row].slice(-KEPT) }));
   const wakes = ship && result.how === "beaten" ? wakesAt(next, fight.place, date, player) : null;
-  return { world: wakes ? withWoken(next, wakes, date) : next, row, wakes };
+  return { world: wakes ? withWoken(next, wakes, date) : next, row, wakes: wakes && { ...wakes, lost: list(ageOf(next).pilot?.hold).length > 0 } };
 };
 /** Every battle there was, the newest first. */
 export const battlesOf = (world) => [...ageOf(world).battles].reverse();

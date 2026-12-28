@@ -23,7 +23,7 @@ const EVERY = 0.12, whole = new Intl.NumberFormat("en-GB");
 const left = (state, n) => { const ships = {}; for (const one of state.ships) if (one.side === n && !one.you && there(one)) ships[one.kind] = (ships[one.kind] || 0) + 1; return ships; };
 const sum = (ships) => Object.values(ships).reduce((all, many) => all + many, 0);
 
-// `fight`: one of bands.js fightsHere; `place()`: the world it is fought at, made ready (places.js); `craft`: the ship he flies; `onOver(result)`: it has ended, and gives { says, money, wakes, won, mended } once
+// `fight`: one of bands.js fightsHere; `place()`: the world it is fought at, made ready (places.js); `craft`: the ship he flies; `onOver(result)`: it has ended, and gives { says, money, wakes, lost, won, mended } once
 // that is in the save; `onAway()`: he left it; `onOn()`: he has read what came of it. `ref`: { escape() }, what Escape does here.
 export default function BattleScreen({ ref, fight, world, place, craft, name, own, onOver, onAway, onOn }) {
   const [stage, setStage] = useState("wait"), [hud, setHud] = useState(null), [call, setCall] = useState(""), [end, setEnd] = useState(null), [asks, setAsks] = useState(false);
@@ -121,7 +121,7 @@ function End({ end: { result, came }, onOn }) {
   return <div className="oh-battle-ask oh-battle-end" role="dialog" aria-label="What came of the battle">
     <h2>{won ? "You won" : "You were beaten"}</h2>
     {came?.problem ? <p role="alert">{came.problem}</p> : came ? <p>{came.says}.</p> : <p role="status">Counting what is left</p>}
-    {came?.wakes && <p>{won ? "Your own ship went down, but the others fought on without you. " : ""}You wake at <span data-no-translate="">{came.wakes}</span>, and your ship is mended. What was in its hold is gone.</p>}
+    {came?.wakes && <p>{won ? "Your own ship went down, but the others fought on without you. " : ""}You wake at <span data-no-translate="">{came.wakes}</span>, and your ship is mended.{came.lost ? " What was in its hold is gone." : ""}</p>}
     <table><tbody>
       {row(`${theirs.name} brought down`, forceSaid(theirs.downed) || "None")}{theirs.fled > 0 && row("Ran", whole.format(theirs.fled))}{row("By your own hand", whole.format(result.his))}
       {Object.keys(ours.ships).length > 0 && row("Yours that dropped out", forceSaid(ours.downed) || "None")}{came?.mended && row("Back in their fleet", came.mended)}{came?.money > 0 && row("What was left of their ships is worth", moneySaid(came.money))}

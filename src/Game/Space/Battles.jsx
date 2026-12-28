@@ -55,7 +55,7 @@ export function LastBattles({ world }) {
     <small>Battles</small>
     {(all ? rows : rows.slice(0, LAST)).map((one) => { const foes = one.sides.at(-1), mine = one.sides.filter(({ party }) => party === YOU), lost = (one.downed || []).filter(({ party }) => party === YOU), won = one.won === YOU; return <div key={one.id} data-won={won ? "" : undefined}>
       <b>{won ? "Won" : "Lost"} at <span data-no-translate="">{starSaid(one.at.star)}</span></b><em data-no-translate="">{daySaid(one.on)}</em>
-      <i><span data-no-translate="">{[...(one.flew ? ["You"] : []), ...mine.filter(({ fleet }) => fleet).map(({ name }) => name)].join(", ")}</span> against {forceSaid(foes.ships)}.{lost.length > 0 ? ` ${forceSaid(Object.fromEntries(lost.map(({ ship, many }) => [ship, many])))} dropped out.` : ""}{one.money ? ` It brought you ${moneySaid(one.money)}.` : ""}</i>
+      <i><span data-no-translate="">{[...(one.flew ? ["You"] : []), ...mine.filter(({ fleet }) => fleet).map(({ name }) => name)].join(" and ")}</span> against {forceSaid(foes.ships)}.{lost.length > 0 ? ` ${forceSaid(Object.fromEntries(lost.map(({ ship, many }) => [ship, many])))} dropped out.` : ""}{one.money ? ` It brought you ${moneySaid(one.money)}.` : ""}</i>
     </div>; })}
     {rows.length > LAST && <button type="button" className="oh-win-quiet" onClick={() => setAll(!all)}>{all ? "Show only the last ones" : "Show all of them"}</button>}
   </article>;
