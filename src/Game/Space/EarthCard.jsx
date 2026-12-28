@@ -44,7 +44,7 @@ export function EarthCard({ world, player, when, said, at, go, onTree, onFaction
     <button type="button" className="oh-win-quiet" onClick={() => go({ level: 2, star: "sun", place: "" })}>See what would take you further</button>
   </article>;
   return <>
-    <Choices {...{ world, player, when, said, onFactions, onPeople }} onWorld={(place) => go({ place })} />
+    <Choices {...{ world, player, when, said, onFactions, onPeople }} onWorld={(place) => go({ place })} onColony={(colony) => go({ colony })} />
     <GreatDay {...{ world, when, said, onPeople }} />
     <NextUp {...{ world, player, when, go, onTree }} here="orbit" most={2} />
     {first && wayUp}

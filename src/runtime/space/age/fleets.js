@@ -44,6 +44,7 @@ import { landAt, landSaid } from "./lands.js";
 import { colonyAt, ENGINE_FINDS, engineKey, placeOf, roadOn, starOf, whereSaid } from "./roads.js";
 import { vaultSince } from "./vault.js";
 import { withSeen } from "./starMap.js";
+import { settledFor } from "./stands.js";
 import { leftWith } from "./theirs.js";
 
 export { fleetAt, fleetNamed, fleetsOf, fleetsOver, howMany, ORDERS, SHIP_KEYS, SHIPS, soldiersEach } from "./aloft.js";
@@ -393,7 +394,7 @@ export const fleetPart = {
     for (const fleet of now.fleets) {
       const old = had.get(fleet.id);
       if (!old) notes.push(`${fleet.name}: a new fleet`);
-      else { if (old.name !== fleet.name) notes.push(`${old.name} is called ${fleet.name} now`); if (JSON.stringify(old.order) !== JSON.stringify(fleet.order)) notes.push(`${fleet.name}: ${lower(orderSaid({ hisSpace: { age: now } }, fleet.order))}`); if (old.lead !== fleet.lead) notes.push(`${fleet.name}: somebody else leads it`); }
+      else { if (old.name !== fleet.name) notes.push(`${old.name} is called ${fleet.name} now`); if (JSON.stringify(old.order) !== JSON.stringify(fleet.order)) notes.push(`${fleet.name}: ${lower(orderSaid({ hisSpace: { age: now } }, fleet.order))}`); if (old.lead !== fleet.lead && !settledFor(was, now, old.lead)) notes.push(`${fleet.name}: ${fleet.lead ? "somebody else" : "nobody"} leads it`); }
     }
     for (const [id, old] of had) if (!has.has(id)) notes.push(`${old.name}: no longer a fleet of its own`);
     return notes;

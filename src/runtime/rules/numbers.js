@@ -167,6 +167,25 @@ export const LEGEND_NUMBERS = Object.freeze([
   much("l-day", 3, "A holiday makes those who keep it like you {n} of 100 better."),
   much("l-days", 9, "All their holidays together make it {n} of 100 at most.", never),
 ]);
+// Somebody up there who wants his job (space/age/stands.js).
+export const STAND_NUMBERS = Object.freeze([
+  much("j-year", 1, "Somebody better known than you who wants your job says so {n} years before they stand against you. Deleted, nobody ever does.", never),
+  much("j-under", 50, "Anybody else better known than you comes to want it once their loyalty is under {n}."),
+  much("j-again", 10, "The same person doesn't stand against you again for {n} years. Deleted, never.", never),
+  much("j-second", 15, "Somebody you make your second never wants your job again, and their loyalty goes up by {n}."),
+  much("j-away", 10, "Somebody you send to a far star is back in {n} years. Deleted, never.", never),
+  much("j-found", 10, "Where every star has been seen, they bring back {n}% more done of all you are researching in space."),
+  much("j-built", 10, "Each colony chooses between you and them. For you: that you gave them their home, {n}."),
+  much("j-visit", 15, "That you came to see them since: {n}. Holidays and monuments count as they do under Your legend in space."),
+  much("j-mood", 2, "What they think of you, where they speak for themselves: 1 for every {n} points over 50, or against you under it.", never),
+  much("j-known", 12, "Whoever is better known gains 1 for each point of renown between you, {n} at most."),
+  much("j-governs", 20, "Against you: that the other one governs them, {n}."),
+  much("j-home", 10, "That it is the other one's home: {n}."),
+  much("j-first", 10, "That the other one brought the first people there: {n}."),
+  much("j-far", 8, "That they live round another star: {n}."),
+  much("j-hungry", 15, "That they go hungry: {n}."),
+  much("j-sure", 5, "They stand with one of you once it comes to {n} or more. Those who can't decide stay with you."),
+]);
 // Rare goods in space (runtime/space/age/wares.js). A deleted one is that nothing of it happens.
 export const SPACE_GOODS = Object.freeze([
   part("g-seeds-green", 1, "Loads of living seeds a world you have made green gives on the 1st of each month: {n}."),
@@ -193,7 +212,7 @@ export const SPACE_GOODS = Object.freeze([
   part("g-fuel-price", 2, "It pays £{n} billion a month for it.", { high: 99999999 }),
   part("g-fuel-need", 14, "It needs you {n} points more while it gets it."),
 ]);
-const MOST = 1000, by = new Map([...NUMBERS, ...PLOT_NUMBERS, ...RELIGION, ...PEOPLE_ALOFT, ...LEGEND_NUMBERS, ...SPACE_GOODS, ...MOSTS].map((one) => [one.id, one]));
+const MOST = 1000, by = new Map([...NUMBERS, ...PLOT_NUMBERS, ...RELIGION, ...PEOPLE_ALOFT, ...LEGEND_NUMBERS, ...STAND_NUMBERS, ...SPACE_GOODS, ...MOSTS].map((one) => [one.id, one]));
 export const usualOf = (id) => by.get(id).usual;
 // What it is in this scenario: his number, no limit where he deleted it, and the usual one where he said nothing.
 export const ruleNumber = (world, id) => {

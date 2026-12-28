@@ -29,6 +29,6 @@ export const runnerOf = (world, id, date) => (!id ? "" : id === "robots" ? "robo
 // (canRun).
 export const whoHeKnows = (world, date) => peopleOf(world?.circle).filter((one) => canRun(world, one, date)).map(({ id, name }) => ({ id, name })).sort((a, b) => a.name.localeCompare(b.name));
 // The same with his admirals and governors, once each.
-export const whoCanRun = (world, date) => { const named = namesNow(world), met = new Set(named.map(({ circle }) => circle).filter(Boolean)), known = whoHeKnows(world, date); return named.length ? [...known.filter(({ id }) => !met.has(id)), ...named.map(({ id, name }) => ({ id, name }))].sort((a, b) => a.name.localeCompare(b.name)) : known; };
+export const whoCanRun = (world, date) => { const named = namesNow(world).filter(({ away }) => !away), met = new Set(named.map(({ circle }) => circle).filter(Boolean)), known = whoHeKnows(world, date); return named.length ? [...known.filter(({ id }) => !met.has(id)), ...named.map(({ id, name }) => ({ id, name }))].sort((a, b) => a.name.localeCompare(b.name)) : known; };
 // Who runs it, to read: "Mia Reed", "your robots", or "".
 export const runnerSaid = (world, id) => (id === "robots" ? "your robots" : personOf(world, id)?.name || "");

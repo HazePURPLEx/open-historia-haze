@@ -11,6 +11,7 @@
 //   vault   the Vault's door under the Moon, as its own card draws it: put the ring on and it opens
 //   weapons the two superweapons, as they look on their cards
 //   people  three who offer to lead a fleet, with the faces the game draws: press one and that one leads it
+//   stands  she wants his job, and seven colonies: press what he does for them, and see who stands with whom
 //   legend  a monument for a great day, as the game draws it: press another kind and that one stands there
 // With Reduce motion the way, and a level, is there at once. Flat shapes only: nothing is a gradient, nothing purple.
 import React, { useEffect, useMemo, useState } from "react";
@@ -256,7 +257,26 @@ const LegendPage = ({ narrow, still }) => {
   </div>;
 };
 
-const PAGES = { map: MapPage, tree: TreePage, earth: EarthPage, fleets: FleetsPage, green: GreenPage, you: YouPage, galaxy: GalaxyPage, theirs: TheirsPage, vault: VaultPage, weapons: WeaponsPage, people: PeoplePage, legend: LegendPage };
+// Yara wants his job. Each colony starts with one of the two, or with nobody, and each thing he does for them wins some of them over.
+const SEVEN = [["Mars Base", 6], ["Tycho", 1], ["Marineris", 1], ["Ahuna", -2], ["Tau Ceti I", -7], ["Wolf 359 I", -7], ["Barnard's Star d", -12]];
+const DOES = [["Visit them", 9], ["Give them a holiday", 5], ["Put up a monument", 5]], SURE = 5;
+const StandsPage = ({ narrow, still }) => {
+  const [done, setDone] = useState([]), more = done.reduce((sum, n) => sum + DOES[n][1], 0), sides = SEVEN.map(([name, sum]) => ({ name, side: sum + more >= SURE ? "you" : sum + more <= -SURE ? "her" : "none" }));
+  const look = { you: [AGE_GOLD, AGE_NIGHT], none: [AGE_PANEL, AGE_SOFT], her: ["#8f3b30", AGE_INK] }, many = (side) => sides.filter((one) => one.side === side).length;
+  return <div style={{ display: "grid", gap: narrow ? "1rem" : "1.4rem", gridTemplateColumns: narrow ? "minmax(0, 1fr)" : "minmax(0, 13rem) minmax(0, 1fr)" }}>
+    <div style={{ alignItems: "center", display: narrow ? "flex" : "grid", gap: "0.8rem" }}>
+      <img alt="" src={`${import.meta.env?.BASE_URL || "/"}space-age/people/yara.webp`} style={{ borderRadius: "12px", display: "block", width: narrow ? "5.5rem" : "100%" }} />
+      <p style={{ color: AGE_INK, fontSize: "1.05rem", fontWeight: 700, lineHeight: 1.35, margin: 0 }}>Yara Hansen wants your job</p>
+    </div>
+    <div style={{ alignContent: "center", display: "grid", gap: "0.9rem" }}>
+      <div style={{ display: "grid", gap: "0.6rem", gridTemplateColumns: "repeat(3, minmax(0, 1fr))" }}>{[["you", "stand with you"], ["none", "have not decided"], ["her", "stand with her"]].map(([side, says]) => <div key={side} style={{ background: AGE_PANEL, border: `1px solid ${AGE_LINE}`, borderRadius: "12px", color: AGE_SOFT, fontSize: "0.92rem", lineHeight: 1.3, padding: "0.6rem 0.4rem", textAlign: "center" }}><b style={{ color: AGE_INK, display: "block", fontSize: "1.7rem" }}>{many(side)}</b>{says}</div>)}</div>
+      <div style={{ display: "flex", flexWrap: "wrap", gap: "0.45rem" }}>{sides.map(({ name, side }) => <span data-no-translate="" key={name} style={{ background: look[side][0], border: `1px solid ${side === "none" ? AGE_LINE : look[side][0]}`, borderRadius: "999px", color: look[side][1], fontSize: "0.92rem", fontWeight: 700, padding: "0.35rem 0.85rem", transition: still ? "none" : "background .4s, color .4s" }}>{name}</span>)}</div>
+      <div aria-label="What you do for them" role="group" style={{ display: "flex", flexWrap: "wrap", gap: "0.5rem" }}>{DOES.map(([name], n) => { const on = done.includes(n); return <button type="button" key={name} aria-pressed={on} onClick={() => setDone(on ? done.filter((one) => one !== n) : [...done, n])} style={{ background: on ? "#2a2416" : "transparent", border: `1px solid ${on ? AGE_GOLD : AGE_LINE}`, borderRadius: "10px", color: AGE_INK, cursor: "pointer", font: "inherit", fontWeight: 700, minHeight: "2.9rem", padding: "0 1rem" }}>{name}</button>; })}</div>
+    </div>
+  </div>;
+};
+
+const PAGES = { map: MapPage, tree: TreePage, earth: EarthPage, fleets: FleetsPage, green: GreenPage, you: YouPage, galaxy: GalaxyPage, theirs: TheirsPage, vault: VaultPage, weapons: WeaponsPage, people: PeoplePage, legend: LegendPage, stands: StandsPage };
 export default function SpaceAge({ banner, update }) {
   const still = useStill(), narrow = useNarrow(820), Page = PAGES[banner.scene] || TreePage;
   return (

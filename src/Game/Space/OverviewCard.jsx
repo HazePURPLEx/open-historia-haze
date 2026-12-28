@@ -46,7 +46,7 @@ export function OverviewCard({ world, player, when, said, at, go, onTree, onOthe
     <EarthStopped world={world} date={date} />
     <Storm world={world} date={date} star="sun" />
     {hungry && next}
-    <Choices {...{ world, player, when, said, onFactions, onPeople, onOthers }} onWorld={(place) => go({ place })} />
+    <Choices {...{ world, player, when, said, onFactions, onPeople, onOthers }} onWorld={(place) => go({ place })} onColony={(colony) => go({ colony })} />
     {!hungry && next}
     <GreatDay {...{ world, when, said, onPeople }} />
     {!nothing && <article>
