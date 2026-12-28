@@ -96,3 +96,9 @@ The first makes 255 files, 44 MB (most of it the people). The second plays it in
 - Mirroring a shape with a negative scale turns it inside out and it isn't drawn: make both sides.
 - Above 0.86 of the way to the scope the weapon itself is hidden, or it fills the picture.
 - Files published as a page: at most 256.
+
+## Played in the game itself
+
+28 December 2026, in Chromium without a graphics card, on this branch with the joined game (`4d66aa822`) taken in: a colony of 3,026 on the Moon, "Walk here", a rifle and a pistol out of the save. Things on I, the rifle put in the right hand and kept; a jump; somebody shot, who had run; a pane broken, and he left. In the save, as one change: her name, dead; the dome of the homes without air, 109 dead, 2,916 left. Going in again starts him in a dome that has air. One Undo put all of it back. The owner's yes to these consequences: "Keep them all", 19:57.
+
+Not tried: the speed on a real graphics card, hunters in the game (they are only on the test page), and staying till the air is gone.
