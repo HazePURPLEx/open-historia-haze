@@ -90,7 +90,8 @@ export const behindHim = (world, country, about = {}) => {
   return said;
 };
 // Of those who follow a religion of his there, the part that comes out into the streets for him; and the men of his boroughs there, who carry what guards do.
-const faithful = (world, country, date) => religionsOf(world).founded.map((one) => ({ name: one.name, ...behindIt(world, { backers: { by: one.by } }, country, date) })).map((one) => ({ ...one, n: one.n / ruleNumber(world, "l-streets"), share: one.share / ruleNumber(world, "l-streets") })).filter((one) => one.n > 0);
+// ("1 in 0" is nobody, and there are never more of them than there are.)
+const faithful = (world, country, date) => { const said = ruleNumber(world, "l-streets"), each = said > 0 ? Math.max(1, said) : Infinity; return religionsOf(world).founded.map((one) => ({ name: one.name, ...behindIt(world, { backers: { by: one.by } }, country, date) })).map((one) => ({ ...one, n: one.n / each, share: one.share / each })).filter((one) => one.n > 0); };
 const menThere = (world, country) => (ruleNumber(world, "l-men") > 0 ? CITIES.filter((city) => same(city.country, country)).reduce((sum, city) => sum + menWithHim(world, cityGround(world, city).filter((one) => one.his)), 0) : 0);
 const workedOut = (world, country, { date = "", player = "", as = "", threat = "", done = "", hits = [], ahead = 0 } = {}) => {
   const character = normalizeCharacter(world?.character), grip = gripOf(world, country, { date, player, people: crowdOf(world, country, date) }), row = (key) => grip.rows.find((one) => one.key === key) || { got: 0, why: [] };
