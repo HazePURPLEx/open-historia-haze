@@ -267,6 +267,7 @@ const householdNotes = (beforeRaw, afterRaw) => {
     ["profiles", "Profile", (r) => fold(r.name)],
     ["pregnancies", "Pregnancy", (r) => fold(r.mother)],
     ["children", "Child", (r) => fold(r.id || `${r.mother} ${r.born}`)],
+    ["family", "Family", (r) => fold(r.id)],
   ];
   for (const [key, label, keyOf] of people) {
     // A Bride's own lover record (the log keeps one for her nights) is not a lover of his.
@@ -847,7 +848,7 @@ export const withRecordChange = (before, given, { id = "", source = "", date = "
     ...(sheet.length ? { sheet } : {}),
     sections,
     stats,
-    ...(apart ? { grew: { grew: count.grew, most: count.most, ...lastBuilt(changed, after) } } : {}),
+    ...(apart ? { grew: { grew: plain.sections.includes("character") ? count.grew.filter((row) => !row.as) : count.grew, most: count.most, ...lastBuilt(changed, after) } } : {}),
     undoable: undoable !== false,
     ...(undoable !== false ? { snapshot: Object.fromEntries(sections.map((key) => [key, keptOf(key, sectionOf(before, key), sectionOf(after, key))])) } : {}),
   };

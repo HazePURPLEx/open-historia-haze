@@ -22,7 +22,7 @@ const stand = ({ music = 0.25, effects = 1 } = {}) => {
 };
 
 test("every file it plays is there, and nothing is there that it doesn't play", () => {
-  const once = ["hyperdrive", "beam-opens", "bolt-1", "bolt-2", "bolt-3", "slug", "missile-1", "missile-2", "hit", "bump", "burst-1", "burst-2"];
+  const once = ["hyperdrive", "way-begins", "way-ends", "beam-opens", "bolt-1", "bolt-2", "bolt-3", "slug", "missile-1", "missile-2", "hit", "bump", "burst-1", "burst-2"];
   assert.deepEqual(fs.readdirSync(new URL("../../public/audio/space/", import.meta.url)).sort(), ["CREDITS.txt", ...[...Object.keys(MUSIC), ...Object.keys(ROUNDS), ...once].map((name) => `${name}.mp3`)].sort());
 });
 
@@ -60,6 +60,15 @@ test("a ship's engine, its beam and its shots", async () => {
   ship.set({ ship: "kestrel", burn: 1.2 }); await settle(); assert.equal(started[1].name, "kestrel-full"); ship.set({ ship: "splinter", burn: 0.6, beam: true }); await settle(); assert.ok(started[0].ends || started[1].ends);
   assert.deepEqual(started.slice(2).map((one) => one.name).sort(), ["beam", "beam-opens", "splinter-flying"]); ship.shot("bolt"); ship.shot("slug"); ship.shot("missile"); await settle(); assert.deepEqual(started.slice(5).map((one) => one.name.replace(/-\d/, "")), ["bolt", "slug", "missile"]);
 });
+
+test("the way between two worlds: it begins, goes on for as long as it takes, and ends; let go of half way, it only stops", async () => {
+  const { sound, started, pass } = stand(), ship = sound.flight(), names = () => started.map((one) => one.name).filter((name) => /way/.test(name)), fly = (way) => ship.set({ ship: "kestrel", burn: 1.2, way });
+  fly(true); await settle(); fly(true); assert.deepEqual(names(), ["way-begins"]); await pass(2); fly(true); await settle(); assert.deepEqual(names(), ["way-begins", "way"]); await pass(20); assert.equal(names().length, 2);
+  fly(false); await settle(); assert.deepEqual(names(), ["way-begins", "way", "way-ends"]); assert.ok(started.find((one) => one.name === "way").ends);
+  fly(true); await settle(); ship.stop(); await pass(5); assert.deepEqual(names().slice(3), ["way-begins"]);
+});
+
+test("a ship with no engine of its own here has the small one's", async () => { const { sound, started } = stand(); sound.flight().set({ ship: "his-own", burn: 0.6 }); await settle(); assert.deepEqual(started.map((one) => one.name), ["kestrel-flying"]); });
 
 test("the game's music goes out for space's and comes back after it; off or out of sight, space is told to be still", () => {
   const told = [], settings = { enabled: true, volume: 25 }, waiting = []; const make = () => ({ paused: true, currentTime: 0, volume: 1, play() { this.paused = false; return Promise.resolve(); }, pause() { this.paused = true; }, addEventListener() {} });

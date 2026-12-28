@@ -53,6 +53,87 @@ import { RELEASES } from "./notesReleases.js";
 // The updates since the notice existed, newest first (new ones at the top); with the past (notesPast.js) they
 // make UPDATES, newest first by date.
 const NEW_UPDATES = [
+  // The family tree, and a family that lives on by itself (docs/integration/family-tree/README.md).
+  {
+    id: "2026-12-family-tree",
+    kind: "major",
+    date: "2026-12-28",
+    banners: [{
+      theme: "familyOak",
+      title: "Your family tree",
+      subtitle: "From your parents to your great-grandchildren",
+      lead: "See your whole family on one page, and watch it grow through the generations as the years go by.",
+      sections: [
+        { heading: "The tree", icon: "people", items: [
+          "Open People, then Home and family, and press Family tree.",
+          "Everybody stands with their parents, partners and children, with their years and what they do. Those who have died are in grey.",
+          "Press somebody to see who they are to you, open their page, or see the tree from where they stand.",
+          "In a long game, each line of the family folds away behind a button, and you open the one you want to follow.",
+        ] },
+        { heading: "A family that lives on", icon: "leaf", items: [
+          "Your grown children find partners, have children of their own, take jobs and die of old age while time passes.",
+          "Births, couples and deaths near you are told in your chronicle.",
+          "What you or the story say about somebody always comes first.",
+          "Every number behind it is on your scenario's Rules & AI page, to change or switch off.",
+        ] },
+        { heading: "Other families", icon: "book", items: [
+          "Pick another family to see it as far as your game knows it. What isn't known stays open.",
+          "Write down anybody's parents on their page, and they join the tree.",
+          "A daughter's baby is now your grandchild, with its own father, and no longer listed as your child.",
+        ] },
+      ],
+    }],
+  },
+  // Flying your own ship (docs/integration/space-age/next/flying.md).
+  {
+    id: "2026-12-your-own-ship",
+    kind: "major",
+    date: "2026-12-28",
+    banners: [{
+      theme: "yourShip",
+      title: "Fly your own ship",
+      lead: "Buy a ship, take the controls, and fly it round the Earth, to the planets and down to your bases.",
+      sections: [
+        { heading: "Your ship", icon: "star", items: ["Pick one of four ships, each with its own gun. Own them all if you like, and change between flights.", "Each costs £50 million. You need Life Support and a launch site of your own."] },
+        { heading: "Fly", icon: "plane", items: ["Open Space, look at the Earth's card, and press Fly.", "The mouse steers and shoots. W, A, S and D move you, and Shift is faster.", "You hear its engine and its guns. Each of the four sounds different."] },
+        { heading: "The planets", icon: "map", items: ["Press M to choose where to go, with no loading screen on the way.", "The Earth stops when you leave it, and catches up when you come home."] },
+        { heading: "Land", icon: "flag", items: ["Fly close to one of your bases or colonies and press E."] },
+      ],
+      button: "Take the controls",
+    }],
+  },
+  // What he does in one part and what it does in another (docs/integration/links/README.md).
+  {
+    id: "2026-12-what-you-do-counts",
+    kind: "minor",
+    date: "2026-12-28",
+    banners: [{
+      title: "What you do counts everywhere",
+      items: [
+        "You get Fame for leading a country, winning a war, millions of customers, founding a religion, millions of followers and big discoveries.",
+        "Your Fame doesn't fade while you lead a country, or while a million people buy from you or follow your religion.",
+        "When you demand a country, your followers there come out into the streets for you, and the men of your boroughs stand with your robots and guards.",
+        "What you do in a vote counts more for every borough you hold in that country, and more still in a race for a seat in one of them.",
+        "Your companies, your streets, your religions and your Fame each list what they do elsewhere. Press a line to go there.",
+        "All the numbers are on your scenario's Rules & AI page, for you to change.",
+      ],
+    }],
+  },
+  // Rules only the admin can change (docs/integration/admin-rules/README.md).
+  {
+    id: "2026-12-global-rules",
+    kind: "minor",
+    date: "2026-12-28",
+    banners: [{
+      title: "Global rules",
+      items: [
+        "Rules & AI has a new first page, Global rules: the rules that hold in every game. Everybody can read them, and only the owner of the game can change them.",
+        "A scenario can come with locked rules. They have a padlock on Rules & AI and hold in every game you start from it. All the others are yours to change, as before.",
+        "Each rule now has a mark. Words: the AI is told this. Check: the game holds to it itself.",
+        "The game asks for the newest global rules once, when it starts. The file holds rule texts and numbers only, and nothing in it is run.",
+      ],
+    }],
+  },
   // Comets whose tail streams off them (docs/integration/space-age/next/looks.md).
   {
     id: "2026-12-comet-tails",

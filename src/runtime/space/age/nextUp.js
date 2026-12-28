@@ -23,6 +23,7 @@ import { fleetsOf, priceOfShips } from "./fleets.js";
 import { FOR_EARTH } from "./forEarth.js";
 import { governorAt, holderOfPost, overIt, postsOf, quietSince, rankOf, ruleAt, starPost } from "./governed.js";
 import { feelsForgotten, postName, seesToPirates } from "./governors.js";
+import { flownShip, ownShipNeeds, ownShipPrice } from "./pilot.js";
 import { portOf } from "./port.js";
 import { haveSaid, holdsOf, money, monthly, price } from "./priced.js";
 import { galaxySum, goneRegions, REGION_COUNT } from "./galaxy.js";
@@ -161,6 +162,7 @@ export const STEPS = Object.freeze([
   { key: "mars", line: "people", place: "mars", takes: people("mars"), why: "People can live on Mars then.", done: settled("mars"), words: ({ world, date, holds }) => `Build a base on Mars: the best soil there is, and it can be made green. ${price(holds, priceOf.base(world, "mars", 6, date))}`, go: { place: "mars", form: "base" } },
   { key: "ships", line: "ships", place: "orbit", takes: () => ["Orbital Dock"], why: "You can build ships of your own then, and trade between the worlds.", done: ({ world }) => fleetsOf(world).some(({ ships }) => ships.freighter) || ageOf(world).yards.length > 0, words: ({ world, date, holds }) => `Build a Freighter: it earns money between the Earth and your colonies, and brings down what they sell. ${price(holds, priceOfShips(world, "freighter", 1, "earth", date))}`, go: { page: "fleets" } },
   { key: "trade", line: "ships", place: "", done: ({ world, homes }) => !homes.length || !idle(world), words: ({ world, homes }) => `${idle(world).name} lies in port. Give it the trade between the Earth and ${homes[0].name}: it brings money every month, and brings down what your colonies sell.`, go: ({ world }) => ({ page: "fleets", pick: idle(world).id }) },
+  { key: "own-ship", line: "ships", place: "orbit", done: ({ world, date }) => Boolean(flownShip(world) || ownShipNeeds(world, date)), words: ({ world, holds }) => `Buy a ship and fly it yourself: round the Earth, to the planets, and down to your bases. ${price(holds, ownShipPrice(world))}`, go: { place: "orbit", form: "ship" } },
   // (Before the port and the Net: neither is needed for it, and the port takes far more money. With a laboratory and no Freighter that lands, the rows above say what is lacking.)
   { key: "medicine", line: "people", place: "", takes: () => ["Orbital Works"], why: "Laboratories in your colonies can make medicine for the Earth then.", done: ({ world, homes, date }) => !homes.length || ageOf(world).sells.some(({ what, country }) => what === "medicine" && country) || (withLab(homes) && !comes(world, "medicine", date)),
     words: ({ homes }) => (!withLab(homes) ? `Build a laboratory at ${homes[0].name}: it makes medicine you can sell to a country on Earth.` : "Sell the medicine your colonies make to a country: its hospitals get better, and it comes to need you."), go: ({ homes }) => (withLab(homes) ? { star: "sun", form: "medicine" } : { colony: homes[0].id, pick: "lab" }) },

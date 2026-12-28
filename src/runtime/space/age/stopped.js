@@ -9,6 +9,7 @@
 import { fortuneOf } from "../../character.js";
 import { isGameDate } from "../../gameDates.js";
 import { settleExpecting } from "../../expecting.js";
+import { settleFamily } from "../../family/livingOn.js";
 import { withSameMap } from "../../polityIdentity.js";
 import { hasSpace } from "../atWork.js";
 import { spaceDays } from "../program.js";
@@ -22,21 +23,21 @@ const list = (value) => (Array.isArray(value) ? value : []);
 
 // { since, round }, or null while the Earth goes round as ever.
 export const stoppedOf = (world) => (world?.hisSpace?.age?.stopped ? ageOf(world).stopped : null);
-// Why he can't stop it now, or "".
-export const cantStop = (world, date) => {
+// Why he can't stop it now, or "". `leaving`: he sets off in a ship he flies himself (pilot.js), and it stops as he goes.
+export const cantStop = (world, date, { leaving = false } = {}) => {
   if (!hasSpace(world)) return "You have nothing in space yet.";
   if (stoppedOf(world)) return "The Earth is stopped already.";
-  const now = himOn(world, date);
+  const now = himOn(world, date); if (leaving && now && now.state !== "coming") return "";
   return !now || now.state === "waiting" ? "Go up there yourself first." : now.state !== "there" ? "Wait until you are there." : "";
 };
-export const withEarthStopped = (world, { date, round = 1, player = "" }) => {
-  const problem = cantStop(world, date), had = player ? fortuneOf(world, player) : null;
+export const withEarthStopped = (world, { date, round = 1, player = "", leaving = false }) => {
+  const problem = cantStop(world, date, { leaving }), had = player ? fortuneOf(world, player) : null;
   return problem ? { world, problem } : { world: withAgeOn(world, date, () => ({ stopped: { since: date, round, with: (himOn(world, date)?.with || []).map((one) => one.name), ...(Number.isFinite(had) ? { had } : {}) } })) };
 };
 // Whether somebody, by name, was up there with him as he stopped it, and so lives on with him; null while it goes round.
 const nearHim = (world) => { const near = stoppedOf(world)?.with.map((name) => name.trim().toLowerCase()); return near ? (name) => near.includes(String(name ?? "").trim().toLowerCase()) : null; };
-// The days of whoever stayed on the Earth, from the one he stopped it on: their children are born, and grow. Once, as he starts it again.
-export const withThoseLeft = (world, to) => { const near = nearHim(world); return near ? settleExpecting(world, stoppedOf(world).since, to, { of: (name) => !near(name) }).world : world; };
+// The days of whoever stayed on the Earth, from the one he stopped it on: their children are born, and grow, and live on (family/livingOn.js). Once, as he starts it again.
+export const withThoseLeft = (world, to, player = "") => { const near = nearHim(world); const those = { player, of: (name) => !near(name) }, since = near && stoppedOf(world).since; return near ? settleFamily(settleExpecting(world, since, to, those).world, since, to, those) : world; };
 export const withEarthGoing = (world) => (stoppedOf(world) ? withAge(world, () => ({ stopped: null })) : world);
 
 // How far one press may go: [{ years, months, to }], each ending on the day he is home, where he has set one.
@@ -59,8 +60,8 @@ export const spaceOnlyDays = function* (world, player, from, until, { round = 0,
   while (!done?.world) { if (done?.stopsOn) to = done.stopsOn; done = yield* spaceDays(world, player, from, to, { round, until: (day, now) => { seen?.(now); return ends(day, now); } }); }
   to = done.to;
   // (Children come when they come. What was born is on the record by its day, so it is counted here and never again.)
-  const near = nearHim(world), lived = settleExpecting(done.world, from, to, near ? { of: near } : {});
-  return { world: withAgeOn(lived.world, to, () => ({})), to, happened: done.happened, ofAge: done.ofAge, births: lived.births };
+  const near = nearHim(world), those = near ? { of: near } : {}, lived = settleExpecting(done.world, from, to, those);
+  return { world: withAgeOn(settleFamily(lived.world, from, to, { ...those, player }), to, () => ({})), to, happened: done.happened, ofAge: done.ofAge, births: lived.births };
 };
 const through = (days) => { let at = days.next(); while (!at.done) at = days.next(); return at.value; };
 export const settleSpaceOnly = (world, player, from, to, options) => withSameMap(() => through(spaceOnlyDays(world, player, from, to, options)));

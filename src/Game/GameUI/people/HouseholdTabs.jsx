@@ -18,7 +18,7 @@ import { fold, pastWith } from "./model.js";
 const Part = ({ title, children }) => <article className="ohc-card" aria-label={title}><small>{title}</small>{children}</article>;
 const Name = ({ circle, name }) => { const known = circle.people.find((person) => fold(person.name) === fold(name)); return known ? <Link to={{ kind: "person", id: known.id, name: known.name }}>{known.name}</Link> : <span data-no-translate>{name}</span>; };
 
-export function HomeTab({ world, people, date, open }) {
+export function HomeTab({ world, people, date, open, onTree }) {
   const { circle, household, locked, busy, home: write } = people, sheet = normalizeCharacter(world?.character), home = sheet.possessions.find((item) => item.home);
   const family = circle.people.filter((person) => person.stage === "family" || person.stage === "wife"), living = livingWith(world, date, home ? residentsOf(home) : []);
   const list = { locked, busy, write, household, onOpen: open };
@@ -31,12 +31,15 @@ export function HomeTab({ world, people, date, open }) {
       <Part title="Family">
         {family.map((person) => { const age = ageNow(person, date); return <div className="pol-line" key={person.id}><span data-no-translate>{person.stage === "wife" ? "Wife" : toYou(person.relationship || person.title || "Family")}</span><b><Name circle={circle} name={person.name} /><em>{person.status === "dead" ? "Passed away" : age}</em></b></div>; })}
         <div className="pol-line"><span>Children</span><b data-no-translate>{household.children.length || "None"}</b></div>
+        {household.family?.length > 0 && <div className="pol-line"><span>Grandchildren and those after them</span><b data-no-translate>{household.family.filter((one) => !one.died).length}</b></div>}
+        {!locked && <div className="oh-person-press"><button type="button" data-strong onClick={onTree}>Family tree</button></div>}
       </Part>
     </div>
     <Part title="Your children, and on the way"><Expecting /></Part>
     <details className="ohc-card oh-fold"><summary>Change the records by hand</summary>
       <small>On the way</small><RecordList collection="pregnancies" records={household.pregnancies} empty="No pregnancies." {...list} />
       <small>Your children</small><RecordList collection="children" records={household.children} empty="No children yet." {...list} household={null} onOpen={null} />
+      {household.family?.length > 0 && <><small>Those who come after your children</small><RecordList collection="family" records={household.family} empty="" adding={false} {...list} household={null} onOpen={null} /></>}
     </details>
     {!locked && <Part title="Your time at home"><HomeLife household={household} schedule={world?.schedule} character={world?.character} circle={circle} busy={busy} styles={{ field, card, pill }} send={people.routine} /></Part>}
   </>;

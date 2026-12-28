@@ -4,6 +4,7 @@
 // limit. Left alone, each is what it always was. Pure.
 import { GALAXY_DIALS, RESEARCH, TREE_DIALS, WORK_DIALS } from "../space/age/dials.js";
 import { changesOf } from "./builtIn.js";
+import { globalTurn } from "./locks.js";
 
 export const NUMBERS = Object.freeze([
   { id: "n-asks", usual: 2, text: "At most {n} things a month wait for your answer: requests, offers, crises. The rest is told as news." },
@@ -27,6 +28,8 @@ export const NUMBERS = Object.freeze([
   { id: "n-moon-build", usual: 6, none: 0, text: "The Errant Moon takes {n} years to build." },
   { id: "n-moon-room", usual: 1, text: "The Errant Moon has room for this many billion people: {n}." },
   { id: "n-moon-regions", usual: 10, none: 0, text: "You need {n} regions of the galaxy to build the Errant Moon." },
+  { id: "n-own-ship-price", usual: 50, none: 0, text: "Each ship you buy to fly yourself costs £{n} million." },
+  { id: "n-own-ship-needs", usual: 1, only: true, text: "To buy a ship you fly yourself you need Life Support and a launch site of your own." },
   { id: "n-moon-war", usual: 500, none: 0, text: "In a war on the Earth, the Errant Moon counts as {n} Cruisers while it is at the Sun." },
   { id: "n-rookery", usual: 1, only: true, text: "The Rookery, the carrier full of robot craft, can be built. Only you can have one." },
   { id: "n-rookery-price", usual: 0.25, part: true, none: 0, text: "The price of the Rookery, in years of what space brings you: {n}. A year counts as £100 billion at least." },
@@ -89,6 +92,7 @@ export const MOSTS = Object.freeze([
   { id: "m-girlfriends", usual: 200, text: "You can have at most {n} girlfriends." },
   { id: "m-lovers", usual: 600, text: "Your records hold at most {n} lovers." },
   { id: "m-children", usual: 400, text: "You can have at most {n} children." },
+  { id: "m-family", usual: 1000, text: "The game keeps at most {n} grandchildren and others who come after them. Once there are that many, no more are born by themselves." },
   { id: "m-groups", usual: 12, text: "You can have at most {n} groups of your own." },
   { id: "m-ais", usual: 30, text: "You can have at most {n} AIs." },
   { id: "m-copies", usual: 100000, text: "There can be at most {n} copies of one AI." },
@@ -171,6 +175,20 @@ export const RELIGION = Object.freeze([
   part("r-colony", 30, "Where {n}% or more of a colony follow a religion you founded, they think better of you:", never),
   part("r-mood", 10, "{n} of 100 better."),
 ]);
+// What he does in one part of the game and what it does in another: his name (growing.js), a demand (takeover.js) and votes (votes.js). A deleted one is that nothing of it happens.
+export const LINKS = Object.freeze([
+  part("l-country", 20, "Coming to lead a country makes you known: {n} Fame."),
+  part("l-war", 10, "Winning a war of your own, or of a country you lead: {n} Fame."),
+  part("l-customers", 5, "Your companies passing 1 million, 10 million, 100 million and 1 billion customers together: {n} Fame each time."),
+  part("l-founded", 5, "Founding a religion: {n} Fame."),
+  part("l-followers", 5, "Your religions passing 1 million, 10 million, 100 million and 1 billion followers together: {n} Fame each time."),
+  part("l-found", 1, "A big discovery, of tier 4 or higher: {n} Fame for each tier it has."),
+  { id: "l-stays", usual: 1, only: true, text: "Your Fame doesn't fade while you lead a country, or while a million people are your customers or follow a religion of yours." },
+  part("l-streets", 4, "When you demand a country, 1 in {n} followers of your religions there comes out into the streets for you.", { ...never, high: 99999999 }),
+  part("l-men", 10, "When you demand a country, the men of your boroughs there count among your robots and guards, each as {n} soldiers: they are inside already.", { high: 1000 }),
+  part("l-borough", 1, "What you do in a vote counts {n}% more for each borough you hold in that country."),
+  part("l-seat", 50, "What you do in a race for a seat in a borough you hold counts {n}% more.", { high: 1000 }),
+]);
 // Rare goods in space (runtime/space/age/wares.js). A deleted one is that nothing of it happens.
 export const SPACE_GOODS = Object.freeze([
   part("g-seeds-green", 1, "Loads of living seeds a world you have made green gives on the 1st of each month: {n}."),
@@ -220,33 +238,47 @@ export const SPACE_CLIMB = Object.freeze([
   ...LEVELS.filter((level) => level > 4).map((level) => whole(`c-days-${level}`, TREE_DIALS.days[level - 1], `Research in a space discovery of level ${level}: {n} days for one plain researcher. Your minds, machines and laboratories do many days in one.`)),
   ...WORK_DIALS.steps.map(({ regions, works }, step) => whole(`c-works-${step}`, regions, `Regions you need for the great works that ${works ? `take ${works} finished before them` : "come first"}: {n}.`)),
 ]);
-const MOST = 1000, by = new Map([...NUMBERS, ...PLOT_NUMBERS, ...RELIGION, ...SPACE_GOODS, ...SPACE_CLIMB, ...MOSTS].map((one) => [one.id, one]));
+// Those who come after him (runtime/family/livingOn.js). A deleted one is that nothing of it happens, or that nothing stops it.
+export const FAMILY = Object.freeze([
+  { id: "f-on", usual: 1, only: true, text: "Your grown children, and those who come after them, live on by themselves as time passes, as the rules below say. What you or the story say of somebody always comes first." },
+  part("f-from", 20, "Once they are grown up and {n} or older they may find a partner. Deleted, nobody does.", never),
+  part("f-partner", 12, "Each year {n} of 100 of those who are alone find one: a daughter a man, a son a woman, unless you or the story say otherwise."),
+  part("f-child", 14, "Each year {n} of 100 couples have a child, ten months or more after the last one."),
+  part("f-until", 42, "They have children till one of the two is older than {n}. Deleted, there is no such age.", never),
+  part("f-most", 4, "By itself a couple has at most {n} children.", never),
+  part("f-work", 21, "They take a job when they are {n}. Deleted, nobody does.", never),
+  part("f-old", 85, "They and their partners die of old age at about {n}, up to 15 years sooner or later. Whoever has stopped ageing doesn't. Deleted, nobody dies of old age.", { ...never, high: 100000 }),
+]);
+const MOST = 1000, by = new Map([...NUMBERS, ...PLOT_NUMBERS, ...RELIGION, ...FAMILY, ...SPACE_GOODS, ...SPACE_CLIMB, ...LINKS, ...MOSTS].map((one) => [one.id, one]));
 export const usualOf = (id) => by.get(id).usual;
 // What it is in this scenario: his number, no limit where he deleted it, and the usual one where he said nothing.
 export const ruleNumber = (world, id) => {
-  const { usual, none = MOST, part: parted = false, high = MOST } = by.get(id), said = world?.builtInRules ? changesOf(world)[id] : undefined;
+  const { usual, none = MOST, part: parted = false, high = MOST } = by.get(id), said = changesOf(world)[id];
   if (said === undefined) return usual;
   const number = parted ? Number(said) : Math.floor(Number(said)); return !said.trim() ? none : Number.isFinite(number) && number >= 0 ? Math.min(high, number) : usual;
 };
-export const ruleHolds = (world, id) => !(world?.builtInRules && changesOf(world)[id]?.trim() === "");
+export const ruleHolds = (world, id) => changesOf(world)[id]?.trim() !== "";
 
 export const HIGHEST = 99999999;
 // The most of a thing is asked for where only a record is at hand, so what the world at hand says is kept here (gameState.js normalizeWorldState takes it up).
 const seen = new Map();
-let hand = {};
+let hand = {}, lastWorld = {}, turn = 0;
 // Whether he may write a part of a whole one ("0.5").
 export const mayPart = (id) => by.get(id).part === true;
 export const highestOf = (id) => by.get(id).high ?? (id.startsWith("m-") ? HIGHEST : MOST - 1);
 export const takeLimits = (world) => {
-  const his = world?.builtInRules ? changesOf(world) : {}; hand = {};
+  const his = changesOf(world); hand = {}; turn = globalTurn();
+  lastWorld = { builtInRules: world?.builtInRules, lockedRules: world?.lockedRules };
   for (const { id, usual, high } of MOSTS) if (typeof his[id] === "string") {
     const said = his[id].trim(), number = Math.floor(Number(said)), most = !said ? high ?? Infinity : Number.isFinite(number) && number >= 0 ? Math.min(high ?? HIGHEST, number) : usual;
     hand[id] = most; if (most > (seen.get(id) ?? usual)) seen.set(id, most);
   }
 };
 // How many there can be before one more is refused; and how many a record keeps, never fewer than any world here has asked for, so that nothing of a game is lost.
-export const mostOf = (id) => hand[id] ?? usualOf(id);
-export const keptOf = (id) => Math.max(usualOf(id), seen.get(id) ?? 0);
+// (The global rules can come in after the world at hand did.)
+const fresh = () => { if (turn !== globalTurn()) takeLimits(lastWorld); };
+export const mostOf = (id) => { fresh(); return hand[id] ?? usualOf(id); };
+export const keptOf = (id) => { fresh(); return Math.max(usualOf(id), seen.get(id) ?? 0); };
 // `after` without what is one too many. What was there `before` always stays.
 export const noMore = (id, before, after) => {
   const most = mostOf(id); if (after.length <= most || after.length <= before.length) return after;
@@ -254,3 +286,5 @@ export const noMore = (id, before, after) => {
   return after.filter((one) => had.has(one.id) || (room -= 1) >= 0);
 };
 export const noneTooMany = (ids, before, after) => { let out = after; for (const [key, id] of Object.entries(ids)) { const rows = noMore(id, before[key] || [], after[key] || []); if (rows !== after[key] && after[key]) out = { ...out, [key]: rows }; } return out; };
+// All of them, whatever their kind: what can be locked or made global (GameUI/GlobalRules.jsx, server/gameRules.js).
+export const EVERY_NUMBER = Object.freeze([...by.values()]);

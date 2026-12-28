@@ -121,3 +121,18 @@ def tick():
     s = 0.25; t = t_of(s); x = band(noise(s, 500), 900, 6000) * np.exp(-t / 0.012) + sum(np.sin(TAU * f * t) * np.exp(-t / d) * a for f, d, a in ((640, 0.05, 0.4), (1710, 0.03, 0.25))); return np.tanh(x * 1.2) * np.clip((s - t) / 0.05, 0, 1)
 def thud():
     s = 0.8; t = t_of(s); x = np.sin(TAU * np.cumsum(48 + 90 * np.exp(-t / 0.03)) / SR) * np.exp(-t / 0.16) * 1.2 + sweep_noise(s, 510, 120 + 1800 * np.exp(-t / 0.05)) * np.exp(-t / 0.1) * 0.6 + sum(np.sin(TAU * f * t) * np.exp(-t / d) * a for f, d, a in ((187, 0.3, 0.2), (402, 0.18, 0.14), (733, 0.1, 0.1))); return np.tanh(x * 1.3) * np.clip((s - t) / 0.1, 0, 1)
+# The way between two worlds, for a ship he flies: as long as it takes, so its three parts by themselves. Made as in `hyperdrive`.
+def way_begins():
+    go = 1.5; m = Mix(go + 1.5, tail=2.5, hall=4.0); t = t_of(go); u = t / go; stop = np.clip((go - 0.06 - t) / 0.03, 0, 1)
+    for i, k in enumerate((1, 1.498, 2.0, 3.01)): m.add(saw(55 * k * 2 ** (2.6 * u ** 2), 300 + 4200 * u ** 2, i * 0.23) * (0.65 + 0.35 * np.sin(TAU * np.cumsum(5 + 22 * u ** 2) / SR)) * u ** 1.1 * stop, 0, 0.3 / (1 + 0.4 * i), (-0.5, 0.5, -0.25, 0.25)[i], 0.3)
+    m.add(sweep_noise(go, 300, 80 + 5000 * u ** 3) * u ** 1.4 * stop, 0, 0.42); m.add(boom(305, 4, 36, 6500, 1.0), go, 1.15, 0, 0.5); return m.out()
+def way_round():
+    s = LONG; m = Mix(s, tail=0.1, hall=3.0); v = t_of(s); fall = 118 + 10 * np.sin(TAU * 0.4 * v)
+    for i, d in enumerate((1, 1.008, 1.5, 2.01)): m.add(tones(fall * d, ((1, 1), (2, 0.4), (3, 0.2)), 0.03, 310 + i), 0, (0.22, 0.22, 0.16, 0.1)[i], (-0.7, 0.7, 0.3, -0.3)[i], 0.45)
+    for i in (0, 1): m.add(sweep_noise(s, 320 + i, 420 + 260 * np.sin(TAU * (0.55 + 0.2 * i) * v + 2 * i)), 0, 0.5, 0.75 - 1.5 * i, 0.2)
+    g = rng(330)
+    for k in range(int(12 * s)):
+        L = g.uniform(0.18, 0.45); q = t_of(L); x = band(noise(L, 340 + k), g.uniform(900, 2500), g.uniform(4000, 9000)) * np.sin(np.pi * q / L) ** 2; side = g.choice((-1, 1)); a = (side * np.linspace(0.1, 1, len(q)) + 1) * np.pi / 4; m.add(np.stack([x * np.cos(a), x * np.sin(a)], 1), g.random() * (s - 0.5), 0.3, send=0.3)
+    return round_(m.out()[: n_of(s)])
+def way_ends():
+    m = Mix(2.4, tail=2.0, hall=3.0); m.add(boom(390, 2.2, 42, 1500, 0.55), 0, 0.75, 0, 0.7); z = t_of(1.6); m.add(tones(110 * 2 ** (2 * np.exp(-z / 0.12)), ((1, 1), (2, 0.3))) * np.exp(-z / 0.45), 0, 0.4, 0, 0.6); return m.out()

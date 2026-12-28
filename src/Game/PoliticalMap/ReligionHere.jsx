@@ -2,6 +2,7 @@
 // While the map is coloured by religion (runtime/religions/religions.js): one founded at the top of the map; on a place's card any religion there is begun
 // there or given a place of worship; on a country's, what the followers of those he founded do for him: a side in a vote, a war, a call for peace.
 import React, { useState } from "react";
+import { Elsewhere } from "../GameUI/window/Elsewhere.jsx";
 import { compareGameDates } from "../../runtime/gameDates.js";
 import { withFollowersSent, withRecognition } from "../../runtime/hisPart.js";
 import { religionsOf, NAME_MOST, TEACHES_MOST } from "../../runtime/religions/kept.js";
@@ -68,7 +69,7 @@ export function ReligionHere({ world, id = "", country, when, player, round }) {
   const { busy, error, write } = useSaid({ player, date: when.date, round, source: MAP }), [done, setDone] = useState("");
   const said = (change) => { setDone(""); let note = ""; void write((now) => { const next = change(now, player); note = next.note || ""; return next; }, () => setDone(note || "Done.")); };
   return <div className="oh-flat-spend">
-    {id ? <InPlace {...{ world, id, date: when.date, busy }} write={said} /> : <InCountry {...{ world, country, when, busy }} write={said} />}
+    {id ? <InPlace {...{ world, id, date: when.date, busy }} write={said} /> : <><InCountry {...{ world, country, when, busy }} write={said} /><Elsewhere bare world={world} part="religions" country={country} date={when.date} player={player} /></>}
     {error ? <p role="alert">{error}</p> : done && <p role="status" data-no-translate>{done}</p>}
   </div>;
 }
