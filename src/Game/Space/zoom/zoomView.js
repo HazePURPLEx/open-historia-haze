@@ -130,11 +130,13 @@ export const createZoom = (box, { still = () => false, onTell = () => {}, onPick
     const one = worlds.find((it) => it.place === place && it.of?.place !== place), skin = one && (skins.get(one.key) || await dress(one).catch(() => null)); if (gone || breaks !== mine) return; if (!skin) { breaks = null; again(); return; }
     const all = maps.get(one.key), { air } = one.bars; sky.weapons().ready({ heights: all?.heights, clouds: one.solid && air > 0.02 ? all?.clouds : null, skin, air: one.rim, cloudy: clamp(air * 1.3, 0, 1) }); mine.made = true;
   };
+  // How much further off he is held where little of the map is free (the news beside it): so far that the ship, left of the world, is still to be seen.
+  const HELD = 7.4, roomFor = () => Math.max(1, (1.75 * (H / 2 / HALF_LENS / HELD)) / Math.max(60, Math.min(W / 2, ...overIt.map(([left]) => left - W / 2).filter((half) => half > 60))));
   // One step of it. (Once it runs he is held at the right distance, till he moves the picture himself.)
   const breakOn = (gap) => {
     if (!breaks?.made) return;
-    if (!breaks.running) { if (ball?.place !== breaks.place || fly.length || Math.abs(aim - now.l) > 0.06) return; Object.assign(breaks, { running: true, whole: "", lon, tilt }); again(); breaks.held = aim = ln(ball.was.size * 7.4); return; }
-    breaks.s += gap / 1000; if (aim === breaks.held && ball?.was) breaks.held = aim = ln(ball.was.size * mix(7.4, 11, still() ? 0.6 : filmAt(breaks.s).back));
+    if (!breaks.running) { if (ball?.place !== breaks.place || fly.length || Math.abs(aim - now.l) > 0.06) return; Object.assign(breaks, { running: true, whole: "", lon, tilt }); again(); breaks.held = aim = ln(ball.was.size * HELD * roomFor()); return; }
+    breaks.s += gap / 1000; if (aim === breaks.held && ball?.was) breaks.held = aim = ln(ball.was.size * roomFor() * mix(HELD, 11, still() ? 0.6 : filmAt(breaks.s).back));
     if (breaks.s > (still() ? STILL.lasts : LASTS)) endBreak();
   };
   // The Sunderers at this star, and the world that comes apart, for sky.js. Their names are written by shipsOn.js (`armed`).
