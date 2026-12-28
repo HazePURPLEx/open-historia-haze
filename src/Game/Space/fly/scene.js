@@ -43,11 +43,12 @@ export const createFly = (canvas, { place: first_, calm = false, craft: first = 
   const far = new THREE.Scene(), scene = new THREE.Scene(), camera = new THREE.PerspectiveCamera(LENS, 1, 0.12, 24000), SUN = V(1, 0, 0), BELOW = V(), lit = { sun: { value: SUN }, eye: { value: V() }, earth: { value: V(0, -1, 0) }, below: { value: BELOW } }, rocks = createRocks(lit), sparks = createSparks(), beam = createBeam(), rush = createRush(), dust = Array.from({ length: 170 }, () => V(9e9)), chips = [];
   // All there is of the place he is at: it is put aside for the next one as he goes on.
   let place = null, balls = [], worlds = [], sky = null, beside = null, lands = [], begin = {}, goings = null;
+  const skyOver = ({ wonders }, sky_) => wonders?.sky?.(renderer, sky_) || sky_;
   const madeOf = (next) => {
     // (The whole solar system is a place too, whose worlds he goes to himself: system/picture.js.)
     if (next.system) return { place: next, balls: next.balls, sun: V(...next.sun), worlds: [next.system.look], sky: next.system.sky(renderer), beside: null };
     const its = next.balls.map((one) => ({ ...one, at: V(...(one.at || [0, 0, 0])) })), sun = V(...next.sun).normalize();
-    return { place: next, balls: its, sun, worlds: [next.earth ? createEarth(next.earth.maps, next.earth.towns, EARTH) : createWorld({ ...next.world, sunny: next.sunny }, its[0].r), ...(next.giant ? [createGiant({ ...next.giant, sunny: next.sunny }, its[1].r, its[1].at)] : next.twin ? [createWorld({ ...next.twin, sunny: next.sunny }, its[1].r, its[1].at)] : [])], sky: next.heavens || heavens || createSky(renderer, sun, { size: next.sunSize, ours: Boolean(next.earth), star: next.star, balls: its }), beside: next.beside ? createBeside(next.beside, its) : null };
+    return { place: next, balls: its, sun, worlds: [next.earth ? createEarth(next.earth.maps, next.earth.towns, EARTH) : createWorld({ ...next.world, sunny: next.sunny }, its[0].r), ...(next.giant ? [createGiant({ ...next.giant, sunny: next.sunny }, its[1].r, its[1].at)] : next.twin ? [createWorld({ ...next.twin, sunny: next.sunny }, its[1].r, its[1].at)] : [])], sky: next.heavens || heavens || skyOver(next, createSky(renderer, sun, { size: next.sunSize, ours: Boolean(next.earth), star: next.star, balls: its })), beside: next.beside ? createBeside(next.beside, its) : null };
   };
   const putAside = () => { for (const one of worlds) { far.remove(one.shell); scene.remove(one.solid); one.dispose(); } if (sky) { far.remove(sky.group); sky.dispose(); } if (beside) { far.remove(beside.group); beside.dispose(); } if (goings) { far.remove(goings.far); scene.remove(goings.group); goings.dispose(); goings = null; } };
   const take = (made) => {

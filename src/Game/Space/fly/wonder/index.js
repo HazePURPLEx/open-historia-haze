@@ -1,0 +1,114 @@
+/*! Open Historia — what goes on round his ship out there: made as he comes near, put aside as he goes © 2026 Nicholas Krol, AGPL-3.0-or-later (see LICENSE). */
+// Flight.jsx makes one of these for as long as he flies. Each thing here is a part that belongs to a world (or to a star he visits) and is only there while he is near enough to see it, one made at a time so that
+// the picture never stops for it. What belongs to somebody is really in the save (seen.js); all the rest is only to look at: nothing here can be hit, does anything to him or changes a sum of the game.
+import * as THREE from "three";
+import { GLTFLoader } from "three/examples/jsm/loaders/GLTFLoader.js";
+import { sameDice } from "../../../../runtime/space/age/galaxyShape.js";
+import { seedOf } from "../../../../runtime/space/age/madeGround.js";
+import { createBeast, createSwarm } from "./beasts.js";
+import { createDrones } from "./drones.js";
+import { createMoon, createPlumes } from "./fountains.js";
+import { createHeavens } from "./heavens.js";
+import { createAurora, createStorms } from "./polar.js";
+import { createComet, createFarFight, createFlare } from "./rare.js";
+import { createRingIce } from "./rings.js";
+import { createTraffic, createYard } from "./traffic.js";
+
+const V = (x = 0, y = 0, z = 0) => new THREE.Vector3(x, y, z), Q = () => new THREE.Quaternion(), NORTH = V(0, 1), BASE = import.meta.env?.BASE_URL || "/", clamp = (v, low = 0, high = 1) => Math.max(low, Math.min(high, v)), soft = (v) => { const t = clamp(v); return t * t * (3 - 2 * t); };
+const models = new Map(), modelOf = (name) => { if (!models.has(name)) models.set(name, new GLTFLoader().loadAsync(`${BASE}space-age/wonders/${name}.glb`).catch((error) => { models.delete(name); throw error; })); return models.get(name); };
+const across = (a, b) => a.clone().cross(b).normalize(), facing = (ahead, up) => { const back = ahead.clone().negate().normalize(), side = across(up, back); return Q().setFromRotationMatrix(new THREE.Matrix4().makeBasis(side, back.clone().cross(side), back)); };
+// Any way out from the middle that is level where `up` is up.
+const level = (up, near = NORTH) => { const one = near.clone().addScaledVector(up, -near.dot(up)); return one.lengthSq() > 1e-4 ? one.normalize() : across(up, V(1)); };
+// How the ships of his fleets are drawn, those that count most first.
+const DRAWN = { flagship: "flagship", cruiser: "cruiser", ark: "liner", freighter: "freighter", builder: "freighter", scout: "kestrel" }, MOST = 12;
+
+// What lives at a star that is not the Sun: the same there always. A cloud of gas has the maw, others a swarm, most of them nothing.
+export const livesAt = (star) => { if (!star || star === "sun") return ""; const n = sameDice(seedOf(star) + 415)(); return n < 0.22 ? "maw" : n < 0.55 ? "swarm" : ""; };
+
+/** `seen()`: seen.js seenOf for today; `calm`: Reduce motion; `light`: a lighter picture for a slower computer. */
+export const createWonders = ({ seen, calm = false, light = false }) => {
+  // One that is turned with its world and as large: what it is told of the Sun and of him is then as that world's maps have it.
+  const on = (ball, drive, made, size = 1) => { const q = Q(), back = Q(), eye = V(), sun = V(); return { ...made, set: (how) => { drive.turned(ball, q); back.copy(q).invert(); made.group.position.copy(ball.at); made.group.quaternion.copy(q); made.group.scale.setScalar(size); made.set({ ...how, eye: eye.copy(how.camera.position).sub(ball.at).applyQuaternion(back), sun: sun.copy(how.sun).applyQuaternion(back) }); } }; };
+  // The same for a list of ships: each row of `rows(seconds)` in the world's own frame, brought to where the world is now.
+  const shipsBy = (ball, drive, rows, looks) => { const q = Q(); return createTraffic((seconds) => { drive.turned(ball, q); return rows(seconds).map((one) => ({ ...one, at: one.at.applyQuaternion(q).add(ball.at), front: one.front.applyQuaternion(q), up: one.up.applyQuaternion(q) })); }, { looks }); };
+  const nearHim = (ball, drive, how) => how.at.clone().sub(ball.at).applyQuaternion(drive.turned(ball, Q()).invert());
+  // Ships on their way round a world, each on a great circle of its own, high enough to be over the air. Most of the way the world hides them, so none of them comes from nowhere.
+  const traffic = (ball, drive, homes) => {
+    const dice = sameDice(seedOf(ball.one.key) + 7), many = Math.min(light ? 8 : 16, 4 + 2 * homes), LOOK = ["freighter", "liner", "freighter", "cruiser", "freighter", "kestrel"], rows = Array.from({ length: many }, (_, n) => { const z = dice() * 1.4 - 0.7, a = dice() * 6.283, r = Math.sqrt(1 - z * z), axis = V(r * Math.cos(a), z, r * Math.sin(a)), from = level(axis); return { look: LOOK[n % LOOK.length], from, to: across(axis, from), high: ball.r + ball.low + 75 + 150 * dice(), quick: 14 + 10 * dice(), off: dice() * 6.283 }; });
+    return shipsBy(ball, drive, (seconds) => rows.map((one) => { const a = one.off + (seconds * one.quick) / one.high, up = one.from.clone().multiplyScalar(Math.cos(a)).addScaledVector(one.to, Math.sin(a)), front = one.from.clone().multiplyScalar(-Math.sin(a)).addScaledVector(one.to, Math.cos(a)); return { look: one.look, at: up.clone().multiplyScalar(one.high), front, up, burn: 0.7 }; }), ["freighter", "liner", "cruiser", "kestrel"]);
+  };
+  // His own fleets that lie there: drawn up ahead of where he comes, a few of each.
+  const fleet = (ball, drive, all, how) => {
+    const mine = nearHim(ball, drive, how).normalize(), front = level(mine, V(0, 0, -1).applyQuaternion(how.turn).applyQuaternion(drive.turned(ball, Q()).invert())), rows = [], side = across(front, mine), high = ball.r + ball.low + 150;
+    all.slice(0, 4).forEach(({ ships }, f) => { const list = Object.keys(DRAWN).flatMap((key) => Array.from({ length: Math.min(MOST, ships?.[key] || 0) }, () => key)).slice(0, MOST); list.forEach((key, n) => { const row = Math.ceil(n / 2), part = n % 2 ? 1 : -1, at = mine.clone().multiplyScalar(high + 12 * (row % 3)).addScaledVector(front, 420 + f * 260 - row * 46).addScaledVector(side, 150 + f * 60 + part * row * 40); rows.push({ look: DRAWN[key], at, up: at.clone().normalize() }); }); });
+    return shipsBy(ball, drive, () => rows.map((one) => ({ look: one.look, at: one.at.clone(), front: level(one.up, front), up: one.up.clone(), burn: 0.25 })), [...new Set(rows.map(({ look }) => look))]);
+  };
+  // A station that was ordered and isn't open yet: as much of it as there is by now, with the drones that build it.
+  const yard = (ball, drive, { size, done }, how, drone) => {
+    const mine = nearHim(ball, drive, how).normalize(), front = level(mine, V(0, 0, -1).applyQuaternion(how.turn).applyQuaternion(drive.turned(ball, Q()).invert())), side = across(front, mine), at = mine.clone().multiplyScalar(ball.r + ball.low + 110).addScaledVector(front, 330).addScaledVector(side, -90), up = at.clone().normalize(), ahead = level(up, front), turn = facing(ahead.clone().negate().addScaledVector(side, -0.5).normalize(), up);
+    const its = createYard({ at: V(), turn: Q(), key: size === "twin" ? "twin" : "wheel", open: 0.25 + 2.2 * (1 - done) }), q = Q(), spot = V(), rim = its.wide / 2, many = light ? 8 : 18, swarm = createDrones(drone, (seconds) => Array.from({ length: many }, (_, n) => { const a = n * 0.7 + seconds * 0.045 * (n % 2 ? 1 : -1), works = n % 3 > 0, r = rim * (works ? 1.02 : 0.55 + 0.3 * Math.sin(n + seconds * 0.05)), one = V(Math.cos(a) * r, Math.sin(a) * r, 3 * Math.sin(seconds * 0.4 + n) + (works ? 0 : 7)).applyQuaternion(its.group.quaternion).add(its.group.position); return { at: one, front: its.group.position.clone().sub(one), up: V(0, 0, 1).applyQuaternion(its.group.quaternion), sparks: works && !calm }; })), group = new THREE.Group(); group.add(its.group, swarm.group);
+    return { group, set: (of) => { drive.turned(ball, q); its.group.position.copy(spot.copy(at).applyQuaternion(q)).add(ball.at); its.group.quaternion.copy(q).multiply(turn); its.group.updateMatrixWorld(true); its.set(of); swarm.set(of); }, dispose: () => { its.dispose(); swarm.dispose(); } };
+  };
+  // The one that lives in the storms of Jupiter. Where he flies low over the clouds it comes up ahead of him now and then, lit from inside by the storm, and goes down again.
+  const weaver = (ball, drive, model) => {
+    const beast = createBeast(model, "weaver"), LONG = 34, middle = V(), at = V(), up = V(), q = Q(), dice = sameDice(3); let begun = -1, waits = 12, home = null, front = null, was = 0; beast.group.visible = false;
+    return { group: beast.group, set: (how) => {
+      const dt = Math.min(0.1, how.seconds - was); was = how.seconds; const high = how.at.distanceTo(ball.at) - ball.r; if (begun < 0 && high < 1400) waits -= dt;
+      if (begun < 0 && waits <= 0) { const mine = nearHim(ball, drive, how), ahead = level(mine.clone().normalize(), how.ahead.clone().applyQuaternion(drive.turned(ball, Q()).invert())); front = ahead; home = mine.addScaledVector(ahead, 1700).addScaledVector(across(ahead, mine), 260 * (dice() < 0.5 ? 1 : -1)).normalize(); begun = how.seconds; }
+      if (begun < 0) return; const t = how.seconds - begun, rise = soft(t / 9) * soft((LONG - t) / 9); if (t > LONG) { begun = -1; waits = 60 + 60 * dice(); beast.group.visible = false; return; }
+      drive.turned(ball, q); up.copy(home).applyQuaternion(q); const ahead = level(up, front.clone().applyQuaternion(q)), flash = calm ? 0.35 : Math.max(0, Math.sin(t * 2.1) * Math.sin(t * 5.3 + 1)) ** 3 * 1.4; middle.copy(ball.at); at.copy(up).multiplyScalar(ball.r - 640 + 760 * rise).add(middle); beast.group.visible = true;
+      beast.put({ at, front: up.clone().addScaledVector(ahead, -0.95).addScaledVector(across(ahead, up), 0.2 * Math.sin(t * 0.4)), up: ahead.addScaledVector(up, 0.6), size: 430, floor: { middle, r: ball.r }, flash }); beast.set(how);
+    }, dispose: beast.dispose };
+  };
+  // The maw of a cloud of gas: first its red lights far off, then itself, and it keeps by him for a while, slower than he can fly. Then it goes back.
+  const maw = (model) => {
+    const beast = createBeast(model, "maw"), at = V(), to = V(), go = V(), side = V(), LONG = 110, SEES = 1500; let begun = -1, waits = 9, was = 0; beast.group.visible = false;
+    return { group: beast.group, set: (how) => {
+      const dt = Math.min(0.1, how.seconds - was); was = how.seconds; const { up } = how.camera; side.copy(how.ahead).cross(up).normalize(); if (begun < 0) { waits -= dt; if (waits > 0) return; begun = how.seconds; at.copy(how.at).addScaledVector(how.ahead, SEES).addScaledVector(side, 420).addScaledVector(up, 130); beast.group.visible = true; }
+      const t = how.seconds - begun, leaves = t > LONG; if (leaves) to.copy(at).sub(how.at).normalize().multiplyScalar(4000).add(at); else to.copy(how.at).addScaledVector(how.ahead, 300).addScaledVector(side, 120).addScaledVector(up, 85);
+      go.copy(to).sub(at); const off = go.length(); at.addScaledVector(go, (Math.min(95, off * 0.5) * dt) / Math.max(off, 0.01)); const far = at.distanceTo(how.at), close = clamp((1300 - far) / 900); if (far > SEES * 1.4 && t > 20) { begun = -1; waits = 90; beast.group.visible = false; return; }
+      // (It never comes nearer than it is large.)
+      if (far < 210) at.sub(how.at).setLength(210).add(how.at); beast.put({ at, front: go.copy(how.at).sub(at).addScaledVector(side, 50 * Math.sin(t * 0.3)), up, size: 130, fog: 0.97 * (1 - close) ** 0.55, light: 0.25 + 0.75 * close }); beast.set(how);
+    }, dispose: beast.dispose };
+  };
+  // A swarm that drifts across his way. Where he has left it behind, another is ahead of him.
+  const swarm = (model) => {
+    const its = createSwarm(model, { many: light ? 18 : 44 }), at = V(), up = V(0, 1); let there = false, grown = 0;
+    return { group: its.group, set: (how) => { if (!there || at.distanceTo(how.at) > 2400) { there = true; grown = 0; up.copy(how.camera.up); at.copy(how.at).addScaledVector(how.ahead, 1100).addScaledVector(up, 60); } grown = Math.min(1, grown + how.dt / 6); its.put({ at, up, much: soft(grown) }); its.set(how); }, dispose: its.dispose };
+  };
+  // What scene.js hangs up: `rows`: [{ near(how): whether he is near enough, make(how): the part or a promise of it }].
+  const holder = (rows) => {
+    const far = new THREE.Group(), group = new THREE.Group(), parts = new Map(); let gone = false, busy = false; const put = (one) => { const part = parts.get(one); parts.delete(one); if (!part) return; if (part.far) far.remove(part.far); if (part.group) group.remove(part.group); part.dispose(); };
+    return { far, group, set: (how) => {
+      if (how.still) return; for (const one of rows) { const near = one.near(how); if (!near) { if (parts.has(one)) put(one); one.failed = false; continue; } if (parts.has(one) || busy || one.failed) continue;
+        busy = true; Promise.resolve().then(() => one.make(how)).then((part) => { if (gone || !part) { part?.dispose(); if (!part) one.failed = true; return; } parts.set(one, part); if (part.far) far.add(part.far); if (part.group) group.add(part.group); }).catch((error) => { one.failed = true; console.warn("[wonders]", error); }).finally(() => { busy = false; }); }
+      for (const part of parts.values()) part.set(how);
+    }, dispose: () => { gone = true; for (const one of [...parts.keys()]) put(one); } };
+  };
+  const round = (drive) => {
+    const rows = [], by = (key) => drive.balls.find(({ one }) => one.key === key), off = (ball, how) => how.camera.position.distanceTo(ball.at), within = (ball, many) => (how) => off(ball, how) < ball.r * many, add = (key, many, make) => { const ball = by(key); if (ball) rows.push({ near: within(ball, many), make: (how) => make(ball, how) }); };
+    add("earth", 14, (ball) => on(ball, drive, createAurora({ much: 1.5, wide: 0.42, pole: [0.05, 0.995, -0.08], folds: light ? 1 : 3 }), ball.r)); add("jupiter", 5, (ball) => on(ball, drive, createAurora({ wide: 0.24, low: 1.004, high: 1.02, much: 1.2, tints: [[0.6, 0.35, 0.6], [0.35, 0.55, 1], [0.3, 0.3, 0.9]], folds: light ? 1 : 3 }), ball.r)); add("saturn", 5, (ball) => on(ball, drive, createAurora({ wide: 0.2, low: 1.004, high: 1.02, much: 1.1, folds: light ? 1 : 2 }), ball.r));
+    // (Lightning flickers: not under Reduce motion.)
+    if (!calm) { add("earth", 14, (ball) => on(ball, drive, createStorms({ many: light ? 90 : 260, band: 1, wide: 0.012 }), ball.r)); add("jupiter", 5, (ball) => on(ball, drive, createStorms({ many: light ? 120 : 420, band: 0.9, wide: 0.012, up: 1.0008 }), ball.r)); add("saturn", 5, (ball) => on(ball, drive, createStorms({ many: 90, band: 0.7, wide: 0.012, up: 1.0008 }), ball.r)); }
+    add("io", 40, (ball) => on(ball, drive, createPlumes("io", ball.r))); add("enceladus", 60, (ball) => on(ball, drive, createPlumes("ice", ball.r)));
+    add("saturn", 4, (ball) => { const ice = createRingIce({ from: ball.r * 1.24, to: ball.r * 2.27, ...(light ? { many: 1200, mist: 14000 } : {}) }), up = V(), q = Q(); return { ...ice, set: (how) => ice.set({ ...how, eye: how.camera.position, middle: ball.at, up: up.copy(NORTH).applyQuaternion(drive.turned(ball, q)), r: ball.r }) }; });
+    add("jupiter", 1.6, async (ball) => weaver(ball, drive, await modelOf("stormweaver")));
+    { const ball = by("sun"); if (ball) rows.push({ near: within(ball, 30), make: () => { const flare = createFlare(); return { ...flare, set: (how) => flare.set({ ...how, star: ball }) }; } }); }
+    // The comets: each a lump with its tails, brought near enough for the camera and made as much smaller. From far off a tail is seen long before its head.
+    for (const ball of drive.balls.filter(({ one }) => one.comet)) rows.push({ near: (how) => ball.one.tail > 0.02 && off(ball, how) < 6e7, make: () => {
+      const its = createComet({ size: ball.r }), to = V(), away = V(), bend = V(), HUNG = 6000; return { ...its, set: (how) => { to.copy(ball.at).sub(how.camera.position); const far = to.length(), much = Math.min(1, HUNG / far); away.copy(ball.at).sub(by("sun").at).normalize(); bend.copy(NORTH).applyQuaternion(drive.back).cross(away).normalize().multiplyScalar(-1); its.place({ at: to.multiplyScalar(much).add(how.camera.position), size: ball.r * much, long: Math.min(3000 + far * 0.9, 5e6 * ball.one.tail) * much, away, bend }); its.set(how); } }; } });
+    // What is somebody's, as the save has it when he comes near.
+    for (const ball of drive.balls.filter(({ one }) => one.place && !one.comet)) { const { place, giant } = ball.one; if (giant) continue; const near = within(ball, 9);
+      rows.push({ near, make: () => { const many = seen().homes[place]; return many ? traffic(ball, drive, many) : null; } }, { near, make: (how) => { const all = seen().fleets[place]; return all?.some(({ ships }) => Object.keys(DRAWN).some((key) => ships?.[key])) ? fleet(ball, drive, all, { ...how, turn: how.camera.quaternion.clone() }) : null; } }, { near, make: async (how) => { const [one] = seen().building[place] || []; return one ? yard(ball, drive, one, { ...how, at: how.at.clone(), turn: how.camera.quaternion.clone() }, await modelOf("drone")) : null; } }); }
+    return holder(rows);
+  };
+  /** At another star. `star`: its key. Gives { sky(renderer, had): the sky there instead of the one it had, or null } with what scene.js hangs up. */
+  const elsewhere = (star) => {
+    const lives = livesAt(star), always = () => true, rows = lives === "maw" ? [{ near: always, make: async () => maw(await modelOf("maw")) }] : lives === "swarm" ? [{ near: always, make: async () => swarm(await modelOf("jellyfish")) }] : [];
+    // (Pirates that are at a place of his: their fight is seen from afar till he goes in.)
+    if (!calm) rows.push({ near: always, make: (how) => { if (!seen().raid) return null; const side = across(how.ahead, how.camera.up); return createFarFight({ at: how.at.clone().addScaledVector(how.ahead, 2600).addScaledVector(side, 900).addScaledVector(how.camera.up, 420), across: side, up: how.camera.up.clone(), wide: 520 }); } });
+    const sky = lives !== "maw" ? null : (renderer, had) => { const gas = createHeavens(renderer, { side: light ? 768 : 1536, glory: 2.1, many: light ? 9000 : 26000 }); had.group.children[0].visible = false; had.group.children[1].visible = false; const group = new THREE.Group(); group.add(gas.group, had.group); return { group, set: (how) => { gas.set(how); had.set(how); }, dispose: () => { gas.dispose(); had.dispose(); } }; };
+    return { ...holder(rows), sky };
+  };
+  return { heavens: (renderer) => createHeavens(renderer, light ? { side: 768, many: 9000 } : {}), own: { io: (size) => createMoon("io", size), enceladus: (size) => createMoon("enceladus", size) }, round, elsewhere };
+};
