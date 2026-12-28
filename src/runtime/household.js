@@ -19,7 +19,7 @@
 import { keptOf, mostOf, noneTooMany } from "./rules/numbers.js";
 import { parseAmount, sumEvery, sumPer } from "./amounts.js";
 import { keepLive } from "./keepLive.js";
-import { ageNumber, statedAges } from "./ages.js";
+import { ageNumber, ageOn, statedAges } from "./ages.js";
 import { personalRecords, appearanceRecords, careFields, routineProgress } from "./personalRecords.js";
 import { normalizeBets } from "./sizeBets.js";
 import { devotionOf, devotionWord } from "./devotion.js";
@@ -985,24 +985,25 @@ const upsert = (records, match, make, update) => {
 };
 const pick = (fields, keys) => Object.fromEntries(keys.filter((key) => fields[key] !== undefined && fields[key] !== "").map((key) => [key, fields[key]]));
 
-// Whoever of his children, or of those after them, a parent's name means ({ row }), or null: never a woman of his by the same name.
-const ofHisFamily = (h, written) => {
+// Whoever of his children, or of those after them, a parent's name means on `date` ({ row }), or null: never a woman of his by the same name, nor one
+// who was still a child that day, whose name is then somebody else's.
+const ofHisFamily = (h, written, date) => {
   if (!written) return null;
   if ([...h.brides, ...h.girlfriends, ...h.lovers].some((row) => same(row.name, written)) || h.pregnancies.some((row) => same(row.mother, written))) return null;
-  const rows = [...h.children, ...(h.family || [])].filter((row) => row.name), name = nameIn(rows.map((row) => row.name), written), row = rows.find((one) => same(one.name, name));
+  const rows = [...h.children, ...(h.family || [])].filter((row) => row.name && (!row.born || !date || (ageOn(row.born, date) ?? 0) >= 18)), name = nameIn(rows.map((row) => row.name), written), row = rows.find((one) => same(one.name, name));
   return row ? { row } : null;
 };
 const withFamilyRow = (h, row, change) => ({ ...h, children: h.children.map((one) => (one === row ? normalizeChild({ ...one, ...change }) : one)), ...(h.family ? { family: relativesOf(h.family.map((one) => (one === row ? { ...one, ...change } : one))) } : {}) });
 // A child line about somebody who comes after his children, by the records and never by a word: one whose mother or father is a child of his, or of
 // theirs, or who is kept there already. Null where it is about a child of his own.
 const laterChild = (h, { name, mother, fields, op, date, born }) => {
-  const father = oneLine(fields.father, 80), parent = ofHisFamily(h, mother) || ofHisFamily(h, father), rows = h.family || [];
+  const father = oneLine(fields.father, 80), parent = ofHisFamily(h, mother, date) || ofHisFamily(h, father, date), rows = h.family || [];
   const mine = (row) => !parent || row.parents.some((one) => same(one, parent.row.name));
   const at = rows.findIndex((row) => (name ? same(row.name, name) : !row.name) && mine(row)), unnamed = name && parent ? rows.findIndex((row) => !row.name && mine(row)) : -1;
   if (!parent && (at < 0 || !name || h.children.some((child) => same(child.name, name)))) return null;
   const found = at >= 0 ? at : unnamed, said = name || `${parent.row.name}'s child`;
   if (op === "remove") return found >= 0 ? { household: { ...h, family: rows.filter((_, index) => index !== found) }, notes: [`${said} off the family tree`] } : { household: h, notes: [] };
-  const other = parent && oneLine([mother, father].find((one) => one && !same(ofHisFamily(h, one)?.row.name, parent.row.name)) || "", 80) || (parent && !(found >= 0) ? partnerNow(parent.row)?.name || "" : "");
+  const other = parent && oneLine([mother, father].find((one) => one && !same(ofHisFamily(h, one, date)?.row.name, parent.row.name)) || "", 80) || (parent && !(found >= 0) ? partnerNow(parent.row)?.name || "" : "");
   const given = { ...pick({ ...fields, born }, ["name", "born", "notes"]), ...(fields.newName ? { name: fields.newName } : {}), ...(fields.adopted !== undefined ? { adopted: yes(fields.adopted) } : {}), ...(parent ? { parents: [parent.row.name, other || (found >= 0 ? rows[found].parents[1] : "")] } : {}) };
   if (found >= 0) return { household: kinFollow({ ...h, family: relativesOf(rows.map((row, index) => (index === found ? { ...row, ...given } : row))) }, rows[found].name, given.name), notes: [`${said} updated`] };
   const next = parent.row.due ? withFamilyRow(h, parent.row, { due: "" }) : h;
@@ -1074,7 +1075,7 @@ const applyOne = (household, { kind, op, fields: written, soft = false, resolved
     const mother = oneLine(fields.mother || fields.name, 80);
     if (!mother) return { household: h, notes };
     // (A daughter's, or a grandchild's: theirs, and no pregnancy of his. Kept on their own record till it is born: family/livingOn.js.)
-    const theirs = ofHisFamily(h, mother);
+    const theirs = ofHisFamily(h, mother, date);
     if (theirs) {
       const began = fields.conceived ? when(fields.conceived) : "", due = op === "remove" ? "" : (fields.due && ahead(fields.due)) || theirs.row.due || addGameDays(began || date, h.settings.pregnancyDays) || "";
       return { household: withFamilyRow(h, theirs.row, { due }), notes: [due ? `${theirs.row.name} is expecting, due ${due}` : `${theirs.row.name}'s pregnancy ended`] };

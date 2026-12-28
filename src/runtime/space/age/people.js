@@ -14,7 +14,7 @@ const read = new WeakMap(), peopleOf = (circle) => { if (!circle || typeof circl
 export const personOf = (world, id) => (id && id !== "robots" ? peopleOf(world?.circle).find((one) => one.id === id) || null : null);
 export const canRun = (world, person, date) => {
   if (!person || person.status === "dead" || strangerToHim(world, person.name)) return false;
-  const child = rowsOf(world?.household?.children).find((one) => one?.name && fold(one.name) === fold(person.name)), age = ageOn(child?.born || person.born, date);
+  const child = [...rowsOf(world?.household?.children), ...rowsOf(world?.household?.family)].find((one) => one?.name && fold(one.name) === fold(person.name)), age = ageOn(child?.born || person.born, date);
   if (age !== null && age < 18) return false;
   return child ? age !== null : adultByRecords(world?.household, person.name);
 };

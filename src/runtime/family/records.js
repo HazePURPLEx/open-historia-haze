@@ -7,7 +7,7 @@
 //   together   [{ name, sex, born, since, until, died, job, own }]  who they are and were with, the last one last. `own`: the game found them
 //              (livingOn.js), and nobody else; `carded`: their card has been told of it, so that a card that says nobody any more is a parting.
 // household.family: those who come after his children, one row each, never among his own children:
-//   { id, name, sex, born, parents: [one or two names], adopted, died, job, due, together, notes }
+//   { id, name, sex, born, stopped, parents: [one or two names], adopted, died, job, due, together, notes }
 //
 // Pure.
 import { isGameDate, normalizeGameDate } from "../gameDates.js";
@@ -28,7 +28,7 @@ const lived = (raw) => ({ adopted: raw?.adopted === true, died: dateOf(raw?.died
 export const childsOwn = (raw) => given({ father: line(raw?.father, 80), ...lived(raw) });
 const normalizeRelative = (raw) => {
   const name = line(raw?.name, 80), parents = (typeof raw?.parents === "string" ? raw.parents.split(",") : list(raw?.parents)).map((one) => line(one, 80)).filter(Boolean).slice(0, 2);
-  return parents.length ? { id: line(raw.id, 60), name, ...given({ sex: sexOf(raw.sex), born: dateOf(raw.born), parents, ...lived(raw), notes: line(raw.notes, 300) }) } : null;
+  return parents.length ? { id: line(raw.id, 60), name, ...given({ sex: sexOf(raw.sex), born: dateOf(raw.born), stopped: dateOf(raw.stopped), parents, ...lived(raw), notes: line(raw.notes, 300) }) } : null;
 };
 const settled = settledRows(normalizeRelative);
 export const relativesOf = (raw) => list(raw).map((row) => settled(row)).filter(Boolean);

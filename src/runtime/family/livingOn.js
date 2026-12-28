@@ -10,7 +10,7 @@
 // A child the story has on the way (`due`) is born on its day, also where he has switched the rest off.
 //
 // Pure.
-import { ageNow, ageOn, hasStopped, isAgeless } from "../ages.js";
+import { ageNow, ageOn, childByCard, hasStopped, isAgeless } from "../ages.js";
 import { normalizeCircle } from "../circle.js";
 import { BOYS, GIRLS, birthdayOf, pickOf, rollOf, surnameOf } from "../expectingRecords.js";
 import { trimmed } from "../expecting.js";
@@ -54,6 +54,8 @@ export const settleFamily = (world, from, to, { player = "", of = () => true } =
   const isDead = (one) => Boolean(one.row.died) || cardOf(one.row.name, one.row.born)?.status === "dead";
   // What their years are counted by: their own record, and what their card says of ageing.
   const factsOf = (one) => { const card = cardOf(one.row.name, one.row.born); return { ...card, born: one.row.born, stopped: one.row.stopped || card?.stopped || "" }; };
+  // Whether somebody is grown on a day by when they were really born, on both their records, and not by how old they look; and no card marks them a child.
+  const isGrown = ({ name, born }, date) => { const card = cardOf(name, born); return !childByCard(card) && [born, card?.born].every((day) => !day || (ageOn(day, date) ?? 0) >= GROWN); };
   const sexOf = (one) => one.row.sex || one.row.life?.sex || "";
   // Nothing is said of one he keeps out of the life of, nor of theirs; nor of anybody further from him than a great-grandchild.
   const parentOf = (one) => (one.child ? null : one.row.parents.map(named).find(Boolean) || null);
@@ -86,7 +88,9 @@ export const settleFamily = (world, from, to, { player = "", of = () => true } =
     }
   };
   const birth = (one, date, { story = false } = {}) => {
-    const now = partnerNow(one.row), seed = `${seedFor(one)}|${date}`, sex = rollOf(seed, "child") < 0.5 ? "girl" : "boy";
+    const now = partnerNow(one.row);
+    if (!isGrown(one.row, date) || (now && !isGrown(now, date))) return;
+    const seed = `${seedFor(one)}|${date}`, sex = rollOf(seed, "child") < 0.5 ? "girl" : "boy";
     const ids = new Set(people.map(({ row }) => row.id)); let id = `kin-${date}`; for (let more = 2; ids.has(id); more += 1) id = `kin-${date}-${more}`;
     const baby = { child: false, row: { id, name: "", sex, born: date, parents: [one.row.name, ...(now ? [now.name] : [])] } };
     // (One the story had on the way may be named by it: named by them after forty days, where it hasn't.)
@@ -97,6 +101,7 @@ export const settleFamily = (world, from, to, { player = "", of = () => true } =
     if (kin) say(date, "news", `You have a ${kin}${baby.row.name ? `: ${baby.row.name}` : ""}, born to ${one.row.name}${now ? ` and ${now.name}` : ""}.`);
   };
   const find = (one, age, date, years) => {
+    if (!isGrown(one.row, date)) return;
     const seed = `${seedFor(one)}|with ${age}`, mine = sexOf(one), sex = mine === "girl" ? "boy" : mine === "boy" ? "girl" : rollOf(seed, "sex") < 0.5 ? "girl" : "boy";
     // (As old as they are to look at: beside somebody who stopped ageing long ago, nobody is found who is a hundred.)
     const like = addGameMonths(one.row.born, ((ageOn(one.row.born, date) ?? years) - years) * 12 + Math.round((rollOf(seed, "apart") * 2 - 1) * MONTHS_APART)), near = addGameDays(like, Math.floor(rollOf(seed, "born") * 28));
@@ -134,7 +139,7 @@ export const settleFamily = (world, from, to, { player = "", of = () => true } =
         const alone = !partnerNow(one.row);
         if (alone && !own?.partner && years >= rule.from && rollOf(seed, `alone ${age}`) * 100 < rule.partner) find(one, age, date, years);
         const with_ = !alone && partnerNow(one.row), theirs = with_ && ageNow({ ...cardOf(with_.name, with_.born), born: with_.born || cardOf(with_.name)?.born }, date);
-        if (with_ && !one.row.due && years <= rule.until && (theirs === null || (theirs >= GROWN && theirs <= rule.until)) && rollOf(seed, `child ${age}`) * 100 < rule.child && hasChild(one, date)) birth(one, date);
+        if (with_ && !one.row.due && years <= rule.until && (theirs === null || theirs <= rule.until) && rollOf(seed, `child ${age}`) * 100 < rule.child && hasChild(one, date)) birth(one, date);
       }
     }
     nextDay(one, day);

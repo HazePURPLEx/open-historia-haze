@@ -74,6 +74,21 @@ test("what the story says comes first", () => {
   assert.equal(old.circle.people[0].status, "dead");
   assert.equal(normalizeCircle(old.circle).people[0].died, lean(old).children[0].died);
 });
+test("grown is by the day they were really born, and never where a card marks a child", () => {
+  const card = (name, more) => ({ id: name, name, group: "friend", stage: "family", status: "active", ...more }), all = { "f-from": "5", "f-partner": "100", "f-child": "100" };
+  const run = (people, kid = kids[0], from = "2024-01-01", to = "2050-01-01") => lean(settleFamily(said(world([kid], { circle: normalizeCircle({ people }) }), all), from, to));
+  const firsts = (h) => [h.children[0].together?.[0].since || "", h.family?.[0].born || ""];
+  // From five, by the number on the page: still not before they are eighteen, and nor is one who has looked twelve since.
+  for (const kid of [kids[0], { ...kids[0], stopped: "2030-05-02" }]) for (const day of firsts(run([], kid))) assert.ok(day >= "2036-05-02", day);
+  assert.ok(ageOn("2018-05-02", firsts(run([card("Elin Reed", { born: "2021-05-02" })]))[0]) >= 21, "nor by one of their two records alone");
+  // A card that marks a child, theirs or whoever they are with, whatever birth date stands beside it. The story's own births too.
+  const marked = run([card("Elin Reed", { grown: "child" })]); assert.deepEqual(firsts(marked), ["", ""]);
+  const due = { ...kids[0], due: "2040-03-01" }, after = ["2040-01-01", "2040-12-31"];
+  assert.equal(run([card("Elin Reed", { grown: "child" })], due, ...after).family, undefined);
+  const withHim = [card("Elin Reed", { partner: "Hugo Carrington" })];
+  assert.ok(run(withHim, kids[0], "2040-01-01", "2046-01-01").family.length, "one nobody says that of");
+  for (const more of [{ grown: "child" }, { born: "2030-01-01" }]) assert.equal(run([...withHim, card("Hugo Carrington", more)], due, "2040-01-01", "2046-01-01").family, undefined, JSON.stringify(more));
+});
 test("only those it is asked for live the days", () => {
   const near = (name) => name === "Elin Reed", h = lean(settleFamily(world(kids), "2040-01-01", "2060-01-01", { of: near }));
   assert.ok(h.children[0].job); assert.ok(!h.children[1].job);
@@ -82,13 +97,13 @@ test("only those it is asked for live the days", () => {
 const file = (household, text, date = "2046-03-01") => fileReply(household, text, { date });
 test("a daughter's baby is a grandchild, by the records and no word", () => {
   const h = { children: kids };
-  const out = (text, was = h) => { const done = file(was, text); return normalizeHousehold(done.household); };
+  const out = (text, was = h, date) => { const done = file(was, text, date); return normalizeHousehold(done.household); };
   const one = out("[HOUSEHOLD] child add | mother: Elin Reed | father: Tom Hale | name: Ada Hale | born: 2046-02-27");
   assert.equal(one.children.length, 3);
   assert.deepEqual(one.family.map(({ name, parents, born }) => ({ name, parents, born })), [{ name: "Ada Hale", parents: ["Elin Reed", "Tom Hale"], born: "2046-02-27" }]);
   // A son's, by the father; and a great-grandchild, by a grandchild.
   assert.deepEqual(out("[HOUSEHOLD] child add | mother: Jo Park | father: Kit Reed | name: Max Reed", one).family[1].parents, ["Kit Reed", "Jo Park"]);
-  assert.deepEqual(out("[HOUSEHOLD] child add | mother: Ada Hale | name: Bea Hale", one).family[1].parents, ["Ada Hale"]);
+  assert.deepEqual(out("[HOUSEHOLD] child add | mother: Ada Hale | name: Bea Hale", one, "2076-03-01").family[1].parents, ["Ada Hale"]);
   // His own is his own, whoever the mother; one he adopts too.
   assert.equal(out("[HOUSEHOLD] child add | mother: Mia Torres | name: Nia Reed", one).children.length, 4);
   assert.equal(out("[HOUSEHOLD] child add | name: Kofi | adopted: yes", one).children.at(-1).adopted, true);
@@ -99,6 +114,17 @@ test("a daughter's baby is a grandchild, by the records and no word", () => {
   assert.equal(lean(born).family[0].born, "2046-09-01"); assert.equal(lean(born).family[0].name, "");
   assert.equal(out("[HOUSEHOLD] child update | mother: Elin Reed | name: Ivy Reed", lean(born)).family[0].name, "Ivy Reed");
   assert.match(lean(settleFamily(born, "2046-09-10", "2046-12-01")).family[0].name, / Reed$/);
+});
+test("a new woman who has a small daughter's name is somebody else", () => {
+  const h = { children: [child("Anna", "2030-02-03")], family: [{ id: "k", name: "Ida Hale", born: "2031-01-01", parents: ["Elin Reed"] }] }, out = (text, date) => normalizeHousehold(file(h, text, date).household);
+  for (const name of ["Anna", "Ida Hale"]) {
+    const due = out(`[HOUSEHOLD] pregnancy add | mother: ${name}`, "2035-03-01"), born = out(`[HOUSEHOLD] child add | mother: ${name} | name: Max`, "2035-03-01");
+    assert.deepEqual(due.pregnancies.map((one) => one.mother), [name]); assert.ok([...due.children, ...due.family].every((one) => !one.due));
+    assert.equal(born.children.at(-1).name, "Max"); assert.equal(born.family.length, 1);
+    // Grown, it is hers.
+    assert.equal(out(`[HOUSEHOLD] pregnancy add | mother: ${name}`, "2055-03-01").pregnancies.length, 0);
+    assert.deepEqual(out(`[HOUSEHOLD] child add | mother: ${name} | name: Max`, "2055-03-01").family.at(-1).parents, [name]);
+  }
 });
 test("a new name is theirs wherever a parent is written", () => {
   const h = normalizeHousehold({ children: [kids[0]], family: [{ id: "k", name: "Ada Hale", born: "2046-02-27", parents: ["Elin Reed", "Tom Hale"] }] });

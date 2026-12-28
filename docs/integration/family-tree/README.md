@@ -5,7 +5,7 @@
 ## For the owner
 You asked for a family tree, and chose "the page, and they live on by themselves". People, Home and family, Family tree shows your parents, you, your partners, your children and everybody after them. Press somebody to see who they are to you. Your grown children find partners, have children, take jobs and die of old age while time passes. Every number is on the Rules & AI page, and one press switches all of it off. A daughter's baby is now your grandchild and no longer filed as your child.
 
-Waiting on you: a yes before it joins the test version.
+Your yes: 28 December, 19:11, for the next Windows test version, once another Claude has checked it.
 
 ## What the owner is shown first
 **Rules (all on the scenario's Rules & AI page, Simulation Rules, "Your family")**
@@ -46,6 +46,15 @@ No new request: a year's skip with the pretend AI sent the same requests as befo
 - New: `src/runtime/family/*.test.js`, 16 tests.
 - Played in Chromium with the pretend AI, Windows size (1600 by 900): a new game of Rise to Power, the parents on the page, an adopted son through the Advisor, a family in 2062, a year's skip with a birth in "What changed for you", a family of 206 in 2190, another family, finding somebody, narrow windows.
 - Growth over 150 years: 3 children come to about 110 people, 30 of them living, 0.1 seconds and 63 KB; 40 children reach the thousand, 0.8 seconds.
+
+## After Claude F's check of `5ccba74c3`
+Four mends, each with a test. No word the AI is sent, no string and no number on the page changed.
+- `livingOn.js`: the game finds nobody a partner and no child is born (the story's own births too) where either of the two isn't grown by the day they were really born, on their record and on their card, or where a card marks one a child. Before, a number set low could reach somebody by how old they look. A birth of the story's that this stops is taken off their record.
+- `household.js` `ofHisFamily`: a parent's name means somebody of his family only where they are grown that day. A new woman with a small daughter's name is somebody else, as she was before the family tree.
+- `space/age/people.js`, `space/age/ageless.js`: a grown grandchild can govern a world and be given No More Ageing, as a grown child can. `household.family` rows keep `stopped`.
+- `people/model.js`, `people/strangers.js`, "Somebody new" in `gameplay.js`: those after his children are left out by name wherever his children are.
+
+Full suite with them: 17,020 tests, the same 24 fail and no other. Build passes. With the older `fixed.mjs` put there for a moment `rules.test.js` passes, so the list of what the AI is told is up to date.
 
 ## Players see
 Notice `2026-12-family-tree`, with a look of its own (an oak with portraits). Date it the day it goes out. Pictures: project files, `family-tree/in-the-game/`.

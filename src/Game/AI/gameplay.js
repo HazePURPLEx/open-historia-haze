@@ -15593,8 +15593,8 @@ export const findSomebodyNew = async ({ words = "", signal } = {}) => {
   try { await mutateWorldState((latest) => {
     if (leftCampaign(campaign)) return null;
     const cast = COUNTRIES_WITH_A_CAST.flatMap((country) => castOf(country)).map((one) => one.name), records = householdPeople(latest.household).map((one) => (typeof one === "string" ? one : one?.name));
-    // (Nor is it himself, his child, an enemy, one of his companies or something he built.)
-    const sheet = latest.character || {}, own = [normalizeString(bundle.game?.country), ...[sheet.identities, sheet.businesses, sheet.builds, sheet.ais, sheet.rivals, latest.household?.children, latest.ventures?.ventures].flatMap((rows) => (Array.isArray(rows) ? rows : []).map((one) => normalizeString(one?.name)))].filter(Boolean);
+    // (Nor is it himself, his child or one who comes after them, an enemy, one of his companies or something he built.)
+    const sheet = latest.character || {}, own = [normalizeString(bundle.game?.country), ...[sheet.identities, sheet.businesses, sheet.builds, sheet.ais, sheet.rivals, latest.household?.children, latest.household?.family, latest.ventures?.ventures].flatMap((rows) => (Array.isArray(rows) ? rows : []).map((one) => normalizeString(one?.name)))].filter(Boolean);
     const { world: next, ...rest } = withSomebodyNew(latest, payload, { date, taken: [...normalizeCircle(latest.circle).people.map((person) => person.name), ...records, ...cast, ...own] });
     found = rest;
     return rest.made ? next : null;
