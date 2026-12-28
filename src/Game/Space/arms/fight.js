@@ -51,7 +51,7 @@ export const createFight = ({ walk, walker, clear = (x, z) => ({ x, z }), solids
     alive: () => hunters.filter((one) => one.health > 0).length, clear() { hunters = []; health = MY_HEALTH; unhurt = 99; sparks.clear(); range?.clear(); glass?.clear(); people()?.clear(); choking = 0; },
     /** One moment. `held`: walker.js's keys and { fire, aim, load }. */
     step(dt, held, { fov = 65, tall = 900 } = {}) {
-      const aimed = gun ? (2 * Math.atan(Math.tan((fov * Math.PI) / 360) / gun.arm.zoom) * 180) / Math.PI : fov; walker.step(dt, held); marked = Math.max(0, marked - dt);
+      const aimed = gun ? (2 * Math.atan(Math.tan((fov * Math.PI) / 360) / gun.arm.zoom) * 180) / Math.PI : fov; const aloft = me.air; walker.step(dt, held); if (aloft && !me.air) { sounds.step(true); sparks.dust(me.x, me.y, me.z); } marked = Math.max(0, marked - dt);
       if (back > 0) { const some = Math.min(back, back * dt * 7 + 0.0002); back -= some; walker.look(0, -some); }
       const speed = Math.hypot(me.vx, me.vz); if (me.steps - strode > (speed > 3 ? 1.5 : 0.78)) { strode = me.steps; sounds.step(speed > 3); if (speed > 3) sparks.dust(me.x, me.y, me.z); }
       camera.position.set(me.x, me.y + EYE + Math.sin(me.steps * 4.2) * 0.018 * Math.min(1, speed) * (1 - (gun?.aim || 0) * 0.8), me.z); const way = look(); camera.lookAt(camera.position.x + way[0], camera.position.y + way[1], camera.position.z + way[2]); camera.updateMatrixWorld();

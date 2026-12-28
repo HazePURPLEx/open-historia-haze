@@ -2,7 +2,7 @@
 // One material for all that is built: each point says what it is made of (shapes.js KIND) and this works out its colour, its roughness and the small bumps on
 // it from where it is. No picture is fetched. Light and shadow are three.js's own. Behind a window there is a room, worked out from the way he looks: a
 // back wall, a floor, a lit ceiling, a blind. Nothing stands there.
-import { DataTexture, DoubleSide, FrontSide, LinearFilter, LinearMipmapLinearFilter, MeshStandardMaterial, RepeatWrapping, RGBAFormat } from "three";
+import { CustomBlending, DataTexture, DoubleSide, FrontSide, LinearFilter, LinearMipmapLinearFilter, MeshStandardMaterial, OneFactor, OneMinusSrcAlphaFactor, RepeatWrapping, RGBAFormat } from "three";
 import { NOISE, noiseNumbers } from "../ground/numbers.js";
 import { FAR, SKY } from "./air.js";
 import { FLOOR, GROUND_FLOOR } from "./plan.js";
@@ -25,7 +25,7 @@ else if(m==t.y)c=d.y>0.?vec3(.86,.85,.82)+step(abs(q.x-big.x*.5),.18)*step(.4,q.
 else c=wall*(.75+.1*d.x);
 float in_=exp(-q.z*.30)*.85+.12;in_*=.65+.35*smoothstep(0.,.7,min(q.y,big.y-q.y));return c*(in_*indoors+lamps*step(.6,luck)*vec3(1.,.72,.42)*.55);}
 `;
-const BODY = `
+const BODY = (more) => `
 float k=floor(vStuff.x+.5),luck=floor(vStuff.y*4096.+.5)/4096.;vec2 q=vStuff.zw;vec3 N=normalize(vOut);if(!gl_FrontFacing)N=-N;vec3 look=vAt-cameraPosition;float off=length(look);look/=off;
 vec3 an=abs(N);vec2 g=an.y>max(an.x,an.z)?vAt.xz:an.x>an.z?vec2(vAt.z,vAt.y):vec2(vAt.x,vAt.y);vec3 gu=an.y>max(an.x,an.z)?vec3(1.,0.,0.):an.x>an.z?vec3(0.,0.,1.):vec3(1.,0.,0.),gv=an.y>max(an.x,an.z)?vec3(0.,0.,1.):vec3(0.,1.,0.);
 vec4 fine=texture2D(grain,g*.55),mid=texture2D(grain,g*.085+.37),wide=texture2D(grain,g*.013+.11);
@@ -52,25 +52,30 @@ else if(k==12.){c*=.70+.45*mid.r+.30*(fine.g-.5);rough_=1.;bump_=1.;}
 else if(k==13.){vec2 f=fract(q/vec2(.9,1.5)),e=min(f,1.-f);c=mix(vec3(.012,.022,.06),vec3(.35,.37,.4),max(line(min(e.x,e.y),.03),0.));vec2 h=abs(fract(q/.15)-.5);c+=.02*step(.47,max(h.x,h.y))*close;rough_=.12;}
 else if(k==14.){c*=.94+.12*mid.r;rough_=.5;}
 else if(k==15.){float r=abs(fract(g.x/1.4)-.5)*2.;c=mix(vec3(.10,.065,.04),c*(.6+.7*fine.g),smoothstep(.75,.35,r+.4*(fine.r-.5)));rough_=1.;bump_=.8;}
-if(sandy>0.&&N.y>.6&&glass_<.5&&k!=8.){float s=smoothstep(.62-.3*sandy,.86-.25*sandy,mid.r*.5+wide.r*.42+fine.g*.16);c=mix(c,soil*(.8+.4*fine.r),s*min(1.,sandy*1.4)*.85);rough_=mix(rough_,1.,s);}
+${more}if(sandy>0.&&N.y>.6&&glass_<.5&&k!=8.){float s=smoothstep(.62-.3*sandy,.86-.25*sandy,mid.r*.5+wide.r*.42+fine.g*.16);c=mix(c,soil*(.8+.4*fine.r),s*min(1.,sandy*1.4)*.85);rough_=mix(rough_,1.,s);}
 if(sandy>0.&&an.y<.5&&glass_<.5)c=mix(c,soil,smoothstep(1.6,0.,vAt.y)*sandy*.45*(.4+mid.r));
 diffuseColor.rgb=c;lean+=(fine.ba-.5)*bump_*(.3+.7*close);vec3 leans=(viewMatrix*vec4(-gu*lean.x-gv*lean.y,0.)).xyz;
 `;
 /** Where a dome is left open for the passages: `ways` has a bit for each of its six sides (city.js sideOf), `vFrom` is measured from its middle. Drawn in no place inside a passage. */
 export const OPEN = `varying vec3 vFrom;varying float vWays;void opened(){float a=atan(vFrom.z,vFrom.x),k=floor((a-.5235988)/1.0471976+.5),t=a-(k*1.0471976+.5235988),l=length(vFrom.xz),w=abs(sin(t)*l)/2.92;k=mod(k+6.,6.);if(cos(t)*l>48.&&w<1.&&vFrom.y<sqrt(1.-w*w)*3.27&&mod(floor(floor(vWays+.5)/exp2(k)),2.)>.5)discard;}`;
-export const createStuff = (all, { both = false, open = false } = {}) => {
-  const m = new MeshStandardMaterial({ side: both ? DoubleSide : FrontSide });
+// Land and water that end softly, so that what lies behind shows there: `rim` is where they begin to go and where they are gone, in metres from the middle.
+export const RIM = "uniform vec2 rim;float within(vec3 at){return 1.-smoothstep(rim.x,rim.y,length(at.xz));}";
+export const OVER = { blending: CustomBlending, blendSrc: OneFactor, blendDst: OneMinusSrcAlphaFactor, premultipliedAlpha: true };
+/** `extra`: another world's own kinds: { key, head (GLSL before main), kinds (GLSL that goes on after the last kind), seen (what stands in for seenFar) }. */
+export const createStuff = (all, { both = false, open = false, extra = null, rim = null } = {}) => {
+  const m = new MeshStandardMaterial({ side: both ? DoubleSide : FrontSide, ...(rim ? OVER : {}) });
   m.onBeforeCompile = (s) => {
     Object.assign(s.uniforms, all);
     s.vertexShader = s.vertexShader.replace("#include <common>", "#include <common>\nattribute vec3 tint;attribute vec4 stuff;varying vec3 vAt;varying vec3 vOut;varying vec4 vStuff;varying vec3 vTint;")
       .replace("#include <project_vertex>", "#include <project_vertex>\n{vec4 q=vec4(transformed,1.);vec3 n=objectNormal;\n#ifdef USE_INSTANCING\nq=instanceMatrix*q;n=mat3(instanceMatrix)*n;\n#endif\nvAt=(modelMatrix*q).xyz;vOut=normalize(mat3(modelMatrix)*n);vStuff=stuff;vTint=tint;\n#ifdef USE_INSTANCING_COLOR\nvTint*=instanceColor;\n#endif\n}");
-    s.fragmentShader = s.fragmentShader.replace("#include <common>", `#include <common>\n${HEAD}`).replace("#include <color_fragment>", BODY)
+    s.fragmentShader = s.fragmentShader.replace("#include <common>", `#include <common>\n${HEAD}${extra?.head || ""}`).replace("#include <color_fragment>", BODY(extra?.kinds || ""))
       .replace("#include <roughnessmap_fragment>", "float roughnessFactor=rough_;").replace("#include <metalnessmap_fragment>", "float metalnessFactor=metal_;")
       .replace("#include <normal_fragment_maps>", "normal=normalize(normal+leans);")
       .replace("#include <emissivemap_fragment>", "totalEmissiveRadiance+=glow;")
       .replace("#include <lights_physical_fragment>", "#include <lights_physical_fragment>\nif(glass_>.9){material.specularColor=vec3(.10,.125,.13);material.specularColorBlended=material.specularColor;float fr=pow(1.-clamp(dot(normal,normalize(vViewPosition)),0.,1.),5.);totalEmissiveRadiance*=.86*(1.-fr);}")
-      .replace("#include <opaque_fragment>", "if(any(isnan(outgoingLight))||any(isinf(outgoingLight)))outgoingLight=vec3(.1);outgoingLight=seenFar(outgoingLight,vAt,cameraPosition);\n#include <opaque_fragment>");
+      .replace("#include <opaque_fragment>", "if(any(isnan(outgoingLight))||any(isinf(outgoingLight)))outgoingLight=vec3(.1);outgoingLight=SEEN(outgoingLight,vAt,cameraPosition);\n#include <opaque_fragment>".replace("SEEN", extra?.seen || "seenFar"));
+    if (rim) { s.uniforms.rim = rim; s.fragmentShader = s.fragmentShader.replace("#include <common>", `#include <common>\n${RIM}`).replace("#include <opaque_fragment>", "diffuseColor.a=within(vAt);\n#include <opaque_fragment>"); }
     if (open) { s.vertexShader = s.vertexShader.replace("#include <common>", "#include <common>\nattribute float ways;varying vec3 vFrom;varying float vWays;").replace("#include <project_vertex>", "#include <project_vertex>\nvFrom=transformed;vWays=ways;"); s.fragmentShader = s.fragmentShader.replace("#include <common>", `#include <common>\n${OPEN}`).replace("#include <clipping_planes_fragment>", "opened();\n#include <clipping_planes_fragment>"); }
   };
-  m.customProgramCacheKey = () => `walk-stuff${open ? "-open" : ""}`; return m;
+  m.customProgramCacheKey = () => `walk-stuff${open ? "-open" : ""}${extra ? `-${extra.key}` : ""}${rim ? "-rim" : ""}`; return m;
 };

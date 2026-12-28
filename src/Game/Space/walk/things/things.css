@@ -1,0 +1,7 @@
+/*! Open Historia — his Things page over a walk. AGPL-3.0-or-later. */
+.oh-walk-things { background: rgba(8, 10, 13, .62); box-sizing: border-box; display: grid; inset: 0; justify-items: center; overflow-y: auto; padding: clamp(.6rem, 3vh, 2rem) clamp(.6rem, 3vw, 2rem); position: fixed; }
+.oh-walk-things-page { align-self: start; background: #0f1318; border: 1px solid rgba(244, 241, 234, .14); border-radius: 16px; box-sizing: border-box; color: #f4f1ea; max-width: 66rem; padding: 1rem 1.1rem .1rem; width: 100%; }
+.oh-walk-things-page > header { align-items: center; display: flex; gap: 1rem; justify-content: space-between; margin-bottom: .9rem; }
+.oh-walk-things-page > header button { background: #d6a54b; border: none; border-radius: 999px; color: #14181c; cursor: pointer; font: inherit; font-weight: 700; min-height: 2.75rem; padding: .35rem 1.4rem; }
+.oh-walk-things-page > header button:hover { background: #e6b965; }
+.oh-win.oh-walk-things-page > p[role=alert] { color: #f2a49c; margin: 0 0 .8rem; }
