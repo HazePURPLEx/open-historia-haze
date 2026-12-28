@@ -1,18 +1,21 @@
 /*! Open Historia — the superweapons on the one map: what stands where, and how a world goes © 2026 Nicholas Krol, AGPL-3.0-or-later (see LICENSE). */
-// For zoom/zoomView.js. The Errant Moon is a world of the star it stands at. A Sunderer hangs beside that star, or over the world it is aimed at, and when that
+// For zoom/zoomView.js. The Errant Moon is a world of the star it stands at. A Rookery lies beside that star, a Long Winter there or before the world it freezes. A Sunderer hangs beside that star, or over the world it is aimed at, and when that
 // world is destroyed it is seen to happen: `filmAt` says what is to be seen so many seconds after it has begun. Pure.
 import { ageOf } from "../../../runtime/space/age/record.js";
 import { moonPlace } from "../../../runtime/space/age/stars.js";
 
-// { gone: { place: day }, were: { place: its bars that day }, moons: [{ star, place, name, id }], ships: [{ id, name, star, place }], roads: [{ id, name, kind, leg }] }. (One that is being built isn't there yet.)
+// { gone: { place: day }, were: { place: its bars that day }, moons: [{ star, place, name, id }], ships: [{ id, name, kind, star, place }], roads: [{ id, name, kind, leg }] }. (One that is being built isn't there yet.)
 export const weaponsSeen = (world, date) => {
   const { weapons, gone, were } = ageOf(world), done = weapons.filter(({ on }) => on && on <= date), here = done.filter(({ leg }) => !leg);
-  return { gone, were, moons: here.filter(({ kind }) => kind === "moon").map(({ id, name, at }) => ({ id, star: at, place: moonPlace(at), name })), ships: here.filter(({ kind }) => kind === "sunderer").map(({ id, name, at, aim }) => ({ id, name, star: at, place: aim?.place || "" })), roads: done.filter(({ leg }) => leg).map(({ id, name, kind, leg }) => ({ id, name, kind, leg })) };
+  return { gone, were, moons: here.filter(({ kind }) => kind === "moon").map(({ id, name, at }) => ({ id, star: at, place: moonPlace(at), name })), ships: here.filter(({ kind }) => kind !== "moon").map(({ id, name, kind, at, aim, over }) => ({ id, name, kind, star: at, place: aim?.place || over || "" })), roads: done.filter(({ leg }) => leg).map(({ id, name, kind, leg }) => ({ id, name, kind, leg })) };
 };
 
 // How large the Sunderer is beside a world of one, how far over the middle of that world its fore end is, and the way to it: to the left, up, and a little towards him.
 const BOW = 2;
 export const SHIP = Object.freeze({ small: 0.07, bow: BOW, high: BOW - 2.8 * 0.07, reach: (BOW - 0.98) / 0.07, from: Object.freeze([-0.8, 0.48, 0.32].map((v) => v / Math.hypot(0.8, 0.48, 0.32))) });
+// The Long Winter before a world of one: how large, how far off, and where, on the side its star is on. (Not quite between the two as he sees them: it would hide the world.)
+export const VEIL = Object.freeze({ size: 0.72, high: 1.6 });
+export const veilTo = ([x, y, z]) => { const far = Math.hypot(x, y, 0.3 * z) || 1; return [x / far, y / far, (0.3 * z) / far]; };
 export const LASTS = 18.3;
 // (Under Reduce motion one still picture of it, for so long.)
 export const STILL = Object.freeze({ at: 11.2, lasts: 6 });

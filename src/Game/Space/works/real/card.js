@@ -24,14 +24,16 @@ const FROM = Object.freeze({
   bridge: { at: [-0.25, 0.1, 3], to: [-0.12, 0.08, 0], up: [0.05, 1, 0], lens: 34, star: { at: [-15, 7, -8], size: 0.7 }, sun: [-0.6, 0.5, 0.62] },
   cradle: { at: [0, 0, 3.2], to: [-0.16, 0.02, 0], up: [0.05, 1, 0], lens: 33 },
   sunderer: { at: [2.0, 3.9, 7.4], to: [0, 3.55, 0], up: [-1, 0.1, 0], lens: 23, star: { at: [-14, 9, -9], size: 0.8 }, sun: [0.55, 0.2, 0.8] },
+  rookery: { at: [2.7, 1.15, 4.4], to: [-0.25, -0.02, 0], up: [0, 1, 0], lens: 25, sun: [0.35, 0.75, 0.6] },
+  winter: { at: [0.6, 0, 5.2], to: [0.42, -0.1, 0], up: [0, 1, 0], lens: 34, star: { at: [-7.2, 4.6, -30], size: 2.5 }, sun: [-0.37, 0.2, -0.9], world: { at: [2.1, -0.5, 0.35], size: 0.85, hue: [0.62, 0.7, 0.78], sun: [-0.85, 0.3, 0.12], ice: true } },
   moon: { at: [0, 0.16, 5.2], to: [-0.42, 0, 0], up: [0, 1, 0], lens: 25, sun: [-0.62, 0.42, 0.66] },
   yard: { at: [1.75, 0.62, 1.75], to: [0.1, -0.02, 0], up: [-0.06, 1, 0], lens: 40, star: { at: [-14, 5.2, -9], size: 0.8 }, sun: [-0.62, 0.62, 0.34], world: { at: [-26, -23, -34], size: 26, hue: [0.2, 0.27, 0.36] } },
 });
 const FEW = 190;
 // The world it hangs over (`world`: { at, size, hue }): land, cloud and a thin air, by the same light, so that its size can be seen.
-const worldOf = ({ at, size, hue }, sun, tint) => {
-  const m = new THREE.ShaderMaterial({ transparent: true, depthWrite: false, uniforms: { sun: { value: new THREE.Vector3(...sun).normalize() }, hue: { value: new THREE.Vector3(...hue) }, tint: { value: new THREE.Vector3(...tint) } }, vertexShader: "varying vec3 n, p; void main() { n = normal; vec4 w = modelMatrix * vec4(position, 1.); p = w.xyz; gl_Position = projectionMatrix * viewMatrix * w; }",
-    fragmentShader: `varying vec3 n, p; uniform vec3 sun, hue, tint; ${NOISE} ${SEEN} void main() { vec3 f = normalize(n), v = normalize(cameraPosition - p); float land = cloudy(f * 5. + 3., 8), cloud = smoothstep(.5, .78, cloudy(f * vec3(7., 13., 7.) + 2. * cloudy(f * 6., 4), 8)), nl = dot(f, sun), day = smoothstep(-.08, .3, nl) * max(nl, .02), rim = pow(1. - max(dot(f, v), 0.), 4.); vec3 c = mix(hue * .5, mix(hue, vec3(.42, .36, .27), .6), smoothstep(.47, .56, land)); c = mix(c, vec3(.8), cloud * .8); gl_FragColor = vec4(seenAs(tint * c * day * 1.5 + (hue + .12) * rim * smoothstep(-.15, .35, nl) * 1.7), 1.); }` }), mesh = new THREE.Mesh(new THREE.SphereGeometry(1, 128, 96), m); mesh.position.set(...at); mesh.scale.setScalar(size); mesh.renderOrder = 0.5; return mesh;
+const worldOf = ({ at, size, hue, ice = false, sun: own }, light, tint) => {
+  const sun = own || light, m = new THREE.ShaderMaterial({ transparent: true, depthWrite: false, uniforms: { sun: { value: new THREE.Vector3(...sun).normalize() }, hue: { value: new THREE.Vector3(...hue) }, tint: { value: new THREE.Vector3(...tint) } }, vertexShader: "varying vec3 n, p; void main() { n = normal; vec4 w = modelMatrix * vec4(position, 1.); p = w.xyz; gl_Position = projectionMatrix * viewMatrix * w; }",
+    fragmentShader: `varying vec3 n, p; uniform vec3 sun, hue, tint; ${NOISE} ${SEEN} void main() { vec3 f = normalize(n), v = normalize(cameraPosition - p); float land = cloudy(f * 5. + 3., 8), cloud = smoothstep(.5, .78, cloudy(f * vec3(7., 13., 7.) + 2. * cloudy(f * 6., 4), 8)), nl = dot(f, sun), day = smoothstep(-.08, .3, nl) * max(nl, .02), rim = pow(1. - max(dot(f, v), 0.), 4.); vec3 c = mix(hue * ${ice ? ".85" : ".5"}, mix(hue, vec3(${ice ? ".52, .57, .62" : ".42, .36, .27"}), .6), smoothstep(.47, .56, land)); c = mix(c, vec3(.8), cloud * .8); gl_FragColor = vec4(seenAs(tint * c * day * 1.5 + (hue + .12) * rim * smoothstep(-.15, .35, nl) * 1.7), 1.); }` }), mesh = new THREE.Mesh(new THREE.SphereGeometry(1, 128, 96), m); mesh.position.set(...at); mesh.scale.setScalar(size); mesh.renderOrder = 0.5; return mesh;
 };
 // (While the Ring is being built, what stands of it ends in front of him: so far round it is turned, in parts of a round.)
 const ENDS = 0.6;

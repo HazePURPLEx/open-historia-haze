@@ -67,7 +67,7 @@ const goesBy = (world, date) => {
 export const flowOf = (world, colony, date, lines = LINES) => {
   if (lines !== LINES) return flowNow(world, colony, date, lines);
   const all = goesBy(world, date), had = flows.get(colony), again = () => flowNow(world, colony, date, lines); if (had?.all === all) return asKept("a colony's goods", had.of, again);
-  const [, posts, factions, worlds, ...rest] = all, by = [posts, factions, ...rest, standing(colony, date), worlds[colony.place]?.bars ? stageOfWorld(barsOf(world, colony.place)) : null, sendsAt(world, colony.id, date), leftWith(world, colony.id)];
+  const [, posts, factions, worlds, ...rest] = all, by = [posts, factions, ...rest, standing(colony, date), worlds[colony.place]?.bars || worlds[colony.place]?.shade ? stageOfWorld(barsOf(world, colony.place)) : null, sendsAt(world, colony.id, date), leftWith(world, colony.id)];
   if (had && had.by.every((one, n) => one === by[n])) { had.all = all; return asKept("a colony's goods", had.of, again); }
   const of = again(); flows.set(colony, { all, by, of }); return of;
 };
@@ -101,7 +101,7 @@ const airSaid = new WeakMap(), airOn = (one, date) => { const had = airSaid.get(
 const airOf = (world, date) => { let all = ""; for (const one of coloniesOf(world, date)) all += airOn(one, date); return all; };
 const greens = keptOf(keptBy("what green worlds take", (world, date) => { const { worlds, fleets, stars, tree } = ageOf(world); return [date, worlds, fleets, stars, tree.found, tree.steps, world?.science, airOf(world, date)]; }, (world, date) => greensOf(world, date))), takers = keptOf((world, date) => [...greens(world, date).map((one) => ({ ...one, id: greenId(one.place) })), ...burnersOf(world).filter(({ place }) => !inReach(world, "well", place, date))]), needing = ({ takes }) => Object.fromEntries(Object.entries(takes).map(([key, need]) => [key, { made: 0, need }]));
 // How far each world has come and what it takes, in a word: for a sum that goes by that, and not by every day it is a little greener.
-export const greenSaid = (world, date) => { const { worlds } = ageOf(world); return JSON.stringify([greens(world, date), Object.keys(worlds).map((place) => worlds[place]?.bars && stageOfWorld(barsOf(world, place)).key)]); };
+export const greenSaid = (world, date) => { const { worlds } = ageOf(world); return JSON.stringify([greens(world, date), Object.keys(worlds).map((place) => (worlds[place]?.bars || worlds[place]?.shade) && stageOfWorld(barsOf(world, place)).key)]); };
 export const flowsAt = (world, key, date, lines = LINES) => {
   const all = key ? [...coloniesOf(world, date).filter(isAt(key)).map((one) => flowOf(world, one, date, lines)), ...takers(world, date).filter(isAt(key)).map(needing)] : [];
   return all.length ? adding([Object.fromEntries(lines.filter((line) => line.from).map((line) => [line.key, { made: 0, need: 0 }])), ...all]) : null;

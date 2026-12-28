@@ -84,8 +84,9 @@ const raided = (world, player, day, roads) => {
 export const piratesPart = Object.freeze({
   key: "pirates",
   nextDay: (age, from) => {
-    const { pirates, routes, fleets } = age;
+    const { pirates, routes, fleets, weapons } = age;
     // (His warships at their star already: the day after he gave the word, however long the skip.)
+    if (pirates?.base && weapons.some(({ kind, at, on, leg }) => kind === "rookery" && on && !leg && at === pirates.base)) return addGameDays(from, 1);
     if (pirates?.base && fleets.map(fleetOf).some((one) => { if (!isArmed(one.ships)) return false; const now = whereIs(one, from); return now.state !== "flying" && starOf(now.from) === pirates.base; })) return addGameDays(from, 1);
     return pirates?.next || routes.length || fleets.some(({ order, ships }) => order?.do === "trade" && ships?.freighter) ? monthAfter(from) : "";
   },

@@ -10,7 +10,7 @@ return mix(mix(mix(hs(i),hs(i+ivec3(1,0,0)),f.x),mix(hs(i+ivec3(0,1,0)),hs(i+ive
 float fbm(vec3 p,int o){float s=0.,a=.5,t=0.;for(int i=0;i<o;i++){s+=a*n3(p);t+=a;a*=.5;p=vec3(p.x*1.6+p.y*1.2+7.1,-p.x*1.2+p.y*1.6+3.3,p.z*2.01+1.7);}return s/t;}`;
 const FRAGMENT = `#version 300 es
 precision highp float;precision highp int;
-uniform sampler2D heights,rivers,clouds,base;uniform vec2 size,middle;uniform float R,lon,tilt,air,warm,wat,life,drift,sea,merc,veil,roof;uniform vec3 veilColour,seaTint;uniform float grain;uniform vec4 towns[8];uniform int townCount;out vec4 done;
+uniform sampler2D heights,rivers,clouds,base;uniform vec2 size,middle;uniform float R,lon,tilt,air,warm,wat,life,drift,sea,merc,veil,roof;uniform vec3 veilColour,seaTint;uniform float grain,frost;uniform vec4 towns[8];uniform int townCount;out vec4 done;
 const float PI=3.14159265;uniform vec3 SUN;
 #define st(a,b,v) smoothstep(a,b,v)
 ${NOISE}
@@ -45,6 +45,8 @@ void main(){
     float snow=down(-9.,-20.,temp+(n1-.5)*14.+(n2-.5)*10.)*st(.10,.32,air)*st(.08,.30,wat)*mix(.65,1.,down(-14.,-26.,temp));col=mix(col,vec3(.84,.89,.94),snow*.94);
     // (From the first year there is something to see: frost creeps out from the poles as soon as there is air to carry it, and thaws with the warmth.)
     float edge=84.-44.*pow(clamp((air-.01)/.15,0.,1.),.6);col=mix(col,vec3(.80,.85,.90),st(edge,edge+11.,abs(lad)+(n2-.5)*16.+(n1-.5)*9.)*.78*down(2.,-14.,temp)*st(.008,.02,air));
+    // (Without its star all of it is under frost, thinnest where the ground is steep.)
+    if(frost>0.)col=mix(col,mix(vec3(.60,.71,.80),vec3(.86,.91,.95),n1),frost*(.90-.45*st(.35,.75,n2)-.5*min(1.,abs(dx+dy)/2600.)));
     float ex=5.5,shine=0.;
     if(isSea||isLake){float d=isSea?sea-hh:lk;vec3 wc=mix(mix(hex(0x3c9a9e),hex(0x0f5478),st(20.,520.,d)),hex(0x062a4e),st(420.,2600.,d))*seaTint*(.86+.28*n2);float ice=down(-5.,-13.,temp+(n1-.5)*13.);col=mix(wc,mix(vec3(.62,.76,.84),vec3(.88,.92,.95),n1),ice);shine=1.-ice;ex=.12+ice*.8;}
     else if(hh<sea+110.&&wat>.15)col=mix(col,hex(0xc9b083),.55*(1.-(hh-sea)/110.));
@@ -73,7 +75,7 @@ void main(){
   vec3 c=tone(o);done=vec4(c,max(whole*clamp((1.-r)*R+.5,0.,1.),max(c.r,max(c.g,c.b))));
 }`;
 const VERTEX = "#version 300 es\nin vec2 at;void main(){gl_Position=vec4(at,0.,1.);}";
-const PLAIN = ["R", "lon", "tilt", "air", "warm", "wat", "life", "drift", "sea", "merc", "veil", "roof", "grain"];
+const PLAIN = ["R", "lon", "tilt", "air", "warm", "wat", "life", "drift", "sea", "merc", "veil", "roof", "grain", "frost"];
 
 const LIT = [-.62, .34, .71].map((v) => v / Math.hypot(.62, .34, .71));
 
@@ -96,7 +98,7 @@ export const createGlobe = (canvas) => {
     },
     // One picture. `look`: { R, x, y (in points of the canvas, y up), lon, tilt (radians), bars, sea, drift, veil, veilColour, roof, seaTint (its water against ours), grain (0 to 1), towns: [[x, y, z, size]] }.
     draw: (look) => {
-      const { width, height } = canvas, { bars, towns = [] } = look, all = { ...look, air: bars.air, warm: bars.warmth, wat: bars.water, life: bars.life, merc };
+      const { width, height } = canvas, { bars, towns = [] } = look, all = { ...look, air: bars.air, warm: bars.warmth, wat: bars.water, life: bars.life, frost: bars.frost, merc };
       gl.viewport(0, 0, width, height); gl.uniform3fv(spot.SUN, look.sun || LIT);
       const reach = look.R * 1.16 + 2; gl.disable(gl.SCISSOR_TEST); gl.clearColor(0, 0, 0, 0); gl.clear(gl.COLOR_BUFFER_BIT); gl.enable(gl.SCISSOR_TEST); gl.scissor(Math.max(0, Math.floor(look.x - reach)), Math.max(0, Math.floor(look.y - reach)), Math.ceil(reach * 2) + 2, Math.ceil(reach * 2) + 2);
       for (const name of PLAIN) gl.uniform1f(spot[name], all[name] || 0);

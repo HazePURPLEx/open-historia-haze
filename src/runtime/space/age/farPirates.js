@@ -19,7 +19,7 @@ import { regionBrings, regionName, regionOf, regionsOf } from "./galaxy.js";
 import { besideRegion, REGIONS } from "./galaxyShape.js";
 import { NOVA_STAR } from "./novaWorld.js";
 import { haulOf, longRoads, monthAfter, monthsIn, poundsSaid, starSaid } from "./pirates.js";
-import { isArmed, warshipsAt } from "./raids.js";
+import { isArmed, rookeriesOf, warshipsAt } from "./raids.js";
 import { ageOf, told, withAge } from "./record.js";
 import { coloniesOf } from "./standing.js";
 import { regionOfStar, starOf } from "./stars.js";
@@ -28,7 +28,7 @@ import { pickOf } from "./waits.js";
 import { isLit } from "./workDone.js";
 
 const FAR = DIALS.far, HOME = regionOfStar("sun"), atStar = (fleet, date) => { if (!isArmed(fleet.ships)) return ""; const now = whereIs(fleet, date); return now.state === "flying" ? "" : starOf(now.from); };
-const guardIn = (world, n, date) => fleetsOf(world).find((one) => { const star = atStar(one, date); return star && regionOfStar(star) === n; }) || null;
+const guardIn = (world, n, date) => fleetsOf(world).find((one) => { const star = atStar(one, date); return star && regionOfStar(star) === n; }) || rookeriesOf(world, date).find(({ star }) => regionOfStar(star) === n) || null;
 const starsOfHis = (world, date) => new Set(coloniesOf(world, date).map(({ place }) => starOf(place)));
 // What he may know of them on a day: null while there is nothing. { region, base (only once it is found), warned, taken, took, guard, star: where a Cruiser is well sent to keep it safe }.
 export const farPiratesOn = (world, date) => {
@@ -64,8 +64,9 @@ const raided = (world, player, day) => {
 
 export const farPiratesPart = Object.freeze({
   key: "farPirates",
-  nextDay: ({ farPirates: now, regions, fleets }, from) => {
+  nextDay: ({ farPirates: now, regions, fleets, weapons }, from) => {
     // (His warships at their star already: the day after he gave the word, however long the skip.)
+    if (now?.base && weapons.some(({ kind, at, on, leg }) => kind === "rookery" && on && !leg && at === now.base)) return addGameDays(from, 1);
     if (now?.base && fleets.map(fleetOf).some((one) => atStar(one, from) === now.base)) return addGameDays(from, 1);
     return now || Object.keys(regions).length >= FAR.regions ? monthAfter(from) : "";
   },

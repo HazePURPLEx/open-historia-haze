@@ -33,7 +33,7 @@ import { createShipsOn } from "./shipsOn.js";
 import { RING } from "../works/real/ring.js";
 import { darkUnder, GREAT_FROM, HOLES, holeNamed, holeSize, holeUnder, LIGHT_WIDE, NEAREST, offIt } from "./holes.js";
 import { LIGHT, createStars } from "./sky.js";
-import { filmAt, LASTS, SHIP, STILL } from "../weapons/onMap.js";
+import { filmAt, LASTS, SHIP, STILL, VEIL, veilTo } from "../weapons/onMap.js";
 
 const AIRLESS = new Set(["mercury", "moon", "ceres", "pluto"]), GIANTS = { jupiter: 17, saturn: 14, uranus: 11, neptune: 11 };
 const SIZES = { mercury: 5, venus: 8, earth: 8.8, mars: 6.8, ceres: 3.4, pluto: 3.8, ...GIANTS }, SPIN = { venus: -0.2, uranus: -1.2 };
@@ -140,16 +140,16 @@ export const createZoom = (box, { still = () => false, onTell = () => {}, onPick
     breaks.s += gap / 1000; if (aim === breaks.held && ball?.was) breaks.held = aim = ln(ball.was.size * roomFor() * mix(HELD, 11, still() ? 0.6 : filmAt(breaks.s).back));
     if (breaks.s > (still() ? STILL.lasts : LASTS)) endBreak();
   };
-  // The Sunderers at this star, and the world that comes apart, for sky.js. Their names are written by shipsOn.js (`armed`).
+  // The superweapons at this star that aren't worlds, and the world that comes apart, for sky.js. Their names are written by shipsOn.js (`armed`).
   const RESTS = { out: 1, turn: 5.35 };
   const weaponsDrawn = (v, places, film, clear, close) => {
     const run = film && worlds.find((one) => one.was && one.place === breaks.place), at = run && places[worlds.indexOf(run)], rows = [], seconds = still() ? 0 : day, near_ = 1 - close, whole = smooth(ln(0.6), ln(0.25), now.l) * near_; armed = []; let many = 0, busy = Boolean(run);
-    const put = (one, spot, row) => { const p = seenAt(v, W, H, spot.x, spot.y), out = row.over ? (row.size / v.far) * (SHIP.bow + 0.08) : 0, from = (out * p.k) / Math.max(0.3, 1 - (out * SHIP.from[2]) / p.deep); rows.push({ off: 0, open: 0, charge: 0, rings: 0, heat: 0, seconds, ...row, x: spot.x, y: spot.y }); if (one && row.much > 0.1) armed.push({ id: one.id, name: one.name, x: p.x + from * SHIP.from[0], y: p.y - from * SHIP.from[1], deep: p.deep, r: Math.max(16, row.least), much: row.much }); };
+    const put = (one, spot, row) => { const p = seenAt(v, W, H, spot.x, spot.y), veil = one?.kind === "winter", to = row.over && veil ? veilTo(row.sun) : SHIP.from, out = row.over ? (row.size / v.far) * (veil ? VEIL.high : SHIP.bow + 0.08) : 0, from = (out * p.k) / Math.max(0.3, 1 - (out * to[2]) / p.deep), r = row.over && veil ? ((row.size * VEIL.size) / v.far) * p.k : row.least; rows.push({ off: 0, open: 0, charge: 0, rings: 0, heat: 0, seconds, kind: one?.kind || "sunderer", ...row, x: spot.x, y: spot.y }); if (one && row.much > 0.1) armed.push({ id: one.id, name: one.name, x: p.x + from * to[0], y: p.y - from * to[1], deep: p.deep, r: Math.max(16, r), much: row.much }); };
     for (const one of has.weapons.ships) {
       if (one.star !== star.key) continue; const over = one.place ? worlds.findIndex((it) => it.place === one.place && !it.field && it.of?.place !== one.place) : -1;
       if (over >= 0) { put(one, places[over], { over: true, size: worlds[over].size, least: 13, sun: worlds[over].lit, much: whole * places[over].much }); continue; }
       // (The one that is over the world that comes apart isn't at rest as well.)
-      if (busy) { busy = false; continue; } const angle = RESTS.turn + 0.22 * many++, spot_ = { x: star.x + REACH * RESTS.out * Math.cos(angle), y: star.y + REACH * RESTS.out * Math.sin(angle) }; put(one, spot_, { over: false, size: 0.0003, least: 17, sun: [-Math.cos(angle), 0.35, 0.6], much: whole * clear });
+      if (busy && one.kind === "sunderer") { busy = false; continue; } const angle = RESTS.turn + 0.22 * many++, spot_ = { x: star.x + REACH * RESTS.out * Math.cos(angle), y: star.y + REACH * RESTS.out * Math.sin(angle) }; put(one, spot_, { over: false, size: 0.0003, least: one.kind === "rookery" ? 30 : 17, sun: [-Math.cos(angle), 0.35, 0.6], much: whole * clear });
     }
     if (!run) return { rows, breaking: null }; put(null, at, { over: true, size: run.was.size, least: 0, off: film.off, open: film.open, charge: film.charge, rings: film.rings, heat: film.heat, sun: run.lit, much: film.much * near_, seconds: breaks.s });
     return { rows, breaking: { x: at.x, y: at.y, size: run.was.size, sun: run.lit, lon: breaks.lon, tilt: breaks.tilt, part: film.part, hit: film.hit, much: film.much, seconds: breaks.s } };

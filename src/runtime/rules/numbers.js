@@ -27,6 +27,13 @@ export const NUMBERS = Object.freeze([
   { id: "n-moon-room", usual: 1, text: "The Errant Moon has room for this many billion people: {n}." },
   { id: "n-moon-regions", usual: 10, none: 0, text: "You need {n} regions of the galaxy to build the Errant Moon." },
   { id: "n-moon-war", usual: 500, none: 0, text: "In a war on the Earth, the Errant Moon counts as {n} Cruisers while it is at the Sun." },
+  { id: "n-rookery", usual: 1, only: true, text: "The Rookery, the carrier full of robot craft, can be built. Only you can have one." },
+  { id: "n-rookery-price", usual: 0.25, part: true, none: 0, text: "The price of the Rookery, in years of what space brings you: {n}." },
+  { id: "n-rookery-build", usual: 2, none: 0, text: "The Rookery takes {n} years to build." },
+  { id: "n-rookery-war", usual: 200, none: 0, text: "The Rookery counts as {n} Cruisers: in a war on the Earth while it is at the Sun, and against pirates wherever it stands." },
+  { id: "n-winter", usual: 1, only: true, text: "The Long Winter, the shade that freezes a planet, can be built. Only you can have one, and it can't hang before the Earth." },
+  { id: "n-winter-price", usual: 25, none: 0, text: "The price of the Long Winter, in billions of pounds: {n}." },
+  { id: "n-winter-build", usual: 1, none: 0, text: "The Long Winter takes {n} years to build." },
   { id: "n-bodies", usual: 2, text: "A time skip founds at most {n} new government bodies by itself." },
 ]);
 // The most of each thing there can be. Deleted, there is no most; a smaller number takes nothing away that is there already.

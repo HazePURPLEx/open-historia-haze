@@ -11,13 +11,16 @@
 //
 // Pure.
 import { fleetsOf, whereIs } from "./aloft.js";
+import { ruleNumber } from "../../rules/numbers.js";
 import { ageOf } from "./record.js";
 import { starOf } from "./stars.js";
 
 const SUN = "sun", near = (value) => Math.round(value * 10) / 10;
 export const isArmed = (ships) => Boolean(ships?.cruiser || ships?.flagship);
 // His warships in port round a star on a day. (Not round the Sun: there are always some at home, and pirates wait at the other end.)
-export const warshipsAt = (world, star, date) => (star === SUN ? [] : fleetsOf(world).filter((one) => { if (!isArmed(one.ships)) return false; const now = whereIs(one, date); return now.state !== "flying" && starOf(now.from) === star; }));
+// (With them, the Rookeries that stand there: weapons.js.)
+export const rookeriesOf = (world, date) => { const many = ageOf(world).weapons.some(({ kind }) => kind === "rookery") ? ruleNumber(world, "n-rookery-war") : 0; return many ? ageOf(world).weapons.filter(({ kind, on, leg }) => kind === "rookery" && on && on <= date && !leg).map(({ id, name, at }) => ({ id, name, star: at, ships: { cruiser: many } })) : []; };
+export const warshipsAt = (world, star, date) => (star === SUN ? [] : [...fleetsOf(world).filter((one) => { if (!isArmed(one.ships)) return false; const now = whereIs(one, date); return now.state !== "flying" && starOf(now.from) === star; }), ...rookeriesOf(world, date).filter((one) => one.star === star)]);
 export const guardOf = (world, { from, to, fleet }, date) => (fleet && isArmed(fleet.ships) ? fleet : warshipsAt(world, to, date)[0] || warshipsAt(world, from, date)[0] || null);
 // Whether a storm keeps every ship in port round a star on a day.
 export const stormAt = (world, star, date) => { const now = ageOf(world).surprise; return Boolean(now) && now.kind === "storm" && now.at === star && now.on <= date && date < now.until; };

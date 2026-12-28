@@ -29,7 +29,10 @@ export const START = Object.freeze({ moon: [0, 45, 5, 0], mercury: [0, 100, 2, 0
 const NONE = Object.freeze([0, 0, 0, 0]);
 // How a world is found: the Sun's own by START, one round another star as it is made (stars.js).
 export const asFound = (place) => START[place] || placeAt(place)?.bars || NONE;
-export const barsOf = (world, place, _date = "") => { const raw = ageOf(world).worlds[place]?.bars; return Array.isArray(raw) && raw.length === 4 && raw.every(Number.isFinite) ? raw : asFound(place); };
+export const barsOf = (world, place, _date = "") => { const { bars: raw, shade } = ageOf(world).worlds[place] || {}, bars = Array.isArray(raw) && raw.length === 4 && raw.every(Number.isFinite) ? raw : asFound(place); return shade ? [bars[0], 0, bars[2], bars[3], 100] : bars; };
+// The Long Winter before a world (weapons.js): it has no warmth for as long as it hangs there (`shade`; the fifth number is the frost on it, for drawing), nothing is made of it, and what it had come to is kept for afterwards.
+export const isShaded = (world, place) => Boolean(ageOf(world).worlds[place]?.shade);
+export const withShade = (world, place, on) => withAge(world, ({ worlds }) => { const { [place]: was, ...rest } = worlds, { shade: _shade, ...row } = was || {}; return { worlds: on ? { ...rest, [place]: { ...row, shade: true } } : Object.keys(row).length ? { ...rest, [place]: row } : rest }; });
 // The stages, in order: each is reached when all of its bars are. `gives`: what it does for every colony there.
 export const WORLD_STAGES = Object.freeze([
   Object.freeze({ key: "dead", name: "Dead and frozen", needs: NONE, gives: "" }),
@@ -67,7 +70,7 @@ export const lacksOf = (world, place, date, { ground, builders } = worksOn(world
 };
 // How much each bar would rise in a day with all it takes, in millionths of a point.
 const fullPace = (world, place, date) => {
-  const works = worksOn(world, place, date), all = works.ground + works.builders; if (!all || !canGreen(place, world)) return NONE;
+  const works = worksOn(world, place, date), all = works.ground + works.builders; if (!all || !canGreen(place, world) || isShaded(world, place)) return NONE;
   const lacks = lacksOf(world, place, date, works); if (lacks.world) return NONE;
   const day = (WORK * 4 * Math.sqrt(all / 4) * (FASTER.find(([tech]) => knows(world, tech, date))?.[1] || 1) * moreBy(world, "green", date) * MILLION) / YEAR;
   return lacks.bars.map((one, n) => (one ? 0 : n === WARMTH && knows(world, "Moved Worlds", date) ? day * GREEN_DIALS.moved : day));
