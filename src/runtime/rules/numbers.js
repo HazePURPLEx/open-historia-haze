@@ -104,7 +104,30 @@ export const RELIGION = Object.freeze([
   part("r-colony", 30, "Where {n}% or more of a colony follow a religion you founded, they think better of you:", never),
   part("r-mood", 10, "{n} of 100 better."),
 ]);
-const MOST = 1000, by = new Map([...NUMBERS, ...RELIGION, ...MOSTS].map((one) => [one.id, one]));
+// Those who matter in space: his admirals and governors (space/age/names.js).
+const much = (id, usual, text, more = {}) => ({ id, usual, text, none: 0, high: 100, ...more });
+export const PEOPLE_ALOFT = Object.freeze([
+  much("p-most", 8, "At most {n} admirals and governors of yours have loyalty, renown and a wish of their own at once.", never),
+  much("p-apart", 1, "Years between two new ones: {n}."),
+  much("p-turn", 62, "A fleet that waits for a leader comes first: {n} days after you were asked about it, a governor may come instead."),
+  much("p-good", 15, "An admiral does the one thing they are good at {n}% better."),
+  much("p-stops", 75, "Admirals, and governors who aren't in your People, retire at {n}.", never),
+  part("p-month", 0.5, "An admiral grows {n} more loyal to you on the 1st of each month:"),
+  much("p-till", 85, "until their loyalty is {n} of 100.", { none: 100 }),
+  much("p-asks", 3, "Each of them asks you for what they want every {n} years. Deleted, they never ask.", never),
+  much("p-give", 12, "Their loyalty goes up by {n} when you give it."),
+  much("p-trade", 5, "It goes up by {n} when you want something back for it."),
+  much("p-no", 8, "It goes down by {n} when you say no."),
+  much("p-back", 3, "What you get back when you trade: {n}% more done of what you are researching in space."),
+  much("p-money", 5, "Somebody who wants money asks for £{n} million, and somebody who wants to retire stays for as much."),
+  much("p-home", 10, "Somebody who wants the best for their home asks for £{n} million for it."),
+  much("p-star", 10, "The admiral of the first ship at a star gains {n} renown."),
+  much("p-colony", 8, "The admiral who brings the first people to a new colony gains {n} renown."),
+  much("p-pirates", 8, "The admiral who takes a pirate base gains {n} renown."),
+  much("p-world", 6, "A governor gains {n} renown each time their world turns greener."),
+  much("p-city", 5, "A governor gains {n} renown each time a colony of theirs grows from one size to the next."),
+]);
+const MOST = 1000, by = new Map([...NUMBERS, ...RELIGION, ...PEOPLE_ALOFT, ...MOSTS].map((one) => [one.id, one]));
 export const usualOf = (id) => by.get(id).usual;
 // What it is in this scenario: his number, no limit where he deleted it, and the usual one where he said nothing.
 export const ruleNumber = (world, id) => {

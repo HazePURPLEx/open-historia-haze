@@ -53,6 +53,25 @@ import { RELEASES } from "./notesReleases.js";
 // The updates since the notice existed, newest first (new ones at the top); with the past (notesPast.js) they
 // make UPDATES, newest first by date.
 const NEW_UPDATES = [
+  // Admirals and governors with a face and a wish (docs/integration/space-age/next/people.md).
+  {
+    id: "2026-12-people-in-space",
+    kind: "major",
+    date: "2026-12-29",
+    banners: [{
+      theme: "spaceAge",
+      scene: "people",
+      title: "People who matter in space",
+      lead: "Your fleets have admirals now, and your worlds have governors people talk about. Each has a face, a skill and something they want.",
+      sections: [
+        { heading: "Choose who leads", icon: "people", items: ["Three offer to lead a fleet. Each is good at something else, and wants something else."] },
+        { heading: "What they want", icon: "heart", items: ["Every few years they ask you for it. Give it, trade it or say no, and they remember."] },
+        { heading: "What they are known for", icon: "star", items: ["A new star or a new colony makes them known. Their page shows every reason they are loyal, or not."] },
+        { heading: "Where to find them", icon: "map", items: ["Open Space and press People. You can talk to any of them, and change every number under Rules & AI."] },
+      ],
+      button: "To the stars",
+    }],
+  },
   // The superweapons, and ships that are smaller and glide (docs/integration/space-weapons/README.md, space-age/fleets-flying.md).
   {
     id: "2026-12-superweapons",

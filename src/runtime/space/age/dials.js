@@ -205,8 +205,8 @@ export const GOVERNOR_DIALS = Object.freeze({
   // Loyalty: a month without a wrong brings `well`, up to `most`; people going hungry there takes `hungry`; and so does
   // each month take `keen` from one who is keen and has held the same post for so many years. `refused`: what a no of his to something they asked takes. What a promotion brings, and where they are unhappy enough to say so.
   well: 0.5, most: 85, hungry: 2, refused: 4, keen: 0.5, years: 8, raised: 25, unhappy: 25,
-  // How long somebody has to have governed before they can be given a post over that one, in days; and the age at which one who isn't in his circle stops.
-  served: 365, stops: 75,
+  // How long somebody has to have governed before they can be given a post over that one, in days. (The age at which one who isn't in his circle stops is a rule he can change: rules/numbers.js p-stops.)
+  served: 365,
   // "Help me": what is small, in hundredths of what he holds. "Automatic": the most any one thing may be.
   small: 1, big: 10,
   // Spreading to another land of the same world: how many people there have to be by the first, four times that by the second, nine by the third; how many days between two, how many go, what it costs.
@@ -348,6 +348,7 @@ export const AWAY = Object.freeze({
 // The factions: seen and switched on by HazePURPLEx, 2026-12-27.
 export const TOLD = Object.freeze({
   factions: true, // the factions: up to 440 characters more in the line of facts, and up to 480 and one order more in the galaxy Advisor's chat
+  names: true, // who matters up there (namesTold.js): up to 240 characters more in the line of facts. Its words: seen and switched on by HazePURPLEx, 2026-12-28
   offices: true, // coming home after a year or more: whose terms ran out, and the votes abroad nobody has told of (homecoming.js; the words and sizes: everything-at-once.md)
   waits: true, // coming home with Actions still queued: that they are for the next skip, 88 characters more, and only then (homecoming.js)
   together: true, // that whoever he texts or calls is up there with him: 28 characters more, and only then (together.js)

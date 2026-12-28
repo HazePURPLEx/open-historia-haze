@@ -10,6 +10,7 @@
 //   theirs  who else is up there: press who asks, and what he says to them
 //   vault   the Vault's door under the Moon, as its own card draws it: put the ring on and it opens
 //   weapons the two superweapons, as they look on their cards
+//   people  three who offer to lead a fleet, with the faces the game draws: press one and that one leads it
 // With Reduce motion the way, and a level, is there at once. Flat shapes only: nothing is a gradient, nothing purple.
 import React, { useEffect, useMemo, useState } from "react";
 
@@ -217,7 +218,23 @@ const WeaponsPage = ({ narrow }) => (
   </div>
 );
 
-const PAGES = { map: MapPage, tree: TreePage, earth: EarthPage, fleets: FleetsPage, green: GreenPage, you: YouPage, galaxy: GalaxyPage, theirs: TheirsPage, vault: VaultPage, weapons: WeaponsPage };
+// Three who offer: the game's own faces (public/space-age/people/), as they are drawn on the People page.
+const OFFER = [
+  { file: "sami", name: "Sami Farah, 41", good: "Gets everywhere 15% sooner", wants: "Wants your job" },
+  { file: "yara", name: "Yara Hansen, 38", good: "Crews and fuel cost 15% less", wants: "Wants the best for home" },
+  { file: "jamal", name: "Jamal Tanaka, 41", good: "Help counts for 15% more", wants: "Wants glory in battle" },
+];
+const PeoplePage = ({ narrow, still }) => {
+  const [leads, setLeads] = useState("");
+  return <div style={{ display: "grid", gap: "0.7rem", gridTemplateColumns: narrow ? "minmax(0, 1fr)" : "repeat(3, minmax(0, 1fr))" }}>
+    {OFFER.map((one) => { const on = leads === one.file; return <button type="button" key={one.file} aria-pressed={on} onClick={() => setLeads(on ? "" : one.file)} style={{ alignItems: "center", background: on ? "#2a2416" : AGE_PANEL, border: `1px solid ${on ? AGE_GOLD : AGE_LINE}`, borderRadius: "12px", color: AGE_INK, cursor: "pointer", display: "grid", font: "inherit", gap: "0.9rem", gridTemplateColumns: "auto minmax(0, 1fr)", padding: "0.8rem", textAlign: "left", transition: still ? "none" : "background .25s, border-color .25s" }}>
+      <img alt="" src={`${import.meta.env?.BASE_URL || "/"}space-age/people/${one.file}.webp`} style={{ borderRadius: "10px", display: "block", height: narrow ? "5rem" : "7rem", width: narrow ? "5rem" : "7rem" }} />
+      <span style={{ display: "grid", gap: "0.2rem", lineHeight: 1.35 }}><b data-no-translate="" style={{ fontSize: "1.05rem" }}>{one.name}</b><span style={{ color: AGE_SOFT, fontSize: "0.92rem" }}>{one.good}</span><span style={{ color: AGE_GOLD, fontSize: "0.92rem" }}>{one.wants}</span><b style={{ color: AGE_PALE, fontSize: "0.9rem", minHeight: "1.25rem" }}>{on ? "Leads your First Fleet" : ""}</b></span>
+    </button>; })}
+  </div>;
+};
+
+const PAGES = { map: MapPage, tree: TreePage, earth: EarthPage, fleets: FleetsPage, green: GreenPage, you: YouPage, galaxy: GalaxyPage, theirs: TheirsPage, vault: VaultPage, weapons: WeaponsPage, people: PeoplePage };
 export default function SpaceAge({ banner, update }) {
   const still = useStill(), narrow = useNarrow(820), Page = PAGES[banner.scene] || TreePage;
   return (
