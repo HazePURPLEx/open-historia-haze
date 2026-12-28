@@ -38,6 +38,8 @@ import { hisSide } from "./his/layers.js";
 import { keptOf, regionsOf } from "./kept.js";
 import { citiesIn, mapKnown, peopleAt, provinceAt, provincesOf, tableProvince } from "./provinces.js";
 import { realCountries, realCountry, realProvince, realVote } from "./real.js";
+import { branchesOf } from "../religions/natural.js";
+import { lawOf, ranked, religionsIn, sharesAt, sharesIn } from "../religions/religions.js";
 import { REGION_STATS, cardStats, damageWord, statOf } from "./stats.js";
 import { aheadIn, electorsOf, votesHere } from "./votesHere.js";
 import { capital, clean, list } from "./words.js";
@@ -142,9 +144,26 @@ const layersOf = (world, { date = "", beats = [], find = null, locate = null, ab
   // Who backs him in space, who would, and the rest (space/age/backers.js): there from the first day, so that he knows of it.
   let near = null; const back = (id) => { near ??= new Map(backersAmong(world, { date: on, player }).map((one) => [one.country, one])); const land = holds.get(id), one = near.get(land); return land ? { side: one?.back && !one.back.off ? 0 : one?.may ? 1 : 2, by: one?.back || one?.may ? 24 : 0, say: one?.say || 0 } : null; };
   if (holds.size) layers.push({ key: "space", name: "Backers", kind: "sides", countries: null, sides: ["Backs you in space", "Would if you ask", "Not yet"], ahead: [0, 1, 2], colours: ["#ffc04a", "#4fae7f", "#6d7480"], value: back, say: ({ side, say }) => (side === 0 ? "Backs you" : side === 1 ? "Would if you ask" : `Your grip is ${say} of ${BACKS_AT}`), short: ({ say }) => String(say) });
+  if (mapKnown(world)) layers.push(religionLayer(world, on));
   layers.push({ key: "wars", name: "Wars", kind: "wars", countries: null, value: (id) => { const war = wars.get(id), { damage } = keptOf(world, id); return war || damage >= 0.5 ? { war: Boolean(war), damage } : null; }, say: ({ war, damage }) => [war ? "Warzone" : "", damageWord(damage)].filter(Boolean).join(", "), short: ({ damage }) => damageWord(damage) });
   return [...layers, ...(mapKnown(world) ? hisOf(world, on, { find, locate }).layers : [])];
 };
+
+// Whose followers are the most in each place, stronger where more of its people share it (religions/religions.js).
+const MOST_FROM = 25, MOST_TO = 90, FULL = 24;
+const religionLayer = (world, on) => {
+  const all = religionsIn(world), at = new Map(all.map(({ key }, index) => [key, index])), known = new Map();
+  const most = (id) => { if (!known.has(id)) { const [first] = ranked(world, sharesAt(world, id, on)); known.set(id, first ? { side: at.get(first.key), share: first.share, by: (Math.max(0, first.share - MOST_FROM) / (MOST_TO - MOST_FROM)) * FULL } : null); } return known.get(id); };
+  const ahead = new Set(provincesOf(world).map(({ id }) => most(id)?.side));
+  return { key: "religion", name: "Religion", kind: "sides", countries: null, sides: all.map(({ name }) => name), colours: all.map(({ colour }) => colour), ahead: all.map((_, index) => index).filter((index) => ahead.has(index)), value: most, say: ({ side, share }) => `${all[side].name} ${share.toFixed(0)}%`, short: ({ share }) => `${share.toFixed(0)}%` };
+};
+// How many of a hundred follow each, on a card: the largest first, and its branches where they are known.
+const few = (share) => (share < 0.1 ? "under 0.1%" : `${share < 10 ? share.toFixed(1) : Math.round(share)}%`);
+const religionRow = (world, shares, id) => {
+  const all = ranked(world, shares);
+  return all.length ? [{ key: "religion", name: "Religion", say: `${all[0].name} ${few(all[0].share)}`, change: "", all: all.flatMap((one) => [{ name: one.name, say: few(one.share) }, ...(branchesOf(one.key, id) || []).filter(({ part }) => part * one.share >= 0.05).map(({ name, part }) => ({ name: `– ${name}`, say: few(part * one.share) }))]) }] : [];
+};
+const LAW_SAYS = { free: () => "All free", official: (of) => `${of} is official, the others free`, controlled: () => "Controlled by the state", banned: (of) => `${of} is banned, the others free` };
 
 // --- A province's card --------------------------------------------------------------------------------------------------------
 const rowsOf = (world, id, figures, { date, beats }) => {
@@ -156,6 +175,7 @@ const rowsOf = (world, id, figures, { date, beats }) => {
     return [{ key: stat.key, name: stat.name, say: stat.say(value), change: way(by), ...(by ? { by, better: stat.worse ? by < 0 : by > 0 } : {}), ...(line?.length > 1 ? { line: [...line.filter(Number.isFinite), value] } : {}), ...(stat.bar ? { bar: Math.round(value) } : {}) }];
   });
   if (here.backs.length) rows.push({ key: "backs", name: "Who they back", say: `${here.backs[0].name}, ${Math.round(here.backs[0].share)}%`, change: "", all: here.backs.slice(0, 6).map(({ name, share }) => ({ name, say: `${Math.round(share)}%` })) });
+  rows.push(...religionRow(world, sharesAt(world, id, date), id));
   for (const { vote, here: votes } of votesHere(world, figures.country, from, { date, beats })) {
     const shares = votes.at.get(id);
     if (!shares) continue;
@@ -221,6 +241,7 @@ const viewOf = (world, country, { date = "", beats = [] } = {}) => {
       const { friends, enemies } = friendsOf(world, country), home = clean(world?.person?.home), tie = home && !sameCountry(home, country) ? tiesOf(world, home).get(country) : null, names = (rows) => rows.map((one) => one.name).join(", ");
       return [{ key: "withHome", name: home, say: tie ? [tie.word, tie.why].filter(Boolean).join(": ") : "" }, { key: "friends", name: "Friends", say: names(friends), all: friends.map((one) => ({ name: one.name, say: [one.word, one.why].filter(Boolean).join(": ") })) }, { key: "enemies", name: "Enemies", say: names(enemies), all: enemies.map((one) => ({ name: one.name, say: [one.word, one.why].filter(Boolean).join(": ") })) }];
     })(),
+    ...(() => { const found = mine.length ? sharesIn(world, country, on) : null, law = found && lawOf(world, country); return found ? [...religionRow(world, found.shares, from && countryNowOf(world, from) === country ? `${from}|` : ""), { key: "religionLaw", name: "Law on religion", say: LAW_SAYS[law.law](law.of) }] : []; })(),
     { key: "army", name: "Armed forces", say: his ? ownText(ownArmy(normalizeFight(liveWars(world).find((war) => war.own && leadsOf(war)[0] === country)?.fight), on)) : armyText(armyOf(world, country)) },
     { key: "holds", name: his ? "Holds" : "Holds abroad", say: held.map((one) => one.name).slice(0, 6).join(", ") },
     { key: "lost", name: "Held by others", say: mine.filter((one) => one.holder !== country).map((one) => `${one.name} (${one.holder})`).slice(0, 6).join(", ") },

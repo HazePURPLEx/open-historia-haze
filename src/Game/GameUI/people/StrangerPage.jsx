@@ -6,6 +6,7 @@ import { formatGameDateReadable } from "../../../runtime/gameDates.js";
 import { withoutSomebody } from "../../../runtime/foundPeople.js";
 import { askAdvisor } from "../../../runtime/quickCommands.js";
 import { Card, FollowButton, Hero, LeadsTo, Row, WaysIn, lookWords, meetWords } from "./PersonPage.jsx";
+import { Belief } from "./Belief.jsx";
 
 const MOST = 3;
 export function StrangerPage({ one, world, people, onGone }) {
@@ -31,6 +32,7 @@ export function StrangerPage({ one, world, people, onGone }) {
       <WaysIn meet={one.meet} knows={one.knows} />
       </div><div>
       <Card title="What you don't know yet" at={2}>
+        <Belief name={one.name} />
         <Row label="What they want">?</Row>
         <Row label="What they'd think of you">?</Row>
         <Row label="What they're really good at">?</Row>

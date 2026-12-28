@@ -66,6 +66,52 @@ const NEW_UPDATES = [
       ],
     }],
   },
+  // Religions (docs/integration/religions/README.md).
+  {
+    id: "2026-12-religions",
+    kind: "major",
+    date: "2026-12-27",
+    banners: [{
+      theme: "mosaic",
+      title: "Religions",
+      lead: "Every country has its real religions now. They change over the years, and you can found one of your own.",
+      sections: [
+        { heading: "On the map", icon: "map", items: [
+          "Press Religion on the Political map. Each place has the colour of its largest religion, stronger where more people share it.",
+          "Press a place to see all of its religions, with their branches.",
+          "How many follow each changes month by month, as it really does in each country.",
+        ] },
+        { heading: "Found your own", icon: "star", items: [
+          "Press Found a religion on that map: give it a name, a colour, what it teaches and where it begins.",
+          "It grows by itself, faster the better known you are and where people are unhappy.",
+          "Begin any religion in another place, or pay for a place of worship there.",
+        ] },
+        { heading: "What it does", icon: "people", items: [
+          "Followers of yours give you money each month and add to your say in their country.",
+          "Your religion can take a side in a vote, send followers to a war, or call for peace.",
+          "A country can make one religion official, or control or ban one.",
+        ] },
+        { heading: "Yours to decide", icon: "book", items: [
+          "Write down what you believe on You, and what anybody else believes on their page. The game never fills it in.",
+          "Every number is on the scenario's Rules & AI page, under Religion.",
+        ] },
+      ],
+    }],
+  },
+  // The Political map from far off (docs/integration/map-zoom/report.md).
+  {
+    id: "2026-12-clearer-map",
+    kind: "minor",
+    date: "2026-12-27",
+    banners: [{
+      title: "A clearer map",
+      items: [
+        "With a country open on Political, the rest of the world keeps its colours as you zoom out. The one you opened has a white line round it.",
+        "The sea is slate blue, with a paler edge along the coasts.",
+        "War marks move off the names of countries wherever there is room.",
+      ],
+    }],
+  },
   // More of the rules, his to change (docs/integration/open-rules/README.md).
   {
     id: "2026-12-more-rules",
@@ -78,6 +124,23 @@ const NEW_UPDATES = [
         "Lowering a number never removes what a game already has. It only stops new ones.",
         "With \"cash only\" deleted, the phone's Shop takes money from your bank too.",
         "Press a fleet on a map and the Fleets page opens at that fleet, however long the list is.",
+      ],
+    }],
+  },
+  // Panels that fold, and a line that says what the map shows (docs/integration/usability/folding-panels.md).
+  {
+    id: "2026-12-folding-panels",
+    kind: "minor",
+    date: "2026-12-27",
+    banners: [{
+      title: "Panels that fold, and always knowing where you are",
+      items: [
+        "Press – on the panel at the right of a map to fold it down to its name. Press the name to open it again.",
+        "A folded panel stays folded on every map, in space and on the Net, until you open it.",
+        "The Advisor folds to a tab at the edge of the screen.",
+        "A line at the top left of the map says which country you are looking at.",
+        "When the country you have open is off the screen, the line says so, with a button to go to it. The rest of the map keeps its colours.",
+        "A country's panel no longer covers the one in space as you zoom out.",
       ],
     }],
   },
