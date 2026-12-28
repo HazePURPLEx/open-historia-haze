@@ -26,13 +26,19 @@ for (const one of town.folk) …draw one.drawn, one.name, one.age at one.x, one.
 ```
 `TalkHere` does the rest: the AI, the prices in his money, buying, the cards, Undo, and `data-talking` on the body. `scripts/space-age/talk-test/talk.jsx` shows all of it but `TalkHere`, which needs a game. It hands in `hour`: the game has no hour of its own yet.
 
+Somebody killed out there (the hand weapons): `spokenTo(world, colony, one, date)` first, which gives a stranger or the dealer a card, then that card's `status` "dead". From then on they are not there, on the phone and in the town alike. Nobody takes a dead dealer's place until the next one is due (40 years).
+
+E is also the ship's key: whichever is nearer has it, and while `document.body.dataset.talking` is set no key belongs to the walk.
+
+The generated rules list (`src/runtime/rules/catalog.js`) clashes on every branch: take either side and run `build.mjs` once.
+
 ## To do when it joins
 - An update notice (`src/Game/GameUI/updates/notes.js`), once it is in the game.
 - People he knows need finding: the nearest alley between low houses can be 300 m from the bar.
 - `scripts/rules/table.mjs` has the two new files and `catalog.js` is rebuilt. Two passages of the phone (PLANS, FEELINGS) have new ids, as a word in them now depends on whether they talk or text: a scenario that changed either of those two has to change it again.
 
 ## Checked
-- `node --test src/runtime/talk/talk.test.js src/Game/Space/talk/talk.test.js`: 10 pass. Strings, rules list: pass (the list was checked with `fixed.mjs` of `34f229488~1`, and the owner's file put back).
+- `node --test src/runtime/talk/talk.test.js src/Game/Space/talk/talk.test.js`: 11 pass. Strings, rules list: pass (the list was checked with `fixed.mjs` of `34f229488~1`, and the owner's file put back).
 - `src/noGradients.test.js` and `graphicsGivenBack.test.js` fail on this branch only because of the older walk under it; both are mended in `ec5d4bace` of the walk's branch.
 - `tools/ask.mjs`: the four kinds of talk through the real game with a pretend AI. A request is as long as a text on the phone (13,700 to 15,300 characters). It also goes through `inGame.js`: a failed answer said again stands once, a card only once he has spoken, 900 → 876.25 for a bag of weed at 5% off, and back to 900 with Undo.
 - Mended on the way: a word face to face made a barman somebody he is "in touch" with (`people.js`); now only texts and calls do.
