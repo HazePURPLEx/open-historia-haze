@@ -33,15 +33,15 @@ const NEAR = 75;
 
 // One of the four ships as this takes it: { key, row (as in flight.js SHIPS), make: gives what ships.js createShip does }.
 export const craftOf = (key) => ({ key, row: SHIPS[key], make: () => createShip(key) });
-// `place`: all there is of the world he is at (places.js); `calm`: he asked for less motion; `under`: he is on his way already, so the light of it lies over all from the first picture.
-export const createFly = (canvas, { place: first_, calm = false, craft: first = craftOf("kestrel"), under = false, on = null } = {}) => {
+// `place`: all there is of the world he is at (places.js); `calm`: he asked for less motion; `under`: he is on his way already, so the light of it lies over all from the first picture; `heavens`: { group, set, dispose }, a sky in place of its own (land/skies.js).
+export const createFly = (canvas, { place: first_, calm = false, craft: first = craftOf("kestrel"), under = false, on = null, heavens = null } = {}) => {
   const renderer = on || new THREE.WebGLRenderer({ canvas, antialias: true, powerPreference: "high-performance" }); renderer.outputColorSpace = THREE.LinearSRGBColorSpace; renderer.setClearColor(0, 1); renderer.autoClear = false;
   const far = new THREE.Scene(), scene = new THREE.Scene(), camera = new THREE.PerspectiveCamera(LENS, 1, 0.12, 24000), SUN = V(1, 0, 0), BELOW = V(), lit = { sun: { value: SUN }, eye: { value: V() }, earth: { value: V(0, -1, 0) }, below: { value: BELOW } }, rocks = createRocks(lit), sparks = createSparks(), beam = createBeam(), rush = createRush(), dust = Array.from({ length: 170 }, () => V(9e9)), chips = [];
   // All there is of the place he is at: it is put aside for the next one as he goes on.
   let place = null, balls = [], worlds = [], sky = null, lands = [], begin = {};
   const madeOf = (next) => {
     const its = next.balls.map((one) => ({ ...one, at: V(...(one.at || [0, 0, 0])) })), sun = V(...next.sun).normalize();
-    return { place: next, balls: its, sun, worlds: [next.earth ? createEarth(next.earth.maps, next.earth.towns, EARTH) : createWorld({ ...next.world, sunny: next.sunny }, its[0].r), ...(next.giant ? [createGiant({ ...next.giant, sunny: next.sunny }, its[1].r, its[1].at)] : [])], sky: createSky(renderer, sun, { size: next.sunSize, ours: Boolean(next.earth), balls: its }) };
+    return { place: next, balls: its, sun, worlds: [next.earth ? createEarth(next.earth.maps, next.earth.towns, EARTH) : createWorld({ ...next.world, sunny: next.sunny }, its[0].r), ...(next.giant ? [createGiant({ ...next.giant, sunny: next.sunny }, its[1].r, its[1].at)] : [])], sky: heavens || createSky(renderer, sun, { size: next.sunSize, ours: Boolean(next.earth), balls: its }) };
   };
   const putAside = () => { for (const one of worlds) { far.remove(one.shell); scene.remove(one.solid); one.dispose(); } if (sky) { far.remove(sky.group); sky.dispose(); } };
   const take = (made) => {

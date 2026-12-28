@@ -26,7 +26,7 @@ vec3 dice3(vec3 p){p=fract(p*vec3(.1031,.1030,.0973));p+=dot(p,p.yxz+33.33);retu
 vec3 starry(vec3 w,float many,float part,float bright,float pix){vec3 a=abs(w);float f;vec2 u;if(a.x>a.y&&a.x>a.z){f=w.x>0.?0.:1.;u=w.yz/a.x;}else if(a.y>a.z){f=w.y>0.?2.:3.;u=w.xz/a.y;}else{f=w.z>0.?4.:5.;u=w.xy/a.z;}
 vec2 g=(u*.5+.5)*many,i=floor(g);vec3 d=dice3(vec3(i,f*17.+many));if(d.x>part)return vec3(0.);vec3 e=dice3(vec3(i.yx+3.,f*31.+many));vec2 q=((i+.12+.76*e.xy)/many)*2.-1.;vec3 s;float o=mod(f,2.)<.5?1.:-1.;if(f<1.5)s=vec3(o,q);else if(f<3.5)s=vec3(q.x,o,q.y);else s=vec3(q,o);
 float l=length(normalize(s)-w),big=max(pix*.80,.00042),power=bright*(.10+pow(d.y,9.)*2.6)*min(1.,.00000060/(pix*pix)+.35);vec3 tint=e.z<.12?vec3(1.,.70,.48):e.z<.35?vec3(1.,.90,.76):e.z<.75?vec3(1.):vec3(.76,.86,1.);return tint*power*(exp(-l*l/(big*big))+.05*pow(d.y,12.)*exp(-l/(big*3.2)));}
-// (`skTurn`: from the place he stands at to the one the sky was worked out for: a world is round, and over the next hill it all stands a little lower.)
+// (skTurn: from the place he stands at to the one the sky was worked out for: a world is round, and over the next hill it all stands a little lower.)
 uniform mat3 skTurn;vec3 beyond(vec3 c,vec3 w){w=skTurn*w;vec3 toSun=skTurn*toSun;float pix=max(length(dFdx(w)),length(dFdy(w)));
 if(skSpace>0.){vec3 s=vec3(0.);float lat=dot(w,skBand.xyz),mid=dot(w,skMiddle.xyz);vec4 g1=tri(w*2.1+5.),g2=tri(w*6.3+1.),g3=tri(w*17.);float cloud=g1.r*.5+g2.r*.32+g3.r*.18,wob=(g1.g-.5)*.16;
 float heart=exp(-pow(max(0.,1.-mid),.8)*5.5)*skMiddle.w,broad=exp(-pow(abs(lat+wob*.4)/(.13+.13*heart),1.4)),core=exp(-abs(lat+wob*.3)/(.055+.10*heart));

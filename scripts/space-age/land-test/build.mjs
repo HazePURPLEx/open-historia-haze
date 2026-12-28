@@ -10,6 +10,7 @@ const here = path.dirname(fileURLToPath(import.meta.url)), root = path.resolve(h
 fs.rmSync(out, { recursive: true, force: true }); fs.mkdirSync(out, { recursive: true });
 await build({ ...how, entryPoints: [path.join(here, "page.js")], outfile: path.join(out, "page.js"), alias: { ship: path.join(root, "src/Game/Space/fly/ships.js") }, nodePaths: [path.join(root, "node_modules")] });
 await build({ ...how, entryPoints: ["laying-worker", "mixing-worker"].map((name) => path.join(root, "src/SceneMaker/js/people", `${name}.js`)), outdir: out });
+await build({ ...how, entryPoints: [path.join(root, "src/Game/Space/open/worker.js")], outfile: path.join(out, "ground-worker.js") });
 fs.copyFileSync(path.join(here, "index.html"), path.join(out, "index.html")); for (const world of process.argv[3] ? ["mars", process.argv[3]] : ["mars"]) fs.cpSync(path.join(root, "public", world), path.join(out, world), { recursive: true });
 for (const file of JSON.parse(fs.readFileSync(path.join(here, "people.json"), "utf8"))) { fs.mkdirSync(path.dirname(path.join(out, "assets", file)), { recursive: true }); fs.copyFileSync(path.join(from, file), path.join(out, "assets", file)); }
 console.log(out);

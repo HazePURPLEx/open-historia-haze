@@ -5,6 +5,7 @@ import { OWN_SHIPS } from "../../../src/runtime/space/age/ownShips.js";
 import { placeToFly } from "../../../src/Game/Space/fly/places.js";
 import { craftOf, createFly } from "../../../src/Game/Space/fly/scene.js";
 import { createLanding } from "../../../src/Game/Space/land/scene.js";
+import { createSkies } from "../../../src/Game/Space/land/skies.js";
 import { cityOf } from "../../../src/Game/Space/walk/plan.js";
 import { AGES, createFolk } from "../walk-test/cast.js";
 
@@ -13,7 +14,7 @@ const KEYS = { KeyW: "ahead", KeyS: "back", KeyA: "left", KeyD: "right", ShiftLe
 // Where he comes down, and how the Sun stands there: low in the west, so that the city's lights are on.
 const BASE = { key: "base", name: "Mars Base", lng: 80.7, lat: 21.2 }, SUN = { high: 6, way: 252 };
 const pair = (him, his, her, hers, at, turn) => ({ him: { name: him, age: his }, her: { name: her, age: hers }, at, turn }), PEOPLE = [pair("Alex Reed", 34, "Mei Chen", 38, [322, -230], 100), pair("Omar Diallo", 41, "Ines Costa", 33, [262, -152], 100), pair("Kofi Mensah", 44, "Yara Haddad", 35, [234, -101], -20), pair("Tomas Novak", 44, "Sofia Larsen", 36, [110, -60], 10)];
-const now = { stage: "pick", ship: "kestrel", full: true, before: 0, ratio: 1, most: 1, rose: false, slow: 0, frames: 0, locked: false, drag: false, told: null, count: 0, since: 0, folk: null }; let renderer = null, fly = null, landing = null;
+const now = { stage: "pick", ship: "kestrel", full: true, before: 0, ratio: 1, most: 1, rose: false, slow: 0, frames: 0, locked: false, drag: false, told: null, count: 0, since: 0, folk: null }; let renderer = null, fly = null, landing = null, skies = null;
 
 const RAD = Math.PI / 180, ballAt = (lng, lat) => new THREE.Vector3(Math.sin(lng * RAD) * Math.cos(lat * RAD), Math.sin(lat * RAD), Math.cos(lng * RAD) * Math.cos(lat * RAD));
 /** A place of fly/places.js with the Sun where it is wanted over `mark`, and his ship some way west of it, on his way there. */
@@ -34,12 +35,13 @@ const mark = (told) => {
   if (now.stage === "space") {
     for (const one of told.marks) { if (!one.front || one.hidden) continue; const r = Math.max(9, one.wide * 1.15), tint = one.aimed ? GOLD : RED; on ||= one.aimed; pen.strokeStyle = tint; pen.lineWidth = one.aimed ? 2 : 1.25; pen.beginPath(); for (const [a, b] of [[-1, -1], [1, -1], [1, 1], [-1, 1]]) { pen.moveTo(one.x + a * r, one.y + b * r * 0.45); pen.lineTo(one.x + a * r, one.y + b * r); pen.lineTo(one.x + a * r * 0.45, one.y + b * r); } pen.stroke(); }
     const [to] = told.places; if (inside(to) && !to.hidden) spot(to, BASE.name, `${number.format(Math.round(to.far / 10) * 10)} km`); else arrow(to.to, BASE.name, GOLD);
-  } else if (told.mode === "ship" && told.stage === "air") { const [to] = told.pads; if (to && inside(to)) { if (to.far > 90) spot(to, told.high > 4000 ? BASE.name : "Landing pad", farSaid(to.far)); } else if (to) arrow(to.to, "Landing pad", GOLD); }
+  } else if (told.mode === "ship" && told.stage === "air") { const to = told.home; if (inside(to)) { if (to.far > 90) spot(to, told.high > 4000 || to.far > 5000 ? BASE.name : "Landing pad", farSaid(to.far)); } else arrow(to.to, BASE.name, GOLD); }
+  else if (told.mode === "foot" && told.ship.far > 40) { const to = told.ship; if (inside(to)) spot(to, "Your ship", farSaid(to.far)); else arrow(to.to, "Your ship", GOLD); }
   if (now.stage === "space" || (told.mode === "ship" && told.stage === "air")) { const x = ((pointer.x + 1) / 2) * w, y = ((1 - pointer.y) / 2) * h; pen.shadowBlur = 0; pen.strokeStyle = "rgb(0 0 0 / 55%)"; pen.lineWidth = 4; const ring = () => { pen.beginPath(); pen.arc(x, y, 11, 0, Math.PI * 2); for (const [a, b] of [[1, 0], [-1, 0], [0, 1], [0, -1]]) { pen.moveTo(x + a * 11, y + b * 11); pen.lineTo(x + a * 17, y + b * 17); } pen.stroke(); }; ring(); pen.strokeStyle = on ? GOLD : INK; pen.lineWidth = 1.75; ring(); }
 };
 const say = (told) => {
   let speed = "", hint = "", key = "", does = "";
-  if (now.stage === "space") { speed = `${number.format(Math.round(told.speed))} km a second · ${number.format(Math.round(told.high / 10) * 10)} km up`; hint = told.low ? (told.places[0].near < 75 ? "Point your ship at the ground to go down" : "You can go down at Mars Base only. Follow its mark") : ""; }
+  if (now.stage === "space") { speed = `${number.format(Math.round(told.speed))} km a second · ${number.format(Math.round(told.high / 10) * 10)} km up`; hint = told.low ? "Point your ship at the ground to go down" : ""; }
   else if (told.mode === "ship") {
     if (told.stage === "air") { speed = `${told.speed > 950 ? `${(told.speed / 1000).toFixed(1)} km` : `${number.format(Math.round(told.speed))} m`} a second · ${farSaid(told.high)} up`; if (told.waits) hint = "The ground is being made ready"; else if (told.land) { key = "E"; does = told.pad ? "Land on the pad" : "Land here"; } else if (told.low) hint = "No room to land here"; }
     else if (told.stage === "landed") { hint = "Hold W to lift off"; if (told.leave) { key = "E"; does = "Get out"; } }
@@ -74,11 +76,11 @@ const lock = () => { if (canvas.requestPointerLock) Promise.resolve(canvas.reque
 
 export const build = async ({ place = "mars", bars = AGES[2066].bars, city = cityOf(AGES[2066]), base = BASE, sun = SUN } = {}) => {
   renderer = new THREE.WebGLRenderer({ canvas, antialias: true, powerPreference: "high-performance" });
-  const made = await placed(place, bars, base, sun), craft = craftOf(now.ship); fly = createFly(canvas, { place: made, calm, craft, on: renderer }); landing = createLanding({ fly, on: renderer, canvas, place: made, mark: base, city, craft, calm, full: now.full }); size(); return { fly, landing, renderer };
+  const made = await placed(place, bars, base, sun), craft = craftOf(now.ship); skies = createSkies({ made, mark: base, bars }); fly = createFly(canvas, { place: made, calm, craft, on: renderer, heavens: skies.sky }); landing = createLanding({ fly, on: renderer, canvas, place: made, mark: base, city, craft, calm, full: now.full, painted: skies.painted, start: () => new Worker("ground-worker.js", { type: "module" }) }); size(); return { fly, landing, renderer };
 };
 const pressed = () => { for (const [box, own] of [["ships", now.ship], ["fuller", String(now.full)]]) for (const one of $(box).children) one.setAttribute("aria-pressed", String(one.dataset.key === own)); };
 // (Another ship or another drawing: the ground is made again for it.)
-const again = async () => { const was = now.stage; now.stage = "stopped"; $("go").disabled = true; landing?.dispose(); fly?.dispose(); renderer?.dispose(); try { await build(); } catch (error) { failed(error); return; } $("go").disabled = false; now.stage = was; };
+const again = async () => { const was = now.stage; now.stage = "stopped"; $("go").disabled = true; landing?.dispose(); fly?.dispose(); skies?.dispose(); renderer?.dispose(); try { await build(); } catch (error) { failed(error); return; } $("go").disabled = false; now.stage = was; };
 const button = (box, key, name, said, does) => { const one = document.createElement("button"), big = document.createElement("b"), small = document.createElement("span"); one.type = "button"; one.dataset.key = key; big.textContent = name; small.textContent = said; one.append(big, small); one.addEventListener("click", () => { does(); pressed(); }); $(box).append(one); };
 
 // What went wrong, as it is, so that he can copy it. (Only where the browser really has no 3D graphics does it say so.)

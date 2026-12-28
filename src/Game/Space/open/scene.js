@@ -16,7 +16,7 @@ const openStuff = (all, look, globe) => {
   const m = groundStuff(all, look, { key: "-open", uniforms: { globe }, head: "attribute vec3 hue;attribute vec2 spot;attribute vec2 low;uniform float globe;varying vec3 vHue;varying vec2 vSpot;",
     vertex: "{vec3 w=(modelMatrix*vec4(position,1.)).xyz,u=normalize(w+vec3(0.,globe,0.));float k=smoothstep(.78*low.y,.96*low.y,length(w-cameraPosition));transformed-=(u*(low.x*k))*mat3(modelMatrix);}vOut=mat3(modelMatrix)*normal;vHue=hue;vSpot=spot;" }), own = m.onBeforeCompile;
   m.onBeforeCompile = (s, renderer) => {
-    own(s, renderer); s.fragmentShader = changed(s.fragmentShader, [["varying vec3 vAt,vOut;", "varying vec3 vAt,vOut,vHue;varying vec2 vSpot;uniform float globe;"], ["vec2 g=vAt.xz;", "vec2 g=vSpot;float afar=smoothstep(150.,5000.,off),green_=smoothstep(.0,.05,vHue.g-max(vHue.r,vHue.b)*1.02),white=smoothstep(.38,.62,min(vHue.r,min(vHue.g,vHue.b)));"], ["1.-N.y,loose", "1.-dot(N,normalize(vAt+vec3(0.,globe,0.))),loose"], ["*step(.02,life)*", "*step(.02,life)*green_*"],
+    own(s, renderer); s.fragmentShader = changed(s.fragmentShader, [["varying vec3 vAt,vOut;", "varying vec3 vAt,vOut,vHue;varying vec2 vSpot;uniform float globe;"], ["vec2 g=vAt.xz;", "vec2 g=vSpot;float afar=smoothstep(150.,5000.,length(vAt-cameraPosition)),green_=smoothstep(.0,.05,vHue.g-max(vHue.r,vHue.b)*1.02),white=smoothstep(.38,.62,min(vHue.r,min(vHue.g,vHue.b)));"], ["1.-N.y,loose", "1.-dot(N,normalize(vAt+vec3(0.,globe,0.))),loose"], ["*step(.02,life)*", "*step(.02,life)*green_*"],
       ["diffuseColor.rgb=c;", "vec3 seen=vHue*(.62+.42*fine.r*(1.-afar)+.34*mid.r+.30*wide.r+.21*afar);c=mix(c,mix(seen,c,bare*(.25+.35*(1.-afar))*(1.-.5*white)),max(.15+.85*afar,white));diffuseColor.rgb=c;"]]);
   }; return m;
 };
