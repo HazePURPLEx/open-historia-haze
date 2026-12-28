@@ -2,20 +2,20 @@
 // Keys, the pointer and what is written over the picture that scene.js draws. Flying about passes no time. Going to another world does (Game/AI/spaceSkip.js flyToWorld): its days
 // are worked out behind the light of the way, and the next world comes out of it, so there is nothing to wait for on a screen of its own. Nothing here makes a request
 // but coming home, which is the ordinary skip the Earth catches up with.
-import React, { useCallback, useEffect, useMemo, useRef, useState } from "react";
+import React, { useCallback, useEffect, useRef, useState } from "react";
 import { createPortal } from "react-dom";
 import { JSON_URLS, readJson } from "../../../runtime/assets.js";
+import { mutateWorldState } from "../../../runtime/gameState.js";
 import { reduceMotionEnabled } from "../../../runtime/mapSettings.js";
 import { getRuntimeValue } from "../../../runtime/runtimeStore.js";
 import { spaceSound } from "../../../runtime/spaceSound.js";
 import { himOn } from "../../../runtime/space/age/him.js";
 import { designOf } from "../../../runtime/space/age/design.js";
-import { fliesRound, flownShip, OWN_DESIGN, shipNamed, waysToFly, withLanding } from "../../../runtime/space/age/pilot.js";
+import { fliesRound, flownShip, OWN_DESIGN, shipAt, shipNamed, withLanding, withShipAt } from "../../../runtime/space/age/pilot.js";
 import { stoppedOf } from "../../../runtime/space/age/stopped.js";
-import { moonOf } from "../../../runtime/space/places.js";
-import { useEscape } from "../../GameUI/useEscape.js";
+import { setMode } from "../seat/seat.js";
+import { useSeat } from "../seat/useSeat.js";
 import { pressSpaceTime } from "../spaceTimePress.js";
-import { daySaid } from "../spaceView.js";
 import { YearsGoing } from "../YearsGoing.jsx";
 import { craftOfDesign } from "./design.js";
 import { landingsOn } from "./marks.js";
@@ -30,44 +30,65 @@ const today = () => { const game = getRuntimeValue("game"); return { world: getR
 // The Earth's towns, for its lights at night: only where each is and how many live there is kept, of a large file.
 let towns = null;
 const townsOf = () => (towns ||= readJson(JSON_URLS.citiesGeojson, { defaultValue: null, clone: false }).then((all) => (all?.features || []).filter((one) => one?.geometry?.type === "Point").map(({ geometry: { coordinates: [lng, lat] }, properties }) => [Number(lng), Number(lat), Number(properties?.population) || 0])).catch(() => { towns = null; return []; }));
+const craftFor = (world) => { const { kind } = flownShip(world); return kind === OWN_DESIGN ? craftOfDesign(designOf(world), world) : craftOf(kind); };
 const wait = (ms) => new Promise((done) => { window.setTimeout(done, ms); });
 
-// `said`: useSpaceSaid; `go`: the map's own way of going somewhere; `bars(place)`: how green a world is; `onEnd()`: back to the map.
-export default function Flight({ said, go, bars, onEnd }) {
-  const [start] = useState(today), [stage, setStage] = useState("wait"), [list, setList] = useState(false), [pick, setPick] = useState(""), [talk, setTalk] = useState(""), [land, setLand] = useState(null), [at, setAt] = useState(() => fliesRound(start.world, start.when.date)), [bound, setBound] = useState("");
-  const canvas = useRef(null), over = useRef(null), speed = useRef(null), low = useRef(null), fly = useRef(null), latest = useRef({}), held = useRef({}), pointer = useRef({ x: 0, y: 0 }), trip = useRef(null), begun = useRef(0);
-  useEffect(() => { latest.current = { stage, list, land, said, go, bars, onEnd }; });
+// `said`: useSpaceSaid; `go`: the map's own way of going somewhere; `bars(place)`: how green a world is; `onEnd()`: back to the map. `wish`: { n, to }, where he pressed "Fly there" on the
+// map (FlyThere.jsx), another `n` each time, or no `to` where he only takes the controls. The map of space and his menus are a key away, and all this stands still meanwhile (seat/).
+export default function Flight({ said, go, bars, onEnd, wish }) {
+  const [stage, setStage] = useState("wait"), [talk, setTalk] = useState(""), [land, setLand] = useState(null), [bound, setBound] = useState("");
+  const canvas = useRef(null), over = useRef(null), speed = useRef(null), low = useRef(null), fly = useRef(null), latest = useRef({}), held = useRef({}), pointer = useRef({ x: 0, y: 0 }), trip = useRef(null), begun = useRef(0), stood = useRef({ place: "", as: "" }), wished = useRef(0);
 
+  // Where his ship is, kept in the save: the map of space shows it there, and he begins there again.
+  const keepWhere = useCallback(() => { if (latest.current.stage !== "fly" || !fly.current) return; const { when } = today(), { place } = stood.current, { lng, lat } = fly.current.where(); void mutateWorldState((world) => withShipAt(world, { place, lng, lat }, when)); }, []);
   // Out of the ship, and back to the map: over the world he has flown to.
-  const out = useCallback(() => { const { world, when } = today(), place = fliesRound(world, when.date); latest.current.onEnd(); if (place) latest.current.go({ place: place === "earth" ? "orbit" : place }); }, []);
+  const out = useCallback(() => { keepWhere(); const { world, when } = today(), place = fliesRound(world, when.date); latest.current.onEnd(); if (place) latest.current.go({ place: place === "earth" ? "orbit" : place }); }, [keepWhere]);
+  const mode = useSeat({ kind: "ship", can: stage === "fly", onEsc: () => { if (!["trip", "down"].includes(stage)) out(); } });
+  useEffect(() => { latest.current = { stage, mode, land, said, go, bars, onEnd }; });
 
   // --- Where he comes to, made ready
-  const placed = useCallback(async (place, now) => placeToFly({ place, bars: latest.current.bars(place), marks: landingsOn(now.world, place, now.when.date), over: himOn(now.world, now.when.date)?.at || "", towns: place === "earth" ? await townsOf() : [] }), []);
-  // --- To another world. `place`: where to, or "" to go on with the way he is on already.
-  const leave = useCallback(async (place, name) => {
-    held.current = {}; setList(false); setPick(""); setTalk(""); setLand(null); setBound(name); setStage("trip"); begun.current = performance.now();
+  const asIs = useCallback((place, { world, when: { date } }) => ({ place, bars: latest.current.bars(place), marks: landingsOn(world, place, date) }), []);
+  const placed = useCallback(async (place, now, spot = null) => { const is = asIs(place, now), made = await placeToFly({ ...is, over: himOn(now.world, now.when.date)?.at || "", spot: spot || shipAt(now.world, now.when.date), towns: place === "earth" ? await townsOf() : [] }); stood.current = { place, as: JSON.stringify(is) }; return made; }, [asIs]);
+  // --- To another world. `place`: where to, or "" to go on with the way he is on already; `to`: a place of his there; `spot`: what of it he comes to, on this same world too.
+  const leave = useCallback(async (place, name, { to = "", spot = null } = {}) => {
+    held.current = {}; setTalk(""); setLand(null); setBound(name); setStage("trip"); begun.current = performance.now();
     await new Promise((covered) => { trip.current = covered; });
     const before = today();
-    if (place === "earth") {
+    if (place && place === fliesRound(before.world, before.when.date)) { /* (Only over another part of it.) */ } else if (place === "earth") {
       const { stopped, up } = { stopped: stoppedOf(before.world), up: himOn(before.world, before.when.date) };
       if (stopped || up) { const problem = (!stopped && (await pressSpaceTime({ what: "stop", from: "space" }))) || (await pressSpaceTime({ what: "home" })); if (!problem) { latest.current.onEnd(); return; } setTalk(problem); }
-    } else { const problem = await pressSpaceTime({ what: "fly", place, from: "space" }).catch((caught) => String(caught?.message || caught)); if (problem) setTalk(problem); }
+    } else { const problem = await pressSpaceTime({ what: "fly", place, to, from: "space" }).catch((caught) => String(caught?.message || caught)); if (problem) setTalk(problem); }
     const now = today(), next = fliesRound(now.world, now.when.date);
     // (Something up there needs him before he is there: the days stop for it, as they do in any skip of space.)
     if (!next) { setStage("held"); return; }
-    try { const made = await placed(next, now); await wait(Math.max(0, LEAST * 1000 - (performance.now() - begun.current))); if (!fly.current) return; await fly.current.arrive(made); setAt(next); setStage("fly"); } catch (error) { console.warn("[flight]", error); latest.current.onEnd(); }
+    try { const made = await placed(next, now, next === place ? spot : null); await wait(Math.max(0, LEAST * 1000 - (performance.now() - begun.current))); if (!fly.current) return; await fly.current.arrive(made); setStage("fly"); } catch (error) { console.warn("[flight]", error); latest.current.onEnd(); }
   }, [placed]);
 
   // --- Down, to where he can land
   const down = useCallback(async (to) => {
-    if (!to || latest.current.stage !== "fly") return; const { world, when } = today(); held.current = {}; setList(false);
+    if (!to || latest.current.stage !== "fly") return; const { world, when } = today(); held.current = {};
     if (!to.key && stoppedOf(world)) { void leave("earth", "the Earth"); return; }
     setStage("down"); await wait(reduceMotionEnabled() ? 0 : DOWN); let landed = false;
-    await latest.current.said.write((was) => withLanding(was, to.key, when), () => { landed = true; }, { stay: true });
+    await latest.current.said.write((was) => { const its = withLanding(was, to.key, when); return its.problem ? its : { ...its, world: withShipAt(its.world, { place: stood.current.place, lng: to.lng, lat: to.lat, landed: true }, when) }; }, () => { landed = true; }, { stay: true });
     if (!landed) { setStage("fly"); setTalk("You can't land there now."); return; }
     const place = fliesRound(world, when.date); latest.current.onEnd();
     latest.current.go(place === "earth" ? { place: "orbit" } : to.key === place ? { place, spot: to.land, level: to.land ? 0 : 1 } : { colony: to.key });
   }, [leave]);
+
+  // --- Back from the map or his menus: whatever he has changed there is so out here too.
+  const again = useCallback(async () => {
+    const now = today(), next = flownShip(now.world) ? fliesRound(now.world, now.when.date) : "earth"; if (!flownShip(now.world)) { latest.current.onEnd(); return; }
+    fly.current.choose(craftFor(now.world)); if (!next) { void leave("", himOn(now.world, now.when.date)?.to || ""); return; }
+    if (next === stood.current.place && JSON.stringify(asIs(next, now)) === stood.current.as) return;
+    const same = next === stood.current.place, made = await placed(next, now); if (!fly.current) return; if (same) fly.current.renew(made); else await fly.current.arrive(made);
+  }, [asIs, leave, placed]);
+  const was = useRef(mode);
+  useEffect(() => {
+    if (stage !== "fly") return; const wishes = wish?.to && wished.current !== wish.n, had = was.current; was.current = mode; held.current = {};
+    if (wishes) { wished.current = wish.n; setMode("in"); was.current = "in"; if (fly.current) fly.current.choose(craftFor(today().world)); void leave(wish.to.place, wish.to.name, wish.to); }
+    else if (mode === "in" && had !== "in") again().catch((error) => { console.warn("[flight]", error); latest.current.onEnd(); });
+    else if (mode === "map" && had !== "map") keepWhere();
+  }, [stage, mode, wish, again, keepWhere, leave]);
 
   // --- The picture
   useEffect(() => {
@@ -75,20 +96,20 @@ export default function Flight({ said, go, bars, onEnd }) {
     let gone = false, away = false, frame = 0, before = 0, ratio = Math.min(window.devicePixelRatio || 1, 1.5), slow = 0, frames = 0; const pen = over.current.getContext("2d");
     const size = () => { const w = Math.max(1, window.innerWidth), h = Math.max(1, window.innerHeight), dots = window.devicePixelRatio || 1; fly.current?.size(w, h, ratio); over.current.width = w * dots; over.current.height = h * dots; pen.setTransform(dots, 0, 0, dots, 0, 0); };
     const turn = (now) => {
-      if (gone) return; frame = requestAnimationFrame(turn); const real = (now - before) / 1000, dt = Math.min(0.05, Math.max(0, real)), { stage: is, list: open } = latest.current; before = now;
+      if (gone) return; frame = requestAnimationFrame(turn); const real = (now - before) / 1000, dt = Math.min(0.05, Math.max(0, real)), { stage: is, mode: seat } = latest.current; before = now;
+      if (seat !== "in") { sounds.stop(); return; }
       if (is === "trip" || is === "held") { pen.clearRect(0, 0, window.innerWidth, window.innerHeight); if (fly.current.trip(dt) >= 1 && trip.current) { const covered = trip.current; trip.current = null; covered(); } }
-      // (With the list open he lets go of everything, and the ship comes to rest.)
-      else { const steers = is === "fly" && !open, told = fly.current.frame(dt, steers ? held.current : is === "down" ? { ahead: true } : {}, steers ? pointer.current : { x: 0, y: is === "down" ? -0.5 : 0 }); if (steers && told.clear) draw(pen, told, pointer.current, fly.current.state); else pen.clearRect(0, 0, window.innerWidth, window.innerHeight); if (speed.current) speed.current.textContent = `Speed ${number.format(Math.round(told.speed))} km a second · ${number.format(Math.round(told.high / 10) * 10)} km above ${told.over}`; if (low.current) low.current.hidden = !told.low || Boolean(told.land); if (is === "fly") setLand((had) => (had?.key === told.land?.key ? had : told.land ? { key: told.land.key, name: told.land.name, land: told.land.land } : null)); }
+      else { const steers = is === "fly", told = fly.current.frame(dt, steers ? held.current : is === "down" ? { ahead: true } : {}, steers ? pointer.current : { x: 0, y: is === "down" ? -0.5 : 0 }); if (steers && told.clear) draw(pen, told, pointer.current, fly.current.state); else pen.clearRect(0, 0, window.innerWidth, window.innerHeight); if (speed.current) speed.current.textContent = `Speed ${number.format(Math.round(told.speed))} km a second · ${number.format(Math.round(told.high / 10) * 10)} km above ${told.over}`; if (low.current) low.current.hidden = !told.low || Boolean(told.land); if (is === "fly") setLand((had) => (had?.key === told.land?.key ? had : told.land ? { key: told.land.key, name: told.land.name, land: told.land.land, lng: told.land.lng, lat: told.land.lat } : null)); }
       // (Still as he goes down, where something needs him, and while he is in another window.)
       if (away || is === "held" || is === "down") sounds.stop(); else { const { ship, burn, beam } = fly.current.state; sounds.set({ ship, burn, beam: Boolean(beam), way: is === "trip" }); }
       // On a slow graphics card the picture is drawn with fewer points, until it goes smoothly.
       if (real < 0.5 && is === "fly") { slow += real; frames += 1; } if (slow > 2) { if (slow / frames > 0.024 && ratio > 0.5) { ratio = Math.max(0.5, ratio * 0.8); size(); } slow = 0; frames = 0; }
     };
     (async () => {
-      const now = today(), way = fliesRound(now.world, now.when.date), him = himOn(now.world, now.when.date), ship = flownShip(now.world);
+      const now = today(), way = fliesRound(now.world, now.when.date), him = himOn(now.world, now.when.date);
       // (On his way somewhere already: he comes in under the light of it, and goes on.)
       const made = await placed(way || "earth", now); if (gone) return;
-      fly.current = createFly(canvas.current, { place: made, calm: reduceMotionEnabled(), craft: ship.kind === OWN_DESIGN ? craftOfDesign(designOf(now.world), now.world) : craftOf(ship.kind), under: !way, hear }); size(); fly.current.begin(); before = performance.now(); frame = requestAnimationFrame(turn);
+      fly.current = createFly(canvas.current, { place: made, calm: reduceMotionEnabled(), craft: craftFor(now.world), under: !way, hear }); size(); fly.current.begin(); before = performance.now(); frame = requestAnimationFrame(turn);
       if (way) setStage("fly"); else void leave("", him?.to || "");
     })().catch((error) => { console.warn("[flight]", error); if (!gone) setStage("none"); });
     const letGo = () => { held.current = {}; away = true; }, back = () => { away = false; }, onMove = (event) => { pointer.current = { x: (event.clientX / window.innerWidth) * 2 - 1, y: 1 - (event.clientY / window.innerHeight) * 2 }; }, onOut = () => { pointer.current = { x: 0, y: 0 }; };
@@ -100,19 +121,17 @@ export default function Flight({ said, go, bars, onEnd }) {
   // (Before anything else of the game hears them: its maps have keys of their own.)
   useEffect(() => {
     const onKey = (event) => {
-      if (event.ctrlKey || event.metaKey || event.altKey || /^(INPUT|SELECT|TEXTAREA)$/.test(event.target?.tagName)) return; const { stage: is, list: open, land: to } = latest.current, does = KEYS[event.code];
+      if (event.ctrlKey || event.metaKey || event.altKey || latest.current.mode !== "in" || /^(INPUT|SELECT|TEXTAREA)$/.test(event.target?.tagName)) return; const { stage: is, land: to } = latest.current, does = KEYS[event.code];
       if (event.type === "keyup") { if (does) held.current[does] = false; return; }
-      if (does) { if (is === "fly" && !open) held.current[does] = true; event.preventDefault(); event.stopPropagation(); }
-      else if (event.code === "KeyM" && is === "fly" && !event.repeat) { event.stopPropagation(); held.current = {}; setList(!open); }
-      else if (event.code === "KeyE" && is === "fly" && !open && to && !event.repeat) { event.stopPropagation(); void down(to); }
+      if (does) { if (is === "fly") held.current[does] = true; event.preventDefault(); event.stopPropagation(); }
+      else if (event.code === "KeyE" && is === "fly" && to && !event.repeat) { event.stopPropagation(); void down(to); }
     };
     window.addEventListener("keydown", onKey, true); window.addEventListener("keyup", onKey, true); return () => { window.removeEventListener("keydown", onKey, true); window.removeEventListener("keyup", onKey, true); };
   }, [down]);
-  useEscape(() => { if (list) setList(false); else if (stage === "fly" || stage === "none" || stage === "wait" || stage === "held") out(); });
 
   const now = today(), ship = shipNamed(now.world, flownShip(now.world)?.kind), own = ship?.key === OWN_DESIGN, flying = stage === "fly";
-  return createPortal(<section className="oh-flight" data-stage={stage} data-steers={flying && !list ? "" : undefined} aria-label={ship && !own ? `Flying the ${ship.name}` : "Flying your ship"}>
-    <canvas ref={canvas} onPointerDown={(event) => { if (event.button === 0 && flying && !list) held.current.fire = true; }} /><canvas ref={over} className="oh-flight-over" aria-hidden="true" />
+  return createPortal(<section className="oh-flight oh-seat" data-mode={mode} data-stage={stage} data-steers={flying && mode === "in" ? "" : undefined} aria-label={ship && !own ? `Flying the ${ship.name}` : "Flying your ship"}>
+    <canvas ref={canvas} onPointerDown={(event) => { if (event.button === 0 && flying && mode === "in") held.current.fire = true; }} /><canvas ref={over} className="oh-flight-over" aria-hidden="true" />
     <i className="oh-flight-veil" aria-hidden="true" />
     {stage === "wait" && <p className="oh-flight-word" role="status">Getting your ship ready</p>}
     {stage === "none" && <p className="oh-flight-word" role="alert">Your ship can&apos;t be drawn: this browser gives the game no 3D.</p>}
@@ -120,27 +139,10 @@ export default function Flight({ said, go, bars, onEnd }) {
     {stage === "held" && <div className="oh-flight-ask" role="alertdialog" aria-label="Something needs you"><p>Something up here needs you before you are there. Answer it on the card, then press Fly on.</p><button type="button" className="oh-space-go" onClick={() => { onEnd(); go({ level: 2, star: "sun" }); }}>See what it is</button></div>}
     {flying && <p className="oh-flight-speed"><b data-no-translate={own ? undefined : ""}>{ship?.name}</b><span ref={speed} /></p>}
     {flying && <p className="oh-flight-low" ref={low} hidden>Too low to go further down</p>}
-    <nav className="oh-flight-ways">{flying && <button type="button" aria-expanded={list} onClick={() => { held.current = {}; setList(!list); }}>Where to <kbd>M</kbd></button>}{flying && land && <button type="button" data-gold="" onClick={() => void down(land)}>Land at <span data-no-translate="">{land.name}</span> <kbd>E</kbd></button>}{!["trip", "down"].includes(stage) && <button type="button" onClick={out}>Leave the ship <kbd>Esc</kbd></button>}</nav>
-    {flying && !list && <p className="oh-flight-keys"><kbd>W</kbd> forward <kbd>S</kbd> back <kbd>A</kbd> <kbd>D</kbd> sideways <kbd>Shift</kbd> faster <span>The mouse steers, its left button shoots</span></p>}
+    <nav className="oh-flight-ways">{flying && <><button type="button" onClick={() => setMode("map")}>Map <kbd>M</kbd></button><button type="button" onClick={() => setMode("menus")}>Menus <kbd>Tab</kbd></button></>}{flying && land && <button type="button" data-gold="" onClick={() => void down(land)}>Land at <span data-no-translate="">{land.name}</span> <kbd>E</kbd></button>}{!["trip", "down"].includes(stage) && <button type="button" onClick={out}>Leave the ship <kbd>Esc</kbd></button>}</nav>
+    {flying && <p className="oh-flight-keys"><kbd>W</kbd> forward <kbd>S</kbd> back <kbd>A</kbd> <kbd>D</kbd> sideways <kbd>Shift</kbd> faster <span>The mouse steers, its left button shoots</span></p>}
     {talk && flying && <p className="oh-flight-talk" role="alert">{talk}</p>}
-    {list && flying && <Ways world={now.world} when={now.when} at={at} pick={pick} onPick={setPick} onGo={leave} onClose={() => setList(false)} />}
   </section>, document.body);
-}
-
-// The worlds he can go to from here, with the day he would be there.
-function Ways({ world, when, pick, onPick, onGo, onClose }) {
-  const { date } = when, rows = useMemo(() => waysToFly(world, date).filter((one) => !one.here), [world, date]), one = rows.find(({ place }) => place === pick), stopped = Boolean(stoppedOf(world)), up = himOn(world, date);
-  const named = (row) => (row.place === "earth" ? "The Earth" : row.place === "ceres" ? "The asteroids, at Ceres" : moonOf(row.place) ? `${row.name}, by its moon ${moonOf(row.place)}` : row.name);
-  return <aside className="oh-flight-list" aria-label="Where to">
-    <h2>Where to</h2>
-    <div>{rows.map((row) => <button type="button" key={row.place} aria-pressed={pick === row.place} disabled={Boolean(row.problem)} onClick={() => onPick(row.place)}><span>{named(row)}</span><em data-no-translate="">{row.problem || (row.arrives === date ? "Today" : daySaid(row.arrives))}</em></button>)}</div>
-    {one && <>
-      {one.leaves > date && <p>The way opens on <b data-no-translate="">{daySaid(one.leaves)}</b>. Your ship waits up here till then.</p>}
-      <p>{one.place === "earth" ? (stopped || up ? "The Earth catches up with everything it missed, in one skip." : "") : stopped || up ? "Only space moves on. The Earth is stopped till you go home." : "The Earth stops as you leave it, and catches up when you come home."}</p>
-      <button type="button" className="oh-flight-go" onClick={() => void onGo(one.place, one.name === "The Earth" ? "the Earth" : one.name)}>{one.place === "earth" ? "Go home" : "Go"}</button>
-    </>}
-    <button type="button" className="oh-flight-quiet" onClick={onClose}>Stay here</button>
-  </aside>;
 }
 
 // What is marked over the picture: where he aims, the drones, what he can land at, and the way to what he can't see.

@@ -32,10 +32,10 @@ const rest = () => new Promise((done) => { setTimeout(done); });
 const worked = async (work) => { for (;;) { const until = performance.now() + 24; let next; do next = work.next(); while (!next.done && performance.now() < until); if (next.done) return next.value; await rest(); } };
 function* skinned(key) { const w = 640, h = 320, given = { w, h, data: new Uint8ClampedArray(w * h * 3) }; for (let row = 0; row < h; row += 4) { skinOf(key, { given, row, end: row + 4, w, h }); yield; } return given; }
 
-/** `place`: "earth" or a place of places.js; `bars`: how green it is, 0 to 1 (worldLook.js barsNow); `marks`: [{ key, name, lng, lat, dock }], what he can land at; `over`: the key of the one he begins over;
+/** `place`: "earth" or a place of places.js; `bars`: how green it is, 0 to 1 (worldLook.js barsNow); `marks`: [{ key, name, lng, lat, dock }], what he can land at; `over`: the key of the one he begins over, or `spot`: where, { lng, lat };
     `towns`: the Earth's, [[lng, lat, people]]. */
-export const placeToFly = async ({ place, bars, marks = [], over = "", towns = [] }) => {
-  const clouds = (await loadMaps("mars")).clouds, first = marks.find(({ key }) => key === over) || marks[0];
+export const placeToFly = async ({ place, bars, marks = [], over = "", spot = null, towns = [] }) => {
+  const clouds = (await loadMaps("mars")).clouds, first = spot || marks.find(({ key }) => key === over) || marks[0];
   if (place === "earth") { const begin = beginOver({ lng: first?.lng ?? -34, lat: first?.lat ?? 22 }, EARTH, 105); return { place, name: "the Earth", balls: [{ r: EARTH, low: 28, km: KM }], earth: { maps: await earthMaps(clouds), towns }, begin, sun: begin.sun, sunny: 1, sunSize: 1, marks }; }
   const it = placeAt(place) || {}, far = Boolean(starOf(place)), giant = far ? it.kind === "giant" : Boolean(GIANTS[place]), type = far && place !== NOVA && it.kind ? typeOf(it) : null;
   const real = far ? 6371 * (giant ? 0.35 : Math.cbrt(it.heavy || 0.3)) : RADIUS[place] || 1737, r = Math.max(LEAST, Math.min(1300, real / KM)), sunny = SUNNY[place] || 1;
