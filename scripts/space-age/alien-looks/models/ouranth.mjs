@@ -10,9 +10,9 @@ const f = (sx, y, z) => {
   let h = run(x, y, z, head, 0.08); h = join(h, egg(x, y, z, 0, 1.0, 0.67, 0.16, 0.24, 0.13), 0.1); h = cut(h, egg(x, y, z, 0.075, 0.86, 0.9, 0.035, 0.24, 0.06), 0.06); d = join(d, join(run(x, y, z, neck, 0.1), h, 0.06), 0.13);
   // Its shell: broad plates that lie over one another, and the lines between them.
   const far = hypot(x * 0.55, y - 1.02, z - 0.72) + 0.03 * (cloudy(sx * 2, y * 2, z * 2, 2) - 0.5), step = (far + 0.03) / 0.2, k = step - Math.floor(step), part = Math.floor(step); d -= 0.034 * k - 0.02 * soft(0.93, 1, k); d += (cloudy(sx * 5, y * 5, z * 5, 4) - 0.5) * 0.014;
-  const s = min(k, 1 - k) * 0.2, on = soft(0.5, 0.62, cloudy(sx * 1.7 + 31 + part * 5, y * 1.7, z * 1.7, 2)); cleft = soft(0.009, 0.002, s) * on * soft(1.35, 0.5, far) * soft(0.16, 0.25, far); d += 0.03 * soft(0.02, 0.0, s); deep = d; return d * 0.72;
+  const s = min(k, 1 - k) * 0.2, on = soft(0.5, 0.62, cloudy(sx * 1.7 + 31 + part * 5, y * 1.7, z * 1.7, 2)); cleft = soft(0.009, 0.002, s) * on * soft(1.35, 0.5, far) * soft(0.42, 0.55, far); d += 0.03 * soft(0.02, 0.0, s); deep = d; return d * 0.72;
 };
 bake("ouranth", f, { from: [-0.85, -0.02, -0.75], to: [0.85, 1.65, 1.05], cell: Number(process.env.CELL || 0.0052), open: 0.25, paint: (x, y, z, n, open) => {
-  const c = cloudy(x * 4, y * 4, z * 4, 5), rain = cloudy(x * 16, y * 1.6, z * 16, 3), moss = soft(0.52, 0.68, cloudy(x * 3 + 9, y * 3, z * 3, 4)) * soft(0.1, 0.8, n[1]); const eyes = 0.8 * soft(0.009, 0.002, abs(abs(x) - 0.066)) * soft(0.78, 0.8, z) * soft(0.66, 0.72, y) * soft(1.04, 0.98, y);
+  const c = cloudy(x * 4, y * 4, z * 4, 5), rain = cloudy(x * 16, y * 1.6, z * 16, 3), moss = soft(0.52, 0.68, cloudy(x * 3 + 9, y * 3, z * 3, 4)) * soft(0.1, 0.8, n[1]); const eyes = 0.75 * soft(0.0075, 0.002, abs(abs(x) - 0.068)) * soft(0.78, 0.8, z) * soft(0.82, 0.87, y) * soft(1.04, 0.98, y);
   const k = mix(0.55, 1.25, c) * mix(0.6, 1.1, rain); return { c: [mix(0.105 * k, 0.07, moss * 0.7), mix(0.115 * k, 0.08, moss * 0.7), mix(0.12 * k, 0.06, moss * 0.7)], rough: 0.36 + 0.3 * c, glow: max(cleft, eyes), kind: 6, bump: 0.6 };
 } });
