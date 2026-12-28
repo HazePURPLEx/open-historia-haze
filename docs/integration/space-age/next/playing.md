@@ -120,7 +120,7 @@ With `window.ohSpaceTest = true` set before Space opens, `window.ohSpace.at()` s
 
 Played on `187da8e04`: a new game from January 2016 to October 2020, to the Moon to live there, the Earth stopped, space alone to 2034, and home. Then an empire of 2091 with 169 colonies: a year, eleven years from a world 4,180 light years off, home. A city that leaves, and winning it back.
 
-- **Undo** of a year on Earth, a month, a year and ten years of space alone, and both ways home: `world.json` the same to the last byte, twelve times.
+- **Undo** of a year on Earth, a month, a year and ten years of space alone, and both ways home: `world.json` the same to the last byte, eleven times.
 - **From the Earth's map to the galaxy and back**, about sixty times: no lock, no turn by itself, never blank, and the page holds as much after 48 trips as after 12 (`trips` in `scripts/space-age/firefox/how.js`).
 - **Trap:** the first skip of a game made with `make-game.mjs` takes half a minute more. Its Earth was last brought up to date decades ago, and all of that is gone through once. It says nothing about speed.
 
