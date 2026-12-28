@@ -15,10 +15,10 @@ export const MUSIC = Object.freeze({ exploring: { round: 72.72728, level: 1 }, b
 // Which piece, and how many times round before the next. After the last, the first again. (Out of Space and back, it goes on where it was, so short looks at space
 // get to the next piece too.)
 export const IN_TURN = Object.freeze([["exploring", 2], ["techno-dive", 2], ["exploring", 2], ["techno-dark", 2]]);
-export const ROUNDS = Object.freeze({ "black-hole": 24, beam: 2.22, "kestrel-flying": 4.68349, "kestrel-full": 4.61556, "anvil-flying": 4.42905, "anvil-full": 4.6027, "splinter-flying": 4.9746, "splinter-full": 5.56587, "bastion-flying": 4.73429, "bastion-full": 4.57635 });
+export const ROUNDS = Object.freeze({ "black-hole": 24, way: 5.01889, beam: 2.22, "kestrel-flying": 4.68349, "kestrel-full": 4.61556, "anvil-flying": 4.42905, "anvil-full": 4.6027, "splinter-flying": 4.9746, "splinter-full": 5.56587, "bastion-flying": 4.73429, "bastion-full": 4.57635 });
 // How loud each kind is beside the others, at full volume.
 const LOUD = Object.freeze({ music: 0.7, hole: 0.5, jump: 0.45, engine: 0.35, guns: 0.4 });
-const clamp = (v) => Math.max(0, Math.min(1, v)), FAR = 150, HITS_APART = 0.06, AHEAD = 8, WATCH_MS = 1000;
+const clamp = (v) => Math.max(0, Math.min(1, v)), FAR = 150, HITS_APART = 0.06, AHEAD = 8, WATCH_MS = 1000, WAY_MS = 1500;
 const either = (name, many) => `${name}-${1 + Math.floor(Math.random() * many)}`;
 
 // `makeContext` makes an AudioContext (or a stand-in under test); `fetchBytes(name)` gives a file of public/audio/space; `read` gives { music, effects }, 0 to 1 each.
@@ -89,15 +89,18 @@ export const createSpaceSound = ({ makeContext, fetchBytes, read, timers = { set
     // How near a black hole he is: 0 (not at all) to 1.
     hole: (near) => hum.set(near ** 1.5),
     jump: () => once("hyperdrive", LOUD.jump),
-    // A ship he flies. `set` with every picture: { ship, burn (0 to 1.2, as flight.js has it), beam (it is on) }. The rest once each, as they happen: `far` in the lengths of flight.js, `side` from -1 (left) to 1.
+    // A ship he flies. `set` with every picture: { ship, burn (0 to 1.2, as flight.js has it), beam (it is on), way (he is between two worlds) }. The rest once each, as they happen: `far` in the lengths of flight.js, `side` from -1 (left) to 1.
     flight: () => {
-      let key = "", flying = null, full = null, beam = null, lit = false, last = 0; const out = () => { flying?.set(0); full?.set(0); beam?.set(0); };
+      let key = "", flying = null, full = null, beam = null, lit = false, going = null, last = 0; const road = lasting("way", LOUD.jump), out = () => { flying?.set(0); full?.set(0); beam?.set(0); road.set(0); timers.clear(going); going = null; };
       return {
-        set: ({ ship, burn = 0, beam: on = false }) => {
+        set: ({ ship: asked, burn = 0, beam: on = false, way = false }) => {
+          const ship = `${asked}-flying` in ROUNDS ? asked : "kestrel"; // (A ship with no engine of its own here has the small one's.)
           if (ship !== key) { out(); key = ship; flying = lasting(`${ship}-flying`, LOUD.engine); full = lasting(`${ship}-full`, LOUD.engine); beam = lasting("beam", LOUD.guns); }
           const go = clamp(burn / 0.62), hard = clamp((burn - 0.62) / 0.58); flying.set((0.2 + 0.6 * go) * Math.cos((hard * Math.PI) / 2), 0.75 + 0.25 * go); full.set(Math.sin((hard * Math.PI) / 2), 0.9 + 0.1 * hard); beam.set(on ? 1 : 0); if (on && !lit) once("beam-opens", LOUD.guns); lit = on;
+          if (way && !going) { once("way-begins", LOUD.jump); going = timers.set(() => road.set(1), WAY_MS); } else if (!way && going) { timers.clear(going); going = null; road.set(0); once("way-ends", LOUD.jump); }
         },
-        shot: (what, { side = 0, far = 0 } = {}) => once(what === "bolt" ? either("bolt", 3) : what === "missile" ? either("missile", 2) : "slug", LOUD.guns, { side, far }),
+        // (Thirteen bolts a second lie over each other: each is quieter, so that together they are as loud as another gun.)
+        shot: (what, { side = 0, far = 0 } = {}) => once(what === "bolt" ? either("bolt", 3) : what === "missile" ? either("missile", 2) : "slug", LOUD.guns * (what === "bolt" ? 0.45 : 1), { side, far }),
         hit: ({ side = 0, far = 0 } = {}) => { const now = ctx?.currentTime ?? 0; if (now - last < HITS_APART) return; last = now; once("hit", LOUD.guns, { side, far }); },
         blast: ({ side = 0, far = 0 } = {}) => once("burst-1", LOUD.guns * 0.8, { side, far }), burst: ({ side = 0, far = 0 } = {}) => once("burst-2", LOUD.guns, { side, far }), bump: () => once("bump", LOUD.guns), stop: out,
       };

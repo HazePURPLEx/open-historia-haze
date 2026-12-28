@@ -11,7 +11,7 @@ ALL = {"exploring": (music.exploring, -20, True), "battle": (music.battle, -15, 
        "kestrel-guns": (effects.kestrel_guns, -17, False), "anvil-gun": (effects.anvil_gun, -16, False), "splinter-beam": (effects.splinter_beam, -18, False), "bastion-missiles": (effects.bastion_missiles, -17, False)}
 SHIPS = ("kestrel", "anvil", "splinter", "bastion")
 # What the game plays (public/audio/space): each thing by itself. An engine at W and at Shift with W.
-GAME = {**{f"{s}-{n}": (effects.engine_round(s, b), -20, True) for s in SHIPS for n, b in (("flying", 0.62), ("full", 1.2))}, "beam": (effects.beam_round, -20, True), "beam-opens": (effects.beam_opens, -22, False),
+GAME = {**{f"{s}-{n}": (effects.engine_round(s, b), -20, True) for s in SHIPS for n, b in (("flying", 0.62), ("full", 1.2))}, "way-begins": (effects.way_begins, -17, False), "way": (effects.way_round, -20, True), "way-ends": (effects.way_ends, -18, False), "beam": (effects.beam_round, -20, True), "beam-opens": (effects.beam_opens, -22, False),
         **{f"bolt-{k + 1}": ((lambda k=k: effects.alone(effects.bolt(100 + k), send=0.16)), -19, False) for k in range(3)}, "slug": (lambda: effects.alone(effects.slug(160), hall=2.2, tail=2), -17, False), **{f"missile-{k + 1}": ((lambda k=k: effects.alone(effects.missile(240 + 3 * k))), -20, False) for k in range(2)},
         **{f"burst-{k + 1}": ((lambda k=k: effects.alone(effects.boom(180 + 80 * k, 2.8, 50 - 8 * k, 2800, 0.5 + 0.2 * k), send=0.45, hall=2.4, tail=2)), -18, False) for k in range(2)}, "hit": (lambda: effects.alone(effects.tick()), -24, False), "bump": (lambda: effects.alone(effects.thud()), -20, False)}
 EVERY = {**ALL, **GAME}

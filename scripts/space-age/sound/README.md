@@ -1,6 +1,6 @@
 # Sound and music for space
 
-**28 December 2026.** Everything the game plays in space is made here, and lies ready in `public/audio/space` (5.2 MB). How the game plays it: `src/runtime/spaceSound.js`.
+**28 December 2026.** Everything the game plays in space is made here, and lies ready in `public/audio/space` (5.4 MB). How the game plays it: `src/runtime/spaceSound.js`.
 
 `python make.py <folder>` (numpy, scipy, ffmpeg) makes them all as WAV and says how loud each is; about two minutes. `kit.py` holds the instruments, `effects.py` the engines, guns, hyperdrive and black hole, `music.py` Exploring and Battle, `techno.py` the two techno pieces. In `make.py`, `ALL` is what the owner listened to on 28 December ("all sounds great") and `GAME` the single sounds cut from the same makers, as a game needs them: an engine at half and at full thrust, one bolt, one missile. `page/index.html` is the page `ALL` is heard on; it wants the files beside it as MP3.
 
