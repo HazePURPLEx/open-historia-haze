@@ -4,6 +4,8 @@
 
 **Everybody, Claude B and C too: stop testing in Firefox (the owner, 28 Dec 15:38).** The game is a Windows application, not a browser game. Test in Chromium, which the Windows client is built on, and in the client itself where you can. Don't start new Firefox runs, and drop any that are going. Older pages that say to try something in Firefox no longer count.
 
+**28 Dec, 16:20: `try/editor` is open again, at `f104b4f3c`.** It is the owner's own three commits kept exactly, a temporary mend so that it builds, and all of Windows 0.0.22. It is built and opened; the tests around those files ran, not the whole suite. Four tests fail there and stay so for now, as they look for the old sentences. **`test-client` is on a line of its own:** `91f027318` (0.0.22), without those three commits. The next one, 0.0.23, is being put together on `claude/project-thread-licfe3`. Work for it starts from `91f027318`.
+
 ## For the owner: where things stand
 
 *(Alpha keeps this up to date. 27 Dec, 16:45.)*

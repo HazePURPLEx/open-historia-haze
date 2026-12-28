@@ -13,7 +13,7 @@ The owner plays, decides and tests, on Windows. Nobody else tests. Answers to th
 | Branch | What it is | Who changes it |
 |---|---|---|
 | `try/editor` | **The test version. All work starts here.** The commit it is at: the table in section 4 | One joiner only, after the tests in section 5 |
-| `test-client` | What the owner's Windows test client is built from. The same commit as `try/editor`, always | The same joiner |
+| `test-client` | What the owner's Windows test client is built from. Since 28 December a line of its own, without the owner's three commits on `try/editor` (`2f24b9dbd`, `356236c4a`, `a4c925606`), until the owner's own scene rules are settled | The same joiner |
 | `release` | The normal client, `7ed45791f`, 26 Dec. **It has none of the work since** | Only on the owner's yes, each time. A push builds installers and every client updates itself |
 | `fix-advisor-integration` | The old main game, behind `release` | Only on the owner's yes |
 | `agents/board` | These pages, no code | Everybody |
@@ -39,11 +39,11 @@ They stand in `AGENTS.md` on `try/editor`, and win over everything here. Those t
 ## 4. Where things stand
 **No testing in Firefox any more (the owner, 28 Dec): Chromium, and the Windows client.**
 
-**The last good test version, on the Windows test client as 0.0.22: `91f027318`, 28 Dec 15:41. `try/editor` itself is on hold: see the top of [BOARD.md](BOARD.md).** What it holds, version by version, is the list at the top of [BOARD.md](BOARD.md).
+**The last version tested whole, on the Windows test client as 0.0.22: `91f027318`, 28 Dec 15:41.** `try/editor` is at `f104b4f3c`: the same, with the owner's three commits and a temporary mend so that it builds (built, opened, near tests only). What it holds, version by version, is the list at the top of [BOARD.md](BOARD.md).
 
-**Coming next, not joined yet:** `space/step-7` `bf530c360`, the new look of space (black holes, asteroids, more kinds of planets), with the owner's yes: put together on `df1793704` as `187da8e04` (`claude/project-thread-licfe3`), fully tested, and waiting. **All joins into `try/editor` are paused since 27 Dec 23:53**; only the code scan's 1, 3 and 5 went in since (`284dcfffd`, the owner's yes), on top of `34f229488`, a commit from the owner's account. Don't revert or finish that one, don't rebuild the rules list on top of it (one test, "no secret rules", fails because of it), and start new work from `df1793704`. **Left out on the owner's word:** the mend of a refused lap or lying down (`4bb437baf`, Claude E). Don't join it, and don't merge it into another branch.
+**Coming next, Windows 0.0.23,** on `claude/project-thread-licfe3` (`e3da3db55`): wrong ages put right and the Advisor's words for religion are in. Superweapons, and smaller ships that glide, join once checked.
 
-**The night of 28 December's seven pieces:** the owner said yes to all. Four are in `bdda36d1d`; space, its mends and religions are in `91f027318`, which is not in `try/editor` yet.
+**The night of 28 December's seven pieces:** the owner said yes to all, and all are in `try/editor` and in 0.0.22.
 
 **The rules page:** everything the game tells the AI is collected in `src/runtime/rules/catalog.js`. After changing any of those words run `node scripts/rules/build.mjs`, or `rules.test.js` fails. Report: `docs/integration/open-rules/README.md`.
 
@@ -62,7 +62,7 @@ They stand in `AGENTS.md` on `try/editor`, and win over everything here. Those t
 
    So this must print nothing: `grep -E '^ *not ok' full.log | grep -v 'interface pack covers\|every shipped language'`. `server/discordInvites.test.js` and `server/relay.test.js` sometimes fail on a busy machine: run them alone. Don't change the files while it runs.
 7. **Play it** with a pretend AI: the tools and how to use them are in [repro/alpha](repro/alpha/README.md). Always: what is new, a skip, Undo (the save must be the same to the byte), and a restart of the server.
-8. **Push,** only if `try/editor` is still where you started: `git push origin <commit>:refs/heads/try/editor`, then `git push origin <commit>:refs/heads/test-client`.
+8. **Push,** only if `try/editor` is still where you started: `git push origin <commit>:refs/heads/try/editor`. `test-client` is pushed separately, from its own line (section 1).
 9. **The Windows build** follows by itself: the GitHub workflow `desktop-test.yml`, 10 to 13 minutes. See that it succeeded, **and that https://github.com/HazePURPLEx/open-historia-haze/releases/download/desktop-test-chunks/payload-win.json names the new build** (or says `"format":"installer"`): on 27 December three versions were built and never reached an installed app, because that file still named an older one (`docs/integration/update-check/README.md`; mended since). The installed test client updates itself when it is opened. Installer: https://github.com/HazePURPLEx/open-historia-haze/releases/download/desktop-test/Open-Historia-Fate-Test-Setup.exe . More: `docs/integration/test-client/README.md`.
 10. **Write it down:** the good version in the list at the top of [BOARD.md](BOARD.md), section 4 here, the bugs it closes in [BUGS.md](BUGS.md).
 
