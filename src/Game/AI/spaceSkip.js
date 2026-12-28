@@ -83,9 +83,9 @@ export const skipInSpace = async ({ step = 0, onProgress, signal } = {}) => {
 
 // He flies his own ship to another world (runtime/space/age/pilot.js): the days of the way go by in space only, and the Earth stops as he leaves it. With no `place` he goes on with the
 // way he is on, where something needed him in the middle of it. It makes no request.
-export const flyToWorld = async ({ place = "", onProgress, signal } = {}) => {
+export const flyToWorld = async ({ place = "", to = "", onProgress, signal } = {}) => {
   const campaignId = activeCampaignId(), bundle = await readyGame(), { game } = bundle, date = game.gameDate, when = { date, round: game.round || 1, player: game.country };
-  const { world, due, problem } = place ? withOwnTrip(bundle.world, place, when) : { world: bundle.world, due: ageOf(bundle.world).him?.due };
+  const { world, due, problem } = place ? withOwnTrip(bundle.world, place, when, to) : { world: bundle.world, due: ageOf(bundle.world).him?.due };
   if (problem) throw new Error(problem);
   if (!place && !(stoppedOf(world) && due > date)) throw new Error("You are not on your way anywhere.");
   return busy(async () => {
@@ -93,7 +93,7 @@ export const flyToWorld = async ({ place = "", onProgress, signal } = {}) => {
     if (!stoppedOf(bundle.world) && !(await keep(campaignId, bundle, { left: true })).saved) throw new Error("This day could not be kept to come back to, so you stayed where you are.");
     if (due > date) return skipTo(bundle, due, { onProgress, signal, campaignId, start: world });
     assertCampaignUnchanged(campaignId, activeCampaignId());
-    await mutateWorldState((now) => withOwnTrip(now, place, when).world);
+    await mutateWorldState((now) => withOwnTrip(now, place, when, to).world);
     return readGameStateBundle({ force: true });
   });
 };
