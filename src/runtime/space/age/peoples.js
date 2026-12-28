@@ -4,7 +4,7 @@
 //
 // How they climb: `points` go up every day by what they are (`pace`) times what he does (`goes`), both whole numbers in hundredths, so a year in one
 // skip and in 365 comes to the same to the last digit. Once a year, on 1 January, something may set them back. So how one stands on any day is worked out from
-// what was last done with it, and kept nowhere (`stateOn`); of one nobody has touched, from 1 January 2016. How fast they go,
+// what was last done with it, and kept nowhere (`stateOn`); of one nobody has touched, from 1 January of the year the scenario says (o-young-year). How fast they go,
 // and what his help does to them, is his to change (`climbOf`, rules/numbers.js SPACE_OTHERS); the rest is YOUNG_DIALS. Nothing is told to the AI. Pure.
 import { addGameDays, diffGameDays } from "../../gameDates.js";
 import { ruleNumber } from "../../rules/numbers.js";
@@ -99,19 +99,19 @@ export const peopleRound = (star) => peoples().find((one) => one.star === star) 
 
 // --- How they climb -------------------------------------------------------------------------------------------------------------------------------------------------
 const climbs = new Map();
-/** How they climb in this game: { goes, bad, help, calms, war, lost, shut }. The same object for the same numbers. */
+/** How they climb in this game: { goes, bad, help, calms, war, lost, shut, year: the one they begin in }. The same object for the same numbers. */
 export const climbOf = (world) => {
-  const n = (id) => ruleNumber(world, `o-young-${id}`), pace = Math.round(n("pace")), how = { goes: { alone: pace, watch: pace, trade: Math.round(pace * n("trade")), help: Math.round(pace * n("help")) }, bad: n("bad"), help: n("unrest"), calms: n("calms"), war: n("war"), lost: Math.min(100, n("lost")), shut: Math.round(n("shut")) }, key = Object.values({ ...how, goes: Object.values(how.goes) }).join();
+  const n = (id) => ruleNumber(world, `o-young-${id}`), pace = Math.round(n("pace")), how = { goes: { alone: pace, watch: pace, trade: Math.round(pace * n("trade")), help: Math.round(pace * n("help")) }, bad: n("bad"), help: n("unrest"), calms: n("calms"), war: n("war"), lost: Math.min(100, n("lost")), shut: Math.round(n("shut")), year: Math.max(1, Math.floor(n("year"))) }, key = Object.values({ ...how, goes: Object.values(how.goes) }).join();
   if (!climbs.has(key)) climbs.set(key, Object.freeze(how)); return climbs.get(key);
 };
 const USUAL = climbOf({});
 // In whole points. A day brings pace × what he does, each in hundredths; so a year of a middling people alone is 365 × 10,000.
-const YEAR = 365 * 1e4, FIRST_DAY = "2016-01-01";
+const YEAR = 365 * 1e4;
 export const pointsAt = (step) => DIALS.years.slice(0, step).reduce((sum, years) => sum + years * YEAR, 0);
 export const stepOf = (points) => { let step = 0; while (step < DIALS.years.length && points >= pointsAt(step + 1)) step += 1; return step; };
 /** How far through its step, in hundredths. */
 export const wayOf = (points) => { const step = stepOf(points); return step >= DIALS.years.length ? 100 : Math.floor(((points - pointsAt(step)) * 100) / (DIALS.years[step] * YEAR)); };
-export const beginsAs = (people) => Object.freeze({ day: FIRST_DAY, points: people.from, unrest: 0, deal: "alone", shut: "" });
+export const beginsAs = (people, { year } = USUAL) => Object.freeze({ day: `${String(year).padStart(4, "0")}-01-01`, points: people.from, unrest: 0, deal: "alone", shut: "" });
 const newYearAfter = (day) => `${Number(day.slice(0, 4)) + 1}-01-01`, yearsOn = (day, years) => `${Number(day.slice(0, 4)) + years}${day.slice(4)}`;
 // The day it comes to its next step as it goes now, or "".
 const stepDay = (people, { day, points, deal }, { goes }) => { const step = stepOf(points), days = Math.ceil((pointsAt(step + 1) - points) / (people.pace * goes[deal])); return step >= DIALS.years.length || !(days < 1e6) ? "" : addGameDays(day, days); };
@@ -133,9 +133,9 @@ export const settled = (people, state, to, tell = () => {}, how = USUAL) => {
 // How one stands on a day, from how it stood when something was last done with it (`from`, or nothing for one nobody has touched). What was worked out is kept by
 // the year, so that a day a hundred years on costs no more than one of this year.
 const years = new WeakMap(), starts = new WeakMap();
-const startOf = (people) => { if (!starts.has(people)) starts.set(people, beginsAs(people)); return starts.get(people); };
+const startOf = (people, how) => { let all_ = starts.get(people); if (!all_) starts.set(people, (all_ = new Map())); if (!all_.has(how.year)) all_.set(how.year, beginsAs(people, how)); return all_.get(how.year); };
 export const stateOn = (people, from, date, how = USUAL) => {
-  const start = from || startOf(people); if (date <= start.day) return start;
+  const start = from || startOf(people, how); if (date <= start.day) return start;
   if (years.get(start)?.how !== how) years.set(start, { how, all: [start] });
   const had = years.get(start).all; while (newYearAfter(had.at(-1).day) <= date) had.push(settled(people, had.at(-1), newYearAfter(had.at(-1).day), undefined, how));
   return settled(people, had[Number(date.slice(0, 4)) - Number(start.day.slice(0, 4))], date, undefined, how);

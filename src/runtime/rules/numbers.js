@@ -324,7 +324,9 @@ export const SPACE_EXOTIC = Object.freeze([
 export const SPACE_OTHERS = Object.freeze([
   part("o-relic", 1000, "The first town of yours off the Earth with {n} people finds a thing nobody on the Earth could have made. Without it none of the other signs come either.", { ...never, high: 99999999 }),
   part("o-ship", 50000, "Once a place of yours off the Earth has {n} people, a white ship comes and watches. Without it nobody comes to visit either.", { ...never, high: 99999999 }),
+  part("o-signal", 0, "Nobody can read a signal that reaches your ships {n} months after you have the Antimatter Engine. Without it no ship comes, and nobody comes to visit.", never),
   part("o-apart", 6, "At least {n} months lie between two of the first signs of somebody else out there."),
+  part("o-liss-home", 1, "If a ship of yours comes to the star of the Liss before they visit you, you meet them there {n} days later, and none of the other signs come any more. Deleted, only they can come to you.", never),
   part("o-waited", 5, "Letting the white ship watch makes the Liss think {n} of 100 better of you."),
   part("o-guns", 15, "Raising your guns at it makes them think {n} of 100 worse of you."),
   part("o-remembered", 20, "They remember either for {n} years."),
@@ -355,6 +357,8 @@ export const SPACE_OTHERS = Object.freeze([
   part("o-life-use", 10, "A new kind that is of use to people does {n} days of it instead."),
   // The young peoples (runtime/space/age/young.js, peoples.js).
   part("o-young-first", 2, "You meet the first of the thirty young peoples once you have {n} regions of the galaxy, wherever they are. Any other you meet when your people come to its region, or a ship of yours to its star.", never),
+  part("o-young-many", 30, "{n} young peoples live in the galaxy, of the thirty there are. Deleted, there are none.", { high: 30 }),
+  part("o-young-year", 2016, "They stand where they begin, from tools to the stars, on 1 January of the year {n}, and climb from there.", { none: 2016, high: 9999 }),
   part("o-young-pace", 100, "The young peoples climb by themselves at {n} of 100 of their own pace, from tools to cities, machines, first flight and the stars.", { high: 10000 }),
   part("o-young-trade", 1.5, "One you trade with climbs {n} times as fast.", { none: 1 }),
   part("o-young-help", 3, "One you help climbs {n} times as fast.", { none: 1 }),

@@ -8,6 +8,7 @@ import * as THREE from "three";
 import { step as smoothStep } from "../ground/land.js";
 import { soilOf } from "../ground/soils.js";
 import { createCrew } from "../open/crew.js";
+import { groundOf } from "../fly/oddWorld.js";
 import { createHeights } from "../open/height.js";
 import { createOpen } from "../open/scene.js";
 import { townOn } from "../open/town.js";
@@ -40,7 +41,7 @@ const LOW_SUN = V(1.12, 0.71, 0.48);
     `others`: more places of his there, marked as this one is; `hear`: guns.js;
     `start`: gives a worker for the ground (open/crew.js). */
 export const createLanding = ({ fly, on: renderer, canvas, place, mark, city, craft, calm = false, seed = 0, near = "", full = true, painted = null, over: under = mark, others = [], hear = () => {}, start = undefined }) => {
-  const [ball] = place.balls, { maps, look: grows, airless, seaTint } = place.world, around = ball.r * ball.km * 1000, pads = padsOf(city), { bars } = city, air = bars.air, plain = createHeights({ maps, look: grows, radius: around, airless }), levelAt = (up) => Math.max(plain.level(up.x, up.y, up.z), grows.sea);
+  const [ball] = place.balls, { airless, seaTint } = place.world, { maps, look: grows } = groundOf(place.world, renderer), around = ball.r * ball.km * 1000, pads = padsOf(city), { bars } = city, air = bars.air, plain = createHeights({ maps, look: grows, radius: around, airless }), levelAt = (up) => Math.max(plain.level(up.x, up.y, up.z), grows.sea);
   // (His city stands on the land the world has there, and never lower than where its own sea meets the world's.)
   const placeFor = placesOn({ home: { lng: mark.lng, lat: mark.lat, high: levelAt(V(...ballAt(mark))) }, ball, levelAt }), base = placeFor(V(...ballAt(mark)), 0);
   const sun = V(), rim = { value: new THREE.Vector2(2500, 3700) }, ships = new THREE.Scene(), glow = createGlow(), guns = createGuns({ row: craft.row, hear }), gazing = createGazing(), ray = new THREE.Raycaster(), camera = new THREE.PerspectiveCamera(LENS, 1, 0.12, 9000), own = new THREE.PerspectiveCamera(LENS, 1, 0.12, 900);
