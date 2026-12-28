@@ -63,7 +63,8 @@ import { useSpaceSaid } from "./useSpaceSaid.js";
 import { barsNow } from "./world/worldLook.js";
 import { SightCard, sightAt } from "./Sights.jsx"; import { HoleWorks } from "./Wares.jsx";
 import { createZoom } from "./zoom/zoomView.js";
-import { holeNamed } from "./zoom/holes.js";
+import { holeNamed, nearHole } from "./zoom/holes.js";
+import { spaceSound } from "../../runtime/spaceSound.js";
 import { earthMaps } from "./zoom/earthMaps.js";
 import "../GameUI/window/window.css";
 import "../GameUI/power/power.css";
@@ -136,7 +137,8 @@ export function SpaceMap({ game = "", onClose, onReady, drawer = 0, events = fal
   useEffect(() => {
     let own = null; const root = document.documentElement; root.classList.add("oh-space-on");
     const covered = () => { const mine = box.current?.getBoundingClientRect(); return mine ? [head, rail, card].map((one) => one.current?.getBoundingClientRect()).filter(Boolean).map((one) => [one.left - mine.left - 6, one.top - mine.top - 6, one.right - mine.left + 6, one.bottom - mine.top + 6]) : []; };
-    const onTell = ({ level, star, world: on, spot, region, near, waiting, flying, scale }) => {
+    const onTell = ({ l, level, star, world: on, spot, region, near, waiting, flying, scale }) => {
+      spaceSound().hole(star.hole ? nearHole(Math.exp(l)) : 0);
       if (dot.current) dot.current.style.top = `${((4 - scale) / 4) * 100}%`; if (flying) return;
       const was = now.current || latest.current.at, place = level < 2 ? on?.place || "" : "", next = { level, star: star.key, place, spot: level === 0 ? spot : level === 1 ? was.spot : "" }, over = level === 4 ? region?.n || 0 : 0, among = level === 3 && !near ? region?.n || 0 : 0, moon = level === 1 && on && !on.solid ? placeAt(on.place)?.lands || "" : "";
       setTold((had) => (had.waiting === waiting && had.over === over && had.moon === moon ? had : { waiting, over, moon }));
@@ -150,7 +152,7 @@ export function SpaceMap({ game = "", onClose, onReady, drawer = 0, events = fal
     if (wanted) own.rise(wanted); else own.put({ level: first.level, star: first.place ? "" : first.star, place: first.place, region: first.level === 4 ? first.region : 0, spot: first.level < 2 ? first.spot : "" });
     if (broken.current) { own.breakUp(broken.current); broken.current = ""; }
     own.start();
-    return () => { zoom.current = null; own.destroy(); root.classList.remove("oh-space-on"); };
+    return () => { zoom.current = null; spaceSound().hole(0); own.destroy(); root.classList.remove("oh-space-on"); };
   }, [go, leave, onReady, see]);
   const shows = useShows(world, player, date, at, ground, plan);
   useLayoutEffect(() => { latest.current = { ...latest.current, world, date, at, ground, onClose, shows, rise: latest.current?.rise ?? wantedSpace()?.rise ?? null }; zoom.current?.show(shows); });

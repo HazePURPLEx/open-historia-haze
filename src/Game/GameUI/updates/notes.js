@@ -53,6 +53,23 @@ import { RELEASES } from "./notesReleases.js";
 // The updates since the notice existed, newest first (new ones at the top); with the past (notesPast.js) they
 // make UPDATES, newest first by date.
 const NEW_UPDATES = [
+  // Sound and music for space (docs/integration/space-sound/README.md).
+  {
+    id: "2026-12-space-sound",
+    kind: "minor",
+    date: "2026-12-28",
+    banners: [
+      {
+        title: "Space has sound",
+        items: [
+          "Space has its own music now: a quiet piece for looking around, and two techno pieces. They take turns.",
+          "Go close to a black hole and you hear it hum. The closer you are, the louder it gets.",
+          "Send a fleet to another star and you hear its hyperdrive.",
+          "Sound effects have their own volume now: Settings, Sound.",
+        ],
+      },
+    ],
+  },
   // Black holes and comets as things in space (docs/integration/space-age/next/looks.md).
   {
     id: "2026-12-space-in-motion",

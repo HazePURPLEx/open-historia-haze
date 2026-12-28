@@ -8,6 +8,8 @@ export { holeNamed, HOLES, holesIn } from "../../../runtime/space/age/holes.js";
 // planet of the map is: see levels.js.)
 const WIDE = 0.0042;
 export const NEAREST = 0.055;
+// How near he is to one, for its hum: 1 as near as he comes, 0 from two light years off.
+export const nearHole = (far) => Math.min(1, Math.max(0, Math.log(2 / far) / Math.log(2 / NEAREST)));
 export const holeSize = (one, far, k, h) => {
   const least = one.great ? 0 : h * (0.0046 - 0.0026 * Math.min(1, Math.max(0, Math.log(far / 200) / Math.log(75))));
   return Math.max(((one.great ? WIDE * 1.25 : WIDE) / far) * k, least);
