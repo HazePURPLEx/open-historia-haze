@@ -1,6 +1,6 @@
 /*! Open Historia — the people, the bar, the alley and the hour, in a city he walks through © 2026 Nicholas Krol, AGPL-3.0-or-later (see LICENSE). */
 // The one piece a walk switches on: it builds what they need, sets everybody down where the game says they are (runtime/talk/about.js) and says whom he could talk to.
-//   createTown({ walk, city, solid, people, hour, near })   walk: walk/scene.js createWalk with `sun: sunAt(hour)`; solid: its solid(); people: everybodyNow's; near: where the bar should be
+//   createTown({ walk, city, solid, people, hour, near, posts })   posts: they stand in his way by themselves (not where their bodies do: arms/people.js)   walk: walk/scene.js createWalk with `sun: sunAt(hour)`; solid: its solid(); people: everybodyNow's; near: where the bar should be
 //     .folk     [{ …of people, x, z, turn, drawn, keys, face }] those there was room for: whoever draws people makes them, and gives each `made` (its `group` turns) and `eyes` (how high)
 //     .see(me)  { near: whom he could talk to, passes: who is heard as he goes by }      .face(dt, me, one)  they turn to each other       .follow(me)  the lights go along with him
 import { createAlley, createBar, createDoor } from "./bar.js";
@@ -10,7 +10,7 @@ import { createNight } from "./night.js";
 import { alleySpot, barSpot, doorSpot, lampsOf, plotSpot, streetSpots } from "./spots.js";
 
 const HOW = Object.freeze({ dealer: [["standhip", "armsfolded"], "neutral"], stranger: [["standhip", "armsdown"], "warm"] }), USUAL = [["stand", "armsdown"], "smile"], MOST = 8, ROOM = 0.24, FIRST = ["partner", "dealer", "friend", "known", "stranger"]; // (Where more are about than can be drawn at once, those who matter most to him are.)
-export const createTown = ({ walk, city, solid, people, hour, near = { x: 0, z: 0 }, made: looks = [] }) => {
+export const createTown = ({ walk, city, solid, people, hour, near = { x: 0, z: 0 }, made: looks = [], posts = true }) => {
   const night = createNight(walk, { hour, lamps: lampsOf(city) }), bar = barSpot(city, solid, near), alley = alleySpot(city, solid, near), built = [], used = [bar, alley].filter(Boolean), folk = [];
   const set = (one) => { walk.scene.add(one.mesh); solid.add(one.solid); night.add(one.lights); built.push(one); return one.stands; }, inBar = bar && set(createBar(bar, walk.stuff)), inAlley = alley && set(createAlley(alley, walk.stuff)), out = streetSpots(city, solid, MOST, near); let guests = 0;
   const place = ({ at, what, keeps }) => {
@@ -18,7 +18,7 @@ export const createTown = ({ walk, city, solid, people, hour, near = { x: 0, z: 
     if (at === "home") { const spot = doorSpot(city, solid, near, used); if (spot) { used.push(spot); set(createDoor(spot, walk.stuff)); } return spot; }
     return plotSpot(city, solid, at === "park" ? "park" : what, near, folk);
   };
-  for (const one of [...people].sort((a, b) => FIRST.indexOf(a.kind) - FIRST.indexOf(b.kind) || Boolean(b.spot.keeps) - Boolean(a.spot.keeps)).slice(0, MOST)) { const spot = place(one.spot); if (!spot) continue; const [keys, face] = HOW[one.kind] || USUAL; solid.post(spot.x, spot.z, ROOM); folk.push({ ...one, x: spot.x, z: spot.z, turn: spot.turn, drawn: drawnHere(one, looks), keys, face, eyes: 1.6 }); }
+  for (const one of [...people].sort((a, b) => FIRST.indexOf(a.kind) - FIRST.indexOf(b.kind) || Boolean(b.spot.keeps) - Boolean(a.spot.keeps)).slice(0, MOST)) { const spot = place(one.spot); if (!spot) continue; const [keys, face] = HOW[one.kind] || USUAL; if (posts) solid.post(spot.x, spot.z, ROOM); folk.push({ ...one, stays: !["street", "park"].includes(one.spot.at), x: spot.x, z: spot.z, turn: spot.turn, drawn: drawnHere(one, looks), keys, face, eyes: 1.6 }); }
   return {
     folk, bar, alley, built, night,
     see(me) { const next = facing(me, folk); return { near: next, passes: next ? (next.says ? next : null) : facing(me, folk.filter((one) => one.says), HEARS) }; },

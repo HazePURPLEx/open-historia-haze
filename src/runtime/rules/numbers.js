@@ -381,6 +381,21 @@ export const SPACE_OTHERS = Object.freeze([
   part("o-young-hates-war", 30, "It thinks {n} of 100 worse of you for a war over what you brought."),
   part("o-young-forgets", 10, "It remembers such a war for {n} years."),
 ]);
+// Space stations (runtime/space/age/stations.js).
+export const STATION_NUMBERS = Object.freeze([
+  { id: "s-needs", usual: 1, only: true, text: "A Wheel needs Orbital Dock, and a Twin wheel needs Turning Cities. Deleted, neither needs any research." },
+  part("s-wheel-price", 2, "A Wheel, the station with one street, costs £{n} billion.", { high: 99999999 }),
+  part("s-wheel-months", 12, "A Wheel takes {n} months to build.", { high: 1000 }),
+  part("s-wheel-month", 35, "A Wheel that is full brings its owner £{n} million a month.", { high: 99999999 }),
+  part("s-twin-price", 15, "A Twin wheel, the largest station, costs £{n} billion.", { high: 99999999 }),
+  part("s-twin-months", 24, "A Twin wheel takes {n} months to build.", { high: 1000 }),
+  part("s-twin-month", 260, "A Twin wheel that is full brings its owner £{n} million a month.", { high: 99999999 }),
+  part("s-fill", 24, "A new station is full after {n} months. Until then it brings less. Deleted, it is full at once.", { high: 1000 }),
+  part("s-refuse", 25, "Whoever owns a station lets you in as long as they think {n} of 100 of you. Free ones take anybody. Deleted, they all do."),
+  part("s-load", 1, "In a market a load of anything costs £{n} million. Better goods, from later research, cost half as much again each time.", { high: 99999999 }),
+  part("s-cheap", 60, "Round a world that is rich in it, a load costs {n}% of that.", { none: 100, high: 99999999 }),
+  part("s-dear", 160, "Round a world that is poor in it, a load costs {n}% of that.", { none: 100, high: 99999999 }),
+]);
 // Jobs and bounties in space (runtime/space/age/jobs.js), and the hold of the ship he flies (hold.js). A deleted kind of job is never offered.
 export const SPACE_JOBS = Object.freeze([
   part("j-hunt", 15, "Bringing down a ship somebody wants gone pays {n}% of what a ship to fly costs.", { high: 99999999 }),
@@ -404,7 +419,7 @@ export const SPACE_JOBS = Object.freeze([
   part("j-gone", 9, "Whoever you hunt has got away after {n} seconds out of range.", { none: Infinity, high: 9999 }),
   { id: "n-hold", usual: 20, none: Infinity, high: 99999999, text: "The ship you fly has room for {n} loads." },
 ]);
-const MOST = 1000, by = new Map([...NUMBERS, ...PLOT_NUMBERS, ...RELIGION, ...PEOPLE_ALOFT, ...LEGEND_NUMBERS, ...STAND_NUMBERS, ...SPACE_GOODS, ...LINKS, ...COLONY_PEOPLE, ...SPACE_CLIMB, ...SPACE_EXOTIC, ...SPACE_OTHERS, ...SPACE_JOBS, ...MOSTS].map((one) => [one.id, one]));
+const MOST = 1000, by = new Map([...NUMBERS, ...PLOT_NUMBERS, ...RELIGION, ...PEOPLE_ALOFT, ...LEGEND_NUMBERS, ...STAND_NUMBERS, ...SPACE_GOODS, ...LINKS, ...COLONY_PEOPLE, ...SPACE_CLIMB, ...SPACE_EXOTIC, ...SPACE_OTHERS, ...SPACE_JOBS, ...STATION_NUMBERS, ...MOSTS].map((one) => [one.id, one]));
 export const usualOf = (id) => by.get(id).usual;
 // What it is in this scenario: his number, no limit where he deleted it, and the usual one where he said nothing.
 export const ruleNumber = (world, id) => {

@@ -20,6 +20,7 @@ import { canRun, personOf, whoHeKnows } from "./people.js";
 import { baseBy, flagshipOf, worldOf } from "./whereHe.js";
 import { ageOf, told, withAge, withAgeOn } from "./record.js";
 import { roadOn, whereSaid } from "./roads.js";
+import { letsIn } from "./stations.js";
 import { NOVA } from "./novaWorld.js";
 import { vaultSince } from "./vault.js";
 
@@ -32,6 +33,7 @@ const groundSaid = (world, place) => (placeAt(place) ? groundName(place) : where
 // In words: "Ares, on Mars", "Jezero Crater, on Mars", "the flagship, over the Earth".
 export const spotSaid = (world, key, date) => {
   if (key === "flagship") { const at = worldOf(world, key, date); return `the flagship, ${at === "earth" ? "over" : "at"} ${whereSaid(world, at)}`; }
+  const station = ageOf(world).stations.find((one) => one.id === key); if (station) return `${station.name}, ${station.place === "earth" ? "in orbit" : `in orbit round ${placeSaid(station.place)}`}`;
   const own = ageOf(world).colonies.find((one) => one.id === key || one.base === key) || baseBy(world, key), place = own?.place || key;
   // (A city he hasn't named has its world's name, which is said once.)
   if (own) return place === "orbit" ? `${own.name}, in orbit` : own.name === groundSaid(world, place) ? own.name : `${own.name}, on ${groundSaid(world, place)}`;
@@ -42,7 +44,9 @@ export const spotSaid = (world, key, date) => {
 export const spotsOn = (world, place, date) => {
   const { colonies } = ageOf(world), own = colonies.filter((one) => one.place === place && one.since <= date), bases = normalizeSpace(world?.hisSpace).bases.filter((one) => one.place === place && !one.colony && baseOn(one, date));
   const his = [...own, ...bases].map((one) => ({ key: one.id, name: clean(one.name) })), ground = PLACES[place]?.lands || placeSaid(place);
-  return [...his, ...(placeAt(place) && place !== "orbit" && !his.some(({ name }) => name === ground) ? [{ key: place, name: ground }] : [])];
+  // (Stations last, whoever owns them, where he is let in: he comes to the ground of a world first.)
+  const up = ageOf(world).stations.filter((one) => one.place === (place === "orbit" ? "earth" : place) && one.since <= date && letsIn(world, one.id, date).in).map((one) => ({ key: one.id, name: clean(one.name) }));
+  return [...his, ...(placeAt(place) && place !== "orbit" && !his.some(({ name }) => name === ground) ? [{ key: place, name: ground }] : []), ...up];
 };
 
 // --- He himself, on a day ----------------------------------------------------------------------------------------------------------------------------

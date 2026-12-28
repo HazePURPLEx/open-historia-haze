@@ -14,7 +14,8 @@ import { fleetsOf } from "../../runtime/space/age/fleets.js";
 import { knows, launchesOn, monthOn, newName, priceOf, satellitesUp, siteOf, sitesFor, WAYS_UP, wayOf, withJob, withSatellites, withSite, withSpaceBusiness, withStoryJob } from "../../runtime/space/program.js";
 import { placePort } from "../Map/placingPort.js";
 import { goOnEarth } from "./earthMaps.js";
-import { BasesHere, NewBase } from "./Bases.jsx";
+import { BasesHere } from "./Bases.jsx";
+import { NewStation, StationsHere } from "./stations/StationsHere.jsx";
 import { GoYourself } from "./Him.jsx";
 import { YourShip } from "./YourShip.jsx";
 import { Choices } from "./Choices.jsx";
@@ -71,10 +72,11 @@ export function EarthCard({ world, player, when, said, at, go, map, onTree, onFa
       {space.craft.filter((one) => one.kind === "satellites").reverse().slice(0, 8).map((one) => <label className="oh-space-line" key={one.id}><span data-no-translate="">{one.name}{one.count > 1 ? ` (${one.count})` : ""}</span><select value={one.job} disabled={said.busy} onChange={(event) => { const next = event.target.value; void said.write((was) => withJob(was, one.id, next, when)); }}>{Object.entries(JOBS).map(([key, each]) => <option key={key} value={key}>{each.label}</option>)}</select></label>)}
       {story.map(({ marker }) => <label className="oh-space-line" key={idOf(marker)}><span data-no-translate="">{marker.name}</span><select value={space.jobs[idOf(marker)]?.job || ""} disabled={said.busy} onChange={(event) => { const next = event.target.value; void said.write((was) => withStoryJob(was, player, idOf(marker), next, when)); }}><option value="" disabled>Give it work</option>{Object.entries(JOBS).map(([key, each]) => <option key={key} value={key}>{each.label}</option>)}</select></label>)}
     </article>}
+    <StationsHere place="orbit" {...{ world, player, when, said, go, map, onTree }} pick={at.pick} />
     <BasesHere place="orbit" world={world} player={player} when={when} said={said} go={go} />
     {!early && yours}
     <GoYourself place="orbit" world={world} when={when} said={said} go={go} />
-    <NewBase place="orbit" world={world} player={player} when={when} said={said} onTree={onTree} go={go} />
+    <NewStation key={at.form} place="orbit" form={at.form} {...{ world, player, when, said, go, map, onTree }} />
     {!first && wayUp}
     <Port world={world} poor={Number.isFinite(holds) && holds !== null && holds < priceOfPort()} holds={holds} />
   </>;

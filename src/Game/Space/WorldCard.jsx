@@ -21,7 +21,7 @@ import { worldOf } from "../../runtime/space/age/whereHe.js";
 import { craftOn, happened, homeOn, needsFor, newName, priceOf, siteOf, waysTo, withCraft } from "../../runtime/space/program.js";
 import { BasesHere, NeedsSite, NewBase, YoursHere } from "./Bases.jsx";
 import { GreenHere } from "./GreenCard.jsx";
-import { GoYourself, WhereYouAre, YouThere } from "./Him.jsx";
+import { WhereYouAre, YouThere } from "./Him.jsx";
 import { Governor, whoGoes } from "./Governor.jsx";
 import { EarthStopped } from "./SpaceTime.jsx";
 import { LifeHere } from "./life/LifePage.jsx";
@@ -31,6 +31,7 @@ import { NovaCard } from "./NovaCard.jsx";
 import { FleetsFaster, Further, Trip } from "./OverviewCard.jsx";
 import { daySaid, kmSaid, moneySaid, spanSaid } from "./spaceView.js";
 import { Gives, GoodFor, kindSaid, NotKnown } from "./stars/GoodFor.jsx";
+import { NewStation, StationsHere } from "./stations/StationsHere.jsx";
 import { SeeWay } from "./SeeWay.jsx";
 import { SendHere } from "./stars/SendHere.jsx";
 import { VaultCard } from "./VaultCard.jsx";
@@ -44,7 +45,7 @@ export function WorldCard({ at, ...more }) {
   if (placeAt(place)?.moonship) return <MoonCard key={place} {...shared} />;
   if (place === NOVA) return <NovaCard at={at} {...more} />;
   if (spot && landAt(place, spot)) return <LandCard key={`${place}:${spot}`} land={spot} {...shared} />;
-  return starOf(place) ? <StarWorld key={place} {...shared} /> : <SunWorld key={place} pick={at.pick || ""} form={at.form} {...shared} />;
+  return starOf(place) ? <StarWorld key={place} pick={at.pick || ""} form={at.form} {...shared} /> : <SunWorld key={place} pick={at.pick || ""} form={at.form} {...shared} />;
 }
 
 // What a world he is turning green is like by then.
@@ -56,8 +57,7 @@ function SunWorld({ pick, form, ...shared }) {
   const { place, world, when, said } = shared, { date } = when, here = PLACES[place], km = place === "moon" ? 0 : kmBetween("earth", place, date), found = happened(world, "", date).filter((row) => row.place === place && row.find), craft = normalizeSpace(world?.hisSpace).craft.filter((one) => one.to === place && one.kind !== "satellites" && craftOn(one, date).state !== "home"), [open, setOpen] = useState(pick);
   // (What it was like as it was found is no longer so once he has made something of it.)
   const stage = stageOfWorld(barsOf(world, place, date)).key, says = isHollow(world, place) ? HOLLOW : isShaded(world, place) ? "Dark, and under frost from pole to pole." : (stage !== stageOfWorld(asFound(place)).key && NOW_SAYS[stage]) || here.says;
-  // (How to get there comes first, till somebody of his lives there.)
-  const lives = homesOn(world, place, date).length > 0, more = <GreenHere {...shared} />, going = <GoYourself place={place} world={world} when={when} said={said} go={shared.go} />, vault = vaultOf(world)?.place === place ? <VaultCard world={world} when={when} said={said} /> : null;
+  const lives = homesOn(world, place, date).length > 0, more = <GreenHere {...shared} />, vault = vaultOf(world)?.place === place ? <VaultCard world={world} when={when} said={said} /> : null;
   // (The Vault stands first once he has what opens it, and before what a journey takes until then; opened, it has no hurry.)
   const now = Boolean(vault) && !vaultOf(world).opened && Boolean(vaultKeyOf(world));
   return <>
@@ -71,7 +71,7 @@ function SunWorld({ pick, form, ...shared }) {
     <YoursHere {...shared} />
     <Governor world={world} post={place} when={when} said={said} go={shared.go} onUp={(post) => shared.go(whoGoes(post))} />
     <Lines world={world} date={date} at={place} />
-    {lives && going}
+    <StationsHere {...shared} pick={pick} />
     <BasesHere {...shared} land="" />
     <TheirsHere {...shared} />
     <LandsList {...shared} />
@@ -79,8 +79,8 @@ function SunWorld({ pick, form, ...shared }) {
     {lives && more}
     <Go {...shared} />
     <NewBase key={form} {...shared} sent={form === "base"} />
+    <NewStation key={`${form}:station`} {...shared} form={form} />
     {fleetsOf(world).length > 0 && <SendHere {...shared} />}
-    {!lives && going}
     {!lives && more}
     {vaultOf(world)?.opened && vault}
     <DestroyIt {...shared} />
@@ -112,10 +112,12 @@ function StarWorld(shared) {
     <YoursHere {...shared} />
     <Governor world={world} post={place} when={when} said={said} go={shared.go} onUp={(post) => shared.go(whoGoes(post))} />
     <Lines world={world} date={date} at={place} />
+    <StationsHere {...shared} />
     <BasesHere {...shared} land="" />
     {seen && <LandsList {...shared} />}
     {seen && <GreenHere {...shared} />}
     <SendHere {...shared} />
+    <NewStation {...shared} />
     {seen && <YouThere place={place} world={world} when={when} said={said} />}
     <DestroyIt {...shared} />
     <FreezeIt {...shared} />

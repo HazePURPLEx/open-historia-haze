@@ -1,0 +1,22 @@
+[
+  {"name": "hero", "over": [-72, 22], "round": 10, "high": 120, "sun": [-0.8, 0.42, -0.42], "eye": [-31, 9, -68], "to": [4, 0, 0], "fov": 40, "w": 1920, "h": 1080, "stations": [{"key": "wheel", "at": [0, 0, 0], "turn": [0, 0, 0]}], "ships": [{"key": "kestrel", "at": [-25.2, 5.2, -61], "turn": [-154, -6, 8], "burn": 0.8}], "seconds": 3},
+  {"name": "sizes-outpost", "over": [-72, 22], "high": 120, "sun": [-0.6, 0.5, -0.6], "eye": [-10, 4, -19], "to": [0, 0.6, 0], "fov": 34, "w": 1200, "h": 800, "stations": [{"key": "outpost", "at": [0, 0, 0]}], "ships": [{"key": "kestrel", "at": [-4.6, 0.4, -9.5], "turn": [-155, 0, 0], "burn": 0.4}]},
+  {"name": "sizes-twin", "over": [-72, 22], "high": 190, "sun": [-0.75, 0.42, -0.5], "eye": [-95, 34, -120], "to": [6, 0, 5], "fov": 42, "w": 1200, "h": 800, "stations": [{"key": "twin", "at": [0, 0, 0]}], "ships": []},
+  {"name": "saturn", "place": "saturn", "over": [40, 5], "round": 0, "high": 150, "sun": [-0.75, 0.42, -0.5], "eye": [-34, 5, 52], "to": [9, 1, 0], "fov": 48, "w": 1920, "h": 1080, "stations": [{"key": "wheel", "at": [0, 0, 0], "turn": [180, 0, 0]}], "ships": []},
+  {"name": "dock-near", "dock": {"size": "wheel", "seconds": 0.05, "craft": "kestrel", "near": {"lng": -76.5, "lat": 22}}, "over": [-72, 22], "w": 1280, "h": 720},
+  {"name": "dock-mouth", "dock": {"size": "wheel", "seconds": 6.6, "craft": "kestrel", "near": {"lng": -76.5, "lat": 22}}, "over": [-72, 22], "w": 1280, "h": 720},
+  {"name": "dock-in", "dock": {"size": "wheel", "seconds": 11.5, "craft": "kestrel", "near": {"lng": -76.5, "lat": 22}}, "over": [-72, 22], "w": 1280, "h": 720},
+  {"name": "dock-bastion", "dock": {"size": "wheel", "seconds": 11.5, "craft": "bastion", "near": {"lng": -76.5, "lat": 22}}, "over": [-72, 22], "w": 1280, "h": 720},
+  {"name": "dock-outpost", "dock": {"size": "outpost", "seconds": 11.5, "craft": "kestrel", "near": {"lng": -76.5, "lat": 22}}, "over": [-72, 22], "w": 1280, "h": 720},
+  {"name": "dock-leave", "dock": {"size": "wheel", "seconds": 0.4, "craft": "kestrel", "leave": true}, "over": [-72, 22], "w": 1280, "h": 720},
+  {"name": "hall", "aboard": {"size": "wheel", "craft": "kestrel", "room": "harbour", "at": [-13.5, 8.6, 1.08, 0.0]}, "place": "earth", "over": [-72, 22], "w": 1280, "h": 720},
+  {"name": "hall-first", "aboard": {"size": "wheel", "craft": "kestrel", "room": "harbour"}, "place": "earth", "over": [-72, 22], "w": 1280, "h": 720},
+  {"name": "hall-bastion", "aboard": {"size": "wheel", "craft": "bastion", "room": "harbour", "at": [-19, -8.6, 2.0, 0.05]}, "place": "earth", "over": [-72, 22], "w": 1280, "h": 720},
+  {"name": "street-first", "aboard": {"size": "wheel", "room": "street 0"}, "place": "earth", "over": [-72, 22], "w": 1280, "h": 720},
+  {"name": "street-bar", "aboard": {"size": "wheel", "room": "street 0", "at": [-36, 6.2, 1.35, 0.06]}, "place": "earth", "over": [-72, 22], "w": 1280, "h": 720},
+  {"name": "street-end", "aboard": {"size": "wheel", "room": "street 0", "at": [-100, 3, -1.5, 0.08]}, "place": "earth", "over": [-72, 22], "w": 1280, "h": 720},
+  {"name": "twin-street", "aboard": {"size": "twin", "room": "street 1"}, "place": "earth", "over": [-72, 22], "w": 1280, "h": 720},
+  {"name": "card-outpost", "over": [-72, 22], "high": 120, "sun": [-0.6, 0.5, -0.6], "eye": [-10, 4, -19], "to": [0, 0.6, 0], "fov": 34, "w": 816, "h": 520, "stations": [{"key": "outpost", "at": [0, 0, 0]}], "ships": []},
+  {"name": "card-wheel", "over": [-72, 22], "round": 10, "high": 120, "sun": [-0.8, 0.42, -0.42], "eye": [-31, 9, -68], "to": [4, 0, 0], "fov": 40, "w": 816, "h": 520, "stations": [{"key": "wheel", "at": [0, 0, 0], "turn": [0, 0, 0]}], "ships": [], "seconds": 3},
+  {"name": "card-twin", "over": [-72, 22], "high": 190, "sun": [-0.75, 0.42, -0.5], "eye": [-95, 34, -120], "to": [6, 0, 5], "fov": 42, "w": 816, "h": 520, "stations": [{"key": "twin", "at": [0, 0, 0]}], "ships": []}
+]
