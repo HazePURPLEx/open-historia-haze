@@ -1,0 +1,77 @@
+/*! Open Historia — the superweapons that stand by a world, seen from a ship © 2026 Nicholas Krol, AGPL-3.0-or-later (see LICENSE). */
+// For scene.js. The owner, 28 December 2026: "when you see them in space 3d they should be massive weapons that look intimidating". Each is as long beside his ship as it really is
+// (runtime/space/shipSizes.js), hangs over the world straight ahead as he comes to it, and stops a ship that flies into it. A Long Winter is as wide as its world, and lies before the star.
+import * as THREE from "three";
+import { METRES, SHIP_METRES } from "../../../runtime/space/shipSizes.js";
+import { createComets } from "../weapons/look/comets.js";
+import { createDark } from "../weapons/look/dark.js";
+import { createFlare } from "../weapons/look/flare.js";
+import { createLegion } from "../weapons/look/legion.js";
+import { createRookery } from "../weapons/look/rookery.js";
+import { createSatellite, LONG } from "../weapons/look/satellite.js";
+import { createSeed } from "../weapons/look/seed.js";
+import { createShade } from "../weapons/look/shade.js";
+import { createStone } from "../weapons/look/stone.js";
+import { createThief } from "../weapons/look/thief.js";
+import { VEIL } from "../weapons/onMap.js";
+
+const V = (x = 0, y = 0, z = 0) => new THREE.Vector3(x, y, z), clamp = (v, low = 0, high = 1) => Math.max(low, Math.min(high, v)), TINT = [1, 0.95, 0.86], HIGHER = -0.17, MOST = 4;
+// How high over a world the bow of a Sunderer hangs, in the world's own size (blast.js fires it from there).
+export const bowOver = (r) => Math.min(1.5, 1 + 150 / r);
+// A bar's worth of room between two points of it, or a ring's: what a ship can't fly through, in its own lengths. [from, to, half as wide at the middle, at the ends] or [how far out, how thick].
+const BAR = (from, to, mid, ends = mid) => ({ from: V(...from), to: V(...to), mid, ends }), RING = (out, thick, y = 0) => ({ out, thick, y });
+// `long`: from its first point to its last, in its own lengths. `middle`: where the middle of it is. `low`: how far under that it reaches.
+const LOOKS = {
+  sunderer: { make: createSatellite, long: LONG, middle: 4.05, low: 2.15, room: [BAR([0, 1.9, 0], [0, 6.2, 0], 0.42, 0.03)] },
+  rookery: { make: createRookery, long: 3.6, low: 0.3, room: [BAR([-1.7, 0, 0], [1.7, 0, 0], 0.3, 0.12)] },
+  legion: { make: createLegion, long: 3.1, low: 0.4, room: [BAR([-1.5, 0.2, 0], [1.5, 0.2, 0], 0.26)] },
+  comets: { make: createComets, long: 2.4, low: 0.8, room: [BAR([0.02, -0.08, 0.35], [0.22, -0.08, 0.35], 0.4), BAR([-0.75, 0.5, -0.5], [-0.69, 0.5, -0.5], 0.2), BAR([0.84, 0.6, -0.9], [0.88, 0.6, -0.9], 0.17)] },
+  stone: { make: createStone, long: 2.6, low: 0.5, room: [BAR([-1.1, 0, 0], [1.3, 0, 0], 0.38, 0.22)] },
+  flare: { make: createFlare, long: 2.7, low: 0.8, room: [] },
+  dark: { make: createDark, long: 2.06, low: 1.03, room: [] },
+  thief: { make: createThief, long: 2.1, low: 0.3, room: [RING(0.95, 0.08), RING(0.27, 0.06)] },
+  seed: { make: createSeed, long: 2, low: 1, room: [] },
+  winter: { make: createShade, room: [] },
+};
+// (These only burn, or let anything fall, while they are at work.)
+const AT_WORK = new Set(["legion", "stone", "flare"]);
+/** `rows`: [{ id, kind, name, aimed, works }], those at the world; `r`: how large that is; `begin`: { at, ahead }, where he comes to it, and which way he looks then; `sun`: the way to its star. */
+export const createArms = (rows, { r, begin, sun = [1, 0, 0] }) => {
+  const group = new THREE.Group(), here = V(...begin.at), high = here.length(), up = here.clone().normalize(), fore = V(...begin.ahead).addScaledVector(up, -V(...begin.ahead).dot(up)).normalize(), side = fore.clone().cross(up).normalize(), eye = V(), off = V(), own = V(), turned = new THREE.Quaternion();
+  const all = rows.filter(({ kind }) => kind in LOOKS).slice(0, MOST).map((row, n) => {
+    const look = LOOKS[row.kind], work = look.make(row.kind === "winter" ? {} : { metres: SHIP_METRES[row.kind] / look.long, reach: 0 }); work.order(5 + n * 0.1); group.add(work.back);
+    if (row.kind === "winter") { const out = V(...sun).normalize(), size = r * VEIL.size; return { ...row, ...look, work, size, out, at: out.clone().multiplyScalar(r * VEIL.high), middle: out.clone().multiplyScalar(r * VEIL.high), facing: new THREE.Quaternion().setFromUnitVectors(V(0, 0, 1), out.clone().negate()), shown: 1 }; }
+    const size = SHIP_METRES[row.kind] / METRES / look.long, far = row.kind === "sunderer" ? r * bowOver(r) + (look.middle - 1.9) * size : r * bowOver(r) + look.low * size;
+    // (So far round the world that he sees the middle of it straight ahead, over the edge of the world: HIGHER, the rise of that.)
+    let least = 0, most = 1.5; for (let k = 0; k < 30; k += 1) { const mid = (least + most) / 2; if (far * Math.cos(mid) - high > far * Math.sin(mid) * HIGHER) least = mid; else most = mid; }
+    const round = [0.16, -0.62, 0.86, -1.3][n], out = up.clone().multiplyScalar(Math.cos(least)).addScaledVector(fore, Math.sin(least) * Math.cos(round)).addScaledVector(side, Math.sin(least) * Math.sin(round)).normalize();
+    // Its broad side to him as he comes; the Long Stone at work with its nose to the ground, and the Listening Dark open to the sky over him.
+    const middle = out.clone().multiplyScalar(far), face = here.clone().sub(middle), broad = face.addScaledVector(out, -face.dot(out)).normalize(), facing = new THREE.Quaternion().setFromRotationMatrix(new THREE.Matrix4().makeBasis(out.clone().cross(broad), out, broad));
+    // (A Sunderer half from the side, so that he sees its blades open.)
+    if (row.kind === "sunderer") facing.multiply(new THREE.Quaternion().setFromAxisAngle(V(0, 1, 0), 0.95)); else if (row.kind === "stone" && row.works) facing.setFromUnitVectors(V(1, 0, 0), out.clone().negate()); else if (["rookery", "legion", "flare", "stone"].includes(row.kind)) facing.multiply(new THREE.Quaternion().setFromAxisAngle(V(0, 1, 0), 0.5));
+    return { ...row, ...look, work, size, out, middle, at: middle.clone().addScaledVector(out, -(look.middle || 0) * size), facing, high: far, shown: 1 };
+  });
+  return {
+    group, all,
+    set: ({ eye: his, sun: to, seconds, much = 1 }) => {
+      const light = to.toArray();
+      for (const { kind, work, at, size, facing, aimed, works, high: far, shown } of all) {
+        const its = { x: at.x, y: at.y, z: at.z, size, facing, sun: light, eye: eye.copy(his), tint: TINT, seconds, much: much * shown };
+        if (kind === "sunderer") work.set({ ...its, open: aimed ? 0.35 : 0, charge: aimed ? 0.55 + 0.25 * Math.sin(seconds * 0.8) : 0.14 }); else if (kind === "thief") work.set({ ...its, charge: works ? 1 : 0, reach: (far - r * 0.985) / size }); else work.set({ ...its, charge: works || !AT_WORK.has(kind) ? 1 : 0 });
+      }
+    },
+    // Keeps a ship out of them: `at` where it is, `way` how it goes, both changed.
+    stop: (at, way) => {
+      for (const { at: from, facing, size, room, shown } of all) {
+        if (shown < 0.5 || !room.length) continue; turned.copy(facing).invert(); own.copy(at).sub(from).applyQuaternion(turned).divideScalar(size); if (own.length() > 7) continue;
+        for (const one of room) {
+          let wide; if (one.out) { const flat = Math.hypot(own.x, own.z) || 1e-6; off.set(own.x - (own.x / flat) * one.out, own.y - one.y, own.z - (own.z / flat) * one.out); wide = one.thick; } else { const line = one.to.clone().sub(one.from), t = clamp(own.clone().sub(one.from).dot(line) / line.lengthSq()); off.copy(own).sub(one.from).addScaledVector(line, -t); wide = one.ends + (one.mid - one.ends) * (1 - Math.abs(2 * t - 1)); }
+          const far = off.length(); if (far >= wide || far < 1e-6) continue; off.divideScalar(far); own.addScaledVector(off, wide - far); off.applyQuaternion(facing); at.copy(own).multiplyScalar(size).applyQuaternion(facing).add(from); const into = way.dot(off); if (into < 0) way.addScaledVector(off, -into);
+        }
+      }
+    },
+    // How near he is to the nearest, 0 to 1, for the hum of it.
+    near: (at) => all.reduce((most, { middle, size, long }) => (long ? Math.max(most, 1 - Math.min(1, at.distanceTo(middle) / (size * long * 2))) : most), 0),
+    dispose: () => { for (const { work } of all) work.dispose(); },
+  };
+};

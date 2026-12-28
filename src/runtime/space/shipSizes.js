@@ -13,4 +13,7 @@ export const SHIP_METRES = Object.freeze({
   scout: 100, builder: 155, cruiser: 180, freighter: 190, ark: 230, flagship: 315,
   // Those of others, whom he meets in a fight.
   raider: 18, gunboat: 70, warship: 170,
+  // The superweapons: far longer than anything else that flies.
+  // (A Long Winter is as wide as the world it darkens, a Mirror Shore goes round its star, and an Errant Moon is a moon.)
+  sunderer: 7000, rookery: 5000, legion: 3400, comets: 3000, stone: 2800, flare: 3800, dark: 3200, thief: 3600, seed: 2400,
 });

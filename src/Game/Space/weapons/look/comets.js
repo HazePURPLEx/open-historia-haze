@@ -5,8 +5,8 @@ import { BEAM, BOX, hull, lights, many, plain, shared, workOf } from "../../work
 import { sameDice } from "../../../../runtime/space/age/galaxyShape.js";
 import { ground, lump, plume } from "./rock.js";
 
-export const createComets = () => {
-  const all = shared(), dice = sameDice(58), parts = [], lamps = [], tails = [], dusty = [], fires = [], ice = ground(all, { paint: [0.15, 0.145, 0.145], other: [0.05, 0.05, 0.055], ice: 0.85, by: 3.2 }), steel = hull(all, { paint: [0.32, 0.31, 0.29], plates: 34, seams: 0.6, lamps: 2, grow: "o.x * .4 + .5" }), gold = hull(all, { paint: [0.5, 0.36, 0.14], plates: 26, seams: 0.5, rough: 0.3, metal: 0.8, grow: "o.x * .4 + .5" }), beams = [], tanks = [], blocks = [];
+export const createComets = ({ metres = 0 } = {}) => {
+  const all = shared(metres), dice = sameDice(58), parts = [], lamps = [], tails = [], dusty = [], fires = [], ice = ground(all, { paint: [0.15, 0.145, 0.145], other: [0.05, 0.05, 0.055], ice: 0.85, by: 3.2 }), steel = hull(all, { paint: [0.32, 0.31, 0.29], plates: 34, seams: 0.6, lamps: 2, grow: "o.x * .4 + .5" }), gold = hull(all, { paint: [0.5, 0.36, 0.14], plates: 26, seams: 0.5, rough: 0.3, metal: 0.8, grow: "o.x * .4 + .5" }), beams = [], tanks = [], blocks = [];
   for (const [x, y, z, r, lean] of [[0.12, -0.08, 0.35, 0.4, 0.5], [-0.72, 0.5, -0.5, 0.2, 0.2], [0.86, 0.6, -0.9, 0.17, 0.9]]) {
     const g = lump(dice, [r * 1.25, r * 0.92, r], [0.34, 0.14, 0.05], r > 0.3 ? 64 : 34); g.rotateZ(lean); g.translate(x, y, z); parts.push(plain(g, ice));
     tails.push({ at: [x, y, z], long: 4.6 * r + 0.9, wide: r * 2.1, from: r * 0.85, hot: 0.75 }); dusty.push({ at: [x, y, z], long: 3.4 * r + 0.5, wide: r * 3.1, from: r * 0.9, hot: 0.5 });

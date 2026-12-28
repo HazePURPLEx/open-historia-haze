@@ -5,8 +5,8 @@ import { BEAM, BOX, hull, lights, many, plain, shared, workOf } from "../../work
 import { sameDice } from "../../../../runtime/space/age/galaxyShape.js";
 import { ground, lump, plume } from "./rock.js";
 
-export const createStone = () => {
-  const all = shared(), burn = { value: 0 }, dice = sameDice(91), parts = [], beams = [], blocks = [], lamps = [], fires = [], steel = hull(all, { paint: [0.24, 0.25, 0.27], plates: 22, seams: 0.7, lamps: 3, grow: "-o.x * .55 + .25" }), dark = hull(all, { paint: [0.07, 0.072, 0.08], plates: 30, seams: 0.6, grow: "-o.x * .55 + .25" });
+export const createStone = ({ metres = 0 } = {}) => {
+  const all = shared(metres), burn = { value: 0 }, dice = sameDice(91), parts = [], beams = [], blocks = [], lamps = [], fires = [], steel = hull(all, { paint: [0.24, 0.25, 0.27], plates: 22, seams: 0.7, lamps: 3, grow: "-o.x * .55 + .25" }), dark = hull(all, { paint: [0.07, 0.072, 0.08], plates: 30, seams: 0.6, grow: "-o.x * .55 + .25" });
   const rock = lump(dice, [1.1, 0.34, 0.33], [0.3, 0.15, 0.06], 96, 26); rock.translate(0.28, 0, 0); parts.push(plain(rock, ground(all, { paint: [0.2, 0.165, 0.14], other: [0.1, 0.09, 0.085], shine: 0.8, by: 3.4 })));
   // Straps round its waist, and the frame that holds the engine to it.
   for (const [x, r] of [[-0.42, 0.4], [-0.1, 0.44]]) { const g = new THREE.TorusGeometry(r, 0.012, 6, 90); g.rotateY(Math.PI / 2); g.scale(2.4, 1, 1); g.translate(x, 0, 0); parts.push(plain(g, steel)); for (let n = 0; n < 16; n += 1) { const a = (n / 16) * Math.PI * 2; blocks.push({ at: [x, Math.cos(a) * r, Math.sin(a) * r], turn: [a, 0, 0], size: [0.07, 0.035, 0.05] }); if (n % 2) lamps.push({ at: [x, Math.cos(a) * (r + 0.02), Math.sin(a) * (r + 0.02)], size: 0.04, tint: [1, 0.62, 0.3] }); } }

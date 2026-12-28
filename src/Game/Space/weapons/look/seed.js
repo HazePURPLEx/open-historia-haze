@@ -12,8 +12,8 @@ export const holeOf = (all) => {
     vec2 d = vec2(p.x, p.y * 6.5); float t = length(d), turn = atan(d.y, d.x), streak = cloudy(vec3(t * 55., cos(turn - seconds * .8 + t * 9.) * 2., sin(turn - seconds * .8 + t * 9.) * 2.), 4), disc = smoothstep(R * 1.25, R * 1.7, t) * smoothstep(.36, .13, t) * (.35 + streak) * (p.y < 0. || t > R * 1.02 ? 1. : 0.), beam = 1. - .55 * p.x / (.05 + r); disc *= mix(1., step(p.y, 0.), dark);
     vec3 hot = mix(vec3(1., .42, .12), vec3(1., .88, .68), smoothstep(.3, .1, t)), l = hot * disc * 1.5 * beam + vec3(1., .85, .62) * (line + over * .55) * (1. - dark) * beam + vec3(1., .6, .3) * .035 / (.06 + r * 2.2) * smoothstep(.46, .2, r) * (1. - dark); l = 1. - exp(-l * 1.5); float cover = max(dark, clamp(disc, 0., 1.) * .8); gl_FragColor = vec4(l * much, cover * much); }` }));
 };
-export const createSeed = () => {
-  const all = shared(), dice = sameDice(83), rings = [], glow = "float near_ = 1. / (1. + 9. * dot(o, o)); own += vec3(1., .72, .42) * near_ * max(0., dot(m, normalize(-o))) * 1.5;";
+export const createSeed = ({ metres = 0 } = {}) => {
+  const all = shared(metres), dice = sameDice(83), rings = [], glow = "float near_ = 1. / (1. + 9. * dot(o, o)); own += vec3(1., .72, .42) * near_ * max(0., dot(m, normalize(-o))) * 1.5;";
   const steel = hull(all, { paint: [0.17, 0.175, 0.19], plates: 24, seams: 0.8, lamps: 3, grow: "o.y * .5 + .5", more: glow }), dark = hull(all, { paint: [0.07, 0.07, 0.08], plates: 34, seams: 0.6, grow: "o.y * .5 + .5", more: glow }), brass = hull(all, { paint: [0.5, 0.36, 0.2], plates: 30, seams: 0.7, rough: 0.3, metal: 0.85, grow: "o.y * .5 + .5", more: glow });
   // (Each hangs on two pins in the one outside it: the second turns on x, the third on y.)
   for (const [r, wide, high, count, pin] of [[0.95, 0.085, 0.15, 900, null], [0.75, 0.07, 0.12, 620, [1, 0]], [0.57, 0.055, 0.095, 420, [0, 1]]]) {

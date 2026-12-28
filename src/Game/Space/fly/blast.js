@@ -3,9 +3,10 @@
 // thrown out and the pieces of the world itself (weapons/look/breaking.js). The cracks are drawn by the world's own ground (planet.js, `cracked`), which is there till the light of the burst hides
 // that the pieces take its place. Everything is measured in the world's own size, its middle at 0. Nothing here touches the game, or hurts his ship.
 import * as THREE from "three";
+import { METRES, SHIP_METRES } from "../../../runtime/space/shipSizes.js";
 import { sameDice } from "../../../runtime/space/age/galaxyShape.js";
 import { createBreaking } from "../weapons/look/breaking.js";
-import { createSatellite } from "../weapons/look/satellite.js";
+import { createSatellite, LONG } from "../weapons/look/satellite.js";
 import { createStrike } from "../weapons/look/strike.js";
 import { heightAt } from "../world/worldMaps.js";
 
@@ -76,16 +77,17 @@ const createLight = (all) => {
   const whole = new THREE.Mesh(new THREE.PlaneGeometry(2, 2), new THREE.ShaderMaterial({ ...ADDED, depthTest: false, uniforms: all, vertexShader: "void main() { gl_Position = vec4(position.xy, 0., 1.); }", fragmentShader: "uniform float flash; uniform vec3 hue; void main() { gl_FragColor = vec4(mix(hue, vec3(1.), min(1., flash)) * flash, 0.); }" })); return { round, whole };
 };
 
-/** `world`: { maps, look } as places.js gives it; `r`: half across, in the scene's lengths; `from`: the way from its middle to the weapon, `aside`: the way he looks at both; `calm`: he asked for less motion.
-    `begin()` starts it. `set({ eye, sun, dt, seconds })` once a picture gives { stage, crack, gone, light: how much of its fire falls on what is near, shake, left: how large what is in the way still is }. */
-export const createBlast = ({ world, r, from, aside, calm = false }) => {
+/** `world`: { maps, look } as places.js gives it; `r`: half across, in the scene's lengths; `from`: the way from its middle to the weapon, `aside`: the way he looks at both; `calm`: he asked for less motion; `stands`: how the weapon is turned, where it stood there already, and `high`: how far its bow is from the middle of the world, in the world's size (arms.js).
+    `begin(at)` starts it, or has it as it is so many seconds on. `set({ eye, sun, dt, seconds })` once a picture gives { stage, crack, gone, light: how much of its fire falls on what is near, shake, left: how large what is in the way still is }. */
+export const createBlast = ({ world, r, from, aside, stands = null, high = 1.8, calm = false }) => {
   const up = V(...from).normalize(), all = { block: { value: noiseBlock() }, eye: { value: V() }, sun: { value: V(1, 0, 0) }, since: { value: 0 }, wide: { value: 1 }, heat: { value: 0 }, thick: { value: 1 }, hollow: { value: 0 }, out_: { value: 1 }, front: { value: 0 }, ring: { value: 1 }, ringing: { value: 0 }, shine: { value: 0 }, flash: { value: 0 }, hue: { value: V(1, 0.6, 0.28) } };
   const maps = picturesOf(world.maps, world.look), { bars } = world.look, across = up.clone().cross(V(0.3, 0.2, 0.93)).normalize(), pieces = createBreaking(maps, { from: up.toArray(), road: across.toArray(), air: [0, 0, 0], cloudy: Math.min(1, bars.air * bars.water * 2), wild: 1.75 }), strike = createStrike({ from: up.toArray() });
   const fire = createFire(all), { ball, sheet } = createFront(all), streams = createStreams(all), { round, whole } = createLight(all), group = new THREE.Group(), parts = [fire, ball, sheet, streams, round, whole]; sheet.quaternion.setFromUnitVectors(V(0, 0, 1), up.clone().addScaledVector(across, 0.32).normalize());
   // (The fire lies behind the pieces: they are seen dark against it.)
   [[fire, -3], [ball, 8], [sheet, 7], [streams, 6.8], [round, 9], [whole, 10]].forEach(([one, order]) => { one.renderOrder = order; one.frustumCulled = false; }); pieces.group.children.forEach((one) => { one.renderOrder += 1; }); strike.group.children.forEach((one, n) => { one.renderOrder = 6 + n * 0.1; }); group.add(pieces.group, strike.group, ...parts); group.scale.setScalar(r);
-  const SMALL = 0.1, BOW = 1.8, weapon = createSatellite({ reach: (BOW - 0.99) / SMALL }), side = V(...aside).addScaledVector(up, -V(...aside).dot(up)).normalize().negate(), facing = new THREE.Quaternion().setFromRotationMatrix(new THREE.Matrix4().makeBasis(up.clone().cross(side), up, side)).multiply(new THREE.Quaternion().setFromAxisAngle(V(0, 1, 0), 0.35)); weapon.order(5);
-  let s = -1; const eye = V(), at = up.clone().multiplyScalar(r * (BOW - 2.8 * SMALL)), told = { stage: "waits", crack: 0, gone: false, light: 0, shake: 0, left: 1, seconds: 0 };
+  // (As large as it really is beside his ship, whatever the size of the world.)
+  const SMALL = SHIP_METRES.sunderer / METRES / LONG / r, BOW = high, weapon = createSatellite({ reach: (BOW - 0.99) / SMALL + 0.95, metres: SHIP_METRES.sunderer / LONG }), side = V(...aside).addScaledVector(up, -V(...aside).dot(up)).normalize().negate(), facing = stands?.clone() || new THREE.Quaternion().setFromRotationMatrix(new THREE.Matrix4().makeBasis(up.clone().cross(side), up, side)).multiply(new THREE.Quaternion().setFromAxisAngle(V(0, 1, 0), 0.35)); weapon.order(5);
+  let s = -1; const eye = V(), at = up.clone().multiplyScalar(r * (BOW - 1.9 * SMALL)), told = { stage: "waits", crack: 0, gone: false, light: 0, shake: 0, left: 1, seconds: 0 };
   const set = ({ eye: his, sun, dt = 0, seconds = 0 }) => {
     if (s >= 0) s += dt; eye.copy(his).divideScalar(r); all.eye.value.copy(eye); all.sun.value.copy(sun); const now = Math.max(0, s), b = now - WHEN.bursts, burst = s >= 0 && b > 0, fires = s < 0 ? 0 : ease(WHEN.fires, 0.3, now) * (1 - ease(WHEN.ends, 0.5, now)), charge = s < 0 ? 0.12 : 0.12 + 0.88 * ease(1, 2.4, now) * (1 - 0.95 * ease(WHEN.ends, 1.4, now)), t = burst ? Math.min(4.3, 0.34 * (1 - Math.exp(-b * 1.6)) + 0.115 * b) : 0;
     // (The weapon is thrown back by what it did, and is lost in the fire.)
@@ -98,5 +100,5 @@ export const createBlast = ({ world, r, from, aside, calm = false }) => {
     const far = eye.length(), by = burst ? b - (far - 1) / 1.35 : -9, rumble = s < 0 ? 0 : 0.12 * ease(WHEN.cracks, 8, now) * (burst ? 0 : 1); group.visible = s >= 0;
     Object.assign(told, { seconds: now, stage: s < 0 ? "waits" : burst ? (b > WHEN.over ? "over" : "burst") : now > WHEN.fires ? "fires" : "opens", crack: s < 0 ? 0 : ease(WHEN.cracks - 1.5, WHEN.bursts - WHEN.cracks + 1.5, now) ** 0.8, gone: burst && b > 0.12, light: burst ? 5 * Math.exp(-b * 1.5) + 1.6 * Math.exp(-b * 0.13) : 0.25 * told.crack + 0.25 * fires, shake: calm ? 0 : rumble + (burst ? 0.35 * Math.exp(-b * 2) : 0) + (by > 0 ? Math.exp(-by * 1.1) * Math.min(1, 6 / far) : 0), left: burst ? 0.04 : 1 }); return told;
   };
-  return { group, weapon: weapon.back, up, told, begin: () => { s = 0; }, wait: () => { s = -1; }, get running() { return s >= 0; }, set, dispose: () => { pieces.dispose(); strike.dispose(); weapon.dispose(); for (const one of parts) { one.geometry.dispose(); one.material.dispose(); } all.block.value.dispose(); for (const one of Object.values(maps)) one.dispose(); } };
+  return { group, weapon: weapon.back, up, told, begin: (at = 0) => { s = at; }, wait: () => { s = -1; }, get running() { return s >= 0; }, set, dispose: () => { pieces.dispose(); strike.dispose(); weapon.dispose(); for (const one of parts) { one.geometry.dispose(); one.material.dispose(); } all.block.value.dispose(); for (const one of Object.values(maps)) one.dispose(); } };
 };

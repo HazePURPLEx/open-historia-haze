@@ -5,8 +5,8 @@ import { BEAM, BOX, hull, lights, many, plain, shared, workOf } from "../../work
 import { sameDice } from "../../../../runtime/space/age/galaxyShape.js";
 
 const ROWS = 15, deep = (r) => 0.26 * r * r - 0.18;
-export const createDark = () => {
-  const all = shared(), dice = sameDice(71), parts = [], leaves = [], beams = [], ribs = [], blocks = [], lamps = [], reds = [], step = 1 / (ROWS + 0.5);
+export const createDark = ({ metres = 0 } = {}) => {
+  const all = shared(metres), dice = sameDice(71), parts = [], leaves = [], beams = [], ribs = [], blocks = [], lamps = [], reds = [], step = 1 / (ROWS + 0.5);
   const black = hull(all, { paint: [0.075, 0.085, 0.105], rough: 0.36, metal: 0.5, plates: 30, seams: 0.8, both: true, grow: "length(o.xy) * .95", more: "{ float r_ = length(o.xy); c *= .55 + .9 * r_ * r_; own += vec3(.1, .2, .34) * exp(-r_ * r_ * 7.) * .3; }" }), steel = hull(all, { paint: [0.2, 0.21, 0.24], plates: 34, seams: 0.6, lamps: 2, grow: "length(o.xy) * .95" }), pale = hull(all, { paint: [0.44, 0.45, 0.47], plates: 40, seams: 0.5, grow: "length(o.xy) * .95" });
   // Six-sided plates, each square to the ear; a few are missing.
   for (let q = -ROWS; q <= ROWS; q += 1) for (let r = -ROWS; r <= ROWS; r += 1) { if (Math.abs(q + r) > ROWS) continue; const x = step * q * 0.985, y = step * 1.137 * (r + q / 2), d = Math.hypot(x, y); if (d > 0.985 || d < 0.05 || dice() < 0.012) continue; leaves.push({ at: [x, y, deep(d)], way: [-0.52 * x + (dice() - 0.5) * 0.09, -0.52 * y + (dice() - 0.5) * 0.09, 1], spin: Math.PI / 6, size: [step * 0.63, 0.006, step * 0.63] }); if (dice() < 0.045) lamps.push({ at: [x, y, deep(d) + 0.008], size: 0.012, tint: [0.55, 0.75, 1] }); }

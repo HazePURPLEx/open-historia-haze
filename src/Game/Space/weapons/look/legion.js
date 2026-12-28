@@ -6,8 +6,8 @@ import { sameDice } from "../../../../runtime/space/age/galaxyShape.js";
 import { clutter, sweep } from "./plates.js";
 
 const V = (x, y, z) => new THREE.Vector3(x, y, z), Z = V(0, 0, 1), COLUMNS = 46, DEEP = 7, HIGH = 3, FALLS = 1100;
-export const createLegion = () => {
-  const all = shared(), drop = { value: 1 }, meet = { value: 0 }, dice = sameDice(33), parts = [], lamps = [], blocks = [], frames = [], pods = [], tips = [], steel = (paint, more) => hull(all, { paint, rough: 0.42, metal: 0.55, seams: 0.7, grow: "o.x * .3 + .5", ...more });
+export const createLegion = ({ metres = 0 } = {}) => {
+  const all = shared(metres), drop = { value: 1 }, meet = { value: 0 }, dice = sameDice(33), parts = [], lamps = [], blocks = [], frames = [], pods = [], tips = [], steel = (paint, more) => hull(all, { paint, rough: 0.42, metal: 0.55, seams: 0.7, grow: "o.x * .3 + .5", ...more });
   const grey = steel([0.2, 0.22, 0.25], { plates: 16, lamps: 1.2 }), works = steel([0.085, 0.09, 0.1], { plates: 30, lamps: 1.5 }), shell = steel([0.33, 0.33, 0.32], { plates: 40 }), burnt = steel([0.12, 0.085, 0.065], { plates: 40, metal: 0.1, rough: 0.9 });
   const spine = sweep((t) => V(-1.5 + 3 * t, 0.34, 0), () => Z, (t) => (t < 0.12 ? 0.3 : 0.44 - 0.16 * Math.max(0, (t - 0.86) / 0.14)), (t) => 0.15 - 0.07 * Math.max(0, (t - 0.86) / 0.14), 70, 0.34), keel = sweep((t) => V(-1.42 + 2.6 * t, 0.445, 0), () => Z, () => 0.15, () => 0.07, 40, 0.3); parts.push(plain(spine.shape, grey), plain(keel.shape, grey));
   clutter(spine, dice, 420, 0.025, blocks); clutter(keel, dice, 160, 0.02, blocks); parts.push(many(BOX(), works, blocks));

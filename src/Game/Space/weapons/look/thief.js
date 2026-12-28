@@ -6,8 +6,8 @@ import { ADDED, BEAM, BOX, hull, lights, many, NOISE, plain, shared, workOf } fr
 import { sameDice } from "../../../../runtime/space/age/galaxyShape.js";
 import { clutter, sweep } from "./plates.js";
 
-export const createThief = () => {
-  const all = shared(), charge = { value: 1 }, reach = { value: 1 }, dice = sameDice(29), parts = [], beams = [], blocks = [], lamps = [], hot = [], V = (x, y, z) => new THREE.Vector3(x, y, z);
+export const createThief = ({ metres = 0 } = {}) => {
+  const all = shared(metres), charge = { value: 1 }, reach = { value: 1 }, dice = sameDice(29), parts = [], beams = [], blocks = [], lamps = [], hot = [], V = (x, y, z) => new THREE.Vector3(x, y, z);
   const glow = "float near_ = exp(-pow(length(o.xz) * 2.6, 2.)); own += vec3(1., .33, .07) * heat * near_ * (.35 + .65 * max(0., dot(m, normalize(vec3(-o.x, 0., -o.z) + 1e-4)))) * 1.1;", warm = (more) => { const m = hull(all, { grow: "atan(o.z, o.x) / 6.2832 + .5", more: glow, uniforms: { heat: charge }, ...more }); m.fragmentShader = m.fragmentShader.replace("precision highp float;", "precision highp float; uniform float heat;"); return m; };
   const steel = warm({ paint: [0.2, 0.19, 0.185], plates: 20, seams: 0.8, lamps: 3 }), dark = warm({ paint: [0.085, 0.08, 0.08], plates: 30, seams: 0.6, lamps: 1 }), pale = warm({ paint: [0.36, 0.34, 0.31], plates: 34, seams: 0.6 });
   const round = (r, y, wide, high, square) => sweep((t) => V(Math.cos(t * Math.PI * 2) * r, y, Math.sin(t * Math.PI * 2) * r), () => V(0, 1, 0), () => high, () => wide, 150, square), outer = round(0.95, 0, 0.13, 0.085, 0.3), upper = round(0.86, 0.09, 0.06, 0.05, 0.3), inner = round(0.27, 0.02, 0.075, 0.13, 0.3); parts.push(plain(outer.shape, steel), plain(upper.shape, dark), plain(inner.shape, steel)); clutter(outer, dice, 900, 0.032, blocks); clutter(inner, dice, 220, 0.024, blocks);

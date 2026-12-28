@@ -36,6 +36,7 @@ function Legion({ one, world, when, said }) {
   if (one.at !== "sun") return <p>Send it to the Sun, and it can go into a war on the Earth.</p>;
   if (!wars.length) return <p>There is no war on the Earth now that it can fight in.</p>;
   return <><label className="oh-space-line"><span>Drop it on</span><select value={to} disabled={said.busy} onChange={(event) => { said.clear(); setTo(event.target.value); }}><option value="">Choose a country at war</option>{wars.map(({ country, his }) => <option key={country} value={country}>{his ? `${polityDisplayName(country) || country}, at war with you` : polityDisplayName(country) || country}</option>)}</select></label>
+    {wars.find(({ country }) => country === to)?.told && <p className="oh-space-under">They fight a movement there, with no country and no army of its own. It ends that war for them the day it lands, and is up again.</p>}
     {to && <button type="button" className="oh-space-go" disabled={said.busy} onClick={() => void said.write((was) => withDrop(was, one.id, to, when), () => setTo(""))}>Drop it</button>}</>;
 }
 function Seed({ one, world, when, said }) {

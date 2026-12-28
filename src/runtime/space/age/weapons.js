@@ -207,12 +207,18 @@ export const withWork = (world, id, place, when, land = "") => {
   const ends = monthsOn(date, monthsFor(world, kind)); return { world: change(world, id, (row) => ({ ...row, by: near(place), work: { place, ...(land ? { land } : {}), since: date, ends } }), date), ends };
 };
 export const withWorkOff = (world, id, when) => ({ world: change(world, id, without("work"), when.date) });
-// The countries the Falling Legion can be dropped on: those in a war the game works out, those at war with him first.
-export const warsOn = (world) => { const names = new Set((world?.wars || []).filter((war) => ["active", "ceasefire"].includes(war?.status) && !isTold(war)).flatMap(({ sideA, sideB }) => [...(sideA || []), ...(sideB || [])])); return [...names].map((country) => ({ country, his: againstHim(world, country) })).sort((a, b) => b.his - a.his || a.country.localeCompare(b.country)); };
+// The countries the Falling Legion can be dropped on: those in a war the game works out, and those that fight a movement with no country of its own (a war that is only told, aloft.js isTold;
+// `told`: which one). Those at war with him first.
+export const warsOn = (world) => { const names = new Set((world?.wars || []).filter((war) => ["active", "ceasefire"].includes(war?.status) && !isTold(war)).flatMap(({ sideA, sideB }) => [...(sideA || []), ...(sideB || [])])), told_ = (world?.wars || []).filter((war) => ["active", "ceasefire"].includes(war?.status) && isTold(war)).flatMap((war) => (war.sideA || []).filter((country) => !names.has(country)).map((country) => [country, war])); return [...[...names].map((country) => ({ country })), ...[...new Map(told_.reverse())].map(([country, { id, title }]) => ({ country, told: { id, title } }))].map((row) => ({ ...row, his: againstHim(world, row.country) })).sort((a, b) => b.his - a.his || a.country.localeCompare(b.country)); };
 export const withDrop = (world, id, country, when) => {
   const { date } = when, { one, problem } = ready(world, id, "legion"); if (problem) return { world, problem };
   if (one.at !== "sun") return { world, problem: "Send it to the Sun first." };
   const to = warsOn(world).find((each) => each.country === country); if (!to) return { world, problem: "No war is on there that it can fight in." };
+  // (A movement has no army that could stand against it: that war is over the day it lands, and it is up again.)
+  if (to.told) {
+    const wars = world.wars.map((war) => (war.id === to.told.id ? { ...war, status: "ended", endedDate: date, lastUpdatedDate: date, note: `${one.name} came down and ended it`, outcome: { lost: [...(war.sideB || [])], dissolved: [], date } } : war)), over = { on: date, what: "weaponat", id, place: "sun", says: `${one.name} came down on ${polityDisplayName(country)} and ended ${to.told.title.replace(/^The /, "the ")}` };
+    return { world: withAge({ ...world, wars }, (age) => told(age, over)) };
+  }
   const said = { on: date, what: "weaponat", id, place: "sun", says: `${one.name} came down on ${polityDisplayName(country)}` };
   return { world: withAge(change(world, id, (row) => ({ ...row, drop: { country, on: date } }), date), (age) => told(age, said)) };
 };
@@ -325,7 +331,7 @@ export const weaponsPart = Object.freeze({
     }
     for (const { id } of weaponsIn(next)) { const one = weaponsIn(next).find((each) => each.id === id); if (one?.work && one.work.since < day) { const done = worked(next, one, day); next = done.world; happened.push(...done.happened); } }
     // (The Falling Legion comes back up once nobody fights there.)
-    for (const { id, name, drop } of weaponsIn(next)) if (drop && !warsOn(next).some(({ country }) => country === drop.country)) { const said = { on: day, what: "weaponat", id, place: "sun", says: `The war is over, and ${midway(name)} came back up from ${polityDisplayName(drop.country)}` }; next = withAge(next, (age) => ({ weapons: age.weapons.map((one) => (one.id === id ? without("drop")(one) : one)), ...told(age, said) })); happened.push(said); }
+    for (const { id, name, drop } of weaponsIn(next)) if (drop && !warsOn(next).some(({ country, told: only }) => !only && country === drop.country)) { const said = { on: day, what: "weaponat", id, place: "sun", says: `The war is over, and ${midway(name)} came back up from ${polityDisplayName(drop.country)}` }; next = withAge(next, (age) => ({ weapons: age.weapons.map((one) => (one.id === id ? without("drop")(one) : one)), ...told(age, said) })); happened.push(said); }
     for (const { id, name, aim } of weaponsIn(next)) if (aim && aim.fires <= day) { const done = withGone(next, aim.place, day, name); next = withAge(done.world, ({ weapons }) => ({ weapons: weapons.map((each) => (each.id === id ? without("aim")(each) : each)) })); happened.push(...done.happened); }
     return { world: next, happened };
   },

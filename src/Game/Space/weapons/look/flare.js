@@ -5,8 +5,8 @@ import { ADDED, BEAM, BOX, hull, lights, many, NOISE, plain, shared, workOf } fr
 import { sameDice } from "../../../../runtime/space/age/galaxyShape.js";
 
 const V = (x, y, z) => new THREE.Vector3(x, y, z); export const HOOPS = 11, along = (t) => V(-1.15 + 2.3 * t, -0.52 + 1.16 * Math.sin(Math.PI * (0.08 + 0.62 * t)), 0.36 - 1.05 * t * t);
-export const createFlare = () => {
-  const all = shared(), charge = { value: 1 }, run = { value: 2 }, dice = sameDice(47), parts = [], beams = [], blocks = [], lamps = [], coils = [], steel = hull(all, { paint: [0.25, 0.26, 0.29], plates: 26, seams: 0.7, lamps: 2, grow: "o.x * .42 + .5" }), copper = hull(all, { paint: [0.5, 0.25, 0.12], plates: 40, seams: 0.8, rough: 0.3, metal: 0.85, grow: "o.x * .42 + .5" }), last = [];
+export const createFlare = ({ metres = 0 } = {}) => {
+  const all = shared(metres), charge = { value: 1 }, run = { value: 2 }, dice = sameDice(47), parts = [], beams = [], blocks = [], lamps = [], coils = [], steel = hull(all, { paint: [0.25, 0.26, 0.29], plates: 26, seams: 0.7, lamps: 2, grow: "o.x * .42 + .5" }), copper = hull(all, { paint: [0.5, 0.25, 0.12], plates: 40, seams: 0.8, rough: 0.3, metal: 0.85, grow: "o.x * .42 + .5" }), last = [];
   for (let n = 0; n < HOOPS; n += 1) {
     const t = n / (HOOPS - 1), p = along(t), way = along(Math.min(1, t + 0.01)).sub(along(Math.max(0, t - 0.01))).normalize(), side = V(0, 0, 1).cross(way).normalize(), up = way.clone().cross(side), r = 0.2 - 0.05 * Math.sin(Math.PI * t), spot = (a, by = 1, off = 0) => p.clone().addScaledVector(side, Math.cos(a) * r * by).addScaledVector(up, Math.sin(a) * r * by).addScaledVector(way, off), turn = new THREE.Euler().setFromRotationMatrix(new THREE.Matrix4().makeBasis(side, up, way));
     const g = new THREE.TorusGeometry(r, 0.02, 8, 72), m = new THREE.Matrix4().makeRotationFromEuler(turn).setPosition(p); g.applyMatrix4(m); parts.push(plain(g, steel)); const inner = new THREE.TorusGeometry(r * 0.88, 0.009, 6, 72); inner.applyMatrix4(m); parts.push(plain(inner, copper));

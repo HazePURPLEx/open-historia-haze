@@ -467,8 +467,10 @@ export const createZoom = (box, { still = () => false, onTell = () => {}, onPick
   const mark = (v) => {
     const l = now.l; target = null; let at = null, r = 0; if (pointer && !(hand?.moved > 4) && !fly.length) {
       const ship = ships.at(...pointer), near = pinned.reduce((best, it) => { const d = Math.hypot(it.x - pointer[0], it.y - pointer[1]); return !it.one.edge && d < 26 && d < (best?.d ?? 99) ? { it, d } : best; }, null);
-      const land = lands.at(...pointer), own = shipIs && Math.hypot(shipIs.x - pointer[0], shipIs.y - pointer[1]) < 17; if (own) { target = { own: true }; at = shipIs; r = 17; } else if (ship) target = { ship }; else if (land) target = { spot: land }; else if (near) { target = { spot: near.it.one }; at = near.it; r = 14; } else
-      if (l < dl.pick && (!ball || l > ln(wholeWorld(ball.size) * 1.5))) { const { one, d } = nearestWorld(...pointer); if (one && d < (has.sends ? 48 : 90)) { target = { world: one }; const p = seenAt(v, W, H, spotOf(one).x, spotOf(one).y); at = p; r = Math.max(9, (one.size / v.far) * p.k + 7); } }
+      // (With something to send, a world he points right at is where it goes, whatever else stands over it.)
+      const among = l < dl.pick && (!ball || l > ln(wholeWorld(ball.size) * 1.5)), onto = has.sends && among && nearestWorld(...pointer).d < 8;
+      const land = lands.at(...pointer), own = !onto && shipIs && Math.hypot(shipIs.x - pointer[0], shipIs.y - pointer[1]) < 17; if (own) { target = { own: true }; at = shipIs; r = 17; } else if (ship && !onto) target = { ship }; else if (land) target = { spot: land }; else if (near) { target = { spot: near.it.one }; at = near.it; r = 14; } else
+      if (among) { const { one, d } = nearestWorld(...pointer); if (one && d < (has.sends ? 48 : 90)) { target = { world: one }; const p = seenAt(v, W, H, spotOf(one).x, spotOf(one).y); at = p; r = Math.max(9, (one.size / v.far) * p.k + 7); } }
       else if (l > dl.pick && l < ln(7000)) { const { one, d } = nearestStar(...pointer); if (one && d < 46) { target = { star: one }; at = seenAt(v, W, H, one.x, one.y); r = one.hole ? Math.max(13, holeSize(one, v.far, at.k, H) * LIGHT_WIDE) : 13; } }
       else if (ball && ground?.place === ball.place && l < ln(landing(ball.size))) { const plot = ground.own.plot(...pointer); if (plot >= 0) target = { plot }; }
       // (With something to send, all of the world he is close to is somewhere to send it, and not only its lands.)

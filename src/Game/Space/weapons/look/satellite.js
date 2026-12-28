@@ -22,8 +22,10 @@ const beam = (all, own, from, to, wide, end) => plain(new THREE.PlaneGeometry(2,
   fragmentShader: `varying vec2 q; varying float y_; uniform float seconds, ringing, much; ${NOISE} void main() { float d = abs(q.x) * 4., n = cloudy(vec3(q.x * 3., y_ * 2.5 + seconds * 5., seconds), 3); float heart = smoothstep(.5, .08, d), haze = exp(-d * 1.05) * (.5 + .5 * n) * smoothstep(4., 1.8, d); gl_FragColor = vec4((vec3(1., .9, .66) * heart * 1.15 + vec3(1., .33, .05) * haze * 1.7) * ringing * much, 0.); }` }));
 
 // `reach`: how far it is from its fore end to the ground, in its own lengths. `set` takes `open` (0 shut, 1 open), `rings` (how strongly the beam burns) and `charge` (how bright the core is).
-export const createSatellite = ({ reach = 13 } = {}) => {
-  const { all, own } = bases(), dice = sameDice(41), parts = [], blades = [], core = { charge: { value: 0 }, core: { value: V(0, 0, 0) }, scale: { value: 1 } };
+// (`metres`: for somebody who flies up to it, how long one of its lengths really is. All its faces have decks, hatches and lit windows then (kit.js hull), and thousands of blocks stand on them.)
+export const LONG = 4.35;
+export const createSatellite = ({ reach = 13, metres = 0 } = {}) => {
+  const { all, own } = bases(metres), near = metres > 0, dice = sameDice(41), parts = [], blades = [], core = { charge: { value: 0 }, core: { value: V(0, 0, 0) }, scale: { value: 1 } };
   const metal = (what) => { const m = made(all, { ...own, ...core }, { ...what, more: "vec3 way_ = (core - p) / scale; float off_ = length(way_); own += (c + .02) * vec3(1., .4, .1) * charge * max(0., dot(f, way_ / off_) * .85 + .15) * 1.7 / (.06 + off_ * off_);" }); m.fragmentShader = `uniform float charge, scale; uniform vec3 core; ${m.fragmentShader}`; return m; };
   const dark = metal({ ...DARK, plates: 7, lamps: 0.25 }), fine = metal({ ...DARK, paint: [0.1, 0.13, 0.185], plates: 16, lamps: 0.5 }), edge = metal({ ...EDGE, plates: 9 }), works = metal({ ...WORKS, plates: 30, lamps: 2 }), steel = metal({ ...STEEL, plates: 26 });
   // The blades. (Each in a frame of its own: y from its point to its broad end, z outwards.)
@@ -32,6 +34,13 @@ export const createSatellite = ({ reach = 13 } = {}) => {
     add(slab(long, 0, 1, 1, 0, 1), dark); add(slab(long, 0.3, 0.62, 0.42, 0.98, 0.3), fine); add(slab(long, 0.66, 0.9, 0.44, 0.9, 0.42), fine);
     for (const side of [-1, 1]) { const line = sweep((t) => V(side * half(t), t * long, thick(t) * 0.02), () => X, (t) => 0.018 + 0.016 * t, (t) => 0.02 + 0.014 * t, 90, 0.3); add(line.shape, edge); }
     const rib = sweep((t) => V(0, (0.16 + 0.76 * t) * long, -thick(0.16 + 0.76 * t) * 0.3 - 0.02), () => X, (t) => 0.03 + 0.2 * Math.sin(t * 3.1), () => 0.05, 60, 0.3); add(rib.shape, works); clutter(rib, dice, 260, 0.024, blocks); list.push(many(BOX(), works, blocks));
+    if (near) {
+      const stands = [], pick = sameDice((fore ? 71 : 83) + one);
+      // (Streets of them down its middle, fewer on the slopes at both sides; here and there a tower.)
+      for (let n = 0; n < 2600; n += 1) { const t = 0.08 + 0.9 * pick() ** 0.8, w = half(t), top = thick(t), slope = pick() < 0.42, side = pick() < 0.5 ? -1 : 1, x = slope ? side * w * (0.5 + 0.44 * pick()) : (pick() * 2 - 1) * w * 0.44, z = slope ? top * (1 - (Math.abs(x) / w - 0.46) / 0.54) : top, tall = pick() ** 9, big = Math.min(w * 0.3, 0.006 + 0.034 * pick() ** 3); stands.push({ at: [x, t * long, z + 0.002], turn: [0, slope ? side * Math.atan2(top, w * 0.54) : 0, 0], size: [big * (0.5 + pick()), big * (0.7 + 2.2 * pick()), 0.008 + big * 0.7 * pick() + 0.075 * tall] }); }
+      list.push(many(BOX(), fine, stands));
+      const small = []; for (let n = 0; n < 46; n += 1) { const t = 0.1 + 0.88 * (n / 45); for (const side of [-1, 1]) small.push({ at: [side * half(t) * 1.02, t * long, 0.004], size: n % 5 ? 0.0075 : 0.016, tint: n % 5 ? [1, 0.8, 0.55] : [1, 0.16, 0.08] }); } list.push(lights(all, small));
+    }
     const lamps = [{ at: [0, 0.02, 0.02], size: 0.07, tint: [1, 0.35, 0.2] }]; for (const side of [-1, 1]) lamps.push({ at: [side * half(0.82), 0.82 * long, 0.03], size: 0.05, tint: [1, 0.8, 0.55] }); list.push(lights(all, lamps));
     g.add(...list); parts.push(g); blades.push({ g, fore, one });
   }

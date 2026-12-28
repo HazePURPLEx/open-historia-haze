@@ -59,11 +59,13 @@ const NEW_UPDATES = [
     kind: "minor",
     date: "2026-12-28",
     banners: [{
-      title: "Watch your superweapons work",
+      title: "Superweapons that fly, and tower over you",
       items: [
-        "Give one its order with Space open, and you see it happen from start to end, right over the planet you chose.",
-        "Every superweapon's card has a button, See it at work. Press it to watch it on the whole screen.",
-        "Missed a stone strike or a star turned into a black hole? See it happen shows it again, on the card of that region or star.",
+        "Press a superweapon on the map of space, then press where it should go. It flies there while you watch, and does its work.",
+        "Fly your own ship to where one stands: they are kilometres long, with streets of lit windows, and your ship is a speck beside them.",
+        "Be there when a Sunderer fires, and the planet cracks and bursts in front of you. Its pieces fly past your ship.",
+        "Every superweapon's card has a button, See it at work. See it happen shows a strike again on the card of the region or star it hit.",
+        "The Falling Legion can now end the wars against the Taliban, Boko Haram and others like them, the day it lands.",
       ],
     }],
   },
