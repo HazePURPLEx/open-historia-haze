@@ -25,7 +25,7 @@ const grow = (seed, twigs, size) => {
 };
 const ball = (seed, many, size) => cards(Array.from({ length: many }, (_, n) => { const y = hash(n, seed, 1) * 2 - 1, a = hash(n, seed, 2) * 6.283, r = 0.55 + 0.4 * hash(n, seed, 3), k = Math.sqrt(1 - y * y) * r; return { at: new Vector3(Math.cos(a) * k, y * r * 0.85, Math.sin(a) * k), size, turn: turned(n, seed + 40) }; }), new Vector3(0, -0.2, 0));
 
-const leafStuff = (all, map, { test = 0.42, key = "leaf" } = {}) => {
+export const leafStuff = (all, map, { test = 0.42, key = "leaf" } = {}) => {
   const m = new MeshStandardMaterial({ map, alphaTest: test, alphaToCoverage: true, side: DoubleSide, roughness: 0.62 }); m.onBeforeCompile = (s) => {
     Object.assign(s.uniforms, all); s.vertexShader = s.vertexShader.replace("#include <common>", "#include <common>\nvarying vec3 vAt;").replace("#include <project_vertex>", "#include <project_vertex>\n{vec4 q=vec4(transformed,1.);\n#ifdef USE_INSTANCING\nq=instanceMatrix*q;\n#endif\nvAt=(modelMatrix*q).xyz;}");
     // (Leaves let some of the Sun through: seen against it they are brighter and yellower. They hardly shine: a field of them would turn white.)
@@ -34,7 +34,7 @@ const leafStuff = (all, map, { test = 0.42, key = "leaf" } = {}) => {
 };
 const put = new Matrix4(), turn = new Quaternion(), where = new Vector3(), big = new Vector3(), UP = new Vector3(0, 1, 0), hue = new Color();
 // One shape set down many times. `fill(rows)`: where they stand now; each keeps its own turn and tint by its number (`id`), whichever of them are drawn. `room`: how many there can ever be.
-const many = (shape, material, room, { shade = true, tone = 1, plain = false } = {}) => {
+export const many = (shape, material, room, { shade = true, tone = 1, plain = false } = {}) => {
   const mesh = new InstancedMesh(shape, material, Math.max(1, room)); mesh.castShadow = shade; mesh.receiveShadow = true; mesh.frustumCulled = false; mesh.setColorAt(0, hue.setRGB(1, 1, 1));
   return { mesh, fill(rows) { mesh.count = rows.length; rows.forEach((one, n) => { const id = one.id ?? n, v = (0.95 + 0.5 * hash(id, 2, 77)) * tone; mesh.setMatrixAt(n, put.compose(where.set(one.x, one.y, one.z), turn.setFromAxisAngle(UP, hash(id, 1, 77) * 6.283), big.set(one.r, one.r * (one.tall || 1), one.r))); mesh.setColorAt(n, plain ? hue.setRGB(1, 1, 1) : hue.setRGB(v * (0.85 + 0.45 * hash(id, 3, 77)), v, v * 0.85)); }); mesh.instanceMatrix.needsUpdate = mesh.instanceColor.needsUpdate = true; mesh.visible = rows.length > 0; } };
 };

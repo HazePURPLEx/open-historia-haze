@@ -21,10 +21,11 @@ export const airOf = (bars, soil) => {
     airy: { value: { x: airy, y: 1 - 0.985 * none, z: (0.00028 - 0.00008 * airy) * (1 - none), w: step(0.25, 0.7, bars.air) * step(0.1, 0.5, bars.water), isVector4: true } }, seconds: { value: 0 },
   };
 };
-export const createSky = (all) => {
+/** `beyond`: GLSL of `vec3 beyond(vec3 c,vec3 w)`, for what hangs in the sky behind the clouds. */
+export const createSky = (all, { beyond = "" } = {}) => {
   const far = new ShaderMaterial({ side: BackSide, depthWrite: false, depthTest: false, uniforms: { ...all, ball: { value: 1 } }, vertexShader: "varying vec3 d;void main(){d=position;vec4 p=projectionMatrix*mat4(mat3(viewMatrix))*vec4(position,1.);gl_Position=p.xyww;}",
-    fragmentShader: `precision highp float;varying vec3 d;uniform float ball;${SKY}${CLOUDS}
-    void main(){vec3 w=normalize(d);vec3 c=skyBare(w);float s=dot(w,toSun);
+    fragmentShader: `precision highp float;varying vec3 d;uniform float ball;${SKY}${CLOUDS}${beyond}
+    void main(){vec3 w=normalize(d);vec3 c=skyBare(w);float s=dot(w,toSun);${beyond && "c=beyond(c,w);"}
     if(w.y>.015&&airy.w>0.){vec2 p=w.xz/(w.y+.09);float n=bank(p),cover=mix(.62,.50,airy.w),a=smoothstep(cover,cover+.16,n)*smoothstep(.015,.14,w.y)*airy.w;float lit=clamp((n-bank(p+toSun.xz*.10))*4.+.62,.0,1.);vec3 cl=mix(vec3(.46,.52,.62),vec3(1.18,1.13,1.05),lit)*airy.y;c=mix(c,cl,a*.92);}
     if(w.y<0.)c=mix(c,mix(dustHigh,vec3(.20,.22,.16),airy.x)*.5*airy.y,smoothstep(0.,-.12,w.y));
     c+=ball*sunTint*(smoothstep(.99990,.99996,s)*30.+pow(max(s,0.),1800.)*3.);gl_FragColor=vec4(c,1.);}` });
