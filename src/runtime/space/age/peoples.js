@@ -19,27 +19,27 @@ export const YOUNG_STEPS = Object.freeze(["tools", "cities", "machines", "first 
 
 // --- Who they are ------------------------------------------------------------------------------------------------------------------------------------------------
 // Most of them stand upright on two legs, with two arms and a face anybody can read (jj, 28 December 2026); each of the `odd` ones is had by one people only.
-// None has the body of one of the great powers. `wet`: at home in the water.
+// They are good-looking, and each has a mark of beauty of its own (jj, the same evening). None has the body of one of the great powers. `wet`: at home in the water.
 const BODIES = Object.freeze({
   // (The first he meets.)
-  stroller: { on: [], say: "Upright, broad and as grey as river stone, with a wide lined face, small dark eyes and a low crest like a row of pebbles. Their legs have no knees, so they walk slowly, swaying, and their towns have ramps and no stairs" },
-  bigeye: { on: ["green", "rock"], say: "Slight and grey, no higher than your chest, with a high bald head, deep lines round the mouth and black eyes as big as plums" },
-  scaled: { on: ["green", "rock"], say: "Tall and lean, in fine copper and green scales, with a long jaw and eyes that never blink. They turn darker when they lie" },
-  cat: { on: ["green", "rock"], say: "Tawny and short-furred, quick on their feet, with a cat's broad face and ears that give away every mood" },
-  horned: { on: ["green", "rock"], say: "Heavy and soft-spoken, with a long brown face and two horns that curl back behind the ears. They cut a ring into a horn for every house they have built" },
-  hangear: { on: ["green", "rock"], say: "Small and stout, with long hanging ears, a creased face and a grey moustache, men and women alike" },
-  furred: { on: ["green"], say: "A head taller than you, in long dark fur worn in plaits, with a bare grey face. Each plait stands for somebody they have known" },
-  pale: { on: ["green", "rock"], say: "Very tall, thin and as white as paper, with narrow faces and hands that reach their knees. They speak so low that you feel it first" },
-  crested: { on: ["green", "rock"], say: "Upright and feathered, with a short hooked beak, bare clever hands and a crest that goes up when they are pleased" },
-  sail: { on: ["green", "rock"], say: "Narrow and dark, with a fox's face, very large ears, and skin from wrist to hip that they fold like a cloak. They live on cliffs" },
-  digger: { on: ["green", "rock"], say: "Short and heavy in the shoulder, with hands like spades and a smooth face without eyes. They know you by your step and your voice" },
-  frog: { on: ["green", "sea"], wet: true, say: "Wide-mouthed and always damp, with gold eyes set high and a throat that swells before they speak" },
-  finned: { on: ["sea", "ice"], wet: true, say: "Blue-green and smooth, with a fin from the brow to the neck and gills that flare when they are angry. They walk on land as you do, and swim far better" },
-  sleek: { on: ["sea", "ice"], wet: true, say: "Dark, sleek and heavy, with whiskers and round black eyes, in coats of woven weed. They walk upright on the ice and swim under it" },
-  threes: { on: ["green", "rock"], odd: true, say: "Three legs and three arms round one middle. They have no back, so nobody can come up behind them" },
-  manyhand: { on: ["rock", "green"], odd: true, say: "A long low body with ten small hands along it. They work lying down" },
-  arms: { on: ["sea", "ice"], odd: true, wet: true, say: "Eight arms, a soft body, and a skin that shows what they feel. They can't lie, and find it strange that others can" },
-  shellhouse: { on: ["sea", "ice"], odd: true, wet: true, say: "They grow one shell all their lives and live in it, and carve what they have done into it" },
+  stroller: { on: [], say: "Upright, tall and handsome, with skin like polished grey stone, dark hair and eyes ringed with gold. Veins of real gold run through the skin, and the finer they are at the temples, the more beautiful somebody is thought. A row of small bright stones goes from the brow back over the head. Their legs have no knees, so they walk slowly, swaying, and their towns have ramps and no stairs" },
+  bigeye: { on: ["green", "rock"], say: "Tall and slender, with smooth silver skin, high cheekbones and wide dark eyes with a star in each. Rows of tiny points of light on their shoulders shine when they are glad, and are what they are admired for" },
+  scaled: { on: ["green", "rock"], say: "Tall and lean, with a fine-boned face and small copper and green scales that catch the light like silk. They are proud of the band of gold scales across the cheeks. They turn darker when they lie" },
+  cat: { on: ["green", "rock"], say: "Lithe and tawny, quick on their feet, with bright green eyes, a mane of thick hair and ears that give away every mood. The dark stripes along the cheekbones are their beauty, and no two are the same" },
+  horned: { on: ["green", "rock"], say: "Broad-shouldered and soft-spoken, with warm brown skin, strong faces and two dark horns that curl back behind the ears. They polish them, and inlay a ring of silver for every house they have built" },
+  hangear: { on: ["green", "rock"], say: "Sturdy and well made, with honey-coloured skin, laughing eyes and long soft ears hung with rings. The freckles across the nose and shoulders are gold, and poems are written about them" },
+  furred: { on: ["green"], say: "A head taller than you, with fine grey faces and long dark hair that grows down the back as well, worn in plaits. Each plait stands for somebody they have known, and the longest, with a white streak in it, is their pride" },
+  pale: { on: ["green", "rock"], say: "Very tall and graceful, with skin as white as snow, long hands and pale gold eyes. Fine blue lines run from the eyes to the throat like frost on a window. They speak so low that you feel it first" },
+  crested: { on: ["green", "rock"], say: "Upright and slim, with sharp, handsome faces, amber eyes and hair that is really feathers. The crest shines blue and copper, and goes up when they are pleased" },
+  sail: { on: ["green", "rock"], say: "Slender and dark, with fine fox-like faces, large ears and skin from wrist to hip that they fold like a cloak. It is patterned like a moth's wing, and they open it for those they like. They live on cliffs" },
+  digger: { on: ["green", "rock"], say: "Strong in the shoulder, with calm, well-cut faces and smooth bronze skin. They have no eyes, and wear a band of beaten metal there. They know you by your step and your voice, and find a deep voice the greatest beauty" },
+  frog: { on: ["green", "sea"], wet: true, say: "Smooth-skinned and always a little damp, jade green with gold eyes and full mouths. Bright rings run round the throat, and light up before they speak" },
+  finned: { on: ["sea", "ice"], wet: true, say: "Blue-green and smooth, with the build of swimmers, a fin like silk from the brow to the neck, and gills that flare when they are angry. Silver spots along the collarbones are their beauty. They walk on land as you do, and swim far better" },
+  sleek: { on: ["sea", "ice"], wet: true, say: "Dark, sleek and strong, with round black eyes and warm smiles, in coats of woven weed. White markings curl over the brow and down the arms, different in every family. They walk upright on the ice and swim under it" },
+  threes: { on: ["green", "rock"], odd: true, say: "Three legs and three arms round one middle, as slender as a dancer's, with skin like mother-of-pearl. They have no back, so nobody can come up behind them. The one with the clearest shine is thought the most beautiful" },
+  manyhand: { on: ["rock", "green"], odd: true, say: "A long low body, as glossy as lacquer, red and black, with ten fine hands along it. They work lying down, and paint their hands for feasts" },
+  arms: { on: ["sea", "ice"], odd: true, wet: true, say: "Eight arms, a soft body, and a skin on which slow colours move and show what they feel. They can't lie, and find it strange that others can. The calmest colours are the ones they fall in love with" },
+  shellhouse: { on: ["sea", "ice"], odd: true, wet: true, say: "They grow one shell all their lives and live in it, and carve what they have done into it. Inside it is lined with every colour there is, and to be shown that is an honour" },
 });
 const WAYS = ["Every family has one trade and teaches it to nobody else", "Their cities vote on everything, and it takes them years", "The oldest one alive rules, whoever that is", "Half of them are awake by day and half by night, with a council for each", "Their cities move: every spring they pack up and go on", "Whoever teaches, leads. Their rulers are all schoolmasters", "They have no leaders. Whoever speaks best that day is followed that day", "All of them owe each other something, and it is written down", "Mothers' houses hold the land, and sons are sent out to other houses", "Everybody changes trade every ten years, rulers too"];
 // `likes`: the deed that counts double with them.
