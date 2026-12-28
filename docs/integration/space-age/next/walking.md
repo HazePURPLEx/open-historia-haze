@@ -18,7 +18,7 @@
 - More strangers are out where more live: 3 by day, 5 from 1,000 people, 6 from 10,000, 7 from 100,000; of an evening 2 to 5 and whoever keeps the bar; none at night. Never more than eight people at once.
 - Walking sends the AI nothing. Talking does, as a text on the phone does.
 - A building finished while he walks stands there when he comes again.
-- In the middle of a grown city stand blue glass towers with a round garden (`ground/offices.js` says where, for the map too; `walk/glassTower.js` builds them). They are built after jj's model "Blue Glass Tower" (CC0), measured from it: outlines, posts, white bands, 11 by 14 windows. The model itself (2.2 million triangles, 103 MB) is not in the game. One stands on the first plot and on about every second plot of homes in the middle, 9 to 11 floors under a dome and 26 to 40 in the open, either way round.
+- In the middle of a grown city stand blue glass towers with a round garden (`ground/offices.js` says where, for the map too; `walk/glassTower.js` builds them). They are built after jj's model "Blue Glass Tower" (CC0), measured from it: outlines, posts, white bands, 11 by 14 windows. The model itself (2.2 million triangles, 103 MB) is not in the game. One stands on the first plot and on about every second plot of homes in the middle, 7 to 9 floors under a dome and 25 to 35 in the open, either way round.
 - Under a dome no house of a grown city stands higher than the dome any more.
 
 Played in the whole game on 28 December, in Chromium without a graphics card: to Mars Base by ship, "Walk here", a talk, somebody shot, a dome broken, back on the card, and Undo, after which the colonies were the same to the letter. **How fast it is on a real graphics card isn't known.**
