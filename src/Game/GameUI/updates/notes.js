@@ -179,7 +179,7 @@ const NEW_UPDATES = [
   {
     id: "2027-01-space-battles",
     kind: "major",
-    date: "2027-01-01",
+    date: "2026-12-28",
     banners: [{
       theme: "spaceBattle",
       title: "Battles in space",
@@ -197,7 +197,7 @@ const NEW_UPDATES = [
   {
     id: "2026-12-brexit-you-can-change",
     kind: "major",
-    date: "2026-12-31",
+    date: "2026-12-28",
     banners: [{
       theme: "division",
       title: "Brexit you can change",
@@ -213,7 +213,7 @@ const NEW_UPDATES = [
   {
     id: "2026-12-send-fleets-on-the-map",
     kind: "minor",
-    date: "2026-12-31",
+    date: "2026-12-28",
     banners: [{
       title: "Send your fleets on the map",
       items: [
@@ -229,7 +229,7 @@ const NEW_UPDATES = [
   {
     id: "2026-12-down-to-the-ground",
     kind: "minor",
-    date: "2026-12-31",
+    date: "2026-12-28",
     banners: [{
       title: "Fly down and land",
       items: [
@@ -245,7 +245,7 @@ const NEW_UPDATES = [
   {
     id: "2026-12-one-way-anywhere",
     kind: "minor",
-    date: "2026-12-31",
+    date: "2026-12-28",
     banners: [{
       title: "One way to get anywhere",
       items: [
@@ -261,7 +261,7 @@ const NEW_UPDATES = [
   {
     id: "2026-12-jobs-in-space",
     kind: "major",
-    date: "2026-12-31",
+    date: "2026-12-28",
     banners: [{
       theme: "spaceAge",
       scene: "jobs",
