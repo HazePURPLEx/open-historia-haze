@@ -1,7 +1,7 @@
 /*! Open Historia — the test page for flying your own ship: keys, pointer and what is written over the picture © 2026 Nicholas Krol, AGPL-3.0-or-later (see LICENSE). */
 // Not part of the game: build.mjs makes one small page of it, to try the flying. The ship, the Earth and the shooting are src/Game/Space/fly.
 import { SHIPS } from "../../../src/Game/Space/fly/flight.js";
-import { createFly } from "../../../src/Game/Space/fly/scene.js";
+import { craftOf, createFly } from "../../../src/Game/Space/fly/scene.js";
 import { placeToFly } from "../../../src/Game/Space/fly/places.js";
 import { barsNow } from "../../../src/Game/Space/world/worldLook.js";
 import { asFound } from "../../../src/runtime/space/age/green.js";
@@ -45,7 +45,7 @@ const start = async () => {
     const [key = "", bars = ""] = decodeURIComponent(location.hash.slice(1)).split("::"), place = await placeToFly({ place: key || "earth", bars: barsNow(bars ? bars.split(",").map(Number) : asFound(key)), towns: await fetch("earth/towns.json").then((answer) => answer.json()) });
     fly = createFly(space, { place, calm: window.matchMedia("(prefers-reduced-motion: reduce)").matches });
   } catch (error) { console.error(error); $("said").textContent = "The picture could not be started. It needs a browser with 3D graphics (WebGL 2) turned on."; return; }
-  for (const [key, one] of Object.entries(SHIPS)) { const button = document.createElement("button"); button.type = "button"; button.dataset.ship = key; for (const [tag, said] of [["b", one.name], ["span", one.what], ["span", one.gun]]) { const line = document.createElement(tag); line.textContent = said; button.append(line); } button.addEventListener("click", () => { fly.choose(key); onShips(); }); $("ships").append(button); }
+  for (const [key, one] of Object.entries(SHIPS)) { const button = document.createElement("button"); button.type = "button"; button.dataset.ship = key; for (const [tag, said] of [["b", one.name], ["span", one.what], ["span", one.gun]]) { const line = document.createElement(tag); line.textContent = said; button.append(line); } button.addEventListener("click", () => { fly.choose(craftOf(key)); onShips(); }); $("ships").append(button); }
   onShips(); size(); $("wait").hidden = true; $("pick").hidden = false; $("fly").focus();
   $("fly").addEventListener("click", () => setFlying(true)); $("back").addEventListener("click", () => { fly.home(); setFlying(false); });
   window.addEventListener("resize", size); window.addEventListener("blur", letGo);

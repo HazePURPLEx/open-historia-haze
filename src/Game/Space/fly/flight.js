@@ -10,7 +10,7 @@ export const EARTH = 1000, KM = 6371 / EARTH, LOWEST = EARTH + 28;
 const V = () => new THREE.Vector3(), clamp = (v, low, high) => Math.max(low, Math.min(high, v)), ease = (rate, dt) => 1 - Math.exp(-rate * dt);
 
 // What each can do. `speed`, `boost`: lengths a second; `turn`: radians a second. Of a gun: `every` so many seconds, `quick` its shot, `harm` what it does,
-// `wide` how far round the hit it does half of that; a beam's `harm` is for a second of it.
+// `wide` how far round the hit it does half of that; a beam's `harm` is for a second of it. `starts`: how many times as quickly it is at its speed.
 export const SHIPS = Object.freeze({
   kestrel: { ...OWN_SHIPS.kestrel, speed: 95, boost: 270, turn: 1.7, long: 2.5, shot: { kind: "bolt", every: 0.075, quick: 820, harm: 1.3, wide: 0, lives: 1 } },
   anvil: { ...OWN_SHIPS.anvil, speed: 62, boost: 180, turn: 1, long: 3.6, shot: { kind: "slug", every: 0.95, quick: 640, harm: 34, wide: 16, lives: 1.4 } },
@@ -36,15 +36,15 @@ const rockAt = (state, at, r, way) => ({ id: (state.last += 1), kind: "rock", at
 const newRock = (state, from, to, ahead) => { const { dice } = state; return rockAt(state, spotNear(state, from, to, ahead), 3 + 13 * dice() ** 2.2, V().set(dice() - 0.5, dice() - 0.5, dice() - 0.5).multiplyScalar(5)); };
 const newDrone = (state, from, to, ahead) => { const { dice } = state, at = spotNear(state, from, to, ahead); return { id: (state.last += 1), kind: "drone", at, way: V().set(dice() - 0.5, dice() - 0.5, dice() - 0.5).normalize().multiplyScalar(30), r: 1.9, holds: 7, beat: dice() * 50, turn: new THREE.Quaternion(), age: 0 }; };
 
-export const createFlight = ({ ship = "kestrel", seed = 5, at = [0, 0, EARTH + 230], ahead = [1, 0, 0], hits = { rock: 0, drone: 0 }, balls = [THE_EARTH] } = {}) => {
-  const state = { ship, seed, balls, dice: sameDice(seed), last: 0, seconds: 0, at: V().set(...at), turn: new THREE.Quaternion(), way: V(), yaw: 0, pitch: 0, bank: 0, burn: 0, boost: false, low: false, cool: 0, side: 0, open: 0, charge: 0, beam: null, aimed: null, shots: [], targets: [], waits: [], events: [], hits: { ...hits } };
+export const createFlight = ({ ship = "kestrel", row = SHIPS[ship], seed = 5, at = [0, 0, EARTH + 230], ahead = [1, 0, 0], hits = { rock: 0, drone: 0 }, balls = [THE_EARTH] } = {}) => {
+  const state = { ship, row, seed, balls, dice: sameDice(seed), last: 0, seconds: 0, at: V().set(...at), turn: new THREE.Quaternion(), way: V(), yaw: 0, pitch: 0, bank: 0, burn: 0, boost: false, low: false, cool: 0, side: 0, open: 0, charge: 0, beam: null, aimed: null, shots: [], targets: [], waits: [], events: [], hits: { ...hits } };
   const up = upFrom(nearest(state, state.at).ball, state.at); state.turn.setFromRotationMatrix(new THREE.Matrix4().lookAt(V(), V().set(...ahead), up));
   for (let n = 0; n < ROCKS; n += 1) state.targets.push(newRock(state, NEAR, FAR, n % 2 === 0));
   for (let n = 0; n < DRONES; n += 1) state.targets.push(newDrone(state, 70, 220, true));
   return state;
 };
 // Another ship, at the same place with the same things round it.
-export const changeShip = (state, ship) => { Object.assign(state, { ship, cool: 0, side: 0, open: 0, charge: 0, beam: null, shots: [] }); state.way.set(0, 0, 0); };
+export const changeShip = (state, ship, row = SHIPS[ship]) => { Object.assign(state, { ship, row, cool: 0, side: 0, open: 0, charge: 0, beam: null, shots: [] }); state.way.set(0, 0, 0); };
 
 // Where along a line (from `from`, along `way`, both in the world) a ball is met, or null.
 export const metAt = (from, way, middle, r) => { const x = middle.x - from.x, y = middle.y - from.y, z = middle.z - from.z, along = x * way.x + y * way.y + z * way.z, off = x * x + y * y + z * z - along * along; if (off > r * r) return null; const t = along - Math.sqrt(r * r - off); return t > 0 ? t : along > 0 && x * x + y * y + z * z < r * r ? 0 : null; };
@@ -69,7 +69,7 @@ const blast = (state, at, much, wide, but) => { state.events.push({ kind: "blast
 // One step of `dt` seconds. `input`: { x, y (where the pointer is from the middle, -1 to 1, y up), ahead, back, left, right, boost, fire, aim: { from, way } (the
 // line of the pointer into the world), muzzles: [Vector3 in the ship's own frame] }.
 export const step = (state, input, dt) => {
-  const ship = SHIPS[state.ship], { shot } = ship, { turn, at, way } = state; state.seconds += dt;
+  const ship = state.row, { shot } = ship, { turn, at, way } = state; state.seconds += dt;
   // Turning: towards the pointer, the faster the further it is from the middle.
   state.yaw += (-input.x * ship.turn - state.yaw) * ease(5, dt); state.pitch += (input.y * ship.turn * 0.8 - state.pitch) * ease(5, dt);
   turn.multiply(new THREE.Quaternion().setFromAxisAngle(V().set(0, 1, 0), state.yaw * dt)).multiply(new THREE.Quaternion().setFromAxisAngle(V().set(1, 0, 0), state.pitch * dt));
@@ -79,7 +79,7 @@ export const step = (state, input, dt) => {
   turn.normalize(); state.bank += (clamp(state.yaw / ship.turn, -1, 1) * 0.6 - state.bank) * ease(4, dt);
   // Going: it takes a moment to be at its speed, and to stop when nothing is held.
   state.boost = Boolean(input.boost && input.ahead); const want = front.clone().multiplyScalar((input.ahead ? (state.boost ? ship.boost : ship.speed) : 0) - (input.back ? ship.speed * 0.45 : 0)).addScaledVector(right, ((input.right ? 1 : 0) - (input.left ? 1 : 0)) * ship.speed * 0.5);
-  way.lerp(want, ease(1.7, dt)); state.burn += ((state.boost ? 1.2 : input.ahead ? 0.62 : 0.07) - state.burn) * ease(5, dt); at.addScaledVector(way, dt);
+  way.lerp(want, ease(1.7 * (ship.starts || 1), dt)); state.burn += ((state.boost ? 1.2 : input.ahead ? 0.62 : 0.07) - state.burn) * ease(5, dt); at.addScaledVector(way, dt);
   // It can't go lower than the top of the air: it slides along it.
   const { ball, high } = nearest(state, at); state.low = high < ball.low + 0.5; if (high < ball.low) { up.copy(upFrom(ball, at)); at.copy(ball.at).addScaledVector(up, ball.r + ball.low); const down = way.dot(up); if (down < 0) way.addScaledVector(up, -down); }
 
