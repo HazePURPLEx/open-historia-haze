@@ -187,9 +187,6 @@ const ProjectionPanel = ({
       >
         {busy ? "Converting the map…" : changed ? "Convert the map" : "The map is in this projection"}
       </button>
-      <Row label="Disable the 3D globe">
-        <Toggle value={current.globe === false} onChange={(off) => onView?.({ globe: !off })} />
-      </Row>
       <Row label="Disable map looping">
         <Toggle value={current.wrap === false} onChange={(off) => onView?.({ wrap: !off })} />
       </Row>

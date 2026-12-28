@@ -540,16 +540,16 @@ const buildWorldStyle = (basemapId, customBg, backgroundDeclared, isGlobe, terra
 // How long basemap tiles must keep loading before "Loading tiles…" shows.
 const LOADING_TOAST_DELAY_MS = 700;
 
-function World({ mapRef, projection: requestedProjection, terrainEnabled, onInitialIdle }) {
+function World({ mapRef, terrainEnabled, onInitialIdle }) {
   // What the scenario allows of its map (world.projection): a flat sheet may
-  // not be wrapped round the 3D globe, whatever the player's setting says, and
-  // may not repeat sideways.
-  const { noGlobe, noWrap } = useWorldBackground();
+  // not repeat sideways.
+  const { noWrap } = useWorldBackground();
   // Where the game has the flat map, the Earth here is the ground under it, flat, and goes where that map goes (GroundUnder.jsx).
   const under = useFlatMap().can;
   const underRef = useRef(under);
   underRef.current = under;
-  const projection = noGlobe || under ? "mercator" : requestedProjection;
+  // Always the flat map: the "3D Globe" option is gone ("delete that option all togather", HazePURPLEx, 2026-12-28).
+  const projection = "mercator";
   const hasReportedInitialIdleRef = useRef(false);
   const [loading, setLoading] = useState(false);
   const loadTimerRef = useRef(null);
