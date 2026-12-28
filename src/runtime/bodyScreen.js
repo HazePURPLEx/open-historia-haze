@@ -46,7 +46,11 @@ export const putAt = (character, id, key, { date = "" } = {}) => {
   if (bag) return withItemInside(character, id, bag.id, { date });
   const place = slotOf(key);
   if (!place || place === "accessory") return character;
-  if (isHeldPlace(place)) return withItemState(character, id, "carried", { place, date });
+  if (isHeldPlace(place)) {
+    // (What was in that hand stays with him: it goes in the bag the new one came out of, or in his pockets.)
+    const next = withItemState(character, id, "carried", { place, date }), from = character.possessions.find((one) => one.id === item.inside && (one.carried || one.wearing));
+    return HANDS.has(place) ? character.possessions.filter((one) => one !== item && one.place === place).reduce((all, one) => (from && from !== one ? withItemInside(all, one.id, from.id, { date }) : withItemState(all, one.id, "carried", { place: "pockets", date })), next) : next;
+  }
   if (goesTo(item, place)) return withItemState(character, id, "worn", { date });
   // (Said once, where it goes: a thing with a place of its own is only worn elsewhere for now.)
   const known = !item.slot || item.slot === "accessory" ? withSlot(character, id, place) : character;
