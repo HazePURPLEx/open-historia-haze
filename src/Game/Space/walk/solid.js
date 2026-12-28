@@ -16,15 +16,15 @@ export const createSolid = () => {
     line, taken: (x, z) => taken(Math.floor(x / CELL), Math.floor(z / CELL)), get size() { return tiles.size * TILE * TILE; },
     /** A round thing: a trunk, a leg, somebody standing there. */
     post(x, z, r) { const many = Math.max(6, Math.ceil((r * 6.3) / CELL)); for (let n = 0; n < many; n += 1) { const a = (n / many) * Math.PI * 2, b = ((n + 1) / many) * Math.PI * 2; line(x + Math.cos(a) * r, z + Math.sin(a) * r, x + Math.cos(b) * r, z + Math.sin(b) * r); } return made; },
-    /** One net of points, as shapes.js builds them. */
-    add({ position, stuff, index }) {
+    /** One net of points, as shapes.js builds them. `low`, `high`: how high up somebody would touch it. */
+    add({ position, stuff, index }, low = LOW, high = HIGH) {
       const p = [0, 0, 0], cut = new Float64Array(24);
       for (let n = 0; n < index.length; n += 3) {
         for (let k = 0; k < 3; k += 1) p[k] = index[n + k] * 3; const [a, b, c] = p, ya = position[a + 1], yb = position[b + 1], yc = position[c + 1], water = stuff[index[n] * 4] === KIND.water;
-        if (!water && (Math.max(ya, yb, yc) < LOW || Math.min(ya, yb, yc) > HIGH)) continue;
-        // The part of the triangle between LOW and HIGH, seen from above: its outline is enough, for nobody gets inside it.
+        if (!water && (Math.max(ya, yb, yc) < low || Math.min(ya, yb, yc) > high)) continue;
+        // The part of the triangle between low and high, seen from above: its outline is enough, for nobody gets inside it.
         let many = 0; const put = (x, z) => { cut[many * 2] = x; cut[many * 2 + 1] = z; many += 1; };
-        if (water) { for (const q of p) put(position[q], position[q + 2]); } else for (let k = 0; k < 3; k += 1) { const q = p[k], o = p[(k + 1) % 3], y0 = position[q + 1], y1 = position[o + 1]; if (y0 >= LOW && y0 <= HIGH) put(position[q], position[q + 2]); const ts = []; for (const edge of [LOW, HIGH]) if ((y0 < edge) !== (y1 < edge) && y0 !== y1) { const t = (edge - y0) / (y1 - y0); if (t > 0 && t < 1) ts.push(t); } ts.sort((s, t) => s - t); for (const t of ts) put(position[q] + (position[o] - position[q]) * t, position[q + 2] + (position[o + 2] - position[q + 2]) * t); }
+        if (water) { for (const q of p) put(position[q], position[q + 2]); } else for (let k = 0; k < 3; k += 1) { const q = p[k], o = p[(k + 1) % 3], y0 = position[q + 1], y1 = position[o + 1]; if (y0 >= low && y0 <= high) put(position[q], position[q + 2]); const ts = []; for (const edge of [low, high]) if ((y0 < edge) !== (y1 < edge) && y0 !== y1) { const t = (edge - y0) / (y1 - y0); if (t > 0 && t < 1) ts.push(t); } ts.sort((s, t) => s - t); for (const t of ts) put(position[q] + (position[o] - position[q]) * t, position[q + 2] + (position[o + 2] - position[q + 2]) * t); }
         for (let k = 0; k < many; k += 1) { const m = (k + 1) % many; line(cut[k * 2], cut[k * 2 + 1], cut[m * 2], cut[m * 2 + 1]); }
       }
       return made;

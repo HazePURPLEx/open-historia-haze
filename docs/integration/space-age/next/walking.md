@@ -55,6 +55,8 @@ In 2022 and 2028 the domes and the passages between them are all there is to wal
 
 `scripts/space-age/walk-test/liss.js` dresses the scene maker's people as Liss, after the looks in `scripts/space-age/alien-looks/liss-people.js` on `claude/project-thread-uenqn1`. All of them are grown.
 
+Somebody on the beach walks under the bridges where the sand lies lower than 2.5 m under them (`HEADROOM`); `groundOf(x, z, y)` and `solid()` go by how high his feet are. Nearer the square the bridges are too low and stop him. Water deeper than half a metre stops him too, and so does the edge, 330 m from the middle: nobody swims.
+
 A picture takes 5.3 to 5.8 million triangles without people and 7.5 to 11.2 million with them, shadows and mirror counted. Only software drawing was measured.
 
 ## What it costs
