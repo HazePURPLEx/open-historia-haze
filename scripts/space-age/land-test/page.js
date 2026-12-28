@@ -18,8 +18,8 @@ const now = { stage: "pick", world: "mars", ship: "kestrel", full: true, before:
 
 const RAD = Math.PI / 180, ballAt = (lng, lat) => new THREE.Vector3(Math.sin(lng * RAD) * Math.cos(lat * RAD), Math.sin(lat * RAD), Math.cos(lng * RAD) * Math.cos(lat * RAD));
 /** A place of fly/places.js with the Sun where it is wanted over `mark`, and his ship some way west of it, on his way there. */
-export const placed = async (place, bars, mark, sun) => {
-  const made = await placeToFly({ place, bars, marks: [mark], over: mark.key }), up = ballAt(mark.lng, mark.lat), east = new THREE.Vector3(Math.cos(mark.lng * RAD), 0, -Math.sin(mark.lng * RAD)), north = up.clone().cross(east), h = sun.high * RAD, w = sun.way * RAD, { r } = made.balls[0];
+export const placed = async (place, bars, mark, sun, home = "") => {
+  const made = await placeToFly({ place, bars, marks: [mark], over: mark.key, home }), up = ballAt(mark.lng, mark.lat), east = new THREE.Vector3(Math.cos(mark.lng * RAD), 0, -Math.sin(mark.lng * RAD)), north = up.clone().cross(east), h = sun.high * RAD, w = sun.way * RAD, { r } = made.balls[0];
   made.sun = east.clone().multiplyScalar(Math.cos(h) * Math.sin(w)).addScaledVector(up, Math.sin(h)).addScaledVector(north, Math.cos(h) * Math.cos(w)).toArray(); const at = up.clone().multiplyScalar(r).addScaledVector(east, -150).addScaledVector(north, -30).setLength(r + 92); made.begin = { ...made.begin, at: at.toArray(), ahead: up.clone().multiplyScalar(r + 40).sub(at).toArray() }; return made;
 };
 
@@ -74,9 +74,9 @@ const meet = () => {
 const press = () => { if (now.stage !== "down") return; const { mode, state } = landing; if (mode === "ship" && state.stage === "air") landing.land(); else if (mode === "ship" && state.stage === "landed") { if (landing.goOut()) lock(); } else if (mode === "foot" && landing.goIn() && document.pointerLockElement) document.exitPointerLock(); };
 const lock = () => { if (canvas.requestPointerLock) Promise.resolve(canvas.requestPointerLock()).catch(() => {}); };
 
-export const build = async ({ place = now.world, bars = WORLDS[now.world].bars || AGES[WORLDS[now.world].age].bars, city = cityOf({ ...AGES[WORLDS[now.world].age], bars }), base = WORLDS[now.world].base, sun = WORLDS[now.world].sun } = {}) => {
+export const build = async ({ place = now.world, bars = WORLDS[now.world].bars || AGES[WORLDS[now.world].age].bars, city = cityOf({ ...AGES[WORLDS[now.world].age], bars }), base = WORLDS[now.world].base, sun = WORLDS[now.world].sun, home = "" } = {}) => {
   renderer = new THREE.WebGLRenderer({ canvas, antialias: true, powerPreference: "high-performance" });
-  const made = await placed(place, bars, base, sun), craft = craftOf(now.ship); skies = createSkies({ made, mark: base, bars }); fly = createFly(canvas, { place: made, calm, craft, on: renderer, heavens: skies.sky }); landing = createLanding({ fly, on: renderer, canvas, place: made, mark: base, city, craft, calm, full: now.full, painted: skies.painted, start: () => new Worker("ground-worker.js", { type: "module" }) }); size(); return { fly, landing, renderer };
+  const made = await placed(place, bars, base, sun, home), craft = craftOf(now.ship); skies = createSkies({ made, mark: base, bars }); fly = createFly(canvas, { place: made, calm, craft, on: renderer, heavens: skies.sky }); landing = createLanding({ fly, on: renderer, canvas, place: made, mark: base, city, craft, calm, full: now.full, painted: skies.painted, start: () => new Worker("ground-worker.js", { type: "module" }) }); size(); return { fly, landing, renderer };
 };
 const pressed = () => { for (const [box, own] of [["worlds", now.world], ["ships", now.ship], ["fuller", String(now.full)]]) for (const one of $(box).children) one.setAttribute("aria-pressed", String(one.dataset.key === own)); };
 // (Another ship or another drawing: the ground is made again for it.)

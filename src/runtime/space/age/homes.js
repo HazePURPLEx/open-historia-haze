@@ -4,7 +4,7 @@
 // in the game yet. A home is seen as one from the day he has met its people (others.js): before that it looks like any other world. Where people of his live
 // round the same star it stays an ordinary world, unless a young people lives there too. Looks and words only: it is worth what it was. Kept nowhere. Pure.
 import { othersOf } from "./others.js";
-import { peopleOn, peoples } from "./peoples.js";
+import { peopleNamed, peopleOn, peoples } from "./peoples.js";
 import { coloniesOf } from "./standing.js";
 import { starOf } from "./stars.js";
 import { youngOnWorld } from "./young.js";
@@ -30,6 +30,8 @@ export const YOUNG_HOMES = Object.freeze([
   "A hundred thousand pools, each with its own colour.", "A black sea whose waves glow at night.", "White ice, with a chain of round seas in it.", "Towns in rings round every lake.", "Bands of cloud from pole to pole, with green between them.",
   "Copper red jungle and a turquoise sea.", "One golden sea, and so shallow that you can see its floor.", "Its land is made of black six-sided stones.", "Its sand is blown into rings.", "Snow, then a belt of autumn, then green.",
 ]);
+/** Where a people lives, by its name in others.js; "" for one that isn't known here. */
+export const homeOf = (id) => Object.keys(GREAT_HOMES).find((place) => GREAT_HOMES[place].people === id) || peopleNamed(id)?.world || "";
 /** Every world that is somebody's home, met or not. */
 export const homeWorlds = () => [...Object.keys(GREAT_HOMES), ...peoples().map(({ world }) => world)];
 

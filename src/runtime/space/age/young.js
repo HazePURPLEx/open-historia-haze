@@ -63,7 +63,7 @@ export const withDeal = (world, id, deal, when) => {
 // --- Its days (parts.js) ----------------------------------------------------------------------------------------------------------------------------------------------
 const rowsIn = (age) => Object.entries(age.others).filter(([, { kind }]) => kind === "young");
 // Those he comes to meet: in a region his people are in, round a star a ship of his has been to, and the first of all with his second region.
-const toMeet = (world, day, first) => { const { regions, others } = ageOf(world), many = Object.keys(regions).length; return peoples().filter((one) => !others[youngId(one)] && !isGone(world, one.world, day) && ((one.n === 1 && many >= first) || regions[one.region] || beenOn(world, one.star, day))); };
+const toMeet = (world, day, first) => { const { regions, others } = ageOf(world), many = Object.keys(regions).length; return peoples().filter((one) => one.n <= n(world, "many") && !others[youngId(one)] && !isGone(world, one.world, day) && ((one.n === 1 && many >= first) || regions[one.region] || beenOn(world, one.star, day))); };
 const TOLD = Object.freeze({
   step: ({ name, sign }, step) => (step === YOUNG_STEPS.length - 1 ? `The ${name} have reached the stars, with ships of their own` : `The ${name} have come from ${YOUNG_STEPS[step - 1]} to ${YOUNG_STEPS[step]}: ${sign[YOUNG_STEPS[step]]}`),
   war: ({ name }) => `The ${name} are at war with each other over what you brought them, and want nothing more from you for now`,
