@@ -15,7 +15,7 @@ const FORMS = ["lilac", "blue", "green", "red"], KEEPS = 7, TAKES = 3;
 /** `who`: { kind, drawn, name, home } (runtime/space/age/races.js `speakerOf`); `base`: where the game's files are, `maker`: the scene maker's. Gives { size(w, h, dots), dispose() }; `onReady` once they stand there. */
 export const createFaceToFace = async ({ canvas, who, base, maker, calm = false, onReady = () => {} }) => {
   const renderer = new WebGLRenderer({ canvas, antialias: true }), scene = new Scene(), camera = new PerspectiveCamera(24, 960 / 550, 0.1, 100); let gone = false, frame = 0, before = 0, seconds = 0, next = 2.2, home = null, people = null;
-  renderer.toneMapping = ACESFilmicToneMapping; renderer.shadowMap.enabled = true; renderer.shadowMap.type = PCFShadowMap; camera.position.set(0.14, 1.6, 2.35); camera.lookAt(-0.06, 1.5, 0); camera.updateMatrixWorld();
+  renderer.toneMapping = ACESFilmicToneMapping; renderer.shadowMap.enabled = true; renderer.shadowMap.type = PCFShadowMap; camera.position.set(0.1, 1.7, 1.72); camera.lookAt(-0.05, 1.645, 0); camera.updateMatrixWorld();
   const dispose = () => { if (gone) return; gone = true; cancelAnimationFrame(frame); people?.dispose(); home?.dispose(); renderer.dispose(); renderer.forceContextLoss(); };
   try {
     const row = { name: who.name, drawn: who.drawn, age: 34, x: 0, z: 0, turn: 0, stays: true }, [made, own] = await Promise.all([HOMES[who.home](), lookOfRace(who.kind, row, base)]); home = made; if (gone) { home.dispose(); return { size() {}, dispose }; }
