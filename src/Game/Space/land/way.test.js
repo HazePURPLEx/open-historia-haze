@@ -43,6 +43,10 @@ test("out of space he goes down only where he points at the ground, wherever it 
   const go = (input, seconds) => { for (let n = 0; n < seconds / dt; n += 1) { fly(state, { x: 0, y: 0, ...input, aim: { from: state.at.clone(), way: V(0, 0, -1).applyQuaternion(state.turn) }, muzzles: [V(0, 0, -1)] }, dt); if (goesDown(state, balls[0])) return true; } return false; };
   assert.equal(goesDown(state, balls[0]), false); assert.equal(go({ ahead: true }, 6), true); state.turn.premultiply(new THREE.Quaternion().setFromAxisAngle(V(1, 0, 0), Math.PI)); assert.equal(goesDown(state, balls[0]), false);
 });
+test("straight down he goes in too, however few pictures a second there are", () => {
+  const balls = [{ at: V(), r: MARS.r, low: MARS.low, km: MARS.km }];
+  for (const each of [1 / 60, 1 / 25, 0.05]) for (const boost of [false, true]) { const state = createFlight({ ship: "kestrel", at: [0, MARS.r + MARS.low + 40, 0], ahead: [0, -1, 1e-4], balls }); let down = false; for (let n = 0; n < 20 / each && !down; n += 1) { state.targets = []; fly(state, { x: 0, y: 0, ahead: true, boost, aim: { from: state.at.clone(), way: V(0, -1, 0) }, muzzles: [V(0, 0, -1)] }, each); down = goesDown(state, balls[0]); } assert.ok(down, `${each} ${boost}`); }
+});
 test("however fast and flat he comes in, he stays down and isn't thrown off the world again", () => {
   const site = siteOn(MARS), balls = [{ at: V(), r: MARS.r, low: MARS.low, km: MARS.km }], top = MARS.r + MARS.low;
   for (const ship of ["kestrel", "bastion"]) for (const side of [0, 60]) for (const deg of [45, 20, 12, 5]) {

@@ -7,6 +7,9 @@
 // Time can stop by itself on the way, for what needs him: then the hyperdrive is off, and Flight.jsx asks him.
 import { addGameDays, diffGameDays } from "../../../../runtime/gameDates.js";
 import { boundFor, fliesRound, withOwnArrival, withOwnCourse } from "../../../../runtime/space/age/pilot.js";
+import { fleetsOf } from "../../../../runtime/space/age/fleets.js";
+import { whereIs } from "../../../../runtime/space/age/aloft.js";
+import { worldOf } from "../../../../runtime/space/age/whereHe.js";
 import { goneWorlds } from "../../../../runtime/space/age/gone.js";
 import { engineByHand, takesNoTime } from "../../../../runtime/space/age/roads.js";
 import { stoppedOf } from "../../../../runtime/space/age/stopped.js";
@@ -25,7 +28,7 @@ export const roundTheSun = (place) => PLACES.has(place);
 /** `today()`: { world, when: { date, round } } as the save has it; `looks(place)`, `towns()`, `hour()`: as picture.js; `write(change)`: into the save, a promise; `onAway()`: he has left the world he was at; `onHere(place)`: he is
     at one, and it is written down; `onHome()`: he is by an Earth he had stopped; `onStop(why)`: time has stopped on the way. */
 export const createRoaming = ({ today, looks, towns, hour, write, onAway, onHere, onHome, onStop }) => {
-  let place = null, begun = "", way = null, since = 0, wants = "", sure = 0, bound = "", due = "", here = "", busy = false;
+  let place = null, begun = "", way = null, since = 0, wants = "", sure = 0, bound = "", due = "", here = "", busy = false, seen = {};
   const now = () => diffGameDays(begun, timeNow().date) + partOfDay(), drive = () => place?.system.drive, without = () => goneWorlds(today().world).filter(roundTheSun).sort();
   const ballAt = (key) => place.system.ballsOf(key)[0], daysTo = (key, at) => Math.max(2, Math.ceil(drive().daysTo(ballAt(key), at)));
   const slow = () => { way?.leave(); way = null; }, lag = ({ date }) => Math.max(0, diffGameDays(date, timeNow().date));
@@ -40,7 +43,7 @@ export const createRoaming = ({ today, looks, towns, hour, write, onAway, onHere
     } finally { busy = false; }
   };
   return {
-    get on() { return Boolean(place && !place.system.gone); }, get drive() { return this.on ? drive() : null; },
+    get place() { return place; }, get on() { return Boolean(place && !place.system.gone); }, get drive() { return this.on ? drive() : null; },
     /** He is out between the worlds, on a way he steers. */
     get between() { return this.on && !here; },
     /** The one he is bound for there, or "". */
@@ -51,6 +54,8 @@ export const createRoaming = ({ today, looks, towns, hour, write, onAway, onHere
       if (this.on && gone.join() === place.without) { await place.system.ready(to); Object.assign(place.begin, place.system.comeTo(at)); return place; }
       begun = timeNow().date; const its = createSystem({ date: begun, now, across: (km) => { const { world } = today(), { date } = timeNow(); return takesNoTime(world, date) ? 0 : daysByHand(engineByHand(world, date), km); }, looks, towns, hour, without: gone, at }); its.without = gone.join(); await its.first; place = its; return its;
     },
+    /** The names of his fleets that are at a world today, by its place. */
+    fleets() { const { world } = today(), { date } = timeNow(); if (seen.world !== world || seen.date !== date) { const by = {}; for (const one of fleetsOf(world)) { const now = whereIs(one, date), at = now.state === "flying" ? "" : worldOf(world, now.from, date); if (at) (by[at] ||= []).push(one.name); } seen = { world, date, by }; } return seen.by; },
     /** The other worlds are made while he flies; those he has changed are made again. */
     fill: () => (place ? place.system.fill().catch((error) => console.warn("[system]", error)) : null), refresh: () => (place ? place.system.refresh().then(() => place.system.fill()).catch((error) => console.warn("[system]", error)) : null),
     /** What land/inGame.js takes of the world he is at, or null. */
