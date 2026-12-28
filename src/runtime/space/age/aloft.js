@@ -108,6 +108,9 @@ export const againstHim = (world, country) => warsWith(world, country).some((war
 
 // --- What countries take from him ---------------------------------------------------------------------------------------------------------------
 export { SALES };
+const FUEL_NEED = "Their space ships fly on your starlight fuel";
+// Whether a country had starlight fuel of him this month (spareGoods.js).
+const fuelled = (world, country, date) => { const on = `${date.slice(0, -2)}01`; return Object.entries(ageOf(world).fuels).some(([name, row]) => row.paid === on && fold(name) === fold(country)); };
 const PORT_NEED = "Goods from space land at your port there";
 const upTo = (most, half, count) => (count > 0 ? (most * count) / (count + half) : 0);
 const day = (world, date) => date || normalizeSpace(world?.hisSpace).on;
@@ -142,7 +145,8 @@ const inSpace = (world) => Boolean(world?.hisSpace?.age);
 export const needsFromSpace = (world, country, date = "") => {
   if (!inSpace(world)) return [];
   const { power, metal, medicine, port } = takes(world, country, date), more = moreBy(world, "needed", date);
-  return [...(power ? [{ what: SALES.power.need, worth: Math.round(upTo(14, 1, power) * more) }] : []), ...(metal ? [{ what: SALES.metal.need, worth: Math.max(1, Math.round(upTo(12, 10, metal) * more)) }] : []), ...(medicine ? [{ what: SALES.medicine.need, worth: Math.max(1, Math.round(upTo(HOME_DIALS.need, HOME_DIALS.half, medicine) * more)) }] : []), ...(port ? [{ what: PORT_NEED, worth: Math.max(1, Math.round(upTo(EARTH_DIALS.portNeed, EARTH_DIALS.portHalf, port) * more)) }] : [])];
+  const fuel = fuelled(world, country, day(world, date)) ? ruleNumber(world, "g-fuel-need") : 0;
+  return [...(fuel ? [{ what: FUEL_NEED, worth: Math.round(fuel * more) }] : []), ...(power ? [{ what: SALES.power.need, worth: Math.round(upTo(14, 1, power) * more) }] : []), ...(metal ? [{ what: SALES.metal.need, worth: Math.max(1, Math.round(upTo(12, 10, metal) * more)) }] : []), ...(medicine ? [{ what: SALES.medicine.need, worth: Math.max(1, Math.round(upTo(HOME_DIALS.need, HOME_DIALS.half, medicine) * more)) }] : []), ...(port ? [{ what: PORT_NEED, worth: Math.max(1, Math.round(upTo(EARTH_DIALS.portNeed, EARTH_DIALS.portHalf, port) * more)) }] : [])];
 };
 // What the better it is for it, by what he brings: [{ name, parts: { "<part>": points } }], as a contract's are. For its card (fromSpaceSaid) and for its numbers.
 const lifts = (world, country, date) => {
@@ -160,8 +164,8 @@ export const fromSpaceSaid = (world, country, date = "") => {
   const all = lifts(world, country, date).map(({ name, parts }) => ({ name, say: Object.entries(parts).map(([part, by]) => `${DOES[part]} +${by}`).join(", ") })); if (!all.length) return null;
   const names = all.map(({ name }, at) => (at ? name.toLowerCase() : name)); return { say: names.length > 1 ? `${names.slice(0, -1).join(", ")} and ${names.at(-1)}` : `${names[0]}: ${all[0].say}`, all };
 };
-export const countriesFromSpace = (world, date = "") => (inSpace(world) ? [...new Set([...salesOn(world, day(world, date)).map((one) => one.country), ...ageOf(world).fleets.filter((one) => one.order?.do === "help").map((one) => one.order.to), ...(portOf(world) && freightersLanding(world) ? [landOfPort(world)].filter(Boolean) : [])])] : []);
+export const countriesFromSpace = (world, date = "") => (inSpace(world) ? [...new Set([...salesOn(world, day(world, date)).map((one) => one.country), ...Object.keys(ageOf(world).fuels), ...ageOf(world).fleets.filter((one) => one.order?.do === "help").map((one) => one.order.to), ...(portOf(world) && freightersLanding(world) ? [landOfPort(world)].filter(Boolean) : [])])] : []);
 // How well he is known in a country for the help his ships carried there: the most Freighters there were, or 0.
 export const helpCarried = (world, country) => (inSpace(world) ? Object.entries(ageOf(world).helped).filter(([name]) => fold(name) === fold(country)).reduce((most, [, one]) => Math.max(most, Number(one?.ships) || 0), 0) : 0);
 // Whether what he has up there moves with the days of a skip for anything on Earth (skies.js).
-export const touchesEarth = (world) => inSpace(world) && (ageOf(world).sells.length > 0 || Boolean(portOf(world) && ageOf(world).fleets.some((one) => one.order?.do === "trade")) || ageOf(world).fleets.some((one) => OVER.has(one.order?.do)));
+export const touchesEarth = (world) => inSpace(world) && (ageOf(world).sells.length > 0 || Object.keys(ageOf(world).fuels).length > 0 || Boolean(portOf(world) && ageOf(world).fleets.some((one) => one.order?.do === "trade")) || ageOf(world).fleets.some((one) => OVER.has(one.order?.do)));

@@ -24,6 +24,7 @@ import { Roads, Storm } from "./Roads.jsx";
 import { WeaponsHere } from "./weapons/Weapons.jsx";
 import { WorksHere } from "./works/Works.jsx";
 import { SalesCard } from "./Sales.jsx";
+import { ChartsCard, FuelCard, RelicsCard, WaresCard } from "./Wares.jsx";
 import { roadOn } from "../../runtime/space/age/roads.js";
 import { Gate } from "./stars/Gate.jsx";
 import { daySaid, moneySaid, onTheWay, spanSaid, waySaid } from "./spaceView.js";
@@ -68,6 +69,10 @@ export function OverviewCard({ world, player, when, said, at, go, onTree, onOthe
     <WorksHere {...{ world, when, said }} at={{ star: "sun" }} />
     <WeaponsHere {...{ world, when, said, go }} star="sun" />
     <Roads {...{ world, player, when, said, go, onTree }} at={{ star: "sun" }} />
+    <WaresCard {...{ world, date, when, said, go }} />
+    <FuelCard {...{ world, when, said }} />
+    <ChartsCard {...{ world, player, when, said, go }} />
+    <RelicsCard {...{ world, player, when, said }} />
     <SalesCard key={at.form} world={world} player={player} when={when} said={said} sent={at.form} />
     {(knows(world, "Star Gates", date) || gateOn(world, "sun")) && <Gate star="sun" {...{ world, player, when, said, onTree }} />}
     {back.length > 0 && <article><small>What has happened</small>{(all ? back : back.slice(0, 4)).map((row) => <p key={`${row.id}:${row.what}:${row.date}:${row.part || row.place || ""}`} className="oh-space-news"><em data-no-translate="">{daySaid(row.date)}</em>{row.says || saidOf(row)}.</p>)}{back.length > 4 && <button type="button" className="oh-win-quiet" onClick={() => setAll(!all)}>{all ? "Show less" : `Show all ${back.length}`}</button>}</article>}
