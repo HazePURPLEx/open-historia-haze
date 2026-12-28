@@ -1,0 +1,16 @@
+/*! Open Historia — films page.js © 2026 Nicholas Krol, AGPL-3.0-or-later (see LICENSE). */
+// node shoot.mjs <built folder> <where the pictures go> <shot> [--stills=t,t,…] [--from=n --to=n] [--w= --h=] [--bare] [--cost]
+import http from "node:http";
+import fs from "node:fs";
+import path from "node:path";
+import { createRequire } from "node:module";
+
+const { chromium } = createRequire(process.env.PLAYWRIGHT || import.meta.url)("playwright"), [folder, out, shot, ...more] = process.argv.slice(2), how = Object.fromEntries(more.map((one) => one.replace(/^--/, "").split("="))), TYPES = { ".js": "text/javascript", ".html": "text/html", ".json": "application/json", ".webp": "image/webp", ".png": "image/png", ".jpg": "image/jpeg" };
+const server = http.createServer((ask, answer) => { const file = path.join(folder, decodeURIComponent(ask.url.split("?")[0])); if (!file.startsWith(path.resolve(folder)) || !fs.existsSync(file) || fs.statSync(file).isDirectory()) { answer.writeHead(404); answer.end(); return; } answer.writeHead(200, { "content-type": TYPES[path.extname(file)] || "application/octet-stream" }); fs.createReadStream(file).pipe(answer); }).listen(0); await new Promise((done) => { server.once("listening", done); });
+const w = Number(how.w || 1280), h = Number(how.h || 720), browser = await chromium.launch({ args: ["--use-gl=angle", "--use-angle=swiftshader", "--enable-unsafe-swiftshader", "--ignore-gpu-blocklist"] }), page = await browser.newPage({ viewport: { width: w, height: h } }); page.on("console", (said) => { if (said.type() === "error" || said.type() === "warning") console.log(said.text().slice(0, 900)); }); page.on("pageerror", (error) => console.log("ERR", error.message));
+await page.goto(`http://localhost:${server.address().port}/index.html?shot=${shot}&w=${w}&h=${h}${"bare" in how ? "&bare" : ""}${how.sky ? `&sky=${how.sky}` : ""}`); await page.waitForFunction("document.title === 'ready' || document.title === 'failed'", null, { timeout: 170000 }); fs.mkdirSync(out, { recursive: true });
+const long = await page.evaluate((name) => window.film.begin(name), shot), save = async (name, data) => fs.writeFileSync(path.join(out, name), Buffer.from(data.split(",")[1], "base64"));
+if ("cost" in how) { await page.evaluate(() => { for (let n = 0; n < 30; n += 1) window.film.picture(0); }); console.log(shot, JSON.stringify(await page.evaluate(() => window.film.cost()))); }
+else if (how.stills) { let n = 0; for (const t of how.stills.split(",").map(Number)) { const to = Math.round(t * 24); const data = await page.evaluate(([from, till]) => { let last = ""; for (let k = from; k < till; k += 1) last = window.film.picture(k === till - 1 ? 0.92 : 0); return last; }, [n, to]); n = to; await save(`${shot}-${t}.jpg`, data); } }
+else { const from = Number(how.from || 0), to = Number(how.to || Math.round(long * 24)); if (from) await page.evaluate((many) => { const { fly } = window.film; void fly; for (let k = 0; k < many; k += 1) window.film.picture(0); }, from); for (let n = from; n < to; n += 1) await save(`${shot}-${String(n).padStart(4, "0")}.jpg`, await page.evaluate(() => window.film.picture())); }
+await browser.close(); server.close(); console.log("done", shot);

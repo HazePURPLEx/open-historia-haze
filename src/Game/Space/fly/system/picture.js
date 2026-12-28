@@ -21,10 +21,10 @@ const plainOf = (size, [r, g, b]) => {
 };
 
 /** `date`, `part`, `engine`, `rule`: as in drive.js; `towns`: the Earth's, [[lng, lat, people]]. Gives a place for scene.js createFly, with `first`: a promise of when the Earth and the Moon are ready. */
-export const createSystem = ({ towns = [], ...how }) => {
+export const createSystem = ({ towns = [], heavens = null, own = {}, ...how }) => {
   const drive = createDrive(how), { balls } = drive, all = new THREE.Group(), solids = new THREE.Group(), sun = createSun(balls[0].r), below = V(), eye = V(), to = V(), light = V(), way = V(), turned = Q(), undone = Q(), looks = new Map(); let sky = null, renderer = null, gone = false, first = null;
   const wear = (ball, look) => { const was = looks.get(ball); if (was) { all.remove(was.shell); solids.remove(was.solid); was.dispose(); } looks.set(ball, look); all.add(look.shell); solids.add(look.solid); };
-  for (const ball of balls) { wear(ball, ball === balls[0] ? sun : plainOf(ball.r, ball.one.dot)); ball.ready = ball === balls[0]; ball.below = [0.09, 0.088, 0.085]; if (ball.one.giant) { ball.low = 60; ball.slow = 700; } } all.add(sun.fire, sun.shine);
+  for (const ball of balls) { wear(ball, ball === balls[0] ? sun : own[ball.one.key]?.(ball.r) || plainOf(ball.r, ball.one.dot)); ball.ready = ball === balls[0]; ball.below = [0.09, 0.088, 0.085]; if (ball.one.giant) { ball.low = 60; ball.slow = 700; } } all.add(sun.fire, sun.shine);
   const g = new THREE.BufferGeometry(), spots = new Float32Array(balls.length * 3), hues = new Float32Array(balls.length * 3); g.setAttribute("position", new THREE.BufferAttribute(spots, 3)); g.setAttribute("hue", new THREE.BufferAttribute(hues, 3));
   const dots = new THREE.Points(g, new THREE.ShaderMaterial({ ...ADDED, depthTest: false, uniforms: { ratio: { value: 1 } }, vertexShader: "attribute vec3 hue; uniform float ratio; varying vec3 c; void main() { c = hue; gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.); gl_PointSize = 9. * ratio; }", fragmentShader: "varying vec3 c; void main() { float d = length(gl_PointCoord - .5) * 2.; if (d > 1.) discard; gl_FragColor = vec4(c * (smoothstep(.42, .16, d) * 1.1 + exp(-d * 4.5) * .55) * smoothstep(1., .6, d), 0.); }" })); dots.frustumCulled = false; dots.renderOrder = -8.5; all.add(dots);
   // The look of a world, and of the giant with it where it is the moon of one.
@@ -34,7 +34,7 @@ export const createSystem = ({ towns = [], ...how }) => {
     ball.low = its.balls[0].low; ball.below = its.below || [0.14, 0.24, 0.42]; if (giant) giant.below = its.giant.rim.map((v) => v * 0.3);
     for (const [one, look] of made) { if (renderer) { for (const { value } of Object.values(look.shell.material.uniforms)) if (value?.isTexture) { renderer.initTexture(value); await new Promise((done) => { setTimeout(done, 30); }); } const wait = new THREE.Scene(); wait.add(look.shell); await renderer.compileAsync(wait, new THREE.PerspectiveCamera()); if (gone) return; } wear(one, look); one.ready = true; }
   };
-  const load = async () => { const left = [...new Set(balls.map(({ one }) => one.place).filter(Boolean))], next = () => { const wants = [drive.ahead, drive.near].map((ball) => ball?.one.place).find((key) => left.includes(key)); return left.splice(wants ? left.indexOf(wants) : 0, 1)[0]; }; await make(left.splice(left.indexOf("earth"), 1)[0]); await make(left.splice(left.indexOf("moon"), 1)[0]); return async () => { while (left.length && !gone) await make(next()); }; };
+  const load = async () => { const left = [...new Set(balls.map(({ one }) => one.place).filter(Boolean))], next = () => { const wants = [drive.ahead, drive.near].map((ball) => ball?.one.place).find((key) => left.includes(key)); return left.splice(wants ? left.indexOf(wants) : 0, 1)[0]; }; await make(left.splice(left.indexOf("earth"), 1)[0]); await make(left.splice(left.indexOf("moon"), 1)[0]); return async (only = null) => { if (only) for (let n = left.length - 1; n >= 0; n -= 1) if (!only.includes(left[n])) left.splice(n, 1); while (left.length && !gone) await make(next()); }; };
   // He begins over the Earth's day side, looking to the Moon over the edge of it.
   const [earth, moon] = ["earth", "moon"].map((key) => balls.find(({ one }) => one.key === key)), begin = (() => { const m = moon.at.clone().normalize(), up = balls[0].at.clone().normalize(); up.addScaledVector(m, -up.dot(m)).normalize(); return { at: up.clone().multiplyScalar(earth.r + 120).toArray(), ahead: m.addScaledVector(up, -0.17).toArray() }; })();
   // Each as it is seen from where he looks: brought near enough for its shader, hung near enough for the camera, and turned as it is.
@@ -57,7 +57,7 @@ export const createSystem = ({ towns = [], ...how }) => {
       drive, below,
       // What scene.js hangs up: one thing for all the worlds, and the sky, which stands still while the frame turns.
       look: { shell: all, solid: solids, set: hang, dispose: () => { gone = true; for (const one of looks.values()) one.dispose(); g.dispose(); dots.material.dispose(); } },
-      sky: (with_) => { renderer = with_; sky = createSky(with_, V(1), { ours: false, bare: true, balls: [] }); return { group: sky.group, set: (seen) => { sky.set(seen); sky.group.quaternion.copy(drive.back); dots.material.uniforms.ratio.value = seen.ratio; }, dispose: sky.dispose }; },
+      sky: (with_) => { renderer = with_; sky = heavens ? heavens(with_) : createSky(with_, V(1), { ours: false, bare: true, balls: [] }); return { group: sky.group, set: (seen) => { sky.set(seen); sky.group.quaternion.copy(drive.back); dots.material.uniforms.ratio.value = seen.ratio; }, dispose: sky.dispose }; },
     },
   };
   first = load().then((rest) => { place.rest = rest; }); place.first = first; return place;
