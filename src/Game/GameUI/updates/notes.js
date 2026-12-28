@@ -323,6 +323,7 @@ const NEW_UPDATES = [
         "The black market on your phone sells the first four. The armoury of a garrison in one of your colonies sells all six.",
         "Build one yourself in your Workshop: say which weapon it is, and it goes among your Things when it is done.",
         "Is something you already own a weapon? Press it among your Things, then Change, and say which.",
+        "Mended: press any building or free plot in a colony on the ground, and its card opens.",
       ],
     }],
   },
