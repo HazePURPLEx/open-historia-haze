@@ -1,6 +1,6 @@
 /*! Open Historia — walking in a colony of his, as his game has it © 2026 Nicholas Krol, AGPL-3.0-or-later (see LICENSE). */
 // The whole screen round afoot.js: keys, the mouse and what is written over the picture. The city, its people and what he has with him are read from the save as he steps
-// out; what he does there goes into it by the game's own ways (talking: talk/TalkHere.jsx; his things: things/SavedThings.jsx). Walking makes no request and passes no time.
+// out; what he does there goes into it by the game's own ways (talking: talk/TalkHere.jsx; his things: things/SavedThings.jsx; a fight: fought.js). Walking makes no request and passes no time.
 import React, { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { createPortal } from "react-dom";
 import { ARMS, armsWithHim } from "../../../runtime/carriedArms.js";
@@ -13,18 +13,22 @@ import { reduceMotionEnabled } from "../../../runtime/mapSettings.js";
 import { getRuntimeValue } from "../../../runtime/runtimeStore.js";
 import { looksOf } from "../../../runtime/sceneMoves.js";
 import { asColony } from "../../../runtime/space/age/colony.js";
+import { airlessIn, leakRules } from "../../../runtime/space/age/onFoot.js";
 import { colonyBy } from "../../../runtime/space/age/standing.js";
 import { everybodyNow } from "../../../runtime/talk/about.js";
 import { useRuntimeState } from "../../../runtime/useRuntimeState.js";
 import { newcomer } from "../../../SceneMaker/js/people/newcomer.js";
 import { MAKER_BASE } from "../../GameUI/makerReady.js";
 import { isTyping } from "../../GameUI/useEscape.js";
+import { LEAK } from "../arms/leak.js";
+import { createTally } from "../arms/tally.js";
 import { useSeat } from "../seat/useSeat.js";
 import { dealerWears } from "../talk/looks.js";
 import { sunAt } from "../talk/night.js";
 import { TalkHere } from "../talk/TalkHere.jsx";
 import { TalkHint } from "../talk/TalkPanel.jsx";
 import { createAfoot, SEES } from "./afoot.js";
+import { writeFought } from "./fought.js";
 import { cityThere } from "./hisCity.js";
 import { cityOf } from "./plan.js";
 import { createWalk } from "./scene.js";
@@ -42,13 +46,13 @@ const looksIn = (made, { world, player, date }) => { const ages = looksHere(worl
 /** `colony`: its id, or that of a base; `onEnd()`: back to its page. */
 export default function Walk({ colony: id, onEnd }) {
   const [stage, setStage] = useState("wait"), [near, setNear] = useState(null), [talk, setTalk] = useState(null), [things, setThings] = useState(false), [hand, setHand] = useState(""), [free, setFree] = useState(false), [said, setSaid] = useState("");
-  const canvas = useRef(null), afoot = useRef(null), held = useRef({}), latest = useRef({}), over = useRef({}), left = useRef(onEnd); useEffect(() => { left.current = onEnd; });
+  const canvas = useRef(null), afoot = useRef(null), held = useRef({}), latest = useRef({}), over = useRef({}), counted = useRef(null), left = useRef(onEnd); useEffect(() => { left.current = onEnd; });
   const character = useRuntimeState("world", (world) => world?.character || null), arms = useMemo(() => armsWithHim(normalizeCharacter(character)), [character]), ready = stage === "walk";
   const mode = useSeat({ kind: "foot", can: !talk && !things && stage !== "wait", onEsc: () => left.current() }), plays = ready && mode === "in" && !talk && !things;
   useEffect(() => { latest.current = { plays, near, arms, hand, mode }; });
   const rest = useCallback(() => { held.current = {}; afoot.current?.sounds.beam(false); afoot.current?.sounds.wind(0); }, []), lock = useCallback(() => { const box = canvas.current; if (!box?.requestPointerLock) { setFree(true); return; } Promise.resolve(box.requestPointerLock()).then(() => setFree(false)).catch(() => setFree(true)); }, []);
   // (With the menus, the map, a talk or his things before him everything stands still, and the mouse is his again.)
-  useEffect(() => { if (plays) { lock(); return; } rest(); if (document.pointerLockElement) document.exitPointerLock(); }, [plays, lock, rest]);
+  useEffect(() => { if (plays) { lock(); return; } rest(); counted.current?.(); if (document.pointerLockElement) document.exitPointerLock(); }, [plays, lock, rest]);
   // (Nothing is in his hands that he hasn't with him any more.)
   useEffect(() => { afoot.current?.fight.forget(arms.map((one) => one.id)); if (!arms.some((one) => one.id === hand)) setHand(""); }, [arms, hand]);
   const take = useCallback((n) => { const { arms: all, hand: has } = latest.current, one = all[n]; if (!one || !afoot.current) return; if (one.id === has) { afoot.current.fight.forget([]); setHand(""); return; } afoot.current.fight.draw(one.id, one.arm); setHand(one.id); }, []);
@@ -57,22 +61,23 @@ export default function Walk({ colony: id, onEnd }) {
   useEffect(() => {
     let gone = false, frame = 0, before = 0, ratio = Math.min(window.devicePixelRatio || 1, 1.5), slow = 0, frames = 0, hush = 0; const calm = reduceMotionEnabled(), box = canvas.current;
     const size = () => afoot.current?.walk.size(Math.max(1, window.innerWidth), Math.max(1, window.innerHeight), ratio);
-    const tell = (what) => { if (what === "hurt" && over.current.red) over.current.red.style.opacity = "0.7"; if (what === "choked") afoot.current.wake(); if (SAID[what]) { setSaid(SAID[what]); window.clearTimeout(hush); hush = window.setTimeout(() => setSaid(""), 5000); } };
+    const tally = createTally({ lives: (one) => one.row?.lives !== false }), count = (leaves = false) => { const it = afoot.current; if (it) void writeFought(town, tally.take(it.air, leaves), it.folk).catch((error) => setSaid(String(error?.message || error))); }; let town = id;
+    counted.current = count; const tell = (what, more) => { tally.told(what, more); if (what === "hurt" && over.current.red) over.current.red.style.opacity = "0.7"; if (what === "choked") afoot.current.wake(); if (SAID[what]) { setSaid(SAID[what]); window.clearTimeout(hush); hush = window.setTimeout(() => setSaid(""), 5000); } };
     const turn = (now) => {
       if (gone) return; frame = requestAnimationFrame(turn); const real = (now - before) / 1000, dt = Math.min(0.05, Math.max(0, real)), it = afoot.current; before = now; if (!it || (!latest.current.plays && !it.talks) || latest.current.mode !== "in") return;
-      it.step(dt, held.current, { tall: box.height }); held.current.load = false; const { near: next, passes } = it.see(); setNear((had) => (had === next ? had : next)); write(over.current, it, passes, dt);
+      it.step(dt, held.current, { tall: box.height }); it.draw(); if (tally.due(dt)) count(); held.current.load = false; const { near: next, passes } = it.see(); setNear((had) => (had === next ? had : next)); write(over.current, it, passes, dt);
       // (On a slow graphics card the picture is drawn with fewer points, until it goes smoothly.)
       if (real < 0.5) { slow += real; frames += 1; } if (slow > 2) { if (slow / frames > 0.024 && ratio > 0.5) { ratio = Math.max(0.5, ratio * 0.8); size(); } slow = 0; frames = 0; }
     };
     (async () => {
-      const now = today(), its = asColony(now.world, id, now.date), colony = its.id ? colonyBy(its.world, its.id) : null; if (!colony) { left.current(); return; }
+      const now = today(), its = asColony(now.world, id, now.date), colony = its.id ? colonyBy(its.world, its.id) : null; if (!colony) { left.current(); return; } town = its.id;
       const made = (await madeLists.load("people").catch(() => null)) || []; await breath(); if (gone) return;
       const stands = cityThere(its.world, colony, now.date), city = cityOf(stands), walk = createWalk({ canvas: box, city, place: stands.place, seed: stands.seed, near: stands.near, sun: sunAt(HOUR) });
-      afoot.current = createAfoot({ walk, city, place: stands.place, people: colonyBy(now.world, its.id) ? everybodyNow(its.world, colony, { date: now.date, hour: HOUR }) : [], made, looks: looksIn(made, now), base: MAKER_BASE, hour: HOUR, calm, tell }); size(); afoot.current.step(0, {}); await afoot.current.fill().catch((error) => console.warn("[walk] the people could not be fetched", error)); if (gone) return;
+      afoot.current = createAfoot({ walk, city, place: stands.place, people: colonyBy(now.world, its.id) ? everybodyNow(its.world, colony, { date: now.date, hour: HOUR }) : [], made, looks: looksIn(made, now), base: MAKER_BASE, hour: HOUR, rules: leakRules(its.world, LEAK), airless: airlessIn(colony, now.date), calm, tell }); size(); afoot.current.step(0, {}); afoot.current.draw(); await afoot.current.fill().catch((error) => console.warn("[walk] the people could not be fetched", error)); if (gone) return;
       before = performance.now(); setStage("walk"); frame = requestAnimationFrame(turn);
     })().catch((error) => { console.warn("[walk]", error); if (!gone) setStage("none"); });
     window.addEventListener("resize", size);
-    return () => { gone = true; cancelAnimationFrame(frame); window.clearTimeout(hush); window.removeEventListener("resize", size); const it = afoot.current; afoot.current = null; it?.dispose(); it?.walk.dispose(); };
+    return () => { gone = true; cancelAnimationFrame(frame); window.clearTimeout(hush); window.removeEventListener("resize", size); count(true); const it = afoot.current; afoot.current = null; it?.dispose(); it?.walk.dispose(); };
   }, [id]);
 
   // --- Talking to somebody
@@ -122,6 +127,6 @@ const write = (on, it, passes, dt) => {
   on.cross.hidden = !gun; on.cross.style.opacity = gun && gun.aim < 0.4 ? "0.85" : "0"; on.cross.style.setProperty("--gap", `${Math.round(gap)}px`); on.scope.hidden = !scoped; const red = Number(on.red.style.opacity || 0); if (red) on.red.style.opacity = String(Math.max(0, red - dt * 1.4));
   const bar = (box, shown, part) => { box.hidden = !shown; if (!shown) return; box.querySelector("div i").style.width = `${Math.round(part * 100)}%`; if (part < 0.5) box.dataset.low = ""; else delete box.dataset.low; };
   bar(on.health, fight.health < 100, fight.health / 100); const dome = air.domes[air.under(walker.me.x, walker.me.z)], leaks = Boolean(dome && (dome.holes || dome.open.length || dome.air < 0.995)); bar(on.air, leaks, it.breath); if (leaks) on.air.querySelector("b").textContent = `${Math.round(it.breath * 100)}%`;
-  on.passes.hidden = !passes; if (passes) { const [x, y] = it.over(passes); on.passes.textContent = passes.says; on.passes.style.transform = `translate(calc(${x * window.innerWidth}px - 50%), calc(${y * tall}px - 100%))`; }
+  on.passes.hidden = !passes; if (passes) { const [x, y] = it.over(passes); on.passes.textContent = passes.says; const half = on.passes.offsetWidth / 2 + 12; on.passes.style.transform = `translate(calc(${Math.round(Math.max(half, Math.min(window.innerWidth - half, x * window.innerWidth)))}px - 50%), calc(${Math.round(Math.max(tall * 0.24, y * tall))}px - 100%))`; }
 };
 const SCOPE = <svg viewBox="-160 -90 320 180" preserveAspectRatio="xMidYMid slice" aria-hidden="true"><path fill="#050505" fillRule="evenodd" d="M-900-900H900V900H-900ZM0-82A82 82 0 1 0 0 82A82 82 0 1 0 0-82Z" /><circle r="82" fill="none" stroke="#000" strokeWidth="1.6" /><g stroke="#000"><path strokeWidth="1.1" d="M-82 0H-34M34 0H82M0 34V82" /><path strokeWidth=".28" d="M-34 0H-1.4M1.4 0H34M0 1.4V34M0-1.4V-82M-8-1.4V1.4M-16-1.4V1.4M-24-1.4V1.4M8-1.4V1.4M16-1.4V1.4M24-1.4V1.4M-1.4 8H1.4M-2.2 16H2.2M-1.4 24H1.4" /></g><circle r=".45" fill="#c4200f" /></svg>;
