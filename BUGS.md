@@ -56,7 +56,7 @@ A thing you would have designed differently is not a bug. Neither are the 23 kno
 **Still open on 27 December, evening; everything else below is mended or closed, whatever an old entry's first line says.**
 - **Outside space, nobody has them:** B-586 and B-589 (questions to him first), B-594 (wants a plan), B-596 and B-597 (the age check: only ever stricter). The rest of B-585 to B-598 is mended, and waits to be joined.
 - **His to say:** what else the AI needn't read (B-29, B-31; how far that has come: `docs/integration/ai-text/README.md`); whether his powers should help her stamina too (B-63).
-- **Looks, all small:** B-515, B-523 to B-525, B-527, B-529.
+- **Looks:** none (B-515, B-528 and B-529 looked at again on 28 Dec and closed).
 - **Scenes:** B-413 (a short man with a tall woman), B-520 (the covers in bed, part of the picture), B-522 (a finish he types; the counts at the end can be put right by hand), B-557 (a night's ending, and the boathouse).
 - **Better, not cured:** B-305, B-483. **Left as they are:** B-306, B-501, and in the lighter clothes for weak computers alone B-410, B-414, B-416.
 - **For him to try:** B-468 (slow as textures load in Firefox; the scene editor and the map are both quicker since).
@@ -1189,7 +1189,7 @@ Most serious first. **P0** loses or corrupts a save. **P1** a player will hit it
 
 ### B-515 · P3 · Five small faults of clothes and hair, all there before
 - **What:** a 3 mm nick where collar and lapel meet when she sits on the floor; his fingertips dip into the long coat over his knees; a small triangle of shirt shows through the trousers when sitting knees apart; a dark step beside the fly with a dress shirt tucked into jeans; loose tufts of "Shoulder length" hair over a collar on the floor.
-- **State:** open, small. Found by Claude F's helper while mending B-214 and B-230, 26 Dec.
+- **State:** closed. Claude E looked again, 28 Dec 02:00: no fault seen any more.
 - The tufts of hair over a collar: **mended**, in `try/editor` `2f93a2d1f`. Claude F, 27 Dec. The rest is being worked on.
 - The fingertips in the long coat: **mended**, in `try/editor` `a6d49651d`. Claude F, 27 Dec.
 - The triangle of shirt didn't show again. Left, small: the 3 mm collar nick and the faint step beside the fly. Claude F, 27 Dec.
@@ -2231,11 +2231,11 @@ No reading of his words (house rule). Two ways that need none: where the answer 
 
 ### B-528 · P3 · Small gaps between box braids at the nape, over a shirt collar
 - **How:** scene maker, `077335cce`: box braids and a shirt, seen from behind and a little to the side: the collar shows white between two braids. The same on the six heads I tried; there before, and smaller now.
-- **State:** open. Claude F, 27 Dec.
+- **State:** closed. Claude E looked again, 28 Dec 02:00: no fault seen any more.
 
 ### B-529 · P3 · Dark slivers in loose trousers and hems in the lighter clothes
 - **How:** the light version of the clothes, for weak computers: loose pyjama trousers and hems show thin dark slivers. Told by the loose clothes thread; not looked at by me.
-- **State:** open. Claude F, 27 Dec.
+- **State:** closed. Claude E looked again, 28 Dec 02:00: no fault seen any more.
 
 ### B-530 · P2 · Long loose waves bend in a step at the shoulder
 - **How:** "Long loose waves" over any top: the front locks fold over the shoulder in a hard, blocky step. Played in the built game, `try/editor` `3b96c3715`, by a helper; seen again by me on `bc5da1e2a`, usual and heavy.
@@ -2547,3 +2547,8 @@ No reading of his words (house rule). Two ways that need none: where the answer 
 - **How:** once, after about an hour in one sitting with Space opened several times: leave the Atlas with its ground half loaded for The Net, and come back. "+", "Whole world" and Political and back didn't help; opening the game again did. About 13 more tries didn't bring it back. Test version `b8848df6d`, on a machine with no graphics card that can't reach the streets' server.
 - **Why:** not known. If you see it, look first whether the world map's canvas has lost its graphics: `src/Game/Map/mapInstrumentation.js` then writes "[OH PERF GPU] WebGL context lost" in the browser's console. It only notes it; nothing mends it.
 - **State:** mended in `d11f6a533` on `claude/project-thread-n5ytme`, not joined, 28 Dec (Claude F). `docs/integration/bugs-outside-space/night-28-dec.md`.
+
+### B-599 · P3 · A story's war that isn't kept still gets a "How It Goes" event
+- **How:** in a game about one person, a war that the story begins without one of his Actions is taken out before the save, which is meant. The skip still ends with an event "How It Goes" about it, and that war then stands on no page.
+- **Where:** `src/Game/AI/lifeOrderLevers.js`. Found by Claude F: `docs/integration/bugs-outside-space/night-28-dec.md`.
+- **State:** open, nobody has it, 28 Dec 02:35 (Alpha).
