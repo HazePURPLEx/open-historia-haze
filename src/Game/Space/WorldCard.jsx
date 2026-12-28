@@ -9,14 +9,14 @@ import { placeAt, PLACES } from "../../runtime/space/places.js";
 import { asFound, barsOf, stageOfWorld } from "../../runtime/space/age/green.js";
 import { isGone } from "../../runtime/space/age/gone.js";
 import { fleetsOf } from "../../runtime/space/age/fleets.js";
+import { homeWorldOf } from "../../runtime/space/age/homes.js";
 import { landAt } from "../../runtime/space/age/lands.js";
 import { NOVA } from "../../runtime/space/age/nova.js";
 import { ageOf } from "../../runtime/space/age/record.js";
 import { homesOn } from "../../runtime/space/age/settled.js";
 import { goodKnown, seenOn } from "../../runtime/space/age/starMap.js";
-import { KINDS, starOf } from "../../runtime/space/age/stars.js";
+import { starOf } from "../../runtime/space/age/stars.js";
 import { vaultKeyOf, vaultOf } from "../../runtime/space/age/vault.js";
-import { youngOnWorld } from "../../runtime/space/age/young.js";
 import { worldOf } from "../../runtime/space/age/whereHe.js";
 import { craftOn, happened, homeOn, needsFor, newName, priceOf, siteOf, waysTo, withCraft } from "../../runtime/space/program.js";
 import { BasesHere, NeedsSite, NewBase, YoursHere } from "./Bases.jsx";
@@ -86,11 +86,13 @@ function SunWorld({ pick, form, ...shared }) {
 // A world round another star. What it looks like anybody can see. What it is good for the Star Map tells, or a ship of his that has been to its star;
 // what there is to find on it, and its lands, only the ship.
 function StarWorld(shared) {
-  const { place, world, when, said, onTree } = shared, { date } = when, it = placeAt(place), star = starOf(place), seen = Boolean(seenOn(world, star, date)), lived = youngOnWorld(world, place, date);
+  const { place, world, when, said, onTree } = shared, { date } = when, it = placeAt(place), star = starOf(place), seen = Boolean(seenOn(world, star, date)), lived = homeWorldOf(world, place, date);
   return <>
     <article>
-      <p className="oh-space-says">{it.says}</p><p>{it.about}</p>
-      {seen && <p className="oh-space-under">{it.finds.filter((says) => !(lived && says === KINDS.green.finds[2])).join(" ")}</p>}
+      <p className="oh-space-says">{lived ? lived.says : it.says}</p><p>{it.about}</p>
+      {lived && <div className="oh-space-line"><span>Whose home</span><b data-no-translate="">The {lived.name}</b></div>}
+      {/* (What is found on a world of its kind doesn't hold where a people has made it their own.) */}
+      {seen && !lived && <p className="oh-space-under">{it.finds.join(" ")}</p>}
       <div className="oh-space-line"><span>What it is</span><b>{kindSaid(it)}</b></div>
       {seen && <div className="oh-space-line"><span>Ships land</span><b>{it.lands}</b></div>}
       {goodKnown(world, star, date) ? <><GoodFor place={place} /><Gives world={world} place={place} /></> : <NotKnown one onTree={onTree} />}

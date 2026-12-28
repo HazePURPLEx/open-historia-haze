@@ -86,6 +86,7 @@ const NEW_UPDATES = [
         "Trade with them, send them presents and sign a treaty, on the new page Peoples in Space. Every reason they like you or don't is shown there.",
         "Plants and animals live on many worlds of other stars. All you find stand in the book of life, under Life in Space, each with a picture.",
         "Thirty young peoples live in the galaxy. Leave them alone, watch them, trade with them or help them on.",
+        "Every people has a home like no other world. Meet them, and you see it on the map as it is: rings of forest, seas of floating leaves, a whole planet of terraces.",
       ],
     }],
   },

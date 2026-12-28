@@ -24,15 +24,19 @@ export const YOUNG = Object.freeze([
     mark: "{vec3 its;vec2 c=cell(ragged_(wp,5.5,.3),its);vec3 d1=normalize(its-.5);float strip=floor(dot(wp,d1)*78.),k=hs(ivec3(int(strip),int(its.x*99.),2));vec3 f=mix(vec3(.30,.27,.07),mix(vec3(.10,.17,.045),vec3(.42,.33,.12),step(.62,k)),step(.3,k));float tilled=land_*st(.010,.02,up_)*st(.16,.10,up_)*st(.34,.40,fbm(wp*4.+S+5.,4));col=mix(col,f*(.8+.4*n1),tilled*.85);float road=land_*st(.0026+px*.7,.0014,abs(dot(wp,normalize(vec3(.18,.92,-.34)))-.05));col=mix(col,vec3(.62,.57,.46),road*.9);glow_+=vec3(1.,.72,.38)*road*(.6+.6*step(.4,fract(atan(wp.z,wp.x)*90.)));}" }),
   // 6. Two woods that never mix: red on one half of the world, blue-black on the other.
   row(0.36, [0.01, 0.05, 0.09], [0.06, 0.20, 0.24], [0.25, 0.20, 0.12], [0.28, 0.22, 0.14], [0.42, 0.38, 0.32], [0.10, 0.10, 0.06], { lamps: 0.9,
+    far: { paint: ["#7a4a34", "#8a2f28", "#a08c78", "#26323c"] },
     mark: "{float side=dot(wp,normalize(vec3(.75,.25,.45)))+.30*(fbm(wp*3.+S,5)-.5),grow=land_*st(.008,.03,up_)*st(.27,.17,up_)*st(.30,.46,fbm(wp*6.+S,5));vec3 a=mix(vec3(.155,.020,.014),vec3(.27,.062,.024),n1),b=mix(vec3(.010,.030,.050),vec3(.022,.070,.085),n1);col=mix(col,mix(b,a,st(-.012,.012,side)),grow*.95);}" }),
   // 7. Under a haze as white as milk, with round holes that open and close.
   row(0.40, [0.01, 0.09, 0.12], [0.08, 0.30, 0.28], [0.16, 0.24, 0.09], [0.20, 0.27, 0.12], [0.36, 0.34, 0.28], [0.05, 0.14, 0.05], { air: 0.1,
+    far: { haze: 100, paint: ["#d9dcda", "#e6e8e6", "#f2f2f0", "#7f9478"], water: 0 },
     mark: "{vec3 its;vec2 c=cell(ragged_(wp,2.6,.35)+vec3(drift*.4),its);float hole=.12+.24*its.x+.05*sin(drift*20.+its.y*9.);mist_=mix(.96,0.,st(hole+.10,hole-.05,c.x))*(.90+.10*fbm(wp*8.,4));mist_=max(mist_,st(.05,.0,abs(c.x-hole-.06))*.98);}" }),
   // 8. No land: green rafts of weed as wide as countries, wound into wheels by the sea.
   row(1.0, [0.004, 0.035, 0.085], [0.012, 0.09, 0.16], [0.1, 0.2, 0.05], [0.1, 0.2, 0.05], [0.1, 0.2, 0.05], [0.1, 0.2, 0.05], { air: 0.35, lamps: 0.3,
+    far: { paint: ["#2c5a30", "#4d6f35", "#6a8040", "#1d4a6a"], water: 45 },
     mark: "{vec3 q=wp;for(int i=0;i<7;i++){float f=float(i),y_=.86-f*.28;vec3 c=normalize(vec3(sqrt(max(.05,1.-y_*y_))*cos(f*2.4+.4),y_,sqrt(max(.05,1.-y_*y_))*sin(f*2.4+.4)));float d=acos(clamp(dot(q,c),-1.,1.)),am=(i%2==0?3.4:-3.4)*exp(-d*d*13.);float cs_=cos(am),sn_=sin(am);q=q*cs_+cross(c,q)*sn_+c*dot(c,q)*(1.-cs_);}float r0=fbm(q*3.4+S+drift,6),raft=st(.50,.56,r0),edge=st(.47,.50,r0)*(1.-raft);col=mix(col,mix(vec3(.030,.105,.028),vec3(.13,.19,.045),st(.55,.72,r0+(n1-.5)*.1)),raft*.95);col=mix(col,vec3(.03,.15,.14),edge*.7);shiny_*=1.-raft;lampland_=raft;}" }),
   // 9. A sea roofed over with round floating leaves, each as wide as a county.
   row(1.0, [0.006, 0.05, 0.06], [0.02, 0.12, 0.12], [0.1, 0.2, 0.05], [0.1, 0.2, 0.05], [0.1, 0.2, 0.05], [0.1, 0.2, 0.05], { air: 0.35, lamps: 1.0,
+    far: { sea: [0.5, 0.75, 0.75], paint: ["#2c4a2c", "#47602f", "#5c7038", "#6a3a2a"], water: 84 },
     mark: "{float it=0.,crowd=st(.40,.62,fbm(wp*2.6+S,5));vec3 leaf=vec3(0.);for(int k=0;k<4;k++){float sc=k==0?5.:k==1?10.:k==2?21.:43.;if(R/sc<5.)break;vec3 its;vec2 c=cell(wp*sc+float(k)*7.,its);float rad_=.12+.33*its.x,on=st(rad_+px*sc,rad_,c.x)*step(k==0?.55:.92-crowd*.85,its.y)*(1.-it),rim=st(.035,.0,abs(c.x-rad_+.02));vec3 one=mix(mix(vec3(.026,.085,.026),vec3(.085,.135,.036),its.z),vec3(.17,.068,.035),step(.90,its.z));float vein=ridge(wp*sc*3.,3);one*=.62+.45*n1+.35*vein;one=mix(one,vec3(.21,.21,.11),rim*.45);one*=1.-.4*st(.08,.0,c.x);leaf=mix(leaf,one,on);it=max(it,on);}col=mix(col,leaf,it);shiny_*=1.-it*.75;lampland_=it*step(.5,hs(ivec3(floor(wp*9.))));}" }),
   // 10. A green world full of round shafts, deeper than daylight reaches.
   row(0.22, [0.01, 0.07, 0.10], [0.07, 0.27, 0.25], [0.09, 0.19, 0.055], [0.12, 0.22, 0.07], [0.25, 0.27, 0.16], [0.04, 0.11, 0.035], {
@@ -44,6 +48,7 @@ export const YOUNG = Object.freeze([
   // 12. Stone laid in barbs and bands, like the feathers of one bird.
   row(0.06, [0.01, 0.10, 0.12], [0.08, 0.3, 0.3], [0.33, 0.15, 0.075], [0.50, 0.29, 0.15], [0.66, 0.56, 0.42], [0.30, 0.12, 0.06], { air: 0.2, freq: 1.2,
     lay: "{vec3 its;vec3 q=ragged_(w,1.9,.55);vec2 c=cell(q,its);vec3 ax=normalize(its-.5),e=normalize(cross(ax,vec3(.3,1.,.2)));h+=.018*sin((dot(q,ax)+abs(dot(q,e))*.75)*13.*3.4558);}",
+    far: { paint: ["#7c4a34", "#a5825f", "#c2a986", "#5c4a44"], style: "strata" },
     mark: "{vec3 its;vec3 q=ragged_(wp,1.9,.55);vec2 c=cell(q,its);vec3 ax=normalize(its-.5),e=normalize(cross(ax,vec3(.3,1.,.2)));float along=dot(q,ax),side=dot(q,e),t=(along+abs(side)*.75)*13.+(n2-.5)*1.2,barb=.5+.5*sin(t*6.2831853*.55),fine=.5+.5*sin(t*31.);vec3 a=mix(vec3(.185,.075,.040),vec3(.40,.285,.185),barb);a=mix(a,vec3(.075,.060,.060),st(.72,.98,.5+.5*sin(t*1.3))*.8);a*=.82+.30*fine;a=mix(a,vec3(.47,.40,.30),st(.022,.004,abs(side))*.6);col=mix(col,a*(.7+.6*n1),land_*.9);}" }),
   // 13. One cliff right round the world: high forest above it, low sea of mist beneath.
   row(0.34, [0.01, 0.08, 0.11], [0.07, 0.28, 0.27], [0.24, 0.28, 0.12], [0.10, 0.19, 0.07], [0.09, 0.17, 0.07], [0.05, 0.12, 0.045], { lamps: 0.9, air: 0.25,
@@ -51,6 +56,7 @@ export const YOUNG = Object.freeze([
     mark: "{float cut=dot(wp,normalize(vec3(-.25,.90,.36)))+.42*(fbm(wp*1.9+S,6)-.5);col=mix(col,mix(vec3(.026,.075,.030),vec3(.20,.19,.10),st(.42,.62,fbm(wp*5.+S,6)+(n1-.5)*.1)),step(0.,cut)*.8);float river=st(.90,.98,ridge(wp*4.+S,4))*step(0.,cut);col=mix(col,vec3(.05,.13,.16),river);shiny_=max(shiny_,river);float face=st(.028,.0,abs(cut-.002));col=mix(col,mix(vec3(.10,.07,.055),vec3(.42,.35,.27),.5+.5*sin(cut*900.+n1*4.)),face);col=mix(col,vec3(.85,.89,.9),face*st(.80,.95,ridge(wp*34.+S,3))*.9);mist_=st(-.22,-.015,cut)*step(cut,.0)*st(.35,.62,fbm(wp*7.+S+drift*2.,5))*.85;}" }),
   // 14. Three round seas, all of one size, each with its ring of green.
   row(0.0, [0.01, 0.08, 0.12], [0.08, 0.31, 0.32], [0.42, 0.25, 0.12], [0.52, 0.34, 0.18], [0.60, 0.46, 0.30], [0.3, 0.18, 0.08], {
+    far: { paint: ["#a47a50", "#b98f66", "#cfae88", "#8a5a34"], water: 25 },
     mark: "{float d=9.;for(int i=0;i<3;i++){float a=float(i)*2.0943951+1.1;d=min(d,acos(clamp(dot(wp,normalize(vec3(cos(a),.22,sin(a)))),-1.,1.)));}d=min(d,acos(clamp(dot(wp,vec3(0.,-1.,0.)),-1.,1.))+.42);float ragged=d+(n2-.5)*.035+(fbm(wp*5.+S,4)-.5)*.05;float sea_=st(.372,.366,ragged);vec3 water=mix(vec3(.10,.38,.37),vec3(.006,.07,.11),st(.36,.26,ragged));float green_=st(.56,.40,ragged+(fbm(wp*11.,4)-.5)*.16);col=mix(col,mix(vec3(.05,.15,.04),vec3(.17,.26,.07),n1),green_*.95);col=mix(col,vec3(.70,.62,.44),st(.016,.0,abs(ragged-.374))*.8);col=mix(col,water,sea_);shiny_=max(shiny_,sea_);}" }),
   // 15. Rivers like trees of silver, their crowns as wide as the land.
   row(0.40, [0.01, 0.07, 0.12], [0.10, 0.28, 0.28], [0.13, 0.20, 0.07], [0.20, 0.24, 0.10], [0.34, 0.30, 0.20], [0.05, 0.12, 0.04], { lamps: 0.9,
@@ -89,9 +95,11 @@ export const YOUNG = Object.freeze([
     mark: "{float la_=asin(clamp(wp.y,-1.,1.)),wob=fbm(vec3(wp.x*2.2,wp.y*7.,wp.z*2.2)+S+drift*2.,6)-.5,s=la_*3.5+wob*.55;float f=abs(fract(s)-.5),curl=fbm(ragged_(wp*vec3(1.,2.2,1.),7.,1.6)+drift*3.,6)-.5;mist_=st(.17,.36,f+curl*.42)*.97;}" }),
   // 26. Copper-red jungle round a turquoise sea.
   row(0.48, [0.006, 0.20, 0.22], [0.10, 0.52, 0.46], [0.36, 0.105, 0.035], [0.30, 0.075, 0.030], [0.46, 0.26, 0.14], [0.20, 0.035, 0.020], { lamps: 0.3,
+    far: { paint: ["#8a3a26", "#7c2f20", "#a8714e", "#4e3a24"] },
     mark: "{float w_=land_*st(.008,.02,up_);col=mix(col,mix(vec3(.16,.030,.018),vec3(.30,.105,.036),fbm(wp*24.+S,4)),w_*.8);col=mix(col,vec3(.045,.060,.022),w_*st(.50,.66,fbm(wp*5.+S+9.,6))*.85);col=mix(col,vec3(.74,.62,.42),land_*st(.010,.0,up_)*.9);}" }),
   // 27. A golden sea, so shallow that the light comes back up from its floor.
   row(0.86, [0.20, 0.115, 0.012], [0.62, 0.43, 0.09], [0.70, 0.58, 0.32], [0.20, 0.24, 0.08], [0.32, 0.30, 0.18], [0.06, 0.13, 0.05], { air: 0.45, freq: 2.0,
+    far: { paint: ["#64491f", "#86662a", "#a8853c", "#596a54"], water: 0 },
     mark: "{float rip=ridge(wp*13.+(n2-.5)*2.+S,4);col=mix(col,vec3(.75,.56,.16),(1.-land_)*st(.70,.92,rip)*.45);col=mix(col,vec3(.05,.12,.07),(1.-land_)*st(.58,.72,fbm(wp*5.+S+4.,5))*.7);}" }),
   // 28. Land of black six-sided stones, as if laid by hand, with moss in the joints.
   row(0.46, [0.01, 0.08, 0.11], [0.06, 0.28, 0.27], [0.055, 0.055, 0.058], [0.10, 0.10, 0.105], [0.20, 0.20, 0.20], [0.03, 0.03, 0.03], { air: 0.4,
@@ -102,8 +110,13 @@ export const YOUNG = Object.freeze([
     mark: "{vec3 its;vec2 c=cell(wp*1.55+S+(fbm(wp*FREQ+S,5)*.8+.12-.5)*.35,its);float r_=.5+.5*sin(c.x*88.);col=mix(col,vec3(.36,.18,.10),pow(1.-r_,3.)*.55);col=mix(col,vec3(.90,.80,.66),pow(r_,5.)*.55);col=mix(col,vec3(.24,.12,.075),st(.10,.02,c.y-c.x)*.6);col=mix(col,vec3(.10,.05,.035),st(.045,.03,c.x));}" }),
   // 30. Winter on one half, and between the snow and the green a belt of woods in autumn that goes round with the year.
   row(0.42, [0.01, 0.06, 0.11], [0.06, 0.24, 0.28], [0.10, 0.19, 0.06], [0.13, 0.20, 0.08], [0.30, 0.28, 0.20], [0.04, 0.11, 0.04], { lamps: 0.3,
+    far: { paint: ["#5d7a3c", "#a5622c", "#e4e9ec", "#4a6a34"] },
     mark: "{float cold=dot(wp,normalize(vec3(-.30,.86,.40)))+(fbm(wp*3.6+S,5)-.5)*.40+up_*.5;float belt=st(.02,.10,cold)*st(.36,.28,cold);vec3 leaf=mix(vec3(.27,.050,.014),vec3(.40,.20,.03),st(.10,.25,cold+(n1-.5)*.10));col=mix(col,leaf*(.6+.7*n1),belt*land_*.95);float snow_=st(.30,.38,cold+(n1-.5)*.06);col=mix(col,vec3(.86,.89,.92),snow_*mix(st(.50,.58,cold),1.,land_));shiny_*=1.-snow_*st(.50,.58,cold);}" }),
 ]);
+
+// The same colours for the small ball it is from far off. (`far`: where the mark covers so much that the ground's own colours would be wrong: { paint, sea, water, haze }.)
+const hex = (c) => `#${c.map((v) => Math.round(255 * Math.min(1, v * 0.9) ** (1 / 2.2)).toString(16).padStart(2, "0")).join("")}`, SHOAL = [44, 126, 138];
+export const youngBall = (n) => { const it = YOUNG[n - 1]; return { paint: [it.low, it.mid, it.high, it.wood].map(hex), sea: it.shoal.map((v, k) => (255 * (v * 0.6) ** (1 / 2.2)) / SHOAL[k]), water: it.sea * 100, haze: it.air * 90, thin: [12, 19, 20, 29].includes(n), ...it.far }; };
 
 const V = (c) => `vec3(${c.map((n) => n.toFixed(4)).join(",")})`, F = (n) => n.toFixed(4);
 export const youngParts = (n) => {
