@@ -30,7 +30,7 @@ export function YoungCard({ one, world, when, said, go, onPick }) {
       <p>{people.way}. They prize {people.prizes}, and fear {people.fears}.</p>
       <p>{people.life.map((each) => `${each}.`).join(" ")}</p>
       <p className="oh-space-under">You have known them since <span data-no-translate="">{daySaid(one.met)}</span>.</p>
-      <button type="button" className="oh-win-row" onClick={() => go({ place: people.world, level: 1 })}><span>They live on <span data-no-translate="">{people.home}</span></span><em>Go there</em></button>
+      <button type="button" className="oh-win-row" onClick={() => go({ place: people.world, level: 1 })}><span>They live on <span data-no-translate="">{people.home}</span></span><em>Show it</em></button>
     </article>
     <article>
       <small>How far they have come</small>

@@ -10,7 +10,7 @@ import { cityOf } from "../../../src/Game/Space/walk/plan.js";
 import { AGES, createFolk } from "../walk-test/cast.js";
 
 const $ = (id) => document.getElementById(id), canvas = $("space"), over = $("over"), pen = over.getContext("2d"), GOLD = "#dba94c", RED = "#ff7a5c", INK = "#f1f4f6", number = new Intl.NumberFormat("en-GB"), calm = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
-const KEYS = { KeyW: "ahead", KeyS: "back", KeyA: "left", KeyD: "right", ShiftLeft: "boost", ShiftRight: "boost" }, held = {}, pointer = { x: 0, y: 0 };
+const KEYS = { KeyW: "ahead", KeyS: "back", KeyA: "left", KeyD: "right", ShiftLeft: "boost", ShiftRight: "boost", Space: "jump" }, held = {}, pointer = { x: 0, y: 0 };
 // The worlds he can try: where his city is on each, and how the Sun stands there. Mars as he has made it by 2066, and the Moon as it is, without air.
 const WORLDS = { mars: { name: "Mars", said: "Made green, in 2066", age: 2066, base: { key: "base", name: "Mars Base", lng: 80.7, lat: 21.2 }, sun: { high: 24, way: 238 } }, moon: { name: "The Moon", said: "No air, the Earth in the sky", age: 2022, bars: { air: 0, warmth: 0.3, water: 0.02, life: 0 }, base: { key: "base", name: "Moon Base", lng: 23.5, lat: 0.7 }, sun: { high: 24, way: 238 } } };
 const pair = (him, his, her, hers, at, turn) => ({ him: { name: him, age: his }, her: { name: her, age: hers }, at, turn }), PEOPLE = [pair("Alex Reed", 34, "Mei Chen", 38, [322, -230], 100), pair("Omar Diallo", 41, "Ines Costa", 33, [262, -152], 100), pair("Kofi Mensah", 44, "Yara Haddad", 35, [234, -101], -20), pair("Tomas Novak", 44, "Sofia Larsen", 36, [110, -60], 10)];
@@ -24,7 +24,8 @@ export const placed = async (place, bars, mark, sun, home = "") => {
 };
 
 const size = () => { const w = Math.max(1, window.innerWidth), h = Math.max(1, window.innerHeight), dots = window.devicePixelRatio || 1, ratio = (now.full ? Math.min(dots, 1.5) : Math.min(dots, 1) * 0.75) * now.ratio; fly.size(w, h, ratio); landing.size(w, h, ratio); over.width = w * dots; over.height = h * dots; pen.setTransform(dots, 0, 0, dots, 0, 0); };
-const letGo = () => { for (const key of Object.keys(held)) held[key] = false; now.drag = false; };
+const letGo = () => { for (const key of Object.keys(held)) held[key] = false; held.eyes = null; now.drag = false; };
+const flies = () => now.stage === "space" || (now.stage === "down" && landing.mode === "ship");
 
 // --- What is marked over the picture
 const arrow = ([x, y], said, tint) => { const w = window.innerWidth, h = window.innerHeight, far = Math.hypot(x, y) || 1, dx = x / far, dy = y / far, k = Math.min((w / 2 - 60) / Math.abs(dx || 1e-6), (h / 2 - 110) / Math.abs(dy || 1e-6)), px = w / 2 + dx * k, py = h / 2 + dy * k; pen.fillStyle = tint; pen.beginPath(); pen.moveTo(px + dx * 12, py + dy * 12); pen.lineTo(px - dy * 8 - dx * 4, py + dx * 8 - dy * 4); pen.lineTo(px + dy * 8 - dx * 4, py - dx * 8 - dy * 4); pen.fill(); pen.fillText(said, px - dx * 26, py - dy * 22 + 5); };
@@ -41,20 +42,20 @@ const mark = (told) => {
 };
 const say = (told) => {
   let speed = "", hint = "", key = "", does = "";
-  if (now.stage === "space") { speed = `${number.format(Math.round(told.speed))} km a second · ${number.format(Math.round(told.high / 10) * 10)} km up`; hint = told.low ? "Point your ship at the ground to go down" : ""; }
+  if (now.stage === "space") { speed = `${number.format(Math.round(told.speed))} km a second · ${number.format(Math.round(told.high / 10) * 10)} km up`; hint = now.lost > 0 ? "You have a new ship" : told.low ? "Point your ship at the ground to go down" : ""; }
   else if (told.mode === "ship") {
-    if (told.stage === "air") { speed = `${told.speed > 950 ? `${(told.speed / 1000).toFixed(1)} km` : `${number.format(Math.round(told.speed))} m`} a second · ${farSaid(told.high)} up`; if (told.waits) hint = "The ground is being made ready"; else if (told.land) { key = "E"; does = told.pad ? "Land on the pad" : "Land here"; } else if (told.low) hint = "No room to land here"; }
+    if (told.stage === "air") { speed = `${told.speed > 950 ? `${(told.speed / 1000).toFixed(1)} km` : `${number.format(Math.round(told.speed))} m`} a second · ${farSaid(told.high)} up`; if (told.lost) hint = "You lost your ship"; else if (told.forced) hint = "Pull up"; else if (told.waits) hint = "The ground is being made ready"; else if (told.land) { key = "E"; does = told.pad ? "Land on the pad" : "Land here"; } else if (told.low) hint = told.water ? "You can't land on water" : "No room to land here"; }
     else if (told.stage === "landed") { hint = "Hold W to lift off"; if (told.leave) { key = "E"; does = "Get out"; } }
   } else if (told.mode === "foot" && told.near) { key = "E"; does = "Climb in"; }
   $("speed").textContent = speed; $("speed").hidden = !speed; $("hint").textContent = hint; $("hint").hidden = !hint; $("do").hidden = !key; $("key").textContent = key; $("does").textContent = does;
-  $("keys").textContent = now.stage !== "space" && told.mode === "foot" ? "W A S D walk · Shift run · Mouse look round" : now.stage === "space" ? "W forward · S back · A D sideways · Shift faster · Mouse steers · Left button shoots" : told.stage === "air" ? "W forward · S back · A D sideways · Shift faster · Mouse steers" : "";
+  $("keys").textContent = now.stage !== "space" && told.mode === "foot" ? "W A S D walk · Shift run · Space jump · Mouse look round" : now.stage === "space" ? "W forward · S back · A D sideways · Shift faster · Mouse steers · Left button shoots · Hold right button to look and shoot any way" : told.stage === "air" ? "W forward · S back · A D sideways · Shift faster · Mouse steers · Left button shoots · Hold right button to look and shoot any way" : "";
 };
 
 // --- One picture after the other
 export const picture = (dt) => {
-  let told; if (now.stage === "space") { told = fly.frame(dt, held, pointer); if (landing.goesDown()) { held.fire = false; landing.begin(); now.stage = "down"; } }
-  else { if (landing.state.stage === "landed" && landing.mode === "ship" && held.ahead) landing.rise(); told = landing.frame(dt, held, pointer); if (told.out) { now.stage = "space"; told = fly.frame(0, held, pointer); } }
-  now.told = told; return told;
+  let told; if (now.stage === "space") { told = fly.frame(dt, held, pointer); if (landing.goesDown()) { landing.begin(); now.stage = "down"; } }
+  else { if (landing.state.stage === "landed" && landing.mode === "ship" && held.ahead) landing.rise(); told = landing.frame(dt, held, pointer); if (told.out) { now.stage = "space"; now.lost = told.lost ? 5 : 0; told = fly.frame(0, held, pointer); } }
+  now.lost = Math.max(0, (now.lost || 0) - dt); now.told = told; return told;
 };
 const turn = (time) => {
   requestAnimationFrame(turn); const real = (time - now.before) / 1000, dt = Math.min(0.05, Math.max(0, real)); now.before = time; if (now.stage === "stopped") return;
@@ -93,9 +94,10 @@ const start = async () => {
   $("go").disabled = false; $("go").textContent = "Fly"; $("go").addEventListener("click", () => { now.stage = "space"; now.since = performance.now(); now.count = 0; letGo(); pointer.x = pointer.y = 0; fly.begin(); $("pick").hidden = true; $("flight").hidden = false; document.activeElement?.blur(); }); $("do").addEventListener("click", press); $("back").addEventListener("click", () => location.reload());
   window.addEventListener("resize", size); window.addEventListener("blur", letGo);
   window.addEventListener("keydown", (event) => { if (now.stage === "pick" || event.ctrlKey || event.metaKey || event.altKey) return; if (KEYS[event.code]) { held[KEYS[event.code]] = true; event.preventDefault(); } else if (event.code === "KeyE" && !event.repeat) press(); }); window.addEventListener("keyup", (event) => { if (KEYS[event.code]) held[KEYS[event.code]] = false; });
-  window.addEventListener("pointermove", (event) => { if (landing.mode === "foot") { if ((now.locked || now.drag) && Math.abs(event.movementX) < 400 && Math.abs(event.movementY) < 400) landing.look(event.movementX * 0.0022, -event.movementY * 0.0022); return; } if (now.locked) return; pointer.x = (event.clientX / window.innerWidth) * 2 - 1; pointer.y = 1 - (event.clientY / window.innerHeight) * 2; });
+  window.addEventListener("pointermove", (event) => { if (held.eyes && flies()) { if (Math.abs(event.movementX) < 400 && Math.abs(event.movementY) < 400) { held.eyes.right += event.movementX * 0.0035; held.eyes.up = Math.max(-1.35, Math.min(1.35, held.eyes.up - event.movementY * 0.0035)); } return; } if (now.stage === "down" && landing.mode === "foot") { if ((now.locked || now.drag) && Math.abs(event.movementX) < 400 && Math.abs(event.movementY) < 400) landing.look(event.movementX * 0.0022, -event.movementY * 0.0022); return; } if (now.locked) return; pointer.x = (event.clientX / window.innerWidth) * 2 - 1; pointer.y = 1 - (event.clientY / window.innerHeight) * 2; });
   document.documentElement.addEventListener("pointerleave", () => { pointer.x = 0; pointer.y = 0; }); document.addEventListener("pointerlockchange", () => { now.locked = document.pointerLockElement === canvas; pointer.x = pointer.y = 0; });
-  canvas.addEventListener("pointerdown", (event) => { if (event.button !== 0) return; if (now.stage === "space") held.fire = true; else if (landing.mode === "foot") { now.drag = true; if (!now.locked) lock(); } }); window.addEventListener("pointerup", (event) => { if (event.button === 0) { held.fire = false; now.drag = false; } });
+  // (Mouse events here: the second button pressed while the first is down gives no pointer event of its own.)
+  canvas.addEventListener("mousedown", (event) => { if (event.button === 2 && flies()) { held.eyes = { right: 0, up: 0 }; pointer.x = pointer.y = 0; return; } if (event.button !== 0) return; if (flies()) held.fire = true; else if (landing.mode === "foot") { now.drag = true; if (!now.locked) lock(); } }); canvas.addEventListener("contextmenu", (event) => event.preventDefault()); window.addEventListener("mouseup", (event) => { if (event.button === 2 && held.eyes) { held.eyes = null; pointer.x = (event.clientX / window.innerWidth) * 2 - 1; pointer.y = 1 - (event.clientY / window.innerHeight) * 2; } if (event.button === 0) { held.fire = false; now.drag = false; } });
   now.before = performance.now(); requestAnimationFrame(turn);
 };
 // (shoot.mjs draws single pictures: it opens the page with #still and does the rest itself.)

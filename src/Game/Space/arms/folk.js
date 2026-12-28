@@ -1,4 +1,4 @@
-/*! Open Historia — the people under a dome when there is shooting: strolling, running for the passages, gasping, going down © 2026 Nicholas Krol, AGPL-3.0-or-later (see LICENSE). */
+/*! Open Historia — the people in a city he walks through: standing, strolling, running for the passages, gasping, going down © 2026 Nicholas Krol, AGPL-3.0-or-later (see LICENSE). */
 // What they do and where a shot meets them; how they look and move is people.js and gait.js. Pure: metres and seconds, `turn` 0 looks north (walk/walker.js).
 import { DOME } from "../walk/plan.js";
 import { strideOf } from "./gait.js";
@@ -19,7 +19,7 @@ export const createWays = (dome, free) => {
   return { spots, field, /** Which way to go from there, as [x, z], or null when it is reached or can't be. */
     down(far, x, z) { const c = at(x, z); if (c < 0) return null; const own = far[c]; let gx = 0, gz = 0, best = own === FAR ? FAR - 1 : own; for (let r = 1; r <= 2; r += 1) for (let j = -r; j <= r; j += 1) for (let i = -r; i <= r; i += 1) { const d = at(x + i * CELL, z + j * CELL); if (d >= 0 && far[d] < best && (r === 1 || open[at(x + (i / 2) * CELL, z + (j / 2) * CELL)])) { best = far[d]; gx = i; gz = j; } } return gx || gz ? [gx, gz] : null; }, reached: (far, x, z) => { const c = at(x, z); return c >= 0 && far[c] <= 1; } };
 };
-export const createOne = ({ id, x, z, turn = 0, luck = 0.5 }) => ({ id, x, z, turn, luck, health: FOLK.health, dead: 0, way: 1, speed: 0, step: luck, seconds: luck * 40, gasps: 0, waits: 1 + luck * 5, afraid: 0, field: null, out: null, safe: false });
+export const createOne = ({ id, x, z, turn = 0, luck = 0.5, stays = false }) => ({ id, x, z, turn, luck, /** They have a place there, and leave it only when they are afraid. */ stays, /** Whom they talk to: { x, z }. */ talks: null, health: FOLK.health, dead: 0, way: 1, speed: 0, step: luck, seconds: luck * 40, gasps: 0, waits: 1 + luck * 5, afraid: 0, field: null, out: null, safe: false });
 /** One moment. `ways`: createWays; `air`: leak.js; `exits`: [{ way, field, x, z }] the passages of their dome; `threat`: { x, z } who shoots, `clear`: walls. */
 export const stepOne = (one, dt, { ways, air, exits, dome, threat, clear }) => {
   one.seconds += dt; if (one.health <= 0) { one.dead += dt; one.speed = 0; return; }
@@ -31,6 +31,7 @@ export const stepOne = (one, dt, { ways, air, exits, dome, threat, clear }) => {
     const doors = exits.filter(({ way }) => !way.shut);
     if (one.afraid > 0 && doors.length) { if (!doors.includes(one.goal)) { const cost = (door) => Math.hypot(door.x - one.x, door.z - one.z) - (threat ? 0.8 * Math.min(40, Math.hypot(door.x - threat.x, door.z - threat.z)) : 0); one.goal = doors.reduce((a, b) => (cost(b) < cost(a) ? b : a)); } want = ways.down(one.goal.field, one.x, one.z); wish = running; if (Math.hypot(one.goal.x - one.x, one.goal.z - one.z) < 3.5) { one.out = one.goal; want = null; } }
     else if (one.afraid > 0) { if (!one.field || ways.reached(one.field, one.x, one.z)) one.field = away(ways, threat, one); want = ways.down(one.field, one.x, one.z); wish = running; }
+    else if (one.talks) { want = null; const to = angle(Math.atan2(one.talks.x - one.x, one.z - one.talks.z) - one.turn); one.turn += to * (1 - Math.exp(-dt * 5)); } else if (one.stays) { if (one.waits !== -1) { one.waits = -1; one.faces = one.turn; } one.turn += angle(one.faces - one.turn) * (1 - Math.exp(-dt * 2)); }
     else if (one.waits > 0) { one.waits -= dt; one.goal = null; } else { if (!one.field) { const near = ways.spots.filter(([x, z]) => { const d = Math.hypot(x - one.x, z - one.z); return d > 8 && d < 32; }), to = near[Math.floor(Math.random() * near.length)] || [one.x, one.z]; one.field = ways.field(...to); } want = ways.down(one.field, one.x, one.z); wish = FOLK.stroll * (0.85 + one.luck * 0.3); if (!want || ways.reached(one.field, one.x, one.z)) { one.field = null; one.waits = 3 + Math.random() * 8; want = null; } }
   }
   if (want) { const to = angle(Math.atan2(want[0], -want[1]) - one.turn), most = (wish > 2 ? 6 : 2.6) * dt; one.turn += Math.max(-most, Math.min(most, to * Math.min(1, dt * 8))); wish *= 1 - 0.7 * Math.min(1, Math.abs(to) / 1.6); } else wish = 0;

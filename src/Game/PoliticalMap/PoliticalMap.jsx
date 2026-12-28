@@ -63,6 +63,7 @@ import { NOTHING_OPEN, readLeft, writeLeft } from "./whereLeft.js";
 import { electorsAll, useWatching, wholeWar, wonBy } from "./useWatching.js";
 import { FoundReligion, ReligionHere } from "./ReligionHere.jsx";
 import { RobotsHere } from "./RobotsHere.jsx";
+import { GetHere, GetToPlot } from "./GetHere.jsx";
 import { SpendHere } from "./SpendHere.jsx";
 import { BackHere } from "../Space/Backing.jsx";
 import { LaunchHere } from "./LaunchHere.jsx";
@@ -352,7 +353,7 @@ export function PoliticalMap({ shapes, game = "", net = false, covered = false, 
   // (A country opened out of the map of religions shows its own places by them.)
   const choose = useCallback((next, how = {}) => {
     if ("pick" in next) asked.current = how;
-    setOpen((now) => ({ ...now, ...next, layer: "layer" in next ? next.layer : next.land === undefined || next.land === now.land || now.layer === "religion" ? now.layer : "" }));
+    setOpen((now) => ({ ...now, ...next, by: how.at ? { x: wrapped(how.at[0]), y: how.at[1] } : null, layer: "layer" in next ? next.layer : next.land === undefined || next.land === now.land || now.layer === "religion" ? now.layer : "" }));
     if (next.land && window.matchMedia("(max-width: 700px)").matches) window.dispatchEvent(new CustomEvent(MAP_CARD_OPENED));
   }, []);
   useLayoutEffect(() => {
@@ -488,10 +489,11 @@ export function PoliticalMap({ shapes, game = "", net = false, covered = false, 
     {net && wanted && <p className="oh-net-place" role="status"><span>{phone ? "Tap a town" : "Press a town"}</span><button type="button" onClick={() => placed(null)}>Cancel</button></p>}
     {net && world && !(phone && covered) && <NetCard frame={card} country={into} neighbours={bordering} names={names} seen={onCamera} onClose={leave} onOpen={enter} onPlace={askTown} folded={folded} canFold={!phone} />}
     {plot && !(phone && covered) && <aside className="oh-flat-card" ref={card} aria-live="polite" key={`plot:${plot.id}`} data-folded={folded ? "" : undefined}>
-      {folded ? <><FoldedStrip name={plotName(plot, plotIn?.name)} /><button type="button" className="oh-flat-close" onClick={closePlot} aria-label="Close plot">✕</button></> : <>{!phone && <FoldButton />}<PlotCard key={plot.own ? "own" : "land"} plot={plot} whole={pressed} place={plotIn} world={worldNow} date={dateNow} player={player} round={round} onPiece={setPiece} onOwn={(id) => { setPiece(0); setPlot(id ? { id, own: true } : null); }} onClose={closePlot} /></>}
+      {folded ? <><FoldedStrip name={plotName(plot, plotIn?.name)} /><button type="button" className="oh-flat-close" onClick={closePlot} aria-label="Close plot">✕</button></> : <>{!phone && <FoldButton />}<PlotCard get={<GetToPlot plot={plot} province={plotIn?.id || ""} when={when} world={worldNow} date={dateNow} player={player} round={round} />} key={plot.own ? "own" : "land"} plot={plot} whole={pressed} place={plotIn} world={worldNow} date={dateNow} player={player} round={round} onPiece={setPiece} onOwn={(id) => { setPiece(0); setPlot(id ? { id, own: true } : null); }} onClose={closePlot} /></>}
     </aside>}
     {showCard && !plot && <aside className="oh-flat-card" ref={card} aria-live="polite" key={pick || land} data-folded={folded ? "" : undefined}>
       {folded ? <><FoldedStrip name={names(view.name)} /><button type="button" className="oh-flat-close" onClick={back} aria-label={pick ? "Close province" : "Back to the world"}>✕</button></> : <>{!phone && <FoldButton />}<PlaceCard view={past ? { ...view, warzones: [], damage: null } : view} within={pick ? [] : within} back={pick ? land : ""} by={layer?.key || ""} first={layer?.key === "religion" ? "religion" : ""} since={pick ? keptOf(world, pick).line.on : ""} onOpen={openRow} names={names} onPick={(id) => choose({ pick: id })} onBack={() => choose({ pick: null })} onClose={back}
+        get={pick && !watch && !past && <GetHere key={pick} view={view} by={open.by} him={him} within={Boolean(him) && provinceAt(model, him.x, him.y, NEAR_KM)?.id === pick} world={worldNow} date={dateNow} player={player} round={round} />}
         top={boxes.map(({ war, held }) => { const whole = watch ? null : wholeWar(world, war.id); return <WarBox key={war.id} war={war} held={held} names={names} yours={watch ? "" : partsOf(world, { war: war.id }).map((one) => one.what).join(", ")} onWatch={whole && (() => showWar(whole))} />; })}>
         {!pick && !watch && <FromAbove world={world} country={land} date={date} />}
         {!pick && !watch && <BackHere key={`back:${land}`} world={worldNow} country={land} date={dateNow} player={player} round={round} />}
