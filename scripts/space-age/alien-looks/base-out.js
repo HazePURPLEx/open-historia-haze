@@ -8,6 +8,9 @@ const BASES = {
   hurn: { who: "him", head: "man-62-white-1", shape: { height: 205, muscle: 1, shoulders: 0.9, weight: 0.25, neck: -0.2, waist: 0.1, age: 45 }, face: { jaw: 0.8, cheekbones: 0.8, browHeavy: 0.8 }, pose: [["handL", "out", 0.16], ["handR", "out", 0.16], ["handL", "fwd", 0.05], ["handR", "fwd", 0.05]] },
   host: { who: "her", head: "woman-30-white-1", shape: { height: 190, legs: 0.9, neck: 0.5, weight: -0.5, muscle: 0, shoulders: 0.1, waist: -0.3, bust: -0.9, hips: -0.2, age: 34 }, pose: [["handL", "out", 0.06], ["handL", "fwd", 0.16], ["handR", "out", 0.07], ["handR", "fwd", 0.03]] },
   guard: { who: "him", head: "man-30-east-asian-1", shape: { height: 200, muscle: 0.35, shoulders: 0.6, weight: -0.3, neck: 0.2, waist: -0.4, age: 35 }, pose: [["handL", "out", 0.1], ["handR", "out", 0.1]] },
+  giant: { who: "him", head: "man-30-east-asian-1", shape: { height: 205, legs: 0.7, muscle: 0.55, shoulders: 1, weight: -0.35, neck: 0.3, waist: -0.6, age: 35 }, pose: [["handL", "out", 0.27], ["handR", "out", 0.27], ["handL", "fwd", 0.02], ["handR", "fwd", 0.02]] },
+  envoy: { who: "him", head: "man-30-east-asian-1", shape: { height: 205, legs: 0.7, muscle: 0, shoulders: 0.35, weight: -0.55, neck: 0.6, waist: -0.6, age: 35 }, pose: [["handL", "out", 0.42], ["handL", "up", -0.66], ["handL", "fwd", 0.42], ["handL", "turn", 60], ["handR", "out", 0.42], ["handR", "up", -0.66], ["handR", "fwd", 0.42], ["handR", "turn", 60]] },
+  warden: { who: "him", head: "man-30-east-asian-1", shape: { height: 205, legs: 0.7, muscle: 0, shoulders: 0.35, weight: -0.55, neck: 0.6, waist: -0.6, age: 35 }, pose: [["handL", "out", 0.12], ["handR", "out", 0.12]] },
   tall: { who: "him", head: "man-30-east-asian-1", shape: { height: 205, legs: 0.8, muscle: -0.4, shoulders: 0.1, weight: -0.7, neck: 0.8, waist: -0.3, age: 45 }, face: { cheekbones: 0.6, cheekHollow: 0.6 }, pose: [["handL", "out", 0.1], ["handR", "out", 0.1]] },
 };
 const run = async () => {
