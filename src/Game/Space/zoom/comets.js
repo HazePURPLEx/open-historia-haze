@@ -44,7 +44,7 @@ export const wayOf = (one) => {
 const ADDS = { transparent: true, depthTest: false, depthWrite: false, blending: THREE.CustomBlending, blendSrc: THREE.OneFactor, blendDst: THREE.OneFactor, blendSrcAlpha: THREE.ZeroFactor, blendDstAlpha: THREE.OneFactor };
 // What streams off it. `life`: how many seconds a grain is seen for; `quick`: how fast it leaves; `push`: how hard the star blows it on, for the two sides of the
 // tail (fine dust goes farther than coarse, which is why dust fans out); `wide`: how fast it spreads.
-export const STREAMS = Object.freeze({ gas: { life: 2.6, quick: 0.0036, push: [0.0011, 0.0011], wide: 0.00016 }, dust: { life: 5.4, quick: 0.0009, push: [0.00018, 0.00050], wide: 0.00013 } });
+export const STREAMS = Object.freeze({ gas: { life: 0.36, quick: 0.0175, push: [0.01, 0.01], wide: 0.0005 }, dust: { life: 2.4, quick: 0.0012, push: [-0.0002, 0.0026], wide: 0.00026 } });
 // Where a grain is that left the comet at `from` (`going` of its way) `age` seconds ago. `side`: 0 to 1, from one side of the tail to the other. `light`: where the
 // light that blows it comes from, measured from the star.
 export const grainAt = (from, { quick, push }, age, side = 0.5, light = { x: 0, y: 0 }) => {
@@ -55,8 +55,8 @@ export const grainAt = (from, { quick, push }, age, side = 0.5, light = { x: 0, 
 const STREAM = `precision highp float; varying vec2 q; varying float left, live; uniform float much, seed, dusty; ${NOISE}
   void main() {
     float y = q.x, k = q.y, end = pow(1. - k, 1.6) * smoothstep(0., .1, k); vec3 c;
-    if (dusty > .5) { float body = exp(-y * y * 3.2) - .04, bands = .74 + .4 * wave(vec3(y * 1.6, left * 1.7, seed)) + .28 * wave(vec3(y * 7., left * .5, seed + 5.)) * k; c = vec3(1., .88, .70) * max(0., body) * bands * end * .34; }
-    else { float body = exp(-y * y * 4.5) - .011, rays = .35 + .8 * wave(vec3(y * 4.2 + .5 * sin(left * .8), left * .55, seed)) + .75 * pow(wave(vec3(y * 9., left * .3, seed + 3.)), 2.), knots = .75 + .5 * wave(vec3(y * 1.5, left * 2.4, seed + 8.)); c = mix(vec3(.62, .82, 1.), vec3(.30, .52, 1.), smoothstep(0., .5, k)) * max(0., body) * rays * knots * end * .5; }
+    if (dusty > .5) { float body = exp(-y * y * 3.2) - .04, bands = .74 + .4 * wave(vec3(y * 1.6, left * 1.7, seed)) + .28 * wave(vec3(y * 7., left * .5, seed + 5.)) * k; c = vec3(1., .88, .70) * max(0., body) * bands * end * .8; }
+    else { float body = exp(-y * y * 4.5) - .011, rays = .35 + .8 * wave(vec3(y * 4.2 + .5 * sin(left * .8), left * 3., seed)) + .75 * pow(wave(vec3(y * 9., left * .3, seed + 3.)), 2.), knots = .75 + .5 * wave(vec3(y * 1.5, left * 9., seed + 8.)); c = mix(vec3(.62, .82, 1.), vec3(.30, .52, 1.), smoothstep(0., .5, k)) * max(0., body) * rays * knots * end * .34; }
     c = 1. - exp(-c * live * 1.5); if (max(c.r, c.b) < .002) discard; gl_FragColor = vec4(c * much, 1.);
   }`;
 // The cloud round it: brightest at its heart, thinning out softly, and pressed a little flat on the side of the star.
@@ -81,7 +81,7 @@ export const createComets = (order) => {
         const last = mids[ROWS], fans = [last.b.x - last.a.x, last.b.y - last.a.y]; let turned = 0;
         mids.forEach((mid, k) => {
           const p = mids[Math.max(0, k - 1)], n = mids[Math.min(ROWS, k + 1)], tx = n.a.x + n.b.x - p.a.x - p.b.x, ty = n.a.y + n.b.y - p.a.y - p.b.y, x = (mid.a.x + mid.b.x) / 2, y = (mid.a.y + mid.b.y) / 2, ex = -(star.x + x / far), ey = -S - (star.y + y / far); let sx = ty * C, sy = -tx * C, sz = tx * ey - ty * ex; const long = Math.hypot(sx, sy, sz) || 1; sx /= long; sy /= long; sz /= long;
-          if (!turned) turned = sx * fans[0] + sy * fans[1] < 0 ? -1 : 1; const wide = turned * (thick * Math.min(1, 0.5 + mid.age) + how.wide * mid.age * (1 + mid.age * 0.35));
+          if (!turned) turned = sx * fans[0] + sy * fans[1] < 0 ? -1 : 1; const wide = turned * (thick * Math.min(1, 0.5 + 2 * mid.age) + how.wide * mid.age * (1 + mid.age * 0.35));
           for (let i = 0; i <= ACROSS; i += 1) { const v = (i / ACROSS) * 2 - 1, w = i / ACROSS, n_ = k * (ACROSS + 1) + i; at.setXYZ(n_, mid.a.x + (mid.b.x - mid.a.x) * w + sx * v * wide, mid.a.y + (mid.b.y - mid.a.y) * w + sy * v * wide, sz * v * wide); more.setXY(n_, now - mid.age, mid.live); }
         }); at.needsUpdate = more.needsUpdate = true;
       } };
@@ -101,7 +101,7 @@ export const createComets = (order) => {
     draw: ({ star, far, much, lines, w, h, seconds, light }) => {
       group.visible = much > 0.003 || lines > 0.003; if (!group.visible) return; line.uniforms.much.value = lines * 0.1; if (since === null) since = seconds;
       for (const it of all) {
-        const { mesh, way, m, streams } = it, at = it.at = it.goes.on(it.real, seconds - since), thick = 0.00016 + 0.00020 * at.tail, x = star.x + at.x / far, y = star.y + at.y / far, tall = h / 2 / HALF_LENS / Math.max(0.05, 1 + y * S), size = Math.max(3, ((0.0006 + 0.0013 * at.tail) / far) * tall), blown = light(seconds), sx = blown.x - at.x, sy = (blown.y - at.y) * C, long = Math.hypot(sx, sy) || 1, { uniforms: u } = m;
+        const { mesh, way, m, streams } = it, at = it.at = it.goes.on(it.real, seconds - since), thick = 0.00009 + 0.00011 * at.tail, x = star.x + at.x / far, y = star.y + at.y / far, tall = h / 2 / HALF_LENS / Math.max(0.05, 1 + y * S), size = Math.max(3, ((0.00035 + 0.00068 * at.tail) / far) * tall), blown = light(seconds), sx = blown.x - at.x, sy = (blown.y - at.y) * C, long = Math.hypot(sx, sy) || 1, { uniforms: u } = m;
         way.position.set(star.x, star.y, 0); way.scale.setScalar(1 / far); mesh.position.set(x, y, 0); u.wide.value.set((size * 2) / w, (size * 2) / h); u.sun.value.set(sx / long, sy / long); u.much.value = much; u.tail.value = at.tail; u.small.value = Math.max(0.03, 1.1 / size);
         for (const one of streams) { one.mesh.visible = at.tail > 0.01 && much > 0.003; if (!one.mesh.visible) continue; one.mesh.position.set(star.x, star.y, 0); one.mesh.scale.setScalar(1 / far); one.m.uniforms.much.value = much; one.lay(it, seconds, star, far, light, thick); }
       }
