@@ -53,6 +53,40 @@ import { RELEASES } from "./notesReleases.js";
 // The updates since the notice existed, newest first (new ones at the top); with the past (notesPast.js) they
 // make UPDATES, newest first by date.
 const NEW_UPDATES = [
+  // Fleets and pirates that shoot back (docs/integration/space-age/next/battles.md).
+  {
+    id: "2027-01-space-battles",
+    kind: "major",
+    date: "2027-01-01",
+    banners: [{
+      theme: "spaceBattle",
+      title: "Battles in space",
+      lead: "Fly your own ship into the fight, with your fleet beside you. Shields flare, hulls break, and the pirates shoot back.",
+      sections: [
+        { heading: "Take the controls", icon: "ship", items: ["Fly to where the pirates live, or to a road they are about to raid, and press F to fight.", "Put your power into guns, shield or engine, and tell your fleet whom to attack."] },
+        { heading: "Or send a fleet", icon: "chess", items: ["When pirates are on their way, you are asked who goes, and you see how strong each side is."] },
+        { heading: "What it wins and costs", icon: "coins", items: ["Take their base and all it holds, and sell what is left of their ships. Beaten warships are mended in a month, and you never die."] },
+        { heading: "Where to find it", icon: "map", items: ["Open Space and press Fleets, for your own ship and your last battles. Every number is under Rules & AI."] },
+      ],
+      button: "To the stars",
+    }],
+  },
+  // Votes a scenario writes itself, and stepping in to one from its card (runtime/scenarioVotes.js, stepIn.js; scripts/scenarios/rise-to-power/brexit.mjs).
+  {
+    id: "2026-12-brexit-you-can-change",
+    kind: "major",
+    date: "2026-12-31",
+    banners: [{
+      theme: "division",
+      title: "Brexit you can change",
+      lead: "In Fate: Rise to Power, Britain votes its way out of the European Union on the real days, by the real numbers. Leave it alone and it goes as it did. Step in, and it doesn't have to.",
+      sections: [
+        { icon: "flag", heading: "Eight votes", items: ["The referendum of June 2016, then Parliament's votes from 2017 to 2020.", "Each hangs on the one before. Britain can stay, leave with a deal, stay close, leave with nothing or vote again."] },
+        { icon: "gear", heading: "Step in", items: ["Open Timeline and press the vote. Each button says what it does before you press it.", "Spend money, let your companies speak up, win MPs over, or have your politicians vote your way."] },
+        { icon: "star", heading: "Or order it", items: ["With enough behind you to demand the country, you say how it goes. If you lead it, you decide.", "Every price is on the Rules & AI page, to change or delete."] },
+      ],
+    }],
+  },
   // The same buttons on every place's card (src/Game/Getting/).
   {
     id: "2026-12-one-way-anywhere",
@@ -67,6 +101,25 @@ const NEW_UPDATES = [
         "Walk here: in a colony of yours, once you are in it.",
         "Stay a week, a month or until you say, or make it your home. Your plans go on where you are.",
       ],
+    }],
+  },
+  // Deliveries, rescues, bounties and smuggling (docs/integration/space-age/next/jobs.md).
+  {
+    id: "2026-12-jobs-in-space",
+    kind: "major",
+    date: "2026-12-31",
+    banners: [{
+      theme: "spaceAge",
+      scene: "jobs",
+      title: "Jobs and bounties",
+      lead: "Every place in space has a job board now. The work comes from what is really going on in your game, and you fly it yourself.",
+      sections: [
+        { heading: "Take a job", icon: "map", items: ["Open Space and press a world, or a colony of yours. You need a ship of your own, and loads are taken where they lie."] },
+        { heading: "Fly it", icon: "star", items: ["Fly there from the card, then press Begin. You are paid once it is done, and only for the loads that arrive."] },
+        { heading: "Against the law", icon: "swords", items: ["Pirates have boards of their own. If a patrol catches you, you lose what you carry and the pay, never your ship."] },
+        { heading: "The rules", icon: "calendar", items: ["New jobs come on the first of the month, and each has a last day. Every number is under Rules & AI."] },
+      ],
+      button: "To the stars",
     }],
   },
   // Somebody up there who wants his job (docs/integration/space-age/next/stands.md).

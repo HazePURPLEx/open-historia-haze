@@ -15,6 +15,7 @@
 //   people  three who offer to lead a fleet, with the faces the game draws: press one and that one leads it
 //   stands  she wants his job, and seven colonies: press what he does for them, and see who stands with whom
 //   legend  a monument for a great day, as the game draws it: press another kind and that one stands there
+//   jobs    the four kinds of job as they are flown, in pictures of the game's own: press one to read what it asks
 // With Reduce motion the way, and a level, is there at once. Flat shapes only: nothing is a gradient, nothing purple.
 import React, { useEffect, useMemo, useState } from "react";
 
@@ -296,7 +297,30 @@ const DesignPage = () => (
   </div>
 );
 
-const PAGES = { map: MapPage, tree: TreePage, earth: EarthPage, fleets: FleetsPage, green: GreenPage, you: YouPage, galaxy: GalaxyPage, theirs: TheirsPage, vault: VaultPage, weapons: WeaponsPage, tenWeapons: TenWeaponsPage, design: DesignPage, people: PeoplePage, legend: LegendPage, stands: StandsPage };
+const JOBS_SEEN = [
+  { name: "Delivery", file: "job-delivery", says: "Ten loads through a field of rocks, in time. A hard knock costs you one." },
+  { name: "Smuggling", file: "job-smuggling", says: "Past the patrols with what is banned there. The faster you go, the further off they see you." },
+  { name: "Rescue", file: "job-rescue", says: "A ship without power, and its air is running out. Stay close until everybody is across." },
+  { name: "Bounty", file: "job-bounty", says: "Somebody hides among the rocks and runs once you find them. Bring them down." },
+];
+const JobsPage = ({ still, narrow }) => {
+  const [at, setAt] = useState(0), one = JOBS_SEEN[at];
+  return (
+    <div>
+      <div aria-label={one.name} role="img" style={{ height: narrow ? "13.5rem" : "min(26rem, 36vh)", background: AGE_NIGHT, borderRadius: "12px", overflow: "hidden", position: "relative" }}>
+        {JOBS_SEEN.map(({ name, file }, n) => <img alt="" key={name} src={`/space-age/${file}.webp`} style={{ height: "100%", inset: 0, objectFit: "cover", opacity: n === at ? 1 : 0, position: "absolute", transform: still || n === at ? "none" : "scale(1.25)", transition: still ? "none" : "opacity 500ms ease, transform 900ms cubic-bezier(.3,.1,.2,1)", width: "100%" }} />)}
+      </div>
+      <div style={{ display: "grid", gap: narrow ? "0.8rem" : "1.6rem", gridTemplateColumns: narrow ? "minmax(0, 1fr)" : "auto minmax(0, 1fr)", alignItems: "center", marginTop: "1rem" }}>
+        <div aria-label="Which job" role="group" style={{ display: "flex", flexWrap: "wrap", gap: "0.45rem" }}>
+          {JOBS_SEEN.map(({ name }, n) => <button aria-pressed={n === at} key={name} onClick={() => setAt(n)} style={{ background: n === at ? AGE_GOLD : "transparent", border: `1px solid ${n === at ? AGE_GOLD : AGE_LINE}`, borderRadius: "999px", color: n === at ? AGE_NIGHT : AGE_INK, cursor: "pointer", font: "700 0.9rem Figtree, system-ui, sans-serif", minHeight: "2.75rem", padding: "0 1.05rem" }} type="button">{name}</button>)}
+        </div>
+        <p style={{ color: AGE_PALE, fontSize: "0.95rem", lineHeight: 1.45, margin: 0, minHeight: narrow ? "2.9em" : "1.45em" }}>{one.says}</p>
+      </div>
+    </div>
+  );
+};
+
+const PAGES = { jobs: JobsPage, map: MapPage, tree: TreePage, earth: EarthPage, fleets: FleetsPage, green: GreenPage, you: YouPage, galaxy: GalaxyPage, theirs: TheirsPage, vault: VaultPage, weapons: WeaponsPage, tenWeapons: TenWeaponsPage, design: DesignPage, people: PeoplePage, legend: LegendPage, stands: StandsPage };
 export default function SpaceAge({ banner, update }) {
   const still = useStill(), narrow = useNarrow(820), Page = PAGES[banner.scene] || TreePage;
   return (

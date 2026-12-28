@@ -39,6 +39,7 @@ import { THE_NIGHT_CHROME } from "./theNightChrome.js";
 import { ROUTINES_CHROME } from "./routinesChrome.js";
 import { WEEK_PLANNER_CHROME } from "./weekPlannerChrome.js";
 import { VENTURES_CHROME } from "./venturesChrome.js";
+import { DIVISION_CHROME } from "./divisionChrome.js";
 import { LIFE_ON_MAP_CHROME } from "./lifeOnMapChrome.js";
 import { PHONE_CHROME } from "./phoneChrome.js";
 import { DOSSIER_CHROME } from "./dossierChrome.js";
@@ -57,6 +58,7 @@ import { ONE_LOOK_CHROME } from "./oneLookChrome.js";
 import { ONE_MAP_CHROME } from "./oneMapChrome.js";
 import { ARCHITECTS_WEB_CHROME } from "./architectsWebChrome.js";
 import { SPACE_AGE_CHROME } from "./spaceAgeChrome.js";
+import { SPACE_BATTLE_CHROME } from "./spaceBattleChrome.js";
 import { THE_NET_CHROME } from "./theNetChrome.js";
 import { THE_STREETS_CHROME } from "./theStreetsChrome.js";
 import { WALL_CHART_CHROME } from "./wallChartChrome.js";
@@ -69,6 +71,7 @@ const THE_MAP_CHROME = { button: { background: "#ffc04a", border: "1px solid #ff
 const PLANETS_CHROME = { button: { background: "#d6a54b", border: "1px solid #d6a54b", borderRadius: "999px", color: "#14100a" }, arrow: { background: "#171b20", border: "1px solid #59606a", borderRadius: "999px", color: "#f4f1ea" }, dot: { on: "#d6a54b", off: "#59606a", radius: "999px" }, skip: { color: "#bfc5cb" } };
 
 export const THEMES = Object.freeze({
+  spaceBattle: { Page: lazy(() => import("./SpaceBattle.jsx")), chrome: SPACE_BATTLE_CHROME },
   spaceAge: { Page: lazy(() => import("./SpaceAge.jsx")), chrome: SPACE_AGE_CHROME },
   theNet: { Page: lazy(() => import("./TheNet.jsx")), chrome: THE_NET_CHROME },
   planets: { Page: lazy(() => import("./Planets.jsx")), chrome: PLANETS_CHROME },
@@ -114,6 +117,7 @@ export const THEMES = Object.freeze({
   routines: { Page: lazy(() => import("./Routines.jsx")), chrome: ROUTINES_CHROME },
   weekPlanner: { Page: lazy(() => import("./WeekPlanner.jsx")), chrome: WEEK_PLANNER_CHROME },
   ventures: { Page: lazy(() => import("./Ventures.jsx")), chrome: VENTURES_CHROME },
+  division: { Page: lazy(() => import("./Division.jsx")), chrome: DIVISION_CHROME },
   lifeOnMap: { Page: lazy(() => import("./LifeOnMap.jsx")), chrome: LIFE_ON_MAP_CHROME },
   phone: { Page: lazy(() => import("./Phone.jsx")), chrome: PHONE_CHROME },
   dossier: { Page: lazy(() => import("./Dossier.jsx")), chrome: DOSSIER_CHROME },
