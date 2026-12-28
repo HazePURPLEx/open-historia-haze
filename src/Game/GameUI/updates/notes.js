@@ -141,7 +141,7 @@ const NEW_UPDATES = [
   {
     id: "2026-12-wants-your-job",
     kind: "major",
-    date: "2026-12-31",
+    date: "2026-12-28",
     banners: [{
       theme: "spaceAge",
       scene: "stands",
@@ -160,7 +160,7 @@ const NEW_UPDATES = [
   {
     id: "2026-12-your-legend",
     kind: "major",
-    date: "2026-12-30",
+    date: "2026-12-28",
     banners: [{
       theme: "spaceAge",
       scene: "legend",
@@ -179,7 +179,7 @@ const NEW_UPDATES = [
   {
     id: "2026-12-people-in-space",
     kind: "major",
-    date: "2026-12-29",
+    date: "2026-12-28",
     banners: [{
       theme: "spaceAge",
       scene: "people",
