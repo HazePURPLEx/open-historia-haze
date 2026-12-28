@@ -5,7 +5,7 @@ import test from "node:test";
 import { addGameDays, diffGameDays } from "../../gameDates.js";
 import { placeAt } from "../places.js";
 import { settleSpace } from "../program.js";
-import { STARS_EACH, starsIn } from "./farStars.js";
+import { realOddIn, STARS_EACH, starsIn, starsOfSquare } from "./farStars.js";
 import { withOrder } from "./fleets.js";
 import { sectorPost } from "./governed.js";
 import { withGovernor } from "./governors.js";
@@ -14,6 +14,7 @@ import { regionAt } from "./galaxyShape.js";
 import { GALAXY_DIALS } from "./dials.js";
 import { monthOfAge } from "./money.js";
 import { ageOf, withAge } from "./record.js";
+import { ODD_STARS } from "./oddStars.js";
 import { lightYears, regionOfStar, starNamed, worldsRound } from "./stars.js";
 import { TREE, withGoal } from "./tree.js";
 
@@ -36,6 +37,14 @@ test("the stars of a region: twelve in each, no two with one name, and the same 
   const far = starsIn(300)[0], place = worldsRound(far.key).find((one) => one.kind === "green");
   assert.equal(starNamed(far.key), far); assert.equal(placeAt(place.key), place); assert.equal(regionOfStar(far.key), 300); assert.equal(regionOfStar("vega"), regionOfStar("sun"));
   assert.ok(Math.abs(lightYears("sun", far.key) - far.ly) < 1e-6 && Math.abs(lightYears("tau-ceti", far.key) - far.ly) < 12); assert.equal(starNamed("r481-1"), null); assert.equal(starNamed("r3-13"), null);
+});
+
+test("the eight real stars like no other stand in their regions, with worlds of their own, and give nothing by themselves", () => {
+  const all = realOddIn(); assert.equal(all.length, 8); assert.deepEqual(new Set(all.map(({ look }) => look)), new Set(Object.keys(ODD_STARS))); assert.equal(REGIONS.reduce((sum, { n }) => sum + realOddIn(n).length, 0), 8);
+  for (const one of all) { assert.equal(starNamed(one.key), one); assert.equal(regionOfStar(one.key), one.region); assert.ok(worldsRound(one.key).length && one.says && !one.wonder, one.name); }
+  // Some made ones are of each kind too, and none of those has a green world.
+  const made = REGIONS.flatMap(({ n }) => starsIn(n)).filter(({ look }) => ODD_STARS[look]); assert.deepEqual(new Set(made.map(({ look }) => look)), new Set(Object.keys(ODD_STARS))); assert.ok(made.length < 480 * STARS_EACH * 0.08);
+  for (const one of [...made, ...starsOfSquare(40, 40), ...starsOfSquare(-41, 12)]) if (ODD_STARS[one.look]) assert.ok(!one.green && !one.pair && one.kind === ODD_STARS[one.look].name, one.key);
 });
 
 test("it begins where his first colony round another star is once he has five, and fills slowly, then fast, then to the end", () => {

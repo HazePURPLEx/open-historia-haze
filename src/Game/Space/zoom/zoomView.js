@@ -7,7 +7,7 @@ import { planetAt } from "../../../runtime/space/orbits.js";
 import { placeAt, PLACES } from "../../../runtime/space/places.js";
 import { START } from "../../../runtime/space/age/green.js";
 import { regionAt, REGIONS, sameDice, SUN } from "../../../runtime/space/age/galaxyShape.js";
-import { starsIn } from "../../../runtime/space/age/farStars.js";
+import { realOddIn, starsIn } from "../../../runtime/space/age/farStars.js";
 import { fieldNamed, fieldsOf } from "../../../runtime/space/age/fields.js";
 import { NOVA } from "../../../runtime/space/age/novaWorld.js";
 import { starNamed, starOf, worldsOf, worldsRound } from "../../../runtime/space/age/stars.js";
@@ -214,14 +214,15 @@ export const createZoom = (box, { still = () => false, onTell = () => {}, onPick
 
   // --- What can be pressed, and what is under the pointer
   const starsNow = (v) => {
-    const { far } = v, out = [], guides = new Set(), wide = far * HALF_LENS * 1.25 * Math.max(1, W / H), put = (one, seen, big) => { const dx = one.x - v.x, dy = one.y - v.y; if (Math.abs(dx) > wide * 1.7 || Math.abs(dy) > wide * 1.9 || seen < 0.01) return; const at = seenAt(v, W, H, one.x, one.y); if (at.deep < 0.1 || at.x < -60 || at.x > W + 60 || at.y < -60 || at.y > H + 60) return; out.push({ one, rx: dx / far, ry: dy / far, at, seen, size: big, tint: LIGHT[one.look] || LIGHT.yellow }); }, sizeOf = (one) => ({ red: 17, orange: 23, yellow: 29, white: 42, dead: 19, giant: 56 }[one.look] || 23) * clamp((60 / far) ** 0.22, 0.75, 1.9);
+    const { far } = v, out = [], guides = new Set(), wide = far * HALF_LENS * 1.25 * Math.max(1, W / H), put = (one, seen, big) => { const dx = one.x - v.x, dy = one.y - v.y; if (Math.abs(dx) > wide * 1.7 || Math.abs(dy) > wide * 1.9 || seen < 0.01) return; const at = seenAt(v, W, H, one.x, one.y); if (at.deep < 0.1 || at.x < -60 || at.x > W + 60 || at.y < -60 || at.y > H + 60) return; out.push({ one, rx: dx / far, ry: dy / far, at, seen, size: big, tint: LIGHT[one.look] || LIGHT.yellow }); }, sizeOf = (one) => ({ red: 17, orange: 23, yellow: 29, white: 42, dead: 19, giant: 56, ember: 15, pulsar: 20, magnet: 21, hyper: 74, blue: 62, spiral: 46, touching: 31, flat_: 46 }[one.look] || 23) * clamp((60 / far) ** 0.22, 0.75, 1.9);
     if (far < 900) { const seen = smooth(ln(900), ln(90), ln(far)); put(THE_SUN, seen, sizeOf(THE_SUN)); for (const one of nearOnes()) put(one, seen, sizeOf(one)); }
     // (A black hole is there from as far off as a region's own stars, and the one in the middle of the galaxy can be found from anywhere, long before anything is seen of it.)
     for (const one of HOLES) { const seen_ = one.great ? 1 : far < 24000 ? smooth(ln(24000), ln(14000), ln(far)) : 0; if (!seen_) continue; put(one, seen_, 0); const row = out.at(-1); if (row?.one === one) row.size = holeSize(one, far, row.at.k, H); }
     // (From farther off a few of the made ones stand for all of them, the same few all the way in, so that there is always something to steer by.)
     for (const [wide_, most] of [[30, 3800], [13, 1600], [5, 640], [2, 260]]) if (far < most) { const cell = CELL * wide_, seen = smooth(ln(most), ln(most * 0.6), ln(far)), n = Math.min(6, Math.ceil((wide * 1.35) / cell)), a = Math.floor(v.x / cell), b = Math.floor(v.y / cell); for (let i = -n; i <= n; i += 1) for (let j = -n; j <= n; j += 1) { const dice = hashed(`${wide_}:${a + i}:${b + j}`), one = starsOfSquare((a + i) * wide_ + Math.floor(dice * wide_), (b + j) * wide_ + Math.floor(((dice * 97) % 1) * wide_))[0]; if (one && !guides.has(one.key)) { guides.add(one.key); put(one, seen, sizeOf(one) * 1.15); if (out.at(-1)?.one === one) out.at(-1).guide = true; } } }
     if (far < 110) { const seen = smooth(ln(110), ln(46), ln(far)), n = Math.ceil((wide * 1.35) / CELL), a = Math.floor(v.x / CELL), b = Math.floor(v.y / CELL); if (far > 0.5) for (let i = -n; i <= n; i += 1) for (let j = -n; j <= n; j += 1) for (const one of starsOfSquare(a + i, b + j)) if (!guides.has(one.key) && (look.stars === 1 || hashed(one.key) < look.stars || one.key === star.key)) put(one, seen, sizeOf(one)); }
-    if (far < 15000) { const seen = smooth(ln(15000), ln(8000), ln(far)), near = new Set(); for (let i = -1; i <= 1; i += 1) for (let j = -1; j <= 1; j += 1) { const one = regionAt(v.x + i * 3000, v.y + j * 3000); if (one) near.add(one.n); } for (const n of near) for (const one of starsIn(n)) put(farStar(one), seen, 26); }
+    if (far < 15000) { const seen = smooth(ln(15000), ln(8000), ln(far)), near = new Set(); for (let i = -1; i <= 1; i += 1) for (let j = -1; j <= 1; j += 1) { const one = regionAt(v.x + i * 3000, v.y + j * 3000); if (one) near.add(one.n); } for (const n of near) { for (const one of starsIn(n)) put(farStar(one), seen, 26); for (const one of realOddIn(n)) if (one.ly > 60) put(farStar(one), seen, sizeOf(one)); } }
+    if (far < 900) for (const one of realOddIn(regionAt(SUN.x, SUN.y).n)) if (one.ly <= 60) put(farStar(one), smooth(ln(900), ln(90), ln(far)), sizeOf(one));
     if (!out.some(({ one }) => one.key === star.key) && far < 900) { if (!star.hole) put(star, 1, sizeOf(star)); } return out;
   };
   // A star he has folded (runtime/space/age/weapons.js) is drawn as a black hole wherever it is, and keeps its worlds. Its dark is half as wide as our Sun, so that its light stays inside the first of those.

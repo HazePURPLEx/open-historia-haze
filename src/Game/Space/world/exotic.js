@@ -19,4 +19,4 @@ export const EXOTIC = Object.freeze({
   [SECOND]: row(SECOND, { wide: 1.4, paint: ["#5e2415", "#a9532c", "#d99a68", "#7a3420"], style: "dunes", sea: [1, 1, 1] }),
 });
 /** How an exotic world looks, or null for any other. */
-export const exoticOf = (world) => EXOTIC[exoticKey(world)] || null;
+export const exoticOf = (world) => EXOTIC[exoticKey(world)] || HOME_LOOKS[exoticKey(world)] || null;
