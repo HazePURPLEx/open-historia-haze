@@ -12,7 +12,7 @@
 //     (runtime/preload.js), only once it is true, and its startup screen no
 //     longer waits for a world to be drawn;
 //   - GameUI/main.jsx mounts the game's own controls only then, and until then
-//     tells nothing about a game to anything (the music, Discord, the AI's
+//     tells nothing about a game to anything (the music, the AI's
 //     timers);
 //   - the cover a game opens under starts its wait then, not when the page
 //     did (GameUI/gameLoadingScreen.jsx).
