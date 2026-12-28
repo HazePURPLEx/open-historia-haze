@@ -34,7 +34,7 @@ function Star({ world, player, when, said, at, go, onTree }) {
     {his.colonies.length > 0 && <NextUp {...{ world, player, when, go, onTree, star }} />}
     <article>
       <p className="oh-space-says">{isHole(world, star) ? "A black hole" : capital(one.kind)}, {farSaid(star)} away.</p>
-      {one.wonder && <p>{one.wonder}</p>}
+      {one.wonder && !isHole(world, star) && <p>{one.wonder}</p>}
       {one.wonder && <p className="oh-space-under">There is only one like it{seen ? ": all your space research goes a tenth faster since you came." : ". Get a ship there, and all your space research goes a tenth faster."}</p>}
       <div className="oh-space-line"><span>From the Earth</span><b>{road ? roadSaid(road, date) === "One step" ? gateOpen(world, star, date) && gateOpen(world, "sun", date) ? "One step, by the gate" : "One step, by The Far Door" : `${roadSaid(road, date)} by ${AGE_ENGINES[road.engine]?.label || "ship"}` : "Out of reach"}</b></div>
       {!road && <button type="button" className="oh-win-quiet" onClick={() => onTree("Antimatter Engine")}>You need an engine that can leave for a star</button>}
