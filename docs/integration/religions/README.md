@@ -20,6 +20,8 @@ The Political map has a Religion button. Every country has its real religions, t
 - Said here for the first time: a religion's name has at most 60 letters and what it teaches 300; a time skip tells the AI the religions of at most three countries (yours, then one you lead, are at war in or have followers in); a general election still far off has no buttons yet, as elsewhere in the game.
 - Told to the Advisor, a new religion gets the next colour in the row, gold for the first; the words don't ask for one.
 - Through the Advisor any religion can take a side in a vote or call for peace; the buttons on the map are only for those you founded.
+- A cult's followers grow as a religion's do once it is one, and no longer as a cult's: a good deal slower while it is small (about 3 to 6 in a hundred a month against a cult's 30), but with no most (a cult stops at a quarter of a place's people).
+- A cult that is hidden can become one too: the religion is seen by all, the cult stays hidden.
 
 **Asked for:** the map and its card, change over time, founding, places of worship, votes, your say, laws, money, a religion line for people and for you, followers in a war, the call for peace, colonies, every number on the Rules & AI page, and the words for the AI in a time skip.
 
@@ -38,6 +40,9 @@ The Political map has a Religion button. Every country has its real religions, t
 
 - 28 December: five limits of our own that the owner never asked for are taken out of the code and off the rules page, on the owner's word: once called to a war from each country, one side in a vote, one call for peace at a time, begun once in a place, and half and half. Each can be done as often as he likes, and each time counts; undone, one at a time (`religions.test.js`). 513 near tests pass, none fail; the full suite was not run again and it was not looked at in the built game.
 - 28 December, the Advisor (the owner's yes to its exact words): it is told what a time skip is told and one instruction (`religions/advisor.js`), 499 characters in all in the United Kingdom of 2016 with no religion founded, a line more for each one founded. Each of its six kinds of line is carried out as the button would, undone, and refused with a reason (`advisor.test.js`). The instruction is on the Rules & AI page. 1,375 near tests pass, none fail; the full suite was not run and it was not looked at in the built game.
+- 28 December, a cult becomes a religion (the owner: "a cult can evolve to a relgion"): a button on the cult's card, under People, Your followers. Those who follow the cult follow the religion, where they are; the cult keeps its members, ranks and rules. Nothing makes one by itself. A cult nobody follows yet begins as any other religion, in a place he names. Tested and undone (`religions.test.js`); played in the built game.
+
+![A cult becomes a religion](pictures/cult-1-make-it-a-religion.jpg)
 
 ## Players see
 Notice `2026-12-religions` (its own theme, a floor of coloured tiles).

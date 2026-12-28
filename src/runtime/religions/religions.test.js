@@ -14,7 +14,7 @@ import { banParts, sayFrom } from "./says.js";
 import { calmedOn, lessHard, religionsBack, religionsOf } from "./kept.js";
 import { religionCountries, skipReligionBlock, splitReligionLines } from "./lines.js";
 import { GROUPS } from "./names.js";
-import { beliefOf, comesAtFirst, fightersIn, followersOf, followersPay, hisBelief, lawOf, peopleOf, ranked, religionBy, shareIn, sharesAt, sharesIn, withBelief, withCallForPeace, withReligion, withReligionIn, withReligionLaw, withReligionPush, withReligionSide, withWorship } from "./religions.js";
+import { beliefOf, comesAtFirst, fightersIn, followersOf, followersPay, hisBelief, lawOf, peopleOf, ranked, religionBy, shareIn, sharesAt, sharesIn, withBelief, withCallForPeace, withCultGrown, withReligion, withReligionIn, withReligionLaw, withReligionPush, withReligionSide, withWorship } from "./religions.js";
 import { settlersFrom, settlersMood } from "./settlers.js";
 
 const player = "Rowan Marsh", GB = "United Kingdom", date = "2016-05-05", KEY = "own-new-dawn", LONDON = `${GB}|London`, beats = [{ id: "cal-2016-06-24-britain-votes-to-leave-the-eu", title: "The European Union referendum", date: "2016-06-23" }];
@@ -154,6 +154,20 @@ test("a thing done twice is taken back one at a time", () => {
   // And the first call for peace off the record with the second still there: one of the two alike is left.
   const one = peace(start).world, two = peace(one).world;
   assert.equal(religionsOf({ religions: religionsBack(two.religions, { was: start.religions, now: one.religions }) }).calm.length, 1);
+});
+
+test("a cult of his becomes a religion with those who follow it, stays as it was, and is taken back exactly", () => {
+  const member = { id: "m1", name: "Ann Lee", rank: "Bud" }, cult = { id: "c1", name: "The Quiet Hour", ranks: "Bud, Rose", rules: "Be still", members: [member], followers: { began: "2016-01-05", by: { [`${GB}|Scotland`]: 900, [LONDON]: 4200 } } };
+  const world = normalizeWorldState(game({ household: { cults: [cult, { id: "c2", name: "The Few", members: [] }] } })), grow = (from, given) => withCultGrown(from, { name: "The Quiet Hour", colour: "#ffc04a", teaches: "Be still", cult: "c1", ...given }, { date });
+  const { world: next, id } = grow(world), [one] = religionsOf(next).founded, [kept] = next.household.cults;
+  assert.deepEqual([one.at, one.by], [LONDON, { [`${GB}|Scotland`]: 900, [LONDON]: 4200 }]);
+  assert.deepEqual([kept.followers, kept.members, kept.ranks, kept.rules], [undefined, world.household.cults[0].members, "Bud, Rose", "Be still"]);
+  assert.ok(followersOf(days(next, date, "2016-07-05"), id) > 5100);
+  const few = grow(world, { cult: "c2", name: "The Few", place: "London" });
+  assert.equal(followersOf(few.world, few.id), comesAtFirst(world));
+  assert.deepEqual([grow(world, { cult: "c2", name: "The Few" }).world, grow(world, { name: "Islam" }).world, grow(world, { cult: "gone" }).world], [world, world, world]);
+  const entered = withRecordChange(world, next, { source: "You (People)", date, round: 1, player }), back = undoRecordChange(entered, entered.recordChanges.at(-1).id);
+  assert.deepEqual([back.blocked || "", back.world.religions, back.world.household.cults], ["", undefined, world.household.cults]);
 });
 
 test("the story's people for a religion of his go everywhere in the country, by who lives there", () => {
