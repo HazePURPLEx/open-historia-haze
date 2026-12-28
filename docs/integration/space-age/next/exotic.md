@@ -42,6 +42,8 @@ Every people has a home with a look of its own on the map: the Liss, the Hurn, t
 - **How it looks:** `homesGl.js` and `youngGl.js` for the ball near by; `HOME_LOOKS` in `world/exotic.js` has for each the colours of its small ball and of the ground there. `typeOf({ …, home })` and `homeBars(home)` in `worldTypes.js` hand them to the map, the cards, the window of a room up there and the ground.
 - **On its card:** what makes it special in place of the words for its kind, and "Whose home". What is found on a world of its kind isn't shown there.
 - **No exotic world besides:** five of the young peoples' worlds had come out exotic by chance; they are left out by name (`LIVED` in `runtime/space/age/exotic.js`), and `homes.test.js` fails if a people is moved onto an exotic one.
+- **On the ground it is still ordinary land** in the home's colours: no terraces, no city. Not built.
+- **Checked:** 620 tests of space, the notices and the texts, none failed (two in `rules.test.js` fail on `try/editor` too). The built game in Chromium without a graphics card on 1 January 2066, with the Liss, the Ordin and three young peoples written into the save as met: map, star and cards of Calal III, Aronax IV and Aleridor III, a month skipped and undone; none of the three requests to the pretend AI named a people or a home. Not checked: a real graphics card, and coming to meet one of them in a long game.
 - **A new great power:** a row in `GREAT_HOMES`, a name in `CALLED`, a look in `HOME_LOOKS`.
 ## Checked, 28 December 2026
 - The whole suite, in parts: the 23 known failures and four about the owner's own rule texts, which fail on `try/editor` `f104b4f3c` as well (`foundPeople`, `skipNights`, two in `rules`). Nothing else.
