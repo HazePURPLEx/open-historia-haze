@@ -14,10 +14,14 @@ floor = bpy.data.materials.new("floor"); N = Nodes(floor); at = N.add("ShaderNod
 def seam(v, size): k = N.m("FRACT", N.m("DIVIDE", v, size)); return N.m("LESS_THAN", N.m("MULTIPLY", N.m("SUBTRACT", 0.5, N.m("ABSOLUTE", N.m("SUBTRACT", k, 0.5))), size), 0.006)
 cut_ = N.m("MAXIMUM", seam(N.m("ADD", xyz.outputs[0], 0.6), 1.2), seam(xyz.outputs[1], step)); fogged(N, N.add("ShaderNodeBsdfPrincipled", Base_Color=N.mix(cut_, (0.045, 0.047, 0.050, 1), (0.004, 0.004, 0.004, 1)), Roughness=0.34, Metallic=0.3).outputs[0], air, (7, 0.10)); bpy.ops.mesh.primitive_plane_add(size=300); bpy.context.object.data.materials.append(floor)
 guns = {"suit": "rifle", "enforcer": "pistol"}; gun = weapon(f"{bodies}/arm-{guns[who]}.json") if view in ("blow", "carry") and who in guns else None; flash = lamp("POINT", (0, 0, 0), (0, 0, 1), 0, (1, 0.72, 0.4), 0.1)
-if view == "search":   # (somebody's crate, with its lid off)
-    box = bpy.data.materials.new("crate"); N = Nodes(box); fogged(N, N.add("ShaderNodeBsdfPrincipled", Base_Color=(0.10, 0.105, 0.09, 1), Roughness=0.5, Metallic=0.4).outputs[0], air, (7, 0.10)); y = -0.92
-    for size, spot in (((1.0, 0.04, 0.62), (0, y + 0.28, 0.31)), ((1.0, 0.04, 0.62), (0, y - 0.28, 0.31)), ((0.04, 0.56, 0.62), (-0.48, y, 0.31)), ((0.04, 0.56, 0.62), (0.48, y, 0.31)), ((0.94, 0.52, 0.3), (0, y, 0.15)), ((1.06, 0.62, 0.05), (0, y - 0.62, 0.32))): bpy.ops.mesh.primitive_cube_add(size=1, location=spot); q = bpy.context.object; q.scale = size; q.data.materials.append(box); m = q.modifiers.new("b", "BEVEL"); m.width = 0.012; m.segments = 2
-    bpy.context.object.rotation_euler = (1.15, 0, 0)
+if view == "search":   # (somebody's crates, the upper one open; from the shared things)
+    PROPS = "/mnt/project-files/space-age/shared-props/polyhaven/"
+    def prop(name, only, at, face):
+        old = set(bpy.data.objects); bpy.ops.import_scene.gltf(filepath=f"{PROPS}{name}.glb"); new = [o for o in bpy.data.objects if o not in old]; [bpy.data.objects.remove(o) for o in new if o.type == "MESH" and not only(o.name)]; stay = [o for o in bpy.data.objects if o not in old]; e = bpy.data.objects.new(name, None); s_.collection.objects.link(e)
+        for o in stay:
+            if not o.parent: o.parent = e
+        e.location = at; e.rotation_euler = (0, 0, math.radians(face)); return stay
+    prop("wooden_military_crate", lambda n: True, (0.0, -0.86, 0), 180); prop("old_military_crate", lambda n: n.split(".")[0].endswith("_b"), (0.5, -0.79, 0.455), 180); prop("ammo_box", lambda n: True, (0.03, -0.84, 0.475), 4); prop("ammo_box", lambda n: True, (-0.10, -0.80, 0.475), -9)
 lamps = [lamp("AREA", (-2.6, -4.2, 4.2), (0, 0, 1.1), 420, (1.0, 0.96, 0.90), 1.8), lamp("AREA", (3.6, -3.4, 1.8), (0, 0, 1.1), 110, (0.72, 0.84, 1.0), 2.4), lamp("AREA", (2.2, 3.8, 3.4), (0, 0, 1.3), 420, behind, 1.6), lamp("AREA", (-3.4, 2.8, 2.6), (0, 0, 1.3), 150, behind, 1.6)]
 SEEN = {"walk": (-2.9, -5.6, 1.15), "carry": (-2.9, -5.6, 1.15), "stand": (-1.5, -6.1, 1.2), "still": (-1.5, -6.1, 1.2), "blow": (-4.6, -4.2, 1.1), "search": (3.9, -4.6, 1.5)}; SEEN["blow"] = {"suit": (4.4, -4.6, 1.2), "jiro": (-4.0, -5.2, 0.9)}.get(who, SEEN["blow"]); tall = h > w
 eye = Vector(SEEN[view]); aim = Vector((0, -0.55 if view == "search" else -0.25 if view == "blow" else 0, T * 0.5)); far = eye.length / (T * (1.52 if view == "blow" and who == "jiro" else 1.36 if view == "search" else 1.24 if who == "jiro" else 1.16)); camera(tuple(eye), tuple(aim), 24 * far * (1.45 if tall else 0.98) * (w / h if not tall else 1) / (1.0 if not tall else 1), eye.length, 5.6); cam = s_.camera
@@ -27,5 +31,5 @@ def act(t):
     p, at, face = f(b, t); shot = p.pop("shot", 0); b.put(p, at, face)
     if gun: put_in_hands(gun, b, p["gun"]); flash.location = gun.matrix_world @ Vector((0, -0.66, 0.04)); flash.data.energy = 60 * shot
     for o, spot in hold: o.location = spot + Vector((0, at[1], 0))
-frames = [int(v) for v in sys.argv[8:]] or [k for k in range(round(long_ * 24)) if not os.path.exists(f"{out}/{who}-{view}-{k:04d}.jpg") and (view != "stand" or k % 8 == 0)]
+frames = [int(v) for v in sys.argv[8:]] or [k for k in range(round(long_ * 24)) if not os.path.exists(f"{out}/{who}-{view}-{k:04d}.jpg") and (view != "stand" or k % 4 == 0)]
 for k in frames: act(k / 24); shoot(f"{out}/{who}-{view}-{k:04d}.jpg", 1.0, bloom=0.08, grade=((0.97, 1.0, 1.04), (1.02, 1.0, 0.97)), dark=0.40, crush=0.010, grain=0.008); os.remove(f"{out}/{who}-{view}-{k:04d}.exr")

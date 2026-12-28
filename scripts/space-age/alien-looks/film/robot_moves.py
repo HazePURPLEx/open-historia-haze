@@ -20,9 +20,15 @@ def walk(stride, beat, wide, stand=0.62, lift=0.11, bend=0.03, roll=3, sway=0.02
         if more: out.update(more(b, t, p, out))
         return out, (0, -t / beat * stride / stand * b.scale), 0
     pose.speed = stride / stand / beat; return pose
-def still(p, breath=1.2, beat=4.0, look=10, more=None):
+def round_(keys):
+    """A line through these points of a loop (0 to 1), going over softly at its end too."""
+    k = [(t - 1, v) for t, v in keys] + list(keys) + [(t + 1, v) for t, v in keys]; f = PchipInterpolator(*zip(*k)); return lambda p: float(f(p % 1.0))
+LEANS = round_([(0.0, -1), (0.10, -0.95), (0.32, 1), (0.60, 0.92), (0.84, -1)]); LOOKS = round_([(0.0, 0), (0.14, 0.05), (0.25, 1), (0.42, 0.93), (0.54, 0.1), (0.66, -0.75), (0.80, -0.7), (0.92, 0)])
+def still(p, breath=1.2, beat=6.0, look=10, more=None, over=0.03, tilt=2.6, late=0.0, first=1):
+    """Standing: the weight goes slowly from one leg to the other (over: how far the hips go, tilt: how much they tip), the head looks to one side, rests there and looks to the other, the chest coming a little with it. late: where in the loop it begins, first: the side it looks to first; so that no two do it in step."""
     def pose(b, t):
-        w = 2 * math.pi * t / beat; out = {**p}; add = lambda n, v: out.__setitem__(n, tuple(np.add(out.get(n, (0, 0, 0)), v))); add("chest", (-breath * math.sin(w), 0, 0)); add("head", (0, 0, look * math.sin(w))); add("armL", (breath * math.sin(w), 0, 0)); add("armR", (breath * math.sin(w), 0, 0)); out["sink"] = out.get("sink", 0) + 0.003 * math.sin(w)
+        k = t / beat + late; w = 2 * math.pi * t / beat * 2; side, at = LEANS(k), first * LOOKS(k); slow = first * LOOKS(k - 0.03); out = {**p}; add = lambda n, v: out.__setitem__(n, tuple(np.add(out.get(n, (0, 0, 0)), v))); x, y = out.get("shift", (0, 0)); out["shift"] = (x + over * side, y)
+        add("hips", (0, -tilt * side, 0)); add("spine", (0, tilt * 0.8 * side, look * 0.05 * slow)); add("chest", (-breath * math.sin(w), tilt * 0.55 * side, look * 0.16 * slow)); add("neck", (0, 0, look * 0.2 * at)); add("head", (1.5 * abs(at), 0, look * at)); add("armL", (breath * math.sin(w) + 1.5 * side, 0, 0)); add("armR", (breath * math.sin(w) - 1.5 * side, 0, 0)); add("foreL", (-2.5 * (1 + side), 0, 0)); add("foreR", (-2.5 * (1 - side), 0, 0)); out["sink"] = out.get("sink", 0) + 0.006 + 0.003 * math.sin(w) + 0.006 * side * side
         if more: out.update(more(b, t, t / beat, out))
         return out, (0, 0), 0
     return pose
@@ -35,14 +41,14 @@ def blow(keys, more=None):
     return pose
 # The guard: an even, heavy walk, back straight; it looks from side to side; one step in and a straight blow.
 MOVES["aurora-walk"] = (walk(0.50, 1.2, 0.15, lift=0.09, bend=0.018, roll=2.5, swing=15, hunch=3, elbow=-14), 1.2)
-MOVES["aurora-stand"] = (still({"L": (0, -0.02, 0, 0), "R": (0, 0.03, 0, 0), "sink": 0.012, "foreL": (-12, 0, 0), "foreR": (-12, 0, 0), "look": 1.0}, 0.8, 4.0, 24), 4.0)
+MOVES["aurora-stand"] = (still({"L": (0, -0.02, 0, 0), "R": (0, 0.03, 0, 0), "sink": 0.012, "foreL": (-12, 0, 0), "foreR": (-12, 0, 0), "look": 1.0}, 0.8, 6.0, 30, over=0.024, tilt=1.8), 6.0)
 box = {"L": (-0.04, -0.14, 0, 0), "R": (0.02, 0.16, 0, 12), "sink": 0.09, "shift": (0, 0.0), "hips": (6, 0, -22), "spine": (4, 0, -6), "chest": (4, 0, -8), "neck": (-4, 0, 12), "head": (2, 0, 0), "look": 0.9, "armL": (-42, -4, 0), "foreL": (-84, 0, 0), "handL": (0, 0, 0), "armR": (-26, 4, 0), "foreR": (-104, 0, 0), "handR": (-10, 0, 0)}
 back = {**box, "sink": 0.12, "shift": (-0.02, 0.05), "hips": (4, 0, -36), "spine": (2, 0, -10), "chest": (2, 0, -12), "neck": (-2, 0, 24), "armR": (6, 14, 0), "foreR": (-112, 0, 0), "armL": (-60, -8, 0), "foreL": (-70, 0, 0)}
 hit = {**box, "L": (-0.04, -0.30, 0, 0), "R": (0.02, 0.14, 0, 36), "sink": 0.14, "shift": (0.02, -0.12), "hips": (14, 0, 24), "spine": (6, 0, 12), "chest": (6, 0, 16), "neck": (-8, 0, -24), "armR": (-86, 0, 4), "foreR": (-6, 0, 0), "handR": (-62, 0, 0), "armL": (8, -10, 0), "foreL": (-96, 0, 0)}   # (it stops whoever it is with the flat of its hand)
 MOVES["aurora-blow"] = (blow([(0, box), (0.3, box), (0.72, back), (0.84, back), (1.04, hit), (1.35, hit), (2.0, box), (2.4, box)]), 2.3)
 # The suit: a person's walk in heavy plate.
 MOVES["suit-walk"] = (walk(0.50, 1.12, 0.14, lift=0.085, bend=0.016, roll=3, swing=17, hunch=4, elbow=-20), 1.12)
-MOVES["suit-stand"] = (still({"L": (0, -0.03, 0, 0), "R": (0, 0.03, 0, 0), "sink": 0.012, "hips": (0, 0, 4), "foreL": (-16, 0, 0), "foreR": (-16, 0, 0), "look": 1.0}, 1.4, 4.0, 12), 4.0)
+MOVES["suit-stand"] = (still({"L": (0, -0.03, 0, 0), "R": (0, 0.03, 0, 0), "sink": 0.012, "hips": (0, 0, 4), "foreL": (-16, 0, 0), "foreR": (-16, 0, 0), "look": 1.0}, 1.4, 6.0, 24, over=0.026, tilt=2.4, late=0.31, first=-1), 6.0)
 def held(b, p, at, up=0.0, side=0.0, fore=0.19, kick=0.0):
     """A weapon in both hands: `at`: where the web of the right thumb lies, in the sculpt's measure from between the hips; up, side: where it points (degrees); fore: how far before that the left hand holds it. Film.py puts the weapon there (`gun`)."""
     way = turn(z=side) @ turn(x=-up); web = Vector(at) + b.head["hips"] + way @ Vector((0, kick, 0)); p["gun"] = (tuple(web), up, side); web_in = 0.62 * (b.tail["handR"] - b.head["handR"]).length; low = 0.03
@@ -56,7 +62,7 @@ MOVES["suit-blow"] = (blow([(0, braced), (3, braced)], fires), 2.8)
 # The silver soldier: long steps on the balls of its feet, low and leaning; then one rush and a sweep of the arm.
 MOVES["soldier-walk"] = (walk(0.66, 1.15, 0.25, lift=0.16, bend=0.035, roll=3.5, twist=8, swing=17, hunch=12, elbow=-26, toes=(-8, 38, 55), hock=(-10, 4, 18, 40, 48), front=-0.20, more=lambda b, t, p, o: {"armL": (o["armL"][0] + 14, -4, 0), "armR": (o["armR"][0] - 10, 4, 0)}), 1.15)
 crouch = {"sink": 0.05, "hips": (10, 0, 0), "spine": (4, 0, 0), "chest": (2, 0, 0), "neck": (-6, 0, 0), "armL": (-8, 0, 0), "armR": (-8, 0, 0), "foreL": (-24, 0, 0), "foreR": (-24, 0, 0), "look": 0.9}
-MOVES["soldier-stand"] = (still(crouch, 1.6, 4.0, 18), 4.0)
+MOVES["soldier-stand"] = (still(crouch, 1.6, 6.0, 26, over=0.045, tilt=3.0, late=0.55), 6.0)
 low = {**crouch, "L": (0, 0, 0, 0), "R": (0, 0.05, 0, 0), "hockL": 0, "hockR": 0, "sink": 0.12, "shift": (0, 0.04), "hips": (18, 0, -26), "spine": (8, 0, -10), "chest": (4, 0, -14), "neck": (-14, 0, 24), "armR": (30, 34, 0), "foreR": (-70, 0, 0), "handR": (10, 0, 0), "armL": (-40, 0, 0), "foreL": (-50, 0, 0), "handL": (0, 0, 0), "head": (0, 0, 0)}
 rake = {**low, "L": (0, -0.22, 0, 0), "R": (0, 0.05, 0, 40), "hockR": 34, "sink": 0.15, "shift": (0.02, -0.16), "hips": (28, 0, 30), "spine": (8, 0, 14), "chest": (6, 0, 20), "neck": (-18, 0, -34), "armR": (-92, 0, 26), "foreR": (-18, 0, 0), "handR": (-18, 0, 0), "armL": (30, -18, 0), "foreL": (-40, 0, 0)}
 MOVES["soldier-blow"] = (blow([(0, {**low, **crouch}), (0.25, {**low, **crouch}), (0.75, low), (0.88, low), (1.12, rake), (1.4, rake), (2.1, {**low, **crouch}), (2.5, {**low, **crouch})]), 2.4)
@@ -74,7 +80,7 @@ def with_legs(b, out):
 def strolls(b, t, p, o): o = {**o, **cloth(t, 1.25, 4.5, 4)}; with_legs(b, o); o.update({"holdL": 1, "armR": (0.35 * o["armR"][0] - 2, 6, 0), "foreR": (-4, 0, 0), "handR": (4, 0, 0)}); return o
 MOVES["jiro-walk"] = (walk(0.50, 1.25, 0.095, lift=0.08, bend=0.016, roll=3, twist=5, swing=13, hunch=4, elbow=-10, more=strolls), 1.25)
 calm = {"L": (0.0, -0.03, 0, 0), "R": (0.0, 0.0, 0, 0), "sink": 0.012, "holdL": 1, "armR": (0, 5, 0), "look": 1.0, "neck": (0, 0, 0)}
-MOVES["jiro-stand"] = (still(calm, 1.4, 4.0, 8, more=lambda b, t, p, o: cloth(t, 2.0, 3.2, 1.5)), 4.0)
+MOVES["jiro-stand"] = (still(calm, 1.4, 6.0, 22, more=lambda b, t, p, o: cloth(t, 3.0, 3.6, 1.5), over=0.022, tilt=2.6, late=0.18, first=-1), 6.0)
 ready = {"L": (0.0, -0.10, 0, 0), "R": (0.0, 0.05, 0, 0), "sink": 0.07, "shift": (0, 0), "hips": (8, 0, -18), "spine": (4, 0, -6), "chest": (4, 0, -8), "neck": (-6, 0, 16), "head": (0, 0, 0), "look": 0.95, "armR": (10, 14, 0), "foreR": (-20, 0, 0), "handR": (0, 0, 0), "holdL": 1, "blow": (0, 0)}
 high = {**ready, "sink": 0.05, "shift": (-0.01, 0.05), "hips": (-2, 0, -30), "spine": (-4, 0, -10), "chest": (-6, 0, -12), "neck": (4, 0, 30), "armR": (-150, 12, 0), "foreR": (-38, 0, 0), "handR": (-14, 0, 0), "blow": (-4, -5)}
 cut = {**ready, "L": (0.0, -0.32, 0, 0), "R": (0.0, 0.05, 0, 34), "sink": 0.16, "shift": (0.02, -0.13), "hips": (20, 0, 22), "spine": (10, 0, 12), "chest": (10, 0, 16), "neck": (-14, 0, -26), "armR": (-72, 0, 26), "foreR": (-10, 0, 0), "handR": (-22, 0, 0), "blow": (13, 9)}
@@ -84,13 +90,13 @@ MOVES["jiro-blow"] = (blow([(0, ready), (0.3, ready), (0.95, high), (1.12, high)
 # The space police: a trained person's walk; both hands on a pistol; and going through somebody's hold, bent over it.
 MOVES["enforcer-walk"] = (walk(0.48, 1.08, 0.10, lift=0.075, bend=0.014, roll=2.5, twist=5, swing=16, hunch=2, elbow=-14), 1.08)
 easy = {"L": (-0.10, 0.0, 0, 0), "R": (0.02, 0.0, 0, 0), "sink": 0.012, "hips": (0, 0, 0), "look": 1.0, "armL": (4, 0, 0), "armR": (4, 0, 0), "foreL": (-10, 0, 0), "foreR": (-14, 0, 0)}
-MOVES["enforcer-stand"] = (still(easy, 1.4, 4.0, 14), 4.0)
+MOVES["enforcer-stand"] = (still(easy, 1.4, 6.0, 28, over=0.024, tilt=3.0, late=0.72), 6.0)
 def aims(b, t, _, p):
     p.pop("up"); k = soft((t - 0.3) / 0.45) * (1 - soft((t - 2.2) / 0.6)); a, c = np.array((-0.02, -0.21, 0.13)), np.array((-0.01, -0.50, 0.55)); return held(b, p, tuple(a + (c - a) * k), -58 * (1 - k), 0, fore=0.0)
 MOVES["enforcer-blow"] = (blow([(0, {**braced, "R": (0.03, 0.02, 0, 0), "L": (-0.12, -0.12, 0, 0), "hips": (4, 0, -6)}), (0.8, {**braced, "R": (0.03, 0.04, 0, 0), "L": (-0.12, -0.16, 0, 0), "hips": (6, 0, -6)}), (3, {**braced, "R": (0.03, 0.02, 0, 0), "L": (-0.12, -0.12, 0, 0), "hips": (4, 0, -6)})], aims), 2.8)
 def rummages(b, t, _, p):
     w = 2 * math.pi * t / 2.4; h = b.head["hips"]; p.pop("up")
-    for q, x, late in (("L", 0.13, 0.0), ("R", -0.13, math.pi)): s = math.sin(w + late); p[f"reach{q}"] = (h.x + x + 0.05 * math.cos(w + late), h.y - 0.50 + 0.05 * s, h.z - 0.20 + 0.06 * s); p[f"lay{q}"] = (-38 + 14 * s, 0, 0)
+    for q, x, late in (("L", 0.13, 0.0), ("R", -0.13, math.pi)): s = math.sin(w + late); p[f"reach{q}"] = (h.x + x + 0.05 * math.cos(w + late), h.y - 0.50 + 0.05 * s, h.z - 0.235 + 0.05 * s); p[f"lay{q}"] = (-38 + 14 * s, 0, 0)
     p["head"] = (22, 0, 9 * math.sin(w)); return p
 over = {**braced, "R": (0.0, 0.05, 0, 14), "L": (-0.10, -0.12, 0, 0), "sink": 0.16, "shift": (0, 0.06), "hips": (34, 0, 0), "spine": (12, 0, 0), "chest": (10, 0, 0), "neck": (0, 0, 0), "look": 0.45}
 MOVES["enforcer-search"] = (blow([(0, over), (3, over)], rummages), 2.4)
