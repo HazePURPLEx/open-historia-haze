@@ -175,7 +175,7 @@ export const worksPart = Object.freeze({
     // (How fast his regions fill may go by one of them: the same from this day on, however the skip is cut.)
     return { world: withSpeed(next, day), happened };
   },
-  moved: (was, now) => WORKS.flatMap((one) => { const a = was.works?.[one.key], b = now.works?.[one.key]; return b?.at && !a?.at ? [`${one.name} begun, at ${starSaid(b.at)}, for ${poundsSaid(b.price)}`] : a?.at && !b?.at ? [`${one.name} is not being built`] : b?.on && !a?.on ? [`${one.name} finished`] : []; }),
+  moved: (was, now) => WORKS.flatMap((one) => { const a = was.works?.[one.key], b = now.works?.[one.key]; return b?.at && !a?.at && b.on ? [`${one.name} built, at ${starSaid(b.at)}`] : b?.at && !a?.at ? [`${one.name} begun, at ${starSaid(b.at)}, for ${poundsSaid(b.price)}`] : a?.at && !b?.at ? [`${one.name} is not being built`] : b?.on && !a?.on ? [`${one.name} finished`] : []; }),
 });
 // Whoever may: one at a time, of what he could begin, once a year of it is there to be paid. { world, said }, or null.
 const byGovernors = (world, player, day) => {
