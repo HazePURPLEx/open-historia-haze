@@ -25,7 +25,7 @@ export const createAfoot = ({ walk, city, place, people = [], made = [], looks =
   // (Nobody is where there is no air.)
   folk.splice(0, folk.length, ...folk.filter((one) => under(one.x, one.z)));
   const begins = at || (() => { const one = folk.find(({ spot }) => spot?.at === "street") || folk.find(({ spot }) => spot?.at === "park") || folk[0], from = one ? { x: one.x + Math.sin(one.turn) * BESIDE, z: one.z + Math.cos(one.turn) * BESIDE } : air.domes.find((dome) => dome.air > 0.9) || plotMiddle(city.plots[0]?.at ?? 0), to = roomBy((x, z) => !taken(x, z) && under(x, z), from.x, from.z); return { ...to, turn: one ? Math.atan2(one.x - to.x, to.z - one.z) : 0 }; })();
-  const bodies = createPeople({ scene: walk.town, base, city, air, solid, looks }), locks = createLocks(city, begins), barred = { ...solid, clear: (x, z, ...how) => { const to = (outdoors?.solid || solid).clear(x, z, ...how); if (!walker) return to;
+  const bodies = createPeople({ scene: walk.town, base, city, air, solid, looks }), locks = createLocks(city, begins), barred = { ...(outdoors?.solid || solid), clear: (x, z, ...how) => { const to = (outdoors?.solid || solid).clear(x, z, ...how); if (!walker) return to;
     // (Nobody is walked through. Whoever lies there is stepped over.)
     for (const one of bodies.all) { const dx = to.x - one.x, dz = to.z - one.z, far = Math.hypot(dx, dz); if (one.health > 0 && far < ROOM && far > 1e-4 && Math.hypot(walker.me.x - one.x, walker.me.z - one.z) > far) { to.x = one.x + (dx / far) * ROOM; to.z = one.z + (dz / far) * ROOM; } }
     return air.stopped(walker.me, to.x, to.z); } }; let walker = null; walker = createWalker({ ...begins, solid: barred, air: locks ? locks.air : null, ground, sea, edge, gravity: pullAt(place) });
