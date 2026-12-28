@@ -30,7 +30,8 @@ window.shoot = async (one) => {
   const made = performance.now(); if (one.people) await peopleIn(walk.scene, one.people); walk.look(one.from, one.to, one);
   // (Twice where there are people: their pictures reach the card with the first.)
   if (one.people) { walk.render(); await rest(300); walk.renderer.shadowMap.needsUpdate = true; }
-  const said = walk.render(eyes); return { url: canvas.toDataURL("image/jpeg", 0.93), said: { ...said, ...weigh(), make: Math.round(made - from) } };
+  const said = walk.render(eyes), url = canvas.toDataURL("image/jpeg", 0.93), gl = walk.renderer.getContext(), spot = new Uint8Array(4), begun = performance.now(); if (one.time) for (let n = 0; n < one.time; n += 1) { walk.render(eyes); gl.readPixels(0, 0, 1, 1, gl.RGBA, gl.UNSIGNED_BYTE, spot); }
+  return { url, said: { ...said, ...weigh(), make: Math.round(made - from), ...(one.time ? { each: Math.round((performance.now() - begun) / one.time) } : {}) } };
 };
 // Some pictures of the way from `from` to `from2`, 24 to a second.
 window.film = (first, until) => { const out = [], way = (a, b, t) => a.map((v, k) => v + (b[k] - v) * t), soft = (t) => t * t * (3 - 2 * t); for (let n = first; n < until; n += 1) { const t = n / 24, k = Math.min(1, t / shot.seconds), eye = way(shot.from, shot.from2, shot.easy ? soft(k) : k); eye[1] += Math.sin(t * 11) * 0.018; walk.all.seconds.value = t; walk.camera.position.set(...eye); walk.camera.lookAt(...way(shot.to, shot.to2, soft(k))); walk.camera.updateMatrixWorld(); walk.render(); out.push(canvas.toDataURL("image/jpeg", 0.9)); } return out; };

@@ -27,7 +27,6 @@ const monthSaid = (date) => daySaid(date).replace(/^\d+ /, "");
 const LEFT = { retired: "Retired", home: "Went home", died: "Died", own: "Left you" };
 const loyalOf = (world, one) => { const { post } = jobOf(world, one.id); return Math.round(((post ? postOf(world, post).loyal : null) ?? one.loyal) * 10) / 10; };
 export const asksNow = (world, id) => choicesOf(world).open.find((one) => one.kind === "person" && one.about === id) || null;
-export const peopleWaiting = (world) => choicesOf(world).open.filter(({ kind }) => kind === "person" || kind === "leader" || kind === "stands").length;
 
 const spotOf = (post) => (rankOf(post) === "sector" ? { level: 4, region: Number(post.slice(1)), page: "" } : rankOf(post) === "star" ? { star: post.slice(2), page: "" } : { place: post, page: "" });
 

@@ -1,0 +1,50 @@
+/*! Open Historia — the small card beside what he presses on the map of space. AGPL-3.0-or-later. */
+/* Clear view: the picture has the screen. No box behind where he is, no list of how far off he is, no tabs (they are in the menu: GameUI/menu/). */
+.oh-space-map[data-clear] > .oh-space-head { background: none; border-radius: 0; display: flex; flex-direction: column; left: calc(1.4rem + var(--beside, 0px)); max-width: 50vw; padding: 0; text-shadow: 0 1px 3px #000, 0 0 8px #000; top: 1.1rem; }
+.oh-space-map[data-clear] > .oh-space-head[hidden] { display: none; }
+.oh-space-map[data-clear] > .oh-space-head nav { align-items: baseline; }
+.oh-space-map[data-clear] > .oh-space-head nav button { color: #c5cad0; font-size: 1rem; font-weight: 500; min-height: 0; padding: .15rem 0; text-shadow: inherit; }
+.oh-space-map[data-clear] > .oh-space-head nav button + button::before { margin: 0 .5rem; }
+.oh-space-map[data-clear] > .oh-space-head nav button:last-child { font-size: 1rem; font-weight: 700; }
+.oh-space-map[data-clear] > .oh-space-head p { font-size: .93rem; margin: .1rem 0 0; }
+
+/* The card. */
+.oh-space.oh-space-map[data-clear] > aside { background: #0d1117; border: 0; border-radius: 10px; box-sizing: border-box; display: block; font-size: 1rem; line-height: 1.4; max-height: calc(100vh - 8.6rem); padding: 1rem; right: auto; left: 0; top: 0; width: 18rem; }
+.oh-space.oh-space-map[data-clear] > aside[data-more] { width: 21.5rem; }
+.oh-space.oh-space-map[data-clear] > aside[hidden] { display: none; }
+/* (Of a star, or all of them, nothing is pressed: it stands under where he is. On the ground, and for a page of the menu, at the right.) */
+.oh-space.oh-space-map[data-clear] > aside[data-dock=left] { left: calc(1.4rem + var(--beside, 0px)); top: 3.4rem; }
+.oh-space.oh-space-map[data-clear] > aside[data-dock=right] { left: auto; right: calc(1.4rem + var(--oh-right-drawer-safe-offset, 0px)); top: 4rem; }
+.oh-space.oh-space-map[data-clear] > aside[data-page] { width: 23rem; }
+.oh-near-line { background: #ffffffd9; height: 1px; left: 0; pointer-events: none; position: fixed; top: 0; z-index: 9989; }
+.oh-space-map[data-clear] > aside > h2 { font-size: 1.43rem; font-weight: 700; line-height: 1.15; margin: 0; padding-right: 1.6rem; }
+.oh-space-map[data-clear] .oh-near-says { color: #c5cad0; font-size: 1rem; line-height: 1.4; margin: .15rem 0 0; }
+.oh-space-map[data-clear] .oh-near-brings { color: #ffb0a3; font-size: 1rem; line-height: 1.4; margin: 0; }
+.oh-space-map[data-clear] .oh-near-brings[data-good] { color: #8fe0a2; }
+.oh-near-close { background: none; border: 0; border-radius: 6px; color: #aab1b8; cursor: pointer; font: 400 1.3rem/1 Figtree, system-ui, sans-serif; height: 1.8rem; padding: 0; position: absolute; right: .6rem; top: .65rem; width: 1.8rem; z-index: 2; }
+.oh-near-close:hover { background: #ffffff1a; color: #fff; }
+
+/* What he does there: a small picture and a word each. The ways to get there (Getting/GetRow.jsx) come first, in the same row. */
+.oh-near-acts { display: grid; gap: .3rem; grid-template-columns: repeat(4, minmax(0, 1fr)); margin: .85rem -.4rem 0; }
+.oh-near-acts:empty { display: none; }
+.oh-near-acts > button, .oh-near-acts .oh-get-ways button, .oh-near-acts .oh-get-ways button:first-child { align-content: start; background: none; border: 0; border-radius: 7px; color: #f4f1ea; cursor: pointer; display: grid; flex: none; font: 400 .88rem/1.15 Figtree, system-ui, sans-serif; gap: .3rem; justify-items: center; min-height: 0; padding: .57rem .15rem; text-align: center; }
+.oh-near-acts > button:hover, .oh-near-acts .oh-get-ways button:hover { background: #ffffff1f; }
+.oh-near-acts > button:first-child:not(:disabled), .oh-near-acts .oh-get-ways button:first-child:not(:disabled), .oh-near-acts > .oh-get:first-child:not(:has(.oh-get-ways)) + button { background: #fff; color: #11151b; font-weight: 600; }
+.oh-near-acts > button:first-child:not(:disabled):hover, .oh-near-acts .oh-get-ways button:first-child:not(:disabled):hover { background: #e4e7ea; }
+.oh-near-acts > button[aria-pressed=true] { background: #ffffff26; }
+.oh-near-acts > button:disabled, .oh-near-acts .oh-get-ways button:disabled { cursor: default; opacity: .45; }
+.oh-near-acts button:focus-visible, .oh-near-more:focus-visible, .oh-near-close:focus-visible { outline: 2px solid #d6a54b; outline-offset: 1px; }
+.oh-near-acts .oh-icon { height: 1.45rem; width: 1.45rem; }
+.oh-space aside .oh-near-acts .oh-get, .oh-near-acts .oh-get-ways { display: contents; }
+.oh-near-acts .oh-get > :not(.oh-get-ways) { grid-column: 1 / -1; margin-inline: .4rem; }
+/* (When he would be there is said as he presses Go there, and before that on the button.) */
+.oh-near-acts .oh-get:not(:has([aria-expanded=true])) > .oh-get-line[data-would], .oh-near-acts .oh-get > .oh-get-under { display: none; }
+.oh-near-more { align-items: baseline; background: none; border: 0; color: #c5cad0; cursor: pointer; display: flex; font: 400 .93rem Figtree, system-ui, sans-serif; justify-content: space-between; margin-top: .55rem; padding: .35rem 0 0; text-align: left; width: 100%; }
+.oh-near-more:hover { color: #fff; }
+.oh-near-more i { color: #ffc94d; font-style: normal; }
+.oh-space-map[data-clear] > aside > .oh-rows { margin-top: .35rem; }
+.oh-space-map[data-clear] > aside > .oh-rows[hidden] { display: none; }
+.oh-space-map[data-clear] > aside > .oh-space-back { background: #0d1117; border-top: 1px solid #ffffff1f; bottom: -1rem; font-size: .93rem; margin: .7rem -1rem -1rem; padding: .3rem .5rem .3rem 1rem; }
+
+/* Research and the countries, beside their card. */
+.oh-space-map[data-clear] .oh-space-over > * { bottom: 4.6rem; right: calc(26rem + var(--oh-right-drawer-safe-offset, 0px)); top: 1.2rem; }

@@ -1,5 +1,6 @@
 /*! Open Historia — portions (mobile search layout) © 2026 Nicholas Krol, AGPL-3.0-or-later (see LICENSE). */
-import React, { memo, useEffect, useMemo, useRef, useState, useSyncExternalStore } from "react";
+import React, { memo, useCallback, useEffect, useMemo, useRef, useState, useSyncExternalStore } from "react";
+import { useOffer } from "./menu/offers.js";
 import { flyFlat, showOnFlat } from "../PoliticalMap/store.js";
 import { shutSpace } from "../Space/openSpace.js";
 import { useIsMobile } from "../../runtime/useIsMobile.js";
@@ -171,7 +172,7 @@ const localEntry = (place) => ({
 // `besideWarRoom`: the war room's button is standing beside the dock (main.jsx),
 // so Search begins beyond it. (Not on a phone, where that button is above the dock.)
 // panel: what he has open. Opening one puts the search away, which would stand over it.
-const Search = memo(({ mapRef, besideWarRoom = false, panel = "" }) => {
+const Search = memo(({ mapRef, besideWarRoom = false, panel = "", clear = false }) => {
   const isMobile = useIsMobile();
   // As wide as the launchers the game shows (Rostra can be switched off).
   const dock = useDockGeometry();
@@ -282,6 +283,9 @@ const Search = memo(({ mapRef, besideWarRoom = false, panel = "" }) => {
   const shut = useRef(close);
   useEffect(() => { shut.current = close; });
   useEffect(() => { if (panel) shut.current(); }, [panel]);
+
+  // (With the one Menu button it is opened from there, and stands over that button while it is open.)
+  const find = useCallback(() => setExpanded(true), []); useOffer("search", clear ? find : undefined);
 
   // On a phone, Back closes the open search rather than leaving the game.
   useBackToClose(expanded, close);
@@ -422,16 +426,16 @@ const Search = memo(({ mapRef, besideWarRoom = false, panel = "" }) => {
         // Desktop: sits right of the launcher dock, level with the bottoms of
         // its buttons, and expands rightward. Phones: the expanded box wouldn't
         // fit there, so it opens as a full-width bar just above the dock.
-        bottom,
+        bottom: clear ? "4.2rem" : bottom,
         // hudDock.js derives this from the dock's launcher count, so a new
         // launcher can't end up underneath it.
-        left: onBar && !phoneBar ? `calc(100vw - 0.6rem - ${size} - ${SAFE_RIGHT})` : `calc(${phoneBar ? `${DOCK_LEFT_REM}rem` : besideWarRoom && !isMobile ? dock.besideWarRoomLeft : dock.besideDockLeft} + ${SAFE_LEFT})`,
+        left: clear ? `calc(1.4rem + ${SAFE_LEFT})` : onBar && !phoneBar ? `calc(100vw - 0.6rem - ${size} - ${SAFE_RIGHT})` : `calc(${phoneBar ? `${DOCK_LEFT_REM}rem` : besideWarRoom && !isMobile ? dock.besideWarRoomLeft : dock.besideDockLeft} + ${SAFE_LEFT})`,
         height: size,
         width: expanded ? (isMobile ? `calc(100vw - 1rem - ${SAFE_LEFT} - ${SAFE_RIGHT})` : "17rem") : size,
         overflow: "visible",
         transition: "width 0.35s cubic-bezier(0.4, 0, 0.2, 1)",
         cursor: expanded ? "default" : "pointer",
-        display: "flex",
+        display: clear && !expanded ? "none" : "flex",
         alignItems: "center",
         zIndex: 9999,
         borderRadius: hasSuggestions ? "0 0 12px 12px" : "12px",

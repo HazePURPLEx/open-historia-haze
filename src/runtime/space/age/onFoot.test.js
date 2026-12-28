@@ -34,7 +34,7 @@ test("a dome that lost its air has its dead and gives nothing until it is mended
 });
 test("where they speak for themselves they hold it against him; his own numbers for it count", () => {
   const { world, id } = start({ factions: CITY }), mood = (all) => factionAt(all, id).mood; assert.equal(mood(world), 60); assert.equal(mood(withKilled(world, { colony: id }, when).world), 55); assert.equal(mood(withAirLost(world, { colony: id, at: 2 }, when).world), 35);
-  assert.deepEqual([leakRules(world, { shuts: 1, thin: 1, pane: 100 }).shuts, leakRules(world, { thin: 1 }).thin], [0.6, 0.35]);
+  assert.deepEqual([leakRules(world, { shuts: 1, thin: 1, pane: 100 }).shuts, leakRules(world, { thin: 1 }).thin], [0.6, 0.35]); assert.deepEqual(leakRules(world, {}).rocket, { harm: 300, bursts: 6 });
 });
 test("nothing happens where there is nothing, and the last of them can go", () => {
   const { world, id } = start({ people: 1 }); assert.equal(withKilled(world, { colony: "nowhere" }, when).world, world); assert.equal(withAirLost(world, { colony: id, at: 9 }, when).world, world);

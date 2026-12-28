@@ -11,18 +11,26 @@ import { looksOf } from "../../../runtime/sceneMoves.js";
 import { crewOf, shipCalled } from "../../../runtime/space/age/crewed.js";
 import { homeWorldOf } from "../../../runtime/space/age/homes.js";
 import { drawnAge, familyFrom } from "../../../runtime/space/age/officers.js";
-import { fliesRound, OWN_DESIGN, ownShips, shipAt } from "../../../runtime/space/age/pilot.js";
+import { himOn } from "../../../runtime/space/age/him.js";
+import { fliesRound, flownShip, OWN_DESIGN, ownShips, shipAt } from "../../../runtime/space/age/pilot.js";
 import { useRuntimeState } from "../../../runtime/useRuntimeState.js";
 import { MAKER_BASE } from "../../GameUI/makerReady.js";
 import { isTyping } from "../../GameUI/useEscape.js";
+import { craftFor } from "../fly/craft.js";
+import { foundReady } from "../fly/found.js";
+import { landingsOn } from "../fly/marks.js";
 import { placeToFly } from "../fly/places.js";
 import { townsOf } from "../fly/towns.js";
 import { useSeat } from "../seat/useSeat.js";
+import { createSharpness } from "../sharpness.js";
 import { facing, lookAt, towards } from "../talk/facing.js";
 import { TalkHint } from "../talk/TalkPanel.jsx";
+import { hourNow } from "../walk/company.js";
+import { hisCity } from "../walk/hisCity.js";
 import { SavedThings } from "../walk/things/SavedThings.jsx";
 import { createWalker, EYE } from "../walk/walker.js";
 import { createAbout } from "./about.js";
+import { groundRound, onEarth } from "./ground.js";
 import { insideFor, spotOfRoom, upNow } from "./ofShip.js";
 import { createCrew } from "./people.js";
 import { computerNamed, reportOf } from "../../../runtime/space/age/vesper.js";
@@ -64,8 +72,8 @@ export default function Aboard({ ship: id, bars, onEnd }) {
 
   // --- The ship, over the world he is at
   useEffect(() => {
-    let gone = false, frame = 0, before = 0, ratio = Math.min(window.devicePixelRatio || 1, 1.5), slow = 0, frames = 0, fov = SEES; const calm = reduceMotionEnabled(), box = canvas.current;
-    const size = () => it.current?.ship.size(Math.max(1, window.innerWidth), Math.max(1, window.innerHeight), ratio);
+    let gone = false, frame = 0, before = 0, fov = SEES; const sharp = createSharpness(window.devicePixelRatio); const calm = reduceMotionEnabled(), box = canvas.current;
+    const size = () => it.current?.ship.size(Math.max(1, window.innerWidth), Math.max(1, window.innerHeight), sharp.ratio);
     const draw = (dt) => {
       const { ship, about, people, walker, inside } = it.current, { me } = walker, { camera } = ship, { talk: with_, plays: may } = latest.current; if (may) walker.step(dt, held.current); about.step(dt); people.step(dt, about.folk);
       if (with_) { const view = with_.id === VESPER ? { head: [with_.x, with_.y, with_.z] } : people.all.get(with_.id), [x, y, z] = view?.head || [with_.x, 1.5, with_.z], to = lookAt(me, { x, z, eyes: y + 0.07 }, 0.1); Object.assign(me, towards(me, to, calm ? 1 : 1 - Math.exp(-dt * 6))); } fov += ((with_ ? NEARER : SEES) - fov) * (calm ? 1 : 1 - Math.exp(-dt * 5));
@@ -75,15 +83,17 @@ export default function Aboard({ ship: id, bars, onEnd }) {
     };
     const turn = (now) => {
       if (gone) return; frame = requestAnimationFrame(turn); const real = (now - before) / 1000; before = now; if (latest.current.mode !== "in" || !(latest.current.plays || latest.current.talk)) return; draw(Math.min(0.05, Math.max(0, real)));
-      // (On a slow graphics card the picture is drawn with fewer points, until it goes smoothly.)
-      if (real < 0.5) { slow += real; frames += 1; } if (slow > 2) { if (slow / frames > 0.024 && ratio > 0.5) { ratio = Math.max(0.5, ratio * 0.8); size(); } slow = 0; frames = 0; }
+      // (On a slow graphics card the picture is drawn with fewer points, until it goes smoothly: sharpness.js.)
+      if (sharp.frame(real)) size();
     };
     (async () => {
       const { world: its, date: day } = today(), kind_ = ownShips(its).find((one) => one.id === id)?.kind, inside = kind_ ? insideFor(its, kind_) : null; if (!inside) { left.current.onEnd(); return; }
       // (On his way somewhere there is no world in the windows, only the stars.)
       const at = fliesRound(its, day), place = at || "earth", made = (await madeLists.load("people").catch(() => null)) || [];
-      const round = await placeToFly({ place, bars: left.current.bars(place), spot: at ? shipAt(its, day) : null, towns: place === "earth" ? await townsOf() : [], home: homeWorldOf(its, place, day)?.look || "" }); await wait(30); if (gone) return;
-      const ship = createAboard({ canvas: box, place: round, inside, between: !at }), up = upNow(inside, crewOf(its, id), day), [, second] = inside.rooms;
+      let round = await placeToFly({ place, bars: left.current.bars(place), marks: landingsOn(its, place, day), spot: at ? shipAt(its, day) : null, towns: place === "earth" ? await townsOf() : [], home: homeWorldOf(its, place, day)?.look || "" }); await wait(30); if (gone) return;
+      // (Where it stands on the ground, that is what the windows show. On the Earth that is its land alone; at a station over it he is in space.)
+      const on = at && shipAt(its, day), home = place === "earth" && on?.landed && !himOn(its, day); if (home) round = onEarth(round, on); if (round.stands) await foundReady([flownShip(its)?.kind]); const stood = round.stands ? await groundRound({ place: round, craft: craftFor(its), city: (mark) => (home ? { city: null, near: "plain" } : hisCity(its, place, mark.key, day)), hour: hourNow, calm, stops: () => gone }).catch((error) => { console.warn("[aboard]", error); return null; }) : null; if (gone) return;
+      const ship = createAboard({ canvas: box, place: round, stood, inside, between: !at }), up = upNow(inside, crewOf(its, id), day), [, second] = inside.rooms;
       ship.set({ runs: at ? 0 : 1 }); const her = (inside.things || []).find(({ what }) => what === VESPER);
       it.current = { ship, inside, made, computer: her ? [{ ...her, id: VESPER }] : [], about: createAbout(up, { inside }), people: createCrew({ scene: ship.scene, base: MAKER_BASE, inside }), walker: createWalker({ x: 0.1, z: second.from - 1, turn: 0, solid: ship.solid }) }; size(); await ship.furnish(calm).catch((error) => console.warn("[aboard]", error)); if (gone) return;
       for (const one of up) { await bring(one, day); if (gone) return; } draw(0); before = performance.now(); setStage("walk"); frame = requestAnimationFrame(turn);

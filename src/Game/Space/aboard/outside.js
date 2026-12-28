@@ -1,6 +1,6 @@
 /*! Open Historia — what is seen out of a ship's windows © 2026 Nicholas Krol, AGPL-3.0-or-later (see LICENSE). */
-// The world he is at and its sky, just as they are when he flies there (fly/), drawn as a picture that the windows look into (look.js paneStuff).
-import { LinearFilter, PerspectiveCamera, Quaternion, Matrix4, Scene, Vector3, WebGLRenderTarget } from "three";
+// The world he is at and its sky, just as they are when he flies there (fly/), or the ground his ship stands on (ground.js), drawn as a picture that the windows look into (look.js paneStuff).
+import { CanvasTexture, LinearFilter, Matrix4, Mesh, MeshBasicMaterial, PerspectiveCamera, PlaneGeometry, Quaternion, Scene, Vector3, WebGLRenderTarget } from "three";
 import { createBeside } from "../fly/beside.js";
 import { createEarth, createSky } from "../fly/earth.js";
 import { EARTH } from "../fly/flight.js";
@@ -23,5 +23,18 @@ export const createOutside = (renderer, place, { between = false } = {}) => {
       const was = renderer.getRenderTarget(); renderer.setRenderTarget(target); renderer.setClearColor(0, 1); renderer.clear(); renderer.render(far, camera); renderer.setRenderTarget(was);
     },
     dispose() { for (const one of worlds) one.dispose(); beside?.dispose(); sky.dispose(); target.dispose(); },
+  };
+};
+/** The same for a ship that stands: `sides` is what ground.js gave. */
+export const createStood = (renderer, sides) => {
+  const far = new Scene(), camera = new PerspectiveCamera(60, 1, 0.1, 10), target = new WebGLRenderTarget(4, 4, { minFilter: LinearFilter, magFilter: LinearFilter }), sheet = new PlaneGeometry(2, 2);
+  const walls = sides.map(({ turn, picture }) => { const map = new CanvasTexture(picture); map.generateMipmaps = false; map.minFilter = LinearFilter; const wall = new Mesh(sheet, new MeshBasicMaterial({ map, toneMapped: false })); wall.quaternion.copy(turn); wall.position.set(0, 0, -1).applyQuaternion(turn); far.add(wall); return wall; });
+  return {
+    picture: target.texture, go() {},
+    render(eye, seconds, width, height) {
+      if (target.width !== width || target.height !== height) target.setSize(width, height); camera.fov = eye.fov; camera.aspect = eye.aspect; camera.zoom = eye.zoom; camera.updateProjectionMatrix(); camera.quaternion.copy(eye.quaternion);
+      const was = renderer.getRenderTarget(); renderer.setRenderTarget(target); renderer.setClearColor(0, 1); renderer.clear(); renderer.render(far, camera); renderer.setRenderTarget(was);
+    },
+    dispose() { for (const { material } of walls) { material.map.dispose(); material.dispose(); } sheet.dispose(); target.dispose(); },
   };
 };
