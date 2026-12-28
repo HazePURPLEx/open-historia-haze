@@ -10,7 +10,7 @@ Open Space, press Fleets, then **Design your ships**. Pick a hull, guns, engines
 ![A fleet wearing it](design-whole-fleet.jpg)
 ![On the maps](design-on-the-maps.jpg)
 
-What he said yes to on 28 December at 17:12, and what a player may not expect:
+What the owner said yes to on 28 December at 17:12, and what a player may not expect:
 - one design for all of them;
 - only the ship he flies and his Cruisers take the shape; Freighters, Scouts, Builders, Arks and the Flagship take the colours;
 - ten paints and five engine lights, not every colour;
@@ -40,6 +40,8 @@ A fleet he opened over the Earth stayed out of sight while another of his was at
 - Played in Chromium without a graphics card, with the pretend AI. In a new game of Rise to Power: found on the first day, designed, used, taken back (the save as it was before), used again, a month skipped, the skip undone (the design still there). Three requests went to the AI, none with a word of the design. In a game of 2041 with fifteen fleets: the map of space, the Political map and the Atlas; the save closed and opened again.
 - The three numbers looked at on the Rules & AI page.
 
+The full suite again on top of the flying: the same 23 and "no secret rules". With `fixed.mjs` as it was before `34f229488`, `scripts/rules/build.mjs --check` says the list is up to date.
+
 ## Players see
 The notice `2026-12-design-ships`, with a page of its own in the space theme. Its date must be the day it goes out.
 
@@ -49,3 +51,4 @@ The notice `2026-12-design-ships`, with a page of its own in the space theme. It
 - Not checked: Windows itself, a real graphics card, how fast it draws there.
 - Designing by telling the space Advisor isn't built: it needs new words to the AI, and those need the owner's yes.
 - On the maps a Freighter keeps its containers in their many colours; in the designer's fleet they are all brown.
+- Only planned, and not named in the game until they are built: the Kestrel's hull turns on the spot, ships near the Bastion's hull shoot faster, the big gun goes through a base's shield, the beam cuts an asteroid open.
