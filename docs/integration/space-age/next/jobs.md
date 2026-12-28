@@ -23,13 +23,16 @@ You said yes to the page with its eleven limits on 28 December, 19:48. Seven thi
 
 ## Tests
 - `jobs.test.js` 13 and `fly/jobs/play.test.js` 5 pass.
-- Full suite: FULL_RESULT
-- Build: BUILD_RESULT
+- Full suite: 17,294 tests, 17,261 pass, 30 fail, 3 skipped. 23 are the known ones (22 language packs, institution translations). The other 7 are not from this work:
+  - six fail on the joined branch at `7d87668fa` as well: two in `heldRetryGates`, N030 in `olderEventHistory`, `projection` (mended there since), `nativeEvents/host/privacy` (it names `runtime/live/liveChain.js` and `liveDays.js`), and "no secret rules" in `rules.test.js` (the list wants rebuilding);
+  - `markdownImages`: the small ship's fixed picture in `Space/zoom/zoomView.js`, which belongs to the flying. Told to that thread.
+- Two numbers were renamed while the suite ran (see below). The rules, jobs, "wants your job" and flying tests were run again after it and pass, but for "no secret rules".
+- Build: `vite build` finishes without errors.
 - Played in Chromium in a saved game with two other owners put into it by hand: a bounty at Mars (£7.6m), a delivery from Mars to Saturn (£2.2m, all ten loads), a rescue at Saturn (£3m), a smuggling run from Mars to Saturn (£6.5m). The money, the hold and the board were right in the save each time. The rescue was taken back: money and job were as before.
 - Flown by a simple pilot, not by hand, and drawn without a graphics card: how it feels and how fast it runs on a real PC is not checked.
 - AI requests: nothing here asks the AI for anything or tells it anything.
 
-Found by playing, and mended: after a trip there are no loose rocks round the ship, and a delivery begun then froze the flight. Bands who live by your colony asked you to bring down a ship of your own people.
+Found by playing, and mended: after a trip there are no loose rocks round the ship, and a delivery begun then froze the flight. Two of the numbers had names that `STAND_NUMBERS` uses already (`j-far`, `j-away`); they are `j-way` and `j-gone` now, and a test keeps every name single. Bands who live by your colony asked you to bring down a ship of your own people.
 
 ## Players see
 The update notice `2026-12-jobs-in-space`, four pictures.
