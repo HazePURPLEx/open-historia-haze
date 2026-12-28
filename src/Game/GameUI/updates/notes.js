@@ -230,7 +230,7 @@ const NEW_UPDATES = [
     banners: [{
       title: "Walk in your own colonies",
       items: [
-        "Travel to one of your colonies, open its card and press Walk here: you go through its streets on foot, with the buildings you put there. In the middle of a big city stand blue glass towers with a round garden, lit at night.",
+        "Travel to one of your colonies, open its card and press Walk here: you go through its streets on foot, with the buildings you put there. A big city has a seat of government, a night quarter with neon lights, estates of flats round a garden, a dozen kinds of towers, and lamps that light the streets.",
         "Meet the people who live there. Stand near somebody and press E to talk to them, by typing, as on your phone.",
         "Under glass domes the locks let you out in your suit. Where you have made the air good, you just walk on.",
         "Every world pulls as hard as it really does, so on the Moon you jump high. Where there is no air you see the stars by day.",
