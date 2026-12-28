@@ -165,26 +165,6 @@ Pictures: `pictures/5-most.png`, `6-answers.png`, `7-scenario.png`.
 
 **Mended after the first hand-over:** with "cash only" deleted, the phone's Shop still said it and greyed out dearer things. The phone puts its own small world together and left the scenario's rules out. It has them now, and it was looked at in a game. The other pages that ask for such a number pass the whole world, and the 32 new numbers don't depend on what a page passes.
 
-## Third part: one set called "Adult rules" (from `df1793704`, not joined)
+## The box is gone
 
-- A set of its own in the Guidance column, folded shut like the others: 28 checks of the code under the four rules, each with what sets it off, what happens and where it is, and the 26 passages the AI is told about them. Those passages stand in no other set any more. The search box finds them there.
-- The box with the four rules on the page "Fate scenes" is gone.
-- Only what is shown changed. The checks, `fixed.mjs` and the catalogue are untouched. The list is `src/runtime/rules/adultRules.js`; no check reads it. `adultRules.test.js` fails when a check that asks `sceneGate` or `adultsEligible` in `src/runtime` isn't in it, or when a name in it is no longer in its file. Checks elsewhere have to be added by hand.
-- 20 of the 26 passages are always on, as before. The other 6 can still be changed or deleted, as before.
-- Written down as it is: starting a written Fate scene has no check for real people in the code; the AI is told the rule.
-- A skip and an Advisor message are the same as before, byte for byte.
-
-**Notice line:** "Everything about adults only, no family, no real people and a no is in one set, Adult rules, with what sets each off."
-
-**New strings:**
-
-- What the AI is told
-- When it is told
-- In the code
-- What sets it off
-- Adults only, no family, no real people, and a no is kept to. Everything the game does for these four, what sets it off and what then happens. They are always on, in every scenario.
-- Adults only
-- No family
-- Adults only and no family, both at once
-- No real people
-- A no is kept to
+The box with the four always-on rules on the page "Fate scenes" is taken out, as the owner asked on 28 December. The rules and checks are as they were, and their words still stand in the list there, marked "Always on". No notice line, and no new strings.

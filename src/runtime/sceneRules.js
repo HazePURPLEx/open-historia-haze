@@ -9,7 +9,7 @@ import { generationText } from "./generationLimits.js";
 export const SCENE_RULES_HEADING = "[RULES FOR INTIMACY SCENES — written by the player]";
 // (The Advisor too: "those are read by the advisor directly", HazePURPLEx, 2026-12-25 23:49.)
 export const SCENE_TASKS = Object.freeze(["sceneBeat", "sceneEnd", "advisor"]);
-// The four that are always on, and no more are to be ("DO NOT ADD FIXED RULES", HazePURPLEx, 2026-12-27), the headings of the set "Adult rules" (rules/adultRules.js).
+// The four that are always on, and no more are to be ("DO NOT ADD FIXED RULES", HazePURPLEx, 2026-12-27).
 // The words the AI is given are bedroom.js ADULTS_ONLY.
 export const FIXED_RULES = Object.freeze(["Adults only", "No family", "No real people", "A no is kept to"]);
 

@@ -14,7 +14,6 @@ import {generationBlock} from "../../runtime/generationLimits.js";
 import {ALWAYS,PRESET} from "../../SceneMaker/js/page/describe.js";
 import {sceneRulesBlock} from "../../runtime/sceneRules.js";
 import BuiltInRules,{rulesOfSection,useBuiltInRules} from "./BuiltInRules.jsx";
-import {ADULT_RULES} from "../../runtime/rules/adultRules.js";
 import "./designerRulesAI.css";
 
 const RULES={key:"simulationRules",label:"Simulation Rules",description:"Scenario-wide instructions for how this world should develop."};
@@ -32,15 +31,12 @@ const PEOPLE_SEGMENT={id:"rules",label:"Your rules",hint:"One rule a line. Your 
 // His own rules for the scene screen (runtime/sceneRules.js).
 const INTIMACY={key:"intimacyRules",label:"Fate scenes",description:"Your Advisor is given these with every message, and so is every message of a scene on the scene screen. Change or delete any of them."};
 const INTIMACY_SEGMENT={id:"rules",label:"Your rules",hint:"One rule a line, in your own words. Delete a line and it's gone."};
-// Everything about the four that are always on, to read: what is checked, what sets it off and what the AI is told (runtime/rules/adultRules.js).
-const ADULT={key:"adultRules",label:ADULT_RULES,description:"Adults only, no family, no real people, and a no is kept to. Everything the game does for these four, what sets it off and what then happens. They are always on, in every scenario."};
-const ADULT_SEGMENT={id:"rules",label:ADULT_RULES,hint:""};
-const sections=[RULES,CHAT_RULES,LIMITS,PEOPLE,INTIMACY,ADULT,...PROMPT_EDITOR_SECTIONS];
+const sections=[RULES,CHAT_RULES,LIMITS,PEOPLE,INTIMACY,...PROMPT_EDITOR_SECTIONS];
 // The documents saved with the world, not passages of the prompt pack.
-const isDocument=section=>section===RULES||section===CHAT_RULES||section===LIMITS||section===PEOPLE||section===INTIMACY||section===ADULT;
+const isDocument=section=>section===RULES||section===CHAT_RULES||section===LIMITS||section===PEOPLE||section===INTIMACY;
 const fieldOf=(section,segment)=>segment.field??section.key;
 const bucket=(tree,section)=>section.type==="root"?tree?.[section.key]??{}:tree?.tasks?.[section.key]??{};
-const segmentsFor=section=>section===RULES?[RULE_SEGMENT]:section===CHAT_RULES?[CHAT_RULE_SEGMENT]:section===LIMITS?LIMIT_SEGMENTS:section===PEOPLE?[PEOPLE_SEGMENT]:section===INTIMACY?[INTIMACY_SEGMENT]:section===ADULT?[ADULT_SEGMENT]:guidanceSegmentsFor(section.key);
+const segmentsFor=section=>section===RULES?[RULE_SEGMENT]:section===CHAT_RULES?[CHAT_RULE_SEGMENT]:section===LIMITS?LIMIT_SEGMENTS:section===PEOPLE?[PEOPLE_SEGMENT]:section===INTIMACY?[INTIMACY_SEGMENT]:guidanceSegmentsFor(section.key);
 const buttonClass="oh-ad-back";
 // The rules of the game itself, in a list of their own beside what is written in the section (BuiltInRules.jsx).
 const BUILT_IN="built-in";
@@ -136,7 +132,7 @@ export default function DesignerRulesAIWorkspace({form,details,onChange,busy,foc
  const section=sections.find(s=>s.key===sectionKey)??RULES,segments=segmentsFor(section),segment=segments.find(s=>s.id===segmentId)??segments[0];
  const english=bucket(PROMPT_GUIDANCE_DEFAULTS,section),defaults=bucket(localizedGuidanceDefaults(),section),edits=bucket(pack.guidance,section);
  const current=isDocument(section)?(form[fieldOf(section,segment)]||segment.preset)??"":typeof edits[segment.id]==="string"?edits[segment.id]:defaults[segment.id]??"";
- const catalog=useBuiltInRules(),builtIn=useMemo(()=>rulesOfSection(catalog,section.key),[catalog,section.key]),builtInCount=builtIn.reduce((sum,group)=>sum+group.rules.length,0),showBuiltIn=section===ADULT||(segmentId===BUILT_IN&&builtInCount>0);
+ const catalog=useBuiltInRules(),builtIn=useMemo(()=>rulesOfSection(catalog,section.key),[catalog,section.key]),builtInCount=builtIn.reduce((sum,group)=>sum+group.rules.length,0),showBuiltIn=segmentId===BUILT_IN&&builtInCount>0;
  const isEdited=s=>typeof edits[s.id]==="string"&&edits[s.id].trim()!==(defaults[s.id]??"").trim()&&edits[s.id].trim()!==(english[s.id]??"").trim();
  const edited=isDocument(section)?!!String(form[fieldOf(section,segment)]??"").trim():isEdited(segment);
  const over=overLimitEdits(pack.guidance,bypass),limit=isDocument(section)?null:guidanceLimitFor(section.key,segment.id),count=promptCharCount(current);
@@ -164,7 +160,7 @@ export default function DesignerRulesAIWorkspace({form,details,onChange,busy,foc
   }catch(e){setTransfer({error:true,text:e.message});}
  };
  const disabled=busy||transferring;
- const passages=section!==ADULT&&(segments.length>1||builtInCount>0)&&<div className="oh-rules-passages">{segments.map(s=><button type="button" key={s.id} aria-pressed={!showBuiltIn&&s.id===segment.id} className={buttonClass} disabled={disabled} onClick={()=>setSegmentId(s.id)}>{s.label}{over.some(o=>o.sectionKey===section.key&&o.segmentId===s.id)?" !":(section===LIMITS?String(form[s.field]??"").trim():isEdited(s))?" *":""}</button>)}{builtInCount>0&&<button type="button" aria-pressed={showBuiltIn} className={buttonClass} disabled={disabled} onClick={()=>setSegmentId(BUILT_IN)}><span>Built into the game</span> (<span data-no-translate>{builtInCount}</span>)</button>}</div>;
+ const passages=(segments.length>1||builtInCount>0)&&<div className="oh-rules-passages">{segments.map(s=><button type="button" key={s.id} aria-pressed={!showBuiltIn&&s.id===segment.id} className={buttonClass} disabled={disabled} onClick={()=>setSegmentId(s.id)}>{s.label}{over.some(o=>o.sectionKey===section.key&&o.segmentId===s.id)?" !":(section===LIMITS?String(form[s.field]??"").trim():isEdited(s))?" *":""}</button>)}{builtInCount>0&&<button type="button" aria-pressed={showBuiltIn} className={buttonClass} disabled={disabled} onClick={()=>setSegmentId(BUILT_IN)}><span>Built into the game</span> (<span data-no-translate>{builtInCount}</span>)</button>}</div>;
  return <div className="oh-rules-layout oh-rules">
    <aside className="oh-start-roster oh-rules-directory">
     <header><strong>Guidance</strong></header>
@@ -172,12 +168,11 @@ export default function DesignerRulesAIWorkspace({form,details,onChange,busy,foc
     <div className="oh-rules-outline-host" ref={setOutlineHost}/>
    </aside>
    {showBuiltIn?<section className="oh-context-writer">
-    <header><h1>{section.label}</h1><p>{section.description}</p>{passages}{section!==ADULT&&<div className="oh-rules-passage-heading"><strong>Built into the game</strong><small>What the game itself tells your AI. Change or delete any of it for this scenario. Words in {"{ }"} are filled in by the game.</small></div>}</header>
+    <header><h1>{section.label}</h1><p>{section.description}</p>{passages}<div className="oh-rules-passage-heading"><strong>Built into the game</strong><small>What the game itself tells your AI. Change or delete any of it for this scenario. Words in {"{ }"} are filled in by the game.</small></div></header>
     <BuiltInRules key={section.key} groups={builtIn} form={form} busy={disabled} onChange={onChange}/>
    </section>:<DesignerDocumentEditor key={section.key+":"+segment.id} title={section.label} description={section.description} label={segment.label} text={current} editLabel="Edit" busy={disabled} focused={focused} onFocusChange={onFocusChange} editorHistory={editorHistory} onChange={update} invalid={invalid} outlineHost={outlineHost}
     headerContent={<>
      {passages}
-     
      <div className="oh-rules-passage-heading"><strong>{segment.label}</strong><small>{segment.hint}</small></div>
      {over.length>0&&<div role="alert" className="oh-ad-error">Some prompt passages exceed their limits. Shorten or reset them before saving or exporting.</div>}
     </>}

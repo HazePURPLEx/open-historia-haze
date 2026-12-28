@@ -55,12 +55,6 @@
 @media(max-width:650px){.oh-rules .oh-context-writer{padding:.8rem}.oh-rules-reset button{font-size:.7rem}}
 .oh-rules-sent{max-height:22rem;overflow:auto;margin:.6rem 0;padding:.6rem;border:1px solid var(--oh-grey-border);border-radius:5px;background:var(--oh-grey-bg);font:inherit;font-size:.76rem;line-height:1.5;white-space:pre-wrap;overflow-wrap:anywhere}
 /* Fixed rules lead their page, above the box to write in. */
-/* What sets a rule of the set "Adult rules" off, what happens and where it is in the code (BuiltInRules.jsx). */
-.oh-adult-rule-when{display:grid;grid-template-columns:8rem minmax(0,1fr);gap:.2rem .8rem;margin:.35rem 0 0;font-size:.8rem}
-.oh-adult-rule-when dt{color:var(--oh-grey-muted)}
-.oh-adult-rule-when dd{margin:0;overflow-wrap:anywhere}
-.oh-adult-rule-when dd span{display:block}
-@media(max-width:640px){.oh-adult-rule-when{grid-template-columns:minmax(0,1fr)}}
 /* The game's own rules, by heading (BuiltInRules.jsx). */
 .oh-built-rules{display:grid;gap:.45rem;align-content:start}
 .oh-built-rule input[type=number]{width:6rem;margin-top:.35rem;border:1px solid var(--oh-grey-border);border-radius:5px;background:var(--oh-grey-bg);color:var(--oh-grey-text);font:inherit;padding:.35rem .5rem;color-scheme:dark}
