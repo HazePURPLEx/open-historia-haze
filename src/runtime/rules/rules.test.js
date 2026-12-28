@@ -8,6 +8,7 @@ import { hasGuidance } from "../../Game/AI/promptGuidance.js";
 import { ADULTS_ONLY } from "../bedroom.js";
 import { normalizeWorldState } from "../gameState.js";
 import { LINKS, MOSTS, NUMBERS, RELIGION, SPACE_EXOTIC, SPACE_GOODS, SPACE_OTHERS, STATION_NUMBERS, keptOf, mostOf, noMore, ruleHolds, ruleNumber, takeLimits } from "./numbers.js";
+import * as LISTS from "./numbers.js";
 import { roomToAsk } from "../waiting.js";
 import { listensAt } from "../grip.js";
 import { worldProjectGate } from "../projectEngine.js";
@@ -79,6 +80,9 @@ test("the numbers in the code are his as well: as they were, changed, or gone", 
   const plan = { durationDays: 90, monthlyCost: 1 }, opened = (world) => { const may = worldProjectGate({ world }); return Array.from({ length: 9 }, (_, i) => may({ name: `P${i}`, ownerCode: `Land ${i}`, plan })).filter((why) => why === "").length; }; assert.deepEqual([opened(null), opened(his("n-projects", "6")), opened(his("n-projects", ""))], [4, 6, 9]);
 });
 
+test("no two numbers of the game go by one name", () => {
+  const rows = Object.values(LISTS).filter(Array.isArray).flatMap((list) => list.filter((one) => one?.id && "usual" in one)), ids = rows.map(({ id }) => id); assert.deepEqual(ids.filter((id, n) => ids.indexOf(id) !== n), []); assert.ok(ids.length > 100);
+});
 test("the most of each thing: the usual where he says nothing, his where he does, none where he deleted it, and never fewer than are there", () => {
   const game = (rules) => ({ builtInRules: JSON.stringify(rules) }), rows = (n) => Array.from({ length: n }, (_, i) => ({ id: `a${i}` }));
   takeLimits({}); for (const { id, usual } of MOSTS) { assert.equal(mostOf(id), usual); assert.equal(keptOf(id), usual); }

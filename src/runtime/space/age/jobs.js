@@ -84,9 +84,10 @@ export const CAUSES = Object.freeze({
   },
   // Pirate bands of the scenario, and those they rob: each pays for a ship of the other. Whom a band goes after is whoever lives nearest.
   band: (world, day, places) => places.filter((one) => !lawful(one)).flatMap((band) => {
-    const prey = places.filter(lawful).map((one) => [one, daysTo(world, band.world, one.world, day)]).filter(([, days]) => days !== null).sort((a, b) => a[1] - b[1] || a[0].id.localeCompare(b[0].id))[0]; if (!prey) return [];
-    const [one, days] = prey, why = { what: "band", id: band.party };
-    return [{ kind: "hunt", at: one, why, vessel: ship(band.party, band.world, "flying"), days }, { kind: "hunt", at: band, why: { what: "band", id: one.party }, vessel: ship(one.party, one.world, "flying"), days, law: one.party }];
+    const prey = places.filter(lawful).map((one) => [one, daysTo(world, band.world, one.world, day)]).filter(([, days]) => days !== null).sort((a, b) => a[1] - b[1] || a[0].id.localeCompare(b[0].id)); if (!prey.length) return [];
+    // (Nobody asks the player to bring down a ship of his own.)
+    const [one, days] = prey[0], other = prey.find(([{ party }]) => party !== YOU), why = { what: "band", id: band.party };
+    return [{ kind: "hunt", at: one, why, vessel: ship(band.party, band.world, "flying"), days }, ...(other ? [{ kind: "hunt", at: band, why: { what: "band", id: other[0].party }, vessel: ship(other[0].party, other[0].world, "flying"), days: other[1], law: other[0].party }] : [])];
   }),
   // What the player's own people go short of.
   short: (world, day, places) => runsShort(world, day).flatMap((one) => { const to = one.line === "energy" ? null : near2(places, one.stars[0]), at = to && sourceOf(world, places, to, one.line, day); return at ? [{ kind: "deliver", at: at.place, from: to.party, why: { what: "short", id: one.line }, goal: { key: one.line, to: to.id }, days: at.days }] : []; }),
@@ -191,7 +192,7 @@ const isDone = (world, { goal }) => { const now = vesselBy(world, goal.target); 
 export const withJobsPaid = (world, player, date) => jobsTaken(world).filter((one) => one.by === YOU && isDone(world, one)).reduce((all, one) => { const { world: next, row, money } = over(all.world, player, one, date); return { world: next, rows: [...all.rows, row], money: all.money + money }; }, { world, rows: [], money: 0 });
 
 /** The numbers of flying one, as the Rules & AI page has them now, for play.js. */
-export const jobPlay = (world, job) => { const n = (id) => ruleNumber(world, id), loads = holdOf(world).filter(isOf(job.id)).reduce((sum, { many }) => sum + many, 0); return { deliver: { loads, seconds: n("j-time"), knock: n("j-knock") }, smuggle: { loads, caught: n("j-caught") }, rescue: { seconds: n("j-air"), knock: n("j-rock") / 100, across: n("j-across") }, hunt: { gone: n("j-away") } }[job.kind]; };
+export const jobPlay = (world, job) => { const n = (id) => ruleNumber(world, id), loads = holdOf(world).filter(isOf(job.id)).reduce((sum, { many }) => sum + many, 0); return { deliver: { loads, seconds: n("j-time"), knock: n("j-knock") }, smuggle: { loads, caught: n("j-caught") }, rescue: { seconds: n("j-air"), knock: n("j-rock") / 100, across: n("j-across") }, hunt: { gone: n("j-gone") } }[job.kind]; };
 /** What came of flying it (Game/Space/fly/jobs): `ended` "done", "lost" (caught, or nobody left to save) or "again" (he can try it once more), and how many loads are left.
  *  { world, money } or { world, problem }. */
 export const withJobFlown = (world, player, id, { ended, loads = Infinity }, date) => {
@@ -229,5 +230,5 @@ export const jobsPart = Object.freeze({
     const paid = withJobsPaid(world, player, day), next = expired(paid.world, day);
     return { world: tidy(day === first(day) && !jobsOf(next).some(({ on }) => on === day) ? offers(next, day) : next), happened: paid.rows };
   },
-  moved: (was, now) => { const before = new Map(list(was.jobs).map((one) => [one.id, one.state])); return list(now.jobs).flatMap((one) => (one.state === "taken" && before.get(one.id) === "open" ? ["You took a job"] : one.state === "open" && before.get(one.id) === "taken" ? ["You gave a job back"] : [])); },
+  moved: (was, now) => { const before = new Map(list(was.jobs).map((one) => [one.id, one.state])); return list(now.jobs).flatMap((one) => (one.state === "taken" && before.get(one.id) === "open" ? ["You took a job"] : one.state === "open" && before.get(one.id) === "taken" ? ["You gave a job back"] : before.get(one.id) === "taken" && one.state === "done" ? ["You did a job"] : before.get(one.id) === "taken" && one.state === "failed" ? ["You lost a job"] : [])); },
 });
