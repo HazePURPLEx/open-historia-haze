@@ -1,6 +1,6 @@
 # Somebody else out there: the first signs, and the first visit
 
-Built 28 December on `claude/project-thread-i68cu4`, on top of the seven goods. Joined nowhere. The owner's yes to the order of the meetings: 28 December, 17:18. The plan he reads is the Claude Doc "alien races"; who the races are stands in `THE-RACES.md` in the project files.
+Built 28 December on `claude/project-thread-i68cu4`, on top of the seven goods (`check/goods`, `bed47ae24`). Joined nowhere. That branch holds all of step one: the first signs, the Liss and the young peoples, one after the other below. The owner's yes to the order of the meetings: 28 December, 17:18. The plan he reads is the Claude Doc "alien races"; who the races are stands in `THE-RACES.md` in the project files.
 
 ## What happens
 1. **A relic.** The first town off the Earth with 1,000 people finds a thing nobody on the Earth could have made. At a town on the Moon it is found adrift in space, never in the ground.
