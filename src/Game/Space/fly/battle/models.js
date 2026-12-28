@@ -6,6 +6,7 @@ import { sameDice } from "../../../../runtime/space/age/galaxyShape.js";
 import { BEAM, BOX, NOISE, SEEN } from "../../works/real/kit.js";
 import { box, hullOf, mirrored, nozzle, studs, tube, wingOf } from "../shapes.js";
 import { MAKE } from "../ships.js";
+import { fleetPaint, fleetShip, PICTURED } from "../../ships/fleetShips.js";
 import { KINDS } from "../../../../runtime/space/battleKinds.js";
 
 const V = (x = 0, y = 0, z = 0) => new THREE.Vector3(x, y, z), BLUE = [0.45, 0.72, 1], WARM = [1, 0.5, 0.18], RED = [1, 0.16, 0.08], GREEN = [0.3, 1, 0.45], WHITE = [0.9, 0.95, 1];
@@ -97,15 +98,24 @@ const LARGE = {
     the.lamp(-5.9, 1, -14, 0.8, RED); the.lamp(6.6, 1, 12, 0.8, RED); the.lamp(-5.9, -3, 13, 0.8, RED);
   },
   // What shoots from them: two long barrels for a large one's guns, four short ones against fighters.
-  slug: (the) => { the.add(tube(0, 0, -0.01, 0.01, 0.01), "ribs"); const base = the.add(hullOf([{ z: -0.75, w: 0.45, top: 0.3, low: -0.35, flat: 0.75 }, { z: -0.2, w: 0.72, top: 0.55, low: -0.35, flat: 0.72 }, { z: 0.7, w: 0.6, top: 0.5, low: -0.35, flat: 0.72 }]), "deck"); the.studs(base, 26, 0.13, (p, n) => n.y > 0.3, "ribs"); for (const x of [-0.27, 0.27]) { the.add(tube(x, 0.12, -1.6, -0.5, 0.1, 0.13, 10), "ribs"); the.add(tube(x, 0.12, -2.9, -1.5, 0.07, 0.08, 10), "steel"); the.add(tube(x, 0.12, -3.05, -2.75, 0.1, 0.1, 10), "dark"); } },
+  slug: (the) => { the.add(tube(0, 0, -0.01, 0.01, 0.01), "ribs"); const base = the.add(hullOf([{ z: -0.75, w: 0.45, top: 0.3, low: -0.35, flat: 0.75 }, { z: -0.2, w: 0.72, top: 0.55, low: -0.35, flat: 0.72 }, { z: 0.7, w: 0.6, top: 0.5, low: -0.35, flat: 0.72 }]), "under"); the.studs(base, 26, 0.13, (p, n) => n.y > 0.3, "ribs"); for (const x of [-0.27, 0.27]) { the.add(tube(x, 0.12, -1.6, -0.5, 0.1, 0.13, 10), "ribs"); the.add(tube(x, 0.12, -2.9, -1.5, 0.07, 0.08, 10), "steel"); the.add(tube(x, 0.12, -3.05, -2.75, 0.1, 0.1, 10), "dark"); } },
   flak: (the) => { the.add(hullOf([{ z: -0.22, w: 0.2, top: 0.14, low: -0.2, flat: 0.7 }, { z: 0.25, w: 0.24, top: 0.2, low: -0.2, flat: 0.7 }]), "ribs"); for (const x of [-0.1, 0.1]) for (const y of [-0.02, 0.1]) the.add(tube(x, y, -0.85, -0.15, 0.025, 0.035, 6), "steel"); },
 };
 const MADE = { ...MAKE, ...LARGE };
 
 // How much larger or smaller than it is written above a ship is drawn, so that it is as long as it really is (kinds.js).
 const sizeOf = (look) => Object.values(KINDS).find((k) => k.look === look)?.size || 1;
+// The same for a ship out of a file (ships/fleetShips.js), with the mouths of its engines put on. `pictures`: it is painted by those.
+const bakeFound = (key, ship, fine) => {
+  const { long } = ship, plates = long < 4 ? 5 : 0.62 * Math.sqrt(49 / long), part = ship.parts[fine ? "near" : "far"], mouths = bake(key, { size: 1, make: (the) => { for (const { at, r, tint } of ship.engines) the.engine(at[0], at[1], at[2], r, 1, tint); } }), { shape: extra } = mouths, more = extra.attributes.position.count, all = part.points + more;
+  const fill = (size, first, name) => { const list = new Float32Array(all * size); if (typeof first === "function") for (let n = 0; n < part.points; n += 1) list.set(first(n), n * size); else list.set(first); if (name) list.set(extra.attributes[name].array, part.points * size); else list.fill(9, part.points * size); return new THREE.BufferAttribute(list, size); };
+  const shape = new THREE.BufferGeometry(), corners = new Uint32Array(part.corners.length + more); corners.set(part.corners); for (let n = 0; n < more; n += 1) corners[part.corners.length + n] = part.points + n;
+  for (const [name, one] of [["position", fill(3, part.places, "position")], ["normal", fill(3, part.normals, "normal")], ["own", fill(1, part.own, "own")], ["paint", fill(3, part.tone, "paint")], ["how", fill(4, (n) => [part.rough[n], 0.5, plates, 0.62], "how")], ["uv", fill(2, part.uv)]]) shape.setAttribute(name, one);
+  shape.setIndex(new THREE.BufferAttribute(corners, 1)); extra.dispose(); return { shape, engines: mouths.engines, lamps: ship.lamps.map(({ at, tint }) => ({ at: V(...at), size: long < 4 ? 0.09 : 0.45, tint })), muzzles: [], pictures: ship };
+};
 // One ship as one shape. `fine`: with all its small things. Gives { shape, engines, lamps, muzzles }: `engines` [{ at, r, long, tint }].
 export const bake = (key, { make = MADE[key], fine = true, paints = {}, size = sizeOf(key) } = {}) => {
+  if (!make) return bakeFound(key, fleetShip(key), fine);
   const dice = sameDice(key.length * 97 + key.charCodeAt(0)), solids = [], engines = [], lamps = [], muzzles = [], root = new THREE.Group(), kept = new Set(), spot = V();
   const into = (group) => { const it = {
     group, dice, parts: [], add: (shape, plate) => { solids.push({ shape, plate, group }); return shape; },
@@ -130,18 +140,20 @@ export const bake = (key, { make = MADE[key], fine = true, paints = {}, size = s
 
 export const FLASHES = 6;
 // The one paint of them all. `state` of each: how hurt it is, a number of its own, how its engines burn, how warm its gun is. `cut`: only what lies on one side of this plane is there; `hot`: how hot the edge of that still is.
-const paintOf = (all) => new THREE.ShaderMaterial({ side: THREE.DoubleSide, uniforms: all,
-  vertexShader: "attribute vec3 paint, mark; attribute vec4 how, state, cut; attribute float own, hot; varying vec3 o, p, n, m, tint_; varying vec4 how_, state_, cut_; varying float own_, hot_; void main() { o = position; m = normal; tint_ = own > 4.5 ? mark : paint; how_ = how; state_ = state; cut_ = cut; own_ = own; hot_ = hot; vec4 w = instanceMatrix * vec4(position, 1.); p = w.xyz; n = normalize(mat3(instanceMatrix) * normal); gl_Position = projectionMatrix * viewMatrix * w; }",
-  fragmentShader: `precision highp float; varying vec3 o, p, n, m, tint_; varying vec4 how_, state_, cut_; varying float own_, hot_; uniform vec3 sun, eye, earth, below; uniform float seconds, reach; uniform vec4 flash[${FLASHES}]; uniform vec3 flashTint[${FLASHES}]; uniform sampler2D near; uniform mat4 nearAt; ${NOISE} ${SEEN}
+const paintOf = (all, pictures = null) => new THREE.ShaderMaterial({ side: THREE.DoubleSide, uniforms: { ...all, ...pictures },
+  vertexShader: `${pictures ? "varying vec2 uv_;" : ""} attribute vec3 paint, mark; attribute vec4 how, state, cut; attribute float own, hot; varying vec3 o, p, n, m, tint_; varying vec4 how_, state_, cut_; varying float own_, hot_; void main() { ${pictures ? "uv_ = uv;" : ""} o = position; m = normal; tint_ = own > 4.5 ? mark : paint; how_ = how; state_ = state; cut_ = cut; own_ = own; hot_ = hot; vec4 w = instanceMatrix * vec4(position, 1.); p = w.xyz; n = normalize(mat3(instanceMatrix) * normal); gl_Position = projectionMatrix * viewMatrix * w; }`,
+  fragmentShader: `precision highp float; varying vec3 o, p, n, m, tint_; varying vec4 how_, state_, cut_; varying float own_, hot_; uniform vec3 sun, eye, earth, below; uniform float seconds, reach; uniform vec4 flash[${FLASHES}]; uniform vec3 flashTint[${FLASHES}]; uniform sampler2D near; uniform mat4 nearAt; ${NOISE} ${SEEN} ${pictures ? `varying vec2 uv_; ${PICTURED}` : ""}
   float seam(vec2 q, float wide) { vec2 f = abs(fract(q) - .5) * 2., d = fwidth(q) * 2.; vec2 s = smoothstep(1. - wide - d, 1. - wide + d * .5, f) * min(vec2(1.), wide * 1.6 / max(d, .0001)); return max(s.x, s.y); }
   float unshaded(vec3 at, vec3 face) { vec3 q = (nearAt * vec4(at + face * reach * .0022, 1.)).xyz * .5 + .5; vec2 e = min(q.xy, 1. - q.xy); float edge = smoothstep(0., .06, min(e.x, e.y)); if (edge <= 0. || q.z > 1.) return 1.; float sum = 0.; for (int x = -1; x <= 1; x++) for (int y = -1; y <= 1; y++) sum += step(q.z - .0009, texture2D(near, q.xy + vec2(x, y) * .0006).r); return mix(1., sum / 9., edge); }
-  void main() { vec3 a = abs(m), f = normalize(n), v = normalize(eye - p), own = vec3(0.); bool in_ = !gl_FrontFacing; if (in_) f = -f; float edge_ = 9.;
+  void main() { vec3 a = abs(m), f = normalize(n), v = normalize(eye - p), own = vec3(0.); bool in_ = !gl_FrontFacing; if (in_) f = -f; float edge_ = 9.; vec3 tint = tint_; float rough_ = how_.x, metal = how_.y;
+    ${pictures ? "{ vec3 face; pictured(uv_, p - eye, f, tint, rough_, metal, face, own); if (!in_) f = face; tint *= 1.75 * mix(.7, 1., smoothstep(-.7, .5, m.y)); if (own_ > 4.5) tint = mix(tint, tint_ * (.35 + 3.2 * dot(tint, vec3(.33))), .85); }" : ""}
     if (dot(cut_.xyz, cut_.xyz) > .01) { float size = how_.z > 3. ? 5. : 1.; edge_ = dot(o, cut_.xyz) - cut_.w + (cloudy(o * .45 * size + state_.y * 9., 4) - .5) * 5.5 / size; if (edge_ < 0.) discard; edge_ *= size; }
     vec2 q = (a.y > a.x && a.y > a.z ? o.xz : a.x > a.z ? o.zy : o.xy) * how_.z; vec2 cell = floor(q * vec2(1., 1.7)), part = floor(q * vec2(3., 4.1)); float tone = dice(vec3(cell, 3.)), small = dice(vec3(part, 7.)), far = max(fwidth(q.x), fwidth(q.y)), fine = 1. - smoothstep(.25, 1.2, far), dust = cloudy(o * how_.z * .7 + state_.y * 3., 4);
-    vec3 c = tint_ * (1. + (tone - .5) * .34 + (small - .5) * .16 * fine + (dust - .5) * .5); float rough = clamp(how_.x + (tone - .5) * .18 + (dust - .5) * .2, .1, 1.), shut = max(seam(q * vec2(1., 1.7), .05), .6 * seam(q * vec2(3., 4.1), .06) * fine) * how_.w; c *= 1. - .6 * shut;
+    vec3 c = tint * (1. + (tone - .5) * .34 + (small - .5) * .16 * fine + (dust - .5) * .5); float rough = clamp(rough_ + (tone - .5) * .18 + (dust - .5) * .2, .1, 1.), shut = max(seam(q * vec2(1., 1.7), .05), .6 * seam(q * vec2(3., 4.1), .06) * fine) * how_.w; c *= 1. - .6 * shut;
     // (Long streaks of dirt along the hull.)
     c *= 1. - .28 * smoothstep(.45, .8, cloudy(vec3(o.xy * how_.z * 1.6, o.z * how_.z * .12) + state_.y, 3));
-    if (own_ > .5 && own_ < 1.5) { vec2 w = q * vec2(5., 4.), id = floor(w), k = fract(w) - .5; float on = step(.52, dice(vec3(id, 11.))) * step(.25, dice(vec3(floor(id / 5.), 5.))) * step(state_.x * .9, dice(vec3(floor(id / 3.), 8. + state_.y))), dot_ = mix(smoothstep(.42, .2, max(abs(k.x), abs(k.y) * 1.5)), .3, smoothstep(.5, 1.6, far * 6.)); own += vec3(1., .78, .5) * on * dot_ * (.5 + dice(vec3(id, 2.))) * 1.3; }
+    if (own_ > .5 && own_ < 1.5) ${pictures ? "own += windows(o, m) * step(state_.x * .9, dice(vec3(floor(o.z * .8), 8. + state_.y, 1.))) * 1.5;" : ""}
+    ${pictures ? "else if (false)" : ""} { vec2 w = q * vec2(5., 4.), id = floor(w), k = fract(w) - .5; float on = step(.52, dice(vec3(id, 11.))) * step(.25, dice(vec3(floor(id / 5.), 5.))) * step(state_.x * .9, dice(vec3(floor(id / 3.), 8. + state_.y))), dot_ = mix(smoothstep(.42, .2, max(abs(k.x), abs(k.y) * 1.5)), .3, smoothstep(.5, 1.6, far * 6.)); own += vec3(1., .78, .5) * on * dot_ * (.5 + dice(vec3(id, 2.))) * 1.3; }
     else if (own_ > 1.5 && own_ < 2.5) own += vec3(1., .82, .55) * step(.16, fract(o.x * how_.z * .8)) * (1. - state_.x * .8) * 1.1;
     else if (own_ > 2.5 && own_ < 3.5) own += mix(vec3(.35, .65, 1.), vec3(1., .45, .12), step(.5, fract(state_.y * 1.))) * (.08 + 2.6 * state_.w * state_.w);
     else if (own_ > 3.5 && own_ < 4.5) own += tint_ * 4. + vec3(1., .85, .7) * (.06 + 1.6 * state_.z);
@@ -150,7 +162,7 @@ const paintOf = (all) => new THREE.ShaderMaterial({ side: THREE.DoubleSide, unif
     if (in_) { float decks = max(step(.82, fract(o.y * 1.1)), step(.9, fract(o.z * .55))); c = vec3(.05) * (1. + decks * 2.); own *= .15; own += vec3(1.4, .34, .05) * hot_ * (.12 + .5 * decks) * (.4 + .9 * cloudy(o * .8 + seconds * .4, 3)) * exp(-edge_ * .22); }
     if (edge_ < 8.) own += (vec3(2.6, 1.1, .28) * exp(-edge_ * 3.2) + vec3(1.3, .28, .04) * exp(-edge_ * .8) * .6) * hot_;
     float nl = dot(f, sun), day = max(nl, 0.); if (day > 0.) day *= unshaded(p, normalize(n) * (in_ ? -1. : 1.)); float nv = max(dot(f, v), .001); vec3 h = normalize(sun + v); float g = rough * rough, nh = max(dot(f, h), 0.), t = nh * nh * (g * g - 1.) + 1., shine = min(g * g / (3.14159 * t * t) * .25 / max(.12, mix(nv, 1., g) * mix(day, 1., g)), 14.);
-    vec3 back = mix(vec3(.04), c, how_.y), lift = back + (1. - back) * pow(1. - nv, 5.), light = vec3(1., .96, .88) * day * (c * (1. - .6 * how_.y) * 2.1 + lift * shine * 2.2);
+    vec3 back = mix(vec3(.04), c, metal), lift = back + (1. - back) * pow(1. - nv, 5.), light = vec3(1., .96, .88) * day * (c * (1. - .6 * metal) * 2.1 + lift * shine * 2.2);
     light += c * (vec3(.05, .06, .08) * (1. + .6 * f.y) + vec3(.035) * max(0., .4 + nl)) + lift * vec3(.05, .06, .08) * pow(1. - nv, 3.) + c * below * max(0., dot(f, earth) * .8 + .2) * .8;
     for (int k = 0; k < ${FLASHES}; k++) { if (flash[k].w <= 0.) continue; vec3 to = flash[k].xyz - p; float d = length(to), by = flash[k].w; light += flashTint[k] * (c + lift * .25) * max(0., dot(f, to / d) * .8 + .2) * by * by * 2.6 / (d * d + by * by * .08); }
     gl_FragColor = vec4(seenAs(light + own), 1.); }` });
@@ -158,14 +170,14 @@ const paintOf = (all) => new THREE.ShaderMaterial({ side: THREE.DoubleSide, unif
 const NEVER = new THREE.Vector4();
 // Every kind there is in this battle, each near (with all its small things) and far. `begin`, then `put` for each that is seen, then `end`.
 export const createHulls = (looks, most, all) => {
-  const paint = paintOf(all), group = new THREE.Group(), kinds = new Map();
-  const listOf = (shape, room) => { const g = shape, put = (name, size) => { const one = new THREE.InstancedBufferAttribute(new Float32Array(room * size), size); one.setUsage(THREE.DynamicDrawUsage); g.setAttribute(name, one); return one; }, state = put("state", 4), cut = put("cut", 4), hot = put("hot", 1), mark = put("mark", 3), mesh = new THREE.InstancedMesh(g, paint, room); mesh.frustumCulled = false; mesh.count = 0; mesh.instanceMatrix.setUsage(THREE.DynamicDrawUsage); group.add(mesh); return { mesh, state, cut, hot, mark, room }; };
-  for (const [key, make] of Object.entries(looks)) { const near = bake(key, make || {}), far = bake(key, { ...make, fine: false }), room = most(key); kinds.set(key, { ...near, near: listOf(near.shape, Math.min(room, 60)), far: listOf(far.shape, room) }); }
+  const plain = paintOf(all), paints = [plain], group = new THREE.Group(), kinds = new Map();
+  const listOf = (shape, room, paint) => { const g = shape, put = (name, size) => { const one = new THREE.InstancedBufferAttribute(new Float32Array(room * size), size); one.setUsage(THREE.DynamicDrawUsage); g.setAttribute(name, one); return one; }, state = put("state", 4), cut = put("cut", 4), hot = put("hot", 1), mark = put("mark", 3), mesh = new THREE.InstancedMesh(g, paint, room); mesh.frustumCulled = false; mesh.count = 0; mesh.instanceMatrix.setUsage(THREE.DynamicDrawUsage); group.add(mesh); return { mesh, state, cut, hot, mark, room }; };
+  for (const [key, make] of Object.entries(looks)) { const near = bake(key, make || {}), far = bake(key, { ...make, fine: false }), room = most(key), pictures = near.pictures && fleetPaint(near.pictures), paint = pictures ? paintOf(all, pictures.uniforms) : plain; if (pictures) paints.push(paint, pictures); kinds.set(key, { ...near, near: listOf(near.shape, Math.min(room, 60), paint), far: listOf(far.shape, room, paint) }); }
   return {
     group, kinds, begin: () => { for (const { near, far } of kinds.values()) { near.mesh.count = 0; far.mesh.count = 0; } },
     put: (key, matrix, { close = true, hurt = 0, seed = 0, burn = 0, warm = 0, cut = NEVER, hot = 0, mark = [1, 1, 1] }) => { const kind = kinds.get(key), list = close && kind.near.mesh.count < kind.near.room ? kind.near : kind.far, n = list.mesh.count; if (n >= list.room) return; list.mesh.count += 1; list.mesh.setMatrixAt(n, matrix); list.state.setXYZW(n, hurt, seed, burn, warm); list.cut.setXYZW(n, cut.x, cut.y, cut.z, cut.w); list.hot.setX(n, hot); list.mark.setXYZ(n, ...mark); },
     end: () => { for (const { near, far } of kinds.values()) for (const list of [near, far]) { const { count } = list.mesh; for (const one of [list.mesh.instanceMatrix, list.state, list.cut, list.hot, list.mark]) { one.clearUpdateRanges(); one.addUpdateRange(0, count * one.itemSize); one.needsUpdate = true; } } },
-    dispose: () => { for (const { near, far } of kinds.values()) for (const list of [near, far]) { list.mesh.geometry.dispose(); list.mesh.dispose(); } paint.dispose(); },
+    dispose: () => { for (const { near, far } of kinds.values()) for (const list of [near, far]) { list.mesh.geometry.dispose(); list.mesh.dispose(); } for (const one of paints) one.dispose(); },
   };
 };
 // Which look a kind has, for whoever draws it.
