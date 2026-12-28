@@ -70,7 +70,7 @@ export const createLair = (made, all, ball, from, lies = null) => {
     group, posts,
     set: ({ eye, seconds, sparks }) => {
       for (const { at, out, size, tint, beats, n } of spots) { look.copy(eye).sub(at); const far = look.length(), faces = Math.max(0, look.dot(out) / far); if (faces < 0.03) continue; const much = Math.min(1, faces * 3) * (beats ? (Math.sin(seconds * 2.4 + n) > 0.3 ? 1.3 : 0.12) : 1.2); sparks.show(at, Math.max(size * 1.7, far * 0.0046 * size), tint.map((v) => v * much)); }
-      look.copy(eye).sub(heart); const far = look.length(), faces = look.dot(front) / far; if (faces > 0.1) { ring.forEach((at) => sparks.show(at, Math.max(1.6, far * 0.0022), TINTS[0])); sparks.show(heart, 46, TINTS[0].map((v) => v * 0.22 * faces)); }
+      look.copy(eye).sub(heart); const far = look.length(), faces = look.dot(front) / far; if (faces > 0.1) { ring.forEach((at) => sparks.show(at, Math.max(1.6, far * 0.0022), TINTS[0])); const off = Math.min(1, Math.max(0, (far - 50) / 150)); if (off > 0) sparks.show(heart, 46, TINTS[0].map((v) => v * 0.22 * faces * off)); }
     },
     dispose: () => { group.removeFromParent(); rock.dispose(); for (const one of shapes) one.dispose(); stone.dispose(); hall.dispose(); },
   };
