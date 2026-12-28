@@ -13,6 +13,7 @@ import { luxuryPull } from "./luxuries.js";
 import { ECONOMY_DIALS as DIALS, GOVERNOR_DIALS, PEOPLE_DIALS } from "./dials.js";
 import { barsOf, giftsAt, greensOf, stageOfWorld, worksOn } from "./green.js";
 import { lessBy, moreBy } from "./gains.js";
+import { auroraFor, buildsFor, drawsMore, exoticSaid, fillsUp, makesMore } from "./exoticGifts.js";
 import { asKept, keptBy } from "./kept.js";
 import { knows } from "./knows.js";
 import { goodAt, LINES, richOf } from "./lines.js";
@@ -62,7 +63,7 @@ const firstStar = (world) => { const { colonies } = ageOf(world); if (!starsSinc
 let lately = { world: null, date: "", of: [] };
 const goesBy = (world, date) => {
   if (lately.world === world && lately.date === date) return lately.of;
-  const { posts, factions, worlds, regions, tree } = ageOf(world), on = month1(date), star = firstStar(world), now = [date, posts, factions, worlds, on, regions, tree.found, tree.steps, world?.science, Boolean(star) && star <= on, worksSaid(world, on)], { of: had } = lately;
+  const { posts, factions, worlds, regions, tree } = ageOf(world), on = month1(date), star = firstStar(world), now = [date, posts, factions, worlds, on, regions, tree.found, tree.steps, world?.science, Boolean(star) && star <= on, worksSaid(world, on), exoticSaid(world, on), world?.builtInRules], { of: had } = lately;
   lately = { world, date, of: had.length && now.every((one, n) => one === had[n]) ? had : now }; return lately.of;
 };
 export const flowOf = (world, colony, date, lines = LINES) => {
@@ -77,10 +78,12 @@ const flowNow = (world, colony, date, lines) => {
   return Object.fromEntries(lines.filter((line) => line.from).map((line) => {
     const stage = lineStage(world, line, date), better = DIALS.stage ** stage, does = Object.entries(line.from).reduce((sum, [what, share]) => sum + share * doesOf(colony, what, date), 0) + (line.key === "ships" && gifts.water ? 1 : 0);
     // (Light counts for the Sun's power alone. From fusion on it is the same everywhere, and never less than the light gives.)
-    const good = line.stays ? Math.max(rich[line.key] ?? 1, stage ? better : 0) : (rich[line.key] ?? 1) * better * (green ? DIALS.green[line.key] ?? 1 : 1);
-    const made = each * wideOf(colony) * ((line.stays ? DIALS.ownPower : 0) + does * good * ledBy(world, colony.place, line.key)), need = each * wideOf(colony) * (DIALS.needs[line.key]?.[size] ?? 0) * (line.stays && aiAt(world, colony.place) ? 1 + GOVERNOR_DIALS.aiPower / 100 : 1) * uses, over = Math.max(0, made - need);
+    const more = makesMore(world, colony.place, line.key), good = line.stays ? Math.max(rich[line.key] ?? 1, stage ? better : 0) : (rich[line.key] ?? 1) * better * (green ? DIALS.green[line.key] ?? 1 : 1);
+    const made = each * wideOf(colony) * ((line.stays ? DIALS.ownPower : 0) + does * good * more * ledBy(world, colony.place, line.key)), need = each * wideOf(colony) * (DIALS.needs[line.key]?.[size] ?? 0) * (line.stays && aiAt(world, colony.place) ? 1 + GOVERNOR_DIALS.aiPower / 100 : 1) * uses, over = Math.max(0, made - need);
     // (In reach of the Cage of Light nobody is short of power, and in reach of the Star Well nobody needs fuel from anywhere: works.js.)
     if (!left && line.key === "energy" && need > made && inReach(world, "cage", colony.place, on)) return [line.key, { made: need, need }];
+    // (And an aurora world of his gives power to all round its star: exoticGifts.js.)
+    const lit = !left && line.key === "energy" && need > made ? auroraFor(world, colony.place, on) : 0; if (lit) return [line.key, { made: made + (need - made) * lit, need }];
     if (!left && line.key === "ships" && need && inReach(world, "well", colony.place, on)) return [line.key, { made: made - over * (1 - sends), need: 0 }];
     return [line.key, left ? { made: line.stays ? 0 : over * sends, need: 0 } : { made: line.stays ? made : made - over * (1 - sends), need }];
   }));
@@ -98,7 +101,7 @@ const isAt = (key) => { const region = isRegion(key); return ({ id, place }) => 
 const airy = new WeakMap(), hasAir = ({ plots }) => { if (!airy.has(plots)) airy.set(plots, plots.some(({ what, was }) => what === "air" || was === "air")); return airy.get(plots); };
 const airSaid = new WeakMap(), airOn = (one, date) => { const had = airSaid.get(one); if (had?.date === date) return had.says; const says = hasAir(one) ? `${one.place} ${doesOf(one, "air", date)}|` : `${one.place}|`; airSaid.set(one, { date, says }); return says; };
 const airOf = (world, date) => { let all = ""; for (const one of coloniesOf(world, date)) all += airOn(one, date); return all; };
-const greens = keptOf(keptBy("what green worlds take", (world, date) => { const { worlds, fleets, stars, tree } = ageOf(world); return [date, worlds, fleets, stars, tree.found, tree.steps, world?.science, airOf(world, date)]; }, (world, date) => greensOf(world, date))), takers = keptOf((world, date) => [...greens(world, date).map((one) => ({ ...one, id: greenId(one.place) })), ...burnersOf(world).filter(({ place }) => !inReach(world, "well", place, date))]), needing = ({ takes }) => Object.fromEntries(Object.entries(takes).map(([key, need]) => [key, { made: 0, need }]));
+const greens = keptOf(keptBy("what green worlds take", (world, date) => { const { worlds, fleets, stars, tree } = ageOf(world); return [date, worlds, fleets, stars, tree.found, tree.steps, world?.science, airOf(world, date)]; }, (world, date) => greensOf(world, date))), takers = keptOf((world, date) => [...greens(world, date).map((one) => ({ ...one, id: greenId(one.place) })), ...burnersOf(world).filter(({ place }) => !inReach(world, "well", place, date)).flatMap((one) => { const free = fillsUp(world, one.calls, date); return free >= 1 ? [] : [free ? { ...one, takes: { ships: one.takes.ships * (1 - free) } } : one]; })]), needing = ({ takes }) => Object.fromEntries(Object.entries(takes).map(([key, need]) => [key, { made: 0, need }]));
 // How far each world has come and what it takes, in a word: for a sum that goes by that, and not by every day it is a little greener.
 export const greenSaid = (world, date) => { const { worlds } = ageOf(world); return JSON.stringify([greens(world, date), Object.keys(worlds).map((place) => worlds[place]?.bars && stageOfWorld(barsOf(world, place)).key)]); };
 export const flowsAt = (world, key, date, lines = LINES) => {
@@ -206,7 +209,7 @@ export const withGoods = (world, star, line, loads, date) => {
 export const metalFor = (world, star, loads, date) => goodsFor(world, star, METAL, loads, date);
 export const withMetal = (world, star, loads, date) => withGoods(world, star, METAL, loads, date);
 // (A mine digs what it is built of, so that whoever has none can always begin.)
-export const districtMetal = (world, colony, what, date) => (what === "mine" ? 0 : DIALS.district) * DIALS.sizes[sizeOf(colony)] * giftsAt(world, colony.place, date).build;
+export const districtMetal = (world, colony, what, date) => (what === "mine" ? 0 : DIALS.district) * DIALS.sizes[sizeOf(colony)] * giftsAt(world, colony.place, date).build * buildsFor(world, colony.place);
 
 // --- How well a colony does -----------------------------------------------------------------------------------------------------------------------------------
 // How much of its own need of power it makes, 0 to 1.
@@ -223,7 +226,7 @@ export const heldBy = (world, colony, date) => {
 // Children, in thousandths of a person a month.
 export const bornIn = (world, colony, date) => colony.people * (2.5 + Math.min(2.5, doesOf(colony, "farm", date))) * PEOPLE_DIALS.births * PEOPLE_DIALS.slower[sizeOf(colony)] * (1 + ((PEOPLE_DIALS.green - 1) * Math.min(...barsOf(world, colony.place, date))) / 100) * thrives(world, colony, date) * growsAt(world, colony.id) * (aiAt(world, colony.place) ? 1 - GOVERNOR_DIALS.aiFewer / 100 : 1);
 // How many would come if somebody sent them, in thousandths. They come in ships, so fuel counts.
-export const asksFor = (world, colony, date) => { const parks = doesOf(colony, "park", date); return (colony.people * Math.min(100, 15 + 15 * parks) + 2000 * parks) * moreBy(world, "come", date) * thrives(world, colony, date) * coverFor(world, colony, "ships", date) * growsAt(world, colony.id) * backedPull(world, date) * luxuryPull(world, colony, date); };
+export const asksFor = (world, colony, date) => { const parks = doesOf(colony, "park", date); return (colony.people * Math.min(100, 15 + 15 * parks) + 2000 * parks) * moreBy(world, "come", date) * thrives(world, colony, date) * coverFor(world, colony, "ships", date) * growsAt(world, colony.id) * backedPull(world, date) * luxuryPull(world, colony, date) * drawsMore(world, colony.place); };
 // Who goes where in a month: Map of a colony's id → people, in thousandths; less than nothing for one that sends more than it gets. They come from the Earth, and from
 // his own cities and worlds; the smallest places are filled first. `left(colony)`: how many it still has room for.
 const CITY = STAGES.findIndex(({ key }) => key === "city"), TOWN = CITY - 1;

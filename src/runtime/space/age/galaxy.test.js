@@ -29,7 +29,7 @@ test("the stars of a region: twelve in each, no two with one name, and the same 
   assert.equal(all.length, REGION_COUNT * STARS_EACH); assert.equal(new Set(all.map((one) => one.name)).size, all.length); assert.equal(new Set(all.map((one) => one.key)).size, all.length);
   for (const one of all) assert.equal(regionAt(one.spot.x, one.spot.y)?.n, one.region, one.key);
   // (This may never change: a save knows a world only by its key. What the star itself is seen as may.)
-  assert.equal(createHash("sha256").update(all.map((one) => [one.key, one.name, Math.round(one.ly), worldsRound(one.key).map((each) => each.kind).join("")].join()).join("\n")).digest("hex").slice(0, 16), "6f3c4af21db9b046");
+  assert.equal(createHash("sha256").update(all.map((one) => [one.key, one.name, Math.round(one.ly), worldsRound(one.key).filter(({ twinOf }) => !twinOf).map((each) => each.kind).join("")].join()).join("\n")).digest("hex").slice(0, 16), "6f3c4af21db9b046");
   // Each is a place as any other, a third of the way across the galaxy as well.
   const far = starsIn(300)[0], place = worldsRound(far.key).find((one) => one.kind === "green");
   assert.equal(starNamed(far.key), far); assert.equal(placeAt(place.key), place); assert.equal(regionOfStar(far.key), 300); assert.equal(regionOfStar("vega"), regionOfStar("sun"));

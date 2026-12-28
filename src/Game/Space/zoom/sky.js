@@ -141,9 +141,9 @@ export const createStars = (canvas) => {
     });
     // (What stands round the exotic ones. A tail is blown straight away from the light.)
     exotics.draw(round.flatMap(({ one }, n) => {
-      const kind = one.twin ? "twin" : one.of ? "" : one.type?.exotic || "", at = places[n]; if (!kind || !(at.much > 0.003)) return []; const size = one.size / far, tall = (size / HALF_LENS) * height / 2, much = at.much * smooth(3, 14, tall), here = spot(at), away = [-at.sun[0], -at.sun[1]];
-      if (kind === "tail") return [{ kind, ...here, size, along: away, seconds, much }]; if (["broken", "aurora", "living"].includes(kind)) return [{ kind, ...here, size, along: at.sun, seconds, much: at.much * (at.near ? 1 - smooth(13, 30, tall) : 1) }]; if (kind !== "twin") return [];
-      const main = places[round.findIndex((it) => it.one === one.of)], from = spot(main), big = one.of.size / far, apart = [here.x - from.x, (here.y - from.y) * C]; return [{ kind, ...from, size: big, along: apart, apart: Math.hypot(...apart) / big, other: one.size / one.of.size, seconds, much }];
+      const kind = one.twin ? "twin" : one.of ? "" : one.type?.exotic || "", at = places[n]; if (!kind || !(at.much > 0.003)) return []; const size = one.size / far, tall = (size / HALF_LENS) * height / 2, much = at.much * smooth(3, 14, tall), here = spot(at), away = at.sun.map((n) => -n);
+      if (kind === "tail") return [{ kind, ...here, size, along: away, seconds, much }]; if (["broken", "aurora", "living"].includes(kind)) return [{ kind, ...here, size, along: at.sun.slice(0, 2), seconds, much: at.much * (at.near ? 1 - smooth(13, 30, tall) : 1) }]; if (kind !== "twin") return [];
+      const main = places[round.findIndex((it) => it.one === one.of)], from = spot(main), big = one.of.size / far, apart = [here.x - from.x, (here.y - from.y) * C, (from.y - here.y) * S]; return [{ kind, ...from, size: big, along: apart, apart: Math.hypot(...apart) / big, other: one.size / one.of.size, seconds, much }];
     }));
     renderer.render(scene, camera);
   };

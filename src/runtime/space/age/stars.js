@@ -4,6 +4,7 @@
 // A made one has a number after its star's name (Tau Ceti II), a real one its letter (Proxima Centauri b), so that neither passes for the other.
 // A world's key is `p:<star>:<n>`, counted outwards. places.js placeAt gives one in the shape of any other place. Knows nothing of a game. Pure.
 
+import { exoticKey } from "./exotic.js";
 import { farStar } from "./farStars.js";
 import { regionAt, spotOf, SUN } from "./galaxyShape.js";
 import { NOVA_STAR, NOVA_WORLD } from "./novaWorld.js";
@@ -108,6 +109,10 @@ export const worldsRound = (key) => {
   const one = starNamed(key); if (!one) return [];
   const all = worldsOf(one); made.set(key, all); return all;
 };
+const twinFor = (one, n) => {
+  const is = KINDS.rock, heavy = one.heavy * 0.62;
+  return Object.freeze({ ...one, key: `p:${one.star}:${n}`, name: `${one.name} B`, n, real: false, kind: "rock", heavy, hard: is.hard, lands: is.lands, sites: Object.freeze([is.lands]), finds: Object.freeze(is.finds.slice(0, 2)), says: is.says, about: `${sizeSaid(heavy, false)}. Its year is ${yearSaid(one.year)}.`, good: "metal", bars: Object.freeze([8, 85, 0, 0]), roof: heavy < 0.3, soil: "mars", skin: "mars", globe: "mars", twinOf: one.key });
+};
 // The same for any star at all, as long as it is always told of in the same words: nothing of it is kept.
 export const worldsOf = (one) => {
   const { key } = one;
@@ -118,15 +123,17 @@ export const worldsOf = (one) => {
   for (let n = 0, warm = last || 520 + chance(key, "first") * 420; n < more; n += 1, warm *= 0.56 + chance(key, n, "step") * 0.2) if (apart(warm)) rows.push({ heavy: warm < 170 && chance(key, n, "giant") < 0.45 ? 14 + 300 * chance(key, n, "heavy") ** 2 : 0.2 + 5.4 * chance(key, n, "size") ** 1.6, warm, year: yearAt(one, warm) });
   // (One with air and water already, where there is one: the world that is the nearest to being as warm as ours, or one of its own.)
   if (one.green) { const near = rows.reduce((best, row) => (Math.abs(row.warm - 268) < Math.abs(best.warm - 268) ? row : best)), it = Math.abs(near.warm - 268) < 45 ? near : { }; if (it !== near) rows.push(it); Object.assign(it, { warm: 268, year: yearAt(one, 268), heavy: 0.9 + chance(key, "green") * 0.6, green: true }); }
-  const all = Object.freeze(rows.sort((a, b) => a.year - b.year).map(({ letter, heavy, year, warm, green }, at) => {
+  const all = rows.sort((a, b) => a.year - b.year).map(({ letter, heavy, year, warm, green }, at) => {
     const n = at + 1, kind = green ? "green" : kindOf(one, n, heavy, warm), is = KINDS[kind], giant = kind === "giant", skin = kind === "rock" && warm > 380 ? "mercury" : pick(is.skin, chance(key, n, "skin")), finds = [...is.finds].sort((a, b) => chance(key, n, a) - chance(key, n, b)).slice(0, 2);
     return Object.freeze({
       key: `p:${key}:${n}`, name: `${one.name} ${letter || NUMBERS[at]}`, star: key, n, real: Boolean(letter), kind, year, warm: Math.round(warm), heavy,
       hard: is.hard, lands: is.lands, sites: Object.freeze([is.lands]), finds: Object.freeze(finds), says: is.says, about: `${sizeSaid(heavy, giant)}. Its year is ${yearSaid(year)}.`,
       good: kind !== "lava" && warm > 380 ? "sun" : pick(is.good, chance(key, n, "good")), bars: Object.freeze(is.bars.map((bar, which) => (which === 1 && (kind === "rock" || giant) ? Math.round(Math.max(2, Math.min(100, (warm - 130) / 3))) : bar))), roof: giant || kind === "lava" || heavy < 0.3, soil: kind === "rock" && warm > 380 ? "mercury" : pick(is.soil, chance(key, n, "soil")), skin, globe: giant ? pick(warm > 170 ? ["jupiter", "saturn"] : is.globe, chance(key, n, "globe")) : skin,
     });
-  }));
-  return all;
+  });
+  // (The other of twin worlds, after all the rest, so that none of those has another number for it: `twinOf` says whose.)
+  for (const one of [...all]) if (exoticKey(one) === "twins") all.push(twinFor(one, all.length + 1));
+  return Object.freeze(all);
 };
 const STAR = /^p:([^:]+):(\d+)$/;
 // The star a world goes round, "" for one of the Sun's or for no such world; and the world itself, or null.

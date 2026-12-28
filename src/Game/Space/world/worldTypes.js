@@ -50,8 +50,8 @@ export const TYPES = Object.freeze({
 const HOT = Object.freeze([["glowing hot", "ember"], ["scorched", "scorched"]].map(([name, globe]) => Object.freeze({ name, globe }))), HOT_FROM = 480;
 // (Nova Prime has maps of its own, and is like no other.)
 const kept = new Map([[NOVA, Object.freeze({ ...TYPES.green[0], name: "" })]]);
-/** Which of its kind a world is: { key, kind, warm } in, a row of TYPES out; for a giant with `globe`, what its skin is called in globes.js. */
-export const typeOf = ({ key, kind, warm = 0 }) => {
-  if (kept.has(key)) return kept.get(key); const all = kind === "giant" && warm > HOT_FROM ? HOT : TYPES[kind] || TYPES.rock, it = exoticOf({ key, kind, warm }) || all[Math.floor(madeGround({ key, kind }).paint * all.length)];
+/** Which of its kind a world is: { key, kind, warm, twinOf } in, a row of TYPES out; for a giant with `globe`, what its skin is called in globes.js. */
+export const typeOf = ({ key, kind, warm = 0, twinOf = "" }) => {
+  if (kept.has(key)) return kept.get(key); const all = kind === "giant" && warm > HOT_FROM ? HOT : TYPES[kind] || TYPES.rock, it = exoticOf({ key, kind, warm, twinOf }) || all[Math.floor(madeGround({ key, kind }).paint * all.length)];
   const own = kind === "giant" ? Object.freeze({ ...it, globe: `${it.globe}:${seedOf(key) % 9973}` }) : it; if (kept.size > 3000) kept.delete([...kept.keys()][1]); kept.set(key, own); return own;
 };
