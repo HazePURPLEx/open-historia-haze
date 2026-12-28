@@ -9,6 +9,7 @@ import { reduceMotionEnabled } from "../../../runtime/mapSettings.js";
 import { getRuntimeValue } from "../../../runtime/runtimeStore.js";
 import { spaceSound } from "../../../runtime/spaceSound.js";
 import { himOn } from "../../../runtime/space/age/him.js";
+import { homeWorldOf } from "../../../runtime/space/age/homes.js";
 import { designOf } from "../../../runtime/space/age/design.js";
 import { fliesRound, flownShip, OWN_DESIGN, shipNamed, waysToFly, withLanding } from "../../../runtime/space/age/pilot.js";
 import { stoppedOf } from "../../../runtime/space/age/stopped.js";
@@ -42,7 +43,7 @@ export default function Flight({ said, go, bars, onEnd }) {
   const out = useCallback(() => { const { world, when } = today(), place = fliesRound(world, when.date); latest.current.onEnd(); if (place) latest.current.go({ place: place === "earth" ? "orbit" : place }); }, []);
 
   // --- Where he comes to, made ready
-  const placed = useCallback(async (place, now) => placeToFly({ place, bars: latest.current.bars(place), marks: landingsOn(now.world, place, now.when.date), over: himOn(now.world, now.when.date)?.at || "", towns: place === "earth" ? await townsOf() : [] }), []);
+  const placed = useCallback(async (place, now) => placeToFly({ place, bars: latest.current.bars(place), marks: landingsOn(now.world, place, now.when.date), over: himOn(now.world, now.when.date)?.at || "", towns: place === "earth" ? await townsOf() : [], home: homeWorldOf(now.world, place, now.when.date)?.look || "" }), []);
   // --- To another world. `place`: where to, or "" to go on with the way he is on already.
   const leave = useCallback(async (place, name) => {
     held.current = {}; setList(false); setPick(""); setTalk(""); setLand(null); setBound(name); setStage("trip"); begun.current = performance.now();

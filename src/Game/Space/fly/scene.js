@@ -4,6 +4,7 @@
 import * as THREE from "three";
 import { NOISE } from "../works/real/kit.js";
 import { lumpOf, STONE } from "../zoom/rocks.js";
+import { createBeside } from "./beside.js";
 import { createEarth, createSky } from "./earth.js";
 import { changeShip, createFlight, DRONES, EARTH, groundAt, MOST_ROCKS, nearest, SHIPS, step } from "./flight.js";
 import { createGiant, createWorld } from "./planet.js";
@@ -39,14 +40,14 @@ export const createFly = (canvas, { place: first_, calm = false, craft: first = 
   const renderer = on || new THREE.WebGLRenderer({ canvas, antialias: true, powerPreference: "high-performance" }); renderer.outputColorSpace = THREE.LinearSRGBColorSpace; renderer.setClearColor(0, 1); renderer.autoClear = false;
   const far = new THREE.Scene(), scene = new THREE.Scene(), camera = new THREE.PerspectiveCamera(LENS, 1, 0.12, 24000), SUN = V(1, 0, 0), BELOW = V(), lit = { sun: { value: SUN }, eye: { value: V() }, earth: { value: V(0, -1, 0) }, below: { value: BELOW } }, rocks = createRocks(lit), sparks = createSparks(), beam = createBeam(), rush = createRush(), dust = Array.from({ length: 170 }, () => V(9e9)), chips = [];
   // All there is of the place he is at: it is put aside for the next one as he goes on.
-  let place = null, balls = [], worlds = [], sky = null, lands = [], begin = {};
+  let place = null, balls = [], worlds = [], sky = null, beside = null, lands = [], begin = {};
   const madeOf = (next) => {
     const its = next.balls.map((one) => ({ ...one, at: V(...(one.at || [0, 0, 0])) })), sun = V(...next.sun).normalize();
-    return { place: next, balls: its, sun, worlds: [next.earth ? createEarth(next.earth.maps, next.earth.towns, EARTH) : createWorld({ ...next.world, sunny: next.sunny }, its[0].r), ...(next.giant ? [createGiant({ ...next.giant, sunny: next.sunny }, its[1].r, its[1].at)] : [])], sky: heavens || createSky(renderer, sun, { size: next.sunSize, ours: Boolean(next.earth), balls: its }) };
+    return { place: next, balls: its, sun, worlds: [next.earth ? createEarth(next.earth.maps, next.earth.towns, EARTH) : createWorld({ ...next.world, sunny: next.sunny }, its[0].r), ...(next.giant ? [createGiant({ ...next.giant, sunny: next.sunny }, its[1].r, its[1].at)] : next.twin ? [createWorld({ ...next.twin, sunny: next.sunny }, its[1].r, its[1].at)] : [])], sky: heavens || createSky(renderer, sun, { size: next.sunSize, ours: Boolean(next.earth), star: next.star, balls: its }), beside: next.beside ? createBeside(next.beside, its) : null };
   };
-  const putAside = () => { for (const one of worlds) { far.remove(one.shell); scene.remove(one.solid); one.dispose(); } if (sky) { far.remove(sky.group); sky.dispose(); } };
+  const putAside = () => { for (const one of worlds) { far.remove(one.shell); scene.remove(one.solid); one.dispose(); } if (sky) { far.remove(sky.group); sky.dispose(); } if (beside) { far.remove(beside.group); beside.dispose(); } };
   const take = (made) => {
-    putAside(); ({ place, balls, worlds, sky } = made); SUN.copy(made.sun); BELOW.set(...(place.below || [0.14, 0.24, 0.42])); begin = { at: place.begin.at, ahead: place.begin.ahead, balls }; far.add(sky.group, ...worlds.map((one) => one.shell)); scene.add(...worlds.map((one) => one.solid));
+    putAside(); ({ place, balls, worlds, sky, beside } = made); if (beside) far.add(beside.group); SUN.copy(made.sun); BELOW.set(...(place.below || [0.14, 0.24, 0.42])); begin = { at: place.begin.at, ahead: place.begin.ahead, balls }; far.add(sky.group, ...worlds.map((one) => one.shell)); scene.add(...worlds.map((one) => one.solid));
     // (A place he can land at stands on the ground of the first world, and a station of his over it.)
     lands = place.marks.map((one) => ({ ...one, at: placeOf(one.lng, one.lat, balls[0].r + (one.dock ? balls[0].low + 34 : 0)), r: 5 }));
   };
@@ -69,7 +70,7 @@ export const createFly = (canvas, { place: first_, calm = false, craft: first = 
     ship.group.position.copy(state.at); ship.group.quaternion.copy(state.turn).multiply(flying ? leant.setFromAxisAngle(V(0, 0, 1), state.bank) : leant.setFromAxisAngle(V(0, 1, 0), Math.PI)); ship.set({ burn: flying ? burn : 0.45, open, charge, sun: SUN, eye: camera.position, earth: down, below: BELOW, seconds });
     // (Whichever is nearer lies over the other.)
     if (worlds[1]) worlds[1].shell.renderOrder = nearest(state, camera.position).ball === balls[1] ? -4 : -6;
-    for (const one of worlds) one.set({ eye: camera.position, sun: SUN, tall: height * ratio, lens: (camera.fov * Math.PI) / 180, seconds }); sky.set({ eye: camera.position, ratio }); rush.set({ much, turn: state.turn, eye: camera.position, seconds, calm }); for (const one of worlds) one.shell.visible = much < 0.995;
+    const seen = { tall: height * ratio, aspect: camera.aspect, lens: (camera.fov * Math.PI) / 180, seconds }; for (const one of worlds) one.set({ ...seen, eye: camera.position, sun: SUN }); sky.set({ eye: camera.position, ratio, ...seen }); beside?.set({ camera, sun: SUN, seconds, much: much < 0.995 ? 1 : 0 }); rush.set({ much, turn: state.turn, eye: camera.position, seconds, calm }); for (const one of worlds) one.shell.visible = much < 0.995;
     rocks.set([...state.targets.filter((one) => one.kind === "rock"), ...chips]); let n = 0;
     for (const one of state.targets) if (one.kind === "drone" && n < drones.length) { const it = drones[n]; n += 1; it.group.visible = true; it.group.position.copy(one.at); it.group.quaternion.copy(one.turn); it.group.scale.setScalar(Math.min(1, one.age)); it.set({ burn: 0.6, sun: SUN, eye: camera.position, earth: down, below: BELOW, seconds }); }
     for (; n < drones.length; n += 1) drones[n].group.visible = false;
@@ -88,7 +89,7 @@ export const createFly = (canvas, { place: first_, calm = false, craft: first = 
     // For the way down to the ground (land/scene.js), which has a camera of its own. The world, the sky, and what flies about there, `left` of it (1 to 0) as he leaves it behind.
     beyond: ({ at, turn, fov, left = 0, dt = 0, open = 1, cast = null }) => {
       seconds += dt; camera.position.copy(at); camera.quaternion.copy(turn); camera.fov = fov; camera.updateProjectionMatrix(); camera.updateMatrixWorld(true); lit.eye.value.copy(at);
-      for (const one of worlds) { one.set({ eye: at, sun: SUN, tall: height * ratio, lens: (fov * Math.PI) / 180, seconds, open, cast }); one.shell.visible = true; } sky.set({ eye: at, ratio }); rush.mesh.visible = false; renderer.clear(); renderer.render(far, camera); if (left <= 0) return;
+      const seen = { tall: height * ratio, aspect: camera.aspect, lens: (fov * Math.PI) / 180, seconds }; for (const one of worlds) { one.set({ ...seen, eye: at, sun: SUN, open, cast }); one.shell.visible = true; } sky.set({ eye: at, ratio, ...seen }); beside?.set({ camera, sun: SUN, seconds, much: 1 }); rush.mesh.visible = false; renderer.clear(); renderer.render(far, camera); if (left <= 0) return;
       state.shots.length = 0; for (const one of state.targets) one.at.addScaledVector(one.way, dt); rocks.set(state.targets.filter((one) => one.kind === "rock").map((one) => ({ ...one, r: one.r * left }))); let n = 0; for (const one of state.targets) if (one.kind === "drone" && n < drones.length) { drones[n].group.position.copy(one.at); drones[n].group.scale.setScalar(left); n += 1; } for (; n < drones.length; n += 1) drones[n].group.visible = false; sparks.begin(dt); sparks.end(); beam.mesh.visible = false; renderer.clearDepth(); renderer.render(scene, camera);
     },
     // He comes up out of the air again there, with everything round him new.

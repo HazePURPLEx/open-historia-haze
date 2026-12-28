@@ -1,12 +1,15 @@
 /*! Open Historia — how the exotic worlds are drawn © 2026 Nicholas Krol, AGPL-3.0-or-later (see LICENSE). */
 // What globeGl.js draws more, or otherwise, for one of the exotic worlds (exotic.js, `odd`). Each has a program of its own, made the first time one is
 // looked at, so that every other world is drawn exactly as before and as quickly. Four places in the picture: `head` before it, `ground` once the ground has its
-// colour, `light` once that is lit, and `end` over all of it, beside the ball too. `reach`: how far from its middle there is anything to see, in its own radii.
+// colour, `light` once that is lit, and `end` over all of it, beside the ball too. `reach`: how far from its middle there is anything to see, in its own radii. `EYE`: how far from the middle he is who looks, so that nothing behind him is drawn.
 import { homeParts } from "./homesGl.js";
 
-const WAYS = `
+// Whoever draws a ball says which way of it he looks along: on the map all of it is seen from one side (this one), and from a ship each point from where he is (fly/oddWorld.js).
+const TURNED = `
 vec3 own(vec3 v){float c=cos(tilt),s=sin(tilt),y=v.y*c+v.z*s,z=-v.y*s+v.z*c;return vec3(z*cos(lon)-v.x*sin(lon),y,v.x*cos(lon)+z*sin(lon));}
 vec3 seen(vec3 w){float c=cos(tilt),s=sin(tilt),x=-w.x*sin(lon)+w.z*cos(lon),z=w.x*cos(lon)+w.z*sin(lon);return vec3(x,w.y*c-z*s,w.y*s+z*c);}
+`;
+const WAYS = `
 vec3 h3(ivec3 p){return vec3(hs(p),hs(p+ivec3(71,13,5)),hs(p+ivec3(17,131,47)));}
 float ridge(vec3 p,int o){float s=0.,a=.5,t=0.;for(int i=0;i<o;i++){s+=a*(1.-abs(n3(p)*2.-1.));t+=a;a*=.5;p=vec3(p.x*1.6+p.y*1.2+7.1,-p.x*1.2+p.y*1.6+3.3,p.z*2.01+1.7);}return s/t;}
 // The cell of broken-up space a point is in: how far to its middle, how far to its edge, and three numbers of its own.
@@ -61,15 +64,15 @@ export const ODD = Object.freeze({
     // (The dust between the pieces, and the pieces: the largest nearest to the hole.)
     vec3 away_=normalize(BITE);float fog=0.;{vec2 m=seen(away_*1.42).xy;float d=distance(p,m);fog=exp(-d*d*3.2)*(.35+.9*fbm(vec3(p*3.,2.),4))*.20;if(front<seen(away_).z)o+=vec3(1.,.42,.16)*fog*(.4+.6*st(-.6,.4,dot(normalize(vec3(p,.3)),SUN)));}
     for(int i=0;i<46;i++){vec3 k=h3(ivec3(i,i*3+5,9)),k2=h3(ivec3(i*7,2,i+40));float n_=float(i)/46.,big=mix(.17,.012,pow(n_,.42))*(.7+.6*k2.x),out_=1.06+(.10+1.35*n_)*(.45+.9*k2.y);vec3 dir=normalize(away_+(k-.5)*mix(.95,1.75,n_));vec3 c3=seen(dir*out_);vec2 d=p-c3.xy;float q=dot(d,d);if(q>big*big*1.7)continue;
-      float zz=sqrt(max(0.,big*big*1.7-q));vec3 f=normalize(vec3(d,zz*.75)),fw=own(f);vec3 cut=normalize(h3(ivec3(i,77,3))-.5),cut2=normalize(h3(ivec3(i,19,8))-.5),cut3=normalize(h3(ivec3(3,i,61))-.5);float flat_=min(min(.62/max(.62,dot(fw,cut)),.66/max(.66,dot(fw,cut2))),.58/max(.58,dot(fw,cut3))),size_=big*1.16*flat_*(.84+.34*(fbm(fw*2.2+float(i)*3.1,3))),cover=clamp((size_-sqrt(q))*R+.5,0.,1.);if(cover<=0.||c3.z+zz*.6<front)continue;
+      float zz=sqrt(max(0.,big*big*1.7-q));vec3 f=normalize(vec3(d,zz*.75)),fw=own(f);vec3 cut=normalize(h3(ivec3(i,77,3))-.5),cut2=normalize(h3(ivec3(i,19,8))-.5),cut3=normalize(h3(ivec3(3,i,61))-.5);float flat_=min(min(.62/max(.62,dot(fw,cut)),.66/max(.66,dot(fw,cut2))),.58/max(.58,dot(fw,cut3))),size_=big*1.16*flat_*(.84+.34*(fbm(fw*2.2+float(i)*3.1,3))),cover=clamp((size_-sqrt(q))*R+.5,0.,1.);if(cover<=0.||c3.z+zz*.6<front||c3.z>EYE)continue;
       vec3 bump=normalize(f+(vec3(fbm(fw*4.+float(i),3),fbm(fw*4.+9.+float(i),3),fbm(fw*4.+19.,3))-.5)*.9+seen(cut*step(.62,dot(fw,cut))+cut2*step(.66,dot(fw,cut2))+cut3*step(.58,dot(fw,cut3)))*1.3);float day_=max(0.,dot(bump,SUN)),raw=max(0.,dot(fw,-dir));vec3 rock=mix(vec3(.13,.09,.065),vec3(.36,.29,.23),fbm(fw*5.+float(i),4));vec3 its_=rock*(day_*1.35+.015)+heat(clamp(st(.45,1.,raw)*st(.70,.9,ridge(fw*4.+float(i),3))*1.1*st(1.,.15,n_),0.,1.));o=mix(o,its_,cover);whole=max(whole,cover);}` },
   // An aurora world: so strong a magnet that curtains of light stand round both its poles, higher than its air, and can be seen from its moons.
   5: { reach: 1.42, head: "", ground: "", light: "", end: `
     if(r<1.38){float top=sqrt(max(0.,1.38*1.38-r2)),low_=r<1.?sqrt(1.-r2):-top,by=(top-low_)/52.,t=top-by*hs(ivec3(gl_FragCoord.xy,3));vec3 sum=vec3(0.),pole=normalize(vec3(.24,.93,-.20)),e1=normalize(cross(pole,vec3(0.,0.,1.))),e2_=cross(pole,e1);
-      for(int i=0;i<52;i++){vec3 q=vec3(p,t);t-=by;float d=length(q),h=(d-1.)/.38;if(h<0.||h>1.)continue;vec3 w=own(q)/d;float s=dot(w,pole),side=sign(s);s=abs(s);if(s<.70||s>.985)continue;float a=atan(dot(w,e1),dot(w,e2_))*side;vec3 ring_=vec3(cos(a),sin(a),side*3.);
+      for(int i=0;i<52;i++){vec3 q=vec3(p,t);t-=by;if(q.z>EYE)continue;float d=length(q),h=(d-1.)/.38;if(h<0.||h>1.)continue;vec3 w=own(q)/d;float s=dot(w,pole),side=sign(s);s=abs(s);if(s<.70||s>.985)continue;float a=atan(dot(w,e1),dot(w,e2_))*side;vec3 ring_=vec3(cos(a),sin(a),side*3.);
         float wave=.045*(fbm(ring_*2.1+drift*3.,3)-.5)*2.+.012*sin(a*9.+fbm(ring_*3.,2)*8.),c1=(s-.865-wave)/.0125,c2=(s-.915-wave*.7)/.010,rays=.35+1.1*pow(n3(vec3(ring_.xy*26.,side*5.+drift*8.)),2.),much=(exp(-c1*c1)+.55*exp(-c2*c2)*st(.4,.6,fbm(ring_*1.3+7.,2)))*rays*st(.30,.62,fbm(ring_*1.15+20.,3)+.12);
         float tall=.45+.75*n3(vec3(ring_.xy*9.,side*2.)),fall=st(.0,.03,h)*exp(-h*4.2/tall);sum+=mix(vec3(.10,1.,.42),mix(vec3(.06,.72,.80),vec3(1.,.16,.22),st(.26,.55,h/tall)),st(.10,.30,h/tall))*much*fall*mix(1.,.45,st(-.1,.6,dot(normalize(q),SUN)));}
       o+=sum*by*16.;
       if(r<1.){vec3 w=own(vec3(p,low_));float s=abs(dot(w,pole));o+=vec3(.04,.42,.22)*exp(-pow((s-.88)/.07,2.))*.16*st(.35,-.1,dot(vec3(p,low_),SUN));}}` },
 });
-export const oddParts = (odd) => { const it = ODD[odd] || homeParts(odd); return it ? { head: WAYS + it.head, ground: it.ground, light: it.light, end: it.end, reach: it.reach } : { head: "", ground: "", light: "", end: "", reach: 1.16 }; };
+export const oddParts = (odd, turned = TURNED) => { const it = ODD[odd] || homeParts(odd); return it ? { head: turned + WAYS + it.head, ground: it.ground, light: it.light, end: it.end, reach: it.reach } : { head: "", ground: "", light: "", end: "", reach: 1.16 }; };

@@ -14,7 +14,9 @@ import { NEAR_STARS } from "../zoom/levels.js";
 
 const DEG = Math.PI / 180, dirOf = (up, round) => [Math.cos(up) * Math.sin(round), Math.sin(up), -Math.cos(up) * Math.cos(round)];
 // The light of each kind of star (as zoom/sky.js has it, whiter, for an eye that stands in it), and how wide it is against the Sun.
-const TINT = Object.freeze({ red: [1, 0.66, 0.42], orange: [1, 0.80, 0.58], yellow: [1, 0.95, 0.86], white: [0.90, 0.95, 1], dead: [0.86, 0.93, 1], giant: [1, 0.58, 0.34] }), WIDE = Object.freeze({ orange: 0.8, yellow: 1, white: 1.9, dead: 0.02, giant: 45 });
+const TINT = Object.freeze({ red: [1, 0.66, 0.42], orange: [1, 0.80, 0.58], yellow: [1, 0.95, 0.86], white: [0.90, 0.95, 1], dead: [0.86, 0.93, 1], giant: [1, 0.58, 0.34],
+  // (The stars like no other: runtime/space/age/oddStars.js.)
+  ember: [1, 0.52, 0.28], pulsar: [0.78, 0.9, 1], magnet: [0.74, 1, 0.95], hyper: [1, 0.54, 0.3], blue: [0.72, 0.86, 1], spiral: [0.86, 0.95, 1], touching: [1, 0.88, 0.68], flat_: [0.9, 0.95, 1] }), WIDE = Object.freeze({ orange: 0.8, yellow: 1, white: 1.9, dead: 0.02, giant: 45, ember: 0.1, pulsar: 0.01, magnet: 0.01, hyper: 900, blue: 75, spiral: 2, touching: 1.6, flat_: 9 });
 // Which great body hangs over those of the Sun's: [skin, half its width as seen from there, in degrees, how far up, its rings]. A picture on a screen makes
 // everything in a sky look smaller than an eye sees it, so they are drawn NEARER times as wide.
 const OVER = Object.freeze({
@@ -34,8 +36,8 @@ export const ringsOver = (place) => { const star = starOf(place), dice = sameDic
 export const heavensOf = (place, bars, { over = null } = {}) => {
   const world = placeAt(place), star = starNamed(starOf(place)), dice = sameDice(seedOf(place) + 31), look = star?.look || "yellow", near = star && NEAR_STARS.find((one) => one.key === star.key), pair = star?.pair || near?.pair || "";
   const au = star ? Math.cbrt((star.heavy || 1) * ((world?.year || 365) / 365.25) ** 2) : AU[place] || 1, wide = (kind) => Math.min(0.11, Math.max(0.0036, (0.00465 * NEARER * (kind === "red" ? Math.max(0.12, star.heavy) : WIDE[kind] || 1)) / au));
-  // Suns: [{ tint, wide (half, in radians), off (from the first: how far round and up, in radians), power }]. Where the first stands is the hour's.
-  const suns = [{ tint: TINT[look] || TINT.yellow, wide: wide(look), off: [0, 0], power: 1 }]; if (pair) { const side = dice() < 0.5 ? -1 : 1, much = pair === look ? 0.8 : 0.35; suns.push({ tint: TINT[pair], wide: Math.max(0.0036, wide(pair === "red" ? "orange" : pair) * (pair === "red" ? 0.5 : 0.8)), off: [side * (9 + 24 * dice()) * DEG, (dice() * 12 - 4) * DEG], power: much }); }
+  // Suns: [{ look, tint, wide (half, in radians), off (from the first: how far round and up, in radians), power }]. Where the first stands is the hour's.
+  const suns = [{ look, tint: TINT[look] || TINT.yellow, wide: wide(look), off: [0, 0], power: 1 }]; if (pair) { const side = dice() < 0.5 ? -1 : 1, much = pair === look ? 0.8 : 0.35; suns.push({ look: pair, tint: TINT[pair], wide: Math.max(0.0036, wide(pair === "red" ? "orange" : pair) * (pair === "red" ? 0.5 : 0.8)), off: [side * (9 + 24 * dice()) * DEG, (dice() * 12 - 4) * DEG], power: much }); }
   // Bodies: [{ skin, dir, wide (half, in radians), pole, spin, rings: null or [colour, from, to, how thick] }].
   const round = dice() * 6.283, own = (OVER[place] || []).map(([skin, half, up, rings = null], n) => ({ skin, wide: half * NEARER * DEG, dir: dirOf(up * DEG, round + n * (0.22 + 0.16 * n)), rings, seed: n + 3 }));
   if (world?.star && world.kind === "giant") { const rings = ringsOver(place), half = (rings ? 5 : 6.5) + 5.5 * dice() ** 1.5; own.push({ skin: typeOf(world).globe, wide: half * DEG, dir: dirOf((16 + half + 14 * dice()) * DEG, round), rings, seed: seedOf(place) % 97 }); }

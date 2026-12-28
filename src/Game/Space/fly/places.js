@@ -4,12 +4,13 @@
 // in the cockpit stays true to the real ones for the world he is over (`km`).
 import { landsOn } from "../../../runtime/space/age/lands.js";
 import { NOVA } from "../../../runtime/space/age/novaWorld.js";
-import { starOf } from "../../../runtime/space/age/stars.js";
+import { starOf, worldsRound } from "../../../runtime/space/age/stars.js";
 import { groundName, placeAt, placeSaid } from "../../../runtime/space/places.js";
 import { airOf, skinOf } from "../globes.js";
 import { loadMaps, loadSkin } from "../world/worldMaps.js";
-import { worldLook } from "../world/worldLook.js";
-import { typeOf } from "../world/worldTypes.js";
+import { heavensOf } from "../walk/heavens.js";
+import { barsNow, worldLook } from "../world/worldLook.js";
+import { homeBars, typeOf } from "../world/worldTypes.js";
 import { earthMaps } from "../zoom/earthMaps.js";
 import { madeMaps } from "../zoom/madeMaps.js";
 import { EARTH, KM } from "./flight.js";
@@ -20,6 +21,8 @@ const RADIUS = { moon: 1737, mercury: 2440, venus: 6052, mars: 3390, ceres: 470,
 const SUNNY = { mercury: 1.12, venus: 1.06, mars: 0.94, ceres: 0.88, jupiter: 0.84, saturn: 0.8, uranus: 0.76, neptune: 0.72, pluto: 0.66 }, SUN_SIZE = { mercury: 2.2, venus: 1.4, mars: 0.7, ceres: 0.45, jupiter: 0.3, saturn: 0.22, uranus: 0.15, neptune: 0.12, pluto: 0.1 };
 // `r`: how large it is beside the moon; `far`: how far from it; `pole`: how far its north leans to his right, up, and towards him, as he comes.
 const GIANTS = { jupiter: { r: 2300, far: 6600, pole: [0.08, 1, 0.12] }, saturn: { r: 1900, far: 6200, pole: [0.34, 1, 0.5], rings: { colour: [0.86, 0.76, 0.58], from: 1.24, to: 2.27, much: 1 } }, uranus: { r: 1700, far: 6000, pole: [1, 0.2, 0.5], rings: { colour: [0.4, 0.46, 0.5], from: 1.64, to: 2, much: 0.16 } }, neptune: { r: 1700, far: 6000, pole: [-0.45, 1, 0.2] } };
+// (The two giants like no other: one with rings many times as wide as it is, and one whose star blows its air away.)
+const VAST = { r: 1500, far: 13500, pole: [0.42, 1, 0.24], rings: { colour: [0.92, 0.82, 0.64], from: 1.5, to: 6.1, much: 1.15 } }, BLOWN = { r: 1300, far: 7600, pole: [0.2, 1, 0.2], rings: null };
 const HOOPS = [{ colour: [0.86, 0.78, 0.62], from: 1.34, to: 2.3, much: 1 }, { colour: [0.62, 0.56, 0.5], from: 1.5, to: 2.15, much: 0.45 }, { colour: [0.72, 0.8, 0.86], from: 1.85, to: 2.3, much: 0.9 }];
 
 // (Thin air over ice is a blue haze, and over sand it is full of dust.)
@@ -33,21 +36,32 @@ const worked = async (work) => { for (;;) { const until = performance.now() + 24
 function* skinned(key) { const w = 640, h = 320, given = { w, h, data: new Uint8ClampedArray(w * h * 3) }; for (let row = 0; row < h; row += 4) { skinOf(key, { given, row, end: row + 4, w, h }); yield; } return given; }
 
 /** `place`: "earth" or a place of places.js; `bars`: how green it is, 0 to 1 (worldLook.js barsNow); `marks`: [{ key, name, lng, lat, dock }], what he can land at; `over`: the key of the one he begins over;
-    `towns`: the Earth's, [[lng, lat, people]]. */
-export const placeToFly = async ({ place, bars, marks = [], over = "", towns = [] }) => {
+    `towns`: the Earth's, [[lng, lat, people]]; `home`: how it looks as the home of some people he has met (runtime/space/age/homes.js), if it is one. */
+export const placeToFly = async ({ place, bars, marks = [], over = "", towns = [], home = "" }) => {
   const clouds = (await loadMaps("mars")).clouds, first = marks.find(({ key }) => key === over) || marks[0];
   if (place === "earth") { const begin = beginOver({ lng: first?.lng ?? -34, lat: first?.lat ?? 22 }, EARTH, 105); return { place, name: "the Earth", balls: [{ r: EARTH, low: 28, km: KM }], earth: { maps: await earthMaps(clouds), towns }, begin, sun: begin.sun, sunny: 1, sunSize: 1, marks }; }
-  const it = placeAt(place) || {}, far = Boolean(starOf(place)), giant = far ? it.kind === "giant" : Boolean(GIANTS[place]), type = far && place !== NOVA && it.kind ? typeOf(it) : null;
+  const worn = homeBars(home)?.near; if (worn) bars = worn;
+  const it = placeAt(place) || {}, far = Boolean(starOf(place)), giant = far ? it.kind === "giant" : Boolean(GIANTS[place]), type = far && place !== NOVA && it.kind ? typeOf({ ...it, home }) : null;
   const real = far ? 6371 * (giant ? 0.35 : Math.cbrt(it.heavy || 0.3)) : RADIUS[place] || 1737, r = Math.max(LEAST, Math.min(1300, real / KM)), sunny = SUNNY[place] || 1;
-  const maps = it.moonship ? await loadMaps("moon") : far && place !== NOVA ? (giant ? await loadSkin(it.skin) : { ...(await worked(madeMaps({ key: it.key, kind: it.kind }))), clouds }) : await loadMaps(place);
+  const maps = it.moonship ? await loadMaps("moon") : far && place !== NOVA ? (giant ? await loadSkin(it.skin) : { ...(await worked(madeMaps({ key: it.key, kind: it.kind, home }))), clouds }) : await loadMaps(place);
   const airless = bars.air < 0.05 && bars.life < 0.05, look = worldLook(giant && place !== "saturn" ? "" : place, bars), low = airless ? 9 : 9 + 14 * Math.min(1, bars.air), land = landsOn(place)[0], begin = beginOver(first || land || { lng: 0, lat: 10 }, r, 34 + r * 0.09, 0.36);
-  const balls = [{ r, low, km: real / r }]; let beside = null;
+  const exotic = type?.exotic || "", balls = [{ r, low, km: real / r }]; let beside = null, twin = null;
+  // (A world that always shows its star one side has it standing over that side, and he comes to it over the edge of the day. What is best seen at dusk has it low.)
+  if (type?.locked && !giant) Object.assign(begin, beginOver({ lng: -58, lat: 8 }, r, 34 + r * 0.09, 0.36), { sun: onBall(0, 0) }); else if (type?.side) { const [x, y, z] = type.side; begin.sun = onBall((first?.lng ?? land?.lng ?? 0) - Math.min(30, Math.atan2(-x, z) / RAD), Math.asin(y) / RAD); }
+  const { at, ahead } = begin, up = times(at, 1 / Math.hypot(...at)), flat = ahead.reduce((sum, v, n) => sum + v * up[n], 0), fore = unit(ahead.map((v, n) => v - up[n] * flat)), right = [fore[1] * up[2] - fore[2] * up[1], fore[2] * up[0] - fore[0] * up[2], fore[0] * up[1] - fore[1] * up[0]], from = (a, b, c) => unit(right.map((v, n) => v * a + up[n] * b + fore[n] * c));
   if (giant) {
-    const its = GIANTS[place] || { r: 1500 + 6 * Math.min(120, it.heavy || 60), far: 6200, pole: [0.5 - 0.35 * (it.n % 4), 1, 0.4], rings: it.n % 2 ? HOOPS[(it.n + it.name.length) % HOOPS.length] : null }, skin = await worked(skinned(far ? it.globe : place));
+    const its = GIANTS[place] || (exotic === "vast" ? VAST : exotic === "tail" ? BLOWN : null) || { r: 1500 + 6 * Math.min(120, it.heavy || 60), far: 6200, pole: [0.5 - 0.35 * (it.n % 4), 1, 0.4], rings: it.n % 2 ? HOOPS[(it.n + it.name.length) % HOOPS.length] : null }, skin = await worked(skinned(far ? it.globe : place));
     // (It stands ahead of him as he comes, over the edge of the moon, with the Sun behind him and to his left.)
-    const { ahead, at } = begin, up = times(at, 1 / Math.hypot(...at)), flat = ahead.reduce((sum, v, n) => sum + v * up[n], 0), fore = unit(ahead.map((v, n) => v - up[n] * flat)), right = [fore[1] * up[2] - fore[2] * up[1], fore[2] * up[0] - fore[0] * up[2], fore[0] * up[1] - fore[1] * up[0]], from = (a, b, c) => unit(right.map((v, n) => v * a + up[n] * b + fore[n] * c)), middle = times(from(0.16, 0.02, 1), its.far);
+    const middle = times(from(0.16, 0.02, 1), its.far);
     begin.sun = from(-0.75, 0.55, -0.55);
     beside = { at: middle, skin, rim: airOf(far ? it.globe : place).map((v) => (v / 255) ** 2.2), rings: its.rings || null, pole: from(its.pole[0], its.pole[1], -its.pole[2]), seed: (it.n || 0) * 3.7 }; balls.push({ at: middle, r: its.r, low: its.r * 0.035, km: (far ? 60000 : { jupiter: 69911, saturn: 58232, uranus: 25362, neptune: 24622 }[place]) / its.r, name: far ? it.name : placeSaid(place) });
   }
-  return { place, name: giant ? (far ? `the moon of ${it.name}` : groundName(place)) : placeSaid(place), balls, world: { maps, look, airless, thin: ["neptune", "pluto"].includes(place) || soilIce(it) ? [0.42, 0.58, 0.95] : [0.8, 0.46, 0.27], seaTint: type?.sea || [1, 1, 1] }, giant: beside, begin, sun: begin.sun, sunny, sunSize: far ? 1 : SUN_SIZE[place] || 1, below: airless ? [0.09, 0.088, 0.085] : [0.2 - 0.06 * bars.air, 0.13 + 0.1 * bars.air, 0.08 + 0.34 * bars.air], marks };
+  // The other of two worlds that go round each other: as far off, and as large beside this one, as on the map (zoom/zoomView.js twinOf).
+  const other = !far || giant ? null : worldsRound(starOf(place)).find((row) => row.key === it.twinOf || row.twinOf === it.key);
+  if (other) {
+    const much = exotic === "second" ? 1 / 0.86 : 0.86, size = r * much, own = barsNow(other.bars), what = typeOf(other), at = times(from(0.1, -0.05, 1), r * 2.5 * Math.max(1, much)), bare = own.air < 0.05 && own.life < 0.05;
+    twin = { maps: { ...(await worked(madeMaps({ key: other.key, kind: other.kind }, 1024, 512))), clouds }, look: worldLook(other.key, own), airless: bare, seaTint: what.sea || [1, 1, 1] }; balls.push({ at, r: size, low: size * 0.03, km: real / r, name: other.name });
+  }
+  const about = giant && exotic === "tail" ? "tail" : twin ? "twin" : "", star = far && place !== NOVA ? heavensOf(place, bars).suns[0] : null;
+  return { place, name: giant ? (far ? `the moon of ${it.name}` : groundName(place)) : placeSaid(place), balls, world: { maps, look, airless, thin: ["neptune", "pluto"].includes(place) || soilIce(it) ? [0.42, 0.58, 0.95] : [0.8, 0.46, 0.27], seaTint: type?.sea || [1, 1, 1], odd: giant ? 0 : type?.odd || 0 }, giant: beside, twin, beside: about, star, begin, sun: begin.sun, sunny, sunSize: star ? Math.max(0.3, Math.min(8, star.wide / 0.0112)) : far ? 1 : SUN_SIZE[place] || 1, below: airless ? [0.09, 0.088, 0.085] : [0.2 - 0.06 * bars.air, 0.13 + 0.1 * bars.air, 0.08 + 0.34 * bars.air], marks };
 };
