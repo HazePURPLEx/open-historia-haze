@@ -161,10 +161,11 @@ export const asksOf = (world) => countriesOf(world).asks;
 // What one says: "Japan wants its power sent down from the Sun by you, and pays for the station".
 export const askSaid = (one) => `${theCountry(one.country)} ${KINDS[one.kind].asks}`;
 // Who might ask for what on a day: those with a programme of their own, and those he has helped.
-const askers = (world, date) => {
+// (Never the country that is played: it asks nothing of itself.)
+const askers = (world, date, player) => {
   const { given, deals, asks, no } = countriesOf(world), { sells } = ageOf(world), names = new Set([...PROGRAMME_COUNTRIES.filter((name) => name !== "Soviet Union"), ...given.map((one) => one.country)]);
   return KIND_KEYS.filter((key) => KINDS[key].can(world, date)).flatMap((key) => [...names].filter((country) => {
-    if (fold(world?.polityOverrides?.[country]?.status) === "dissolved" || deals.some((one) => same(one.country, country) && one.kind === key) || sells.some((one) => one.what === key && here(one, country)) || asks.some((one) => same(one.country, country)) || no.some((one) => same(one.country, country) && one.kind === key && diffGameDays(one.on, date) < AGAIN)) return false;
+    if (same(country, player) || fold(world?.polityOverrides?.[country]?.status) === "dissolved" || deals.some((one) => same(one.country, country) && one.kind === key) || sells.some((one) => one.what === key && here(one, country)) || asks.some((one) => same(one.country, country)) || no.some((one) => same(one.country, country) && one.kind === key && diffGameDays(one.on, date) < AGAIN)) return false;
     const { step } = programmeOf(world, country, date);
     // (Who can go by itself doesn't ask for a ride; who has nothing up there yet doesn't ask for more than one.)
     return key === "ride" ? step < 3 : step > 0;
@@ -172,8 +173,8 @@ const askers = (world, date) => {
 };
 // The next day somebody may ask: the twelfth of every third month, where he has not two things waiting for him already.
 const nextAsking = (from) => { const [year, month] = from.split("-").map(Number); for (let ahead = 0; ahead < 5; ahead += 1) { const at = month + ahead, on = `${String(year + Math.floor((at - 1) / 12)).padStart(4, "0")}-${String(((at - 1) % 12) + 1).padStart(2, "0")}-12`; if (at % 3 === 0 && on > from) return on; } return ""; };
-const asked = (world, date) => {
-  const { asks } = countriesOf(world), all = asks.length < OPEN_MOST ? askers(world, date) : [];
+const asked = (world, date, player) => {
+  const { asks } = countriesOf(world), all = asks.length < OPEN_MOST ? askers(world, date, player) : [];
   if (!all.length) return null;
   // (The kind he has been asked for least first, so that every one comes up; then one country of those, always the same for a day.)
   const { deals, no } = countriesOf(world), { sells } = ageOf(world), times = (key) => [...asks, ...deals, ...no].filter((one) => one.kind === key).length + sells.filter((one) => one.what === key).length, least = Math.min(...all.map((one) => times(one.kind)));
@@ -213,11 +214,11 @@ export const countriesPart = {
     const now = { ...world, hisSpace: { ...world.hisSpace, age } }, step = stepsIn(now, from, FAR)[0]?.on || "", ask = KIND_KEYS.some((key) => KINDS[key].can(now, FAR)) ? nextAsking(from) : "";
     return step && ask ? (step < ask ? step : ask) : step || ask;
   },
-  onDay: (world, date, { from, room }) => {
+  onDay: (world, date, { from, room, player }) => {
     const happened = stepsIn(world, from, date).map(({ country, step, on }) => ({ on, what: "country", id: country, step, says: `${theCountry(country)} ${NEWS[step]}` })), asking = nextAsking(addGameDays(date, -1)) === date;
     // (What he never answered is asked no more after a year.)
     const fresh = asking && asksOf(world).some((each) => diffGameDays(each.on, date) >= WAITS) ? put(world, ({ asks }) => ({ asks: asks.filter((each) => diffGameDays(each.on, date) < WAITS) })) : world;
-    const one = asking && room?.(fresh) > 0 ? asked(fresh, date) : null;
+    const one = asking && room?.(fresh) > 0 ? asked(fresh, date, player) : null;
     let next = one ? put(fresh, ({ asks }) => ({ asks: [...asks, one] })) : fresh;
     if (one) happened.push({ on: date, what: "ask", id: one.id, says: askSaid(one) });
     if (happened.length) next = withAge(next, (age) => told(age, ...happened));

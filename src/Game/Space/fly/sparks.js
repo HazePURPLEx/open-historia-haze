@@ -20,6 +20,8 @@ export const createSparks = (most = 2600) => {
     add: (one) => { if (rows.length < most * 0.7) rows.push({ age: 0, to: one.size, kind: 0, streak: 0.05, seed: rows.length * 7.31, way: null, ...one }); },
     begin: (dt) => { used = 0; for (let n = rows.length - 1; n >= 0; n -= 1) { const one = rows[n]; one.age += dt; if (one.age >= one.lives) { rows[n] = rows.at(-1); rows.pop(); continue; } if (one.way) one.at.addScaledVector(one.way, dt); const t = one.age / one.lives, fade = one.kind === 2 ? 1 : (1 - t) ** 1.5; show(one.at, one.size + (one.to - one.size) * (1 - (1 - t) ** 2.2), one.tint.map((v) => v * fade), one.kind, one.kind === 1 ? one.along || one.way.clone().multiplyScalar(one.streak) : null, t, one.seed); } },
     end: () => { g.instanceCount = used; for (const one of [spot, along, hue, how]) { one.clearUpdateRanges(); one.addUpdateRange(0, used * one.itemSize); one.needsUpdate = true; } },
+    // All of them turned about 0 and then moved.
+    shift: (turn, by) => { for (const one of rows) { one.at.applyQuaternion(turn).add(by); one.way?.applyQuaternion(turn); one.along?.applyQuaternion(turn); } },
     clear: () => { rows.length = 0; }, dispose: () => { g.dispose(); flat.dispose(); m.dispose(); },
   };
 };

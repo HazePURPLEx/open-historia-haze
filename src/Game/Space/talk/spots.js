@@ -1,12 +1,15 @@
 /*! Open Historia — where in a city there is room for a bar and a back alley, and where people stand © 2026 Nicholas Krol, AGPL-3.0-or-later (see LICENSE). */
 // The city is the map's, house for house (walk/plan.js), so nothing is moved for them: a bar goes where a square of ground is free among the homes, an alley
 // between two houses that stand near each other. The same city has them in the same place every time. Pure, metres, x east and z south.
+import { officeLights } from "../walk/glassTower.js";
 import { DOME, hexagon, plotMiddle } from "../walk/plan.js";
 
 // (walk/city.js: the houses nearer to the middle of their plot than this have a shop below.)
 const SHOPS = 30;
 /** Half the ground a bar takes: across, and from its back wall to the end of its terrace. */
 export const BAR = Object.freeze({ wide: 4.5, deep: 3.5 }), ALLEY = Object.freeze({ long: 4.5, least: 3, most: 10 });
+/** The lights round the glass towers by night. */
+export const towerLights = (city) => (city.offices || []).flatMap(officeLights);
 /** From a spot's own measure (x to its right, z ahead of it) to the city's. */
 export const fromSpot = ({ x, z, turn }, px, pz) => { const c = Math.cos(turn), s = Math.sin(turn); return { x: x + px * c + pz * s, z: z - px * s + pz * c }; };
 const roomy = (solid, spot, wide, deep, step = 0.24) => { for (let a = -wide; a <= wide; a += step) for (let b = -deep; b <= deep; b += step) { const at = fromSpot(spot, a, b); if (solid.taken(at.x, at.z)) return false; } return true; };

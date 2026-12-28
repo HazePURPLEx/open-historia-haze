@@ -1,5 +1,6 @@
 /*! Open Historia — the test page for battles in space: keys, pointer and what is written over the picture © 2026 Nicholas Krol, AGPL-3.0-or-later (see LICENSE). */
 // Not part of the game: build.mjs makes one small page of it, to try a battle. The battle itself is src/Game/Space/fly/battle.
+import { fleetShipsReady, NAVY } from "../../../src/Game/Space/ships/fleetShips.js";
 import { giveOrder, pushPower, there } from "../../../src/Game/Space/fly/battle/battle.js";
 import { clearMarks, markAbove, markFlying } from "../../../src/Game/Space/fly/battle/marks.js";
 import { KINDS } from "../../../src/runtime/space/battleKinds.js";
@@ -20,7 +21,7 @@ const SIZES = {
   big: { name: "Great battle", ours: { cruiser: 12, fighter: 70 }, theirs: { flagship: 1, warship: 9, gunboat: 14, raider: 93 }, lead: "flagship" },
 };
 const sum = (ships) => Object.values(ships).reduce((all, many) => all + many, 0), listed = (ships) => Object.entries(ships).filter(([, many]) => many > 0).map(([kind, many]) => `${many} ${many === 1 ? KINDS[kind].name.toLowerCase() : KINDS[kind].many}`).join(", ").replace(/cruiser/g, "Cruiser");
-const sidesOf = ({ ours, theirs, lead }) => [{ party: "you", name: "First Fleet", ships: ours, mends: true, fire: [0.42, 0.7, 1], mark: [0.09, 0.2, 0.46] }, { party: "other:band", name: "Pirates", ships: theirs, lead, fire: [1, 0.36, 0.1], mark: [0.42, 0.07, 0.03] }];
+const sidesOf = ({ ours, theirs, lead }) => [{ party: "you", name: "First Fleet", ships: ours, looks: { flagship: NAVY.flagship, cruiser: NAVY.cruiser, fighter: NAVY.fighter }, mends: true, fire: [0.42, 0.7, 1], mark: [0.09, 0.2, 0.46] }, { party: "other:band", name: "Pirates", ships: theirs, lead, fire: [1, 0.36, 0.1], mark: [0.42, 0.07, 0.03] }];
 
 let place = null, fly = null, mode = "pick", ship = "kestrel", size = "mid", before = 0, ratio = Math.min(window.devicePixelRatio || 1, 1.5), slow = 0, frames = 0, all = [0, 0], told = null, picked = [], box = null, called = 0, sounds = null, noise = 0; const held = {}, pointer = { x: 0, y: 0 };
 const sound = spaceSound(); let loud = true;
@@ -40,7 +41,7 @@ const start = () => {
   fly?.dispose(); fly = null; all = [0, 0]; const old = $("space"), fresh = old.cloneNode(false); old.replaceWith(fresh); watchCanvas(fresh);
   fly = createBattleScene(fresh, { place, sides: sidesOf(SIZES[size]), craft: craftOf(ship), calm: window.matchMedia("(prefers-reduced-motion: reduce)").matches, seed: 1 + Math.floor(Math.random() * 1e6), hear }); fit();
 };
-const go = async () => { $("said").textContent = "The fleets are on their way…"; $("wait").hidden = false; pointer.x = 0; pointer.y = 0; setMode("wait"); await new Promise((done) => { setTimeout(done, 30); }); try { start(); await fly.ready(); } catch (error) { failed(NO_PICTURE, error); return; } $("wait").hidden = true; $("title").textContent = `${SIZES[size].name} near Saturn`; $("ship").textContent = `Your ship, ${SHIPS[ship].name}`; setMode("fly"); sounds = sound.flight(); if (loud) { sound.mood("battle"); sound.music(true); } before = performance.now(); };
+const go = async () => { $("said").textContent = "The fleets are on their way…"; $("wait").hidden = false; pointer.x = 0; pointer.y = 0; setMode("wait"); await new Promise((done) => { setTimeout(done, 30); }); try { await fleetShipsReady(Object.values(NAVY)); start(); await fly.ready(); } catch (error) { failed(NO_PICTURE, error); return; } $("wait").hidden = true; $("title").textContent = `${SIZES[size].name} near Saturn`; $("ship").textContent = `Your ship, ${SHIPS[ship].name}`; setMode("fly"); sounds = sound.flight(); if (loud) { sound.mood("battle"); sound.music(true); } before = performance.now(); };
 
 const left = (n) => { const ships = {}; for (const one of fly.state.ships) if (one.side === n && !one.you && there(one)) ships[one.kind] = (ships[one.kind] || 0) + 1; return ships; };
 const write = () => {

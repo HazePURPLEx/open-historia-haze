@@ -11,6 +11,7 @@
 //   asked     the day they last asked for it                                  had    how many times he gave it
 //   circle    their id among his People, once he has met them                 left   { on, how, fleet }: no longer with him ("retired", "home", "died" or "own": gone their own way)
 //   wanted    what they were after before they came to want his job            stood  the day that was last settled (stands.js)
+//   crew      of whoever works aboard a ship: { ship, job, skill, hurt, pay, likes, hates, … } (crewed.js); such a row has no `wants`, `good` or `governs`
 //   second    the day he made them his second                                 away   { on, back, star }: on the way to a far star, and the day they are back
 //
 // What they do now is read off the fleets and the posts, and kept nowhere twice (jobOf). While somebody governs, their post has their loyalty (governed.js)
@@ -41,13 +42,19 @@ const rowOf = (raw) => {
   };
   read.set(raw, made); return made;
 };
-/** Everybody there ever was, those who have gone too. */
+/** Every row there is, those who have gone and a ship's crew among them. */
 export const namesIn = (age) => { const raw = age?.names; if (!Array.isArray(raw) || !raw.length) return NONE; if (!rows.has(raw)) rows.set(raw, raw.filter((one) => one?.name && day(one.born)).map(rowOf)); return rows.get(raw); };
-export const everNamed = (world) => namesIn(ageOf(world));
+// (A ship's crew have a list of their own, crewed.js, and are no admirals or governors: they take none of their room, ask for nothing here and want nobody's job.)
+const some = new WeakMap(), partOf = (all, crew) => { if (!all.length) return all; if (!some.has(all)) some.set(all, { crew: all.filter((one) => one.crew), rest: all.filter((one) => !one.crew) }); return some.get(all)[crew ? "crew" : "rest"]; };
+/** The admirals and governors there ever were, those who have gone too. */
+export const everNamed = (world) => partOf(namesIn(ageOf(world)), false);
+/** All who were ever aboard a ship as its crew: rows with `crew`. */
+export const everAboard = (world) => partOf(namesIn(ageOf(world)), true);
 export const namesNow = (world) => everNamed(world).filter(({ left }) => !left);
 export const nameBy = (world, id) => (id ? everNamed(world).find((one) => one.id === id && !one.left) || null : null);
-// (A row keeps nothing that says nothing.)
-export const tidyName = (one) => Object.fromEntries(Object.entries(one).filter(([key, value]) => ["loyal", "came", "renown", "first"].includes(key) || (value !== "" && value !== null && value !== undefined && value !== false && value !== 0 && !(Array.isArray(value) && !value.length))));
+// (A row keeps nothing that says nothing, and one of a ship's crew nothing of an admiral.)
+const OFFICERS_ONLY = new Set(["good", "governs", "keen", "wants", "renown", "first", "deeds"]);
+export const tidyName = (one) => Object.fromEntries(Object.entries(one).filter(([key, value]) => (!one.crew || !OFFICERS_ONLY.has(key)) && (["loyal", "came", "renown", "first"].includes(key) || (value !== "" && value !== null && value !== undefined && value !== false && value !== 0 && !(Array.isArray(value) && !value.length)))));
 
 // --- What they do now -------------------------------------------------------------------------------------------------------------------------
 /** { fleet } (his fleet they lead), { post } (governed.js) or {} . */

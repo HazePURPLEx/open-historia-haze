@@ -1,5 +1,7 @@
 /*! Open Historia — portions (map-editor embed, apply-to-scenario, country picker) © 2026 Nicholas Krol, AGPL-3.0-or-later (see LICENSE). */
 import ColorPicker from "../../runtime/ColorPicker.jsx";
+import { useClear } from "./menu/clear.js";
+import { useOffer } from "./menu/offers.js";
 import React, { lazy, Suspense, useEffect, useMemo, useRef, useState, useSyncExternalStore } from "react";
 import { APP_HEIGHT, SAFE_BOTTOM, SAFE_LEFT, SAFE_RIGHT, SAFE_TOP, SCREEN_HEIGHT, useTouchPrimary } from "../../runtime/mobileUi.js";
 import { useBackToClose } from "../../runtime/backToClose.js";
@@ -58,7 +60,7 @@ import { normalizeStatsEditorValue } from "./StatsSheetEditor.jsx";
 import AdvancedScenarioDesigner from "./AdvancedScenarioDesigner.jsx";
 import ScenarioStartingConditions from "./ScenarioStartingConditions.jsx";
 import { authoringCardStyle } from "./scenarioAuthoringStyles.js";
-import { confirmDialog } from "../../runtime/uiDialog.js";
+import { alertDialog, confirmDialog } from "../../runtime/uiDialog.js";
 import { compactWarSettings } from "./scenarioWarSettings.js";
 import { formUnitTypes, savedUnitTypes, withRenamedUnitTypeOwners } from "./scenarioUnitTypes.js";
 import { deploymentMapIntent } from "../../runtime/startingUnitAuthoring.js";
@@ -582,6 +584,8 @@ const buildScenarioEditorState = (details) => {
     makerRules: world.makerRules ?? "",
     intimacyRules: world.intimacyRules ?? "",
     builtInRules: world.builtInRules ?? "",
+    lockedRules: world.lockedRules ?? "",
+    lockedScenario: world.lockedScenario ?? "",
     // Its start form (runtime/startForm.js), edited as a draft, and the person's stats it may preset.
     startForm: world.startForm ?? null,
     startFormStats: presetStatsOf(world),
@@ -627,6 +631,8 @@ const buildGameEditorState = (details) => {
     makerRules: world.makerRules ?? "",
     intimacyRules: world.intimacyRules ?? "",
     builtInRules: world.builtInRules ?? "",
+    lockedRules: world.lockedRules ?? "",
+    lockedScenario: world.lockedScenario ?? "",
     startingTimelineText: world.startingTimelineText ?? "",
     subtitle: gameMeta.subtitle ?? "",
   };
@@ -2042,8 +2048,9 @@ const EditorDrawer = ({
   );
 };
 
-// `sign`: what stands after Exit Game (the Dev mode sign).
+// `sign`: what stands after Exit Game (the Dev mode sign). (With the picture clear both are in the one menu, menu/Menu.jsx.)
 const LibraryTopBar = ({ onOpenSettings, settingsOpen, onOpenDebugConsole, debugOpen, sign = null }) => {
+  const clear = useClear();
   const {
     activeGame,
     activeGameId,
@@ -2109,6 +2116,7 @@ const LibraryTopBar = ({ onOpenSettings, settingsOpen, onOpenDebugConsole, debug
     // The Games page lists each game as it was when the list was last read: day one, for a game begun since (BUGS.md B-544).
     refreshLibraryCatalog({ force: true }).catch(() => {});
   };
+  useOffer("exit", clear ? exitToMenu : undefined);
   // The menu closes over the game that is ALREADY the active one, with the
   // library opening nothing: a phone's Back, over the game the menu was opened
   // from. At startup that game is not
@@ -2145,6 +2153,8 @@ const LibraryTopBar = ({ onOpenSettings, settingsOpen, onOpenDebugConsole, debug
   // The open scenario's Stats sheet failed to download: Save leaves it alone.
   const [editorStatsFailed, setEditorStatsFailed] = useState(false);
   const [editorError, setEditorError] = useState(null);
+  // Why a game wasn't started or opened. (The editor's own line of it is out of sight on the menu, so nothing seemed to happen.)
+  const sayOnMenu = (message) => { setEditorError(message); void alertDialog(message, { title: "This can't be opened" }); };
   // What delete moved to the trash (GET /api/trash), for the Recently deleted
   // shelves and the delete confirmation. null until it loads, and where the
   // store will not serve it: the shelves then stay hidden.
@@ -2358,7 +2368,7 @@ const LibraryTopBar = ({ onOpenSettings, settingsOpen, onOpenDebugConsole, debug
       // unmounted and never showed, and players start straight into the game.
     } catch (nextError) {
       setMenuOpen(true);
-      setEditorError(nextError.message);
+      sayOnMenu(nextError.message);
     } finally {
       setIsBusy(false);
     }
@@ -2429,7 +2439,7 @@ const LibraryTopBar = ({ onOpenSettings, settingsOpen, onOpenDebugConsole, debug
         handOffAfterActivation({ gameId, editor: true, error: nextError.message });
       } else {
         setMenuOpen(true);
-        setEditorError(nextError.message);
+        sayOnMenu(nextError.message);
       }
     } finally {
       setIsBusy(false);
@@ -2493,7 +2503,7 @@ const LibraryTopBar = ({ onOpenSettings, settingsOpen, onOpenDebugConsole, debug
         handOffAfterActivation({ gameId, editor: true, error: nextError.message });
       } else {
         setMenuOpen(true);
-        setEditorError(nextError.message);
+        sayOnMenu(nextError.message);
       }
     } finally {
       setIsBusy(false);
@@ -2789,7 +2799,7 @@ const LibraryTopBar = ({ onOpenSettings, settingsOpen, onOpenDebugConsole, debug
     try {
       adoptScenarioSummary(await saveScenario(scenario.id, { hubOrigin: null }));
     } catch (nextError) {
-      setEditorError(nextError.message);
+      sayOnMenu(nextError.message);
     } finally {
       setCommunityBusy(false);
     }
@@ -2947,7 +2957,7 @@ const LibraryTopBar = ({ onOpenSettings, settingsOpen, onOpenDebugConsole, debug
       });
     } catch (nextError) {
       setMenuOpen(true);
-      setEditorError(nextError.message);
+      sayOnMenu(nextError.message);
     } finally {
       setIsBusy(false);
     }
@@ -3006,7 +3016,7 @@ const LibraryTopBar = ({ onOpenSettings, settingsOpen, onOpenDebugConsole, debug
       await activateGame(gameId);
     } catch (nextError) {
       setMenuOpen(true);
-      setEditorError(nextError.message);
+      sayOnMenu(nextError.message);
     }
   };
 
@@ -3094,7 +3104,7 @@ const LibraryTopBar = ({ onOpenSettings, settingsOpen, onOpenDebugConsole, debug
       setActiveTab("games");
       setMenuOpen(true);
     } catch (nextError) {
-      setEditorError(nextError.message);
+      sayOnMenu(nextError.message);
     } finally {
       setIsBusy(false);
     }
@@ -3256,6 +3266,8 @@ const LibraryTopBar = ({ onOpenSettings, settingsOpen, onOpenDebugConsole, debug
             makerRules: editorState.makerRules ?? "",
             intimacyRules: editorState.intimacyRules ?? "",
             builtInRules: editorState.builtInRules ?? "",
+            // (Signed, or refused, as it is saved: server/gameRules.js.)
+            lockedRules: editorState.lockedRules ?? "",
             // Its start form, written only once it has had one (taken away: written as none).
             ...(editorState.startForm || currentWorld.startForm !== undefined ? { startForm: editorState.startForm ? finishedForm(editorState.startForm) : null } : {}),
             projectFundingMode: editorState.projectFundingMode === "nonmonetary" ? "nonmonetary" : "gdp-proxy",
@@ -4301,7 +4313,7 @@ const LibraryTopBar = ({ onOpenSettings, settingsOpen, onOpenDebugConsole, debug
           Below the settings menu and date widget (z 9998/9999) so opening
           either covers it instead of the other way around, and below the
           desktop advisor drawer (9997) so a wide drawer covers it too. */}
-      {!menuOpen && !isMobile && (
+      {!menuOpen && !isMobile && !clear && (
         <div
           data-oh-top="left"
           style={{

@@ -17,7 +17,7 @@
 // Offers are written on the first of a month and by what is so on that day, so a year in one skip and in 365 is the same. Whether a ship was brought down or helped is
 // read off that ship's own row and off age.battles; nothing here fights. Every number is on the Rules & AI page (rules/numbers.js SPACE_JOBS). Nothing is told to the
 // AI. Pure.
-import { withMoneyIn } from "../../character.js";
+import { withMoneyIn } from "../purse.js";
 import { addGameDays } from "../../gameDates.js";
 import { ruleHolds, ruleNumber } from "../../rules/numbers.js";
 import { drugById, drugWord } from "../../taking.js";
@@ -118,10 +118,12 @@ const offers = (world, day) => {
   const places = placesNow(world, day); if (!places.length) return world;
   const him = fliesRound(world, day) || EARTH, had = new Set(jobsOf(world).filter((one) => !isOver(one)).map(({ kind, at, why }) => `${kind} ${at} ${why.what} ${why.id}`)), jobs = [], vessels = [];
   for (const cause of Object.values(CAUSES)) for (const one of cause(world, day, places)) {
-    const key = `${one.kind} ${one.at.id} ${one.why.what} ${one.why.id}`; if (had.has(key) || !ruleHolds(world, JOB_KINDS[one.kind].pays) || daysTo(world, him, one.at.world, day) === null) continue; had.add(key);
-    const id = `job:${one.kind}:${one.at.id}:${one.why.what}:${one.why.id}:${day}`, vessel = one.vessel && { id: `ship:${id}`, name: "", hold: [], since: day, till: untilFor(world, one.kind, one.days, day), ...one.vessel };
+    const key = `${one.kind} ${one.at.id} ${one.why.what} ${one.why.id}`; if (had.has(key) || !ruleHolds(world, JOB_KINDS[one.kind].pays)) continue; const there = daysTo(world, him, one.at.world, day); if (there === null) continue; had.add(key);
+    // (Nobody has less time than it takes to get there from where he is.)
+    const until = untilFor(world, one.kind, Math.max(one.days, there), day);
+    const id = `job:${one.kind}:${one.at.id}:${one.why.what}:${one.why.id}:${day}`, vessel = one.vessel && { id: `ship:${id}`, name: "", hold: [], since: day, till: until, ...one.vessel };
     if (vessel) vessels.push(vessel);
-    jobs.push({ id, kind: one.kind, from: one.from || one.at.party, at: one.at.id, why: one.why, on: day, until: untilFor(world, one.kind, one.days, day), state: "open", by: "", goal: { do: JOB_KINDS[one.kind].do, ...(vessel ? { target: vessel.id } : { many: ruleNumber(world, "j-loads") }), ...one.goal }, pays: { money: jobPays(world, one.kind, one.days) }, law: one.law || "", marks: [] });
+    jobs.push({ id, kind: one.kind, from: one.from || one.at.party, at: one.at.id, why: one.why, on: day, until, state: "open", by: "", goal: { do: JOB_KINDS[one.kind].do, ...(vessel ? { target: vessel.id } : { many: ruleNumber(world, "j-loads") }), ...one.goal }, pays: { money: jobPays(world, one.kind, one.days) }, law: one.law || "", marks: [] });
   }
   return jobs.length ? withAge(world, (age) => ({ jobs: [...list(age.jobs), ...jobs], ...(vessels.length ? { vessels: [...list(age.vessels), ...vessels] } : {}) })) : world;
 };
@@ -181,8 +183,12 @@ export const withJobGiven = (world, player, id, { date, at }) => {
 };
 /** Caught, or too late for them: it is over, and its loads are gone. */
 export const withJobLost = (world, id, date) => { const job = jobBy(world, id); return job?.state === "taken" ? { world: put(withUnloaded(world, isOf(id)).world, id, () => ({ state: "failed", until: date })) } : { world, problem: "You haven't got that job." }; };
-/** He gives it back. The loads go back with it, and it hangs there again. */
-export const withJobLeft = (world, id, date) => { const job = jobBy(world, id); return job?.state === "taken" ? { world: put(withUnloaded(world, isOf(id)).world, id, (one) => (one.until > date ? { state: "open", by: "" } : { state: "failed" })) } : { world, problem: "You haven't got that job." }; };
+/** He gives it back. The loads he still has go back with it, and it hangs there again for those, and for the pay of those; with none left it is lost. */
+export const withJobLeft = (world, id, date) => {
+  const job = jobBy(world, id); if (job?.state !== "taken") return { world, problem: "You haven't got that job." };
+  const { world: next, many } = withUnloaded(world, isOf(id)), left = !job.goal.key || many >= job.goal.many ? {} : { goal: { ...job.goal, many }, pays: { ...job.pays, money: Math.round((job.pays.money * many) / job.goal.many) } };
+  return { world: put(next, id, (one) => (one.until > date && (!job.goal.key || many) ? { state: "open", by: "", ...left } : { state: "failed" })) };
+};
 /** A ship a job is about is another than it was: "flying" (it has power again), "wreck", "gone", "taken". */
 export const withVesselNow = (world, id, state) => withAge(world, (age) => ({ vessels: list(age.vessels).map((one) => (one.id === id ? { ...one, state } : one)) }));
 
@@ -192,7 +198,7 @@ const isDone = (world, { goal }) => { const now = vesselBy(world, goal.target); 
 export const withJobsPaid = (world, player, date) => jobsTaken(world).filter((one) => one.by === YOU && isDone(world, one)).reduce((all, one) => { const { world: next, row, money } = over(all.world, player, one, date); return { world: next, rows: [...all.rows, row], money: all.money + money }; }, { world, rows: [], money: 0 });
 
 /** The numbers of flying one, as the Rules & AI page has them now, for play.js. */
-export const jobPlay = (world, job) => { const n = (id) => ruleNumber(world, id), loads = holdOf(world).filter(isOf(job.id)).reduce((sum, { many }) => sum + many, 0); return { deliver: { loads, seconds: n("j-time"), knock: n("j-knock") }, smuggle: { loads, caught: n("j-caught") }, rescue: { seconds: n("j-air"), knock: n("j-rock") / 100, across: n("j-across") }, hunt: { gone: n("j-gone") } }[job.kind]; };
+export const jobPlay = (world, job) => { const n = (id) => ruleNumber(world, id), loads = holdOf(world).filter(isOf(job.id)).reduce((sum, { many }) => sum + many, 0); return { deliver: { loads, seconds: n("j-time"), knock: n("j-knock") }, smuggle: { loads, caught: n("j-caught") }, rescue: { seconds: n("j-air"), knock: n("j-rock") / 100, across: n("j-across") } }[job.kind]; };
 /** What came of flying it (Game/Space/fly/jobs): `ended` "done", "lost" (caught, or nobody left to save) or "again" (he can try it once more), and how many loads are left.
  *  { world, money } or { world, problem }. */
 export const withJobFlown = (world, player, id, { ended, loads = Infinity }, date) => {
@@ -218,7 +224,7 @@ const expired = (world, day) => {
   for (const one of his) if (one.goal.key) next = thought(next, one.from, -ruleNumber(world, "j-keeps"), day);
   return next;
 };
-const tidy = (world) => { const done = jobsOf(world).filter(isOver); if (done.length <= OVER_KEPT) return world; const old = new Set(done.slice(0, done.length - OVER_KEPT).map(({ id }) => id)); return withAge(world, (age) => ({ jobs: age.jobs.filter(({ id }) => !old.has(id)) })); };
+const tidy = (world) => { const done = jobsOf(world).filter(isOver); if (done.length <= OVER_KEPT) return world; const old = new Set(done.slice(0, done.length - OVER_KEPT).map(({ id }) => id)); return withAge(world, (age) => ({ jobs: age.jobs.filter(({ id }) => !old.has(id)), vessels: list(age.vessels).filter(({ id }) => !old.has(id.replace(/^ship:/, ""))) })); };
 
 export const jobsPart = Object.freeze({
   key: "jobs",

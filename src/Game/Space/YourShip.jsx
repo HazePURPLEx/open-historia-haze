@@ -1,10 +1,12 @@
 /*! Open Historia — the ship you fly yourself, on the cards: buying one, choosing which, and Fly © 2026 Nicholas Krol, AGPL-3.0-or-later (see LICENSE). */
 import React, { useState } from "react";
-import { fortuneOf } from "../../runtime/character.js";
+import { fortuneOf } from "../../runtime/space/purse.js";
 import { himOn } from "../../runtime/space/age/him.js";
 import { designOf } from "../../runtime/space/age/design.js";
 import { fliesRound, flownShip, OWN_DESIGN, OWN_SHIPS, ownShipNeeds, ownShipPrice, ownShips, shipNamed, withShipBought, withShipFlown } from "../../runtime/space/age/pilot.js";
 import { wayOf } from "../../runtime/space/program.js";
+import { CrewRow } from "./aboard/Crew.jsx";
+import { canWalkIn } from "./aboard/ofShip.js";
 import { ShipPicture } from "./ships/ShipPicture.jsx";
 import { daySaid, moneySaid } from "./spaceView.js";
 import "./yourShip.css";
@@ -15,7 +17,7 @@ const Name = ({ ship, as: As }) => <As data-no-translate={ship.key === OWN_DESIG
 // `form`: what a press that opens this part of the card asks for; `onBought`: once he has his first.
 export function YourShip({ world, player, when, said, go, map, onTree, form = "ship", onBought }) {
   const { date } = when, his = ownShips(world), flown = flownShip(world), needs = ownShipNeeds(world, date), price = ownShipPrice(world), holds = fortuneOf(world, player), poor = Number.isFinite(holds) && holds !== null && holds < price;
-  const [open, setOpen] = useState(false), [pick, setPick] = useState(""), kind = (shipNamed(world, pick) && pick) || flown?.kind || "kestrel", one = shipNamed(world, kind), owned = his.find((ship) => ship.kind === kind), choosing = open || !flown;
+  const [open, setOpen] = useState(false), [pick, setPick] = useState(""), kind = (shipNamed(world, pick) && pick) || flown?.kind || "orionis", one = shipNamed(world, kind), owned = his.find((ship) => ship.kind === kind), choosing = open || !flown;
   const now = himOn(world, date), away = !fliesRound(world, date), held = away && ["going", "coming"].includes(now?.state);
   return <article className="oh-your-ship" data-form={form}>
     <small>Your own ship</small>
@@ -35,6 +37,8 @@ export function YourShip({ world, player, when, said, go, map, onTree, form = "s
     {choosing && owned && owned.id !== flown.id && <button type="button" className="oh-space-go" disabled={said.busy} onClick={() => void said.write((was) => withShipFlown(was, owned.id, when), () => { setOpen(false); setPick(""); })}>{kind === OWN_DESIGN ? "Take your own design" : `Take the ${one.name}`}</button>}
     {flown && !choosing && away && now && <p>{now.state === "coming" ? "You are on your way home" : `You are on your way to ${now.to}`}, there on <span data-no-translate="">{daySaid(now.state === "coming" ? now.back.due : now.due)}</span>.</p>}
     {flown && !choosing && (!away || held) && <button type="button" className="oh-space-go" disabled={said.busy} onClick={() => map.fly()}>{held ? "Fly on" : map.inShip ? "Back to your ship" : "Fly"}</button>}
+    {flown && !choosing && canWalkIn(world, flown.kind) && <button type="button" className="oh-space-go" data-quiet="" onClick={() => map.board(flown.id)}>Walk aboard</button>}
+    {flown && !choosing && <CrewRow world={world} ship={flown.id} onOpen={() => go({ page: "crew" })} />}
     {flown && <button type="button" className="oh-win-quiet" aria-expanded={open} onClick={() => { setOpen(!open); setPick(""); said.clear(); }}>{open ? "Keep this one" : "Another ship"}</button>}
     {said.error && <p role="alert" className="oh-space-no">{said.error}</p>}
   </article>;

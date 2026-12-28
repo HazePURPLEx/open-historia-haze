@@ -5,6 +5,7 @@ import * as THREE from "three";
 import { createShip } from "../ships.js";
 import { box, hullOf, tube } from "../shapes.js";
 import { groundAt, nearest } from "../flight.js";
+import { SHIP_METRES } from "../../../../runtime/space/shipSizes.js";
 
 const V = (x = 0, y = 0, z = 0) => new THREE.Vector3(x, y, z), GREEN = [0.3, 1, 0.5], RED = [1, 0.22, 0.14], BLUE = [0.35, 0.6, 1], WHITE = [1, 0.93, 0.8];
 const ring = (z, r, thick, sides = 40) => { const g = new THREE.TorusGeometry(r, thick, 10, sides); g.translate(0, 0, z); return g; };
@@ -21,7 +22,7 @@ const beamMaterial = () => new THREE.ShaderMaterial({ transparent: true, depthWr
   vertexShader: "varying vec3 n, e; varying float t; void main() { t = -position.z; vec4 v = modelViewMatrix * vec4(position, 1.); n = normalize(normalMatrix * normal); e = normalize(-v.xyz); gl_Position = projectionMatrix * v; }",
   fragmentShader: "varying vec3 n, e; varying float t; uniform vec3 tint; uniform float much; void main() { float face = pow(abs(dot(normalize(n), e)), 1.6); gl_FragColor = vec4(tint * face * pow(1. - t, 1.8) * much, 0.); }" });
 const beamShape = (wide) => { const g = new THREE.ConeGeometry(Math.tan(wide), 1, 40, 12, true); g.rotateX(Math.PI / 2); g.translate(0, 0, -0.5); return g; };
-const SIZE = { dock: 5, patrol: 2.1, wreck: 2.3, raider: 1.9 }, MADE = { dock: ["dock", { make: dock }], patrol: ["bastion", {}], wreck: ["anvil", {}], raider: ["splinter", {}] };
+const SIZE = { dock: 5, patrol: 2.1, wreck: 2.3, raider: SHIP_METRES.gunboat / SHIP_METRES.splinter }, MADE = { dock: ["dock", { make: dock }], patrol: ["bastion", {}], wreck: ["anvil", {}], raider: ["splinter", {}] };
 
 export const createThings = (fly, canvas) => {
   const scene = fly.ship.group.parent, eye = V(), down = V(), spot = V(), had = new Map(), cone = beamShape(0.3); let camera = null, seconds = 0;

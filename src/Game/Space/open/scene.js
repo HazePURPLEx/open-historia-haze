@@ -3,20 +3,20 @@
 // everything is counted from moves along with him (land/way.js siteOn), they only have to be set down anew. Between a piece and the finer ones it is cut into, the ground goes over
 // little by little with how far off it is, so nothing jumps.
 import { BufferAttribute, BufferGeometry, Group, Mesh, MeshStandardMaterial, Vector3 } from "three";
-import { FAR, SKY } from "../walk/air.js";
+import { FAR, GLINT, SKY } from "../walk/air.js";
 import { groundStuff } from "../walk/groundLook.js";
 import { OVER } from "../walk/stuff.js";
 import { choose, cutsOf, leftBehind, netOf, sheetOf } from "./tiles.js";
 
 const KEEP = 900;
 // The ground itself is walk/groundLook.js, as he sees it close up. Here it is told where on the globe each point lies (so that its grain stays where it is, whatever everything is counted from),
-// where anything grows, and further off it takes the colour the picture from space has there.
+// where anything grows, and further off it takes the colour the picture from space has there. (White without a colour is snow, smooth and without grain; pale sand isn't.)
 export const changed = (text, pairs) => pairs.reduce((all, [from, to]) => { if (!all.includes(from)) throw new Error(`The ground's look has changed: ${from}`); return all.replaceAll(from, to); }, text);
 const openStuff = (all, look, globe) => {
   const m = groundStuff(all, look, { key: "-open", uniforms: { globe }, head: "attribute vec3 hue;attribute vec2 spot;attribute vec2 low;uniform float globe;varying vec3 vHue;varying vec2 vSpot;",
     vertex: "{vec3 w=(modelMatrix*vec4(position,1.)).xyz,u=normalize(w+vec3(0.,globe,0.));float k=smoothstep(.78*low.y,.96*low.y,length(w-cameraPosition));transformed-=(u*(low.x*k))*mat3(modelMatrix);}vOut=mat3(modelMatrix)*normal;vHue=hue;vSpot=spot;" }), own = m.onBeforeCompile;
   m.onBeforeCompile = (s, renderer) => {
-    own(s, renderer); s.fragmentShader = changed(s.fragmentShader, [["varying vec3 vAt,vOut;", "varying vec3 vAt,vOut,vHue;varying vec2 vSpot;uniform float globe;"], ["vec2 g=vAt.xz;", "vec2 g=vSpot;float afar=smoothstep(150.,5000.,length(vAt-cameraPosition)),green_=smoothstep(.0,.05,vHue.g-max(vHue.r,vHue.b)*1.02),white=smoothstep(.38,.62,min(vHue.r,min(vHue.g,vHue.b)));"], ["1.-N.y,loose", "1.-dot(N,normalize(vAt+vec3(0.,globe,0.))),loose"], ["*step(.02,life)*", "*step(.02,life)*green_*"],
+    own(s, renderer); s.fragmentShader = changed(s.fragmentShader, [["varying vec3 vAt,vOut;", "varying vec3 vAt,vOut,vHue;varying vec2 vSpot;uniform float globe;"], ["vec2 g=vAt.xz;", "vec2 g=vSpot;float afar=smoothstep(150.,5000.,length(vAt-cameraPosition)),green_=smoothstep(.0,.05,vHue.g-max(vHue.r,vHue.b)*1.02),white=smoothstep(.38,.62,min(vHue.r,min(vHue.g,vHue.b)))*smoothstep(.74,.88,min(vHue.r,min(vHue.g,vHue.b))/max(.01,max(vHue.r,max(vHue.g,vHue.b))));"], ["1.-N.y,loose", "1.-dot(N,normalize(vAt+vec3(0.,globe,0.))),loose"], ["*step(.02,life)*", "*step(.02,life)*green_*"],
       // (Without air no wind made ripples, and no sky lights the far side of a hollow.)
       ["cos(ph)*loose*", "cos(ph)*loose*step(1e-6,airy.z)*smoothstep(1.6,.5,fwidth(ph))*"], ["(mid.ba-.5)*1.0", "(mid.ba-.5)*mix(.35,.8,step(1e-6,airy.z))"],
       ["(fine.ba-.5)*(1.5-.9*loose)", "(fine.ba-.5)*(1.5-.9*loose)*mix(.4,1.,step(1e-6,airy.z))"],
@@ -29,10 +29,13 @@ const waterStuff = (all, tint) => {
   const m = new MeshStandardMaterial({ roughness: 0.09, metalness: 0, transparent: true, ...OVER });
   m.onBeforeCompile = (s) => {
     Object.assign(s.uniforms, all, { sea: { value: new Vector3(...tint) } }); s.vertexShader = s.vertexShader.replace("#include <common>", "#include <common>\nattribute float over;varying vec3 vAt;varying float vOver;").replace("#include <project_vertex>", "#include <project_vertex>\nvAt=(modelMatrix*vec4(transformed,1.)).xyz;vOver=over;");
-    s.fragmentShader = s.fragmentShader.replace("#include <common>", `#include <common>\nvarying vec3 vAt;varying float vOver;uniform sampler2D grain;uniform vec3 sea;${SKY}${FAR}`)
+    s.fragmentShader = s.fragmentShader.replace("#include <common>", `#include <common>\nvarying vec3 vAt;varying float vOver;uniform sampler2D grain;uniform vec3 sea;${SKY}${FAR}${GLINT}`)
       .replace("#include <color_fragment>", `float off=length(vAt-cameraPosition);vec2 g=vAt.xz;vec3 shallow=vec3(.045,.30,.33)*sea,deep=vec3(.008,.075,.15)*sea;diffuseColor.rgb=mix(shallow,deep,smoothstep(1.,45.,vOver));float hold=smoothstep(-.05,3.5,vOver)*.35+.62;diffuseColor.a=vOver<-.4?0.:hold;
         vec2 a=texture2D(grain,g*.031+vec2(seconds*.012,seconds*.007)).ba+texture2D(grain,g*.083-vec2(seconds*.017,-seconds*.011)).ba-1.,b=texture2D(grain,g*.0043+seconds*.0009).ba-.5;vec2 lean=a*.16*smoothstep(1800.,60.,off)+b*.10*smoothstep(30000.,900.,off);vec3 leans=(viewMatrix*vec4(-lean.x,0.,-lean.y,0.)).xyz;`)
-      .replace("#include <normal_fragment_maps>", "normal=normalize(normal+leans);").replace("#include <opaque_fragment>", "outgoingLight=seenFar(outgoingLight,vAt,cameraPosition);\n#include <opaque_fragment>");
+      .replace("#include <normal_fragment_maps>", "normal=normalize(normal+leans);").replace("#include <lights_fragment_end>", `#include <lights_fragment_end>
+#if NUM_DIR_LIGHTS > 0
+{vec3 sun_=directionalLights[0].color;float lies=max(dot(geometryNormal,directionalLights[0].direction),.001),open_=clamp(reflectedLight.directDiffuse.g/max(1e-6,sun_.g*lies*RECIPROCAL_PI*material.diffuseColor.g),0.,1.);reflectedLight.directSpecular=sun_*glint(normalize(cameraPosition-vAt),g)*open_;}
+#endif`).replace("#include <opaque_fragment>", "outgoingLight=seenFar(outgoingLight,vAt,cameraPosition);\n#include <opaque_fragment>");
   }; m.customProgramCacheKey = () => "open-water"; return m;
 };
 

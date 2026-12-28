@@ -73,6 +73,7 @@ import {
     setStoredChatLanguage,
 } from "../../runtime/i18n.js";
 import { foundSlow } from "../Space/lighter.js";
+import { useClear } from "./menu/clear.js";
 import { INTERFACE_SIZES, setInterfaceSize, sizeIsTheWindows, useInterfaceSize } from "../../runtime/interfaceSize.js";
 import { LABEL_FONT_SUGGESTIONS, MAP_SETTING_KEYS, getMapSetting, getMapSettingDefaultOn, setMapSetting, setMapSettingValue, useMapSetting, useMapSettingDefaultOn, useMapSettingValue, useSystemReducedMotion, usePolityLabelMaxZoom, setPolityLabelMaxZoom } from "../../runtime/mapSettings.js";
 import { POLITY_LABEL_MIN_ZOOM, POLITY_LABEL_MAX_ZOOM, POLITY_LABEL_DEFAULT_MAX_ZOOM, POLITY_LABEL_ZOOM_STEP } from "../../runtime/polityLabelVisibility.js";
@@ -559,21 +560,6 @@ const DefaultBasemapField = () => {
                 </div>
             </div>
         </>
-    );
-};
-
-// The 3D Globe switch, which a scenario can take away: its map may be a flat
-// sheet that is not to be wrapped round a globe (world.projection.globe).
-const GlobeToggle = ({ enabled, onToggle }) => {
-    const { noGlobe } = useWorldBackground();
-    return (
-        <Toggle
-        label="3D Globe"
-        enabled={enabled && !noGlobe}
-        disabled={noGlobe}
-        inactive={noGlobe ? "The 3D globe is disabled for this scenario's map." : ""}
-        onToggle={onToggle}
-        />
     );
 };
 
@@ -1792,7 +1778,9 @@ const SocialLinks = ({ discordUrl, redditUrl, githubUrl }) => {
 // `expanded`, in a shared game, says whether its drop-down is open
 // (GameMenuDropdown.jsx); undefined where the button opens the menu itself.
 const SettingsButton = ({ onToggle, topOffset = "0.5rem", hidden = false, expanded }) => {
-    const isMobile = useIsMobile();
+    const isMobile = useIsMobile(), clear = useClear();
+    // (In the one menu there: menu/Menu.jsx.)
+    if (clear) return null;
     return (
         <button
         type="button"
@@ -2942,7 +2930,7 @@ const PrivacySection = () => (
 const SETTINGS_SECTIONS = [
     { key: "general", label: "General", icon: "◫", description: "Language, display, accessibility, sound and privacy" },
     { key: "sound", label: "Sound", icon: "♫", description: "The game's music and sound effects." },
-    { key: "map", label: "Map", icon: "◇", description: "Basemap, labels, globe and camera" },
+    { key: "map", label: "Map", icon: "◇", description: "Basemap, labels, terrain and camera" },
     { key: "ai", label: "AI", icon: "✦", description: "Models, backups, keys and reasoning" },
     { key: "advanced", label: "Advanced", icon: "⌘", description: "Per-task models and expert controls" },
 ];
@@ -3052,10 +3040,8 @@ const SettingsWorkspace = ({
     fromRect = null,
     closing = false,
     isFullscreenEnabled,
-    isGlobeEnabled,
     isTerrainEnabled,
     onToggleFullscreen,
-    onToggleGlobe,
     onToggleTerrain,
     mapSettings,
     updateMapSetting,
@@ -3300,13 +3286,11 @@ const SettingsWorkspace = ({
                     )}
                     <PerformanceModeSetting />
                 </SettingsSection>
-                <SettingsSection title="3D map" description="Globe and terrain rendering are presentation features; they do not change world state.">
+                <SettingsSection title="3D map" description="How the land is drawn. It does not change world state.">
                     <ExperimentalPill />
-                    <GlobeToggle enabled={isGlobeEnabled} onToggle={onToggleGlobe} />
                     <Toggle label="3D Terrain" enabled={isTerrainEnabled} onToggle={onToggleTerrain} />
                 </SettingsSection>
                 <SettingsSection title="Camera behavior" description="Fine-grained controls for automatic map movement.">
-                    <Toggle label="Disable idle globe rotation" enabled={systemReducedMotion || mapSettings.disableIdleRotation} disabled={systemReducedMotion} onToggle={() => updateMapSetting("disableIdleRotation", MAP_SETTING_KEYS.disableIdleRotation, !mapSettings.disableIdleRotation)} />
                     <Toggle label="Disable camera movement during events" enabled={systemReducedMotion || mapSettings.disableEventCamera} disabled={systemReducedMotion} onToggle={() => updateMapSetting("disableEventCamera", MAP_SETTING_KEYS.disableEventCamera, !mapSettings.disableEventCamera)} />
                     {systemReducedMotion && <div style={{ ...helperStyle, marginTop: "-0.6rem", marginBottom: "0.6rem" }}>On, following your system setting for reduced motion.</div>}
                 </SettingsSection>
@@ -3511,10 +3495,8 @@ const ContextSummaryCard = ({ context }) => {
 const SettingsMenu = ({
     topOffset = "0.5rem",
     isFullscreenEnabled,
-    isGlobeEnabled,
     isTerrainEnabled,
     onToggleFullscreen,
-    onToggleGlobe,
     onToggleTerrain,
     onOpenCheats,
     onOpenDebugConsole,
@@ -3670,10 +3652,8 @@ const SettingsMenu = ({
             onClose={() => onClose?.()}
             onOpenDebugConsole={typeof onOpenDebugConsole === "function" ? () => runAndClose(onOpenDebugConsole) : undefined}
             isFullscreenEnabled={isFullscreenEnabled}
-            isGlobeEnabled={isGlobeEnabled}
             isTerrainEnabled={isTerrainEnabled}
             onToggleFullscreen={onToggleFullscreen}
-            onToggleGlobe={onToggleGlobe}
             onToggleTerrain={onToggleTerrain}
             mapSettings={mapSettings}
             updateMapSetting={updateMapSetting}
@@ -3710,7 +3690,7 @@ const SettingsMenu = ({
                 <div style={grid}>
                     <QuickAction title="General" description="Language, display, accessibility, sound and privacy" symbol="◫" onClick={() => openSettingsSection("general")} />
                     <QuickAction title="Sound" description="The game's music and sound effects." symbol="♫" onClick={() => openSettingsSection("sound")} />
-                    <QuickAction title="Map" description="Basemap, labels, globe and camera" symbol="◇" onClick={() => openSettingsSection("map")} />
+                    <QuickAction title="Map" description="Basemap, labels, terrain and camera" symbol="◇" onClick={() => openSettingsSection("map")} />
                     <QuickAction title="AI" description="Models, backups, keys and reasoning" symbol="✦" onClick={() => openSettingsSection("ai")} />
                     <QuickAction title="Advanced" description="Per-task models and expert controls" symbol="⌘" onClick={() => openSettingsSection("advanced")} />
                 </div>
