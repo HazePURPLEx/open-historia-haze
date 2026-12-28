@@ -86,6 +86,24 @@ const NEW_UPDATES = [
       button: "To the stars",
     }],
   },
+  // Flying your own ship (docs/integration/space-age/next/flying.md).
+  {
+    id: "2026-12-your-own-ship",
+    kind: "major",
+    date: "2026-12-28",
+    banners: [{
+      theme: "yourShip",
+      title: "Fly your own ship",
+      lead: "Buy a ship, take the controls, and fly it round the Earth, to the planets and down to your bases.",
+      sections: [
+        { heading: "Your ship", icon: "star", items: ["Pick one of four ships, each with its own gun. Own them all if you like, and change between flights.", "Each costs £50 million. You need Life Support and a launch site of your own."] },
+        { heading: "Fly", icon: "plane", items: ["Open Space, look at the Earth's card, and press Fly.", "The mouse steers and shoots. W, A, S and D move you, and Shift is faster."] },
+        { heading: "The planets", icon: "map", items: ["Press M to choose where to go, with no loading screen on the way.", "The Earth stops when you leave it, and catches up when you come home."] },
+        { heading: "Land", icon: "flag", items: ["Fly close to one of your bases or colonies and press E."] },
+      ],
+      button: "Take the controls",
+    }],
+  },
   // The superweapons, and ships that are smaller and glide (docs/integration/space-weapons/README.md, space-age/fleets-flying.md).
   {
     id: "2026-12-superweapons",
