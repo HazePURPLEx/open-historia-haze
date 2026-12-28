@@ -3,10 +3,10 @@ import sys, os, re, subprocess
 from concurrent.futures import ProcessPoolExecutor
 import numpy as np
 from scipy.io import wavfile
-import effects, music
+import effects, music, techno
 from kit import SR, high, n_of
 # name: how it is made, how loud (LUFS), and whether it goes round
-ALL = {"exploring": (music.exploring, -20, True), "battle": (music.battle, -15, True), "black-hole": (effects.black_hole, -20, True), "hyperdrive": (effects.hyperdrive, -16, False),
+ALL = {"exploring": (music.exploring, -20, True), "battle": (music.battle, -15, True), "techno-dive": (techno.dive, -15, True), "techno-dark": (techno.dark, -15, True), "black-hole": (effects.black_hole, -20, True), "hyperdrive": (effects.hyperdrive, -16, False),
        **{f"{s}-engine": (getattr(effects, f"{s}_engine"), -19, False) for s in ("kestrel", "anvil", "splinter", "bastion")},
        "kestrel-guns": (effects.kestrel_guns, -17, False), "anvil-gun": (effects.anvil_gun, -16, False), "splinter-beam": (effects.splinter_beam, -18, False), "bastion-missiles": (effects.bastion_missiles, -17, False)}
 EDGE = 0.1 # A round one has this much of its other end at each end, so that a player's own gap at the start of an MP3 is never heard.
