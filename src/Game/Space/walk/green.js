@@ -33,7 +33,7 @@ const KINDS = [
   // broad and low, a roof of leaves
   { how: [5, 9, 0.28, { up: 0.16, flat: 0.45, long: 1.15, thick: 0.11 }], hue: [0.86, 0.95, 0.8], tall: 1, wide: 1.1, far: [1.25, 1.75, 0.62] },
   // dark red leaves
-  { how: [2, 7, 0.29], hue: [1.12, 0.52, 0.62], tall: 1.05, wide: 0.95, far: [1, 1.85, 1] },
+  { how: [2, 7, 0.29], hue: [1.3, 0.42, 0.7], tall: 1.05, wide: 0.95, far: [1, 1.85, 1] },
 ];
 const ball = (seed, many, size) => cards(Array.from({ length: many }, (_, n) => { const y = hash(n, seed, 1) * 2 - 1, a = hash(n, seed, 2) * 6.283, r = 0.55 + 0.4 * hash(n, seed, 3), k = Math.sqrt(1 - y * y) * r; return { at: new Vector3(Math.cos(a) * k, y * r * 0.85, Math.sin(a) * k), size, turn: turned(n, seed + 40) }; }), new Vector3(0, -0.2, 0));
 

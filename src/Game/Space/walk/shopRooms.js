@@ -2,7 +2,7 @@
 // Worked out for each dot of the pane from the way he looks, as the rooms over it are (stuff.js), so nothing is built for it and it has true depth. By its `luck` a shop
 // sells clothes on rails, food, things on shelves, or is a café. Its lamps are on by day as well; some are shut and only have one left burning.
 // p: where on the pane, big: the room's size, d: the way he looks (right, up, in). Needs `dice`, `line`, `indoors` and `lamps` of stuff.js.
-export const SHOP = `float slab(vec3 o,vec3 d,vec3 lo,vec3 hi,out vec3 n){vec3 i=1./(d+vec3(1e-5)),a=(lo-o)*i,b=(hi-o)*i,s=min(a,b),l=max(a,b);float t=max(s.x,max(s.y,s.z)),f=min(l.x,min(l.y,l.z));n=vec3(s.x>=t?1.:0.,s.y>=t?1.:0.,s.z>=t?1.:0.);return f>t&&t>0.?t:1e9;}
+export const SHOP = `float slab(vec3 o,vec3 d,vec3 lo,vec3 hi,out vec3 n){vec3 i=1./mix(d,vec3(1e-4),step(abs(d),vec3(1e-4))),a=(lo-o)*i,b=(hi-o)*i,s=min(a,b),l=max(a,b);float t=max(s.x,max(s.y,s.z)),f=min(l.x,min(l.y,l.z));n=vec3(s.x>=t?1.:0.,s.y>=t?1.:0.,s.z>=t?1.:0.);return f>t&&t>0.?t:1e9;}
 // (The colours of things people buy: cream, ochre, brick, olive, dark blue, charcoal, white, faded rose.)
 vec3 ware(float r){float k=floor(fract(r)*8.);vec3 c=k<1.?vec3(.62,.55,.42):k<2.?vec3(.52,.32,.10):k<3.?vec3(.42,.11,.07):k<4.?vec3(.20,.24,.10):k<5.?vec3(.06,.11,.22):k<6.?vec3(.05,.05,.055):k<7.?vec3(.72,.71,.68):vec3(.46,.24,.21);return c*(.75+.5*fract(r*61.7));}
 vec3 shop(vec2 p,vec3 big,vec3 d,float luck){float kind=floor(fract(luck*17.31)*4.),own=fract(luck*53.7),shut=step(.86,fract(luck*29.3));vec3 o=vec3(p,0.),n;
