@@ -21,6 +21,7 @@ import { Lines } from "./Lines.jsx";
 import { NextUp } from "./NextUp.jsx";
 import { EarthStopped } from "./SpaceTime.jsx";
 import { Roads, Storm } from "./Roads.jsx";
+import { WeaponsHere } from "./weapons/Weapons.jsx";
 import { WorksHere } from "./works/Works.jsx";
 import { SalesCard } from "./Sales.jsx";
 import { roadOn } from "../../runtime/space/age/roads.js";
@@ -65,6 +66,7 @@ export function OverviewCard({ world, player, when, said, at, go, onTree, onOthe
     <StandingAnswers world={world} when={when} said={said} />
     <Lines world={world} date={date} at="sun" />
     <WorksHere {...{ world, when, said }} at={{ star: "sun" }} />
+    <WeaponsHere {...{ world, when, said, go }} star="sun" />
     <Roads {...{ world, player, when, said, go, onTree }} at={{ star: "sun" }} />
     <SalesCard key={at.form} world={world} player={player} when={when} said={said} sent={at.form} />
     {(knows(world, "Star Gates", date) || gateOn(world, "sun")) && <Gate star="sun" {...{ world, player, when, said, onTree }} />}

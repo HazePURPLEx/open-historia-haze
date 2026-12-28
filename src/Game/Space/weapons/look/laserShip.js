@@ -1,9 +1,9 @@
 /*! Open Historia — the ship whose laser breaks worlds © 2026 Nicholas Krol, AGPL-3.0-or-later (see LICENSE). */
-// A trial look, not joined to the game. The ship lies along y, between 1.85 and 6.2, its bow down, and its laser goes from the split in the bow to the ground.
+// The ship lies along y, between 1.85 and 6.2, its bow down, and its laser goes from the split in the bow to the ground.
 import * as THREE from "three";
-import { ADDED, BOX, lights, many, NOISE, plain } from "../../../../src/Game/Space/works/real/kit.js";
-import { sameDice } from "../../../../src/runtime/space/age/galaxyShape.js";
-import { bases, clutter, ended, hot, made, sweep } from "./parts.js";
+import { ADDED, BOX, lights, many, NOISE, plain } from "../../works/real/kit.js";
+import { sameDice } from "../../../../runtime/space/age/galaxyShape.js";
+import { bases, clutter, ended, hot, made, sweep } from "./plates.js";
 
 const V = (x, y, z) => new THREE.Vector3(x, y, z), X = V(1, 0, 0), Y = V(0, 1, 0), BLUE = [0.45, 0.72, 1];
 const PALE = { paint: [0.46, 0.48, 0.51], rough: 0.36, metal: 0.5, seams: 0.75 }, BLACK = { paint: [0.1, 0.106, 0.118], rough: 0.4, metal: 0.65, seams: 0.8 }, STEEL = { paint: [0.27, 0.285, 0.31], rough: 0.3, metal: 0.8, seams: 0.7 };

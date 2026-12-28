@@ -16,6 +16,7 @@ import { himOn } from "./him.js";
 import { programmeBases } from "./programmes.js";
 import { ageOf, withAge } from "./record.js";
 import { freeLands, othersOn } from "./settled.js";
+import { sheetOf } from "./galaxyAdvisor.js";
 import { spaceLine } from "./spaceLine.js";
 import { freeBest } from "./spread.js";
 import { moonPlace, regionOfStar, starOf, worldsRound } from "./stars.js";
@@ -113,6 +114,7 @@ test("a long skip and a day at a time come to the same, with a world destroyed a
 });
 
 test("the AI is told nothing of the weapons, and a game without any keeps nothing of them", () => {
-  const now = run(aimed(armed(), "venus"), 200); assert.doesNotMatch(spaceLine(now, HIM, { from: DAY, date: on(now) }), /Sunderer|destroyed/); const none = run(world(), 30); assert.equal(none.hisSpace.age.weapons, undefined); assert.equal(none.hisSpace.age.gone, undefined);
+  let now = run(aimed(armed(), "venus"), 200); assert.doesNotMatch(spaceLine(now, HIM, { from: DAY, date: on(now) }), /Sunderer|destroyed/);
+  now = run(ok(withWeapon(world({ rules: { "n-moon-build": "1" } }), "moon", "sun", { date: DAY })), 370); assert.ok(weaponsIn(now)[0].on); for (const text of [spaceLine(now, HIM, { from: DAY, date: on(now) }), sheetOf(now, HIM, on(now))]) assert.doesNotMatch(JSON.stringify(text), /Errant/); const none = run(world(), 30); assert.equal(none.hisSpace.age.weapons, undefined); assert.equal(none.hisSpace.age.gone, undefined);
   assert.equal(withAge(none, () => ({})).hisSpace.age.gone, undefined);
 });

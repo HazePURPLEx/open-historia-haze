@@ -1,25 +1,32 @@
 /*! Open Historia — a moon that was made into a ship, as it would look © 2026 Nicholas Krol, AGPL-3.0-or-later (see LICENSE). */
-// Trial look, not joined to the game. A real moon, its craters and all, sitting in a cup of plate that takes the push of nineteen engines. Its great craters are
+// A real moon, its craters and all, sitting in a cup of plate that takes the push of nineteen engines. Its great craters are
 // roofed with glass: woods, lakes and towns under each. Made in kit.js's frame: it flies to the right, its engines at the left.
 import * as THREE from "three";
-import { ADDED, BEAM, BOX, hull, lights, many, NOISE, OVER, plain, SEEN, shared, VERTEX, workOf } from "../../../../src/Game/Space/works/real/kit.js";
-import { sameDice } from "../../../../src/runtime/space/age/galaxyShape.js";
+import { ADDED, BEAM, BOX, hull, lights, many, NOISE, OVER, plain, SEEN, shared, VERTEX, workOf } from "../../works/real/kit.js";
+import { sameDice } from "../../../../runtime/space/age/galaxyShape.js";
 
 const R = 0.86;
 const HILLS = `float bowl(vec3 q, float each) { vec3 i = floor(q), f = fract(q); float sum = 0.; for (int x = -1; x <= 1; x++) for (int y = -1; y <= 1; y++) for (int z = -1; z <= 1; z++) { vec3 b = vec3(float(x), float(y), float(z)), at = b + .2 + .6 * vec3(dice(i + b), dice(i + b + 9.), dice(i + b + 23.)); float r = .16 + .34 * dice(i + b + 41.), d = length(f - at) / r; if (dice(i + b + 57.) < each) sum += (d < 1. ? (d * d - .75) * .8 : .2 * exp(-(d - 1.) * 5.)) * r; } return sum; }
   float high(vec3 q) { return bowl(q * 2.7 + 5., .5) * .3 + bowl(q * 7. + 2., .55) * .14 + bowl(q * 17., .5) * .06 + bowl(q * 39., .5) * .022 + cloudy(q * 7., 6) * .05; }`;
 // The roofed craters: which way each lies, and how wide it is (radians).
 const GARDENS = [[0.42, 0.34, 0.84, 0.25], [0.8, -0.18, 0.57, 0.155], [0.16, -0.42, 0.89, 0.17], [0.68, 0.68, 0.3, 0.13], [0.12, 0.76, 0.63, 0.1], [0.58, -0.66, 0.47, 0.105], [-0.12, 0.1, 0.99, 0.085], [0.97, 0.22, 0.12, 0.12], [0.5, 0.02, 0.86, 0.06]].map(([x, y, z, w]) => { const l = Math.hypot(x, y, z); return new THREE.Vector4(x / l, y / l, z / l, w); });
-export const createMoonship = () => {
-  const all = shared(), dice = sameDice(58), parts = [], push = { value: 1 };
-  const rock = new THREE.ShaderMaterial({ ...OVER, uniforms: { ...all, gardens: { value: GARDENS } }, vertexShader: VERTEX.replace("m = normalize(f);", "m = normalize(f); eyeIn = (inverse(modelMatrix) * vec4(eye, 1.)).xyz; sunIn = normalize(transpose(mat3(modelMatrix)) * sun);").replace("varying vec3 o", "uniform vec3 eye, sun; varying vec3 eyeIn, sunIn; varying vec3 o"),
-    fragmentShader: `precision highp float; varying vec3 o, p, n, m, eyeIn, sunIn; uniform vec3 tint; uniform float much, built, seconds; uniform vec4 gardens[${GARDENS.length}]; ${NOISE} ${SEEN} ${HILLS}
+// How high the ground is and how it is coloured, all round the moon, drawn into a picture once: it is far too much to work out for each point of each picture he sees.
+const bakeGround = (renderer) => {
+  const target = new THREE.WebGLRenderTarget(2048, 1024, { type: THREE.HalfFloatType, minFilter: THREE.LinearFilter, magFilter: THREE.LinearFilter, wrapS: THREE.RepeatWrapping, depthBuffer: false }), scene = new THREE.Scene(), had = renderer.getRenderTarget();
+  const m = new THREE.ShaderMaterial({ depthTest: false, depthWrite: false, vertexShader: "varying vec2 u; void main() { u = uv; gl_Position = vec4(position.xy, 0., 1.); }", fragmentShader: `precision highp float; varying vec2 u; ${NOISE} ${HILLS} void main() { float lo = (u.x - .5) * 6.2831853, la = (u.y - .5) * 3.14159265; vec3 q = vec3(cos(la) * cos(lo), sin(la), cos(la) * sin(lo)); gl_FragColor = vec4(high(q), cloudy(q * 2.6 + 3., 6), cloudy(q * 44., 4), cloudy(q * 5. + 7., 4)); }` }), mesh = new THREE.Mesh(new THREE.PlaneGeometry(2, 2), m);
+  mesh.frustumCulled = false; scene.add(mesh); renderer.setRenderTarget(target); renderer.render(scene, new THREE.Camera()); renderer.setRenderTarget(had); mesh.geometry.dispose(); m.dispose(); return target;
+};
+// `push` in `set`: how hard its engines burn, 0 to 1.
+export const createMoonship = (renderer) => {
+  const all = shared(), dice = sameDice(58), parts = [], push = { value: 1 }, ground = bakeGround(renderer);
+  const rock = new THREE.ShaderMaterial({ ...OVER, uniforms: { ...all, gardens: { value: GARDENS }, land: { value: ground.texture } }, vertexShader: VERTEX.replace("m = normalize(f);", "m = normalize(f); eyeIn = (inverse(modelMatrix) * vec4(eye, 1.)).xyz; sunIn = normalize(transpose(mat3(modelMatrix)) * sun);").replace("varying vec3 o", "uniform vec3 eye, sun; varying vec3 eyeIn, sunIn; varying vec3 o"),
+    fragmentShader: `precision highp float; varying vec3 o, p, n, m, eyeIn, sunIn; uniform vec3 tint; uniform float much, built, seconds; uniform vec4 gardens[${GARDENS.length}]; ${NOISE} ${SEEN} uniform sampler2D land; vec4 landAt(vec3 q) { q = normalize(q); return textureLod(land, vec2(atan(q.z, q.x) / 6.2831853 + .5, asin(clamp(q.y, -1., 1.)) / 3.14159265 + .5), 0.); } float high(vec3 q) { return landAt(q).r; }
     void main() { vec3 q = normalize(o), v = normalize(eyeIn - o); float day0 = smoothstep(-.03, .12, dot(q, sunIn)), night = 1. - smoothstep(-.12, .1, dot(q, sunIn)); vec3 light = vec3(0.); float best = 9.; vec4 g = gardens[0]; for (int k = 0; k < ${GARDENS.length}; k++) { float d = acos(clamp(dot(q, gardens[k].xyz), -1., 1.)) / gardens[k].w; if (d < best) { best = d; g = gardens[k]; } }
-      vec3 e = vec3(.003, 0., 0.); float h = high(q); vec3 gr = vec3(high(q + e.xyy) - h, high(q + e.yxy) - h, high(q + e.yyx) - h) / .003; vec3 f = normalize(q - (gr - q * dot(gr, q)) * 1.05); float flat_ = smoothstep(1.55, 1.05, best); f = normalize(mix(f, q, flat_ * .8));
-      vec3 c = mix(vec3(.19, .183, .175), vec3(.36, .345, .32), smoothstep(.3, .72, cloudy(q * 2.6 + 3., 6))) * (.8 + .4 * cloudy(q * 44., 4)); float nl = dot(f, sunIn), day = max(nl, 0.) * day0;
+      vec3 e = vec3(.003, 0., 0.); vec4 own_ = landAt(q); float h = own_.r; vec3 gr = vec3(high(q + e.xyy) - h, high(q + e.yxy) - h, high(q + e.yyx) - h) / .003; vec3 f = normalize(q - (gr - q * dot(gr, q)) * 1.05); float flat_ = smoothstep(1.55, 1.05, best); f = normalize(mix(f, q, flat_ * .8));
+      vec3 c = mix(vec3(.19, .183, .175), vec3(.36, .345, .32), smoothstep(.3, .72, own_.g)) * (.8 + .4 * own_.b); float nl = dot(f, sunIn), day = max(nl, 0.) * day0;
       if (best > 1.) {
         // Bare rock, the towns dug into it round each roof, and the roads between them.
-        light = tint * c * day * 2.4 + c * vec3(.04, .05, .07); float near = exp(-(best - 1.) * 2.4), old = smoothstep(.5, .72, cloudy(q * 5. + 7., 4)); vec3 id = floor(q * 260.); float on = step(1. - .3 * near - .05 * old, dice(id)) * step(.35, dice(floor(q * 37.) + 3.)); vec3 in_ = fract(q * 260.) - .5; float spot = smoothstep(.62, .1, length(in_)); light += mix(vec3(1., .62, .3), vec3(1., .86, .66), dice(id + 4.)) * on * spot * (.3 + .9 * night) * 1.35;
+        light = tint * c * day * 2.4 + c * vec3(.04, .05, .07); float near = exp(-(best - 1.) * 2.4), old = smoothstep(.5, .72, own_.a); vec3 id = floor(q * 260.); float on = step(1. - .3 * near - .05 * old, dice(id)) * step(.35, dice(floor(q * 37.) + 3.)); vec3 in_ = fract(q * 260.) - .5; float spot = smoothstep(.62, .1, length(in_)); light += mix(vec3(1., .62, .3), vec3(1., .86, .66), dice(id + 4.)) * on * spot * (.3 + .9 * night) * 1.35;
         float road = 1. - smoothstep(.0, .006 + fwidth(h) * .2, abs(cloudy(q * 3.3 + 1., 3) - .5)); light += vec3(1., .66, .34) * road * .5 * (.12 + .88 * night) * step(.3, wave(q * 90.)); float rim = smoothstep(1.16, 1.09, best); vec3 mc = vec3(.3, .3, .31) * (.7 + .6 * dice(floor(q * 150.))); if (rim > 0.) { float bump = sin((best - 1.) / .16 * 3.14159); vec3 out_ = normalize(q - g.xyz * dot(q, g.xyz)); vec3 rf = normalize(q + out_ * (best - 1.075) * 9.); light = mix(light, tint * mc * max(dot(rf, sunIn), 0.) * day0 * 3. + mc * .08 + vec3(1., .72, .42) * step(.8, dice(floor(q * 420.))) * .8 * bump, rim); }
       } else {
         // Under glass: a lake at the middle, woods and fields round it, a town along the shore; and the frame of the roof over them.
@@ -55,5 +62,5 @@ export const createMoonship = () => {
   parts.push(many(BOX(), hull(all, { paint: [0.42, 0.41, 0.39], rough: 0.5, metal: 0.3, plates: 80, seams: 0.4, lamps: 34 }), towers), many(BEAM(), steel, beams), many(BOX(), dark, boxes), lights(all, lamps));
   // Small ships that come and go round it.
   const fleet = []; for (let n = 0; n < 90; n += 1) { const v = from(dice() * 6.28, (dice() - 0.5) * 2.4), r = R + 0.06 + 0.5 * dice() ** 2; fleet.push({ at: v.multiplyScalar(r).toArray(), size: 0.008 + 0.008 * dice(), tint: dice() < 0.7 ? [0.8, 0.92, 1.1] : [1, 0.7, 0.45] }); } parts.push(lights(all, fleet));
-  return workOf(all, parts, {});
+  const work = workOf(all, parts, {}), { set, dispose } = work; work.set = ({ push: hard = 1, ...more }) => { push.value = hard; set(more); }; work.dispose = () => { ground.dispose(); dispose(); }; return work;
 };
