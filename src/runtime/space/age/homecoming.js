@@ -66,7 +66,7 @@ export const readyForHome = async (bundle, { beats = [], land = null, offices = 
   const queued = list(bundle.actions).filter((action) => action?.status === "planned");
   return {
     // (His Actions are for the days after he is back: they stay queued just as he wrote them, for his next skip.)
-    bundle: { ...bundle, actions: list(bundle.actions).filter((action) => !queued.includes(action)), game: { ...game, gameDate: from, ...(Object.keys(over).length ? { scriptedEventState: { ...fired, ...over } } : {}) }, world: withThoseLeft(withoutSpaceTurns(waited(ran.world, since, days)), to) },
+    bundle: { ...bundle, actions: list(bundle.actions).filter((action) => !queued.includes(action)), game: { ...game, gameDate: from, ...(Object.keys(over).length ? { scriptedEventState: { ...fired, ...over } } : {}) }, world: withThoseLeft(withoutSpaceTurns(waited(ran.world, since, days)), to, player) },
     away: { since, to, from, game, world, actions: bundle.actions, events: ran.events, passed: passed.map(({ date, title }) => ({ date, title: clean(title) })), held: ran.held, old: offices ? bothOf(ran.old, ran.spent) : ran.old, ...(offices ? { spent: ran.spent.length, due: ran.due.filter((one) => one.on <= from && !ran.old.some((other) => other.country === one.country)) } : {}), waits: queued.length },
   };
 };
@@ -123,7 +123,7 @@ const scoreOf = (world, country) => Number(world?.powerStatus?.byPolity?.[countr
 const fold = (value) => clean(value).toLowerCase();
 const agedSaid = (years) => (years > 0 ? `${years} now` : "not one yet");
 // His children who are about, with how old each is on a day, the eldest first.
-const childrenOn = (world, date) => { const died = new Set(list(world.circle?.people).filter((one) => one?.status === "dead").map((one) => fold(one.name))); return list(world.household?.children).filter((child) => isGameDate(child?.born) && child.born <= date && !died.has(fold(child.name))).sort((a, b) => (a.born < b.born ? -1 : 1)).map((child) => ({ ...child, years: ageOn(child.born, date) ?? 0 })); };
+const childrenOn = (world, date) => { const died = new Set(list(world.circle?.people).filter((one) => one?.status === "dead").map((one) => fold(one.name))); return list(world.household?.children).filter((child) => isGameDate(child?.born) && child.born <= date && !child.died && !died.has(fold(child.name))).sort((a, b) => (a.born < b.born ? -1 : 1)).map((child) => ({ ...child, years: ageOn(child.born, date) ?? 0 })); };
 // What he paid by the month and has paid off, or came to its end: { said }.
 const paidOff = (before, after, since, to) => {
   const now = new Map(list(after.character?.possessions).map((one) => [one?.id, one]));

@@ -1,0 +1,78 @@
+/*! Open Historia — the family tree's own look. AGPL-3.0-or-later. */
+/* Blood in gold, whoever they are with in rose, those who have died in grey. The window is every screen's: window/window.css. */
+.ohc-screen.ft-screen { --love: #c65b6d; --blood: #66707a; --gone: #7d8790; max-width: none; }
+.ft-screen .oh-win-back + h2 { margin-right: 0; }
+.ft-sub { color: var(--soft); font-size: .95rem; margin-right: auto; }
+.ft-find { position: relative; }
+.ft-find input { background: rgba(0, 0, 0, .3); border: 1px solid rgba(244, 241, 234, .22); border-radius: 999px; box-sizing: border-box; color: var(--ink); font: inherit; font-size: .9rem; min-height: 2.4rem; padding: .3rem 1rem; width: 12rem; }
+.ft-found { background: #1c232a; border: 1px solid #4d5963; border-radius: 12px; display: grid; max-height: 22rem; overflow-y: auto; position: absolute; right: 0; top: calc(100% + .4rem); width: 16rem; z-index: 5; }
+.oh-win .ft-found button { background: transparent; border: none; border-top: 1px solid var(--line); color: var(--ink); cursor: pointer; font: inherit; font-weight: 600; min-height: 2.75rem; padding: .45rem .9rem; text-align: left; }
+.oh-win .ft-found button:first-child { border-top: none; }
+.oh-win .ft-found button:hover { background: rgba(244, 241, 234, .1); }
+.ft-found p { padding: .6rem .9rem; }
+.ft-body { display: grid; flex: 1; grid-template-columns: minmax(0, 1fr) 19rem; grid-template-rows: minmax(0, 1fr) auto; min-height: 0; }
+.ft-scroll { display: grid; grid-template-columns: 6.4rem minmax(0, 1fr); overflow-y: auto; padding: 1.1rem 1.1rem 1.1rem 1.25rem; }
+.ft-rows { position: relative; }
+.ft-rows span { color: #8f979e; font-size: .82rem; font-weight: 700; left: 0; line-height: 1.25; padding-right: .6rem; position: absolute; right: 0; }
+.ft-tree { align-self: start; min-width: 0; position: relative; }
+.ft-tree > svg { display: block; left: 0; overflow: visible; pointer-events: none; position: absolute; top: 0; }
+.ft-screen path { fill: none; stroke: var(--blood); stroke-linejoin: round; stroke-width: 2; }
+.ft-screen path[data-kind=together] { stroke: var(--love); stroke-width: 3; }
+.ft-screen path[data-kind=apart] { stroke: #8d5560; stroke-dasharray: 5 5; stroke-width: 2.5; }
+.ft-screen path[data-kind=adopted] { stroke-dasharray: 2 5; }
+.ft-face { align-items: center; background: #1a2027; border: 2.5px solid var(--gold); border-radius: 999px; box-sizing: border-box; color: var(--gold); display: flex; flex: none; font-size: 1.05rem; font-weight: 800; height: 60px; justify-content: center; overflow: hidden; width: 60px; }
+[data-love] > .ft-face { border-color: var(--love); color: #e58c9b; }
+.ft-face[data-dead] { border-color: var(--gone); color: #a4acb3; }
+.ft-face[data-dead] img { filter: grayscale(1) brightness(.78); }
+.ft-face[data-coming] { border-style: dashed; }
+.ft-face[data-big] { border-width: 3px; font-size: 1.7rem; height: 96px; width: 96px; }
+.ft-tree button { background: transparent; border: none; color: var(--ink); cursor: pointer; font: inherit; position: absolute; }
+.ft-words { display: block; min-width: 0; }
+.ft-tree b { display: -webkit-box; font-size: .96rem; font-weight: 700; line-height: 1.2; overflow: hidden; -webkit-box-orient: vertical; -webkit-line-clamp: 2; }
+.ft-tree em { font-size: .82rem !important; line-height: 1.3; }
+.ft-tree i { color: #f0cd8b; display: -webkit-box; font-size: .82rem; font-style: normal; font-weight: 600; line-height: 1.3; overflow: hidden; -webkit-box-orient: vertical; -webkit-line-clamp: 2; }
+.ft-tree [data-dead] b { color: #b9bfc4; }
+.ft-tree .ft-up { border-radius: 14px; padding: 0 .25rem .4rem; text-align: center; }
+.ft-tree .ft-up b { -webkit-line-clamp: 3; }
+.ft-up .ft-face { margin: 0 auto 5px; }
+.ft-up[data-you] .ft-face { border-width: 4px; }
+.ft-tree .ft-up:hover .ft-face, .ft-tree .ft-lie:hover .ft-face { background: #2a323b; }
+.ft-tree .ft-up[aria-pressed=true]::before { background: rgba(214, 165, 75, .12); border-radius: 14px; box-shadow: 0 0 0 1.5px var(--gold); content: ""; inset: -7px 2px 0; position: absolute; z-index: -1; }
+.ft-tree { isolation: isolate; }
+.ft-tree .ft-lie { align-items: center; background: #171c22; border: 1px solid var(--line); border-left: 4px solid var(--gold); border-radius: 12px; box-sizing: border-box; display: flex; gap: 8px; height: 68px; padding: 6px 7px; text-align: left; }
+.ft-tree .ft-lie[data-love] { border-left-color: var(--love); }
+.ft-tree .ft-lie[data-dead] { border-left-color: var(--gone); }
+.ft-tree .ft-lie[aria-pressed=true] { background: #2b2618; box-shadow: 0 0 0 1px var(--gold); }
+.ft-lie .ft-face { font-size: .84rem; height: 40px; width: 40px; }
+.ft-tree .ft-lie em { font-size: .78rem !important; }
+.ft-lie .ft-words :is(b, em, i) { display: block; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.ft-tree .ft-more { background: #0f1318; border: 1px solid rgba(214, 165, 75, .55); border-radius: 999px; color: #f0cd8b; font-size: .78rem; font-weight: 700; min-height: 1.5rem; padding: 0 .7rem; transform: translateX(-50%); white-space: nowrap; }
+.ft-tree .ft-more:hover, .ft-tree .ft-more[aria-expanded=true] { background: #2b2618; }
+.ft-none { max-width: 26rem; padding-top: 12rem; }
+.ft-side { align-content: start; border-left: 1px solid var(--line); display: grid; gap: .7rem; grid-column: 2; grid-row: 1 / span 2; overflow-y: auto; padding: 1.1rem; }
+.oh-win .ft-hero { background: rgba(214, 165, 75, .1); border-color: rgba(214, 165, 75, .45); display: grid; justify-items: center; text-align: center; }
+.ft-hero h3 { margin-top: .5rem; }
+.oh-win .ft-tie { color: #f0cd8b; font-size: 1.05rem; font-weight: 700; }
+.ft-hero .oh-person-press { justify-content: center; }
+.oh-people-screen .ft-side .pol-line { border-top: 1px solid var(--line); font-size: .94rem; padding: .42rem 0; }
+.oh-people-screen .ft-side small + .pol-line { border-top: none; }
+.ft-side .pol-line > span { color: var(--soft); }
+.oh-win .ft-line { color: var(--ink); font-size: .95rem; }
+.ft-one { display: block; }
+.ft-side .pol-line:has(.ft-one + .ft-one) { flex-wrap: wrap; row-gap: .15rem; }
+.ft-side .pol-line:has(.ft-one + .ft-one) > b { display: flex; flex: 1 0 100%; flex-wrap: wrap; gap: .1rem .9rem; justify-content: flex-start; text-align: left; }
+.ft-legend { align-items: center; border-top: 1px solid var(--line); color: var(--soft); display: flex; flex-wrap: wrap; font-size: .84rem; gap: .35rem 1.7rem; padding: .6rem 1.25rem; }
+.ft-legend svg { margin-right: .5rem; vertical-align: middle; }
+.ft-legend i { background: #4a4f55; border: 2px solid var(--gone); border-radius: 99px; display: inline-block; height: 10px; margin-right: .5rem; vertical-align: -2px; width: 10px; }
+/* (Clear of the game menu's button, in the corner.) */
+@media (min-width: 901px) { .ohc-screen.ft-screen { left: 4.1rem; } }
+@media (max-width: 900px) {
+  .ft-body { display: block; overflow-y: auto; }
+  .ft-scroll { grid-template-columns: minmax(0, 1fr); overflow: visible; padding: .9rem .8rem 0; }
+  .ft-rows { display: none; }
+  .ft-side { border-left: none; border-top: 1px solid var(--line); padding: .8rem; }
+  .ft-sub { flex-basis: 100%; order: 3; }
+  .ft-find { flex: 1 1 100%; order: 4; }
+  .ft-find input, .ft-found { width: 100%; }
+  .ft-tree .ft-more { min-height: 1.75rem; }
+}

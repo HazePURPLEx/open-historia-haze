@@ -4,6 +4,7 @@
 // limit. Left alone, each is what it always was. Pure.
 import { GALAXY_DIALS, RESEARCH, TREE_DIALS, WORK_DIALS } from "../space/age/dials.js";
 import { changesOf } from "./builtIn.js";
+import { globalTurn } from "./locks.js";
 
 export const NUMBERS = Object.freeze([
   { id: "n-asks", usual: 2, text: "At most {n} things a month wait for your answer: requests, offers, crises. The rest is told as news." },
@@ -100,6 +101,7 @@ export const MOSTS = Object.freeze([
   { id: "m-girlfriends", usual: 200, text: "You can have at most {n} girlfriends." },
   { id: "m-lovers", usual: 600, text: "Your records hold at most {n} lovers." },
   { id: "m-children", usual: 400, text: "You can have at most {n} children." },
+  { id: "m-family", usual: 1000, text: "The game keeps at most {n} grandchildren and others who come after them. Once there are that many, no more are born by themselves." },
   { id: "m-groups", usual: 12, text: "You can have at most {n} groups of your own." },
   { id: "m-ais", usual: 30, text: "You can have at most {n} AIs." },
   { id: "m-copies", usual: 100000, text: "There can be at most {n} copies of one AI." },
@@ -293,6 +295,7 @@ export const SPACE_BATTLES = Object.freeze([
   part("b-more", 8, "Those who come after a base of theirs is taken have {n} more for each one you took.", { high: 9999 }),
   part("b-far", 30, "Those in the regions of the galaxy have {n} more.", { high: 9999 }),
   part("b-base", 50, "They are {n}% stronger at their base.", { high: 9999 }),
+  part("b-hunted", 2, "A ship you are paid to bring down is a gunboat, with {n} small ships beside it.", { none: 0, high: 99 }),
   part("b-hurt", 12, "Ships of theirs that you brought down are missing for {n} months."),
 ]);
 // Rare goods in space (runtime/space/age/wares.js). A deleted one is that nothing of it happens.
@@ -441,36 +444,49 @@ export const SPACE_JOBS = Object.freeze([
   part("j-air", 170, "In flight a ship without power has air for {n} seconds.", { none: Infinity, high: 9999 }),
   part("j-rock", 20, "Each rock that hits a ship without power takes {n}% of its air."),
   part("j-across", 7, "It takes {n} seconds beside a ship without power till everybody is across.", { high: 9999 }),
-  part("j-gone", 9, "Whoever you hunt has got away after {n} seconds out of range.", { none: Infinity, high: 9999 }),
   { id: "n-hold", usual: 20, none: Infinity, high: 99999999, text: "The ship you fly has room for {n} loads." },
 ]);
-const MOST = 1000, by = new Map([...NUMBERS, ...PLOT_NUMBERS, ...RELIGION, ...PEOPLE_ALOFT, ...LEGEND_NUMBERS, ...STAND_NUMBERS, ...SPACE_GOODS, ...LINKS, ...STEP_IN, ...COLONY_PEOPLE, ...SPACE_CLIMB, ...SPACE_EXOTIC, ...SPACE_OTHERS, ...SPACE_JOBS, ...SPACE_BATTLES, ...MOSTS].map((one) => [one.id, one]));
+// Those who come after him (runtime/family/livingOn.js). A deleted one is that nothing of it happens, or that nothing stops it.
+export const FAMILY = Object.freeze([
+  { id: "f-on", usual: 1, only: true, text: "Your grown children, and those who come after them, live on by themselves as time passes, as the rules below say. What you or the story say of somebody always comes first." },
+  part("f-from", 20, "Once they are grown up and {n} or older they may find a partner. Deleted, nobody does.", never),
+  part("f-partner", 12, "Each year {n} of 100 of those who are alone find one: a daughter a man, a son a woman, unless you or the story say otherwise."),
+  part("f-child", 14, "Each year {n} of 100 couples have a child, ten months or more after the last one."),
+  part("f-until", 42, "They have children till one of the two is older than {n}. Deleted, there is no such age.", never),
+  part("f-most", 4, "By itself a couple has at most {n} children.", never),
+  part("f-work", 21, "They take a job when they are {n}. Deleted, nobody does.", never),
+  part("f-old", 85, "They and their partners die of old age at about {n}, up to 15 years sooner or later. Whoever has stopped ageing doesn't. Deleted, nobody dies of old age.", { ...never, high: 100000 }),
+]);
+const MOST = 1000, by = new Map([...NUMBERS, ...PLOT_NUMBERS, ...RELIGION, ...FAMILY, ...PEOPLE_ALOFT, ...LEGEND_NUMBERS, ...STAND_NUMBERS, ...SPACE_GOODS, ...LINKS, ...STEP_IN, ...COLONY_PEOPLE, ...SPACE_CLIMB, ...SPACE_EXOTIC, ...SPACE_OTHERS, ...SPACE_JOBS, ...SPACE_BATTLES, ...MOSTS].map((one) => [one.id, one]));
 export const usualOf = (id) => by.get(id).usual;
 // What it is in this scenario: his number, no limit where he deleted it, and the usual one where he said nothing.
 export const ruleNumber = (world, id) => {
-  const { usual, none = MOST, part: parted = false, high = MOST } = by.get(id), said = world?.builtInRules ? changesOf(world)[id] : undefined;
+  const { usual, none = MOST, part: parted = false, high = MOST } = by.get(id), said = changesOf(world)[id];
   if (said === undefined) return usual;
   const number = parted ? Number(said) : Math.floor(Number(said)); return !said.trim() ? none : Number.isFinite(number) && number >= 0 ? Math.min(high, number) : usual;
 };
-export const ruleHolds = (world, id) => !(world?.builtInRules && changesOf(world)[id]?.trim() === "");
+export const ruleHolds = (world, id) => changesOf(world)[id]?.trim() !== "";
 
 export const HIGHEST = 99999999;
 // The most of a thing is asked for where only a record is at hand, so what the world at hand says is kept here (gameState.js normalizeWorldState takes it up).
 const seen = new Map();
-let hand = {};
+let hand = {}, lastWorld = {}, turn = 0;
 // Whether he may write a part of a whole one ("0.5").
 export const mayPart = (id) => by.get(id).part === true;
 export const highestOf = (id) => by.get(id).high ?? (id.startsWith("m-") ? HIGHEST : MOST - 1);
 export const takeLimits = (world) => {
-  const his = world?.builtInRules ? changesOf(world) : {}; hand = {};
+  const his = changesOf(world); hand = {}; turn = globalTurn();
+  lastWorld = { builtInRules: world?.builtInRules, lockedRules: world?.lockedRules };
   for (const { id, usual, high } of MOSTS) if (typeof his[id] === "string") {
     const said = his[id].trim(), number = Math.floor(Number(said)), most = !said ? high ?? Infinity : Number.isFinite(number) && number >= 0 ? Math.min(high ?? HIGHEST, number) : usual;
     hand[id] = most; if (most > (seen.get(id) ?? usual)) seen.set(id, most);
   }
 };
 // How many there can be before one more is refused; and how many a record keeps, never fewer than any world here has asked for, so that nothing of a game is lost.
-export const mostOf = (id) => hand[id] ?? usualOf(id);
-export const keptOf = (id) => Math.max(usualOf(id), seen.get(id) ?? 0);
+// (The global rules can come in after the world at hand did.)
+const fresh = () => { if (turn !== globalTurn()) takeLimits(lastWorld); };
+export const mostOf = (id) => { fresh(); return hand[id] ?? usualOf(id); };
+export const keptOf = (id) => { fresh(); return Math.max(usualOf(id), seen.get(id) ?? 0); };
 // `after` without what is one too many. What was there `before` always stays.
 export const noMore = (id, before, after) => {
   const most = mostOf(id); if (after.length <= most || after.length <= before.length) return after;
@@ -478,3 +494,5 @@ export const noMore = (id, before, after) => {
   return after.filter((one) => had.has(one.id) || (room -= 1) >= 0);
 };
 export const noneTooMany = (ids, before, after) => { let out = after; for (const [key, id] of Object.entries(ids)) { const rows = noMore(id, before[key] || [], after[key] || []); if (rows !== after[key] && after[key]) out = { ...out, [key]: rows }; } return out; };
+// All of them, whatever their kind: what can be locked or made global (GameUI/GlobalRules.jsx, server/gameRules.js).
+export const EVERY_NUMBER = Object.freeze([...by.values()]);

@@ -15,6 +15,7 @@ You can fly your own ship into a battle with your fleet beside you, against pira
 - `src/runtime/space/age/bands.js`: the pirates as a side to fight: how strong, where, the warning, who goes, what comes of it.
 - `pirates.js`, `farPirates.js`, `governors.js`, `waits.js`, `choices.js`, `always.js`: they fight by strength now, and ask.
 - `src/Game/Space/fly/battle/`: the battle itself; `BattleScreen.jsx` is its screen, opened by `Flight.jsx` ("Fight them", F).
+- `src/runtime/space/age/hunted.js`: a ship somebody pays to have brought down. Found among the rocks (`fly/jobs/play.js` ends "found"), it turns on him: a gunboat with two small ships beside it (`b-hunted`), and his warships over that world help. The row of `age.battles` names it (`downed: [{ …, vessel }]`), and `jobs.js` pays by that. Beaten, he keeps the job until its last day. It no longer runs away, so that rule (`j-gone`) is gone. On a job "Fight them" (F) is away until the job is over.
 - `src/Game/Space/Battles.jsx`: who goes, the warning, the last battles.
 - `src/runtime/rules/numbers.js`: every number, under Rules & AI, "Battles in space".
 - `src/Game/GameUI/devMode.jsx`: Dev mode puts pirates at a star.
@@ -34,4 +35,6 @@ The notice `2027-01-space-battles`, with a theme of its own.
 
 ## Open
 - Not checked: a real graphics card, the sound by ear, Dev mode's new section by eye (its working is tested).
-- Only pirates to fight so far. No base buildings to shoot at, and no special ability for each ship.
+- Checked by simulation: a clumsy pilot alone wins 15 or 16 of 16 hunts, in each of the four ships.
+- In Chromium: a hunt lost, begun again and won, paid once; pirates and a bounty at one world at once; a fight straight after coming up from the air of a world.
+- Only pirates and hunted ships to fight so far. No base buildings to shoot at, and no special ability for each ship.

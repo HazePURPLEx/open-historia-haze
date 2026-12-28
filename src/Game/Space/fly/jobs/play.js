@@ -1,11 +1,11 @@
 /*! Open Historia — flying a job: what goes on round the ship while it is done © 2026 Nicholas Krol, AGPL-3.0-or-later (see LICENSE). */
 // Sums only, as in flight.js: no picture and no key. It is given the flight's own state and moves what a job adds to it (things.js draws that). Who made the job, what it
-// pays and what comes of it is runtime/space/age/jobs.js's: here it only ends "done" or "lost".
+// pays and what comes of it is runtime/space/age/jobs.js's: here it only ends "done" or "lost", or "found".
 //
 //   deliver   loads through a field of rocks: each hard knock costs one, and they are wanted by a time
 //   smuggle   past patrols who look ahead of themselves: the faster the ship goes, the further off they see it. Behind a rock or a world nobody sees it
 //   rescue    a ship that drifts and turns, its air running out, with rocks on their way to it: shoot those, and stay close till everybody is across
-//   hunt      somebody who hides without engines, and runs once found. It doesn't shoot back here: fights are the battles' own part
+//   hunt      somebody who hides without engines among the rocks. Once found it turns on him, and that is a battle: it ends "found" here
 import * as THREE from "three";
 import { groundAt, metAt, nearest, rockAt } from "../flight.js";
 
@@ -13,7 +13,7 @@ export const PLAY = Object.freeze({
   deliver: { far: 4300, seconds: 80, rocks: 44, near: 70, knock: 1 },
   smuggle: { far: 3900, patrols: 5, near: 70, sees: { still: 130, slow: 330, fast: 640 }, wide: 0.62, notice: 1.5, forget: 4, chase: 0.8, reach: 42, caught: 2, lost: 720 },
   rescue: { far: 1500, seconds: 170, near: 30, slow: 16, across: 7, every: 10, from: 330, quick: 30, knock: 0.2 },
-  hunt: { far: 1900, finds: 420, runs: 1.5, holds: 42, lost: 1900, gone: 9 },
+  hunt: { far: 1900, finds: 420 },
 });
 const V = (x = 0, y = 0, z = 0) => new THREE.Vector3(x, y, z), FRONT = V(0, 0, -1), ease = (rate, dt) => 1 - Math.exp(-rate * dt), looks = new THREE.Matrix4();
 const towards = (turn, way, up, dt, rate) => { if (way.lengthSq() > 1e-6) turn.slerp(new THREE.Quaternion().setFromRotationMatrix(looks.lookAt(V(), way, up)), ease(rate, dt)); };
@@ -23,7 +23,7 @@ export const createPlay = (kind, state, { loads: brought = 10, ...own } = {}) =>
   const its = { ...PLAY[kind], ...own }, { dice } = state, front = FRONT.clone().applyQuaternion(state.turn), { ball } = nearest(state, state.at), up = state.at.clone().sub(ball.at).normalize(), right = front.clone().cross(up).normalize();
   const toss = (much) => V(dice() - 0.5, dice() - 0.5, dice() - 0.5).multiplyScalar(2 * much), clear = (at) => { const now = nearest(state, at), least = now.ball.low + 70; return now.high < least ? at.sub(now.ball.at).setLength(now.ball.r + least).add(now.ball.at) : at; };
   const start = state.at.clone(), goal = clear(start.clone().addScaledVector(front, its.far).addScaledVector(up, its.far * 0.2).addScaledVector(right, its.far * (dice() < 0.5 ? -0.22 : 0.22)));
-  const play = { kind, things: [], goal, left: its.seconds ?? null, air: 1, loads: brought, brought, its, seen: 0, chased: false, across: 0, close: false, found: false, off: 0, over: "", why: "", ended: "", seconds: 0 };
+  const play = { kind, things: [], goal, left: its.seconds ?? null, air: 1, loads: brought, brought, its, seen: 0, chased: false, across: 0, close: false, over: "", why: "", ended: "", seconds: 0 };
   const rock = (at, way, r) => { const one = rockAt(state, at, r, way); one.turn.random(); state.targets.push(one); return one; };
   const thing = (role, at, more = {}) => { const one = { role, at, way: V(), turn: new THREE.Quaternion(), burn: 0, ...more }; play.things.push(one); return one; };
   // (`ended`: what jobs.js makes of it. Too late, or got away, he can go out again for it.)
@@ -36,12 +36,12 @@ export const createPlay = (kind, state, { loads: brought = 10, ...own } = {}) =>
     for (let n = 0; n < 14; n += 1) rock(start.clone().lerp(goal, 0.06 + 0.2 * dice()).add(toss(260)), toss(3), 9 + 12 * dice());
     for (let n = 0; n < its.patrols; n += 1) { const line = goal.clone().sub(start), middle = clear(start.clone().addScaledVector(line, 0.2 + (0.62 * n) / (its.patrols - 1)).add(toss(60))), round = V().copy(up).addScaledVector(right, dice() - 0.5).normalize(), side = line.normalize().cross(round).normalize(); thing("patrol", middle.clone(), { middle, side, ahead: round.clone().cross(side), beat: dice() * 6.3, wide: 170 + 90 * dice(), quick: (n % 2 ? -1 : 1) * (0.16 + 0.07 * dice()), after: false }); }
   }
-  let wreck = null, next = 5, coming = [], raider = null, hides = null;
+  let wreck = null, next = 5, coming = [], hides = null;
   if (kind === "rescue") { wreck = thing("wreck", clear(start.clone().addScaledVector(front, its.far).addScaledVector(up, 160)), { axis: toss(1).normalize() }); play.goal = wreck.at; }
   if (kind === "hunt") {
     const at = clear(start.clone().addScaledVector(front, its.far).addScaledVector(up, 260).addScaledVector(right, 300 * (dice() - 0.5)));
-    raider = { id: (state.last += 1), kind: "raider", at: at.clone(), way: V(), r: 3.2, holds: its.holds, beat: dice() * 50, turn: new THREE.Quaternion(), age: 9, piece: true }; hides = thing("raider", raider.at, { beat: raider.beat, whole: its.holds }); play.goal = at;
-    for (let n = 0; n < 12; n += 1) rock(at.clone().add(toss(260)), toss(2), 10 + 14 * dice()); state.targets.push(raider);
+    hides = thing("raider", at.clone()); play.goal = at;
+    for (let n = 0; n < 12; n += 1) rock(at.clone().add(toss(260)), toss(2), 10 + 14 * dice());
   }
   // Whether nothing stands between two places.
   const open = (from, to) => { const way = to.clone().sub(from), far = way.length(); way.divideScalar(far || 1); const ground = groundAt(state, from, way); if (ground !== null && ground < far) return false; return !state.targets.some((one) => { if (one.kind !== "rock" || one.r < 6) return false; const t = metAt(from, way, one.at, one.r); return t !== null && t > one.r && t < far; }); };
@@ -72,21 +72,12 @@ export const createPlay = (kind, state, { loads: brought = 10, ...own } = {}) =>
       play.knocked = Math.max(0, (play.knocked || 0) - dt); play.coming = coming; const far = state.at.distanceTo(wreck.at); play.close = far < its.near; play.across = play.close && state.way.length() < its.slow ? play.across + dt : Math.max(0, play.across - dt * 0.5);
       if (play.across >= its.across) end("done", "Everybody is aboard your ship."); else if (play.air <= 0) end("lost", "Their air ran out before you got there.");
     },
-    hunt: (dt) => {
-      const to = raider.at.clone().sub(state.at), far = to.length(); hides.whole = its.holds; if (!play.found && (far < its.finds || raider.holds < its.holds)) play.found = true;
-      if (play.found) {
-        // It runs from the ship, now this way and now that, and comes round the rocks when it can.
-        const t = raider.beat + play.seconds, away = to.divideScalar(far || 1), aside = away.clone().cross(up).normalize(), over = nearest(state, raider.at), way = away.addScaledVector(aside, Math.sin(t * 0.9) * 1.1).addScaledVector(up, Math.sin(t * 0.63 + 1) * 0.7); if (over.high < over.ball.low + 110) way.addScaledVector(raider.at.clone().sub(over.ball.at).normalize(), 1.6);
-        hides.way.lerp(way.normalize().multiplyScalar(state.row.speed * its.runs * (Math.sin(t * 0.37) > 0.55 ? 1.45 : 1)), ease(1.3, dt)); hides.burn = 1;
-      }
-      hides.at.addScaledVector(hides.way, dt); clear(hides.at); towards(hides.turn, hides.way, up, dt, 3.5); raider.at = hides.at.clone(); raider.way.copy(hides.way); play.hurt = 1 - Math.max(0, raider.holds) / its.holds;
-      // (Whatever is far behind the ship is taken out of the flight: this one stays.)
-      if (!state.targets.includes(raider) && !play.over) state.targets.push(raider); play.off = play.found && far > its.lost ? play.off + dt : 0; if (play.off > its.gone) end("lost", "It got away.", "again"); if (play.found) play.goal = hides.at;
-    },
+    // (It has seen him, too: from here on it is a battle, battle/ and runtime/space/age/hunted.js.)
+    hunt: () => { if (state.at.distanceTo(hides.at) < its.finds) end("found", "", "fight"); },
   };
   // Before each step of the flight.
   play.step = (dt) => { if (play.over) return; play.seconds += dt; if (play.left !== null && kind === "deliver") play.left = Math.max(0, play.left - dt); moves[kind](dt); };
   // What the flight tells of (flight.js `events`).
-  play.heard = (one) => { if (one.kind === "bump" && kind === "deliver" && !play.over) { play.loads = Math.max(0, play.loads - its.knock); play.knocked = 1; } if (one.kind === "burst" && one.what === "raider") { hides.gone = true; end("done", "It won't trouble anybody again."); } };
+  play.heard = (one) => { if (one.kind === "bump" && kind === "deliver" && !play.over) { play.loads = Math.max(0, play.loads - its.knock); play.knocked = 1; } };
   return play;
 };
