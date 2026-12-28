@@ -53,6 +53,21 @@ import { RELEASES } from "./notesReleases.js";
 // The updates since the notice existed, newest first (new ones at the top); with the past (notesPast.js) they
 // make UPDATES, newest first by date.
 const NEW_UPDATES = [
+  // Two ships whose shape and paint come out of files (Game/Space/fly/found.js).
+  {
+    id: "2027-01-orionis-and-raptor",
+    kind: "minor",
+    date: "2027-01-01",
+    banners: [{
+      title: "Two new ships to fly",
+      items: [
+        "The Orionis: long and white, with great ring engines at its sides and its crew behind the glass. It is 32 metres long.",
+        "The Raptor: a small, fast fighter in white and gold, with a gun at the end of each wing.",
+        "Both have two fast guns. Open Space, look at the Earth's card, and pick one under your own ship.",
+      ],
+      button: "To the stars",
+    }],
+  },
   // Fleets and pirates that shoot back (docs/integration/space-age/next/battles.md).
   {
     id: "2027-01-space-battles",

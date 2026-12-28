@@ -15,11 +15,11 @@ const world = ({ found = ["Life Support"], site = { name: "Sutherland", lng: -4.
 });
 const owned = (more) => withShipBought(world(more), ME, "kestrel", when).world, NEAR = ["Life Support", "Living off the Land", "Orbital Dock", "Lift Engine", "Fusion Engine"];
 
-test("he buys each of the four once, for what the Rules & AI page says, and flies the last he bought", () => {
-  assert.equal(ownShipPrice(world()), 5e7); let now = world(); const had = fortuneOf(now, ME);
+test("he buys each of them once, for what the Rules & AI page says, and flies the last he bought", () => {
+  assert.equal(ownShipPrice(world()), 5e7); let now = world({ money: 5e8 }); const had = fortuneOf(now, ME);
   for (const kind of Object.keys(OWN_SHIPS)) { const next = withShipBought(now, ME, kind, when); assert.equal(next.problem, undefined, kind); now = next.world; assert.equal(flownShip(now).kind, kind); }
   assert.equal(fortuneOf(now, ME), had - 5e7 * ownShips(now).length); assert.match(withShipBought(world({ money: 1e6 }), ME, "kestrel", when).problem, /It costs £50,000,000, and you have £1,000,000/); assert.match(withShipBought(now, ME, "kestrel", when).problem, /already/); assert.match(withShipBought(now, ME, "teapot", when).problem, /no such/);
-  const back = withShipFlown(now, "own-1", when).world; assert.equal(flownShip(back).kind, "kestrel"); assert.deepEqual(pilotPart.moved(ageOf(now), ageOf(back)), ["You fly the Kestrel"]); assert.ok(withShipFlown(now, "own-9", when).problem);
+  const back = withShipFlown(now, "own-1", when).world; assert.equal(flownShip(back).kind, "orionis"); assert.deepEqual(pilotPart.moved(ageOf(now), ageOf(back)), ["You fly the Orionis"]); assert.ok(withShipFlown(now, "own-9", when).problem);
   const cheap = { ...world({ money: 1e6 }), builtInRules: { "n-own-ship-price": "1" } }; assert.equal(ownShipPrice(cheap), 1e6); assert.equal(withShipBought(cheap, ME, "anvil", when).problem, undefined);
 });
 test("he needs Life Support and a launch site of his own, unless he takes that rule away", () => {

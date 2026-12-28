@@ -9,7 +9,7 @@ const UP = new Vector3(0, 1, 0), LEGS = [[0, -0.3], [-0.128, 0.2], [0.128, 0.2]]
 export const createStanding = (make) => {
   const made = make(), group = new Group(), hull = [], stuff = new Map(), box = new Box3(); made.set({ burn: 0, sun: UP, eye: UP, earth: UP.clone().negate(), seconds: 0 });
   made.group.traverse((mesh) => {
-    if (!mesh.isMesh) return; const own = mesh.material?.uniforms; if (!own?.paint) { mesh.visible = false; return; }
+    if (!mesh.isMesh) return; if (mesh.userData.stands) { const its = mesh.userData.stands(); stuff.set(mesh.uuid, its); mesh.userData.was = mesh.material; mesh.material = its; mesh.castShadow = !its.transparent; mesh.receiveShadow = true; mesh.frustumCulled = false; hull.push(mesh); return; } const own = mesh.material?.uniforms; if (!own?.paint) { mesh.visible = false; return; }
     const paint = own.paint.value, how = own.how.value, key = [...paint.toArray(), how.x, how.y].join(); if (!stuff.has(key)) stuff.set(key, new MeshStandardMaterial({ color: new Color().setRGB(...paint.toArray()), roughness: Math.max(0.32, how.x), metalness: how.y * 0.8 }));
     mesh.userData.was = mesh.material; mesh.material = stuff.get(key); mesh.castShadow = mesh.receiveShadow = true; mesh.frustumCulled = false; hull.push(mesh);
   });

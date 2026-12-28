@@ -15,7 +15,7 @@ const Name = ({ ship, as: As }) => <As data-no-translate={ship.key === OWN_DESIG
 // `form`: what a press that opens this part of the card asks for; `onBought`: once he has his first.
 export function YourShip({ world, player, when, said, go, map, onTree, form = "ship", onBought }) {
   const { date } = when, his = ownShips(world), flown = flownShip(world), needs = ownShipNeeds(world, date), price = ownShipPrice(world), holds = fortuneOf(world, player), poor = Number.isFinite(holds) && holds !== null && holds < price;
-  const [open, setOpen] = useState(false), [pick, setPick] = useState(""), kind = (shipNamed(world, pick) && pick) || flown?.kind || "kestrel", one = shipNamed(world, kind), owned = his.find((ship) => ship.kind === kind), choosing = open || !flown;
+  const [open, setOpen] = useState(false), [pick, setPick] = useState(""), kind = (shipNamed(world, pick) && pick) || flown?.kind || "orionis", one = shipNamed(world, kind), owned = his.find((ship) => ship.kind === kind), choosing = open || !flown;
   const now = himOn(world, date), away = !fliesRound(world, date), held = away && ["going", "coming"].includes(now?.state);
   return <article className="oh-your-ship" data-form={form}>
     <small>Your own ship</small>
