@@ -267,6 +267,7 @@ const householdNotes = (beforeRaw, afterRaw) => {
     ["profiles", "Profile", (r) => fold(r.name)],
     ["pregnancies", "Pregnancy", (r) => fold(r.mother)],
     ["children", "Child", (r) => fold(r.id || `${r.mother} ${r.born}`)],
+    ["family", "Family", (r) => fold(r.id)],
   ];
   for (const [key, label, keyOf] of people) {
     // A Bride's own lover record (the log keeps one for her nights) is not a lover of his.

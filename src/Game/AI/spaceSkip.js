@@ -18,12 +18,12 @@ import { HELD_TURN, beginSimulation, endSimulation, getHeldTurn, getParkedTurn, 
 const list = (value) => (Array.isArray(value) ? value : []);
 const breathe = () => new Promise((resolve) => { setTimeout(resolve, 0); });
 
-// The game as it stands, where this can be done to it now; else it says why not.
-export const readyGame = async () => {
+// The game as it stands, where this can be done to it now; else it says why not. `any`: a game about a country too (Earth's own days, liveTime.js).
+export const readyGame = async ({ any = false } = {}) => {
   if (isSimulationBusy()) throw new Error("A turn is being made. Wait for it to finish.");
   if (Object.values(HELD_TURN).some((kind) => getHeldTurn(kind)) || getParkedTurn()) throw new Error("A skip is waiting for you on the Timeline. Finish it or throw it away first.");
   const bundle = await readGameStateBundle({ force: true });
-  if (!playerIsPerson(bundle.world, bundle.game?.country)) throw new Error("This is only for a game about one person.");
+  if (!any && !playerIsPerson(bundle.world, bundle.game?.country)) throw new Error("This is only for a game about one person.");
   if (hasSceneInProgress(bundle.world)) throw new Error("A scene is open. End it or set it aside first.");
   return bundle;
 };
