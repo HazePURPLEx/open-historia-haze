@@ -1,6 +1,6 @@
 # Space stations: build one, dock, and walk its street
 
-**28 December 2026 · thread "Add space stations to the game" · `claude/project-thread-ymib7l`.** Built on the joined branch `claude/project-thread-smw9wf`, with the jobs and police of `claude/project-thread-3pm0nc` (`88fb46dd7`) merged in.
+**28 December 2026 · thread "Add space stations to the game" · `claude/project-thread-ymib7l`.** Built on the joined branch `claude/project-thread-smw9wf`, as it was at `1a65dea16`, with the jobs and police of `claude/project-thread-3pm0nc` (`88fb46dd7`) merged in.
 
 ## For the owner
 You can build a station round any world you have reached, in three sizes. You fly up to it, press E, and your ship docks by itself. You get out beside it in the harbour, take the lift down, and walk the street: bar, workshop, market, rooms and a job board, and a yard on the largest. Others can own stations too, and turn you away if they think badly of you.
@@ -16,30 +16,36 @@ You said yes to the page with its seven limits on 28 December, 19:40. What you w
 7. Giant rocks stay clear of a station, and nobody can fly through it.
 8. At most eight people are drawn in a street at once.
 
+9. The grey station's ring is three times as broad as in your file, so the street fits in it, and it has a harbour on its tower that we added. It turns. The white and gold one stands still, so that ships can dock at all four of its blocks.
+
+Your two stations are the Wheel (grey) and the Twin wheel (white and gold): your yes, 28 December, 21:32.
+
 Every number is on the Rules & AI page under "Space stations".
 
 ## What changed
 - Records and rules: `src/runtime/space/age/stations.js` (who owns what, sizes, money, who gets in), `buying.js` (the market), `stationFolk.js` (who is about and what they say), `STATION_NUMBERS` in `rules/numbers.js`.
 - Drawing: `src/Game/Space/stations/` (`look.js` outside, `hall.js` the harbour, `street.js`, `inside.js` and `bend.js` the street, `beyond.js` what is seen outside, `near.js` docking and keeping clear).
+- The two stations' own shapes: `public/space-age/stations/` (`wheel`, `twin`: a `.bin` each with a near and a far version, 110,000 and 36,000 triangles, and three pictures each), read by `stations/models.js`. Made out of the owner's files Orbital Ring Citadel and Aegis Orbital Citadel (Meshy, CC0: `/licences/meshy/README.md` in the project's files) by `scripts/space-age/stations/make.mjs`.
 - Walking about in it: `aboard.js` and `StationWalk.jsx`; the counters in `counters.jsx`; the cards in `StationsHere.jsx`. An Outpost has no street: its counters are on the card.
 - Flying: `fly/scene.js` and `fly/Flight.jsx` dock, and tell distance and speed in metres beside a station.
 - The map of space draws every station round every world (`spaceView.js`, `zoom/shipsOn.js`). A press opens its card. A docked ship is shown with its station.
 - One length for everything: 6.4 m to a length of the flight (`src/runtime/space/shipSizes.js`). The Kestrel is 16 m long, a person 1.8 m, a Wheel 270 m.
 
 ## Tests
-@@TESTS@@
+- The whole suite, 17,374 tests: the 22 language packs, the institution translations and "no secret rules" fail as they did, and `ourCommunity.test.js` ("the list is of the files as they are now"), which fails the same on the joined branch without this. After the last merge, the 886 tests of space, rules, notices and texts: only "no secret rules".
+- `npm run build` finishes. eslint: no errors.
 - Played in Chromium (dev server, a new game, Dev mode for the money): built a Wheel round the Earth, flew up, docked, lift, street, bar, market (bought and sold crops), workshop, rooms, a talk in the street, map and menus and back, flew out. A Twin wheel and an Outpost round the Moon and a Wheel of France's round Mars were put into the save by the game's own functions: both streets and the yard; a delivery taken from the Moon's board, flown to Mars, handed over and paid; France at 10 of 100 said no, at the dock and on the card, and at 60 let him in.
+- With the owner's two stations in: flown up to the Wheel round Mars, docked, harbour, lift, street, back, flown out and docked again. The Twin wheel's outside, harbour and street were looked at on the test page (`scripts/space-age/station-test/`), not flown to in the game.
 - Moved from world to world by changing the save, not by flying there.
 - Not checked: how fast it runs on a real graphics card. Here it is drawn without one.
 - AI requests: nothing here asks the AI for anything or tells it anything.
 
 ## Players see
-The update notice `2026-12-space-stations`, four pictures.
+The update notice `2026-12-space-stations`, four pictures (Mars, Saturn, and the two stations by themselves: `public/space-age/stations`).
 
 ![Docking at a Twin wheel](docking.jpg)
 ![Your ship in the harbour](harbour.jpg)
 ![The market](market.jpg)
-![The notice](notice.jpg)
 
 ## Open
 - Hiring at the bar waits for "Give your ship a crew": its panel goes into `Bar` in `counters.jsx`.
