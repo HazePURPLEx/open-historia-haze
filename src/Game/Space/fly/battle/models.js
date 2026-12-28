@@ -6,7 +6,7 @@ import { sameDice } from "../../../../runtime/space/age/galaxyShape.js";
 import { BEAM, BOX, NOISE, SEEN } from "../../works/real/kit.js";
 import { box, hullOf, mirrored, nozzle, studs, tube, wingOf } from "../shapes.js";
 import { MAKE } from "../ships.js";
-import { KINDS } from "./kinds.js";
+import { KINDS } from "../../../../runtime/space/battleKinds.js";
 
 const V = (x = 0, y = 0, z = 0) => new THREE.Vector3(x, y, z), BLUE = [0.45, 0.72, 1], WARM = [1, 0.5, 0.18], RED = [1, 0.16, 0.08], GREEN = [0.3, 1, 0.45], WHITE = [0.9, 0.95, 1];
 // Each plate: its colour, how rough, how much of a metal, how many plates to a length of one, how deep its seams are, and what light it has of its own (1 lit windows, 2 a strip of glass, 3 a gun that warms, 4 the mouth of an engine; 5: painted in the colour of its side).

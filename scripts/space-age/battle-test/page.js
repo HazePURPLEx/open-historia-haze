@@ -1,7 +1,7 @@
 /*! Open Historia — the test page for battles in space: keys, pointer and what is written over the picture © 2026 Nicholas Krol, AGPL-3.0-or-later (see LICENSE). */
 // Not part of the game: build.mjs makes one small page of it, to try a battle. The battle itself is src/Game/Space/fly/battle.
 import { giveOrder, pushPower, there } from "../../../src/Game/Space/fly/battle/battle.js";
-import { KINDS } from "../../../src/Game/Space/fly/battle/kinds.js";
+import { KINDS } from "../../../src/runtime/space/battleKinds.js";
 import { createBattleScene } from "../../../src/Game/Space/fly/battle/scene.js";
 import { withBattle } from "../../../src/Game/Space/fly/battle/where.js";
 import { SHIPS } from "../../../src/Game/Space/fly/flight.js";

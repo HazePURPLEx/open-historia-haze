@@ -259,6 +259,31 @@ export const STAND_NUMBERS = Object.freeze([
   much("j-hungry", 15, "That they go hungry: {n}."),
   much("j-sure", 5, "They stand with one of you once it comes to {n} or more. Those who can't decide stay with you."),
 ]);
+// Battles in space (space/age/battles.js, bands.js): how one is flown, what comes of it, and how strong pirates are.
+export const SPACE_BATTLES = Object.freeze([
+  part("b-shots", 2.2, "In a battle you fly yourself, your own shots do {n} times the harm that the same guns do on any other ship.", { none: 1 }),
+  part("b-beam", 25, "A great beam does {n}% of its harm to the ship you fly.", never),
+  part("b-aim", 15, "Your shots go after what you aim at, even when you are {n} thousandths beside it."),
+  part("b-mends", 4, "Your shield comes back once nobody has hit you for {n} seconds."),
+  part("b-waits", 3, "Nobody shoots in the first {n} seconds of a battle."),
+  part("b-power", 50, "Power put into engines, guns or shield makes that one {n}% stronger:"),
+  part("b-less", 15, "and the other two {n}% weaker."),
+  part("b-bastion", 35, "Your ships that are near you shoot {n}% faster while you fly a Bastion."),
+  part("b-fighters", 3, "Each Cruiser of yours brings {n} fighters to a battle.", { high: 20 }),
+  part("b-lances", 50, "Once you have Star Lances, the guns of your fleet do {n}% more harm."),
+  part("b-shields", 50, "Once you have Shields, the shields of your ships hold {n}% more."),
+  part("b-luck", 10, "Where you aren't there yourself the stronger side wins. Luck makes yours up to {n}% stronger or weaker."),
+  part("b-mended", 30, "A warship of yours that is beaten is back in its fleet after {n} days.", { high: 9999 }),
+  part("b-lets", 50, "With your own ship down you wake at the nearest place that lets you in: your own, or one of somebody who thinks {n} of 100 of you. Nothing is lost but what was in its hold.", { none: 0 }),
+  part("b-left", 2, "What is left of the ships you bring down is worth £{n} million for each point of their strength. A raider is 1, a gunboat 5, a warship 11, a flagship 40, and a Cruiser of yours 24.", { high: 99999 }),
+  much("b-alarm", 1, "You are warned a month before pirates come for a road that nobody guards, and time stops for it. Deleted, you never are.", { only: true }),
+  part("b-raid", 8, "Pirates begin with a strength of {n}.", { high: 9999 }),
+  part("b-year", 1, "Each year they are left alone adds {n} to it.", { high: 9999 }),
+  part("b-more", 8, "Those who come after a base of theirs is taken have {n} more for each one you took.", { high: 9999 }),
+  part("b-far", 30, "Those in the regions of the galaxy have {n} more.", { high: 9999 }),
+  part("b-base", 50, "They are {n}% stronger at their base.", { high: 9999 }),
+  part("b-hurt", 12, "Ships of theirs that you brought down are missing for {n} months."),
+]);
 // Rare goods in space (runtime/space/age/wares.js). A deleted one is that nothing of it happens.
 export const SPACE_GOODS = Object.freeze([
   part("g-seeds-green", 1, "Loads of living seeds a world you have made green gives on the 1st of each month: {n}."),
@@ -381,7 +406,7 @@ export const SPACE_OTHERS = Object.freeze([
   part("o-young-hates-war", 30, "It thinks {n} of 100 worse of you for a war over what you brought."),
   part("o-young-forgets", 10, "It remembers such a war for {n} years."),
 ]);
-const MOST = 1000, by = new Map([...NUMBERS, ...PLOT_NUMBERS, ...RELIGION, ...PEOPLE_ALOFT, ...LEGEND_NUMBERS, ...STAND_NUMBERS, ...SPACE_GOODS, ...LINKS, ...COLONY_PEOPLE, ...SPACE_CLIMB, ...SPACE_EXOTIC, ...SPACE_OTHERS, ...MOSTS].map((one) => [one.id, one]));
+const MOST = 1000, by = new Map([...NUMBERS, ...PLOT_NUMBERS, ...RELIGION, ...PEOPLE_ALOFT, ...LEGEND_NUMBERS, ...STAND_NUMBERS, ...SPACE_GOODS, ...LINKS, ...COLONY_PEOPLE, ...SPACE_CLIMB, ...SPACE_EXOTIC, ...SPACE_OTHERS, ...SPACE_BATTLES, ...MOSTS].map((one) => [one.id, one]));
 export const usualOf = (id) => by.get(id).usual;
 // What it is in this scenario: his number, no limit where he deleted it, and the usual one where he said nothing.
 export const ruleNumber = (world, id) => {

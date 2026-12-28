@@ -4,7 +4,7 @@ import * as THREE from "three";
 import { METRES, SHIP_METRES } from "../../../../runtime/space/shipSizes.js";
 import { SHIPS } from "../flight.js";
 import { createBattle, frontOf, giveOrder, metShip, powerOf, pushPower, stepBattle, there } from "./battle.js";
-import { FIGHT, KINDS } from "./kinds.js";
+import { FIGHT, KINDS } from "../../../../runtime/space/battleKinds.js";
 import { bake } from "./models.js";
 
 const dt = 1 / 30, balls = [{ at: new THREE.Vector3(), r: 400, low: 20, km: 6 }], frame = { at: [0, 3000, 0], up: [0, 1, 0], ahead: [1, 0, 0] };

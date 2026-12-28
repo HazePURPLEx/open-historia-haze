@@ -1,18 +1,19 @@
 /*! Open Historia — the ships of a battle, by kind: how large, how quick, how strong © 2026 Nicholas Krol, AGPL-3.0-or-later (see LICENSE). */
-// Numbers only. battle.js fights with them, models.js draws them (it puts a turret wherever a gun is written here). A kind belongs to nobody: any side can have any of them.
+// Numbers only. Game/Space/fly/battle/battle.js fights with them, models.js there draws them (it puts a turret wherever a gun is written here), and a battle nobody flies is worked out by their `worth` (age/battles.js). A kind belongs to nobody: any side can have any of them.
 //   half      half its width, height and length: what a shot meets         speed, turn   lengths a second, radians a second
 //   hull      what it holds, and `shield` over that                        big           moves as a ship of the line, not as a fighter
+//   worth     how strong it is beside a raider, as whole battles worked out shot by shot come out (about: it is what a battle that isn't flown goes by)
 //   guns      [{ kind, at: [[x, y, z, which way it faces: 1 up, -1 down, 0 ahead]], every, harm, quick, reach, wild (how far it may miss, radians), small (it shoots at fighters) }]
-// Every ship is as long as src/runtime/space/shipSizes.js has it, here and in every other view. `metres`: how long, nose to tail; `drawn`: how long models.js makes it, in lengths. What is written below is in the
+// Every ship is as long as shipSizes.js has it, here and in every other view. `metres`: how long, nose to tail; `drawn`: how long models.js makes it, in lengths. What is written below is in the
 // lengths of that drawing, and KINDS has all of it brought to its real size.
-import { METRES, SHIP_METRES } from "../../../../runtime/space/shipSizes.js";
+import { METRES, SHIP_METRES } from "./shipSizes.js";
 
 const both = (x, y, zs, face = 1) => zs.flatMap((z) => [[x, y, z, face], [-x, y, z, face]]);
 
 const DRAWN = {
   fighter: { name: "Fighter", many: "fighters", look: "kestrel", half: [1.25, 0.45, 1.4], speed: 92, turn: 1.55, hull: 34, shield: 26, worth: 1, guns: [{ kind: "bolt", at: [[1.2, -0.09, -1.1, 0], [-1.2, -0.09, -1.1, 0]], every: 0.17, harm: 0.9, quick: 560, reach: 230, wild: 0.012 }] },
   cruiser: {
-    name: "Cruiser", many: "Cruisers", look: "cruiser", metres: SHIP_METRES.cruiser, drawn: 33.43, half: [4.3, 3.2, 17], speed: 17, turn: 0.13, hull: 3000, shield: 1600, big: true, worth: 14,
+    name: "Cruiser", many: "Cruisers", look: "cruiser", metres: SHIP_METRES.cruiser, drawn: 33.43, half: [4.3, 3.2, 17], speed: 17, turn: 0.13, hull: 3000, shield: 1600, big: true, worth: 24,
     guns: [
       { kind: "slug", at: [[0, 1.62, -9.4, 1], [0, 1.86, -6.2, 1], [0, 2.1, -2.9, 1], [0, -2.05, -4.6, -1], [0, -2.2, 1.6, -1]], every: 2.1, harm: 34, quick: 420, reach: 620, wild: 0.012 },
       { kind: "flak", at: [...both(2.35, 0.95, [-4.2, 1.6, 6.4]), ...both(2.5, -0.95, [-1.4, 5], -1)], every: 0.24, harm: 1.1, quick: 520, reach: 190, wild: 0.05, small: true },
@@ -36,7 +37,7 @@ const DRAWN = {
     ],
   },
   flagship: {
-    name: "Flagship", many: "flagships", look: "flagship", metres: SHIP_METRES.flagship, drawn: 54.38, half: [8.2, 7, 29], speed: 11, turn: 0.075, hull: 6400, shield: 2600, big: true, worth: 34,
+    name: "Flagship", many: "flagships", look: "flagship", metres: SHIP_METRES.flagship, drawn: 54.38, half: [8.2, 7, 29], speed: 11, turn: 0.075, hull: 6400, shield: 2600, big: true, worth: 40,
     guns: [
       { kind: "lance", at: [[0, -2.6, -29.5, 0]], every: 15, warms: 2.6, lasts: 1.9, harm: 330, reach: 760 },
       { kind: "slug", at: [[1.6, 4.2, -15, 1], [-1.8, 4.35, -9.5, 1], [1.4, 4.55, -4, 1], [0, -5.4, -8, -1], [1, -5.7, 1.5, -1], [-1.2, -5.5, 10, -1]], every: 2.4, harm: 36, quick: 410, reach: 640, wild: 0.014 },
@@ -55,5 +56,6 @@ export const YOURS = Object.freeze({
   splinter: { hull: 130, shield: 140, mends: 17, half: [0.9, 0.9, 2] },
   bastion: { hull: 190, shield: 180, mends: 16, half: [0.8, 0.8, 2.6] },
 });
-// Every other number of the fight. (Of `power`: what he pushes it to does so much more, and the other two so much less.)
-export const FIGHT = Object.freeze({ apart: 900, waits: 3, mendsAfter: 4, mends: 0.035, power: 1.5, less: 0.85, bastion: { near: 260, faster: 1.35 }, dies: 3.2, drops: 3, flees: 6.5, his: 2.2 });
+// Every other number of the fight. (Of `power`: what he pushes it to does so much more, and the other two so much less. `his`: his own shots do so much more than anybody's; `lance`: what of a great beam's
+// harm reaches him; `aim`: how far beside a small ship he may aim, as a share of how far off it is.) Those a player would want to change are on the Rules & AI page: age/battles.js battleRules has them from there.
+export const FIGHT = Object.freeze({ apart: 900, waits: 3, mendsAfter: 4, mends: 0.035, power: 1.5, less: 0.85, near: 260, faster: 1.35, dies: 3.2, drops: 3, flees: 6.5, his: 2.2, lance: 0.25, aim: 0.015 });
