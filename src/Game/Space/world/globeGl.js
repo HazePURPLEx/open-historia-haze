@@ -12,7 +12,7 @@ return mix(mix(mix(hs(i),hs(i+ivec3(1,0,0)),f.x),mix(hs(i+ivec3(0,1,0)),hs(i+ive
 float fbm(vec3 p,int o){float s=0.,a=.5,t=0.;for(int i=0;i<o;i++){s+=a*n3(p);t+=a;a*=.5;p=vec3(p.x*1.6+p.y*1.2+7.1,-p.x*1.2+p.y*1.6+3.3,p.z*2.01+1.7);}return s/t;}`;
 const fragmentOf = (odd) => `#version 300 es
 precision highp float;precision highp int;
-uniform sampler2D heights,rivers,clouds,base;uniform vec2 size,middle;uniform float R,lon,tilt,air,warm,wat,life,drift,sea,merc,veil,roof;uniform vec3 veilColour,seaTint;uniform float grain,frost;uniform vec4 pits[16];uniform int pitCount;uniform vec4 towns[8];uniform int townCount;out vec4 done;
+uniform sampler2D heights,rivers,clouds,base;uniform vec2 size,middle;uniform float R,lon,tilt,air,warm,wat,life,drift,sea,merc,veil,roof;uniform vec3 veilColour,seaTint;uniform float grain,frost;uniform vec3 before;uniform vec4 pits[16];uniform int pitCount;uniform vec4 towns[8];uniform int townCount;out vec4 done;
 const float PI=3.14159265;uniform vec3 SUN;
 #define st(a,b,v) smoothstep(a,b,v)
 ${NOISE}
@@ -23,7 +23,7 @@ vec3 tone(vec3 c){c=max(c,0.)*.8;c=c*(2.51*c+.03)/(c*(2.43*c+.59)+.14);c=clamp(c
 ${odd.head}
 float high(vec2 p){vec3 t=textureLod(heights,p,0.).rgb*255.;return -8000.+8.*(t.r*16.+t.g/17.);}
 void main(){
-  vec2 p=(gl_FragCoord.xy-middle)/R;float r2=dot(p,p),r=sqrt(r2);float bl=st(.12,.62,air);
+  vec2 p=(gl_FragCoord.xy-middle)/R;float r2=dot(p,p),r=sqrt(r2);if(before.z>0.&&length(p-before.xy)<before.z){done=vec4(0.);return;}float bl=st(.12,.62,air);
   vec3 tau=mix(vec3(.085,.05,.028),vec3(.0272,.0612,.1564),bl)*pow(air,.45)*1.05+.02,sky=mix(vec3(.80,.46,.27),vec3(.30,.52,1.),bl);
   tau=mix(tau,veilColour*.12,veil);sky=mix(sky,veilColour,veil);
   vec3 o=vec3(0.);float whole=0.;
@@ -95,7 +95,7 @@ export const createGlobe = (canvas) => {
   const programOf = (odd) => {
     const parts = oddParts(odd), program = gl.createProgram(); gl.attachShader(program, vertex); gl.attachShader(program, made(gl.FRAGMENT_SHADER, fragmentOf(parts))); gl.bindAttribLocation(program, 0, "at"); gl.linkProgram(program); if (!gl.getProgramParameter(program, gl.LINK_STATUS)) throw new Error(gl.getProgramInfoLog(program) || "a shader failed");
     gl.useProgram(program); MAPS.forEach((name, n) => gl.uniform1i(gl.getUniformLocation(program, name), n));
-    return { program, reach: parts.reach, spot: Object.fromEntries([...PLAIN, "size", "middle", "SUN", "veilColour", "seaTint", "towns", "townCount", "pits", "pitCount"].map((name) => [name, gl.getUniformLocation(program, name)])) };
+    return { program, reach: parts.reach, spot: Object.fromEntries([...PLAIN, "size", "middle", "SUN", "before", "veilColour", "seaTint", "towns", "townCount", "pits", "pitCount"].map((name) => [name, gl.getUniformLocation(program, name)])) };
   };
   // (One for every world, and one more for each exotic kind once one of it is looked at: exoticGl.js.)
   const programs = new Map([[0, programOf(0)]]); gl.enableVertexAttribArray(0); gl.vertexAttribPointer(0, 2, gl.FLOAT, false, 0, 0);
@@ -110,11 +110,11 @@ export const createGlobe = (canvas) => {
       });
       merc = maps.base.merc ? 1 : 0;
     },
-    // One picture. `look`: { R, x, y (in points of the canvas, y up), lon, tilt (radians), bars, sea, drift, veil, veilColour, roof, seaTint (its water against ours), grain (0 to 1), towns: [[x, y, z, size]], pits: the same, of craters, odd: which exotic kind (exotic.js), if any }.
+    // One picture. `look`: { R, x, y (in points of the canvas, y up), lon, tilt (radians), bars, sea, drift, veil, veilColour, roof, seaTint (its water against ours), grain (0 to 1), towns: [[x, y, z, size]], pits: the same, of craters, before: [x, y, r], a ball that stands before it, in its own radii, odd: which exotic kind (exotic.js), if any }.
     draw: (look) => {
       const { width, height } = canvas, { bars, towns = [], pits = [] } = look, all = { ...look, air: bars.air, warm: bars.warmth, wat: bars.water, life: bars.life, frost: bars.frost, merc };
       const odd = look.odd || 0; if (!programs.has(odd)) programs.set(odd, programOf(odd)); const { program, spot, reach: far } = programs.get(odd); gl.useProgram(program);
-      gl.viewport(0, 0, width, height); gl.uniform3fv(spot.SUN, look.sun || LIT);
+      gl.viewport(0, 0, width, height); gl.uniform3fv(spot.SUN, look.sun || LIT); gl.uniform3fv(spot.before, look.before || [0, 0, 0]);
       const reach = look.R * far + 2; gl.disable(gl.SCISSOR_TEST); gl.clearColor(0, 0, 0, 0); gl.clear(gl.COLOR_BUFFER_BIT); gl.enable(gl.SCISSOR_TEST); gl.scissor(Math.max(0, Math.floor(look.x - reach)), Math.max(0, Math.floor(look.y - reach)), Math.ceil(reach * 2) + 2, Math.ceil(reach * 2) + 2);
       for (const name of PLAIN) gl.uniform1f(spot[name], all[name] || 0);
       gl.uniform2f(spot.size, width, height); gl.uniform2f(spot.middle, look.x, look.y); gl.uniform3fv(spot.veilColour, look.veilColour || [0, 0, 0]); gl.uniform3fv(spot.seaTint, look.seaTint || [1, 1, 1]);

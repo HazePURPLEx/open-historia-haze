@@ -9,7 +9,7 @@ import { barsOf } from "../../../runtime/space/age/green.js";
 import { isHole } from "../../../runtime/space/age/gone.js";
 import { roadOn } from "../../../runtime/space/age/roads.js";
 import { gateOpen, goodKnown, hisStar, seenOn } from "../../../runtime/space/age/starMap.js";
-import { KINDS, starNamed, worldsRound } from "../../../runtime/space/age/stars.js";
+import { starNamed, worldsRound } from "../../../runtime/space/age/stars.js";
 import { peopleSaid } from "../colonySaid.js";
 import { Governor, whoGoes } from "../Governor.jsx";
 import { Lines } from "../Lines.jsx";
@@ -19,7 +19,7 @@ import { daySaid, farSaid } from "../spaceView.js";
 import { WeaponsHere } from "../weapons/Weapons.jsx";
 import { WorksHere } from "../works/Works.jsx";
 import { Gate } from "./Gate.jsx";
-import { GoodFor, NotKnown } from "./GoodFor.jsx";
+import { GoodFor, kindSaid, NotKnown } from "./GoodFor.jsx";
 import { roadSaid } from "./StarsCard.jsx";
 import { worldBall } from "./worldBall.js";
 import "./stars.css";
@@ -70,6 +70,6 @@ function Ball({ place, bars }) {
 function World({ it, good, world, date, go }) {
   const towns = coloniesOf(world, date).filter((one) => one.place === it.key), people = peopleSaid(towns.reduce((sum, one) => sum + one.people, 0));
   return <div className="oh-stars-world" data-his={towns.length ? "" : undefined}>
-    <button type="button" onClick={() => go({ place: it.key, level: 1 })}><Ball place={it.key} bars={barsOf(world, it.key, date)} /><span><b>{it.name}</b><em>{towns.length > 1 ? `${towns.length} colonies, ${people}` : towns.length ? (towns[0].name === it.name ? people : <><span data-no-translate="">{towns[0].name}</span>, {people}</>) : KINDS[it.kind].name}</em>{good && <GoodFor place={it.key} />}</span></button>
+    <button type="button" onClick={() => go({ place: it.key, level: 1 })}><Ball place={it.key} bars={barsOf(world, it.key, date)} /><span><b>{it.name}</b><em>{towns.length > 1 ? `${towns.length} colonies, ${people}` : towns.length ? (towns[0].name === it.name ? people : <><span data-no-translate="">{towns[0].name}</span>, {people}</>) : kindSaid(it)}</em>{good && <GoodFor place={it.key} />}</span></button>
   </div>;
 }
