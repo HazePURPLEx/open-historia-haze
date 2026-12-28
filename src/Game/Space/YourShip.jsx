@@ -35,7 +35,7 @@ export function YourShip({ world, player, when, said, go, map, onTree, form = "s
     </>)}
     {choosing && owned && owned.id !== flown.id && <button type="button" className="oh-space-go" disabled={said.busy} onClick={() => void said.write((was) => withShipFlown(was, owned.id, when), () => { setOpen(false); setPick(""); })}>{kind === OWN_DESIGN ? "Take your own design" : `Take the ${one.name}`}</button>}
     {flown && !choosing && away && now && <p>{now.state === "coming" ? "You are on your way home" : `You are on your way to ${now.to}`}, there on <span data-no-translate="">{daySaid(now.state === "coming" ? now.back.due : now.due)}</span>.</p>}
-    {flown && !choosing && (!away || held) && <button type="button" className="oh-space-go" disabled={said.busy} onClick={map.fly}>{held ? "Fly on" : "Fly"}</button>}
+    {flown && !choosing && (!away || held) && <button type="button" className="oh-space-go" disabled={said.busy} onClick={() => map.fly()}>{held ? "Fly on" : map.inShip ? "Back to your ship" : "Fly"}</button>}
     {flown && <button type="button" className="oh-win-quiet" aria-expanded={open} onClick={() => { setOpen(!open); setPick(""); said.clear(); }}>{open ? "Keep this one" : "Another ship"}</button>}
     {said.error && <p role="alert" className="oh-space-no">{said.error}</p>}
   </article>;
