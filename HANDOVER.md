@@ -39,7 +39,7 @@ They stand in `AGENTS.md` on `try/editor`, and win over everything here. Those t
 ## 4. Where things stand
 **In the test version, `try/editor` (the test client still has `8e5207b4d`): `df1793704`, 27 Dec 23:48.** What it holds, version by version, is the list at the top of [BOARD.md](BOARD.md).
 
-**Coming next, not joined yet:** `space/step-7` `bf530c360`, the new look of space (black holes, asteroids, more kinds of planets), with the owner's yes: put together on `df1793704` and waiting. **All joins into `try/editor` are paused since 27 Dec 23:53**; the branch stands at `34f229488`, the owner's own commit: don't revert it, build on it or finish it, and start new work from `df1793704`. **Left out on the owner's word:** the mend of a refused lap or lying down (`4bb437baf`, Claude E). Don't join it, and don't merge it into another branch.
+**Coming next, not joined yet:** `space/step-7` `bf530c360`, the new look of space (black holes, asteroids, more kinds of planets), with the owner's yes: put together on `df1793704` as `187da8e04` (`claude/project-thread-licfe3`), fully tested, and waiting. **All joins into `try/editor` are paused since 27 Dec 23:53**; the branch stands at `34f229488`, the owner's own commit: don't revert it, build on it or finish it, and start new work from `df1793704`. **Left out on the owner's word:** the mend of a refused lap or lying down (`4bb437baf`, Claude E). Don't join it, and don't merge it into another branch.
 
 **The rules page:** everything the game tells the AI is collected in `src/runtime/rules/catalog.js`. After changing any of those words run `node scripts/rules/build.mjs`, or `rules.test.js` fails. Report: `docs/integration/open-rules/README.md`.
 
