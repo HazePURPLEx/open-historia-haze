@@ -26,5 +26,5 @@ They come in this order, at least 6 months apart, on the first of a month, by wh
 - Looked at on the space map in Chromium, 1600 by 900, with a world from that script.
 
 ## Not done
-- The white ship is a rough drawing. The real one comes with the pictures of the ships.
+- The white ship is the picture "Design how the aliens look" made for it, drawn from their own model. The other ships of the Liss come with the battles.
 - Not played by hand in a whole game yet. Talking and trading with the Liss: built by "Design space diplomacy and coalitions".
