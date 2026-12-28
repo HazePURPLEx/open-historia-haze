@@ -53,6 +53,20 @@ import { RELEASES } from "./notesReleases.js";
 // The updates since the notice existed, newest first (new ones at the top); with the past (notesPast.js) they
 // make UPDATES, newest first by date.
 const NEW_UPDATES = [
+  // Religions, told to the Advisor (docs/integration/religions/README.md).
+  {
+    id: "2026-12-religions-advisor",
+    kind: "minor",
+    date: "2026-12-28",
+    banners: [{
+      title: "Religions through your Advisor",
+      items: [
+        "Tell your Advisor to found a religion, and say where and what it teaches.",
+        "Tell it to begin a religion somewhere new, or to give it a place of worship.",
+        "Tell it to have a religion take a side in a vote, call its followers to a war, or call for peace.",
+      ],
+    }],
+  },
   // Religions (docs/integration/religions/README.md).
   {
     id: "2026-12-religions",
