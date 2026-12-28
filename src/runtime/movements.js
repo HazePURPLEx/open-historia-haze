@@ -81,7 +81,7 @@ export const partyBackers = (world, country) => {
 };
 
 // --- What comes to it at once ----------------------------------------------------------------------------------------------
-const famed = (world) => Math.max(0, Math.min(100, Number(personStatValue(world, "Public profile")) || 0));
+export const famed = (world) => Math.max(0, Math.min(100, Number(personStatValue(world, "Public profile")) || 0));
 const homeCity = (world, country) => placeNamed(clean(world?.schedule?.settings?.home).split(",")[0], country)?.id || "";
 // Where it begins in a country nobody named a place in: his own town, its capital, or where most people live.
 const firstPlace = (world, country, land) => {
@@ -138,16 +138,19 @@ const stoodUp = (world, movement, date) => {
 };
 
 // --- Its month ---------------------------------------------------------------------------------------------------------------
+// How fast one grows by who he is, and in a place as happy as this with whoever governs it. (Religions go by the same two: religions/religions.js.)
+// (His Charm, and the Paragon he is, bring them sooner: yourStats.js.)
+export const paceOf = (world, date) => { const he = statsAtWork(world); return (0.5 + famed(world) / 100) * techAtWork(world, { date }).movement * he.movement * he.followers * he.herFollowers; };
+export const pullOf = (happy) => FASTEST + Math.max(0, UNHAPPY - happy) / 100;
 const monthOf = (world, movement, date) => {
-  // (His Charm, and the Paragon he is, bring them sooner: yourStats.js.)
-  const he = statsAtWork(world), by = movement.backers.by, figures = new Map(), fame = (0.5 + famed(world) / 100) * techAtWork(world, { date }).movement * he.movement * he.followers * he.herFollowers, next = {};
+  const by = movement.backers.by, figures = new Map(), fame = paceOf(world, date), next = {};
   const at = (id) => { const from = countryOf(id); if (!figures.has(from)) figures.set(from, figuresOf(world, from, date)); return figures.get(from).at.get(id); };
   const add = (id, n) => { next[id] = (next[id] || 0) + n; };
   for (const [id, n] of Object.entries(by)) {
     const here = at(id), people = here?.people || 0, table = tableProvince(id);
     if (!people || !table) { add(id, n); continue; }
     const happy = here.happy ?? feelingOf(world, countryOf(id))?.support ?? 50;
-    add(id, n * (1 + ((FASTEST + Math.max(0, UNHAPPY - happy) / 100) * fame) / (1 + n / people / FULL)));
+    add(id, n * (1 + (pullOf(happy) * fame) / (1 + n / people / FULL)));
     const near = table.near.filter((other) => tableProvince(other)?.from === table.from || movement.countries.some((one) => same(one.name, tableProvince(other)?.from)));
     if (n > CARRIES_FROM) for (const other of near) add(other, (n * CARRIES) / near.length);
   }

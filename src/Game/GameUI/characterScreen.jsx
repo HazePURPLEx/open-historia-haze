@@ -30,6 +30,7 @@ import { withThe } from "../../runtime/withThe.js";
 import { FacePick, OwnFaceOr } from "./people/FacePhoto.jsx";
 import { OnForm, YourBars } from "./YourBars.jsx";
 import { FromResearch } from "../Space/WorthNow.jsx";
+import { Belief } from "./people/Belief.jsx";
 
 
 // The screen's own classes: its layout, and the narrow one for a phone.
@@ -196,6 +197,7 @@ export const OverviewTab = ({ sheet, worth, fortune, fmt, date, person, schedule
       {hasYourStats({ person }) && <YourBars world={{ person, character: sheet }} date={date} />}
       <StatBars person={person} schedule={schedule} science={science} />
       <div className="ohc-cards">
+        <Card title="What you believe"><Belief his /></Card>
         <Card title="Worth">
           <div data-no-translate style={{ color: ACCENT, fontSize: "1.3rem", fontWeight: 800, marginBottom: "0.3rem" }}>{fmt(worth.total)}</div>
           <Line left="Fortune" right={fortune === undefined ? "—" : fmt(worth.fortune)} />
