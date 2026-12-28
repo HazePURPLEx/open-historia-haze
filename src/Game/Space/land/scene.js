@@ -37,7 +37,7 @@ const HAZE = 1400;
 // How much of the haze that hangs over a city is left where he can see for fifty kilometres.
 const CLEARER = 0.4;
 // By night: how much wider his eyes are open, and how much less comes from the sky.
-const NIGHT = 0.6, DARK = 0.8;
+const NIGHT = 0.6, DARK = 0.7;
 // What a low Sun does to the colours of the land.
 const LOW_SUN = V(1.12, 0.71, 0.48);
 

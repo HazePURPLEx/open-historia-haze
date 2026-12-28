@@ -6,7 +6,7 @@ import { BufferAttribute, BufferGeometry, Color } from "three";
 import { hash, SIZE } from "./land.js";
 import { makesWay, officeOn } from "./offices.js";
 
-const PAINT = Object.fromEntries(Object.entries({ white: "#e6e6e2", stone: "#cdb08a", dark: "#59626b", roof: "#b9bcb9", pave: "#a58d74", edge: "#4c4844", rim: "#c9b088", crop: "#5c8a34", ripe: "#b9ab45", pool: "#2b8390", panel: "#173a6b", grass: "#5f7f3c", pit: "#7c4128", deep: "#532a1b", tower: "#a9c0cb", blue: "#7093ab", gold: "#e0ac4e", tar: "#3c4248", khaki: "#7d7f5e", red: "#b3503a" }).map(([key, hex]) => [key, new Color(hex)]));
+const PAINT = Object.fromEntries(Object.entries({ white: "#e6e6e2", stone: "#cdb08a", dark: "#59626b", roof: "#b9bcb9", pave: "#a58d74", edge: "#4c4844", rim: "#c9b088", crop: "#5c8a34", ripe: "#b9ab45", pool: "#2b8390", panel: "#173a6b", grass: "#5f7f3c", pit: "#7c4128", deep: "#532a1b", tower: "#a9c0cb", blue: "#4f86b4", gold: "#e0ac4e", tar: "#3c4248", khaki: "#7d7f5e", red: "#b3503a" }).map(([key, hex]) => [key, new Color(hex)]));
 const TURN = Math.PI * 2;
 
 export const maker = () => {
