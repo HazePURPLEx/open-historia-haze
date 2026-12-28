@@ -23,8 +23,6 @@ import { isGone } from "./gone.js";
 import { knows } from "./knows.js";
 import { OWN_SHIPS } from "./ownShips.js";
 import { ageOf, withAgeOn } from "./record.js";
-import { seenOn } from "./starMap.js";
-import { starOf } from "./stars.js";
 import { worldOf } from "./whereHe.js";
 
 export { OWN_DESIGN, OWN_SHIPS };
@@ -60,7 +58,8 @@ const spotAt = (world, place, date) => spotsOn(world, place, date)[0]?.key || pl
 export const wayToFly = (world, place, date, to = "") => {
   const at = fliesRound(world, date), here = place === at;
   if (place === "earth") { const due = here ? null : goingHome(world, date); return { place, name: "The Earth", here, ...(here ? { leaves: date, arrives: date } : due.problem ? { problem: due.problem } : { leaves: date, arrives: due.due }) }; }
-  const star = starOf(place); if (!placeAt(place) || place === "orbit" || isGone(world, place) || (star && !seenOn(world, star, date))) return null;
+  // (A star none of his ships has been to as well: then he is the first there.)
+  if (!placeAt(place) || place === "orbit" || isGone(world, place)) return null;
   return { place, name: PLACES[place]?.name || placeName(place), here, ...(here ? { leaves: date, arrives: date } : wayFor(world, to || spotAt(world, place, date), date)) };
 };
 // He sets off for a world, or a place of his on it (`to`), or home: { world, due } or { world, problem }.

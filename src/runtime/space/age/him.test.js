@@ -11,6 +11,7 @@ import { withOrder } from "./fleets.js";
 import { himOn, spotsOn, wayFor, whoCanCome, withHim, withHimHome, withHisStay } from "./him.js";
 import { heIsOn } from "./whereHe.js";
 import { homeOf } from "./homes.js";
+import { wayToFly } from "./pilot.js";
 import { othersOf } from "./others.js";
 import { peoples, youngId } from "./peoples.js";
 import { ageOf } from "./record.js";
@@ -167,7 +168,7 @@ test("a scene is in the room of where he is: a dome on the ground, a cabin on th
 
 test("the first of his at a star may be himself: it is found, he can fly on there, and it is told once", () => {
   const far = "p:r165-3:1", before = world({ found: [...TECHS, "Warp One", "Warp Two", "Warp Three", "Antimatter Power"] }), way = wayFor(before, far, DAY);
-  assert.equal(way.problem, undefined);
+  assert.equal(way.problem, undefined); assert.equal(wayToFly(before, far, DAY).problem, undefined);
   const went = ok(withHim(before, { to: far, along: [], stay: "open" }, when)), there = way.arrives > DAY ? skip(went, DAY, diffGameDays(DAY, way.arrives)) : went;
   assert.equal(seenOn(before, "r165-3"), ""); assert.equal(seenOn(there, "r165-3"), way.arrives);
   const rows = ageOf(there).told.filter((row) => row.what === "star"); assert.equal(rows.length, 1); assert.match(rows[0].says, /^Your own ship is the first ship at /);
