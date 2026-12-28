@@ -42,7 +42,7 @@ These hold in Dev mode as well and are **not** on the Rules & AI page as limits 
 8. What set off before it was switched on goes on as it was. While he is on such a journey himself, he can't set off again.
 9. The days a changed date skips aren't played: nothing grows, happens or is paid in them. Back at an earlier date, what was made or found later isn't there yet. It can't be changed while he has the Earth stopped from space.
 10. There is one flagship. A fleet still needs the right ship for its order (an Ark to carry people).
-11. People sent to a colony from the Earth land the next day.
+11. People sent to a colony from the Earth land the next day. A fleet that goes to and fro (people, trade) still stays a few days in port at each end.
 12. A superweapon whose own rule was deleted on the Rules & AI page isn't offered.
 13. Ordinary running costs go on, but for ships.
 14. Undo is kept for the twelve newest changes, as everywhere.
@@ -54,3 +54,9 @@ Every other check in the game is as it was. The AI is told nothing of Dev mode. 
 - `src/runtime/devMode.js`: the switch. `src/runtime/devTools.js`: the presses, the date too (`withDate`). `src/runtime/space/age/allBuilt.js`: all that is being built in Space, finished.
 - What it opens is asked where each rule stands: `space/age/weapons.js`, `space/age/works.js`, `space/age/fleets.js`, `space/age/roads.js`, `space/age/him.js`, `space/program.js` and `plots.js`. `Game/Space/useSpaceSaid.js` finishes what a press in Space began.
 - `src/Game/GameUI/devMode.jsx`: the page and the sign. Tests: `src/runtime/devMode.test.js`.
+
+## Tested
+
+A new game in Chromium, 1 January 2016, with the pretend AI: two colonies on Mars, he himself there and home, one region and then all of them, £1,000tn, an island home, somebody new, an Ark to Pluto and people to Sirius the same day, a plot in London bought and built on. A month skipped in 2016, in 2090 and in 1950, and in 2016 with the whole galaxy. After Undo of the 2016 and 2090 skips, and the date put back, none of the 125 parts of the save differed. "Dev mode" stood in none of the requests to the AI.
+
+Not tried: years of play after a changed date, other real AIs, the Windows client.
