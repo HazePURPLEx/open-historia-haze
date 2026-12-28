@@ -48,9 +48,10 @@ const dress = (b, h, front, rows, room, trees, lamps) => {
     // The foot of the wall, but for the door.
     if (!front) { const gap = main ? at : -9; for (const [from, to] of [[0, gap - 1.4], [Math.max(0, gap + 1.4), wall.long]]) if (to - from > 0.3) box((from + to) / 2, 0.02, (to - from) / 2, 0.045, 0, 0.42, paint, "#4d4a46"); }
     // Sills under the windows, a frame round some, and shades that can be let down.
-    for (const [n, u] of baysOn(wall, half + 0.02).entries()) {
-      if (!front && !(main && u === at)) { box(u, 0.06, half + 0.10, 0.09, 0.97, 1.05, metal, trim); for (const q of [-1, 1]) box(u + q * (half + 0.045), 0.02, 0.045, 0.035, 1.05, 3.5, metal, DARK); box(u, 0.02, half + 0.09, 0.035, 3.5, 3.59, metal, DARK); }
-      for (let f = 1; f < h.floors; f += 1) { const y = GROUND_FLOOR + (f - 1) * FLOOR, r = hash(f * 13 + n, w, Math.round(h.x)); box(u, 0.05, half + 0.08, 0.08, y + base - 0.07, y + base, metal, trim); if (r > 0.62) { box(u, 0.16, half + 0.10, 0.15, y + 2.92, y + 3.06, metal, DARK); if (r > 0.80) for (let k = 0; k < 7; k += 1) box(u, 0.20, half, 0.035, y + 2.80 - k * 0.12, y + 2.815 - k * 0.12, metal, r > 0.9 ? coat : "#a9a59d"); } }
+    for (const [n, u] of baysOn(wall, half - 0.35).entries()) { // (One that goes a little way round the corner has its frame up to there.)
+      const low = Math.max(0, u - half), end = Math.min(wall.long, u + half), mid = (low + end) / 2, reach = (end - low) / 2;
+      if (!front && !(main && u === at)) { box(mid, 0.06, reach + 0.10, 0.09, 0.97, 1.05, metal, trim); for (const q of [-1, 1]) box(mid + q * (reach + 0.045), 0.02, 0.045, 0.035, 1.05, 3.5, metal, DARK); box(mid, 0.02, reach + 0.09, 0.035, 3.5, 3.59, metal, DARK); }
+      for (let f = 1; f < h.floors; f += 1) { const y = GROUND_FLOOR + (f - 1) * FLOOR, r = hash(f * 13 + n, w, Math.round(h.x)); box(mid, 0.05, reach + 0.08, 0.08, y + base - 0.07, y + base, metal, trim); if (r > 0.62) { box(mid, 0.16, reach + 0.10, 0.15, y + 2.92, y + 3.06, metal, DARK); if (r > 0.80) for (let k = 0; k < 7; k += 1) box(mid, 0.20, reach, 0.035, y + 2.80 - k * 0.12, y + 2.815 - k * 0.12, metal, r > 0.9 ? coat : "#a9a59d"); } }
     }
     if (main && !front) { door(on, at, coat, own(3)); const [x, y, z] = P(at, 2.85, 0.75); lamps.push({ x, y, z, tint: WARM, power: 26, reach: 9, pool: 3.6, bright: 0.14 }); } if (front && main) shopDoor(on, Math.min(wall.long - 1.4, Math.max(1.4, at)), coat);
     // A pipe down the wall, and cables in a tray over the ground floor, with a box where they part.
