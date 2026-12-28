@@ -13,6 +13,7 @@ import { coloniesOf } from "../../runtime/space/age/standing.js";
 import { worldsRound } from "../../runtime/space/age/stars.js";
 import { stormSaid } from "../../runtime/space/age/surprises.js";
 import { daySaid, fleetLine, moneySaid, spanSaid } from "./spaceView.js";
+import { NextRaids } from "./weapons/AtWork.jsx";
 import "./roads.css";
 
 const loads = (many) => Math.round(many).toLocaleString("en-GB");
@@ -72,6 +73,7 @@ export function Roads(shared) {
     {roads.filter(({ fleet }) => fleet).map((one) => <div key={one.id}><span><span data-no-translate="">{one.fleet.name}</span><i>{fleetLine(world, one.fleet, date)}</i>{safety(one.id)}</span><button type="button" className="oh-win-quiet" onClick={() => go({ page: "fleets", pick: one.id })}>See it</button></div>)}
     {!routes.length && canOpen && !open && <p>What one star has to spare can go to another that is short of it, month by month and by itself.</p>}
     {canOpen && (open ? <Open {...shared} star={star} others={others} close={() => setOpen(false)} /> : <button type="button" className="oh-space-go" data-quiet="" onClick={() => { said.clear(); setOpen(true); }}>Open a route</button>)}
+    {pirates?.next && roads.some(({ id }) => id === pirates.next.road) && <NextRaids world={world} date={date} />}
     {bare.length > 0 && <div className="oh-roads-guard"><p data-no="">{`Pirates are about. A Cruiser in port at ${starSaid(far)} keeps the road safe.`}</p><Warships {...shared} star={far} />{pirates.base && <button type="button" className="oh-win-row oh-space-find" onClick={() => go({ star: pirates.base, level: 2 })}><span>End it: they live at {starSaid(pirates.base)}</span><em>See it</em></button>}</div>}
     {said.error && <p role="alert" className="oh-space-no">{said.error}</p>}
   </article>;

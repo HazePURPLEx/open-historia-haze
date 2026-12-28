@@ -6,6 +6,7 @@ import { coloniesOf } from "../../../runtime/space/age/colony.js";
 import { shipsSaid } from "../../../runtime/space/age/fleets.js";
 import { starPost } from "../../../runtime/space/age/governed.js";
 import { barsOf } from "../../../runtime/space/age/green.js";
+import { isHole } from "../../../runtime/space/age/gone.js";
 import { roadOn } from "../../../runtime/space/age/roads.js";
 import { gateOpen, goodKnown, hisStar, seenOn } from "../../../runtime/space/age/starMap.js";
 import { KINDS, starNamed, worldsRound } from "../../../runtime/space/age/stars.js";
@@ -32,7 +33,7 @@ function Star({ world, player, when, said, at, go, onTree }) {
     <Storm world={world} date={date} star={star} />
     {his.colonies.length > 0 && <NextUp {...{ world, player, when, go, onTree, star }} />}
     <article>
-      <p className="oh-space-says">{capital(one.kind)}, {farSaid(star)} away.</p>
+      <p className="oh-space-says">{isHole(world, star) ? "A black hole" : capital(one.kind)}, {farSaid(star)} away.</p>
       {one.wonder && <p>{one.wonder}</p>}
       {one.wonder && <p className="oh-space-under">There is only one like it{seen ? ": all your space research goes a tenth faster since you came." : ". Get a ship there, and all your space research goes a tenth faster."}</p>}
       <div className="oh-space-line"><span>From the Earth</span><b>{road ? roadSaid(road, date) === "One step" ? gateOpen(world, star, date) && gateOpen(world, "sun", date) ? "One step, by the gate" : "One step, by The Far Door" : `${roadSaid(road, date)} by ${AGE_ENGINES[road.engine]?.label || "ship"}` : "Out of reach"}</b></div>
@@ -47,7 +48,7 @@ function Star({ world, player, when, said, at, go, onTree }) {
       {worlds.map((it) => <World key={it.key} it={it} good={good} {...{ world, date, go }} />)}
     </article>
     <WorksHere {...{ world, when, said, at }} part="can" />
-    <WeaponsHere {...{ world, when, said, go, star }} />
+    <WeaponsHere {...{ world, player, when, said, go, star }} />
     <Governor world={world} post={starPost(star)} when={when} said={said} onUp={(post) => go(whoGoes(post))} />
     <Lines world={world} date={date} at={star} />
     <Roads {...{ world, player, when, said, at, go, onTree }} />

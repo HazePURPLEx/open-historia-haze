@@ -53,6 +53,25 @@ import { RELEASES } from "./notesReleases.js";
 // The updates since the notice existed, newest first (new ones at the top); with the past (notesPast.js) they
 // make UPDATES, newest first by date.
 const NEW_UPDATES = [
+  // Ten more superweapons (docs/integration/space-weapons/README.md).
+  {
+    id: "2026-12-ten-superweapons",
+    kind: "major",
+    date: "2026-12-28",
+    banners: [{
+      theme: "spaceAge",
+      scene: "tenWeapons",
+      title: "Ten more superweapons",
+      lead: "Freeze a world, fold a star, or drop an army from the Sun.",
+      sections: [
+        { heading: "For war", icon: "swords", items: ["The Rookery is a carrier as long as a country, full of robot craft. It counts as 200 Cruisers, and pirates keep away from it.", "The Falling Legion drops a million robot soldiers into a war on the Earth. The Long Stone empties one region and leaves a crater you can see from space."] },
+        { heading: "For whole worlds", icon: "map", items: ["The Long Winter is a shade as wide as a world. Hang it before a planet and it freezes over, until you take it away.", "The Comet Rain makes a sea world out of a dry one. The Core Thief takes a world's heart, and with it more metal than you can use."] },
+        { heading: "For the stars", icon: "star", items: ["The Flare Hook burns the pirates at a star, the Listening Dark hears their raids before they come, and the Mirror Shore keeps them away from a star for good.", "The Black Seed folds a star into a black hole, with your worlds still round it."] },
+        { heading: "Where to find them", icon: "eye", items: ["Open Space, zoom out to the galaxy, and its card says what each one needs. You can change them all under Rules & AI."] },
+      ],
+      button: "To the stars",
+    }],
+  },
   // The slower climb to the stars (docs/integration/space-age/next/slower-climb.md).
   {
     id: "2026-12-slower-climb",
