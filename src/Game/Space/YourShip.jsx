@@ -5,6 +5,8 @@ import { himOn } from "../../runtime/space/age/him.js";
 import { designOf } from "../../runtime/space/age/design.js";
 import { fliesRound, flownShip, OWN_DESIGN, OWN_SHIPS, ownShipNeeds, ownShipPrice, ownShips, shipNamed, withShipBought, withShipFlown } from "../../runtime/space/age/pilot.js";
 import { wayOf } from "../../runtime/space/program.js";
+import { CrewRow } from "./aboard/Crew.jsx";
+import { canWalkIn } from "./aboard/ofShip.js";
 import { ShipPicture } from "./ships/ShipPicture.jsx";
 import { daySaid, moneySaid } from "./spaceView.js";
 import "./yourShip.css";
@@ -35,6 +37,8 @@ export function YourShip({ world, player, when, said, go, map, onTree, form = "s
     {choosing && owned && owned.id !== flown.id && <button type="button" className="oh-space-go" disabled={said.busy} onClick={() => void said.write((was) => withShipFlown(was, owned.id, when), () => { setOpen(false); setPick(""); })}>{kind === OWN_DESIGN ? "Take your own design" : `Take the ${one.name}`}</button>}
     {flown && !choosing && away && now && <p>{now.state === "coming" ? "You are on your way home" : `You are on your way to ${now.to}`}, there on <span data-no-translate="">{daySaid(now.state === "coming" ? now.back.due : now.due)}</span>.</p>}
     {flown && !choosing && (!away || held) && <button type="button" className="oh-space-go" disabled={said.busy} onClick={() => map.fly()}>{held ? "Fly on" : map.inShip ? "Back to your ship" : "Fly"}</button>}
+    {flown && !choosing && canWalkIn(world, flown.kind) && <button type="button" className="oh-space-go" data-quiet="" onClick={() => map.board(flown.id)}>Walk aboard</button>}
+    {flown && !choosing && <CrewRow world={world} ship={flown.id} onOpen={() => go({ page: "crew" })} />}
     {flown && <button type="button" className="oh-win-quiet" aria-expanded={open} onClick={() => { setOpen(!open); setPick(""); said.clear(); }}>{open ? "Keep this one" : "Another ship"}</button>}
     {said.error && <p role="alert" className="oh-space-no">{said.error}</p>}
   </article>;

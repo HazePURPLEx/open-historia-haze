@@ -6,7 +6,7 @@ import { Body, FY, LEG, SIZE } from "../../../SceneMaker/js/move/rig.js";
 import { newcomer } from "../../../SceneMaker/js/people/newcomer.js";
 import { loadPeople } from "../../../SceneMaker/js/people/people.js";
 import { between, falls, goes, lies } from "../arms/gait.js";
-import { spotBy } from "./plan.js";
+import { INSIDES, spotBy as spotIn } from "./plan.js";
 import { eases, folds, liesDown, sits, works } from "./poses.js";
 
 const to = v3(), row = () => new Float64Array(SIZE);
@@ -23,8 +23,9 @@ const WEARS = Object.freeze({
 export const wearsFor = (look, job) => (WEARS[job] ? { ...look, wear: { ...look.wear, ...WEARS[job].wear }, colours: { ...look.colours, ...WEARS[job].colours } } : look);
 const FACES = { fine: { smile: 0.25, browIn: 0, frown: 0 }, glad: { smile: 0.75, browUp: 0.15, frown: 0 }, cross: { smile: 0, browIn: 0.65, frown: 0.45 }, hurt: { smile: 0, browIn: 0.5, frown: 0.35, blinkL: 0.55, blinkR: 0.55 } };
 
-export const createCrew = ({ scene, base }) => {
-  const all = new Map(); let from = null, gone = false;
+/** `inside`: as about.js has it. */
+export const createCrew = ({ scene, base, inside = INSIDES.bastion }) => {
+  const spotBy = (key) => spotIn(inside, key), all = new Map(); let from = null, gone = false;
   // The row for what somebody does where they are.
   const rowOf = (one, view, x) => {
     const at = one.spot && !one.way.length ? spotBy(one.spot) : null; if (one.dead) return x; if (one.talks && at?.how !== "sit" && at?.how !== "bench" && at?.how !== "lie") return folds(x, view, one); if (!at || at.how === "stand") return at && one.luck > 0.4 ? folds(x, view, one) : goes(x, one, view);
@@ -32,9 +33,9 @@ export const createCrew = ({ scene, base }) => {
   };
   return {
     all,
-    /** Somebody comes aboard: { id, name, who: "her" | "him", age, from, job }. */
+    /** Somebody comes aboard: { id, name, who: "her" | "him", age, from, job, own: how he made them himself, if he did: { shape, look } }. */
     async add(row_) {
-      from ??= await loadPeople({ base, light: false }); const { who, name, age, from: born = "", job } = row_, person = from.create(who); await person.settled; const made = newcomer(who, name, { age, from: born }); person.setShape(made.shape); await person.setLook(wearsFor(made.look, job)); await person.settled; if (gone) { person.dispose(); return null; }
+      from ??= await loadPeople({ base, light: false }); const { who, name, age, from: born = "", job, own = null } = row_, person = from.create(who); await person.settled; const made = own || newcomer(who, name, { age, from: born }); person.setShape(made.shape); await person.setLook(own ? made.look : wearsFor(made.look, job)); await person.settled; if (gone) { person.dispose(); return null; }
       const group = new Group(), body = new Body(who).attach(person); group.add(person.root); scene.add(group); const view = { person, group, body, x: row(), next: row(), was: row(), part: 1, how: "", stand: body.stand, wide: Math.abs(body.l[0].wide), eyes: 1.6 }; all.set(row_.id, view); view.first = true; person.setFace(FACES.fine); return view;
     },
     remove(id) { const view = all.get(id); if (!view) return; view.group.removeFromParent(); view.person.dispose(); all.delete(id); },

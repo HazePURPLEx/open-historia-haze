@@ -144,7 +144,7 @@ export const withCrewMet = (world, id, date) => {
 };
 const MONTHS = "January February March April May June July August September October November December".split(" ");
 /** What the AI is told of whoever the player talks to aboard: crew.js crewTold, or "" for anybody else. `him`: what the player is called. */
-export const crewLine = (world, name, him) => { const one = hisCrew(world).find((it) => fold(it.name) === fold(name)); if (!one?.ship) return ""; const [year, month] = one.since.split("-").map(Number); return crewTold(one, { ship: shipCalled(world, one.ship), player: him, since: `${MONTHS[month - 1]} ${year}` }); };
+export const crewLine = (world, name, him) => { const one = hisCrew(world).find((it) => fold(it.name) === fold(name)); if (!one?.ship) return ""; const [year, month] = one.since.split("-").map(Number); return crewTold(one, { ship: one.ship === OWN_DESIGN ? "" : shipCalled(world, one.ship), player: him, since: `${MONTHS[month - 1]} ${year}` }); };
 
 // --- What the player reads ------------------------------------------------------------------------------------------------------------------------------------------------
 export const ageNow = (one, date) => ageOn(one.born, date);

@@ -3,12 +3,12 @@
 // while they are hurt. How they look doing it is people.js. Pure: metres and seconds, no picture, no AI.
 import { strideOf } from "../arms/gait.js";
 import { sameDice } from "../../../runtime/space/age/galaxyShape.js";
-import { SPOTS, spotBy, wayTo } from "./plan.js";
+import { INSIDES, spotBy as spotIn, wayTo } from "./plan.js";
 
 const STROLL = 1.15, HURRIES = 2.6, NEAR = 0.16, STAYS = [16, 40], angle = (a) => Math.atan2(Math.sin(a), Math.cos(a));
-/** `crew`: [{ id, job, hurt }]; `seed`: any whole number. */
-export const createAbout = (crew, { seed = 7 } = {}) => {
-  const dice = sameDice(seed), taken = new Set(), folk = []; let alarm = false;
+/** `crew`: [{ id, job, hurt }], no more than plan.js roomFor; `inside`: one of plan.js INSIDES; `seed`: any whole number. */
+export const createAbout = (crew, { inside = INSIDES.bastion, seed = 7 } = {}) => {
+  const SPOTS = inside.spots, spotBy = (key) => spotIn(inside, key), dice = sameDice(seed), taken = new Set(), folk = []; let alarm = false;
   const free = (key) => !taken.has(key), take = (one, key) => { if (one.spot) taken.delete(one.spot); if (one.goes) taken.delete(one.goes); one.goes = key; taken.add(key); };
   const own = (one) => SPOTS.filter(({ job }) => job === one.job).map(({ key }) => key);
   // Hurt: the sick bed, or a bench where that is taken. In a fight: their post. Else their post or some place of everybody's, never the captain's seat.
@@ -16,7 +16,7 @@ export const createAbout = (crew, { seed = 7 } = {}) => {
     const open = (keys) => keys.filter((key) => free(key) && key !== one.spot); if (one.hurt) return one.spot === "sickbed" ? "" : open(["sickbed", "bench1", "bench2"])[0] || ""; if (alarm) return own(one).includes(one.spot) ? "" : open(own(one))[0] || "";
     const work = open(own(one)), rest = open(SPOTS.filter(({ job, key }) => !job && !["captain", "sickbed"].includes(key)).map(({ key }) => key)), from = work.length && (one.rested || !rest.length) ? work : rest; one.rested = from === rest; return from[Math.floor(dice() * from.length)] || "";
   };
-  const send = (one, key) => { if (!key) return; const from = { x: one.x, z: one.z, spot: one.spot }; take(one, key); one.way = wayTo(from, key); one.spot = ""; one.stays = 0; };
+  const send = (one, key) => { if (!key) return; const from = { x: one.x, z: one.z, spot: one.spot }; take(one, key); one.way = wayTo(inside, from, key); one.spot = ""; one.stays = 0; };
   const put = (one, key) => { const at = spotBy(key); take(one, key); one.goes = ""; one.spot = key; Object.assign(one, { x: at.x, z: at.z, turn: at.turn, speed: 0, way: [], stays: STAYS[0] + (STAYS[1] - STAYS[0]) * dice() }); };
   let many = 0; const join = ({ id, job, hurt = 0 }, key = "") => { const n = many, one = { id, job, hurt, luck: (n * 0.37 + 0.21) % 1, seconds: n * 11, step: n * 0.3, speed: 0, x: 0, z: 0, turn: 0, spot: "", goes: "", way: [], stays: 0, down: 0, talks: false, looks: null, dead: false, rested: false }; many += 1; folk.push(one); put(one, key || (hurt && free("sickbed") ? "sickbed" : own(one).find(free) || SPOTS.find(({ job: whose, key: it }) => !whose && it !== "sickbed" && free(it)).key)); return one; };
   for (const one of crew) join(one);

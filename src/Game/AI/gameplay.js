@@ -432,6 +432,7 @@ import { appearanceText, withTraining } from "../../runtime/appearance.js";
 import { cardLineOf, datingLikesLine, groupLooksLine, hisLooksLine, pastWithHimLine, strangerToHim, diedOnHisCards, isWaitingOnHim, lastSenders, notesFromPeople, sceneHoldsTexts, latestSceneText, normalizePhone, peopleOfHisLife, phoneTextsPromptBlock, placesOfHisLife, resolveTextName, textThreadLines, textThreadWith, withTextLeft, waitingOnHim, withSkipTexts, withText } from "../../runtime/phoneTexts.js";
 import { groupPlanLine, readTextAnswer, settledPlan, textAskLines, withTextAnswer } from "../../runtime/phoneReplies.js";
 import { cameDown, dealerBlock, withoutDeals } from "../../runtime/talk/dealer.js";
+import { crewLine } from "../../runtime/space/age/crewed.js";
 import { cityTold, faceToFace, spotTold } from "../../runtime/talk/told.js";
 import { colonyBy } from "../../runtime/space/age/standing.js";
 import { thereWithHim } from "../../runtime/space/age/together.js";
@@ -15329,6 +15330,7 @@ const phoneVariables = async (bundle, { author = "", role = "", thread = null, a
     speakerGovernmentBlock(world.government, author),
     speakerLedgerBlock(world.character, author, { leader: him }),
     bossBlock(world, author, { leader: him }),
+    here?.aboard ? crewLine(world, author, him) : "",
     (here?.lives || here?.stranger || here?.dealer) && colonyBy(world, here.colony) ? cityTold(world, colonyBy(world, here.colony), normalizeString(bundle.game?.gameDate)) : "",
     here?.dealer && colonyBy(world, here.colony) ? dealerBlock(world, colonyBy(world, here.colony), normalizeString(bundle.game?.gameDate), { him }) : "",
     speakerParagonBlock(world.character, author, world, { leader: him }),
