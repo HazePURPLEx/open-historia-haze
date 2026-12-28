@@ -6,7 +6,7 @@ import { BufferAttribute, BufferGeometry, Group, Mesh, MeshStandardMaterial, Vec
 import { FAR, SKY } from "../walk/air.js";
 import { groundStuff } from "../walk/groundLook.js";
 import { OVER } from "../walk/stuff.js";
-import { choose, cutsOf, netOf, sheetOf } from "./tiles.js";
+import { choose, cutsOf, leftBehind, netOf, sheetOf } from "./tiles.js";
 
 const KEEP = 900;
 // The ground itself is walk/groundLook.js, as he sees it close up. Here it is told where on the globe each point lies (so that its grain stays where it is, whatever everything is counted from),
@@ -19,7 +19,9 @@ const openStuff = (all, look, globe) => {
     own(s, renderer); s.fragmentShader = changed(s.fragmentShader, [["varying vec3 vAt,vOut;", "varying vec3 vAt,vOut,vHue;varying vec2 vSpot;uniform float globe;"], ["vec2 g=vAt.xz;", "vec2 g=vSpot;float afar=smoothstep(150.,5000.,length(vAt-cameraPosition)),green_=smoothstep(.0,.05,vHue.g-max(vHue.r,vHue.b)*1.02),white=smoothstep(.38,.62,min(vHue.r,min(vHue.g,vHue.b)));"], ["1.-N.y,loose", "1.-dot(N,normalize(vAt+vec3(0.,globe,0.))),loose"], ["*step(.02,life)*", "*step(.02,life)*green_*"],
       // (Without air no wind made ripples, and no sky lights the far side of a hollow.)
       ["cos(ph)*loose*", "cos(ph)*loose*step(1e-6,airy.z)*smoothstep(1.6,.5,fwidth(ph))*"], ["(mid.ba-.5)*1.0", "(mid.ba-.5)*mix(.35,.8,step(1e-6,airy.z))"],
-      ["diffuseColor.rgb=c;", "vec3 seen=vHue*(.62+.42*fine.r*(1.-afar)+.34*mid.r+.30*wide.r+.21*afar)*mix(1.,mix(.55,1.3,smoothstep(.36,.62,wide.r*.35+mid.r*.35+vast.r*.3)),green_);c=mix(c,mix(seen,c,bare*(.25+.35*(1.-afar))*(1.-.5*white)),max(.15+.85*afar,white));diffuseColor.rgb=c;"]]);
+      ["(fine.ba-.5)*(1.5-.9*loose)", "(fine.ba-.5)*(1.5-.9*loose)*mix(.4,1.,step(1e-6,airy.z))"],
+      // (Nor is it spotted there: dust of one grey lies over all of it.)
+      ["diffuseColor.rgb=c;", "float even=mix(.35,1.,step(1e-6,airy.z));c=mix(mix(dust,sand,.45)*vec3(.97,1.,1.04)*(.88+.3*(fine.r*.5+tiny.r*.5)),c,even*even);vec3 seen=vHue*mix(vec3(1.42,1.46,1.52),vec3(.62+.42*fine.r*(1.-afar)+.34*mid.r+.30*wide.r+.21*afar),even)*mix(1.,mix(.55,1.3,smoothstep(.36,.62,wide.r*.35+mid.r*.35+vast.r*.3)),green_);c=mix(c,mix(seen,c,bare*(.25+.35*(1.-afar))*(1.-.5*white)),max(mix(.6,.15,step(1e-6,airy.z))+mix(.4,.85,step(1e-6,airy.z))*afar,white));diffuseColor.rgb=c;"]]);
   }; return m;
 };
 // Water: how deep it is under each point says how much of the ground shows through.
@@ -51,12 +53,12 @@ export const createOpen = ({ crew, radius, all, look, seaTint = [1, 1, 1] }) => 
     from(to, high) { site = to; base = high; for (const one of pieces.values()) set(one); last = null; },
     /** The pieces round `eye` (metres from the site), `over` metres above the ground. At most `most` new ones are taken in at a time. Gives how many are still wanted. */
     round(eye, over, most = 3) {
-      count += 1; let fresh = 0; for (let one; fresh < most && (one = crew.take()); fresh += 1) take(one);
+      let fresh = 0; for (let one; fresh < most && (one = crew.take()); fresh += 1) take(one);
       if (!fresh && last && Math.hypot(eye.x - last.x, eye.z - last.z) < 0.6 + over * 0.02 && Math.abs(over - last.over) < 0.3 + over * 0.03) return still;
-      last = { x: eye.x, z: eye.z, over }; const at = level.set(eye.x, eye.y + base + radius, eye.z).applyQuaternion(site.turn), { show, want } = choose({ eye: [at.x, at.y, at.z], over: Math.max(0, over), radius, cuts, has: (name) => pieces.has(name) });
-      for (const one of pieces.values()) for (const mesh of one.meshes) mesh.visible = false; for (const name of show) { const one = pieces.get(name); one.used = count; for (const mesh of one.meshes) mesh.visible = true; }
+      last = { x: eye.x, z: eye.z, over }; count += 1; const at = level.set(eye.x, eye.y + base + radius, eye.z).applyQuaternion(site.turn), { show, want, under } = choose({ eye: [at.x, at.y, at.z], over: Math.max(0, over), radius, cuts, has: (name) => pieces.has(name) });
+      for (const one of pieces.values()) for (const mesh of one.meshes) mesh.visible = false; for (const name of under) pieces.get(name).used = count; for (const name of show) { const one = pieces.get(name); one.used = count; for (const mesh of one.meshes) mesh.visible = true; }
       want.sort((a, b) => b[1] - a[1]); crew.ask(want.map(([name]) => name)); still = want.length;
-      if (pieces.size > KEEP) { const old = [...pieces.values()].filter((one) => count - one.used > 240 && Number(one.name.split("/")[1]) > 2).sort((a, b) => a.used - b.used); for (const one of old.slice(0, pieces.size - KEEP)) drop(one); }
+      if (pieces.size > KEEP) for (const name of leftBehind([...pieces.values()].map((one) => [one.name, one.used]), count, KEEP)) drop(pieces.get(name));
       return still;
     },
     get size() { return pieces.size; }, get wanted() { return still; }, up,

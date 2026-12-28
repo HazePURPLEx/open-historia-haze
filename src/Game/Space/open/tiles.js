@@ -44,14 +44,17 @@ export const makePiece = (heights, name) => {
 export const sheetOf = () => { const out = []; for (let j = 0; j < SIDE; j += 1) for (let i = 0; i < SIDE; i += 1) { const a = j * row + i, b = a + 1, c = a + row, d = c + 1; out.push(a, b, d, a, d, c); } return Uint16Array.from(out); };
 
 /** Which pieces are to be seen from a place: `eye` [x, y, z] in metres from the globe's middle; `over`: how high he is over the ground below him; `has(name)`: whether a piece is there.
-    Gives { show: [names], want: [[name, how much it is wanted]] }. Where a piece isn't there yet, the coarser one stays. */
+    Gives { show: [names], want: [[name, how much it is wanted]], under: [those it needs to have to get there, seen or not] }. Where a piece isn't there yet, the coarser one stays. */
 export const choose = ({ eye, over, radius, cuts, has, least = -9000, most = 12000 }) => {
-  const show = [], want = [], far = Math.hypot(...eye), dir = eye.map((v) => v / far), low = radius + least, sees = Math.min(90000 + over * 14, Math.sqrt(Math.max(0, far * far - low * low)) + Math.sqrt((radius + most) ** 2 - low * low)), m = [0, 0, 0];
+  const show = [], want = [], under = [], far = Math.hypot(...eye), dir = eye.map((v) => v / far), low = radius + least, sees = Math.min(90000 + over * 14, Math.sqrt(Math.max(0, far * far - low * low)) + Math.sqrt((radius + most) ** 2 - low * low)), m = [0, 0, 0];
   const away = (face, cut, i, j) => { middleOf(face, cut, i, j, m); const off = Math.acos(Math.max(-1, Math.min(1, m[0] * dir[0] + m[1] * dir[1] + m[2] * dir[2]))) * radius; return Math.hypot(Math.max(0, off - longOf(cut, radius) * 0.72), over); };
   const visit = (face, cut, i, j) => {
     const long = longOf(cut, radius), d = away(face, cut, i, j), name = nameOf(face, cut, i, j); if (cut > 1 && d > sees) return;
-    if (cut < cuts && d < long * REACH) { const four = [[i * 2, j * 2], [i * 2 + 1, j * 2], [i * 2, j * 2 + 1], [i * 2 + 1, j * 2 + 1]]; let all = true; for (const [a, b] of four) { const its = nameOf(face, cut + 1, a, b); if (!has(its)) { all = false; want.push([its, long / (d + long) + 1 / (cut + 1)]); } } if (all) { for (const [a, b] of four) visit(face, cut + 1, a, b); return; } }
+    if (cut < cuts && d < long * REACH) { const four = [[i * 2, j * 2], [i * 2 + 1, j * 2], [i * 2, j * 2 + 1], [i * 2 + 1, j * 2 + 1]]; let all = true; for (const [a, b] of four) { const its = nameOf(face, cut + 1, a, b); if (!has(its)) { all = false; want.push([its, long / (d + long) + 1 / (cut + 1)]); } } if (all) { for (const [a, b] of four) under.push(nameOf(face, cut + 1, a, b)); for (const [a, b] of four) visit(face, cut + 1, a, b); return; } }
     if (has(name)) show.push(name); else want.push([name, 9]);
   };
-  for (let face = 0; face < 6; face += 1) visit(face, 0, 0, 0); return { show, want };
+  for (let face = 0; face < 6; face += 1) visit(face, 0, 0, 0); return { show, want, under };
 };
+/** Which pieces can go, the longest unused first, once there are more than `most`. `used`: name and the round it was last used in; `now`: this round. One that finer ones lie in, or that only lies behind the horizon,
+    is used as well: without it all the ground round him would be coarse again until it was made anew. */
+export const leftBehind = (used, now, most) => { if (used.length <= most) return []; return used.filter(([name, last]) => now - last > 240 && Number(name.split("/")[1]) > 2).sort((a, b) => a[1] - b[1]).slice(0, used.length - most).map(([name]) => name); };

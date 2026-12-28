@@ -1,6 +1,8 @@
 /*! Open Historia — what he plays with his own hands, under the menus or out of sight. AGPL-3.0-or-later. */
 /* Playing, it lies over everything. With his menus open it lies where the map of space does, behind all of them (spaceMap.css), and with the map open it is gone. */
 .oh-seat[data-mode=menus] { z-index: 1; }
+/* (What is written over its picture is for playing alone.) */
+.oh-seat[data-mode=menus] > :not(canvas:first-child) { visibility: hidden; }
 .oh-seat[data-mode=map] { visibility: hidden; }
 /* (What says where the map of space is, and moves it, is for the map alone.) */
 .oh-space-map[data-seat=menus] :is(.oh-space-head, .oh-space-rail) { display: none; }
