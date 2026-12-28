@@ -1,5 +1,4 @@
-/*! Open Historia — the designer's own look, on top of the Space screen's. AGPL-3.0-or-later. */
-html, body { background: #000; height: 100%; margin: 0; overflow: hidden; }
+/*! Open Historia — the designer of his ships, on top of the Space screen's own look (space.css). AGPL-3.0-or-later. */
 .ohc-screen.oh-space.oh-design { bottom: 0; color: var(--ink); left: 0; position: fixed; right: 0; top: 0; }
 .oh-design > header p { max-width: 30rem; }
 .oh-design aside article { padding: .7rem 0 .75rem !important; }
@@ -23,3 +22,4 @@ html, body { background: #000; height: 100%; margin: 0; overflow: hidden; }
 .oh-design aside .oh-space-line { min-height: 1.75rem; }
 .oh-design button:focus-visible { outline: 3px solid var(--gold); outline-offset: 2px; }
 .oh-design > nav button { min-height: 2.6rem; padding: .3rem 1.1rem; }
+.oh-design-use { background: #0f1318; border-top: 1px solid var(--line); bottom: -1.4rem; margin: .3rem -1.2rem -1.4rem; padding: .2rem 1.2rem 1rem; position: sticky; }

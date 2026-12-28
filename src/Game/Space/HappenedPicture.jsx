@@ -6,6 +6,7 @@ import { reduceMotionEnabled } from "../../runtime/mapSettings.js";
 import { useRuntimeState } from "../../runtime/useRuntimeState.js";
 import { normalizeSpace } from "../../runtime/space/atWork.js";
 import { placeAt, placeSaid } from "../../runtime/space/places.js";
+import { designOf } from "../../runtime/space/age/design.js";
 import { fleetsOf } from "../../runtime/space/age/fleets.js";
 import { barsOf, canGreen } from "../../runtime/space/age/green.js";
 import { standsOn } from "../../runtime/space/age/plots.js";
@@ -54,7 +55,7 @@ export default function HappenedPicture({ from, to }) {
   if (!it) return null;
   return <button type="button" ref={box} className="oh-happened" aria-label={it.row.says} title={lost ? "See it happen" : "See it in Space"} onClick={() => openSpace(lost ? { place: lost, breaks: true } : weapon ? { level: 2, star: it.at } : work ? { level: 2, star: it.at } : { place: ship ? "fleets" : at })}>
     <span inert aria-hidden="true" data-size={colony ? (plots.length <= 7 ? "small" : plots.length <= 19 ? "town" : undefined) : undefined}>
-      {!seen ? null : colony ? <GroundFlat {...{ plots, bars }} place={at} {...groundOf(colony)} label={colony.name} /> : ship ? <ShipPicture kind={ship} long={210} high={120} /> : work || weapon ? <WorkPicture one={work || weapon} moves={false} /> : vault ? <VaultDoor open moves={!reduceMotionEnabled()} /> : <WorldView inPage place={place} bars={bars} towns={towns} sea={ageOf(world).worlds[place]?.named?.sea || ""} label={placeSaid(place)} />}
+      {!seen ? null : colony ? <GroundFlat {...{ plots, bars }} place={at} {...groundOf(colony)} label={colony.name} /> : ship ? <ShipPicture kind={ship} long={210} high={120} design={designOf(world)} /> : work || weapon ? <WorkPicture one={work || weapon} moves={false} /> : vault ? <VaultDoor open moves={!reduceMotionEnabled()} /> : <WorldView inPage place={place} bars={bars} towns={towns} sea={ageOf(world).worlds[place]?.named?.sea || ""} label={placeSaid(place)} />}
     </span>
   </button>;
 }

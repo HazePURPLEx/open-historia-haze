@@ -85,6 +85,6 @@ export const createFly = (canvas, { maps, towns = [], calm = false, ship: first 
       const marks = state.targets.filter((one) => one.kind === "drone" || one === state.aimed).map((one) => ({ ...markOf(one), kind: one.kind, aimed: one === state.aimed, hidden: hides(one.at) })), home = markOf({ at: V(), r: EARTH }), edge = camera.getWorldDirection(V()).angleTo(V().sub(camera.position)) - Math.asin(Math.min(1, EARTH / camera.position.length()));
       return { speed: state.way.length() * KM, high: (state.at.length() - EARTH) * KM, low: state.low, hits: state.hits, ready: state.charge, marks, home: { ...home, seen: edge < ((camera.fov * Math.PI) / 360) * 1.05 } };
     },
-    dispose: () => { ship.dispose(); for (const one of drones) one.dispose(); earth.dispose(); sky.dispose(); rocks.dispose(); sparks.dispose(); beam.dispose(); renderer.dispose(); },
+    dispose: () => { ship.dispose(); for (const one of drones) one.dispose(); earth.dispose(); sky.dispose(); rocks.dispose(); sparks.dispose(); beam.dispose(); renderer.dispose(); renderer.forceContextLoss(); },
   };
 };

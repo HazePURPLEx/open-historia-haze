@@ -27,6 +27,9 @@ export const NUMBERS = Object.freeze([
   { id: "n-moon-room", usual: 1, text: "The Errant Moon has room for this many billion people: {n}." },
   { id: "n-moon-regions", usual: 10, none: 0, text: "You need {n} regions of the galaxy to build the Errant Moon." },
   { id: "n-moon-war", usual: 500, none: 0, text: "In a war on the Earth, the Errant Moon counts as {n} Cruisers while it is at the Sun." },
+  { id: "n-ship-starts", usual: 50, none: 100, text: "With a Main drive, the ship you fly is up to speed in {n}% of the usual time." },
+  { id: "n-ship-turn", usual: 20, none: 0, text: "With a Cluster engine, the ship you fly turns {n}% quicker." },
+  { id: "n-ship-speed", usual: 20, none: 0, text: "With a Long burner, the ship you fly is {n}% faster." },
   { id: "n-bodies", usual: 2, text: "A time skip founds at most {n} new government bodies by itself." },
 ]);
 // The most of each thing there can be. Deleted, there is no most; a smaller number takes nothing away that is there already.

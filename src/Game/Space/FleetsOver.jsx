@@ -5,6 +5,7 @@ import React, { useEffect, useMemo, useRef, useState } from "react";
 import { reduceMotionEnabled } from "../../runtime/mapSettings.js";
 import { turnsOf } from "../PoliticalMap/round.js";
 import { openSpace } from "./openSpace.js";
+import { designOf } from "../../runtime/space/age/design.js";
 import { drawFleet, inkOf } from "./ships/drawFleet.js";
 import { seatOn } from "./ships/formation.js";
 import { fleetsAbove } from "./ships/overLand.js";
@@ -19,7 +20,7 @@ export const placeAbove = (one, see) => {
 // `view()`: the map's own, { x, y, k, width, height, ratio }. `shown`: whether the map is as he plays on it, and not a film or another layer.
 export function FleetsOver({ world, date, model, view, shown }) {
   const canvas = useRef(null), names = useRef(new Map()), [ships, setShips] = useState(null);
-  const above = useMemo(() => (shown && world && date ? fleetsAbove(world, date, model) : NOBODY), [shown, world, date, model]), any = above.length > 0;
+  const above = useMemo(() => (shown && world && date ? fleetsAbove(world, date, model) : NOBODY), [shown, world, date, model]), any = above.length > 0, design = world ? designOf(world) : null;
   useEffect(() => { if (!any) return undefined; let gone = false; void import("./ships/pictures.js").then((all) => all.shipPictures()).then((maker) => { if (!gone) setShips(maker); }); return () => { gone = true; }; }, [any]);
   useEffect(() => {
     if (!any) return undefined;
@@ -46,7 +47,7 @@ export function FleetsOver({ world, date, model, view, shown }) {
           if (off) continue;
           g.fillStyle = "rgba(8,12,16,.3)";
           if (ships) for (const seat of seats) { const spot = seatOn(seat, WAY, UP), size = ships.sizeOf(seat.kind) * long; g.beginPath(); g.ellipse(x + spot.x * long + long * 0.1, y + spot.y * long + long * 0.42, size * 0.42, size * 0.09, -WAY * Math.PI / 360, 0, Math.PI * 2); g.fill(); }
-          const box = drawFleet(g, ships, seats, { x, y, way: WAY, up: UP, long, burn: 0.34, seconds: still ? null : now / 1000, ratio: see.ratio });
+          const box = drawFleet(g, ships, seats, { x, y, way: WAY, up: UP, long, burn: 0.34, seconds: still ? null : now / 1000, ratio: see.ratio, design });
           if (!box) { g.fillStyle = `rgb(${inkOf(one.colour)})`; g.beginPath(); g.arc(x, y, 3.5, 0, Math.PI * 2); g.fill(); }
           if (name && its) name.style.transform = `translate(${Math.round(x + long * 0.3)}px, ${Math.round(y - long * 0.45 - 6)}px) translate(-50%, -100%)`;
         }
@@ -54,7 +55,7 @@ export function FleetsOver({ world, date, model, view, shown }) {
     };
     next = requestAnimationFrame(draw);
     return () => cancelAnimationFrame(next);
-  }, [any, above, ships, view]);
+  }, [any, above, ships, view, design]);
   if (!any) return null;
   return <>
     <canvas ref={canvas} className="oh-flat-sky" aria-hidden="true" />

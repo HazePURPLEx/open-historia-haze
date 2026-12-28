@@ -1,7 +1,8 @@
 /*! Open Historia — ships of his own design, tried © 2026 Nicholas Krol, AGPL-3.0-or-later (see LICENSE). */
 import assert from "node:assert/strict";
 import test from "node:test";
-import { designShip, ENGINES, GUNS, HULLS, LIGHTS, PAINTS, paintsOf, rowOf } from "./design.js";
+import { ENGINES, GUNS, HULLS, LIGHTS, PAINTS } from "../../../runtime/space/age/design.js";
+import { designShip, paintsOf, rowOf } from "./design.js";
 import { SHIPS } from "./flight.js";
 
 const BASE = { hull: "kestrel", gun: "bolt", engine: "drive", main: "grey", second: "white", light: "blue" };
