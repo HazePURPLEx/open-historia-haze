@@ -18,6 +18,7 @@ import { buildLabel } from "./runtime/buildLabel.js";
 import { startMusic } from "./runtime/ambientMusic.js";
 // Registers the Logging file's settings snapshot (every setting's current value).
 import "./runtime/settingsLog.js";
+import { askGlobalRules } from "./runtime/rules/locks.js";
 import App from "./App.jsx";
 import { installRemoteRuntime } from "./multiplayer/client/remoteRuntime.js";
 import "maplibre-gl/dist/maplibre-gl.css";
@@ -40,6 +41,11 @@ const registerServiceWorker = () => {
 };
 
 const mount = () => {
+    // The global rules only the admin can change (runtime/rules/locks.js), as the game's own server has checked them.
+    void askGlobalRules(async () => {
+        const answer = await fetch("/api/game-rules");
+        return answer.ok ? (await answer.json()).global : "";
+    });
     // Before the first render: every panel sizes itself from the visible height
     // (runtime/mobileUi.js), which on a phone is not 100vh.
     installAppHeight();

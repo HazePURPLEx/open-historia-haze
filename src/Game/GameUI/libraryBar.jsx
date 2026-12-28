@@ -582,6 +582,8 @@ const buildScenarioEditorState = (details) => {
     makerRules: world.makerRules ?? "",
     intimacyRules: world.intimacyRules ?? "",
     builtInRules: world.builtInRules ?? "",
+    lockedRules: world.lockedRules ?? "",
+    lockedScenario: world.lockedScenario ?? "",
     // Its start form (runtime/startForm.js), edited as a draft, and the person's stats it may preset.
     startForm: world.startForm ?? null,
     startFormStats: presetStatsOf(world),
@@ -627,6 +629,8 @@ const buildGameEditorState = (details) => {
     makerRules: world.makerRules ?? "",
     intimacyRules: world.intimacyRules ?? "",
     builtInRules: world.builtInRules ?? "",
+    lockedRules: world.lockedRules ?? "",
+    lockedScenario: world.lockedScenario ?? "",
     startingTimelineText: world.startingTimelineText ?? "",
     subtitle: gameMeta.subtitle ?? "",
   };
@@ -3255,6 +3259,8 @@ const LibraryTopBar = ({ onOpenSettings, settingsOpen, onOpenDebugConsole, debug
             makerRules: editorState.makerRules ?? "",
             intimacyRules: editorState.intimacyRules ?? "",
             builtInRules: editorState.builtInRules ?? "",
+            // (Signed, or refused, as it is saved: server/gameRules.js.)
+            lockedRules: editorState.lockedRules ?? "",
             // Its start form, written only once it has had one (taken away: written as none).
             ...(editorState.startForm || currentWorld.startForm !== undefined ? { startForm: editorState.startForm ? finishedForm(editorState.startForm) : null } : {}),
             projectFundingMode: editorState.projectFundingMode === "nonmonetary" ? "nonmonetary" : "gdp-proxy",

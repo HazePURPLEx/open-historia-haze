@@ -5,22 +5,29 @@
 // scenario, and in a game made from it, as `world.builtInRules`: a text, {"<id of a rule>":"<his words>"}, with "" for one he deleted. Whatever he leaves
 // alone isn't in it, so the game's own words can still get better. With nothing changed, what is sent is the same to the byte.
 //
+// Over these stand the rules only the admin can change (locks.js): locked in the scenario, and global.
+//
 // His words take the place of the game's where every request goes out (AI/main.jsx callAI), so no way of building one can go round them. Pure.
+import { ADULTS_ONLY } from "../bedroom.js";
+import { alwaysBlock, cleanRules, globalRules, globalRulesIn, globalTurn, lockedRulesOf } from "./locks.js";
+
 export const RULE = Object.freeze({ id: 0, heading: 1, text: 2, fixed: 3 });
 
+// What the scenario itself changes, without what is locked over it.
+export const ownChangesOf = (world) => cleanRules(world?.builtInRules);
+// What holds: the scenario's own changes, its locked rules over them, and the global rules over all.
+let last = { own: null, locked: null, turn: -1, all: null };
 export const changesOf = (world) => {
-  const kept = world?.builtInRules;
-  if (!kept) return {};
-  let read = kept;
-  if (typeof kept === "string") { try { read = JSON.parse(kept); } catch { return {}; } }
-  if (!read || typeof read !== "object" || Array.isArray(read)) return {};
-  return Object.fromEntries(Object.entries(read).filter(([id, text]) => /^[\w-]{1,40}$/.test(id) && (typeof text === "string" || typeof text === "number")).map(([id, text]) => [id, String(text).replace(/\r\n?/g, "\n")]));
+  const own = world?.builtInRules || "", locked = world?.lockedRules || "", turn = globalTurn();
+  if (typeof own !== "string") return { ...cleanRules(own), ...lockedRulesOf(world), ...globalRules().rules };
+  if (last.own !== own || last.locked !== locked || last.turn !== turn) last = { own, locked, turn, all: { ...cleanRules(own), ...lockedRulesOf(world), ...globalRules().rules } };
+  return last.all;
 };
 // In one order always, so that the same changes are the same text.
 export const changesText = (changes) => { const ids = Object.keys(changes || {}).sort(); return ids.length ? JSON.stringify(Object.fromEntries(ids.map((id) => [id, changes[id]]))) : ""; };
-export const normalizeBuiltInRules = (value) => changesText(changesOf({ builtInRules: value }));
+export const normalizeBuiltInRules = (value) => changesText(cleanRules(value));
 // `text` null: back to the game's own words.
-export const withRule = (world, id, text) => { const next = { ...changesOf(world) }; if (text === null) delete next[id]; else next[id] = text; return changesText(next); };
+export const withRule = (world, id, text) => { const next = { ...ownChangesOf(world) }; if (text === null) delete next[id]; else next[id] = text; return changesText(next); };
 export const isDeleted = (world, id) => changesOf(world)[id]?.trim() === "";
 
 const HOLE = /\{([^{}\n]*)\}/g;
@@ -59,7 +66,7 @@ const applyOne = (text, rule, his, kept = []) => {
 
 // `rules`: catalog.js's. The longest first, so that a rule inside another is his own to change as well.
 export const ruleChanges = (world, rules) => {
-  const his = changesOf(world), always = (rules || []).filter((rule) => rule[RULE.fixed]).map((rule) => rule[RULE.text]);
+  const his = changesOf(world), always = [...(rules || []).filter((rule) => rule[RULE.fixed]).map((rule) => rule[RULE.text]), ...ADULTS_ONLY.split("\n")];
   const inside = (text) => always.filter((one) => patternOf(text).pattern.test(one));
   return (rules || []).filter((rule) => !rule[RULE.fixed] && Object.hasOwn(his, rule[RULE.id]) && his[rule[RULE.id]].trim() !== rule[RULE.text]).map((rule) => [rule[RULE.text], his[rule[RULE.id]], inside(rule[RULE.text])]).sort((a, b) => b[0].length - a[0].length);
 };
@@ -93,4 +100,10 @@ export const designing = (form) => { designed = form || null; };
 let catalog = null;
 // The list is as long as a book, so it is only fetched where a scenario has changed something, or where he reads it.
 export const loadCatalog = async () => (catalog ??= (await import("./catalog.js")).default);
-export const rulesOfWorld = async (last) => { const world = designed || last; return (atHand = world?.builtInRules && Object.keys(changesOf(world)).length ? ruleChanges(world, (await loadCatalog()).rules) : []); };
+export const rulesOfWorld = async (last) => {
+  await globalRulesIn();
+  const world = designed || last, always = alwaysBlock();
+  const changes = Object.keys(changesOf(world)).length ? ruleChanges(world, (await loadCatalog()).rules) : [];
+  // The two that are always on, where the admin has put them in other words: last, so that nothing else is changed in them.
+  return (atHand = always === ADULTS_ONLY ? changes : [...changes, [ADULTS_ONLY, always, []]]);
+};

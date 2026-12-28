@@ -1,0 +1,48 @@
+# Rules only the admin can change
+
+The owner of the game can lock a rule in one scenario, or make it global, in the game itself: Scenario Designer, Rules & AI. Everybody else can read those rules, not change them.
+
+## What wins
+
+1. **Global rules**: in every game and every scenario.
+2. **The scenario's locked rules**: in that scenario and every game started from it.
+3. **What was changed in the scenario** (`world.builtInRules`), by anybody.
+
+## What is in the signed file
+
+Plain data, and nothing else: rule texts, numbers, and "left out". `server/gameRules.js` reads it strictly and refuses the whole file for anything it doesn't know. Nothing in it is run, shown as HTML, or used as an address or a file name. `server/gameRules.test.js` keeps it that way. A file that is refused changes nothing: the last good one stays.
+
+Rule texts are told to the AI in place of the game's own words. A number, or "left out", sets a check the game already has. The file can't add a check.
+
+## The admin's keys
+
+- **Made in the game** by the owner: Rules & AI, Global rules, "Admin...". There are two: the admin key and a spare one, each under its own password. They stay on the owner's computer (`<data>/rules/admin.json`); the spare key is a file saved once, to be kept elsewhere.
+- **No Claude, and nobody else, ever makes, sees or stores a key, a password or the GitHub pass.** They must never be in this repository, a client, a log or a chat.
+- **The two public lines** the page shows go into `server/adminKeys.js` (`ADMIN_KEY`, `SPARE_KEY`). They can only check a signature. Until they are there, no locked or global rule from outside is taken and none can be saved.
+- **A lost or stolen key**: "Admin...", then the spare key file. Every game takes the new key with the next rules that are sent. Games in progress stay open; a scenario with locks has to be opened and saved once more by the admin, and given out again.
+- "Admin..." is there for everybody to see, and does nothing without the key. There is no other way in, and none may be added.
+
+## Sending and fetching
+
+"Send to all players" signs the rules and puts them as `rules.json` in a small public repository of the owner's, `HazePURPLEx/fate-rules`, with a GitHub pass that reaches only that repository. Each game asks for the file once, as it starts, and keeps it. A file with a number no higher than the kept one is refused. With update checks switched off on the installer's privacy page, nothing is asked and the kept rules hold.
+
+For a player who is never online: before a client is built, copy the newest `rules.json` to `server/globalRules.json`.
+
+## What it can't stop
+
+- Somebody who changes the game's own code. It is open, so a rebuilt copy can leave all of this out.
+- Somebody who takes every trace of the locks out of a scenario and gives it on as another one. The global rules still hold there.
+- A small AI that doesn't listen to its rules. What is marked "Check" is held to by the game itself.
+- The website and the Android app have no server of their own: they show a scenario's locks and keep to them, but don't check the signature or fetch global rules.
+
+## Where it is
+
+| | |
+|---|---|
+| `server/gameRules.js` | Signing, checking, keys, fetching, sending |
+| `server/adminKeys.js` | The public lines and the address of the rules file |
+| `server/libraryStore.js` | Keeps a scenario's and a game's locks through every save (`withLocks`), and refuses changed ones |
+| `src/runtime/rules/locks.js` | What is locked and what wins |
+| `src/Game/GameUI/GlobalRules.jsx`, `BuiltInRules.jsx`, `RuleRow.jsx` | The page |
+
+The id of an AI rule is made from its text (`scripts/rules/build.mjs`). When the game's own words for a rule change, a lock on the old words does nothing any more. Global rules says so beside the rule; make it global again from its section.
