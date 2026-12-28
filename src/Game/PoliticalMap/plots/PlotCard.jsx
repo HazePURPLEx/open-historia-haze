@@ -33,13 +33,14 @@ const usePress = ({ date, round, player }) => {
 };
 
 // `plot`: as it is outlined now; `whole`: all of it, where he takes a part. `place`: the province it is in. `onPiece(m2)`: how much of it he wants,
-// 0 for all; `onOwn(id)`: show the one he has just bought, "" for none.
+// 0 for all; `onOwn(id)`: show the one he has just bought, "" for none; `get`: how to get there.
 export function PlotCard(props) {
-  const { plot, place, onClose } = props;
+  const { plot, place, onClose, get = null } = props;
   return <>
     <button type="button" className="oh-flat-close" onClick={onClose} aria-label="Close plot">✕</button>
     <h2 data-no-translate>{plotName(plot, place?.name)}</h2>
     <p data-no-translate>{place?.name && (plot.name || plot.streets.length) ? `${plot.own ? "Your plot" : "A plot"} in ${place.name}` : plot.own ? "Your plot" : "A plot"}</p>
+    {get}
     {plot.own ? <Own {...props} /> : <Land {...props} />}
   </>;
 }

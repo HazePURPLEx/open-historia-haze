@@ -99,7 +99,7 @@ test("N030: grouped completed pages do not re-stage or intervene across independ
   assert.match(source, /findTurnIndexOfEvent\(timelineHistory, eventId\)/);
   assert.match(source, /const displayedVisibleCount = !liveTurnRecord && \(olderTurnRecord \|\| displayRecord\?\.sceneAppendCount\) \? totalVisibleEvents : visibleEventCount/);
   assert.match(source, /const needsStaging = !latestTurnRecord\?\.sceneAppendCount && revealNeedsStaging/);
-  assert.match(source, /canIntervene={!latestTurnRecord\?\.sceneAppendCount && canInterveneTurn/);
+  assert.match(source, /canIntervene={!live && !latestTurnRecord\?\.sceneAppendCount && canInterveneTurn/);
 });
 
 test("N030: grouping a same-day scene onto a preceding jump preserves the jump mode, summary, plannedActions, and receipt", () => {

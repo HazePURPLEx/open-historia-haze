@@ -16,7 +16,6 @@ import { moonPlace, starOf } from "../../../runtime/space/age/stars.js";
 import { allGetOut, firePrice, monthsToFire, outSaid, roadFor, spared, starSaid, unshaded, weaponBrings, weaponKinds, weaponNamed, weaponsAt, weaponsFor, weaponsIn, withAim, withAimOff, withVeil, withVeilOff, withWeapon, withWeaponSent } from "../../../runtime/space/age/weapons.js";
 import { peopleSaid } from "../colonySaid.js";
 import { Governor, whoGoes } from "../Governor.jsx";
-import { GoYourself } from "../Him.jsx";
 import { daySaid, moneySaid, spanSaid } from "../spaceView.js";
 import { SendHere } from "../stars/SendHere.jsx";
 import { WorkPicture } from "../works/WorkPicture.jsx";
@@ -135,7 +134,6 @@ export function MoonCard({ place, ...shared }) {
       {home && <><div className="oh-space-line"><span>Living there</span><b>{peopleSaid(home.people)}</b></div><button type="button" className="oh-space-go" onClick={() => go({ colony: home.id })}>Go down to it</button></>}
       <Send {...{ one, world, when, said }} /><No said={said} /></article>
     <Governor world={world} post={place} when={when} said={said} go={go} onUp={(post) => go(whoGoes(post))} />
-    <GoYourself place={place} world={world} when={when} said={said} go={go} />
     {fleetsOf(world).length > 0 && <SendHere place={place} {...shared} />}
   </>;
 }

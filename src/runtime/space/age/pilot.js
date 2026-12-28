@@ -9,15 +9,15 @@
 //
 // A ship of his own design (design.js) is one more to fly, for nothing, once he has bought any: it isn't in `ships`, and its id and kind are OWN_DESIGN.
 //
-// Any of them takes him wherever a ship of his fleets could go, as soon, by the best engine he has found (roads.js): the way itself is him.js's. As he leaves the Earth it
-// stops (stopped.js), so that only space goes on while he is out there, and it catches up when he comes home. What a ship costs, and what he needs before
+// Any of them takes him wherever a ship of his fleets could go, as soon, by the best engine he has found (roads.js): the way itself is him.js's. The Earth goes
+// on meanwhile, by the same clock (Game/Live/clock.js), unless he has stopped it himself (stopped.js). What a ship costs, and what he needs before
 // he can buy one, are his to change on the Rules & AI page (rules/numbers.js). Nothing here is told to the AI. Pure.
 import { fortuneOf, withMoneyOut } from "../../character.js";
 import { ruleHolds, ruleNumber } from "../../rules/numbers.js";
 import { PLACES, placeAt, placeName } from "../places.js";
 import { siteOf } from "../program.js";
 import { designOf, GUNS, HULLS, OWN_DESIGN } from "./design.js";
-import { goingHome, stoppedOf, withEarthStopped } from "./stopped.js";
+import { goingHome } from "./stopped.js";
 import { himOn, spotsOn, wayFor, withHim, withHimHome } from "./him.js";
 import { isGone } from "./gone.js";
 import { knows } from "./knows.js";
@@ -64,15 +64,13 @@ export const wayToFly = (world, place, date, to = "") => {
   const star = starOf(place); if (!placeAt(place) || place === "orbit" || isGone(world, place) || (star && !seenOn(world, star, date))) return null;
   return { place, name: PLACES[place]?.name || placeName(place), here, ...(here ? { leaves: date, arrives: date } : wayFor(world, to || spotAt(world, place, date), date)) };
 };
-// He sets off for a world, or a place of his on it (`to`), and as he leaves the Earth it stops: { world, due } or { world, problem }.
+// He sets off for a world, or a place of his on it (`to`), or home: { world, due } or { world, problem }.
 export const withOwnTrip = (world, place, when, to = "") => {
   const { date } = when, now = himOn(world, date);
   if (!flownShip(world)) return { world, problem: "You need a ship of your own first." };
-  if (place === "earth") return { world, problem: "Go home from there." };
+  if (place === "earth") return goingHome(world, date);
   const next = withHim(world, { to: to || spotAt(world, place, date), along: now ? now.with.map((one) => one.id) : [], stay: "open" }, when);
-  if (next.problem) return { world, problem: next.problem };
-  const left = stoppedOf(next.world) ? next : withEarthStopped(next.world, { ...when, leaving: true });
-  return left.problem ? { world, problem: left.problem } : { world: left.world, due: ageOf(left.world).him.due };
+  return next.problem ? { world, problem: next.problem } : { world: next.world, due: ageOf(next.world).him.due };
 };
 // He comes down somewhere on the world he flies round: one of his places there, or its own ground (`key`, as him.js has it). Over the Earth, "" is the ground.
 export const withLanding = (world, key, when, player = "") => {

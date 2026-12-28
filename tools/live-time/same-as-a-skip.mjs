@@ -50,19 +50,22 @@ globalThis.fetch = async (input, init = {}) => {
 db.setActiveGame(id);
 const { refreshLibraryCatalog } = await get("src/runtime/library.js");
 await refreshLibraryCatalog({ force: true });
-const { readGameStateBundle } = await get("src/runtime/gameState.js");
+const { normalizeWorldState, readGameStateBundle } = await get("src/runtime/gameState.js");
 const { diffGameDays } = await get("src/runtime/gameDates.js");
-const { getActiveWorldDirection } = await get("src/runtime/gameFeatures.js");
+const { getActiveWorldDirection, isActiveFeatureEnabled, warsPlayOut } = await get("src/runtime/gameFeatures.js");
+const { nativeEventsSwitchOn } = await get("src/runtime/nativeEvents/host/switch.js");
+const { lifeFocusOn } = await get("src/Game/AI/lifeFocus.js");
 const { liveDays, nextStretch } = await get("src/runtime/live/liveDays.js");
 const { simulateTimelineJump } = await get("src/Game/AI/gameplay.js");
 
 const started = await readGameStateBundle({ force: true }), beats = getActiveWorldDirection()?.scriptedEvents || [], dates = [];
+const played = { campaignId: id, life: lifeFocusOn(started.world, started.game.country), social: isActiveFeatureEnabled("socialMedia"), native: nativeEventsSwitchOn(), playsOut: warsPlayOut() };
 let live = structuredClone({ world: started.world, game: started.game });
 const T = performance.now();
 while (live.game.gameDate < until) {
   let { to } = nextStretch(live.world, { from: live.game.gameDate, beats, player: live.game.country });
   if (to > until) to = until;
-  live = liveDays(live, { to, beats, campaignId: id });
+  live = liveDays(live, { to, beats, ...played });
   dates.push(to);
 }
 console.log(`live: ${dates.length} stretches to ${live.game.gameDate}, ${Math.round((performance.now() - T) / dates.length)} ms each`);
@@ -84,7 +87,8 @@ const compare = (a, b, at) => {
   for (const key of new Set([...Object.keys(a), ...Object.keys(b)])) if (!(at === "world" && AI_ONLY.has(key))) compare(a[key], b[key], `${at}/${key}`);
 };
 const plain = (value) => JSON.parse(JSON.stringify(value));
-compare(plain(skipped.world), plain(live.world), "world");
+// (Both as the save keeps them: only so many offers, names and so on.)
+compare(plain(normalizeWorldState(skipped.world)), plain(normalizeWorldState(live.world)), "world");
 compare(plain(skipped.game), plain(live.game), "game");
 for (const [, all] of kinds) console.log(`${all.length}×  ${all[0]}`);
 console.log(kinds.size ? `${kinds.size} kinds of difference` : "the same");
