@@ -16,6 +16,7 @@ import { Choices, StandingAnswers } from "./Choices.jsx";
 import { peopleSaid } from "./colonySaid.js";
 import { FleetsRow } from "./Fleets.jsx";
 import { WhereYouAre } from "./Him.jsx";
+import { NotOfTheEarth } from "./others/NotOfTheEarth.jsx";
 import { Governor, whoGoes } from "./Governor.jsx";
 import { Lines } from "./Lines.jsx";
 import { NextUp } from "./NextUp.jsx";
@@ -56,6 +57,7 @@ export function OverviewCard({ world, player, when, said, at, go, onTree, onOthe
       {galaxySum(world).begun > 0 && <button type="button" className="oh-win-row" onClick={() => go({ level: 4 })}><span>The galaxy</span><em>{`${galaxySum(world).begun - goneRegions(world)} of ${REGION_COUNT} regions`}</em></button>}
       {months.length > 0 && <p className="oh-power-sum">{made >= 0 ? <>It brings you <b>{moneySaid(made)}</b> a month, before tax.</> : <>It costs you <b>{moneySaid(made)}</b> a month.</>}</p>}
     </article>}
+    <NotOfTheEarth world={world} date={date} />
     {going.length > 0 && <article>
       <small>On the way</small>
       {going.map((one) => <button type="button" className="oh-space-trip" key={one.id} aria-pressed={pick === one.id} onClick={() => onPick(pick === one.id ? "" : one.id)}><span data-no-translate="">{one.name}</span><em>{waySaid(one)}</em><i aria-hidden="true"><b style={{ width: `${Math.round(one.share * 100)}%` }} /></i></button>)}

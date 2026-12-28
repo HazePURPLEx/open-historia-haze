@@ -1,0 +1,11 @@
+/*! Open Historia — whoever isn't of the Earth, on the Space screen. AGPL-3.0-or-later. */
+.oh-others-people { border-bottom: 1px solid var(--line); padding: .3rem 0 .5rem; }
+.oh-others-people summary { align-items: center; cursor: pointer; display: grid; gap: .1rem .6rem; grid-template-columns: auto 1fr; min-height: 2.8rem; }
+.oh-others-people summary i { border-radius: 999px; height: .8rem; width: .8rem; }
+.oh-others-people summary span { color: var(--ink); font-weight: 700; }
+.oh-space .oh-others-people summary em { color: var(--soft); font-size: .88rem; font-style: normal; grid-column: 2; }
+.oh-others-people summary b { color: var(--ink); }
+.oh-others-people p { color: var(--soft); font-size: .88rem; margin: .3rem 0; }
+.oh-others-people ul { list-style: none; margin: 0; padding: 0; }
+.oh-others-people li { color: var(--ink); display: flex; font-size: .92rem; gap: 1rem; justify-content: space-between; padding: .2rem 0; }
+.oh-others-people li em { font-style: normal; font-weight: 700; }
