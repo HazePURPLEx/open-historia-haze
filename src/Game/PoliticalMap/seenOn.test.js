@@ -26,3 +26,13 @@ test("what he has open is away only where none of it is on the screen, on any tu
   assert.equal(seenOn(model, view(1450, 500, 1), { land: "West", pick: "w1" }).away, true);
   assert.equal(seenOn(model, view(-400, 500, 1), { land: "West", room: [0, 300, 0, 0] }).away, true, "under a panel is not on the screen");
 });
+
+test("the country he has open is the one named while it is on the screen, and not a neighbour in the exact middle", () => {
+  const near = { ...model, country: new Map([...country, ["Near", { main: [1000, 0, 2000, 1000], provinces: [province("n1", "Near", [1000, 0, 2000, 1000])] }]]) };
+  near.provinces = [...provinces, near.country.get("Near").provinces[0]];
+  assert.equal(seenOn(near, view(1100, 500, 0.6)).land, "Near", "with nothing open, the one in the middle");
+  assert.deepEqual(seenOn(near, view(1100, 500, 0.6), { land: "West" }), { land: "West", pick: "", away: false });
+  assert.equal(seenOn(near, view(1100, 500, 0.6), { land: "West", pick: "w1" }).pick, "w1", "and the province he has open");
+  assert.equal(seenOn(near, view(1100, 500, 0.05), { land: "West" }).land, "West", "from far off as well");
+  assert.deepEqual(seenOn(near, view(5500, 500, 0.6), { land: "West" }), { land: "East", pick: "", away: true }, "off the screen, the one in the middle again");
+});
