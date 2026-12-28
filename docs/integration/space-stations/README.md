@@ -1,6 +1,6 @@
 # Space stations: build one, dock, and walk its street
 
-**28 December 2026 · thread "Add space stations to the game" · `claude/project-thread-ymib7l`.** Built on the joined branch `claude/project-thread-smw9wf`, as it was at `1a65dea16`, with the jobs and police of `claude/project-thread-3pm0nc` (`88fb46dd7`) merged in.
+**28 December 2026 · thread "Add space stations to the game" · `claude/project-thread-ymib7l`.** Built on the joined branch `claude/project-thread-smw9wf`, as it was at `25d572411`, with the jobs and police of `claude/project-thread-3pm0nc` (`88fb46dd7`) merged in.
 
 ## For the owner
 You can build a station round any world you have reached, in three sizes. You fly up to it, press E, and your ship docks by itself. You get out beside it in the harbour, take the lift down, and walk the street: bar, workshop, market, rooms and a job board, and a yard on the largest. Others can own stations too, and turn you away if they think badly of you.
@@ -33,7 +33,7 @@ Every number is on the Rules & AI page under "Space stations".
 - One length for everything: 6.4 m to a length of the flight (`src/runtime/space/shipSizes.js`). The Kestrel is 16 m long, a person 1.8 m, a Wheel 270 m.
 
 ## Tests
-- The whole suite, 17,374 tests: the 22 language packs, the institution translations and "no secret rules" fail as they did, and `ourCommunity.test.js` ("the list is of the files as they are now"), which fails the same on the joined branch without this. After the last merge, the 886 tests of space, rules, notices and texts: only "no secret rules".
+- The whole suite after the last merge (0.0.27 in it), in four parts: only failures that the joined branch `25d572411` has as well (language packs, institution translations, "no secret rules", and the three that look for sentences the owner has changed himself: `rules.test.js`, `foundPeople.test.js`, `skipNights.test.js`).
 - `npm run build` finishes. eslint: no errors.
 - Played in Chromium (dev server, a new game, Dev mode for the money): built a Wheel round the Earth, flew up, docked, lift, street, bar, market (bought and sold crops), workshop, rooms, a talk in the street, map and menus and back, flew out. A Twin wheel and an Outpost round the Moon and a Wheel of France's round Mars were put into the save by the game's own functions: both streets and the yard; a delivery taken from the Moon's board, flown to Mars, handed over and paid; France at 10 of 100 said no, at the dock and on the card, and at 60 let him in.
 - With the owner's two stations in: flown up to the Wheel round Mars, docked, harbour, lift, street, back, flown out and docked again. The Twin wheel's outside, harbour and street were looked at on the test page (`scripts/space-age/station-test/`), not flown to in the game.
