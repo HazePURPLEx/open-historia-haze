@@ -7,7 +7,7 @@ import { builder, circle, KIND } from "../shapes.js";
 import { BRONZE, CLOTH, PEARL, PLANKS, RINGS, STONE } from "./look.js";
 import { bed, BRIDGE, BRIDGES, DECKS, PATH, PATHS, SEA, SQUARE } from "./plan.js";
 
-const PALE = ["#efe5d6", "#ead9cb", "#e4e2d6", "#f0dccf"], INSIDE = "#e9c9b8", METAL = "#a9774a", GLASS = "#cfd6d2", CREAM = "#cdbfa8", CLOTHS = ["#2f7c80", "#c98a3c", "#b9553f", "#e6dcc6"], TURN = Math.PI * 2;
+const PALE = ["#efe5d6", "#ead9cb", "#e4e2d6", "#f0dccf"], INSIDE = "#f6dcc8", METAL = "#a9774a", GLASS = "#cfd6d2", CREAM = "#cdbfa8", CLOTHS = ["#2f7c80", "#c98a3c", "#b9553f", "#e6dcc6"], TURN = Math.PI * 2;
 export const spot = (x, z, turn = 0) => { const c = Math.cos(turn), s = Math.sin(turn); return (lx, y, lz) => [x + lx * c - lz * s, y, z + lx * s + lz * c]; };
 const curve = (a, b, c, t) => a.map((v, k) => (1 - t) ** 2 * v + 2 * t * (1 - t) * b[k] + t * t * c[k]);
 const rope = (b, points, r, kind, hex, sides = 6) => { for (let n = 1; n < points.length; n += 1) b.bar(points[n - 1], points[n], r, kind, hex, { sides }); };
@@ -77,14 +77,14 @@ const boat = (b, x, z, turn, luck) => {
 
 const deckOf = (deck) => {
   const b = builder(), greens = { low: [], hang: [], palms: [], fans: [] }, { x, z, r, what, luck } = deck, open = mouths(deck), face = deck.turn, in_ = (a, k) => ({ x: x + Math.cos(a) * r * k, z: z + Math.sin(a) * r * k, turn: Math.atan2(-Math.cos(a), Math.sin(a)) });
-  disc(b, x, z, r, 0, luck); b.lathe(x, z, [[-2.6, r * 0.18], [-1.9, r * 0.5], [-1.25, r * 0.8], [-0.6, r * 0.97], [-0.15, r + 0.14], [0.13, r + 0.16], [0.15, r - 0.02], [0, r - 0.1]], PEARL, PALE[Math.floor(luck * 4)], { sides: 72, luck }); stilts(b, x, z, r, Math.round(r * 0.5), luck);
+  disc(b, x, z, r, 0, luck); b.lathe(x, z, [[-2.75, 0.02], [-2.6, r * 0.18], [-1.9, r * 0.5], [-1.25, r * 0.8], [-0.6, r * 0.97], [-0.15, r + 0.14], [0.13, r + 0.16], [0.15, r - 0.02], [0, r - 0.1]], PEARL, PALE[Math.floor(luck * 4)], { sides: 72, luck }); stilts(b, x, z, r, Math.round(r * 0.5), luck);
   const lines = [[]], many = Math.round((r * TURN) / 1.9), gap = (BRIDGE + 0.05) / r; for (let n = 0; n <= many; n += 1) { const a = (n / many) * TURN; if (open.some((one) => Math.abs(Math.atan2(Math.sin(a - one), Math.cos(a - one))) < gap)) { if (lines.at(-1).length) lines.push([]); } else lines.at(-1).push([x + Math.cos(a) * (r - 0.35), z + Math.sin(a) * (r - 0.35)]); } for (const line of lines) if (line.length > 1) rail(b, line);
   const clear = (a) => open.every((one) => Math.abs(Math.atan2(Math.sin(a - one), Math.cos(a - one))) > 0.42), rim = (count, k, from, put) => { let done = 0; for (let n = 0; n < count; n += 1) { const a = from + (n / count) * TURN; if (clear(a)) { put(in_(a, k), n, a); done += 1; } } return done; };
-  rim(7, 0.90, luck * 6, (p, n) => lampPost(b, p.x, p.z, p.turn, hash(n, 2, 91)));
+  rim(7, 0.90, luck * 6, (p, n) => lampPost(b, p.x, p.z, p.turn, hash(n, 2, 91))); if (what !== "port") rim(14, 0.885, luck * 6 + 0.224, (p, n) => pot(b, greens, p.x, p.z, 0.85 + 0.25 * hash(n, deck.id, 90), 0.5, hash(n, deck.id, 89), n % 5 === 2 ? "fans" : "low"));
   if (what === "homes") { rim(5, 0.60, luck * 6 + 0.5, (p, n) => { const own = hash(n, deck.id, 92); home(b, greens, p.x, p.z, p.turn, r * (0.225 + 0.055 * own), own); }); pot(b, greens, x, z, 1.7, 0.5, luck, luck > 0.5 ? "palms" : "fans"); rim(5, 0.32, luck * 6 + 1.1, (p) => bench(b, p.x, p.z, p.turn)); }
   if (what === "tower") { (deck.id % 2 ? tower : bloom)(b, greens, x, z, open[0] + Math.PI / 2, deck.id % 2 ? 24 + 24 * luck : 38 + 30 * luck, luck, { wide: r * (deck.id % 2 ? 0.42 : 0.48) }); rim(6, 0.78, luck * 6, (p, n) => (n % 2 ? bench(b, p.x, p.z, p.turn) : pot(b, greens, p.x, p.z, 1.15, 0.55, hash(n, deck.id, 93), n % 4 ? "fans" : "palms"))); }
-  if (what === "garden") { pool(b, x, z, r * 0.25); rim(6, 0.60, luck * 6, (p, n) => pot(b, greens, p.x, p.z, 2.3, 0.62, hash(n, deck.id, 94), n % 3 ? "palms" : "fans")); rim(8, 0.40, luck * 6 + 0.2, (p) => bench(b, p.x, p.z, p.turn + Math.PI)); }
-  if (what === "market") { rim(8, 0.62, 0.2, (p, n) => awning(b, p.x, p.z, p.turn, hash(n, 4, 95))); pot(b, greens, x, z, 2.1, 0.55, luck, "palms"); rim(4, 0.24, 0.6, (p) => bench(b, p.x, p.z, p.turn + Math.PI)); }
+  if (what === "garden") { pool(b, x, z, r * 0.25); rim(9, 0.62, luck * 6, (p, n) => pot(b, greens, p.x, p.z, 2.5, 0.62, hash(n, deck.id, 94), n % 3 ? "palms" : "fans")); rim(8, 0.40, luck * 6 + 0.2, (p) => bench(b, p.x, p.z, p.turn + Math.PI)); }
+  if (what === "market") { rim(15, 0.70, 0.2, (p, n) => awning(b, p.x, p.z, p.turn, hash(n, 4, 95))); rim(7, 0.36, 0.5, (p, n) => awning(b, p.x, p.z, p.turn + Math.PI, hash(n, 5, 95))); pot(b, greens, x, z, 2.1, 0.55, luck, "palms"); rim(3, 0.2, 0.6, (p) => bench(b, p.x, p.z, p.turn + Math.PI)); }
   if (what === "port") { for (const [k, hex] of [[0.62, "#2c6e70"], [0.30, "#a9774a"]]) b.band(circle(x, z, r * k, 64), circle(x, z, r * k - 0.45, 64), 0.012, KIND.paint, hex); }
   if (deck.id >= 8) rim(3, 1, luck * 6 + 0.8, (p, n, a) => { if (n < 2 && bed(x + Math.cos(a) * (r + 5), z + Math.sin(a) * (r + 5)) < SEA - 1) boat(b, x + Math.cos(a) * (r + 4.6), z + Math.sin(a) * (r + 4.6), a + Math.PI, hash(n, deck.id, 96)); });
   return { shape: b, greens, x, z };
