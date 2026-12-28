@@ -4,6 +4,8 @@
 import { hash, mix, step } from "../../ground/land.js";
 
 export const SEA = -3, SQUARE = 34, BRIDGE = 2.6, PATH = 2.3, EDGE = 330;
+// Whose feet are lower than BELOW is down on the beach, not up on the bridges; where the sand lies lower than HEADROOM he can walk under them.
+export const BELOW = -1.2, HEADROOM = -2.5;
 const TURN = Math.PI * 2;
 /** Smooth noise from 0 to 1. */
 export const soft = (x, z, seed) => { const i = Math.floor(x), j = Math.floor(z), f = x - i, g = z - j, a = f * f * (3 - 2 * f), b = g * g * (3 - 2 * g); return mix(mix(hash(i, j, seed), hash(i + 1, j, seed), a), mix(hash(i, j + 1, seed), hash(i + 1, j + 1, seed), a), b); };
@@ -23,10 +25,10 @@ const whole = [...ring.filter((_, n) => n % 2 === 0).map((one) => between(MIDDLE
 export const PATHS = Object.freeze(whole.filter((one) => one.from < 0).map((one) => { const l = Math.hypot(one.ax, one.az); return { ...one, bx: (one.ax / l) * LAND, bz: (one.az / l) * LAND }; }));
 export const BRIDGES = Object.freeze(whole.map((one) => { if (one.from >= 0) return one; const l = Math.hypot(one.ax, one.az); return { ...one, ax: (one.ax / l) * (LAND - 1), az: (one.az / l) * (LAND - 1) }; }));
 const strip = (one, half) => { const dx = one.bx - one.ax, dz = one.bz - one.az, l = Math.hypot(dx, dz), ux = dx / l, uz = dz / l; return (x, z) => { const px = x - one.ax, pz = z - one.az, t = px * ux + pz * uz, s = Math.abs(pz * ux - px * uz); return Math.max(-t, t - l, s - half); }; };
-const levels = [...BRIDGES.map((one) => strip(one, BRIDGE)), ...DECKS.map((one) => (x, z) => Math.hypot(x - one.x, z - one.z) - one.r)], paved = [(x, z) => Math.hypot(x, z) - SQUARE, ...PATHS.map((one) => strip(one, PATH))];
+const bridges = BRIDGES.map((one) => strip(one, BRIDGE)), terraces = DECKS.map((one) => (x, z) => Math.hypot(x - one.x, z - one.z) - one.r), levels = [...bridges, ...terraces], paved = [(x, z) => Math.hypot(x, z) - SQUARE, ...PATHS.map((one) => strip(one, PATH))];
 const least = (rows) => (x, z) => { let best = 1e9; for (const one of rows) { const d = one(x, z); if (d < best) best = d; } return best; };
 /** How far a place lies outside what stands on stilts, and outside what is paved on the island (under 0: on it). */
-export const besideDecks = least(levels), besidePaving = least(paved);
+export const besideDecks = least(levels), besidePaving = least(paved); const besideTerraces = least(terraces);
 
 // Small islands further out: [x, z, how wide, how high].
 export const ISLETS = Object.freeze(Array.from({ length: 15 }, (_, n) => { const p = at(390 + 1150 * hash(n, 1, 62) ** 1.2, (n + 0.7 * hash(n, 2, 62)) * 2.39996); return Object.freeze([p.x, p.z, 40 + 95 * hash(n, 3, 62), 5 + 34 * hash(n, 4, 62) ** 2]); }));
@@ -42,7 +44,7 @@ export const bed = (x, z) => {
   return high;
 };
 /** How high he stands there. */
-export const groundOf = (x, z) => (besideDecks(x, z) <= 0 || besidePaving(x, z) <= 0 ? 0 : bed(x, z));
+export const groundOf = (x, z, y = 0) => { if (besidePaving(x, z) <= 0) return 0; if (besideDecks(x, z) > 0) return bed(x, z); if (y >= BELOW || besideTerraces(x, z) <= 0) return 0; const low = bed(x, z); return low < HEADROOM ? low : 0; };
 
 const spread = (many, seed, reach, test) => { const out = []; for (let n = 0; n < many; n += 1) { const a = hash(n, 1, seed) * TURN, r = Math.sqrt(hash(n, 2, seed)) * reach, x = Math.cos(a) * r, z = Math.sin(a) * r, y = bed(x, z); if (test(x, z, y, n)) out.push({ x, z, y, luck: hash(n, 3, seed), id: n }); } return out; };
 /** What grows: palms with long ribbons, sea fans on the beach's edge, low plants, grass, and corals under water. */
