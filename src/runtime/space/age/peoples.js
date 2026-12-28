@@ -79,12 +79,12 @@ export const peoplesOf = (game = DIALS.deal, without = DIALS.without) => {
   homes.slice(1).forEach((kind, n) => take(n < 2 ? open.filter((one) => one.fromSun < 14000) : open, kind));
   const ways = pack(WAYS), prizes = pack(PRIZES), fears = pack(FEARS), gifts = pack(Object.keys(GIFTS)), born = pack(BORN), grown = pack(GROWN), ends = pack(ENDS), tongues = pack(TONGUES), steps = packOf(dice, [0], 0).concat(...DIALS.begin.map((many, step) => Array(many).fill(step))), order = packOf(dice, steps, steps.length), paces = pack(Array.from({ length: 15 }, (_, n) => DIALS.pace[0] + n * 5));
   const bodies = {}, names = new Set();
-  return Object.freeze(spots.map(({ region, star, world, kind }, n) => {
-    const own_ = diceFor(`${world.key}/people/${game}`), left = (n ? Object.keys(BODIES).filter((key) => BODIES[key].on.includes(kind) && !(BODIES[key].odd && bodies[key])) : ["stroller"]).sort((a, b) => (bodies[a] || 0) - (bodies[b] || 0)), least = bodies[left[0]] || 0, body = own_.pick(left.filter((key) => (bodies[key] || 0) === least)); bodies[body] = least + 1;
+  return Object.freeze(spots.map(({ region, star, world: ball, kind }, n) => {
+    const own_ = diceFor(`${ball.key}/people/${game}`), left = (n ? Object.keys(BODIES).filter((key) => BODIES[key].on.includes(kind) && !(BODIES[key].odd && bodies[key])) : ["stroller"]).sort((a, b) => (bodies[a] || 0) - (bodies[b] || 0)), least = bodies[left[0]] || 0, body = own_.pick(left.filter((key) => (bodies[key] || 0) === least)); bodies[body] = least + 1;
     let name = ""; for (let tries = 0; tries < 60; tries += 1) { const [a, b, c] = tongues[n]; name = own_.pick(a) + own_.pick(b) + own_.pick(c); if (!names.has(name)) break; } names.add(name);
     // (The first he meets has cities: somebody to talk to.)
     const step = n === 0 ? 1 : order[n], [prizes_, likes] = prizes[n];
-    return Object.freeze({ n: n + 1, name, region: region.n, star: star.key, world: world.key, home: world.name, kind, fromSun: Math.round(region.fromSun), body, looks: BODIES[body].say, way: ways[n], prizes: prizes_, likes, fears: fears[n] === "deep water" && BODIES[body].wet ? "dry land" : fears[n], gift: gifts[n], life: Object.freeze([born[n], grown[n], ends[n]]), begins: step, pace: paces[n], from: pointsAt(step) + Math.floor(own_.roll() * DIALS.years[step] * YEAR * 0.75), sign: Object.fromEntries(YOUNG_STEPS.map((one) => [one, own_.pick(SIGNS[kind === "ice" ? "ice" : kind === "sea" && BODIES[body].wet ? "wet" : "dry"][one])])) });
+    return Object.freeze({ n: n + 1, name, region: region.n, star: star.key, world: ball.key, home: ball.name, kind, fromSun: Math.round(region.fromSun), body, looks: BODIES[body].say, way: ways[n], prizes: prizes_, likes, fears: fears[n] === "deep water" && BODIES[body].wet ? "dry land" : fears[n], gift: gifts[n], life: Object.freeze([born[n], grown[n], ends[n]]), begins: step, pace: paces[n], from: pointsAt(step) + Math.floor(own_.roll() * DIALS.years[step] * YEAR * 0.75), sign: Object.fromEntries(YOUNG_STEPS.map((one) => [one, own_.pick(SIGNS[kind === "ice" ? "ice" : kind === "sea" && BODIES[body].wet ? "wet" : "dry"][one])])) });
   }));
 };
 

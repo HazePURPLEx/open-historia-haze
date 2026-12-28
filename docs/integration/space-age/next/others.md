@@ -62,10 +62,10 @@ Everybody he meets is grown. There is no love with them. Their young are only wo
 - `life.test.js`, `young.test.js`: a year in one skip and in 365, his own numbers, war, a destroyed world, and that no AI is told.
 - Played in the built game in Chromium, 1600 by 900, from a game that a script had taken to 2041: the book, a world's page, the Berrotur's card, trade with them, a skip of a year (three calls to the pretend AI, nothing of this in any of them), and Undo, after which the book and the card were as before.
 - 50 years by script: first life 2022, the Berrotur met by 2041, two more peoples by 2066.
-- Two tests about secret rules fail, on `e4232018a` without this work as well ("no secret rules: everything the code tells the AI is on the list", "only the four that are always on are fixed").
+- The whole suite: 16,908 tests, 28 fail. 23 are the known ones about other languages; one was a fault of this work, mended (its file passes now); four fail on `e4232018a` without this work as well (two about secret rules, one about real people, one about nights in a skip).
 
 ## Not done
-- The whole suite hasn't been run on the last commit.
+- The build was made before the last small rename in `life.js` and `peoples.js`; the tests were run after it.
 - Pictures of the peoples in the game: one of thirty is drawn, as a picture for the owner only.
 - Reserves, parks, green worlds that kill what lived there, ruling a people, a people that reaches the stars becoming a power, what the great powers do to them, finding life by flying low, talking with them, the leaf and the window on the map.
 - If he changes how fast they climb, their past is worked out anew with the new number, so a people may stand elsewhere at once.

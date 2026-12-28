@@ -1,5 +1,5 @@
 /*! Open Historia — what lives on the worlds of other stars © 2026 Nicholas Krol, AGPL-3.0-or-later (see LICENSE). */
-// lifeOf(world) gives everything that lives on one world, from the world alone (stars.js worldsRound), so it is the same each time he comes back and nothing
+// lifeOf(ball) gives everything that lives on one world, from the world alone (stars.js worldsRound), so it is the same each time he comes back and nothing
 // of it has to be kept (what he has found of it is lifeFound.js's; how often there is any, dials.js LIFE_DIALS). Pure: no AI, no clock, no chance that isn't thrown from the world's key.
 //
 // What makes it hang together, in this order:
@@ -24,9 +24,9 @@ export const diceFor = (text) => {
 // --- The world, as life finds it -----------------------------------------------------------------------------------------------------------------------------
 // What a plant looks like is mostly its star's light: under a dim red star it has to be dark to live, under a white one it throws light away.
 const LEAF = Object.freeze({ red: ["black", "dark brown", "deep red"], orange: ["dark olive", "rust brown", "deep green"], yellow: ["green", "yellow green", "ochre", "blue green"], white: ["silver grey", "pale blue green", "straw"], giant: ["dark olive", "rust brown", "ochre"], dead: ["black", "ash grey"] });
-export const worldFor = (world, exotic = "") => {
-  const { kind, warm } = world, star = starNamed(world.star), sort = kind === "rock" ? (warm >= LIFE_DIALS.from && warm <= LIFE_DIALS.to ? "mild" : "harsh") : kind;
-  return { sort, pull: kind === "giant" ? 0.15 : Math.max(0.3, world.heavy ** 0.46), star: star?.look || "yellow", leaf: LEAF[star?.look] || LEAF.yellow, dark: ["ice", "giant"].includes(kind) || exotic === "living", exotic };
+export const worldFor = (ball, exotic = "") => {
+  const { kind, warm } = ball, star = starNamed(ball.star), sort = kind === "rock" ? (warm >= LIFE_DIALS.from && warm <= LIFE_DIALS.to ? "mild" : "harsh") : kind;
+  return { sort, pull: kind === "giant" ? 0.15 : Math.max(0.3, ball.heavy ** 0.46), star: star?.look || "yellow", leaf: LEAF[star?.look] || LEAF.yellow, dark: ["ice", "giant"].includes(kind) || exotic === "living", exotic };
 };
 const NONE = new Set(["diamond", "broken", "tail"]); // of the exotic worlds, those nothing lives on
 const PLACES = Object.freeze({
@@ -111,10 +111,10 @@ export const longSaid = (m) => (m < 0.1 ? `${Math.max(1, Math.round(m * 100))} c
 
 // --- All that lives on one ------------------------------------------------------------------------------------------------------------------------------------
 // { level: 0 nothing, 1 plants or crusts, 2 animals; world; stock; kinds: [{ id, name, plan, … }] }
-export const lifeOf = (world, exotic = "") => {
-  const about = worldFor(world, exotic), dials = LIFE_DIALS[about.sort], nothing = Object.freeze({ level: 0, about, stock: null, kinds: Object.freeze([]) });
+export const lifeOf = (ball, exotic = "") => {
+  const about = worldFor(ball, exotic), dials = LIFE_DIALS[about.sort], nothing = Object.freeze({ level: 0, about, stock: null, kinds: Object.freeze([]) });
   if (NONE.has(exotic)) return nothing;
-  const say = diceFor(`${world.key}/life`), thrown = say.roll() * 100; if (thrown >= dials.lives) return nothing;
+  const say = diceFor(`${ball.key}/life`), thrown = say.roll() * 100; if (thrown >= dials.lives) return nothing;
   const animals = thrown < dials.animals, many = say.whole(...LIFE_DIALS.kinds[about.sort]), places = PLACES[about.sort];
   // (What all the animals here have from one ancestor.)
   const skinOdds = about.sort === "green" || about.sort === "mild" ? { hide: 4, plates: 2, scales: 3, down: 3, quills: 2 } : { slick: 5, plates: 2, scales: 3, hide: 1 };
@@ -128,7 +128,7 @@ export const lifeOf = (world, exotic = "") => {
   const useful = (dice) => (dice.hundred(LIFE_DIALS.useful) ? dice.pick(Object.keys(USES)) : "");
   const plants = animals ? Math.max(1, Math.round(many * 0.35)) : many;
   for (let n = 1; n <= many; n += 1) {
-    const dice = diceFor(`${world.key}/life/${n}`), rooted = n <= plants, media = Object.keys(places).filter((key) => places[key].length && !(rooted && key === "air"));
+    const dice = diceFor(`${ball.key}/life/${n}`), rooted = n <= plants, media = Object.keys(places).filter((key) => places[key].length && !(rooted && key === "air"));
     const medium = dice.weigh(Object.fromEntries(media.map((key) => [key, about.sort === "sea" ? { land: 1, water: 5, air: 1 }[key] : { land: 5, water: 2, air: 1.2 }[key]]))), place = dice.pick(places[medium]);
     if (rooted) {
       const key = ["harsh", "lava"].includes(about.sort) ? "mat" : plan(dice, PLANTS, medium), is = PLANTS[key], does = habit(dice, PLANT_HABITS, (one) => (!one.on || one.on === medium) && (!one.dark || about.dark)), long = size(dice, is.big, key === "mat" || medium === "water" ? 1 : Math.min(2, about.pull ** -0.8)), colour = medium === "water" && about.dark ? "white" : dice.pick(about.leaf); plansUsed[key] = (plansUsed[key] || 0) + 1;
