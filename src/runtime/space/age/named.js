@@ -9,7 +9,9 @@
 //   loyal     0 to 100       came   what it was when they began               why    [{ on, what, by }]: what he did that changed it
 //   renown    0 to 100       first  the same of it                            deeds  [{ on, key, what, says, by }]: what they are known for
 //   asked     the day they last asked for it                                  had    how many times he gave it
-//   circle    their id among his People, once he has met them                 left   { on, how, fleet }: no longer with him ("retired", "home" or "died")
+//   circle    their id among his People, once he has met them                 left   { on, how, fleet }: no longer with him ("retired", "home", "died" or "own": gone their own way)
+//   wanted    what they were after before they came to want his job            stood  the day that was last settled (stands.js)
+//   second    the day he made them his second                                 away   { on, back, star }: on the way to a far star, and the day they are back
 //
 // What they do now is read off the fleets and the posts, and kept nowhere twice (jobOf). While somebody governs, their post has their loyalty (governed.js)
 // and it is copied here on the first of each month. Only the record and what is read off it: it asks no file that asks it back. Pure.
@@ -35,7 +37,7 @@ const rowOf = (raw) => {
   const left = day(raw.left?.on) ? { on: raw.left.on, how: text(raw.left.how), fleet: text(raw.left.fleet) } : null;
   const made = {
     ...raw, name: text(raw.name), born: day(raw.born), who: raw.who === "her" ? "her" : "him", from: text(raw.from), good: OFFICER_SKILLS.some(({ key }) => key === raw.good) ? raw.good : OFFICER_SKILLS[0].key, governs: text(raw.governs), keen: Boolean(raw.keen), wants: text(raw.wants),
-    loyal: upTo100(raw.loyal), came: upTo100(raw.came), why: list(raw.why).filter((one) => day(one?.on)), renown: upTo100(raw.renown), first: upTo100(raw.first), deeds: list(raw.deeds).filter((one) => day(one?.on)), asked: day(raw.asked), had: Math.max(0, Math.floor(Number(raw.had)) || 0), circle: text(raw.circle), left,
+    loyal: upTo100(raw.loyal), came: upTo100(raw.came), why: list(raw.why).filter((one) => day(one?.on)), renown: upTo100(raw.renown), first: upTo100(raw.first), deeds: list(raw.deeds).filter((one) => day(one?.on)), asked: day(raw.asked), had: Math.max(0, Math.floor(Number(raw.had)) || 0), circle: text(raw.circle), left, stood: day(raw.stood), second: day(raw.second), wanted: text(raw.wanted), away: day(raw.away?.back) ? { ...raw.away } : null,
   };
   read.set(raw, made); return made;
 };

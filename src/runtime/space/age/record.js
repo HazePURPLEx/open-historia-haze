@@ -31,6 +31,7 @@
 //   factions  [{ id, kind, name, since, of, mood, … }]        who has come to want something of their own (theirs.js)
 //   names     [{ id, name, … }]                            who matters up there: admirals and governors with a wish of their own (named.js)
 //   legend    [{ id, on, what, place, … }]                   his great days, and what he put up for each (legendKept.js)
+//   stands    { id, on, day, chose, saw }                     who of them wants his job, and the day the colonies choose (stands.js)
 //   told      [{ on, what, id, … }]: the last 200 things that happened
 //
 // Saved as small as it is: a part with nothing in it is left out, and a game with nothing at all has no `age`. Read with ageOf, every part is
@@ -46,7 +47,7 @@ export const TOLD_MOST = 200;
 
 const NONE = Object.freeze([]), NOTHING = Object.freeze({});
 const NO_TREE = Object.freeze({ found: NONE, going: NONE, goal: "", funding: "" });
-const EMPTY = Object.freeze({ on: "", pence: Object.freeze({ in: 0, out: 0 }), unpaid: "", tree: NO_TREE, yards: NONE, fleets: NONE, design: null, colonies: NONE, goods: NOTHING, routes: NONE, sells: NONE, helped: NOTHING, worlds: NOTHING, stars: NOTHING, regions: NOTHING, works: NOTHING, weapons: NONE, gone: NOTHING, were: NOTHING, craters: NOTHING, holes: NOTHING, wares: NOTHING, crystals: NOTHING, charts: NOTHING, relics: NOTHING, fuels: NOTHING, posts: NOTHING, always: NOTHING, did: NOTHING, towards: "", port: null, galaxy: NOTHING, him: null, been: NOTHING, pilot: null, vault: null, pirates: null, farPirates: null, surprise: null, factions: NONE, names: NONE, legend: NONE, stopped: null, told: NONE });
+const EMPTY = Object.freeze({ on: "", pence: Object.freeze({ in: 0, out: 0 }), unpaid: "", tree: NO_TREE, yards: NONE, fleets: NONE, design: null, colonies: NONE, goods: NOTHING, routes: NONE, sells: NONE, helped: NOTHING, worlds: NOTHING, stars: NOTHING, regions: NOTHING, works: NOTHING, weapons: NONE, gone: NOTHING, were: NOTHING, craters: NOTHING, holes: NOTHING, wares: NOTHING, crystals: NOTHING, charts: NOTHING, relics: NOTHING, fuels: NOTHING, posts: NOTHING, always: NOTHING, did: NOTHING, towards: "", port: null, galaxy: NOTHING, him: null, been: NOTHING, pilot: null, vault: null, pirates: null, farPirates: null, surprise: null, factions: NONE, names: NONE, legend: NONE, stands: null, stopped: null, told: NONE });
 
 // Lists kept by a key of each row's own, the first of two alike.
 const rows = (value, key, fits = () => true) => { const had = new Set(), all = list(value), good = all.filter((one) => { const id = object(one)?.[key]; return typeof id === "string" && id && !had.has(id) && fits(one) && had.add(id); }); return good.length === all.length ? all : good; };
@@ -63,6 +64,7 @@ const READ = {
   },
   yards: (raw) => rows(raw, "id"), fleets: (raw) => rows(raw, "id"), colonies: (raw) => rows(raw, "id"), factions: (raw) => rows(raw, "id", (one) => day(one.since)), weapons: (raw) => rows(raw, "id", (one) => day(one.since)), gone: object, were: object, craters: object, holes: object,
   names: (raw) => rows(raw, "id", (one) => day(one.since)), legend: (raw) => rows(raw, "id", (one) => day(one.on)),
+  stands: (raw) => (day(raw?.day) && raw.id ? raw : null),
   design: object, goods: object, routes: (raw) => rows(raw, "id", (one) => day(one.on)),
   sells: (raw) => rows(raw, "id", (one) => typeof one.country === "string" && day(one.on)), helped: object,
   pilot: (raw) => { const ships = rows(raw?.ships, "id", (one) => day(one.on) && typeof one.kind === "string"); return ships.length ? { ...raw, ships } : null; },

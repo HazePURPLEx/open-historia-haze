@@ -48,7 +48,7 @@ export function EarthCard({ world, player, when, said, at, go, map, onTree, onFa
   // (Once he has one, it stands at the top of the card of wherever he is: SpaceMap.jsx.)
   const early = !ownShipNeeds(world, date), yours = !flownShip(world) && <YourShip {...{ world, player, when, said, go, map, onTree }} onBought={() => go({ place: "orbit", form: "fly" })} />;
   return <>
-    <Choices {...{ world, player, when, said, onFactions, onPeople }} onWorld={(place) => go({ place })} />
+    <Choices {...{ world, player, when, said, onFactions, onPeople }} onWorld={(place) => go({ place })} onColony={(colony) => go({ colony })} />
     <GreatDay {...{ world, when, said, onPeople }} />
     <NextUp {...{ world, player, when, go, onTree }} here="orbit" most={2} />
     {first && wayUp}

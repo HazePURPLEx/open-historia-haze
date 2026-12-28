@@ -28,6 +28,7 @@ import { roadOn } from "./roads.js";
 import { seenOn } from "./starMap.js";
 import { starNamed, STARS, starOf, worldsRound } from "./stars.js";
 import { STAGES } from "./standing.js";
+import { standsNow, withStandAnswer } from "./stands.js";
 import { leftWith } from "./theirs.js";
 import { choicesOf, nextNewsDay } from "./waits.js";
 
@@ -43,7 +44,7 @@ export const wordsFor = (one) => SAYS[one.who];
 
 // --- What they do, and how that is said ---------------------------------------------------------------------------------------------------------------
 /** "Admiral of the Home Guard", "Governs Mars" or "Waiting for something to do". */
-export const jobSaid = (world, one) => { const { fleet, post } = jobOf(world, one.id); return fleet ? `Admiral of ${the(fleetNamed(world, fleet).name)}` : post ? `Governs ${postName(world, post)}` : "Waiting for something to do"; };
+export const jobSaid = (world, one) => { const { fleet, post } = jobOf(world, one.id); if (one.away) return `On the way to ${one.away.star ? starNamed(one.away.star).name : "a far star"}, and back in ${one.away.back.split("-")[0]}`; const does = fleet ? `Admiral of ${the(fleetNamed(world, fleet).name)}` : post ? `Governs ${postName(world, post)}` : ""; return one.second ? `Your second${does ? `. ${does}` : ""}` : does || "Waiting for something to do"; };
 export const goodSaid = (world, one) => { const { name, says } = OFFICER_SKILLS.find(({ key }) => key === one.good); return `${name}: ${says.replace("{n}", ruleNumber(world, "p-good"))}`; };
 const WANTS = Object.freeze({
   job: { name: "Your job", says: "To be where you are one day, and to say so out loud.", told: "wants his job", card: "Wants his job and says so." },
@@ -58,7 +59,7 @@ export const wantOf = (one) => WANTS[one.wants] || WANTS.quiet;
 export const loyalSaid = (loyal) => (loyal < 25 ? "Unhappy" : loyal < 50 ? "Restless" : loyal < 75 ? "Loyal" : "Very loyal");
 /** Why their loyalty is what it is: [{ says, by }], which come to it exactly. */
 export const loyalWhy = (one) => { const known = one.came + one.why.reduce((sum, { by }) => sum + by, 0), rest = Math.round((one.loyal - known) * 10) / 10; return [{ says: "At the start", by: one.came }, ...one.why.map(({ on, what, by }) => ({ on, says: WHY[what] || what, by })), ...(rest ? [{ says: rest > 0 ? "The months with you" : "Hard months on that post", by: rest }] : [])]; };
-const WHY = Object.freeze({ give: "You gave what was asked", trade: "You gave it, for something back", no: "You said no", raised: "A higher post", stone: "You put up a monument to them", forgot: "You took the credit" });
+const WHY = Object.freeze({ give: "You gave what was asked", trade: "You gave it, for something back", no: "You said no", raised: "A higher post", stone: "You put up a monument to them", forgot: "You took the credit", second: "You made them your second", back: "You won them back" });
 /** The same of their renown, the newest first. */
 export const renownWhy = (one) => { const known = one.first + one.deeds.reduce((sum, { by }) => sum + by, 0), rest = one.renown - known; return [...[...one.deeds].reverse().map(({ on, says, by }) => ({ on, says, by })), ...(rest ? [{ says: "Older deeds", by: rest }] : []), { says: "At the start", by: one.first }]; };
 
@@ -147,15 +148,15 @@ export const asksForLeader = (world, day) => {
 };
 
 // --- Going -------------------------------------------------------------------------------------------------------------------------------------------------
-const SAID = Object.freeze({ retired: (one, age) => `${one.name} has retired, at ${age}`, home: (one) => `${one.name} has gone home`, died: (one) => `${one.name} is dead` });
-/** No longer with him: "retired", "home" or "died". What they led has nobody then. */
+const SAID = Object.freeze({ retired: (one, age) => `${one.name} has retired, at ${age}`, home: (one) => `${one.name} has gone home`, died: (one) => `${one.name} is dead`, own: (one) => `${one.name} has left you` });
+/** No longer with him: "retired", "home", "died" or "own". What they led has nobody then. */
 export const withGone = (world, id, how, date) => {
   const one = nameBy(world, id); if (!one) return { world, row: null }; const { fleet, post } = jobOf(world, id), at = fleet && fleetNamed(world, fleet), without = at ? `. ${the(at.name).replace(/^./, (a) => a.toUpperCase())} has nobody to lead it` : post ? `. Nobody governs ${postName(world, post)}` : "";
   const row = { on: date, what: "leader", id: fleet || post || id, who: id, says: `${SAID[how](one, ageOn(one.born, date))}${without}` }, next = change(withFreed(world, id, date), id, () => ({ left: { on: date, how, fleet: fleet || "" } }), date);
   return { world: withAge(next, (age) => told(age, row)), row };
 };
-/** He lets one of them go. */
-export const withLetGo = (world, id, when) => (nameBy(world, id) ? { world: withGone(world, id, "home", when.date).world } : { world, problem: "They have gone already." });
+/** He lets one of them go. (Whoever has said they want his job goes as they do when he says no to it: stands.js.) */
+export const withLetGo = (world, id, when) => (standsNow(world)?.id === id ? withStandAnswer(world, "", "no", when) : nameBy(world, id) ? { world: withGone(world, id, "home", when.date).world } : { world, problem: "They have gone already." });
 
 // --- Meeting them: from then on they are among his People like anybody else ---------------------------------------------------------------------------------------
 /** What their card says of them, for whoever writes as them: at most 200 characters. */
@@ -208,7 +209,7 @@ const fleetsHadTheirTurn = (world, day) => {
 const monthOn = (world, day) => {
   const rows = [], gone = (id, how) => { const done = withGone(next, id, how, day); next = done.world; rows.push(done.row); }; let next = world;
   const dead = new Set(normalizeCircle(world.circle).people.filter(({ status }) => status === "dead").map(({ id }) => id)), stops = ruleNumber(world, "p-stops");
-  for (const one of namesNow(world)) if (one.circle && dead.has(one.circle)) gone(one.id, "died"); else if ((ageOn(one.born, day) ?? 0) >= stops) gone(one.id, "retired");
+  for (const one of namesNow(world)) if (one.circle && dead.has(one.circle)) gone(one.id, "died"); else if (!one.away && (ageOn(one.born, day) ?? 0) >= stops) gone(one.id, "retired");
   const by = ruleNumber(world, "p-month"), till = ruleNumber(world, "p-till");
   for (const one of namesNow(next)) { const { fleet, post } = jobOf(next, one.id), loyal = post ? postOf(next, post).loyal ?? one.loyal : fleet && one.loyal < till ? Math.min(till, one.loyal + by) : one.loyal; if (loyal !== one.loyal) next = change(next, one.id, () => ({ loyal })); }
   if (!noRoom(next, day) && fleetsHadTheirTurn(next, day)) {
@@ -228,7 +229,7 @@ export const NAMES = Object.freeze({
   // (Loyalty and renown come and go by the month and are no news.)
   moved: (was, now) => {
     const had = new Map(namesIn(was).map((one) => [one.id, one])), said = [];
-    for (const one of namesIn(now)) { const old = had.get(one.id); if (!old) said.push(`${one.name}: somebody who matters up there`); else { if (one.left && !old.left) said.push(`${one.name}: no longer with you`); if (one.circle && !old.circle) said.push(`You met ${one.name}`); for (const row of one.why.slice(old.why.length)) said.push(`${one.name}: ${(WHY[row.what] || row.what).toLowerCase()}`); } }
+    for (const one of namesIn(now)) { const old = had.get(one.id); if (!old) said.push(`${one.name}: somebody who matters up there`); else { if (one.left && !old.left && one.left.how !== "own") said.push(`${one.name}: no longer with you`); if (one.circle && !old.circle) said.push(`You met ${one.name}`); for (const row of one.why.slice(old.why.length)) said.push(`${one.name}: ${(WHY[row.what] || row.what).toLowerCase()}`); } }
     return said;
   },
 });
