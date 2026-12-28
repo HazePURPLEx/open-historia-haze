@@ -39,3 +39,7 @@ test("round another world he keeps over its ground, and over the one beside it",
   assert.equal(nearest(state, V(0, 0, 360)).high, 60); assert.equal(nearest(state, V(0, 0, -1700)).ball, balls[1]);
   fly(state, { ahead: true, boost: true }, 12); assert.ok(nearest(state, state.at).ball === balls[1] && nearest(state, state.at).high >= 90 - 1e-6); assert.ok(state.low); assert.equal(groundAt(state, V(0, 0, 400), V(0, 0, -1)), 100);
 });
+test("near a world he is slow along its ground too, and goes on round it", () => {
+  const state = createFlight({ at: [0, 0, EARTH + 40] }); state.targets = []; fly(state, { ahead: true, boost: true }, 6); assert.ok(state.way.length() < SHIPS.kestrel.boost * 0.2, `${state.way.length()}`); fly(state, { ahead: true, boost: true }, 30); assert.ok(state.at.length() < EARTH + 90, `${state.at.length() - EARTH}`); assert.ok(state.at.angleTo(new THREE.Vector3(0, 0, 1)) > 0.5);
+  const up = createFlight({ at: [0, 0, EARTH + 40], ahead: [0.1, 0, 1] }); up.targets = []; fly(up, { ahead: true }, 5); assert.ok(up.way.length() > SHIPS.kestrel.speed * 0.95);
+});

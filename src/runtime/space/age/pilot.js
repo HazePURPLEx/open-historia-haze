@@ -4,7 +4,7 @@
 //   age.pilot   { ships: [{ id, kind, on }], flies, at }
 //      ships    those he has, the first he bought first     kind   a key of OWN_SHIPS     on   the day he bought it
 //      flies    the id of the one he flies: he changes to another wherever he stands
-//      at       where it is, { place, lng, lat, landed }: over a point of a world ("earth" or a key of places.js), or standing on it. Which world he is at himself is
+//      at       where it is, { place, lng, lat, landed }: over a point of a world ("earth" or a key of places.js), or standing on it (then to the metre, with `turn`, its nose by the compass). Which world he is at himself is
 //               him.js's: one left at another world counts for nothing (shipAt)
 //
 // A ship of his own design (design.js) is one more to fly, for nothing, once he has bought any: it isn't in `ships`, and its id and kind are OWN_DESIGN.
@@ -24,8 +24,6 @@ import { everAboard } from "./named.js";
 import { knows } from "./knows.js";
 import { OWN_SHIPS } from "./ownShips.js";
 import { ageOf, withAgeOn } from "./record.js";
-import { seenOn } from "./starMap.js";
-import { starOf } from "./stars.js";
 import { worldOf } from "./whereHe.js";
 
 export { OWN_DESIGN, OWN_SHIPS };
@@ -61,7 +59,8 @@ const spotAt = (world, place, date) => spotsOn(world, place, date)[0]?.key || pl
 export const wayToFly = (world, place, date, to = "") => {
   const at = fliesRound(world, date), here = place === at;
   if (place === "earth") { const due = here ? null : goingHome(world, date); return { place, name: "The Earth", here, ...(here ? { leaves: date, arrives: date } : due.problem ? { problem: due.problem } : { leaves: date, arrives: due.due }) }; }
-  const star = starOf(place); if (!placeAt(place) || place === "orbit" || isGone(world, place) || (star && !seenOn(world, star, date))) return null;
+  // (A star none of his ships has been to as well: then he is the first there.)
+  if (!placeAt(place) || place === "orbit" || isGone(world, place)) return null;
   return { place, name: PLACES[place]?.name || placeName(place), here, ...(here ? { leaves: date, arrives: date } : wayFor(world, to || spotAt(world, place, date), date)) };
 };
 // He sets off for a world, or a place of his on it (`to`), or home: { world, due } or { world, problem }.
@@ -83,7 +82,7 @@ export const withLanding = (world, key, when) => {
 // Where his ship is, on the world he is at himself: as it was last written, or null.
 export const shipAt = (world, date) => { const at = flownShip(world) && ageOf(world).pilot.at; return at && at.place === fliesRound(world, date) ? at : null; };
 // It is over a point of a world, or stands on it.
-export const withShipAt = (world, { place, lng, lat, landed = false }, when) => (flownShip(world) && place && Number.isFinite(lng) && Number.isFinite(lat) ? withAgeOn(world, when.date, ({ pilot }) => ({ pilot: { ...pilot, at: { place, lng: Math.round(lng * 100) / 100, lat: Math.round(lat * 100) / 100, landed } } })) : world);
+export const withShipAt = (world, { place, lng, lat, landed = false, turn = 0 }, when) => (flownShip(world) && place && Number.isFinite(lng) && Number.isFinite(lat) ? withAgeOn(world, when.date, ({ pilot }) => ({ pilot: { ...pilot, at: landed ? { place, lng: Math.round(lng * 1e5) / 1e5, lat: Math.round(lat * 1e5) / 1e5, landed, turn: Math.round(turn) || 0 } : { place, lng: Math.round(lng * 100) / 100, lat: Math.round(lat * 100) / 100, landed } } })) : world);
 
 // --- The part (parts.js) ------------------------------------------------------------------------------------------------------------------------------------
 export const pilotPart = {

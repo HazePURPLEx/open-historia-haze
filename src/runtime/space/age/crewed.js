@@ -78,9 +78,9 @@ const SAID = Object.freeze({ hurt: ({ name }) => `${name} was hurt when your shi
 const pounds = (value) => `£${Math.round(value).toLocaleString("en-GB")}`;
 
 // The ship of the player's own that took part in a fight: one whose id stands with a side; or else, where the player flew it, the one they fly.
-const shipIn = (world, { sides, flew }) => { const own = ownShips(world).map(({ id }) => id), named = list(sides).flatMap(({ vessels, fleet }) => [...list(vessels), fleet]).find((id) => own.includes(id)); return named || (flew ? flownShip(world)?.id || "" : ""); };
+const shipIn = (world, { sides, flew }) => { const own = ownShips(world).map(({ id }) => id), named = list(sides).flatMap(({ vessel, vessels, fleet }) => [vessel, ...list(vessels), fleet]).find((id) => own.includes(id)); return named || (flew ? flownShip(world)?.id || "" : ""); };
 // (The side it was on won.)
-const wonBy = (world, { sides, won }, ship) => { const side = list(sides).find(({ vessels, fleet }) => fleet === ship || list(vessels).includes(ship)); return Boolean(won) && (isYou(won) || (side ? side.party === won : false)); };
+const wonBy = (world, { sides, won }, ship) => { const side = list(sides).find(({ vessel, vessels, fleet }) => fleet === ship || vessel === ship || list(vessels).includes(ship)); return Boolean(won) && (isYou(won) || (side ? side.party === won : false)); };
 /** Everything they have been through and haven't had the good or the bad of yet. { world, rows: what is told of it }. The same world where there is nothing. */
 export const withCrewUpToDate = (world, date) => {
   const rows = []; let next = world; const age = ageOf(world); if (!everAboard(world).some(({ left }) => !left)) return { world, rows };

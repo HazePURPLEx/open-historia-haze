@@ -1,17 +1,24 @@
 /*! Open Historia — the one way to get anywhere © 2026 Nicholas Krol, AGPL-3.0-or-later (see LICENSE). */
 /* The same in the card of Space and in those of the Earth's maps, so it brings its own colours. */
-.oh-get { border-bottom: 1px solid rgba(244, 241, 234, .14); margin: 10px 0 14px; padding: 0 0 14px; }
+.oh-get { --go: #d6a54b; --go-lit: #e6bd6e; margin: 10px 0 0; padding: 0 0 14px; }
+.oh-flat-card .oh-get { --go: #ffc04a; --go-lit: #ffd07a; }
 .oh-get p { color: #b9bec6; font-size: 14px; line-height: 1.4; margin: 8px 0 0; }
 .oh-get-line { align-items: center; display: flex; font-size: 15px; gap: 12px; justify-content: space-between; min-height: 32px; }
 .oh-get-line > span { color: #b9bec6; }
 .oh-get-line > b { color: #f4f1ea; text-align: right; }
 .oh-get-ways { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 8px; }
 .oh-get-ways button, .oh-get .oh-get-go { background: transparent; border: 1px solid rgba(244, 241, 234, .3); border-radius: 999px; color: #f4f1ea; cursor: pointer; flex: 1 1 120px; font: inherit; font-size: 15px; font-weight: 700; min-height: 44px; padding: 8px 14px; }
-.oh-get-ways button:first-child, .oh-get .oh-get-go { background: #d6a54b; border-color: #d6a54b; color: #12171c; }
-.oh-get-ways button:hover { border-color: #d6a54b; }
-.oh-get-ways button:first-child:hover, .oh-get .oh-get-go:hover { background: #e6bd6e; }
+.oh-get-ways button:first-child, .oh-get .oh-get-go { background: var(--go); border-color: var(--go); color: #12171c; }
+.oh-get-ways button:hover { border-color: var(--go); }
+.oh-get-ways button:first-child:hover, .oh-get .oh-get-go:hover { background: var(--go-lit); }
+/* (Once it is open, its last button is the one to press.) */
+.oh-get-ways button[aria-expanded=true], .oh-get-ways button[aria-expanded=true]:hover { background: transparent; color: #f4f1ea; }
 .oh-get-ways button:disabled, .oh-get .oh-get-go:disabled { cursor: default; opacity: .5; }
 .oh-get-form { display: grid; gap: 8px; margin-top: 12px; }
+.oh-get-stay { display: grid; gap: 8px; grid-template-columns: 1fr 1fr; }
+.oh-get .oh-get-stay button { background: transparent; border: 1px solid rgba(244, 241, 234, .2); border-radius: 999px; color: #f4f1ea; cursor: pointer; font: inherit; font-size: 15px; font-weight: 600; min-height: 44px; padding: 8px 12px; text-align: center; }
+.oh-get .oh-get-stay button:hover { border-color: var(--go); }
+.oh-get .oh-get-stay button[aria-pressed=true] { background: transparent; border: 2px solid var(--go); color: #f4f1ea; }
 .oh-get-form label { align-items: center; color: #b9bec6; display: flex; font-size: 15px; gap: 12px; justify-content: space-between; }
 .oh-get-form select { background: #171b20; border: 1px solid rgba(244, 241, 234, .2); border-radius: 9px; color: #f4f1ea; font: inherit; font-size: 15px; max-width: 65%; min-height: 40px; padding: 4px 10px; }
 .oh-get-no { color: #f0a08a !important; }

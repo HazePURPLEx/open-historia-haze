@@ -10,13 +10,13 @@ import { choose, cutsOf, leftBehind, netOf, sheetOf } from "./tiles.js";
 
 const KEEP = 900;
 // The ground itself is walk/groundLook.js, as he sees it close up. Here it is told where on the globe each point lies (so that its grain stays where it is, whatever everything is counted from),
-// where anything grows, and further off it takes the colour the picture from space has there.
+// where anything grows, and further off it takes the colour the picture from space has there. (White without a colour is snow, smooth and without grain; pale sand isn't.)
 export const changed = (text, pairs) => pairs.reduce((all, [from, to]) => { if (!all.includes(from)) throw new Error(`The ground's look has changed: ${from}`); return all.replaceAll(from, to); }, text);
 const openStuff = (all, look, globe) => {
   const m = groundStuff(all, look, { key: "-open", uniforms: { globe }, head: "attribute vec3 hue;attribute vec2 spot;attribute vec2 low;uniform float globe;varying vec3 vHue;varying vec2 vSpot;",
     vertex: "{vec3 w=(modelMatrix*vec4(position,1.)).xyz,u=normalize(w+vec3(0.,globe,0.));float k=smoothstep(.78*low.y,.96*low.y,length(w-cameraPosition));transformed-=(u*(low.x*k))*mat3(modelMatrix);}vOut=mat3(modelMatrix)*normal;vHue=hue;vSpot=spot;" }), own = m.onBeforeCompile;
   m.onBeforeCompile = (s, renderer) => {
-    own(s, renderer); s.fragmentShader = changed(s.fragmentShader, [["varying vec3 vAt,vOut;", "varying vec3 vAt,vOut,vHue;varying vec2 vSpot;uniform float globe;"], ["vec2 g=vAt.xz;", "vec2 g=vSpot;float afar=smoothstep(150.,5000.,length(vAt-cameraPosition)),green_=smoothstep(.0,.05,vHue.g-max(vHue.r,vHue.b)*1.02),white=smoothstep(.38,.62,min(vHue.r,min(vHue.g,vHue.b)));"], ["1.-N.y,loose", "1.-dot(N,normalize(vAt+vec3(0.,globe,0.))),loose"], ["*step(.02,life)*", "*step(.02,life)*green_*"],
+    own(s, renderer); s.fragmentShader = changed(s.fragmentShader, [["varying vec3 vAt,vOut;", "varying vec3 vAt,vOut,vHue;varying vec2 vSpot;uniform float globe;"], ["vec2 g=vAt.xz;", "vec2 g=vSpot;float afar=smoothstep(150.,5000.,length(vAt-cameraPosition)),green_=smoothstep(.0,.05,vHue.g-max(vHue.r,vHue.b)*1.02),white=smoothstep(.38,.62,min(vHue.r,min(vHue.g,vHue.b)))*smoothstep(.74,.88,min(vHue.r,min(vHue.g,vHue.b))/max(.01,max(vHue.r,max(vHue.g,vHue.b))));"], ["1.-N.y,loose", "1.-dot(N,normalize(vAt+vec3(0.,globe,0.))),loose"], ["*step(.02,life)*", "*step(.02,life)*green_*"],
       // (Without air no wind made ripples, and no sky lights the far side of a hollow.)
       ["cos(ph)*loose*", "cos(ph)*loose*step(1e-6,airy.z)*smoothstep(1.6,.5,fwidth(ph))*"], ["(mid.ba-.5)*1.0", "(mid.ba-.5)*mix(.35,.8,step(1e-6,airy.z))"],
       ["(fine.ba-.5)*(1.5-.9*loose)", "(fine.ba-.5)*(1.5-.9*loose)*mix(.4,1.,step(1e-6,airy.z))"],

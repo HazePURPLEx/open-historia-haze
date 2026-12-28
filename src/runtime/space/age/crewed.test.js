@@ -6,6 +6,7 @@ import { normalizeCircle } from "../../circle.js";
 import { addGameDays, diffGameDays } from "../../gameDates.js";
 import { settleSpace, spaceMoved } from "../program.js";
 import { crewBy, crewGone, crewLine, crewOf, forHire, helpOf, hisCrew, shipCalled, wagesOf, withCrewLetGo, withCrewMet, withCrewMoved, withCrewUpToDate, withHired } from "./crewed.js";
+import { withBattle } from "./battles.js";
 import { everNamed, namesNow } from "./named.js";
 import { asksOfNames, noRoom } from "./names.js";
 import { withShipBought } from "./pilot.js";
@@ -36,6 +37,11 @@ test("two years are the same in one skip and in many", () => { const world = man
 test("a fight is gone through once, by those who were there", () => {
   const world = fight(withCrewMoved(manned(), hisCrew(manned())[0].id, "own-2", when(DAY)).world, {}), now = withCrewUpToDate(world, DAY).world; assert.equal(crewOf(now, "own-1").length, 3); assert.ok(crewOf(now, "own-1").every(({ why }) => why[0].key === "wins")); assert.equal(crewOf(now, "own-2")[0].why.length, 0);
   assert.deepEqual(ageOf(withCrewUpToDate(now, DAY).world).names, ageOf(now).names); assert.deepEqual(ageOf(run(world, DAY, "2036-01-05")).names, ageOf(run(now, DAY, "2036-01-05")).names); assert.equal(hisCrew(withHired(now, "own-1", forHire(now, "mars", DAY)[0], when(DAY)).world).at(-1).why.length, 0);
+});
+test("a battle he flew in himself, as battles.js writes it down, is gone through by those in the ship he flew", () => {
+  const world = manned(), side = (party) => ({ party, name: "Them", ships: {}, downed: {} }), fought = (won, how, hard) => withBattle(world, HIM, { fight: { what: "raid", id: "raid-1", star: "sol", place: "mars", at: "Mars", fleets: [] }, result: { sides: [side("you"), side("other:band")], won, how, hit: { hard, where: hard ? ["bridge", "guns"] : [] } }, ship: "own-1" }, DAY).world;
+  assert.ok(crewOf(withCrewUpToDate(fought("you", "won", 0), DAY).world, "own-1").every(({ why }) => why[0].key === "wins"));
+  const { world: hit, rows } = withCrewUpToDate(fought("other:band", "beaten", 100), DAY); assert.ok(hisCrew(hit).some(({ hurt }) => hurt > 0)); assert.ok(rows.some(({ says }) => / was hurt when your ship was hit$/.test(says)));
 });
 test("whoever is hurt can die when the ship is hit again, for good, and their card says so", () => {
   let world = think(manned(), 60, { hurt: 100 }); world = withCrewMet(world, hisCrew(world)[1].id, DAY).world; const met = hisCrew(world).find(({ circle }) => circle); assert.ok(met); let n = 0;
