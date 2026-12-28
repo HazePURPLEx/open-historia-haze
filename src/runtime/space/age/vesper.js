@@ -4,6 +4,7 @@
 import { findPerson } from "../../circle.js";
 import { addGameDays, formatGameDateReadable } from "../../gameDates.js";
 import { fold } from "../atWork.js";
+import { wholeSaid } from "../coins.js";
 import { whereIs } from "./aloft.js";
 import { JOBS } from "./crew.js";
 import { crewOf, shipCalled, wagesOf } from "./crewed.js";
@@ -34,7 +35,7 @@ export const reportOf = (world, ship, date) => {
   return [
     at ? `Welcome aboard. We are at ${whereSaid(world, at)}` : "Welcome aboard. We are still on our way",
     ...(hurt.length ? [`${all(hurt.map(({ name }) => name))} ${hurt.length > 1 ? "are" : "is"} hurt`] : crew.length ? ["Everybody aboard is well"] : ["There is nobody aboard but the two of us"]), ...missing.map((job) => POST[job]),
-    ...(wages > 0 ? [`The crew is paid on the 1st: £${wages.toLocaleString("en-GB")}`] : []),
+    ...(wages > 0 ? [`The crew is paid on the 1st: ${wholeSaid(wages)}`] : []),
     ...(next ? [`${next.one.name} reaches ${whereSaid(world, next.now.to)} on ${day(next.now.due, date)}`] : []), ...news.map(({ says }) => says),
   ];
 };
@@ -42,7 +43,7 @@ export const reportOf = (world, ship, date) => {
 // i18n-ignore: the model's own data, never shown.
 export const computerTold = (world, him, date) => {
   const ship = flownShip(world); if (!ship) return ""; const at = fliesRound(world, date), crew = crewOf(world, ship.id), name = ship.kind === OWN_DESIGN ? "" : `, the ${shipCalled(world, ship.id)}`;
-  return `You are ${computerNamed(world)}, the computer of ${him}'s ship${name}. You are no person: on the bridge you are a head of blue light, calm, kind and to the point. The ship is ${at ? `at ${whereSaid(world, at)}` : "on its way through space"}. Aboard: ${crew.length ? crew.map((one) => `${one.name}, ${one.job}${one.hurt ? ", hurt" : ""}`).join("; ") : `nobody but ${him}`}. You only talk: you can't fly the ship, fire its guns or change anything. What you don't know, you say you don't know.`;
+  const computer = computerNamed(world); return `You are ${computer}, the computer of ${him}'s ship${name}. You are no person: on the bridge you are a head of blue light, calm, kind and to the point. The ship is ${at ? `at ${whereSaid(world, at)}` : "on its way through space"}. Aboard: ${crew.length ? crew.map((one) => `${one.name}, ${one.job}${one.hurt ? ", hurt" : ""}`).join("; ") : `nobody but ${him}`}. You only talk: you can't fly the ship, fire its guns or change anything. What you don't know, you say you don't know.`;
 };
 // i18n-ignore: the model's instructions, never shown.
 export const computerSpeaks = ({ place }, him) => `HOW YOU SPEAK: ${him} stands in front of you on the bridge of ${place}. Say what you say aloud, one to three short sentences. No emojis, only what you say. "more" and "photo" stay empty. "endsCall" is true only when ${him} says goodbye.`;
