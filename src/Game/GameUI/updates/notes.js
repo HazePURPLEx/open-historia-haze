@@ -71,6 +71,22 @@ const NEW_UPDATES = [
       button: "To the stars",
     }],
   },
+  // Votes a scenario writes itself, and stepping in to one from its card (runtime/scenarioVotes.js, stepIn.js; scripts/scenarios/rise-to-power/brexit.mjs).
+  {
+    id: "2026-12-brexit-you-can-change",
+    kind: "major",
+    date: "2026-12-31",
+    banners: [{
+      theme: "division",
+      title: "Brexit you can change",
+      lead: "In Fate: Rise to Power, Britain votes its way out of the European Union on the real days, by the real numbers. Leave it alone and it goes as it did. Step in, and it doesn't have to.",
+      sections: [
+        { icon: "flag", heading: "Eight votes", items: ["The referendum of June 2016, then Parliament's votes from 2017 to 2020.", "Each hangs on the one before. Britain can stay, leave with a deal, stay close, leave with nothing or vote again."] },
+        { icon: "gear", heading: "Step in", items: ["Open Timeline and press the vote. Each button says what it does before you press it.", "Spend money, let your companies speak up, win MPs over, or have your politicians vote your way."] },
+        { icon: "star", heading: "Or order it", items: ["With enough behind you to demand the country, you say how it goes. If you lead it, you decide.", "Every price is on the Rules & AI page, to change or delete."] },
+      ],
+    }],
+  },
   // Stations to dock at and walk about in (docs/integration/space-stations/README.md).
   {
     id: "2026-12-space-stations",

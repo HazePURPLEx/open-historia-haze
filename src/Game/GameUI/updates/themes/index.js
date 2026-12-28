@@ -39,6 +39,7 @@ import { THE_NIGHT_CHROME } from "./theNightChrome.js";
 import { ROUTINES_CHROME } from "./routinesChrome.js";
 import { WEEK_PLANNER_CHROME } from "./weekPlannerChrome.js";
 import { VENTURES_CHROME } from "./venturesChrome.js";
+import { DIVISION_CHROME } from "./divisionChrome.js";
 import { LIFE_ON_MAP_CHROME } from "./lifeOnMapChrome.js";
 import { PHONE_CHROME } from "./phoneChrome.js";
 import { DOSSIER_CHROME } from "./dossierChrome.js";
@@ -116,6 +117,7 @@ export const THEMES = Object.freeze({
   routines: { Page: lazy(() => import("./Routines.jsx")), chrome: ROUTINES_CHROME },
   weekPlanner: { Page: lazy(() => import("./WeekPlanner.jsx")), chrome: WEEK_PLANNER_CHROME },
   ventures: { Page: lazy(() => import("./Ventures.jsx")), chrome: VENTURES_CHROME },
+  division: { Page: lazy(() => import("./Division.jsx")), chrome: DIVISION_CHROME },
   lifeOnMap: { Page: lazy(() => import("./LifeOnMap.jsx")), chrome: LIFE_ON_MAP_CHROME },
   phone: { Page: lazy(() => import("./Phone.jsx")), chrome: PHONE_CHROME },
   dossier: { Page: lazy(() => import("./Dossier.jsx")), chrome: DOSSIER_CHROME },

@@ -63,7 +63,7 @@ export default function Flight({ said, player, go, bars, onEnd, aboard, wish }) 
   const jobs = useJobFlight({ said, flying: stage === "fly" && !below, lands: Boolean(land) });
 
   // Where his ship is, kept in the save: the map of space shows it there, and he begins there again.
-  const keepWhere = useCallback(() => { if (latest.current.stage !== "fly" || !fly.current) return; const { when } = today(), { place } = stood.current, its = ground.current?.where() || fly.current.where(); void mutateWorldState((world) => withShipAt(world, { place, lng: its.lng, lat: its.lat, landed: Boolean(its.landed) }, when)); }, []);
+  const keepWhere = useCallback(() => { if (latest.current.stage !== "fly" || !fly.current) return; const { when } = today(), { place } = stood.current, its = ground.current?.where() || fly.current.where(); void mutateWorldState((world) => withShipAt(world, { place, lng: its.lng, lat: its.lat, turn: its.turn, landed: Boolean(its.landed) }, when)); }, []);
   // Out of the ship, and back to the map: over the world he has flown to.
   const out = useCallback(() => { keepWhere(); const { world, when } = today(), place = fliesRound(world, when.date), stands = ground.current?.where()?.key; latest.current.onEnd(); if (place) latest.current.go(stands && colonyBy(world, stands) ? { colony: stands } : { place: place === "earth" ? "orbit" : place }); }, [keepWhere]);
   const foot = useFoot(), { own: his } = foot, afoot = below?.mode === "foot";
@@ -97,9 +97,9 @@ export default function Flight({ said, player, go, bars, onEnd, aboard, wish }) 
   useEffect(() => slowTime(), []);
 
   // --- Down on the ground of a world he has flown to himself: that he is there now is kept as he lands. (On open ground he is on the world, at none of his places.)
-  const landedAt = useCallback(({ key, lng, lat }) => {
+  const landedAt = useCallback(({ key, lng, lat, turn }) => {
     const { world, when } = today(), place = fliesRound(world, when.date); if (!place || place === "earth") return;
-    void latest.current.said.write((was) => { const its = withDocked(was, key || place, when); return its.problem ? its : { ...its, world: withShipAt(its.world, { place, lng, lat, landed: true }, when) }; }, () => {}, { stay: true });
+    void latest.current.said.write((was) => { const its = withDocked(was, key || place, when); return its.problem ? its : { ...its, world: withShipAt(its.world, { place, lng, lat, turn, landed: true }, when) }; }, () => {}, { stay: true });
   }, []);
   const looks = useCallback(() => { Promise.resolve(canvas.current?.requestPointerLock?.()).catch(() => {}); }, []);
   const press = useCallback(() => { const does = ground.current?.press(); if (does === "out") looks(); else if (does === "in" && document.pointerLockElement) document.exitPointerLock(); }, [looks]);
