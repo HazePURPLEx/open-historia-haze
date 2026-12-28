@@ -48,7 +48,7 @@ export const fuelBuyers = (world, date) => Object.entries(ageOf(world).fuels).ma
 // (Those who have bought the longest first, while there is enough.)
 const sendOut = (world, day) => {
   const { fuels } = ageOf(world), each = fuelEach(world); let left = hasOf(world, "fuel"); const paid = [];
-  for (const [country, row] of Object.entries(fuels).sort(([a, x], [b, y]) => (x.since < y.since ? -1 : x.since > y.since ? 1 : a < b ? -1 : 1))) if (row.paid !== first(day) && left >= each) { left = near(left - each); paid.push(country); }
+  for (const [country, row] of Object.entries(fuels).sort(([a, x], [b, y]) => (x.since < y.since ? -1 : x.since > y.since ? 1 : a < b ? -1 : 1))) if (each > 0 && row.paid !== first(day) && left >= each) { left = near(left - each); paid.push(country); }
   return paid.length ? withAge(world, (age) => ({ wares: { ...age.wares, fuel: left }, fuels: { ...age.fuels, ...Object.fromEntries(paid.map((country) => [country, { ...age.fuels[country], paid: first(day) }])) } })) : world;
 };
 export const withFuelSold = (world, country, when) => {

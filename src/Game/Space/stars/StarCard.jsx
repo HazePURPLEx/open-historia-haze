@@ -9,12 +9,15 @@ import { barsOf } from "../../../runtime/space/age/green.js";
 import { roadOn } from "../../../runtime/space/age/roads.js";
 import { gateOpen, goodKnown, hisStar, seenOn } from "../../../runtime/space/age/starMap.js";
 import { starNamed, worldsRound } from "../../../runtime/space/age/stars.js";
+import { knownOn } from "../../../runtime/space/age/lifeFound.js";
+import { youngOnWorld } from "../../../runtime/space/age/young.js";
 import { peopleSaid } from "../colonySaid.js";
 import { Governor, whoGoes } from "../Governor.jsx";
 import { Lines } from "../Lines.jsx";
 import { NextUp } from "../NextUp.jsx";
 import { PirateBase, Roads, Storm } from "../Roads.jsx";
 import { daySaid, farSaid } from "../spaceView.js";
+import { WeaponsHere } from "../weapons/Weapons.jsx";
 import { WorksHere } from "../works/Works.jsx";
 import { Gate } from "./Gate.jsx";
 import { GoodFor, kindSaid, NotKnown } from "./GoodFor.jsx";
@@ -46,6 +49,7 @@ function Star({ world, player, when, said, at, go, onTree }) {
       {worlds.map((it) => <World key={it.key} it={it} good={good} {...{ world, date, go }} />)}
     </article>
     <WorksHere {...{ world, when, said, at }} part="can" />
+    <WeaponsHere {...{ world, when, said, go, star }} />
     <Governor world={world} post={starPost(star)} when={when} said={said} onUp={(post) => go(whoGoes(post))} />
     <Lines world={world} date={date} at={star} />
     <Roads {...{ world, player, when, said, at, go, onTree }} />
@@ -65,8 +69,8 @@ function Ball({ place, bars }) {
 }
 // One world of it: a press goes there, and its own card has the rest (WorldCard.jsx).
 function World({ it, good, world, date, go }) {
-  const towns = coloniesOf(world, date).filter((one) => one.place === it.key), people = peopleSaid(towns.reduce((sum, one) => sum + one.people, 0));
+  const towns = coloniesOf(world, date).filter((one) => one.place === it.key), people = peopleSaid(towns.reduce((sum, one) => sum + one.people, 0)), lived = youngOnWorld(world, it.key, date), alive = knownOn(world, it.key, date).all;
   return <div className="oh-stars-world" data-his={towns.length ? "" : undefined}>
-    <button type="button" onClick={() => go({ place: it.key, level: 1 })}><Ball place={it.key} bars={barsOf(world, it.key, date)} /><span><b>{it.name}</b><em>{towns.length > 1 ? `${towns.length} colonies, ${people}` : towns.length ? (towns[0].name === it.name ? people : <><span data-no-translate="">{towns[0].name}</span>, {people}</>) : kindSaid(it)}</em>{good && <GoodFor place={it.key} />}</span></button>
+    <button type="button" onClick={() => go({ place: it.key, level: 1 })}><Ball place={it.key} bars={barsOf(world, it.key, date)} /><span><b>{it.name}</b><em>{towns.length > 1 ? `${towns.length} colonies, ${people}` : towns.length ? (towns[0].name === it.name ? people : <><span data-no-translate="">{towns[0].name}</span>, {people}</>) : kindSaid(it)}{lived ? <>, home of the <span data-no-translate="">{lived.people.name}</span></> : alive ? ", and something lives there" : ""}</em>{good && <GoodFor place={it.key} />}</span></button>
   </div>;
 }

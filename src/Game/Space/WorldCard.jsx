@@ -7,14 +7,16 @@ import { ENGINES, kmBetween } from "../../runtime/space/orbits.js";
 import { normalizeSpace } from "../../runtime/space/atWork.js";
 import { placeAt, PLACES } from "../../runtime/space/places.js";
 import { asFound, barsOf, stageOfWorld } from "../../runtime/space/age/green.js";
+import { isGone } from "../../runtime/space/age/gone.js";
 import { fleetsOf } from "../../runtime/space/age/fleets.js";
 import { landAt } from "../../runtime/space/age/lands.js";
 import { NOVA } from "../../runtime/space/age/nova.js";
 import { ageOf } from "../../runtime/space/age/record.js";
 import { homesOn } from "../../runtime/space/age/settled.js";
 import { goodKnown, seenOn } from "../../runtime/space/age/starMap.js";
-import { starOf } from "../../runtime/space/age/stars.js";
+import { KINDS, starOf } from "../../runtime/space/age/stars.js";
 import { vaultKeyOf, vaultOf } from "../../runtime/space/age/vault.js";
+import { youngOnWorld } from "../../runtime/space/age/young.js";
 import { worldOf } from "../../runtime/space/age/whereHe.js";
 import { craftOn, happened, homeOn, needsFor, newName, priceOf, siteOf, waysTo, withCraft } from "../../runtime/space/program.js";
 import { BasesHere, NeedsSite, NewBase, YoursHere } from "./Bases.jsx";
@@ -22,6 +24,7 @@ import { GreenHere } from "./GreenCard.jsx";
 import { GoYourself, WhereYouAre, YouThere } from "./Him.jsx";
 import { Governor, whoGoes } from "./Governor.jsx";
 import { EarthStopped } from "./SpaceTime.jsx";
+import { LifeHere } from "./life/LifePage.jsx";
 import { LandCard, LandsList, TheirsHere } from "./LandCard.jsx";
 import { Lines } from "./Lines.jsx";
 import { NovaCard } from "./NovaCard.jsx";
@@ -31,10 +34,13 @@ import { Gives, GoodFor, kindSaid, NotKnown } from "./stars/GoodFor.jsx";
 import { SeeWay } from "./SeeWay.jsx";
 import { SendHere } from "./stars/SendHere.jsx";
 import { VaultCard } from "./VaultCard.jsx";
+import { DestroyIt, GoneCard, MoonCard } from "./weapons/Weapons.jsx";
 import { RelicsHere } from "./Wares.jsx";
 
 export function WorldCard({ at, ...more }) {
   const { place, spot } = at, shared = { place, ...more };
+  if (isGone(more.world, place)) return <GoneCard key={place} {...shared} />;
+  if (placeAt(place)?.moonship) return <MoonCard key={place} {...shared} />;
   if (place === NOVA) return <NovaCard at={at} {...more} />;
   if (spot && landAt(place, spot)) return <LandCard key={`${place}:${spot}`} land={spot} {...shared} />;
   return starOf(place) ? <StarWorld key={place} {...shared} /> : <SunWorld key={place} pick={at.pick || ""} form={at.form} {...shared} />;
@@ -53,6 +59,7 @@ function SunWorld({ pick, form, ...shared }) {
   const now = Boolean(vault) && !vaultOf(world).opened && Boolean(vaultKeyOf(world));
   return <>
     <article><p className="oh-space-says">{says}</p>{place !== "moon" && <div className="oh-space-line"><span>From the Earth today</span><b>{kmSaid(km)}</b></div>}{/* (Only till somebody of his lives there: his ships go to them. On Venus they stay up in the clouds, and his bases stand on the ground.) */}{!lives && place !== "venus" && here.lands !== here.name && <div className="oh-space-line"><span>Ships land</span><b data-no-translate="">{here.lands}</b></div>}</article>
+    <DestroyIt aimed {...shared} />
     {now && vault}
     {craft.length > 0 && <article><small>Your ships</small>{craft.map((one) => <React.Fragment key={one.id}><button type="button" className="oh-win-row" aria-expanded={open === one.id} onClick={() => setOpen(open === one.id ? "" : one.id)}><span data-no-translate="">{one.name}</span><em>{{ waiting: "Waiting to leave", going: "On its way", there: "There", coming: "Coming home" }[craftOn(one, date).state]}</em></button>{open === one.id && <Trip world={world} id={one.id} date={date} said={said} when={when} />}</React.Fragment>)}</article>}
     {worldOf(world, ageOf(world).him?.at, date) === place && <><WhereYouAre world={world} when={when} said={said} /><EarthStopped brief world={world} date={date} /></>}
@@ -71,6 +78,7 @@ function SunWorld({ pick, form, ...shared }) {
     {!lives && going}
     {!lives && more}
     {vaultOf(world)?.opened && vault}
+    <DestroyIt {...shared} />
     {found.length > 0 && <article><small>What you have found there</small>{found.map((row) => <p key={row.id} className="oh-space-news"><em data-no-translate="">{row.name}, {daySaid(row.date)}</em>{[row.find, ...(row.rest || [])].join(". ")}</p>)}</article>}
   </>;
 }
@@ -78,16 +86,18 @@ function SunWorld({ pick, form, ...shared }) {
 // A world round another star. What it looks like anybody can see. What it is good for the Star Map tells, or a ship of his that has been to its star;
 // what there is to find on it, and its lands, only the ship.
 function StarWorld(shared) {
-  const { place, world, when, said, onTree } = shared, { date } = when, it = placeAt(place), star = starOf(place), seen = Boolean(seenOn(world, star, date));
+  const { place, world, when, said, onTree } = shared, { date } = when, it = placeAt(place), star = starOf(place), seen = Boolean(seenOn(world, star, date)), lived = youngOnWorld(world, place, date);
   return <>
     <article>
       <p className="oh-space-says">{it.says}</p><p>{it.about}</p>
-      {seen && <p className="oh-space-under">{it.finds.join(" ")}</p>}
+      {seen && <p className="oh-space-under">{it.finds.filter((says) => !(lived && says === KINDS.green.finds[2])).join(" ")}</p>}
       <div className="oh-space-line"><span>What it is</span><b>{kindSaid(it)}</b></div>
       {seen && <div className="oh-space-line"><span>Ships land</span><b>{it.lands}</b></div>}
       {goodKnown(world, star, date) ? <><GoodFor place={place} /><Gives world={world} place={place} /></> : <NotKnown one onTree={onTree} />}
     </article>
+    <DestroyIt aimed {...shared} />
     <RelicsHere place={place} world={world} date={date} />
+    <LifeHere {...shared} />
     <YoursHere {...shared} />
     <Governor world={world} post={place} when={when} said={said} onUp={(post) => shared.go(whoGoes(post))} />
     <Lines world={world} date={date} at={place} />
@@ -96,6 +106,7 @@ function StarWorld(shared) {
     {seen && <GreenHere {...shared} />}
     <SendHere {...shared} />
     {seen && <YouThere place={place} world={world} when={when} said={said} />}
+    <DestroyIt {...shared} />
   </>;
 }
 

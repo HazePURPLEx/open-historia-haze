@@ -64,12 +64,13 @@ Luxuries need no order: they go where they are wanted by themselves.
 - All space tests pass, 16 of them new (`wares.test.js`, `relics.test.js`, `goodsTold.test.js`).
 - Skips cut up and Undo: the four scripts in `scripts/space-age/check/` now use the goods as well. About 270 random plays, no fault.
 - Played in the game in Chromium: each good used, seeds taken back, and four months skipped with the stand-in AI (seeds came in on the 1st, and a relic was dug up).
+- Joined and checked by Claude G on the superweapons and gliding ships: the interface catalogue only gains its new lines; no chart leads to a destroyed world; no country pays for fuel it is not sent.
 - The galaxy Advisor: all seven orders come to what their buttons do, and Undo is exact (`goodsTold.test.js`). Pressed in the game with a stand-in AI, ten orders in
   one message. The words sent are the approved ones, letter for letter. Not tried on a real AI.
 - `src/runtime/rules/rules.test.js` test 1 (the list of what the AI is told) fails, and failed on `91f027318` before this work. It can't pass yet: a full run of `build.mjs`
   also takes the "always on" mark off three rules in the box for scenes, because of an earlier change in `scripts/rules/fixed.mjs`. So only the rows for the new words
   were put in `catalog.js`, and those three were left as they are.
-- The whole suite of the game was not run.
+- The whole suite, on the join before the Advisor's orders: 16,822 pass, 25 fail, all of them known before. After them: everything near.
 - Not played: a new game all the way there. The test game (2034) was given its seeds, crystals and relics by hand, so how long they take to earn is only worked out by script.
 
 ## For the update notice (Claude G)

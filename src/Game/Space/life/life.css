@@ -1,0 +1,31 @@
+/*! Open Historia — life on other worlds, on the card of the one map. AGPL-3.0-or-later. */
+.oh-life-list { display: grid; gap: .5rem; margin: .4rem 0 .6rem; }
+.oh-space .oh-life-row { align-items: center; background: #171c21; border: 1px solid #39434c; border-radius: 12px; color: var(--ink); cursor: pointer; display: flex; font: 600 .9rem/1.35 Figtree, system-ui, sans-serif; gap: .8rem; margin: .5rem 0 0; min-height: 3.4rem; padding: .55rem .8rem; text-align: left; width: 100%; }
+.oh-life-list > .oh-life-row { margin: 0; }
+.oh-space .oh-life-row:hover { border-color: var(--gold); }
+.oh-life-row b { display: block; font-size: 1rem; font-weight: 800; line-height: 1.2; }
+.oh-life-row em { color: var(--soft); font-style: normal; }
+.oh-life-picture { background: #0f1317; border-radius: 10px; display: block; flex: none; }
+.oh-life-kind .oh-life-picture { height: auto; width: 100%; }
+.oh-life-kind input { background: transparent; border: 1px solid transparent; border-radius: 8px; color: var(--ink); font: 800 1.15rem/1.2 Figtree, system-ui, sans-serif; margin: .5rem 0 0 -.45rem; min-height: 2.4rem; padding: .2rem .45rem; width: calc(100% + .9rem); }
+.oh-life-kind input:hover, .oh-life-kind input:focus { background: #171c21; border-color: #39434c; }
+.oh-life-hidden { clip-path: inset(50%); height: 1px; overflow: hidden; position: absolute; width: 1px; }
+.oh-life-steps { display: grid; gap: .3rem; grid-template-columns: repeat(5, minmax(0, 1fr)); list-style: none; margin: .5rem 0 .6rem; padding: 0; }
+.oh-life-steps li { color: var(--soft); font-size: .84rem; font-weight: 700; line-height: 1.2; }
+.oh-life-steps li[data-had] { color: var(--ink); }
+.oh-life-steps i, .oh-life-bar i { background: #2b333b; border-radius: 999px; display: block; height: .5rem; overflow: hidden; }
+.oh-life-steps i { margin-bottom: .35rem; }
+.oh-life-steps u, .oh-life-bar u { background: #d6a54b; display: block; height: 100%; }
+.oh-life-steps li[data-had]:not([aria-current]) u { background: #7fb069; }
+.oh-life-bar { align-items: center; display: flex; gap: .7rem; margin: .4rem 0; }
+.oh-life-bar b { flex: none; font-size: .9rem; min-width: 7rem; }
+.oh-life-bar i { flex: 1; }
+.oh-life-bar[data-warns] u { background: #cf5f45; }
+.oh-life-warns { border-left: 3px solid #cf5f45; padding-left: .7rem; }
+.oh-space .oh-life-deal { align-items: baseline; background: #171c21; border: 1px solid #39434c; border-radius: 10px; color: var(--ink); cursor: pointer; display: grid; font: 600 .88rem/1.35 Figtree, system-ui, sans-serif; gap: .15rem .8rem; grid-template-columns: minmax(0, 1fr) auto; margin-top: .5rem; padding: .65rem .8rem; text-align: left; width: 100%; }
+.oh-space .oh-life-deal:hover:not(:disabled) { border-color: var(--gold); }
+.oh-space .oh-life-deal[aria-pressed=true] { background: rgba(214, 165, 75, .14); border-color: var(--gold); cursor: default; }
+.oh-space .oh-life-deal:disabled { cursor: default; opacity: .6; }
+.oh-life-deal b { font-size: .98rem; font-weight: 800; }
+.oh-life-deal em { color: #f0cd8b; font-style: normal; font-weight: 800; }
+.oh-life-deal span { color: var(--soft); grid-column: 1 / -1; }

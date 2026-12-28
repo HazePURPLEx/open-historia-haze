@@ -17,6 +17,7 @@ import { placeSaid } from "../places.js";
 import { pay } from "../program.js";
 import { starsIn } from "./farStars.js";
 import { REGION_COUNT } from "./galaxyShape.js";
+import { isGone } from "./gone.js";
 import { programmesOn } from "./programmes.js";
 import { ageOf, told, withAge, withAgeOn } from "./record.js";
 import { coloniesOf } from "./standing.js";
@@ -40,12 +41,12 @@ export const relicsKnown = (world, star, date) => Boolean(relicWorld(star, world
 /** The places he knows of: [{ star, place, name, ly, his: whether people of his live there }], the nearest first. */
 export const relicPlaces = (world, date) => {
   const { charts, stars } = ageOf(world), homes = coloniesOf(world, date), his = new Set(homes.map(({ place }) => place));
-  return [...new Set([...Object.keys(charts), ...Object.keys(stars), ...homes.map(({ place }) => starOf(place))])].filter((star) => star && relicsKnown(world, star, date))
+  return [...new Set([...Object.keys(charts), ...Object.keys(stars), ...homes.map(({ place }) => starOf(place))])].filter((star) => star && relicsKnown(world, star, date) && !isGone(world, relicWorld(star, world), date))
     .map((star) => { const place = relicWorld(star, world); return { star, place, name: placeSaid(place), ly: starNamed(star).ly, his: his.has(place) }; }).sort((a, b) => a.ly - b.ly);
 };
 
 // --- The charts ---------------------------------------------------------------------------------------------------------------------------------------------
-export const nextChart = (world, date) => allCharted(world).find((star) => !relicsKnown(world, star, date)) || "";
+export const nextChart = (world, date) => allCharted(world).find((star) => !relicsKnown(world, star, date) && !isGone(world, relicWorld(star, world), date)) || "";
 export const chartPrice = (world) => Math.round((ruleNumber(world, "g-charts-cost") + ruleNumber(world, "g-charts-more") * Object.keys(ageOf(world).charts).length) * 1e9);
 /** { world, star } or { world, problem }. */
 export const withChart = (world, player, when) => {

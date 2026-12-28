@@ -37,7 +37,8 @@ const UNTOLD = "medicine";
 // `to`: the days until then are still to come (a skip); without it the line looks back to `from`, the day the last one began.
 export const spaceLine = (world, player, { date = "", from = date, to = "", factions = MAY.factions } = {}) => {
   if (!hasSpace(world) || !isGameDate(date)) return "";
-  const homes = [...coloniesOf(world, date).filter((one) => !factions || !leftWith(world, one.id)).map((one) => ({ name: one.name, place: one.place, people: one.people, run: governorSaid(world, one.place) })), ...normalizeSpace(world.hisSpace).bases.filter((base) => !handedOver(base, date)).map((base) => ({ name: base.name, place: base.place, people: baseOn(base, date)?.people || 0 })).filter(({ people }) => people)].sort((a, b) => b.people - a.people);
+  // (Nothing is told of the Errant Moon, weapons.js.)
+  const homes = [...coloniesOf(world, date).filter((one) => !one.moon && (!factions || !leftWith(world, one.id))).map((one) => ({ name: one.name, place: one.place, people: one.people, run: governorSaid(world, one.place) })), ...normalizeSpace(world.hisSpace).bases.filter((base) => !handedOver(base, date)).map((base) => ({ name: base.name, place: base.place, people: baseOn(base, date)?.people || 0 })).filter(({ people }) => people)].sort((a, b) => b.people - a.people);
   const fleets = fleetsOf(world).length, craft = Object.values(satellitesOn(world, date)).reduce((sum, one) => sum + one, 0);
   let after = world, since = from, until = date;
   if (isGameDate(to) && diffGameDays(date, to) > 0) { try { after = settleSpace(world, player, date, to).world; } catch { after = world; } since = from; until = to; }

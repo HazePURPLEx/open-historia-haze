@@ -81,6 +81,8 @@ const flowNow = (world, colony, date, lines) => {
     const more = makesMore(world, colony.place, line.key), good = line.stays ? Math.max(rich[line.key] ?? 1, stage ? better : 0) : (rich[line.key] ?? 1) * better * (green ? DIALS.green[line.key] ?? 1 : 1);
     const made = each * wideOf(colony) * ((line.stays ? DIALS.ownPower : 0) + does * good * more * ledBy(world, colony.place, line.key)), need = each * wideOf(colony) * (DIALS.needs[line.key]?.[size] ?? 0) * (line.stays && aiAt(world, colony.place) ? 1 + GOVERNOR_DIALS.aiPower / 100 : 1) * uses, over = Math.max(0, made - need);
     // (In reach of the Cage of Light nobody is short of power, and in reach of the Star Well nobody needs fuel from anywhere: works.js.)
+    // (The Errant Moon feeds itself.)
+    if (colony.moon && need > made) return [line.key, { made: need, need }];
     if (!left && line.key === "energy" && need > made && inReach(world, "cage", colony.place, on)) return [line.key, { made: need, need }];
     // (And an aurora world of his gives power to all round its star: exoticGifts.js.)
     const lit = !left && line.key === "energy" && need > made ? auroraFor(world, colony.place, on) : 0; if (lit) return [line.key, { made: made + (need - made) * lit, need }];
@@ -206,6 +208,8 @@ export const withGoods = (world, star, line, loads, date) => {
   const { has } = goodsFor(world, star, line, loads, date), store = storeKey(world, star, date); if (!has) return world;
   return withAge(world, ({ goods }) => { const { [line]: was, ...row } = goods[store], left = near(was - has); return { goods: { ...goods, [store]: { ...row, ...(left ? { [line]: left } : {}) } } }; });
 };
+// (What somebody brings him: into the store of a star.)
+export const withGoodsBrought = (world, star, line, loads, date) => { const store = storeKey(world, star, date); return withAge(world, ({ goods }) => ({ goods: { ...goods, [store]: { ...goods[store], [line]: near((goods[store]?.[line] || 0) + loads) } } })); };
 export const metalFor = (world, star, loads, date) => goodsFor(world, star, METAL, loads, date);
 export const withMetal = (world, star, loads, date) => withGoods(world, star, METAL, loads, date);
 // (A mine digs what it is built of, so that whoever has none can always begin.)

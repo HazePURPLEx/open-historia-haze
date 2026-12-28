@@ -15,6 +15,7 @@ import { Crystals } from "./Wares.jsx";
 import { WorthNow } from "./WorthNow.jsx";
 import { LAYERS, leadsTo, PAGES, pageWith } from "./treeSpots.js";
 import "./research.css";
+import { OpensWeapon } from "./weapons/Weapons.jsx";
 
 const part = (value) => `${Math.round(value * 1e5) / 1e3}%`;
 const SAID = { found: "Yours", going: "Under way", rests: "Put aside", next: "On your way", open: "Can begin", locked: "Needs more first" };
@@ -137,6 +138,7 @@ function TechCard({ one, world, player, when, said, goal, onPick, onOthers, coun
       <small>{one.line}, level {one.level}</small>
       <h3>{one.name}</h3>
       <p className="oh-space-says">{one.gives}</p>
+      <OpensWeapon name={one.name} world={world} date={date} />
       <WorthNow world={world} name={one.name} date={date} found={one.status === "found"} shut={one.side === "earth"} />
       {one.status === "found" ? <p>Yours{one.on ? <> since <span data-no-translate="">{daySaid(one.on)}</span></> : ""}.</p> : <>
         {one.done > 0 && <div className="oh-tree-done"><em>{Math.floor(one.done)}% done{one.status === "rests" ? ", put aside" : ""}</em><i aria-hidden="true"><b style={{ width: `${one.done}%` }} /></i></div>}

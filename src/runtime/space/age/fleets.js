@@ -28,6 +28,7 @@ import { EARTH_DIALS, ECONOMY_DIALS, PEOPLE_DIALS } from "./dials.js";
 import { billOf, metalFor, restAt, starAt, withMetal } from "./economy.js";
 import { docksAt, fillsUp } from "./exoticGifts.js";
 import { lessBy, moreBy } from "./gains.js";
+import { goneWorlds, isGone } from "./gone.js";
 import { foundOn, knows } from "./knows.js";
 import { withPost } from "./governed.js";
 import { shareSold } from "./market.js";
@@ -79,9 +80,9 @@ export const fuelledOf = (world, one, date) => { const free = fillsUp(world, cal
 export const burnersOf = (world) => fleetsOf(world).filter((one) => one.order).map((one) => ({ id: one.id, place: fuelsAt(world, one), calls: callsAt(world, one), takes: { ships: SHIP_KEYS.reduce((sum, key) => sum + (one.ships[key] || 0) * SHIPS[key].price, 0) * ECONOMY_DIALS.shipFuel } }));
 // The same in a word, for a sum that goes by it and by nothing else of his ships (kept.js): which star each burns it at, and where his Builders make a world green.
 export const takesFuel = (world, date) => burnersOf(world).map((one) => `${one.id}:${one.calls.map(starAt)}:${one.takes.ships}`).concat(fleetsOf(world).filter((one) => one.ships.builder && one.order?.do === "green").map((one) => { const now = whereIs(one, date); return `${one.id}:${one.ships.builder}:${one.order.to}:${now.state === "flying" ? "" : now.from}`; })).join("|");
-// Where there is something to trade: the Earth, wherever people of his live, and the asteroids once he mines them.
+// Where there is something to trade: the Earth, wherever people of his live, the asteroids once he mines them, and the field each world he destroyed left.
 export const tradePlaces = (world, date) => {
-  const { bases } = normalizeSpace(world?.hisSpace), had = new Set(), all = ["earth", ...ageOf(world).colonies.map(({ id }) => id), ...bases.filter((base) => base.place !== "orbit" && baseOn(base, date)).map(({ place }) => place), ...(knows(world, "Asteroid Mines", date) ? ["ceres"] : [])];
+  const { bases } = normalizeSpace(world?.hisSpace), had = new Set(), all = ["earth", ...ageOf(world).colonies.map(({ id }) => id), ...bases.filter((base) => base.place !== "orbit" && baseOn(base, date)).map(({ place }) => place), ...(knows(world, "Asteroid Mines", date) ? ["ceres"] : []), ...goneWorlds(world)];
   return all.filter((key) => { const place = placeOf(world, key); return place && !had.has(place) && had.add(place); });
 };
 
@@ -309,6 +310,7 @@ export const withOrder = (world, player, id, { do: what = "", from = "earth", to
   const target = kind.to === "country" ? clean(to) : kind.to ? to : "earth", goal = kind.to === "country" || !kind.to ? "earth" : placeOf(world, to), start = kind.round ? placeOf(world, from) : "";
   if (!target || !goal || [goal, start].some((one) => one === NOVA && !vaultSince(world, date))) return { world, problem: kind.to === "country" ? "Choose which country." : "Choose where." };
   if (kind.round && (!start || start === goal)) return { world, problem: "Choose two different places." };
+  if (["carry", "green"].includes(what) && isGone(world, goal)) return { world, problem: "That world is gone. Only asteroids are left." };
   const ground = what === "carry" && land ? landAt(goal, land) : null, own = ground && homeAt(world, goal, ground.id); if (what === "carry" && land && !ground) return { world, problem: "Choose where." };
   if (what === "carry" && !ground && !colonyAt(world, to) && !starOf(goal)) return { world, problem: "You have no colony there yet." };
   if (what === "trade" && ![start, goal].every((place) => tradePlaces(world, date).some((key) => placeOf(world, key) === place))) return { world, problem: "Nobody of yours is there to trade with yet." };

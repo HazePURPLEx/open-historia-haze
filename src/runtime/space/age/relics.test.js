@@ -62,3 +62,12 @@ test("a country takes a load of starlight fuel a month, pays for it and needs hi
   for (const cuts of [[17, 103], [1, 50, 69], Array(120).fill(1)]) { const cut = play(done, cuts); assert.deepEqual(ageOf(cut), ageOf(long)); assert.ok(Math.abs(fortune(cut) - fortune(long)) < 0.02); }
   assert.deepEqual(fuelBuyers(withFuelStopped(done, one, when).world, DAY), []);
 });
+test("a world he has destroyed has no relics to go to, and no chart leads there", () => {
+  const star = nextChart(world(), DAY), place = relicWorld(star), gone = { [place]: "2059-01-01" };
+  assert.notEqual(nextChart(world({ age: { gone } }), DAY), star);
+  assert.deepEqual(relicPlaces(world({ age: { gone, charts: { [star]: "2058-01-01" } } }), DAY), []);
+});
+test("no country pays for starlight fuel where the rule for how much it takes is gone", () => {
+  const now = world({ age: { fuels: { France: { since: "2059-12-01", paid: "" } } }, rules: { "g-fuel-each": "" } });
+  assert.equal(fuelBuyers(play(now, [60]), "2060-03-15")[0].sent, false);
+});
