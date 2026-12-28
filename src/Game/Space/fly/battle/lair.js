@@ -28,8 +28,16 @@ export const lairBall = ({ battle: { at, up, ahead }, balls }) => {
   for (let tries = 0; tries < 60 && balls.some((one) => spot.distanceTo(V(...(one.at || [0, 0, 0]))) < one.r + r + 110); tries += 1) spot.addScaledVector(u, 40); return { at: spot, r, low: 8, km: METRES / 1000 };
 };
 
+// Where turrets stand on it: round the way in, in its own frame, each on the ground there: [{ at, up }].
+const ROUND = 0.235;
+export const postsOn = ({ at, normal }, many = 8) => Array.from({ length: many }, (_, n) => {
+  const turn = ((n * 0.625 + 0.09) % 1) * Math.PI * 2, x = Math.cos(turn) * ROUND, y = Math.sin(turn) * ROUND; let best = 0, near = 9;
+  for (let k = 0; k < at.length; k += 3) { if (at[k + 2] < 0) continue; const off = Math.hypot(at[k] / 32767 - x, at[k + 1] / 32767 - y); if (off < near) { near = off; best = k; } }
+  const spot = V(at[best], at[best + 1], at[best + 2]).divideScalar(32767), up = V(normal[best], normal[best + 1], normal[best + 2]).normalize().multiplyScalar(0.35).add(V(x * 1.3, y * 1.3, 1)).normalize(); return { at: spot.multiplyScalar(Math.max(1, 0.906 / spot.length())), up };
+});
+
 const VERTEX = "varying vec3 o, p, n; varying vec2 q; void main() { o = position; q = uv; n = normalize(mat3(modelMatrix) * normal); vec4 w = modelMatrix * vec4(position, 1.); p = w.xyz; gl_Position = projectionMatrix * viewMatrix * w; }";
-/** `made`: loadLair's; `all`: the lights of a battle (scene.js); `ball`: lairBall's; `from`: where the first side comes from. { group, set({ eye, seconds, sparks }), dispose }. */
+/** `made`: loadLair's; `all`: the lights of a battle (scene.js); `ball`: lairBall's; `from`: where the first side comes from. { group, posts (where turrets stand on it, for battle.js), set({ eye, seconds, sparks }), dispose }. */
 export const createLair = (made, all, ball, from) => {
   const group = new THREE.Group(), rock = new THREE.BufferGeometry(); rock.setAttribute("position", new THREE.BufferAttribute(made.at, 3, true)); rock.setAttribute("normal", new THREE.BufferAttribute(made.normal, 3, true)); rock.setAttribute("uv", new THREE.BufferAttribute(made.uv, 2, true)); rock.setIndex(new THREE.BufferAttribute(made.index, 1));
   const { ground, lamps } = made, lit = { sun: all.sun, eye: all.eye, earth: all.earth, below: all.below, seconds: all.seconds };
@@ -53,9 +61,10 @@ export const createLair = (made, all, ball, from) => {
   group.add(new THREE.Mesh(rock, stone), ...shapes.map((shape) => new THREE.Mesh(shape, hall))); group.position.copy(ball.at); group.scale.setScalar(WIDE);
   // (Its way in looks at whoever comes, and a little past them, so that one sees into it from the side.)
   const to = from.clone().sub(ball.at).normalize(); group.quaternion.setFromUnitVectors(V(0, 0, 1), to); group.rotateY(-0.36); group.rotateX(-0.12); group.updateMatrixWorld(true);
+  const posts = postsOn(made).map(({ at, up }) => ({ at: at.applyMatrix4(group.matrixWorld).toArray(), up: up.applyQuaternion(group.quaternion).toArray() }));
   const spots = lamps.map(([x, y, z, size, kind], n) => ({ at: V(x, y, z).applyMatrix4(group.matrixWorld), out: V(x, y, z).applyQuaternion(group.quaternion).normalize(), size, tint: TINTS[kind], beats: kind === 1, n })), ring = Array.from({ length: 12 }, (_, n) => { const a = (n * Math.PI) / 6; return V(Math.cos(a) * MOUTH * 1.08, Math.sin(a) * MOUTH * 1.08, ground + 0.026).applyMatrix4(group.matrixWorld); }), heart = V(0, 0, ground - 0.05).applyMatrix4(group.matrixWorld), front = V(0, 0, 1).applyQuaternion(group.quaternion), look = V();
   return {
-    group,
+    group, posts,
     set: ({ eye, seconds, sparks }) => {
       for (const { at, out, size, tint, beats, n } of spots) { look.copy(eye).sub(at); const far = look.length(), faces = Math.max(0, look.dot(out) / far); if (faces < 0.03) continue; const much = Math.min(1, faces * 3) * (beats ? (Math.sin(seconds * 2.4 + n) > 0.3 ? 1.3 : 0.12) : 1.2); sparks.show(at, Math.max(size * 1.7, far * 0.0046 * size), tint.map((v) => v * much)); }
       look.copy(eye).sub(heart); const far = look.length(), faces = look.dot(front) / far; if (faces > 0.1) { ring.forEach((at) => sparks.show(at, Math.max(1.6, far * 0.0022), TINTS[0])); sparks.show(heart, 46, TINTS[0].map((v) => v * 0.22 * faces)); }
