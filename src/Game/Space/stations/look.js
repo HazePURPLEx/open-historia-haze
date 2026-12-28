@@ -1,11 +1,11 @@
 /*! Open Historia — the stations he builds, seen from outside © 2026 Nicholas Krol, AGPL-3.0-or-later (see LICENSE). */
-// A design: nothing in the game opens these yet. Made in the plates of the ships he flies (fly/ships.js), in metres, and set down so that a ship of his is as large beside
-// one as it is beside a house in the walk. The axis lies along z and ships come in at its front (-z). What turns is a part of its own (`turns`).
+// Made in the plates of the ships he flies (fly/ships.js), in metres, and set down so that a ship of his is as large beside one as it really is (runtime/space/shipSizes.js). The axis lies along z and ships come in at its front (-z). What turns is a part of its own (`turns`).
 import * as THREE from "three";
+import { METRES } from "../../../runtime/space/shipSizes.js";
 import { createShip } from "../fly/ships.js";
 import { box, solid, tube } from "../fly/shapes.js";
 
-export const METRE = 1 / 6.4;
+export const METRE = 1 / METRES;
 const TAU = Math.PI * 2, WHITE = [1, 0.93, 0.8], RED = [1, 0.22, 0.16], GREEN = [0.3, 1, 0.45];
 const SKIN = { rough: 0.46, metal: 0.35, seams: 0.4 };
 // Under its glass the street is lit: lawns, roofs and paths, seen small, between the ribs of the roof.
@@ -87,13 +87,15 @@ const spine = (the, from, to, r) => { const body = the.add(round(r, from, to, 40
 const sails = (the, z, { many = 2, long = 92, wide = 26, off = 22 } = {}) => { for (const side of [-1, 1]) { truss(the, "frame", { along: 1, from: side > 0 ? 8 : -off - long, to: side > 0 ? off + long : -8, at: [0, z], wide: 4, step: 4 }); for (let n = 0; n < many; n += 1) for (const out of [-1, 1]) for (let k = 0; k < 3; k += 1) the.add(box(out * (wide / 2 + 4), side * (off + (long / 3) * (k + 0.5)), z + n * 3, wide, long / 3 - 1.6, 0.2), "wings"); } };
 const coolers = (the, z, long = 62) => { for (const side of [-1, 1]) for (let k = 0; k < 4; k += 1) the.add(box(side * (18 + (long / 4) * (k + 0.5)), 0, z, long / 4 - 1.2, 0.3, 26), "cold"); };
 
-const town = (the, how) => { const turning = wheel(the, { r: 125, ...how }); harbour(the, -74, 15, 36); spine(the, -36, 96, 11); sails(the, 84); coolers(the, 52); the.add(round(6, 96, 108, 24, 3), "shade"); the.lamp(0, 0, 110, 9, RED); return { wide: 268, turning: [turning.group] }; };
-const city = (the) => { const a = wheel(the, { r: 250, z: -48, wide: 34, high: 30, pieces: 20, spokes: 6, axle: 26 }), b = wheel(the, { r: 250, z: 48, wide: 34, high: 30, pieces: 20, spokes: 6, axle: 26 }); b.group.rotation.z = TAU / 12; harbour(the, -170, 27, 60); spine(the, -106, 250, 20); sails(the, 200, { long: 210, wide: 52, off: 34 }); sails(the, 236, { long: 210, wide: 52, off: 34 }); coolers(the, 150, 120); harbourArms(the, -96); the.lamp(0, 0, 254, 16, RED); return { wide: 540, turning: [a.group, b.group], against: true }; };
+// Its harbour takes the longest of his ships (31 m) with room round it, and the hall inside (hall.js) is as large.
+export const HARBOURS = Object.freeze({ wheel: { z: -82, r: 20, deep: 44 }, twin: { z: -170, r: 27, deep: 60 } });
+const oneWheel = (the, how) => { const turning = wheel(the, { r: 125, ...how }), { z, r, deep } = HARBOURS.wheel; harbour(the, z, r, deep); spine(the, -36, 96, 11); sails(the, 84); coolers(the, 52); the.add(round(6, 96, 108, 24, 3), "shade"); the.lamp(0, 0, 110, 9, RED); return { wide: 268, turning: [turning.group] }; };
+const twoWheels = (the, how) => { const { z, r, deep } = HARBOURS.twin, a = wheel(the, { r: 250, z: -48, wide: 34, high: 30, pieces: 20, spokes: 6, axle: 26, ...how }), b = wheel(the, { r: 250, z: 48, wide: 34, high: 30, pieces: 20, spokes: 6, axle: 26 }); b.group.rotation.z = TAU / 12; harbour(the, z, r, deep); spine(the, -106, 250, 20); sails(the, 200, { long: 210, wide: 52, off: 34 }); sails(the, 236, { long: 210, wide: 52, off: 34 }); coolers(the, 150, 120); harbourArms(the, -96); the.lamp(0, 0, 254, 16, RED); return { wide: 540, turning: [a.group, b.group], against: true }; };
 const harbourArms = (the, z) => { for (let n = 0; n < 4; n += 1) { const s = the.part(); s.group.rotation.z = (n * TAU) / 4 + TAU / 8; truss(s, "frame", { along: 0, from: 20, to: 92, at: [0, z], wide: 5, step: 6 }); s.add(box(94, 0, z, 6, 12, 20), "shell"); s.lamp(98, 0, z, 7, n % 2 ? GREEN : WHITE); } };
 
-// `people`: how many can live there. `turns`: how many seconds once round takes, for their full weight at the street.
-export const STATIONS = Object.freeze({ outpost: { make: outpost, long: 104, turns: 0 }, town: { make: town, long: 290, turns: 22.4 }, city: { make: city, long: 620, turns: 31.7 } });
-/** One to look at: { group, set, shade, dispose, wide }, as createShip gives them. `set({ seconds, … })` turns its wheels. */
+// `turns`: how many seconds once round takes, for their full weight at the street.
+export const STATIONS = Object.freeze({ outpost: { make: outpost, long: 104, turns: 0 }, wheel: { make: oneWheel, long: 298, turns: 22.4 }, twin: { make: twoWheels, long: 620, turns: 31.7 } });
+/** `key`: runtime/space/age/stations.js SIZES. One to look at: { group, set, shade, dispose, wide }, as createShip gives them. `set({ seconds, … })` turns its wheels. */
 export const createStation = (key, { shades = true, open = 0 } = {}) => {
   const { make, long, turns } = STATIONS[key]; let made = null;
   // (The wings of cells face the Sun by themselves being thin: what is seen from behind is their back.)
