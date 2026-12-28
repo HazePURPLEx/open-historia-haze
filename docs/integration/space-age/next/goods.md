@@ -1,0 +1,61 @@
+# Seven goods for late in space
+
+The owner's yes to all seven: 28 December 2026. On branch `claude/project-thread-sr32pp`, on top of `91f027318`. Not joined.
+
+## What wasn't asked for, first
+
+- **No secret rules, limits or checks.** There is no most of anything: hold, make, sow, buy and sell as much as you have.
+- Choices made while building, all to be seen in the game:
+  - Relics lie only on bare, frozen or lava worlds, since a green world says nobody ever built anything there.
+  - Crystals need works beside the black hole, for money, and your people in its region of the galaxy.
+  - A relic on show in a home is only to be seen. It moves no sum.
+  - Relics that are sold count as earnings, so income tax is taken, as with the other things sold up there.
+
+## What each does
+
+| Good | Where it comes from | What it does | Where it is in the game |
+| --- | --- | --- | --- |
+| Living seeds | Worlds you made green, on the 1st of each month | Days of greening work at once on the next | The overview, and the world's own card |
+| Black hole crystals | Works beside a black hole | Days of research at once, in all that is under way | The black hole's card, then Research |
+| Star charts | Bought, each dearer than the last | Each leads to the next world with relics, further out | The overview |
+| Alien relics | Dug up by your people on such a world | Sold to whoever bids that month, or shown in a home of yours | The overview, the world's card, You, Things, Properties |
+| Colony luxuries | Each world makes one of its own | Great cities have those of your other worlds, and more people move there | The card of a colony |
+| Feast food | Made from spare food | A faction likes you better at once | The overview, then the faction's card |
+| Starlight fuel | Made from spare fuel | A country takes some each month, pays, and needs you more | The overview |
+
+## The numbers
+
+All 23 are on the scenario's Rules & AI page: Simulation Rules, Built into the game, "Rare goods in space". Each can be changed or deleted
+(`src/runtime/rules/numbers.js` `SPACE_GOODS`). Two shapes are in code and only said there in words: a relic is worth from half to twice the usual, and most are
+nearer the half.
+
+## The AI
+
+It is sent nothing new. The line on space and the character sheet were compared, word for word, for the same four months with and without the goods: the same.
+The Advisor can't give these orders yet. That takes new words for the AI, which the owner sees first. Proposed, NOT built in:
+
+> SPACE > goods | do: sow / research / chart / make / feast / fuel / sell | what: … | to: … | count: …
+
+## Checked
+
+- All 535 space tests pass, 12 of them new (`wares.test.js`, `relics.test.js`).
+- Skips cut up and Undo: the four scripts in `scripts/space-age/check/` now use the goods as well. About 270 random plays, no fault.
+- Played in the game in Chromium: each good used, seeds taken back, and one month skipped.
+- `src/runtime/rules/rules.test.js` test 1 (the list of what the AI is told) fails, and failed on `91f027318` before this work. `build.mjs` was not run.
+- The whole suite of the game was not run.
+- Not played: a new game all the way there. The test game (2034) was given its seeds, crystals and relics by hand, so how long they take to earn is only worked out by script.
+
+## For the update notice (Claude G)
+
+- Worlds you've made green now give living seeds. Sow them on the next one and it turns green sooner.
+- Build works beside a black hole and grow crystals that speed up your research.
+- Buy star charts to far worlds where somebody lived long ago. Dig up what they left, sell it to whoever bids, or show it at home.
+- Every world makes a luxury of its own, and your great cities want them all.
+- Turn spare food into feasts for people who want something of their own, and spare fuel into starlight fuel for countries.
+
+## Pictures
+
+![Seeds, before and after](goods-1-living-seeds.webp)
+![A black hole with crystal works](goods-2-black-hole-crystals.webp)
+![Crystals, relics, digging, luxuries, feast food, fuel](goods-3-the-other-goods.webp)
+![A relic in a home](goods-4-relic-in-a-home.webp)

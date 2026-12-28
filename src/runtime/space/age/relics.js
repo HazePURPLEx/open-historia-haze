@@ -1,11 +1,11 @@
 /*! Open Historia — charts of the far stars, and what somebody else left there © 2026 Nicholas Krol, AGPL-3.0-or-later (see LICENSE). */
-// Round one in six of the far stars (farStars.js) somebody lived once, and is long gone: one bare or frozen world there has relics in the ground, always the
+// Round one in so many of the far stars (farStars.js) somebody lived once, and is long gone: one bare or frozen world there has relics in the ground, always the
 // same ones in every game. He learns where by a ship of his that has been to the star, or by a chart he buys, each to the next one further out.
 //
 //   age.charts   { <star>: the day he bought the chart }
 //   age.relics   { "<world>#<day>": { on, home } }: what his people there have dug up and he still has. `home`: the property of his it is on show in, by its id
 //
-// People of his who live on such a world dig one up every so many months, on the first of one. Three bid for each, others every month. What one is called, what
+// People of his who live on such a world dig one up every so many months, on the first of one. So many bid for each, others every month. What one is called, what
 // it is worth and who bids is by its own id, and kept nowhere. Every number is on the Rules & AI page (runtime/rules/numbers.js SPACE_GOODS). Nothing is told to
 // the AI. Pure.
 import { withMoneyIn } from "../../character.js";
@@ -29,23 +29,23 @@ const chance = (...said) => { let n = 2166136261; for (const one of said.join("|
 const pick = (list, by) => list[Math.floor(by * list.length)];
 
 // --- Where they are -----------------------------------------------------------------------------------------------------------------------------------------
-const BARE = new Set(["rock", "ice", "lava"]), has = (star) => chance(star, "relics") < 1 / 6;
+const BARE = new Set(["rock", "ice", "lava"]), has = (star, world) => { const one_in = ruleNumber(world, "g-relics-stars"); return one_in > 0 && chance(star, "relics") < 1 / one_in; };
 /** The world round a far star that has relics in its ground, by its key, or "". */
-export const relicWorld = (star) => (isFar(star) && has(star) ? worldsRound(star).find(({ kind }) => BARE.has(kind))?.key || "" : "");
+export const relicWorld = (star, world) => (isFar(star) && has(star, world) ? worldsRound(star).find(({ kind }) => BARE.has(kind))?.key || "" : "");
 // Those a chart can lead to: the stars the map names in every region, the nearest first.
-let charted = null;
-const allCharted = () => (charted ||= Array.from({ length: REGION_COUNT }, (_, n) => starsIn(n + 1)).flat().filter(({ key }) => relicWorld(key)).sort((a, b) => a.ly - b.ly || (a.key < b.key ? -1 : 1)).map(({ key }) => key));
+let charted = { by: null, all: [] };
+const allCharted = (world) => { const by = ruleNumber(world, "g-relics-stars"); if (charted.by !== by) charted = { by, all: Array.from({ length: REGION_COUNT }, (_, n) => starsIn(n + 1)).flat().filter(({ key }) => relicWorld(key, world)).sort((a, b) => a.ly - b.ly || (a.key < b.key ? -1 : 1)).map(({ key }) => key) }; return charted.all; };
 /** Whether he knows of the relics round a star. */
-export const relicsKnown = (world, star, date) => Boolean(relicWorld(star)) && Boolean(ageOf(world).charts[star] || beenOn(world, star, date));
+export const relicsKnown = (world, star, date) => Boolean(relicWorld(star, world)) && Boolean(ageOf(world).charts[star] || beenOn(world, star, date));
 /** The places he knows of: [{ star, place, name, ly, his: whether people of his live there }], the nearest first. */
 export const relicPlaces = (world, date) => {
   const { charts, stars } = ageOf(world), homes = coloniesOf(world, date), his = new Set(homes.map(({ place }) => place));
   return [...new Set([...Object.keys(charts), ...Object.keys(stars), ...homes.map(({ place }) => starOf(place))])].filter((star) => star && relicsKnown(world, star, date))
-    .map((star) => { const place = relicWorld(star); return { star, place, name: placeSaid(place), ly: starNamed(star).ly, his: his.has(place) }; }).sort((a, b) => a.ly - b.ly);
+    .map((star) => { const place = relicWorld(star, world); return { star, place, name: placeSaid(place), ly: starNamed(star).ly, his: his.has(place) }; }).sort((a, b) => a.ly - b.ly);
 };
 
 // --- The charts ---------------------------------------------------------------------------------------------------------------------------------------------
-export const nextChart = (world, date) => allCharted().find((star) => !relicsKnown(world, star, date)) || "";
+export const nextChart = (world, date) => allCharted(world).find((star) => !relicsKnown(world, star, date)) || "";
 export const chartPrice = (world) => Math.round((ruleNumber(world, "g-charts-cost") + ruleNumber(world, "g-charts-more") * Object.keys(ageOf(world).charts).length) * 1e9);
 /** { world, star } or { world, problem }. */
 export const withChart = (world, player, when) => {
@@ -64,8 +64,8 @@ const worth = (world, id) => ruleNumber(world, "g-relics-price") * BILLION * (0.
 export const relicsOf = (world) => Object.entries(ageOf(world).relics).map(([id, row]) => ({ id, name: `${pick(THINGS, chance(id, "thing"))}, of ${pick(OF, chance(id, "of"))}`, place: placeOf(id), on: row.on, home: row.home || "" })).sort((a, b) => (a.on < b.on ? 1 : a.on > b.on ? -1 : a.id < b.id ? -1 : 1));
 /** Who bids for one this month: [{ key, who, amount }], the most first. */
 export const bidsFor = (world, id, date) => {
-  const on = first(date), from = programmesOn(world, date).map(({ country }) => country).sort((a, b) => chance(id, on, a) - chance(id, on, b)).slice(0, 3), all = worth(world, id);
-  return from.map((country, n) => ({ key: country, who: `A ${n === 1 ? "collector" : "museum"} in ${withThe(country)}`, amount: near(all * (0.8 + 0.4 * chance(id, on, country, "bid"))) })).filter(({ amount }) => amount > 0).sort((a, b) => b.amount - a.amount);
+  const on = first(date), from = programmesOn(world, date).map(({ country }) => country).sort((a, b) => chance(id, on, a) - chance(id, on, b)).slice(0, Math.floor(ruleNumber(world, "g-relics-bids"))), all = worth(world, id), spread = ruleNumber(world, "g-relics-spread") / 100;
+  return from.map((country, n) => ({ key: country, who: `a ${n === 1 ? "collector" : "museum"} in ${withThe(country)}`, amount: near(all * (1 - spread + 2 * spread * chance(id, on, country, "bid"))) })).filter(({ amount }) => amount > 0).sort((a, b) => b.amount - a.amount);
 };
 export const withRelicSold = (world, player, id, to, when) => {
   const one = relicsOf(world).find((row) => row.id === id), bid = bidsFor(world, id, when.date).find(({ key }) => key === to);
@@ -83,13 +83,13 @@ export const withRelicShown = (world, id, home, when) => {
 
 // --- Its days (parts.js) ------------------------------------------------------------------------------------------------------------------------------------------
 // The colonies of his that dig, one a world, the first there; and the months between two finds (0: never).
-const digging = (world, date) => { const seen = new Map(); for (const one of coloniesOf(world, date)) if (!leftWith(world, one.id) && relicWorld(starOf(one.place)) === one.place && !(seen.get(one.place)?.since <= one.since)) seen.set(one.place, one); return [...seen.values()]; };
+const digging = (world, date) => { const seen = new Map(); for (const one of coloniesOf(world, date)) if (!leftWith(world, one.id) && relicWorld(starOf(one.place), world) === one.place && !(seen.get(one.place)?.since <= one.since)) seen.set(one.place, one); return [...seen.values()]; };
 const every = (world) => Math.floor(ruleNumber(world, "g-relics-months"));
 /** The day the next is dug up on a world, or "" where nobody digs. */
 export const nextRelic = (world, place, date) => { const one = digging(world, date).find((each) => each.place === place), each = every(world); if (!one || !each) return ""; let at = first(addGameDays(first(date), 32)); while ((months(at) - months(one.since)) % each) at = first(addGameDays(at, 32)); return at; };
 export const relicsPart = Object.freeze({
   key: "relics",
-  nextDay: (age, from) => (age.colonies.some((one) => isFar(starOf(one?.place)) && relicWorld(starOf(one.place)) === one.place) ? first(addGameDays(first(from), 32)) : ""),
+  nextDay: (age, from) => (age.colonies.some((one) => isFar(starOf(one?.place))) ? first(addGameDays(first(from), 32)) : ""),
   onDay: (world, day, { from }) => {
     const each = every(world); if (day !== first(day) || day <= from || !each) return { world, happened: [] };
     const now = digging(world, day).filter((one) => months(day) > months(one.since) && (months(day) - months(one.since)) % each === 0); if (!now.length) return { world, happened: [] };

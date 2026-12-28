@@ -40,7 +40,7 @@ export function FuelCard({ world, when, said: every }) {
   const said = useOwn(every), { date } = when, buys = fuelBuyers(world, date), has = hasOf(world, "fuel"), [to, setTo] = useState(""), wants = wantFuel(world, date); if (!buys.length && !has) return null;
   return <article>
     <small>Starlight fuel for countries</small>
-    <p>Each takes {loadsSaid(fuelEach(world))} on the 1st of a month and pays {moneySaid(fuelPays(world))} a month. The more they fly on it, the more they need you.</p>
+    <p>A country that buys it takes {loadsSaid(fuelEach(world))} on the 1st of each month, and pays {moneySaid(fuelPays(world))} a month. While it has any, it needs you more.</p>
     {buys.map((one) => <div className="oh-space-line" key={one.country}><span data-no-translate="">{one.country}</span><b>{one.sent ? "Has it this month" : "Waits for more"} <button type="button" className="oh-link" disabled={said.busy} onClick={() => void said.write((was) => withFuelStopped(was, one.country, when))}>Stop</button></b></div>)}
     {wants.length > 0 && <label className="oh-space-line"><span>Sell it to</span><select value={to} disabled={said.busy} onChange={(event) => setTo(event.target.value)}><option value="">Choose</option>{wants.map((one) => <option key={one} value={one} data-no-translate="">{one}</option>)}</select></label>}
     {to && <button type="button" className="oh-space-go" disabled={said.busy} onClick={() => void said.write((was) => withFuelSold(was, to, when), () => setTo(""))}>Sell it to them</button>}
@@ -64,10 +64,10 @@ export function RelicsCard({ world, player, when, said: every }) {
   return <article>
     <small>Alien relics</small>
     {all.map((one) => { const at = rooms.find(({ id }) => id === one.home); return <div key={one.id}>
-      <button type="button" className="oh-win-row" aria-expanded={open === one.id} onClick={() => { said.clear(); setOpen(open === one.id ? "" : one.id); }}><span>{one.name}</span><em>{at ? <>On show at <span data-no-translate="">{at.name}</span></> : `From ${placeName(one.place)}`}</em></button>
+      <button type="button" className="oh-win-row" aria-expanded={open === one.id} onClick={() => { said.clear(); setOpen(open === one.id ? "" : one.id); }}><span>{one.name}</span><em>{at ? "On show" : `From ${placeName(one.place)}`}</em></button>
       {open === one.id && <div className="oh-fleet-in">
         <p>Dug up on {placeName(one.place)} on <span data-no-translate="">{daySaid(one.on)}</span>. Others bid each month.</p>
-        {bidsFor(world, one.id, date).map((bid) => <button type="button" className="oh-win-row" key={bid.key} disabled={said.busy} onClick={() => void said.write((was) => withRelicSold(was, player, one.id, bid.key, when), () => setOpen(""))}><span>Sell it: {bid.who}</span><em>{moneySaid(bid.amount)}</em></button>)}
+        {bidsFor(world, one.id, date).map((bid) => <button type="button" className="oh-win-row" key={bid.key} disabled={said.busy} onClick={() => void said.write((was) => withRelicSold(was, player, one.id, bid.key, when), () => setOpen(""))}><span>Sell it to {bid.who}</span><em>{moneySaid(bid.amount)}</em></button>)}
         {rooms.length > 0 && <label className="oh-space-line"><span>Show it at</span><select value={at ? at.id : ""} disabled={said.busy} onChange={(event) => { const home = event.target.value; void said.write((was) => withRelicShown(was, one.id, home, when)); }}><option value="">Put away</option>{rooms.map((room) => <option key={room.id} value={room.id} data-no-translate="">{room.name}</option>)}</select></label>}
         {said.error && <p role="alert" className="oh-space-no">{said.error}</p>}
       </div>}
@@ -76,7 +76,7 @@ export function RelicsCard({ world, player, when, said: every }) {
 }
 // On the card of a world that has relics, once he knows of them.
 export function RelicsHere({ place, world, date }) {
-  const star = starOf(place); if (!star || relicWorld(star) !== place || !relicsKnown(world, star, date)) return null;
+  const star = starOf(place); if (!star || relicWorld(star, world) !== place || !relicsKnown(world, star, date)) return null;
   const next = nextRelic(world, place, date);
   return <article><small>Alien relics</small><p>Somebody lived here once, and is long gone. What they made is still in the ground.</p><p>{next ? <>Your people dig. The next is up on <span data-no-translate="">{daySaid(next)}</span>.</> : "Send people to live here, and they will dig it up."}</p></article>;
 }

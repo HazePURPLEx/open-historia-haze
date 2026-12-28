@@ -14,7 +14,7 @@ import { withCheered } from "./factions.js";
 import { spareAt, withGoods } from "./economy.js";
 import { programmesOn } from "./programmes.js";
 import { ageOf, withAge, withAgeOn } from "./record.js";
-import { hasOf, near } from "./wares.js";
+import { hasOf, loadsSaid, near, WARES } from "./wares.js";
 
 export const MADE_OF = Object.freeze({ feast: Object.freeze({ line: "people", of: "food" }), fuel: Object.freeze({ line: "ships", of: "fuel" }) });
 const first = (date) => `${date.slice(0, -2)}01`;
@@ -62,5 +62,6 @@ export const sparePart = Object.freeze({
   nextDay: (age, from) => (Object.keys(age.fuels).length ? first(addGameDays(first(from), 32)) : ""),
   onDay: (world, day) => ({ world: day === first(day) && Object.keys(ageOf(world).fuels).length ? sendOut(world, day) : world, happened: [] }),
   month: (world, date) => fuelBuyers(world, date).filter(({ sent }) => sent).map(({ country }) => ({ key: `fuel:${country}`, name: `Starlight fuel for ${withThe(country)}`, amount: fuelPays(world) })),
-  moved: (was, now) => [...Object.keys(now.fuels).filter((one) => !was.fuels[one]).map((one) => `Starlight fuel for ${withThe(one)}`), ...Object.keys(was.fuels).filter((one) => !now.fuels[one]).map((one) => `No longer: starlight fuel for ${withThe(one)}`)],
+  moved: (was, now) => [...Object.keys(MADE_OF).flatMap((key) => { const more = near((now.wares[key] || 0) - (was.wares[key] || 0)); return more > 0 ? [`${WARES[key].name}: ${loadsSaid(more)} made`] : []; }),
+    ...Object.keys(now.fuels).filter((one) => !was.fuels[one]).map((one) => `Starlight fuel for ${withThe(one)}`), ...Object.keys(was.fuels).filter((one) => !now.fuels[one]).map((one) => `No longer: starlight fuel for ${withThe(one)}`)],
 });
