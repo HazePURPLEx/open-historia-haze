@@ -92,6 +92,9 @@ const viewOf = ({ level, star, place = "", region = 0, spot = "" }) => ({ level,
 const wordsOf = (place, pick = "", more = {}) => (typeof place === "object" ? place : place === "fleets" ? { page: "fleets", pick } : place === "stars" ? (pick ? { star: pick, ...(more.world ? { place: more.world, level: 1 } : {}) } : { level: 3 }) : place ? { place, pick } : { star: "sun" });
 const askedFor = (wanted) => (wanted.rise ? { place: "orbit", ...(wanted.others || wanted.factions ? { page: wanted.others ? "countries" : "factions", pick: wanted.craft } : {}) } : wanted.tree ? { page: "research", pick: wanted.craft } : wanted.others ? { page: "countries", pick: "" } : wanted.factions ? { page: "factions", pick: wanted.craft } : wanted.place || wanted.craft ? wordsOf(wanted.place, wanted.craft) : "level" in wanted ? { level: wanted.level, star: wanted.star || "sun", region: wanted.region || 0 } : null);
 
+// Whether it is a page, or something to do or see on one: then the card has to be open for it. (A place alone leaves it folded.)
+const onCard = (to) => Boolean(to && (to.page || to.form || to.pick));
+
 /** The Earth's own pictures, fetched before he comes up over it. */
 export const warm = () => earthMaps(null);
 export function SpaceMap({ game = "", onClose, onReady, drawer = 0, events = false, going = false, ready = true }) {
@@ -113,14 +116,13 @@ export function SpaceMap({ game = "", onClose, onReady, drawer = 0, events = fal
   // --- Going somewhere: the card at once, and the map after it
   const go = useCallback((place, pick, more) => {
     const { world: its, at: was } = latest.current, to = partOf(its, wordsOf(place, pick, more)), next = { ...was, form: "", ...to }; setAt(next); now.current = next;
-    // (A page he asked for, or something he is to do there, is what he wants to see: the card opens for it. A place alone leaves it folded.)
-    if (to.page || to.form || to.pick) setFolded(false);
+    if (onCard(to)) setFolded(false);
     if (["level", "place", "star", "spot"].some((one) => one in to) || to.region) { see(null, { stay: true }); zoom.current?.to(viewOf(next)); }
   }, [see]);
   const onTree = useCallback((tech = "") => go({ page: "research", pick: tech }), [go]), onOthers = useCallback((land = "") => go({ page: "countries", pick: land }), [go]), onFactions = useCallback((who = "") => go({ page: "factions", pick: who }), [go]);
   useEffect(() => { ensureScreenStyles(); }, []);
   // (Let go of once it stands, and not while it is drawn: that may begin twice.)
-  useEffect(() => { takeWantedSpace(); return onWantedSpace(() => { const wanted = takeWantedSpace() || {}, to = askedFor(wanted); if (wanted.rise) { const next = { ...NOWHERE, ...to }; zoom.current?.rise(wanted.rise); setAt(next); now.current = next; } else if (to) go(to); }); }, [go]);
+  useEffect(() => { const first = takeWantedSpace(); if (first && onCard(askedFor(first))) setFolded(false); return onWantedSpace(() => { const wanted = takeWantedSpace() || {}, to = askedFor(wanted); if (onCard(to)) setFolded(false); if (wanted.rise) { const next = { ...NOWHERE, ...to }; zoom.current?.rise(wanted.rise); setAt(next); now.current = next; } else if (to) go(to); }); }, [go]);
   const leave = useCallback((over) => latest.current.onClose(over), []);
   useEscape(() => { if (at.page && at.pick) setAt({ ...at, pick: "" }); else if (at.page) setAt({ ...at, page: "" }); else if (at.level === 4 && at.region) setAt({ ...at, region: 0 }); else onClose(); });
 
