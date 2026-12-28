@@ -313,9 +313,9 @@ const WarRoomIcon = () => (
 
 // How far in from the corner it stands while the war room is open: clear of the frame's strips.
 const WAR_ROOM_OPEN_INSET_REM = 1.1;
-const WarRoomButton = ({ clear = false, open, isMobile, onToggle }) => {
+const WarRoomButton = ({ open, isMobile, onToggle }) => {
   const buttonSize = isMobile ? "3rem" : `${WAR_ROOM_BUTTON_REM}rem`;
-  const dock = useDockGeometry();
+  const dock = useDockGeometry(), clear = useClear();
   return (
   <button
     type="button"
@@ -1003,7 +1003,7 @@ const Main = ({
           setSettingsInitialSection("general");
           setIsSettingsOpen(true);
         }} debugOpen={isDebugConsoleOpen} onOpenDebugConsole={openDebugConsole}
-          clear={clear} sign={devSign} />
+          sign={devSign} />
         {/* The game's own controls, and with them everything they run (the
             date widget runs the game), are mounted when a game is opened and
             not before: at startup the menu above is all there is. */}
@@ -1042,7 +1042,7 @@ const Main = ({
               active={isCountryOpen}
               onToggle={toggleCountry}
             />}
-            <Search clear={clear} mapRef={mapRef} besideWarRoom={hasFronts} panel={activeBottomPanel || (isAdvisorOpen ? "advisor" : "")} />
+            <Search mapRef={mapRef} besideWarRoom={hasFronts} panel={activeBottomPanel || (isAdvisorOpen ? "advisor" : "")} clear={clear} />
             <ForcesPanel
               key={activeGame?.id}
               mapRef={mapRef}
@@ -1061,7 +1061,7 @@ const Main = ({
         )}
       </div>
       {(hasFronts || isWarRoomOpen) && (
-        <WarRoomButton clear={clear} open={warRoomShown} isMobile={isMobile} onToggle={toggleWarRoom} />
+        <WarRoomButton open={warRoomShown} isMobile={isMobile} onToggle={toggleWarRoom} />
       )}
       <Suspense fallback={null}>
         <LazyAfterActionReports />
@@ -1161,7 +1161,7 @@ const Main = ({
       </Presence>
       <SettingsButton
         topOffset={TOP_BAR_OFFSET}
-        hidden={isSettingsOpen || warRoomShown || (clear && gameEntered && !mainMenuOpen)}
+        hidden={isSettingsOpen || warRoomShown}
         expanded={gameMenuItems({ seats: sharedSeats }).length ? isGameMenuDropOpen : undefined}
         onToggle={openMenu}
       />

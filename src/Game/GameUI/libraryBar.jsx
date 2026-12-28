@@ -1,5 +1,6 @@
 /*! Open Historia — portions (map-editor embed, apply-to-scenario, country picker) © 2026 Nicholas Krol, AGPL-3.0-or-later (see LICENSE). */
 import ColorPicker from "../../runtime/ColorPicker.jsx";
+import { useClear } from "./menu/clear.js";
 import { useOffer } from "./menu/offers.js";
 import React, { lazy, Suspense, useEffect, useMemo, useRef, useState, useSyncExternalStore } from "react";
 import { APP_HEIGHT, SAFE_BOTTOM, SAFE_LEFT, SAFE_RIGHT, SAFE_TOP, SCREEN_HEIGHT, useTouchPrimary } from "../../runtime/mobileUi.js";
@@ -2043,8 +2044,9 @@ const EditorDrawer = ({
   );
 };
 
-// `sign`: what stands after Exit Game (the Dev mode sign). `clear`: both are in the one menu (menu/Menu.jsx).
-const LibraryTopBar = ({ onOpenSettings, settingsOpen, onOpenDebugConsole, debugOpen, clear = false, sign = null }) => {
+// `sign`: what stands after Exit Game (the Dev mode sign). (With the picture clear both are in the one menu, menu/Menu.jsx.)
+const LibraryTopBar = ({ onOpenSettings, settingsOpen, onOpenDebugConsole, debugOpen, sign = null }) => {
+  const clear = useClear();
   const {
     activeGame,
     activeGameId,

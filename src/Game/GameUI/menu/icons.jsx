@@ -1,6 +1,7 @@
 /*! Open Historia — the small line pictures of the menu and of the cards beside what he presses © 2026 Nicholas Krol, AGPL-3.0-or-later (see LICENSE). */
 import React from "react";
 
+// i18n-ignore: lines to draw, no words.
 const PATHS = {
   spark: "M12 3l2 7 7 2-7 2-2 7-2-7-7-2 7-2z", phone: "M8 3h8v18H8zM11 18h2", you: "M12 11a4 4 0 100-8 4 4 0 000 8M4 21c0-5 3-7 8-7s8 2 8 7", people: "M9 11a3 3 0 100-7 3 3 0 000 7M3 20c0-4 2-6 6-6s6 2 6 6M16 5a3 3 0 010 6M17 14c3 0 4 2 4 6",
   business: "M4 21V9l8-5 8 5v12M9 21v-6h6v6", power: "M3 9l9-5 9 5zM5 20h14M7 10v8M12 10v8M17 10v8", science: "M10 3h4M11 3v6L5 20h14L13 9V3", actions: "M5 5h14v15H5zM5 9h14M9 3v3M15 3v3", events: "M6 4h12v16H6zM9 8h6M9 12h6M9 16h3", search: "M11 17a6 6 0 100-12 6 6 0 000 12M16 16l4 4",

@@ -1,6 +1,7 @@
 /*! Open Historia — what the small card says of what he pressed on the map of space © 2026 Nicholas Krol, AGPL-3.0-or-later (see LICENSE). */
 // A name is the card's own (SpaceMap.jsx). Here: whose it is and how many live there, what it brings him, and the few things most done there, each a part of the full card under More
 // (window/rows.js, by its `data-form`). Pure; every sum is the one that part shows.
+import { choicesOf } from "../../../runtime/space/age/choices.js";
 import { colonyOn } from "../../../runtime/space/age/colony.js";
 import { fleetsOf } from "../../../runtime/space/age/fleets.js";
 import { hasPost } from "../../../runtime/space/age/governors.js";
@@ -10,6 +11,7 @@ import { fieldNamed } from "../../../runtime/space/age/fields.js";
 import { homeWorldOf } from "../../../runtime/space/age/homes.js";
 import { landAt } from "../../../runtime/space/age/lands.js";
 import { holderOf, homeAt, homesOn, othersOn } from "../../../runtime/space/age/settled.js";
+import { asksOf } from "../../../runtime/space/age/programmes.js";
 import { coloniesOf, colonyBy } from "../../../runtime/space/age/standing.js";
 import { starOf, worldsRound } from "../../../runtime/space/age/stars.js";
 import { PLACES } from "../../../runtime/space/places.js";
@@ -24,14 +26,17 @@ const brings = (amount) => (Math.round(amount) > 0 ? { text: `Brings you ${money
 const bases = (world, homes, date) => { const ids = new Set(homes.filter((one) => !one.colony).map((one) => one.id)); return sum(monthOn(world, date).filter((row) => ids.has(row.base)), (row) => row.amount); };
 const SEND = { key: "send", icon: "fight", label: "Send a fleet" }, BUILD = { key: "base", icon: "dome", label: "Build" }, GOVERNOR = { key: "governor", icon: "you", label: "Governor" };
 
-/** `at`: where the map is and what is picked on it. Gives { says, brings: { text, good } | null, acts: [{ key, icon, label }] }. */
+// What he is asked, on the full card of the Earth and of the solar system (Choices.jsx).
+const waiting = (world) => choicesOf(world).open.length + asksOf(world).length;
+
+/** `at`: where the map is and what is picked on it. Gives { says, brings: { text, good } | null, acts: [{ key, icon, label }], waits? }: how many things under More want his answer. */
 export function nearSaid(world, player, { level, star, place, spot, colony, region }, date) {
   const fleets = fleetsOf(world).length > 0;
   if (colony) {
     const one = colonyBy(world, colony); if (!one) { const home = homesOn(world, place).find(({ id }) => id === colony); return { says: home ? peopleSaid(home.people) : "", brings: home ? brings(bases(world, [home], date)) : null, acts: [BUILD_THERE, ...THERE] }; }
     const now = colonyOn(world, one, date); return { says: `${now.stage.name}, ${peopleSaid(one.people)}`, brings: brings(now.made - now.costs), acts: [BUILD_THERE, ...THERE] };
   }
-  if (place === "orbit") return { says: "Home", brings: null, acts: [{ key: "satellites", icon: "net", label: "Satellites" }, BUILD] };
+  if (place === "orbit") return { says: "Home", waits: waiting(world), brings: null, acts: [{ key: "satellites", icon: "net", label: "Satellites" }, BUILD] };
   if (place && (isGone(world, place) || fieldNamed(place))) return { says: "", brings: null, acts: [] };
   if (place && spot && landAt(place, spot)) {
     const home = homeAt(world, place, spot), holder = holderOf(world, place, spot, date), his = holder.kind === "his", own = home?.colony ? coloniesOf(world, date).filter((one) => one.id === home.id) : [];
@@ -44,7 +49,7 @@ export function nearSaid(world, player, { level, star, place, spot, colony, regi
   if (level === 4 || (level === 3 && region)) { const rows = regionsOf(world); return { says: region ? (rows.some((one) => one.n === region) ? "One of your regions" : "") : rows.length ? (rows.length === 1 ? "1 region is yours" : `${rows.length} regions are yours`) : "", brings: null, acts: [] }; }
   if (level === 3) { const n = new Set(coloniesOf(world, date).map((one) => starOf(one.place) || "sun")).size; return { says: n > 1 ? `People of yours live at ${n} of them` : "", brings: null, acts: [] }; }
   const sun = star === "sun", all = coloniesOf(world, date).filter((one) => (starOf(one.place) || "sun") === star), worlds = sun ? Object.keys(PLACES).length - 1 : worldsRound(star).length, people = sum(all, (one) => one.people);
-  return { says: [people ? `${peopleSaid(people)} of yours` : "", !sun && worlds ? (worlds === 1 ? "1 world" : `${worlds} worlds`) : ""].filter(Boolean).join(", "), brings: sun ? brings(sum(monthOn(world, date), (row) => row.amount)) : brings(inAll(world, all, date)), acts: [] };
+  return { waits: sun ? waiting(world) : 0, says: [people ? `${peopleSaid(people)} of yours` : "", !sun && worlds ? (worlds === 1 ? "1 world" : `${worlds} worlds`) : ""].filter(Boolean).join(", "), brings: sun ? brings(sum(monthOn(world, date), (row) => row.amount)) : brings(inAll(world, all, date)), acts: [] };
 }
 // (What he does in a colony is its own card's three pages: ColonyCard.jsx.)
 const BUILD_THERE = { key: "colony:build", icon: "dome", label: "Build" }, THERE = [{ key: "colony:people", icon: "people", label: "People" }, { key: "colony:green", icon: "leaf", label: "Green" }];

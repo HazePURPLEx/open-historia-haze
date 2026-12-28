@@ -53,6 +53,24 @@ import { RELEASES } from "./notesReleases.js";
 // The updates since the notice existed, newest first (new ones at the top); with the past (notesPast.js) they
 // make UPDATES, newest first by date.
 const NEW_UPDATES = [
+  // The clear view: one Menu button, small cards, smaller letters (src/Game/GameUI/menu/, src/Game/Space/near/).
+  {
+    id: "2027-01-clear-view",
+    kind: "major",
+    date: "2027-01-02",
+    banners: [{
+      theme: "clearView",
+      title: "A clear view",
+      lead: "The boxes round the screen are gone, the letters are smaller, and what you press says only what you need. Everything is still there, one press away.",
+      sections: [
+        { heading: "One Menu button", icon: "gear", items: ["Every page, every map, Settings and the way out are in one list. Press Menu at the bottom left, or Tab.", "A gold number says how many things wait for you."] },
+        { heading: "Small cards", icon: "star", items: ["Press a planet, a colony or a fleet and a small card opens beside it. More shows the rest, a row at a time.", "Business opens small too, with a row for each company."] },
+        { heading: "The Earth's pages", icon: "map", items: ["You, People, Business, Power, Science and Actions stand at the left, with the map beside them."] },
+        { heading: "Smaller letters", icon: "eye", items: ["Everything is an eighth smaller. Settings has Interface size, if you want it larger or smaller still."] },
+      ],
+      button: "Look around",
+    }],
+  },
   // Fleets and pirates that shoot back (docs/integration/space-age/next/battles.md).
   {
     id: "2027-01-space-battles",

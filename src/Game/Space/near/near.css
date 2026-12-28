@@ -29,8 +29,8 @@
 .oh-near-acts:empty { display: none; }
 .oh-near-acts > button, .oh-near-acts .oh-get-ways button, .oh-near-acts .oh-get-ways button:first-child { align-content: start; background: none; border: 0; border-radius: 7px; color: #f4f1ea; cursor: pointer; display: grid; flex: none; font: 400 .88rem/1.15 Figtree, system-ui, sans-serif; gap: .3rem; justify-items: center; min-height: 0; padding: .57rem .15rem; text-align: center; }
 .oh-near-acts > button:hover, .oh-near-acts .oh-get-ways button:hover { background: #ffffff1f; }
-.oh-near-acts > button:first-child, .oh-near-acts .oh-get-ways button:first-child, .oh-near-acts > .oh-get:first-child:not(:has(.oh-get-ways)) + button { background: #fff; color: #11151b; font-weight: 600; }
-.oh-near-acts > button:first-child:hover, .oh-near-acts .oh-get-ways button:first-child:hover { background: #e4e7ea; }
+.oh-near-acts > button:first-child:not(:disabled), .oh-near-acts .oh-get-ways button:first-child:not(:disabled), .oh-near-acts > .oh-get:first-child:not(:has(.oh-get-ways)) + button { background: #fff; color: #11151b; font-weight: 600; }
+.oh-near-acts > button:first-child:not(:disabled):hover, .oh-near-acts .oh-get-ways button:first-child:not(:disabled):hover { background: #e4e7ea; }
 .oh-near-acts > button[aria-pressed=true] { background: #ffffff26; }
 .oh-near-acts > button:disabled, .oh-near-acts .oh-get-ways button:disabled { cursor: default; opacity: .45; }
 .oh-near-acts button:focus-visible, .oh-near-more:focus-visible, .oh-near-close:focus-visible { outline: 2px solid #d6a54b; outline-offset: 1px; }

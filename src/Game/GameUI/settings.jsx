@@ -73,6 +73,7 @@ import {
     setStoredChatLanguage,
 } from "../../runtime/i18n.js";
 import { foundSlow } from "../Space/lighter.js";
+import { useClear } from "./menu/clear.js";
 import { INTERFACE_SIZES, setInterfaceSize, sizeIsTheWindows, useInterfaceSize } from "../../runtime/interfaceSize.js";
 import { LABEL_FONT_SUGGESTIONS, MAP_SETTING_KEYS, getMapSetting, getMapSettingDefaultOn, setMapSetting, setMapSettingValue, useMapSetting, useMapSettingDefaultOn, useMapSettingValue, useSystemReducedMotion, usePolityLabelMaxZoom, setPolityLabelMaxZoom } from "../../runtime/mapSettings.js";
 import { POLITY_LABEL_MIN_ZOOM, POLITY_LABEL_MAX_ZOOM, POLITY_LABEL_DEFAULT_MAX_ZOOM, POLITY_LABEL_ZOOM_STEP } from "../../runtime/polityLabelVisibility.js";
@@ -1792,7 +1793,9 @@ const SocialLinks = ({ discordUrl, redditUrl, githubUrl }) => {
 // `expanded`, in a shared game, says whether its drop-down is open
 // (GameMenuDropdown.jsx); undefined where the button opens the menu itself.
 const SettingsButton = ({ onToggle, topOffset = "0.5rem", hidden = false, expanded }) => {
-    const isMobile = useIsMobile();
+    const isMobile = useIsMobile(), clear = useClear();
+    // (In the one menu there: menu/Menu.jsx.)
+    if (clear) return null;
     return (
         <button
         type="button"
