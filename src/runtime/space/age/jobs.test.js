@@ -4,7 +4,7 @@ import test from "node:test";
 import { fortuneOf } from "../../character.js";
 import { addGameDays } from "../../gameDates.js";
 import { settleSpace } from "../program.js";
-import { holdOf, withHoldLost, withLoaded } from "./hold.js";
+import { holdOf, withHoldLost, withLoaded, withThrownOut } from "./hold.js";
 import { jobBy, JOB_KINDS, jobSaid, jobsAt, jobsOf, jobsTaken, ROAD_PIRATES, vesselBy, withJobGiven, withJobLeft, withJobLost, withJobFlown, withJobTaken, jobPlay, jobsHere, jobGoal, withVesselNow } from "./jobs.js";
 import { lawAt } from "./law.js";
 import { ageOf } from "./record.js";
@@ -89,4 +89,9 @@ test("a job is flown at the world it is about, and only by somebody with a ship"
 test("a band that lives by the player's people asks nobody to bring down one of theirs", () => {
   const colony = { id: "colony-1", name: "Home", place: "jupiter", site: "", spot: { lng: 0, lat: 0 }, since: "2050-01-01", people: 9000, plots: [], next: [], got: 1, own: true, calling: "" }, now = month(drifter({ colonies: [colony] })), theirs = jobsOf(now).filter(({ kind, at }) => kind === "hunt" && at === "h3");
   assert.ok(theirs.length); assert.ok(theirs.every(({ goal }) => vesselBy(now, goal.target).party !== "you")); assert.ok(of(now, "hunt", ({ at }) => at === "colony-1"));
+});
+test("loads for no job can be thrown out, one kind at a time, and those of a job can't", () => {
+  const now = withLoaded(withLoaded(drifter(), { key: "people", many: 6, from: "h1", hot: "other:crows" }).world, { key: "people", many: 3, from: "h1" }).world, [stolen, own] = holdOf(now), less = withThrownOut(now, stolen).world;
+  assert.deepEqual(holdOf(less), [own]); assert.equal(holdOf(withThrownOut(less, own).world).length, 0); assert.ok(withThrownOut(less, stolen).problem); assert.equal(fortuneOf(less, ME), 1e6);
+  const job = of(month(), "deliver"), took = withJobTaken(month(), job.id, { date: NOW, at: job.at }).world; assert.ok(withThrownOut(took, holdOf(took)[0]).problem); assert.equal(holdOf(took).length, 1);
 });

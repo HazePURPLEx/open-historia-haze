@@ -24,6 +24,8 @@ In limit 6 of the design you said yes to on 28 December, 19:42. The numbers are 
 4. While there is a price, that owner's stations don't let you in. Free stations, pirates and everybody else do.
 5. It goes when you pay it, from anywhere, or after 5 years.
 
+The owner said yes to these numbers on 28 December, 21:13, and to a button that throws loads out of the ship: on the card, under "Loads in your ship". It pays nothing, and what is carried for a job goes by giving the job back.
+
 Never your ship, never prison, and no money is taken by itself. Before you dock, and on the station's card, you read what they would take and how many ships they look through. Smuggling past everybody has no price. Police never look through your ship at your own places. A price that comes while you are docked lets you stay until you leave.
 
 ## What changed
