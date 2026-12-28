@@ -64,7 +64,7 @@ const scenarioFitsInZip = (scenarioRef) =>
 // fetch, the parse and the DEFLATE are the whole cost — a player who says no to a
 // big file should not have paid for it first. It is handed the map's name and what
 // it weighs as a bundle, both of which the game bundle already knows. Returning
-// false aborts and this resolves to null.
+// false aborts and this resolves to null. Not asked for a scenario that ships with the game (`shipped`): the other machine has it.
 export const buildGameZipBlob = async (gameId, { confirmCarryingScenario } = {}) => {
   const bundle = await exportGameBundle(gameId);
   const scenarioRef = bundle.scenarioRef ?? {};
@@ -86,7 +86,7 @@ export const buildGameZipBlob = async (gameId, { confirmCarryingScenario } = {})
       name: scenarioRef.scenarioName || scenarioRef.scenarioId,
     };
   } else if (gameZipNeedsScenario(scenarioRef)) {
-    if (confirmCarryingScenario) {
+    if (confirmCarryingScenario && !scenarioRef.shipped) {
       const carryOn = await confirmCarryingScenario({
         bytes: Number(scenarioRef.scenarioBytes) || 0,
         name: scenarioRef.scenarioName || scenarioRef.scenarioId,

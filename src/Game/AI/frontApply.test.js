@@ -397,7 +397,7 @@ test("a time skip's prompt gains the block only with fronts on, after the rules 
 });
 
 test("the old stand-ins are handed the battlefields to keep clear of", () => {
-  assert.match(functionBody("raiseMissingCombatants"), /const missing = withoutFrontPowers\(missingCombatantSpawns\(input, answer\.payload\), bundle\?\.world\);/);
+  assert.match(functionBody("raiseMissingCombatants"), /const missing = withoutFrontPowers\(missingCombatantSpawns\(input, answer\.payload, \{ over \}\), bundle\?\.world\);/);
   assert.equal(gameplay.split("battlefieldRegions: () => frontRegionTest(bundle.world),").length - 1, 2, "a time skip's Directors and a Scene's");
   const consequences = read("mapConsequences.js");
   assert.match(consequences, /directGeneratedTerritoryOps\(\{ events: current, world, findPlaces, signal, battlefieldRegions, analyzeBatch: asking\(analyze\.territory\) \}\)/);

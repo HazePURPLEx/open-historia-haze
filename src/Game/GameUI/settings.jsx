@@ -3414,7 +3414,7 @@ const SettingsWorkspace = ({
                         <DownloadCache />
                     </SettingsSection>
                 )}
-                <SettingsSection title="Diagnostics" description="The log a bug report needs. Copy it for Discord, save it for a GitHub issue.">
+                <SettingsSection title="Diagnostics" description="The log a bug report needs. It can hold names and story from your game: read it first, and never put all of it in a public report, such as one on GitHub.">
                     <DiagnosticsPanel />
                 </SettingsSection>
                 </>
