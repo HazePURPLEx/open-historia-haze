@@ -148,7 +148,6 @@ import { appKindOf } from "./appKind.js";
 import { createClockOffsetCache } from "./clockOffset.js";
 import { createStandInLeases } from "./standInLeases.js";
 import { ENGINE_CREDENTIAL_HEADER, hostedWriteRefusal } from "./oneWriter.js";
-import { createDiscordPresence, DISCORD_APPLICATION_ID, normalizePresence } from "./discordPresence.js";
 const app = express();
 const PORT = process.env.PORT || 3000;
 const distDir = path.join(__dirname, "../dist");
@@ -657,35 +656,6 @@ const APP_UPDATE_MANIFESTS = {
 // absent everywhere else, which is what makes these routes inert in the zip build
 // and on the website.
 const desktopUpdater = () => globalThis.__ohAutoUpdate || null;
-
-// Discord's "Playing Open Historia" (server/discordPresence.js). This server runs
-// on the player's computer, beside their Discord app; the page says what is on
-// screen and the presence client passes it on. OH_DISCORD_APP_ID overrides the
-// application (for testing another one); OH_DISCORD_PRESENCE=0 turns it off.
-const discordPresence = createDiscordPresence({
-  applicationId: process.env.OH_DISCORD_APP_ID || DISCORD_APPLICATION_ID,
-  log: (level, message) => (level === "warn" ? console.warn : console.log)(`[discord] ${message}`),
-});
-
-// Only this computer's player: a phone playing on this server over the LAN is
-// somebody else, and must not change what this computer's Discord says.
-app.post("/api/presence", jsonParser, (req, res) => {
-  if (isLoopbackAddress(req.socket?.remoteAddress)) discordPresence.update(normalizePresence(req.body));
-  res.status(204).end();
-});
-
-// A shared game a friend invited this player to on Discord, and requests from
-// Discord to join this player's shared game (server/discordPresence.js). This
-// computer's player only.
-app.get("/api/presence/inbox", (req, res) => {
-  if (!isLoopbackAddress(req.socket?.remoteAddress)) return res.json({ join: null, requests: [] });
-  res.json(discordPresence.takeInbox?.() ?? { join: null, requests: [] });
-});
-app.post("/api/presence/answer", jsonParser, (req, res) => {
-  if (!isLoopbackAddress(req.socket?.remoteAddress)) return res.status(204).end();
-  const sent = discordPresence.answer?.(req.body?.userId, req.body?.accept === true) ?? false;
-  res.json({ sent });
-});
 
 // Which application this is: the desktop app (and whether it is the stable one,
 // the beta or the multiplayer build) or the server started by hand. Asked once by

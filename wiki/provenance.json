@@ -387,7 +387,6 @@
       "src/runtime/appUpdateManualCheck.js",
       "src/runtime/deviceProfile.js",
       "src/runtime/assets.js",
-      "src/runtime/discordPresence.js",
       "src/Game/GameUI/MapModeSelector.jsx",
       "src/Game/GameUI/main.jsx",
       "src/Game/GameUI/libraryBar.jsx"
@@ -461,7 +460,6 @@
       "server/security.js",
       "README.md",
       "server/appKind.js",
-      "server/discordPresence.js",
       "scripts/fetch-map-assets.mjs",
       "scripts/map-assets.json",
       "package.json",
