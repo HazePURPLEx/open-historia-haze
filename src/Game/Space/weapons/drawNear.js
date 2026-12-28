@@ -2,6 +2,7 @@
 // A second picture over the stars (zoom/sky.js), with the same card behind it. Its frame is his own: x to the right, y up, z towards him, he himself at 0, so that what is
 // near by looks the same from wherever on the galaxy's slanting ground it stands. Both are made the first time they are wanted.
 import * as THREE from "three";
+import { createAct } from "./acts.js";
 import { createBreaking } from "./look/breaking.js";
 import { createSatellite } from "./look/satellite.js";
 import { createStrike } from "./look/strike.js";
@@ -27,17 +28,21 @@ export const createNear = (renderer) => {
   const scene = new THREE.Scene(), camera = new THREE.PerspectiveCamera(32, 1, 0.001, 200), eye = new THREE.Vector3(), at = new THREE.Vector3(), off = new THREE.Vector3(); let globe = null, strike = null, pictures = []; const ships = [];
   // What lies at rest beside its star as it is, and how it is turned: all but the Sunderer. `half`: half its length, its size being one.
   const lies = (make, half, ...turn) => ({ make, half, facing: new THREE.Quaternion().setFromEuler(new THREE.Euler(...turn)), of: [] }), LIES = { rookery: lies(createRookery, 1.8, 0.24, -0.42, 0.06), winter: lies(createShade, 1, 0.2, 0.6, 0.1), legion: lies(createLegion, 1.55, 0.2, -0.45, 0.05), comets: lies(createComets, 1.1, 0, 0, 0), stone: lies(createStone, 1.35, 0.15, 0.3, 0.08), flare: lies(createFlare, 1.3, 0.1, -0.12, 0), dark: lies(createDark, 1.03, 0.27, 0.52, 0), thief: lies(createThief, 1.1, 0.36, 0, 0.1), seed: lies(createSeed, 1, 0.1, 0, 0) }, turned = new THREE.Quaternion(), way = new THREE.Vector3(), lying = [];
+  // One of them seen from beginning to end over a world (acts.js), and the world itself, which hides what is behind it.
+  let act = null; const solid = new THREE.Mesh(new THREE.SphereGeometry(0.985, 64, 48), new THREE.MeshBasicMaterial({ colorWrite: false })); solid.renderOrder = -1; solid.visible = false; scene.add(solid);
+  const acts = (one, tint) => { if (act && act.kind !== one?.kind) { scene.remove(act.made.group); act.made.dispose(); act = null; } solid.visible = Boolean(one); if (!one) return; if (!act) { act = { kind: one.kind, made: createAct(one.kind) }; scene.add(act.made.group); } for (const it of [act.made.group, solid]) { it.position.copy(at); it.scale.setScalar(one.size); } act.made.group.updateMatrixWorld(true); act.made.set({ seconds: one.seconds, sun: one.sun, eye: eye.set(0, 0, 0), tint, much: one.much }); };
   const letGo = () => { if (globe) { scene.remove(globe.group, strike.group); globe.dispose(); strike.dispose(); } for (const one of pictures) one.dispose(); globe = strike = null; pictures = []; };
   return {
     /** The world that is to come apart: its `heights` and `clouds` (null for one with none) and its `skin`, the colour of its `air`, how `cloudy` it is. */
     ready: ({ heights, clouds, skin, air, cloudy }) => { letGo(); const maps = { heights: pictureOf(heights), clouds: clouds ? pictureOf(clouds) : pictureOf({ w: 1, h: 1, data: new Uint8Array([0, 0, 0, 255]) }), skin: pictureOf(skin) }; pictures = Object.values(maps); globe = createBreaking(maps, { from: SHIP.from, road: [1, 0.1, -0.5], air, cloudy }); strike = createStrike({ from: SHIP.from }); strike.group.children.forEach((one, n) => { one.renderOrder = 6.5 + n * 0.1; }); scene.add(globe.group, strike.group); },
     letGo,
     // `places`: from the stars' own camera, where a spot of the ground is to him. `breaking`: { x, y, size, sun, lon, tilt, seconds, part, hit, much } or null. `rows`: the ships, { x, y, size (of the world it hangs over, or of the ship itself with no world), over, off, least (the smallest half length), sun, seconds, open, charge, rings, heat, much }.
-    draw: (stars, { breaking, rows: all, tint }) => {
+    draw: (stars, { breaking, rows: all, tint, acting = null }) => {
       const rows = all.filter(({ kind }) => !LIES[kind]);
-      if (globe) globe.group.visible = strike.group.visible = Boolean(breaking); if (!breaking && !all.length && !ships.some(({ back }) => back.visible) && !lying.some(({ back }) => back.visible)) return;
+      if (globe) globe.group.visible = strike.group.visible = Boolean(breaking); if (!breaking && !acting && !act && !all.length && !ships.some(({ back }) => back.visible) && !lying.some(({ back }) => back.visible)) return;
       camera.aspect = stars.aspect; camera.updateProjectionMatrix(); const his = (one) => at.set(one.x, one.y, 0).applyMatrix4(stars.matrixWorldInverse);
       if (breaking && globe) { his(breaking); globe.group.position.copy(at); globe.group.scale.setScalar(breaking.size); globe.set({ part: breaking.part, seconds: breaking.seconds, sun: breaking.sun, eye: eye.copy(at).multiplyScalar(-1 / breaking.size), turn: breaking.lon, tilt: breaking.tilt, much: breaking.much }); strike.group.position.copy(at); strike.group.scale.setScalar(breaking.size); strike.set({ seconds: breaking.seconds, sun: breaking.sun, eye, much: breaking.hit * breaking.much }); }
+      if (acting) his(acting); acts(acting, tint);
       while (ships.length < Math.min(MOST, rows.length)) { const one = createSatellite({ reach: SHIP.reach }); one.order(4 + ships.length * 0.1); scene.add(one.back); ships.push(one); }
       eye.set(0, 0, 0); ships.forEach((ship, n) => {
         const one = rows[n]; if (!one || one.much <= 0.003) { ship.back.visible = false; return; } his(one); const size = Math.max(one.least / 2.2, one.over ? one.size * SHIP.small : one.size / 2.2), facing = one.over ? AIMED : RESTING;
@@ -58,6 +63,6 @@ export const createNear = (renderer) => {
       }
       const auto = renderer.autoClear; renderer.autoClear = false; renderer.clearDepth(); renderer.render(scene, camera); renderer.autoClear = auto;
     },
-    dispose: () => { letGo(); for (const one of [...ships, ...lying]) one.dispose(); },
+    dispose: () => { letGo(); acts(null); solid.geometry.dispose(); solid.material.dispose(); for (const one of [...ships, ...lying]) one.dispose(); },
   };
 };

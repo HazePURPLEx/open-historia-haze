@@ -50,6 +50,7 @@ import { Looking } from "./Looking.jsx";
 import { onWantedSpace, takeWantedSpace, wantedSpace } from "./openSpace.js";
 import { OverviewCard } from "./OverviewCard.jsx";
 import { createSeen } from "./theirWay.js";
+import { ActFilm } from "./weapons/ActFilm.jsx";
 import { weaponsSeen } from "./weapons/onMap.js";
 import { useWorldBars } from "./useWorldBars.js";
 import { WorldCard } from "./WorldCard.jsx";
@@ -110,7 +111,7 @@ export function SpaceMap({ game = "", onClose, onReady, drawer = 0, events = fal
   const world = unread ? kept : live, said = useSpaceSaid({ player, date, round, onUp: () => { if (!reduceMotionEnabled()) onClose(); } }), when = useMemo(() => ({ date, round }), [date, round]);
   const away = useFolded();
   const [at, setAt] = useState(() => { const wanted = wantedSpace(), to = wanted && askedFor(wanted); return { ...NOWHERE, ...(left.get(game) || {}), page: "", form: "", breaks: false, ...(to ? partOf(live, to) : {}) }; }), broken = useRef(at.breaks ? at.place : "");
-  const [told, setTold] = useState({ waiting: false, over: 0, moon: "" }), [ground, setGround] = useState(null), [plan, setPlan] = useState(null), [none, setNone] = useState(false), [free, setFree] = useState({ left: 0, width: "100%" }), [seen] = useState(createSeen);
+  const [told, setTold] = useState({ waiting: false, over: 0, moon: "" }), [ground, setGround] = useState(null), [plan, setPlan] = useState(null), [none, setNone] = useState(false), [film, setFilm] = useState(""), noFilm = useCallback(() => setFilm(""), []), [free, setFree] = useState({ left: 0, width: "100%" }), [seen] = useState(createSeen);
   const box = useRef(null), card = useRef(null), head = useRef(null), rail = useRef(null), dot = useRef(null), zoom = useRef(null), latest = useRef(null), now = useRef(null), way = useRef(null);
   useEffect(() => { left.set(game, at); });
 
@@ -145,7 +146,7 @@ export function SpaceMap({ game = "", onClose, onReady, drawer = 0, events = fal
       const { world: its, date: day } = latest.current, home = level === 0 ? homeAt(its, place, next.spot) : null, colony = home?.colony && home.since <= day ? home.id : ""; now.current = { ...was, ...next, colony, region: level === 4 ? was.region : among };
       setAt((had) => ({ ...had, ...next, form: "", colony, region: level === 4 ? had.region : among }));
     };
-    try { own = createZoom(box.current, { still: reduceMotionEnabled, onTell, onPick: (one) => { if (one.weapon) { const it = weaponsIn(latest.current.world).find(({ id }) => id === one.weapon); if (it) go(it.leg ? { level: 3, star: it.at } : it.aim || it.work || it.over ? { place: it.aim?.place || it.work?.place || it.over } : { star: it.at }); } else if (one.fleet || one.fleets) go({ page: "fleets", pick: one.fleet || "" }); else if (one.craft) go({ page: "", pick: one.craft }); else if (one.base) { const base = basesOf(latest.current.world).find((it) => it.id === one.base); if (base) go({ place: base.place }); } else if (one.spot) go({ ...one, level: latest.current.at.spot === one.spot || latest.current.at.level === 0 ? 0 : 1 }); else go(one); }, onEarth: leave, earthMaps, covered, onReady }); } catch (error) { console.warn("[space]", error); setNone(true); onReady(); return () => root.classList.remove("oh-space-on"); }
+    try { own = createZoom(box.current, { still: reduceMotionEnabled, onTell, onPick: (one) => { if (one.weapon) { const it = weaponsIn(latest.current.world).find(({ id }) => id === one.weapon); if (it) go(it.leg ? { level: 3, star: it.at } : it.aim || it.work || it.over ? { place: it.aim?.place || it.work?.place || it.over } : { star: it.at }); } else if (one.fleet || one.fleets) go({ page: "fleets", pick: one.fleet || "" }); else if (one.craft) go({ page: "", pick: one.craft }); else if (one.base) { const base = basesOf(latest.current.world).find((it) => it.id === one.base); if (base) go({ place: base.place }); } else if (one.spot) go({ ...one, level: latest.current.at.spot === one.spot || latest.current.at.level === 0 ? 0 : 1 }); else go(one); }, onEarth: leave, earthMaps, covered, onReady, onAct: setFilm }); } catch (error) { console.warn("[space]", error); setNone(true); onReady(); return () => root.classList.remove("oh-space-on"); }
     zoom.current = own; own.show(latest.current.shows); const { at: first } = latest.current, wanted = latest.current.rise;
     if (wanted) own.rise(wanted); else own.put({ level: first.level, star: first.place ? "" : first.star, place: first.place, region: first.level === 4 ? first.region : 0, spot: first.level < 2 ? first.spot : "" });
     if (broken.current) { own.breakUp(broken.current); broken.current = ""; }
@@ -163,7 +164,7 @@ export function SpaceMap({ game = "", onClose, onReady, drawer = 0, events = fal
   useEffect(() => { const box = card.current, part = box && at.form ? box.querySelector(`[data-form="${at.form}"]`) : box && at.page === "fleets" ? box.querySelector(".oh-fleet[data-open]") : null; if (box) box.scrollTop = part ? box.scrollTop + part.getBoundingClientRect().top - box.getBoundingClientRect().top - 12 : 0; }, [at.page, at.level, at.place, at.star, at.region, at.colony, at.pick, at.form]);
 
   // (The cards keep it from one drawing to the next. `again`: the world he is at goes through how it turned green, from the day it was found.)
-  const played = useRef(null), [, setPlaying] = useState(false), map = useMemo(() => ({ ground: setGround, road: setPlan, again: () => played.current?.again(), get playing() { return Boolean(played.current?.playing); }, see, seen, breakUp: (place) => zoom.current?.breakUp(place) }), [see, seen]);
+  const played = useRef(null), [, setPlaying] = useState(false), map = useMemo(() => ({ ground: setGround, road: setPlan, again: () => played.current?.again(), get playing() { return Boolean(played.current?.playing); }, see, seen, breakUp: (place) => zoom.current?.breakUp(place), act: (what) => zoom.current?.play(what) }), [see, seen]);
   const onPlayed = useCallback((place, its) => { played.current = its; zoom.current?.green(place, its?.playing ? its.shown : null); setPlaying(Boolean(its?.playing)); }, []);
   if (!world || !date) return null;
   const shared = { world, player, when, said, at, go, map, onTree, onOthers, onFactions, close: onClose, plan, onPlan: setPlan, onColony: (colony) => go({ colony }), onWorld: (place) => go({ place }) };
@@ -181,6 +182,7 @@ export function SpaceMap({ game = "", onClose, onReady, drawer = 0, events = fal
       <div>{[4, 3, 2, 1, 0].map((n) => <button type="button" key={n} aria-pressed={at.level === n} onClick={() => (n === 4 ? go({ level: 4 }) : zoom.current?.level(n))}>{LEVELS[n]}</button>)}</div><i><b ref={dot} /></i>
       <span><button type="button" aria-label="Closer" onClick={() => zoom.current?.by(-0.75)}>+</button><button type="button" aria-label="Farther" onClick={() => zoom.current?.by(0.75)}>−</button></span>
     </div>
+    {film && <ActFilm key={film} kind={film} onDone={noFilm} />}
     <YearsGoing />
     {table && <div className="oh-space oh-space-over">{page === "research" ? <ResearchTree world={world} pick={picked} onPick={onTree} /> : <CountriesPage world={world} date={date} pick={picked} onPick={onOthers} looks={!person} />}</div>}
     <aside ref={card} aria-label={here} data-folded={folded ? "" : undefined}>

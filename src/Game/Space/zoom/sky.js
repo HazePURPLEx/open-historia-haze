@@ -137,7 +137,7 @@ export const createStars = (canvas) => {
     });
     renderer.render(scene, camera);
     // (The Sunderers, and a world that comes apart: weapons/drawNear.js.)
-    if (weapons?.rows.length || weapons?.breaking || nearBy) { const small = (one) => ({ ...one, ...spot(one), size: one.size / far }); weaponsHere().draw(camera, { breaking: weapons?.breaking ? small(weapons.breaking) : null, rows: (weapons?.rows || []).map((one) => ({ ...small(one), least: (one.least / height) * 2 * HALF_LENS })), tint: star.tint }); }
+    if (weapons?.rows.length || weapons?.breaking || weapons?.acting || nearBy) { const small = (one) => ({ ...one, ...spot(one), size: one.size / far }); weaponsHere().draw(camera, { breaking: weapons?.breaking ? small(weapons.breaking) : null, acting: weapons?.acting ? small(weapons.acting) : null, rows: (weapons?.rows || []).map((one) => ({ ...small(one), least: (one.least / height) * 2 * HALF_LENS })), tint: star.tint }); }
   };
   return {
     build, draw, clear, point, comets, weapons: weaponsHere,

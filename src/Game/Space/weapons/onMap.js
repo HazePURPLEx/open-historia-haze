@@ -11,6 +11,14 @@ export const weaponsSeen = (world, date) => {
   return { gone, were, holes, craters: Object.fromEntries(Object.entries(craters).map(([place, lands]) => [place, Object.keys(lands).map((land) => landAt(place, land)).filter(Boolean)])), moons: here.filter(({ kind }) => kind === "moon").map(({ id, name, at }) => ({ id, star: at, place: moonPlace(at), name })), ships: here.filter(({ kind }) => kind !== "moon").map(({ id, name, kind, at, aim, over, work, drop, flared }) => ({ id, name, kind, star: at, place: aim?.place || over || work?.place || (drop ? "orbit" : ""), flared: flared === date })), roads: done.filter(({ leg }) => leg).map(({ id, name, kind, leg }) => ({ id, name, kind, leg })) };
 };
 
+// What has begun since he last saw the map (`was`, `are`: weaponsSeen of then and now), to be seen once from beginning to end (acts.js): { kind, star, place: over a world, or "", land: { lng, lat } }.
+const OVER_WORLDS = Object.freeze(["comets", "thief", "winter", "legion"]);
+export const actsBegun = (was, are) => [
+  ...Object.entries(are.craters).flatMap(([place, lands]) => (lands.length > (was.craters[place]?.length || 0) ? [{ kind: "stone", star: "", place, land: lands.at(-1) }] : [])),
+  ...Object.keys(are.holes).filter((star) => !was.holes[star]).map((star) => ({ kind: "seed", star, place: "" })),
+  ...are.ships.flatMap((one) => { const old = was.ships.find(({ id }) => id === one.id); return OVER_WORLDS.includes(one.kind) && one.place && old?.place !== one.place ? [{ kind: one.kind, star: one.star, place: one.place }] : one.kind === "flare" && one.flared && !old?.flared ? [{ kind: "flare", star: one.star, place: "" }] : []; }),
+];
+
 // How large the Sunderer is beside a world of one, how far over the middle of that world its fore end is, and the way to it: to the left, up, and a little towards him.
 const BOW = 2;
 export const SHIP = Object.freeze({ small: 0.07, bow: BOW, high: BOW - 2.8 * 0.07, reach: (BOW - 0.98) / 0.07, from: Object.freeze([-0.8, 0.48, 0.32].map((v) => v / Math.hypot(0.8, 0.48, 0.32))) });

@@ -47,7 +47,10 @@ function Send({ one, world, when, said }) {
   </>;
 }
 
-export function WeaponsHere({ world, player, when, said, star, go }) {
+// Shows one at its work: over the world it is at work on, or else in a picture of its own (ActFilm.jsx).
+export const SeeIt = ({ one, map }) => <button type="button" className="oh-space-go" data-quiet="" onClick={() => map.act({ kind: one.kind, place: one.kind === "stone" || one.kind === "sunderer" ? "" : one.work?.place || one.over || (one.drop ? "orbit" : "") })}>See it at work</button>;
+
+export function WeaponsHere({ world, player, when, said, star, go, map }) {
   const { date } = when, here = weaponsAt(world, star), can = weaponsFor(world, star, date), [open, setOpen] = useState(""); if (!here.length && !can.length) return null;
   return <article className="oh-works">
     <small>Superweapons</small>
@@ -57,6 +60,7 @@ export function WeaponsHere({ world, player, when, said, star, go }) {
         {one.kind === "sunderer" && !one.leg && (one.aim ? <><p>{`It destroys ${placeSaid(one.aim.place)} on ${daySaid(one.aim.fires)}.`}</p><button type="button" className="oh-space-go" data-quiet="" disabled={said.busy} onClick={() => void said.write((was) => withAimOff(was, one.id, when))}>Call it off</button><p className="oh-space-under">The fuel is not paid back.</p></> : <p>Press a world here to destroy it.</p>)}
         {one.kind === "winter" && !one.leg && (one.over ? <><p>{`It hangs before ${placeSaid(one.over)}, which is frozen.`}</p><button type="button" className="oh-space-go" data-quiet="" disabled={said.busy} onClick={() => void said.write((was) => withVeilOff(was, one.id, when))}>Take it away</button></> : <p>Press a world here to freeze it.</p>)}
         <StarPart {...{ one, world, player, when, said }} />
+        {!one.leg && <SeeIt one={one} map={map} />}
         {!weaponNamed(one.kind).fixed && <Send {...{ one, world, when, said }} />}</>}
     </div>)}
     {can.map((one) => <div key={one.key} className="oh-work" data-can="">
@@ -125,12 +129,12 @@ export function GoneCard({ place, ...shared }) {
 }
 
 export function MoonCard({ place, ...shared }) {
-  const { world, when, said, go } = shared, one = weaponsIn(world).find(({ kind, at, leg }) => kind === "moon" && moonPlace(at) === place && !leg), home = one && coloniesOf(world, when.date).find(({ id }) => id === one.colony);
+  const { world, when, said, go, map } = shared, one = weaponsIn(world).find(({ kind, at, leg }) => kind === "moon" && moonPlace(at) === place && !leg), home = one && coloniesOf(world, when.date).find(({ id }) => id === one.colony);
   if (!one) return <article><p>It is not here any more.</p></article>;
   return <>
     <article className="oh-works"><p className="oh-space-says">{weaponNamed("moon").says}</p><p className="oh-work-brings">{weaponBrings(world, "moon")}</p>
       {home && <><div className="oh-space-line"><span>Living there</span><b>{peopleSaid(home.people)}</b></div><button type="button" className="oh-space-go" onClick={() => go({ colony: home.id })}>Go down to it</button></>}
-      <Send {...{ one, world, when, said }} /><No said={said} /></article>
+      <SeeIt one={one} map={map} /><Send {...{ one, world, when, said }} /><No said={said} /></article>
     <Governor world={world} post={place} when={when} said={said} onUp={(post) => go(whoGoes(post))} />
     <GoYourself place={place} world={world} when={when} said={said} go={go} />
     {fleetsOf(world).length > 0 && <SendHere place={place} {...shared} />}

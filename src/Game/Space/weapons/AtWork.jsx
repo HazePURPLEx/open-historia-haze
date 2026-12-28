@@ -74,9 +74,9 @@ export function WorkIt({ place, world, when, said, busy = false }) {
 }
 
 // On the card of a region: the Long Stone on its way there, or thrown at it; and the crater of one that struck.
-export function StrikeIt({ place, land: id, world, when, said }) {
+export function StrikeIt({ place, land: id, world, when, said, map }) {
   const { date } = when, here = weaponsAt(world, starOf(place) || "sun").filter(({ kind, on: done, leg }) => kind === "stone" && done && !leg), on = here.find(({ work }) => work?.place === place && work.land === id), one = here.find(({ work }) => !work), struck = cratersOn(world, place)[id], [open, setOpen] = useState(false), land = landAt(place, id);
-  const mark = struck ? <article><p>{`A Long Stone struck here on ${daySaid(struck)}. You can see the crater from space.`}</p></article> : null;
+  const mark = struck ? <article><p>{`A Long Stone struck here on ${daySaid(struck)}. You can see the crater from space.`}</p><button type="button" className="oh-space-go" data-quiet="" onClick={() => map.act({ kind: "stone", place, land })}>See it happen</button></article> : null;
   if (on) return <>{mark}<article><small>{on.name}</small><p>{`It strikes here on ${daySaid(on.work.ends)}. ${allGetOut(world, "stone") ? "Everybody is getting out." : outSaid(world, "stone")}`}</p><Quiet said={said} change={(was) => withWorkOff(was, on.id, when)}>Call it off</Quiet></article></>;
   if (!one || untouched(world, "stone", place, date)) return mark;
   const homes = coloniesOf(world, date).filter((each) => each.place === place && standsAt(each).land?.id === id), people = homes.reduce((sum, each) => sum + each.people, 0), others = othersOn(world, place, date).filter((each) => each.land === id);
