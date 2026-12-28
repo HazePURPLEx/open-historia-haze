@@ -10910,7 +10910,8 @@ const applySimulationResult = async ({
   // no chat writer can erase it — and is where it can be tested.
   const refusalCharge = chargeRefusals(nextChats, worldWithImpacts.chargedRefusals);
   const refusedDemands = refusalCharge.refusedDemands;
-  worldWithImpacts = { ...worldWithImpacts, chargedRefusals: refusalCharge.charged };
+  // (And who is an adult before the period's lines is kept on their card, so that a slip in them can be put right: runtime/ageRight.js.)
+  worldWithImpacts = withAdultsNoted({ ...worldWithImpacts, chargedRefusals: refusalCharge.charged }, normalizeString(baseGame.gameDate));
 
   const diplomaticMerge = applyDiplomaticUpdates({
     world: worldWithImpacts,
@@ -11452,8 +11453,7 @@ const applySimulationResult = async ({
       if (drifted.notes.length) logDebugEvent("turn", `His stats drifted: ${drifted.notes.join("; ")}.`, undefined, { verbose: true });
     }
     // Everyone's age a period older, as their cards keep it (runtime/people.js settleAges).
-    // (And who was an adult before it is kept on their card, so that a slip in it can be put right: runtime/ageRight.js.)
-    worldWithImpacts = withAdultsNoted(settleAges(worldWithImpacts, normalizeString(nextGame.gameDate)), normalizeString(baseGame.gameDate), baseWorld);
+    worldWithImpacts = settleAges(worldWithImpacts, normalizeString(nextGame.gameDate));
     // What the women of his affairs give him over the period, paid by the game into his Fortune or the identity each
     // names (runtime/affairs.js allowancesFor), as wages are: the AI never works out the numbers.
     if (keepsHousehold(worldWithImpacts)) {

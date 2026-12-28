@@ -141,8 +141,10 @@ const prepareFiling = async (reply, { speaker = "", advisor = false, mayLaunch =
   // The events his storylines are worked out from, only where the reply lets one go.
   const threadEvents = advisor && !fromSkip && /\[STORYLINES?\]/i.test(text) ? await readEventsState().catch(() => []) : null;
   return before => {
-    // A wrong age he has told the Advisor of is put right first, so that everything else in the reply finds it so (runtime/ageRight.js).
-    const ages = advisor && !fromSkip ? agesRightedBy(before, text, date) : null, world = ages ? ages.world : before;
+    // Who is an adult before this reply is kept on their card, so that a slip can be put right, and only for that same person (runtime/ageRight.js).
+    const noted = withAdultsNoted(before, date);
+    // A wrong age he has told the Advisor of is put right first, so that everything else in the reply finds it so .
+    const ages = advisor && !fromSkip ? agesRightedBy(noted, text, date) : null, world = ages ? ages.world : noted;
     let shown = text, notes = [];
     // (A record that would make a person of a robot he built is not filed, and the reply says so: runtime/robotPeople.js.)
     const robots = new Set(), robot = (name) => { const one = robotNamed(world, name); if (one) robots.add(one.name); return Boolean(one); };
@@ -155,7 +157,7 @@ const prepareFiling = async (reply, { speaker = "", advisor = false, mayLaunch =
       const ownCult = cultNamed(household, String(speaker).trim());
       // A woman of his records in her own chat files her own night report (herNightReport), and nothing else.
       const herself = !advisor && !ownCult && !keeperRole(speaker, world?.household) && String(speaker).trim() ? householdNameFor(household, String(speaker).trim(), { loose: true }) : "";
-      if (!advisor && !keeperRole(speaker, world?.household) && !ownCult && !herself) return { world, reply: whole, notes: [] };
+      if (!advisor && !keeperRole(speaker, world?.household) && !ownCult && !herself) return { world: before, reply: whole, notes: [] };
       const filed = herself
         ? (() => {
           const done = fileReply(household, text, { date, reports: true, hers: true, robot, young, under, kinds: ["night", "lover", "chronicle", "spoke", "pregnancy"] });
@@ -252,10 +254,9 @@ const prepareFiling = async (reply, { speaker = "", advisor = false, mayLaunch =
       // (What his Advisor's lines asked and could not be done as written, said under the reply: it went to the diagnostics alone.)
       const unsaved = advisor && !fromSkip ? [...(ages?.refused || []), ...(filed.refused || []), ...(people.refused || []), ...(sheetOnly.warnings || []), ...(scheduled.warnings || []), ...(lined.warnings || []), ...(dealt.warnings || [])] : [];
       if (unsaved.length) notes = notes.filter((note) => !unsaved.includes(note));
-      if (!filed.changed && !sheet.changed && !science.changed && !days.changed && !forms?.changed && world === before) return { world, reply: told(restored(shown)), notes: [], unsaved };
+      if (!filed.changed && !sheet.changed && !science.changed && !days.changed && !forms?.changed && world === noted) return { world: before, reply: told(restored(shown)), notes: [], unsaved };
       // Ages as their cards keep them, brought up to today, and whoever has died or left him (runtime/people.js settleAges).
-      // (And who was an adult before this reply is kept on their card, so that a slip in it can be put right: runtime/ageRight.js.)
-      const next = withHouseholdStats(withAdultsNoted(settleAges(household2 ? { ...after, household: household2 } : after, date), date, before), player);
+      const next = withHouseholdStats(settleAges(household2 ? { ...after, household: household2 } : after, date), player);
       return { world: next, reply: told(restored(shown)), notes, unsaved };
   };
 };

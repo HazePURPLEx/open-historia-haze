@@ -45,7 +45,7 @@ export const usePeople = ({ game, circle, world: inGame = null }) => {
     setBusy(true); setError("");
     try {
       assertNoTurnRunning({ kind: "space" });
-      await mutateWorldState((world) => { const next = change(world); return !next || next === world ? null : withRecordChange(world, withAdultsNoted(next, date, world), { source, date, round, player }); });
+      await mutateWorldState((world) => { const noted = withAdultsNoted(world, date), next = change(noted); return !next || next === noted ? null : withRecordChange(world, next, { source, date, round, player }); });
       return true;
     } catch (caught) { setError(String(caught?.message || caught)); return false; }
     finally { setBusy(false); }
@@ -67,13 +67,13 @@ export const usePeople = ({ game, circle, world: inGame = null }) => {
     remove: (person) => people((world) => ({ ...world, circle: withoutPerson(world.circle, person.id), ...(recordOf(world.household, person.name) ? { household: withStageRecord(world.household, person.name, "") } : {}) })),
     // A person saved from their form, each part where it is kept; the name they are saved under, or "" where it was refused. Renamed onto
     // another card's name, it is refused and said: it overwrote that card (review, 2026-12-10).
-    save: async ({ does, doesWas, works, notHuman, looks10, appearance, personality, life, likes, limits, togetherSince, secret, deceiving, cover, suspicion, foundOut, foundBy, ...draft }) => {
+    save: async ({ does, doesWas, works, notHuman, looks10, appearance, personality, life, likes, limits, togetherSince, secret, deceiving, cover, suspicion, foundOut, foundBy, bornTyped = false, ...draft }) => {
       if (nameTaken(circle, draft)) { setError(`${draft.name} already has a card.`); return ""; }
       // Born: a date or a year as typed, or their age now, kept as the year it gives (runtime/ages.js).
       const born = normalizeBorn(draft.born) && !/^\d{1,3}$/.test(String(draft.born).trim()) ? normalizeBorn(draft.born) : bornFromAge(draft.born, date);
       const was = draft.id ? circle.people.find((person) => person.id === draft.id) : null;
       // An age that was wrong, of somebody the save had as an adult before (runtime/ageRight.js): what was written with it is not saved again off the form.
-      const righted = Boolean(was && inGame) && born !== was.born && markOf(inGame, was.name, { date }) === "child" && withAgeRight(inGame, was.id, { born }, date).done;
+      const righted = Boolean(was && inGame && bornTyped) && markOf(inGame, was.name, { date }) === "child" && withAgeRight(withAdultsNoted(inGame, date), was.id, { born }, date).done;
       if (righted) draft = withoutUnderWords(draft, CARD_WORDS);
       const grown = (righted ? "" : was?.grown) || draft.grown || "", years = atLeast({ ...draft, ...(does !== doesWas ? { title: "", role: does } : {}), born, grown }, date);
       const stage = years < 18 && ROMANTIC_STAGES.includes(draft.stage) ? "met" : draft.stage || "";

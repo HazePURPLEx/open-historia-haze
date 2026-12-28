@@ -177,8 +177,8 @@ export const normalizePerson = (raw) => {
   // Not human and ageless, and whether they are an adult or a child in form and mind (ages.js): facts, only where they are said.
   if (isAgeless(raw)) Object.assign(person, { human: false, ageless: true });
   if (GROWN.includes(raw.grown)) person.grown = raw.grown;
-  // What the game itself had them down as while they were an adult (ageRight.js): a birth date, or "mark".
-  const before = raw.adultBefore === "mark" ? "mark" : normalizeBorn(raw.adultBefore); if (before) person.adultBefore = before;
+  // What the game itself had them down as while they were an adult by a written age (ageRight.js): { name, born }.
+  const adultBorn = normalizeBorn(raw.adultBefore?.born), adultName = oneLine(raw.adultBefore?.name, FIELD_MOST.name); if (adultBorn && adultName) person.adultBefore = { name: adultName, born: adultBorn };
   // Somebody with no birth date whose card says in words that they are under 18 is marked a child from then on: no line, form or new words lift it.
   if (!person.born && childByCard(person)) person.grown = "child";
   // The country their family is from (his yes, 2026-12-25), for how somebody he has made no look for looks (sceneMoves.js agesIn): only where it is said.
