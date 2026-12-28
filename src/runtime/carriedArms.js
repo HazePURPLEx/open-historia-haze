@@ -19,10 +19,10 @@ const look = (id, name, open = false) => Object.freeze({ id, name, open }), PLAI
 export const ARM_LOOKS = Object.freeze({
   pistol: Object.freeze([look("calibrator", "White and blue, with a screen", true), look("hazard", "Black and yellow", true), PLAIN]),
   shotgun: Object.freeze([PLAIN, look("compact", "Olive green"), look("forge", "Black iron and fire")]),
-  rifle: Object.freeze([PLAIN, look("patrol", "Dark grey"), look("warden", "Light grey"), look("reef", "Pearl"), look("bellows", "Black iron and fire"), look("lintel", "Bare metal"), look("broker", "Brass and blue enamel")]),
+  rifle: Object.freeze([PLAIN, look("patrol", "Dark grey"), look("warden", "Light grey"), look("reef", "Pearl"), look("bellows", "Black iron and fire"), look("lintel", "Bare metal"), look("broker", "Brass and blue enamel"), look("salvage", "Rust, yellow paint and three barrels")]),
   long: Object.freeze([PLAIN, look("longreach", "Sand and steel"), look("willow", "Wood and leaves")]),
-  coil: Object.freeze([PLAIN, look("railgun", "White plates and blue light"), look("quantum", "Dark steel and green tanks"), look("current", "Pearl"), look("slab", "Bare metal"), look("wheel", "Brass and blue enamel"), look("ash", "Black and red lacquer")]),
-  beam: Object.freeze([PLAIN, look("pulse", "Black, with an open tube of light"), look("storm", "Blue crystal and gold edges"), look("tempest", "Lightning in glass"), look("tide", "Pearl"), look("furnace", "Black iron and fire"), look("lantern", "Dark glass"), look("wing", "White and gold")]),
+  coil: Object.freeze([PLAIN, look("railgun", "Steel plates and blue light"), look("quantum", "Dark steel and green tanks"), look("undertow", "Dark glass and violet light"), look("current", "Pearl"), look("slab", "Bare metal"), look("wheel", "Brass and blue enamel"), look("ash", "Black and red lacquer")]),
+  beam: Object.freeze([PLAIN, look("pulse", "Black, with an open tube of light"), look("storm", "Blue crystal and gold edges"), look("crucible", "Black iron and molten glass"), look("tempest", "Lightning in glass"), look("tide", "Pearl"), look("furnace", "Black iron and fire"), look("lantern", "Dark glass"), look("wing", "White and gold")]),
 });
 export const looksOf = (kind) => (Object.hasOwn(ARM_LOOKS, kind ?? "") ? ARM_LOOKS[kind] : []);
 /** Which of them it has: its own, or the first of its kind. */

@@ -9,6 +9,7 @@ import { AZURE } from "./rifles/azure.js";
 import { CHARGED } from "./rifles/charged.js";
 import { COURTLY } from "./rifles/court.js";
 import { IRONS } from "./rifles/iron.js";
+import { MIXED } from "./rifles/mixed.js";
 import { NIGHTLY } from "./rifles/night.js";
 import { STRANGE } from "./rifles/strange.js";
 
@@ -100,7 +101,7 @@ const BEAM = () => {
 };
 const MAKERS = Object.freeze({ pistol: PISTOL, shotgun: SHOTGUN, rifle: RIFLE, long: LONG, coil: COIL, beam: BEAM });
 // The looks that are built here, like our own makes, and not read from a file.
-const BUILT = Object.freeze({ ...PLAIN, ...STRANGE, ...IRONS, ...COURTLY, ...NIGHTLY, ...AZURE, ...CHARGED });
+const BUILT = Object.freeze({ ...PLAIN, ...STRANGE, ...IRONS, ...COURTLY, ...NIGHTLY, ...AZURE, ...CHARGED, ...MIXED });
 export const isBuilt = (look) => Object.hasOwn(BUILT, look ?? "");
 export const ARM_KINDS = Object.freeze(Object.keys(MAKERS));
 

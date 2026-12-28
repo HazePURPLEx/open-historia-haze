@@ -31,16 +31,21 @@ const unit = (v) => { const l = Math.hypot(...v) || 1; return v.map((n) => n / l
 // Which way each of the three measures of a piece runs.
 const SIDE = (u, v, t) => [t, v, -u], ALONG = (u, v, t) => [u, v, -t], TOP = (u, v, t) => [u, t, -v];
 
-const SHINING = [KIND.glow, KIND.ember, KIND.crystal];
+const SHINING = [KIND.glow, KIND.ember, KIND.crystal], shareOf = (kind) => (kind === KIND.ember ? 0.3 : kind === KIND.crystal ? 0.6 : 1);
+/** Which of five sorts something is made of: "light", "skin" (pearl, shell, lacquer over it), or metal by how bright it is: "plate", "frame", "dark". Anything else: "". */
+export const sortOf = (one) => { const { kind, color } = typeof one === "string" ? PAINT[one] : one; if (SHINING.includes(kind)) return "light"; if (kind === KIND.pearl || kind === KIND.shell) return "skin"; if (kind !== KIND.metal) return ""; const [r, g, b] = rgb(color), bright = r * 0.3 + g * 0.6 + b * 0.1; return bright > 0.15 ? "plate" : bright > 0.04 ? "frame" : "dark"; };
 export const builder = () => {
-  const position = [], normal = [], tint = [], stuff = [], lamps = []; let now = PAINT.black, colour = rgb(now.color), move = null;
-  const point = (p, n, worn) => { let q = p, m = n; if (move) { q = move(p); m = unit(move(n).map((v, k) => v - move([0, 0, 0])[k])); } position.push(q[0] / 1000, q[1] / 1000, q[2] / 1000); normal.push(...m); tint.push(...colour); stuff.push(now.rough, now.metal, now.kind, worn * now.wear); };
+  const position = [], normal = [], tint = [], stuff = [], worns = [], lamps = [], pieces = []; let now = PAINT.black, colour = rgb(now.color), move = null, tag = "";
+  // Where each piece begins, and what it is made of: so that one weapon can take over pieces of another.
+  const begin = () => pieces.push({ from: worns.length, lamp: lamps.length, of: now, tag });
+  const point = (p, n, worn) => { let q = p, m = n; if (move) { q = move(p); m = unit(move(n).map((v, k) => v - move([0, 0, 0])[k])); } position.push(q[0] / 1000, q[1] / 1000, q[2] / 1000); normal.push(...m); tint.push(...colour); stuff.push(now.rough, now.metal, now.kind, worn * now.wear); worns.push(worn); };
   // (Wound so that its front is the way its normals point.)
   const tri = (a, b, c) => { const e = b[0].map((v, k) => v - a[0][k]), g = c[0].map((v, k) => v - a[0][k]), x = [e[1] * g[2] - e[2] * g[1], e[2] * g[0] - e[0] * g[2], e[0] * g[1] - e[1] * g[0]], out = [0, 1, 2].reduce((sum, k) => sum + x[k] * (a[1][k] + b[1][k] + c[1][k]), 0); for (const p of out < 0 ? [a, c, b] : [a, b, c]) point(...p); };
   const quad = (a, b, c, d) => { tri(a, b, c); tri(a, c, d); };
   // What glows also shines on what lies beside it: kept as a line from a to b, `r` thick, in metres. Weapons are the same on both sides, so only the right one is kept.
-  const shines = (a, b, r) => { if (!SHINING.includes(now.kind)) return; const [p, q] = [a, b].map((v) => (move ? move(v) : v).map((n) => n / 1000)); if (p[0] + q[0] < -1e-6) return; lamps.push({ a: [Math.abs(p[0]), p[1], p[2]], b: [Math.abs(q[0]), q[1], q[2]], r: r / 1000, colour: colour.map((v) => v * (now.kind === KIND.ember ? 0.3 : now.kind === KIND.crystal ? 0.6 : 1)), big: Math.hypot(...a.map((v, k) => v - b[k])) * r + r * r * 3 }); };
+  const shines = (a, b, r) => { if (!SHINING.includes(now.kind)) return; const [p, q] = [a, b].map((v) => (move ? move(v) : v).map((n) => n / 1000)); if (p[0] + q[0] < -1e-6) return; lamps.push({ a: [Math.abs(p[0]), p[1], p[2]], b: [Math.abs(q[0]), q[1], q[2]], r: r / 1000, colour: colour.map((v) => v * shareOf(now.kind)), big: Math.hypot(...a.map((v, k) => v - b[k])) * r + r * r * 3 }); };
   const piece = (way) => (outline, t0, t1, { b = 0.8, holes = [], ends = true } = {}) => {
+    begin();
     if (SHINING.includes(now.kind)) { let far = [outline[0], outline[0], 0]; for (const p of outline) for (const q of outline) { const d = Math.hypot(p[0] - q[0], p[1] - q[1]); if (d > far[2]) far = [p, q, d]; } const [p, q, d] = far, t = Math.abs(way(...p, t0)[0]) > Math.abs(way(...p, t1)[0]) ? t0 : t1, half = Math.min(d / 2, Math.abs(area(outline)) / (4 * d || 1)), k = half / (d || 1), to = (m, n) => way(m[0] + (n[0] - m[0]) * k, m[1] + (n[1] - m[1]) * k, t); shines(to(p, q), to(q, p), half); }
     const rings = [outline, ...holes].map((ring, k) => ((area(ring) > 0) === (k === 0) ? ring : [...ring].reverse())), at = (p, t) => way(p[0], p[1], t), to = (n, t) => unit(way(n[0], n[1], t)), e = Math.min(b, (t1 - t0) * 0.45), insets = [];
     for (const ring of rings) {
@@ -62,6 +67,7 @@ export const builder = () => {
     side: piece(SIDE), /** Seen from the front: [x, y], from f0 to f1. */ along: piece(ALONG), /** Seen from above: [x, f], from y0 to y1. */ top: piece(TOP),
     /** Something turned: [f, radius], ... round a line that runs forwards at x, y. */
     turn(profile, { x = 0, y = 0, many = 28, worn = 0 } = {}) {
+      begin();
       if (SHINING.includes(now.kind)) { const fs = profile.map((p) => p[0]); shines([x, y, -Math.min(...fs)], [x, y, -Math.max(...fs)], Math.max(...profile.map((p) => p[1]))); }
       const slope = profile.slice(1).map((p, n) => unit([-(p[1] - profile[n][1]), p[0] - profile[n][0]])), near = (a, b) => (b && a[0] * b[0] + a[1] * b[1] > 0.8 ? unit([a[0] + b[0], a[1] + b[1]]) : a);
       for (let n = 0; n < slope.length; n += 1) { const s = slope[n], na = near(s, slope[n - 1]), nb = near(s, slope[n + 1]), [fa, ra] = profile[n], [fb, rb] = profile[n + 1], edge = Math.abs(fb - fa) < 2.5 && Math.abs(rb - ra) < 2.5 && Math.abs(s[0]) > 0.3 ? 1 : worn;
@@ -73,9 +79,10 @@ export const builder = () => {
     /** A rail to clamp things to, y the top of what it lies on. */
     rail(f0, f1, y, w = 10.5) { made.along([[-w * 0.62, y], [w * 0.62, y], [w, y + 3], [w * 0.75, y + 5], [-w * 0.75, y + 5], [-w, y + 3]], f0, f1, { b: 0.3 }); for (let f = f0 + 2; f + 6 < f1; f += 10) made.along([[-w, y + 5], [w, y + 5], [w * 0.8, y + 8], [-w * 0.8, y + 8]], f, f + 5.4, { b: 0.5 }); return made; },
     /** A net of points: at(i, k) and which way it faces there, `along` by `around` squares. */
-    net(one, along, around, at, way) { made.of(one); const p = Array.from({ length: along + 1 }, (_, i) => Array.from({ length: around + 1 }, (_n, k) => [at(i, k), way(i, k), 0])); for (let i = 0; i < along; i += 1) for (let k = 0; k < around; k += 1) quad(p[i][k], p[i + 1][k], p[i + 1][k + 1], p[i][k + 1]); return made; },
+    net(one, along, around, at, way) { made.of(one); begin(); const p = Array.from({ length: along + 1 }, (_, i) => Array.from({ length: around + 1 }, (_n, k) => [at(i, k), way(i, k), 0])); for (let i = 0; i < along; i += 1) for (let k = 0; k < around; k += 1) quad(p[i][k], p[i + 1][k], p[i + 1][k + 1], p[i][k + 1]); return made; },
     /** Flat faces from one cross-section to the next: [{ f, ring: [[x, y], ...] }, ...], every ring with as many corners, closed at both ends. */
     skin(stations) {
+      begin();
       const spot = ({ f, ring }, k) => [ring[k % ring.length][0], ring[k % ring.length][1], -f], middle = ({ f, ring }) => [0, 1].map((n) => ring.reduce((sum, p) => sum + p[n], 0) / ring.length).concat(-f), away = (a, c, d, from) => { const e = c.map((v, k) => v - a[k]), g = d.map((v, k) => v - a[k]), n = unit([e[1] * g[2] - e[2] * g[1], e[2] * g[0] - e[0] * g[2], e[0] * g[1] - e[1] * g[0]]); return n.reduce((sum, v, k) => sum + v * (a[k] - from[k]), 0) < 0 ? n.map((v) => -v) : n; };
       for (let n = 1; n < stations.length; n += 1) { const a = stations[n - 1], c = stations[n], mid = middle(a).map((v, k) => (v + middle(c)[k]) / 2); for (let k = 0; k < a.ring.length; k += 1) { const p = [spot(a, k), spot(c, k), spot(c, k + 1), spot(a, k + 1)], way = away(p[0], p[2], Math.hypot(...p[1].map((v, i) => v - p[3][i])) > 0.01 ? [0, 1, 2].map((i) => p[0][i] + p[1][i] - p[3][i]) : p[1], mid); quad(...p.map((q) => [q, way, 0])); } }
       for (const [one, sign] of [[stations[0], -Math.sign(stations[1].f - stations[0].f)], [stations.at(-1), Math.sign(stations.at(-1).f - stations.at(-2).f)]]) { const flat = one.ring.map(([x, y]) => new Vector2(x, y)); for (const face of ShapeUtils.triangulateShape(flat, [])) tri(...face.map((k) => [spot(one, k), [0, 0, -sign], 0])); }
@@ -83,6 +90,19 @@ export const builder = () => {
     },
     /** Something that turns every following piece: (point) => point, or null. */
     moved(way, work) { const was = move; move = was ? (p) => was(way(p)) : way; work(made); move = was; return made; },
+    /** What is drawn in `work` belongs together under this name. */
+    as(name, work) { const was = tag; tag = name; work(made); tag = was; return made; },
+    /** Its pieces: { from, to (points), lamp, lamps, of, tag }. */
+    get pieces() { return pieces.map((one, n) => ({ ...one, to: pieces[n + 1]?.from ?? worns.length, lamps: pieces[n + 1]?.lamp ?? lamps.length })); }, get raw() { return { position, normal, worns, lamps }; },
+    /** Takes over pieces of another one: those that `keep` says yes to ({ f0, f1, y0, y1, f, y, w, of, tag }, millimetres, before they are moved), `k` times as large, moved by f and y, of what `paint` makes of their stuff. */
+    join(other, { keep = () => true, k = 1, f = 0, y = 0, paint = (one) => one } = {}) {
+      const { raw } = other; for (const one of other.pieces) {
+        const box = { f0: Infinity, f1: -Infinity, y0: Infinity, y1: -Infinity, w: 0, of: one.of, tag: one.tag }; for (let n = one.from; n < one.to; n += 1) { const [px, py, pz] = [0, 1, 2].map((i) => raw.position[n * 3 + i] * 1000); box.f0 = Math.min(box.f0, -pz); box.f1 = Math.max(box.f1, -pz); box.y0 = Math.min(box.y0, py); box.y1 = Math.max(box.y1, py); box.w = Math.max(box.w, Math.abs(px)); } box.f = (box.f0 + box.f1) / 2; box.y = (box.y0 + box.y1) / 2; if (one.to === one.from || !keep(box)) continue;
+        made.of(paint(one.of)); tag = one.tag; begin(); tag = ""; for (let n = one.from; n < one.to; n += 1) { position.push(raw.position[n * 3] * k, raw.position[n * 3 + 1] * k + y / 1000, raw.position[n * 3 + 2] * k - f / 1000); normal.push(raw.normal[n * 3], raw.normal[n * 3 + 1], raw.normal[n * 3 + 2]); tint.push(...colour); stuff.push(now.rough, now.metal, now.kind, raw.worns[n] * now.wear); worns.push(raw.worns[n]); }
+        if (SHINING.includes(now.kind)) for (const lamp of raw.lamps.slice(one.lamp, one.lamps)) { const to = (p) => [p[0] * k, p[1] * k + y / 1000, p[2] * k - f / 1000]; lamps.push({ a: to(lamp.a), b: to(lamp.b), r: lamp.r * k, colour: colour.map((v) => v * shareOf(now.kind)), big: lamp.big }); }
+      }
+      return made;
+    },
     done() { const g = new BufferGeometry(); for (const [name, data, size] of [["position", position, 3], ["normal", normal, 3], ["tint", tint, 3], ["stuff", stuff, 4]]) g.setAttribute(name, new BufferAttribute(Float32Array.from(data), size)); g.computeBoundingSphere(); g.userData.lamps = lamps; return g; },
   };
   return made;

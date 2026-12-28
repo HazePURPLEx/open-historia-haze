@@ -1,6 +1,6 @@
 /*! Open Historia — pieces that more than one weapon has: grips, triggers, sights, screws, joints © 2026 Nicholas Krol, AGPL-3.0-or-later (see LICENSE). */
 // Millimetres, as kit.js has them: f forwards, y up, x to the right; 0 where the web of the thumb lies on the grip.
-import { builder, KIND, oblong, soft, whole } from "./kit.js";
+import { builder, KIND, oblong, soft, sortOf, whole } from "./kit.js";
 
 export const GLOW = (color) => ({ color, rough: 0.4, metal: 0, kind: KIND.glow, wear: 0 });
 // The grip every long weapon has, and the trigger with its guard.
@@ -53,7 +53,7 @@ export const ribs = (b, f, y0, y1, w, step = 13) => { b.of("rubber"); for (let y
 /** A rifle built after a shape: `work(b, glass, part)` draws it with the measures of the shape and says where things are; all of it is then moved by (df, dy) so that its grip lies in the hand. `part(name, draw)`: what moves by itself. `low`: how high its underside is over the trigger, in the hand's own measures. */
 export const rifle = (df, dy, low, work) => () => {
   const b = builder(), glass = [], parts = { trigger: triggerOf(low) }, move = ([x, y, z]) => [x, y + dy, z - df], to = (p) => [p[0] + df, p[1] + dy], part = (name, draw) => { parts[name] = builder(); parts[name].moved(move, () => draw(parts[name])); }; let told;
-  b.moved(move, () => { told = work(b, glass, part); }); if (told.grip) gripOf(b, 4, told.grip); if (told.guard) guardOf(b, low - 2, told.guard);
+  b.moved(move, () => { told = work(b, glass, part); }); b.as("hand", () => { if (told.grip) gripOf(b, 4, told.grip); if (told.guard) guardOf(b, low - 2, told.guard); });
   return { body: b, parts, glass: glass.map(([f, y, ...more]) => [f + df, y + dy, ...more]), muzzle: to(told.muzzle), sight: [told.eye + dy, -52], dot: told.dot || "", scope: told.scope || false, eject: told.eject ? [told.eject[0], told.eject[1] + dy, told.eject[2] + df] : null, down: told.down || null, hold: "under", fore: to(told.fore) };
 };
 /** Six corners, the outer ones at height `ym`: a cross-section for kit.js skin, every edge of it cut. */
@@ -82,3 +82,18 @@ export const setIn = (b, spots, w, { frame, floor, bar = frame, bars = 0, wide =
   const inside = (p) => { let odd = false; for (let n = 0, m = hole.length - 1; n < hole.length; m = n, n += 1) { const [a, c] = [hole[n], hole[m]]; if ((a[1] > p[1]) !== (c[1] > p[1]) && p[0] < ((c[0] - a[0]) * (p[1] - a[1])) / (c[1] - a[1]) + a[0]) odd = !odd; } return odd; };
   for (let n = 0; n < bars; n += 1) { const at = f0 + ((n + 0.5) / bars) * (f1 - f0); let low = null, high = null; for (let h = y0; h <= y1; h += 0.5) if (inside([at - 2.4, h]) && inside([at + 2.4, h])) { low ??= h; high = h; } if (low !== null && high - low > 5) both(w, 1.3, (x0, x1) => b.of(bar).side(soft([[at - 1.6, low + 1], [at + 1.6, low + 1], [at + 1.6, high - 1], [at - 1.6, high - 1]], 1), x0, x1, { b: 0.5 })); }
 };
+
+/** A hose from spot to spot ([f, y, x], ...), round, `r` thick, with a collar at each end. */
+export const hose = (b, spots, r, stuff = "rubber", collar = "steel") => {
+  const n = spots.length - 1, at = (t) => { const k = Math.min(n - 1, Math.floor(t * n)), u = t * n - k, [a, p, q, z] = [spots[Math.max(0, k - 1)], spots[k], spots[k + 1], spots[Math.min(n, k + 2)]]; return [2, 1, 0].map((i) => 0.5 * (2 * p[i] + (q[i] - a[i]) * u + (2 * a[i] - 5 * p[i] + 4 * q[i] - z[i]) * u * u + (3 * p[i] - a[i] - 3 * q[i] + z[i]) * u * u * u) * (i === 0 ? -1 : 1)); }, unit = (v) => { const l = Math.hypot(...v) || 1; return v.map((c) => c / l); };
+  const ring = (t) => { const m = at(t), a = at(Math.max(0, t - 0.01)), c = at(Math.min(1, t + 0.01)), d = unit(c.map((v, i) => v - a[i])), e = unit([d[1], -d[0], 0].some((v) => Math.abs(v) > 0.05) ? [d[1], -d[0], 0] : [1, 0, 0]), g = [d[1] * e[2] - d[2] * e[1], d[2] * e[0] - d[0] * e[2], d[0] * e[1] - d[1] * e[0]]; return { m, e, g }; }, many = n * 10, tube = (from, to, wide, of, steps) => { const rows = Array.from({ length: steps + 1 }, (_, i) => ring(from + ((to - from) * i) / steps)), way = (i, k) => { const { e, g } = rows[i], a = (k / 12) * 6.2832; return e.map((v, j) => v * Math.cos(a) + g[j] * Math.sin(a)); }; b.net(of, steps, 12, (i, k) => rows[i].m.map((v, j) => v + way(i, k)[j] * wide * (of === stuff && i % 2 ? 0.9 : 1)), way); };
+  tube(0, 1, r, stuff, many * 2); tube(0, 0.07, r * 1.35, collar, 2); tube(0.93, 1, r * 1.35, collar, 2);
+};
+/** A weapon put together from others: `work(b, take)` says what of which; `take(maker, how)` runs one, lets `b.join` choose from it (never its grip and guard, unless `hand`), and gives it back with `at(point)`, where a point of it lies now. `of`: what the hand holds. */
+export const mixed = (low, work) => () => {
+  const b = builder(), glass = [], parts = { trigger: triggerOf(low) }, take = (maker, { keep = () => true, hand = false, paint, k = 1, f = 0, y = 0 } = {}) => { const one = maker(), at = ([a, h, ...more]) => [a * k + f, h * k + y, ...more.map((v) => v * k)]; b.join(one.body, { keep: (piece) => (piece.tag === "hand" ? hand : keep(piece)), k, f, y, paint }); return { ...one, at, /** A part of it that moves: the magazine, the bolt. */ part(name) { parts[name] = builder().join(one.parts[name], { k, f, y, paint }); }, /** One looks through its sight. */ sees() { glass.push(...one.glass.map(at)); return one.sight[0] * k + y; } }; };
+  const told = work(b, take, glass); b.as("hand", () => { if (told.grip) gripOf(b, 4, told.grip); if (told.guard) guardOf(b, low - 2, told.guard); });
+  return { body: b, parts, glass, muzzle: told.muzzle, sight: [told.eye, -52], dot: told.dot || "", scope: told.scope || false, eject: told.eject || null, down: told.down || null, hold: "under", fore: told.fore };
+};
+/** Everything of five sorts (kit.js sortOf) in new stuffs: { skin, plate, frame, dark, light }; what isn't named stays. */
+export const repaint = (to) => (one) => to[sortOf(one)] || one;
