@@ -935,6 +935,7 @@ import {
   takeParkedTurn,
 } from "./simulationStatus.js";
 import { settleAges } from "../../runtime/people.js";
+import { withoutAgeSlips } from "../../runtime/ageSlips.js";
 
 // The players Rostra is told are one person, not a country (runtime/socialFeed.js personPlayerRules): { name, home, office }.
 const rostraPersonsOf = (world, game) => humanCountriesOf(game)
@@ -11864,6 +11865,10 @@ const applySimulationResult = async ({
   const growing = { to: normalizeString(nextGame.gameDate), player: normalizeString(nextGame.country) || normalizeString(baseGame.country) };
   worldWithImpacts = grown(baseWorld, worldWithImpacts, { ...growing, from: normalizeString(baseGame.gameDate), bills: billsPaid, wars: !result.loop, away: Boolean(away) }).world;
   const grownThrough = worldWithImpacts;
+  // (A slip of the model's that would make a child of a recorded adult, on whatever record the period wrote it, is left out: runtime/ageSlips.js.)
+  const aged = withoutAgeSlips(baseWorld, worldWithImpacts, normalizeString(nextGame.gameDate));
+  worldWithImpacts = aged.world;
+  if (aged.notes.length) logDebugEvent("turn", `Ages: ${aged.notes.join("; ")}.`);
   const recordSource = result.mode === "interactive" ? "Scene" : reveal === "shown" ? "Intervene" : "Time skip";
   worldWithImpacts = withRecordChange(baseWorld, worldWithImpacts, {
     source: recordSource, undoable: false, date: normalizeString(nextGame.gameDate), round: Number(baseGame?.round) || 0,
@@ -15372,7 +15377,7 @@ const fileTextAnswer = async (person, payload, { campaign, date, round, player, 
   let did = [];
   await mutateWorldState((latest) => {
     if (leftCampaign(campaign)) return null;
-    const answered = withTextAnswer(latest, person, payload, { date, round, call });
+    const texted = withTextAnswer(latest, person, payload, { date, round, call }), answered = { ...texted, world: withoutAgeSlips(latest, texted.world, date).world };
     did = answered.did;
     const heated = withHeat(withPhoneText(answered.world, answered.world.phone), person.author, payload?.heat, date), next = heardIt(went ? warmed(heated, person.author, went, { date }).world : heated, person.author, told, { date });
     return did.length || next !== heated ? withRecordChange(latest, next, { source: `Text from ${person.author}`, date, round, player }) : next;
