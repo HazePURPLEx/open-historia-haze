@@ -53,6 +53,23 @@ import { RELEASES } from "./notesReleases.js";
 // The updates since the notice existed, newest first (new ones at the top); with the past (notesPast.js) they
 // make UPDATES, newest first by date.
 const NEW_UPDATES = [
+  // The slower climb to the stars (docs/integration/space-age/next/slower-climb.md).
+  {
+    id: "2026-12-slower-climb",
+    kind: "minor",
+    date: "2026-12-28",
+    banners: [{
+      title: "The climb to the stars",
+      items: [
+        "The first years in space are as quick as ever. After that, great discoveries take longer, and each needs something you have done out there: people at other stars, green worlds, great cities.",
+        "Each discovery's card shows what it needs and how far you are.",
+        "Your first region of the galaxy begins once your people live at five other stars.",
+        "The great works open sooner, from three regions on.",
+        "The Vault gives you the way to faster than light, and you find Warp One yourself.",
+        "You can change every one of these numbers under Rules & AI.",
+      ],
+    }],
+  },
   // Black holes and comets as things in space (docs/integration/space-age/next/looks.md).
   {
     id: "2026-12-space-in-motion",
@@ -445,7 +462,7 @@ const NEW_UPDATES = [
         sections: [
           { heading: "The near stars", icon: "eye", items: ["Send a ship and be the first to know what its worlds are like. Send an Ark and its people found a colony there.", "With Star Gates, whole fleets step through on the day they leave."] },
           { heading: "Sights on the way", icon: "star", items: ["A huge black hole in the middle of the galaxy, and more to find among the stars.", "Asteroid fields you can fly into, and comets, Halley's among them on its real date.", "Planets that look nothing alike: deserts, salt flats, cracked ice, rivers of fire. Red giants, white dwarfs and pairs of stars, with clouds of gas between them."] },
-          { heading: "Region by region", icon: "map", items: ["Your first colony round another star begins to fill its region. Open the next from a colony of yours, or by a door.", "Five great places each have a prize for getting there. To hold it all is the work of many centuries."] },
+          { heading: "Region by region", icon: "map", items: ["Your first region begins to fill once your people live at five other stars. Open the next from a colony of yours, or by a door.", "Five great places each have a prize for getting there. To hold it all is the work of many centuries."] },
           { heading: "Twelve great works", icon: "star", items: ["A ring round a star, a lighthouse no pirate dares come near, a library that finishes your research. There is only ever one of each, and you choose where it stands.", "They take years to build. You see each one on the galaxy and beside its star.", "A governor can build them for you, if you say so."] },
           { heading: "Say it and it's done", icon: "phone", items: ["Once the galaxy is open to you, your Advisor has a second chat for it. Say what you want done up there, in your own words."] },
         ],

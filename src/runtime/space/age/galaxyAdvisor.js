@@ -26,7 +26,8 @@ import { ageOf } from "./record.js";
 import { factionsOf, leftWith } from "./theirs.js";
 import { bestEngine, roadOn, whereSaid } from "./roads.js";
 import { STARS, worldsRound } from "./stars.js";
-import { ageTechs, dayOf, treeOf } from "./tree.js";
+import { deedLacking } from "./deeds.js";
+import { ageTechs, dayOf, treeOf, wayTo } from "./tree.js";
 import { FIRST } from "./techs.js";
 import { vaultSince } from "./vault.js";
 import { bigFirst, OF_FACTIONS, OF_WEAPONS, OF_WORKS } from "./whatHappened.js";
@@ -82,7 +83,7 @@ const fleetsSaid = (world, date, { fleets, names }) => {
 // (Of the 65 alone: what came after, on Earth and in space, is told to nobody.)
 const OURS = new Set(FIRST.map(({ name }) => name));
 const researchSaid = (world, player, date, { could }) => {
-  const all = ageTechs(world).filter((one) => OURS.has(one.name)), going = all.filter((one) => one.status === "going").map((one) => `${one.name} ${Math.floor(one.done || 0)}%`), open = all.filter((one) => ["open", "rests"].includes(one.status)).map((one) => one.name), { goal: after, funding } = treeOf(world), goal = OURS.has(after) ? after : "", day = goal ? dayOf(world, player, goal, { date }) : "";
+  const all = ageTechs(world).filter((one) => OURS.has(one.name)), going = all.filter((one) => one.status === "going").map((one) => `${one.name} ${Math.floor(one.done || 0)}%`), open = all.filter((one) => ["open", "rests"].includes(one.status) && !one.deed).map((one) => one.name), { goal: after, funding } = treeOf(world), goal = OURS.has(after) ? after : "", day = goal ? dayOf(world, player, goal, { date }) : "";
   return [going.length ? `Researching: ${going.join(", ")}.` : all.every((one) => one.status === "found") ? "Every technology of space is found." : "Researching: nothing.", goal ? `After: ${goal}${day ? `, about ${dayOn(day, date)}` : ""}.` : "", funding === "paused" ? "Nothing is being spent on it." : "", open.length && could ? `Could begin: ${few(open, could)}.` : ""].filter(Boolean).join(" ");
 };
 // (What factions ask stands with them, where it is told at all: factionsTold.js.)
@@ -122,7 +123,7 @@ const howLong = (days) => (days < 1 ? "the same day" : days < 700 ? some(days, "
 const inIt = (text, name) => { const said = ` ${fold(text).replace(/[^\p{L}\p{N}]+/gu, " ")} `, wanted = fold(name).replace(/[^\p{L}\p{N}]+/gu, " ").trim(); return said.includes(` ${wanted} `); };
 export const aboutNamed = (world, player, date, text) => {
   const rows = [];
-  for (const { name, needs, gives } of FIRST) if (inIt(text, name)) { const has = knows(world, name, date), lacks = needs.filter((one) => !knows(world, one, date)), day = has ? "" : dayOf(world, player, name, { date }); rows.push(`${name}: ${has ? "found" : `${lacks.length ? `needs ${and(lacks)} first; ` : ""}${day ? `his about ${dayIn(day)} if he goes after it now` : "nothing is being spent on it"}`}. ${gives}`); }
+  for (const { name, needs, gives } of FIRST) if (inIt(text, name)) { const has = knows(world, name, date), lacks = needs.filter((one) => !knows(world, one, date)), day = has ? "" : dayOf(world, player, name, { date }), deed = !has && !day && wayTo(world, name).some((one) => deedLacking(world, one.name, date)); rows.push(deed ? `${name}: ${lacks.length ? `needs ${and(lacks)} first. ` : ""}${gives}` : `${name}: ${has ? "found" : `${lacks.length ? `needs ${and(lacks)} first; ` : ""}${day ? `his about ${dayIn(day)} if he goes after it now` : "nothing is being spent on it"}`}. ${gives}`); }
   const best = bestEngine(world, date), way = (place) => { const road = roadOn(world, "earth", place, date); return road ? `${howLong(diffGameDays(date, road.arrives))} from the Earth` : `out of reach with ${(AGE_ENGINES[best] || ENGINES[best]).label}`; };
   for (const star of STARS) if (inIt(text, star.name) && !(star.hidden && !vaultSince(world, date))) { const worlds = worldsRound(star.key); rows.push(`${star.name}: ${star.ly} light years, ${way(worlds[0].key)}. Its worlds: ${worlds.map((one) => `${one.name.slice(star.name.length + 1)} ${lower(placeAt(one.key).says.split(/[,.]/)[0])}`).join("; ")}.`); }
   let all = ""; for (const row of rows) if (all.length + row.length < ABOUT_MOST) all += `${all ? "\n" : ""}${row}`; return all ? `[About what he names]\n${all}` : "";

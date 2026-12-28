@@ -152,7 +152,7 @@ const VaultPage = ({ still, narrow }) => {
     <div style={{ background: AGE_PANEL, borderRadius: "12px", display: "grid", gridTemplateColumns: narrow ? "minmax(0, 1fr)" : "minmax(0, 1.7fr) minmax(0, 1fr)", overflow: "hidden" }}>
       <VaultDoor moves={!still} open={open} />
       <div style={{ alignContent: "center", display: "grid", gap: "0.8rem", padding: narrow ? "1rem" : "1.4rem" }}>
-        <p style={{ color: AGE_PALE, fontSize: "1rem", lineHeight: 1.5, margin: 0, minHeight: narrow ? 0 : "6em" }}>{open ? "Bending Space and Warp One are yours that day, years before anyone could have worked them out." : "You stand at the door, under the pale swirl nobody on the Earth can explain. It stays shut to everybody else."}</p>
+        <p style={{ color: AGE_PALE, fontSize: "1rem", lineHeight: 1.5, margin: 0, minHeight: narrow ? 0 : "6em" }}>{open ? "Bending Space is yours that day, years before anyone could have worked it out. Warp One is next, and you find it yourself." : "You stand at the door, under the pale swirl nobody on the Earth can explain. It stays shut to everybody else."}</p>
         <button onClick={() => setOpen(!open)} style={{ background: open ? "transparent" : AGE_GOLD, border: `1px solid ${AGE_GOLD}`, borderRadius: "8px", color: open ? AGE_INK : AGE_NIGHT, cursor: "pointer", font: "700 0.98rem Figtree, system-ui, sans-serif", justifySelf: "start", minHeight: "2.7rem", padding: "0.4rem 1rem" }} type="button">{open ? "Shut it again" : "Put the ring on"}</button>
       </div>
     </div>

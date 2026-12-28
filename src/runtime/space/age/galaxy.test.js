@@ -20,6 +20,8 @@ import { TREE, withGoal } from "./tree.js";
 const DAY = "2030-01-01", HIM = "Rowan Marsh", when = { date: DAY, round: 3 }, json = (value) => JSON.parse(JSON.stringify(value));
 const world = (found = [], more = {}) => ({ person: { name: HIM, home: "United Kingdom", stats: [{ key: "fortune", label: "Fortune", kind: "currency", decimals: 2, minimum: 0 }], values: { fortune: 9e12 } }, character: { settings: { fortuneStat: "fortune" } }, science: { discoveries: [] }, hisSpace: { on: DAY, age: { tree: { found: ["Rocketry", ...found].map((name) => ({ name, on: "2029-01-01" })) }, ...more } } });
 const HOME = { colonies: [{ id: "colony-1", name: "Haven", place: "p:tau-ceti:3", since: "2029-12-01", people: 1000 }] };
+// (His people live at five other stars: what his first region takes, deeds.js.)
+const NEAR = ["proxima-centauri:2", "vega:1", "sirius:1", "wolf-359:1"].map((key, n) => ({ id: `colony-${n + 11}`, name: `Near ${n + 1}`, place: `p:${key}`, since: "2029-12-02", people: 100 })), FIVE = { colonies: [...HOME.colonies, ...NEAR] };
 const run = (from, days, step = days, each = null) => { let at = DAY, next = from; const end = addGameDays(DAY, days); while (at < end) { const to = addGameDays(at, Math.min(step, diffGameDays(at, end))); next = json(settleSpace(next, HIM, at, to).world); at = to; each?.(next, at); } return next; };
 const without = (...names) => TREE.map((one) => one.name).filter((name) => !names.includes(name));
 const LAST = ["The Far Door", "Seed Ships", "A Thousand Doors"];
@@ -36,30 +38,32 @@ test("the stars of a region: twelve in each, no two with one name, and the same 
   assert.ok(Math.abs(lightYears("sun", far.key) - far.ly) < 1e-6 && Math.abs(lightYears("tau-ceti", far.key) - far.ly) < 12); assert.equal(starNamed("r481-1"), null); assert.equal(starNamed("r3-13"), null);
 });
 
-test("it begins with his first colony round another star, and fills slowly, then fast, then to the end", () => {
+test("it begins where his first colony round another star is once he has five, and fills slowly, then fast, then to the end", () => {
   assert.equal(galaxyOpen(world()), false); assert.equal(galaxyOpen(world([], { colonies: [{ id: "colony-1", name: "Ares", place: "mars", since: DAY, people: 60 }] })), false); assert.equal(galaxyOpen(world([], HOME)), true); assert.equal(galaxyOpen(world(["The Far Door"])), true); assert.equal(galaxyOpen(null), false);
-  const next = run(world(["Warp Two"], HOME), 3); assert.deepEqual(regionsOf(next).map(({ n, begun, by }) => [n, begun, by]), [[regionOfStar("sun"), addGameDays(DAY, 1), "ark"]]);
+  const next = run(world(["Warp Two"], FIVE), 3); assert.deepEqual(regionsOf(next).map(({ n, begun, by }) => [n, begun, by]), [[regionOfStar("sun"), addGameDays(DAY, 1), "ark"]]);
   assert.match(ageOf(next).told.at(-1).says, /the first of 480/);
+  // With four of them nothing begins, however long he waits and whatever he pays; and with the number deleted on the Rules & AI page the first is enough.
+  const four = world(["Warp Two"], { colonies: FIVE.colonies.slice(0, 4) }); assert.equal(regionsOf(run(four, 400)).length, 0); assert.match(withDoor(four, HIM, regionOfStar("sun"), when).problem, /people at 5 other stars first. You have 4 so far/); assert.equal(regionsOf(run({ ...world(["Warp Two"], HOME), builtInRules: { "c-region": "" } }, 3)).length, 1);
   assert.equal(shareAt(0), 0); assert.equal(shareAt(12), 1); assert.ok(Math.abs(shareAt(9) - 0.525) < 0.01); assert.ok(Math.abs(shareAt(9 - Math.log(9)) - 0.105) < 0.002);
   // A second colony, in a region of its own, begins nothing by itself: he opens that region from there (below).
-  const two = run(world(["Warp Two"], { colonies: [...HOME.colonies, { id: "colony-2", name: "Far Haven", place: worldsRound(starsIn(250)[4].key)[0].key, since: "2029-06-01", people: 1000 }] }), 400); assert.deepEqual(regionsOf(two).map(({ n }) => n), [250], "the first of them");
+  const two = run(world(["Warp Two"], { colonies: [...FIVE.colonies, { id: "colony-2", name: "Far Haven", place: worldsRound(starsIn(250)[4].key)[0].key, since: "2029-06-01", people: 1000 }] }), 400); assert.deepEqual(regionsOf(two).map(({ n }) => n), [250], "the first of them");
 });
 
 test("how long one takes to fill, and to send people on: once, and not before Seed Ships", () => {
-  const years = (names, more = HOME) => daysToFull(run(world(names, more), 3), regionOfStar("sun")) / 365.25, all = TREE.map((one) => one.name), near = (a, b) => assert.ok(Math.abs(a - b) < b * 0.01 + 0.1, `${a.toFixed(1)} years, and not ${b}`);
+  const years = (names, more = FIVE) => daysToFull(run(world(names, more), 3), regionOfStar("sun")) / 365.25, all = TREE.map((one) => one.name), near = (a, b) => assert.ok(Math.abs(a - b) < b * 0.01 + 0.1, `${a.toFixed(1)} years, and not ${b}`);
   near(years(["Warp One"]), 1000); near(years(["Warp Two"]), 400); near(years(["Warp Three"]), 200); near(years(without("Seed Ships", "A Thousand Doors")), 120); near(years(all), 60);
   const eagle = GREAT_PLACES.find((one) => one.key === "eagle"), there = { [regionAt(eagle.x, eagle.y).n]: { begun: "2029-01-01", at: 0 } }; near(years(all, { ...HOME, regions: { [regionOfStar("sun")]: { begun: "2029-01-01", at: 0 }, ...there } }), 48);
-  const after = (names, y) => galaxySum(run(world(names, HOME), Math.round(y * 365.25))).begun;
+  const after = (names, y) => galaxySum(run(world(names, FIVE), Math.round(y * 365.25))).begun;
   assert.equal(after(without("Seed Ships", "A Thousand Doors"), 200), 1); assert.deepEqual([30, 40, 75, 110].map((y) => after(all, y)), [1, 2, 3, 4], "one more in about 34 years, and so on from there");
 });
 
 test("a door costs more for each region he holds, and less by what he has found and reached", () => {
   const all = TREE.map((one) => one.name), perseus = GREAT_PLACES.find((one) => one.key === "perseus"), held = (many, extra = {}) => ({ regions: { ...Object.fromEntries(REGIONS.filter((one) => one.n !== regionAt(perseus.x, perseus.y).n).slice(0, many).map(({ n }) => [n, { begun: DAY, at: 0 }])), ...extra } }), price = (names, more) => doorPrice(world(names, more), 480, DAY);
-  assert.deepEqual([0, 1, 2, 9].map((many) => price(without("A Thousand Doors"), held(many))), [2e10, 8e10, 1.8e11, 2e12]);
-  assert.equal(price(all, held(9)), 1e12); assert.equal(price(without("A Thousand Doors"), held(8, { [regionAt(perseus.x, perseus.y).n]: { begun: DAY, at: 0 } })), 1.5e12);
+  assert.deepEqual([0, 1, 2, 9].map((many) => price(without("A Thousand Doors"), held(many))), [5e10, 2e11, 4.5e11, 5e12]);
+  assert.equal(price(all, held(9)), 2.5e12); assert.equal(price(without("A Thousand Doors"), held(8, { [regionAt(perseus.x, perseus.y).n]: { begun: DAY, at: 0 } })), 3.75e12);
   const place = worldsRound(starsIn(250)[4].key)[0].key, his = (names, more = {}) => world(names, { ...held(1), colonies: [{ id: "colony-1", name: "Far Haven", place, since: "2029-12-01", people: 1000 }], ...more });
   // From a colony of his there: half of it, and no Far Door needed; and it is that colony's people who fill it.
-  assert.equal(doorPrice(his(["Warp Two"]), 250, DAY), 4e10); assert.equal(doorPrice(his(["Warp Two"]), 249, DAY), 8e10); const open = withDoor(his(["Warp Two"]), HIM, 250, when).world; assert.equal(regionOf(open, 250).by, "ark"); assert.equal(open.person.values.fortune, 9e12 - 4e10); assert.match(withDoor(his(["Warp Two"]), HIM, 249, when).problem, /The Far Door first, or a colony there/);
+  assert.equal(doorPrice(his(["Warp Two"]), 250, DAY), 1e11); assert.equal(doorPrice(his(["Warp Two"]), 249, DAY), 2e11); const open = withDoor(his(["Warp Two"]), HIM, 250, when).world; assert.equal(regionOf(open, 250).by, "ark"); assert.equal(open.person.values.fortune, 9e12 - 1e11); assert.match(withDoor(his(["Warp Two"]), HIM, 249, when).problem, /The Far Door first, or a colony there/);
   // What each technology and great place says is what the numbers do.
   const says = (name) => TREE.find((one) => one.name === name).gives; assert.match(says("Seed Ships"), /fills twice as fast, and sends people on to one more/); assert.match(says("A Thousand Doors"), /costs you half/); assert.match(PRIZES.perseus, /a quarter less/); assert.match(PRIZES.eagle, /a quarter faster/); assert.match(PRIZES.carina, /a quarter faster/); assert.match(PRIZES.crab, /a quarter faster/); assert.match(PRIZES.centre, /doubled/);
   const { seedShips, sends, sendsWithSeeds, thousandDoors, perseus: third, eagle, carina, crab, centre } = GALAXY_DIALS; assert.deepEqual([seedShips, sends, sendsWithSeeds, thousandDoors, third, eagle, carina, crab, centre], [2, 0, 1, 0.5, 0.75, 1.25, 1.25, 1.25, 2], "turn one of these, and mend what it says of itself");
@@ -94,10 +98,10 @@ test("he points the way, or stops it, and it goes on from there", () => {
 test("a door, an Ark, a great place, somebody to run it, and what it brings", () => {
   const crab = regionAt(GREAT_PLACES.find((one) => one.key === "crab").x, GREAT_PLACES.find((one) => one.key === "crab").y).n;
   assert.match(withDoor(world(without(...LAST)), HIM, crab, when).problem, /The Far Door/);
-  const base = world(TREE.map((one) => one.name)), open = withDoor(base, HIM, crab, when).world; assert.equal(regionOf(open, crab).by, "door"); assert.equal(open.person.values.fortune, 9e12 - 1e10, "half, with A Thousand Doors");
+  const base = world(TREE.map((one) => one.name)), open = withDoor(base, HIM, crab, when).world; assert.equal(regionOf(open, crab).by, "door"); assert.equal(open.person.values.fortune, 9e12 - 2.5e10, "half, with A Thousand Doors");
   assert.match(withDoor(open, HIM, crab, when).problem, /there already/); assert.equal(reached(open, "crab", DAY), DAY); assert.equal(galaxyLearns(open, DAY), 1.25); assert.ok(ageOf(open).told.some((row) => row.what === "great" && row.says.includes("Crab"))); assert.equal(Object.keys(PRIZES).length, 5);
   // An Ark to a world in a region far away founds a colony, and the region begins that day.
-  const star = starsIn(250)[4], place = worldsRound(star.key)[0].key, sent = withOrder(world(TREE.map((one) => one.name), { fleets: [{ id: "fleet-1", name: "New Hope", colour: "gold", ships: { ark: 1 }, at: "earth" }] }), HIM, "fleet-1", { do: "carry", from: "earth", to: place }, when);
+  const star = starsIn(250)[4], place = worldsRound(star.key)[0].key, sent = withOrder({ ...world(TREE.map((one) => one.name), { fleets: [{ id: "fleet-1", name: "New Hope", colour: "gold", ships: { ark: 1 }, at: "earth" }] }), builtInRules: { "c-region": "1" } }, HIM, "fleet-1", { do: "carry", from: "earth", to: place }, when);
   assert.equal(sent.problem, undefined); const there = run(sent.world, 5); assert.equal(regionOf(there, 250).by, "ark"); assert.equal(regionOf(there, 250).begun, addGameDays(DAY, 1)); assert.equal(ageOf(there).colonies[0].place, place);
   const ran = withGovernor(open, sectorPost(crab), "robots", when).world; assert.equal(regionOf(ran, crab).run, "robots"); assert.match(withGovernor(open, sectorPost(5), "robots", when).problem, /Nobody/); assert.match(withGovernor(open, sectorPost(crab), "nobody-i-know", when).problem, /can't/);
   const named = withRegionName(open, crab, "  New  Kent ", when).world; assert.equal(regionOf(named, crab).name, "New Kent"); assert.equal(regionName(named, crab), "New Kent"); assert.equal(regionName(withRegionName(named, crab, "", when).world, crab), REGIONS[crab - 1].name); assert.match(withRegionName(open, 5, "X", when).problem, /aren't there/);
