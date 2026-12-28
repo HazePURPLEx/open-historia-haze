@@ -44,8 +44,8 @@ test("the two that are the admin's to write: until they are, today's words hold,
   takeGlobalRules({ number: 3, always: { no: "Other words." } }); assert.ok((await sent()).endsWith(`3. ${people.until}\n4. A no is kept to. Other words.\nEnd.`));
   // Not a player's to take out, by a rule of the list that is found inside one of them.
   takeGlobalRules(""); const world = locked({ [A]: "" }); for (const { until } of TO_WRITE) assert.equal(applyRules({ systemPrompt: withToWrite("Nights.") }, ruleChanges(world, [[A, 0, until]])).systemPrompt, withToWrite("Nights."));
-  // The page shows what is told while one is empty, and the skip is told it too.
-  assert.match(fs.readFileSync(new URL("../../Game/GameUI/GlobalRules.jsx", import.meta.url), "utf8"), /<q data-no-translate>\{until\}<\/q>/); assert.match(fs.readFileSync(new URL("../../Game/AI/gameplay.js", import.meta.url), "utf8"), /if \(nights\) blocks\.push\(withToWrite\(nights\)\);/);
+  // The page shows what is told while one is empty, and the skip is told it too. Written, it says that the title goes with the words.
+  assert.match(fs.readFileSync(new URL("../../Game/GameUI/GlobalRules.jsx", import.meta.url), "utf8"), /<q data-no-translate>\{until\}<\/q>/); assert.match(fs.readFileSync(new URL("../../Game/GameUI/GlobalRules.jsx", import.meta.url), "utf8"), /name=\{name\} text=""[\s\S]*alwaysOn\(true\)/); assert.match(fs.readFileSync(new URL("../../Game/AI/gameplay.js", import.meta.url), "utf8"), /if \(nights\) blocks\.push\(withToWrite\(nights\)\);/);
 }));
 test("a rule the admin added leads each request about the world, once, and is on the page word for word", () => without(() => {
   takeGlobalRules({ number: 1, added: [{ id: "g-1", words: "Nobody can fly." }, { id: "g-2", words: "  " }] });

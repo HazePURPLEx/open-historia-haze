@@ -31,6 +31,8 @@ export function AdminBar({ admin, global = false }) {
   </div><Wrong text={error} /></>;
 }
 
+// One that is always on. In the admin's words it is told with its title in front (locks.js alwaysBlock), and the page says so.
+const alwaysOn = (words) => <><span className="oh-built-rule-fixed">Always on</span>{words && <small>The AI is told this as it stands here, the title in front included.</small>}</>;
 export default function GlobalRules({ admin, catalog, busy: pageBusy }) {
   useSyncExternalStore(onGlobalRules, globalTurn, globalTurn);
   const asAdmin = adminOpen(admin), here = globalRules(), draft = asAdmin ? admin.admin.draft : null, now = draft ? readGlobalRules(draft) : here;
@@ -43,8 +45,8 @@ export default function GlobalRules({ admin, catalog, busy: pageBusy }) {
     {!asAdmin && admin && !admin.online && <p>Update checks are switched off on this computer, so newer global rules aren't fetched.</p>}
     <Wrong text={error} />
     <ul>
-      {ALWAYS_ON.map(({ id, name }) => <RuleRow key={id} lead={lead} name={now.always[id] ? name : ""} text={now.always[id] ?? alwaysUsual(id)} usual={alwaysUsual(id)} words={now.always[id]} marks={["words", "check"]} busy={busy} can={may({ change: true, putBack: true })} onChange={(said) => run(() => draftAlways(id, said))} notes={<span className="oh-built-rule-fixed">Always on</span>} />)}
-      {TO_WRITE.map(({ id, name, until }) => <RuleRow key={id} lead={lead} name={name} text="" usual="" words={now.always[id]} busy={busy} changeLabel={now.always[id] ? "Change" : "Write it"} can={may({ change: true, remove: Boolean(now.always[id]) })} onChange={(said) => run(() => draftAlways(id, said || null))} notes={now.always[id] ? <span className="oh-built-rule-fixed">Always on</span> : <small><span>Not written yet: that is for the owner of the game. An empty rule doesn't mean it is allowed. Until it is written, the AI is told:</span> <q data-no-translate>{until}</q></small>} />)}
+      {ALWAYS_ON.map(({ id, name }) => <RuleRow key={id} lead={lead} name={now.always[id] ? name : ""} text={now.always[id] ?? alwaysUsual(id)} usual={alwaysUsual(id)} words={now.always[id]} marks={["words", "check"]} busy={busy} can={may({ change: true, putBack: true })} onChange={(said) => run(() => draftAlways(id, said))} notes={alwaysOn(now.always[id])} />)}
+      {TO_WRITE.map(({ id, name, until }) => <RuleRow key={id} lead={lead} name={name} text="" usual="" words={now.always[id]} busy={busy} changeLabel={now.always[id] ? "Change" : "Write it"} can={may({ change: true, remove: Boolean(now.always[id]) })} onChange={(said) => run(() => draftAlways(id, said || null))} notes={now.always[id] ? alwaysOn(true) : <small><span>Not written yet: that is for the owner of the game. An empty rule doesn't mean it is allowed. Until it is written, the AI is told:</span> <q data-no-translate>{until}</q></small>} />)}
       {Object.entries(now.rules).map(([id, words]) => {
         const rule = known.get(id);
         // (A rule whose text in the game is another one now has another id: said, and never dropped in silence.)
