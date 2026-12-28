@@ -1,6 +1,6 @@
 # Flying your own ship
 
-**28 December 2026.** Asked for by the owner. First a trial page with four ships; since then **step 1 of the plan, in the game itself**: buy a ship, press Fly, go round the Earth and to the planets, land at your bases. On `claude/project-thread-0jqvrg`, on test client 0.0.23 (`fc9dfe0b1`). Not joined: the owner sees it first.
+**28 December 2026.** Asked for by the owner. First a trial page with four ships; since then **step 1 of the plan, in the game itself**: buy a ship, press Fly, go round the Earth and to the planets, land at your bases. On `claude/project-thread-0jqvrg`, with the test client of the evening of 28 December (`cecbba01c`) merged in. Not joined: the owner sees it first.
 
 ![In the game](flying-in-the-game.jpg)
 ![The four ships](flying-ships.jpg)
@@ -47,6 +47,6 @@ Rules and limits, all but the first two our picks:
 - What happens (shots, hits) passes through one line in `frame`: `state.events.splice(0)`.
 
 ## Tried
-In the built game, in Chromium: a brand new game (what the card says), and a game of May 2016: a site built, each step from buying to the Moon, Mars, landing at Ares, off again, home with its skip; Jupiter; a trip gone on with half way; a second ship bought, changed and taken back. Undo of a flight gave the same `world.json` to the byte. Flights made no request, coming home the usual ones, and nothing in them speaks of the ship.
+In the built game, in Chromium, before the merge (after it only a flight from Mars to Saturn and a landing on Titan): a brand new game (what the card says), and a game of May 2016: a site built, each step from buying to the Moon, Mars, landing at Ares, off again, home with its skip; Jupiter; a trip gone on with half way; a second ship bought, changed and taken back. Undo of a flight gave the same `world.json` to the byte. Flights made no request, coming home the usual ones, and nothing in them speaks of the ship.
 
 **Not tried:** a real graphics card, the Windows client, another star in the game itself (drawn on the test page only), a trip that something really stops half way (only the going on after it), the whole test suite. The Errant Moon is drawn with the Moon's face until the superweapons' own model is in.
