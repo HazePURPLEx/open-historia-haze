@@ -1,0 +1,35 @@
+/*! Open Historia — the sky over a city, and what lies far off in it © 2026 Nicholas Krol, AGPL-3.0-or-later (see LICENSE). */
+// One sum for the colour of the sky, asked by the sky itself, by glass and water that show it, and by everything far off, which fades into it. Thin air is
+// full of its world's dust and is blue only round the sun, as on Mars; thick air is ours. No air at all is black.
+import { BackSide, Color, Mesh, PMREMGenerator, Scene, ShaderMaterial, SphereGeometry } from "three";
+import { step } from "../ground/land.js";
+
+export const SKY = `uniform vec3 dustLow,dustHigh,toSun,sunTint;uniform vec4 airy;uniform float seconds;
+vec3 skyBare(vec3 d){float up=clamp(d.y,0.,1.),s=clamp(dot(d,toSun),0.,1.),low=pow(1.-up,5.);
+vec3 dusty=mix(dustHigh,dustLow,low)*(.72+.35*s)+vec3(.62,.70,.82)*(pow(s,18.)*.32+pow(s,120.)*.7);
+vec3 blue=mix(vec3(.10,.235,.56),vec3(.50,.66,.86),pow(1.-up,3.2))+vec3(.85,.88,.9)*pow(1.-up,14.)*.30;blue+=vec3(1.,.86,.66)*(pow(s,8.)*.14+pow(s,90.)*.5);
+// (Half way it is neither brown nor blue but pale.)
+vec3 c=mix(dusty,blue,airy.x);c=mix(c,dot(c,vec3(.3,.5,.2))*vec3(1.02,1.02,1.03),2.9*airy.x*(1.-airy.x));return c*airy.y;}`;
+const CLOUDS = `uniform sampler2D grain;float bank(vec2 p){vec2 w=vec2(seconds*.0016,seconds*.0007);float a=texture2D(grain,p*.21+w).r*.55+texture2D(grain,p*.47+w*1.6+.3).r*.27+texture2D(grain,p*1.1+w*2.+.7).g*.13+texture2D(grain,p*2.9+w*3.).g*.07;return a;}`;
+export const airOf = (bars, soil) => {
+  // (Dust hanging in the air is paler than dust on the ground.)
+  const dusty = (hex, pale, bright) => new Color(hex).lerp(new Color(0.72, 0.6, 0.47), pale).multiplyScalar(bright), airy = step(0.12, 0.62, bars.air), none = soil.airless ? 1 - airy : 0;
+  return {
+    dustLow: { value: dusty(soil.sand, 0.62, 1.15) }, dustHigh: { value: dusty(soil.sand, 0.5, 0.62) },
+    toSun: { value: null }, sunTint: { value: new Color(1, 0.9 + 0.03 * airy, 0.8 + 0.04 * airy) },
+    // x: how much our own sky it is, y: how much sky there is at all, z: how thick it is far off, w: how many clouds
+    airy: { value: { x: airy, y: 1 - 0.985 * none, z: (0.00028 - 0.00008 * airy) * (1 - none), w: step(0.25, 0.7, bars.air) * step(0.1, 0.5, bars.water), isVector4: true } }, seconds: { value: 0 },
+  };
+};
+export const createSky = (all) => {
+  const far = new ShaderMaterial({ side: BackSide, depthWrite: false, depthTest: false, uniforms: { ...all, ball: { value: 1 } }, vertexShader: "varying vec3 d;void main(){d=position;vec4 p=projectionMatrix*mat4(mat3(viewMatrix))*vec4(position,1.);gl_Position=p.xyww;}",
+    fragmentShader: `precision highp float;varying vec3 d;uniform float ball;${SKY}${CLOUDS}
+    void main(){vec3 w=normalize(d);vec3 c=skyBare(w);float s=dot(w,toSun);
+    if(w.y>.015&&airy.w>0.){vec2 p=w.xz/(w.y+.09);float n=bank(p),cover=mix(.62,.50,airy.w),a=smoothstep(cover,cover+.16,n)*smoothstep(.015,.14,w.y)*airy.w;float lit=clamp((n-bank(p+toSun.xz*.10))*4.+.62,.0,1.);vec3 cl=mix(vec3(.46,.52,.62),vec3(1.18,1.13,1.05),lit)*airy.y;c=mix(c,cl,a*.92);}
+    if(w.y<0.)c=mix(c,mix(dustHigh,vec3(.20,.22,.16),airy.x)*.5*airy.y,smoothstep(0.,-.12,w.y));
+    c+=ball*sunTint*(smoothstep(.99990,.99996,s)*30.+pow(max(s,0.),1800.)*3.);gl_FragColor=vec4(c,1.);}` });
+  const mesh = new Mesh(new SphereGeometry(1, 48, 32), far); mesh.frustumCulled = false; mesh.renderOrder = -10;
+  return { mesh, /** What everything in it is lit by, from all sides. */ around(renderer) { const only = new Scene(), was = mesh.parent; only.add(mesh); far.uniforms.ball.value = 0; const pm = new PMREMGenerator(renderer), made = pm.fromScene(only, 0.01, 0.1, 10); pm.dispose(); far.uniforms.ball.value = 1; was?.add(mesh); return made; }, dispose() { mesh.geometry.dispose(); far.dispose(); } };
+};
+/** What lies between him and a thing: `c` as it is seen from `eye`. */
+export const FAR = `vec3 seenFar(vec3 c,vec3 at,vec3 eye){vec3 v=at-eye;float l=length(v);vec3 d=v/l;d.y=max(d.y,0.)*.4+.02;float t=1.-exp(-l*airy.z*(1.+.6*(1.-airy.x)));return mix(c,skyBare(normalize(d)),t);}`;
