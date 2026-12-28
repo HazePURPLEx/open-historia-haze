@@ -44,7 +44,7 @@ export const createBar = (spot, held) => {
   string([-4.25, 2.95, -0.2], [-4.25, 2.88, 3.2]); string([4.25, 2.95, -0.2], [4.25, 2.88, 3.2]); string([-4.25, 2.88, 3.2], [4.25, 2.88, 3.2]); string([-4.25, 2.95, -0.2], [4.25, 2.88, 3.2]);
   for (const [x, z, chairs] of [[-2.55, 1.75, [0.4, 2.5, 4.4]], [2.45, 1.65, [1, 3.6]]]) { table(b, x, z); glassware(b, x + 0.12, 0.75, z - 0.08); b.lathe(x - 0.1, z + 0.06, [[0.75, 0.035], [0.8, 0.035], [0.8, 0.001]], lamp, "#d9771e", { sides: 10 }); for (const a of chairs) chair(b, x + Math.sin(a) * 0.72, z + Math.cos(a) * 0.72, a + Math.PI); }
   for (const s of [-1, 1]) b.box(s * 3.55, 3.05, 0.6, 0.22, 0, 0.5, printed, "#b8a68e", { r: 0.08, top: grass, lid: "#55762c" });
-  const warm = { tint: "#ffbe85", reach: 9 }; return setDown(spot, b, held, [{ x: -1.6, y: 2.5, z: -1.9, ...warm, power: 11 }, { x: 1.8, y: 2.5, z: -1.9, ...warm, power: 11 }, { x: 0, y: 2.55, z: 1.3, ...warm, power: 13, reach: 11 }], { keeper: [-0.5, -2.15, 0], guest: [0.35, -0.55, 0.35], table: [3.35, 0.75, -0.9] });
+  const warm = { tint: "#ffbe85", reach: 9 }; return setDown(spot, b, held, [{ x: -1.6, y: 2.5, z: -1.9, ...warm, power: 11 }, { x: 1.8, y: 2.5, z: -1.9, ...warm, power: 11 }, { x: 0, y: 2.55, z: 1.3, ...warm, power: 13, reach: 11 }], { keeper: [-0.5, -2.15, 0], guest0: [0.35, -0.55, 0.35], guest1: [3.35, 0.75, -0.9], guest2: [-1.5, 1.7, -1.4], guest3: [1.35, 2.35, 2.6], guest4: [-3.4, 0.4, 1] });
 };
 
 /** A lane between two houses, with what is put out behind them. */

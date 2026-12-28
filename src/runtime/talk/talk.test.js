@@ -1,9 +1,11 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
 import { withRecordChange, undoRecordChange } from "../recordChanges.js";
+import { syncPeople } from "../people.js";
 import { withHisDays } from "../space/age/him.js";
 import { colonyBy } from "../space/age/standing.js";
 import { COMES_DOWN } from "../turf/sellers.js";
+import { everybodyNow, spokenTo } from "./about.js";
 import { buyHere, cameDown, dealerBlock, dealerIn, mayComeDown, offHere, wares, withoutDeals } from "./dealer.js";
 import { linesNow, metHere, saysNow, streetFolk } from "./passing.js";
 import { cityTold, faceToFace } from "./told.js";
@@ -42,4 +44,10 @@ test("strangers say what is true there, without the AI; one he stops is on his c
 });
 test("the AI is told where they stand and that they talk aloud, and never his name", () => {
   const told = `${faceToFace({ place: "Mars Base, on Mars", spot: { at: "bar" }, hour: 20 })}\n${cityTold(world, colony, DAY)}\n${dealerBlock(world, colony, DAY)}`; assert.match(told, /in the bar in Mars Base, on Mars\. It is evening/); assert.doesNotMatch(told, /Rowan/);
+});
+test("nobody stands in two places, a stranger he spoke to is known from then on, and a word in a bar is not being in touch", () => {
+  const names = (now, hour) => everybodyNow(now, colony, { date: DAY, hour }).map((one) => one.name); for (const hour of [11, 20, 23]) assert.equal(new Set(names(world, hour)).size, names(world, hour).length);
+  const keeper = everybodyNow(world, colony, { date: DAY, hour: 20 }).find((one) => one.spot.keeps), met = spokenTo(world, colony, keeper, DAY), tom = everybodyNow(world, colony, { date: DAY, hour: 20 }).find((one) => one.kind === "friend"); assert.equal(spokenTo(world, colony, tom, DAY), world);
+  assert.equal(everybodyNow(met, colony, { date: DAY, hour: 20 }).filter((one) => one.name === keeper.name).length, 1); assert.equal(everybodyNow(met, colony, { date: DAY, hour: 20 }).find((one) => one.spot.keeps).name, keeper.name); 
+  const said = (more) => ({ ...met, phone: { threads: [{ author: keeper.name, messages: [{ from: "player", text: "A beer.", date: DAY, ...more }, { from: "them", text: "Coming up.", date: DAY, ...more }] }] } }), stage = (now) => syncPeople(now, { date: DAY }).circle.people.find((one) => one.name === keeper.name).stage; assert.equal(stage(said({ here: "in the bar" })), "met"); assert.equal(stage(said({})), "talking");
 });
