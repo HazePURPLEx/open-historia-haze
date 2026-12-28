@@ -3,9 +3,10 @@
 // down at: x east, y up, z south (walk/plan.js), with the world's middle at y = -radius. High up his ship is drawn as large as fly/ draws it, thousands of times its real size;
 // `scale` brings it down to its real one by the time he is low (metres for one length of ships.js), and as the camera goes with it nobody sees it change.
 import * as THREE from "three";
+import { METRES } from "../../../runtime/space/shipSizes.js";
 
-// A length of ships.js on the ground, in metres: the Kestrel is 16 m long.
-export const FOOT = 6.4;
+// A length of ships.js on the ground, in metres.
+export const FOOT = METRES;
 // He may set down when he is no higher than this over the ground; a free place is flat for so far round him; and his ship keeps so far over whatever stands below it.
 export const LAND = 260, ROOM = 11, PAD = 100, CLEAR = 9;
 const V = (x = 0, y = 0, z = 0) => new THREE.Vector3(x, y, z), clamp = (v, low, high) => Math.max(low, Math.min(high, v)), ease = (rate, dt) => 1 - Math.exp(-rate * dt), turnBy = (x, y, z, by) => new THREE.Quaternion().setFromAxisAngle(V(x, y, z), by);
