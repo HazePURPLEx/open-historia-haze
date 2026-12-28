@@ -66,7 +66,7 @@ python3 -I scripts/space-age/play/firefox.py wheel 120 45 560 430      # from th
 python3 -I scripts/space-age/play/firefox.py shot /tmp/a.png
 ```
 
-With `window.ohSpaceTest = true` set before Space opens, `window.ohSpace.at()` says where the view is. Read it at every picture to see that nothing locks or turns by itself. Its `lon` and `tilt` are in radians.
+With `FIND_MAP` (`scripts/space-age/find-map.js`) put into the page, which the scripts here do by themselves, `window.ohSpace.at()` says where the view is. Read it at every picture to see that nothing locks or turns by itself. Its `lon` and `tilt` are in radians.
 
 ## Before you say that a join is good
 

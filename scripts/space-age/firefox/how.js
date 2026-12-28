@@ -16,7 +16,7 @@ const start = async () => {
   await press("English$").catch(() => {}); await wait(1500); for (let i = 0; i < 4; i++) { await press("Continue$").catch(() => {}); await wait(800); }
   // (The vault door comes a while after the page; what it opens onto is the notice.)
   for (let i = 0; i < 12; i++) { if (await js('const b=document.querySelector("[data-oh-vault=closed] button");b?.click();return Boolean(b)')) { await wait(4000); await key("\uE00C"); await wait(1500); break; } await wait(1000); }
-  await js("window.ohSpaceTest=true;" + COUNTS); await press("Resume$"); await wait(13000); await press("Not now").catch(() => {});
+  await js(FIND_MAP + COUNTS); await press("Resume$"); await wait(13000); await press("Not now").catch(() => {});
 };
 // A button of the bars at the bottom, by the word on it: bar("Space"), bar("People").
 const bar = (t) => js('const all=[...document.querySelectorAll("button")].filter(x=>x.innerText.trim().startsWith(a[0])&&x.offsetParent);all.at(-1).click();return all.length', t);
