@@ -1,7 +1,7 @@
 # The one map: trying it, and what comes after
 
 `space/one-map` has all of it now: `SpaceMap.jsx`, every card, Mars's 32 lands, the first figures of the economy. Start from its tip and work on a branch of your own.
-Quickest way to look at it: `PORT=3000 node server/server.js` beside `npx vite --port 5330`, so nothing has to be built. `window.ohSpaceTest = true` before Space is opened
+Quickest way to look at it: `PORT=3000 node server/server.js` beside `npx vite --port 5330`, so nothing has to be built. Run `FIND_MAP` (`scripts/space-age/find-map.js`) in the page: it
 gives `window.ohSpace` (`to({ level, star, place, spot })`, `at()`). Without a graphics card a flight takes ten seconds or more: wait till `at().fly` is 0.
 
 Each tries a part as a player would, mends what is wrong in it there and then, and hands over one commit. A thing is right when a new player finds it without being told.

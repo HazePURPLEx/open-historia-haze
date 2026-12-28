@@ -21,9 +21,7 @@
 !macro customPageAfterChangeDir
   Var OHPrivacyDialog
   Var OHUpdateBox
-  Var OHDiscordBox
   Var OHUpdate
-  Var OHDiscord
   Var OHPrivacyShown
 
   Function OHPrivacyPageCreate
@@ -34,18 +32,14 @@
       Abort
     ${EndIf}
 
-    ${NSD_CreateLabel} 0 0 100% 52u "Your games, scenarios and settings stay on this computer. Your AI key and the game's prompts go only to the AI provider you choose. On its own, the game downloads the world map, contacts the community hub when you open it, and does the things below."
+    ${NSD_CreateLabel} 0 0 100% 52u "Your games, scenarios and settings stay on this computer. Your AI key and the game's prompts go only to the AI provider you choose. On its own, the game downloads the world map, contacts the community hub when you open it, and does the thing below."
     Pop $0
 
     ${NSD_CreateCheckbox} 0 56u 100% 12u "Check GitHub for updates when the game opens"
     Pop $OHUpdateBox
     ${NSD_Check} $OHUpdateBox
 
-    ${NSD_CreateCheckbox} 0 70u 100% 12u "Let Discord open the game from a friend's invitation (adds a link handler to Windows)"
-    Pop $OHDiscordBox
-    ${NSD_Check} $OHDiscordBox
-
-    ${NSD_CreateLink} 0 90u 100% 12u "Read the privacy policy: https://openhistoria.com/privacy/"
+    ${NSD_CreateLink} 0 76u 100% 12u "Read the privacy policy: https://openhistoria.com/privacy/"
     Pop $0
     ${NSD_OnClick} $0 OHOpenPrivacyPolicy
 
@@ -63,12 +57,6 @@
       StrCpy $OHUpdate "true"
     ${Else}
       StrCpy $OHUpdate "false"
-    ${EndIf}
-    ${NSD_GetState} $OHDiscordBox $0
-    ${If} $0 == ${BST_CHECKED}
-      StrCpy $OHDiscord "true"
-    ${Else}
-      StrCpy $OHDiscord "false"
     ${EndIf}
   FunctionEnd
 
@@ -91,7 +79,7 @@
   ${If} $OHPrivacyShown == "1"
     CreateDirectory "${OH_DATA_DIR}"
     FileOpen $0 "${OH_DATA_DIR}\install-options.json" w
-    FileWrite $0 '{"checkUpdates":$OHUpdate,"discordLaunch":$OHDiscord}$\r$\n'
+    FileWrite $0 '{"checkUpdates":$OHUpdate}$\r$\n'
     FileClose $0
   ${EndIf}
 !macroend

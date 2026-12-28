@@ -65,15 +65,6 @@ test("Performance mode: the profile running, why, and what a reload would change
     assert.equal(await line("Performance mode"), "Performance mode: full (memory not reported)");
 });
 
-test("Show what I am playing on Discord: the switch, and that it does nothing where Discord cannot be reached", async () => {
-    // On unless turned off. Node is not a build with a local server beside a
-    // Discord app, which is also what the website and the Android app are.
-    assert.equal(await line("Show what I am playing on Discord"), "Show what I am playing on Discord: on (inactive: this build cannot reach Discord)");
-    localStorage.setItem(MAP_SETTING_KEYS.discordPresence, "0");
-    assert.equal(await line("Show what I am playing on Discord"), "Show what I am playing on Discord: off (inactive: this build cannot reach Discord)");
-    localStorage.removeItem(MAP_SETTING_KEYS.discordPresence);
-});
-
 test("Seasons and weather: on unless the player turned it off", async () => {
     assert.equal(await line("Seasons and weather"), "Seasons and weather: on");
     localStorage.setItem(MAP_SETTING_KEYS.seasonsWeather, "0");

@@ -53,6 +53,19 @@ import { RELEASES } from "./notesReleases.js";
 // The updates since the notice existed, newest first (new ones at the top); with the past (notesPast.js) they
 // make UPDATES, newest first by date.
 const NEW_UPDATES = [
+  // Taken out at his word (docs/integration/code-scan/report.md).
+  {
+    id: "2026-12-less-behind-the-scenes",
+    kind: "minor",
+    date: "2026-12-27",
+    banners: [{
+      title: "Less behind the scenes",
+      items: [
+        "Discord is no longer told what you play. The setting for it is gone too.",
+        "Every politician's card has the same choices of height, build, eyes and hair as anybody's.",
+      ],
+    }],
+  },
   // More of the rules, his to change (docs/integration/open-rules/README.md).
   {
     id: "2026-12-more-rules",
