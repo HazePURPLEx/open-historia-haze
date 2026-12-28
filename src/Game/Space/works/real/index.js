@@ -14,12 +14,20 @@ import { createYard } from "./yard.js";
 import { createMoonship } from "../../weapons/look/moonship.js";
 import { createRookery } from "../../weapons/look/rookery.js";
 import { createShade } from "../../weapons/look/shade.js";
+import { createComets } from "../../weapons/look/comets.js";
+import { createDark } from "../../weapons/look/dark.js";
+import { createFlare } from "../../weapons/look/flare.js";
+import { createLegion } from "../../weapons/look/legion.js";
 import { createSatellite } from "../../weapons/look/satellite.js";
+import { createSeed } from "../../weapons/look/seed.js";
+import { createShore } from "../../weapons/look/shore.js";
+import { createStone } from "../../weapons/look/stone.js";
+import { createThief } from "../../weapons/look/thief.js";
 
 // (On its card the Sunderer is seen open and firing, and shut while it is being built.)
 const createSatelliteCard = () => { const one = createSatellite(), { set } = one; one.set = (more) => { const done = (more.built ?? 1) >= 1 ? 1 : 0; set({ ...more, open: done, charge: done, rings: done }); }; return one; };
 // (The Long Winter opens as it is built, and has the world it freezes beside it.)
 const ASLANT = new THREE.Quaternion().setFromEuler(new THREE.Euler(0.16, 0.42, 0.12));
 const createShadeCard = () => { const one = createShade(), { set } = one; one.set = (more) => set({ ...more, facing: ASLANT, spread: more.built ?? 1 }); return one; };
-export const MADE = Object.freeze({ lighthouse: createTower, yard: createYard, voice: createMast, cage: createCage, well: createWell, crown: createCrown, library: createLibrary, house: createHouse, lanterns: createLanterns, bridge: createBridge, cradle: createCradle, moon: createMoonship, sunderer: createSatelliteCard, rookery: createRookery, winter: createShadeCard });
-export const AROUND = Object.freeze(["cage", "well", "crown"]);
+export const MADE = Object.freeze({ lighthouse: createTower, yard: createYard, voice: createMast, cage: createCage, well: createWell, crown: createCrown, library: createLibrary, house: createHouse, lanterns: createLanterns, bridge: createBridge, cradle: createCradle, moon: createMoonship, sunderer: createSatelliteCard, rookery: createRookery, winter: createShadeCard, legion: createLegion, comets: createComets, stone: createStone, flare: createFlare, dark: createDark, thief: createThief, shore: createShore, seed: createSeed });
+export const AROUND = Object.freeze(["cage", "well", "crown", "shore"]);

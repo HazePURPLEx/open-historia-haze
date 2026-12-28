@@ -5,21 +5,28 @@ import * as THREE from "three";
 import { createBreaking } from "./look/breaking.js";
 import { createSatellite } from "./look/satellite.js";
 import { createStrike } from "./look/strike.js";
+import { createComets } from "./look/comets.js";
+import { createDark } from "./look/dark.js";
+import { createFlare } from "./look/flare.js";
+import { createLegion } from "./look/legion.js";
 import { createRookery } from "./look/rookery.js";
+import { createSeed } from "./look/seed.js";
 import { createShade } from "./look/shade.js";
-import { SHIP, VEIL, veilTo } from "./onMap.js";
+import { createStone } from "./look/stone.js";
+import { createThief } from "./look/thief.js";
+import { falling, HANGS, SHIP, VEIL, veilTo } from "./onMap.js";
 
 // (Over a world it is turned so that its blades are seen to open to both sides.)
 const UP = new THREE.Vector3(0, 1, 0), OUT = new THREE.Vector3(0, 0, 1), FROM = new THREE.Vector3(...SHIP.from);
-const ASIDE = new THREE.Vector3(0, 0, 1).cross(FROM).normalize().negate(), AIMED = new THREE.Quaternion().setFromRotationMatrix(new THREE.Matrix4().makeBasis(FROM.clone().cross(ASIDE), FROM, ASIDE)).multiply(new THREE.Quaternion().setFromAxisAngle(UP, 0.35)), RESTING = new THREE.Quaternion().setFromEuler(new THREE.Euler(0.95, 0.35, 1.15)), MIDDLE = 4.03, MOST = 6;
+const ASIDE = new THREE.Vector3(0, 0, 1).cross(FROM).normalize().negate(), ALONG = new THREE.Vector3(1, 0, 0), AIMED = new THREE.Quaternion().setFromRotationMatrix(new THREE.Matrix4().makeBasis(FROM.clone().cross(ASIDE), FROM, ASIDE)).multiply(new THREE.Quaternion().setFromAxisAngle(UP, 0.35)), RESTING = new THREE.Quaternion().setFromEuler(new THREE.Euler(0.95, 0.35, 1.15)), MIDDLE = 4.03, MOST = 6;
 const pictureOf = (one) => {
   const { w, h, data } = one || { w: 1, h: 1, data: new Uint8Array([62, 128, 0, 255]) }, four = data.length === w * h * 4 ? new Uint8Array(data.buffer, data.byteOffset, data.byteLength) : new Uint8Array(w * h * 4); if (four.length !== data.length) for (let n = 0; n < w * h; n += 1) four.set([data[n * 3], data[n * 3 + 1], data[n * 3 + 2], 255], n * 4);
   const t = new THREE.DataTexture(four, w, h); t.wrapS = THREE.RepeatWrapping; t.magFilter = t.minFilter = THREE.LinearFilter; t.needsUpdate = true; return t;
 };
 export const createNear = (renderer) => {
   const scene = new THREE.Scene(), camera = new THREE.PerspectiveCamera(32, 1, 0.001, 200), eye = new THREE.Vector3(), at = new THREE.Vector3(), off = new THREE.Vector3(); let globe = null, strike = null, pictures = []; const ships = [];
-  // What lies at rest beside its star as it is, and how it is turned: the carrier and the shade. `half`: half its length, its size being one.
-  const LIES = { rookery: { make: createRookery, half: 1.8, facing: new THREE.Quaternion().setFromEuler(new THREE.Euler(0.24, -0.42, 0.06)), of: [] }, winter: { make: createShade, half: 1, facing: new THREE.Quaternion().setFromEuler(new THREE.Euler(0.2, 0.6, 0.1)), of: [] } }, turned = new THREE.Quaternion(), way = new THREE.Vector3(), lying = [];
+  // What lies at rest beside its star as it is, and how it is turned: all but the Sunderer. `half`: half its length, its size being one.
+  const lies = (make, half, ...turn) => ({ make, half, facing: new THREE.Quaternion().setFromEuler(new THREE.Euler(...turn)), of: [] }), LIES = { rookery: lies(createRookery, 1.8, 0.24, -0.42, 0.06), winter: lies(createShade, 1, 0.2, 0.6, 0.1), legion: lies(createLegion, 1.55, 0.2, -0.45, 0.05), comets: lies(createComets, 1.1, 0, 0, 0), stone: lies(createStone, 1.35, 0.15, 0.3, 0.08), flare: lies(createFlare, 1.3, 0.1, -0.12, 0), dark: lies(createDark, 1.03, 0.27, 0.52, 0), thief: lies(createThief, 1.1, 0.36, 0, 0.1), seed: lies(createSeed, 1, 0.1, 0, 0) }, turned = new THREE.Quaternion(), way = new THREE.Vector3(), lying = [];
   const letGo = () => { if (globe) { scene.remove(globe.group, strike.group); globe.dispose(); strike.dispose(); } for (const one of pictures) one.dispose(); globe = strike = null; pictures = []; };
   return {
     /** The world that is to come apart: its `heights` and `clouds` (null for one with none) and its `skin`, the colour of its `air`, how `cloudy` it is. */
@@ -41,10 +48,12 @@ export const createNear = (renderer) => {
       for (const [kind, { make, half, facing, of }] of Object.entries(LIES)) {
         const here = all.filter((one) => one.kind === kind); while (of.length < Math.min(MOST, here.length)) { const one = make(); one.order(5 + lying.length * 0.1); scene.add(one.back); of.push(one); lying.push(one); }
         of.forEach((it, n) => {
-          const one = here[n]; if (!one || one.much <= 0.003) { it.back.visible = false; return; } his(one); const size = one.over ? one.size * VEIL.size : Math.max(one.least, one.size) / half; it.back.visible = true;
+          const one = here[n]; if (!one || one.much <= 0.003) { it.back.visible = false; return; } his(one); const hangs = one.over ? HANGS[kind] : null, size = one.over ? one.size * (hangs || VEIL).size : Math.max(one.least, one.size) / half; it.back.visible = true;
+          // (Upright over the ground; the Long Stone with its nose to it, the comets on their way down.)
+          if (hangs) { way.set(...hangs.way); const down = kind === "comets" ? falling(one.seconds) : { high: hangs.high, much: 1 }; at.addScaledVector(way, one.size * down.high); if (kind === "stone") turned.setFromUnitVectors(ALONG, off.copy(way).negate()); else if (kind === "comets") turned.identity(); else turned.setFromUnitVectors(UP, way); it.set({ x: at.x, y: at.y, z: at.z, size, facing: turned, sun: one.sun, eye, tint, seconds: one.seconds, charge: 1, reach: (hangs.high - 0.97) / hangs.size, much: one.much * down.much }); return; }
           // (Over a world the shade has its back to the star; he sees it a little from the side.)
           if (one.over) { way.set(...veilTo(one.sun)); at.addScaledVector(way, one.size * VEIL.high); turned.setFromUnitVectors(OUT, off.set(-way.x, -way.y, 0.85).normalize()); }
-          it.set({ x: at.x, y: at.y, z: at.z, size, facing: one.over ? turned : facing, sun: one.over ? way.toArray() : one.sun, eye, tint, seconds: one.seconds, much: one.much });
+          it.set({ x: at.x, y: at.y, z: at.z, size, facing: one.over ? turned : facing, sun: one.over ? way.toArray() : one.sun, eye, tint, seconds: one.seconds, charge: one.charge, much: one.much });
         });
       }
       const auto = renderer.autoClear; renderer.autoClear = false; renderer.clearDepth(); renderer.render(scene, camera); renderer.autoClear = auto;
