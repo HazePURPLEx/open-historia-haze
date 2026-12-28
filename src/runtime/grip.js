@@ -23,6 +23,8 @@ import { industryHold, lovedIn } from "./industry.js";
 import { staffIn } from "./ventureAbroad.js";
 import { doorSays } from "./doorsSay.js";
 import { ruleNumber } from "./rules/numbers.js";
+import { hisCountries, sayFrom, sayMost } from "./religions/says.js";
+import { religionsOf } from "./religions/kept.js";
 
 const list = (value) => (Array.isArray(value) ? value : []);
 const clean = (value) => String(value ?? "").replace(/\s+/g, " ").trim();
@@ -77,7 +79,8 @@ export const gripOf = (world, country, { date = "", beats = [], player = "", peo
     { key: "business", name: "Your business", got: jobs, why: staff && jobs ? [`${staff.toLocaleString("en-GB")} people work for you`, ...(loved > 1 ? ["You're known as good to work for"] : [])] : [] },
     { key: "people", name: "Your people in power", got: bounded(his.reduce((sum, one) => sum + (SEAT[one.weight] || 0), 0), GRIP_MOST.people), why: his.map((one) => one.name) },
     { key: "hold", name: "What you hold over them", above: above.map((one) => one.what), got: bounded([...needed, ...above].reduce((sum, one) => sum + one.worth, 0) + owing.length * OWED + Math.min(TURF_MOST, held), GRIP_MOST.hold), why: [...needed.map((one) => one.what), ...owing.map((one) => `${one.name} owes you`), ...turf.filter((one) => TURF[one.status]).map((one) => one.name)] },
-  ].map((row) => ({ above: [], ...row, got: Math.round(row.got), most: GRIP_MOST[row.key] }));
+    ...(religionsOf(world).founded.length ? [{ key: "religion", name: "Followers of your religion", got: sayFrom(world, country, date || world?.regions?.on || ""), why: [] }] : []),
+  ].map((row) => ({ above: [], ...row, got: Math.round(row.got), most: row.key === "religion" ? sayMost(world) : GRIP_MOST[row.key] }));
   const sum = rows.reduce((total, row) => total + row.got, 0), seat = hisSeats(world, country).sort((a, b) => SEATS[b.kind] - SEATS[a.kind])[0] || null, front = frontedFor(world).find((one) => same(one.country, country))?.front || "", value = office?.leads || front || taken ? 100 : bounded(sum + Math.max(office ? OFFICE : 0, SEATS[seat?.kind] || 0), 99);
   const step = STEPS.findLastIndex((one) => value >= one.at), face = step === 0 && rows[0].got >= FACE, chosen = step === 0 && !face && Boolean(office || seat), unseen = step === 0 && !face && needed.length + above.length > 0, inside = step === 0 && !face && !chosen && his.length > 0;
   // (An MP on the bottom step was told that nobody there had heard of him, and one with women of his in Congress that he was nobody.)
@@ -89,7 +92,7 @@ export const gripOf = (world, country, { date = "", beats = [], player = "", peo
 export const gripsWorth = (world, countries, { date = "", player = "" } = {}) => {
   const home = clean(world?.person?.home), character = normalizeCharacter(world?.character), offices = hisOffices(world, player), fronted = frontedFor(world), people = mayHoldPeople(world, { date });
   const turf = new Set(character.turf.filter((one) => TURF[one.status]).map((one) => { const at = placeNamed(one.where); return clean(at ? at.id.split("|")[0] : home).toLowerCase(); }));
-  const above = new Set(countriesFromSpace(world, date).map((name) => clean(name).toLowerCase()));
+  const above = new Set([...countriesFromSpace(world, date), ...hisCountries(world).filter((country) => sayFrom(world, country, date) > 0)].map((name) => clean(name).toLowerCase()));
   return countries.filter((country) => above.has(clean(country).toLowerCase()) || guarding(world, country, date).length > 0 || [...offices, ...fronted].some((one) => same(one.country, country)) || turf.has(clean(country).toLowerCase()) || staffOf(world, country) > 0 || heldByHim(world, country) > 0
     || neededFor(world?.deals, country, date).length > 0 || techNeeds(world, country, date).length > 0 || spaceNeeds(world, country, date).length > 0 || industryHold(world?.ventures, country, home).length > 0 || hisSeats(world, country).length > 0 || people(country));
 };

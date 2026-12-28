@@ -5,7 +5,7 @@ import os from "node:os";
 import path from "node:path";
 import { test } from "node:test";
 
-import { BUNDLED_SEED_ROOT, seedBundledScenarios } from "./bundledScenarios.js";
+import { BUNDLED_SEED_ROOT, isAsShipped, seedBundledScenarios } from "./bundledScenarios.js";
 
 const temp = () => fs.mkdtempSync(path.join(os.tmpdir(), "oh-bundled-"));
 const seedWith = (root, scenario = {}) => {
@@ -192,4 +192,20 @@ test("a copy updated from the Community page is still the game's: no older versi
   assert.deepEqual(await seedBundledScenarios({ store, dataDir, seedRoot }), ["kept your fate; added fate-latest"]);
   assert.deepEqual(store.links.get("fate-latest"), fifth);
   assert.deepEqual([...store.library.keys()], ["fate", "fate-latest"]);
+});
+
+test("a copy as it was brought in is one every machine with the game has; an edited one, and one of the player's own, isn't (B-588)", async () => {
+  const seedRoot = temp(), dataDir = temp(), store = fakeStore();
+  seedWith(seedRoot);
+  assert.equal(isAsShipped({ store, dataDir }, "fate"), false, "nothing brought in yet");
+  await seedBundledScenarios({ store, dataDir, seedRoot });
+  assert.equal(isAsShipped({ store, dataDir }, "fate"), true);
+  edit(store, "fate");
+  assert.equal(isAsShipped({ store, dataDir }, "fate"), false);
+  store.library.set("mine", { scenario: { id: "mine" } });
+  assert.equal(isAsShipped({ store, dataDir }, "mine"), false);
+  // Its map still goes with the game, as the other machine may have another version of it; only the question isn't asked (gameZip.js).
+  const zip = fs.readFileSync(new URL("../src/runtime/gameZip.js", import.meta.url), "utf8");
+  assert.match(zip, /if \(confirmCarryingScenario && !scenarioRef\.shipped\) \{/);
+  assert.doesNotMatch(zip.match(/const gameZipNeedsScenario = [\s\S]*?;/)[0], /shipped/);
 });

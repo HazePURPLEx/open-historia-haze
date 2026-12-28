@@ -36,6 +36,7 @@ import { OnYourWeb } from "../web/OnYourWeb.jsx";
 import { ofYou } from "./text.js";
 import { FacePick, PhotoOr } from "./FacePhoto.jsx";
 import { unstaged, leadsTo, onlyTexted, pastWith, tieOf, togetherSince } from "./model.js";
+import { Belief } from "./Belief.jsx";
 
 const FEW = 6;
 // What goes in his Advisor's box, for him to send or change: an Action like any other.
@@ -146,6 +147,7 @@ export function PersonPage({ one, world, date, player, people, commands, texting
         <Card title="Who they are" at={6}>
           {!works && card && card.status !== "active" && <Row label="They are">{STATUS_LABEL[card.status]}</Row>}
           <Row label="Species">{card?.species}</Row>
+          <Belief name={card?.name || name} />
           <Said label="Personality">{profile.personality}</Said>
           <Said label="Their life">{profile.life}</Said>
           {!works && <Said label="Where you'd find them">{card?.where}</Said>}

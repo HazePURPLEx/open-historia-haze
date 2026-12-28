@@ -585,6 +585,7 @@ import { beatsAfterVotes, beatsUntrue, daysToVote, homeNow, numbersSaid, skipVot
 import { regionOpsOf } from "../../runtime/regions/days.js";
 import { splitRegionLines } from "../../runtime/regions/lines.js";
 import { skipRegionsBlock } from "../../runtime/regions/told.js";
+import { religionCountries, skipReligionBlock, splitReligionLines } from "../../runtime/religions/lines.js";
 import { regionLocatorOf } from "../../runtime/regionLocator.js";
 import { leadersChanged, leadersInEvents } from "../../runtime/leadersChanged.js";
 import { skipOfficeBlock } from "../../runtime/hisOffice.js";
@@ -20511,7 +20512,7 @@ const sceneMapConsequences = async ({ bundle, outcome, generation, mapChanged = 
     world: bundle.world,
     game: bundle.game,
     playerCountry: normalizeString(bundle.game?.country),
-    analyze: directorAnalyzers({ bundle, review, sections: SCENE_REVIEW_SECTIONS, receipt }),
+    analyze: directorAnalyzers({ bundle, review, sections: SCENE_REVIEW_SECTIONS, receipt, warUpdates: merged.warUpdates }),
     // No places to look up: no Director asks (the review was handed them).
     findPlaces: null,
     resolveControl: (containers) => resolveRegionControlOps(containers, bundle.world),
@@ -21384,7 +21385,9 @@ const runJumpSegments = async ({ context, onEvents, onProgress, signal, state })
         netContext: votesWorld && !context.amend ? skipNetBlock(ledgerWorld, { from: beginsOn, to: daysTo, player: normalizeString(bundle.game?.country), orders: ordersLeft.length > 0 }) : "",
         countryContext: asItBegins ? [skipCountryBlock(asItBegins, homeNow(ledgerWorld), {
           date: beginsOn, orders: ordersLeft.length > 0,
-        }), skipRegionsBlock(asItBegins, homeNow(ledgerWorld), { date: beginsOn, player: normalizeString(bundle.game?.country) })].filter(Boolean).join("\n") : "",
+        }), skipRegionsBlock(asItBegins, homeNow(ledgerWorld), { date: beginsOn, player: normalizeString(bundle.game?.country) }), skipReligionBlock(asItBegins, homeNow(ledgerWorld), {
+          date: beginsOn, others: religionCountries(asItBegins, homeNow(ledgerWorld), { player: normalizeString(bundle.game?.country), date: beginsOn }),
+        })].filter(Boolean).join("\n") : "",
         sinceContext: votesWorld && !context.amend ? sinceLastSkipBlock(votesWorld, { date: beginsOn }) : "",
         officeContext: state.life && !context.amend ? skipOfficeBlock(ledgerWorld, normalizeString(bundle.game?.country)) : "",
         ...(away && !context.amend ? { homeContext: homecomingBlock(away), cameHome: { world: ledgerWorld, game: segmentBundle.game } } : {}),
@@ -22350,12 +22353,12 @@ const combatantPlacesOf = (event, gazetteer, world) => eventPlacesOnMap(event, g
 // A warring power the director left with no counter gets one from the engine
 // (nativeUnitDirector.js missingCombatantSpawns), placed like the director's own
 // spawns and kept by the same rules. In place, on the answer this skip uses.
-// `events`: the events the director was given, which the candidates number.
-const raiseMissingCombatants = async (answer, input, bundle, events = []) => {
+// `events`: the events the director was given, which the candidates number. `over`: the wars the same answer ends.
+const raiseMissingCombatants = async (answer, input, bundle, events = [], over = []) => {
   if (!answer) return;
   // Less the powers a battlefield already fields: their troops are the front
   // engine's to raise (frontApply.js).
-  const missing = withoutFrontPowers(missingCombatantSpawns(input, answer.payload), bundle?.world);
+  const missing = withoutFrontPowers(missingCombatantSpawns(input, answer.payload, { over }), bundle?.world);
   if (!missing.length) return;
   const context = await lazyLookupContext(bundle)();
   let gazetteer = null;
@@ -22476,12 +22479,12 @@ const placeStructureOrders = async (payload, world, events, receipt = null) => {
 // against those, and approximate placements are noted on `receipt` for the next
 // turn. `sections` is a Scene's list of checks; a jump passes none and runs the
 // unit and territory Directors as it always has.
-const directorAnalyzers = ({ bundle, review, sections = null, receipt = null }) => {
+const directorAnalyzers = ({ bundle, review, sections = null, receipt = null, warUpdates = [] }) => {
   const runs = (key) => !sections || sections.includes(key);
 
   const units = !runs("units") ? null : async (input, events) => {
     const answer = { payload: review.parts.units ?? unitDirectorUnavailable(), generation: { source: review.parts.units ? "ai" : "fallback" } };
-    await raiseMissingCombatants(answer, input, bundle, events);
+    await raiseMissingCombatants(answer, input, bundle, events, normalizeArray(warUpdates).filter((update) => update?.op === "end").map((update) => update.id));
     await placeDirectorOrders(answer.payload, bundle.world, events, receipt);
     return answer;
   };
@@ -22943,16 +22946,18 @@ const finishTimelineJump = async ({ context, signal, state }) => {
       const war = splitArmyLines(world, merged.characterUpdates, { events: merged.events, orders, from, to, land });
       // What one place of his country alone felt (runtime/regions/lines.js), the country's own number by its share.
       // And on the Net (runtime/net/byChat.js), each on the day of its event.
-      const netted = splitNetLines(world, war.rest, { events: merged.events, orders, from, to, beats });
+      // And who joined or left a religion, or a law on one (runtime/religions/lines.js).
+      const faiths = splitReligionLines(world, war.rest, { from, to });
+      const netted = splitNetLines(world, faiths.rest, { events: merged.events, orders, from, to, beats });
       // And with his suppliers (runtime/turf/suppliersTold.js).
       const supplied = splitSupplierLines(netted.rest, { events: merged.events, orders, from, to });
       const placed = splitRegionLines(world, supplied.rest, { events: merged.events, orders, country: homeNow(world) });
       const { pushes, stands, kept, stats, rest, refused: unread } = splitVoteLines(world, placed.rest, { events: merged.events, orders, from, to, beats, player: normalizeString(context.bundle.game?.country) });
-      const refused = [...war.refused, ...netted.refused, ...supplied.refused, ...placed.refused, ...unread];
+      const refused = [...war.refused, ...faiths.refused, ...netted.refused, ...supplied.refused, ...placed.refused, ...unread];
       merged.characterUpdates = rest;
       if (refused.length) logDebugEvent("turn", "Lines about a war, a vote or a country that counted for nothing.", refused.map(({ line, why }) => `${line} (${why})`));
       for (const { line, why } of refused.filter((row) => row.his)) noteReceipt(state.receipt, "dropped", `characterUpdates "${line}": ${why}`, { text: `One of your Actions: ${why}` });
-      merged.loop = { from, to, given: { wars: war.ops, ...(netted.orders.length ? { net: netted.orders } : {}), ...(supplied.orders.length ? { suppliers: supplied.orders } : {}), ...(war.units.length ? { units: war.units } : {}), ...(stands.length ? { stands } : {}), ...(kept.length ? { kept } : {}), pushes: weighed(world, pushes), stats: [...stats, ...placed.stats], ...(placed.regions.length ? { regions: placed.regions } : {}), leaders: leadersInEvents(world, merged.events), told: normalizeArray(state.votesTold) } };
+      merged.loop = { from, to, given: { wars: war.ops, ...(faiths.rows.length ? { religions: faiths.rows } : {}), ...(netted.orders.length ? { net: netted.orders } : {}), ...(supplied.orders.length ? { suppliers: supplied.orders } : {}), ...(war.units.length ? { units: war.units } : {}), ...(stands.length ? { stands } : {}), ...(kept.length ? { kept } : {}), pushes: weighed(world, pushes), stats: [...stats, ...placed.stats], ...(placed.regions.length ? { regions: placed.regions } : {}), leaders: leadersInEvents(world, merged.events), told: normalizeArray(state.votesTold) } };
       const passed = runDays(world, { ...merged.loop, beats, fired: state.scriptedEventState, land });
       // (Their results are told by now: the turn settles them the same, whatever else it finds.)
       merged.loop.given.settled = votesTold(passed.world, world);
@@ -23011,7 +23016,7 @@ const finishTimelineJump = async ({ context, signal, state }) => {
     world: bundle.world,
     game: bundle.game,
     playerCountry: normalizeString(bundle.game?.country),
-    analyze: directorAnalyzers({ bundle, review, receipt: state.receipt }),
+    analyze: directorAnalyzers({ bundle, review, receipt: state.receipt, warUpdates: merged.warUpdates }),
     // No places to look up here: a skip's directors never ask.
     findPlaces: null,
     resolveControl: (containers) => resolveRegionControlOps(containers, bundle.world),

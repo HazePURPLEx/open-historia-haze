@@ -53,6 +53,114 @@ import { RELEASES } from "./notesReleases.js";
 // The updates since the notice existed, newest first (new ones at the top); with the past (notesPast.js) they
 // make UPDATES, newest first by date.
 const NEW_UPDATES = [
+  // Religions (docs/integration/religions/README.md).
+  {
+    id: "2026-12-religions",
+    kind: "major",
+    date: "2026-12-28",
+    banners: [{
+      theme: "mosaic",
+      title: "Religions",
+      lead: "Every country has its real religions now. They change over the years, and you can found one of your own.",
+      sections: [
+        { heading: "On the map", icon: "map", items: [
+          "Press Religion on the Political map. Each place has the colour of its largest religion, stronger where more people share it.",
+          "Press a place to see all of its religions, with their branches.",
+          "How many follow each changes month by month, as it really does in each country.",
+        ] },
+        { heading: "Found your own", icon: "star", items: [
+          "Press Found a religion on that map: give it a name, a colour, what it teaches and where it begins.",
+          "It grows by itself, faster the better known you are and where people are unhappy.",
+          "Begin any religion in another place, or pay for a place of worship there.",
+        ] },
+        { heading: "What it does", icon: "people", items: [
+          "Followers of yours give you money each month and add to your say in their country.",
+          "Your religion can take a side in a vote, send followers to a war, or call for peace.",
+          "A country can make one religion official, or control or ban one.",
+        ] },
+        { heading: "Yours to decide", icon: "book", items: [
+          "Write down what you believe on You, and what anybody else believes on their page. The game never fills it in.",
+          "Every number is on the scenario's Rules & AI page, under Religion.",
+        ] },
+      ],
+    }],
+  },
+  // Faults of space found by playing it a whole night (docs/integration/space-age/next/playing.md).
+  {
+    id: "2026-12-space-put-right",
+    kind: "minor",
+    date: "2026-12-28",
+    banners: [{
+      title: "Space, put right",
+      items: [
+        "Your base on the Moon stands on grey ground again when you come back to it, not among seas and grass.",
+        "The buttons that ask for a launch site open the list of places to build one.",
+        "Your year's page counts the right days, and says how often a sum was paid.",
+        "What you need next names sums and numbers you can really press.",
+      ],
+    }],
+  },
+  // Known faults outside space, mended (docs/integration/bugs-outside-space/night-28-dec.md).
+  {
+    id: "2026-12-known-faults",
+    kind: "minor",
+    date: "2026-12-28",
+    banners: [{
+      title: "Known faults, mended",
+      items: [
+        "An Action that sends your own robots, guards or units sends as many as it says, even if you had fewer or they were still being made.",
+        "A war's name says \"the United States\" and \"the United Kingdom\" on every page.",
+        "Exporting a game of Fate no longer asks you about its map, which every copy of the game has.",
+        "What you order without a page of its own, such as standing for a seat, is in Record of changes in You, Settings, and can be undone there.",
+        "The event that tells of a peace no longer shows two new armies, and the Atlas keeps its ground however often you visit Space.",
+        "Settings, Diagnostics says that the log can hold names and story from your game, and not to put all of it in a public report.",
+      ],
+    }],
+  },
+  // Panels that fold, and a line that says what the map shows (docs/integration/usability/folding-panels.md).
+  {
+    id: "2026-12-folding-panels",
+    kind: "minor",
+    date: "2026-12-27",
+    banners: [{
+      title: "Panels that fold, and always knowing where you are",
+      items: [
+        "Press – on the panel at the right of a map to fold it down to its name. Press the name to open it again.",
+        "A folded panel stays folded on every map, in space and on the Net, until you open it.",
+        "The Advisor folds to a tab at the edge of the screen.",
+        "A line at the top left of the map says which country you are looking at.",
+        "When the country you have open is off the screen, the line says so, with a button to go to it. The rest of the map keeps its colours.",
+        "A country's panel no longer covers the one in space as you zoom out.",
+      ],
+    }],
+  },
+  // The Political map from far off (docs/integration/map-zoom/report.md).
+  {
+    id: "2026-12-clearer-map",
+    kind: "minor",
+    date: "2026-12-27",
+    banners: [{
+      title: "A clearer map",
+      items: [
+        "With a country open on Political, the rest of the world keeps its colours as you zoom out. The one you opened has a white line round it.",
+        "The sea is slate blue, with a paler edge along the coasts.",
+        "War marks move off the names of countries wherever there is room.",
+      ],
+    }],
+  },
+  // Taken out at his word (docs/integration/code-scan/report.md).
+  {
+    id: "2026-12-less-behind-the-scenes",
+    kind: "minor",
+    date: "2026-12-27",
+    banners: [{
+      title: "Less behind the scenes",
+      items: [
+        "Discord is no longer told what you play. The setting for it is gone too.",
+        "Every politician's card has the same choices of height, build, eyes and hair as anybody's.",
+      ],
+    }],
+  },
   // More of the rules, his to change (docs/integration/open-rules/README.md).
   {
     id: "2026-12-more-rules",

@@ -145,10 +145,12 @@ export const withDistrict = (world, player, { colony: id = "", at = 0, what = ""
 // What waits for the money, taken back.
 export const withoutNext = (world, id, at, when) => ({ world: withRow(world, id, ({ next }) => ({ next: next.filter((one) => one.at !== at) }), when.date) });
 
+// A colony as it is once all that is being built is ready. (Its plots by themselves, kept for the day, so that what they do is worked out once.)
+const allReady = new WeakMap(), onceReady = (colony, date) => { let had = allReady.get(colony.plots); if (had?.date !== date) allReady.set(colony.plots, had = { date, plots: colony.plots.map((one) => ({ ...one, on: date })) }); return { ...colony, plots: had.plots }; };
 // How many more homes it takes to come to the size that opens more ground, with what stands and is being built. (By what they hold as they stand: a better plot is never counted on.)
 export const homesFor = (world, colony, date) => {
   const more = opensMore(world, colony, date)?.people || 0; if (!more) return 0;
-  const all = { ...colony, plots: colony.plots.map((one) => ({ ...one, on: date })) }; return Math.max(0, Math.ceil((more / (giftsAt(world, colony.place, date).room * wideOf(colony)) - ROOM_AT_FIRST) / stageOf(more - 1).homes - doesOf(all, "homes", date)));
+  const all = onceReady(colony, date); return Math.max(0, Math.ceil((more / (giftsAt(world, colony.place, date).room * wideOf(colony)) - ROOM_AT_FIRST) / stageOf(more - 1).homes - doesOf(all, "homes", date)));
 };
 // What whoever runs it builds next, and what he is shown first: { at, what, why }, `why` "full" (homes: hardly any room), "room" (homes: its last plots, for the size after this one), "short" (a line runs short), "swap" (the same, in the place of `instead`), "lacks" (it has none) or "".
 // Enough homes first, one each of what everybody needs, then by what the colony is for.
@@ -157,7 +159,7 @@ const FEWEST = 10;
 const LIKES = Object.freeze({ homes: 5, works: 2, farm: 2, park: 2, mine: 1.5, power: 1.5, lab: 1, water: 1, air: 1, garrison: 0.75, shipyard: 0.75, port: 0.75 }), FIRST = ["homes", "works", "farm", "water", "park"];
 export const chooses = (world, colony, date) => {
   const free = freePlots(world, colony, date).filter((at) => !colony.next.some((one) => one.at === at)), { goal, green, mode } = ruleAt(world, colony.place), { likes: wanted } = goalOf(goal), turns = Boolean(ageOf(world).worlds[colony.place]?.bars);
-  const gifts = giftsAt(world, colony.place, date), has = Object.fromEntries(DISTRICT_KEYS.map((key) => [key, colony.plots.filter((one) => one.what === key).length])), later = { ...colony, plots: colony.plots.map((one) => ({ ...one, on: date })) };
+  const gifts = giftsAt(world, colony.place, date), has = Object.fromEntries(DISTRICT_KEYS.map((key) => [key, colony.plots.filter((one) => one.what === key).length])), later = onceReady(colony, date);
   // (A world is made green only by his own word: green.js, governors.js. Then the first Air works comes before all else, in the place of what there is most of where no plot is free.)
   const first = green && !turns && !has.air && !gifts.free && canGreen(colony.place, world);
   // (Built full and too small to grow into the size that opens more ground: whoever governs there puts homes in the place of what there is most of.)
@@ -183,7 +185,7 @@ const bestOf = (later, free, what, date) => {
 // The same for one he only names (orders.js), or -1 where no plot is free.
 export const plotFor = (world, colony, what, date) => {
   const free = freePlots(world, colony, date).filter((at) => !colony.next.some((one) => one.at === at));
-  return free.length && districtOf(what) ? bestOf({ ...colony, plots: colony.plots.map((one) => ({ ...one, on: date })) }, free, what, date) : -1;
+  return free.length && districtOf(what) ? bestOf(onceReady(colony, date), free, what, date) : -1;
 };
 
 // --- What it is for ----------------------------------------------------------------------------------------------------------------------
@@ -195,6 +197,8 @@ const grew = (was, now, on) => { const stage = stageOf(now.people); return stage
 // People who are there from a day on, however they came (an Ark, a gate): nobody is turned away, room or not. { world, happened }.
 export const withPeople = (world, id, many, day) => { const was = colonyBy(world, id), more = Math.max(0, Math.floor(many)); if (!was || !more) return { world, happened: [] }; const row = grew(was, { ...was, people: was.people + more }, day); return { world: withAge(withRow(world, id, () => ({ people: was.people + more })), (age) => told(age, row)), happened: row ? [row] : [] }; };
 export const SHIPLOAD = 100;
+// How many his own card for a colony offers to send at once.
+export const SENDS = Object.freeze([10, SHIPLOAD]);
 // People sent from the Earth on the next ship, up to a hundred: they are there the day it lands.
 export const withSettlers = (world, player, { colony: id = "", many = 10 } = {}, when) => {
   const colony = colonyBy(world, id), number = Math.max(1, Math.min(SHIPLOAD, Math.floor(Number(many)) || 1)), go = colony && waysTo(world, colony.place, when.date, { people: true })[0];

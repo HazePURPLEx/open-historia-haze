@@ -1,7 +1,7 @@
 /*! Open Historia — the flat Political map: tests © 2026 Nicholas Krol, AGPL-3.0-or-later (see LICENSE). */
 // Run: node --test src/Game/PoliticalMap/politicalMap.test.js
 // (docs/integration/the-map/README.md; HazePURPLEx, 2026-12-23.) On the shapes the game ships and the provinces it plays with.
-import { goldOf, strongEdge, washOf } from "./paint.js";
+import { goldOf, inSquares, offNames, quietOf, strongEdge, washOf } from "./paint.js";
 import { closeGaps } from "../../../scripts/maps/close-gaps.mjs";
 import test from "node:test";
 import assert from "node:assert/strict";
@@ -323,4 +323,33 @@ test("no border is on the map twice, once for each neighbour, so every one betwe
   const file = { scale: [1, 1], arcs: [[0, 0, 0, 10], [0, 10, -10, 0, 0, -10, 10, 0], [0, 10, 0, -5, 0, -5], [0, 0, 10, 0, 0, 10, -10, 0]], areas: { a: [[[0, 1]]], b: [[[2, 3]]] } };
   assert.deepEqual(closeGaps(file).map(({ took, from, wide, left }) => [took, from, wide, left]), [["a", ["b"], 0, undefined]]);
   assert.deepEqual(file.areas.b, [[[2, 3]]]); assert.deepEqual([...file.areas.a[0][0]].sort((a, b) => a - b), [~2, 1]);
+});
+
+test("the others go quiet as the open country fills the screen, and have their colours from far off", () => {
+  const { main } = model.country.get("Mali"), x = (main[0] + main[2]) / 2, y = (main[1] + main[3]) / 2, screen = { width: 1920, height: 995 };
+  const far = quietOf(main, { x, y, k: 0.04, ...screen }), near = quietOf(main, { x, y, k: 0.5, ...screen });
+  assert.ok(far > 0 && far <= 0.12, String(far));
+  assert.ok(near > 0.4 && near <= 0.58, String(near));
+  assert.equal(quietOf(main, { x: x + 9000, y, k: 0.5, ...screen }), 0);
+});
+
+test("a war mark moves off a name, stays in its own country, and stays put where there is no room", () => {
+  const name = [90, 95, 130, 105], mark = { x: 100, y: 100, size: 8 };
+  const taken = [name], moved = offNames(mark, taken, () => true), s = mark.size + 1;
+  assert.ok(moved.x - s >= name[2] || moved.x + s <= name[0] || moved.y - s >= name[3] || moved.y + s <= name[1]);
+  assert.equal(taken.length, 2);
+  assert.deepEqual(offNames(mark, [name], () => false), mark);
+  assert.deepEqual(offNames(mark, [], () => false), mark);
+});
+
+test("lines in squares: every line is in one, and each square's box holds its lines", () => {
+  const had = globalThis.Path2D;
+  let moves = 0;
+  globalThis.Path2D = class { moveTo() { moves += 1; } lineTo() {} };
+  try {
+    const squares = inSquares([[0, 0, 100, 100], [200, 50, 300, 400], [9000, 0, 9100, 10]]);
+    assert.equal(squares.length, 2);
+    assert.equal(moves, 3);
+    assert.deepEqual(squares[0].box, [0, 0, 300, 400]);
+  } finally { globalThis.Path2D = had; }
 });

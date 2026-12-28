@@ -123,7 +123,7 @@ test("a card says what is known and leaves out the rest", () => {
   const card = provinceView(world(), YORKSHIRE, at(START));
   assert.deepEqual([card.name, card.note, row(card, "people"), row(card, "out"), row(card, "made"), card.damage, card.war], ["Yorkshire", "Leeds, Sheffield, Hull, York", "5.39 million", "6.1%", "£20,351", null, null]);
   const other = provinceView(world(), "Norway|Svalbard", at(START));
-  assert.deepEqual(other.rows.map((one) => one.key), ["people"]);
+  assert.deepEqual(other.rows.map((one) => one.key), ["people", "religion"]);
   const norway = countryView2(world(), "Norway", at(START));
   assert.deepEqual([norway.rows.filter((one) => one.bar).map((one) => one.key), row(norway, "leader"), row(norway, "headOfState")], [["support", "stability"], "Erna Solberg", undefined]);
   assert.ok(![card, other, norway].some((one) => /undefined|NaN|null|unknown/i.test(one.rows.map((each) => `${each.name} ${each.say}`).join())));

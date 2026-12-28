@@ -3,7 +3,7 @@
 // Then, as often as you like, send it steps, which run as the body of an async function with the helpers below:
 //   (cat how.js; echo 'await to({ level: 0, place: "mars" }); return await rest()') | curl -s --data-binary @- http://127.0.0.1:9500/
 // It has a real window (on Xvfb, for a machine without a screen), as WebGL isn't there without one. Without a graphics card compare before and after only.
-import { spawn } from "node:child_process"; import http from "node:http"; import fs from "node:fs";
+import { spawn } from "node:child_process"; import http from "node:http"; import fs from "node:fs"; import { FIND_MAP } from "../find-map.js";
 const [, , port = "3000", W = "1366", H = "768"] = process.argv, FIREFOX = process.env.FIREFOX || "/tmp/firefox", OUT = process.env.OUT || "/tmp", home = fs.mkdtempSync("/tmp/firefox-home-");
 const base="http://127.0.0.1:4460", x=spawn("Xvfb",[":77","-screen","0",`${+W+40}x${+H+200}x24`,"+extension","GLX"],{stdio:"ignore"}); await new Promise(r=>setTimeout(r,1500));
 const env={...process.env,DISPLAY:":77",LIBGL_ALWAYS_SOFTWARE:"1",HOME:home}; delete env.LD_LIBRARY_PATH;
@@ -17,5 +17,5 @@ const size=await js("return [innerWidth,innerHeight,outerWidth,outerHeight]"); a
 const wheel=(x,y,dy)=>act([{type:"wheel",id:"w",actions:[{type:"scroll",x,y,deltaX:0,deltaY:dy,duration:0}]}]), drag=(x,y,dx,dy,n=6)=>act([{type:"pointer",id:"m",parameters:{pointerType:"mouse"},actions:[{type:"pointerMove",x,y,duration:0},{type:"pointerDown",button:0},...Array.from({length:n},(_,k)=>({type:"pointerMove",x:Math.round(x+dx*(k+1)/n),y:Math.round(y+dy*(k+1)/n),duration:60})),{type:"pointerUp",button:0}]}]), tap=(x,y)=>act([{type:"pointer",id:"m",parameters:{pointerType:"mouse"},actions:[{type:"pointerMove",x,y,duration:0},{type:"pointerDown",button:0},{type:"pointerUp",button:0}]}]);
 const press=(re,sel="button")=>js(`const all=[...document.querySelectorAll(a[1])].filter(x=>x.offsetParent!==null),e=all.find(x=>new RegExp(a[0]).test((x.getAttribute("aria-label")||"")+"|"+x.innerText.trim())); if(!e) throw new Error("none "+a[0]+": "+all.map(x=>x.innerText.replace(/\\s+/g," ")).slice(0,60).join(" / ")); e.click();`,re,sel);
 const at=()=>js(`const o=window.ohSpace?.at(); return o&&{l:+o.l.toFixed(3),aim:+o.aim.toFixed(3),x:o.x,y:o.y,star:o.star?.key,place:o.world?.place,spot:o.spot?.id,fly:o.fly,lon:+o.lon.toFixed(3),tilt:+o.tilt.toFixed(3),ground:o.ground}`), body=()=>js("return document.body.innerText.slice(0,1500)"), open=(u=`http://127.0.0.1:${port}/`)=>ask("POST",S+"/url",{url:u});
-const h={js,wait,shot,act,wheel,drag,tap,press,at,body,open,ask,S};
+const h={FIND_MAP,js,wait,shot,act,wheel,drag,tap,press,at,body,open,ask,S};
 http.createServer((q,r)=>{ let b=""; q.on("data",d=>b+=d); q.on("end",async()=>{ let o; try{ o=await new (Object.getPrototypeOf(async()=>{}).constructor)(...Object.keys(h),b)(...Object.values(h)); }catch(e){ o="ERR "+e.message.slice(0,1200); } r.end((typeof o==="string"?o:JSON.stringify(o)??"")+"\n"); }); }).listen(9500);
