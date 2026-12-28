@@ -195,6 +195,7 @@ const NEW_UPDATES = [
           "Space has its own music now: a quiet piece for looking around, and two techno pieces. They take turns.",
           "Go close to a black hole and you hear it hum. The closer you are, the louder it gets.",
           "Send a fleet to another star and you hear its hyperdrive.",
+          "Fly your own ship and you hear its engine and its guns. Each of the four sounds different.",
           "Sound effects have their own volume now: Settings, Sound.",
         ],
       },
