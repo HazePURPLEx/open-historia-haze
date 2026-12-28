@@ -21,9 +21,9 @@ import { TimeHere } from "../../Live/LiveTime.jsx";
 import { setMode } from "../seat/seat.js";
 import { useSeat } from "../seat/useSeat.js";
 import { pressSpaceTime } from "../spaceTimePress.js";
-import { hisCity } from "../land/hisCity.js";
 import { createDown } from "../land/inGame.js";
 import { drawDown, farSaid, quickSaid, saidDown } from "../land/over.js";
+import { hisCity } from "../walk/hisCity.js";
 import { daySaid } from "../spaceView.js";
 import { craftOfDesign } from "./design.js";
 import { landingsOn } from "./marks.js";
@@ -140,7 +140,7 @@ export default function Flight({ said, go, bars, onEnd, wish }) {
       const now = today(), way = fliesRound(now.world, now.when.date), him = himOn(now.world, now.when.date);
       // (On his way somewhere already: he comes in under the light of it, and goes on.)
       const made = await placed(way || "earth", now); if (gone) return;
-      const craft = craftFor(now.world), calm = reduceMotionEnabled(), its = createDown({ canvas: canvas.current, calm, hear, city: (mark) => { const { world, when: { date } } = today(), place = fliesRound(world, date); return hisCity(world, place, mark.key, date, latest.current.bars(place)); } }), dressed = its.dress(made);
+      const craft = craftFor(now.world), calm = reduceMotionEnabled(), its = createDown({ canvas: canvas.current, calm, hear, city: (mark) => { const { world, when: { date } } = today(), place = fliesRound(world, date); return hisCity(world, place, mark.key, date); } }), dressed = its.dress(made);
       fly.current = createFly(canvas.current, { place: made, calm, craft, under: !way, hear }); its.arrive(fly.current, craft, dressed); ground.current = its; size(); fly.current.begin(); before = performance.now(); frame = requestAnimationFrame(turn);
       if (way) setStage("fly"); else void leave("", him?.state === "coming" ? "the Earth" : him?.to || "");
     })().catch((error) => { console.warn("[flight]", error); if (!gone) setStage("none"); });
