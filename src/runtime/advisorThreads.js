@@ -6,6 +6,8 @@ import { getPoliticalProfile } from "./politicalActors.js";
 export const CHIEF_ADVISOR_THREAD = "chief";
 // The galaxy's own chat (space/age/galaxyAdvisor.js): nobody's contact, and never told to the Advisor or to anything else that asks an AI.
 export const GALAXY_THREAD = "galaxy";
+// The talk with the Liss (space/age/lissTold.js): the same.
+export const LISS_THREAD = "liss";
 export const ADVISOR_PERSONALITY_MAX_CHARS = 1200;
 export const ADVISOR_CONTACT_ROLE = "advisor-contact";
 export const ADVISOR_GROUP_ROLE = "advisor-group";
@@ -352,7 +354,7 @@ export const withSavedActionReceipts = (current, saved) => {
 
 export const replaceAdvisorThread = (entries, threadId, messages, { clearNotices = false } = {}) => {
   const group = advisorGroups(entries).find((entry) => entry.id === threadId);
-  if (threadId !== CHIEF_ADVISOR_THREAD && threadId !== GALAXY_THREAD && !group && !advisorContacts(entries).some((entry) => entry.id === threadId)) {
+  if (threadId !== CHIEF_ADVISOR_THREAD && threadId !== GALAXY_THREAD && threadId !== LISS_THREAD && !group && !advisorContacts(entries).some((entry) => entry.id === threadId)) {
     throw new Error("Cannot write an unknown Advisor conversation.");
   }
   const source = array(entries);

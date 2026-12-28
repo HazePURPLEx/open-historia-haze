@@ -5,7 +5,7 @@
 //
 //   node scripts/space-age/long-game.mjs [--who=steady] [--years=100] [--json=file] [--keep=folder]
 import fs from "node:fs";
-import { act, begun, FIRST_DAY, holds, ME, people, PLAYERS, pounds } from "./play-money.mjs";
+import { act, begun, taxed, FIRST_DAY, holds, ME, people, PLAYERS, pounds } from "./play-money.mjs";
 import { withMoneyIn } from "../../src/runtime/character.js";
 import { addGameDays, diffGameDays } from "../../src/runtime/gameDates.js";
 import { normalizeSpace } from "../../src/runtime/space/atWork.js";
@@ -36,7 +36,7 @@ for (let year = 0; year < YEARS; year += 1) {
     const next = n === steps - 1 ? end : `${2016 + year}-${String(1 + (12 / steps) * (n + 1)).padStart(2, "0")}-01`, before = holds(world);
     world = act(world, who, at); row.built += before - holds(world);
     for (const { amount } of monthOn(world, at)) row[amount > 0 ? "in" : "out"] += Math.abs(amount) * (12 / steps);
-    const done = settleSpace(world, ME, at, next); world = withMoneyIn(done.world, ME, { amount: who.earns * (12 / steps), text: "From what he has on Earth", date: next }).world; at = next;
+    const done = settleSpace(world, ME, at, next); world = withMoneyIn(done.world, ME, { amount: who.earns * (12 / steps), text: "From what he has on Earth", date: next, taxable: true }).world; world = taxed(world, next); at = next;
     for (const one of done.ofAge) { const what = one.what === "choice" ? `choice (${one.id.split(":")[0]})` : one.what === "pirates" && /^Pirates (took|stopped)/.test(one.says) ? "raid" : one.what; counts[what] = (counts[what] || 0) + 1; (row.told ??= {})[one.what] = (row.told[one.what] || 0) + 1; if (NEW.has(one.what)) { row.new += 1; events.push({ on: one.on, what: one.what, stage: one.stage, says: one.says }); } }
     const homes = coloniesOf(world, at);
     // Which line runs short, and round how many of his stars; and what "What you need next" tells him.

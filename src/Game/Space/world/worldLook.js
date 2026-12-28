@@ -7,13 +7,13 @@ import { seaLevel } from "./worldMaps.js";
 const RAD = Math.PI / 180;
 export const clamp = (value, low, high) => Math.max(low, Math.min(high, value));
 export const smooth = (from, to, value) => { const t = clamp((value - from) / (to - from), 0, 1); return t * t * (3 - 2 * t); };
-export const barsNow = (raw) => ({ air: raw[0] / 100, warmth: raw[1] / 100, water: raw[2] / 100, life: raw[3] / 100 });
+export const barsNow = (raw) => ({ air: raw[0] / 100, warmth: raw[1] / 100, water: raw[2] / 100, life: raw[3] / 100, frost: (raw[4] || 0) / 100 });
 export const barsBetween = (from, to, part) => Object.fromEntries(Object.keys(to).map((key) => [key, from[key] + (to[key] - from[key]) * part]));
 export const sameBars = (a, b) => Object.keys(b).every((key) => Math.abs(a[key] - b[key]) < 1e-4);
 
 // Venus hides under its own cloud until it has cooled, and Titan under its haze until it is warm. A world too small to hold air has a roof.
 const VEILS = Object.freeze({ venus: [0.86, 0.68, 0.38], saturn: [0.72, 0.42, 0.14] }), OPEN = new Set(["mars", "venus", "saturn"]);
-export const worldLook = (place, bars) => ({ bars, sea: seaLevel(bars.water * smooth(0.04, 0.2, bars.air)), veil: VEILS[place] ? 0.96 * (1 - smooth(0.12, 0.62, bars.warmth)) : 0, veilColour: VEILS[place] || [0, 0, 0], roof: OPEN.has(place) || placeAt(place)?.roof === false ? 0 : smooth(0.05, 0.3, bars.air) });
+export const worldLook = (place, bars) => ({ bars, sea: seaLevel(bars.water * smooth(0.04, 0.2, bars.air)), veil: VEILS[place] ? 0.96 * (1 - smooth(0.12, 0.62, bars.warmth)) * (1 - (bars.frost || 0)) : 0, veilColour: VEILS[place] || [0, 0, 0], roof: OPEN.has(place) || placeAt(place)?.roof === false ? 0 : smooth(0.05, 0.3, bars.air) });
 // The colour of its rim, 0 to 255: dust while the air is thin, blue once it is thick; null for none.
 export const rimOf = (bars) => { const t = smooth(0.12, 0.62, bars.air), k = Math.min(1, bars.air * 2.4); return bars.air < 0.005 ? null : [226 - 90 * t, 164 + 26 * t, 124 + 126 * t].map((one) => one * (0.55 + 0.45 * k)); };
 

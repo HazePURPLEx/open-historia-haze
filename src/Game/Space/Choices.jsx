@@ -5,6 +5,7 @@ import React, { useMemo, useState } from "react";
 import { alwaysKey, alwaysOf, alwaysSaid, withAlways } from "../../runtime/space/age/always.js";
 import { askTerms, withAskAnswered } from "../../runtime/space/age/asks.js";
 import { choicesOf, findBrings, findSaid, FINDS, withChoice, withChoiceAlways } from "../../runtime/space/age/choices.js";
+import { remembered, worthOf } from "../../runtime/space/age/meetings.js";
 import { asksOf, askSaid, KINDS } from "../../runtime/space/age/programmes.js";
 import { RICH, richBrings } from "../../runtime/space/age/surprises.js";
 import { skillsOf } from "../../runtime/space/age/governed.js";
@@ -77,6 +78,16 @@ function Rich({ one, world, said, answer, always }) {
     <button type="button" className="oh-win-quiet" disabled={said.busy} onClick={() => always("share")}>They share it, now and every time</button>
   </>;
 }
+// The white ship that watches (runtime/space/age/meetings.js).
+function Ship({ world, said, answer }) {
+  const years = remembered(world) / 12, waited = worthOf(world, "wait"), guns = -worthOf(world, "guns");
+  return <>
+    <h3>A white ship stands at the edge of the solar system, and doesn't answer</h3>
+    <p>It is nobody's on the Earth. It has no guns that anybody can see, and it only watches.</p>
+    <button type="button" className="oh-win-row oh-space-find" disabled={said.busy} onClick={() => answer("wait")}><span>Let it watch</span><em>{`Whoever they are, they think better of you for ${years} years: ${waited} points of 100`}</em></button>
+    <button type="button" className="oh-win-row oh-space-find" disabled={said.busy} onClick={() => answer("guns")}><span>Raise your guns</span><em>{`It leaves at once, and they think worse of you for ${years} years: ${guns} points of 100`}</em></button>
+  </>;
+}
 // What a country asks. (The same as on its own page: CountriesPage.jsx.)
 function Country({ one, world, when, said, answer, onOthers }) {
   const { ask } = one, { sale } = KINDS[ask.kind], { cost, month } = askTerms(world, ask, when.date);
@@ -99,7 +110,7 @@ export function StandingAnswers({ world, when, said }) {
     {all.map(({ key, answer, times, last }) => { const one = alwaysSaid(key); return <div key={key}><span>{one.says}<em>{one.answers[answer]}</em>{times > 0 && <em>{times === 1 ? "Done once for you, on" : `Done ${times} times for you, last on`} <span data-no-translate="">{daySaid(last)}</span></em>}</span><button type="button" className="oh-win-quiet" disabled={said.busy} onClick={() => void said.write((was) => withAlways(was, key, "", when))}>Ask me again</button></div>; })}
   </article>;
 }
-const KIND = { country: Country, sea: Sea, runner: Runner, dig: Dig, wish: Wish, rich: Rich, faction: Faction };
+const KIND = { country: Country, sea: Sea, runner: Runner, dig: Dig, wish: Wish, rich: Rich, faction: Faction, ship: Ship };
 const keyOf = (one) => (one.kind === "country" ? `country:${one.ask.kind}` : alwaysKey(one));
 // The first stands open, and the rest are a line each until he presses one: so what he needs next is never pushed off the card by what can wait.
 export function Choices({ world, player, when, said, onWorld, onFactions, onOthers }) {

@@ -34,10 +34,10 @@ export const nightsMayBeWith = (world, { date = "" } = {}) => {
 // What the skip is told; "" where there is nobody it could be. i18n-ignore: the model's instructions, never shown.
 export const skipNightsBlock = (world, { player = "he", date = "" } = {}) => {
   if (!nightsMayBeWith(world, { date }).length) return "";
-  return `[Nights Together]\nWhere the period's story, his plans or his orders have ${player} spend the night as lovers with somebody known to be 18 or over, a first night too, add one characterUpdates line for her: night | with: <her name> | dates: <YYYY-MM-DD, YYYY-MM-DD…>. Her name and the days only, no detail there or in the events.`;
+  return `[Nights Together]\nWhere the period's story, his plans or his orders have ${player} spend the night as lovers with somebody known to be 18 or over, a first night too, add one characterUpdates line for her: night | with: <her name> | dates: <YYYY-MM-DD, YYYY-MM-DD…>. Her name and the days only, no detail there or in the events. Never one the story did not have, never his family, never a real person, never a robot, and never with somebody who said no.`;
 };
 
-const LINE = wordLine("night")
+const LINE = wordLine("night");
 const readNightLines = (lines) => list(lines).flatMap((entry) => String(entry ?? "").split("\n")).flatMap((line) => {
   const match = line.match(LINE);
   if (!match) return [];

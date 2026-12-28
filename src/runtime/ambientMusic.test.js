@@ -1180,7 +1180,7 @@ test("a browser that still refuses is asked again at the next click; a file that
 });
 
 test("the scene is where the player is", () => {
-  assert.deepEqual([...MUSIC_SCENES], ["menu", "loading", "game", "atWar", "war"]);
+  assert.deepEqual([...MUSIC_SCENES], ["menu", "loading", "game", "atWar", "war", "space"]);
   assert.equal(musicSceneOf({ inMenu: true, loading: true, atWar: true, war: true }), "menu");
   // "When entering a game thats already opened ... dont do the whole music ramp up thing": a game drawn once
   // this session is remembered, and the screen reports no loading for it.
@@ -1214,7 +1214,7 @@ test("the scene is where the player is", () => {
   assert.ok(screen.includes("const atWar = hasFronts && fightingIn(warFronts);"));
   // The war room open on troops built up in peace (no war fought or frozen) is no war: the game's music
   // ("if you have deployed troops but no conflicts there should be no war music", 2026-11-13).
-  assert.ok(screen.includes("musicSceneOf({ inMenu: mainMenuOpen || hasNoGames, loading: showGameLoading && !reopening, atWar: atWar || inWar, war: battlefieldShown && (atWar || inWar) })"));
+  assert.ok(screen.includes("musicSceneOf({ inMenu: mainMenuOpen || hasNoGames, loading: showGameLoading && !reopening, atWar: atWar || inWar, war: battlefieldShown && (atWar || inWar), space: spaceShown })"));
   assert.equal(musicSceneOf({ war: false, atWar: false }), "game", "war room open in peace");
   assert.ok(screen.includes("useEffect(() => { setMusicScene(musicScene); }, [musicScene]);"));
   // The open game's scenario's own music, told before the scene it is for.
@@ -1223,7 +1223,7 @@ test("the scene is where the player is", () => {
   assert.ok(screen.includes("useEffect(() => { followScenarioMusic(JSON.parse(scenarioMusicKey)); }, [scenarioMusicKey]);"));
   assert.ok(screen.indexOf("followScenarioMusic(JSON.parse(scenarioMusicKey))") < screen.indexOf("setMusicScene(musicScene)"));
   // Started once, for every build, where the page starts; and no page, no music, no error.
-  assert.ok(read("src/main.jsx").includes("startMusic({ env: import.meta.env });"));
+  assert.ok(read("src/main.jsx").includes("startMusic({ env: import.meta.env, onSpace: (on) => spaceSound().music(on) });"));
   assert.equal(startMusic({ win: null, doc: null }), null);
   setMusicScene("war");
   setMusicPlaylists({ game: [hubTrack("a")] });

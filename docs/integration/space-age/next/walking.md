@@ -59,25 +59,6 @@ Somebody on the beach walks under the bridges where the sand lies lower than 2.5
 
 A picture takes 5.3 to 5.8 million triangles without people and 7.5 to 11.2 million with them, shadows and mirror counted. Only software drawing was measured.
 
-## A tide city of the Liss
-
-`isles/` is a city of its own on a sea three metres deep, with the same walking, material and finish. `scripts/space-age/walk-test/worlds-liss.js` puts it on a page (`build.mjs <folder> liss`): he starts at the port, on the square or among the houses.
-
-| File | What it does |
-| --- | --- |
-| `isles/plan.js` | The island, 20 terraces on stilts, 24 bridges, paths, the sea's bed, what grows where. Pure, tested. |
-| `isles/look.js` | What only this city is made of (shell, bronze, reef stone, cloth), and how the water colours all that lies under it. |
-| `isles/sea.js` | The bed and the surface. The surface mirrors the city at half size; what stands under it is coloured by its own material. |
-| `isles/parts.js` | Shell houses, towers with plates, petal towers, the council's shell, stalls, boats, lamps, benches, rails. |
-| `isles/plants.js` | Palms, sea fans, rosettes, grass, corals. |
-| `isles/scene.js` | `createIsles({ canvas })`, with the same answers as `createWalk`. `folk` is the layer for people, whom the water doesn't mirror. |
-
-`scripts/space-age/walk-test/liss.js` dresses the scene maker's people as Liss, after the looks in `scripts/space-age/alien-looks/liss-people.js` on `claude/project-thread-uenqn1`. All of them are grown.
-
-Somebody on the beach walks under the bridges where the sand lies lower than 2.5 m under them (`HEADROOM`); `groundOf(x, z, y)` and `solid()` go by how high his feet are. Nearer the square the bridges are too low and stop him. Water deeper than half a metre stops him too, and so does the edge, 330 m from the middle: nobody swims.
-
-A picture takes 5.3 to 5.8 million triangles without people and 7.5 to 11.2 million with them, shadows and mirror counted. Only software drawing was measured.
-
 ## What it costs
 
 | | 2022 | 2028 | 2066 |

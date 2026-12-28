@@ -108,6 +108,10 @@ export const skipInSpace = hostOnly(async (...args) => (await spaceSkips()).skip
 export const flyToWorld = hostOnly(async (...args) => (await spaceSkips()).flyToWorld(...args));
 export const startTheEarth = hostOnly(async (...args) => (await spaceSkips()).startTheEarth(...args));
 export const backToTheDayYouLeft = hostOnly(async (...args) => (await spaceSkips()).backToTheDayYouLeft(...args));
+// Time that runs by itself on Earth (liveTime.js).
+const liveTime = () => import("./liveTime.js");
+export const runLive = hostOnly(async (...args) => (await liveTime()).runLive(...args));
+export const pauseLive = async () => (await liveTime()).pauseLive();
 // Intervene: stop the last turn after the events revealed so far (intervene.js).
 export const canInterveneInLastTurn = async (...args) => (await gameplay()).canInterveneInLastTurn(...args);
 export const interveneAfterEvent = hostOnly(async (...args) => (await gameplay()).interveneAfterEvent(...args));

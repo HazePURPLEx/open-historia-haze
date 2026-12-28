@@ -39,6 +39,7 @@ import { readAdvisorGroupSettings } from "../Game/AI/advisorGroupSettings.js";
 import { deviceProfileForLog } from "./deviceProfile.js";
 import { currentInterfaceSize } from "./interfaceSize.js";
 import { musicEnabled, musicVolume } from "./ambientMusic.js";
+import { effectsVolumeOf } from "./vaultSounds.js";
 import { GAME_BASEMAP_PICK_PREFIX } from "./basemapPick.js";
 import { DEFAULT_BASEMAP_ID } from "./assets.js";
 
@@ -82,6 +83,7 @@ registerSettingsSnapshot("Sound", () => [
     ["Music", onOff(musicEnabled())],
     ["Music volume", `${musicVolume()}%`],
     ["Sound effects", onOff(getMapSettingDefaultOn(MAP_SETTING_KEYS.soundEffects))],
+    ["Effects volume", `${effectsVolumeOf(getMapSettingValue(MAP_SETTING_KEYS.effectsVolume, ""))}%`],
 ]);
 
 const gamesWithOwnBasemapPick = () => {

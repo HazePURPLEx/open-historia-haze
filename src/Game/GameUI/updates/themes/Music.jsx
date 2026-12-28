@@ -12,7 +12,7 @@
 
 import React, { useRef, useState } from "react";
 
-import { soundEffectsEnabled } from "../../../../runtime/vaultSounds.js";
+import { effectsVolume, soundEffectsEnabled } from "../../../../runtime/vaultSounds.js";
 import { Brackets, FeatureCards, ICONS, Plate, Reveal, Rule, forever, motion, noticeDate, useNarrow, useStill } from "../updateKit.jsx";
 import { MUSIC_CREAM, MUSIC_GOLD, MUSIC_INK, MUSIC_SERIF } from "./musicChrome.js";
 
@@ -25,7 +25,8 @@ const PITCHES = [523.25, 587.33, 659.25, 783.99, 880, 1046.5, 1174.66, 1318.51, 
 // One music-box note.
 let audio = null;
 const ring = (frequency) => {
-  if (!soundEffectsEnabled()) return;
+  const volume = effectsVolume();
+  if (!soundEffectsEnabled() || !volume) return;
   try {
     const Context = window.AudioContext ?? window.webkitAudioContext;
     if (!Context) return;
@@ -34,7 +35,7 @@ const ring = (frequency) => {
     const now = audio.currentTime;
     const level = audio.createGain();
     level.gain.setValueAtTime(0.0001, now);
-    level.gain.linearRampToValueAtTime(0.16, now + 0.008);
+    level.gain.linearRampToValueAtTime(0.16 * volume, now + 0.008);
     level.gain.exponentialRampToValueAtTime(0.0001, now + 1.5);
     level.connect(audio.destination);
     const tone = audio.createOscillator();

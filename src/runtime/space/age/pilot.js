@@ -5,6 +5,8 @@
 //      ships    those he has, the first he bought first     kind   a key of OWN_SHIPS     on   the day he bought it
 //      flies    the id of the one he flies: he changes to another wherever he stands
 //
+// A ship of his own design (design.js) is one more to fly, for nothing, once he has bought any: it isn't in `ships`, and its id and kind are OWN_DESIGN.
+//
 // Any of them takes him wherever a ship of his fleets could go, as soon, by the best engine he has found (roads.js): the way itself is him.js's. As he leaves the Earth it
 // stops (stopped.js), so that only space goes on while he is out there, and it catches up when he comes home. What a ship costs, and what he needs before
 // he can buy one, are his to change on the Rules & AI page (rules/numbers.js). Nothing here is told to the AI. Pure.
@@ -12,6 +14,7 @@ import { fortuneOf, withMoneyOut } from "../../character.js";
 import { ruleHolds, ruleNumber } from "../../rules/numbers.js";
 import { PLACE_KEYS, PLACES, placeAt, placeName } from "../places.js";
 import { siteOf } from "../program.js";
+import { designOf, GUNS, HULLS, OWN_DESIGN } from "./design.js";
 import { goingHome, stoppedOf, withEarthStopped } from "./stopped.js";
 import { himOn, spotsOn, wayFor, withHim, withHimHome } from "./him.js";
 import { isGone } from "./gone.js";
@@ -22,10 +25,12 @@ import { seenOn } from "./starMap.js";
 import { starOf, worldsRound } from "./stars.js";
 import { worldOf } from "./whereHe.js";
 
-export { OWN_SHIPS };
+export { OWN_DESIGN, OWN_SHIPS };
 const NONE = Object.freeze([]);
-// Those he has of the ones this game knows.
-export const ownShips = (world) => ageOf(world).pilot?.ships?.filter((one) => OWN_SHIPS[one.kind]) || NONE;
+// Those he has of the ones this game knows, and his own design after them.
+export const ownShips = (world) => { const all = ageOf(world).pilot?.ships?.filter((one) => OWN_SHIPS[one.kind]) || NONE; return all.length && designOf(world) ? [...all, { id: OWN_DESIGN, kind: OWN_DESIGN }] : all; };
+// What one is, by its kind, as OWN_SHIPS has it; null for a design where he has none.
+export const shipNamed = (world, kind) => { if (kind !== OWN_DESIGN) return OWN_SHIPS[kind] || null; const design = designOf(world); return design && { key: OWN_DESIGN, name: "Your design", what: HULLS[design.hull].what, gun: OWN_SHIPS[GUNS[design.gun].from].gun }; };
 // The one he flies, or null while he has none.
 export const flownShip = (world) => { const all = ownShips(world), { flies } = ageOf(world).pilot || {}; return all.find((one) => one.id === flies) || all[0] || null; };
 export const ownShipPrice = (world) => ruleNumber(world, "n-own-ship-price") * 1e6;
@@ -80,6 +85,7 @@ export const pilotPart = {
   moved: (was, now) => {
     const had = was.pilot?.ships || NONE, has = now.pilot?.ships || NONE, name = (one) => OWN_SHIPS[one?.kind]?.name || "ship"; if (was.pilot === now.pilot) return [];
     const more = has.filter((one) => !had.some(({ id }) => id === one.id)).map((one) => `The ${name(one)}, a ship of your own`), flies = has.find((one) => one.id === now.pilot?.flies);
+    if (now.pilot?.flies === OWN_DESIGN && was.pilot?.flies !== OWN_DESIGN) return [...more, "You fly your own design"];
     return more.length ? more : flies && was.pilot?.flies !== flies.id ? [`You fly the ${name(flies)}`] : [];
   },
 };

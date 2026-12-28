@@ -29,9 +29,10 @@ const literal = (text) => text.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
 const patternOf = (text) => {
   const names = [], parts = text.split(HOLE);
   let source = "";
-  parts.forEach((part, i) => { if (i % 2) { names.push(part); source += "([^\\n]*?)"; } else source += literal(part); });
-  // (A rule that ends in what is put into it: to the end of its line.)
-  return { names, pattern: new RegExp(/\{[^{}\n]*\}$/.test(text) ? `${source}(?=\\n|$)` : source, "g") };
+  parts.forEach((part, i) => { if (i % 2) { names.push(part); source += parts[i + 1] || i === parts.length - 2 ? "([^\\n]*?)" : "()"; } else source += literal(part); });
+  // (A rule that begins with what is put into it: from the start of its line, and looked for there alone. Tried from every letter of a long request, it
+  // never came to an end; and of two put in side by side, the second takes all of it. One that ends in it: to the end of its line.)
+  return { names, pattern: new RegExp(`${/^\{[^{}\n]*\}/.test(text) ? "(?<![^\\n])" : ""}${source}${/\{[^{}\n]*\}$/.test(text) ? "(?=\\n|$)" : ""}`, "g") };
 };
 const BULLET = /^[ \t]*(?:[-•*]|\d+[.)])?[ \t]*$/;
 // Where the words of those that are always on stand, when a rule of his would be found inside one.

@@ -78,6 +78,9 @@ const build = (features, cities) => {
 };
 // (Made out here: in there it would hold on to every stretch of border it was worked out from as well, 40 MB for as long as the game is open.)
 const landWith = (lean, seats) => ({ at: (id) => lean.get(String(id)), ids: [...lean.keys()], seats });
+// The same land for a worker, which can't be sent what looks it up: { rows, seats }, and that made whole again there.
+export const landSent = (land) => (land ? { rows: land.ids.map((id) => land.at(id)), seats: land.seats } : null);
+export const landRead = (sent) => (sent ? landWith(new Map(sent.rows.map((row) => [row.id, row])), sent.seats) : null);
 const ringArea = (ring) => Math.abs(ring.reduce((sum, a, i) => (i + 1 < ring.length ? sum + a[0] * ring[i + 1][1] - ring[i + 1][0] * a[1] : sum), 0)) / 2;
 
 // The same map read again is the same land: told by its regions' ids and where each one's border begins, and by its capitals.
