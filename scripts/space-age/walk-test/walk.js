@@ -21,7 +21,7 @@ const build = async () => {
   const key = now.key, start = STARTS[key]; $("go").disabled = true; $("go").textContent = "Building the city…"; $("told").hidden = true; await wait(); if (key !== now.key) return;
   // (Another place in the same city: he is only set down there.)
   if (town && start.same && STARTS[town.key]?.same === start.same) { town.key = key; town.place(start); $("go").disabled = false; $("go").textContent = "Walk"; drawn(0); return; }
-  if (town) { town.folk.dispose(); town.walk.dispose(); town.walk.renderer.forceContextLoss(); town = null; const next = canvas.cloneNode(false); canvas.replaceWith(next); canvas = next; }
+  if (town) { town.folk.dispose(); town.walk.dispose(); town = null; const next = canvas.cloneNode(false); canvas.replaceWith(next); canvas = next; }
   const [x, z] = start.at, { walk, locks = null } = buildWorld({ canvas, start, key }), air = locks?.air, solid = walk.solid(), folk = createFolk(walk.scene, "assets/", FOLK);
   if (start.ship) for (const leg of shipIn(walk.scene, start.ship)) solid.post(leg.x, leg.z, 0.3);
   const free = (px, pz) => { const to = solid.clear(px, pz, 1.1); if (Math.hypot(to.x - px, to.z - pz) > 1e-6) return false; const in_ = air?.(px, pz); return !in_ || Math.hypot(in_.x - px, in_.z - pz) < 1e-6; }, there = (px, pz) => { for (let r = 0; r < 30; r += 0.7) for (let k = 0; k < Math.max(1, r * 4); k += 1) { const a = (k / Math.max(1, r * 4)) * 6.283, qx = px + Math.cos(a) * r, qz = pz + Math.sin(a) * r; if (free(qx, qz)) return { x: qx, z: qz }; } return { x: px, z: pz }; };

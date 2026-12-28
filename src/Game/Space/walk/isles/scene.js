@@ -47,6 +47,6 @@ export const createIsles = ({ canvas, sun = [31, 236], samples = 4 }) => {
     size(w, h, ratio) { renderer.setPixelRatio(ratio); renderer.setSize(w, h, false); camera.aspect = w / h; camera.updateProjectionMatrix(); sea.size(w * ratio, h * ratio); },
     ground: groundOf, sea: SEA, edge: EDGE, bed, renderer, scene, camera, light, all, stuff, finish, folk: FOLK,
     render(open = 1) { renderer.info.reset(); sky.mesh.position.copy(camera.position); if (sea.on) sea.mirror(renderer, scene, camera); finish.render(scene, camera, open); return { calls: renderer.info.render.calls, triangles: renderer.info.render.triangles, shapes: renderer.info.memory.geometries, pictures: renderer.info.memory.textures }; },
-    dispose() { for (const one of held) one.dispose?.(); sky.dispose(); env.dispose(); grain.value.dispose(); finish.dispose(); renderer.dispose(); },
+    dispose() { for (const one of held) one.dispose?.(); sky.dispose(); env.dispose(); grain.value.dispose(); finish.dispose(); renderer.dispose(); renderer.forceContextLoss(); },
   };
 };
