@@ -3,7 +3,7 @@ import assert from "node:assert/strict";
 import test from "node:test";
 import { fortuneOf } from "../../character.js";
 import { addGameDays } from "../../gameDates.js";
-import { settleSpace } from "../program.js";
+import { settleSpace, spaceMoved } from "../program.js";
 import { holdOf, withHoldLost, withLoaded, withThrownOut } from "./hold.js";
 import { jobBy, JOB_KINDS, jobSaid, jobsAt, jobsOf, jobsTaken, ROAD_PIRATES, vesselBy, withJobGiven, withJobLeft, withJobLost, withJobFlown, withJobTaken, jobPlay, jobsHere, jobGoal, withVesselNow } from "./jobs.js";
 import { lawAt } from "./law.js";
@@ -92,6 +92,6 @@ test("a band that lives by the player's people asks nobody to bring down one of 
 });
 test("loads for no job can be thrown out, one kind at a time, and those of a job can't", () => {
   const now = withLoaded(withLoaded(drifter(), { key: "people", many: 6, from: "h1", hot: "other:crows" }).world, { key: "people", many: 3, from: "h1" }).world, [stolen, own] = holdOf(now), less = withThrownOut(now, stolen).world;
-  assert.deepEqual(holdOf(less), [own]); assert.equal(holdOf(withThrownOut(less, own).world).length, 0); assert.ok(withThrownOut(less, stolen).problem); assert.equal(fortuneOf(less, ME), 1e6);
+  assert.deepEqual(holdOf(less), [own]); assert.deepEqual(spaceMoved(now.hisSpace, less.hisSpace), ["Fewer loads in your ship"]); assert.equal(holdOf(withThrownOut(less, own).world).length, 0); assert.ok(withThrownOut(less, stolen).problem); assert.equal(fortuneOf(less, ME), 1e6);
   const job = of(month(), "deliver"), took = withJobTaken(month(), job.id, { date: NOW, at: job.at }).world; assert.ok(withThrownOut(took, holdOf(took)[0]).problem); assert.equal(holdOf(took).length, 1);
 });

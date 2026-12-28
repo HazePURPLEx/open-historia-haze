@@ -91,6 +91,7 @@ export const pilotPart = {
   moved: (was, now) => {
     const had = was.pilot?.ships || NONE, has = now.pilot?.ships || NONE, name = (one) => OWN_SHIPS[one?.kind]?.name || "ship"; if (was.pilot === now.pilot) return [];
     const more = has.filter((one) => !had.some(({ id }) => id === one.id)).map((one) => `The ${name(one)}, a ship of your own`), flies = has.find((one) => one.id === now.pilot?.flies);
+    const loads = ({ pilot }) => (pilot?.hold || NONE).reduce((sum, one) => sum + (one.job ? 0 : one.many), 0); if (loads(now) < loads(was)) more.push("Fewer loads in your ship"); // (Sold, taken from him or thrown out.)
     if (now.pilot?.flies === OWN_DESIGN && was.pilot?.flies !== OWN_DESIGN) return [...more, "You fly your own design"];
     return more.length ? more : flies && was.pilot?.flies !== flies.id ? [`You fly the ${name(flies)}`] : [];
   },
