@@ -3,6 +3,7 @@
 //
 //   first    people of his on a place round the Sun for the first time (he himself, or a crew, a base or a colony), and "you": the first time he stood there himself, after others
 //   star     the first ship at a star                          green, earth   a world turned green, or a second Earth
+//   met      the first people not of the Earth he speaks with, and the first of the young peoples (others.js, young.js)
 //   saved    a pirates' base taken                             lost           people of his gone their own way, or a world of his destroyed with people living on it
 //
 // Each stays for good, and he can always come back to it. For each he can put up one monument, where it happened, and have the day kept every year. Nothing is asked of him
@@ -21,6 +22,8 @@ import { GREAT, greatDay, legendIn, legendOf, STONES, tidyDay } from "./legendKe
 import { everNamed, nameBy } from "./named.js";
 import { feels, wordsFor, withKnownFor } from "./names.js";
 import { homesOf } from "./news.js";
+import { hasMet, othersOf, POWERS } from "./others.js";
+import { peopleNamed } from "./peoples.js";
 import { ageOf, withAge, withAgeOn } from "./record.js";
 import { starNamed, starOf } from "./stars.js";
 import { leftWith } from "./theirs.js";
@@ -52,6 +55,10 @@ const greatNew = (world, date) => {
   const begun = legendIn(age).some(({ what }) => what === "star");
   seen.forEach(([key, on], n) => { const said = had.has(`star:${key}`) ? null : row("star", key, on); add({ id: `star:${key}`, on, what: "star", place: key, mine: !n && !begun, says: said ? said.says.split(":")[0] : `The first ship of yours came to ${starSaid(key)}`, who: [leader(world, said?.fleet) || said?.who].filter(Boolean) }); });
   for (const [place, one] of Object.entries(age.worlds)) for (const what of ["green", "earth"]) if (one?.first?.[what]) { const id = `${what}:${place}`; if (!had.has(id)) add({ id, on: one.first[what], what, place, says: `${capital(placeSaid(place))} ${what === "green" ? "turned green" : "became a second Earth"}`, who: [row("world", place, one.first[what]) ? governorAt(world, place)?.run : ""].filter((run) => run && run !== "robots") }); }
+  // (Whoever stands for him where they first spoke did it: the governor there, or whoever led the first ship.)
+  const met = othersOf(world).filter(({ id }) => hasMet(world, id, date)), young = met.filter(({ kind }) => kind === "young").sort((a, b) => (a.met < b.met ? -1 : a.met > b.met ? 1 : 0))[0], people = young && peopleNamed(young.id);
+  for (const { id, met: on } of met) if (POWERS[id]) { const them = POWERS[id].name.replace(/^The /, "the "), home = homesOf(world, date).find(({ name }) => name === age.signs.visit?.name), run = home && governorAt(world, home.place)?.run; add({ id: `met:${id}`, on, what: "met", home: them, place: home?.place || "", says: `You first spoke with ${them}`, who: run && run !== "robots" ? [run] : [] }); }
+  if (people) add({ id: "met:young", on: young.met, what: "met", home: `the ${people.name}`, place: people.world, says: `You found the ${people.name}, the first of the young peoples`, who: [leader(world, row("star", people.star, young.met)?.fleet)].filter(Boolean) });
   for (const one of age.told) {
     if (one.what === "pirates" && one.fleet) add({ id: `saved:${one.id}:${one.on}`, on: one.on, what: "saved", place: one.id, says: one.says.split(",")[0], who: [leader(world, one.fleet)].filter(Boolean) });
     if (one.what === "gone" && one.homes) add({ id: `lost:${one.id}:${one.on}`, on: one.on, what: "lost", place: one.id, home: capital(placeSaid(one.id)), says: `${capital(placeSaid(one.id))} is no more` });
@@ -64,7 +71,7 @@ const greatNew = (world, date) => {
 const homesNow = (world, date) => homesOf(world, date).filter((one) => one.place !== "orbit" && !leftWith(world, one.id)).sort((a, b) => b.people - a.people || (a.id < b.id ? -1 : 1));
 const THREE = 3;
 /** Where it can stand: the three largest of those who live where it happened, or the three largest of all where nobody does. */
-export const spotsFor = (world, one, date) => { const all = homesNow(world, date), near = all.filter(({ place }) => (["star", "saved"].includes(one.what) ? starOf(place) === one.place : place === one.place)); return (near.length ? near : all).slice(0, THREE); };
+export const spotsFor = (world, one, date) => { const all = homesNow(world, date), near = all.filter(({ place }) => (["star", "saved"].includes(one.what) ? starOf(place) === one.place : one.what === "met" ? starOf(place) === starOf(one.place) : place === one.place)); return (near.length ? near : all).slice(0, THREE); };
 /** Where it stands or is kept, by name, "" where that is no more. (A base that has become a colony since goes on as that.) */
 export const homeNamed = (world, id, date) => { const base = normalizeSpace(world.hisSpace).bases.find((one) => one.id === id), key = base?.colony || id; return coloniesOf(world, date).find((one) => one.id === key)?.name || (base && !base.closed ? base.name : ""); };
 const personOf = (world, id) => everNamed(world).find((one) => one.id === id) || normalizeCircle(world.circle).people.find((one) => one.id === id) || null;
@@ -110,7 +117,7 @@ export const withLeftAlone = (world, id, when) => ({ world: change(world, id, { 
 /** Three names a holiday could have. */
 export const holidayNames = (world, one) => {
   const did = didIt(world, one)[0]?.name.split(" ").at(-1), where = ["star", "saved"].includes(one.what) ? starSaid(one.place).replace(/.s star$/i, "") : one.place ? groundName(one.place).replace(/^the /, "") : "";
-  return [did ? `${did} Day` : "", ...{ first: ["Landing Day", `${where} Day`, "First Step Day"], you: [`${where} Day`, "Visit Day", "Footprint Day"], star: [`${where} Day`, "New Star Day", "Arrival Day"], green: ["First Leaf Day", `${where} Day`, "Garden Day"], earth: ["Open Door Day", `${where} Day`, "Blue Sky Day"], saved: ["Safe Road Day", "Harbour Day", `${where} Day`], lost: ["Remembrance Day", "The Quiet Day", "Lantern Day"] }[one.what]].filter(Boolean).slice(0, THREE);
+  return [did ? `${did} Day` : "", ...{ first: ["Landing Day", `${where} Day`, "First Step Day"], you: [`${where} Day`, "Visit Day", "Footprint Day"], star: [`${where} Day`, "New Star Day", "Arrival Day"], met: ["First Word Day", "Neighbours' Day", "Hello Day"], green: ["First Leaf Day", `${where} Day`, "Garden Day"], earth: ["Open Door Day", `${where} Day`, "Blue Sky Day"], saved: ["Safe Road Day", "Harbour Day", `${where} Day`], lost: ["Remembrance Day", "The Quiet Day", "Lantern Day"] }[one.what]].filter(Boolean).slice(0, THREE);
 };
 
 // --- In the news of a month (news.js) ----------------------------------------------------------------------------------------------------------------------
