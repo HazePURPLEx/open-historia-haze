@@ -12,14 +12,19 @@ Rules and limits, all but the first two our picks:
 - Any of the four gets you to a world as soon as the best engine you have found does. The ships differ only in how they fly and shoot.
 - Nothing can hurt your ship yet. The drones are targets and don't shoot. There is nothing to win from them.
 - You can't fly lower than 180 km over the Earth. Landing darkens the picture and opens the base's own page.
-- From the Sun's worlds the list has only the Sun's worlds; at another star, those of that star, and the Earth.
+- The map (M) and the menus (Tab) stop the ship and everything round it. Escape on either goes back to the ship.
+- From the map you can fly to any world whose star has been seen, also from one star straight to another.
+- After landing, leaving the ship or a skip, your ship is where you left it, and Fly begins there.
 - You can change ships wherever you are, not only at a base.
 
 **Not in it:** live time, battles, the way down through the clouds, your ship standing at the base, sound (made on another branch), the two lines for the AI.
 
 ## How it goes
 - **The card** (`YourShip.jsx`): on the Earth's card, on the Fleets page, and at the top of the card of wherever he is once he has one. In a new game it says what is needed and leads there. "What you need next" has a row for it once he could buy one.
-- **The cockpit** (`fly/Flight.jsx`): over the whole screen, over the map, which stops drawing. W A S D, Shift, the mouse and its left button; M Where to, E Land, Escape out. All of them are written on the screen.
+- **The cockpit** (`fly/Flight.jsx`): over the whole screen, over the map, which stops drawing. W A S D, Shift, the mouse and its left button; M the map, Tab the menus, E Land, Escape out. All of them are written on the screen.
+- **The two keys** (`src/Game/Space/seat/`, the same for the ship and on foot): `seat.js` keeps who has the controls and one of three modes: `in` (he plays), `menus` (its picture stands still behind the game's own menus and the card of space) and `map` (out of sight, the map of space as ever). `useSeat({ kind, can, onEsc })` takes the seat and hears the keys, never while he types. Whoever uses it draws and moves nothing but in `in`, and has the class `oh-seat` with `data-mode`. `SeatBack.jsx` is the button back.
+- **Fly there** (`FlyThere.jsx`): on the card of any world, land or colony picked on the map. Another world is a trip; another part of the same world only the way round it, with no days passing.
+- **Where his ship is:** `age.pilot.at` (`{ place, lng, lat, landed }`), kept as he lands, leaves or opens the map. The map shows it (`zoomView.js pinShip`); pressing it goes back to the controls.
 - **To another world:** `flyToWorld` (`AI/spaceSkip.js`), pressed through `spaceTimePress.js` as the other skips of space. The light of the way (`fly/trip.js`) lies over everything while the days are worked out and the next world is made; `scene.js arrive` puts it in the place of the last. Something that needs him in the middle stops the days as in any skip: he answers it on the card and presses Fly on.
 - **Home:** the same press as "Go home".
 - **Kept:** `age.pilot` (`runtime/space/age/pilot.js`), an ordinary part of the space record, with its Undo.
