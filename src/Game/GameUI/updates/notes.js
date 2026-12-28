@@ -63,6 +63,7 @@ const NEW_UPDATES = [
       items: [
         "An Action that sends your own robots, guards or units sends as many as it says, even if you had fewer or they were still being made.",
         "A war's name says \"the United States\" and \"the United Kingdom\" on every page.",
+        "Exporting a game of Fate no longer asks you about its map, which every copy of the game has.",
       ],
     }],
   },

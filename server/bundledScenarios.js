@@ -104,6 +104,8 @@ const alreadyHas = (store, id, bundle) => {
 };
 // What was recorded for a scenario: { revision, stamp }; a record from before stamps were kept is its revision alone.
 const recordOf = (value) => (typeof value === "string" ? { revision: value, stamp: "" } : value && typeof value === "object" ? { revision: String(value.revision || ""), stamp: String(value.stamp || "") } : null);
+// Whether a copy in the library is one that ships with the game, as it was brought in: every machine with the game has it (BUGS.md B-588).
+export const isAsShipped = ({ store, dataDir }, id) => { const stamp = recordOf(readJson(path.join(dataDir, MARKER), {})[id])?.stamp; return Boolean(stamp) && libraryStampOf(store, id) === stamp; };
 export const LATEST_SUFFIX = "-latest";
 const COMMUNITY_POST = "community.json";
 

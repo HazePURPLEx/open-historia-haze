@@ -8104,6 +8104,7 @@
  "Exported custom statistics with layout and connections.",
  "Exported every editable prompt passage. Technical contracts remain app-owned.",
  "Exported every editable prompt passage. Technical/tooling prompt text stays app-owned and is intentionally excluded.",
+ "Exporting a game of Fate no longer asks you about its map, which every copy of the game has.",
  "Exporting…",
  "Exports and the log file save to your phone, and AI models on your own network can be reached.",
  "Exports use the saved scenario. Save your changes first to include them.",
