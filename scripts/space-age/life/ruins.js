@@ -7,7 +7,7 @@ import { diceFor } from "./life.js";
 
 export const RUINS = Object.freeze({
   middle: 25, sun: 2, // of a hundred such worlds: how many have ruins at the middle of the galaxy, and as far out as the Sun; none past twice as far
-  tells: 12, // how many he has searched when he knows whose they were
+  tells: 12, // how many he has searched when he knows who built the Ordin, and that a part of them is in us
 });
 const LEFT = ["A town with its doors standing open, and sand in every room", "A road that begins nowhere and ends at a cliff", "A harbour with no sea", "Rows of graves, all dug on one day", "A tower that still turns to its star", "A field of ships that never left", "One house, kept whole under a glass roof", "A wall with names on it, as long as a city", "Steps cut for feet like ours", "A shelter, bolted from the inside"];
 export const ruinOn = (world) => {

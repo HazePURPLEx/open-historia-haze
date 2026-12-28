@@ -30,7 +30,7 @@ Of worlds with animals, no two came out alike*. Bare crusts on dry rock do repea
 ## 2. The thirty young peoples
 Dealt like cards, not thrown like dice: 12 bodies, 10 ways of living, 10 things they prize, 10 fears, 10 goods, 15 ways each of being born, growing and ending, and a set of sounds for names. In 20 different games no two peoples shared more than three of the first five, or a life cycle*. None has the body of a great power. The first is always in a region beside the Sun's, has cities, air and seas; two more are within three regions.
 
-The first one: **the Berrotur** of Aronax IV. One broad foot, a ring of fingers round the mouth, never in a hurry. No stairs in their towns, only ramps. All of them owe each other something, and it is written down. They prize patience and fear their own old ruins. Born in tens, and the ten count as one person; grown once they have carried somebody else; all who were born together end together. They bring building in stone.
+The first one: **the Berrotur** of Aronax IV. One broad foot, a ring of fingers round the mouth, never in a hurry. No stairs in their towns, only ramps. All of them owe each other something, and it is written down. They prize patience and fear their own old ruins. Born in tens, and the ten count as one person; grown once they have carried somebody else; all who were born together end together. They bring building in stone. He meets them with his first region or by flying there, about 2039 to 2041.
 
 Everybody you can meet is grown. Friendship, trade, war, no love. Their young are never characters and never drawn.
 
@@ -72,8 +72,10 @@ Doing what a people prizes counts double. So the Berrotur want time, not present
 - **Ordin:** next door to them one is kept exactly as it is, safe and never allowed to grow. One of the thirty, on average.
 - **Thrum:** nothing while the front holds. If it breaks: a year of the hum, two years later nobody is left there, and ships with those who got away ask to live in his colonies.
 
-## 6. Human ruins
-On bare, frozen and lava worlds only. One such world in four has them at the middle of the galaxy, one in fifty as far out as the Sun*; by star that is 4 in 10 near the centre and 1 in 9 near the Sun. Ten things to find: a town with its doors open and sand in every room, a field of ships that never left, a wall with names as long as a city. "Steps cut for feet like ours" lies only far in. After the twelfth he has searched he knows whose they were. Relics are dug up there as they are now.
+## 6. The makers' ruins
+What is left of the people who built the Ordin. The first relic turns up at his first town on another world, about 2021 to 2023; the ruins themselves lie round other stars.
+
+On bare, frozen and lava worlds only. One such world in four has them at the middle of the galaxy, one in fifty as far out as the Sun*; by star that is 4 in 10 near the centre and 1 in 9 near the Sun. Ten things to find: a town with its doors open and sand in every room, a field of ships that never left, a wall with names as long as a city. "Steps cut for feet like ours" lies only far in. After the twelfth he has searched he knows who built the Ordin, and that a part of them is in us. Relics are dug up there as they are now.
 
 ## 7. How a find feels
 - **Map:** a small leaf beside a star where he has found life, a small lit window for a people he has met. Nothing on stars he hasn't been to, except what a telescope could see.
@@ -94,7 +96,6 @@ Trade from cities on; one deal a people at a time; unrest at 100 is war; a setba
 3. **May he rule a young people?** My pick: yes, with the price in part 4.
 
 ## Doesn't fit yet
-- "Design space diplomacy and coalitions" plays its own thirty: 75 years a step and up to six regions each. Mine climb slower at the bottom. We need one set of numbers; I offer `peoples.js`.
 - Green worlds say "Nobody. Nothing there has ever built anything." That line has to go where a people lives.
 
 ## Pictures (`life/`)
