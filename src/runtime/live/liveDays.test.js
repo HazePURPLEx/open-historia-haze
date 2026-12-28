@@ -6,6 +6,7 @@ import assert from "node:assert/strict";
 import { LATER_YEARS } from "../laterYears.js";
 import { settleFamily } from "../family/livingOn.js";
 import { normalizeHousehold } from "../household.js";
+import { mostOf, takeLimits } from "../rules/numbers.js";
 import { landOf, landRead, landSent } from "../warLand.js";
 import { settleSpace } from "../space/program.js";
 import { withHim } from "../space/age/him.js";
@@ -155,4 +156,11 @@ test("his grown children live on while time runs, as in a skip", () => {
   const long = settleFamily(start, "2017-01-01", "2018-01-01", { player: HIM }), lean = (one) => { const { children: his, family } = normalizeHousehold(one.household); return plain({ his, family }); };
   assert.deepEqual(lean(live.world), lean(long));
   assert.ok(lean(live.world).his.some((one) => one.job || one.together?.length));
+});
+
+test("the most of a thing his game allows holds in the days worked out as well", async () => {
+  takeLimits(world());
+  await makeChain()("begin", { world: world({ builtInRules: JSON.stringify({ "m-possessions": "2000" }) }), game: game("2016-03-02"), given: { beats: [], land: null }, fresh: true });
+  assert.equal(mostOf("m-possessions"), 2000);
+  takeLimits(world());
 });
