@@ -1,6 +1,6 @@
 /*! Open Historia — how the Liss look © 2026 Nicholas Krol, AGPL-3.0-or-later (see LICENSE). */
 // The scene maker's own people (src/SceneMaker/js/people), dressed as Liss: their skin has another colour with lines on it that carry light, their eyes glow, their ears are drawn out to a
-// point, and bronze and a long cloth are laid over the same bodies. The owner's yes to these looks: 28 December 2026. `lissLook(drawn, name)` is who somebody of that name is, always the
+// point, and bronze and a long cloth are laid over the same bodies. The owner's yes to these looks: 28 December 2026. `lissLook(drawn, name, nth)` is who somebody of that name is, always the
 // same; `dressAsLiss(person, it)` puts it on them once they stand there. All of them are grown up.
 import { BufferAttribute, BufferGeometry, Color, DoubleSide, FrontSide, Matrix4, MeshPhysicalMaterial, MeshStandardMaterial, ShaderChunk, SkinnedMesh, Vector3 } from "three";
 import { chance } from "../../../SceneMaker/js/people/anybody.js";
@@ -76,7 +76,7 @@ const earOf = (person) => { const { lobe: [x, y, z] } = person.whole.fit.lies, a
 // --- Who somebody is ---------------------------------------------------------------------------------------------------------------------------------------
 // They come in different colours, whatever their family. `skin`, `pale` (their lines), `lips`, `light` (what the lines give off), `bright`; the hair, the clothes and the cloth over the shoulder go with it.
 const COLOURS = Object.freeze([
-  { skin: "#5b8fbf", pale: "#d6ecf2", lips: "#4a5590", light: "#bfe9ff", bright: 0.7, hair: ["#9fd6cf", "#d3e6ea"], cloth: ["#e9e4d8", "#dfe6e4"], over: ["#7fb0b5", "#5f8fae"] },
+  { skin: "#5b8fbf", pale: "#d6ecf2", lips: "#4a5590", light: "#bfe9ff", bright: 0.7, hair: ["#9fd6cf", "#d3e6ea"], cloth: ["#e9e4d8", "#3f6f86"], over: ["#7fb0b5", "#5f8fae"] },
   { skin: "#5c9670", pale: "#dcefc0", lips: "#35604f", light: "#e6ffb8", bright: 0.35, hair: ["#d5e2c4", "#3a2c26"], cloth: ["#c9b98f", "#e4dfcc"], over: ["#8a6a3a", "#4f7f74"] },
   { skin: "#b05a42", pale: "#f3cfae", lips: "#7a2f2a", light: "#ffcf96", bright: 0.22, hair: ["#d9c7a4", "#efe3cd"], cloth: ["#5a2320", "#e6dac4"], over: ["#d9b98e", "#2f6f78"] },
 ]);
@@ -87,11 +87,12 @@ const HEADS = Object.freeze({
 });
 const HAIR = Object.freeze({ her: ["combedwaves", "braids", "sleek", "bun", "flowing"], him: ["waves", "longback", "slicked", "tied"] });
 // (How far over the body the cloth falls is the same for all; whoever has one wears it over the left shoulder.)
-export const lissLook = (drawn, name) => {
-  const go = chance(`liss ${drawn} ${name}`), one = (list) => list[Math.floor(go() * list.length)], her = drawn === "her", way = one(COLOURS), head = one(HEADS[drawn]);
-  const hair = one(HAIR[drawn]), hairColour = one(way.hair), cloth = one(way.cloth), piece = go() < 0.5 ? "evening" : "jumpsuit", some = (from, to) => from + (to - from) * go();
+// `nth`: which of their names it is (runtime/space/age/races.js). Colours, faces, hair and clothes go round by that, so that those who stand together differ; without it they are drawn by the name.
+export const lissLook = (drawn, name, nth = -1) => {
+  const go = chance(`liss ${drawn} ${name}`), her = drawn === "her", n = nth >= 0 ? nth + (her ? 0 : 1) : Math.floor(go() * 720), one = (list, by = 1) => list[Math.floor(n / by) % list.length], way = one(COLOURS), head = one(HEADS[drawn]);
+  const hair = one(HAIR[drawn]), hairColour = one(way.hair, 3), cloth = one(way.cloth, 3), piece = n % 2 ? "jumpsuit" : "evening", some = (from, to) => from + (to - from) * go();
   return {
-    kind: "liss", who: drawn, tint: { skin: way.skin, pale: way.pale, lips: way.lips, light: way.light, bright: way.bright }, drape: go() < 0.75 ? one(way.over) : "",
+    kind: "liss", who: drawn, tint: { skin: way.skin, pale: way.pale, lips: way.lips, light: way.light, bright: way.bright }, drape: n % 4 === 3 ? "" : one(way.over, 2),
     shape: { height: Math.round(her ? some(176, 188) : some(183, 195)), legs: 0.65, neck: her ? 0.12 : 0, weight: some(-0.3, -0.1), muscle: some(0.1, 0.25), shoulders: 0.12, waist: -0.17, ...(her ? { bust: some(-0.2, 0) } : {}), age: 34 },
     look: { head, heads: { [head]: { shape: { cheekbones: some(0.4, 0.6), eyeTilt: some(0.25, 0.35), jaw: her ? 0.05 : -0.1 }, ...(her ? { paint: { liner: 0.5, shadow: 0.2, lashes: 0.5, lips: 0.2, cheeks: 0 } } : {}), eyes: "#94652a" } }, hair, hairColour,
       wear: her ? { onepiece: piece, under: "bra", top: "none", bottom: "none", over: "none", shoes: "sandals", earrings: "none", necklace: "none" } : { top: "vest", bottom: "pyjamas", over: "none", shoes: "smart", earrings: "none", necklace: "none", under: "trunks" },
