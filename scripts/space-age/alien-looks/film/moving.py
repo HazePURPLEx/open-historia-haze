@@ -16,19 +16,24 @@ class Body:
         walk([b for b in s.arm.data.bones if not b.parent][0]); s.toe = {q: s.tail[f"foot{q}"].copy() for q in "RL"}; s.legs = {q: ((s.head[f"shin{q}"] - s.head[f"leg{q}"]).length, (s.head[f"foot{q}"] - s.head[f"shin{q}"]).length) for q in "RL"}
         P = np.empty(len(s.skin.data.vertices) * 3, np.float32); s.skin.data.vertices.foreach_get("co", P); P = P.reshape(-1, 3); g = {v.index: v.name for v in s.skin.vertex_groups}; s.sole = {q: P[[v.index for v in s.skin.data.vertices if any(g[w.group] == f"foot{q}" and w.weight > 0.5 for w in v.groups)]] - np.array(s.toe[q]) for q in "RL"}   # (so that no foot goes into the ground or hangs over it)
         s.tails = [n for n in s.order if n.startswith("tail")]
-    def put(s, pose, at=(0, 0), face=0.0):
+    def solve(s, pose):   # (each bone's turn and where it begins)
         """pose: {bone: (x, y, z)}, "hips": the same for the whole trunk, "sink": how far the hips go down, "shift": (x, y) of the hips; "R"/"L": (x, y, lift, heel) of each foot from where it stands in the sculpt; "tail": a way for each bone of it."""
         R, H = {}, {}; g = lambda n: pose.get(n, (0, 0, 0)); sink, shift = pose.get("sink", 0), pose.get("shift", (0, 0))
         R["hips"] = turn(*g("hips")); H["hips"] = s.head["hips"] + Vector((shift[0], shift[1], -sink))
         for n in s.order[1:]:
             u = s.up[n]; H[n] = H[u] + R[u] @ (s.head[n] - s.head[u]); q = n[-1]
-            if n[:-1] == "leg":
+            if n[:-1] == "leg" and n not in pose.get("way", {}):
                 x, y, lift, heel = pose.get(q, (0, 0, 0, 0)); f = turn(x=heel); toe = Vector((s.toe[q].x + x, s.toe[q].y + y, s.floor + lift - float((s.sole[q] @ np.array(f)[2]).min()))); ankle = toe + f @ (s.head[f"foot{q}"] - s.toe[q]); a, b = s.legs[q]; d = ankle - H[n]; far = min(d.length, (a + b) * 0.998); way = d.normalized(); k = (a * a - b * b + far * far) / (2 * far); h = math.sqrt(max(0, a * a - k * k)); knee = R["hips"] @ Vector((0.12 if q == "L" else -0.12, -1, 0)); knee = (knee - way * knee.dot(way)).normalized(); K = H[n] + way * k + knee * h
                 was = (s.head[f"shin{q}"] - s.head[n]).normalized(); R[n] = R["hips"] @ lean(was, R["hips"].transposed() @ (K - H[n]).normalized()); was = (s.head[f"foot{q}"] - s.head[f"shin{q}"]).normalized(); R[f"shin{q}"] = R[n] @ lean(was, R[n].transposed() @ (H[n] + way * far - K).normalized()); R[f"foot{q}"] = f @ turn(z=g("hips")[2] * 0.4)
             elif n in R: pass
+            elif n in pose.get("way", {}): base = turn(z=g("hips")[2] * 0.5) if q in "RL" and n[:-1] in ("leg", "shin") else R[u]; was = (s.tail[n] - s.head[n]).normalized(); R[n] = base @ lean(was, base.transposed() @ Vector(pose["way"][n]).normalized())   # (a limb that points a given way)
+            elif n in pose.get("flat", {}): R[n] = turn(x=pose["flat"][n][0], z=pose["flat"][n][1])   # (a foot: how far its heel is up, and how far it points outward)
             elif n.startswith("tail") and pose.get("tail"): was = (s.tail[n] - s.head[n]).normalized(); R[n] = R[u] @ lean(was, R[u].transposed() @ Vector(pose["tail"][s.tails.index(n)]).normalized())
             elif n == "head": R[n] = R["hips"].lerp(Matrix.Identity(3), pose.get("look", 0.7)) @ turn(*g(n))   # (the head stays on what it looks at)
             else: R[n] = R[u] @ turn(*g(n))
+        return R, H
+    def put(s, pose, at=(0, 0), face=0.0):
+        R, H = s.solve(pose)
         P = {n: Matrix.Translation(H[n]) @ (R[n].normalized() @ s.rest[n].to_3x3()).to_4x4() for n in s.order}
         for n in s.order: u = s.up[n]; b = s.arm.pose.bones[n]; b.matrix_basis = (s.rest[n].inverted() @ P[n]) if not u else ((P[u] @ s.rest[u].inverted() @ s.rest[n]).inverted() @ P[n])
         s.arm.rotation_euler = (0, 0, rad(face)); s.arm.location = (at[0], at[1], -s.floor * s.scale)
