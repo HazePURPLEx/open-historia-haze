@@ -91,7 +91,7 @@ function Base({ base, world, player, when, said, go }) {
   </article>;
 }
 // (His own rockets leave from a launch site of his: built on the Earth's card.)
-export const NeedsSite = ({ world, go }) => (siteOf(world) ? null : <p className="oh-space-under">Your rockets need a launch site of their own first. <button type="button" className="oh-win-quiet" onClick={() => go({ place: "orbit" })}>Build one on the Earth</button></p>);
+export const NeedsSite = ({ world, go }) => (siteOf(world) ? null : <p className="oh-space-under">Your rockets need a launch site of their own first. <button type="button" className="oh-win-quiet" onClick={() => go({ place: "orbit", form: "site" })}>Build one on the Earth</button></p>);
 export function NewBase({ place, land = "", world, player, when, said, onTree, go: goTo, sent = false }) {
   const { date } = when, site = siteOf(world), needs = needsFor(world, place, { people: true, stay: true }), [open, setOpen] = useState(sent), [picked, setPicked] = useState(""), lands = place === "orbit" ? [] : freeLands(world, place), at = lands.find((one) => one.id === (land || picked)) || (land ? null : lands[0]), [name, setName] = useState(""), go = waysTo(world, place, date, { people: true })[0], what = place === "orbit" ? "a space station" : land && at ? `a base in ${landSaid(at)}` : `a base on ${placeSaid(place)}`, price = priceOf.base(world, place, 6, date), holds = fortuneOf(world, player), poor = Number.isFinite(holds) && holds !== null && holds < price;
   if (place !== "orbit" && !at) return null;
