@@ -3,7 +3,7 @@
 // material, with three legs that come out of it. Measured in lengths of ships.js; whoever holds it makes it larger (way.js FOOT).
 import { Box3, Color, CylinderGeometry, Group, Mesh, MeshStandardMaterial, Raycaster, Vector3 } from "three";
 
-const UP = new Vector3(0, 1, 0), LEGS = [[0, -0.3], [-0.128, 0.2], [0.128, 0.2]], OVER_GROUND = 0.28; // (`legs` of a ship: where its own come out, in parts of its length, if not there.)
+const UP = new Vector3(0, 1, 0), LEGS = [[0, -0.3], [-0.128, 0.2], [0.128, 0.2]], OVER_GROUND = 0.28; // (`legs` of a ship: where its own come out, in parts of its length, if not there. `over`: how far its lowest part is over the ground, if not OVER_GROUND: fins that hang down would have it on stilts. `stout`: how thick its legs are.)
 
 /** `make`: what fly/scene.js craftOf has. Gives { group, stand (how high its middle is over the ground), legs(0 to 1), feet: [[x, z]], hull (its solid shapes), long, half, dispose }. */
 export const createStanding = (make) => {
@@ -14,10 +14,10 @@ export const createStanding = (make) => {
     mesh.userData.was = mesh.material; mesh.material = stuff.get(key); mesh.castShadow = mesh.receiveShadow = true; mesh.frustumCulled = false; hull.push(mesh);
   });
   made.group.updateMatrixWorld(true); for (const mesh of hull) if (!mesh.isInstancedMesh) box.expandByObject(mesh);
-  const stand = -box.min.y + OVER_GROUND, ray = new Raycaster(), steel = new MeshStandardMaterial({ color: "#5c6066", roughness: 0.4, metalness: 0.7 }), legs = [], solid = hull.filter((mesh) => !mesh.isInstancedMesh); group.add(made.group);
+  const stand = -box.min.y + (made.over ?? OVER_GROUND), ray = new Raycaster(), steel = new MeshStandardMaterial({ color: "#5c6066", roughness: 0.4, metalness: 0.7 }), stout = made.stout || 1, legs = [], solid = hull.filter((mesh) => !mesh.isInstancedMesh); group.add(made.group);
   for (const [a, b] of made.legs || LEGS) {
     const x = a * made.long, z = b * made.long; ray.set(new Vector3(x, -9, z), UP); const met = ray.intersectObjects(solid, false)[0], top = (met ? met.point.y : 0) + 0.05, high = top + stand, leg = new Group();
-    const bar = new Mesh(new CylinderGeometry(0.013, 0.017, high, 12), steel), foot = new Mesh(new CylinderGeometry(0.05, 0.06, 0.018, 18), steel); bar.position.y = -high / 2; foot.position.y = -high + 0.009; bar.castShadow = foot.castShadow = true; leg.position.set(x, top, z); leg.add(bar, foot); leg.visible = false; group.add(leg); legs.push(leg);
+    const bar = new Mesh(new CylinderGeometry(0.013 * stout, 0.017 * stout, high, 12), steel), foot = new Mesh(new CylinderGeometry(0.05 * stout, 0.06 * stout, 0.018 * stout, 18), steel); bar.position.y = -high / 2; foot.position.y = -high + 0.009 * stout; bar.castShadow = foot.castShadow = true; leg.position.set(x, top, z); leg.add(bar, foot); leg.visible = false; group.add(leg); legs.push(leg);
   }
   return {
     group, stand, hull, long: made.long, half: Math.max(box.max.x, -box.min.x), feet: legs.map((leg) => [leg.position.x, leg.position.z]),
