@@ -1,11 +1,15 @@
 /*! Open Historia — the pirates' hideout, drawn © 2026 Nicholas Krol, AGPL-3.0-or-later (see LICENSE). */
-import { AmbientLight, Color, Mesh, Scene, SpotLight, Vector4 } from "three";
+import { AmbientLight, BufferAttribute, BufferGeometry, Color, Mesh, RepeatWrapping, Scene, Sphere, SpotLight, SRGBColorSpace, TextureLoader, Vector3, Vector4 } from "three";
 import { METRES } from "../../../runtime/space/shipSizes.js";
+import { foundReady } from "../fly/found.js";
+import { craftOf } from "../fly/scene.js";
 import { createStanding } from "../land/ship.js";
 import { heap, partsOf } from "../parts/parts.js";
-import { createAir } from "./air.js";
+import { stoneReady } from "../parts/stone.js";
+import { createAir, createGlows } from "./air.js";
 import { createWorks } from "./build.js";
 import { createCave } from "./cave.js";
+import { createArms, createCrew } from "./crew.js";
 import { createLight } from "./light.js";
 import { createMade, lit } from "./made.js";
 import { createRock } from "./rock.js";
@@ -13,17 +17,30 @@ import { createShips } from "./ships.js";
 import { createTown, DECK } from "./town.js";
 import { BERTHS, createYard } from "./yard.js";
 
-export const createHide = async ({ house, beyond = null, craft = null, hidden = () => false }) => {
-  const { camera, renderer } = house, scene = new Scene(), cave = createCave(), works = createWorks(), town = createTown({ cave, works }), yard = createYard({ cave, works, town }), seconds = { value: 11 };
-  const all = { ...house.all, ...createLight(town.lamps, cave.far), lamps: { value: 1 }, indoors: { value: 0.16 }, haze: { value: new Vector4(0.085, 0.047, 0.024, 0.0026) } }; all.lampMuch.value = 4;
-  // (What lies far from where he can walk has only its large pieces of the owner's sets: they are fine work, to be seen near by.)
-  const near = ([x, , z]) => Math.min(...town.ledges.filter((one) => one.main).map((one) => Math.hypot(one.x - x, one.z - z) - 24), Math.hypot(Math.max(0, DECK.x0 - x), Math.max(0, DECK.z0 - z, z - DECK.z1))) < 26, parts = town.parts.filter((one, n) => near(one.at) || n % 6 === 0);
-  for (const one of town.folk) if (!hidden(one)) town.figure(one);
-  scene.add(createRock(all, cave.net())); const built = new Mesh(works.done(), createMade(all)); built.castShadow = built.receiveShadow = true; built.frustumCulled = false; scene.add(built);
-  for (const set of ["crates", "metal"]) { const from = await partsOf(set), rows = parts.filter((one) => one.set === set && from.get(one.name)).map((one) => ({ ...one, part: from.get(one.name) })); if (!rows.length) continue; const stuff = from.stuff(); stuff.metalness = 0.35; const mesh = new Mesh(heap(rows), lit(stuff, all, { key: "part" })); mesh.castShadow = mesh.receiveShadow = true; mesh.frustumCulled = false; scene.add(mesh); }
-  scene.add(createShips(all, yard.ships), ...createAir(all, town.smoke, seconds));
-  if (craft) { const own = createStanding(craft.make), { x, y, z, turn } = BERTHS.own; own.legs(1); own.group.scale.setScalar(METRES); own.group.position.set(x, y + own.stand * METRES, z); own.group.rotation.y = turn; const done = new Set(); own.group.traverse((mesh) => { if (mesh.isMesh && mesh.visible && mesh.material.isMeshStandardMaterial && !done.has(mesh.material)) { done.add(mesh.material); lit(mesh.material, all, { key: "own" }); } }); scene.add(own.group); }
+const FROM = `${import.meta.env?.BASE_URL || "/"}space-age/surfaces/`, CELL = 44, surface = async (name, space) => { const one = await new TextureLoader().loadAsync(`${FROM}${name}.webp`); one.wrapS = one.wrapT = RepeatWrapping; one.anisotropy = 8; if (space) one.colorSpace = space; return { value: one }; };
+// One large shape cut into pieces by where they are, so that only what is before him is drawn, and small things only near by: `reach` metres. They share their points.
+const pieces = (shape, stuff, reach = 0) => {
+  const { position } = shape.attributes, from = shape.index.array, cells = new Map(); for (let n = 0; n < from.length; n += 3) { const a = from[n], key = [position.getX(a), position.getY(a), position.getZ(a)].map((v) => Math.floor(v / CELL)).join(); let row = cells.get(key); if (!row) cells.set(key, (row = [])); row.push(a, from[n + 1], from[n + 2]); }
+  return [...cells.values()].map((row) => { const g = new BufferGeometry(), low = new Vector3(9e9, 9e9, 9e9), high = new Vector3(-9e9, -9e9, -9e9), v = new Vector3(); for (const [name, one] of Object.entries(shape.attributes)) g.setAttribute(name, one); for (const n of row) { v.fromBufferAttribute(position, n); low.min(v); high.max(v); } g.setIndex(new BufferAttribute(Uint32Array.from(row), 1)); g.boundingSphere = new Sphere(low.clone().add(high).multiplyScalar(0.5), low.distanceTo(high) / 2); const mesh = new Mesh(g, stuff); mesh.castShadow = mesh.receiveShadow = true; mesh.userData.reach = reach; return mesh; });
+};
+
+/** `craft`: his own ship, that stands on the deck; `who(n)`: [{ name, age, drawn }], as many as that, who live here; `base`: where the scene maker's files are. */
+export const createHide = async ({ house, beyond = null, craft = null, who = null, base = "" }) => {
+  await Promise.all([stoneReady(), foundReady(["raptor", craft?.key])]); const [deckSkin, deckBumps] = await Promise.all([surface("deck-skin", SRGBColorSpace), surface("deck-bumps")]);
+  const { camera, renderer } = house, scene = new Scene(), cave = createCave(), works = createWorks(), figures = createWorks(), town = createTown({ cave, works, figures }), yard = createYard({ cave, works, town }), seconds = { value: 11 }, small = [];
+  const all = { ...house.all, ...createLight(town.lamps, cave.far), deckSkin, deckBumps, lamps: { value: 1 }, indoors: { value: 0.16 }, haze: { value: new Vector4(0.085, 0.047, 0.024, 0.0026) } }; all.lampMuch.value = 4;
+  const put = (shape, stuff, reach) => { for (const mesh of pieces(shape, stuff, reach)) { scene.add(mesh); if (reach) small.push(mesh); } };
+  const stuff = createMade(all), spans = new Map(); for (const one of town.folk) { const first = figures.many * 3; town.figure(one); spans.set(one, [first, figures.many * 3]); }
+  scene.add(createRock(all, cave.net())); put(works.done(), stuff, 0); const crowd = new Mesh(figures.done(), stuff), every = crowd.geometry.index.array.slice(); crowd.frustumCulled = false; crowd.receiveShadow = true; scene.add(crowd);
+  for (const [set, reach] of [["crates", 150], ["metal", 90], ["goods", 80]]) { const from = await partsOf(set), rows = town.parts.filter((one) => one.set === set && from.get(one.name)).map((one) => ({ ...one, part: from.get(one.name) })); if (!rows.length) continue; const its = from.stuff(); its.metalness = set === "goods" ? 0.6 : 0.35; put(heap(rows), lit(its, all, { key: "part" }), reach); }
+  const arms = createArms(all, town.arms); scene.add(arms.group, createShips(all, yard.ships), createGlows(all, town.lamps), ...createAir(all, town.smoke, seconds));
+  const stand = (one, { x, y, z, turn }, worn) => { const own = createStanding(one.make), done = new Set(); own.legs(1); own.group.scale.setScalar(METRES); own.group.position.set(x, y + own.stand * METRES, z); own.group.rotation.y = turn; own.group.traverse((mesh) => { if (mesh.isMesh && mesh.visible && mesh.material.isMeshStandardMaterial && !done.has(mesh.material)) { done.add(mesh.material); if (worn && mesh.material.map) mesh.material.color.set(worn); lit(mesh.material, all, { key: "own" }); } }); scene.add(own.group); };
+  if (craft) stand(craft, BERTHS.own); BERTHS.others.forEach((one, n) => stand(craftOf("raptor"), one, ["#c08a62", "#9aa08a"][n % 2]));
+  if (who) who(town.folk.length).forEach((one, n, rows) => { town.folk[n].who = rows.length ? one : null; });
+  const crew = createCrew({ scene, base, all, folk: town.folk, arms, hide(one, away) { const [a, b] = spans.get(one), { index } = crowd.geometry; for (let n = a; n < b; n += 1) index.array[n] = away ? every[a] : every[n]; index.needsUpdate = true; } });
   scene.environment = house.env; scene.environmentIntensity = 0.16; scene.add(new AmbientLight(new Color(1, 0.72, 0.5), 0.5));
   const sun = new SpotLight(new Color(1, 0.93, 0.84), 3400000, 1200, 0.15, 0.3, 2); sun.position.set(-560, 130, -60); sun.target.position.set(20, -30, 14); sun.castShadow = true; sun.shadow.mapSize.set(4096, 4096); sun.shadow.camera.near = 250; sun.shadow.bias = -0.0004; sun.shadow.normalBias = 0.3; scene.add(sun, sun.target);
-  return { scene, all, cave, town, many: [works.many, town.lamps.length, town.parts.length, town.ledges.length, town.folk.length], render() { if (beyond) { scene.add(beyond); beyond.position.copy(camera.position); } renderer.shadowMap.needsUpdate = true; return house.draw(scene); } };
+  let shone = false; // (Nothing that throws a shadow moves: they are worked out once.)
+  return { scene, all, cave, town, crew, many: [works.many, town.lamps.length, town.parts.length, town.ledges.length, town.folk.length], /** One moment. */ step(dt) { seconds.value += dt; crew.step(dt, camera); },
+    render() { if (beyond) { scene.add(beyond); beyond.position.copy(camera.position); } for (const mesh of small) mesh.visible = !shone || mesh.geometry.boundingSphere.center.distanceTo(camera.position) - mesh.geometry.boundingSphere.radius < mesh.userData.reach; if (!shone) renderer.shadowMap.needsUpdate = true; shone = true; return house.draw(scene); } };
 };

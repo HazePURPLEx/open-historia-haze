@@ -16,7 +16,7 @@ const bare = (x, y, z) => {
   const lay = y + x * 0.05 - z * 0.035 + (wave(x * 0.03, 4, z * 0.03) - 0.5) * 9, t = fract(lay / 7.4), step = (t < 0.82 ? t / 0.82 : (1 - t) / 0.18) * 2.6 * (0.35 + wave(x * 0.05, 40 + Math.floor(lay / 7.4), z * 0.05)), rough = smooth(3, 22, Math.abs(x - gate.x));
   let open = egg + (big + ridge + small) * 0.8 - step;
   const floor = y - HALL.floor - (wave(x * 0.05, 1, z * 0.05) - 0.5) * 3 - (wave(x * 0.21, 7, z * 0.21) - 0.5) * 1.1; open = Math.min(open, floor);
-  const way = gate.r + 1.5 + 10 * smooth(gate.x - 9, gate.x - 3, x) - Math.hypot(y - gate.y, z), out = Math.min(way, gate.x + 34 - x); return softMax(open, x < gate.x + 50 ? out : -99, 3 + rough);
+  const way = gate.r + 1.5 + 10 * smooth(gate.x - 9, gate.x - 3, x) - Math.hypot(y - gate.y, z), out = Math.min(way, gate.x + 84 - x); return softMax(open, x < gate.x + 100 ? out : -99, 3 + rough);
 };
 
 /** `ledges`: [{ x, y, z (the middle of its floor), turn (which way is into the hall), wide, deep, high }]. Gives { far(x, y, z), way(x, y, z): straight away from the rock, wall(...) , net() }. */
