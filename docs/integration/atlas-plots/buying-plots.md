@@ -57,9 +57,9 @@ One line a plot, about 40 tokens each.
 - Undo: `recordChanges.js`, `rewind.js`; other players' view: `projection.js`.
 
 ## Tests
-- Full suite: running as this is written; its result follows.
+- Full suite: 16,788 pass, 24 fail, all known: 22 language packs, institution translations, and "no secret rules", which fails since `34f229488`.
 - Played in Chromium on the development server, with a pretend AI: bought a block in London, built ten floors of homes, skipped a month, a year and six months, got rent, sold it. Undo put the building work and the money back to the penny. Two parts of one field near Leeds, a reload, and buying with too little money.
-- Built for production: running as this is written.
+- Built for production: passes. The finished build was opened for part 1 only; part 2 was played on the development server.
 - AI requests: two skips in code, the same save. With no plots: the same text as before this work, byte for byte (`tools/game-speed/skip.mjs`). With three plots: the same text, but for his fortune, which is lower. Undo of both skips gives the same save. The Advisor asked "What do I own in London?" in the game: its requests hold no word of the plots.
 
 ## Players see
