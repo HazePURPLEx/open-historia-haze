@@ -5,7 +5,7 @@ import React from "react";
 import "./getting.css";
 
 export const STAYS = [["7", "A week"], ["30", "A month"], ["open", "Until I say"], ["lives", "I live there now"]];
-export const Stay = ({ value, onChange, busy = false }) => <div className="oh-space-ways" role="group" aria-label="How long">{STAYS.map(([key, label]) => <button type="button" key={key} disabled={busy} aria-pressed={value === key} onClick={() => onChange(key)}><b>{label}</b></button>)}</div>;
+export const Stay = ({ value, onChange, busy = false }) => <div className="oh-get-stay" role="group" aria-label="How long">{STAYS.map(([key, label]) => <button type="button" key={key} disabled={busy} aria-pressed={value === key} onClick={() => onChange(key)}>{label}</button>)}</div>;
 
 // `line`: [what, when]; `ways`: [{ key, label, press }], the first in gold; `under`: a line below; `children`: what a press opens.
 export const GetRow = ({ line = null, problem = "", ways = [], under = "", busy = false, error = "", children = null }) => <article className="oh-get">
