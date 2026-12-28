@@ -12,7 +12,7 @@ const SIGN = {
   relic: ["A thing nobody on the Earth could have made", "Found by your people"], signal: ["A signal from outside the solar system", "Nobody can read it"],
   ship: ["A white ship at the edge of the solar system", ""],
 };
-const SHIP = { "": "It watches, and doesn't answer", wait: "You let it watch", guns: "You raised your guns, and it was gone" };
+const SHIP = { "": "It watches, and doesn't answer. Whoever sent it lives at another star", wait: "You let it watch. Whoever sent it lives at another star", guns: "You raised your guns, and it was gone" };
 
 export function NotOfTheEarth({ world, date, onPeople }) {
   const signs = signsOf(world).filter(({ key, on }) => SIGN[key] && on <= date), met = othersOf(world).filter(({ id }) => POWERS[id] && hasMet(world, id, date)); if (!signs.length) return null;

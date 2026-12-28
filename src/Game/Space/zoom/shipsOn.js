@@ -129,9 +129,9 @@ export const createShipsOn = (canvas, { onPick = () => {} } = {}) => {
       for (const base of roads.bases) { const p = spotOf(base), at = p && seen(p); if (!at || !inside(at) || close >= 0.98) continue; const alpha = (1 - close) * rest; circle(at.x, at.y, 10.5, `rgba(${RED},${alpha})`, 2); say("Pirates", at.x, at.y - 21, { colour: "#f0a497", bold: 700, size: 13, alpha }); hits.push({ x: at.x, y: at.y, r: 15, what: { star: base, level: 2 } }); }
     }
 
-    // --- The white ship that watches, past the last planet.
+    // --- The white ship that watches, past the last planet, and on the far side of the Sun: there it is seen as soon as the solar system is, also between the news and the card.
     if (watches && among > 0.02) {
-      const at = seen({ x: sun.x + REACH * 1.1 * Math.cos(0.62), y: sun.y + REACH * 1.1 * Math.sin(0.62) }), much = among * rest;
+      const at = seen({ x: sun.x + REACH * 1.06 * Math.cos(1.15), y: sun.y + REACH * 1.06 * Math.sin(1.15) }), much = among * rest;
       if (inside(at)) { const long = small ? 40 : 60; watcher(at.x, at.y, long, much); boxes.push([at.x - long / 2, at.y - long / 4, at.x + long / 2, at.y + long / 4]); say("Nobody knows whose", at.x, at.y + long * 0.45, { size: small ? 11.5 : 13, bold: 700, alpha: much }); hits.push({ x: at.x, y: at.y, r: long * 0.6, what: { star: "sun", level: 2 } }); }
     }
 
