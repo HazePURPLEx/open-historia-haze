@@ -1,6 +1,6 @@
 # Calmer menus: the clear view
 
-**28 December 2026 · thread "Make the menus calmer and smaller" · `claude/project-thread-u3wyh5`.** Built on the joined branch `claude/project-thread-smw9wf` and merged with `888e80dea` (the crew, and space for whoever plays a country). `git merge` of this branch into it goes without a conflict.
+**28 December 2026 · thread "Make the menus calmer and smaller" · `claude/project-thread-u3wyh5`.** Built on the joined branch `claude/project-thread-smw9wf` and merged with `f54d5f18c` (the crew, space for whoever plays a country, the new ships and the open Solar System). `git merge` of this branch into it goes without a conflict.
 
 ## For the owner
 The picture has the whole screen. One Menu button at the bottom left (or Tab) holds every page, every map, Settings and the way out. What you press opens a small card beside it, and More shows the rest a row at a time. Everything is an eighth smaller. No feature is gone.
@@ -35,13 +35,13 @@ The picture has the whole screen. One Menu button at the bottom left (or Tab) ho
 **To add something to the small card in Space:** one more in `acts` of `nearSaid.js`, opening a part of the full card by its `data-form`. To add a page to the menu: `PAGES` or `SPACE` in `Menu.jsx`.
 
 ## Tests
-316 test files, 2,142 tests, on the merged branch: none fails (all of space, the menus, windows, the update notices, the catalog, the maps and the interface size). ESLint: no errors. The full `npm test` was not run. The last mends (where a fleet's card stands, the Atlas's plates, Settings) were followed by the tests of those parts only: none fails. The production build worked before the merge with the crew. After it, seen in the dev build: the Crew page and hiring as one person, and Space in a game as a country, which keeps the old bars and tabs. Played in Chromium at 1920 × 1080 on a late game with colonies and fleets. AI requests: unchanged; nothing in the prompts or in what is sent was touched.
+317 test files, 2,149 tests, on the merged branch: none fails (all of space, the menus, windows, the update notices, the catalog, the maps and the interface size). ESLint: no errors. The full `npm test` was not run. The last mends (where a fleet's card stands, the Atlas's plates, Settings) were followed by the tests of those parts only: none fails. The production build of the merged branch works, and in it were seen: the new ships beside the small card, Fleets, Crew, going to Mars from its card, the map of the Sun, 16 months of live time. In the dev build: the Crew page and hiring as one person, and Space in a game as a country, which keeps the old bars and tabs. Played in Chromium at 1920 × 1080 on a late game with colonies and fleets. AI requests: unchanged; nothing in the prompts or in what is sent was touched.
 
 ## Players see
 `2027-01-clear-view`, with a look of its own.
 
 ## Open
-- Not tried: Exit game from the menu, Tab while walking on foot, the Windows client, a real graphics card.
+- Not tried: his own ship half way between two worlds on the map, Exit game from the menu, Tab while walking on foot, the Windows client, a real graphics card.
 - A star's name can stand under the date on the map of the stars.
 - Games played as a country still have the old frame.
 - Phones: not touched.
