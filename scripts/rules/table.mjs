@@ -117,6 +117,7 @@ runtime/statsDoctrine.js|jumpForward|A country's figures
 runtime/i18n.js|simulationRules|Language
 runtime/space/age/factionsTold.js|simulationRules|Space
 runtime/space/age/galaxyAdvisor.js|advisor|Space
+runtime/space/age/goodsTold.js|advisor|Space
 runtime/lust.js|advisor|People in his life|wantsLine
 runtime/workshopRecords.js|advisor|What he owns, his body and his powers|buildsText
 runtime/suits.js|advisor|What he owns, his body and his powers|suitsText

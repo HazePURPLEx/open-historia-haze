@@ -53,6 +53,35 @@ import { RELEASES } from "./notesReleases.js";
 // The updates since the notice existed, newest first (new ones at the top); with the past (notesPast.js) they
 // make UPDATES, newest first by date.
 const NEW_UPDATES = [
+  // A cult that becomes a religion (docs/integration/religions/README.md).
+  {
+    id: "2026-12-cult-to-religion",
+    kind: "minor",
+    date: "2026-12-28",
+    banners: [{
+      title: "From cult to religion",
+      items: [
+        "Turn a cult of yours into a religion, on People under Your followers: everybody who follows it comes along.",
+      ],
+    }],
+  },
+  // Goods for late in space (docs/integration/space-age/next/goods.md).
+  {
+    id: "2026-12-rare-goods",
+    kind: "minor",
+    date: "2026-12-28",
+    banners: [{
+      title: "Rare goods in space",
+      items: [
+        "Worlds you've made green now give living seeds. Sow them on the next one and it turns green sooner.",
+        "Build works beside a black hole and grow crystals that speed up your research.",
+        "Buy star charts to far worlds where somebody lived long ago. Dig up what they left, sell it to whoever bids, or show it at home.",
+        "Every world makes a luxury of its own, and your great cities want them all.",
+        "Turn spare food into feasts for people who want something of their own, and spare fuel into starlight fuel for countries.",
+        "Tell your space Advisor what to do with any of them.",
+      ],
+    }],
+  },
   // The superweapons, and ships that are smaller and glide (docs/integration/space-weapons/README.md, space-age/fleets-flying.md).
   {
     id: "2026-12-superweapons",
@@ -96,7 +125,6 @@ const NEW_UPDATES = [
         "Tell your Advisor to found a religion, and say where and what it teaches.",
         "Tell it to begin a religion somewhere new, or to give it a place of worship.",
         "Tell it to have a religion take a side in a vote, call its followers to a war, or call for peace.",
-        "Turn a cult of yours into a religion, on People under Your followers: everybody who follows it comes along.",
       ],
     }],
   },

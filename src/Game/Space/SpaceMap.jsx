@@ -61,7 +61,7 @@ import { StarsCard } from "./stars/StarsCard.jsx";
 import { TakeBack } from "./TakeBack.jsx";
 import { useSpaceSaid } from "./useSpaceSaid.js";
 import { barsNow } from "./world/worldLook.js";
-import { SightCard, sightAt } from "./Sights.jsx";
+import { SightCard, sightAt } from "./Sights.jsx"; import { HoleWorks } from "./Wares.jsx";
 import { createZoom } from "./zoom/zoomView.js";
 import { holeNamed } from "./zoom/holes.js";
 import { earthMaps } from "./zoom/earthMaps.js";
@@ -207,7 +207,7 @@ function Here(shared) {
   const { at } = shared;
   if (at.colony) return <ColonyCard {...shared} />;
   if (at.level === 4 || (at.level === 3 && at.region)) return at.region ? <RegionCard {...shared} /> : <GalaxyCard {...shared} />;
-  if (at.level < 3 && sightAt(at)) return <SightCard at={at} />;
+  if (at.level < 3 && sightAt(at)) return <SightCard at={at}><HoleWorks hole={holeNamed(at.place ? "" : at.star)} {...shared} /></SightCard>;
   if (at.place === "orbit") return <EarthCard {...shared} />;
   if (at.place) return <WorldCard {...shared} />;
   if (at.level === 2 && at.star === "sun") return <OverviewCard {...shared} pick={at.pick} onPick={(pick) => shared.go({ pick })} />;
