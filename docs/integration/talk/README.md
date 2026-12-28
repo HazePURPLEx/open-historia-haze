@@ -26,7 +26,7 @@ for (const one of town.folk) …draw one.drawn, one.name, one.age at one.x, one.
 ```
 `TalkHere` does the rest: the AI, the prices in his money, buying, the cards, Undo, and `data-talking` on the body. `scripts/space-age/talk-test/talk.jsx` shows all of it but `TalkHere`, which needs a game. It hands in `hour`: the game has no hour of its own yet.
 
-Somebody killed out there (the hand weapons): `spokenTo(world, colony, one, date)` first, which gives a stranger or the dealer a card, then that card's `status` "dead". From then on they are not there, on the phone and in the town alike. The card's `died` is the day: `withRecordChange` writes it on any card that turns dead, whoever changed it (`circle.js` `withDeathDays`). A new dealer comes three months later.
+Somebody killed out there (the hand weapons): `spokenTo(world, colony, one, date)` first, which gives a stranger or the dealer a card, then that card's `status` "dead". From then on they are not there, on the phone and in the town alike. The card's `died` is the day: `withRecordChange` writes it on any card that turns dead, whoever changed it (`circle.js` `withDeathDays`). A card that is made and turns dead in one go is new to it, so there the caller writes `died` itself, as `onFoot.js` `withKilled` does for a dealer shot before anybody spoke to them. A new dealer comes three months later.
 
 E is also the ship's key: whichever is nearer has it, and while `document.body.dataset.talking` is set no key belongs to the walk.
 

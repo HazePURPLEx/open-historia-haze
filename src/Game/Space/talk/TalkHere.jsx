@@ -13,7 +13,7 @@ import { talkInGame } from "./inGame.js";
 import { TalkPanel } from "./TalkPanel.jsx";
 
 export function TalkHere({ one, colony, hour, onAnswer, onClose }) {
-  const world = useRuntimeState("world", (value) => value), date = useRuntimeState("game", (value) => value?.gameDate || ""), player = useRuntimeState("game", (value) => value?.country || ""), acts = useMemo(() => talkInGame({ one, colony, hour }), [one, colony, hour]), sheet = useMemo(() => normalizeCharacter(world?.character), [world?.character]);
+  const world = useRuntimeState("world", (value) => value), date = useRuntimeState("game", (value) => value?.gameDate || ""), player = useRuntimeState("game", (value) => value?.country || ""), acts = useMemo(() => talkInGame({ one, colony, hour }), [one, colony, hour]), character = world?.character, sheet = useMemo(() => normalizeCharacter(character), [character]);
   const row = personStatRow(world?.person, sheet.settings.fortuneStat), write = useMemo(() => moneyWith({ prefix: row?.prefix || "", suffix: row?.suffix || "" }), [row?.prefix, row?.suffix]), here = world && date ? colonyBy(world, colony) : null;
   useEffect(() => { document.body.dataset.talking = ""; return () => { delete document.body.dataset.talking; }; }, []);
   if (!here) return null;
