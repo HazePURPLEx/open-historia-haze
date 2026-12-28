@@ -18,6 +18,8 @@ export const IN_TURN = Object.freeze([["exploring", 2], ["techno-dive", 2], ["ex
 export const ROUNDS = Object.freeze({ "black-hole": 24, way: 5.01889, beam: 2.22, "kestrel-flying": 4.68349, "kestrel-full": 4.61556, "anvil-flying": 4.42905, "anvil-full": 4.6027, "splinter-flying": 4.9746, "splinter-full": 5.56587, "bastion-flying": 4.73429, "bastion-full": 4.57635 });
 // How loud each kind is beside the others, at full volume.
 const LOUD = Object.freeze({ music: 0.7, hole: 0.5, jump: 0.45, engine: 0.35, guns: 0.4 });
+// Whose engine one sounds like that has none of its own.
+const LIKE = Object.freeze({ orionis: "bastion" });
 const clamp = (v) => Math.max(0, Math.min(1, v)), FAR = 150, HITS_APART = 0.06, AHEAD = 8, WATCH_MS = 1000, WAY_MS = 1500;
 const either = (name, many) => `${name}-${1 + Math.floor(Math.random() * many)}`;
 
@@ -94,7 +96,7 @@ export const createSpaceSound = ({ makeContext, fetchBytes, read, timers = { set
       let key = "", flying = null, full = null, beam = null, lit = false, going = null, last = 0; const road = lasting("way", LOUD.jump), out = () => { flying?.set(0); full?.set(0); beam?.set(0); road.set(0); timers.clear(going); going = null; };
       return {
         set: ({ ship: asked, burn = 0, beam: on = false, way = false }) => {
-          const ship = `${asked}-flying` in ROUNDS ? asked : "kestrel"; // (A ship with no engine of its own here has the small one's.)
+          const ship = `${asked}-flying` in ROUNDS ? asked : LIKE[asked] || "kestrel"; // (A ship with no engine of its own here has the small one's.)
           if (ship !== key) { out(); key = ship; flying = lasting(`${ship}-flying`, LOUD.engine); full = lasting(`${ship}-full`, LOUD.engine); beam = lasting("beam", LOUD.guns); }
           const go = clamp(burn / 0.62), hard = clamp((burn - 0.62) / 0.58); flying.set((0.2 + 0.6 * go) * Math.cos((hard * Math.PI) / 2), 0.75 + 0.25 * go); full.set(Math.sin((hard * Math.PI) / 2), 0.9 + 0.1 * hard); beam.set(on ? 1 : 0); if (on && !lit) once("beam-opens", LOUD.guns); lit = on;
           if (way && !going) { once("way-begins", LOUD.jump); going = timers.set(() => road.set(1), WAY_MS); } else if (!way && going) { timers.clear(going); going = null; road.set(0); once("way-ends", LOUD.jump); }

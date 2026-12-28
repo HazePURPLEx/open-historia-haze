@@ -53,6 +53,23 @@ import { RELEASES } from "./notesReleases.js";
 // The updates since the notice existed, newest first (new ones at the top); with the past (notesPast.js) they
 // make UPDATES, newest first by date.
 const NEW_UPDATES = [
+  // Two ships whose shape and paint come out of files (Game/Space/fly/found.js).
+  {
+    id: "2027-01-orionis-and-raptor",
+    kind: "minor",
+    date: "2027-01-01",
+    banners: [{
+      title: "New ships for you and your fleets",
+      items: [
+        "The Orionis: long and white, with great ring engines at its sides and its crew behind the glass. It is 32 metres long.",
+        "The Raptor: a small, fast fighter in white and gold, with a gun at the end of each wing.",
+        "Both have two fast guns. Open Space, look at the Earth's card, and pick one under your own ship.",
+        "Your fleets have new ships: a flagship as long as three football pitches, Cruisers and Scouts with lit decks, masts and gun towers. You see them on the maps and in battles, where Raptors fly beside them.",
+        "Cruisers you design yourself keep your design in battles too, and the rest of the fleet wears its colours.",
+      ],
+      button: "To the stars",
+    }],
+  },
   // Space, and time that runs by itself, for whoever plays as a country (docs/integration/live-time/space-as-a-country.md).
   {
     id: "2027-01-space-as-a-country",
@@ -80,7 +97,8 @@ const NEW_UPDATES = [
       lead: "Hire people to work on your ship, walk among them, and keep them alive and on your side.",
       sections: [
         { heading: "Hire", icon: "flag", items: ["Open Space and press Crew. Hire pilots, gunners, engineers and doctors wherever you are, as many as you like.", "A pilot turns your ship quicker and a gunner's shots do more harm. An engineer mends the ship quicker, and a doctor gets the hurt back on their feet."] },
-        { heading: "Walk aboard", icon: "map", items: ["Walk about inside the Bastion and the Anvil while the crew works, eats and rests. Press E to talk to any of them.", "The Kestrel and the Splinter are only a cockpit inside. Talk to their crew from the Crew page."] },
+        { heading: "Walk aboard", icon: "map", items: ["Walk about inside the Bastion, the Anvil and the Orionis while the crew works, eats and rests. Press E to talk to any of them.", "The other ships are only a cockpit inside. Talk to their crew from the Crew page."] },
+        { heading: "Meet Vesper", icon: "star", items: ["Your ship's computer stands on the bridge as blue light. She tells you how things are when you come aboard, and you can talk to her or give her another name.", "The screens of the bridge show your real crew, fleets, colonies and pay day."] },
         { heading: "Keep them", icon: "eye", items: ["Everybody has things they like and one they can't stand, and gets better at their job.", "They want their pay on the 1st of each month. Treat them badly and they leave, rob you, tell pirates where you are, or take the ship."] },
         { heading: "Wounds", icon: "gear", items: ["When your ship is hit somebody can be hurt. Hit hard again before they are well, they can die for good."] },
       ],
