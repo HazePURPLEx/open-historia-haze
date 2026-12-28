@@ -48,3 +48,11 @@ The update notice `2026-12-jobs-in-space`, four pictures.
 - Said yes to and not built: police who search you when you dock, and a price on your own head. Both need places of others to dock at.
 - Prices that fall while you sell a lot belong to the stations' `priceAt`.
 - Hunts end when `age.battles[].downed` names the ship (`vessel`), or by `withJobFlown`. The battles can use either.
+
+## Joined to the checked space work (`check/jobs`, on `check/27`)
+
+- Only the jobs' own parts were taken. Left out: the seat (M and Tab), "Fly there", the Liss and the young peoples, stations. `others.js` and `parties.js` are here without those peoples; where both meet, the fuller ones of the joined game win.
+- "Fly to ..." on a taken job opens the ship and sets off at once (`Flight.jsx`, `wish`).
+- Mended: a job never has less time than the way there takes from where he is (a rescue by Mars had 31 days, the flight 14 months); the ships of jobs long over are cleared away with them; the flight gives `things.js` its ship and its light.
+- Played in Chromium: a delivery done and paid, a rescue too late, a rescue done and paid, a bounty hit, lost and tried again, a job taken back (its pay goes back to the pound), a month, Undo with no difference.
+- Known: loads brought too late stay in the ship and there is no way yet to sell or drop them. After two of them (20 loads) there is no room for another delivery. Trade at the stations is the way out.
