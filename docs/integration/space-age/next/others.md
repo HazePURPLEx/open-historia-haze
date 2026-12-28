@@ -28,3 +28,44 @@ They come in this order, at least 6 months apart, on the first of a month, by wh
 ## Not done
 - The white ship is a rough drawing. The real one comes with the pictures of the ships.
 - Not played by hand in a whole game yet. Talking and trading with the Liss: built by "Design space diplomacy and coalitions".
+
+
+# Life on small worlds, and the thirty young peoples
+Built 28 December on `claude/project-thread-ubj2vz`, on top of the first signs above. Joined nowhere. The design is `life.md`; the owner's "YES GO" came at 17:18. He hasn't seen the looks or the limits below yet.
+
+## Things the owner didn't ask for by name
+Each number here is on the Rules & AI page ("Those who aren't of the Earth") and can be changed or taken out there.
+- **When he meets them:** the first people once he has 2 regions of the galaxy; any other when his people come to its region or a ship of his to its star.
+- **One thing at a time** with each people: leave alone, watch, trade or help. Trade only from cities on.
+- **Unrest:** helping adds 4 a year, and 2 a year go without help. At 100 they fight each other, lose a third of the way to their next step, and take no trade or help for 5 years. The card warns from 60 on.
+- **Bad years** of their own: one year in 120. Never a whole step.
+- **What they think of him:** 50 of 100 at first, up or down by what he does with them, twice as much for what they prize. It is only shown. It does nothing yet.
+- **Money:** watching £5m a month, helping £50m; trade brings £10m, £40m, £150m or £600m a month by step. Never balanced in a real game.
+- **Research:** a new plant or animal does a day of it, a useful one ten, a month of watching one.
+- **Places kept free of them:** 41 regions of the galaxy that are needed for other things (`YOUNG_DIALS.without` in `dials.js`). This list isn't on the rules page.
+- **The same thirty in every game.** Others in each new game was my pick in `life.md`; the owner hasn't chosen.
+
+## What happens
+1. The first ship at a star sees the two largest kinds of life on each of its worlds. His people there find another every 3 months. They go into the book of life, each with its picture, its habits and a name he can change.
+2. He meets a young people. Its card says who they are, how they live, how far they have come (tools, cities, machines, first flight, the stars) and when the next step comes, and has the four things he can do. Four of his warships in port at their star guard them.
+3. If their world is destroyed with a superweapon, the people is gone.
+
+Everybody he meets is grown. There is no love with them. Their young are only words about how a people lives: never somebody to meet, never drawn.
+
+## Where it is
+- `src/runtime/space/age/life.js`: what lives on a world. `lifeFound.js`: what he has found (`age.life`). Nothing that can be worked out is kept.
+- `peoples.js`: who the thirty are and how they climb. `young.js`: meeting them and what he does with them (`age.others["young-N"]`).
+- `src/Game/Space/life/`: the tab "Life" and its cards; `lifePictures.js` draws one small picture a kind, in a worker, and keeps it while the game is open.
+- `scripts/space-age/alien-looks/models/berrotur.mjs` and `town.js`: the sculpted Berrotur. They need the other files of that folder from "Design how the aliens look" (`claude/project-thread-uenqn1`), a person `berrotur` in `base-out.js` (height 188, muscle .55, shoulders .7, weight .8, neck -.7, waist .7, legs -.6, age 60; head man-62-white-1) and a line for `town` in `page.js`. Not in the game.
+
+## Checked
+- `life.test.js`, `young.test.js`: a year in one skip and in 365, his own numbers, war, a destroyed world, and that no AI is told.
+- Played in the built game in Chromium, 1600 by 900, from a game that a script had taken to 2041: the book, a world's page, the Berrotur's card, trade with them, a skip of a year (three calls to the pretend AI, nothing of this in any of them), and Undo, after which the book and the card were as before.
+- 50 years by script: first life 2022, the Berrotur met by 2041, two more peoples by 2066.
+- Two tests about secret rules fail, on `e4232018a` without this work as well ("no secret rules: everything the code tells the AI is on the list", "only the four that are always on are fixed").
+
+## Not done
+- The whole suite hasn't been run on the last commit.
+- Pictures of the peoples in the game: one of thirty is drawn, as a picture for the owner only.
+- Reserves, parks, green worlds that kill what lived there, ruling a people, a people that reaches the stars becoming a power, what the great powers do to them, finding life by flying low, talking with them, the leaf and the window on the map.
+- If he changes how fast they climb, their past is worked out anew with the new number, so a people may stand elsewhere at once.

@@ -1,5 +1,5 @@
 # Life everywhere, and the young peoples
-28 December 2026, "Fill the universe with life". Design only: nothing is in the game, and jj hasn't seen it. The makers are written and tried as a trial (branch `claude/project-thread-ubj2vz`, `scripts/space-age/life/`, 9 tests pass). Numbers marked * were tried by script; all others are my picks and were never played.
+28 December 2026, "Fill the universe with life". The design. **Built since, on the branch `claude/project-thread-ubj2vz`, joined nowhere: parts 1 (find), 2, 3 and 4 (but for ruling). What is built, every limit in it and what is left: `others.md`.** The bodies were changed after jj's words of 17:40: 26 of the thirty now stand upright, four are strange. Numbers marked * were tried by script; all others are my picks and were never played.
 
 ## 1. Life on small worlds
 **How often*** (all 5,760 region stars; 555 stars met by flying about came out the same, the 40 real near ones a little lower): 8 stars in 10 have something living, 6 in 10 have animals (near the Sun 4 or 5 in 10). About 7 kinds a star; one in six is of use.
@@ -30,7 +30,7 @@ Of worlds with animals, no two came out alike*. Bare crusts on dry rock do repea
 ## 2. The thirty young peoples
 Dealt like cards, not thrown like dice: 12 bodies, 10 ways of living, 10 things they prize, 10 fears, 10 goods, 15 ways each of being born, growing and ending, and a set of sounds for names. In 20 different games no two peoples shared more than three of the first five, or a life cycle*. None has the body of a great power. The first is always in a region beside the Sun's, has cities, air and seas; two more are within three regions.
 
-The first one: **the Berrotur** of Aronax IV. One broad foot, a ring of fingers round the mouth, never in a hurry. No stairs in their towns, only ramps. All of them owe each other something, and it is written down. They prize patience and fear their own old ruins. Born in tens, and the ten count as one person; grown once they have carried somebody else; all who were born together end together. They bring building in stone. He meets them with his first region or by flying there, about 2039 to 2041.
+The first one: **the Berrotur** of Aronax IV. Upright, broad and as grey as river stone, with a wide lined face, small dark eyes and a low crest like a row of pebbles. Their legs have no knees, so they walk slowly, swaying, and their towns have ramps and no stairs. All of them owe each other something, and it is written down. They prize patience and fear their own old ruins. Born in tens, and the ten count as one person; grown once they have carried somebody else; all who were born together end together. They bring building in stone. He meets them with his first region or by flying there, about 2039 to 2041.
 
 Everybody you can meet is grown. Friendship, trade, war, no love. Their young are never characters and never drawn.
 
@@ -83,7 +83,7 @@ On bare, frozen and lava worlds only. One such world in four has them at the mid
 - First sight of a new people stops the clock once, with a picture and one line.
 
 ## What it costs
-- **AI:** none to run. Talking to a people's speaker is one call a message, like any chat. Words for it, only in that chat: *"You speak for the Berrotur of Aronax IV, a young people of the cities step: one broad foot, a ring of fingers round the mouth. All of them owe each other something, and it is written down. They prize patience and fear their own old ruins. Mood towards him 61 of 100: he trades with them since 2048. You are grown; friend, partner or enemy, never a lover."* About 350 characters. For skips one line, only for peoples he deals with: *"Young peoples: the Berrotur (cities, friendly, trade)."*
+- **AI:** none to run, and none of these words is in the game. Talking to a people's speaker is one call a message, like any chat. Words for it, only in that chat: *"You speak for the Berrotur of Aronax IV, a young people of the cities step: upright, broad and grey as river stone, legs with no knees. All of them owe each other something, and it is written down. They prize patience and fear their own old ruins. Mood towards him 61 of 100: he trades with them since 2048. You are grown; friend, partner or enemy, never a lover."* About 350 characters. For skips one line, only for peoples he deals with: *"Young peoples: the Berrotur (cities, friendly, trade)."*
 - **Save:** only what he did. 26 letters for a world he searched, about 170 for a people: 500 worlds and all thirty are about 18 KB. A year in one skip and in 365 comes to the same, to the last digit*.
 - **Drawing:** worked out from the same words, no picture files. A simple animal is about 7,000 triangles and takes a quarter of a second to make*, two sorts (sheets and bells) 2 to 5 seconds, which must come down. Never tried on a real graphics card.
 
@@ -99,4 +99,4 @@ Trade from cities on; one deal a people at a time; unrest at 100 is war; a setba
 - Green worlds say "Nobody. Nothing there has ever built anything." That line has to go where a people lives.
 
 ## Pictures (`life/`)
-Rough, made by the same maker, on worlds that are really in the game: `herd-halimosa.jpg`, `town-of-the-berrotur.jpg` (the two best), `salt-flats-elilosa.jpg` (the shells still look much like a tortoise), `under-the-ice-gliese-876.jpg` (the weakest: the flat swimmers need work).
+`berrotur.jpg`: the Berrotur as they are now, sculpted. From the game itself: `game-book-of-life.jpg`, `game-berrotur-card.jpg`. Older and rough: `herd-halimosa.jpg`, `town-of-the-berrotur.jpg` (shows their old body, don't use), `salt-flats-elilosa.jpg` (the shells still look much like a tortoise), `under-the-ice-gliese-876.jpg` (the weakest: the flat swimmers need work).

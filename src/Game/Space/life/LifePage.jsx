@@ -1,6 +1,6 @@
 /*! Open Historia — life on other worlds, on the card of the one map © 2026 Nicholas Krol, AGPL-3.0-or-later (see LICENSE). */
 // The young peoples he has met and the book of life, each in a list; one that is pressed has its own card: `pick` is a people ("young-1") or a world
-// ("tau-ceti/2"). Before there is anything it says how to find some. All of it is runtime/space/age/young.js and lifeFound.js; nothing is told to the AI.
+// ("p:tau-ceti:3"). Before there is anything it says how to find some. All of it is runtime/space/age/young.js and lifeFound.js; nothing is told to the AI.
 import React from "react";
 import { ruleNumber } from "../../../runtime/rules/numbers.js";
 import { bookOf, knownOn, withLifeName } from "../../../runtime/space/age/lifeFound.js";
@@ -12,13 +12,15 @@ import "./life.css";
 
 const DOES = { alone: "", watch: "You are watching them", trade: "You trade with them", help: "You are helping them" };
 export const knownSaid = ({ all, known }) => `${all === 1 ? "1 kind" : `${all} kinds`}, ${known.length === all ? "all known" : `${known.length} known`}`;
+// (The small picture in a row is of an animal, where one is known: a plant stands thin and high in it.)
+const shown = (known) => known.find(({ rooted }) => !rooted) || known[0];
 /** One of the young peoples in a row that opens its card. */
 export const YoungRow = ({ one, onOpen }) => <button type="button" className="oh-life-row" onClick={onOpen}><span><b data-no-translate="">The {one.people.name}</b><em>{one.stands}{DOES[one.deal] && `. ${DOES[one.deal]}`}</em></span></button>;
 
 export function LifePage(shared) {
   const { world, when, pick, onPick } = shared, { date } = when;
   const one = youngMet(world, date).find(({ id }) => id === pick); if (one) return <YoungCard key={pick} {...shared} one={one} />;
-  if (pick.includes("/")) return <WorldPage key={pick} {...shared} place={pick} />;
+  if (pick.startsWith("p:")) return <WorldPage key={pick} {...shared} place={pick} />;
   const met = youngMet(world, date), book = bookOf(world, date), months = Math.round(ruleNumber(world, "o-life-months")), days = ruleNumber(world, "o-life-days"), useful = ruleNumber(world, "o-life-use"), first = ruleNumber(world, "o-young-first");
   return <>
     <article>
@@ -28,7 +30,7 @@ export function LifePage(shared) {
     </article>
     <article>
       <small>The book of life</small>
-      {book.length ? <div className="oh-life-list">{book.map((each) => <button type="button" className="oh-life-row" key={each.place} onClick={() => onPick(each.place)}>{each.known[0] && <LifePicture kind={each.known[0]} place={each.place} size={64} />}<span><b data-no-translate="">{each.name}</b><em>{knownSaid(each)}</em></span></button>)}</div>
+      {book.length ? <div className="oh-life-list">{book.map((each) => <button type="button" className="oh-life-row" key={each.place} onClick={() => onPick(each.place)}>{each.known[0] && <LifePicture kind={shown(each.known)} place={each.place} size={64} />}<span><b data-no-translate="">{each.name}</b><em>{knownSaid(each)}</em></span></button>)}</div>
         : <p>Nothing is known to live anywhere but on the Earth. Send a ship to another star, and it sees the largest of what lives there from orbit.</p>}
       {Number.isFinite(months) && <p className="oh-space-under">Your people find another kind every {months} months on a world they live on. Each does {days === 1 ? "a day" : `${days} days`} of research at once, in everything you have under way, and one that is of use to people {useful} days.</p>}
     </article>
@@ -62,7 +64,7 @@ export function LifeHere({ place, world, when, onLife }) {
   return <article>
     <small>What lives here</small>
     {people && <YoungRow one={people} onOpen={() => onLife(people.id)} />}
-    {now.all > 0 && <button type="button" className="oh-life-row" onClick={() => onLife(place)}>{now.known[0] && <LifePicture kind={now.known[0]} place={place} size={64} />}<span><b>Something lives here</b><em>{knownSaid(now)}</em></span></button>}
+    {now.all > 0 && <button type="button" className="oh-life-row" onClick={() => onLife(place)}>{now.known[0] && <LifePicture kind={shown(now.known)} place={place} size={64} />}<span><b>Something lives here</b><em>{knownSaid(now)}</em></span></button>}
   </article>;
 }
 /** How many of the peoples may soon fight each other over his help, for the number on the page's tab. */
