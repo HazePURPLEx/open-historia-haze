@@ -43,3 +43,6 @@ The notice `2026-12-folding-panels`, looked at in Firefox.
 - Not looked at: Windows itself. (80 and 110%, and the Events panel, were looked at by Claude F on `df03a1675`.)
 - The folding is forgotten when the page is loaded again.
 - "Make space look less bland" and "Make the map look better zoomed" work near the same files. They were told which parts this touches.
+
+## Checked by Claude F, 28 December 2026
+In the built game in Chromium, 1400x850, at 80, 100 and 110%, and with the Events panel and the Advisor open. After the mends: with Mali open and Mauritania in the middle the line says Mali, also with the card folded. Joined with the clearer map and religions (`b16470d82`): the line, the key of religions, "Found a religion" and its form stand under each other, and nothing lies over anything else.
