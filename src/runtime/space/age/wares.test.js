@@ -5,7 +5,9 @@ import { addGameDays } from "../../gameDates.js";
 import { settleSpace } from "../program.js";
 import { barsOf, greenOn } from "./green.js";
 import { ageOf } from "./record.js";
-import { hasOf, seedsFor, seedWorlds, waresPart, withSown } from "./wares.js";
+import { ageTechs, daysLeft, knows, withResearch } from "./tree.js";
+import { HOLES } from "./holes.js";
+import { crystalsFor, hasOf, holesNear, withCrystals, withCrystalWorks, seedsFor, seedWorlds, waresPart, withSown } from "./wares.js";
 
 const ME = "Zed Smith", DAY = "2060-01-15", when = { date: DAY, round: 3 };
 const plots = (...what) => what.map((one, at) => ({ at, what: one, on: "2040-01-01" }));
@@ -39,4 +41,23 @@ test("a load does its days of work at once, what is not needed is kept, and none
 test("every number of it is the scenario's", () => {
   const start = world({ builtInRules: JSON.stringify({ "g-seeds-earth": "7", "g-seeds-days": "" }) });
   assert.equal(hasOf(play(start, [17]), "seeds"), 7); assert.equal(seedsFor(start, "venus", DAY), 0);
+});
+const hole = HOLES.find((one) => !one.great && one.region), great = HOLES[0];
+const near = (regions = [hole.region]) => { const one = world(); one.character = { businesses: [], fortune: 1e12 }; one.hisSpace.age.regions = Object.fromEntries(regions.map((n) => [n, { begun: "2050-01-01", at: 0 }])); return one; };
+test("crystal works stand only at a black hole his people are near, grow a load a month, five at the great one, and cut-up skips leave the same", () => {
+  assert.match(withCrystalWorks(world(), ME, hole.key, when).problem, /region of the galaxy first/);
+  const built = withCrystalWorks(near(), ME, hole.key, when); assert.equal(built.problem, undefined); assert.match(withCrystalWorks(built.world, ME, hole.key, when).problem, /already/);
+  assert.deepEqual(waresPart.moved(ageOf(near()), ageOf(built.world)), [`Crystal works built at ${hole.name}`]);
+  assert.equal(hasOf(play(built.world, [17]), "crystals"), 1); assert.deepEqual(ageOf(play(built.world, [17, 183, 200])), ageOf(play(built.world, [400])));
+  assert.equal(hasOf(play(withCrystalWorks(near([great.region]), ME, great.key, when).world, [17]), "crystals"), 5);
+  assert.equal(holesNear(near()).length, HOLES.filter(({ region }) => region === hole.region).length);
+});
+test("a load does its days of research at once, the last of them brings the find, and none are used where nothing is under way", () => {
+  const start = near(); start.hisSpace.age.wares = { crystals: 1e6 };
+  const NEXT = ageTechs(start).find((one) => one.status === "open" && !one.nobody && one.level > 2).name;
+  assert.match(withCrystals(start, ME, 1, when).problem, /Nothing is under way/);
+  const busy = withResearch(start, NEXT, when).world, wants = crystalsFor(busy, ME, DAY); assert.ok(wants > 1);
+  const one = withCrystals(busy, ME, 1, when).world; assert.equal(hasOf(one, "crystals"), 1e6 - 1);
+  const later = daysLeft(busy, ME, NEXT, DAY) - daysLeft(one, ME, NEXT, DAY); assert.ok(Math.abs(later - 10) <= 1, later);
+  const all = withCrystals(busy, ME, 1e6, when); assert.equal(hasOf(all.world, "crystals"), 1e6 - wants); assert.ok(knows(all.world, NEXT, DAY)); assert.equal(all.happened[0].what, "found");
 });
