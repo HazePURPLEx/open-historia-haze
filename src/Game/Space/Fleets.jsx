@@ -49,8 +49,8 @@ export const fleetSaid = (world, fleet, date) => {
 // `at.pick`: the fleet he has opened, here or on the map; "design", where he designs his ships (Designer.jsx, over all of it); or "yard:cruiser", where he pressed to build one: the yard comes first then, with that picked.
 export function FleetsCard({ world, player, when, said, at, go, map, onTree, onPeople }) {
   const { date } = when, fleets = fleetsOf(world), open = at.pick, wants = /^yard\b/.test(open || "") ? open.slice(5) : null, onOpen = (id) => go(id ? { ...(at.stay ? { stay: true } : whereFleet(world, id, date)), page: "fleets", pick: id } : { page: "fleets", pick: "" });
-  // (Where the map shows its road already, he sent it from there, and it stays as it is.)
-  const onGone = (id) => { const to = whereFleet(world, id, date), sees = to.level > 1 && at.level === to.level && (to.level > 2 || at.star === to.star); if (!sees) onOpen(id); };
+  // (Where the map shows its road already, or the world it is back at, it stays as it is: he sent it from there.)
+  const onGone = (id) => { const to = whereFleet(world, id, date), sees = (to.level > 1 ? at.level === to.level : at.level === 2) && (to.level > 2 || at.star === to.star); if (!sees) onOpen(id); };
   const yard = <Yard key="yard" world={world} player={player} when={when} said={said} fleets={fleets} onTree={onTree} wants={wants || ""} />;
   return <>
     {wants !== null && yard}
