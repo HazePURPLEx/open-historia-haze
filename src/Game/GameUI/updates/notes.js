@@ -305,7 +305,7 @@ const NEW_UPDATES = [
         { heading: "Your ship", icon: "star", items: ["Pick one of four ships, each with its own gun. Own them all if you like, and change between flights.", "Each costs £50 million. You need Life Support and a launch site of your own."] },
         { heading: "Fly", icon: "plane", items: ["Open Space, look at the Earth's card, and press Fly.", "The mouse steers and shoots. W, A, S and D move you, and Shift is faster."] },
         { heading: "The planets", icon: "map", items: ["Press M to swap to the map of space. Your ship stands on it, right where you left it.", "Pick a world or a colony there, press Fly there, and you are back at the controls on your way, with no loading screen.", "Time goes by on the way, on the Earth as well."] },
-        { heading: "Your menus", icon: "star", items: ["Press Tab for your phone, your people and your fleets over the view from your ship. Press it again to fly on.", "Your ship waits while you read, and nothing shoots at you."] },
+        { heading: "Your menus", icon: "star", items: ["Press Tab for your phone, your people and your fleets over the view from your ship. Press it again to fly on.", "Your ship and time itself wait while you read, and nothing shoots at you."] },
         { heading: "Land", icon: "flag", items: ["Fly close to one of your bases or colonies and press E."] },
       ],
       button: "Take the controls",
