@@ -53,6 +53,26 @@ import { RELEASES } from "./notesReleases.js";
 // The updates since the notice existed, newest first (new ones at the top); with the past (notesPast.js) they
 // make UPDATES, newest first by date.
 const NEW_UPDATES = [
+  // Plots between the Atlas's real streets (docs/integration/atlas-plots/finding-plots.md).
+  {
+    id: "2026-12-street-plots",
+    kind: "minor",
+    date: "2026-12-28",
+    banners: [{
+      title: "Every block on the Atlas is a plot",
+      items: [
+        "Zoom in on the Atlas until you see the streets, and point anywhere between them: the plot of land there gets an outline.",
+        "Press a plot to open its card: the streets round it, its size, how many buildings are on it, how tall the tallest is, and what the land is mostly used for.",
+        "It works on real streets all over the world. It needs the internet, as the Atlas's streets do.",
+        "Every plot has a price, and every owner sells. Buy all of it, or as many hectares of a field as you want.",
+        "Build homes or offices on it, as many floors as you like. The card says what it costs, when it's ready and what it brings in before you press.",
+        "Your plots have a gold line on the map. They bring in rent at every time skip, and you can sell them again.",
+        "The page after a time skip says when a building is ready, or has stopped because the money ran out. The province's card lists your plots there: press one to go to it.",
+        "Your Advisor and the story know which plots you own.",
+        "Every number behind the prices and the building is on your scenario's Rules & AI page, for you to change.",
+      ],
+    }],
+  },
   // A cult that becomes a religion (docs/integration/religions/README.md).
   {
     id: "2026-12-cult-to-religion",

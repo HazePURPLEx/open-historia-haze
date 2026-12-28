@@ -1599,6 +1599,7 @@ export default {"headings":[["simulationRules","How the AI lays out its answers"
 ["083bb8f1d1",69,"Over: the fight for {name}'s business"],
 ["e13138a563",69,"Say who runs it for you."],
 ["feda458e72",69,"\"{does}\" is nothing to do with a supplier."],
+["729f5d75ab",66,"Land he owns (the game keeps it; don't change it or its money):"],
 ["d4f67ea1e1",70,"When an event changes how many follow a religion, or none, in a place, add: RELIGION | name | in: place | way: up or down | size: small, medium, large or huge | why. When a country changes its law on religion, add: RELIGION LAW | country | free, official, controlled or banned | which religion | why. Judge every religion, and having none, by the same measure: by what people do, never by what they believe. Say what a real living person believes only if the game's records say it."],
 ["454cd16c46",70,"The player founded {name} in {place} in {MONTHS} {slice}: {toLocaleString} followers, {…}% of {country}.{… 2}"],
 ["513b885ed0",71,"When the player says to do something for a religion, add the line for it: [RELIGION] found | name | place | teaches: up to 300 characters. [RELIGION] begin | name | place. [RELIGION] worship | name | place. [RELIGION] side | name | vote | side. [RELIGION] fight | name | war | country | beside: side. [RELIGION] peace | name | war. Never add one the player didn't ask for."],

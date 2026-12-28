@@ -96,6 +96,7 @@ runtime/enterprise.js|jumpForward|Companies in the news
 runtime/investors.js|jumpForward|Investors
 runtime/turf/told.js|simulationRules|Turf and street income
 runtime/turf/suppliersTold.js|simulationRules|Turf and street income
+runtime/plotsTold.js|simulationRules|His businesses
 runtime/religions/lines.js|jumpForward|Religions
 runtime/religions/advisor.js|advisor|Religions|RULE
 runtime/drugs.js|simulationRules|Turf and street income
