@@ -42,12 +42,16 @@ No new request: a year's skip with the pretend AI sent the same requests as befo
 - Two of one name (a son called as his dead grandfather was) are told apart by their years, on the tree and in what lives on.
 
 ## Tests
-- TESTS_HERE
+- Build passes. Full suite on `a3db0efbc`: 17,016 tests, 24 fail: the 23 known (22 language packs, institution translations) and "no secret rules", which always fails since `34f229488`; with the older `fixed.mjs` put there for a moment all of `rules.test.js` passes.
+- New: `src/runtime/family/*.test.js`, 16 tests.
 - Played in Chromium with the pretend AI, Windows size (1600 by 900): a new game of Rise to Power, the parents on the page, an adopted son through the Advisor, a family in 2062, a year's skip with a birth in "What changed for you", a family of 206 in 2190, another family, finding somebody, narrow windows.
 - Growth over 150 years: 3 children come to about 110 people, 30 of them living, 0.1 seconds and 63 KB; 40 children reach the thousand, 0.8 seconds.
 
 ## Players see
 Notice `2026-12-family-tree`, with a look of its own (an oak with portraits). Date it the day it goes out. Pictures: project files, `family-tree/in-the-game/`.
+
+## For whoever joins it
+- `community/index.json` holds the address of commit `12006e230`: merge the branch, or run `scripts/community/build-index.mjs` again after a cherry-pick.
 
 ## Open
 - Not checked: the Windows client itself, a real AI's answers to the new fields.
