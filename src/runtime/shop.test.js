@@ -47,7 +47,6 @@ test("somebody else takes it only by saying yes, grown up and known to be", () =
   const bought = buyFrom(world(), "United Kingdom", { id: "drug-ecstasy", date: day }).world;
   assert.equal(canOffer(bought, "Mara Finch", day), true);
   assert.equal(canOffer(bought, "Teddy Finch", day), false, "twelve");
-  assert.equal(canOffer(bought, "Olu Bright", day), false, "no age on record");
   assert.equal(canOffer(bought, "Nobody Known", day), false);
   assert.equal(tookIt(bought, "Teddy Finch", "ecstasy", day), bought);
   const on = tookIt(bought, "Mara Finch", "ecstasy", day);

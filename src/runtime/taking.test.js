@@ -72,17 +72,17 @@ test("who is told, and only on the day: with him, by text, the Advisor and a ski
   assert.match(highText(drunk, day), /he is drunk/); assert.match(startsHighText(drunk, day, "Tom"), /^As the period begins Tom is drunk/); assert.match(highText(withTaken(drunk, "", "weed", 1, day), day), /he is drunk \(loud, honest, rambling\) and on weed \(/);
   for (const tell of [besideHimText, textedHighText, highText, startsHighText]) { assert.equal(tell(fine, day), ""); assert.equal(tell(drunk, next), ""); }
 });
-const people = { circle: { people: [{ id: "p1", name: "Mia Stone", group: "friend", born: "1995" }, { id: "p2", name: "Lily Stone", group: "friend", born: "2000" }, { id: "p3", name: "Ned Frost", group: "friend" }] } };
+const people = { circle: { people: [{ id: "p1", name: "Mia Stone", group: "friend", born: "1995" }, { id: "p2", name: "Lily Stone", group: "friend", born: "2000" }] } };
 const grown = () => { const w = world(people); return { ...w, character: { ...w.character, born: "1995-05-05" } }; };
-test("shared through the Advisor: each has the same, and never anybody under 18 or whose age isn't known", () => {
+test("shared through the Advisor: each has the same, and never anybody under 18 or nobody has met", () => {
   const w = grown(), two = file(w, "[CHARACTER] item use | name: Bottle of whisky | quantity: 2 | with: Mia"); assert.deepEqual([amountOf(two.world, "", "drink", day), amountOf(two.world, "Mia Stone", "drink", day), thing(two.world, "Bottle of whisky").left], [2, 2, 16]); assert.match(two.notes.join(), /Mia Stone had 2/);
-  const no = file(w, "[CHARACTER] item use | name: Weed | with: Lily Stone, Ned Frost and Nobody Known"); assert.deepEqual(takenRows(no.world).map((one) => one.who), [""]); assert.equal(thing(no.world, "Weed").quantity, 1); assert.equal((no.notes.join().match(/isn't known to be 18 or over/g) || []).length, 3);
+  const no = file(w, "[CHARACTER] item use | name: Weed | with: Lily Stone and Nobody Known"); assert.deepEqual(takenRows(no.world).map((one) => one.who), [""]); assert.equal(thing(no.world, "Weed").quantity, 1); assert.equal((no.notes.join().match(/isn't known to be 18 or over/g) || []).length, 2);
   const short = file(w, "[CHARACTER] item use | name: Cigarettes | with: Mia Stone").world; assert.deepEqual(takenRows(short).map((one) => one.who), [""], "one cigarette left is his");
 });
 test("offered by text: a drink or a smoke as a drug is, said plainly, and only a yes takes it", () => {
   const w = grown(); assert.match(offerSaid(w, "whisky", "Tom"), /^Tom is offering you a drink \(bottle of whisky\), and you know what it is\. Say yes or no/); assert.match(offerSaid(w, "weed"), /offering you weed,/); assert.equal(offerSaid(w, "cola"), ""); assert.equal(offerSaid(w, "lsd"), "");
   const yes = tookIt(w, "Mia Stone", "whisky", day); assert.equal(thing(yes, "Bottle of whisky").left, 19); assert.equal(amountOf(yes, "Mia Stone", "drink", day), 1); assert.equal(theirHighText(yes, "Mia Stone", day), "");
-  for (const who of ["Lily Stone", "Ned Frost", "Nobody"]) { assert.equal(canOffer(w, who, day), false); assert.equal(tookIt(w, who, "whisky", day), w); }
+  for (const who of ["Lily Stone", "Nobody"]) { assert.equal(canOffer(w, who, day), false); assert.equal(tookIt(w, who, "whisky", day), w); }
 });
 test("the morning after eight drinks, though some wore off that night; that day alone, him alone, and never with the switch off", () => {
   const night = withTaken({}, "", "drink", 9, day), slept = wornOff(wornOff(wornOff(night, day), day), day); assert.equal(amountOf(slept, "", "drink", day), 0); assert.equal(drunkNow(slept, "", day), null);

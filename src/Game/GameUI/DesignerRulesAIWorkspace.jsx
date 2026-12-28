@@ -12,7 +12,8 @@ import {uiString} from "../../runtime/translator.js";
 import {documentOutline} from "../../runtime/documentOutline.js";
 import {generationBlock} from "../../runtime/generationLimits.js";
 import {ALWAYS,PRESET} from "../../SceneMaker/js/page/describe.js";
-import {CHECKED_TOO,FIXED_RULES,sceneRulesBlock} from "../../runtime/sceneRules.js";
+import {alwaysOnBox} from "../../runtime/addedLimitsInUse.js";
+import {sceneRulesBlock} from "../../runtime/sceneRules.js";
 import BuiltInRules,{rulesOfSection,useBuiltInRules} from "./BuiltInRules.jsx";
 import "./designerRulesAI.css";
 
@@ -41,12 +42,14 @@ const buttonClass="oh-ad-back";
 // The rules of the game itself, in a list of their own beside what is written in the section (BuiltInRules.jsx).
 const BUILT_IN="built-in";
 const EMPTY_PACK=Object.freeze({});
-// The four rules that hold whatever a scenario writes, first on their page so that nobody has to look for them. No others are ever fixed.
+// The box at the top of Fate scenes, where there is one (runtime/addedLimits.js).
 function FixedRules(){
+ const box=alwaysOnBox();
+ if(!box) return null;
  return <section className="oh-rules-fixed" aria-label={uiString("Always on")}>
   <header><strong>Always on</strong><small>The same in every scenario</small></header>
-  <ol>{FIXED_RULES.map(rule=><li key={rule}>{rule}</li>)}</ol>
-  <small>{CHECKED_TOO}</small>
+  <ol>{box.rules.map(rule=><li key={rule}>{rule}</li>)}</ol>
+  <small>{box.note}</small>
  </section>;
 }
 function WritingAssistant({form,scenarioId,section,segment,value,englishDefault,busy,onApply}){

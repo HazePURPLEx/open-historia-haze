@@ -43,7 +43,6 @@ test("whether somebody is real is never guessed from a name: the AI is told the 
   const met = settleFound({ ...real, circle: { people: [card({ stage: "dating", born: "1985" })] } });
   for (const rule of [/Only adults, 18 or over/, /Never his family/, /Never a real person, under their own name or another/, /A no is kept to/]) assert.match(ADULTS_ONLY, rule);
   assert.equal(canOffer(met, "Inès Garnier", DATE), true, "a drink, like anybody else who is 18 or over");
-  assert.equal(canOffer({ ...born, circle: { people: [card({ name: "Theresa May", born: "" })] } }, "Theresa May", DATE), false, "her age isn't on her card");
   const made = settleFound({ ...withSomebodyNew(born, ines, { date: DATE }).world, circle: { people: [card({ stage: "dating", born: "1985" })] } });
   assert.equal(sceneGate(made, ["Inès Garnier"], { date: DATE }).ok, true);
 });

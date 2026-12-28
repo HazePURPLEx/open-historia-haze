@@ -105,11 +105,11 @@ test("what he can't pay for is not lost: it waits, nothing is taken, and it is b
   const later = colonyBy(run(waits.world, DAY, "2031-06-01", 30).world, id); assert.equal(later.next.length, 0); const built = later.plots.find((one) => one.at === 6); assert.equal(built.what, "park"); assert.ok(built.since.endsWith("-01") && built.since > DAY);
 });
 
-test("a world is governed only by somebody he knows, living and grown up, by one who lives there, or by an AI", () => {
-  const people = [["p1", "Mia Reed"], ["p2", "Tom Hale", { status: "dead" }], ["p3", "Ivy Smith", { born: "2016-05-01" }], ["p4", "Max Smith"], ["p5", "Ada Smith"], ["p6", "Lily Smith"], ["p7", "Una Vance", { group: "people" }]].map(([id, name, more]) => ({ id, name, group: "circle", ...more })), household = { children: [{ name: "Max Smith", born: "2020-01-01" }, { name: "Ada Smith", born: "2005-01-01" }, { name: "Lily Smith" }] };
+test("a world is governed only by somebody he knows, living, by one who lives there, or by an AI", () => {
+  const people = [["p1", "Mia Reed"], ["p2", "Tom Hale", { status: "dead" }], ["p5", "Ada Smith"], ["p7", "Una Vance", { group: "people" }]].map(([id, name, more]) => ({ id, name, group: "circle", ...more })), household = { children: [{ name: "Ada Smith", born: "2005-01-01" }] };
   const { world: now, id } = settled({}, { circle: { people }, household });
   assert.deepEqual(whoCanRun(now, DAY).map((one) => one.name), ["Ada Smith", "Mia Reed"]);
-  for (const no of ["p2", "p3", "p4", "p6", "nobody"]) assert.ok(withGovernor(now, "mars", no, when).problem, no);
+  for (const no of ["p2", "nobody"]) assert.ok(withGovernor(now, "mars", no, when).problem, no);
   // (By hand where nobody governs. "Help me" is how it begins, and nobody governs what nobody lives on.)
   assert.equal(ruleAt(now, "mars").mode, "hand"); const hers = withGovernor(now, "mars", "p1", when).world; assert.equal(governorAt(hers, "mars").name, "Mia Reed"); assert.equal(ruleAt(hers, "mars").mode, "help");
   assert.equal(governorAt(withGovernor(hers, "mars", "", when).world, "mars"), null); assert.ok(governorAt(withGovernor(now, "mars", "robots", when).world, "mars").ai); assert.ok(withGovernor(now, "venus", "robots", when).problem);

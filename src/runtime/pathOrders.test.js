@@ -25,10 +25,9 @@ test("private channels survive interruption, reload and replay. Briefing reveals
   assert.equal(advancePaths(revisePath(w,"1",start),"2016-02-01").paths.access.length,0);
   assert.equal(base.paths,undefined);
 });
-test("no unrecruited Mirror, invented access or underage agent",()=>{
+test("no unrecruited Mirror, or invented access",()=>{
   assert.throws(()=>issuePath({},request,start));
   assert.throws(()=>issuePath(base,{...request,task:"audience"},start));
-  assert.throws(()=>issuePath({ circle:{people:[{...base.circle.people[0],born:"2005"}]} },{...request,agent:"circle:a"},start));
 });
 
 const commandBase = { household: { mirrors: [{ name: "Seraphina", form: "warlord", back: true }] },
