@@ -1,0 +1,11 @@
+/*! Open Historia — what he plays with his own hands, under the menus or out of sight. AGPL-3.0-or-later. */
+/* Playing, it lies over everything. With his menus open it lies where the map of space does, behind all of them (spaceMap.css), and with the map open it is gone. */
+.oh-seat[data-mode=menus] { z-index: 1; }
+.oh-seat[data-mode=map] { visibility: hidden; }
+/* (What says where the map of space is, and moves it, is for the map alone.) */
+.oh-space-map[data-seat=menus] :is(.oh-space-head, .oh-space-rail) { display: none; }
+
+.oh-seat-back { align-items: center; background: #d6a54b; border: 0; border-radius: 12px; box-shadow: 0 6px 18px rgba(0, 0, 0, .45); color: #14181d; cursor: pointer; display: flex; font: 700 1rem Figtree, system-ui, sans-serif; gap: .5rem; left: calc(50% - var(--oh-right-drawer-safe-offset, 0px) / 2); min-height: 2.75rem; padding: .4rem 1.1rem; position: fixed; top: calc(1rem + env(safe-area-inset-top, 0px)); transform: translateX(-50%); white-space: nowrap; z-index: 9991; }
+.oh-seat-back:focus-visible { outline: 3px solid #f4f1ea; outline-offset: 2px; }
+.oh-seat-back kbd { border: 1px solid currentColor; border-radius: 5px; font: 600 .78rem Figtree, system-ui, sans-serif; opacity: .8; padding: .05rem .4rem; }
+@media (max-width: 1300px) { .oh-seat-back { top: calc(4.6rem + env(safe-area-inset-top, 0px)); } }
