@@ -64,7 +64,7 @@ function SunWorld({ pick, form, ...shared }) {
     {craft.length > 0 && <article><small>Your ships</small>{craft.map((one) => <React.Fragment key={one.id}><button type="button" className="oh-win-row" aria-expanded={open === one.id} onClick={() => setOpen(open === one.id ? "" : one.id)}><span data-no-translate="">{one.name}</span><em>{{ waiting: "Waiting to leave", going: "On its way", there: "There", coming: "Coming home" }[craftOn(one, date).state]}</em></button>{open === one.id && <Trip world={world} id={one.id} date={date} said={said} when={when} />}</React.Fragment>)}</article>}
     {worldOf(world, ageOf(world).him?.at, date) === place && <><WhereYouAre world={world} when={when} said={said} /><EarthStopped brief world={world} date={date} /></>}
     <YoursHere {...shared} />
-    <Governor world={world} post={place} when={when} said={said} onUp={(post) => shared.go(whoGoes(post))} />
+    <Governor world={world} post={place} when={when} said={said} go={shared.go} onUp={(post) => shared.go(whoGoes(post))} />
     <Lines world={world} date={date} at={place} />
     {lives && going}
     <BasesHere {...shared} land="" />
@@ -101,7 +101,7 @@ function StarWorld(shared) {
     <RelicsHere place={place} world={world} date={date} />
     <LifeHere {...shared} />
     <YoursHere {...shared} />
-    <Governor world={world} post={place} when={when} said={said} onUp={(post) => shared.go(whoGoes(post))} />
+    <Governor world={world} post={place} when={when} said={said} go={shared.go} onUp={(post) => shared.go(whoGoes(post))} />
     <Lines world={world} date={date} at={place} />
     <BasesHere {...shared} land="" />
     {seen && <LandsList {...shared} />}

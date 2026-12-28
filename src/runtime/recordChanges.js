@@ -42,6 +42,7 @@ import { spaceMoved, withLaunchesBack } from "./space/program.js";
 import { netBack, netMoved, netSaid, normalizeNet } from "./net/kept.js";
 import { takenKept, takenMoved } from "./taking.js";
 import { gangsKept, gangsMoved } from "./turf/trade.js";
+import { plotsKept, plotsMoved } from "./plots.js";
 import { normalizeWarOrders } from "./warOrders.js";
 import { normalizeReligions, religionsBack } from "./religions/kept.js";
 import { religionsMoved } from "./religions/religions.js";
@@ -53,7 +54,7 @@ import { withNoneWaiting } from "./rostraPeople.js";
 import { houseMoved, normalizeHouse } from "./theHouse.js";
 import { normalizeWeb, webMoved } from "./theWeb.js";
 
-export const RECORD_SECTIONS = Object.freeze(["household", "character", "science", "schedule", "circle", "government", "person", "ventures", "deals", "sceneNights", "sceneDrive", "sceneKeeps", "phone", "advisorOrders", "paths", "domesticPolitics", "domesticEligibility", "laws", "lifeThreads", "votes", "countrySums", "regions", "warOrders", "hisUnits", "hisFormations", "hisSpace", "net", "offices", "gangs", "taken", "web", "house", "religions"]);
+export const RECORD_SECTIONS = Object.freeze(["household", "character", "science", "schedule", "circle", "government", "person", "ventures", "deals", "sceneNights", "sceneDrive", "sceneKeeps", "phone", "advisorOrders", "paths", "domesticPolitics", "domesticEligibility", "laws", "lifeThreads", "votes", "countrySums", "regions", "warOrders", "hisUnits", "hisFormations", "hisSpace", "net", "offices", "gangs", "taken", "web", "house", "religions", "plots"]);
 export const RECORD_CHANGES_MOST = 200;
 export const RECORD_UNDO_MOST = 12;
 const NOTES_MOST = 40;
@@ -71,6 +72,8 @@ const NORMALIZE = {
   religions: (value) => normalizeReligions(value) || {},
   // How the gangs stand with him, his fights and what he runs on his streets (turf/ground.js, turf/trade.js).
   gangs: gangsKept,
+  // The plots he has on the Atlas (plots.js).
+  plots: plotsKept,
   // The Architect's web (theWeb.js).
   web: normalizeWeb,
   // And who of it sits where, and what is voted on (theHouse.js).
@@ -154,6 +157,7 @@ const wholeList = (key, idOf) => (now, was) => {
 // How a snapshot is put back: whole, but for the schedule's plan, put back into the schedule as it now is.
 const RESTORE = {
   taken: wholeList("taken", (row) => `${row.who}|${row.what ?? row.drug}|${row.date}`),
+  plots: wholeList("plots", (row) => row.id),
   votes: wholeList("votes", (row) => row.id), countrySums: wholeList("countrySums", (row) => row.country), regions: withRegionsBack, religions: religionsBack, hisUnits: wholeList("hisUnits", (row) => row.id), hisFormations: wholeList("hisFormations", (row) => row.id),
   // (As they were, but for one a time skip has carried out since, which is not told again: one that is gone, and whose war has been worked
   // out to a later day than it was given on, or which the story's war has on its record.)
@@ -540,14 +544,15 @@ const circleNotes = (beforeRaw, afterRaw) => {
     // What changed, by name ("Sable: where: Republic Defence Citadel"), not a bare "updated" beside the deed.
     // (ordersPeriods is the game's count of periods its orders have stood, circle.js: never a change of his.)
     // (lastSeen moves with any line about one of the People: never a change worth its own note.)
+    // (adultBefore is the game's own note that somebody was an adult, ageRight.js: never a change of his.)
     // (What they are to him, told as a move: "Clemency: talking → dating". Its history and its secrecy go with it.)
     if (was.stage !== now.stage) notes.push(`${text(now.name, 60)}: ${was.stage || "not met"} → ${now.stage || "not met"}`);
     // (What they are after, how it stands and what they owe him: a line of its own, runtime/wants.js.)
     const want = wantNote(was, now, text(now.name, 60));
     if (want) notes.push(text(want, 240));
     const stageOnly = [...WANT_KEYS, "stage", "stages", "hush", ...(was.stage !== now.stage && [was.group, now.group].every((group) => ["people", "friend"].includes(group)) ? ["group"] : [])];
-    if (!same(without(was, ["deeds", "quiet", "ordersPeriods", "lastSeen", ...stageOnly]), without(now, ["deeds", "quiet", "ordersPeriods", "lastSeen", ...stageOnly]))) {
-      const fields = Object.keys(now).filter((key) => !["deeds", "quiet", "status", "id", "ordersPeriods", "lastSeen", ...stageOnly].includes(key) && !same(was[key], now[key]));
+    if (!same(without(was, ["deeds", "quiet", "ordersPeriods", "lastSeen", "adultBefore", ...stageOnly]), without(now, ["deeds", "quiet", "ordersPeriods", "lastSeen", "adultBefore", ...stageOnly]))) {
+      const fields = Object.keys(now).filter((key) => !["deeds", "quiet", "status", "id", "ordersPeriods", "lastSeen", "adultBefore", ...stageOnly].includes(key) && !same(was[key], now[key]));
       notes.push(was.status !== now.status ? `${text(now.name, 60)} now ${now.status}`
         : fields.length === 1 && typeof now[fields[0]] === "string" && now[fields[0]] ? `${text(now.name, 60)}: ${fields[0]}: ${text(now[fields[0]], 60)}`
         : `${text(now.name, 60)} updated${fields.length ? ` (${fields.join(", ")})` : ""}`);
@@ -662,6 +667,7 @@ const NOTES_OF = {
   laws: () => ["Legislation updated"],
   // What he did for a side of a vote (votes.js), and how his country feels about its government (countrySums.js).
   gangs: gangsMoved,
+  plots: plotsMoved,
   web: webMoved,
   house: houseMoved,
   taken: takenMoved,

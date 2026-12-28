@@ -64,6 +64,24 @@ export const MOSTS = Object.freeze([
   { id: "m-described", usual: 600, text: "A description you write of somebody in the scene maker has at most {n} letters." },
   { id: "m-maker", usual: 16000, text: "Your own rules for the scene maker have at most {n} letters." },
 ]);
+// Plots on the Atlas (runtime/plots.js). Deleted, a price or a time is nothing, and what makes something smaller or slower no longer does.
+export const PLOT_NUMBERS = Object.freeze([
+  { id: "n-plot-floor", usual: 10, none: 0, text: "A square metre of floor costs {n}% of what a person there makes in a year." },
+  { id: "n-plot-middle", usual: 100, none: 0, text: "In the middle of a city of a million or more it costs {n}% more. That falls to nothing at the city's edge, and is less in a smaller city." },
+  { id: "n-plot-ground", usual: 25, none: 0, text: "A square metre of ground in a town costs {n}% of a square metre of floor." },
+  { id: "n-plot-open", usual: 1, none: 0, text: "A square metre of farmland, woodland or other open country costs £{n} for every £1,000 a square metre of floor costs." },
+  { id: "n-plot-country", usual: 2, none: 0, text: "Land has the price of open country from {n} hectares up, where next to nothing stands on it." },
+  { id: "n-plot-city", usual: 25, none: 0, text: "The higher prices of a city reach {n} km from its middle where nine million people live in it, and less far in a smaller one." },
+  { id: "n-plot-part", usual: 2, none: 0, text: "You can buy a part of a plot that is larger than {n} hectares." },
+  { id: "n-plot-tallest", usual: 1000, none: Infinity, high: 99999999, text: "A building on a plot has at most {n} floors." },
+  { id: "n-plot-build", usual: 77, none: 0, text: "Building a square metre costs {n} thousandths of what a person there makes in a year." },
+  { id: "n-plot-cover", usual: 60, none: 100, text: "New buildings cover {n}% of a plot." },
+  { id: "n-plot-home", usual: 95, none: 1, text: "There is one home for every {n} square metres of new floor." },
+  { id: "n-plot-months", usual: 6, none: 0, text: "Building takes {n} months, and more for the size of it." },
+  { id: "n-plot-more", usual: 50, none: 0, text: "Building takes another month for every {n} homes, or offices of the same size." },
+  { id: "n-plot-usable", usual: 80, none: 100, text: "{n}% of new floor can be sold or let. The rest is stairs and halls." },
+  { id: "n-plot-rent", usual: 4, none: 0, text: "What stands on your plots brings {n}% of its worth in rent a year." },
+]);
 // Religions (runtime/religions): what a deleted one is, `none`, is that nothing of it happens. `part`: it may be a part of a whole one.
 const part = (id, usual, text, more = {}) => ({ id, usual, text, part: true, none: 0, high: 100, ...more }), never = { none: Infinity };
 export const RELIGION = Object.freeze([
@@ -77,6 +95,8 @@ export const RELIGION = Object.freeze([
   part("r-known", 100, "And {n} more for each point you are known by.", { high: 99999999 }),
   part("r-grows", 50, "A religion you founded grows on the 1st of each month at {n} of 100 of the speed of your movements: faster the better you are known, and where people are unhappy with their government.", { high: 1000 }),
   part("r-full", 3, "It grows half as fast where {n}% of a place follow it, and slower still where more do. Deleted, it never slows."),
+  part("r-cult", 30, "A religion that was a cult first keeps a cult's speed while it is small: about {n}% a month, less the bigger it is in a place, and faster where people lost the last vote. Deleted, it grows as any other religion."),
+  part("r-cultto", 25, "It does so until {n}% of a place follow it, and grows as any other religion from there. Deleted, there is no such point.", { none: 100 }),
   part("r-next", 4000, "From {n} followers in a region it reaches the regions next door.", { ...never, high: 99999999 }),
   part("r-carries", 2, "Each month {n} new followers next door for every 100 there."),
   part("r-worship", 500000, "A place of worship costs £{n}.", { high: 99999999 }),
@@ -98,11 +118,73 @@ export const RELIGION = Object.freeze([
   part("r-say4", 15, "{n} of 100 at the most."),
   part("r-ban", 10, "Where a religion half the country or more follows is banned, the leader's support and the country's unity are each {n} of 100 lower until it is lifted. For smaller ones it is less, in proportion."),
   part("r-gives", 2, "Followers of a religion you founded give £{n} a month each where people earn what they do in Britain, and less where they earn less.", { high: 1000 }),
+  part("r-climb", 5, "In a religion that was a cult, 1 in {n} of its followers climbs from each of the cult's ranks to the next. Deleted, nobody climbs.", { ...never, high: 99999999 }),
+  part("r-rank", 5, "Those who climb give {n} times what the rank below gives. Deleted, every rank gives the same.", { none: 1, high: 1000 }),
+  part("r-known1", 0.5, "A country recognises a religion that was a cult by itself, on the 1st of a month, once {n}% of its people follow it:", never),
+  part("r-known2", 1, "{n}% where another religion is official.", never),
+  part("r-known3", 3, "{n}% in France, in Germany and where the law controls religion. A country your say is high enough in recognises it when you ask, and one that has banned it only after the ban is lifted.", never),
+  part("r-relief", 25, "Where a country recognises it, its followers there give {n}% more.", { high: 1000 }),
   part("r-fight", 200, "1 in {n} of its followers in a country come to fight if you call them to a war there.", { ...never, high: 99999999 }),
   part("r-peace", 30, "A religion with {n}% or more of the people on both sides of a war can call for peace.", never),
   part("r-calm", 90, "Both sides fight one step less hard for {n} days after each call.", { high: 9999 }),
   part("r-colony", 30, "Where {n}% or more of a colony follow a religion you founded, they think better of you:", never),
   part("r-mood", 10, "{n} of 100 better."),
+]);
+// Those who matter in space: his admirals and governors (space/age/names.js).
+const much = (id, usual, text, more = {}) => ({ id, usual, text, none: 0, high: 100, ...more });
+export const PEOPLE_ALOFT = Object.freeze([
+  much("p-most", 8, "At most {n} admirals and governors of yours have loyalty, renown and a wish of their own at once.", never),
+  much("p-apart", 1, "Years between two new ones: {n}."),
+  much("p-turn", 62, "A fleet that waits for a leader comes first: {n} days after you were asked about it, a governor may come instead."),
+  much("p-good", 15, "An admiral does the one thing they are good at {n}% better."),
+  much("p-stops", 75, "Admirals, and governors who aren't in your People, retire at {n}.", never),
+  part("p-month", 0.5, "An admiral grows {n} more loyal to you on the 1st of each month:"),
+  much("p-till", 85, "until their loyalty is {n} of 100.", { none: 100 }),
+  much("p-asks", 3, "Each of them asks you for what they want every {n} years. Deleted, they never ask.", never),
+  much("p-give", 12, "Their loyalty goes up by {n} when you give it."),
+  much("p-trade", 5, "It goes up by {n} when you want something back for it."),
+  much("p-no", 8, "It goes down by {n} when you say no."),
+  much("p-back", 3, "What you get back when you trade: {n}% more done of what you are researching in space."),
+  much("p-money", 5, "Somebody who wants money asks for £{n} million, and somebody who wants to retire stays for as much."),
+  much("p-home", 10, "Somebody who wants the best for their home asks for £{n} million for it."),
+  much("p-star", 10, "The admiral of the first ship at a star gains {n} renown."),
+  much("p-colony", 8, "The admiral who brings the first people to a new colony gains {n} renown."),
+  much("p-pirates", 8, "The admiral who takes a pirate base gains {n} renown."),
+  much("p-world", 6, "A governor gains {n} renown each time their world turns greener."),
+  much("p-city", 5, "A governor gains {n} renown each time a colony of theirs grows from one size to the next."),
+]);
+// His legend: great days, monuments and holidays (space/age/legend.js).
+export const LEGEND_NUMBERS = Object.freeze([
+  much("l-stone", 10, "A monument costs £{n} million. Each great day has one.", { high: 99999999 }),
+  much("l-renown", 12, "Somebody a monument is of gains {n} renown:"),
+  much("l-loyal", 8, "and their loyalty goes up by {n}."),
+  much("l-you", 6, "A monument to you adds {n} to your own renown:"),
+  much("l-forgot", 6, "and the loyalty of whoever did the work goes down by {n}."),
+  much("l-first", 20, "Your renown in space begins at {n}."),
+  much("l-each", 2, "Each great day adds {n} to it. The loss of a colony adds nothing."),
+  much("l-people", 5, "People you put up a monument to like you {n} of 100 better:"),
+  much("l-years", 10, "for {n} years.", { ...never, high: 1000 }),
+  much("l-day", 3, "A holiday makes those who keep it like you {n} of 100 better."),
+  much("l-days", 9, "All their holidays together make it {n} of 100 at most.", never),
+]);
+// Somebody up there who wants his job (space/age/stands.js).
+export const STAND_NUMBERS = Object.freeze([
+  much("j-year", 1, "Somebody better known than you who wants your job says so {n} years before they stand against you. Deleted, nobody ever does.", never),
+  much("j-under", 50, "Anybody else better known than you comes to want it once their loyalty is under {n}."),
+  much("j-again", 10, "The same person doesn't stand against you again for {n} years. Deleted, never.", never),
+  much("j-second", 15, "Somebody you make your second never wants your job again, and their loyalty goes up by {n}."),
+  much("j-away", 10, "Somebody you send to a far star is back in {n} years. Deleted, never.", never),
+  much("j-found", 10, "Where every star has been seen, they bring back {n}% more done of all you are researching in space."),
+  much("j-built", 10, "Each colony chooses between you and them. For you: that you gave them their home, {n}."),
+  much("j-visit", 15, "That you came to see them since: {n}. Holidays and monuments count as they do under Your legend in space."),
+  much("j-mood", 2, "What they think of you, where they speak for themselves: 1 for every {n} points over 50, or against you under it.", never),
+  much("j-known", 12, "Whoever is better known gains 1 for each point of renown between you, {n} at most."),
+  much("j-governs", 20, "Against you: that the other one governs them, {n}."),
+  much("j-home", 10, "That it is the other one's home: {n}."),
+  much("j-first", 10, "That the other one brought the first people there: {n}."),
+  much("j-far", 8, "That they live round another star: {n}."),
+  much("j-hungry", 15, "That they go hungry: {n}."),
+  much("j-sure", 5, "They stand with one of you once it comes to {n} or more. Those who can't decide stay with you."),
 ]);
 // Rare goods in space (runtime/space/age/wares.js). A deleted one is that nothing of it happens.
 export const SPACE_GOODS = Object.freeze([
@@ -203,7 +285,7 @@ export const SPACE_OTHERS = Object.freeze([
   part("o-young-hates-war", 30, "It thinks {n} of 100 worse of you for a war over what you brought."),
   part("o-young-forgets", 10, "It remembers such a war for {n} years."),
 ]);
-const MOST = 1000, by = new Map([...NUMBERS, ...RELIGION, ...SPACE_GOODS, ...SPACE_EXOTIC, ...SPACE_OTHERS, ...MOSTS].map((one) => [one.id, one]));
+const MOST = 1000, by = new Map([...NUMBERS, ...PLOT_NUMBERS, ...RELIGION, ...PEOPLE_ALOFT, ...LEGEND_NUMBERS, ...STAND_NUMBERS, ...SPACE_GOODS, ...SPACE_EXOTIC, ...SPACE_OTHERS, ...MOSTS].map((one) => [one.id, one]));
 export const usualOf = (id) => by.get(id).usual;
 // What it is in this scenario: his number, no limit where he deleted it, and the usual one where he said nothing.
 export const ruleNumber = (world, id) => {

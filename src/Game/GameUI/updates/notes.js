@@ -89,6 +89,123 @@ const NEW_UPDATES = [
       ],
     }],
   },
+  // Somebody up there who wants his job (docs/integration/space-age/next/stands.md).
+  {
+    id: "2026-12-wants-your-job",
+    kind: "major",
+    date: "2026-12-31",
+    banners: [{
+      theme: "spaceAge",
+      scene: "stands",
+      title: "Somebody wants your job",
+      lead: "An admiral or a governor who is better known than you can stand against you. They say so a year ahead, and you always keep your job.",
+      sections: [
+        { heading: "Who stands with whom", icon: "people", items: ["See which colonies stand with you and which with them, with every reason. A visit, a holiday or a monument can change their minds."] },
+        { heading: "Four answers", icon: "chess", items: ["Make them your second, let the colonies choose, send them to a far star, or say no."] },
+        { heading: "If they leave", icon: "flag", items: ["The colonies that chose them go with them. From a year later you can win them all back."] },
+        { heading: "Where to find it", icon: "map", items: ["Open Space and press People. Every number is under Rules & AI."] },
+      ],
+      button: "To the stars",
+    }],
+  },
+  // Monuments, holidays and what they call you (docs/integration/space-age/next/legend.md).
+  {
+    id: "2026-12-your-legend",
+    kind: "major",
+    date: "2026-12-30",
+    banners: [{
+      theme: "spaceAge",
+      scene: "legend",
+      title: "Your legend",
+      lead: "Your great days in space are kept for good: the first landing, a new star, a world turned green. You decide how your people remember them.",
+      sections: [
+        { heading: "Put up a monument", icon: "flag", items: ["A statue, a column, an arch, a garden, a ship or a flame, for you, for whoever did it, or for the people who live there."] },
+        { heading: "Give them a holiday", icon: "calendar", items: ["Name the day, and a colony keeps it every year. Those who keep it like you better."] },
+        { heading: "What they call you", icon: "star", items: ["Your greatest day gives you a name up there, and people bring your great days up."] },
+        { heading: "Where to find it", icon: "map", items: ["Open You and press Your legend, or press People in Space. Every number is under Rules & AI."] },
+      ],
+      button: "To the stars",
+    }],
+  },
+  // Admirals and governors with a face and a wish (docs/integration/space-age/next/people.md).
+  {
+    id: "2026-12-people-in-space",
+    kind: "major",
+    date: "2026-12-29",
+    banners: [{
+      theme: "spaceAge",
+      scene: "people",
+      title: "People who matter in space",
+      lead: "Your fleets have admirals now, and your worlds have governors people talk about. Each has a face, a skill and something they want.",
+      sections: [
+        { heading: "Choose who leads", icon: "people", items: ["Three offer to lead a fleet. Each is good at something else, and wants something else."] },
+        { heading: "What they want", icon: "heart", items: ["Every few years they ask you for it. Give it, trade it or say no, and they remember."] },
+        { heading: "What they are known for", icon: "star", items: ["A new star or a new colony makes them known. Their page shows every reason they are loyal, or not."] },
+        { heading: "Where to find them", icon: "map", items: ["Open Space and press People. You can talk to any of them, and change every number under Rules & AI."] },
+      ],
+      button: "To the stars",
+    }],
+  },
+  // Black holes and comets as things in space (docs/integration/space-age/next/looks.md).
+  {
+    id: "2026-12-space-in-motion",
+    kind: "minor",
+    date: "2026-12-28",
+    banners: [{
+      title: "Black holes to fly round",
+      items: [
+        "Drag to fly all the way round a black hole: see its ring from above, along its edge and from below.",
+        "Stars and gas behind a black hole bend round it.",
+        "Comets move along their paths while you watch, with the tail always pointing away from the star.",
+      ],
+    }],
+  },
+  // Plots between the Atlas's real streets (docs/integration/atlas-plots/finding-plots.md).
+  {
+    id: "2026-12-street-plots",
+    kind: "minor",
+    date: "2026-12-28",
+    banners: [{
+      title: "Every block on the Atlas is a plot",
+      items: [
+        "Zoom in on the Atlas until you see the streets, and point anywhere between them: the plot of land there gets an outline.",
+        "Press a plot to open its card: the streets round it, its size, how many buildings are on it, how tall the tallest is, and what the land is mostly used for.",
+        "It works on real streets all over the world. It needs the internet, as the Atlas's streets do.",
+        "Every plot has a price, and every owner sells. Buy all of it, or as many hectares of a field as you want.",
+        "Build homes or offices on it, as many floors as you like. The card says what it costs, when it's ready and what it brings in before you press.",
+        "Your plots have a gold line on the map. They bring in rent at every time skip, and you can sell them again.",
+        "The page after a time skip says when a building is ready, or has stopped because the money ran out. The province's card lists your plots there: press one to go to it.",
+        "Your Advisor and the story know which plots you own.",
+        "Every number behind the prices and the building is on your scenario's Rules & AI page, for you to change.",
+      ],
+    }],
+  },
+  // A cult that becomes a religion (docs/integration/religions/README.md).
+  {
+    id: "2026-12-cult-to-religion",
+    kind: "minor",
+    date: "2026-12-28",
+    banners: [{
+      title: "From cult to religion",
+      items: [
+        "Turn a cult of yours into a religion, on People under Your followers: everybody who follows it comes along.",
+        "Its followers climb the cult's ranks and give more in each one.",
+        "Countries can recognise it as a religion: once enough people there follow it, or when you ask and your say there is high enough. Followers there give more.",
+      ],
+    }],
+  },
+  // Ordinary scenes, with family or a politician in them (SceneMaker/js/page/ordinary.js).
+  {
+    id: "2026-12-ordinary-scenes",
+    kind: "minor",
+    date: "2026-12-28",
+    banners: [{
+      title: "Ordinary scenes, put right",
+      items: [
+        "When something doesn't go in an ordinary scene, it is undone completely: nobody is left lying across anybody else.",
+      ],
+    }],
+  },
   // Goods for late in space (docs/integration/space-age/next/goods.md).
   {
     id: "2026-12-rare-goods",
@@ -103,6 +220,52 @@ const NEW_UPDATES = [
         "Every world makes a luxury of its own, and your great cities want them all.",
         "Turn spare food into feasts for people who want something of their own, and spare fuel into starlight fuel for countries.",
         "Tell your space Advisor what to do with any of them.",
+      ],
+    }],
+  },
+  // The superweapons, and ships that are smaller and glide (docs/integration/space-weapons/README.md, space-age/fleets-flying.md).
+  {
+    id: "2026-12-superweapons",
+    kind: "major",
+    date: "2026-12-28",
+    banners: [{
+      theme: "spaceAge",
+      scene: "weapons",
+      title: "Two superweapons",
+      lead: "Destroy a planet and watch it break apart, or fly a moon of your own.",
+      sections: [
+        { heading: "The Sunderer", icon: "swords", items: ["The Sunderer is a satellite that opens up and breaks a planet apart with one beam. Everybody gets out first, you watch it happen, and a field of asteroids is left for your Freighters."] },
+        { heading: "The Errant Moon", icon: "star", items: ["The Errant Moon is a moon of steel you fly from star to star. Up to a billion people live on it, and so can you."] },
+        { heading: "Where to find them", icon: "map", items: ["Open Space, zoom out to the galaxy, and its card says what each one needs. You can change both under Rules & AI."] },
+        { heading: "Your ships", icon: "eye", items: ["Ships are smaller beside the worlds they fly round.", "Skip time with Space open, and watch your ships fly along their way."] },
+      ],
+      button: "To the stars",
+    }],
+  },
+  // A wrong age, put right (docs/integration/ages-and-marks/wrong-ages.md).
+  {
+    id: "2026-12-wrong-ages",
+    kind: "minor",
+    date: "2026-12-28",
+    banners: [{
+      title: "Put a wrong age right",
+      items: [
+        "Got an adult's age wrong? Tell your Advisor their right age, or type it on their page.",
+        "It's put right on their card and in the rest of your records.",
+      ],
+    }],
+  },
+  // Religions, told to the Advisor (docs/integration/religions/README.md).
+  {
+    id: "2026-12-religions-advisor",
+    kind: "minor",
+    date: "2026-12-28",
+    banners: [{
+      title: "Religions through your Advisor",
+      items: [
+        "Tell your Advisor to found a religion, and say where and what it teaches.",
+        "Tell it to begin a religion somewhere new, or to give it a place of worship.",
+        "Tell it to have a religion take a side in a vote, call its followers to a war, or call for peace.",
       ],
     }],
   },
@@ -383,7 +546,7 @@ const NEW_UPDATES = [
         title: "Ships and fleets",
         lead: "Build ships over the Earth, put them into fleets, and give each fleet one order. It goes on with that by itself until you say otherwise.",
         sections: [
-          { heading: "Nine orders", icon: "gear", items: ["Find the Orbital Dock, then open Space and press Fleets.", "Go somewhere, trade, carry settlers, make a world green, fight, guard, stand over a country, bring help, or come home.", "Skip time with Space open, and watch your ships fly along their way."] },
+          { heading: "Nine orders", icon: "gear", items: ["Find the Orbital Dock, then open Space and press Fleets.", "Go somewhere, trade, carry settlers, make a world green, fight, guard, stand over a country, bring help, or come home."] },
           { heading: "Over the Earth", icon: "swords", items: ["Cruisers count in a war, and when you demand something of a country.", "Freighters land with doctors and food. Power from the Sun and metal from the asteroids make countries need you."] },
           { heading: "Between the stars", icon: "star", items: ["Open a route on a star's card, and what it has to spare goes to another every month.", "Pirates may take a load, never a ship, and later they turn up in the far regions too. A Cruiser at the far end keeps a road safe.", "Find a better engine and every ship has it at its next port."] },
         ],
@@ -423,7 +586,6 @@ const NEW_UPDATES = [
           { heading: "Sights on the way", icon: "star", items: ["A huge black hole in the middle of the galaxy, and more to find among the stars.", "Asteroid fields you can fly into, and comets, Halley's among them on its real date.", "Planets that look nothing alike: deserts, salt flats, cracked ice, rivers of fire. Red giants, white dwarfs and pairs of stars, with clouds of gas between them."] },
           { heading: "Region by region", icon: "map", items: ["Your first colony round another star begins to fill its region. Open the next from a colony of yours, or by a door.", "Five great places each have a prize for getting there. To hold it all is the work of many centuries."] },
           { heading: "Twelve great works", icon: "star", items: ["A ring round a star, a lighthouse no pirate dares come near, a library that finishes your research. There is only ever one of each, and you choose where it stands.", "They take years to build. You see each one on the galaxy and beside its star.", "A governor can build them for you, if you say so."] },
-          { heading: "Two superweapons", icon: "swords", items: ["The Sunderer is a satellite that opens up and breaks a planet apart with one beam. Everybody gets out first, you watch it happen, and a field of asteroids is left for your Freighters.", "The Errant Moon is a moon of steel you fly from star to star. Up to a billion people live on it, and so can you.", "Open Space, zoom out to the galaxy, and its card says what each one needs. You can change both under Rules & AI."] },
           { heading: "Say it and it's done", icon: "phone", items: ["Once the galaxy is open to you, your Advisor has a second chat for it. Say what you want done up there, in your own words."] },
         ],
         button: "Take all of it",

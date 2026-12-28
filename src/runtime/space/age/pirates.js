@@ -58,12 +58,12 @@ const baseFor = (world, road, date) => {
 };
 const set = (world, change, ...rows) => withAge(world, (age) => ({ pirates: { ...age.pirates, ...change }, ...(rows.length ? told(age, ...rows) : {}) }));
 const without = (world, ...keys) => withAge(world, ({ pirates }) => ({ pirates: Object.fromEntries(Object.entries(pirates).filter(([key]) => !keys.includes(key))) }));
-const row = (on, id, says) => ({ on, what: "pirates", id, says });
+const row = (on, id, says, more = {}) => ({ on, what: "pirates", id, ...more, says });
 
 // A warship of his at their star: that is the end of them, found or not.
 const beaten = (world, player, day) => {
   const { pirates } = ageOf(world), fleet = pirates?.base && warshipsAt(world, pirates.base, day)[0]; if (!fleet) return null;
-  const haul = haulOf(pirates.took), said = row(day, pirates.base, `${fleet.name} took the pirates' base at ${starSaid(pirates.base)}, and ${poundsSaid(haul)} was in its stores. The roads are safe`);
+  const haul = haulOf(pirates.took), said = row(day, pirates.base, `${fleet.name} took the pirates' base at ${starSaid(pirates.base)}, and ${poundsSaid(haul)} was in its stores. The roads are safe`, { fleet: fleet.id });
   const next = withMoneyIn(world, player, { amount: haul, text: `The pirates' stores, at ${starSaid(pirates.base)}`, date: day }).world;
   return { world: withAge(next, (age) => ({ pirates: { quiet: monthAfter(day, DIALS.quiet), beaten: (pirates.beaten || 0) + 1 }, ...told(age, said) })), row: said };
 };

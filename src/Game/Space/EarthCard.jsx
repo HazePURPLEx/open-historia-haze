@@ -1,4 +1,5 @@
 /*! Open Historia — round the Earth: his satellites, his stations, and the way up © 2026 Nicholas Krol, AGPL-3.0-or-later (see LICENSE). */
+import { GreatDay } from "./people/Legend.jsx";
 import React, { useMemo, useState } from "react";
 import { fortuneOf } from "../../runtime/character.js";
 import { techAtWork } from "../../runtime/techAtWork.js";
@@ -25,7 +26,7 @@ const doing = (world, date) => {
   return { internet: money.internet ? `${moneySaid(money.internet)} a month` : "", weather: [money.weather ? `${moneySaid(money.weather)} a month` : "", now.companies.costs < plain.companies.costs ? `companies cost ${percent(plain.companies.costs - now.companies.costs)} less` : ""].filter(Boolean).join(", "), phones: now.companies.growth > plain.companies.growth ? `companies grow ${percent(now.companies.growth - plain.companies.growth)} faster` : "", watch: now.soldiers > plain.soldiers ? `your soldiers fight ${percent(now.soldiers - plain.soldiers)} better` : "" };
 };
 
-export function EarthCard({ world, player, when, said, at, go, onTree, onFactions }) {
+export function EarthCard({ world, player, when, said, at, go, onTree, onFactions, onPeople }) {
   const { date } = when, sats = satellitesOn(world, date), { most } = satellitesUp(world), site = siteOf(world), does = doing(world, date), has = Object.values(sats).some(Boolean);
   const [job, setJob] = useState("internet"), [many, setMany] = useState(1), [name, setName] = useState(""), [sites, setSites] = useState(false), [pressed, setBuilding] = useState(null), building = pressed ?? at.form === "site";
   const number = Math.min(many, most), { way, from, price } = satellitesUp(world, number, date), holds = fortuneOf(world, player), poor = Number.isFinite(holds) && holds !== null && holds < price;
@@ -43,7 +44,8 @@ export function EarthCard({ world, player, when, said, at, go, onTree, onFaction
     <button type="button" className="oh-win-quiet" onClick={() => go({ level: 2, star: "sun", place: "" })}>See what would take you further</button>
   </article>;
   return <>
-    <Choices {...{ world, player, when, said, onFactions }} onWorld={(place) => go({ place })} />
+    <Choices {...{ world, player, when, said, onFactions, onPeople }} onWorld={(place) => go({ place })} onColony={(colony) => go({ colony })} />
+    <GreatDay {...{ world, when, said, onPeople }} />
     <NextUp {...{ world, player, when, go, onTree }} here="orbit" most={2} />
     {first && wayUp}
     <article>
