@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Shooting range on Mars</title>
-<meta name="claude:search" content="A trial of hand weapons in 3D, seen through your own eyes, outside a domed city on Mars. Pistol, shotgun, rifle, long rifle with a scope, coil rifle and beam rifle. Shoot at steel targets or hold off a pack of hive hunters. Your weapons and rounds come from a list of things you own. For a computer with a mouse.">
+<meta name="claude:search" content="A trial of hand weapons in 3D, seen through your own eyes, outside a domed city on Mars. Pistol, shotgun, rifle, long rifle with a scope, coil rifle and beam rifle. Walk under a glass dome with people in it, where anyone and anything can be shot and broken glass lets the air out, shoot at steel targets, or hold off a pack of hive hunters. Your weapons come from a list of things you own. For a computer with a mouse.">
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Figtree:wght@400;500;600;700&display=swap">
 <style>
 /*! Open Historia — the test page for weapons on foot © 2026 Nicholas Krol, AGPL-3.0-or-later (see LICENSE). */
@@ -25,6 +25,7 @@ p { margin: 0; }
 .card { width: min(480px, 100%); display: grid; gap: 18px; background: var(--panel); border: 1px solid var(--line); border-radius: 14px; padding: 24px; }
 .soft { color: var(--soft); }
 .row { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px; }
+#modes { grid-template-columns: 1fr; }
 .row b { display: block; font-size: 18px; }
 .row span { color: var(--soft); font-size: 14px; }
 .go { background: var(--gold); border-color: var(--gold); color: #17130a; font-weight: 700; font-size: 18px; }
@@ -39,16 +40,15 @@ p { margin: 0; }
 #fast { top: 16px; right: 16px; font-variant-numeric: tabular-nums; }
 #said { top: 16px; left: 50%; transform: translateX(-50%); font-weight: 600; }
 #how { left: 50%; transform: translateX(-50%); bottom: 96px; }
-#mine { right: 16px; bottom: 16px; text-align: right; min-width: 190px; padding: 12px 18px; }
-#mine .many { font-size: 36px; line-height: 1; font-weight: 700; font-variant-numeric: tabular-nums; }
-#mine .many small { font-size: 18px; font-weight: 500; color: var(--soft); }
+#mine { right: 16px; bottom: 16px; font-weight: 600; }
 #slots { left: 50%; bottom: 16px; transform: translateX(-50%); display: flex; gap: 6px; }
 #slots span { background: var(--panel); border: 1px solid transparent; border-radius: 8px; padding: 4px 10px; font-size: 14px; color: var(--soft); white-space: nowrap; }
 #slots span.on { border-color: var(--gold); color: var(--ink); }
-#health { left: 16px; bottom: 16px; width: 220px; }
-#health .bar { height: 10px; border-radius: 5px; background: #2a323b; overflow: hidden; margin-top: 6px; }
-#health .bar i { display: block; height: 100%; width: 100%; background: #d9dee2; }
-#health.low .bar i { background: #d2452f; }
+#health { left: 16px; bottom: 60px; width: 220px; }
+#air { left: 16px; bottom: 136px; width: 220px; }
+.bar { height: 10px; border-radius: 5px; background: #2a323b; overflow: hidden; margin-top: 6px; }
+.bar i { display: block; height: 100%; width: 100%; background: #d9dee2; }
+#health.low .bar i, #air.low .bar i { background: #d2452f; }
 #cross { left: 50%; top: 50%; width: 0; height: 0; }
 #cross i { position: absolute; background: #fff; box-shadow: 0 0 2px #000; }
 #mark { left: 50%; top: 50%; width: 26px; height: 26px; margin: -13px; }
@@ -68,17 +68,17 @@ p { margin: 0; }
 <body>
 <canvas id="land" aria-label="The range as you see it"></canvas>
 <div id="pick" class="over"><div class="card">
-  <div><h1>Shooting range on Mars</h1><p class="soft" style="margin-top:6px">A trial, not part of the game yet.</p></div>
+  <div><h1>Shooting range on Mars</h1><p class="soft" style="margin-top:6px">A trial, not part of the game yet. Your rounds never run out.</p></div>
   <div><h2 id="what">What you shoot at</h2><div class="row" id="modes" role="group" aria-labelledby="what"></div></div>
   <div><h2 id="drawn">How it is drawn</h2><div class="row" id="fuller" role="group" aria-labelledby="drawn"></div></div>
   <button id="go" class="go" type="button" disabled>Building the range…</button>
   <p id="told" role="status" hidden></p>
-  <ul class="keys"><li><b>W A S D</b> walk</li><li><b>Shift</b> run</li><li><b>Left button</b> fire</li><li><b>Right button</b> aim</li><li><b>R</b> reload</li><li><b>1 to 6</b> or the wheel: weapon</li><li><b>I</b> your things</li><li><b>Esc</b> stop</li></ul>
+  <ul class="keys"><li><b>W A S D</b> walk</li><li><b>Shift</b> run</li><li><b>Left button</b> fire</li><li><b>Right button</b> aim</li><li><b>R</b> reload, if you like</li><li><b>1 to 6</b> or the wheel: weapon</li><li><b>I</b> your things</li><li><b>Esc</b> stop</li></ul>
 </div></div>
 <div id="play" hidden>
   <div id="red"></div><div id="scope" hidden></div><div id="cross"></div><div id="mark" hidden><svg viewBox="0 0 26 26" stroke="#fff" stroke-width="2"><path d="M3 3l6 6M23 3l-6 6M3 23l6-6M23 23l-6-6"/></svg></div>
   <button id="stop" type="button">Stop</button><div id="fast" class="chip"></div><p id="said" class="chip" role="status" hidden></p><p id="how" class="chip soft" hidden></p>
-  <div id="health" class="chip" hidden><span>Health</span><div class="bar"><i></i></div></div><div id="slots"></div><div id="mine" class="chip"></div>
+  <div id="health" class="chip" hidden><span>Health</span><div class="bar"><i></i></div></div><div id="air" class="chip" hidden><span>Air here <b></b></span><div class="bar"><i></i></div></div><div id="slots"></div><div id="mine" class="chip"></div>
 </div>
 <div id="things" class="over" hidden><div class="card things">
   <div><h1>Your things</h1><p class="soft" style="margin-top:6px">What is with you can be used. What is at home can't.</p></div>
