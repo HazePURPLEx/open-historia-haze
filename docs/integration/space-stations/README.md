@@ -1,6 +1,6 @@
 # Space stations: build one, dock, and walk its street
 
-**28 December 2026 · thread "Add space stations to the game" · `claude/project-thread-ymib7l`.** Built on the joined branch `claude/project-thread-smw9wf`, as it was at `25d572411`, with the jobs and police of `claude/project-thread-3pm0nc` (`88fb46dd7`) merged in.
+**28 December 2026 · thread "Add space stations to the game" · `claude/project-thread-ymib7l`.** Built on the joined branch `claude/project-thread-smw9wf`, as it was at `25d572411`, with the jobs and police of `claude/project-thread-3pm0nc` (`88fb46dd7`) merged in, and since then `888e80dea` (the open solar system, crew, space for a country).
 
 ## For the owner
 You can build a station round any world you have reached, in three sizes. You fly up to it, press E, and your ship docks by itself. You get out beside it in the harbour, take the lift down, and walk the street: bar, workshop, market, rooms and a job board, and a yard on the largest. Others can own stations too, and turn you away if they think badly of you.
@@ -20,13 +20,19 @@ You said yes to the page with its seven limits on 28 December, 19:40. What you w
 
 Your two stations are the Wheel (grey) and the Twin wheel (white and gold): your yes, 28 December, 21:32. The dark one with four blue wings is the Outpost, without the two little ships beside it.
 
+10. The burning core you sent (Inferno Core) stands in every large harbour, by the lift, as the station's power plant. It is there to be looked at: nothing depends on it.
+
 Every number is on the Rules & AI page under "Space stations".
 
 ## What changed
 - Records and rules: `src/runtime/space/age/stations.js` (who owns what, sizes, money, who gets in), `buying.js` (the market), `stationFolk.js` (who is about and what they say), `STATION_NUMBERS` in `rules/numbers.js`.
 - Drawing: `src/Game/Space/stations/` (`look.js` outside, `hall.js` the harbour, `street.js`, `inside.js` and `bend.js` the street, `beyond.js` what is seen outside, `near.js` docking and keeping clear).
 - The three stations' own shapes: `public/space-age/stations/` (`outpost`, `wheel`, `twin`: a `.bin` each with a near and a far version, 110,000 and 36,000 triangles, and three pictures each), read by `stations/models.js`. Made out of the owner's files Cosmic Crossroads, Orbital Ring Citadel and Aegis Orbital Citadel (Meshy, CC0: `/licences/meshy/README.md` in the project's files) by `scripts/space-age/stations/make.mjs`.
-- Crates, machines and small metal parts for everybody: `public/space-age/parts/` (`crates`: 22, `metal`: 37), read by `src/Game/Space/parts/parts.js`, made by `scripts/space-age/parts/make.mjs` out of the owner's Sci Fi Cargo And Machinery Set and Greebles 5 (Meshy, CC0). In metres. ![The crates](crates.jpg) ![The metal parts](metal.jpg)
+- Crates, machines and small metal parts for everybody: `public/space-age/parts/` (`crates`: 22, `metal`: 37), read by `src/Game/Space/parts/parts.js`, made by `scripts/space-age/parts/make.mjs` out of the owner's Sci Fi Cargo And Machinery Set and Greebles 5 (Meshy, CC0). Two more sets shine by themselves: `neon` (a gate of light, two neon walls, a rack for weapons; out of Neon Barrier, neon front barrier, neon base wall and Gaming Wall Display Rack) and `power` (the power plant, out of Inferno Core: 7.3 million triangles made 26,000; `parts/power.js` puts it together and lets its fire flicker, evenly with Reduce motion). In metres. ![Neon](neon.jpg) ![The power plant](power.jpg) ![The crates](crates.jpg) ![The metal parts](metal.jpg)
+- The clean-up of 28 December, 22:13 ("those weapons and bases inside buildings need a clean up"): `plates.js` has steel deck, plates, gratings, cased lamps, shopfronts and lift feet for the harbour and the street; `stands.js` says what stands about in a harbour, the same for whoever walks in it and whoever flies up to it. A wide ship's legs stand under its body and no longer go through a fin (`land/ship.js`). ![Before and now](before-and-now.jpg)
+- The open solar system: `fly/scene.js` hangs a world's stations over it as he comes to it and turns them with it; leaving a station begins before its harbour (`system/inGame.js`, `docked`). Police look through his ship on the day he arrives by himself too (`police.js`, `withCome`).
+- A station throws its shadow on itself twice as finely as a ship, with smooth edges (`shadow` in `fly/ships.js`; ships are as they were).
+- A mend for everybody on foot: in `888e80dea` the new coated glass (`blue`, kind 16 in `walk/stuff.js`) was drawn for every kind above it as well, so the steel here and the stone, tiles and water of `walk/isles` came out as flat glass. It is for 16 alone now.
 - Walking about in it: `aboard.js` and `StationWalk.jsx`; the counters in `counters.jsx`; the cards in `StationsHere.jsx`. An Outpost has no street: its counters are on the card.
 - Flying: `fly/scene.js` and `fly/Flight.jsx` dock, and tell distance and speed in metres beside a station.
 - The map of space draws every station round every world (`spaceView.js`, `zoom/shipsOn.js`). A press opens its card. A docked ship is shown with its station.
@@ -34,10 +40,11 @@ Every number is on the Rules & AI page under "Space stations".
 
 ## Tests
 - The whole suite after the last merge (0.0.27 in it), in four parts: only failures that the joined branch `25d572411` has as well (language packs, institution translations, "no secret rules", and the three that look for sentences the owner has changed himself: `rules.test.js`, `foundPeople.test.js`, `skipNights.test.js`).
+- After joining `888e80dea`: 17,474 tests, 28 fail. 27 are the known ones; "every number of the game can be locked" fails because of the crew's numbers (`crew-…` is no form `server/gameRules.js` knows), which came with that merge.
 - `npm run build` finishes. eslint: no errors.
 - Played in Chromium (dev server, a new game, Dev mode for the money): built a Wheel round the Earth, flew up, docked, lift, street, bar, market (bought and sold crops), workshop, rooms, a talk in the street, map and menus and back, flew out. A Twin wheel and an Outpost round the Moon and a Wheel of France's round Mars were put into the save by the game's own functions: both streets and the yard; a delivery taken from the Moon's board, flown to Mars, handed over and paid; France at 10 of 100 said no, at the dock and on the card, and at 60 let him in.
 - With the owner's two stations in: flown up to the Wheel round Mars, docked, harbour, lift, street, back, flown out and docked again. The Twin wheel's outside, harbour and street were looked at on the test page (`scripts/space-age/station-test/`), not flown to in the game.
-- Moved from world to world by changing the save, not by flying there.
+- After joining the open solar system: out of France's Wheel at Mars and back to it; from the Moon to the Earth by hyperdrive by hand, up to the Wheel there, docked, out of the ship, and out of the harbour again. The film `space-age/stations/docking.mp4` in the project's files is that, out of the game itself.
 - Not checked: how fast it runs on a real graphics card. Here it is drawn without one.
 - AI requests: nothing here asks the AI for anything or tells it anything.
 
