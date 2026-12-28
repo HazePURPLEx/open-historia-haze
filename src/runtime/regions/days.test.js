@@ -48,6 +48,13 @@ test("one long skip and the same days in short ones leave the same provinces", (
   assert.deepEqual(Object.keys(whole.regions.votes), ["eu-referendum-2016"]);
 });
 
+test("what was read the day before and is still the same changes nothing: read afresh each day it is saved the same, to the letter", () => {
+  const war = { id: "w", title: "The War", status: "active", sideA: ["Rebels"], sideB: [UK], startedDate: START, zones: [tableProvince(NORTH_EAST).areas[0]] };
+  const first = world({ wars: [war] }), given = { regions: [city(500000), strike(6), { region: LONDON, stat: "happy", way: "down", size: "huge", kind: "heals", what: "The hospitals close", date: "2016-02-20" }], stats: [{ country: UK, stat: "jobs", way: "up", size: "large", kind: "fades", what: "New works", date: "2016-02-03" }] };
+  const saved = (now) => JSON.stringify([only(now), now.countrySums]);
+  assert.equal(saved(play(first, Array(90).fill(1), { given, beats: BEATS })), saved(play(first, [90], { given, beats: BEATS })));
+});
+
 test("with nobody doing anything nothing is kept but the months, and a game from before begins on the day it is played", () => {
   const now = play(world(), [100]);
   assert.deepEqual(Object.values(regionsOf(now).kept).map(({ people, out, damage, log }) => [people, out, damage, log.length]), Array(12).fill([0, 0, 0, 0]));
@@ -138,6 +145,9 @@ test("the page after a skip has a line for a place something happened to", () =>
   const before = play(world(), [30]), after = play(before, [30], { from: "2016-01-31", given: { regions: [strike(9), { region: `${UK}|Wales`, stat: "out", to: 3, what: "", date: "2016-02-02" }] } });
   assert.deepEqual(regionsChanged(before, after, { from: "2016-01-31" }), ["Yorkshire: Missile strike by Russia. Damage up to 17%.", "Wales: Your Action. Out of work down to 3.0%."]);
   assert.deepEqual(regionsChanged(before, play(before, [30], { from: "2016-01-31" }), { from: "2016-01-31" }), []);
+  // Years later in the same list, it says which year that was; within one, it doesn't.
+  assert.deepEqual(regionsChanged(before, after, { from: "2016-01-31", to: "2019-01-31" }).map((line) => line.includes(" (2016).")), [true, true]);
+  assert.deepEqual(regionsChanged(before, after, { from: "2016-01-31", to: "2016-03-01" }).map((line) => line.includes("(2016)")), [false, false]);
   assert.ok(JSON.stringify(after.regions).length < 12000, `${JSON.stringify(after.regions).length}`);
 });
 

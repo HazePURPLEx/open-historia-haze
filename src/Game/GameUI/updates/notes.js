@@ -53,6 +53,21 @@ import { RELEASES } from "./notesReleases.js";
 // The updates since the notice existed, newest first (new ones at the top); with the past (notesPast.js) they
 // make UPDATES, newest first by date.
 const NEW_UPDATES = [
+  // Faults of space found by playing it a whole night (docs/integration/space-age/next/playing.md).
+  {
+    id: "2026-12-space-put-right",
+    kind: "minor",
+    date: "2026-12-28",
+    banners: [{
+      title: "Space, put right",
+      items: [
+        "Your base on the Moon stands on grey ground again when you come back to it, not among seas and grass.",
+        "The buttons that ask for a launch site open the list of places to build one.",
+        "Your year's page counts the right days, and says how often a sum was paid.",
+        "What you need next names sums and numbers you can really press.",
+      ],
+    }],
+  },
   // Known faults outside space, mended (docs/integration/bugs-outside-space/night-28-dec.md).
   {
     id: "2026-12-known-faults",

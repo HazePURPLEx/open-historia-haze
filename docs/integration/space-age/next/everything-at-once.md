@@ -80,11 +80,30 @@ What it was: the same sums worked out again for every colony, governor and day (
 
 ## Left
 
-1. **Coming home takes long** (18.6 s after 14 years). About 13 s are the years on Earth: the provinces of every country are read and cleaned again each day (`regionsOf`, `keptFrom` in `src/runtime/regions/kept.js`, 5.3 s) and so are the countries' sums (`normalizeSums` in `countrySums.js`, 3.5 s with the rest of that step). Keeping them, as `kept.js` does for space, is the way. It would help every ordinary skip too. The page isn't frozen meanwhile, but he can't read anything of it yet: showing "While you were away" before the AI has answered is the other half.
+1. **Coming home takes long**, though less than it did: 11.9 s after 14 years, 16.6 s before (28 December, below). About 7 s of it are the years on Earth, day by day. The page isn't frozen meanwhile, but he can't read anything of it yet: showing "While you were away" before the AI has answered is the other half.
 2. **He can't take a seat in his own rocket** when it takes others to the station or the Moon; he goes there by his own trip only (`him.js`). Meant: the same price a seat, and from there he may stop the Earth as from Mars. Not begun.
 3. **A night up there is filed without its place** when "Where" is left empty. Filling it in puts the place's name, such as "Town 1, on Mars", in what the AI is later told of that night. That is more for the AI, so it needs the owner's yes first. Not begun.
-4. **A king can count as who leads a country** once a new one comes to the throne (Thailand after October 2016), so the page names him after the prime minister. It comes from `leaderIn` in `leadersChanged.js`: a country not marked as led by a parliament goes by the name the record gives as leader, and the change of king writes that.
+4. **A king is written down as who leads a country** once a new one comes to the throne (Thailand after October 2016). The page "While you were away" no longer names him after the prime minister (28 December, `nowLeads` in `homecoming.js`). The record itself still does, and it is what the AI is told from, so that waits for the owner. The question: *when a new king or president takes over in a country led by its prime minister, should the game go on saying that the prime minister leads it?* It is written in `politicalActorOps.js` ("The head of state is the record's leader"), and read by `leaderIn` in `leadersChanged.js`. A yes changes a name in what the AI is told of such a country. Today the game also takes the new king for a new leader, so that the standing of whoever leads starts afresh; that would stop too.
 5. "What you need next" can say that colonies round the Sun have food for some weeks, although the Earth sends it (`nextUp.js`).
+
+## Quicker, 28 December
+
+Nothing that comes out is another: only what had been worked out already is no longer worked out again. Milliseconds on one machine, nothing else running:
+
+| | Before | After |
+| --- | --- | --- |
+| Coming home after 14 years | 16,640 | 11,870 |
+| Ten years of space, 126 colonies (from 2066) | 15,540 | 13,400 |
+| Ten years of space, 169 colonies (from 2091) | 28,840 | 19,910 |
+| Ten years of space, 203 colonies (from 2116) | 31,830 | 24,210 |
+| 180 single days of space, 169 colonies | 12,400 | 11,690 |
+| An ordinary month on Earth, late in a long game | 3,310 | 3,050 |
+| An ordinary year on Earth, the same game | 12,590 | 10,010 |
+
+- **On Earth.** Nearly every province kept does change each day, as people who fled go home, so keeping whole provinces gained nothing. What helped: its log, graph and cities are read once (`settledOnce.js`), and the rest of a row is read in a plain loop (`regions/kept.js`). The countries' sums the same way (`countrySums.js`, `countryParts.js`).
+- **In space.** What each colony will make once its building is ready, whose air works stand where, which colonies stand on a day, and where each fleet is, are each worked out once a day (`economy.js`, `green.js`, `standing.js`, `roads.js`, `record.js`, `colony.js`).
+- **Still slow.** With 200 colonies each month goes through all of them for each of them. Going further means adding up in another order, which changes the last digits.
+- **Checked, whole saves and what the AI is sent compared by their hash with the code before:** coming home; two months, one year, and 15 single days of a long game; ten years of space in one go at three sizes, and 180 single days. Taken back again: coming home, and nine single days (the game keeps no more turns to take back; the same before). The random plays of `scripts/space-age/check`: no fault.
 
 ## Texts for the catalogue
 

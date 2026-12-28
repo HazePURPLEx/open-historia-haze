@@ -5,6 +5,8 @@ import { baseOn, clean, normalizeSpace, storySpace } from "../../runtime/space/a
 import { PLACES } from "../../runtime/space/places.js";
 import { craftOn, supplyOf } from "../../runtime/space/program.js";
 import { standsAt } from "../../runtime/space/age/lands.js";
+import { warshipsAt } from "../../runtime/space/age/raids.js";
+import { ageOf } from "../../runtime/space/age/record.js";
 import { fleetAt, fleetsOf, orderSaid } from "../../runtime/space/age/fleets.js";
 import { withThe } from "../../runtime/withThe.js";
 import { whereSaid } from "../../runtime/space/age/roads.js";
@@ -37,8 +39,10 @@ export const skyOf = (world, player, date) => {
   const sats = [...space.craft.filter((one) => one.kind === "satellites" && one.due <= date), ...story.filter((one) => one.place === "orbit" && !one.station).map(({ marker }) => ({ id: idOf(marker), count: 1 }))], all = sats.reduce((sum, one) => sum + one.count, 0), share = Math.min(1, DOTS / Math.max(1, all));
   return { craft: [...craft, ...going], supplies, bases, satellites: sats.flatMap((one) => Array.from({ length: Math.max(1, Math.round(one.count * share)) }, (_, n) => ({ id: `${one.id}:${n}` }))).slice(0, DOTS), vault: vaultSeen(world), others: OTHERS.filter(({ from }) => from <= date), stations: [...living.filter((base) => base.place === "orbit"), ...story.filter((one) => one.station && !run.has(idOf(one.marker))).map(({ marker }) => ({ id: idOf(marker), name: marker.name }))].map(({ id, name }) => ({ id, name })), fleets: fleetsIn(world, date), date };
 };
+// (A warship at the star the pirates live at has it the day after: pirates.js, farPirates.js. Said once their star is known.)
+const atPirates = (world, fleet, date) => { const { pirates, farPirates } = ageOf(world); return [pirates, farPirates].some((one) => one?.found && one.base && warshipsAt(world, one.base, date).some(({ id }) => id === fleet.id)); };
 // What a fleet is told to do, in words. One that has got where it was sent, or is home, waits for him.
-export const doingSaid = (world, fleet, date) => (["go", "home"].includes(fleet.order?.do) && fleetAt(world, fleet.id, date).state === "port" ? "Waiting for you" : orderSaid(world, fleet.order));
+export const doingSaid = (world, fleet, date) => (atPirates(world, fleet, date) ? "Taking the pirates' base" : ["go", "home"].includes(fleet.order?.do) && fleetAt(world, fleet.id, date).state === "port" ? "Waiting for you" : orderSaid(world, fleet.order));
 // His fleets, for the same view: [{ id, name, colour, ships, leg, at, flying, says }]. `says`: the line under its name.
 export const fleetLine = (world, fleet, date) => {
   const now = fleetAt(world, fleet.id, date), days = now.due ? Math.max(0, diffGameDays(date, now.due)) : 0;

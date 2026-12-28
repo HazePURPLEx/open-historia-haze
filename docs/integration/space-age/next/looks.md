@@ -1,6 +1,6 @@
 # How space looks: black holes, asteroids, planets, stars, gas and comets
 
-**27 December 2026 · thread "Make space look less bland" · branch `claude/project-thread-a5ssgm`, on top of `space/step-5` `dbda0e3cb` and the great works' looks.** The owner asked for all of it that evening. **It waits for the owner's yes to the pictures.**
+**27 December 2026 · thread "Make space look less bland" · branch `claude/project-thread-a5ssgm`, on top of `space/step-5` `dbda0e3cb` and the great works' looks.** The owner asked for all of it that evening. The owner said yes to all of it that night.
 
 ## For the owner
 Space has a lot more in it to look at. Nothing you own, earn or can do changes, no planet has moved or got another name, and the AI is told nothing new.
@@ -42,6 +42,11 @@ Space has a lot more in it to look at. Nothing you own, earn or can do changes, 
 
 ## Speed
 Firefox 162 at 1366 by 768, without a graphics card, thousandths of a second for a picture, before and after: the galaxy 71 and 72; near stars 32 and 35; our Sun 36 and 60; Tau Ceti 29 and 48; Mars 14 and 27; Jupiter 15 and 47. In a field 76, at a hole 38. A graphics card does this part many times faster, so it says only what became heavier. **Not measured on a real graphics card.** On a slow computer fewer stones are drawn (`lighter.js`).
+
+**Made lighter in the night of 28 December, with the same look.** Before that night and after, same machine: our Sun 49 and 32; Tau Ceti 57 and 45; Mars 37 and 29; Jupiter 53 and 42 to 47; near stars 39 and 39. How: the sky behind a star is worked out once for each star and size of picture (`createBackdrop`); worlds of a few points, and small stones, use coarser balls; detail finer than a point of the picture, and a giant's fine belts on its night side, are left out. Pictures of the same view with the clock stopped (`?still`): on Mars no point differs by more than 1 of 255, on Jupiter and a ringed giant by more than 10, and round our Sun and in a field up to 0.06% of the points, at the edges of tiny stones, differ by more than 8. A giant from close by is still the heaviest: its belts are drawn anew for every point.
+
+## Pressing a black hole
+Mended in the same night: a hole counted as a point, so a press or a scroll on the edge of the large one went to whatever star or region lay behind it. Now a scroll, and a press among the stars, counts anywhere on it and its light (`holeUnder`). High over the galaxy a press counts on its dark only (`darkUnder`), as its light lies over the whole region of the centre, which has to be pressed there too. Tried in the built game, playing a person and running a country: the one in the centre and Gaia BH1, by pressing and by scrolling.
 
 ## Notice lines, for the update notice
 - Black holes: a huge one in the middle of the galaxy, and more to find among the stars.
