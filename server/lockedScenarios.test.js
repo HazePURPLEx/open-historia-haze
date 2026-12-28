@@ -40,13 +40,19 @@ test("a scenario's locks go with every copy of it and every game, whatever a pla
   // Given to somebody else as a file, and taken in.
   const bundle = JSON.parse(JSON.stringify(store.exportScenarioBundle(made))), taken = store.importScenarioBundle(bundle).scenario.id; assert.equal(readWorld("scenarios", taken).lockedRules, locked.lockedRules);
   const copied = store.createScenario({ name: "Copy", seedScenarioId: made }).scenario.id; assert.equal(readWorld("scenarios", copied).lockedRules, locked.lockedRules);
-  for (const how of [(world) => ({ ...world, lockedRules: world.lockedRules.replace("Mine.", "Ours.") }), ({ lockedRules: gone, ...world }) => world]) {
+  for (const how of [(world) => ({ ...world, lockedRules: world.lockedRules.replace("Mine.", "Ours.") }), ({ lockedRules: gone, ...world }) => world, (world) => ({ ...world, lockedRules: JSON.parse(world.lockedRules), builtInRules: `{"${RULE}":"Theirs."}` }), (world) => ({ ...world, lockedRules: [world.lockedRules] })]) {
     const changed = structuredClone(bundle); changed.data.world = how(changed.data.world); const before = fs.readdirSync(path.join(data, "scenarios")).length;
     assert.throws(() => store.importScenarioBundle(changed), /locked rules were changed or taken out/); assert.throws(() => store.updateScenarioFromBundle(made, changed), /locked rules were changed or taken out/); assert.equal(fs.readdirSync(path.join(data, "scenarios")).length, before, "and nothing of it is left behind");
     change("scenarios", copied, how); assert.throws(() => store.createGame({ name: "No", scenarioId: copied }), /locked rules were changed or taken out/); fs.writeFileSync(worldFile("scenarios", copied), JSON.stringify(locked));
     const played = structuredClone(store.exportGameBundle(game)); played.data.world = how(played.data.world); assert.throws(() => store.importGameBundle(played), /locked rules were changed or taken out/);
     const good = readWorld("games", game); change("games", game, how); assert.throws(() => store.readRuntimeJsonAsset("world"), /can't be opened/); assert.throws(() => store.setActiveGame(game), /can't be opened/); fs.writeFileSync(worldFile("games", game), JSON.stringify(good)); store.setActiveGame(game); store.readRuntimeJsonAsset("world");
   }
+  // A version with every trace of them gone, over the one that has them here.
+  const bare = structuredClone(bundle); delete bare.data.world.lockedRules; delete bare.data.world.lockedScenario; const name = readWorld("scenarios", taken);
+  assert.throws(() => store.updateScenarioFromBundle(taken, bare), /locked rules were changed or taken out/); assert.deepEqual(readWorld("scenarios", taken), name); store.updateScenarioFromBundle(taken, bundle); assert.equal(readWorld("scenarios", taken).lockedRules, locked.lockedRules);
+  // The admin unlocks the last one: that version can be taken, and nothing is locked in it any more.
+  gameRules.admin.open({ password: PASSWORD }); store.updateScenario(made, { worldPatch: { lockedRules: draft({}) } }); gameRules.admin.close();
+  store.updateScenarioFromBundle(taken, JSON.parse(JSON.stringify(store.exportScenarioBundle(made)))); assert.deepEqual(wordsOf(readWorld("scenarios", taken)), {}); store.createGame({ name: "Free", scenarioId: taken });
 });
 test("a scenario and a game without locks are saved as they always were", () => {
   const made = store.createScenario({ name: "Open one" }).scenario.id; store.updateScenario(made, { worldPatch: { simulationRules: "x", lockedRules: "" } });

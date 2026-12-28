@@ -8,6 +8,8 @@ The owner of the game can lock a rule in one scenario, or make it global, in the
 2. **The scenario's locked rules**: in that scenario and every game started from it.
 3. **What was changed in the scenario** (`world.builtInRules`), by anybody.
 
+A new version of a scenario that has locks here is taken only with its locks. When the admin unlocks the last rule, the scenario is signed as having none, so players can take that version too.
+
 ## What is in the signed file
 
 Plain data, and nothing else: rule texts, numbers, and "left out". `server/gameRules.js` reads it strictly and refuses the whole file for anything it doesn't know. Nothing in it is run, shown as HTML, or used as an address or a file name. `server/gameRules.test.js` keeps it that way. A file that is refused changes nothing: the last good one stays.
@@ -31,7 +33,9 @@ For a player who is never online: before a client is built, copy the newest `rul
 ## What it can't stop
 
 - Somebody who changes the game's own code. It is open, so a rebuilt copy can leave all of this out.
-- Somebody who takes every trace of the locks out of a scenario and gives it on as another one. The global rules still hold there.
+- Somebody who takes every trace of the locks out of a scenario and gives it on as another one. The global rules still hold there. (Not over a scenario that has them here: such a file is refused as a new version of it.)
+- Somebody who puts the signed locks of another scenario, or an older signed set of its own, into a scenario they give on. Only what the admin has signed can stand there.
+- Somebody who is offline, or has update checks off, and deletes the kept global rules (`<data>/rules/global.json`): there are none until the next fetch, or only the copy that came with the client.
 - A small AI that doesn't listen to its rules. What is marked "Check" is held to by the game itself.
 - The website and the Android app have no server of their own: they show a scenario's locks and keep to them, but don't check the signature or fetch global rules.
 

@@ -2408,8 +2408,9 @@ const locksAt = (worldPath) => {
 // A game's world as it is read, looked at once for each version of its file.
 const soundLocks = new Map(); // path -> the locks last found good
 const assertLocksSound = (worldPath, world) => {
-  const seen = `${world?.lockedRules ?? ""}|${world?.lockedScenario ?? ""}`;
-  if (seen === "|" || soundLocks.get(worldPath) === seen) return;
+  if (!world?.lockedRules && !world?.lockedScenario) return;
+  const seen = JSON.stringify([world.lockedRules, world.lockedScenario]);
+  if (soundLocks.get(worldPath) === seen) return;
   gameRules.checkLocks(world, "game");
   soundLocks.set(worldPath, seen);
 };
@@ -4884,6 +4885,7 @@ const updateScenarioFromBundle = (scenarioId, bundle) => {
     throw new Error(`Scenario not found: ${scenarioId}`);
   }
   gameRules.checkLocks(bundle.data?.world, "scenario");
+  gameRules.checkUpdate(locksAt(getScenarioJsonPath(scenarioId, "world")), bundle.data?.world);
   assertBundleHasBasicMap(bundle.data, bundle.assets);
   if (bundle.assets?.stats?.mode === "embedded") assertCustomStatsAsset(bundle.assets.stats.data);
   assertScenarioBundleBaselines(bundle);

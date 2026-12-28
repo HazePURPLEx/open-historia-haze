@@ -15,7 +15,7 @@ Rules & AI has a new first page, Global rules. There, and with a switch beside e
 - When you put "over 18" or "no incest" in other words, the game writes "Adults only." or "No family." in front of them. So other words can't switch them off by accident. They can't be left empty.
 - A rule you add is sent to the AI under the heading "[GLOBAL RULES: they hold in every game]". The page shows it exactly as it is sent. With no added rule, nothing is sent.
 - The game asks GitHub once, as it starts, for the newest global rules. With update checks switched off it doesn't. The privacy page says so.
-- A scenario or game whose locks were changed or cut out is refused, with a message. The same message now also shows why any other game or import couldn't be opened. Before, nothing was shown.
+- A scenario or game whose locks were changed or cut out is refused, with a message. So is a new version without locks, over a scenario that has them. The same message now also shows why any other game or import couldn't be opened. Before, nothing was shown.
 - Each rule has a mark, "Words" or "Check". It was in the pictures.
 - Passwords need at least 10 characters. The GitHub pass has to be the kind that reaches one repository only.
 - The versions sent carry the GitHub name HazePURPLEx and no email address of yours.
@@ -38,6 +38,8 @@ The owner has told Steam that this puts no code into games. `server/gameRules.te
 - The whole suite and `scripts/`, on the merged branch: 28 failures, all of them there without this work too. 22 language packs and the institution translations (the known 23); four about the owner's own newer words for the always-on rules (`rules.test.js` twice, `foundPeople.test.js`, `skipNights.test.js`); one in `scripts/scenarios/roboticist67.test.js`, which `npm test` doesn't run.
 - New: `server/gameRules.test.js`, `server/lockedScenarios.test.js`, `src/runtime/rules/locks.test.js`.
 - Played in Chromium on two copies of the game with throwaway keys, a pretend GitHub and a mock AI: making the keys, a wrong password, locking and changing words and numbers, sending, a second computer taking the rules, a locked scenario brought in there, changed files refused. The request to the AI was looked at: the locked words stand in place of the game's, and nothing extra goes when nothing is locked.
+
+- Claude F's check found two ways past a scenario's locks, and mending them turned up a third. All three are closed, with tests: the locks written in the file in another form than text; the same inside a list, in a game already opened once; and a new version without locks brought in over a scenario that has them here. F also played a one-month skip with ten locked rules: they held, and every request had the locked words.
 
 ## Players see
 The notice `2026-12-global-rules`, and the pictures above.

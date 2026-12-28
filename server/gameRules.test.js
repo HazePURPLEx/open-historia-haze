@@ -46,7 +46,7 @@ test("a signed file is plain data: anything that isn't a rule text, a number or 
   for (const body of bad) assert.throws(() => game.takeGlobal(seal(FOR.global, body, admin)), undefined, JSON.stringify(body).slice(0, 120));
   assert.throws(() => game.takeGlobal({ ...seal(FOR.global, rules(5), admin), run: "x" })); assert.throws(() => game.takeGlobal("<html></html>"));
   assert.equal(game.state().global, good);
-  for (const body of [{ scenario: ID, rules: {} }, { scenario: "../x", rules: { [RULE]: "x" } }, { scenario: ID, rules: { [RULE]: "x" }, more: 1 }]) assert.throws(() => readScenarioBody(JSON.stringify(body)));
+  for (const body of [{ scenario: ID }, { scenario: ID, rules: [] }, { scenario: "../x", rules: { [RULE]: "x" } }, { scenario: ID, rules: { [RULE]: "x" }, more: 1 }]) assert.throws(() => readScenarioBody(JSON.stringify(body)));
   for (const body of [{ number: 1, date: "2026-12-28", admin: "x" }, { number: 1, date: "2026-12-28", admin: admin.line, more: 1 }]) assert.throws(() => readKeyBody(JSON.stringify(body)));
   // Text that looks like code or a page is only ever text.
   const odd = { [RULE]: "<script>alert(1)</script> ${process.exit()} https://example.com" }; assert.deepEqual(readGlobalBody(JSON.stringify(rules(5, { rules: odd }))).rules, odd);
@@ -95,9 +95,12 @@ test("only the open admin side locks a scenario's rules; anybody else's save lea
   const more = game.locksToSave(locked, draftOf({ [RULE]: "Mine." })); assert.equal(more.lockedScenario, locked.lockedScenario); assert.notEqual(more.lockedRules, locked.lockedRules);
   game.admin.close(); assert.deepEqual(game.locksToSave(locked, undefined), locked); assert.deepEqual(game.locksToSave(locked, locked.lockedRules), locked); assert.throws(() => game.locksToSave(locked, ""), /Only the admin/); assert.throws(() => game.locksToSave(locked, draftOf({})), /Only the admin/);
   const text = locked.lockedRules;
-  for (const [what, world] of Object.entries({ "words changed": { ...locked, lockedRules: text.replace("Mine.", "Ours.") }, "cut out": { lockedScenario: locked.lockedScenario }, "its id cut out": { lockedRules: text }, "of another scenario": { ...locked, lockedScenario: ID }, "no signature": { ...locked, lockedRules: draft }, "rubbish": { ...locked, lockedRules: "x" } }))
+  for (const [what, world] of Object.entries({ "words changed": { ...locked, lockedRules: text.replace("Mine.", "Ours.") }, "cut out": { lockedScenario: locked.lockedScenario }, "its id cut out": { lockedRules: text }, "of another scenario": { ...locked, lockedScenario: ID }, "no signature": { ...locked, lockedRules: draft }, "rubbish": { ...locked, lockedRules: "x" }, "not as text": { ...locked, lockedRules: JSON.parse(text) }, "in a list": { ...locked, lockedRules: [text] }, "its id in a list": { ...locked, lockedScenario: [locked.lockedScenario] } }))
     for (const kind of ["scenario", "game"]) assert.throws(() => game.checkLocks(world, kind), /locked rules were changed or taken out/, `${what}, ${kind}`);
-  game.admin.open({ password: PASSWORD }); assert.deepEqual(game.locksToSave(locked, draftOf({})), { lockedRules: "", lockedScenario: "" }, "the last one unlocked");
+  // A new version over one that has locks here: with them, or signed as having none; never simply without.
+  for (const world of [{}, undefined, { ...locked, lockedScenario: ID }]) assert.throws(() => game.checkUpdate(locked, world), /locked rules were changed or taken out/); game.checkUpdate(locked, more); game.checkUpdate({ lockedRules: "x" }, locked); game.checkUpdate({}, {});
+  game.admin.open({ password: PASSWORD }); game.checkUpdate(locked, {}); const none = game.locksToSave(locked, draftOf({})); assert.equal(none.lockedScenario, locked.lockedScenario); assert.deepEqual(readScenarioBody(JSON.parse(none.lockedRules).body).rules, {}, "the last one unlocked");
+  game.admin.close(); game.checkLocks(none, "scenario"); game.checkUpdate(locked, none); game.checkUpdate(none, locked);
 })));
 
 test("the spare key puts a new admin key in place: games in progress hold, the old key signs nothing new", () => folder((dir) => opened(dir, ({ lines, spareFile, game: make }) => {

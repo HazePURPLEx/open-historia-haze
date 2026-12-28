@@ -52,7 +52,7 @@ export const readGlobalBody = (text) => {
 const SCENARIO_ID = /^[0-9a-f-]{36}$/;
 export const readScenarioBody = (text) => {
   const body = only(parse(text), ["scenario", "rules"]);
-  if (!like(body.scenario, SCENARIO_ID) || !Object.keys(rulesIn(body.rules)).length) throw refuse(WRONG);
+  if (!like(body.scenario, SCENARIO_ID) || !rulesIn(body.rules)) throw refuse(WRONG);
   return body;
 };
 export const readKeyBody = (text) => {
@@ -129,11 +129,18 @@ export const createGameRules = ({ dir, adminKey = ADMIN_KEY, spareKey = SPARE_KE
   // shuts a game in progress; a scenario needs the key as it is now.
   const checkLocks = (world, what) => {
     const text = world?.lockedRules, id = world?.lockedScenario; if (!text && !id) return;
+    // (As text and nothing else, which is how the page and the AI's side read it: the same thing in another form would pass here and lock nothing there.)
+    if ((text && typeof text !== "string") || (id && typeof id !== "string")) throw refuse(TAMPERED[what], 409);
     let seen = null; try { seen = text && id ? envelope(text) : null; if (seen?.key) learn(seen.key); } catch { throw refuse(TAMPERED[what], 409); }
     const keys = what === "game" ? everyKey() : [currentKey()].filter(Boolean);
     if (!keys.length && seen) throw refuse("This has rules locked by the admin, and this version of the game can't check them yet. Get the newest version.", 409);
     try { if (seen && keys.some((line) => isBy(FOR.scenario, seen, line)) && readScenarioBody(seen.body).scenario === id) return; } catch { /* Said below. */ }
     throw refuse(TAMPERED[what], 409);
+  };
+  // A new version brought in over a scenario that has locks here has to have that scenario's locks too, unless the admin is the one who brings it in.
+  const checkUpdate = (stored, world) => {
+    if (admin || !(stored?.lockedRules || stored?.lockedScenario)) return;
+    if (!world?.lockedRules || (stored.lockedScenario && stored.lockedScenario !== world.lockedScenario)) throw refuse(TAMPERED.scenario, 409);
   };
   // The locks a scenario is saved with. `sent` is undefined where the save says nothing of them.
   const locksToSave = (stored, sent) => {
@@ -144,8 +151,9 @@ export const createGameRules = ({ dir, adminKey = ADMIN_KEY, spareKey = SPARE_KE
     if (same && (!admin || (kept.lockedRules && isBy(FOR.scenario, envelope(kept.lockedRules), currentKey())))) return kept;
     if (!admin) throw refuse("Only the admin can lock or unlock rules. Open the admin side first, then save.", 403);
     mustBeKnown();
-    if (!Object.keys(rules).length) return { lockedRules: "", lockedScenario: "" };
-    const id = SCENARIO_ID.test(kept.lockedScenario) ? kept.lockedScenario : randomUUID(), body = JSON.stringify({ scenario: id, rules }); readScenarioBody(body);
+    // (With the last one unlocked it is signed as having none, so that players who have it with its locks can take the new version: checkUpdate.)
+    const known = SCENARIO_ID.test(kept.lockedScenario); if (!known && !Object.keys(rules).length) return { lockedRules: "", lockedScenario: "" };
+    const id = known ? kept.lockedScenario : randomUUID(), body = JSON.stringify({ scenario: id, rules }); readScenarioBody(body);
     return { lockedRules: JSON.stringify({ ...signed(FOR.scenario, body, admin.key), ...withNotice() }), lockedScenario: id };
   };
   const withNotice = () => (notices.length ? { key: notices.at(-1).envelope } : {});
@@ -221,5 +229,5 @@ export const createGameRules = ({ dir, adminKey = ADMIN_KEY, spareKey = SPARE_KE
       takeGlobal(sent); fs.rmSync(at("draft.json"), { force: true });
     },
   };
-  return { state, takeGlobal, refresh, started: () => (first ??= refresh()), checkLocks, locksToSave, admin: adminSide, get isOpen() { return Boolean(admin); } };
+  return { state, takeGlobal, refresh, started: () => (first ??= refresh()), checkLocks, checkUpdate, locksToSave, admin: adminSide, get isOpen() { return Boolean(admin); } };
 };
