@@ -5,7 +5,9 @@ import { METRES } from "../../../runtime/space/shipSizes.js";
 import { createShip } from "../fly/ships.js";
 import { box, tube } from "../fly/shapes.js";
 import { dressed, modelOf, paintOf } from "./models.js";
+import { slabbed, slabsLit } from "./slabs.js";
 import { lampsIn, standsSeen } from "./stands.js";
+import { harbourPlates, LIGHT, wheelParts } from "./wheel.js";
 
 export const METRE = 1 / METRES;
 const TAU = Math.PI * 2, WHITE = [1, 0.93, 0.8], RED = [1, 0.22, 0.16], GREEN = [0.3, 1, 0.45];
@@ -40,15 +42,17 @@ const ringed = (the, geo, z, from, to, number) => {
   // Hatches with a frame and two hinges, and between them small boxes with a pipe.
   for (let n = 0; n < 12; n += 1) { const way = (n + 0.5) * (TAU / 12), put = (x, y, w, h, l, plate, off) => { const one = box(x, mid + y, z - off, w, h, l); one.rotateZ(way - TAU / 4); the.add(one, plate); }, size = (high - low) * 0.62; if (Math.abs(Math.cos(way)) * mid < 6) continue; if (n % 2) { put(0, 0, size * 1.5, size, 0.16, "rib", 0.08); put(0, 0, size * 1.32, size * 0.82, 0.2, "shade", 0.14); for (const k of [-1, 1]) put(k * size * 0.4, size * 0.42, 0.34, 0.2, 0.2, "pipe", 0.24); put(0, -size * 0.18, 0.7, 0.1, 0.16, "pipe", 0.3); } else { put(-size * 0.4, 0, size * 0.6, size * 0.7, 0.5, "shade", 0.25); put(size * 0.45, size * 0.12, size * 0.5, size * 0.34, 0.34, "pipe", 0.17); put(size * 0.45, -size * 0.25, size * 0.9, 0.14, 0.14, "pipe", 0.12); } }
 };
-const harbour = (it, z, r = 14, deep = 34, number = 1) => {
+const slabOf = (to, plate, shape, left = null) => { to.add(shape, `slab-${plate}`); const { material } = to.group.children.at(-1); if (!material.userData.slab) { material.userData.slab = true; slabbed(material, left); } };
+const harbour = (it, z, r = 14, deep = 34, number = 1, plated = null) => {
   // (All of one plate is drawn as one.)
   const plates = new Map(), the = { add: (shape, plate) => { if (!plates.has(plate)) plates.set(plate, []); plates.get(plate).push(shape.index ? shape.toNonIndexed() : shape); return shape; }, studs: it.studs, lamp: it.lamp };
   const mouth = [[r, z], [r * 1.12, z + 2], [r * 1.12, z + deep], [r * 0.86, z + deep + 4]], ring = (a) => Array.from({ length: 48 }, (_, n) => [Math.cos((n / 48) * TAU) * a[0], Math.sin((n / 48) * TAU) * a[0], a[1]]);
   // (Open at the front: outside, the lip, and back along the inside.)
   const inner = r * 0.8, rows = [[r * 0.86, z + deep + 4], ...mouth.slice(0, 3).reverse(), [inner, z], [inner, z + deep - 2]], shape = [];
   for (let n = 0; n < rows.length - 1; n += 1) { const a = ring(rows[n]), b = ring(rows[n + 1]); for (let k = 0; k < 48; k += 1) { const m = (k + 1) % 48; for (const v of [a[k], b[k], a[m], b[k], b[m], a[m]]) shape.push(...v); } }
-  const cut = 48 * 6 * 3 * 4, geo = (list) => { const g = new THREE.BufferGeometry(); g.setAttribute("position", new THREE.BufferAttribute(new Float32Array(list), 3)); g.computeVertexNormals(); return g; }, out = geo(shape.slice(0, cut)), in_ = geo(shape.slice(cut)); the.add(out, "shell"); the.add(in_, "inside");
-  the.studs(out, 120, 2, (p, n) => Math.hypot(n.x, n.y) > 0.8, "shade"); the.add(tube(0, 0, z + deep - 3, z + deep, inner, inner, 48), "inside");
+  const cut = 48 * 6 * 3 * 4, geo = (list) => { const g = new THREE.BufferGeometry(); g.setAttribute("position", new THREE.BufferAttribute(new Float32Array(list), 3)); g.computeVertexNormals(); return g; }, out = geo(shape.slice(0, cut)), in_ = geo(shape.slice(cut)); if (!plated) the.add(out, "shell"); the.add(in_, "inside");
+  if (plated) for (const [plate, shape] of harbourPlates(r, z, deep)) slabOf(it, plate, shape, plated.left); else the.studs(out, 120, 2, (p, n) => Math.hypot(n.x, n.y) > 0.8, "shade");
+  the.add(tube(0, 0, z + deep - 3, z + deep, inner, inner, 48), "inside");
   // Within, what hall.js has at the same places: a flat deck, ribs, lamps in their cases, pipes, and at the back the wall with the lift.
   const wide = inner * 0.82, low = -Math.sqrt(inner * inner - wide * wide), back = z + deep - 3, half = (y) => Math.sqrt(Math.max(0, inner * inner - y * y)); the.add(box(0, low - 0.2, z + deep / 2, wide * 2, 0.4, deep - 4), "deck");
   for (const s of [-1, 1]) { the.add(box(s * (wide - 3.2), low + 0.02, z + deep / 2, 0.22, 0.05, deep - 12), "mark"); the.add(box(s * (wide - 0.75), low + 0.05, z + deep / 2, 0.16, 0.14, deep - 5), "rib"); for (const [y, off, thick] of [[-0.18, 0.5, 0.2], [-0.13, 0.42, 0.09], [0.3, 0.5, 0.15]]) the.add(tube(s * (half(y * inner) - off), y * inner, z + 1, back, thick, thick, 10), "pipe"); }
@@ -69,14 +73,18 @@ const RIGHT = Math.PI / 180, MADE = Object.freeze({
   wheel: { spin: 90, docks: [[0, 0], [180, 0]], streets: [300.5], cut: 104, long: 380, wide: 268 },
   twin: { spin: 135, docks: [[0, 26.4], [-90, -26.4], [180, 26.4], [90, -26.4]], streets: [0, 180], cut: 204, long: 760, wide: 536 },
 });
+const SLAB = Object.fromEntries(Object.entries(slabsLit(LIGHT)).map(([name, one]) => [`slab-${name}`, one]));
 export const SPUN = Object.freeze({ wheel: MADE.wheel.spin, twin: MADE.twin.spin });
-const about = (x, y, z, turn) => new THREE.Quaternion().setFromAxisAngle(new THREE.Vector3(x, y, z), turn * RIGHT), stoodUp = (key) => about(1, 0, 0, -90).multiply(about(0, 0, 1, MADE[key].spin));
+// Those that are built here, worked out once.
+const BUILT = { wheel: () => (BUILT.now ??= wheelParts()) }, about = (x, y, z, turn) => new THREE.Quaternion().setFromAxisAngle(new THREE.Vector3(x, y, z), turn * RIGHT), stoodUp = (key) => about(1, 0, 0, -90).multiply(about(0, 0, 1, MADE[key].spin));
 /** How the station lies round somebody in one of its streets: x along the rim, y up to the axis, z along it. */
 export const roundStreet = (key, second = false) => about(0, 0, 1, MADE[key].streets[second ? 1 : 0] - 90).multiply(stoodUp(key).invert());
 const modelled = (key) => (the, { open = 0, second = false, filled = null }) => {
-  const { docks, streets, cut, wide } = MADE[key], base = the.part(), body = base.part(), rim = body.part(), levels = [[], []], harbours = []; body.group.quaternion.copy(stoodUp(key)); if (open) base.group.quaternion.copy(roundStreet(key, second));
-  for (const [index, [round_, x]] of docks.entries()) { const it = base.part(), { y, z, r, deep } = HARBOURS[key]; it.group.rotation.y = round_ * RIGHT; const at = it.part(); at.group.position.set(x, y, 0); harbour(at, z, r, deep, index + 1); harbours.push(at.group); }
-  let gone = false; const { now, ready } = modelOf(key), fill = (model) => { if (gone) return; for (const { level, turns, shape } of model.parts) { const to = turns ? rim : body; to.add(shape, "model"); const mesh = to.group.children.at(-1); mesh.visible = level === 0; levels[level].push(mesh); } dressed(levels[0][0].material, model, open ? [open, cut, -streets[second ? 1 : 0] * RIGHT] : undefined); filled?.(body.group); };
+  const { docks, streets, cut, wide } = MADE[key], left = open ? [open, cut, -streets[second ? 1 : 0] * RIGHT] : null, base = the.part(), body = base.part(), rim = body.part(), levels = [[], []], harbours = []; body.group.quaternion.copy(stoodUp(key)); if (open) base.group.quaternion.copy(roundStreet(key, second));
+  for (const [index, [round_, x]] of docks.entries()) { const it = base.part(), { y, z, r, deep } = HARBOURS[key]; it.group.rotation.y = round_ * RIGHT; const at = it.part(); at.group.position.set(x, y, 0); harbour(at, z, r, deep, index + 1, BUILT[key] ? { left } : null); harbours.push(at.group); }
+  // (The grey ring is built in plates, wheel.js; the other two are the models themselves.)
+  if (BUILT[key]) for (const { level, turns, shapes, lamps } of BUILT[key]()) { const to = (turns ? rim : body).part(); for (const [plate, shape] of shapes) slabOf(to, plate, shape, left); for (const lamp of level ? [] : lamps) to.lamp(...lamp); to.group.visible = !level; levels[level].push(to.group); }
+  let gone = false; const { now, ready } = BUILT[key] ? { now: { parts: [] } } : modelOf(key), fill = (model) => { if (gone) return; for (const { level, turns, shape } of model.parts) { const to = turns ? rim : body; to.add(shape, "model"); const mesh = to.group.children.at(-1); mesh.visible = level === 0; levels[level].push(mesh); } if (model.skin) dressed(levels[0][0].material, model, left || undefined); filled?.(body.group); };
   if (now) fill(now); else ready.then(fill, (e) => console.warn("Station:", e));
   if (key === "outpost") port(base);
   // What stands in its harbours is fetched when somebody first comes near.
@@ -89,6 +97,6 @@ export const STATIONS = Object.freeze({ outpost: { make: modelled("outpost"), lo
 /** `key`: runtime/space/age/stations.js SIZES. One to look at: { group, set, shade, dispose, wide }, as createShip gives them. `set({ seconds, … })` turns its ring. `open`: somebody is in a street of it, and so far each way of him its ring is left out; `filled(group)` is called once its model is there. */
 export const createStation = (key, { shades = true, open = 0, second = false, filled = null } = {}) => {
   const { make, long, turns } = STATIONS[key]; let made = null; const middle = new THREE.Vector3();
-  const ship = createShip("station", { shades, shadow: 2048, paints: { ...paintsFor(key), model: paintOf(key) }, make: (the) => { the.muzzle(0, 0, 0); made = make(the, { open, second, filled }); return { long: long * METRE }; } }); ship.group.scale.setScalar(METRE);
-  return { ...ship, wide: made.wide * METRE, dispose: () => { made.leave?.(); ship.dispose(); }, set: (how) => { for (const one of made.turning || []) one.rotation.z = turns ? ((how.seconds || 0) / turns) * TAU : 0; if (!open && how.eye) made.seenFrom?.(middle.setFromMatrixPosition(ship.group.matrixWorld).distanceTo(how.eye) > made.wide * METRE * 9); ship.set({ burn: 0, ...how }); } };
+  const ship = createShip("station", { shades, shadow: 2048, paints: { ...paintsFor(key), ...(BUILT[key] ? SLAB : { model: paintOf(key) }) }, make: (the) => { the.muzzle(0, 0, 0); made = make(the, { open, second, filled }); return { long: long * METRE }; } }); ship.group.scale.setScalar(METRE);
+  return { ...ship, wide: made.wide * METRE, dispose: () => { made.leave?.(); ship.dispose(); }, set: (how) => { for (const one of made.turning || []) one.rotation.z = turns ? ((how.seconds || 0) / turns) * TAU : 0; if (!open && how.eye) { ship.group.updateWorldMatrix(true, false); made.seenFrom?.(middle.setFromMatrixPosition(ship.group.matrixWorld).distanceTo(how.eye) > made.wide * METRE * 9); } ship.set({ burn: 0, ...how }); } };
 };
