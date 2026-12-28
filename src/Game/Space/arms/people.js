@@ -43,6 +43,8 @@ export const createPeople = ({ scene, base, city, air, solid, looks = () => null
         const one = createOne({ id: row.name, x: at[0], z: at[1], turn: Math.PI - (row.turn || 0), luck: (all.length * 0.37 + 0.13) % 1, stays: Boolean(row.stays) }); one.part = part; one.row = row; one.name = row.name; row.body = one; one.start = { x: one.x, z: one.z, turn: one.turn, stays: one.stays }; one.view = { person, group, body, x: new Float64Array(SIZE), stand: body.stand, wide: Math.abs(body.l[0].wide) }; show(one, 0); hangFree(person); all.push(one); each(row, all.length); await new Promise((go) => { setTimeout(go, 0); });
       }
     },
+    /** Somebody has gone out of the picture and doesn't come back. */
+    leave(row) { const n = all.indexOf(row.body); if (n < 0) return; const { view } = all[n]; view.group.removeFromParent(); view.person.dispose(); all.splice(n, 1); row.body = null; },
     /** The nearest somebody a shot meets: [{ one, far, part, times }], sorted. */
     met(from_, way) {
       const out = [];
