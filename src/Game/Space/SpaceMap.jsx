@@ -220,7 +220,7 @@ export function SpaceMap({ game = "", onClose, onReady, drawer = 0, events = fal
     </div>
     <YearsGoing />
     <SeatBack />
-    {flies && <Suspense fallback={null}><Flight wish={flies} said={said} go={go} bars={(place) => shows.bars?.(place) || barsNow([])} onEnd={landed} /></Suspense>}
+    {flies && <Suspense fallback={null}><Flight wish={flies} said={said} player={player} go={go} bars={(place) => shows.bars?.(place) || barsNow([])} onEnd={landed} /></Suspense>}
     {walks && <Suspense fallback={null}><Walk key={walks} colony={walks} onEnd={() => setWalks("")} /></Suspense>}
     {table && <div className="oh-space oh-space-over">{page === "research" ? <ResearchTree world={world} pick={picked} onPick={onTree} /> : <CountriesPage world={world} date={date} pick={picked} onPick={onOthers} looks={!person} />}</div>}
     <aside ref={card} aria-label={here} data-folded={folded ? "" : undefined}>

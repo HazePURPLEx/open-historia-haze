@@ -1,0 +1,12 @@
+/*! Open Historia — who goes to a battle, and the last ones. AGPL-3.0-or-later. */
+.oh-who-goes { display: grid; gap: .1rem; margin-top: .4rem; }
+.oh-who-goes .oh-space-tick { align-items: start; border-top: 1px solid var(--line); padding: .45rem 0; }
+.oh-who-goes .oh-space-tick input { flex: none; margin-top: .15rem; }
+.oh-who-goes .oh-space-tick i { color: #c6ccd2; display: block; font-size: .86rem; font-style: normal; line-height: 1.35; }
+.oh-space .oh-who-goes .oh-who-odds { color: var(--ink); font-weight: 600; margin: .4rem 0 .5rem; }
+.oh-battles > div { align-items: baseline; border-top: 1px solid var(--line); display: flex; flex-wrap: wrap; gap: .1rem .8rem; justify-content: space-between; padding: .5rem 0; }
+.oh-battles > small + div { border-top: 0; }
+.oh-battles b { color: #f0a497; font-weight: 600; }
+.oh-battles [data-won] b { color: var(--ink); }
+.oh-battles em { color: var(--soft); font-size: .86rem; font-style: normal; }
+.oh-battles i { color: #c6ccd2; flex: 1 0 100%; font-size: .88rem; font-style: normal; line-height: 1.4; }
