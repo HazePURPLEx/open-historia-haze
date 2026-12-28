@@ -76,6 +76,7 @@ const selectSchedule = (world) => world?.schedule ?? null;
 const selectHousehold = (world) => world?.household ?? null;
 const selectCircle = (world) => world?.circle ?? null;
 const selectVentures = (world) => world?.ventures ?? null;
+const selectRules = (world) => world?.builtInRules ?? "";
 const selectHigh = (world) => world?.taken ?? world?.high ?? null;
 // The private channel that keeps his records, if the game has one ("Fate": JAX), for the phone's dock.
 const selectPhone = (world) => world?.phone ?? null;
@@ -172,9 +173,10 @@ export const PhonePanel = ({ full = false, isOpen, onClose, onOpenAdvisor, onOpe
 
   const storedVentures = useRuntimeState("world", selectVentures);
   const storedHigh = useRuntimeState("world", selectHigh);
+  const builtInRules = useRuntimeState("world", selectRules);
   // His records as the apps read them (runtime/phoneLife.js).
-  const world = useMemo(() => ({ character: storedSheet, circle: storedCircle, countryStats, household: storedHousehold, person: personRecord, phone, schedule: storedSchedule, ventures: storedVentures }),
-    [storedSheet, storedCircle, countryStats, storedHousehold, personRecord, phone, storedSchedule, storedVentures]);
+  const world = useMemo(() => ({ builtInRules, character: storedSheet, circle: storedCircle, countryStats, household: storedHousehold, person: personRecord, phone, schedule: storedSchedule, ventures: storedVentures }),
+    [builtInRules, storedSheet, storedCircle, countryStats, storedHousehold, personRecord, phone, storedSchedule, storedVentures]);
   // (And, for the Shop, who is on something today.)
   // (While he is one of his identities he buys as that man, runtime/shop.js.)
   const purse = purseOf({ character: storedSheet, person: personRecord, countryStats }, country);

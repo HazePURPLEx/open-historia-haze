@@ -1,4 +1,5 @@
 // The London form owns the starting kit. Never infer a grant from chat text.
+import { mostOf } from "./rules/numbers.js";
 import { CHARACTER_MOST, normalizeCharacter, readCharacterLines } from "./character.js";
 import { slotOf } from "./belongings.js";
 import { withRecordChange } from "./recordChanges.js";
@@ -41,7 +42,7 @@ export function installKit(world,game,id,selected=null) {
   if (!initial && !missing.length) return world;
   const character=normalizeCharacter(world.character);
   const items=[...character.possessions];
-  if (items.length+missing.length>CHARACTER_MOST.possessions) throw Error("There is no room for the starting items.");
+  if (items.length+missing.length>mostOf("m-possessions")) throw Error("There is no room for the starting items.");
   for (const {id:key} of missing) {
     const {category,name,value}=kit.find(k=>k.id===key);
     const wardrobe=category==="Wardrobe";

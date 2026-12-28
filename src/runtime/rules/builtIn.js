@@ -83,7 +83,14 @@ export const applyRules = ({ systemPrompt = "", staticPrefixEnd = null, sharedPr
 export const applyToTalk = (history, changes) => (!changes.length || !Array.isArray(history) ? history : history.map((turn) => (turn?.role !== "user" || !Array.isArray(turn.parts) ? turn : { ...turn, parts: turn.parts.map((part) => (typeof part?.text === "string" ? { ...part, text: withRuleChanges(part.text, changes) } : part)) })));
 export const applyToLookups = (lookups, changes) => (!changes.length || !Array.isArray(lookups?.tools) ? lookups : { ...lookups, tools: lookups.tools.map((tool) => wordsOf(tool, changes)) });
 
+// What is added as a request leaves for a provider (how the answer has to be laid out) is his to change too: the changes of the last call are kept for it.
+let atHand = [];
+export const asHeSays = (text) => withRuleChanges(text, atHand);
+// The scenario open in the Scenario Designer, while it is: what the AI is asked for there goes by its rules, not by the last game's.
+let designed = null;
+export const designing = (form) => { designed = form || null; };
+
 let catalog = null;
 // The list is as long as a book, so it is only fetched where a scenario has changed something, or where he reads it.
 export const loadCatalog = async () => (catalog ??= (await import("./catalog.js")).default);
-export const rulesOfWorld = async (world) => (world?.builtInRules && Object.keys(changesOf(world)).length ? ruleChanges(world, (await loadCatalog()).rules) : []);
+export const rulesOfWorld = async (last) => { const world = designed || last; return (atHand = world?.builtInRules && Object.keys(changesOf(world)).length ? ruleChanges(world, (await loadCatalog()).rules) : []); };

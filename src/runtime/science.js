@@ -36,6 +36,7 @@
 //     player shares with it ([SCIENCE] share: up to that technology's tier, kept); and the player's power can make
 //     a technology real at once ([SCIENCE] manifest), a discovery like any other.
 
+import { keptOf, mostOf, noneTooMany } from "./rules/numbers.js";
 import { researchPlan, researchWork, reviewResearch } from "./researchOrders.js";
 import { afterDiscovery } from "./factoryResearch.js";
 import { lineBody, taggedLine, wordLine } from "./recordLine.js";
@@ -57,7 +58,7 @@ import { netSteps } from "./net/works.js";
 import { FORESIGHT_SKIP, researchBoostOf } from "./ais.js";
 import { doorSays } from "./doorsSay.js";
 
-export const SCIENCE_MOST = Object.freeze({ tree: 300, research: 30, discoveries: 400, labs: 60, scientists: 200, rivals: 300, shared: 300 });
+export const SCIENCE_MOST = Object.freeze({ tree: 300, get research() { return keptOf("m-research"); }, discoveries: 400, labs: 60, scientists: 200, rivals: 300, shared: 300 });
 // Ten tiers: the first five what the world of 2016 can reach in a lifetime, six to ten what lies past it (by the
 // default ladder, a field's score of 120 knows tier 6 and 200 tier 10). "imagine a star trek type upgrades"
 // (HazePURPLEx, 2026-12-07).
@@ -624,7 +625,7 @@ export const autoResearch = (science, { date = "", priorities = [], general = tr
     .filter((tech) => techStatus(s, tech) === "available" && tech.tier < s.settings.grantedFrom && (!field || same(tech.field, field)))
     .sort((a, b) => a.tier - b.tier)[0] : null);
   const begin = (tech, lab) => {
-    if (s.research.length >= SCIENCE_MOST.research) return;
+    if (s.research.length >= mostOf("m-research")) return;
     s = normalizeScience({ ...s, research: [...s.research, { tech: tech.name, lab, funding: "standard", started: date }] });
     started.push({ tech: tech.name, lab });
   };
@@ -976,7 +977,7 @@ export const applyScienceOps = (science, ops, { date = "", round = 0, public: fr
     }
     s = normalizeScience(s);
   }
-  return { science: normalizeScience(s), notes };
+  return { science: noneTooMany({ research: "m-research" }, normalizeScience(science), normalizeScience(s)), notes };
 };
 
 // The world with a reply's (or a time skip's) [SCIENCE] changes applied: { world, changed, notes, reply }.
@@ -1193,7 +1194,7 @@ export const withScienceRecord = (science, collection, record) => {
   if (!SCIENCE_COLLECTIONS.includes(collection) || !record) return s;
   const at = record.id ? s[collection].findIndex((entry) => entry.id === record.id) : -1;
   const next = at < 0 ? [...s[collection], { ...record, id: record.id || "" }] : s[collection].map((entry, index) => (index === at ? { ...entry, ...record } : entry));
-  return normalizeScience({ ...s, [collection]: next });
+  return noneTooMany({ research: "m-research" }, s, normalizeScience({ ...s, [collection]: next }));
 };
 export const withoutScienceRecord = (science, collection, id) => {
   const s = normalizeScience(science);

@@ -17,7 +17,7 @@
 
 import { HEX_ID, NAME, bool, int, json, list, literal, num, obj, str } from "../protocol/validate.js";
 import { SETTINGS_SCHEMA } from "../host/settings.js";
-import { POLL_CHOICES_MAX, POLL_CHOICE_MAX_CHARS, SOCIAL_POST_MAX_CHARS } from "../../runtime/socialFeed.js";
+import { POLL_CHOICES_MAX, POLL_CHOICE_MAX_CHARS, postMost } from "../../runtime/socialFeed.js";
 import { SAY_FROM_DRAFT_MAX, SAY_RECIPIENTS_MAX } from "../client/sharedThreads.js";
 import { TREATY_TERMS_MAX, TREATY_TITLE_MAX, TREATY_TYPES } from "../../runtime/treatyOffers.js";
 import { PLAYER_GOAL_MAX_CHARS } from "../../runtime/playerGoal.js";
@@ -245,7 +245,7 @@ export const PLAYER_REQUESTS = Object.freeze({
   post: obj({
     t: literal("post"),
     id: REQUEST_ID,
-    text: str(SOCIAL_POST_MAX_CHARS, { min: 1 }),
+    text: str(postMost(), { min: 1 }),
     quote: str(12, { pattern: /^(?:p\d{1,7})?$/ }),
     choices: list(str(POLL_CHOICE_MAX_CHARS, { min: 1 }), POLL_CHOICES_MAX),
   }, ["choices"]),

@@ -11,6 +11,7 @@
 // One time skip is one skip in the queue, opened by its first request and
 // finished when the game has stopped simulating (simulationStatus), so the
 // Agent's `/skip` knows to stop.
+import { asHeSays } from "../../runtime/rules/builtIn.js";
 import { buildAnswerFormatBlock } from "./schemaOutline.js";
 import { logDebugEvent } from "../../runtime/debugLog.js";
 
@@ -33,7 +34,7 @@ const historyText = (history) => (Array.isArray(history) ? history : [])
 // as Gemini's JSON-text answers are.
 export const buildAgentPrompt = (systemPrompt, history, { tool = null } = {}) => {
     const format = tool?.schema
-        ? buildAnswerFormatBlock(tool.schema, { first: Object.keys(tool.schema?.properties ?? {})[0] || "" })
+        ? asHeSays(buildAnswerFormatBlock(tool.schema, { first: Object.keys(tool.schema?.properties ?? {})[0] || "" }))
         : "";
     return {
         system: String(systemPrompt ?? ""),

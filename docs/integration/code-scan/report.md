@@ -25,6 +25,8 @@ The game no longer tells Discord anything. The hidden switch on the map of space
 - Played in the built game: Settings, Space (Mars), a politician's card and portrait. The page asked for no Discord address, and `/api/presence` answers 404.
 - AI requests: no text sent to the AI was touched; `scripts/rules/build.mjs` reports no change.
 
+- After taking in `df1793704`: 8,577 tests of the parts touched, 23 failed, the known ones. The game was not built again after that.
+
 ## Players see
 Notice `2026-12-less-behind-the-scenes`. Pictures in `pictures/`.
 

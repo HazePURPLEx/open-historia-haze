@@ -66,6 +66,21 @@ const NEW_UPDATES = [
       ],
     }],
   },
+  // More of the rules, his to change (docs/integration/open-rules/README.md).
+  {
+    id: "2026-12-more-rules",
+    kind: "minor",
+    date: "2026-12-27",
+    banners: [{
+      title: "More rules, yours to change",
+      items: [
+        "The most of each thing you can have, how the AI lays out its answers and how a new scenario is made are on the Rules & AI page too.",
+        "Lowering a number never removes what a game already has. It only stops new ones.",
+        "With \"cash only\" deleted, the phone's Shop takes money from your bank too.",
+        "Press a fleet on a map and the Fleets page opens at that fleet, however long the list is.",
+      ],
+    }],
+  },
   // Everything the game tells the AI, his to change (docs/integration/open-rules/README.md).
   {
     id: "2026-12-every-rule",

@@ -1,8 +1,9 @@
 // Run: node --test js/page/others.test.js
-import test from "node:test"; import assert from "node:assert/strict"; import { blankPose } from "../move/pose.js"; import { MOST, givenBack, recast, addOne, asKept, bringBack, bringFront, everybody, fitMove, idsOf, inRoom, joinedBy, moveOf, poseKept, poseOf, putWith, reframe, someoneInFront, standIns, takeOut } from "./others.js"; import { soundScene } from "./scene.js";
+import { usualOf } from "../../../runtime/rules/numbers.js";
+import test from "node:test"; import assert from "node:assert/strict"; import { blankPose } from "../move/pose.js"; import { givenBack, recast, addOne, asKept, bringBack, bringFront, everybody, fitMove, idsOf, inRoom, joinedBy, moveOf, poseKept, poseOf, putWith, reframe, someoneInFront, standIns, takeOut } from "./others.js"; import { soundScene } from "./scene.js";
 const scene = () => soundScene({ name: "A", place: "living", people: {}, moves: [{ name: "One", poses: [blankPose(), blankPose()] }] }), near = (a, b, e = 1e-6) => assert.ok(Math.hypot(...a.map((v, i) => v - b[i])) < e, `${a} ${b}`);
 test("up to six, each where there is room, and nobody else is changed", () => {
-  const s = scene(), was = JSON.stringify(s.people); let n = 2; while (addOne(s, n % 2 ? "him" : "her", { name: `N${n}` }, blankPose())) n += 1; assert.equal(n, MOST); assert.equal(everybody(s).length, MOST); assert.equal(JSON.stringify(s.people), was);
+  const s = scene(), was = JSON.stringify(s.people); let n = 2; while (addOne(s, n % 2 ? "him" : "her", { name: `N${n}` }, blankPose())) n += 1; assert.equal(n, usualOf("m-cast")); assert.equal(everybody(s).length, usualOf("m-cast")); assert.equal(JSON.stringify(s.people), was);
   const at = everybody(s).map(({ id, w }) => inRoom(poseOf(s, s.moves[0].poses[1], id), w)); for (let i = 0; i < at.length; i += 1) for (let j = 0; j < i; j += 1) assert.ok(Math.hypot(at[i][0] - at[j][0], at[i][1] - at[j][1]) > .3);
 });
 test("bringing a pair to the front and back again leaves everything as it was", () => {
@@ -32,11 +33,11 @@ test("a move from another scene knows exactly the people of this one, and is for
 });
 test("with both of the first pair out, somebody who is there is in front; and nobody comes back as a seventh", () => {
   const s = scene(), id = addOne(s, "her", {}, blankPose()); takeOut(s, "1", "him"); takeOut(s, "1", "her"); someoneInFront(s); assert.equal(s.on, id); assert.ok(!s.people.her.away); const back = someoneInFront(soundScene(JSON.parse(JSON.stringify(asKept(s))))); assert.equal(back.on, id); assert.equal(everybody(back).length, 1);
-  bringFront(s, "1"); while (addOne(s, "him", {}, blankPose())); assert.equal(everybody(s).length, MOST); assert.equal(bringBack(s, "him"), false); assert.equal(everybody(s).length, MOST);
+  bringFront(s, "1"); while (addOne(s, "him", {}, blankPose())); assert.equal(everybody(s).length, usualOf("m-cast")); assert.equal(bringBack(s, "him"), false); assert.equal(everybody(s).length, usualOf("m-cast"));
 });
 test("more women than a move was made for: they take its places in turn, and whoever is left stands near by", () => {
   const s = scene(); addOne(s, "her", { name: "Kept" }, blankPose()); joinedBy(s, [{ look: { hair: "bob" } }, { look: { hair: "bun" } }], blankPose()); const all = everybody(s).filter((o) => o.w === "her"); assert.equal(all.length, 3); assert.equal(all[1].p.look.hair, "bob"); assert.equal(all[2].p.look.hair, "bun");
-  for (const p of s.moves[0].poses) assert.deepEqual(Object.keys(p.more).sort(), ["2", "3"]); const one = scene(); joinedBy(one, null, blankPose()); assert.equal(everybody(one).length, 2); joinedBy(one, Array(9).fill({}), blankPose()); assert.equal(everybody(one).length, MOST);
+  for (const p of s.moves[0].poses) assert.deepEqual(Object.keys(p.more).sort(), ["2", "3"]); const one = scene(); joinedBy(one, null, blankPose()); assert.equal(everybody(one).length, 2); joinedBy(one, Array(9).fill({}), blankPose()); assert.equal(everybody(one).length, usualOf("m-cast"));
 });
 test("a move plays with whoever is there: the women it was made with who aren't, aren't", () => {
   const s = scene(); addOne(s, "her", { name: "Kept" }, blankPose()); joinedBy(s, [], blankPose()); assert.equal(everybody(s).filter((o) => o.w === "her").length, 1); for (const p of s.moves[0].poses) assert.equal(Object.keys(p.more || {}).length, 0);
