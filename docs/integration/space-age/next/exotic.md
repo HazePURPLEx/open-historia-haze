@@ -28,7 +28,7 @@
 ## Unique stars: drawn, WAIT for the owner's pick
 Pictures: `/mnt/project-files/space-age/unique-stars/`. Drawn by `src/Game/Space/zoom/oddSuns.js`; which are which, and the eight real ones at their real places, `src/runtime/space/age/oddStars.js`. Looks only.
 
-Until the yes nobody can find them in the game: they are in no list and on no map, only reached by their key. After it: take out the ones not picked, put the real ones among the stars of their region (`starsIn` in `farStars.js`; `STARS_EACH` and the tests count twelve), let some made ones be of a kind (`seenAs`, `from`), the size of their dot, the notice. The facts in `oddStars.js` are from memory and still have to be looked up.
+Until the yes nobody can find them in the game: they are in no list and on no map, only reached by their key. After it: take out the ones not picked, put the real ones among the stars of their region (`starsIn` in `farStars.js`; `STARS_EACH` and the tests count twelve), let some made ones be of a kind (`seenAs`, `from`), the size of their dot, the notice. The facts in `oddStars.js` were looked up on 28 December 2026: each star's page on Wikipedia, and for SGR 1806-20 the 28,000 light years of arXiv 0802.0815 (Wikipedia has 42,000). How bright and heavy the pulsar and the magnetar are is a round guess.
 
 ## Known, and not done
 - Broken world: its regions lie over the hole too.
