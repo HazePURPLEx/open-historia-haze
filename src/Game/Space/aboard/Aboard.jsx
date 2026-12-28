@@ -25,22 +25,24 @@ import { createWalker, EYE } from "../walk/walker.js";
 import { createAbout } from "./about.js";
 import { insideFor, spotOfRoom, upNow } from "./ofShip.js";
 import { createCrew } from "./people.js";
+import { computerNamed, reportOf } from "../../../runtime/space/age/vesper.js";
 import { roomAt } from "./plan.js";
 import { createAboard } from "./scene.js";
-import { TalkAboard } from "./TalkAboard.jsx";
+import { shownOn } from "./shown.js";
+import { TalkAboard, TalkToComputer } from "./TalkAboard.jsx";
 import "../walk/walk.css";
 
 const KEYS = { KeyW: "ahead", KeyS: "back", KeyA: "left", KeyD: "right", ShiftLeft: "fast", ShiftRight: "fast", Space: "jump" }, SEES = 65, NEARER = 48, wait = (ms) => new Promise((go) => { window.setTimeout(go, ms); });
 const today = () => { const game = getRuntimeValue("game"); return { world: getRuntimeValue("world"), date: String(game?.gameDate ?? "").slice(0, 10) }; };
-const mood = ({ hurt, loyal }) => (hurt ? "hurt" : loyal < 45 ? "cross" : loyal >= 65 ? "glad" : "fine");
+const VESPER = "vesper", SAYS = 4200, mood = ({ hurt, loyal }) => (hurt ? "hurt" : loyal < 45 ? "cross" : loyal >= 65 ? "glad" : "fine");
 
 /** `ship`: the id of a ship of his with an inside (ofShip.js); `bars(place)`: how green a world is; `onEnd()`: back to its page. */
 export default function Aboard({ ship: id, bars, onEnd }) {
-  const [stage, setStage] = useState("wait"), [near, setNear] = useState(null), [talk, setTalk] = useState(null), [things, setThings] = useState(false), [free, setFree] = useState(false);
-  const canvas = useRef(null), it = useRef(null), held = useRef({}), latest = useRef({}), left = useRef({}); useEffect(() => { left.current = { onEnd, bars }; });
+  const [stage, setStage] = useState("wait"), [near, setNear] = useState(null), [talk, setTalk] = useState(null), [things, setThings] = useState(false), [free, setFree] = useState(false), [report, setReport] = useState([]), says = report[0] || "";
+  const canvas = useRef(null), it = useRef(null), held = useRef({}), latest = useRef({}), left = useRef({}), tells = useRef(null); useEffect(() => { left.current = { onEnd, bars }; });
   const world = useRuntimeState("world", (value) => value), date = useRuntimeState("game", (value) => String(value?.gameDate ?? "").slice(0, 10)), kind = ownShips(world).find((one) => one.id === id)?.kind || "", name = shipCalled(world, id), crew = useMemo(() => crewOf(world, id), [world, id]);
   const mode = useSeat({ kind: "foot", can: !talk && !things && stage !== "wait", onEsc: () => left.current.onEnd() }), plays = stage === "walk" && mode === "in" && !talk && !things;
-  useEffect(() => { latest.current = { plays, near, mode, talk }; });
+  useEffect(() => { latest.current = { plays, near, mode, talk, says }; });
   const rest = useCallback(() => { held.current = {}; }, []), lock = useCallback(() => { const box = canvas.current; if (!box?.requestPointerLock) { setFree(true); return; } Promise.resolve(box.requestPointerLock()).then(() => setFree(false)).catch(() => setFree(true)); }, []);
   useEffect(() => { if (plays) { lock(); return; } rest(); if (document.pointerLockElement) document.exitPointerLock(); }, [plays, lock, rest]);
 
@@ -55,15 +57,21 @@ export default function Aboard({ ship: id, bars, onEnd }) {
     for (const one of up) { const there = about.folk.find((row) => row.id === one.id); if (there) { there.hurt = one.hurt; people.face(one.id, mood(one)); } else { about.join(one); void bring(one, date).catch((error) => console.warn("[aboard]", error)); } }
   }, [crew, date, stage, bring]);
 
+  // --- What the ship's computer has for him, once, as he comes onto the bridge: one sentence after the other, and never while he talks (space/age/vesper.js)
+  useEffect(() => { if (stage !== "walk") return undefined; tells.current = () => { tells.current = null; const now = today(); setReport(reportOf(now.world, id, now.date)); }; return () => { tells.current = null; }; }, [stage, id]);
+  useEffect(() => { if (!says || talk || mode !== "in") return undefined; const wait_ = window.setTimeout(() => setReport((all) => all.slice(1)), SAYS); return () => window.clearTimeout(wait_); }, [says, talk, mode]);
+  useEffect(() => { if (stage === "walk" && world) it.current?.ship.screens?.show(shownOn(world, id, date)); }, [stage, world, date, id]);
+
   // --- The ship, over the world he is at
   useEffect(() => {
     let gone = false, frame = 0, before = 0, ratio = Math.min(window.devicePixelRatio || 1, 1.5), slow = 0, frames = 0, fov = SEES; const calm = reduceMotionEnabled(), box = canvas.current;
     const size = () => it.current?.ship.size(Math.max(1, window.innerWidth), Math.max(1, window.innerHeight), ratio);
     const draw = (dt) => {
-      const { ship, about, people, walker } = it.current, { me } = walker, { camera } = ship, { talk: with_, plays: may } = latest.current; if (may) walker.step(dt, held.current); about.step(dt); people.step(dt, about.folk);
-      if (with_) { const view = people.all.get(with_.id), [x, y, z] = view?.head || [with_.x, 1.5, with_.z], to = lookAt(me, { x, z, eyes: y + 0.07 }, 0.1); Object.assign(me, towards(me, to, calm ? 1 : 1 - Math.exp(-dt * 6))); } fov += ((with_ ? NEARER : SEES) - fov) * (calm ? 1 : 1 - Math.exp(-dt * 5));
+      const { ship, about, people, walker, inside } = it.current, { me } = walker, { camera } = ship, { talk: with_, plays: may } = latest.current; if (may) walker.step(dt, held.current); about.step(dt); people.step(dt, about.folk);
+      if (with_) { const view = with_.id === VESPER ? { head: [with_.x, with_.y, with_.z] } : people.all.get(with_.id), [x, y, z] = view?.head || [with_.x, 1.5, with_.z], to = lookAt(me, { x, z, eyes: y + 0.07 }, 0.1); Object.assign(me, towards(me, to, calm ? 1 : 1 - Math.exp(-dt * 6))); } fov += ((with_ ? NEARER : SEES) - fov) * (calm ? 1 : 1 - Math.exp(-dt * 5));
+      const { vesper } = ship, before_ = roomAt(inside, me.z).key === "bridge"; if (vesper) { vesper.looks(before_ ? me : null); vesper.talks = latest.current.says || with_?.id === VESPER ? 1 : 0; } if (vesper && before_ && !with_) tells.current?.();
       ship.outside.go(dt); const up = Math.cos(me.up); camera.fov = fov; camera.position.set(me.x, me.y + EYE, me.z); camera.lookAt(me.x + Math.sin(me.turn) * up, camera.position.y + Math.sin(me.up), me.z - Math.cos(me.turn) * up); camera.updateProjectionMatrix(); ship.render(dt);
-      const next = with_ ? null : facing(me, about.folk.filter((one) => people.all.has(one.id))); setNear((had) => (had === next ? had : next));
+      const next = with_ ? null : facing(me, [...about.folk.filter((one) => people.all.has(one.id)), ...(vesper ? it.current.computer : [])]); setNear((had) => (had === next ? had : next));
     };
     const turn = (now) => {
       if (gone) return; frame = requestAnimationFrame(turn); const real = (now - before) / 1000; before = now; if (latest.current.mode !== "in" || !(latest.current.plays || latest.current.talk)) return; draw(Math.min(0.05, Math.max(0, real)));
@@ -76,7 +84,8 @@ export default function Aboard({ ship: id, bars, onEnd }) {
       const at = fliesRound(its, day), place = at || "earth", made = (await madeLists.load("people").catch(() => null)) || [];
       const round = await placeToFly({ place, bars: left.current.bars(place), spot: at ? shipAt(its, day) : null, towns: place === "earth" ? await townsOf() : [], home: homeWorldOf(its, place, day)?.look || "" }); await wait(30); if (gone) return;
       const ship = createAboard({ canvas: box, place: round, inside, between: !at }), up = upNow(inside, crewOf(its, id), day), [, second] = inside.rooms;
-      it.current = { ship, inside, made, about: createAbout(up, { inside }), people: createCrew({ scene: ship.scene, base: MAKER_BASE, inside }), walker: createWalker({ x: 0.1, z: second.from - 1, turn: 0, solid: ship.solid }) }; size();
+      ship.set({ runs: at ? 0 : 1 }); const her = (inside.things || []).find(({ what }) => what === VESPER);
+      it.current = { ship, inside, made, computer: her ? [{ ...her, id: VESPER }] : [], about: createAbout(up, { inside }), people: createCrew({ scene: ship.scene, base: MAKER_BASE, inside }), walker: createWalker({ x: 0.1, z: second.from - 1, turn: 0, solid: ship.solid }) }; size(); await ship.furnish(calm).catch((error) => console.warn("[aboard]", error)); if (gone) return;
       for (const one of up) { await bring(one, day); if (gone) return; } draw(0); before = performance.now(); setStage("walk"); frame = requestAnimationFrame(turn);
     })().catch((error) => { console.warn("[aboard]", error); if (!gone) setStage("none"); });
     window.addEventListener("resize", size);
@@ -84,7 +93,7 @@ export default function Aboard({ ship: id, bars, onEnd }) {
   }, [id, bring]);
 
   // --- Talking to somebody
-  const speak = useCallback((one) => { it.current.about.speaks(one, it.current.walker.me); setNear(null); setTalk(one); }, []), hush = () => { if (talk && it.current) it.current.about.speaks(talk, null); setTalk(null); };
+  const speak = useCallback((one) => { if (one.id !== VESPER) it.current.about.speaks(one, it.current.walker.me); setNear(null); setTalk(one); }, []), hush = () => { if (talk?.id === VESPER) setReport([]); else if (talk && it.current) it.current.about.speaks(talk, null); setTalk(null); };
   // (Before anything else of the game hears them: its maps have keys of their own.)
   useEffect(() => {
     const onKey = (event) => {
@@ -101,10 +110,11 @@ export default function Aboard({ ship: id, bars, onEnd }) {
     <canvas ref={canvas} />
     {stage === "wait" && <p className="oh-walk-word" role="status">Going aboard: {its}</p>}
     {stage === "none" && <p className="oh-walk-word" role="alert">Your ship can&apos;t be drawn: this browser gives the game no 3D.</p>}
-    <div className="oh-walk-over" hidden={stage !== "walk" || mode !== "in"}>{near && plays && <TalkHint name={crew.find((one) => one.id === near.id)?.name || ""} />}{free && plays && <p className="oh-walk-how">Hold the left mouse button and move to look round</p>}</div>
+    <div className="oh-walk-over" hidden={stage !== "walk" || mode !== "in"}>{near && plays && <TalkHint name={near.id === VESPER ? computerNamed(world) : crew.find((one) => one.id === near.id)?.name || ""} />}{says && plays && <p className="oh-aboard-says" role="status"><b data-no-translate="">{computerNamed(world)}</b> <span data-no-translate="">{says}.</span></p>}{free && plays && <p className="oh-walk-how">Hold the left mouse button and move to look round</p>}</div>
     <nav className="oh-walk-ways" hidden={mode !== "in" || Boolean(talk) || things}>{stage === "walk" && <button type="button" onClick={() => setThings(true)}>Your things <kbd>I</kbd></button>}<button type="button" onClick={() => left.current.onEnd()}>Leave <kbd>Esc</kbd></button></nav>
     {plays && <p className="oh-walk-keys"><kbd>W</kbd> <kbd>A</kbd> <kbd>S</kbd> <kbd>D</kbd> walk <kbd>Shift</kbd> run <kbd>Space</kbd> jump <kbd>M</kbd> map <kbd>Tab</kbd> menus</p>}
-    {talk && <TalkAboard id={talk.id} spot={spotOfRoom(roomAt(it.current.inside, talk.z).key)} onClose={hush} />}
+    {talk?.id === VESPER && <TalkToComputer ship={id} onClose={hush} />}
+    {talk && talk.id !== VESPER && <TalkAboard id={talk.id} spot={spotOfRoom(roomAt(it.current.inside, talk.z).key)} onClose={hush} />}
     {things && <SavedThings onClose={() => setThings(false)} />}
   </section>, document.body);
 }
