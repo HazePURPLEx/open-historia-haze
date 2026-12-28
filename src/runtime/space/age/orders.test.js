@@ -16,6 +16,8 @@ import { greatIn, REGIONS, withDoor, withRegionName, withTowards } from "./galax
 import { withSeaName } from "./green.js";
 import { withHim, withHimHome, withHisStay } from "./him.js";
 import { ORDER_NAMES, readOrders, withOrders, withoutOrders } from "./orders.js";
+import { withLissPresent, withLissTrade } from "./liss.js";
+import { withKnown } from "./others.js";
 import { withGiven } from "./programmes.js";
 import { ageOf, withAge } from "./record.js";
 import { SPACE_CLIMB } from "../../rules/numbers.js";
@@ -77,6 +79,7 @@ test("every order said in chat comes to what its button does", () => {
   const asked = withAge(world, () => ({ countries: { asks: [{ id: "ask:1", country: "Japan", kind: "ride", on: DAY }, { id: "ask:2", country: "France", kind: "power", on: DAY }] }, choices: { open: [{ id: "dig:1", kind: "dig", on: DAY, about: "colony-1", name: "Ares", finds: ["cave", "platinum"] }, { id: "sea:mars", kind: "sea", on: DAY, about: "mars", name: "Mars" }] } }));
   one("answer | to: Japan | say: for nothing", (was) => withAskAnswered(was, HIM, "ask:1", "give", when), asked); one("answer | to: France | say: yes", (was) => withAskAnswered(was, HIM, "ask:2", "sell", when), asked); one("answer | to: Ares | say: A seam of platinum", (was) => withChoice(was, HIM, "dig:1", "platinum", when), asked); one("name | what: the sea on Mars | call it: Amara's Sea", (was) => withChoice(was, HIM, "sea:mars", "Amara's Sea", when), asked);
   const asking = withAge(world, () => ({ factions: [{ id: "faction-1", kind: "city", name: "Ares", since: "2030-01-20", of: ["colony-1"], mood: 60, wants: "council", on: DAY }] })); one("faction | name: the people of Ares | do: refuse", (was) => withFactionAnswer(was, HIM, "faction-1", "no", when), asking);
+  const met = withKnown(world, "liss", "met", DAY); one("liss | do: trade | want: building | give: people", (was) => withLissTrade(was, HIM, { want: "building", give: "people" }, when), met); one("liss | do: present", (was) => withLissPresent(was, HIM, when), met);
   assert.deepEqual([...all].sort(), ORDER_NAMES.filter((name) => !GOODS.has(name)).sort(), "every order there is was tried");
 });
 

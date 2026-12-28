@@ -13,6 +13,7 @@ import { placeSaid } from "../places.js";
 import { pay } from "../program.js";
 import { barsOf, daysLeftOf, isHollow, isShaded, paceOf, stageOfWorld, withDaysOn } from "./green.js";
 import { holeNamed, HOLES } from "./holes.js";
+import { exoticAt, seedsAt } from "./exoticGifts.js";
 import { ageOf, withAge, withAgeOn } from "./record.js";
 import { coloniesOf } from "./standing.js";
 import { leftWith } from "./theirs.js";
@@ -35,7 +36,9 @@ export const loadsSaid = (n) => `${n.toLocaleString("en-GB")} ${n === 1 ? "load"
 /** The worlds he has made green, with people of his on them, but for those that are frozen or without their heart (weapons.js), and what each gives a month: [{ place, loads }]. */
 export const seedWorlds = (world, date) => {
   const his = new Set(coloniesOf(world, date).filter((one) => !leftWith(world, one.id)).map(({ place }) => place));
-  return Object.entries(ageOf(world).worlds).filter(([place, row]) => his.has(place) && !isHollow(world, place) && !isShaded(world, place) && (row?.first?.green || row?.first?.earth)).map(([place]) => ({ place, loads: ruleNumber(world, stageOfWorld(barsOf(world, place)).key === "earth" ? "g-seeds-earth" : "g-seeds-green") })).filter(({ loads }) => loads > 0);
+  // (And where the light is alive, from the day people of his live there: exoticGifts.js.)
+  const { worlds } = ageOf(world), made = (place) => !isHollow(world, place) && !isShaded(world, place) && (!(worlds[place]?.first?.green || worlds[place]?.first?.earth) ? 0 : ruleNumber(world, stageOfWorld(barsOf(world, place)).key === "earth" ? "g-seeds-earth" : "g-seeds-green"));
+  return [...his].map((place) => ({ place, loads: made(place) + seedsAt(world, place) })).filter(({ loads }) => loads > 0);
 };
 export const sowDays = (world) => ruleNumber(world, "g-seeds-days");
 /** How many whole loads a world can still use, as the work there stands today: 0 where nothing is at work on it. */
@@ -84,7 +87,7 @@ export const waresPart = Object.freeze({
   key: "wares",
   begin: () => ({}),
   // (Only a world that is green gives any, and one that turns green stops the skip by itself: green.js.)
-  nextDay: (age, from) => (Object.keys(age.crystals).length || Object.values(age.worlds).some((row) => row?.first?.green || row?.first?.earth) ? first(addGameDays(first(from), 32)) : ""),
+  nextDay: (age, from) => (Object.keys(age.crystals).length || age.colonies.some((one) => exoticAt(one.place) === "living") || Object.values(age.worlds).some((row) => row?.first?.green || row?.first?.earth) ? first(addGameDays(first(from), 32)) : ""),
   onDay: (world, day) => {
     const more = day === first(day) ? Object.entries(comesIn(world, day)) : [];
     return { world: more.length ? withAge(world, ({ wares }) => ({ wares: { ...wares, ...Object.fromEntries(more.map(([key, loads]) => [key, near((wares[key] || 0) + loads)])) } })) : world, happened: [] };

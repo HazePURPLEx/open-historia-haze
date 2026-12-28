@@ -4,6 +4,7 @@
 //   open    [{ id, kind, on, about, name, finds }]     waits for him: "sea" (about: a world), "runner" (a world), "dig" (a base or a colony), "wish" (a world, with `what`: governors.js),
 //                                                        "rich" (a colony, and `other`, who wants the same: surprises.js),
 //                                                      "faction" (people up there, theirs.js: `want`, `says`). `stops`: a skip of space alone stops for it
+//                                                      "ship" (the white ship that watches: meetings.js)
 //   done    [{ id, on }]                               what he has decided, so that it isn't asked again (`self`: decided for him, by what he always answers or by a governor on Automatic)
 //   later   [{ on, about, name, find }]                the find he left for later, and the day it is dug
 //   dug     the day two finds were last made
@@ -15,7 +16,7 @@ import { governedIn } from "./governed.js";
 import { ageOf, withAge } from "./record.js";
 
 const list = (value) => (Array.isArray(value) ? value : []);
-export const CHOICE_KINDS = Object.freeze(["sea", "runner", "dig", "wish", "rich", "faction"]);
+export const CHOICE_KINDS = Object.freeze(["sea", "runner", "dig", "wish", "rich", "faction", "ship"]);
 const DONE_MOST = 200, NONE = Object.freeze({ open: [], done: [], later: [], dug: "" }), read = new WeakMap();
 export const choicesIn = (age) => {
   const raw = age?.choices; if (!raw || typeof raw !== "object") return NONE;
@@ -31,7 +32,7 @@ export const withChoices = (world, change) => withAge(world, (age) => {
   return { choices: Object.keys(kept).length ? kept : null };
 });
 // What one says, in a line: "The first sea on Mars wants a name".
-export const choiceSaid = (one) => ({ sea: `The first sea on ${one.name} wants a name`, runner: `${one.name} has grown up, and asks who will govern it`, wish: one.says || "A governor of yours asks you for something", dig: `Two finds were made at ${one.name}, and you choose which is dug first`, rich: `People of ${one.other?.name} found something precious at ${one.name}, and both want it`, faction: one.says })[one.kind];
+export const choiceSaid = (one) => ({ sea: `The first sea on ${one.name} wants a name`, runner: `${one.name} has grown up, and asks who will govern it`, wish: one.says || "A governor of yours asks you for something", dig: `Two finds were made at ${one.name}, and you choose which is dug first`, rich: `People of ${one.other?.name} found something precious at ${one.name}, and both want it`, ship: "A white ship stands at the edge of the solar system, and doesn't answer", faction: one.says })[one.kind];
 // For the count of two a month (waiting.js): what is open and not left for long, and what he was asked in the last thirty days.
 export const choicesWaiting = (world, { date = "" } = {}) => {
   if (!world?.hisSpace?.age?.choices) return [];

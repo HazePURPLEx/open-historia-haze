@@ -169,6 +169,16 @@ export const SURPRISE_DIALS = Object.freeze({
   find: 1.5e7, given: 20, shared: 8,
 });
 
+// --- Who else is out there (others.js, meetings.js) ------------------------------------------------------------------------------------------------------------
+export const OTHER_DIALS = Object.freeze({
+  // What a people thinks of him, of 100, on the day they first speak, before anything he has done. (The Liss: rules/numbers.js SPACE_OTHERS, where the rest of it is his to change.)
+  start: 50,
+});
+export const MEETING_DIALS = Object.freeze({
+  // What he has found, for the signal.
+  signal: "Antimatter Engine",
+});
+
 // --- People (economy.js) ---------------------------------------------------------------------------------------------------------------------------------
 export const GREEN_DIALS = Object.freeze({
   // The sorts of ground (lines.js) that can be made green.
@@ -283,6 +293,32 @@ export const FACTION_DIALS = Object.freeze({
   leastMonth: 2e6, // what a present, a dock or their staying is priced by at the least, for people whose home brings him nothing yet
 });
 
+// --- Life on other worlds (life.js; how it is found: rules/numbers.js) ----------------------------------------------------------------------------------------------------------
+export const LIFE_DIALS = Object.freeze({
+  // Of a hundred worlds of a kind (stars.js KINDS): how many have anything living, and how many have animals. `mild` is rock from `from` to `to` degrees
+  // (kelvin, with no air), `harsh` rock that is hotter or colder.
+  green: Object.freeze({ lives: 100, animals: 100 }), sea: Object.freeze({ lives: 90, animals: 70 }), ice: Object.freeze({ lives: 50, animals: 30 }), giant: Object.freeze({ lives: 40, animals: 20 }), lava: Object.freeze({ lives: 5, animals: 0 }),
+  mild: Object.freeze({ lives: 55, animals: 25 }), harsh: Object.freeze({ lives: 12, animals: 2 }), from: 200, to: 330,
+  // How many kinds are worth finding on one: from, to.
+  kinds: Object.freeze({ green: [8, 12], sea: [6, 10], ice: [2, 5], giant: [2, 4], lava: [1, 2], mild: [2, 5], harsh: [1, 2] }),
+  // Of a hundred kinds: how many have something of use in them.
+  useful: 18,
+});
+
+// --- The young peoples (peoples.js; what he can change: rules/numbers.js) ----------------------------------------------------------------------------------------------------------------
+export const YOUNG_DIALS = Object.freeze({
+  // Who they are: another number here gives thirty others. And the regions of the galaxy where none of them lives (but for the first, who lives beside the Sun's own whatever stands here).
+  deal: 0,
+  without: Object.freeze([2, 4, 6, 8, 9, 11, 13, 14, 16, 18, 20, 25, 27, 38, 42, 44, 56, 57, 62, 64, 74, 76, 92, 93, 96, 98, 99, 110, 126, 128, 143, 165, 168, 170, 191, 223, 342, 371, 416, 417, 443]),
+  // Years from each step to the next (tools, cities, machines, first flight, the stars) for a people of middling pace whom nobody helps; how many of the
+  // thirty stand at each on 1 January 2016; and how fast the slowest and the quickest of them go, in hundredths of that.
+  years: Object.freeze([500, 220, 90, 70]), begin: Object.freeze([11, 9, 7, 3, 0]), pace: Object.freeze([70, 140]),
+  // Set back by themselves: how many of their years are lost, from and to. Never below the step they are at.
+  loses: Object.freeze([10, 40]),
+  // The card warns of their unrest from so much of what makes a war, in hundredths.
+  warns: 60,
+});
+
 // --- More research: Earth's five lines, Places, Living together, and the steps that go on for ever (techsMore.js, gains.js, ageless.js) ----------
 export const RESEARCH = Object.freeze({
   // How many days one of each level takes on Earth, at plain pace with standard money. (Space's lines go by the tree's own.)
@@ -350,5 +386,6 @@ export const TOLD = Object.freeze({
   factions: true, // the factions: up to 440 characters more in the line of facts, and up to 480 and one order more in the galaxy Advisor's chat
   offices: true, // coming home after a year or more: whose terms ran out, and the votes abroad nobody has told of (homecoming.js; the words and sizes: everything-at-once.md)
   waits: true, // coming home with Actions still queued: that they are for the next skip, 88 characters more, and only then (homecoming.js)
+  liss: false, // the Liss: a line of up to 220 characters and one order more in the galaxy Advisor's chat, and talking to them on their page (lissTold.js). Off until the owner has seen the words
   together: true, // that whoever he texts or calls is up there with him: 28 characters more, and only then (together.js)
 });

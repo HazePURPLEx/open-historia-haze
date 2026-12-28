@@ -40,8 +40,8 @@ test("its rules are short, are for the orders the game knows, and name nobody of
   assert.ok(rules.length < 2800, String(rules.length));
   assert.match(rules, /^You are Ida, his Advisor,/); assert.match(rulesFor(), /^You are his Advisor,/);
   assert.doesNotMatch(rules, /JAX|Nova Prime|Vault/);
-  // (The factions' order is told of only where they are: dials.js TOLD.)
-  assert.deepEqual(readOrders(rules).map((one) => one.order).sort(), ORDER_NAMES.filter((one) => one !== "faction" && !GOODS.includes(one)).sort()); assert.deepEqual(readOrders(rulesFor("Ida", { factions: true, goods: true })).map((one) => one.order).sort(), [...ORDER_NAMES].sort());
+  // (The factions' order, and that for the Liss, are told of only where they are: dials.js TOLD.)
+  assert.deepEqual(readOrders(rules).map((one) => one.order).sort(), ORDER_NAMES.filter((one) => !["faction", "liss"].includes(one) && !GOODS.includes(one)).sort()); assert.deepEqual(readOrders(rulesFor("Ida", { factions: true, goods: true, liss: true })).map((one) => one.order).sort(), [...ORDER_NAMES].sort());
 });
 test("the count is the game's, and no longer for a very big space age than it has to be", () => {
   const sheet = sheetOf(small(), HIM, DAY);

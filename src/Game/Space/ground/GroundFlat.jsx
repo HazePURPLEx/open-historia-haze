@@ -41,12 +41,12 @@ const FROM_ABOVE = {
 };
 const FLOOR = { park: C.grass, garrison: "#7d7f5e" };
 
-export function GroundFlat({ place = "mars", seed = 0, near = "", shore = "", plots = [], free = [], pick = -1, bars, onPick, label = "The colony from above" }) {
+export function GroundFlat({ place = "mars", seed = 0, near = "", shore = "", home = "", plots = [], free = [], pick = -1, bars, onPick, label = "The colony from above" }) {
   const canvas = useRef(null), [land, setLand] = useState(null), { air = 0, warmth = 0, water = 0, life = 0 } = bars || {};
   const rings = ringsOf(plots || [], free || []);
   useEffect(() => { let gone = false; void laidOut(seed, place, shore, near, rings).then((it) => { if (!gone) setLand(it); }); return () => { gone = true; }; }, [seed, place, shore, near, rings]);
   const now = useMemo(() => ({ air, warmth, water, life }), [air, warmth, water, life]);
-  useEffect(() => { const own = canvas.current?.getContext("2d"); if (!own || !land) return; const picture = flatPicture(land.net, now, place, canvas.current.width, canvas.current.height, near === "ice" ? (x, y) => iceAt(near, x, -y, seed) : null); own.putImageData(new ImageData(picture.data, picture.w, picture.h), 0, 0); }, [land, now, place, near, seed]);
+  useEffect(() => { const own = canvas.current?.getContext("2d"); if (!own || !land) return; const picture = flatPicture(land.net, now, place, canvas.current.width, canvas.current.height, near === "ice" ? (x, y) => iceAt(near, x, -y, seed) : null, home); own.putImageData(new ImageData(picture.data, picture.w, picture.h), 0, 0); }, [land, now, place, near, seed, home]);
   const trees = useMemo(() => { if (!land) return null; const taken = new Set(plots.map((one) => one.at)); return flatTrees(land.spots, now, (x, y) => taken.has(plotNear(x, y, SIZE))); }, [land, now, plots]);
   const glass = domeOf(now), press = (at) => ({ onClick: () => onPick?.(at), onKeyDown: (event) => { if (event.key === "Enter" || event.key === " ") { event.preventDefault(); onPick?.(at); } }, role: "button", tabIndex: 0, "aria-pressed": at === pick });
   // The picture fills the page whatever its shape, and the plots stay where they are on it.

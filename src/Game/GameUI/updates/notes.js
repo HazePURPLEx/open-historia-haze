@@ -312,6 +312,42 @@ const NEW_UPDATES = [
       ],
     }],
   },
+  // Exotic planets (docs/integration/space-age/next/exotic.md).
+  {
+    id: "2026-12-exotic-planets",
+    kind: "minor",
+    date: "2026-12-28",
+    banners: [
+      {
+        title: "Exotic planets",
+        items: [
+          "Eight new kinds of planet circle other stars, from a world with one great eye of water to a giant with rings wider than any other. One of each is close to the Sun, and there are many more far out.",
+          "Each gives you something once people of yours live there. An eye world grows food all year, a diamond world has diamonds to sell, a broken world has its metal lying open, and living light gives you living seeds.",
+          "An aurora world powers everything round its star. A boiling giant fills up your fleets, and the docks in the rings of a vast giant build ships faster.",
+          "Twin worlds circle each other, and you can settle both.",
+          "There are stars like no other to find too, eight kinds of them: a failed star that only glows, a pulsar with its two turning beams, giants that would swallow the Earth, two suns that touch. A real one of each stands where it really stands, such as Rigel and VY Canis Majoris.",
+          "Every number of it is on the Rules & AI page, under Exotic worlds in space.",
+        ],
+      },
+    ],
+  },
+  // The first signs of somebody else out there (docs/integration/space-age/next/others.md).
+  {
+    id: "2026-12-not-of-the-earth",
+    kind: "minor",
+    date: "2026-12-28",
+    banners: [{
+      title: "You're not alone out there",
+      items: [
+        "Your first town off the Earth finds something nobody on the Earth could have made. Later a signal comes in that nobody can read, and then a white ship that only watches. Let it, or raise your guns.",
+        "Send people to live at another star, and somebody comes to speak with you.",
+        "Trade with them, send them presents and sign a treaty, on the new page Peoples in Space. Every reason they like you or don't is shown there.",
+        "Plants and animals live on many worlds of other stars. All you find stand in the book of life, under Life in Space, each with a picture.",
+        "Thirty young peoples live in the galaxy. Leave them alone, watch them, trade with them or help them on.",
+        "Every people has a home like no other world. Meet them, and you see it on the map as it is: rings of forest, seas of floating leaves, a whole planet of terraces.",
+      ],
+    }],
+  },
   // Goods for late in space (docs/integration/space-age/next/goods.md).
   {
     id: "2026-12-rare-goods",
