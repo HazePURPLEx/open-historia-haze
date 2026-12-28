@@ -14,7 +14,7 @@ export const createHomes = (w, luck, { lamps, parts, smoke }) => {
     if (cage) { const rings = [[b * 0.1, s * 2.9], [s * 1.1, s * 1.7], [s * 1.7, s * 0.5]]; w.round(x, y, z, rings, OF.steel, "#46524c", { sides: 12 }); w.round(x, y - 0.004, z, [...rings].reverse(), OF.lamp, hexOf(hue.map((v) => v * 0.16)), { sides: 12 }); w.bar([x, y + b * 0.7, z], [x, y + s * 1.7 + 0.1, z], 0.028, OF.steel, DARK, { sides: 6 }); }
     lamps.push({ at: w.out(x, y, z), hue, much, reach, own: b });
   };
-  const part = (set, name, x, y, z, turn = 0, scale = 1) => parts.push({ set, name, at: w.out(x, y, z), turn: w.turn + turn, scale });
+  const part = (set, name, x, y, z, turn = 0, scale = 1) => parts.push({ set, name, at: w.out(x, y, z), turn: w.turn + turn, scale, low: Math.abs(y) < 0.03 });
   const rail = (a, b, { high = 1.05, every = 1.7 } = {}) => { const l = Math.hypot(b[0] - a[0], b[1] - a[1], b[2] - a[2]), n = Math.max(1, Math.round(l / every)), at = (t, up) => [a[0] + (b[0] - a[0]) * t, a[1] + (b[1] - a[1]) * t + up, a[2] + (b[2] - a[2]) * t]; for (let k = 0; k <= n; k += 1) w.bar(at(k / n, 0), at(k / n, high), 0.032, OF.steel, "#6b6d6c", { sides: 5 }); for (const up of [high, high * 0.52]) w.bar(at(0, up), at(1, up), up === high ? 0.034 : 0.022, OF.steel, "#77746a", { sides: 5 }); };
   const ladder = (x, y0, y1, z) => { for (const s of [-0.24, 0.24]) w.bar([x + s, y0, z], [x + s, y1 + 0.9, z], 0.028, OF.steel, "#8a7a4a", { sides: 5 }); for (let y = y0 + 0.3; y < y1 + 0.6; y += 0.32) w.bar([x - 0.24, y, z], [x + 0.24, y, z], 0.018, OF.steel, "#8a7a4a", { sides: 4 }); };
   /** Stairs from a to b (both at the middle of a step's edge), `wide` across, with rails. */

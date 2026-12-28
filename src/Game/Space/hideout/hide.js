@@ -6,7 +6,7 @@ import { craftOf } from "../fly/scene.js";
 import { createStanding } from "../land/ship.js";
 import { heap, partsOf } from "../parts/parts.js";
 import { stoneReady } from "../parts/stone.js";
-import { createAir, createGlows } from "./air.js";
+import { createAir, createGlows, createShades } from "./air.js";
 import { createWorks } from "./build.js";
 import { createCave } from "./cave.js";
 import { createArms, createCrew } from "./crew.js";
@@ -30,16 +30,16 @@ export const createHide = async ({ house, beyond = null, craft = null, who = nul
   const { camera, renderer } = house, scene = new Scene(), cave = createCave(), works = createWorks(), figures = createWorks(), town = createTown({ cave, works, figures }), yard = createYard({ cave, works, town }), seconds = { value: 11 }, small = [];
   const all = { ...house.all, ...createLight(town.lamps, cave.far), deckSkin, deckBumps, lamps: { value: 1 }, indoors: { value: 0.16 }, haze: { value: new Vector4(0.085, 0.047, 0.024, 0.0026) } }; all.lampMuch.value = 4;
   const put = (shape, stuff, reach) => { for (const mesh of pieces(shape, stuff, reach)) { scene.add(mesh); if (reach) small.push(mesh); } };
-  const stuff = createMade(all), spans = new Map(); for (const one of town.folk) { const first = figures.many * 3; town.figure(one); spans.set(one, [first, figures.many * 3]); }
+  const stuff = createMade(all), spans = new Map(), shades = town.folk.map(({ at, turn }) => ({ at, turn, wide: 0.42, deep: 0.36 })); for (const one of town.folk) { const first = figures.many * 3; town.figure(one); spans.set(one, [first, figures.many * 3]); }
   scene.add(createRock(all, cave.net())); put(works.done(), stuff, 0); const crowd = new Mesh(figures.done(), stuff), every = crowd.geometry.index.array.slice(); crowd.frustumCulled = false; crowd.receiveShadow = true; scene.add(crowd);
-  for (const [set, reach] of [["crates", 150], ["metal", 90], ["goods", 80]]) { const from = await partsOf(set), rows = town.parts.filter((one) => one.set === set && from.get(one.name)).map((one) => ({ ...one, part: from.get(one.name) })); if (!rows.length) continue; const its = from.stuff(); its.metalness = set === "goods" ? 0.6 : 0.35; put(heap(rows), lit(its, all, { key: "part" }), reach); }
-  const arms = createArms(all, town.arms); scene.add(arms.group, createShips(all, yard.ships), createGlows(all, town.lamps), ...createAir(all, town.smoke, seconds));
+  for (const [set, reach] of [["crates", 150], ["metal", 90], ["goods", 80]]) { const from = await partsOf(set), rows = town.parts.filter((one) => one.set === set && from.get(one.name)).map((one) => ({ ...one, part: from.get(one.name) })); if (!rows.length) continue; if (set !== "metal") for (const { at, turn, scale, low, part } of rows) if (low) shades.push({ at, turn, wide: part.size[0] * scale, deep: part.size[2] * scale }); const its = from.stuff(); its.metalness = set === "goods" ? 0.6 : 0.35; put(heap(rows), lit(its, all, { key: "part" }), reach); }
+  const arms = createArms(all, town.arms); scene.add(arms.group, createShips(all, yard.ships), createShades(shades), createGlows(all, town.lamps), ...createAir(all, town.smoke, seconds));
   const stand = (one, { x, y, z, turn }, worn) => { const own = createStanding(one.make), done = new Set(); own.legs(1); own.group.scale.setScalar(METRES); own.group.position.set(x, y + own.stand * METRES, z); own.group.rotation.y = turn; own.group.traverse((mesh) => { if (mesh.isMesh && mesh.visible && mesh.material.isMeshStandardMaterial && !done.has(mesh.material)) { done.add(mesh.material); if (worn && mesh.material.map) mesh.material.color.set(worn); lit(mesh.material, all, { key: "own" }); } }); scene.add(own.group); };
   if (craft) stand(craft, BERTHS.own); BERTHS.others.forEach((one, n) => stand(craftOf("raptor"), one, ["#c08a62", "#9aa08a"][n % 2]));
   if (who) who(town.folk.length).forEach((one, n, rows) => { town.folk[n].who = rows.length ? one : null; });
   const crew = createCrew({ scene, base, all, folk: town.folk, arms, hide(one, away) { const [a, b] = spans.get(one), { index } = crowd.geometry; for (let n = a; n < b; n += 1) index.array[n] = away ? every[a] : every[n]; index.needsUpdate = true; } });
   scene.environment = house.env; scene.environmentIntensity = 0.16; scene.add(new AmbientLight(new Color(1, 0.72, 0.5), 0.5));
-  const sun = new SpotLight(new Color(1, 0.93, 0.84), 3400000, 1200, 0.15, 0.3, 2); sun.position.set(-560, 130, -60); sun.target.position.set(20, -30, 14); sun.castShadow = true; sun.shadow.mapSize.set(4096, 4096); sun.shadow.camera.near = 250; sun.shadow.bias = -0.0004; sun.shadow.normalBias = 0.3; scene.add(sun, sun.target);
+  const sun = new SpotLight(new Color(1, 0.88, 0.72), 1900000, 1200, 0.15, 0.3, 2); sun.position.set(-560, 130, -60); sun.target.position.set(20, -30, 14); sun.castShadow = true; sun.shadow.mapSize.set(4096, 4096); sun.shadow.camera.near = 250; sun.shadow.bias = -0.0004; sun.shadow.normalBias = 0.3; scene.add(sun, sun.target);
   let shone = false; // (Nothing that throws a shadow moves: they are worked out once.)
   return { scene, all, cave, town, crew, many: [works.many, town.lamps.length, town.parts.length, town.ledges.length, town.folk.length], /** One moment. */ step(dt) { seconds.value += dt; crew.step(dt, camera); },
     render() { if (beyond) { scene.add(beyond); beyond.position.copy(camera.position); } for (const mesh of small) mesh.visible = !shone || mesh.geometry.boundingSphere.center.distanceTo(camera.position) - mesh.geometry.boundingSphere.radius < mesh.userData.reach; if (!shone) renderer.shadowMap.needsUpdate = true; shone = true; return house.draw(scene); } };

@@ -8,7 +8,7 @@ import { createArm } from "../arms/models.js";
 import { createPeople } from "../arms/people.js";
 import { lit } from "./made.js";
 
-const FROM = 26, UNTIL = 36, MOST = 14, numbers = (name) => { let a = [...name].reduce((sum, one) => (Math.imul(sum, 31) + one.charCodeAt(0)) | 0, 77); return () => { a = (a + 0x6d2b79f5) | 0; let t = Math.imul(a ^ (a >>> 15), 1 | a); t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t; return ((t ^ (t >>> 14)) >>> 0) / 4294967296; }; };
+const FROM = 28, UNTIL = 38, MOST = 16, numbers = (name) => { let a = [...name].reduce((sum, one) => (Math.imul(sum, 31) + one.charCodeAt(0)) | 0, 77); return () => { a = (a + 0x6d2b79f5) | 0; let t = Math.imul(a ^ (a >>> 15), 1 | a); t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t; return ((t ^ (t >>> 14)) >>> 0) / 4294967296; }; };
 /** What somebody wears who lives here: the face and hair that go with the name, a coat or a jacket over something plain, boots and a belt. Gives { shape, look }. */
 export const dressed = ({ name, drawn, age }) => {
   const made = newcomer(drawn, name, { age }), go = numbers(name), one = (rows) => rows[Math.floor(go() * rows.length)], him = drawn === "him", over = one(him ? ["leather", "leather", "coat", "coat", "bomber", "waistcoat", "none", "none"] : ["leather", "leather", "coat", "coat", "none", "none"]);
@@ -33,7 +33,7 @@ export const createCrew = ({ scene, base, all, folk, hide, arms }) => {
   const people = createPeople({ scene: { add: (group) => { holder.add(group); scene.add(holder); } }, base, city: { domes: [], ways: [], plots: [] }, air: OPEN, solid: { clear: (x, z) => ({ x, z }) }, looks: dressed, ground: 0 });
   const light = (group) => group.traverse((mesh) => { if (!mesh.isMesh) return; for (const m of [mesh.material].flat()) if (!done.has(m) && m.isMeshStandardMaterial) { done.add(m); const key = m.customProgramCacheKey?.bind(m), was = key ? key() : ""; lit(m, all, { key: "crew" }); m.customProgramCacheKey = () => `hide-crew${was}`; m.needsUpdate = true; } });
   // What they carry: a pistol at the hip, a long weapon over the back, or nothing one can see.
-  const arm = (row, one) => { const go = numbers(`${row.who.name} carries`), n = go(), { view } = one, hip = view.body.P[0][1]; const put = (kind, x, y, z, ...turn) => { const mesh = new Mesh(arms.shape(kind), arms.stuff); mesh.position.set(x, y, z); mesh.rotation.set(...turn); view.group.add(mesh); }; if (n < 0.5) put("pistol", -0.205, hip + 0.03, 0.02, Math.PI / 2, 0, 0); if (n > 0.38 && n < 0.75) put(go() < 0.5 ? "rifle" : "shotgun", -0.05, hip + 0.3, -0.235, 0.5, Math.PI / 2, 0); };
+  const arm = (row, one) => { const go = numbers(`${row.who.name} carries`), n = go(), { view } = one, hip = view.body.P[0][1]; const put = (kind, x, y, z, ...turn) => { const mesh = new Mesh(arms.shape(kind), arms.stuff); mesh.position.set(x, y, z); mesh.rotation.set(...turn, "ZYX"); view.group.add(mesh); }; if (n < 0.5) put("pistol", -0.205, hip + 0.03, 0.02, Math.PI / 2, 0, 0); if (n > 0.38 && n < 0.75) put(go() < 0.5 ? "rifle" : "shotgun", 0.03, hip + 0.24, -0.2, 0, Math.PI / 2, -0.95); };
   const add = async (row) => { const { at: [x, y, z], turn, who } = row, up = new Group(); up.position.y = y; holder = up; const its = { ...who, x, z, turn, stays: true }; here.set(row, { its, up }); await people.fill([its]); if (gone || !its.body) return; light(up); arm(row, its.body); hide(row, true); };
   return {
     people, /** Everybody who is near enough gets a face, one after another; whoever is far again has none. */
