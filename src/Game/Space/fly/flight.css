@@ -10,6 +10,7 @@
 
 .oh-flight-speed { background: rgba(15, 19, 24, .82); border-radius: 12px; display: flex; font-size: .95rem; font-variant-numeric: tabular-nums; gap: .8rem; left: calc(1rem + env(safe-area-inset-left, 0px)); padding: .55rem .9rem; pointer-events: none; position: absolute; top: calc(1rem + env(safe-area-inset-top, 0px)); }
 .oh-flight-speed b { color: var(--gold); font-weight: 700; }
+.oh-flight-time { background: rgba(15, 19, 24, .82); border-radius: 12px; left: calc(1rem + env(safe-area-inset-left, 0px)); max-width: 22rem; padding: .4rem .5rem .4rem .9rem; position: absolute; top: calc(4.2rem + env(safe-area-inset-top, 0px)); }
 .oh-flight-low { bottom: 24%; color: #ffb0a3; font-size: 1rem; font-weight: 600; left: 50%; pointer-events: none; position: absolute; text-shadow: 0 1px 4px #000; transform: translateX(-50%); }
 .oh-flight-ways { display: flex; flex-wrap: wrap; gap: .5rem; justify-content: flex-end; max-width: 60vw; position: absolute; right: calc(1rem + env(safe-area-inset-right, 0px)); top: calc(1rem + env(safe-area-inset-top, 0px)); }
 .oh-flight-ways button { background: rgba(15, 19, 24, .88); border: 1px solid #3f4a55; border-radius: 12px; color: var(--ink); cursor: pointer; font: 600 .98rem Figtree, system-ui, sans-serif; min-height: 2.75rem; padding: .4rem 1rem; }
