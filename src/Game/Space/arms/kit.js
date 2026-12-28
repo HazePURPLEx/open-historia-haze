@@ -4,8 +4,8 @@
 import { BufferAttribute, BufferGeometry, Matrix4, MeshStandardMaterial, ShapeUtils, Vector2 } from "three";
 import { FAR, SKY } from "../walk/air.js";
 
-export const KIND = Object.freeze({ metal: 0, polymer: 1, grip: 2, cloth: 3, shell: 4, glow: 5, pearl: 6, ember: 7, tile: 8, wood: 9, vein: 10, crystal: 11 });
-// What each grain is: `ember` is black iron with cracks that glow in its colour, `tile` small stones of its colour between brass, `vein` dark glass with threads of its colour in it, `crystal` clear stone with light standing in it.
+export const KIND = Object.freeze({ metal: 0, polymer: 1, grip: 2, cloth: 3, shell: 4, glow: 5, pearl: 6, ember: 7, tile: 8, wood: 9, vein: 10, crystal: 11, shard: 12 });
+// What each grain is: `ember` is black iron with cracks that glow in its colour, `tile` small stones of its colour between brass, `vein` dark glass with threads of its colour in it, `crystal` clear stone with light standing in it, `shard` the same for something that stands up, as a blade does.
 const paint = (color, rough, metal, kind = KIND.metal, wear = 0) => Object.freeze({ color, rough, metal, kind, wear });
 const rgb = (hex) => [1, 3, 5].map((k) => { const v = parseInt(hex.slice(k, k + 2), 16) / 255; return v <= 0.04045 ? v / 12.92 : ((v + 0.055) / 1.055) ** 2.4; });
 export const PAINT = Object.freeze({
@@ -140,7 +140,7 @@ export const createArmStuff = (all, { size = 1, far = false, lamps = false } = {
       else if(k<8.5){vec2 e=cells(g*96.);float w=fwidth(e.x)+.01,line=1.-smoothstep(.055,.055+w,e.x);c=mix(vTint*(.55+.9*e.y),vec3(.62,.42,.15),line);metal_=line;rough_=mix(rough_+.1*e.y,.28,line);lean=vec2(e.y-.5)*.10*(1.-line);}
       else if(k<9.5){float r=g.y*330.+4.*(texture2D(grain,g*vec2(.9,3.)).r-.5)*3.+7.*(wide.r-.5),ring=abs(fract(r*.5)-.5)*2.,pore=texture2D(grain,g*vec2(7.,90.)).r;c*=.62+.5*ring+.35*(pore-.5);rough_+=.2*(pore-.5);lean=vec2(0.,(pore-.5)*.25);}
       else if(k<10.5){vec2 e=cells(g*17.+(mid.rg-.5)*.9+(fine.rg-.5)*.22);float w=fwidth(e.x)+.004,near=smoothstep(.42,.66,wide.g*.6+mid.b*.45);c=vec3(.012,.018,.026);lit=glow*vTint*((1.-smoothstep(.008,.008+w,e.x))*2.6+.22*exp(-e.x*22.))*near;}
-      else{vec3 n=normalize(vNormal),v=normalize(vViewPosition);float f=abs(dot(n,v));vec2 q=vec2(o.z+.3*o.x,o.y-.8*abs(o.x)),off=(v.xy-n.xy*f)*.35,e=cells(q*vec2(15.,42.)+off*1.6+(mid.rg-.5)*.5),d=cells(q*vec2(34.,70.)+off*3.+7.);c=vTint*(.10+.12*e.y);lean=vec2(e.y-.5,d.y-.5)*.07;lit=glow*vTint*(.30+1.15*e.y*e.y+1.3*exp(-e.x*26.)+.35*exp(-d.x*30.)+1.1*pow(1.-f,3.));lit+=glow*.35*pow(e.y,6.);}
+      else{vec3 n=normalize(vNormal),v=normalize(vViewPosition);float f=abs(dot(n,v));vec2 q=k>11.5?vec2(o.y*.8+.5*o.z,o.z*.62-.9*abs(o.x)-.10*o.y):vec2(o.z+.3*o.x,o.y-.8*abs(o.x)),off=(v.xy-n.xy*f)*.35,e=cells(q*vec2(15.,42.)+off*1.6+(mid.rg-.5)*.5),d=cells(q*vec2(34.,70.)+off*3.+7.);c=vTint*(.10+.12*e.y);lean=vec2(e.y-.5,d.y-.5)*.07;lit=glow*vTint*(.30+1.15*e.y*e.y+1.3*exp(-e.x*26.)+.35*exp(-d.x*30.)+1.1*pow(1.-f,3.));lit+=glow*.35*pow(e.y,6.);if(k>11.5)lit*=.62;}
       float worn=vStuff.w*smoothstep(.56,.74,texture2D(grain,g*31.).r*.5+fine.r*.3+mid.r*.25);if(k<.5){c=mix(c,vec3(.34,.34,.335),worn*.75);rough_=mix(rough_,.36,worn);metal_=mix(metal_,.95,worn);}else c=mix(c,c*1.5+.015,worn*.5);
       float dirt=smoothstep(.52,.80,wide.r*.6+mid.g*.5);if(k<4.5||k>8.5&&k<9.5){c=mix(c,vec3(.20,.13,.09),dirt*.05);rough_=mix(rough_,.9,dirt*mix(.2,.03,metal_));}
       diffuseColor.rgb=c;`)

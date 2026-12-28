@@ -47,7 +47,9 @@ const sleeveOf = ({ arm }) => {
 const shaped = new Map(), shapesOf = (row) => { if (!shaped.has(row)) shaped.set(row, [gloveOf(row), sleeveOf(row)]); return shaped.get(row); };
 /** Shapes them ahead of time, one after the other, for whoever has a moment for it before he is on foot. */
 export const readyHands = function* () { for (const row of [RIGHT, UNDER, BOTH]) { shapesOf(row); yield; } };
+/** Where the right sleeve begins, and the way it runs from there, in metres: for whoever bends the wrist. */
+export const WRIST = Object.freeze({ at: RIGHT.arm[0].map((v) => v / 1000), way: RIGHT.arm[1].map((v, k) => v - RIGHT.arm[0][k]) });
 export const createHands = (stuff) => {
   const own = [], hang = (row) => { const group = new Group(); for (const shape of shapesOf(row)) { const mesh = new Mesh(shape, stuff); own.push(shape); mesh.frustumCulled = false; mesh.receiveShadow = true; group.add(mesh); } return group; };
-  return { right: hang(RIGHT), left: { under: hang(UNDER), both: hang(BOTH) }, dispose() { for (const one of own) one.dispose(); } };
+  return { right: hang(RIGHT), left: { under: hang(UNDER), both: hang(BOTH), /** (What is held in one hand.) */ none: new Group() }, dispose() { for (const one of own) one.dispose(); } };
 };

@@ -20,13 +20,15 @@ Built on the walk (`walking.md`, `ce220e820`), and since the evening of 28 Decem
 | `arms/models.js`, `kit.js`, `hands.js`, `grown.js`, `hold.js` | The weapons, his gloved hands, and the weapon in view. All made in code; no real maker's weapon. |
 | `arms/made.js`, `public/space-age/arms/` | Ready-made looks the owner found (CC0, makers in `CREDITS.txt`), made light by `scripts/space-age/arm-models/bake.py`. |
 | `arms/launcher.js`, `rockets.js` | The rocket launcher and its rocket, and how a rocket flies. Whom it hurts is `burst` in `fight.js`: all of `harm` for whoever it strikes, less the further off within `bursts` metres, nobody behind a wall, never him. Both numbers stand on the Rules & AI page (`n-rocket-harm`, `n-rocket-wide`). `harmAt` and `flownIn` tested. |
+| `arms/blast.js` | What blows up on the ground: `createBlasts(scene, { all, stuff, ground }).burst(at, normal, wide)`, for a rocket or anything else, larger or smaller by `wide`. Fire and smoke are the same puffs and cool as they grow. |
+| `arms/blades.js`, `swing.js` | The swords, and how one is swung: a curve through three spots, the edge leading, right to left and back. `swept` (shooter.js) says whom a sweep reaches, `cut` in `fight.js` hurts them: everybody within `reach` and `swings` degrees, nobody behind a wall. Only who is within 20 metres of somebody struck runs. Its harm stands on the Rules & AI page (`n-blade-harm`). |
 | `arms/sights.js`, `rifles/mixed.js` | Four more kinds of sight; weapons put together from pieces of others (`mixed` in `pieces.js`, `join` in `kit.js`). |
 | `arms/sparks.js`, `sounds.js`, `range.js` | Sparks, marks, trails, mist; sounds made on the spot; steel targets. |
 | `scripts/space-age/arms-test/` | The test page. |
 
 ## How a weapon is a thing of his
 
-An ordinary possession with a mark, `arm` (`pistol`, `shotgun`, `rifle`, `long`, `coil`, `beam`, `launcher`). The kind is never read from its name. `armsWithHim` gives those he wears or carries, hands first; what is at home can't be used. An old "Pistol with no papers" has no mark, so it isn't a weapon in the walk until it gets one. There are no rounds to buy, carry or count.
+An ordinary possession with a mark, `arm` (`pistol`, `shotgun`, `rifle`, `long`, `coil`, `beam`, `launcher`, `blade`). The kind is never read from its name. `armsWithHim` gives those he wears or carries, hands first; what is at home can't be used. An old "Pistol with no papers" has no mark, so it isn't a weapon in the walk until it gets one. There are no rounds to buy, carry or count.
 
 ## How it looks
 
@@ -49,7 +51,7 @@ The handguns are made in `scripts/space-age/arm-models/` (`bake.py`, `weapons.py
 | Where | What | Code |
 | --- | --- | --- |
 | Black market on his phone | Pistol £1,500, shotgun £1,800, rifle £4,500, long rifle £9,000, all "with no papers", for cash and hidden as everything there is | `shop.js` `BLACK_MARKET` |
-| A garrison in a colony of his, pressed on the ground: "Its armoury" | All seven, from his bank: £600, £900, £2,000, £6,000, coil £25,000, beam £60,000, launcher £18,000 | `shop.js` `ARMOURY`, `ColonyCard.jsx` |
+| A garrison in a colony of his, pressed on the ground: "Its armoury" | All eight, from his bank: £600, £900, £2,000, £6,000, coil £25,000, beam £60,000, launcher £18,000, sword £1,200 | `shop.js` `ARMOURY`, `ColonyCard.jsx` |
 | His Workshop | He says which weapon it is; it takes an evening and a gadget's parts, and is among his Things when done | `workshopRecords.js`, `workshopTab.jsx` |
 | Anything he already owns | Things, press it, Change, "As a weapon it is" | `bodyScreen.js` `withArm`, `wornPanel.jsx` |
 

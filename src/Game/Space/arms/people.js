@@ -58,7 +58,7 @@ export const createPeople = ({ scene, base, city, air, solid, looks = () => null
       }
       return out.sort((a, b) => a.far - b.far);
     },
-    hurt: hurtOne, /** A shot is heard. */ hear(where) { for (const one of all) hears(one, where); },
+    hurt: hurtOne, /** A shot is heard, or something quieter `within` so many metres. */ hear(where, within) { for (const one of all) hears(one, where, within); },
     alive: () => all.filter((one) => one.health > 0).length,
     /** One moment. `threat`: who shoots; `camera` and `reach`: whom to draw. */
     step(dt, { threat, camera, reach = 90 }) { const e = camera.matrixWorld.elements, lost = []; for (const one of all) { const was = one.health > 0; stepOne(one, dt, { ...one.part, threat, clear }); if (was && one.health <= 0) lost.push(one); const { group, person } = one.view, dx = one.x - e[12], dz = one.z - e[14], far = Math.hypot(dx, dz); group.visible = !one.awaits && far < reach && (far < 6 || -(dx * e[8] + dz * e[10]) > -4); if (one.view.near !== far < 32) { one.view.near = far < 32; person.root.traverse((mesh) => { if (mesh.isMesh) mesh.castShadow = one.view.near; }); } if (one.dead > 1.4 && one.view.still) continue; if (Boolean(one.talks) !== Boolean(one.view.talks)) { one.view.talks = Boolean(one.talks); if (one.health > 0 && !one.view.scared) person.setFace({ smile: one.talks ? 0.35 : 0.1, browUp: one.talks ? 0.15 : 0 }); } one.view.still = one.dead > 1.4; if (group.visible || one.view.still) show(one, dt); if (was && one.afraid > 0 && !one.view.scared) { one.view.scared = true; person.setFace({ smile: 0, browUp: 0.8, browIn: 0.7, stare: 0.6, open: 0.3 }); } } return lost; },

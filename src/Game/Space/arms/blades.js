@@ -5,7 +5,7 @@ import { KIND, builder, soft } from "./kit.js";
 import { bolts, both, GLOW, lamp, round } from "./pieces.js";
 
 // How the grip lies in the fist of hands.js: its middle, and how far it leans from upright.
-const FIST = [-35.5, -61], LEAN = 0.238, UP = [Math.sin(LEAN), Math.cos(LEAN)];
+export const FIST = Object.freeze([-35.5, -61]), LEAN = 0.238; const UP = [Math.sin(LEAN), Math.cos(LEAN)];
 const stood = ([x, y, z]) => { const f = -z; return [x, FIST[1] + f * UP[1] + y * UP[0], -(FIST[0] + f * UP[0] - y * UP[1])]; };
 const sword = (work, tip, dot = "") => { const b = builder(); b.moved(stood, () => work(b)); const [, y, z] = stood([0, 0, -tip]); return { body: b, parts: {}, muzzle: [-z, y], sight: [y, 0], dot, eject: null, down: null, hold: "none", fore: [0, 0] }; };
 /** A blade ground to an edge above and below: rows of [f, upper edge, upper ridge, lower ridge, lower edge, half as thick], from the point to the guard. */
@@ -21,7 +21,7 @@ export const PLAIN_SWORD = () => sword((b) => {
 }, 720);
 
 // The violet one: a long shard, chipped along both edges, a second one lying in it, held by black thorns.
-const SHARD = { color: "#7a22d8", rough: 0.12, metal: 0.05, kind: KIND.crystal, wear: 0 }, HEART = { color: "#b04cff", rough: 0.08, metal: 0, kind: KIND.crystal, wear: 0 }, RIND = { color: "#c79cf0", rough: 0.12, metal: 0.55, kind: KIND.pearl, wear: 0 }, THORN = { color: "#19171d", rough: 0.42, metal: 0.75, kind: KIND.metal, wear: 0.35 }, SEAM = GLOW("#b15cff");
+const SHARD = { color: "#7a22d8", rough: 0.12, metal: 0.05, kind: KIND.shard, wear: 0 }, HEART = { color: "#b04cff", rough: 0.08, metal: 0, kind: KIND.shard, wear: 0 }, RIND = { color: "#c79cf0", rough: 0.12, metal: 0.55, kind: KIND.pearl, wear: 0 }, THORN = { color: "#19171d", rough: 0.42, metal: 0.75, kind: KIND.metal, wear: 0.35 }, SEAM = GLOW("#b15cff");
 export const RIFT = () => {
   const K = 610, C = -0.735, p = (u, v) => [(u - C) * K, v * K], tip = (0.95 - C) * K;
   return sword((b) => {
@@ -36,7 +36,7 @@ export const RIFT = () => {
     for (const [from, to, w] of [[[0.36, 0.07], [0.445, 0.098], 0.02], [[-0.02, 0.066], [0.086, 0.126], 0.026], [[-0.17, -0.045], [0.006, -0.121], 0.024]]) thorn(b, SHARD, [[...p(from[0], from[1]), w * K, 7], [...p((from[0] * 2 + to[0]) / 3, (from[1] * 1.7 + to[1] * 1.3) / 3), w * K * 0.72, 5], [...p((from[0] + to[0] * 2) / 3, (from[1] * 0.9 + to[1] * 2.1) / 3), w * K * 0.4, 3], [...p(...to), 0.3, 0.2]]);
     // What holds it: two long prongs along the stone, four horns, a knot between them.
     for (const s of [-1, 1]) { thorn(b, THORN, [[...p(-0.56, 0.02 * s), 13, 17], [...p(-0.47, 0.05 * s), 12, 15], [...p(-0.43, 0.034 * s), 8, 13], [...p(-0.34, 0.012 * s), 1.2, 12]]); thorn(b, THORN, [[...p(-0.57, 0.05 * s), 17, 14], [...p(-0.5, 0.08 * s), 14, 12], [...p(-0.44, 0.098 * s), 9, 8], [...p(-0.4, 0.114 * s), 6, 6], [...p(-0.315, 0.13 * s), 0.4, 0.4]]); thorn(b, THORN, [[...p(-0.5, 0.075 * s), 13, 11], [...p(-0.57, 0.112 * s), 12, 9], [...p(-0.65, 0.131 * s), 6, 6], [...p(-0.75, 0.132 * s), 0.4, 0.4]]); thorn(b, THORN, [[...p(-0.545, 0.104 * s), 8, 7], [...p(-0.51, 0.128 * s), 5, 5], [...p(-0.475, 0.15 * s), 0.4, 0.4]]); }
-    b.of(THORN).skin([[-0.47, 0.012, 13], [-0.52, 0.05, 20], [-0.57, 0.062, 21], [-0.61, 0.03, 18], [-0.63, 0.024, 16]].map(([u, h, t]) => ({ f: p(u, 0)[0], ring: [[0, h * K], [t * 0.8, h * K * 0.5], [t, 0], [t * 0.8, -h * K * 0.5], [0, -h * K], [-t * 0.8, -h * K * 0.5], [-t, 0], [-t * 0.8, h * K * 0.5]] }))); const eye = soft([p(-0.51, 0), p(-0.545, 0.022), p(-0.59, 0), p(-0.545, -0.022)], 3); lamp(b, eye, 20.4, SEAM, 2.4);
+    b.of(THORN).skin([[-0.47, 0.012, 13], [-0.52, 0.05, 20], [-0.57, 0.062, 21], [-0.61, 0.03, 18], [-0.63, 0.024, 16]].map(([u, h, t]) => ({ f: p(u, 0)[0], ring: [[0, h * K], [t * 0.8, h * K * 0.5], [t, 0], [t * 0.8, -h * K * 0.5], [0, -h * K], [-t * 0.8, -h * K * 0.5], [-t, 0], [-t * 0.8, h * K * 0.5]] }))); const eye = soft([p(-0.51, 0), p(-0.545, 0.022), p(-0.59, 0), p(-0.545, -0.022)], 3); lamp(b, eye, 23.6, SEAM, 2.4);
     grip(b, THORN, p(-0.9, 0)[0], p(-0.62, 0)[0], 14.4, 6, THORN); for (const s of [-1, 0, 1]) thorn(b, THORN, [[...p(-0.89, 0.004 * s), 9, 11], [...p(-0.92, 0.016 * s), 6, 7], [...p(-0.965 + 0.02 * Math.abs(s), 0.026 * s), 0.4, 0.4]]); b.of(SEAM).turn([[p(-0.625, 0)[0], 16], [p(-0.625, 0)[0], 17.2], [p(-0.63, 0)[0], 17.2], [p(-0.63, 0)[0], 16]], { many: 28 });
   }, tip, "#b86bff");
 };
@@ -54,9 +54,9 @@ export const RUNE = () => {
   return sword((b) => {
     const rows = [[0.95, 0.001, 0.0006, 0.001], [0.86, 0.034, 0.012, 0.009], [0.8, 0.053, 0.034, 0.014], [0.4, 0.071, 0.041, 0.017], [0, 0.09, 0.045, 0.02], [-0.05, 0.093, 0.045, 0.021], [-0.062, 0.101, 0.047, 0.021], [-0.11, 0.1, 0.05, 0.023], [-0.15, 0.14, 0.055, 0.024], [-0.2, 0.108, 0.055, 0.025], [-0.24, 0.1, 0.055, 0.025], [-0.34, 0.08, 0.05, 0.025]];
     ground(b, HONED, rows.map(([u, e, r, t]) => [p(u, 0)[0], e * K, r * K, -r * K, -e * K, t * K]), 0.5);
-    const rim = mirrored(rows.slice(1, 11).map(([u, e]) => p(u, e + 0.0026))); b.of(STAR).side([p(0.955, 0), ...rim], -0.75, 0.75, { b: 0 });
+    const rim = mirrored(rows.slice(1).map(([u, e]) => p(u, e + 0.0026))); b.of(STAR).side([p(0.955, 0), ...rim], -0.75, 0.75, { b: 0 });
     // The dark middle, the stars on it, and the metal folded round its lower end.
-    for (const s of [-1, 1]) b.of(NIGHT).skin([[0.79, 0.022, 0.0142], [0.4, 0.036, 0.0172], [0, 0.041, 0.0202], [-0.24, 0.044, 0.0252]].map(([u, h, t]) => ({ f: p(u, 0)[0], ring: [[0, h * K], [s * (t * K + 0.5), h * K], [s * (t * K + 0.5), -h * K], [0, -h * K]] })));
+    for (const s of [-1, 1]) b.of(NIGHT).skin([[0.79, 0.022, 0.0142], [0.4, 0.036, 0.0172], [0, 0.041, 0.0202], [-0.24, 0.044, 0.0252], [-0.34, 0.046, 0.0252]].map(([u, h, t]) => ({ f: p(u, 0)[0], ring: [[0, h * K], [s * (t * K + 0.5), h * K], [s * (t * K + 0.5), -h * K], [0, -h * K]] })));
     for (let n = 0; n < 10; n += 1) { const u = 0.68 - n * 0.092, t = 0.0142 + ((0.79 - u) / 1.03) * 0.011; sign(b, n, p(u, 0), t * K + 0.6, 1.12); }
     for (const s of [-1, 1]) both(12.6, 3, (x0, x1) => b.of(SOOTED).side([p(0, 0.044 * s), p(-0.06, 0.066 * s), p(-0.15, 0.084 * s), p(-0.21, 0.072 * s), p(-0.27, 0.066 * s), p(-0.27, 0.034 * s), p(-0.15, 0.045 * s)], x0, x1, { b: 1.4 }));
     // The guard: a shield in the middle, two horns swept forwards, a star on it.
