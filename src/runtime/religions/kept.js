@@ -3,11 +3,9 @@
 //
 //   founded  [{ id, name, colour, teaches, at, place, began, by: { "<region id>": followers } }]     the ones he founded
 //   moved    { "<country it began as, or region id>": { "<religion>": points } }                      who joined or left the others, in points of a hundred
-//   begun    ["<religion>@<region id>"]                                                              where he has begun one, once for each time
 //   laws     { "<country>": { law, of, date, why } }                                                 a law on religion that isn't the one of 2016
 //   people   { "<name, folded>": "<religion's name>" }                                               what somebody believes, where he has said it
 //   his      "<religion's name>"                                                                     what he believes himself, where he has chosen
-//   sent     [{ war, country, of }]                                                                  followers he has called to a war
 //   calm     [{ war, of, date }]                                                                     calls for peace
 //
 // Pure.
@@ -26,7 +24,7 @@ const at = (n, places) => { const by = 10 ** places; return Math.round(n * by) /
 const some = (row) => Object.fromEntries(Object.entries(row).filter(([, value]) => (typeof value === "string" ? value : Array.isArray(value) ? value.length : Object.keys(value).length)));
 
 export const NAME_MOST = 60, TEACHES_MOST = 300;
-export const EMPTY = Object.freeze({ founded: Object.freeze([]), moved: Object.freeze({}), begun: Object.freeze([]), laws: Object.freeze({}), people: Object.freeze({}), his: "", sent: Object.freeze([]), calm: Object.freeze([]) });
+export const EMPTY = Object.freeze({ founded: Object.freeze([]), moved: Object.freeze({}), laws: Object.freeze({}), people: Object.freeze({}), his: "", calm: Object.freeze([]) });
 const read = new WeakMap();
 const reading = (raw) => {
   const founded = list(raw.founded).filter((one) => clean(one?.id) && clean(one.name) && isGameDate(one.began)).map((one) => ({
@@ -37,11 +35,9 @@ const reading = (raw) => {
   return {
     founded,
     moved: some(Object.fromEntries(Object.entries(record(raw.moved)).map(([place, by]) => [place, Object.fromEntries(Object.entries(record(by)).filter(([key, n]) => groupOf(key) && num(n)).map(([key, n]) => [key, at(n, 6)]).filter(([, n]) => n))]))),
-    begun: list(raw.begun).map((one) => clean(one)).filter((one) => isOne(one.slice(0, one.indexOf("@")))),
     laws: Object.fromEntries(Object.entries(record(raw.laws)).filter(([, one]) => LAWS.includes(one?.law) && isGameDate(one.date)).map(([country, one]) => [country, { law: one.law, of: clean(one.of, NAME_MOST), date: one.date, why: clean(one.why) }])),
     people: Object.fromEntries(Object.entries(record(raw.people)).filter(([name, said]) => clean(name) && clean(said)).map(([name, said]) => [personKey(name), clean(said, NAME_MOST)])),
     his: clean(raw.his, NAME_MOST),
-    sent: list(raw.sent).filter((one) => clean(one?.war) && clean(one.country) && isOne(one.of)).map((one) => ({ war: clean(one.war), country: clean(one.country), of: one.of })),
     calm: list(raw.calm).filter((one) => clean(one?.war) && isOne(one.of) && isGameDate(one.date)).map((one) => ({ war: clean(one.war), of: one.of, date: one.date })),
   };
 };
@@ -75,5 +71,5 @@ export const religionsBack = (raw, change) => {
   const [now, was, made] = [raw, change?.was, change?.now].map((one) => religionsOf({ religions: one || {} })), text = JSON.stringify;
   const founded = rowsBack(now.founded, was.founded, made.founded, (one) => one.id).map((one) => { const then = made.founded.find((each) => each.id === one.id), before = was.founded.find((each) => each.id === one.id); return then && before ? { ...one, by: less(one.by, before.by, then.by) } : one; });
   const moved = Object.fromEntries([...new Set([...Object.keys(now.moved), ...Object.keys(was.moved), ...Object.keys(made.moved)])].map((place) => [place, less(now.moved[place] || {}, was.moved[place] || {}, made.moved[place] || {})]));
-  return normalizeReligions({ founded, moved, begun: rowsBack(now.begun, was.begun, made.begun, text), sent: rowsBack(now.sent, was.sent, made.sent, text), calm: rowsBack(now.calm, was.calm, made.calm, text), laws: wordsBack(now.laws, was.laws, made.laws), people: wordsBack(now.people, was.people, made.people), his: was.his !== made.his ? was.his : now.his });
+  return normalizeReligions({ founded, moved, calm: rowsBack(now.calm, was.calm, made.calm, text), laws: wordsBack(now.laws, was.laws, made.laws), people: wordsBack(now.people, was.people, made.people), his: was.his !== made.his ? was.his : now.his });
 };

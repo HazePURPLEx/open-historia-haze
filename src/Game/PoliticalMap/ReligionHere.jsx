@@ -6,7 +6,7 @@ import { compareGameDates } from "../../runtime/gameDates.js";
 import { withFollowersSent } from "../../runtime/hisPart.js";
 import { religionsOf, NAME_MOST, TEACHES_MOST } from "../../runtime/religions/kept.js";
 import { COLOURS, NONE, OTHER } from "../../runtime/religions/names.js";
-import { calledEnough, canCalm, comesAtFirst, fightersIn, followersOf, hasBegun, haveGone, religionBy, religionSide, religionsIn, withCallForPeace, withReligion, withReligionIn, withReligionSide, withWorship, worshipOf } from "../../runtime/religions/religions.js";
+import { canCalm, comesAtFirst, fightersIn, followersOf, religionBy, religionsIn, withCallForPeace, withReligion, withReligionIn, withReligionSide, withWorship, worshipOf } from "../../runtime/religions/religions.js";
 import { provincesOf } from "../../runtime/regions/provinces.js";
 import { openVotes, yearsOff } from "../../runtime/votes.js";
 import { leadsOf, liveWars, sideIn } from "../../runtime/wars.js";
@@ -37,7 +37,7 @@ function InPlace({ world, id, date, write, busy }) {
   return <>
     <select aria-label="Which religion" value={chosen} onChange={(event) => setKey(event.target.value)}>{all.map((one) => <option key={one.key} value={one.key} data-no-translate={one.own ? "" : undefined}>{one.name}</option>)}</select>
     <div role="group" aria-label="What to do for it">
-      {!hasBegun(world, chosen, id) && <button type="button" disabled={busy} onClick={() => write((now) => withReligionIn(now, { key: chosen, id }, { date }))}><span>Begin it here</span>, <span data-no-translate>+{count(comesAtFirst(world))}</span></button>}
+      <button type="button" disabled={busy} onClick={() => write((now) => withReligionIn(now, { key: chosen, id }, { date }))}><span>Begin it here</span>, <span data-no-translate>+{count(comesAtFirst(world))}</span></button>
       <button type="button" disabled={busy} onClick={() => write((now, player) => withWorship(now, { key: chosen, id }, { date, player }))}><span>Build a place of worship</span>, <span data-no-translate>£{count(cost)}, +{count(brings)}</span></button>
     </div>
   </>;
@@ -49,8 +49,8 @@ function InCountry({ world, country, when, write, busy }) {
     const fighters = fightersIn(world, one.key, country);
     return <div key={one.key} className="oh-flat-faith">
       <p><b data-no-translate>{one.name}</b>: <span data-no-translate>{count(one.n)}</span> <span>followers here</span></p>
-      {votes.filter((vote) => !religionSide(world, one, vote)).map((vote) => <div role="group" key={vote.id} aria-label="Whom it comes out for"><small><span data-no-translate>{vote.name}</span>: <span>who does it come out for?</span></small>{vote.sides.filter((side) => !side.rest).map((side) => <button type="button" key={side.name} disabled={busy} data-no-translate onClick={() => write((now) => withReligionSide(now, { key: one.key, vote: vote.id, side: side.name }, { date, open: openVotes(now, when) }))}>{side.short || side.name}</button>)}</div>)}
-      {wars.map((war) => { const send = fighters > 0 && !haveGone(world, one.key, war.id, country), calm = !calledEnough(world, war.id, date) && canCalm(world, one.key, war, date); return (send || calm) && <div role="group" key={war.id} aria-label="In a war">
+      {votes.map((vote) => <div role="group" key={vote.id} aria-label="Whom it comes out for"><small><span data-no-translate>{vote.name}</span>: <span>who does it come out for?</span></small>{vote.sides.filter((side) => !side.rest).map((side) => <button type="button" key={side.name} disabled={busy} data-no-translate onClick={() => write((now) => withReligionSide(now, { key: one.key, vote: vote.id, side: side.name }, { date, open: openVotes(now, when) }))}>{side.short || side.name}</button>)}</div>)}
+      {wars.map((war) => { const send = fighters > 0, calm = canCalm(world, one.key, war, date); return (send || calm) && <div role="group" key={war.id} aria-label="In a war">
         <small data-no-translate>{war.title}</small>
         {send && leadsOf(war).map((beside) => <button type="button" key={beside} disabled={busy} onClick={() => write((now, player) => withFollowersSent(now, { key: one.key, war: war.id, country, beside }, { date, player }))}><span>Call</span> <span data-no-translate>{count(fighters)}</span> <span>to fight beside</span> <span data-no-translate>{beside}</span></button>)}
         {calm && <button type="button" disabled={busy} onClick={() => write((now) => withCallForPeace(now, { key: one.key, war: war.id }, { date }))}>Call for peace</button>}

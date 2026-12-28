@@ -27,8 +27,7 @@ import { EVERYBODY, formationNamed, goesIn, ledBy, membersOf, normalizeFormation
 import { armyName, defenceOf, hiddenDays, hisArmies, isOwn, isThere, isTold, leadsOf, liveWars, normalizeFight, ownWar, sideIn, wouldCome } from "./wars.js";
 import { comingOf, HEALS_HOME, LOT_MOST, normalizeUnits, readyOf, worthGoing } from "./units.js";
 import { designOf, unitsGrammar, withUnitsGone, withUnitsMade } from "./unitsMade.js";
-import { NOT_ALLOWED, fightersIn, haveGone, religionBy, withSentNoted } from "./religions/religions.js";
-import { ruleNumber } from "./rules/numbers.js";
+import { fightersIn, religionBy } from "./religions/religions.js";
 import { workersOf } from "./workers.js";
 import { buildTitle, countOf } from "./workshopRecords.js";
 
@@ -252,14 +251,13 @@ export const withWarOrder = (world, row, { date = "", player = "", beats = [] } 
   return put(next, { war: war.id, do: who, country, ...(beside ? { beside } : {}), ...(SIZES.includes(row.size) ? { size: row.size } : {}), ...(clean(row.place) ? { place: clean(row.place) } : {}) }, `${war.title}: ${name} ${will}${says.how === "owes" ? `. ${says.leader} owed you one, and now doesn't` : ""}`);
 };
 
-// The followers of a religion he founded, called to a war in the country they live in, on the side of it he says (religions/religions.js): as many times for each war as the rules say.
+// The followers of a religion he founded, called to a war in the country they live in, on the side of it he says (religions/religions.js).
 export const withFollowersSent = (world, { key = "", war = "", country = "", beside = "" } = {}, { date = "", player = "" } = {}) => {
   const about = liveWars(world).find((one) => one.id === war), religion = religionBy(world, key), many = religion?.own ? fightersIn(world, key, country) : 0;
   if (!about || sideIn(about, beside) < 0 || sideIn(about, country) < 0) return { world, problem: "That war isn't there." };
-  if (haveGone(world, key, war, country)) return { world, problem: ruleNumber(world, "r-called") ? `They have gone to ${about.title} already.` : NOT_ALLOWED };
   if (!many) return { world, problem: `Too few people there follow ${religion?.name || "it"}.` };
   const what = `${many.toLocaleString("en-GB")} followers of ${religion.name}`, orders = normalizeWarOrders(world?.warOrders), order = normalizeWarOrders([{ id: newId(orders, date), date, war, do: "help", country: beside, by: player, what, thousands: many / 1000 }]);
-  return { world: withSentNoted({ ...world, warOrders: [...orders, ...order] }, { war, country, of: key }), note: `${about.title}: ${what} beside ${withThe(beside)}` };
+  return { world: { ...world, warOrders: [...orders, ...order] }, note: `${about.title}: ${what} beside ${withThe(beside)}` };
 };
 
 // The chief Advisor's reply: its [ARMY] lines carried out and taken out, and what came to nothing said. { world, changed, notes, reply }
