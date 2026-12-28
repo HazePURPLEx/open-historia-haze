@@ -82,7 +82,7 @@ const write = () => {
 };
 const ended = () => {
   const { over: it } = told, won = it.won === "you", [ours, theirs] = it.sides, row = (name, value) => { const line = document.createElement("tr"), a = document.createElement("th"), b = document.createElement("td"); a.textContent = name; b.textContent = value; line.append(a, b); return line; };
-  $("how").textContent = won ? "You won" : it.how === "beaten" ? "You were beaten" : "The battle is over"; $("told").textContent = it.how === "beaten" ? "In the game you would wake at your nearest base with your ship mended. Only what you carried on this trip would be gone." : won ? "In the game what they left behind would be yours." : "";
+  $("how").textContent = won ? "You won" : it.how === "beaten" ? "You were beaten" : "The battle is over"; $("told").textContent = it.how === "beaten" ? "In the game you would wake at the nearest place that lets you in, with your ship mended. Only what you carried on this trip would be gone." : won ? "In the game what they left behind would be yours." : "";
   const lost = (one) => listed(one.downed) || "none"; $("sums").replaceChildren(row("Pirates destroyed", lost(theirs)), row("Pirates that ran", String(theirs.fled)), row("You brought down yourself", String(it.his)), row("Your ships that dropped out", lost(ours)), row("It took", `${Math.floor(it.seconds / 60)} min ${it.seconds % 60} s`), row("Your PC drew", all[0] ? `${Math.round(all[1] / all[0])} pictures a second, at ${Math.round((ratio / Math.min(window.devicePixelRatio || 1, 1.5)) * 100)}% sharpness` : "")); setMode("end"); $("again").focus();
 };
 
