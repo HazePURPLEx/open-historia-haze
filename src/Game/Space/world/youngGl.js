@@ -17,7 +17,7 @@ export const YOUNG = Object.freeze([
   row(0.0, [0, 0.05, 0.08], [0.1, 0.3, 0.36], [0.22, 0.42, 0.52], [0.40, 0.58, 0.66], [0.75, 0.83, 0.86], [0.15, 0.34, 0.45], { air: 0.3, lamps: 0.2,
     mark: "{float s=dot(wp,normalize(vec3(.35,.80,.30)))*7.+fbm(wp*1.8+S,4)*2.2,k=floor(s),f=abs(fract(s)-.5);float w_=.02+.08*hs(ivec3(int(k),4,1)),lead=st(w_,w_*.45,f+(n2-.5)*.05),thin=st(.93,.99,ridge(wp*vec3(5.,12.,5.)+S,4));col=mix(col,vec3(.85,.90,.92),st(w_*3.2,w_*1.2,f+(n1-.5)*.06)*.7);col=mix(col,vec3(.006,.045,.065),max(lead,thin*.6));shiny_=max(shiny_,lead);mist_=st(.14,.0,f)*st(.55,.75,fbm(wp*6.+S+drift,4))*.6;}" }),
   // 4. Gold grass from sea to sea, and black woods that grow in rings.
-  row(0.38, [0.01, 0.06, 0.13], [0.05, 0.25, 0.32], [0.34, 0.235, 0.085], [0.43, 0.305, 0.12], [0.34, 0.24, 0.15], [0.29, 0.19, 0.06], { lamps: 0.9,
+  row(0.38, [0.01, 0.06, 0.13], [0.05, 0.25, 0.32], [0.34, 0.235, 0.085], [0.43, 0.305, 0.12], [0.34, 0.24, 0.15], [0.29, 0.19, 0.06], { lamps: 0.9, freq: 1.9,
     mark: "{for(int k=0;k<2;k++){float sc=k==0?4.2:9.;vec3 its;vec2 c=cell(ragged_(wp,sc,.42),its);float r0=.16+.20*its.x,here=step(.35,its.y),ring=st(.075,.030,abs(c.x-r0))+st(.040,.018,abs(c.x-r0*.48))*.8;ring=min(1.,ring)*st(.30,.48,fbm(wp*30.+S,3)+.10);col=mix(col,vec3(.022,.040,.018)*(.6+.8*n1),ring*here*land_*st(.008,.03,up_)*.95);}}" }),
   // 5. Fields in strips, coast to coast, and one straight road round the whole of it.
   row(0.50, [0.01, 0.07, 0.12], [0.07, 0.29, 0.31], [0.22, 0.25, 0.08], [0.34, 0.31, 0.12], [0.30, 0.25, 0.18], [0.06, 0.13, 0.04], { lamps: 1.0,
