@@ -49,3 +49,7 @@ test("every ship is drawn as long as it really is, and its guns stand on it", ()
     for (const { at } of KINDS[kind].guns) for (const [x, y, z] of at) assert.ok(x >= min.x && x <= max.x && y >= min.y - 0.15 && y <= max.y && z >= min.z - 0.1 && z <= max.z, `${kind} gun`);
   }
 });
+test("an engineer aboard has his shield back sooner, and harms nothing else", () => {
+  const back = (mend) => { const state = createBattle({ seed: 7, frame, balls, sides: [{ party: "you", name: "", ships: {}, mends: true }, { party: "other:x", name: "", ships: { gunboat: 1 }, lead: "gunboat" }], you: { side: 0, craft: { key: "kestrel", row: SHIPS.kestrel, ...(mend ? { mend } : {}) } }, rules: { waits: 999 } }); state.you.shield = 10; run(state, 2); return state.you; };
+  const alone = back(0), helped = back(2); assert.ok(Math.abs((helped.shield - 10) / (alone.shield - 10) - 2) < 1e-6); assert.equal(helped.full, alone.full); assert.equal(helped.hull, alone.hull);
+});
