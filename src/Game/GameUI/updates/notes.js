@@ -185,7 +185,7 @@ const NEW_UPDATES = [
       lead: "Build a station round any world you have reached. Fly to it, dock, and walk down its street.",
       sections: [
         { heading: "Build one", icon: "map", items: ["Open Space, press a world and choose Build a station. There are three sizes, for 50, 2,000 or 20,000 people."] },
-        { heading: "Dock and walk", icon: "ship", items: ["Fly near it and press E. In the harbour, press E at the lift to go down to the street."] },
+        { heading: "Dock and walk", icon: "ship", items: ["Fly near it and press E, or press it on the map and choose Dock. In the harbour, press E at the lift to go down to the street."] },
         { heading: "What is there", icon: "coins", items: ["Buy and sell loads for your ship, change ships, take jobs and stay in a room. The largest has a yard that builds ships."] },
         { heading: "Other owners", icon: "flag", items: ["Others can own stations too. An owner who thinks badly of you turns you away and says why. Every number is under Rules & AI."] },
       ],
