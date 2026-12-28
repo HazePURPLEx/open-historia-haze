@@ -103,6 +103,52 @@ const NEW_UPDATES = [
       ],
     }],
   },
+  // Plots between the Atlas's real streets (docs/integration/atlas-plots/finding-plots.md).
+  {
+    id: "2026-12-street-plots",
+    kind: "minor",
+    date: "2026-12-28",
+    banners: [{
+      title: "Every block on the Atlas is a plot",
+      items: [
+        "Zoom in on the Atlas until you see the streets, and point anywhere between them: the plot of land there gets an outline.",
+        "Press a plot to open its card: the streets round it, its size, how many buildings are on it, how tall the tallest is, and what the land is mostly used for.",
+        "It works on real streets all over the world. It needs the internet, as the Atlas's streets do.",
+        "Every plot has a price, and every owner sells. Buy all of it, or as many hectares of a field as you want.",
+        "Build homes or offices on it, as many floors as you like. The card says what it costs, when it's ready and what it brings in before you press.",
+        "Your plots have a gold line on the map. They bring in rent at every time skip, and you can sell them again.",
+        "The page after a time skip says when a building is ready, or has stopped because the money ran out. The province's card lists your plots there: press one to go to it.",
+        "Your Advisor and the story know which plots you own.",
+        "Every number behind the prices and the building is on your scenario's Rules & AI page, for you to change.",
+      ],
+    }],
+  },
+  // A cult that becomes a religion (docs/integration/religions/README.md).
+  {
+    id: "2026-12-cult-to-religion",
+    kind: "minor",
+    date: "2026-12-28",
+    banners: [{
+      title: "From cult to religion",
+      items: [
+        "Turn a cult of yours into a religion, on People under Your followers: everybody who follows it comes along.",
+        "Its followers climb the cult's ranks and give more in each one.",
+        "Countries can recognise it as a religion: once enough people there follow it, or when you ask and your say there is high enough. Followers there give more.",
+      ],
+    }],
+  },
+  // Ordinary scenes, with family or a politician in them (SceneMaker/js/page/ordinary.js).
+  {
+    id: "2026-12-ordinary-scenes",
+    kind: "minor",
+    date: "2026-12-28",
+    banners: [{
+      title: "Ordinary scenes, put right",
+      items: [
+        "When something doesn't go in an ordinary scene, it is undone completely: nobody is left lying across anybody else.",
+      ],
+    }],
+  },
   // Goods for late in space (docs/integration/space-age/next/goods.md).
   {
     id: "2026-12-rare-goods",

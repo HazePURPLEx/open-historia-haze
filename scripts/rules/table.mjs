@@ -96,6 +96,7 @@ runtime/enterprise.js|jumpForward|Companies in the news
 runtime/investors.js|jumpForward|Investors
 runtime/turf/told.js|simulationRules|Turf and street income
 runtime/turf/suppliersTold.js|simulationRules|Turf and street income
+runtime/plotsTold.js|simulationRules|His businesses
 runtime/religions/lines.js|jumpForward|Religions
 runtime/religions/advisor.js|advisor|Religions|RULE
 runtime/drugs.js|simulationRules|Turf and street income
@@ -353,7 +354,7 @@ answered delegateOp missedReport commitmentsReport campaignLoreMarkdown campaign
 resolvePlacements describeUnresolvedTerritory maybeRepairWorldBreadthAfterCuration curatorUnavailable finishTimelineJump simulateTimelineJump expandGameMasterTerritorialScopes TABLE
 howItGoes stuck warsChanged countryTold airShaped capabilitiesOf unavailableSceneRecap personalLeads movedByTheGame summarizeTerritorialState directGeneratedTerritoryOps salvageDiplomaticLedgerPayload
 nonSovereignPlayerActivityReason eventAgencyAuthorityReason playerSovereignChoiceReason delegatedStructuredSovereignReason screenGeneratedWorldEvents restoreHeldElectionReason judgeSkipHistoryAnswer
-structuredPoliticalImpactCompletenessIssue generatedTransferConflict completeGeneratedElectionAddresses officerSaid creditText gripOf requestTreasuryBudgetAssessment requestTreasuryOpeningAssessment`.split(/\s+/));
+structuredPoliticalImpactCompletenessIssue generatedTransferConflict completeGeneratedElectionAddresses officerSaid creditText gripOf requestTreasuryBudgetAssessment requestTreasuryOpeningAssessment withRecognition`.split(/\s+/));
 
 // And what is told to the AI by something whose name says otherwise (build.mjs NAMES, NOT_SENT): "file name".
 export const TOLD = new Set(`
