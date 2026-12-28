@@ -31,6 +31,8 @@ export const createDown = ({ canvas, calm = false, city, hear = () => {}, start 
     dress(place) { const [first] = those(place); if (!place.world || !first) return { place, skies: null, first: null }; const its = createSkies({ made: place, mark: first, bars: place.world.look.bars }); place.heavens = its.sky; return { place, skies: its, first }; },
     /** He is there: `dressed` is what dress() gave. */
     arrive(from, ship, dressed) { drop(); const was = skies; fly = from; craft = ship; ({ place: made, skies, first: under } = dressed); marks = skies ? those(made) : []; broken = !skies; was?.dispose(); },
+    /** He has changed to another of his ships, up in space: the ground is made ready for that one. */
+    ship(to) { craft = to; drop(); },
     size(...to) { size = to; own?.landing.size(...to); next?.landing.size(...to); },
     /** One picture, in space or down there: what fly/ or scene.js tells, with `down` whether it is the second. */
     frame(dt, held, pointer) {
@@ -48,8 +50,10 @@ export const createDown = ({ canvas, calm = false, city, hear = () => {}, start 
       } else if (next) { end(next); next = null; }
       return { ...told, down: true };
     },
-    /** Where he has landed: the place of his he is at, or "" out on open ground; and where on the globe that is. */
-    where() { if (!on || own.landing.state.stage !== "landed") return null; const { site, state } = own.landing, { x, y, z } = site.there(state.at).normalize(), deg = 180 / Math.PI, home = own.homes && nearest(new THREE.Vector3(x, y, z)); return { key: home && home.mark === own.mark && home.off < AT_CITY ? own.mark.key : "", lng: Math.atan2(x, z) * deg, lat: Math.asin(y) * deg }; },
+    /** Where his ship is down there: { key: the place of his it stands at, or "" out on open ground or in the air, lng, lat, landed }; null in space. */
+    where() { if (!on) return null; const landed = own.landing.state.stage === "landed"; const { site, state } = own.landing, { x, y, z } = site.there(state.at).normalize(), deg = 180 / Math.PI, home = landed && own.homes && nearest(new THREE.Vector3(x, y, z)); return { key: home && home.mark === own.mark && home.off < AT_CITY ? own.mark.key : "", lng: Math.atan2(x, z) * deg, lat: Math.asin(y) * deg, landed }; },
+    /** He leaves it as he is, for another world or another part of this one. */
+    up() { if (!on) return; end(next); next = null; own.landing.leave(); on = false; },
     /** What E does. Gives "out" as he gets out, "in" as he climbs in, or "". */
     press() { if (!on) return ""; const { landing } = own, { mode, state } = landing; if (mode === "ship" && state.stage === "air") { landing.land(); return ""; } if (mode === "ship" && state.stage === "landed") return landing.goOut() ? "out" : ""; return mode === "foot" && landing.goIn() ? "in" : ""; },
     look: (right, up) => own?.landing.look(right, up),
