@@ -59,7 +59,9 @@ npx vite --port 5330                    # or this, beside the server on 3000, an
 
 In the page, run `FIND_MAP` (`scripts/space-age/find-map.js`). Then `window.ohSpace` is the map: `to({ level: 0, place: "mars", spot: "isidis" })` flies there, `put({...})` is there at once, `at()` says where it is (`fly` is 0 when it has arrived), `tick(ms)` draws one picture.
 
-### In Firefox (he plays in it, at 1920x1080 and 1366x768)
+### In Firefox, no longer used
+
+**Don't test in Firefox any more (the owner, 28 December 2026).** The game is a Windows application, built on Chromium: test in Chromium, and in the Windows test client where you can. What follows is kept as history. The sizes to look at are the same: 1920x1080 and 1366x768.
 
 `scripts/space-age/firefox/open.mjs` keeps a real Firefox open and runs the steps you send it; `how.js` has the helpers (`start`, `bar`, `to`, `put`, `rest`, `say`, `trips`).
 

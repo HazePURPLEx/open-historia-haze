@@ -60,6 +60,7 @@ The eight, in the game of 2066: the Comet Rain on Mars, the Core Thief on Mercur
 
 Not tried: a real graphics card, speed, Reduce motion on the screen, building one from the first day to the last in a played game (only in tests), phones.
 
+![The notice](pictures/notice.jpg)
 ![The eight](pictures/the-eight.jpg)
 ![At the Sun](pictures/at-the-sun.jpg)
 ![The Long Stone's crater on the Moon](pictures/long-stone-crater.jpg)

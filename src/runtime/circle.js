@@ -177,6 +177,8 @@ export const normalizePerson = (raw) => {
   // Not human and ageless, and whether they are an adult or a child in form and mind (ages.js): facts, only where they are said.
   if (isAgeless(raw)) Object.assign(person, { human: false, ageless: true });
   if (GROWN.includes(raw.grown)) person.grown = raw.grown;
+  // What the game itself had them down as while they were an adult by a written age (ageRight.js): { name, born }.
+  const adultBorn = normalizeBorn(raw.adultBefore?.born), adultName = oneLine(raw.adultBefore?.name, FIELD_MOST.name); if (adultBorn && adultName) person.adultBefore = { name: adultName, born: adultBorn };
   // Somebody with no birth date whose card says in words that they are under 18 is marked a child from then on: no line, form or new words lift it.
   if (!person.born && childByCard(person)) person.grown = "child";
   // The country their family is from (his yes, 2026-12-25), for how somebody he has made no look for looks (sceneMoves.js agesIn): only where it is said.
@@ -275,14 +277,14 @@ export const nameTaken = (circle, person) => {
 
 // --- The panel's own edits ---------------------------------------------------------------------------
 
-const factsOf = (person) => Object.fromEntries(["stopped", "human", "ageless", "grown"].filter((key) => person[key] !== undefined).map((key) => [key, person[key]]));
+const factsOf = (person) => Object.fromEntries(["stopped", "human", "ageless", "grown", "adultBefore"].filter((key) => person[key] !== undefined).map((key) => [key, person[key]]));
 export const withPerson = (circle, person) => {
   const c = normalizeCircle(circle);
   const read = normalizePerson(person);
   if (!read) return c;
   // (The day somebody stopped growing older is never set by what is said of them: only ageless.js gives it, and their card keeps it.)
   // (Nor is it ever made up here that somebody is ageless, or grown: those facts stay as their card has them, and a new card has none.)
-  const { stopped: _said, human: _human, ageless: _ageless, grown: _grown, ...next } = read;
+  const { stopped: _said, human: _human, ageless: _ageless, grown: _grown, adultBefore: _before, ...next } = read;
   // By its id first: a card renamed onto another's name overwrote that one. Such a rename is refused (nameTaken).
   const byId = next.id ? c.people.findIndex((p) => p.id === next.id) : -1;
   if (byId >= 0 && nameTaken(c, next)) return c;
@@ -516,8 +518,13 @@ export const applyCircleOps = (circle, ops, { date = "", skip = false, room = 0,
 };
 
 // The Advisor's reply: its [CIRCLE] lines filed and taken out. { world, changed, notes, reply }
-export const fileCircleReply = (world, reply, { date = "", robot = null } = {}) => {
-  const ops = readCircleLines(reply, { tagged: true });
+// `righted`: which of its lines gave an age that has been put right already (ageRight.js agesRightedBy), so that the rest of the line alone is filed.
+export const fileCircleReply = (world, reply, { date = "", robot = null, righted = null } = {}) => {
+  const ops = readCircleLines(reply, { tagged: true }).map((line, index) => {
+    if (!righted?.has(index)) return line;
+    const { born: _born, age: _age, grown: _grown, ...fields } = line.fields;
+    return { ...line, fields };
+  });
   if (!ops.length) return { world, changed: false, notes: [], reply: String(reply ?? "") };
   const applied = applyCircleOps(world?.circle, ops, { date, robot, friendly: statsAtWork(world).startsFriendly, aged: agedIn(world) });
   return { world: applied.changed ? { ...world, circle: applied.circle } : world, changed: applied.changed, notes: applied.notes, refused: applied.refused, reply: withoutCircleLines(reply) };
@@ -726,6 +733,7 @@ const ADVISOR_GRAMMAR = [
   "Keep the cards up to date yourself, without being asked; he never has to add anyone by hand:",
   "- Add someone the moment the story makes them his: he appoints, recruits, hires, summons or creates them, they swear themselves to him, or he takes them on as an agent, commander, advisor or guard (group: circle); or he and someone become friends (group: friend); or he makes a secret deal with anyone or anything to work for him unknown to the world, or sends someone in as a hidden agent (group: secret, with the deal). Fill in every field the story has given (title, role, species, powers, where, orders); leave out what it has not.",
   AGE_RULE,
+  "- When he says that an age on the cards is wrong, put it right at once, without questions: [CIRCLE] update | name: <name> | age: <the age he says>. Never do it of your own accord. Somebody who has been under 18 since their record began stays so until their 18th birthday: say so, and write no line.",
   "- Write a deed line whenever one of them does something in the story, and an update when they are sent somewhere, given new orders, hurt, lost or killed. Use their names exactly as the cards have them, and never add someone who is already there.",
   "- People: everyone else in his life who will come up again: a teacher, a boss, a colleague, a classmate, a neighbour, a landlord, a doctor, a coach, a rival (group: people). Add one the second time they appear, or the first time if they plainly matter (his new boss, his form tutor), always with met where he has met them (where and how, and the day). role is who they are to him (\"maths teacher at Westbrook Academy\"); where is where he knows them from, his school or job named exactly as his Character sheet has it; standing and feels say how they get on with him and why. Move their standing when the story changes it (he aces her exam: warm; he skips three shifts: cold), with a deed for what happened between them. They are not his to command: they do what they would do.",
   "- Everyone in his life has one card here, the women he courts or sleeps with too: the game gives one to everyone in the household's records and on his phone, and keeps a person's notes, where they met and how things stand (relationship) the same on her card and her contact. Her romance itself (nights, lover, profile) is filed in the household's records; never remove her card when she becomes romantic.",

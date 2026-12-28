@@ -53,6 +53,71 @@ import { RELEASES } from "./notesReleases.js";
 // The updates since the notice existed, newest first (new ones at the top); with the past (notesPast.js) they
 // make UPDATES, newest first by date.
 const NEW_UPDATES = [
+  // Ten more superweapons (docs/integration/space-weapons/README.md).
+  {
+    id: "2026-12-ten-superweapons",
+    kind: "major",
+    date: "2026-12-28",
+    banners: [{
+      theme: "spaceAge",
+      scene: "tenWeapons",
+      title: "Ten more superweapons",
+      lead: "Freeze a world, fold a star, or drop an army from the Sun.",
+      sections: [
+        { heading: "For war", icon: "swords", items: ["The Rookery is a carrier as long as a country, full of robot craft. It counts as 200 Cruisers, and pirates keep away from it.", "The Falling Legion drops a million robot soldiers into a war on the Earth. The Long Stone empties one region and leaves a crater you can see from space."] },
+        { heading: "For whole worlds", icon: "map", items: ["The Long Winter is a shade as wide as a world. Hang it before a planet and it freezes over, until you take it away.", "The Comet Rain makes a sea world out of a dry one. The Core Thief takes a world's heart, and with it more metal than you can use."] },
+        { heading: "For the stars", icon: "star", items: ["The Flare Hook burns the pirates at a star, the Listening Dark hears their raids before they come, and the Mirror Shore keeps them away from a star for good.", "The Black Seed folds a star into a black hole, with your worlds still round it."] },
+        { heading: "Where to find them", icon: "eye", items: ["Open Space, zoom out to the galaxy, and its card says what each one needs. You can change them all under Rules & AI."] },
+      ],
+      button: "To the stars",
+    }],
+  },
+  // The superweapons, and ships that are smaller and glide (docs/integration/space-weapons/README.md, space-age/fleets-flying.md).
+  {
+    id: "2026-12-superweapons",
+    kind: "major",
+    date: "2026-12-28",
+    banners: [{
+      theme: "spaceAge",
+      scene: "weapons",
+      title: "Two superweapons",
+      lead: "Destroy a planet and watch it break apart, or fly a moon of your own.",
+      sections: [
+        { heading: "The Sunderer", icon: "swords", items: ["The Sunderer is a satellite that opens up and breaks a planet apart with one beam. Everybody gets out first, you watch it happen, and a field of asteroids is left for your Freighters."] },
+        { heading: "The Errant Moon", icon: "star", items: ["The Errant Moon is a moon of steel you fly from star to star. Up to a billion people live on it, and so can you."] },
+        { heading: "Where to find them", icon: "map", items: ["Open Space, zoom out to the galaxy, and its card says what each one needs. You can change both under Rules & AI."] },
+        { heading: "Your ships", icon: "eye", items: ["Ships are smaller beside the worlds they fly round.", "Skip time with Space open, and watch your ships fly along their way."] },
+      ],
+      button: "To the stars",
+    }],
+  },
+  // A wrong age, put right (docs/integration/ages-and-marks/wrong-ages.md).
+  {
+    id: "2026-12-wrong-ages",
+    kind: "minor",
+    date: "2026-12-28",
+    banners: [{
+      title: "Put a wrong age right",
+      items: [
+        "Got an adult's age wrong? Tell your Advisor their right age, or type it on their page.",
+        "It's put right on their card and in the rest of your records.",
+      ],
+    }],
+  },
+  // Religions, told to the Advisor (docs/integration/religions/README.md).
+  {
+    id: "2026-12-religions-advisor",
+    kind: "minor",
+    date: "2026-12-28",
+    banners: [{
+      title: "Religions through your Advisor",
+      items: [
+        "Tell your Advisor to found a religion, and say where and what it teaches.",
+        "Tell it to begin a religion somewhere new, or to give it a place of worship.",
+        "Tell it to have a religion take a side in a vote, call its followers to a war, or call for peace.",
+      ],
+    }],
+  },
   // Religions (docs/integration/religions/README.md).
   {
     id: "2026-12-religions",
@@ -330,7 +395,7 @@ const NEW_UPDATES = [
         title: "Ships and fleets",
         lead: "Build ships over the Earth, put them into fleets, and give each fleet one order. It goes on with that by itself until you say otherwise.",
         sections: [
-          { heading: "Nine orders", icon: "gear", items: ["Find the Orbital Dock, then open Space and press Fleets.", "Go somewhere, trade, carry settlers, make a world green, fight, guard, stand over a country, bring help, or come home.", "Skip time with Space open, and watch your ships fly along their way."] },
+          { heading: "Nine orders", icon: "gear", items: ["Find the Orbital Dock, then open Space and press Fleets.", "Go somewhere, trade, carry settlers, make a world green, fight, guard, stand over a country, bring help, or come home."] },
           { heading: "Over the Earth", icon: "swords", items: ["Cruisers count in a war, and when you demand something of a country.", "Freighters land with doctors and food. Power from the Sun and metal from the asteroids make countries need you."] },
           { heading: "Between the stars", icon: "star", items: ["Open a route on a star's card, and what it has to spare goes to another every month.", "Pirates may take a load, never a ship, and later they turn up in the far regions too. A Cruiser at the far end keeps a road safe.", "Find a better engine and every ship has it at its next port."] },
         ],
@@ -370,7 +435,6 @@ const NEW_UPDATES = [
           { heading: "Sights on the way", icon: "star", items: ["A huge black hole in the middle of the galaxy, and more to find among the stars.", "Asteroid fields you can fly into, and comets, Halley's among them on its real date.", "Planets that look nothing alike: deserts, salt flats, cracked ice, rivers of fire. Red giants, white dwarfs and pairs of stars, with clouds of gas between them."] },
           { heading: "Region by region", icon: "map", items: ["Your first colony round another star begins to fill its region. Open the next from a colony of yours, or by a door.", "Five great places each have a prize for getting there. To hold it all is the work of many centuries."] },
           { heading: "Twelve great works", icon: "star", items: ["A ring round a star, a lighthouse no pirate dares come near, a library that finishes your research. There is only ever one of each, and you choose where it stands.", "They take years to build. You see each one on the galaxy and beside its star.", "A governor can build them for you, if you say so."] },
-          { heading: "Superweapons", icon: "swords", items: ["The Sunderer is a satellite that opens up and breaks a planet apart with one beam. Everybody gets out first, you watch it happen, and a field of asteroids is left for your Freighters.", "The Errant Moon is a moon of steel you fly from star to star. Up to a billion people live on it, and so can you.", "The Rookery is a carrier as long as a country, full of robot craft. It counts as 200 Cruisers, and pirates keep away from it.", "The Long Winter is a shade as wide as a world. Hang it before a planet and it freezes over, until you take it away.", "The Falling Legion drops a million robot soldiers into a war on the Earth. The Long Stone empties one region and leaves a crater you can see from space.", "The Comet Rain makes a sea world out of a dry one. The Core Thief takes a world's heart, and with it more metal than you can use.", "The Flare Hook burns the pirates at a star, the Listening Dark hears their raids before they come, and the Mirror Shore keeps them away from a star for good.", "The Black Seed folds a star into a black hole, with your worlds still round it.", "Open Space, zoom out to the galaxy, and its card says what each one needs. You can change them all under Rules & AI."] },
           { heading: "Say it and it's done", icon: "phone", items: ["Once the galaxy is open to you, your Advisor has a second chat for it. Say what you want done up there, in your own words."] },
         ],
         button: "Take all of it",
