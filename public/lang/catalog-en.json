@@ -8737,7 +8737,7 @@
  "For scenario makers: a scenario's priority rules now bind the Advisor's chat too, not only time skips and events.",
  "For scenario makers: a start form can now use {player}, {firstname} and {surname} in its intro, its choices and its record lines. The game fills them in with the name the player typed on the start screen.",
  "For space",
- "For testing: any superweapon anywhere, any money, all research, and building at once",
+ "For testing: any superweapon, ship or place, any money, all research, any date, and all of it at once",
  "For the quickest skips, add that model to your list and choose it for Time skip under Per-task models.",
  "For the stars",
  "For this game only. The scenario keeps its own.",

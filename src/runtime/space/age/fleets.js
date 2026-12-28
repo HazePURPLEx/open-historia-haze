@@ -72,10 +72,10 @@ const LOAD = Object.freeze({ moon: 2e6, venus: 1e7, mars: 1.2e7, mercury: 1.6e7,
 const loadOf = (world, a, b) => Math.max(...[a, b].map((key) => { const place = placeOf(world, key); return starOf(place) ? LOAD_FAR : LOAD[place] || 0; }));
 // What a fleet's trade is worth a month at its full price.
 const tradeOf = (world, one, date) => (one.order?.do === "trade" && one.round && one.ships.freighter ? (one.ships.freighter * loadOf(world, one.order.from, one.order.to) * MONTH * (ECONOMY_DIALS.noFuel + (1 - ECONOMY_DIALS.noFuel) * fuelledOf(world, one, date))) / one.round : 0);
-// Where a fleet takes its fuel, and how much the ones with something to do burn a month: for economy.js.
+// Where a fleet takes its fuel, and how much the ones with something to do burn a month: for economy.js. (Nothing in Dev mode.)
 const fuelsAt = (world, one) => placeOf(world, one.order?.from) || "earth";
 export const fuelledOf = (world, one, date) => restAt(world, starAt(fuelsAt(world, one)), "ships", date);
-export const burnersOf = (world) => fleetsOf(world).filter((one) => one.order).map((one) => ({ id: one.id, place: fuelsAt(world, one), takes: { ships: SHIP_KEYS.reduce((sum, key) => sum + (one.ships[key] || 0) * SHIPS[key].price, 0) * ECONOMY_DIALS.shipFuel } }));
+export const burnersOf = (world) => (devModeOn(world) ? [] : fleetsOf(world)).filter((one) => one.order).map((one) => ({ id: one.id, place: fuelsAt(world, one), takes: { ships: SHIP_KEYS.reduce((sum, key) => sum + (one.ships[key] || 0) * SHIPS[key].price, 0) * ECONOMY_DIALS.shipFuel } }));
 // The same in a word, for a sum that goes by it and by nothing else of his ships (kept.js): which star each burns it at, and where his Builders make a world green.
 export const takesFuel = (world, date) => burnersOf(world).map((one) => `${one.id}:${starAt(one.place)}:${one.takes.ships}`).concat(fleetsOf(world).filter((one) => one.ships.builder && one.order?.do === "green").map((one) => { const now = whereIs(one, date); return `${one.id}:${one.ships.builder}:${one.order.to}:${now.state === "flying" ? "" : now.from}`; })).join("|");
 // Where there is something to trade: the Earth, wherever people of his live, the asteroids once he mines them, and the field each world he destroyed left.
@@ -96,7 +96,7 @@ export const shipsAt = (world, place, what, date, { green = false } = {}) => fle
 // --- Prices -----------------------------------------------------------------------------------------------------------------------------------------
 // What part of its price anything built up there costs him.
 export const shipPart = (world, date) => techAtWork(world).making.cost * (knows(world, "Moon Mines", date) ? 2 / 3 : 1) * backedPrice(world, date) * lessBy(world, "aloft", date);
-// (In Dev mode his ships cost nothing to build and to keep, take no metal, and every kind can be built: devMode.js.)
+// (In Dev mode his ships cost nothing to build and to keep, take no metal and burn no fuel, and every kind can be built: devMode.js.)
 export const priceOfShip = (world, what, date = "") => (SHIPS[what] && !devModeOn(world) ? three(SHIPS[what].price * shipPart(world, date)) : 0);
 // (With the metal it takes that isn't in store where it is built: economy.js.)
 export const metalOfShips = (world, what, many, at, date) => { const star = starAt(placeOf(world, at) || "earth"), loads = devModeOn(world) ? 0 : SHIPS[what].price * many * ECONOMY_DIALS.shipMetal; return { star, ...metalFor(world, star, loads, date) }; };

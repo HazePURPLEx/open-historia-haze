@@ -10,7 +10,7 @@ One switch: ☰, Cheats, Dev mode. It is off in every game until it is switched 
 | --- | --- |
 | Superweapons | Any of them at any star, from the first day, for nothing, ready at once. Sent to another star, it is there the same day. What it is told to do (destroy, freeze, comets, a stone, a heart, a fold) is done that day |
 | Great works | Cost nothing, need no regions and no other works first, stand the same day |
-| Ships | Every kind, from the first day, for nothing: no metal, no research, nothing to keep them. Up to 1,000 an order |
+| Ships | Every kind, from the first day, for nothing: no metal, no fuel, no research, nothing to keep them. Up to 1,000 an order |
 | Travel | Every road takes no time: fleets, missions, supplies, and he himself, who needs no ship. New bases need no research first |
 | Building in Space | Districts, bases, gates: begun and finished with the same press. They cost what they cost: use Money |
 | Worlds | A colony of 1,000 people on any world of any star he can see on the star map, on the best ground still free there |
