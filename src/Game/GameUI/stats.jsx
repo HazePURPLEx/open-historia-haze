@@ -35,6 +35,7 @@ import { relationBetween } from "../../runtime/groupParties.js";
 import { toCountryName } from "../../runtime/ownerNames.js";
 import { relationBandForScore } from "../../runtime/diplomaticStance.js";
 import { RELATION_CATEGORY_LABELS } from "../../runtime/diplomaticViews.js";
+import { warSaid } from "../../runtime/withThe.js";
 import { assessPoliticalLandscape, ensureCountryAssessed, ensureIntelligenceRated, ensureMilitaryFigures, generateCountryStatSheet, pendingCountryStatSheet, readOpenedIntercepts } from "../AI/gameplayLazy.js";
 import { wantsRating } from "../AI/militaryRating.js";
 import { militaryLookup, militaryReadinessOf } from "../../runtime/militaryStats.js";
@@ -1237,7 +1238,7 @@ const DiplomacySection = ({ world, identity, targetCountry, viewerPolity, onPick
             const tone = warStatusTone(war.status);
             // The date as a date, under the name the line has always used, so
             // it stays the catalogued sentence.
-            const startedDate = war.startedLabel;
+            const startedDate = war.startedLabel, title = warSaid(war);
             return (
                 <div data-country-record key={war.id || `${war.title}-${index}`} style={{ borderBottom: "1px solid rgba(156,188,211,0.13)", padding: "0.7rem 0.2rem" }}>
                 <div style={{ alignItems: "flex-start", display: "flex", gap: "0.55rem", justifyContent: "space-between" }}>
@@ -1246,7 +1247,7 @@ const DiplomacySection = ({ world, identity, targetCountry, viewerPolity, onPick
                 vs {war.opponents.length ? war.opponents.join(" · ") : "Unknown opponent"}
                 </div>
                 <div style={{ color: "rgba(255,255,255,0.38)", fontSize: "0.61rem", marginTop: "0.14rem" }}>
-                {war.title || "Canonical conflict"}{startedDate ? ` · since ${startedDate}` : ""}
+                {title || "Canonical conflict"}{startedDate ? ` · since ${startedDate}` : ""}
                 </div>
                 {war.allies.length ? (
                     <div style={{ color: "rgba(255,255,255,0.58)", fontSize: "0.61rem", marginTop: "0.14rem" }}>

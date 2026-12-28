@@ -650,7 +650,7 @@ export const SheetScreen = ({ which, onClose }) => {
             <span>A hangover the day after you were very drunk. People may tease you, and nothing else changes.</span>
           </label>
           {heading("Record of changes")}
-          <RecordChangesList sections={["character"]} />
+          <RecordChangesList sections={["character"]} every />
         </>)}
     </OneWindow>
   );

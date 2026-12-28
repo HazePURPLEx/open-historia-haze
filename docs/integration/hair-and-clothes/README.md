@@ -14,6 +14,7 @@
 | Round 3: sitting down in coats, jackets and shirts | [3](round-3.md) | in the test version |
 | Round 4: box braids, front locks, hems under hands, cloth on the seat | [4](round-4.md) | given to Alpha (in `6aa5a0384` on `claude/project-thread-fk59se`) |
 | Round 5: shorts with two legs, trainers | [5](round-5.md) | pushed, to be checked and joined |
+| Round 6: a long coat in a dance; five looking tools open again | [6](round-6.md) | 28 December, to be joined |
 
 "In the test version" was checked against `origin/try/editor` `1a9697e56`. Round 4 may be there too by now: `git merge-base --is-ancestor <commit> origin/try/editor && echo yes`.
 
@@ -93,10 +94,8 @@ From the second tester, 27 December. **Not started, and not looked at again sinc
 
 Known and small:
 
-- one white speck of collar at the nape between box braids (B-528);
-- thin dark lines along a few folds of skirts and tops; they are gone from long trousers (B-529);
+- thin dark lines along a few folds of skirts and tops, not seen again in round 6 (B-529);
 - a tiny nick in a skirt's or dress's hem beside her thumb, and in his long coat's edge beside his left one;
-- a 3 mm nick where collar and lapel meet, and a faint step beside the fly (B-515);
 - long loose waves end in a dark ragged edge behind the shoulder, by a thin strap;
 - seen from below, a tall heavy man's belly shows under the hem;
 - a few fingertips show through the sleeve with arms folded;

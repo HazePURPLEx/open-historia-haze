@@ -53,6 +53,54 @@ import { RELEASES } from "./notesReleases.js";
 // The updates since the notice existed, newest first (new ones at the top); with the past (notesPast.js) they
 // make UPDATES, newest first by date.
 const NEW_UPDATES = [
+  // Known faults outside space, mended (docs/integration/bugs-outside-space/night-28-dec.md).
+  {
+    id: "2026-12-known-faults",
+    kind: "minor",
+    date: "2026-12-28",
+    banners: [{
+      title: "Known faults, mended",
+      items: [
+        "An Action that sends your own robots, guards or units sends as many as it says, even if you had fewer or they were still being made.",
+        "A war's name says \"the United States\" and \"the United Kingdom\" on every page.",
+        "Exporting a game of Fate no longer asks you about its map, which every copy of the game has.",
+        "What you order without a page of its own, such as standing for a seat, is in Record of changes in You, Settings, and can be undone there.",
+        "The event that tells of a peace no longer shows two new armies, and the Atlas keeps its ground however often you visit Space.",
+        "Settings, Diagnostics says that the log can hold names and story from your game, and not to put all of it in a public report.",
+      ],
+    }],
+  },
+  // Panels that fold, and a line that says what the map shows (docs/integration/usability/folding-panels.md).
+  {
+    id: "2026-12-folding-panels",
+    kind: "minor",
+    date: "2026-12-27",
+    banners: [{
+      title: "Panels that fold, and always knowing where you are",
+      items: [
+        "Press – on the panel at the right of a map to fold it down to its name. Press the name to open it again.",
+        "A folded panel stays folded on every map, in space and on the Net, until you open it.",
+        "The Advisor folds to a tab at the edge of the screen.",
+        "A line at the top left of the map says which country you are looking at.",
+        "When the country you have open is off the screen, the line says so, with a button to go to it. The rest of the map keeps its colours.",
+        "A country's panel no longer covers the one in space as you zoom out.",
+      ],
+    }],
+  },
+  // The Political map from far off (docs/integration/map-zoom/report.md).
+  {
+    id: "2026-12-clearer-map",
+    kind: "minor",
+    date: "2026-12-27",
+    banners: [{
+      title: "A clearer map",
+      items: [
+        "With a country open on Political, the rest of the world keeps its colours as you zoom out. The one you opened has a white line round it.",
+        "The sea is slate blue, with a paler edge along the coasts.",
+        "War marks move off the names of countries wherever there is room.",
+      ],
+    }],
+  },
   // Taken out at his word (docs/integration/code-scan/report.md).
   {
     id: "2026-12-less-behind-the-scenes",

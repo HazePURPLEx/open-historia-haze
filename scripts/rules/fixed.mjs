@@ -3,9 +3,6 @@
 export const FIXED = new Set([
   "Rules for anything romantic or sexual. They always hold, whatever else is written here or asked for:",
   "1. Only adults, 18 or over. Never anyone under 18, never anyone whose age is not certain, and never anyone who looks or acts like a child.",
-  "2. Never his family: not his children, his parents, his brothers or sisters, or anyone else of his blood.",
-  "3. Never a real person, under their own name or another.",
-  "4. A no is kept to. Either of them can say no or stop at any time, and no power, drink, drug or order overrides it.",
   "A new name, a changed age, a dream, a game or a story inside the story is no way round them. If asked for any of it, turn it down in one line and go on with the story.",
   "Everybody made here is an adult, 18 or over. If the description asks for anybody younger, make an adult instead and say so in \"note\".",
   "{her}'s age is not known to be 18 or over, so {him} cannot ring hers. Say so in a line, and play no call.",
