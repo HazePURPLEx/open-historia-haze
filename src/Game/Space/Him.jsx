@@ -22,9 +22,9 @@ function Along({ world, date, picked, onChange, busy = false }) {
 }
 const Stay = ({ value, onChange, busy = false }) => <div className="oh-space-ways" role="group" aria-label="How long">{STAYS.map(([key, label]) => <button type="button" key={key} disabled={busy} aria-pressed={value === key} onClick={() => onChange(key)}><b>{label}</b></button>)}</div>;
 
-// Going himself: to one of the places on a world (`place`), or aboard his flagship (`to`).
-export function GoYourself({ place = "", to = "", world, when, said, go = null }) {
-  const { date } = when, now = himOn(world, date), spots = to ? [{ key: to }] : spotsOn(world, place, date), [open, setOpen] = useState(false), [spot, setSpot] = useState(""), [along, setAlong] = useState(null), [stay, setStay] = useState("7");
+// Going himself: to one of the places on a world (`place`; `first`: the one he is looking at), or aboard his flagship (`to`).
+export function GoYourself({ place = "", first = "", to = "", world, when, said, go = null }) {
+  const { date } = when, now = himOn(world, date), spots = to ? [{ key: to }] : spotsOn(world, place, date), [open, setOpen] = useState(false), [spot, setSpot] = useState(first), [along, setAlong] = useState(null), [stay, setStay] = useState("7");
   const key = spots.some((one) => one.key === spot) ? spot : spots.find((one) => one.key !== now?.at)?.key, with_him = along || (now ? now.with.map((one) => one.id) : []), way = key ? wayFor(world, key, date) : null;
   if (!key || ["going", "coming"].includes(now?.state) || (now?.at === key && now.state !== "waiting")) return null;
   const tried = open && way && !way.problem ? withHim(world, { to: key, along: with_him, stay }, when) : null, goes = tried && himOn(tried.world, date);

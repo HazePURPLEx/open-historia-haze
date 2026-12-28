@@ -13,6 +13,7 @@ import { landSaid, standsAt } from "../../runtime/space/age/lands.js";
 import { shipWait, soonerAt } from "../../runtime/space/age/shipWait.js";
 import { ARMOURY, buyFrom } from "../../runtime/shop.js";
 import { coloniesOf } from "../../runtime/space/age/standing.js";
+import { himOn } from "../../runtime/space/age/him.js";
 import { ranked } from "../../runtime/religions/religions.js";
 import { settlersShares } from "../../runtime/religions/settlers.js";
 import { ruleAt } from "../../runtime/space/age/governed.js";
@@ -23,6 +24,7 @@ import { daysOf, firstSaid, gainSaid, groundOf, lowerName, manySaid, metalSaid, 
 import { GovernedLine, Governor, whoGoes } from "./Governor.jsx";
 import { GreenCard } from "./GreenCard.jsx";
 import { Lines } from "./Lines.jsx";
+import { GoYourself } from "./Him.jsx";
 import { LuxuriesHere } from "./Wares.jsx";
 import { FactionRow } from "./Factions.jsx";
 import { factionAt } from "../../runtime/space/age/theirs.js";
@@ -69,10 +71,18 @@ function Colony({ id, world, colony, player, when, said, wanted, opens, go, map,
       </article>
       {theirs ? <article><p>They build here for themselves now, and pay their own way. You get some trade out of it. Win them back and it is yours to build again.</p><button type="button" className="oh-space-go" onClick={() => onFactions(holder.id)}>See what that takes</button></article> : tab === "build" ? <Build {...{ world, colony, player, date, now, first, at, what, stands, said, act, setMine, setTab, go }} /> : <People {...{ world, colony, player, when, now, said, act, go }} />}
       {said.error && <p role="alert" className="oh-space-no">{said.error}</p>}
+      <OnFoot {...{ id, colony, world, when, said, map, go }} />
       {!theirs && <Lines world={world} date={date} at={id} place={colony.place} />}
       {!theirs && <LuxuriesHere colony={colony} world={world} date={date} />}
     </>}
   </div>;
+}
+
+// Going about in it on foot (walk/Walk.jsx): once he is there himself. Until then, the way there.
+function OnFoot({ id, colony, world, when, said, map, go }) {
+  const him = himOn(world, when.date), at = him?.state === "there" ? him.at : him?.state === "waiting" ? him.from : "", key = colony.base || id;
+  if (![id, colony.id, colony.base].filter(Boolean).includes(at)) return <GoYourself key={key} place={colony.place} first={key} {...{ world, when, said, go }} />;
+  return <article><small>You are here</small><p>Go through its streets on foot, and meet who lives there.</p><button type="button" className="oh-space-go" onClick={() => map.walk(id)}>Walk here</button></article>;
 }
 
 function Build({ world, colony, player, date, now, first, at, what, stands, said, act, setMine, setTab, go }) {
@@ -85,11 +95,12 @@ function Build({ world, colony, player, date, now, first, at, what, stands, said
     <div className="oh-space-line"><span>Districts</span><b>{now.built} of {size}</b></div>
     {at < 0 && <p>{now.free.length ? "Press a free plot on the ground, marked in gold." : more?.people && colony.people >= now.room * 0.97 && now.room < more.people ? "It is full, and every plot is built on. Press one and put homes there, and it can grow again." : more?.people && more.domes ? `Every plot is built on. The next opens at ${peopleSaid(more.people)}, once you have found Domes. Press one to put something else there.` : more?.people ? `Every plot is built on. The next opens at ${peopleSaid(more.people)}. Press one to put something else there.` : more ? "Every plot is built on. More open once you have found Domes. Press one to put something else there." : "Every plot is built on. Press one to put something else there."}</p>}
     {at >= 0 && <>
-      <h3>{busy ? `${districtOf(stands.what).name}, being built` : stands ? districtOf(stands.what).name : "Put a district here"}</h3>
+      <h3>{busy ? `${districtOf(stands.what).name}, being ${stands.lost ? "mended" : "built"}` : stands ? districtOf(stands.what).name : "Put a district here"}</h3>
       {!stands && first?.at === at && <p className="oh-colony-first">{firstSaid(first, now.room - colony.people)}</p>}
       {first?.why === "swap" && first.at === at && <p className="oh-colony-first">{firstSaid(first)}</p>}
       {stands && !busy && <p>{districtOf(stands.what).does}{plotOn(colony, at, date)?.does > 1 ? ` It does ${Math.round((plotOn(colony, at, date).does - 1) * 100)}% more here.` : ""}</p>}
       {stands && !busy && stands.what === "garrison" && <Armoury {...{ player, date, said, rich }} />}
+      {busy && stands.lost && <p>This dome lost its air on <span data-no-translate="">{daySaid(stands.lost)}</span>. It gives nothing until it is mended.</p>}
       {busy && <p>{districtOf(stands.what).does} Ready on <span data-no-translate="">{daySaid(stands.on)}</span>.{stands.was ? ` Until then the ${lowerName(stands.was)} there goes on.` : ""}</p>}
       {!busy && <>
         {stands && <small>Put something else there</small>}
