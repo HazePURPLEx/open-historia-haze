@@ -110,6 +110,23 @@ const NEW_UPDATES = [
       button: "To the stars",
     }],
   },
+  // Walking in one's own colonies (docs/integration/space-age/next/walking.md).
+  {
+    id: "2026-12-walk-here",
+    kind: "minor",
+    date: "2026-12-28",
+    banners: [{
+      title: "Walk in your own colonies",
+      items: [
+        "Travel to one of your colonies, open its card and press Walk here: you go through its streets on foot, with the buildings you put there.",
+        "Meet the people who live there. Stand near somebody and press E to talk to them, by typing, as on your phone.",
+        "Under glass domes the locks let you out in your suit. Where you have made the air good, you just walk on.",
+        "Every world pulls as hard as it really does, so on the Moon you jump high. Where there is no air you see the stars by day.",
+        "Press I for your things. Weapons you have with you are on 1 to 9, and work on anyone and anything.",
+        "What you do there counts: people you kill are dead, and a dome you break has to be mended. It is one change, with its Undo.",
+      ],
+    }],
+  },
   // What he does in one part and what it does in another (docs/integration/links/README.md).
   {
     id: "2026-12-what-you-do-counts",

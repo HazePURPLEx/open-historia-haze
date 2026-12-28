@@ -84,7 +84,7 @@ function Colony({ id, world, colony, player, when, said, wanted, opens, go, map,
 function OnFoot({ id, colony, world, when, said, map, go }) {
   const him = himOn(world, when.date), at = him?.state === "there" ? him.at : him?.state === "waiting" ? him.from : "", key = colony.base || id;
   if (![id, colony.id, colony.base].filter(Boolean).includes(at)) return <GoYourself key={key} place={colony.place} first={key} {...{ world, when, said, go }} />;
-  return <article><small>You are here</small><p>Go through its streets on foot, meet who lives there, and out through the locks in your suit.</p><button type="button" className="oh-space-go" onClick={() => map.walk(id)}>Walk here</button></article>;
+  return <article><small>You are here</small><p>Go through its streets on foot, and meet who lives there.</p><button type="button" className="oh-space-go" onClick={() => map.walk(id)}>Walk here</button></article>;
 }
 
 function Build({ world, colony, player, date, now, first, at, what, stands, said, act, setMine, setTab, go }) {
