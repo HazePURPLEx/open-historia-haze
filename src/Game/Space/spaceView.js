@@ -6,6 +6,8 @@ import { PLACES } from "../../runtime/space/places.js";
 import { craftOn, supplyOf } from "../../runtime/space/program.js";
 import { standsAt } from "../../runtime/space/age/lands.js";
 import { warshipsAt } from "../../runtime/space/age/raids.js";
+import { himOn } from "../../runtime/space/age/him.js";
+import { flownShip } from "../../runtime/space/age/pilot.js";
 import { ageOf } from "../../runtime/space/age/record.js";
 import { fleetAt, fleetsOf, orderSaid } from "../../runtime/space/age/fleets.js";
 import { withThe } from "../../runtime/withThe.js";
@@ -39,7 +41,8 @@ export const skyOf = (world, player, date) => {
   const run = new Set(space.bases.map((one) => one.marker).filter(Boolean)), idOf = (marker) => clean(marker.id) || clean(marker.name);
   const bases = [...living.filter((base) => base.place !== "orbit").map((base) => { const at = spot(base, story.find((one) => idOf(one.marker) === base.marker)?.marker); return { id: base.id, name: base.name, place: base.place, lng: at.lng, lat: at.lat }; }), ...story.filter((one) => one.place !== "orbit" && !run.has(idOf(one.marker))).map(({ marker, place }) => ({ id: idOf(marker), name: marker.name, place, lng: marker.surface?.lng, lat: marker.surface?.lat }))];
   const sats = [...space.craft.filter((one) => one.kind === "satellites" && one.due <= date), ...story.filter((one) => one.place === "orbit" && !one.station).map(({ marker }) => ({ id: idOf(marker), count: 1 }))], all = sats.reduce((sum, one) => sum + one.count, 0), share = Math.min(1, DOTS / Math.max(1, all));
-  return { craft: [...craft, ...going], supplies, bases, satellites: sats.flatMap((one) => Array.from({ length: Math.max(1, Math.round(one.count * share)) }, (_, n) => ({ id: `${one.id}:${n}` }))).slice(0, DOTS), vault: vaultSeen(world), others: OTHERS.filter(({ from }) => from <= date), stations: [...living.filter((base) => base.place === "orbit"), ...story.filter((one) => one.station && !run.has(idOf(one.marker))).map(({ marker }) => ({ id: idOf(marker), name: marker.name }))].map(({ id, name }) => ({ id, name })), fleets: fleetsIn(world, date), wheels: stationsOn(world, date).filter((one) => !one.base).map(({ id, name, size, place, owner }) => ({ id, name, size, place, his: isYou(owner) })), date };
+  const aboard = flownShip(world) ? himOn(world, date)?.at : "";
+  return { craft: [...craft, ...going], supplies, bases, satellites: sats.flatMap((one) => Array.from({ length: Math.max(1, Math.round(one.count * share)) }, (_, n) => ({ id: `${one.id}:${n}` }))).slice(0, DOTS), vault: vaultSeen(world), others: OTHERS.filter(({ from }) => from <= date), stations: [...living.filter((base) => base.place === "orbit"), ...story.filter((one) => one.station && !run.has(idOf(one.marker))).map(({ marker }) => ({ id: idOf(marker), name: marker.name }))].map(({ id, name }) => ({ id, name })), fleets: fleetsIn(world, date), wheels: stationsOn(world, date).filter((one) => !one.base).map(({ id, name, size, place, owner }) => ({ id, name, size, place, his: isYou(owner), docked: id === aboard })), date };
 };
 // (A warship at the star the pirates live at has it the day after: pirates.js, farPirates.js. Said once their star is known.)
 const atPirates = (world, fleet, date) => { const { pirates, farPirates } = ageOf(world); return [pirates, farPirates].some((one) => one?.found && one.base && warshipsAt(world, one.base, date).some(({ id }) => id === fleet.id)); };

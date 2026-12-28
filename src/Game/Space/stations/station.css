@@ -8,6 +8,8 @@
 .oh-station-panel > aside { background: rgba(15, 19, 24, .95); border: 1px solid var(--line); border-radius: 14px; bottom: auto; max-height: calc(100% - 2rem); outline: none; pointer-events: auto; right: 1rem; top: 1rem; user-select: text; -webkit-user-select: text; width: 27rem; }
 .oh-station-panel > aside > header { align-items: center; display: flex; gap: 1rem; justify-content: space-between; }
 .oh-station-panel h2 { font-size: 1.5rem; margin: 0; }
+/* (The panel says what it is, so the board in it needn't.) */
+.oh-station-panel .oh-jobs > small { display: none; }
 .oh-station-panel p { line-height: 1.4; margin: .3rem 0; }
 .oh-station-panel .oh-station-keeper { border-left: 3px solid var(--gold); margin: .2rem 0 .8rem; padding-left: .8rem; }
 .oh-station-keeper b { color: var(--gold); display: block; }
@@ -21,7 +23,7 @@
 .oh-station-goods li { align-items: center; border-top: 1px solid var(--line); display: grid; gap: .1rem .5rem; grid-template-columns: minmax(0, 1fr) auto auto; padding: .6rem 0; }
 .oh-station-goods li > b { font-size: 1rem; grid-column: 1; }
 .oh-station-goods li > span { color: var(--soft); font-size: .88rem; grid-column: 1; grid-row: 2; }
-.oh-station-goods em { color: #9fd3a4; font-style: normal; font-weight: 600; margin-left: .5rem; }
+.oh-station-goods em { color: #9fd3a4; display: block; font-style: normal; font-weight: 600; }
 .oh-station-goods em[data-dear] { color: #f0cd8b; }
 .oh-station-goods button { background: rgba(244, 241, 234, .06); border: 1px solid rgba(244, 241, 234, .22); border-radius: 10px; color: var(--ink); cursor: pointer; font: inherit; font-size: .9rem; font-weight: 700; grid-row: 1 / span 2; min-height: 2.5rem; min-width: 4.6rem; padding: 0 .7rem; }
 .oh-station-goods button:hover:not(:disabled) { border-color: var(--gold); }

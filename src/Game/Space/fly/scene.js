@@ -9,7 +9,7 @@ import { createEarth, createSky } from "./earth.js";
 import { changeShip, createFlight, DRONES, EARTH, groundAt, MOST_ROCKS, nearest, SHIPS, step } from "./flight.js";
 import { overWorld } from "../seat/seat.js";
 import { createStation } from "../stations/look.js";
-import { berthOf, createGlide, halfOf, hangs, keepOff, OVER, REACH } from "../stations/near.js";
+import { berthOf, clearOf, createGlide, halfOf, hangs, keepOff, OVER, REACH } from "../stations/near.js";
 import { METRES } from "../../../runtime/space/shipSizes.js";
 import { createGazing } from "./gaze.js";
 import { createGiant, createWorld } from "./planet.js";
@@ -73,7 +73,7 @@ export const createFly = (canvas, { place: first_, calm = false, craft: first = 
   // Small pieces that only fly off and are gone: nothing hits them.
   const chip = (at, r, quick, tone, way) => { if (chips.length > 60) chips.shift(); chips.push({ at: at.clone(), way: V(dice() - 0.5, dice() - 0.5, dice() - 0.5).normalize().multiplyScalar(quick * (0.4 + dice())).add(way), r, tone, shape: Math.floor(dice() * SHAPES), turn: new THREE.Quaternion(), axis: V(dice() - 0.5, dice() - 0.5, dice() - 0.5).normalize(), age: 9, left: 1.5 + 2 * dice() }); };
 
-  const kept = (dt) => { for (const one of stations) { keepOff(one, state, ship.long * METRES * 0.5, seconds); for (const each of state.targets) if (keepOff(one, each, each.r * METRES, seconds) && each.way.lengthSq() < 4) each.way.setLength(2); } return dt; };
+  const kept = (dt) => { for (const one of stations) { keepOff(one, state, ship.long * METRES * 0.5, seconds); for (const each of state.targets) if (each.kind === "rock") clearOf(one, each); else if (keepOff(one, each, each.r * METRES, seconds) && each.way.lengthSq() < 4) each.way.setLength(2); } return dt; };
   const draw = (flying, dt) => {
     const { burn, open, charge } = state; camera.updateMatrixWorld(true); lit.eye.value.copy(camera.position); down.copy(nearest(state, state.at).ball.at).sub(state.at).normalize(); lit.earth.value.copy(down);
     ship.group.position.copy(state.at); ship.group.quaternion.copy(state.turn).multiply(flying ? leant.setFromAxisAngle(V(0, 0, 1), state.bank) : leant.setFromAxisAngle(V(0, 1, 0), Math.PI)); ship.set({ burn: flying ? burn : 0.45, open, charge, sun: SUN, eye: camera.position, earth: down, below: BELOW, seconds });
@@ -138,7 +138,8 @@ export const createFly = (canvas, { place: first_, calm = false, craft: first = 
       const want = calm ? LENS : LENS + (state.boost ? 13 : 0); camera.fov += (want - camera.fov) * ease(3, dt); camera.updateProjectionMatrix(); draw(true, dt);
       const marks = state.targets.filter((one) => one.kind === "drone" || one === state.aimed).map((one) => ({ ...markOf(one), kind: one.kind, aimed: one === state.aimed, hidden: hides(one.at) })), home = markOf({ at: V(), r: balls[0].r }), edge = camera.getWorldDirection(V()).angleTo(V().sub(camera.position)) - Math.asin(Math.min(1, balls[0].r / camera.position.length())), { ball, high } = nearest(state, state.at);
       const places = lands.map((one) => ({ ...markOf(one), key: one.key, name: one.name, land: one.land, lng: one.lng, lat: one.lat, dock: Boolean(one.dock), hidden: hides(one.at, 8), size: one.size, ...(one.station ? { metres: one.at.distanceTo(state.at) * METRES } : {}), near: one.at.distanceTo(state.at) - (one.station ? one.r + REACH - NEAR : balls[0].low) })).sort((a, b) => a.near - b.near);
-      return { speed: state.way.length() * ball.km, high: high * ball.km, over: ball.name || place.name, low: state.low, clear: much < 0.05, places, land: places[0]?.near < NEAR ? places[0] : null, hits: state.hits, ready: state.charge, marks, home: { ...home, seen: edge < ((camera.fov * Math.PI) / 360) * 1.05 } };
+      // (Beside a station his speed is told as its size is, in metres.)
+      const beside = places.some((one) => one.metres < 3000) ? state.way.length() * METRES : null; return { speed: state.way.length() * ball.km, beside, high: high * ball.km, over: ball.name || place.name, low: state.low, clear: much < 0.05, places, land: places[0]?.near < NEAR ? places[0] : null, hits: state.hits, ready: state.charge, marks, home: { ...home, seen: edge < ((camera.fov * Math.PI) / 360) * 1.05 } };
     },
     // His ship brings itself into a station's harbour, seen from behind it: how far that has come, 0 to 1.
     dockAt: (key, dt) => {
