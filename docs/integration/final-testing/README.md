@@ -46,6 +46,7 @@ One agent joins finished work into the test version, `try/editor`. The second te
 | `b8848df6d` (round 10: maps that go round, the last of space) | a large empire: robbed by pirates in a far region, their end by one Cruiser, the Lighthouse begun by hand and finished in a five-year skip, all of it undone; the same year in one skip and in twelve; Political, the Atlas and The Net dragged past the Pacific, with a fleet over New Zealand; a talk in the four rooms of the Earth, drawn by round 9 and by round 10 | can stay |
 | `8e5207b4d` (rounds 11 and 12: the rules page, ordinary scenes, one look button for politicians, interface size, looks for three women) | rules changed, deleted and put back in a scenario, a new game from it and what the pretend AI was then sent; two skips with nothing changed, the same to the byte as round 10; a purchase on the black market; the pages of real and made-up politicians; 80, 100 and 110% in a game, an open scene and the map editor; Seraphina, Valeria and Sophie standing, sitting and dancing, coats on and off; scenes with family and with a politician | can stay |
 | `d3c4f3e91` (round 13: four faults in space) | a fleet's name pressed on Political opens the Fleets page | can stay |
+| `df1793704` (round 14: the second part of the editable rules) | "How the AI lays out its answers" with one line changed and one deleted, on a week's skip with the connection set to Plain text; the writing assistant and Generate Political World with changed instructions; the Shop with "cash only" deleted; possessions limited to 1 with 17 owned; the 18th fleet pressed on Political | can stay |
 
 ## Found, and open when this was written
 Each was sent to the manager of its part. Whether it has been mended since: not looked at again, except where a line says so.
@@ -71,7 +72,8 @@ Each was sent to the manager of its part. Whether it has been mended since: not 
 - Seen once in `b8848df6d`, after about an hour of play: the Atlas had no ground, only the countries on black, until the game was opened again. About fifteen more tries did not bring it back, so the cause is unknown. Look first at whether the map's canvas has lost its context.
 
 **The rules page** (manager G)
-- With "The black market takes cash only" deleted, a purchase is paid from the bank, but the phone's Shop still says "Cash only" and greys out what costs more than the cash in hand: `phone.jsx` gives the Shop a world without `builtInRules`. Seen in `8e5207b4d`; mended in `626c2d4ef` on `claude/project-thread-te3449`, not played here.
+- "Generate Political World" (Scenario Designer, Politics, Generation) sends the AI instructions that stand nowhere on the Rules & AI page and can't be changed: all of the system text of `submit_political_facts`, from `buildRequest` in `src/Game/AI/politicalWorldV3/factCompiler.js`. That file isn't in `scripts/rules/table.mjs`, and `scripts/rules/unlisted.mjs` doesn't name it. Seen in `df1793704`.
+- Mended, checked in `df1793704`: with "cash only" deleted, the phone's Shop still said it.
 
 **War** (manager G)
 - The news of a peace shows an extra "Field Army". Fighters still being made are said to be made, or "nobody called". The message on coming home is wrong. The watch controls are covered at 1100 by 700. "In charge: You" shows during a replay.
