@@ -32,7 +32,7 @@ export const scaleAt = (site, high) => clamp((high / site.top) * site.unit, FOOT
 
 /** `row`: the ship as flight.js has it; `stand`: how high its middle is over the ground when it stands there, in metres; `air`: how much air there is, 0 to 1. */
 export const createWay = ({ site, row, at, turn, way, stand = 2.6, air = 0 }) => ({
-  site, row, stand, air, stage: "air", at: at.clone(), turn: turn.clone(), way: way.clone(), yaw: 0, pitch: 0, bank: 0, burn: 0.6, boost: false, legs: 0, heat: 0, high: highOf(site, at), over: highOf(site, at), scale: scaleAt(site, highOf(site, at)), edge: false, spot: null, seconds: 0,
+  site, row, stand, air, stage: "air", at: at.clone(), turn: turn.clone(), way: way.clone(), yaw: 0, pitch: 0, bank: 0, burn: 0.6, boost: false, legs: 0, heat: 0, high: highOf(site, at), over: highOf(site, at), scale: scaleAt(site, highOf(site, at)), edge: false, came: Math.hypot(at.x, at.z), spot: null, seconds: 0,
 });
 
 const flat = (turn) => { const f = V(0, 0, -1).applyQuaternion(turn); if (Math.hypot(f.x, f.z) < 0.05) f.copy(V(0, 1, 0).applyQuaternion(turn)); return turnBy(0, 1, 0, Math.atan2(-f.x, -f.z)); };
@@ -51,7 +51,7 @@ const quickAt = (state) => Math.min(state.row.speed * state.site.unit, 24 + 0.27
 
 /** One step. `input`: { x, y (the pointer, -1 to 1, y up), ahead, back, left, right, boost }; `least`: he can't go below this yet (the ground isn't ready). */
 export const step = (state, input, lie, dt, least = 0) => {
-  const { site, row, at, turn, way } = state; state.seconds += dt; const lift = (by) => at.addScaledVector(upAt(site, at), by);
+  const { site, row, at, turn, way } = state, was = upAt(site, at); state.seconds += dt; const lift = (by) => at.addScaledVector(upAt(site, at), by);
   if (state.stage === "landed") { way.set(0, 0, 0); state.burn += (0 - state.burn) * ease(1.6, dt); return state; }
   if (state.stage === "landing") {
     // First over the spot and level, then down on it.
@@ -76,16 +76,18 @@ export const step = (state, input, lie, dt, least = 0) => {
     const most_ = quick * (state.boost ? 2 : 1.1), going = way.length(); if (going > most_) way.multiplyScalar(1 - (1 - most_ / going) * ease(4, dt)); const sink = -way.dot(up), let_ = 14 + state.over * 0.62; if (sink > let_) way.addScaledVector(up, sink - let_);
     // What stands in his way he goes round, or stops at.
     const dx = way.x * dt, dz = way.z * dt, free = (x, z) => lie.roof(x, z) + CLEAR < at.y + 14; if (state.high > 700 || free(at.x + dx + Math.sign(dx) * 8, at.z + dz + Math.sign(dz) * 8)) at.add(way.clone().multiplyScalar(dt)); else { at.y += way.y * dt; if (free(at.x + dx + Math.sign(dx) * 8, at.z)) { at.x += dx; way.z = 0; } else if (free(at.x, at.z + dz + Math.sign(dz) * 8)) { at.z += dz; way.x = 0; } else { way.x = way.z = 0; } }
+    // The world is round: he goes on along it, and his way and his nose with him. (He may come out of space so fast that going straight on would throw him off it again.)
+    { const round = new THREE.Quaternion().setFromUnitVectors(was, upAt(site, at)); way.applyQuaternion(round); turn.premultiply(round); }
     // He can't leave the place sideways but by going up again.
-    const high = highOf(site, at), off = Math.hypot(at.x, at.z), reach = NEAR + Math.max(0, high) * WIDER; state.edge = off > reach * 0.985; if (off > reach) { const x = at.x / off, z = at.z / off, out = way.x * x + way.z * z, by = off - reach; at.x -= x * by; at.z -= z * by; if (out > 0) { way.x -= x * out; way.z -= z * out; } lift(high - highOf(site, at)); }
+    const high = highOf(site, at), off = Math.hypot(at.x, at.z), reach = Math.max(NEAR + Math.max(0, high) * WIDER, state.came * Math.min(1, high / site.top)); state.edge = off > reach * 0.985; if (off > reach) { const x = at.x / off, z = at.z / off, out = way.x * x + way.z * z, by = off - reach; at.x -= x * by; at.z -= z * by; if (out > 0) { way.x -= x * out; way.z -= z * out; } lift(high - highOf(site, at)); }
     // The ground, the roofs, and how low he may be yet.
     const floor = Math.max(least, state.high < 1500 || high < 1500 ? lie.roof(at.x, at.z) + CLEAR : CLEAR), now = highOf(site, at); if (now < floor) { const up_ = upAt(site, at), fall = way.dot(up_); if (fall < 0) way.addScaledVector(up_, -fall); lift(now < floor - 3 ? (floor - now) * ease(9, dt) : floor - now); }
   }
   state.high = highOf(site, at); state.over = state.high < 3000 ? state.high - lie.ground(at.x, at.z) : state.high; state.scale = scaleAt(site, state.high);
   // How hot the air gets round him: where there is any, high up, and most while he falls.
   const q = state.high / site.top, sinks = -way.dot(upAt(site, at)) / Math.max(1, state.high), hot = state.air > 0 ? smooth(0, 0.02, state.air) * smooth(1.02, 0.8, q) * smooth(0.07, 0.26, q) * smooth(0.02, 0.2, sinks) : 0; state.heat += (hot - state.heat) * ease(hot > state.heat ? 1.4 : 1, dt);
-  if (state.stage === "air" && state.high > site.top * 1.05 && way.dot(upAt(site, at)) > 0) state.stage = "out";
+  if (state.stage === "air" && state.high > site.top * 1.05 && way.dot(upAt(site, at)) > 0 && V(0, 0, -1).applyQuaternion(turn).dot(upAt(site, at)) > 0) state.stage = "out";
   return state;
 };
-/** From fly/'s flight into this one: whether he is on his way down there now. `reach`: how far off the place he may be, in lengths of fly/. */
-export const goesDown = (flight, site, reach = 75) => { if (!flight.low) return false; const at = site.here(flight.at), front = V(0, 0, -1).applyQuaternion(site.turnHere(flight.turn)); return front.dot(upAt(site, at)) < -0.1 && flight.way.dot(V(0, 0, -1).applyQuaternion(flight.turn)) > 1 && Math.hypot(at.x, at.z) < reach * site.unit; };
+/** From fly/'s flight into this one: whether he is on his way down there now, however flat he comes in. `reach`: how far off the place he may be, in lengths of fly/. */
+export const goesDown = (flight, site, reach = 75) => { if (!flight.low) return false; const at = site.here(flight.at), front = V(0, 0, -1).applyQuaternion(site.turnHere(flight.turn)); return front.dot(upAt(site, at)) < 0 && flight.way.dot(V(0, 0, -1).applyQuaternion(flight.turn)) > 1 && Math.hypot(at.x, at.z) < reach * site.unit; };

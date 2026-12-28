@@ -43,3 +43,11 @@ test("out of space he goes down only where he points at the ground, near the pla
   const go = (input, seconds) => { for (let n = 0; n < seconds / dt; n += 1) { fly(state, { x: 0, y: 0, ...input, aim: { from: state.at.clone(), way: V(0, 0, -1).applyQuaternion(state.turn) }, muzzles: [V(0, 0, -1)] }, dt); if (goesDown(state, site)) return true; } return false; };
   assert.equal(goesDown(state, site), false); assert.equal(go({ ahead: true }, 6), true); assert.equal(goesDown(state, siteOn({ ...MARS, lng: 100 })), false);
 });
+test("however fast and flat he comes in, he stays down and isn't thrown off the world again", () => {
+  const site = siteOn(MARS), balls = [{ at: V(), r: MARS.r, low: MARS.low, km: MARS.km }], top = MARS.r + MARS.low;
+  for (const ship of ["kestrel", "bastion"]) for (const side of [0, 60]) for (const deg of [45, 20, 12, 5]) {
+    const a = side / MARS.r, up = V(Math.sin(a), Math.cos(a), 0), d = up.clone().multiplyScalar(-Math.sin((deg * Math.PI) / 180)).addScaledVector(V(up.y, -up.x, 0), Math.cos((deg * Math.PI) / 180)), from = up.clone().multiplyScalar(top).addScaledVector(d, -500), state = createFlight({ ship, at: from.applyQuaternion(site.turn).toArray(), ahead: d.clone().applyQuaternion(site.turn).toArray(), balls }); let down = null;
+    for (let n = 0; n < 900 && !down; n += 1) { state.targets = []; fly(state, { x: 0, y: 0, ahead: true, boost: true, aim: { from: state.at.clone(), way: V(0, 0, -1) }, muzzles: [V(0, 0, -1)] }, dt); if (goesDown(state, site)) down = createWay({ site, row: state.row, at: site.here(state.at), turn: site.turnHere(state.turn), way: site.wayHere(state.way), air: 1 }); }
+    assert.ok(down, `${ship} ${side} ${deg} goes in`); run(down, { ahead: true, boost: true }, 45, open, 0, (now) => assert.notEqual(now.stage, "out", `${ship} ${side} ${deg}`)); assert.ok(down.high < 3000, `${ship} ${side} ${deg}: ${down.high}`);
+  }
+});
