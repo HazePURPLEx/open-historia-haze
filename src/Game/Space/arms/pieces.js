@@ -1,6 +1,6 @@
 /*! Open Historia — pieces that more than one weapon has: grips, triggers, sights, screws, joints © 2026 Nicholas Krol, AGPL-3.0-or-later (see LICENSE). */
 // Millimetres, as kit.js has them: f forwards, y up, x to the right; 0 where the web of the thumb lies on the grip.
-import { builder, KIND, oblong, soft } from "./kit.js";
+import { builder, KIND, oblong, soft, whole } from "./kit.js";
 
 export const GLOW = (color) => ({ color, rough: 0.4, metal: 0, kind: KIND.glow, wear: 0 });
 // The grip every long weapon has, and the trigger with its guard.
@@ -24,8 +24,8 @@ export const round = (x, y, r, many = 40) => ringOf(r, many, x, y);
 const ringOf = (r, many = 32, x = 0, y = 0) => Array.from({ length: many }, (_, n) => [x + Math.cos((n / many) * 6.2832) * r, y + Math.sin((n / many) * 6.2832) * r]);
 /** On both sides at once: `work(from, to)` with what lies from `w` to `w + out`, right and left. */
 export const both = (w, out, work) => { work(w, w + out); work(-w - out, -w); };
-/** A joint between two plates: a fine dark line through `spots` ([f, y]) on both flanks, whose surface is at x = w. */
-export const joint = (b, spots, w, wide = 0.9) => { b.of("bore"); for (let n = 1; n < spots.length; n += 1) { const [a, c] = [spots[n - 1], spots[n]], l = Math.hypot(c[0] - a[0], c[1] - a[1]) || 1, u = [((c[0] - a[0]) / l) * wide * 0.5, ((c[1] - a[1]) / l) * wide * 0.5], ring = [[a[0] - u[0] - u[1], a[1] - u[1] + u[0]], [c[0] + u[0] - u[1], c[1] + u[1] + u[0]], [c[0] + u[0] + u[1], c[1] + u[1] - u[0]], [a[0] - u[0] + u[1], a[1] - u[1] - u[0]]]; both(w, 0.08, (x0, x1) => b.side(ring, x0, x1, { b: 0 })); } };
+/** A joint between two plates: a fine dark line through `spots` ([f, y]) on both flanks, whose surface is at x = w. (Of something that glows: a line of light.) */
+export const joint = (b, spots, w, wide = 0.9, stuff = "bore") => { b.of(stuff); for (let n = 1; n < spots.length; n += 1) { const [a, c] = [spots[n - 1], spots[n]], l = Math.hypot(c[0] - a[0], c[1] - a[1]) || 1, u = [((c[0] - a[0]) / l) * wide * 0.5, ((c[1] - a[1]) / l) * wide * 0.5], ring = [[a[0] - u[0] - u[1], a[1] - u[1] + u[0]], [c[0] + u[0] - u[1], c[1] + u[1] + u[0]], [c[0] + u[0] + u[1], c[1] + u[1] - u[0]], [a[0] - u[0] + u[1], a[1] - u[1] - u[0]]]; both(w, 0.08, (x0, x1) => b.side(ring, x0, x1, { b: 0 })); } };
 /** Joints across the top, from one flank to the other, at each f. */
 export const across = (b, at, y, w, wide = 0.9) => { b.of("bore"); for (const f of at) b.block(-w, w, y, y + 0.08, f - wide / 2, f + wide / 2, 0); };
 /** Screws with a six-sided hole, sunk into both flanks. */
@@ -64,7 +64,7 @@ const cutOff = (ring, t = 0.06) => ring.flatMap((p, n) => { const a = ring[(n + 
 /** Rings round a line that runs forwards, with what glows inside them. */
 export const coils = (b, f0, f1, many, y, r, { ring = "steel", core = null, wide = 0.42, thick = 3.6 } = {}) => { const step = (f1 - f0) / many; if (core) b.of(core).turn([[f0, 0.1], [f0, r - thick - 1.5], [f1, r - thick - 1.5], [f1, 0.1]], { y, many: 28 }); b.of(ring); for (let n = 0; n < many; n += 1) { const f = f0 + (n + 0.5 - wide / 2) * step, g = f + wide * step; b.turn([[f, r - thick], [f, r - 1], [f + 1, r], [g - 1, r], [g, r - 1], [g, r - thick], [f, r - thick]], { y, many: 36 }); } };
 /** An outline drawn in by `d` on every side (or let out, below 0). */
-export const drawnIn = (ring, d) => { const turn = Math.sign(ring.reduce((sum, p, n) => { const q = ring[(n + 1) % ring.length]; return sum + p[0] * q[1] - q[0] * p[1]; }, 0)); return ring.map((p, n) => { const a = ring[(n + ring.length - 1) % ring.length], c = ring[(n + 1) % ring.length], la = Math.hypot(p[0] - a[0], p[1] - a[1]) || 1, lc = Math.hypot(c[0] - p[0], c[1] - p[1]) || 1, u = [-(p[1] - a[1]) / la, (p[0] - a[0]) / la], v = [-(c[1] - p[1]) / lc, (c[0] - p[0]) / lc], k = d / Math.max(0.35, 1 + u[0] * v[0] + u[1] * v[1]); return [p[0] + (u[0] + v[0]) * k * turn, p[1] + (u[1] + v[1]) * k * turn]; }); };
+export const drawnIn = (ring, d) => { const turn = Math.sign(ring.reduce((sum, p, n) => { const q = ring[(n + 1) % ring.length]; return sum + p[0] * q[1] - q[0] * p[1]; }, 0)); const out = ring.map((p, n) => { const a = ring[(n + ring.length - 1) % ring.length], c = ring[(n + 1) % ring.length], la = Math.hypot(p[0] - a[0], p[1] - a[1]) || 1, lc = Math.hypot(c[0] - p[0], c[1] - p[1]) || 1, u = [-(p[1] - a[1]) / la, (p[0] - a[0]) / la], v = [-(c[1] - p[1]) / lc, (c[0] - p[0]) / lc], k = d / Math.max(0.35, 1 + u[0] * v[0] + u[1] * v[1]); return [p[0] + (u[0] + v[0]) * k * turn, p[1] + (u[1] + v[1]) * k * turn]; }); return d > 0 ? whole(out, ring, ring.map((p, n) => { const q = ring[(n + 1) % ring.length], l = Math.hypot(q[0] - p[0], q[1] - p[1]) || 1; return [((q[1] - p[1]) / l) * turn, ((p[0] - q[0]) / l) * turn]; }), turn) : out; };
 /** A light in a window on both flanks: a narrow metal edge, and the light lying a little deeper inside it. */
 export const lamp = (b, ring, w, stuff, edge = 1.5) => { both(w - 0.6, 1.5, (x0, x1) => b.of(RIM).side(drawnIn(ring, -edge), x0, x1, { b: 0.55, holes: [ring] })); both(w - 0.6, 0.9, (x0, x1) => b.of(stuff).side(ring, x0, x1, { b: 0 })); };
 const RIM = Object.freeze({ color: "#5a5f66", rough: 0.32, metal: 0.95, kind: KIND.metal, wear: 0.3 });
@@ -75,3 +75,10 @@ export const measured = (x0, y0, k, far = Infinity, less = 1) => { const at = (x
 export const trim = (b, spots, w, stuff, { from = 0, wide = 3.4, high = 1.5, r = 3 } = {}) => both(w - 0.4, high + 0.4, (x0, x1) => b.of(stuff).side(soft(drawnIn(spots, from), r), x0, x1, { b: 0.7, holes: [soft(drawnIn(spots, from + wide), Math.max(0, r - wide / 2))] }));
 /** Rings that face right and left round the spot `at` ([f, y]): half a profile, [how far out, radius], ... from the outside in. */
 export const facing = (b, at, stuff, profile, many = 72) => b.of(stuff).moved(([x, h, z]) => [-z, at[1] + h, x - at[0]], (c) => c.turn([...profile.map(([a, r]) => [-a, r]).reverse(), ...profile], { many }));
+
+/** A part set into both flanks: a frame round it, a floor that lies deeper, and bars across the floor. `spots`: its corners; `bars`: how many. */
+export const setIn = (b, spots, w, { frame, floor, bar = frame, bars = 0, wide = 2.6, r = 3 }) => {
+  const f = spots.map((p) => p[0]), y = spots.map((p) => p[1]), f0 = Math.min(...f), f1 = Math.max(...f), y0 = Math.min(...y), y1 = Math.max(...y), hole = soft(drawnIn(spots, wide), Math.max(0.6, r - wide / 2)); both(w - 0.4, 2, (x0, x1) => b.of(frame).side(soft(spots, r), x0, x1, { b: 0.8, holes: [hole] })); both(w - 0.4, 0.75, (x0, x1) => b.of(floor).side(hole, x0, x1, { b: 0 }));
+  const inside = (p) => { let odd = false; for (let n = 0, m = hole.length - 1; n < hole.length; m = n, n += 1) { const [a, c] = [hole[n], hole[m]]; if ((a[1] > p[1]) !== (c[1] > p[1]) && p[0] < ((c[0] - a[0]) * (p[1] - a[1])) / (c[1] - a[1]) + a[0]) odd = !odd; } return odd; };
+  for (let n = 0; n < bars; n += 1) { const at = f0 + ((n + 0.5) / bars) * (f1 - f0); let low = null, high = null; for (let h = y0; h <= y1; h += 0.5) if (inside([at - 2.4, h]) && inside([at + 2.4, h])) { low ??= h; high = h; } if (low !== null && high - low > 5) both(w, 1.3, (x0, x1) => b.of(bar).side(soft([[at - 1.6, low + 1], [at + 1.6, low + 1], [at + 1.6, high - 1], [at - 1.6, high - 1]], 1), x0, x1, { b: 0.5 })); }
+};

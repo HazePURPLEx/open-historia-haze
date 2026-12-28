@@ -19,6 +19,13 @@ export const soft = (points, r, many = 3) => points.flatMap((p, n) => {
   return Array.from({ length: many + 1 }, (_, i) => { const t = i / many, s = 1 - t; return [s * s * from[0] + 2 * s * t * p[0] + t * t * to[0], s * s * from[1] + 2 * s * t * p[1] + t * t * to[1]]; });
 });
 export const oblong = (a0, a1, b0, b1, r = 0) => (r ? soft([[a0, b0], [a1, b0], [a1, b1], [a0, b1]], r) : [[a0, b0], [a1, b0], [a1, b1], [a0, b1]]);
+// Where a bevel is wider than a corner is round, the drawn-in outline would cross itself there: those points all go to where the edges beside them meet.
+export const whole = (inset, ring, sides) => {
+  const many = ring.length, bad = (n) => { const m = (n + 1) % many, s = sides[n]; return (inset[m][0] - inset[n][0]) * -s[1] + (inset[m][1] - inset[n][1]) * s[0] < -1e-6; }, turned = ring.map((_, n) => bad(n)); if (!turned.includes(true) || !turned.includes(false)) return inset;
+  const out = inset.map((p) => [...p]), first = turned.indexOf(false);
+  for (let i = 1; i < many; i += 1) { const a = (first + i) % many; if (!turned[a]) continue; let run = 1; while (turned[(a + run) % many]) run += 1; const c = (a + run) % many, s = sides[(a + many - 1) % many], t = sides[c], p = inset[a], q = inset[c], d = s[0] * t[1] - s[1] * t[0], x = Math.abs(d) < 0.05 ? [(p[0] + q[0]) / 2, (p[1] + q[1]) / 2] : [((p[0] * s[0] + p[1] * s[1]) * t[1] - (q[0] * t[0] + q[1] * t[1]) * s[1]) / d, ((q[0] * t[0] + q[1] * t[1]) * s[0] - (p[0] * s[0] + p[1] * s[1]) * t[0]) / d]; for (let k = 0; k <= run; k += 1) out[(a + k) % many] = x; i += run; }
+  return out;
+};
 const area = (o) => o.reduce((sum, p, n) => { const q = o[(n + 1) % o.length]; return sum + p[0] * q[1] - q[0] * p[1]; }, 0);
 const unit = (v) => { const l = Math.hypot(...v) || 1; return v.map((n) => n / l); };
 // Which way each of the three measures of a piece runs.
@@ -38,7 +45,7 @@ export const builder = () => {
     const rings = [outline, ...holes].map((ring, k) => ((area(ring) > 0) === (k === 0) ? ring : [...ring].reverse())), at = (p, t) => way(p[0], p[1], t), to = (n, t) => unit(way(n[0], n[1], t)), e = Math.min(b, (t1 - t0) * 0.45), insets = [];
     for (const ring of rings) {
       const many = ring.length, sides = ring.map((p, n) => { const q = ring[(n + 1) % many]; return unit([q[1] - p[1], p[0] - q[0]]); });
-      const inset = ring.map((p, n) => { const m = sides[(n + many - 1) % many], s = sides[n], k = Math.min(4, 1 / Math.max(0.2, 1 + m[0] * s[0] + m[1] * s[1])); return [p[0] - e * (m[0] + s[0]) * k, p[1] - e * (m[1] + s[1]) * k]; }); insets.push(inset);
+      const inset = whole(ring.map((p, n) => { const m = sides[(n + many - 1) % many], s = sides[n], k = Math.min(4, 1 / Math.max(0.2, 1 + m[0] * s[0] + m[1] * s[1])); return [p[0] - e * (m[0] + s[0]) * k, p[1] - e * (m[1] + s[1]) * k]; }), ring, sides); insets.push(inset);
       for (let n = 0; n < many; n += 1) {
         const m = (n + 1) % many, s = sides[n], near = (o) => (o[0] * s[0] + o[1] * s[1] > 0.72 ? unit([o[0] + s[0], o[1] + s[1]]) : s), na = near(sides[(n + many - 1) % many]), nb = near(sides[m]), a = ring[n], c = ring[m];
         quad([at(a, t0 + e), to(na, 0), 0], [at(c, t0 + e), to(nb, 0), 0], [at(c, t1 - e), to(nb, 0), 0], [at(a, t1 - e), to(na, 0), 0]);
@@ -101,14 +108,14 @@ export const createArmStuff = (all, { size = 1, far = false, lamps = false } = {
     s.fragmentShader = s.fragmentShader.replace("#include <common>", `#include <common>\nvarying vec3 vAt,vOwn,vTint,vN;varying vec4 vStuff;uniform sampler2D grain;uniform vec3 glow;vec3 lit;${SKY}${FAR}${CELLS}${lamps ? BESIDE : ""}`)
       .replace("#include <color_fragment>", `vec3 an=abs(vN);vec3 o=vOwn*${(1 / size).toFixed(3)};vec2 g=an.y>max(an.x,an.z)?o.xz:an.x>an.z?o.zy:o.xy;vec3 gu=an.x>max(an.y,an.z)?vec3(0.,0.,1.):vec3(1.,0.,0.),gv=an.y>max(an.x,an.z)?vec3(0.,0.,1.):vec3(0.,1.,0.);
       float k=floor(vStuff.z+.5);vec4 fine=texture2D(grain,g*9.),mid=texture2D(grain,g*2.3+.31),wide=texture2D(grain,g*.7+.57);vec3 c=vTint;float rough_=vStuff.x,metal_=vStuff.y;vec2 lean=vec2(0.);lit=vec3(0.);
-      if(k<.5){float line=texture2D(grain,g*vec2(1.7,71.)).r-.5;vec2 s1=vec2(g.x*.94+g.y*.34,g.y*.94-g.x*.34),s2=vec2(g.x*.77-g.y*.64,g.y*.77+g.x*.64);float cut=smoothstep(.70,.80,texture2D(grain,s1*vec2(2.3,120.)).r)*smoothstep(.52,.64,texture2D(grain,g*5.3+.2).g)+smoothstep(.72,.82,texture2D(grain,s2*vec2(3.1,140.)+.4).r)*smoothstep(.54,.66,texture2D(grain,g*4.1+.7).r);
-      rough_+=.07*(mid.r-.5)+.10*(fine.r-.5)+.26*line*metal_-.10*cut;c*=.93+.14*mid.r+.20*line*metal_;c=mix(c,c*1.7+.03,min(1.,cut)*.55*step(.001,vStuff.w));lean=(fine.ba-.5)*.05+vec2(0.,line*.10*metal_+cut*.06);}
+      if(k<.5){float bright=smoothstep(.10,.40,dot(vTint,vec3(.3,.6,.1)))*step(.8,vStuff.y),line=(texture2D(grain,g*vec2(2.3,190.)).r*.6+texture2D(grain,g*vec2(1.1,83.)).r*.4-.5)*mix(1.,.30,bright);vec2 s1=vec2(g.x*.94+g.y*.34,g.y*.94-g.x*.34),s2=vec2(g.x*.77-g.y*.64,g.y*.77+g.x*.64);float cut=smoothstep(.70,.80,texture2D(grain,s1*vec2(2.3,120.)).r)*smoothstep(.52,.64,texture2D(grain,g*5.3+.2).g)+smoothstep(.72,.82,texture2D(grain,s2*vec2(3.1,140.)+.4).r)*smoothstep(.54,.66,texture2D(grain,g*4.1+.7).r);
+      rough_+=.07*(mid.r-.5)+.10*(fine.r-.5)+.26*line*metal_-.10*cut;c*=mix(.93,.97,bright)+mix(.14,.06,bright)*mid.r+.16*line*metal_;c=mix(c,c*1.7+.03,min(1.,cut)*mix(.55,.22,bright)*step(.001,vStuff.w));lean=(fine.ba-.5)*.05+vec2(0.,line*.10*metal_+cut*.06);}
       else if(k<1.5){c*=.86+.28*fine.r;lean=(fine.ba-.5)*.34;rough_+=.12*(mid.r-.5);}
       else if(k<2.5){vec2 q=g*vec2(420.);q=vec2(q.x+q.y,q.x-q.y)*.5;vec2 w=fract(q)-.5;float near=1.-smoothstep(.25,.7,max(fwidth(q.x),fwidth(q.y)));lean=-w*1.3*near;c*=1.-.35*smoothstep(.2,.5,max(abs(w.x),abs(w.y)))*near;rough_+=.1*fine.r;}
       else if(k<3.5){vec2 q=g*900.;float near=1.-smoothstep(.3,.9,max(fwidth(q.x),fwidth(q.y)));lean=vec2(cos(q.x*6.28),cos(q.y*6.28))*.22*near+(mid.ba-.5)*.5+(wide.ba-.5)*.5;c*=.82+.36*mid.r;}
       else if(k<4.5){lean=(mid.ba-.5)*1.1+(fine.ba-.5)*.5;c*=.6+.7*mid.r;rough_+=.35*(wide.r-.4);}
       else if(k<5.5){float f=1.-abs(dot(normalize(vNormal),normalize(vViewPosition)));lit=glow*vTint*mix(2.2,.6,smoothstep(.1,.95,f))*(.78+.44*fine.r);}
-      else if(k<6.5){float f=1.-abs(dot(normalize(vNormal),normalize(vViewPosition)));c*=.94+.10*mid.r;c*=mix(vec3(1.),.86+.2*cos(6.283*(f*1.1+vec3(.0,.33,.67))),.55*smoothstep(.05,.7,f));rough_+=.06*(mid.r-.5);}
+      else if(k<6.5){float f=1.-abs(dot(normalize(vNormal),normalize(vViewPosition)));float lay=texture2D(grain,g*vec2(3.1,9.)+mid.rg*.05).r-.5;c*=.95+.08*mid.r;c*=mix(vec3(1.),.88+.2*cos(6.283*(f*1.4+lay*.45+wide.g*.35+vec3(.0,.33,.67))),.16+.5*smoothstep(.05,.7,f));lean=(mid.ba-.5)*.05;rough_+=.14*lay;}
       else if(k<7.5){vec2 e=cells(g*46.+(mid.rg-.5)*.35);float w=fwidth(e.x)+.012,hot=smoothstep(.30,.62,wide.r*.7+mid.g*.35);c=vec3(.028,.025,.024)*(.6+.8*e.y);lean=(fine.ba-.5)*.5;rough_+=.12*(fine.r-.5);lit=glow*vTint*((1.-smoothstep(.035,.035+w,e.x))*(.35+2.4*hot)+.16*hot*exp(-e.x*9.));}
       else if(k<8.5){vec2 e=cells(g*96.);float w=fwidth(e.x)+.01,line=1.-smoothstep(.055,.055+w,e.x);c=mix(vTint*(.55+.9*e.y),vec3(.62,.42,.15),line);metal_=line;rough_=mix(rough_+.1*e.y,.28,line);lean=vec2(e.y-.5)*.10*(1.-line);}
       else if(k<9.5){float r=g.y*330.+4.*(texture2D(grain,g*vec2(.9,3.)).r-.5)*3.+7.*(wide.r-.5),ring=abs(fract(r*.5)-.5)*2.,pore=texture2D(grain,g*vec2(7.,90.)).r;c*=.62+.5*ring+.35*(pore-.5);rough_+=.2*(pore-.5);lean=vec2(0.,(pore-.5)*.25);}

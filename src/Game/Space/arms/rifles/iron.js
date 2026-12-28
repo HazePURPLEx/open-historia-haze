@@ -1,7 +1,8 @@
 /*! Open Historia — rifles of black iron and bronze with a fire inside, after shapes the owner found © 2026 Nicholas Krol, AGPL-3.0-or-later (see LICENSE). */
 // Shapes: "Sci-Fi Rifles Catalog" by neetu1985.com on Meshy, CC0, measured from the side and built anew, as in plain.js. Whose they are is not said here.
 import { KIND, oblong, soft } from "../kit.js";
-import { across, bolts, bore, both, brake, coils, drawnIn, GLOW, joint, ribs, rifle, round, slots, tubeSight } from "../pieces.js";
+import { across, bolts, bore, both, brake, coils, drawnIn, GLOW, joint, ribs, rifle, round, slots } from "../pieces.js";
+import { boxSight } from "../sights.js";
 
 const IRON = { color: "#1b1a1a", rough: 0.52, metal: 0.7, kind: KIND.metal, wear: 0.35 }, BRONZE = { color: "#96612f", rough: 0.3, metal: 0.98, kind: KIND.metal, wear: 0.15 }, HOT = "#ff6a1a", EMBER = { color: HOT, rough: 0.7, metal: 0.1, kind: KIND.ember, wear: 0 }, FIRE = GLOW(HOT), HIDE = { color: "#3b2417", rough: 0.72, metal: 0, kind: KIND.polymer, wear: 0.1 }, RED = "#ff5a1c";
 // A plate of embers in a bronze frame, on both flanks.
@@ -19,7 +20,7 @@ const bellows = rifle(-40, -7, 4, (b, glass, part) => {
   b.of(BRONZE).side(soft([[-110, 105], [-146, 105], [-148, -62], [-122, -62], [-114, -28]], 4), -23, 23, { b: 5 }); bolts(b, [[-130, 92], [-134, -48]], 23, 3.2); joint(b, [[-120, 66], [-142, 66]], 23); joint(b, [[-122, -20], [-143, -20]], 23); b.of("rubber").side(soft([[-144, 102], [-168, 104], [-170, -56], [-146, -58]], 4), -20, 20, { b: 4 }); ribs(b, -168, -48, 98, 14); b.of(IRON).side(soft([[14, -74], [10, -92], [-4, -100], [-122, -52], [-122, -28], [-44, -50], [-28, -66]], 3), -9, 9, { b: 3 });
   b.of(IRON).side(soft([[300, 12], [212, 12], [214, -6], [240, -14], [262, -40], [280, -36]], 4), -12, 12, { b: 4 }); both(11.6, 1, (x0, x1) => b.of(HIDE).side(soft([[284, 4], [232, 2], [262, -28], [274, -26]], 3), x0, x1, { b: 0.5 }));
   part("mag", (one) => { one.of(IRON).side(soft([[198, 14], [140, 14], [128, -92], [204, -92]], 3), -13, 13, { b: 2.6 }).of(BRONZE).side(soft([[208, -86], [124, -86], [122, -100], [126, -104], [204, -104], [209, -99]], 2), -15.4, 15.4, { b: 2 }); hearth(one, soft([[190, -6], [146, -6], [138, -78], [194, -78]], 3), 13); });
-  b.of(IRON).rail(112, 238, 110.6); const eye = tubeSight(b, glass, 116, 214, 118.6, { r: 16, stuff: IRON, ring: BRONZE });
+  b.of(IRON).rail(112, 238, 110.6); const eye = boxSight(b, glass, 116, 214, 118.6, { stuff: IRON, ring: BRONZE, light: FIRE });
   return { grip: HIDE, guard: BRONZE, muzzle: [578, 60], eye, dot: RED, eject: [26, 54, 86], down: [0.05, -1], fore: [330, 0] };
 });
 
@@ -34,7 +35,7 @@ const furnace = rifle(-28, -4, 4, (b, glass) => {
   // Behind them.
   b.of(IRON).side(soft([[60, 92], [4, 104], [-106, 102], [-110, -30], [-100, -32], [-42, 44], [4, 48], [60, 50]], 4), -20, 20, { b: 5 }); hearth(b, soft([[-34, 92], [-98, 91], [-98, -2], [-50, 56], [-34, 62]], 3), 20); b.of(BRONZE).along(soft([[-21.4, 48], [21.4, 48], [21.4, 98], [16, 104.6], [-16, 104.6], [-21.4, 98]], 2), -22, -10, { b: 1 });
   b.of(BRONZE).side(soft([[-104, 104], [-146, 104], [-148, -62], [-130, -62], [-108, -26]], 4), -23, 23, { b: 5 }); bolts(b, [[-126, 90], [-136, -46]], 23, 3.2); joint(b, [[-110, 60], [-142, 60]], 23); joint(b, [[-114, 0], [-143, 0]], 23); b.of("rubber").side(soft([[-144, 101], [-170, 99], [-172, -50], [-146, -56]], 4), -20, 20, { b: 4 }); ribs(b, -170, -44, 92, 14); b.of(IRON).side(soft([[2, -80], [-2, -96], [-16, -104], [-118, -46], [-110, -18], [-54, -54], [-40, -70]], 3), -9, 9, { b: 3 });
-  b.of(IRON).rail(60, 176, 124.6); const eye = tubeSight(b, glass, 70, 168, 132.6, { r: 16, stuff: IRON, ring: BRONZE });
+  b.of(IRON).rail(60, 176, 124.6); const eye = boxSight(b, glass, 70, 168, 132.6, { stuff: IRON, ring: BRONZE, light: FIRE });
   return { grip: HIDE, guard: BRONZE, muzzle: [605, 75], eye, dot: RED, fore: [265, -22] };
 });
 
@@ -51,7 +52,7 @@ const forge = rifle(-31, -34, 6, (b, glass, part) => {
   b.of(IRON).side(soft([[230, 42], [124, 42], [124, 24], [230, 24]], 2), -20, 20, { b: 3 });
   b.of(IRON).side(soft([[24, 98], [-92, 98], [-96, 8], [-62, 46], [24, 46]], 4), -20, 20, { b: 5 }); hearth(b, soft([[-24, 88], [-84, 88], [-84, 38], [-58, 56], [-24, 56]], 3), 20); b.of(BRONZE).along(soft([[-21.4, 45], [21.4, 45], [21.4, 93], [16, 99.6], [-16, 99.6], [-21.4, 93]], 2), -14, -2, { b: 1 });
   b.of(BRONZE).side(soft([[-90, 116], [-120, 116], [-118, -84], [-98, -84], [-94, -10]], 4), -22, 22, { b: 5 }); bolts(b, [[-104, 100], [-107, -68]], 22, 3.2); joint(b, [[-95, 60], [-114, 60]], 22); joint(b, [[-99, -20], [-113, -20]], 22); b.of("rubber").side(soft([[-117, 114], [-142, 114], [-138, -66], [-116, -72]], 4), -19, 19, { b: 4 }); ribs(b, -139, -56, 106, 13); b.of(IRON).side(soft([[3, -50], [-1, -66], [-14, -74], [-106, -8], [-102, 18], [-48, -26], [-34, -40]], 3), -9, 9, { b: 3 });
-  b.of(IRON).rail(66, 206, 120.6); const eye = tubeSight(b, glass, 78, 176, 128.6, { r: 16, stuff: IRON, ring: BRONZE });
+  b.of(IRON).rail(66, 206, 120.6); const eye = boxSight(b, glass, 78, 176, 128.6, { stuff: IRON, ring: BRONZE, light: FIRE });
   return { grip: HIDE, guard: BRONZE, muzzle: [627, 30], eye, dot: RED, eject: [30, 74, 132], down: [0, -1], fore: [318, -62] };
 });
 export const IRONS = Object.freeze({ bellows, furnace, forge });
