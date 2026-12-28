@@ -32,9 +32,29 @@ nearer the half.
 ## The AI
 
 It is sent nothing new. The line on space and the character sheet were compared, word for word, for the same four months with and without the goods: the same.
-The Advisor can't give these orders yet. That takes new words for the AI, which the owner sees first. Proposed, NOT built in:
+The galaxy Advisor (the chat he has for what is his in space) can't give orders for these goods yet. That takes new words for the AI, which the owner sees
+first. Proposed, NOT built in. The Advisor of life on Earth, skips and scenes would get none of it.
 
-> SPACE > goods | do: sow / research / chart / make / feast / fuel / sell | what: … | to: … | count: …
+**1. Added to its rules**, after its other orders, once he has any of the goods or could get one (607 characters):
+
+```
+[SPACE] sow | world: <name> | loads: <n>
+[SPACE] crystals | do: build works or use | where: <black hole> | loads: <n>
+[SPACE] chart
+[SPACE] relic | name: <relic> | do: sell, show or put away | to: <country that bids, or a home of his>
+[SPACE] make | what: feast food or starlight fuel | loads: <n>
+[SPACE] feast | to: <faction>
+[SPACE] fuel | to: <country> | do: begin or stop
+Rare goods: living seeds turn a world green sooner, black hole crystals speed up his research, a star chart leads to a world with relics, feast food makes a faction like him better, and countries pay for starlight fuel each month.
+```
+
+**2. Added to its count of what he has**, with only the parts that are so (an example, 413 characters; names and numbers are the game's own):
+
+```
+Rare goods: living seeds 80 loads, black hole crystals 14 loads, feast food 2 loads, starlight fuel 3 loads. He can make 6 loads of feast food and 4 loads of starlight fuel. Crystal works: Sagittarius A*; could be built at Cygnus X-1 for £50bn. Next star chart £15bn. Relics: A mask, of black glass, best bid £6.2bn from a museum in France; A toy, of grey clay, on show in his house. Buying starlight fuel: Japan.
+```
+
+Luxuries need no order: they go where they are wanted by themselves.
 
 ## Checked
 
