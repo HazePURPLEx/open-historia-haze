@@ -4,6 +4,7 @@ import { fortuneOf } from "../../runtime/character.js";
 import { himOn } from "../../runtime/space/age/him.js";
 import { fliesRound, flownShip, OWN_SHIPS, ownShipNeeds, ownShipPrice, ownShips, withShipBought, withShipFlown } from "../../runtime/space/age/pilot.js";
 import { stoppedOf } from "../../runtime/space/age/stopped.js";
+import { wayOf } from "../../runtime/space/program.js";
 import { daySaid, moneySaid } from "./spaceView.js";
 import "./yourShip.css";
 
@@ -19,9 +20,11 @@ export function YourShip({ world, player, when, said, go, map, onTree, form = "s
     {flown && !choosing && <><img src={picture(flown.kind)} alt="" /><h3 data-no-translate="">{OWN_SHIPS[flown.kind].name}</h3></>}
     {choosing && <div className="oh-space-jobs" role="group" aria-label="Which ship">{Object.values(OWN_SHIPS).map((ship) => <button type="button" key={ship.key} aria-pressed={kind === ship.key} onClick={() => setPick(ship.key)}><img src={picture(ship.key)} alt="" /><b data-no-translate="">{ship.name}</b>{his.some((each) => each.kind === ship.key) && <i>Yours</i>}<span>{ship.what}</span><span>{ship.gun}</span></button>)}</div>}
     {choosing && !owned && (needs ? <>
+      <div className="oh-space-line"><span>What it costs</span><b>{moneySaid(price)}</b></div>
       <p className="oh-space-under">{needs.tech && needs.site ? "You need Life Support and a launch site of your own first." : needs.tech ? "You need Life Support first." : "You need a launch site of your own first."}</p>
       {needs.tech && <button type="button" className="oh-space-go" data-quiet="" onClick={() => onTree("Life Support")}>Research Life Support</button>}
-      {needs.site && <button type="button" className="oh-space-go" data-quiet="" onClick={() => go({ place: "orbit", form: "site" })}>Build a launch site</button>}
+      {/* (There is nothing to build one for till he has rockets of his own.) */}
+      {needs.site && (wayOf(world, date) === "ride" ? <button type="button" className="oh-space-go" data-quiet="" onClick={() => onTree("Rocketry")}>Research Rocketry for a launch site</button> : <button type="button" className="oh-space-go" data-quiet="" onClick={() => go({ place: "orbit", form: "site" })}>Build a launch site</button>)}
     </> : <>
       <button type="button" className="oh-space-go" disabled={said.busy || poor} onClick={() => void said.write((was) => withShipBought(was, player, kind, when), () => { setOpen(false); setPick(""); if (!flown) onBought?.(); })}>Buy the {one.name}, {moneySaid(price)}</button>
       {poor && <p className="oh-space-under">You have {moneySaid(holds)}.</p>}
