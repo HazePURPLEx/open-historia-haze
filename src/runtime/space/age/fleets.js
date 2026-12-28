@@ -126,7 +126,7 @@ const nextPlace = (world, { at, order }) => {
 };
 const goodsOnly = (fleet) => ({ goods: fleet.order?.do === "trade" && howMany(fleet.ships) === fleet.ships.freighter });
 // The road of a fleet: sooner there where whoever leads it is good at that (named.js).
-const roadFor = (world, fleet, from, to, date, how) => { const road = roadOn(world, from, to, date, how), by = road ? leadsBy(world, fleet, "speed") : 1, days = by > 1 ? diffGameDays(road.leaves, road.arrives) : 0; return days > 1 ? { ...road, arrives: addGameDays(road.leaves, Math.ceil(days / by)) } : road; };
+export const roadFor = (world, fleet, from, to, date, how) => { const road = roadOn(world, from, to, date, how), by = road ? leadsBy(world, fleet, "speed") : 1, days = by > 1 ? diffGameDays(road.leaves, road.arrives) : 0; return days > 1 ? { ...road, arrives: addGameDays(road.leaves, Math.ceil(days / by)) } : road; };
 // How long its trade takes, there and back and in port at both ends, for one that came home on a day. (The first round has as long in port as the rest.)
 const roundOf = (world, fleet, home, leaves) => {
   const from = placeOf(world, fleet.order.from), to = placeOf(world, fleet.order.to), out = roadFor(world, fleet, from, to, leaves, goodsOnly(fleet)), back = out && roadFor(world, fleet, to, from, addGameDays(out.arrives, portDays(world, fleet, to, out.arrives)), goodsOnly(fleet));

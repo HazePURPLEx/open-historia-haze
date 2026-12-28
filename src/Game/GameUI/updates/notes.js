@@ -53,6 +53,21 @@ import { RELEASES } from "./notesReleases.js";
 // The updates since the notice existed, newest first (new ones at the top); with the past (notesPast.js) they
 // make UPDATES, newest first by date.
 const NEW_UPDATES = [
+  // Fleets sent by a press on the map of space (src/Game/Space/send/).
+  {
+    id: "2026-12-send-fleets-on-the-map",
+    kind: "minor",
+    date: "2026-12-31",
+    banners: [{
+      title: "Send your fleets on the map",
+      items: [
+        "Press a fleet on the map of space, then press the planet, moon or star it should go to. It sets off at once.",
+        "Point at a place first and you see the way there and the day it arrives.",
+        "The fleet stays picked while you zoom out, so you can send it to another star too.",
+        "Changed your mind? Press \"Take it back\" on the card. Trade, settlers and war are still ordered on the Fleets page.",
+      ],
+    }],
+  },
   // The same buttons on every place's card (src/Game/Getting/).
   {
     id: "2026-12-one-way-anywhere",
