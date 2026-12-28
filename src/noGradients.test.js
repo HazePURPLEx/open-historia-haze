@@ -19,6 +19,8 @@ const ALLOWED = [
   { file: "src/Game/GameUI/libraryBar.jsx", has: "accentColor}", why: "the Accent of a scenario or a game" },
   { file: "src/Game/GameUI/chat.jsx", has: "${share}%, rgba(255,255,255,0.05) ${share}%", why: "a poll's bar: two flat colours, a hard edge where the share ends" },
   { file: "src/Game/Map/World.jsx", has: "radial-gradient(circle, #fff 0 7%", why: "the flash of a strike on the map, not a surface" },
+  { file: "src/Game/Space/walk/isles/plants.js", has: "const feather = () => picture(", why: "the ribbons of a leaf that grows in the Liss sea world, from its stem to their tips: a plant in the 3D picture, not a surface" },
+  { file: "src/Game/Space/walk/isles/plants.js", has: "const broad = () => picture(", why: "a broad leaf there, from its foot to its tip, likewise" },
   { file: "src/styles.css", has: "1px, transparent 1px)", why: "grid lines one pixel wide" },
   { file: "src/runtime/colorPicker.css", exact: "background:linear-gradient(to top,#000,transparent),linear-gradient(to right,#fff,var(--picker-hue)); }", why: "HSV saturation/value color-space sampling surface" },
   { file: "src/runtime/colorPicker.css", exact: ".oh-color-hue input { appearance:none; width:100%; margin:0; height:14px; border-radius:999px; background:linear-gradient(to right,#f00,#ff0,#0f0,#0ff,#00f,#f0f,#f00); cursor:pointer; }", why: "hue input samples the hue spectrum" },

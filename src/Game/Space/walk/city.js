@@ -84,7 +84,7 @@ const FLOORS = { homes: [paving, PAVE], farm: [paving, "#9b8f7f"], park: [grass,
 export const sideOf = (turn) => ((Math.round((turn - Math.PI / 6) / (Math.PI / 3)) % 6) + 6) % 6;
 const streets = (city) => {
   const b = builder(), lamps = [], trees = [], green = city.bars.life > 0.35, passes = new Set(); // (No lamp stands in the middle of a passage.)
-  for (const one of [...city.ways.flatMap(({ from, to, turn }) => [[from, turn], [to, turn + Math.PI]]), ...city.locks.map(({ at, turn }) => [at, turn])]) passes.add(`${one[0]}/${sideOf(one[1])}`);
+  for (const one of [...city.ways.flatMap(({ from, to, turn }) => [[from, turn], [to, turn + Math.PI]]), ...city.locks.flatMap(({ at, to, turn }) => [[at, turn], [to, turn + Math.PI]])]) passes.add(`${one[0]}/${sideOf(one[1])}`);
   for (const { at } of city.plots) {
     const hex = [1, 0.968, 0.962, 0.9].map((part) => hexagon(at, part)), mid = plotMiddle(at); b.band(hex[0], hex[1], 0, road, LANE).band(hex[1], hex[2], 0.004, metal, "#4d4b48").band(hex[2], hex[3], 0, paving, "#b3a793");
     // (Down to the ground, where the city ends.)
@@ -113,14 +113,21 @@ export const domeParts = (city) => {
 };
 const passages = (city) => {
   const b = builder(); if (!city.domes.length) return b;
-  const arch = (x, z, turn, long, r, from) => { const c = Math.cos(turn), s = Math.sin(turn), at = (l, w, y) => [x + c * l - s * w, y, z + s * l + c * w], steps = 12; for (let n = 0; n < steps; n += 1) { const a = (n / steps) * Math.PI, e = ((n + 1) / steps) * Math.PI, p = (t, k) => [Math.cos(t) * k, Math.sin(t) * k * 1.12 + from]; for (const [k, side] of [[r, 1], [r - 0.35, -1]]) { const [w0, y0] = p(a, k), [w1, y1] = p(e, k), q = [at(-long, w0, y0), at(long, w0, y0), at(long, w1, y1), at(-long, w1, y1)]; b.quad(side > 0 ? [q[0], q[3], q[2], q[1]] : q, panel, side > 0 ? WHITE : "#c9c6bf"); } for (const l of [-long, long]) { const [w0, y0] = p(a, r + 0.12), [w1, y1] = p(e, r + 0.12), [v0, h0] = p(a, r - 0.5), [v1, h1] = p(e, r - 0.5); b.quad([at(l, w0, y0), at(l, w1, y1), at(l, v1, h1), at(l, v0, h0)], metal, DARK, { both: true }); } } const [t0, t1] = [at(-long, 0, from + r * 1.12 - 0.42), at(long, 0, from + r * 1.12 - 0.42)]; b.bar(t0, t1, 0.07, lamp, "#ffe9c8"); };
-  for (const { x, z, turn } of city.ways) arch(x, z, turn, 6.4, 3.1, 0); for (const { x, z, turn } of city.locks) arch(x, z, turn, 3.2, 2.5, 0);
-  // (The locks to the outside are shut: a door of two halves in each, as nobody goes out without air.)
-  for (const { x, z, turn } of city.locks) { const c = Math.cos(turn), s = Math.sin(turn), at = (l, w, y) => [x + c * l - s * w, y, z + s * l + c * w], steps = 12, r = 2.3; for (let n = 0; n < steps; n += 1) { const a = (n / steps) * Math.PI, e = ((n + 1) / steps) * Math.PI, w0 = Math.cos(a) * r, w1 = Math.cos(e) * r; b.quad([at(-2.7, w0, 0), at(-2.7, w1, 0), at(-2.7, w1, Math.sin(e) * r * 1.12), at(-2.7, w0, Math.sin(a) * r * 1.12)], panel, "#a9b0b3", { both: true }); } for (const l of [-2.76, -2.64]) { b.quad([at(l, -0.05, 0), at(l, 0.05, 0), at(l, 0.05, r * 1.11), at(l, -0.05, r * 1.11)], metal, DARK, { both: true }); for (const w of [-0.75, 0.75]) b.quad([at(l, w - 0.28, 1.35), at(l, w + 0.28, 1.35), at(l, w + 0.28, 1.95), at(l, w - 0.28, 1.95)], metal, DARK, { both: true }); } }
+  const arch = (x, z, turn, long, r, from) => { const c = Math.cos(turn), s = Math.sin(turn), at = (l, w, y) => [x + c * l - s * w, y, z + s * l + c * w], steps = 12; for (let n = 0; n < steps; n += 1) { const a = (n / steps) * Math.PI, e = ((n + 1) / steps) * Math.PI, p = (t, k) => [Math.cos(t) * k, Math.sin(t) * k * 1.12 + from]; for (const [k, side] of [[r, 1], [r - 0.35, -1]]) { const [w0, y0] = p(a, k), [w1, y1] = p(e, k), q = [at(-long, w0, y0), at(long, w0, y0), at(long, w1, y1), at(-long, w1, y1)]; b.quad(side < 0 ? [q[0], q[3], q[2], q[1]] : q, panel, side > 0 ? WHITE : "#c9c6bf"); } for (const l of [-long, long]) { const [w0, y0] = p(a, r + 0.12), [w1, y1] = p(e, r + 0.12), [v0, h0] = p(a, r - 0.5), [v1, h1] = p(e, r - 0.5); b.quad([at(l, w0, y0), at(l, w1, y1), at(l, v1, h1), at(l, v0, h0)], metal, DARK, { both: true }); } } const [t0, t1] = [at(-long, 0, from + r * 1.12 - 0.42), at(long, 0, from + r * 1.12 - 0.42)]; b.bar(t0, t1, 0.07, lamp, "#ffe9c8"); };
+  for (const { x, z, turn } of city.ways) arch(x, z, turn, 6.4, 3.1, 0); for (const { x, z, turn } of city.locks) arch(x, z, turn, 3.2, 3.1, 0);
   return b;
 };
 
-export const buildCity = (city) => {
+/** A door of a lock, in two halves, across its middle: scene.js sets two into each and lets them sink into the ground. */
+export const doorShape = () => {
+  const b = builder(), steps = 14, r = 2.76, thick = 0.09, up = (t) => Math.sin(t) * r * 1.12; for (let n = 0; n < steps; n += 1) { const a = (n / steps) * Math.PI, e = ((n + 1) / steps) * Math.PI, w0 = Math.cos(a) * r, w1 = Math.cos(e) * r; for (const l of [-thick, thick]) b.quad([[l, 0, w0], [l, 0, w1], [l, up(e), w1], [l, up(a), w0]], metal, "#8f979b", { both: true }); b.quad([[-thick, up(a), w0], [thick, up(a), w0], [thick, up(e), w1], [-thick, up(e), w1]], metal, DARK, { both: true }); }
+  for (const l of [-thick - 0.02, thick + 0.02]) { for (const [w0, w1, y0, y1] of [[-0.05, 0.05, 0, r * 1.11], [-1.03, -0.47, 1.35, 1.95], [0.47, 1.03, 1.35, 1.95], [-2.3, -0.2, 0.55, 0.62], [0.2, 2.3, 0.55, 0.62]]) b.quad([[l, y0, w0], [l, y0, w1], [l, y1, w1], [l, y1, w0]], metal, DARK, { both: true }); }
+  return b.done();
+};
+
+export const buildCity = (city) => { const work = makeCity(city); let now; do now = work.next(); while (!now.done); return now.value; };
+/** The same, a plot at a time. */
+export const makeCity = function* (city) {
   const { shape, trees, lamps } = streets(city), parts = [{ at: -1, x: 0, z: 0, shape }], lights = [], lawns = [], ways = passages(city); if (ways.many) parts.push({ at: -2, x: 0, z: 0, shape: ways.done() });
   for (const { at, what } of city.plots) {
     const b = builder(), mid = plotMiddle(at), [kind, hex] = FLOORS[what] || [road, "#94897b"]; b.flat(hexagon(at, 0.904), 0.004, kind, hex);
@@ -130,7 +137,7 @@ export const buildCity = (city) => {
       for (let n = 0; n < 90; n += 1) { const a = hash(n, at, 61) * 6.283, r = Math.sqrt(hash(n, at, 62)) * 50, x = mid.x + Math.cos(a) * r, z = mid.z + Math.sin(a) * r; if (!clear(x, z, 1.7) || trees.some((one) => !one.bush && Math.hypot(one.x - x, one.z - z) < 7)) continue; trees.push({ x, y: 0.3, z, r: 1.7 + hash(n, at, 63) * 1.1 }); b.box(x, z, 1.5, 1.05, 0, 0.46, printed, "#c3b199", { r: 0.5, top: grass, lid: LEAFY }); trees.push({ x: x + 0.8, y: 0.4, z, r: 0.55, bush: true }); if (n % 2) b.box(x, z + 1.75, 0.95, 0.24, 0.4, 0.48, wood, "#a5774b").box(x - 0.7, z + 1.75, 0.06, 0.2, 0, 0.4, metal, DARK).box(x + 0.7, z + 1.75, 0.06, 0.2, 0, 0.4, metal, DARK); }
     } else BUILD[what]?.(b, mid, at, lights);
     if (what === "park") { lawns.push(mid); for (let n = 0; n < 70; n += 1) { const a = hash(n, at, 21) * 6.283, r = Math.sqrt(hash(n, at, 22)) * 53, x = mid.x + Math.cos(a) * r, z = mid.z + Math.sin(a) * r; if (Math.hypot(x - mid.x - 14, z - mid.z + 7) > 30 && !trees.some((one) => Math.hypot(one.x - x, one.z - z) < 5)) trees.push({ x, y: 0, z, r: 2.6 + 2 * hash(n, at, 23) }); } }
-    parts.push({ at, ...mid, shape: b.done() });
+    parts.push({ at, ...mid, shape: b.done() }); yield;
   }
   return { parts, trees, lawns, lamps, lights };
 };

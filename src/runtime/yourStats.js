@@ -24,6 +24,7 @@ import { diffGameDays, isGameDate } from "./gameDates.js";
 import { withPowerEffects } from "./powerEffects.js";
 import { techAtWork, withTechOnStat } from "./techAtWork.js";
 import { formBonus, formBonusOver } from "./lust.js";
+import { ruleNumber } from "./rules/numbers.js";
 
 const isRecord = (value) => Boolean(value) && typeof value === "object" && !Array.isArray(value);
 const list = (value) => (Array.isArray(value) ? value : []);
@@ -232,9 +233,16 @@ export const counted = (world, { what = "", size = "medium", stat = "", by = 0, 
 const withYours = (world, change) => (hasYourStats(world) ? { ...world, person: { ...world.person, yours: { ...normalizeYours(world.person.yours), ...change } } } : world);
 export const withMost = (world, most) => withYours(world, { most });
 export const withUnpaid = (world, date) => (isGameDate(date) ? withYours(world, { unpaid: date }) : world);
+// The fame of a name of his (`id`) by `by`, as far as it goes: { world, by }.
+export const withNameKnown = (world, id, by) => {
+  const names = list(world?.character?.identities), one = names.find((each) => each.id === id); if (!one) return { world, by: 0 };
+  const was = Number(one.fame) || 0, fame = Math.min(MOST, Math.max(0, was + by));
+  return fame === was ? { world, by: 0 } : { world: { ...world, character: { ...world.character, identities: names.map((each) => (each === one ? { ...each, fame } : each)) } }, by: fame - was };
+};
 export const ungrown = (world, { grew = [], most = {}, last = {}, form = null } = {}) => {
   if (!hasYourStats(world)) return world;
   let next = withMost(world, Object.fromEntries(Object.entries({ ...world.person.yours.most, ...most }).filter(([, many]) => many > 0)));
+  for (const { as, by } of list(grew).filter((row) => row?.as)) next = withNameKnown(next, as, -by).world;
   for (const { stat, by, on, why } of list(grew).filter((row) => KEYS.includes(row?.stat) && row.by > 0)) {
     const { log } = next.person.yours, less = moved(next, stat, -by, { date: on, why }).world;
     const back = log.map((row) => (row.stat === stat && row.why === clean(why) && month(row.on) === month(on) && row.by > 0 ? { ...row, by: two(row.by - by), times: row.times - 1 } : row)).filter((row) => row.times > 0 && row.by !== 0);
@@ -302,7 +310,10 @@ const SAID = {
   gangWithHim: "A gang that stands with you", gangTaken: "A gang taken over", powerTraining: "A session training your powers", enemyBroken: "An enemy broken", nationTaken: "A country taken", fleetFeared: "A country that gives in with your fleet over it", fleetWar: "A war won with your fleet", neededBy: "A country that comes to need what you have in space", helpCarried: "Help your ships carry to a country", bastard: "A child outside marriage", affair: "An affair nobody knows of", powerReached: "Another kind of power your affairs reach", doorHigher: "One of those a level higher",
   childPlaced: "A child brought up as another man's", hidden: "Something new to hide", gift: "Something given to the world", childNamed: "A child with your name", wedding: "A wedding",
 };
-export const waysTo = (key) => Object.entries(BUILDS).filter(([what, builds]) => SAID[what] && builds[key]).map(([what, builds]) => ({ say: SAID[what], most: [].concat(builds[key]).at(-1), by: [].concat(builds[key]).length > 1 ? `+${builds[key][0]} to +${builds[key].at(-1)}` : `+${builds[key]}` })).sort((a, b) => b.most - a.most).map(({ say, by }) => ({ say, by }));
+// (For Fame, what this scenario's rules make of it besides: rules/numbers.js LINKS. A find is by its tier, from 4 to 10.)
+const KNOWN_BY = [["l-country", "Coming to lead a country"], ["l-war", "A war won"], ["l-customers", "1 million customers, 10 million, 100 million and 1 billion"], ["l-founded", "A religion founded"], ["l-followers", "1 million followers, 10 million, 100 million and 1 billion"], ["l-found", "A big discovery, by its tier", 4, 10]];
+const fameWays = (world) => KNOWN_BY.map(([id, say, low = 1, high = low]) => ({ say, n: ruleNumber(world, id), low, high })).filter((one) => one.n > 0).map(({ say, n, low, high }) => ({ say, most: n * high, by: high > low ? `+${n * low} to +${n * high}` : `+${n}` }));
+export const waysTo = (key, world = null) => Object.entries(BUILDS).filter(([what, builds]) => SAID[what] && builds[key]).map(([what, builds]) => ({ say: SAID[what], most: [].concat(builds[key]).at(-1), by: [].concat(builds[key]).length > 1 ? `+${builds[key][0]} to +${builds[key].at(-1)}` : `+${builds[key]}` })).concat(key === "publicProfile" ? fameWays(world) : []).sort((a, b) => b.most - a.most).map(({ say, by }) => ({ say, by }));
 // What moved a bar lately, the newest first; and what the last month came to, with its two biggest reasons: { by, why: [{ why, times }] }, or null.
 export const lately = (world, key) => list(world?.person?.yours?.log).filter((row) => row.stat === key).sort((a, b) => (a.on < b.on ? 1 : a.on > b.on ? -1 : 0));
 // (The same reason in two months is one.)

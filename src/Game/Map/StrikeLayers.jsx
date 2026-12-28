@@ -24,7 +24,7 @@ import { STRIKE_LAYER_ID, createStrikeLayer } from "./strikeCustomLayer.js";
 import { strikeEnds } from "./strikePlaces.js";
 import { BEAM, LAUNCH_REACHED_ORBIT_EVENT, planTurnStrikes, ringOf, strikeItemsAt } from "./strikeScene.js";
 import { strikeSounds } from "../../runtime/strikeSounds.js";
-import { soundEffectsEnabled } from "../../runtime/vaultSounds.js";
+import { effectsVolume, soundEffectsEnabled } from "../../runtime/vaultSounds.js";
 import { createScreenTear } from "./screenTear.js";
 import { getStrikeRequest, subscribeStrikeRequests } from "./strikeStore.js";
 import { getUnits } from "./unitsController.js";
@@ -183,7 +183,7 @@ const StrikeLayers = () => {
       // An orbital beam (an ion cannon) is heard as it is seen: its charge, its fall and its hum (runtime/strikeSounds.js).
       if (plan.beam) {
         try {
-          strikeSounds(soundEffectsEnabled).ionCannon({ delay: after, starts: plan.units.map((unit) => unit.start), times: BEAM });
+          strikeSounds(soundEffectsEnabled, effectsVolume).ionCannon({ delay: after, starts: plan.units.map((unit) => unit.start), times: BEAM });
         } catch { /* no sound to be had */ }
       }
       started.push({ id: plan.id, weapon: plan.weapon, km: Math.round(plan.km), shown: plan.shown, down: plan.down, lasts: Math.round(plan.lasts * 10) / 10, from: plan.from, to: plan.to });

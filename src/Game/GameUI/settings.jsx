@@ -124,6 +124,7 @@ import { detailedMapOffers, detailedMapsDownloadLine, lookUpDetailedMaps } from 
 import DetailedMapsInstallOffer from "../Map/DetailedMapsInstallOffer.jsx";
 import { getDeviceProfileOverride, isConstrainedDevice, setDeviceProfileOverride } from "../../runtime/deviceProfile.js";
 import { MUSIC_CREDIT, MUSIC_TRACKS, getNowPlaying, musicVolumeOf, subscribeNowPlaying } from "../../runtime/ambientMusic.js";
+import { effectsVolumeOf } from "../../runtime/vaultSounds.js";
 import { creditSiteOf } from "../../runtime/scenarioMusic.js";
 import { clearKeptMusic, keptMusicUsage } from "../../runtime/keptMusic.js";
 import { inSharedGame, sharedGameRole, subscribeSharedGameRole } from "../../multiplayer/client/sharedGameBridge.js";
@@ -2856,32 +2857,39 @@ const PolityLabelVisibilitySetting = ({ hidden }) => {
     );
 };
 
+// A volume, 0 to 100, under the switch it belongs to.
+const VolumeRow = ({ label, volume, on, onChange }) => (
+    <label style={{ alignItems: "center", display: "flex", gap: "0.75rem", justifyContent: "space-between", marginBottom: "0.85rem", opacity: on ? 1 : 0.5 }}>
+        <span style={{ fontSize: "0.9rem" }}>{label}</span>
+        <span style={{ alignItems: "center", display: "flex", gap: "0.6rem" }}>
+            <input
+            type="range"
+            min="0"
+            max="100"
+            step="1"
+            value={volume}
+            disabled={!on}
+            onChange={(event) => onChange(event.target.value)}
+            aria-label={label}
+            style={{ accentColor: "#3b82f6", width: "9rem" }}
+            />
+            <span data-no-translate style={{ color: "#93c5fd", fontSize: "0.78rem", minWidth: "2.6rem", textAlign: "right", fontWeight: 650 }}>{`${volume}%`}</span>
+        </span>
+    </label>
+);
+
 const SoundSection = ({ musicOn, onToggleMusic, effectsOn, onToggleEffects }) => {
     const stored = useMapSettingValue(MAP_SETTING_KEYS.musicVolume, "");
     const volume = musicVolumeOf(stored);
+    const effects = effectsVolumeOf(useMapSettingValue(MAP_SETTING_KEYS.effectsVolume, ""));
     const nowPlaying = useSyncExternalStore(subscribeNowPlaying, getNowPlaying, getNowPlaying);
     const nowPlayingSite = creditSiteOf(nowPlaying?.source);
     return (
         <SettingsSection title="Sound" description="The game's music and sound effects.">
             <Toggle label="Music" enabled={musicOn} onToggle={onToggleMusic} />
-            <label style={{ alignItems: "center", display: "flex", gap: "0.75rem", justifyContent: "space-between", marginBottom: "0.85rem", opacity: musicOn ? 1 : 0.5 }}>
-                <span style={{ fontSize: "0.9rem" }}>{"Music volume"}</span>
-                <span style={{ alignItems: "center", display: "flex", gap: "0.6rem" }}>
-                    <input
-                    type="range"
-                    min="0"
-                    max="100"
-                    step="1"
-                    value={volume}
-                    disabled={!musicOn}
-                    onChange={(event) => setMapSettingValue(MAP_SETTING_KEYS.musicVolume, String(musicVolumeOf(event.target.value)))}
-                    aria-label="Music volume"
-                    style={{ accentColor: "#3b82f6", width: "9rem" }}
-                    />
-                    <span data-no-translate style={{ color: "#93c5fd", fontSize: "0.78rem", minWidth: "2.6rem", textAlign: "right", fontWeight: 650 }}>{`${volume}%`}</span>
-                </span>
-            </label>
+            <VolumeRow label="Music volume" volume={volume} on={musicOn} onChange={(value) => setMapSettingValue(MAP_SETTING_KEYS.musicVolume, String(musicVolumeOf(value)))} />
             <Toggle label="Sound effects" enabled={effectsOn} onToggle={onToggleEffects} />
+            <VolumeRow label="Effects volume" volume={effects} on={effectsOn} onChange={(value) => setMapSettingValue(MAP_SETTING_KEYS.effectsVolume, String(effectsVolumeOf(value)))} />
             <DownloadedMusic />
             <div style={{ ...helperStyle, marginTop: 0, marginBottom: 0 }}>
                 <span>{"Music by Scott Buckley, released under CC BY 4.0:"}</span>
@@ -2889,6 +2897,8 @@ const SoundSection = ({ musicOn, onToggleMusic, effectsOn, onToggleEffects }) =>
                 <span data-no-translate>{MUSIC_WORKS}</span>
                 {" "}
                 <a data-no-translate href={MUSIC_CREDIT.siteUrl} target="_blank" rel="noopener noreferrer" style={{ color: "inherit" }}>{MUSIC_CREDIT.site}</a>
+                {" "}
+                <span>{"The music in space was made for this game."}</span>
             </div>
             {nowPlaying?.credit && (
                 <div style={{ ...helperStyle, marginTop: "0.45rem", marginBottom: 0, overflowWrap: "anywhere" }}>

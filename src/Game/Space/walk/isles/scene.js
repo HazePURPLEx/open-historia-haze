@@ -41,12 +41,12 @@ export const createIsles = ({ canvas, sun = [31, 236], samples = 4 }) => {
     // (Two of them: what is in the way up on the terraces and bridges, and what is for somebody on the beach below, where only the stilts are.)
     solid() {
       const above = createSolid(), below = createSolid(); for (const shape of nets) { const net = { position: shape.attributes.position.array, stuff: shape.attributes.stuff.array, index: shape.index.array }; above.add(net); below.add(net, ...STILTS); } for (const one of plants.trunks) { above.post(one.x, one.z, one.r); below.post(one.x, one.z, one.r); }
-      return { ...above, post(x, z, r) { above.post(x, z, r); }, clear: (x, z, r, y = 0) => (y < BELOW ? below : above).clear(x, z, r) };
+      return { ...above, post(x, z, r) { above.post(x, z, r); }, clear: (x, z, r, y = 0, loose = false) => (y < BELOW ? below.clear(x, z, r) : above.clear(x, z, r, y, loose)), floor: (x, z, y) => (y < BELOW ? -Infinity : above.floor(x, z, y)) };
     },
     set({ full }) { finish.set({ samples: full ? 4 : 0, shade: full }); sea.set(full); light.shadow.mapSize.setScalar(full ? 4096 : 2048); light.shadow.map?.dispose(); light.shadow.map = null; reach = full ? 130 : 90; last = null; },
     size(w, h, ratio) { renderer.setPixelRatio(ratio); renderer.setSize(w, h, false); camera.aspect = w / h; camera.updateProjectionMatrix(); sea.size(w * ratio, h * ratio); },
     ground: groundOf, sea: SEA, edge: EDGE, bed, renderer, scene, camera, light, all, stuff, finish, folk: FOLK,
     render(open = 1) { renderer.info.reset(); sky.mesh.position.copy(camera.position); if (sea.on) sea.mirror(renderer, scene, camera); finish.render(scene, camera, open); return { calls: renderer.info.render.calls, triangles: renderer.info.render.triangles, shapes: renderer.info.memory.geometries, pictures: renderer.info.memory.textures }; },
-    dispose() { for (const one of held) one.dispose?.(); sky.dispose(); env.dispose(); grain.value.dispose(); finish.dispose(); renderer.dispose(); },
+    dispose() { for (const one of held) one.dispose?.(); sky.dispose(); env.dispose(); grain.value.dispose(); finish.dispose(); renderer.dispose(); renderer.forceContextLoss(); },
   };
 };

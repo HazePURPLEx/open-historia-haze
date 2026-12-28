@@ -41,6 +41,7 @@ import { aisMadeOf, aisOf, aisText, mindsSettled } from "./ais.js";
 import { belongingFields, normalizeOutfits, outfitNamed, outfitsLine, needsSlot, seenHeld, seenOn, settledThings, slotOf, staysWhenUsed, withItemInside, withItemState, withSlot, withOutfitOn, withOutfitSaved } from "./belongings.js";
 import { offeredTo } from "./mayOffer.js";
 import { amountLeft, takesOf, takingFields, usedUp, withTaken } from "./taking.js";
+import { armFields } from "./carriedArms.js";
 import { mapLook } from "./mapLook.js";
 import { homeFits, homeKindSaid, HOME_KINDS, NEEDS_HOME } from "./homeRise.js";
 import { grownValue, isProperty, monthlyPayment, owedAfter, residentsOf } from "./property.js";
@@ -287,7 +288,7 @@ const normalizePossession = (raw, categories) => {
   // (settleCharacterPeriod): a home's living costs were never paid ("living costs at every time skip", 2026-12-11).
   const upkeep = amount(raw.upkeep);
   return { id: oneLine(raw.id, 60), name, category, location: oneLine(raw.location, 120), value: amount(raw.value), quantity, ...belongingFields(raw, { category, wearing: yes(raw.wearing), carried: yes(raw.carried), date: dateOf }), notes: oneLine(raw.notes, 300), secret: yes(raw.secret), ...(upkeep ? { upkeep } : {}),
-    ...(oneLine(raw.heldBy, 100) ? { heldBy: oneLine(raw.heldBy, 100) } : {}), ...propertyFields(raw), ...takingFields(raw),
+    ...(oneLine(raw.heldBy, 100) ? { heldBy: oneLine(raw.heldBy, 100) } : {}), ...propertyFields(raw), ...takingFields(raw), ...armFields(raw),
     // Which icon it has on the map, where that isn't its category's (mapLook.js).
     ...(mapLook(raw.icon) ? { icon: mapLook(raw.icon) } : {}) };
 };
@@ -1532,7 +1533,7 @@ export const applyCharacterOps = (character, ops, { date = "", public: fromWorld
       // Something too big for where he lives (homeRise.js).
       const big = buildSizeOf(list(c.builds).find((build) => same(build.name, name))?.size || fields.size);
       if (!finished && !homeFits(c, big)) { warn(`${name}: too big to build where you live. It needs ${HOME_KINDS[NEEDS_HOME[big]].label.toLowerCase()}`); continue; }
-      const known = atWorkshop(engineWorld), begun = beginBuild(list(c.builds), { name, does: oneLine(fields.does || fields.notes, 400), size: fields.size || (kind === "worker" ? "robot" : ""), quantity: op === "add" ? fields.quantity : 0, workshop: known.workshop, parts: known.parts }, date);
+      const known = atWorkshop(engineWorld), begun = beginBuild(list(c.builds), { name, does: oneLine(fields.does || fields.notes, 400), size: fields.size || (kind === "worker" ? "robot" : ""), arm: fields.arm, quantity: op === "add" ? fields.quantity : 0, workshop: known.workshop, parts: known.parts }, date);
       if (!begun) { if (name) warn(`${name} is still being built`); continue; }
       if (finished) begun.build = begun.more ? { ...begun.build, coming: { ...begun.build.coming, ready: date } } : { ...begun.build, ready: date };
       const holder = holderOfLine(), many = begun.more || countOf(begun.build);
@@ -2792,7 +2793,7 @@ export const withBuildsDone = (character, date) => {
   for (const was of done) {
     const build = asDone(was, date), item = itemOfBuild(build);
     const had = possessions.find((entry) => same(entry.name, build.name));
-    possessions = had ? possessions.map((entry) => (entry === had ? { ...entry, notes: item.notes, value: Math.max(entry.value || 0, item.value), ...(isWorker(build) ? { quantity: item.quantity } : {}) } : entry)) : [...possessions, { ...item, id: "", location: "" }];
+    possessions = had ? possessions.map((entry) => (entry === had ? { ...entry, notes: item.notes, value: Math.max(entry.value || 0, item.value), ...(isWorker(build) || item.arm ? { quantity: item.quantity } : {}) } : entry)) : [...possessions, { ...item, id: "", location: "" }];
   }
   return normalizeCharacter({ ...character, possessions, builds: character.builds.map((build) => (done.includes(build) ? asDone(build, date) : build)) });
 };

@@ -21,7 +21,7 @@ test("every find says where he goes with it, and somebody who has nothing yet is
 
 test("no find of the first tree does nothing at all: each is asked for somewhere in the game's sums, but the one that only opens others", () => {
   const files = ["src/runtime", "src/runtime/space", "src/runtime/space/age"].flatMap((dir) => fs.readdirSync(new URL(`../../../../${dir}`, import.meta.url)).filter((name) => name.endsWith(".js") && !name.includes(".test.") && !["techs.js", "techsMore.js", "worthNow.js", "nextUp.js", "tree.js", "vault.js"].includes(name)).map((name) => fs.readFileSync(new URL(`../../../../${dir}/${name}`, import.meta.url), "utf8"))).join("\n") + fs.readFileSync(new URL("./tree.js", import.meta.url), "utf8");
-  assert.deepEqual(FIRST.filter(({ name }) => !files.includes(`"${name}"`) && !new RegExp(`\\b${name}: `).test(files)).map(({ name }) => name), ["Bending Space", "Fast Talk"]);
+  assert.deepEqual(FIRST.filter(({ name }) => !files.includes(`"${name}"`) && !new RegExp(`\\b${name}: `).test(files)).map(({ name }) => name), ["Fast Talk"]);
 });
 
 test("the four that did nothing: the ten nearest stars, everything at a place at once, half the price for people, more who come", () => {

@@ -1,8 +1,12 @@
 import test from "node:test";
 import assert from "node:assert/strict";
 import { DRUGS, canOffer, drugById, hisDrugs, highText, offerText, onNow, saidYes, takeOne, theirHighText, tookIt, withoutTakes } from "./drugs.js";
-import { BLACK_MARKET, SHOP, buyFrom, goodsById } from "./shop.js";
-import { fortuneOf, normalizeCharacter } from "./character.js";
+import { ARMOURY, BLACK_MARKET, SHOP, buyFrom, goodsById } from "./shop.js";
+import { ARMS, armsWithHim } from "./carriedArms.js";
+import { withArm } from "./bodyScreen.js";
+import { beginBuild } from "./workshopRecords.js";
+import { isWorker } from "./workers.js";
+import { fortuneOf, normalizeCharacter, withBuildsDone } from "./character.js";
 import { sendGift, sendMoney } from "./phoneLife.js";
 import { undoRecordChange, withRecordChange } from "./recordChanges.js";
 
@@ -98,4 +102,18 @@ test("what he buys goes somewhere on him, looks like something, holds things or 
   const had = (name) => things(w).find((one) => one.name === name), whisky = had("Bottle of whisky"); assert.deepEqual([takesOf(whisky), whisky.per, whisky.unit], ["drink", 16, "glasses"]); assert.ok(had("Backpack").holds && had("Shoulder holster").holds);
   let him = withItemState(normalizeCharacter(w.character), had("Flat cap").id, "worn"); assert.equal(figureDressed(him).look.wear.hat, "flatcap");
   him = withItemInside(withItemState(him, had("Backpack").id, "worn"), whisky.id, had("Backpack").id); assert.ok(normalizeCharacter(him).possessions.find((one) => one.id === whisky.id).carried);
+});
+test("a weapon bought is one by its mark: hidden from the black market, open from a garrison, and an old one of the same name gets the mark too", () => {
+  const old = world({ character: { ...world().character, cash: 90000, possessions: [{ name: "Pistol with no papers", category: "Weapons", secret: true }] } }), again = things(buyFrom(old, "United Kingdom", { id: "pistol-with-no-papers", date: day }).world);
+  assert.deepEqual([again.length, again[0].quantity, again[0].arm, again[0].secret], [1, 2, "pistol", true]);
+  const rich = world({ person: { ...world().person, values: { fortune: 1e6 } } }); let now = rich, sum = 0;
+  for (const goods of ARMOURY) { const done = buyFrom(now, "United Kingdom", { id: goods.id, date: day }); assert.equal(done.problem, ""); now = done.world; sum += goods.price; }
+  assert.deepEqual(things(now).map((one) => [one.arm, one.slot, one.secret]), Object.keys(ARMS).map((id) => [id, "right-hand", false])); assert.equal(fortuneOf(now, "United Kingdom"), 1e6 - sum); assert.deepEqual(armsWithHim(normalizeCharacter(now.character)), [], "at home until he takes it");
+  assert.match(JSON.stringify(normalizeCharacter(now.character).ledger), /Bought at the garrison: Beam rifle/);
+});
+test("a weapon he builds is one among his things, never a robot; and he can say of any thing that it is one", () => {
+  const { build } = beginBuild([], { name: "Sunbeam", does: "Burns through a hull", size: "gadget", arm: "beam", quantity: 2 }, day), c = withBuildsDone(normalizeCharacter({ builds: [build] }), day), [item] = c.possessions;
+  assert.deepEqual([item.name, item.arm, item.category, item.quantity, item.slot], ["Sunbeam", "beam", "Weapons", 2, "right-hand"]); assert.equal(isWorker(c.builds[0]), false);
+  assert.equal(beginBuild([], { name: "Beam rifle", size: "gadget" }, day).build.arm, undefined, "not by its name");
+  const marked = normalizeCharacter(withArm(c, item.id, "coil")); assert.equal(marked.possessions[0].arm, "coil"); assert.equal(normalizeCharacter(withArm(marked, item.id, "")).possessions[0].arm, undefined);
 });

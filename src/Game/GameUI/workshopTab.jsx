@@ -5,6 +5,7 @@
 
 import { mostOf } from "../../runtime/rules/numbers.js";
 import { formatGameDateReadable } from "../../runtime/gameDates.js";
+import { ARMS } from "../../runtime/carriedArms.js";
 import { homeFits, HOME_KINDS, NEEDS_HOME } from "../../runtime/homeRise.js";
 import { Link } from "./window/Link.jsx";
 import { ShowOff } from "./press.jsx";
@@ -25,7 +26,7 @@ const said = (text) => String(text ?? "").replace(/[|\n]+/g, " ").trim();
 const selectKnown = (world) => atWorkshop(world);
 export const WorkshopTab = ({ character = null, builds, fortune, fmt, locked, busy, fileLine, date, game = null }) => {
   const [showing, setShowing] = useState("");
-  const [draft, setDraft] = useState({ name: "", does: "", size: "robot", quantity: "1" });
+  const [draft, setDraft] = useState({ name: "", does: "", size: "robot", arm: "", quantity: "1" });
   const [better, setBetter] = useState({ id: "", does: "" });
   const [note, setNote] = useState("");
   // (The little robot waits on the Robots page until it is mended.)
@@ -37,11 +38,11 @@ export const WorkshopTab = ({ character = null, builds, fortune, fmt, locked, bu
   const many = Math.max(1, Math.min(mostOf("m-robots"), Math.trunc(Number(draft.quantity)) || 1));
   // (Faster and cheaper with what he has discovered: runtime/techAtWork.js.)
   const known = useRuntimeState("world", selectKnown);
-  const cost = buildTerms(draft.size, known).cost * many;
+  const size = draft.arm ? "gadget" : draft.size, cost = buildTerms(size, known).cost * many;
   const start = async (event) => {
     event.preventDefault();
     // i18n-ignore: a record line or command, read by the game.
-    if (await fileLine(`[CHARACTER] build add | name: ${said(draft.name)} | does: ${said(draft.does)} | size: ${draft.size}${many > 1 ? ` | quantity: ${many}` : ""}`)) setDraft({ name: "", does: "", size: draft.size, quantity: "1" });
+    if (await fileLine(`[CHARACTER] build add | name: ${said(draft.name)} | does: ${said(draft.does)} | size: ${size}${draft.arm ? ` | arm: ${draft.arm}` : ""}${many > 1 ? ` | quantity: ${many}` : ""}`)) setDraft({ name: "", does: "", size: draft.size, arm: "", quantity: "1" });
   };
   const improve = async (build) => {
     // i18n-ignore: a record line or command, read by the game.
@@ -68,9 +69,13 @@ export const WorkshopTab = ({ character = null, builds, fortune, fmt, locked, bu
         <input aria-label="What you call it" placeholder="What you call it" value={draft.name} onChange={(event) => setDraft((now) => ({ ...now, name: event.target.value }))} style={field} />
         <textarea aria-label="What it can do" placeholder="What it can do" value={draft.does} onChange={(event) => setDraft((now) => ({ ...now, does: event.target.value }))} style={{ ...field, minHeight: "4rem", resize: "vertical" }} />
         <div style={{ alignItems: "center", display: "flex", flexWrap: "wrap", gap: "0.5rem" }}>
-          <select aria-label="How big it is" value={draft.size} onChange={(event) => setDraft((now) => ({ ...now, size: event.target.value }))} style={{ ...field, maxWidth: "100%", width: "auto" }}>
-            {Object.entries(BUILD_SIZES).map(([key, size]) => <option key={key} value={key} disabled={!homeFits(character, key)}>{`${size.label}, ${buildTakes(key, known)}${homeFits(character, key) ? "" : ` (needs ${HOME_KINDS[NEEDS_HOME[key]].label.toLowerCase()})`}`}</option>)}
+          <select aria-label="Whether it is a weapon" value={draft.arm} onChange={(event) => setDraft((now) => ({ ...now, arm: event.target.value }))} style={{ ...field, maxWidth: "100%", width: "auto" }}>
+            <option value="">Not a weapon</option>
+            {Object.values(ARMS).map((one) => <option key={one.id} value={one.id}>{one.name}</option>)}
           </select>
+          {!draft.arm && <select aria-label="How big it is" value={draft.size} onChange={(event) => setDraft((now) => ({ ...now, size: event.target.value }))} style={{ ...field, maxWidth: "100%", width: "auto" }}>
+            {Object.entries(BUILD_SIZES).map(([key, size]) => <option key={key} value={key} disabled={!homeFits(character, key)}>{`${size.label}, ${buildTakes(key, known)}${homeFits(character, key) ? "" : ` (needs ${HOME_KINDS[NEEDS_HOME[key]].label.toLowerCase()})`}`}</option>)}
+          </select>}
           <label style={{ ...soft, alignItems: "center", display: "inline-flex", gap: "0.35rem" }}><span>How many</span>
             <input type="number" min="1" max={mostOf("m-robots")} inputMode="numeric" value={draft.quantity} onChange={(event) => setDraft((now) => ({ ...now, quantity: event.target.value }))} style={{ ...field, width: "5rem" }} /></label>
           <span style={{ ...soft, flex: 1 }}>{`Parts: ${fmt(cost)}`}</span>

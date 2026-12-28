@@ -32,6 +32,9 @@ import { electorsOf } from "./regions/votesHere.js";
 import { keptOf } from "./leadersKept.js";
 import { countryNow, homeNow } from "./countryNow.js";
 import { pushedBy } from "./politicsDoor.js";
+import { ruleNumber } from "./rules/numbers.js";
+import { areaNamed, CITIES } from "./turf/areas.js";
+import { cityGround } from "./turf/ground.js";
 import { houseLines, houseStops } from "./theHouse.js";
 import { netStop } from "./net/program.js";
 import { heldText, nextStop, soonIfAhead, standoffText, wantedOn } from "./standoff.js";
@@ -216,7 +219,13 @@ const saved = (world, vote) => ({ ...world, votes: [...normalizeVotes(world?.vot
 
 // (`web`: a woman of his in politics, where she is: politicsDoor.js.)
 // --- What he did for a side ------------------------------------------------------------------------------------------------
-const pointsOf = (world, row) => Math.round((VOTE_SIZES[row.size] ?? 0) * reachOf(world, row.as) * techAtWork(world).votes * statsAtWork(world).votes * (row.scale || 1) * (row.web || 1) * 100) / 100;
+const pointsOf = (world, row) => Math.round((VOTE_SIZES[row.size] ?? 0) * reachOf(world, row.as) * techAtWork(world).votes * statsAtWork(world).votes * (row.scale || 1) * (row.web || 1) * (row.streets || 1) * 100) / 100;
+// How much more it counts for the streets he holds: something for each borough in that country, and more in a race for a seat in one of his.
+export const streetsBehind = (world, vote) => {
+  const his = CITIES.filter((city) => city.country === vote.country).flatMap((city) => cityGround(world, city)).filter((one) => one.his); if (!his.length) return 1;
+  const seat = ["council", "parliament"].includes(vote.race?.kind) && his.some((one) => one.id === areaNamed(vote.race.town)?.id);
+  return 1 + (his.length * ruleNumber(world, "l-borough") + (seat ? ruleNumber(world, "l-seat") : 0)) / 100;
+};
 // A skip's pushes weighed by how known he was as it began, once, for its result to be told and saved by the same numbers.
 export const weighed = (world, pushes) => list(pushes).map((row) => ({ ...row, points: row.size === "wins" ? 0 : pointsOf(world, row), starts: statsAtWork(world).sideStarts }));
 // One done in one place alone (`in: Yorkshire`): it counts for the whole country what it would have, and all of it from there, by how
@@ -239,7 +248,7 @@ export const withPush = (world, row, { date = "", open = [], mayWin = false } = 
   if (!wins && !Object.hasOwn(VOTE_SIZES, row.size ?? "")) return { world, problem: `How much that counted for ${sayOf(vote, side)} (${vote.name}) couldn't be read, so nothing moved.` };
   // (The side he backs first starts so many points up, once his Influence is among the best: yourStats.js.)
   const starts = besideNet(vote).pushes.length ? 0 : num(row.starts) ?? statsAtWork(world).sideStarts;
-  const points = wins ? 0 : (num(row.points) ?? pointsOf(world, { ...row, scale: vote.scale, web: pushedBy(world, vote, row.in) })) + starts;
+  const points = wins ? 0 : (num(row.points) ?? pointsOf(world, { ...row, scale: vote.scale, web: pushedBy(world, vote, row.in), streets: streetsBehind(world, vote) })) + starts;
   const push = normalizePush(vote, { date, side, size: row.size, what: row.what, as: row.as, secret: row.secret, chat: row.chat, points, ...(wins ? {} : placedIn(vote, row, points)) });
   // The same thing told twice is one.
   if (push.what && vote.pushes.some((one) => one.date === push.date && one.side === push.side && fold(one.what) === fold(push.what))) return { world };
@@ -312,8 +321,8 @@ export const splitVoteLines = (world, lines, { events = [], orders = [], from = 
     const date = done ? dates.get(row.action) : isGameDate(row.on) ? row.on : "";
     if (row.kind === "push") {
       const vote = voteNamed(open, row.vote), why = done ? withPush(entered, row, { date, open, mayWin: true }).problem : "It names no Action of his that was carried out.";
-      const web = why ? 1 : pushedBy(entered, vote, row.in);
-      if (why) refused.push({ line, why, his: done }); else pushes.push({ ...row, date, vote: vote.name, ...(vote.scale ? { scale: vote.scale } : {}), ...(web !== 1 ? { web } : {}) });
+      const web = why ? 1 : pushedBy(entered, vote, row.in), streets = why ? 1 : streetsBehind(entered, vote);
+      if (why) refused.push({ line, why, his: done }); else pushes.push({ ...row, date, vote: vote.name, ...(vote.scale ? { scale: vote.scale } : {}), ...(web !== 1 ? { web } : {}), ...(streets !== 1 ? { streets } : {}) });
       continue;
     }
     // Who leads a country abroad by an Action of his (leadersKept.js).
