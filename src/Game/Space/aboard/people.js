@@ -28,7 +28,7 @@ export const createCrew = ({ scene, base, inside = INSIDES.bastion }) => {
   const spotBy = (key) => spotIn(inside, key), all = new Map(); let from = null, gone = false;
   // The row for what somebody does where they are.
   const rowOf = (one, view, x) => {
-    const at = one.spot && !one.way.length ? spotBy(one.spot) : null; if (one.dead) return x; if (one.talks && at?.how !== "sit" && at?.how !== "bench" && at?.how !== "lie") return folds(x, view, one); if (!at || at.how === "stand") return at && one.luck > 0.4 ? folds(x, view, one) : goes(x, one, view);
+    const at = one.spot && !one.way.length ? spotBy(one.spot) : null; if (one.dead) return x; if (one.talks && !one.way.length && at?.how !== "sit" && at?.how !== "bench" && at?.how !== "lie") return folds(x, view, one); if (!at || at.how === "stand") return at && one.luck > 0.4 ? folds(x, view, one) : goes(x, one, view);
     if (at.how === "sit") return sits(x, one, view, at.seat, "helm"); if (at.how === "bench") return eases(x, one, view, at.seat); if (at.how === "lie") return liesDown(x, one, view, at.seat); return works(x, one, view);
   };
   return {
@@ -43,7 +43,7 @@ export const createCrew = ({ scene, base, inside = INSIDES.bastion }) => {
     /** One moment of everybody: `folk` is about.js's. */
     step(dt, folk) {
       for (const one of folk) {
-        const view = all.get(one.id); if (!view) continue; const { group, body, person } = view, how = one.dead ? "dead" : one.talks ? `talks ${one.spot}` : one.way.length ? "goes" : one.spot;
+        const view = all.get(one.id); if (!view) continue; const { group, body, person } = view, how = one.dead ? "dead" : one.talks && !one.way.length ? `talks ${one.spot}` : one.way.length ? "goes" : one.spot;
         if (how !== view.how) { view.was.set(view.x); view.how = how; view.part = view.first ? 1 : 0; if (one.dead) { person.setFace({ smile: 0, browUp: 0, open: 0.2, blinkL: 1, blinkR: 1 }); view.fall = lies(row(), 1, view, one.luck, (x) => body.rest(x) - 0.02); } }
         if (one.dead) falls(view.x, view.was, view.fall, Math.min(1, one.down / 0.95)); else { rowOf(one, view, view.next); view.part = Math.min(1, view.part + dt / 0.7); const t = view.part * view.part * (3 - 2 * view.part); if (t < 1) between(view.x, view.was, view.next, t); else view.x.set(view.next); }
         group.position.set(one.x, 0, one.z); group.rotation.y = Math.PI - one.turn; for (const l of LEG) view.x[l + FY] = Math.max(0, view.x[l + FY]); pose(body, view.x); group.updateMatrixWorld(true); if (view.first) { hangFree(person); view.first = false; } person.update?.(dt);

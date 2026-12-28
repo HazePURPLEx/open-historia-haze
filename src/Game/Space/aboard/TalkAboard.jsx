@@ -26,6 +26,6 @@ export function TalkAboard({ id, spot = "", onAnswer, onClose }) {
   const { speak } = useMemo(() => meeting({ person: { author: name, role }, meets: (its, when) => { const met = withCrewMet(its, id, when.date); return met.problem ? met : met.world; }, here: () => ({ aboard: true, place, spot: { at }, hour: HOUR }) }), [id, name, role, at, place]);
   useEffect(() => { document.body.dataset.talking = ""; return () => { delete document.body.dataset.talking; }; }, []);
   if (!one) return null;
-  const both = <><section className="oh-crew-facts" aria-label={`About ${name}`}><CrewFacts one={one} world={world} /></section><TalkPanel key={id} name={name} who={role} speak={speak} buy={null} onAnswer={onAnswer} onClose={onClose} /></>;
+  const both = <><section className="oh-crew-facts" aria-label={`About ${name}`}><CrewFacts one={one} world={world} /></section><TalkPanel key={id} name={name} who={role} speak={speak} buy={null} leave={spot ? "Walk on" : "Close"} onAnswer={onAnswer} onClose={onClose} /></>;
   return spot ? both : createPortal(<div className="oh-crew-talk"><Closes onClose={onClose} /><PersonFace one={one} date={date} big />{both}</div>, document.body);
 }

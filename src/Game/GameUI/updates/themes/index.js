@@ -34,6 +34,7 @@ import { AFTER_HOURS_CHROME } from "./afterHoursChrome.js";
 import { HOMES_CHROME } from "./homesChrome.js";
 import { MOSAIC_CHROME } from "./mosaicChrome.js";
 import { YOUR_SHIP_CHROME } from "./yourShipChrome.js";
+import { THE_CREW_CHROME } from "./theCrewChrome.js";
 import { HER_TURN_CHROME } from "./herTurnChrome.js";
 import { THE_NIGHT_CHROME } from "./theNightChrome.js";
 import { ROUTINES_CHROME } from "./routinesChrome.js";
@@ -88,6 +89,7 @@ export const THEMES = Object.freeze({
   engineRoom: { Page: lazy(() => import("./EngineRoom.jsx")), chrome: ENGINE_ROOM_CHROME },
   afterHours: { Page: lazy(() => import("./AfterHours.jsx")), chrome: AFTER_HOURS_CHROME },
   yourShip: { Page: lazy(() => import("./YourShip.jsx")), chrome: YOUR_SHIP_CHROME },
+  theCrew: { Page: lazy(() => import("./TheCrew.jsx")), chrome: THE_CREW_CHROME },
   mosaic: { Page: lazy(() => import("./Mosaic.jsx")), chrome: MOSAIC_CHROME },
   homes: { Page: lazy(() => import("./Homes.jsx")), chrome: HOMES_CHROME },
   doubleLife: { Page: lazy(() => import("./DoubleLife.jsx")), chrome: DOUBLE_LIFE_CHROME },

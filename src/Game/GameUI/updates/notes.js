@@ -53,6 +53,24 @@ import { RELEASES } from "./notesReleases.js";
 // The updates since the notice existed, newest first (new ones at the top); with the past (notesPast.js) they
 // make UPDATES, newest first by date.
 const NEW_UPDATES = [
+  // Who works on his ships (src/runtime/space/age/crewed.js).
+  {
+    id: "2026-12-crew-of-your-ship",
+    kind: "major",
+    date: "2026-12-31",
+    banners: [{
+      theme: "theCrew",
+      title: "A crew for your ship",
+      lead: "Hire people to work on your ship, walk among them, and keep them alive and on your side.",
+      sections: [
+        { heading: "Hire", icon: "flag", items: ["Open Space and press Crew. Hire pilots, gunners, engineers and doctors wherever you are, as many as you like.", "A pilot turns your ship quicker and a gunner's shots do more harm. An engineer mends the ship quicker, and a doctor gets the hurt back on their feet."] },
+        { heading: "Walk aboard", icon: "map", items: ["Walk about inside the Bastion and the Anvil while the crew works, eats and rests. Press E to talk to any of them.", "The Kestrel and the Splinter are only a cockpit inside. Talk to their crew from the Crew page."] },
+        { heading: "Keep them", icon: "eye", items: ["Everybody has things they like and one they can't stand, and gets better at their job.", "They want their pay on the 1st of each month. Treat them badly and they leave, rob you, tell pirates where you are, or take the ship."] },
+        { heading: "Wounds", icon: "gear", items: ["When your ship is hit somebody can be hurt. Hit hard again before they are well, they can die for good."] },
+      ],
+      button: "Go aboard",
+    }],
+  },
   // The same buttons on every place's card (src/Game/Getting/).
   {
     id: "2026-12-one-way-anywhere",

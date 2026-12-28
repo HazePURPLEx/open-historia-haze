@@ -47,7 +47,7 @@ export const shipCalled = (world, ship) => { const own = ownShips(world).find(({
 /** Those who would come aboard, at any place: [{ id, name, drawn, born, age, from, job, skill, pay, likes, hates }], one of each job at a time. `from`: how many he has looked at already, and there is no end to them. */
 export const forHire = (world, at, date, { from = 0, many = 4 } = {}) => {
   const had = new Set([...everAboard(world), ...everNamed(world)].flatMap(({ id, name }) => [id, fold(name)]).concat(normalizeCircle(world?.circle).people.map(({ name }) => fold(name))));
-  return offered(at || "earth", date, { from, many }).filter(({ id, name }) => !had.has(id) && !had.has(fold(name))).map((one) => ({ ...one, from: townOf(one.name) }));
+  return offered(at || "earth", date, { from, many }).filter(({ id, name }) => !had.has(id) && !had.has(fold(name))).map((one) => ({ ...one, age: ageOn(one.born, date), from: townOf(one.name) }));
 };
 /** Where the player is, for that list. */
 export const hiresAt = (world, date) => ageOf(world).him?.at || fliesRound(world, date) || "earth";
