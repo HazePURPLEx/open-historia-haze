@@ -393,7 +393,23 @@ export const STATION_NUMBERS = Object.freeze([
   part("s-fill", 24, "A new station is full after {n} months. Until then it brings less. Deleted, it is full at once.", { high: 1000 }),
   part("s-refuse", 25, "Whoever owns a station lets you in as long as they think {n} of 100 of you. Free ones take anybody. Deleted, they all do."),
 ]);
-const MOST = 1000, by = new Map([...NUMBERS, ...PLOT_NUMBERS, ...RELIGION, ...PEOPLE_ALOFT, ...LEGEND_NUMBERS, ...STAND_NUMBERS, ...SPACE_GOODS, ...LINKS, ...COLONY_PEOPLE, ...SPACE_CLIMB, ...SPACE_EXOTIC, ...SPACE_OTHERS, ...STATION_NUMBERS, ...MOSTS].map((one) => [one.id, one]));
+// Jobs and bounties in space (runtime/space/age/jobs.js), and the hold of the ship he flies (hold.js). A deleted kind of job is never offered.
+export const SPACE_JOBS = Object.freeze([
+  part("j-hunt", 15, "Bringing down a ship somebody wants gone pays {n}% of what a ship to fly costs.", { high: 99999999 }),
+  part("j-rescue", 6, "Reaching a ship without power pays {n}% of what a ship to fly costs.", { high: 99999999 }),
+  part("j-deliver", 4, "Taking loads where they are needed pays {n}% of what a ship to fly costs.", { high: 99999999 }),
+  part("j-smuggle", 12, "Smuggling pays {n}% of what a ship to fly costs.", { high: 99999999 }),
+  part("j-far", 25, "Every job pays {n}% more for each 30 days of flying it takes.", { high: 99999999 }),
+  part("j-loads", 10, "A delivery or a smuggling job is for {n} loads."),
+  part("j-days", 60, "You have twice as long for a job as the flight takes, and {n} days more.", { high: 9999 }),
+  part("j-days-rescue", 30, "For a rescue you have twice as long as the flight takes, and {n} days more.", { high: 9999 }),
+  part("j-adrift", 6, "Near each place where people live, a ship breaks down in 1 month out of {n}.", { ...never, high: 9999 }),
+  part("j-banned", 3, "Where a law bans something, somebody wants it smuggled in, in 1 month out of {n}.", { ...never, high: 9999 }),
+  part("j-likes", 2, "Whoever you do a job for thinks {n} of 100 better of you."),
+  part("j-keeps", 10, "If you don't bring loads by the day, they stay in your ship, and whoever they belonged to thinks {n} of 100 worse of you."),
+  { id: "n-hold", usual: 20, none: Infinity, high: 99999999, text: "The ship you fly has room for {n} loads." },
+]);
+const MOST = 1000, by = new Map([...NUMBERS, ...PLOT_NUMBERS, ...RELIGION, ...PEOPLE_ALOFT, ...LEGEND_NUMBERS, ...STAND_NUMBERS, ...SPACE_GOODS, ...LINKS, ...COLONY_PEOPLE, ...SPACE_CLIMB, ...SPACE_EXOTIC, ...SPACE_OTHERS, ...SPACE_JOBS, ...STATION_NUMBERS, ...MOSTS].map((one) => [one.id, one]));
 export const usualOf = (id) => by.get(id).usual;
 // What it is in this scenario: his number, no limit where he deleted it, and the usual one where he said nothing.
 export const ruleNumber = (world, id) => {
