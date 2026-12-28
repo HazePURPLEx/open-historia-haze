@@ -182,6 +182,8 @@ export const createShipsOn = (canvas, { onPick = () => {} } = {}) => {
       const box = drawFleet(g, ships, (one.few ??= fewOf(one.ships)).slice(0, 1), { x: px, y: py, way: 12, up: UP, long: long * ON_ROAD, burn: 0, ratio, alpha, design }); if (!box) light(px, py, 2, { alpha, picked }); else if (picked) circle(px, py, long * ON_ROAD * 0.62, `rgba(${GOLD},${alpha})`);
       say(all.length > 1 ? `${all.length} fleets` : one.name, px + long * ON_ROAD * 0.7, py - 3, { align: "left", size: 12.5, bold: 700, colour: `rgb(${inkOf(all.length > 1 ? "gold" : one.colour)})`, alpha, must: picked }); if (box) boxes.push(box); hits.push({ x: px, y: py, r: Math.max(15, long * 0.7), what: all.length > 1 ? { fleets: all.map((row) => row.one.id) } : { fleet: one.id } });
     }
+    // (The Earth and its Moon are often seen at once, and the fleet he has picked is at one of them.)
+    if (pose && !pose.leaves && ![...byWorld.values()].some(({ all }) => all.some(({ id }) => id === pose.id))) pose = null;
     for (const one of byWorld.values()) roundIt(one, seconds, rest);
     names.reverse().forEach(({ one, says, x, y, box, long, much, row, picked }) => {
       const look = { size: small ? 11.5 : 13, bold: 700, colour: `rgb(${inkOf(one.colour)})`, alpha: much, must: picked };
@@ -210,7 +212,6 @@ export const createShipsOn = (canvas, { onPick = () => {} } = {}) => {
       if (!box) light(px, py, 4, { alpha, picked: true }); else if (t >= 1) { boxes.push(box); say(led.name, (box[0] + box[2]) / 2, Math.min(H - 40, box[3] + 16), { bold: 700, size: 14, colour: `rgb(${inkOf(led.colour)})`, alpha, must: true }); say(led.says, (box[0] + box[2]) / 2, Math.min(H - 22, box[3] + 34), { alpha, must: true }); }
       hits.push({ x: px, y: py, r: whole * 0.6, what: { fleet: led.id } }); return;
     }
-    if (pose && !pose.leaves) pose = null;
     const long = clamp(r * 0.3, 26, 62); all.slice(0, ROUND.length).forEach((one, n) => { const px = x + ROUND[n][0] * r, py = y + ROUND[n][1] * r, box = drawFleet(g, ships, (one.few ??= fewOf(one.ships)), { x: px, y: py, way: 10, up: 24, long: long * ROUND_WORLD, burn: 0.34, seconds, ratio, alpha, design }); if (!box) light(px, py, 2.6, { alpha }); else boxes.push(box); const under = (box ? box[3] : py) + 14; say(one.name, px, under, { bold: 700, size: 13, colour: `rgb(${inkOf(one.colour)})`, alpha, must: true }); say(one.says, px, under + 19, { alpha: alpha * 0.9 }); hits.push({ x: px, y: py, r: Math.max(20, long * 0.9), what: { fleet: one.id } }); });
     if (all.length > ROUND.length) { say(`and ${all.length - ROUND.length} more fleets`, x, y + r * 1.32, { alpha, bold: 700, must: true }); hits.push({ x, y: y + r * 1.32, r: 26, what: { fleets: all.map((one) => one.id) } }); }
   };
