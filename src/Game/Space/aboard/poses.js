@@ -25,6 +25,6 @@ export const works = (x, one, { stand, wide }) => {
 export const folds = (x, { stand, wide }, one) => { x.fill(0); x[HY] = stand * 0.996; x[HX] = 0.025; x[CS] = 3 * RAD; for (let k = 0; k < 2; k += 1) { foot(x, k, k ? wide : wide + 0.05, k ? -0.03 : 0.07, { turn: k ? 7 : 18, knee: k ? 3 : 10 }); hand(x, k, k ? [-0.36, -0.4, 0.4] : [-0.3, -0.48, 0.34], { elbow: 30, bend: 0, palm: 30 }); } looks(x, one, 1.2); return x; };
 /** On their back on a bed, whose top is `seat` high; `rest`: how high the hips of a body lie on what is under it (rig.js). */
 export const liesDown = (x, one, { stand, wide, body }, seat) => {
-  const { seconds, luck } = one; x.fill(0); x[LEAN] = -90 * RAD; x[CL] = (4 + wave(seconds, 1.2, luck * 6) * 0.8) * RAD; x[NN] = 14 * RAD; x[NT] = (wave(seconds, 0.19, luck * 9) * 18) * RAD;
-  for (let k = 0; k < 2; k += 1) { foot(x, k, wide + 0.05, stand * 0.985, { up: seat + 0.075, turn: 16, lift: -82, knee: 4 }); hand(x, k, k ? [-0.16, -0.62, 0.3] : [0.24, -0.92, 0.02], { elbow: 26, bend: 4 }); } x[HY] = seat + body.rest(x) - 0.03; return x;
+  const { seconds, luck } = one; x.fill(0); x[LEAN] = -90 * RAD; x[CL] = (4 + wave(seconds, 1.2, luck * 6) * 0.8) * RAD; x[NN] = 6 * RAD; x[NT] = (wave(seconds, 0.19, luck * 9) * 18) * RAD;
+  for (let k = 0; k < 2; k += 1) { foot(x, k, wide + 0.05, stand * 1.03, { up: seat + 0.03, turn: 16, lift: -82, knee: 4 }); hand(x, k, k ? [-0.16, -0.62, 0.255] : [0.24, -0.92, 0.02], { elbow: 26, bend: 4 }); } x[HY] = seat + body.rest(x) - 0.085; return x;
 };
