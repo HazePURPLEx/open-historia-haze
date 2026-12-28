@@ -13,7 +13,7 @@ export const politicsChanged = (before, after, { player = "" } = {}) => {
   for (const one of has) if (!had.some((old) => old.country === one.country && old.office === one.office)) lines.push(`${one.as && !samePerson(one.as, player) ? `As ${one.as}, you are` : "You are"} ${officeText(one)}.`);
   for (const old of had) if (!has.some((one) => one.country === old.country)) lines.push(`You are no longer ${officeText(old)}.`);
   for (const result of votesTold(after, before)) {
-    const vote = VOTES.find((one) => one.id === result.id);
+    const vote = VOTES.find((one) => one.id === result.id) || normalizeVotes(after?.votes).find((one) => one.id === result.id)?.def;
     if (vote) lines.push(`${vote.name}: ${result.side} won, ${wonByText(after, result)}.`);
     const race = vote ? null : normalizeVotes(after?.votes).find((one) => one.id === result.id)?.race, later = laterVote(race?.later);
     if (later) lines.push(`${later.name}: ${race.sides.find((side) => side.name === result.side)?.short || result.side} won, ${wonByText(after, result)}.`);

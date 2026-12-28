@@ -50,6 +50,7 @@ test("whether somebody is real is never guessed from a name: the AI is told the 
 
 test("one request a press, and nothing of them in anything else the AI is sent", () => {
   const game = readFileSync(new URL("../Game/AI/gameplay.js", import.meta.url), "utf8"), told = game.match(/\.foundPeople\b|foundOf\(/g) || [];
+  assert.match(game, /latest\.household\?\.children, latest\.household\?\.family,/, "nor is it a child of his, or one who comes after them");
   assert.deepEqual(told, ["foundOf("], "the names already taken, in that request alone");
   assert.doesNotMatch(readFileSync(new URL("../Game/AI/main.jsx", import.meta.url), "utf8"), /foundPeople/);
   const finding = readFileSync(new URL("../Game/GameUI/people/finding.js", import.meta.url), "utf8");

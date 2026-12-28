@@ -4,7 +4,7 @@
 import { BufferAttribute, BufferGeometry, Color } from "three";
 
 // What a thing is made of: a number stuff.js knows.
-export const KIND = Object.freeze({ printed: 0, panel: 1, metal: 2, glass: 3, wall: 4, paving: 5, road: 6, grass: 7, lamp: 8, wood: 9, water: 10, shop: 11, trodden: 12, solar: 13, paint: 14, crop: 15 });
+export const KIND = Object.freeze({ printed: 0, panel: 1, metal: 2, glass: 3, wall: 4, paving: 5, road: 6, grass: 7, lamp: 8, wood: 9, water: 10, shop: 11, trodden: 12, solar: 13, paint: 14, crop: 15, blue: 16 });
 const colours = new Map(), rgb = (hex) => { if (!colours.has(hex)) colours.set(hex, new Color(hex)); return colours.get(hex); };
 
 /** The corners of a box with rounded edges, seen from above, going round so that the outside is on the same hand all the way: [[x, z], …]. */

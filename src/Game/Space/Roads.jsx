@@ -12,6 +12,9 @@ import { isArmed } from "../../runtime/space/age/raids.js";
 import { coloniesOf } from "../../runtime/space/age/standing.js";
 import { worldsRound } from "../../runtime/space/age/stars.js";
 import { stormSaid } from "../../runtime/space/age/surprises.js";
+import { AtTheirBase } from "./Battles.jsx";
+import { foeOf } from "../../runtime/space/age/bands.js";
+import { forceSaid } from "../../runtime/space/age/battles.js";
 import { daySaid, fleetLine, moneySaid, spanSaid } from "./spaceView.js";
 import { NextRaids } from "./weapons/AtWork.jsx";
 import "./roads.css";
@@ -42,11 +45,11 @@ export function RegionPirates(shared) {
 
 // The star they live at, once that is known.
 export function PirateBase(shared) {
-  const { world, when, at, said } = shared, pirates = [piratesOn(world, when.date), farPiratesOn(world, when.date)].find((one) => one?.base && one.base === at.star); if (!pirates) return null;
+  const { world, when, at, said } = shared, [band, pirates] = [["pirates", piratesOn(world, when.date)], ["farPirates", farPiratesOn(world, when.date)]].find(([, one]) => one?.base && one.base === at.star) || []; if (!pirates) return null;
   return <article className="oh-roads" data-pirates="">
     <small>The pirates live here</small>
-    <p>{pirates.taken ? `They have robbed you ${pirates.taken === 1 ? "once" : `${loads(pirates.taken)} times`}` : "They have taken nothing of yours yet"}. There is {moneySaid(haulOf(pirates.took))} in their stores. One Cruiser that comes here ends it, and the stores are yours.</p>
-    <Warships {...shared} star={at.star} />
+    <p>{pirates.taken ? `They have robbed you ${pirates.taken === 1 ? "once" : `${loads(pirates.taken)} times`}` : "They have taken nothing of yours yet"}. There is {moneySaid(haulOf(pirates.took))} in their stores. They have {forceSaid(foeOf(world, band, "base", when.date).ships)} here. Beat them, and that is the end of them, and the stores are yours.</p>
+    <AtTheirBase {...shared} star={at.star} band={band} />
     {said.error && <p role="alert" className="oh-space-no">{said.error}</p>}
   </article>;
 }

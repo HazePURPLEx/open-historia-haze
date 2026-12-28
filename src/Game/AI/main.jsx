@@ -70,7 +70,8 @@ import { PROJECT_EFFECTS_RULE } from "./projectsDirective.js";
 import { withDifficultyPriority } from "../../runtime/difficulty.js";
 import { withGenerationLimits } from "../../runtime/generationLimits.js";
 import { withSceneRules } from "../../runtime/sceneRules.js";
-import { applyRules, applyToLookups, applyToTalk, asHeSays, rulesOfWorld, withRuleChanges } from "../../runtime/rules/builtIn.js";
+import { alwaysChanges, applyRules, applyToLookups, applyToTalk, asHeSays, rulesOfWorld, withRuleChanges } from "../../runtime/rules/builtIn.js";
+import { globalRulesIn, withGlobalRules } from "../../runtime/rules/locks.js";
 import { guardPromptTemplate, normalizePromptPack } from "./gameplayPrompts.js";
 import {
     ADVISOR_ACTION_COMPLETION_MAX_TOKENS,
@@ -3170,7 +3171,10 @@ export async function callAI(systemPrompt, history, opts = {}) {
     try {
         const savedGame = await readJson(JSON_URLS.game, { defaultValue: {} });
         // And what he has said can and can't be generated (runtime/generationLimits.js), after that line: nothing where he said nothing.
-        const world = await readJson(JSON_URLS.world, { defaultValue: {}, clone: false }).catch(() => null), limited = withGenerationLimits({ ...withSceneRules({ systemPrompt, taskKey: providerOpts.taskKey, world, staticPrefixEnd: providerOpts.staticPrefixEnd ?? null }), taskKey: providerOpts.taskKey, world });
+        const world = await readJson(JSON_URLS.world, { defaultValue: {}, clone: false }).catch(() => null), written = withGenerationLimits({ ...withSceneRules({ systemPrompt, taskKey: providerOpts.taskKey, world, staticPrefixEnd: providerOpts.staticPrefixEnd ?? null }), taskKey: providerOpts.taskKey, world });
+        // And before those, the global rules the admin wrote (runtime/rules/locks.js): nothing where there are none.
+        await globalRulesIn();
+        const limited = withGlobalRules({ ...written, taskKey: providerOpts.taskKey });
         const led = withDifficultyPriority({
             systemPrompt: limited.systemPrompt,
             taskKey: providerOpts.taskKey,
@@ -3184,7 +3188,7 @@ export async function callAI(systemPrompt, history, opts = {}) {
         if (providerOpts.sharedPrefixEnd != null && Number.isFinite(Number(providerOpts.sharedPrefixEnd))) {
             providerOpts.sharedPrefixEnd = Number(providerOpts.sharedPrefixEnd) + lead;
         }
-        // And the game's own rules as his scenario has them (runtime/rules/builtIn.js): changed or deleted, last of all. None changed, and nothing here runs.
+        // And the game's own rules as his scenario has them (runtime/rules/builtIn.js): changed or deleted, last of all.
         const changes = ruleChangesHere = await rulesOfWorld(world);
         if (changes.length) {
             history = applyToTalk(history, changes);
@@ -3194,7 +3198,8 @@ export async function callAI(systemPrompt, history, opts = {}) {
             for (const key of ["staticPrefixEnd", "sharedPrefixEnd", "tool"]) if (providerOpts[key] != null) providerOpts[key] = his[key];
         }
     } catch {
-        // Without the save the call goes out as it was built.
+        // Without the save the call goes out as it was built, with those that are always on.
+        systemPrompt = withRuleChanges(systemPrompt, alwaysChanges());
     }
     const directive = withRuleChanges(languageMode === "none" ? ""
         : languageMode === "chat" ? chatLanguageDirective()
@@ -5780,7 +5785,9 @@ export async function submitAIBatch({ customId, systemPrompt, history, taskKey, 
     // A batched task opens with the difficulty's priority line like any other (callAI).
     try {
         const savedGame = await readJson(JSON_URLS.game, { defaultValue: {} });
-        const world = await readJson(JSON_URLS.world, { defaultValue: {}, clone: false }).catch(() => null), limited = withGenerationLimits({ ...withSceneRules({ systemPrompt, taskKey, world, staticPrefixEnd }), taskKey, world });
+        const world = await readJson(JSON_URLS.world, { defaultValue: {}, clone: false }).catch(() => null), written = withGenerationLimits({ ...withSceneRules({ systemPrompt, taskKey, world, staticPrefixEnd }), taskKey, world });
+        await globalRulesIn();
+        const limited = withGlobalRules({ ...written, taskKey });
         const led = withDifficultyPriority({ systemPrompt: limited.systemPrompt, taskKey, difficulty: savedGame?.difficulty, staticPrefixEnd: limited.staticPrefixEnd });
         systemPrompt = led.systemPrompt;
         staticPrefixEnd = led.staticPrefixEnd;
@@ -5788,7 +5795,8 @@ export async function submitAIBatch({ customId, systemPrompt, history, taskKey, 
         if (changes.length) ({ systemPrompt, staticPrefixEnd, tool } = applyRules({ systemPrompt, staticPrefixEnd, tool }, changes));
         history = applyToTalk(history, changes);
     } catch {
-        // Without the save the batch goes out as it was built.
+        // Without the save the batch goes out as it was built, with those that are always on.
+        systemPrompt = withRuleChanges(systemPrompt, alwaysChanges());
     }
     const apiKey = entry.apiKey.trim();
     if (!apiKey) return null;

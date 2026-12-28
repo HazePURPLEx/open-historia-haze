@@ -17,6 +17,8 @@ const between = (rows, hour) => { const n = Math.max(0, Math.min(rows.length - 2
 const sunNow = (hour) => { if (hour <= SUN[0][0] || hour >= SUN.at(-1)[0]) return null; const [a, b, t] = between(SUN, hour); return [mix(a[1], b[1], t), mix(a[2], b[2], t)]; };
 /** Which way the light comes from at an hour (11.5 is half past eleven): `sun` of createWalk. By night it is a moon. */
 export const sunAt = (hour) => { const sun = sunNow(hour); return sun ? [Math.max(LEAST, sun[0]), sun[1]] : MOON; };
+/** Where the sun itself is at an hour, all round the clock and below the edge of the world by night: a way, x east, y up, z south. (For whoever sees that world from space: land/inGame.js.) */
+export const sunWay = (hour) => { const [from, , rises] = SUN[0], [to, , sets] = SUN.at(-1), t = ((hour < to ? hour + 24 : hour) - to) / (from + 24 - to); return wayOf(sunNow(hour) || [-5 - 35 * Math.sin(Math.PI * t), sets + (rises + 360 - sets) * t]); };
 /** How it looks at an hour. */
 export const lookOf = (hour) => { const [a, b, t] = between(HOURS, hour), from = LOOK[a[1]], to = LOOK[b[1]], sun = sunNow(hour); return { ...Object.fromEntries(Object.keys(from).map((key) => [key, mix(from[key], to[key], t)])), /** (Between the sun and the moon there is a moment with neither.) */ beam: mix(from.beam, to.beam, t) * (sun ? step(LEAST - 4, LEAST + 1, sun[0]) : Math.min(1, Math.min(Math.abs(hour - SUN[0][0]), Math.abs(hour - SUN.at(-1)[0])) * 3)) }; };
 const wayOf = ([high, way]) => { const h = (high * Math.PI) / 180, w = (way * Math.PI) / 180; return new Vector3(Math.cos(h) * Math.sin(w), Math.sin(h), -Math.cos(h) * Math.cos(w)); };

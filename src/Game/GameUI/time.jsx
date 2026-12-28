@@ -1431,6 +1431,7 @@ const TimelineSkipPanel = ({
     topOffset,
     undoCount,
     votes = [],
+    stepInAt = null,
 }) => {
     const [customValue, setCustomValue] = useState("");
     const [customUnit, setCustomUnit] = useState("days");
@@ -1606,7 +1607,7 @@ const TimelineSkipPanel = ({
         )}
         </div>
         )}
-        {!space?.stopped && <VoteCards votes={votes} />}
+        {!space?.stopped && <VoteCards votes={votes} at={stepInAt} />}
         <div
         style={{
             alignItems: "center",
@@ -3597,6 +3598,7 @@ const DateWidget = ({
     const { votes, stop } = useMemo(() => (hasVotes
         ? { votes: voteCards(worldState, { date: currentDate, beats: calendar }), stop: dayThatStops(worldState, { from: currentDate, beats: calendar, player: gameData?.country || "" }) }
         : { votes: [], stop: null }), [hasVotes, worldState, currentDate, calendar, gameData?.country]);
+    const stepInAt = hasVotes ? { world: worldState, date: currentDate, beats: calendar || [], player: gameData?.country || "", round: gameData?.round ?? 0 } : null;
     const lengthOf = (days) => daysBefore(stop, { from: currentDate, days });
 
     // Time that runs by itself (AI/liveTime.js), beside the skips: in any scenario, whoever he plays. (What only a skip can settle stops it, liveDays.js cantRun.)
@@ -4062,6 +4064,7 @@ const DateWidget = ({
         topOffset={topOffset}
         undoCount={undoCount}
         votes={votes}
+        stepInAt={stepInAt}
         />
         <TimelineHistoryPanel
         isOpen={openPanel === "history"}
