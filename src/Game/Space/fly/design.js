@@ -69,9 +69,11 @@ const DRIVE = {
 export const hotOf = ({ gun }) => (gun === "beam" || gun === "slug" ? 0.75 : 0), openOf = ({ hull }) => (hull === "splinter" ? 0.8 : 0);
 const darker = (paint, by) => paint.map((v) => v * by);
 export const paintsOf = ({ main, second }) => { const one = PAINTS[main].paint, two = PAINTS[second].paint; return { grey: { paint: one }, night: { paint: one }, pale: { paint: two }, edge: { paint: two }, rust: { paint: two }, dark2: { paint: darker(one, 0.55) } }; };
-export const designShip = (design, how = {}) => createShip(design.hull, { ...how, paints: paintsOf(design), make: (the) => {
+// What it is made from: for createShip, and for a battle, where a great many are drawn at once (battle/designed.js).
+export const designMade = (design) => ({ paints: paintsOf(design), open: openOf(design), make: (the) => {
   const at = MAKE[design.hull](the, true); FIT[design.gun](the, at); DRIVE[design.engine](the, at, LIGHTS[design.light].tint); return at;
 } });
+export const designShip = (design, how = {}) => { const { paints, make } = designMade(design); return createShip(design.hull, { ...how, paints, make }); };
 
 // His design as scene.js takes a ship to fly (craftOf there). Blades that would hide a gun of another ship never close further than they stand in the designer.
 export const craftOfDesign = (design, world) => ({ key: `design-${designKey(design)}`, row: rowOf(design, world), make: () => {

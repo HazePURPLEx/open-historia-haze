@@ -473,6 +473,17 @@ export const SPACE_JOBS = Object.freeze([
   part("j-across", 7, "It takes {n} seconds beside a ship without power till everybody is across.", { high: 9999 }),
   { id: "n-hold", usual: 20, none: Infinity, high: 99999999, text: "The ship you fly has room for {n} loads." },
 ]);
+// Flying between the planets by himself (Game/Space/fly/system/). A deleted one is that nothing holds it back, or that it takes no time.
+export const SPACE_WAY = Object.freeze([
+  part("w-rate", 110, "Your hyperdrive takes you {n}% of the way to the nearest world in a second, so it is slow near a world and fast far from any.", { none: 1000, high: 1000 }),
+  part("w-away", 2.6, "Straight away from a world it goes {n} times as fast as that.", { none: 1, high: 10 }),
+  part("w-most", 450, "It never goes faster than {n} million km a second.", { ...never, high: 99999 }),
+  part("w-stop", 85, "It turns itself off when you come to a world, as high above it as {n}% of that world's radius.", { high: 1000 }),
+  part("w-least", 1300, "It never turns itself off lower than {n} km above a world.", { high: 99999 }),
+  part("w-point", 0.7, "Point your ship at another world for {n} seconds on the way, and you are bound for it.", { high: 60 }),
+  part("w-rocket", 259, "When you fly there yourself, a rocket takes {n} days for 225 million km, about as far as Mars is.", { high: 9999 }),
+  part("w-nuclear", 166, "When you fly there yourself, a nuclear engine takes {n} days for 225 million km.", { high: 9999 }),
+]);
 // Those who come after him (runtime/family/livingOn.js). A deleted one is that nothing of it happens, or that nothing stops it.
 export const FAMILY = Object.freeze([
   { id: "f-on", usual: 1, only: true, text: "Your grown children, and those who come after them, live on by themselves as time passes, as the rules below say. What you or the story say of somebody always comes first." },
@@ -484,7 +495,7 @@ export const FAMILY = Object.freeze([
   part("f-work", 21, "They take a job when they are {n}. Deleted, nobody does.", never),
   part("f-old", 85, "They and their partners die of old age at about {n}, up to 15 years sooner or later. Whoever has stopped ageing doesn't. Deleted, nobody dies of old age.", { ...never, high: 100000 }),
 ]);
-const MOST = 1000, by = new Map([...NUMBERS, ...PLOT_NUMBERS, ...RELIGION, ...FAMILY, ...PEOPLE_ALOFT, ...LEGEND_NUMBERS, ...STAND_NUMBERS, ...SHIP_CREW, ...SPACE_GOODS, ...LINKS, ...STEP_IN, ...COLONY_PEOPLE, ...SPACE_CLIMB, ...SPACE_EXOTIC, ...SPACE_OTHERS, ...SPACE_JOBS, ...SPACE_BATTLES, ...MOSTS].map((one) => [one.id, one]));
+const MOST = 1000, by = new Map([...NUMBERS, ...PLOT_NUMBERS, ...RELIGION, ...FAMILY, ...PEOPLE_ALOFT, ...LEGEND_NUMBERS, ...STAND_NUMBERS, ...SHIP_CREW, ...SPACE_GOODS, ...LINKS, ...STEP_IN, ...COLONY_PEOPLE, ...SPACE_CLIMB, ...SPACE_EXOTIC, ...SPACE_OTHERS, ...SPACE_JOBS, ...SPACE_WAY, ...SPACE_BATTLES, ...MOSTS].map((one) => [one.id, one]));
 export const usualOf = (id) => by.get(id).usual;
 // What it is in this scenario: his number, no limit where he deleted it, and the usual one where he said nothing.
 export const ruleNumber = (world, id) => {

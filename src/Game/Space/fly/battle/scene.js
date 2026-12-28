@@ -10,7 +10,10 @@ import { createGiant, createWorld } from "../planet.js";
 import { createSparks } from "../sparks.js";
 import { createBattle, frontOf, stepBattle, there } from "./battle.js";
 import { createBeams, createBursts, createFlames, createRings, createShields } from "./fire.js";
-import { KINDS } from "../../../../runtime/space/battleKinds.js";
+import { kindOf } from "../../../../runtime/space/battleKinds.js";
+import { fleetShip } from "../../ships/fleetShips.js";
+import { LIGHTS, PAINTS } from "../../../../runtime/space/age/design.js";
+import { cruiserOf } from "./designed.js";
 import { createLair, lairBall } from "./lair.js";
 import { createHulls, FLASHES } from "./models.js";
 
@@ -18,16 +21,23 @@ const V = (x = 0, y = 0, z = 0) => new THREE.Vector3(x, y, z), LENS = 52, ease =
 // A scrap of plate, for what flies off.
 const SHARD = { make: (the) => { const shape = new THREE.BufferGeometry(), at = [[0, 0.9, 0], [0.7, 0.2, 0.1], [0.35, -0.6, 0], [-0.55, -0.5, 0.12], [-0.7, 0.35, 0]], out = [], tri = (...all) => { for (const v of all) out.push(...v); }, back = at.map(([x, y, z]) => [x, y, z - 0.14]); for (let k = 1; k < 4; k += 1) { tri(at[0], at[k + 1], at[k]); tri(back[0], back[k], back[k + 1]); } for (let k = 0; k < 5; k += 1) { const n = (k + 1) % 5; tri(at[k], at[n], back[n]); tri(at[k], back[n], back[k]); } shape.setAttribute("position", new THREE.BufferAttribute(new Float32Array(out), 3)); shape.computeVertexNormals(); the.add(shape, "old"); } };
 
-/** `place`: as places.js gives it, with `battle`: { at, up, ahead } where the middle of it is. `sides`: as battle.js has them, each with `fire` (the colour of its shots) and `mark` (that of its ships' bands). `craft`: his ship ({ key, row, make }), or null. `lair`: lair.js loadLair's, where the second side lives there. */
-export const createBattleScene = (canvas, { place, sides, side = 0, craft, calm = false, seed = 7, rules = null, lair = null, hear = () => {}, on = null }) => {
+/** `place`: as places.js gives it, with `battle`: { at, up, ahead } where the middle of it is. `sides`: as battle.js has them, each with `fire` (the colour of its shots) and `mark` (that of its ships' bands), and `design` where its ships are built to one of his own. `craft`: his ship ({ key, row, make }), or null. `lair`: lair.js loadLair's, where the second side lives there. */
+export const createBattleScene = (canvas, { place, sides: sides_, side = 0, craft, calm = false, seed = 7, rules = null, lair = null, hear = () => {}, on = null }) => {
   const renderer = on || new THREE.WebGLRenderer({ canvas, antialias: true, powerPreference: "high-performance" }); renderer.outputColorSpace = THREE.LinearSRGBColorSpace; renderer.setClearColor(0, 1); renderer.autoClear = false;
   const far = new THREE.Scene(), scene = new THREE.Scene(), camera = new THREE.PerspectiveCamera(LENS, 1, 0.12, 26000), balls = place.balls.map((one) => ({ ...one, at: V(...(one.at || [0, 0, 0])) })), SUN = V(...place.sun).normalize(), BELOW = V(...(place.below || [0.14, 0.24, 0.42]));
   const worlds = [place.earth ? createEarth(place.earth.maps, place.earth.towns, EARTH) : createWorld({ ...place.world, sunny: place.sunny }, balls[0].r), ...(place.giant ? [createGiant({ ...place.giant, sunny: place.sunny }, balls[1].r, balls[1].at)] : place.twin ? [createWorld({ ...place.twin, sunny: place.sunny }, balls[1].r, balls[1].at)] : [])], sky = createSky(renderer, SUN, { size: place.sunSize, ours: Boolean(place.earth), star: place.star, balls }), beside = place.beside ? createBeside(place.beside, balls) : null;
   if (beside) far.add(beside.group); far.add(sky.group, ...worlds.map((one) => one.shell)); scene.add(...worlds.map((one) => one.solid));
   const none = new THREE.DataTexture(new Float32Array([1]), 1, 1, THREE.RedFormat, THREE.FloatType); none.needsUpdate = true;
   const all = { sun: { value: SUN }, eye: { value: V() }, earth: { value: V(0, -1, 0) }, below: { value: BELOW }, seconds: { value: 0 }, reach: { value: REACH }, flash: { value: Array.from({ length: FLASHES }, () => new THREE.Vector4(0, 0, 0, 0)) }, flashTint: { value: Array.from({ length: FLASHES }, () => V(...HOT)) }, near: { value: none }, nearAt: { value: new THREE.Matrix4().makeTranslation(9, 9, 9) } };
-  const count = {}; for (const one of sides) for (const [kind, many] of Object.entries(one.ships)) count[kind] = (count[kind] || 0) + many;
-  const looks = Object.fromEntries(Object.keys(count).map((kind) => [KINDS[kind].look, null])), rooms = {}; for (const [kind, many] of Object.entries(count)) rooms[KINDS[kind].look] = many * 2 + 4; rooms.slug = 0; rooms.flak = 0; rooms.shard = 220; for (const [kind, many] of Object.entries(count)) for (const g of KINDS[kind].guns) if (KINDS[kind].big && rooms[g.kind] !== undefined) rooms[g.kind] += many * g.at.length;
+  // (`looks` of a side: which ship each kind of its is, by fleetShips.js. One that couldn't be had is drawn as the kind is otherwise.)
+  // With a `design` of his (runtime/space/age/design.js) his Cruisers are that, and the others are in its colours, as on the maps.
+  const hows = {}, sides = sides_.map((one) => {
+    const looks = Object.fromEntries(Object.entries(one.looks || {}).filter(([, look]) => fleetShip(look))), { design } = one; if (!design) return { ...one, looks }; const main = PAINTS[design.main].paint, second = PAINTS[design.second].paint;
+    for (const look of Object.values(looks)) if (!fleetShip(look).glow) hows[look] = { dye: { main, tint: LIGHTS[design.light].tint } };
+    if (one.ships.cruiser) { const { k, how } = cruiserOf(design); looks.cruiser = k; hows[k.look] = how; } return { ...one, looks, mark: second };
+  });
+  const count = new Map(); for (const one of sides) for (const [kind, many] of Object.entries(one.ships)) { const k = kindOf(kind, one.looks[kind]); count.set(k, (count.get(k) || 0) + many); }
+  const looks = Object.fromEntries([...count.keys()].map((k) => [k.look, hows[k.look] || null])), rooms = {}; for (const [k, many] of count) rooms[k.look] = many * 2 + 4; rooms.slug = 0; rooms.flak = 0; rooms.shard = 220; for (const [k, many] of count) for (const g of k.guns) if (k.big && rooms[g.kind] !== undefined) rooms[g.kind] += many * g.at.length;
   const hulls = createHulls({ ...looks, slug: null, flak: null, shard: SHARD }, (key) => Math.max(1, rooms[key]), all), sparks = createSparks(9000), bursts = createBursts(all), rings = createRings(all), flames = createFlames(all, 1400), shields = createShields(all), beams = createBeams(all);
   const rock = lair && lairBall(place), home = lair && createLair(lair, all, rock, V(...place.battle.at)), stops = home ? [...balls, rock] : balls; if (home) scene.add(home.group);
   scene.add(hulls.group, sparks.mesh, bursts.mesh, rings.mesh, flames.mesh, shields.mesh, beams.mesh);
