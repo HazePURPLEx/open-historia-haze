@@ -19,7 +19,8 @@ export const createTown = ({ walk, city, solid, people, hour, near = { x: 0, z: 
     if (at === "home") { if (doors.has(name)) return doors.get(name); const spot = doorSpot(city, solid, near, used); if (spot) { used.push(spot); set(createDoor(spot, walk.stuff)); } doors.set(name, spot); return spot; }
     return plotSpot(city, solid, at === "park" ? "park" : what, near, [...folk, ...made]);
   };
-  const rows = (some) => { made = []; guests = 0; out = [...streets]; for (const one of [...some].sort((a, b) => FIRST.indexOf(a.kind) - FIRST.indexOf(b.kind) || Boolean(b.spot.keeps) - Boolean(a.spot.keeps)).slice(0, MOST)) { const spot = place(one.spot, one.name); if (!spot) continue; const [keys, face] = HOW[one.kind] || USUAL; if (posts) solid.post(spot.x, spot.z, ROOM); made.push({ ...one, stays: !["street", "park"].includes(one.spot.at), x: spot.x, z: spot.z, turn: spot.turn, drawn: drawnHere(one, looks), keys, face, eyes: 1.6 }); } return made; };
+  // (Whoever works where there is no dome, in a mine or by the power, is out in the streets: he couldn't get to them.)
+  const rows = (some) => { made = []; guests = 0; out = [...streets]; for (const one of [...some].sort((a, b) => FIRST.indexOf(a.kind) - FIRST.indexOf(b.kind) || Boolean(b.spot.keeps) - Boolean(a.spot.keeps)).slice(0, MOST)) { let { spot: is } = one, spot = place(is, one.name); if (!spot && is.at === "work") { is = { at: "street", what: "" }; spot = place(is); } if (!spot) continue; const [keys, face] = HOW[one.kind] || USUAL; if (posts) solid.post(spot.x, spot.z, ROOM); made.push({ ...one, spot: is, stays: !["street", "park"].includes(is.at), x: spot.x, z: spot.z, turn: spot.turn, drawn: drawnHere(one, looks), keys, face, eyes: 1.6 }); } return made; };
   folk.push(...rows(people));
   return {
     folk, rows, bar, alley, built, night,
