@@ -22,15 +22,15 @@ const list = (value) => (Array.isArray(value) ? value : []);
 
 // { since, round }, or null while the Earth goes round as ever.
 export const stoppedOf = (world) => (world?.hisSpace?.age?.stopped ? ageOf(world).stopped : null);
-// Why he can't stop it now, or "".
-export const cantStop = (world, date) => {
+// Why he can't stop it now, or "". `leaving`: he sets off in a ship he flies himself (pilot.js), and it stops as he goes.
+export const cantStop = (world, date, { leaving = false } = {}) => {
   if (!hasSpace(world)) return "You have nothing in space yet.";
   if (stoppedOf(world)) return "The Earth is stopped already.";
-  const now = himOn(world, date);
+  const now = himOn(world, date); if (leaving && now && now.state !== "coming") return "";
   return !now || now.state === "waiting" ? "Go up there yourself first." : now.state !== "there" ? "Wait until you are there." : "";
 };
-export const withEarthStopped = (world, { date, round = 1, player = "" }) => {
-  const problem = cantStop(world, date), had = player ? fortuneOf(world, player) : null;
+export const withEarthStopped = (world, { date, round = 1, player = "", leaving = false }) => {
+  const problem = cantStop(world, date, { leaving }), had = player ? fortuneOf(world, player) : null;
   return problem ? { world, problem } : { world: withAgeOn(world, date, () => ({ stopped: { since: date, round, with: (himOn(world, date)?.with || []).map((one) => one.name), ...(Number.isFinite(had) ? { had } : {}) } })) };
 };
 // Whether somebody, by name, was up there with him as he stopped it, and so lives on with him; null while it goes round.

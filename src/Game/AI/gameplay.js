@@ -936,6 +936,7 @@ import {
   takeParkedTurn,
 } from "./simulationStatus.js";
 import { settleAges } from "../../runtime/people.js";
+import { withAdultsNoted } from "../../runtime/ageRight.js";
 
 // The players Rostra is told are one person, not a country (runtime/socialFeed.js personPlayerRules): { name, home, office }.
 const rostraPersonsOf = (world, game) => humanCountriesOf(game)
@@ -10910,7 +10911,8 @@ const applySimulationResult = async ({
   // no chat writer can erase it — and is where it can be tested.
   const refusalCharge = chargeRefusals(nextChats, worldWithImpacts.chargedRefusals);
   const refusedDemands = refusalCharge.refusedDemands;
-  worldWithImpacts = { ...worldWithImpacts, chargedRefusals: refusalCharge.charged };
+  // (And who is an adult before the period's lines is kept on their card, so that a slip in them can be put right: runtime/ageRight.js.)
+  worldWithImpacts = withAdultsNoted({ ...worldWithImpacts, chargedRefusals: refusalCharge.charged }, normalizeString(baseGame.gameDate));
 
   const diplomaticMerge = applyDiplomaticUpdates({
     world: worldWithImpacts,
@@ -15373,7 +15375,7 @@ const fileTextAnswer = async (person, payload, { campaign, date, round, player, 
   let did = [];
   await mutateWorldState((latest) => {
     if (leftCampaign(campaign)) return null;
-    const answered = withTextAnswer(latest, person, payload, { date, round, call });
+    const answered = withTextAnswer(withAdultsNoted(latest, date), person, payload, { date, round, call });
     did = answered.did;
     const heated = withHeat(withPhoneText(answered.world, answered.world.phone), person.author, payload?.heat, date), next = heardIt(went ? warmed(heated, person.author, went, { date }).world : heated, person.author, told, { date });
     return did.length || next !== heated ? withRecordChange(latest, next, { source: `Text from ${person.author}`, date, round, player }) : next;
@@ -15985,7 +15987,7 @@ export const endScene = async ({ how = "End the scene", signal, onText = null, o
       const night = sceneNightReport(scene, beforeNight.household, { date, chronicle, partnerOf: (name) => partnerOnCard(beforeNight, name, normalizeString(bundle.game?.country)) });
       const apply = await prepareHouseholdFiling([night, report].filter(Boolean).join("\n\n"), { advisor: true, sceneId: scene.id, sceneParticipants: happened ? took : [] }, { ...liveGame, gameDate: date });
       if (!stillHere()) return null;
-      const worded = withWordsOf(latest, played, told, { before: beforeNight.household });
+      const worded = withWordsOf(withAdultsNoted(latest, date), played, told, { before: beforeNight.household });
       const plan = scene.plan && normalizeSchedule(worded.schedule).plans.find((row) => row.id === scene.plan && row.status === "done" && !row.outcome);
       const filed = apply({ ...worded, sceneNights: withNightWords(worded.sceneNights, scene.id, { summary: chronicle, next: textsForNextDay(scene, told) }), ...(plan ? { schedule: withPlan(worded.schedule, { ...plan, outcome: chronicle }) } : {}) });
       const player = normalizeString(liveGame.country);

@@ -53,6 +53,70 @@ import { RELEASES } from "./notesReleases.js";
 // The updates since the notice existed, newest first (new ones at the top); with the past (notesPast.js) they
 // make UPDATES, newest first by date.
 const NEW_UPDATES = [
+  // Flying your own ship (docs/integration/space-age/next/flying.md).
+  {
+    id: "2026-12-your-own-ship",
+    kind: "major",
+    date: "2026-12-28",
+    banners: [{
+      theme: "yourShip",
+      title: "Fly your own ship",
+      lead: "Buy a ship, take the controls, and fly it round the Earth, to the planets and down to your bases.",
+      sections: [
+        { heading: "Your ship", icon: "star", items: ["Pick one of four ships, each with its own gun. Own them all if you like, and change between flights.", "Each costs £50 million. You need Life Support and a launch site of your own."] },
+        { heading: "Fly", icon: "plane", items: ["Open Space, look at the Earth's card, and press Fly.", "The mouse steers and shoots. W, A, S and D move you, and Shift is faster."] },
+        { heading: "The planets", icon: "map", items: ["Press M to choose where to go, with no loading screen on the way.", "The Earth stops when you leave it, and catches up when you come home."] },
+        { heading: "Land", icon: "flag", items: ["Fly close to one of your bases or colonies and press E."] },
+      ],
+      button: "Take the controls",
+    }],
+  },
+  // The superweapons, and ships that are smaller and glide (docs/integration/space-weapons/README.md, space-age/fleets-flying.md).
+  {
+    id: "2026-12-superweapons",
+    kind: "major",
+    date: "2026-12-28",
+    banners: [{
+      theme: "spaceAge",
+      scene: "weapons",
+      title: "Two superweapons",
+      lead: "Destroy a planet and watch it break apart, or fly a moon of your own.",
+      sections: [
+        { heading: "The Sunderer", icon: "swords", items: ["The Sunderer is a satellite that opens up and breaks a planet apart with one beam. Everybody gets out first, you watch it happen, and a field of asteroids is left for your Freighters."] },
+        { heading: "The Errant Moon", icon: "star", items: ["The Errant Moon is a moon of steel you fly from star to star. Up to a billion people live on it, and so can you."] },
+        { heading: "Where to find them", icon: "map", items: ["Open Space, zoom out to the galaxy, and its card says what each one needs. You can change both under Rules & AI."] },
+        { heading: "Your ships", icon: "eye", items: ["Ships are smaller beside the worlds they fly round.", "Skip time with Space open, and watch your ships fly along their way."] },
+      ],
+      button: "To the stars",
+    }],
+  },
+  // A wrong age, put right (docs/integration/ages-and-marks/wrong-ages.md).
+  {
+    id: "2026-12-wrong-ages",
+    kind: "minor",
+    date: "2026-12-28",
+    banners: [{
+      title: "Put a wrong age right",
+      items: [
+        "Got an adult's age wrong? Tell your Advisor their right age, or type it on their page.",
+        "It's put right on their card and in the rest of your records.",
+      ],
+    }],
+  },
+  // Religions, told to the Advisor (docs/integration/religions/README.md).
+  {
+    id: "2026-12-religions-advisor",
+    kind: "minor",
+    date: "2026-12-28",
+    banners: [{
+      title: "Religions through your Advisor",
+      items: [
+        "Tell your Advisor to found a religion, and say where and what it teaches.",
+        "Tell it to begin a religion somewhere new, or to give it a place of worship.",
+        "Tell it to have a religion take a side in a vote, call its followers to a war, or call for peace.",
+      ],
+    }],
+  },
   // Religions (docs/integration/religions/README.md).
   {
     id: "2026-12-religions",

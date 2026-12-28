@@ -1,11 +1,12 @@
 /*! Open Historia — the heavens over a world, drawn behind its clouds © 2026 Nicholas Krol, AGPL-3.0-or-later (see LICENSE). */
 // heavens.js says what is there. This is air.js createSky's `beyond`: one sum for each dot of the sky, so there is nothing to sort and nothing that jumps as
 // he turns. The bodies wear the skins their globes have on the map (globes.js), lit from where the first sun stands, so their phase is the right one.
-import { Color, DataTexture, LinearFilter, LinearMipmapLinearFilter, RepeatWrapping, RGBAFormat, SRGBColorSpace, Vector3, Vector4 } from "three";
+import { BackSide, Color, DataTexture, LinearFilter, LinearMipmapLinearFilter, Mesh, RepeatWrapping, RGBAFormat, ShaderMaterial, SphereGeometry, SRGBColorSpace, Vector3, Vector4 } from "three";
 import { airOf as rimOf, skinOf } from "../globes.js";
 import { pointsOf } from "../world/worldMaps.js";
 import { worldSkin } from "../world/worldSkin.js";
 import { earthMaps } from "../zoom/earthMaps.js";
+import { SHOWN } from "./finish.js";
 
 export const MOST = 3; // (Bodies in one sky.)
 const BODY = (n) => `{vec4 b=skBody[${n}];if(b.w>0.){float D=1./b.w,m=dot(w,b.xyz),ang=acos(clamp(m,-1.,1.)),R=asin(b.w),in_=clamp((R-ang)/pix+.5,0.,1.);vec3 p=skPole[${n}].xyz,lit=vec3(0.);float t=1e9,cover=0.;
@@ -41,26 +42,41 @@ const smooth = (t) => { t.wrapS = RepeatWrapping; t.magFilter = LinearFilter; t.
 /** The Earth as the map has it, with its seas and clouds: the skin it wears over the Moon. */
 const EARTH = Object.freeze({ air: 0.72, warmth: 0.94, water: 1, life: 0 }), BASE = import.meta.env?.BASE_URL || "/";
 export const earthNow = async () => worldSkin(await earthMaps(await pointsOf(`${BASE}mars/clouds.webp`)), "earth", EARTH, 1024, 512);
-/**
- * `all`: air.js airOf()'s, which it adds its own numbers to and gives the colours of the air; `heavens`: heavensOf(). `pictures`: { earth: a skin }, in
- * place of globes.js's own (earthNow gives the Earth's). Gives { beyond, sun: false } for createSky, `place()` to call whenever the sun has moved, and `second`: how the other sun lights the ground, or null.
- */
-export const createHeavens = (all, heavens, { pictures = {}, fine = 1024 } = {}) => {
-  const { suns, bodies, band, gas, air, bare } = heavens, textures = [], blank = smooth(new DataTexture(new Uint8Array([0, 0, 0, 255]), 1, 1)), four = () => new Vector4(), three = () => new Vector3(), fill = (n, one) => Array.from({ length: n }, one), v = (list) => new Vector3(...list), GAS = new Set(["jupiter", "saturn", "uranus", "neptune"]);
-  if (air) { const low = new Color(air.low), high = new Color(air.high); all.dustLow.value.lerpColors(low.multiplyScalar(1.12), all.dustLow.value, air.ours); all.dustHigh.value.lerpColors(high.multiplyScalar(1.05), all.dustHigh.value, air.ours); all.airy.value.x *= air.ours; if (!air.ours) all.airy.value.y = 1; if (air.thick) { all.airy.value.z *= 3 - 2 * air.ours; all.airy.value.w *= air.ours; } } // (Haze without a gap in it, over the two of the Sun's.)
-  if (bare) { all.airy.value.y = 1 - 0.985 * (1 - all.airy.value.x); all.airy.value.z *= all.airy.value.x; }
-  const space = Math.min(1, Math.max(0, (1 - all.airy.value.y) / 0.985)); // (As much of it as the air leaves.)
-  all.sunTint.value.setRGB(...suns[0].tint).multiply(new Color(1, 0.96, 0.92));
-  const own = { skSpace: { value: space }, skThrough: { value: 0.30 + 0.70 * space }, skBand: { value: new Vector4(...band.pole, band.much) }, skMiddle: { value: new Vector4(...band.middle, band.heart) }, skGas: { value: new Vector4(...gas.dir, gas.wide) }, skGasA: { value: v(gas.a) }, skGasB: { value: v(gas.b) }, skGasMuch: { value: gas.much }, skBody: { value: fill(MOST, four) }, skPole: { value: fill(MOST, four) }, skHoop: { value: fill(MOST, four) }, skHoopC: { value: fill(MOST, three) }, skRim: { value: fill(MOST, three) }, skSuns: { value: fill(2, four) }, skSunC: { value: fill(2, three) } };
+const three = () => new Vector3(), four = () => new Vector4(), many = (n, one) => Array.from({ length: n }, one), GAS = new Set(["jupiter", "saturn", "uranus", "neptune"]);
+/** The numbers and pictures of heavensOf(), once for all who draw them. `pictures`: { earth: a skin }, in place of globes.js's own (earthNow gives the Earth's); `fine`: how many dots round a great body. */
+export const paintHeavens = (heavens, { pictures = {}, fine = 1024 } = {}) => {
+  const { suns, bodies, band, gas } = heavens, textures = [], blank = smooth(new DataTexture(new Uint8Array([0, 0, 0, 255]), 1, 1)), flat = new Vector3(), up = new Vector3(0, 1, 0);
+  const own = { skBand: { value: new Vector4(...band.pole, band.much) }, skMiddle: { value: new Vector4(...band.middle, band.heart) }, skGas: { value: new Vector4(...gas.dir, gas.wide) }, skGasA: { value: new Vector3(...gas.a) }, skGasB: { value: new Vector3(...gas.b) }, skGasMuch: { value: gas.much }, skBody: { value: many(MOST, four) }, skPole: { value: many(MOST, four) }, skHoop: { value: many(MOST, four) }, skHoopC: { value: many(MOST, three) }, skRim: { value: many(MOST, three) }, skSuns: { value: many(2, four) }, skSunC: { value: many(2, three) } };
   for (let n = 0; n < MOST; n += 1) {
     const one = bodies[n]; if (!one) { own[`skSkin${n}`] = { value: blank }; continue; } const t = smooth(skinTexture(pictures[one.skin] || skinOf(one.skin, one.wide > 0.01 ? { w: fine, h: fine / 2 } : { w: 128, h: 64 }))); textures.push(t); own[`skSkin${n}`] = { value: t };
     own.skBody.value[n].set(...one.dir, Math.sin(one.wide)); own.skPole.value[n].set(...one.pole, one.spin); own.skHoop.value[n].set(...(one.rings ? one.rings.slice(1) : [0, 0, 0]), GAS.has(one.skin) || one.skin.includes(":") ? 1 : 0); if (one.rings) own.skHoopC.value[n].set(...one.rings[0]); const rim = rimOf(one.skin); if (rim) own.skRim.value[n].set(...rim.map((c) => (c / 255) ** 2.2));
   }
-  Object.assign(all, own); const flat = new Vector3(), up = new Vector3(0, 1, 0);
   return {
-    space, beyond: BEYOND.replace("${BODIES}", bodies.slice(0, MOST).map((_, n) => BODY(n)).join("")), sun: false,
-    second: suns[1] ? { tint: suns[1].tint, power: suns[1].power, dir: new Vector3() } : null,
-    place() { const first = all.toSun.value; suns.forEach((one, n) => { flat.copy(first); if (n) { flat.applyAxisAngle(up, one.off[0]); flat.y = Math.max(0.06, flat.y + one.off[1]); flat.normalize(); this.second.dir.copy(flat); } own.skSuns.value[n].set(flat.x, flat.y, flat.z, one.wide); own.skSunC.value[n].set(...one.tint).multiplyScalar(n ? 0.4 + 0.6 * one.power : 1); }); },
+    heavens, own, /** GLSL of `beyond`, with the bodies there are but the first `without`. */ code: (without = 0) => BEYOND.replace("${BODIES}", bodies.slice(0, MOST).map((_, n) => (n < without ? "" : BODY(n))).join("")),
+    /** Where the suns stand, by where the first does. Gives where the other one is, or null. */
+    place(first) { let other = null; suns.forEach((one, n) => { flat.copy(first); if (n) { flat.applyAxisAngle(up, one.off[0]); flat.y = Math.max(0.06, flat.y + one.off[1]); other = flat.normalize().clone(); } own.skSuns.value[n].set(flat.x, flat.y, flat.z, one.wide); own.skSunC.value[n].set(...one.tint).multiplyScalar(n ? 0.4 + 0.6 * one.power : 1); }); return other; },
     dispose() { for (const one of [...textures, blank]) one.dispose(); },
   };
+};
+/**
+ * The sky of somebody who stands there. `all`: air.js airOf()'s, which gets the numbers and the colours of the air; `painted`: paintHeavens().
+ * Gives { beyond, sun: false } for createSky, `place()` to call whenever all.toSun has moved, and `second`: how the other sun lights the ground, or null.
+ */
+export const createHeavens = (all, painted) => {
+  const { suns, air, bare } = painted.heavens;
+  if (air) { const low = new Color(air.low), high = new Color(air.high); all.dustLow.value.lerpColors(low.multiplyScalar(1.12), all.dustLow.value, air.ours); all.dustHigh.value.lerpColors(high.multiplyScalar(1.05), all.dustHigh.value, air.ours); all.airy.value.x *= air.ours; if (!air.ours) all.airy.value.y = 1; if (air.thick) { all.airy.value.z *= 3 - 2 * air.ours; all.airy.value.w *= air.ours; } } // (Haze without a gap in it, over the two of the Sun's.)
+  if (bare) { all.airy.value.y = 1 - 0.985 * (1 - all.airy.value.x); all.airy.value.z *= all.airy.value.x; }
+  const space = Math.min(1, Math.max(0, (1 - all.airy.value.y) / 0.985)); // (As much of it as the air leaves.)
+  all.sunTint.value.setRGB(...suns[0].tint).multiply(new Color(1, 0.96, 0.92)); Object.assign(all, painted.own, { skSpace: { value: space }, skThrough: { value: 0.30 + 0.70 * space } }); const second = suns[1] ? { tint: suns[1].tint, power: suns[1].power, dir: new Vector3() } : null;
+  return { space, beyond: painted.code(), sun: false, second, place() { const other = painted.place(all.toSun.value); if (other) second.dir.copy(other); } };
+};
+/**
+ * The same sky without any air, for somebody who isn't on the ground yet: a ball round the eye, for a picture that isn't finished by finish.js (its colours are brought into what a screen can show here).
+ * `grain`: { value: stuff.js createGrain() }; `without`: how many of the first bodies something else draws. Turn `mesh` as the place he comes down at is turned (its x east, y up, z south).
+ */
+export const createShell = (painted, { grain, without = 0, open = 1 }) => {
+  const uniforms = { ...painted.own, grain, toSun: { value: new Vector3(0, 1, 0) }, ball: { value: 1 }, open: { value: open }, skSpace: { value: 1 }, skThrough: { value: 1 } };
+  const material = new ShaderMaterial({ side: BackSide, depthWrite: false, depthTest: false, uniforms, vertexShader: "varying vec3 d;void main(){d=position;vec4 p=projectionMatrix*mat4(mat3(viewMatrix)*mat3(modelMatrix))*vec4(position,1.);gl_Position=p.xyww;}", fragmentShader: `precision highp float;varying vec3 d;uniform float ball,open;uniform sampler2D grain;uniform vec3 toSun;${painted.code(without)}${SHOWN}void main(){gl_FragColor=vec4(shown(beyond(vec3(0.),normalize(d))*open),1.);}` });
+  const mesh = new Mesh(new SphereGeometry(1, 48, 32), material); mesh.frustumCulled = false; mesh.renderOrder = -10;
+  return { mesh, uniforms, /** `toSun`: where the first sun stands, as the mesh is turned. */ place(toSun) { uniforms.toSun.value.copy(toSun); painted.place(toSun); }, dispose() { mesh.geometry.dispose(); material.dispose(); } };
 };

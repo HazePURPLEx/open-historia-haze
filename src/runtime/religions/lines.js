@@ -1,6 +1,6 @@
 /*! Open Historia — religions, as a time skip is told of them and tells of them © 2026 Nicholas Krol, AGPL-3.0-or-later (see LICENSE). */
 // The very words HazePURPLEx said yes to (2026-12-27): who follows what in his country and in up to two others the story is in, the religions he founded,
-// and the rule, whose two lines are read here by their exact form. A name nobody has is never guessed at. Nothing else is ever told of them. Pure.
+// and the rule, whose two lines are read here by their exact form. A name nobody has is never guessed at. His Advisor is told the same, with an instruction of its own (advisor.js). Nothing else is ever told of them. Pure.
 import { compareGameDates, isGameDate } from "../gameDates.js";
 import { mapKnown, placeNamed, provincesOf } from "../regions/provinces.js";
 import { countryNowOf } from "../regions/figures.js";
@@ -35,15 +35,17 @@ export const religionCountries = (world, home, { player = "", date = "" } = {}) 
   return [...new Set([...countriesHeLeads(world, player), ...wars, ...his])].filter((name) => name !== home);
 };
 const RULE = "When an event changes how many follow a religion, or none, in a place, add: RELIGION | name | in: place | way: up or down | size: small, medium, large or huge | why. When a country changes its law on religion, add: RELIGION LAW | country | free, official, controlled or banned | which religion | why. Judge every religion, and having none, by the same measure: by what people do, never by what they believe. Say what a real living person believes only if the game's records say it.";
-export const skipReligionBlock = (world, home, { date = "", others = [] } = {}) => {
+// Who follows what there, and the religions he founded.
+export const religionFacts = (world, home, { date = "", others = [] } = {}) => {
   if (!mapKnown(world) || !isGameDate(date)) return "";
   const here = countriesOf(world), told = [home, ...others.filter((name) => name !== home)].filter((name, at, all) => here.has(name) && all.indexOf(name) === at).slice(0, 3);
   const own = religionsOf(world).founded.map((one) => {
     const n = followersOf(world, one.id), country = provincesOf(world).find((each) => each.id === one.at)?.country || home, share = shareIn(world, one.id, country, date);
     return `The player founded ${one.name} in ${one.place} in ${MONTHS[Number(one.began.slice(5, 7)) - 1]} ${one.began.slice(0, 4)}: ${n.toLocaleString("en-GB")} followers, ${share >= 1 ? Math.round(share) : share >= 0.1 ? share.toFixed(1) : "under 0.1"}% of ${withThe(country)}.${one.teaches ? ` What it teaches: ${one.teaches}` : ""}`;
   });
-  return told.length ? [...told.map((name) => religionText(world, name, date)), ...own, RULE].join("\n") : "";
+  return told.length ? [...told.map((name) => religionText(world, name, date)), ...own].join("\n") : "";
 };
+export const skipReligionBlock = (world, home, given = {}) => { const facts = religionFacts(world, home, given); return facts ? `${facts}\n${RULE}` : ""; };
 
 // --- What it says --------------------------------------------------------------------------------------------------------------------
 const LAW = wordLine("RELIGION LAW"), PUSH = wordLine("RELIGION");

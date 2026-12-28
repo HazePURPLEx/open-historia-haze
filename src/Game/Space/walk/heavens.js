@@ -30,8 +30,8 @@ const AIRS = Object.freeze([["#c4e2dc", "#3d8b98"], ["#f0dcb4", "#b98f56"], ["#f
 const RINGS = [[[0.86, 0.78, 0.62], 1.34, 2.3, 1.05], [[0.62, 0.56, 0.5], 1.5, 2.15, 0.45], [[0.72, 0.8, 0.86], 1.85, 2.3, 0.9], [[0.8, 0.6, 0.44], 1.34, 1.8, 1]];
 export const ringsOver = (place) => { const star = starOf(place), dice = sameDice(seedOf(star) + 6); for (const row of worldsRound(star)) { const rings = row.kind === "giant" && dice() < 0.62 ? RINGS[Math.floor(dice() * RINGS.length)] : null; if (row.key === place) return rings; } return null; };
 
-/** `bars`: its four numbers now, 0 to 1. Gives { suns, bodies, band, gas, air, bare (it is found without air, round another star) }: what each is stands beside it below. */
-export const heavensOf = (place, bars) => {
+/** `bars`: its four numbers now, 0 to 1; `over`: { dir, wide, pole, rings } of the great body over it, where something else has set it already (fly/). Gives { suns, bodies, band, gas, air, bare (it is found without air, round another star) }: what each is stands beside it below. */
+export const heavensOf = (place, bars, { over = null } = {}) => {
   const world = placeAt(place), star = starNamed(starOf(place)), dice = sameDice(seedOf(place) + 31), look = star?.look || "yellow", near = star && NEAR_STARS.find((one) => one.key === star.key), pair = star?.pair || near?.pair || "";
   const au = star ? Math.cbrt((star.heavy || 1) * ((world?.year || 365) / 365.25) ** 2) : AU[place] || 1, wide = (kind) => Math.min(0.11, Math.max(0.0036, (0.00465 * NEARER * (kind === "red" ? Math.max(0.12, star.heavy) : WIDE[kind] || 1)) / au));
   // Suns: [{ tint, wide (half, in radians), off (from the first: how far round and up, in radians), power }]. Where the first stands is the hour's.
@@ -39,7 +39,7 @@ export const heavensOf = (place, bars) => {
   // Bodies: [{ skin, dir, wide (half, in radians), pole, spin, rings: null or [colour, from, to, how thick] }].
   const round = dice() * 6.283, own = (OVER[place] || []).map(([skin, half, up, rings = null], n) => ({ skin, wide: half * NEARER * DEG, dir: dirOf(up * DEG, round + n * (0.22 + 0.16 * n)), rings, seed: n + 3 }));
   if (world?.star && world.kind === "giant") { const rings = ringsOver(place), half = (rings ? 5 : 6.5) + 5.5 * dice() ** 1.5; own.push({ skin: typeOf(world).globe, wide: half * DEG, dir: dirOf((16 + half + 14 * dice()) * DEG, round), rings, seed: seedOf(place) % 97 }); }
-  const bodies = own.map((one) => { const a = dice() * 6.283, tilt = 0.14 + (one.rings ? 0.10 : 0.35) * dice(); return { ...one, pole: norm([Math.sin(a) * tilt, 1, Math.cos(a) * tilt]), spin: dice() }; });
+  const bodies = own.map((one) => { const a = dice() * 6.283, tilt = 0.14 + (one.rings ? 0.10 : 0.35) * dice(); return { ...one, pole: norm([Math.sin(a) * tilt, 1, Math.cos(a) * tilt]), spin: dice() }; }); if (over && bodies[0]) Object.assign(bodies[0], over);
   // The galaxy: how it lies across the sky, which way its middle is, and how much of it there is: more from further in.
   const spot = star ? star.spot || spotOf(star.ra, star.dec, star.ly) : { x: SUN.x, y: SUN.y, z: 0 }, out = Math.hypot(spot.x, spot.y) / Math.hypot(SUN.x, SUN.y), a = dice() * 6.283, lie = (0.45 + 0.75 * dice()) * (dice() < 0.5 ? -1 : 1), pole = norm([Math.cos(a) * Math.sin(lie), Math.cos(lie), Math.sin(a) * Math.sin(lie)]), any = norm([Math.cos(round + 1.1), 0.35, Math.sin(round + 1.1)]), middle = norm(less(any, times(pole, dot(any, pole))));
   const band = { pole, middle, much: Math.min(2.6, 0.9 + 0.8 / Math.max(0.25, out)), heart: Math.min(1.6, 0.9 / Math.max(0.3, out)) };

@@ -16,10 +16,12 @@ import { portPart } from "./portBuilt.js";
 import { choicesPart } from "./choices.js";
 import { factionPart } from "./factions.js";
 import { farPiratesPart } from "./farPirates.js";
+import { pilotPart } from "./pilot.js";
 import { piratesPart } from "./pirates.js";
 import { surprisesPart } from "./surprises.js";
 import { treePart } from "./tree.js";
 import { vaultPart } from "./vault.js";
+import { weaponsPart } from "./weapons.js";
 import { worksPart } from "./works.js";
 
 // Each part is an object its own file gives, and is put in this list, in the order they are worked out on a day. settle.js and money.js go
@@ -48,7 +50,7 @@ import { worksPart } from "./works.js";
 // just before the colonies, which grow by it, and the worlds have turned greener before either: both go by how
 // green they are that day. Pirates and storms after the ships have moved and the month's goods have gone. Governors look at their worlds once that is done. The galaxy after all of those: a region begins with a colony, or with a technology, of the same day; and the pirates out there after it.
 // Those who come to want something of their own after that. What is told of life there, and what he is asked, come after all that happened that day.)
-const PARTS_OF = () => [treePart, vaultPart, STAR_GATES, fleetPart, salesPart, GREEN, ECONOMY, piratesPart, surprisesPart, COLONIES, GOVERNORS, himPart, novaPart, countriesPart, backersPart, portPart, GALAXY, worksPart, farPiratesPart, factionPart, newsPart, choicesPart];
+const PARTS_OF = () => [treePart, vaultPart, STAR_GATES, fleetPart, salesPart, GREEN, ECONOMY, piratesPart, surprisesPart, COLONIES, GOVERNORS, himPart, pilotPart, novaPart, countriesPart, backersPart, portPart, GALAXY, worksPart, weaponsPart, farPiratesPart, factionPart, newsPart, choicesPart];
 let stand = null;
 export const partsOf = () => stand || PARTS_OF();
 // For tests only: other parts in their place, until it is called again with nothing.

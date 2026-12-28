@@ -20,6 +20,7 @@ import { regionAt } from "./galaxyShape.js";
 import { holderOfPost, postsOf, sectorPost } from "./governed.js";
 import { hasPost, whoCanGovern, withGovernor } from "./governors.js";
 import { withSeaName } from "./green.js";
+import { isGone } from "./gone.js";
 import { himOn, whoCanCome, withHim, withHimHome, withHisStay } from "./him.js";
 import { NOVA_STAR } from "./novaWorld.js";
 import { runnerSaid, whoCanRun } from "./people.js";
@@ -61,7 +62,7 @@ const no = (problem) => ({ problem }), unknown = (name, what, ask) => no(name ? 
 const pickOf = (rows, name, what) => { const { row, many } = amongst(rows, name); return row ? { key: row.key } : no(many ? `More than one is called that: ${many.slice(0, 4).join(", ")}. Say which.` : name ? `There is no ${what} called ${name}.` : `Say which ${what}.`); };
 const NUMERALS = new Set(["I", "II", "III", "IV", "V", "VI", "VII", "VIII", "IX", "X"].map((one) => one.toLowerCase()));
 let far = null; const farByName = () => (far ||= new Map(REGIONS.flatMap(({ n }) => starsIn(n).map((one) => [fold(one.name), one.key]))));
-const bestRound = (star) => { const all = worldsRound(star); return (all.find(({ kind }) => kind === "green") || all.find(({ kind }) => kind === "sea") || all[0])?.key || ""; };
+const bestRound = (world, star) => { const all = worldsRound(star).filter((one) => !isGone(world, one.key)); return (all.find(({ kind }) => kind === "green") || all.find(({ kind }) => kind === "sea") || all[0])?.key || ""; };
 // (By his own name for it, or by its first.)
 const regionNamed = (world, name) => (bare(name) ? REGIONS.find((one) => bare(regionName(world, one.n)) === bare(name)) || REGIONS.find((one) => bare(one.name) === bare(name)) : null) || null;
 const starCalled = (world, name, date) => { const one = [...STARS, ...(vaultSince(world, date) ? [NOVA_STAR] : [])].find((star) => bare(star.name) === bare(name)); return one?.key || farByName().get(fold(name)) || ""; };
@@ -76,7 +77,7 @@ const worldCalled = (world, name, date) => {
   const parts = fold(name).split(" "), last = parts.at(-1), star = NUMERALS.has(last) && farByName().get(parts.slice(0, -1).join(" "));
   if (star) return worldsRound(star).find((each) => bare(each.name) === wanted)?.key || "";
   const whole = starCalled(world, name, date), region = whole ? null : regionNamed(world, name);
-  return bestRound(whole || (region ? starsIn(region.n)[0].key : ""));
+  return bestRound(world, whole || (region ? starsIn(region.n)[0].key : ""));
 };
 const homesIn = (world) => [...ageOf(world).colonies.map((one) => ({ key: one.id, name: one.name })), ...normalizeSpace(world?.hisSpace).bases.filter((one) => !one.closed && !one.colony).map((one) => ({ key: one.id, name: one.name }))];
 const homeCalled = (world, name) => {

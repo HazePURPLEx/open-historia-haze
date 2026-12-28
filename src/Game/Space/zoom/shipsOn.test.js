@@ -1,6 +1,7 @@
 /*! Open Historia — everything that flies, over the one zoom © 2026 Nicholas Krol, AGPL-3.0-or-later (see LICENSE). */
 import assert from "node:assert/strict";
 import test from "node:test";
+import { moonPlace } from "../../../runtime/space/age/stars.js";
 import { planetAt } from "../../../runtime/space/orbits.js";
 import { NEAR_STARS, REACH, THE_SUN } from "./levels.js";
 import { outOf } from "./levels.js";
@@ -34,4 +35,10 @@ test("a line is cut to the window, and one that misses it is not drawn", () => {
 test("fleets too close together to be told apart are one", () => {
   const groups = together([{ x: 0, y: 0, id: 1 }, { x: 10, y: 5, id: 2 }, { x: 80, y: 0, id: 3 }]);
   assert.deepEqual(groups.map(({ all }) => all.map((one) => one.id)), [[1, 2], [3]]);
+});
+
+test("a superweapon under way from one star to another has a road there, the Sun among them", () => {
+  const stars = { [moonPlace("sun")]: sun, [moonPlace("tau-ceti")]: NEAR_STARS.find((one) => one.key === "tau-ceti") }, days = { engine: "warp1", leaves: "2070-01-01", arrives: "2070-06-01" };
+  const way = roadOver({ from: moonPlace("sun"), to: moonPlace("tau-ceti"), ...days }, { spot: (key) => stars[key] || null, sun }); near(way(0), sun, 1e-6); near(way(1), stars[moonPlace("tau-ceti")], 1e-6);
+  const back = roadOver({ from: moonPlace("tau-ceti"), to: moonPlace("sun"), ...days }, { spot: (key) => stars[key] || null, sun }); near(back(1), sun, 1e-6);
 });

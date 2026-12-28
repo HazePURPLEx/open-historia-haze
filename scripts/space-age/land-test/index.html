@@ -1,0 +1,59 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Fly down to Mars Base</title>
+<meta name="claude:search" content="A trial of flying a ship from space down to a city on Mars in 3D, with no load screen: down through glowing air and clouds, on to the landing pad, out on foot, and back up into space. For a computer with a mouse and a keyboard.">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Figtree:wght@400;500;600;700&display=swap">
+<style>
+/*! Open Historia — the test page for flying down to the ground © 2026 Nicholas Krol, AGPL-3.0-or-later (see LICENSE). */
+:root { color-scheme: dark; --panel: rgb(13 18 24 / 88%); --line: #35404c; --ink: #f1f4f6; --soft: #b4bec8; --gold: #dba94c; }
+* { box-sizing: border-box; min-width: 0; }
+html, body { height: 100%; }
+body { margin: 0; background: #000; color: var(--ink); font: 16px/1.45 Figtree, system-ui, sans-serif; overflow: hidden; }
+canvas { position: fixed; inset: 0; width: 100%; height: 100%; display: block; }
+#over { pointer-events: none; }
+[hidden] { display: none !important; }
+button { font: inherit; color: inherit; cursor: pointer; border: 1px solid var(--line); background: var(--panel); border-radius: 10px; min-height: 44px; padding: 8px 16px; }
+button:hover { border-color: var(--gold); }
+button:focus-visible { outline: 3px solid var(--gold); outline-offset: 2px; }
+button[aria-pressed="true"] { border-color: var(--gold); background: #2b2517; }
+h1 { margin: 0; font-size: 34px; line-height: 1.1; font-weight: 700; }
+h2 { margin: 0 0 8px; font-size: 16px; font-weight: 600; }
+p { margin: 0; }
+#pick { position: fixed; inset: 0; display: grid; place-items: center start; padding: 24px; overflow-y: auto; }
+.card { width: min(460px, 100%); display: grid; gap: 20px; background: var(--panel); border: 1px solid var(--line); border-radius: 14px; padding: 24px; }
+.soft { color: var(--soft); }
+.row { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px; }
+.row button { text-align: left; }
+.row b { display: block; font-size: 18px; }
+.row span { display: block; color: var(--soft); font-size: 14px; line-height: 1.3; }
+#go { background: var(--gold); border-color: var(--gold); color: #17130a; font-weight: 700; font-size: 18px; }
+#go:hover { background: #ecbf69; }
+#go:disabled { opacity: .6; cursor: default; }
+#flight { position: fixed; inset: 0; pointer-events: none; text-shadow: 0 1px 4px rgb(0 0 0 / 85%); font-variant-numeric: tabular-nums; }
+#flight > * { position: absolute; }
+#speed { top: 20px; left: 24px; font-size: 18px; font-weight: 600; }
+#fast { top: 20px; right: 24px; color: var(--soft); font-size: 14px; }
+#keys { bottom: 24px; left: 24px; font-size: 14px; }
+#hint { bottom: 132px; left: 50%; transform: translateX(-50%); font-size: 20px; font-weight: 600; text-align: center; }
+#do { bottom: 72px; left: 50%; transform: translateX(-50%); pointer-events: auto; border-color: var(--gold); font-size: 18px; font-weight: 600; }
+kbd { font: inherit; font-size: 15px; border: 1px solid var(--gold); border-radius: 6px; padding: 1px 9px; margin-left: 8px; }
+#back { right: 24px; bottom: 24px; pointer-events: auto; }
+</style>
+</head>
+<body>
+<canvas id="space" aria-label="Your ship, and the world below it"></canvas><canvas id="over" aria-hidden="true"></canvas>
+<div id="pick"><div class="card">
+  <div><h1>Fly down to Mars Base</h1><p class="soft" style="margin-top:6px">A trial, not part of the game yet. From space on to the ground and back, with no load screen.</p></div>
+  <div><h2 id="which">Your ship</h2><div class="row" id="ships" role="group" aria-labelledby="which"></div></div>
+  <div><h2 id="drawn">How it is drawn</h2><div class="row" id="fuller" role="group" aria-labelledby="drawn"></div></div>
+  <button id="go" type="button" disabled>Getting your ship ready</button>
+  <p id="told" role="status" hidden></p>
+  <p class="soft">Hold W and point your ship at Mars Base. The E key lands, gets you out and gets you back in.</p>
+</div></div>
+<div id="flight" hidden><p id="speed"></p><p id="fast"></p><p id="hint" role="status" hidden></p><button id="do" type="button" hidden><span id="does"></span><kbd id="key"></kbd></button><p id="keys"></p><button id="back" type="button">Start again</button></div>
+<script type="module" src="page.js"></script>
+</body>
+</html>
