@@ -35,6 +35,7 @@ import { asDone, beginBuild, buildTitle, buildsText, countOf, isDone, itemOfBuil
 import { WORKER_OPS, WORKERS_GRAMMAR, WORKERS_SKIP_RULE, applyWorkerOp, canBuild, isWorker, withWorkerItem, workersOf, workersText } from "./workers.js";
 import { suitsOf, suitsText, suitWorn } from "./suits.js";
 import { settleAppointments, payrollAgent, payrollReport } from "./advisorEmployment.js";
+import { followersPay } from "./religions/says.js";
 import { seatPayFor } from "./seatPay.js";
 import { aisMadeOf, aisOf, aisText, mindsSettled } from "./ais.js";
 import { belongingFields, normalizeOutfits, outfitNamed, outfitsLine, needsSlot, seenHeld, seenOn, settledThings, slotOf, staysWhenUsed, withItemInside, withItemState, withSlot, withOutfitOn, withOutfitSaved } from "./belongings.js";
@@ -837,11 +838,12 @@ export const delegateLine = (character, name, player = "") => {
 // costs out (the phone's Bank app counted neither rent nor salary: HazePURPLEx, 2026-12-15). `press`: his press officer's
 // salary, kept with his deals (press.js), who left before he was warned (BUGS.md B-21). `units`: what the units he made cost to keep
 // (units.js keepAYear). `seats`: what his seats pay him (seatPay.js). `own`: what the businesses he owns himself bring and take (ventures.js hisOwnBusinesses), which the Overview and
-// the Bank left out, so that he was broke within a month on one screen and rich on the next (BUGS.md B-64). { in, out }
-export const yearlyMoney = (character, player = "", { press = 0, units = 0, own = null, space = null, seats = 0 } = {}) => {
+// the Bank left out, so that he was broke within a month on one screen and rich on the next (BUGS.md B-64). `given`: what those who follow a religion of his
+// give, untaxed (religions/religions.js). { in, out }
+export const yearlyMoney = (character, player = "", { press = 0, units = 0, own = null, space = null, seats = 0, given = 0 } = {}) => {
   const c = normalizeCharacter(character), regular = regularIn(c), made = (own?.in || 0) + (space?.in || 0), lost = (own?.out || 0) + (space?.out || 0);
   const income = incomeIn(c), pay = payIn(c), salary = salaryIn(c, player) + seats, lettings = lettingsIn(c), tax = taxOn(c, income + pay + salary + lettings, made - lost);
-  return { in: income + pay + regular.in + salary + lettings + made, out: upkeepIn(c) + regular.out + mortgagesIn(c) + tax + press + units + lost, tax };
+  return { in: income + pay + regular.in + salary + lettings + given + made, out: upkeepIn(c) + regular.out + mortgagesIn(c) + tax + press + units + lost, tax };
 };
 // His income tax a year on what he earns (settleTaxes): his businesses, jobs, salaries and rent, and what the businesses he owns
 // himself make together after their costs (`own`: a loss of theirs takes nothing off the rest).
@@ -2094,9 +2096,12 @@ export const settleCharacterPeriod = (world, player, from, to) => {
   }
   // His seats in a parliament, as they truly pay (seatPay.js): taxed as a salary is.
   for (const seat of days ? seatPayFor(world, from, to) : []) { salaryIn = cents(salaryIn + seat.amount); salaryLines.push({ text: `Pay as ${seat.title}, ${daysSaid(seat.days)}`, amount: seat.amount }); }
+  // What those who follow a religion he founded give him, a gift and so untaxed (religions/religions.js).
+  const gifts = days ? followersPay(world, from, to) : [], given = cents(gifts.reduce((sum, line) => sum + line.amount, 0));
+  salaryLines.push(...gifts);
   // The rent he is paid for the properties he holds himself (runtime/property.js).
   const rentIn = days ? cents((yearlyLettings(c) * days) / 365) : 0;
-  const income = cents(businessIncome + wages.amount + regular.in + salaryIn + rentIn);
+  const income = cents(businessIncome + wages.amount + regular.in + salaryIn + given + rentIn);
   // What of it is taxed (settleTaxes): his businesses (cash ones apart), his jobs, his salaries and his rent; never his
   // regular money in (an allowance, a gift).
   c = withTaxable(c, cents(businessIncome + wages.amount + salaryIn + rentIn));

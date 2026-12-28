@@ -1,0 +1,56 @@
+/*! Open Historia — the many looks of worlds round other stars © 2026 Nicholas Krol, AGPL-3.0-or-later (see LICENSE). */
+// What kind a world is (rock, lava, ice, sea, green or a giant: runtime/space/age/stars.js) decides what it is worth, and stays as it is. Here is only how
+// one of a kind looks and what that is called: which of these a world is comes from its name, so it is the same one each time and nothing of it is kept. Pure.
+import { madeGround, seedOf } from "../../../runtime/space/age/madeGround.js";
+import { NOVA } from "../../../runtime/space/age/novaWorld.js";
+
+// `paint`: low ground, middle, high, and what lies on it in patches. `style`: how that is laid (zoom/madeMaps.js). `sea`: the colour of its water against ours.
+const one = (name, paint, style = "", sea = [1, 1, 1]) => Object.freeze({ name, paint: Object.freeze(paint), style, sea: Object.freeze(sea) });
+export const TYPES = Object.freeze({
+  rock: [
+    one("red desert", ["#6e2a17", "#b85a30", "#e09a62", "#8a3a20"], "dunes"),
+    one("cratered plains", ["#3e3d3e", "#7f7b75", "#bdb7ac", "#55524f"], "craters"),
+    one("salt flats", ["#8a7a62", "#d9cdb4", "#fbf6ea", "#b08a62"], "salt"),
+    one("black basalt", ["#0e0f11", "#25272a", "#5a5a58", "#7a2f1c"], "cracks"),
+    one("copper hills", ["#5a3420", "#a0683c", "#cfa070", "#5c7a68"], "patches"),
+    one("layered canyons", ["#5b2f22", "#b4683c", "#edc48e", "#7c4a34"], "strata"),
+    one("yellow sands", ["#75603c", "#b89a68", "#e6d6ac", "#8c7450"], "dunes"),
+    one("iron plains", ["#1f1512", "#54322a", "#8f6a5c", "#7c3626"], "patches"),
+    one("half dark, half bright", ["#6e6458", "#b8ab98", "#efe8dc", "#1c1714"], "two"),
+    one("grey-blue slate", ["#28343c", "#566872", "#a4b2b6", "#3a2f2a"], "strata"),
+  ],
+  lava: [
+    one("rivers of fire", ["#0f0a09", "#241917", "#4a3a34", "#ff6a1a"], "fire"),
+    one("a black crust", ["#0b0a0b", "#191618", "#37302f", "#ff4a12"], "crust"),
+    one("sulphur", ["#5a3a12", "#c79a2c", "#f3e08a", "#ff7a22"], "sulphur"),
+    one("half melted", ["#3a1009", "#4a1d12", "#5c4238", "#ff8a2a"], "melted"),
+  ],
+  ice: [
+    one("snowball", ["#b8c8d4", "#e4ecf1", "#fbfdfe", "#90a8ba"], "smooth"),
+    one("blue glaciers", ["#1f5878", "#6fb0cc", "#e2f2f7", "#123c58"], "cracks"),
+    one("cracked shell", ["#b7a88e", "#e6dcc8", "#faf6ec", "#8a3f22"], "veins"),
+    one("frozen plains", ["#8a5a3e", "#d8b694", "#f8ecd8", "#5a3424"], "patches"),
+    one("dirty ice", ["#4a4c50", "#8e9294", "#d4d8d8", "#5c4c3e"], "craters"),
+  ],
+  sea: [
+    one("deep blue", ["#5c5a48", "#8a8264", "#b8ae90", "#4c5a48"], "", [0.8, 0.95, 1.35]),
+    one("turquoise", ["#7a6a4c", "#c0a878", "#ead8ac", "#6a7a4c"], "", [0.75, 1.75, 1.35]),
+    one("green water", ["#3e4430", "#6c7450", "#a0a47c", "#38502c"], "", [1.5, 1.45, 0.6]),
+    one("dark water", ["#2c2a2a", "#54504c", "#8c8680", "#3a3634"], "", [0.75, 0.62, 0.55]),
+  ],
+  green: [
+    one("mild", ["#7a6a48", "#9a8658", "#b8a888", "#86603c"]),
+    one("red soil", ["#7c3a22", "#b0623a", "#d8a278", "#8a4a2c"], "", [0.9, 1.25, 1.1]),
+    one("dry plains", ["#8a7238", "#c0a258", "#e4d09a", "#94703a"], "dunes", [0.8, 1.3, 1.25]),
+    one("dark shores", ["#3a3836", "#66605a", "#9c948a", "#4a3e34"], "", [0.85, 0.9, 1.2]),
+  ],
+  giant: [["wide belts", "jove"], ["pale gold", "cream"], ["rust belts", "rust"], ["deep blue", "deep"], ["sea green", "teal"], ["white storms", "storm"], ["amber", "amber"], ["slate", "slate"], ["pale green", "jade"], ["night blue", "ink"], ["salmon", "salmon"]].map(([name, globe]) => Object.freeze({ name, globe })),
+});
+const HOT = Object.freeze([["glowing hot", "ember"], ["scorched", "scorched"]].map(([name, globe]) => Object.freeze({ name, globe }))), HOT_FROM = 480;
+// (Nova Prime has maps of its own, and is like no other.)
+const kept = new Map([[NOVA, Object.freeze({ ...TYPES.green[0], name: "" })]]);
+/** Which of its kind a world is: { key, kind, warm } in, a row of TYPES out; for a giant with `globe`, what its skin is called in globes.js. */
+export const typeOf = ({ key, kind, warm = 0 }) => {
+  if (kept.has(key)) return kept.get(key); const all = kind === "giant" && warm > HOT_FROM ? HOT : TYPES[kind] || TYPES.rock, it = all[Math.floor(madeGround({ key, kind }).paint * all.length)];
+  const own = kind === "giant" ? Object.freeze({ ...it, globe: `${it.globe}:${seedOf(key) % 9973}` }) : it; if (kept.size > 3000) kept.delete([...kept.keys()][1]); kept.set(key, own); return own;
+};

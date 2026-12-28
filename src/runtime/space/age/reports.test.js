@@ -75,3 +75,8 @@ test("ten years with many colonies take no time to speak of", () => {
   const many = Array.from({ length: 60 }, (_, n) => colony(`c${n}`, `C${n}`, ["mars", "moon", FAR, "p:sirius:2", "p:proxima-centauri:1"][n % 5], 4000 + n, [...TOWN, "farm", "farm", "farm", "farm"])), at = world(many), start = performance.now(), done = settleSpaceOnly(at, ME, DAY, "2070-01-01"), took = performance.now() - start;
   assert.ok(took < 6000, `${Math.round(took)} ms to ${done.to}, ${diffGameDays(DAY, done.to)} days`);
 });
+test("a star or a region has a town, and is none itself, with one home there as with many", () => {
+  const far = "p:r240-4:1", one = (people) => world([colony("a", "Ares", "mars", people), colony("c", "Cove", FAR, people), colony("d", "Dell", far, people)], { goods: Object.fromEntries(["sun", "tau-ceti", "r240-4"].map((star) => [star, { people: 9000, building: 9000, ships: 9000 }])) }), said = (before, after) => Object.fromEntries(reportsOf(before, after, { from: DAY, to: "2061-01-01" }).map(({ key, says }) => [key, says]));
+  assert.deepEqual(said(one(900), one(1400)), { mars: "is a town now", "tau-ceti": "has a town now", r240: "has a town now" });
+  const hungry = (people) => { const { hisSpace } = one(people); hisSpace.age.goods = {}; return { ...one(people), hisSpace }; }; assert.equal(said(hungry(900), hungry(1400))["tau-ceti"], "reports food for less than a month");
+});

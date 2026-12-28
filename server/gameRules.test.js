@@ -39,7 +39,7 @@ test("a signed file is plain data: anything that isn't a rule text, a number or 
   const admin = pair(), game = createGameRules({ dir, adminKey: admin.line, fetchFile: none }); game.takeGlobal(seal(FOR.global, rules(1), admin));
   const good = game.state().global, bad = [
     rules(5, { script: "alert(1)" }), rules(5, { url: "https://example.com" }), rules(5, { rules: { [RULE]: { code: "x" } } }), rules(5, { rules: { [RULE]: ["x"] } }), rules(5, { rules: { [RULE]: 5 } }), rules(5, { rules: { [RULE]: null } }),
-    rules(5, { rules: { "../../server.js": "x" } }), rules(5, { rules: { constructor: "x" } }), `{"number":5,"date":"2026-12-28","rules":{"__proto__":"x"},"added":[],"always":{}}`, rules(5, { rules: { "n-asks": "process.exit()" } }), rules(5, { rules: { "n-asks": "-1" } }), rules(5, { rules: { "m-wives": "1e9" } }),
+    rules(5, { rules: { "../../server.js": "x" } }), rules(5, { rules: { constructor: "x" } }), `{"number":5,"date":"2026-12-28","rules":{"__proto__":"x"},"added":[],"always":{}}`, rules(5, { rules: { "n-asks": "process.exit()" } }), rules(5, { rules: { "n-asks": "-1" } }), rules(5, { rules: { "m-wives": "1e9" } }), rules(5, { rules: { "n-asks": "0.5" } }), rules(5, { rules: { "r-small": "0.5; x" } }), rules(5, { rules: { "r-small": ".5" } }),
     rules(5, { rules: { [RULE]: "x".repeat(8001) } }), rules(5, { rules: { [RULE]: "a\u0000b" } }), rules(5, { added: [{ id: "g-1", words: "x", run: "y" }] }), rules(5, { added: [{ id: "<b>", words: "x" }] }), rules(5, { added: [{ id: ["g-1"], words: "x" }] }), rules(5, { added: {} }),
     rules(5, { always: { adults: "" } }), rules(5, { always: { adults: "  " } }), rules(5, { always: { people: "x" } }), rules(5, { always: { family: false } }), rules("5"), rules(5.5), rules(0), rules(5, { date: ["2026-12-28"] }), rules(5, { date: "today" }), [], "null", "5", "not json",
   ];
@@ -88,10 +88,10 @@ const opened = async (dir, run) => {
 const draftOf = (kept) => JSON.stringify({ body: JSON.stringify({ scenario: "", rules: kept }) });
 
 test("only the open admin side locks a scenario's rules; anybody else's save leaves them as they are", () => folder((dir) => opened(dir, ({ game: make }) => {
-  const game = make(), draft = draftOf({ [RULE]: "Mine.", "n-asks": "5" });
+  const game = make(), draft = draftOf({ [RULE]: "Mine.", "n-asks": "5", "r-small": "0.05", "r-say1from": "" });
   assert.throws(() => game.locksToSave({}, draft), /Only the admin/); assert.deepEqual(game.locksToSave({}, ""), { lockedRules: "", lockedScenario: "" });
   game.admin.open({ password: PASSWORD }); const locked = game.locksToSave({}, draft); game.checkLocks(locked, "scenario"); game.checkLocks(locked, "game"); game.checkLocks({}, "scenario");
-  assert.deepEqual(readScenarioBody(JSON.parse(locked.lockedRules).body), { scenario: locked.lockedScenario, rules: { [RULE]: "Mine.", "n-asks": "5" } });
+  assert.deepEqual(readScenarioBody(JSON.parse(locked.lockedRules).body), { scenario: locked.lockedScenario, rules: { [RULE]: "Mine.", "n-asks": "5", "r-small": "0.05", "r-say1from": "" } });
   const more = game.locksToSave(locked, draftOf({ [RULE]: "Mine." })); assert.equal(more.lockedScenario, locked.lockedScenario); assert.notEqual(more.lockedRules, locked.lockedRules);
   game.admin.close(); assert.deepEqual(game.locksToSave(locked, undefined), locked); assert.deepEqual(game.locksToSave(locked, locked.lockedRules), locked); assert.throws(() => game.locksToSave(locked, ""), /Only the admin/); assert.throws(() => game.locksToSave(locked, draftOf({})), /Only the admin/);
   const text = locked.lockedRules;

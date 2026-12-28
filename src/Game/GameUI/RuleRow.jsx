@@ -1,6 +1,6 @@
 /*! Open Historia — one rule on the Rules & AI page: its words, its marks, and what can be done with it © 2026 Nicholas Krol, AGPL-3.0-or-later (see LICENSE). */
 import React, { useState } from "react";
-import { highestOf } from "../../runtime/rules/numbers.js";
+import { highestOf, mayPart } from "../../runtime/rules/numbers.js";
 import { uiString } from "../../runtime/translator.js";
 
 export function Padlock({ open = false, size = 15 }) {
@@ -13,12 +13,12 @@ const WHO = [["open", "Open"], ["scenario", "Locked"], ["global", "Global"]];
 // `words`: what it is now, "" where it is left out; undefined: the game's own. `can`: { change, remove, putBack }. `who` and `onWho`: the admin's switch.
 export default function RuleRow({ text, usual, number, words, marks = ["words"], can = {}, lead = null, name = "", notes = null, busy, who, onWho, onChange, changeLabel = "Change" }) {
   const [draft, setDraft] = useState(null), changed = words !== undefined && words.trim() !== usual, deleted = changed && !words.trim();
-  const keep = () => { const said = draft.trim(); setDraft(null); if (number && !(/^\d{1,8}$/.test(said) && Number(said) <= highestOf(number.id))) return; if (said || can.remove) onChange(said); };
+  const keep = () => { const said = draft.trim(); setDraft(null); if (number && !((mayPart(number.id) ? /^\d{1,8}(\.\d{1,4})?$/ : /^\d{1,8}$/).test(said) && Number(said) <= highestOf(number.id))) return; if (said || can.remove) onChange(said); };
   return <li className="oh-built-rule" data-changed={changed || undefined} data-deleted={deleted || undefined}>
     {lead}
     <div className="oh-built-rule-body">
       {draft === null || number ? <p data-no-translate>{name && <>{name} </>}{number ? text.replace("{n}", deleted || !changed ? usual : words.trim()) : deleted || !changed ? text : words}</p> : null}
-      {draft === null ? null : number ? <input type="number" min={0} max={highestOf(number.id)} aria-label={uiString("Your number for this rule")} autoFocus value={draft} onChange={(event) => setDraft(event.target.value)} />
+      {draft === null ? null : number ? <input type="number" min={0} max={highestOf(number.id)} step={mayPart(number.id) ? "any" : 1} aria-label={uiString("Your number for this rule")} autoFocus value={draft} onChange={(event) => setDraft(event.target.value)} />
         : <textarea aria-label={uiString("Your words for this rule")} data-no-translate autoFocus rows={Math.min(14, Math.max(2, Math.ceil(draft.length / 80)))} value={draft} onChange={(event) => setDraft(event.target.value)} />}
       <div className="oh-built-rule-does">
         {marks.map((mark) => <Mark key={mark} check={mark === "check"} />)}

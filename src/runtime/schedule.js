@@ -171,7 +171,7 @@ export const normalizeRecap = (raw) => {
   if (!raw || typeof raw !== "object" || !isGameDate(raw.from) || !isGameDate(raw.to)) return null;
   const rows = (value, most, shape) => list(value).map(shape).filter(Boolean).slice(0, most);
   const theirs = rows(raw.theirs, 30, (row) => (oneLine(row?.name, 80) && (num(row.amount) > 0 || num(row.out) > 0) ? { name: oneLine(row.name, 80), amount: Math.max(0, num(row.amount)), ...(num(row.out) > 0 ? { out: num(row.out) } : {}) } : null));
-  const lines = (value) => rows(value, 6, (line) => (oneLine(line?.text, 160) ? { text: oneLine(line.text, 160), amount: num(line.amount), date: dateOf(line.date) } : null));
+  const lines = (value) => rows(value, 6, (line) => (oneLine(line?.text, 160) ? { text: oneLine(line.text, 160), amount: num(line.amount), date: dateOf(line.date), ...(num(line.times) > 1 ? { times: Math.round(num(line.times)) } : {}) } : null));
   const more = (value) => (num(value?.count) > 0 ? { more: { count: Math.trunc(num(value.count)), amount: num(value.amount) } } : {});
   // (`earlier`: what moved after the skip before had landed and before this one began, in none of the sums.)
   const money = raw.money && typeof raw.money === "object"

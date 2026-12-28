@@ -4,7 +4,7 @@
 // Who may change a rule, and the admin's padlocks: runtime/rules/locks.js.
 import React, { useDeferredValue, useEffect, useState, useSyncExternalStore } from "react";
 import { RULE, changesOf, loadCatalog, ownChangesOf, withRule } from "../../runtime/rules/builtIn.js";
-import { MOSTS, NUMBERS } from "../../runtime/rules/numbers.js";
+import { MOSTS, NUMBERS, RELIGION } from "../../runtime/rules/numbers.js";
 import { globalTurn, lockOf, lockedRulesOf, onGlobalRules, withLock } from "../../runtime/rules/locks.js";
 import { adminOpen, draftRule } from "../../runtime/rules/adminSide.js";
 import { uiString } from "../../runtime/translator.js";
@@ -23,7 +23,7 @@ export const rulesOfSection = (catalog, section) => {
   const at = new Map((catalog?.headings || []).flatMap(([key, heading], i) => (key === section ? [[i, { heading, rules: [] }]] : [])));
   for (const rule of catalog?.rules || []) at.get(rule[RULE.heading])?.rules.push(rule);
   const groups = [...at.values()].filter((group) => group.rules.length);
-  return section === "simulationRules" && catalog ? [{ heading: "Numbers the game keeps to", rules: NUMBERS.map(asRule) }, { heading: "The most of each thing you can have", rules: MOSTS.map(asRule) }, ...groups] : groups;
+  return section === "simulationRules" && catalog ? [{ heading: "Numbers the game keeps to", rules: NUMBERS.map(asRule) }, { heading: "Religion", rules: RELIGION.map(asRule) }, { heading: "The most of each thing you can have", rules: MOSTS.map(asRule) }, ...groups] : groups;
 };
 
 

@@ -155,6 +155,7 @@ import { normalizeBattlefields, withWarIdFrontsRenamed } from "./fronts/record.j
 import { normalizeTransports } from "./fronts/transports.js";
 import { normalizeStrikes } from "./strikes.js";
 import { normalizeLaws } from "./laws.js";
+import { normalizeReligions } from "./religions/kept.js";
 import { normalizeHousehold } from "./household.js";
 import { normalizeCircle } from "./circle.js";
 import { syncPeople } from "./people.js";
@@ -4902,6 +4903,7 @@ export const normalizeWorldState = (world) => {
     transports: normalizeTransports(nextWorld.transports),
     strikes: normalizeStrikes(nextWorld.strikes),
     laws: normalizeLaws(nextWorld.laws),
+    ...(nextWorld.religions === undefined ? {} : { religions: normalizeReligions(nextWorld.religions) }),
     household: normalizeHousehold(nextWorld.household),
     circle: normalizeCircle(nextWorld.circle),
     ventures: normalizeVentures(nextWorld.ventures),

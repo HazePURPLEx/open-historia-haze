@@ -29,12 +29,13 @@ const words = (value) => { if (typeof value !== "string" || value.length > WORDS
 const whole = (value) => { if (!Number.isSafeInteger(value) || value < 1) throw refuse(WRONG); return value; };
 const like = (value, form) => typeof value === "string" && form.test(value);
 const day = (value) => { if (!like(value, /^\d{4}-\d{2}-\d{2}$/)) throw refuse(WRONG); return value; };
-// A rule of the AI's by its id in catalog.js, with its words; or a number the game keeps to (numbers.js), with digits. Empty: left out.
+// A rule of the AI's by its id in catalog.js, with its words; or a number the game keeps to (numbers.js), with digits, and for a religion's (r-) up to four after a point. Empty: left out.
 const rulesIn = (value) => {
   const ids = Object.keys(value && typeof value === "object" && !Array.isArray(value) ? value : (() => { throw refuse(WRONG); })());
   if (ids.length > RULES_MOST) throw refuse(WRONG);
   for (const id of ids) {
     if (/^[nm]-[a-z-]{1,30}$/.test(id)) { if (typeof value[id] !== "string" || !/^\d{0,8}$/.test(value[id])) throw refuse(WRONG); }
+    else if (/^r-[a-z0-9]{1,30}$/.test(id)) { if (typeof value[id] !== "string" || !/^(\d{1,8}(\.\d{1,4})?)?$/.test(value[id])) throw refuse(WRONG); }
     else if (/^[0-9a-f]{10}$/.test(id)) words(value[id]);
     else throw refuse(WRONG);
   }
