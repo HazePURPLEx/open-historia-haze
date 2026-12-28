@@ -41,6 +41,7 @@ import { aisMadeOf, aisOf, aisText, mindsSettled } from "./ais.js";
 import { belongingFields, normalizeOutfits, outfitNamed, outfitsLine, needsSlot, seenHeld, seenOn, settledThings, slotOf, staysWhenUsed, withItemInside, withItemState, withSlot, withOutfitOn, withOutfitSaved } from "./belongings.js";
 import { offeredTo } from "./mayOffer.js";
 import { amountLeft, takesOf, takingFields, usedUp, withTaken } from "./taking.js";
+import { armFields } from "./carriedArms.js";
 import { mapLook } from "./mapLook.js";
 import { homeFits, homeKindSaid, HOME_KINDS, NEEDS_HOME } from "./homeRise.js";
 import { grownValue, isProperty, monthlyPayment, owedAfter, residentsOf } from "./property.js";
@@ -287,7 +288,7 @@ const normalizePossession = (raw, categories) => {
   // (settleCharacterPeriod): a home's living costs were never paid ("living costs at every time skip", 2026-12-11).
   const upkeep = amount(raw.upkeep);
   return { id: oneLine(raw.id, 60), name, category, location: oneLine(raw.location, 120), value: amount(raw.value), quantity, ...belongingFields(raw, { category, wearing: yes(raw.wearing), carried: yes(raw.carried), date: dateOf }), notes: oneLine(raw.notes, 300), secret: yes(raw.secret), ...(upkeep ? { upkeep } : {}),
-    ...(oneLine(raw.heldBy, 100) ? { heldBy: oneLine(raw.heldBy, 100) } : {}), ...propertyFields(raw), ...takingFields(raw),
+    ...(oneLine(raw.heldBy, 100) ? { heldBy: oneLine(raw.heldBy, 100) } : {}), ...propertyFields(raw), ...takingFields(raw), ...armFields(raw),
     // Which icon it has on the map, where that isn't its category's (mapLook.js).
     ...(mapLook(raw.icon) ? { icon: mapLook(raw.icon) } : {}) };
 };
