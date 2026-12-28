@@ -1,7 +1,7 @@
 /*! Open Historia — the one way to get anywhere © 2026 Nicholas Krol, AGPL-3.0-or-later (see LICENSE). */
 /* The same in the card of Space and in those of the Earth's maps, so it brings its own colours. */
-.oh-get { --go: #d6a54b; --go-lit: #e6bd6e; border-bottom: 1px solid rgba(244, 241, 234, .14); margin: 10px 0 14px; padding: 0 0 14px; }
-.oh-flat-card .oh-get { --go: #ffc04a; --go-lit: #ffd07a; border-bottom: 0; margin-bottom: 0; }
+.oh-get { --go: #d6a54b; --go-lit: #e6bd6e; margin: 10px 0 0; padding: 0 0 14px; }
+.oh-flat-card .oh-get { --go: #ffc04a; --go-lit: #ffd07a; }
 .oh-get p { color: #b9bec6; font-size: 14px; line-height: 1.4; margin: 8px 0 0; }
 .oh-get-line { align-items: center; display: flex; font-size: 15px; gap: 12px; justify-content: space-between; min-height: 32px; }
 .oh-get-line > span { color: #b9bec6; }

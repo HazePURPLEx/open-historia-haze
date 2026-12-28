@@ -202,13 +202,15 @@ const moved = (world, player, from, day, paid = Math.max(0, diffGameDays(from, d
 export const withStudy = (world, player, days, date) => (days > 0 && active(treeOf(world)).length ? put(world, () => ({ going: moved(world, player, date, date, days).map((one, n) => { const had = treeOf(world).going[n].done; return one.done === had ? one : { ...one, done: Math.max(had, Math.min(99.9, one.done)) }; }) })) : world);
 // The next day on which something can be begun that only waits for somebody to be there: tomorrow, where they are there by now. What waits for something to be
 // done out there (deeds.js) is looked at on the first of each month; not while a day is only worked out (`still`: dayOf).
-const placed = TREE.filter((one) => one.place), deeds = TREE.filter((one) => DEED_TECHS.includes(one.name)), nextFirst = (from) => `${addGameDays(`${from.slice(0, -2)}01`, 32).slice(0, -2)}01`;
+// (`deeds` is listed when it is first asked for: deeds.js and this file read each other, and either may be loaded first.)
+let deedsOf = null;
+const placed = TREE.filter((one) => one.place), deeds = () => (deedsOf ||= TREE.filter((one) => DEED_TECHS.includes(one.name))), nextFirst = (from) => `${addGameDays(`${from.slice(0, -2)}01`, 32).slice(0, -2)}01`;
 const opensNext = (world, tree, from, still = false) => {
   if (!tree.goal && !tree.all) return "";
   const lines = new Set(tree.going.filter((one) => !one.rests).map((one) => techNamed(one.name).line)), way = new Set(tree.goal ? wayTo(world, tree.goal).map((one) => one.name) : []);
   const waits = (one) => !lines.has(one.line) && (tree.all || way.has(one.name)) && !knows(world, one.name) && one.needs.every((need) => knows(world, need));
   const days = placed.filter(waits).map((one) => (anybodyAt(world, one.place, from) ? addGameDays(from, 1) : nextThere(world, one.place, from)));
-  if (!still && deeds.some(waits)) days.push(nextFirst(from));
+  if (!still && deeds().some(waits)) days.push(nextFirst(from));
   return days.filter(Boolean).sort()[0] || "";
 };
 const researchCalled = (rows) => { const here = rows.filter((one) => techNamed(one.name).side === "earth").length; return !here ? "Space research" : here === rows.length ? "Research on Earth" : "Research, on Earth and in space"; };

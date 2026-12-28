@@ -187,7 +187,7 @@ export function SpaceMap({ game = "", onClose, onReady, drawer = 0, events = fal
   useEffect(() => { const box = card.current, part = box && at.form ? box.querySelector(`[data-form="${at.form}"]`) : box && at.page === "fleets" ? box.querySelector(".oh-fleet[data-open]") : null; if (box) box.scrollTop = part ? box.scrollTop + part.getBoundingClientRect().top - box.getBoundingClientRect().top - 12 : 0; }, [at.page, at.level, at.place, at.star, at.region, at.colony, at.pick, at.form]);
 
   // (The cards keep it from one drawing to the next. `again`: the world he is at goes through how it turned green, from the day it was found.)
-  const played = useRef(null), [, setPlaying] = useState(false), [flies, setFlies] = useState(null), [walks, setWalks] = useState(""), [station, setStation] = useState(""), seat = useSeatNow(), fly = useCallback((to = null) => { if (!to && seatNow()) setMode("in"); else setFlies((had) => ({ n: (had?.n || 0) + 1, to })); }, []), map = useMemo(() => ({ fly, walk: setWalks, aboard: setStation, inShip: seat?.kind === "ship", ground: setGround, road: setPlan, again: () => played.current?.again(), get playing() { return Boolean(played.current?.playing); }, see, seen, breakUp: (place) => zoom.current?.breakUp(place) }), [fly, see, seen, seat?.kind]);
+  const played = useRef(null), [, setPlaying] = useState(false), [flies, setFlies] = useState(null), [walks, setWalks] = useState(""), [station, setStation] = useState(""), seat = useSeatNow(), fly = useCallback((to = null) => { if (!to && seatNow()) setMode("in"); else setFlies((had) => ({ n: (had?.n || 0) + 1, to })); }, []), map = useMemo(() => ({ fly, walk: setWalks, aboard: setStation, inShip: seat?.kind === "ship", seat: seat?.kind || "", ground: setGround, road: setPlan, again: () => played.current?.again(), get playing() { return Boolean(played.current?.playing); }, see, seen, breakUp: (place) => zoom.current?.breakUp(place) }), [fly, see, seen, seat?.kind]);
   const landed = useCallback(() => setFlies(null), []), flyOut = useCallback(() => { setStation(""); setFlies((had) => ({ n: (had?.n || 0) + 1, to: null })); }, []);
   // (One without a street has its counters on the card of its world: StationsHere.jsx.)
   const aboardOf = useCallback((id) => { const one = stationBy(latest.current.world, id); if (one && sizeOf(one).walk) setStation(id); else go({ pick: id }); }, [go]);
@@ -225,7 +225,7 @@ export function SpaceMap({ game = "", onClose, onReady, drawer = 0, events = fal
     </div>
     <YearsGoing />
     <SeatBack />
-    {flies && <Suspense fallback={null}><Flight wish={flies} said={said} go={go} bars={(place) => shows.bars?.(place) || barsNow([])} onEnd={landed} aboard={aboardOf} /></Suspense>}
+    {flies && <Suspense fallback={null}><Flight wish={flies} said={said} player={player} go={go} bars={(place) => shows.bars?.(place) || barsNow([])} onEnd={landed} aboard={aboardOf} /></Suspense>}
     {walks && <Suspense fallback={null}><Walk key={walks} colony={walks} onEnd={() => setWalks("")} /></Suspense>}
     {station && <Suspense fallback={<div className="oh-space-aboard" />}><StationWalk key={station} station={station} {...{ said, go, map }} bars={(place) => shows.bars?.(place) || barsNow([])} onFly={flyOut} onEnd={() => setStation("")} /></Suspense>}
     {table && <div className="oh-space oh-space-over">{page === "research" ? <ResearchTree world={world} pick={picked} onPick={onTree} /> : <CountriesPage world={world} date={date} pick={picked} onPick={onOthers} looks={!person} />}</div>}

@@ -134,6 +134,8 @@ const goOn = async (me) => {
 // something of his that these days begin with, { world } or { problem }.
 export const runLive = async (speed, { until = "", sets = null } = {}) => {
   if (run?.off) await run.done;
+  // (Days up to one that is named are run by themselves: whatever else goes, or was just about to, stops first, or they would go by without an end.)
+  while (run && until) { run.off = true; await run.done; }
   if (run) { tellPart(partOfDay()); run.speed = speed; tellLive({ speed }); return; }
   const me = run = { speed, until, sets, keeps: null, off: false, campaignId: activeCampaignId(), chain: null, day: "", saved: "", point: "", wrote: false, wroteAt: Date.now(), any: false, stale: false, writing: "", why: "" };
   tellLive({ speed, day: "", why: "", waits: "", news: [] });

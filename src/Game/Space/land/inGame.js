@@ -6,29 +6,33 @@ import * as THREE from "three";
 import { createLanding } from "./scene.js";
 import { createSkies } from "./skies.js";
 import { siteOn } from "./way.js";
+import { sunWay } from "../talk/night.js";
 import { cityOf } from "../walk/plan.js";
 
 // How much of each picture goes into making the ground, in milliseconds; from how near he comes over to another place, in metres; and how long that has to be the nearest.
 const SPENT = 5, OVER_TO = 250000, STAYS = 0.8;
 // How far from a city still counts as having landed at it, in metres.
 const AT_CITY = 1600;
-/** `city(mark)`: { city, seed, near } of a place of his, `city` null for open ground; `hear`: as createFly's. */
-export const createDown = ({ canvas, calm = false, city, hear = () => {}, start = undefined }) => {
-  let fly = null, craft = null, made = null, skies = null, under = null, marks = [], own = null, next = null, on = false, size = [1, 1, 1], wants = "", since = 0, broken = false, lost = 0;
+/** `city(mark)`: { city, seed, near } of a place of his, `city` null for open ground; `hear`: as createFly's; `feet`: scene.js createLanding's;
+    `hour()`: what the clock says (11.5 is half past eleven). The Sun stands by it over the place of his that he comes to, as it does for whoever walks there, and goes on with it. */
+export const createDown = ({ canvas, calm = false, city, hear = () => {}, start = undefined, feet = null, hour = null }) => {
+  let fly = null, craft = null, made = null, skies = null, under = null, marks = [], own = null, next = null, on = false, size = [1, 1, 1], wants = "", since = 0, broken = false, lost = 0, lit = -1;
   // (Where he has places of his those count, and the open ground only where he has none.)
   const those = (place) => { const all = place.marks.filter((one) => !one.dock), his = all.filter((one) => one.key !== place.place); return his.length ? his : all.slice(0, 1); };
   const bars = () => made.world.look.bars, plain = (mark) => ({ seed: 0, near: "", ...city(mark) });
-  const begun = (mark) => { const { city: its, seed, near } = plain(mark), landing = createLanding({ fly, on: fly.renderer, canvas, place: made, mark, city: its || cityOf({ plots: [], bars: bars() }), craft, calm, seed, near, painted: skies.painted, over: under, others: marks.filter((one) => one !== mark), hear, ...(start ? { start } : {}) }); landing.size(...size); return { landing, mark, homes: Boolean(its) }; };
+  const begun = (mark) => { const { city: its, seed, near } = plain(mark), landing = createLanding({ fly, on: fly.renderer, canvas, place: made, mark, city: its || cityOf({ plots: [], bars: bars() }), craft, calm, seed, near, painted: skies.painted, over: under, others: marks.filter((one) => one !== mark), hear, feet, ...(start ? { start } : {}) }); landing.size(...size); return { landing, mark, homes: Boolean(its) }; };
   const end = (one) => { one?.landing.dispose(); };
   const work = (one) => { if (!one || one.landing.ready) return; try { one.landing.prepare(SPENT); } catch (error) { console.warn("[landing]", error); broken = true; } };
   const nearest = (at) => { const up = at.clone().normalize(); let best = null, off = Infinity; for (const one of marks) { const by = siteOn({ lng: one.lng, lat: one.lat, ...made.balls[0] }).up.angleTo(up); if (by < off) { off = by; best = one; } } return { mark: best, off: off * made.balls[0].r * made.balls[0].km * 1000 }; };
   // (Only once it has been the nearest for a moment: between two of them he would have both made again and again.)
   const settles = (mark, dt) => { if (mark.key !== wants) { wants = mark.key; since = 0; } since += dt; return since > STAYS; };
+  // (A world that always shows its star the same side has it where it is.)
+  const sunNow = (place, by) => { lit = hour(); return sunWay(lit).applyQuaternion(siteOn({ lng: by.lng, lat: by.lat, ...place.balls[0] }).turn); }, shines = () => { if (!hour || !made?.turns || !skies || hour() === lit) return; const to = sunNow(made, under); fly.lit.sun.copy(to); skies.sunAt(to); own?.landing.sunMoved(); next?.landing.sunMoved(); };
   const drop = () => { end(next); end(own); own = next = null; on = false; wants = ""; };
   return {
     get on() { return on; }, get landing() { return own?.landing || null; }, /** Whether the ground is still being made: pictures come slower for that while. */ get busy() { return Boolean((own && !own.landing.ready) || next); }, get mark() { return own?.mark || null; }, get homes() { return Boolean(own?.homes); },
     /** Before fly/ takes a world: the sky over it, the same as on its ground. */
-    dress(place) { const [first] = those(place); if (!place.world || !first) return { place, skies: null, first: null }; const its = createSkies({ made: place, mark: first, bars: place.world.look.bars }); place.heavens = its.sky; return { place, skies: its, first }; },
+    dress(place) { const [first] = those(place); if (!place.world || !first) return { place, skies: null, first: null }; if (hour && place.turns) place.sun = sunNow(place, first).toArray(); const its = createSkies({ made: place, mark: first, bars: place.world.look.bars }); place.heavens = its.sky; return { place, skies: its, first }; },
     /** He is there: `dressed` is what dress() gave. */
     arrive(from, ship, dressed) { drop(); const was = skies; fly = from; craft = ship; ({ place: made, skies, first: under } = dressed); marks = skies ? those(made) : []; broken = !skies; was?.dispose(); },
     /** He has changed to another of his ships, up in space: the ground is made ready for that one. */
@@ -36,6 +40,7 @@ export const createDown = ({ canvas, calm = false, city, hear = () => {}, start 
     size(...to) { size = to; own?.landing.size(...to); next?.landing.size(...to); },
     /** One picture, in space or down there: what fly/ or scene.js tells, with `down` whether it is the second. */
     frame(dt, held, pointer) {
+      shines();
       if (!on) {
         const told = fly.frame(dt, held, pointer); lost = Math.max(0, lost - dt); if (broken) return { ...told, down: false };
         const { mark } = nearest(fly.state.at); if (!own || (own.mark !== mark && settles(mark, dt))) { end(own); own = begun(mark); } work(own);
@@ -56,7 +61,6 @@ export const createDown = ({ canvas, calm = false, city, hear = () => {}, start 
     up() { if (!on) return; end(next); next = null; own.landing.leave(); on = false; },
     /** What E does. Gives "out" as he gets out, "in" as he climbs in, or "". */
     press() { if (!on) return ""; const { landing } = own, { mode, state } = landing; if (mode === "ship" && state.stage === "air") { landing.land(); return ""; } if (mode === "ship" && state.stage === "landed") return landing.goOut() ? "out" : ""; return mode === "foot" && landing.goIn() ? "in" : ""; },
-    look: (right, up) => own?.landing.look(right, up),
     dispose() { drop(); skies?.dispose(); skies = null; },
   };
 };

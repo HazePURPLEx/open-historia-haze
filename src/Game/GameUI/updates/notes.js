@@ -53,6 +53,24 @@ import { RELEASES } from "./notesReleases.js";
 // The updates since the notice existed, newest first (new ones at the top); with the past (notesPast.js) they
 // make UPDATES, newest first by date.
 const NEW_UPDATES = [
+  // Fleets and pirates that shoot back (docs/integration/space-age/next/battles.md).
+  {
+    id: "2027-01-space-battles",
+    kind: "major",
+    date: "2027-01-01",
+    banners: [{
+      theme: "spaceBattle",
+      title: "Battles in space",
+      lead: "Fly your own ship into the fight, with your fleet beside you. Shields flare, hulls break, and the pirates shoot back.",
+      sections: [
+        { heading: "Take the controls", icon: "ship", items: ["Fly to where the pirates live, or to a road they are about to raid, and press F to fight.", "Put your power into guns, shield or engine, and tell your fleet whom to attack."] },
+        { heading: "Or send a fleet", icon: "chess", items: ["When pirates are on their way, you are asked who goes, and you see how strong each side is."] },
+        { heading: "What it wins and costs", icon: "coins", items: ["Take their base and all it holds, and sell what is left of their ships. Beaten warships are mended in a month, and you never die."] },
+        { heading: "Where to find it", icon: "map", items: ["Open Space and press Fleets, for your own ship and your last battles. Every number is under Rules & AI."] },
+      ],
+      button: "To the stars",
+    }],
+  },
   // Stations to dock at and walk about in (docs/integration/space-stations/README.md).
   {
     id: "2026-12-space-stations",
@@ -470,11 +488,11 @@ const NEW_UPDATES = [
       title: "You're not alone out there",
       items: [
         "Your first town off the Earth finds something nobody on the Earth could have made. Later a signal comes in that nobody can read, and then a white ship that only watches. Let it, or raise your guns.",
-        "Send people to live at another star, and somebody comes to speak with you.",
-        "Trade with them, send them presents and sign a treaty, on the new page Peoples in Space. Every reason they like you or don't is shown there.",
+        "Send people to live at another star, and somebody comes to speak with you. Or find them yourself: fly your own ship to a star where somebody lives, and they meet you there.",
+        "Trade with them, send them presents and sign a treaty, on the new page Aliens in Space. Every reason they like you or don't is shown there.",
         "Plants and animals live on many worlds of other stars. All you find stand in the book of life, under Life in Space, each with a picture.",
-        "Thirty young peoples live in the galaxy. Leave them alone, watch them, trade with them or help them on.",
-        "Every people has a home like no other world. Meet them, and you see it on the map as it is: rings of forest, seas of floating leaves, a whole planet of terraces.",
+        "Thirty young peoples live in the galaxy. Meet them and see what they look like, then leave them alone, watch them, trade with them or help them on.",
+        "Every people has a home like no other world. Meet them, and you see it as it is, on the map and from your own ship: rings of forest, seas of floating leaves, a whole planet of terraces.",
       ],
     }],
   },
