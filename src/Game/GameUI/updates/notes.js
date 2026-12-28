@@ -64,6 +64,7 @@ const NEW_UPDATES = [
         "An Action that sends your own robots, guards or units sends as many as it says, even if you had fewer or they were still being made.",
         "A war's name says \"the United States\" and \"the United Kingdom\" on every page.",
         "Exporting a game of Fate no longer asks you about its map, which every copy of the game has.",
+        "What you order without a page of its own, such as standing for a seat, is in Record of changes in You, Settings, and can be undone there.",
       ],
     }],
   },
