@@ -993,6 +993,9 @@ const ofHisFamily = (h, written, date) => {
   const rows = [...h.children, ...(h.family || [])].filter((row) => row.name && (!row.born || !date || (ageOn(row.born, date) ?? 0) >= 18)), name = nameIn(rows.map((row) => row.name), written), row = rows.find((one) => same(one.name, name));
   return row ? { row } : null;
 };
+// Whether a mother's name is, word for word, that of one of them who is still a child on `date`: nothing is filed of her, neither his nor hers.
+const isSmall = (h, written, date) => Boolean(written) && ![...h.brides, ...h.girlfriends, ...h.lovers].some((row) => same(row.name, written)) && [...h.children, ...(h.family || [])].some((row) => same(row.name, written) && row.born && (ageOn(row.born, date) ?? 18) < 18);
+const smallNote = (name) => `${name} is a child in your family, so nothing was filed: a woman of the same name needs her full name`;
 const withFamilyRow = (h, row, change) => ({ ...h, children: h.children.map((one) => (one === row ? normalizeChild({ ...one, ...change }) : one)), ...(h.family ? { family: relativesOf(h.family.map((one) => (one === row ? { ...one, ...change } : one))) } : {}) });
 // A child line about somebody who comes after his children, by the records and never by a word: one whose mother or father is a child of his, or of
 // theirs, or who is kept there already. Null where it is about a child of his own.
@@ -1080,6 +1083,7 @@ const applyOne = (household, { kind, op, fields: written, soft = false, resolved
       const began = fields.conceived ? when(fields.conceived) : "", due = op === "remove" ? "" : (fields.due && ahead(fields.due)) || theirs.row.due || addGameDays(began || date, h.settings.pregnancyDays) || "";
       return { household: withFamilyRow(h, theirs.row, { due }), notes: [due ? `${theirs.row.name} is expecting, due ${due}` : `${theirs.row.name}'s pregnancy ended`] };
     }
+    if (op !== "remove" && isSmall(h, mother, date)) return { household: h, notes, refused: smallNote(mother) };
     const match = (entry) => same(entry.mother, mother);
     if (op === "remove") return h.pregnancies.some(match) ? { household: { ...h, pregnancies: h.pregnancies.filter((entry) => !match(entry)), ...(h.expecting ? { expecting: h.expecting.filter((entry) => !match(entry)) } : {}) }, notes: [`${mother}'s pregnancy ended`] } : { household: h, notes };
     const conceived = fields.conceived ? when(fields.conceived) : "";
@@ -1100,6 +1104,7 @@ const applyOne = (household, { kind, op, fields: written, soft = false, resolved
     if (!name && !mother) return { household: h, notes };
     const after = laterChild(h, { name, mother, fields, op, date, born: fields.born ? when(fields.born) : "" });
     if (after) return after;
+    if (op !== "remove" && isSmall(h, mother, date)) return { household: h, notes, refused: smallNote(mother) };
     // A child is found by name, and by its mother too when she is given ("Leo" of Mia is not Ava's Leo: review,
     // 2026-12-10); else an unnamed one of the mother's (naming a newborn), else her only one.
     const at = (() => {
@@ -1427,6 +1432,7 @@ export const applyOps = (household, ops, options = {}) => {
     const before = JSON.stringify(h);
     const done = applyOne(h, op, options);
     h = done.household;
+    if (done.refused) refused.push(done.refused);
     // Her first night with him moves her up from the first band (bedroom.js bandsOf: Virgin to Tight).
     if (op.kind === "night" && op.op !== "remove" && JSON.stringify(h) !== before) h = bandUpAfterNight(h, [op.fields?.name, ...nightWith(op.fields?.with)]);
     if (JSON.stringify(h) !== before) {

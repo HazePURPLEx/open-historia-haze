@@ -115,16 +115,19 @@ test("a daughter's baby is a grandchild, by the records and no word", () => {
   assert.equal(out("[HOUSEHOLD] child update | mother: Elin Reed | name: Ivy Reed", lean(born)).family[0].name, "Ivy Reed");
   assert.match(lean(settleFamily(born, "2046-09-10", "2046-12-01")).family[0].name, / Reed$/);
 });
-test("a new woman who has a small daughter's name is somebody else", () => {
+test("a small child of the family is nobody's mother, his least of all", () => {
   const h = { children: [child("Anna", "2030-02-03")], family: [{ id: "k", name: "Ida Hale", born: "2031-01-01", parents: ["Elin Reed"] }] }, out = (text, date) => normalizeHousehold(file(h, text, date).household);
   for (const name of ["Anna", "Ida Hale"]) {
     const due = out(`[HOUSEHOLD] pregnancy add | mother: ${name}`, "2035-03-01"), born = out(`[HOUSEHOLD] child add | mother: ${name} | name: Max`, "2035-03-01");
-    assert.deepEqual(due.pregnancies.map((one) => one.mother), [name]); assert.ok([...due.children, ...due.family].every((one) => !one.due));
-    assert.equal(born.children.at(-1).name, "Max"); assert.equal(born.family.length, 1);
+    assert.equal(due.pregnancies.length, 0); assert.ok([...due.children, ...due.family].every((one) => !one.due));
+    assert.equal(born.children.length, 1); assert.equal(born.family.length, 1);
+    assert.match(file(h, `[HOUSEHOLD] pregnancy add | mother: ${name}`, "2035-03-01").refused.join(), /child in your family/);
     // Grown, it is hers.
     assert.equal(out(`[HOUSEHOLD] pregnancy add | mother: ${name}`, "2055-03-01").pregnancies.length, 0);
     assert.deepEqual(out(`[HOUSEHOLD] child add | mother: ${name} | name: Max`, "2055-03-01").family.at(-1).parents, [name]);
   }
+  // A new woman who has no more than her first name is somebody else.
+  for (const name of ["Anna Bell", "Ida"]) assert.deepEqual(out(`[HOUSEHOLD] pregnancy add | mother: ${name}`, "2035-03-01").pregnancies.map((one) => one.mother), [name]);
 });
 test("a new name is theirs wherever a parent is written", () => {
   const h = normalizeHousehold({ children: [kids[0]], family: [{ id: "k", name: "Ada Hale", born: "2046-02-27", parents: ["Elin Reed", "Tom Hale"] }] });
