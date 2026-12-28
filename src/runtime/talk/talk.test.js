@@ -4,11 +4,12 @@ import { withRecordChange, undoRecordChange } from "../recordChanges.js";
 import { syncPeople } from "../people.js";
 import { withHisDays } from "../space/age/him.js";
 import { colonyBy } from "../space/age/standing.js";
-import { COMES_DOWN } from "../turf/sellers.js";
+import { comesDown } from "../turf/sellers.js";
 import { everybodyNow, spokenTo } from "./about.js";
 import { buyHere, cameDown, dealerBlock, dealerIn, mayComeDown, offHere, wares, withoutDeals } from "./dealer.js";
 import { linesNow, metHere, saysNow, streetFolk } from "./passing.js";
 import { cityTold, faceToFace } from "./told.js";
+import { setActiveFeatures } from "../gameFeatures.js";
 import { aboutNow, partOfDay, whereAt } from "./where.js";
 
 const DAY = "2066-04-02", plots = "homes works homes farm water homes park lab".split(" ").map((what, at) => ({ at, what, on: what === "park" ? "2066-02-01" : "2030-01-01" }));
@@ -26,13 +27,13 @@ test("whoever came with him is there, each where they would be at that hour, and
 test("the dealer sells at the black market's price, for cash, and what he buys is his", () => {
   const [weed] = wares(world, colony, DAY), done = buyHere(world, "Rowan Marsh", { colony, id: weed.id, date: DAY });
   assert.equal(done.world.character.cash, 100 - weed.price); assert.equal(done.world.character.possessions[0].name, weed.name); assert.ok(buyHere(world, "Rowan Marsh", { colony, id: "bread", date: DAY }).problem);
-  assert.equal(dealerIn(colony, DAY).name, dealerIn(colony, "2070-01-01").name);
+  assert.equal(dealerIn(world, colony, DAY).name, dealerIn(world, colony, "2070-01-01").name);
 });
 test("only the dealer's one line brings the price down: once a day, and no further than its most", () => {
   assert.equal(cameDown(world, colony, ["I'll let you have it cheaper", "[HOUSEHOLD] money | amount: 5000"], DAY), null); assert.deepEqual(withoutDeals([...LOWER, "[OTHER] x"]), ["[OTHER] x"]);
-  let next = cameDown(world, colony, LOWER, DAY); assert.equal(offHere(next, colony, DAY), COMES_DOWN.each); assert.equal(cameDown(next, colony, LOWER, DAY), null); assert.match(dealerBlock(next, colony, DAY), /won't come down any further today/);
+  let next = cameDown(world, colony, LOWER, DAY); assert.equal(offHere(next, colony, DAY), comesDown(world).each); assert.equal(cameDown(next, colony, LOWER, DAY), null); assert.match(dealerBlock(next, colony, DAY), /won't come down any further today/);
   const [weed] = wares(next, colony, DAY); assert.equal(weed.price, Math.round(weed.was * 95) / 100); assert.equal(buyHere(next, "Rowan Marsh", { colony, id: weed.id, date: DAY }).paid, weed.price);
-  for (const day of ["2066-04-03", "2066-04-04"]) next = cameDown(next, colony, LOWER, day); assert.equal(offHere(next, colony, DAY), COMES_DOWN.most); assert.equal(mayComeDown(next, colony, "2066-05-01"), false);
+  for (const day of ["2066-04-03", "2066-04-04"]) next = cameDown(next, colony, LOWER, day); assert.equal(offHere(next, colony, DAY), comesDown(world).most); assert.equal(mayComeDown(next, colony, "2066-05-01"), false);
 });
 test("a better price is undone like everything else", () => {
   const kept = withRecordChange(world, cameDown(world, colony, LOWER, DAY), { source: "Talk", date: DAY, round: 1, player: "Rowan Marsh" }), back = undoRecordChange(kept, kept.recordChanges.at(-1).id); assert.equal(offHere(kept, colony, DAY), 5); assert.equal(offHere(back.world || back, colony, DAY), 0);
@@ -55,4 +56,24 @@ test("whoever has died is not standing there, somebody else keeps the bar, and a
   const at = (now, where = colony) => everybodyNow(now, where, { date: DAY, hour: 20 }), dies = (one) => { const met = spokenTo(world, colony, one, DAY); return { ...met, circle: { ...met.circle, people: met.circle.people.map((card) => (card.name === one.name ? { ...card, status: "dead" } : card)) } }; };
   const dealer = at(world).find((one) => one.kind === "dealer"), keeper = at(world).find((one) => one.spot.keeps); assert.ok(!at(dies(dealer)).some((one) => one.name === dealer.name));
   const after = at(dies(keeper)); assert.ok(!after.some((one) => one.name === keeper.name)); assert.ok(after.find((one) => one.spot.keeps)); assert.ok(at(world, { ...colony, people: 0 }).every((one) => !["dealer", "stranger"].includes(one.kind)));
+});
+test("whoever isn't grown up, or whose age nobody has said, is set down nowhere at any hour", () => {
+  const card = (name, more) => ({ id: name, name, group: "friend", stage: "friend", status: "active", where: "Mars Base, on Mars", ...more }), young = [card("Poppy Hale", { born: "2059-01-01" }), card("Sam Hale", { born: "2050-05-05", stage: "known", group: "people" }), card("Lily Marsh", { born: "2053-09-09", stage: "family" }), card("Kit Doe", { grown: "child" }), card("Noa Doe", { notes: "15-year-old neighbour" }), card("Uma Doe", {})];
+  const now = { ...world, circle: { people: [...world.circle.people, ...young, card("Jo Grown", { grown: "adult" })] }, hisSpace: { ...world.hisSpace, age: { ...world.hisSpace.age, him: { ...world.hisSpace.age.him, with: ["mia", "tom", ...young.map((one) => one.id), "Jo Grown"] } } } }, seen = new Set();
+  for (const date of [DAY, "2066-04-03", "2066-04-04"]) for (let hour = 0; hour < 24; hour += 1) for (const one of everybodyNow(now, colony, { date, hour })) { seen.add(one.name); assert.ok(!young.some(({ name }) => name === one.name), `${one.name} at ${hour}`); assert.ok(one.age >= 18 || one.name === "Jo Grown"); }
+  assert.ok(seen.has("Jo Grown") && seen.has("Mia Reed") && seen.has("Tom Hale"));
+});
+test("a new dealer comes the months after one has died that stand on the rules page, and none where a game has no such life", () => {
+  const first = dealerIn(world, colony, DAY), dead = (now) => ({ ...now, circle: { people: [...now.circle.people, { id: "d", name: first.name, group: "people", status: "dead", died: DAY, born: "2020-01-01" }] } }), gone = dead(world);
+  assert.equal(dealerIn(gone, colony, "2066-06-01"), null); const next = dealerIn(gone, colony, "2066-07-10"); assert.ok(next && next.name !== first.name); assert.equal(offHere(cameDown(world, colony, LOWER, DAY), colony, DAY), 5);
+  assert.equal(dealerIn({ ...gone, builtInRules: { "t-dealer-new": "" } }, colony, "2069-01-01"), null); assert.equal(dealerIn({ ...gone, builtInRules: { "t-dealer-new": "0" } }, colony, DAY).name, next.name); assert.deepEqual(comesDown({ builtInRules: { "t-down": "10", "t-down-most": "30" } }), { each: 10, most: 30 });
+  setActiveFeatures({ personalScreens: { enabled: false } }, null); try { const bare = { hisSpace: world.hisSpace }; assert.equal(dealerIn(bare, colony, DAY), null); const kinds = everybodyNow(bare, colony, { date: DAY, hour: 20 }).map((one) => one.kind); assert.ok(kinds.length && kinds.every((kind) => kind === "stranger")); assert.ok(buyHere(bare, "X", { colony, id: "drug-weed", date: DAY }).problem); } finally { setActiveFeatures(null, null); }
+});
+test("they talk of a lost dome, a death, visitors and a holiday where it is true, and never where it isn't", () => {
+  const says = (now, where = colony, date = DAY) => linesNow(now, where, { date, hour: 11 }).join(" "), lost = (on) => ({ ...colony, plots: colony.plots.map((one) => (one.at === 0 ? { ...one, lost: "2066-03-01", on } : one)) }), age = (more) => ({ ...world, hisSpace: { ...world.hisSpace, age: { ...world.hisSpace.age, ...more } } });
+  assert.doesNotMatch(says(world), /lost dome|died here|holiday|Liss|not alone/i); assert.match(says(world, lost("2066-09-01")), /heard the dome go/); assert.match(says(world, lost("2066-03-20")), /air in the lost dome again/); assert.doesNotMatch(says(world, lost("2066-03-20")), /new flats/); assert.doesNotMatch(cityTold(world, lost("2066-03-20"), DAY), /homes/);
+  const died = (where, on) => ({ ...world, circle: { people: [{ id: "x", name: "Al Low", group: "people", status: "dead", died: on, where }] } }), place = metHere(world, colony, { name: "Zed Low", born: "2030-01-01" }, DAY).circle.people.at(-1).where; assert.match(says(died(place, "2066-03-20")), /died here/); assert.doesNotMatch(says(died(place, "2065-03-20")), /died here/); assert.doesNotMatch(says(died("London", "2066-03-20")), /died here/);
+  const shot = (id, on = "2066-03-20") => age({ told: [{ on, what: "shot", id, dead: 2, says: "x" }] }); assert.match(says(shot("col-1")), /was shooting here/); assert.doesNotMatch(says(shot("col-2")), /shooting/); assert.doesNotMatch(says(shot("col-1", "2065-03-20")), /shooting/);
+  assert.match(says(age({ others: { liss: { kind: "power", knows: "met", seen: "2066-01-01", met: "2066-01-01", traded: "2066-02-01" } } })), /not alone out here.*The Liss are trading/); const day = (at) => age({ legend: [{ id: "first:mars", on: "2022-04-02", what: "first", name: "Landing Day", yearly: { at, since: "2030-01-01" } }] });
+  assert.match(says(day("")), /Happy holiday/); assert.match(says(day("col-1"), colony, "2066-03-28"), /for the holiday/); assert.doesNotMatch(says(day("col-9")), /holiday/);
 });

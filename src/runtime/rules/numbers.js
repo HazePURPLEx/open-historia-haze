@@ -177,6 +177,13 @@ export const RELIGION = Object.freeze([
   part("r-mood", 10, "{n} of 100 better."),
 ]);
 // What he does in one part of the game and what it does in another: his name (growing.js), a demand (takeover.js) and votes (votes.js). A deleted one is that nothing of it happens.
+// Those he can talk to in a colony of his (runtime/talk/).
+export const COLONY_PEOPLE = Object.freeze([
+  part("t-down", 5, "Talked into it, a dealer in a colony of yours comes down {n}% on everything, once a day at most."),
+  part("t-down-most", 15, "A dealer in a colony of yours comes down {n}% at most.", { none: 100 }),
+  part("t-dealer-years", 40, "The same dealer works in a colony of yours for {n} years, and then somebody else.", { ...never, high: 1000 }),
+  part("t-dealer-new", 3, "When a dealer in a colony of yours has died, a new one turns up after {n} months. Deleted, nobody does.", { ...never, high: 1000 }),
+]);
 export const LINKS = Object.freeze([
   part("l-country", 20, "Coming to lead a country makes you known: {n} Fame."),
   part("l-war", 10, "Winning a war of your own, or of a country you lead: {n} Fame."),
@@ -312,7 +319,7 @@ export const SPACE_OTHERS = Object.freeze([
   part("o-young-hates-war", 30, "It thinks {n} of 100 worse of you for a war over what you brought."),
   part("o-young-forgets", 10, "It remembers such a war for {n} years."),
 ]);
-const MOST = 1000, by = new Map([...NUMBERS, ...PLOT_NUMBERS, ...RELIGION, ...SPACE_GOODS, ...LINKS, ...SPACE_CLIMB, ...SPACE_EXOTIC, ...SPACE_OTHERS, ...MOSTS].map((one) => [one.id, one]));
+const MOST = 1000, by = new Map([...NUMBERS, ...PLOT_NUMBERS, ...RELIGION, ...SPACE_GOODS, ...LINKS, ...COLONY_PEOPLE, ...SPACE_CLIMB, ...SPACE_EXOTIC, ...SPACE_OTHERS, ...MOSTS].map((one) => [one.id, one]));
 export const usualOf = (id) => by.get(id).usual;
 // What it is in this scenario: his number, no limit where he deleted it, and the usual one where he said nothing.
 export const ruleNumber = (world, id) => {
