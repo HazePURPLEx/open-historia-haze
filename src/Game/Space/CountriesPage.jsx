@@ -12,6 +12,7 @@ import { knows } from "../../runtime/space/program.js";
 import { withThe } from "../../runtime/withThe.js";
 import { saleSaid } from "./saleSaid.jsx";
 import { Backers, Backing } from "./Backing.jsx";
+import { OnePerson } from "./OnePerson.jsx";
 import { daySaid, moneySaid } from "./spaceView.js";
 import "./countries.css";
 
@@ -65,7 +66,7 @@ export function CountriesCard({ world, player, when, said, pick, onPick, onTree,
       <p className="oh-space-says">How far each has come by itself. None of them goes a step you couldn&apos;t take yourself.</p>
       <p>Give one a technology of yours and it goes a step further within the year.</p>
     </article>
-    <Backers {...{ world, player, date, onPick }} />
+    <OnePerson {...{ world, player }}><Backers {...{ world, player, date, onPick }} /></OnePerson>
     <article>
       <small>What they ask you for</small>
       {asks.map((one) => <Ask key={one.id} {...{ one, world, player, said, when, onPick }} />)}
@@ -99,7 +100,7 @@ function CountryCard({ country, world, player, when, said, onPick, onTree, looks
       <small>What it buys from you</small>
       {sells.map((one) => <div className="oh-space-line" key={one.id}><span>{one.what === "power" ? (one.many === 1 ? "1 power station" : `${one.many} power stations`) : one.what === "metal" ? "Metal" : "Medicine"}</span><b>{saleSaid(world, one, date)}</b></div>)}
     </article>}
-    {!looks && <article><small>Backing you</small><Backing {...{ world, country, player, when, said }} /></article>}
+    {!looks && <OnePerson {...{ world, player }}><article><small>Backing you</small><Backing {...{ world, country, player, when, said }} /></article></OnePerson>}
     {!looks && <article>
       <small>Your technology</small>
       {given.map((one) => <div className="oh-space-line" key={one.name}><button type="button" className="oh-link" onClick={() => onTree(one.name)}>{one.name}</button><button type="button" className="oh-win-quiet" disabled={said.busy} onClick={() => void said.write((was) => withoutGiven(was, country, one.name, when))}>Stop helping them</button></div>)}

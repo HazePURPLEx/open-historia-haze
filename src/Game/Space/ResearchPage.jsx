@@ -9,6 +9,7 @@ import { goodsOpenedBy, goodsToCome } from "../../runtime/space/age/lines.js";
 import { AGELESS } from "../../runtime/space/age/ageless.js";
 import { gainSaid, NAMED_PLACES, pct } from "../../runtime/space/age/techsMore.js";
 import { Ageless } from "./Ageless.jsx";
+import { OnePerson } from "./OnePerson.jsx";
 import { GiveTech } from "./CountriesPage.jsx";
 import { daysSince, daySaid, moneySaid, spanSaid } from "./spaceView.js";
 import { Crystals } from "./Wares.jsx";
@@ -164,7 +165,7 @@ function TechCard({ one, world, player, when, said, goal, onPick, onOthers, coun
     <Opens name={one.name} />
     {one.needs.length > 0 && <article><small>What it needs</small>{one.needs.map((name) => <p className="oh-tree-name" key={name} data-has={one.missing.includes(name) ? undefined : ""}><Name name={name} /><em>{one.missing.includes(name) ? "Still to find" : "Yours"}</em></p>)}</article>}
     {leads.length > 0 && <article><small>What it leads to</small>{leads.map((name) => <p className="oh-tree-name" key={name}><Name name={name} /><em>{techNamed(name).line}</em></p>)}</article>}
-    {one.status === "found" && one.name === AGELESS && <Ageless {...{ world, when, said }} />}
+    {one.status === "found" && one.name === AGELESS && <OnePerson {...{ world, player }}><Ageless {...{ world, when, said }} /></OnePerson>}
     {one.status === "found" && <GiveTech name={one.name} {...{ world, when, said, onOthers, countries }} />}
     {said.error && <p role="alert" className="oh-space-no">{said.error}</p>}
   </>;

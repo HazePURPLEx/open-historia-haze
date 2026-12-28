@@ -43,7 +43,7 @@ const hold = async (me, says) => { tellLive({ waits: says }); while (isSimulatio
 const begin = async (me, { point }) => {
   while (isSimulationBusy()) await hold(me, "Time waits for the answer.");
   me.stale = false;
-  const bundle = await readyGame(), { world, game } = bundle;
+  const bundle = await readyGame({ anyone: true }), { world, game } = bundle;
   // (Kept as the first of the days since is written: a walk that took no day leaves nothing to undo.)
   me.keeps = point ? bundle : null;
   if (point) { me.point = game.gameDate; me.wrote = false; }

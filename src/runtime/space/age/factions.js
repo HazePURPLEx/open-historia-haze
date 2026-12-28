@@ -15,7 +15,7 @@
 // and can be won back. THEY NEVER ATTACK, SINK, TAKE WHAT IS HIS OR HURT ANYBODY, and nobody is made up to speak for them.
 //
 // Every number is in dials.js, how it is kept and what it does to money in theirs.js. What the AI is told: factionsTold.js. Pure.
-import { withMoneyIn } from "../../character.js";
+import { withMoneyIn } from "../purse.js";
 import { addGameDays, diffGameDays } from "../../gameDates.js";
 import { settlersMood } from "../../religions/settlers.js";
 import { normalizeSpace } from "../atWork.js";

@@ -52,6 +52,7 @@ import { breakthroughLead, breakthroughTag, effectWords, holdRivals, keepsScienc
 import { withSpacePosts } from "../space/age/posts.js";
 import { settleSpaceOnly, stoppedOf } from "../space/age/stopped.js";
 import { settleSpace } from "../space/program.js";
+import { readIn } from "../space/readIn.js";
 import { settleCults } from "../threeForms.js";
 import { tidyLife } from "../tidyLife.js";
 import { settleFights } from "../turf/ground.js";
@@ -243,5 +244,5 @@ const daysOf = ({ world: before, game }, { to, beats = [], land = null, bounds =
   const events = [...real.events, ...first.events, ...breakthroughs, ...lifecycle.events].sort((a, b) => (a.date < b.date ? -1 : a.date > b.date ? 1 : 0)).map((event) => (event.id ? event : { ...event, id: `live-${event.date}-${named(event.title)}` }));
   return { world: { ...world, simulationHistory: withRow(world.simulationHistory, { from, to, round, events }) }, game: { ...game, gameDate: to, round, ...(Object.keys(real.fired).length ? { scriptedEventState: allFired } : {}) }, events };
 };
-export const liveDays = (bundle, options) => withSameMap(() => (stoppedOf(bundle.world) && options.to > bundle.game.gameDate ? spaceAlone(bundle, options) : daysOf(bundle, options)));
+export const liveDays = (bundle, options) => withSameMap(() => { readIn(bundle.world, bundle.game); return stoppedOf(bundle.world) && options.to > bundle.game.gameDate ? spaceAlone(bundle, options) : daysOf(bundle, options); });
 export { statBoundsFrom, flattenStatSheetRows, addGameDays };

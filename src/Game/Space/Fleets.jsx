@@ -27,6 +27,7 @@ import { PersonRow } from "./people/People.jsx";
 import { ShipPicture } from "./ships/ShipPicture.jsx";
 import { FromResearch } from "./WorthNow.jsx";
 import { LastBattles } from "./Battles.jsx";
+import { OnePerson } from "./OnePerson.jsx";
 import { YourShip } from "./YourShip.jsx";
 import "./fleets.css";
 
@@ -62,10 +63,10 @@ export function FleetsCard({ world, player, when, said, at, go, map, onTree, onP
     </article>}
     {said.error && <p role="alert" className="oh-space-no">{said.error}</p>}
     <WhereYouAre world={world} when={when} said={said} only="flagship" />
-    {fleets.some((one) => one.ships.flagship) && <GoYourself to="flagship" world={world} when={when} said={said} />}
+    {fleets.some((one) => one.ships.flagship) && <OnePerson {...{ world, player }}><GoYourself to="flagship" world={world} when={when} said={said} /></OnePerson>}
     {wants === null && yard}
     <LastBattles world={world} />
-    <YourShip {...{ world, player, when, said, go, map, onTree }} />
+    <OnePerson {...{ world, player }}><YourShip {...{ world, player, when, said, go, map, onTree }} /></OnePerson>
   </>;
 }
 // Whether there is anything on it for him: ships, or the dock to build them at.

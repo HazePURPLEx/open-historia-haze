@@ -7,6 +7,7 @@
 //      go      where on the one map it is done, as the cards' own `go` takes it (SpaceMap.jsx `at`): { place }, { colony, pick }, { page, pick } …; with `form`, opened at that part of its card; with `map`, on the Earth's (forEarth.js); with `screen`, a page of the game's own
 //
 // Nothing in it is a guess: each is read off the sums that make it so. Nothing is kept, and nothing is told to the AI. Pure.
+import { isCountrys } from "../purse.js";
 import { devModeOn } from "../../devMode.js";
 import { diffGameDays } from "../../gameDates.js";
 import { putTo } from "../../net/running.js";
@@ -194,10 +195,13 @@ const stepRow = (all, step) => {
 export const shortRound = (world, star, date) => shorts({ world, date, homes: bySize(world, date).filter(({ place }) => starAt(place) === star) });
 
 // The rows to show, the first the most pressing: no more than `most`, and always one step further out among them.
+// (For one person alone: a ship to fly, a country's grip, the Net. A country that is played isn't sent to them.)
+const ONE_PERSON = new Set(["own-ship", "backer", "designs", "vault"]);
 export const nextUp = (world, player, date, most = DIALS.rows) => {
   let backers = null; const all = { world, player, date, holds: holdsOf(world, player), homes: bySize(world, date), near: () => (backers ??= backersAmong(world, { date, player })) }, rows = [], had = new Set();
   for (const trouble of all.homes.length || Object.keys(ageOf(world).worlds).length ? TROUBLES : []) for (const { bad: _bad, ...row } of trouble(all)) if (rows.length < most - 1) rows.push(row);
-  for (const step of STEPS) { if (rows.length >= most) break; if (step.key === "region" && !all.homes.some(({ place }) => starOf(place))) break; const row = stepRow(all, step); if (row && !had.has(row.go.pick || row.key)) { had.add(row.go.pick || row.key); rows.push(row); } }
+  const land = isCountrys(world, player);
+  for (const step of STEPS) { if (rows.length >= most) break; if (land && ONE_PERSON.has(step.key)) continue; if (step.key === "region" && !all.homes.some(({ place }) => starOf(place))) break; const row = stepRow(all, step); if (row && !had.has(row.go.pick || row.key)) { had.add(row.go.pick || row.key); rows.push(row); } }
   // (What he has is said once, in the first row that takes more.)
   const has = haveSaid(all.holds), first = rows.findIndex(({ words }) => words.includes(has)); return rows.map((row, at) => (at > first && first >= 0 ? { ...row, words: row.words.replace(has, "") } : row));
 };

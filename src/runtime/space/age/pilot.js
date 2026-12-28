@@ -12,7 +12,8 @@
 // Any of them takes him wherever a ship of his fleets could go, as soon, by the best engine he has found (roads.js): the way itself is him.js's. The Earth goes
 // on meanwhile, by the same clock (Game/Live/clock.js), unless he has stopped it himself (stopped.js). What a ship costs, and what he needs before
 // he can buy one, are his to change on the Rules & AI page (rules/numbers.js). Nothing here is told to the AI. Pure.
-import { fortuneOf, withMoneyOut } from "../../character.js";
+import { wholeSaid } from "../coins.js";
+import { fortuneOf, withMoneyOut } from "../purse.js";
 import { ruleHolds, ruleNumber } from "../../rules/numbers.js";
 import { PLACES, placeAt, placeName } from "../places.js";
 import { siteOf } from "../program.js";
@@ -43,7 +44,7 @@ export const withShipBought = (world, player, kind, when) => {
   if (!ship) return { world, problem: "There is no such ship." };
   if (all.some((one) => one.kind === kind)) return { world, problem: "You have that one already." };
   if (needs) return { world, problem: needs.tech ? "You need Life Support first." : "You need a launch site of your own first." };
-  const amount = ownShipPrice(world), has = fortuneOf(world, player); if (Number.isFinite(has) && has !== null && has < amount) return { world, problem: `It costs £${amount.toLocaleString("en-GB")}, and you have £${Math.round(has).toLocaleString("en-GB")}.` };
+  const amount = ownShipPrice(world), has = fortuneOf(world, player); if (Number.isFinite(has) && has !== null && has < amount) return { world, problem: `It costs ${wholeSaid(amount)}, and you have ${wholeSaid(has)}.` };
   const paid = amount ? withMoneyOut(world, player, { amount, text: `Your own ship, the ${ship.name}`, date }).world : world, id = `own-${all.length + 1}`;
   return { world: withAgeOn(paid, date, () => ({ pilot: { ...ageOf(world).pilot, ships: [...all, { id, kind, on: date }], flies: id } })), id };
 };

@@ -1,6 +1,6 @@
 /*! Open Historia — the ship you fly yourself, on the cards: buying one, choosing which, and Fly © 2026 Nicholas Krol, AGPL-3.0-or-later (see LICENSE). */
 import React, { useState } from "react";
-import { fortuneOf } from "../../runtime/character.js";
+import { fortuneOf } from "../../runtime/space/purse.js";
 import { himOn } from "../../runtime/space/age/him.js";
 import { designOf } from "../../runtime/space/age/design.js";
 import { fliesRound, flownShip, OWN_DESIGN, OWN_SHIPS, ownShipNeeds, ownShipPrice, ownShips, shipNamed, withShipBought, withShipFlown } from "../../runtime/space/age/pilot.js";
