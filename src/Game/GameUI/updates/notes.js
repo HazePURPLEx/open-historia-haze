@@ -87,6 +87,7 @@ const NEW_UPDATES = [
         ] },
         { heading: "Found your own", icon: "star", items: [
           "Press Found a religion on that map: give it a name, a colour, what it teaches and where it begins.",
+          "Or tell your Advisor to found one, or what to do for one: a place of worship, a side in a vote, a war or a call for peace.",
           "It grows by itself, faster the better known you are and where people are unhappy.",
           "Begin any religion in another place, or pay for a place of worship there.",
         ] },
