@@ -58,6 +58,12 @@ test("every rule on the list can be found, changed and deleted in the words the 
   }
   assert.equal(missed, 0);
 });
+test("a rule that begins with what is put into it is changed in a long request at once, and only from the start of its line", () => {
+  const rule = "{first}{second} {third} is said once one starts.", change = [[rule, "Mine: {third}.", []], [`${rule} Never here.`, "", []]], filler = "A line of a long request, about this and that and the other. ".repeat(60);
+  const text = `${filler}\n${filler}\nThe old rule is said once one starts.\n${filler}`, long = Array(20).fill(text).join("\n"), from = performance.now();
+  assert.equal(withRuleChanges(text, change), `${filler}\n${filler}\nMine: old rule.\n${filler}`);
+  assert.equal(withRuleChanges(long, change).match(/Mine: old rule\./g).length, 20); assert.ok(performance.now() - from < 2000);
+});
 test("a scenario and a game made from it keep his changes, and an Undo of one is the game's own words again", () => {
   const his = withRule({ builtInRules: withRule({}, "b2", "") }, "a1", "Mine.");
   assert.equal(his, '{"a1":"Mine.","b2":""}'); assert.equal(normalizeWorldState({ builtInRules: his }).builtInRules, his); assert.equal(normalizeWorldState({}).builtInRules, "");
