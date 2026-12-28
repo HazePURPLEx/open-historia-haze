@@ -5,7 +5,8 @@ import path from "node:path";
 import { fileURLToPath } from "node:url";
 import { build } from "esbuild";
 
-const here = path.dirname(fileURLToPath(import.meta.url)), root = path.resolve(here, "../../.."), out = path.resolve(process.argv[2] || path.join(root, "dist-land-test")), from = path.join(root, "public/scene-maker/assets"), how = { bundle: true, format: "esm", target: "es2022", legalComments: "inline", define: { "import.meta.env": "undefined" }, logLevel: "warning" };
+// (The page may lie anywhere, not only at the top of its address: it asks for its files from where it is itself.)
+const here = path.dirname(fileURLToPath(import.meta.url)), root = path.resolve(here, "../../.."), out = path.resolve(process.argv[2] || path.join(root, "dist-land-test")), from = path.join(root, "public/scene-maker/assets"), how = { bundle: true, format: "esm", target: "es2022", legalComments: "inline", define: { "import.meta.env": JSON.stringify({ BASE_URL: "./" }) }, logLevel: "warning" };
 fs.rmSync(out, { recursive: true, force: true }); fs.mkdirSync(out, { recursive: true });
 await build({ ...how, entryPoints: [path.join(here, "page.js")], outfile: path.join(out, "page.js"), alias: { ship: path.join(root, "src/Game/Space/fly/ships.js") }, nodePaths: [path.join(root, "node_modules")] });
 await build({ ...how, entryPoints: ["laying-worker", "mixing-worker"].map((name) => path.join(root, "src/SceneMaker/js/people", `${name}.js`)), outdir: out });

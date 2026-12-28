@@ -78,13 +78,15 @@ export const build = async ({ place = "mars", bars = AGES[2066].bars, city = cit
 };
 const pressed = () => { for (const [box, own] of [["ships", now.ship], ["fuller", String(now.full)]]) for (const one of $(box).children) one.setAttribute("aria-pressed", String(one.dataset.key === own)); };
 // (Another ship or another drawing: the ground is made again for it.)
-const again = async () => { const was = now.stage; now.stage = "stopped"; $("go").disabled = true; landing?.dispose(); fly?.dispose(); renderer?.dispose(); await build(); $("go").disabled = false; now.stage = was; };
+const again = async () => { const was = now.stage; now.stage = "stopped"; $("go").disabled = true; landing?.dispose(); fly?.dispose(); renderer?.dispose(); try { await build(); } catch (error) { failed(error); return; } $("go").disabled = false; now.stage = was; };
 const button = (box, key, name, said, does) => { const one = document.createElement("button"), big = document.createElement("b"), small = document.createElement("span"); one.type = "button"; one.dataset.key = key; big.textContent = name; small.textContent = said; one.append(big, small); one.addEventListener("click", () => { does(); pressed(); }); $(box).append(one); };
 
+// What went wrong, as it is, so that he can copy it. (Only where the browser really has no 3D graphics does it say so.)
+const failed = (error) => { console.error(error); const has = Boolean(document.createElement("canvas").getContext("webgl2")); $("go").textContent = "Could not start"; $("told").textContent = has ? "This page has a fault and could not start. It isn't your PC. Please copy the line below and send it to me." : "This browser has 3D graphics (WebGL 2) turned off, and the page needs them."; $("why").textContent = `${error?.name || "Error"}: ${error?.message || error} ${String(error?.stack || "").split("\n").slice(0, 4).join(" ").slice(0, 400)}`; $("told").hidden = $("why").hidden = false; };
 const start = async () => {
   for (const [key, one] of Object.entries(OWN_SHIPS)) button("ships", key, one.name, one.gun, () => { now.ship = key; void again(); });
   for (const [full, name, said] of [[true, "Fuller", "Smooth edges, sharper shadows"], [false, "Lighter", "For a slower graphics card"]]) button("fuller", String(full), name, said, () => { now.full = full; void again(); });
-  pressed(); try { await build(); } catch (error) { console.error(error); $("told").textContent = "The picture could not be started. It needs a browser with 3D graphics (WebGL 2) turned on."; $("told").hidden = false; return; }
+  pressed(); try { await build(); } catch (error) { failed(error); return; }
   $("go").disabled = false; $("go").textContent = "Fly"; $("go").addEventListener("click", () => { now.stage = "space"; now.since = performance.now(); now.count = 0; letGo(); pointer.x = pointer.y = 0; fly.begin(); $("pick").hidden = true; $("flight").hidden = false; document.activeElement?.blur(); }); $("do").addEventListener("click", press); $("back").addEventListener("click", () => location.reload());
   window.addEventListener("resize", size); window.addEventListener("blur", letGo);
   window.addEventListener("keydown", (event) => { if (now.stage === "pick" || event.ctrlKey || event.metaKey || event.altKey) return; if (KEYS[event.code]) { held[KEYS[event.code]] = true; event.preventDefault(); } else if (event.code === "KeyE" && !event.repeat) press(); }); window.addEventListener("keyup", (event) => { if (KEYS[event.code]) held[KEYS[event.code]] = false; });
