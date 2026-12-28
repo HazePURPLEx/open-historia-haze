@@ -53,6 +53,20 @@ import { RELEASES } from "./notesReleases.js";
 // The updates since the notice existed, newest first (new ones at the top); with the past (notesPast.js) they
 // make UPDATES, newest first by date.
 const NEW_UPDATES = [
+  // The old 3D Globe option, taken out ("delete that option all togather", HazePURPLEx, 2026-12-28).
+  {
+    id: "2026-12-no-3d-globe",
+    kind: "minor",
+    date: "2026-12-28",
+    banners: [{
+      title: "The 3D Globe setting is gone",
+      items: [
+        "The old 3D Globe option in Settings, Map could break the game, so it has been taken out.",
+        "If you had it on, your game opens on the flat map again. You don't have to do anything.",
+        "Space, the Moon, Mars and every other world look as they did.",
+      ],
+    }],
+  },
   // The family tree, and a family that lives on by itself (docs/integration/family-tree/README.md).
   {
     id: "2026-12-family-tree",
