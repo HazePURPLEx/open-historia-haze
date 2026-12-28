@@ -53,6 +53,25 @@ import { RELEASES } from "./notesReleases.js";
 // The updates since the notice existed, newest first (new ones at the top); with the past (notesPast.js) they
 // make UPDATES, newest first by date.
 const NEW_UPDATES = [
+  // Stations to dock at and walk about in (docs/integration/space-stations/README.md).
+  {
+    id: "2026-12-space-stations",
+    kind: "major",
+    date: "2026-12-31",
+    banners: [{
+      theme: "spaceAge",
+      scene: "stations",
+      title: "Space stations",
+      lead: "Build a station round any world you have reached. Fly to it, dock, and walk down its street.",
+      sections: [
+        { heading: "Build one", icon: "map", items: ["Open Space, press a world and choose Build a station. There are three sizes, for 50, 2,000 or 20,000 people."] },
+        { heading: "Dock and walk", icon: "ship", items: ["Fly near it and press E. In the harbour, press E at the lift to go down to the street."] },
+        { heading: "What is there", icon: "coins", items: ["Buy and sell loads for your ship, change ships, take jobs and stay in a room. The largest has a yard that builds ships."] },
+        { heading: "Other owners", icon: "flag", items: ["Others can own stations too. An owner who thinks badly of you turns you away and says why. Every number is under Rules & AI."] },
+      ],
+      button: "To the stars",
+    }],
+  },
   // Deliveries, rescues, bounties and smuggling (docs/integration/space-age/next/jobs.md).
   {
     id: "2026-12-jobs-in-space",
