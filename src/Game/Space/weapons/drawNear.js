@@ -13,17 +13,17 @@ const pictureOf = (one) => {
   const t = new THREE.DataTexture(four, w, h); t.wrapS = THREE.RepeatWrapping; t.magFilter = t.minFilter = THREE.LinearFilter; t.needsUpdate = true; return t;
 };
 export const createNear = (renderer) => {
-  const scene = new THREE.Scene(), camera = new THREE.PerspectiveCamera(32, 1, 0.001, 200), eye = new THREE.Vector3(), at = new THREE.Vector3(), off = new THREE.Vector3(); let world = null, pictures = []; const ships = [];
-  const letGo = () => { if (world) { scene.remove(world.group); world.dispose(); } for (const one of pictures) one.dispose(); world = null; pictures = []; };
+  const scene = new THREE.Scene(), camera = new THREE.PerspectiveCamera(32, 1, 0.001, 200), eye = new THREE.Vector3(), at = new THREE.Vector3(), off = new THREE.Vector3(); let globe = null, pictures = []; const ships = [];
+  const letGo = () => { if (globe) { scene.remove(globe.group); globe.dispose(); } for (const one of pictures) one.dispose(); globe = null; pictures = []; };
   return {
     /** The world that is to come apart: its `heights` and `clouds` (null for one with none) and its `skin`, the colour of its `air`, how `cloudy` it is. */
-    ready: ({ heights, clouds, skin, air, cloudy }) => { letGo(); const maps = { heights: pictureOf(heights), clouds: clouds ? pictureOf(clouds) : pictureOf({ w: 1, h: 1, data: new Uint8Array([0, 0, 0, 255]) }), skin: pictureOf(skin) }; pictures = Object.values(maps); world = createBreaking(maps, { from: SHIP.from, road: [1, 0.1, -0.5], air, cloudy }); scene.add(world.group); },
+    ready: ({ heights, clouds, skin, air, cloudy }) => { letGo(); const maps = { heights: pictureOf(heights), clouds: clouds ? pictureOf(clouds) : pictureOf({ w: 1, h: 1, data: new Uint8Array([0, 0, 0, 255]) }), skin: pictureOf(skin) }; pictures = Object.values(maps); globe = createBreaking(maps, { from: SHIP.from, road: [1, 0.1, -0.5], air, cloudy }); scene.add(globe.group); },
     letGo,
     // `places`: from the stars' own camera, where a spot of the ground is to him. `breaking`: { x, y, size, sun, lon, tilt, seconds, part, much } or null. `rows`: the ships, { x, y, size (of the world it hangs over, or of the ship itself with no world), over, off, least (the smallest half length), sun, seconds, rings, heat, much }.
     draw: (stars, { breaking, rows, tint }) => {
-      if (world) world.group.visible = Boolean(breaking); if (!breaking && !rows.length && !ships.some(({ back }) => back.visible)) return;
+      if (globe) globe.group.visible = Boolean(breaking); if (!breaking && !rows.length && !ships.some(({ back }) => back.visible)) return;
       camera.aspect = stars.aspect; camera.updateProjectionMatrix(); const his = (one) => at.set(one.x, one.y, 0).applyMatrix4(stars.matrixWorldInverse);
-      if (breaking && world) { his(breaking); world.group.position.copy(at); world.group.scale.setScalar(breaking.size); world.set({ part: breaking.part, seconds: breaking.seconds, sun: breaking.sun, eye: eye.copy(at).multiplyScalar(-1 / breaking.size), turn: breaking.lon, tilt: breaking.tilt, much: breaking.much }); }
+      if (breaking && globe) { his(breaking); globe.group.position.copy(at); globe.group.scale.setScalar(breaking.size); globe.set({ part: breaking.part, seconds: breaking.seconds, sun: breaking.sun, eye: eye.copy(at).multiplyScalar(-1 / breaking.size), turn: breaking.lon, tilt: breaking.tilt, much: breaking.much }); }
       while (ships.length < Math.min(MOST, rows.length)) { const one = createLaserShip({ reach: SHIP.reach }); one.order(4 + ships.length * 0.1); scene.add(one.back); ships.push(one); }
       eye.set(0, 0, 0); ships.forEach((ship, n) => {
         const one = rows[n]; if (!one || one.much <= 0.003) { ship.back.visible = false; return; } his(one); const size = Math.max(one.least / 2.2, one.over ? one.size * SHIP.small : one.size / 2.2), facing = one.over ? AIMED : RESTING;

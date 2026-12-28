@@ -24,3 +24,19 @@ What to know before changing it: a destroyed world stays out of every list by `i
 
 ## Tried
 
+In Chromium on a machine with no graphics card, in a game of 2066 and in a new one:
+
+- Mars aimed at, a week skipped: it broke apart on the map and in the news, 242 million people went to a colony on the Moon, and the field stayed. Undo gave back the same save, byte for byte, twice; the same week skipped again came out the same.
+- The Errant Moon governed and built on, sent to Tau Ceti, and that order taken back.
+- Another number and a deleted switch on the Rules & AI page, then a new game: the galaxy's card and the research card followed both.
+- Nothing of the weapons in the requests to the (pretend) AI during those skips.
+
+Not tried: Firefox, a real graphics card, speed, Reduce motion on the screen, building one from the first day to the last in a played game (only in tests), a ship under way between stars without gates, phones.
+
+![Mars comes apart, with the news beside it](pictures/mars-destroyed.webp)
+![The Sunderer fires](pictures/laser.webp)
+![What is left](pictures/field-left.webp)
+![The Errant Moon](pictures/moon-ship.webp)
+![In a new game](pictures/new-game.webp)
+![Star Lances on the space tree](pictures/research.webp)
+![Its numbers on the Rules & AI page](pictures/rules-page.webp)
