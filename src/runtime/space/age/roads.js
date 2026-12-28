@@ -2,6 +2,7 @@
 // A place is "earth" (its orbit too), a key of places.js, or a world round another star: `p:<star>:<n>`. A colony's id stands for where it is.
 // A fleet takes the best engine he has found by the day it sets off. The four of today are orbits.js's, windows and all; the space age's own go
 // straight there any day. Pure.
+import { devModeOn } from "../../devMode.js";
 import { addGameDays } from "../../gameDates.js";
 import { AGE_ENGINE_KEYS, AGE_ENGINES, daysAcross, journeyOf, LIGHT_YEAR_KM, steadyDays, straightDays } from "../orbits.js";
 import { placeAt, placeSaid } from "../places.js";
@@ -33,12 +34,13 @@ export const engineKey = (world, date) => { const all = fleetEngines(world, date
 const NEAR_DAYS = Object.freeze({ rocket: 259, nuclear: 166, fusion: 30 });
 const leg = (leaves, days, engine) => ({ leaves, arrives: addGameDays(leaves, days), engine });
 // The soonest road there for whoever is ready on a day: { leaves, arrives, engine }, or null. `goods`: only things go, no ships (First Wormhole).
+// (In Dev mode every road takes no time: devMode.js.)
 // (At the Sun the Errant Moon stands among the asteroids.)
 const BELT = "m:sun", spot = (place) => (place === BELT ? "ceres" : place);
 export const roadOn = (world, one, other, date, { goods = false } = {}) => {
   const from = spot(one), to = spot(other); if (from && from === to && one !== other) return leg(date, 1, bestEngine(world, date));
   if (!from || !to || from === to || [from, to].some((one) => one !== "earth" && !placeAt(one))) return null;
-  if (knows(world, "The Far Door", date) || (goods && knows(world, "First Wormhole", date))) return leg(date, 0, bestEngine(world, date));
+  if (devModeOn(world) || knows(world, "The Far Door", date) || (goods && knows(world, "First Wormhole", date))) return leg(date, 0, bestEngine(world, date));
   const engines = fleetEngines(world, date), star = [starOf(from), starOf(to)];
   if (star[0] || star[1]) {
     const { stars } = ageOf(world), gate = (one) => { const on = stars[one || "sun"]?.gate; return on && on <= date; };

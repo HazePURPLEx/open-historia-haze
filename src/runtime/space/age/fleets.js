@@ -96,11 +96,12 @@ export const shipsAt = (world, place, what, date, { green = false } = {}) => fle
 // --- Prices -----------------------------------------------------------------------------------------------------------------------------------------
 // What part of its price anything built up there costs him.
 export const shipPart = (world, date) => techAtWork(world).making.cost * (knows(world, "Moon Mines", date) ? 2 / 3 : 1) * backedPrice(world, date) * lessBy(world, "aloft", date);
-export const priceOfShip = (world, what, date = "") => (SHIPS[what] ? three(SHIPS[what].price * shipPart(world, date)) : 0);
+// (In Dev mode his ships cost nothing to build and to keep, take no metal, and every kind can be built: devMode.js.)
+export const priceOfShip = (world, what, date = "") => (SHIPS[what] && !devModeOn(world) ? three(SHIPS[what].price * shipPart(world, date)) : 0);
 // (With the metal it takes that isn't in store where it is built: economy.js.)
-export const metalOfShips = (world, what, many, at, date) => { const star = starAt(placeOf(world, at) || "earth"), loads = SHIPS[what].price * many * ECONOMY_DIALS.shipMetal; return { star, ...metalFor(world, star, loads, date) }; };
+export const metalOfShips = (world, what, many, at, date) => { const star = starAt(placeOf(world, at) || "earth"), loads = devModeOn(world) ? 0 : SHIPS[what].price * many * ECONOMY_DIALS.shipMetal; return { star, ...metalFor(world, star, loads, date) }; };
 export const priceOfShips = (world, what, many, at, date) => (SHIPS[what] ? priceOfShip(world, what, date) * many + metalOfShips(world, what, many, at, date).price : 0);
-const keepShare = (world, date) => (knows(world, "Robot Crews", date) ? 0.5 : 1) * (knows(world, "Sun Swarm", date) ? 0.5 : 1) * lessBy(world, "shipKeep", date);
+const keepShare = (world, date) => (devModeOn(world) ? 0 : 1) * (knows(world, "Robot Crews", date) ? 0.5 : 1) * (knows(world, "Sun Swarm", date) ? 0.5 : 1) * lessBy(world, "shipKeep", date);
 // (Fuel made where a fleet goes: a colony with Water at either end of its order saves it a tenth of what it costs to run, and more Water more, up to a third.)
 const waterAt = (world, fleet, date) => { const ends = new Set([fleet.order?.from, fleet.order?.to].map((key) => key && placeOf(world, key)).filter(Boolean)); return ends.size ? withKind(world, "water", date).filter((one) => ends.has(one.place)).reduce((sum, one) => sum + one.does, 0) : 0; };
 export const fuelShare = (world, fleet, date) => Math.max(2 / 3, 1 - 0.1 * waterAt(world, fleet, date));
@@ -238,7 +239,10 @@ const withMoved = (world, day, ids = null, change = (fleet) => fleet) => {
 
 // --- The yards ------------------------------------------------------------------------------------------------------------------------------------------
 // Where he can build ships on a day: the dock over the Earth, each colony with a Shipyard, and the capital (nova.js). [{ at, name }].
-export const yardsOf = (world, date) => [...(knows(world, "Orbital Dock", date) ? [{ at: "earth", name: "The dock over the Earth" }] : []), ...ageOf(world).colonies.filter((one) => !leftWith(world, one.id) && (one.place === ageOf(world).capital?.place || list(one.plots).some((plot) => plot?.what === "shipyard" && plot.on && plot.on <= date))).map((one) => ({ at: one.id, name: one.name }))];
+// Whether he can build ships at all, and one of a kind.
+export const hasDock = (world, date) => devModeOn(world) || knows(world, "Orbital Dock", date);
+export const canBuild = (world, what, date) => devModeOn(world) || knows(world, SHIPS[what].tech, date);
+export const yardsOf = (world, date) => [...(hasDock(world, date) ? [{ at: "earth", name: "The dock over the Earth" }] : []), ...ageOf(world).colonies.filter((one) => !leftWith(world, one.id) && (one.place === ageOf(world).capital?.place || list(one.plots).some((plot) => plot?.what === "shipyard" && plot.on && plot.on <= date))).map((one) => ({ at: one.id, name: one.name }))];
 const atOnce = (world, date) => (devModeOn(world) ? 1000 : knows(world, "World Factories", date) ? 10 : 1);
 // The day all of an order is finished, with those before it in its line.
 export const yardDone = (world, id, date) => {
@@ -264,8 +268,8 @@ const givenTo = (world, id, ships, place, date) => withAge(world, () => ({ fleet
 export const withShips = (world, player, { what = "", many = 1, at = "earth", fleet = "", post = "" } = {}, when) => {
   const kind = SHIPS[what], number = Math.max(1, Math.min(1000, Math.floor(Number(many)) || 1)), yard = yardsOf(world, when.date).find((one) => one.at === at);
   if (!kind) return { world, problem: "Choose what to build." };
-  if (!knows(world, "Orbital Dock", when.date)) return { world, problem: "You need the Orbital Dock first." };
-  if (!knows(world, kind.tech, when.date)) return { world, problem: `You need ${kind.tech} first.` };
+  if (!hasDock(world, when.date)) return { world, problem: "You need the Orbital Dock first." };
+  if (!canBuild(world, what, when.date)) return { world, problem: `You need ${kind.tech} first.` };
   if (!yard) return { world, problem: "There is no shipyard there." };
   if (fleet && !fleetNamed(world, fleet)) return { world, problem: "That fleet is not there any more." };
   if (what === "flagship" && (number > 1 || hasFlagship(world))) return { world, problem: "There is only one flagship." };
@@ -303,7 +307,7 @@ export const withOrder = (world, player, id, { do: what = "", from = "earth", to
   if (!fleet) return { world, problem: "That fleet is not there any more." };
   if (!kind) return { world: withHimAboard(withAgeOn(world, date, () => ({ fleets: tidied(fleetsOf(world).map((one) => (one === fleet ? tidy({ ...fleet, order: null, round: 0, ...(flying(fleet, date) ? {} : { leg: null }) }) : one))) })), date) };
   if (kind.needs && !fleet.ships[kind.needs]) return { world, problem: `There is no ${SHIPS[kind.needs].label} in it.` };
-  if (kind.tech && !knows(world, kind.tech, date)) return { world, problem: `You need the ${kind.tech} first: a ship has to come down through the air.` };
+  if (kind.tech && !devModeOn(world) && !knows(world, kind.tech, date)) return { world, problem: `You need the ${kind.tech} first: a ship has to come down through the air.` };
   const target = kind.to === "country" ? clean(to) : kind.to ? to : "earth", goal = kind.to === "country" || !kind.to ? "earth" : placeOf(world, to), start = kind.round ? placeOf(world, from) : "";
   if (!target || !goal || [goal, start].some((one) => one === NOVA && !vaultSince(world, date))) return { world, problem: kind.to === "country" ? "Choose which country." : "Choose where." };
   if (kind.round && (!start || start === goal)) return { world, problem: "Choose two different places." };
