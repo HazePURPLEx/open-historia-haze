@@ -11,10 +11,10 @@ export const createAbout = (crew, { inside = INSIDES.bastion, seed = 7 } = {}) =
   const SPOTS = inside.spots, spotBy = (key) => spotIn(inside, key), dice = sameDice(seed), taken = new Set(), folk = []; let alarm = false;
   const free = (key) => !taken.has(key), take = (one, key) => { if (one.spot) taken.delete(one.spot); if (one.goes) taken.delete(one.goes); one.goes = key; taken.add(key); };
   const own = (one) => SPOTS.filter(({ job }) => job === one.job).map(({ key }) => key);
-  // Hurt: the sick bed, or a bench where that is taken. In a fight: their post. Else their post or some place of everybody's, never the captain's seat.
+  // Hurt: the sick bed, or a bench where that is taken. In a fight: their post. Else their post or some place of everybody's.
   const next = (one) => {
     const open = (keys) => keys.filter((key) => free(key) && key !== one.spot); if (one.hurt) return one.spot === "sickbed" ? "" : open(["sickbed", "bench1", "bench2"])[0] || ""; if (alarm) return own(one).includes(one.spot) ? "" : open(own(one))[0] || "";
-    const work = open(own(one)), rest = open(SPOTS.filter(({ job, key }) => !job && !["captain", "sickbed"].includes(key)).map(({ key }) => key)), from = work.length && (one.rested || !rest.length) ? work : rest; one.rested = from === rest; return from[Math.floor(dice() * from.length)] || "";
+    const work = open(own(one)), rest = open(SPOTS.filter(({ job, key }) => !job && key !== "sickbed").map(({ key }) => key)), from = work.length && (one.rested || !rest.length) ? work : rest; one.rested = from === rest; return from[Math.floor(dice() * from.length)] || "";
   };
   const send = (one, key) => { if (!key) return; const from = { x: one.x, z: one.z, spot: one.spot }; take(one, key); one.way = wayTo(inside, from, key); one.spot = ""; one.stays = 0; };
   const put = (one, key) => { const at = spotBy(key); take(one, key); one.goes = ""; one.spot = key; Object.assign(one, { x: at.x, z: at.z, turn: at.turn, speed: 0, way: [], stays: STAYS[0] + (STAYS[1] - STAYS[0]) * dice() }); };

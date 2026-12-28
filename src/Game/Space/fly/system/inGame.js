@@ -11,17 +11,19 @@ import { fleetsOf } from "../../../../runtime/space/age/fleets.js";
 import { whereIs } from "../../../../runtime/space/age/aloft.js";
 import { worldOf } from "../../../../runtime/space/age/whereHe.js";
 import { goneWorlds } from "../../../../runtime/space/age/gone.js";
+import { ruleNumber } from "../../../../runtime/rules/numbers.js";
 import { engineByHand, takesNoTime } from "../../../../runtime/space/age/roads.js";
 import { stoppedOf } from "../../../../runtime/space/age/stopped.js";
 import { daysByHand } from "../../../../runtime/space/orbits.js";
 import { letTimeGo, pauseTime, timeNow, wayStops, wayTime } from "../../../Live/clock.js";
 import { partOfDay } from "../../../Live/liveClock.js";
+import { dialsOf } from "./drive.js";
 import { createSystem } from "./picture.js";
 import { BODIES } from "./worlds.js";
 
 const PLACES = new Set(BODIES.map(({ place }) => place).filter(Boolean));
-// How long he points at another world before he is bound for it, in seconds; and how long time may take to begin going by the way.
-const SURE = 0.7, BEGINS = 1;
+// How long time may take to begin going by the way, in seconds.
+const BEGINS = 1;
 /** Whether a place of the game is one of the worlds round the Sun that he can fly to by himself. */
 export const roundTheSun = (place) => PLACES.has(place);
 
@@ -29,6 +31,8 @@ export const roundTheSun = (place) => PLACES.has(place);
     at one, and it is written down; `onHome()`: he is by an Earth he had stopped; `onStop(why)`: time has stopped on the way. */
 export const createRoaming = ({ today, looks, towns, hour, write, onAway, onHere, onHome, onStop }) => {
   let place = null, begun = "", way = null, since = 0, wants = "", sure = 0, bound = "", due = "", here = "", busy = false, seen = {}, stands = null;
+  // (Every number of it is on the Rules & AI page: SPACE_WAY.)
+  const say = (id) => ruleNumber(today().world, id);
   const now = () => diffGameDays(begun, timeNow().date) + partOfDay(), drive = () => place?.system.drive, without = () => goneWorlds(today().world).filter(roundTheSun).sort();
   const ballAt = (key) => place.system.ballsOf(key)[0], daysTo = (key, at) => Math.max(2, Math.ceil(drive().daysTo(ballAt(key), at)));
   const slow = () => { way?.leave(); way = null; }, lag = ({ date }) => Math.max(0, diffGameDays(date, timeNow().date));
@@ -52,7 +56,7 @@ export const createRoaming = ({ today, looks, towns, hour, write, onAway, onHere
     async open(to, spot = null) {
       const at = { place: to, lng: spot?.lng, lat: spot?.lat }, gone = without(); stands = spot?.landed ? { lng: spot.lng, lat: spot.lat, turn: spot.turn || 0 } : null; slow(); bound = ""; here = to; wants = "";
       if (this.on && gone.join() === place.without) { await place.system.ready(to); Object.assign(place.begin, place.system.comeTo(at)); return place; }
-      begun = timeNow().date; const its = createSystem({ date: begun, now, across: (km) => { const { world } = today(), { date } = timeNow(); return takesNoTime(world, date) ? 0 : daysByHand(engineByHand(world, date), km); }, looks, towns, hour, without: gone, at }); its.without = gone.join(); await its.first; place = its; return its;
+      begun = timeNow().date; const its = createSystem({ date: begun, now, across: (km) => { const { world } = today(), { date } = timeNow(); return takesNoTime(world, date) ? 0 : daysByHand(engineByHand(world, date), km, { rocket: say("w-rocket"), nuclear: say("w-nuclear") }); }, dials: () => dialsOf(say), looks, towns, hour, without: gone, at }); its.without = gone.join(); await its.first; place = its; return its;
     },
     /** The names of his fleets that are at a world today, by its place. */
     fleets() { const { world } = today(), { date } = timeNow(); if (seen.world !== world || seen.date !== date) { const by = {}; for (const one of fleetsOf(world)) { const now = whereIs(one, date), at = now.state === "flying" ? "" : worldOf(world, now.from, date); if (at) (by[at] ||= []).push(one.name); } seen = { world, date, by }; } return seen.by; },
@@ -71,7 +75,7 @@ export const createRoaming = ({ today, looks, towns, hour, write, onAway, onHere
       if (its.held && its.anchor.one.place && its.anchor.one.place !== here) { void comes(its.anchor.one.place).catch((error) => console.warn("[system]", error)); return; }
       if (here) return;
       // Whichever he points at for a moment is where he is bound.
-      const to = its.ahead?.one.place || ""; if (to !== wants) { wants = to; sure = 0; } else sure += dt; if (to && to !== bound && sure > SURE) course(to, at); else if (bound && timeNow().date >= addGameDays(due, -1)) course(bound, at);
+      const to = its.ahead?.one.place || ""; if (to !== wants) { wants = to; sure = 0; } else sure += dt; if (to && to !== bound && sure > say("w-point")) course(to, at); else if (bound && timeNow().date >= addGameDays(due, -1)) course(bound, at);
     },
     drop() { slow(); place = null; here = ""; bound = ""; },
   };

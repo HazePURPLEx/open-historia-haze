@@ -97,7 +97,8 @@ const NEW_UPDATES = [
       lead: "Hire people to work on your ship, walk among them, and keep them alive and on your side.",
       sections: [
         { heading: "Hire", icon: "flag", items: ["Open Space and press Crew. Hire pilots, gunners, engineers and doctors wherever you are, as many as you like.", "A pilot turns your ship quicker and a gunner's shots do more harm. An engineer mends the ship quicker, and a doctor gets the hurt back on their feet."] },
-        { heading: "Walk aboard", icon: "map", items: ["Walk about inside the Bastion and the Anvil while the crew works, eats and rests. Press E to talk to any of them.", "The other ships are only a cockpit inside. Talk to their crew from the Crew page."] },
+        { heading: "Walk aboard", icon: "map", items: ["Walk about inside the Bastion, the Anvil and the Orionis while the crew works, eats and rests. Press E to talk to any of them.", "The other ships are only a cockpit inside. Talk to their crew from the Crew page."] },
+        { heading: "Meet Vesper", icon: "star", items: ["Your ship's computer stands on the bridge as blue light. She tells you how things are when you come aboard, and you can talk to her or give her another name.", "The screens of the bridge show your real crew, fleets, colonies and pay day."] },
         { heading: "Keep them", icon: "eye", items: ["Everybody has things they like and one they can't stand, and gets better at their job.", "They want their pay on the 1st of each month. Treat them badly and they leave, rob you, tell pirates where you are, or take the ship."] },
         { heading: "Wounds", icon: "gear", items: ["When your ship is hit somebody can be hurt. Hit hard again before they are well, they can die for good."] },
       ],
@@ -166,7 +167,7 @@ const NEW_UPDATES = [
         "Beside each world you see its name, how far it is and which of your fleets are there. Point at one to see how long your engine takes.",
         "Those days go by as you fly, on the Earth as well.",
         "Leave your ship on the way and it flies on. You see it between the planets on the map of space.",
-        "Fly there on the map still works, and it is how you get to the stars.",
+        "Fly there on the map still works, and it is how you get to the stars. How fast the hyperdrive is stands under Rules & AI.",
       ],
     }],
   },
