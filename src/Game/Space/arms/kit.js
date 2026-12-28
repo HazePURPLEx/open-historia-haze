@@ -94,7 +94,7 @@ export const createArmStuff = (all, { size = 1, far = false } = {}) => {
       else if(k<2.5){vec2 q=g*vec2(420.);q=vec2(q.x+q.y,q.x-q.y)*.5;vec2 w=fract(q)-.5;float near=1.-smoothstep(.25,.7,max(fwidth(q.x),fwidth(q.y)));lean=-w*1.3*near;c*=1.-.35*smoothstep(.2,.5,max(abs(w.x),abs(w.y)))*near;rough_+=.1*fine.r;}
       else if(k<3.5){vec2 q=g*900.;float near=1.-smoothstep(.3,.9,max(fwidth(q.x),fwidth(q.y)));lean=vec2(cos(q.x*6.28),cos(q.y*6.28))*.22*near+(mid.ba-.5)*.5+(wide.ba-.5)*.5;c*=.82+.36*mid.r;}
       else if(k<4.5){lean=(mid.ba-.5)*1.1+(fine.ba-.5)*.5;c*=.6+.7*mid.r;rough_+=.35*(wide.r-.4);}
-      else if(k<5.5)lit=glow*vTint*(2.+0.*fine.r);
+      else if(k<5.5){float f=1.-abs(dot(normalize(vNormal),normalize(vViewPosition)));lit=glow*vTint*mix(2.,.5,smoothstep(.15,.95,f));}
       else if(k<6.5){float f=1.-abs(dot(normalize(vNormal),normalize(vViewPosition)));c*=.94+.10*mid.r;c*=mix(vec3(1.),.86+.2*cos(6.283*(f*1.1+vec3(.0,.33,.67))),.55*smoothstep(.05,.7,f));rough_+=.06*(mid.r-.5);}
       else if(k<7.5){vec2 e=cells(g*46.+(mid.rg-.5)*.35);float w=fwidth(e.x)+.012,hot=smoothstep(.30,.62,wide.r*.7+mid.g*.35);c=vec3(.028,.025,.024)*(.6+.8*e.y);lean=(fine.ba-.5)*.5;rough_+=.12*(fine.r-.5);lit=glow*vTint*((1.-smoothstep(.035,.035+w,e.x))*(.35+2.4*hot)+.16*hot*exp(-e.x*9.));}
       else if(k<8.5){vec2 e=cells(g*96.);float w=fwidth(e.x)+.01,line=1.-smoothstep(.055,.055+w,e.x);c=mix(vTint*(.55+.9*e.y),vec3(.62,.42,.15),line);metal_=line;rough_=mix(rough_+.1*e.y,.28,line);lean=vec2(e.y-.5)*.10*(1.-line);}

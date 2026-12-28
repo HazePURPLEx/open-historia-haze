@@ -1,13 +1,11 @@
 /*! Open Historia — rifles of black iron and bronze with a fire inside, after shapes the owner found © 2026 Nicholas Krol, AGPL-3.0-or-later (see LICENSE). */
 // Shapes: "Sci-Fi Rifles Catalog" by neetu1985.com on Meshy, CC0, measured from the side and built anew, as in plain.js. Whose they are is not said here.
 import { KIND, oblong, soft } from "../kit.js";
-import { across, bolts, bore, both, brake, coils, GLOW, joint, ribs, rifle, round, slots, tubeSight } from "../pieces.js";
+import { across, bolts, bore, both, brake, coils, drawnIn, GLOW, joint, ribs, rifle, round, slots, tubeSight } from "../pieces.js";
 
 const IRON = { color: "#1b1a1a", rough: 0.52, metal: 0.7, kind: KIND.metal, wear: 0.35 }, BRONZE = { color: "#96612f", rough: 0.3, metal: 0.98, kind: KIND.metal, wear: 0.15 }, HOT = "#ff6a1a", EMBER = { color: HOT, rough: 0.7, metal: 0.1, kind: KIND.ember, wear: 0 }, FIRE = GLOW(HOT), HIDE = { color: "#3b2417", rough: 0.72, metal: 0, kind: KIND.polymer, wear: 0.1 }, RED = "#ff5a1c";
 // A plate of embers in a bronze frame, on both flanks.
-const hearth = (b, ring, w) => { both(w - 0.6, 2.4, (x0, x1) => b.of(BRONZE).side(ring, x0, x1, { b: 1.1, holes: [inner(ring, 4.6)] })); both(w - 0.6, 1.3, (x0, x1) => b.of(EMBER).side(inner(ring, 4), x0, x1, { b: 0 })); };
-// A ring drawn in by `d` on every side.
-const inner = (ring, d) => { const turn = Math.sign(ring.reduce((sum, p, n) => { const q = ring[(n + 1) % ring.length]; return sum + p[0] * q[1] - q[0] * p[1]; }, 0)); return ring.map((p, n) => { const a = ring[(n + ring.length - 1) % ring.length], c = ring[(n + 1) % ring.length], la = Math.hypot(p[0] - a[0], p[1] - a[1]) || 1, lc = Math.hypot(c[0] - p[0], c[1] - p[1]) || 1, u = [-(p[1] - a[1]) / la, (p[0] - a[0]) / la], v = [-(c[1] - p[1]) / lc, (c[0] - p[0]) / lc], k = d / Math.max(0.35, 1 + u[0] * v[0] + u[1] * v[1]); return [p[0] + (u[0] + v[0]) * k * turn, p[1] + (u[1] + v[1]) * k * turn]; }); };
+const hearth = (b, ring, w) => { both(w - 0.6, 2.4, (x0, x1) => b.of(BRONZE).side(ring, x0, x1, { b: 1.1, holes: [drawnIn(ring, 4.6)] })); both(w - 0.6, 1.3, (x0, x1) => b.of(EMBER).side(drawnIn(ring, 4), x0, x1, { b: 0 })); };
 
 // 2.
 const bellows = rifle(-40, -7, 4, (b, glass, part) => {
