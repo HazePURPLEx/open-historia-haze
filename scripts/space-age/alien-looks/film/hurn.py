@@ -1,11 +1,11 @@
 """The Hurn. python hurn.py <out.jpg> <face|side|quarter|bust|all|back> <w> <h> <samples> [base]"""
 import sys; sys.path.insert(0, __file__.rsplit("/", 1)[0]); from living import *
-LAC = {2: ((0.062, 0.0075, 0.006), 0.0, 0.42), 3: ((0.40, 0.25, 0.10), 1.0, 0.34), 4: ((0.10, 0.094, 0.088), 0.9, 0.42), 8: ((0.075, 0.05, 0.03), 0.4, 0.62)}
+LAC = {2: ((0.062, 0.0075, 0.006), 0.0, 0.46), 3: ((0.40, 0.25, 0.10), 1.0, 0.34), 4: ((0.10, 0.094, 0.088), 0.9, 0.42), 8: ((0.075, 0.05, 0.03), 0.4, 0.62)}
 # Each house has its own lacquer and its own coat.
-HOUSE = {"hurnw": dict(lac={**LAC, 2: ((0.012, 0.030, 0.032), 0.0, 0.42)}, coat=(0.034, 0.030, 0.024), skin=dict(a=(0.165, 0.15, 0.142), b=(0.21, 0.135, 0.10)))}
+HOUSE = {"hurnw": dict(lac={**LAC, 2: ((0.012, 0.030, 0.032), 0.0, 0.46)}, coat=(0.034, 0.030, 0.024), skin=dict(a=(0.165, 0.15, 0.142), b=(0.21, 0.135, 0.10)))}
 def hurn(key, fog, how, lac=LAC, coat=(0.030, 0.012, 0.011), skin={}):
     """One of them, eyes and all, standing on the origin."""
-    m = {0: flesh(f"{key} hide", fog, how, **skin), 1: horn(f"{key} horn", fog, how, fill=tuple(3 * c for c in lac[2][0])), 2: armour(f"{key} lac", fog, how, 0.35, bare=(0.055, 0.05, 0.046), grain=1.5, coat=0.3, chips=1.0), 3: armour(f"{key} metal", fog, how, 0.35, grain=0.6), 5: flesh(f"{key} leather", fog, how, (0.045, 0.028, 0.019), (0.07, 0.04, 0.024), (0.012, 0.008, 0.006), 1.3), 6: cloth(f"{key} coat", fog, how, coat), 7: cloth(f"{key} breeches", fog, how, (0.035, 0.032, 0.03))}; m[4] = m[8] = m[3]
+    m = {0: flesh(f"{key} hide", fog, how, **skin), 1: horn(f"{key} horn", fog, how, fill=tuple(3 * c for c in lac[2][0])), 2: armour(f"{key} lac", fog, how, 0.35, bare=(0.055, 0.05, 0.046), grain=2.2, coat=0.12, chips=1.0), 3: armour(f"{key} metal", fog, how, 0.35, grain=0.6), 5: flesh(f"{key} leather", fog, how, (0.045, 0.028, 0.019), (0.07, 0.04, 0.024), (0.012, 0.008, 0.006), 1.3), 6: cloth(f"{key} coat", fog, how, coat), 7: cloth(f"{key} breeches", fog, how, (0.035, 0.032, 0.03))}; m[4] = m[8] = m[3]
     K = json.load(open(f"{BIN}{key}.json")); E = K["eye"]; it = [put(key, by_kind(key, [f"{key}-{p}" for p in ("low", "mid", "top", "head")], m, list(range(9)), lac), None)]
     for s in (-1, 1): o = eye((K["x"] + s * E["x"], -E["z"], E["y"]), E["r"], (0.62, 0.27, 0.035), fog, how, f"{key} eye{s}"); o.rotation_euler = (0.03, 0, -0.04 * s); it.append(o)
     for o in it[1:]: o.parent = it[0]
