@@ -65,6 +65,19 @@ const BUILD = {
 };
 const FLOORS = { homes: [paving, PAVE], farm: [paving, "#9b8f7f"], park: [grass, LAWN], garrison: [road, "#8b8674"], port: [road, "#77746f"], mine: [trodden, SOILS] };
 
+// --- Between the houses of a plot: beds with trees and bushes in a group, each group of one kind, and a few trees by themselves. `green`: 1 where it is a garden. `clear(x, z, r)`: whether there is room for r metres round a spot.
+const bench = (b, x, z, turn) => { const c = Math.cos(turn), s = Math.sin(turn); b.box(x, z, 0.95, 0.24, 0.4, 0.48, wood, "#a5774b", { turn }); for (const e of [-0.7, 0.7]) b.box(x + c * e, z + s * e, 0.06, 0.2, 0, 0.4, metal, DARK, { turn }); };
+const yardOf = (b, mid, at, green, clear, trees) => {
+  const beds = [], own = Math.floor(5 * hash(at, 7, 64)), far = (x, z, r) => beds.every((one) => Math.hypot(one.x - x, one.z - z) > one.r + r), spot = (n, k) => { const a = hash(n, at, k) * 6.283, r = Math.sqrt(hash(n, at, k + 1)) * 49; return [mid.x + Math.cos(a) * r, mid.z + Math.sin(a) * r]; };
+  for (let n = 0; n < 90 && beds.length < 8 + 5 * green; n += 1) {
+    const [x, z] = spot(n, 65), w = (3 + 2.8 * hash(n, at, 67)) * (1 + 0.5 * green), d = (1.7 + 1.7 * hash(n, at, 68)) * (1 + 0.5 * green), turn = hash(n, at, 69) < 0.5 ? 0 : Math.PI / 2, reach = Math.hypot(w, d); if (!clear(x, z, reach) || !far(x, z, reach + 3.2)) continue; beds.push({ x, z, r: reach });
+    const c = Math.cos(turn), s = Math.sin(turn), on = (u, v) => ({ x: x + c * u - s * v, z: z + s * u + c * v }), kind = hash(n, at, 70) < 0.55 ? own : Math.floor(5 * hash(n, at, 71)), many = 2 + Math.floor(w * 0.6); b.box(x, z, w, d, 0, 0.42, printed, "#c3b199", { r: 0.9, top: grass, lid: LAWN, turn });
+    for (let k = 0; k < many; k += 1) { const u = (((k + 0.5) / many) * 2 - 1) * (w - 0.9) + (hash(k, n, 72) - 0.5) * 0.8, v = (hash(k, n + at, 73) - 0.5) * (d - 0.7) * 1.7; trees.push({ ...on(u, v), y: 0.35, r: (1.15 + 1.75 * hash(k, n + at, 74) ** 1.4) * (k ? 1 : 1.15), kind }); }
+    for (let k = 0; k < many + 2; k += 1) trees.push({ ...on((hash(k, n, 75) - 0.5) * 2 * (w - 0.7), (hash(k, n, 76) < 0.5 ? -1 : 1) * (d - 0.6)), y: 0.35, r: 0.35 + 0.4 * hash(k, n, 77), bush: true }); const seat = on((hash(n, at, 78) - 0.5) * w, d + 0.55); bench(b, seat.x, seat.z, turn);
+  }
+  for (let n = 0, alone = 0; n < 60 && alone < 6; n += 1) { const [x, z] = spot(n, 61); if (!clear(x, z, 1.7) || !far(x, z, 4.5)) continue; alone += 1; beds.push({ x, z, r: 2.4 }); trees.push({ x, y: 0.3, z, r: 1.5 + 1.7 * hash(n, at, 63), kind: own }); b.box(x, z, 1.5, 1.05, 0, 0.46, printed, "#c3b199", { r: 0.5, top: grass, lid: LEAFY }); trees.push({ x: x + 0.8, y: 0.4, z, r: 0.55, bush: true }); if (n % 2) bench(b, x, z + 1.75, 0); }
+};
+
 // --- Streets
 /** Which of a plot's six sides lies that way: 0 to 5, as hexagon() goes round. */
 export const sideOf = (turn) => ((Math.round((turn - Math.PI / 6) / (Math.PI / 3)) % 6) + 6) % 6;
@@ -76,7 +89,7 @@ const streets = (city) => {
     // (Down to the ground, where the city ends.)
     for (let n = 0; n < 6; n += 1) { const [ax, az] = hex[0][n], [cx, cz] = hex[0][(n + 1) % 6]; b.quad([[cx, 0, cz], [ax, 0, az], [ax, -9, az], [cx, -9, cz]], printed, "#8b7764"); const [kx, kz] = hexagon(at, 0.93)[n], [lx, lz] = hexagon(at, 0.93)[(n + 1) % 6];
       for (const t of [0.2, 0.5, 0.8]) if (t !== 0.5 || !passes.has(`${at}/${n}`)) lamps.push({ x: kx + (lx - kx) * t, z: kz + (lz - kz) * t, turn: Math.atan2(mid.z - kz - (lz - kz) * 0.5, mid.x - kx - (lx - kx) * 0.5) + Math.PI });
-      if (green) for (const t of [0.08, 0.35, 0.65, 0.92]) { const x = kx + (lx - kx) * t, z = kz + (lz - kz) * t; trees.push({ x, y: 0, z, r: 2.3 + 1.2 * hash(at, n, Math.round(t * 9)) }); b.box(x, z, 0.9, 0.9, 0, 0.42, printed, "#b8a68e", { r: 0.3, top: grass, lid: LEAFY }); } }
+      if (green) for (const t of [0.08, 0.35, 0.65, 0.92]) { const x = kx + (lx - kx) * t, z = kz + (lz - kz) * t; trees.push({ x, y: 0, z, r: 2.1 + 1.5 * hash(at, n, Math.round(t * 9)), kind: Math.floor(4 * hash(at, n, 79)) }); b.box(x, z, 0.9, 0.9, 0, 0.42, printed, "#b8a68e", { r: 0.3, top: grass, lid: LEAFY }); } }
   }
   for (const { x, z, turn } of lamps) { const c = Math.cos(turn), s = Math.sin(turn); b.bar([x, 0, z], [x, 5.4, z], 0.075, metal, DARK, { sides: 8, r2: 0.05 }).bar([x, 5.4, z], [x + c * 1.5, 5.75, z + s * 1.5], 0.045, metal, DARK).box(x + c * 1.25, z + s * 1.25, 0.5, 0.11, 5.66, 5.74, metal, DARK, { turn }).box(x + c * 1.25, z + s * 1.25, 0.42, 0.08, 5.63, 5.66, lamp, "#ffdca8", { turn }); }
   return { shape: b.done(), trees, lamps };
@@ -121,9 +134,9 @@ export const makeCity = function* (city) {
       const own = city.homes.filter((one) => Math.hypot(one.x - mid.x, one.z - mid.z) < ACROSS * 0.75), office = city.offices.find((one) => one.at === at), clear = (x, z, r) => own.every((one) => Math.abs(one.x - x) > one.w + r || Math.abs(one.z - z) > one.d + r) && !(office && Math.abs(x - office.x) < 26 + r && Math.abs(z - office.z) < 13.2 + r); if (office) glassTower(b, office, trees);
       for (const h of own) if (h.tower) tower(b, h, trees); else if (h.kind === "hall") hall(b, h, trees); else low(b, h, () => Math.hypot(h.x - mid.x, h.z - mid.z) < 30, trees);
       const free = at === city.garden ? 24 : 0; if (free) gardenMiddle(b, mid, at, own, trees);
-      if (city.estates.includes(at)) estateYard(b, mid, at, trees); else for (let n = 0; n < 90; n += 1) { const a = hash(n, at, 61) * 6.283, r = Math.sqrt(hash(n, at, 62)) * 50, x = mid.x + Math.cos(a) * r, z = mid.z + Math.sin(a) * r; if (Math.hypot(x - mid.x, z - mid.z) < free || !clear(x, z, 1.7) || trees.some((one) => !one.bush && Math.hypot(one.x - x, one.z - z) < 7)) continue; trees.push({ x, y: 0.3, z, r: 1.7 + hash(n, at, 63) * 1.1 }); b.box(x, z, 1.5, 1.05, 0, 0.46, printed, "#c3b199", { r: 0.5, top: grass, lid: LEAFY }); trees.push({ x: x + 0.8, y: 0.4, z, r: 0.55, bush: true }); if (n % 2) b.box(x, z + 1.75, 0.95, 0.24, 0.4, 0.48, wood, "#a5774b").box(x - 0.7, z + 1.75, 0.06, 0.2, 0, 0.4, metal, DARK).box(x + 0.7, z + 1.75, 0.06, 0.2, 0, 0.4, metal, DARK); }
+      if (city.estates.includes(at)) estateYard(b, mid, at, trees); else yardOf(b, mid, at, free ? 1 : 0, (x, z, r) => Math.hypot(x - mid.x, z - mid.z) > free + (free && r) && clear(x, z, r), trees);
     } else BUILD[what]?.(b, mid, at, lights);
-    if (what === "park") { lawns.push(mid); for (let n = 0; n < 70; n += 1) { const a = hash(n, at, 21) * 6.283, r = Math.sqrt(hash(n, at, 22)) * 53, x = mid.x + Math.cos(a) * r, z = mid.z + Math.sin(a) * r; if (Math.hypot(x - mid.x - 14, z - mid.z + 7) > 30 && !trees.some((one) => Math.hypot(one.x - x, one.z - z) < 5)) trees.push({ x, y: 0, z, r: 2.6 + 2 * hash(n, at, 23) }); } }
+    if (what === "park") { lawns.push(mid); for (let n = 0; n < 70; n += 1) { const a = hash(n, at, 21) * 6.283, r = Math.sqrt(hash(n, at, 22)) * 53, x = mid.x + Math.cos(a) * r, z = mid.z + Math.sin(a) * r; if (Math.hypot(x - mid.x - 14, z - mid.z + 7) > 30 && !trees.some((one) => Math.hypot(one.x - x, one.z - z) < 5)) trees.push({ x, y: 0, z, r: 1.8 + 3 * hash(n, at, 23), kind: Math.floor(5 * hash(Math.round(x / 19), Math.round(z / 19), 80)) }); } }
     parts.push({ at, ...mid, shape: b.done() }); yield;
   }
   return { parts, trees, lawns, lamps, lights };
