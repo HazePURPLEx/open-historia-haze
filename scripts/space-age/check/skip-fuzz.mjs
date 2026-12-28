@@ -11,6 +11,7 @@ const {TREE,withFound}=await import(R+"space/age/tree.js"); const {fortuneOf}=aw
 const {choicesOf,withChoice}=await import(R+"space/age/choices.js"); const {withAskAnswered}=await import(R+"space/age/asks.js"); const {asksOf}=await import(R+"space/age/./programmes.js");
 const opt=async(p)=>{try{return await import(R+p)}catch{return {}}};
 const G=await opt("space/age/governors.js"),GD=await opt("space/age/governed.js"),EC=await opt("space/age/economy.js"),PB=await opt("space/age/portBuilt.js"),BK=await opt("space/age/backers.js"),FA=await opt("space/age/factions.js"),TH=await opt("space/age/theirs.js"),ST=await opt("space/age/stopped.js"),{coloniesOf}=await import(R+"space/age/standing.js"),{LINES}=await import(R+"space/age/lines.js");
+const WA=await opt("space/age/wares.js"),RL=await opt("space/age/relics.js"),SG=await opt("space/age/spareGoods.js"),CO=await opt("space/age/colony.js");
 const actors = (his) => ({ byPolity: Object.fromEntries(["Brazil", "France", "Japan"].map((land) => { const name = his.includes(land) ? "Zed Smith" : `Somebody of ${land}`; return [land, { government: { headOfGovernment: name, headOfState: name, approval: 50, stability: 80 }, leader: { name, title: "President" }, parties: [] }]; })) });
 const SPACE_ONLY=process.env.ONLY==="1";
 const SR=await import(R+"space/age/stars.js"),FAR=SR.worldsRound("tau-ceti").find(x=>["green","sea","rock"].includes(x.kind))?.key||SR.worldsRound("tau-ceti")[0].key;console.log("far",FAR);
@@ -29,7 +30,16 @@ for(let seed=s0;seed<s0+n;seed++){const r=rng(seed),pick=a=>a[Math.floor(r()*a.l
  const log=[]; const say=(text)=>{const d=withOrders(w,HIM,text,{date:on,round:1},{countries:COUNTRIES});const a=d.answers[0],k=text.split("|")[0].slice(8).trim()+(/what: (\w+)/.exec(text)?.[1]?" "+/what: (\w+)/.exec(text)[1]:"")+(/do: ([\w ]+)/.exec(text)?.[1]||"");(a.done?used:refused)[k]=((a.done?used:refused)[k]||0)+1;if(!a.done)refused[k+" e.g."]=a.says;log.push(on+" "+text+" => "+a.says);w=d.world};
  const doit=(label,fn)=>{let d;try{d=fn()}catch(e){throw e}if(!d)return;const ok=!d.problem&&d.world;(ok?used:refused)["* "+label]=((ok?used:refused)["* "+label]||0)+1;if(!ok)refused["* "+label+" e.g."]=d.problem;log.push(on+" * "+label+" => "+(ok?"done":d.problem));if(ok)w=d.world};
  const when=()=>({date:on,round:1}),posts=()=>{const p=[...new Set(coloniesOf(w,on).map(c=>c.place))];return[...p,"s:sun","r"+(GD.chainOf?.("mars")[2]||"r0").slice(1)]};
- const more=[()=>doit("governor",()=>{const key=pick(posts()),all=G.whoCanGovern(w,key,on);return G.withGovernor(w,key,r()<.15?"":r()<.3||!all.length?"robots":pick(all).id,when())}),
+ const relicStar=()=>RL.relicPlaces(w,on)[0];
+ // (The rare goods: he is given some of each now and then, so that all of them are used.)
+ const rare=[()=>doit("rare goods in store",()=>({world:{...w,hisSpace:{...w.hisSpace,age:{...ageOf(w),wares:{seeds:9,crystals:9,feast:4,fuel:7}}}}})),
+  ()=>doit("seeds",()=>WA.withSown(w,pick(["mars","venus"]),int(1,5),when())),()=>doit("crystal works",()=>{const h=WA.holesNear(w);return h.length?WA.withCrystalWorks(w,HIM,pick(h).hole.key,when()):null}),
+  ()=>doit("crystals",()=>WA.withCrystals(w,HIM,int(1,4),when())),()=>doit("chart",()=>RL.withChart(w,HIM,when())),
+  ()=>doit("people at relics",()=>{const x=relicStar();return x?{world:CO.withColony(w,{name:"Digs",place:x.place,people:400},on).world}:null}),
+  ()=>doit("relic sold",()=>{const x=RL.relicsOf(w)[0];return x?RL.withRelicSold(w,HIM,x.id,RL.bidsFor(w,x.id,on)[0]?.key,when()):null}),
+  ()=>doit("make",()=>SG.withMade(w,pick(["feast","fuel"]),int(1,3),when())),()=>doit("feast",()=>{const f=TH.factionsOf(w);return f.length?SG.withFeast(w,pick(f).id,when()):null}),
+  ()=>doit("fuel sold",()=>SG.withFuelSold(w,pick(["Japan","India","China","France"]),when())),()=>doit("fuel stopped",()=>{const f=SG.fuelBuyers(w,on);return f.length?SG.withFuelStopped(w,pick(f).country,when()):null})];
+ const more=[...rare,()=>doit("governor",()=>{const key=pick(posts()),all=G.whoCanGovern(w,key,on);return G.withGovernor(w,key,r()<.15?"":r()<.3||!all.length?"robots":pick(all).id,when())}),
   ()=>doit("rule",()=>G.withRule(w,pick(posts()),{mode:pick(["auto","auto","help","hand",null]),goal:pick(GD.GOALS.map(g=>g.key)),spend:pick([null,1e6,1e9,1e12]),more:pick([null,2,10])},when())),
   ()=>doit("route",()=>EC.withRoute(w,{from:pick(["sun","tau-ceti","proxima",...coloniesOf(w,on).map(c=>EC.starAt(c.place))]),to:pick(["sun",...coloniesOf(w,on).map(c=>EC.starAt(c.place))]),line:pick(LINES).key},on)),
   ()=>doit("close route",()=>{const x=EC.routesOf(w);return x.length?EC.withoutRoute(w,pick(x).id):null}),

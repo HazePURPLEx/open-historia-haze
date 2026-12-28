@@ -14,6 +14,7 @@ import { starsIn } from "./farStars.js";
 import { withColony } from "./colony.js";
 import { aimOf, greatIn, nextFrom, regionsOf, withBegun, withFull, withSpeed } from "./galaxy.js";
 import { besideRegion, REGIONS } from "./galaxyShape.js";
+import { isGone } from "./gone.js";
 import { postOf, withPost } from "./governed.js";
 import { knows } from "./knows.js";
 import { monthOfAge } from "./money.js";
@@ -112,7 +113,7 @@ const FINISHED = Object.freeze({
 // The star nearest to the Mother Yard, in a region of his, where nobody of his lives; and the best world there.
 const nextStar = (world, row, day) => {
   const from = REGIONS[regionOfWork(row) - 1], his = new Set(coloniesOf(world, day).map(({ place }) => starOf(place))), near = held(world).map(({ n }) => REGIONS[n - 1]).sort((a, b) => Math.hypot(a.x - from.x, a.y - from.y) - Math.hypot(b.x - from.x, b.y - from.y) || a.n - b.n);
-  for (const { n } of near) { const star = starsIn(n).find(({ key }) => key !== NOVA_STAR.key && !his.has(key)), all = star ? worldsRound(star.key) : [], best = all.find(({ kind }) => kind === "green") || all.find(({ kind }) => kind === "sea") || all.find(({ kind }) => kind !== "giant") || all[0]; if (best) return best; }
+  for (const { n } of near) { const star = starsIn(n).find(({ key }) => key !== NOVA_STAR.key && !his.has(key)), all = star ? worldsRound(star.key).filter((one) => !isGone(world, one.key)) : [], best = all.find(({ kind }) => kind === "green") || all.find(({ kind }) => kind === "sea") || all.find(({ kind }) => kind !== "giant") || all[0]; if (best) return best; }
   return null;
 };
 // (What a Worldship puts down is a town at once: homes and all it needs to live by.)
