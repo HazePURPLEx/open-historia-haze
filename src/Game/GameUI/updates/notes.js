@@ -53,6 +53,57 @@ import { RELEASES } from "./notesReleases.js";
 // The updates since the notice existed, newest first (new ones at the top); with the past (notesPast.js) they
 // make UPDATES, newest first by date.
 const NEW_UPDATES = [
+  // Two ships whose shape and paint come out of files (Game/Space/fly/found.js).
+  {
+    id: "2027-01-orionis-and-raptor",
+    kind: "minor",
+    date: "2027-01-01",
+    banners: [{
+      title: "New ships for you and your fleets",
+      items: [
+        "The Orionis: long and white, with great ring engines at its sides and its crew behind the glass. It is 32 metres long.",
+        "The Raptor: a small, fast fighter in white and gold, with a gun at the end of each wing.",
+        "Both have two fast guns. Open Space, look at the Earth's card, and pick one under your own ship.",
+        "Your fleets have new ships: a flagship as long as three football pitches, Cruisers and Scouts with lit decks, masts and gun towers. You see them on the maps and in battles, where Raptors fly beside them.",
+        "Cruisers you design yourself keep your design in battles too, and the rest of the fleet wears its colours.",
+      ],
+      button: "To the stars",
+    }],
+  },
+  // Space, and time that runs by itself, for whoever plays as a country (docs/integration/live-time/space-as-a-country.md).
+  {
+    id: "2027-01-space-as-a-country",
+    kind: "minor",
+    date: "2027-01-01",
+    banners: [{
+      title: "Take your country to space",
+      items: [
+        "Play as a country and open Space: put satellites up, research rockets, build stations and colonies, and send fleets.",
+        "It is paid from what your Projects leave over each month. What you don't spend is kept, and what space earns is added.",
+        "The Earth's card in Space shows what there is to spend now. Take it back undoes your last order.",
+        "Time can run by itself as a country too: press play beside the date.",
+        "Prices in space are in the currency you picked in Settings.",
+      ],
+    }],
+  },
+  // Who works on his ships (src/runtime/space/age/crewed.js).
+  {
+    id: "2026-12-crew-of-your-ship",
+    kind: "major",
+    date: "2026-12-31",
+    banners: [{
+      theme: "theCrew",
+      title: "A crew for your ship",
+      lead: "Hire people to work on your ship, walk among them, and keep them alive and on your side.",
+      sections: [
+        { heading: "Hire", icon: "flag", items: ["Open Space and press Crew. Hire pilots, gunners, engineers and doctors wherever you are, as many as you like.", "A pilot turns your ship quicker and a gunner's shots do more harm. An engineer mends the ship quicker, and a doctor gets the hurt back on their feet."] },
+        { heading: "Walk aboard", icon: "map", items: ["Walk about inside the Bastion and the Anvil while the crew works, eats and rests. Press E to talk to any of them.", "The other ships are only a cockpit inside. Talk to their crew from the Crew page."] },
+        { heading: "Keep them", icon: "eye", items: ["Everybody has things they like and one they can't stand, and gets better at their job.", "They want their pay on the 1st of each month. Treat them badly and they leave, rob you, tell pirates where you are, or take the ship."] },
+        { heading: "Wounds", icon: "gear", items: ["When your ship is hit somebody can be hurt. Hit hard again before they are well, they can die for good."] },
+      ],
+      button: "Go aboard",
+    }],
+  },
   // Fleets and pirates that shoot back (docs/integration/space-age/next/battles.md).
   {
     id: "2027-01-space-battles",
@@ -63,7 +114,7 @@ const NEW_UPDATES = [
       title: "Battles in space",
       lead: "Fly your own ship into the fight, with your fleet beside you. Shields flare, hulls break, and the pirates shoot back.",
       sections: [
-        { heading: "Take the controls", icon: "ship", items: ["Fly to where the pirates live, or to a road they are about to raid, and press F to fight.", "Put your power into guns, shield or engine, and tell your fleet whom to attack."] },
+        { heading: "Take the controls", icon: "ship", items: ["Fly to where the pirates live, or to a road they are about to raid, and press F to fight.", "Put your power into guns, shield or engine, and tell your fleet whom to attack.", "The pirates live in a hollow asteroid three kilometres wide. Fight them at their base and you see it behind them."] },
         { heading: "Or send a fleet", icon: "chess", items: ["When pirates are on their way, you are asked who goes, and you see how strong each side is."] },
         { heading: "What it wins and costs", icon: "coins", items: ["Take their base and all it holds, and sell what is left of their ships. Beaten warships are mended in a month, and you never die."] },
         { heading: "Where to find it", icon: "map", items: ["Open Space and press Fleets, for your own ship and your last battles. Every number is under Rules & AI."] },
@@ -178,7 +229,7 @@ const NEW_UPDATES = [
     banners: [{
       title: "Walk in your own colonies",
       items: [
-        "Travel to one of your colonies, open its card and press Walk here: you go through its streets on foot, with the buildings you put there.",
+        "Travel to one of your colonies, open its card and press Walk here: you go through its streets on foot, with the buildings you put there. In the middle of a big city stand blue glass towers with a round garden, lit at night.",
         "Meet the people who live there. Stand near somebody and press E to talk to them, by typing, as on your phone.",
         "Under glass domes the locks let you out in your suit. Where you have made the air good, you just walk on.",
         "Every world pulls as hard as it really does, so on the Moon you jump high. Where there is no air you see the stars by day.",

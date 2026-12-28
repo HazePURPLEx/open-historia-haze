@@ -6,7 +6,7 @@
 //   age.stopped   { since: the day he stopped it, round, with: who was up there with him, had: what he held that day }, and nothing else is kept
 //
 // While it stands, program.js never settles a day of space twice. Pure.
-import { fortuneOf } from "../../character.js";
+import { fortuneOf } from "../purse.js";
 import { isGameDate } from "../../gameDates.js";
 import { settleExpecting } from "../../expecting.js";
 import { settleFamily } from "../../family/livingOn.js";

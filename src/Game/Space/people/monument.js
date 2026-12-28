@@ -4,7 +4,7 @@
 import * as THREE from "three";
 import { RoomEnvironment } from "three/addons/environments/RoomEnvironment.js";
 import { skinned } from "../../../SceneMaker/js/people/skeleton.js";
-import { readShips } from "../ships/pictures.js";
+import { readShips, withNavy } from "../ships/pictures.js";
 
 const BASE = import.meta.env?.BASE_URL || "/", RAD = Math.PI / 180, BRONZE = "#94683c";
 // Always the same grain, so that one monument looks the same every time.
@@ -85,7 +85,7 @@ export const createMonuments = ({ wide = 480, high = 600 } = {}) => {
       const block = box(1.0, 0.72, 0.34, 0); block.position.set(0, 0, 2.18); all.add(block); const sign = plaque(lines, 0.86, 0.38, 2.36); all.add(sign); return { all, tall: 3.35, wide: 4.3, far: 1.05 };
     },
     ship: async ({ lines }) => {
-      ships ??= readShips(await fetch(`${BASE}space-age/ships.bin`).then((answer) => { if (!answer.ok) throw new Error(`The ships: ${answer.status}`); return answer.arrayBuffer(); })); const all = new THREE.Group(), base = plinth(lines, { w: 1.15, h: 0.85 }), top = base.userData.top, one = ships.ships.flagship, shape = new THREE.BufferGeometry(); all.add(base);
+      ships ??= await withNavy(readShips(await fetch(`${BASE}space-age/ships.bin`).then((answer) => { if (!answer.ok) throw new Error(`The ships: ${answer.status}`); return answer.arrayBuffer(); }))); const all = new THREE.Group(), base = plinth(lines, { w: 1.15, h: 0.85 }), top = base.userData.top, one = ships.ships.flagship, shape = new THREE.BufferGeometry(); all.add(base);
       shape.setAttribute("position", new THREE.BufferAttribute(one.places, 3)); shape.setAttribute("normal", new THREE.BufferAttribute(one.normals, 3)); shape.setIndex(new THREE.BufferAttribute(one.corners, 1)); shape.setAttribute("uv", new THREE.BufferAttribute(new Float32Array(one.places.length / 3 * 2), 2)); const hull = mesh(shape, map("hull", () => new THREE.MeshStandardMaterial({ color: BRONZE, metalness: 0.92, roughness: 0.34, side: THREE.DoubleSide }))), stand = new THREE.Group(), size = 2.7 / one.long; hull.rotation.x = -Math.PI / 2; hull.position.x = -one.middle; stand.add(hull); stand.scale.setScalar(size); stand.position.set(0.12, top + 2.35, 0); stand.rotation.set(0, 24 * RAD, 52 * RAD, "YZX"); all.add(stand);
       // (On a trail of its own, that sweeps up from the stone.)
       const line = new THREE.CatmullRomCurve3([[-0.28, top, 0.12], [-0.42, top + 0.5, 0.2], [-0.34, top + 1.0, 0.16], [-0.12, top + 1.6, 0.06]].map((at) => new THREE.Vector3(...at))), trail = new THREE.TubeGeometry(line, 60, 0.1, 20), p = trail.attributes.position, c = new THREE.Vector3(); for (let n = 0; n <= 60; n += 1) { line.getPoint(n / 60, c); const f = 2.1 - 1.5 * Math.min(1, n / 60 * 1.5); for (let k = 0; k <= 20; k += 1) { const i = n * 21 + k; p.setXYZ(i, c.x + (p.getX(i) - c.x) * f, c.y + (p.getY(i) - c.y) * f, c.z + (p.getZ(i) - c.z) * f); } } trail.computeVertexNormals(); all.add(mesh(trail, dark())); return { all, tall: 4.75, wide: 2.6 };

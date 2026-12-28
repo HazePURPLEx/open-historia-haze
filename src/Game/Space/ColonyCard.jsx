@@ -5,7 +5,7 @@
 import { LegendHere } from "./people/Legend.jsx";
 import React, { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { armOf } from "../../runtime/carriedArms.js";
-import { fortuneOf } from "../../runtime/character.js";
+import { fortuneOf } from "../../runtime/space/purse.js";
 import { diffGameDays } from "../../runtime/gameDates.js";
 import { asColony, CALLINGS, chooses, colonyBy, colonyOn, DISTRICTS, gainOf, growthOf, mayChoose, metalOfDistrict, opensMore, plotOn, priceOfDistrict, readyOn, SENDS, withCalling, withColonyName, withDistrict, withoutNext, withSettlers, wouldDo } from "../../runtime/space/age/colony.js";
 import { districtOf } from "../../runtime/space/age/districts.js";

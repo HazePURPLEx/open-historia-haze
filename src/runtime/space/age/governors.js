@@ -10,8 +10,9 @@
 //
 // A person has something they are good at, is loyal or not, and may be keen to rise. An AI is steady, takes more power, and people have fewer children under it.
 // An unhappy governor has no bright ideas and says so (nextUp.js); what else comes of it is for factions. Every size: dials.js GOVERNOR_DIALS. Nothing is told to the AI. Pure.
+import { coined } from "../coins.js";
 import { ageOn } from "../../ages.js";
-import { fortuneOf } from "../../character.js";
+import { fortuneOf } from "../purse.js";
 import { normalizeCircle } from "../../circle.js";
 import { addGameDays, diffGameDays } from "../../gameDates.js";
 import { groundName, placeName, placeSaid } from "../places.js";
@@ -50,7 +51,7 @@ import { hearsHim, inReach } from "./workDone.js";
 import { heIsOn } from "./whereHe.js";
 
 const QUIET = FACTION_DIALS.governor, month1 = (date) => `${date.slice(0, -2)}01`, nextMonth = (from) => month1(addGameDays(month1(from), 32));
-const money = (value) => (value >= 1e9 ? `£${Number((value / 1e9).toPrecision(2))}bn` : value >= 1e6 ? `£${Number((value / 1e6).toPrecision(2))}m` : `£${Math.round(Number(value.toPrecision(2))).toLocaleString("en-GB")}`);
+const money = coined((value) => (value >= 1e9 ? `${Number((value / 1e9).toPrecision(2))}bn` : value >= 1e6 ? `${Number((value / 1e6).toPrecision(2))}m` : `${Math.round(Number(value.toPrecision(2))).toLocaleString("en-GB")}`));
 const holdsOf = (world, player) => { const holds = fortuneOf(world, player); return Number.isFinite(holds) && holds !== null ? Math.max(0, holds) : Infinity; };
 
 // --- The posts there are ------------------------------------------------------------------------------------------------------------------------------------------

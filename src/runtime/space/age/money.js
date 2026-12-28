@@ -4,7 +4,7 @@
 // kept on the record (`pence`) for the day after.
 // What he holds is gone through by the day as well (walletOf, payDay): what the day brings comes first, then what is up there takes what it needs, down to
 // nothing and never further, and then a row that `waits` (research) is paid in whole days, or not at all that day. Pure.
-import { fortuneOf, withFortune } from "../../character.js";
+import { fortuneOf, withFortune } from "../purse.js";
 import { partsOf } from "./parts.js";
 
 const MONTH = 365 / 12;
@@ -22,10 +22,10 @@ export const intoPurse = (all, rows) => {
 };
 
 // --- What he holds, by the day ---------------------------------------------------------------------------------------------------------------
-// { has, in, out, waited, short, spent }, all in pence: what he holds (null where the game keeps no fortune of his: then all of it is paid), what came in and
+// { has, in, given, out, waited, short, spent }, all in pence: `given` what a country puts by for space that day (purse.js, `near.given`), what he holds (null where the game keeps no fortune of his: then all of it is paid), what came in and
 // went out (`waited`: how much of that was for what waits, research), what he had nothing left to pay with, and what the parts paid for themselves on a day (a district begun).
 export const holdingOf = (world, player) => { const has = fortuneOf(world, player); return Number.isFinite(has) && has !== null ? Math.max(0, Math.round(has * 100)) : null; };
-export const walletOf = (world, player) => ({ has: holdingOf(world, player), in: 0, out: 0, waited: 0, short: 0, spent: 0 });
+export const walletOf = (world, player) => ({ has: holdingOf(world, player), in: 0, given: 0, out: 0, waited: 0, short: 0, spent: 0 });
 // A month's rows as a day needs them: those paid as they come, and what a day of the ones that wait costs, in whole pence.
 export const byTheDay = (rows) => ({ rows: rows.filter((row) => !row.waits), waits: rows.reduce((sum, row) => sum + (row.waits ? Math.round((Math.abs(row.amount) / MONTH) * 100) : 0), 0) });
 // One day of it, `all` being the space age's own purse and `near` what the rest of his space brings and costs that day. Whether what waits was paid.
@@ -34,7 +34,8 @@ export const payDay = (wallet, all, { rows, waits }, near = null) => {
   const gained = all.in - was.in + (near?.in || 0), owed = all.out - was.out + (near?.out || 0);
   wallet.in += gained;
   if (wallet.has === null) { wallet.out += owed + waits; wallet.waited += waits; all.out += waits; return true; }
-  wallet.has += gained; const paid = Math.min(wallet.has, owed); wallet.has -= paid; wallet.out += paid; wallet.short += owed - paid;
+  const given = near?.given || 0; wallet.given += given;
+  wallet.has += gained + given; const paid = Math.min(wallet.has, owed); wallet.has -= paid; wallet.out += paid; wallet.short += owed - paid;
   if (waits > wallet.has) return false;
   wallet.has -= waits; wallet.out += waits; wallet.waited += waits; all.out += waits; return true;
 };

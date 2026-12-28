@@ -1,7 +1,8 @@
 import assert from "node:assert/strict";
 import test from "node:test";
-import { ACROSS, cityOf, DOME, plotMiddle, toMap, heightHere } from "./plan.js";
+import { ACROSS, cityOf, DOME, DOME_HIGH, FLOOR, GROUND_FLOOR, plotMiddle, toMap, heightHere } from "./plan.js";
 import { MIDDLE, PAD } from "../ground/land.js";
+import { officeOn } from "../ground/offices.js";
 
 const YOUNG = { plots: ["homes", "works", "homes", "farm", "water", "homes", "homes"].map((what, at) => ({ at, what })), bars: { air: 0.03, warmth: 0.32, water: 0.07, life: 0 } };
 const OLD = { ...YOUNG, towers: true, bars: { air: 1, warmth: 1, water: 1, life: 1 } };
@@ -10,11 +11,20 @@ const apart = (a, b) => Math.abs(a.x - b.x) >= a.w + b.w || Math.abs(a.z - b.z) 
 test("the same city is laid out the same way every time", () => assert.deepEqual(cityOf(YOUNG), cityOf(YOUNG)));
 test("no two houses stand in each other, and each stands on its own plot", () => {
   for (const city of [cityOf(YOUNG), cityOf(OLD)]) {
-    assert.ok(city.homes.length > 40);
+    assert.ok(city.homes.length > 30);
     city.homes.forEach((one, n) => { assert.ok(city.homes.slice(n + 1).every((other) => apart(one, other))); assert.ok(city.plots.some(({ at }) => { const mid = plotMiddle(at); return Math.hypot(one.x - mid.x, one.z - mid.z) < ACROSS; })); });
   }
 });
 test("houses under a dome fit under it", () => { const { homes, domes } = cityOf(YOUNG); for (const one of homes) assert.ok(domes.some((dome) => Math.hypot(one.x - dome.x, one.z - dome.z) < DOME)); });
+test("a grown city fits under its domes too, its glass towers with it", () => {
+  const { homes, offices, domes } = cityOf({ ...YOUNG, towers: true }); assert.ok(offices.length); const roomAt = (x, z) => Math.max(...domes.map((dome) => 1.5 + DOME_HIGH * Math.sqrt(Math.max(0, 1 - (Math.hypot(x - dome.x, z - dome.z) / DOME) ** 2))));
+  for (const one of homes.filter(({ tower }) => tower)) assert.ok(GROUND_FLOOR + (one.floors + one.top - 1) * FLOOR < roomAt(one.x, one.z), `${one.floors} and ${one.top} floors`);
+  for (const one of offices) for (const [a, b] of [[20.3, -8.2], [20.3, 13], [3.6, 13], [3.6, -8.2]]) assert.ok(GROUND_FLOOR + (one.floors - 1) * FLOOR + 4.6 < roomAt(one.x + one.side * a, one.z + one.side * b));
+});
+test("a glass tower stands in the middle of a grown city only, where the map has it, in nobody's way and never twice the same", () => {
+  assert.equal(cityOf(YOUNG).offices.length, 0); const { homes, offices } = cityOf({ ...OLD, plots: Array.from({ length: 48 }, (_, at) => ({ at, what: "homes" })) }); assert.ok(offices.length > 4 && offices.some((one) => one.at === 0)); assert.ok(new Set(offices.map((one) => one.floors)).size > 3); assert.ok(new Set(offices.map((one) => one.side)).size === 2);
+  for (const one of offices) { assert.deepEqual({ x: one.x, z: one.z }, { x: plotMiddle(one.at).x + officeOn(one.at, 1).x * ACROSS, z: plotMiddle(one.at).z + officeOn(one.at, 1).z * ACROSS }); assert.ok(homes.every((home) => apart(home, { x: one.x + one.side * 2.6, z: one.z, w: 22.7, d: 13.1 }))); }
+});
 test("domes stand over homes and farms until the air can be breathed", () => { assert.equal(cityOf(YOUNG).domes.length, 5); assert.equal(cityOf(OLD).domes.length, 0); });
 test("every dome has a way out: to another dome or to the street", () => { const { domes, ways, locks } = cityOf(YOUNG); for (const { at } of domes) assert.ok(ways.some((way) => way.from === at || way.to === at) || locks.some((lock) => lock.at === at)); });
 test("it lies where the map of space has it", () => { assert.deepEqual(toMap(0, 0), { x: MIDDLE.x, y: MIDDLE.y }); assert.equal(heightHere(PAD), 0); });
