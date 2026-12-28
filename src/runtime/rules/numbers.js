@@ -27,6 +27,12 @@ export const NUMBERS = Object.freeze([
   { id: "n-moon-room", usual: 1, text: "The Errant Moon has room for this many billion people: {n}." },
   { id: "n-moon-regions", usual: 10, none: 0, text: "You need {n} regions of the galaxy to build the Errant Moon." },
   { id: "n-moon-war", usual: 500, none: 0, text: "In a war on the Earth, the Errant Moon counts as {n} Cruisers while it is at the Sun." },
+  { id: "n-dome", usual: 1, only: true, text: "A dome of a colony of yours that loses its air gives nothing until it is mended. Mending takes as long as building there does, and costs nothing." },
+  { id: "n-dome-shuts", usual: 60, none: 0, high: 100, text: "The passages of a dome shut once it has {n}% of its air left. Whoever is still inside is trapped." },
+  { id: "n-dome-thin", usual: 35, none: 0, high: 100, text: "Nobody can breathe in a dome with less than {n}% of its air." },
+  { id: "n-dome-dead", usual: 50, none: 0, high: 100, text: "Of the people who live under a dome that loses its air, {n} in 100 die." },
+  { id: "n-dome-mood", usual: 25, none: 0, text: "Where the people of a colony speak for themselves, they like you {n} points less, out of 100, for each dome that lost its air by your hand." },
+  { id: "n-shot-mood", usual: 5, none: 0, text: "Where the people of a colony speak for themselves, they like you {n} points less, out of 100, for each of them you kill." },
   { id: "n-bodies", usual: 2, text: "A time skip founds at most {n} new government bodies by itself." },
 ]);
 // The most of each thing there can be. Deleted, there is no most; a smaller number takes nothing away that is there already.

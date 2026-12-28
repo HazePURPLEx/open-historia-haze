@@ -6,6 +6,7 @@ import { ARMS, armsWithHim } from "../../../runtime/carriedArms.js";
 import { createHunter, hitHunter, HUNTER, hurtHunter, stepHunter } from "./foes.js";
 import { createOne, createWays, FOLK, hears, hurtOne, stepOne } from "./folk.js";
 import { cityOf } from "../walk/plan.js";
+import { createTally } from "./tally.js";
 import { createAir, LEAK } from "./leak.js";
 import { createShooter, waysOf } from "./shooter.js";
 
@@ -42,6 +43,9 @@ test("glass cracks, then bursts; the dome empties, its passages shut, the others
   const air = createAir(CITY()); assert.ok(air.ways.length > 2); assert.equal(air.hit(0, 7, 32, [50, 6, 0]), "hole"); for (let n = 0; n < 60; n += 1) air.step(1); assert.ok(air.domes[0].air > 0.95 && air.domes[0].air < 1, "a bullet hole only whistles"); assert.equal(air.chokes(0, 0, 1), 0);
   assert.equal(air.hit(0, 7, 90, [50, 6, 0]), "burst"); assert.equal(air.hit(0, 7, 90, [50, 6, 0]), ""); let shut = 0, t = 0; while (air.domes[0].air > 0.05 && t < 900) { shut += air.step(1).length; t += 1; } assert.ok(t > 120 && t < 400, `${t} seconds`); assert.equal(shut, 1); assert.ok(air.chokes(0, 0, 1) > 5); assert.equal(air.domes[1].air, 1);
   for (const way of air.ways) assert.equal(way.shut, way.sides.includes(0)); const way = air.ways.find((one) => one.shut), at = (l) => ({ x: way.x + Math.cos(way.turn) * l, z: way.z + Math.sin(way.turn) * l }), got = air.stopped(at(-1), at(0.4).x, at(0.4).z); assert.ok(Math.hypot(got.x - at(-0.6).x, got.z - at(-0.6).z) < 1e-6);
+  assert.deepEqual([air.gone(), air.gone()], [[air.domes[0].at], []], "said once"); const again = createAir(CITY(), LEAK, [air.domes[0].at]); assert.equal(again.domes[0].air, 0); assert.ok(again.ways.some((one) => one.shut)); assert.deepEqual(again.gone(), []); again.clear(); assert.equal(again.domes[0].air, 0, "a dome lost before stays lost");
+  const tally = createTally(), plot = air.domes[0].at, spot = { x: air.domes[0].x, z: air.domes[0].z }; assert.equal(tally.due(99), false, "nothing to write down"); tally.told("man", { name: "Hana Kim", x: 0, z: 0 }); tally.told("man", { ...spot, choked: true, name: "Marek Wolny" }); tally.told("lost", plot); assert.equal(tally.due(5), false); assert.equal(tally.due(5), true);
+  assert.deepEqual(tally.take(air), { killed: [{ name: "Hana Kim", lives: true }], lost: [{ at: plot, names: ["Marek Wolny"] }] }); assert.ok(tally.empty); tally.told("man", { ...spot, choked: true, name: "Ruth Keller" }); assert.deepEqual(tally.take(air, true), { killed: [{ name: "Ruth Keller", counted: true }], lost: [] });
   air.clear(); assert.equal(air.domes[0].air, 1); assert.ok(!air.ways.some((one) => one.shut)); assert.ok(LEAK.shuts > LEAK.thin, "there is time to breathe once they have shut");
 });
 test("people hear a shot and run out through a passage; whoever is shut in chokes; anyone can be shot", () => {
