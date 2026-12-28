@@ -31,6 +31,7 @@ An admiral or a governor who wants your job, and is better known than you, says 
 - The space age (464 pass), space, the rules and the Space screens (127 pass, 1 fails), `GameUI` (1099 pass), the notices, gradients and the catalogue (24 pass). The one is "no secret rules", which fails on the base too because of `34f229488`; with the file as it was before that commit the list is up to date and it passes. The full suite was not run.
 - **AI requests:** no new one, and no new words or longer limits. "wants his job" was agreed with part 1. Those who left stand in the factions' line as every other that left does.
 - Played in Chromium with the pretend AI, in a game of 2046 where an admiral's renown was raised by hand: a month's skip brings the warning; all four answers; Undo of three of them; a year's skip in which seven colonies left.
+- The production build works.
 - Winning them back was tested in the code only, not pressed on screen.
 
 Update notice `2026-12-wants-your-job`. Pictures: `/mnt/project-files/space-age/people/built/`, 10 to 13.
