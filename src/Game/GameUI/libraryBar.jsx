@@ -1,5 +1,7 @@
 /*! Open Historia — portions (map-editor embed, apply-to-scenario, country picker) © 2026 Nicholas Krol, AGPL-3.0-or-later (see LICENSE). */
 import ColorPicker from "../../runtime/ColorPicker.jsx";
+import { useClear } from "./menu/clear.js";
+import { useOffer } from "./menu/offers.js";
 import React, { lazy, Suspense, useEffect, useMemo, useRef, useState, useSyncExternalStore } from "react";
 import { APP_HEIGHT, SAFE_BOTTOM, SAFE_LEFT, SAFE_RIGHT, SAFE_TOP, SCREEN_HEIGHT, useTouchPrimary } from "../../runtime/mobileUi.js";
 import { useBackToClose } from "../../runtime/backToClose.js";
@@ -2046,8 +2048,9 @@ const EditorDrawer = ({
   );
 };
 
-// `sign`: what stands after Exit Game (the Dev mode sign).
+// `sign`: what stands after Exit Game (the Dev mode sign). (With the picture clear both are in the one menu, menu/Menu.jsx.)
 const LibraryTopBar = ({ onOpenSettings, settingsOpen, onOpenDebugConsole, debugOpen, sign = null }) => {
+  const clear = useClear();
   const {
     activeGame,
     activeGameId,
@@ -2113,6 +2116,7 @@ const LibraryTopBar = ({ onOpenSettings, settingsOpen, onOpenDebugConsole, debug
     // The Games page lists each game as it was when the list was last read: day one, for a game begun since (BUGS.md B-544).
     refreshLibraryCatalog({ force: true }).catch(() => {});
   };
+  useOffer("exit", clear ? exitToMenu : undefined);
   // The menu closes over the game that is ALREADY the active one, with the
   // library opening nothing: a phone's Back, over the game the menu was opened
   // from. At startup that game is not
@@ -4309,7 +4313,7 @@ const LibraryTopBar = ({ onOpenSettings, settingsOpen, onOpenDebugConsole, debug
           Below the settings menu and date widget (z 9998/9999) so opening
           either covers it instead of the other way around, and below the
           desktop advisor drawer (9997) so a wide drawer covers it too. */}
-      {!menuOpen && !isMobile && (
+      {!menuOpen && !isMobile && !clear && (
         <div
           data-oh-top="left"
           style={{

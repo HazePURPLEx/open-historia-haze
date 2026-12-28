@@ -11,6 +11,7 @@
 // Calendar, Contacts, News, Maps) are added to APPS as they are built.
 
 import React, { useCallback, useEffect, useMemo, useRef, useState } from "react";
+import { useOffer } from "./menu/offers.js";
 import { createPortal } from "react-dom";
 import { BarButton } from "./window/BarButton.jsx";
 import { formatGameDateReadable } from "../../runtime/gameDates.js";
@@ -525,6 +526,7 @@ export const Phone = ({ hovered, setHovered, isOpen, onToggle, onOpenAdvisor, on
   const newPosts = rostraOn ? postsAfter(feed, Math.max(postsSeen, Number(stored.rostraPosts) || 0)) : 0;
   const unread = conversations.reduce((sum, entry) => sum + unreadOf(entry, seen), 0);
   const badge = unread + newPosts;
+  useOffer("phone", badge);
 
   return (
     <>

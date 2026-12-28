@@ -65,11 +65,11 @@ export function FleetsCard({ world, player, when, said, at, go, map, onTree, onP
       <FromResearch of={["trade", "shipKeep"]} />
     </article>}
     {said.error && <p role="alert" className="oh-space-no">{said.error}</p>}
+    <OnePerson {...{ world, player }}><YourShip {...{ world, player, when, said, go, map, onTree }} /></OnePerson>
     <WhereYouAre world={world} when={when} said={said} only="flagship" />
     {fleets.some((one) => one.ships.flagship) && <OnePerson {...{ world, player }}><GoYourself to="flagship" world={world} when={when} said={said} /></OnePerson>}
     {wants === null && yard}
     <LastBattles world={world} />
-    <OnePerson {...{ world, player }}><YourShip {...{ world, player, when, said, go, map, onTree }} /></OnePerson>
   </>;
 }
 // Whether there is anything on it for him: ships, or the dock to build them at.
@@ -102,8 +102,9 @@ function Yard({ world, player, when, said, fleets, onTree, wants }) {
 }
 
 // --- One fleet ------------------------------------------------------------------------------------------------------------------------------------
-function Fleet({ fleet, world, player, when, said, fleets, map, onGone, onPeople }) {
-  const { date } = when, now = fleetAt(world, fleet.id, date), [form, setForm] = useState(null), [more, setMore] = useState(false);
+// `begin`: an order he pressed already ("fight"), its form open.
+export function Fleet({ fleet, world, player, when, said, fleets, map, onGone, onPeople, begin = "" }) {
+  const { date } = when, now = fleetAt(world, fleet.id, date), [form, setForm] = useState(begin ? { do: begin, from: "earth", to: "" } : null), [more, setMore] = useState(false);
   // (Told to go, the map goes with it: to the road it is on, or where it is already.)
   const its = `${now.state}:${now.from}:${now.to}`, was = useRef(its); useEffect(() => { if (was.current !== its) { was.current = its; onGone(); } }, [its, onGone]);
   // (Sent by a press on the map, with the form for an order open: that is answered.)

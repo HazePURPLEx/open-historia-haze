@@ -49,7 +49,7 @@ test("whoever is hurt can die when the ship is hit again, for good, and their ca
 });
 test("a finished job is known to those aboard, once", () => { const world = withAge(manned(), () => ({ jobs: [{ id: "job:a", on: DAY, state: "done", by: "you", marks: ["bounty"] }, { id: "job:b", on: DAY, state: "taken", by: "you", marks: [] }] })), now = withCrewUpToDate(world, DAY).world; assert.ok(hisCrew(now).every(({ skill, id }) => skill > hisCrew(world).find((one) => one.id === id).skill)); assert.deepEqual(ageOf(withCrewUpToDate(now, DAY).world).names, ageOf(now).names); });
 test("a mutiny takes the ship and those who rose, and a ship he buys afterwards is another one", () => {
-  let found = null; for (let n = 0; n < 60 && !found; n += 1) { const world = think(manned(game({ "crew-turns": "100" }), 4 + n), 1), later = run(world, DAY, "2036-02-01"); if (ageOf(later).vessels.length) found = later; }
+  let found = null; for (let n = 0; n < 60 && !found; n += 1) { const world = think(manned(game({ "s-turns": "100" }), 4 + n), 1), later = run(world, DAY, "2036-02-01"); if (ageOf(later).vessels.length) found = later; }
   assert.ok(found); const [ship] = ageOf(found).vessels; assert.equal(ship.name, "Bastion"); assert.match(ship.party, /^person:/); assert.ok(crewOf(found, ship.id).length >= 2); assert.ok(helpOf(found, ship.id)); assert.equal(shipCalled(found, ship.id), "Bastion"); assert.deepEqual(ageOf(found).pilot.ships.map(({ id }) => id), ["own-2"]); assert.equal(ageOf(found).pilot.flies, "own-2");
   const bought = withShipBought(found, HIM, "bastion", when("2036-02-02")); assert.ok(!["own-1", "own-2"].includes(bought.id), bought.problem); assert.ok(hisCrew(found).every((one) => one.ship === ""));
 });
