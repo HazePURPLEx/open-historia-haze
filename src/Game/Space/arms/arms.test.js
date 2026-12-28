@@ -7,6 +7,7 @@ import { ARMS, armLookOf, ARM_LOOKS, armsWithHim, looksFor } from "../../../runt
 import { createHunter, hitHunter, HUNTER, hurtHunter, stepHunter } from "./foes.js";
 import { createOne, createWays, FOLK, hears, hurtOne, stepOne } from "./folk.js";
 import { readMade, isMade } from "./made.js";
+import { createArm, isBuilt } from "./models.js";
 import { cityOf } from "../walk/plan.js";
 import { createTally } from "./tally.js";
 import { createAir, LEAK } from "./leak.js";
@@ -57,10 +58,15 @@ test("people hear a shot and run out through a passage; whoever is shut in choke
   assert.equal(hurtOne(calm, 32, [0, 1]), false); assert.equal(hurtOne(calm, 90, [Math.sin(calm.turn), -Math.cos(calm.turn)]), true); assert.equal(calm.way, 1, "hit from behind, onto the front"); assert.equal(hurtOne(calm, 90), false);
   air.hit(0, 1, 500, [40, 5, 0]); while (air.domes[0].air > 0.3) air.step(1); const left = createOne({ x: 0, z: 5 }); for (let t = 0; t < 200; t += 1 / 10) { air.step(1 / 10); stepOne(left, 1 / 10, all); } assert.equal(left.health, 0); assert.equal(left.choked, true);
 });
-test("a look is only a look: kept in the save, only for its own kind, and every one has its files", () => {
+test("a look is only a look: kept in the save, only for its own kind, and every one has its files or is built", () => {
   const c = normalizeCharacter(JSON.parse(JSON.stringify(normalizeCharacter({ possessions: [{ id: "a", name: "A", arm: "pistol", armLook: "hazard" }, { id: "b", name: "B", arm: "pistol", armLook: "gold" }, { id: "c", name: "C", arm: "rifle", armLook: "hazard" }] })))), [a, b, r] = c.possessions; assert.deepEqual([a.armLook, b.armLook, r.armLook], ["hazard", undefined, undefined]); assert.deepEqual([armLookOf(a), armLookOf(b), armLookOf(r)], ["hazard", "calibrator", "plain"]);
   // A look that isn't open isn't his to choose, unless the weapon came with it.
   assert.deepEqual(looksFor({ arm: "rifle" }).map((one) => one.id), ["plain"]); assert.deepEqual(looksFor({ arm: "rifle", armLook: "reef" }).map((one) => one.id), ["plain", "reef"]);
   assert.deepEqual(Object.keys(ARM_LOOKS), Object.keys(ARMS)); const files = new URL("../../../../public/space-age/arms/", import.meta.url), all = Object.values(ARM_LOOKS).flat().map(({ id }) => id).filter((id) => id !== "plain"); assert.equal(new Set(all).size, all.length); assert.equal(isMade("plain"), false);
-  for (const id of all) { assert.ok(isMade(id), id); const file = fs.readFileSync(new URL(`${id}.bin`, files)), made = readMade(file.buffer.slice(file.byteOffset, file.byteOffset + file.byteLength)); assert.ok(made.parts.body); assert.ok(made.hand ? made.hand.muzzle && made.hand.sight && made.hand.fore : made.parts.slide && made.parts.trigger && made.parts.mag, id); for (const name of ["colour", "faces", "surface", "glow"]) assert.ok(fs.existsSync(new URL(`${id}-${name}.webp`, files)), `${id} ${name}`); }
+  for (const id of all.filter(isMade)) { const file = fs.readFileSync(new URL(`${id}.bin`, files)), made = readMade(file.buffer.slice(file.byteOffset, file.byteOffset + file.byteLength)); assert.ok(made.parts.body && made.parts.slide && made.parts.trigger && made.parts.mag, id); for (const name of ["colour", "faces", "surface", "glow"]) assert.ok(fs.existsSync(new URL(`${id}-${name}.webp`, files)), `${id} ${name}`); }
+  // The others are built: whole numbers everywhere, the muzzle in front, the eye over it, a hand under it.
+  for (const [kind, looks] of Object.entries(ARM_LOOKS)) for (const { id } of looks.filter((one) => one.id !== "plain" && !isMade(one.id))) {
+    assert.ok(isBuilt(id), id); const made = createArm(kind, { stuff: null, look: id }); assert.equal(made.look, id); assert.ok(made.muzzle.z < -0.25 && made.sight.y > made.muzzle.y && made.fore.z < -0.1 && made.fore.z > made.muzzle.z, id);
+    made.group.traverse((one) => { if (one.isMesh) for (const name of ["position", "normal"]) assert.ok(one.geometry.attributes[name].array.every(Number.isFinite), `${id} ${name}`); }); assert.ok(made.lamps.every((one) => one.r > 0 && one.a.concat(one.b, one.colour).every(Number.isFinite)), id); made.dispose();
+  }
 });

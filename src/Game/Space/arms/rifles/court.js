@@ -3,7 +3,7 @@
 import { KIND, oblong, soft } from "../kit.js";
 import { bolts, bore, both, coils, GLOW, joint, ribs, rifle, round, sixth, tubeSight } from "../pieces.js";
 
-const BRASS = { color: "#c79a4b", rough: 0.22, metal: 1, kind: KIND.metal, wear: 0 }, WOOD = { color: "#5a311b", rough: 0.42, metal: 0, kind: KIND.wood, wear: 0 }, STONES = { color: "#1d4f96", rough: 0.2, metal: 0, kind: KIND.tile, wear: 0 }, HIDE = { color: "#4a2a1b", rough: 0.7, metal: 0, kind: KIND.polymer, wear: 0.1 }, SKY = GLOW("#69b8ff");
+const BRASS = { color: "#c79a4b", rough: 0.22, metal: 1, kind: KIND.metal, wear: 0 }, WOOD = { color: "#54341d", rough: 0.42, metal: 0, kind: KIND.wood, wear: 0 }, STONES = { color: "#1d4f96", rough: 0.2, metal: 0, kind: KIND.tile, wear: 0 }, HIDE = { color: "#4a2a1b", rough: 0.7, metal: 0, kind: KIND.polymer, wear: 0.1 }, SKY = GLOW("#69b8ff");
 
 // 11.
 const broker = rifle(-31, -9, 5, (b, glass, part) => {

@@ -1,4 +1,4 @@
-"""What every weapon goes through (bake.py, rifles.py): fewer triangles, laid out flat anew, and its pictures taken from the full model."""
+"""What every weapon goes through (bake.py): fewer triangles, laid out flat anew, and its pictures taken from the full model."""
 import json, os, struct, subprocess, tempfile
 import cv2, numba, numpy as np, trimesh, xatlas
 from PIL import Image

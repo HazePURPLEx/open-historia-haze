@@ -1,7 +1,7 @@
 /*! Open Historia — the parts a weapon is built of: plates, bars and turned pieces with worn edges © 2026 Nicholas Krol, AGPL-3.0-or-later (see LICENSE). */
 // Millimetres while building, metres when done. f runs forwards (to the muzzle), y up, x to the right; three.js looks along -z, so z = -f. Each point
 // says what it is made of: its colour, and `stuff` = how rough, how much metal, which grain (KIND), and whether it is an edge that hands have rubbed.
-import { BufferAttribute, BufferGeometry, MeshStandardMaterial, ShapeUtils, Vector2 } from "three";
+import { BufferAttribute, BufferGeometry, Matrix4, MeshStandardMaterial, ShapeUtils, Vector2 } from "three";
 import { FAR, SKY } from "../walk/air.js";
 
 export const KIND = Object.freeze({ metal: 0, polymer: 1, grip: 2, cloth: 3, shell: 4, glow: 5, pearl: 6, ember: 7, tile: 8, wood: 9, vein: 10 });
@@ -25,12 +25,15 @@ const unit = (v) => { const l = Math.hypot(...v) || 1; return v.map((n) => n / l
 const SIDE = (u, v, t) => [t, v, -u], ALONG = (u, v, t) => [u, v, -t], TOP = (u, v, t) => [u, t, -v];
 
 export const builder = () => {
-  const position = [], normal = [], tint = [], stuff = []; let now = PAINT.black, colour = rgb(now.color), move = null;
+  const position = [], normal = [], tint = [], stuff = [], lamps = []; let now = PAINT.black, colour = rgb(now.color), move = null;
   const point = (p, n, worn) => { let q = p, m = n; if (move) { q = move(p); m = unit(move(n).map((v, k) => v - move([0, 0, 0])[k])); } position.push(q[0] / 1000, q[1] / 1000, q[2] / 1000); normal.push(...m); tint.push(...colour); stuff.push(now.rough, now.metal, now.kind, worn * now.wear); };
   // (Wound so that its front is the way its normals point.)
   const tri = (a, b, c) => { const e = b[0].map((v, k) => v - a[0][k]), g = c[0].map((v, k) => v - a[0][k]), x = [e[1] * g[2] - e[2] * g[1], e[2] * g[0] - e[0] * g[2], e[0] * g[1] - e[1] * g[0]], out = [0, 1, 2].reduce((sum, k) => sum + x[k] * (a[1][k] + b[1][k] + c[1][k]), 0); for (const p of out < 0 ? [a, c, b] : [a, b, c]) point(...p); };
   const quad = (a, b, c, d) => { tri(a, b, c); tri(a, c, d); };
+  // What glows also shines on what lies beside it: kept as a line from a to b, `r` thick, in metres. Weapons are the same on both sides, so only the right one is kept.
+  const shines = (a, b, r) => { if (now.kind !== KIND.glow && now.kind !== KIND.ember) return; const [p, q] = [a, b].map((v) => (move ? move(v) : v).map((n) => n / 1000)); if (p[0] + q[0] < -1e-6) return; lamps.push({ a: [Math.abs(p[0]), p[1], p[2]], b: [Math.abs(q[0]), q[1], q[2]], r: r / 1000, colour: colour.map((v) => v * (now.kind === KIND.ember ? 0.3 : 1)), big: Math.hypot(...a.map((v, k) => v - b[k])) * r + r * r * 3 }); };
   const piece = (way) => (outline, t0, t1, { b = 0.8, holes = [], ends = true } = {}) => {
+    if (now.kind === KIND.glow || now.kind === KIND.ember) { let far = [outline[0], outline[0], 0]; for (const p of outline) for (const q of outline) { const d = Math.hypot(p[0] - q[0], p[1] - q[1]); if (d > far[2]) far = [p, q, d]; } const [p, q, d] = far, t = Math.abs(way(...p, t0)[0]) > Math.abs(way(...p, t1)[0]) ? t0 : t1, half = Math.min(d / 2, Math.abs(area(outline)) / (4 * d || 1)), k = half / (d || 1), to = (m, n) => way(m[0] + (n[0] - m[0]) * k, m[1] + (n[1] - m[1]) * k, t); shines(to(p, q), to(q, p), half); }
     const rings = [outline, ...holes].map((ring, k) => ((area(ring) > 0) === (k === 0) ? ring : [...ring].reverse())), at = (p, t) => way(p[0], p[1], t), to = (n, t) => unit(way(n[0], n[1], t)), e = Math.min(b, (t1 - t0) * 0.45), insets = [];
     for (const ring of rings) {
       const many = ring.length, sides = ring.map((p, n) => { const q = ring[(n + 1) % many]; return unit([q[1] - p[1], p[0] - q[0]]); });
@@ -51,6 +54,7 @@ export const builder = () => {
     side: piece(SIDE), /** Seen from the front: [x, y], from f0 to f1. */ along: piece(ALONG), /** Seen from above: [x, f], from y0 to y1. */ top: piece(TOP),
     /** Something turned: [f, radius], ... round a line that runs forwards at x, y. */
     turn(profile, { x = 0, y = 0, many = 28, worn = 0 } = {}) {
+      if (now.kind === KIND.glow || now.kind === KIND.ember) { const fs = profile.map((p) => p[0]); shines([x, y, -Math.min(...fs)], [x, y, -Math.max(...fs)], Math.max(...profile.map((p) => p[1]))); }
       const slope = profile.slice(1).map((p, n) => unit([-(p[1] - profile[n][1]), p[0] - profile[n][0]])), near = (a, b) => (b && a[0] * b[0] + a[1] * b[1] > 0.8 ? unit([a[0] + b[0], a[1] + b[1]]) : a);
       for (let n = 0; n < slope.length; n += 1) { const s = slope[n], na = near(s, slope[n - 1]), nb = near(s, slope[n + 1]), [fa, ra] = profile[n], [fb, rb] = profile[n + 1], edge = Math.abs(fb - fa) < 2.5 && Math.abs(rb - ra) < 2.5 && Math.abs(s[0]) > 0.3 ? 1 : worn;
         for (let k = 0; k < many; k += 1) { const a = (k / many) * Math.PI * 2, c = ((k + 1) / many) * Math.PI * 2, put = (f, r, m, w) => [[x + Math.cos(w) * r, y + Math.sin(w) * r, -f], [Math.cos(w) * m[1], Math.sin(w) * m[1], -m[0]], edge]; quad(put(fa, ra, na, a), put(fb, rb, nb, a), put(fb, rb, nb, c), put(fa, ra, na, c)); } }
@@ -71,7 +75,7 @@ export const builder = () => {
     },
     /** Something that turns every following piece: (point) => point, or null. */
     moved(way, work) { const was = move; move = was ? (p) => was(way(p)) : way; work(made); move = was; return made; },
-    done() { const g = new BufferGeometry(); for (const [name, data, size] of [["position", position, 3], ["normal", normal, 3], ["tint", tint, 3], ["stuff", stuff, 4]]) g.setAttribute(name, new BufferAttribute(Float32Array.from(data), size)); g.computeBoundingSphere(); return g; },
+    done() { const g = new BufferGeometry(); for (const [name, data, size] of [["position", position, 3], ["normal", normal, 3], ["tint", tint, 3], ["stuff", stuff, 4]]) g.setAttribute(name, new BufferAttribute(Float32Array.from(data), size)); g.computeBoundingSphere(); g.userData.lamps = lamps; return g; },
   };
   return made;
 };
@@ -80,21 +84,29 @@ export const builder = () => {
 const CELLS = `vec2 luckOf(vec2 p){return fract(sin(vec2(dot(p,vec2(127.1,311.7)),dot(p,vec2(269.5,183.3))))*43758.5453);}
 vec2 cells(vec2 x){vec2 n=floor(x),f=fract(x),mg,mr;float md=8.;for(int j=-1;j<=1;j++)for(int i=-1;i<=1;i++){vec2 h=vec2(float(i),float(j)),r=h+luckOf(n+h)*.8+.1-f;float d=dot(r,r);if(d<md){md=d;mr=r;mg=h;}}md=8.;for(int j=-2;j<=2;j++)for(int i=-2;i<=2;i++){vec2 h=mg+vec2(float(i),float(j)),r=h+luckOf(n+h)*.8+.1-f;vec2 e=r-mr;if(dot(e,e)>1e-5)md=min(md,dot(.5*(mr+r),normalize(e)));}return vec2(md,luckOf(n+mg).x);}`;
 
+const LAMPS = 40;
+// The light that falls on a spot from what glows near it: a line of light each, folded over from the left side to the right.
+const BESIDE = `uniform vec4 lampA[${LAMPS}],lampB[${LAMPS}];uniform vec3 lampC[${LAMPS}];uniform int lampMany;uniform mat4 toGun;
+vec3 beside(vec3 n,vec3 c,float rough,float metal){vec3 q=(toGun*vec4(vAt,1.)).xyz,m=mat3(toGun)*inverseTransformDirection(n,viewMatrix),v=mat3(toGun)*normalize(cameraPosition-vAt),sum=vec3(0.);if(q.x<0.){q.x=-q.x;m.x=-m.x;v.x=-v.x;}float gloss=mix(90.,5.,rough);vec3 f0=mix(vec3(.05),c,metal);
+for(int i=0;i<${LAMPS};i++){if(i>=lampMany)break;vec3 a=lampA[i].xyz,ba=lampB[i].xyz-a,l=a+ba*clamp(dot(q-a,ba)/max(dot(ba,ba),1e-9),0.,1.)-q;float d=length(l),x=max(d-lampA[i].w,0.)/lampB[i].w,fall=max(0.,1.06/(1.+x*x)-.06);if(fall<=0.)continue;l/=max(d,1e-6);sum+=lampC[i]*fall*(c*(.30+.70*max(dot(m,l),0.))+f0*pow(max(dot(m,normalize(l+v)),0.),gloss)*(gloss+2.)*.10);}return sum*glow*1.5;}`;
+
 /** One material for everything he holds. `all`: the sky and grain of the walk (walk/scene.js); `glow`: how bright what glows is, and its colour. */
-export const createArmStuff = (all, { size = 1, far = false } = {}) => {
-  const m = new MeshStandardMaterial(), glow = { value: new Float32Array([1, 0.35, 0.1]) }; m.envMapIntensity = 1.5;
+// `lamps`: whether what glows shines on the parts beside it (kept by the builder; `shineFrom` sets whose, `standsAt` where that weapon is). At most as many as LAMPS.
+export const createArmStuff = (all, { size = 1, far = false, lamps = false } = {}) => {
+  const m = new MeshStandardMaterial(), glow = { value: new Float32Array([1, 0.35, 0.1]) }; m.envMapIntensity = 1.5; const near = { lampA: { value: new Float32Array(LAMPS * 4) }, lampB: { value: new Float32Array(LAMPS * 4) }, lampC: { value: new Float32Array(LAMPS * 3) }, lampMany: { value: 0 }, toGun: { value: new Matrix4() } };
   m.onBeforeCompile = (s) => {
-    Object.assign(s.uniforms, all, { glow });
+    Object.assign(s.uniforms, all, { glow }, lamps ? near : {});
     s.vertexShader = s.vertexShader.replace("#include <common>", "#include <common>\nattribute vec3 tint;attribute vec4 stuff;varying vec3 vAt,vOwn,vTint,vN;varying vec4 vStuff;").replace("#include <project_vertex>", "#include <project_vertex>\n{vec4 q=vec4(transformed,1.);\n#ifdef USE_INSTANCING\nq=instanceMatrix*q;\n#endif\nvAt=(modelMatrix*q).xyz;}vOwn=position;vN=normal;vTint=tint;vStuff=stuff;");
-    s.fragmentShader = s.fragmentShader.replace("#include <common>", `#include <common>\nvarying vec3 vAt,vOwn,vTint,vN;varying vec4 vStuff;uniform sampler2D grain;uniform vec3 glow;vec3 lit;${SKY}${FAR}${CELLS}`)
+    s.fragmentShader = s.fragmentShader.replace("#include <common>", `#include <common>\nvarying vec3 vAt,vOwn,vTint,vN;varying vec4 vStuff;uniform sampler2D grain;uniform vec3 glow;vec3 lit;${SKY}${FAR}${CELLS}${lamps ? BESIDE : ""}`)
       .replace("#include <color_fragment>", `vec3 an=abs(vN);vec3 o=vOwn*${(1 / size).toFixed(3)};vec2 g=an.y>max(an.x,an.z)?o.xz:an.x>an.z?o.zy:o.xy;vec3 gu=an.x>max(an.y,an.z)?vec3(0.,0.,1.):vec3(1.,0.,0.),gv=an.y>max(an.x,an.z)?vec3(0.,0.,1.):vec3(0.,1.,0.);
       float k=floor(vStuff.z+.5);vec4 fine=texture2D(grain,g*9.),mid=texture2D(grain,g*2.3+.31),wide=texture2D(grain,g*.7+.57);vec3 c=vTint;float rough_=vStuff.x,metal_=vStuff.y;vec2 lean=vec2(0.);lit=vec3(0.);
-      if(k<.5){rough_+=.22*(mid.r-.5)+.10*(fine.r-.5);c*=.88+.24*mid.r;lean=(fine.ba-.5)*.05;}
+      if(k<.5){float line=texture2D(grain,g*vec2(1.7,71.)).r-.5;vec2 s1=vec2(g.x*.94+g.y*.34,g.y*.94-g.x*.34),s2=vec2(g.x*.77-g.y*.64,g.y*.77+g.x*.64);float cut=smoothstep(.70,.80,texture2D(grain,s1*vec2(2.3,120.)).r)*smoothstep(.52,.64,texture2D(grain,g*5.3+.2).g)+smoothstep(.72,.82,texture2D(grain,s2*vec2(3.1,140.)+.4).r)*smoothstep(.54,.66,texture2D(grain,g*4.1+.7).r);
+      rough_+=.07*(mid.r-.5)+.10*(fine.r-.5)+.26*line*metal_-.10*cut;c*=.93+.14*mid.r+.20*line*metal_;c=mix(c,c*1.7+.03,min(1.,cut)*.55*step(.001,vStuff.w));lean=(fine.ba-.5)*.05+vec2(0.,line*.10*metal_+cut*.06);}
       else if(k<1.5){c*=.86+.28*fine.r;lean=(fine.ba-.5)*.34;rough_+=.12*(mid.r-.5);}
       else if(k<2.5){vec2 q=g*vec2(420.);q=vec2(q.x+q.y,q.x-q.y)*.5;vec2 w=fract(q)-.5;float near=1.-smoothstep(.25,.7,max(fwidth(q.x),fwidth(q.y)));lean=-w*1.3*near;c*=1.-.35*smoothstep(.2,.5,max(abs(w.x),abs(w.y)))*near;rough_+=.1*fine.r;}
       else if(k<3.5){vec2 q=g*900.;float near=1.-smoothstep(.3,.9,max(fwidth(q.x),fwidth(q.y)));lean=vec2(cos(q.x*6.28),cos(q.y*6.28))*.22*near+(mid.ba-.5)*.5+(wide.ba-.5)*.5;c*=.82+.36*mid.r;}
       else if(k<4.5){lean=(mid.ba-.5)*1.1+(fine.ba-.5)*.5;c*=.6+.7*mid.r;rough_+=.35*(wide.r-.4);}
-      else if(k<5.5){float f=1.-abs(dot(normalize(vNormal),normalize(vViewPosition)));lit=glow*vTint*mix(2.,.5,smoothstep(.15,.95,f));}
+      else if(k<5.5){float f=1.-abs(dot(normalize(vNormal),normalize(vViewPosition)));lit=glow*vTint*mix(2.2,.6,smoothstep(.1,.95,f))*(.78+.44*fine.r);}
       else if(k<6.5){float f=1.-abs(dot(normalize(vNormal),normalize(vViewPosition)));c*=.94+.10*mid.r;c*=mix(vec3(1.),.86+.2*cos(6.283*(f*1.1+vec3(.0,.33,.67))),.55*smoothstep(.05,.7,f));rough_+=.06*(mid.r-.5);}
       else if(k<7.5){vec2 e=cells(g*46.+(mid.rg-.5)*.35);float w=fwidth(e.x)+.012,hot=smoothstep(.30,.62,wide.r*.7+mid.g*.35);c=vec3(.028,.025,.024)*(.6+.8*e.y);lean=(fine.ba-.5)*.5;rough_+=.12*(fine.r-.5);lit=glow*vTint*((1.-smoothstep(.035,.035+w,e.x))*(.35+2.4*hot)+.16*hot*exp(-e.x*9.));}
       else if(k<8.5){vec2 e=cells(g*96.);float w=fwidth(e.x)+.01,line=1.-smoothstep(.055,.055+w,e.x);c=mix(vTint*(.55+.9*e.y),vec3(.62,.42,.15),line);metal_=line;rough_=mix(rough_+.1*e.y,.28,line);lean=vec2(e.y-.5)*.10*(1.-line);}
@@ -104,9 +116,11 @@ export const createArmStuff = (all, { size = 1, far = false } = {}) => {
       float dirt=smoothstep(.52,.80,wide.r*.6+mid.g*.5);if(k<4.5||k>8.5&&k<9.5){c=mix(c,vec3(.20,.13,.09),dirt*.05);rough_=mix(rough_,.9,dirt*mix(.2,.03,metal_));}
       diffuseColor.rgb=c;`)
       .replace("#include <roughnessmap_fragment>", "float roughnessFactor=clamp(rough_,.04,1.);").replace("#include <metalnessmap_fragment>", "float metalnessFactor=metal_;")
-      .replace("#include <normal_fragment_maps>", "normal=normalize(normal-normalMatrix_(gu*lean.x+gv*lean.y));").replace("#include <emissivemap_fragment>", "totalEmissiveRadiance+=lit;")
+      .replace("#include <normal_fragment_maps>", "normal=normalize(normal-normalMatrix_(gu*lean.x+gv*lean.y));").replace("#include <emissivemap_fragment>", `totalEmissiveRadiance+=lit;${lamps ? "if(k<4.5||k>5.5)totalEmissiveRadiance+=beside(normal,diffuseColor.rgb,roughnessFactor,metalnessFactor);" : ""}`)
       .replace("void main() {", "uniform mat3 normalMatrix;vec3 normalMatrix_(vec3 v){return normalMatrix*v;}\nvoid main() {");
     if (far) s.fragmentShader = s.fragmentShader.replace("#include <opaque_fragment>", "outgoingLight=seenFar(outgoingLight,vAt,cameraPosition);\n#include <opaque_fragment>");
   };
-  m.customProgramCacheKey = () => `arm-stuff-${size}-${far}`; m.glow = glow; return m;
+  m.customProgramCacheKey = () => `arm-stuff-${size}-${far}-${lamps}`; m.glow = glow;
+  m.shineFrom = (list) => { const mid = ({ a, b }) => a.map((v, k) => (v + b[k]) / 2), kept = []; for (const one of [...list].sort((a, b) => b.big - a.big)) { const at = mid(one); if (kept.length < LAMPS && !kept.some((had) => Math.hypot(...mid(had).map((v, k) => v - at[k])) < 0.012 + Math.min(0.02, had.r * 0.6))) kept.push(one); } near.lampMany.value = kept.length; kept.forEach(({ a, b, r, colour }, n) => { near.lampA.value.set([...a, r], n * 4); near.lampB.value.set([...b, 0.005 + r * 1.3], n * 4); near.lampC.value.set(colour, n * 3); }); };
+  m.standsAt = (group) => near.toGun.value.copy(group.matrixWorld).invert(); return m;
 };

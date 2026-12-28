@@ -28,13 +28,19 @@ An ordinary possession with a mark, `arm` (`pistol`, `shotgun`, `rifle`, `long`,
 
 ## How it looks
 
-A kind can have more than one look (`ARM_LOOKS` in `carriedArms.js`, kept on the thing as `armLook`). A look changes no number. `plain` is our own make (`models.js`); the others are ready-made (`made.js`). He chooses in his Things, "How it looks in your hand", between those marked `open`. The armoury sells the pistol in white and blue (`calibrator`, its screens show what is in it), the black market in black and yellow (`hazard`): our pick. Until its files are there, and if they can't be had, he holds our own make.
+A kind can have more than one look (`ARM_LOOKS` in `carriedArms.js`, kept on the thing as `armLook`). A look changes no number. `plain` is our own make (`models.js`); the two handguns are ready-made files (`made.js`); every other look is built by us of plates, tubes and screws after a shape the owner found (`rifles/`). He chooses in his Things, "How it looks in your hand", between those marked `open`. The armoury sells the pistol in white and blue (`calibrator`, its screens show what is in it), the black market in black and yellow (`hazard`): our pick. Until its files are there, and if they can't be had, he holds our own make.
 
-**The eighteen rifles are finished but belong to nobody yet.** The owner, 28 Dec 2026, 22:09: "dont commit races yet have a look over everything and allocate correctly". Once it is settled: mark those he can choose `open`, and put `armLook` on the weapons a people carries or sells. Nothing else has to change.
+**The rifles belong to nobody yet.** The owner, 28 Dec 2026, 22:09: "dont commit races yet have a look over everything and allocate correctly". Once it is settled: mark those he can choose `open`, and put `armLook` on the weapons a people carries or sells. Nothing else has to change.
 
-To hang one on somebody: `await fetchMade(look)`, then `createArm(kind, { stuff, look })`; 0 is the web of the thumb, the muzzle to -z, metres.
+**Why they are built and not loaded.** They were loaded at first, and the owner found them good from afar and "trash" in the hand (28 Dec, 22:13): a scan has round edges and smeared paint close up. So each is measured from the side and built anew: `rifles/plain.js`, `strange.js`, `iron.js`, `court.js`, `night.js`, `azure.js`. No files, and sharp at any distance.
 
-They are made in `scripts/space-age/arm-models/`. The pistols (`bake.py`, `weapons.py`) keep their own pictures, lettering taken off. The eighteen rifles (`rifles.py`, `catalog.py`, `materials.py`) came as bare shapes: what each part is made of is worked out there, and `catalog.py` says which part of which rifle is what, how thick it is and where the hands go. It needs numpy, scipy, numba, opencv, Pillow, trimesh, embreex and xatlas, and `meshoptimizer` beside `lighten.mjs`. A new one also needs its row in `ARM_LOOKS`, its name in `made.js`, its maker in `CREDITS.txt`.
+- `rifle(df, dy, low, work)` in `pieces.js` draws in the measures of the shape and moves it so that the grip lies in the hand; `measured()` does the same for points read off a picture. `pieces.js` also has what many share: sights, screws, joints, lamps, coils. What each stuff looks like is `KIND` in `kit.js`.
+- **What glows lights what is beside it.** The builder keeps every piece of a glowing stuff as a line of light (at most 40 a weapon, the biggest), and the material adds what falls on each spot (`shineFrom`, `standsAt`). A weapon is the same on both sides, so only its right side is kept.
+- A new one needs its maker in one of those files, its row in `ARM_LOOKS`, its name in `public/lang/catalog-en.json` and a line in `CREDITS.txt`.
+
+To hang one on somebody: `createArm(kind, { stuff, look })`, for the handguns after `await fetchMade(look)`; 0 is the web of the thumb, the muzzle to -z, metres.
+
+The handguns are made in `scripts/space-age/arm-models/` (`bake.py`, `weapons.py`): they keep their own pictures, lettering taken off. It needs numpy, scipy, numba, opencv, Pillow, trimesh, embreex and xatlas, and `meshoptimizer` beside `lighten.mjs`.
 
 ## Where he gets them, in the game
 

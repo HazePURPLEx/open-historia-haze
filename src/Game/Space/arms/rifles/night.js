@@ -29,7 +29,7 @@ const lantern = rifle(-34, -5, 3, (b, glass) => {
 });
 
 // 16: two wings with gold between them. (The upper one lies lower than in the shape, so that one can see over it.)
-const SHELL = { color: "#d6d4cd", rough: 0.24, metal: 0.05, kind: KIND.pearl, wear: 0 }, GOLD = { color: "#d3a94f", rough: 0.2, metal: 1, kind: KIND.metal, wear: 0 }, AMBER = GLOW("#ff9d1f"), UP = (y) => 90 + (y - 90) * 0.56;
+const SHELL = { color: "#c3c0b8", rough: 0.27, metal: 0.38, kind: KIND.pearl, wear: 0 }, GOLD = { color: "#d3a94f", rough: 0.2, metal: 1, kind: KIND.metal, wear: 0 }, AMBER = GLOW("#ff9d1f"), UP = (y) => 90 + (y - 90) * 0.56;
 const wing = rifle(-23, -18, 4, (b, glass) => {
   const blade = (rows) => rows.map(([f, w, t, m, l, k = 0.3]) => sixth(f, w, t, m, l, Math.max(0.8, w * k), Math.max(0.8, w * 0.3)));
   b.of(SHELL).skin(blade([[686, 1.6, UP(138), UP(136.6), UP(135)], [440, 20, UP(182), UP(126), UP(107)], [380, 25, UP(189), UP(122), UP(103)], [328, 28, UP(196), UP(118), 89], [240, 20, UP(205), UP(166), UP(147)], [152, 2, UP(215), UP(213), UP(211)]])).skin(blade([[686, 1.6, 66, 64.4, 63], [440, 20, 74, 54, 4], [380, 25, 75, 52, -12], [328, 28, 88, 50, -24], [240, 20, 14, -10, -44], [152, 2, -59, -61, -63]]));

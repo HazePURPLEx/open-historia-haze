@@ -3,10 +3,6 @@ The ready-made weapons of Open Historia
 calibrator: "ARMA SCI-FI 3D" by joaopessini.adv, Meshy Community, CC0 1.0 (public domain).
 hazard: "Sci-Fi HandGun Biohazard Stylized" by DemonDevaGame, Meshy Community,
 CC0 1.0 (public domain).
-ash, bellows, broker, compact, current, forge, furnace, lantern, lintel,
-longreach, patrol, reef, slab, tide, warden, wheel, willow, wing: the shapes of
-the "Sci-Fi Rifles Catalog" by neetu1985.com, Meshy Community, CC0 1.0 (public
-domain). All their colours and materials are ours (rifles.py).
 CC0: https://creativecommons.org/publicdomain/zero/1.0/
 
 Changes (scripts/space-age/arm-models/bake.py): far fewer triangles, laid out
@@ -14,3 +10,8 @@ anew, cut into what moves, lettering taken off, and what shines kept as a
 picture of its own. The screens of the first one are drawn by the game.
 
 Shown in the hand on foot (src/Game/Space/arms/made.js).
+
+Built by us after shapes of others, with no file of theirs in the game
+(src/Game/Space/arms/rifles/): eighteen rifles after the "Sci-Fi Rifles Catalog"
+by neetu1985.com, and two after "Azure Railgun" and "Azure Pulse Cannon", all
+from Meshy, CC0 1.0 (public domain).

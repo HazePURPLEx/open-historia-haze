@@ -1,7 +1,7 @@
 /*! Open Historia — weapons whose look the owner found: ready-made models, read from files © 2026 Nicholas Krol, AGPL-3.0-or-later (see LICENSE). */
 // public/space-age/arms/<look>.bin and four pictures of each, made by scripts/space-age/arm-models/bake.py; whose they were: CREDITS.txt there. Metres, 0 where the web of
 // the thumb lies, the muzzle to -z, as models.js has it. What moves is a part of its own; what the model never had (a magazine, a barrel under the slide) is built here.
-import { BufferAttribute, BufferGeometry, CanvasTexture, DoubleSide, Group, Mesh, MeshBasicMaterial, MeshStandardMaterial, ObjectSpaceNormalMap, SRGBColorSpace, TextureLoader } from "three";
+import { BufferAttribute, BufferGeometry, CanvasTexture, DoubleSide, Mesh, MeshBasicMaterial, MeshStandardMaterial, ObjectSpaceNormalMap, SRGBColorSpace, TextureLoader } from "three";
 import { builder } from "./kit.js";
 
 const FILES = `${import.meta.env?.BASE_URL || "/"}space-age/arms/`;
@@ -10,9 +10,7 @@ const LOOKS = Object.freeze({
   hazard: { inner: (b) => { b.of("dark").block(-8, 8, 14, 33, -52, 132, 1); b.of("steel").turn([[60, 7.6], [147, 7.6]], { y: 27.4 }); }, mag: [[-4, -28], [-26, -100], [-60, -96], [-38, -28]], muzzle: [155, 27.4], sight: [49.2, -150], eject: [15, 38, 42], down: [-0.35, -1] },
   calibrator: { inner: (b) => { b.of("dark").block(-5, 5, 32, 47, -40, 224, 1); b.of("steel").turn([[20, 5.6], [228, 5.6]], { y: 45 }); }, mag: [[0, -24], [-16, -84], [-50, -78], [-34, -24]], muzzle: [237, 45], sight: [74, -150], eject: [14, 60, 48], down: [-0.3, -1], glass: [[4, 74, 10.4, 7.4]], dot: "#ff2a1c", rounds: true },
 });
-// The eighteen rifles (scripts/space-age/arm-models/rifles.py): their measures are in their files.
-const RIFLES = new Set(["ash", "bellows", "broker", "compact", "current", "forge", "furnace", "lantern", "lintel", "longreach", "patrol", "reef", "slab", "tide", "warden", "wheel", "willow", "wing"]);
-export const isMade = (look) => Object.hasOwn(LOOKS, look ?? "") || RIFLES.has(look);
+export const isMade = (look) => Object.hasOwn(LOOKS, look ?? "");
 
 /** The shapes in one file: { parts: { name: geometry }, pivot, screens }. Pure. */
 export const readMade = (buffer) => {
@@ -21,7 +19,7 @@ export const readMade = (buffer) => {
     const spots = new Uint16Array(buffer, base + at, points * 3), flat = new Uint16Array(buffer, base + at + points * 6, points * 2), index = new Uint16Array(buffer, base + at + points * 10, corners), own = name === "trigger" ? told.pivot : [0, 0, 0], g = new BufferGeometry();
     g.setAttribute("position", new BufferAttribute(Float32Array.from(spots, (v, n) => told.low[n % 3] + (v / 65535) * wide[n % 3] - own[n % 3]), 3)); g.setAttribute("uv", new BufferAttribute(flat, 2, true)); g.setIndex(new BufferAttribute(index, 1)); g.computeVertexNormals(); g.computeBoundingSphere(); parts[name] = g;
   }
-  return { parts, pivot: told.pivot || [0, 0, 0], screens: told.screens || {}, hand: told.hand || null };
+  return { parts, pivot: told.pivot || [0, 0, 0], screens: told.screens || {} };
 };
 
 // Each figure as seven bars, as a small screen shows it: top, the two upper sides, middle, the two lower sides, bottom.
@@ -45,17 +43,9 @@ export const fetchMade = (look) => {
 };
 export const madeNow = (look) => kept.get(look)?.now || null;
 
-// One of the rifles: it has no trigger of its own to move, and only some have a magazine that comes off. What shines on it does so more as it is used.
-const madeRifle = (now, stuff) => {
-  const { hand } = now, parts = { trigger: new Group() }, own = [], still = []; const mesh = (shape, of) => { const one = new Mesh(shape, of); one.frustumCulled = false; one.receiveShadow = true; return one; };
-  for (const [name, shape] of Object.entries(now.parts)) { if (name === "body") still.push(mesh(shape, now.stuff)); else parts[name] = mesh(shape, now.stuff); }
-  if (hand.bore) { const b = builder(), [f, y] = hand.muzzle; b.of("bore").turn([[f - 4, 0.1], [f - 4, hand.bore], [f + 0.8, hand.bore], [f + 0.8, 0.1]], { y }); const shape = b.done(); own.push(shape); still.push(mesh(shape, stuff)); }
-  return { ...hand, parts, still, own, hold: "under", shines: (much) => { now.stuff.emissiveIntensity = SHINES * (1 + 1.2 * much); } };
-};
-
 /** What models.js's createArm needs of one that has been fetched: its measures, its parts as meshes, and `rounds(left, holds)` for its screens. `stuff`: createArmStuff's, for what is built here. */
 export const madeArm = (look, stuff) => {
-  const now = madeNow(look); if (now.hand) return madeRifle(now, stuff); const row = LOOKS[look], parts = {}, own = [], still = []; const mesh = (shape, of) => { const one = new Mesh(shape, of); one.frustumCulled = false; one.receiveShadow = true; return one; }, built = (work) => { const b = builder(); work(b); const shape = b.done(); own.push(shape); return mesh(shape, stuff); };
+  const now = madeNow(look), row = LOOKS[look], parts = {}, own = [], still = []; const mesh = (shape, of) => { const one = new Mesh(shape, of); one.frustumCulled = false; one.receiveShadow = true; return one; }, built = (work) => { const b = builder(); work(b); const shape = b.done(); own.push(shape); return mesh(shape, stuff); };
   for (const [name, shape] of Object.entries(now.parts)) { const one = mesh(shape, now.stuff); if (name === "body") still.push(one); else parts[name] = one; } parts.trigger.position.set(...now.pivot); still.push(built(row.inner)); parts.mag.add(built((b) => b.of("black").side(row.mag, -11, 11, { b: 1 }).of("brass").turn([[-26, 0.1], [-26, 4.9], [-8, 4.9], [-2, 3], [0, 0.4]], { x: 0, y: row.mag[0][1] + 4, many: 14 })));
   let rounds = null; if (row.rounds) {
     const canvas = document.createElement("canvas"); canvas.width = 256; canvas.height = 88; const ink = canvas.getContext("2d"), map = new CanvasTexture(canvas), of = new MeshBasicMaterial({ map, toneMapped: false }); map.colorSpace = SRGBColorSpace; map.anisotropy = 8; own.push(map, of);
