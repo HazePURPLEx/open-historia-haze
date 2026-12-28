@@ -192,127 +192,6 @@
   "ships": []
  },
  {
-  "name": "street",
-  "inside": {
-   "lifts": [
-    -83.45,
-    47.45
-   ],
-   "uses": {
-    "1/0": "Bar",
-    "-1/0": "Market",
-    "-1/1": "Workshop",
-    "1/1": "Rooms"
-   },
-   "boards": [
-    {
-     "x": 0.8,
-     "y": 1.75,
-     "z": 4.9,
-     "rows": [
-      [
-       "Carry medicine to Mars",
-       "\u00a340,000"
-      ],
-      [
-       "Find a lost freighter",
-       "\u00a395,000"
-      ],
-      [
-       "Guard a convoy",
-       "\u00a3120,000"
-      ],
-      [
-       "Catch a pirate",
-       "\u00a3300,000"
-      ]
-     ]
-    }
-   ]
-  },
-  "beyond": {
-   "over": [
-    -72,
-    22
-   ],
-   "high": 120,
-   "turn": [
-    0,
-    0,
-    176
-   ],
-   "sun": [
-    -0.8,
-    0.42,
-    -0.42
-   ]
-  },
-  "eye": [
-   -10,
-   1.7,
-   5.4
-  ],
-  "to": [
-   14,
-   6.2,
-   2.2
-  ],
-  "fov": 66,
-  "w": 1920,
-  "h": 1080,
-  "people": [
-   {
-    "who": "him",
-    "name": "Omar Diallo",
-    "age": 41,
-    "at": [
-     -3.6,
-     0.02,
-     7.3
-    ],
-    "turn": -15,
-    "face": "warm"
-   },
-   {
-    "who": "her",
-    "name": "Ines Costa",
-    "age": 33,
-    "at": [
-     -3.4,
-     0.02,
-     8.5
-    ],
-    "turn": 200,
-    "face": "warm"
-   },
-   {
-    "who": "her",
-    "name": "Mei Chen",
-    "age": 38,
-    "at": [
-     8.5,
-     0.02,
-     6.6
-    ],
-    "turn": -80,
-    "face": "warm",
-    "pose": "stand+armsdown"
-   },
-   {
-    "who": "him",
-    "name": "Diego Lopez",
-    "age": 44,
-    "at": [
-     -0.7,
-     0.02,
-     3.35
-    ],
-    "turn": 60,
-    "face": "warm"
-   }
-  ]
- },
- {
   "name": "dock-near",
   "dock": {
    "size": "wheel",
@@ -410,6 +289,131 @@
    "craft": "kestrel",
    "leave": true
   },
+  "over": [
+   -72,
+   22
+  ],
+  "w": 1280,
+  "h": 720
+ },
+ {
+  "name": "hall",
+  "aboard": {
+   "size": "wheel",
+   "craft": "kestrel",
+   "room": "harbour",
+   "at": [
+    -15.5,
+    8.6,
+    2.25,
+    0.02
+   ]
+  },
+  "place": "earth",
+  "over": [
+   -72,
+   22
+  ],
+  "w": 1280,
+  "h": 720
+ },
+ {
+  "name": "hall-first",
+  "aboard": {
+   "size": "wheel",
+   "craft": "kestrel",
+   "room": "harbour"
+  },
+  "place": "earth",
+  "over": [
+   -72,
+   22
+  ],
+  "w": 1280,
+  "h": 720
+ },
+ {
+  "name": "hall-bastion",
+  "aboard": {
+   "size": "wheel",
+   "craft": "bastion",
+   "room": "harbour",
+   "at": [
+    -19,
+    -8.6,
+    1.0,
+    0.05
+   ]
+  },
+  "place": "earth",
+  "over": [
+   -72,
+   22
+  ],
+  "w": 1280,
+  "h": 720
+ },
+ {
+  "name": "street-first",
+  "aboard": {
+   "size": "wheel",
+   "room": "street 0"
+  },
+  "place": "earth",
+  "over": [
+   -72,
+   22
+  ],
+  "w": 1280,
+  "h": 720
+ },
+ {
+  "name": "street-bar",
+  "aboard": {
+   "size": "wheel",
+   "room": "street 0",
+   "at": [
+    -36,
+    6.2,
+    1.35,
+    0.06
+   ]
+  },
+  "place": "earth",
+  "over": [
+   -72,
+   22
+  ],
+  "w": 1280,
+  "h": 720
+ },
+ {
+  "name": "street-end",
+  "aboard": {
+   "size": "wheel",
+   "room": "street 0",
+   "at": [
+    -100,
+    3,
+    -1.5,
+    0.08
+   ]
+  },
+  "place": "earth",
+  "over": [
+   -72,
+   22
+  ],
+  "w": 1280,
+  "h": 720
+ },
+ {
+  "name": "twin-street",
+  "aboard": {
+   "size": "twin",
+   "room": "street 1"
+  },
+  "place": "earth",
   "over": [
    -72,
    22

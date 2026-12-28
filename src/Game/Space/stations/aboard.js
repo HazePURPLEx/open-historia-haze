@@ -1,0 +1,74 @@
+/*! Open Historia — on foot in a station: the harbour with his ship in it, the lift, and the street © 2026 Nicholas Krol, AGPL-3.0-or-later (see LICENSE). */
+// Everything StationWalk.jsx puts a screen round. Two kinds of rooms, one at a time: the harbour (hall.js) and a street (inside.js); he goes between them by the lift. He walks
+// on flat ground in both (walk/walker.js, walk/solid.js), and the street is only drawn bent. It reads and writes no save.
+import { Group, Vector3 } from "three";
+import { createPeople } from "../arms/people.js";
+import { createSolid } from "../walk/solid.js";
+import { createWalker, EYE } from "../walk/walker.js";
+import { createHall } from "./hall.js";
+import { createHouse, createInside } from "./inside.js";
+import { FRONT, usesBy } from "./street.js";
+import { STATIONS } from "./look.js";
+
+export const SEES = 65; const TALKS = 42, NEAR = 3.4, ROOM = 0.55, HOP = 9.81, half = (v) => Math.max(-1, Math.min(1, v));
+// How far its street is from the axis, how far along it one can go, and where the lifts of its spokes come down (as look.js draws them).
+const RINGS = Object.freeze({ wheel: { r: 125, reach: 128, streets: 1 }, twin: { r: 250, reach: 154, streets: 2 } });
+/** What each counter is called over its door, and which of them stand in which street. */
+export const COUNTERS = Object.freeze({ bar: "Bar", market: "Market", mend: "Workshop", bed: "Rooms", yard: "Yard" });
+export const streetsOf = (size, does) => { const has = Object.keys(COUNTERS).filter((one) => does.includes(one)); return RINGS[size].streets < 2 ? [has] : [has.filter((one) => one !== "yard"), has.filter((one) => ["yard", "market", "bar"].includes(one)).sort((a) => (a === "yard" ? -1 : 0))]; };
+
+/** `does`: what can be done there (runtime/space/age/stations.js); `craft`: his ship if it lies here, or null; `beyond`: beyond.js's, or null; `folk(street)`: who is about in a street, stationFolk.js's; `board`: [[what, what it pays]]; `looks(one)`: how somebody looks; `base`: where the scene maker keeps its people. */
+export const createAboard = ({ canvas, size, does, craft = null, beyond = null, folk = () => [], board = [], looks = () => null, base, calm = false, keep = false }) => {
+  const house = createHouse({ canvas, keep }), { camera } = house, ring = RINGS[size], lift = -ring.r * (Math.PI / 6), rooms = new Map(), streets = streetsOf(size, does); let room = null, walker = null, held_ = {}, talks = null, sees = SEES, seconds = 0, gone = false, shadows = 0; const flat = { matrixWorld: { elements: new Float64Array(16) } }, head = new Vector3();
+  // --- The rooms, each made when he first comes to it
+  const harbour = () => {
+    const hall = createHall({ house, size, craft, beyond: beyond?.mesh }), solid = hall.into(createSolid()), { long, wide, ship } = hall, beside = ship ? Math.min(wide - 2, ship.half + 1.6) : 3;
+    // (Two who work there stand beside it, so that one sees how large it is.)
+    const hands = folk(-1).slice(0, 2).map((one, n) => ({ ...one, stays: true, x: ship ? ship.x + (n ? ship.long * 0.1 : -ship.long * 0.08) : n * 3, z: (n ? -1 : 1) * Math.min(wide - 1.8, (ship ? ship.half : 2) + 0.5), turn: n ? Math.PI * 0.8 : -Math.PI * 0.35 }));
+    return { name: "harbour", draw: hall, solid, rows: hands, mids: [-long / 4, long / 4], from: ship ? { x: Math.max(1.5 - long / 2, ship.x - ship.long * 0.5 - 4.5), z: beside, turn: Math.PI * 0.4 } : { x: 0, z: 3, turn: Math.PI / 2 }, back: { x: hall.lift.x - 1.6, z: 0, turn: -Math.PI / 2 }, spots: [{ what: "lift", x: hall.lift.x, z: 0, r: 3 }, ...(ship ? [{ what: "ship", x: ship.x, z: 0, r: ship.half + 1.9, along: ship.long / 2 }] : [])] };
+  };
+  const street = (n) => {
+    const names = streets[n], uses = usesBy(lift, names.map((one) => COUNTERS[one])), inside = createInside({ house, size, r: ring.r, reach: ring.reach, second: n === 1, lifts: [lift, -lift], uses, boards: does.includes("jobs") ? [{ x: lift + 16, y: 1.75, z: 4.9, rows: board }] : [], beyond: beyond?.mesh, sun: beyond?.sun }), solid = createSolid(), { shape, trees, houses } = inside.at;
+    solid.add({ position: inside.flat, stuff: shape.attributes.stuff.array, index: shape.index.array }); for (const one of trees) if (one.y < 0.6) solid.post(one.x, one.z, one.bush ? Math.min(0.5, one.r * 0.6) : 0.28);
+    const at = Object.fromEntries(names.map((key) => { const one = houses.find(({ use }) => use === COUNTERS[key]); return [key, { x: one.x + (key === "bar" ? 9.4 : 5.2), z: one.side * (FRONT - 1.2), side: one.side }]; }));
+    const rows = folk(n).map((one, k) => { const own = at[one.keeps]; if (own) return { ...one, stays: true, x: own.x, z: own.z, turn: own.side > 0 ? Math.PI : 0 }; const table = inside.at.tables[(k * 2 + 1) % Math.max(1, inside.at.tables.length)], seated = k % 3 === 0 && table; return seated ? { ...one, stays: true, x: table.x + 0.2, z: table.z - Math.sign(table.z) * 1.15, turn: table.z > 0 ? 0.2 : Math.PI - 0.2 } : { ...one, x: lift + 14 + k * 9, z: k % 2 ? 7.5 : -7.5, turn: k }; });
+    return { name: `street ${n}`, draw: inside, solid, rows, mids: [lift, lift + 50, 50 + lift + 60].filter((x) => x < ring.reach - 20), from: { x: lift + 6.4, z: 1.2, turn: Math.PI / 2 }, back: { x: lift + 6.4, z: 1.2, turn: Math.PI / 2 }, spots: [...[lift, -lift].map((x) => ({ what: "lift", x, z: 0, r: 6.6 })), ...(does.includes("jobs") ? [{ what: "jobs", x: lift + 16, z: 4.9, r: NEAR }] : []), ...names.map((what) => ({ what, x: at[what].x, z: at[what].z, r: NEAR }))] };
+  };
+  // Those who are about there. In the street each stands in a box of their own that is turned to where it bends.
+  const peopled = (it) => {
+    const domes = it.mids.map((x) => ({ x, z: 0, open: [] })), nearest = (x) => domes.reduce((best, one, n) => (Math.abs(one.x - x) < Math.abs(domes[best].x - x) ? n : best), 0), air = { domes, ways: [], under: (x) => nearest(x), airAt: () => 1, chokes: () => 0, pull: () => [0, 0], stopped: (_, x, z) => ({ x, z }) };
+    const scene = { add: (group) => { const box = new Group(); box.add(group); it.draw.scene.add(box); } }; it.people = createPeople({ scene, base, city: { domes: [], ways: [], plots: [] }, air, solid: it.solid, looks }); it.filled = it.people.fill(it.rows);
+  };
+  const into = (name, back = false) => {
+    if (!rooms.has(name)) { const made = name === "harbour" ? harbour() : street(Number(name.split(" ")[1])); rooms.set(name, made); peopled(made); } room = rooms.get(name);
+    const barred = { ...room.solid, clear: (x, z, ...how) => { const to = room.solid.clear(x, z, ...how); if (walker) for (const one of room.people.all) { const dx = to.x - one.x, dz = to.z - one.z, far = Math.hypot(dx, dz); if (far < ROOM && far > 1e-4 && Math.hypot(walker.me.x - one.x, walker.me.z - one.z) > far) { to.x = one.x + (dx / far) * ROOM; to.z = one.z + (dz / far) * ROOM; } } return to; } };
+    walker = null; walker = createWalker({ ...(back ? room.back : room.from), solid: barred, gravity: HOP }); held_ = {}; shadows = 0; return room;
+  };
+  const eyeOf = () => { const { me } = walker, bob = calm || me.air ? 0 : Math.sin(me.steps * 4.4) * 0.018 * Math.min(1, Math.hypot(me.vx, me.vz)); return [me.x, me.y + EYE + bob, me.z]; };
+  return {
+    house, streets, get room() { return room?.name || ""; }, get walker() { return walker; }, get people() { return room?.people.all || []; }, get ship() { return room?.draw.ship || null; }, get talks() { return talks; }, get filled() { return room?.filled; },
+    /** He comes to a room: "harbour", or "street 0". `back`: by the lift. */ into,
+    /** What he can press E at: { what, one }, the nearest of a counter, the lift, his ship ("ship") or somebody ("person"); null. */
+    see() {
+      if (!room || talks) return null; const { me } = walker, fx = Math.sin(me.turn), fz = -Math.cos(me.turn); let best = null, most = -Infinity;
+      const offer = (what, x, z, r, one = null, edge = 0) => { const dx = x - me.x, dz = z - me.z, far = Math.hypot(dx, dz); if (far > r) return; const front = far < 0.4 ? 1 : (dx * fx + dz * fz) / far; if (front < 0.25 && far > 1.2) return; const worth = front * 2 - (far - edge) / 3; if (worth > most) { most = worth; best = { what, one }; } };
+      for (const one of room.people.all) offer("person", one.x, one.z, 2.4, one.row); for (const one of room.spots) { const x = one.along ? one.x + Math.max(-one.along, Math.min(one.along, me.x - one.x)) : one.x; offer(one.what, x, one.z, one.r, null, one.what === "ship" ? one.r : one.what === "lift" ? 4 : 0); } return best;
+    },
+    /** He talks to one of them, or to nobody any more. */
+    talk(one) { if (talks?.body) talks.body.talks = null; talks = one; if (one?.body) one.body.talks = walker.me; },
+    /** Where on the picture something over somebody's head goes: [across, down], 0 to 1. */
+    over(one) { head.set(...room.draw.bend([one.body.x, 2.05, one.body.z])).project(camera); return [(half(head.x) + 1) / 2, (1 - half(head.y)) / 2]; },
+    look(right, up) { walker.look(right, up); },
+    /** One moment. `held`: walker.js's keys. */
+    step(dt, held = {}) {
+      if (!room) return; held_ = talks ? {} : held; seconds += dt; if (!calm) house.all.seconds.value += dt; const { me } = walker; walker.step(dt, held_);
+      if (talks?.body) { const to = Math.atan2(talks.body.x - me.x, me.z - talks.body.z) - me.turn; me.turn += Math.atan2(Math.sin(to), Math.cos(to)) * (1 - Math.exp(-dt * 5)); me.up += (0 - me.up) * (1 - Math.exp(-dt * 4)); }
+      sees += ((talks ? TALKS : SEES) - sees) * (1 - Math.exp(-dt * 5)); camera.fov = sees; camera.updateProjectionMatrix(); const eye = eyeOf(); room.draw.see(eye, me.turn, me.up);
+      // (The people are moved as if all were flat, so they are told where he is in the same way.)
+      const e = flat.matrixWorld.elements; e[12] = eye[0]; e[13] = eye[1]; e[14] = eye[2]; e[8] = -Math.sin(me.turn); e[9] = 0; e[10] = Math.cos(me.turn); for (const one of room.people.all) room.draw.stand(one.view.group.parent, one.x); room.people.step(dt, { threat: null, camera: flat, reach: 70 });
+    },
+    draw() { shadows += 1; return room.draw.render(calm ? 0 : seconds * (Math.PI * 2 / STATIONS[size].turns), shadows % 3 === 1); },
+    size: (w, h, dots) => house.size(w, h, dots), get gone() { return gone; },
+    dispose() { gone = true; for (const one of rooms.values()) { one.people.dispose(); one.draw.dispose(); } rooms.clear(); beyond?.dispose(); house.dispose(); },
+  };
+};

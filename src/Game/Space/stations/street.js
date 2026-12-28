@@ -1,5 +1,5 @@
 /*! Open Historia — the street inside a station's wheel © 2026 Nicholas Krol, AGPL-3.0-or-later (see LICENSE). */
-// A design: nothing in the game opens this yet. Worked out flat, as walk/solid.js and walk/walker.js want it, and bent into the wheel as it is drawn (bend.js).
+// Worked out flat, as walk/solid.js and walk/walker.js want it, and bent into the wheel as it is drawn (bend.js).
 // The materials are the walk's (walk/shapes.js, walk/stuff.js). Metres.
 import { hash } from "../ground/land.js";
 import { circle, builder, KIND, rounded } from "../walk/shapes.js";
@@ -34,10 +34,12 @@ const house = (b, h, out) => {
   if (h.use === "Market") for (let n = 0; n < 4; n += 1) stall(b, x - 7.5 + n * 5, face - side * 2.9, side, n + Math.round(luck * 9));
 };
 /** The whole of it: { solid: a shape (flat), trees, grass, lamps, signs, glows: [{ x, y, z }], gaps: where one can look out at the side }. `lifts`: where the spokes come down. */
-export const streetOf = ({ from, to, lifts = [], uses = {}, boards = [] }) => {
+/** Where the counters stand beside the lift at `lift`, for housesOf: `names`: up to four of them, the nearest first. */
+export const usesBy = (lift, names) => { const n = Math.ceil((lift + 25) / SLOT), spots = [`1/${n}`, `-1/${n}`, `-1/${n + 1}`, `1/${n + 1}`]; return Object.fromEntries(names.slice(0, 4).map((name, k) => [spots[k], name])); };
+export const streetOf = ({ from, to, lifts = [], uses = {}, boards = [], ends = false }) => {
   const b = builder(), out = { trees: [], grass: [], lamps: [], signs: [], glows: [], gaps: [], tables: [], boards }, houses = housesOf(from, to, uses), inLift = (x, by = 0) => lifts.some((one) => Math.abs(x - one) < 13 + by), square = (x) => inLift(x);
   // The ground: a walk on either side of a green, and squares where the lifts come down.
-  for (let x = from; x < to; x += 1.5) { const mid = x + 0.75; if (square(mid)) strip(b, x, x + 1.5, -FRONT, FRONT, 0, paving, STONE); else { strip(b, x, x + 1.5, 4, FRONT, 0, paving, PAVE); strip(b, x, x + 1.5, -FRONT, -4, 0, paving, PAVE); strip(b, x, x + 1.5, -4, 4, 0.12, grass, LAWN); for (let n = 0; n < 60; n += 1) out.grass.push({ x: x + 1.5 * hash(n, Math.round(x * 2), 1), y: 0.1, z: -3.8 + 7.6 * hash(n, Math.round(x * 2), 2), tall: 0.32 }); } for (const s of [-1, 1]) strip(b, x, x + 1.5, s > 0 ? FRONT : -ACROSS, s > 0 ? ACROSS : -FRONT, 0, paving, PAVE); }
+  for (let x = from; x < to; x += 1.5) { const mid = x + 0.75; if (square(mid)) strip(b, x, x + 1.5, -FRONT, FRONT, 0, paving, STONE); else { strip(b, x, x + 1.5, 4, FRONT, 0, paving, PAVE); strip(b, x, x + 1.5, -FRONT, -4, 0, paving, PAVE); strip(b, x, x + 1.5, -4, 4, 0.12, grass, LAWN); for (let n = 0; n < 60; n += 1) out.grass.push({ x: x + 1.5 * hash(n, Math.round(x * 2), 1), y: 0.1, z: -3.8 + 7.6 * hash(n, Math.round(x * 2), 2), tall: 0.32 }); } if (square(mid) !== square(mid + 1.5) && x + 1.5 < to) b.box(x + 1.5, 0, 0.12, 4.2, -0.3, 0.2, printed, STONE); for (const s of [-1, 1]) strip(b, x, x + 1.5, s > 0 ? FRONT : -ACROSS, s > 0 ? ACROSS : -FRONT, 0, paving, PAVE); }
   for (let x = Math.ceil(from / 3) * 3; x < to; x += 3) if (!square(x + 1.5)) for (const s of [-4.1, 4.1]) curb(b, x, x + 3, s, 0.2, printed, STONE);
   for (const one of houses) house(b, one, out);
   // Between the houses, a window from the street's end to the wall: a rail, a bench, and space.
@@ -46,6 +48,12 @@ export const streetOf = ({ from, to, lifts = [], uses = {}, boards = [] }) => {
   const half = (s) => ROOF.map(([z, y]) => [z * s, y]);
   for (let x = Math.ceil(from / 7.5) * 7.5; x <= to; x += 7.5) for (const s of [-1, 1]) { const line = half(s); for (let n = 0; n < line.length - 1; n += 1) b.bar([x, line[n][1], line[n][0]], [x, line[n + 1][1], line[n + 1][0]], 0.2, metal, STEEL, { sides: 6 }); }
   for (let x = Math.ceil(from / 2.5) * 2.5; x < to; x += 2.5) { for (const s of [-1, 1]) { for (const [z, y] of half(s)) b.bar([x, y, z], [x + 2.5, y, z], z ? 0.09 : 0.22, metal, STEEL, { sides: 5 }); b.box(x + 1.25, s * 5.6, 1.2, 0.5, 22.7, 22.95, metal, STEEL).quad([[x + 0.1, 22.68, s * 5.6 - 0.42], [x + 2.4, 22.68, s * 5.6 - 0.42], [x + 2.4, 22.68, s * 5.6 + 0.42], [x + 0.1, 22.68, s * 5.6 + 0.42]], lamp, "#fff1dc"); } }
+  // (`ends`: a wall across at both, with the door to the homes in it.)
+  if (ends) for (const [x, s] of [[from, 1], [to, -1]]) {
+    for (const k of [-1, 1]) for (let n = 0; n < ROOF.length - 1; n += 1) { const [z0, y0] = ROOF[n], [z1, y1] = ROOF[n + 1]; b.quad([[x, 0, z0 * k], [x, 0, z1 * k], [x, y1, z1 * k], [x, y0, z0 * k]], panel, WHITE, { both: true }); }
+    for (const y of [4.6, 9.2, 13.8]) b.box(x + s * 0.12, 0, 0.12, y < 13 ? ACROSS : 21, y, y + 0.3, metal, STEEL);
+    b.box(x + s * 0.2, 0, 0.2, 3.4, 0, 3.6, metal, DARK).box(x + s * 0.3, 0, 0.2, 2.9, 0, 3.2, panel, WHITE).box(x + s * 0.42, 0, 0.12, 0.04, 0, 3.2, metal, DARK).box(x + s * 0.55, 0, 0.35, 3, 3.75, 3.85, lamp, "#ffe2b8"); out.signs.push({ x: x + s * 0.62, y: 4.25, z: 0, face: s, text: "Homes" });
+  }
   // Lifts to the docks, in the spokes: a round shaft of glass.
   for (const x of lifts) {
     b.walls(circle(x, 0, LIFT, 28), 0, 3.6, shop, WHITE, { luck: 0.2 }).walls(circle(x, 0, LIFT, 28), 3.6, 4.6, panel, WHITE); for (let y = 4.6; y < RIDGE - 0.5; y += 4.85) b.walls(circle(x, 0, LIFT - 0.1, 28), y, y + 4.5, glass, "#8fa6ad", { luck: 0.7 }).block(circle(x, 0, LIFT + 0.12, 28), y + 4.5, y + 4.85, panel, WHITE, { under: true });
