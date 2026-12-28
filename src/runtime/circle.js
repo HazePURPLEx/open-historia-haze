@@ -161,6 +161,8 @@ export const normalizePerson = (raw) => {
   // him"), and when he last saw them.
   person.standing = standingOf(raw.standing);
   person.lastSeen = dateOf(raw.lastSeen);
+  // The day they died, where it is known.
+  const died = person.status === "dead" ? dateOf(raw.died) : ""; if (died) person.died = died;
   // Since when he has known them.
   person.since = dateOf(raw.since);
   // What they are to him, and what they have been. One of his friends (an old save's) is a friend; of those he does not
