@@ -60,11 +60,41 @@ const SKINS = {
   ice: (x, y, z) => grey([206, 208, 212], cratered(CERES, x, y, z) * 0.7 + (cloudy(x * 6, y * 6, z * 6, 131, 3) - 0.5) * 0.2),
   triton: (x, y, z, lat) => grey(mix([214, 200, 192], [236, 214, 200], smooth(10, -40, lat)), (cloudy(x * 9, y * 9, z * 9, 141, 3) - 0.5) * 0.3),
 };
+// The giants round other stars (world/worldTypes.js): each look has its colours from the south pole to the north, how torn its belts are and how many storms
+// stand in them. A key is `<look>:<seed>`, and the seed shifts and bends the belts and puts the storms, so that no two of one look are the same.
+const GIANTS = {
+  jove: [[[104, 84, 70], [158, 132, 108], [212, 194, 168], [164, 104, 66], [236, 224, 204], [176, 112, 70], [222, 204, 176], [150, 118, 92], [104, 84, 72]], 0.055, 4],
+  cream: [[[150, 128, 92], [204, 182, 136], [232, 214, 166], [244, 230, 190], [224, 202, 150], [196, 170, 120], [138, 122, 94]], 0.02, 0],
+  rust: [[[72, 34, 24], [146, 66, 38], [206, 122, 76], [112, 44, 28], [232, 176, 130], [150, 58, 32], [194, 108, 66], [78, 36, 26]], 0.075, 5],
+  deep: [[[16, 34, 88], [28, 70, 150], [54, 112, 196], [30, 78, 160], [104, 164, 222], [34, 82, 168], [18, 42, 104]], 0.06, 2],
+  teal: [[[14, 62, 70], [34, 116, 122], [98, 178, 172], [36, 122, 128], [186, 222, 206], [44, 134, 136], [16, 70, 80]], 0.05, 2],
+  storm: [[[92, 108, 124], [172, 188, 200], [236, 241, 244], [116, 138, 158], [246, 248, 249], [140, 160, 178], [222, 230, 236], [98, 114, 130]], 0.12, 8],
+  amber: [[[110, 62, 18], [182, 116, 38], [236, 180, 84], [160, 92, 28], [248, 214, 136], [196, 126, 44], [116, 66, 22]], 0.045, 3],
+  slate: [[[34, 40, 46], [72, 82, 90], [124, 134, 138], [58, 66, 74], [164, 170, 168], [66, 76, 84], [38, 44, 50]], 0.065, 3],
+  jade: [[[86, 116, 92], [138, 172, 136], [186, 212, 172], [152, 186, 148], [214, 230, 198], [146, 180, 146], [92, 124, 100]], 0.022, 1],
+  ink: [[[8, 12, 26], [18, 28, 54], [36, 54, 92], [14, 22, 44], [58, 84, 124], [16, 26, 50], [8, 14, 28]], 0.08, 2],
+  salmon: [[[132, 76, 60], [204, 130, 104], [240, 190, 164], [212, 134, 106], [250, 220, 200], [196, 118, 92], [136, 82, 66]], 0.04, 2],
+  ember: [[[26, 12, 10], [58, 20, 14], [214, 84, 26], [44, 16, 12], [250, 142, 48], [52, 18, 12], [190, 66, 22], [28, 12, 10]], 0.11, 3],
+  scorched: [[[40, 26, 20], [104, 58, 36], [62, 38, 28], [170, 96, 54], [54, 32, 24], [138, 78, 46], [38, 24, 20]], 0.07, 4],
+};
+const giants = new Map();
+const giantOf = (key) => {
+  if (giants.has(key)) return giants.get(key); const [look, tail] = key.split(":"), seed = Number(tail) || 1, [colours, turb, storms] = GIANTS[look], by = (n) => hash(n, 5, 9, seed);
+  // (Each belt as wide as its own throw makes it.)
+  const wide = colours.map((_, n) => 0.5 + by(n)), sum = wide.reduce((a, b) => a + b, 0), stops = []; let at = 0; colours.forEach((colour, n) => { const from = at / sum, to = (at += wide[n]) / sum, soft_ = (to - from) * (0.12 + 0.3 * by(n + 40)); stops.push([from + (n ? soft_ : 0), colour], [to - (n < colours.length - 1 ? soft_ : 0), colour]); });
+  const belts = banded(stops, { turb, fine: 10 + 8 * by(80), seed: 200 + (seed % 500), stretch: 1.4 + 1.6 * by(81) }), spots = Array.from({ length: Math.round(storms * (0.5 + by(82))) }, (_, n) => ({ lng: by(n + 90) * 360 - 180, lat: (by(n + 110) - 0.5) * 104, wide: 3.5 + 11 * by(n + 130) ** 3, colour: colours[Math.floor(by(n + 150) * colours.length)], pale: by(n + 170) > 0.4 }));
+  const it = (x, y, z, lat, lng) => {
+    let rgb = belts(x, y, z, lat, lng); for (const one of spots) { const dy = (lat - one.lat) / (one.wide * 0.52); if (Math.abs(dy) > 1.5) continue; const dx = (((lng - one.lng + 540) % 360) - 180) * Math.max(0.2, Math.cos((lat * Math.PI) / 180)) / one.wide, d = Math.hypot(dx, dy); if (d >= 1.4) continue; const own = one.pale ? mix(rgb, [250, 246, 238], 0.6) : one.colour; rgb = d < 1 ? mix(rgb, grey(own, Math.sin(d * 10 + Math.atan2(dy, dx) * 2) * 0.09), 0.85 * smooth(1, 0.75, d) + 0.1) : grey(rgb, -0.16 * smooth(1.4, 1, d)); }
+    return rgb;
+  };
+  if (giants.size > 80) giants.clear(); giants.set(key, it); return it;
+};
+const isGiant = (key) => String(key).split(":")[0] in GIANTS;
 export const SKIN_KEYS = Object.freeze(["earth", ...Object.keys(SKINS)]);
 // The whole skin, west to east from 180°, north down: Uint8 rgb. `land`: for the Earth, what is land, 0 to 255 a point, of the same size.
 // (Some rows at a time where `given` is one begun, so that nothing on the screen waits for it: from `row`, to `end`.)
 export const skinOf = (key, { land = null, w = SKIN.w, h = SKIN.h, given = null, row: first = 0, end = h } = {}) => {
-  const out = given?.data || new Uint8ClampedArray(w * h * 3), of = SKINS[key];
+  const out = given?.data || new Uint8ClampedArray(w * h * 3), of = SKINS[key] || (isGiant(key) ? giantOf(key) : null);
   for (let row = first; row < Math.min(h, end); row += 1) {
     const lat = 90 - ((row + 0.5) * 180) / h, up = Math.sin((lat * Math.PI) / 180), round = Math.cos((lat * Math.PI) / 180);
     for (let col = 0; col < w; col += 1) {
@@ -131,6 +161,8 @@ export const spotOn = (lng, lat, { spin = 0, lean = 0 } = {}) => {
   return { x: qx * c - qy * s, y: -(qx * s + qy * c), front: pz > 0.02 };
 };
 export const AIR = Object.freeze({ earth: [126, 182, 246], venus: [250, 228, 180], mars: [226, 164, 124], jupiter: [230, 210, 184], saturn: [240, 224, 186], uranus: [206, 240, 244], neptune: [110, 160, 240], titan: [250, 190, 100], pluto: [150, 180, 220] });
+// The same for any of them: of a giant round another star it is its palest belt, a little paler.
+export const airOf = (key) => AIR[key] || (isGiant(key) ? GIANTS[key.split(":")[0]][0].reduce((a, b) => (b[0] + b[1] + b[2] > a[0] + a[1] + a[2] ? b : a)).map((v) => Math.min(255, Math.round(v * 0.9 + 26))) : null);
 // How each leans, in degrees, and how fast it turns beside the Earth (Venus the other way, and hardly at all).
 export const LEAN = Object.freeze({ mercury: 0, venus: 3, earth: -23, moon: -6, mars: -25, ceres: -4, jupiter: -3, saturn: -27, uranus: -98, neptune: -28, pluto: -58 });
 export const TURNS = Object.freeze({ mercury: 0.25, venus: -0.2, earth: 1, moon: 0.25, mars: 1, ceres: 1.4, jupiter: 1.8, saturn: 1.7, uranus: -1.3, neptune: 1.3, pluto: -0.3 });

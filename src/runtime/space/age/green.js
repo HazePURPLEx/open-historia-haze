@@ -57,7 +57,9 @@ export const isSuited = (place) => GREEN_DIALS.suited.includes(sortOf(place));
 // Whether it can be made green: one that is suited, or that he had begun on.
 export const canGreen = (place, world = null) => isSuited(place) || Boolean(world && asFound(place) !== NONE && ageOf(world).worlds[place]?.bars);
 // { ground, builders }: what works on it on a day.
-export const worksOn = (world, place, date) => ({ ground: coloniesOf(world, date).filter((one) => one.place === place).reduce((sum, one) => sum + doesOf(one, "air", date), 0), builders: shipsAt(world, place, "builder", date, { green: true }) });
+// (Every world is asked for on every day something happens: so the ground of all his colonies is gone through once for them all.)
+const grounds = new WeakMap(), groundOn = (colonies, date) => { let had = grounds.get(colonies); if (had?.date !== date) { const by = new Map(); for (const one of colonies) by.set(one.place, (by.get(one.place) || 0) + doesOf(one, "air", date)); grounds.set(colonies, had = { date, by }); } return had.by; };
+export const worksOn = (world, place, date) => ({ ground: groundOn(coloniesOf(world, date), date).get(place) || 0, builders: shipsAt(world, place, "builder", date, { green: true }) });
 // What is missing, for each bar and for the world: { world, bars: [tech, "builder", "works", "people" or ""] }. ("people": none of his live round that star, to make what it takes.)
 export const lacksOf = (world, place, date, { ground, builders } = worksOn(world, place, date)) => {
   const need = worldTech(place), shut = need && !knows(world, need, date) && !knows(world, "Moved Worlds", date) ? need : "", supplied = suppliedAt(world, place, date);

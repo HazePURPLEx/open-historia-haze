@@ -1,12 +1,14 @@
 /*! Open Historia — what he needs next in space: tests © 2026 Nicholas Krol, AGPL-3.0-or-later (see LICENSE). */
 import assert from "node:assert/strict";
 import test from "node:test";
-import { colonyBy } from "./colony.js";
+import { colonyBy, leftIn, SENDS } from "./colony.js";
 import { NEXT_DIALS } from "./dials.js";
 import { goodsMonth, lacksMost } from "./economy.js";
+import { priceOfShip, priceOfShips } from "./fleets.js";
 import { LINES } from "./lines.js";
 import { nextUp, STEPS } from "./nextUp.js";
 import { NOVA } from "./novaWorld.js";
+import { price } from "./priced.js";
 import { starOf, worldsRound } from "./stars.js";
 
 const DAY = "2040-01-01", HIM = "Zed Smith", EARLY = ["Rocketry", "Reusable Rockets", "Life Support", "Living off the Land"];
@@ -87,4 +89,10 @@ test("people who say they will leave are not said twice on one card: while he is
   const ares = { id: "faction-1", kind: "city", since: "2030-01-01", of: ["colony-1"], mood: 5, has: [], no: [], goes: "2041-01-01" }, home = colony(1, "mars", 6e4, "homes"), ask = { id: "faction:faction-1:go:2039-12-01", kind: "faction", on: "2039-12-01", about: "faction-1", name: "The people of Home 1", want: "go", says: "They go", stops: true };
   const rows = (open) => keys(nextUp(world({ money: 1e9, science: EARLY, colonies: [home], factions: [{ ...ares, ...(open.length ? { wants: "go", on: "2039-12-01" } : {}) }], choices: { open, done: [] } }), HIM, DAY));
   assert.equal(rows([])[0], "leaves:faction-1"); assert.ok(!rows([ask]).includes("leaves:faction-1"));
+});
+
+test("how many to send is a number the card he comes to offers, and a Freighter costs what its own card says, metal and all", () => {
+  const home = colony(1, "moon", 6, "homes", "farm", "power"), own = { science: EARLY, finds: ["Domes", "Orbital Dock"], space: { site }, colonies: [home] }, find = (money, key) => nextUp(world({ ...own, money }), HIM, DAY, 40).find((row) => row.key === key), rich = find(1e12, "people");
+  assert.ok(rich); const many = Number(/Send (\d+) from the Earth/.exec(rich.words)[1]); assert.ok(SENDS.includes(many)); assert.ok(many <= leftIn(world(own), home, DAY));
+  const now = world({ ...own, money: 1e12 }), asks = priceOfShips(now, "freighter", 1, "earth", DAY); assert.ok(asks > priceOfShip(now, "freighter", DAY)); assert.ok(find(1e12, "ships").words.includes(price(1e12, asks)));
 });
