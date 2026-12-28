@@ -3,7 +3,7 @@
 // Ruins lie on worlds with nothing green on them, thick towards the middle of the galaxy and thin out where the Sun is. From the world alone, so nothing of it is kept but what he has searched.
 import { SUN } from "../../../src/runtime/space/age/galaxyShape.js";
 import { starNamed } from "../../../src/runtime/space/age/stars.js";
-import { diceFor } from "./life.js";
+import { diceFor } from "../../../src/runtime/space/age/life.js";
 
 export const RUINS = Object.freeze({
   middle: 25, sun: 2, // of a hundred such worlds: how many have ruins at the middle of the galaxy, and as far out as the Sun; none past twice as far

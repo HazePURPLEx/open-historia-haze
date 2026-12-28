@@ -53,6 +53,22 @@ import { RELEASES } from "./notesReleases.js";
 // The updates since the notice existed, newest first (new ones at the top); with the past (notesPast.js) they
 // make UPDATES, newest first by date.
 const NEW_UPDATES = [
+  // Life on other worlds and the young peoples (docs/integration/space-age/next/life.md).
+  {
+    id: "2026-12-life-in-space",
+    kind: "minor",
+    date: "2026-12-28",
+    banners: [{
+      title: "Something lives out there",
+      items: [
+        "Plants and animals live on many worlds of other stars. Your ships see the largest from orbit, and your people find the rest once they live there.",
+        "All of them stand in the book of life, under Life in Space, each with a picture and a name you can change.",
+        "Thirty young peoples live in the galaxy, from makers of tools to the first to fly. You meet the first with your second region.",
+        "Leave them alone, watch them, trade with them or help them on. Help is quickest, but too much of it sets them against each other.",
+        "They climb by themselves over the years, and some of them reach the stars.",
+      ],
+    }],
+  },
   // Religions (docs/integration/religions/README.md).
   {
     id: "2026-12-religions",

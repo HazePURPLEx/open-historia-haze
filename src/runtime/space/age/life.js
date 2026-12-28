@@ -1,28 +1,14 @@
-/*! Open Historia — what lives on the worlds of other stars: a trial © 2026 Nicholas Krol, AGPL-3.0-or-later (see LICENSE). */
-// A TRIAL FOR A DESIGN. Nothing in the game uses this file. What it is for: docs/integration/space-age/next/life.md.
-//
+/*! Open Historia — what lives on the worlds of other stars © 2026 Nicholas Krol, AGPL-3.0-or-later (see LICENSE). */
 // lifeOf(world) gives everything that lives on one world, from the world alone (stars.js worldsRound), so it is the same each time he comes back and nothing
-// of it has to be kept. Pure: no AI, no clock, no chance that isn't thrown from the world's key.
+// of it has to be kept (what he has found of it is lifeFound.js's; how often there is any, dials.js LIFE_DIALS). Pure: no AI, no clock, no chance that isn't thrown from the world's key.
 //
 // What makes it hang together, in this order:
 //   1. the world says how much can live there (its kind, its warmth, its air) and what it is like (how heavy he is there, the colour of its star)
 //   2. all animals of a world are cousins: they share a number of limbs, a number of eyes and a skin, as ours have four limbs and two eyes
 //   3. every animal eats something that is really there, by name
-import { sameDice } from "../../../src/runtime/space/age/galaxyShape.js";
-import { starNamed } from "../../../src/runtime/space/age/stars.js";
-
-// --- The numbers -------------------------------------------------------------------------------------------------------------------------------------------
-export const LIFE_DIALS = Object.freeze({
-  // Of a hundred worlds of a kind: how many have anything living, and how many have animals.
-  green: { lives: 100, animals: 100 }, sea: { lives: 90, animals: 70 }, ice: { lives: 50, animals: 30 }, giant: { lives: 40, animals: 20 }, lava: { lives: 5, animals: 0 },
-  mild: { lives: 55, animals: 25 }, // rock from `from` to `to` degrees (kelvin, with no air)
-  harsh: { lives: 12, animals: 2 }, // rock that is hotter or colder
-  from: 200, to: 330,
-  // How many kinds are worth finding on one: from, to. (There are always more that nobody would stop for.)
-  kinds: { green: [8, 12], sea: [6, 10], ice: [2, 5], giant: [2, 4], lava: [1, 2], mild: [2, 5], harsh: [1, 2] },
-  // Of a hundred kinds: how many give something that is of use.
-  useful: 18,
-});
+import { LIFE_DIALS } from "./dials.js";
+import { sameDice } from "./galaxyShape.js";
+import { starNamed } from "./stars.js";
 
 // --- Dice ----------------------------------------------------------------------------------------------------------------------------------------------------
 const seedOf = (text) => { let n = 2166136261; for (let at = 0; at < text.length; at += 1) n = Math.imul(n ^ text.charCodeAt(at), 16777619); n = Math.imul(n ^ (n >>> 15), 2246822507); return (n ^ (n >>> 13)) >>> 0; };
@@ -115,7 +101,7 @@ const PLANT_HABITS = Object.freeze([
   { say: "Its seeds are carried by the wind for a thousand kilometres", words: ["windborne", "drifting"], on: "land" }, { say: "It shines at night when something walks through it", words: ["night", "lantern"], dark: true }, { say: "It grows only on the bones of what died there", words: ["bone", "grave"] },
   { say: "It opens at dusk and is shut before the first light", words: ["dusk", "evening"], on: "land" }, { say: "Every one of them leans the same way, and nobody knows why", words: ["leaning", "bowing"] }, { say: "It grows over anything left standing for a month", words: ["smothering", "covering"] },
 ]);
-const USES = Object.freeze({ medicine: "Something in it stops infections", thread: "Its thread is stronger than steel", dye: "It gives a colour that never fades", food: "People can eat it, and like it", scent: "Its scent keeps people calm", stone: "It lays down a stone that jewellers want" });
+export const USES = Object.freeze({ medicine: "Something in it stops infections", thread: "Its thread is stronger than steel", dye: "It gives a colour that never fades", food: "People can eat it, and like it", scent: "Its scent keeps people calm", stone: "It lays down a stone that jewellers want" });
 const ROLES = Object.freeze({ grazer: "eats", sifter: "sifts the ground and the water for scraps of", hunter: "hunts", scavenger: "eats the dead of" });
 const MANY = Object.freeze({ alone: "lives alone", pair: "lives in pairs", family: "lives in families of ten or so", herd: "lives in herds of hundreds", swarm: "comes in swarms" });
 const COUNT = Object.freeze({ 2: "two", 3: "three", 4: "four", 5: "five", 6: "six", 8: "eight", 10: "ten" });
@@ -139,14 +125,14 @@ export const lifeOf = (world, exotic = "") => {
   const plan = (dice, from, medium) => dice.weigh(Object.fromEntries(Object.entries(from).filter(([, one]) => one.on === medium || one.on === "any").map(([key]) => [key, 1 / (1 + 6 * (plansUsed[key] || 0))])));
   const habit = (dice, all, fits) => { const left = all.filter((one) => !habitsUsed.has(one.say) && fits(one)); if (!left.length) return null; const one = dice.pick(left); habitsUsed.add(one.say); return one; };
   const size = (dice, [from, to], times) => Math.exp(dice.between(Math.log(from), Math.log(to))) * times;
-  const use = (dice) => (dice.hundred(LIFE_DIALS.useful) ? dice.pick(Object.keys(USES)) : "");
+  const useful = (dice) => (dice.hundred(LIFE_DIALS.useful) ? dice.pick(Object.keys(USES)) : "");
   const plants = animals ? Math.max(1, Math.round(many * 0.35)) : many;
   for (let n = 1; n <= many; n += 1) {
     const dice = diceFor(`${world.key}/life/${n}`), rooted = n <= plants, media = Object.keys(places).filter((key) => places[key].length && !(rooted && key === "air"));
     const medium = dice.weigh(Object.fromEntries(media.map((key) => [key, about.sort === "sea" ? { land: 1, water: 5, air: 1 }[key] : { land: 5, water: 2, air: 1.2 }[key]]))), place = dice.pick(places[medium]);
     if (rooted) {
       const key = ["harsh", "lava"].includes(about.sort) ? "mat" : plan(dice, PLANTS, medium), is = PLANTS[key], does = habit(dice, PLANT_HABITS, (one) => (!one.on || one.on === medium) && (!one.dark || about.dark)), long = size(dice, is.big, key === "mat" || medium === "water" ? 1 : Math.min(2, about.pull ** -0.8)), colour = medium === "water" && about.dark ? "white" : dice.pick(about.leaf); plansUsed[key] = (plansUsed[key] || 0) + 1;
-      const name = named(dice, [...(does?.words || []), colour.split(" ").at(-1)], is.nouns), good = use(dice);
+      const name = named(dice, [...(does?.words || []), colour.split(" ").at(-1)], is.nouns), good = useful(dice);
       kinds.push(Object.freeze({ id: n, name, rooted: true, plan: key, medium, place, long, colour, habit: does?.say || "", use: good, says: `${upper(key === "ribbon" && ["ice", "giant"].includes(about.sort) ? "ribbons that sway over the warm springs" : is.say)}, ${colour}, up to ${longSaid(long)}, ${place}.${does ? ` ${does.say}.` : ""}${good ? ` ${USES[good]}.` : ""}` })); continue;
     }
     const key = plan(dice, ANIMALS, medium), is = ANIMALS[key]; plansUsed[key] = (plansUsed[key] || 0) + 1;
@@ -155,7 +141,7 @@ export const lifeOf = (world, exotic = "") => {
     const legs = is.legs.includes(stock.legs) ? stock.legs : is.legs.reduce((best, one) => (Math.abs(one - stock.legs) < Math.abs(best - stock.legs) ? one : best)), own = size(dice, is.big, medium === "land" ? Math.min(1.8, about.pull ** -0.8) : place === "in the last pools" ? 0.15 : 1), long = role === "hunter" ? Math.max(own, food.long * dice.between(0.45, 1.3)) : own;
     const group = dice.weigh(role === "hunter" ? { alone: 4, pair: 3, family: 3 } : long > 6 ? { alone: 2, pair: 2, family: 3, herd: 2 } : long < 0.4 ? { family: 1, herd: 3, swarm: 4 } : { alone: 1, pair: 1, family: 3, herd: 4 });
     const wears = dice.hundred(85) ? stock.skin : dice.weigh(skinOdds), skin = !is.skins || is.skins.includes(wears) ? wears : is.skins[0], colour = dice.pick(stock.colours), does = habit(dice, HABITS, (one) => one.on.includes(medium) && one.group.includes(group) && (!one.dark || about.dark) && (!one.role || one.role.includes(role)) && (!one.plan || one.plan.includes(key)) && (!one.big || long >= one.big));
-    const name = named(dice, [...(does?.words || []), dice.pick(SKINS[skin].words), colour], is.nouns), good = use(dice);
+    const name = named(dice, [...(does?.words || []), dice.pick(SKINS[skin].words), colour], is.nouns), good = useful(dice);
     kinds.push(Object.freeze({ id: n, name, rooted: false, plan: key, medium, place, long, legs, eyes: stock.eyes, skin, colour, group, role, food: food.id, habit: does?.say || "", use: good, says: `It ${is.say.replace("{legs}", COUNT[legs])}, is ${longSaid(long)} long, and has ${EYES[stock.eyes]} and ${SKINS[skin].say}, ${colour === "pale" ? "very pale" : `the colour of ${colour}`}. It ${MANY[group]} ${place} and ${ROLES[role]} the ${food.name.toLowerCase()}.${does ? ` ${does.say}.` : ""}${good ? ` ${USES[good]}.` : ""}` }));
   }
   return Object.freeze({ level: animals ? 2 : 1, about, stock: animals ? stock : null, kinds: Object.freeze(kinds) });

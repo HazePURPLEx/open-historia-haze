@@ -15,6 +15,7 @@ import { homesOn } from "../../runtime/space/age/settled.js";
 import { goodKnown, seenOn } from "../../runtime/space/age/starMap.js";
 import { KINDS, starOf } from "../../runtime/space/age/stars.js";
 import { vaultKeyOf, vaultOf } from "../../runtime/space/age/vault.js";
+import { youngOnWorld } from "../../runtime/space/age/young.js";
 import { worldOf } from "../../runtime/space/age/whereHe.js";
 import { craftOn, happened, homeOn, needsFor, newName, priceOf, siteOf, waysTo, withCraft } from "../../runtime/space/program.js";
 import { BasesHere, NeedsSite, NewBase, YoursHere } from "./Bases.jsx";
@@ -22,6 +23,7 @@ import { GreenHere } from "./GreenCard.jsx";
 import { GoYourself, WhereYouAre, YouThere } from "./Him.jsx";
 import { Governor, whoGoes } from "./Governor.jsx";
 import { EarthStopped } from "./SpaceTime.jsx";
+import { LifeHere } from "./life/LifePage.jsx";
 import { LandCard, LandsList, TheirsHere } from "./LandCard.jsx";
 import { Lines } from "./Lines.jsx";
 import { NovaCard } from "./NovaCard.jsx";
@@ -77,15 +79,16 @@ function SunWorld({ pick, form, ...shared }) {
 // A world round another star. What it looks like anybody can see. What it is good for the Star Map tells, or a ship of his that has been to its star;
 // what there is to find on it, and its lands, only the ship.
 function StarWorld(shared) {
-  const { place, world, when, said, onTree } = shared, { date } = when, it = placeAt(place), star = starOf(place), seen = Boolean(seenOn(world, star, date));
+  const { place, world, when, said, onTree } = shared, { date } = when, it = placeAt(place), star = starOf(place), seen = Boolean(seenOn(world, star, date)), lived = youngOnWorld(world, place, date);
   return <>
     <article>
       <p className="oh-space-says">{it.says}</p><p>{it.about}</p>
-      {seen && <p className="oh-space-under">{it.finds.join(" ")}</p>}
+      {seen && <p className="oh-space-under">{it.finds.filter((says) => !(lived && says === KINDS.green.finds[2])).join(" ")}</p>}
       <div className="oh-space-line"><span>What it is</span><b>{KINDS[it.kind].name}</b></div>
       {seen && <div className="oh-space-line"><span>Ships land</span><b>{it.lands}</b></div>}
       {goodKnown(world, star, date) ? <GoodFor place={place} /> : <NotKnown one onTree={onTree} />}
     </article>
+    <LifeHere {...shared} />
     <YoursHere {...shared} />
     <Governor world={world} post={place} when={when} said={said} onUp={(post) => shared.go(whoGoes(post))} />
     <Lines world={world} date={date} at={place} />

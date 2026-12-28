@@ -290,6 +290,50 @@ export const FACTION_DIALS = Object.freeze({
   leastMonth: 2e6, // what a present, a dock or their staying is priced by at the least, for people whose home brings him nothing yet
 });
 
+// --- Life on other worlds (life.js, lifeFound.js) ----------------------------------------------------------------------------------------------------------
+export const LIFE_DIALS = Object.freeze({
+  // Of a hundred worlds of a kind (stars.js KINDS): how many have anything living, and how many have animals. `mild` is rock from `from` to `to` degrees
+  // (kelvin, with no air), `harsh` rock that is hotter or colder.
+  green: Object.freeze({ lives: 100, animals: 100 }), sea: Object.freeze({ lives: 90, animals: 70 }), ice: Object.freeze({ lives: 50, animals: 30 }), giant: Object.freeze({ lives: 40, animals: 20 }), lava: Object.freeze({ lives: 5, animals: 0 }),
+  mild: Object.freeze({ lives: 55, animals: 25 }), harsh: Object.freeze({ lives: 12, animals: 2 }), from: 200, to: 330,
+  // How many kinds are worth finding on one: from, to.
+  kinds: Object.freeze({ green: [8, 12], sea: [6, 10], ice: [2, 5], giant: [2, 4], lava: [1, 2], mild: [2, 5], harsh: [1, 2] }),
+  // Of a hundred kinds: how many have something of use in them.
+  useful: 18,
+  // How many of them a ship sees from orbit, the largest ones (none under ice); and how many months people of his who live there take to find another.
+  orbit: 2, months: 3,
+  // How many days of all his research one more brings, and one that is of use.
+  days: 1, usefulDays: 10,
+});
+
+// --- The young peoples (peoples.js, young.js) ----------------------------------------------------------------------------------------------------------------
+export const YOUNG_DIALS = Object.freeze({
+  // Who they are: another number here gives thirty others. And the regions of the galaxy where none of them lives (but for the first, who lives beside the Sun's own whatever stands here).
+  deal: 0,
+  without: Object.freeze([2, 4, 6, 8, 9, 11, 13, 14, 16, 18, 20, 25, 27, 38, 42, 44, 56, 57, 62, 64, 74, 76, 92, 93, 96, 98, 99, 110, 126, 128, 143, 165, 168, 170, 191, 223, 342, 371, 416, 417, 443]),
+  // The first of them is met with so many regions of the galaxy (the Sun's own is one), wherever they are; any of them once his people come to their region, or a ship of his to their star.
+  first: 2,
+  // Years from each step to the next (tools, cities, machines, first flight, the stars) for a people of middling pace whom nobody helps; how many of the
+  // thirty stand at each on 1 January 2016; and how fast the slowest and the quickest of them go, in hundredths of that.
+  years: Object.freeze([500, 220, 90, 70]), begin: Object.freeze([11, 9, 7, 3, 0]), pace: Object.freeze([70, 140]),
+  // How fast they go by what he does, in hundredths.
+  goes: Object.freeze({ alone: 100, watch: 100, trade: 150, help: 300 }),
+  // Set back by themselves: one year in so many, and how many of their years are lost, from and to. Never below the step they are at.
+  bad: 120, loses: Object.freeze([10, 40]),
+  // Unrest, 0 to 100: what a year of help brings, and what a year without takes. The card warns from `warns` on. At 100 they fight each other: they lose so
+  // much of the step they are at (hundredths), what he does with them ends, and for so many years nothing can be begun.
+  unrest: Object.freeze({ help: 4, rest: 2, warns: 60, war: 33, shut: 5 }),
+  // Pounds a month: what watching and helping cost, and what trade brings by their step (0 is tools: none before cities).
+  watch: 5e6, help: 5e7, trade: Object.freeze([0, 1e7, 4e7, 1.5e8, 6e8]),
+  // How many days of all his research a month of watching brings.
+  days: 1,
+  // How many warships of his in port at their star guard them.
+  guards: 4,
+  // What each thing adds to what they think of him, 0 to 100 (OTHER_DIALS.starts says where it begins). `visit`: since he was first there himself. `leave`
+  // and `watch` count only with those who prize them. What a people prizes counts so many times. `war`: against him for a war that came of his help, for so many years.
+  mood: Object.freeze({ trade: 15, help: 25, guard: 10, visit: 5, leave: 5, watch: 5, prized: 2, war: -30, warYears: 10 }),
+});
+
 // --- More research: Earth's five lines, Places, Living together, and the steps that go on for ever (techsMore.js, gains.js, ageless.js) ----------
 export const RESEARCH = Object.freeze({
   // How many days one of each level takes on Earth, at plain pace with standard money. (Space's lines go by the tree's own.)
