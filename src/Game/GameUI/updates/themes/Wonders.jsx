@@ -3,6 +3,7 @@
 import React, { useEffect, useState } from "react";
 import { FeatureCards, Plate, Reveal, noticeDate, useNarrow, useStill } from "../updateKit.jsx";
 import { SEEN_GREEN, SEEN_INK, SEEN_LINE, SEEN_NIGHT, SEEN_PANEL, SEEN_SOFT } from "./wondersChrome.js";
+import "./wonders.css";
 
 const SIGHTS = [["night", "Northern lights", "Over the poles of the Earth"], ["yard", "Your shipyards", "Where a station of yours is built"], ["io", "Volcanoes on Io", "Beside Jupiter"], ["comet", "A comet close by", "Follow its tail"], ["storm", "The Stormweaver", "In the storms of Jupiter"], ["swarm", "A swarm", "At other stars"], ["maw", "The Maw", "In clouds of gas"]];
 const STAYS = 5600, FOLDS = 190;
@@ -10,7 +11,6 @@ const STAYS = 5600, FOLDS = 190;
 // The curtain: thin upright strips, each waving a little after the one before.
 function Curtain({ still }) {
   return <div aria-hidden="true" style={{ display: "flex", gap: "1px", height: "3.4rem", overflow: "hidden" }}>
-    <style>{"@keyframes ohWondersFold{0%,100%{transform:scaleY(.35);opacity:.25}50%{transform:scaleY(1);opacity:.8}}"}</style>
     {Array.from({ length: FOLDS }, (_, n) => { const high = 0.5 + 0.5 * Math.sin(n * 0.12) * Math.cos(n * 0.037); return <span key={n} style={{ ...(still ? {} : { animationDelay: `${(-n * 0.07).toFixed(2)}s`, animationDuration: "7s", animationIterationCount: "infinite", animationName: "ohWondersFold", animationTimingFunction: "ease-in-out" }), background: SEEN_GREEN, flex: "1 1 0", height: `${30 + 70 * high}%`, opacity: 0.25 + 0.4 * high, transformOrigin: "50% 0" }} />; })}
   </div>;
 }
