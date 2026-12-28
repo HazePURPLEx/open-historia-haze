@@ -817,6 +817,7 @@ export default {"headings":[["simulationRules","How the AI lays out its answers"
 ["64b55f7c05",29,"[The Shadow Ledger: the Architect's Families]"],
 ["9c558119f2",29,"Carry the families on: their standing rises or falls with the period's events, and the children grow up in them. When one's standing changes, write a characterUpdates line: affair update | name: <her> | standing: <where the family stands now>."],
 ["fc31a142d3",29,"The Architect keeps this ledger. He notes when a child reaches an age that matters, when a family rises or falls, and where the next thread could be pulled: a voice in his head, never a decision. To file it: lover update | name: <her> | reach: <money, politics, police, media, business or crime> | standing: <where the family stands>; and a child's path, child update | name: <the child> | mother: <her> | path: <what the child is heading for>."],
+["0d9773874f",30,"{name} is a child in your family, so nothing was filed: a woman of the same name needs her full name"],
 ["88b0fc1f89",30,"the affair is paused: they are not seeing each other for now"],
 ["5c0ee1006a",30,"She gives {him} {allowance} a {…}{… 2}; the game pays it, so it is never handed over in this chat."],
 ["fdcaf23f93",30,"{date} · Privately learned the parentage of {…}. This is confidential."],

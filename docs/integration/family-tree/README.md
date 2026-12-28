@@ -21,6 +21,7 @@ Your yes: 28 December, 19:11, for the next Windows test version, once another Cl
 - A baby of the story without a name gets one after 40 days.
 - The news tells of children, grandchildren and great-grandchildren; nobody further. Of children he keeps out of the life of, nothing.
 - The player and whoever he is with don't die of old age by this.
+- Where a pregnancy or a birth is written down with a small child of his family, by exact name, as the mother, nothing is filed, and the chat says that a woman of the same name needs her full name. (Added after the owner's yes of 19:11, from Claude F's check; told to the owner in the thread.)
 
 **What the AI is told that it wasn't**
 - On a child's record: `father: only where it isn't him, adopted: yes` and `his children's own children too, by their mother or father`.
@@ -50,7 +51,7 @@ No new request: a year's skip with the pretend AI sent the same requests as befo
 ## After Claude F's check of `5ccba74c3`
 Four mends, each with a test. No word the AI is sent, no string and no number on the page changed.
 - `livingOn.js`: the game finds nobody a partner and no child is born (the story's own births too) where either of the two isn't grown by the day they were really born, on their record and on their card, or where a card marks one a child. Before, a number set low could reach somebody by how old they look. A birth of the story's that this stops is taken off their record.
-- `household.js` `ofHisFamily`: a parent's name means somebody of his family only where they are grown that day. A new woman with a small daughter's name is somebody else, as she was before the family tree.
+- `household.js` `ofHisFamily`: a parent's name means somebody of his family only where they are grown that day. A line that names one who is still a child, by exact name, as the mother files nothing and says so (`isSmall`, by Claude F); a new woman who shares only the first name is somebody else.
 - `space/age/people.js`, `space/age/ageless.js`: a grown grandchild can govern a world and be given No More Ageing, as a grown child can. `household.family` rows keep `stopped`.
 - `people/model.js`, `people/strangers.js`, "Somebody new" in `gameplay.js`: those after his children are left out by name wherever his children are.
 
