@@ -1,22 +1,29 @@
 /*! Open Historia — which house stands where on a plot of homes © 2026 Nicholas Krol, AGPL-3.0-or-later (see LICENSE). */
 // The map (buildings.js) and whoever walks there (walk/plan.js) both ask here, so that it is the same house. Measures are parts of a plot (1: from its middle to a
 // corner). A town has low houses in rows. The middle of a grown city has tall ones, each plot nearly every kind once and never the same kind twice in a row, some
-// twice as long as the rest; and in the open air some plots are one estate: long blocks of flats over rows of shops, round a garden. By `hash` alone. Pure.
+// twice as long as the rest; and in the open air some plots are one estate: long blocks of flats over rows of shops, round a garden. One plot is the night quarter: dark houses with coloured lights round a black tower. By `hash` alone. Pure.
 import { hash } from "./land.js";
 import { makesWay, officeOn } from "./offices.js";
 
 const TALL = ["round", "cream", "frame", "fins", "teal", "stone", "wing", "garden", "deco"], LONG = ["twin", "frame", "cream"];
 export const mixTall = (tall) => 0.36 + (tall - 0.42) * 1.1;
+const open = (tall) => tall > 0.97;
 /** Whether a plot in the middle of the city is an estate: only where no dome stands over it, and no glass tower. */
-export const isEstate = (at, tall) => tall > 0.97 && !officeOn(at, tall) && hash(at, 10, 41) < 0.6;
+export const isEstate = (at, tall) => open(tall) && !officeOn(at, tall) && hash(at, 10, 41) < 0.6;
+/** The plot of the night quarter, one in each city: beside the first plot, where there is neither a glass tower nor an estate if that can be; -1 where no such plot has homes, or while there are domes. `plots`: [{ at, what }]. */
+export const nightPlot = (plots, tall) => { if (!open(tall)) return -1; const free = plots.filter((one) => one.what === "homes" && one.at > 0 && one.at < 7).map((one) => one.at).sort((a, b) => a - b), cost = (at) => (officeOn(at, tall) ? 2 : isEstate(at, tall) ? 1 : 0); return free.length ? free.reduce((best, at) => (cost(at) < cost(best) ? at : best)) : -1; };
+const night = (at, tall) => [{ x: 0, z: 0, w: 0.25, d: 0.25, a: 0.5, luck: hash(at, 1, 61), high: 1.95 * mixTall(tall), kind: "landmark", look: 0, lies: true }, ...[[1, 0], [2, 0], [3, 1], [3, 2], [2, 3], [1, 3], [0, 2], [0, 1]].map(([i, j], n) => { const s = 0.34, a = hash(i + at * 17, j + at * 31, 3), b = hash(n, at, 62); return { x: (i + 0.5) * s - 0.68, z: (j + 0.5) * s - 0.68, w: s * 0.33, d: s * (0.27 + 0.08 * a), a, luck: b, high: (0.4 + 0.75 * b) * mixTall(tall), kind: n % 4 === 2 ? "wing" : "neon", look: (n + Math.floor(a * 4)) % 4, lies: true }; })];
 const ESTATE = [[-0.471, -0.257, 0], [-0.471, 0.257, 0], [0.471, -0.257, 0], [0.471, 0.257, 0], [0, 0.629, 1], [0, -0.629, 1]];
 const estate = (at, tall) => ESTATE.filter((_, n) => n < 4 || hash(at, n, 42) < 0.7).map(([x, z, lies], n) => { const luck = hash(at, n, 43); return { x, z, w: lies ? 0.221 : 0.114, d: lies ? 0.114 : 0.221, a: 0.5, luck, high: (1.02 + 0.32 * hash(at, 1, 44) + 0.1 * luck) * mixTall(tall), kind: "estate", look: 0, lies: Boolean(lies) }; });
-/** [{ x, z, w, d: half its width and depth, high, luck, a, kind, look: 0 to 3, lies: whether an estate's block lies along x }]; `tall`: 0.42 under a dome, 1 in the open. */
-export const homesOn = (at, { tall, towers }) => {
+/** The seat of the government, on the first plot of a grown city, across a square from the glass tower; `look`: 1 where its gate looks south, 0 north. */
+const seatOn = (at, { tall, towers }) => { if (!towers || at !== 0) return null; const s = officeOn(at, tall).row === 1 ? 1 : -1; return { x: 0, z: s * 0.5, w: 0.32, d: 0.16, a: 0.5, luck: 0.5, high: 0.24, kind: "seat", look: s < 0 ? 1 : 0, lies: true }; };
+/** [{ x, z, w, d: half its width and depth, high, luck, a, kind, look: 0 to 3, lies: whether an estate's block lies along x }]; `tall`: 0.42 under a dome, 1 in the open; `nights`: this plot is the night quarter. */
+export const homesOn = (at, { tall, towers, nights = false }) => {
+  if (nights) return night(at, tall);
   if (towers && isEstate(at, tall)) return estate(at, tall);
-  const n = towers ? 4 : 5, s = 1.36 / n, office = towers ? officeOn(at, tall) : null, out = [], first = Math.floor(hash(at, 3, 45) * 9); let many = 0;
+  const n = towers ? 4 : 5, s = 1.36 / n, office = towers ? officeOn(at, tall) : null, out = [], first = Math.floor(hash(at, 3, 45) * 9), seat = seatOn(at, { tall, towers }); let many = 0; if (seat) out.push(seat);
   for (let j = 0; j < n; j += 1) {
-    const free = (i) => { const x = (i + 0.5) * s - 0.68, z = (j + 0.5) * s - 0.68, a = hash(i + at * 17, j + at * 31, 3); return i < n && Math.hypot(x, z) <= 0.72 && a > 0.1 && !makesWay(office, i, j); }, long = towers && hash(at, j, 46) < 0.45 ? Math.floor(hash(at, j, 47) * 3) : -1;
+    const free = (i) => { const x = (i + 0.5) * s - 0.68, z = (j + 0.5) * s - 0.68, a = hash(i + at * 17, j + at * 31, 3); return i < n && Math.hypot(x, z) <= 0.72 && a > 0.1 && !makesWay(office, i, j) && !(seat && (i === 1 || i === 2) && j > 1 === seat.z > 0); }, long = towers && hash(at, j, 46) < 0.45 ? Math.floor(hash(at, j, 47) * 3) : -1;
     for (let i = 0; i < n; i += 1) {
       if (!free(i)) continue; const two = i === long && free(i + 1), a = hash(i + at * 17, j + at * 31, 3), b = hash(i + at * 7, j + at * 13, 8), x = (i + (two ? 1 : 0.5)) * s - 0.68, z = (j + 0.5) * s - 0.68, off = Math.hypot(x, z);
       const high = towers ? (0.42 + 1.05 * b * b * Math.max(0, 1 - off / 0.9) + 0.3 * b) * mixTall(tall) : (0.16 + 0.22 * b) * (0.6 + 0.4 * tall);
