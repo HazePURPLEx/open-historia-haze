@@ -9,6 +9,8 @@
 .oh-get-ways { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 8px; }
 .oh-get-ways button, .oh-get .oh-get-go { background: transparent; border: 1px solid rgba(244, 241, 234, .3); border-radius: 999px; color: #f4f1ea; cursor: pointer; flex: 1 1 120px; font: inherit; font-size: 15px; font-weight: 700; min-height: 44px; padding: 8px 14px; }
 .oh-get-ways button:first-child, .oh-get .oh-get-go { background: var(--go); border-color: var(--go); color: #12171c; }
+.oh-get-ways .oh-icon { display: none; }
+.oh-near-acts .oh-get-ways .oh-icon { display: block; }
 .oh-get-ways button:hover { border-color: var(--go); }
 .oh-get-ways button:first-child:hover, .oh-get .oh-get-go:hover { background: var(--go-lit); }
 /* (Once it is open, its last button is the one to press.) */

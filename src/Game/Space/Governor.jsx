@@ -41,7 +41,7 @@ export function Governor({ world, player, post, when, said, write = said.write, 
   const rank = rankOf(post), own = holderOfPost(world, post), named = nameBy(world, own?.run), mine = postOf(world, post), over = overIt(post), above = [over, over && overIt(over)].filter(Boolean).map((key) => holderOfPost(world, key)).find(Boolean), act = (change, done) => void write(change, done), name = postName(world, post);
   const by = own || above, rule = rank === "world" ? ruleAt(world, post) : aboveRule(world, post, Boolean(by)), sets = (part, value) => act((was) => withRule(was, post, { [part]: value }, when)), present = presentFor(world, post, date), forgotten = feelsForgotten(world, post, date), served = own && !own.ai ? diffGameDays(own.since, date) : 0;
   const pick = (id) => act((was) => withGovernor(was, post, id, when), () => setOpen(false)), shown = all ? people : people.filter((one, n) => n < FIRST_SHOWN || one.from === "local" || one.from === "robots");
-  return <article className="oh-governor">
+  return <article className="oh-governor" data-form="governor">
     <small>Who governs {name}</small>
     {own ? <>
       {named && go ? <PersonRow one={named} world={world} date={date} onOpen={() => go({ page: "people", pick: named.id })} /> : <h3>{own.ai ? "An AI" : <span data-no-translate="">{own.name}</span>}</h3>}
