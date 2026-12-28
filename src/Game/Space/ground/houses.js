@@ -1,6 +1,6 @@
 /*! Open Historia — which house stands where on a plot of homes © 2026 Nicholas Krol, AGPL-3.0-or-later (see LICENSE). */
 // The map (buildings.js) and whoever walks there (walk/plan.js) both ask here, so that it is the same house. Measures are parts of a plot (1: from its middle to a
-// corner). A town has low houses in rows. The middle of a grown city has tall ones, each plot nearly every kind once and never the same kind twice in a row, some
+// corner). A town has low houses in rows, some of its plots with a market hall in the middle. The middle of a grown city has tall ones, each plot nearly every kind once and never the same kind twice in a row, some
 // twice as long as the rest; and in the open air some plots are one estate: long blocks of flats over rows of shops, round a garden. One plot is the night quarter: dark houses with coloured lights round a black tower. By `hash` alone. Pure.
 import { cellOf } from "../../../runtime/space/age/plots.js";
 import { hash } from "./land.js";
@@ -29,9 +29,9 @@ const seatOn = (at, { tall, towers }) => { if (!towers || at !== 0) return null;
 export const homesOn = (at, { tall, towers, nights = false, blooms = false, estates = false, outer = false }) => {
   if (nights) return night(at, tall); if (blooms) return gardens(at, tall);
   if (estates) return estate(at, tall, outer ? 0.55 : 1);
-  const n = towers ? 4 : 5, s = 1.36 / n, office = towers ? officeOn(at, tall) : null, out = [], first = Math.floor(hash(at, 3, 45) * 9), seat = seatOn(at, { tall, towers }); let many = 0; if (seat) out.push(seat);
+  const n = towers ? 4 : 5, s = 1.36 / n, office = towers ? officeOn(at, tall) : null, out = [], first = Math.floor(hash(at, 3, 45) * 9), seat = seatOn(at, { tall, towers }), hall = !towers && hash(at, 12, 41) < 0.5; let many = 0; if (seat) out.push(seat); if (hall) out.push({ x: -0.5 * s, z: 0, w: s * 0.8, d: s * 0.34, a: 0.5, luck: hash(at, 13, 41), high: 0.08, kind: "hall", look: Math.floor(hash(at, 14, 41) * 4), lies: true });
   for (let j = 0; j < n; j += 1) {
-    const free = (i) => { const x = (i + 0.5) * s - 0.68, z = (j + 0.5) * s - 0.68, a = hash(i + at * 17, j + at * 31, 3); return i < n && Math.hypot(x, z) <= 0.72 && a > 0.1 && !makesWay(office, i, j) && !(seat && (i === 1 || i === 2) && j > 1 === seat.z > 0); }, long = towers && hash(at, j, 46) < 0.45 ? Math.floor(hash(at, j, 47) * 3) : -1;
+    const free = (i) => { const x = (i + 0.5) * s - 0.68, z = (j + 0.5) * s - 0.68, a = hash(i + at * 17, j + at * 31, 3); return i < n && Math.hypot(x, z) <= 0.72 && a > 0.1 && !makesWay(office, i, j) && !(seat && (i === 1 || i === 2) && j > 1 === seat.z > 0) && !(hall && j === 2 && (i === 1 || i === 2)); }, long = towers && hash(at, j, 46) < 0.45 ? Math.floor(hash(at, j, 47) * 3) : -1;
     for (let i = 0; i < n; i += 1) {
       if (!free(i)) continue; const two = i === long && free(i + 1), a = hash(i + at * 17, j + at * 31, 3), b = hash(i + at * 7, j + at * 13, 8), x = (i + (two ? 1 : 0.5)) * s - 0.68, z = (j + 0.5) * s - 0.68, off = Math.hypot(x, z);
       const high = towers ? (0.42 + 1.05 * b * b * Math.max(0, 1 - off / 0.9) + 0.3 * b) * mixTall(tall) : (0.16 + 0.22 * b) * (0.6 + 0.4 * tall);

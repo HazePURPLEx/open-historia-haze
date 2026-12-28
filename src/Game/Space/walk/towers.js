@@ -1,4 +1,4 @@
-/*! Open Historia — the tall houses of a grown city, each kind of them © 2026 Nicholas Krol, AGPL-3.0-or-later (see LICENSE). */
+/*! Open Historia — the tall houses of a grown city, each kind of them, and the market hall of a town © 2026 Nicholas Krol, AGPL-3.0-or-later (see LICENSE). */
 // ground/houses.js says which stands where. The teal one with the gabled roof, the cream one with balconies all round and the white frame are after a waterfront,
 // the dark one with the slanting top and the stepped one of stone after the skyline of a huge old city, the two white shafts with bridges after a white tower, the
 // seat of the government after a white citadel, the black tower after another, the four towers in a garden after a city by a river and the estate after blocks of flats round a garden, all of them CC0 models from Meshy: built after them, not loaded.
@@ -49,6 +49,20 @@ const machines = (b, h, w, d, y) => { b.box(h.x - w * 0.2, h.z, w * 0.3, d * 0.4
 // Upright bars along the four sides of a house, as far apart as `every` says, `out` in front of the wall.
 const uprights = (b, h, { every, wide, deep, out, from, to, kind, hex, w = h.w, d = h.d, ends = true }) => { for (const [half, far, along] of [[w, d, true], [d, w, false]]) { const many = Math.max(2, Math.round((half * 2) / every)); for (let n = ends ? 0 : 1; n <= many - (ends ? 0 : 1); n += 1) { const t = -half + (2 * half * n) / many; for (const s of [-1, 1]) if (along) b.box(h.x + t, h.z + s * (far + out), wide, deep, from, to, kind, hex); else b.box(h.x + s * (far + out), h.z + t, deep, wide, from, to, kind, hex); } } };
 
+/** The market hall in the middle of some plots of low houses, after a low white building from Meshy (CC0): one floor of windows under a thick white edge, two gates, planted boxes, solar panels and air machines on its roof. */
+export const hall = (b, h, trees) => {
+  const { x, z, w, d } = h, f = h.look % 2 ? 1 : -1, white = "#e6e6e2", dark = "#31373c", glow = "#6fdcea", line = roundly(x, z, w, d, 3.2), luck = (h.luck * 7.7) % 1, box = (l, s, a, c, y0, y1, kind, hex, how) => b.box(x + f * l, z + f * s, a, c, y0, y1, kind, hex, how);
+  b.block(line(0.3), 0, 0.3, panel, dark).walls(line(0.31), 0.16, 0.22, lamp, glow).walls(line(), 0.3, 1, panel, white).band(line(), line(-0.25), 1, panel, white).walls(line(-0.25), 1, 3.9, shop, white, { luck }).walls(line(-0.1), 3.75, 4.15, panel, dark).flat(line(-0.1), 3.75, panel, dark, { down: true }).block(line(0.35), 4.1, 5.1, panel, white, { under: true, top: panel, lid: "#454b50" }).walls(line(-0.4), 5.1, 5.35, panel, dark).walls(line(-0.6), 5.1, 5.35, panel, dark, { inside: true }).band(line(-0.4), line(-0.6), 5.35, panel, dark);
+  for (const l of [-0.62, 0.28, 0.74]) for (const s of [-1, 1]) box(l * w, s * (d - 0.12), 0.45, 0.2, 1, 3.9, panel, white);
+  // (The gate, with a round white frame, and a lit line on the ground before it; planted boxes either side.)
+  const g = -w * 0.18; for (const e of [-1, 1]) { box(g + e * 1.75, d + 0.35, 0.45, 0.75, 0, 3.7, panel, white, { r: 0.2 }); box(g + e * 0.66, d + 0.3, 0.62, 0.08, 0.1, 3, metal, "#59626a"); box(g + e * 1.28, d + 0.42, 0.04, 0.04, 0.3, 2.9, lamp, glow); } box(g, d + 0.35, 2.2, 0.75, 3.05, 3.95, panel, white, { r: 0.2 }); box(g, d + 1.13, 1.1, 0.03, 3.4, 3.5, lamp, glow); box(g, d + 1.9, 2.1, 0.05, 0.004, 0.03, lamp, glow);
+  for (const l of [-w * 0.66, w * 0.5]) { box(l, d + 0.75, 2.4, 0.55, 0, 0.75, panel, white, { r: 0.3, top: grass, lid: LEAFY }); for (let n = 0; n < 4; n += 1) trees.push({ x: x + f * (l - 1.6 + n * 1.05), y: 0.65, z: z + f * (d + 0.75), r: 0.45 + 0.25 * hash(n, Math.round(x + l), 6), bush: true }); }
+  // (At one end the way in for goods.)
+  box(w + 0.35, 0, 0.6, 2, 0, 3.6, panel, white, { r: 0.2 }); box(w + 0.92, 0, 0.06, 1.5, 0.1, 2.9, metal, "#59626a"); for (const s of [-1, 1]) box(w + 0.98, s * 1.62, 0.04, 0.07, 0.2, 3, lamp, "#ffb066");
+  for (let n = 0; n < 7; n += 1) for (const s of [-1, 1]) { const l = (n - 3) * 1.55 - 1, px = x + l, pz = z + s * 1.35; b.quad([[px - 0.7, 5.35, pz + 1.15], [px + 0.7, 5.35, pz + 1.15], [px + 0.7, 5.85, pz - 1.05], [px - 0.7, 5.85, pz - 1.05]], solar, "#ffffff", { both: true }); }
+  for (const [l, s, a, c, tall] of [[-w * 0.78, -0.4, 1.3, 1.6, 1.3], [w * 0.62, 0.9, 1.5, 1.1, 1.5], [w * 0.8, -d * 0.45, 1, 0.8, 0.9]]) { box(l, s, a, c, 5.1, 5.1 + tall, panel, white, { r: 0.3 }); box(l, s, a * 0.7, c + 0.03, 5.4, 5.1 + tall * 0.7, metal, dark); }
+  const [mx, mz] = [x + f * w * 0.42, z - f * d * 0.5]; b.bar([mx, 5.1, mz], [mx, 9.4, mz], 0.08, metal, STEEL, { r2: 0.03 }).lathe(mx + f * 1.5, mz, [[5.1, 0.12], [6.1, 0.1], [6.2, 0.2], [6.5, 0.75], [6.75, 1], [6.78, 0.96], [6.5, 0.6], [6.35, 0.02]], panel, white, { sides: 20 });
+};
 /** The lights before the seat of the government, which stands at `h`. */
 export const seatLights = (h) => { const f = h.look ? 1 : -1; return [[-5.5, 13.5], [5.5, 13.5], [-15, 9], [15, 9]].map(([l, s]) => ({ x: h.x + f * l, y: 3, z: h.z + f * s, tint: "#cfeef4", power: 60, reach: 26 })); };
 /** The colours of the night quarter's lights, by a house's `look`. */
