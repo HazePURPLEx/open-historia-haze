@@ -1,9 +1,8 @@
 """A found model made ready to be the body of a superweapon: light enough for the game, its longest side one long and its middle at 0, y up as in its file.
 python body.py <model.glb> <key> <out folder> [triangles] [size of its pictures]   gives <key>.bin and <key>-colour.webp, <key>-make.webp (what shines, how rough, how much of a metal), <key>-face.webp (which way it faces, how shut in it is)
 The .bin: how long its table is (4 bytes), the table, then of each part its corners (18 bytes each: where, which way it faces, 1 where it was cut open, its place on the pictures) and which three make a face: as scripts/space-age/ship-looks/bake.py lays them. A part is an object of the file, by
-its name (only one: `hull`; or what SHAPED makes of it). Read by src/Game/Space/weapons/look/body.js; which weapon wears it is said in src/Game/Space/weapons/bodies.js. Needs Python 3.13 with bpy 5.2.6, numpy and pillow."""
+its name (only one: `hull`). Read by src/Game/Space/weapons/look/body.js. Needs Python 3.13 with bpy 5.2.6, numpy and pillow."""
 import bpy, bmesh, io, json, struct, sys, numpy as np
-from mathutils import Euler, Matrix, Vector
 from PIL import Image
 file, key, folder, most, size = sys.argv[1], sys.argv[2], sys.argv[3], int((sys.argv + [""] * 6)[4] or 120000), int((sys.argv + [""] * 6)[5] or 2048)
 
@@ -29,34 +28,6 @@ for o in objects:
     o.data.transform(o.matrix_world); o.matrix_world.identity(); b = bmesh.new(); b.from_mesh(o.data); bmesh.ops.remove_doubles(b, verts=b.verts, dist=1e-5); b.to_mesh(o.data); b.free()
     if all_ > most: fewer(o, most / all_)
 
-# What is changed in a model, so that it is a weapon of ours. Here x is along it (its bow at -x), y across and z up, its longest side from -1 to 1.
-def piece(o, name, planes, closed=True):
-    """A copy of what lies on the far side of every plane (a point of it, and which way that is), its cuts closed."""
-    q = o.copy(); q.data = o.data.copy(); q.name = q.data.name = name; s.collection.objects.link(q); b = bmesh.new(); b.from_mesh(q.data); uv = b.loops.layers.uv.active; shut = b.faces.layers.int.get("shut") or b.faces.layers.int.new("shut")
-    for at, way in planes:
-        r = bmesh.ops.bisect_plane(b, geom=b.verts[:] + b.edges[:] + b.faces[:], plane_co=at, plane_no=way, clear_inner=True, dist=1e-6)
-        if not closed: continue
-        new = bmesh.ops.triangulate(b, faces=bmesh.ops.holes_fill(b, edges=[e for e in r["geom_cut"] if isinstance(e, bmesh.types.BMEdge)], sides=0)["faces"])["faces"]
-        for f in new:
-            f[shut] = 1
-            for l in f.loops: other = next((n for n in l.vert.link_loops if n.face not in new), None); l[uv].uv = other[uv].uv if other else (0, 0)
-    b.to_mesh(q.data); b.free(); return q
-def put(o, turn=(0, 0, 0), size=(1, 1, 1), at=(0, 0, 0)):
-    """Turned and made larger round its own middle, then moved."""
-    v = np.array([q.co for q in o.data.vertices]); mid = Vector((v.min(0) + v.max(0)) / 2); o.data.transform(Matrix.Translation(mid + Vector(at)) @ Euler(turn).to_matrix().to_4x4() @ Matrix.Diagonal((*size, 1)) @ Matrix.Translation(-mid)); size[0] * size[1] * size[2] < 0 and o.data.flip_normals(); return o
-def one(name, rows):
-    alone(rows[0]); [q.select_set(True) for q in rows]; bpy.ops.object.join(); rows[0].name = name; return rows[0]
-def sunderer(o):
-    """Its bow in two halves, which open; no high tower, but a low bridge out of one of its gun pods; and two engines more, out of its own."""
-    HALF, LOW = 0.05, 0.118; x, y, z = (1, 0, 0), (0, 1, 0), (0, 0, 1); back = lambda v: tuple(-q for q in v)
-    pod = piece(o, "pod", [((0, 0.2, 0), y), ((0.0, 0, 0), x)]); drive = piece(o, "drive", [((0.62, 0, 0), x), ((0, 0.035, 0), y), ((0, 0.19, 0), back(y)), ((0, 0, -0.035), z), ((0, 0, 0.1), back(z))])
-    stern = piece(o, "stern", [((HALF, 0, 0), x), ((0, 0, LOW), back(z))]); left, right = (piece(o, n, [((HALF, 0, 0), back(x)), ((0, 0, 0), w), (tuple(0.2 * q for q in w), back(w))]) for n, w in (("left", y), ("right", back(y))))
-    rows = [stern, *(piece(o, "tips", [((HALF, 0, 0), back(x)), (tuple(0.2 * q for q in w), w)]) for w in (y, back(y)))]
-    for n in (1, -1): q = drive.copy(); q.data = drive.data.copy(); s.collection.objects.link(q); rows.append(put(q, size=(1.15, n * 1.05, 1.1), at=(-0.02, 0.18 if n > 0 else -0.405, -0.02)))
-    v = np.array([q.co for q in pod.data.vertices]); mid = (v.min(0) + v.max(0)) / 2; rows.append(put(pod, size=(0.86, 1.05, 0.8), at=(0.42 - mid[0], -mid[1], 0.098 - mid[2])))
-    bpy.data.objects.remove(drive); bpy.data.objects.remove(o); return [one("hull", rows), left, right]
-SHAPED = {"sunderer": sunderer}
-if key in SHAPED: objects = SHAPED[key](one("all", objects))
 for o in objects: o.data.shade_smooth(); o.data.set_sharp_from_angle(angle=0.6)
 at = [np.array([o.matrix_world @ v.co for v in o.data.vertices]) for o in objects]; low, high = np.min([v.min(0) for v in at], 0), np.max([v.max(0) for v in at], 0); mid, span = (low + high) / 2, (high - low).max()
 s.render.engine = "CYCLES"; s.cycles.samples = 12; s.cycles.use_denoising = False; w = s.world = bpy.data.worlds.new("w"); w.light_settings.distance = span * 0.05; part = min(size, 1024); im = bpy.data.images.new("shut", part, part, float_buffer=True, is_data=True)

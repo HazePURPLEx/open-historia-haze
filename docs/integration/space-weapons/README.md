@@ -49,17 +49,17 @@ jj, 28 December: "the superweapons, they also needanimations in the 3d version o
 
 The owner turned the first ones down on 28 December (a warship with a blue laser; a rocky moon with engines) and said yes to these the same day. Down on the Errant Moon the ground is still that of a moon: earth laid on its decks.
 
-## Bodies out of found models
+## Bodies
 
-The owner looks for models to replace the ones made of plates. **To give a weapon another body:**
+The owner looks for models to replace the ones made of plates. On 28 December they saw the first one in the game and found it "very blurry": a scan's own surface can't fill a screen. **So a found model gives a weapon its outline, and the weapon is built anew as shape:**
 
-1. `python scripts/space-age/weapon-bodies/body.py <model.glb> <key> public/space-age/weapons [triangles] [picture size]` makes it light and writes `<key>.bin` and three pictures (about 30 seconds). A model that has to be cut up first gets a function of its own in `SHAPED` there.
-2. A row in `src/Game/Space/weapons/bodies.js`: which file, how long, which way its bow points, where the fire and the engines are, which parts open and how far, and what a ship can't fly through.
-3. In the weapon's own file in `look/`, `createBody` takes the place of its plates; the beam and the rest stay as they are. How long it really is stays in `src/runtime/space/shipSizes.js`.
-4. New card picture in `public/space-age/works/<key>.webp` (736 by 336).
+1. Look at the model from the front, back, sides and above, and read off its outline: how wide, how low and how high it is, every so far along.
+2. Build it with `src/Game/Space/weapons/look/forge.js`: faces clad with plates that are cut up by chance (`clad`, `loft`), decks and rows of windows, louvres, machines, guns, spires, blades, pipes, turned pieces. Sizes are in metres. `dreadnought.js` is the example: three shapes (two halves of the bow, the stern) and the machine that holds the beam. About 780,000 triangles from near by, 330,000 on a map, made in under a second and once only.
+3. Its metal (`armour` there) is worked out in the shader: lines, tones, rivets and window panes, each of which fades out before it gets finer than a dot. No picture is fetched.
+4. `src/Game/Space/weapons/bodies.js` says where it lies, which parts open, where the fire and the engines are and what a ship can't fly through. How long it is stays in `src/runtime/space/shipSizes.js`. New card picture in `public/space-age/works/<key>.webp` (736 by 336).
 
-- **The Sunderer** is the Dreadnought Warship of the Void (Meshy community, CC0 by the owner's word, 28 December 2026). Its bow is cut in two halves that slide apart, with the core and the beam between them. The high tower is off; its bridge is one of its own gun pods and it has two engines more, out of its own, so that it is no copy of the wedge ships in Star Wars.
-- **Gun towers** are the Neon Siege Turret (the same source): 28 on the Rookery, two rows along the trench of the Errant Moon. They are only to be seen: they don't fire.
+- **The Sunderer** has the outline of the Dreadnought Warship of the Void (Meshy community, CC0 by the owner's word, 28 December 2026). Its bow is in two halves that slide apart, with the core and the beam between them. The high tower is off; its bridge stands on one of its own gun pods and it has two engines more, so that it is no copy of the wedge ships in Star Wars.
+- **Gun towers** are the Neon Siege Turret (the same source), still as it was found, made light by `scripts/space-age/weapon-bodies/body.py`: 28 on the Rookery, two rows along the trench of the Errant Moon. They are only to be seen: they don't fire.
 
 ![The Sunderer fires at Mars](pictures/sunderer-dreadnought.jpg)
 
