@@ -7,23 +7,27 @@ import { battleRules, drawnSides, forceSaid, foughtOn, realResult } from "../../
 import { KINDS } from "../../../../runtime/space/battleKinds.js";
 import { YOU } from "../../../../runtime/space/age/parties.js";
 import { spaceSound } from "../../../../runtime/spaceSound.js";
+import { designOf } from "../../../../runtime/space/age/design.js";
 import { goOn, holdTime } from "../../../Live/clock.js";
 import { moneySaid } from "../../spaceView.js";
 import { giveOrder, pushPower, there } from "./battle.js";
+import { loadLair } from "./lair.js";
 import { clearMarks, markAbove, markFlying } from "./marks.js";
 import { createBattleScene } from "./scene.js";
+import { foundReady } from "../found.js";
+import { fleetShipsReady, NAVY } from "../../ships/fleetShips.js";
 import { withBattle } from "./where.js";
 import "./battle.css";
 
 const KEYS = { KeyW: "ahead", KeyS: "back", KeyA: "left", KeyD: "right", ShiftLeft: "boost", ShiftRight: "boost" }, POWER = { KeyQ: "guns", KeyE: "shield", KeyR: "engine" }, ORDERS = { Digit1: "attack", Digit2: "guard", Digit3: "hold", Digit4: "back" };
 // The colours of the two sides: of their shots, and of the bands on their ships.
-const COLOURS = [{ fire: [0.42, 0.7, 1], mark: [0.09, 0.2, 0.46] }, { fire: [1, 0.36, 0.1], mark: [0.42, 0.07, 0.03] }];
+const COLOURS = [{ fire: [0.42, 0.7, 1], mark: [0.09, 0.2, 0.46], looks: { flagship: NAVY.flagship, cruiser: NAVY.cruiser, fighter: NAVY.fighter } }, { fire: [1, 0.36, 0.1], mark: [0.42, 0.07, 0.03] }];
 // How often a second what is written in the panels is looked at again.
 const EVERY = 0.12, whole = new Intl.NumberFormat("en-GB");
 const left = (state, n) => { const ships = {}; for (const one of state.ships) if (one.side === n && !one.you && there(one)) ships[one.kind] = (ships[one.kind] || 0) + 1; return ships; };
 const sum = (ships) => Object.values(ships).reduce((all, many) => all + many, 0);
 
-// `fight`: one of bands.js fightsHere, or hunted.js huntOf; `place()`: the world it is fought at, made ready (places.js); `craft`: the ship he flies; `onOver(result)`: it has ended, and gives { says, money, pay, wakes, lost, won, mended } once
+// `fight`: one of bands.js fightsHere, or hunted.js huntOf; `place()`: the world it is fought at, made ready (places.js); `craft`: the ship he flies; `onOver(result)`: it has ended, and gives { says, money, pay, wakes, crew (what became of his crew), lost, won, mended } once
 // that is in the save; `onAway()`: he left it; `onOn()`: he has read what came of it. `ref`: { escape() }, what Escape does here.
 export default function BattleScreen({ ref, fight, world, place, craft, name, own, onOver, onAway, onOn }) {
   const [stage, setStage] = useState("wait"), [hud, setHud] = useState(null), [call, setCall] = useState(""), [end, setEnd] = useState(null), [asks, setAsks] = useState(false);
@@ -65,8 +69,8 @@ export default function BattleScreen({ ref, fight, world, place, craft, name, ow
       if (it.over && !ended && !above) void finish(it.over);
     };
     (async () => {
-      const made = withBattle(await given.current.place()); if (gone) return;
-      fly.current = createBattleScene(canvas.current, { place: made, sides: sides.map((one, n) => ({ ...one, ...COLOURS[n] })), craft: his, calm: reduceMotionEnabled(), seed: 1 + Math.floor(Math.random() * 1e6), rules: battleRules(now), hear }); size(); await fly.current.ready(); if (gone) return;
+      const [there_, lair] = await Promise.all([given.current.place(), its.kind === "base" ? loadLair() : null, fleetShipsReady(COLOURS.flatMap(({ looks = {} }) => Object.values(looks))), foundReady([his.key]).catch(() => {})]), made = withBattle(there_); if (gone) return;
+      fly.current = createBattleScene(canvas.current, { place: made, sides: sides.map((one, n) => ({ ...one, ...COLOURS[n], design: n === 0 ? designOf(now) : null })), craft: his, calm: reduceMotionEnabled(), seed: 1 + Math.floor(Math.random() * 1e6), rules: battleRules(now), lair, hear }); size(); await fly.current.ready(); if (gone) return;
       sound.mood("battle"); setStage("fly"); if (its.kind === "hunt") say("There it is, and it has seen you", 3); before = performance.now(); frame = requestAnimationFrame(turn);
     })().catch((error) => { console.warn("[battle]", error); if (!gone) setStage("none"); });
     const letGo = () => { held.current = {}; box.current = null; away = true; }, back = () => { away = false; }, spot = (event) => ({ x: event.clientX, y: event.clientY });
@@ -121,6 +125,7 @@ function End({ end: { result, came }, onOn }) {
   return <div className="oh-battle-ask oh-battle-end" role="dialog" aria-label="What came of the battle">
     <h2>{won ? "You won" : "You were beaten"}</h2>
     {came?.problem ? <p role="alert">{came.problem}</p> : came ? <p>{came.says}.</p> : <p role="status">Counting what is left</p>}
+    {came?.crew?.map((says) => <p key={says} data-no-translate="">{says}.</p>)}
     {came?.wakes && <p>{won ? "Your own ship went down, but the others fought on without you. " : ""}You wake at <span data-no-translate="">{came.wakes}</span>, and your ship is mended.{came.lost ? " What was in its hold is gone." : ""}</p>}
     <table><tbody>
       {row(`${theirs.name} brought down`, forceSaid(theirs.downed) || "None")}{theirs.fled > 0 && row("Ran", whole.format(theirs.fled))}{row("By your own hand", whole.format(result.his))}

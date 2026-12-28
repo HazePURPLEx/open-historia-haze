@@ -4,8 +4,9 @@
 // middle to a corner), x to the east and z to the south, and y up from the top of the plot. The same plot is built the same way every time (`hash`).
 import { BufferAttribute, BufferGeometry, Color } from "three";
 import { hash, SIZE } from "./land.js";
+import { makesWay, officeOn } from "./offices.js";
 
-const PAINT = Object.fromEntries(Object.entries({ white: "#e6e6e2", stone: "#cdb08a", dark: "#59626b", roof: "#b9bcb9", pave: "#a58d74", edge: "#4c4844", rim: "#c9b088", crop: "#5c8a34", ripe: "#b9ab45", pool: "#2b8390", panel: "#173a6b", grass: "#5f7f3c", pit: "#7c4128", deep: "#532a1b", tower: "#a9c0cb", gold: "#e0ac4e", tar: "#3c4248", khaki: "#7d7f5e", red: "#b3503a" }).map(([key, hex]) => [key, new Color(hex)]));
+const PAINT = Object.fromEntries(Object.entries({ white: "#e6e6e2", stone: "#cdb08a", dark: "#59626b", roof: "#b9bcb9", pave: "#a58d74", edge: "#4c4844", rim: "#c9b088", crop: "#5c8a34", ripe: "#b9ab45", pool: "#2b8390", panel: "#173a6b", grass: "#5f7f3c", pit: "#7c4128", deep: "#532a1b", tower: "#a9c0cb", blue: "#4f86b4", gold: "#e0ac4e", tar: "#3c4248", khaki: "#7d7f5e", red: "#b3503a" }).map(([key, hex]) => [key, new Color(hex)]));
 const TURN = Math.PI * 2;
 
 export const maker = () => {
@@ -62,12 +63,14 @@ export const maker = () => {
   return make;
 };
 
-const { white, stone, dark, roof, pave, crop, ripe, pool, panel, grass, pit, deep, tower, gold, tar, khaki, red } = PAINT;
+const { white, stone, dark, roof, pave, crop, ripe, pool, panel, grass, pit, deep, tower, blue, gold, tar, khaki, red } = PAINT;
+// The glass tower with its round garden (offices.js, walk/glassTower.js), as small as it is from up here.
+const glassTower = (m, { x, z, side, high }) => { const by = side * 0.17; m.box(x + side * 0.037, z, 0.324, 0.187, 0.012, white).disc(x - by, z + side * 0.01, 0.15, 0.016, grass).box(x + side * 0.03, z, 0.05, 0.12, 0.175, stone).box(x + by, z - side * 0.13, 0.12, 0.05, 0.187, grass).box(x + by, z + side * 0.034, 0.118, 0.15, high - 0.066, blue, { windows: 1, roof: white }).box(x + by, z + side * 0.034, 0.111, 0.143, high, blue, { y: high - 0.066, windows: 1, roof: dark }).round(x - by, z + side * 0.02, [[0.18, 0.165], [0.197, 0.165]], white, { sides: 28 }); for (const [a, b] of [[-0.31, -0.03], [-0.23, 0.12], [-0.23, -0.08]]) m.box(x + side * a, z + side * b, 0.008, 0.008, 0.18, white); };
 // Houses in rows, each a little different. `tall`: 0.42 under a dome, 1 in the open; `towers`: the middle of a city.
 const homes = (m, at, { tall = 0.42, towers = false }) => {
-  m.slab(pave); const n = towers ? 4 : 5, s = 1.36 / n;
+  m.slab(pave); const n = towers ? 4 : 5, s = 1.36 / n, office = towers ? officeOn(at, tall) : null; if (office) glassTower(m, office);
   for (let i = 0; i < n; i += 1) for (let j = 0; j < n; j += 1) {
-    const x = (i + 0.5) * s - 0.68, z = (j + 0.5) * s - 0.68, off = Math.hypot(x, z), a = hash(i + at * 17, j + at * 31, 3), b = hash(i + at * 7, j + at * 13, 8); if (off > 0.72 || a <= 0.1) continue;
+    const x = (i + 0.5) * s - 0.68, z = (j + 0.5) * s - 0.68, off = Math.hypot(x, z), a = hash(i + at * 17, j + at * 31, 3), b = hash(i + at * 7, j + at * 13, 8); if (off > 0.72 || a <= 0.1 || makesWay(office, i, j)) continue;
     const w = s * 0.33, d = s * (0.27 + 0.08 * a), high = towers ? (0.42 + 1.05 * b * b * Math.max(0, 1 - off / 0.9) + 0.3 * b) * mixTall(tall) : (0.16 + 0.22 * b) * (0.6 + 0.4 * tall), paint = towers ? (b > 0.45 ? tower : white) : a > 0.5 ? white : stone;
     m.box(x, z, w, d, high, paint, { roof: a > 0.8 ? dark : roof, windows: 1 });
     if (towers && b > 0.5) m.box(x, z, w * 0.52, d * 0.6, high + 0.12 * mixTall(tall), paint, { y: high, roof: dark, windows: 1 }); else if (!towers && a > 0.6) m.box(x + w * 0.3, z - d * 0.2, w * 0.3, d * 0.4, high + 0.05, roof, { y: high });

@@ -8,7 +8,8 @@
 //
 // How it is kept: raids.js. All its numbers: PIRATE_DIALS. All of it comes about on the first of a month, but the day his Cruisers reach their base, so a year
 // in one skip and in 365 is the same. Nothing is told to the AI. Pure.
-import { fortuneOf, withMoneyIn, withMoneyOut } from "../../character.js";
+import { coined } from "../coins.js";
+import { fortuneOf, withMoneyIn, withMoneyOut } from "../purse.js";
 import { addGameDays } from "../../gameDates.js";
 import { fleetOf, fleetsOf, whereIs } from "./aloft.js";
 import { foughtBySum, withAlarm } from "./bands.js";
@@ -34,7 +35,7 @@ export const monthsIn = (from, to) => monthsOf(to) - monthsOf(from);
 export const starSaid = (key) => (!key || key === SUN ? "the Sun" : starNamed(key)?.name || key);
 export const goodSaid = (world, key, date) => { const line = LINES.find((one) => one.key === key); return line ? goodAt(line, lineStage(world, line, date)) : "Goods"; };
 const roadSaid = ({ from, to }) => `the road from ${starSaid(from)} to ${starSaid(to)}`;
-export const poundsSaid = (value) => (value >= 1e9 ? `£${Number((value / 1e9).toPrecision(3))}bn` : value >= 1e6 ? `£${Number((value / 1e6).toPrecision(3))}m` : `£${Math.round(value).toLocaleString("en-GB")}`);
+export const poundsSaid = coined((value) => (value >= 1e9 ? `${Number((value / 1e9).toPrecision(3))}bn` : value >= 1e6 ? `${Number((value / 1e6).toPrecision(3))}m` : `${Math.round(value).toLocaleString("en-GB")}`));
 
 // Every road of his that takes time between two stars, on a day: [{ id, from, to, line }] for a route, [{ id, from, to, fleet }] for a fleet that trades.
 export const longRoads = (world, date) => [

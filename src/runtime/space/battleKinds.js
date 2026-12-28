@@ -46,8 +46,31 @@ const DRAWN = {
     ],
   },
 };
+// The same kinds as somebody's own ships look (Game/Space/ships/fleetShips.js), in lengths as they are: half their size, and where each of their guns stands, in the order of the guns above. Nothing else about them is different.
+const FORMS = {
+  "navy-cruiser": { of: "cruiser", half: [4.4, 3.6, 14.06], at: [
+    [[0, -0.95, -9, 1], [0, -0.81, -6.3, 1], [0, -0.66, 9.6, 1], [0, -3.68, -6.5, -1], [0, -4.57, 3.2, -1]],
+    [...both(2.45, -1.46, [-3.6]), ...both(2.45, 0.0, [3.2]), ...both(2.45, -0.65, [6]), ...both(2.3, -3.75, [-2], -1), ...both(2.3, -3.86, [6.5], -1)],
+    [...both(1.3, -0.32, [7.2]), ...both(1.3, -0.61, [8.1])],
+  ] },
+  "navy-fighter": { of: "fighter", half: [1.2, 0.45, 1.1], at: [both(0.72, -0.1, [-0.75], 0)] },
+  "navy-flagship": { of: "flagship", half: [6.4, 4.8, 24.61], at: [
+    [[0, -1.49, -24.7, 0]],
+    [[0, 0.24, -16.5, 1], [0, -0.01, -11.5, 1], [0, 0.56, -6.8, 1], [0, -4.18, -14, -1], [0, -4.54, -5, -1], [0, -4.93, 6, -1]],
+    [...both(2.7, -1.05, [-10]), ...both(2.7, -0.02, [-4.6]), ...both(2.7, 0.38, [1.5]), ...both(2.7, 0.37, [7.5]), ...both(2.6, -2.93, [-9], -1), ...both(2.6, -4.04, [0], -1), ...both(2.6, -3.63, [9], -1)],
+    [...both(1.9, 0.78, [2.4]), ...both(1.9, 0.94, [3.6]), ...both(1.9, 1.15, [4.8])],
+  ] },
+};
 const sized = ({ metres, drawn, ...k }) => { const size = metres ? metres / METRES / drawn : 1; return Object.freeze({ ...k, size, half: k.half.map((v) => v * size), guns: k.guns.map((g) => ({ ...g, at: g.at.map(([x, y, z, face]) => [x * size, y * size, z * size, face]) })) }); };
 export const KINDS = Object.freeze(Object.fromEntries(Object.entries(DRAWN).map(([kind, one]) => [kind, sized(one)])));
+
+// A kind as somebody's own ships of it look (`look`: a key of FORMS, one already made (Game/Space/fly/battle/designed.js), or nothing: as it is drawn otherwise).
+const formed = new Map();
+export const kindOf = (kind, look = "") => {
+  if (look?.guns) return look; const form = FORMS[look], k = KINDS[kind]; if (form?.of !== kind) return k;
+  if (!formed.has(look)) formed.set(look, Object.freeze({ ...k, look, size: 1, half: form.half, guns: k.guns.map((g, n) => ({ ...g, at: form.at[n] })) }));
+  return formed.get(look);
+};
 
 // What the ship he flies himself holds, by its hull (flight.js SHIPS has how it moves and shoots). `mends`: how much of its shield comes back in a second.
 export const YOURS = Object.freeze({

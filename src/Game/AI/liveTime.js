@@ -18,6 +18,7 @@ import { getActiveFeatures, isActiveFeatureEnabled, warsPlayOut } from "../../ru
 import { mutateCanonicalTurnState } from "../../runtime/gameState.js";
 import { openChain } from "../../runtime/live/liveClient.js";
 import { nativeEventsSwitchOn } from "../../runtime/nativeEvents/host/switch.js";
+import { globalRules, globalRulesIn } from "../../runtime/rules/locks.js";
 import { subscribeRuntime } from "../../runtime/runtimeStore.js";
 import { landSent } from "../../runtime/warLand.js";
 import { DAY_MS, heldNow, partOfDay, stillAgain, takeWay, tellLive, tellNews, tellPart } from "../Live/liveClock.js";
@@ -43,7 +44,7 @@ const hold = async (me, says) => { tellLive({ waits: says }); while (isSimulatio
 const begin = async (me, { point }) => {
   while (isSimulationBusy()) await hold(me, "Time waits for the answer.");
   me.stale = false;
-  const bundle = await readyGame(), { world, game } = bundle;
+  const bundle = await readyGame({ any: true }), { world, game } = bundle;
   // (Kept as the first of the days since is written: a walk that took no day leaves nothing to undo.)
   me.keeps = point ? bundle : null;
   if (point) { me.point = game.gameDate; me.wrote = false; }
@@ -52,10 +53,12 @@ const begin = async (me, { point }) => {
     bounds: statBoundsFrom(flattenStatSheetRows((await loadStatSheetDefinition().catch(() => null)) || {})), land: landSent(await warLandOf(world, game, { may: true })), regions: getPrimedScenarioRegionCatalog() || [],
   };
   me.given = true;
+  // (The worker keeps its own: without them a number set for every game would count in a skip and not here.)
+  await globalRulesIn();
   // (What he sets off with is in the first of the days, so that one Undo takes back the flight and its order.)
   const sets = me.sets && !me.any ? me.sets(world, { date: game.gameDate, round: game.round || 1, player: game.country }) : null;
   if (sets?.problem) throw new Error(sets.problem);
-  await me.chain.ask("begin", { world: sets ? sets.world : world, game, fresh: point, ...(sets ? { was: world } : {}), ...(given ? { given, features: getActiveFeatures() } : {}) });
+  await me.chain.ask("begin", { world: sets ? sets.world : world, game, fresh: point, ...(sets ? { was: world } : {}), ...(given ? { given, features: getActiveFeatures() } : {}), rules: globalRules() });
   me.saved = game.gameDate;
 };
 // What was worked out up to `day`, into the save. False where he did something himself meanwhile: it has to be worked out again on top of that.

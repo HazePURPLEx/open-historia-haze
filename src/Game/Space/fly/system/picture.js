@@ -73,7 +73,7 @@ export const createSystem = ({ heavens = null, own: ownLooks = {}, towns = async
     marks: (place) => lookOf(place).marks,
     /** The world he is by as land/inGame.js takes one, at its real size and with the giant of a moon where it really stands; null where there is no ground to come down to. */
     ground: (ball) => {
-      const made_ = ball && !ball.one.giant && made.get(ball.one.place); if (!made_?.its.world) return null; const own = made_.its, giant = ballsOf(ball.one.place)[1];
+      const made_ = ball && !ball.one.giant && made.get(ball.one.place); if (!made_?.its?.world) return null; const own = made_.its, giant = ballsOf(ball.one.place)[1];
       return { ...own, marks: lookOf(ball.one.place).marks, balls: [{ r: ball.r, low: ball.low, km: ball.km }, ...(giant ? [{ at: giant.at.toArray(), r: giant.r, low: giant.low, km: giant.km }] : [])], sun: drive.sun.toArray(), ...(giant ? { giant: { ...own.giant, at: giant.at.toArray(), pole: V(0, 1, 0).applyQuaternion(drive.turned(giant, Q())).toArray() } } : {}) };
     },
     /** The rest of the worlds, one after the other. And those that he has changed meanwhile, made again. */

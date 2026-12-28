@@ -12,7 +12,7 @@
 // stands on its plots, so a save keeps no figure that could go wrong. Nothing is ever lost by itself, breaks, or is worse for where it stands. Only where there is no food do people leave (economy.js),
 // and only what he does there on foot himself takes a life, or a dome its air for a while (onFoot.js).
 // Its money was played over twenty years: docs/integration/space-age/numbers.md. Nothing of it is told to the AI. Pure.
-import { fortuneOf } from "../../character.js";
+import { fortuneOf } from "../purse.js";
 import { addGameDays, isGameDate } from "../../gameDates.js";
 import { ruleNumber } from "../../rules/numbers.js";
 import { clean, normalizeSpace } from "../atWork.js";

@@ -7,7 +7,7 @@ import { NOVA } from "../../../runtime/space/age/novaWorld.js";
 import { starOf, worldsRound } from "../../../runtime/space/age/stars.js";
 import { groundName, placeAt, placeSaid } from "../../../runtime/space/places.js";
 import { airOf, skinOf } from "../globes.js";
-import { loadMaps, loadSkin } from "../world/worldMaps.js";
+import { loadGiant, loadMaps, loadSkin } from "../world/worldMaps.js";
 import { heavensOf } from "../walk/heavens.js";
 import { barsNow, worldLook } from "../world/worldLook.js";
 import { homeBars, typeOf } from "../world/worldTypes.js";
@@ -50,7 +50,7 @@ export const placeToFly = async ({ place, bars, marks = [], over = "", spot = nu
   if (type?.locked && !giant) Object.assign(begin, beginOver({ lng: -58, lat: 8 }, r, 34 + r * 0.09, 0.36), { sun: onBall(0, 0) }); else if (type?.side) { const [x, y, z] = type.side; begin.sun = onBall((first?.lng ?? land?.lng ?? 0) - Math.min(30, Math.atan2(-x, z) / RAD), Math.asin(y) / RAD); }
   const { at, ahead } = begin, up = times(at, 1 / Math.hypot(...at)), flat = ahead.reduce((sum, v, n) => sum + v * up[n], 0), fore = unit(ahead.map((v, n) => v - up[n] * flat)), right = [fore[1] * up[2] - fore[2] * up[1], fore[2] * up[0] - fore[0] * up[2], fore[0] * up[1] - fore[1] * up[0]], from = (a, b, c) => unit(right.map((v, n) => v * a + up[n] * b + fore[n] * c));
   if (giant) {
-    const its = GIANTS[place] || (exotic === "vast" ? VAST : exotic === "tail" ? BLOWN : null) || { r: 1500 + 6 * Math.min(120, it.heavy || 60), far: 6200, pole: [0.5 - 0.35 * (it.n % 4), 1, 0.4], rings: it.n % 2 ? HOOPS[(it.n + it.name.length) % HOOPS.length] : null }, skin = await worked(skinned(far ? it.globe : place));
+    const its = GIANTS[place] || (exotic === "vast" ? VAST : exotic === "tail" ? BLOWN : null) || { r: 1500 + 6 * Math.min(120, it.heavy || 60), far: 6200, pole: [0.5 - 0.35 * (it.n % 4), 1, 0.4], rings: it.n % 2 ? HOOPS[(it.n + it.name.length) % HOOPS.length] : null }, skin = (!far && (await loadGiant(place))) || (await worked(skinned(far ? it.globe : place)));
     // (It stands ahead of him as he comes, over the edge of the moon, with the Sun behind him and to his left.)
     const middle = times(from(0.16, 0.02, 1), its.far);
     begin.sun = from(-0.75, 0.55, -0.55);

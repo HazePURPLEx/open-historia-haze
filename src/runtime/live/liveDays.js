@@ -25,6 +25,7 @@ import { daysBeside, runDays } from "../countryDays.js";
 import { withSumsOnRecord, withSumsSaid, withSumsYours } from "../countrySums.js";
 import { dealsWorth, keepsDeals, withDealsPaid } from "../deals.js";
 import { settleExpecting } from "../expecting.js";
+import { settleFamily } from "../family/livingOn.js";
 import { addGameDays, daysSaid, diffGameDays, isGameDate } from "../gameDates.js";
 import { grown } from "../growing.js";
 import { advanceProjectsInWorld, applyProjectOutcomesToWorld } from "../gameState.js";
@@ -52,6 +53,7 @@ import { breakthroughLead, breakthroughTag, effectWords, holdRivals, keepsScienc
 import { withSpacePosts } from "../space/age/posts.js";
 import { settleSpaceOnly, stoppedOf } from "../space/age/stopped.js";
 import { settleSpace } from "../space/program.js";
+import { readIn } from "../space/readIn.js";
 import { settleCults } from "../threeForms.js";
 import { tidyLife } from "../tidyLife.js";
 import { settleFights } from "../turf/ground.js";
@@ -209,7 +211,7 @@ const daysOf = ({ world: before, game }, { to, beats = [], land = null, bounds =
   if (nights.nights.length) world = { ...world, household: nights.household };
   if (world.household && world.phone) world = { ...world, household: withContactsTexted(world.household, normalizePhone(world.phone).threads) };
   if (keepsPerson(world)) world = settleMirrors(settleCults(world, from, to).world, from, to, { round }).world;
-  world = withHouseholdStats(settleExpecting(world, from, to).world, player);
+  world = withHouseholdStats(settleFamily(settleExpecting(world, from, to).world, from, to, { player }), player);
   // What it made of him, and his own summary of it.
   const growing = { to, player };
   world = grown(before, world, { ...growing, from, bills, wars: false, away: false }).world;
@@ -243,5 +245,5 @@ const daysOf = ({ world: before, game }, { to, beats = [], land = null, bounds =
   const events = [...real.events, ...first.events, ...breakthroughs, ...lifecycle.events].sort((a, b) => (a.date < b.date ? -1 : a.date > b.date ? 1 : 0)).map((event) => (event.id ? event : { ...event, id: `live-${event.date}-${named(event.title)}` }));
   return { world: { ...world, simulationHistory: withRow(world.simulationHistory, { from, to, round, events }) }, game: { ...game, gameDate: to, round, ...(Object.keys(real.fired).length ? { scriptedEventState: allFired } : {}) }, events };
 };
-export const liveDays = (bundle, options) => withSameMap(() => (stoppedOf(bundle.world) && options.to > bundle.game.gameDate ? spaceAlone(bundle, options) : daysOf(bundle, options)));
+export const liveDays = (bundle, options) => withSameMap(() => { readIn(bundle.world, bundle.game); return stoppedOf(bundle.world) && options.to > bundle.game.gameDate ? spaceAlone(bundle, options) : daysOf(bundle, options); });
 export { statBoundsFrom, flattenStatSheetRows, addGameDays };

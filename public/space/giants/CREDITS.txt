@@ -1,0 +1,2 @@
+jupiter.webp and saturn.webp: worked out by scripts/space-age/giants/bake.py, from colours and winds written down in it by hand. Nothing in them is taken from a photo or from anybody else's map.
+(c) 2026 Nicholas Krol, AGPL-3.0-or-later (see LICENSE).

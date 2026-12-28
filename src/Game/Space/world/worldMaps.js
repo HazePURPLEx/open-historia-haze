@@ -55,6 +55,9 @@ export const FILES = Object.freeze({
   moon: ["moon/heights.webp", "moon/rivers.webp", "moon/clouds.webp", "moon/moon.jpg"],
   [NOVA]: ["nova/heights.webp", "nova/rivers.webp", "nova/clouds.webp", "nova/base.webp"],
 });
+// The clouds of a giant that has a picture of its own (scripts/space-age/giants/bake.py), as fly/planet.js createGiant takes them; null for any other.
+const CLOUDED = Object.freeze({ jupiter: "space/giants/jupiter.webp", saturn: "space/giants/saturn.webp" });
+export const loadGiant = async (key) => (CLOUDED[key] ? { ...(await file(CLOUDED[key])), whole: true } : null);
 // The made ones, shared by every world that wears that skin.
 export const loadSkin = (skin) => once(`skin:${skin}`, async () => ({ ...roughMaps(skin), clouds: await file("mars/clouds.webp") }));
 // Everything of one world, fetched or made the first time it is looked at.

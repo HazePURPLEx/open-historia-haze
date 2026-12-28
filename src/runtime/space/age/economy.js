@@ -6,7 +6,7 @@
 // `age.goods`: { <star, or a store several share>: { <line>: loads in store, buys: { <line>: loads a month from the Earth }, short: { <line>: hundredths of its need it goes without }, slow: { <line>: the same, of what goes to fleets and to worlds being made green } } }
 // `age.routes`: [{ id, from, to, line, on }], stars; `on` the day the first of it is there.
 // Both change only on the first of a month, so a year in one skip and in 365 is the same. What it means in numbers is dials.js. Nothing is told to the AI. Pure.
-import { fortuneOf } from "../../character.js";
+import { fortuneOf } from "../purse.js";
 import { addGameDays, diffGameDays } from "../../gameDates.js";
 import { backedPeople, backedPull } from "./backing.js";
 import { luxuryPull } from "./luxuries.js";

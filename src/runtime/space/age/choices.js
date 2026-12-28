@@ -18,7 +18,7 @@
 //
 // What finds no room is asked on the next month's day. Every answer gets him something, there is no "no" but to a wish of a governor's or a faction's, and nothing is lost by waiting: the find he
 // leaves is dug a year later by itself. As it is kept: waits.js. EVERY SIZE HERE IS A FIRST GUESS. Pure.
-import { withMoneyIn } from "../../character.js";
+import { withMoneyIn } from "../purse.js";
 import { addGameDays, diffGameDays } from "../../gameDates.js";
 import { baseOn, handedOver, normalizeSpace } from "../atWork.js";
 import { placeAt, placeName, placeSaid } from "../places.js";

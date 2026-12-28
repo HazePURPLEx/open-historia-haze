@@ -7,8 +7,9 @@
 // How it is kept, and what one that stands does for the other parts, is workDone.js. Whoever governs a star or a region can be told to begin them by themselves
 // (`works`, governed.js). It all comes about on the first of a month, so a year in one skip and in 365 is the same. Every number is dials.js WORK_DIALS; how many regions each step takes is on the Rules & AI page as well.
 // Nothing is told to the AI. Pure.
+import { coined } from "../coins.js";
 import { devModeOn } from "../../devMode.js";
-import { fortuneOf, withMoneyOut } from "../../character.js";
+import { fortuneOf, withMoneyOut } from "../purse.js";
 import { addGameDays } from "../../gameDates.js";
 import { ruleNumber } from "../../rules/numbers.js";
 import { WORK_DIALS as DIALS } from "./dials.js";
@@ -54,7 +55,7 @@ export const centre = () => (middle ||= REGIONS.find(({ n }) => greatIn(n).some(
 // (Its name within a sentence: the Lighthouse.)
 export const midway = ({ name }) => name.replace(/^The /, "the ");
 const first = (date) => `${date.slice(0, -2)}01`, monthAfter = (date) => first(addGameDays(first(date), 32));
-const poundsSaid = (value) => (value >= 1e12 ? `£${Number((value / 1e12).toPrecision(2))}tn` : `£${Number((value / 1e9).toPrecision(2))}bn`);
+const poundsSaid = coined((value) => (value >= 1e12 ? `${Number((value / 1e12).toPrecision(2))}tn` : `${Number((value / 1e9).toPrecision(2))}bn`));
 export const starSaid = (key) => (key === "sun" ? "the Sun" : starNamed(key)?.name || key);
 const held = (world) => regionsOf(world).filter(({ n }) => !leftWith(world, `r${n}`));
 const finished = (world) => Object.values(ageOf(world).works).filter((one) => one.on).length;
