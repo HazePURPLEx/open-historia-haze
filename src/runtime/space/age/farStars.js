@@ -10,6 +10,15 @@ const FRONT = ["Al", "Ar", "Bel", "Cal", "Cor", "Da", "El", "Far", "Gal", "Hal",
 const NAMES = FRONT.length * MIDDLE.length * END.length, STRIDE = 2971;
 const nameOf = (n) => { const at = (n * STRIDE + 1213) % NAMES, rest = Math.floor(at / FRONT.length); return FRONT[at % FRONT.length] + MIDDLE[rest % MIDDLE.length] + END[Math.floor(rest / MIDDLE.length)]; };
 const LOOKS = [["red", "red dwarf", 0.01, 0.3], ["orange", "orange star", 0.35, 0.8], ["yellow", "star like the Sun", 1, 1], ["yellow", "star like the Sun", 0.8, 0.92], ["white", "white star", 12, 1.9], ["orange", "orange star", 0.25, 0.75]];
+// What some of them are seen as, by their names: a hot white one that has swollen into a red giant, a dim red one that is really the small white rest of a
+// dead star, and one in five that has another going round it (`pair`: how that one looks). `bright` and `heavy` stay, so its worlds are as they were.
+const chance = (key, n) => { let h = 2166136261 ^ n; for (let at = 0; at < key.length; at += 1) h = Math.imul(h ^ key.charCodeAt(at), 16777619); h = Math.imul(h ^ (h >>> 15), 2246822507); h = Math.imul(h ^ (h >>> 13), 3266489909); return ((h ^ (h >>> 16)) >>> 0) / 4294967296; };
+const KIND = { giant: "red giant", dead: "white dwarf" }, BESIDE = { red: ["red"], orange: ["orange", "red"], yellow: ["yellow", "orange", "red"], white: ["white", "dead"], giant: ["dead", "white"], dead: ["red", "dead"] };
+const TWO = { red: "two red dwarfs", orange: "two orange stars", yellow: "two stars like the Sun", white: "two white stars", dead: "two white dwarfs" }, WITH = { red: "a red dwarf", orange: "an orange star", white: "a white star", dead: "a white dwarf" };
+export const seenAs = (key, was, called) => {
+  const look = was === "white" && chance(key, 1) < 0.6 ? "giant" : was === "red" && chance(key, 1) < 0.13 ? "dead" : was, kind = KIND[look] || called; if (chance(key, 2) > 0.2) return { look, kind };
+  const pair = BESIDE[look][Math.floor(chance(key, 3) * BESIDE[look].length)]; return { look, pair, kind: pair === look ? TWO[look] : `${kind}, with ${WITH[pair]}` };
+};
 // (Inside its region's six sides, and not at the very edge.)
 const within = (x, y) => REGION_CORNERS.every((a, n) => { const b = REGION_CORNERS[(n + 1) % 6]; return (b.x - a.x) * (y - a.y * 0.88) - (b.y - a.y) * (x - a.x * 0.88) > 0; });
 
@@ -24,7 +33,7 @@ export const starsIn = (n) => {
     const [look, kind, bright, heavy] = LOOKS[Math.floor(dice() * LOOKS.length)], green = at % 4 === 0, spot = Object.freeze({ x: region.x + x, y: region.y + y, z: Math.round((dice() - 0.5) * 500) });
     // (Every fourth has a world with air and seas already, and none of those is a star that burns so hot that it wouldn't last.)
     const it = green && (look === "white" || look === "red") ? LOOKS[2] : [look, kind, bright, heavy];
-    return Object.freeze({ key: `r${n}-${at + 1}`, name: nameOf((n - 1) * STARS_EACH + at), region: n, spot, ly: Math.hypot(spot.x - SUN.x, spot.y - SUN.y, spot.z), kind: it[1], look: it[0], bright: it[2], heavy: it[3], real: Object.freeze([]), ...(green ? { green: true } : {}) });
+    return Object.freeze({ key: `r${n}-${at + 1}`, name: nameOf((n - 1) * STARS_EACH + at), region: n, spot, ly: Math.hypot(spot.x - SUN.x, spot.y - SUN.y, spot.z), ...seenAs(`r${n}-${at + 1}`, it[0], it[1]), bright: it[2], heavy: it[3], real: Object.freeze([]), ...(green ? { green: true } : {}) });
   }));
   made.set(n, all); return all;
 };
@@ -44,7 +53,7 @@ export const starsOfSquare = (a, b) => {
   for (let n = 0; n < IN_SQUARE; n += 1) {
     const x = (a + (n % 2 + 0.12 + dice() * 0.76) / 2) * SQUARE, y = (b + ((n >> 1) + 0.12 + dice() * 0.76) / 2) * SQUARE, [look, kind, bright, heavy] = MANY[Math.floor(dice() * MANY.length)], name = `${FIRST[Math.floor(dice() * FIRST.length)]}${LAST[Math.floor(dice() * LAST.length)]} ${10 + Math.floor(dice() * 989)}`, green = dice() < 0.16 && look !== "white", region = regionAt(x, y);
     // (None close to the Sun, where the real ones are, and none outside the galaxy.)
-    if (region && Math.hypot(x - SUN.x, y - SUN.y) > 24) all.push(Object.freeze({ key: `m${id}-${n}`, name, region: region.n, spot: Object.freeze({ x, y, z: 0 }), x, y, ly: Math.hypot(x - SUN.x, y - SUN.y), kind, look, bright, heavy, real: Object.freeze([]), made: true, ...(green ? { green: true } : {}) }));
+    if (region && Math.hypot(x - SUN.x, y - SUN.y) > 24) all.push(Object.freeze({ key: `m${id}-${n}`, name, region: region.n, spot: Object.freeze({ x, y, z: 0 }), x, y, ly: Math.hypot(x - SUN.x, y - SUN.y), ...seenAs(`m${id}-${n}`, look, kind), bright, heavy, real: Object.freeze([]), made: true, ...(green ? { green: true } : {}) }));
   }
   if (squares.size > 3000) squares.clear(); squares.set(id, all); return all;
 };
