@@ -345,8 +345,11 @@ const combatantsWithoutUnits = (event, units, wars = []) => {
 // MAX_RAISED_COMBATANTS a skip, the wars' leading powers first, so a war is shown
 // without filling the board with a counter for every ally. `events` lists the
 // events naming each by their index, so the caller can try each in turn.
+// `over`: the wars this same answer ends (warUpdates, op end). None is raised for one: it would be disbanded with its war as the
+// turn is saved, and the event that tells the peace showed two new armies (BUGS.md B-592).
 export const MAX_RAISED_COMBATANTS = 2;
-export const missingCombatantSpawns = (input, payload) => {
+export const missingCombatantSpawns = (input, payload, { over = [] } = {}) => {
+  const ended = new Set(normalizeArray(over).map(normalizeString).filter(Boolean));
   const spawned = new Set(normalizeArray(payload?.eventOrders)
     .flatMap((entry) => normalizeArray(entry?.unitOps))
     .filter((op) => normalizeString(op?.op).toLowerCase() === "spawn")
@@ -354,6 +357,7 @@ export const missingCombatantSpawns = (input, payload) => {
     .filter(Boolean));
   const byPower = new Map();
   for (const candidate of normalizeArray(input?.candidates)) {
+    if (ended.has(normalizeString(candidate?.warId))) continue;
     for (const power of normalizeArray(candidate?.combatantsWithoutUnits)) {
       const key = normalizeString(power).toLowerCase();
       if (!key || spawned.has(key)) continue;

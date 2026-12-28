@@ -31,6 +31,7 @@ import { armyOf, armyText } from "../warForces.js";
 import { hisArmies, leadsOf, liveWars, ownArmy, sideIn } from "../wars.js";
 import { coloursOf, nextElectionOf } from "../votes.js";
 import { ownText, warCards } from "../warsTold.js";
+import { warSaid } from "../withThe.js";
 import { countryNowOf, dayOf, figuresOf } from "./figures.js";
 import { friendWord, friendsOf, sameCountry, tiesOf } from "./friends.js";
 import { hisMark } from "./his/hisPlaces.js";
@@ -89,11 +90,11 @@ const warsNow = (world) => {
     for (const [area, { by, km }] of Object.entries(fight?.going || {})) {
       const id = provinceAt(area);
       if (!id) continue;
-      const one = at.get(id) || { id: war.id, title: clean(war.title), by: leads[by], against: leads[1 - by], areas: [] };
+      const one = at.get(id) || { id: war.id, title: clean(warSaid(war)), by: leads[by], against: leads[1 - by], areas: [] };
       one.areas.push({ area, by, km }); at.set(id, one);
     }
     // One fought on ground of its own naming, whoever holds it (warRecord.js): a war with a side that has no land on the map.
-    for (const area of list(war.zones)) { const id = provinceAt(area); if (id && !at.has(id)) at.set(id, { id: war.id, title: clean(war.title), by: leads[0], against: leads[1], areas: [] }); }
+    for (const area of list(war.zones)) { const id = provinceAt(area); if (id && !at.has(id)) at.set(id, { id: war.id, title: clean(warSaid(war)), by: leads[0], against: leads[1], areas: [] }); }
   }
   return at;
 };

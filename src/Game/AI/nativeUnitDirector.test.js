@@ -176,6 +176,12 @@ test("both sides of the event's war count as its combatants", () => {
   assert.deepEqual(ended.candidates[0].combatantsWithoutUnits, ["Russia"]);
 });
 
+test("nobody is raised for a war the same answer ends, and for any other still is (B-592)", () => {
+  const input = buildUnitDirectorInput({ events: [{ ...warEvent, title: "The Two Make Peace" }, { ...warEvent, warId: "", title: "A Clash Elsewhere", combatants: ["Chile"] }], world: warWorld }), raised = (over) => missingCombatantSpawns(input, null, { over }).map(({ power }) => power);
+  assert.deepEqual(raised([warEvent.warId]), ["Chile"]);
+  assert.deepEqual(raised(["another-war"]), ["Russia", "Ukraine"]);
+});
+
 test("a warring power the director left without a spawn is raised by the engine, once", () => {
   const input = buildUnitDirectorInput({ events: [warEvent, { ...warEvent, title: "Second clash" }], world: warWorld });
   const answer = { eventOrders: [{ eventIndex: 0, unitOps: [{ op: "spawn", unit: { name: "Russian 58th Army", type: "infantry", ownerCode: "Russia" }, at: "Kherson, Ukraine" }] }] };
@@ -426,7 +432,7 @@ test("a missing combatant is raised at a place the event's places field names, n
   assert.match(raise, /eventPlacesOnMap\(event, gazetteer/);
   assert.match(raise, /pickCombatantPlace\(power, combatantPlacesOf\(normalizeArray\(events\)\[eventIndex\], gazetteer, bundle\?\.world\)\)/);
   assert.equal(/placesNamedIn|description|title/.test(raise.replace(/\/\/[^\n]*/g, "")), false, "no text is read");
-  assert.match(gameplay, /await raiseMissingCombatants\(answer, input, bundle, events\);/);
+  assert.match(gameplay, /await raiseMissingCombatants\(answer, input, bundle, events, normalizeArray\(warUpdates\)/);
   // The director is told which candidates are the player's own, where a story ship may sail.
   assert.match(gameplay, /A candidate marked playerRelated is the player's own story/);
 });

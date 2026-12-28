@@ -30,6 +30,15 @@
 .oh-flat-title h1 { flex: none; }
 .oh-flat .oh-flat-back { flex: 0 1 auto; margin: -.6rem 0; max-width: 14rem; min-width: 0; overflow: hidden; pointer-events: auto; position: relative; text-overflow: ellipsis; white-space: nowrap; }
 .oh-flat-top > p:not(.oh-flat-key) { background: rgba(16, 22, 27, .82); border-radius: 8px; color: var(--ink); margin: -4px 0 0 -8px; padding: 1px 8px; }
+/* Where he is, by what the map shows: as the line at the same place in Space (spaceMap.css). */
+.oh-flat-where { background: rgba(16, 22, 27, .86); border-radius: 14px; box-sizing: border-box; max-width: 100%; padding: .35rem .9rem .35rem .35rem; pointer-events: auto; }
+.oh-flat-where nav { display: flex; flex-wrap: wrap; }
+.oh-flat .oh-flat-where button { background: none; border: 0; border-radius: 8px; color: #b4bcc4; font: 600 .95rem Figtree, system-ui, sans-serif; min-height: 2.2rem; padding: .2rem .55rem; }
+.oh-flat .oh-flat-where nav button + button::before { color: #7b858e; content: "›"; margin: 0 .55rem 0 -.55rem; }
+.oh-flat .oh-flat-where nav button:last-child { color: var(--ink); font-size: 1.25rem; font-weight: 800; }
+.oh-flat .oh-flat-where button:hover, .oh-flat .oh-flat-where nav button:hover { color: var(--you); }
+.oh-flat .oh-flat-where p { color: #c6ccd2; font-size: .92rem; margin: 0 .55rem .2rem; }
+.oh-flat .oh-flat-where p button { color: var(--you); min-height: 0; padding: 0 .2rem; }
 .oh-flat-layers { display: flex; flex-wrap: wrap; gap: 8px; pointer-events: auto; }
 .oh-flat .oh-flat-key { align-items: center; background: var(--card); border-radius: 999px; color: var(--ink); display: flex; font-size: 14px; gap: 14px; list-style: none; margin: 0; padding: 5px 14px; text-shadow: none; }
 .oh-flat-key li, .oh-flat-key span { align-items: center; display: flex; gap: 8px; }

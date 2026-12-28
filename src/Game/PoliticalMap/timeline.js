@@ -7,6 +7,7 @@ import { FILM_MOST, warFilm, worldOn } from "../../runtime/regions/index.js";
 import { regionsOf } from "../../runtime/regions/kept.js";
 import { normalizeFight } from "../../runtime/warFight.js";
 import { leadsOf } from "../../runtime/wars.js";
+import { warSaid } from "../../runtime/withThe.js";
 
 const list = (value) => (Array.isArray(value) ? value : []);
 const START = "2016-01-01";
@@ -18,7 +19,7 @@ export const warsIn = (world, from, to) => list(world?.wars).flatMap((war) => {
   if (!fight || !isGameDate(war.startedDate) || !isGameDate(end)) return [];
   const first = compareGameDates(war.startedDate, from) > 0 ? war.startedDate : from, last = compareGameDates(end, to) < 0 ? end : to;
   const going = fight.news.filter((one) => ["took", "freed"].includes(one.did) && compareGameDates(one.date, first) >= 0 && compareGameDates(one.date, last) <= 0).length;
-  return compareGameDates(first, last) < 0 && (going || Object.keys(fight.going).length) ? [{ id: war.id, title: war.title, about: leadsOf(war)[(fight.held?.[0]?.lost || 0) > (fight.held?.[1]?.lost || 0) ? 0 : 1], from: first, to: last, going }] : [];
+  return compareGameDates(first, last) < 0 && (going || Object.keys(fight.going).length) ? [{ id: war.id, title: warSaid(war), about: leadsOf(war)[(fight.held?.[0]?.lost || 0) > (fight.held?.[1]?.lost || 0) ? 0 : 1], from: first, to: last, going }] : [];
 }).sort((a, b) => b.going - a.going).map(({ going, ...war }) => war);
 
 // A war's day as the map draws it: its record's own, with who is on each side and whose land it is on (`about`).
@@ -33,7 +34,7 @@ const landOf = (war, frames, owners, lawful) => {
 // The wars going on now, as they stand on the last day worked out: [{ id, title, leads, ours, about, day, going, armies, over }].
 export const warsStanding = (world) => list(world?.wars).flatMap((war) => {
   const fight = war?.status === "ended" ? null : normalizeFight(war?.fight), frame = fight && isGameDate(war.startedDate) ? warFilm(world, war.id, { from: fight.on }).at(-1) : null;
-  return frame ? [{ id: war.id, title: war.title, leads: leadsOf(war), ours: sidesOf(war), about: landOf(war, [frame], world.regionOwnershipOverrides, world.regionSovereigntyOverrides), day: frame.day, date: frame.date, going: frame.going, armies: frame.armies, over: false }] : [];
+  return frame ? [{ id: war.id, title: warSaid(war), leads: leadsOf(war), ours: sidesOf(war), about: landOf(war, [frame], world.regionOwnershipOverrides, world.regionSovereigntyOverrides), day: frame.day, date: frame.date, going: frame.going, armies: frame.armies, over: false }] : [];
 });
 
 // `from`, `to`: the first and last day. { base (the world the day before), dates, days: [{ date, holders, wars }], heldAt(n) }.
@@ -53,7 +54,7 @@ export const timelineOf = (world, { from, to }) => {
     const date = addGameDays(first, n), on = films.flatMap((film) => { const frame = film.by.get(date); return frame ? [{ ...film, frame }] : []; });
     return {
       date, holders: Object.assign({}, ...on.map(({ frame }) => frame.holders), moved.get(date)),
-      wars: on.map(({ war, frame, frames, leads, ours, about }) => ({ id: war.id, title: war.title, leads, ours, about, day: frame.day, date, going: frame.going, armies: frame.armies, strikes: frame.strikes, said: frame.said, over: war.status === "ended" && frame === frames[frames.length - 1] })),
+      wars: on.map(({ war, frame, frames, leads, ours, about }) => ({ id: war.id, title: warSaid(war), leads, ours, about, day: frame.day, date, going: frame.going, armies: frame.armies, strikes: frame.strikes, said: frame.said, over: war.status === "ended" && frame === frames[frames.length - 1] })),
     };
   });
   // Who has what by a day, where it is not as it was the day before the first: worked out once, a day on from the last one asked.
