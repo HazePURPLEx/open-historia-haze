@@ -3,7 +3,7 @@
 // plot is one mesh with its colours in its corners, so a plot is one thing for the graphics card to draw. Measures are parts of a plot (1: from its
 // middle to a corner), x to the east and z to the south, and y up from the top of the plot. The same plot is built the same way every time (`hash`).
 import { BufferAttribute, BufferGeometry, Color } from "three";
-import { homesOn, isEstate, mixTall } from "./houses.js";
+import { homesOn, mixTall } from "./houses.js";
 import { hash, SIZE } from "./land.js";
 import { officeOn } from "./offices.js";
 
@@ -69,9 +69,9 @@ const { white, stone, dark, roof, pave, crop, ripe, pool, panel, grass, pit, dee
 const glassTower = (m, { x, z, side, high }) => { const by = side * 0.17; m.box(x + side * 0.037, z, 0.324, 0.187, 0.012, white).disc(x - by, z + side * 0.01, 0.15, 0.016, grass).box(x + side * 0.03, z, 0.05, 0.12, 0.175, stone).box(x + by, z - side * 0.13, 0.12, 0.05, 0.187, grass).box(x + by, z + side * 0.034, 0.118, 0.15, high - 0.066, blue, { windows: 1, roof: white }).box(x + by, z + side * 0.034, 0.111, 0.143, high, blue, { y: high - 0.066, windows: 1, roof: dark }).round(x - by, z + side * 0.02, [[0.18, 0.165], [0.197, 0.165]], white, { sides: 28 }); for (const [a, b] of [[-0.31, -0.03], [-0.23, 0.12], [-0.23, -0.08]]) m.box(x + side * a, z + side * b, 0.008, 0.008, 0.18, white); };
 // The same houses as whoever walks there sees (houses.js, walk/towers.js), as small as they are from up here. `tall`: 0.42 under a dome, 1 in the open; `towers`: the middle of a city.
 const SKIN = { round: white, cream, frame: slate, fins: bronze, teal, stone: white, wing: night, garden: tower, deco: sand, neon: tar };
-const homes = (m, at, { tall = 0.42, towers = false, nights = false, blooms = false }) => {
-  m.slab(nights ? tar : pave); const office = towers && !nights ? officeOn(at, tall) : null; if (office) glassTower(m, office); if (blooms) m.disc(0, 0, 0.3, 0.01, grass, { sides: 24 }).round(0, 0, [[0.12, 0.24], [0.12, 0.29], [0.14, 0.29], [0.14, 0.24]], white, { sides: 24, cap: false }); if (towers && !nights && !blooms && isEstate(at, tall)) for (const s of [-1, 1]) m.box(0, s * 0.236, 0.22, 0.186, 0.008, grass);
-  for (const { x, z, w, d, high, luck: b, a, kind, lies } of homesOn(at, { tall, towers, nights, blooms })) {
+const homes = (m, at, { tall = 0.42, towers = false, ...how }) => {
+  const { nights, blooms, estates } = how; m.slab(nights ? tar : pave); const office = towers && !nights && !blooms && !estates ? officeOn(at, tall) : null; if (office) glassTower(m, office); if (blooms) m.disc(0, 0, 0.3, 0.01, grass, { sides: 24 }).round(0, 0, [[0.12, 0.24], [0.12, 0.29], [0.14, 0.29], [0.14, 0.24]], white, { sides: 24, cap: false }); if (estates) for (const s of [-1, 1]) m.box(0, s * 0.236, 0.22, 0.186, 0.008, grass);
+  for (const { x, z, w, d, high, luck: b, a, kind, lies } of homesOn(at, { tall, towers, ...how })) {
     const more = 0.12 * mixTall(tall);
     if (kind === "low") { m.box(x, z, w, d, high, a > 0.5 ? white : stone, { roof: a > 0.8 ? dark : roof, windows: 1 }); if (a > 0.6) m.box(x + w * 0.3, z - d * 0.2, w * 0.3, d * 0.4, high + 0.05, roof, { y: high }); }
     else if (kind === "estate") { m.box(x, z, w, d, 0.115, cream, { roof: grass, windows: 0.6 }); for (const s of [-1, 1]) m.box(x + (lies ? s * w * 0.48 : s * 0.013), z + (lies ? s * 0.013 : s * d * 0.48), lies ? w * 0.46 : w * 0.7, lies ? d * 0.7 : d * 0.46, high, flats, { roof: white, windows: 1 }); }

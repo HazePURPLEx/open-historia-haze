@@ -11,7 +11,7 @@ import { cellOf, middleOf, plotNear, PLOTS_MOST } from "../../../runtime/space/a
 import { districtGeometry, parkTrees } from "./buildings.js";
 import { flagOn } from "./flag.js";
 import { DOMED, DUG } from "./kinds.js";
-import { gardenPlot, nightPlot } from "./houses.js";
+import { quartersOf } from "./houses.js";
 import { coldOf, domeOf, EDGE, hash, heightOn, landNet, MIDDLE, mix, PAD, seaOf, SIZE, step, tallOf, treeNow, treeSpots } from "./land.js";
 import { laidOut } from "./laidOut.js";
 import { markShape } from "./marks.js";
@@ -174,12 +174,11 @@ export const createGround = async (canvas, { place = "mars", seed = 0, near = ""
     for (let j = 0; j < side; j += 1) { const z = net.line[j]; if (Math.abs(z) > 7) continue; for (let i = 0; i < side; i += 1) { const x = net.line[i]; if (Math.abs(x) > 7) continue; const n = j * side + i, at = plotNear(x - MIDDLE.x, z - MIDDLE.y, SIZE); let to = own[n]; if (open.has(at)) { const mid = spotOf(at); if (Math.hypot(x - mid.x, z - mid.z) < SIZE * 0.8) to = -0.5; } if (pos[n * 3 + 1] !== to) { pos[n * 3 + 1] = to; any = true; } } }
     if (any) landShape.attributes.position.needsUpdate = true;
   };
-  const wantsTall = (at) => Boolean(shown.towers) && cellOf(at).ring <= (shown.plots.length > 40 ? 2 : 1);
   const build = (fresh) => {
-    const want = new Map(shown.plots.filter((one) => cellOf(one.at)).map((one) => [one.at, one])), tall = Math.round(tallOf(bars) * 20) / 20, night = shown.towers ? nightPlot(shown.plots, tall) : -1, garden = shown.towers ? gardenPlot(shown.plots, tall, bars.life) : -1, keyOf = (one) => `${one.what}:${one.what === "homes" ? `${tall}:${wantsTall(one.at)}:${one.at === night}:${one.at === garden}` : ""}`;
+    const want = new Map(shown.plots.filter((one) => cellOf(one.at)).map((one) => [one.at, one])), tall = Math.round(tallOf(bars) * 20) / 20, quarters = quartersOf(shown.plots, { towers: shown.towers, tall, life: bars.life }), keyOf = (one) => `${one.what}:${one.what === "homes" ? JSON.stringify([tall, quarters.get(one.at)]) : ""}`;
     for (const [at, it] of built) { const one = want.get(at), key = one && keyOf(one); if (key === it.key) { want.delete(at); continue; } it.mesh.geometry.dispose(); city.remove(it.mesh); built.delete(at); if (one) one.known = it.what === one.what; }
     for (const [at, one] of want) {
-      const mesh = new Mesh(districtGeometry(one.what, at, { tall, towers: wantsTall(at), nights: at === night, blooms: at === garden }), walls), mid = spotOf(at); mesh.position.set(mid.x, PAD, mid.z); mesh.castShadow = mesh.receiveShadow = true; city.add(mesh);
+      const mesh = new Mesh(districtGeometry(one.what, at, { tall, ...quarters.get(at) }), walls), mid = spotOf(at); mesh.position.set(mid.x, PAD, mid.z); mesh.castShadow = mesh.receiveShadow = true; city.add(mesh);
       const it = { mesh, what: one.what, key: keyOf(one), size: 1, up: true }; built.set(at, it); if (!fresh && !one.known && !still()) { it.size = 0.02; mesh.scale.y = 0.02; rising.push(it); } delete one.known;
     }
   };
