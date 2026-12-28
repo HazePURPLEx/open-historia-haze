@@ -35,6 +35,16 @@
 
 What to know before changing it: a destroyed world stays out of every list by `isGone`; the moon's place is `m:<star>`, so whatever is kept by place has to go along when it arrives (`arrived` in `weapons.js` moves its colony, governor, his report and the fleets there); the film holds the view far enough off for the ship to be seen beside the news (`roomFor`).
 
+## Seen at work
+
+jj, 28 December: "the superweapons, they also needanimations in the 3d version of the game". Each of the twelve has an act, from beginning to end (12 to 16 seconds). Only pictures: no dates, saves, rules or words to the AI are touched.
+
+- `weapons/acts.js`: the acts, each in a frame of its own (the world or star it works on is one in size, at 0). `look/effects.js` has what is done to ground, stars and the dark; `look/raiders.js` the ships that are shot at.
+- **Over a world on the map**: `weapons/drawActs.js`, a picture over the world's own, made when an act begins and given back after it. `zoom/zoomView.js` (`play`, `actOn`) flies there and plays it: by itself when something begins with Space open (`actsBegun` in `weapons/onMap.js`), or from a card.
+- **On the whole window**: `weapons/ActFilm.jsx` and `actStage.js`, for those that work on a star or by themselves, and for one with nothing to do yet.
+- The Errant Moon has no weapon: it is seen waking up and setting off. A world that breaks apart under the Sunderer is the older scene (`filmAt`).
+- Reduce motion: one still picture instead.
+
 ## The looks
 
 The owner turned the first ones down on 28 December (a warship with a blue laser; a rocky moon with engines) and said yes to these the same day. Down on the Errant Moon the ground is still that of a moon: earth laid on its decks.

@@ -53,6 +53,20 @@ import { RELEASES } from "./notesReleases.js";
 // The updates since the notice existed, newest first (new ones at the top); with the past (notesPast.js) they
 // make UPDATES, newest first by date.
 const NEW_UPDATES = [
+  // Every superweapon seen at its work (docs/integration/space-weapons/README.md, "Seen at work").
+  {
+    id: "2026-12-weapons-at-work",
+    kind: "minor",
+    date: "2026-12-28",
+    banners: [{
+      title: "Watch your superweapons work",
+      items: [
+        "Give one its order with Space open, and you see it happen from start to end, right over the planet you chose.",
+        "Every superweapon's card has a button, See it at work. Press it to watch it on the whole screen.",
+        "Missed a stone strike or a star turned into a black hole? See it happen shows it again, on the card of that region or star.",
+      ],
+    }],
+  },
   // Ten more superweapons (docs/integration/space-weapons/README.md).
   {
     id: "2026-12-ten-superweapons",

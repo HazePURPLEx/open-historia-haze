@@ -3,10 +3,7 @@
 // drawNear.js: he himself at 0. The graphics card is asked for when something begins (acts.js), and given back when that is over.
 import * as THREE from "three";
 import { createAct } from "./acts.js";
-import { HANGS } from "./onMap.js";
-
-// Where on the round of the world it happens, as he sees it: nearer to him than where the weapon hangs at rest, for there the blow would be on the world's edge.
-const NEARER = Object.freeze({ thief: [-0.42, 0.52, 0.74], comets: [0.42, 0.42, 0.8], legion: [-0.42, 0.5, 0.76] });
+import { HANGS, NEARER } from "./onMap.js";
 
 export const createActsOn = (below) => {
   let on = null; const at = new THREE.Vector3(), eye = new THREE.Vector3();
@@ -15,7 +12,7 @@ export const createActsOn = (below) => {
     let renderer = null; try { renderer = new THREE.WebGLRenderer({ canvas, antialias: true, alpha: true, premultipliedAlpha: true, powerPreference: "high-performance" }); } catch { return { kind, none: true }; }
     renderer.setClearColor(0, 0); renderer.outputColorSpace = THREE.LinearSRGBColorSpace; below.after(canvas);
     // (The world itself isn't drawn here, but it hides what is behind it.)
-    const scene = new THREE.Scene(), camera = new THREE.PerspectiveCamera(32, 1, 0.001, 200), act = createAct(kind), solid = new THREE.Mesh(new THREE.SphereGeometry(0.985, 64, 48), new THREE.MeshBasicMaterial({ colorWrite: false })); solid.renderOrder = -1; scene.add(solid, act.group); if (NEARER[kind]) act.group.quaternion.setFromUnitVectors(new THREE.Vector3(...HANGS[kind].way), new THREE.Vector3(...NEARER[kind]).normalize()); let was = "";
+    const scene = new THREE.Scene(), camera = new THREE.PerspectiveCamera(32, 1, 0.001, 200), act = createAct(kind), solid = new THREE.Mesh(new THREE.SphereGeometry(0.985, 64, 48), new THREE.MeshBasicMaterial({ colorWrite: false })); solid.renderOrder = -1; scene.add(solid, act.group); if (NEARER[kind]) act.group.quaternion.setFromUnitVectors(new THREE.Vector3(...HANGS[kind].way), new THREE.Vector3(...NEARER[kind])); let was = "";
     return {
       kind,
       draw: (stars, { x, y, size, seconds, sun, much, tint }, w, h, ratio) => {

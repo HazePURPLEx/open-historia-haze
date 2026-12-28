@@ -28,6 +28,8 @@ export const veilTo = ([x, y, z]) => { const far = Math.hypot(x, y, 0.3 * z) || 
 // The others over a world of one: how large, how far off, and which way. (The first is where its shaft just reaches the ground.)
 const way = (x, y, z) => { const far = Math.hypot(x, y, z); return Object.freeze([x / far, y / far, z / far]); };
 export const HANGS = Object.freeze({ thief: { size: 0.4, high: 1.44, way: way(-0.42, 0.86, 0.3) }, legion: { size: 0.4, high: 1.62, way: way(-0.5, 0.78, 0.38) }, comets: { size: 0.42, high: 1.95, way: way(0.62, 0.6, 0.5) }, stone: { size: 0.42, high: 2.05, way: way(-0.78, 0.4, 0.48) } });
+// Where on the round of the world it happens while one is seen at work: nearer to him than where it hangs at rest, for there the blow would be on the world's edge.
+export const NEARER = Object.freeze({ thief: way(-0.42, 0.52, 0.74), comets: way(0.42, 0.42, 0.8), legion: way(-0.42, 0.5, 0.76), stone: way(-0.5, 0.3, 0.81) });
 // The comets come down again and again: how far off they are, `seconds` into it, and how clearly they are seen.
 export const falling = (seconds) => { const t = (seconds / 26 + 0.3) % 1; return { high: 2.45 - 1.45 * t, much: Math.min(1, t * 6, (1 - t) * 9) }; };
 export const LASTS = 18.3;
