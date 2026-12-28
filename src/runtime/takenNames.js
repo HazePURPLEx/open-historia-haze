@@ -35,6 +35,9 @@ export const takenNames = (world = {}, { player = "" } = {}) => {
     ...h.contacts.map((p) => p.name),
     ...h.profiles.map((p) => p.name),
     ...phone.threads.map((t) => t.author),
+    // (Last, so that a long line of them takes nobody else's place.)
+    ...(h.family || []).map((p) => p.name),
+    ...[...h.children, ...(h.family || [])].flatMap((p) => (p.together || []).map((one) => one.name)),
   ];
   const self = personName(player).toLowerCase();
   const seen = new Set();

@@ -53,6 +53,37 @@ import { RELEASES } from "./notesReleases.js";
 // The updates since the notice existed, newest first (new ones at the top); with the past (notesPast.js) they
 // make UPDATES, newest first by date.
 const NEW_UPDATES = [
+  // The family tree, and a family that lives on by itself (docs/integration/family-tree/README.md).
+  {
+    id: "2026-12-family-tree",
+    kind: "major",
+    date: "2026-12-28",
+    banners: [{
+      theme: "familyOak",
+      title: "Your family tree",
+      subtitle: "From your parents to your great-grandchildren",
+      lead: "See your whole family on one page, and watch it grow through the generations as the years go by.",
+      sections: [
+        { heading: "The tree", icon: "people", items: [
+          "Open People, then Home and family, and press Family tree.",
+          "Everybody stands with their parents, partners and children, with their years and what they do. Those who have died are in grey.",
+          "Press somebody to see who they are to you, open their page, or see the tree from where they stand.",
+          "In a long game, each line of the family folds away behind a button, and you open the one you want to follow.",
+        ] },
+        { heading: "A family that lives on", icon: "leaf", items: [
+          "Your grown children find partners, have children of their own, take jobs and die of old age while time passes.",
+          "Births, couples and deaths near you are told in your chronicle.",
+          "What you or the story say about somebody always comes first.",
+          "Every number behind it is on your scenario's Rules & AI page, to change or switch off.",
+        ] },
+        { heading: "Other families", icon: "book", items: [
+          "Pick another family to see it as far as your game knows it. What isn't known stays open.",
+          "Write down anybody's parents on their page, and they join the tree.",
+          "A daughter's baby is now your grandchild, with its own father, and no longer listed as your child.",
+        ] },
+      ],
+    }],
+  },
   // Black holes and comets as things in space (docs/integration/space-age/next/looks.md).
   {
     id: "2026-12-space-in-motion",

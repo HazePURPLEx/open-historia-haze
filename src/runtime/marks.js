@@ -11,11 +11,11 @@ import { markOf } from "./sceneGate.js";
 const list = (value) => (Array.isArray(value) ? value : []);
 const fold = (value) => String(value ?? "").replace(/\s+/g, " ").trim().toLowerCase();
 export const MARK_LABEL = Object.freeze({ adult: "Adult", child: "Child", ageless: "Ageless" });
-// (A child of his is his child to every check there is, however old. What is written on their name goes by their age: a grown son is an adult.)
+// (A child of his is his child to every check there is, however old, and so is a grandchild. What is written on their name goes by their age: a grown son is an adult.)
 const grownChild = (world, name, date) => {
-  const household = normalizeHousehold(world?.household), his = household.children.filter((one) => fold(one.name) === fold(name));
+  const household = normalizeHousehold(world?.household), his = [...household.children, ...(household.family || [])].filter((one) => fold(one.name) === fold(name));
   if (!his.length) return "child";
-  const rest = markOf(world, name, { date, household: { ...household, children: household.children.filter((one) => !his.includes(one)) } });
+  const rest = markOf(world, name, { date, household: { ...household, children: household.children.filter((one) => !his.includes(one)), family: (household.family || []).filter((one) => !his.includes(one)) } });
   return rest === "child" || his.every((one) => (ageOn(one.born, date) ?? 0) >= 18) ? rest || "adult" : "child";
 };
 // The mark on somebody's name: "adult", "child", "ageless", or "" where nobody has said and he may be asked.

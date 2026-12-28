@@ -388,6 +388,7 @@ import { todayBlock } from "../../runtime/gameToday.js";
 import { applyGovernmentOps, governmentChangesSinceSkip, governmentHand, governmentInHand, institutionsAtWork, institutionsNamedIn, isGovernmentNews, keepsGovernment, readGovernmentLines, settleGovernment, skipGovernmentBlock, speakerGovernmentBlock } from "../../runtime/government.js";
 import { advisorHouseholdBlock, dueSoon, herBedroomBlock, herRecordBlock, householdNews, isPrivateChannelChat, keeperBlock, householdPeople, keepsHousehold, normalizeHousehold, settleArrangements, skipCultsBlock, skipHouseholdBlock, withContactsTexted, withGifts, withHouseholdStats } from "../../runtime/household.js";
 import { settleExpecting, withNightCame } from "../../runtime/expecting.js";
+import { settleFamily } from "../../runtime/family/livingOn.js";
 import { wantsLine, withFormOnNight } from "../../runtime/lust.js";
 import { noteHouseholdContact } from "./householdFiling.js";
 import { isPersonContact } from "../../runtime/contacts.js";
@@ -11839,7 +11840,8 @@ const applySimulationResult = async ({
     // Each pregnancy and child lived through the period's days, the births in them (runtime/expecting.js). No request.
     // (Children were born on their day while he was away: runtime/space/age/stopped.js withThoseLeft.)
     const lived = away ? { world: worldWithImpacts, births: [] } : settleExpecting(worldWithImpacts, normalizeString(baseGame.gameDate), normalizeString(nextGame.gameDate));
-    worldWithImpacts = lived.world;
+    // And his grown children, and those after them, live on by themselves (runtime/family/livingOn.js). No request.
+    worldWithImpacts = away ? lived.world : settleFamily(lived.world, normalizeString(baseGame.gameDate), normalizeString(nextGame.gameDate), { player: normalizeString(nextGame.country) || normalizeString(baseGame.country) });
     const born = { household: normalizeHousehold(worldWithImpacts.household), births: lived.births };
     worldWithImpacts = withHouseholdStats(worldWithImpacts, normalizeString(nextGame.country) || normalizeString(baseGame.country));
     const toldBefore = new Set(dueSoon(before, baseGame.gameDate).map((item) => `${item.date}|${item.text}`));

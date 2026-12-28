@@ -48,6 +48,7 @@ export const MOSTS = Object.freeze([
   { id: "m-girlfriends", usual: 200, text: "You can have at most {n} girlfriends." },
   { id: "m-lovers", usual: 600, text: "Your records hold at most {n} lovers." },
   { id: "m-children", usual: 400, text: "You can have at most {n} children." },
+  { id: "m-family", usual: 1000, text: "The game keeps at most {n} grandchildren and others who come after them. Once there are that many, no more are born by themselves." },
   { id: "m-groups", usual: 12, text: "You can have at most {n} groups of your own." },
   { id: "m-ais", usual: 30, text: "You can have at most {n} AIs." },
   { id: "m-copies", usual: 100000, text: "There can be at most {n} copies of one AI." },
@@ -156,7 +157,18 @@ export const SPACE_GOODS = Object.freeze([
   part("g-fuel-price", 2, "It pays £{n} billion a month for it.", { high: 99999999 }),
   part("g-fuel-need", 14, "It needs you {n} points more while it gets it."),
 ]);
-const MOST = 1000, by = new Map([...NUMBERS, ...PLOT_NUMBERS, ...RELIGION, ...SPACE_GOODS, ...MOSTS].map((one) => [one.id, one]));
+// Those who come after him (runtime/family/livingOn.js). A deleted one is that nothing of it happens, or that nothing stops it.
+export const FAMILY = Object.freeze([
+  { id: "f-on", usual: 1, only: true, text: "Your grown children, and those who come after them, live on by themselves as time passes, as the rules below say. What you or the story say of somebody always comes first." },
+  part("f-from", 20, "Once they are grown up and {n} or older they may find a partner. Deleted, nobody does.", never),
+  part("f-partner", 12, "Each year {n} of 100 of those who are alone find one: a daughter a man, a son a woman, unless you or the story say otherwise."),
+  part("f-child", 14, "Each year {n} of 100 couples have a child, ten months or more after the last one."),
+  part("f-until", 42, "They have children till one of the two is older than {n}. Deleted, there is no such age.", never),
+  part("f-most", 4, "By itself a couple has at most {n} children.", never),
+  part("f-work", 21, "They take a job when they are {n}. Deleted, nobody does.", never),
+  part("f-old", 85, "They and their partners die of old age at about {n}, up to 15 years sooner or later. Whoever has stopped ageing doesn't. Deleted, nobody dies of old age.", { ...never, high: 100000 }),
+]);
+const MOST = 1000, by = new Map([...NUMBERS, ...PLOT_NUMBERS, ...RELIGION, ...SPACE_GOODS, ...FAMILY, ...MOSTS].map((one) => [one.id, one]));
 export const usualOf = (id) => by.get(id).usual;
 // What it is in this scenario: his number, no limit where he deleted it, and the usual one where he said nothing.
 export const ruleNumber = (world, id) => {
