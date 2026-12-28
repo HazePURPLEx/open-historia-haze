@@ -5,7 +5,8 @@
 import { placeAt } from "../../runtime/space/places.js";
 import { sameDice } from "../../runtime/space/age/galaxyShape.js";
 import { between } from "./ground/laidOut.js";
-import { AIR, ballOf, LEAN, SKIN_KEYS, skinOf } from "./globes.js";
+import { AIR, airOf, ballOf, LEAN, SKIN_KEYS, skinOf } from "./globes.js";
+import { typeOf } from "./world/worldTypes.js";
 import { barsNow, rimOf } from "./world/worldLook.js";
 import { FILES, loadMaps } from "./world/worldMaps.js";
 import { worldSkin } from "./world/worldSkin.js";
@@ -17,9 +18,10 @@ const starsOn = (brush, w, h) => { const dice = sameDice(77); brush.fillStyle = 
 function* skinSlowly(key) { let given = null; const w = 1024, h = 512; for (let row = 0; row < h; row += 4) { given = skinOf(key, { w, h, given, row, end: row + 4 }); yield; } return given; }
 // { skin, air, lean } of a world as it looks now. `bars`: 0 to 100, or null for a world nobody can change.
 const looks = async (place, bars) => {
-  const it = placeAt(place), key = it?.kind === "giant" ? it.globe : place;
+  const it = placeAt(place), key = place;
   if (place === "earth") { const maps = await earthMaps((await loadMaps("mars")).clouds); return { skin: worldSkin(maps, "earth", barsNow([100, 100, 100, 100]), 768, 384), air: AIR.earth, lean: LEAN.earth }; }
-  if (it?.star && it.kind !== "giant") { const { clouds } = await loadMaps("mars"), maps = await between(madeMaps(it, 512, 256)); return { skin: worldSkin({ ...maps, clouds }, place, barsNow(bars || it.bars), 768, 384), air: rimOf(barsNow(bars || it.bars)), lean: -12 }; }
+  if (it?.star && it.kind === "giant") { const { globe } = typeOf(it); return { skin: await between(skinSlowly(globe)), air: airOf(globe), lean: -12 }; }
+  if (it?.star) { const { clouds } = await loadMaps("mars"), maps = await between(madeMaps(it, 512, 256)); return { skin: worldSkin({ ...maps, clouds }, place, barsNow(bars || it.bars), 768, 384), air: rimOf(barsNow(bars || it.bars)), lean: -12 }; }
   if (FILES[place] && bars) return { skin: worldSkin(await loadMaps(place), place, barsNow(bars), 768, 384), air: rimOf(barsNow(bars)), lean: LEAN[place] ?? -12 };
   return { skin: await between(skinSlowly(SKIN_KEYS.includes(key) ? key : "ice")), air: AIR[key] || null, lean: LEAN[key] ?? -12 };
 };

@@ -17,7 +17,6 @@ import { useActiveFeatures, activeWars } from "../../runtime/gameFeatures.js";
 import { useRuntimeState } from "../../runtime/useRuntimeState.js";
 import { brushedMetalUrl } from "./brushedMetal.js";
 import { fightingIn, playerFrontsKey } from "./warRoomData.js";
-import { presenceFor, useDiscordPresence } from "../../runtime/discordPresence.js";
 import { musicSceneOf, noteGameDrawn, reopensDrawnGame, setMusicScene } from "../../runtime/ambientMusic.js";
 import { followScenarioMusic } from "../../runtime/scenarioMusic.js";
 import { useScenarioLanguagePack } from "../../runtime/useScenarioLanguagePack.js";
@@ -484,15 +483,6 @@ const Main = ({
   // remounted per game, so it starts over with every game opened).
   const gameLoading = useGameLoading();
   const showGameLoading = awaitingGame || (gameLoading.active && Boolean(activeGame?.id));
-  // Discord's "Playing Open Historia", with who, where and when under it
-  // (runtime/discordPresence.js; the desktop app and the local server only).
-  useDiscordPresence(presenceFor({
-    activeGame,
-    playerName: activeCountryName || activeGame?.country || "",
-    scenarioName: runtimeScenario?.name || "",
-    gameDate: liveGameDate,
-    inMenu: mainMenuOpen || hasNoGames || !gameEntered,
-  }));
   const [apiPromptAnsweredFor, setApiPromptAnsweredFor] = useState(() => {
     try { return sessionStorage.getItem("oh:api-setup-answered") || ""; } catch { return ""; }
   });

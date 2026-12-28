@@ -68,7 +68,12 @@ const keptNow = (kept) => {
   }
   return next;
 };
-const placesIn = (one) => (one && (one.away || one.cities) ? { ...one, ...(one.away ? { away: countsNow(one.away) } : {}), ...(one.cities ? { cities: one.cities.map((city) => (city?.took ? { ...city, took: countsNow(city.took) } : city)) } : {}) } : one);
+// (The very same where there is nothing old in it, so that what has been read of it stays read: settledOnce.js.)
+const placesIn = (one) => {
+  if (!one || (!one.away && !one.cities)) return one;
+  const away = countsNow(one.away), cities = one.cities?.map((city) => { const took = city?.took && countsNow(city.took); return took && took !== city.took ? { ...city, took } : city; });
+  return away === one.away && !cities?.some((city, at) => city !== one.cities[at]) ? one : { ...one, ...(one.away ? { away } : {}), ...(one.cities ? { cities } : {}) };
+};
 
 // world.regions as a save has it (kept.js), with everything in it where it is now.
 export const regionsNow = (raw) => {

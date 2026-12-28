@@ -17,6 +17,7 @@ import { ageOn } from "../../ages.js";
 import { fortuneOf } from "../../character.js";
 import { isLive } from "../../commitments.js";
 import { leaderOf, samePerson } from "../../leadersChanged.js";
+import { getPoliticalProfile } from "../../politicalActors.js";
 import { hisSeats } from "../../races.js";
 import { beatsAfterVotes } from "../../votes.js";
 import { laterBy, withOfficesPassed, yearsOnEarth } from "./awayYears.js";
@@ -111,6 +112,12 @@ const LEADERS = 8, VOTES = 12, CALENDAR = 12, BIRTHS = 6, PLANS = 4, CHILDREN = 
 const lastOf = (rows, most, more) => (rows.length > most ? [...rows.slice(-most), `${more} ${many(rows.length - most, "more", "more")} before them.`] : rows);
 const year = (date) => String(date).slice(0, 4);
 const leads = (world, country) => leaderOf(world, country);
+// Who leads it now, after whoever did: where that was the head of its government beside a king or a president, whoever heads the government now.
+// (A new king is written down as the country's leader, and he took over from the old king, not from the prime minister.)
+const nowLeads = (before, after, country) => {
+  const { name, office } = leads(before, country), now = leads(after, country).name, holds = (world, key) => { const one = getPoliticalProfile(world, country)?.government?.[key]; return clean(one?.name ?? one); };
+  return (office === "headOfGovernment" && !samePerson(name, holds(before, "headOfState")) && samePerson(now, holds(after, "headOfState")) && holds(after, "headOfGovernment")) || now;
+};
 const scoreOf = (world, country) => Number(world?.powerStatus?.byPolity?.[country]?.score) || 0;
 const fold = (value) => clean(value).toLowerCase();
 const agedSaid = (years) => (years > 0 ? `${years} now` : "not one yet");
@@ -143,9 +150,9 @@ export const awayPage = (away, after) => {
     ...(plans.length > PLANS ? [`And ${many(plans.length - PLANS, "other plan", "other plans")} of yours waited as well.`] : []),
     ...(waits ? [`${many(waits, "Action of yours is", "Actions of yours are")} still queued, for your next skip.`] : []),
   ]);
-  const countries = Object.keys(before.politicalActors?.byPolity || {}).filter((country) => { const then = leads(before, country).name; return then && !samePerson(then, leads(after, country).name); })
+  const countries = Object.keys(before.politicalActors?.byPolity || {}).filter((country) => { const then = leads(before, country).name; return then && !samePerson(then, nowLeads(before, after, country)); })
     .sort((a, b) => (b === home) - (a === home) || scoreOf(before, b) - scoreOf(before, a) || (a < b ? -1 : 1));
-  add("Who leads now", [...countries.slice(0, LEADERS).map((country) => { const { name } = leads(after, country), then = leads(before, country).name; return name ? `${country}: ${name}, after ${then}` : `${country}: ${then} has left office. Nobody is named yet`; }),
+  add("Who leads now", [...countries.slice(0, LEADERS).map((country) => { const name = nowLeads(before, after, country), then = leads(before, country).name; return name ? `${country}: ${name}, after ${then}` : `${country}: ${then} has left office. Nobody is named yet`; }),
     ...(countries.length > LEADERS ? [`And somebody new leads ${many(countries.length - LEADERS, "other country", "other countries")}.`] : [])]);
   add("Votes and governments", lastOf(events.filter((event) => event.title && isGameDate(event.date)).map((event) => `${year(event.date)}: ${clean(event.title)}`), VOTES, "And"));
   add("What happened, as in real life", lastOf(passed.map((one) => `${year(one.date)}: ${one.title}`), CALENDAR, "And"));

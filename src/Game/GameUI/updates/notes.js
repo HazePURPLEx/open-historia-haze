@@ -53,20 +53,17 @@ import { RELEASES } from "./notesReleases.js";
 // The updates since the notice existed, newest first (new ones at the top); with the past (notesPast.js) they
 // make UPDATES, newest first by date.
 const NEW_UPDATES = [
-  // Known faults outside space, mended (docs/integration/bugs-outside-space/night-28-dec.md).
+  // Religions, told to the Advisor (docs/integration/religions/README.md).
   {
-    id: "2026-12-known-faults",
+    id: "2026-12-religions-advisor",
     kind: "minor",
     date: "2026-12-28",
     banners: [{
-      title: "Known faults, mended",
+      title: "Religions through your Advisor",
       items: [
-        "An Action that sends your own robots, guards or units sends as many as it says, even if you had fewer or they were still being made.",
-        "A war's name says \"the United States\" and \"the United Kingdom\" on every page.",
-        "Exporting a game of Fate no longer asks you about its map, which every copy of the game has.",
-        "What you order without a page of its own, such as standing for a seat, is in Record of changes in You, Settings, and can be undone there.",
-        "The event that tells of a peace no longer shows two new armies, and the Atlas keeps its ground however often you visit Space.",
-        "Settings, Diagnostics says that the log can hold names and story from your game, and not to put all of it in a public report.",
+        "Tell your Advisor to found a religion, and say where and what it teaches.",
+        "Tell it to begin a religion somewhere new, or to give it a place of worship.",
+        "Tell it to have a religion take a side in a vote, call its followers to a war, or call for peace.",
       ],
     }],
   },
@@ -74,7 +71,7 @@ const NEW_UPDATES = [
   {
     id: "2026-12-religions",
     kind: "major",
-    date: "2026-12-27",
+    date: "2026-12-28",
     banners: [{
       theme: "mosaic",
       title: "Religions",
@@ -102,32 +99,35 @@ const NEW_UPDATES = [
       ],
     }],
   },
-  // The Political map from far off (docs/integration/map-zoom/report.md).
+  // Faults of space found by playing it a whole night (docs/integration/space-age/next/playing.md).
   {
-    id: "2026-12-clearer-map",
+    id: "2026-12-space-put-right",
     kind: "minor",
-    date: "2026-12-27",
+    date: "2026-12-28",
     banners: [{
-      title: "A clearer map",
+      title: "Space, put right",
       items: [
-        "With a country open on Political, the rest of the world keeps its colours as you zoom out. The one you opened has a white line round it.",
-        "The sea is slate blue, with a paler edge along the coasts.",
-        "War marks move off the names of countries wherever there is room.",
+        "Your base on the Moon stands on grey ground again when you come back to it, not among seas and grass.",
+        "The buttons that ask for a launch site open the list of places to build one.",
+        "Your year's page counts the right days, and says how often a sum was paid.",
+        "What you need next names sums and numbers you can really press.",
       ],
     }],
   },
-  // More of the rules, his to change (docs/integration/open-rules/README.md).
+  // Known faults outside space, mended (docs/integration/bugs-outside-space/night-28-dec.md).
   {
-    id: "2026-12-more-rules",
+    id: "2026-12-known-faults",
     kind: "minor",
-    date: "2026-12-27",
+    date: "2026-12-28",
     banners: [{
-      title: "More rules, yours to change",
+      title: "Known faults, mended",
       items: [
-        "The most of each thing you can have, how the AI lays out its answers and how a new scenario is made are on the Rules & AI page too.",
-        "Lowering a number never removes what a game already has. It only stops new ones.",
-        "With \"cash only\" deleted, the phone's Shop takes money from your bank too.",
-        "Press a fleet on a map and the Fleets page opens at that fleet, however long the list is.",
+        "An Action that sends your own robots, guards or units sends as many as it says, even if you had fewer or they were still being made.",
+        "A war's name says \"the United States\" and \"the United Kingdom\" on every page.",
+        "Exporting a game of Fate no longer asks you about its map, which every copy of the game has.",
+        "What you order without a page of its own, such as standing for a seat, is in Record of changes in You, Settings, and can be undone there.",
+        "The event that tells of a peace no longer shows two new armies, and the Atlas keeps its ground however often you visit Space.",
+        "Settings, Diagnostics says that the log can hold names and story from your game, and not to put all of it in a public report.",
       ],
     }],
   },
@@ -145,6 +145,48 @@ const NEW_UPDATES = [
         "A line at the top left of the map says which country you are looking at.",
         "When the country you have open is off the screen, the line says so, with a button to go to it. The rest of the map keeps its colours.",
         "A country's panel no longer covers the one in space as you zoom out.",
+      ],
+    }],
+  },
+  // The Political map from far off (docs/integration/map-zoom/report.md).
+  {
+    id: "2026-12-clearer-map",
+    kind: "minor",
+    date: "2026-12-27",
+    banners: [{
+      title: "A clearer map",
+      items: [
+        "With a country open on Political, the rest of the world keeps its colours as you zoom out. The one you opened has a white line round it.",
+        "The sea is slate blue, with a paler edge along the coasts.",
+        "War marks move off the names of countries wherever there is room.",
+      ],
+    }],
+  },
+  // Taken out at his word (docs/integration/code-scan/report.md).
+  {
+    id: "2026-12-less-behind-the-scenes",
+    kind: "minor",
+    date: "2026-12-27",
+    banners: [{
+      title: "Less behind the scenes",
+      items: [
+        "Discord is no longer told what you play. The setting for it is gone too.",
+        "Every politician's card has the same choices of height, build, eyes and hair as anybody's.",
+      ],
+    }],
+  },
+  // More of the rules, his to change (docs/integration/open-rules/README.md).
+  {
+    id: "2026-12-more-rules",
+    kind: "minor",
+    date: "2026-12-27",
+    banners: [{
+      title: "More rules, yours to change",
+      items: [
+        "The most of each thing you can have, how the AI lays out its answers and how a new scenario is made are on the Rules & AI page too.",
+        "Lowering a number never removes what a game already has. It only stops new ones.",
+        "With \"cash only\" deleted, the phone's Shop takes money from your bank too.",
+        "Press a fleet on a map and the Fleets page opens at that fleet, however long the list is.",
       ],
     }],
   },
@@ -339,6 +381,7 @@ const NEW_UPDATES = [
         lead: "Forty real stars stand round the Sun, and past them 480 regions. Settle one and your people fill it and turn it gold.",
         sections: [
           { heading: "The near stars", icon: "eye", items: ["Send a ship and be the first to know what its worlds are like. Send an Ark and its people found a colony there.", "With Star Gates, whole fleets step through on the day they leave."] },
+          { heading: "Sights on the way", icon: "star", items: ["A huge black hole in the middle of the galaxy, and more to find among the stars.", "Asteroid fields you can fly into, and comets, Halley's among them on its real date.", "Planets that look nothing alike: deserts, salt flats, cracked ice, rivers of fire. Red giants, white dwarfs and pairs of stars, with clouds of gas between them."] },
           { heading: "Region by region", icon: "map", items: ["Your first colony round another star begins to fill its region. Open the next from a colony of yours, or by a door.", "Five great places each have a prize for getting there. To hold it all is the work of many centuries."] },
           { heading: "Twelve great works", icon: "star", items: ["A ring round a star, a lighthouse no pirate dares come near, a library that finishes your research. There is only ever one of each, and you choose where it stands.", "They take years to build. You see each one on the galaxy and beside its star.", "A governor can build them for you, if you say so."] },
           { heading: "Say it and it's done", icon: "phone", items: ["Once the galaxy is open to you, your Advisor has a second chat for it. Say what you want done up there, in your own words."] },

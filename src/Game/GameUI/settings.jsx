@@ -123,7 +123,6 @@ import { formatBytes, subscribeTiledBasemaps } from "../../runtime/tiledBasemaps
 import { detailedMapOffers, detailedMapsDownloadLine, lookUpDetailedMaps } from "../Map/detailedMapOffers.js";
 import DetailedMapsInstallOffer from "../Map/DetailedMapsInstallOffer.jsx";
 import { getDeviceProfileOverride, isConstrainedDevice, setDeviceProfileOverride } from "../../runtime/deviceProfile.js";
-import { presenceAvailable } from "../../runtime/discordPresence.js";
 import { MUSIC_CREDIT, MUSIC_TRACKS, getNowPlaying, musicVolumeOf, subscribeNowPlaying } from "../../runtime/ambientMusic.js";
 import { creditSiteOf } from "../../runtime/scenarioMusic.js";
 import { clearKeptMusic, keptMusicUsage } from "../../runtime/keptMusic.js";
@@ -2907,10 +2906,7 @@ const SoundSection = ({ musicOn, onToggleMusic, effectsOn, onToggleEffects }) =>
 };
 
 // --- Privacy -------------------------------------------------------------------
-// What the game tells somebody else about the player that the player can switch
-// off, with the policy that describes the rest: Discord's "Playing Open
-// Historia" (runtime/discordPresence.js), shown only where a Discord app can be
-// reached (not on the website or in the Android app). The game counts no visits.
+// The policy that says what the game tells anybody else. The game counts no visits.
 
 // A link is not a button: on a touch screen it centres its own text in the
 // height the tap class gives it (as SocialLinks does).
@@ -2929,23 +2925,9 @@ const PrivacyPolicyLink = () => {
     );
 };
 
-const PrivacySection = ({ discordPresenceOn, onToggleDiscordPresence }) => {
-    const discord = presenceAvailable();
-    const lastHelper = { ...settingsHelper, marginBottom: 0 };
-    return (
-        <SettingsSection title="Privacy" description="What the game tells other services about you, and the switches for it." right={<PrivacyPolicyLink />}>
-            {discord && (
-                <>
-                <Toggle label="Show what I am playing on Discord" enabled={discordPresenceOn} onToggle={onToggleDiscordPresence} />
-                <div style={lastHelper}>{"Discord shows the country you play, the scenario and the in-game date to people who can see your activity. Desktop app only."}</div>
-                </>
-            )}
-            {!discord && (
-                <div style={{ ...helperStyle, marginTop: 0 }}>{"Nothing to switch off here: this build cannot reach Discord."}</div>
-            )}
-        </SettingsSection>
-    );
-};
+const PrivacySection = () => (
+    <SettingsSection title="Privacy" description="What the game tells other services about you." right={<PrivacyPolicyLink />} />
+);
 
 const SETTINGS_SECTIONS = [
     { key: "general", label: "General", icon: "◫", description: "Language, display, accessibility, sound and privacy" },
@@ -3207,10 +3189,7 @@ const SettingsWorkspace = ({
                     {systemReducedMotion && <div style={{ ...helperStyle, marginTop: "-0.6rem", marginBottom: "0.6rem" }}>On, following your system setting for reduced motion.</div>}
                     <LighterSpaceSetting />
                 </SettingsSection>
-                <PrivacySection
-                discordPresenceOn={mapSettings.discordPresence}
-                onToggleDiscordPresence={() => updateMapSetting("discordPresence", MAP_SETTING_KEYS.discordPresence, !mapSettings.discordPresence)}
-                />
+                <PrivacySection />
                 </>
             )}
 
@@ -3584,9 +3563,7 @@ const SettingsMenu = ({
         liveSkipEvents: getMapSettingDefaultOn(MAP_SETTING_KEYS.liveSkipEvents),
         stopOnPlayerFailures: getMapSetting(MAP_SETTING_KEYS.stopOnPlayerFailures),
         batchBackgroundTasks: getMapSetting(MAP_SETTING_KEYS.batchBackgroundTasks),
-        // Ships ON as well: Discord's "Playing Open Historia" (General → Privacy).
-        discordPresence: getMapSettingDefaultOn(MAP_SETTING_KEYS.discordPresence),
-        // And the music (General → Sound).
+        // Ships ON as well: the music (General → Sound).
         ambientMusic: getMapSettingDefaultOn(MAP_SETTING_KEYS.ambientMusic),
         // And the sound effects (the vault door's; General → Sound).
         soundEffects: getMapSettingDefaultOn(MAP_SETTING_KEYS.soundEffects),

@@ -3,19 +3,17 @@
 // off what the app does on its own with systems the player did not choose, as
 // SignPath Foundation requires of the software it signs (docs/code-signing.md):
 //
-//   checkUpdates   asking GitHub for a newer version when the game opens and
-//                  while it runs (electron/launchUpdate.cjs, /api/app-update)
-//   discordLaunch  the link handler Windows keeps so Discord can start the game
-//                  from a friend's invitation (main.cjs registerDiscordLaunch)
+//   checkUpdates  asking GitHub for a newer version when the game opens and
+//                 while it runs (electron/launchUpdate.cjs, /api/app-update)
 //
 // It writes them to install-options.json beside the app's data. Anything else
 // (no file: macOS, Linux, an install from before this, a silent update; a file
 // that cannot be read) leaves every one on, as the app always was. An older
-// installer's file also has countInstall, a count of installs that is gone: it
-// is not read.
+// installer's file also has countInstall and discordLaunch, which are gone:
+// they are not read.
 
 const INSTALL_OPTIONS_FILE = "install-options.json";
-const DEFAULT_INSTALL_OPTIONS = Object.freeze({ checkUpdates: true, discordLaunch: true });
+const DEFAULT_INSTALL_OPTIONS = Object.freeze({ checkUpdates: true });
 
 const readInstallOptions = (fs, file) => {
   let saved = null;

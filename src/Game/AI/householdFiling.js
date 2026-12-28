@@ -37,6 +37,7 @@ import { fileThreadReply } from "../../runtime/lifeThreads.js";
 import { fileVoteReply, homeNow } from "../../runtime/votes.js";
 import { fileLawReply } from "../../runtime/hisOffice.js";
 import { fileArmyReply } from "../../runtime/hisPart.js";
+import { fileReligionReply } from "../../runtime/religions/advisor.js";
 import { fileNetReply } from "../../runtime/net/byChat.js";
 import { withStatPushes } from "../../runtime/countrySums.js";
 import { withRegionPushes } from "../../runtime/regions/days.js";
@@ -54,7 +55,7 @@ import { fileWebReply } from "../../runtime/webTold.js";
 import { fileHouseReply } from "../../runtime/theHouse.js";
 import { giftedOnCards, settleAges } from "../../runtime/people.js";
 
-const HAS_SOMETHING = /\[AI\]|\[HOUSEHOLD\]|\[CHARACTER\]|\[SCIENCE\]|\[SCHEDULE\]|\[CIRCLE\]|\[VENTURES?\]|\[DEALS?\]|\[DECISIONS?\]|\[PRESS\]|\[INVESTORS?\]|\[GOVERNMENT\]|\[STORYLINES?\]|\[(?:PUSH|COUNTRY|STAND|LAW|ARMY|NET)\]|\[(?:LEDGER|MIRROR|WAR|WARLORD'?S? LEDGER|SHADOW LEDGER|PARAGON'?S? LEDGER)\]|\[HOME\]|\[STATS?\]|\[YOU\](?=[^\n]*\|)|\[(FOR SCARLET|NIGHT LOG|NIGHT REPORT|FOR VELVET|FOR THE RECORDS)\]/i;
+const HAS_SOMETHING = /\[AI\]|\[HOUSEHOLD\]|\[CHARACTER\]|\[SCIENCE\]|\[SCHEDULE\]|\[CIRCLE\]|\[VENTURES?\]|\[DEALS?\]|\[DECISIONS?\]|\[PRESS\]|\[INVESTORS?\]|\[GOVERNMENT\]|\[STORYLINES?\]|\[(?:PUSH|COUNTRY|STAND|LAW|ARMY|NET|RELIGION)\]|\[(?:LEDGER|MIRROR|WAR|WARLORD'?S? LEDGER|SHADOW LEDGER|PARAGON'?S? LEDGER)\]|\[HOME\]|\[STATS?\]|\[YOU\](?=[^\n]*\|)|\[(FOR SCARLET|NIGHT LOG|NIGHT REPORT|FOR VELVET|FOR THE RECORDS)\]/i;
 
 // Whether a reply carries anything to file (outside its ``` code fences).
 export const hasRecordLines = (reply) => HAS_SOMETHING.test(withoutFences(reply).text);
@@ -206,9 +207,11 @@ const prepareFiling = async (reply, { speaker = "", advisor = false, mayLaunch =
       const armed = advisor && !fromSkip && /\[ARMY\]/i.test(lawful.reply) ? fileArmyReply(lawful.world, lawful.reply, { date, player, beats: getActiveWorldDirection()?.scriptedEvents }) : { world: lawful.world, changed: false, notes: [], reply: lawful.reply };
       // And what he does on the Net (runtime/net/byChat.js), as a press there would do it.
       const netted = advisor && !fromSkip && /\[NET\]/i.test(armed.reply) ? fileNetReply(armed.world, armed.reply, { date, player, beats: getActiveWorldDirection()?.scriptedEvents }) : { world: armed.world, changed: false, notes: [], reply: armed.reply };
-      const days = { ...scheduled, world: netted.world, reply: netted.reply, changed: scheduled.changed || people.changed || state.changed || own.changed || made.changed || dealt.changed || minds.changed || letGo.changed || voted.changed || lawful.changed || armed.changed || netted.changed };
+      // And what he does for a religion (runtime/religions/advisor.js), as a press on the Political map would do it.
+      const believed = advisor && !fromSkip && /\[RELIGION\]/i.test(netted.reply) ? fileReligionReply(netted.world, netted.reply, { date, player, beats: getActiveWorldDirection()?.scriptedEvents }) : { world: netted.world, changed: false, notes: [], reply: netted.reply };
+      const days = { ...scheduled, world: believed.world, reply: believed.reply, changed: scheduled.changed || people.changed || state.changed || own.changed || made.changed || dealt.changed || minds.changed || letGo.changed || voted.changed || lawful.changed || armed.changed || netted.changed || believed.changed };
       shown = days.reply;
-      notes = [...filed.notes, ...sheet.notes, ...science.notes, ...scheduled.notes, ...people.notes, ...state.notes, ...own.notes, ...made.notes, ...dealt.notes, ...minds.notes, ...letGo.notes, ...voted.notes, ...lawful.notes, ...armed.notes, ...netted.notes];
+      notes = [...filed.notes, ...sheet.notes, ...science.notes, ...scheduled.notes, ...people.notes, ...state.notes, ...own.notes, ...made.notes, ...dealt.notes, ...minds.notes, ...letGo.notes, ...voted.notes, ...lawful.notes, ...armed.notes, ...netted.notes, ...believed.notes];
       // A black card he gave (or took back), as the records now say, comes off (or goes back on) the card item on his
       // sheet, by whoever recorded it: the Advisor or a keeper. Not twice where the Advisor's own lines gave it.
       let after = days.world;

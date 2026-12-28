@@ -58,7 +58,9 @@ const READ = {
   stopped: (raw) => (day(raw?.since) ? { since: raw.since, round: Math.max(1, Math.floor(Number(raw.round)) || 1), with: (Array.isArray(raw.with) ? raw.with : []).filter((one) => typeof one === "string" && one), ...(Number.isFinite(raw.had) ? { had: raw.had } : {}) } : null),
   told: (raw) => { const all = list(raw).filter((one) => day(one?.on) && typeof one.what === "string" && one.what); return all.length > TOLD_MOST ? all.slice(-TOLD_MOST) : all; },
 };
-const hasAny = (value) => (Array.isArray(value) ? value.length > 0 : object(value) ? Object.keys(value).length > 0 : value !== undefined && value !== null && value !== "" && value !== false);
+// (Some hold hundreds, and are asked each time anything of the record changes: so each is looked at once.)
+const held = new WeakMap(), holds = (value) => { let any = held.get(value); if (any === undefined) held.set(value, any = Object.keys(value).length > 0); return any; };
+const hasAny = (value) => (Array.isArray(value) ? value.length > 0 : object(value) ? holds(value) : value !== undefined && value !== null && value !== "" && value !== false);
 // (Days and pence alone are no space age.)
 const COUNTS = (key) => !["on", "pence", "unpaid"].includes(key);
 // (Each part is read once: what has been read is known by itself, so a big one costs nothing the second time.)

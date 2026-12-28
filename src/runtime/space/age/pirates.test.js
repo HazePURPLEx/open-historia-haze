@@ -9,6 +9,7 @@ import { goodsMonth, storeAt, withRoute } from "./economy.js";
 import { fleetsOf, howMany, withOrder } from "./fleets.js";
 import { haulOf, longRoads, piratesOn } from "./pirates.js";
 import { ageOf } from "./record.js";
+import { doingSaid } from "../../../Game/Space/spaceView.js";
 import { spaceLine } from "./spaceLine.js";
 import { worldsRound } from "./stars.js";
 import { bigFirst } from "./whatHappened.js";
@@ -82,4 +83,9 @@ test("he never pays more than he has, and the AI is told nothing", () => {
   const poor = run(world({ money: 0, fleets: [trading()] }), DAY, YEARS); assert.ok(fortuneOf(poor, HIM) >= 0);
   const now = run(world({ fleets: [trading()] }), DAY, YEARS), { on } = ageOf(now); assert.ok(bigFirst(now, { from: DAY, to: on }).some(({ what }) => what === "pirates")); assert.doesNotMatch(spaceLine(now, HIM, { from: DAY, date: on }), /irate/);
   assert.ok(ECONOMY_DIALS.load > 0);
+});
+
+test("a Cruiser that has come to their star says what it does there, once that star is known", () => {
+  const now = (found, ships = { cruiser: 1 }) => world({ fleets: [fleet(1, ships, null, worldsRound("yz-ceti")[0].key)], pirates: { since: DAY, warned: DAY, base: "yz-ceti", ...(found ? { found: DAY } : {}) } }), says = (one) => doingSaid(one, fleetsOf(one)[0], DAY);
+  assert.equal(says(now(true)), "Taking the pirates' base"); assert.equal(says(now(false)), "Waiting for you"); assert.equal(says(now(true, { freighter: 1 })), "Waiting for you");
 });

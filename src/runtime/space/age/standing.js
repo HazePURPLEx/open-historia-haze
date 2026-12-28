@@ -40,9 +40,16 @@ export const colonyRow = (raw) => {
 };
 // His colonies that stand on a day (all of them, with no day), each part of a row there.
 const dated = new WeakMap(), begins = (one) => { if (!one || typeof one !== "object") return false; if (!dated.has(one)) dated.set(one, isGameDate(one.since)); return dated.get(one); };
-const rows = new WeakMap(), rowsOf = (raw) => { if (!rows.has(raw)) rows.set(raw, raw.filter(begins).map(colonyRow)); return rows.get(raw); };
-export const coloniesOf = (world, date = "") => rowsOf(ageOf(world).colonies).filter((one) => !date || one.since <= date);
-export const colonyBy = (world, id) => rowsOf(ageOf(world).colonies).find((one) => one.id === id) || null;
+const rows = new WeakMap(), rowsOf = (raw) => { if (!rows.has(raw)) rows.set(raw, Object.freeze(raw.filter(begins).map(colonyRow))); return rows.get(raw); };
+// (Asked for over and over on one day: the same list is given while neither the colonies nor the day are others.)
+const standsOnDay = new WeakMap();
+export const coloniesOf = (world, date = "") => {
+  const all = rowsOf(ageOf(world).colonies), had = date ? standsOnDay.get(all) : { date, of: all }; if (had?.date === date) return had.of;
+  const of = Object.freeze(all.filter((one) => one.since <= date)); standsOnDay.set(all, { date, of }); return of;
+};
+// (By a list of their ids: every fleet of his is asked where it is by it.)
+const named = new WeakMap(), byId = (all) => { if (!named.has(all)) named.set(all, new Map(all.map((one) => [one.id, one]))); return named.get(all); };
+export const colonyBy = (world, id) => byId(rowsOf(ageOf(world).colonies)).get(id) || null;
 
 // --- What each district does ------------------------------------------------------------------------------------------------------------------
 const BESIDE = 0.25;

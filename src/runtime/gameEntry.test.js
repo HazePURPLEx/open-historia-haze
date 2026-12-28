@@ -198,10 +198,9 @@ test("the game's own controls are mounted with a game, and nothing is told of on
   for (const control of ["<DateWidget", "<Toolbar", "<Other", "<Search", "<ForcesPanel", "<AdvisorButton"]) {
     assert.ok(hud.indexOf(control) > gate, `${control} is mounted before a game is opened`);
   }
-  // No player, so no war and no war room button; no scenario music; Discord told "the menu"; no AI timers.
+  // No player, so no war and no war room button; no scenario music; no AI timers.
   assert.match(main, /const playerCountry = gameEntered \? activeGame\?\.country \|\| "" : "";/);
   assert.match(main, /const scenarioMusicKey = JSON\.stringify\(\(gameEntered && activeGame\?\.id && runtimeScenario\?\.music\) \|\| null\);/);
-  assert.match(main, /inMenu: mainMenuOpen \|\| hasNoGames \|\| !gameEntered,/);
   assert.equal(main.match(/if \(hasNoGames \|\| mainMenuOpen \|\| !gameEntered\) return undefined;/g).length, 2);
   assert.match(main, /useCountryDisplayName\(activeGame\?\.country \|\| "", \{ wait: !gameEntered \}\)/);
   // The hooks that read the game's documents wait too.

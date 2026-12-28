@@ -257,6 +257,7 @@ import { advisorCountryBlock } from "../../runtime/countryTold.js";
 import { advisorNetBlock } from "../../runtime/net/forAi.js";
 import { advisorRegionsBlock } from "../../runtime/regions/told.js";
 import { warsForAdvisor } from "../../runtime/warsTold.js";
+import { advisorReligionBlock } from "../../runtime/religions/advisor.js";
 import { advisorHistoryBlock } from "../../runtime/regions/his/historyChanged.js";
 import { futureKnowledgeOf } from "../../runtime/foresight.js";
 import { lifeFocusOn } from "./lifeFocus.js";
@@ -4334,6 +4335,8 @@ ${recipient.personality ? `Personality and operating principles: ${recipient.per
     const warsDirective = lifeView && !recipient && !isSharedMultiplayerSession() ? warsForAdvisor(worldData, { date: gameData?.gameDate || "", home: homeNow(worldData), about: currentQuestion || "", player: gameData?.country || "", beats: getActiveWorldDirection()?.scriptedEvents }) : "";
     // And what he has on the Net (runtime/net/forAi.js), with how he orders it.
     const netDirective = lifeView && !recipient && !isSharedMultiplayerSession() ? advisorNetBlock(worldData, { date: gameData?.gameDate || "", player: gameData?.country || "" }) : "";
+    // And the religions there and those he founded (runtime/religions/advisor.js), with what he may have done for one.
+    const religionDirective = lifeView && !recipient && !isSharedMultiplayerSession() ? advisorReligionBlock(worldData, homeNow(worldData), { date: gameData?.gameDate || "", player: gameData?.country || "" }) : "";
     // Where history has left the one they both remember (runtime/regions/his/historyChanged.js): odds there, not a promise.
     const historyDirective = lifeView && !recipient && !isSharedMultiplayerSession() ? advisorHistoryBlock(worldData, { date: gameData?.gameDate || "", home: homeNow(worldData), remembers: futureKnowledgeOf(worldData).known }) : "";
     const personDirective = keepsPerson(worldData) ? advisorPersonBlock(worldData, { player: gameData?.country || "", date: gameData?.gameDate || "" }) : "";
@@ -4418,7 +4421,7 @@ ${recipient.personality ? `Personality and operating principles: ${recipient.per
     // What a thing needs to work at all, with what never changes, and what stands half set up now (runtime/settingUp.js).
     if (lifeView && keepsRecords && !recipient) standing.push(SETTING_UP);
     const unfinishedLast = lifeView && keepsRecords && !recipient ? unfinishedBlock(worldData, { date: gameData?.gameDate || "" }) : "";
-    return { systemPrompt: `${rendered}\n\n${[...standing, ...directives, identity, chiefIdentity, budgetDirective, typedDirective, householdDirective, affairsDirective, characterDirective, ledgerDirective, paragonDirective, personDirective, changedWorld, threadsDirective, votesDirective, countryDirective, warsDirective, netDirective, historyDirective, namesDirective, textsDirective, scienceDirective, spaceDirective, scheduleDirective, circleDirective, venturesDirective, governmentDirective, rulesNow, todayLast, unfinishedLast, filingLast, powersLast, dealsDirective, settledLast, voicesLast].filter(Boolean).join("\n\n")}`, lookups,
+    return { systemPrompt: `${rendered}\n\n${[...standing, ...directives, identity, chiefIdentity, budgetDirective, typedDirective, householdDirective, affairsDirective, characterDirective, ledgerDirective, paragonDirective, personDirective, changedWorld, threadsDirective, votesDirective, countryDirective, warsDirective, netDirective, religionDirective, historyDirective, namesDirective, textsDirective, scienceDirective, spaceDirective, scheduleDirective, circleDirective, venturesDirective, governmentDirective, rulesNow, todayLast, unfinishedLast, filingLast, powersLast, dealsDirective, settledLast, voicesLast].filter(Boolean).join("\n\n")}`, lookups,
         yourBars: hasYourStats(worldData),
         askRecords: Boolean(lifeView && filingLast && !recipient) && !!actionContext?.steps.some(step => !step.order),
         filesRecords: keepsRecords, politics, autonomy,

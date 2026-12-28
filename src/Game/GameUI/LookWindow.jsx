@@ -15,8 +15,8 @@ import { SceneMakerWindow } from "./sceneStage.jsx";
 // A real politician's portrait begins as he drew it last, else as he made them before there were portraits, else with a face of their own.
 const YEARS = 52;
 const portraitOf = ({ real, portraits, made, world, date }) => {
-  const { name, who, country } = real, was = portraitIn(portraits, name) || madeFor(made, name, who), age = agesIn(world, date)(name);
-  const one = was ? portraitPerson({ ...was, who, npc: name }) : freshPortrait(who, newcomer(who, name, { age: Number(age) >= 18 ? age : YEARS, from: resolveStockCountryCode(country) || "" }));
+  const { name, who, country } = real, was = portraitIn(portraits, name) || madeFor(made, name, who), ageOf = agesIn(world, date), age = ageOf(name);
+  const one = was ? portraitPerson({ ...was, who, npc: name }) : freshPortrait(who, firstLook(newcomer(who, name, { age: Number(age) >= 18 ? age : YEARS, from: resolveStockCountryCode(country) || "" }), ageOf.figure(name), who));
   return aloneIn({ [who]: who === "him" ? { name, npc: name, ...one } : [{ name, npc: name, ...one }] }, who);
 };
 function PortraitWindow({ real, you, made, world, date, onClose }) {
