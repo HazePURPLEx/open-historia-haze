@@ -189,9 +189,15 @@ export function SpaceMap({ game = "", onClose, onReady, drawer = 0, events = fal
   const covered = Boolean(seat ? seat.mode !== "map" : flies || walks), sent = useRef(false), mode = seat?.mode || "", aboard = seat?.kind === "ship";
   useEffect(() => { if (!covered) return undefined; const its = zoom.current; its?.rest(true); return () => its?.rest(false); }, [covered]);
   useEffect(() => {
-    if (!mode || mode === "in" || sent.current) { sent.current = false; return; } if (!aboard) return; const { world: its, date: day, at: was } = latest.current, ship = shipOnMap(its, day); if (!ship || (was.place === ship.place && was.level === 1)) return;
+    if (!mode || mode === "in" || sent.current) { sent.current = false; return; } if (!aboard) return; const { world: its, date: day, at: was } = latest.current, ship = shipOnMap(its, day); if (!ship || (mode === "menus" && was.place === ship.place && was.level === 1)) return;
     const next = { ...was, level: 1, star: starOf(ship.place) || "sun", place: ship.place, region: 0, spot: "", colony: "", form: "" }; see(null, { stay: true }); zoom.current?.put({ ...viewOf(next), lng: ship.lng, lat: ship.lat }); setAt(next); now.current = next;
   }, [mode, aboard, see]);
+  // (Where his ship is is written down as he leaves its controls, so a moment later: the world he looks at turns to it then.)
+  const { place: shipsPlace, lng, lat } = shipOnMap(world, date) || {}, lies = useRef(`${lng},${lat}`);
+  useEffect(() => {
+    if (lies.current === `${lng},${lat}`) return; lies.current = `${lng},${lat}`; const { at: was } = latest.current;
+    if (!["in", "menus"].includes(mode) && shipsPlace && was.place === shipsPlace && was.level === 1 && !was.spot) zoom.current?.put({ ...viewOf(was), lng, lat });
+  }, [mode, shipsPlace, lng, lat]);
   const onPlayed = useCallback((place, its) => { played.current = its; zoom.current?.green(place, its?.playing ? its.shown : null); setPlaying(Boolean(its?.playing)); }, []);
   // (While he designs his ships the map lies under it, and rests.)
   const under = at.page === "fleets" && at.pick === "design"; useEffect(() => { if (!under) return undefined; zoom.current?.rest(true); return () => zoom.current?.rest(false); }, [under]);
