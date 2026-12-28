@@ -38,10 +38,18 @@ The generated rules list (`src/runtime/rules/catalog.js`) clashes on every branc
 - **Rules & AI page, "People in your colonies":** `t-down` 5, `t-down-most` 15, `t-dealer-years` 40, `t-dealer-new` 3 months.
 - **New things said in the street** (`passing.js`): a lost dome, one mended, a shooting (`age.told` "shot"), a death, those who aren't of the Earth, the Liss trading, a holiday of `age.legend`. Written by the game. When he stops the one who said it, the AI is told that sentence, as with every other.
 - **Words to the AI mended:** "You have never spoken before" only until they have answered once; "come up to you in the bar" and "in the park" where that is so; the price in the game's own money.
-- **Still open:** the hour and stopping time come from whoever opens the walk; the rules list is rebuilt at the joining.
+- **Still open:** the rules list is rebuilt at the joining. (The hour, the light and stopping time during a talk are in the walk since `266bb867b`.)
+
+## Played in the whole game (28 December, 20:15)
+With a pretend AI, in Chromium, a saved game of 1 January 2026 with a girlfriend and a friend whose cards say they live in Mars Base: Walk here, the girlfriend at work in the farm, a talk, Esc back to walking and to the colony's page; at 20:00 the friend and the keeper in the bar, the dealer in the alley, a bag bought (two presses, one bag, 900 to 875), Undo under You, Settings, Record of changes. The hour was set by hand in that build; the walk's own clock came after it and has not been played from here.
+
+Found and mended:
+- Whoever works where there is no dome (factories, mines, power) was nowhere by day. They are out in the streets now, and are told so.
+- An answer to his face stood on the phone as an unread text.
+- What he bought in the alley landed at home. It is in his pocket, unless he has some at home already: it goes with that.
 
 ## To do when it joins
-- An update notice (`src/Game/GameUI/updates/notes.js`), once it is in the game.
+- The update notice: talking is in the walk's, `2026-12` "Walk here".
 - People he knows need finding: the nearest alley between low houses can be 300 m from the bar.
 - `scripts/rules/table.mjs` has the two new files and `catalog.js` is rebuilt. Two passages of the phone (PLANS, FEELINGS) have new ids, as a word in them now depends on whether they talk or text: a scenario that changed either of those two has to change it again.
 
