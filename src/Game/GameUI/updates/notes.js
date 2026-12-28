@@ -87,6 +87,26 @@ const NEW_UPDATES = [
       button: "Look around",
     }],
   },
+  // Stations to dock at and walk about in (docs/integration/space-stations/README.md).
+  {
+    id: "2026-12-space-stations",
+    kind: "major",
+    date: "2026-12-31",
+    banners: [{
+      theme: "spaceAge",
+      scene: "stations",
+      title: "Space stations",
+      lead: "Build a station round any world you have reached. Fly to it, dock, and walk down its street.",
+      sections: [
+        { heading: "Build one", icon: "map", items: ["Open Space, press a world and choose Build a station. There are three sizes, for 50, 2,000 or 20,000 people."] },
+        { heading: "Dock and walk", icon: "ship", items: ["Fly near it and press E, or press it on the map and choose Dock. In the harbour, press E at the lift to go down to the street."] },
+        { heading: "What is there", icon: "coins", items: ["Buy and sell loads for your ship, change ships, take jobs and stay in a room. The largest has a yard that builds ships."] },
+        { heading: "Other owners", icon: "flag", items: ["Others can own stations too. An owner who thinks badly of you turns you away and says why. Every number is under Rules & AI."] },
+        { heading: "Police", icon: "swords", items: ["Police can look through your ship when you dock where something is banned. You can throw loads out on the card in Space before you get there.", "Get caught, or bring down a ship for pirates, and there is a price on your head. Pay it, or its owner keeps you out of their stations."] },
+      ],
+      button: "To the stars",
+    }],
+  },
   // The rifles the owner found and the launcher (Game/Space/arms/), and a ship's windows and crew (Game/Space/aboard/).
   {
     id: "2027-01-new-weapons-and-windows",
@@ -175,7 +195,7 @@ const NEW_UPDATES = [
   {
     id: "2027-01-space-battles",
     kind: "major",
-    date: "2027-01-01",
+    date: "2026-12-28",
     banners: [{
       theme: "spaceBattle",
       title: "Battles in space",
@@ -193,7 +213,7 @@ const NEW_UPDATES = [
   {
     id: "2026-12-brexit-you-can-change",
     kind: "major",
-    date: "2026-12-31",
+    date: "2026-12-28",
     banners: [{
       theme: "division",
       title: "Brexit you can change",
@@ -209,7 +229,7 @@ const NEW_UPDATES = [
   {
     id: "2026-12-send-fleets-on-the-map",
     kind: "minor",
-    date: "2026-12-31",
+    date: "2026-12-28",
     banners: [{
       title: "Send your fleets on the map",
       items: [
@@ -225,7 +245,7 @@ const NEW_UPDATES = [
   {
     id: "2026-12-down-to-the-ground",
     kind: "minor",
-    date: "2026-12-31",
+    date: "2026-12-28",
     banners: [{
       title: "Fly down and land",
       items: [
@@ -241,7 +261,7 @@ const NEW_UPDATES = [
   {
     id: "2026-12-one-way-anywhere",
     kind: "minor",
-    date: "2026-12-31",
+    date: "2026-12-28",
     banners: [{
       title: "One way to get anywhere",
       items: [
@@ -257,7 +277,7 @@ const NEW_UPDATES = [
   {
     id: "2026-12-jobs-in-space",
     kind: "major",
-    date: "2026-12-31",
+    date: "2026-12-28",
     banners: [{
       theme: "spaceAge",
       scene: "jobs",
