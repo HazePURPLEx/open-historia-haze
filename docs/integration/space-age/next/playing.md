@@ -48,9 +48,11 @@ The base is any game of Rise to Power begun in the game itself **under the name 
 
 - **A day just before something:** copy the loop of `long-game.mjs`, go a month at a time, and write the world down before the month in which `settleSpace` tells of it (`done.ofAge`, by its `what`: `raid`, `pirates`, `storm`). Or set it in the game's `world.json` with the server stopped: a faction's `mood` under 30 makes a strike the next month.
 
-## Firefox
+## Firefox, no longer used
 
-The owner plays in it, so what draws is tried there too. No package manager has it here, but conda-forge does, and that host is usually allowed:
+**Don't test in Firefox any more (the owner, 28 December 2026).** The game is a Windows application, built on Chromium: test in Chromium, and in the Windows test client where you can. What follows is kept as history.
+
+No package manager has it here, but conda-forge does, and that host is usually allowed:
 
 1. Take the newest `firefox-*.conda` and `geckodriver-*.conda` from `https://conda.anaconda.org/conda-forge/linux-64/`. The names are in `repodata.json.zst` there.
 2. A `.conda` file is a zip. Inside is `pkg-*.tar.zst`: unpack it with Python's `zstandard` and `tarfile`.
