@@ -13,6 +13,7 @@ import { getRuntimeValue } from "../../../runtime/runtimeStore.js";
 import { spaceSound } from "../../../runtime/spaceSound.js";
 import { asColony } from "../../../runtime/space/age/colony.js";
 import { fightsHere, withFought } from "../../../runtime/space/age/bands.js";
+import { huntOf, withHunted } from "../../../runtime/space/age/hunted.js";
 import { forceSaid } from "../../../runtime/space/age/battles.js";
 import { himOn } from "../../../runtime/space/age/him.js";
 import { airlessIn, leakRules } from "../../../runtime/space/age/onFoot.js";
@@ -62,7 +63,7 @@ export default function Flight({ said, player, go, bars, onEnd, wish }) {
   const [stage, setStage] = useState("wait"), [talk, setTalk] = useState(""), [land, setLand] = useState(null), [bound, setBound] = useState(""), [below, setBelow] = useState(null), [meets, setMeets] = useState(null), [city, setCity] = useState(""), [fight, setFight] = useState(null);
   const canvas = useRef(null), over = useRef(null), speed = useRef(null), low = useRef(null), fly = useRef(null), ground = useRef(null), stale = useRef(false), latest = useRef({}), held = useRef({}), pointer = useRef({ x: 0, y: 0 }), trip = useRef(null), begun = useRef(0), stood = useRef({ place: "", as: "" }), wished = useRef(0), battle = useRef(null);
 
-  const jobs = useJobFlight({ said, flying: stage === "fly" && !below, lands: Boolean(land) });
+  const jobs = useJobFlight({ said, flying: stage === "fly" && !below, lands: Boolean(land), onFight: (job) => latest.current.hunt(job) });
 
   // Where his ship is, kept in the save: the map of space shows it there, and he begins there again.
   const keepWhere = useCallback(() => { if (latest.current.stage !== "fly" || !fly.current) return; const { when } = today(), { place } = stood.current, its = ground.current?.where() || fly.current.where(); void mutateWorldState((world) => withShipAt(world, { place, lng: its.lng, lat: its.lat, turn: its.turn, landed: Boolean(its.landed) }, when)); }, []);
@@ -128,13 +129,15 @@ export default function Flight({ said, player, go, bars, onEnd, wish }) {
   useEffect(() => { latest.current.again = again; });
   // --- Into a battle with whoever is here (battle/BattleScreen.jsx), over all of this, and out of it again
   const fightThem = useCallback((one) => { if (!one || latest.current.stage !== "fly" || ground.current?.on) return; keepWhere(); held.current = {}; setTalk(""); setLand(null); setFight({ one, world: today().world }); setStage("fight"); }, [keepWhere]);
+  // (The ship of a job of his: it hid among the rocks, and has seen him come.)
+  useEffect(() => { latest.current.hunt = (job) => { const { world, when } = today(), one = huntOf(world, job, when.date); if (one) fightThem({ ...one, job }); }; });
   const placeOfFight = useCallback(async () => { const now = today(), { place } = stood.current; return placeToFly({ ...asIs(place, now), over: himOn(now.world, now.when.date)?.at || "", spot: fly.current?.where() || null, towns: [], home: homeWorldOf(now.world, place, now.when.date)?.look || "" }); }, [asIs]);
   const fought = useCallback(async (one, result) => {
     const { when } = today(); let came = null, kept = false;
-    await latest.current.said.write((is) => { came = withFought(is, latest.current.player, { fight: one, result, ship: flownShip(is).id }, when.date); return came; }, () => { kept = true; }, { stay: true });
+    await latest.current.said.write((is) => { came = (one.job ? withHunted : withFought)(is, latest.current.player, { fight: one, job: one.job, result, ship: flownShip(is).id }, when.date); return came; }, () => { kept = true; }, { stay: true });
     if (!kept) return { problem: "This couldn't be written down, so it hasn't happened. The fight is still there." };
     const back = ageOf(came.world).fleets.filter(({ id }) => one.fleets.includes(id)).flatMap(({ joining }) => joining || []).map(({ on }) => on).sort()[0], mends = Object.keys(result.sides[0].downed).length > 0;
-    return { says: came.row.says, money: came.battle.money || 0, wakes: came.wakes?.name || "", lost: Boolean(came.wakes?.lost), won: came.won, mended: mends && back ? daySaid(back) : "" };
+    return { says: came.row.says, money: came.battle.money || 0, pay: came.pay || 0, wakes: came.wakes?.name || "", lost: Boolean(came.wakes?.lost), won: came.won, mended: mends && back ? daySaid(back) : "" };
   }, []);
   const afterFight = useCallback(() => { setFight(null); setStage("fly"); again().catch((error) => { console.warn("[flight]", error); latest.current.onEnd(); }); }, [again]);
   const was = useRef(mode);
@@ -204,7 +207,7 @@ export default function Flight({ said, player, go, bars, onEnd, wish }) {
       if (event.type === "keyup") { if (does) held.current[does] = false; return; } if (latest.current.afoot && (does || latest.current.near)) return; // (On foot those are useFoot.js's, and E is for whoever stands before him.)
       if (does) { if (is === "fly" && !latest.current.meets) held.current[does] = true; event.preventDefault(); event.stopPropagation(); }
       else if (event.code === "KeyE" && is === "fly" && !latest.current.meets && !event.repeat && (ground.current?.on || to || latest.current.jobs.press())) { event.stopPropagation(); if (ground.current?.on) press(); else if (to) void down(to); }
-      else if (event.code === "KeyF" && is === "fly" && latest.current.foes?.[0] && !ground.current?.on && !event.repeat) { event.preventDefault(); event.stopPropagation(); fightThem(latest.current.foes[0]); }
+      else if (event.code === "KeyF" && is === "fly" && latest.current.foes?.[0] && !ground.current?.on && !latest.current.meets && !latest.current.jobs.on() && !event.repeat) { event.preventDefault(); event.stopPropagation(); fightThem(latest.current.foes[0]); }
     };
     window.addEventListener("keydown", onKey, true); window.addEventListener("keyup", onKey, true); return () => { window.removeEventListener("keydown", onKey, true); window.removeEventListener("keyup", onKey, true); };
   }, [down, fightThem, press]);
@@ -227,7 +230,7 @@ export default function Flight({ said, player, go, bars, onEnd, wish }) {
     {flying && afoot && <div className="oh-walk oh-flight-foot"><FootScreen foot={foot} plays={plays} shown={mode === "in"} colony={city} onLeave={out} /></div>}
     {jobs.view}
     <Meetings shows={flying && mode === "in" && below?.mode !== "foot"} onOpen={setMeets} onGo={leave} onPage={(page) => { go({ page, pick: "" }); setMode("menus"); }} />
-    {flying && !below && foes[0] && <div className="oh-flight-foes"><b>{foes[0].kind === "base" ? "The pirates live here" : "The pirates are coming here"}</b><p>{forceSaid(foes[0].sides[1].ships)}. {foes[0].fleets.length ? <>With you: {forceSaid(foes[0].sides[0].ships)}.</> : "You are alone."}</p><button type="button" onClick={() => fightThem(foes[0])}>Fight them <kbd>F</kbd></button></div>}
+    {flying && !below && !jobs.flies && foes[0] && <div className="oh-flight-foes"><b>{foes[0].kind === "base" ? "The pirates live here" : "The pirates are coming here"}</b><p>{forceSaid(foes[0].sides[1].ships)}. {foes[0].fleets.length ? <>With you: {forceSaid(foes[0].sides[0].ships)}.</> : "You are alone."}</p><button type="button" onClick={() => fightThem(foes[0])}>Fight them <kbd>F</kbd></button></div>}
     {stage === "fight" && fight && <BattleScreen ref={battle} fight={fight.one} world={fight.world} place={placeOfFight} craft={craftFor(fight.world)} name={ship?.name} own={own} onOver={(result) => fought(fight.one, result)} onAway={afterFight} onOn={afterFight} />}
     {talk && flying && <p className="oh-flight-talk" role="alert">{talk}</p>}
   </section>, document.body);

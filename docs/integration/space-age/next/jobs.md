@@ -11,7 +11,7 @@ You said yes to the page with its eleven limits on 28 December, 19:48. Seven thi
 2. You need a ship of your own to take any job.
 3. A delivery that comes too late, or a bounty that gets away, can be flown again until its last day. Loads you lost on the first try stay lost.
 4. While you fly a job you can't land. Leaving the ship, or going to another world, ends that try, and the job is still yours.
-5. Whoever you hunt runs, but doesn't shoot back yet. That comes with the battles.
+5. Whoever you hunt turns on you once you find it, and shoots back (battles.md).
 6. Loose rocks and the practice machines round your ship make room while a job is flown.
 7. A finished job can be taken back like any other order, and the money goes back with it.
 

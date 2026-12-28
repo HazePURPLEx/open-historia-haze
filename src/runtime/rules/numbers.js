@@ -293,6 +293,7 @@ export const SPACE_BATTLES = Object.freeze([
   part("b-more", 8, "Those who come after a base of theirs is taken have {n} more for each one you took.", { high: 9999 }),
   part("b-far", 30, "Those in the regions of the galaxy have {n} more.", { high: 9999 }),
   part("b-base", 50, "They are {n}% stronger at their base.", { high: 9999 }),
+  part("b-hunted", 2, "A ship you are paid to bring down is a gunboat, with {n} small ships beside it.", { none: 0, high: 99 }),
   part("b-hurt", 12, "Ships of theirs that you brought down are missing for {n} months."),
 ]);
 // Rare goods in space (runtime/space/age/wares.js). A deleted one is that nothing of it happens.
@@ -441,7 +442,6 @@ export const SPACE_JOBS = Object.freeze([
   part("j-air", 170, "In flight a ship without power has air for {n} seconds.", { none: Infinity, high: 9999 }),
   part("j-rock", 20, "Each rock that hits a ship without power takes {n}% of its air."),
   part("j-across", 7, "It takes {n} seconds beside a ship without power till everybody is across.", { high: 9999 }),
-  part("j-gone", 9, "Whoever you hunt has got away after {n} seconds out of range.", { none: Infinity, high: 9999 }),
   { id: "n-hold", usual: 20, none: Infinity, high: 99999999, text: "The ship you fly has room for {n} loads." },
 ]);
 const MOST = 1000, by = new Map([...NUMBERS, ...PLOT_NUMBERS, ...RELIGION, ...PEOPLE_ALOFT, ...LEGEND_NUMBERS, ...STAND_NUMBERS, ...SPACE_GOODS, ...LINKS, ...STEP_IN, ...COLONY_PEOPLE, ...SPACE_CLIMB, ...SPACE_EXOTIC, ...SPACE_OTHERS, ...SPACE_JOBS, ...SPACE_BATTLES, ...MOSTS].map((one) => [one.id, one]));
