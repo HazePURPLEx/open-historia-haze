@@ -11,9 +11,11 @@ import { gainSaid, NAMED_PLACES, pct } from "../../runtime/space/age/techsMore.j
 import { Ageless } from "./Ageless.jsx";
 import { GiveTech } from "./CountriesPage.jsx";
 import { daysSince, daySaid, moneySaid, spanSaid } from "./spaceView.js";
+import { Crystals } from "./Wares.jsx";
 import { WorthNow } from "./WorthNow.jsx";
 import { LAYERS, leadsTo, PAGES, pageWith } from "./treeSpots.js";
 import "./research.css";
+import { OpensWeapon } from "./weapons/Weapons.jsx";
 
 const part = (value) => `${Math.round(value * 1e5) / 1e3}%`;
 const SAID = { found: "Yours", going: "Under way", rests: "Put aside", next: "On your way", open: "Can begin", locked: "Needs more first" };
@@ -89,6 +91,7 @@ export function ResearchCard({ world, player, when, said, pick, onPick, onOthers
       {LINES.flatMap((line) => { const on = under.find((row) => row.line === line && !row.science) || under.find((row) => row.line === line); if (!on) return []; const days = !on.science ? daysLeft(world, player, on.name, date) : null; return [<button type="button" className="oh-space-trip" key={line} onClick={() => onPick(on.name)}><span>{on.name}</span><em>{on.science ? "On your Science screen" : !days ? `${line}, stopped` : still ? `${line}, waits for money` : on.step ? `${spanSaid(days)} to go` : `${line}, ${spanSaid(days)} to go`}</em>{on.step && <p>{inShort(on)}</p>}<i aria-hidden="true"><b style={{ width: `${Math.round(on.done)}%` }} /></i></button>]; })}
       <label className="oh-space-tick"><input type="checkbox" checked={Boolean(side === "earth" ? tree.earth : tree.all)} disabled={said.busy} onChange={(event) => { const all = event.target.checked; void said.write((was) => withAllLines(was, all, when, side)); }} /><span>Keep every line busy</span></label>
     </article>
+    <Crystals {...{ world, player, when, said }} />
     {could.length > 0 && <article>
       <small>You can begin these now</small>
       {could.map((row) => { const days = daysLeft(world, player, row.name, date); return <button type="button" className="oh-space-trip" key={row.line} onClick={() => onPick(row.name)}><span>{row.name}</span><em>{row.status === "rests" ? `${row.line}, put aside` : row.step ? spanSaid(days || 0) : `${row.line}${days ? `, ${spanSaid(days)}` : ""}`}</em><p>{inShort(row)}</p></button>; })}
@@ -135,6 +138,7 @@ function TechCard({ one, world, player, when, said, goal, onPick, onOthers, coun
       <small>{one.line}, level {one.level}</small>
       <h3>{one.name}</h3>
       <p className="oh-space-says">{one.gives}</p>
+      <OpensWeapon name={one.name} world={world} date={date} />
       <WorthNow world={world} name={one.name} date={date} found={one.status === "found"} shut={one.side === "earth"} />
       {one.status === "found" ? <p>Yours{one.on ? <> since <span data-no-translate="">{daySaid(one.on)}</span></> : ""}.</p> : <>
         {one.done > 0 && <div className="oh-tree-done"><em>{Math.floor(one.done)}% done{one.status === "rests" ? ", put aside" : ""}</em><i aria-hidden="true"><b style={{ width: `${one.done}%` }} /></i></div>}

@@ -5,7 +5,7 @@ import React, { useMemo, useState } from "react";
 import { alwaysKey, alwaysOf, alwaysSaid, withAlways } from "../../runtime/space/age/always.js";
 import { askTerms, withAskAnswered } from "../../runtime/space/age/asks.js";
 import { choicesOf, findBrings, findSaid, FINDS, withChoice, withChoiceAlways } from "../../runtime/space/age/choices.js";
-import { MEETING_DIALS } from "../../runtime/space/age/dials.js";
+import { remembered, worthOf } from "../../runtime/space/age/meetings.js";
 import { asksOf, askSaid, KINDS } from "../../runtime/space/age/programmes.js";
 import { RICH, richBrings } from "../../runtime/space/age/surprises.js";
 import { skillsOf } from "../../runtime/space/age/governed.js";
@@ -79,13 +79,13 @@ function Rich({ one, world, said, answer, always }) {
   </>;
 }
 // The white ship that watches (runtime/space/age/meetings.js).
-function Ship({ said, answer }) {
-  const { waited, guns, remembered } = MEETING_DIALS, years = Math.round(remembered / 12);
+function Ship({ world, said, answer }) {
+  const years = remembered(world) / 12, waited = worthOf(world, "wait"), guns = -worthOf(world, "guns");
   return <>
     <h3>A white ship stands at the edge of the solar system, and doesn't answer</h3>
     <p>It is nobody's on the Earth. It has no guns that anybody can see, and it only watches.</p>
     <button type="button" className="oh-win-row oh-space-find" disabled={said.busy} onClick={() => answer("wait")}><span>Let it watch</span><em>{`Whoever they are, they think better of you for ${years} years: ${waited} points of 100`}</em></button>
-    <button type="button" className="oh-win-row oh-space-find" disabled={said.busy} onClick={() => answer("guns")}><span>Raise your guns</span><em>{`It leaves at once, and they think worse of you for ${years} years: ${-guns} points of 100`}</em></button>
+    <button type="button" className="oh-win-row oh-space-find" disabled={said.busy} onClick={() => answer("guns")}><span>Raise your guns</span><em>{`It leaves at once, and they think worse of you for ${years} years: ${guns} points of 100`}</em></button>
   </>;
 }
 // What a country asks. (The same as on its own page: CountriesPage.jsx.)

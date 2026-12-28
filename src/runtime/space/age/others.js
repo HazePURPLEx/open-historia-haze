@@ -12,6 +12,7 @@
 // and a year in one skip and in 365 comes to the same. Who they are (name, colours, where they live) is never kept either: POWERS here, and the young
 // peoples' own file. This file asks for none that asks for it. Nothing is told to the AI. Pure.
 import { isGameDate } from "../../gameDates.js";
+import { ruleNumber } from "../../rules/numbers.js";
 import { OTHER_DIALS as DIALS } from "./dials.js";
 import { ageOf, withAge } from "./record.js";
 
@@ -23,6 +24,7 @@ export const OTHER_KINDS = Object.freeze(["power", "young"]);
 const KNOWS = Object.freeze(["seen", "met"]), MARKS_MOST = 60;
 
 const object = (value) => (value && typeof value === "object" && !Array.isArray(value) ? value : null), day = (value) => (isGameDate(value) ? value : "");
+const startOf = (world, id) => (id === "liss" ? ruleNumber(world, "o-liss-start") : DIALS.start);
 const NONE = Object.freeze([]), read = new WeakMap();
 const marksRead = (raw) => (Array.isArray(raw) ? raw.filter((one) => one?.kind && Number.isFinite(one.worth) && isGameDate(one.on) && (!one.till || isGameDate(one.till))) : NONE);
 const rowOf = (id, raw) => {
@@ -51,6 +53,6 @@ export const monthsOn = (date, many) => { const [year, month] = date.split("-").
 export const moodOf = (world, id, date, more = NONE) => {
   const one = otherBy(world, id); if (!one || !hasMet(world, id, date)) return null;
   const sums = new Map(); for (const mark of one.marks) if (mark.on <= date && (!mark.till || mark.till > date)) { const had = sums.get(mark.kind); sums.set(mark.kind, { kind: mark.kind, worth: (had?.worth || 0) + mark.worth, till: [had?.till, mark.till].filter(Boolean).sort().at(-1) || "" }); }
-  const reasons = [{ kind: "start", worth: DIALS.starts[id] ?? DIALS.starts.other, till: "" }, ...sums.values(), ...more.filter(({ worth }) => worth)];
+  const reasons = [{ kind: "start", worth: startOf(world, id), till: "" }, ...sums.values(), ...more.filter(({ worth }) => worth)];
   return { mood: Math.max(0, Math.min(100, Math.round(reasons.reduce((sum, { worth }) => sum + worth, 0)))), reasons };
 };
