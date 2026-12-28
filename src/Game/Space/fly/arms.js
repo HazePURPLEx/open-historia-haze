@@ -63,8 +63,8 @@ export const createArms = (rows, { r, begin, sun = [1, 0, 0] }) => {
     },
     // Keeps a ship out of them: `at` where it is, `way` how it goes, both changed.
     stop: (at, way) => {
-      for (const { at: from, facing, size, room, shown } of all) {
-        if (shown < 0.5 || !room.length) continue; turned.copy(facing).invert(); own.copy(at).sub(from).applyQuaternion(turned).divideScalar(size); if (own.length() > 7) continue;
+      for (const { at: from, facing, size, room } of all) {
+        if (!room.length) continue; turned.copy(facing).invert(); own.copy(at).sub(from).applyQuaternion(turned).divideScalar(size); if (own.length() > 7) continue;
         for (const one of room) {
           let wide; if (one.out) { const flat = Math.hypot(own.x, own.z) || 1e-6; off.set(own.x - (own.x / flat) * one.out, own.y - one.y, own.z - (own.z / flat) * one.out); wide = one.thick; } else { const line = one.to.clone().sub(one.from), t = clamp(own.clone().sub(one.from).dot(line) / line.lengthSq()); off.copy(own).sub(one.from).addScaledVector(line, -t); wide = one.ends + (one.mid - one.ends) * (1 - Math.abs(2 * t - 1)); }
           const far = off.length(); if (far >= wide || far < 1e-6) continue; off.divideScalar(far); own.addScaledVector(off, wide - far); off.applyQuaternion(facing); at.copy(own).multiplyScalar(size).applyQuaternion(facing).add(from); const into = way.dot(off); if (into < 0) way.addScaledVector(off, -into);

@@ -79,8 +79,8 @@ export const createFly = (canvas, { place: first_, calm = false, craft: first = 
     if (!blast) return; const had = blast.told.gone, told = blast.set({ eye: camera.position, sun: SUN, dt, seconds }); worlds[0].cracked(blast.up, told.crack); worlds[0].solid.visible = !told.gone; worlds[0].shell.visible = !told.gone; balls[0].r = balls[0].whole * told.left;
     // (Of a giant he sees a moon from near by, and the giant behind it: both go.)
     if (place.giant && worlds[1]) { worlds[1].solid.visible = worlds[1].shell.visible = worlds[1].shell.visible && !told.gone; balls[1].r = balls[1].whole * told.left; } BELOW.copy(unlit).addScaledVector(FIRELIGHT, told.light);
-    // (The weapon that did it is the blast's own until the fire of it has thinned.)
-    if (blast.by) blast.by.shown = Math.max(0, Math.min(1, (told.seconds - WHEN.bursts - 30) / 8));
+    // (The weapon that did it is the blast's own until the fire of it has thinned, and then stands there as before.)
+    if (blast.by) blast.by.shown = told.seconds - WHEN.bursts < WHEN.rests ? 0 : 1;
     // (Pieces of it come by his ship: rocks like any other out here, but quick.)
     if (told.gone && !had && told.seconds < WHEN.bursts + 5) hear({ kind: "burst" }, { side: 0, far: 0 });
     if (told.gone && !had && told.seconds < WHEN.bursts + 5) for (let n = 0; n < 34; n += 1) { const at = V(dice() - 0.5, dice() - 0.5, dice() - 0.5).multiplyScalar(1.1).addScaledVector(camera.position.clone().normalize(), 1).normalize(), start = at.clone().multiplyScalar(balls[0].whole * (0.95 + 0.4 * dice())); state.targets.push({ id: (state.last += 1), kind: "rock", at: start, way: at.multiplyScalar(balls[0].whole * (0.1 + 0.16 * dice())), r: 3 + 16 * dice() ** 2, holds: 20, shape: Math.floor(dice() * SHAPES), tone: dice(), turn: new THREE.Quaternion(), axis: V(dice() - 0.5, dice() - 0.5, dice() - 0.5).normalize(), spin: 0.3 + dice(), age: 0, piece: true }); }
@@ -149,7 +149,7 @@ export const createFly = (canvas, { place: first_, calm = false, craft: first = 
       const want = calm ? LENS : LENS + (state.boost ? 13 : 0); camera.fov += (want - camera.fov) * ease(3, dt); camera.updateProjectionMatrix(); draw(true, dt);
       const marks = state.targets.filter((one) => one.kind === "drone" || one === state.aimed).map((one) => ({ ...markOf(one), kind: one.kind, aimed: one === state.aimed, hidden: hides(one.at) })), home = markOf({ at: V(), r: balls[0].r }), edge = camera.getWorldDirection(V()).angleTo(V().sub(camera.position)) - Math.asin(Math.min(1, balls[0].r / camera.position.length())), { ball, high } = nearest(state, state.at);
       const places = lands.map((one) => ({ ...markOf(one), key: one.key, name: one.name, land: one.land, lng: one.lng, lat: one.lat, dock: Boolean(one.dock), hidden: hides(one.at, 8), near: one.at.distanceTo(state.at) - (one.dock ? 0 : balls[0].low) })).sort((a, b) => a.near - b.near);
-      return { speed: state.way.length() * ball.km, high: high * ball.km, over: ball.name || place.name, low: state.low, clear: much < 0.05, places, land: places[0]?.near < NEAR ? places[0] : null, hits: state.hits, ready: state.charge, marks, home: { ...home, seen: edge < ((camera.fov * Math.PI) / 360) * 1.05 } };
+      return { speed: state.way.length() * ball.km, high: high * ball.km, over: blast?.told.gone ? "" : ball.name || place.name, low: state.low, clear: much < 0.05, places, land: places[0]?.near < NEAR ? places[0] : null, hits: state.hits, ready: state.charge, marks, home: { ...home, seen: Boolean(blast?.told.gone) || edge < ((camera.fov * Math.PI) / 360) * 1.05 } };
     },
     dispose: () => { ship.dispose(); for (const one of drones) one.dispose(); putAside(); rush.dispose(); rocks.dispose(); sparks.dispose(); beam.dispose(); if (on) return; renderer.dispose(); renderer.forceContextLoss(); },
   };
