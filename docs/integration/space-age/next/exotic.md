@@ -30,6 +30,13 @@ Pictures: `/mnt/project-files/space-age/unique-stars/`. Drawn by `src/Game/Space
 
 Until the yes nobody can find them in the game: they are in no list and on no map, only reached by their key. After it: take out the ones not picked, put the real ones among the stars of their region (`starsIn` in `farStars.js`; `STARS_EACH` and the tests count twelve), let some made ones be of a kind (`seenAs`, `from`), the size of their dot, the notice. The facts in `oddStars.js` were looked up on 28 December 2026: each star's page on Wikipedia, and for SGR 1806-20 the 28,000 light years of arXiv 0802.0815 (Wikipedia has 42,000). How bright and heavy the pulsar and the magnetar are is a round guess.
 
+## Checked, 28 December 2026
+- The whole suite, in parts: the 23 known failures and four about the owner's own rule texts, which fail on `try/editor` `f104b4f3c` as well (`foundPeople`, `skipNights`, two in `rules`). Nothing else.
+- The built game in Chromium, without a graphics card, on 1 January 2066 with a colony put on each of the nine by hand: every card, both twins, a skip of a year (the eye world grew fastest, a load of seeds came each month), undo back to the same people and seeds, the notice, the group on the Rules & AI page. No request held a word of it.
+- Mended there: the air round the farther twin was drawn too wide, and the giant with vast rings opened the card of its star.
+- **For whoever joins:** the seven goods' branch (`sr32pp`) had taken 1,994 texts out of `public/lang/catalog-en.json`, which made `callToArmsInChat.test.js` fail. Here the list is that of `f104b4f3c` with the 97 new texts of the goods and the exotic worlds; take this one.
+- Not checked: a real graphics card, and how long it takes to reach one of them in a real game.
+
 ## Known, and not done
 - Broken world: its regions lie over the hole too.
 - A boiling giant is only at 51 Pegasi: the made-up stars have no giant that hot.
