@@ -11,6 +11,7 @@ import { burnersOf, fleetAt, FLEET_COLOURS, fleetsOf, fuelledOf, howMany, keepOf
 import { againstHim } from "../../runtime/space/age/aloft.js";
 import { monthOfAge } from "../../runtime/space/age/money.js";
 import { runnerSaid, whoCanRun } from "../../runtime/space/age/people.js";
+import { nameBy } from "../../runtime/space/age/named.js";
 import { ageOf } from "../../runtime/space/age/record.js";
 import { canGreen } from "../../runtime/space/age/green.js";
 import { hisWorlds } from "../../runtime/space/age/starMap.js";
@@ -21,6 +22,7 @@ import { metalSaid } from "./colonySaid.js";
 import { daySaid, doingSaid, moneySaid, spanSaid } from "./spaceView.js";
 import { SeeWay } from "./SeeWay.jsx";
 import { flightOf, whereFleet } from "./theirWay.js";
+import { PersonRow } from "./people/People.jsx";
 import { ShipPicture } from "./ships/ShipPicture.jsx";
 import { FromResearch } from "./WorthNow.jsx";
 import { YourShip } from "./YourShip.jsx";
@@ -42,7 +44,7 @@ export const fleetSaid = (world, fleet, date) => {
 };
 
 // `at.pick`: the fleet he has opened, here or on the map; or "yard:cruiser", where he pressed to build one: the yard comes first then, with that picked.
-export function FleetsCard({ world, player, when, said, at, go, map, onTree }) {
+export function FleetsCard({ world, player, when, said, at, go, map, onTree, onPeople }) {
   const { date } = when, fleets = fleetsOf(world), open = at.pick, wants = /^yard\b/.test(open || "") ? open.slice(5) : null, onOpen = (id) => go(id ? { ...whereFleet(world, id, date), page: "fleets", pick: id } : { page: "fleets", pick: "" });
   const yard = <Yard key="yard" world={world} player={player} when={when} said={said} fleets={fleets} onTree={onTree} wants={wants || ""} />;
   return <>
@@ -51,7 +53,7 @@ export function FleetsCard({ world, player, when, said, at, go, map, onTree }) {
       <small>Your fleets</small>
       {fleets.map((fleet) => { const now = fleetAt(world, fleet.id, date), on = open === fleet.id; return <div key={fleet.id} className="oh-fleet" data-open={on ? "" : undefined}>
         <button type="button" className="oh-space-trip" aria-expanded={on} onClick={() => onOpen(on ? "" : fleet.id)}><span><Dot colour={fleet.colour} /><span data-no-translate="">{fleet.name}</span></span><em>{shipsSaid(fleet.ships)}</em><em>{fleetSaid(world, fleet, date)}{now.state === "loading" && now.left > date ? <>, leaves on <span data-no-translate="">{daySaid(now.left)}</span></> : now.due ? <>, there on <span data-no-translate="">{daySaid(now.due)}</span></> : null}</em>{now.state === "flying" && <i aria-hidden="true"><b style={{ width: `${Math.round(now.part * 100)}%` }} /></i>}</button>
-        {on && <Fleet key={fleet.id} fleet={fleet} world={world} player={player} when={when} said={said} fleets={fleets} map={map} onGone={() => onOpen(fleet.id)} />}
+        {on && <Fleet key={fleet.id} fleet={fleet} world={world} player={player} when={when} said={said} fleets={fleets} map={map} onGone={() => onOpen(fleet.id)} onPeople={onPeople} />}
       </div>; })}
       <FromResearch of={["trade", "shipKeep"]} />
     </article>}
@@ -92,11 +94,11 @@ function Yard({ world, player, when, said, fleets, onTree, wants }) {
 }
 
 // --- One fleet ------------------------------------------------------------------------------------------------------------------------------------
-function Fleet({ fleet, world, player, when, said, fleets, map, onGone }) {
+function Fleet({ fleet, world, player, when, said, fleets, map, onGone, onPeople }) {
   const { date } = when, now = fleetAt(world, fleet.id, date), [form, setForm] = useState(null), [more, setMore] = useState(false);
   // (Told to go, the map goes with it: to the road it is on, or where it is already.)
   const its = `${now.state}:${now.from}:${now.to}`, was = useRef(its); useEffect(() => { if (was.current !== its) { was.current = its; onGone(); } }, [its, onGone]);
-  const month = monthOfAge(world, date).filter((row) => row.fleet === fleet.id), made = month.filter((row) => row.amount > 0).reduce((sum, row) => sum + row.amount, 0), kept = month.filter((row) => row.amount < 0).reduce((sum, row) => sum - row.amount, 0), lead = runnerSaid(world, fleet.lead), fuel = burnersOf(world).find(({ id }) => id === fleet.id), has = fuel ? fuelledOf(world, fleet, date) : 1, joining = (fleet.joining || []).reduce((sum, one) => sum + howMany(one.ships), 0);
+  const month = monthOfAge(world, date).filter((row) => row.fleet === fleet.id), made = month.filter((row) => row.amount > 0).reduce((sum, row) => sum + row.amount, 0), kept = month.filter((row) => row.amount < 0).reduce((sum, row) => sum - row.amount, 0), lead = runnerSaid(world, fleet.lead), named = nameBy(world, fleet.lead), fuel = burnersOf(world).find(({ id }) => id === fleet.id), has = fuel ? fuelledOf(world, fleet, date) : 1, joining = (fleet.joining || []).reduce((sum, one) => sum + howMany(one.ships), 0);
   return <div className="oh-fleet-in">
     <div className="oh-space-line"><span>Its order</span><b>{doingSaid(world, fleet, date)}</b></div>
     {fleet.order?.do === "guard" && now.over && againstHim(world, now.over) && <TurnedOnHim country={now.over} />}
@@ -109,7 +111,8 @@ function Fleet({ fleet, world, player, when, said, fleets, map, onGone }) {
     <div className="oh-space-line"><span>Costs to keep</span><b>{moneySaid(kept)} a month</b></div>
     {fuel && <div className="oh-space-line"><span>Fuel it burns</span><b>{fuel.takes.ships < 1.5 ? "about 1 load" : `${number(fuel.takes.ships)} loads`} a month{has < 0.995 ? `, and it gets ${Math.round(has * 100)}%` : ""}</b></div>}
     {fuel && has < 0.995 && fleet.order?.do === "trade" && <p className="oh-space-under">Without enough fuel it brings less. Water districts make it, best of all on worlds of gas and ice.</p>}
-    {lead && <div className="oh-space-line"><span>Led by</span><b data-no-translate="">{lead}</b></div>}
+    {named ? <PersonRow one={named} world={world} date={date} onOpen={() => onPeople(named.id)} /> : lead && <div className="oh-space-line"><span>Led by</span><b data-no-translate="">{lead}</b></div>}
+    {!fleet.lead && <button type="button" className="oh-win-row" onClick={() => onPeople()}><span>Nobody leads it</span><em>Choose somebody</em></button>}
     {form ? <Order fleet={fleet} world={world} player={player} when={when} said={said} form={form} setForm={setForm} map={map} /> : <button type="button" className="oh-space-go" data-quiet="" onClick={() => { said.clear(); setForm({ do: "", from: "earth", to: "" }); }}>{fleet.order ? "Give it another order" : "Give it an order"}</button>}
     <button type="button" className="oh-win-quiet" aria-expanded={more} onClick={() => setMore(!more)}>Its name, colour, leader and ships</button>
     {more && <About fleet={fleet} world={world} player={player} when={when} said={said} fleets={fleets} />}
