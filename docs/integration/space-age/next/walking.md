@@ -32,13 +32,30 @@ node scripts/space-age/walk-test/shoot.mjs <folder> [names] [first until]
 ## The test page
 
 ```bash
-SHIPS=<…>/src/Game/Space/fly/ships.js node scripts/space-age/walk-test/build.mjs <folder>
-node scripts/space-age/walk-test/try.mjs <folder> <folder for pictures>
+SHIPS=<…>/src/Game/Space/fly/ships.js node scripts/space-age/walk-test/build.mjs <folder> [mars|liss]
+node scripts/space-age/walk-test/try.mjs <folder> <folder for pictures> [year or place] [mars|liss]
 ```
 
-`build.mjs` makes a page of its own: pick the year (2022, 2028, 2066) and fuller or lighter drawing, then walk with W, A, S, D, Shift and the mouse; Esc stops. It writes how many pictures a second it draws, and the average and the slowest second of a walk afterwards. `try.mjs` presses the keys and moves the mouse in Chromium. `cast.js` holds the three ages, the ship and the people, who breathe, blink and talk to each other but can't be spoken to. `people.json` lists the scene maker's files those people need; after changing who is there, build with `ALL=1` and run `try.mjs` with `LIST=1`.
+`build.mjs` makes a page of its own: pick the year (2022, 2028, 2066) and fuller or lighter drawing, then walk with W, A, S, D, Shift and the mouse; Esc stops. It writes how many pictures a second it draws, and the average and the slowest second of a walk afterwards. `try.mjs` presses the keys and moves the mouse in Chromium. `cast.js` holds the three ages, the ship and the people, who breathe, blink and talk to each other but can't be spoken to. `people-mars.json` and `people-liss.json` list the scene maker's files those people need; after changing who is there, build with `ALL=1` and run `try.mjs` with `LIST=1`.
 
 In 2022 and 2028 the domes and the passages between them are all there is to walk in; the locks to the outside are shut. In 2066 he starts at his ship and can go anywhere but into deep water, up steep rock or through what is built.
+
+## A tide city of the Liss
+
+`isles/` is a city of its own on a sea three metres deep, with the same walking, material and finish. `scripts/space-age/walk-test/worlds-liss.js` puts it on a page (`build.mjs <folder> liss`): he starts at the port, on the square or among the houses.
+
+| File | What it does |
+| --- | --- |
+| `isles/plan.js` | The island, 20 terraces on stilts, 24 bridges, paths, the sea's bed, what grows where. Pure, tested. |
+| `isles/look.js` | What only this city is made of (shell, bronze, reef stone, cloth), and how the water colours all that lies under it. |
+| `isles/sea.js` | The bed and the surface. The surface mirrors the city at half size; what stands under it is coloured by its own material. |
+| `isles/parts.js` | Shell houses, towers with plates, petal towers, the council's shell, stalls, boats, lamps, benches, rails. |
+| `isles/plants.js` | Palms, sea fans, rosettes, grass, corals. |
+| `isles/scene.js` | `createIsles({ canvas })`, with the same answers as `createWalk`. `folk` is the layer for people, whom the water doesn't mirror. |
+
+`scripts/space-age/walk-test/liss.js` dresses the scene maker's people as Liss, after the looks in `scripts/space-age/alien-looks/liss-people.js` on `claude/project-thread-uenqn1`. All of them are grown.
+
+A picture takes 5.3 to 5.8 million triangles without people and 7.5 to 11.2 million with them, shadows and mirror counted. Only software drawing was measured.
 
 ## What it costs
 
@@ -59,4 +76,4 @@ A person of the scene maker adds about 200,000 triangles. The pictures it is dra
 
 ## Not made yet
 
-Going in, people who walk about or can be spoken to, the square's monuments, space suits, evening and night (the lamps are there: `lamps`), other worlds than Mars (it takes their soils; not looked at).
+Going in, people who walk about or can be spoken to, the square's monuments, space suits, evening and night (the lamps are there: `lamps`), worlds of the other races.
