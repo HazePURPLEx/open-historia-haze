@@ -27,10 +27,10 @@ export function LiveDate({ still, pattern }) {
   const { day } = useLive();
   return day ? formatGameDateReadable(day, pattern) : still;
 }
-// Under the bar: why time waits or stopped, and the newest of what happened. A press on one opens the Events.
-export function LiveNews({ onOpen }) {
-  const { speed, waits, why, news } = useLive(), says = waits || why;
-  if (!speed && !why) return null;
+// Under the bar: why time waits or stopped, and the newest of what happened, while the game stands on that day (`date`). A press on one opens the Events.
+export function LiveNews({ onOpen, date }) {
+  const { speed, on, waits, why, news } = useLive(), says = waits || why;
+  if (!speed && (!why || (on && on !== date))) return null;
   return <div className="oh-live-news" data-still={reduceMotionEnabled() ? "" : undefined} role="status">
     {says && <p data-why={why && !waits ? "" : undefined}>{says}</p>}
     {news.map((one) => <button type="button" className="oh-tap-row" key={one.id} onClick={onOpen}><small>{formatGameDateReadable(one.date, "D MMM YYYY")}</small><span>{one.title}</span></button>)}
