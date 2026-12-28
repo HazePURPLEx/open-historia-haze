@@ -22,6 +22,7 @@ import { knows } from "./knows.js";
 import { OWN_SHIPS } from "./ownShips.js";
 import { ageOf, withAgeOn } from "./record.js";
 import { seenOn } from "./starMap.js";
+import { letsIn } from "./stations.js";
 import { starOf, worldsRound } from "./stars.js";
 import { worldOf } from "./whereHe.js";
 
@@ -72,10 +73,11 @@ export const withOwnTrip = (world, place, when) => {
   return left.problem ? { world, problem: left.problem } : { world: left.world, due: ageOf(left.world).him.due };
 };
 // He comes down somewhere on the world he flies round: one of his places there, or its own ground (`key`, as him.js has it). Over the Earth, "" is the ground.
-export const withLanding = (world, key, when) => {
+export const withLanding = (world, key, when, player = "") => {
   const { date } = when, now = himOn(world, date);
   if (!key) return now ? withHimHome(world, when) : { world };
   if (now?.at === key && now.state === "there") return { world };
+  const open = letsIn(world, key, date, player); if (!open.in) return { world, problem: open.why };
   return withHim(world, { to: key, along: now ? now.with.map((one) => one.id) : [], stay: "open" }, when);
 };
 

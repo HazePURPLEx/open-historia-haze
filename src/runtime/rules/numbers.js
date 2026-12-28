@@ -381,7 +381,19 @@ export const SPACE_OTHERS = Object.freeze([
   part("o-young-hates-war", 30, "It thinks {n} of 100 worse of you for a war over what you brought."),
   part("o-young-forgets", 10, "It remembers such a war for {n} years."),
 ]);
-const MOST = 1000, by = new Map([...NUMBERS, ...PLOT_NUMBERS, ...RELIGION, ...PEOPLE_ALOFT, ...LEGEND_NUMBERS, ...STAND_NUMBERS, ...SPACE_GOODS, ...LINKS, ...COLONY_PEOPLE, ...SPACE_CLIMB, ...SPACE_EXOTIC, ...SPACE_OTHERS, ...MOSTS].map((one) => [one.id, one]));
+// Space stations (runtime/space/age/stations.js).
+export const STATION_NUMBERS = Object.freeze([
+  { id: "s-needs", usual: 1, only: true, text: "A Wheel needs Orbital Dock, and a Twin wheel needs Turning Cities. Deleted, neither needs any research." },
+  part("s-wheel-price", 2, "A Wheel, the station with one street, costs £{n} billion.", { high: 99999999 }),
+  part("s-wheel-months", 12, "A Wheel takes {n} months to build.", { high: 1000 }),
+  part("s-wheel-month", 35, "A Wheel that is full brings its owner £{n} million a month.", { high: 99999999 }),
+  part("s-twin-price", 15, "A Twin wheel, the largest station, costs £{n} billion.", { high: 99999999 }),
+  part("s-twin-months", 24, "A Twin wheel takes {n} months to build.", { high: 1000 }),
+  part("s-twin-month", 260, "A Twin wheel that is full brings its owner £{n} million a month.", { high: 99999999 }),
+  part("s-fill", 24, "A new station is full after {n} months. Until then it brings less. Deleted, it is full at once.", { high: 1000 }),
+  part("s-refuse", 25, "Whoever owns a station lets you in as long as they think {n} of 100 of you. Free ones take anybody. Deleted, they all do."),
+]);
+const MOST = 1000, by = new Map([...NUMBERS, ...PLOT_NUMBERS, ...RELIGION, ...PEOPLE_ALOFT, ...LEGEND_NUMBERS, ...STAND_NUMBERS, ...SPACE_GOODS, ...LINKS, ...COLONY_PEOPLE, ...SPACE_CLIMB, ...SPACE_EXOTIC, ...SPACE_OTHERS, ...STATION_NUMBERS, ...MOSTS].map((one) => [one.id, one]));
 export const usualOf = (id) => by.get(id).usual;
 // What it is in this scenario: his number, no limit where he deleted it, and the usual one where he said nothing.
 export const ruleNumber = (world, id) => {
