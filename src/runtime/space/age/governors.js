@@ -39,7 +39,7 @@ import { ageOf, told, withAge } from "./record.js";
 import { roadOn } from "./roads.js";
 import { freeBest } from "./spread.js";
 import { coloniesOf } from "./standing.js";
-import { regionOfStar, starNamed, starOf, STARS, worldsRound } from "./stars.js";
+import { moonPlace, regionOfStar, starNamed, starOf, STARS, worldsRound } from "./stars.js";
 import { heldBack, leftWith } from "./theirs.js";
 import { choicesIn, pickOf } from "./waits.js";
 import { isGone } from "./gone.js";
@@ -308,9 +308,11 @@ export const GOVERNORS = Object.freeze({
   month: (world, date) => pays(world, date),
   // (Loyalty and what was spent come and go by the month and are no news. Who took over by themselves is told on its day.)
   moved: (was, now) => {
+    // (The Errant Moon takes whoever governs it along to the star it goes to.)
+    const moonOf = ({ weapons = [] }) => { const at = weapons.find(({ kind }) => kind === "moon")?.at; return at ? moonPlace(at) : ""; }, old = moonOf(was), its = moonOf(now), went = old && its && old !== its, before = (key) => (went && key === its ? old : key);
     const name = (key) => postName({ hisSpace: { age: now } }, key), said = [];
-    for (const key of new Set([...Object.keys(was.posts), ...Object.keys(now.posts)])) {
-      const a = was.posts[key] || {}, b = now.posts[key] || {}; if (a === b) continue;
+    for (const key of new Set([...Object.keys(was.posts).filter((one) => !went || one !== old), ...Object.keys(now.posts)])) {
+      const a = was.posts[before(key)] || {}, b = now.posts[key] || {}; if (a === b) continue;
       if (a.run !== b.run) said.push(!b.run ? `Nobody governs ${name(key)}` : b.run === "robots" ? `An AI governs ${name(key)}` : `${b.who?.name || "Somebody new"} governs ${name(key)}`);
       if (a.mode !== b.mode) said.push(b.mode ? `${cap(name(key))}: ${MODES.find((one) => one.key === b.mode)?.name.toLowerCase()}` : `${cap(name(key))} is run as what is over it`);
       if (a.goal !== b.goal) said.push(`${cap(name(key))} works towards: ${(GOALS.find((one) => one.key === (b.goal || "")) || GOALS[0]).name.toLowerCase()}`);

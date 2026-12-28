@@ -58,7 +58,7 @@ export const wouldDo = (colony, at, what) => {
 // (What he has found counts from the first of the month after, so that the money of a month is one sum however a skip is cut.)
 const month1 = (date) => `${date.slice(0, -2)}01`;
 const ROOM_AT_FIRST = 6, MOST_HEADS = 200;
-export const roomOf = (world, colony, date) => { if (colony.moon) return ruleNumber(world, "n-moon-room") * 1e6; const gifts = giftsAt(world, colony.place, date); return Math.floor((ROOM_AT_FIRST + doesOf(colony, "homes", date) * stageOf(colony.people).homes) * gifts.room * wideOf(colony)); };
+export const roomOf = (world, colony, date) => { if (colony.moon) return ruleNumber(world, "n-moon-room") * 1e9; const gifts = giftsAt(world, colony.place, date); return Math.floor((ROOM_AT_FIRST + doesOf(colony, "homes", date) * stageOf(colony.people).homes) * gifts.room * wideOf(colony)); };
 // Heads as money counts them: each of the first two hundred, and ever less for each after that, because a city does things together.
 const heads = (people) => (people <= MOST_HEADS ? people : MOST_HEADS * (people / MOST_HEADS) ** 0.25);
 // What all it makes in a month is worth at its full price.

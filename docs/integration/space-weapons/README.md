@@ -1,12 +1,26 @@
-# Superweapons in space: the plan
+# Superweapons in space: the Sunderer and the Errant Moon
 
-27 December 2026, thread "Create space superweapons". **Nothing is in the game.** The owner asked for a planet destroyer whose work is seen, a moon ship that houses people, and several dozen more from science fiction ideas. The list, the rules proposed and the open questions are on the page he was given; he says yes to them before anything is built.
+28 December 2026, thread "Create space superweapons", branch `claude/project-thread-cjojue`. The owner asked for a planet destroyer whose work is seen, a moon ship that houses people and moves, and several dozen more from science fiction ideas. The first two are built. **The other 36 are not, and wait for the owner's yes.**
 
-- `look/` holds the trial looks: `laserShip.js` with `parts.js` (the weapon), `breaking.js` (a world that comes apart, driven by one number, `part`), `moonship.js`, and `stage.html`, which draws one picture of them when `draw(seconds)` is called (`?what=break` or `?what=moon`). It is a test page and stays out of the game. Serve the repo's root and open it.
-- All three are made with `works/real/kit.js`, so this branch has the new looks of the great works (`claude/project-thread-jgl6m7`) merged in.
-- The field a world leaves behind has to be the one made in "Make space look less bland", not a second kind.
-- Not measured: how fast they are on a graphics card or in Firefox. The broken world is over 1.3 million triangles, about 840,000 of them the small stones; that is the first thing to bring down.
+## What a player has
 
-## The planet destroyer is a ship with a laser (27 December, 23:26)
+- **The Sunderer**: a small grey warship with one blue laser. It opens with Star Lances and 7 regions, is built at a star where people of the player's live, and moves from star to star. On the card of a world at its star: "Destroy this world", with the price and what is lost. On the first of a month, six months later, the world comes apart on the map, and a field of asteroids stays where it was, which Freighters can mine. "See it happen" on its card, or the picture in the news after a skip, plays it again.
+- **The Errant Moon**: a colony that moves. It opens with Worldships and 10 regions; there is only one. It has room for a billion, never runs short, can be governed, built on, lived on and sent to any star he has seen.
+- Both are found on the galaxy's card (what each needs) and on a star's card (building and sending). Everybody gets out before a world is destroyed. The Earth can't be.
+- **Every number is on the Rules & AI page**, under "Numbers the game keeps to" (`n-sunderer…`, `n-moon…` in `rules/numbers.js`): whether each can be built, its price, years, regions, fuel, months, room, Cruisers, and how much less others like him.
+- **The AI is told nothing of them** (`spaceLine.js`, `galaxyAdvisor.js` leave them out; `weapons.test.js` holds it).
 
-The owner turned down a bell, a ring of spears and a claw, and asked for "a space ship that shoots a laser beam". That is `look/laserShip.js`, made of the bars and plates in `look/parts.js`. Open `stage.html?what=ship` for the ship firing, and `stage.html?what=break` for the whole film. The bell (`knell.js`) and the other shapes are deleted; anything above that speaks of the bell is out of date. Working name on the plan page: the Sunderer. Nothing of it is in the game.
+## Where it is
+
+| | |
+|---|---|
+| Rules | `src/runtime/space/age/weapons.js`, `gone.js` (worlds that are no more) |
+| Looks | `src/Game/Space/weapons/look/`: `laserShip.js`, `moonship.js`, `breaking.js` (one number, `part`, drives it) |
+| On the map | `weapons/onMap.js` (what stands where, the film second by second), `weapons/drawNear.js`, and in `zoom/zoomView.js`: `breakUp`, `breakOn`, `weaponsDrawn` |
+| Cards | `weapons/Weapons.jsx` |
+| Still pictures | `public/space-age/works/sunderer.webp`, `moon.webp`: made again with `createWorkGl` of `works/real/card.js` at 368 by 168, twice as fine, when a look changes |
+
+What to know before changing it: a destroyed world stays out of every list by `isGone`; the moon's place is `m:<star>`, so whatever is kept by place has to go along when it arrives (`arrived` in `weapons.js` moves its colony, governor, his report and the fleets there); the film holds the view far enough off for the ship to be seen beside the news (`roomFor`).
+
+## Tried
+

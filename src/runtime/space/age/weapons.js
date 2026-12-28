@@ -37,8 +37,8 @@ import { worldOf } from "./whereHe.js";
 import { yearOfSpace } from "./works.js";
 
 export const WEAPONS = Object.freeze([
-  { key: "sunderer", name: "The Sunderer", tech: "Star Lances", regions: 7, many: true, says: "A warship built round one laser. The beam cuts through the ground until the world comes apart.", brings: "It can destroy any world but the Earth. Everybody gets out first. What is left is a field of asteroids, for good." },
-  { key: "moon", name: "The Errant Moon", tech: "Worldships", regions: 10, many: false, says: "A real moon in a cup of steel, with engines behind it. Its craters are roofed with glass, with woods, lakes and towns under each.", brings: "A colony that moves. It feeds itself, builds ships, and no pirate comes near where it stands. In a war on the Earth it counts as 500 Cruisers while it is at the Sun." },
+  { key: "sunderer", name: "The Sunderer", tech: "Star Lances", many: true, says: "A warship built round one laser. The beam cuts through the ground until the world comes apart.", brings: "It can destroy any world but the Earth. Everybody gets out first. What is left is a field of asteroids, for good." },
+  { key: "moon", name: "The Errant Moon", tech: "Worldships", many: false, says: "A real moon in a cup of steel, with engines behind it. Its craters are roofed with glass, with woods, lakes and towns under each.", brings: "A colony that moves. It feeds itself, builds ships, and no pirate comes near where it stands. In a war on the Earth it counts as {n} Cruisers while it is at the Sun." },
 ].map(Object.freeze));
 export const weaponNamed = (key) => WEAPONS.find((one) => one.key === key) || null;
 const midway = (name) => name.replace(/^The /, "the "), first = (date) => `${date.slice(0, -2)}01`, monthsOn = (date, many) => { let day = first(date); for (let n = 0; n < many; n += 1) day = first(addGameDays(day, 32)); return day; };
@@ -47,17 +47,19 @@ const starOn = (place) => starOf(place) || "sun";
 export const starSaid = (key) => (key === "sun" ? "the Sun" : starNamed(key)?.name || key);
 
 // --- What it takes ------------------------------------------------------------------------------------------------------------------------------------------
+// What it does for him, with his own number in it.
+export const weaponBrings = (world, key) => weaponNamed(key).brings.replace("{n}", ruleNumber(world, "n-moon-war").toLocaleString("en-GB"));
 export const weaponAllowed = (world, key) => ruleHolds(world, `n-${key}`);
 export const monthsToFire = (world) => Math.max(1, ruleNumber(world, "n-sunderer-aim"));
 export const weaponMonths = (world, key) => Math.max(1, 12 * ruleNumber(world, `n-${key}-build`));
 export const weaponPrice = (world, key, date) => round(ruleNumber(world, `n-${key}-price`) * Math.max(DIALS.least, yearOfSpace(world, date)));
 // What it costs to destroy one world, in fuel.
-export const firePrice = (world, date) => round((DIALS.fuel * Math.max(DIALS.least, yearOfSpace(world, date))) / 12);
+export const firePrice = (world, date) => round((ruleNumber(world, "n-sunderer-fuel") * Math.max(DIALS.least, yearOfSpace(world, date))) / 12);
 export const weaponsIn = (world) => ageOf(world).weapons;
 // Each kind as it stands: [{ ...kind, status: "shut" | "open" | "had", lacks: { tech, regions } }]. "had": there can be only one, and it is begun.
 export const weaponKinds = (world, date) => WEAPONS.filter(({ key }) => weaponAllowed(world, key)).map((one) => {
-  const tech = knows(world, one.tech, date) ? "" : one.tech, regions = Math.max(0, one.regions - regionsOf(world).filter(({ n }) => !leftWith(world, `r${n}`)).length), had = !one.many && weaponsIn(world).some(({ kind }) => kind === one.key);
-  return { ...one, status: had ? "had" : tech || regions ? "shut" : "open", lacks: { tech, regions } };
+  const tech = knows(world, one.tech, date) ? "" : one.tech, needs = ruleNumber(world, `n-${one.key}-regions`), regions = Math.max(0, needs - regionsOf(world).filter(({ n }) => !leftWith(world, `r${n}`)).length), had = !one.many && weaponsIn(world).some(({ kind }) => kind === one.key);
+  return { ...one, regions: needs, brings: weaponBrings(world, one.key), status: had ? "had" : tech || regions ? "shut" : "open", lacks: { tech, regions } };
 });
 const livesAt = (world, star, date) => coloniesOf(world, date).some((one) => starOn(one.place) === star && !one.moon && !leftWith(world, one.id));
 // Those he could begin at a star now, with what each costs.
@@ -112,7 +114,7 @@ export const withGone = (world, place, day, by = "") => {
       gone: { ...age.gone, [place]: day }, colonies, worlds, posts, yards: age.yards.filter(({ at }) => !ids.has(at)), routes: (age.routes || []).filter(({ from, to }) => stars.has(from) && stars.has(to)),
       // (A fleet with an order there waits for him; one that is on its way comes to the field that is left.)
       fleets: age.fleets.map((one) => { if (![one.order?.from, one.order?.to].some(touches)) return one; const { order: _order, aboard: _aboard, round: _round, ...rest } = one; return rest; }),
-      factions: age.factions.map((one) => { const of = (one.of || []).filter((key) => !touches(key)); return { ...one, of, mood: Math.max(0, (Number(one.mood) || 0) - DIALS.mood), all: (one.of || []).length && !of.length }; }).filter(({ all }) => !all).map(({ all: _all, ...one }) => one),
+      factions: age.factions.map((one) => { const of = (one.of || []).filter((key) => !touches(key)); return { ...one, of, mood: Math.max(0, (Number(one.mood) || 0) - ruleNumber(world, "n-sunderer-mood")), all: (one.of || []).length && !of.length }; }).filter(({ all }) => !all).map(({ all: _all, ...one }) => one),
       ...(age.capital?.place === place ? { capital: null } : {}),
     };
   });
@@ -137,7 +139,7 @@ const arrived = (world, day) => {
   for (const { id, kind, name, leg, colony } of weaponsIn(world)) {
     if (!leg || leg.due > day) continue; const from = moonPlace(leg.from), to = moonPlace(leg.to);
     next = withAge(next, (age) => ({ weapons: age.weapons.map((one) => (one.id === id ? { ...without("leg")(one), at: leg.to } : one)) }));
-    if (kind === "moon") next = withAge(next, (age) => { const { [from]: post, ...posts } = age.posts; return { colonies: age.colonies.map((one) => (one.id === colony ? { ...one, place: to } : one)), posts: post ? { ...posts, [to]: post } : posts, fleets: age.fleets.map((one) => (one.at === from && !one.leg ? { ...one, at: to } : one)) }; });
+    if (kind === "moon") next = withAge(next, (age) => { const { [from]: post, ...posts } = age.posts, { [from]: work, ...did } = age.did; return { did: work ? { ...did, [to]: work } : age.did, colonies: age.colonies.map((one) => (one.id === colony ? { ...one, place: to } : one)), posts: post ? { ...posts, [to]: post } : posts, fleets: age.fleets.map((one) => (one.at === from && !one.leg ? { ...one, at: to } : one)) }; });
     const said = { on: leg.due, what: "weaponat", id, place: kind === "moon" ? to : leg.to, says: `${name} has come to ${starSaid(leg.to)}` }; next = withAge(next, (age) => told(age, said)); happened.push(said);
   }
   return { world: next, happened };
@@ -162,6 +164,6 @@ export const weaponsPart = Object.freeze({
   },
   moved: (was, now) => {
     const had = new Map((was.weapons || []).map((one) => [one.id, one]));
-    return [...(now.weapons || []).flatMap((one) => { const old = had.get(one.id); return !old ? [`${one.name} begun, at ${starSaid(one.at)}`] : one.on && !old.on ? [`${one.name} finished`] : one.at !== old.at ? [`${one.name} moved to ${starSaid(one.at)}`] : []; }), ...(was.weapons || []).filter(({ id }) => !(now.weapons || []).some((one) => one.id === id)).map(({ name }) => `${name} is not being built`), ...Object.keys(now.gone || {}).filter((place) => !was.gone?.[place]).map((place) => `${placeAt(place)?.name || place} destroyed`), ...Object.keys(was.gone || {}).filter((place) => !now.gone?.[place]).map((place) => `${placeAt(place)?.name || place} is there again`)];
+    return [...(now.weapons || []).flatMap((one) => { const old = had.get(one.id); return !old ? [`${one.name} begun, at ${starSaid(one.at)}`] : one.on && !old.on ? [`${one.name} finished`] : one.at !== old.at ? [`${one.name} moved to ${starSaid(one.at)}`] : one.leg && !old.leg ? [`${one.name} sent to ${starSaid(one.leg.to)}`] : one.aim?.place !== old.aim?.place ? [one.aim ? `${one.name} aimed at ${placeAt(one.aim.place)?.name || one.aim.place}` : `${one.name} no longer aimed`] : []; }), ...(was.weapons || []).filter(({ id }) => !(now.weapons || []).some((one) => one.id === id)).map(({ name }) => `${name} is not being built`), ...Object.keys(now.gone || {}).filter((place) => !was.gone?.[place]).map((place) => `${placeAt(place)?.name || place} destroyed`), ...Object.keys(was.gone || {}).filter((place) => !now.gone?.[place]).map((place) => `${placeAt(place)?.name || place} is there again`)];
   },
 });

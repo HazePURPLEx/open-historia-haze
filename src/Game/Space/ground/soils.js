@@ -28,6 +28,7 @@ export const landOf = (place, shore = "", near = "", rings = 2) => (shore ? (x, 
 const made = new Map(), darker = (hex, much = 0.82) => `#${[1, 3, 5].map((at) => Math.round(parseInt(hex.slice(at, at + 2), 16) * much).toString(16).padStart(2, "0")).join("")}`, MOONS = Object.freeze({ callisto: SOILS.jupiter, ganymede: soil("#6e6358", "#9a8c7d", "#4c443c", "#625850", { airless: true }), titan: SOILS.saturn });
 const madeSoil = (one) => { const [low, mid, high, patch] = paintOf(one).map((hex) => darker(hex)); return soil(mid, high, one.kind === "lava" ? low : patch, darker(mid, 0.8), one.bars[0] < 5 ? { airless: true } : {}); };
 export const soilOf = (place) => {
+  if (place.startsWith("m:")) return SOILS.moon; // (The Errant Moon.)
   if (SOILS[place]) return SOILS[place]; if (made.has(place)) return made.get(place); const one = placeAt(place); if (!one?.star) return SOILS.mars;
   if (made.size > 200) made.clear(); made.set(place, one.kind === "giant" ? MOONS[one.skin] || SOILS.jupiter : madeSoil(one)); return made.get(place);
 };

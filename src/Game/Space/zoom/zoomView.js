@@ -131,7 +131,7 @@ export const createZoom = (box, { still = () => false, onTell = () => {}, onPick
     const all = maps.get(one.key), { air } = one.bars; sky.weapons().ready({ heights: all?.heights, clouds: one.solid && air > 0.02 ? all?.clouds : null, skin, air: one.rim, cloudy: clamp(air * 1.3, 0, 1) }); mine.made = true;
   };
   // How much further off he is held where little of the map is free (the news beside it): so far that the ship, left of the world, is still to be seen.
-  const HELD = 7.4, roomFor = () => Math.max(1, (1.75 * (H / 2 / HALF_LENS / HELD)) / Math.max(60, Math.min(W / 2, ...overIt.map(([left]) => left - W / 2).filter((half) => half > 60))));
+  const HELD = 7.4, roomFor = () => Math.max(1, (2.25 * (H / 2 / HALF_LENS / HELD)) / Math.max(60, Math.min(W / 2, ...overIt.map(([left]) => left - W / 2).filter((half) => half > 60))));
   // One step of it. (Once it runs he is held at the right distance, till he moves the picture himself.)
   const breakOn = (gap) => {
     if (!breaks?.made) return;

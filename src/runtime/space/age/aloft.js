@@ -5,7 +5,8 @@
 import { diffGameDays } from "../../gameDates.js";
 import { clean, fold, normalizeSpace } from "../atWork.js";
 import { coloniesOf, doesOf, soldiersOf, stageOf, STAGES, wideOf } from "./standing.js";
-import { EARTH_DIALS, ECONOMY_DIALS, HOME_DIALS, WEAPON_DIALS } from "./dials.js";
+import { ruleNumber } from "../../rules/numbers.js";
+import { EARTH_DIALS, ECONOMY_DIALS, HOME_DIALS } from "./dials.js";
 import { leftWith } from "./theirs.js";
 import { moreBy } from "./gains.js";
 import { isGone } from "./gone.js";
@@ -83,7 +84,7 @@ const aboardOn = (world, date) => {
 // The Errant Moon, while it stands at the Sun, goes with the first of his armed fleets over a country, and counts as so many Cruisers more there (weapons.js).
 const moonWith = (world, date) => (ageOf(world).weapons.some(({ kind, on, at, leg }) => kind === "moon" && on && on <= date && !leg && at === "sun") ? fleetsOf(world).find((one) => ARMED.has(one.order?.do) && one.ships.cruiser && fleetAt(world, one.id, date).over)?.id : "");
 // Those over a country with Cruisers in them: [{ id, name, do, cruisers, landed, soldiers }]. `landed`: how many of the soldiers are from his garrisons.
-export const fleetsOver = (world, country, date) => fleetsOf(world).filter((one) => ARMED.has(one.order?.do) && fold(one.order.to) === fold(country) && one.ships.cruiser && fleetAt(world, one.id, date).over).map((one) => { const own = aboardOn(world, date)[one.id] || 0, moon = moonWith(world, date) === one.id ? WEAPON_DIALS.cruisers : 0; return { id: one.id, name: one.name, do: one.order.do, cruisers: one.ships.cruiser, landed: own, soldiers: (one.ships.cruiser + moon) * soldiersEach(world, date) + own }; });
+export const fleetsOver = (world, country, date) => fleetsOf(world).filter((one) => ARMED.has(one.order?.do) && fold(one.order.to) === fold(country) && one.ships.cruiser && fleetAt(world, one.id, date).over).map((one) => { const own = aboardOn(world, date)[one.id] || 0, moon = moonWith(world, date) === one.id ? ruleNumber(world, "n-moon-war") : 0; return { id: one.id, name: one.name, do: one.order.do, cruisers: one.ships.cruiser, landed: own, soldiers: (one.ships.cruiser + moon) * soldiersEach(world, date) + own }; });
 // The countries one of his fleets has gone to begin a war with, on his word, each with the day he said so and his name: [{ country, on, by }]. And whether he has told any to.
 export const foughtFromAbove = (world, date) => fleetsOf(world).filter((one) => one.order?.do === "fight" && one.order.war && one.ships.cruiser && fleetAt(world, one.id, date).over).map((one) => ({ country: one.order.to, on: one.order.on || "", by: one.order.by || "" }));
 export const toldToFight = (world, countries = null) => fleetsOf(world).some((one) => ["fight", "guard"].includes(one.order?.do) && (!countries || countries.includes(fold(one.order.to))));

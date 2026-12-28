@@ -16,10 +16,15 @@ export const NUMBERS = Object.freeze([
   { id: "n-sunderer-price", usual: 1, none: 0, text: "The price of the Sunderer, in years of what space brings you: {n}." },
   { id: "n-sunderer-build", usual: 4, none: 0, text: "The Sunderer takes {n} years to build." },
   { id: "n-sunderer-aim", usual: 6, none: 0, text: "The Sunderer destroys a planet {n} months after you aim it, once everybody has got out." },
+  { id: "n-sunderer-fuel", usual: 1, none: 0, text: "Destroying a planet costs as much fuel as space brings you in {n} months." },
+  { id: "n-sunderer-regions", usual: 7, none: 0, text: "You need {n} regions of the galaxy to build the Sunderer." },
+  { id: "n-sunderer-mood", usual: 25, none: 0, text: "For each planet you destroy, people in space who want something of their own like you {n} points less, out of 100." },
   { id: "n-moon", usual: 1, only: true, text: "The Errant Moon, the moon you fly, can be built." },
   { id: "n-moon-price", usual: 2, none: 0, text: "The price of the Errant Moon, in years of what space brings you: {n}." },
   { id: "n-moon-build", usual: 6, none: 0, text: "The Errant Moon takes {n} years to build." },
-  { id: "n-moon-room", usual: 1000, text: "The Errant Moon has room for {n} million people." },
+  { id: "n-moon-room", usual: 1, text: "The Errant Moon has room for this many billion people: {n}." },
+  { id: "n-moon-regions", usual: 10, none: 0, text: "You need {n} regions of the galaxy to build the Errant Moon." },
+  { id: "n-moon-war", usual: 500, none: 0, text: "In a war on the Earth, the Errant Moon counts as {n} Cruisers while it is at the Sun." },
   { id: "n-bodies", usual: 2, text: "A time skip founds at most {n} new government bodies by itself." },
 ]);
 const MOST = 1000, by = new Map(NUMBERS.map((one) => [one.id, one]));

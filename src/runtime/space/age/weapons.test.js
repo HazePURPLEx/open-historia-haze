@@ -12,6 +12,7 @@ import { flowOf } from "./economy.js";
 import { fleetNamed, tradePlaces, withOrder } from "./fleets.js";
 import { REGIONS } from "./galaxyShape.js";
 import { isGone } from "./gone.js";
+import { GOVERNORS } from "./governors.js";
 import { himOn } from "./him.js";
 import { programmeBases } from "./programmes.js";
 import { ageOf, withAge } from "./record.js";
@@ -21,7 +22,7 @@ import { spaceLine } from "./spaceLine.js";
 import { freeBest } from "./spread.js";
 import { moonPlace, regionOfStar, starOf, worldsRound } from "./stars.js";
 import { TREE } from "./techs.js";
-import { firePrice, roadFor, spared, weaponKinds, weaponPrice, weaponsAt, weaponsFor, weaponsIn, withAim, withAimOff, withWeapon, withWeaponSent } from "./weapons.js";
+import { firePrice, roadFor, spared, weaponKinds, weaponPrice, weaponsAt, weaponsFor, weaponsIn, weaponsPart, withAim, withAimOff, withWeapon, withWeaponSent } from "./weapons.js";
 import { isLit } from "./workDone.js";
 import { yearOfSpace } from "./works.js";
 
@@ -101,11 +102,12 @@ test("the Errant Moon is a town the day it is finished, never short of anything,
 test("it flies with everybody in it, and its people live on at the other star", () => {
   const now = run(ok(withWeapon(world({ rules: { "n-moon-build": "1" } }), "moon", "sun", { date: DAY })), 500), sent = ok(withWeaponSent(now, "weapon-1", "tau-ceti", { date: on(now) })), there = run(sent, 800), home = colonyBy(there, weaponsIn(there)[0].colony);
   assert.equal(home.place, "m:tau-ceti"); assert.ok(home.people >= colonyBy(now, home.id).people); assert.ok(ageOf(there).posts["m:tau-ceti"]); assert.equal(ageOf(there).posts["m:sun"], undefined); assert.ok(isLit(there, regionOfStar("tau-ceti"), on(there))); run(there, 3 * 365);
+  assert.deepEqual(GOVERNORS.moved(ageOf(now), ageOf(there)).filter((one) => /Moon/.test(one)), []); assert.equal(ageOf(there).did["m:sun"], undefined); assert.deepEqual(weaponsPart.moved(ageOf(now), ageOf(sent)), ["The Errant Moon sent to Tau Ceti"]);
 });
 
 test("at the Sun it counts as so many Cruisers more over one country", () => {
   const fleets = ["France", "Spain"].map((to, n) => ({ id: `fleet-${n + 1}`, name: `F${n}`, ships: { cruiser: 2 }, at: "earth", order: { do: "guard", to } })), count = (more, to) => fleetsOver(world({ more: { fleets, ...more } }), to, DAY)[0].soldiers, moon = { weapons: [has("moon")] };
-  assert.equal(count(moon, "France"), count({}, "France") * (DIALS.cruisers + 2) / 2); assert.equal(count(moon, "Spain"), count({}, "Spain"));
+  assert.equal(count(moon, "France"), count({}, "France") * (500 + 2) / 2); assert.equal(count(moon, "Spain"), count({}, "Spain"));
 });
 
 test("a long skip and a day at a time come to the same, with a world destroyed and a moon on its way", () => {
