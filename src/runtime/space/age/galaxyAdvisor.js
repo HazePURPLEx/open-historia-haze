@@ -11,6 +11,7 @@ import { choicesOf, choiceSaid, FINDS } from "./choices.js";
 import { CALLINGS, coloniesOf, freePlots } from "./colony.js";
 import { TOLD } from "./dials.js";
 import { COUNT_MOST, FACTION_ORDER, factionsCount } from "./factionsTold.js";
+import { lissCount, LISS_ORDER } from "./lissTold.js";
 import { fleetAt, fleetsOf, orderSaid, priceOfShip, SHIP_KEYS, SHIPS, shipsSaid } from "./fleets.js";
 import { galaxySum, REGION_COUNT, regionName, regionsOf, sendsOn, towardsSaid } from "./galaxy.js";
 import { barsOf, canGreen, greenOn, stageOfWorld } from "./green.js";
@@ -34,7 +35,7 @@ export const SHEET_MOST = 1300, ABOUT_MOST = 600;
 
 // --- Its rules ----------------------------------------------------------------------------------------------------------------------------------
 // `name`: whoever is his Advisor in this game.
-export const rulesFor = (name = "", { factions = false } = {}) => `You are ${name ? `${name}, his Advisor` : "his Advisor"}, and here you do one thing: help him run what he has among the stars. His life on Earth has a chat of its own: if he asks about it, say so in one line and leave it there.
+export const rulesFor = (name = "", { factions = false, liss = false } = {}) => `You are ${name ? `${name}, his Advisor` : "his Advisor"}, and here you do one thing: help him run what he has among the stars. His life on Earth has a chat of its own: if he asks about it, say so in one line and leave it there.
 Talk plainly, in short sentences, like somebody good at the job who works for him. Lead with the answer. No lectures, no lists of options he didn't ask for.
 The count below is the game's own and always right. Never make up a world, a fleet, a number or a date that isn't on it. If he asks for what isn't there, say what it would take, as far as you are told.
 What he orders happens as he says it: write its line at once, and say in one short sentence what you have ordered. The game does it and puts under your answer what came of it, with the day and the cost, or why it couldn't be done. Ask only when an order could mean two different things. A question, a plan or a "what if" changes nothing: write no line.
@@ -54,7 +55,7 @@ One line for each order, after what you say, with only the parts it needs and na
 [SPACE] name | what: <colony, fleet, region or sea of a world> | call it: <new name>
 [SPACE] sell | what: power or metal | to: <country> | count: <n>
 [SPACE] give | tech: <name> | to: <country>
-[SPACE] answer | to: <country or colony that asks> | say: yes, for nothing, no, or the find to dig first${factions ? `\n${FACTION_ORDER}` : ""}
+[SPACE] answer | to: <country or colony that asks> | say: yes, for nothing, no, or the find to dig first${factions ? `\n${FACTION_ORDER}` : ""}${liss ? `\n${LISS_ORDER}` : ""}
 Districts: homes, farm, water, power, mine, works, laboratory, shipyard, port, garrison, park, air works. Ships: Scout, Freighter, Builder, Cruiser, Ark, Flagship.
 The people in charge are people in his life: say what they have done, never what they feel.`;
 
@@ -109,8 +110,8 @@ export const sheetOf = (world, player, date, { factions = TOLD.factions, room = 
     size.last && last.length ? `Lately: ${last.slice(0, size.last).sort((a, b) => (a.on < b.on ? 1 : -1)).map((row) => `${dayOn(row.on, date)}, ${row.says}`).join(". ")}.` : "",
   ].filter(Boolean).join("\n");
   // (The factions come on top while there is room in the whole message; where there isn't, both are said shorter.)
-  const theirs = factions ? [COUNT_MOST, COUNT_MOST / 2].map((few) => factionsCount(world, date, { on: true, most: few })) : [""];
-  for (const size of SIZES) { const text = sheet(size), all = theirs.map((one) => [text, one].filter(Boolean).join("\n")).find((one) => one.length <= room); if ((text.length <= SHEET_MOST && all) || size === SIZES.at(-1)) return all || text; }
+  const theirs = factions ? [COUNT_MOST, COUNT_MOST / 2].map((few) => factionsCount(world, date, { on: true, most: few })) : [""], liss = lissCount(world, date);
+  for (const size of SIZES) { const text = sheet(size), all = theirs.map((one) => [text, liss, one].filter(Boolean).join("\n")).find((one) => one.length <= room); if ((text.length <= SHEET_MOST && all) || size === SIZES.at(-1)) return all || text; }
   return "";
 };
 
@@ -130,7 +131,7 @@ export const aboutNamed = (world, player, date, text) => {
 // --- All of it ------------------------------------------------------------------------------------------------------------------------------------------
 export const MESSAGE_MOST = 4500; // where the factions are told of
 export const galaxyPrompt = (world, player, date, text = "", name = "", { factions = TOLD.factions } = {}) => {
-  const theirs = factions && factionsOf(world).length > 0, rules = rulesFor(name, { factions: theirs }), about = aboutNamed(world, player, date, text);
+  const theirs = factions && factionsOf(world).length > 0, rules = rulesFor(name, { factions: theirs, liss: Boolean(lissCount(world, date)) }), about = aboutNamed(world, player, date, text);
   return [rules, sheetOf(world, player, date, { factions: theirs, ...(theirs ? { room: MESSAGE_MOST - rules.length - about.length - 4 } : {}) }), about].filter(Boolean).join("\n\n");
 };
 // Who speaks: whoever keeps his records or runs his ventures, where that is somebody this game knows (JAX, in Rise to Power); else his Advisor, by the name

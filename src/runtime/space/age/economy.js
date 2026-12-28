@@ -202,6 +202,8 @@ export const withGoods = (world, star, line, loads, date) => {
   const { has } = goodsFor(world, star, line, loads, date), store = storeKey(world, star, date); if (!has) return world;
   return withAge(world, ({ goods }) => { const { [line]: was, ...row } = goods[store], left = near(was - has); return { goods: { ...goods, [store]: { ...row, ...(left ? { [line]: left } : {}) } } }; });
 };
+// (What somebody brings him: into the store of a star.)
+export const withGoodsBrought = (world, star, line, loads, date) => { const store = storeKey(world, star, date); return withAge(world, ({ goods }) => ({ goods: { ...goods, [store]: { ...goods[store], [line]: near((goods[store]?.[line] || 0) + loads) } } })); };
 export const metalFor = (world, star, loads, date) => goodsFor(world, star, METAL, loads, date);
 export const withMetal = (world, star, loads, date) => withGoods(world, star, METAL, loads, date);
 // (A mine digs what it is built of, so that whoever has none can always begin.)

@@ -175,6 +175,19 @@ export const MEETING_DIALS = Object.freeze({
   // The white ship: what the Liss think of him for letting it watch, and for raising his guns; and how many months they remember either.
   waited: 5, guns: -15, remembered: 240,
 });
+export const LISS_DIALS = Object.freeze({
+  // A trade: at least so many months from one to the next, without a treaty and with one. They bring so many months of all his people out there need of what he
+  // picks, `least` loads at the least; and `more` loads for each he gives.
+  every: 12, everyTreaty: 6, months: 6, least: 20, more: 1.5,
+  // What they think of him, in points of 100, and for how many months: for each trade, each present and a treaty that he ended. A treaty counts for as long as it stands.
+  trade: Object.freeze([3, 60]), gift: Object.freeze([10, 60]), treaty: 5, ended: Object.freeze([-25, 240]),
+  // A present, in pounds, and as much again for each region of the galaxy he holds; and at least so many months from one to the next.
+  present: 5e8, presents: 12,
+  // A treaty: how many regions he must hold, and what they must think of him.
+  regions: 1, friends: 60,
+  // How many months after they first spoke they tell him something, and then how many from one to the next.
+  news: 1, newsEvery: 12,
+});
 
 // --- People (economy.js) ---------------------------------------------------------------------------------------------------------------------------------
 export const GREEN_DIALS = Object.freeze({
@@ -357,5 +370,6 @@ export const TOLD = Object.freeze({
   factions: true, // the factions: up to 440 characters more in the line of facts, and up to 480 and one order more in the galaxy Advisor's chat
   offices: true, // coming home after a year or more: whose terms ran out, and the votes abroad nobody has told of (homecoming.js; the words and sizes: everything-at-once.md)
   waits: true, // coming home with Actions still queued: that they are for the next skip, 88 characters more, and only then (homecoming.js)
+  liss: false, // the Liss: a line of up to 220 characters and one order more in the galaxy Advisor's chat, and talking to them on their page (lissTold.js). Off until the owner has seen the words
   together: true, // that whoever he texts or calls is up there with him: 28 characters more, and only then (together.js)
 });
