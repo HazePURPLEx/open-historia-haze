@@ -6,6 +6,7 @@ import { CustomBlending, DataTexture, DoubleSide, FrontSide, LinearFilter, Linea
 import { NOISE, noiseNumbers } from "../ground/numbers.js";
 import { FAR, SKY } from "./air.js";
 import { FLOOR, GROUND_FLOOR } from "./plan.js";
+import { SHOP } from "./shopRooms.js";
 
 /** Smooth noise that repeats: coarse, fine, and which way the fine one rises, for bumps. */
 export const createGrain = () => {
@@ -24,7 +25,7 @@ if(m==t.z){c=wall*.8;float px=q.x/big.x;if(luck>.35&&abs(px-.3-luck*.3)<.13&&q.y
 else if(m==t.y)c=d.y>0.?vec3(.86,.85,.82)+step(abs(q.x-big.x*.5),.18)*step(.4,q.z)*step(.55,luck)*vec3(2.6,2.2,1.6):mix(vec3(.34,.25,.17),vec3(.42,.40,.38),step(.5,fract(luck*3.)));
 else c=wall*(.75+.1*d.x);
 float in_=exp(-q.z*.30)*.85+.12;in_*=.65+.35*smoothstep(0.,.7,min(q.y,big.y-q.y));return c*(in_*indoors+lamps*step(.6,luck)*vec3(1.,.72,.42)*.55);}
-// The pictures on the adverts, none with a word in it: a planet with a ring, a world that turns, a city by night, a leaf, waves. p: 0 to 1 across and up to tall.
+${SHOP}// The pictures on the adverts, none with a word in it: a planet with a ring, a world that turns, a city by night, a leaf, waves. p: 0 to 1 across and up to tall.
 vec3 advert(vec2 p,float tall,float which,vec3 tint){vec2 m=p-vec2(.5,tall*.5);vec3 other=tint.brg*.5+vec3(.05,.25,.45),c=mix(tint*.035,other*.05,p.y/tall);float d=max(fwidth(p.x),.002),star=step(.985,dice(floor(p*46.)))*.8;
 if(which<.5){vec2 q=mat2(.94,.34,-.34,.94)*(m-vec2(0.,tall*.08));float r=length(q),ring=length(q*vec2(1.,3.6)),on=smoothstep(d,-d,r-.24),band=.6+.4*sin(q.y*46.+texture2D(grain,q*.7).r*5.);c+=star;c=mix(c,tint*(band*(.45+1.1*smoothstep(.26,-.2,q.x+q.y*.5))),on);float hoop=smoothstep(.055+d,.055-d,abs(ring-.40))*(1.-smoothstep(.006,.0,abs(ring-.405)));c=mix(c,other*1.7+.12,hoop*(1.-on*step(0.,q.y)));}
 else if(which<1.5){vec2 q=(m-vec2(0.,tall*.06))/.36;float r=length(q);c+=star;if(r<1.){float z=sqrt(1.-r*r);vec2 g=vec2(atan(q.x,z)*.16+seconds*.006,asin(clamp(q.y,-1.,1.))*.16);float land=smoothstep(.50,.54,texture2D(grain,g).r*.6+texture2D(grain,g*2.7).r*.4);c=mix(tint*.42,mix(tint,vec3(1.),.45),land)*(.25+.9*z);c+=tint*pow(1.-z,3.)*1.2;vec2 n=abs(fract(vec2(g.x*22.,g.y*22.))-.5);c+=tint*.14*smoothstep(.46,.5,max(n.x,n.y));}else c+=tint*.7*exp(-(r-1.)*9.);}
@@ -48,9 +49,9 @@ else if(k==3.||k==4.||k==11.){
   if(in_>.5){at=p+d.xy/d.z*.24;float seen=step(lo.x,at.x)*step(at.x,up.x)*step(lo.y,at.y)*step(at.y,up.y);if(seen<.5){open_=0.;c*=.62+.1*fine.r;rough_=.9;}else{vec2 e=min(at-lo,up-at);float bar=max(step(min(e.x,e.y),.055),step(abs(at.x-(lo.x+up.x)*.5),.025));if(bar>.5){open_=0.;c=vec3(.055,.06,.066);rough_=.45;}}}
   else{open_=0.;float l=vAt.y/.14;c*=.88+.16*mid.r+.16*(wide.r-.5);c*=1.-.14*smoothstep(.45,.75,texture2D(grain,vec2(g.x*.13,g.y*.014)).r);c*=1.-.35*smoothstep(.35,1.4,max(w.x,w.y))*.8;rough_=.92;bump_=.35;}}
  else{float m=k==11.?3.:1.5;float bar=max(line(mod(p.x+m*.5,m)-m*.5,k==11.?.045:.035),max(line(p.y-.02,.05),line(p.y-(k==11.?3.5:.95),.02)));if(bar>.5){open_=0.;c=vec3(.07,.075,.08);rough_=.4;metal_=.5;}if(k==3.&&p.y>hi-.42){open_=0.;c=mix(vTint*.55,vec3(.06,.075,.085),.55);rough_=.25;}}
- if(open_>.5){glass_=1.;rough_=.05;vec3 in_=room(at,vec3(cell,k==11.?9.:5.5),d,r);if(k!=11.&&r>.74)in_=mix(in_,vec3(.72,.69,.63)*indoors*1.1,step(hi*(1.-(r-.74)*2.6),at.y)*.92);if(k==11.){in_*=1.25;in_+=in_*lamps*.35+vec3(1.,.78,.5)*lamps*.07;}
-  float far_=smoothstep(.10,.5,max(fwidth(p.x),fwidth(p.y)));in_=mix(in_,vec3(.17,.17,.17)*indoors+lamps*step(.6,r)*vec3(.36,.26,.15),far_);glow=in_*mix(vec3(.80,.90,.88),vTint*1.7,coat*(1.-min(1.,lamps*1.4)));c=vec3(.0);lean=(texture2D(grain,id*.37+q*.018).ba-.5)*.035;}}
-else if(k==5.){vec2 p=g/vec2(.6,.3);p.x+=.5*mod(floor(p.y),2.);vec2 id=floor(p),f=fract(p);float j=max(line(f.x-.5,.494),0.);j=1.-min(smoothstep(0.,.02+fwidth(p.x),min(f.x,1.-f.x)),smoothstep(0.,.035+fwidth(p.y),min(f.y,1.-f.y)));j*=smoothstep(45.,10.,off);c*=.86+.22*dice(id)+.20*(mid.r-.5)+.14*(wide.r-.5);c*=1.-.45*j;rough_=.66+.25*fine.r-.18*smoothstep(.55,.7,wide.g);bump_=.14;}
+ if(open_>.5){glass_=1.;rough_=.05;float far_=k==11.?smoothstep(.06,.30,max(fwidth(p.x),fwidth(p.y))):smoothstep(.10,.5,max(fwidth(p.x),fwidth(p.y)));vec3 in_=vec3(0.);if(far_<1.){in_=k==11.?shop(at,vec3(cell,9.),d,dice(id+luck*91.)):room(at,vec3(cell,5.5),d,r);if(k!=11.&&r>.74)in_=mix(in_,vec3(.72,.69,.63)*indoors*1.1,step(hi*(1.-(r-.74)*2.6),at.y)*.92);}
+  in_=mix(in_,k==11.?vec3(.19,.155,.12):vec3(.17,.17,.17)*indoors+lamps*step(.6,r)*vec3(.36,.26,.15),far_);glow=in_*mix(vec3(.80,.90,.88),vTint*1.7,coat*(1.-min(1.,lamps*1.4)));c=vec3(.0);lean=(texture2D(grain,id*.37+q*.018).ba-.5)*.035;}}
+else if(k==5.){vec2 p=g/vec2(.6,.3);p.x+=.5*mod(floor(p.y),2.);vec2 id=floor(p),f=fract(p);float j=max(line(f.x-.5,.494),0.);j=1.-min(smoothstep(0.,.02+fwidth(p.x),min(f.x,1.-f.x)),smoothstep(0.,.035+fwidth(p.y),min(f.y,1.-f.y)));j*=smoothstep(45.,10.,off);c*=.86+.22*dice(id)+.20*(mid.r-.5)+.14*(wide.r-.5);c*=1.-.45*j;float dark_=max(step(mod(id.y,28.),.5),step(mod(g.x+.15,8.4),.3));c*=1.-.34*dark_;rough_=.66+.25*fine.r-.18*smoothstep(.55,.7,wide.g);bump_=.14;}
 else if(k==6.){vec2 f=abs(fract(g/4.)-.5);float j=smoothstep(.492-fwidth(g.x)*.2,.497,max(f.x,f.y));c*=.82+.26*mid.r+.12*(fine.r-.5);c*=1.-.4*j*smoothstep(70.,14.,off);rough_=.62+.3*mid.g;bump_=.12;}
 else if(k==7.){c=mix(c,c*vec3(1.5,1.25,.7),smoothstep(.45,.7,wide.r)*.5);c*=.55+.55*fine.g+.35*mid.r;rough_=1.;bump_=.8;}
 else if(k==8.){glow=vTint*(2.+lamps*9.);c=vec3(.8);}
