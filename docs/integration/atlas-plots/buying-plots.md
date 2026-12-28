@@ -1,6 +1,6 @@
 # Street plots: buying them and building on them
 
-**28 December 2026 · "Design country progress, version B" · `claude/project-thread-x8mnb9`.** Built on `bdda36d1d`, on top of [finding-plots.md](finding-plots.md).
+**28 December 2026 · "Design country progress, version B" · `claude/project-thread-x8mnb9`.** Merged with `try/editor` `f104b4f3c`, on top of [finding-plots.md](finding-plots.md).
 
 ## For the owner
 Press a plot on the Atlas and its card has a price and a Buy button. Every owner sells. On land that is yours you can build homes or offices, with as many floors as you like; the card says the cost, the day it's ready, what it's worth and the rent before you press Build. Your plots have a gold line on the map, and building work and finished buildings are drawn on them. Rent comes in at every time skip. You can sell again. In the country you type how many hectares you want.
@@ -8,6 +8,8 @@ Press a plot on the Atlas and its card has a price and a Buy button. Every owner
 The AI isn't told about plots yet. The exact words it would read are under "The line for the AI", and wait for the owner's yes.
 
 ![Before you build](buying-london.jpg)
+
+![Homes being built in London](homes-being-built.jpg)
 
 ![Homes finished in London](homes-london.jpg)
 
@@ -61,6 +63,8 @@ One line a plot, about 40 tokens each.
 - Played in Chromium on the development server, with a pretend AI: bought a block in London, built ten floors of homes, skipped a month, a year and six months, got rent, sold it. Undo put the building work and the money back to the penny. Two parts of one field near Leeds, a reload, and buying with too little money.
 - Built for production: passes. The finished build was opened for part 1 only; part 2 was played on the development server.
 - AI requests: two skips in code, the same save. With no plots: the same text as before this work, byte for byte (`tools/game-speed/skip.mjs`). With three plots: the same text, but for his fortune, which is lower. Undo of both skips gives the same save. The Advisor asked "What do I own in London?" in the game: its requests hold no word of the plots.
+
+- After the merge with `f104b4f3c`: ten files overlapped, nearly all beside the religions; both sides are kept. Tests near them: 785 pass, 2 fail, and both fail on `f104b4f3c` by itself ("no secret rules", "only the four that are always on are fixed"). The two skips in code give the AI the same text as `f104b4f3c`, and Undo the same save. Played again in Chromium: buying a block in London and building offices. Full suite after the merge: running as this is written.
 
 ## Players see
 The notice `2026-12-street-plots`, extended.
