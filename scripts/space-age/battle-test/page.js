@@ -37,10 +37,10 @@ const hear = (one, where) => {
   if (one.kind === "shot") { if (own) sounds.shot(one.what, where); else if (near < 240 && noise < 5 && one.what !== "flak") { noise += 1; sounds.shot(one.what, where); } } else if (one.kind === "hit") { if (own || near < 60) sounds.hit(where); } else if (one.kind === "burst") sounds.burst(one.ship?.k.big ? { ...where, far: near / 4 } : where); else if (one.kind === "blast") { if (near < 200) sounds.blast(where); } else if (one.kind === "bump") sounds.bump(); else if (one.kind === "lance") sounds.shot("slug", { ...where, far: near / 5 }); else if (one.kind === "routed") call("Their flagship is down. The rest are running.", 5); else if (one.kind === "beaten" && one.ship.k.big) call("One of your Cruisers is badly hit and drops out", 3); else if (one.kind === "warms" && own === false) call("Their flagship is warming its great beam", 2.4);
 };
 const start = () => {
-  fly?.dispose(); all = [0, 0]; const old = $("space"), fresh = old.cloneNode(false); old.replaceWith(fresh); watchCanvas(fresh);
+  fly?.dispose(); fly = null; all = [0, 0]; const old = $("space"), fresh = old.cloneNode(false); old.replaceWith(fresh); watchCanvas(fresh);
   fly = createBattleScene(fresh, { place, sides: sidesOf(SIZES[size]), craft: craftOf(ship), calm: window.matchMedia("(prefers-reduced-motion: reduce)").matches, seed: 1 + Math.floor(Math.random() * 1e6), hear }); fit();
 };
-const go = async () => { $("said").textContent = "The fleets are on their way…"; $("wait").hidden = false; pointer.x = 0; pointer.y = 0; setMode("wait"); await new Promise((done) => { setTimeout(done, 30); }); start(); await fly.ready(); $("wait").hidden = true; $("title").textContent = `${SIZES[size].name} near Saturn`; $("ship").textContent = `Your ship, ${SHIPS[ship].name}`; setMode("fly"); sounds = sound.flight(); if (loud) { sound.mood("battle"); sound.music(true); } before = performance.now(); };
+const go = async () => { $("said").textContent = "The fleets are on their way…"; $("wait").hidden = false; pointer.x = 0; pointer.y = 0; setMode("wait"); await new Promise((done) => { setTimeout(done, 30); }); try { start(); await fly.ready(); } catch (error) { failed(NO_PICTURE, error); return; } $("wait").hidden = true; $("title").textContent = `${SIZES[size].name} near Saturn`; $("ship").textContent = `Your ship, ${SHIPS[ship].name}`; setMode("fly"); sounds = sound.flight(); if (loud) { sound.mood("battle"); sound.music(true); } before = performance.now(); };
 
 // --- What is marked over the picture
 const corners = (x, y, r, tint, wide) => { const k = Math.max(0.5, 1 - 16 / r); pen.strokeStyle = tint; pen.lineWidth = wide; pen.beginPath(); for (const [a, b] of [[-1, -1], [1, -1], [1, 1], [-1, 1]]) { pen.moveTo(x + a * r, y + b * r * k); pen.lineTo(x + a * r, y + b * r); pen.lineTo(x + a * r * k, y + b * r); } pen.stroke(); };
@@ -100,10 +100,17 @@ const clicked = ({ x, y }) => {
   const near = told.marks.filter((one) => one.front && Math.hypot(one.x - x, one.y - y) < (one.big ? 24 : 14)).sort((a, b) => Math.hypot(a.x - x, a.y - y) - Math.hypot(b.x - x, b.y - y))[0], ids = picked.length ? picked : null; if (near && !near.foe) { picked = [near.id]; return; }
   if (near) { giveOrder(fly.state, { do: "attack", on: near.id }, ids); return; } const spot = fly.placeAt((x / window.innerWidth) * 2 - 1, 1 - (y / window.innerHeight) * 2); if (spot) giveOrder(fly.state, { do: "go", at: spot }, ids);
 };
-function watchCanvas(canvas) { canvas.addEventListener("pointerdown", (event) => { if (event.button !== 0) return; if (mode === "fly") { held.fire = true; window.focus(); } else if (mode === "above") { const from = at(event); box = { ...from, to: from }; } }); }
+function watchCanvas(canvas) { canvas.addEventListener("webglcontextlost", () => { if (canvas === $("space") && fly) failed(NO_PICTURE, "it was closed by the browser"); }); canvas.addEventListener("pointerdown", (event) => { if (event.button !== 0) return; if (mode === "fly") { held.fire = true; window.focus(); } else if (mode === "above") { const from = at(event); box = { ...from, to: from }; } }); }
 
+const NO_PICTURE = "Your browser couldn't open this 3D picture. Close other pages that show 3D, then try again.";
+let ready = false;
+// (What went wrong is said as it is, with the browser's own words under it.)
+const failed = (said, error) => { console.error(error); fly?.dispose(); fly = null; setMode("wait"); $("wait").hidden = false; $("said").textContent = `${said} (${error?.message || error})`; $("retry").hidden = false; };
 const begin = async () => {
-  try { place = withBattle(await placeToFly({ place: "saturn", bars: barsNow(asFound("saturn")), towns: [] })); start(); await fly.ready(); fly.frame(0.016, {}, pointer); } catch (error) { console.error(error); $("said").textContent = "The picture could not be started. It needs a browser with 3D graphics (WebGL 2) turned on."; return; }
+  $("wait").hidden = false; $("retry").hidden = true; $("said").textContent = "Getting Saturn ready…";
+  try { place ||= withBattle(await placeToFly({ place: "saturn", bars: barsNow(asFound("saturn")), towns: [] })); } catch (error) { failed("Some of the page's files didn't load.", error); return; }
+  try { start(); await fly.ready(); fly.frame(0.016, {}, pointer); } catch (error) { failed(NO_PICTURE, error); return; }
+  if (ready) { $("wait").hidden = true; setMode("pick"); return; } ready = true;
   const button = (id, key, lines, on) => { const one = document.createElement("button"); one.type = "button"; one.dataset.key = key; lines.forEach((said, n) => { const line = document.createElement(n ? "span" : "b"); line.textContent = said; one.append(line); }); one.addEventListener("click", on); $(id).append(one); };
   for (const [key, one] of Object.entries(SHIPS)) button("ships", key, [one.name, one.what, one.gun], () => { ship = key; press("ships", key); }); for (const [key, one] of Object.entries(SIZES)) button("sizes", key, [one.name, `Yours: ${listed(one.ours)}`, `Pirates: ${listed(one.theirs)}`], () => { size = key; press("sizes", key); }); press("ships", ship); press("sizes", size);
   $("wait").hidden = true; setMode("pick"); $("fly").focus(); $("fly").addEventListener("click", go); $("again").addEventListener("click", go); const away = () => { sound.music(false); setMode("pick"); }; $("other").addEventListener("click", away); $("back").addEventListener("click", away);
@@ -118,4 +125,5 @@ const begin = async () => {
   window.addEventListener("pointerup", (event) => { if (event.button !== 0) return; held.fire = false; if (!box) return; const { x, y, to } = box; box = null; if (Math.hypot(to.x - x, to.y - y) < 6) { clicked(to); return; } const [x0, x1] = [Math.min(x, to.x), Math.max(x, to.x)], [y0, y1] = [Math.min(y, to.y), Math.max(y, to.y)]; picked = told.marks.filter((one) => !one.foe && one.x > x0 && one.x < x1 && one.y > y0 && one.y < y1).map((one) => one.id); });
   before = performance.now(); requestAnimationFrame(turn);
 };
+$("retry").addEventListener("click", begin);
 begin();
