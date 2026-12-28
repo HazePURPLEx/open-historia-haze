@@ -54,7 +54,7 @@ A thing you would have designed differently is not a bug. Neither are the 23 kno
 ## Open bugs
 
 **Still open on 27 December, evening; everything else below is mended or closed, whatever an old entry's first line says.**
-- **Outside space, nobody has them:** B-585 (an Action that sends more men than he has; the one that breaks a rule of his), B-586 (a question to him first), B-587 to B-589, B-590 (the age check: only ever stricter), B-591 to B-598 (B-590 is mended; B-598 was seen once).
+- **Outside space, nobody has them:** B-586 and B-589 (questions to him first), B-594 (wants a plan), B-596 and B-597 (the age check: only ever stricter). The rest of B-585 to B-598 is mended, and waits to be joined.
 - **His to say:** what else the AI needn't read (B-29, B-31; how far that has come: `docs/integration/ai-text/README.md`); whether his powers should help her stamina too (B-63).
 - **Looks, all small:** B-515, B-523 to B-525, B-527, B-529.
 - **Scenes:** B-413 (a short man with a tall woman), B-520 (the covers in bed, part of the picture), B-522 (a finish he types; the counts at the end can be put right by hand), B-557 (a night's ending, and the boathouse).
@@ -2481,7 +2481,7 @@ No reading of his words (house rule). Two ways that need none: where the answer 
 - **How:** and one that sends a unit still being made is refused. Against the owner's rule that Actions happen exactly as written.
 - **See it:** new game of Rise to Power, a security firm or a unit with 50 men, then an Action "send 5,000 of my men into Kosovo", and skip a week: 50 go. Then make a unit in Power and send it by an Action before it is ready: refused.
 - **Where:** `src/runtime/hisPart.js`. The line the AI is taught for going into a country has no count either (`MARCH_RULE`, `HIS_RULE` in `warsTold.js`), so "3,000 of my guards" may send them all: read, not tried. How it should be, and one command that shows it: `docs/integration/bugs-outside-space/README.md`.
-- **State:** open, nobody has it, 27 Dec 20:05 (Claude F). Not begun. Report: `docs/integration/bugs-outside-space/group-7-war-rostra-shared.md`, Questions.
+- **State:** mended in `882d931e4` on `claude/project-thread-n5ytme`, not joined, 28 Dec (Claude F). `docs/integration/bugs-outside-space/night-28-dec.md`.
 
 ### B-586 · P2 · Army units made while he is The Emperor are paid from his own bank
 - **How:** become The Emperor, make a unit in Power, look at both banks.
@@ -2491,12 +2491,12 @@ No reading of his words (house rule). Two ways that need none: where the answer 
 ### B-587 · P3 · "The war between United States and United Kingdom" lacks its "the"
 - **How:** a war between the two, any page of it.
 - **Why:** The AI reads the same words, so mending them there sends it a few characters more: mend the pages only, or ask him.
-- **State:** open, nobody has it, 27 Dec 20:05 (Claude F).
+- **State:** mended in `6e864fcc7` on `claude/project-thread-n5ytme`, not joined, 28 Dec (Claude F). `docs/integration/bugs-outside-space/night-28-dec.md`.
 
 ### B-588 · P3 · Exporting a game of Fate warns that its map "isn't a scenario the other machine can download"
 - **How:** Rise to Power, export the game.
 - **Why:** Every copy of the game has that map. The warning could be dropped for it.
-- **State:** open, nobody has it, 27 Dec 20:05 (Claude F).
+- **State:** mended in `c72ddb0d4` on `claude/project-thread-n5ytme`, not joined, 28 Dec (Claude F). `docs/integration/bugs-outside-space/night-28-dec.md`.
 
 ### B-589 · P3 · Elections go on in a capital that is occupied
 - **How:** take the United Kingdom, skip past the vote for Mayor of London.
@@ -2511,27 +2511,27 @@ No reading of his words (house rule). Two ways that need none: where the answer 
 ### B-591 · P2 · Some orders can be undone, but no page lists them
 - **How:** new game, Power, Stand for something, Councillor, Stand, then look for its Undo. A trading mandate and an order in space are the same.
 - **Why:** The lists ask only for some kinds (`character`, `household`, `circle`, `schedule`, `government`); these are saved with only `votes`, `ventures` or `hisSpace`. One list of every kind on You, Settings and All records mends all three (`RecordChangesList`). Found by "Test finished work with Alpha".
-- **State:** open, nobody has it, 27 Dec 20:05 (Claude F).
+- **State:** mended in `9163acf54` on `claude/project-thread-n5ytme`, not joined, 28 Dec (Claude F). `docs/integration/bugs-outside-space/night-28-dec.md`.
 
 ### B-592 · P3 · The event that ends a war by a peace shows two new armies
 - **How:** end a war by peace and look at its event: "Moldova Field Army", "2 map changes". No such unit is in the save.
 - **Why:** `nativeCombatantSpawn`, `src/Game/AI/nativeUnitDirector.js` and `gameplay.js`. Found by "Test finished work with Alpha".
-- **State:** open, nobody has it, 27 Dec 20:05 (Claude F).
+- **State:** mended in `cd21ce97f` on `claude/project-thread-n5ytme`, not joined, 28 Dec (Claude F). `docs/integration/bugs-outside-space/night-28-dec.md`.
 
 ### B-593 · P3 · "You have nobody called Ghosts to send" while they are being made or on their way home
 - **How:** make a unit called Ghosts and send it at once.
 - **Why:** It should give the day they are ready. `src/runtime/hisPart.js`. B-579 mended the same for sending with no name. Found by "Test finished work with Alpha".
-- **State:** open, nobody has it, 27 Dec 20:05 (Claude F).
+- **State:** mended in `12d213ae4` on `claude/project-thread-n5ytme`, not joined, 28 Dec (Claude F). `docs/integration/bugs-outside-space/night-28-dec.md`.
 
 ### B-594 · P3 · A year in one press takes about 12 seconds
 - **How:** a long game, skip a year.
 - **Why:** The days are gone through about five times. It wants a plan first: `docs/integration/speed/whole-game.md`, What was left.
-- **State:** open, nobody has it, 27 Dec 20:05 (Claude F).
+- **State:** open, 28 Dec (Claude F). Cause known: five different passes through the year, 8.6 of 14 seconds. It needs a plan. `docs/integration/bugs-outside-space/night-28-dec.md`.
 
 ### B-595 · P2 · Settings tells the player to put the whole log in a public report
 - **How:** in a game, Settings, Advanced, Diagnostics: "save it for a GitHub issue".
 - **Why:** the log can hold names and story out of a game, and our repository is public. The words should say so, or the log should leave them out. Report a Bug itself sends none of it.
-- **State:** open, nobody has it, 27 Dec 20:25 (Claude F). Found by "Send bug reports to our GitHub".
+- **State:** mended in `8018c60f6` on `claude/project-thread-n5ytme`, not joined, 28 Dec (Claude F). `docs/integration/bugs-outside-space/night-28-dec.md`.
 
 ### B-596 · P1 · Words that mean under 18 without a plain age pass beside an Adult mark
 - **How:** a card with no birth date, notes "a teenager" ("schoolgirl, 15", "16/f", "turns 16 in May", "nearly 17"), and Adult from the AI or on the form: Adult. With no mark the game asks.
@@ -2546,4 +2546,4 @@ No reading of his words (house rule). Two ways that need none: where the answer 
 ### B-598 · P2 · The Atlas showed the countries on black, without its ground (seen once)
 - **How:** once, after about an hour in one sitting with Space opened several times: leave the Atlas with its ground half loaded for The Net, and come back. "+", "Whole world" and Political and back didn't help; opening the game again did. About 13 more tries didn't bring it back. Test version `b8848df6d`, on a machine with no graphics card that can't reach the streets' server.
 - **Why:** not known. If you see it, look first whether the world map's canvas has lost its graphics: `src/Game/Map/mapInstrumentation.js` then writes "[OH PERF GPU] WebGL context lost" in the browser's console. It only notes it; nothing mends it.
-- **State:** open, nobody has it, 27 Dec 22:15 (Claude F). Found by "Test finished work with Alpha".
+- **State:** mended in `d11f6a533` on `claude/project-thread-n5ytme`, not joined, 28 Dec (Claude F). `docs/integration/bugs-outside-space/night-28-dec.md`.
