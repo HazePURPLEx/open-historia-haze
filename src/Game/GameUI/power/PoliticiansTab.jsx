@@ -12,6 +12,7 @@ import { mix } from "../../PoliticalMap/paint.js";
 import { EditLook } from "../editLook.jsx";
 import { FacePick, PhotoOr } from "../people/FacePhoto.jsx";
 import { openPersonPage, openTextsWith } from "../personOpen.js";
+import { Belief } from "../people/Belief.jsx";
 
 const PLAIN = "#a8a296", FEW = 6, TOP = 4, STALE = 90;
 const HEX = /^#[0-9a-f]{6}$/i;
@@ -75,6 +76,7 @@ export function PersonPage({ person, listens, famous = false, date = "", world =
       {person.leans.length > 0 && <section className="ohc-card"><small>How they lean</small>
         {person.leans.map((lean) => <div className="pol-line" key={lean.vote}><span data-no-translate>{lean.vote}</span><b data-no-translate>{lean.side}</b></div>)}
       </section>}
+      <section className="ohc-card"><small>What they believe</small><Belief name={person.name} /></section>
       <section className="ohc-card"><small>What you have</small>
         <p>{person.his ? "They're yours. They vote how you say and tell you things." : person.owes ? "A favour, until you call it in." : <><span>Nothing yet. Do</span> <span data-no-translate>{first}</span> <span>a favour and that changes.</span></>}</p>
       </section>

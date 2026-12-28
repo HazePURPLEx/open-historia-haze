@@ -24,6 +24,7 @@ import { normalizeSchedule, weeksPlan, whenInDay } from "./schedule.js";
 import { datingMatch, withDateSeen } from "./phoneGroups.js";
 import { mirrorNamed, mirrorsOf } from "./mirrors.js";
 import { saidUnderAge, underAges } from "./sceneGate.js";
+import { followersYear } from "./religions/says.js";
 import { normalizePhone, strangerToHim, textThreadWith, withText } from "./phoneTexts.js";
 import { GROWING_STAGES, VENTURE_KINDS, boostOf, stageNow, hisOwnBusinesses, capacityOf, expectedMonthly, isClientWork, isPlace, monthlyIncome, normalizeVentures, payerOf, priceOver, reachOf, routinesOf, shareOf, staffCover, staffNeeded, unitOf, venturesOwners, withAiStaff } from "./ventures.js";
 
@@ -100,7 +101,7 @@ const streetsAYear = (world, date) => {
 // What a year brings him and costs him, by the whole of his records: { in, out, tax, own }. The one sum for the Overview, the Wealth page and
 // the phone's Bank, which each left something else out (BUGS.md B-64).
 export const moneyAYear = (world, player = "", { date = "" } = {}) => {
-  const own = hisOwnBusinesses(world, player, { date }), streets = streetsAYear(world, date), sums = yearlyMoney(world?.character, player, { press: pressOfficerOf(world)?.salary || 0, units: keepAYear(world?.hisUnits, date, keepPart(world)), own, space: spaceAYear(world, date), seats: seatsAYear(world, date) });
+  const own = hisOwnBusinesses(world, player, { date }), streets = streetsAYear(world, date), sums = yearlyMoney(world?.character, player, { press: pressOfficerOf(world)?.salary || 0, units: keepAYear(world?.hisUnits, date, keepPart(world)), own, space: spaceAYear(world, date), seats: seatsAYear(world, date), given: followersYear(world, date) });
   const research = researchAYear(world?.science, normalizeCharacter(world?.character).settings.fortuneStat);
   return { ...sums, in: sums.in + streets, out: sums.out + research, own, streets, research };
 };
