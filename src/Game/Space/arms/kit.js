@@ -1,0 +1,95 @@
+/*! Open Historia — the parts a weapon is built of: plates, bars and turned pieces with worn edges © 2026 Nicholas Krol, AGPL-3.0-or-later (see LICENSE). */
+// Millimetres while building, metres when done. f runs forwards (to the muzzle), y up, x to the right; three.js looks along -z, so z = -f. Each point
+// says what it is made of: its colour, and `stuff` = how rough, how much metal, which grain (KIND), and whether it is an edge that hands have rubbed.
+import { BufferAttribute, BufferGeometry, MeshStandardMaterial, ShapeUtils, Vector2 } from "three";
+import { FAR, SKY } from "../walk/air.js";
+
+export const KIND = Object.freeze({ metal: 0, polymer: 1, grip: 2, cloth: 3, shell: 4, glow: 5 });
+const paint = (color, rough, metal, kind = KIND.metal, wear = 0) => Object.freeze({ color, rough, metal, kind, wear });
+const rgb = (hex) => [1, 3, 5].map((k) => { const v = parseInt(hex.slice(k, k + 2), 16) / 255; return v <= 0.04045 ? v / 12.92 : ((v + 0.055) / 1.055) ** 2.4; });
+export const PAINT = Object.freeze({
+  black: paint("#2a2b2d", 0.44, 0.72, KIND.metal, 0.75), dark: paint("#1c1d1f", 0.55, 0.55, KIND.metal, 0.5), steel: paint("#8d9094", 0.3, 0.95, KIND.metal, 0.2), bore: paint("#050506", 0.9, 0.2), polymer: paint("#232425", 0.62, 0, KIND.polymer, 0.08), grip: paint("#1b1c1d", 0.8, 0, KIND.grip),
+  rubber: paint("#141415", 0.9, 0, KIND.polymer), tan: paint("#8a765a", 0.6, 0.05, KIND.polymer, 0.35), brass: paint("#c08a3a", 0.28, 1), copper: paint("#b06a3c", 0.32, 1, KIND.metal, 0.2), red: paint("#8e1f1a", 0.5, 0, KIND.polymer), white: paint("#c9c8c2", 0.42, 0.05, KIND.polymer, 0.25), grey: paint("#5b6066", 0.45, 0.35, KIND.metal, 0.5), slate: paint("#383d43", 0.5, 0.3, KIND.metal, 0.45), glass: paint("#0a1016", 0.04, 0.6), mark: paint("#d8d8d2", 0.6, 0), amber: paint("#d9902a", 0.5, 0),
+});
+/** An outline with its corners rounded by `r`. */
+export const soft = (points, r, many = 3) => points.flatMap((p, n) => {
+  const a = points[(n + points.length - 1) % points.length], b = points[(n + 1) % points.length], la = Math.hypot(a[0] - p[0], a[1] - p[1]), lb = Math.hypot(b[0] - p[0], b[1] - p[1]), k = Math.min(p[2] ?? r, la * 0.48, lb * 0.48); if (k < 0.05) return [[p[0], p[1]]];
+  const from = [p[0] + ((a[0] - p[0]) / la) * k, p[1] + ((a[1] - p[1]) / la) * k], to = [p[0] + ((b[0] - p[0]) / lb) * k, p[1] + ((b[1] - p[1]) / lb) * k];
+  return Array.from({ length: many + 1 }, (_, i) => { const t = i / many, s = 1 - t; return [s * s * from[0] + 2 * s * t * p[0] + t * t * to[0], s * s * from[1] + 2 * s * t * p[1] + t * t * to[1]]; });
+});
+export const oblong = (a0, a1, b0, b1, r = 0) => (r ? soft([[a0, b0], [a1, b0], [a1, b1], [a0, b1]], r) : [[a0, b0], [a1, b0], [a1, b1], [a0, b1]]);
+const area = (o) => o.reduce((sum, p, n) => { const q = o[(n + 1) % o.length]; return sum + p[0] * q[1] - q[0] * p[1]; }, 0);
+const unit = (v) => { const l = Math.hypot(...v) || 1; return v.map((n) => n / l); };
+// Which way each of the three measures of a piece runs.
+const SIDE = (u, v, t) => [t, v, -u], ALONG = (u, v, t) => [u, v, -t], TOP = (u, v, t) => [u, t, -v];
+
+export const builder = () => {
+  const position = [], normal = [], tint = [], stuff = []; let now = PAINT.black, colour = rgb(now.color), move = null;
+  const point = (p, n, worn) => { let q = p, m = n; if (move) { q = move(p); m = unit(move(n).map((v, k) => v - move([0, 0, 0])[k])); } position.push(q[0] / 1000, q[1] / 1000, q[2] / 1000); normal.push(...m); tint.push(...colour); stuff.push(now.rough, now.metal, now.kind, worn * now.wear); };
+  // (Wound so that its front is the way its normals point.)
+  const tri = (a, b, c) => { const e = b[0].map((v, k) => v - a[0][k]), g = c[0].map((v, k) => v - a[0][k]), x = [e[1] * g[2] - e[2] * g[1], e[2] * g[0] - e[0] * g[2], e[0] * g[1] - e[1] * g[0]], out = [0, 1, 2].reduce((sum, k) => sum + x[k] * (a[1][k] + b[1][k] + c[1][k]), 0); for (const p of out < 0 ? [a, c, b] : [a, b, c]) point(...p); };
+  const quad = (a, b, c, d) => { tri(a, b, c); tri(a, c, d); };
+  const piece = (way) => (outline, t0, t1, { b = 0.8, holes = [], ends = true } = {}) => {
+    const rings = [outline, ...holes].map((ring, k) => ((area(ring) > 0) === (k === 0) ? ring : [...ring].reverse())), at = (p, t) => way(p[0], p[1], t), to = (n, t) => unit(way(n[0], n[1], t)), e = Math.min(b, (t1 - t0) * 0.45), insets = [];
+    for (const ring of rings) {
+      const many = ring.length, sides = ring.map((p, n) => { const q = ring[(n + 1) % many]; return unit([q[1] - p[1], p[0] - q[0]]); });
+      const inset = ring.map((p, n) => { const m = sides[(n + many - 1) % many], s = sides[n], k = Math.min(4, 1 / Math.max(0.2, 1 + m[0] * s[0] + m[1] * s[1])); return [p[0] - e * (m[0] + s[0]) * k, p[1] - e * (m[1] + s[1]) * k]; }); insets.push(inset);
+      for (let n = 0; n < many; n += 1) {
+        const m = (n + 1) % many, s = sides[n], near = (o) => (o[0] * s[0] + o[1] * s[1] > 0.72 ? unit([o[0] + s[0], o[1] + s[1]]) : s), na = near(sides[(n + many - 1) % many]), nb = near(sides[m]), a = ring[n], c = ring[m];
+        quad([at(a, t0 + e), to(na, 0), 0], [at(c, t0 + e), to(nb, 0), 0], [at(c, t1 - e), to(nb, 0), 0], [at(a, t1 - e), to(na, 0), 0]);
+        if (e > 0.05) for (const [edge, end, sign] of [[t0 + e, t0, -1], [t1 - e, t1, 1]]) quad([at(a, edge), to(na, sign * 0.4), 1], [at(c, edge), to(nb, sign * 0.4), 1], [at(inset[m], end), to([nb[0] * 0.4, nb[1] * 0.4], sign), 1], [at(inset[n], end), to([na[0] * 0.4, na[1] * 0.4], sign), 1]);
+      }
+    }
+    if (ends) { const flat = insets.map((ring) => ring.map(([x, y]) => new Vector2(x, y))), all = insets.flat(); for (const face of ShapeUtils.triangulateShape(flat[0], flat.slice(1))) for (const [t, sign] of [[t0, -1], [t1, 1]]) tri(...face.map((k) => [at(all[k], t), way(0, 0, sign), 0])); }
+    return made;
+  };
+  const made = {
+    /** What the next pieces are made of. */
+    of(one) { now = typeof one === "string" ? PAINT[one] : one; colour = rgb(now.color); return made; },
+    /** Seen from the side: an outline [f, y], from x0 to x1. */
+    side: piece(SIDE), /** Seen from the front: [x, y], from f0 to f1. */ along: piece(ALONG), /** Seen from above: [x, f], from y0 to y1. */ top: piece(TOP),
+    /** Something turned: [f, radius], ... round a line that runs forwards at x, y. */
+    turn(profile, { x = 0, y = 0, many = 28, worn = 0 } = {}) {
+      const slope = profile.slice(1).map((p, n) => unit([-(p[1] - profile[n][1]), p[0] - profile[n][0]])), near = (a, b) => (b && a[0] * b[0] + a[1] * b[1] > 0.8 ? unit([a[0] + b[0], a[1] + b[1]]) : a);
+      for (let n = 0; n < slope.length; n += 1) { const s = slope[n], na = near(s, slope[n - 1]), nb = near(s, slope[n + 1]), [fa, ra] = profile[n], [fb, rb] = profile[n + 1], edge = Math.abs(fb - fa) < 2.5 && Math.abs(rb - ra) < 2.5 && Math.abs(s[0]) > 0.3 ? 1 : worn;
+        for (let k = 0; k < many; k += 1) { const a = (k / many) * Math.PI * 2, c = ((k + 1) / many) * Math.PI * 2, put = (f, r, m, w) => [[x + Math.cos(w) * r, y + Math.sin(w) * r, -f], [Math.cos(w) * m[1], Math.sin(w) * m[1], -m[0]], edge]; quad(put(fa, ra, na, a), put(fb, rb, nb, a), put(fb, rb, nb, c), put(fa, ra, na, c)); } }
+      return made;
+    },
+    /** A block, by its two corners. */
+    block(x0, x1, y0, y1, f0, f1, b = 0.6) { return made.along(oblong(x0, x1, y0, y1), f0, f1, { b }); },
+    /** A rail to clamp things to, y the top of what it lies on. */
+    rail(f0, f1, y, w = 10.5) { made.along([[-w * 0.62, y], [w * 0.62, y], [w, y + 3], [w * 0.75, y + 5], [-w * 0.75, y + 5], [-w, y + 3]], f0, f1, { b: 0.3 }); for (let f = f0 + 2; f + 6 < f1; f += 10) made.along([[-w, y + 5], [w, y + 5], [w * 0.8, y + 8], [-w * 0.8, y + 8]], f, f + 5.4, { b: 0.5 }); return made; },
+    /** A net of points: at(i, k) and which way it faces there, `along` by `around` squares. */
+    net(one, along, around, at, way) { made.of(one); const p = Array.from({ length: along + 1 }, (_, i) => Array.from({ length: around + 1 }, (_n, k) => [at(i, k), way(i, k), 0])); for (let i = 0; i < along; i += 1) for (let k = 0; k < around; k += 1) quad(p[i][k], p[i + 1][k], p[i + 1][k + 1], p[i][k + 1]); return made; },
+    /** Something that turns every following piece: (point) => point, or null. */
+    moved(way, work) { const was = move; move = way; work(made); move = was; return made; },
+    done() { const g = new BufferGeometry(); for (const [name, data, size] of [["position", position, 3], ["normal", normal, 3], ["tint", tint, 3], ["stuff", stuff, 4]]) g.setAttribute(name, new BufferAttribute(Float32Array.from(data), size)); g.computeBoundingSphere(); return g; },
+  };
+  return made;
+};
+
+/** One material for everything he holds. `all`: the sky and grain of the walk (walk/scene.js); `glow`: how bright what glows is, and its colour. */
+export const createArmStuff = (all, { size = 1, far = false } = {}) => {
+  const m = new MeshStandardMaterial(), glow = { value: new Float32Array([1, 0.35, 0.1]) }; m.envMapIntensity = 1.5;
+  m.onBeforeCompile = (s) => {
+    Object.assign(s.uniforms, all, { glow });
+    s.vertexShader = s.vertexShader.replace("#include <common>", "#include <common>\nattribute vec3 tint;attribute vec4 stuff;varying vec3 vAt,vOwn,vTint,vN;varying vec4 vStuff;").replace("#include <project_vertex>", "#include <project_vertex>\n{vec4 q=vec4(transformed,1.);\n#ifdef USE_INSTANCING\nq=instanceMatrix*q;\n#endif\nvAt=(modelMatrix*q).xyz;}vOwn=position;vN=normal;vTint=tint;vStuff=stuff;");
+    s.fragmentShader = s.fragmentShader.replace("#include <common>", `#include <common>\nvarying vec3 vAt,vOwn,vTint,vN;varying vec4 vStuff;uniform sampler2D grain;uniform vec3 glow;vec3 lit;${SKY}${FAR}`)
+      .replace("#include <color_fragment>", `vec3 an=abs(vN);vec3 o=vOwn*${(1 / size).toFixed(3)};vec2 g=an.y>max(an.x,an.z)?o.xz:an.x>an.z?o.zy:o.xy;vec3 gu=an.x>max(an.y,an.z)?vec3(0.,0.,1.):vec3(1.,0.,0.),gv=an.y>max(an.x,an.z)?vec3(0.,0.,1.):vec3(0.,1.,0.);
+      float k=floor(vStuff.z+.5);vec4 fine=texture2D(grain,g*9.),mid=texture2D(grain,g*2.3+.31),wide=texture2D(grain,g*.7+.57);vec3 c=vTint;float rough_=vStuff.x,metal_=vStuff.y;vec2 lean=vec2(0.);lit=vec3(0.);
+      if(k<.5){rough_+=.22*(mid.r-.5)+.10*(fine.r-.5);c*=.88+.24*mid.r;lean=(fine.ba-.5)*.05;}
+      else if(k<1.5){c*=.86+.28*fine.r;lean=(fine.ba-.5)*.34;rough_+=.12*(mid.r-.5);}
+      else if(k<2.5){vec2 q=g*vec2(420.);q=vec2(q.x+q.y,q.x-q.y)*.5;vec2 w=fract(q)-.5;float near=1.-smoothstep(.25,.7,max(fwidth(q.x),fwidth(q.y)));lean=-w*1.3*near;c*=1.-.35*smoothstep(.2,.5,max(abs(w.x),abs(w.y)))*near;rough_+=.1*fine.r;}
+      else if(k<3.5){vec2 q=g*900.;float near=1.-smoothstep(.3,.9,max(fwidth(q.x),fwidth(q.y)));lean=vec2(cos(q.x*6.28),cos(q.y*6.28))*.22*near+(mid.ba-.5)*.5+(wide.ba-.5)*.5;c*=.82+.36*mid.r;}
+      else if(k<4.5){lean=(mid.ba-.5)*1.1+(fine.ba-.5)*.5;c*=.6+.7*mid.r;rough_+=.35*(wide.r-.4);}
+      else lit=glow*vTint*(2.+0.*fine.r);
+      float worn=vStuff.w*smoothstep(.40,.78,mid.r*.62+fine.r*.38);if(k<.5){c=mix(c,vec3(.34,.34,.335),worn*.75);rough_=mix(rough_,.36,worn);metal_=mix(metal_,.95,worn);}else c=mix(c,c*1.5+.015,worn*.5);
+      float dirt=smoothstep(.52,.80,wide.r*.6+mid.g*.5);if(k<4.5){c=mix(c,vec3(.20,.13,.09),dirt*.10);rough_=mix(rough_,.9,dirt*.3);}
+      diffuseColor.rgb=c;`)
+      .replace("#include <roughnessmap_fragment>", "float roughnessFactor=clamp(rough_,.04,1.);").replace("#include <metalnessmap_fragment>", "float metalnessFactor=metal_;")
+      .replace("#include <normal_fragment_maps>", "normal=normalize(normal-normalMatrix_(gu*lean.x+gv*lean.y));").replace("#include <emissivemap_fragment>", "totalEmissiveRadiance+=lit;")
+      .replace("void main() {", "uniform mat3 normalMatrix;vec3 normalMatrix_(vec3 v){return normalMatrix*v;}\nvoid main() {");
+    if (far) s.fragmentShader = s.fragmentShader.replace("#include <opaque_fragment>", "outgoingLight=seenFar(outgoingLight,vAt,cameraPosition);\n#include <opaque_fragment>");
+  };
+  m.customProgramCacheKey = () => `arm-stuff-${size}-${far}`; m.glow = glow; return m;
+};

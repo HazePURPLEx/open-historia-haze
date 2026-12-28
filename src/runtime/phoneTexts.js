@@ -276,7 +276,7 @@ export const phoneTextsPromptBlock = (world, { round = 0, player = "the player",
   for (const thread of [...phone.threads].reverse().slice(0, PHONE_PROMPT_THREADS)) {
     const fresh = thread.messages.filter((message) => message.round >= Number(round));
     if (!fresh.length) continue;
-    const line = `With ${thread.author}${thread.role ? `, ${thread.role}` : ""}:\n${fresh.map((message) => `  ${message.from === "player" ? player : thread.author}${message.call ? " (on the phone)" : message.photo ? " (a photo, showing)" : message.sent ? ` (with ${message.sent} sent)` : message.gift ? ` (with a gift: ${message.gift})` : ""}: ${clip(message.text, 400)}`).join("\n")}`;
+    const line = `With ${thread.author}${thread.role ? `, ${thread.role}` : ""}:\n${fresh.map((message) => `  ${message.from === "player" ? player : thread.author}${message.here ? ` (face to face, ${message.here})` : message.call ? " (on the phone)" : message.photo ? " (a photo, showing)" : message.sent ? ` (with ${message.sent} sent)` : message.gift ? ` (with a gift: ${message.gift})` : ""}: ${clip(message.text, 400)}`).join("\n")}`;
     if (used + line.length > PHONE_PROMPT_CHARS) break;
     lines.push(line);
     used += line.length;

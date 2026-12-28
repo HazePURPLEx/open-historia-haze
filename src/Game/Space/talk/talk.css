@@ -1,0 +1,49 @@
+/*! Open Historia — talking to somebody in a city he walks through. AGPL-3.0-or-later. */
+/* The space pages' colours (space.css). It stands low, so that whoever he talks to is seen over it. */
+.oh-talk, .oh-talk-hint, .oh-talk-passing { --talk-back: rgba(15, 19, 24, .93); --talk-line: rgba(244, 241, 234, .16); --talk-ink: #f4f1ea; --talk-soft: #b9bdc2; --talk-gold: #dba94c; box-sizing: border-box; color: var(--talk-ink); font-family: inherit; }
+.oh-talk { background: var(--talk-back); border: 1px solid var(--talk-line); border-radius: 14px; bottom: 1.4rem; display: grid; gap: .6rem; left: 50%; max-width: calc(100% - 2rem); padding: .9rem 1.1rem 1rem; position: absolute; transform: translateX(-50%); width: 43rem; }
+.oh-talk[data-goods] { width: 60rem; }
+.oh-talk * { box-sizing: border-box; min-width: 0; }
+.oh-talk header { align-items: baseline; display: flex; gap: .7rem; }
+.oh-talk h2 { font-size: 1.3rem; font-weight: 700; line-height: 1.2; margin: 0; }
+.oh-talk header p { color: var(--talk-soft); flex: 1; font-size: .95rem; margin: 0; }
+.oh-talk header button { background: transparent; border: 1px solid var(--talk-line); border-radius: 999px; color: var(--talk-soft); cursor: pointer; font: inherit; font-size: .88rem; font-weight: 600; margin-left: auto; min-height: 2.2rem; padding: 0 .8rem; white-space: nowrap; }
+.oh-talk header button:hover { border-color: var(--talk-gold); color: var(--talk-ink); }
+.oh-talk kbd, .oh-talk-hint kbd { background: rgba(244, 241, 234, .12); border-radius: 5px; font: inherit; font-size: .82em; font-weight: 700; margin-left: .2rem; padding: .1rem .4rem; }
+.oh-talk-both { display: grid; gap: 1.2rem; }
+.oh-talk[data-goods] .oh-talk-both { grid-template-columns: minmax(0, 1fr) 20rem; }
+.oh-talk-words { align-content: end; display: grid; gap: .6rem; }
+.oh-talk ol { display: grid; font-size: 1.06rem; gap: .5rem; line-height: 1.4; list-style: none; margin: 0; max-height: 11rem; overflow-y: auto; padding: 0; }
+.oh-talk ol li { overflow-wrap: anywhere; white-space: pre-wrap; }
+.oh-talk ol li[data-from=him] { color: #f0cd8b; padding-left: 2.2rem; text-align: right; }
+.oh-talk ol li[data-from=them] { padding-right: 2.2rem; }
+.oh-talk ol li[data-from=game] { color: var(--talk-soft); font-size: .92rem; }
+.oh-talk ol li[data-waits] { display: flex; gap: .3rem; padding: .5rem 0; }
+.oh-talk ol li i { animation: oh-talk-waits 1.2s infinite; background: var(--talk-soft); border-radius: 50%; height: .42rem; width: .42rem; }
+.oh-talk ol li i:nth-child(2) { animation-delay: .2s; } .oh-talk ol li i:nth-child(3) { animation-delay: .4s; }
+@keyframes oh-talk-waits { 0%, 60%, 100% { opacity: .3; } 30% { opacity: 1; } }
+.oh-talk [role=alert] { color: #f6a49b; font-size: .92rem; font-weight: 600; margin: 0; }
+.oh-talk-over { color: var(--talk-soft); margin: 0; }
+.oh-talk form { display: flex; gap: .6rem; }
+.oh-talk textarea { background: rgba(0, 0, 0, .35); border: 1px solid rgba(244, 241, 234, .24); border-radius: 10px; color: var(--talk-ink); field-sizing: content; flex: 1; font: inherit; font-size: 1.02rem; line-height: 1.35; max-height: 6.5rem; min-height: 2.8rem; padding: .65rem .8rem; resize: none; }
+.oh-talk textarea::placeholder { color: var(--talk-soft); }
+.oh-talk form button { background: var(--talk-gold); border: none; border-radius: 10px; color: #14100a; cursor: pointer; font: inherit; font-weight: 800; padding: 0 1.1rem; white-space: nowrap; }
+.oh-talk form button:hover:not(:disabled) { background: #e4b762; }
+.oh-talk form button:disabled { background: rgba(214, 165, 75, .28); color: rgba(244, 241, 234, .7); cursor: default; }
+.oh-talk button:focus-visible, .oh-talk textarea:focus-visible { outline: 2px solid var(--talk-gold); outline-offset: 2px; }
+.oh-talk-goods { border-left: 1px solid var(--talk-line); padding-left: 1.2rem; }
+.oh-talk-goods p { display: flex; font-size: .95rem; justify-content: space-between; margin: 0 0 .4rem; } .oh-talk-goods p span { color: var(--talk-soft); }
+.oh-talk-goods ul { list-style: none; margin: 0; max-height: 16.4rem; overflow-y: auto; padding: 0; }
+.oh-talk-goods li { align-items: center; border-top: 1px solid var(--talk-line); display: flex; gap: .6rem; justify-content: space-between; min-height: 2.3rem; }
+.oh-talk-goods li small { color: var(--talk-soft); font-size: .82rem; margin-left: .4rem; }
+.oh-talk-goods li b { font-size: .97rem; font-weight: 600; }
+.oh-talk-goods button { background: rgba(219, 169, 76, .16); border: 1px solid var(--talk-gold); border-radius: 999px; color: #f0cd8b; cursor: pointer; font: inherit; font-size: .92rem; font-variant-numeric: tabular-nums; font-weight: 700; min-height: 1.9rem; padding: 0 .8rem; white-space: nowrap; }
+.oh-talk-goods button s { color: var(--talk-soft); font-weight: 500; margin-right: .4rem; }
+.oh-talk-goods button:hover:not(:disabled) { background: rgba(219, 169, 76, .3); }
+.oh-talk-goods button:disabled { border-color: var(--talk-line); color: var(--talk-soft); cursor: default; }
+.oh-talk-hint { background: var(--talk-back); border: 1px solid var(--talk-line); border-radius: 999px; bottom: 2rem; font-size: 1.05rem; left: 50%; margin: 0; padding: .5rem 1.1rem .5rem .7rem; pointer-events: none; position: absolute; transform: translateX(-50%); white-space: nowrap; }
+.oh-talk-hint kbd { background: var(--talk-gold); color: #14100a; margin: 0 .4rem 0 0; }
+/* What somebody says as he goes by, over their head. */
+.oh-talk-passing { background: var(--talk-back); border: 1px solid var(--talk-line); border-radius: 12px; font-size: 1.05rem; left: 0; line-height: 1.35; margin: 0; max-width: 20rem; padding: .5rem .85rem; pointer-events: none; position: absolute; text-align: center; top: 0; width: max-content; }
+@media (max-width: 52rem) { .oh-talk { bottom: .6rem; max-width: calc(100% - 1.2rem); } .oh-talk[data-goods] .oh-talk-both { grid-template-columns: minmax(0, 1fr); } .oh-talk-goods { border-left: none; border-top: 1px solid var(--talk-line); padding: .6rem 0 0; } .oh-talk ol { max-height: 8rem; } .oh-talk-goods ul { max-height: 9rem; } }
+@media (prefers-reduced-motion: reduce) { .oh-talk ol li i { animation: none; opacity: .7; } }

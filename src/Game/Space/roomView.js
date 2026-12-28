@@ -5,6 +5,7 @@
 import { setAway } from "../../SceneMaker/js/stage/away.js";
 import { colonyOn } from "../../runtime/space/age/colony.js";
 import { standsOn } from "../../runtime/space/age/plots.js";
+import { homeWorldOf } from "../../runtime/space/age/homes.js";
 import { greenSeen, groundSeen, roomsOn, roomThere } from "../../runtime/space/age/rooms.js";
 import { groundOf } from "./colonySaid.js";
 import { domeOf, MIDDLE, ringsOf, SIZE } from "./ground/land.js";
@@ -15,8 +16,8 @@ const keep = (key, make) => { if (!kept.has(key)) { const made = make(); kept.se
 // The middle of a picture's lower half, as the light it throws on whoever stands before the window.
 const lightOf = (image) => { const small = document.createElement("canvas"); small.width = small.height = 1; const brush = small.getContext("2d"); brush.drawImage(image, 0, image.height * 0.3, image.width, image.height * 0.7, 0, 0, 1, 1); const rgb = [...brush.getImageData(0, 0, 1, 1).data].slice(0, 3), most = Math.max(60, ...rgb); return `rgb(${rgb.map((one) => Math.round(70 + (one / most) * 185)).join()})`; };
 
-const groundPicture = async ({ place, colony, bars, plots, towers, seed, near }) => {
-  const { createGround } = await import("./ground/scene.js"), own = document.createElement("canvas"), rings = ringsOf(plots), ground = await createGround(own, { place, seed, near, rings, fine: false, still: () => true }); if (!ground) return null;
+const groundPicture = async ({ place, colony, bars, plots, towers, seed, near, home }) => {
+  const { createGround } = await import("./ground/scene.js"), own = document.createElement("canvas"), rings = ringsOf(plots), ground = await createGround(own, { place, seed, near, rings, home, fine: false, still: () => true }); if (!ground) return null;
   try {
     ground.resize(64, 32); ground.show({ plots, bars, towers, free: [], pick: -1 });
     // (From beyond the last ring of plots, over the roofs, with the hills behind them; where he has built nothing, lower down.)
@@ -26,9 +27,9 @@ const groundPicture = async ({ place, colony, bars, plots, towers, seed, near })
   } finally { ground.destroy(); }
 };
 const outsideFor = (world, date, now) => async (what) => {
-  if (what === "space") { const over = now.kind === "earth" || !now.over ? "earth" : now.over, bars = greenSeen(world, over, date)?.map(Math.round) || null; return keep(`space:${over}:${now.far}:${bars}`, async () => (await import("./spaceWindow.js")).spaceWindow({ place: over, bars, far: now.far })); }
+  if (what === "space") { const over = now.kind === "earth" || !now.over ? "earth" : now.over, bars = greenSeen(world, over, date)?.map(Math.round) || null, home = homeWorldOf(world, over, date)?.look || ""; return keep(`space:${over}:${home}:${now.far}:${bars}`, async () => (await import("./spaceWindow.js")).spaceWindow({ place: over, bars, home, far: now.far })); }
   const { place, colony } = groundSeen(world, date), raw = greenSeen(world, place, date) || [0, 0, 0, 0], plots = (colony?.plots || []).map((one) => ({ at: one.at, what: standsOn(one, date) || "site" })), towers = colony ? colonyOn(world, colony, date).stage.rings >= 3 : false;
-  const { seed, near } = colony ? groundOf(colony) : { seed: 7, near: "" }, round = raw.map((one) => Math.round(one)); return keep(`ground:${place}:${seed}:${near}:${round}:${towers}:${plots.map((one) => `${one.at}${one.what}`)}`, () => groundPicture({ place, colony, bars: barsNow(raw), plots, towers, seed, near }));
+  const { seed, near } = colony ? groundOf(colony) : { seed: 7, near: "" }, round = raw.map((one) => Math.round(one)), home = homeWorldOf(world, place, date)?.look || ""; return keep(`ground:${place}:${home}:${seed}:${near}:${round}:${towers}:${plots.map((one) => `${one.at}${one.what}`)}`, () => groundPicture({ place, colony, bars: barsNow(raw), plots, towers, seed, near, home }));
 };
 /** Tells the scene maker where he is. Called whenever a picture of a scene is about to be drawn; the rooms already drawn change with it. */
 export const roomsFor = (world, date) => {

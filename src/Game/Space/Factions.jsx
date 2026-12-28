@@ -10,6 +10,7 @@ import { regionName } from "../../runtime/space/age/galaxy.js";
 import { STAGES } from "../../runtime/space/age/standing.js";
 import { onStrike } from "../../runtime/space/age/theirs.js";
 import { placeSaid } from "../../runtime/space/places.js";
+import { FeastFor } from "./Wares.jsx";
 import { FactionFlag } from "./FactionFlag.jsx";
 import { peopleSaid } from "./colonySaid.js";
 import { daySaid, moneySaid } from "./spaceView.js";
@@ -103,6 +104,7 @@ function FactionCard({ one, world, player, when, said, onPick, go }) {
       <small>What you can do</small>
       <button type="button" className="oh-space-go" data-quiet="" disabled={said.busy || Boolean(gift.from)} onClick={() => void said.write((was) => withGift(was, player, one.id, when))}>Send them a present, {moneySaid(gift.costs)}</button>
       <p className="oh-space-under">{gift.from ? `They can have another from ${daySaid(gift.from)}.` : "They like you better at once. Once a year."}</p>
+      <FeastFor {...{ id: one.id, world, when, said }} />
       {one.kind !== "countries" && <p>Go and see them, and they remember it for five years.</p>}
       {one.kind === "governor" && <p>Whatever they have of you, their governor has as well. Another governor, one who stands by you, calms them too.</p>}
       {(one.kind === "city" || one.kind === "stars") && !one.has.includes("lead") && <p>They like it when one of their own governs them, or somebody you know, and not an AI.</p>}

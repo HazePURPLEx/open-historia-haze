@@ -7,11 +7,15 @@ import { pickOf } from "./waits.js";
 const FIRST = "Ada Amara Anders Anika Aiko Bao Bruno Carmen Chidi Clara Dara Diego Elif Emeka Esther Farid Freya Gabriel Hana Hugo Ines Isak Jamal Jun Kaia Kofi Lena Lucia Malik Marta Mei Milan Nadia Noor Olga Omar Paola Priya Rafael Rosa Sami Sofia Tariq Tomas Uma Viktor Wanja Yara Yusuf Zora".split(" ");
 const LAST = "Adeyemi Almeida Andersen Banerjee Bauer Castillo Chen Costa Demir Diallo Eriksen Farah Ferrari Fischer Garcia Haddad Hansen Ibrahim Ivanova Jansen Kaur Kim Kowalski Larsen Lopez Mensah Mbeki Moreau Nakamura Nguyen Novak Okoye Olsen Park Patel Pereira Quispe Rahman Rossi Santos Sato Schmidt Silva Singh Suarez Tanaka Torres Virtanen Weber Zhang".split(" ");
 const EACH = 3, YEARS = 5, two = (n) => String(n).padStart(2, "0");
-/** [{ id, who: { name, good, keen, born } }] on a world, the same three for five years. */
-export const localsAt = (place, date) => {
+// How they are drawn, as a woman or a man, goes with the first name.
+const WOMEN = new Set("Ada Amara Anika Aiko Carmen Clara Dara Elif Esther Freya Hana Ines Kaia Lena Lucia Marta Mei Nadia Noor Olga Paola Priya Rosa Sofia Uma Wanja Yara Zora".split(" "));
+/** "her" or "him". */
+export const drawnAs = (name) => (WOMEN.has(String(name).split(" ")[0]) ? "her" : "him");
+/** [{ id, who: { name, good, keen, born } }] on a world, the same three for five years. `many`: more of them than the three, for whoever has to choose somebody new. */
+export const localsAt = (place, date, many = EACH) => {
   const from = Math.floor(Number(date.split("-")[0]) / YEARS) * YEARS, skills = skillsOf();
-  return Array.from({ length: EACH }, (_, n) => {
-    const id = `local:${place}:${from}:${n + 1}`, pick = (of, many) => pickOf(`${of} ${id}`, many);
+  return Array.from({ length: many }, (_, n) => {
+    const id = `local:${place}:${from}:${n + 1}`, pick = (of, all) => pickOf(`${of} ${id}`, all);
     return { id, who: { name: `${FIRST[pick("first", FIRST.length)]} ${LAST[pick("last", LAST.length)]}`, good: skills[(pick("good", skills.length) + n) % skills.length].key, ...(pick("keen", 3) === 0 ? { keen: 1 } : {}), born: `${String(from - 30 - pick("age", 26)).padStart(4, "0")}-${two(1 + pick("month", 12))}-${two(1 + pick("day", 28))}` } };
   });
 };

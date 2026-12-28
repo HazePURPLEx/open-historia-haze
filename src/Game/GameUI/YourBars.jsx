@@ -6,6 +6,7 @@ import React, { useState } from "react";
 import { BARS, barDoes, barDoesNow, barExtra, barValue, formOf, formWords, herDoes, lastMonth, lately, LEVELS, levelOf, LIVES, POWER_CONTROL, statsAtWork, toNextLevel, waysTo } from "../../runtime/yourStats.js";
 import { formatGameDateReadable } from "../../runtime/gameDates.js";
 import { useRuntimeState } from "../../runtime/useRuntimeState.js";
+import { Elsewhere } from "./window/Elsewhere.jsx";
 import "./yourBars.css";
 
 const GROUPS = [["body", "Body and mind"], ["people", "People"], ["power", "Power"], ["lives", "Your three lives"]];
@@ -15,8 +16,8 @@ export const Why = ({ why }) => <span data-no-translate>{why.map((one) => `${one
 const Dots = ({ level }) => <span className="oh-stat-dots" role="img" aria-label={`Level ${level} of ${LEVELS.length}`}>{LEVELS.map((each, at) => <i key={each.from} data-on={at < level || undefined} />)}</span>;
 
 // One of them, opened: its levels with his own among them, what is left to the next, what moved it, and what builds it.
-const OneBar = ({ world, bar, id }) => {
-  const value = barValue(world, bar.key), level = levelOf(value), left = Math.ceil(toNextLevel(value)), rows = lately(world, bar.key).slice(0, 8), ways = waysTo(bar.key), extra = barExtra(bar.key);
+const OneBar = ({ world, bar, id, date }) => {
+  const value = barValue(world, bar.key), level = levelOf(value), left = Math.ceil(toNextLevel(value)), rows = lately(world, bar.key).slice(0, 8), ways = waysTo(bar.key, world), extra = barExtra(bar.key);
   return <section id={id} className="oh-stat-open" aria-label={bar.label}>
     <h4>What each level gives</h4>
     <ol>{LEVELS.map(({ from }, at) => <li key={from} data-you={at + 1 === level || undefined}>
@@ -24,9 +25,10 @@ const OneBar = ({ world, bar, id }) => {
       <span><span data-no-translate>{barDoes(bar.key, at + 1 === level ? value : from)}.</span>{at + 1 === LEVELS.length && extra ? <> <b>And an extra:</b> <span>{extra}</span></> : null}</span>
     </li>)}</ol>
     {left > 0 && <p>{`${left} to the next level.`}</p>}
+    {bar.key === "publicProfile" && <Elsewhere bare world={world} part="fame" date={date} />}
     <div className="oh-stat-two">
       <div><h4>Lately</h4>{rows.length === 0 ? <p>Nothing has moved it yet.</p> : <ul>{rows.map((row) => <li key={`${row.why}-${row.on}-${row.by}`}><Moved by={row.by} /><span><Why why={[row]} /></span><em data-no-translate>{formatGameDateReadable(row.on, "D MMM")}</em></li>)}</ul>}</div>
-      <div><h4>What builds it</h4><ul>{ways.length === 0 && <li><span>Press, parties, posts that go round, and what you find out.</span></li>}{ways.map((way) => <li key={way.say}><b data-no-translate>{way.by}</b><span>{way.say}</span></li>)}</ul></div>
+      <div><h4>What builds it</h4><ul>{bar.key === "publicProfile" && <li><span>Press, parties, posts that go round, and what you find out.</span></li>}{ways.map((way) => <li key={way.say}><b data-no-translate>{way.by}</b><span>{way.say}</span></li>)}</ul></div>
     </div>
   </section>;
 };
@@ -50,7 +52,7 @@ export function YourBars({ world: his, date }) {
             {moved && moved.by !== 0 && <span className="oh-stat-moved"><Moved by={moved.by} /> <span>this month:</span> <Why why={moved.why} /></span>}
           </button>;
         })}</div>
-        {opened && <OneBar key={opened.key} world={world} bar={opened} id={`bar-${opened.key}`} />}
+        {opened && <OneBar key={opened.key} date={date} world={world} bar={opened} id={`bar-${opened.key}`} />}
       </div>;
     })}
   </section>;

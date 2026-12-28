@@ -21,7 +21,7 @@ Space has a lot more in it to look at. Nothing you own, earn or can do changes, 
 | What | File |
 | --- | --- |
 | The holes: where, how heavy, how large in the picture | `src/Game/Space/zoom/holes.js` |
-| How one is drawn: the paths light takes round it are worked out once, then looked up | `zoom/holeOn.js` |
+| How one is drawn, and the sky bent round it; the sums of the light | `zoom/holeOn.js`; `zoom/bend.js` |
 | The asteroid fields: which star has which (pure) | `src/runtime/space/age/fields.js` |
 | Belts, stones in the fields, loose ones | `zoom/rocks.js` |
 | Comets, on the day of the game | `zoom/comets.js` |
@@ -47,6 +47,15 @@ Firefox 162 at 1366 by 768, without a graphics card, thousandths of a second for
 
 ## Pressing a black hole
 Mended in the same night: a hole counted as a point, so a press or a scroll on the edge of the large one went to whatever star or region lay behind it. Now a scroll, and a press among the stars, counts anywhere on it and its light (`holeUnder`). High over the galaxy a press counts on its dark only (`darkUnder`). Since the great one keeps to its size there is nothing of it to press up there, and the glow and the name "The centre" open the region of the centre. Tried in the built game, playing a person and running a country: the one in the centre and Gaia BH1, by pressing and by scrolling.
+
+## Black holes and comets as things in space (28 December, the owner: "it look stuck on you should be similar to planets", "look and feel like they bend space")
+- **What was wrong.** A hole was always drawn from the same side, and dragging slid it over the sky. The gas took a minute and a half to go once round, so nobody saw it turn, and the "stars behind" were a pattern of its own. A comet stood still until the day of the game changed.
+- **Going round.** At a hole, dragging goes round it (`about` in `zoomView.js`): to every side, over the disc and under it. The sky goes round with it, twice its width for once round. Which way the disc lies is `discSeen` in `bend.js`.
+- **The light.** `bendTable` (`bend.js`) follows light past a hole once, on the processor, 25 ms at the start; every point of the picture looks up where its light met the disc. It holds from every side, so nothing is a picture of one side. It is the same drawing from far and near and on every computer.
+- **The sky behind.** Out to sixteen times the width of the dark (`WIDE`, `holeOn.js`), what is really drawn behind a hole is copied and bent. It starts as soon as a hole is a point large. Real light bends the sky so far out only where the sky is much farther off than he is, which it is.
+- **Comets.** Each begins where it is on the day of the game, and moves on along its path while he looks (`wayOf` in `comets.js`, `PACE`), one to three minutes for once round. Halley's is therefore at its real place when he comes to the Sun and not a minute later. Nothing in the game goes by where one is.
+- **The tail** (the owner, later that day: "the beam looks stuck and fly around"). It was one stiff picture pinned to the comet, turned round the star with it. Now nothing is turned: each part of the tail is where a grain has come to that left the comet some seconds ago, went on with its speed and was blown away from the star (`grainAt`, `STREAMS`). So it hangs back and bends by itself: a thin blue one of gas, so quick that it is nearly straight, and a broader, brighter pale one of dust that bends, as in photographs. Round the comet is a soft cloud (`CLOUD`), as wide as the tail is where it begins. With two stars the light comes from between them (`lightOf` in `sky.js`).
+- **Under Reduce motion** neither the gas nor a comet moves by itself; going round by hand works.
 
 ## Notice lines, for the update notice
 - Black holes: a huge one in the middle of the galaxy, and more to find among the stars.

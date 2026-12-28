@@ -19,6 +19,7 @@ import { SURPRISE_DIALS as DIALS } from "./dials.js";
 import { flowsAt, routesOf, starAt, storeAt, storeKey } from "./economy.js";
 import { starSaid } from "./pirates.js";
 import { withArgued } from "./factions.js";
+import { shoreAt } from "./raids.js";
 import { ageOf, told, withAge } from "./record.js";
 import { placeOf, roadOn } from "./roads.js";
 import { colonyBy, coloniesOf, stageOf } from "./standing.js";
@@ -78,7 +79,7 @@ const KINDS = Object.freeze({
 });
 // What is on or on its way, for the cards: { kind, at, on, until }, or null.
 export const surpriseOn = (world, date) => { const now = ageOf(world).surprise; return now?.kind && now.until > date ? now : null; };
-export const stormSaid = (world, star, date) => { const now = surpriseOn(world, date); return now?.kind !== "storm" || now.at !== star ? "" : now.on > date ? `A storm is coming: no ship leaves port here in ${monthSaid(now.on)}.` : `A storm: no ship leaves port here until 1 ${monthSaid(now.until)}. All of them go on after it.`; };
+export const stormSaid = (world, star, date) => { const now = surpriseOn(world, date); return now?.kind !== "storm" || now.at !== star || shoreAt(world, star, now.on) ? "" : now.on > date ? `A storm is coming: no ship leaves port here in ${monthSaid(now.on)}.` : `A storm: no ship leaves port here until 1 ${monthSaid(now.until)}. All of them go on after it.`; };
 
 // Ships in port there stay till it is over. (Those that have left go on, and one he sends himself while it blows goes the day he said.)
 const held = (world, { at, until }, day) => {
@@ -100,7 +101,7 @@ export const surprisesPart = Object.freeze({
   onDay: (world, day, { room }) => {
     const happened = []; let next = world, now = ageOf(world).surprise || {};
     const tell = (row, change) => { next = withAge(next, (age) => ({ surprise: { ...(change || age.surprise) }, ...told(age, row) })); happened.push(row); };
-    if (now.kind === "storm" && now.on <= day && day < now.until) next = held(next, now, day);
+    if (now.kind === "storm" && now.on <= day && day < now.until && !shoreAt(world, now.at, day)) next = held(next, now, day);
     if (day !== first(day)) return { world: next, happened };
     if (now.kind && now.on === day) { const done = KINDS[now.kind].comes?.(next, now.at, day); if (done) { next = done.world; if (done.row) happened.push(done.row); } }
     if (now.kind && now.until <= day) { now = { last: now.last, was: now.was }; next = withAge(next, () => ({ surprise: now })); }
