@@ -43,7 +43,7 @@ import { flagColours, pictureOf } from "./flagShapes.js";
 import { campedOn, flagPlot, signsOf } from "./groundSigns.js";
 import { basesOf as theirBases } from "./ground/bases.js";
 import { EarthCard } from "./EarthCard.jsx";
-import { boardsOn, JobBoard, YourJobs } from "./JobBoard.jsx";
+import { boardsOn, JobBoard, PricesOnYou, YourJobs } from "./JobBoard.jsx";
 import { FleetsCard } from "./Fleets.jsx";
 import { PeopleCard, peopleWaiting } from "./people/People.jsx";
 import { GalaxyCard } from "./galaxy/GalaxyCard.jsx";
@@ -234,6 +234,7 @@ export function SpaceMap({ game = "", onClose, onReady, drawer = 0, events = fal
       {!page && <h2>{here}</h2>}
       {person && !unread && !page && <GetInSpace key={`${at.place}:${at.spot}:${at.colony}`} {...{ world, at, when, said, map, go }} />}
       {person && !unread && !page && flownShip(world) && at.level < 2 && ["", at.place === "orbit" ? "earth" : at.place].includes(fliesRound(world, date)) && !at.spot && !at.colony && <YourShip {...shared} form="fly" />}
+      {person && !unread && !page && <PricesOnYou {...{ world, player, when, said }} />}
       {person && !unread && !page && <YourJobs {...{ world, when, said, map }} />}
       {person && !unread && !page && boardsOn(world, at, date).map((id) => <JobBoard key={id} at={id} {...{ world, player, when, said }} folded />)}
       {unread ? <><p>Finish reading the latest events first. This page has what came of them.</p><button type="button" className="oh-space-go" onClick={() => { onClose(); showEventOnTimeline("", { open: true }); }}>Read them</button></>

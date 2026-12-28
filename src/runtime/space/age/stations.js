@@ -19,6 +19,7 @@ import { placeAt, placeSaid, PLACES } from "../places.js";
 import { pay, priceOf, siteOf, waysTo } from "../program.js";
 import { isGone } from "./gone.js";
 import { knows } from "./knows.js";
+import { priceBy } from "./law.js";
 import { isYou, partyOf, partyThinks, YOU } from "./parties.js";
 import { ageOf, newAgeId, told, withAge, withAgeOn } from "./record.js";
 import { roadOn } from "./roads.js";
@@ -59,9 +60,10 @@ export const doesAt = (world, id, date) => {
   const base = normalizeSpace(world?.hisSpace).bases.find((one) => one.id === id); return base && baseOn(base, date) ? ["dock", "bed"] : [];
 };
 
-/** Whether the player is let in there: { in, why }, `why` one sentence for him to read. His own and free ones always do, and so does whoever has no opinion of him yet. */
+/** Whether the player is let in there: { in, why }, `why` one sentence for him to read. His own and free ones always do. Others don't while they have a price on his head (wanted.js); and whoever has no opinion of him yet does. */
 export const letsIn = (world, id, date, player = "") => {
   const one = stationBy(world, id, date); if (!one || isYou(one.owner) || one.free) return { in: true, why: "" };
+  if (priceBy(world, one.owner, date)) return { in: false, why: `${partyOf(world, one.owner)?.name || "Its owner"} won't let you in while there is a price on your head.` };
   const thinks = partyThinks(world, one.owner, date, player), least = ruleNumber(world, "s-refuse"); if (!thinks || thinks.mood >= least) return { in: true, why: "" };
   return { in: false, why: `${partyOf(world, one.owner)?.name || "Its owner"} won't let you in. They think ${Math.round(thinks.mood)} of 100 of you, and it takes ${least}.` };
 };

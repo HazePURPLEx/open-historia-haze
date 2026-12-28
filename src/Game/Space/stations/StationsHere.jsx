@@ -4,6 +4,8 @@ import React, { useState } from "react";
 import { fortuneOf } from "../../../runtime/character.js";
 import { himOn } from "../../../runtime/space/age/him.js";
 import { isYou, partyOf } from "../../../runtime/space/age/parties.js";
+import { policeAt } from "../../../runtime/space/age/police.js";
+import { ageOf } from "../../../runtime/space/age/record.js";
 import { doesAt, letsIn, monthOfStation, reachedWorld, SIZES, sizeOf, stationName, stationPlan, stationsOn, withStation, withStationNamed } from "../../../runtime/space/age/stations.js";
 import { siteOf } from "../../../runtime/space/program.js";
 import { devModeOn } from "../../../runtime/devMode.js";
@@ -16,7 +18,7 @@ const number = new Intl.NumberFormat("en-GB"), COUNTED = { jobs: "Job board", ma
 const keyOf = (place) => (place === "orbit" ? "earth" : place);
 
 function Station({ one, place: _place, ...shared }) {
-  const { world, player, when, said, map, pick } = shared, { date } = when, yours = isYou(one.owner), size = sizeOf(one), open = one.since <= date, him = himOn(world, date), there = him?.at === one.id && him.state === "there", [what, setWhat] = useState(""), [name, setName] = useState(null), brings = yours && open ? monthOfStation(world, one) : 0, can = letsIn(world, one.id, date, player), does = doesAt(world, one.id, date);
+  const { world, player, when, said, map, pick } = shared, { date } = when, yours = isYou(one.owner), size = sizeOf(one), open = one.since <= date, him = himOn(world, date), there = him?.at === one.id && him.state === "there", [what, setWhat] = useState(""), [name, setName] = useState(null), brings = yours && open ? monthOfStation(world, one) : 0, can = letsIn(world, one.id, date, player), does = doesAt(world, one.id, date), police = open ? policeAt(world, one.id, date) : null, took = there ? ageOf(world).told.findLast((row) => row.what === "police" && row.id === one.id && row.on >= him.due) : null;
   // (The one the game had before has a card of its own there already: here is only what he can do in it.)
   if (one.base && !there) return null;
   return <article data-form={pick === one.id ? "station" : undefined}>
@@ -25,7 +27,10 @@ function Station({ one, place: _place, ...shared }) {
     {!one.base && <><div className="oh-space-line"><span>Size</span><b>{size.name}, {size.across} metres</b></div>
       {open ? <div className="oh-space-line"><span>Living there</span><b>{number.format(one.people || 0)} of {number.format(size.people)}</b></div> : <div className="oh-space-line"><span>Opens on</span><b data-no-translate="">{daySaid(one.since)}</b></div>}
       {yours && open && one.size !== "outpost" && <div className="oh-space-line"><span>Brings you</span><b>{moneySaid(brings)} a month</b></div>}</>}
-    {open && !can.in && <p>{can.why}</p>}
+    {open && !can.in && !there && <p>{can.why}</p>}
+    {police && <div className="oh-space-line"><span>Banned there</span><b className="oh-station-good">{police.bans.join(", ")}</b></div>}
+    {police && can.in && !there && police.has && <p>Police there look through 1 ship in {number.format(police.oneIn)}. They would take your {police.has}.</p>}
+    {took && <p>{took.says}.</p>}
     {there && size.walk && <button type="button" className="oh-space-go" onClick={() => map.aboard(one.id)}>Go aboard</button>}
     {there && !size.walk && <><div className="oh-space-ways" role="group" aria-label="What to do there">{Object.keys(COUNTED).filter((key) => does.includes(key)).map((key) => <button type="button" key={key} aria-pressed={what === key} onClick={() => { said.clear(); setWhat(what === key ? "" : key); }}><b>{COUNTED[key]}</b></button>)}</div></>}
     {yours && !one.base && (name === null ? <button type="button" className="oh-win-quiet" onClick={() => setName(one.name)}>Give it another name</button> : <><label className="oh-space-line"><span>Call it</span><input value={name} maxLength={40} onChange={(event) => setName(event.target.value)} /></label><button type="button" className="oh-space-go" data-quiet="" disabled={said.busy || !name.trim()} onClick={() => void said.write((was) => withStationNamed(was, one.id, name, when), () => setName(null))}>Keep this name</button></>)}

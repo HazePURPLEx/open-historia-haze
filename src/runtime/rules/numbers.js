@@ -417,6 +417,10 @@ export const SPACE_JOBS = Object.freeze([
   part("j-rock", 20, "Each rock that hits a ship without power takes {n}% of its air."),
   part("j-across", 7, "It takes {n} seconds beside a ship without power till everybody is across.", { high: 9999 }),
   part("j-gone", 9, "Whoever you hunt has got away after {n} seconds out of range.", { none: Infinity, high: 9999 }),
+  part("j-search", 3, "Police look through 1 ship in {n} that docks where something is banned. They take what is banned there and what you stole from its owner.", { ...never, high: 9999 }),
+  part("j-price-caught", 5, "Caught with loads like that, you have a price on your head: {n}% of what a ship to fly costs.", { high: 99999999 }),
+  part("j-price-raid", 15, "Whoever loses a ship to you on a job against their law puts a price on your head: {n}% of what a ship to fly costs.", { high: 99999999 }),
+  part("j-price-years", 5, "Whoever put a price on your head keeps you out of their stations till you pay it, or for {n} years. Free stations let you in.", { none: Infinity, high: 9999 }),
   { id: "n-hold", usual: 20, none: Infinity, high: 99999999, text: "The ship you fly has room for {n} loads." },
 ]);
 const MOST = 1000, by = new Map([...NUMBERS, ...PLOT_NUMBERS, ...RELIGION, ...PEOPLE_ALOFT, ...LEGEND_NUMBERS, ...STAND_NUMBERS, ...SPACE_GOODS, ...LINKS, ...COLONY_PEOPLE, ...SPACE_CLIMB, ...SPACE_EXOTIC, ...SPACE_OTHERS, ...SPACE_JOBS, ...STATION_NUMBERS, ...MOSTS].map((one) => [one.id, one]));
