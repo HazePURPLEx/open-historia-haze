@@ -25,6 +25,8 @@ export const MOMENT_SECTIONS = Object.freeze(["household", "character", "science
   "web",
   // Who of it sits in a house, and what is voted on there (theHouse.js).
   "house",
+  // Religions he founded, and who joined or left the others (religions/kept.js).
+  "religions",
   // The plots he has on the Atlas (plots.js).
   "plots"]);
 export const MOMENTS_MOST = 12;

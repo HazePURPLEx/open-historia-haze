@@ -106,7 +106,7 @@ export const paintOwn = (g, view, own) => {
       } else if (wall) {
         g.save(); g.clip("evenodd");
         g.fillStyle = build ? BARE : inner; g.fill("evenodd");
-        g.lineWidth = 2 * DEEP_KM * deep + 3 * px; g.strokeStyle = edge; if (build) g.setLineDash([DEEP_KM * deep, DEEP_KM * deep * 0.7]); g.stroke();
+        g.lineWidth = 2 * DEEP_KM * deep + 3 * px; g.strokeStyle = edge; if (build) { g.lineCap = "butt"; g.setLineDash([DEEP_KM * deep, DEEP_KM * deep * 0.7]); } g.stroke();
         g.lineWidth = 2 * DEEP_KM * deep; g.strokeStyle = wall; g.stroke();
         g.setLineDash([]); g.restore();
       }

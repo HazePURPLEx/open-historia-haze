@@ -274,7 +274,8 @@ const nextDay = (world, state, date, atWar, staff) => {
     const wanted = staff[id] || 0;
     if (one.staff || wanted) change.staff = Math.abs(wanted - one.staff) < 0.5 ? wanted : one.staff + (wanted - one.staff) / HIRES;
     change.damage = atWar.has(id) ? Math.max(one.damage, Math.min(WAR_MOST, one.damage + atWar.get(id))) : Math.max(0, one.damage - REBUILT / MONTH);
-    next = edit(next, id, () => change);
+    // (One of which nothing passes is left as it is.)
+    if (!next.kept[id] || Object.keys(change).some((key) => !Object.is(change[key], one[key]))) next = edit(next, id, () => change);
     if (atWar.has(id)) {
       const gone = Object.values(one.away).reduce((sum, n) => sum + n, 0), all = (tableProvince(id).people || 0) * FLEE_MOST - gone;
       next = flee(world, next, id, (Math.max(0, all) * FLEE) / MONTH, atWar);

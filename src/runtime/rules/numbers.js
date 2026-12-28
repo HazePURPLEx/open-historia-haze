@@ -63,13 +63,53 @@ export const PLOT_NUMBERS = Object.freeze([
   { id: "n-plot-usable", usual: 80, none: 100, text: "{n}% of new floor can be sold or let. The rest is stairs and halls." },
   { id: "n-plot-rent", usual: 4, none: 0, text: "What stands on your plots brings {n}% of its worth in rent a year." },
 ]);
-const MOST = 1000, by = new Map([...NUMBERS, ...PLOT_NUMBERS, ...MOSTS].map((one) => [one.id, one]));
+// Religions (runtime/religions): what a deleted one is, `none`, is that nothing of it happens. `part`: it may be a part of a whole one.
+const part = (id, usual, text, more = {}) => ({ id, usual, text, part: true, none: 0, high: 100, ...more }), never = { none: Infinity };
+export const RELIGION = Object.freeze([
+  part("r-pace", 100, "Religions change by themselves on the 1st of each month, at {n} of 100 of the pace each country's really changed from 2010 to 2020.", { high: 1000 }),
+  part("r-slows", 20, "That pace is half as fast after {n} years. Deleted, it never slows.", { high: 1000 }),
+  part("r-small", 0.02, "A small push moves {n}% of a country's people to a religion, or away from it."),
+  part("r-medium", 0.1, "A medium push moves {n}% of a country's people."),
+  part("r-large", 0.4, "A large push moves {n}% of a country's people."),
+  part("r-huge", 1.5, "A huge push moves {n}% of a country's people."),
+  part("r-start", 500, "A religion begun in a new place has {n} followers there at first.", { high: 99999999 }),
+  part("r-known", 100, "And {n} more for each point you are known by.", { high: 99999999 }),
+  part("r-grows", 50, "A religion you founded grows on the 1st of each month at {n} of 100 of the speed of your movements: faster the better you are known, and where people are unhappy with their government.", { high: 1000 }),
+  part("r-full", 3, "It grows half as fast where {n}% of a place follow it, and slower still where more do. Deleted, it never slows."),
+  part("r-next", 4000, "From {n} followers in a region it reaches the regions next door.", { ...never, high: 99999999 }),
+  part("r-carries", 2, "Each month {n} new followers next door for every 100 there."),
+  part("r-worship", 500000, "A place of worship costs £{n}.", { high: 99999999 }),
+  part("r-brings", 1000, "A place of worship brings in 1 in {n} of that region's people.", { ...never, high: 99999999 }),
+  part("r-vote1", 0.5, "A religion that takes a side in a vote is worth {n} points where few follow it."),
+  part("r-from2", 3, "From {n}% of the country's people it is worth more:", never),
+  part("r-vote2", 1, "{n} points."),
+  part("r-from3", 12, "From {n}% of the country's people it is worth more again:", never),
+  part("r-vote3", 2, "{n} points there."),
+  part("r-from4", 30, "From {n}% of the country's people it is worth the most:", never),
+  part("r-vote4", 4, "{n} points at the most."),
+  part("r-say1from", 0.3, "Followers of a religion you founded add to your say in a country from {n}% of its people:", never),
+  part("r-say1", 3, "{n} of 100."),
+  part("r-say2from", 3, "They add more from {n}% of its people:", never),
+  part("r-say2", 6, "{n} of 100 there."),
+  part("r-say3from", 12, "They add more again from {n}% of its people:", never),
+  part("r-say3", 10, "{n} of 100 from there on."),
+  part("r-say4from", 30, "They add the most from {n}% of its people:", never),
+  part("r-say4", 15, "{n} of 100 at the most."),
+  part("r-ban", 10, "Where a religion half the country or more follows is banned, the leader's support and the country's unity are each {n} of 100 lower until it is lifted. For smaller ones it is less, in proportion."),
+  part("r-gives", 2, "Followers of a religion you founded give £{n} a month each where people earn what they do in Britain, and less where they earn less.", { high: 1000 }),
+  part("r-fight", 200, "1 in {n} of its followers in a country come to fight if you call them to a war there.", { ...never, high: 99999999 }),
+  part("r-peace", 30, "A religion with {n}% or more of the people on both sides of a war can call for peace.", never),
+  part("r-calm", 90, "Both sides fight one step less hard for {n} days after each call.", { high: 9999 }),
+  part("r-colony", 30, "Where {n}% or more of a colony follow a religion you founded, they think better of you:", never),
+  part("r-mood", 10, "{n} of 100 better."),
+]);
+const MOST = 1000, by = new Map([...NUMBERS, ...PLOT_NUMBERS, ...RELIGION, ...MOSTS].map((one) => [one.id, one]));
 export const usualOf = (id) => by.get(id).usual;
 // What it is in this scenario: his number, no limit where he deleted it, and the usual one where he said nothing.
 export const ruleNumber = (world, id) => {
-  const { usual, none = MOST } = by.get(id), said = world?.builtInRules ? changesOf(world)[id] : undefined;
+  const { usual, none = MOST, part: parted = false, high = MOST } = by.get(id), said = world?.builtInRules ? changesOf(world)[id] : undefined;
   if (said === undefined) return usual;
-  const number = Math.floor(Number(said)); return !said.trim() ? none : Number.isFinite(number) && number >= 0 ? Math.min(MOST, number) : usual;
+  const number = parted ? Number(said) : Math.floor(Number(said)); return !said.trim() ? none : Number.isFinite(number) && number >= 0 ? Math.min(high, number) : usual;
 };
 export const ruleHolds = (world, id) => !(world?.builtInRules && changesOf(world)[id]?.trim() === "");
 
@@ -77,6 +117,8 @@ export const HIGHEST = 99999999;
 // The most of a thing is asked for where only a record is at hand, so what the world at hand says is kept here (gameState.js normalizeWorldState takes it up).
 const seen = new Map();
 let hand = {};
+// Whether he may write a part of a whole one ("0.5").
+export const mayPart = (id) => by.get(id).part === true;
 export const highestOf = (id) => by.get(id).high ?? (id.startsWith("m-") ? HIGHEST : MOST - 1);
 export const takeLimits = (world) => {
   const his = world?.builtInRules ? changesOf(world) : {}; hand = {};

@@ -44,6 +44,8 @@ import { takenKept, takenMoved } from "./taking.js";
 import { gangsKept, gangsMoved } from "./turf/trade.js";
 import { plotsKept, plotsMoved } from "./plots.js";
 import { normalizeWarOrders } from "./warOrders.js";
+import { normalizeReligions, religionsBack } from "./religions/kept.js";
+import { religionsMoved } from "./religions/religions.js";
 import { regionsMoved, withRegionsBack } from "./regions/days.js";
 import { normalizeRegions } from "./regions/kept.js";
 import { officesMoved, withNewLeaders, withOfficesKept } from "./leadersChanged.js";
@@ -52,7 +54,7 @@ import { withNoneWaiting } from "./rostraPeople.js";
 import { houseMoved, normalizeHouse } from "./theHouse.js";
 import { normalizeWeb, webMoved } from "./theWeb.js";
 
-export const RECORD_SECTIONS = Object.freeze(["household", "character", "science", "schedule", "circle", "government", "person", "ventures", "deals", "sceneNights", "sceneDrive", "sceneKeeps", "phone", "advisorOrders", "paths", "domesticPolitics", "domesticEligibility", "laws", "lifeThreads", "votes", "countrySums", "regions", "warOrders", "hisUnits", "hisFormations", "hisSpace", "net", "offices", "gangs", "taken", "web", "house", "plots"]);
+export const RECORD_SECTIONS = Object.freeze(["household", "character", "science", "schedule", "circle", "government", "person", "ventures", "deals", "sceneNights", "sceneDrive", "sceneKeeps", "phone", "advisorOrders", "paths", "domesticPolitics", "domesticEligibility", "laws", "lifeThreads", "votes", "countrySums", "regions", "warOrders", "hisUnits", "hisFormations", "hisSpace", "net", "offices", "gangs", "taken", "web", "house", "religions", "plots"]);
 export const RECORD_CHANGES_MOST = 200;
 export const RECORD_UNDO_MOST = 12;
 const NOTES_MOST = 40;
@@ -66,6 +68,8 @@ const schedulePlan = (raw) => {
 };
 const NORMALIZE = {
   laws: normalizeLaws,
+  // Religions he founded, and who joined or left the others (religions/kept.js).
+  religions: (value) => normalizeReligions(value) || {},
   // How the gangs stand with him, his fights and what he runs on his streets (turf/ground.js, turf/trade.js).
   gangs: gangsKept,
   // The plots he has on the Atlas (plots.js).
@@ -154,7 +158,7 @@ const wholeList = (key, idOf) => (now, was) => {
 const RESTORE = {
   taken: wholeList("taken", (row) => `${row.who}|${row.what ?? row.drug}|${row.date}`),
   plots: wholeList("plots", (row) => row.id),
-  votes: wholeList("votes", (row) => row.id), countrySums: wholeList("countrySums", (row) => row.country), regions: withRegionsBack, hisUnits: wholeList("hisUnits", (row) => row.id), hisFormations: wholeList("hisFormations", (row) => row.id),
+  votes: wholeList("votes", (row) => row.id), countrySums: wholeList("countrySums", (row) => row.country), regions: withRegionsBack, religions: religionsBack, hisUnits: wholeList("hisUnits", (row) => row.id), hisFormations: wholeList("hisFormations", (row) => row.id),
   // (As they were, but for one a time skip has carried out since, which is not told again: one that is gone, and whose war has been worked
   // out to a later day than it was given on, or which the story's war has on its record.)
   warOrders: (now, was, world) => { const has = new Set(normalizeWarOrders(now).map((one) => one.id)), wars = new Map(list(world?.wars).map((war) => [war.id, war]));
@@ -174,6 +178,7 @@ const keptOf = (key, before, after) => {
   if (key === "phone") return [...phoneContactSnapshot(before, after), ...phoneSentSnapshot(before, after)];
   if (key === "offices") return officesMoved(before, after);
   if (key === "regions") return regionsMoved(before, after);
+  if (key === "religions") return { was: NORMALIZE.religions(before), now: NORMALIZE.religions(after) };
   const was = NORMALIZE[key](before);
   if (RESTORE[key]) return was;
   const now = NORMALIZE[key](after);
@@ -665,7 +670,7 @@ const NOTES_OF = {
   web: webMoved,
   house: houseMoved,
   taken: takenMoved,
-  votes: votesMoved, countrySums: () => ["How the country feels about its government changed"], regions: () => ["How one part of the country is doing changed"], warOrders: () => ["Your part in a war changed"], hisUnits: unitsMoved, hisSpace: spaceMoved, net: netMoved, hisFormations: () => ["Your formations changed"],
+  votes: votesMoved, countrySums: () => ["How the country feels about its government changed"], regions: () => ["How one part of the country is doing changed"], warOrders: () => ["Your part in a war changed"], hisUnits: unitsMoved, hisSpace: spaceMoved, net: netMoved, hisFormations: () => ["Your formations changed"], religions: religionsMoved,
   offices: (before, after) => Object.entries(officesMoved(before, after)).slice(0, 4).map(([country, was]) => {
     const now = after?.politicalActors?.byPolity?.[country], name = (holder) => (typeof holder === "string" ? holder : holder?.name) || "nobody";
     const office = ["headOfGovernment", "headOfState"].find((key) => name(was[key]) !== name(now?.government?.[key]));

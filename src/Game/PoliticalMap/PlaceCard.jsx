@@ -9,8 +9,8 @@ const ARROW = { up: " ↑", down: " ↓" };
 
 const Bar = ({ value, hit = false }) => <span className="oh-flat-bar" data-low={!hit && value < LOW ? "" : undefined} data-hit={hit ? "" : undefined} aria-hidden="true"><i style={{ width: `${Math.max(0, Math.min(100, value))}%` }} /></span>;
 // A row, and what is under it where it has more to say (`all`: [{ name, say }]).
-const Row = ({ row, warn = false }) => {
-  const [open, setOpen] = useState(false), more = row.all?.length > 1;
+const Row = ({ row, warn = false, opened = false }) => {
+  const [open, setOpen] = useState(opened), more = row.all?.length > 1;
   const said = <><span data-no-translate className={warn ? "warn" : undefined}>{row.say}{ARROW[row.change] || ""}</span>{more && <span aria-hidden="true" className="oh-flat-fold">{open ? "\u00a0▴" : "\u00a0▾"}</span>}</>;
   return <div data-row={row.key}>
     <dt>{row.name}</dt>
@@ -30,11 +30,12 @@ const Line = ({ name, line: values, since }) => {
 const Titled = ({ name, children }) => <><h3>{name}</h3>{children}</>;
 
 // `within`: the provinces of a country, to pick from by name; `back`: its country's name, on a province's card; `by`: the button that
-// colours the map now, whose past is the one drawn.
-export function PlaceCard({ view, within = [], back = "", by = "", since = "", names, onPick, onBack, onClose, onOpen = null, top = null, children = null }) {
+// colours the map now, whose past is the one drawn; `first`: a row to stand first, with all of it to be seen, and
+// after it those whose keys begin with its own.
+export function PlaceCard({ view, within = [], back = "", by = "", first = "", since = "", names, onPick, onBack, onClose, onOpen = null, top = null, children = null }) {
   const [all, setAll] = useState(false);
   // Those with a bar first, all of them; damage has a row of its own, above the rest.
-  const own = view.rows.filter((row) => row.key !== "damage"), heads = own.filter((row) => Number.isFinite(row.bar)), rest = own.filter((row) => !Number.isFinite(row.bar)), rows = all ? rest : rest.slice(0, ROWS);
+  const own = view.rows.filter((row) => row.key !== "damage"), heads = own.filter((row) => Number.isFinite(row.bar)), rest = own.filter((row) => !Number.isFinite(row.bar)).sort((a, b) => b.key.startsWith(first) - a.key.startsWith(first)), rows = all ? rest : rest.slice(0, ROWS);
   const past = view.rows.find((row) => row.key === by && row.line?.length > 1) || view.rows.find((row) => row.line?.length > 1);
   const wars = view.wars && !top?.length ? view.wars.filter((war) => all || war.open).slice(0, all ? undefined : 2) : [], taken = back && view.war;
   const his = view.his || [], mine = all ? his : his.slice(0, HIS), only = [view.faith && { key: "faith", name: "Faith", say: view.faith.word }, view.history && { key: "history", name: "History changed", say: view.history.word, note: (view.history.why || []).map((one) => one.what).join(". ") }].filter(Boolean);
@@ -53,7 +54,7 @@ export function PlaceCard({ view, within = [], back = "", by = "", since = "", n
       {view.damage && <div data-row="damage"><dt>Damage</dt><dd data-no-translate>{back ? `${view.damage.word}, ${view.damage.value}%` : view.damage.where?.join(", ")}</dd>{back && <Bar hit value={view.damage.value} />}</div>}
       {heads.map((row) => <Row key={row.key} row={row} />)}
       {(view.crises || []).map((crisis) => <Row key={crisis.part} warn row={{ key: crisis.part, name: crisis.name, say: crisis.what }} />)}
-      {rows.map((row) => <Row key={row.key} row={row} />)}
+      {rows.map((row) => <Row key={row.key === first ? `first:${row.key}` : row.key} row={row} opened={row.key === first} />)}
       {past && <Line name={past.name} line={past.line} since={since} />}
       {back && !his.length && <Row row={{ key: "his", name: "Yours here", say: "Nothing yet" }} />}
     </dl>

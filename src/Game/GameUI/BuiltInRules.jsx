@@ -3,7 +3,7 @@
 // ("you can't put secret rules in my game … that includes every rule", HazePURPLEx, 2026-12-27). What is kept, and how: runtime/rules/builtIn.js.
 import React, { useDeferredValue, useEffect, useState } from "react";
 import { RULE, changesOf, loadCatalog, withRule } from "../../runtime/rules/builtIn.js";
-import { MOSTS, NUMBERS, PLOT_NUMBERS, highestOf } from "../../runtime/rules/numbers.js";
+import { MOSTS, NUMBERS, PLOT_NUMBERS, RELIGION, highestOf, mayPart } from "../../runtime/rules/numbers.js";
 import { uiString } from "../../runtime/translator.js";
 
 // What the game needs to be able to read an answer at all.
@@ -19,17 +19,17 @@ export const rulesOfSection = (catalog, section) => {
   const at = new Map((catalog?.headings || []).flatMap(([key, heading], i) => (key === section ? [[i, { heading, rules: [] }]] : [])));
   for (const rule of catalog?.rules || []) at.get(rule[RULE.heading])?.rules.push(rule);
   const groups = [...at.values()].filter((group) => group.rules.length);
-  return section === "simulationRules" && catalog ? [{ heading: "Numbers the game keeps to", rules: NUMBERS.map(asRule) }, { heading: "Buying and building on plots", rules: PLOT_NUMBERS.map(asRule) }, { heading: "The most of each thing you can have", rules: MOSTS.map(asRule) }, ...groups] : groups;
+  return section === "simulationRules" && catalog ? [{ heading: "Numbers the game keeps to", rules: NUMBERS.map(asRule) }, { heading: "Buying and building on plots", rules: PLOT_NUMBERS.map(asRule) }, { heading: "Religion", rules: RELIGION.map(asRule) }, { heading: "The most of each thing you can have", rules: MOSTS.map(asRule) }, ...groups] : groups;
 };
 
 
 function Rule({ rule, his, busy, onChange }) {
   const [id, , text, fixed, number] = rule, usual = number ? String(number.usual) : text, changed = typeof his === "string" && his.trim() !== usual, deleted = changed && !his.trim();
   const [draft, setDraft] = useState(null);
-  const keep = () => { const words = draft.trim(); onChange(id, words === usual || (number && !(/^\d{1,8}$/.test(words) && Number(words) <= highestOf(id))) ? null : words); setDraft(null); };
+  const keep = () => { const words = draft.trim(); onChange(id, words === usual || (number && !((mayPart(id) ? /^\d{1,8}(\.\d{1,4})?$/ : /^\d{1,8}$/).test(words) && Number(words) <= highestOf(id))) ? null : words); setDraft(null); };
   return <li className="oh-built-rule" data-changed={changed || undefined} data-deleted={deleted || undefined}>
     {draft === null || number ? <p data-no-translate>{number ? text.replace("{n}", deleted || !changed ? usual : his.trim()) : deleted ? text : changed ? his : text}</p> : null}
-    {draft === null ? null : number ? <input type="number" min={0} max={highestOf(id)} aria-label={uiString("Your number for this rule")} autoFocus value={draft} onChange={(event) => setDraft(event.target.value)} />
+    {draft === null ? null : number ? <input type="number" min={0} max={highestOf(id)} step={mayPart(id) ? "any" : 1} aria-label={uiString("Your number for this rule")} autoFocus value={draft} onChange={(event) => setDraft(event.target.value)} />
       : <textarea aria-label={uiString("Your words for this rule")} data-no-translate autoFocus rows={Math.min(14, Math.max(2, Math.ceil(draft.length / 80)))} value={draft} onChange={(event) => setDraft(event.target.value)} />}
     <div className="oh-built-rule-does">
       {fixed ? <span className="oh-built-rule-fixed">Always on</span>

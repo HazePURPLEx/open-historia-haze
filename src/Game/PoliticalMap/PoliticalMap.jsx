@@ -61,6 +61,7 @@ import { flyFlat, offNet, onFlyFlat, onFlatEnds, onNet, onShowOnFlat, onStrikeFl
 import { createStrikesOver } from "./strikesOver.js";
 import { NOTHING_OPEN, readLeft, writeLeft } from "./whereLeft.js";
 import { electorsAll, useWatching, wholeWar, wonBy } from "./useWatching.js";
+import { FoundReligion, ReligionHere } from "./ReligionHere.jsx";
 import { RobotsHere } from "./RobotsHere.jsx";
 import { SpendHere } from "./SpendHere.jsx";
 import { BackHere } from "../Space/Backing.jsx";
@@ -339,9 +340,10 @@ export function PoliticalMap({ shapes, game = "", net = false, covered = false, 
     beside.current = aside;
     bring.current?.();
   }, [aside]);
+  // (A country opened out of the map of religions shows its own places by them.)
   const choose = useCallback((next, how = {}) => {
     if ("pick" in next) asked.current = how;
-    setOpen((now) => ({ ...now, ...next, layer: "layer" in next ? next.layer : next.land === undefined || next.land === now.land ? now.layer : "" }));
+    setOpen((now) => ({ ...now, ...next, layer: "layer" in next ? next.layer : next.land === undefined || next.land === now.land || now.layer === "religion" ? now.layer : "" }));
     if (next.land && window.matchMedia("(max-width: 700px)").matches) window.dispatchEvent(new CustomEvent(MAP_CARD_OPENED));
   }, []);
   useLayoutEffect(() => {
@@ -454,6 +456,7 @@ export function PoliticalMap({ shapes, game = "", net = false, covered = false, 
       </div>}
       {on && !net && <MapKey on={on} />}
       {layer?.key === "yours" && !watch && !net && <NotPlaced rows={unplaced} onOpen={setHere} />}
+      {layer?.key === "religion" && !watch && !net && <FoundReligion world={worldNow} at={pick ? view?.name || "" : ""} date={dateNow} player={player} round={round} />}
       {watch ? <Player bar={bar} watch={watch} date={day?.date} count={night && { name: watching.counted.find(({ id }) => id === watch.id)?.name || "", row: night[night.length - 1] || null, latest: night.length && watch.at < watch.last ? `${night[night.length - 1].name}: ${called(night[night.length - 1].ahead)}` : "", won: called(wonBy(night.at(-1), watching.night)), colours: chosen?.layer.colours, electors: electorsAll(watching.night) }} onPlay={watching.play} onGo={watching.go} onClose={watching.stop} />
         : !land && !net && <>
           {watching.lately.slice(0, 2).map((war) => <button key={war.id} type="button" className="oh-flat-watch" onClick={() => showWar(war)}><span>Watch</span>: <span data-no-translate>{`${war.title}, ${formatGameDateReadable(war.from, "D MMM")} to ${formatGameDateReadable(war.to, "D MMM")}`}</span></button>)}
@@ -479,10 +482,11 @@ export function PoliticalMap({ shapes, game = "", net = false, covered = false, 
       {folded ? <><FoldedStrip name={plotName(plot, plotIn?.name)} /><button type="button" className="oh-flat-close" onClick={closePlot} aria-label="Close plot">✕</button></> : <>{!phone && <FoldButton />}<PlotCard key={plot.own ? "own" : "land"} plot={plot} whole={pressed} place={plotIn} world={worldNow} date={dateNow} player={player} round={round} onPiece={setPiece} onOwn={(id) => { setPiece(0); setPlot(id ? { id, own: true } : null); }} onClose={closePlot} /></>}
     </aside>}
     {showCard && !plot && <aside className="oh-flat-card" ref={card} aria-live="polite" key={pick || land} data-folded={folded ? "" : undefined}>
-      {folded ? <><FoldedStrip name={names(view.name)} /><button type="button" className="oh-flat-close" onClick={back} aria-label={pick ? "Close province" : "Back to the world"}>✕</button></> : <>{!phone && <FoldButton />}<PlaceCard view={past ? { ...view, warzones: [], damage: null } : view} within={pick ? [] : within} back={pick ? land : ""} by={layer?.key || ""} since={pick ? keptOf(world, pick).line.on : ""} onOpen={openHis} names={names} onPick={(id) => choose({ pick: id })} onBack={() => choose({ pick: null })} onClose={back}
+      {folded ? <><FoldedStrip name={names(view.name)} /><button type="button" className="oh-flat-close" onClick={back} aria-label={pick ? "Close province" : "Back to the world"}>✕</button></> : <>{!phone && <FoldButton />}<PlaceCard view={past ? { ...view, warzones: [], damage: null } : view} within={pick ? [] : within} back={pick ? land : ""} by={layer?.key || ""} first={layer?.key === "religion" ? "religion" : ""} since={pick ? keptOf(world, pick).line.on : ""} onOpen={openHis} names={names} onPick={(id) => choose({ pick: id })} onBack={() => choose({ pick: null })} onClose={back}
         top={boxes.map(({ war, held }) => { const whole = watch ? null : wholeWar(world, war.id); return <WarBox key={war.id} war={war} held={held} names={names} yours={watch ? "" : partsOf(world, { war: war.id }).map((one) => one.what).join(", ")} onWatch={whole && (() => showWar(whole))} />; })}>
         {!pick && !watch && <FromAbove world={world} country={land} date={date} />}
         {!pick && !watch && <BackHere key={`back:${land}`} world={worldNow} country={land} date={dateNow} player={player} round={round} />}
+        {layer?.key === "religion" && !watch && <ReligionHere key={`religion:${pick || land}`} world={worldNow} id={pick || ""} country={land} when={{ ...when, date: dateNow }} player={player} round={round} />}
         {pick && !watch && <SpendHere key={pick} world={worldNow} id={pick} date={dateNow} player={player} round={round} />}
         {pick && !watch && <RobotsHere key={`robots:${pick}`} world={worldNow} id={pick} here={(view.his || []).filter((one) => one.kind === "robot").map((one) => one.name)} date={dateNow} player={player} round={round} />}
         {pick && !watch && elects(world, land) && <button type="button" className="oh-flat-more oh-flat-power" onClick={() => openPower({ place: land, tab: "standing", stand: view.name })}>Stand here</button>}
