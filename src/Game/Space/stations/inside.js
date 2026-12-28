@@ -1,11 +1,12 @@
 /*! Open Historia — the street inside a station's wheel, drawn © 2026 Nicholas Krol, AGPL-3.0-or-later (see LICENSE). */
 // The street (street.js) bent into its wheel (bend.js), the rest of the wheel and the axis seen through its glass roof
 // (look.js), and what hangs in space beyond (`beyond`, a mesh round the eye). The same light, leaves and last step as in the walk.
-import { AmbientLight, BackSide, BufferAttribute, BufferGeometry, CanvasTexture, Color, DirectionalLight, Group, Matrix4, Mesh, MeshBasicMaterial, MeshStandardMaterial, PCFShadowMap, PerspectiveCamera, PlaneGeometry, PMREMGenerator, PointLight, Quaternion, Scene, ShaderMaterial, SphereGeometry, SRGBColorSpace, Vector3, WebGLRenderer } from "three";
+import { AmbientLight, BackSide, BufferAttribute, BufferGeometry, CanvasTexture, Color, DirectionalLight, Group, Matrix4, Mesh, MeshBasicMaterial, MeshStandardMaterial, PCFShadowMap, PerspectiveCamera, PlaneGeometry, PMREMGenerator, Quaternion, Scene, ShaderMaterial, SphereGeometry, SRGBColorSpace, Vector3, WebGLRenderer } from "three";
 import { airOf } from "../walk/air.js";
 import { createFinish } from "../walk/finish.js";
 import { createGrass, createGreen } from "../walk/green.js";
 import { createGrain, createStuff } from "../walk/stuff.js";
+import { createLamplight, MOST_LAMPS } from "../human/lamplight.js";
 import { bend, bendWay } from "./bend.js";
 import { streetOut } from "./beyond.js";
 import { createStation, roundStreet } from "./look.js";
@@ -71,20 +72,22 @@ export const createInside = ({ house, size = "wheel", r = 131, reach = 128, lift
   // The rest of the wheel, the spokes and the axis, over the roof. (`second`: he is in the other of its two streets.)
   const rest = createStation(size, { shades: false, open: (reach + 1) / r, second, filled: (group) => forHere(group) }); rest.group.scale.setScalar(1); rest.group.position.set(0, r, 0); forHere(rest.group); scene.add(rest.group); const way = new Vector3(...sun).applyQuaternion(roundStreet(size, second)).normalize(), lit = new Vector3();
   // Its own day: lamps along the ridge, soft light from all sides, and the warm light of the bar.
-  const light = new DirectionalLight(new Color(1, 0.95, 0.86), 2.5); light.castShadow = true; light.shadow.mapSize.set(4096, 4096); light.shadow.bias = -0.0003; light.shadow.normalBias = 0.05; Object.assign(light.shadow.camera, { left: -95, right: 95, top: 40, bottom: -40, near: 1, far: 200 }); light.position.copy(all.toSun.value).multiplyScalar(90); light.shadow.camera.up.set(0, 0, 1); scene.add(light, light.target, new AmbientLight(0xffffff, 0.12));
-  scene.environment = house.env; scene.environmentIntensity = 0.9;
-  for (const [n, one] of at.glows.entries()) if (n % 2 === 0 && n < 6) { const lit = new PointLight(new Color(1, 0.72, 0.42), 16, 9, 2); lit.position.set(...bend(r, [one.x, one.y, one.z])); scene.add(lit); }
+  const light = new DirectionalLight(new Color(1, 0.95, 0.86), 1.2); light.castShadow = true; light.shadow.mapSize.set(4096, 4096); light.shadow.bias = -0.0003; light.shadow.normalBias = 0.05; Object.assign(light.shadow.camera, { left: -95, right: 95, top: 40, bottom: -40, near: 1, far: 200 }); light.position.copy(all.toSun.value).multiplyScalar(90); light.shadow.camera.up.set(0, 0, 1); scene.add(light, light.target, new AmbientLight(0xffffff, 0.12));
+  scene.environment = house.env; scene.environmentIntensity = 0.45;
+  // Under each post a pool of warm light, and one over the tables of the bar: the eight nearest to him, as the material has room for (human/lamplight.js).
+  const posts = [...at.lamps.map(({ x, y, z }) => ({ x, z, lamp: { at: bend(r, [x, y, z]), down: bendWay(r, x, [0, -1, 0]), colour: [2, 1.36, 0.74], reach: 13, spread: 1.7 } })), ...at.glows.filter((_, n) => n % 2 === 0).map(({ x, y, z }) => ({ x, z, lamp: { at: bend(r, [x, y, z]), down: bendWay(r, x, [0, -1, 0]), colour: [2.3, 1.25, 0.52], reach: 9, spread: 1.5 } }))], lamplight = createLamplight();
+  const nearest = (x, z) => { for (const one of posts) one.off = Math.hypot(one.x - x, one.z - z); lamplight.set([...posts].sort((a, b) => a.off - b.off).slice(0, MOST_LAMPS).map(({ lamp }) => lamp)); };
   const out = streetOut(size, second), eye = new Quaternion(), look = new Quaternion(), RIGHT = new Vector3(1, 0, 0); let shaded = false;
   return {
     scene, at, r, /** Where every point of it is while the street is flat. */ flat: at.shape.attributes.flatAt.array, bend: (v) => bend(r, v), lean: (x) => lean.setFromAxisAngle(Z, x / r).clone(), town,
     /** The eyes at a place of the flat street, looking `turn` round (0: across it, to -z) and `up`. */
-    see([x, y, z], turn, up) { camera.position.set(...bend(r, [x, y, z])); camera.quaternion.copy(eye.setFromAxisAngle(Z, x / r)).multiply(look.setFromAxisAngle(UP, -turn)).multiply(look.setFromAxisAngle(RIGHT, up)); camera.updateMatrixWorld(); },
+    see([x, y, z], turn, up) { nearest(x, z); camera.position.set(...bend(r, [x, y, z])); camera.quaternion.copy(eye.setFromAxisAngle(Z, x / r)).multiply(look.setFromAxisAngle(UP, -turn)).multiply(look.setFromAxisAngle(RIGHT, up)); camera.updateMatrixWorld(); },
     /** Somebody drawn as if the street were flat (arms/people.js) stands where it bends: `box` holds them, x is where they are. */
     stand(box, x) { box.quaternion.setFromAxisAngle(Z, x / r); box.position.set(-x, 0, 0).applyQuaternion(box.quaternion).add(p.set(...bend(r, [x, 0, 0]))); box.updateMatrixWorld(true); },
     /** What hangs on its boards is another now. */
     board(rows) { for (const mesh of papers) { mesh.material.map.dispose(); mesh.material.map = boardOf(rows); } },
     /** `seconds`: how long the wheel has turned, so far as what hangs outside shows it. `fresh`: the shadows are drawn again. */
-    render(seconds = 0, fresh = false) { const a = -seconds; lit.copy(way).applyAxisAngle(Z, a); if (beyond) { if (beyond.parent !== scene) scene.add(beyond); beyond.position.copy(camera.position); beyond.material.uniforms.spin.value = a; beyond.material.uniforms.how.value = out; } rest.set({ sun: lit, eye: camera.position, earth: lit.clone().negate(), seconds: 0 }); if (fresh || !shaded) { renderer.shadowMap.needsUpdate = true; shaded = true; } return house.draw(scene); },
+    render(seconds = 0, fresh = false) { const a = -seconds; lit.copy(way).applyAxisAngle(Z, a); if (beyond) { if (beyond.parent !== scene) scene.add(beyond); beyond.position.copy(camera.position); beyond.material.uniforms.spin.value = a; beyond.material.uniforms.how.value = out; } rest.set({ sun: lit, eye: camera.position, earth: lit.clone().negate(), seconds: 0 }); if (fresh || !shaded) { lamplight.over(town); renderer.shadowMap.needsUpdate = true; shaded = true; } return house.draw(scene); },
     dispose() { if (beyond?.parent === scene) scene.remove(beyond); scene.remove(rest.group); rest.dispose(); emptied(scene); },
   };
 };

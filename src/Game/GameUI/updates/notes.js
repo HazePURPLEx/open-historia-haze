@@ -86,6 +86,42 @@ const NEW_UPDATES = [
       button: "Look around",
     }],
   },
+  // Stations to dock at and walk about in (docs/integration/space-stations/README.md).
+  {
+    id: "2026-12-space-stations",
+    kind: "major",
+    date: "2026-12-31",
+    banners: [{
+      theme: "spaceAge",
+      scene: "stations",
+      title: "Space stations",
+      lead: "Build a station round any world you have reached. Fly to it, dock, and walk down its street.",
+      sections: [
+        { heading: "Build one", icon: "map", items: ["Open Space, press a world and choose Build a station. There are three sizes, for 50, 2,000 or 20,000 people."] },
+        { heading: "Dock and walk", icon: "ship", items: ["Fly near it and press E, or press it on the map and choose Dock. In the harbour, press E at the lift to go down to the street."] },
+        { heading: "What is there", icon: "coins", items: ["Buy and sell loads for your ship, change ships, take jobs and stay in a room. The largest has a yard that builds ships."] },
+        { heading: "Other owners", icon: "flag", items: ["Others can own stations too. An owner who thinks badly of you turns you away and says why. Every number is under Rules & AI."] },
+        { heading: "Police", icon: "swords", items: ["Police can look through your ship when you dock where something is banned. You can throw loads out on the card in Space before you get there.", "Get caught, or bring down a ship for pirates, and there is a price on your head. Pay it, or its owner keeps you out of their stations."] },
+      ],
+      button: "To the stars",
+    }],
+  },
+  // The rifles the owner found and the launcher (Game/Space/arms/), and a ship's windows and crew (Game/Space/aboard/).
+  {
+    id: "2027-01-new-weapons-and-windows",
+    kind: "minor",
+    date: "2027-01-02",
+    banners: [{
+      title: "New weapons, and windows that show where you are",
+      items: [
+        "The armoury of a garrison in one of your colonies has new rifles and pistols. Most weapons come in more than one look: press one among your Things and choose how it looks in your hand.",
+        "It also sells a rocket launcher. It fires one rocket at a time, hits everyone near where it bursts, and one is enough for a pane of a dome.",
+        "The windows of your ship show the ground, the city and the sky where it has landed, and the world below you in space.",
+        "When you buy another ship, one press on the Crew page moves each of your crew over to it.",
+      ],
+      button: "To the armoury",
+    }],
+  },
   // Two ships whose shape and paint come out of files (Game/Space/fly/found.js).
   {
     id: "2027-01-orionis-and-raptor",
@@ -158,7 +194,7 @@ const NEW_UPDATES = [
   {
     id: "2027-01-space-battles",
     kind: "major",
-    date: "2027-01-01",
+    date: "2026-12-28",
     banners: [{
       theme: "spaceBattle",
       title: "Battles in space",
@@ -172,30 +208,11 @@ const NEW_UPDATES = [
       button: "To the stars",
     }],
   },
-  // Stations to dock at and walk about in (docs/integration/space-stations/README.md).
-  {
-    id: "2026-12-space-stations",
-    kind: "major",
-    date: "2026-12-31",
-    banners: [{
-      theme: "spaceAge",
-      scene: "stations",
-      title: "Space stations",
-      lead: "Build a station round any world you have reached. Fly to it, dock, and walk down its street.",
-      sections: [
-        { heading: "Build one", icon: "map", items: ["Open Space, press a world and choose Build a station. There are three sizes, for 50, 2,000 or 20,000 people."] },
-        { heading: "Dock and walk", icon: "ship", items: ["Fly near it and press E. In the harbour, press E at the lift to go down to the street."] },
-        { heading: "What is there", icon: "coins", items: ["Buy and sell loads for your ship, change ships, take jobs and stay in a room. The largest has a yard that builds ships."] },
-        { heading: "Other owners", icon: "flag", items: ["Others can own stations too. An owner who thinks badly of you turns you away and says why. Every number is under Rules & AI."] },
-      ],
-      button: "To the stars",
-    }],
-  },
   // Votes a scenario writes itself, and stepping in to one from its card (runtime/scenarioVotes.js, stepIn.js; scripts/scenarios/rise-to-power/brexit.mjs).
   {
     id: "2026-12-brexit-you-can-change",
     kind: "major",
-    date: "2026-12-31",
+    date: "2026-12-28",
     banners: [{
       theme: "division",
       title: "Brexit you can change",
@@ -211,7 +228,7 @@ const NEW_UPDATES = [
   {
     id: "2026-12-send-fleets-on-the-map",
     kind: "minor",
-    date: "2026-12-31",
+    date: "2026-12-28",
     banners: [{
       title: "Send your fleets on the map",
       items: [
@@ -227,7 +244,7 @@ const NEW_UPDATES = [
   {
     id: "2026-12-down-to-the-ground",
     kind: "minor",
-    date: "2026-12-31",
+    date: "2026-12-28",
     banners: [{
       title: "Fly down and land",
       items: [
@@ -243,7 +260,7 @@ const NEW_UPDATES = [
   {
     id: "2026-12-one-way-anywhere",
     kind: "minor",
-    date: "2026-12-31",
+    date: "2026-12-28",
     banners: [{
       title: "One way to get anywhere",
       items: [
@@ -259,7 +276,7 @@ const NEW_UPDATES = [
   {
     id: "2026-12-jobs-in-space",
     kind: "major",
-    date: "2026-12-31",
+    date: "2026-12-28",
     banners: [{
       theme: "spaceAge",
       scene: "jobs",
@@ -268,7 +285,7 @@ const NEW_UPDATES = [
       sections: [
         { heading: "Take a job", icon: "map", items: ["Open Space and press a world, or a colony of yours. You need a ship of your own, and loads are taken where they lie."] },
         { heading: "Fly it", icon: "star", items: ["Fly there from the card, then press Begin. You are paid once it is done, and only for the loads that arrive.", "A bounty hides among the rocks and shoots back once you find it."] },
-        { heading: "Against the law", icon: "swords", items: ["Pirates have boards of their own. If a patrol catches you, you lose what you carry and the pay, never your ship.", "Police can look through your ship when you dock where something is banned.", "Get caught, or bring down a ship for pirates, and there is a price on your head. Pay it, or its owner keeps you out of their stations."] },
+        { heading: "Against the law", icon: "swords", items: ["Pirates have boards of their own. If a patrol catches you, you lose what you carry and the pay, never your ship."] },
         { heading: "The rules", icon: "calendar", items: ["New jobs come on the first of the month, and each has a last day. Every number is under Rules & AI."] },
       ],
       button: "To the stars",
@@ -299,10 +316,8 @@ const NEW_UPDATES = [
     banners: [{
       title: "Weapons you carry",
       items: [
-        "Own a pistol, a shotgun, a rifle, a long rifle, a coil rifle, a beam rifle or a rocket launcher, and carry it like anything else: in your hand, in a holster, in your backpack, or left at home.",
-        "The black market on your phone sells the first four. The armoury of a garrison in one of your colonies sells all seven.",
-        "The rocket launcher fires one rocket at a time. It hits everyone near where it bursts, and one is enough for a pane of a dome.",
-        "Most weapons come in more than one look: press one among your Things and choose how it looks in your hand.",
+        "Own a pistol, a shotgun, a rifle, a long rifle, a coil rifle or a beam rifle, and carry it like anything else: in your hand, in a holster, in your backpack, or left at home.",
+        "The black market on your phone sells the first four. The armoury of a garrison in one of your colonies sells all six.",
         "Build one yourself in your Workshop: say which weapon it is, and it goes among your Things when it is done.",
         "Is something you already own a weapon? Press it among your Things, then Change, and say which.",
         "Mended: press any building or free plot in a colony on the ground, and its card opens.",

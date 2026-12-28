@@ -35,6 +35,7 @@ Every number is on the Rules & AI page under "Space stations".
 - Walking about in it: `aboard.js` and `StationWalk.jsx`; the counters in `counters.jsx`; the cards in `StationsHere.jsx`. An Outpost has no street: its counters are on the card.
 - Flying: `fly/scene.js` and `fly/Flight.jsx` dock, and tell distance and speed in metres beside a station.
 - The map of space draws every station round every world (`spaceView.js`, `zoom/shipsOn.js`). A press opens its card. A docked ship is shown with its station.
+- Light in the harbour and the street: `src/Game/Space/human/lamplight.js`, up to eight lamps worked out in the shader (no real lights, so it costs next to nothing): `createLamplight(list).on(material)`. From outside the same pools are in `stands.js` `lampsIn`. Every ship that stands has real legs (`land/ship.js`), also on planets.
 - A station pressed on the map has the small card of the clear view: whose it is, how many live there, what it brings, and one button. Where his ship is over another world that is Go there or Fly there; over the same world it is **Dock**, and his ship comes to it and goes in by itself; docked there it is Go aboard, or Counters at a small one (`stations/door.js`, tried in the game). ![The small card](card.jpg)
 - One length for everything: 6.4 m to a length of the flight (`src/runtime/space/shipSizes.js`). The Kestrel is 16 m long, a person 1.8 m, a Wheel 270 m.
 
@@ -53,6 +54,7 @@ Every number is on the Rules & AI page under "Space stations".
 The update notice `2026-12-space-stations`, four pictures (Mars, Saturn, and the two stations by themselves: `public/space-age/stations`).
 
 ![Docking at a Twin wheel](docking.jpg)
+![The way in](harbour-outside.jpg)
 ![Your ship in the harbour](harbour.jpg)
 ![The market](market.jpg)
 

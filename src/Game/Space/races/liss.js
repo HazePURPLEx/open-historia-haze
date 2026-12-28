@@ -96,7 +96,7 @@ export const lissLook = (drawn, name, nth = -1) => {
     shape: { height: Math.round(her ? some(176, 188) : some(183, 195)), legs: 0.65, neck: her ? 0.12 : 0, weight: some(-0.3, -0.1), muscle: some(0.1, 0.25), shoulders: 0.12, waist: -0.17, ...(her ? { bust: some(-0.2, 0) } : {}), age: 34 },
     look: { head, heads: { [head]: { shape: { cheekbones: some(0.4, 0.6), eyeTilt: some(0.25, 0.35), jaw: her ? 0.05 : -0.1 }, ...(her ? { paint: { liner: 0.5, shadow: 0.2, lashes: 0.5, lips: 0.2, cheeks: 0 } } : {}), eyes: "#94652a" } }, hair, hairColour,
       wear: her ? { onepiece: piece, under: "bra", top: "none", bottom: "none", over: "none", shoes: "sandals", earrings: "none", necklace: "none" } : { top: "vest", bottom: "pyjamas", over: "none", shoes: "smart", earrings: "none", necklace: "none", under: "trunks" },
-      colours: her ? { onepiece: cloth } : { top: cloth, bottom: cloth } },
+      colours: her ? { onepiece: cloth } : { top: cloth, bottom: cloth, shoes: "#4a3220" } },
   };
 };
 

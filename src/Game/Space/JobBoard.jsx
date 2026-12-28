@@ -4,8 +4,8 @@
 import React, { useState } from "react";
 import { diffGameDays } from "../../runtime/gameDates.js";
 import { placeName } from "../../runtime/space/places.js";
-import { JOB_KINDS, jobGoal, jobSaid, jobsAt, jobsTaken, withJobLeft, withJobTaken } from "../../runtime/space/age/jobs.js";
-import { holdOf } from "../../runtime/space/age/hold.js";
+import { goodName, JOB_KINDS, jobGoal, jobSaid, jobsAt, jobsTaken, withJobLeft, withJobTaken } from "../../runtime/space/age/jobs.js";
+import { holdOf, withThrownOut } from "../../runtime/space/age/hold.js";
 import { placesNow } from "../../runtime/space/age/law.js";
 import { partyOf, YOU } from "../../runtime/space/age/parties.js";
 import { fliesRound, flownShip } from "../../runtime/space/age/pilot.js";
@@ -68,5 +68,18 @@ export function PricesOnYou({ world, player, when, said }) {
       <button type="button" className="oh-space-go" disabled={said.busy} onClick={() => void said.write((was) => withPricePaid(was, player, one.from, when), undefined, { stay: true })}>Pay it, {moneySaid(one.pays.money)}</button>
     </li>)}</ul>
     {said.error && <p role="alert" className="oh-space-no">{said.error}</p>}
+  </article>;
+}
+
+// What lies in his ship and is for no job: he can throw it out, which nobody pays him for.
+export function LoadsAboard({ world, when, said }) {
+  const all = holdOf(world).filter(({ job }) => !job); if (!all.length) return null;
+  return <article className="oh-jobs" data-form="loads">
+    <small>Loads in your ship</small>
+    <ul>{all.map((one) => <li key={`${one.key}:${one.from || ""}:${one.hot || ""}`}>
+      <b className="oh-jobs-good">{goodName(world, one.key, when.date)}</b><strong>{one.many === 1 ? "1 load" : `${one.many} loads`}</strong>
+      {one.hot && <p>Stolen from <span data-no-translate="">{one.hot === YOU ? "your own people" : partyOf(world, one.hot)?.name}</span>.</p>}
+      <button type="button" className="oh-win-quiet" disabled={said.busy} onClick={() => void said.write((was) => withThrownOut(was, one), undefined, { stay: true })}>Throw it out</button>
+    </li>)}</ul>
   </article>;
 }

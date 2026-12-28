@@ -41,6 +41,8 @@ const NIGHT = 0.6, DARK = 0.7;
 // What a low Sun does to the colours of the land.
 const LOW_SUN = V(1.12, 0.71, 0.48);
 
+// The six ways to look: ahead, left, behind, right, up and down.
+const SIDES = [[0, 0], [0, 1], [0, 2], [0, -1], [1, 0], [-1, 0]];
 /** `fly`: createFly's; `place`: what placeToFly gave it; `mark`: the one of its marks he comes down at; `city`: walk/plan.js cityOf; `craft`: fly/scene.js craftOf; `on`: the renderer all of them draw with; `painted`: skies.js, its sky, and `over`: the place { lng, lat } it was made for, where that isn't this one;
     `others`: more places of his there, marked as this one is; `hear`: guns.js;
     `start`: gives a worker for the ground (open/crew.js);
@@ -215,6 +217,8 @@ export const createLanding = ({ fly, on: renderer, canvas, place, mark, city, cr
       seek -= dt; if (mode !== "ship" || !ready || state.stage !== "air") spot = null; else if (seek <= 0) { spot = spotUnder(state, lie); seek = 0.12; }
       told = { mode, stage: state.stage, high: state.over, speed: state.way.length(), heat: state.heat, waits: !ready && state.high < 0.56 * site.top, land: Boolean(spot), low: ready && state.stage === "air" && state.over < 160, water: ready && state.over < 160 && lie.wet(state.at.x, state.at.z), pad: spot?.pad || false, pads: pads.length > 0, leave: mode === "ship" && state.stage === "landed", near: mode === "foot" && nearShip(), home: marked(site.home ? V(pads[0]?.x || 0, 2, pads[0]?.z || 0) : beyond(base, V())), others: more.map(({ key, name, site: its }) => ({ key, name, ...marked(its === site ? V() : beyond(its, V())) })), ship: mode === "foot" ? marked(state.at) : null, forced: state.forced > 0.35, beam: guns.beam, lost: state.stage === "crashed" }; return told;
     },
+    /** All that is seen from the middle of his ship where it stands, without the ship: `take(turn)` after each of six square pictures, `turn` which way that one looks as the ship lies. (For its windows: aboard/ground.js.) */
+    round(take) { standing.group.visible = false; return SIDES.map(([x, y]) => { const turn = new THREE.Quaternion().setFromEuler(new THREE.Euler(x * Math.PI / 2, y * Math.PI / 2, 0, "YXZ")); draw(0, state.at.clone(), state.turn.clone().multiply(turn), 90); return take(turn); }); },
     dispose() { offFoot(); glow.dispose(); guns.dispose(); holds.dispose(); lay.dispose(); sheet.geometry.dispose(); open?.dispose(); outdoors?.dispose(); clouds?.dispose(); lamps?.dispose(); standing?.dispose(); walk?.dispose(); },
   };
 };
