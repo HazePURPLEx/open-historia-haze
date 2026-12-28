@@ -27,15 +27,15 @@ const run = (from, days, step) => { let at = DAY, next = from; const end = addGa
 
 test("forty stars where they stand, and every world the same as it was in every game before", () => {
   assert.equal(STARS.length, 40); assert.equal(new Set(STARS.map(({ key }) => key)).size, 40);
-  const worlds = STARS.flatMap(({ key }) => worldsRound(key)), said = worlds.map((one) => [one.key, one.name, one.kind, one.good].join()).join("\n");
+  const all_ = STARS.flatMap(({ key }) => worldsRound(key)), worlds = all_.filter(({ twinOf }) => !twinOf), said = worlds.map((one) => [one.key, one.name, one.kind, one.good].join()).join("\n");
   // (This may never change: a save knows a world only by its key.)
   assert.equal(createHash("sha256").update(said).digest("hex").slice(0, 16), "a99e8a0196ff976a");
-  assert.equal(new Set(worlds.map(({ name }) => name)).size, worlds.length);
+  assert.equal(new Set(all_.map(({ name }) => name)).size, all_.length);
   // The real planets are all there, by their own letters; a made one never has a letter.
   assert.equal(worlds.filter(({ real }) => real).length, STARS.reduce((sum, one) => sum + one.real.length, 0));
   assert.deepEqual(worldsRound("trappist-1").map(({ name }) => name.at(-1)), ["b", "c", "d", "e", "f", "g", "h"]);
   assert.ok(worlds.every((one) => one.real === / [b-h]$/.test(one.name)));
-  for (const { key } of STARS) { const all = worldsRound(key); assert.ok(all.length >= 3 && all.length <= 9, `${key}: ${all.length}`); assert.ok(all.every((one, at) => !at || all[at - 1].year < one.year)); }
+  for (const { key } of STARS) { const all = worldsRound(key).filter(({ twinOf }) => !twinOf); assert.ok(all.length >= 3 && all.length <= 9, `${key}: ${all.length}`); assert.ok(all.every((one, at) => !at || all[at - 1].year < one.year)); }
   assert.ok(Math.abs(lightYears("", "vega") - 25.05) < 0.01); assert.equal(lightYears("", "nowhere"), null); assert.equal(lightYears("sirius", "sirius"), 0);
 });
 
