@@ -1,0 +1,136 @@
+/*! Open Historia — the picture round a ship you fly yourself © 2026 Nicholas Krol, AGPL-3.0-or-later (see LICENSE). */
+// Draws what flight.js works out: the world he is at (places.js) and the sky, his ship with a camera behind it, the rocks and drones, and every shot. It knows no keys: whoever
+// shows it gives `frame` what is held down and where the pointer is, and gets back what to write and mark over the picture.
+import * as THREE from "three";
+import { NOISE } from "../works/real/kit.js";
+import { lumpOf, STONE } from "../zoom/rocks.js";
+import { createBeside } from "./beside.js";
+import { createEarth, createSky } from "./earth.js";
+import { changeShip, createFlight, DRONES, EARTH, groundAt, MOST_ROCKS, nearest, SHIPS, step } from "./flight.js";
+import { overWorld } from "../seat/seat.js";
+import { createGazing } from "./gaze.js";
+import { createGiant, createWorld } from "./planet.js";
+import { createShip } from "./ships.js";
+import { createSparks } from "./sparks.js";
+import { createRush } from "./trip.js";
+
+const V = (x = 0, y = 0, z = 0) => new THREE.Vector3(x, y, z), LENS = 52, SHAPES = 5, ease = (rate, dt) => 1 - Math.exp(-rate * dt), TINT = { bolt: [1, 0.62, 0.22], slug: [0.45, 0.72, 1], missile: [1, 0.7, 0.4] };
+const createRocks = (all) => {
+  const material = new THREE.ShaderMaterial({ uniforms: all, vertexShader: "attribute float tone; varying vec3 q, n, p; varying float t; void main() { q = position; t = tone; n = normalize(mat3(instanceMatrix) * normal); vec4 w = instanceMatrix * vec4(position, 1.); p = w.xyz; gl_Position = projectionMatrix * viewMatrix * w; }",
+    fragmentShader: `precision highp float; varying vec3 q, n, p; varying float t; uniform vec3 sun, eye, earth, below; ${NOISE} ${STONE} void main() { vec3 f = normalize(n), o = q * 4. + t * 50.; float far = length(fwidth(o)), fine = 1. - smoothstep(.12, .6, far), h = .5, g = .5; if (fine > .01) { h = mix(.5, cloudy(o, 6), fine); g = mix(.5, cloudy(o * 4.1, 4), fine); vec3 bump = vec3(cloudy(o + vec3(.18, 0., 0.), 5), cloudy(o + vec3(0., .18, 0.), 5), cloudy(o + vec3(0., 0., .18), 5)) - cloudy(o, 5); f = normalize(f - bump * 2.6 * fine); }
+      float lit = max(0., dot(f, sun)) * smoothstep(-.05, .2, dot(normalize(n), sun)); vec3 c = stone(t) * (.35 + 1.05 * h) * (.7 + .6 * g); vec3 light = c * (vec3(1., .95, .86) * lit * 2. + below * .71 * max(0., dot(f, earth) * .8 + .2) * .55 + .012); gl_FragColor = vec4(1. - exp(-light * 1.6), 1.); }` });
+  const kinds = Array.from({ length: SHAPES }, (_, n) => { const shape = lumpOf(n, 11), tone = new THREE.InstancedBufferAttribute(new Float32Array(MOST_ROCKS + 40), 1); shape.setAttribute("tone", tone); const mesh = new THREE.InstancedMesh(shape, material, MOST_ROCKS + 40); mesh.frustumCulled = false; return { mesh, tone }; }), group = new THREE.Group(), put = new THREE.Matrix4(), size = V();
+  for (const { mesh } of kinds) group.add(mesh);
+  return { group, set: (rows) => { for (const { mesh } of kinds) mesh.count = 0; for (const one of rows) { const { mesh, tone } = kinds[one.shape % SHAPES], n = mesh.count; if (n >= MOST_ROCKS + 40) continue; mesh.count += 1; tone.setX(n, one.tone); mesh.setMatrixAt(n, put.compose(one.at, one.turn, size.setScalar(one.r * Math.min(1, one.age / 1.2)))); } for (const { mesh, tone } of kinds) { mesh.instanceMatrix.needsUpdate = true; tone.needsUpdate = true; } }, dispose: () => { for (const { mesh } of kinds) { mesh.geometry.dispose(); mesh.dispose(); } material.dispose(); } };
+};
+const createBeam = () => {
+  const g = new THREE.PlaneGeometry(2, 1, 1, 1), m = new THREE.ShaderMaterial({ transparent: true, depthWrite: false, side: THREE.DoubleSide, blending: THREE.CustomBlending, blendSrc: THREE.OneFactor, blendDst: THREE.OneFactor, uniforms: { from: { value: V() }, to: { value: V() }, seconds: { value: 0 }, path: { value: 1 } }, vertexShader: "uniform vec3 from, to; varying vec2 q; void main() { q = vec2(position.x, position.y + .5); vec3 a = (viewMatrix * vec4(from, 1.)).xyz, b = (viewMatrix * vec4(to, 1.)).xyz; vec3 w = mix(a, b, q.y); w += normalize(cross(b - a, w)) * position.x * (.34 + .0022 * -w.z); gl_Position = projectionMatrix * vec4(w, 1.); }",
+    fragmentShader: `precision highp float; varying vec2 q; uniform float seconds, path; ${NOISE} void main() { float d = abs(q.x), n = cloudy(vec3(q.x * 2., q.y * path * .35 - seconds * 26., seconds * 3.), 3), heart = smoothstep(.2, .05, d), haze = exp(-d * 4.4) * (.55 + .7 * n) * smoothstep(1., .55, d); gl_FragColor = vec4(vec3(1., .92, .7) * heart * 1.2 + vec3(1., .36, .06) * haze * 1.5, 0.); }` });
+  const mesh = new THREE.Mesh(g, m); mesh.frustumCulled = false; mesh.renderOrder = 9; mesh.visible = false; return { mesh, set: (beam, seconds) => { mesh.visible = Boolean(beam); if (!beam) return; m.uniforms.from.value.copy(beam.from); m.uniforms.to.value.copy(beam.to); m.uniforms.path.value = beam.from.distanceTo(beam.to); m.uniforms.seconds.value = seconds; }, dispose: () => { g.dispose(); m.dispose(); } };
+};
+
+// Where on a world a place is, for what he can land at.
+const placeOf = (lng, lat, r) => { const a = (lng * Math.PI) / 180, b = (lat * Math.PI) / 180; return V(Math.sin(a) * Math.cos(b), Math.sin(b), Math.cos(a) * Math.cos(b)).multiplyScalar(r); };
+// How near he has to come to one before he can land there.
+const NEAR = 75;
+
+// One of the four ships as this takes it: { key, row (as in flight.js SHIPS), make: gives what ships.js createShip does }.
+export const craftOf = (key) => ({ key, row: SHIPS[key], make: () => createShip(key) });
+// `place`: all there is of the world he is at (places.js); `calm`: he asked for less motion; `under`: he is on his way already, so the light of it lies over all from the first picture; `heavens`: { group, set, dispose }, a sky in place of its own (land/skies.js); a place may bring one, by the same name. `hear(one, { side, far })`:
+// told of everything that happens (flight.js `events`), with how far to one side of the picture it is, -1 to 1, and how far off.
+export const createFly = (canvas, { place: first_, calm = false, craft: first = craftOf("kestrel"), under = false, hear = () => {}, on = null, heavens = null } = {}) => {
+  const renderer = on || new THREE.WebGLRenderer({ canvas, antialias: true, powerPreference: "high-performance" }); renderer.outputColorSpace = THREE.LinearSRGBColorSpace; renderer.setClearColor(0, 1); renderer.autoClear = false;
+  const far = new THREE.Scene(), scene = new THREE.Scene(), camera = new THREE.PerspectiveCamera(LENS, 1, 0.12, 24000), SUN = V(1, 0, 0), BELOW = V(), lit = { sun: { value: SUN }, eye: { value: V() }, earth: { value: V(0, -1, 0) }, below: { value: BELOW } }, rocks = createRocks(lit), sparks = createSparks(), beam = createBeam(), rush = createRush(), dust = Array.from({ length: 170 }, () => V(9e9)), chips = [];
+  // All there is of the place he is at: it is put aside for the next one as he goes on.
+  let place = null, balls = [], worlds = [], sky = null, beside = null, lands = [], begin = {};
+  const madeOf = (next) => {
+    const its = next.balls.map((one) => ({ ...one, at: V(...(one.at || [0, 0, 0])) })), sun = V(...next.sun).normalize();
+    return { place: next, balls: its, sun, worlds: [next.earth ? createEarth(next.earth.maps, next.earth.towns, EARTH) : createWorld({ ...next.world, sunny: next.sunny }, its[0].r), ...(next.giant ? [createGiant({ ...next.giant, sunny: next.sunny }, its[1].r, its[1].at)] : next.twin ? [createWorld({ ...next.twin, sunny: next.sunny }, its[1].r, its[1].at)] : [])], sky: next.heavens || heavens || createSky(renderer, sun, { size: next.sunSize, ours: Boolean(next.earth), star: next.star, balls: its }), beside: next.beside ? createBeside(next.beside, its) : null };
+  };
+  const putAside = () => { for (const one of worlds) { far.remove(one.shell); scene.remove(one.solid); one.dispose(); } if (sky) { far.remove(sky.group); sky.dispose(); } if (beside) { far.remove(beside.group); beside.dispose(); } };
+  const take = (made) => {
+    putAside(); ({ place, balls, worlds, sky, beside } = made); if (beside) far.add(beside.group); SUN.copy(made.sun); BELOW.set(...(place.below || [0.14, 0.24, 0.42])); begin = { at: place.begin.at, ahead: place.begin.ahead, balls }; far.add(sky.group, ...worlds.map((one) => one.shell)); scene.add(...worlds.map((one) => one.solid));
+    // (A place he can land at stands on the ground of the first world, and a station of his over it.)
+    lands = place.marks.map((one) => ({ ...one, at: placeOf(one.lng, one.lat, balls[0].r + (one.dock ? balls[0].low + 34 : 0)), r: 5 }));
+  };
+  take(madeOf(first_)); far.add(rush.mesh); scene.add(rocks.group, sparks.mesh, beam.mesh);
+  let much = under ? 0.99 : 0, state = createFlight({ ship: first.key, row: first.row, ...begin }), ship = first.make(), width = 1, height = 1, ratio = 1, seconds = 0, round = 0.6; scene.add(ship.group);
+  const drones = Array.from({ length: DRONES + 2 }, () => { const one = createShip("drone", { shades: false }); scene.add(one.group); return one; }), leant = new THREE.Quaternion(), look = state.turn.clone(), gazing = createGazing(), ray = new THREE.Raycaster(), spot = V(), down = V(), dice = Math.random;
+  const spray = (at, many, quick, tint, { way = null, size = 0.07, lives = 0.6 } = {}) => { for (let n = 0; n < many; n += 1) { const v = V(dice() - 0.5, dice() - 0.5, dice() - 0.5).normalize().multiplyScalar(quick * (0.25 + dice())); if (way) v.add(way); sparks.add({ kind: 1, at: at.clone(), way: v, lives: lives * (0.4 + dice()), size, tint, streak: 0.06 }); } };
+  const heard = {
+    shot: ({ what, at, way }) => { if (what === "missile") return; sparks.add({ at: at.clone(), way: state.way.clone(), lives: what === "slug" ? 0.22 : 0.06, size: what === "slug" ? 1.5 : 0.32, tint: TINT[what] }); if (what === "slug") spray(at, 16, 26, TINT.slug, { way: way.clone().multiplyScalar(30).add(state.way), size: 0.03, lives: 0.3 }); },
+    hit: ({ at, what, much }) => { const far = Math.max(1, at.distanceTo(camera.position) / 90); sparks.add({ at: at.clone(), lives: 0.12, size: 0.9 * far, tint: [1, 0.7, 0.35] }); if (much > 1 || dice() < 0.5) spray(at, what === "drone" ? 7 : 4, 22, [1, 0.62, 0.25], { size: 0.05 * far, lives: 0.45 }); if (what === "rock" && dice() < 0.5) chip(at, 0.25, 9, dice(), V()); },
+    blast: ({ at, wide }) => { sparks.add({ kind: 2, at: at.clone(), lives: 0.7, size: wide * 0.18, to: wide * 0.75, tint: [1, 1, 1] }); sparks.add({ at: at.clone(), lives: 0.25, size: wide * 1.8, tint: [1, 0.75, 0.45] }); spray(at, 34, 60, [1, 0.6, 0.25], { size: 0.12 }); },
+    bump: ({ at }) => { sparks.add({ at: at.clone(), lives: 0.15, size: 1.2, tint: [1, 0.75, 0.45] }); spray(at, 22, 14, [1, 0.7, 0.35], { size: 0.03, way: state.way }); },
+    burst: ({ what, at, way, r, tone }) => { const big = what === "drone" ? 8 : r; sparks.add({ at: at.clone(), lives: 0.35, size: big * 3.4, tint: [1, 0.78, 0.5] }); for (let n = 0; n < 4; n += 1) sparks.add({ kind: 2, at: at.clone().add(V(dice() - 0.5, dice() - 0.5, dice() - 0.5).multiplyScalar(big * 0.7)), way: way.clone(), lives: 0.7 + dice() * 0.8, size: big * 0.25, to: big * (0.7 + dice() * 0.5), tint: [1, 1, 1] }); spray(at, 46, big * 7, [1, 0.6, 0.25], { way, size: 0.03 * big, lives: 1 }); if (what === "rock") for (let n = 0; n < 9; n += 1) chip(at, r * (0.05 + 0.13 * dice()), 6 + r * 1.6, tone, way); },
+  };
+  // Small pieces that only fly off and are gone: nothing hits them.
+  const chip = (at, r, quick, tone, way) => { if (chips.length > 60) chips.shift(); chips.push({ at: at.clone(), way: V(dice() - 0.5, dice() - 0.5, dice() - 0.5).normalize().multiplyScalar(quick * (0.4 + dice())).add(way), r, tone, shape: Math.floor(dice() * SHAPES), turn: new THREE.Quaternion(), axis: V(dice() - 0.5, dice() - 0.5, dice() - 0.5).normalize(), age: 9, left: 1.5 + 2 * dice() }); };
+
+  const draw = (flying, dt) => {
+    const { burn, open, charge } = state; camera.updateMatrixWorld(true); lit.eye.value.copy(camera.position); down.copy(nearest(state, state.at).ball.at).sub(state.at).normalize(); lit.earth.value.copy(down);
+    ship.group.position.copy(state.at); ship.group.quaternion.copy(state.turn).multiply(flying ? leant.setFromAxisAngle(V(0, 0, 1), state.bank) : leant.setFromAxisAngle(V(0, 1, 0), Math.PI)); ship.set({ burn: flying ? burn : 0.45, open, charge, sun: SUN, eye: camera.position, earth: down, below: BELOW, seconds });
+    // (Whichever is nearer lies over the other.)
+    if (worlds[1]) worlds[1].shell.renderOrder = nearest(state, camera.position).ball === balls[1] ? -4 : -6;
+    const seen = { tall: height * ratio, aspect: camera.aspect, lens: (camera.fov * Math.PI) / 180, seconds }; for (const one of worlds) one.set({ ...seen, eye: camera.position, sun: SUN }); sky.set({ eye: camera.position, ratio, ...seen }); beside?.set({ camera, sun: SUN, seconds, much: much < 0.995 ? 1 : 0 }); rush.set({ much, turn: state.turn, eye: camera.position, seconds, calm }); for (const one of worlds) one.shell.visible = much < 0.995;
+    rocks.set([...state.targets.filter((one) => one.kind === "rock"), ...chips]); let n = 0;
+    for (const one of state.targets) if (one.kind === "drone" && n < drones.length) { const it = drones[n]; n += 1; it.group.visible = true; it.group.position.copy(one.at); it.group.quaternion.copy(one.turn); it.group.scale.setScalar(Math.min(1, one.age)); it.set({ burn: 0.6, sun: SUN, eye: camera.position, earth: down, below: BELOW, seconds }); }
+    for (; n < drones.length; n += 1) drones[n].group.visible = false;
+    sparks.begin(dt);
+    for (const one of state.shots) { const far = Math.max(1, one.at.distanceTo(camera.position) / 60), quick = one.way.length(); if (one.kind === "missile") { sparks.show(one.at, 0.55 * far, TINT.missile); sparks.show(one.at.clone().addScaledVector(one.way, -1.6 / quick), 0.07 * far, [0.8, 0.8, 0.85], 1, one.way.clone().multiplyScalar(1.6 / quick)); if (dt > 0) sparks.add({ kind: 1, at: one.at.clone().addScaledVector(one.way, -2.2 * dt), along: one.way.clone().multiplyScalar(2.2 * dt), lives: 0.8, size: 0.07 * far, to: 0.32 * far, tint: [0.42, 0.33, 0.27] }); } else { const long = one.kind === "slug" ? 14 : 11; sparks.show(one.at.clone().addScaledVector(one.way, -long / quick), (one.kind === "slug" ? 0.34 : 0.13) * far, TINT[one.kind], 1, one.way.clone().multiplyScalar(long / quick)); sparks.show(one.at, (one.kind === "slug" ? 1.6 : 0.42) * far, TINT[one.kind]); } }
+    beam.set(flying ? state.beam : null, seconds); if (state.beam?.hit) { const far = Math.max(1, state.beam.to.distanceTo(camera.position) / 60); sparks.show(state.beam.to, 2.2 * far, [1, 0.6, 0.25]); }
+    // Dust that hangs in space: it shows how fast he goes.
+    if (flying) { const reach = 46, quick = state.way.length(), streak = state.way.clone().multiplyScalar(calm ? 0 : 0.02); for (const one of dust) { spot.copy(one).sub(state.at); if (spot.lengthSq() > reach * reach * 1.2) { one.set(dice() - 0.5, dice() - 0.5, dice() - 0.5).normalize().multiplyScalar(reach * (0.35 + 0.65 * dice())).addScaledVector(state.way, 0.12).add(state.at); continue; } const much = Math.min(1, quick / 60) * 0.3 * Math.min(1, spot.length() / 8); if (much > 0.01) sparks.show(one, 0.02 + spot.length() * 0.0006, [0.75 * much, 0.85 * much, much], quick > 20 && !calm ? 1 : 0, streak); } }
+    sparks.end(); // (What is far off is a picture of its own, laid down first: three draws all that is see-through after all that is solid, and stars would lie over the ship.)
+    ship.shade(renderer); renderer.clear(); renderer.render(far, camera); renderer.clearDepth(); renderer.render(scene, camera);
+  };
+  const markOf = (one) => { spot.copy(one.at).project(camera); const front = V().copy(one.at).sub(camera.position).dot(camera.getWorldDirection(V())) > 0; const side = V().copy(one.at).applyMatrix4(camera.matrixWorldInverse); return { to: [side.x, -side.y], x: ((spot.x + 1) / 2) * width, y: ((1 - spot.y) / 2) * height, front, wide: (one.r / one.at.distanceTo(camera.position)) * (height / 2 / Math.tan((camera.fov * Math.PI) / 360)), far: one.at.distanceTo(state.at) * balls[0].km }; };
+  const hides = (at, less = 0) => { const to = at.clone().sub(camera.position), far = to.length(), met = groundAt(state, camera.position, to.divideScalar(far)); return met !== null && met < far - less; };
+  return {
+    get renderer() { return renderer; }, get state() { return state; }, get ship() { return ship; }, get look() { return look; }, gazing, get lit() { return { sun: SUN, below: BELOW }; },
+    // For the way down to the ground (land/scene.js), which has a camera of its own. The world, the sky, and what flies about there, `left` of it (1 to 0) as he leaves it behind.
+    beyond: ({ at, turn, fov, left = 0, dt = 0, open = 1, cast = null }) => {
+      seconds += dt; camera.position.copy(at); camera.quaternion.copy(turn); camera.fov = fov; camera.updateProjectionMatrix(); camera.updateMatrixWorld(true); lit.eye.value.copy(at);
+      const seen = { tall: height * ratio, aspect: camera.aspect, lens: (fov * Math.PI) / 180, seconds }; for (const one of worlds) { one.set({ ...seen, eye: at, sun: SUN, open, cast }); one.shell.visible = true; } sky.set({ eye: at, ratio, ...seen }); beside?.set({ camera, sun: SUN, seconds, much: 1 }); rush.mesh.visible = false; renderer.clear(); renderer.render(far, camera); if (left <= 0) return;
+      state.shots.length = 0; for (const one of state.targets) one.at.addScaledVector(one.way, dt); rocks.set(state.targets.filter((one) => one.kind === "rock").map((one) => ({ ...one, r: one.r * left }))); let n = 0; for (const one of state.targets) if (one.kind === "drone" && n < drones.length) { drones[n].group.position.copy(one.at); drones[n].group.scale.setScalar(left); n += 1; } for (; n < drones.length; n += 1) drones[n].group.visible = false; sparks.begin(dt); sparks.end(); beam.mesh.visible = false; renderer.clearDepth(); renderer.render(scene, camera);
+    },
+    // He comes up out of the air again there, with everything round him new.
+    rise: ({ at, turn, way, eyes = turn, burn = 1, boost = false }) => { state = createFlight({ ship: state.ship, row: state.row, seed: state.seed + 1, ...begin, at: at.toArray(), hits: state.hits }); state.turn.copy(turn); state.way.copy(way); state.burn = burn; state.boost = boost; look.copy(eyes); sparks.clear(); chips.length = 0; for (const one of dust) one.setScalar(9e9); ship.group.visible = true; ship.group.scale.setScalar(1); scene.add(ship.group); },
+    size: (w, h, dots) => { width = w; height = h; ratio = dots; renderer.setPixelRatio(dots); renderer.setSize(w, h, false); camera.aspect = w / h; camera.updateProjectionMatrix(); },
+    choose: (craft) => { if (craft.key === state.ship) return; ship.dispose(); ship = craft.make(); scene.add(ship.group); changeShip(state, craft.key, craft.row); },
+    // The ship by itself, seen from all round, before he flies: nothing else moves. (It is turned to face the Sun, so that its front is lit.)
+    show: (dt) => {
+      seconds += dt; round += dt * (calm ? 0 : 0.16); const up = state.at.clone().sub(nearest(state, state.at).ball.at).normalize(), away = ship.long * 2.15 * Math.max(1, 1.45 / camera.aspect); state.way.set(0, 0, 0); state.open += ((state.row.shot.kind === "beam" && !calm ? 0.5 - 0.5 * Math.cos(seconds * 0.7) : 0) - state.open) * ease(4, dt); state.charge = state.open * 0.8; state.bank = 0;
+      camera.up.copy(up); camera.fov = 34; camera.updateProjectionMatrix(); camera.position.copy(V(-Math.sin(round) * away, away * 0.3, Math.cos(round) * away).applyQuaternion(state.turn).add(state.at)); camera.lookAt(state.at); camera.translateY(-away * 0.056 * Math.max(1, 1.8 / camera.aspect)); draw(false, dt);
+    },
+    // Back where he began, with the same count of what he has hit: there the light is good to look at a ship by.
+    home: () => { state = createFlight({ ship: state.ship, row: state.row, seed: state.seed + 1, ...begin, hits: state.hits }); sparks.clear(); chips.length = 0; round = 0.6; },
+    begin: () => { state.open = 0; state.charge = 0; look.copy(state.turn); sparks.clear(); for (const one of dust) one.setScalar(9e9); },
+    // On the way to another world: his ship straight ahead, and the light rushing by. (Gives how far that has come over all else, 0 to 1.)
+    trip: (dt) => {
+      seconds += dt; much = Math.min(1, much + dt / 1.5); const { long } = state.row; state.shots.length = 0; state.targets.length = 0; state.beam = null; state.open += (0 - state.open) * ease(3, dt); state.charge = 0; state.bank += (0 - state.bank) * ease(3, dt); state.burn += (1.2 - state.burn) * ease(4, dt); state.yaw = 0; state.pitch = 0;
+      state.way.lerp(V(0, 0, -1).applyQuaternion(state.turn).multiplyScalar(much < 1 ? state.row.boost : 0), ease(3, dt)); if (nearest(state, state.at).high > nearest(state, state.at).ball.low) state.at.addScaledVector(state.way, dt);
+      look.slerp(state.turn, ease(5, dt)); camera.quaternion.copy(look); camera.position.copy(V(0, long * 0.5 + 0.1, long * 2.1 + 1.2).applyQuaternion(look).add(state.at)); camera.rotateX(-0.03); camera.fov += ((calm ? LENS : LENS + 16) - camera.fov) * ease(2, dt); camera.updateProjectionMatrix(); draw(true, dt); return much;
+    },
+    // He is there: the next world in the place of the last, made ready behind the light.
+    arrive: async (next) => {
+      const made = madeOf(next), wait = new THREE.Scene(); wait.add(...made.worlds.map((one) => one.shell)); await renderer.compileAsync(wait, camera);
+      take(made); state = createFlight({ ship: state.ship, row: state.row, seed: state.seed + 1, ...begin, hits: state.hits }); state.burn = 1; look.copy(state.turn); sparks.clear(); chips.length = 0; for (const one of dust) one.setScalar(9e9);
+    },
+    // Where he is over the first of its worlds; and the same place again as it is by now, with him where he was.
+    where: () => overWorld(state.at, balls[0].r),
+    renew: (next) => { take(madeOf(next)); state.balls = balls; },
+    // One picture while he flies. `held`: { ahead, back, left, right, boost, fire, eyes (gaze.js) }; `pointer`: { x, y }, -1 to 1 from the middle, y up.
+    frame: (dt, held, pointer) => {
+      seconds += dt; much = Math.max(0, much - dt / 1.1); const { long } = state.row, wide = camera.aspect, mid = 0.07, soft = (v) => { const a = Math.max(0, Math.abs(v) - mid) / (1 - mid); return Math.sign(v) * a ** 1.35; };
+      ray.setFromCamera(pointer, camera); step(state, { ...held, x: soft(pointer.x * Math.min(1, wide / 1.4)), y: soft(pointer.y), aim: { from: ray.ray.origin.clone(), way: ray.ray.direction.clone() }, muzzles: ship.muzzles }, dt); for (const one of state.events.splice(0)) { heard[one.kind](one); spot.copy(one.at).applyMatrix4(camera.matrixWorldInverse); const away = spot.length(); hear(one, { side: away ? spot.x / away : 0, far: away }); }
+      for (let n = chips.length - 1; n >= 0; n -= 1) { const one = chips[n]; one.left -= dt; if (one.left <= 0) { chips.splice(n, 1); continue; } one.at.addScaledVector(one.way, dt); one.turn.multiply(leant.setFromAxisAngle(one.axis, 3 * dt)); one.r *= one.left < 0.6 ? 1 - dt * 3 : 1; }
+      look.slerp(state.turn, ease(7, dt)); gazing.step(held.eyes, dt); camera.quaternion.copy(gazing.turned(look)); camera.position.copy(V(0, long * 0.5 + 0.1, long * 2.1 + 1.2).applyQuaternion(camera.quaternion).add(state.at)); { const { ball, high } = nearest(state, camera.position), least = Math.min(12, ball.low * 0.6); if (high < least) camera.position.sub(ball.at).setLength(ball.r + least).add(ball.at); } camera.rotateX(-0.03);
+      const want = calm ? LENS : LENS + (state.boost ? 13 : 0); camera.fov += (want - camera.fov) * ease(3, dt); camera.updateProjectionMatrix(); draw(true, dt);
+      const marks = state.targets.filter((one) => one.kind === "drone" || one === state.aimed).map((one) => ({ ...markOf(one), kind: one.kind, aimed: one === state.aimed, hidden: hides(one.at) })), home = markOf({ at: V(), r: balls[0].r }), edge = camera.getWorldDirection(V()).angleTo(V().sub(camera.position)) - Math.asin(Math.min(1, balls[0].r / camera.position.length())), { ball, high } = nearest(state, state.at);
+      const places = lands.map((one) => ({ ...markOf(one), key: one.key, name: one.name, land: one.land, lng: one.lng, lat: one.lat, dock: Boolean(one.dock), hidden: hides(one.at, 8), near: one.at.distanceTo(state.at) - (one.dock ? 0 : balls[0].low) })).sort((a, b) => a.near - b.near);
+      return { speed: state.way.length() * ball.km, high: high * ball.km, over: ball.name || place.name, low: state.low, clear: much < 0.05, places, land: places[0]?.near < NEAR ? places[0] : null, hits: state.hits, ready: state.charge, marks, home: { ...home, seen: edge < ((camera.fov * Math.PI) / 360) * 1.05 } };
+    },
+    dispose: () => { ship.dispose(); for (const one of drones) one.dispose(); putAside(); rush.dispose(); rocks.dispose(); sparks.dispose(); beam.dispose(); if (on) return; renderer.dispose(); renderer.forceContextLoss(); },
+  };
+};

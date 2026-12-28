@@ -5,6 +5,7 @@ import React, { useMemo, useState } from "react";
 import { alwaysKey, alwaysOf, alwaysSaid, withAlways } from "../../runtime/space/age/always.js";
 import { askTerms, withAskAnswered } from "../../runtime/space/age/asks.js";
 import { choicesOf, findBrings, findSaid, FINDS, withChoice, withChoiceAlways } from "../../runtime/space/age/choices.js";
+import { remembered, worthOf } from "../../runtime/space/age/meetings.js";
 import { asksOf, askSaid, KINDS } from "../../runtime/space/age/programmes.js";
 import { RICH, richBrings } from "../../runtime/space/age/surprises.js";
 import { skillsOf } from "../../runtime/space/age/governed.js";
@@ -13,6 +14,12 @@ import { placeSaid } from "../../runtime/space/places.js";
 import { SEA_NAMES } from "./greenSaid.js";
 import { asksSaid, factionAt, factionBy, factionName } from "../../runtime/space/age/factions.js";
 import { FactionAsk } from "./Factions.jsx";
+import { nameBy } from "../../runtime/space/age/named.js";
+import { answersTo } from "../../runtime/space/age/names.js";
+import { LeaderChoice, PersonAsk } from "./people/People.jsx";
+import { PersonFace } from "./people/PersonFace.jsx";
+import { StandAsk, StandHead } from "./people/Stands.jsx";
+import { standsNow } from "../../runtime/space/age/stands.js";
 import { daySaid, moneySaid } from "./spaceView.js";
 import "./green.css";
 import "./countries.css";
@@ -66,6 +73,30 @@ function Faction({ one, world, when, said, answer, onFactions }) {
     {onFactions && <button type="button" className="oh-win-quiet" onClick={() => onFactions(who.id)}>See who they are</button>}
   </>;
 }
+// An admiral or a governor asks for what they want.
+function Person({ one, world, player, when, said, answer, onPeople }) {
+  const who = nameBy(world, one.about); if (!who) return null;
+  return <>
+    <div className="oh-aloft-head"><PersonFace one={who} date={when.date} /><h3><span data-no-translate="">{who.name}</span> {answersTo(world, player, who, when.date)?.says || "has changed their mind"}</h3></div>
+    <PersonAsk {...{ one: who, world, player, said, answer }} date={when.date} />
+    {onPeople && <button type="button" className="oh-win-quiet" onClick={() => onPeople(who.id)}>See who they are</button>}
+  </>;
+}
+// One of them wants his job. (Folded, only the heading of it stands there.)
+function Stands({ one, world, when, said, answer, onPeople, onColony }) {
+  const now = standsNow(world); if (!now) return null;
+  return <><StandHead now={now} date={when.date} /><StandAsk {...{ world, said, answer, onColony }} date={when.date} />{onPeople && <button type="button" className="oh-win-quiet" onClick={() => onPeople(one.about)}>See who they are</button>}</>;
+}
+// A fleet has nobody to lead it.
+function Leader({ one, world, when, said, answer, always }) {
+  return <>
+    <h3>Who leads <span data-no-translate="">{one.name}</span>?</h3>
+    <p>Each of the three is good at something else, and after something else.</p>
+    <LeaderChoice fleet={one.about} world={world} date={when.date} said={said} onPick={answer} />
+    <button type="button" className="oh-win-row" disabled={said.busy} onClick={() => answer("no")}><span>Nobody</span><em>You can choose somebody later</em></button>
+    <button type="button" className="oh-win-quiet" disabled={said.busy} onClick={() => always("no")}>Nobody, and don&apos;t ask me about any fleet</button>
+  </>;
+}
 function Rich({ one, world, said, answer, always }) {
   const { money, given, shared } = richBrings(world, one), people = (many) => many.toLocaleString("en-GB");
   return <>
@@ -75,6 +106,16 @@ function Rich({ one, world, said, answer, always }) {
     {[[one.about, one.name], [one.other.id, one.other.name]].map(([id, name], n) => <button type="button" className="oh-win-row oh-space-find" key={id} disabled={said.busy} onClick={() => answer(id)}><span>It belongs to <span data-no-translate="">{name}</span></span><em>{people(given[n])} more people go to live there</em></button>)}
     <button type="button" className="oh-win-row oh-space-find" disabled={said.busy} onClick={() => answer("share")}><span>They share it</span><em>{people(shared[0])} more people go to <span data-no-translate="">{one.name}</span>, and {people(shared[1])} to <span data-no-translate="">{one.other.name}</span></em></button>
     <button type="button" className="oh-win-quiet" disabled={said.busy} onClick={() => always("share")}>They share it, now and every time</button>
+  </>;
+}
+// The white ship that watches (runtime/space/age/meetings.js).
+function Ship({ world, said, answer }) {
+  const years = remembered(world) / 12, waited = worthOf(world, "wait"), guns = -worthOf(world, "guns");
+  return <>
+    <h3>A white ship stands at the edge of the solar system, and doesn't answer</h3>
+    <p>It is nobody's on the Earth. It has no guns that anybody can see, and it only watches.</p>
+    <button type="button" className="oh-win-row oh-space-find" disabled={said.busy} onClick={() => answer("wait")}><span>Let it watch</span><em>{`Whoever they are, they think better of you for ${years} years: ${waited} points of 100`}</em></button>
+    <button type="button" className="oh-win-row oh-space-find" disabled={said.busy} onClick={() => answer("guns")}><span>Raise your guns</span><em>{`It leaves at once, and they think worse of you for ${years} years: ${guns} points of 100`}</em></button>
   </>;
 }
 // What a country asks. (The same as on its own page: CountriesPage.jsx.)
@@ -90,7 +131,7 @@ function Country({ one, world, when, said, answer, onOthers }) {
   </>;
 }
 // (Where any of the answers can stand for good, a tick does it; the others have a button of their own that says what stands.)
-const TICKS = new Set(["dig", "wish", "faction", "country"]);
+const TICKS = new Set(["dig", "wish", "faction", "country", "person"]);
 /** What he has answered for good, each with a button to be asked again. */
 export function StandingAnswers({ world, when, said }) {
   const all = alwaysOf(world); if (!all.length) return null;
@@ -99,17 +140,17 @@ export function StandingAnswers({ world, when, said }) {
     {all.map(({ key, answer, times, last }) => { const one = alwaysSaid(key); return <div key={key}><span>{one.says}<em>{one.answers[answer]}</em>{times > 0 && <em>{times === 1 ? "Done once for you, on" : `Done ${times} times for you, last on`} <span data-no-translate="">{daySaid(last)}</span></em>}</span><button type="button" className="oh-win-quiet" disabled={said.busy} onClick={() => void said.write((was) => withAlways(was, key, "", when))}>Ask me again</button></div>; })}
   </article>;
 }
-const KIND = { country: Country, sea: Sea, runner: Runner, dig: Dig, wish: Wish, rich: Rich, faction: Faction };
+const KIND = { country: Country, sea: Sea, runner: Runner, dig: Dig, wish: Wish, rich: Rich, faction: Faction, leader: Leader, person: Person, stands: Stands, ship: Ship };
 const keyOf = (one) => (one.kind === "country" ? `country:${one.ask.kind}` : alwaysKey(one));
 // The first stands open, and the rest are a line each until he presses one: so what he needs next is never pushed off the card by what can wait.
-export function Choices({ world, player, when, said, onWorld, onFactions, onOthers }) {
+export function Choices({ world, player, when, said, onWorld, onFactions, onPeople, onOthers, onColony }) {
   const [chosen, setChosen] = useState(""), [forGood, setForGood] = useState(""), open = [...choicesOf(world).open, ...asksOf(world).map((ask) => ({ id: ask.id, kind: "country", ask }))]; if (!open.length) return null;
   const write = (one, how, always) => void said.write((was) => { if (one.kind !== "country") return (always ? withChoiceAlways : withChoice)(was, player, one.id, how, when); const done = withAskAnswered(was, player, one.id, how, when); return always && !done.problem ? withAlways(done.world, keyOf(one), how, when) : done; });
   // (What can't wait for ever comes first.)
   const all = [...open].sort((a, b) => Number(Boolean(b.stops)) - Number(Boolean(a.stops))), shown = all.some(({ id }) => id === chosen) ? chosen : all[0].id;
   return <>{all.map((one, n) => { const Ask = KIND[one.kind], folded = one.id !== shown; return <article className="oh-lands-first oh-choice" data-folded={folded ? "" : undefined} key={one.id}>
     {n === 0 && <small>{all.length === 1 ? "For you to decide" : `${all.length} things for you to decide`}</small>}
-    <Ask {...{ one, world, when, said, onWorld, onFactions, onOthers }} answer={(how) => write(one, how, forGood === one.id)} always={(how) => write(one, how, true)} />
+    <Ask {...{ one, world, player, when, said, onWorld, onFactions, onPeople, onOthers, onColony }} answer={(how) => write(one, how, forGood === one.id)} always={(how) => write(one, how, true)} />
     {!folded && TICKS.has(one.kind) && keyOf(one) && <label className="oh-space-tick"><input type="checkbox" checked={forGood === one.id} disabled={said.busy} onChange={(event) => setForGood(event.target.checked ? one.id : "")} /><span>Answer the same every time you are asked this</span></label>}
     {folded && <button type="button" className="oh-win-quiet oh-choice-open" aria-expanded="false" onClick={() => setChosen(one.id)}>Decide</button>}
   </article>; })}

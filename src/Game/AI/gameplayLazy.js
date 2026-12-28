@@ -107,6 +107,10 @@ export const stopTheEarth = hostOnly(async (...args) => (await spaceSkips()).sto
 export const skipInSpace = hostOnly(async (...args) => (await spaceSkips()).skipInSpace(...args));
 export const startTheEarth = hostOnly(async (...args) => (await spaceSkips()).startTheEarth(...args));
 export const backToTheDayYouLeft = hostOnly(async (...args) => (await spaceSkips()).backToTheDayYouLeft(...args));
+// Time that runs by itself on Earth (liveTime.js).
+const liveTime = () => import("./liveTime.js");
+export const runLive = hostOnly(async (...args) => (await liveTime()).runLive(...args));
+export const pauseLive = async () => (await liveTime()).pauseLive();
 // Intervene: stop the last turn after the events revealed so far (intervene.js).
 export const canInterveneInLastTurn = async (...args) => (await gameplay()).canInterveneInLastTurn(...args);
 export const interveneAfterEvent = hostOnly(async (...args) => (await gameplay()).interveneAfterEvent(...args));
@@ -348,6 +352,8 @@ export const cancelScene = async (...args) => (await gameplay()).cancelScene(...
 export const answerPhoneText = async (...args) => (await gameplay()).answerPhoneText(...args);
 export const answerPhoneGift = async (...args) => (await gameplay()).answerPhoneGift(...args);
 export const speakOnPhone = async (...args) => (await gameplay()).speakOnPhone(...args);
+// To somebody's face, in a city of his (gameplay.js speakFaceToFace).
+export const speakFaceToFace = async (...args) => (await gameplay()).speakFaceToFace(...args);
 export const answerPhoneGroup = async (...args) => (await gameplay()).answerPhoneGroup(...args);
 export const findDates = async (...args) => (await gameplay()).findDates(...args);
 // Somebody he has not met, one request a press (People, gameplay.js findSomebodyNew).

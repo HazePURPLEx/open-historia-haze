@@ -16,8 +16,11 @@ import { greatIn, REGIONS, withDoor, withRegionName, withTowards } from "./galax
 import { withSeaName } from "./green.js";
 import { withHim, withHimHome, withHisStay } from "./him.js";
 import { ORDER_NAMES, readOrders, withOrders, withoutOrders } from "./orders.js";
+import { withLissPresent, withLissTrade } from "./liss.js";
+import { withKnown } from "./others.js";
 import { withGiven } from "./programmes.js";
 import { ageOf, withAge } from "./record.js";
+import { SPACE_CLIMB } from "../../rules/numbers.js";
 import { withSale } from "./sales.js";
 import { withGate } from "./starMap.js";
 import { TREE, withFunding, withResearch, withRest } from "./tree.js";
@@ -40,13 +43,15 @@ const his = (found = TREE.map(({ name }) => name).filter((name) => !LEFT.include
     },
   },
 });
+// (Nothing has to be done out there first: each of those deleted on the Rules & AI page, deeds.js.)
+const FREE = Object.fromEntries(SPACE_CLIMB.filter(({ id }) => !/-(least|days|works)-|door/.test(id)).map(({ id }) => [id, ""]));
 const json = (value) => JSON.parse(JSON.stringify(value)), tell = (world, ...lines) => withOrders(world, HIM, lines.map((one) => `[SPACE] ${one}`).join("\n"), when, { countries: LANDS });
 // Said comes to pressed: the same world, to the last figure.
 const same = (world, line, press) => { const said = tell(world, line), pressed = press(world); assert.equal(pressed.problem, undefined, `${line}: ${pressed.problem}`); assert.equal(said.answers[0].done, true, `${line}: ${said.answers[0].says}`); assert.deepEqual(json(said.world), json(pressed.world), line); assert.notDeepEqual(json(said.world), json(world), `${line} did nothing`); return said.answers[0].says; };
 const at = (world, id, change) => { const own = asColony(world, id, DAY); return change(own.world, own.id); };
 
 test("every order said in chat comes to what its button does", () => {
-  const world = his(), all = new Set(), one = (line, press, from = world) => { all.add(readOrders(`[SPACE] ${line}`)[0].order); return same(from, line, press); };
+  const world = { ...his(), builtInRules: FREE }, all = new Set(), one = (line, press, from = world) => { all.add(readOrders(`[SPACE] ${line}`)[0].order); return same(from, line, press); };
   assert.match(one("research | tech: The Far Door", (was) => withResearch(was, "The Far Door", when)), /The Far Door about \d+ \w+ \d{4}/);
   one("research | spend: full", (was) => withFunding(was, "crash")); one("research | tech: Seed Ships | spend: little", (was) => withResearch(withFunding(was, "low").world, "Seed Ships", when));
   const busy = withResearch(world, "Thinking Star", when).world; one("research | stop: Thinking Star", (was) => withRest(was, "Thinking Star"), busy);
@@ -74,6 +79,7 @@ test("every order said in chat comes to what its button does", () => {
   const asked = withAge(world, () => ({ countries: { asks: [{ id: "ask:1", country: "Japan", kind: "ride", on: DAY }, { id: "ask:2", country: "France", kind: "power", on: DAY }] }, choices: { open: [{ id: "dig:1", kind: "dig", on: DAY, about: "colony-1", name: "Ares", finds: ["cave", "platinum"] }, { id: "sea:mars", kind: "sea", on: DAY, about: "mars", name: "Mars" }] } }));
   one("answer | to: Japan | say: for nothing", (was) => withAskAnswered(was, HIM, "ask:1", "give", when), asked); one("answer | to: France | say: yes", (was) => withAskAnswered(was, HIM, "ask:2", "sell", when), asked); one("answer | to: Ares | say: A seam of platinum", (was) => withChoice(was, HIM, "dig:1", "platinum", when), asked); one("name | what: the sea on Mars | call it: Amara's Sea", (was) => withChoice(was, HIM, "sea:mars", "Amara's Sea", when), asked);
   const asking = withAge(world, () => ({ factions: [{ id: "faction-1", kind: "city", name: "Ares", since: "2030-01-20", of: ["colony-1"], mood: 60, wants: "council", on: DAY }] })); one("faction | name: the people of Ares | do: refuse", (was) => withFactionAnswer(was, HIM, "faction-1", "no", when), asking);
+  const met = withKnown(world, "liss", "met", DAY); one("liss | do: trade | want: building | give: people", (was) => withLissTrade(was, HIM, { want: "building", give: "people" }, when), met); one("liss | do: present", (was) => withLissPresent(was, HIM, when), met);
   assert.deepEqual([...all].sort(), ORDER_NAMES.filter((name) => !GOODS.has(name)).sort(), "every order there is was tried");
 });
 

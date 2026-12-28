@@ -62,6 +62,10 @@
 //            pieces ("when in war, it doesnt play the war song"), carried on
 //            into the war room and out of it without a break; unless the
 //            scenario has music of its own for it, or for the game.
+//   space    the Space screen is open. Its music is made for it and is played
+//            by spaceSound.js: here everything else goes out, and `onSpace` is
+//            told when space's may sound (after the loading music's end, with
+//            the music on, the page seen and nothing else being listened to).
 //   war      the war room is open, or a battlefield is shown. Legionnaire,
 //            and Vanguard (MUSIC_WAR_PIECES), one after the other as a list
 //            plays; which of them a game's war room starts on is picked
@@ -353,7 +357,7 @@ export const MUSIC_SWELL = Object.freeze({ seconds: 6, fadeIn: 300 });
 // big hit.
 export const PASSAGE_LOADS = Object.freeze({ kept: 5, shortest: 0.5, least: 1, most: 40, unknown: 6, margin: 0.5 });
 
-export const MUSIC_SCENES = Object.freeze(["menu", "loading", "game", "atWar", "war"]);
+export const MUSIC_SCENES = Object.freeze(["menu", "loading", "game", "atWar", "war", "space"]);
 
 // Out of 100, as the slider shows it. Quiet: it is under the game, not over it.
 export const DEFAULT_MUSIC_VOLUME = 25;
@@ -481,6 +485,7 @@ export const createMusicDirector = ({
   // the menu, a game and its war room start on.
   random = Math.random,
   onNowPlaying = null,
+  onSpace = null,
   trackAddress = null,
   releaseAddress = null,
   tracks = MUSIC_TRACKS,
@@ -540,6 +545,8 @@ export const createMusicDirector = ({
   // A scenario's: one list a situation, of tracks as the hub's list resolved
   // them. One of these that cannot be played gives way to the game's own.
   const lists = Object.fromEntries(SCENARIO_MUSIC_SITUATIONS.map((key) => [key, playlist(key)]));
+  // Space's music is not played from here (onSpace): a list with nothing in it.
+  const spaces = playlist("space");
   const pieces = [quiet, ...Object.values(builds).map((build) => build.ch)];
   const playlists = [channels.war, themes, channels.game, ...Object.values(lists)];
   // The lists whose files are the game's own, beside the page: never asked
@@ -592,6 +599,9 @@ export const createMusicDirector = ({
   try { loads = loadSecondsOf(memory?.read()); } catch { /* nothing remembered */ }
   // The hub track last said to be sounding.
   let playing = null;
+  // It is the turn of space's own music (settle), and whether that was last told to sound.
+  let inSpace = false;
+  let spaceTold = false;
 
   const settings = () => read();
   const audible = () => {
@@ -643,6 +653,7 @@ export const createMusicDirector = ({
   // is whatever the game plays.
   const voiceOf = (where) => {
     if (where === "menu") return quiet;
+    if (where === "space") return spaces;
     const own = where === "loading" ? lists.loading : where === "war" ? lists.battle : where === "atWar" ? lists.atWar : lists.game;
     if (usable(own)) return own;
     if (where === "atWar" && usable(lists.game)) return lists.game;
@@ -798,6 +809,7 @@ export const createMusicDirector = ({
     }
     if (on && watching()) startTick();
     else stopTick();
+    if (spaceTold !== (on && inSpace)) { spaceTold = on && inSpace; onSpace?.(spaceTold); }
     announce();
   };
 
@@ -1107,7 +1119,9 @@ export const createMusicDirector = ({
   const settle = () => {
     clearBreath();
     if (scene === "menu" || scene === "loading") return;
+    inSpace = scene === "space";
     sound(voiceOf(scene));
+    refresh();
   };
 
   // The loading music ends: over `ms`, dying away after a hit has rung (a
@@ -1274,8 +1288,8 @@ export const createMusicDirector = ({
     settle();
   };
 
-  const enter = { menu: toMenu, loading: toLoading, game: toPlay, atWar: toPlay, war: toWar };
-  const inPlay = (where) => where === "game" || where === "atWar";
+  const enter = { menu: toMenu, loading: toLoading, game: toPlay, atWar: toPlay, space: toPlay, war: toWar };
+  const inPlay = (where) => where === "game" || where === "atWar" || where === "space";
 
   // The scene's voice is another than it was (the scenario's lists arrived or
   // changed, or one of them could not be played): what sounds follows. The
@@ -1298,6 +1312,7 @@ export const createMusicDirector = ({
     if (!MUSIC_SCENES.includes(to) || to === scene) return;
     const from = scene;
     scene = to;
+    if (from === "space") { inSpace = false; refresh(); }
     // The menu's slow watch is not the one a game opening needs: the next
     // refresh starts it again at the pace of the scene.
     if (from === "menu") stopTick();
@@ -1420,10 +1435,11 @@ export const reopensDrawnGame = (gameId, openingId = "") => Boolean(gameId)
   && (!openingId || String(openingId) === String(gameId));
 
 // The scene, from what the game's screen knows (GameUI/main.jsx).
-export const musicSceneOf = ({ inMenu = false, loading = false, atWar = false, war = false } = {}) => {
+export const musicSceneOf = ({ inMenu = false, loading = false, atWar = false, war = false, space = false } = {}) => {
   if (inMenu) return "menu";
   if (loading) return "loading";
   if (war) return "war";
+  if (space) return "space";
   return atWar ? "atWar" : "game";
 };
 
@@ -1512,6 +1528,7 @@ let started = null;
 let holdFor = null;
 export const startMusic = ({
   env = {},
+  onSpace = null,
   win = typeof window === "undefined" ? null : window,
   doc = typeof document === "undefined" ? null : document,
 } = {}) => {
@@ -1523,6 +1540,7 @@ export const startMusic = ({
     timers: { set: (fn, ms) => win.setTimeout(fn, ms), clear: (id) => win.clearTimeout(id) },
     now: () => (typeof win.performance?.now === "function" ? win.performance.now() : Date.now()),
     memory: loadSecondsMemory(win),
+    onSpace,
     onNowPlaying: (track) => {
       nowPlaying = track;
       for (const listener of nowPlayingListeners) listener();

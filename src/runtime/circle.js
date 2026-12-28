@@ -161,6 +161,8 @@ export const normalizePerson = (raw) => {
   // him"), and when he last saw them.
   person.standing = standingOf(raw.standing);
   person.lastSeen = dateOf(raw.lastSeen);
+  // The day they died, where it is known.
+  const died = person.status === "dead" ? dateOf(raw.died) : ""; if (died) person.died = died;
   // Since when he has known them.
   person.since = dateOf(raw.since);
   // What they are to him, and what they have been. One of his friends (an old save's) is a friend; of those he does not
@@ -783,6 +785,13 @@ export const withMetByPlans = (before, after) => {
     return person.stage ? { ...seen, met: oneLine(plan.where ? `${plan.what}, ${plan.where}` : plan.what, 200) } : withStage(seen, "met", plan.date);
   }) : [];
   return changed ? { ...after, circle: { ...after.circle, people } } : after;
+};
+// Whoever's card has turned "dead" between two worlds died that day, unless the card says which. Asked wherever a change is written down
+// (recordChanges.js), so that nobody who writes one has to think of it. Of somebody whose card came as a dead one's, the day isn't known.
+export const withDeathDays = (before, after, date) => {
+  if (!dateOf(date) || !after?.circle || before?.circle === after.circle) return after;
+  const alive = new Set(list(before?.circle?.people).filter((person) => person?.status !== "dead").map((person) => person?.id || fold(person?.name))), dies = (person) => person?.status === "dead" && !person.died && alive.has(person.id || fold(person.name));
+  return list(after.circle.people).some(dies) ? { ...after, circle: { ...after.circle, people: after.circle.people.map((person) => (dies(person) ? { ...person, died: dateOf(date) } : person)) } } : after;
 };
 const notMetYet = (circle) => {
   const names = normalizeCircle(circle).people.filter((p) => p.group === "people" && p.status !== "dead" && neverMet(p)).map((p) => p.name);

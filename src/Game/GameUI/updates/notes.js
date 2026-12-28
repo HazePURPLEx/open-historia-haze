@@ -53,6 +53,264 @@ import { RELEASES } from "./notesReleases.js";
 // The updates since the notice existed, newest first (new ones at the top); with the past (notesPast.js) they
 // make UPDATES, newest first by date.
 const NEW_UPDATES = [
+  // The same buttons on every place's card (src/Game/Getting/).
+  {
+    id: "2026-12-one-way-anywhere",
+    kind: "minor",
+    date: "2026-12-31",
+    banners: [{
+      title: "One way to get anywhere",
+      items: [
+        "Zoom in, press a place, go there. It works the same on the Earth's maps and in Space, and the buttons are at the top of every card.",
+        "Go there: you travel, and the card says on what day you arrive. On the Earth you are there the same day, in any town you choose.",
+        "Fly there: in your own ship, from wherever you are.",
+        "Walk here: in a colony of yours, once you are in it.",
+        "Stay a week, a month or until you say, or make it your home. Your plans go on where you are.",
+      ],
+    }],
+  },
+  // Somebody up there who wants his job (docs/integration/space-age/next/stands.md).
+  {
+    id: "2026-12-wants-your-job",
+    kind: "major",
+    date: "2026-12-31",
+    banners: [{
+      theme: "spaceAge",
+      scene: "stands",
+      title: "Somebody wants your job",
+      lead: "An admiral or a governor who is better known than you can stand against you. They say so a year ahead, and you always keep your job.",
+      sections: [
+        { heading: "Who stands with whom", icon: "people", items: ["See which colonies stand with you and which with them, with every reason. A visit, a holiday or a monument can change their minds."] },
+        { heading: "Four answers", icon: "chess", items: ["Make them your second, let the colonies choose, send them to a far star, or say no."] },
+        { heading: "If they leave", icon: "flag", items: ["The colonies that chose them go with them. From a year later you can win them all back."] },
+        { heading: "Where to find it", icon: "map", items: ["Open Space and press People. Every number is under Rules & AI."] },
+      ],
+      button: "To the stars",
+    }],
+  },
+  // Monuments, holidays and what they call you (docs/integration/space-age/next/legend.md).
+  {
+    id: "2026-12-your-legend",
+    kind: "major",
+    date: "2026-12-30",
+    banners: [{
+      theme: "spaceAge",
+      scene: "legend",
+      title: "Your legend",
+      lead: "Your great days in space are kept for good: the first landing, a new star, a world turned green. You decide how your people remember them.",
+      sections: [
+        { heading: "Put up a monument", icon: "flag", items: ["A statue, a column, an arch, a garden, a ship or a flame, for you, for whoever did it, or for the people who live there."] },
+        { heading: "Give them a holiday", icon: "calendar", items: ["Name the day, and a colony keeps it every year. Those who keep it like you better."] },
+        { heading: "What they call you", icon: "star", items: ["Your greatest day gives you a name up there, and people bring your great days up."] },
+        { heading: "Where to find it", icon: "map", items: ["Open You and press Your legend, or press People in Space. Every number is under Rules & AI."] },
+      ],
+      button: "To the stars",
+    }],
+  },
+  // Admirals and governors with a face and a wish (docs/integration/space-age/next/people.md).
+  {
+    id: "2026-12-people-in-space",
+    kind: "major",
+    date: "2026-12-29",
+    banners: [{
+      theme: "spaceAge",
+      scene: "people",
+      title: "People who matter in space",
+      lead: "Your fleets have admirals now, and your worlds have governors people talk about. Each has a face, a skill and something they want.",
+      sections: [
+        { heading: "Choose who leads", icon: "people", items: ["Three offer to lead a fleet. Each is good at something else, and wants something else."] },
+        { heading: "What they want", icon: "heart", items: ["Every few years they ask you for it. Give it, trade it or say no, and they remember."] },
+        { heading: "What they are known for", icon: "star", items: ["A new star or a new colony makes them known. Their page shows every reason they are loyal, or not."] },
+        { heading: "Where to find them", icon: "map", items: ["Open Space and press People. You can talk to any of them, and change every number under Rules & AI."] },
+      ],
+      button: "To the stars",
+    }],
+  },
+  // Walking in one's own colonies (docs/integration/space-age/next/walking.md).
+  {
+    id: "2026-12-walk-here",
+    kind: "minor",
+    date: "2026-12-28",
+    banners: [{
+      title: "Walk in your own colonies",
+      items: [
+        "Travel to one of your colonies, open its card and press Walk here: you go through its streets on foot, with the buildings you put there.",
+        "Meet the people who live there. Stand near somebody and press E to talk to them, by typing, as on your phone.",
+        "Under glass domes the locks let you out in your suit. Where you have made the air good, you just walk on.",
+        "Every world pulls as hard as it really does, so on the Moon you jump high. Where there is no air you see the stars by day.",
+        "Press I for your things. Weapons you have with you are on 1 to 9, and work on anyone and anything.",
+        "What you do there counts: people you kill are dead, and a dome you break has to be mended. It is one change, with its Undo.",
+      ],
+    }],
+  },
+  // What he does in one part and what it does in another (docs/integration/links/README.md).
+  {
+    id: "2026-12-what-you-do-counts",
+    kind: "minor",
+    date: "2026-12-28",
+    banners: [{
+      title: "What you do counts everywhere",
+      items: [
+        "You get Fame for leading a country, winning a war, millions of customers, founding a religion, millions of followers and big discoveries.",
+        "Your Fame doesn't fade while you lead a country, or while a million people buy from you or follow your religion.",
+        "When you demand a country, your followers there come out into the streets for you, and the men of your boroughs stand with your robots and guards.",
+        "What you do in a vote counts more for every borough you hold in that country, and more still in a race for a seat in one of them.",
+        "Your companies, your streets, your religions and your Fame each list what they do elsewhere. Press a line to go there.",
+        "All the numbers are on your scenario's Rules & AI page, for you to change.",
+      ],
+    }],
+  },
+  // Dev mode, its second part (docs/integration/dev-mode/README.md).
+  {
+    id: "2026-12-dev-mode-anything",
+    kind: "minor",
+    date: "2026-12-28",
+    banners: [{
+      title: "Dev mode does more",
+      items: [
+        "Any ship can be built from the first day, as many as you like. They cost nothing to build or to keep.",
+        "Ships and you yourself are anywhere the day you go, on any world of any star.",
+        "Own any place: a colony on any world, any region of the galaxy, free land on the Atlas, or a home anywhere on the map.",
+        "Add anybody you want to know, and change the date.",
+        "Money goes up to £1,000tn now.",
+      ],
+    }],
+  },
+  // Dev mode (docs/integration/dev-mode/README.md).
+  {
+    id: "2026-12-dev-mode",
+    kind: "minor",
+    date: "2026-12-28",
+    banners: [{
+      title: "Dev mode, for testing",
+      items: [
+        "A switch under Cheats, in Dev mode. It is off in every game until you switch it on, and a sign on the screen says when it is on.",
+        "While it is on you can build any superweapon at any star, for nothing. It is ready at once, and does what you tell it at once.",
+        "The great works cost nothing and need nothing first, and what you build in Space is finished at once.",
+        "Set your money to what you like, find all research, and finish everything you are building.",
+        "Switch it off and the usual rules are back. What you made stays, and each change has its Undo.",
+      ],
+    }],
+  },
+  // Ten more superweapons (docs/integration/space-weapons/README.md).
+  {
+    id: "2026-12-ten-superweapons",
+    kind: "major",
+    date: "2026-12-28",
+    banners: [{
+      theme: "spaceAge",
+      scene: "tenWeapons",
+      title: "Ten more superweapons",
+      lead: "Freeze a world, fold a star, or drop an army from the Sun.",
+      sections: [
+        { heading: "For war", icon: "swords", items: ["The Rookery is a carrier as long as a country, full of robot craft. It counts as 200 Cruisers, and pirates keep away from it.", "The Falling Legion drops a million robot soldiers into a war on the Earth. The Long Stone empties one region and leaves a crater you can see from space."] },
+        { heading: "For whole worlds", icon: "map", items: ["The Long Winter is a shade as wide as a world. Hang it before a planet and it freezes over, until you take it away.", "The Comet Rain makes a sea world out of a dry one. The Core Thief takes a world's heart, and with it more metal than you can use."] },
+        { heading: "For the stars", icon: "star", items: ["The Flare Hook burns the pirates at a star, the Listening Dark hears their raids before they come, and the Mirror Shore keeps them away from a star for good.", "The Black Seed folds a star into a black hole, with your worlds still round it."] },
+        { heading: "Where to find them", icon: "eye", items: ["Open Space, zoom out to the galaxy, and its card says what each one needs. You can change them all under Rules & AI."] },
+      ],
+      button: "To the stars",
+    }],
+  },
+  // The slower climb to the stars (docs/integration/space-age/next/slower-climb.md).
+  {
+    id: "2026-12-slower-climb",
+    kind: "minor",
+    date: "2026-12-28",
+    banners: [{
+      title: "The climb to the stars",
+      items: [
+        "The first years in space are as quick as ever. After that, great discoveries take longer, and each needs something you have done out there: people at other stars, green worlds, great cities.",
+        "Each discovery's card shows what it needs and how far you are.",
+        "Your first region of the galaxy begins once your people live at five other stars.",
+        "The great works open sooner, from three regions on.",
+        "The Vault gives you the way to faster than light, and you find Warp One yourself.",
+        "You can change every one of these numbers under Rules & AI.",
+      ],
+    }],
+  },
+  // The middle of the map high over the galaxy (Game/Space/zoom/levels.js `outwards`, `inGalaxy`).
+  {
+    id: "2026-12-space-map-steady",
+    kind: "minor",
+    date: "2026-12-28",
+    banners: [{
+      title: "The map of space stays with you",
+      items: [
+        "Scroll out anywhere in the galaxy and the map stays over that spot. It used to throw you far out into empty, black space.",
+        "Scrolling and dragging stop at the edge of the galaxy, so you can't get lost outside it.",
+        "Scroll in near the edge and you come to a star there, and not to the last star you visited.",
+        "When you fly back to a star from far away, the map rises, crosses over and comes down, so you see where you are going.",
+      ],
+    }],
+  },
+  // Comets whose tail streams off them (docs/integration/space-age/next/looks.md).
+  {
+    id: "2026-12-comet-tails",
+    kind: "minor",
+    date: "2026-12-28",
+    banners: [{
+      title: "Comets with real tails",
+      items: [
+        "A comet's tail is now dust and gas that streams off it: it hangs back, bends as it swings past the star, and fades out.",
+        "A comet has a soft glowing cloud round its heart, brighter the closer it is to the star.",
+      ],
+    }],
+  },
+  // Sound and music for space (docs/integration/space-sound/README.md).
+  {
+    id: "2026-12-space-sound",
+    kind: "minor",
+    date: "2026-12-28",
+    banners: [
+      {
+        title: "Space has sound",
+        items: [
+          "Space has its own music now: a quiet piece for looking around, and two techno pieces. They take turns.",
+          "Go close to a black hole and you hear it hum. The closer you are, the louder it gets.",
+          "Send a fleet to another star and you hear its hyperdrive.",
+          "Fly your own ship and you hear its engine and its guns. Each of the four sounds different.",
+          "Sound effects have their own volume now: Settings, Sound.",
+        ],
+      },
+    ],
+  },
+  // Designing his own ships (docs/integration/space-age/next/design-ships.md). It goes out with flying them: the date is the day it does.
+  {
+    id: "2026-12-design-ships",
+    kind: "major",
+    date: "2026-12-28",
+    banners: [{
+      theme: "spaceAge",
+      scene: "design",
+      title: "Design your own ships",
+      lead: "Pick the hull, guns, engines and colours, then see your whole fleet wearing them.",
+      sections: [
+        { heading: "Put it together", icon: "gear", items: ["Open Space, press Fleets, then Design your ships.", "Four hulls, four guns and three engines, and every part fits every other. Ten paints and five engine lights."] },
+        { heading: "All your ships", icon: "star", items: ["Your Cruisers take the design, and your other ships its colours, on every map.", "It costs nothing, and you can change it on any day."] },
+        { heading: "When you fly it", icon: "eye", items: ["Fly it yourself once you have bought any ship. It costs nothing more.", "The hull sets how fast it is and how it turns, the gun how it shoots. Each engine is better at one thing.", "You can change the engines' numbers under Rules & AI."] },
+      ],
+      button: "To the yard",
+    }],
+  },
+  // Flying your own ship (docs/integration/space-age/next/flying.md).
+  {
+    id: "2026-12-your-own-ship",
+    kind: "major",
+    date: "2026-12-28",
+    banners: [{
+      theme: "yourShip",
+      title: "Fly your own ship",
+      lead: "Buy a ship, take the controls, and fly it round the Earth, to the planets and down to your bases.",
+      sections: [
+        { heading: "Your ship", icon: "star", items: ["Pick one of four ships, each with its own gun. Own them all if you like, and change between flights.", "Each costs £50 million. You need Life Support and a launch site of your own."] },
+        { heading: "Fly", icon: "plane", items: ["Open Space, look at the Earth's card, and press Fly.", "The mouse steers and shoots. W, A, S and D move you, and Shift is faster."] },
+        { heading: "The planets", icon: "map", items: ["Press M to swap to the map of space. Your ship stands on it, right where you left it.", "Pick a world or a colony there, press Fly there, and you are back at the controls on your way, with no loading screen.", "Time goes by on the way, on the Earth as well."] },
+        { heading: "Your menus", icon: "star", items: ["Press Tab for your phone, your people and your fleets over the view from your ship. Press it again to fly on.", "Your ship and time itself wait while you read, and nothing shoots at you."] },
+        { heading: "Land", icon: "flag", items: ["Fly close to one of your bases or colonies and press E."] },
+      ],
+      button: "Take the controls",
+    }],
+  },
   // Weapons among his things (docs/integration/space-age/next/arms.md).
   {
     id: "2026-12-weapons-you-carry",
@@ -66,6 +324,23 @@ const NEW_UPDATES = [
         "Build one yourself in your Workshop: say which weapon it is, and it goes among your Things when it is done.",
         "Is something you already own a weapon? Press it among your Things, then Change, and say which.",
         "Mended: press any building or free plot in a colony on the ground, and its card opens.",
+      ],
+    }],
+  },
+  // Live time on Earth beside the skips (docs/integration/live-time).
+  {
+    id: "2026-12-live-time",
+    kind: "minor",
+    date: "2026-12-28",
+    banners: [{
+      title: "Time runs by itself",
+      items: [
+        "Pause, Play and Fast stand on the date bar, beside the skips: a day a second, or a month a second.",
+        "Your companies, the votes, the wars, the countries and the people in your life all move day by day while you watch.",
+        "What happens is told on its own day. Time stops by itself on the day of a vote and when something needs your answer.",
+        "Space goes by the same clock: your colonies and fleets move while you watch, and the Earth goes on while you fly.",
+        "It asks the AI nothing. Actions you have written still wait for a skip.",
+        "Undo takes you back to where you pressed Play, or to the last month it kept.",
       ],
     }],
   },
@@ -126,6 +401,42 @@ const NEW_UPDATES = [
       title: "Ordinary scenes, put right",
       items: [
         "When something doesn't go in an ordinary scene, it is undone completely: nobody is left lying across anybody else.",
+      ],
+    }],
+  },
+  // Exotic planets (docs/integration/space-age/next/exotic.md).
+  {
+    id: "2026-12-exotic-planets",
+    kind: "minor",
+    date: "2026-12-28",
+    banners: [
+      {
+        title: "Exotic planets",
+        items: [
+          "Eight new kinds of planet circle other stars, from a world with one great eye of water to a giant with rings wider than any other. One of each is close to the Sun, and there are many more far out.",
+          "Each gives you something once people of yours live there. An eye world grows food all year, a diamond world has diamonds to sell, a broken world has its metal lying open, and living light gives you living seeds.",
+          "An aurora world powers everything round its star. A boiling giant fills up your fleets, and the docks in the rings of a vast giant build ships faster.",
+          "Twin worlds circle each other, and you can settle both.",
+          "There are stars like no other to find too, eight kinds of them: a failed star that only glows, a pulsar with its two turning beams, giants that would swallow the Earth, two suns that touch. A real one of each stands where it really stands, such as Rigel and VY Canis Majoris.",
+          "Every number of it is on the Rules & AI page, under Exotic worlds in space.",
+        ],
+      },
+    ],
+  },
+  // The first signs of somebody else out there (docs/integration/space-age/next/others.md).
+  {
+    id: "2026-12-not-of-the-earth",
+    kind: "minor",
+    date: "2026-12-28",
+    banners: [{
+      title: "You're not alone out there",
+      items: [
+        "Your first town off the Earth finds something nobody on the Earth could have made. Later a signal comes in that nobody can read, and then a white ship that only watches. Let it, or raise your guns.",
+        "Send people to live at another star, and somebody comes to speak with you.",
+        "Trade with them, send them presents and sign a treaty, on the new page Peoples in Space. Every reason they like you or don't is shown there.",
+        "Plants and animals live on many worlds of other stars. All you find stand in the book of life, under Life in Space, each with a picture.",
+        "Thirty young peoples live in the galaxy. Leave them alone, watch them, trade with them or help them on.",
+        "Every people has a home like no other world. Meet them, and you see it on the map as it is: rings of forest, seas of floating leaves, a whole planet of terraces.",
       ],
     }],
   },
@@ -507,7 +818,7 @@ const NEW_UPDATES = [
         sections: [
           { heading: "The near stars", icon: "eye", items: ["Send a ship and be the first to know what its worlds are like. Send an Ark and its people found a colony there.", "With Star Gates, whole fleets step through on the day they leave."] },
           { heading: "Sights on the way", icon: "star", items: ["A huge black hole in the middle of the galaxy, and more to find among the stars.", "Asteroid fields you can fly into, and comets, Halley's among them on its real date.", "Planets that look nothing alike: deserts, salt flats, cracked ice, rivers of fire. Red giants, white dwarfs and pairs of stars, with clouds of gas between them."] },
-          { heading: "Region by region", icon: "map", items: ["Your first colony round another star begins to fill its region. Open the next from a colony of yours, or by a door.", "Five great places each have a prize for getting there. To hold it all is the work of many centuries."] },
+          { heading: "Region by region", icon: "map", items: ["Your first region begins to fill once your people live at five other stars. Open the next from a colony of yours, or by a door.", "Five great places each have a prize for getting there. To hold it all is the work of many centuries."] },
           { heading: "Twelve great works", icon: "star", items: ["A ring round a star, a lighthouse no pirate dares come near, a library that finishes your research. There is only ever one of each, and you choose where it stands.", "They take years to build. You see each one on the galaxy and beside its star.", "A governor can build them for you, if you say so."] },
           { heading: "Say it and it's done", icon: "phone", items: ["Once the galaxy is open to you, your Advisor has a second chat for it. Say what you want done up there, in your own words."] },
         ],

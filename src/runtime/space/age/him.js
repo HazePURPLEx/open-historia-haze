@@ -10,12 +10,13 @@
 //
 // Whoever comes is somebody he knows and is grown up (people.js). Nothing on the way goes wrong. Pure.
 import { addGameDays, diffGameDays } from "../../gameDates.js";
+import { devModeOn } from "../../devMode.js";
 import { normalizeSchedule } from "../../schedule.js";
 import { baseOn, clean, normalizeSpace } from "../atWork.js";
 import { groundName, placeAt, PLACES, placeSaid } from "../places.js";
 import { firstSteps } from "../program.js";
 import { fleetAt, fleetsOf, howMany } from "./aloft.js";
-import { canRun, personOf, whoCanRun } from "./people.js";
+import { canRun, personOf, whoHeKnows } from "./people.js";
 import { baseBy, flagshipOf, worldOf } from "./whereHe.js";
 import { ageOf, told, withAge, withAgeOn } from "./record.js";
 import { roadOn, whereSaid } from "./roads.js";
@@ -56,7 +57,7 @@ export const himOn = (world, date) => {
 };
 // (Free to go, too: nobody somebody else holds.)
 const canCome = (world, person, date) => canRun(world, person, date) && person.status !== "captured";
-export const whoCanCome = (world, date) => whoCanRun(world, date).filter(({ id }) => canCome(world, personOf(world, id), date));
+export const whoCanCome = (world, date) => whoHeKnows(world, date).filter(({ id }) => canCome(world, personOf(world, id), date));
 
 // His days as they come out of it, from a day on: [{ date, until, where, with, lives }] (schedule.js).
 const daysOf = (world, date) => {
@@ -86,13 +87,14 @@ export const withHisDays = (world, date) => {
 export const withHimAboard = (world, date) => (ageOf(world).him?.at === "flagship" ? withHisDays(world, date) : world);
 
 // --- The way ------------------------------------------------------------------------------------------------------------------------------------------
-const hasShip = (world) => fleetsOf(world).some((one) => howMany(one.ships) > 0);
+// (One he flies himself does as well: pilot.js.)
+const hasShip = (world) => Boolean(ageOf(world).pilot) || fleetsOf(world).some((one) => howMany(one.ships) > 0);
 // How he would get to a place from where he is, on a ship of his own, for nothing: { leaves, arrives, engine } or { problem }.
 export const wayFor = (world, key, date) => {
   const now = himOn(world, date), to = worldOf(world, key, date);
   if (!to) return { problem: "That is not there any more." };
   if (to === NOVA && !vaultSince(world, date)) return { problem: "Choose where." };
-  if (!hasShip(world)) return { problem: "You need a ship of your own first. Any will do.", ship: true };
+  if (!hasShip(world) && !devModeOn(world)) return { problem: "You need a ship of your own first. Any will do.", ship: true };
   if (now && !["there", "waiting"].includes(now.state)) return { problem: "You are on your way. Wait until you are there, or turn round." };
   const from = startOf(world, now, date);
   if (from === to) return { leaves: date, arrives: date, engine: "" };

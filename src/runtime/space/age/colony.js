@@ -31,6 +31,7 @@ import { canGreen, giftsAt } from "./green.js";
 import { shipsAt, takesFuel } from "./fleets.js";
 import { shareSold } from "./market.js";
 import { lessBy, moreBy } from "./gains.js";
+import { buildsFor, diamondsOf } from "./exoticGifts.js";
 import { besidePlot, isPlot, PLOTS_MOST, standsOn } from "./plots.js";
 import { CALLINGS, colonyBy, colonyRow, coloniesOf, doesOf, mayChoose, plotOn, soldiersOf, stageOf, STAGES, standing, TOWN, wideOf, wouldDoes } from "./standing.js";
 import { goodAt, LINES } from "./lines.js";
@@ -76,7 +77,8 @@ export const moneyOf = (world, colony, date) => {
   let others = 0; for (const one of fullsOf(world, date)) if (one.id !== colony.id) others += one.full;
   const made = full * shareSold(others + full, "goods") * moreBy(world, "colonyMoney", month1(date));
   // (What it lacks of food, metal and fuel comes from the Earth, economy.js. What whoever lives there leaves him of the money, and nothing to pay where they rule themselves: theirs.js.)
-  return { makes: made * bringsAt(world, colony.id, date), costs: billOf(world, colony, date) };
+  // (And diamonds, where the ground is made of them: exoticGifts.js.)
+  return { makes: (made + doesOf(colony, "mine", date) * wideOf(colony) * diamondsOf(world, colony.place)) * bringsAt(world, colony.id, date), costs: billOf(world, colony, date) };
 };
 // How many more there are after a month, in thousandths of a person: { born, come }. `come` is what it asks for; who is sent is movesOn's (economy.js).
 export const growthOf = (world, colony, date) => ({ born: bornIn(world, colony, date), come: asksFor(world, colony, date) });
@@ -116,7 +118,7 @@ export const metalOfDistrict = (world, colony, what, date) => metalFor(world, st
 export const priceOfDistrict = (world, colony, what, date) => two(bareOf(world, colony, what, date) + metalOfDistrict(world, colony, what, date).price);
 const bareOf = (world, colony, what, date) => {
   const stage = stageOf(colony.people), gifts = giftsAt(world, colony.place, date), mines = doesOf(colony, "mine", date);
-  return (PRICE[what] * stage.price * makes(world) * (knows(world, "Moon Mines", date) ? 2 / 3 : 1) * backedPrice(world, date) * gifts.build * lessBy(world, "aloft", date)) / (1 + 0.15 * mines) + (stage.key === "camp" ? lift(world, colony.place, 1, date) : 0);
+  return (PRICE[what] * stage.price * makes(world) * (knows(world, "Moon Mines", date) ? 2 / 3 : 1) * backedPrice(world, date) * gifts.build * buildsFor(world, colony.place) * lessBy(world, "aloft", date)) / (1 + 0.15 * mines) + (stage.key === "camp" ? lift(world, colony.place, 1, date) : 0);
 };
 // The day one begun on a day is ready. A camp's comes from the Earth, on the next ship; from an outpost on it is made there. With a Builder at that world
 // it takes half as long.

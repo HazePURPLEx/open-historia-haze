@@ -24,8 +24,8 @@ const split = (rows, n) => { const out = Array.from({ length: n }, () => []); fo
  * `all`, `stuff`: what the rest of the picture is drawn with (scene.js); `look`: groundLook.js lookOf(); `height`, `sea`, `bars`, `seed`, `keepOff`: strewn.js.
  * Put `meshes` in the scene and call `near(x, z)` before each picture; `clear(x, z, r)` keeps him out of the stones.
  */
-export const createOutdoors = ({ all, stuff, look, height, sea, bars, seed = 0, keepOff, ms = 2.5 }) => {
-  const strewn = createStrewn({ height, sea, bars, seed, keepOff }), { fields } = strewn, rocky = rockStuff(all, look), held = [rocky], meshes = [], keep = (one) => { held.push(one.mesh); meshes.push(one.mesh); return one; };
+export const createOutdoors = ({ all, stuff, look, height, sea, bars, seed = 0, keepOff, green: grows, ms = 2.5 }) => {
+  let strewn = createStrewn({ height, sea, bars, seed, keepOff, green: grows }), { fields } = strewn; const rocky = rockStuff(all, look), held = [rocky], meshes = [], keep = (one) => { held.push(one.mesh); meshes.push(one.mesh); return one; };
   const whole = [1, 2, 3, 4].map((n) => rock(n, 4)), plain = [1, 2, 3, 4].map((n) => rock(n, 1)); held.push(...whole, ...plain);
   const close = whole.map((shape) => keep(stones(shape, rocky, 160, true))), away = plain.map((shape) => keep(stones(shape, rocky, 1400, false))), tiny = plain.map((shape) => keep(stones(shape, rocky, 1200, true)));
   const green = fields.trees && createTreeShapes(all), blades = fields.trees && createGrassShape(all), wood = green?.whole.map((kind) => ({ wood: keep(many(kind.wood, stuff, 260, { plain: true })), leaves: keep(many(kind.leaves, green.leafy, 260)) })), balls = green && keep(many(green.far, green.leafy, 9000, { shade: false, tone: 0.8 })), low = green && keep(many(green.bush, green.leafy, 1500, { shade: false })), grass = blades && keep(many(blades.shape, blades.material, 14000, { shade: false, tone: 0.8 })); if (green) held.push(green, blades);
@@ -36,14 +36,16 @@ export const createOutdoors = ({ all, stuff, look, height, sea, bars, seed = 0, 
   };
   const drawFine = (x, z) => { split(fields.small.round(x, z), 4).forEach((rows, k) => tiny[k].fill(rows)); grass?.fill(fields.grass.round(x, z).slice(0, 14000)); };
   return {
-    meshes, strewn, rocky,
+    meshes, get strewn() { return strewn; }, rocky,
+    /** He is counted from another place now: the same things drawn, set down by its ground. (What createStrewn takes, but `bars`.) */
+    from(where) { strewn = createStrewn({ bars, ...where }); ({ fields } = strewn); last = fine = null; busy = true; },
     /** He stands at x, z. `now`: everything at once, before a picture that is looked at. Says whether what casts a shadow has changed. */
     near(x, z, now = false) {
       const was = busy; busy = !strewn.work(x, z, now ? Infinity : performance.now() + ms, () => performance.now()); let changed = false;
       if (now || !last || (was && !busy) || Math.hypot(x - last.x, z - last.z) > 9) { last = { x, z }; draw(x, z); changed = true; }
       if (now || !fine || (was && !busy) || Math.hypot(x - fine.x, z - fine.z) > 2.5) { fine = { x, z }; drawFine(x, z); } return changed;
     },
-    clear: strewn.clear,
+    clear: (x, z, r) => strewn.clear(x, z, r),
     dispose() { for (const one of held) one.dispose?.(); },
   };
 };

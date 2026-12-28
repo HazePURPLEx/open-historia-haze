@@ -16,6 +16,7 @@ import {
 } from "./runtime/debugLog.js";
 import { buildLabel } from "./runtime/buildLabel.js";
 import { startMusic } from "./runtime/ambientMusic.js";
+import { spaceSound } from "./runtime/spaceSound.js";
 // Registers the Logging file's settings snapshot (every setting's current value).
 import "./runtime/settingsLog.js";
 import App from "./App.jsx";
@@ -91,8 +92,9 @@ logDebugEvent("app", "Fate started.");
 
 // The music (runtime/ambientMusic.js): it waits for the player's first click
 // or key press, and asks for a file only when it is about to play and only
-// while music is on. The game's screen tells it where the player is.
-startMusic({ env: import.meta.env });
+// while music is on. The game's screen tells it where the player is. Space has
+// music of its own (runtime/spaceSound.js), told here when it may sound.
+startMusic({ env: import.meta.env, onSpace: (on) => spaceSound().music(on) });
 
 // A shared game's documents are answered from the host's view
 // (multiplayer/client/remoteRuntime.js). Installed after the website's own /api

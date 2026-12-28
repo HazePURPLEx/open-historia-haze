@@ -2,6 +2,7 @@
 import assert from "node:assert/strict";
 import fs from "node:fs";
 import test from "node:test";
+import { SPACE_CLIMB } from "../../rules/numbers.js";
 import { addGameDays, diffGameDays } from "../../gameDates.js";
 import { lifeGrown } from "../../growingLife.js";
 import { applyScienceOps, hisPace, normalizeScience, paceOf, scienceSheetText, withKnownTechs } from "../../science.js";
@@ -14,6 +15,8 @@ import { ageOf } from "./record.js";
 import { ageTechs, costOf, daysLeft, foundBy, knows, LINES, paceOfLine, TREE, treeOf, nextOf, soonest, standsStill, treePart, withAllLines, withFound, withFunding, withGoal, withResearch, withRest } from "./tree.js";
 
 const HIM = "Zed Smith", DAY = "2017-07-15", when = { date: DAY, round: 19 };
+// (Nothing has to be done out there first: each of those deleted on the Rules & AI page, deeds.js.)
+const FREE = Object.fromEntries(SPACE_CLIMB.filter(({ id }) => !/-(least|days|works)-|door/.test(id)).map(({ id }) => [id, ""]));
 const game = ({ found = [], labs = [], hisSpace, tree = [], learning = 1 } = {}) => ({
   person: { home: "United Kingdom", stats: [], values: {} }, character: learning > 1 ? { powers: [{ name: "A quick mind", effects: `learning ×${learning}`, setting: "On" }] } : {},
   science: { settings: { fields: [{ name: "Craft", stat: "" }, { name: "Mind", stat: "" }], costScale: 0.001, grantedFrom: 6 }, tree: [{ name: "Engineering", field: "Craft", tier: 2 }, ...tree], discoveries: found.map((name) => ({ name, field: "Craft", tier: 3, date: "2017-01-01" })), labs },
@@ -74,12 +77,12 @@ test("how long it takes is the plan's sum, at his own pace", () => {
     }
     return done;
   };
-  const all = TREE.filter((one) => one.side === "space" && !one.place), found = (world) => over(world, DAY, addGameDays(DAY, 1500000)).rows.filter((row) => !techNamed(row.id).step), sums = plan(all.map((one) => one.name)), rows = found(ok(withAllLines(game(), true, when))); assert.equal(rows.length, 75);
+  const all = TREE.filter((one) => one.side === "space" && !one.place), found = (world) => over(world, DAY, addGameDays(DAY, 1500000)).rows.filter((row) => !techNamed(row.id).step), sums = plan(all.map((one) => one.name)), rows = found(ok(withAllLines({ ...game(), builtInRules: FREE }, true, when))); assert.equal(rows.length, 75);
   // (Far Schools and the steps past a line's end make the rest a little quicker than that sum.)
   for (const row of rows) assert.ok(Math.abs(diffGameDays(DAY, row.on) / sums.get(row.id) - 1) < 0.05, `${row.id}: ${diffGameDays(DAY, row.on)} and ${sums.get(row.id)}`);
-  // As he really is, his mind four times as quick and with a good laboratory, the whole of it is some hundred and fifty years, and half that at full funding (dials.js).
-  const him = game({ learning: 4, labs: [{ name: "The Lab", field: "Craft", quality: 50 }] }), years = (world) => diffGameDays(DAY, found(world).at(-1).on) / 365.25, plain = years(ok(withAllLines(him, true, when)));
-  assert.ok(plain > 130 && plain < 180, plain); const quick = years(ok(withAllLines(ok(withFunding(him, "crash")), true, when))); assert.ok(Math.abs(quick - plain / 2) < 2, quick);
+  // As he really is, his mind four times as quick and with a good laboratory, the whole of it is some two hundred years, and some hundred and fifty at full funding: the last ones come no sooner than their level says (dials.js).
+  const him = { ...game({ learning: 4, labs: [{ name: "The Lab", field: "Craft", quality: 50 }] }), builtInRules: FREE }, years = (world) => diffGameDays(DAY, found(world).at(-1).on) / 365.25, plain = years(ok(withAllLines(him, true, when)));
+  assert.ok(plain > 180 && plain < 300, plain); const quick = years(ok(withAllLines(ok(withFunding(him, "crash")), true, when))); assert.ok(quick > plain / 2 && quick < plain * 0.8, quick);
 });
 
 test("none comes sooner than its level says, however quick he is and whatever he spends", () => {

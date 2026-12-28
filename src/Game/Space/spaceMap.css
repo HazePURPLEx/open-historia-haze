@@ -19,6 +19,7 @@
 /* (Over the ground, which is as bright as they are.) */
 .oh-zoom-names .sign { background: rgba(13, 18, 23, .86); border-radius: 6px; font-size: 13px; padding: 2px 8px; text-shadow: none; }
 .oh-zoom-names .sign.red { color: #ffb0a3; }
+.oh-zoom-names .sign.own { color: #f0cd8b; font-weight: 700; }
 .oh-zoom-names .sign.left { color: #8fe0d4; }
 .oh-zoom-names .soft { color: #dfe4e8; font-size: 13px; font-weight: 500; }
 .oh-zoom-names i { border: 1.5px solid #d6a54b; border-radius: 50%; left: 0; opacity: 0; position: absolute; top: 0; transition: opacity .12s; }
@@ -27,6 +28,9 @@
 .oh-zoom-names u.left { background: #6bccbd; border-color: #e2fbf6; }
 /* (The flag of whoever has a base there.) */
 .oh-zoom-names u.others { background: #7f8d99; border: 1.5px solid #f4f1ea; border-radius: 3px; height: 14px; left: -12px; top: -9px; width: 21px; }
+/* (His own ship, and out here the way back into it.) */
+.oh-zoom-names u.ship { background: none; border: 0; height: 26px; left: -13px; top: -13px; width: 26px; }
+.oh-zoom-names u.ship::before { background: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Cpath d='M12 2 15 11 22 17 14.5 16.5 12 21 9.5 16.5 2 17 9 11Z' fill='%23f0cd8b' stroke='%2314181d' stroke-width='1.2'/%3E%3C/svg%3E") center / contain no-repeat; content: ""; inset: 0; position: absolute; }
 .oh-zoom-names u[data-on] { box-shadow: 0 0 0 4px rgba(214, 165, 75, .55); }
 .oh-zoom-names em { align-items: flex-end; display: flex; gap: 2px; height: 15px; justify-content: center; margin-top: 1px; }
 .oh-zoom-names b { background: currentColor; border-radius: 1px; box-shadow: 0 0 0 1px rgba(0, 0, 0, .56); width: 5px; }
@@ -58,10 +62,11 @@
 .oh-space.oh-space-map > aside { background: rgba(15, 19, 24, .95); border: 1px solid var(--line); border-radius: 16px; bottom: auto; max-height: calc(100vh - 4.6rem - 3.4rem - var(--oh-modes-up, 0px)); overscroll-behavior: contain; padding: 1rem 1.2rem 1.2rem; position: fixed; right: calc(5.25rem + var(--oh-right-drawer-safe-offset, 0px) + env(safe-area-inset-right, 0px)); top: calc(4.6rem + env(safe-area-inset-top, 0px)); width: 25.5rem; z-index: 9990; }
 .oh-space-map > aside > h2 { font-size: 1.6rem; font-weight: 800; line-height: 1.15; margin: .2rem 0 .3rem; }
 /* (All five stand in one row, with a number on two of them.) */
+/* (How many wait on a page stands on the corner of its button, so that all six stay on one line.) */
 .oh-space-tabs { display: flex; flex-wrap: wrap; gap: .2rem; margin: 0 0 .5rem; }
-.oh-space-tabs button { background: transparent; border: 1px solid rgba(244, 241, 234, .2); border-radius: 999px; color: var(--soft); cursor: pointer; font-family: inherit; font-size: .85rem; font-weight: 700; min-height: 2.3rem; padding: .2rem .32rem; }
+.oh-space-tabs button { background: transparent; border: 1px solid rgba(244, 241, 234, .2); border-radius: 999px; color: var(--soft); cursor: pointer; font-family: inherit; font-size: .85rem; font-weight: 700; min-height: 2.3rem; padding: .2rem .32rem; position: relative; }
 .oh-space-tabs button[aria-pressed=true] { background: rgba(214, 165, 75, .14); border-color: var(--gold); color: var(--ink); }
-.oh-space-tabs i { background: var(--gold); border-radius: 999px; color: #14100a; font-size: .76rem; font-style: normal; font-weight: 800; margin-left: .22rem; padding: 0 .32rem; }
+.oh-space-tabs i { background: var(--gold); border-radius: 999px; color: #14100a; font-size: .76rem; font-style: normal; font-weight: 800; line-height: 1.35; padding: 0 .32rem; position: absolute; right: -.15rem; top: -.45rem; }
 /* The last thing he did today, at the foot of the card whatever is above it. */
 .oh-space-map > aside > .oh-space-back { align-items: center; background: #1b222a; border-top: 1px solid var(--line); bottom: -1.2rem; display: flex; font-size: .9rem; gap: .7rem; margin: .6rem -1.2rem -1.2rem; padding: .35rem .7rem .35rem 1.2rem; position: sticky; z-index: 1; }
 .oh-space-back > span { flex: 1; line-height: 1.25; min-width: 0; overflow-wrap: anywhere; }

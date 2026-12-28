@@ -34,7 +34,7 @@
 
 import React, { useState } from "react";
 
-import { soundEffectsEnabled } from "../../../../runtime/vaultSounds.js";
+import { effectsVolume, soundEffectsEnabled } from "../../../../runtime/vaultSounds.js";
 import { ICONS, Plate, Reveal, Rule, forever, motion, noticeDate, useNarrow, useStill } from "../updateKit.jsx";
 import {
   WORLDS_ACCENT as ACCENT,
@@ -117,7 +117,8 @@ const carried = (still, from, to, duration, delay) => (still
 let audio = null;
 const TONES = { join: [659.25, 987.77], leave: [987.77, 659.25], open: [587.33, 880], sign: [523.25, 783.99, 1046.5], strike: [146.83, 110] };
 const chime = (tones) => {
-  if (!soundEffectsEnabled()) return;
+  const volume = effectsVolume();
+  if (!soundEffectsEnabled() || !volume) return;
   try {
     const Context = window.AudioContext ?? window.webkitAudioContext;
     if (!Context) return;
@@ -127,7 +128,7 @@ const chime = (tones) => {
       const start = audio.currentTime + at * 0.09;
       const level = audio.createGain();
       level.gain.setValueAtTime(0.0001, start);
-      level.gain.linearRampToValueAtTime(0.12, start + 0.01);
+      level.gain.linearRampToValueAtTime(0.12 * volume, start + 0.01);
       level.gain.exponentialRampToValueAtTime(0.0001, start + 0.7);
       level.connect(audio.destination);
       const tone = audio.createOscillator();

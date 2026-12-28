@@ -23,7 +23,7 @@ import { mutateWorldState } from "../../runtime/gameState.js";
 import { withRecordChange } from "../../runtime/recordChanges.js";
 import { RecordOfficeChange } from "./recordOfficeChange.jsx";
 import NativeEventsHost from "./nativeEvents/NativeEventsHost.jsx";
-import { applyParkedTurn, backToTheDayYouLeft, canInterveneInLastTurn, declineInteractiveOffer, discardKeptTurn, heldSkipToRerun, interveneAfterEvent, loadParkedTurn, maybeGeneratePregameHistory, maybeOpenScenarioFronts, retryHeldPlayerEvents, retryPendingJumpSegment, retryPendingProjectsJump, retryPendingChecksJump, rollBackToSnapshot, simulateAutoJump, simulateTimelineJump, skipInSpace, startTheEarth, stopTheEarth } from "../AI/gameplayLazy.js";
+import { applyParkedTurn, backToTheDayYouLeft, canInterveneInLastTurn, declineInteractiveOffer, discardKeptTurn, heldSkipToRerun, interveneAfterEvent, loadParkedTurn, maybeGeneratePregameHistory, maybeOpenScenarioFronts, pauseLive, retryHeldPlayerEvents, retryPendingJumpSegment, retryPendingProjectsJump, retryPendingChecksJump, rollBackToSnapshot, runLive, simulateAutoJump, simulateTimelineJump, skipInSpace, startTheEarth, stopTheEarth } from "../AI/gameplayLazy.js";
 import { HELD_TURN, PARKED_TURN_STALE_NOTE, discardHeldTurn, discardParkedTurn, getHeldTurn, getParkedTurn, isResponseBodyNote } from "../AI/simulationStatus.js";
 import { hadHisSay } from "../../runtime/hisOwnDoing.js";
 import { checksHeldError } from "../AI/turnChecks.js";
@@ -47,6 +47,9 @@ import YourWeek from "./YourWeek.jsx";
 import VoteCards from "./voteCard.jsx";
 import WhatChanged, { WhileYouWereAway } from "./whatChanged.jsx";
 import { runSpaceTime } from "../Space/spaceTimePress.js";
+import { pressTime } from "../Live/clock.js";
+import { forgetLive, liveSpeed } from "../Live/liveClock.js";
+import { LiveButtons, LiveDate, LiveNews, useLiveSpeed } from "../Live/LiveTime.jsx";
 // (The presses of the Earth stopped, only fetched by a game with him up there: Space/SpaceTime.jsx.)
 const LazySpaceTime = React.lazy(() => import("../Space/SpaceTime.jsx"));
 import { awayPageOn, whatChangedOn } from "../../runtime/whatChanged.js";
@@ -2751,7 +2754,8 @@ const DateWidget = ({
         // would run a second turn from the same pre-jump world, and the later
         // write would replace the earlier. The panel greys the buttons out
         // (`busy`); this is the backstop behind them.
-        if (!gameData || days == null || isLoading || jumpAbortRef.current) {
+        // (Nor while time that ran by itself is still being written down.)
+        if (!gameData || days == null || isLoading || jumpAbortRef.current || liveSpeed()) {
             return;
         }
         // A shared game's rounds are the host's (multiplayer/): each ends on the
@@ -2959,6 +2963,7 @@ const DateWidget = ({
     // The presses of the Earth stopped (Space/SpaceTime.jsx), from the date bar or the Space screen: "" once done, or why it couldn't be. Coming home is a skip
     // and is watched as one; the others ask the AI nothing. `from` "space": he stays on the screen he pressed it on.
     const runInSpace = async ({ what, step = 0, from = "" }) => {
+        if (liveSpeed()) await pauseLive();
         if (what === "home" || what === "here") {
             if (isLoading || jumpAbortRef.current) return "A turn is being made. Wait for it to finish.";
             shutSpace();
@@ -3013,6 +3018,7 @@ const DateWidget = ({
         const from = currentDate;
         const days = catchUpDays(from, date);
         if (days < 1) return;
+        if (liveSpeed()) { await pauseLive(); setTimeout(() => catchUpRef.current?.(date), 100); return; }
         const chat = await readPlayerAdvisorMessages().then((all) => advisorMessagesFor(all, CHIEF_ADVISOR_THREAD)).catch(() => []);
         runJump(days, "jump", { retryDirective: catchUpNote(from, date, catchUpTold(chat, from)) });
     };
@@ -3277,7 +3283,7 @@ const DateWidget = ({
     const runUndo = async ({ stayOnHistory = false } = {}) => {
         // Never under a skip or a retry still running: it would write its turn
         // on top of the one this rolls back to.
-        if (isLoading || jumpAbortRef.current || undoCount <= 0) {
+        if (isLoading || jumpAbortRef.current || undoCount <= 0 || liveSpeed()) {
             return false;
         }
 
@@ -3592,6 +3598,19 @@ const DateWidget = ({
         ? { votes: voteCards(worldState, { date: currentDate, beats: calendar }), stop: dayThatStops(worldState, { from: currentDate, beats: calendar, player: gameData?.country || "" }) }
         : { votes: [], stop: null }), [hasVotes, worldState, currentDate, calendar, gameData?.country]);
     const lengthOf = (days) => daysBefore(stop, { from: currentDate, days });
+
+    // Time that runs by itself (AI/liveTime.js), beside the skips: in any scenario, whoever he plays. (What only a skip can settle stops it, liveDays.js cantRun.)
+    // The Timeline's skips and its Undo begin from the day the save stands on, so opening it pauses.
+    const live = useLiveSpeed(), livePlays = Boolean(gameData?.country) && !inSharedGame() && !(sharedDays > 0) && !isMobile;
+    const pressLive = (what) => {
+        if (what === "pause") { void pauseLive(); return; }
+        if (isLoading || isRetryingHeld || isApplyingParked || sceneInProgress) return;
+        if (openPanel === "skip") setPanel(null);
+        logDebugEvent("turn", `Time runs by itself: ${what}.`, { round: gameData?.round ?? 0 });
+        void pressTime(what).catch((error) => console.warn("[live time]", error));
+    };
+    useEffect(() => { if (live && (openPanel === "skip" || mainMenuOpen)) void pauseLive(); }, [live, openPanel, mainMenuOpen]);
+    useEffect(() => () => { if (liveSpeed()) void pauseLive().finally(forgetLive); else forgetLive(); }, []);
 
     // Readable by the async turn handlers, which close over the render that made
     // them while a skip outlives a great many renders.
@@ -4060,9 +4079,9 @@ const DateWidget = ({
         // the trip. Same restore point, same code path.
         // Nothing is written mid-skip, so there is no turn to roll back and no round to stop.
         // Nor while a held turn's retry runs: it is about to write one.
-        canRollbackTurn={undoCount > 0 && !isLoading && !skipInFlight && !isRetryingHeld && !olderTurnRecord}
+        canRollbackTurn={undoCount > 0 && !live && !isLoading && !skipInFlight && !isRetryingHeld && !olderTurnRecord}
         onRollbackTurn={() => runUndo({ stayOnHistory: true })}
-        canIntervene={!latestTurnRecord?.sceneAppendCount && canInterveneTurn && undoCount > 0 && !isLoading && !skipInFlight && !isRetryingHeld && !olderTurnRecord}
+        canIntervene={!live && !latestTurnRecord?.sceneAppendCount && canInterveneTurn && undoCount > 0 && !isLoading && !skipInFlight && !isRetryingHeld && !olderTurnRecord}
         onIntervene={runIntervene}
         // The last written turn's offer, never on a skip still being written:
         // that skip replaces it.
@@ -4097,13 +4116,14 @@ const DateWidget = ({
             ...dockStyle,
             top: topOffset,
             height: isMobile ? "3.2rem" : "3.5rem",
+            ...(livePlays ? { width: "min(23rem, calc(100vw - 0.9rem))" } : null),
             // The player's country sits beside the date. On phones the standalone
             // pill would cover the date, so stretch the widget; on desktop cap the
             // width so a long fantasy country name ellipsizes instead of sprawling.
             ...(isMobile
                 ? { width: "min(24rem, calc(100vw - 4.5rem))", borderRadius: "12px" }
                 : playerCountry
-                ? { maxWidth: "min(28rem, calc(100vw - 8rem))" }
+                ? { maxWidth: `min(${livePlays ? "35rem" : "28rem"}, calc(100vw - 8rem))` }
                 : null),
         }}
         >
@@ -4162,15 +4182,16 @@ const DateWidget = ({
             {playerCountry}
             </span>
             <span style={{ color: "rgba(255,255,255,0.94)", flexShrink: 0, fontSize: isMobile ? "0.82rem" : "0.95rem", letterSpacing: "0.02em", whiteSpace: "nowrap" }}>
-            {displayDate}
+            <LiveDate still={displayDate} pattern={isMobile && playerCountry ? "MMM Do, YYYY" : "MMMM Do, YYYY"} />
             </span>
             </CountryStack>
         ) : (
             <div style={{ color: "rgba(255,255,255,0.94)", fontSize: "0.95rem", letterSpacing: "0.02em" }}>
-            {displayDate}
+            <LiveDate still={displayDate} pattern="MMMM Do, YYYY" />
             </div>
         )}
         </div>
+        {livePlays && <LiveButtons press={pressLive} />}
 
         <button
         type="button"
@@ -4201,6 +4222,7 @@ const DateWidget = ({
         >
         {isLoading ? <SpinnerRing size={15} tone="rgba(255,255,255,0.28)" /> : "\u00BB"}
         </button>
+        {livePlays && !openPanel && <LiveNews onOpen={() => setPanel("history")} />}
         </div>
         </>
     );

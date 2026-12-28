@@ -59,7 +59,7 @@ export const withBusinessAt = (world, id, spot) => {
 };
 
 // The world with a property bought for `buy` and put at `spot` in one go: { name, category, price, upkeep, homeKind, home }
-// (`home`: he moves in). A second of one name is numbered, or the sheet would count it as two of the first.
+// (`home`: he moves in; `value`: what it is worth, where that isn't what he pays). A second of one name is numbered, or the sheet would count it as two of the first.
 export const withPropertyBought = (world, buy, spot, { player = "", date = "" } = {}) => {
   const said = (text) => String(text ?? "").replace(/[|\n]+/g, " ").replace(/\s+/g, " ").trim();
   const have = new Set(normalizeCharacter(world?.character).possessions.map((item) => item.name.toLowerCase()));
@@ -68,7 +68,7 @@ export const withPropertyBought = (world, buy, spot, { player = "", date = "" } 
   for (let n = 2; have.has(name.toLowerCase()); n += 1) name = `${wanted} ${n}`;
   const where = placeSaid(null, spot);
   // i18n-ignore: a record line, read by the game.
-  const line = [`[CHARACTER] item add | name: ${name} | category: ${said(buy.category)}`, where && `location: ${where}`, `price: ${buy.price} | value: ${buy.price} | upkeep: ${buy.upkeep}`, buy.home && "home: yes", buy.homeKind && `kind of place: ${buy.homeKind}`].filter(Boolean).join(" | ");
+  const line = [`[CHARACTER] item add | name: ${name} | category: ${said(buy.category)}`, where && `location: ${where}`, `price: ${buy.price} | value: ${buy.value ?? buy.price} | upkeep: ${buy.upkeep}`, buy.home && "home: yes", buy.homeKind && `kind of place: ${buy.homeKind}`].filter(Boolean).join(" | ");
   const next = fileCharacterReply(world, line, { player, date }).world;
   const made = normalizeCharacter(next?.character).possessions.find((item) => item.name === name);
   return made ? withPropertyAt(next, made.id, spot) : next;

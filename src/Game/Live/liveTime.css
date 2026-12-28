@@ -1,0 +1,19 @@
+/*! Open Historia — play, fast and pause on the date bar © 2026 Nicholas Krol, AGPL-3.0-or-later (see LICENSE). */
+.oh-live-buttons { display: flex; flex: none; gap: 2px; align-items: center; }
+.oh-live-press { width: 32px; height: 32px; display: grid; place-items: center; padding: 0; background: none; border: 1px solid transparent; border-radius: 8px; color: rgba(255, 255, 255, 0.72); cursor: pointer; }
+.oh-live-press svg { width: 18px; height: 18px; fill: currentColor; }
+.oh-live-press:hover { color: #fff; background: rgba(255, 255, 255, 0.08); }
+.oh-live-press[aria-pressed="true"] { color: #fff; border-color: var(--oh-ui-accent, rgba(96, 165, 250, 0.45)); background: var(--oh-ui-active, rgba(37, 99, 235, 0.2)); }
+.oh-live-news { position: absolute; top: calc(100% + 48px); right: 0; width: min(340px, calc(100vw - 24px)); display: grid; gap: 6px; pointer-events: none; }
+.oh-live-news > * { margin: 0; pointer-events: auto; box-sizing: border-box; width: 100%; padding: 8px 12px; border-radius: 10px; border: 1px solid var(--oh-ui-line, rgba(255, 255, 255, 0.16)); background: rgba(17, 20, 26, 0.92); color: #f4f4f5; font: inherit; font-size: 13px; line-height: 1.4; text-align: left; }
+.oh-live-news > button { display: flex; gap: 10px; align-items: baseline; cursor: pointer; animation: oh-live-in 240ms ease-out; }
+.oh-live-news > button:hover { border-color: var(--oh-ui-accent, rgba(96, 165, 250, 0.45)); }
+.oh-live-news small { flex: none; color: rgba(255, 255, 255, 0.62); font-size: 12px; }
+.oh-live-news p[data-why] { border-color: rgba(245, 158, 11, 0.55); color: #fcd9a8; }
+@keyframes oh-live-in { from { opacity: 0; transform: translateY(-6px); } }
+.oh-live-news[data-still] > button { animation: none; }
+@media (prefers-reduced-motion: reduce) { .oh-live-news > button { animation: none; } }
+.oh-live-here { display: flex; flex-wrap: wrap; gap: 6px; align-items: center; color: #f4f1ea; font-size: 14px; font-variant-numeric: tabular-nums; }
+.oh-live-here p { flex-basis: 100%; margin: 0; color: #fcd9a8; font-size: 13px; }
+/* Over the space map the cards stand where the news would: it goes to the left of the date. */
+.oh-space-on .oh-live-news { top: 0; right: calc(100% + 12px); }
