@@ -90,6 +90,7 @@ const NEW_UPDATES = [
           "Or tell your Advisor to found one, or what to do for one: a place of worship, a side in a vote, a war or a call for peace.",
           "It grows by itself, faster the better known you are and where people are unhappy.",
           "Begin any religion in another place, or pay for a place of worship there.",
+          "Or turn a cult of yours into one, on People under Followers: everybody who follows it comes along.",
         ] },
         { heading: "What it does", icon: "people", items: [
           "Followers of yours give you money each month and add to your say in their country.",
