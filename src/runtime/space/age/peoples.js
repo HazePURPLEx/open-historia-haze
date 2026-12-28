@@ -2,10 +2,12 @@
 // PEOPLES: thirty of them, each on one world of its own, the same ones in every game. Who they are is dealt like cards and not thrown like dice, so that each
 // way of living, body, wish and fear is had by a few and no two peoples share more than a little. What he does with them is young.js's.
 //
-// How they climb: `points` go up every day by what they are (`pace`) times what he does (YOUNG_DIALS.goes), both whole numbers in hundredths, so a year in one
+// How they climb: `points` go up every day by what they are (`pace`) times what he does (`goes`), both whole numbers in hundredths, so a year in one
 // skip and in 365 comes to the same to the last digit. Once a year, on 1 January, something may set them back. So how one stands on any day is worked out from
-// what was last done with it, and kept nowhere (`stateOn`); of one nobody has touched, from 1 January 2016. All numbers: YOUNG_DIALS. Nothing is told to the AI. Pure.
+// what was last done with it, and kept nowhere (`stateOn`); of one nobody has touched, from 1 January 2016. How fast they go,
+// and what his help does to them, is his to change (`climbOf`, rules/numbers.js SPACE_OTHERS); the rest is YOUNG_DIALS. Nothing is told to the AI. Pure.
 import { addGameDays, diffGameDays } from "../../gameDates.js";
+import { ruleNumber } from "../../rules/numbers.js";
 import { YOUNG_DIALS as DIALS } from "./dials.js";
 import { starsIn } from "./farStars.js";
 import { besideRegion, REGIONS, sameDice, SUN } from "./galaxyShape.js";
@@ -16,16 +18,29 @@ export const PEOPLE_COUNT = DIALS.begin.reduce((sum, many) => sum + many, 0);
 export const YOUNG_STEPS = Object.freeze(["tools", "cities", "machines", "first flight", "the stars"]);
 
 // --- Who they are ------------------------------------------------------------------------------------------------------------------------------------------------
-// None has the body of one of the great powers (tall thin waders, broad horned ones on four legs, tall dark mineral ones, insects, machines).
+// Most of them stand upright on two legs, with two arms and a face anybody can read (jj, 28 December 2026); each of the `odd` ones is had by one people only.
+// None has the body of one of the great powers. `wet`: at home in the water.
 const BODIES = Object.freeze({
-  threes: { on: ["green", "rock"], say: "Three legs and three arms round one middle. They have no back, so nobody can come up behind them" }, lowhand: { on: ["green", "sea", "rock"], say: "Low and wide under a smooth shell, with two long hands folded in front" },
-  climber: { on: ["green"], say: "Small, with four arms and no legs to speak of. They live in the trees and hardly touch the ground" }, tailstand: { on: ["green", "rock"], say: "Two strong legs and a tail as thick as both, which they sit on when they talk" },
-  manyhand: { on: ["green", "rock"], say: "A long low body with ten small hands along it. They work lying down" }, digger: { on: ["rock", "green"], say: "Blind, heavy in the shoulder, with hands like spades. They know each other by their steps" },
-  glider: { on: ["green", "sea"], say: "As light as a child's kite, with skin from wrist to ankle. They live on cliffs" }, onefoot: { on: ["green", "sea"], say: "One broad foot, and a ring of fingers round the mouth. They are never in a hurry" },
-  arms: { on: ["sea", "ice"], say: "Eight arms, a soft body, and a skin that shows what they feel. They can't lie, and find it strange that others can" }, longswim: { on: ["sea", "ice"], say: "Long flat swimmers with a pair of hands under the chin. They sleep in knots of twenty" },
-  shellhouse: { on: ["sea", "ice"], say: "They grow one shell all their lives and live in it, and carve what they have done into it" }, downy: { on: ["green", "rock"], say: "Round, grey and downy, on two short legs, with a beak that is also their hand" },
+  // (The first he meets.)
+  stroller: { on: [], say: "Upright, broad and as grey as river stone, with a wide lined face, small dark eyes and a low crest like a row of pebbles. Their legs have no knees, so they walk slowly, swaying, and their towns have ramps and no stairs" },
+  bigeye: { on: ["green", "rock"], say: "Slight and grey, no higher than your chest, with a high bald head, deep lines round the mouth and black eyes as big as plums" },
+  scaled: { on: ["green", "rock"], say: "Tall and lean, in fine copper and green scales, with a long jaw and eyes that never blink. They turn darker when they lie" },
+  cat: { on: ["green", "rock"], say: "Tawny and short-furred, quick on their feet, with a cat's broad face and ears that give away every mood" },
+  horned: { on: ["green", "rock"], say: "Heavy and soft-spoken, with a long brown face and two horns that curl back behind the ears. They cut a ring into a horn for every house they have built" },
+  hangear: { on: ["green", "rock"], say: "Small and stout, with long hanging ears, a creased face and a grey moustache, men and women alike" },
+  furred: { on: ["green"], say: "A head taller than you, in long dark fur worn in plaits, with a bare grey face. Each plait stands for somebody they have known" },
+  pale: { on: ["green", "rock"], say: "Very tall, thin and as white as paper, with narrow faces and hands that reach their knees. They speak so low that you feel it first" },
+  crested: { on: ["green", "rock"], say: "Upright and feathered, with a short hooked beak, bare clever hands and a crest that goes up when they are pleased" },
+  sail: { on: ["green", "rock"], say: "Narrow and dark, with a fox's face, very large ears, and skin from wrist to hip that they fold like a cloak. They live on cliffs" },
+  digger: { on: ["green", "rock"], say: "Short and heavy in the shoulder, with hands like spades and a smooth face without eyes. They know you by your step and your voice" },
+  frog: { on: ["green", "sea"], wet: true, say: "Wide-mouthed and always damp, with gold eyes set high and a throat that swells before they speak" },
+  finned: { on: ["sea", "ice"], wet: true, say: "Blue-green and smooth, with a fin from the brow to the neck and gills that flare when they are angry. They walk on land as you do, and swim far better" },
+  sleek: { on: ["sea", "ice"], wet: true, say: "Dark, sleek and heavy, with whiskers and round black eyes, in coats of woven weed. They walk upright on the ice and swim under it" },
+  threes: { on: ["green", "rock"], odd: true, say: "Three legs and three arms round one middle. They have no back, so nobody can come up behind them" },
+  manyhand: { on: ["rock", "green"], odd: true, say: "A long low body with ten small hands along it. They work lying down" },
+  arms: { on: ["sea", "ice"], odd: true, wet: true, say: "Eight arms, a soft body, and a skin that shows what they feel. They can't lie, and find it strange that others can" },
+  shellhouse: { on: ["sea", "ice"], odd: true, wet: true, say: "They grow one shell all their lives and live in it, and carve what they have done into it" },
 });
-const DRY = new Set(Object.keys(BODIES).filter((key) => !["arms", "longswim", "shellhouse"].includes(key)));
 const WAYS = ["Every family has one trade and teaches it to nobody else", "Their cities vote on everything, and it takes them years", "The oldest one alive rules, whoever that is", "Half of them are awake by day and half by night, with a council for each", "Their cities move: every spring they pack up and go on", "Whoever teaches, leads. Their rulers are all schoolmasters", "They have no leaders. Whoever speaks best that day is followed that day", "All of them owe each other something, and it is written down", "Mothers' houses hold the land, and sons are sent out to other houses", "Everybody changes trade every ten years, rulers too"];
 // `likes`: the deed that counts double with them.
 const PRIZES = [["a promise kept", "trade"], ["a good question", "watch"], ["patience", "leave"], ["a gift nobody asked for", "help"], ["work done by hand", "trade"], ["standing by somebody weaker", "guard"], ["remembering the dead", "leave"], ["a song", "visit"], ["a fair price", "trade"], ["coming when you are called", "guard"]];
@@ -65,11 +80,11 @@ export const peoplesOf = (game = DIALS.deal, without = DIALS.without) => {
   const ways = pack(WAYS), prizes = pack(PRIZES), fears = pack(FEARS), gifts = pack(Object.keys(GIFTS)), born = pack(BORN), grown = pack(GROWN), ends = pack(ENDS), tongues = pack(TONGUES), steps = packOf(dice, [0], 0).concat(...DIALS.begin.map((many, step) => Array(many).fill(step))), order = packOf(dice, steps, steps.length), paces = pack(Array.from({ length: 15 }, (_, n) => DIALS.pace[0] + n * 5));
   const bodies = {}, names = new Set();
   return Object.freeze(spots.map(({ region, star, world, kind }, n) => {
-    const own_ = diceFor(`${world.key}/people/${game}`), left = Object.keys(BODIES).filter((key) => BODIES[key].on.includes(kind)).sort((a, b) => (bodies[a] || 0) - (bodies[b] || 0)), least = bodies[left[0]] || 0, body = own_.pick(left.filter((key) => (bodies[key] || 0) === least)); bodies[body] = least + 1;
+    const own_ = diceFor(`${world.key}/people/${game}`), left = (n ? Object.keys(BODIES).filter((key) => BODIES[key].on.includes(kind) && !(BODIES[key].odd && bodies[key])) : ["stroller"]).sort((a, b) => (bodies[a] || 0) - (bodies[b] || 0)), least = bodies[left[0]] || 0, body = own_.pick(left.filter((key) => (bodies[key] || 0) === least)); bodies[body] = least + 1;
     let name = ""; for (let tries = 0; tries < 60; tries += 1) { const [a, b, c] = tongues[n]; name = own_.pick(a) + own_.pick(b) + own_.pick(c); if (!names.has(name)) break; } names.add(name);
     // (The first he meets has cities: somebody to talk to.)
     const step = n === 0 ? 1 : order[n], [prizes_, likes] = prizes[n];
-    return Object.freeze({ n: n + 1, name, region: region.n, star: star.key, world: world.key, home: world.name, kind, fromSun: Math.round(region.fromSun), body, looks: BODIES[body].say, way: ways[n], prizes: prizes_, likes, fears: fears[n] === "deep water" && !DRY.has(body) ? "dry land" : fears[n], gift: gifts[n], life: Object.freeze([born[n], grown[n], ends[n]]), begins: step, pace: paces[n], from: pointsAt(step) + Math.floor(own_.roll() * DIALS.years[step] * YEAR * 0.75), sign: Object.fromEntries(YOUNG_STEPS.map((one) => [one, own_.pick(SIGNS[kind === "ice" ? "ice" : kind === "sea" && !DRY.has(body) ? "wet" : "dry"][one])])) });
+    return Object.freeze({ n: n + 1, name, region: region.n, star: star.key, world: world.key, home: world.name, kind, fromSun: Math.round(region.fromSun), body, looks: BODIES[body].say, way: ways[n], prizes: prizes_, likes, fears: fears[n] === "deep water" && BODIES[body].wet ? "dry land" : fears[n], gift: gifts[n], life: Object.freeze([born[n], grown[n], ends[n]]), begins: step, pace: paces[n], from: pointsAt(step) + Math.floor(own_.roll() * DIALS.years[step] * YEAR * 0.75), sign: Object.fromEntries(YOUNG_STEPS.map((one) => [one, own_.pick(SIGNS[kind === "ice" ? "ice" : kind === "sea" && BODIES[body].wet ? "wet" : "dry"][one])])) });
   }));
 };
 
@@ -83,6 +98,13 @@ export const peopleOn = (place) => peoples().find(({ world }) => world === place
 export const peopleRound = (star) => peoples().find((one) => one.star === star) || null;
 
 // --- How they climb -------------------------------------------------------------------------------------------------------------------------------------------------
+const climbs = new Map();
+/** How they climb in this game: { goes, bad, help, calms, war, lost, shut }. The same object for the same numbers. */
+export const climbOf = (world) => {
+  const n = (id) => ruleNumber(world, `o-young-${id}`), pace = Math.round(n("pace")), how = { goes: { alone: pace, watch: pace, trade: Math.round(pace * n("trade")), help: Math.round(pace * n("help")) }, bad: n("bad"), help: n("unrest"), calms: n("calms"), war: n("war"), lost: Math.min(100, n("lost")), shut: Math.round(n("shut")) }, key = Object.values({ ...how, goes: Object.values(how.goes) }).join();
+  if (!climbs.has(key)) climbs.set(key, Object.freeze(how)); return climbs.get(key);
+};
+const USUAL = climbOf({});
 // In whole points. A day brings pace × what he does, each in hundredths; so a year of a middling people alone is 365 × 10,000.
 const YEAR = 365 * 1e4, FIRST_DAY = "2016-01-01";
 export const pointsAt = (step) => DIALS.years.slice(0, step).reduce((sum, years) => sum + years * YEAR, 0);
@@ -92,19 +114,19 @@ export const wayOf = (points) => { const step = stepOf(points); return step >= D
 export const beginsAs = (people) => Object.freeze({ day: FIRST_DAY, points: people.from, unrest: 0, deal: "alone", shut: "" });
 const newYearAfter = (day) => `${Number(day.slice(0, 4)) + 1}-01-01`, yearsOn = (day, years) => `${Number(day.slice(0, 4)) + years}${day.slice(4)}`;
 // The day it comes to its next step as it goes now, or "".
-const stepDay = (people, { day, points, deal }) => { const step = stepOf(points); return step >= DIALS.years.length ? "" : addGameDays(day, Math.ceil((pointsAt(step + 1) - points) / (people.pace * DIALS.goes[deal]))); };
+const stepDay = (people, { day, points, deal }, { goes }) => { const step = stepOf(points), days = Math.ceil((pointsAt(step + 1) - points) / (people.pace * goes[deal])); return step >= DIALS.years.length || !(days < 1e6) ? "" : addGameDays(day, days); };
 // From one day to another. `tell` gets what happens, each on its day: { day, what: "step" | "war" | "back", step }.
-export const settled = (people, state, to, tell = () => {}) => {
+export const settled = (people, state, to, tell = () => {}, how = USUAL) => {
   let { day, points, unrest, deal, shut } = state;
   while (day < to) {
-    const year = newYearAfter(day), next = year < to ? year : to, up = stepDay(people, { day, points, deal }); points += diffGameDays(day, next) * people.pace * DIALS.goes[deal];
+    const year = newYearAfter(day), next = year < to ? year : to, up = stepDay(people, { day, points, deal }, how); points += diffGameDays(day, next) * people.pace * how.goes[deal];
     if (up && up <= next) tell({ day: up, what: "step", step: stepOf(points) }); if (stepOf(points) >= DIALS.years.length) { points = pointsAt(DIALS.years.length); if (deal === "help") deal = "alone"; } // (nowhere further to climb, and nobody to help)
     day = next; if (day !== year) continue; // (all else on 1 January)
     const step = stepOf(points), floor = pointsAt(step); if (step >= DIALS.years.length) { unrest = 0; continue; }
     const dice = diceFor(`${people.world}/${Number(day.slice(0, 4)) - 2016}`);
-    unrest = Math.max(0, unrest + (deal === "help" ? DIALS.unrest.help : -DIALS.unrest.rest));
-    if (unrest >= 100) { points = Math.max(floor, points - Math.floor((DIALS.years[step] * YEAR * DIALS.unrest.war) / 100)); unrest = 0; deal = "alone"; shut = yearsOn(day, DIALS.unrest.shut); tell({ day, what: "war", step }); }
-    else if (dice.roll() * DIALS.bad < 1) { points = Math.max(floor, points - dice.whole(...DIALS.loses) * YEAR); tell({ day, what: "back", step }); }
+    unrest = Math.max(0, unrest + (deal === "help" ? how.help : -how.calms));
+    if (unrest > 0 && unrest >= how.war) { points = Math.max(floor, points - Math.floor((DIALS.years[step] * YEAR * how.lost) / 100)); unrest = 0; deal = "alone"; shut = yearsOn(day, how.shut); tell({ day, what: "war", step }); }
+    else if (dice.roll() * how.bad < 1) { points = Math.max(floor, points - dice.whole(...DIALS.loses) * YEAR); tell({ day, what: "back", step }); }
   }
   return Object.freeze({ day, points, unrest, deal, shut });
 };
@@ -112,13 +134,13 @@ export const settled = (people, state, to, tell = () => {}) => {
 // the year, so that a day a hundred years on costs no more than one of this year.
 const years = new WeakMap(), starts = new WeakMap();
 const startOf = (people) => { if (!starts.has(people)) starts.set(people, beginsAs(people)); return starts.get(people); };
-export const stateOn = (people, from, date) => {
+export const stateOn = (people, from, date, how = USUAL) => {
   const start = from || startOf(people); if (date <= start.day) return start;
-  if (!years.has(start)) years.set(start, [start]);
-  const had = years.get(start); while (newYearAfter(had.at(-1).day) <= date) had.push(settled(people, had.at(-1), newYearAfter(had.at(-1).day)));
-  return settled(people, had[Number(date.slice(0, 4)) - Number(start.day.slice(0, 4))], date);
+  if (years.get(start)?.how !== how) years.set(start, { how, all: [start] });
+  const had = years.get(start).all; while (newYearAfter(had.at(-1).day) <= date) had.push(settled(people, had.at(-1), newYearAfter(had.at(-1).day), undefined, how));
+  return settled(people, had[Number(date.slice(0, 4)) - Number(start.day.slice(0, 4))], date, undefined, how);
 };
 /** The day it comes to its next step as it goes now, or "". */
-export const nextStepOn = (people, from, date) => stepDay(people, stateOn(people, from, date));
+export const nextStepOn = (people, from, date, how = USUAL) => stepDay(people, stateOn(people, from, date, how), how);
 /** The next day after `date` on which something of it is another: 1 January, or the day of its next step. */
-export const turnsNext = (people, from, date) => { const year = newYearAfter(date), up = stepDay(people, stateOn(people, from, date)); return up && up > date && up < year ? up : year; };
+export const turnsNext = (people, from, date, how = USUAL) => { const year = newYearAfter(date), up = nextStepOn(people, from, date, how); return up && up > date && up < year ? up : year; };

@@ -3,12 +3,13 @@ import assert from "node:assert/strict";
 import test from "node:test";
 import { addGameDays } from "../../gameDates.js";
 import { settleSpace } from "../program.js";
+import { usualOf } from "../../rules/numbers.js";
 import { YOUNG_DIALS as DIALS } from "./dials.js";
 import { sheetOf } from "./galaxyAdvisor.js";
 import { regionOfStar } from "./stars.js";
 import { monthOfAge } from "./money.js";
 import { othersOf } from "./others.js";
-import { beginsAs, peoples, peoplesOf, pointsAt, settled, stateOn, stepOf, youngId } from "./peoples.js";
+import { beginsAs, climbOf, peoples, peoplesOf, pointsAt, settled, stateOn, stepOf, youngId } from "./peoples.js";
 import { ageOf } from "./record.js";
 import { spaceLine } from "./spaceLine.js";
 import { heldFrom, thinksOf, withDeal, youngMet, youngOn, YOUNG_DEALS } from "./young.js";
@@ -52,8 +53,8 @@ test("the first is met with the second region, another once he comes to its regi
 
 test("trade brings money, watching brings research, help brings them on, and each stands on the month's money", () => {
   const now = run(world({ tree: { going: [{ name: "Laser Beacons", on: DAY, days: 0 }] } }), DAY, 30), date = ageOf(now).on, step = youngOn(now, ID, date).step, month = (of) => monthOfAge(of, date).find(({ key }) => key === ID)?.amount || 0;
-  assert.equal(month(now), 0); assert.equal(month(does(now, ID, "trade", date)), DIALS.trade[step]); assert.equal(month(does(now, ID, "watch", date)), -DIALS.watch); assert.equal(month(does(now, ID, "help", date)), -DIALS.help);
-  const way = (deal) => { const end = run(does(now, ID, deal, date), date, 1000); const one = youngOn(end, ID, ageOf(end).on); return { ...one, far: stateOn(FIRST, ageOf(end).others[ID].did, ageOf(end).on).points }; }; assert.ok(way("help").far > way("trade").far && way("trade").far > way("alone").far); assert.equal(way("help").unrest, 2 * DIALS.unrest.help);
+  assert.equal(month(now), 0); assert.equal(month(does(now, ID, "trade", date)), usualOf(`o-young-earn${step}`) * 1e6); assert.equal(month(does(now, ID, "watch", date)), -usualOf("o-young-watch") * 1e6); assert.equal(month(does(now, ID, "help", date)), -usualOf("o-young-cost") * 1e6);
+  const way = (deal) => { const end = run(does(now, ID, deal, date), date, 1000); const one = youngOn(end, ID, ageOf(end).on); return { ...one, far: stateOn(FIRST, ageOf(end).others[ID].did, ageOf(end).on).points }; }; assert.ok(way("help").far > way("trade").far && way("trade").far > way("alone").far); assert.equal(way("help").unrest, 2 * usualOf("o-young-unrest"));
   assert.ok(withDeal(world(), ID, "trade", { date: DAY, round: 1 }).problem); assert.ok(withDeal(now, ID, "sing", { date, round: 1 }).problem); assert.ok(heldFrom({ step: 0, deal: "alone", shut: "" }, "trade")); assert.ok(heldFrom({ step: 1, deal: "alone", shut: "2070-01-01" }, "help")); assert.equal(heldFrom({ step: 4, deal: "alone", shut: "" }, "trade"), "");
 });
 
@@ -64,11 +65,17 @@ test("what they think of him is where they began and every reason beside it", ()
 
 test("a war over his help is told, ends what he does with them, shuts their door and is remembered", () => {
   const now = run(world(), DAY, 30), end = run(does(now, ID, "help", ageOf(now).on), ageOf(now).on, 365 * 26), date = ageOf(end).on, one = youngOn(end, ID, date); assert.ok(ageOf(end).told.some(({ what, says }) => what === "young" && says.includes("at war")));
-  assert.equal(one.deal, "alone"); assert.ok(one.shut > date); assert.ok(withDeal(end, ID, "help", { date, round: 1 }).problem); assert.ok(thinksOf(end, ID, date).reasons.some(({ worth }) => worth === DIALS.mood.war)); assert.equal(youngOn(run(end, date, 365 * 5), ID, addGameDays(date, 365 * 5)).shut, "");
+  assert.equal(one.deal, "alone"); assert.ok(one.shut > date); assert.ok(withDeal(end, ID, "help", { date, round: 1 }).problem); assert.ok(thinksOf(end, ID, date).reasons.some(({ worth }) => worth === -usualOf("o-young-hates-war"))); assert.equal(youngOn(run(end, date, 365 * 5), ID, addGameDays(date, 365 * 5)).shut, "");
 });
 
 test("a year in one skip and in 365 is the same, whatever he does with them", () => {
   for (const deal of YOUNG_DEALS) { const now = run(world({ tree: { going: [{ name: "Laser Beacons", on: DAY, days: 0 }] } }), DAY, 30), date = ageOf(now).on, start = does(now, ID, deal, date); assert.deepEqual(run(start, date, 700, 1).hisSpace, run(start, date, 700).hisSpace); }
+});
+
+test("his own numbers: how fast they climb, when they fight, and a world he has destroyed", () => {
+  const rules = (his) => ({ ...world(), builtInRules: JSON.stringify(his) }), at = (now) => { const date = ageOf(now).on; return stateOn(FIRST, ageOf(now).others[ID].did, date, climbOf(now)); }, later = (his) => { const now = run(rules(his), DAY, 30); return run(does(now, ID, "help", ageOf(now).on), ageOf(now).on, 365 * 10); };
+  assert.ok(at(later({ "o-young-help": "6" })).points > at(later({})).points); assert.equal(at(later({ "o-young-war": "12" })).deal, "alone"); assert.equal(at(later({ "o-young-war": "" })).deal, "help"); assert.deepEqual(othersOf(run(rules({ "o-young-first": "" }), DAY, 60)), []);
+  const met = run(world(), DAY, 30), date = ageOf(met).on, gone = { ...met, hisSpace: { ...met.hisSpace, age: { ...met.hisSpace.age, gone: { [FIRST.world]: date } } } }; assert.deepEqual(youngMet(gone, date), []); assert.ok(withDeal(gone, ID, "trade", { date, round: 1 }).problem); assert.deepEqual(youngMet(run(gone, date, 800), "2062-04-01"), []);
 });
 
 test("the AI is told nothing of any of it", () => {

@@ -15,6 +15,7 @@ import { ageNow, hasStopped } from "../../runtime/ages.js";
 import { powerIsOff, monthsBehind, nextBirthday, normalizeCharacter, powerReadiness, withoutCharacterRecord, withCharacterRecord, withPropertyEdit } from "../../runtime/character.js";
 import { workersOf } from "../../runtime/workers.js";
 import { isProperty } from "../../runtime/property.js";
+import { relicsOf } from "../../runtime/space/age/relics.js";
 import { isPlaced } from "../../runtime/placeProperty.js";
 import { canBeOnHim, isClothing, seenOn, withItemState } from "../../runtime/belongings.js";
 import { takeWithHim } from "../../runtime/bodyScreen.js";
@@ -261,7 +262,7 @@ const worthOf = (item) => (Number(item.value) || 0) * (Number(item.quantity) || 
 // One of his things as a card: what it is worth and costs, a property's own (runtime/property.js), Edit and Remove.
 // The Possessions tab's and the Properties tab's.
 // `onPlace`: a property's, to put it on the map or move it there (`placed`: whether it is on it).
-const PossessionCard = ({ item, withCategory, locked, fmt, write, onEdit, date = "", placed = true, onPlace = null }) => {
+const PossessionCard = ({ item, withCategory, locked, fmt, write, onEdit, date = "", placed = true, onPlace = null, shows = "" }) => {
   const [sure, setSure] = useState("");
   const put = (state) => write((c) => normalizeCharacter(withItemState(normalizeCharacter(c), item.id, state, { date })));
   const take = () => write((c) => normalizeCharacter(takeWithHim(normalizeCharacter(c), item.id, { date })));
@@ -289,6 +290,7 @@ const PossessionCard = ({ item, withCategory, locked, fmt, write, onEdit, date =
     </div>
     {history && <div data-no-translate style={{ color: FAINT, fontSize: "0.86rem" }}>{history}</div>}
     {!placed && <div style={{ color: ACCENT, fontSize: "0.86rem", fontWeight: 700 }}>Not on the map yet</div>}
+    {shows && <div style={{ color: SOFT, fontSize: "0.86rem" }}>On show here: {shows}</div>}
     {/* A property's own (runtime/property.js): what it cost and is worth now, its mortgage, its tenant, who lives
         there and what work has added. */}
     {(item.heldBy || item.usedBy || item.residents || (item.boughtFor && item.boughtFor !== item.value) || item.owed > 0 || item.let > 0 || item.features?.length) ? (
@@ -400,6 +402,8 @@ export const PossessionsTab = ({ sheet, locked, busy, write, writeWorld, fmt, Re
 // a year, then a card for each, his home first. Each card edits everything the game keeps for a property
 // (runtime/property.js): the mortgage's monthly payment is worked out from what is owed, the rate and the years.
 // His ventures' names, as one string so the tab draws again only when they change.
+// The alien relics that stand on show in a home of his (runtime/space/age/relics.js): { <property>: "one; another" }.
+const selectShown = (world) => { const at = {}; if (world?.hisSpace?.age?.relics) for (const { name, home } of relicsOf(world)) if (home) at[home] = at[home] ? `${at[home]}; ${name}` : name; return JSON.stringify(at); };
 const selectVentureNames = (world) => JSON.stringify((Array.isArray(world?.ventures?.ventures) ? world.ventures.ventures : []).filter((venture) => venture?.stage !== "closed").map((venture) => String(venture?.name || "").trim()).filter(Boolean));
 // The people in his life, for who lives at a property: everyone with a card but the dead and the retired.
 const selectPeopleNames = (world) => JSON.stringify((Array.isArray(world?.circle?.people) ? world.circle.people : []).filter((person) => !["dead", "retired"].includes(person?.status)).map((person) => String(person?.name || "").trim()).filter(Boolean));
@@ -467,7 +471,7 @@ export const PropertiesTab = ({ sheet, locked, busy, write, fmt, RecordForm, for
   // His companies and ventures, for a property one of them is based in ("add business properties or a head office",
   // HazePURPLEx, 2026-12-16).
   const ventureNames = useRuntimeState("world", selectVentureNames);
-  const people = JSON.parse(useRuntimeState("world", selectPeopleNames) || "[]");
+  const people = JSON.parse(useRuntimeState("world", selectPeopleNames) || "[]"), relics = JSON.parse(useRuntimeState("world", selectShown) || "{}");
   const businesses = useMemo(() => [...new Set([...sheet.businesses.filter((b) => !["closed", "sold"].includes(b.status)).map((b) => b.name), ...JSON.parse(ventureNames || "[]")])], [sheet.businesses, ventureNames]);
   const homes = useMemo(() => sheet.possessions.filter(isProperty)
     .sort((a, b) => (b.home ? 1 : 0) - (a.home ? 1 : 0) || worthOf(b) - worthOf(a)), [sheet.possessions]);
@@ -508,7 +512,7 @@ export const PropertiesTab = ({ sheet, locked, busy, write, fmt, RecordForm, for
         {editing === "new:" && form({ category }, "new:")}
         {homes.map((item) => (editing === item.id ? form(item, item.id)
           : <PossessionCard key={item.id} item={item} withCategory={false} locked={locked} fmt={fmt} write={write} onEdit={() => setEditing(item.id)}
-            placed={isPlaced(sheet, item)} onPlace={() => onPlace({ id: item.id })} />))}
+            shows={relics[item.id] || ""} placed={isPlaced(sheet, item)} onPlace={() => onPlace({ id: item.id })} />))}
       </div>
       {!homes.length && editing !== "new:" && <div style={{ color: FAINT, fontSize: "0.9rem" }}>No property yet. A home you buy or rent, a flat you let out or land you own shows here.</div>}
     </>

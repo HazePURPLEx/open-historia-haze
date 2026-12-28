@@ -15,6 +15,7 @@ import { worldsRound } from "../../runtime/space/age/stars.js";
 import { vaultOf } from "../../runtime/space/age/vault.js";
 import { bigFirst } from "../../runtime/space/age/whatHappened.js";
 import { workNamed } from "../../runtime/space/age/works.js";
+import { weaponNamed, weaponsIn } from "../../runtime/space/age/weapons.js";
 import { groundOf } from "./colonySaid.js";
 import { GroundFlat } from "./ground/GroundFlat.jsx";
 import { openSpace } from "./openSpace.js";
@@ -28,11 +29,13 @@ import "./happened.css";
 
 // (Less than this is news in words alone.)
 const BIG = 5.5, ENOUGH = 4;
-// { row, world } | { row, colony } | { row, ship } | { row, vault } | { row, work }, of the biggest that can be drawn; or null.
+// { row, world } | { row, colony } | { row, ship } | { row, vault } | { row, work } | { row, weapon } | { row, lost: the world that was destroyed }, of the biggest that can be drawn; or null.
 export const pictureOf = (world, from, to) => {
   for (const row of bigFirst(world, { from, to }).filter((one) => one.size >= BIG).slice(0, 5)) {
     const colony = coloniesOf(world, to).find(({ id }) => id === row.id), base = normalizeSpace(world?.hisSpace).bases.find(({ id }) => id === row.id), round = row.what === "star" ? worldsRound(row.id) : [], place = row.what === "world" ? row.id : round.length ? (round.find(({ kind }) => kind === "green") || round[0]).key : colony?.place || base?.place || row.place;
     if (colony && colony.plots.length >= ENOUGH) return { row, colony };
+    if (row.what === "gone") return { row, lost: row.id, weapon: weaponNamed("sunderer") };
+    if (row.what === "weapon") { const one = weaponsIn(world).find(({ id }) => id === row.id); if (one) return { row, weapon: weaponNamed(one.kind), at: one.at }; continue; }
     if (row.what === "work") return { row, work: workNamed(row.id), at: ageOf(world).works[row.id]?.at || "sun" };
     if (row.what === "vault") return { row, vault: true, place: vaultOf(world)?.place || "moon" };
     if (row.what === "built") { const fleet = fleetsOf(world).find(({ id }) => id === row.id), ship = fleet && Object.keys(fleet.ships)[0]; if (ship) return { row, ship }; continue; }
@@ -42,16 +45,16 @@ export const pictureOf = (world, from, to) => {
 };
 const whole = (world) => world;
 export default function HappenedPicture({ from, to }) {
-  const world = useRuntimeState("world", whole), it = useMemo(() => (world ? pictureOf(world, from, to) : null), [world, from, to]), { colony, place, ship, vault, work } = it || {};
+  const world = useRuntimeState("world", whole), it = useMemo(() => (world ? pictureOf(world, from, to) : null), [world, from, to]), { colony, place, ship, vault, work, weapon, lost } = it || {};
   const at = colony?.place || place || "", bars = useMemo(() => (at ? barsNow(barsOf(world, at, to)) : null), [world, at, to]), plots = useMemo(() => (colony ? colony.plots.map((one) => ({ at: one.at, what: standsOn(one, to) || "site" })) : []), [colony, to]);
   const towns = useMemo(() => (place ? coloniesOf(world, to).filter((one) => one.place === place).map((one) => ({ id: one.id, name: one.name, people: one.people, ...one.spot })) : []), [world, place, to]);
   // (Drawn only while he can see it: the card stands in a panel that is there, shut, all through the game.)
   const box = useRef(null), [seen, setSeen] = useState(false), some = Boolean(it);
   useEffect(() => { if (!some || !box.current) return undefined; const watch = new IntersectionObserver(([one]) => setSeen(one.isIntersecting)); watch.observe(box.current); return () => watch.disconnect(); }, [some]);
   if (!it) return null;
-  return <button type="button" ref={box} className="oh-happened" aria-label={it.row.says} title="See it in Space" onClick={() => openSpace(work ? { level: 2, star: it.at } : { place: ship ? "fleets" : at })}>
+  return <button type="button" ref={box} className="oh-happened" aria-label={it.row.says} title={lost ? "See it happen" : "See it in Space"} onClick={() => openSpace(lost ? { place: lost, breaks: true } : weapon ? { level: 2, star: it.at } : work ? { level: 2, star: it.at } : { place: ship ? "fleets" : at })}>
     <span inert aria-hidden="true" data-size={colony ? (plots.length <= 7 ? "small" : plots.length <= 19 ? "town" : undefined) : undefined}>
-      {!seen ? null : colony ? <GroundFlat {...{ plots, bars }} place={at} {...groundOf(colony)} label={colony.name} /> : ship ? <ShipPicture kind={ship} long={210} high={120} /> : work ? <WorkPicture one={work} moves={false} /> : vault ? <VaultDoor open moves={!reduceMotionEnabled()} /> : <WorldView inPage place={place} bars={bars} towns={towns} sea={ageOf(world).worlds[place]?.named?.sea || ""} label={placeSaid(place)} />}
+      {!seen ? null : colony ? <GroundFlat {...{ plots, bars }} place={at} {...groundOf(colony)} label={colony.name} /> : ship ? <ShipPicture kind={ship} long={210} high={120} /> : work || weapon ? <WorkPicture one={work || weapon} moves={false} /> : vault ? <VaultDoor open moves={!reduceMotionEnabled()} /> : <WorldView inPage place={place} bars={bars} towns={towns} sea={ageOf(world).worlds[place]?.named?.sea || ""} label={placeSaid(place)} />}
     </span>
   </button>;
 }

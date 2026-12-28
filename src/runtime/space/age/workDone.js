@@ -29,7 +29,8 @@ export const reaches = (world, key, n, date = "") => { const row = workDone(worl
 // The same for a world or a star, by its key; "earth" and the Sun's own are in the Sun's region.
 export const inReach = (world, key, place, date = "") => Boolean(ageOf(world).works[key]?.on) && reaches(world, key, regionOfStar(starOf(place) || "sun"), date);
 // The Lighthouse: no pirates there.
-export const isLit = (world, n, date = "") => reaches(world, "lighthouse", n, date);
+// (And wherever the Errant Moon stands: weapons.js.)
+export const isLit = (world, n, date = "") => reaches(world, "lighthouse", n, date) || ageOf(world).weapons.some(({ kind, on, at, leg }) => kind === "moon" && on && !leg && (at === "sun" ? REGION_OF_SUN : regionOfStar(at)) === Number(n));
 // The Voice, for one of those a faction holds: a region ("r12") or a colony ("colony-3").
 export const hearsHim = (world, key, date = "") => {
   if (!ageOf(world).works.voice?.on) return false; const n = /^r(\d+)$/.exec(key || "")?.[1]; if (n) return reaches(world, "voice", n, date);

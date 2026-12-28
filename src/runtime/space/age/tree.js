@@ -204,6 +204,9 @@ const opensNext = (world, tree, from) => {
   return days.filter(Boolean).sort()[0] || "";
 };
 const researchCalled = (rows) => { const here = rows.filter((one) => techNamed(one.name).side === "earth").length; return !here ? "Space research" : here === rows.length ? "Research on Earth" : "Research, on Earth and in space"; };
+// So many days of research done at once in all that is under way (the crystals of wares.js), and how many bring the first of it: 0 where nothing is.
+export const daysToFirst = (world, player, date) => { const tree = treeOf(world), paces = pacesOn(world, player, date), all = active(tree).map((one) => daysTo(one.done, perDay(paces, techNamed(one.name), tree.funding))).filter(Boolean); return all.length ? Math.min(...all) : 0; };
+export const withDaysFound = (world, player, days, date) => { const going = moved(world, player, date, date, days), next = put(world, () => ({ going })); return withFound(next, going.filter((one) => one.done >= 100 && !one.rests).map((one) => one.name), date); };
 // The rent his homes bring beyond what is agreed for them (dials.js `rent`): by the day, as the rest of this is, so that it begins the day it is found.
 const lettings = keptBy("rent", (world) => [world.character], (world) => yearlyLettings(world.character));
 const moreRent = (world, date) => { const by = gainOf(world, "rent", date), rent = by && world.character ? lettings(world, date) : 0; return rent ? [{ key: "rent", name: "More rent from your homes", amount: (rent * by) / 12 }] : []; };

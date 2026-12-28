@@ -5,9 +5,9 @@
 //
 //   age.life   { found: { <place>: how many his people there have found }, names: { "<place>/<kind>": as he calls it }, first: the day the first of all was seen }
 //
-// So a world of his takes a number, one only seen from orbit nothing. The order they are found in is always the same. All numbers: LIFE_DIALS. Nothing is told to the AI. Pure.
+// So a world of his takes a number, one only seen from orbit nothing. The order they are found in is always the same. How many and how often is his to change (rules/numbers.js SPACE_OTHERS). Nothing is told to the AI. Pure.
 import { clean } from "../atWork.js";
-import { LIFE_DIALS as DIALS } from "./dials.js";
+import { ruleNumber } from "../../rules/numbers.js";
 import { lifeOf, USES } from "./life.js";
 import { NOVA } from "./novaWorld.js";
 import { ageOf, told, withAge, withAgeOn } from "./record.js";
@@ -19,20 +19,22 @@ import { withStudy } from "./tree.js";
 
 const NOTHING = Object.freeze({ found: Object.freeze({}), names: Object.freeze({}), first: "" });
 const lifeRow = (world) => ({ ...NOTHING, ...ageOf(world).life });
-// What lives on a world of another star, in the order it is found: { orbit: how many of them a ship sees from above, kinds }. (Nova Prime is as empty as the Vault says it is.)
-const made = new Map(), NONE = Object.freeze({ level: 0, orbit: 0, kinds: Object.freeze([]) });
+// What lives on a world of another star, in the order it is found: { dark: whether it all lives under ice, kinds }. (Nova Prime is as empty as the Vault says it is.)
+const made = new Map(), NONE = Object.freeze({ level: 0, dark: false, kinds: Object.freeze([]) });
 export const livingOn = (place) => {
   if (made.has(place)) return made.get(place);
   const world = place === NOVA ? null : starWorld(place); if (!world) return NONE;
-  const life = lifeOf(world), above = life.about.dark ? [] : [...life.kinds].sort((a, b) => b.long - a.long || a.id - b.id).slice(0, DIALS.orbit);
-  const of = life.level ? Object.freeze({ level: life.level, orbit: above.length, kinds: Object.freeze([...above, ...life.kinds.filter((one) => !above.includes(one))]) }) : NONE;
+  const life = lifeOf(world);
+  const of = life.level ? Object.freeze({ level: life.level, dark: life.about.dark, kinds: Object.freeze([...life.kinds].sort((a, b) => b.long - a.long || a.id - b.id)) }) : NONE;
   if (made.size > 4000) made.clear(); made.set(place, of); return of;
 };
+// How many of them a ship sees from above.
+const seenFrom = (world, { dark, kinds }) => (dark ? 0 : Math.min(kinds.length, Math.floor(ruleNumber(world, "o-life-orbit"))));
 const named = (world, place, kind) => { const his = lifeRow(world).names[`${place}/${kind.id}`]; return his ? { ...kind, name: his, was: kind.name } : kind; };
 /** What he knows of the life on a world on a day: { seen: whether anybody has looked, all: how many kinds there are, known: [kind], more }. A name of his stands in `name`, and the first one in `was`. */
 export const knownOn = (world, place, date) => {
-  const { kinds, orbit } = livingOn(place), seen = Boolean(beenOn(world, starOf(place), date)); if (!seen) return { seen, all: 0, known: [], more: 0 };
-  const many = Math.min(kinds.length, Math.max(orbit, lifeRow(world).found[place] || 0)); return { seen, all: kinds.length, known: kinds.slice(0, many).map((one) => named(world, place, one)), more: kinds.length - many };
+  const its = livingOn(place), { kinds } = its, seen = Boolean(beenOn(world, starOf(place), date)); if (!seen) return { seen, all: 0, known: [], more: 0 };
+  const many = Math.min(kinds.length, Math.max(seenFrom(world, its), lifeRow(world).found[place] || 0)); return { seen, all: kinds.length, known: kinds.slice(0, many).map((one) => named(world, place, one)), more: kinds.length - many };
 };
 const starsSeen = (world, date) => [...new Set([...Object.keys(ageOf(world).stars), ...coloniesOf(world, date).map((one) => starOf(one.place))])].filter((star) => star && star !== "sun" && beenOn(world, star, date));
 /** The book of life: every world on which he knows of something alive, the last one reached first: [{ place, name, on, all, known, more }]. */
@@ -52,13 +54,13 @@ export const lifePart = Object.freeze({
   key: "life",
   nextDay: (age, from) => (age.colonies.some((one) => starOf(one?.place)) ? monthAfter(from) : ""),
   onDay: (world, day, { from, player }) => {
-    const rows = [], found = {}; let days = 0;
-    const more = (kinds) => { for (const kind of kinds) days += kind.use ? DIALS.usefulDays : DIALS.days; };
+    const rows = [], found = {}; let days = 0; const every = ruleNumber(world, "o-life-months");
+    const more = (kinds) => { for (const kind of kinds) days += ruleNumber(world, kind.use ? "o-life-use" : "o-life-days"); };
     // (A star is reached by the ships, or by a colony that begins, which stand before this in the list of parts: so on this very day.)
-    for (const star of starsSeen(world, day)) if (beenOn(world, star, day) > from) for (const { key } of worldsRound(star)) { const { kinds, orbit } = livingOn(key); more(kinds.slice(0, orbit)); if (orbit && !rows.length && !lifeRow(world).first) rows.push({ on: day, what: "alive", id: key, place: key, says: `Something lives on ${starWorld(key).name}: the first life anybody has found away from the Earth` }); }
+    for (const star of starsSeen(world, day)) if (beenOn(world, star, day) > from) for (const { key } of worldsRound(star)) { const its = livingOn(key), { kinds } = its, orbit = seenFrom(world, its); more(kinds.slice(0, orbit)); if (orbit && !rows.length && !lifeRow(world).first) rows.push({ on: day, what: "alive", id: key, place: key, says: `Something lives on ${starWorld(key).name}: the first life anybody has found away from the Earth` }); }
     const first = rows.length ? day : "";
     if (day.endsWith("-01")) for (const [place, since] of livedOn(world, day)) {
-      const { kinds, orbit } = livingOn(place), had = Math.max(orbit, lifeRow(world).found[place] || 0), months = monthsIn(since, day); if (had >= kinds.length || !months || months % DIALS.months) continue;
+      const its = livingOn(place), { kinds } = its, had = Math.max(seenFrom(world, its), lifeRow(world).found[place] || 0), months = monthsIn(since, day); if (had >= kinds.length || !months || months % Math.max(1, Math.round(every))) continue;
       const kind = kinds[had]; found[place] = had + 1; more([kind]);
       if (kind.use) rows.push({ on: day, what: "alive", id: `${place}/${kind.id}`, place, says: `Your people on ${starWorld(place).name} found something of use, the ${kind.name.toLowerCase()}. ${USES[kind.use]}` });
     }

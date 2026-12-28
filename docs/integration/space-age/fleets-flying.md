@@ -29,6 +29,9 @@ Your fleets fly now, with the ships from the picture you were shown.
 - **Not on the 3D globe** (`SpaceLayer.jsx`, named in the job): only the planets and the Political map have them. A fleet over a country is something he looks for on the Political map; the globe can have it later with the same `drawFleet`.
 - A first try at a page of my own for orders and building was thrown away for 142's.
 
+- **Smaller since 28 December 2026** (the owner's pick from three pictures): two thirds of the first size round a world, half on the road and beside a world seen from far off. `ROUND_WORLD` and `ON_ROAD` in `zoom/shipsOn.js`. Where he can press is as wide as it was. The Political map's ships are unchanged.
+- **Ships go along their road when days go by** (28 December 2026, the owner's wish), and no longer jump. `ships/glide.js` works the way out from the record before and after a skip; `zoom/shipsOn.js` draws it in three seconds (`GLIDE`). A picture only: nothing in the record, the dates or Undo knows of it. Undo puts the ships straight back, a new order ends that fleet's glide, and with Reduce motion they are at their new place at once. The planets are at theirs at once in any case. It took the place of a replay in `shipsOn.js` that nothing had ever started.
+
 ## Weak, or not known
 - **Not run on a real graphics card.** Here, with the processor drawing, all 54 pictures took 440 ms the first time, and forty fleets then took 2.9 ms a draw on average, 3.8 ms at worst.
 - Fleets that have just left one place are one ship and a name each, in rows beside it, until their roads part. With forty fleets out at once some names are left out until one is pressed.

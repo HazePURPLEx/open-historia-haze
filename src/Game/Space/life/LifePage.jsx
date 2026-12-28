@@ -2,10 +2,10 @@
 // The young peoples he has met and the book of life, each in a list; one that is pressed has its own card: `pick` is a people ("young-1") or a world
 // ("tau-ceti/2"). Before there is anything it says how to find some. All of it is runtime/space/age/young.js and lifeFound.js; nothing is told to the AI.
 import React from "react";
-import { LIFE_DIALS, YOUNG_DIALS } from "../../../runtime/space/age/dials.js";
+import { ruleNumber } from "../../../runtime/rules/numbers.js";
 import { bookOf, knownOn, withLifeName } from "../../../runtime/space/age/lifeFound.js";
 import { placeName } from "../../../runtime/space/places.js";
-import { youngMet, youngOn, youngOnWorld } from "../../../runtime/space/age/young.js";
+import { youngMet, youngOnWorld, warns } from "../../../runtime/space/age/young.js";
 import { LifePicture } from "./LifePicture.jsx";
 import { YoungCard } from "./YoungCard.jsx";
 import "./life.css";
@@ -17,20 +17,20 @@ export const YoungRow = ({ one, onOpen }) => <button type="button" className="oh
 
 export function LifePage(shared) {
   const { world, when, pick, onPick } = shared, { date } = when;
-  const one = pick.startsWith("young-") ? youngOn(world, pick, date) : null; if (one?.met) return <YoungCard key={pick} {...shared} one={one} />;
+  const one = youngMet(world, date).find(({ id }) => id === pick); if (one) return <YoungCard key={pick} {...shared} one={one} />;
   if (pick.includes("/")) return <WorldPage key={pick} {...shared} place={pick} />;
-  const met = youngMet(world, date), book = bookOf(world, date);
+  const met = youngMet(world, date), book = bookOf(world, date), months = Math.round(ruleNumber(world, "o-life-months")), days = ruleNumber(world, "o-life-days"), useful = ruleNumber(world, "o-life-use"), first = ruleNumber(world, "o-young-first");
   return <>
     <article>
       <small>Peoples you have met</small>
       {met.length ? <div className="oh-life-list">{met.map((each) => <YoungRow key={each.id} one={each} onOpen={() => onPick(each.id)} />)}</div>
-        : <p>Nobody yet. Somewhere out there are thirty peoples who have never left their own world. You meet the first when your people begin to fill a second region of the galaxy, and others when your ships come to their star or your people to their region.</p>}
+        : <p>Nobody yet. Somewhere out there are thirty peoples who have never left their own world. {Number.isFinite(first) && `You meet the first once you have ${first} regions of the galaxy.`} You meet the others when your ships come to their star or your people to their region.</p>}
     </article>
     <article>
       <small>The book of life</small>
       {book.length ? <div className="oh-life-list">{book.map((each) => <button type="button" className="oh-life-row" key={each.place} onClick={() => onPick(each.place)}>{each.known[0] && <LifePicture kind={each.known[0]} place={each.place} size={64} />}<span><b data-no-translate="">{each.name}</b><em>{knownSaid(each)}</em></span></button>)}</div>
         : <p>Nothing is known to live anywhere but on the Earth. Send a ship to another star, and it sees the largest of what lives there from orbit.</p>}
-      <p className="oh-space-under">Your people find another kind every {LIFE_DIALS.months} months on a world they live on. Each one brings all your space research a day further, and one that is of use to people {LIFE_DIALS.usefulDays} days.</p>
+      {Number.isFinite(months) && <p className="oh-space-under">Your people find another kind every {months} months on a world they live on. Each does {days === 1 ? "a day" : `${days} days`} of research at once, in everything you have under way, and one that is of use to people {useful} days.</p>}
     </article>
   </>;
 }
@@ -66,4 +66,4 @@ export function LifeHere({ place, world, when, onLife }) {
   </article>;
 }
 /** How many of the peoples may soon fight each other over his help, for the number on the page's tab. */
-export const youngWarnings = (world, date) => youngMet(world, date).filter((one) => one.deal === "help" && one.unrest >= YOUNG_DIALS.unrest.warns).length;
+export const youngWarnings = (world, date) => youngMet(world, date).filter((one) => one.deal === "help" && warns(world, one)).length;
