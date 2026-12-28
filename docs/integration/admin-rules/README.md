@@ -1,6 +1,6 @@
 # Admin rules: global rules, locked rules and the admin side
 
-**28 December 2026 · thread "Create rules only jj can edit" · `claude/project-thread-n8tp6m`.** Built on `try/editor` `a4c925606`, plus the temporary mend `6575720b5` that lets the game build. The owner's yes to the pictures: 28 December, 15:32. Not joined: the owner looks at it first.
+**28 December 2026 · thread "Create rules only jj can edit" · `claude/project-thread-n8tp6m`.** Built on `try/editor`, with everything in it up to `f104b4f3c` (the Windows test client's 0.0.22) taken in. The owner's yes to the pictures: 28 December, 15:32. Not joined: the owner looks at it first.
 
 ## For the owner
 Rules & AI has a new first page, Global rules. There, and with a switch beside each of the game's own rules, you alone decide what players can change: open, locked in this scenario, or global. Players can read it all and change only what is open. It starts working once you have made your key and the game knows its two public lines.
@@ -26,6 +26,7 @@ Rules & AI has a new first page, Global rules. There, and with a switch beside e
 - `src/runtime/rules/locks.js`: what is locked and what wins. `builtIn.js` and `numbers.js` read through it, so every rule and every number goes by it.
 - `src/Game/AI/main.jsx`: the added global rules lead a request, for the tasks that make something up.
 - `src/Game/GameUI/GlobalRules.jsx`, `RuleRow.jsx`, `BuiltInRules.jsx`, `DesignerRulesAIWorkspace.jsx`: the page.
+- Religion's numbers, new in 0.0.22, can be locked like the others, parts of a whole one included (0.05).
 - Two new fields of a scenario and of a game: `lockedRules` (signed) and `lockedScenario`. They are there only where something is locked.
 - How it all works: [docs/admin-rules.md](../../admin-rules.md).
 
@@ -33,7 +34,9 @@ Rules & AI has a new first page, Global rules. There, and with a switch beside e
 The owner has told Steam that this puts no code into games. `server/gameRules.test.js` holds it to that: the file is rule texts, numbers and "left out", read by a strict reader that refuses the whole file for anything else. Nothing in it is run, shown as HTML, or used as an address or a file name. An unsigned, changed or older file is ignored and the last good one stays.
 
 ## Tests
-RESULTS
+- The whole suite and `scripts/`, on the merged branch: 28 failures, all of them there without this work too. 22 language packs and the institution translations (the known 23); four about the owner's own newer words for the always-on rules (`rules.test.js` twice, `foundPeople.test.js`, `skipNights.test.js`); one in `scripts/scenarios/roboticist67.test.js`, which `npm test` doesn't run.
+- New: `server/gameRules.test.js`, `server/lockedScenarios.test.js`, `src/runtime/rules/locks.test.js`.
+- Played in Chromium on two copies of the game with throwaway keys, a pretend GitHub and a mock AI: making the keys, a wrong password, locking and changing words and numbers, sending, a second computer taking the rules, a locked scenario brought in there, changed files refused. The request to the AI was looked at: the locked words stand in place of the game's, and nothing extra goes when nothing is locked.
 
 ## Players see
 The notice `2026-12-global-rules`, and the pictures above.
@@ -44,4 +47,4 @@ The notice `2026-12-global-rules`, and the pictures above.
 - `src/runtime/rules/catalog.js` still holds the older words of the always-on rules, so two tests of `rules.test.js` fail, as they do without this work. `scripts/rules/build.mjs` wasn't run: it would carry the owner's own commit `34f229488` further. Ask the coordinator first.
 - What is written by hand on a page (Simulation Rules, Fate scenes and the others) can't be locked yet, only the game's own rules and numbers.
 - The website and the Android app keep to a scenario's locks but don't check the signature and don't fetch global rules.
-- Not looked at: phone width, Firefox, the packed Windows client, a real GitHub, a real AI.
+- Not looked at: phone width, the packed Windows client, a real GitHub, a real AI.
