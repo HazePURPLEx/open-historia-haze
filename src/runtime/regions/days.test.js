@@ -138,6 +138,9 @@ test("the page after a skip has a line for a place something happened to", () =>
   const before = play(world(), [30]), after = play(before, [30], { from: "2016-01-31", given: { regions: [strike(9), { region: `${UK}|Wales`, stat: "out", to: 3, what: "", date: "2016-02-02" }] } });
   assert.deepEqual(regionsChanged(before, after, { from: "2016-01-31" }), ["Yorkshire: Missile strike by Russia. Damage up to 17%.", "Wales: Your Action. Out of work down to 3.0%."]);
   assert.deepEqual(regionsChanged(before, play(before, [30], { from: "2016-01-31" }), { from: "2016-01-31" }), []);
+  // Years later in the same list, it says which year that was; within one, it doesn't.
+  assert.deepEqual(regionsChanged(before, after, { from: "2016-01-31", to: "2019-01-31" }).map((line) => line.includes(" (2016).")), [true, true]);
+  assert.deepEqual(regionsChanged(before, after, { from: "2016-01-31", to: "2016-03-01" }).map((line) => line.includes("(2016)")), [false, false]);
   assert.ok(JSON.stringify(after.regions).length < 12000, `${JSON.stringify(after.regions).length}`);
 });
 
