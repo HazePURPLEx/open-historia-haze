@@ -46,6 +46,7 @@ import { campedOn, flagPlot, signsOf } from "./groundSigns.js";
 import { basesOf as theirBases } from "./ground/bases.js";
 import { EarthCard } from "./EarthCard.jsx";
 import { FlyThere } from "./FlyThere.jsx";
+import { boardsOn, JobBoard, YourJobs } from "./JobBoard.jsx";
 import { FleetsCard } from "./Fleets.jsx";
 import { PeopleCard, peopleWaiting } from "./people/People.jsx";
 import { GalaxyCard } from "./galaxy/GalaxyCard.jsx";
@@ -220,6 +221,7 @@ export function SpaceMap({ game = "", onClose, onReady, drawer = 0, events = fal
       {!page && <h2>{here}</h2>}
       {person && !unread && !page && flownShip(world) && at.level < 2 && ["", at.place === "orbit" ? "earth" : at.place].includes(fliesRound(world, date)) && !at.spot && !at.colony && <YourShip {...shared} form="fly" />}
       {person && !unread && !page && <FlyThere {...{ world, at, when, said, map }} />}
+      {person && !unread && !page && <YourJobs {...{ world, when, said, map }} />}
       {unread ? <><p>Finish reading the latest events first. This page has what came of them.</p><button type="button" className="oh-space-go" onClick={() => { onClose(); showEventOnTimeline("", { open: true }); }}>Read them</button></>
         : page === "research" ? <ResearchCard {...shared} pick={picked} onPick={onTree} />
         : page === "countries" ? <CountriesCard {...shared} pick={picked} onPick={onOthers} looks={!person} />
@@ -230,6 +232,7 @@ export function SpaceMap({ game = "", onClose, onReady, drawer = 0, events = fal
         : page === "fleets" ? <FleetsCard {...shared} open={picked} onOpen={(pick) => setAt({ ...at, pick })} />
         : !person ? <Looking at={at} world={world} when={when} go={go} />
         : <Here key={`${at.level}:${at.star}:${at.place}:${at.region}:${at.colony}`} {...shared} />}
+      {person && !unread && !page && boardsOn(world, at, date).map((id) => <JobBoard key={id} at={id} {...{ world, player, when, said }} />)}
       {person && !unread && <TakeBack world={world} when={when} said={said} />}</>}
     </aside>
     {designing && <Suspense fallback={null}><Designer world={world} when={when} said={said} onClose={() => setAt({ ...at, pick: "" })} /></Suspense>}

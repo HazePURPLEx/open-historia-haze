@@ -1,0 +1,10 @@
+/*! Open Historia — a job while it is flown. AGPL-3.0-or-later. */
+.oh-job-task { background: rgba(15, 19, 24, .88); border-radius: 12px; box-sizing: border-box; display: grid; gap: .6rem; left: calc(1rem + env(safe-area-inset-left, 0px)); max-width: calc(100vw - 2rem); padding: .8rem .95rem; pointer-events: none; position: absolute; top: calc(4.4rem + env(safe-area-inset-top, 0px)); width: 20rem; }
+.oh-job-task p { font-size: 1.05rem; font-weight: 600; line-height: 1.3; }
+.oh-job-task p b { color: var(--gold); }
+.oh-job-task .oh-job-pay { color: var(--gold); font-size: 1.25rem; font-weight: 800; }
+.oh-job-task div { align-items: center; display: grid; font-size: .92rem; font-variant-numeric: tabular-nums; gap: .2rem .8rem; grid-template-columns: 1fr auto; }
+.oh-job-task i { background: #2c353e; border-radius: 4px; display: block; grid-column: 1 / -1; height: 8px; overflow: hidden; }
+.oh-job-task i::after { background: var(--tint); content: ""; display: block; height: 100%; width: calc(var(--much) * 100%); }
+.oh-job-task button { background: var(--gold); border: 0; border-radius: 12px; color: #14181d; cursor: pointer; font: 700 1rem Figtree, system-ui, sans-serif; justify-self: start; min-height: 2.75rem; padding: .4rem 1.2rem; pointer-events: auto; }
+@media (max-width: 760px) { .oh-job-task { top: 9rem; } }
