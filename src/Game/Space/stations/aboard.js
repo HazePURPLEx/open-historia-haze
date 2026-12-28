@@ -22,7 +22,7 @@ export const createAboard = ({ canvas, size, does, craft = null, beyond = null, 
   const house = createHouse({ canvas, keep }), { camera } = house, ring = RINGS[size], lift = -ring.r * (Math.PI / 6), rooms = new Map(), streets = streetsOf(size, does); let room = null, walker = null, held_ = {}, talks = null, sees = SEES, seconds = 0, gone = false, shadows = 0; const flat = { matrixWorld: { elements: new Float64Array(16) } }, head = new Vector3();
   // --- The rooms, each made when he first comes to it
   const harbour = () => {
-    const hall = createHall({ house, size, craft, beyond: beyond?.mesh }), solid = hall.into(createSolid()), { long, wide, ship } = hall, beside = ship ? Math.min(wide - 2, ship.half + 1.6) : 3;
+    const hall = createHall({ house, size, craft, beyond: beyond?.mesh, calm }), solid = hall.into(createSolid()), { long, wide, ship } = hall, beside = ship ? Math.min(wide - 2, ship.half + 1.6) : 3;
     // (Two who work there stand beside it, so that one sees how large it is.)
     const hands = folk(-1).slice(0, 2).map((one, n) => ({ ...one, stays: true, x: ship ? ship.x + (n ? ship.long * 0.1 : -ship.long * 0.08) : n * 3, z: (n ? -1 : 1) * Math.min(wide - 1.8, (ship ? ship.half : 2) + 0.5), turn: n ? Math.PI * 0.8 : -Math.PI * 0.35 }));
     return { name: "harbour", draw: hall, solid, rows: hands, mids: [-long / 4, long / 4], from: ship ? { x: Math.max(1.5 - long / 2, ship.x - ship.long * 0.5 - 4.5), z: beside, turn: Math.PI * 0.4 } : { x: 0, z: 3, turn: Math.PI / 2 }, back: { x: hall.lift.x - 1.6, z: 0, turn: -Math.PI / 2 }, spots: [{ what: "lift", x: hall.lift.x, z: 0, r: 3 }, ...(ship ? [{ what: "ship", x: ship.x, z: 0, r: ship.half + 1.9, along: ship.long / 2 }] : [])] };

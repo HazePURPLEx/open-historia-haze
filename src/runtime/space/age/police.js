@@ -9,7 +9,7 @@ import { holdOf, withUnloaded } from "./hold.js";
 import { goodName, placeCalled, withJobLost } from "./jobs.js";
 import { lawAt } from "./law.js";
 import { YOU } from "./parties.js";
-import { withLanding } from "./pilot.js";
+import { withLanding, withOwnArrival } from "./pilot.js";
 import { ageOf, told, withAge } from "./record.js";
 import { pickOf } from "./waits.js";
 import { withPriceSet } from "./wanted.js";
@@ -33,6 +33,12 @@ export const withSearched = (world, at, date) => {
 export const withDocked = (world, key, when, player = "") => {
   const { date } = when, was = himOn(world, date), down = withLanding(world, key, when, player); if (down.problem || !key || (was?.at === key && was.state === "there")) return down;
   const now = himOn(down.world, date); return now?.at === key && now.state === "there" ? { ...down, ...withSearched(down.world, key, date) } : down;
+};
+
+/** He has steered himself to another world (pilot.js withOwnArrival), and is there today: as that gives it, with `found` as above. */
+export const withCome = (world, when) => {
+  const { date } = when, before = himOn(world, date), come = withOwnArrival(world, when), now = himOn(come.world, date);
+  return come.problem || before?.state === "there" || now?.state !== "there" ? come : { ...come, ...withSearched(come.world, now.at, date) };
 };
 
 // Whoever comes from another world docks on the day they are there.

@@ -7,6 +7,7 @@ import { placeToFly } from "../../../src/Game/Space/fly/places.js";
 import { barsNow } from "../../../src/Game/Space/world/worldLook.js";
 import { asFound } from "../../../src/runtime/space/age/green.js";
 import { modelOf } from "../../../src/Game/Space/stations/models.js";
+import { partsOf } from "../../../src/Game/Space/parts/parts.js";
 import { createStation } from "../../../src/Game/Space/stations/look.js";
 
 const V = (a) => new THREE.Vector3(...a), canvas = document.getElementById("c");
@@ -15,7 +16,7 @@ const V = (a) => new THREE.Vector3(...a), canvas = document.getElementById("c");
 const docking = async ({ dock, place: key = "earth", over, w, h, dots = 1 }) => {
   const mark = { key: "s", name: "Station", lng: over[0], lat: over[1], dock: true, size: dock.size }, place = await placeToFly({ place: key, bars: barsNow(asFound(key)), towns: await fetch("earth/towns.json").then((answer) => answer.json()), marks: [mark], over: dock.leave || dock.from ? "s" : "", spot: dock.near || null });
   const renderer = new THREE.WebGLRenderer({ canvas, antialias: true, preserveDrawingBuffer: true }), fly = createFly(canvas, { place, craft: craftOf(dock.craft || "kestrel"), on: renderer }); fly.size(w, h, dots); fly.begin(); fly.state.targets.length = 0; let told = null; const draws = renderer.render; renderer.render = () => {}; // (Only the last of them is drawn.)
-  for (let t = 0; t < (dock.leave ? dock.seconds : 0.1); t += 1 / 30) told = fly.frame(1 / 30, {}, { x: 0, y: 0 }); for (let t = 0; !dock.leave && t < dock.seconds; t += 1 / 30) fly.dockAt("s", 1 / 30); renderer.render = draws; if (dock.leave) told = fly.frame(0.001, {}, { x: 0, y: 0 }); else fly.dockAt("s", 0.001); console.info(JSON.stringify({ land: told.land?.key, near: told.places[0]?.near })); return canvas.toDataURL("image/jpeg", 0.94);
+  for (let t = 0; t < (dock.leave ? dock.seconds : 0.1); t += 1 / 30) told = fly.frame(1 / 30, {}, { x: 0, y: 0 }); for (let t = 0; !dock.leave && t < dock.seconds; t += 1 / 30) fly.dockAt("s", 1 / 30); await Promise.all([partsOf("crates"), partsOf("power")]); await new Promise((go) => setTimeout(go, 50)); renderer.render = draws; if (dock.leave) told = fly.frame(0.001, {}, { x: 0, y: 0 }); else fly.dockAt("s", 0.001); console.info(JSON.stringify({ land: told.land?.key, near: told.places[0]?.near })); return canvas.toDataURL("image/jpeg", 0.94);
 };
 window.shoot = async (one) => {
   await Promise.all(["outpost", "wheel", "twin"].map((size) => modelOf(size).ready));

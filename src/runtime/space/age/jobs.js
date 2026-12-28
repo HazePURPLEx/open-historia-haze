@@ -17,7 +17,7 @@
 // Offers are written on the first of a month and by what is so on that day, so a year in one skip and in 365 is the same. Whether a ship was brought down or helped is
 // read off that ship's own row and off age.battles; nothing here fights. Every number is on the Rules & AI page (rules/numbers.js SPACE_JOBS). Nothing is told to the
 // AI. Pure.
-import { withMoneyIn } from "../../character.js";
+import { withMoneyIn } from "../purse.js";
 import { addGameDays } from "../../gameDates.js";
 import { ruleHolds, ruleNumber } from "../../rules/numbers.js";
 import { drugById, drugWord } from "../../taking.js";

@@ -2,7 +2,7 @@
 // The same whether he walks up to them (StationWalk.jsx) or reads them on the card of a station that has no street (StationsHere.jsx). Each only shows and presses what the game's
 // own sums do: jobs.js, buying.js, pilot.js, him.js. Nothing here asks an AI.
 import React, { useState } from "react";
-import { fortuneOf } from "../../../runtime/character.js";
+import { fortuneOf } from "../../../runtime/space/purse.js";
 import { holdOf, holdRoom, holdUsed } from "../../../runtime/space/age/hold.js";
 import { goodName, jobSaid, jobsTaken, withJobGiven } from "../../../runtime/space/age/jobs.js";
 import { marketAt, mostOf, withBought, withSold } from "../../../runtime/space/age/buying.js";

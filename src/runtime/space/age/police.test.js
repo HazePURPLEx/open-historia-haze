@@ -1,14 +1,14 @@
 /*! Open Historia — police at the dock, and a price on the player's own head: tests © 2026 Nicholas Krol, AGPL-3.0-or-later (see LICENSE). */
 import assert from "node:assert/strict";
 import test from "node:test";
-import { fortuneOf } from "../../character.js";
+import { fortuneOf } from "../purse.js";
 import { addGameDays } from "../../gameDates.js";
 import { settleSpace } from "../program.js";
 import { himOn, withHim } from "./him.js";
 import { holdOf, withLoaded } from "./hold.js";
 import { jobBy, jobsAt, jobsOf, withJobFlown, withJobTaken } from "./jobs.js";
 import { partsOf } from "./parts.js";
-import { policeAt, withDocked, withSearched } from "./police.js";
+import { policeAt, withCome, withDocked, withSearched } from "./police.js";
 import { ageOf } from "./record.js";
 import { letsIn } from "./stations.js";
 import { pricesOn, withPricePaid, withPriceSet } from "./wanted.js";
@@ -37,6 +37,10 @@ test("nobody is searched with nothing to find, at a place without a law, at a ba
   assert.equal(withDocked(world(), "s1", when, ME).found, null); for (const at of ["s3", "s4"]) { assert.equal(policeAt(loaded(world()), at, DAY), null); assert.equal(holdOf(withDocked(loaded(world()), at, when, ME).world).length, 1); }
   assert.equal(policeAt(loaded(world({ laws: {} })), "s1", DAY), null); assert.equal(policeAt(loaded(world({ rules: { "j-search": "" } })), "s1", DAY), null);
   assert.equal(policeAt(loaded(world({ rules: { "j-search": "3" } })), "s1", DAY).oneIn, 3);
+});
+test("whoever steers himself to another world is looked through the day he is there, as anybody who comes, and once", () => {
+  const his = { place: "mars", since: "2059-12-01", left: "2059-12-01", due: "2060-03-01", at: "s1" }, now = loaded(world({ him: his })), come = withCome(now, when); assert.equal(himOn(now, DAY).state, "going"); assert.equal(himOn(come.world, DAY).state, "there"); assert.equal(come.found.length, 2); assert.equal(holdOf(come.world).length, 0);
+  assert.equal(holdOf(run(come.world, DAY, 5)).length, 0); assert.equal(pricesOn(run(come.world, DAY, 5), addGameDays(DAY, 5))[0].pays.money, price(come.world)); assert.equal(withCome(world({ him: his }), when).found, null); assert.equal(withCome(loaded(world()), when).found, undefined);
 });
 test("one ship in so many, the same however often it is tried, and once for each time he docks", () => {
   const now = loaded(world({ rules: { "j-search": "3" } })), days = Array.from({ length: 300 }, (_, n) => addGameDays(DAY, n)), hit = days.filter((date) => withSearched(now, "s1", date).found).length; assert.ok(hit > 70 && hit < 130, String(hit));

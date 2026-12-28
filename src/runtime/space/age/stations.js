@@ -10,7 +10,7 @@
 // The smallest round the Earth is the station the game had before (a base with `place: "orbit"`, program.js), and stays one: stationBy and stationsOn give it as well,
 // so that nobody has to ask twice. What it costs and brings is program.js's. The prices, times and earnings of the others are his to change (rules/numbers.js STATION_NUMBERS).
 // Nothing here knows any station by name: a scenario brings them, or somebody builds them. Nothing is told to the AI. Pure.
-import { fortuneOf } from "../../character.js";
+import { fortuneOf } from "../purse.js";
 import { devModeOn } from "../../devMode.js";
 import { addGameDays } from "../../gameDates.js";
 import { ruleHolds, ruleNumber } from "../../rules/numbers.js";

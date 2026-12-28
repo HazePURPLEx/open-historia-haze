@@ -326,6 +326,7 @@ import { spaceBodyOf } from "../../runtime/markerFamily.js";
 import { spaceSiteNamed, spaceSiteNames } from "../../runtime/spaceSites.js";
 import { PADS } from "../../runtime/space/places.js";
 import { settleSpace } from "../../runtime/space/program.js";
+import { readIn } from "../../runtime/space/readIn.js";
 import { withSpacePosts } from "../../runtime/space/age/posts.js";
 import { spaceLine } from "../../runtime/space/age/spaceLine.js";
 import { toldToFight } from "../../runtime/space/age/aloft.js";
@@ -433,6 +434,7 @@ import { appearanceText, withTraining } from "../../runtime/appearance.js";
 import { cardLineOf, datingLikesLine, groupLooksLine, hisLooksLine, pastWithHimLine, strangerToHim, diedOnHisCards, isWaitingOnHim, lastSenders, notesFromPeople, sceneHoldsTexts, latestSceneText, normalizePhone, peopleOfHisLife, phoneTextsPromptBlock, placesOfHisLife, resolveTextName, textThreadLines, textThreadWith, withTextLeft, waitingOnHim, withSkipTexts, withText, withTextsRead } from "../../runtime/phoneTexts.js";
 import { groupPlanLine, readTextAnswer, settledPlan, textAskLines, withTextAnswer } from "../../runtime/phoneReplies.js";
 import { cameDown, dealerBlock, withoutDeals } from "../../runtime/talk/dealer.js";
+import { crewLine } from "../../runtime/space/age/crewed.js";
 import { cityTold, faceToFace, spotTold } from "../../runtime/talk/told.js";
 import { colonyBy } from "../../runtime/space/age/standing.js";
 import { thereWithHim } from "../../runtime/space/age/together.js";
@@ -11786,6 +11788,7 @@ const applySimulationResult = async ({
   }
   // What he has in space over the same days (runtime/space/program.js): what it earned and cost, what came to where it was going, and the
   // rockets that went up on their day, for the map to show. A game with nothing up there is left as it is.
+  readIn(worldWithImpacts, { ...baseGame, ...nextGame });
   worldWithImpacts = settleSpace(worldWithImpacts, normalizeString(nextGame.country) || normalizeString(baseGame.country), normalizeString(baseGame.gameDate), normalizeString(nextGame.gameDate), { round: Number(nextGame.round) || 0 }).world;
   // And what of it is on Rostra, from the accounts of what is his up there (runtime/space/age/posts.js): written by the game, by no request.
   if (isActiveFeatureEnabled("socialMedia")) worldWithImpacts = withSpacePosts(worldWithImpacts, { from: normalizeString(baseGame.gameDate), to: normalizeString(nextGame.gameDate), round: Number(nextGame.round) || 0 });
@@ -15332,6 +15335,7 @@ const phoneVariables = async (bundle, { author = "", role = "", thread = null, a
     speakerGovernmentBlock(world.government, author),
     speakerLedgerBlock(world.character, author, { leader: him }),
     bossBlock(world, author, { leader: him }),
+    here?.aboard ? crewLine(world, author, him) : "",
     (here?.lives || here?.stranger || here?.dealer) && colonyBy(world, here.colony) ? cityTold(world, colonyBy(world, here.colony), normalizeString(bundle.game?.gameDate)) : "",
     here?.dealer && colonyBy(world, here.colony) ? dealerBlock(world, colonyBy(world, here.colony), normalizeString(bundle.game?.gameDate), { him }) : "",
     speakerParagonBlock(world.character, author, world, { leader: him }),

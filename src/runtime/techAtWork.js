@@ -103,14 +103,14 @@ export const techAtWork = (world, { date = "" } = {}) => {
     for (const [key, value] of Object.entries(OWN[fold(one.name)] || {})) more[key] = (more[key] || 0) + value;
   }
   // (Those that take him into space count as they did when they were on his own tree, wherever he found them: space/age/knows.js.)
-  if (isOneLife(world)) for (const one of SPACE_TECHS) if (!had.has(fold(one.name)) && knows(world, one.name, date)) tiers.craft.push(one.tier);
+  if (isOneLife(world) || world?.hisSpace?.age) for (const one of SPACE_TECHS) if (!had.has(fold(one.name)) && knows(world, one.name, date)) tiers.craft.push(one.tier);
   // (And what he has found on Earth and further out of the second kind, with the steps after it: each the one sum it names, space/age/dials.js.)
-  if (isOneLife(world) && world.hisSpace?.age?.tree) for (const key of FURTHER) { const by = gainOf(world, key, date); if (by) more[key] = (more[key] || 0) + by; }
+  if (world?.hisSpace?.age?.tree) for (const key of FURTHER) { const by = gainOf(world, key, date); if (by) more[key] = (more[key] || 0) + by; }
   const points = Object.fromEntries(Object.entries(tiers).map(([key, all]) => [key, pointsFrom(all)])), p = points, extra = (key) => more[key] || 0;
   // What his satellites and his laboratories off the Earth add (space/atWork.js); nothing where he has none.
   const up = (world?.person && typeof world.person === "object" && spaceAtWork(world, date, { better: knows(world, "Small Satellites", date) })) || { growth: 0, costs: 0, soldiers: 0, learning: 0 };
   // Metal his Freighters bring from the asteroids, up to a quarter off all that is made of it; and Star Metal, for his robots and his soldiers alike.
-  const age = isOneLife(world) && world.hisSpace?.age, iron = age ? metalFreighters(world, date) : 0, metal = 1 - (METAL_MOST * iron) / (iron + METAL_HALF), star = age && knows(world, "Star Metal", date) ? 1.25 : 1;
+  const age = world?.hisSpace?.age, iron = age ? metalFreighters(world, date) : 0, metal = 1 - (METAL_MOST * iron) / (iron + METAL_HALF), star = age && knows(world, "Star Metal", date) ? 1.25 : 1;
   return {
     points,
     healing: two(1 + p.body * 0.04 + extra("healing")), training: two(1 + p.body * 0.03 + extra("training")),

@@ -2,7 +2,7 @@
 // Run: node --test src/runtime/space/age/stations.test.js
 import test from "node:test";
 import assert from "node:assert/strict";
-import { fortuneOf } from "../../character.js";
+import { fortuneOf } from "../purse.js";
 import { addGameDays } from "../../gameDates.js";
 import { fliesRound, withLanding } from "./pilot.js";
 import { himOn } from "./him.js";

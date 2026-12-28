@@ -6,9 +6,11 @@ import { METRES } from "../../../runtime/space/shipSizes.js";
 import { createStanding } from "../land/ship.js";
 import { circle, builder, KIND } from "../walk/shapes.js";
 import { heap, partsOf } from "../parts/parts.js";
+import { createPower } from "../parts/power.js";
 import { emptied, paneStuff, signOf } from "./inside.js";
 import { HALL } from "./beyond.js";
 import { HARBOURS } from "./look.js";
+import { POWER, standsOf } from "./stands.js";
 import { casedLamp, createSteel, liftFoot, STEEL } from "./plates.js";
 
 const { metal } = KIND, { deck, plate, grate, mark, hazard, cased } = STEEL, WHITE = "#cfd0cd", GREY = "#747b81", DARK = "#33383d", TIN = "#9aa1a6", RIB = "#4c545b", BRASS = "#c79a3f", LIT = 2.2;
@@ -42,23 +44,16 @@ const built = (it) => {
   const x = half - 0.3; liftFoot(b, x, 2.6, 4.2, [-1]); b.block(circle(x, 0, 2.92, 48), 4.2, 4.5, cased, RIB, { under: true });
   line(plate, GREY, -half, half, -wide, wide, -0.05); return b.done();
 };
-// What stands about, out of the shared parts (parts/parts.js): [what, how far along, which side, how high, how it is turned, how large]. Nothing where whoever works beside a ship stands, nor where he steps down.
-const STANDS = [
-  ["tank", -14.6, 1], ["tank", -11.8, 1], ["barrels", -8.7, 1], ["crate", 4.6, 1], ["crate", 5.7, 1, 0, 0.12], ["crate", 5.1, 1, 0.71, -0.3], ["crate-large", 8, 1], ["crates", 7.8, 1, 1.31, 0.25], ["crate-large", 10.7, 1, 0, 0.05], ["crates", 13, 1, 0, -0.2], ["crate-rounds", 14.8, 1], ["lamp-tall", 17, 1],
-  ["generator", -14.4, -1], ["cells", -11.3, -1], ["cells", -8.3, -1], ["crate-rounds", 4.8, -1], ["lockers", 7.6, -1, 0, 0, 1.2], ["lockers", 11.5, -1, 0, 0, 1.2], ["engine", 15, -1, 0, 0.2], ["arm", 17.7, -1],
-  ["crate-large", -18, 1], ["crates", -18, 1, 1.31, 0.4], ["generator", -20.8, 1], ["tank", 20.4, 1], ["tank", 23.2, 1], ["radar", -18, -1], ["barrels", -21.2, -1], ["crate-large", 21, -1], ["crate", 23, -1, 0, 0.2],
-];
 /** Everything of the shared parts in it: { crates, metal }, rows for parts.js `heap`. */
 const furnished = (it, crates, wares) => {
   const { wide, long } = it, half = long / 2, { at, out, ribs } = wallOf(it), basis = new Matrix4(), X = new Vector3(), Y = new Vector3(), Z = new Vector3();
-  const standing = STANDS.filter(([, x]) => x > 6 - half && x < half - 2.5).map(([name, x, s, y = 0, turn = 0, scale = 1]) => { const part = crates.get(name); return { part, at: [x, y * scale, s * (wide - 0.8 - (Math.max(1.4, part.size[2]) * scale) / 2)], turn: (s > 0 ? Math.PI : 0) + turn, scale }; });
   const hanging = hangsOf({ ribs }).map(({ name, m, x, scale }) => { const [z, y] = at(m, 1 - 0.07 / it.r); Z.set(...out(m)); Y.set(0, 1, 0).addScaledVector(Z, -Z.y).normalize(); X.crossVectors(Y, Z); return { part: wares.get(name), at: [x, y, z], more: new Quaternion().setFromRotationMatrix(basis.makeBasis(X, Y, Z)), scale }; });
   for (const s of [-1, 1]) hanging.push({ part: wares.get("fan"), at: [half - 0.02, 3.2, s * (wide * 0.62)], turn: -Math.PI / 2, scale: 2.6 }, { part: wares.get("grille"), at: [half - 0.02, 3.2, s * 4], turn: -Math.PI / 2, scale: 1.2 });
-  return { crates: heap(standing), metal: heap(hanging) };
+  return { crates: heap(standsOf(it, crates)), metal: heap(hanging) };
 };
 
-/** `craft`: what fly/scene.js craftOf has, or null where no ship of his lies here. Gives what createInside does, and `ship`: { long, half (of its width), top } in metres, or null. */
-export const createHall = ({ house, size, craft = null, beyond = null }) => {
+/** `calm`: nothing in it flickers (Reduce motion). `craft`: what fly/scene.js craftOf has, or null where no ship of his lies here. Gives what createInside does, and `ship`: { long, half (of its width), top } in metres, or null. */
+export const createHall = ({ house, size, craft = null, beyond = null, calm = false }) => {
   const it = hallOf(size), { camera } = house, scene = new Scene(), shape = built(it), hall = new Mesh(shape, createSteel(house.all)), half = it.long / 2; hall.castShadow = hall.receiveShadow = true; hall.frustumCulled = false; scene.add(hall); scene.environment = house.env; scene.environmentIntensity = 0.8;
   const pos = [], nor = [], z = it.r * 0.99, glass = new BufferGeometry(); for (const v of [[-half, 0, -z], [-half, 0, z], [-half, it.high + z, z], [-half, 0, -z], [-half, it.high + z, z], [-half, it.high + z, -z]]) { pos.push(...v); nor.push(1, 0, 0); } glass.setAttribute("position", new BufferAttribute(Float32Array.from(pos), 3)); glass.setAttribute("normal", new BufferAttribute(Float32Array.from(nor), 3)); const pane = new Mesh(glass, paneStuff()); pane.renderOrder = 5; scene.add(pane);
   const sign = new Mesh(new PlaneGeometry(6, 0.75), new MeshBasicMaterial({ map: signOf("Lift to the street"), transparent: true, depthWrite: false })); sign.material.color.setScalar(1.5); sign.position.set(half - 3.2, 4.9, 0); sign.rotation.y = -Math.PI / 2; sign.renderOrder = 6; scene.add(sign);
@@ -69,19 +64,19 @@ export const createHall = ({ house, size, craft = null, beyond = null }) => {
     ship = createStanding(craft.make); ship.legs(1); ship.group.scale.setScalar(METRES); ship.group.rotation.y = -Math.PI / 2; ship.group.position.set(-1, ship.stand * METRES, 0); scene.add(ship.group); ship.group.updateMatrixWorld(true); stands = { long: ship.long * METRES, half: ship.half * METRES, x: -1 };
   }
   // The crates, the machines and what hangs on the walls come a moment later, out of their files.
-  let gone = false, fresh_ = false; const furniture = []; const ready = Promise.all([partsOf("crates"), partsOf("metal")]).then(([crates, wares]) => { if (gone) return; const made = furnished(it, crates, wares); for (const [shape_, stuff] of [[made.crates, crates.stuff()], [made.metal, wares.stuff()]]) { const mesh = new Mesh(shape_, stuff); stuff.color.setScalar(LIT); stuff.metalness = 0.4; mesh.castShadow = mesh.receiveShadow = true; mesh.frustumCulled = false; furniture.push(mesh); scene.add(mesh); } fresh_ = true; }).catch((e) => console.warn("The harbour's parts:", e));
+  let gone = false, fresh_ = false; let power = null; const furniture = []; const ready = Promise.all([partsOf("crates"), partsOf("metal"), createPower({ calm })]).then(([crates, wares, its]) => { if (gone) { its.dispose(); return; } power = its; power.body.material.color.setScalar(LIT); power.group.position.set(...POWER.at(it)); power.group.rotation.y = POWER.turn; scene.add(power.group); power.group.updateMatrixWorld(true); const made = furnished(it, crates, wares); for (const [shape_, stuff] of [[made.crates, crates.stuff()], [made.metal, wares.stuff()]]) { const mesh = new Mesh(shape_, stuff); stuff.color.setScalar(LIT); stuff.metalness = 0.4; mesh.castShadow = mesh.receiveShadow = true; mesh.frustumCulled = false; furniture.push(mesh); scene.add(mesh); } fresh_ = true; }).catch((e) => console.warn("The harbour's parts:", e));
   // What stops somebody on foot: the hull, its legs, and all that stands about. (Read off what is drawn.)
   const into = (solid) => {
     const net = (mesh) => { const g = mesh.geometry, from = g.attributes.position, at = new Float32Array(from.count * 3), v = new Vector3(); for (let n = 0; n < from.count; n += 1) { v.fromBufferAttribute(from, n).applyMatrix4(mesh.matrixWorld); at.set([v.x, v.y, v.z], n * 3); } return { position: at, stuff: new Float32Array(from.count * 4), index: g.index ? g.index.array : Uint32Array.from({ length: from.count }, (_, n) => n) }; };
     const { position, stuff } = shape.attributes; solid.add({ position: position.array, stuff: stuff.array, index: shape.index.array }); if (ship) for (const mesh of ship.hull) if (!mesh.isInstancedMesh) solid.add(net(mesh)); if (ship) for (const [fx, fz] of ship.feet) { const v = new Vector3(fx, 0, fz).applyMatrix4(ship.group.matrixWorld); solid.post(v.x, v.z, 0.3); }
-    for (const e of [-1, 1]) { solid.line(-half, e * (it.wide - 0.25), half, e * (it.wide - 0.25)); solid.line(e * (half - 0.3), -it.wide, e * (half - 0.3), it.wide); } ready.then(() => { if (furniture[0]) solid.add(net(furniture[0])); }); return solid;
+    for (const e of [-1, 1]) { solid.line(-half, e * (it.wide - 0.25), half, e * (it.wide - 0.25)); solid.line(e * (half - 0.3), -it.wide, e * (half - 0.3), it.wide); } ready.then(() => { if (furniture[0]) solid.add(net(furniture[0])); if (power) solid.add(net(power.body)); }); return solid;
   };
   let shaded = false;
   return {
     scene, ...it, ship: stands, into, /** Once all that stands about is there. */ ready, lift: { x: half - 3.2, z: 0 }, town: scene, bend: (v) => v,
     see([x, y, z_], turn, up) { camera.position.set(x, y, z_); camera.rotation.set(up, -turn, 0, "YXZ"); camera.updateMatrixWorld(); },
     stand() {},
-    render(seconds = 0, fresh = false) { if (beyond) { if (beyond.parent !== scene) scene.add(beyond); beyond.position.copy(camera.position); beyond.material.uniforms.spin.value = 0; beyond.material.uniforms.how.value = HALL; } if (fresh || fresh_ || !shaded) { fresh_ = false; house.renderer.shadowMap.needsUpdate = true; shaded = true; } return house.draw(scene); },
-    dispose() { gone = true; if (beyond?.parent === scene) scene.remove(beyond); ship?.dispose(); emptied(scene); },
+    render(seconds = 0, fresh = false) { power?.step(house.all.seconds.value); if (beyond) { if (beyond.parent !== scene) scene.add(beyond); beyond.position.copy(camera.position); beyond.material.uniforms.spin.value = 0; beyond.material.uniforms.how.value = HALL; } if (fresh || fresh_ || !shaded) { fresh_ = false; house.renderer.shadowMap.needsUpdate = true; shaded = true; } return house.draw(scene); },
+    dispose() { gone = true; if (beyond?.parent === scene) scene.remove(beyond); power?.dispose(); ship?.dispose(); emptied(scene); },
   };
 };

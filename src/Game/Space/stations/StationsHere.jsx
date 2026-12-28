@@ -1,7 +1,7 @@
 /*! Open Historia — the stations round a world, on its card: whose they are, going aboard, and building one © 2026 Nicholas Krol, AGPL-3.0-or-later (see LICENSE). */
 // What there is and what it costs is runtime/space/age/stations.js's. Round the Earth the smallest is the station the game had before (Bases.jsx), and its form is that one's.
 import React, { useState } from "react";
-import { fortuneOf } from "../../../runtime/character.js";
+import { fortuneOf } from "../../../runtime/space/purse.js";
 import { himOn } from "../../../runtime/space/age/him.js";
 import { isYou, partyOf } from "../../../runtime/space/age/parties.js";
 import { policeAt } from "../../../runtime/space/age/police.js";

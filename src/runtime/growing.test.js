@@ -157,3 +157,13 @@ test("a country he comes to lead is a seat won, once", () => {
   assert.deepEqual(built(led), { politicalInfluence: 10, publicProfile: 20 });
   assert.deepEqual(built(between(led, {})), { politicalInfluence: 10, publicProfile: 20 });
 });
+
+test("more of the same from a vote's card is one deed, however many presses it took", () => {
+  const line = (points, size, what) => vote(push({ how: "mps", points, size, what })), builtBy = (...steps) => { let now = world(); for (const step of steps) now = between(now, step); return built(now); };
+  const once = builtBy(line(1, "small", "3 MPs won over, £3m"));
+  assert.ok(once.politicalInfluence > 0);
+  assert.deepEqual(builtBy(line(0.3, "small", "1 MP won over, £1m"), line(0.6, "small", "2 MPs won over, £2m"), line(1, "small", "3 MPs won over, £3m")), once);
+  const grew = [line(1, "small", "3 MPs won over, £3m"), line(4, "large", "30 MPs won over, £30m")];
+  assert.ok(builtBy(...grew).politicalInfluence > once.politicalInfluence, "a bigger size counts once more");
+  assert.deepEqual(builtBy(...grew, line(4.2, "large", "31 MPs won over, £31m")), builtBy(...grew));
+});

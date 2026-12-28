@@ -31,7 +31,7 @@
 //   factions  [{ id, kind, name, since, of, mood, … }]        who has come to want something of their own (theirs.js)
 //   signs, others             the first signs that somebody else is out there (meetings.js), and whoever he has seen or met (others.js, young.js)
 //   life                      what he has found alive on other worlds (lifeFound.js)
-//   names     [{ id, name, … }]                            who matters up there: admirals and governors with a wish of their own (named.js)
+//   names     [{ id, name, … }]                            who matters up there: admirals and governors with a wish of their own (named.js), and who works aboard his ships (crewed.js)
 //   legend    [{ id, on, what, place, … }]                   his great days, and what he put up for each (legendKept.js)
 //   stands    { id, on, day, chose, saw }                     who of them wants his job, and the day the colonies choose (stands.js)
 //   battles, vessels         every fight that ended, and ships with a name of their own that are in no fleet of his

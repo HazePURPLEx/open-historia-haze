@@ -2,7 +2,7 @@
 // What is known of it, what he has there, whose its lands are, how to go, and what it takes to make it green: of one of the Sun's worlds, of a world
 // round another star, or of Nova Prime (NovaCard.jsx). With one of its lands picked (`at.spot`) it is that land's card. The Earth has its own (EarthCard.jsx).
 import React, { useMemo, useState } from "react";
-import { fortuneOf } from "../../runtime/character.js";
+import { fortuneOf } from "../../runtime/space/purse.js";
 import { ENGINES, kmBetween } from "../../runtime/space/orbits.js";
 import { normalizeSpace } from "../../runtime/space/atWork.js";
 import { placeAt, PLACES } from "../../runtime/space/places.js";
@@ -22,6 +22,7 @@ import { craftOn, happened, homeOn, needsFor, newName, priceOf, siteOf, waysTo, 
 import { BasesHere, NeedsSite, NewBase, YoursHere } from "./Bases.jsx";
 import { GreenHere } from "./GreenCard.jsx";
 import { WhereYouAre, YouThere } from "./Him.jsx";
+import { OnePerson } from "./OnePerson.jsx";
 import { Governor, whoGoes } from "./Governor.jsx";
 import { EarthStopped } from "./SpaceTime.jsx";
 import { LifeHere } from "./life/LifePage.jsx";
@@ -120,7 +121,7 @@ function StarWorld({ pick, form, ...shared }) {
     {seen && <GreenHere {...shared} />}
     <SendHere {...shared} />
     <NewStation key={form} {...shared} form={form} />
-    {seen && <YouThere place={place} world={world} when={when} said={said} />}
+    {seen && <OnePerson {...{ world }} player={shared.player}><YouThere place={place} world={world} when={when} said={said} /></OnePerson>}
     <DestroyIt {...shared} />
     <FreezeIt {...shared} />
     <WorkIt {...shared} />
