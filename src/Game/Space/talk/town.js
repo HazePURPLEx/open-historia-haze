@@ -18,7 +18,8 @@ export const createTown = ({ walk, city, solid, people, hour, near = { x: 0, z: 
     if (at === "home") { const spot = doorSpot(city, solid, near, used); if (spot) { used.push(spot); set(createDoor(spot, walk.stuff)); } return spot; }
     return plotSpot(city, solid, at === "park" ? "park" : what, near, folk);
   };
-  for (const one of [...people].sort((a, b) => FIRST.indexOf(a.kind) - FIRST.indexOf(b.kind) || Boolean(b.spot.keeps) - Boolean(a.spot.keeps)).slice(0, MOST)) { const spot = place(one.spot); if (!spot) continue; const [keys, face] = HOW[one.kind] || USUAL; if (posts) solid.post(spot.x, spot.z, ROOM); folk.push({ ...one, stays: !["street", "park"].includes(one.spot.at), x: spot.x, z: spot.z, turn: spot.turn, drawn: drawnHere(one, looks), keys, face, eyes: 1.6 }); }
+  // (Whoever works where there is no dome, in a mine or by the power, is out in the streets: he couldn't get to them.)
+  for (const one of [...people].sort((a, b) => FIRST.indexOf(a.kind) - FIRST.indexOf(b.kind) || Boolean(b.spot.keeps) - Boolean(a.spot.keeps)).slice(0, MOST)) { let { spot: is } = one, spot = place(is); if (!spot && is.at === "work") { is = { at: "street", what: "" }; spot = place(is); } if (!spot) continue; const [keys, face] = HOW[one.kind] || USUAL; if (posts) solid.post(spot.x, spot.z, ROOM); folk.push({ ...one, spot: is, stays: !["street", "park"].includes(is.at), x: spot.x, z: spot.z, turn: spot.turn, drawn: drawnHere(one, looks), keys, face, eyes: 1.6 }); }
   return {
     folk, bar, alley, built, night,
     see(me) { const next = facing(me, folk); return { near: next, passes: next ? (next.says ? next : null) : facing(me, folk.filter((one) => one.says), HEARS) }; },
