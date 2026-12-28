@@ -1,5 +1,6 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
+import { fileCircleReply, fileCircleSkipLines } from "../circle.js";
 import { withRecordChange, undoRecordChange } from "../recordChanges.js";
 import { syncPeople } from "../people.js";
 import { withHisDays } from "../space/age/him.js";
@@ -76,4 +77,11 @@ test("they talk of a lost dome, a death, visitors and a holiday where it is true
   const shot = (id, on = "2066-03-20") => age({ told: [{ on, what: "shot", id, dead: 2, says: "x" }] }); assert.match(says(shot("col-1")), /was shooting here/); assert.doesNotMatch(says(shot("col-2")), /shooting/); assert.doesNotMatch(says(shot("col-1", "2065-03-20")), /shooting/);
   assert.match(says(age({ others: { liss: { kind: "power", knows: "met", seen: "2066-01-01", met: "2066-01-01", traded: "2066-02-01" } } })), /not alone out here.*The Liss are trading/); const day = (at) => age({ legend: [{ id: "first:mars", on: "2022-04-02", what: "first", name: "Landing Day", yearly: { at, since: "2030-01-01" } }] });
   assert.match(says(day("")), /Happy holiday/); assert.match(says(day("col-1"), colony, "2066-03-28"), /for the holiday/); assert.doesNotMatch(says(day("col-9")), /holiday/);
+});
+test("however a card turns dead, the day is on it: by the Advisor's line, by a skip, by hand; undone, it is gone", () => {
+  const card = (now) => now.circle.people.find((one) => one.name === "Tom Hale"), change = (after, date = DAY) => withRecordChange(world, after, { source: "x", date, round: 1, player: "Rowan Marsh" });
+  const told = change(fileCircleReply(world, "[CIRCLE] update | name: Tom Hale | status: killed", { date: DAY }).world), skipped = change(fileCircleSkipLines(world, ["circle update | name: Tom Hale | status: dead"], { date: "2066-05-01" }).world, "2066-05-01");
+  assert.equal(card(told).status, "dead"); assert.equal(card(told).died, DAY); assert.equal(card(skipped).died, "2066-05-01"); assert.equal(card(syncPeople(skipped)).died, "2066-05-01");
+  const kept = change({ ...world, circle: { people: world.circle.people.map((one) => (one.name === "Tom Hale" ? { ...one, status: "dead", died: "2066-03-30" } : one)) } }); assert.equal(card(kept).died, "2066-03-30");
+  assert.equal(card(withRecordChange(told, { ...told, circle: { ...told.circle, people: told.circle.people.map((one) => ({ ...one, notes: "Buried." })) } }, { source: "x", date: "2066-06-01" })).died, DAY); const back = undoRecordChange(told, told.recordChanges.at(-1).id), undone = back.world || back; assert.equal(card(undone).status, "active"); assert.equal(card(undone).died, undefined);
 });

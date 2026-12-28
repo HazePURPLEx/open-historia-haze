@@ -786,6 +786,13 @@ export const withMetByPlans = (before, after) => {
   }) : [];
   return changed ? { ...after, circle: { ...after.circle, people } } : after;
 };
+// Whoever's card has turned "dead" between two worlds died that day, unless the card says which. Asked wherever a change is written down
+// (recordChanges.js), so that nobody who writes one has to think of it. Of somebody whose card came as a dead one's, the day isn't known.
+export const withDeathDays = (before, after, date) => {
+  if (!dateOf(date) || !after?.circle || before?.circle === after.circle) return after;
+  const alive = new Set(list(before?.circle?.people).filter((person) => person?.status !== "dead").map((person) => person?.id || fold(person?.name))), dies = (person) => person?.status === "dead" && !person.died && alive.has(person.id || fold(person.name));
+  return list(after.circle.people).some(dies) ? { ...after, circle: { ...after.circle, people: after.circle.people.map((person) => (dies(person) ? { ...person, died: dateOf(date) } : person)) } } : after;
+};
 const notMetYet = (circle) => {
   const names = normalizeCircle(circle).people.filter((p) => p.group === "people" && p.status !== "dead" && neverMet(p)).map((p) => p.name);
   return names.length ? `NO MEETING ON RECORD with: ${names.join(", ")}. The game takes each of them for a stranger to him. The moment he meets one in the story, or where this chat or the events show he already has, write it: [CIRCLE] update | name: <name> | met: <where and how, and the day>.` : "";
