@@ -62,7 +62,7 @@ export const builder = () => {
     /** A net of points: at(i, k) and which way it faces there, `along` by `around` squares. */
     net(one, along, around, at, way) { made.of(one); const p = Array.from({ length: along + 1 }, (_, i) => Array.from({ length: around + 1 }, (_n, k) => [at(i, k), way(i, k), 0])); for (let i = 0; i < along; i += 1) for (let k = 0; k < around; k += 1) quad(p[i][k], p[i + 1][k], p[i + 1][k + 1], p[i][k + 1]); return made; },
     /** Something that turns every following piece: (point) => point, or null. */
-    moved(way, work) { const was = move; move = way; work(made); move = was; return made; },
+    moved(way, work) { const was = move; move = was ? (p) => was(way(p)) : way; work(made); move = was; return made; },
     done() { const g = new BufferGeometry(); for (const [name, data, size] of [["position", position, 3], ["normal", normal, 3], ["tint", tint, 3], ["stuff", stuff, 4]]) g.setAttribute(name, new BufferAttribute(Float32Array.from(data), size)); g.computeBoundingSphere(); return g; },
   };
   return made;
@@ -84,7 +84,7 @@ export const createArmStuff = (all, { size = 1, far = false } = {}) => {
       else if(k<4.5){lean=(mid.ba-.5)*1.1+(fine.ba-.5)*.5;c*=.6+.7*mid.r;rough_+=.35*(wide.r-.4);}
       else lit=glow*vTint*(2.+0.*fine.r);
       float worn=vStuff.w*smoothstep(.40,.78,mid.r*.62+fine.r*.38);if(k<.5){c=mix(c,vec3(.34,.34,.335),worn*.75);rough_=mix(rough_,.36,worn);metal_=mix(metal_,.95,worn);}else c=mix(c,c*1.5+.015,worn*.5);
-      float dirt=smoothstep(.52,.80,wide.r*.6+mid.g*.5);if(k<4.5){c=mix(c,vec3(.20,.13,.09),dirt*.10);rough_=mix(rough_,.9,dirt*.3);}
+      float dirt=smoothstep(.52,.80,wide.r*.6+mid.g*.5);if(k<4.5){c=mix(c,vec3(.20,.13,.09),dirt*.05);rough_=mix(rough_,.9,dirt*.3);}
       diffuseColor.rgb=c;`)
       .replace("#include <roughnessmap_fragment>", "float roughnessFactor=clamp(rough_,.04,1.);").replace("#include <metalnessmap_fragment>", "float metalnessFactor=metal_;")
       .replace("#include <normal_fragment_maps>", "normal=normalize(normal-normalMatrix_(gu*lean.x+gv*lean.y));").replace("#include <emissivemap_fragment>", "totalEmissiveRadiance+=lit;")
