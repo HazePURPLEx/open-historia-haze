@@ -39,9 +39,9 @@ They stand in `AGENTS.md` on `try/editor`, and win over everything here. Those t
 ## 4. Where things stand
 **No testing in Firefox any more (the owner, 28 Dec): Chromium, and the Windows client.**
 
-**The last version tested whole, on the Windows test client as 0.0.22: `91f027318`, 28 Dec 15:41.** `try/editor` is at `f104b4f3c`: the same, with the owner's three commits and a temporary mend so that it builds (built, opened, near tests only). What it holds, version by version, is the list at the top of [BOARD.md](BOARD.md).
+**The last version tested whole, on the Windows test client as 0.0.23: `fc9dfe0b1`, 28 Dec 17:05.** `try/editor` is at `f104b4f3c`: 0.0.22 with the owner's three commits and a temporary mend so that it builds (built, opened, near tests only). It doesn't have what 0.0.23 added yet. What it holds, version by version, is the list at the top of [BOARD.md](BOARD.md).
 
-**Coming next, Windows 0.0.23,** on `claude/project-thread-licfe3` (`e3da3db55`): wrong ages put right and the Advisor's words for religion are in. Superweapons, and smaller ships that glide, join once checked.
+**Coming next, Windows 0.0.24,** on `claude/project-thread-licfe3` (`dda9e7bc4`): a cult that becomes a religion, the seven space goods, and buying land on the Atlas.
 
 **The night of 28 December's seven pieces:** the owner said yes to all, and all are in `try/editor` and in 0.0.22.
 
