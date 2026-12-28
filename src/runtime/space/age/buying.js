@@ -2,7 +2,7 @@
 // The goods are the lines everybody in space lives by (lines.js), and what he buys goes into the hold of the ship he flies (hold.js). A load costs less round a world that
 // is rich in it and more round one that is poor in it, so there is always something worth taking somewhere else. He buys and sells at the same price, as much as his ship holds.
 // The three numbers are the Rules & AI page's (rules/numbers.js STATION_NUMBERS). Nothing is told to the AI. Pure.
-import { fortuneOf, withMoneyIn } from "../../character.js";
+import { fortuneOf, withMoneyIn } from "../purse.js";
 import { ruleNumber } from "../../rules/numbers.js";
 import { pay } from "../program.js";
 import { holdOf, holdRoom, withLoaded, withUnloaded } from "./hold.js";
