@@ -11,4 +11,6 @@ export const SHIP_METRES = Object.freeze({
   kestrel: 16, anvil: 23, splinter: 24, bastion: 31, drone: 13,
   // Those of a fleet: beside a Cruiser as public/space-age/ships.bin has them.
   scout: 100, builder: 155, cruiser: 180, freighter: 190, ark: 230, flagship: 315,
+  // Those of others, whom he meets in a fight.
+  raider: 18, gunboat: 70, warship: 170,
 });

@@ -31,8 +31,8 @@ const Titled = ({ name, children }) => <><h3>{name}</h3>{children}</>;
 
 // `within`: the provinces of a country, to pick from by name; `back`: its country's name, on a province's card; `by`: the button that
 // colours the map now, whose past is the one drawn; `first`: a row to stand first, with all of it to be seen, and
-// after it those whose keys begin with its own.
-export function PlaceCard({ view, within = [], back = "", by = "", first = "", since = "", names, onPick, onBack, onClose, onOpen = null, top = null, children = null }) {
+// after it those whose keys begin with its own; `get`: how to get there.
+export function PlaceCard({ view, within = [], back = "", by = "", first = "", since = "", names, onPick, onBack, onClose, onOpen = null, get = null, top = null, children = null }) {
   const [all, setAll] = useState(false);
   // Those with a bar first, all of them; damage has a row of its own, above the rest.
   const own = view.rows.filter((row) => row.key !== "damage"), heads = own.filter((row) => Number.isFinite(row.bar)), rest = own.filter((row) => !Number.isFinite(row.bar)).sort((a, b) => b.key.startsWith(first) - a.key.startsWith(first)), rows = all ? rest : rest.slice(0, ROWS);
@@ -43,6 +43,7 @@ export function PlaceCard({ view, within = [], back = "", by = "", first = "", s
     <button type="button" className="oh-flat-close" onClick={onClose} aria-label={back ? "Close province" : "Back to the world"}>✕</button>
     <h2 data-no-translate>{names(view.name)}</h2>
     {view.note && <p data-no-translate>{view.note}</p>}
+    {get}
     {top}
     <dl>
       {view.holder !== view.country && view.country && view.holder && <Row warn row={{ key: "holder", name: "Held by", say: names(view.holder) }} />}

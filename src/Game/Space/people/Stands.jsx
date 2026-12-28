@@ -21,7 +21,7 @@ function Colonies({ stands, one, onColony }) {
   return <div className="oh-stands-homes">{SIDES.flatMap((side) => stands.all.filter((each) => each.side === side).sort((a, b) => b.people - a.people)).map((each) => <React.Fragment key={each.id}>
     <button type="button" className="oh-win-row" aria-expanded={open === each.id} onClick={() => setOpen(open === each.id ? "" : each.id)}><span data-no-translate="">{each.name}</span><em data-side={each.side}>{said[each.side]}</em></button>
     {open === each.id && <div className="oh-stands-why">{each.why.map((row) => <div className="oh-space-line" key={row.says}><span>{row.says}</span>{row.worth !== 0 && <b>{signed(row.worth)}</b>}</div>)}
-      {onColony && <button type="button" className="oh-win-quiet" onClick={() => onColony(each.id)}>Go there</button>}</div>}
+      {onColony && <button type="button" className="oh-win-quiet" onClick={() => onColony(each.id)}>Show it</button>}</div>}
   </React.Fragment>)}</div>;
 }
 /** All of it but the heading. `answer(key)` writes what he says. */
