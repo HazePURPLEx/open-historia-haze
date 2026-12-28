@@ -15,6 +15,7 @@ import { withContact } from "../../runtime/contacts.js";
 import { mutateWorldState } from "../../runtime/gameState.js";
 import { assertNoTurnRunning } from "../AI/simulationStatus.js";
 import { requestDiplomaticChat } from "./chat.jsx";
+import { CultGrows } from "./people/CultGrows.jsx";
 import { action, card, field, nameLink, pill, soft, tag } from "./window/kit.js";
 
 const area = { ...field, lineHeight: 1.5, minHeight: "7rem", resize: "vertical" };
@@ -132,6 +133,7 @@ const CultCard = ({ cult, household, locked, busy, write, onOpen, player }) => {
         {ranks.length ? <><span>Ranks, highest first:</span> <span data-no-translate>{[...ranks].reverse().map((rank) => `${rank} ${cult.members.filter((entry) => rankAt(entry.rank) === ranks.indexOf(rank)).length}`).join(" · ")}</span></> : <span>{cult.members.length} members</span>}
       </div>
       {!locked && <Chapter scope={cult.id} />}
+      {!locked && <CultGrows cult={cult} player={player} />}
       {(cult.rules || cult.duties) && (
         <button type="button" style={{ ...action(), paddingLeft: 0 }} onClick={() => setShowText((was) => !was)}>{showText ? "Hide its rules and duties" : "Show its rules and duties"}</button>
       )}
