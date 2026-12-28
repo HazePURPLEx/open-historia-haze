@@ -53,6 +53,19 @@ import { RELEASES } from "./notesReleases.js";
 // The updates since the notice existed, newest first (new ones at the top); with the past (notesPast.js) they
 // make UPDATES, newest first by date.
 const NEW_UPDATES = [
+  // Comets whose tail streams off them (docs/integration/space-age/next/looks.md).
+  {
+    id: "2026-12-comet-tails",
+    kind: "minor",
+    date: "2026-12-28",
+    banners: [{
+      title: "Comets with real tails",
+      items: [
+        "A comet's tail is now dust and gas that streams off it: it hangs back, bends as it swings past the star, and fades out.",
+        "A comet has a soft glowing cloud round its heart, brighter the closer it is to the star.",
+      ],
+    }],
+  },
   // Flying your own ship (docs/integration/space-age/next/flying.md).
   {
     id: "2026-12-your-own-ship",
