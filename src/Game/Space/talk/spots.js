@@ -3,6 +3,7 @@
 // between two houses that stand near each other. The same city has them in the same place every time. Pure, metres, x east and z south.
 import { officeLights } from "../walk/glassTower.js";
 import { DOME, hexagon, plotMiddle } from "../walk/plan.js";
+import { yardLamps } from "../walk/towers.js";
 
 // (walk/city.js: the houses nearer to the middle of their plot than this have a shop below.)
 const SHOPS = 30;
@@ -61,6 +62,9 @@ export const streetSpots = (city, solid, many, near = { x: 0, z: 0 }) => {
   return out;
 };
 /** The light the shops throw on the paving before them, on every side. (It comes from just behind the glass, or it would shine back at him from there.) */
-export const shopLights = (city) => city.plots.filter((one) => one.what === "homes").flatMap(({ at }) => { const mid = plotMiddle(at); return city.homes.filter((one) => !one.tower && Math.hypot(one.x - mid.x, one.z - mid.z) < SHOPS).flatMap((one) => [[1, 0], [-1, 0], [0, 1], [0, -1]].map(([a, b]) => ({ x: one.x + a * (one.w - 0.4), y: 2.4, z: one.z + b * (one.d - 0.4), tint: "#fff0d6", power: 34, reach: 20 }))); });
-/** The lamps along the streets, where their light comes from: as walk/city.js puts them up. */
-export const lampsOf = (city) => city.plots.flatMap(({ at }) => { const mid = plotMiddle(at), line = hexagon(at, 0.93); return line.flatMap(([kx, kz], n) => { const [lx, lz] = line[(n + 1) % 6], turn = Math.atan2(mid.z - (kz + lz) / 2, mid.x - (kx + lx) / 2) + Math.PI; return [0.2, 0.5, 0.8].map((t) => ({ x: kx + (lx - kx) * t + Math.cos(turn) * 1.25, y: 5.5, z: kz + (lz - kz) * t + Math.sin(turn) * 1.25 })); }); });
+export const shopLights = (city) => {
+  const mids = city.plots.filter((one) => one.what === "homes").map(({ at }) => plotMiddle(at)), here = { y: 2.4, tint: "#fff0d6", power: 34, reach: 20 };
+  return city.homes.filter((one) => one.tower || mids.some((mid) => Math.hypot(one.x - mid.x, one.z - mid.z) < SHOPS)).flatMap((one) => { const back = one.tower ? 1.5 : 0.4, w = one.w - back, d = one.d - back, many = (far) => (far > 12 ? [-0.5, 0.5] : [0]); return [-1, 1].flatMap((s) => [...many(w).map((t) => ({ ...here, x: one.x + t * w, z: one.z + s * d })), ...many(d).map((t) => ({ ...here, x: one.x + s * w, z: one.z + t * d }))]); });
+};
+/** The lamps along the streets and in the garden of an estate, where their light comes from: as walk/city.js puts them up. */
+export const lampsOf = (city) => [...(city.estates || []).flatMap((at) => yardLamps(plotMiddle(at)).map(([x, z]) => ({ x, y: 3.2, z, power: 60, reach: 24 }))), ...city.plots.flatMap(({ at }) => { const mid = plotMiddle(at), line = hexagon(at, 0.93); return line.flatMap(([kx, kz], n) => { const [lx, lz] = line[(n + 1) % 6], turn = Math.atan2(mid.z - (kz + lz) / 2, mid.x - (kx + lx) / 2) + Math.PI; return [0.2, 0.5, 0.8].map((t) => ({ x: kx + (lx - kx) * t + Math.cos(turn) * 1.25, y: 5.5, z: kz + (lz - kz) * t + Math.sin(turn) * 1.25 })); }); })];
