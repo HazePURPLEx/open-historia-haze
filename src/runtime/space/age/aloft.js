@@ -7,6 +7,7 @@ import { clean, fold, normalizeSpace } from "../atWork.js";
 import { coloniesOf, doesOf, soldiersOf, stageOf, STAGES, wideOf } from "./standing.js";
 import { ruleNumber } from "../../rules/numbers.js";
 import { EARTH_DIALS, ECONOMY_DIALS, HOME_DIALS } from "./dials.js";
+import { leadsBy } from "./named.js";
 import { leftWith } from "./theirs.js";
 import { moreBy } from "./gains.js";
 import { isGone } from "./gone.js";
@@ -85,7 +86,7 @@ const aboardOn = (world, date) => {
 const countOf = (world, date) => ageOf(world).weapons.reduce((sum, { kind, on, at, leg }) => sum + (["moon", "rookery"].includes(kind) && on && on <= date && !leg && at === "sun" ? ruleNumber(world, `n-${kind}-war`) : 0), 0);
 const goesWith = (world, date) => (countOf(world, date) ? fleetsOf(world).find((one) => ARMED.has(one.order?.do) && one.ships.cruiser && fleetAt(world, one.id, date).over)?.id : "");
 // Those over a country with Cruisers in them: [{ id, name, do, cruisers, landed, soldiers }]. `landed`: how many of the soldiers are from his garrisons.
-export const fleetsOver = (world, country, date) => fleetsOf(world).filter((one) => ARMED.has(one.order?.do) && fold(one.order.to) === fold(country) && one.ships.cruiser && fleetAt(world, one.id, date).over).map((one) => { const own = aboardOn(world, date)[one.id] || 0, more = goesWith(world, date) === one.id ? countOf(world, date) : 0; return { id: one.id, name: one.name, do: one.order.do, cruisers: one.ships.cruiser, landed: own, soldiers: (one.ships.cruiser + more) * soldiersEach(world, date) + own }; }).concat(legionsIn(world, country, date));
+export const fleetsOver = (world, country, date) => fleetsOf(world).filter((one) => ARMED.has(one.order?.do) && fold(one.order.to) === fold(country) && one.ships.cruiser && fleetAt(world, one.id, date).over).map((one) => { const own = aboardOn(world, date)[one.id] || 0, more = goesWith(world, date) === one.id ? countOf(world, date) : 0; return { id: one.id, name: one.name, do: one.order.do, cruisers: one.ships.cruiser, landed: own, soldiers: Math.round((one.ships.cruiser * leadsBy(world, one, "war") + more) * soldiersEach(world, date)) + own }; }).concat(legionsIn(world, country, date));
 // The Falling Legion, while it is down in a country that is at war (weapons.js, `drop`): it fights against that country, beside whoever is at war with it.
 const legionsIn = (world, country, date) => ageOf(world).weapons.filter(({ kind, on, at, leg, drop }) => kind === "legion" && on && on <= date && !leg && at === "sun" && drop?.on <= date && fold(drop.country) === fold(country) && isAtWar(world, country, { fought: true })).map(({ id, name }) => ({ id, name, do: "fight", cruisers: 0, landed: 0, soldiers: ruleNumber(world, "n-legion-soldiers") }));
 // The countries one of his fleets has gone to begin a war with, on his word, each with the day he said so and his name: [{ country, on, by }]. And whether he has told any to.
@@ -93,7 +94,7 @@ export const foughtFromAbove = (world, date) => fleetsOf(world).filter((one) => 
 export const toldToFight = (world, countries = null) => fleetsOf(world).some((one) => ["fight", "guard"].includes(one.order?.do) && (!countries || countries.includes(fold(one.order.to))));
 // How many Freighters are carrying help to a country on a day; and how many bring metal home from the asteroids, once they have been there and back.
 const helping = (world, fleet, date) => fleet.order?.do === "help" && Boolean(fleet.ships.freighter) && Boolean(fleetAt(world, fleet.id, date).over);
-export const freightersHelping = (world, country, date) => fleetsOf(world).filter((one) => helping(world, one, date) && fold(one.order.to) === fold(country)).reduce((sum, one) => sum + one.ships.freighter, 0);
+export const freightersHelping = (world, country, date) => fleetsOf(world).filter((one) => helping(world, one, date) && fold(one.order.to) === fold(country)).reduce((sum, one) => sum + one.ships.freighter * leadsBy(world, one, "rescue"), 0);
 export const metalFreighters = (world, date) => (knows(world, "Asteroid Mines", date) || Object.keys(ageOf(world).gone).length ? fleetsOf(world).filter((one) => one.order?.do === "trade" && one.trips && [one.order.from, one.order.to].some((key) => placeOf(world, key) === "ceres" || (!starOf(placeOf(world, key)) && isGone(world, placeOf(world, key))))).reduce((sum, one) => sum + (one.ships.freighter || 0), 0) : 0);
 // And how many bring goods to the Earth, from wherever they trade, once they have been there and back: they land at his port, where he has one.
 export const freightersLanding = (world) => fleetsOf(world).filter((one) => one.order?.do === "trade" && one.trips && [one.order.from, one.order.to].some((key) => placeOf(world, key) === "earth")).reduce((sum, one) => sum + (one.ships.freighter || 0), 0);

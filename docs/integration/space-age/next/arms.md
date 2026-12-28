@@ -4,7 +4,7 @@
 
 ## What there is
 
-Built on the walk (`walking.md`, `ce220e820`), without changing any of its files.
+Built on the walk (`walking.md`, `ce220e820`), and since the evening of 28 December with jumping in its `walker.js` and `solid.js`.
 
 | File | What it does |
 | --- | --- |
@@ -39,6 +39,26 @@ No research is needed for any of them: the owner wants no limits. Bought ones go
 ## What was struck, on the owner's word
 
 Rounds that run out, reloading that has to be done, no firing while running, losing what he picked up, and townspeople who can't be hit. `R` still loads the weapon, only for its looks, and a shot stops it at once.
+
+## Jumping, and his Things while he walks
+
+- Jumping is in the shared walk (`walk/walker.js`, `held.jump`, Space). The push is the same everywhere: 0.6 m high on the Earth, 1.6 m on Mars, 3.6 m on the Moon. How hard a world pulls: `src/runtime/space/pull.js` `pullAt(place)`, the only list of it.
+- `walk/solid.js` keeps heights beside its outline: squares of 0.25 m with one bit for every 0.25 m up to 8. `floor`, `over` and `wet` read them, and `clear(x, z, r, y, true)` is for whoever is off the ground. On the ground nothing has changed.
+- `walk/things/ThingsOver.jsx` is the game's own Things page (`GameUI/wornPanel.jsx`) over a walk, on I. `SavedThings.jsx` is the same from the save and into it, by the change his own page makes (`runtime/ownChange.js`). The test page has a record of its own.
+- What he takes in his hand changes places with what was in it (`bodyScreen.js` `putAt`): the old one goes in the bag the new one came from, or in his pockets. Before, it went home by itself, and a weapon was gone from the walk. This holds on his page in the game too.
+
+## What a fight changes in the save
+
+`src/runtime/space/age/onFoot.js`, pure and tested. `withFoughtOn(world, { colony, killed, lost }, { date })` writes a whole spree down as one change with one Undo. `arms/tally.js` gathers it from what `createFight` tells and says when it has been quiet for ten seconds.
+
+- Somebody with a card is dead there (`status: "dead"`, `died`), and one fewer lives in the colony. Somebody without one only lowers `people`. A guest from elsewhere never counted among them.
+- A dome is lost once nobody can breathe in it, or when he leaves while a pane is gone. As many live under one dome as under the next: `people` over the districts that stand, and half of those die (`n-dome-dead`).
+- What stood there gives nothing until it is mended: the plot's row has `lost`, and `on` is the day it is mended, so everything in space takes it for a district being built. It takes as long as building there and costs nothing (`n-dome`). `airlessIn(colony, date)` says which, for the walk and for `createAir`.
+- Where the people of a colony speak for themselves (`factions.js`) their mood drops: 5 for each of them he kills, 25 for each dome (`n-shot-mood`, `n-dome-mood`). It comes back a step a month, as any mood does.
+- One line a day for the shot and one for each dome in space's news (`age.told`, `what` "shot" and "dome", `id` the colony's). Neither goes to the AI (`OF_FOOT`).
+- He loses nothing himself: no fame, no money, nothing he can no longer do. Being beaten is kept nowhere.
+
+The numbers above, and at how much air passages shut (60 %) and breathing ends (35 %), are on the Rules & AI page (`n-dome…`, `n-shot-mood`). The owner hasn't seen them yet.
 
 ## Things nobody asked for
 
