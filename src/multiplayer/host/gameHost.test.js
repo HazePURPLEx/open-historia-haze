@@ -24,7 +24,7 @@ import { validate } from "../protocol/validate.js";
 import { projectForViewer } from "./projection.js";
 import { resolveFeatures, setActiveFeatures } from "../../runtime/gameFeatures.js";
 import { roundRulesOf } from "./hostRules.js";
-import { SOCIAL_POST_MAX_CHARS } from "../../runtime/socialFeed.js";
+import { postMost } from "../../runtime/socialFeed.js";
 import { ownReplyAsked } from "../client/ownReplies.js";
 import { pendingSharedThread } from "../client/sharedThreads.js";
 import { sessionFromRecord, sessionRecordOf } from "./sessionRecord.js";
@@ -2012,7 +2012,7 @@ test("a post request is held to its shape: words within the limit, a post id or 
   assert.equal(ask({ text: "Hello" }).ok, true);
   assert.equal(ask({ text: "Hello", quote: "p12" }).ok, true);
   assert.equal(ask({ text: "" }).ok, false, "a post needs words");
-  assert.equal(ask({ text: "x".repeat(SOCIAL_POST_MAX_CHARS + 1) }).ok, false, "and no more than a post holds");
+  assert.equal(ask({ text: "x".repeat(postMost() + 1) }).ok, false, "and no more than a post holds");
   assert.equal(ask({ text: "Hi", quote: "anything" }).ok, false, "a quote names a post by its id");
   assert.equal(ask({ text: "Hi", author: "Someone Else" }).ok, false, "who wrote it is never the message's to say");
   assert.equal(ask({ text: "Hi", country: RUSSIA }).ok, false);

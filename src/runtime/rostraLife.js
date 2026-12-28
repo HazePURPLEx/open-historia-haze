@@ -13,7 +13,7 @@ import { ageOn, normalizeCharacter } from "./character.js";
 import { playerIsPerson } from "./groups.js";
 import { homeOf, movePersonStat, personStatValue } from "./person.js";
 import { accountsOf, ownKey, settleNetwork, unsettledPosts } from "./rostraNetwork.js";
-import { SOCIAL_POST_MAX_CHARS, describePost, leaderOf, normalizeSocialFeed, openPolls, personPlayerRules, rangeText } from "./socialFeed.js";
+import { postMost, describePost, leaderOf, normalizeSocialFeed, openPolls, personPlayerRules, rangeText } from "./socialFeed.js";
 import { HOUSEHOLD_NAME, leadersSaid, publicOffice } from "./rostraNow.js";
 import { withThe } from "./hisOffice.js";
 import { companyVentures, isPlace, normalizeVentures, reachOf, unitOf } from "./ventures.js";
@@ -144,7 +144,7 @@ export const rostraLifeRules = (world, { country = "", from = "", to = "", round
     managerRules(managers, { me: me.name, days, decisions: normalizeDeals(world?.deals).decisions }),
     ...reactionsAsk(his, { accounts, likers: "those who know him, or have posted," }),
     polls.length ? `Write pollResults for his open ${polls.length === 1 ? "poll" : "polls"} (${polls.map((post) => post.id).join(", ")}), as those who saw it voted: poll (its id), shares (whole percentages in the choices' order, adding up to 100), votes (how many voted, no more than saw it) and consensus (one sentence: what people said).` : "",
-    `Each post: author (a person's full name, or the name of a real paper, club, brand or channel), role (who they are now, in a few words), country (the exact map name of where they belong), date (YYYY-MM-DD inside the period), text (at most ${SOCIAL_POST_MAX_CHARS} characters, as they would type it; may be empty with a photo), reply (the id of the post it answers, or "#n" for an earlier one of your list), quote (the same, for one it shares with words of its own), photo, story, offTopic (true for anything that is not news), reach (leader, official, famous or ordinary), mentions (the exact map names of countries it speaks of, and any account of his it is about). Leave empty what doesn't apply.`,
+    `Each post: author (a person's full name, or the name of a real paper, club, brand or channel), role (who they are now, in a few words), country (the exact map name of where they belong), date (YYYY-MM-DD inside the period), text (at most ${postMost()} characters, as they would type it; may be empty with a photo), reply (the id of the post it answers, or "#n" for an earlier one of your list), quote (the same, for one it shares with words of its own), photo, story, offTopic (true for anything that is not news), reach (leader, official, famous or ordinary), mentions (the exact map names of countries it speaks of, and any account of his it is about). Leave empty what doesn't apply.`,
   ].filter(Boolean).join("\n");
 };
 

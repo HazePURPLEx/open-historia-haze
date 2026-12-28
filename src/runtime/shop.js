@@ -2,6 +2,7 @@
 // "a ingame internet type shop / amazon where you can buy gear / items / illegal stuff" (HazePURPLEx, 2026-12-25). What it sells and what
 // each costs, in the game's money. The shop is paid from his bank, the black market in cash and nothing else ("Cash only", 2026-12-25). What he buys is an ordinary thing of his from then on (character.js
 // possessions, belongings.js): told, worn, carried, sold and given as any other. Nothing here asks the AI. Pure.
+import { mostOf } from "./rules/numbers.js";
 import { CHARACTER_MOST, normalizeCharacter, purseOf, withMoneyOut } from "./character.js";
 import { DRUGS, itemIdOf } from "./drugs.js";
 import { blackMarketBy } from "./moneyDoors.js";
@@ -63,7 +64,7 @@ export const buyFrom = (world, player, { id = "", many = 1, date = "" } = {}) =>
   const { name: holder, bank, cash } = purseOf(world, player), inCash = Boolean(goods.secret) && ruleHolds(world, "n-cash"), has = inCash ? cash : bank;
   if (has === null || !(Number(has) >= cost)) return { world, paid: 0, problem: inCash ? "You don't have that much in cash." : "You don't have that much." };
   const before = normalizeCharacter(world?.character);
-  if (!hadOf(before, goods, holder) && before.possessions.length >= CHARACTER_MOST.possessions) return { world, paid: 0, problem: "You own as much as the game can keep. Let something go first." };
+  if (!hadOf(before, goods, holder) && before.possessions.length >= mostOf("m-possessions")) return { world, paid: 0, problem: "You own as much as the game can keep. Let something go first." };
   const out = withMoneyOut(world, player, { amount: cost, text: `Bought online: ${count > 1 ? `${count}× ` : ""}${goods.secret ? "a private order" : goods.name}`, date, from: holder, cash: inCash });
   if (!(out.paid > 0)) return { world, paid: 0, problem: "Your bank couldn't pay for it." };
   return { world: withGoods(out.world, goods, count, { holder, date }), paid: out.paid, problem: "" };

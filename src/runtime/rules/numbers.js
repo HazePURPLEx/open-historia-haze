@@ -27,7 +27,42 @@ export const NUMBERS = Object.freeze([
   { id: "n-moon-war", usual: 500, none: 0, text: "In a war on the Earth, the Errant Moon counts as {n} Cruisers while it is at the Sun." },
   { id: "n-bodies", usual: 2, text: "A time skip founds at most {n} new government bodies by itself." },
 ]);
-const MOST = 1000, by = new Map(NUMBERS.map((one) => [one.id, one]));
+// The most of each thing there can be. Deleted, there is no most; a smaller number takes nothing away that is there already.
+export const MOSTS = Object.freeze([
+  { id: "m-ventures", usual: 60, text: "You can have at most {n} companies of the Ventures page." },
+  { id: "m-openin", usual: 12, text: "A company can wait to open in at most {n} new countries at once." },
+  { id: "m-businesses", usual: 100, text: "Your sheet holds at most {n} businesses." },
+  { id: "m-directors", usual: 12, text: "A company has at most {n} directors." },
+  { id: "m-deals", usual: 40, text: "The deals book holds at most {n} deals." },
+  { id: "m-possessions", usual: 600, text: "You can own at most {n} possessions." },
+  { id: "m-powers", usual: 60, text: "You can have at most {n} powers." },
+  { id: "m-identities", usual: 30, text: "You can have at most {n} secret identities." },
+  { id: "m-jobs", usual: 20, text: "Your sheet holds at most {n} jobs." },
+  { id: "m-studies", usual: 20, text: "Your sheet holds at most {n} studies." },
+  { id: "m-rivals", usual: 60, text: "The Blood Roll holds at most {n} rivals." },
+  { id: "m-turf", usual: 60, text: "You can hold at most {n} boroughs." },
+  { id: "m-people", usual: 1000, text: "Your People page holds at most {n} people." },
+  { id: "m-wives", usual: 200, text: "You can have at most {n} wives." },
+  { id: "m-girlfriends", usual: 200, text: "You can have at most {n} girlfriends." },
+  { id: "m-lovers", usual: 600, text: "Your records hold at most {n} lovers." },
+  { id: "m-children", usual: 400, text: "You can have at most {n} children." },
+  { id: "m-groups", usual: 12, text: "You can have at most {n} groups of your own." },
+  { id: "m-ais", usual: 30, text: "You can have at most {n} AIs." },
+  { id: "m-copies", usual: 100000, text: "There can be at most {n} copies of one AI." },
+  { id: "m-robots", usual: 1000000, text: "You can have at most {n} robots of one kind." },
+  { id: "m-formations", usual: 20, text: "You can have at most {n} formations." },
+  { id: "m-laws", usual: 40, text: "A country has at most {n} laws in force." },
+  { id: "m-research", usual: 30, text: "At most {n} things are researched at once." },
+  { id: "m-plans", usual: 300, text: "Your diary holds at most {n} plans." },
+  { id: "m-post", usual: 280, text: "A post of yours on Rostra has at most {n} letters." },
+  { id: "m-cast", usual: 6, high: 10, text: "A scene in the scene maker has at most {n} people, and never more than 10." },
+  { id: "m-parts", usual: 12, text: "Somebody in the scene maker has at most {n} ready parts, such as horns or wings." },
+  { id: "m-drawn", usual: 60, text: "Somebody in the scene maker has at most {n} drawn parts." },
+  { id: "m-moved", usual: 12, text: "Somebody in the scene maker has at most {n} copied body parts." },
+  { id: "m-described", usual: 600, text: "A description you write of somebody in the scene maker has at most {n} letters." },
+  { id: "m-maker", usual: 16000, text: "Your own rules for the scene maker have at most {n} letters." },
+]);
+const MOST = 1000, by = new Map([...NUMBERS, ...MOSTS].map((one) => [one.id, one]));
 export const usualOf = (id) => by.get(id).usual;
 // What it is in this scenario: his number, no limit where he deleted it, and the usual one where he said nothing.
 export const ruleNumber = (world, id) => {
@@ -36,3 +71,26 @@ export const ruleNumber = (world, id) => {
   const number = Math.floor(Number(said)); return !said.trim() ? none : Number.isFinite(number) && number >= 0 ? Math.min(MOST, number) : usual;
 };
 export const ruleHolds = (world, id) => !(world?.builtInRules && changesOf(world)[id]?.trim() === "");
+
+export const HIGHEST = 99999999;
+// The most of a thing is asked for where only a record is at hand, so what the world at hand says is kept here (gameState.js normalizeWorldState takes it up).
+const seen = new Map();
+let hand = {};
+export const highestOf = (id) => by.get(id).high ?? (id.startsWith("m-") ? HIGHEST : MOST - 1);
+export const takeLimits = (world) => {
+  const his = world?.builtInRules ? changesOf(world) : {}; hand = {};
+  for (const { id, usual, high } of MOSTS) if (typeof his[id] === "string") {
+    const said = his[id].trim(), number = Math.floor(Number(said)), most = !said ? high ?? Infinity : Number.isFinite(number) && number >= 0 ? Math.min(high ?? HIGHEST, number) : usual;
+    hand[id] = most; if (most > (seen.get(id) ?? usual)) seen.set(id, most);
+  }
+};
+// How many there can be before one more is refused; and how many a record keeps, never fewer than any world here has asked for, so that nothing of a game is lost.
+export const mostOf = (id) => hand[id] ?? usualOf(id);
+export const keptOf = (id) => Math.max(usualOf(id), seen.get(id) ?? 0);
+// `after` without what is one too many. What was there `before` always stays.
+export const noMore = (id, before, after) => {
+  const most = mostOf(id); if (after.length <= most || after.length <= before.length) return after;
+  const had = new Set(before.map((one) => one.id)); let room = most - after.filter((one) => had.has(one.id)).length;
+  return after.filter((one) => had.has(one.id) || (room -= 1) >= 0);
+};
+export const noneTooMany = (ids, before, after) => { let out = after; for (const [key, id] of Object.entries(ids)) { const rows = noMore(id, before[key] || [], after[key] || []); if (rows !== after[key] && after[key]) out = { ...out, [key]: rows }; } return out; };

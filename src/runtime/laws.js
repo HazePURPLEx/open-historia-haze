@@ -29,11 +29,11 @@
 //
 // Pure, and runs in bare node.
 
+import { keptOf, mostOf } from "./rules/numbers.js";
 export const LAW_TITLE_MOST = 120;
 export const LAW_TEXT_MOST = 1500;
 // The most laws the world keeps, and the most in force a country may have.
 export const LAWS_MOST = 80;
-export const LAWS_IN_FORCE_MOST = 40;
 export const LAW_SUMMARY_MOST = 200;
 export const LAW_STATUSES = Object.freeze(["in force", "repealed"]);
 // What a law is about, for the panel's sections and the readings' lines.
@@ -80,7 +80,7 @@ export const normalizeLaw = (raw) => {
 // none is repealed: the oldest went whatever it was, a law in force among them (review, 2026-12-10).
 const trimmed = (laws) => {
   const kept = laws.slice();
-  while (kept.length > LAWS_MOST) {
+  while (kept.length > Math.max(LAWS_MOST, 2 * keptOf("m-laws"))) {
     const gone = kept.findIndex((law) => law.status === "repealed");
     kept.splice(gone >= 0 ? gone : 0, 1);
   }
@@ -113,7 +113,7 @@ const newId = (laws, now) => {
 export const withProclaimedLaw = (laws, { country, title, text, area, summary, source, enacted = "", enactedRound = 0, now = Date.now() } = {}) => {
   const law = normalizeLaw({ id: newId(laws, now), country, title, text, area, summary, source, enacted, enactedRound });
   if (!law) return { error: line(title, 10) ? "A law needs its country." : "Give the law a title." };
-  if (lawsInForce(laws, law.country).length >= LAWS_IN_FORCE_MOST) return { error: `A country may have at most ${LAWS_IN_FORCE_MOST} laws in force: repeal one first.` };
+  if (lawsInForce(laws, law.country).length >= mostOf("m-laws")) return { error: `A country may have at most ${mostOf("m-laws")} laws in force: repeal one first.` };
   if (lawsInForce(laws, law.country).some((other) => titleKey(other.title) === titleKey(law.title))) return { error: "A law of that title is already in force." };
   return { laws: trimmed([...normalizeLaws(laws), law]), law };
 };

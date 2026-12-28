@@ -3,30 +3,33 @@
 // ("you can't put secret rules in my game … that includes every rule", HazePURPLEx, 2026-12-27). What is kept, and how: runtime/rules/builtIn.js.
 import React, { useDeferredValue, useEffect, useState } from "react";
 import { RULE, changesOf, loadCatalog, withRule } from "../../runtime/rules/builtIn.js";
-import { NUMBERS } from "../../runtime/rules/numbers.js";
+import { MOSTS, NUMBERS, highestOf } from "../../runtime/rules/numbers.js";
 import { uiString } from "../../runtime/translator.js";
 
+// What the game needs to be able to read an answer at all.
+const ANSWER_FORM = "How the AI lays out its answers";
 export const useBuiltInRules = () => {
   const [catalog, setCatalog] = useState(null);
   useEffect(() => { let here = true; loadCatalog().then((loaded) => here && setCatalog(loaded), () => {}); return () => { here = false; }; }, []);
   return catalog;
 };
+const asRule = (one) => [one.id, -1, one.text, 0, one];
 // The rules of one section, under their headings.
 export const rulesOfSection = (catalog, section) => {
   const at = new Map((catalog?.headings || []).flatMap(([key, heading], i) => (key === section ? [[i, { heading, rules: [] }]] : [])));
   for (const rule of catalog?.rules || []) at.get(rule[RULE.heading])?.rules.push(rule);
   const groups = [...at.values()].filter((group) => group.rules.length);
-  return section === "simulationRules" && catalog ? [{ heading: "Numbers the game keeps to", rules: NUMBERS.map((one) => [one.id, -1, one.text, 0, one]) }, ...groups] : groups;
+  return section === "simulationRules" && catalog ? [{ heading: "Numbers the game keeps to", rules: NUMBERS.map(asRule) }, { heading: "The most of each thing you can have", rules: MOSTS.map(asRule) }, ...groups] : groups;
 };
 
 
 function Rule({ rule, his, busy, onChange }) {
   const [id, , text, fixed, number] = rule, usual = number ? String(number.usual) : text, changed = typeof his === "string" && his.trim() !== usual, deleted = changed && !his.trim();
   const [draft, setDraft] = useState(null);
-  const keep = () => { const words = draft.trim(); onChange(id, words === usual || (number && !/^\d{1,3}$/.test(words)) ? null : words); setDraft(null); };
+  const keep = () => { const words = draft.trim(); onChange(id, words === usual || (number && !(/^\d{1,8}$/.test(words) && Number(words) <= highestOf(id))) ? null : words); setDraft(null); };
   return <li className="oh-built-rule" data-changed={changed || undefined} data-deleted={deleted || undefined}>
     {draft === null || number ? <p data-no-translate>{number ? text.replace("{n}", deleted || !changed ? usual : his.trim()) : deleted ? text : changed ? his : text}</p> : null}
-    {draft === null ? null : number ? <input type="number" min={0} max={999} aria-label={uiString("Your number for this rule")} autoFocus value={draft} onChange={(event) => setDraft(event.target.value)} />
+    {draft === null ? null : number ? <input type="number" min={0} max={highestOf(id)} aria-label={uiString("Your number for this rule")} autoFocus value={draft} onChange={(event) => setDraft(event.target.value)} />
       : <textarea aria-label={uiString("Your words for this rule")} data-no-translate autoFocus rows={Math.min(14, Math.max(2, Math.ceil(draft.length / 80)))} value={draft} onChange={(event) => setDraft(event.target.value)} />}
     <div className="oh-built-rule-does">
       {fixed ? <span className="oh-built-rule-fixed">Always on</span>
@@ -54,6 +57,7 @@ export default function BuiltInRules({ groups, form, busy, onChange }) {
       const wide = Boolean(sought) || open.has(heading), changed = rules.filter((rule) => !rule[RULE.fixed] && Object.hasOwn(his, rule[RULE.id])).length;
       return <section key={heading}>
         <button type="button" className="oh-built-rules-heading" aria-expanded={wide} disabled={Boolean(sought)} onClick={() => turn(heading)}><span aria-hidden="true">{wide ? "-" : "+"}</span><strong>{uiString(heading)}</strong><small><span data-no-translate>{rules.length}</span>{changed > 0 && <> &middot; <span>Changed</span> <span data-no-translate>{changed}</span></>}</small></button>
+        {wide && heading === ANSWER_FORM && <p className="oh-built-rules-warning" role="note">Take care here: with a wrong change the game may not be able to read the AI's answers. "Put back" mends it.</p>}
         {wide && <ul>{rules.map((rule) => <Rule key={rule[RULE.id]} rule={rule} his={his[rule[RULE.id]]} busy={busy} onChange={change} />)}</ul>}
       </section>;
     })}

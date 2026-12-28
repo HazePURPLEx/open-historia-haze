@@ -1,3 +1,4 @@
+import { readFile } from "node:fs/promises";
 import test from "node:test";
 import assert from "node:assert/strict";
 import fs from "node:fs";
@@ -6,11 +7,13 @@ import { FIXED } from "../../../scripts/rules/fixed.mjs";
 import { hasGuidance } from "../../Game/AI/promptGuidance.js";
 import { ADULTS_ONLY } from "../bedroom.js";
 import { normalizeWorldState } from "../gameState.js";
-import { NUMBERS, ruleHolds, ruleNumber } from "./numbers.js";
+import { MOSTS, NUMBERS, keptOf, mostOf, noMore, ruleHolds, ruleNumber, takeLimits } from "./numbers.js";
 import { roomToAsk } from "../waiting.js";
 import { listensAt } from "../grip.js";
 import { worldProjectGate } from "../projectEngine.js";
-import { RULE, applyRules, applyToLookups, applyToTalk, changesOf, isDeleted, loadCatalog, ruleChanges, withRule, withRuleChanges } from "./builtIn.js";
+import { withCharacterRecord } from "../character.js";
+import { ANSWER_SENTINEL_DIRECTIVE } from "../../Game/AI/jsonSalvage.js";
+import { RULE, applyRules, applyToLookups, applyToTalk, asHeSays, designing, rulesOfWorld, changesOf, isDeleted, loadCatalog, ruleChanges, withRule, withRuleChanges } from "./builtIn.js";
 
 const catalog = await loadCatalog(), find = (start) => catalog.rules.find((rule) => rule[RULE.text].startsWith(start));
 test("no secret rules: everything the code tells the AI is on the list, and the list is the code's own words", () => {
@@ -68,4 +71,32 @@ test("the numbers in the code are his as well: as they were, changed, or gone", 
   for (const one of NUMBERS) { assert.equal(ruleNumber({}, one.id), one.usual); assert.equal(ruleNumber(his(one.id, "7"), one.id), 7); assert.equal(ruleNumber(his(one.id, "lots"), one.id), one.usual); assert.equal(ruleHolds(his(one.id, ""), one.id), false); assert.ok(ruleHolds({}, one.id)); }
   assert.deepEqual([roomToAsk({}), roomToAsk(his("n-asks", "9")), roomToAsk(his("n-asks", ""))], [2, 9, 1000]); assert.deepEqual([listensAt(null), listensAt(his("n-say", "")), listensAt(his("n-say", "20"))], [60, 0, 20]);
   const plan = { durationDays: 90, monthlyCost: 1 }, opened = (world) => { const may = worldProjectGate({ world }); return Array.from({ length: 9 }, (_, i) => may({ name: `P${i}`, ownerCode: `Land ${i}`, plan })).filter((why) => why === "").length; }; assert.deepEqual([opened(null), opened(his("n-projects", "6")), opened(his("n-projects", ""))], [4, 6, 9]);
+});
+
+test("the most of each thing: the usual where he says nothing, his where he does, none where he deleted it, and never fewer than are there", () => {
+  const game = (rules) => ({ builtInRules: JSON.stringify(rules) }), rows = (n) => Array.from({ length: n }, (_, i) => ({ id: `a${i}` }));
+  takeLimits({}); for (const { id, usual } of MOSTS) { assert.equal(mostOf(id), usual); assert.equal(keptOf(id), usual); }
+  takeLimits(game({ "m-ais": "2" })); assert.equal(mostOf("m-ais"), 2); assert.equal(keptOf("m-ais"), 30, "nothing is thrown away");
+  assert.equal(noMore("m-ais", rows(1), rows(4)).length, 2); assert.equal(noMore("m-ais", rows(3), rows(4)).length, 3); assert.equal(noMore("m-ais", rows(5), rows(5)).length, 5);
+  takeLimits(game({ "m-ais": "50", "m-powers": "", "m-cast": "" })); assert.equal(mostOf("m-ais"), 50); assert.equal(mostOf("m-powers"), Infinity); assert.equal(mostOf("m-cast"), 10);
+  takeLimits({}); assert.equal(mostOf("m-ais"), 30); assert.equal(keptOf("m-ais"), 50, "another world read in between loses nothing of his");
+});
+test("more powers than usual are kept by a world that says so, and a smaller number refuses one more", () => {
+  const powers = (n) => Array.from({ length: n }, (_, i) => ({ id: `p${i}`, name: `Power ${i}` }));
+  const kept = normalizeWorldState({ builtInRules: JSON.stringify({ "m-powers": "90" }), character: { powers: powers(80) } });
+  assert.equal(kept.character.powers.length, 80); assert.equal(withCharacterRecord(kept.character, "powers", { name: "One more" }).powers.length, 81);
+  const few = normalizeWorldState({ builtInRules: JSON.stringify({ "m-powers": "3" }), character: { powers: powers(5) } });
+  assert.equal(few.character.powers.length, 5); assert.equal(withCharacterRecord(few.character, "powers", { name: "One more" }).powers.length, 5); normalizeWorldState({});
+});
+test("how an answer is laid out, and what is asked for in the Scenario Designer, go by what he wrote", async () => {
+  const rule = catalog.rules.find((one) => one[RULE.text].startsWith("Think silently if you must")), said = ANSWER_SENTINEL_DIRECTIVE;
+  assert.ok(rule); await rulesOfWorld({}); assert.equal(asHeSays(said), said);
+  const world = { builtInRules: withRule({}, rule[RULE.id], "Write the line <<<JSON>>> and then the answer.") };
+  await rulesOfWorld(world); assert.equal(asHeSays(said), "Write the line <<<JSON>>> and then the answer."); await rulesOfWorld({}); assert.equal(asHeSays(said), said);
+  designing(world); assert.equal((await rulesOfWorld({})).length, 1); designing(null); assert.equal((await rulesOfWorld({})).length, 0);
+});
+
+test("the phone's own copy of the world has the scenario's rules, so the Shop knows when cash only is deleted", async () => {
+  const phone = await readFile(new URL("../../Game/GameUI/phone.jsx", import.meta.url), "utf8");
+  assert.match(phone, /const world = useMemo\(\(\) => \(\{ builtInRules, /); assert.match(phone, /\[builtInRules, storedSheet/);
 });

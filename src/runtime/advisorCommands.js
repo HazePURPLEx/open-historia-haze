@@ -1,4 +1,5 @@
 // Only the local chief composer can submit these. Never parse model output or history as commands.
+import { mostOf } from "./rules/numbers.js";
 import { needsRevision } from "./advisorRevisions.js";
 import { worldChangesReport } from "./worldChanges.js";
 import { issuePath } from "./pathOrders.js";
@@ -9,7 +10,7 @@ import { CONFIRM, confirmProposal, proposalsOf } from "./advisorProposals.js";
 import { appointment, delegatePayroll, payrollStatus, employer } from "./advisorEmployment.js";
 import { withDeal, acceptDeal, DEALS_MOST } from "./deals.js";
 import { FLOAT_SOLD, floatCompany, floatOf } from "./investors.js";
-import { COMPANY_DIRECTORS_MOST, companyAccountOf, fortuneOf, normalizeCharacter, withMoneyIn, withMoneyOut } from "./character.js";
+import { companyAccountOf, fortuneOf, normalizeCharacter, withMoneyIn, withMoneyOut } from "./character.js";
 import { addGameDays, compareGameDates, isGameDate } from "./gameDates.js";
 import { undoPlanFor, undoRecordChange, withRecordChange } from "./recordChanges.js";
 import { withPlan } from "./schedule.js";
@@ -308,7 +309,7 @@ function bestExecutive(world, op, context, id) {
   const signed = new Set(rows(world.deals?.deals).filter(d => d.status === "accepted").map(d => d.with?.toLowerCase()));
   for (const contact of rows(world.household?.contacts)) {
     if (!contact.name || !signed.has(contact.name.toLowerCase())) continue;
-    const result = appointment(world, character, {name:firm.name, person:contact.name, role:op.role}, context, COMPANY_DIRECTORS_MOST);
+    const result = appointment(world, character, {name:firm.name, person:contact.name, role:op.role}, context, mostOf("m-directors"));
     if (result.status === "done") choices.push({rating:Number(contact.rating) || 0, result});
   }
   const plant = enterpriseOf(world)?.firms.find(f => f.id === firm.id);
@@ -487,13 +488,13 @@ function apply(world, op, context, id) {
     if (!op.salary || !isGameDate(starts) || compareGameDates(starts,date) < 0 ||
         (op.ends && (!isGameDate(op.ends) || compareGameDates(op.ends,starts) <= 0))) return fail("Check the salary and contract dates.");
     const quiet = deals.find(d => same(d.with,person) && same(d.about,about) && d.status === "quiet");
-    if (existing.length || (!quiet && deals.length >= DEALS_MOST.deals)) return fail("An offer already exists or the deals book is full.");
+    if (existing.length || (!quiet && deals.length >= mostOf("m-deals"))) return fail("An offer already exists or the deals book is full.");
     const terms = [["Employer",firm.name],["Role",op.role],["Annual salary","£"+op.salary]].map(([point,his]) => ({point,his,theirs:""}));
     const record = withDeal(world.deals,{id:quiet?.id || id,...(quiet && {moved:date}),with:person,about,status:"talking",turn:"them",starts,ends:op.ends,terms},{date});
     if (!record.deals.some(d => d.id === (quiet?.id || id))) return fail("The offer could not be recorded.");
     return done({ ...world, deals:record }, "Offered " + person + " the " + about + " role at £" + op.salary + " per year. Awaiting their decision.");
   }
-  if (op.kind === "hire") return appointment(world, character, op, { player, date }, COMPANY_DIRECTORS_MOST);
+  if (op.kind === "hire") return appointment(world, character, op, { player, date }, mostOf("m-directors"));
   if (op.kind === "delegate") return delegatePayroll(world, character, op, { player, date });
   if (op.kind === "float") {
     const firm = employer(character, name);

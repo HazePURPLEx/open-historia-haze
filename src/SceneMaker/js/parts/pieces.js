@@ -4,6 +4,7 @@
 //   off: ["arm.L", …]   on: [{ id, part, of: "him" | "her", to: { mesh: "body" | "head", v }, size, turn, lean, tip, still, colour, sculpt }]
 // What is put on is a copy of the real thing, skin and all, closed with a round end, and does what the real one does (a third arm hugs too), unless `still`.
 // `to` is a point of the wearer's own skin, so it stays where it was put however the body is changed. A limb can stand on another that was put on (`to.on`, `m`, `p`).
+import { keptOf } from "../../../runtime/rules/numbers.js";
 import * as THREE from "three";
 import { PeopleSkeleton } from "../people/skeleton.js"; import { onLimb, soundTo } from "./parts.js"; import { LimbClay } from "../people/clay.js"; import { headMaterial } from "../people/heads.js"; import { mendSculpt } from "../people/sculpt.js";
 
@@ -18,10 +19,9 @@ export const PIECES = [
   { key: "head", label: "Head", root: "neck03", bones: () => ["neck03", "head"] },
 ];
 export const PIECE_SLIDERS = [["size", "Size", .2, 3, 1], ["turn", "Turn", -180, 180, 0], ["lean", "Lean", -90, 90, 0], ["tip", "Tip", -90, 90, 0]].map(([key, label, min, max, start]) => ({ key, label, min, max, default: start }));
-export const PIECES_MOST = 12;
 const num = (v, lo, hi, or) => (typeof v === "number" && Number.isFinite(v) ? Math.min(hi, Math.max(lo, v)) : or), split = (part) => { const [key, q = ""] = String(part || "").split("."), p = PIECES.find((x) => x.key === key); return p && (p.pair ? q === "L" || q === "R" : !q) ? { p, q } : null; };
 export const mendPieces = (r) => {
-  const off = [...new Set((Array.isArray(r?.off) ? r.off : []).filter(split))], on = (Array.isArray(r?.on) ? r.on : []).filter((o) => split(o?.part) && Number.isInteger(o?.to?.v) && o.to.v >= 0).slice(0, PIECES_MOST)
+  const off = [...new Set((Array.isArray(r?.off) ? r.off : []).filter(split))], on = (Array.isArray(r?.on) ? r.on : []).filter((o) => split(o?.part) && Number.isInteger(o?.to?.v) && o.to.v >= 0).slice(0, keptOf("m-moved"))
     .map((o) => ({ id: String(o.id || Math.random().toString(36).slice(2, 9)).slice(0, 20), part: o.part, of: o.of === "him" ? "him" : "her", to: soundTo(o.to), ...Object.fromEntries(PIECE_SLIDERS.map((s) => [s.key, num(o[s.key], s.min, s.max, s.default)])), ...(o.still ? { still: true } : {}), ...(/^#[0-9a-f]{6}$/i.test(o.colour || "") ? { colour: o.colour } : {}), ...(o.sculpt && mendSculpt(o.sculpt) ? { sculpt: mendSculpt(o.sculpt) } : {}) }));
   return { off, on };
 };
