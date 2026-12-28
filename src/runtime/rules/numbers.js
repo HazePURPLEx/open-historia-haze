@@ -392,6 +392,9 @@ export const STATION_NUMBERS = Object.freeze([
   part("s-twin-month", 260, "A Twin wheel that is full brings its owner £{n} million a month.", { high: 99999999 }),
   part("s-fill", 24, "A new station is full after {n} months. Until then it brings less. Deleted, it is full at once.", { high: 1000 }),
   part("s-refuse", 25, "Whoever owns a station lets you in as long as they think {n} of 100 of you. Free ones take anybody. Deleted, they all do."),
+  part("s-load", 1, "In a market a load of anything costs £{n} million. Better goods, from later research, cost half as much again each time.", { high: 99999999 }),
+  part("s-cheap", 60, "Round a world that is rich in it, a load costs {n}% of that.", { none: 100, high: 99999999 }),
+  part("s-dear", 160, "Round a world that is poor in it, a load costs {n}% of that.", { none: 100, high: 99999999 }),
 ]);
 // Jobs and bounties in space (runtime/space/age/jobs.js), and the hold of the ship he flies (hold.js). A deleted kind of job is never offered.
 export const SPACE_JOBS = Object.freeze([

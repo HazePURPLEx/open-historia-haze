@@ -311,5 +311,110 @@
     "face": "warm"
    }
   ]
+ },
+ {
+  "name": "dock-near",
+  "dock": {
+   "size": "wheel",
+   "seconds": 0.05,
+   "craft": "kestrel",
+   "near": {
+    "lng": -76.5,
+    "lat": 22
+   }
+  },
+  "over": [
+   -72,
+   22
+  ],
+  "w": 1280,
+  "h": 720
+ },
+ {
+  "name": "dock-mouth",
+  "dock": {
+   "size": "wheel",
+   "seconds": 6.6,
+   "craft": "kestrel",
+   "near": {
+    "lng": -76.5,
+    "lat": 22
+   }
+  },
+  "over": [
+   -72,
+   22
+  ],
+  "w": 1280,
+  "h": 720
+ },
+ {
+  "name": "dock-in",
+  "dock": {
+   "size": "wheel",
+   "seconds": 11.5,
+   "craft": "kestrel",
+   "near": {
+    "lng": -76.5,
+    "lat": 22
+   }
+  },
+  "over": [
+   -72,
+   22
+  ],
+  "w": 1280,
+  "h": 720
+ },
+ {
+  "name": "dock-bastion",
+  "dock": {
+   "size": "wheel",
+   "seconds": 11.5,
+   "craft": "bastion",
+   "near": {
+    "lng": -76.5,
+    "lat": 22
+   }
+  },
+  "over": [
+   -72,
+   22
+  ],
+  "w": 1280,
+  "h": 720
+ },
+ {
+  "name": "dock-outpost",
+  "dock": {
+   "size": "outpost",
+   "seconds": 11.5,
+   "craft": "kestrel",
+   "near": {
+    "lng": -76.5,
+    "lat": 22
+   }
+  },
+  "over": [
+   -72,
+   22
+  ],
+  "w": 1280,
+  "h": 720
+ },
+ {
+  "name": "dock-leave",
+  "dock": {
+   "size": "wheel",
+   "seconds": 0.4,
+   "craft": "kestrel",
+   "leave": true
+  },
+  "over": [
+   -72,
+   22
+  ],
+  "w": 1280,
+  "h": 720
  }
 ]
