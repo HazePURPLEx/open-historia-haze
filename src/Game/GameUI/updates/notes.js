@@ -57,7 +57,7 @@ const NEW_UPDATES = [
   {
     id: "2026-12-religions",
     kind: "major",
-    date: "2026-12-27",
+    date: "2026-12-28",
     banners: [{
       theme: "mosaic",
       title: "Religions",
