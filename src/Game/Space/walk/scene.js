@@ -1,5 +1,5 @@
 /*! Open Historia — a city on another world, drawn to walk through © 2026 Nicholas Krol, AGPL-3.0-or-later (see LICENSE). */
-// A trial: nothing in the game opens this yet. The city comes from plan.js, its land from the same sums as the map of space (ground/land.js), in metres.
+// The city comes from plan.js, its land from the same sums as the map of space (ground/land.js), in metres.
 import { AmbientLight, BufferAttribute, BufferGeometry, Color, DirectionalLight, DoubleSide, Group, IcosahedronGeometry, InstancedBufferAttribute, InstancedMesh, Matrix4, Mesh, MeshStandardMaterial, PCFShadowMap, PerspectiveCamera, Quaternion, Scene, ShaderMaterial, Vector3, WebGLRenderer } from "three";
 import { coldOf, hash, heightOn, landNet, MIDDLE, mix, ringsOf, seaOf, step, treeNow, treeSpots } from "../ground/land.js";
 import { landOf, soilOf } from "../ground/soils.js";
