@@ -2,6 +2,8 @@
 // What globeGl.js draws more, or otherwise, for one of the exotic worlds (exotic.js, `odd`). Each has a program of its own, made the first time one is
 // looked at, so that every other world is drawn exactly as before and as quickly. Four places in the picture: `head` before it, `ground` once the ground has its
 // colour, `light` once that is lit, and `end` over all of it, beside the ball too. `reach`: how far from its middle there is anything to see, in its own radii.
+import { homeParts } from "./homesGl.js";
+
 const WAYS = `
 vec3 own(vec3 v){float c=cos(tilt),s=sin(tilt),y=v.y*c+v.z*s,z=-v.y*s+v.z*c;return vec3(z*cos(lon)-v.x*sin(lon),y,v.x*cos(lon)+z*sin(lon));}
 vec3 seen(vec3 w){float c=cos(tilt),s=sin(tilt),x=-w.x*sin(lon)+w.z*cos(lon),z=w.x*cos(lon)+w.z*sin(lon);return vec3(x,w.y*c-z*s,w.y*s+z*c);}
@@ -70,4 +72,4 @@ export const ODD = Object.freeze({
       o+=sum*by*16.;
       if(r<1.){vec3 w=own(vec3(p,low_));float s=abs(dot(w,pole));o+=vec3(.04,.42,.22)*exp(-pow((s-.88)/.07,2.))*.16*st(.35,-.1,dot(vec3(p,low_),SUN));}}` },
 });
-export const oddParts = (odd) => { const it = ODD[odd]; return it ? { head: WAYS + it.head, ground: it.ground, light: it.light, end: it.end, reach: it.reach } : { head: "", ground: "", light: "", end: "", reach: 1.16 }; };
+export const oddParts = (odd) => { const it = ODD[odd] || homeParts(odd); return it ? { head: WAYS + it.head, ground: it.ground, light: it.light, end: it.end, reach: it.reach } : { head: "", ground: "", light: "", end: "", reach: 1.16 }; };

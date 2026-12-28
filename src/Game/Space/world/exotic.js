@@ -17,6 +17,15 @@ export const EXOTIC = Object.freeze({
   vast: row("vast", { wide: 2.3, globe: "cream" }),
   // (The other of twin worlds: dry and red beside the blue one.)
   [SECOND]: row(SECOND, { wide: 1.4, paint: ["#5e2415", "#a9532c", "#d99a68", "#7a3420"], style: "dunes", sea: [1, 1, 1] }),
+  // The homes of the other peoples (homesGl.js): three worlds of the machines, and one of each other great power.
+  kept: row("", { odd: 11, side: [-0.80, 0.22, 0.34], paint: ROCK, style: "", sea: [1, 1, 1] }),
+  forge: row("", { odd: 12, side: [-0.70, 0.40, 0.45], paint: ROCK, style: "", sea: [1, 1, 1] }),
+  mind: row("", { odd: 13, wide: 1.1, side: [-0.75, 0.42, 0.45], paint: ROCK, style: "", sea: [1, 1, 1] }),
+  hurn: row("", { odd: 14, side: [-0.80, 0.30, 0.30], paint: ROCK, style: "", sea: [1, 1, 1] }),
+  liss: row("", { odd: 15, wide: 1.35, side: [-0.62, 0.40, 0.62], paint: ROCK, style: "", sea: [1, 1, 1] }),
+  thrum: row("", { odd: 16, wide: 1.35, side: [-0.70, 0.45, 0.45], paint: ROCK, style: "", sea: [1, 1, 1] }),
+  ...Object.fromEntries(Array.from({ length: 30 }, (_, n) => [`y${n + 1}`, row("", { odd: 101 + n, side: [-0.74, 0.34, 0.52], paint: ROCK, style: "", sea: [1, 1, 1] })])),
+  ouranth: row("", { odd: 17, wide: 1.25, side: [-0.75, 0.45, 0.42], paint: ROCK, style: "", sea: [1, 1, 1] }),
 });
 /** How an exotic world looks, or null for any other. */
 export const exoticOf = (world) => EXOTIC[exoticKey(world)] || null;
