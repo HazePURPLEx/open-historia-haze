@@ -6,6 +6,7 @@ import { useEffect, useMemo, useRef, useState } from "react";
 import { armsWithHim } from "../../../runtime/carriedArms.js";
 import { normalizeCharacter } from "../../../runtime/character.js";
 import { useRuntimeState } from "../../../runtime/useRuntimeState.js";
+import { goOn, holdTime } from "../../Live/clock.js";
 import { isTyping } from "../../GameUI/useEscape.js";
 import { createTally } from "../arms/tally.js";
 import { SEES } from "./afoot.js";
@@ -37,7 +38,9 @@ export const useFoot = () => {
       lock: () => { const picture = box.current; if (!picture?.requestPointerLock) { setFree(true); return; } Promise.resolve(picture.requestPointerLock()).then(() => setFree(false)).catch(() => setFree(true)); },
     };
   }, []);
-  return { ...own, own, it, box, held, latest, over, near, talk, things, arms, hand, free, said, busy: Boolean(talk || things) };
+  // (Time stands still while he talks or looks through his things; with the map or the menus open it does by seat/useSeat.js.)
+  const busy = Boolean(talk || things); useEffect(() => { if (!busy) return undefined; holdTime(); return goOn; }, [busy]);
+  return { ...own, own, it, box, held, latest, over, near, talk, things, arms, hand, free, said, busy };
 };
 
 /** The keys and the mouse, while `plays`; with the menus, the map, a talk or his things before him the mouse is his again. */
