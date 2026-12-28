@@ -9,11 +9,11 @@ import { NOISE } from "../works/real/kit.js";
 import { C, REACH, S, smooth } from "./levels.js";
 
 const BELT = 2600, LOOSE = 26, PAST = 18, FIELDS = 5, BIG = 44, SMALL = 900, LONG = 1.55, TAU = Math.PI * 2;
-const STONE = "vec3 stone(float n) { return n < .55 ? vec3(.40, .37, .34) : n < .85 ? vec3(.52, .43, .34) : vec3(.60, .58, .56); }";
+export const STONE = "vec3 stone(float n) { return n < .55 ? vec3(.40, .37, .34) : n < .85 ? vec3(.52, .43, .34) : vec3(.60, .58, .56); }";
 
 // One shape of stone: a ball pushed in and out, with a few large dents, longer one way than the others.
 const SHAPES = 5;
-const lumpOf = (n, fine) => {
+export const lumpOf = (n, fine) => {
   const ball = new THREE.IcosahedronGeometry(1, fine); ball.deleteAttribute("uv"); ball.deleteAttribute("normal"); const g = mergeVertices(ball), at = g.attributes.position, dice = sameDice(97 + n * 31), side = () => dice() - 0.5, off = n * 19.7, p = new THREE.Vector3(), dents = Array.from({ length: 5 }, () => ({ to: new THREE.Vector3(side(), side(), side()).normalize(), wide: 0.3 + 0.4 * dice() }));
   for (let k = 0; k < at.count; k += 1) { p.fromBufferAttribute(at, k); let high = 0.62 + 0.75 * cloudy(p.x * 1.05 + off, p.y * 1.05, p.z * 1.05, 3); for (const { to, wide } of dents) { const d = p.distanceTo(to) / wide; high -= 0.17 * (1 - smooth(0.3, 1, d)) - 0.05 * Math.exp(-(((d - 1.05) * 6) ** 2)); } at.setXYZ(k, p.x * high * 1.25, p.y * high * 0.82, p.z * high * 0.74); }
   g.computeVertexNormals(); return g;
