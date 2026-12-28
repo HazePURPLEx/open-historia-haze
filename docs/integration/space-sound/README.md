@@ -17,7 +17,7 @@ Space has its own music now: the exploring piece and the two techno pieces, one 
 
 ### For the ships to fly
 
-**This branch lies on `claude/project-thread-0jqvrg` `d85f629c4`** (flying your own ship, itself on the Windows test client). Its first four commits are the sound of space without the ships, and can join before them; the same four on `try/editor` are `9a968b5e4`. The last commit is the ships.
+**This branch lies on `claude/project-thread-0jqvrg` `a2eba714f`** (flying your own ship, itself on the Windows test client of 28 December, evening; none of the owner's three commits on `try/editor` are in it). Its first four commits are the sound of space without the ships, and can join before them; the same four on `try/editor` are `9a968b5e4`. `90dec75f9` is the ships.
 
 - `spaceSound().flight()`: `set({ ship, burn, beam, way })` with every picture, and `shot`, `hit`, `blast`, `burst`, `bump`, `stop`. A ship with no engine of its own has the Kestrel's (for "Let me design my own ships").
 - `src/Game/Space/fly/scene.js` tells `hear` of everything that happens, with where it is; `Flight.jsx` hands that on. It is still while he lands, where something needs him, and while he is in another window.
@@ -28,8 +28,8 @@ Space has its own music now: the exploring piece and the two techno pieces, one 
 
 - `npm test`: 16,848 tests, 28 failures. 23 are the known ones. Four come from the owner's own commits on `try/editor` ("whether somebody is real…", "no secret rules…", "only the four that are always on are fixed", "the skip is told the line only where…"). The last, `playerAtWar.test.js`, looked for a line of the game's screen as it was before; it was put right and passes. After that run only `spaceSound.js` and `sentToStar.js` changed, and their own tests were run again and pass.
 - In the built game, in Chromium, a game of 2066, by measuring what comes out: the space music starts, goes out on leaving Space and the game's comes back, and it goes on where it was on return. The hum starts at Cygnus X-1 and at the middle of the galaxy, is quieter further out, and stops at effects volume 0. The hyperdrive plays when a fleet is sent home from another star.
-- With the ships (this branch): the tests of space, the runtime, the rules and the notices, 6,826 of them, 24 failures: the 23 known ones and "no secret rules…", which fails on this line because of a commit of the owner's. The full suite was not run again on it.
-- Each ship was flown in the built game over Mars, and one trip made from the Earth. Heard, as RMS at the usual volumes: standing still -32 to -35 dB, W -29 to -30, Shift with W -27 to -29, the Anvil's gun -20, the missiles -23, the beam -26, the Kestrel's guns -15. Those were too loud beside the others and are now 7 dB quieter; that figure was changed after the last build and only its tests were run again.
+- With the ships (this branch): the tests of space, the runtime, the rules and the notices, 6,861 of them, 24 failures: the 23 known ones and "no secret rules…", which fails the same on `a2eba714f` without the sound. The full suite was not run again on it.
+- Each ship was flown in the built game over Mars, and one trip made from the Earth. Heard, as RMS at the usual volumes: standing still -32 to -35 dB, W -29 to -30, Shift with W -27 to -29, the Anvil's gun -20, the missiles -23, the beam -26, the Kestrel's guns -15. Those were too loud beside the others, were made quieter, and gave -22 when flown again in the last build.
 - AI requests: unchanged. Nothing that is sent to the AI was touched.
 
 ## Players see
