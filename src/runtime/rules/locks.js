@@ -41,17 +41,29 @@ export const withLock = (world, id, words) => {
 export const ALWAYS_ON = Object.freeze([{ id: "adults", name: "Adults only." }, { id: "family", name: "No family." }]);
 const usualAlways = ADULTS_ONLY.split("\n").slice(1).map((line) => line.replace(/^\d+\.\s*/, ""));
 export const alwaysUsual = (id) => usualAlways[ALWAYS_ON.findIndex((one) => one.id === id)] ?? "";
-export const alwaysWords = (id, now = globalRules()) => now.always[id]?.trim() || alwaysUsual(id);
-export const alwaysBlock = (now = globalRules()) => (ALWAYS_ON.some(({ id }) => now.always[id]?.trim())
-  ? [ADULTS_ONLY.split("\n")[0], ...ALWAYS_ON.map(({ id, name }, i) => `${i + 1}. ${now.always[id]?.trim() ? `${name} ${now.always[id].trim()}` : alwaysUsual(id)}`)].join("\n") : ADULTS_ONLY);
+// Two more that are the admin's to write, on the Global rules page and nowhere else ("i will add them myselfs just create the system for me to do it",
+// HazePURPLEx, 2026-12-28 17:48). Until one is written, `until` holds in its place, in the words of the Windows client 0.0.23: empty never means allowed.
+// Once it is written, the name and the admin's words stand there instead, as with the two above. The page says so, and shows `until` word for word.
+export const TO_WRITE = Object.freeze([
+  { id: "people", name: "No real people.", until: "Never a real person, under their own name or another." },
+  { id: "no", name: "A no is kept to.", until: "A no is kept to. Either of them can say no or stop at any time, and no power, drink, drug or order overrides it." },
+]);
+const reworded = ({ id, name }, now) => (now.always[id]?.trim() ? `${name} ${now.always[id].trim()}` : "");
+export const toWriteLines = (now = globalRules()) => TO_WRITE.map((one) => reworded(one, now) || one.until);
+export const alwaysBlock = (now = globalRules()) => {
+  const lines = ADULTS_ONLY.split("\n").map((line, i) => { const one = ALWAYS_ON[i - 1], his = one && reworded(one, now); return his ? `${i}. ${his}` : line; });
+  return [...lines, ...toWriteLines(now).map((line, i) => `${lines.length + i}. ${line}`)].join("\n");
+};
+// For a time skip, whose line for a night together (skipNights.js) is sent without the block above.
+export const withToWrite = (text, now = globalRules()) => (text ? `${text} ${toWriteLines(now).join(" ")}` : text);
 
-// The global rules as this computer has them: { number, date, rules, added: [{ id, words }], always: { adults, family } }.
+// The global rules as this computer has them: { number, date, rules, added: [{ id, words }], always: { adults, family, people, no } }.
 export const readGlobalRules = (body) => {
   const read = typeof body === "string" ? parsed(body) : body, always = cleanRules(read?.always);
   return Object.freeze({
     number: Math.max(0, Math.floor(Number(read?.number)) || 0), date: String(read?.date ?? "").slice(0, 10), rules: Object.freeze(cleanRules(read?.rules)),
     added: Object.freeze((Array.isArray(read?.added) ? read.added : []).flatMap((one) => (ID.test(String(one?.id ?? "")) && String(one?.words ?? "").trim() ? [{ id: String(one.id), words: String(one.words).replace(/\r\n?/g, "\n").trim() }] : []))),
-    always: Object.freeze(Object.fromEntries(ALWAYS_ON.flatMap(({ id }) => (always[id]?.trim() ? [[id, always[id].trim()]] : [])))),
+    always: Object.freeze(Object.fromEntries([...ALWAYS_ON, ...TO_WRITE].flatMap(({ id }) => (always[id]?.trim() ? [[id, always[id].trim()]] : [])))),
   });
 };
 const EMPTY = readGlobalRules({});

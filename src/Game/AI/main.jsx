@@ -70,7 +70,7 @@ import { PROJECT_EFFECTS_RULE } from "./projectsDirective.js";
 import { withDifficultyPriority } from "../../runtime/difficulty.js";
 import { withGenerationLimits } from "../../runtime/generationLimits.js";
 import { withSceneRules } from "../../runtime/sceneRules.js";
-import { applyRules, applyToLookups, applyToTalk, asHeSays, rulesOfWorld, withRuleChanges } from "../../runtime/rules/builtIn.js";
+import { alwaysChanges, applyRules, applyToLookups, applyToTalk, asHeSays, rulesOfWorld, withRuleChanges } from "../../runtime/rules/builtIn.js";
 import { globalRulesIn, withGlobalRules } from "../../runtime/rules/locks.js";
 import { guardPromptTemplate, normalizePromptPack } from "./gameplayPrompts.js";
 import {
@@ -3186,7 +3186,7 @@ export async function callAI(systemPrompt, history, opts = {}) {
         if (providerOpts.sharedPrefixEnd != null && Number.isFinite(Number(providerOpts.sharedPrefixEnd))) {
             providerOpts.sharedPrefixEnd = Number(providerOpts.sharedPrefixEnd) + lead;
         }
-        // And the game's own rules as his scenario has them (runtime/rules/builtIn.js): changed or deleted, last of all. None changed, and nothing here runs.
+        // And the game's own rules as his scenario has them (runtime/rules/builtIn.js): changed or deleted, last of all.
         const changes = ruleChangesHere = await rulesOfWorld(world);
         if (changes.length) {
             history = applyToTalk(history, changes);
@@ -3196,7 +3196,8 @@ export async function callAI(systemPrompt, history, opts = {}) {
             for (const key of ["staticPrefixEnd", "sharedPrefixEnd", "tool"]) if (providerOpts[key] != null) providerOpts[key] = his[key];
         }
     } catch {
-        // Without the save the call goes out as it was built.
+        // Without the save the call goes out as it was built, with those that are always on.
+        systemPrompt = withRuleChanges(systemPrompt, alwaysChanges());
     }
     const directive = withRuleChanges(languageMode === "none" ? ""
         : languageMode === "chat" ? chatLanguageDirective()
@@ -5788,7 +5789,8 @@ export async function submitAIBatch({ customId, systemPrompt, history, taskKey, 
         if (changes.length) ({ systemPrompt, staticPrefixEnd, tool } = applyRules({ systemPrompt, staticPrefixEnd, tool }, changes));
         history = applyToTalk(history, changes);
     } catch {
-        // Without the save the batch goes out as it was built.
+        // Without the save the batch goes out as it was built, with those that are always on.
+        systemPrompt = withRuleChanges(systemPrompt, alwaysChanges());
     }
     const apiKey = entry.apiKey.trim();
     if (!apiKey) return null;

@@ -11,7 +11,8 @@ export const onAdmin = (listener) => { listeners.add(listener); return () => lis
 export const askAdmin = () => (asking ??= fetch("/api/game-rules").then(async (answer) => { if (answer.ok) tell(await answer.json()); }, () => {}).finally(() => { asking = null; }));
 export const adminStep = async (step, body = {}) => {
   const answer = await fetch(`/api/game-rules/admin/${step}`, { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify(body) }), given = await answer.json().catch(() => ({}));
-  if (!answer.ok) throw new Error(given.error || "That didn't work. Try again.");
+  // (What was refused may have changed something too: a GitHub pass that has run out is asked for again.)
+  if (!answer.ok) { await askAdmin(); throw new Error(given.error || "That didn't work. Try again."); }
   const { spareFile, ...next } = given; tell(next); return { spareFile };
 };
 export const adminOpen = (now = state) => Boolean(now?.admin?.open);

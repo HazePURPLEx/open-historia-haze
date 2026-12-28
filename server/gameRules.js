@@ -46,7 +46,7 @@ export const readGlobalBody = (text) => {
   whole(body.number); day(body.date); rulesIn(body.rules);
   if (!Array.isArray(body.added) || body.added.length > ADDED_MOST) throw refuse(WRONG);
   for (const one of body.added) { only(one, ["id", "words"]); if (!like(one.id, /^g-[0-9a-z]{1,20}$/) || !words(one.words).trim()) throw refuse(WRONG); }
-  for (const said of Object.values(only(body.always, ["adults", "family"]))) if (!words(said).trim()) throw refuse("The two that are always on can be put in other words, but not left empty.");
+  for (const said of Object.values(only(body.always, ["adults", "family", "people", "no"]))) if (!words(said).trim()) throw refuse("The rules that are always on can be put in other words, but not left empty.");
   return body;
 };
 const SCENARIO_ID = /^[0-9a-f-]{36}$/;
@@ -180,6 +180,8 @@ export const createGameRules = ({ dir, adminKey = ADMIN_KEY, spareKey = SPARE_KE
   };
   const github = async (address, token, options = {}) => {
     let answer; try { answer = await fetchFile(address, { ...options, headers: { accept: "application/vnd.github+json", authorization: `Bearer ${token}`, "user-agent": "fate-rules", ...(options.body ? { "content-type": "application/json" } : {}) }, signal: AbortSignal.timeout(20_000) }); } catch { throw refuse("GitHub can't be reached. Check your internet and try again.", 502); }
+    // (Forgotten here, so that the page asks for the next one.)
+    if (answer.status === 401 && admin?.token === token) { admin.token = ""; keepAdmin(); }
     if (answer.status === 401) throw refuse("GitHub doesn't take this pass any more. Make a new one and put it in here.", 409);
     if (answer.status === 403) throw refuse("GitHub says this pass may not do that. It needs Contents: Read and write, for the fate-rules repository.", 409);
     return answer;

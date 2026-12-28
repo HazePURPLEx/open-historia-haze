@@ -5,7 +5,7 @@
 import React, { useEffect, useMemo, useState, useSyncExternalStore } from "react";
 import { RULE } from "../../runtime/rules/builtIn.js";
 import { MOSTS, NUMBERS, RELIGION } from "../../runtime/rules/numbers.js";
-import { ALWAYS_ON, alwaysUsual, globalBlock, globalRules, globalTurn, onGlobalRules, readGlobalRules } from "../../runtime/rules/locks.js";
+import { ALWAYS_ON, TO_WRITE, alwaysUsual, globalBlock, globalRules, globalTurn, onGlobalRules, readGlobalRules } from "../../runtime/rules/locks.js";
 import { adminNow, adminOpen, adminStep, askAdmin, draftAdded, draftAlways, draftRule, onAdmin } from "../../runtime/rules/adminSide.js";
 import { saveTextToDisk } from "../../runtime/saveFile.js";
 import { acceptFor } from "../../runtime/fileAccept.js";
@@ -39,11 +39,12 @@ export default function GlobalRules({ admin, catalog, busy: pageBusy }) {
   const lead = <span className="oh-rule-lock" data-global><Padlock /></span>, may = (more) => (asAdmin ? more : {});
   const add = async () => { const words = writing.trim(); if (words && await run(() => draftAdded(`g-${Date.now().toString(36)}`, words))) setWriting(null); };
   return <div className="oh-built-rules">
-    {asAdmin ? <AdminBar admin={admin} global /> : <div className="oh-admin-bar" data-player><Padlock size={18} /><span>{here.number ? <><span>Version</span> <span data-no-translate>{here.number}, {dayWords(here.date)}</span></> : "No global rules have been sent out yet. The two below always hold."}</span></div>}
+    {asAdmin ? <AdminBar admin={admin} global /> : <div className="oh-admin-bar" data-player><Padlock size={18} /><span>{here.number ? <><span>Version</span> <span data-no-translate>{here.number}, {dayWords(here.date)}</span></> : "No global rules have been sent out yet. The four below always hold."}</span></div>}
     {!asAdmin && admin && !admin.online && <p>Update checks are switched off on this computer, so newer global rules aren't fetched.</p>}
     <Wrong text={error} />
     <ul>
       {ALWAYS_ON.map(({ id, name }) => <RuleRow key={id} lead={lead} name={now.always[id] ? name : ""} text={now.always[id] ?? alwaysUsual(id)} usual={alwaysUsual(id)} words={now.always[id]} marks={["words", "check"]} busy={busy} can={may({ change: true, putBack: true })} onChange={(said) => run(() => draftAlways(id, said))} notes={<span className="oh-built-rule-fixed">Always on</span>} />)}
+      {TO_WRITE.map(({ id, name, until }) => <RuleRow key={id} lead={lead} name={name} text="" usual="" words={now.always[id]} busy={busy} changeLabel={now.always[id] ? "Change" : "Write it"} can={may({ change: true, remove: Boolean(now.always[id]) })} onChange={(said) => run(() => draftAlways(id, said || null))} notes={now.always[id] ? <span className="oh-built-rule-fixed">Always on</span> : <small><span>Not written yet: that is for the owner of the game. An empty rule doesn't mean it is allowed. Until it is written, the AI is told:</span> <q data-no-translate>{until}</q></small>} />)}
       {Object.entries(now.rules).map(([id, words]) => {
         const rule = known.get(id);
         // (A rule whose text in the game is another one now has another id: said, and never dropped in silence.)
@@ -54,7 +55,6 @@ export default function GlobalRules({ admin, catalog, busy: pageBusy }) {
       {now.added.map(({ id, words }) => <RuleRow key={id} lead={lead} text={words} usual={words} busy={busy} can={may({ change: true, remove: true })} onChange={(said) => run(() => draftAdded(id, said || null))} />)}
     </ul>
     {asAdmin && <>
-      <p className="oh-admin-open">Still open, not in the game yet: a no being respected, and actual people. The words are yours to write.</p>
       {writing === null ? <div><button type="button" className="oh-ad-back" disabled={busy} onClick={() => setWriting("")}>+ Add a global rule</button></div>
         : <div className="oh-admin-form"><textarea autoFocus rows={3} data-no-translate aria-label={uiString("Your words for this rule")} value={writing} onChange={(event) => setWriting(event.target.value)} /><div className="oh-rules-actions"><button type="button" className="oh-ad-primary" disabled={busy || !writing.trim()} onClick={add}>Keep</button><button type="button" className="oh-ad-back" onClick={() => setWriting(null)}>Cancel</button></div></div>}
       <p>To make one of the game's own rules global, find it in its section under "Built into the game".</p>

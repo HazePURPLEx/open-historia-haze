@@ -13,6 +13,8 @@ Rules & AI has a new first page, Global rules. There, and with a switch beside e
 
 ## Not asked for, however small
 - When you put "over 18" or "no incest" in other words, the game writes "Adults only." or "No family." in front of them. So other words can't switch them off by accident. They can't be left empty.
+- Two places on the page wait for your own words. While one is empty, the AI goes on being told what the Windows client 0.0.23 told it for that rule. It never counts as allowed. The page says so and shows the words. Once you have written it, its name and your words stand there instead. On `try/editor` those two lines weren't told since your commit `2f24b9d`, so this puts them back until you write yours. Your own file is untouched.
+- A time skip that may tell of a night together is told the same two lines, as 0.0.23 did in fewer words.
 - A rule you add is sent to the AI under the heading "[GLOBAL RULES: they hold in every game]". The page shows it exactly as it is sent. With no added rule, nothing is sent.
 - The game asks GitHub once, as it starts, for the newest global rules. With update checks switched off it doesn't. The privacy page says so.
 - A scenario or game whose locks were changed or cut out is refused, with a message. So is a new version without locks, over a scenario that has them. The same message now also shows why any other game or import couldn't be opened. Before, nothing was shown.
@@ -41,12 +43,16 @@ The owner has told Steam that this puts no code into games. `server/gameRules.te
 
 - Claude F's check found two ways past a scenario's locks, and mending them turned up a third. All three are closed, with tests: the locks written in the file in another form than text; the same inside a list, in a game already opened once; and a new version without locks brought in over a scenario that has them here. F also played a one-month skip with ten locked rules: they held, and every request had the locked words.
 
+- The two places the owner fills in: written with test words, sent, read on a second computer, taken out again and sent, on both computers in Chromium against a pretend GitHub. A player has no buttons there. That the AI is told the right words in each case is held by `src/runtime/rules/locks.test.js`; the requests of a running game weren't captured again.
+- A GitHub pass that has run out is forgotten, and the page asks for a new one. Before, it said so but had no box for it.
+
 ## Players see
 The notice `2026-12-global-rules`, and the pictures above.
 
 ## Open
 - **The two public lines.** The owner makes the keys in the game; the two lines go into `server/adminKeys.js`. No Claude makes, sees or stores a key, a password or the GitHub pass.
-- **The words for two rules**, a no being respected and actual people. The owner writes them. Joining should wait for them.
+- **Two rules are the owner's to write**, in the game, once the key is made. Nobody else writes them, and joining doesn't wait for them (the owner, 28 December, 17:48).
+- Those two are marked Words. For real people the code also has its own check, the politicians of `inPower/`, put back by the temporary mend `6575720b5`. It is as it was, whatever is written on the page.
 - `src/runtime/rules/catalog.js` still holds the older words of the always-on rules, so two tests of `rules.test.js` fail, as they do without this work. `scripts/rules/build.mjs` wasn't run: it would carry the owner's own commit `34f229488` further. Ask the coordinator first.
 - What is written by hand on a page (Simulation Rules, Fate scenes and the others) can't be locked yet, only the game's own rules and numbers.
 - The website and the Android app keep to a scenario's locks but don't check the signature and don't fetch global rules.

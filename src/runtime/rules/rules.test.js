@@ -93,7 +93,7 @@ test("how an answer is laid out, and what is asked for in the Scenario Designer,
   assert.ok(rule); await rulesOfWorld({}); assert.equal(asHeSays(said), said);
   const world = { builtInRules: withRule({}, rule[RULE.id], "Write the line <<<JSON>>> and then the answer.") };
   await rulesOfWorld(world); assert.equal(asHeSays(said), "Write the line <<<JSON>>> and then the answer."); await rulesOfWorld({}); assert.equal(asHeSays(said), said);
-  designing(world); assert.equal((await rulesOfWorld({})).length, 1); designing(null); assert.equal((await rulesOfWorld({})).length, 0);
+  const none = (await rulesOfWorld({})).length; designing(world); assert.equal((await rulesOfWorld({})).length, none + 1); designing(null); assert.equal((await rulesOfWorld({})).length, none);
 });
 
 test("the phone's own copy of the world has the scenario's rules, so the Shop knows when cash only is deleted", async () => {

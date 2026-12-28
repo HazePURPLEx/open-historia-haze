@@ -84,7 +84,6 @@
 .oh-admin-bar{display:flex;flex-wrap:wrap;gap:.7rem;align-items:center;margin:.2rem 0 .5rem;padding:.6rem .85rem;border:1px solid var(--oh-hud-amber);border-radius:8px;background:color-mix(in srgb,var(--oh-hud-amber) 13%,var(--oh-grey-bg));color:var(--oh-grey-text);font-size:.85rem}
 .oh-admin-bar>.oh-padlock{color:var(--oh-hud-amber)}.oh-admin-bar>span{flex:1;min-width:10rem}
 .oh-admin-bar[data-player]{border-color:var(--oh-grey-border);background:transparent}.oh-admin-bar[data-player]>.oh-padlock{color:var(--oh-grey-muted)}
-.oh-built-rules .oh-admin-open{border:1px dashed var(--oh-grey-border-strong);border-radius:8px;padding:.6rem .85rem;margin:.6rem 0 .3rem;color:var(--oh-grey-muted);font-size:.8rem}
 .oh-built-rules>p{color:var(--oh-grey-muted);font-size:.8rem}
 .oh-admin-form,.oh-admin-form form{display:grid;gap:.6rem}
 .oh-admin-form input,.oh-admin-form textarea{width:100%;min-width:0;border:1px solid var(--oh-grey-border);border-radius:5px;background:var(--oh-grey-bg);color:var(--oh-grey-text);font:inherit;padding:.45rem .55rem}

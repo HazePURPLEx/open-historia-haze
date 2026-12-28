@@ -10,6 +10,10 @@ The owner of the game can lock a rule in one scenario, or make it global, in the
 
 A new version of a scenario that has locks here is taken only with its locks. When the admin unlocks the last rule, the scenario is signed as having none, so players can take that version too.
 
+## Two rules that wait for the owner's own words
+
+On Global rules there are two places that only the owner fills in, in the game: "No real people." and "A no is kept to." While one is empty, what the Windows client 0.0.23 told the AI for that rule goes on being told, and the page shows it word for word. Empty, or deleted again, never means allowed. Once a rule is written and sent, its name and the owner's words stand there instead, for every player at the same moment. Nobody else writes a word in them. (`TO_WRITE` in `src/runtime/rules/locks.js`.)
+
 ## What is in the signed file
 
 Plain data, and nothing else: rule texts, numbers, and "left out". `server/gameRules.js` reads it strictly and refuses the whole file for anything it doesn't know. Nothing in it is run, shown as HTML, or used as an address or a file name. `server/gameRules.test.js` keeps it that way. A file that is refused changes nothing: the last good one stays.
