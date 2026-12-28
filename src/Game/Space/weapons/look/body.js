@@ -2,7 +2,7 @@
 // The files are made by scripts/space-age/weapon-bodies/body.py; which weapon wears which is said in ../bodies.js. It is painted in the kit's own light (works/real/kit.js), so that it stands beside
 // what is made of plates, with the same decks and lit windows from near by. It fills up as soon as its files are there, and is fetched once.
 import * as THREE from "three";
-import { hull, lights, many, plain } from "../../works/real/kit.js";
+import { BOX, hull, lights, many, plain } from "../../works/real/kit.js";
 import { sameDice } from "../../../../runtime/space/age/galaxyShape.js";
 import { BODIES } from "../bodies.js";
 
@@ -40,6 +40,22 @@ const painted = (all, pictures, own, { metres, lift, shines = 2.4, more = "", he
 const shapeOf = (one) => { const shape = new THREE.BufferGeometry(); for (const [what, from, size] of [["position", one.places.slice(), 3], ["normal", one.normals.slice(), 3], ["uv", one.uv, 2], ["cut", one.cut, 1]]) shape.setAttribute(what, new THREE.BufferAttribute(from, size)); shape.setIndex(new THREE.BufferAttribute(one.corners, 1)); return shape; };
 const filled = (file, fill) => { const now = had.get(file); if (now) fill(now); else if (typeof createImageBitmap === "function") fetchOne(file).then(fill).catch((error) => console.warn("[weapon]", file, error)); };
 
+// What stands on the walls it was cut open to: ribs, pipes and boxes, thickest where the wall is broad. They lie along the weapon's length (its y), on the walls that face its middle.
+const worksOn = (shape, dice, most) => {
+  const { position, normal, cut } = shape.attributes, { array } = shape.index, walls = [], A = new THREE.Vector3(), B = new THREE.Vector3(), C = new THREE.Vector3(), N = new THREE.Vector3(), S = new THREE.Vector3(), U = new THREE.Vector3(0, 1, 0), edges = new Map(); let whole = 0;
+  for (let n = 0; n < array.length; n += 3) { const [a, b, c] = [array[n], array[n + 1], array[n + 2]]; if (cut.getX(a) + cut.getX(b) + cut.getX(c) < 3) continue; A.fromBufferAttribute(position, a); B.fromBufferAttribute(position, b).sub(A); C.fromBufferAttribute(position, c).sub(A); whole += N.crossVectors(B, C).length(); walls.push([n, whole]); for (const k of [a, b, c]) { const row = Math.floor(position.getY(k) * 12), had = edges.get(row) || [9, -9]; edges.set(row, [Math.min(had[0], position.getZ(k)), Math.max(had[1], position.getZ(k))]); } }
+  const rows = []; if (!whole) return rows;
+  for (let n = 0; n < most; n += 1) {
+    const at = dice() * whole; let low = 0, high = walls.length - 1; while (low < high) { const mid = (low + high) >> 1; if (walls[mid][1] < at) low = mid + 1; else high = mid; }
+    const k = walls[low][0], u = Math.sqrt(dice()), w = dice(); A.fromBufferAttribute(position, array[k]).multiplyScalar(1 - u).addScaledVector(B.fromBufferAttribute(position, array[k + 1]), u * (1 - w)).addScaledVector(C.fromBufferAttribute(position, array[k + 2]), u * w); N.fromBufferAttribute(normal, array[k]).normalize(); if (Math.abs(N.x) < 0.7) continue; N.set(Math.sign(N.x), 0, 0);
+    // (Well inside the wall's own edges: nothing sticks out past the hull.)
+    const [from, to] = edges.get(Math.floor(A.y * 12)) || [0, 0], wide = to - from; if (A.z < from + wide * 0.17 || A.z > to - wide * 0.17) continue;
+   
+    S.crossVectors(U, N).normalize(); const turn = new THREE.Euler().setFromRotationMatrix(new THREE.Matrix4().makeBasis(S, B.crossVectors(N, S), N)), pipe = dice() < 0.3, rib = !pipe && dice() < 0.25, small = Math.min(wide * 0.12, 0.01 + 0.035 * dice() ** 2); rows.push({ at: A.toArray(), turn: [turn.x, turn.y, turn.z], size: pipe ? [0.009, 0.1 + 0.16 * dice(), 0.02] : rib ? [wide * 0.24, 0.012, 0.026] : [small, small * (0.6 + 1.8 * dice()), 0.01 + 0.022 * dice()] });
+  }
+  return rows;
+};
+
 /** `all`: what the weapon's parts share (kit.js). `more`, `uniforms`: GLSL the weapon adds to its light. Gives { group, open(0 to 1), dispose }. */
 export const createBody = (kind, all, { metres = 0, more = "", head = "", uniforms = {}, order = () => {} } = {}) => {
   const { file, long, at, along, up, lift, opens = {}, engines = [] } = BODIES[kind], group = new THREE.Group(), moving = [], own = []; let gone = false, how = 0;
@@ -53,6 +69,7 @@ export const createBody = (kind, all, { metres = 0, more = "", head = "", unifor
       const shape = shapeOf(one); shape.applyMatrix4(frame);
       const move = opens[name], g = new THREE.Group(); if (move) { shape.translate(...move.about.map((n) => -n)); moving.push({ g, ...move }); }
       // (From near by small lights stand all over it, and red ones on what sticks up.)
+      const inside = move ? worksOn(shape, dice, 1500) : []; if (inside.length) { const works = hull(all, { paint: [0.13, 0.135, 0.15], rough: 0.4, metal: 0.55, plates: 40, seams: 0.6, lamps: metres ? 0 : 1, grow: "0.", more, uniforms }); works.fragmentShader = works.fragmentShader.replace("void main() {", `${head} void main() {`); g.add(many(BOX(), works, inside)); }
       const lamps = [], { array } = shape.attributes.position, count = array.length / 3; if (metres) for (let n = 0; n < 420; n += 1) { const k = Math.floor(dice() * count); if (one.cut[k]) continue; v.fromArray(array, k * 3).addScaledVector(new THREE.Vector3().fromArray(shape.attributes.normal.array, k * 3), 0.004); const red = n % 28 === 0; lamps.push({ at: v.toArray(), size: red ? 0.03 : 0.011, tint: red ? [1, 0.2, 0.08] : [1, 0.82, 0.58] }); }
       g.add(plain(shape, m)); if (lamps.length) g.add(lights(all, lamps)); group.add(g);
     }

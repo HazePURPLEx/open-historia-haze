@@ -2,7 +2,7 @@
 // It lies along y, its bow at 1.85 and its stern at 6.2, and its beam goes down from the core at `CORE`. Its hull is a found one (../bodies.js, body.js): the bow is two halves, and `open` (0 to 1)
 // slides them apart from what lies between them, a long cage of rings with the core at its upper end.
 import * as THREE from "three";
-import { ADDED, lights, NOISE, plain, SEEN } from "../../works/real/kit.js";
+import { ADDED, BOX, lights, many, NOISE, plain, SEEN } from "../../works/real/kit.js";
 import { BODIES } from "../bodies.js";
 import { comesLater, createBody } from "./body.js";
 import { bases, ended, made, sweep } from "./plates.js";
@@ -23,7 +23,9 @@ export const createSatellite = ({ reach = 13, metres = 0 } = {}) => comesLater((
   // The cage between its two halves. (Shut, it is inside them.)
   const cage = new THREE.Group(); parts.push(cage);
   for (let n = 0; n < 4; n += 1) { const a = Math.PI / 4 + (n * Math.PI) / 2, x = Math.cos(a), z = Math.sin(a), bar = sweep((t) => V(x * (0.05 + 0.165 * Math.sin(Math.min(1, t * 1.22) * 1.57)), 1.98 + 2.5 * t, z * (0.05 + 0.165 * Math.sin(Math.min(1, t * 1.22) * 1.57)) * 0.6), () => Z, () => 0.05, () => 0.06, 60, 0.3); cage.add(plain(bar.shape, steel)); }
-  for (const [y, r] of [[2.3, 0.07], [2.75, 0.11], [3.2, 0.15], [3.62, 0.18], [4.46, 0.19]]) { const g = new THREE.TorusGeometry(r, 0.034, 8, 48); g.scale(1, 0.8, 1); g.rotateX(Math.PI / 2); g.translate(0, y, 0); cage.add(plain(g, steel)); }
+  // (Each hoop is a round of heavy blocks, large and small by turns, on a thin ring.)
+  const blocks = []; for (const [y, r] of [[2.3, 0.07], [2.75, 0.11], [3.2, 0.15], [3.62, 0.18], [4.46, 0.19]]) { const g = new THREE.TorusGeometry(r, 0.016, 8, 48); g.scale(1, 0.8, 1); g.rotateX(Math.PI / 2); g.translate(0, y, 0); cage.add(plain(g, steel)); const count = 10 + Math.round(r * 40); for (let n = 0; n < count; n += 1) { const a = (n / count) * Math.PI * 2, big = n % 2 ? 0.7 : 1; blocks.push({ at: [Math.cos(a) * r, y, Math.sin(a) * r * 0.8], turn: [0, -a, 0], size: [0.055 * big, 0.085 * big, ((Math.PI * 2 * r) / count) * 0.82] }, { at: [Math.cos(a) * (r + 0.03), y + (n % 2 ? 0.03 : -0.02), Math.sin(a) * (r + 0.03) * 0.8], turn: [0, -a, 0], size: [0.02, 0.03, 0.02] }); } }
+  cage.add(many(BOX(), steel, blocks));
   // The core: a ball of fire, and the light it gives.
   const ball = plain(new THREE.SphereGeometry(0.15, 48, 32), new THREE.ShaderMaterial({ transparent: true, uniforms: { ...all, ...core }, vertexShader: "varying vec3 o, n, p; void main() { o = position * 7.; n = normalize(mat3(modelMatrix) * normal); vec4 w = modelMatrix * vec4(position, 1.); p = w.xyz; gl_Position = projectionMatrix * viewMatrix * w; }", fragmentShader: `varying vec3 o, n, p; uniform vec3 eye; uniform float charge, seconds, much; ${NOISE} ${SEEN} void main() { float a = cloudy(o * 2.2 + seconds * .3, 5), v = max(0., dot(normalize(n), normalize(eye - p))); vec3 c = mix(vec3(1.5, .42, .06), vec3(3.2, 2.5, 1.5), smoothstep(.15, .8, v + (a - .5) * .5)); gl_FragColor = vec4(seenAs(c * (.02 + 1.05 * charge)), much); }` })); ball.position.y = CORE; parts.push(ball);
   const charged = { ...all, much: core.charge }; parts.push(lights(charged, [{ at: [0, CORE, 0], size: 1.25, tint: FIRE }]), beam(all, own, CORE - 0.1, 2.85 - reach, 0.055, 0.13));
