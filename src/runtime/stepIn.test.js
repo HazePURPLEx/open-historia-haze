@@ -12,7 +12,8 @@ import { withSeat } from "./theHouse.js";
 import { putOnWeb } from "./theWeb.js";
 import { membersNow } from "./theUnion.js";
 import { feelingOf } from "./countrySums.js";
-import { advisorVotesBlock, openVotes, skipVotesBlock, votesMoved, voteCards, voteThatStops } from "./votes.js";
+import { advisorVotesBlock, fileVoteReply, openVotes, skipVotesBlock, splitVoteLines, votesMoved, voteCards, voteThatStops } from "./votes.js";
+import { homeNow } from "./countryNow.js";
 import { normalizeWorldState } from "./gameState.js";
 import { ledBy } from "./races.js";
 import { fortuneOf, withMoneyIn } from "./character.js";
@@ -108,9 +109,25 @@ test("every figure is his to change, and a deleted one is a way that is gone", (
   const on = about("2016-06-01", "Remain"), with_ = (id, text) => ({ ...start(), builtInRules: withRule({}, id, text) });
   assert.equal(offers(with_("v-point", "10"), REF, on).money[1].points, 0.5); assert.deepEqual(offers(with_("v-point", ""), REF, on).money, []); assert.deepEqual(offers(with_("v-force", ""), REF, on).force, []);
 });
-test("the AI is sent nothing of a vote its scenario wrote", () => {
-  const world = live(start(), {}, "2019-03-01").world, options = { from: "2019-03-01", to: "2019-03-10", date: "2019-03-01", beats }, blocks = `${skipVotesBlock(world, options)}${advisorVotesBlock(world, options)}`;
-  assert.ok(openVotes(world, { date: "2019-03-01", beats, mps: true }).length && !/without a deal|deal with the European/.test(blocks));
+test("the AI is told of a vote its scenario wrote while it is open and just after it is counted, and nowhere but in the list of votes", () => {
+  const told = (world, date, to) => [skipVotesBlock(world, { from: date, to, beats }), advisorVotesBlock(world, { date, beats })];
+  const world = live(start(), {}, "2019-03-07").world, [skip, chat] = told(world, "2019-03-07", "2019-04-02");
+  assert.ok(skip.includes("Rule out leaving without a deal, 13 March 2019: For 50.3, Against 49.7. Only its MPs vote: For 312, Against 308."));
+  for (const block of [skip, chat]) assert.ok(block.includes("Settled on 15 January 2019, The government's EU deal: For 31.9, Against 68.1. Only its MPs vote: For 202, Against 432.\n"));
+  assert.ok(!/without a deal|EU deal/.test(told(live(start(), {}, "2018-01-01").world, "2018-01-01", "2018-02-01").join("")), "none before it is called");
+  const later = live(world, {}, "2019-07-01", "2019-03-07").world; assert.ok(!/without a deal|EU deal/.test(told(later, "2019-07-01", "2019-08-01").join("")), "none once it is long over");
+  const abroad = { ...world, person: { ...world.person, home: "France" } };
+  assert.equal(homeNow(abroad), "France"); assert.ok(!/without a deal|EU deal/.test(told(abroad, "2019-03-07", "2019-04-02").join("")), "nor where he lives abroad and has had no hand in it");
+});
+test("what he types moves a vote only MPs vote in, by an Action or in the chat", () => {
+  const world = live(start(), {}, "2019-03-07").world, line = (size) => `push | vote: Rule out leaving without a deal | side: Against | size: ${size} | what: Won over the doubters | action: a1`;
+  const skip = (size) => splitVoteLines(world, [line(size)], { events: [{ date: "2019-03-10", impacts: { actionIds: ["a1"] } }], orders: ["a1"], from: "2019-03-07", to: "2019-03-20", beats, player });
+  for (const size of ["medium", "wins"]) {
+    const { pushes, refused } = skip(size); assert.deepEqual(refused, []); assert.equal(pushes.length, 1);
+    const ran = runDays(world, { from: "2019-03-07", to: "2019-03-20", beats, fired: {}, given: { pushes } }).world; assert.equal(ran.votes.find((vote) => vote.id === "brexit-no-deal").result.side, "Against", size);
+  }
+  const said = fileVoteReply(world, "Done.\n[PUSH] vote: Rule out leaving without a deal | side: Against | size: small | what: Rang six MPs | secret: no", { date: "2019-03-07", beats, player });
+  const card = voteCards(said.world, { date: "2019-03-07", beats }).find((one) => one.id === "brexit-no-deal"); assert.equal(card.moved.length, 1); assert.ok(card.moved[0].mps >= 1);
 });
 test("a press is taken back whole: the money and the side", () => {
   const world = start(), done = withStepIn(world, REF, "money-20", about("2016-06-01", "Remain")).world, kept = withRecordChange(world, done, { source: "You (a vote)", date: "2016-06-01", round: 1, player });

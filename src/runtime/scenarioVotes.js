@@ -3,8 +3,8 @@
 // What of one is saved, once somebody stepped in or it was counted, has the vote itself with it (`def`), so that a save reads the same without its scenario.
 //
 // Whether one is held at all hangs on the event's own conditions (Game/AI/scriptedEventResolution.js), read off the world as it stands: Britain's Parliament
-// has nothing to vote on where the country voted to stay. One whose day it is asks again, once those before it that day are counted. The AI is told of
-// none of these votes (votes.js `aiKnows`). Pure.
+// has nothing to vote on where the country voted to stay. One whose day it is asks again, once those before it that day are counted. What the AI
+// is told of these votes: votes.js `isAuthored`. Pure.
 import { evaluateScriptedEventCondition, evaluateScriptedEventConditions } from "../Game/AI/scriptedEventResolution.js";
 import { compareGameDates, isGameDate } from "./gameDates.js";
 
