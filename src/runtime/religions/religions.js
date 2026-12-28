@@ -104,7 +104,7 @@ export const withReligionPush = (world, { key, country, id = "", way, size }, da
 // --- What he does for one ----------------------------------------------------------------------------------------------------------
 export const comesAtFirst = (world) => ruleNumber(world, "r-start") + ruleNumber(world, "r-known") * famed(world);
 const idFor = (world, name) => { const plain = clean(name).normalize("NFD").replace(/[^A-Za-z0-9]+/g, "-").replace(/^-|-$/g, "").toLowerCase() || "one", had = new Set(religionsOf(world).founded.map((one) => one.id)); let id = `own-${plain}`; for (let at = 2; had.has(id); at += 1) id = `own-${plain}-${at}`; return id; };
-const placeId = (world, place) => { const said = clean(place), own = provincesOf(world).find((one) => one.id === said || same(one.name, said)); return own?.id || placeNamed(said)?.id || ""; };
+export const placeId = (world, place) => { const said = clean(place), own = provincesOf(world).find((one) => one.id === said || same(one.name, said)); return own?.id || placeNamed(said)?.id || ""; };
 // Founded: { world, note } or { world, problem }.
 export const withReligion = (world, { name = "", colour = "", teaches = "", place = "" } = {}, { date = "" } = {}) => {
   const called = clean(name, NAME_MOST), id = placeId(world, place);
