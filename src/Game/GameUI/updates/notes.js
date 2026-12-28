@@ -53,6 +53,21 @@ import { RELEASES } from "./notesReleases.js";
 // The updates since the notice existed, newest first (new ones at the top); with the past (notesPast.js) they
 // make UPDATES, newest first by date.
 const NEW_UPDATES = [
+  // What human places are built of and what stands in them (docs/integration/space-age/next/human-look.md).
+  {
+    id: "2027-01-lived-in-cities",
+    kind: "minor",
+    date: "2027-01-01",
+    banners: [{
+      title: "Your cities look lived in",
+      items: [
+        "Walk in one of your young colonies: the houses have front doors with a lamp over them, sills, pipes, sunshades and lit signs, and their walls, plates and paving show wear.",
+        "Look through a window: there are furnished rooms behind the glass, with curtains, books and plants. After dark about half of them are lit.",
+        "Planters, crates, barrels and bins stand along the streets, and a white and orange rover is parked in each quarter where people live.",
+      ],
+      button: "Go for a walk",
+    }],
+  },
   // Two ships whose shape and paint come out of files (Game/Space/fly/found.js).
   {
     id: "2027-01-orionis-and-raptor",
