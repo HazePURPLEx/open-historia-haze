@@ -5,8 +5,6 @@ import { isGone } from "../../runtime/space/age/gone.js";
 import { himOn, spotsOn, wayFor } from "../../runtime/space/age/him.js";
 import { fliesRound, flownShip, wayToFly } from "../../runtime/space/age/pilot.js";
 import { coloniesOf } from "../../runtime/space/age/standing.js";
-import { seenOn } from "../../runtime/space/age/starMap.js";
-import { starOf } from "../../runtime/space/age/stars.js";
 import { worldOf } from "../../runtime/space/age/whereHe.js";
 
 // Where that is: { place, name, to: a place of his there, spot: { lng, lat } }.
@@ -16,7 +14,7 @@ export const pickedOn = (world, { place, spot, colony }, date) => {
 };
 /** Everything that can be done to get to what is picked: { here, going, by, problem, ship, go, fly, walk }. */
 export const waysTo = (world, at, date) => {
-  const star = starOf(at.place); if (isGone(world, at.place) || (star && star !== "sun" && !seenOn(world, star, date))) return { here: false };
+  if (isGone(world, at.place)) return { here: false };
   const goal = pickedOn(world, at, date), him = himOn(world, date), stands = him?.state === "there" ? him.at : him?.state === "waiting" ? him.from || "" : "", colony = stands ? coloniesOf(world, date).find((one) => one.id === stands || one.base === stands) : null, ids = [stands, colony?.id, colony?.base].filter(Boolean);
   const here = Boolean(stands) && (goal.to ? ids.includes(goal.to) : !goal.spot && worldOf(world, stands, date) === goal.place), moving = ["going", "coming"].includes(him?.state);
   const spots = goal.place === "earth" ? [] : spotsOn(world, goal.place, date), to = spots.find(({ key }) => key === goal.to)?.key || spots.find(({ key }) => key !== him?.at)?.key || "", way = !here && !moving && to ? wayFor(world, to, date) : null;
