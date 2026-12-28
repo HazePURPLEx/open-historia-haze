@@ -1,6 +1,6 @@
 /*! Open Historia — his bases and stations: who lives there, what it has, what it makes, and the next ship © 2026 Nicholas Krol, AGPL-3.0-or-later (see LICENSE). */
 import React, { useState } from "react";
-import { fortuneOf } from "../../runtime/character.js";
+import { fortuneOf } from "../../runtime/space/purse.js";
 import { baseOn, clean, normalizeSpace, storySpace } from "../../runtime/space/atWork.js";
 import { moonOf, PARTS, PLACES, placeSaid } from "../../runtime/space/places.js";
 import { keepOf, monthOn, needsFor, priceOf, siteOf, supplyOf, waysTo, withAdded, withBase, withBaseShut, withStoryBase } from "../../runtime/space/program.js";

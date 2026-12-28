@@ -10,7 +10,7 @@
 //
 // There is only ever one band of them out there, and they wait while there is a road near home to rob. All of it comes about on the first of a month, but the day his
 // Cruisers reach their base, so a year in one skip and in 365 is the same. All its numbers: PIRATE_DIALS. Nothing is told to the AI. Pure.
-import { fortuneOf, withMoneyIn, withMoneyOut } from "../../character.js";
+import { fortuneOf, withMoneyIn, withMoneyOut } from "../purse.js";
 import { addGameDays } from "../../gameDates.js";
 import { fleetOf, fleetsOf, whereIs } from "./aloft.js";
 import { foughtBySum, withAlarm } from "./bands.js";

@@ -8,6 +8,7 @@ You can fly your own ship into a battle with your fleet beside you, against pira
 ![In the fight](battles-1-in-the-fight.jpg)
 ![From above](battles-2-from-above.jpg)
 ![Who goes](battles-3-who-goes.jpg)
+![The pirates' base](battles-4-their-base.jpg)
 
 ## What changed
 - `src/runtime/space/battleKinds.js`: what each ship is (hull, shield, guns, worth), for the flown battle and the sums alike.
@@ -16,6 +17,9 @@ You can fly your own ship into a battle with your fleet beside you, against pira
 - `pirates.js`, `farPirates.js`, `governors.js`, `waits.js`, `choices.js`, `always.js`: they fight by strength now, and ask.
 - `src/Game/Space/fly/battle/`: the battle itself; `BattleScreen.jsx` is its screen, opened by `Flight.jsx` ("Fight them", F).
 - `src/runtime/space/age/hunted.js`: a ship somebody pays to have brought down. Found among the rocks (`fly/jobs/play.js` ends "found"), it turns on him: a gunboat with two small ships beside it (`b-hunted`), and his warships over that world help. The row of `age.battles` names it (`downed: [{ …, vessel }]`), and `jobs.js` pays by that. Beaten, he keeps the job until its last day. It no longer runs away, so that rule (`j-gone`) is gone. On a job "Fight them" (F) is away until the job is over.
+- `src/Game/Space/fly/battle/lair.js`: the hollow asteroid the pirates live in, drawn behind them in a battle at their base (`fight.kind` "base"): three kilometres wide, with a lit way in and lamps in its craters. It is one more ball for `battle.js`, so ships and shots stop at it; nobody can fly in. It stands higher where a second world is in its way. Its shape and pictures (`public/space-age/pirates/`, 1.7 MB, fetched only then) are made by `scripts/space-age/pirates/rock.py` from jj's Meshy model "Riven Asteroid" (CC0). Without them the battle goes on with nothing there.
+- `src/Game/Space/fly/battle/scene.js`: a battle now draws the second of two worlds, the air a star blows off a giant, and each star as it is, as an ordinary flight does. (The second world was solid before, but not drawn.)
+- `battle.js`: `you.craft.mend` makes his shield come back so many times as fast: his engineers. `Flight.jsx` has to pass it on from `helpOf` once the crew is joined.
 - `src/Game/Space/Battles.jsx`: who goes, the warning, the last battles.
 - `src/runtime/rules/numbers.js`: every number, under Rules & AI, "Battles in space".
 - `src/Game/GameUI/devMode.jsx`: Dev mode puts pirates at a star.
@@ -34,6 +38,7 @@ Sides are parties, never "the pirates": `BattleScreen` takes a `fight` (`{ key, 
 The notice `2027-01-space-battles`, with a theme of its own.
 
 ## Open
+- The pirates' rock is seen in a battle at their base, not yet in an ordinary flight there (`fly/scene.js` is being rebuilt by another thread). A hideout inside it is only a picture: `/mnt/project-files/space-battles/idea-inside-the-pirates-rock.jpg`, for jj to look at.
 - Not checked: a real graphics card, the sound by ear, Dev mode's new section by eye (its working is tested).
 - Checked by simulation: a clumsy pilot alone wins 15 or 16 of 16 hunts, in each of the four ships.
 - In Chromium: a hunt lost, begun again and won, paid once; pirates and a bounty at one world at once; a fight straight after coming up from the air of a world.

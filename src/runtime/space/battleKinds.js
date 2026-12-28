@@ -64,10 +64,10 @@ const FORMS = {
 const sized = ({ metres, drawn, ...k }) => { const size = metres ? metres / METRES / drawn : 1; return Object.freeze({ ...k, size, half: k.half.map((v) => v * size), guns: k.guns.map((g) => ({ ...g, at: g.at.map(([x, y, z, face]) => [x * size, y * size, z * size, face]) })) }); };
 export const KINDS = Object.freeze(Object.fromEntries(Object.entries(DRAWN).map(([kind, one]) => [kind, sized(one)])));
 
-// A kind as somebody's own ships of it look (`look`: a key of FORMS, or nothing: as it is drawn otherwise).
+// A kind as somebody's own ships of it look (`look`: a key of FORMS, one already made (Game/Space/fly/battle/designed.js), or nothing: as it is drawn otherwise).
 const formed = new Map();
 export const kindOf = (kind, look = "") => {
-  const form = FORMS[look], k = KINDS[kind]; if (form?.of !== kind) return k;
+  if (look?.guns) return look; const form = FORMS[look], k = KINDS[kind]; if (form?.of !== kind) return k;
   if (!formed.has(look)) formed.set(look, Object.freeze({ ...k, look, size: 1, half: form.half, guns: k.guns.map((g, n) => ({ ...g, at: form.at[n] })) }));
   return formed.get(look);
 };
