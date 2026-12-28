@@ -55,7 +55,17 @@
   .oh-clear .oh-flat .oh-flat-where p { margin: 0; }
   .oh-clear .oh-flat .oh-flat-top .oh-flat-watch { background: none; border: 0; border-radius: 0; color: #c5cad0; font-weight: 500; max-width: 24rem; min-height: 0; padding: 0; text-shadow: 0 1px 3px #000, 0 0 8px #000; }
   .oh-clear .oh-flat .oh-flat-top .oh-flat-watch:hover { color: #fff; }
+  /* (What the map does for space is one line, and all of it under the mouse.) */
+  .oh-clear .oh-flat .oh-flat-top .oh-flat-space:not(:hover, :focus-visible) { white-space: nowrap; }
   .oh-clear .oh-flat.oh-flat .oh-flat-zoom { bottom: 1.15rem; gap: .2rem; left: auto; right: calc(1.4rem + var(--oh-right-drawer-safe-offset, 0px)); }
   .oh-clear .oh-flat .oh-flat-zoom button { background: none; border: 0; border-radius: 7px; color: #f4f5f6; font-weight: 500; min-height: 2.15rem; min-width: 2.15rem; padding: 0 .55rem; text-shadow: 0 1px 3px #000, 0 0 8px #000; }
   .oh-clear .oh-flat .oh-flat-zoom button:hover { background: #10141acc; }
 }
+
+/* Over the Atlas's light ground white letters alone can't be read: each stands on a plate of its own. */
+.oh-clear.oh-flat-ground:not(.oh-space-on) :is([data-oh-clear], .oh-menu-button, .oh-flat .oh-flat-zoom, .oh-flat .oh-flat-where nav, .oh-flat .oh-flat-top .oh-flat-watch) { background: #10141ad9; border-radius: 1.4rem; }
+.oh-clear.oh-flat-ground:not(.oh-space-on) .oh-menu-button { padding-right: 1rem; }
+.oh-clear.oh-flat-ground:not(.oh-space-on) [data-oh-clear] { padding: 0 .4rem; }
+.oh-clear.oh-flat-ground:not(.oh-space-on) .oh-flat .oh-flat-zoom { padding: 0 .5rem; }
+.oh-clear.oh-flat-ground:not(.oh-space-on) .oh-flat .oh-flat-where nav { padding: .2rem .8rem; width: fit-content; }
+.oh-clear.oh-flat-ground:not(.oh-space-on) .oh-flat .oh-flat-top .oh-flat-watch { padding: .2rem .8rem; }

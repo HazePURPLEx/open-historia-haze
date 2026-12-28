@@ -19,10 +19,10 @@ const manySaid = (count) => (count > 9 ? "9+" : count);
 
 const Item = ({ icon, name, count = 0, on = false, onPress }) => <button type="button" aria-label={count > 0 ? `${name}, ${count} new` : name} aria-current={on ? "page" : undefined} onClick={onPress}><Icon name={icon} /><span>{name}</span>{count > 0 && <i data-no-translate="" aria-hidden="true">{manySaid(count)}</i>}</button>;
 
-function List({ activePanel, onTogglePanel, advisorOpen, onToggleAdvisor, advisorWaits, onSettings, offers, waits, met, onClose }) {
-  const box = useRef(null), pick = (press) => () => { onClose(); press(); },
+function List({ activePanel, onTogglePanel, advisorOpen, onToggleAdvisor, advisorWaits, onSettings, settingsOpen, offers, waits, met, onClose }) {
+  const box = useRef(null), pick = (press) => () => { onClose(); press(); }, shut = () => { if (settingsOpen) onSettings(); },
     // (A page that is open stays open: its own × shuts it.)
-    toPage = (panel) => pick(() => { if (activePanel !== panel) onTogglePanel(panel); }), onMap = (press) => pick(() => { if (activePanel) onTogglePanel(activePanel); press(); });
+    toPage = (panel) => pick(() => { shut(); if (activePanel !== panel) onTogglePanel(panel); }), onMap = (press) => pick(() => { shut(); if (activePanel) onTogglePanel(activePanel); press(); });
   useEscape(onClose);
   useEffect(() => { box.current?.querySelector("button")?.focus({ preventScroll: true }); }, []);
   const onKeyDown = (event) => {
@@ -48,7 +48,7 @@ function List({ activePanel, onTogglePanel, advisorOpen, onToggleAdvisor, adviso
   </nav>;
 }
 
-export function Menu({ activePanel, onTogglePanel, advisorOpen, onToggleAdvisor, advisorWaits, onSettings, sign = null }) {
+export function Menu({ activePanel, onTogglePanel, advisorOpen, onToggleAdvisor, advisorWaits, onSettings, settingsOpen = false, sign = null }) {
   const [open, setOpen] = useState(false), all = useRef(null), offers = useOffers(), date = useRuntimeState("game", dateOf) || "", world = useRuntimeState("world", (value) => value), waits = waitsInSpace(world, date), seat = useSeatNow(), mode = seat?.mode || "";
   // (Tab over his ship or on foot stops time and brings the menus: that is this list. seat/seat.js)
   const [was, setWas] = useState(mode); if (was !== mode) { setWas(mode); setOpen(mode === "menus"); }
@@ -60,7 +60,7 @@ export function Menu({ activePanel, onTogglePanel, advisorOpen, onToggleAdvisor,
   useEffect(() => { if (!open) return undefined; const away = (event) => { if (!all.current?.contains(event.target)) setOpen(false); }; window.addEventListener("pointerdown", away, true); return () => window.removeEventListener("pointerdown", away, true); }, [open]);
   const any = advisorWaits || offers.phone > 0 || (offers.maps || []).some(({ count }) => count > 0) || Object.values(waits).some((count) => count > 0);
   return <div className="oh-menu" ref={all}>
-    {open && <List {...{ activePanel, onTogglePanel, advisorOpen, onToggleAdvisor, advisorWaits, onSettings, offers, waits }} met={peoplesMet(world, date).length > 0} onClose={() => setOpen(false)} />}
+    {open && <List {...{ activePanel, onTogglePanel, advisorOpen, onToggleAdvisor, advisorWaits, onSettings, settingsOpen, offers, waits }} met={peoplesMet(world, date).length > 0} onClose={() => setOpen(false)} />}
     <button type="button" className="oh-menu-button" aria-expanded={open} aria-controls="oh-menu-list" onClick={() => setOpen(!open)}><i><Icon name="menu" />{any && <u role="img" aria-label="Something waits for you" />}</i><span>Menu</span> <kbd>Tab</kbd></button>
     {sign}
   </div>;

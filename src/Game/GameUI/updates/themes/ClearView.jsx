@@ -43,7 +43,7 @@ function Picture({ still, high }) {
       {[560, 598, 636].map((x) => <circle key={x} cx={x + 12} cy="169" r="7" fill="none" stroke={SOFT} strokeWidth="1.6" />)}
     </g>
     <g style={still ? undefined : once("oh-clear-comes", 500, 3300)}>
-      <circle cx="36" cy="268" r="14" fill="#1a2028" /><path d="M30 263h12M30 268h12M30 273h12" stroke={INK} strokeWidth="1.6" /><circle cx="47" cy="257" r="4" fill={GOLD} />
+      <circle cx="36" cy="240" r="14" fill="#1a2028" /><path d="M30 235h12M30 240h12M30 245h12" stroke={INK} strokeWidth="1.6" /><circle cx="47" cy="229" r="4" fill={GOLD} />
     </g>
   </svg>;
 }
