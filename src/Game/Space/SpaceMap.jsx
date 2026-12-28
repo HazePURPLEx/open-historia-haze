@@ -6,7 +6,6 @@
 import React, { lazy, Suspense, useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
 import { playerIsPerson } from "../../runtime/groups.js";
 import { reduceMotionEnabled } from "../../runtime/mapSettings.js";
-import { colonyOn } from "../../runtime/space/age/colony.js";
 import { isGone } from "../../runtime/space/age/gone.js";
 import { homesSeen } from "../../runtime/space/age/homes.js";
 import { weaponsIn } from "../../runtime/space/age/weapons.js";
@@ -16,7 +15,6 @@ import { regionName, regionsOf } from "../../runtime/space/age/galaxy.js";
 import { barsAt } from "../../runtime/space/age/lines.js";
 import { knowsNova, NOVA } from "../../runtime/space/age/nova.js";
 import { NOVA_PLACES } from "../../runtime/space/age/novaWorld.js";
-import { standsOn } from "../../runtime/space/age/plots.js";
 import { asksOf } from "../../runtime/space/age/programmes.js";
 import { factionsOf, leftWith } from "../../runtime/space/age/theirs.js";
 import { ageOf } from "../../runtime/space/age/record.js";
@@ -66,6 +64,7 @@ import { StarCard } from "./stars/StarCard.jsx";
 import { StarsCard } from "./stars/StarsCard.jsx";
 import { TakeBack } from "./TakeBack.jsx";
 import { useSpaceSaid } from "./useSpaceSaid.js";
+import { standsThere } from "./walk/hisCity.js";
 import { barsNow } from "./world/worldLook.js";
 import { SightCard, sightAt } from "./Sights.jsx"; import { HoleWorks } from "./Wares.jsx";
 import { createZoom } from "./zoom/zoomView.js";
@@ -79,6 +78,7 @@ import { sized } from "../../runtime/interfaceSize.js";
 import "./spaceMap.css";
 
 const Flight = lazy(() => import("./fly/Flight.jsx"));
+const Walk = lazy(() => import("./walk/Walk.jsx"));
 const dateOf = (game) => String(game?.gameDate ?? "").slice(0, 10), playerOf = (game) => String(game?.country ?? ""), roundOf = (game) => Number(game?.round) || 0;
 // (Its picture is made only for somebody who opens it.)
 const Designer = lazy(() => import("./Designer.jsx"));
@@ -174,9 +174,9 @@ export function SpaceMap({ game = "", onClose, onReady, drawer = 0, events = fal
   useEffect(() => { const box = card.current, part = box && at.form ? box.querySelector(`[data-form="${at.form}"]`) : box && at.page === "fleets" ? box.querySelector(".oh-fleet[data-open]") : null; if (box) box.scrollTop = part ? box.scrollTop + part.getBoundingClientRect().top - box.getBoundingClientRect().top - 12 : 0; }, [at.page, at.level, at.place, at.star, at.region, at.colony, at.pick, at.form]);
 
   // (The cards keep it from one drawing to the next. `again`: the world he is at goes through how it turned green, from the day it was found.)
-  const played = useRef(null), [, setPlaying] = useState(false), [flies, setFlies] = useState(false), map = useMemo(() => ({ fly: () => setFlies(true), ground: setGround, road: setPlan, again: () => played.current?.again(), get playing() { return Boolean(played.current?.playing); }, see, seen, breakUp: (place) => zoom.current?.breakUp(place) }), [see, seen]);
+  const played = useRef(null), [, setPlaying] = useState(false), [flies, setFlies] = useState(false), [walks, setWalks] = useState(""), map = useMemo(() => ({ fly: () => setFlies(true), walk: setWalks, ground: setGround, road: setPlan, again: () => played.current?.again(), get playing() { return Boolean(played.current?.playing); }, see, seen, breakUp: (place) => zoom.current?.breakUp(place) }), [see, seen]);
   const landed = useCallback(() => setFlies(false), []);
-  useEffect(() => { if (!flies) return undefined; const its = zoom.current; its?.rest(true); return () => its?.rest(false); }, [flies]);
+  useEffect(() => { if (!flies && !walks) return undefined; const its = zoom.current; its?.rest(true); return () => its?.rest(false); }, [flies, walks]);
   const onPlayed = useCallback((place, its) => { played.current = its; zoom.current?.green(place, its?.playing ? its.shown : null); setPlaying(Boolean(its?.playing)); }, []);
   // (While he designs his ships the map lies under it, and rests.)
   const under = at.page === "fleets" && at.pick === "design"; useEffect(() => { if (!under) return undefined; zoom.current?.rest(true); return () => zoom.current?.rest(false); }, [under]);
@@ -198,6 +198,7 @@ export function SpaceMap({ game = "", onClose, onReady, drawer = 0, events = fal
     </div>
     <YearsGoing />
     {flies && <Suspense fallback={null}><Flight said={said} go={go} bars={(place) => shows.bars?.(place) || barsNow([])} onEnd={landed} /></Suspense>}
+    {walks && <Suspense fallback={null}><Walk key={walks} colony={walks} onEnd={() => setWalks("")} /></Suspense>}
     {table && <div className="oh-space oh-space-over">{page === "research" ? <ResearchTree world={world} pick={picked} onPick={onTree} /> : <CountriesPage world={world} date={date} pick={picked} onPick={onOthers} looks={!person} />}</div>}
     <aside ref={card} aria-label={here} data-folded={folded ? "" : undefined}>
       {folded ? <FoldedStrip name={page ? PAGES.find(([key]) => key === page)[1] : here} translate={Boolean(page)} /> : <>{!table && <FoldButton />}
@@ -259,7 +260,7 @@ function useShows(world, player, date, at, ground, plan) {
     const standsAt = (place, spot) => {
       const home = homeAt(world, place, spot), colony = home?.colony ? coloniesOf(world, date).find((one) => one.id === home.id) : null;
       if (!colony) return { place, ...(spot && landAt(place, spot) ? landGround(place, spot) : {}) };
-      return { place, ...groundOf(colony), ...(spot && spot !== home.land ? landGround(place, spot) : {}), plots: colony.plots.map((one) => ({ at: one.at, what: standsOn(one, date) || "site" })), towers: colonyOn(world, colony, date).stage.rings >= 3, free: [], pick: -1, signs: signsOf(world, colony, date), flags: theirFlag(world, colony) };
+      return { ...standsThere(world, colony, date), place, ...(spot && spot !== home.land ? landGround(place, spot) : {}), free: [], pick: -1, signs: signsOf(world, colony, date), flags: theirFlag(world, colony) };
     };
     // (With the bases countries have there beside it, or alone.)
     const all = (place, spot) => { const is = campedOn({ ...standsAt(place, spot), ...(ground && place === at.place && spot === at.spot ? ground : {}) }, homeAt(world, place, spot), spot, date), flags = (spot && base.spots?.(place).find((one) => one.id === spot)?.flags) || []; if (!flags.length) return is; const theirs = theirBases(flags, [...(is.plots || []).map((one) => one.at), ...(is.free || [])]); return { towers: false, free: [], pick: -1, ...is, plots: [...(is.plots || []), ...theirs.plots], flags: [...(is.flags || []), ...theirs.flags] }; };
