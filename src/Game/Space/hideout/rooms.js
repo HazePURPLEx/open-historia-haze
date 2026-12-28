@@ -3,7 +3,7 @@
 import { Matrix3, Matrix4, Mesh, MeshBasicMaterial, PlaneGeometry, Quaternion, Vector3 } from "three";
 import { METRES } from "../../../runtime/space/shipSizes.js";
 import { boardOf } from "../stations/inside.js";
-import { hangs, OVER } from "../stations/near.js";
+import { hangs, overOf } from "../stations/near.js";
 import { createHide } from "./hide.js";
 import { createWays } from "./ways.js";
 import { BERTHS, BOARD, LIFT, MENDS } from "./yard.js";
@@ -11,7 +11,7 @@ import { BERTHS, BOARD, LIFT, MENDS } from "./yard.js";
 const NEAR = 3.4, FACES = 0.45, V = (x = 0, y = 0, z = 0) => new Vector3(x, y, z), RIGHT = Math.PI / 180, LOW = V(0, -0.8, 0.6).normalize();
 // How the rock lies over the world it goes round: its mouth looks past the edge of that world, on the side of the Sun. (beyond.js has the picture as a station hangs there.)
 const mouthOf = ({ place, mark, sun }) => {
-  const a = mark.lng * RIGHT, b = mark.lat * RIGHT, [ball] = place.balls, { at, turn } = hangs(V(Math.sin(a) * Math.cos(b), Math.sin(b), Math.cos(a) * Math.cos(b)), ball.r + ball.low + OVER), to = at.clone().negate(), wide = Math.asin(Math.min(1, ball.r / to.length())), world = to.normalize().applyQuaternion(turn.clone().invert()), way = V(...sun);
+  const a = mark.lng * RIGHT, b = mark.lat * RIGHT, [ball] = place.balls, { at, turn } = hangs(V(Math.sin(a) * Math.cos(b), Math.sin(b), Math.cos(a) * Math.cos(b)), ball.r + ball.low + overOf("lair")), to = at.clone().negate(), wide = Math.asin(Math.min(1, ball.r / to.length())), world = to.normalize().applyQuaternion(turn.clone().invert()), way = V(...sun);
   const first = new Quaternion().setFromUnitVectors(V(-1).multiplyScalar(Math.cos(wide - 0.05)).addScaledVector(LOW, Math.sin(wide - 0.05)), world), edge = V(); let best = first, most = -Infinity;
   for (let k = 0; k < 72; k += 1) { const q = new Quaternion().setFromAxisAngle(world, (k / 72) * Math.PI * 2).multiply(first); edge.set(-1, 0, 0).applyQuaternion(q); const lit = edge.addScaledVector(world, -edge.dot(world)).normalize().dot(way); if (lit > most) { most = lit; best = q; } }
   return new Matrix3().setFromMatrix4(new Matrix4().makeRotationFromQuaternion(best));
