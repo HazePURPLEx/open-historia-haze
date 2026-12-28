@@ -170,7 +170,7 @@ export const act = (start, who, date) => {
     does(withHim(world, { to: "moon", stay: "open" }, when));
   } else if (who.ring && vaultOf(world)?.opened && ageOf(world).him?.there) does(withHimHome(world, when));
   // The stars: an Ark of its own for each, to stay where it goes.
-  if (!who.small && knows(world, "Warp One", date)) for (const [to, needs] of [[NEAR, "Warp One"], [NOVA, "Warp Two"], ...(Number(date.slice(0, 4)) % who.stars === 0 && coloniesOf(world, date).some((one) => one.place === NEAR) ? [[nextHome(world, date), "Warp One"]] : [])]) {
+  if (!who.small && knows(world, "Warp One", date)) for (const [to, needs] of [[NEAR, "Warp One"], [NOVA, "Warp Two"], ...(Number(date.slice(0, 4)) % (new Set(coloniesOf(world, date).map((one) => starOf(one.place)).filter(Boolean)).size < 12 ? Math.min(2, who.stars) : who.stars) === 0 && coloniesOf(world, date).some((one) => one.place === NEAR) ? [[nextHome(world, date), "Warp One"]] : [])]) {
     if (!to) continue;
     if (!knows(world, needs, date) || coloniesOf(world, date).some((one) => one.place === to) || fleetsOf(world).some((one) => one.order?.to === to)) continue;
     const idle = fleetsOf(world).find((one) => one.ships.ark && !one.order && one.at === "earth");

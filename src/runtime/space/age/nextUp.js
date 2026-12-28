@@ -29,7 +29,8 @@ import { BAR_TECHS, barsOf, canGreen, stageOfWorld, takesOf, worldTech } from ".
 import { himOn } from "./him.js";
 import { LINES, richOf } from "./lines.js";
 import { farPiratesOn } from "./farPirates.js";
-import { regionName } from "./galaxy.js";
+import { deedSaid } from "./deeds.js";
+import { firstWaits, regionName } from "./galaxy.js";
 import { goodSaid, piratesOn, starSaid } from "./pirates.js";
 import { ageOf } from "./record.js";
 import { isArmed } from "./raids.js";
@@ -170,14 +171,14 @@ export const STEPS = Object.freeze([
   { key: "size", line: "building", place: "", done: ({ homes }) => !homes.length || stageOf(homes[0].people) === STAGES.at(-1), words: ({ world, homes: [one] }) => { const next = STAGES[STAGES.indexOf(stageOf(one.people)) + 1]; return `${one.name} has ${count(one.people)} people. At ${count(next.people)} it becomes ${next.key === "outpost" ? "an" : "a"} ${next.name.toLowerCase()}: ${ruleAt(world, one.place).mode === "auto" ? "whoever governs it builds for that" : "build homes, a farm and a park there, or send people up"}.`; }, go: ({ homes: [one] }) => ({ colony: one.id }) },
   { key: "promote", line: "people", place: "", done: ({ world, date, homes }) => !ripe(world, date, homes), words: () => "Promote a governor to all the Sun's worlds: one switch and one limit for all of them.", go: { star: "sun" } },
   { key: "venus", line: "people", place: "venus", takes: ({ world }) => [...BAR_TECHS, worldTech("venus")].filter((name) => name && !knows(world, name)), why: "Venus can turn green then, as Mars does.", done: ({ world }) => Boolean(ageOf(world).worlds.venus?.bars), words: () => "Make Venus green as well: send Builders there.", go: { place: "venus" } },
-  { key: "region", line: "energy", place: "", takes: () => ["The Far Door"], why: "You can open a door to any region of the galaxy then.", words: ({ world }) => { const { begun } = galaxySum(world); return begun ? `Open the next region of the galaxy: you have ${count(begun - goneRegions(world))} of ${REGION_COUNT}.` : "Open a region of the galaxy."; }, done: ({ world }) => galaxySum(world).begun >= REGION_COUNT, go: { level: 4 } },
+  { key: "region", line: "energy", place: "", takes: ({ world }) => (firstWaits(world) ? [] : ["The Far Door"]), why: "You can open a door to any region of the galaxy then.", words: ({ world }) => { const { begun } = galaxySum(world); const waits = firstWaits(world); return waits ? `Your first region of the galaxy needs ${deedSaid(waits)} Send an Ark to another.` : begun ? `Open the next region of the galaxy: you have ${count(begun - goneRegions(world))} of ${REGION_COUNT}.` : "Open a region of the galaxy."; }, done: ({ world }) => galaxySum(world).begun >= REGION_COUNT, go: { level: 4 } },
 ].map(Object.freeze));
 
 // What he does about a find: research it, wait for it, or why it stands still. `goes`: whether something is under way for it.
 const findRow = ({ world, player, date, holds }, step, tech) => {
   const way = wayTo(world, tech), all = new Map(ageTechs(world).map((one) => [one.name, one])), going = way.map(({ name }) => all.get(name)).find((one) => one?.status === "going"), next = going || way.map(({ name }) => all.get(name)).find((one) => one && ["open", "rests", "next"].includes(one.status)) || all.get(tech), still = standsStill(world, player);
   const name = next.name === tech ? next.name : `${next.name}, on the way to ${tech}`, comma = next.name === tech ? "" : ",", { funding } = treeOf(world), days = going && !going.science ? daysLeft(world, player, going.name, date) : null;
-  const how = going && still && !going.science ? `${name}${comma} stands still: a day of research costs ${money(still.day)}, more than the ${money(still.has)} you have.` : going && funding === "paused" && !going.science ? `${name}${comma} waits: you have stopped the money for research.` : going ? `${name}${comma} is under way${days ? `, with ${span(days)} to go` : ""}.` : `Research ${name}. ${monthly(holds, costOf(world, next.name))}`;
+  const how = next.deed ? `${name}${comma} needs ${deedSaid(next.deed)}` : going && still && !going.science ? `${name}${comma} stands still: a day of research costs ${money(still.day)}, more than the ${money(still.has)} you have.` : going && funding === "paused" && !going.science ? `${name}${comma} waits: you have stopped the money for research.` : going ? `${name}${comma} is under way${days ? `, with ${span(days)} to go` : ""}.` : `Research ${name}. ${monthly(holds, costOf(world, next.name))}`;
   return { line: step.line, place: step.place, key: `${step.key}:${next.name}`, words: `${how} ${step.why}`, go: { page: "research", pick: next.name } };
 };
 const stepRow = (all, step) => {

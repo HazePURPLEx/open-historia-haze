@@ -3,7 +3,7 @@
 // ("you can't put secret rules in my game … that includes every rule", HazePURPLEx, 2026-12-27). What is kept, and how: runtime/rules/builtIn.js.
 import React, { useDeferredValue, useEffect, useState } from "react";
 import { RULE, changesOf, loadCatalog, withRule } from "../../runtime/rules/builtIn.js";
-import { MOSTS, NUMBERS, RELIGION, SPACE_GOODS, highestOf, mayPart } from "../../runtime/rules/numbers.js";
+import { MOSTS, NUMBERS, RELIGION, SPACE_CLIMB, SPACE_GOODS, highestOf, mayPart } from "../../runtime/rules/numbers.js";
 import { uiString } from "../../runtime/translator.js";
 
 // What the game needs to be able to read an answer at all.
@@ -19,7 +19,7 @@ export const rulesOfSection = (catalog, section) => {
   const at = new Map((catalog?.headings || []).flatMap(([key, heading], i) => (key === section ? [[i, { heading, rules: [] }]] : [])));
   for (const rule of catalog?.rules || []) at.get(rule[RULE.heading])?.rules.push(rule);
   const groups = [...at.values()].filter((group) => group.rules.length);
-  return section === "simulationRules" && catalog ? [{ heading: "Numbers the game keeps to", rules: NUMBERS.map(asRule) }, { heading: "Religion", rules: RELIGION.map(asRule) }, { heading: "Rare goods in space", rules: SPACE_GOODS.map(asRule) }, { heading: "The most of each thing you can have", rules: MOSTS.map(asRule) }, ...groups] : groups;
+  return section === "simulationRules" && catalog ? [{ heading: "Numbers the game keeps to", rules: NUMBERS.map(asRule) }, { heading: "Religion", rules: RELIGION.map(asRule) }, { heading: "Rare goods in space", rules: SPACE_GOODS.map(asRule) }, { heading: "The climb to the stars", rules: SPACE_CLIMB.map(asRule) }, { heading: "The most of each thing you can have", rules: MOSTS.map(asRule) }, ...groups] : groups;
 };
 
 

@@ -5,10 +5,11 @@
 // What each needs first: so many regions, and so many works finished, as builders learn on one how to build the next.
 //
 // How it is kept, and what one that stands does for the other parts, is workDone.js. Whoever governs a star or a region can be told to begin them by themselves
-// (`works`, governed.js). It all comes about on the first of a month, so a year in one skip and in 365 is the same. Every number is dials.js WORK_DIALS.
+// (`works`, governed.js). It all comes about on the first of a month, so a year in one skip and in 365 is the same. Every number is dials.js WORK_DIALS; how many regions each step takes is on the Rules & AI page as well.
 // Nothing is told to the AI. Pure.
 import { fortuneOf, withMoneyOut } from "../../character.js";
 import { addGameDays } from "../../gameDates.js";
+import { ruleNumber } from "../../rules/numbers.js";
 import { WORK_DIALS as DIALS } from "./dials.js";
 import { starsIn } from "./farStars.js";
 import { withColony } from "./colony.js";
@@ -57,12 +58,12 @@ const held = (world) => regionsOf(world).filter(({ n }) => !leftWith(world, `r${
 const finished = (world) => Object.values(ageOf(world).works).filter((one) => one.on).length;
 
 // --- What it takes ------------------------------------------------------------------------------------------------------------------------------------------
-const stepOf = (one) => DIALS.steps[one.step], round = (value) => { const by = 10 ** (Math.floor(Math.log10(value)) - 1); return Math.round(value / by) * by; };
+const regionsFor = (world, step) => ruleNumber(world, `c-works-${step}`), stepOf = (one, world) => ({ ...DIALS.steps[one.step], ...(world ? { regions: regionsFor(world, one.step) } : {}) }), round = (value) => { const by = 10 ** (Math.floor(Math.log10(value)) - 1); return Math.round(value / by) * by; };
 // What space brings him in a year, before what it costs.
 export const yearOfSpace = (world, date) => 12 * monthOfAge(world, date).reduce((sum, { amount }) => sum + Math.max(0, amount), 0);
 export const workPrice = (world, one, date) => round(stepOf(one).years * Math.max(DIALS.least, yearOfSpace(world, date)));
 // What is lacking before he can begin it: { regions, works: how many more of each, centre: whether he has yet to come to the middle of the galaxy }, or null.
-const lacksOf = (world, one) => { const { regions, works } = stepOf(one), a = Math.max(0, regions - held(world).length), b = Math.max(0, works - finished(world)), far = one.in === "centre" && !held(world).some(({ n }) => n === centre()); return a || b || far ? { regions: a, works: b, centre: far } : null; };
+const lacksOf = (world, one) => { const { regions, works } = stepOf(one, world), a = Math.max(0, regions - held(world).length), b = Math.max(0, works - finished(world)), far = one.in === "centre" && !held(world).some(({ n }) => n === centre()); return a || b || far ? { regions: a, works: b, centre: far } : null; };
 
 // The star it would stand at, pressed there or in its region: "" where it can't.
 export const standsAt = (one, where) => {
@@ -72,7 +73,7 @@ export const standsAt = (one, where) => {
 };
 // All of them, as they stand: [{ ...work, status: "shut" | "open" | "building" | "done", lacks, at, region, price, month (what a month of it costs), months, left (months), still, since, on }].
 export const worksOf = (world, date = "") => { const { works } = ageOf(world); return WORKS.map((one) => {
-  const row = works[one.key]; if (!row?.at) { const lacks = lacksOf(world, one); return { ...one, status: lacks ? "shut" : "open", lacks, months: stepOf(one).months, need: stepOf(one) }; }
+  const row = works[one.key]; if (!row?.at) { const lacks = lacksOf(world, one); return { ...one, status: lacks ? "shut" : "open", lacks, months: stepOf(one).months, need: stepOf(one, world) }; }
   return { ...one, ...row, region: regionOfWork(row), status: row.on && (!date || row.on <= date) ? "done" : "building", month: Math.round(row.price / row.months), left: row.months - (row.paid || 0) };
 }); };
 // Those that stand, or are being built, at a star or in a region ("r12").
@@ -143,10 +144,10 @@ const oneLine = (world, text, from) => {
 };
 export const worksPart = Object.freeze({
   key: "works",
-  begin: (_world, _player, from) => ({ from }),
-  nextDay: ({ regions, works }, from) => (Object.keys(regions).length >= DIALS.steps[0].regions || Object.keys(works).length ? monthAfter(from) : ""),
+  begin: (world, _player, from) => ({ from, first: regionsFor(world, 0) }),
+  nextDay: ({ regions, works }, from, kept) => (Object.keys(regions).length >= (kept?.first ?? DIALS.steps[0].regions) || Object.keys(works).length ? monthAfter(from) : ""),
   onDay: (world, day, { player, kept }) => {
-    if (day !== first(day) || (!Object.keys(ageOf(world).works).length && held(world).length < DIALS.steps[0].regions)) return { world };
+    if (day !== first(day) || (!Object.keys(ageOf(world).works).length && held(world).length < regionsFor(world, 0))) return { world };
     const happened = []; let next = world;
     for (const one of WORKS) {
       const row = ageOf(next).works[one.key]; if (!row?.at || row.on || row.since >= day) continue;

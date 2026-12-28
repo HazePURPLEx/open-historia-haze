@@ -57,7 +57,7 @@ export function ResearchTree({ world, pick, onPick, of = "" }) {
       <svg viewBox="0 0 1000 1000" preserveAspectRatio="none" aria-hidden="true">
         {ROADS.map(({ from, to, path }) => <path key={`${from}>${to}`} d={path} data-way={way.has(to) && (way.has(from) || has.has(from)) ? "" : undefined} data-done={has.has(to) ? "" : undefined} data-leads={pick && from === pick ? "" : undefined} />)}
       </svg>
-      {rows.map((one) => { const { x, y } = SPOTS[one.name]; return <button type="button" key={one.name} data-state={one.nobody && one.status === "open" ? "locked" : one.status} data-goal={one.goal ? "" : undefined} data-opens={one.opens ? "" : undefined} data-goods={GOODS.has(one.name) ? "" : undefined} data-far={pick && !way.has(one.name) && !near.has(one.name) ? "" : undefined} aria-pressed={pick === one.name} aria-label={`${one.name}: ${one.nobody && one.status === "open" ? NOBODY : SAID[one.status]}${GOODS.has(one.name) ? ". It opens better goods" : ""}`} onClick={() => onPick(pick === one.name ? "" : one.name)} style={{ height: part(HALF.y * 2), left: part(x - HALF.x), top: part(y - HALF.y), width: part(HALF.x * 2) }}>
+      {rows.map((one) => { const { x, y } = SPOTS[one.name]; return <button type="button" key={one.name} data-state={one.nobody && one.status === "open" ? "locked" : one.status} data-goal={one.goal ? "" : undefined} data-opens={one.opens ? "" : undefined} data-goods={GOODS.has(one.name) ? "" : undefined} data-far={pick && !way.has(one.name) && !near.has(one.name) ? "" : undefined} aria-pressed={pick === one.name} aria-label={`${one.name}: ${one.nobody && one.status === "open" ? (one.deed ? `Needs ${one.deed.says} first` : NOBODY) : SAID[one.status]}${GOODS.has(one.name) ? ". It opens better goods" : ""}`} onClick={() => onPick(pick === one.name ? "" : one.name)} style={{ height: part(HALF.y * 2), left: part(x - HALF.x), top: part(y - HALF.y), width: part(HALF.x * 2) }}>
         <span>{one.name}</span>
         {["going", "rests"].includes(one.status) && <i aria-hidden="true"><b style={{ width: `${Math.max(3, one.done)}%` }} /></i>}
       </button>; })}
@@ -129,7 +129,7 @@ function Opens({ name }) {
 }
 
 function TechCard({ one, world, player, when, said, goal, onPick, onOthers, countries }) {
-  const { date } = when, still = standsStill(world, player), own = useMemo(() => daysLeft(world, player, one.name, date), [world, player, one.name, date]), day = useMemo(() => (one.status === "found" ? "" : dayOf(world, player, one.name, when)), [world, player, one, when]), way = wayTo(world, one.name), leads = leadsTo(one.name), can = !one.missing.length, waits = Boolean(one.nobody);
+  const { date } = when, still = standsStill(world, player), own = useMemo(() => daysLeft(world, player, one.name, date), [world, player, one.name, date]), day = useMemo(() => (one.status === "found" ? "" : dayOf(world, player, one.name, when)), [world, player, one, when]), way = wayTo(world, one.name), leads = leadsTo(one.name), can = !one.missing.length, waits = Boolean(one.nobody), deed = one.deed;
   const Name = ({ name }) => <button type="button" className="oh-link" onClick={() => onPick(name)}>{name}</button>;
   return <>
     <article>
@@ -148,11 +148,12 @@ function TechCard({ one, world, player, when, said, goal, onPick, onOthers, coun
           {own && !still && soonest(world, player, one.name, date) ? <p className="oh-space-under">As soon as it can be, whatever you spend.</p> : null}
           {day && !still && <div className="oh-space-line"><span>Yours about</span><b data-no-translate="">{daySaid(day)}</b></div>}
         </>}
+        {deed && <div className="oh-tree-done"><em>It needs {deed.says} first</em><i aria-hidden="true"><b style={{ width: `${Math.max(0, Math.min(100, (100 * deed.has) / deed.need))}%` }} /></i><em>{deed.has.toLocaleString("en-GB")} of {deed.need.toLocaleString("en-GB")}{goal === one.name ? ". It begins by itself once that is done" : ""}</em></div>}
         {one.science && <p>It is under way on your Science screen.</p>}
         {!one.science && one.status !== "going" && can && !waits && <button type="button" className="oh-space-go" disabled={said.busy} onClick={() => void said.write((was) => withResearch(was, one.name, when))}>{one.status === "rests" ? "Go on with it" : "Research it now"}</button>}
         {!one.science && !can && goal !== one.name && <button type="button" className="oh-space-go" disabled={said.busy} onClick={() => void said.write((was) => withGoal(was, one.name, when))}>Go after it</button>}
-        {waits && <p className="oh-tree-still">Somebody of yours, or a laboratory, has to be at {NAMED_PLACES[one.place]} before it can be begun{goal === one.name ? ". It begins the day they are there" : ""}.</p>}
-        {waits && can && goal !== one.name && <button type="button" className="oh-space-go" data-quiet="" disabled={said.busy} onClick={() => void said.write((was) => withGoal(was, one.name, when))}>Begin it when they are there</button>}
+        {waits && !deed && <p className="oh-tree-still">Somebody of yours, or a laboratory, has to be at {NAMED_PLACES[one.place]} before it can be begun{goal === one.name ? ". It begins the day they are there" : ""}.</p>}
+        {waits && can && goal !== one.name && <button type="button" className="oh-space-go" data-quiet="" disabled={said.busy} onClick={() => void said.write((was) => withGoal(was, one.name, when))}>{deed ? "Begin it when that is done" : "Begin it when they are there"}</button>}
         {goal === one.name && <p className="oh-tree-is">This is what you are after.</p>}
         {!one.science && one.status === "going" && <button type="button" className="oh-win-quiet" disabled={said.busy} onClick={() => void said.write((was) => withRest(was, one.name))}>Put it aside, and keep what is done</button>}
         {!one.science && one.status !== "going" && can && !waits && way.length === 1 && <Instead world={world} one={one} />}

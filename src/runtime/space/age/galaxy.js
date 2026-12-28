@@ -9,6 +9,8 @@
 import { addGameDays, diffGameDays } from "../../gameDates.js";
 import { clean } from "../atWork.js";
 import { pay } from "../program.js";
+import { ruleNumber } from "../../rules/numbers.js";
+import { deedSaid, firstRegionAt, starsLived } from "./deeds.js";
 import { GALAXY_DIALS as DIALS } from "./dials.js";
 import { coloniesOf } from "./standing.js";
 import { GREAT_PLACES, REGION_COUNT, REGION_WORLDS, REGIONS, regionAt } from "./galaxyShape.js";
@@ -132,7 +134,9 @@ const firstAfter = (day) => { const [year, month] = day.split("-").map(Number); 
 // Whether a colony of his stands in a region already, round any star of it.
 export const settledIn = (world, n, date = "") => coloniesOf(world, date).some((one) => starOf(one.place) && regionOfStar(starOf(one.place)) === Number(n));
 // What it costs him to open one: more for each he holds.
-export const doorPrice = (world, n = 0, date = "") => Math.round(DIALS.door * (Object.keys(ageOf(world).regions).length + 1) ** 2 * (knows(world, "A Thousand Doors", date) ? DIALS.thousandDoors : 1) * (reached(world, "perseus", date) ? DIALS.perseus : 1) * (n && settledIn(world, n, date) ? DIALS.fromColony : 1));
+export const doorPrice = (world, n = 0, date = "") => Math.round(ruleNumber(world, "c-door") * 1e9 * (Object.keys(ageOf(world).regions).length + 1) ** 2 * (knows(world, "A Thousand Doors", date) ? DIALS.thousandDoors : 1) * (reached(world, "perseus", date) ? DIALS.perseus : 1) * (n && settledIn(world, n, date) ? DIALS.fromColony : 1));
+// What his first region of all still waits for: { says, has, need }, or null where one has begun, or can.
+export const firstWaits = (world, date = "") => { const need = firstRegionAt(world), has = Object.keys(ageOf(world).regions).length ? need : starsLived(world, date); return has >= need ? null : { says: `people at ${need} other star${need === 1 ? "" : "s"}`, has, need }; };
 // The Far Door: a door to a region, open the same day, with nobody there yet to open it from the other side. Where a colony of his stands already it needs no
 // door: people go out from there, for half the price.
 export const withDoor = (world, player, n, when) => {
@@ -140,6 +144,7 @@ export const withDoor = (world, player, n, when) => {
   if (!one) return { world, problem: "Choose a region." };
   if (ageOf(world).regions[one.n]) return { world, problem: "Your people are there already." };
   if (!settled && !knows(world, "The Far Door", date)) return { world, problem: "You need The Far Door first, or a colony there." };
+  const waits = firstWaits(world, date); if (waits && !knows(world, "The Far Door", date)) return { world, problem: `Your first region needs ${deedSaid(waits)}` };
   const paid = pay(world, player, doorPrice(world, one.n, date), settled ? `Filling ${one.name}` : `The door to ${one.name}`, date);
   return paid.problem ? { world, problem: paid.problem } : { world: withSpeed(withBegun(withAgeOn(paid.world, date, () => ({})), [[one.n, settled ? "ark" : "door"]], date).world, date) };
 };
@@ -151,9 +156,10 @@ export const withSpeed = (world, day) => { const was = clockOf(ageOf(world)), no
 // --- Its days (parts.js) ----------------------------------------------------------------------------------------------------------------------------------------
 export const GALAXY = Object.freeze({
   key: "galaxy",
-  nextDay: (age, from) => {
-    // (His first colony round another star, also in a save from before there was a galaxy: that is seen to at once.)
-    const rows = Object.values(age.regions); if (!rows.length) return age.colonies.some((one) => one?.since <= from && starOf(one.place)) ? addGameDays(from, 1) : "";
+  begin: (world) => ({ world }),
+  nextDay: (age, from, kept) => {
+    // (The day after his people live at enough stars.)
+    const rows = Object.values(age.regions); if (!rows.length) return age.colonies.some((one) => one?.since <= from && starOf(one.place)) && !firstWaits({ ...kept?.world, hisSpace: { ...kept?.world?.hisSpace, age } }, from) ? addGameDays(from, 1) : "";
     const { grown, pace, wait, to, again = 0 } = clockOf(age), month = firstAfter(from); if (!pace) return addGameDays(from, 1);
     const inDays = (row, u) => Math.max(1, Math.ceil((u - (grown - (row.at || 0))) / pace)), some = [];
     if (rows.length < REGION_COUNT && age.towards !== "stop") for (const row of rows) { if ((row.sent || 0) < to) some.push(inDays(row, wait)); else if ((row.sent || 0) <= to && oneMore(row, again)) some.push(inDays(row, FULL * MILLION)); }
@@ -163,8 +169,8 @@ export const GALAXY = Object.freeze({
     const soon = some.length ? addGameDays(from, Math.min(...some)) : month; return soon < month ? soon : month;
   },
   onDay: (world, day, { from }) => {
-    // (The first of all, by the first colony of his round another star. Any after it he opens himself.)
-    const { regions } = ageOf(world), none = !Object.keys(regions).length, first = none ? coloniesOf(world, day).filter((one) => starOf(one.place)).sort((a, b) => (a.since < b.since ? -1 : a.since > b.since ? 1 : 0))[0] : null, arks = first ? [[regionOfStar(starOf(first.place)), "ark"]] : [];
+    // (The first of all, where his first colony round another star is, once his people live at enough of them: deeds.js. Any after it he opens himself.)
+    const { regions } = ageOf(world), none = !Object.keys(regions).length, first = none && !firstWaits(world, from) ? coloniesOf(world, day).filter((one) => starOf(one.place)).sort((a, b) => (a.since < b.since ? -1 : a.since > b.since ? 1 : 0))[0] : null, arks = first ? [[regionOfStar(starOf(first.place)), "ark"]] : [];
     if (!arks.length && none) return { world };
     const was = clockOf(ageOf(world)), grown = was.grown + was.pace * Math.max(0, diffGameDays(from, day)), happened = [];
     let next = withAge(world, () => ({ galaxy: { ...was, grown } }));

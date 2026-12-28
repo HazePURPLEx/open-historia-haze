@@ -18,6 +18,7 @@ import { withHim, withHimHome, withHisStay } from "./him.js";
 import { ORDER_NAMES, readOrders, withOrders, withoutOrders } from "./orders.js";
 import { withGiven } from "./programmes.js";
 import { ageOf, withAge } from "./record.js";
+import { SPACE_CLIMB } from "../../rules/numbers.js";
 import { withSale } from "./sales.js";
 import { withGate } from "./starMap.js";
 import { TREE, withFunding, withResearch, withRest } from "./tree.js";
@@ -40,13 +41,15 @@ const his = (found = TREE.map(({ name }) => name).filter((name) => !LEFT.include
     },
   },
 });
+// (Nothing has to be done out there first: each of those deleted on the Rules & AI page, deeds.js.)
+const FREE = Object.fromEntries(SPACE_CLIMB.filter(({ id }) => !/-(least|days|works)-|door/.test(id)).map(({ id }) => [id, ""]));
 const json = (value) => JSON.parse(JSON.stringify(value)), tell = (world, ...lines) => withOrders(world, HIM, lines.map((one) => `[SPACE] ${one}`).join("\n"), when, { countries: LANDS });
 // Said comes to pressed: the same world, to the last figure.
 const same = (world, line, press) => { const said = tell(world, line), pressed = press(world); assert.equal(pressed.problem, undefined, `${line}: ${pressed.problem}`); assert.equal(said.answers[0].done, true, `${line}: ${said.answers[0].says}`); assert.deepEqual(json(said.world), json(pressed.world), line); assert.notDeepEqual(json(said.world), json(world), `${line} did nothing`); return said.answers[0].says; };
 const at = (world, id, change) => { const own = asColony(world, id, DAY); return change(own.world, own.id); };
 
 test("every order said in chat comes to what its button does", () => {
-  const world = his(), all = new Set(), one = (line, press, from = world) => { all.add(readOrders(`[SPACE] ${line}`)[0].order); return same(from, line, press); };
+  const world = { ...his(), builtInRules: FREE }, all = new Set(), one = (line, press, from = world) => { all.add(readOrders(`[SPACE] ${line}`)[0].order); return same(from, line, press); };
   assert.match(one("research | tech: The Far Door", (was) => withResearch(was, "The Far Door", when)), /The Far Door about \d+ \w+ \d{4}/);
   one("research | spend: full", (was) => withFunding(was, "crash")); one("research | tech: Seed Ships | spend: little", (was) => withResearch(withFunding(was, "low").world, "Seed Ships", when));
   const busy = withResearch(world, "Thinking Star", when).world; one("research | stop: Thinking Star", (was) => withRest(was, "Thinking Star"), busy);
