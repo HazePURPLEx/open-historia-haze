@@ -1,6 +1,6 @@
 /*! Open Historia — who comes at him on foot: the hive's hunters © 2026 Nicholas Krol, AGPL-3.0-or-later (see LICENSE). */
 // What they do and where they can be hit; how they look is beast.js. Pure: metres and seconds, x east, z south, `turn` 0 looks north.
-export const HUNTER = Object.freeze({ health: 100, run: 6.1, creep: 2.2, sees: 90, reach: 1.7, bite: 8, every: 1.1, leap: 5.5, wide: 0.55 });
+export const HUNTER = Object.freeze({ health: 100, run: 5.2, creep: 2.2, sees: 90, reach: 1.7, bite: 8, every: 1.1, leap: 5.5, wide: 0.55 });
 // Where it is hit: [part, f, y, radius, how many times the harm]. Its head is what to aim at.
 export const HITS = Object.freeze([["head", 0.52, 0.66, 0.15, 2.5], ["head", 0.7, 0.62, 0.11, 2.5], ["body", 0.2, 0.6, 0.24, 1], ["body", -0.12, 0.56, 0.27, 1], ["body", -0.45, 0.56, 0.27, 0.8], ["body", -0.75, 0.5, 0.2, 0.8]]);
 // Its six legs: where each begins, and where its foot likes to stand: [x, f, foot x, foot f].

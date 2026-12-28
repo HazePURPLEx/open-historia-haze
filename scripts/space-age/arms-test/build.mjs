@@ -7,4 +7,7 @@ import { build } from "esbuild";
 
 const here = path.dirname(fileURLToPath(import.meta.url)), root = path.resolve(here, "../../.."), out = path.resolve(process.argv[2] || path.join(root, "dist-arms-test")); fs.mkdirSync(out, { recursive: true });
 await build({ entryPoints: [path.join(here, "arms.js")], outfile: path.join(out, "page.js"), bundle: true, minify: true, format: "esm", target: "es2022", legalComments: "inline", define: { "import.meta.env": "undefined" }, nodePaths: [path.join(root, "node_modules")], logLevel: "warning" });
+// The people: the scene maker's files that the walk's people need, and the two things it works out beside the page.
+const assets = path.join(root, "public/scene-maker/assets"); await build({ entryPoints: ["laying-worker", "mixing-worker"].map((name) => path.join(root, "src/SceneMaker/js/people", `${name}.js`)), outdir: out, bundle: true, minify: true, format: "esm", target: "es2022", legalComments: "inline", define: { "import.meta.env": "undefined" }, logLevel: "warning" });
+for (const file of JSON.parse(fs.readFileSync(path.join(here, "../walk-test/people.json"), "utf8"))) { const to = path.join(out, "assets", file); fs.mkdirSync(path.dirname(to), { recursive: true }); fs.copyFileSync(path.join(assets, file), to); }
 fs.copyFileSync(path.join(here, "index.html"), path.join(out, "index.html")); console.log(out, `${Math.round(fs.statSync(path.join(out, "page.js")).size / 1024)} KB`);

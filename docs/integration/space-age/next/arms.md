@@ -1,6 +1,6 @@
 # Weapons he carries (a trial, not in the game)
 
-28 December 2026. The owner asked at 17:59 for "a weapon system" that links into the inventory system. Nothing in the game opens this yet: there is a test page to shoot in, and a short design that waits for the owner's yes. Nothing is told to the AI, and nobody has these weapons in a real game.
+28 December 2026. The owner asked at 17:59 for "a weapon system" that links into the inventory system, saw the first test page, and answered at 18:29: "that is amazing", "have no limits placed please you can shoot anyone or anything", and that a dome can be shot and leak, "which should carry major risk". This is that version. Nothing in the game opens it yet. Nothing is told to the AI, and nobody has these weapons in a real game.
 
 ## What there is
 
@@ -8,34 +8,39 @@ Built on the walk (`walking.md`, `ce220e820`), without changing any of its files
 
 | File | What it does |
 | --- | --- |
-| `src/runtime/carriedArms.js` | The six kinds and their numbers (`ARMS`), their rounds (`ROUNDS`), and how they sit among his things. Pure, tested. |
-| `src/runtime/character.js` | One line: an item keeps its weapon fields. |
-| `src/Game/Space/arms/shooter.js` | One weapon in use: firing, reloading, charging, the beam's store. Pure, tested. |
-| `arms/foes.js` | A hunter of the hive: how it comes, leaps, bites, is hit (`HUNTER`). Pure, tested. |
-| `arms/fight.js` | The fight itself: his shots, the pack, his health and how it comes back. |
-| `arms/models.js`, `kit.js`, `hands.js`, `grown.js`, `beast.js` | What the weapons, his gloved hands and the hunters look like. All made in code; no real maker's weapon. |
-| `arms/hold.js` | The weapon in view: hip, aim, kick, reload, flash, red dot, scope. |
-| `arms/sparks.js`, `sounds.js`, `range.js` | Sparks, trails and brass; sounds made on the spot; steel targets. |
+| `src/runtime/carriedArms.js` | The six kinds and their numbers (`ARMS`), and which of his things are weapons that are with him. Pure, tested. |
+| `src/runtime/character.js` | One line: an item keeps its weapon mark. |
+| `src/Game/Space/arms/shooter.js` | One weapon in use: firing, charging, the beam, loading for looks. Pure, tested. |
+| `arms/leak.js` | The air under each dome: panes harmed, holes, bursts, passages that shut, choking, the pull of the air (`LEAK`). Pure, tested. |
+| `arms/glass.js` | What that looks like: cracks, splinters, mist, the shutters in the passages. |
+| `arms/folk.js`, `gait.js` | The townspeople: strolling, hearing a shot, running to a passage, gasping, being shot (`FOLK`), and how a body does each. Pure, `folk.js` tested. |
+| `arms/people.js` | Their bodies: the scene maker's people, moved here. |
+| `arms/foes.js`, `beast.js` | A hunter of the hive: how it comes, leaps, bites, is hit (`HUNTER`), and its look. |
+| `arms/fight.js` | The fight itself: his shots and what they meet, the pack, his health, the air he breathes. |
+| `arms/models.js`, `kit.js`, `hands.js`, `grown.js`, `hold.js` | The weapons, his gloved hands, and the weapon in view. All made in code; no real maker's weapon. |
+| `arms/sparks.js`, `sounds.js`, `range.js` | Sparks, marks, trails, mist; sounds made on the spot; steel targets. |
 | `scripts/space-age/arms-test/` | The test page. |
 
 ## How a weapon is a thing of his
 
-An ordinary possession with a mark that says its kind. The kind is never read from its name.
+An ordinary possession with a mark, `arm` (`pistol`, `shotgun`, `rifle`, `long`, `coil`, `beam`). The kind is never read from its name. `armsWithHim` gives those he wears or carries, hands first; what is at home can't be used. An old "Pistol with no papers" has no mark, so it isn't a weapon in the walk until it gets one. There are no rounds to buy, carry or count.
 
-- A weapon: `arm` (`pistol`, `shotgun`, `rifle`, `long`, `coil`, `beam`) and `loaded` (how many are in it; missing means full).
-- A box of rounds: `fits` (which rounds), `per` (a full box) and `left` (in the open one), counted as bottles are (`taking.js`).
-- `armsWithHim` gives those he wears or carries, hands first. What is at home can't be used.
-- An old "Pistol with no papers" has no mark, so it isn't a weapon in the walk until it gets one.
+## What was struck, on the owner's word
 
-## Rules nobody asked for
+Rounds that run out, reloading that has to be done, no firing while running, losing what he picked up, and townspeople who can't be hit. `R` still loads the weapon, only for its looks, and a shot stops it at once.
 
-These are ours. The owner is shown them and can strike any; before this joins, those that stay go on the Rules & AI page.
+## Things nobody asked for
 
-- Rounds run out; a weapon holds so many; reloading takes time. An empty one reloads by itself, and nobody fires while running.
-- His health is 100. After 5 seconds without a bite it comes back, 14 a second.
-- A hunter has 100, bites for 8, runs at 6.1 m a second (he runs at 6). A hit on the head counts two and a half times.
-- On the test page: packs of `2 + 2 × the pack's number`, 20 at most, 5 seconds between them; at most 24 are drawn.
-- Townspeople aren't hit (not built, since there are none on the page).
+The owner is shown these and can strike any; before this joins, those that stay go on the Rules & AI page.
+
+- Glass: a pane takes 100 harm, then it bursts. One burst pane takes a few minutes to empty a dome, more panes less; a bullet hole only whistles.
+- At 60 % air the passages of that dome shut, so that the other domes keep theirs. Whoever is still inside stays there.
+- Below 35 % nobody there can breathe, he included: 14 health a second at the worst.
+- Within 16 m of a burst pane the air drags at him.
+- Townspeople have 100 health, hear a shot 90 m away, run at 4.7 m a second to an open passage and calm down after 22 seconds.
+- His health is 100, and only the hive and thin air take it. After 5 seconds it comes back, 14 a second. Beaten, he wakes at the nearest base with everything he had.
+- A hunter has 100, bites for 8, runs at 5.2 m a second (he runs at 6). A hit on the head counts two and a half times.
+- On the test page: ten townspeople, all adults, under the middle dome; packs of `2 + 2 × the pack's number`, 20 at most, 5 seconds between them.
 
 ## The test page
 
@@ -44,16 +49,19 @@ node scripts/space-age/arms-test/build.mjs <folder>
 node scripts/space-age/arms-test/try.mjs <folder> [picture folder]
 ```
 
-The first makes `index.html` and `page.js` (1.4 MB). The second plays it in Chromium with keys and mouse: 17 checks. W A S D to walk, Shift to run, left button fires, right button aims, R reloads, 1 to 6 or the wheel changes weapon, I opens his things, Esc stops.
+The first makes 255 files, 44 MB (most of it the people). The second plays it in Chromium with keys and mouse: 20 checks. Three ways to play: under the dome, steel targets, the hive. W A S D to walk, Shift to run, left button fires, right button aims, R loads, 1 to 6 or the wheel changes weapon, I opens his things, Esc stops.
 
 ## Checked
 
-- `node --test src/Game/Space/arms/arms.test.js`: 8 of 8. The tests of belongings, the body screen, the shop, taking and characters: 101 of 101.
-- `try.mjs`: 17 of 17, no errors on the page.
-- Not run: the full suite. Not known: how fast it runs on a real graphics card (here it is drawn without one, about 4 pictures a second), and how hard the hive feels to a person. A crude bot got to the fifth pack with the rifle and the first with the beam rifle; after that the hunters' bite went from 12 to 8, their run from 6.6 to 6.1, and the beam's harm from 150 to 240 a second.
+- `arms.test.js`: 9 of 9, with the character tests passing beside it. The tests of belongings, shop and taking, of gradients and of the language catalog: 42 of 42.
+- `try.mjs`: 20 of 20, no errors on the page: among them a person shot, a pane burst, the air falling, the passages shutting and him choking.
+- Not run: the full suite. Not known: how fast it runs on a real graphics card (here it is drawn without one, about 4 pictures a second).
 
 ## Traps
 
-- `solid.line` of the walk marks ground; for what stands in a shot's way use `taken(x, z)` or a ray.
+- `solid.js` of the walk marks only the outlines of houses, so their insides count as free ground; `createWays` keeps the largest connected piece.
+- For what stands in a shot's way use `taken(x, z)` or a ray, not `solid.line`.
+- A pane's marks go when the pane goes (`kept` in `glass.js`), or the cracks hang in the air.
 - Mirroring a shape with a negative scale turns it inside out and it isn't drawn: make both sides.
 - Above 0.86 of the way to the scope the weapon itself is hidden, or it fills the picture.
+- Files published as a page: at most 256.

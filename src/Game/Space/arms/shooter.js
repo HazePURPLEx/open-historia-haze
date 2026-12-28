@@ -1,36 +1,33 @@
 /*! Open Historia — aiming, firing and loading a weapon in the hand © 2026 Nicholas Krol, AGPL-3.0-or-later (see LICENSE). */
 // Pure: no picture, no sound, no keys. `step` is given what is held down and gives back what happened, in order; hold.js shows it and the page or the game does the harm.
+// It never runs empty and never has to be loaded. Whoever likes to can load it (R): then a fresh magazine goes in, and nothing else changes.
 import { ARMS } from "../../../runtime/carriedArms.js";
 
 const DRAW = 0.42, AIM = 9;
-/** `loaded`: how many are in it; `spare()`: how many he has besides; `take(n)`: takes as many as there are, up to n, and says how many. */
-export const createShooter = ({ kind, loaded, spare = () => 0, take = () => 0 }) => {
-  const arm = ARMS[kind]; let wait = 0, pulled = false, idle = 9;
-  const me = { kind, arm, loaded: loaded ?? arm.holds, aim: 0, draw: 0, load: 0, loading: false, charge: 0, burning: false, heat: 0, since: 9 };
-  const begin = (out) => { if (me.loading || !arm.fits || me.loaded >= arm.holds || spare() < 1) return false; me.loading = true; me.load = 0; out.push({ type: "loading", empty: me.loaded === 0 }); return true; };
-  /** `held`: { fire, aim, load, run }; `load` is only for the moment it is pressed. */
+export const createShooter = ({ kind }) => {
+  const arm = ARMS[kind]; let wait = 0, pulled = false, asked = false;
+  const me = { kind, arm, loaded: arm.holds, aim: 0, draw: 0, load: 0, loading: false, charge: 0, burning: false, heat: 0 };
+  /** `held`: { fire, aim, load }; `load` is only for the moment it is pressed. */
   me.step = (dt, held = {}) => {
-    const out = [], fresh = held.fire && !pulled; pulled = Boolean(held.fire); me.draw = Math.min(1, me.draw + dt / DRAW); wait = Math.max(-dt, wait - dt); me.since += dt; idle += dt; me.heat = Math.max(0, me.heat - dt * 0.45);
-    const ready = me.draw >= 1, aiming = held.aim && ready && !held.run && !(me.loading && !arm.each); me.aim += ((aiming ? 1 : 0) - me.aim) * (1 - Math.exp(-dt * AIM)); if (me.aim < 0.002) me.aim = 0; if (me.aim > 0.995) me.aim = 1;
-    if (held.load && ready && wait <= 0) begin(out);
+    const out = [], fresh = held.fire && !pulled; pulled = Boolean(held.fire); me.draw = Math.min(1, me.draw + dt / DRAW); wait = Math.max(-dt, wait - dt); me.heat = Math.max(0, me.heat - dt * 0.45);
+    const ready = me.draw >= 1, aiming = held.aim && ready && !(me.loading && !arm.each); me.aim += ((aiming ? 1 : 0) - me.aim) * (1 - Math.exp(-dt * AIM)); if (me.aim < 0.002) me.aim = 0; if (me.aim > 0.995) me.aim = 1;
+    // (Pressed a moment too early, just after a shot, it is remembered until the weapon is ready.)
+    if (held.load) asked = true; if (fresh) asked = false;
+    if (asked && ready && wait <= 0 && !me.loading) asked = !arm.burns && me.loaded < arm.holds;
+    if (asked && ready && wait <= 0 && !me.loading) { asked = false; me.loading = true; me.load = 0; out.push({ type: "loading" }); }
     if (me.loading) {
-      // (Shells go in one by one, and he can stop for a shot whenever one is in.)
-      if (arm.each && fresh && me.loaded > 0) { me.loading = false; me.load = 0; out.push({ type: "loaded" }); wait = 0.25; }
-      else { me.load += dt / arm.reload; if (me.load >= 1) { const got = take(arm.each ? 1 : arm.holds - me.loaded); me.loaded += got; if (got) out.push({ type: "in", many: got }); if (arm.each && got && me.loaded < arm.holds && spare() > 0) me.load = 0; else { me.loading = false; me.load = 0; out.push({ type: "loaded" }); wait = arm.each ? 0.3 : 0.05; } } }
-      return out;
+      // (He can always stop for a shot.)
+      if (fresh) { me.loading = false; me.load = 0; out.push({ type: "loaded" }); wait = 0; }
+      else { me.load += dt / arm.reload; if (me.load >= 1) { me.loaded = arm.each ? me.loaded + 1 : arm.holds; out.push({ type: "in" }); me.load = 0; if (me.loaded >= arm.holds) { me.loading = false; out.push({ type: "loaded" }); wait = arm.each ? 0.3 : 0.05; } } return out; }
     }
-    if (arm.burns) {
-      const burns = held.fire && ready && !held.run && me.loaded > (me.burning ? 0 : 6); if (burns !== me.burning) out.push({ type: burns ? "beam" : "beamOff" }); me.burning = Boolean(burns);
-      if (burns) { me.loaded = Math.max(0, me.loaded - arm.burns * dt); me.heat = Math.min(1, me.heat + dt * 0.75); me.since = 0; idle = 0; out.push({ type: "burn", harm: arm.harm * dt }); } else { if (fresh && me.loaded <= 6) out.push({ type: "dry" }); if (idle > arm.waits) me.loaded = Math.min(arm.holds, me.loaded + arm.fills * dt); } return out;
-    }
-    const fire = () => { me.loaded -= 1; wait += arm.every; me.since = 0; me.heat = Math.min(1, me.heat + 0.12); out.push({ type: "shot", left: me.loaded }); };
+    if (arm.burns) { const burns = Boolean(held.fire && ready); if (burns !== me.burning) out.push({ type: burns ? "beam" : "beamOff" }); me.burning = burns; if (burns) { me.heat = Math.min(1, me.heat + dt * 0.75); out.push({ type: "burn", harm: arm.harm * dt }); } return out; }
+    const fire = () => { me.loaded = me.loaded > 1 ? me.loaded - 1 : arm.holds; wait += arm.every; me.heat = Math.min(1, me.heat + 0.12); out.push({ type: "shot" }); };
     if (me.charge > 0) { me.charge += dt / arm.charge; if (me.charge >= 1) { me.charge = 0; fire(); } return out; }
-    if (!ready || held.run || !(arm.auto ? held.fire : fresh)) { if (wait <= 0 && me.loaded === 0 && ready && !held.run && idle > 0.2 && me.since > 0.35) begin(out); return out; }
+    if (!ready || !(arm.auto ? held.fire : fresh)) return out;
     if (wait > 0) { if (!arm.auto) pulled = arm.every > 0.5; return out; }
-    if (me.loaded < 1) { if (fresh) out.push({ type: "dry" }); if (fresh || me.since > 0.35) begin(out); return out; }
-    if (arm.charge) { if (wait <= 0) { me.charge = 1e-3; out.push({ type: "charge" }); } return out; }
+    if (arm.charge) { me.charge = 1e-3; out.push({ type: "charge" }); return out; }
     // (More than one in a moment, when pictures come slowly: it fires as fast as it says whatever the picture does.)
-    do fire(); while (arm.auto && wait <= 0 && me.loaded > 0);
+    do fire(); while (arm.auto && wait <= 0);
     return out;
   };
   return me;
