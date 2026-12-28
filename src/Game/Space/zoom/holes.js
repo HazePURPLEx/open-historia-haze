@@ -36,3 +36,12 @@ export const holeSize = (one, far, k, h) => {
   const least = one.great ? h * 0.0105 : h * (0.0046 - 0.0026 * Math.min(1, Math.max(0, Math.log(far / 200) / Math.log(75)))), own = ((one.great ? WIDE * 1.25 : WIDE) / far) * k;
   return Math.max(own, least, one.great ? Math.min(h * 0.15, (GREAT / far) * k) : 0);
 };
+
+// How far a point of the picture is from a star of the map (a row of `starsNow`: where it is drawn and how large). A black hole is as wide as it is drawn, with
+// the light close round it: a point on that is on the hole, and not on a star or a region behind it.
+export const LIGHT_WIDE = 1.6;
+export const offIt = ({ one, at, size }, px, py) => { const d = Math.hypot(at.x - px, at.y - py); return one.hole ? Math.max(0, d - size * LIGHT_WIDE) : d; };
+export const holeUnder = (rows, px, py) => rows.find((row) => row.one.hole && !offIt(row, px, py)) || null;
+// The hole whose dark a point is on. (High over the galaxy, where a region is what is pressed: the light round the great one lies over the whole of its region,
+// which has to be pressed there too.)
+export const darkUnder = (rows, px, py) => rows.find(({ one, at, size }) => one.hole && Math.hypot(at.x - px, at.y - py) <= size) || null;
