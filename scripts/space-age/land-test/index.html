@@ -47,13 +47,14 @@ kbd { font: inherit; font-size: 15px; border: 1px solid var(--gold); border-radi
 <body>
 <canvas id="space" aria-label="Your ship, and the world below it"></canvas><canvas id="over" aria-hidden="true"></canvas>
 <div id="pick"><div class="card">
-  <div><h1>Fly down to Mars Base</h1><p class="soft" style="margin-top:6px">A trial, not part of the game yet. From space on to the ground and back, with no load screen.</p></div>
+  <div><h1>Land anywhere</h1><p class="soft" style="margin-top:6px">A trial, not part of the game yet. From space on to the ground and back, with no load screen. Come down where you like, get out and walk as far as you like.</p></div>
+  <div><h2 id="where">Where to</h2><div class="row" id="worlds" role="group" aria-labelledby="where"></div></div>
   <div><h2 id="which">Your ship</h2><div class="row" id="ships" role="group" aria-labelledby="which"></div></div>
   <div><h2 id="drawn">How it is drawn</h2><div class="row" id="fuller" role="group" aria-labelledby="drawn"></div></div>
   <button id="go" type="button" disabled>Getting your ship ready</button>
   <p id="told" role="status" hidden></p>
   <p id="why" class="soft" hidden></p>
-  <p class="soft">Hold W and point your ship at Mars Base. The E key lands, gets you out and gets you back in.</p>
+  <p class="soft">Hold W and point your ship at the ground. The E key lands, gets you out and gets you back in.</p>
 </div></div>
 <div id="flight" hidden><p id="speed"></p><p id="fast"></p><p id="hint" role="status" hidden></p><button id="do" type="button" hidden><span id="does"></span><kbd id="key"></kbd></button><p id="keys"></p><button id="back" type="button">Start again</button></div>
 <script type="module" src="page.js"></script>

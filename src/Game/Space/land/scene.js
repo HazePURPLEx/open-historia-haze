@@ -28,6 +28,8 @@ const ballAt = ({ lng, lat }) => { const a = (lng * Math.PI) / 180, b = (lat * M
 const V = (x = 0, y = 0, z = 0) => new THREE.Vector3(x, y, z), ease = (rate, dt) => 1 - Math.exp(-rate * dt), LENS = 52, ON_FOOT = 65, GLIDE = 2.4, STREWN = 900;
 // How high haze and dust hang over the ground, in metres.
 const HAZE = 1400;
+// How much of the haze that hangs over a city is left where he can see for fifty kilometres.
+const CLEARER = 0.4;
 // What a low Sun does to the colours of the land.
 const LOW_SUN = V(1.12, 0.71, 0.48);
 
@@ -47,7 +49,7 @@ export const createLanding = ({ fly, on: renderer, canvas, place, mark, city, cr
     const eye = pads[0] || { x: 0, z: 0 }, its = { city, place: place.place, seed, near, lng: mark.lng, lat: mark.lat, radius: around, high: base.high }; standing = createStanding(craft.make); standing.group.scale.setScalar(FOOT); standing.group.visible = false; yield;
     town = yield* townOn(its); yield; heights = createHeights({ maps, look: grows, radius: around, airless, towns: [town] }); yield; counted(base);
     walk = yield* makeWalk({ canvas, city, place: place.place, seed, near, sun: [(Math.asin(sun.y) * 180) / Math.PI, (Math.atan2(sun.x, -sun.z) * 180) / Math.PI], eye, lamps: dusk, late: dusk, on: renderer, rim, fine: full ? 1 : 0.6, open: town, painted }); walk.set({ full }); yield;
-    roofs = yield* roofsOf(walk.parts, city.domes); yield; solid = walk.solid(); yield; clouds = createClouds(walk.all, yield* makeHeaps()); lamps = createLamps({ lamps: walk.lamps, lights: walk.lights, homes: city.homes }); walk.scene.add(clouds.mesh, standing.group); walk.town.add(lamps.points); walk.all.thins.value.x = 1 / HAZE;
+    roofs = yield* roofsOf(walk.parts, city.domes); yield; solid = walk.solid(); yield; clouds = createClouds(walk.all, yield* makeHeaps()); lamps = createLamps({ lamps: walk.lamps, lights: walk.lights, homes: city.homes }); walk.scene.add(clouds.mesh, standing.group); walk.town.add(lamps.points); walk.all.thins.value.x = 1 / HAZE; walk.all.airy.value.z *= CLEARER;
     // The ground of the whole world, and what lies and grows on it.
     land = lookOf(soilOf(place.place), bars, 0, () => 9999); open = createOpen({ crew: createCrew({ world: { maps, look: grows, radius: around, airless, towns: [its] }, start }), radius: around, all: walk.all, look: land, seaTint }); walk.scene.add(open.group); yield;
     outdoors = createOutdoors({ all: walk.all, stuff: walk.outside, look: land, height: () => 0, bars }); walk.scene.add(...outdoors.meshes); yield; counted(base); while (!open.size) { open.round(V(0, 60000, 0), 60000); yield "wait"; }
@@ -90,7 +92,7 @@ export const createLanding = ({ fly, on: renderer, canvas, place, mark, city, cr
       const wide = Math.max(full ? 130 : 90, Math.min(1500, over * 0.8)), far = Math.hypot(state.at.x, state.at.z), k = site.home && far < 6000 ? Math.min(1, Math.max(0, 1300 - wide * 0.5) / Math.max(1, far)) : 1, [x, z] = mode === "foot" ? [walker.me.x, walker.me.z] : [state.at.x * k, state.at.z * k], y = k < 1 || (site.home && far < 1300) ? 0 : (mode === "foot" ? walker.me.y : state.at.y - state.over), moves = mode === "ship" && standing.group.visible && state.stage !== "landed";
       // Stones, and trees and grass where there are any. (He flies past too many of them for all to be set down at every picture.)
       const seen = over < STREWN; for (const one of outdoors.meshes) one.visible = seen && one.count > 0; strewn -= dt; if (seen && (mode === "foot" || strewn <= 0)) { him.x = eye.x; him.z = eye.z; strewn = 0.12; if (outdoors.near(eye.x, eye.z, dt === 0)) renderer.shadowMap.needsUpdate = true; }
-      walk.town.visible = to_ < 60000 + up * 4; walk.follow(x, z, moves, wide, y); walk.camera.copy(camera, false); walk.camera.updateMatrixWorld(true); clouds.set(smooth(500, 1700, up), camera); lamps.set((walk.town.visible ? 1 : 0) * dusk * smooth(220, 1100, over), camera, height * ratio, ratio); walk.finish.last.uniforms.much.value = much; walk.finish.last.uniforms.veil.value.set(0.07, 0.15, 0.24, 0.4 * air * smooth(2500, 22000, up)); onDraw?.(dt, walk.camera, renderer.shadowMap.needsUpdate, mode); walk.finish.last.uniforms.suit.value = suit; walk.render(1 + dusk * (0.65 - 0.3 * smooth(100, 1500, over)) + (1 - day) * 1.6); // (Eyes get used to the evening.)
+      walk.town.visible = to_ < 60000 + up * 4; walk.follow(x, z, moves, wide, y); walk.camera.copy(camera, false); walk.camera.updateMatrixWorld(true); clouds.set(smooth(500, 1700, up), camera); lamps.set((walk.town.visible ? 1 : 0) * dusk * smooth(220, 1100, over), camera, height * ratio, ratio); walk.finish.last.uniforms.much.value = much; walk.finish.last.uniforms.veil.value.set(0.07, 0.15, 0.24, 0.24 * air * smooth(2500, 22000, up)); onDraw?.(dt, walk.camera, renderer.shadowMap.needsUpdate, mode); walk.finish.last.uniforms.suit.value = suit; walk.render(1 + dusk * (0.65 - 0.3 * smooth(100, 1500, over)) + (1 - day) * 3); // (Eyes get used to the evening.)
     }
   };
   let onDraw = null, suit = 0; const cast = V();

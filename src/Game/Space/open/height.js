@@ -19,13 +19,18 @@ const ripple = (x, y, z) => {
   const i = Math.floor(x), j = Math.floor(y), k = Math.floor(z); let u = x - i, v = y - j, w = z - k; u = u * u * u * (u * (u * 6 - 15) + 10); v = v * v * v * (v * (v * 6 - 15) + 10); w = w * w * w * (w * (w * 6 - 15) + 10);
   return mix(mix(mix(whole(i, j, k), whole(i + 1, j, k), u), mix(whole(i, j + 1, k), whole(i + 1, j + 1, k), u), v), mix(mix(whole(i, j, k + 1), whole(i + 1, j, k + 1), u), mix(whole(i, j + 1, k + 1), whole(i + 1, j + 1, k + 1), u), v), w) - 0.5;
 };
-// Craters of about one size, as the picture from space has them: how high the ground is by them, in the size of their cells.
+// Craters of about one size, as the picture from space has them: how high the ground is by them, in the size of their cells. A bowl with a rim that comes up out of the plain round it.
+// (What stands in a cell is kept for a while: the points of a piece ask for the same few again and again.)
+const KEPT = 8192, held = new Float64Array(KEPT * 3).fill(NaN), pit_ = new Float32Array(KEPT * 5), COMES = 0.17, BOTTOM = -0.44;
+const cellAt = (a, b, c) => {
+  const o = (Math.imul(a, 73856093) ^ Math.imul(b, 19349663) ^ Math.imul(c, 83492791)) & (KEPT - 1), k = o * 3, n = o * 5; if (held[k] === a && held[k + 1] === b && held[k + 2] === c) return n; held[k] = a; held[k + 1] = b; held[k + 2] = c;
+  const size = dice(a + 7.7, b + 7.7, c + 7.7); pit_[n] = dice(a + 3.1, b + 3.1, c + 3.1) < 0.3 ? 0 : 0.16 + 0.42 * size * size; pit_[n + 1] = 0.25 + 0.5 * dice(a, b, c); pit_[n + 2] = 0.25 + 0.5 * dice(a + 1.3, b + 1.3, c + 1.3); pit_[n + 3] = 0.25 + 0.5 * dice(a + 2.9, b + 2.9, c + 2.9); pit_[n + 4] = 0.35 + 0.65 * dice(a + 5, b + 5, c + 5); return n;
+};
 const dents = (x, y, z) => {
   const i = Math.floor(x), j = Math.floor(y), k = Math.floor(z); let sum = 0;
   for (let c = k - 1; c <= k + 1; c += 1) for (let b = j - 1; b <= j + 1; b += 1) for (let a = i - 1; a <= i + 1; a += 1) {
-    const size = dice(a + 7.7, b + 7.7, c + 7.7), r = 0.16 + 0.42 * size * size, dx = x - a - 0.25 - 0.5 * dice(a, b, c), dy = y - b - 0.25 - 0.5 * dice(a + 1.3, b + 1.3, c + 1.3); if (Math.abs(dx) > 1.6 * r || Math.abs(dy) > 1.6 * r) continue;
-    const dz = z - c - 0.25 - 0.5 * dice(a + 2.9, b + 2.9, c + 2.9), d = Math.sqrt(dx * dx + dy * dy + dz * dz) / r; if (d >= 1.6 || dice(a + 3.1, b + 3.1, c + 3.1) < 0.3) continue;
-    const age = 0.35 + 0.65 * dice(a + 5, b + 5, c + 5), deep = d < 0.92 ? (d ** 4 - 0.72) * 0.62 : (0.02 + 0.15 * (1 - (d - 0.92) / 0.68)) * (1 - smooth(1.1, 1.6, d)); sum += deep * age * r;
+    const n = cellAt(a, b, c), r = pit_[n], dx = x - a - pit_[n + 1], dy = y - b - pit_[n + 2], dz = z - c - pit_[n + 3], off = dx * dx + dy * dy + dz * dz; if (off >= 2.56 * r * r) continue;
+    const d = Math.sqrt(off) / r, deep = d < 1 ? BOTTOM + (COMES - BOTTOM) * d * d * d * (4 - 3 * d) ** 0.5 : COMES * ((1.6 - d) / 0.6) ** 2; sum += deep * pit_[n + 4] * r;
   } return sum;
 };
 const DENTS = [[26, 0.3], [118, 0.36], [640, 0.42], [4100, 0.5], [26000, 0.55]];
