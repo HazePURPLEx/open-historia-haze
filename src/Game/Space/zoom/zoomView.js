@@ -32,13 +32,16 @@ import { createLandsOn } from "./landsOn.js";
 import { createShipsOn } from "./shipsOn.js";
 import { RING } from "../works/real/ring.js";
 import { darkUnder, GREAT_FROM, HOLES, holeNamed, holeSize, holeUnder, LIGHT_WIDE, NEAREST, offIt } from "./holes.js";
+import { ODD_SUNS } from "./oddSuns.js";
 import { LIGHT, createStars } from "./sky.js";
 
 const AIRLESS = new Set(["mercury", "moon", "ceres", "pluto"]), GIANTS = { jupiter: 17, saturn: 14, uranus: 11, neptune: 11 };
 const SIZES = { mercury: 5, venus: 8, earth: 8.8, mars: 6.8, ceres: 3.4, pluto: 3.8, ...GIANTS }, SPIN = { venus: -0.2, uranus: -1.2 };
 const PLAIN = { mercury: [0.5, 0.46, 0.42], venus: [0.82, 0.68, 0.45], earth: [0.16, 0.3, 0.5], moon: [0.6, 0.58, 0.55], mars: [0.66, 0.36, 0.22], ceres: [0.42, 0.4, 0.38], jupiter: [0.8, 0.68, 0.54], saturn: [0.85, 0.75, 0.55], uranus: [0.65, 0.85, 0.87], neptune: [0.2, 0.36, 0.7], pluto: [0.65, 0.54, 0.45], rock: [0.5, 0.42, 0.34], lava: [0.45, 0.2, 0.1], ice: [0.8, 0.86, 0.9], sea: [0.14, 0.32, 0.46], green: [0.24, 0.4, 0.34] };
 // How large each kind of star is against the Sun, as the map draws them.
-const LARGE = { red: 0.62, orange: 0.82, yellow: 1, white: 1.35, dead: 0.3, giant: 2.9 }, largeOf = (look) => STAR * (LARGE[look] || 1);
+const LARGE = { red: 0.62, orange: 0.82, yellow: 1, white: 1.35, dead: 0.3, giant: 2.9 }, largeOf = (look) => STAR * (ODD_SUNS[look]?.size || LARGE[look] || 1);
+// (Round one of the truly large ones its worlds go further out, so that none is inside it.)
+const pathsOf = (look) => { const inner = Math.max(REACH * 0.2, largeOf(look) * 1.75); return { inner, wide: Math.max(REACH * 0.8, REACH * 1.25 - inner) }; };
 // The rings a giant may have: wide and bright, thin and dusty, a few narrow ones far out, or close in. [their colour, from, to, how thick].
 const RINGS = [[[0.86, 0.78, 0.62], 1.34, 2.3, 1.05], [[0.62, 0.56, 0.5], 1.5, 2.15, 0.45], [[0.72, 0.8, 0.86], 1.85, 2.3, 0.9], [[0.8, 0.6, 0.44], 1.34, 1.8, 1]];
 const EARTH = { air: 0.72, warmth: 0.94, water: 1, life: 0 };
@@ -66,10 +69,11 @@ const ofSun = (date) => {
   return [...all, ...fieldsRound("sun", all)];
 };
 const ofStar = (star) => {
+  const { inner, wide: broad } = pathsOf(star.look);
   const rows = star.key === NOVA_SUN.key ? worldsRound(star.key) : worldsOf(star), dice = sameDice(seedOf(star.key) + 5), more = sameDice(seedOf(star.key) + 6);
   const all = rows.map((row, n) => {
     dice(); const giant = row.kind === "giant", hoops = giant && more() < 0.62 ? RINGS[Math.floor(more() * RINGS.length)] : null, type = typeOf(row), globe = type.globe, vast = type.exotic === "vast", airless = row.bars[0] < 5;
-    return { key: row.key, place: row.key, name: row.name, skin: row.skin, says: `${row.says} ${row.about}`, kind: row.kind, size: giant ? 0.0009 + 0.0005 * Math.min(1, row.heavy / 400) : 0.0003 + 0.0002 * Math.cbrt(row.heavy), out: REACH * (0.2 + 0.8 * ((n + 0.6) / rows.length) ** 0.9), turn: dice() * Math.PI * 2, spin: 0.5 + dice(), solid: !giant, bars: barsNow(row.bars), soil: row.soil, plain: giant ? airOf(globe).map((v) => v / 400) : PLAIN[row.kind], globe, type,
+    return { key: row.key, place: row.key, name: row.name, skin: row.skin, says: `${row.says} ${row.about}`, kind: row.kind, size: giant ? 0.0009 + 0.0005 * Math.min(1, row.heavy / 400) : 0.0003 + 0.0002 * Math.cbrt(row.heavy), out: inner + broad * ((n + 0.6) / rows.length) ** 0.9, turn: dice() * Math.PI * 2, spin: 0.5 + dice(), solid: !giant, bars: barsNow(row.bars), soil: row.soil, plain: giant ? airOf(globe).map((v) => v / 400) : PLAIN[row.kind], globe, type,
       rim: giant ? airOf(globe).map((v) => v / 255) : airless ? [0, 0, 0] : row.kind === "lava" ? [0.7, 0.3, 0.12] : [0.4, 0.62, 0.95], airless, vast, rings: vast ? [0.92, 0.82, 0.64] : type.exotic === "tail" ? null : hoops && hoops[0], hoop: vast ? [1.5, 6.1, 1.15] : hoops && hoops.slice(1), ringSeed: n * 3.7 + row.heavy % 7, lean: vast ? -0.46 : (giant && dice() < 0.55 && dice() + dice(), (dice() - 0.5) * (hoops ? 1.3 : 0.7)) };
   });
   for (const one of all.filter(({ solid }) => !solid)) all.push(moonOf(one, `The moon of ${one.name}`, { skin: one.skin, bars: one.bars, soil: one.soil, airless: one.airless, plain: PLAIN.ice }));
@@ -123,7 +127,7 @@ export const createZoom = (box, { still = () => false, onTell = () => {}, onPick
   const spotOf = (one) => { if (!one) return star; const to = one.of ? spotOf(one.of) : star, r = one.of ? one.off : one.out; return { x: to.x + r * Math.cos(one.turn), y: to.y + r * Math.sin(one.turn) }; };
   // (A giant is all cloud: he comes close to it and no further. Where he can stand is on the moon beside it.)
   // (Where nothing is built he comes no nearer than shows the land and what lies beside it.)
-  const bottom = () => (!ball ? ln(star.hole ? NEAREST : 0.02) : ball.field ? ln(ball.size * 0.7) : !ball.solid ? ln(ball.size * 3.4) : ball.earth || standing?.plots.length || has.ground(ball.place, spot?.id || "")?.free?.length ? ln(lowest(ball.size)) : mix(ln(landing(ball.size)), ln(lowest(ball.size)), ARRIVED + 0.04));
+  const bottom = () => (!ball ? ln(star.hole ? NEAREST : Math.min(0.02, largeOf(star.look) * 13)) : ball.field ? ln(ball.size * 0.7) : !ball.solid ? ln(ball.size * 3.4) : ball.earth || standing?.plots.length || has.ground(ball.place, spot?.id || "")?.free?.length ? ln(lowest(ball.size)) : mix(ln(landing(ball.size)), ln(lowest(ball.size)), ARRIVED + 0.04));
   // The spot in the middle from `l` off, on the way to the star and the ball he has chosen.
   // (In step with the distance, so that the ball he goes to stays in the picture all the way.)
   const middle = (l) => {
