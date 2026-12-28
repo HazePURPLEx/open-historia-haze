@@ -97,7 +97,7 @@ export const createFly = (canvas, { place: first_, calm = false, craft: first = 
     // He comes up out of the air again there, with everything round him new.
     rise: ({ at, turn, way, eyes = turn, burn = 1, boost = false }) => { state = createFlight({ ship: state.ship, row: state.row, seed: state.seed + 1, ...begin, at: at.toArray(), hits: state.hits }); state.turn.copy(turn); state.way.copy(way); state.burn = burn; state.boost = boost; look.copy(eyes); sparks.clear(); chips.length = 0; for (const one of dust) one.setScalar(9e9); ship.group.visible = true; ship.group.scale.setScalar(1); scene.add(ship.group); },
     size: (w, h, dots) => { width = w; height = h; ratio = dots; renderer.setPixelRatio(dots); renderer.setSize(w, h, false); camera.aspect = w / h; camera.updateProjectionMatrix(); },
-    choose: (craft) => { if (craft.key === state.ship) return; ship.dispose(); ship = craft.make(); scene.add(ship.group); changeShip(state, craft.key, craft.row); },
+    choose: (craft) => { if (craft.key === state.ship) { state.row = craft.row; return; } ship.dispose(); ship = craft.make(); scene.add(ship.group); changeShip(state, craft.key, craft.row); },
     // The ship by itself, seen from all round, before he flies: nothing else moves. (It is turned to face the Sun, so that its front is lit.)
     show: (dt) => {
       seconds += dt; round += dt * (calm ? 0 : 0.16); const up = state.at.clone().sub(nearest(state, state.at).ball.at).normalize(), away = ship.long * 2.15 * Math.max(1, 1.45 / camera.aspect); state.way.set(0, 0, 0); state.open += ((state.row.shot.kind === "beam" && !calm ? 0.5 - 0.5 * Math.cos(seconds * 0.7) : 0) - state.open) * ease(4, dt); state.charge = state.open * 0.8; state.bank = 0;
