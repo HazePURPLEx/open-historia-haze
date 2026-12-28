@@ -1,0 +1,16 @@
+/*! Open Historia — the superweapon he has picked on the map, at the top of the card beside it © 2026 Nicholas Krol, AGPL-3.0-or-later (see LICENSE). */
+// What it does, where it is, and what to press next (mover.js). Its own star's card has the rest (Weapons.jsx).
+import React from "react";
+import { legSaid, starSaid, weaponBrings, weaponsIn } from "../../../runtime/space/age/weapons.js";
+import { placeSaid } from "../../../runtime/space/places.js";
+import { daySaid } from "../spaceView.js";
+
+export function Picked({ id, world, go }) {
+  const one = weaponsIn(world).find((each) => each.id === id); if (!one) return null; const at = one.aim?.place || one.over || one.work?.place || one.by;
+  return <article className="oh-works">
+    <h2>{one.name}</h2>
+    <p>{weaponBrings(world, one.kind)}</p>
+    {one.leg ? <div className="oh-space-line"><span>{`On its way to ${legSaid(one.leg)}`}</span><b data-no-translate="">{daySaid(one.leg.due)}</b></div> : <><div className="oh-space-line"><span>Where it is</span><b>{at ? placeSaid(at) : starSaid(one.at)}</b></div><p className="oh-space-says">{one.kind === "stone" ? "Press a region of a world, and it flies there and strikes it." : "Press where it should go, on the map."}</p></>}
+    <button type="button" className="oh-win-quiet" onClick={() => go({ page: "", pick: "" })}>Leave it</button>
+  </article>;
+}

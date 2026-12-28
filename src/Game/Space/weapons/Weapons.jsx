@@ -13,7 +13,7 @@ import { goneOn } from "../../../runtime/space/age/gone.js";
 import { ageOf } from "../../../runtime/space/age/record.js";
 import { hisStars, seenOn } from "../../../runtime/space/age/starMap.js";
 import { moonPlace, starOf } from "../../../runtime/space/age/stars.js";
-import { allGetOut, firePrice, monthsToFire, outSaid, roadFor, spared, starSaid, unshaded, weaponBrings, weaponKinds, weaponNamed, weaponsAt, weaponsFor, weaponsIn, withAim, withAimOff, withVeil, withVeilOff, withWeapon, withWeaponSent } from "../../../runtime/space/age/weapons.js";
+import { allGetOut, firePrice, legSaid, monthsToFire, outSaid, roadFor, spared, starSaid, unshaded, weaponBrings, weaponKinds, weaponNamed, weaponsAt, weaponsFor, weaponsIn, withAim, withAimOff, withVeil, withVeilOff, withWeapon, withWeaponSent } from "../../../runtime/space/age/weapons.js";
 import { peopleSaid } from "../colonySaid.js";
 import { Governor, whoGoes } from "../Governor.jsx";
 import { daySaid, moneySaid, spanSaid } from "../spaceView.js";
@@ -38,7 +38,7 @@ function Building({ one }) {
 // Sending one to another star.
 function Send({ one, world, when, said }) {
   const stars = ["sun", ...Object.keys(hisStars(world, when.date)).filter((key) => key !== "sun" && (devModeOn(world) || seenOn(world, key, when.date)))].filter((key) => key !== one.at), [to, setTo] = useState(""), road = to ? roadFor(world, one, to, when.date) : null;
-  if (one.leg) return <p>{`On its way to ${starSaid(one.leg.to)}, there on ${daySaid(one.leg.due)}.`}</p>;
+  if (one.leg) return <p>{`On its way to ${legSaid(one.leg)}, there on ${daySaid(one.leg.due)}.`}</p>;
   if (!stars.length) return null;
   return <>
     <label className="oh-space-line"><span>Send it to</span><select value={to} disabled={said.busy} onChange={(event) => { said.clear(); setTo(event.target.value); }}><option value="">Choose a star</option>{stars.map((key) => <option key={key} value={key}>{key === "sun" ? "The Sun" : starSaid(key)}</option>)}</select></label>
@@ -50,6 +50,9 @@ function Send({ one, world, when, said }) {
 // Shows one at its work: over the world it is at work on, or else in a picture of its own (ActFilm.jsx).
 export const SeeIt = ({ one, map }) => <button type="button" className="oh-space-go" data-quiet="" onClick={() => map.act({ kind: one.kind, place: one.kind === "stone" || one.kind === "sunderer" ? "" : one.work?.place || one.over || (one.drop ? "orbit" : "") })}>See it at work</button>;
 
+// Picks it, to be sent by a press on the map (mover.js).
+export const UseIt = ({ one, go }) => <button type="button" className="oh-space-go" onClick={() => go({ page: "", pick: one.id })}>Use it on the map</button>;
+
 export function WeaponsHere({ world, player, when, said, star, go, map }) {
   const { date } = when, dev = devModeOn(world), here = weaponsAt(world, star), can = weaponsFor(world, star, date), [open, setOpen] = useState(""); if (!here.length && !can.length) return null;
   return <article className="oh-works">
@@ -57,9 +60,10 @@ export function WeaponsHere({ world, player, when, said, star, go, map }) {
     {here.map((one) => <div key={one.id} className="oh-work">
       <WorkPicture one={drawn(one)} built={one.on ? 1 : (one.paid || 0) / one.months} /><h3>{one.name}</h3>
       {!one.on ? <Building one={one} /> : one.kind === "moon" && !one.leg ? <button type="button" className="oh-space-go" onClick={() => go({ place: moonPlace(star) })}>Go to it</button> : <>
-        {one.kind === "sunderer" && !one.leg && (one.aim ? <><p>{`It destroys ${placeSaid(one.aim.place)} on ${daySaid(one.aim.fires)}.`}</p><button type="button" className="oh-space-go" data-quiet="" disabled={said.busy} onClick={() => void said.write((was) => withAimOff(was, one.id, when))}>Call it off</button><p className="oh-space-under">The fuel is not paid back.</p></> : <p>Press a world here to destroy it.</p>)}
-        {one.kind === "winter" && !one.leg && (one.over ? <><p>{`It hangs before ${placeSaid(one.over)}, which is frozen.`}</p><button type="button" className="oh-space-go" data-quiet="" disabled={said.busy} onClick={() => void said.write((was) => withVeilOff(was, one.id, when))}>Take it away</button></> : <p>Press a world here to freeze it.</p>)}
+        {one.kind === "sunderer" && !one.leg && (one.aim ? <><p>{`It destroys ${placeSaid(one.aim.place)} on ${daySaid(one.aim.fires)}.`}</p><button type="button" className="oh-space-go" data-quiet="" disabled={said.busy} onClick={() => void said.write((was) => withAimOff(was, one.id, when))}>Call it off</button><p className="oh-space-under">The fuel is not paid back.</p></> : null)}
+        {one.kind === "winter" && !one.leg && (one.over ? <><p>{`It hangs before ${placeSaid(one.over)}, which is frozen.`}</p><button type="button" className="oh-space-go" data-quiet="" disabled={said.busy} onClick={() => void said.write((was) => withVeilOff(was, one.id, when))}>Take it away</button></> : null)}
         <StarPart {...{ one, world, player, when, said }} />
+        {!one.leg && !weaponNamed(one.kind).fixed && <UseIt one={one} go={go} />}
         {!one.leg && <SeeIt one={one} map={map} />}
         {!weaponNamed(one.kind).fixed && <Send {...{ one, world, when, said }} />}</>}
     </div>)}
@@ -85,7 +89,7 @@ export function AllWeapons({ world, when, go }) {
   const kinds = weaponKinds(world, when.date).filter(({ status }) => status !== "had"), his = weaponsIn(world); if (!kinds.length && !his.length) return null;
   return <article className="oh-works">
     <small>Superweapons</small>
-    {his.map((one) => <button type="button" key={one.id} className="oh-win-row oh-space-find" data-his={one.on ? "" : undefined} onClick={() => go({ star: one.at, level: 2 })}><span>{one.name}</span><em>{!one.on ? `${Math.round(((one.paid || 0) / one.months) * 100)}% built` : one.leg ? `On its way to ${starSaid(one.leg.to)}` : `At ${starSaid(one.at)}`}</em></button>)}
+    {his.map((one) => <button type="button" key={one.id} className="oh-win-row oh-space-find" data-his={one.on ? "" : undefined} onClick={() => go({ star: one.at, level: 2, ...(one.on ? { pick: one.id } : {}) })}><span>{one.name}</span><em>{!one.on ? `${Math.round(((one.paid || 0) / one.months) * 100)}% built` : one.leg ? `On its way to ${legSaid(one.leg)}` : `At ${starSaid(one.at)}`}</em></button>)}
     {kinds.map((one) => <p key={one.key} className="oh-work-row"><b>{one.name}</b><span>{one.brings} {one.status === "open" ? (devModeOn(world) ? "Go to any star, and build it there." : "Go to a star where people of yours live, and build it there.") : `Your builders need ${needSaid(one)} first.`}</span></p>)}
   </article>;
 }

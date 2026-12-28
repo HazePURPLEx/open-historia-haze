@@ -5,10 +5,10 @@ import { landAt } from "../../../runtime/space/age/lands.js";
 import { ageOf } from "../../../runtime/space/age/record.js";
 import { moonPlace } from "../../../runtime/space/age/stars.js";
 
-// { gone: { place: day }, were: { place: its bars that day }, moons: [{ star, place, name, id }], ships: [{ id, name, kind, star, place, flared: it pulled a flare today }], holes: { star: day }, craters: { place: [{ lng, lat }] }, roads: [{ id, name, kind, leg }] }. (One that is being built isn't there yet.)
+// { gone: { place: day }, were: { place: its bars that day }, moons: [{ star, place, name, id }], ships: [{ id, name, kind, star, place, by: the world it stands at, leg: its way there within this star, or null, flared: it pulled a flare today, did: what it last did to a world, told apart by its day and place }], holes: { star: day }, craters: { place: [{ lng, lat }] }, roads: [{ id, name, kind, leg }] }. (One that is being built isn't there yet.)
 export const weaponsSeen = (world, date) => {
-  const { weapons, gone, were, holes, craters } = ageOf(world), done = weapons.filter(({ on }) => on && on <= date), here = done.filter(({ leg }) => !leg);
-  return { gone, were, holes, craters: Object.fromEntries(Object.entries(craters).map(([place, lands]) => [place, Object.keys(lands).map((land) => landAt(place, land)).filter(Boolean)])), moons: here.filter(({ kind }) => kind === "moon").map(({ id, name, at }) => ({ id, star: at, place: moonPlace(at), name })), ships: here.filter(({ kind }) => kind !== "moon").map(({ id, name, kind, at, aim, over, work, drop, flared }) => ({ id, name, kind, star: at, place: aim?.place || over || work?.place || (drop ? "orbit" : ""), flared: flared === date })), roads: done.filter(({ leg }) => leg).map(({ id, name, kind, leg }) => ({ id, name, kind, leg })) };
+  const { weapons, gone, were, holes, craters } = ageOf(world), done = weapons.filter(({ on }) => on && on <= date), here = done.filter(({ leg }) => !leg || (leg.from === leg.to && leg.place)), lately = (id) => { const row = ageOf(world).told.findLast((each) => each.id === id && each.did); return row ? { on: row.on, place: row.place } : null; };
+  return { gone, were, holes, craters: Object.fromEntries(Object.entries(craters).map(([place, lands]) => [place, Object.keys(lands).map((land) => landAt(place, land)).filter(Boolean)])), moons: here.filter(({ kind, leg }) => kind === "moon" && !leg).map(({ id, name, at }) => ({ id, star: at, place: moonPlace(at), name })), ships: here.filter(({ kind }) => kind !== "moon").map(({ id, name, kind, at, by = "", leg = null, aim, over, work, drop, flared }) => ({ id, name, kind, star: at, place: over || work?.place || (drop ? "orbit" : ""), by: aim?.place || by, leg, did: lately(id), flared: flared === date })), roads: done.filter(({ leg }) => leg && leg.from !== leg.to).map(({ id, name, kind, leg }) => ({ id, name, kind, leg })) };
 };
 
 // What has begun since he last saw the map (`was`, `are`: weaponsSeen of then and now), to be seen once from beginning to end (acts.js): { kind, star, place: over a world, or "", land: { lng, lat } }.
@@ -16,7 +16,7 @@ const OVER_WORLDS = Object.freeze(["comets", "thief", "winter", "legion"]);
 export const actsBegun = (was, are) => [
   ...Object.entries(are.craters).flatMap(([place, lands]) => (lands.length > (was.craters[place]?.length || 0) ? [{ kind: "stone", star: "", place, land: lands.at(-1) }] : [])),
   ...Object.keys(are.holes).filter((star) => !was.holes[star]).map((star) => ({ kind: "seed", star, place: "" })),
-  ...are.ships.flatMap((one) => { const old = was.ships.find(({ id }) => id === one.id); return OVER_WORLDS.includes(one.kind) && one.place && old?.place !== one.place ? [{ kind: one.kind, star: one.star, place: one.place }] : one.kind === "flare" && one.flared && !old?.flared ? [{ kind: "flare", star: one.star, place: "" }] : []; }),
+  ...are.ships.flatMap((one) => { const old = was.ships.find(({ id }) => id === one.id); return OVER_WORLDS.includes(one.kind) && one.place && old?.place !== one.place ? [{ kind: one.kind, star: one.star, place: one.place }] : one.kind === "flare" && one.flared && !old?.flared ? [{ kind: "flare", star: one.star, place: "" }] : one.did && old && (old.did?.on !== one.did.on || old.did.place !== one.did.place) && !old.place ? [{ kind: one.kind, star: one.star, place: one.did.place }] : []; }),
 ];
 
 // How large the Sunderer is beside a world of one, how far over the middle of that world its fore end is, and the way to it: to the left, up, and a little towards him.

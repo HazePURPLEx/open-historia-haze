@@ -19,6 +19,9 @@ import { falling, HANGS, SHIP, VEIL, veilTo } from "./onMap.js";
 // (Over a world it is turned so that its blades are seen to open to both sides.)
 const UP = new THREE.Vector3(0, 1, 0), OUT = new THREE.Vector3(0, 0, 1), FROM = new THREE.Vector3(...SHIP.from);
 const ASIDE = new THREE.Vector3(0, 0, 1).cross(FROM).normalize().negate(), ALONG = new THREE.Vector3(1, 0, 0), AIMED = new THREE.Quaternion().setFromRotationMatrix(new THREE.Matrix4().makeBasis(FROM.clone().cross(ASIDE), FROM, ASIDE)).multiply(new THREE.Quaternion().setFromAxisAngle(UP, 0.35)), RESTING = new THREE.Quaternion().setFromEuler(new THREE.Euler(0.95, 0.35, 1.15)), MIDDLE = 4.03, MOST = 6;
+// (Bow first along the way it flies, or to the world it stands by: `way`, from there to it.)
+const BACK = new THREE.Vector3(), SIDE = new THREE.Vector3(), CROSS = new THREE.Vector3(), BASIS = new THREE.Matrix4(), ROLL = new THREE.Quaternion().setFromAxisAngle(UP, 0.35), NOSE = new THREE.Quaternion();
+const noseOf = (way) => { BACK.set(...way).normalize(); SIDE.copy(OUT).cross(BACK); if (SIDE.lengthSq() < 1e-4) SIDE.set(1, 0, 0); SIDE.normalize().negate(); return NOSE.setFromRotationMatrix(BASIS.makeBasis(CROSS.copy(BACK).cross(SIDE), BACK, SIDE)).multiply(ROLL); };
 const pictureOf = (one) => {
   const { w, h, data } = one || { w: 1, h: 1, data: new Uint8Array([62, 128, 0, 255]) }, four = data.length === w * h * 4 ? new Uint8Array(data.buffer, data.byteOffset, data.byteLength) : new Uint8Array(w * h * 4); if (four.length !== data.length) for (let n = 0; n < w * h; n += 1) four.set([data[n * 3], data[n * 3 + 1], data[n * 3 + 2], 255], n * 4);
   const t = new THREE.DataTexture(four, w, h); t.wrapS = THREE.RepeatWrapping; t.magFilter = t.minFilter = THREE.LinearFilter; t.needsUpdate = true; return t;
@@ -40,7 +43,7 @@ export const createNear = (renderer) => {
       if (breaking && globe) { his(breaking); globe.group.position.copy(at); globe.group.scale.setScalar(breaking.size); globe.set({ part: breaking.part, seconds: breaking.seconds, sun: breaking.sun, eye: eye.copy(at).multiplyScalar(-1 / breaking.size), turn: breaking.lon, tilt: breaking.tilt, much: breaking.much }); strike.group.position.copy(at); strike.group.scale.setScalar(breaking.size); strike.set({ seconds: breaking.seconds, sun: breaking.sun, eye, much: breaking.hit * breaking.much }); }
       while (ships.length < Math.min(MOST, rows.length)) { const one = createSatellite({ reach: SHIP.reach }); one.order(4 + ships.length * 0.1); scene.add(one.back); ships.push(one); }
       eye.set(0, 0, 0); ships.forEach((ship, n) => {
-        const one = rows[n]; if (!one || one.much <= 0.003) { ship.back.visible = false; return; } his(one); const size = Math.max(one.least / 2.2, one.over ? one.size * SHIP.small : one.size / 2.2), facing = one.over ? AIMED : RESTING;
+        const one = rows[n]; if (!one || one.much <= 0.003) { ship.back.visible = false; return; } his(one); const size = Math.max(one.least / 2.2, one.over ? one.size * SHIP.small : one.size / 2.2), facing = one.over ? AIMED : one.way ? noseOf(one.way) : RESTING;
         // (Its bow stays as far over the world as it is, however large it has to be drawn to be seen.)
         if (one.over) { const high = one.size * (SHIP.bow + one.off) - 2.8 * size; ship.set({ x: at.x + FROM.x * high, y: at.y + FROM.y * high, z: at.z + FROM.z * high, size, facing, sun: one.sun, eye, tint, seconds: one.seconds, open: one.open, charge: one.charge, rings: one.rings, hot: one.heat, over: at.toArray(), unit: one.size, much: one.much }); }
         else { off.set(0, -MIDDLE * size, 0).applyQuaternion(facing).add(at); ship.set({ x: off.x, y: off.y, z: off.z, size, facing, sun: one.sun, eye, tint, seconds: one.seconds, much: one.much }); }
