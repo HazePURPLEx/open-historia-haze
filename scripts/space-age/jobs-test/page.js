@@ -70,11 +70,23 @@ const turn = (now) => {
   // On a slow graphics card the picture is drawn with fewer points, until it goes smoothly.
   if (real < 0.5) { slow += real; frames += 1; } if (slow > 2) { if (slow / frames > 0.024 && ratio > 0.5) { ratio = Math.max(0.5, ratio * 0.8); size(); } slow = 0; frames = 0; }
 };
+// What went wrong is said as it is. A browser gives only so many 3D pictures at once, and takes them back a little later: so that one is tried again by itself.
+const wait = (ms) => new Promise((ready) => { setTimeout(ready, ms); });
+const noPicture = (error) => /webgl|context/i.test(String(error?.message || error));
+const got = async (url) => { const answer = await fetch(url); if (!answer.ok) throw new Error(`${url} did not load (${answer.status})`); return answer.json(); };
+const make = async () => {
+  const [place, all] = await Promise.all([placeToFly({ place: "saturn", bars: barsNow(asFound("saturn")) }), got("boards.json")]); boards = all.boards;
+  for (let n = 0; ; n += 1) {
+    try { fly = createFly(space, { place, calm: window.matchMedia("(prefers-reduced-motion: reduce)").matches, craft: craftOf("kestrel"), hear: (one) => play?.heard(one) }); break; }
+    catch (error) { if (!noPicture(error) || n >= 4) throw error; $("said").textContent = "Your browser has no 3D picture free yet. Trying again…"; await wait(1200); }
+  }
+  things = createThings(fly, space);
+};
 const start = async () => {
-  try {
-    const [place, all] = await Promise.all([placeToFly({ place: "saturn", bars: barsNow(asFound("saturn")) }), fetch("boards.json").then((answer) => answer.json())]);
-    boards = all.boards; fly = createFly(space, { place, calm: window.matchMedia("(prefers-reduced-motion: reduce)").matches, craft: craftOf("kestrel"), hear: (one) => play?.heard(one) }); things = createThings(fly, space);
-  } catch (error) { console.error(error); $("said").textContent = "The picture could not be started. It needs a browser with 3D graphics (WebGL 2) turned on."; return; }
+  $("said").textContent = "Getting Saturn ready…"; $("wrong").hidden = true; $("retry").hidden = true;
+  try { await make(); } catch (error) {
+    console.error(error); $("said").textContent = noPicture(error) ? "Your browser gave this page no 3D picture. Close other tabs that show 3D, then try again." : "Something this page needs did not load."; $("wrong").textContent = `What the browser said: ${error?.message || error}`; $("wrong").hidden = false; $("retry").hidden = false; return;
+  }
   drawBoard(); show("board"); $("wait").hidden = true;
   $("back").addEventListener("click", toBoard); $("leave").addEventListener("click", toBoard); $("again").addEventListener("click", () => begin(job));
   window.addEventListener("resize", size); window.addEventListener("blur", letGo);
@@ -86,4 +98,5 @@ const start = async () => {
   // (For whoever tries the page by script: the clock stopped, and one step at a time.)
   window.jobsTrial = { still: false, step: (dt) => turn(before + dt * 1000), begin: (kind) => begin(boards.flatMap(({ jobs }) => jobs).find((one) => one.kind === kind)), get fly() { return fly; }, get play() { return play; }, held, pointer };
 };
+$("retry").addEventListener("click", start);
 start();

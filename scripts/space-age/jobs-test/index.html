@@ -57,7 +57,7 @@ button:focus-visible { outline: 3px solid var(--gold); outline-offset: 2px; }
 #end { position: fixed; left: 50%; top: 50%; transform: translate(-50%, -50%); width: min(430px, calc(100vw - 40px)); background: var(--panel); border: 1px solid #2a333c; border-radius: 18px; padding: 24px; display: grid; gap: 12px; text-align: center; }
 #end h2 { font-size: 28px; font-weight: 800; }
 #end .gets { font-size: 24px; font-weight: 800; color: var(--gold); }
-#wait { position: fixed; inset: 0; display: grid; place-items: center; background: #04060a; padding: 24px; text-align: center; font-size: 18px; }
+#wait { position: fixed; inset: 0; display: grid; place-items: center; background: #04060a; padding: 24px; text-align: center; font-size: 18px; } #wait > div { display: grid; gap: 16px; justify-items: center; max-width: 60ch; } #wrong { color: var(--soft); font-size: 15px; overflow-wrap: anywhere; }
 @media (max-width: 760px) { #board { inset: 12px; width: auto; } #task { width: calc(100vw - 32px); } #how { white-space: normal; width: calc(100vw - 32px); } }
 </style>
 </head>
@@ -78,7 +78,7 @@ button:focus-visible { outline: 3px solid var(--gold); outline-offset: 2px; }
   <p id="how"><b>Mouse</b> steer · <b>W</b> forward · <b>S</b> back · <b>A D</b> sideways · <b>Shift</b> faster · <b>Left button</b> shoot</p>
 </div>
 <section id="end" aria-live="polite" hidden><h2 id="over-title"></h2><p id="why"></p><p class="gets" id="gets"></p><button class="gold" id="again" type="button"></button><button id="leave" type="button">Back to the board</button></section>
-<div id="wait"><p id="said">Getting Saturn ready…</p></div>
+<div id="wait"><div><p id="said">Getting Saturn ready…</p><p id="wrong" hidden></p><button class="gold" id="retry" type="button" hidden>Try again</button></div></div>
 <script type="module" src="page.js"></script>
 </body>
 </html>
