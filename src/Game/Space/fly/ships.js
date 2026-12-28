@@ -7,7 +7,7 @@ import { ADDED, BOX, hull, lights, many, NOISE, plain, shared } from "../works/r
 import { putFound } from "./found.js";
 import { box, hullOf, mirrored, nozzle, solid, studs, tube, wingOf } from "./shapes.js";
 
-const V = (x, y, z) => new THREE.Vector3(x, y, z), SHADOW = 1024;
+const V = (x, y, z) => new THREE.Vector3(x, y, z), SHADOW = 2048;
 const GREY = { paint: [0.44, 0.46, 0.49], rough: 0.42, metal: 0.5, seams: 0.42 }, PALE = { paint: [0.66, 0.68, 0.7], rough: 0.4, metal: 0.4, seams: 0.36 }, DARK = { paint: [0.1, 0.108, 0.12], rough: 0.45, metal: 0.6, seams: 0.8 }, STEEL = { paint: [0.27, 0.285, 0.31], rough: 0.3, metal: 0.75, seams: 0.6 }, NIGHT = { paint: [0.075, 0.1, 0.145], rough: 0.34, metal: 0.55, seams: 0.8 }, EDGE = { paint: [0.62, 0.7, 0.8], rough: 0.32, metal: 0.45, seams: 0.3 }, GLASS = { paint: [0.012, 0.03, 0.045], rough: 0.12, metal: 0.2, seams: 0.15 };
 // The beam's own gun, as the Splinter has it: a barrel, four rods and the rings round its core.
 export const beamOf = (the) => {
@@ -100,7 +100,7 @@ export const MAKE = {
   },
   // Those he found (found.js): their shape is in a file. What is here is where their fire comes out and where they shoot from, as bake.py wrote it down in lengths of ours.
   orionis: (the) => {
-    the.found("orionis"); for (const side of [1, -1]) { the.engine(side * 1.0906, -0.12, 2.2406, 0.1562, 1.35, BLUE, false); the.engine(side * 0.1906, -0.1, 2.3312, 0.1094, 1.2, BLUE, false); the.muzzle(side * 0.7656, -0.35, -1.02); }
+    the.found("orionis"); for (const side of [1, -1]) { the.engine(side * 1.0828, -0.1453, 2.1875, 0.15, 1.35, BLUE, false); the.engine(side * 0.1453, -0.1031, 2.3906, 0.085, 1.2, BLUE, false); the.muzzle(side * 0.7656, -0.35, -1.02); }
     return { long: 5, legs: [[0, -0.12], [-0.085, 0.15], [0.085, 0.15]], over: 0.17, stout: 2 };
   },
   raptor: (the) => {
@@ -132,7 +132,7 @@ export const createShip = (key, { shades = true, make = MAKE[key], paints = {} }
     m.transparent = false; m.uniforms.near = all.near; m.uniforms.nearAt = all.nearAt;
     m.fragmentShader = m.fragmentShader.replace("void main() {", `uniform vec3 earth, below, glow, warm; uniform float charge, burn, reach; uniform sampler2D near; uniform mat4 nearAt;
       float day_() { return clamp(-dot(earth, sun) * 1.4 + .35, 0., 1.); }
-      float unshaded(vec3 at, vec3 face) { vec3 q = (nearAt * vec4(at + face * reach * .006, 1.)).xyz * .5 + .5; if (min(min(q.x, q.y), min(1. - q.x, 1. - q.y)) < 0.) return 1.; float sum = 0.; for (int x = -1; x <= 1; x++) for (int y = -1; y <= 1; y++) sum += step(q.z - .0016, texture2D(near, q.xy + vec2(x, y) * ${(1.1 / SHADOW).toFixed(6)}).r); return sum / 9.; }
+      float unshaded(vec3 at, vec3 face) { vec3 q = (nearAt * vec4(at + face * reach * .006, 1.)).xyz * .5 + .5; if (min(min(q.x, q.y), min(1. - q.x, 1. - q.y)) < 0.) return 1.; vec2 at_ = q.xy * ${SHADOW.toFixed(1)} - .5, in_ = fract(at_); vec3 a_ = vec3(1. - in_.x, 1., in_.x), b_ = vec3(1. - in_.y, 1., in_.y); at_ = (floor(at_) + .5) / ${SHADOW.toFixed(1)}; float sum = 0.; for (int x = 0; x < 3; x++) for (int y = 0; y < 3; y++) sum += a_[x] * b_[y] * step(q.z - .0016, texture2D(near, at_ + vec2(x - 1, y - 1) / ${SHADOW.toFixed(1)}).r); return sum / 4.; }
       void main() {`);
     return m;
   };
