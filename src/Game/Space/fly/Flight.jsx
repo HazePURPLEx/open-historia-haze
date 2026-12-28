@@ -49,6 +49,7 @@ import { createFly } from "./scene.js";
 import { townsOf } from "./towns.js";
 import { createRoaming, roundTheSun } from "./system/inGame.js";
 import { drawWorlds, farSaid as overFar, wayWords } from "./system/over.js";
+import FlightKeys from "./FlightKeys.jsx";
 import "./flight.css";
 
 const KEYS = { KeyW: "ahead", KeyS: "back", KeyA: "left", KeyD: "right", ShiftLeft: "boost", ShiftRight: "boost", Space: "jump" }, GOLD = "#dba94c", RED = "#ff7a5c", INK = "#f4f1ea", number = new Intl.NumberFormat("en-GB");
@@ -246,7 +247,7 @@ export default function Flight({ said, player, go, bars, onEnd, wish }) {
     {flying && <p className="oh-flight-low" ref={low} hidden>Too low to go further down</p>}
     <nav className="oh-flight-ways" hidden={afoot}>{flying && <><button type="button" onClick={() => setMode("map")}>Map <kbd>M</kbd></button><button type="button" onClick={() => setMode("menus")}>Menus <kbd>Tab</kbd></button></>}{flying && land && <button type="button" data-gold="" onClick={() => void down(land)}>Land at <span data-no-translate="">{land.name}</span> <kbd>E</kbd></button>}{!["trip", "down"].includes(stage) && <button type="button" onClick={out}>Leave the ship <kbd>Esc</kbd></button>}</nav>
     {flying && below && (below.hint || below.does) && !(afoot && (foot.near || foot.busy)) && <div className="oh-flight-does">{below.hint && <p role="status">{below.hint}</p>}{below.does && <button type="button" onClick={press}>{below.does} <kbd>E</kbd></button>}</div>}
-    {flying && (!below || below.stage === "air") && <p className="oh-flight-keys"><kbd>W</kbd> forward <kbd>S</kbd> back <kbd>A</kbd> <kbd>D</kbd> sideways <kbd>Shift</kbd> faster {!below && roundTheSun(fliesRound(now.world, now.when.date) || "earth") && <><kbd>Space</kbd> hyperdrive </>}<span>The mouse steers, its left button shoots. Hold the right one to look and shoot any way</span></p>}
+    {flying && mode === "in" && (!below || below.stage === "air") && <FlightKeys drives={!below && roundTheSun(fliesRound(now.world, now.when.date) || "earth")} />}
     {flying && afoot && <div className="oh-walk oh-flight-foot"><FootScreen foot={foot} plays={plays} shown={mode === "in"} colony={city} onLeave={out} /></div>}
     {jobs.view}
     <Meetings shows={flying && !away && mode === "in" && below?.mode !== "foot"} onOpen={setMeets} onGo={leave} onPage={(page) => { go({ page, pick: "" }); setMode("menus"); }} />

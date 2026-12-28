@@ -30,6 +30,8 @@
 .oh-flight-keys kbd { margin: 0 .1rem 0 .6rem; }
 .oh-flight-keys kbd:first-child { margin-left: 0; }
 .oh-flight-keys span { margin-left: .9rem; }
+button.oh-flight-keys { border: 0; cursor: pointer; font-size: .8rem; opacity: .75; padding: .3rem .75rem; pointer-events: auto; }
+button.oh-flight-keys:is(:hover, :focus-visible) { opacity: 1; }
 .oh-flight-talk { background: rgba(15, 19, 24, .9); border: 1px solid #a14f42; border-radius: 12px; left: 50%; max-width: 32rem; padding: .7rem 1rem; position: absolute; top: 6rem; transform: translateX(-50%); }
 
 .oh-flight-trip { bottom: 12%; display: grid; gap: .8rem; justify-items: center; left: 50%; pointer-events: none; position: absolute; transform: translateX(-50%); }
