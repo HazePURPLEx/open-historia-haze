@@ -29,7 +29,7 @@ Waiting on you: a yes before it joins the test version.
 - Whom a grown child is with, on that child's card, where they have one and it said nobody.
 - `died <date>` after a child of his who has died.
 - The names of grandchildren and partners are in the list of names already taken, inside its length of before.
-No new request: a year's skip with the pretend AI sent the same requests as before (one for the year, two for posts). The text of a new game's requests grows by about 250 characters.
+No new request: a year's skip with the pretend AI sent the same requests as before (one for the year, two for posts). The text of a new game's requests grows by 151 characters where both lists of fields are sent.
 
 ## What changed
 - `src/runtime/family/`: what is kept (`records.js`), living on (`livingOn.js`, called after `settleExpecting` in `gameplay.js` and `space/age/stopped.js`), who is whose (`tree.js`), where everybody stands (`layout.js`), whom a card says somebody is with (`said.js`).
