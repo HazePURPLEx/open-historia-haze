@@ -20512,7 +20512,7 @@ const sceneMapConsequences = async ({ bundle, outcome, generation, mapChanged = 
     world: bundle.world,
     game: bundle.game,
     playerCountry: normalizeString(bundle.game?.country),
-    analyze: directorAnalyzers({ bundle, review, sections: SCENE_REVIEW_SECTIONS, receipt }),
+    analyze: directorAnalyzers({ bundle, review, sections: SCENE_REVIEW_SECTIONS, receipt, warUpdates: merged.warUpdates }),
     // No places to look up: no Director asks (the review was handed them).
     findPlaces: null,
     resolveControl: (containers) => resolveRegionControlOps(containers, bundle.world),
@@ -22353,12 +22353,12 @@ const combatantPlacesOf = (event, gazetteer, world) => eventPlacesOnMap(event, g
 // A warring power the director left with no counter gets one from the engine
 // (nativeUnitDirector.js missingCombatantSpawns), placed like the director's own
 // spawns and kept by the same rules. In place, on the answer this skip uses.
-// `events`: the events the director was given, which the candidates number.
-const raiseMissingCombatants = async (answer, input, bundle, events = []) => {
+// `events`: the events the director was given, which the candidates number. `over`: the wars the same answer ends.
+const raiseMissingCombatants = async (answer, input, bundle, events = [], over = []) => {
   if (!answer) return;
   // Less the powers a battlefield already fields: their troops are the front
   // engine's to raise (frontApply.js).
-  const missing = withoutFrontPowers(missingCombatantSpawns(input, answer.payload), bundle?.world);
+  const missing = withoutFrontPowers(missingCombatantSpawns(input, answer.payload, { over }), bundle?.world);
   if (!missing.length) return;
   const context = await lazyLookupContext(bundle)();
   let gazetteer = null;
@@ -22479,12 +22479,12 @@ const placeStructureOrders = async (payload, world, events, receipt = null) => {
 // against those, and approximate placements are noted on `receipt` for the next
 // turn. `sections` is a Scene's list of checks; a jump passes none and runs the
 // unit and territory Directors as it always has.
-const directorAnalyzers = ({ bundle, review, sections = null, receipt = null }) => {
+const directorAnalyzers = ({ bundle, review, sections = null, receipt = null, warUpdates = [] }) => {
   const runs = (key) => !sections || sections.includes(key);
 
   const units = !runs("units") ? null : async (input, events) => {
     const answer = { payload: review.parts.units ?? unitDirectorUnavailable(), generation: { source: review.parts.units ? "ai" : "fallback" } };
-    await raiseMissingCombatants(answer, input, bundle, events);
+    await raiseMissingCombatants(answer, input, bundle, events, normalizeArray(warUpdates).filter((update) => update?.op === "end").map((update) => update.id));
     await placeDirectorOrders(answer.payload, bundle.world, events, receipt);
     return answer;
   };
@@ -23016,7 +23016,7 @@ const finishTimelineJump = async ({ context, signal, state }) => {
     world: bundle.world,
     game: bundle.game,
     playerCountry: normalizeString(bundle.game?.country),
-    analyze: directorAnalyzers({ bundle, review, receipt: state.receipt }),
+    analyze: directorAnalyzers({ bundle, review, receipt: state.receipt, warUpdates: merged.warUpdates }),
     // No places to look up here: a skip's directors never ask.
     findPlaces: null,
     resolveControl: (containers) => resolveRegionControlOps(containers, bundle.world),

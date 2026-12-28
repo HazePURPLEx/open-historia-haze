@@ -39,6 +39,7 @@ import {
 import { RELATION_PRECEDENCE, buildDiplomaticStanceMap, diplomaticKeyOf } from "./diplomaticStance.js";
 import { IDEOLOGIES } from "./politics.js";
 import { livePuppetsFor } from "./puppets.js";
+import { warSaid } from "./withThe.js";
 
 export const DIPLOMATIC_VIEWS = Object.freeze(["relations", "wars", "blocs", "government"]);
 export const GOVERNMENT_AXES = Object.freeze(["regime", "representation", "ideology", "power"]);
@@ -217,7 +218,7 @@ export const liveWarsOf = (wars) => asArray(wars)
   .filter((war) => ["active", "ceasefire"].includes(lower(war?.status)))
   .map((war) => ({
     id: clean(war.id) || `${asArray(war.sideA).join("+")}|${asArray(war.sideB).join("+")}`,
-    title: clean(war.title),
+    title: clean(warSaid(war)),
     status: lower(war.status),
     sides: [asArray(war.sideA).map(clean).filter(Boolean), asArray(war.sideB).map(clean).filter(Boolean)],
   }))

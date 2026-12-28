@@ -49,7 +49,7 @@ export function PlaceCard({ view, within = [], back = "", by = "", first = "", s
       {taken && <Row warn row={{ key: "war", name: "At war", say: view.war.title }} />}
       {taken && view.war.held > 0 && <div data-row="held"><dt><span data-no-translate>{names(view.war.by)}</span> <span>holds</span></dt><dd data-no-translate>{`${Math.round(view.war.held * 100)}%`}</dd><Bar hit value={view.war.held * 100} /></div>}
       {back && !view.war && view.damage && <Row row={{ key: "now", name: "Right now", say: "Rebuilding" }} />}
-      {wars.map((war) => <div key={war.id} data-row="war"><dt>{war.over ? "The war" : "At war"}</dt><dd className={war.over ? undefined : "warn"} data-no-translate>{war.title}</dd><p data-no-translate>{[war.how, war.held && `${war.held}.`].filter(Boolean).join(" ")}</p></div>)}
+      {wars.map((war) => <div key={war.id} data-row="war"><dt>{war.over ? "The war" : "At war"}</dt><dd className={war.over ? undefined : "warn"} data-no-translate>{war.said}</dd><p data-no-translate>{[war.how, war.held && `${war.held}.`].filter(Boolean).join(" ")}</p></div>)}
       {view.warzones?.length > 0 && <Row row={{ key: "warzones", name: "Warzones", say: view.warzones.join(", ") }} />}
       {view.damage && <div data-row="damage"><dt>Damage</dt><dd data-no-translate>{back ? `${view.damage.word}, ${view.damage.value}%` : view.damage.where?.join(", ")}</dd>{back && <Bar hit value={view.damage.value} />}</div>}
       {heads.map((row) => <Row key={row.key} row={row} />)}

@@ -25,6 +25,7 @@
 
 import { ownerIdentityKey, toCountryName } from "./ownerNames.js";
 import { livePuppetsFor } from "./puppets.js";
+import { warSaid } from "./withThe.js";
 
 // Drawn from the strongest down; the legend lists the categories in this order.
 export const RELATION_PRECEDENCE = Object.freeze([
@@ -171,7 +172,7 @@ export function buildDiplomaticStanceMap({
     const sideB = keysOf(war?.sideB);
     const onA = sideA.includes(focusKey);
     if (!onA && !sideB.includes(focusKey)) continue;
-    const ref = { id: clean(war?.id), title: clean(war?.title) };
+    const ref = { id: clean(war?.id), title: clean(warSaid(war)) };
     for (const key of onA ? sideB : sideA) offer(key, status === "active" ? "war" : "ceasefire", { kind: status, war: ref });
     if (status === "active") for (const key of onA ? sideA : sideB) offer(key, "alliance", { kind: "ally-in-war", war: ref });
   }

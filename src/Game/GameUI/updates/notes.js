@@ -53,6 +53,23 @@ import { RELEASES } from "./notesReleases.js";
 // The updates since the notice existed, newest first (new ones at the top); with the past (notesPast.js) they
 // make UPDATES, newest first by date.
 const NEW_UPDATES = [
+  // Known faults outside space, mended (docs/integration/bugs-outside-space/night-28-dec.md).
+  {
+    id: "2026-12-known-faults",
+    kind: "minor",
+    date: "2026-12-28",
+    banners: [{
+      title: "Known faults, mended",
+      items: [
+        "An Action that sends your own robots, guards or units sends as many as it says, even if you had fewer or they were still being made.",
+        "A war's name says \"the United States\" and \"the United Kingdom\" on every page.",
+        "Exporting a game of Fate no longer asks you about its map, which every copy of the game has.",
+        "What you order without a page of its own, such as standing for a seat, is in Record of changes in You, Settings, and can be undone there.",
+        "The event that tells of a peace no longer shows two new armies, and the Atlas keeps its ground however often you visit Space.",
+        "Settings, Diagnostics says that the log can hold names and story from your game, and not to put all of it in a public report.",
+      ],
+    }],
+  },
   // Taken out at his word (docs/integration/code-scan/report.md).
   {
     id: "2026-12-less-behind-the-scenes",

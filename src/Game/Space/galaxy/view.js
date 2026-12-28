@@ -173,6 +173,8 @@ export const createGalaxyView = (canvas) => {
     hold: (at) => { Object.assign(now, at); begun = true; paint(); }, far: () => whole(),
     // His regions: [{ n, share, left }]. The one he has open, and the one under his pointer: one of REGIONS, or null.
     show: (rows) => { gold.set(rows); ask(); }, choose: (region) => { mark(pressed, region); mark(edge, region); ask(); }, over: (region) => { mark(under, region); ask(); },
-    dispose: () => { gone = true; if (frame) cancelAnimationFrame(frame); watch.disconnect(); canvas.removeEventListener("webglcontextlost", fell); canvas.removeEventListener("webglcontextrestored", back); for (const one of own) one.dispose(); renderer.dispose(); },
+    // (Its graphics are given back at once, as the stars' and the globe's are: a browser keeps some sixteen, and takes the oldest, which is the map's
+    // own, where every visit left one behind. The Atlas then stood on black: BUGS.md B-598.)
+    dispose: () => { gone = true; if (frame) cancelAnimationFrame(frame); watch.disconnect(); canvas.removeEventListener("webglcontextlost", fell); canvas.removeEventListener("webglcontextrestored", back); for (const one of own) one.dispose(); renderer.dispose(); renderer.forceContextLoss(); },
   };
 };

@@ -9,16 +9,18 @@
 //   army | do: make | … | action: <its id>          in a skip (warsTold.js splitArmyLines)
 //
 // By a line's named parts alone: his words are never read. Pure.
-import { fortuneOf, withMoneyOut } from "./character.js";
+import { fortuneOf, withBuildsDone, withMoneyOut } from "./character.js";
 import { EVERYBODY, withFormation } from "./formations.js";
-import { isGameDate } from "./gameDates.js";
-import { CAN, comingOf, COUNT_MOST, GOOD, normalizeUnit, normalizeUnits, readyOf, readyOn, slugOf, UNIT_KINDS, unitNamed, UNITS_MOST, unitTerms, WAYS } from "./units.js";
+import { compareGameDates, isGameDate } from "./gameDates.js";
+import { CAN, comingOf, COUNT_MOST, GOOD, LOT_MOST, normalizeUnit, normalizeUnits, readyOf, readyOn, slugOf, UNIT_KINDS, unitNamed, UNITS_MOST, unitTerms, WAYS } from "./units.js";
+import { applyWorkerOp } from "./workers.js";
+import { countOf } from "./workshopRecords.js";
 
 const clean = (value) => String(value ?? "").replace(/\s+/g, " ").trim();
 const fold = (value) => clean(value).toLowerCase();
 const count = (value) => Number(value || 0).toLocaleString("en-GB");
 export const pounds = (value) => `£${Math.round(value).toLocaleString("en-GB")}`;
-const manyOf = (value) => Math.min(COUNT_MOST, Math.max(0, Math.floor(Number(clean(value).replace(/[,\s]/g, ""))) || 0));
+const manyOf = (value, most = COUNT_MOST) => Math.min(most, Math.max(0, Math.floor(Number(clean(value).replace(/[,\s]/g, ""))) || 0));
 
 // The parts of a line as a design: "attack 5, speed 4" and "heal, night", by the exact names they have here.
 const NAMED = Object.freeze({ ...Object.fromEntries(Object.keys(GOOD).map((key) => [key, key])), defense: "defence", toughness: "tough" });
@@ -57,7 +59,7 @@ export const unitsGrammar = (world, date = "") => {
 // `design`: a unit as units.js has it, and how many; one he has already is more of the same, whatever else is said of it.
 // `his`: an Action of his says he has them. { world, unit, cost, ready, note } or { world, problem }.
 export const withUnitsMade = (world, player, design, many, { date = "", his = false } = {}) => {
-  const no = (problem) => ({ world, problem }), units = normalizeUnits(world?.hisUnits), had = unitNamed(units, design?.name), unit = had || normalizeUnit({ ...design, id: "", since: date, made: [] }), number = manyOf(many);
+  const no = (problem) => ({ world, problem }), units = normalizeUnits(world?.hisUnits), had = unitNamed(units, design?.name), unit = had || normalizeUnit({ ...design, id: "", since: date, made: [] }), number = manyOf(many, his ? LOT_MOST : COUNT_MOST);
   if (!unit) return no("Give them a name, and nothing was made without one.");
   if (EVERYBODY.test(unit.name)) return no(`"${unit.name}" means everybody of yours: call them something else.`);
   // (His robots and his guards go by their names too, so two of one name couldn't be told apart when he sends them.)
@@ -85,10 +87,30 @@ export const withUnitsGone = (world, name, many = "", { away = 0 } = {}) => {
   const { hisUnits: _had, ...bare } = world;
   return { world: rest.length ? { ...world, hisUnits: rest } : bare, note: `${count(number)} ${unit.name}: gone` };
 };
+// Those an Action of his sends who weren't there when he wrote it (hisPart.js neededFor): as many of them as it says are there that day, for "Actions happen
+// exactly as written". Those still being made come first, and nothing more is paid for any of them. `row.count`: how many there have to be, away ones among them.
+export const withForceThere = (world, row) => {
+  if (row.kind === "units") {
+    const units = normalizeUnits(world?.hisUnits), unit = units.find((one) => one.id === row.id) || unitNamed(units, row.name);
+    let left = unit ? row.count - readyOf(unit, row.date) : 0;
+    if (left <= 0) return { world };
+    const early = new Map(comingOf(unit, row.date).sort((a, b) => compareGameDates(a.ready, b.ready)).map((lot) => { const now = Math.min(left, lot.count); left -= now; return [lot, now]; })), more = row.count - readyOf(unit, row.date);
+    const made = [...unit.made.map((lot) => (early.has(lot) ? { ...lot, count: lot.count - early.get(lot) } : lot)).filter((lot) => lot.count), { count: more, ready: row.date }];
+    return { world: { ...world, hisUnits: normalizeUnits(units.map((one) => (one === unit ? { ...one, made } : one))) } };
+  }
+  if (row.kind === "guards") {
+    const firms = Array.isArray(world?.ventures?.ventures) ? world.ventures.ventures : [], is = (firm) => (firm.id || firm.name) === row.id && (Number(firm.staff) || 0) < row.count;
+    return firms.some(is) ? { world: { ...world, ventures: { ...world.ventures, ventures: firms.map((firm) => (is(firm) ? { ...firm, staff: row.count } : firm)) } } } : { world };
+  }
+  const is = (build) => (build.id || build.name) === row.id, was = (world?.character?.builds || []).find(is);
+  if (!was) return { world };
+  const sooner = { possessions: [], ...world.character, builds: world.character.builds.map((build) => (build !== was ? build : { ...build, ...(build.status === "building" ? { ready: row.date } : {}), ...(build.coming ? { coming: { ...build.coming, ready: row.date } } : {}) })) }, there = withBuildsDone(sooner, row.date), build = there.builds.find(is);
+  return { world: { ...world, character: build && countOf(build) < row.count ? applyWorkerOp(there, "count", { name: build.name, quantity: String(row.count) }, { date: row.date }).character : there } };
+};
 // (One whose leader is gone by the end of the turn is his to lead.)
 const formed = (world, formation) => { const done = withFormation(world, formation, []); return done.problem ? withFormation(world, { ...formation, leader: "" }, []) : done; };
 // What his Actions made and let go in a skip (warsTold.js splitArmyLines), on the world the turn leaves: { world, problems }.
 export const settleUnits = (world, player, rows) => (Array.isArray(rows) ? rows : []).reduce((state, row) => {
-  const done = row.do === "form" ? formed(state.world, row.formation) : row.do === "lose" ? withUnitsGone(state.world, row.name, row.count) : withUnitsMade(state.world, player, row.design, row.count, { date: row.date, his: true });
+  const done = row.do === "there" ? withForceThere(state.world, row) : row.do === "form" ? formed(state.world, row.formation) : row.do === "lose" ? withUnitsGone(state.world, row.name, row.count) : withUnitsMade(state.world, player, row.design, row.count, { date: row.date, his: true });
   return { world: done.world, problems: done.problem ? [...state.problems, done.problem] : state.problems };
 }, { world, problems: [] });

@@ -506,7 +506,7 @@ test("nothing after a skip is a request of its own: no director, no agent, no at
   for (const part of ["units", "territory", "structures"]) {
     assert.ok(directors.includes(`review.parts.${part} ??`), `the ${part} check is the review's part, or none`);
   }
-  assert.match(finish, /analyze: directorAnalyzers\(\{ bundle, review, receipt: state\.receipt \}\),/);
+  assert.match(finish, /analyze: directorAnalyzers\(\{ bundle, review, receipt: state\.receipt, warUpdates: merged\.warUpdates \}\),/);
   for (const gone of ["runStandaloneActionOutcomeReview", "refreshSpyIntercepts", "runJsonTask(\"unitDirector\"", "runJsonTask(\"territoryDirector\"", "runJsonTask(\"structureDirector\""]) {
     assert.equal(gameplaySource.includes(gone), false, `${gone} is gone`);
   }
