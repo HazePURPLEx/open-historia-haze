@@ -92,7 +92,7 @@ Everybody he meets is grown. There is no love with them. Their young are only wo
 - `src/runtime/space/age/life.js`: what lives on a world. `lifeFound.js`: what he has found (`age.life`). Nothing that can be worked out is kept.
 - `peoples.js`: who the thirty are and how they climb. `young.js`: meeting them and what he does with them (`age.others["young-N"]`).
 - `src/Game/Space/life/`: the tab "Life" and its cards; `lifePictures.js` draws one small picture a kind, in a worker, and keeps it while the game is open.
-- `scripts/space-age/alien-looks/models/berrotur.mjs` and `town.js`: the sculpted Berrotur. They need the other files of that folder from "Design how the aliens look" (`claude/project-thread-uenqn1`), a person `berrotur` in `base-out.js` (height 188, muscle .55, shoulders .7, weight .8, neck -.7, waist .7, legs -.6, age 60; head man-62-white-1) and a line for `town` in `page.js`. Not in the game.
+- `scripts/space-age/alien-looks/berrotur-people.js` and `town.js`: the picture of the Berrotur, a woman and a man on the scene maker's own people. Run with `shoot-liss.mjs` of "Design how the aliens look" (`claude/project-thread-uenqn1`), told to load this page instead of `liss-people.js`. Not in the game.
 
 ## Checked
 - `life.test.js`, `young.test.js`: a year in one skip and in 365, his own numbers, war, a destroyed world, and that no AI is told.
