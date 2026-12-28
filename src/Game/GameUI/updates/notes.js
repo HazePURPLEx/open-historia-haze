@@ -64,6 +64,7 @@ const NEW_UPDATES = [
         "Ilvane speaks for the Liss, and she stands before you alive: on the day you meet them, and on their page under Aliens. She changes her form as she likes.",
         "Celestial Ring, a station of the Liss, hangs over their home from the day you have met. Dock there and walk among them. They let you in for as long as they don't think badly of you.",
         "Long ships in white and gold go round it. One like them is the white ship that watches the solar system.",
+        "Ask them for a treaty, and their seven eldest women vote on it a month later. On their page you see how each would vote today and why, and a present can turn one of them.",
       ],
       button: "To the stars",
     }],

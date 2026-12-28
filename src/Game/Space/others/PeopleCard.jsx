@@ -5,12 +5,15 @@ import React, { useState } from "react";
 import { TOLD } from "../../../runtime/space/age/dials.js";
 import { homeOf, homeWorldOf } from "../../../runtime/space/age/homes.js";
 import { cheapestTrade, goodsOfTrade, LISS, lissOn, lissPresent, lissRule, lissTold, regionsSaid, tradeOf, treatyTakes, withLissPresent, withLissTrade, withLissTreaty, withoutLissTreaty } from "../../../runtime/space/age/liss.js";
-import { POWERS } from "../../../runtime/space/age/others.js";
+import { hasMet, othersOf, POWERS } from "../../../runtime/space/age/others.js";
 import { starNamed } from "../../../runtime/space/age/stars.js";
+import { HURN } from "../../../runtime/space/age/throneHurn.js";
 import { youngMet } from "../../../runtime/space/age/young.js";
 import { placeName } from "../../../runtime/space/places.js";
 import { YoungRow } from "../life/LifePage.jsx";
 import { daySaid, moneySaid } from "../spaceView.js";
+import { Council } from "./Council.jsx";
+import { HurnCard } from "./HurnCard.jsx";
 import { LissTalk } from "./LissTalk.jsx";
 import { FaceToFace } from "../races/FaceToFace.jsx";
 import { moodWord, pointsSaid, WHY } from "./peopleSaid.js";
@@ -46,13 +49,23 @@ function Treaty({ world, when, said, now }) {
     <p>{`They would trade every ${rule("trade-treaty")} months instead of every ${rule("trade")}, and think ${rule("treaty-mood")} points better of you for as long as it stands.`}</p>
     <ul className="oh-faction-had">
       <li data-no={takes.regions ? undefined : ""}>{`You hold ${regionsSaid(rule("treaty-regions"))}`}</li>
-      <li data-no={takes.mood ? undefined : ""}>{`They think ${rule("treaty-from")} of 100 of you, or better`}</li>
+      <li data-no={takes.votes ? undefined : ""}>{`${rule("votes")} of the seven Tidemothers would vote for it today`}</li>
     </ul>
-    <button type="button" className="oh-space-go" disabled={said.busy || !takes.regions || !takes.mood} onClick={() => void said.write((was) => withLissTreaty(was, when))}>Sign it</button>
+    <button type="button" className="oh-space-go" disabled={said.busy || !takes.regions || Boolean(takes.asked || takes.again)} onClick={() => void said.write((was) => withLissTreaty(was, when))}>Ask them for it</button>
+    <p className="oh-space-under">{takes.asked ? `You have asked. They answer on ${daySaid(takes.asked)}.` : takes.again ? `They said no. You can ask again from ${daySaid(takes.again)}.` : `They answer after ${rule("answer")} days, by how each of them stands then.`}</p>
   </article>;
 }
 
-export function PeopleCard({ world, player, when, said, go, onLife }) {
+// Whoever he has met has a page here; with several of them, he picks one above it.
+export function PeopleCard({ at, ...shared }) {
+  const { world, when, go } = shared, met = othersOf(world).filter(({ id }) => POWERS[id] && hasMet(world, id, when.date)).map(({ id }) => id), who = met.includes(at.pick) ? at.pick : met[0]; if (!who) return null;
+  return <>
+    {met.length > 1 && <div className="oh-people-pick">{met.map((id) => <button type="button" key={id} aria-pressed={id === who} onClick={() => go({ page: "peoples", pick: id })}>{POWERS[id].name}</button>)}</div>}
+    {who === HURN ? <HurnCard key={who} {...shared} /> : <LissCard key={who} {...shared} />}
+  </>;
+}
+
+function LissCard({ world, player, when, said, go, onLife }) {
   const { date } = when, now = lissOn(world, date); if (!now) return null;
   const { name, word } = POWERS[LISS], heard = lissTold(world), home = homeOf(LISS), young = youngMet(world, date);
   return <>
@@ -76,6 +89,7 @@ export function PeopleCard({ world, player, when, said, go, onLife }) {
     </article>
     {/* (In the middle of the three things to press, not under all they have told.) */}
     {said.error && <p role="alert" className="oh-space-no">{said.error}</p>}
+    <Council {...{ world, player, when, said }} />
     <Treaty {...{ world, when, said, now }} />
     {heard.length > 0 && <article>
       <small>What they told you</small>
