@@ -22,7 +22,10 @@ import { landAt, landGround } from "../../runtime/space/age/lands.js";
 import { homeAt, homesOn, spotsSeen } from "../../runtime/space/age/settled.js";
 import { normalizeSpace } from "../../runtime/space/atWork.js";
 import { coloniesOf, colonyBy } from "../../runtime/space/age/standing.js";
-import { fliesRound, flownShip, shipAt } from "../../runtime/space/age/pilot.js";
+import { diffGameDays } from "../../runtime/gameDates.js";
+import { himOn } from "../../runtime/space/age/him.js";
+import { worldOf } from "../../runtime/space/age/whereHe.js";
+import { boundFor, fliesRound, flownShip, shipAt } from "../../runtime/space/age/pilot.js";
 import { hisStars } from "../../runtime/space/age/starMap.js";
 import { starNamed, starOf } from "../../runtime/space/age/stars.js";
 import { moonOf, placeAt, placeName } from "../../runtime/space/places.js";
@@ -191,7 +194,7 @@ export function SpaceMap({ game = "", onClose, onReady, drawer = 0, events = fal
   useEffect(() => { if (!covered) return undefined; const its = zoom.current; its?.rest(true); return () => its?.rest(false); }, [covered]);
   useEffect(() => {
     if (!mode || mode === "in" || sent.current) { sent.current = false; return; } if (!aboard) return; const { world: its, date: day, at: was } = latest.current, ship = shipOnMap(its, day); if (!ship || (mode === "menus" && was.place === ship.place && was.level === 1)) return;
-    const next = { ...was, level: 1, star: starOf(ship.place) || "sun", place: ship.place, region: 0, spot: "", colony: "", form: "" }; see(null, { stay: true }); zoom.current?.put({ ...viewOf(next), lng: ship.lng, lat: ship.lat }); setAt(next); now.current = next;
+    const next = { ...was, level: ship.way ? 2 : 1, star: starOf(ship.place) || "sun", place: ship.place, region: 0, spot: "", colony: "", form: "" }; see(null, { stay: true }); zoom.current?.put({ ...viewOf(next), ...(ship.way ? {} : { lng: ship.lng, lat: ship.lat }) }); setAt(next); now.current = next;
   }, [mode, aboard, see]);
   // (Where his ship is is written down as he leaves its controls, so a moment later: the world he looks at turns to it then.)
   const { place: shipsPlace, lng, lat } = shipOnMap(world, date) || {}, lies = useRef(`${lng},${lat}`);
@@ -248,8 +251,14 @@ export function SpaceMap({ game = "", onClose, onReady, drawer = 0, events = fal
 }
 export default SpaceMap;
 
-// Where his own ship is, on the map: where he left it, or over the first place of his there.
-const shipOnMap = (world, date) => { const place = flownShip(world) && fliesRound(world, date); if (!place) return null; const it = shipAt(world, date) || landingsOn(world, place, date)[0]; return { place: place === "earth" ? "orbit" : place, lng: it?.lng ?? -34, lat: it?.lat ?? 22 }; };
+// Where his own ship is, on the map: where he left it, or over the first place of his there; or, between two worlds round the Sun, how much of the way from one to the other is behind him.
+const shipOnMap = (world, date) => {
+  const place = flownShip(world) && fliesRound(world, date); if (!place) return flownShip(world) ? shipOnWay(world, date) : null; const it = shipAt(world, date) || landingsOn(world, place, date)[0]; return { place: place === "earth" ? "orbit" : place, lng: it?.lng ?? -34, lat: it?.lat ?? 22 };
+};
+const shipOnWay = (world, date) => {
+  const now = himOn(world, date), home = now?.state === "coming", to = boundFor(world, date), from = worldOf(world, home && !now.turned ? now.at : now?.from || "", date), left = home ? now.back.left : now?.left, due = home ? now.back.due : now?.due;
+  return to && from && !starOf(to) && !starOf(from) && due > left ? { place: "", way: { from, to, part: Math.min(1, Math.max(0, diffGameDays(left, date) / diffGameDays(left, due))) } } : null;
+};
 const placeSaid = (place) => (place === "orbit" ? "Earth" : fieldNamed(place)?.name || placeName(place));
 const nameOf = (world, { level, region, star, place, spot, colony }) => (colony ? colonyBy(world, colony)?.name || basesOf(world).find((one) => one.id === colony)?.name || "" : place && spot ? NOVA_PLACES.find(({ key }) => key === spot && place === NOVA)?.name || landAt(place, spot)?.name || placeSaid(place) : place ? placeSaid(place) : level === 4 ? (region ? regionName(world, region) : "The galaxy") : level === 3 ? (region ? regionName(world, region) : "The near stars") : star === "sun" ? "The solar system" : (starNamed(star) || holeNamed(star))?.name || "Space");
 // What the card says of where he is.

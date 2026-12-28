@@ -341,7 +341,8 @@ const NEW_UPDATES = [
       sections: [
         { heading: "Your ship", icon: "star", items: ["Pick one of four ships, each with its own gun. Own them all if you like, and change between flights.", "Each costs £50 million. You need Life Support and a launch site of your own."] },
         { heading: "Fly", icon: "plane", items: ["Open Space, look at the Earth's card, and press Fly.", "The mouse steers and shoots. W, A, S and D move you, and Shift is faster."] },
-        { heading: "The planets", icon: "map", items: ["Press M to swap to the map of space. Your ship stands on it, right where you left it.", "Pick a world or a colony there, press Fly there, and you are back at the controls on your way, with no loading screen.", "Time goes by on the way, on the Earth as well."] },
+        { heading: "One solar system", icon: "map", items: ["The Sun, the planets and their moons are all out there at once, as large and as far apart as they really are.", "Point your ship at any of them and press the space bar for the hyperdrive. It slows down by itself as you come near, and you can stop anywhere on the way.", "Beside each world you see its name, how far it is and which of your fleets are there. Beside the one you point at, how long your engine takes. Those days go by as you fly, on the Earth as well."] },
+        { heading: "The map", icon: "map", items: ["Press M to swap to the map of space. Your ship stands on it, right where you left it.", "Pick a world or a colony there, press Fly there, and you are on your way. This is also how you get to the stars."] },
         { heading: "Your menus", icon: "star", items: ["Press Tab for your phone, your people and your fleets over the view from your ship. Press it again to fly on.", "Your ship and time itself wait while you read, and nothing shoots at you."] },
         { heading: "Land", icon: "flag", items: ["Fly close to one of your bases or colonies and press E."] },
       ],
