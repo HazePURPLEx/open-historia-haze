@@ -53,6 +53,21 @@ import { RELEASES } from "./notesReleases.js";
 // The updates since the notice existed, newest first (new ones at the top); with the past (notesPast.js) they
 // make UPDATES, newest first by date.
 const NEW_UPDATES = [
+  // Plots between the Atlas's real streets (docs/integration/atlas-plots/finding-plots.md).
+  {
+    id: "2026-12-street-plots",
+    kind: "minor",
+    date: "2026-12-28",
+    banners: [{
+      title: "Every block on the Atlas is a plot",
+      items: [
+        "Zoom in on the Atlas until you see the streets, and point anywhere between them: the plot of land there gets an outline.",
+        "Press a plot to open its card: the streets round it, its size, how many buildings are on it, how tall the tallest is, and what the land is mostly used for.",
+        "It works on real streets all over the world. It needs the internet, as the Atlas's streets do.",
+        "You can't buy or build on a plot yet.",
+      ],
+    }],
+  },
   // Known faults outside space, mended (docs/integration/bugs-outside-space/night-28-dec.md).
   {
     id: "2026-12-known-faults",
