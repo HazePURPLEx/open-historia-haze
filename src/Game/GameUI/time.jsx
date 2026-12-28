@@ -4122,7 +4122,7 @@ const DateWidget = ({
             ...dockStyle,
             top: topOffset,
             height: isMobile ? "3.2rem" : "3.5rem",
-            ...(livePlays ? { width: "min(23rem, calc(100vw - 0.9rem))" } : null),
+            ...(livePlays ? { width: `min(${playerCountry && !overDate ? "29rem" : "23rem"}, calc(100vw - 0.9rem))` } : null),
             // The player's country sits beside the date. On phones the standalone
             // pill would cover the date, so stretch the widget; on desktop cap the
             // width so a long fantasy country name ellipsizes instead of sprawling.
@@ -4229,7 +4229,7 @@ const DateWidget = ({
         >
         {isLoading ? <SpinnerRing size={15} tone="rgba(255,255,255,0.28)" /> : clear ? <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 5l11 7-11 7zM17 5h3v14h-3z" /></svg> : "\u00BB"}
         </button>
-        {livePlays && !openPanel && <LiveNews onOpen={() => setPanel("history")} />}
+        {livePlays && !openPanel && <LiveNews date={currentDate} onOpen={() => setPanel("history")} />}
         </div>
         </>
     );

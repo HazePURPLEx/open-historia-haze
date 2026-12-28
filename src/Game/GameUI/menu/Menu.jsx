@@ -6,20 +6,20 @@ import React, { useEffect, useRef, useState } from "react";
 import { useRuntimeState } from "../../../runtime/useRuntimeState.js";
 import { openSpace } from "../../Space/openSpace.js";
 import { useSeatNow } from "../../Space/seat/useSeat.js";
-import { peoplesMet, waitsInSpace } from "../../Space/waiting.js";
+import { hasCrew, peoplesMet, waitsInSpace } from "../../Space/waiting.js";
 import { useEscape, isTyping } from "../useEscape.js";
 import { Icon } from "./icons.jsx";
 import { useOffers } from "./offers.js";
 import "./menu.css";
 
 const PAGES = [["you", "You", "you"], ["people", "People", "people"], ["business", "Business", "business"], ["power", "Power", "power"], ["science", "Science", "science"], ["actions", "Actions", "plan"]];
-const SPACE = [["science", "Research", { tree: true }, ""], ["ship", "Fleets", { place: "fleets" }, "fleets"], ["flag", "Countries", { others: true }, "countries"], ["shield", "Factions", { factions: true }, "factions"], ["people", "People", { place: { page: "people" } }, "people"], ["leaf", "Life", { place: { page: "life" } }, "life"], ["alien", "Aliens", { place: "peoples" }, "aliens"]];
+const SPACE = [["science", "Research", { tree: true }, ""], ["ship", "Fleets", { place: "fleets" }, "fleets"], ["you", "Crew", { place: { page: "crew" } }, "crew"], ["flag", "Countries", { others: true }, "countries"], ["shield", "Factions", { factions: true }, "factions"], ["people", "People", { place: { page: "people" } }, "people"], ["leaf", "Life", { place: { page: "life" } }, "life"], ["alien", "Aliens", { place: "peoples" }, "aliens"]];
 const dateOf = (game) => String(game?.gameDate ?? "").slice(0, 10);
 const manySaid = (count) => (count > 9 ? "9+" : count);
 
 const Item = ({ icon, name, count = 0, on = false, onPress }) => <button type="button" aria-label={count > 0 ? `${name}, ${count} new` : name} aria-current={on ? "page" : undefined} onClick={onPress}><Icon name={icon} /><span>{name}</span>{count > 0 && <i data-no-translate="" aria-hidden="true">{manySaid(count)}</i>}</button>;
 
-function List({ activePanel, onTogglePanel, advisorOpen, onToggleAdvisor, advisorWaits, onSettings, settingsOpen, offers, waits, met, onClose }) {
+function List({ activePanel, onTogglePanel, advisorOpen, onToggleAdvisor, advisorWaits, onSettings, settingsOpen, offers, waits, met, crew, onClose }) {
   const box = useRef(null), pick = (press) => () => { onClose(); press(); }, shut = () => { if (settingsOpen) onSettings(); },
     // (A page that is open stays open: its own × shuts it.)
     toPage = (panel) => pick(() => { shut(); if (activePanel !== panel) onTogglePanel(panel); }), onMap = (press) => pick(() => { shut(); if (activePanel) onTogglePanel(activePanel); press(); });
@@ -43,7 +43,7 @@ function List({ activePanel, onTogglePanel, advisorOpen, onToggleAdvisor, adviso
       {offers.exit && <Item icon="exit" name="Exit game" onPress={pick(offers.exit)} />}
     </div>
     {offers.maps?.some(({ key }) => key === "space") && <div><b>Space</b>
-      {SPACE.filter(([, , , key]) => key !== "aliens" || met).map(([icon, name, to, key]) => <Item key={name} icon={icon} name={name} count={waits[key] || 0} onPress={onMap(() => openSpace(to))} />)}
+      {SPACE.filter(([, , , key]) => (key !== "aliens" || met) && (key !== "crew" || crew)).map(([icon, name, to, key]) => <Item key={name} icon={icon} name={name} count={waits[key] || 0} onPress={onMap(() => openSpace(to))} />)}
     </div>}
   </nav>;
 }
@@ -60,7 +60,7 @@ export function Menu({ activePanel, onTogglePanel, advisorOpen, onToggleAdvisor,
   useEffect(() => { if (!open) return undefined; const away = (event) => { if (!all.current?.contains(event.target)) setOpen(false); }; window.addEventListener("pointerdown", away, true); return () => window.removeEventListener("pointerdown", away, true); }, [open]);
   const any = advisorWaits || offers.phone > 0 || (offers.maps || []).some(({ count }) => count > 0) || Object.values(waits).some((count) => count > 0);
   return <div className="oh-menu" ref={all}>
-    {open && <List {...{ activePanel, onTogglePanel, advisorOpen, onToggleAdvisor, advisorWaits, onSettings, settingsOpen, offers, waits }} met={peoplesMet(world, date).length > 0} onClose={() => setOpen(false)} />}
+    {open && <List {...{ activePanel, onTogglePanel, advisorOpen, onToggleAdvisor, advisorWaits, onSettings, settingsOpen, offers, waits }} met={peoplesMet(world, date).length > 0} crew={hasCrew(world)} onClose={() => setOpen(false)} />}
     <button type="button" className="oh-menu-button" aria-expanded={open} aria-controls="oh-menu-list" onClick={() => setOpen(!open)}><i><Icon name="menu" />{any && <u role="img" aria-label="Something waits for you" />}</i><span>Menu</span> <kbd>Tab</kbd></button>
     {sign}
   </div>;

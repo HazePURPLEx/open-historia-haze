@@ -39,10 +39,10 @@ test("the Game Master puts a base on the Moon or Mars at one of its named places
 });
 
 // Money of his own and what he has found are one person's (runtime/groups.js, playerIsPerson). Whoever runs a country looks, and sees who is where.
-test("in a game run as a country the map has a card to look at, and nothing on it is bought or written", () => {
+test("a country has all but the people with him; in a shared game it has a card to look at, and nothing on it is bought or written", () => {
   const map = read("Game/Space/SpaceMap.jsx"), card = read("Game/Space/Looking.jsx");
-  assert.match(map, /!person \? <Looking at=\{at\} world=\{world\} when=\{when\} go=\{go\} \/>\n\s*: <Here /);
-  assert.match(map, /PAGES\.filter\(\(\[key\]\) => person \|\| TO_LOOK\.has\(key\)\)/); assert.match(map, /TO_LOOK = new Set\(\["", "countries"\]\)/);
+  assert.match(map, /country = !person && Boolean\(player\) && !inSharedGame\(\)/); assert.match(map, /!runs \? <Looking at=\{at\} world=\{world\} when=\{when\} go=\{go\} \/>/);
+  assert.match(map, /pageFor = \(key, \{ person, runs \}\) => person \|\| \(runs && key !== "people"\) \|\| TO_LOOK\.has\(key\)/); assert.match(map, /TO_LOOK = new Set\(\["", "countries"\]\)/);
   assert.doesNotMatch(card, /\bsaid\b|mutateWorldState|fortuneOf|program\.js/); assert.match(card, /othersOn\(world, place, when\.date\)/);
 });
 

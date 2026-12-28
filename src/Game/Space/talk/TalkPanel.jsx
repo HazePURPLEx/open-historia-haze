@@ -19,7 +19,7 @@ const Goods = ({ goods, cash, inCash, money, busy, onBuy }) => <section classNam
   </li>)}</ul>
 </section>;
 
-export function TalkPanel({ name, who = "", said = [], goods = null, cash = 0, inCash = true, money = String, speak, buy, onAnswer, onClose }) {
+export function TalkPanel({ name, who = "", said = [], goods = null, cash = 0, inCash = true, money = String, speak, buy, leave = "Walk on", onAnswer, onClose }) {
   const [lines, setLines] = useState(said), [text, setText] = useState(""), [busy, setBusy] = useState(false), [problem, setProblem] = useState(""), [ended, setEnded] = useState(false), [buying, setBuying] = useState(false), pays = useRef(false), box = useRef(null), list = useRef(null), here = useRef(true);
   const add = (...more) => setLines((was) => [...was, ...more]);
   useEffect(() => { here.current = true; box.current?.focus(); return () => { here.current = false; }; }, []);
@@ -34,7 +34,7 @@ export function TalkPanel({ name, who = "", said = [], goods = null, cash = 0, i
   // (One purchase at a time, however quickly the button is pressed.)
   const take = async (one) => { if (pays.current) return; pays.current = true; setBuying(true); setProblem(""); let done; try { done = await buy(one.id); } finally { pays.current = false; if (here.current) setBuying(false); } if (!here.current) return; if (done?.problem) setProblem(done.problem); else add({ from: "game", text: `${one.name} bought for ${money(one.price)}.` }); };
   return <section className="oh-talk" data-goods={goods ? "" : undefined} aria-label={`Talking to ${name}`} onKeyDown={(event) => { if (event.key === "Escape") { event.stopPropagation(); onClose(); } }}>
-    <header><h2 data-no-translate="">{name}</h2>{who && <p>{who}</p>}<button type="button" onClick={onClose}>Walk on <kbd>Esc</kbd></button></header>
+    <header><h2 data-no-translate="">{name}</h2>{who && <p>{who}</p>}<button type="button" onClick={onClose}>{leave} <kbd>Esc</kbd></button></header>
     <div className="oh-talk-both">
       <div className="oh-talk-words">
         <ol ref={list} aria-live="polite">{lines.map((one, n) => <li key={n} data-from={one.from} data-no-translate={one.from === "game" ? undefined : ""}>{one.text}</li>)}{busy && <li data-from="them" data-waits="" aria-label="They are thinking"><i /><i /><i /></li>}</ol>

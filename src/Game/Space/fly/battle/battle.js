@@ -39,7 +39,7 @@ const lineUp = (state, side) => {
   return rows.map(([kind, at]) => newShip(state, kind, side, at));
 };
 
-/** `rules`: what of FIGHT is another here. `frame`: { at: the middle of it, up, ahead: the way the first side faces }; `balls`: as in flight.js; `sides`: see above; `you`: { side, craft: { key, row } } or null. */
+/** `rules`: what of FIGHT is another here. `frame`: { at: the middle of it, up, ahead: the way the first side faces }; `balls`: as in flight.js; `sides`: see above; `you`: { side, craft: { key, row, mend (his shield comes back so many times as fast: his engineers) } } or null. */
 export const createBattle = ({ seed = 7, frame, balls, sides, you = null, rules = null }) => {
   const up = V(...frame.up).normalize(), ahead = V(...frame.ahead); ahead.addScaledVector(up, -ahead.dot(up)).normalize();
   const state = { seed, rules: { ...FIGHT, ...rules }, dice: sameDice(seed), last: 0, seconds: 0, balls, frame: { at: V(...frame.at), up, ahead }, ships: [], byId: new Map(), shots: [], spare: [], beams: [], events: [], you: null, flight: null, power: "even", aimed: null, order: { do: "free", on: 0 }, down: { ships: [{}, {}], his: 0 }, hit: { bridge: 0, guns: 0, engines: 0, middle: 0 }, over: null, ends: 0, sides: [] };
@@ -49,7 +49,7 @@ export const createBattle = ({ seed = 7, frame, balls, sides, you = null, rules 
   if (you) {
     const face = state.sides[you.side].face, across = V().copy(face).cross(up), at = state.frame.at.clone().addScaledVector(face, -FIGHT.apart / 2 - 74).addScaledVector(across, 30).addScaledVector(up, 17), has = YOURS[you.craft.key] || YOURS[you.craft.hull] || YOURS.kestrel;
     const flight = createFlight({ ship: you.craft.key, row: you.craft.row, seed, at: at.toArray(), ahead: face.toArray(), balls }); flight.targets = []; flight.waits = []; flight.turn.setFromRotationMatrix(m.lookAt(ZERO, face, up)); state.flight = flight;
-    state.you = { id: (state.last += 1), kind: "you", you: true, side: you.side, k: { half: has.half, hull: has.hull, shield: has.shield, worth: 3 }, has, at: flight.at, way: flight.way, turn: flight.turn, hull: has.hull, shield: has.shield * state.sides[you.side].shield, full: has.shield * state.sides[you.side].shield, hitAt: -99, comes: 0, dying: 0, out: 0, gone: false, down: 0, guns: [] }; state.row = you.craft.row; state.ships.push(state.you);
+    state.you = { id: (state.last += 1), kind: "you", you: true, side: you.side, k: { half: has.half, hull: has.hull, shield: has.shield, worth: 3 }, has, mends: has.mends * (you.craft.mend || 1), at: flight.at, way: flight.way, turn: flight.turn, hull: has.hull, shield: has.shield * state.sides[you.side].shield, full: has.shield * state.sides[you.side].shield, hitAt: -99, comes: 0, dying: 0, out: 0, gone: false, down: 0, guns: [] }; state.row = you.craft.row; state.ships.push(state.you);
   }
   for (const one of state.ships) state.byId.set(one.id, one);
   return state;
@@ -222,7 +222,7 @@ const flyShots = (state, dt) => {
 export const stepBattle = (state, input, dt) => {
   state.seconds += dt; const now = state.seconds, { ships } = state; state.beams.length = 0; state.large = ships.filter((one) => one.k.big && !one.gone);
   if (!(Math.floor(now * 2) === Math.floor((now - dt) * 2)) || !state.after) { state.after = new Map(); for (const one of ships) if (there(one) && one.goal) state.after.set(one.goal, (state.after.get(one.goal) || 0) + 1); }
-  if (state.you) { flyYou(state, input, dt); const { you } = state; if (there(you) && now - you.hitAt > state.rules.mendsAfter / powerOf(state, "shield")) you.shield = Math.min(you.full, you.shield + you.has.mends * powerOf(state, "shield") * dt); }
+  if (state.you) { flyYou(state, input, dt); const { you } = state; if (there(you) && now - you.hitAt > state.rules.mendsAfter / powerOf(state, "shield")) you.shield = Math.min(you.full, you.shield + you.mends * powerOf(state, "shield") * dt); }
   for (const one of ships) {
     if (one.you || one.gone || now < one.comes) continue;
     if (one.dying) { one.at.addScaledVector(one.way, dt); one.way.multiplyScalar(1 - 0.1 * dt); one.turn.multiply(q.setFromAxisAngle(a.set(0.3 * one.turnTo, 0.15, 1).normalize(), 0.09 * dt)); if (now - one.dying > FIGHT.dies) { one.gone = true; tell(state, "burst", { ship: one, at: one.at.clone(), way: one.way.clone() }); } continue; }

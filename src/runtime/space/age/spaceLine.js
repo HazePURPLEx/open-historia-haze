@@ -9,6 +9,7 @@ import { diffGameDays, isGameDate } from "../../gameDates.js";
 import { baseOn, handedOver, hasSpace, normalizeSpace, satellitesOn } from "../atWork.js";
 import { placeSaid } from "../places.js";
 import { settleSpace } from "../program.js";
+import { isCountrys } from "../purse.js";
 import { fleetsOf } from "./aloft.js";
 import { TOLD as MAY } from "./dials.js";
 import { factionsPiece } from "./factionsTold.js";
@@ -38,7 +39,8 @@ const fit = (parts) => { for (const one of parts()) if (one.length <= LINE_MOST)
 const UNTOLD = "medicine";
 // `to`: the days until then are still to come (a skip); without it the line looks back to `from`, the day the last one began.
 export const spaceLine = (world, player, { date = "", from = date, to = "", factions = MAY.factions, names = MAY.names, legend = MAY.legend } = {}) => {
-  if (!hasSpace(world) || !isGameDate(date)) return "";
+  // (What a country has up there isn't told: these words are of one person, and no others are agreed.)
+  if (!hasSpace(world) || !isGameDate(date) || isCountrys(world, player)) return "";
   // (Nothing is told of the Errant Moon, weapons.js.)
   const homes = [...coloniesOf(world, date).filter((one) => !one.moon && (!factions || !leftWith(world, one.id))).map((one) => ({ name: one.name, place: one.place, people: one.people, run: governorSaid(world, one.place) })), ...normalizeSpace(world.hisSpace).bases.filter((base) => !handedOver(base, date)).map((base) => ({ name: base.name, place: base.place, people: baseOn(base, date)?.people || 0 })).filter(({ people }) => people)].sort((a, b) => b.people - a.people);
   const fleets = fleetsOf(world).length, craft = Object.values(satellitesOn(world, date)).reduce((sum, one) => sum + one, 0);

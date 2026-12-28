@@ -12,9 +12,10 @@
 //     held            { led, wars, votes }: what of his stayed as he left it. old: the offices that need somebody new. waits: his Actions still queued
 //
 // Pure, but for the time it takes.
+import { coined } from "../coins.js";
 import { addGameDays, diffGameDays, isGameDate } from "../../gameDates.js";
 import { ageOn } from "../../ages.js";
-import { fortuneOf } from "../../character.js";
+import { fortuneOf } from "../purse.js";
 import { isLive } from "../../commitments.js";
 import { leaderOf, samePerson } from "../../leadersChanged.js";
 import { getPoliticalProfile } from "../../politicalActors.js";
@@ -26,7 +27,7 @@ import { himOn } from "./him.js";
 import { monthsOn, stoppedOf, withEarthGoing, withThoseLeft } from "./stopped.js";
 
 const list = (value) => (Array.isArray(value) ? value : []);
-const pounds = (value) => { const n = Math.abs(value), at = [[1e12, "tn"], [1e9, "bn"], [1e6, "m"]].find(([size]) => n >= size); return `${value < 0 ? "-" : ""}£${at ? `${Number((n / at[0]).toPrecision(3)).toLocaleString("en-GB")}${at[1]}` : Math.round(n).toLocaleString("en-GB")}`; };
+const pounds = coined((value) => { const n = Math.abs(value), at = [[1e12, "tn"], [1e9, "bn"], [1e6, "m"]].find(([size]) => n >= size); return `${value < 0 ? "-" : ""}${at ? `${Number((n / at[0]).toPrecision(3)).toLocaleString("en-GB")}${at[1]}` : Math.round(n).toLocaleString("en-GB")}`; });
 const clean = (value) => String(value ?? "").replace(/\s+/g, " ").trim();
 const daySaid = (date) => new Date(`${date}T00:00:00Z`).toLocaleDateString("en-GB", { day: "numeric", month: "long", year: "numeric", timeZone: "UTC" });
 const many = (count, one, more) => `${count.toLocaleString("en-GB")} ${count === 1 ? one : more}`;
