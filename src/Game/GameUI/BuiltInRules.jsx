@@ -4,7 +4,7 @@
 // Who may change a rule, and the admin's padlocks: runtime/rules/locks.js.
 import React, { useDeferredValue, useEffect, useState, useSyncExternalStore } from "react";
 import { RULE, changesOf, loadCatalog, ownChangesOf, withRule } from "../../runtime/rules/builtIn.js";
-import { LEGEND_NUMBERS, LINKS, MOSTS, NUMBERS, PEOPLE_ALOFT, PLOT_NUMBERS, RELIGION, SPACE_CLIMB, SPACE_EXOTIC, SPACE_GOODS, STAND_NUMBERS } from "../../runtime/rules/numbers.js";
+import { FAMILY, LEGEND_NUMBERS, LINKS, MOSTS, NUMBERS, PEOPLE_ALOFT, PLOT_NUMBERS, RELIGION, SPACE_CLIMB, SPACE_EXOTIC, SPACE_GOODS, STAND_NUMBERS } from "../../runtime/rules/numbers.js";
 import { globalTurn, lockOf, lockedRulesOf, onGlobalRules, withLock } from "../../runtime/rules/locks.js";
 import { adminOpen, draftRule } from "../../runtime/rules/adminSide.js";
 import { uiString } from "../../runtime/translator.js";
@@ -23,7 +23,7 @@ export const rulesOfSection = (catalog, section) => {
   const at = new Map((catalog?.headings || []).flatMap(([key, heading], i) => (key === section ? [[i, { heading, rules: [] }]] : [])));
   for (const rule of catalog?.rules || []) at.get(rule[RULE.heading])?.rules.push(rule);
   const groups = [...at.values()].filter((group) => group.rules.length);
-  return section === "simulationRules" && catalog ? [{ heading: "Numbers the game keeps to", rules: NUMBERS.map(asRule) }, { heading: "Buying and building on plots", rules: PLOT_NUMBERS.map(asRule) }, { heading: "Religion", rules: RELIGION.map(asRule) }, { heading: "Your people in space", rules: PEOPLE_ALOFT.map(asRule) }, { heading: "Your legend in space", rules: LEGEND_NUMBERS.map(asRule) }, { heading: "Somebody who wants your job in space", rules: STAND_NUMBERS.map(asRule) }, { heading: "Rare goods in space", rules: SPACE_GOODS.map(asRule) }, { heading: "Exotic worlds in space", rules: SPACE_EXOTIC.map(asRule) }, { heading: "The climb to the stars", rules: SPACE_CLIMB.map(asRule) }, { heading: "What you do in one part and what it does in another", rules: LINKS.map(asRule) }, { heading: "The most of each thing you can have", rules: MOSTS.map(asRule) }, ...groups] : groups;
+  return section === "simulationRules" && catalog ? [{ heading: "Numbers the game keeps to", rules: NUMBERS.map(asRule) }, { heading: "Buying and building on plots", rules: PLOT_NUMBERS.map(asRule) }, { heading: "Religion", rules: RELIGION.map(asRule) }, { heading: "Your family", rules: FAMILY.map(asRule) }, { heading: "Your people in space", rules: PEOPLE_ALOFT.map(asRule) }, { heading: "Your legend in space", rules: LEGEND_NUMBERS.map(asRule) }, { heading: "Somebody who wants your job in space", rules: STAND_NUMBERS.map(asRule) }, { heading: "Rare goods in space", rules: SPACE_GOODS.map(asRule) }, { heading: "Exotic worlds in space", rules: SPACE_EXOTIC.map(asRule) }, { heading: "The climb to the stars", rules: SPACE_CLIMB.map(asRule) }, { heading: "What you do in one part and what it does in another", rules: LINKS.map(asRule) }, { heading: "The most of each thing you can have", rules: MOSTS.map(asRule) }, ...groups] : groups;
 };
 
 

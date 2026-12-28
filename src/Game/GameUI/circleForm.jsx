@@ -117,6 +117,7 @@ export const PersonForm = ({ person, busy, gameDate = "", household = null, onSa
         <Box label="How you met" wide>{text("met", 240)}</Box>
         {person.relationship && <Box label="Between you, in a few words" wide>{text("relationship", 60)}</Box>}
         <Box label="Who they're with (a name, and how it stands)" wide>{text("partner", 160)}</Box>
+        <Box label="Their parents (names, with a comma between)" wide>{text("parents", 160)}</Box>
         {together && <Box label="Together since"><DateInput value={draft.togetherSince} fill={!draft.togetherSince} onChange={(togetherSince) => setDraft((was) => ({ ...was, togetherSince }))} style={field} /></Box>}
         {draft.stage === "girlfriend" && tick("secret", "Keep it secret")}
         {draft.stage === "girlfriend" && draft.secret && <>
