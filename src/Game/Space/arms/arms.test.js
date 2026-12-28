@@ -1,10 +1,12 @@
 import assert from "node:assert/strict";
+import fs from "node:fs";
 import { test } from "node:test";
 import { normalizeCharacter } from "../../../runtime/character.js";
 import { withItemInside, withItemState } from "../../../runtime/belongings.js";
-import { ARMS, armsWithHim } from "../../../runtime/carriedArms.js";
+import { ARMS, armLookOf, ARM_LOOKS, armsWithHim } from "../../../runtime/carriedArms.js";
 import { createHunter, hitHunter, HUNTER, hurtHunter, stepHunter } from "./foes.js";
 import { createOne, createWays, FOLK, hears, hurtOne, stepOne } from "./folk.js";
+import { readMade, isMade } from "./made.js";
 import { cityOf } from "../walk/plan.js";
 import { createTally } from "./tally.js";
 import { createAir, LEAK } from "./leak.js";
@@ -54,4 +56,8 @@ test("people hear a shot and run out through a passage; whoever is shut in choke
   const calm = createOne({ x: 0, z: 0 }), scared = createOne({ x: 4, z: 10 }); hears(scared, { x: 0, z: 20 }); go(calm, 12); go(scared, 25); assert.ok(calm.health === FOLK.health && air.under(calm.x, calm.z) === 0); assert.equal(scared.safe, true); assert.notEqual(air.under(scared.x, scared.z), 0);
   assert.equal(hurtOne(calm, 32, [0, 1]), false); assert.equal(hurtOne(calm, 90, [Math.sin(calm.turn), -Math.cos(calm.turn)]), true); assert.equal(calm.way, 1, "hit from behind, onto the front"); assert.equal(hurtOne(calm, 90), false);
   air.hit(0, 1, 500, [40, 5, 0]); while (air.domes[0].air > 0.3) air.step(1); const left = createOne({ x: 0, z: 5 }); for (let t = 0; t < 200; t += 1 / 10) { air.step(1 / 10); stepOne(left, 1 / 10, all); } assert.equal(left.health, 0); assert.equal(left.choked, true);
+});
+test("a look is only a look: kept in the save, only for its own kind, and every one has its files", () => {
+  const c = normalizeCharacter(JSON.parse(JSON.stringify(normalizeCharacter({ possessions: [{ id: "a", name: "A", arm: "pistol", armLook: "hazard" }, { id: "b", name: "B", arm: "pistol", armLook: "gold" }, { id: "c", name: "C", arm: "rifle", armLook: "hazard" }] })))), [a, b, r] = c.possessions; assert.deepEqual([a.armLook, b.armLook, r.armLook], ["hazard", undefined, undefined]); assert.deepEqual([armLookOf(a), armLookOf(b), armLookOf(r)], ["hazard", "calibrator", ""]);
+  for (const { id } of Object.values(ARM_LOOKS).flat()) { assert.ok(isMade(id)); const file = fs.readFileSync(new URL(`../../../../public/space-age/arms/${id}.bin`, import.meta.url)), made = readMade(file.buffer.slice(file.byteOffset, file.byteOffset + file.byteLength)); assert.deepEqual(Object.keys(made.parts).sort(), ["body", "mag", "slide", "trigger"]); for (const name of ["colour", "faces", "surface", "glow"]) assert.ok(fs.existsSync(new URL(`../../../../public/space-age/arms/${id}-${name}.webp`, import.meta.url)), `${id} ${name}`); }
 });

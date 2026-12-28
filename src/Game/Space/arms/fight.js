@@ -44,7 +44,7 @@ export const createFight = ({ walk, walker, clear = (x, z) => ({ x, z }), solids
   return {
     hold, sparks, get pack() { return packs(); }, range, get gun() { return gun; }, get id() { return id; }, get health() { return health; }, get hunters() { return hunters; }, get marked() { return marked; },
     /** Takes one of his weapons in his hands. */
-    draw(next, kind) { if (next === id && gun) return; if (gun?.burning) sounds.beam(false); id = next; if (!guns.has(id)) guns.set(id, createShooter({ kind })); gun = guns.get(id); Object.assign(gun, { draw: 0, aim: 0, loading: false, load: 0, charge: 0, burning: false }); hold.take(kind); },
+    draw(next, kind, look = "") { if (next === id && gun) return; if (gun?.burning) sounds.beam(false); id = next; if (!guns.has(id)) guns.set(id, createShooter({ kind })); gun = guns.get(id); Object.assign(gun, { draw: 0, aim: 0, loading: false, load: 0, charge: 0, burning: false }); hold.take(kind, look); },
     /** Nothing is in his hands that he no longer has with him. */
     forget(ids) { for (const key of [...guns.keys()]) if (!ids.includes(key)) guns.delete(key); if (!ids.includes(id)) { gun = null; id = ""; hold.away(); } },
     /** The hive comes: `many` at once, from `turn` (radians, the way they come from), between near and far metres off. */

@@ -3,11 +3,12 @@
 //   const foot = useFoot(), mode = useSeat({ kind: "foot", can: !foot.busy, onEsc }), plays = mode === "in" && !foot.busy;  useFootKeys(foot, { plays, mode });
 //   foot.begin(createAfoot({ ..., tell: foot.tell }), { colony, box })  as he steps out;  foot.turn(dt, tall) for every picture, while foot.moves();  foot.end() as he goes.
 import { useEffect, useMemo, useRef, useState } from "react";
-import { armsWithHim } from "../../../runtime/carriedArms.js";
+import { armLookOf, armsWithHim } from "../../../runtime/carriedArms.js";
 import { normalizeCharacter } from "../../../runtime/character.js";
 import { useRuntimeState } from "../../../runtime/useRuntimeState.js";
 import { goOn, holdTime } from "../../Live/clock.js";
 import { isTyping } from "../../GameUI/useEscape.js";
+import { fetchMade } from "../arms/made.js";
 import { createTally } from "../arms/tally.js";
 import { SEES } from "./afoot.js";
 import { writeFought } from "./fought.js";
@@ -20,7 +21,9 @@ export const useFoot = () => {
   const it = useRef(null), box = useRef(null), held = useRef({}), latest = useRef({}), over = useRef({}), tally = useRef(null), town = useRef(""), hush = useRef(0);
   const character = useRuntimeState("world", (world) => world?.character || null), arms = useMemo(() => armsWithHim(normalizeCharacter(character)), [character]);
   // (Nothing is in his hands that he hasn't with him any more.)
-  useEffect(() => { it.current?.fight.forget(arms.map((one) => one.id)); if (!arms.some((one) => one.id === hand)) setHand(""); }, [arms, hand]);
+  useEffect(() => { it.current?.fight.forget(arms.map((one) => one.id)); const one = arms.find(({ id }) => id === hand); if (!one) setHand(""); else it.current?.fight.hold.take(one.arm, armLookOf(one)); }, [arms, hand]);
+  // (How they look is fetched ahead, so that it is there when he draws one.)
+  useEffect(() => { for (const look of new Set(arms.map(armLookOf))) if (look) fetchMade(look).catch(() => {}); }, [arms]);
   const own = useMemo(() => {
     const count = (leaves = false) => { const on = it.current; if (on && tally.current) void writeFought(town.current, tally.current.take(on.air, leaves), on.folk).catch((error) => setSaid(String(error?.message || error))); };
     const rest = () => { held.current = {}; it.current?.sounds.beam(false); it.current?.sounds.wind(0); };
@@ -32,7 +35,7 @@ export const useFoot = () => {
       moves: () => Boolean(it.current) && latest.current.mode === "in" && (latest.current.plays || Boolean(it.current.talks)),
       turn: (dt, tall) => { const on = it.current; on.step(dt, held.current, { tall }); on.draw(); tally.current ||= createTally({ lives: (one) => one.row?.lives !== false }); if (tally.current.due(dt)) count(); held.current.load = false; const { near: next, passes } = on.see(); setNear((had) => (had === next ? had : next)); write(over.current, on, passes, dt); },
       speak: (one) => { it.current.talk(one); setNear(null); setTalk(one); }, hush: () => { it.current?.talk(null); setTalk(null); },
-      take: (n) => { const { arms: all, hand: has } = latest.current, one = all[n]; if (!one || !it.current) return; if (one.id === has) { it.current.fight.forget([]); setHand(""); return; } it.current.fight.draw(one.id, one.arm); setHand(one.id); },
+      take: (n) => { const { arms: all, hand: has } = latest.current, one = all[n]; if (!one || !it.current) return; if (one.id === has) { it.current.fight.forget([]); setHand(""); return; } it.current.fight.draw(one.id, one.arm, armLookOf(one)); setHand(one.id); },
       now: (state) => { latest.current = state; }, count, rest, open: () => setThings(true), shut: () => setThings(false),
       // (Where the mouse can't be kept in the picture he looks round with a button held down.)
       lock: () => { const picture = box.current; if (!picture?.requestPointerLock) { setFree(true); return; } Promise.resolve(picture.requestPointerLock()).then(() => setFree(false)).catch(() => setFree(true)); },

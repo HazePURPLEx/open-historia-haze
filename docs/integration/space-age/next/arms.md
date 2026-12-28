@@ -18,12 +18,19 @@ Built on the walk (`walking.md`, `ce220e820`), and since the evening of 28 Decem
 | `arms/foes.js`, `beast.js` | A hunter of the hive: how it comes, leaps, bites, is hit (`HUNTER`), and its look. |
 | `arms/fight.js` | The fight itself: his shots and what they meet, the pack, his health, the air he breathes. |
 | `arms/models.js`, `kit.js`, `hands.js`, `grown.js`, `hold.js` | The weapons, his gloved hands, and the weapon in view. All made in code; no real maker's weapon. |
+| `arms/made.js`, `public/space-age/arms/` | Ready-made looks the owner found (CC0, makers in `CREDITS.txt`), made light by `scripts/space-age/arm-models/bake.py`. |
 | `arms/sparks.js`, `sounds.js`, `range.js` | Sparks, marks, trails, mist; sounds made on the spot; steel targets. |
 | `scripts/space-age/arms-test/` | The test page. |
 
 ## How a weapon is a thing of his
 
 An ordinary possession with a mark, `arm` (`pistol`, `shotgun`, `rifle`, `long`, `coil`, `beam`). The kind is never read from its name. `armsWithHim` gives those he wears or carries, hands first; what is at home can't be used. An old "Pistol with no papers" has no mark, so it isn't a weapon in the walk until it gets one. There are no rounds to buy, carry or count.
+
+## How it looks
+
+A kind can have more than one look (`ARM_LOOKS` in `carriedArms.js`, kept on the thing as `armLook`). A look changes no number. The pistol has two: `calibrator` (white and blue, its screens show what is in it) and `hazard` (black and yellow). The armoury sells the first, the black market the second, and his Things have "How it looks in your hand". A pistol from before has the first. Which is sold where is our pick. Until its files are there, and if they can't be had, he holds our own make of a pistol.
+
+A new one: a row in `scripts/space-age/arm-models/weapons.py`, `python3 bake.py <name> <file.glb> <folder>`, its measures in `LOOKS` in `made.js`, its row in `ARM_LOOKS`, its maker in `CREDITS.txt`. bake.py needs numpy, scipy, numba, opencv, Pillow, trimesh, embreex and xatlas, and `meshoptimizer` beside lighten.mjs. Lettering is taken off there.
 
 ## Where he gets them, in the game
 

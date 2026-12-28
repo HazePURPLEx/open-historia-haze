@@ -2,6 +2,7 @@
 // Our own makes, after no real maker's: millimetres, 0 where the web of the thumb lies on the grip, the muzzle forwards. What moves is a part of its own.
 import { Group, Mesh } from "three";
 import { builder, KIND, oblong, soft } from "./kit.js";
+import { madeArm, madeNow } from "./made.js";
 
 const GLOW = (color) => ({ color, rough: 0.4, metal: 0, kind: KIND.glow, wear: 0 });
 // The grip every long weapon has, and the trigger with its guard.
@@ -107,11 +108,11 @@ const BEAM = () => {
 const MAKERS = Object.freeze({ pistol: PISTOL, shotgun: SHOTGUN, rifle: RIFLE, long: LONG, coil: COIL, beam: BEAM });
 export const ARM_KINDS = Object.freeze(Object.keys(MAKERS));
 
-/** One weapon: { group, parts, muzzle, sight, … }, in metres; `stuff` is createArmStuff's, `pane` what the glass of its sight is made of. */
-export const createArm = (kind, { stuff, pane = null }) => {
-  const made = MAKERS[kind](), group = new Group(), parts = {}, own = []; const add = (from) => { const shape = from.done(), mesh = new Mesh(shape, stuff); own.push(shape); mesh.castShadow = false; mesh.receiveShadow = true; mesh.frustumCulled = false; return mesh; };
-  group.add(add(made.body)); for (const [name, from] of Object.entries(made.parts)) { parts[name] = add(from); group.add(parts[name]); }
-  if (pane) for (const [f, y, w, h] of made.glass || []) { const b = builder(); b.of("glass").along(oblong(-w, w, y - h, y + h, 3), f, f + 0.4, { b: 0 }); const shape = b.done(), mesh = new Mesh(shape, pane); own.push(shape); mesh.frustumCulled = false; mesh.renderOrder = 8; group.add(mesh); parts.pane = mesh; }
+/** One weapon: { group, parts, muzzle, sight, … }, in metres; `stuff` is createArmStuff's, `pane` what the glass of its sight is made of; `look`: one of the ready-made ones (made.js), where it has been fetched. */
+export const createArm = (kind, { stuff, pane = null, look = "" }) => {
+  const ready = Boolean(look && madeNow(look)), made = ready ? madeArm(look, stuff) : MAKERS[kind](), group = new Group(), parts = ready ? made.parts : {}, own = ready ? made.own : []; const add = (from) => { const shape = from.done(), mesh = new Mesh(shape, stuff); own.push(shape); mesh.castShadow = false; mesh.receiveShadow = true; mesh.frustumCulled = false; return mesh; };
+  if (ready) group.add(...made.still, ...Object.values(parts)); else group.add(add(made.body)); if (!ready) for (const [name, from] of Object.entries(made.parts)) { parts[name] = add(from); group.add(parts[name]); }
+  if (pane) for (const [f, y, w, h] of made.glass || []) { const b = builder(); b.of("glass").along(oblong(-w, w, y - h, y + h, 3), f, f + 0.4, { b: 0 }); const shape = b.done(), mesh = new Mesh(shape, pane); own.push(shape); mesh.frustumCulled = false; mesh.renderOrder = 8; (ready ? parts.slide : group).add(mesh); parts.pane = mesh; }
   const m = (p) => p && p.map((v) => v / 1000), [mf, my] = made.muzzle, [sy, sf] = made.sight, [ff, fy] = made.fore;
-  return { kind, group, parts, muzzle: { x: 0, y: my / 1000, z: -mf / 1000 }, sight: { y: sy / 1000, z: -sf / 1000 }, scope: Boolean(made.scope), dot: made.dot || "", glass: (made.glass || []).map(m)[0] || null, eject: made.eject ? { x: made.eject[0] / 1000, y: made.eject[1] / 1000, z: -made.eject[2] / 1000 } : null, down: made.down, hold: made.hold, fore: { y: fy / 1000, z: -ff / 1000 }, port: m(made.port) || null, dispose() { for (const one of own) one.dispose(); group.removeFromParent(); } };
+  return { kind, look: ready ? look : "", rounds: made.rounds || null, group, parts, muzzle: { x: 0, y: my / 1000, z: -mf / 1000 }, sight: { y: sy / 1000, z: -sf / 1000 }, scope: Boolean(made.scope), dot: made.dot || "", glass: (made.glass || []).map(m)[0] || null, eject: made.eject ? { x: made.eject[0] / 1000, y: made.eject[1] / 1000, z: -made.eject[2] / 1000 } : null, down: made.down, hold: made.hold, fore: { y: fy / 1000, z: -ff / 1000 }, port: m(made.port) || null, dispose() { for (const one of own) one.dispose(); group.removeFromParent(); } };
 };

@@ -177,6 +177,7 @@ const NEW_UPDATES = [
         "Every world pulls as hard as it really does, so on the Moon you jump high. Where there is no air you see the stars by day.",
         "An hour of the day takes a minute while you walk. The light goes with it, and of an evening the bar opens and others are out.",
         "Press I for your things, and 1 to 9 for the weapons you have with you. What you do counts: the dead stay dead, and a broken dome has to be mended. It is one change, with its Undo.",
+        "Your pistol comes in two looks: white and blue with a small screen that counts the rounds left, or black and yellow. Change it in your things.",
       ],
     }],
   },

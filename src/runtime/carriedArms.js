@@ -13,9 +13,15 @@ export const ARMS = Object.freeze({
   coil: arm("coil", "Coil rifle", "Magnets throw a steel dart through everything in its way.", 12, { harm: 170, many: 1, every: 0.85, wide: [1.4, 0], kick: 1.7, reload: 2.2, zoom: 2, reach: 1500, charge: 0.28, through: true }),
   beam: arm("beam", "Beam rifle", "Burns whatever you hold it on.", 100, { harm: 240, many: 1, every: 0, wide: [0, 0], kick: 0, zoom: 1.6, reach: 800, burns: true }),
 });
+// How a weapon looks in the hand, where there is more than one way: looks only, every number stays that of its kind. The first is what one without a word on it has. The models: Game/Space/arms/made.js.
+const look = (id, name) => Object.freeze({ id, name });
+export const ARM_LOOKS = Object.freeze({ pistol: Object.freeze([look("calibrator", "White and blue, with a screen"), look("hazard", "Black and yellow")]) });
+export const looksOf = (kind) => (Object.hasOwn(ARM_LOOKS, kind ?? "") ? ARM_LOOKS[kind] : []);
+/** Which of them it has: its own, or the first of its kind; "" for a kind with one look. */
+export const armLookOf = (item) => { const all = looksOf(item?.arm); return (all.find((one) => one.id === item.armLook) || all[0])?.id || ""; };
 export const armOf = (item) => (Object.hasOwn(ARMS, item?.arm ?? "") ? ARMS[item.arm] : null);
 /** An item's own fields here, read from a raw record: only what is set is kept. */
-export const armFields = (raw) => { const kind = armOf(raw); return kind ? { arm: kind.id } : {}; };
+export const armFields = (raw) => { const kind = armOf(raw); return kind ? { arm: kind.id, ...(looksOf(kind.id).some((one) => one.id === raw.armLook) ? { armLook: raw.armLook } : {}) } : {}; };
 const FIRST = ["right-hand", "left-hand", "holster", "waist", "back"];
 /** The weapons he has with him: in his hands first, then his holster and his back, then the rest as he owns them. */
 export const armsWithHim = (character) => { const all = character?.possessions || [], rank = (item) => { const bag = item.inside && all.find((one) => one.id === item.inside), n = FIRST.indexOf(item.place || bag?.place); return n < 0 ? FIRST.length : n; }; return all.filter((item) => armOf(item) && (item.wearing || item.carried)).map((item, n) => ({ item, n })).sort((a, b) => rank(a.item) - rank(b.item) || a.n - b.n).map(({ item }) => item); };
