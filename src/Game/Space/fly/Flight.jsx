@@ -9,6 +9,7 @@ import { JSON_URLS, readJson } from "../../../runtime/assets.js";
 import { mutateWorldState } from "../../../runtime/gameState.js";
 import { reduceMotionEnabled } from "../../../runtime/mapSettings.js";
 import { getRuntimeValue } from "../../../runtime/runtimeStore.js";
+import { useRuntimeState } from "../../../runtime/useRuntimeState.js";
 import { spaceSound } from "../../../runtime/spaceSound.js";
 import { isGone } from "../../../runtime/space/age/gone.js";
 import { himOn } from "../../../runtime/space/age/him.js";
@@ -117,11 +118,11 @@ export default function Flight({ said, go, bars, onEnd, wish }) {
     else if (mode === "map" && had !== "map") keepWhere();
   }, [stage, mode, wish, again, keepWhere, leave]);
 
-  // What changes there while he flies: a superweapon comes, or the world goes. (As he is down on the ground, once he is up again.)
-  const day = useDay(""); useEffect(() => {
+  // What changes there while he flies: a superweapon comes, or the world goes. (As he is down on the ground, once he is up again. What he ordered on the map may be written only when he is back in his seat.)
+  const day = useDay(""), space = useRuntimeState("world", (world) => world?.hisSpace); useEffect(() => {
     if (stage !== "fly" || mode !== "in" || !stood.current) return; const { place, gone, arms } = stood.current, now = today(), { gone: went, arms: there } = asIs(place, now);
     if (went !== gone || JSON.stringify(there) !== arms) again().catch((error) => { console.warn("[flight]", error); latest.current.onEnd(); });
-  }, [day, stage, mode, again, asIs]);
+  }, [day, space, stage, mode, again, asIs]);
 
   // --- The picture
   useEffect(() => {
