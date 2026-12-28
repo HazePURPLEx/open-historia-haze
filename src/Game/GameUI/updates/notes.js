@@ -53,6 +53,24 @@ import { RELEASES } from "./notesReleases.js";
 // The updates since the notice existed, newest first (new ones at the top); with the past (notesPast.js) they
 // make UPDATES, newest first by date.
 const NEW_UPDATES = [
+  // Designing his own ships (docs/integration/space-age/next/design-ships.md). It goes out with flying them: the date is the day it does.
+  {
+    id: "2026-12-design-ships",
+    kind: "major",
+    date: "2026-12-28",
+    banners: [{
+      theme: "spaceAge",
+      scene: "design",
+      title: "Design your own ships",
+      lead: "Pick the hull, guns, engines and colours, then see your whole fleet wearing them.",
+      sections: [
+        { heading: "Put it together", icon: "gear", items: ["Open Space, press Fleets, then Design your ships.", "Four hulls, four guns and three engines, and every part fits every other. Ten paints and five engine lights."] },
+        { heading: "All your ships", icon: "star", items: ["Your Cruisers take the design, and your other ships its colours, on every map.", "It costs nothing, and you can change it on any day."] },
+        { heading: "When you fly it", icon: "eye", items: ["Fly it yourself once you have bought any ship. It costs nothing more.", "The hull sets how fast it is and how it turns, the gun how it shoots. Each engine is better at one thing.", "You can change the engines' numbers under Rules & AI."] },
+      ],
+      button: "To the yard",
+    }],
+  },
   // Exotic planets (docs/integration/space-age/next/exotic.md).
   {
     id: "2026-12-exotic-planets",

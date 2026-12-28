@@ -69,6 +69,9 @@ export const NUMBERS = Object.freeze([
   { id: "n-seed-price", usual: 2, none: 0, text: "The price of the Black Seed, in years of what space brings you: {n}. A year counts as £100 billion at least." },
   { id: "n-seed-build", usual: 5, none: 0, text: "The Black Seed takes {n} years to build." },
   { id: "n-seed-regions", usual: 16, none: 0, text: "You need {n} regions of the galaxy to build the Black Seed." },
+  { id: "n-ship-starts", usual: 50, none: 100, text: "With a Main drive, the ship you fly is up to speed in {n}% of the usual time." },
+  { id: "n-ship-turn", usual: 20, none: 0, text: "With a Cluster engine, the ship you fly turns {n}% quicker." },
+  { id: "n-ship-speed", usual: 20, none: 0, text: "With a Long burner, the ship you fly is {n}% faster." },
   { id: "n-bodies", usual: 2, text: "A time skip founds at most {n} new government bodies by itself." },
   { id: "n-dev", usual: 1, only: true, text: "Dev mode can be switched on under Cheats, in Dev mode. While it is on, any superweapon can be put at any star, for nothing, and does what you tell it at once; the great works cost nothing and need nothing first; and what you build in Space is finished at once." },
 ]);
