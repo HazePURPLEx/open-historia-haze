@@ -1,4 +1,4 @@
-# blender-python own-head.py <head.glb> <out folder> [triangles] [picture]   A Meshy head with its hair and jewels on, made light enough to draw, its form kept in a picture of its slopes,
+# blender-python own-head.py <head.glb> <out folder> [triangles] [picture] [parts.npz]   A Meshy head with its hair and jewels on, made light enough to draw, its form kept in a picture of its slopes,
 # and its neck laid on the neck of the `seer` body of base-out.js. A trial for the design pictures; nothing in the game is changed.
 import sys, json, bpy, numpy as np
 from mathutils import Vector
@@ -52,4 +52,8 @@ uv = np.empty(len(me.loops) * 2, np.float32); me.uv_layers[0].data.foreach_get("
 key = np.concatenate([F[F2].reshape(-1, 1).astype(np.float64), uv.reshape(-1, 2).round(6)], 1); u, first, back = np.unique(key, axis=0, return_index=True, return_inverse=True); v = u[:, 0].astype(int); at = Q[v]; at_w = w[v]
 # (back into the place where the body stands)
 yaw = o["yaw_spine05"]; turn = lambda p: np.stack([p[:, 0] * np.cos(yaw) + p[:, 2] * np.sin(yaw), p[:, 1], -p[:, 0] * np.sin(yaw) + p[:, 2] * np.cos(yaw)], 1); at = turn(at) + [r[0], 0, r[2]]
-json.dump({"pos": at.round(5).ravel().tolist(), "nor": turn(nor[v]).round(3).ravel().tolist(), "uv": uv.reshape(-1, 2)[first].round(5).ravel().tolist(), "on": at_w.round(3).tolist(), "ix": back.ravel().tolist()}, open(f"{out}/head.json", "w")); print("points", len(at))
+parts = {}
+if len(sys.argv) > 5:   # (skin, hair and jewels told apart by own-head-parts.py; `rest`: where a point lies in the file)
+    from scipy.spatial import cKDTree
+    k = np.load(sys.argv[5]); near = cKDTree(k["P"]).query(P[v], workers=-1)[1]; j = k["jewel"][near][back.reshape(-1, 3)].any(1); parts = {"skin": k["skin"][near].round(3).tolist(), "rest": P[v].round(4).ravel().tolist(), "jewel": np.flatnonzero(j).tolist()}
+json.dump({"pos": at.round(5).ravel().tolist(), "nor": turn(nor[v]).round(3).ravel().tolist(), "uv": uv.reshape(-1, 2)[first].round(5).ravel().tolist(), "on": at_w.round(3).tolist(), "ix": back.ravel().tolist(), **parts}, open(f"{out}/head.json", "w")); print("points", len(at))
