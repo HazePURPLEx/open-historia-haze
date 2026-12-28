@@ -52,6 +52,7 @@ import {
   normalizeMissingBasemap,
   pickHubProvenance,
 } from "./hubProvenance.js";
+import { isAsShipped } from "./bundledScenarios.js";
 import { movedCampaign } from "./campaignMove.js";
 import { planRestorePointSlots, publicRestorePointIndex } from "./restorePoints.js";
 import { scenarioMusicField } from "./scenarioMusic.js";
@@ -5066,6 +5067,8 @@ const exportGameBundle = (gameId) => {
       // embed, so the zip travels as a pointer and the receiver is left in
       // exactly the position the sender is in, which is the honest answer.
       missing: Boolean(scenario?.missing),
+      // One that ships with the game travels all the same, as the other machine may have another version of it, and nobody is asked about it.
+      shipped: !scenario?.missing && isAsShipped({ store: { exportScenarioBundle }, dataDir: SERVER_DATA_DIR }, game.scenarioId),
       scenarioId: game.scenarioId,
       // Only worth measuring when the map might actually have to travel.
       scenarioBytes:

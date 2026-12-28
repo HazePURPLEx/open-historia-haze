@@ -44,7 +44,7 @@ export const WAYS = Object.freeze({
 const step = (value, or) => { const n = Math.round(Number(value)); return Number.isFinite(n) && n > 0 ? Math.min(5, n) : or; };
 const goodOf = (raw, or) => Object.fromEntries(Object.keys(GOOD).map((key) => [key, step(raw?.[key], or[key])]));
 const canOf = (raw) => Object.keys(CAN).filter((key) => list(raw).includes(key));
-const LOT_MOST = 1e10; // (many makings can come ready on one day)
+export const LOT_MOST = 1e10; // (many makings can come ready on one day)
 const whole = (value) => Math.max(0, Math.min(LOT_MOST, Math.floor(Number(value)) || 0));
 export const slugOf = (value) => fold(value).replace(/[^\p{L}\p{N}]+/gu, "-").replace(/^-+|-+$/g, "") || "unit";
 // (Lots ready on one day are one; and past so many the first two are, by the earlier day, so that none he paid for is lost or late.)
