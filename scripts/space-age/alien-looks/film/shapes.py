@@ -10,4 +10,6 @@ for i, k in enumerate(keys): x = (i - (len(keys) - 1) / 2) * 1.32; me = mesh(k, 
 sky([(-1, (0.02, 0.02, 0.022)), (0, (0.055, 0.057, 0.061)), (1, (0.10, 0.105, 0.115))]); bpy.ops.mesh.primitive_plane_add(size=60); bpy.context.object.data.materials.append(plain("floor", (0.035, 0.036, 0.038), fog, (0, 0), 0.42))
 n = len(keys)
 lamp("AREA", (-3.2, -3.4, 4.6), (0, 0, 1.3), 190 * n ** 0.7, (1, 0.95, 0.88), 2.2); lamp("AREA", (3.2, 2.2, 3.4), (0, 0, 1.4), 280 * n ** 0.7, (0.75, 0.87, 1), 1.8); lamp("AREA", (-3.4, 2.2, 2.2), (0, 0, 1.2), 150 * n ** 0.7, (0.85, 0.92, 1), 1.5); lamp("AREA", (0.6, -4.5, 0.6), (0, 0, 1.2), 40 * n ** 0.7, (1, 0.92, 0.84), 3)
+V = sys.argv[7] if len(sys.argv) > 7 else ""
+if V: {"hand": lambda: camera((-0.9, -2.3, 1.25), (-0.47, 0, 1.22), 110), "feet": lambda: camera((0.3, -2.6, 0.55), (0.03, 0, 0.16), 75), "head": lambda: camera((0.35, -2.6, 1.75), (0, 0, 1.98), 85)}[V](); shoot(out, 1.0, bloom=0.07); sys.exit()
 camera((0, -8.4, 0.62), (0, 0, 1.13), 82 if view == "all" else 96); shoot(out, 1.0, bloom=0.07)
