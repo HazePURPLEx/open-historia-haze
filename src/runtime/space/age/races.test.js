@@ -1,6 +1,6 @@
 // Whose is what among the great peoples.
 import assert from "node:assert/strict"; import { test } from "node:test";
-import { asFolk, folkOf, OWNERS, speakerOf, withRace } from "./races.js";
+import { asFolk, folkOf, looksOf, OWNERS, shipOf, speakerOf, withRace } from "./races.js";
 import { withKnown } from "./others.js"; import { ageOf } from "./record.js"; import { letsIn, stationsOn } from "./stations.js"; import { homeOf } from "./homes.js"; import { folkAboard, saysAboard } from "./stationFolk.js";
 
 const DAY = "2036-04-01", met = () => withKnown({ hisSpace: { on: DAY } }, "liss", "met", DAY);
@@ -15,3 +15,4 @@ test("who is about in their street is of their people, each with a name of their
 });
 test("everybody else's street stays as it was", () => { assert.equal(folkOf("you"), null); assert.equal(folkOf("country:France"), null); assert.equal(folkAboard({ id: "a", owner: "you" }, DAY, []).some((one) => one.race), false); });
 test("each thing has one owner, and more people than names keep their own", () => { for (const of of Object.values(OWNERS)) assert.equal(typeof of, "string"); assert.equal(speakerOf("liss").name, "Ilvane"); assert.equal(speakerOf("hurn"), null); const rows = Array.from({ length: 20 }, (_, n) => ({ name: `Ann ${n}`, drawn: "her" })); assert.equal(new Set(asFolk(folkOf("other:liss"), rows).map(({ name }) => name)).size, 20); });
+test("a people's own ship goes round what is theirs and fights for them, and nobody else's does", () => { assert.equal(shipOf("other:liss"), "golden"); assert.deepEqual(looksOf("other:liss"), { cruiser: "golden" }); for (const who of ["you", "country:France", "other:nobody", undefined]) { assert.equal(shipOf(who), ""); assert.deepEqual(looksOf(who), {}); } });

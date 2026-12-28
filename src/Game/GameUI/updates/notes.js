@@ -53,6 +53,21 @@ import { RELEASES } from "./notesReleases.js";
 // The updates since the notice existed, newest first (new ones at the top); with the past (notesPast.js) they
 // make UPDATES, newest first by date.
 const NEW_UPDATES = [
+  // The great peoples as they look (Game/Space/races/): the Liss first.
+  {
+    id: "2027-01-meet-the-liss",
+    kind: "minor",
+    date: "2027-01-03",
+    banners: [{
+      title: "Meet the Liss",
+      items: [
+        "Ilvane speaks for the Liss, and she stands before you alive: on the day you meet them, and on their page under Aliens. She changes her form as she likes.",
+        "Celestial Ring, a station of the Liss, hangs over their home from the day you have met. Dock there and walk among them. They let you in for as long as they don't think badly of you.",
+        "Long ships in white and gold go round it. One like them is the white ship that watches the solar system.",
+      ],
+      button: "To the stars",
+    }],
+  },
   // The clear view: one Menu button, small cards, smaller letters (src/Game/GameUI/menu/, src/Game/Space/near/).
   {
     id: "2027-01-clear-view",

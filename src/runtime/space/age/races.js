@@ -11,6 +11,7 @@ export const OWNERS = Object.freeze({
   ilvane: "liss",
   "liss-folk": "liss",
   "celestial-ring": "liss",
+  golden: "liss",
 });
 
 // Who speaks for a people to somebody they meet: `kind`, a body (Game/Space/races/looks.js), and `home`, what is behind them (faceToFace.js).
@@ -27,11 +28,19 @@ const FOLK = Object.freeze({
 // A station that stands at their home from the day he has met them. `size` and `look`: stations.js; `people`: how many live there.
 const STATIONS = Object.freeze({ "celestial-ring": Object.freeze({ name: "Celestial Ring", size: "twin", look: "arms", people: 18000 }) });
 
+// Their ships, by their names in Game/Space/ships/fleetShips.js, and which kind of a battle (battleKinds.js) each is.
+const SHIPS = Object.freeze({ golden: "cruiser" });
+
 const theirs = (id, rows) => Object.keys(rows).filter((key) => OWNERS[key] === id);
 /** Who speaks for a people, or null where nobody is made yet. */
 export const speakerOf = (id) => SPEAKERS[theirs(id, SPEAKERS)[0]] || null;
 /** The people of a party's streets (parties.js), or null where they look as people of the Earth do. */
 export const folkOf = (owner) => { const read = partyRead(owner); return read?.kind === "other" ? FOLK[theirs(read.id, FOLK)[0]] || null : null; };
+const shipsOf = (owner) => { const read = partyRead(owner); return read?.kind === "other" ? theirs(read.id, SHIPS) : []; };
+/** Which ship goes round what a party (parties.js) has, or "". */
+export const shipOf = (owner) => shipsOf(owner)[0] || "";
+/** What the ships of a party look like in a battle, by their kind: { cruiser: "golden" }. */
+export const looksOf = (owner) => Object.fromEntries(shipsOf(owner).map((key) => [SHIPS[key], key]));
 /** Those about in a street of theirs, in the place of the ones who would be there: the same rows with names and bodies of that people, no two of one name. */
 export const asFolk = (folk, rows) => {
   const had = new Set(); return rows.map((row) => { const names = folk[row.drawn], from = Math.floor(chance(`folk ${row.name}`)() * names.length), name = names.map((_, n) => names[(from + n) % names.length]).find((one) => !had.has(one)) || row.name; had.add(name); return { ...row, name, race: folk.kind }; });

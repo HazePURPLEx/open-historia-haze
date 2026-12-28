@@ -8,6 +8,7 @@ import { createBeside } from "./beside.js";
 import { createEarth, createSky } from "./earth.js";
 import { changeShip, createFlight, DRONES, EARTH, groundAt, MOST_ROCKS, nearest, ROCKS, SHIPS, step } from "./flight.js";
 import { overWorld } from "../seat/seat.js";
+import { createGuard } from "../races/guard.js";
 import { createStation } from "../stations/look.js";
 import { berthOf, clearOf, createGlide, halfOf, hangs, keepOff, OVER, REACH } from "../stations/near.js";
 import { METRES } from "../../../runtime/space/shipSizes.js";
@@ -52,7 +53,7 @@ export const createFly = (canvas, { place: first_, calm = false, craft: first = 
     const its = next.balls.map((one) => ({ ...one, at: V(...(one.at || [0, 0, 0])) })), sun = V(...next.sun).normalize();
     return { place: next, balls: its, sun, worlds: [next.earth ? createEarth(next.earth.maps, next.earth.towns, EARTH) : createWorld({ ...next.world, sunny: next.sunny }, its[0].r), ...(next.giant ? [createGiant({ ...next.giant, sunny: next.sunny }, its[1].r, its[1].at)] : next.twin ? [createWorld({ ...next.twin, sunny: next.sunny }, its[1].r, its[1].at)] : [])], sky: next.heavens || heavens || createSky(renderer, sun, { size: next.sunSize, ours: Boolean(next.earth), star: next.star, balls: its }), beside: next.beside ? createBeside(next.beside, its) : null };
   };
-  const putAside = () => { for (const one of worlds) { far.remove(one.shell); scene.remove(one.solid); one.dispose(); } for (const { look: its } of stations) { scene.remove(its.group); its.dispose(); } stations = []; glide = null; if (sky) { far.remove(sky.group); sky.dispose(); } if (beside) { far.remove(beside.group); beside.dispose(); } };
+  const putAside = () => { for (const one of worlds) { far.remove(one.shell); scene.remove(one.solid); one.dispose(); } for (const { look: its, guard } of stations) { scene.remove(its.group); its.dispose(); if (guard) { scene.remove(guard.group); guard.dispose(); } } stations = []; glide = null; if (sky) { far.remove(sky.group); sky.dispose(); } if (beside) { far.remove(beside.group); beside.dispose(); } };
   const take = (made) => {
     putAside(); ({ place, balls, worlds, sky, beside } = made); if (beside) far.add(beside.group); SUN.copy(made.sun); BELOW.set(...(place.below || [0.14, 0.24, 0.42])); begin = { at: place.begin.at, ahead: place.begin.ahead, balls }; far.add(sky.group, ...worlds.map((one) => one.shell)); scene.add(...worlds.map((one) => one.solid));
     by = near = undefined; lands = []; his(); leftOut();
@@ -63,8 +64,8 @@ export const createFly = (canvas, { place: first_, calm = false, craft: first = 
   let near, by; const turned = new THREE.Quaternion();
   const follow = () => { for (const one of stations) { const { at, turn } = hangs(placeOf(one.lng, one.lat, 1), near.r + near.low + OVER); if (place.system) { place.system.drive.turned(near, turned); at.applyQuaternion(turned).add(near.at); turn.premultiply(turned); } one.at.copy(at); one.turn.copy(turn); one.look.group.position.copy(at); one.look.group.quaternion.copy(turn); } };
   const hangUp = (marks) => {
-    const had = stations; glide = null; stations = marks.filter((one) => one.dock).map(({ key, size = "outpost", lng, lat }) => { const look = had.find((one) => one.key === key && one.size === size)?.look || createStation(size); if (!look.group.parent) scene.add(look.group); return { key, size, lng, lat, look, at: V(), turn: new THREE.Quaternion() }; });
-    for (const one of had) if (!stations.some(({ look: its }) => its === one.look)) { scene.remove(one.look.group); one.look.dispose(); } follow();
+    const had = stations; glide = null; stations = marks.filter((one) => one.dock).map(({ key, size = "outpost", lng, lat, ships }) => { const was = had.find((one) => one.key === key && one.size === size), look = was?.look || createStation(size), guard = was ? was.guard : ships ? createGuard(ships) : null; if (!look.group.parent) scene.add(look.group); if (guard && !guard.group.parent) scene.add(guard.group); return { key, size, lng, lat, look, guard, at: V(), turn: new THREE.Quaternion() }; });
+    for (const one of had) if (!stations.some(({ look: its }) => its === one.look)) { scene.remove(one.look.group); one.look.dispose(); if (one.guard) { scene.remove(one.guard.group); one.guard.dispose(); } } follow();
   };
   // (A place he can land at stands on the ground of its world, and a station over it.)
   const landsAt = (marks, ball) => marks.map((one) => { const station = one.dock && stations.find(({ key }) => key === one.key); return { ...one, station, at: station ? station.at : placeOf(one.lng, one.lat, ball.r), r: station ? halfOf(station.size) : 5 }; });
@@ -95,7 +96,7 @@ export const createFly = (canvas, { place: first_, calm = false, craft: first = 
   // Small pieces that only fly off and are gone: nothing hits them.
   const chip = (at, r, quick, tone, way) => { if (chips.length > 60) chips.shift(); chips.push({ at: at.clone(), way: V(dice() - 0.5, dice() - 0.5, dice() - 0.5).normalize().multiplyScalar(quick * (0.4 + dice())).add(way), r, tone, shape: Math.floor(dice() * SHAPES), turn: new THREE.Quaternion(), axis: V(dice() - 0.5, dice() - 0.5, dice() - 0.5).normalize(), age: 9, left: 1.5 + 2 * dice() }); };
 
-  const kept = (dt) => { for (const one of stations) { keepOff(one, state, ship.long * METRES * 0.5, seconds); for (const each of state.targets) if (each.kind === "rock") clearOf(one, each); else if (keepOff(one, each, each.r * METRES, seconds) && each.way.lengthSq() < 4) each.way.setLength(2); } return dt; };
+  const kept = (dt) => { for (const one of stations) { keepOff(one, state, ship.long * METRES * 0.5, seconds); one.guard?.keepOff(state, ship.long * 0.5); for (const each of state.targets) if (each.kind === "rock") clearOf(one, each); else if (keepOff(one, each, each.r * METRES, seconds) && each.way.lengthSq() < 4) each.way.setLength(2); } return dt; };
   // In the hyperdrive the dust goes by as long thin lines, the longer the quicker he goes: far slower than he does, or nothing of it could be seen.
   let quick = 0; const rushing = (dt) => { const front = V(0, 0, -1).applyQuaternion(state.turn), flow = 60 + 75 * Math.log10(1 + quick / 60), reach = 90; for (const one of dust) { one.addScaledVector(front, -flow * dt); spot.copy(one).sub(state.at); const on = spot.dot(front), off = spot.addScaledVector(front, -on).length(); if (on < -20 || on > reach * 1.4 || off > reach * 0.6) { const a = dice() * Math.PI * 2, wide = 5 + reach * 0.45 * Math.sqrt(dice()); one.set(Math.cos(a) * wide, Math.sin(a) * wide, -reach * (0.2 + 1.1 * dice())).applyQuaternion(state.turn).add(state.at); continue; } const much = 1.1 * Math.min(1, quick / 2000) * Math.min(1, (reach * 1.4 - on) / 40); sparks.show(one, 0.07, [0.62 * much, 0.8 * much, much], 1, front.clone().multiplyScalar(-flow * (calm ? 0.01 : 0.075))); } };
   const draw = (flying, dt) => {
@@ -104,7 +105,7 @@ export const createFly = (canvas, { place: first_, calm = false, craft: first = 
     // (Whichever is nearer lies over the other.)
     if (worlds[1]) worlds[1].shell.renderOrder = nearest(state, camera.position).ball === balls[1] ? -4 : -6;
     const seen = { tall: height * ratio, aspect: camera.aspect, lens: (camera.fov * Math.PI) / 180, seconds }; for (const one of worlds) one.set({ ...seen, eye: camera.position, sun: SUN }); sky.set({ eye: camera.position, ratio, ...seen }); beside?.set({ camera, sun: SUN, seconds, much: much < 0.995 ? 1 : 0 }); rush.set({ much, turn: state.turn, eye: camera.position, seconds, calm }); for (const one of worlds) one.shell.visible = much < 0.995;
-    for (const one of stations) one.look.set({ seconds, sun: SUN, eye: camera.position, earth: down, below: BELOW });
+    for (const one of stations) { one.look.set({ seconds, sun: SUN, eye: camera.position, earth: down, below: BELOW }); one.guard?.set({ station: one, seconds, sun: SUN, eye: camera.position, earth: down, below: BELOW }); }
     rocks.set([...state.targets.filter((one) => one.kind === "rock"), ...chips]); let n = 0;
     for (const one of state.targets) if (one.kind === "drone" && n < drones.length) { const it = drones[n]; n += 1; it.group.visible = true; it.group.position.copy(one.at); it.group.quaternion.copy(one.turn); it.group.scale.setScalar(Math.min(1, one.age)); it.set({ burn: 0.6, sun: SUN, eye: camera.position, earth: down, below: BELOW, seconds }); }
     for (; n < drones.length; n += 1) drones[n].group.visible = false;
