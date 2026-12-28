@@ -245,6 +245,8 @@ export const religionsMoved = (before, after) => {
   if (fresh.length) return fresh;
   if (now.his !== was.his || JSON.stringify(now.people) !== JSON.stringify(was.people)) return ["What somebody believes was written down"];
   if (now.calm.length > was.calm.length) return ["A call for peace"];
+  if (now.sent.length > was.sent.length) return ["Followers called to a war"];
+  if (JSON.stringify(now.laws) !== JSON.stringify(was.laws)) return ["A law on religion changed"];
   return ["How many follow a religion changed"];
 };
 

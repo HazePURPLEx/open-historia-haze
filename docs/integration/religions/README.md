@@ -16,6 +16,8 @@ The Political map has a Religion button. Every country has its real religions, t
 - North and south Nigeria are an estimate; ten tiny countries have no figures of change, so they stay still by themselves.
 - When you open a country from the Religion map it stays coloured by religion, and its religions stand first on the card.
 - A law on religion comes only from the story; there is no button for it.
+- Followers are called to a war once from each country, a religion takes one side in each vote, and only one call for peace holds in a war at a time. These three aren't on the Rules & AI page.
+- When the story moves a religion of yours in a whole country, half of it goes where its followers are already and half everywhere, by who lives there.
 
 **Asked for:** the map and its card, change over time, founding, places of worship, votes, your say, laws, money, a religion line for people and for you, followers in a war, the call for peace, colonies, every number on the Rules & AI page, and the words for the AI in a time skip.
 
@@ -44,4 +46,20 @@ Notice `2026-12-religions` (its own theme, a floor of coloured tiles).
 
 ## Open
 - The Advisor isn't told of religions yet: its words weren't on the page, so founding by telling it does nothing until the owner has said yes to them.
-- Tested by code but not looked at in the game: followers called to a war, a call for peace, a colony's card, the numbers on the Rules & AI page. Not tried: a phone and a shared game.
+- Not tried: a phone and a shared game.
+- While a call for peace holds, nothing on the war's card says so: it still shows as many soldiers sent as before, though both sides fight with half.
+- With a country open, the others show their own Political colours, as with every button there. Beside the key of religions a blue country can look Christian.
+- An Action that names a number of followers can't move exactly that many: the line the AI writes knows only small, medium, large and huge.
+
+## Checked by Claude F, 28 December 2026
+Joined with the clearer map on `df1793704` and played in the built game, 1400x850, with a pretend AI, in a game of August 2021 with a war (France into Spain) and a city on Mars put into it for this:
+- **A war:** 128,505 followers in France called to Spain's side stood in it the next month, on the card and in what the AI was told. The call for peace halved what both sides fight with. The buttons go once they are used. The turn undone gave back the money, the followers and the war.
+- **A colony:** its card says "Religion: Christianity 39%", the most followed in the United States, where its rockets leave from.
+- **The Rules & AI page:** all 36 numbers are there. Changed, a part of one ("0.25"), deleted, 0 and one that can't be: right, and saved with the scenario. In code each was tried deleted, at 0, at a half and at its most, through three months: nothing breaks.
+- **Skips** of 120 days cut in three ways: the same followers. Without a religion the money comes out the same as before.
+- **Mended:** the list of recent changes said "How many follow a religion changed" for followers called to a war and for a law. The test of Undo looked at the wrong thing and could not fail; it does its work now, and Undo was right.
+- 7,180 near tests: the 23 known failures alone. The full suite was not run.
+
+![In a war](pictures/check-1-in-a-war.jpg)
+![A colony](pictures/check-2-a-colony.jpg)
+![The numbers](pictures/check-3-the-numbers.jpg)

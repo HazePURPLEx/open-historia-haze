@@ -175,7 +175,14 @@ test("kept as it is through a save, and taken back exactly", () => {
   const was = game(), now = founded(), saved = normalizeWorldState({ ...now });
   assert.deepEqual(saved.religions, now.religions);
   const entered = withRecordChange(was, now, { source: "You (The map)", date, round: 1, player }), change = entered.recordChanges.at(-1) || entered.recordChanges[0];
-  assert.equal(undoRecordChange(entered, change.id).religions, undefined);
+  const back = undoRecordChange(entered, change.id);
+  assert.deepEqual([back.blocked || "", back.world.religions], ["", undefined]);
+  // (Called to a war: gone from the war again, and free to be called once more.)
+  const war = { id: "w1", title: "The Channel War", sideA: [GB], sideB: ["France"], start: date, status: "active" }, before = followed(2, { wars: [war] });
+  const called = withRecordChange(before, withFollowersSent(before, { key: KEY, war: "w1", country: GB, beside: GB }, { date, player }).world, { source: "You (The map)", date, round: 1, player }), one = called.recordChanges.at(-1);
+  assert.ok(one.notes.includes("Followers called to a war") && !one.notes.includes("How many follow a religion changed"));
+  const free = undoRecordChange(called, one.id).world;
+  assert.deepEqual([free.warOrders?.length || 0, haveGone(free, KEY, "w1", GB), religionsOf(free)], [0, false, religionsOf(before)]);
 });
 
 test("no religion has a trait of its own: a name, colours and branches are all there is", () => {
