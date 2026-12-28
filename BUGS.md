@@ -54,7 +54,7 @@ A thing you would have designed differently is not a bug. Neither are the 23 kno
 ## Open bugs
 
 **Still open on 27 December, evening; everything else below is mended or closed, whatever an old entry's first line says.**
-- **Outside space, nobody has them:** B-586 and B-589 (questions to him first), B-594 (wants a plan), B-596 and B-597 (the age check: only ever stricter). The rest of B-585 to B-598 is mended, and waits to be joined.
+- **Outside space, nobody has them:** B-586 and B-589 (questions to him first), B-594 (wants a plan), B-599, B-600, B-596 and B-597 (the age check: only ever stricter). The rest of B-585 to B-598 is mended, and waits to be joined.
 - **His to say:** what else the AI needn't read (B-29, B-31; how far that has come: `docs/integration/ai-text/README.md`); whether his powers should help her stamina too (B-63).
 - **Looks:** none (B-515, B-528 and B-529 looked at again on 28 Dec and closed).
 - **Scenes:** B-413 (a short man with a tall woman), B-520 (the covers in bed, part of the picture), B-522 (a finish he types; the counts at the end can be put right by hand), B-557 (a night's ending, and the boathouse).
@@ -2552,3 +2552,7 @@ No reading of his words (house rule). Two ways that need none: where the answer 
 - **How:** in a game about one person, a war that the story begins without one of his Actions is taken out before the save, which is meant. The skip still ends with an event "How It Goes" about it, and that war then stands on no page.
 - **Where:** `src/Game/AI/lifeOrderLevers.js`. Found by Claude F: `docs/integration/bugs-outside-space/night-28-dec.md`.
 - **State:** open, nobody has it, 28 Dec 02:35 (Alpha).
+
+### B-600 · P3 · Germany's leader is called "Prime Minister" in election news
+- **How:** the news of Germany's elections of 2017 and 2021 says "Prime Minister" where it should say "Chancellor".
+- **State:** open, nobody has it, 28 Dec 03:58 (Alpha).
