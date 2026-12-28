@@ -451,6 +451,21 @@ export const SPACE_OTHERS = Object.freeze([
   part("o-young-hates-war", 30, "It thinks {n} of 100 worse of you for a war over what you brought."),
   part("o-young-forgets", 10, "It remembers such a war for {n} years."),
 ]);
+// Space stations (runtime/space/age/stations.js).
+export const STATION_NUMBERS = Object.freeze([
+  { id: "s-needs", usual: 1, only: true, text: "A Wheel needs Orbital Dock, and a Twin wheel needs Turning Cities. Deleted, neither needs any research." },
+  part("s-wheel-price", 2, "A Wheel, the station with one street, costs £{n} billion.", { high: 99999999 }),
+  part("s-wheel-months", 12, "A Wheel takes {n} months to build.", { high: 1000 }),
+  part("s-wheel-month", 35, "A Wheel that is full brings its owner £{n} million a month.", { high: 99999999 }),
+  part("s-twin-price", 15, "A Twin wheel, the largest station, costs £{n} billion.", { high: 99999999 }),
+  part("s-twin-months", 24, "A Twin wheel takes {n} months to build.", { high: 1000 }),
+  part("s-twin-month", 260, "A Twin wheel that is full brings its owner £{n} million a month.", { high: 99999999 }),
+  part("s-fill", 24, "A new station is full after {n} months. Until then it brings less. Deleted, it is full at once.", { high: 1000 }),
+  part("s-refuse", 25, "Whoever owns a station lets you in as long as they think {n} of 100 of you. Free ones take anybody. Deleted, they all do."),
+  part("s-load", 1, "In a market a load of anything costs £{n} million. Better goods, from later research, cost half as much again each time.", { high: 99999999 }),
+  part("s-cheap", 60, "Round a world that is rich in it, a load costs {n}% of that.", { none: 100, high: 99999999 }),
+  part("s-dear", 160, "Round a world that is poor in it, a load costs {n}% of that.", { none: 100, high: 99999999 }),
+]);
 // Jobs and bounties in space (runtime/space/age/jobs.js), and the hold of the ship he flies (hold.js). A deleted kind of job is never offered.
 export const SPACE_JOBS = Object.freeze([
   part("j-hunt", 15, "Bringing down a ship somebody wants gone pays {n}% of what a ship to fly costs.", { high: 99999999 }),
@@ -471,6 +486,10 @@ export const SPACE_JOBS = Object.freeze([
   part("j-air", 170, "In flight a ship without power has air for {n} seconds.", { none: Infinity, high: 9999 }),
   part("j-rock", 20, "Each rock that hits a ship without power takes {n}% of its air."),
   part("j-across", 7, "It takes {n} seconds beside a ship without power till everybody is across.", { high: 9999 }),
+  part("j-search", 3, "Police look through 1 ship in {n} that docks where something is banned. They take what is banned there and what you stole from its owner.", { ...never, high: 9999 }),
+  part("j-price-caught", 5, "Caught with loads like that, you have a price on your head: {n}% of what a ship to fly costs.", { high: 99999999 }),
+  part("j-price-raid", 15, "Whoever loses a ship to you on a job against their law puts a price on your head: {n}% of what a ship to fly costs.", { high: 99999999 }),
+  part("j-price-years", 5, "Whoever put a price on your head keeps you out of their stations till you pay it, or for {n} years. Free stations let you in.", { none: Infinity, high: 9999 }),
   { id: "n-hold", usual: 20, none: Infinity, high: 99999999, text: "The ship you fly has room for {n} loads." },
 ]);
 // Flying between the planets by himself (Game/Space/fly/system/). A deleted one is that nothing holds it back, or that it takes no time.
@@ -495,7 +514,7 @@ export const FAMILY = Object.freeze([
   part("f-work", 21, "They take a job when they are {n}. Deleted, nobody does.", never),
   part("f-old", 85, "They and their partners die of old age at about {n}, up to 15 years sooner or later. Whoever has stopped ageing doesn't. Deleted, nobody dies of old age.", { ...never, high: 100000 }),
 ]);
-const MOST = 1000, by = new Map([...NUMBERS, ...PLOT_NUMBERS, ...RELIGION, ...FAMILY, ...PEOPLE_ALOFT, ...LEGEND_NUMBERS, ...STAND_NUMBERS, ...SHIP_CREW, ...SPACE_GOODS, ...LINKS, ...STEP_IN, ...COLONY_PEOPLE, ...SPACE_CLIMB, ...SPACE_EXOTIC, ...SPACE_OTHERS, ...SPACE_JOBS, ...SPACE_WAY, ...SPACE_BATTLES, ...MOSTS].map((one) => [one.id, one]));
+const MOST = 1000, by = new Map([...NUMBERS, ...PLOT_NUMBERS, ...RELIGION, ...FAMILY, ...PEOPLE_ALOFT, ...LEGEND_NUMBERS, ...STAND_NUMBERS, ...SHIP_CREW, ...SPACE_GOODS, ...LINKS, ...STEP_IN, ...COLONY_PEOPLE, ...SPACE_CLIMB, ...SPACE_EXOTIC, ...SPACE_OTHERS, ...SPACE_JOBS, ...SPACE_WAY, ...SPACE_BATTLES, ...STATION_NUMBERS, ...MOSTS].map((one) => [one.id, one]));
 export const usualOf = (id) => by.get(id).usual;
 // What it is in this scenario: his number, no limit where he deleted it, and the usual one where he said nothing.
 export const ruleNumber = (world, id) => {

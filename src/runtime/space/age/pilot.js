@@ -25,6 +25,7 @@ import { everAboard } from "./named.js";
 import { knows } from "./knows.js";
 import { OWN_SHIPS } from "./ownShips.js";
 import { ageOf, withAgeOn } from "./record.js";
+import { letsIn } from "./stations.js";
 import { worldOf } from "./whereHe.js";
 
 export { OWN_DESIGN, OWN_SHIPS };
@@ -78,10 +79,11 @@ export const withOwnArrival = (world, when) => withHisArrival(world, when);
 // The world he is bound for, "" where he is on no way: "earth" or a key of places.js.
 export const boundFor = (world, date) => { const now = himOn(world, date); return now?.state === "coming" ? "earth" : now?.state === "going" ? worldOf(world, now.at, now.due) : ""; };
 // He comes down somewhere on the world he flies round: one of his places there, or its own ground (`key`, as him.js has it). Over the Earth, "" is the ground.
-export const withLanding = (world, key, when) => {
+export const withLanding = (world, key, when, player = "") => {
   const { date } = when, now = himOn(world, date);
   if (!key) return now ? withHimHome(world, when) : { world };
   if (now?.at === key && now.state === "there") return { world };
+  const open = letsIn(world, key, date, player); if (!open.in) return { world, problem: open.why };
   return withHim(world, { to: key, along: now ? now.with.map((one) => one.id) : [], stay: "open" }, when);
 };
 

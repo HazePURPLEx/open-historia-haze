@@ -14,7 +14,7 @@ export { starOf };
 // Where something is, by its key or by a colony's id: "" where there is no such place.
 // (By a list of the colonies' ids, as every fleet of his is looked for each time anything changes.)
 const places = new WeakMap(), placesById = (colonies) => { if (!places.has(colonies)) places.set(colonies, new Map(colonies.map((one) => [one.id, one.place]))); return places.get(colonies); };
-export const placeOf = (world, key) => { if (key === "orbit" || key === "earth") return "earth"; if (placeAt(key)) return key; return placesById(ageOf(world).colonies).get(key) || ""; };
+export const placeOf = (world, key) => { if (key === "orbit" || key === "earth") return "earth"; if (placeAt(key)) return key; return placesById(ageOf(world).colonies).get(key) || ageOf(world).stations.find((one) => one.id === key)?.place || ""; };
 // (By a world, the first he has there. The one in a land of it is settled.js's homeAt.)
 export const colonyAt = (world, key) => { const { colonies } = ageOf(world); return colonies.find((one) => one.id === key) || (key ? colonies.find((one) => one.place === key) : null) || null; };
 // In the middle of a sentence: "the Earth", "Mars", "Ares".
