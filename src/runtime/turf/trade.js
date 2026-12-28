@@ -19,6 +19,7 @@ import { dealersBy } from "../moneyDoors.js";
 import { hasYourStats, statsAtWork } from "../yourStats.js";
 import { formBonusOver } from "../lust.js";
 import { SHARES } from "./supplierList.js";
+import { sellersKept, sellersMoved } from "./sellers.js";
 import { supplyDays, supplyOf, suppliersKept, suppliersMoved, takenOver } from "./suppliers.js";
 
 // How many of each a dealer sells in a day. Half of what he takes pays for him and for the drugs; the other half is his boss's, and more of it
@@ -156,7 +157,7 @@ export const streetsRecap = (before, after) => {
 
 // --- For the history of changes (runtime/recordChanges.js) -----------------------------------------------------------------------------
 // All that is kept of it, in one shape; and what a change to it was, in plain words, for the line with its Undo.
-export const gangsKept = (value) => { const world = { gangs: value }, { stands, fights } = gangsOf(world); return { stands, fights, ...tradeOf(world), suppliers: suppliersKept(value?.suppliers) }; };
+export const gangsKept = (value) => { const world = { gangs: value }, { stands, fights } = gangsOf(world); return { stands, fights, ...tradeOf(world), suppliers: suppliersKept(value?.suppliers), ...(sellersKept(value?.sellers).length ? { sellers: sellersKept(value.sellers) } : {}) }; };
 export const gangsMoved = (before, after) => {
   const was = gangsKept(before), now = gangsKept(after), notes = [], place = (one) => (one.area ? areaById(one.area).name : gangById(one.gang).name);
   const told = (key, says) => {
@@ -169,5 +170,5 @@ export const gangsMoved = (before, after) => {
   told("houses", (one) => `A house in ${place(one)}`);
   told("women", (one) => `${one.name} at the house in ${place(one)}`);
   for (const id of new Set([...Object.keys(was.stands), ...Object.keys(now.stands)])) if (was.stands[id]?.how !== now.stands[id]?.how) notes.push(`${gangById(id).name}: ${now.stands[id]?.how === "his" ? "work for you now" : now.stands[id]?.how === "allied" ? "stand with you" : "no longer with you"}`);
-  return [...notes, ...suppliersMoved({ gangs: before }, { gangs: after })];
+  return [...notes, ...suppliersMoved({ gangs: before }, { gangs: after }), ...sellersMoved(before, after)];
 };
