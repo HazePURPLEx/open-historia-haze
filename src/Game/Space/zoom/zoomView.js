@@ -467,8 +467,8 @@ export const createZoom = (box, { still = () => false, onTell = () => {}, onPick
   const mark = (v) => {
     const l = now.l; target = null; let at = null, r = 0; if (pointer && !(hand?.moved > 4) && !fly.length) {
       const ship = ships.at(...pointer), near = pinned.reduce((best, it) => { const d = Math.hypot(it.x - pointer[0], it.y - pointer[1]); return !it.one.edge && d < 26 && d < (best?.d ?? 99) ? { it, d } : best; }, null);
-      // (With something to send, a world he points right at is where it goes, whatever else stands over it.)
-      const among = l < dl.pick && (!ball || l > ln(wholeWorld(ball.size) * 1.5)), onto = has.sends && among && nearestWorld(...pointer).d < 8;
+      // (A world he points right at is what he means, whatever stands over it; with something to send, just beside it too.)
+      const among = l < dl.pick && (!ball || l > ln(wholeWorld(ball.size) * 1.5)), onto = among && nearestWorld(...pointer).d < (has.sends ? 8 : 1);
       const land = lands.at(...pointer), own = !onto && shipIs && Math.hypot(shipIs.x - pointer[0], shipIs.y - pointer[1]) < 17; if (own) { target = { own: true }; at = shipIs; r = 17; } else if (ship && !onto) target = { ship }; else if (land) target = { spot: land }; else if (near) { target = { spot: near.it.one }; at = near.it; r = 14; } else
       if (among) { const { one, d } = nearestWorld(...pointer); if (one && d < (has.sends ? 48 : 90)) { target = { world: one }; const p = seenAt(v, W, H, spotOf(one).x, spotOf(one).y); at = p; r = Math.max(9, (one.size / v.far) * p.k + 7); } }
       else if (l > dl.pick && l < ln(7000)) { const { one, d } = nearestStar(...pointer); if (one && d < 46) { target = { star: one }; at = seenAt(v, W, H, one.x, one.y); r = one.hole ? Math.max(13, holeSize(one, v.far, at.k, H) * LIGHT_WIDE) : 13; } }
@@ -503,7 +503,7 @@ export const createZoom = (box, { still = () => false, onTell = () => {}, onPick
   };
   const up = () => {
     const was = hand; hand = null; if (was?.spin && ball && now.l > ln(landing(ball.size) * 1.3)) { spot = null; dropGround(); } if (!was || was.moved >= 4 || !pointer) return; mark(view());
-    if (target?.own) { onPick({ own: true }); return; } const to = has.sends ? sendsTo() : null; if (to && onSend(to, pointer)) return; if (ships.press(...pointer)) return; if (target?.plot >= 0) ground.own.press(target.plot); else if (target?.spot) { onPick({ place: ball.place, spot: target.spot.id }); } else if (target?.world) go({ world: target.world, l: "world" }); else if (target?.star) go({ star: target.star, world: null, l: ln(target.star.great ? GREAT_FROM : SYSTEM) });
+    if (target?.own) { onPick({ own: true }); return; } const to = has.sends ? sendsTo() : null; if (to && onSend(to, pointer)) return; if (!target?.world && ships.press(...pointer)) return; if (target?.plot >= 0) ground.own.press(target.plot); else if (target?.spot) { onPick({ place: ball.place, spot: target.spot.id }); } else if (target?.world) go({ world: target.world, l: "world" }); else if (target?.star) go({ star: target.star, world: null, l: ln(target.star.great ? GREAT_FROM : SYSTEM) });
     else if (now.l >= ln(7000)) { const [px, py] = pointer, at = plate && px >= plate[0] && px <= plate[2] && py >= plate[1] && py <= plate[3] ? HOLES[0] : spotUnder(view(), W, H, px, py), region = regionAt(at.x, at.y); if (region) onPick({ region: region.n }); }
   };
   const away = () => { pointer = null; }, heard = [["pointerdown", down], ["pointermove", move], ["pointerup", up], ["pointercancel", () => { hand = null; }], ["pointerleave", away], ["wheel", wheel, { passive: false }]];

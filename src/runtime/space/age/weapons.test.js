@@ -183,6 +183,11 @@ test("the Falling Legion fights for him in a war that is on, and comes back up w
   const told = { id: "t", title: "The war with the Rising", status: "active", sideA: ["Spain"], sideB: ["The Rising"], zones: ["1"], startedDate: DAY }, ends = ok(withDrop({ ...at, wars: [WAR, told] }, "weapon-1", "Spain", when)); assert.deepEqual(ends.wars.map(({ status }) => status), [WAR.status, "ended"]); assert.deepEqual(ends.wars[1].outcome.lost, ["The Rising"]); assert.equal(weaponsIn(ends)[0].drop, undefined); assert.ok(withDrop({ ...at, wars: [told] }, "weapon-1", "The Rising", when).problem);
 });
 
+test("one who flies round a world in his own ship stays and sees it go; one who stands on it is home", () => {
+  const him = { at: "colony-2", left: "2069-01-01", due: "2069-02-01", with: [], back: null }, pilot = { ships: [{ id: "own-1", kind: "kestrel", on: "2060-01-01" }], flies: "own-1" }, at = (more) => withGone(world({ more: { him, ...more } }), "mars", DAY).world;
+  assert.equal(himOn(at({ pilot }), DAY).at, "mars"); assert.equal(himOn(at({ pilot: { ...pilot, at: { place: "mars", lng: 0, lat: 0, landed: true } } }), DAY)?.state !== "there", true); assert.equal(himOn(at({}), DAY)?.state !== "there", true);
+});
+
 test("the Comet Rain fills a world in a year, the same in one skip as day by day", () => {
   const at = ok(withWork(world({ more: { weapons: [one("comets")] } }), "weapon-1", "mars", when)); assert.equal(weaponsIn(at)[0].work.ends, "2071-01-01"); const half = barsOf(run(at, 182), "mars"); assert.ok(half[2] > 45 && half[2] < 60, String(half));
   const all = run(at, 366), days = run(at, 366, 1); assert.deepEqual(barsOf(all, "mars"), barsOf(days, "mars")); assert.equal(barsOf(all, "mars")[2], 100); assert.equal(greenOn(all, "mars", on(all)).stage.key, "rain"); assert.equal(ageOf(all).worlds.mars.first.rain, "2071-01-01"); assert.equal(weaponsIn(all)[0].work, undefined); assert.equal(told(all, "weaponat").length, 1);

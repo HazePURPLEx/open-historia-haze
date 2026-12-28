@@ -38,6 +38,7 @@ import { beaten, monthsIn } from "./pirates.js";
 import { himOn, withHimHome } from "./him.js";
 import { knows } from "./knows.js";
 import { NOVA } from "./novaWorld.js";
+import { flownShip, shipAt } from "./pilot.js";
 import { withPost } from "./governed.js";
 import { ageOf, newAgeId, told, withAge, withAgeOn } from "./record.js";
 import { roadOn } from "./roads.js";
@@ -270,7 +271,8 @@ export const withGone = (world, place, day, by = "") => {
   const here = ageOf(world).colonies.filter((one) => one.place === place), ids = new Set(here.map(({ id }) => id)), touches = (key) => key === place || ids.has(key), lost = ({ order }) => [order?.from, order?.to].some(touches);
   // (With them, those on their way there in his ships.)
   const out = allGetOut(world), living = here.reduce((sum, one) => sum + (one.people || 0), 0), dead = out ? 0 : living, people = here.reduce((sum, one) => sum + (out ? one.people || 0 : 0) + (one.coming || []).reduce((all, each) => all + each.people, 0), 0) + ageOf(world).fleets.reduce((sum, one) => sum + (lost(one) ? one.aboard || 0 : 0), 0);
-  const him = himOn(world, day); let next = him && worldOf(world, him.at, day) === place && ["there", "going"].includes(him.state) ? withHimHome(world, { date: day }).world : world;
+  // (He himself goes home, but for one who flies round it in a ship of his own: he stays, and sees it go.)
+  const him = himOn(world, day), his = him && worldOf(world, him.at, day) === place, flies = his && him.state === "there" && him.at !== "flagship" && flownShip(world) && !shipAt(world, day)?.landed; let next = flies ? (him.at === place ? world : withAgeOn(world, day, (age) => ({ him: { ...age.him, at: place } }))) : his && ["there", "going"].includes(him.state) ? withHimHome(world, { date: day }).world : world;
   // (Nobody is left behind, whoever they were with.)
   const near = nearestTo(next, place, ids);
   next = withAge(next, (age) => {

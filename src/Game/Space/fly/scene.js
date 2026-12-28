@@ -51,8 +51,8 @@ export const createFly = (canvas, { place: first_, calm = false, craft: first = 
   };
   // A world that is blown up before him (blast.js): `blast` stands among what is far off, and its fire lights his ship. The game's own balls are left as they are: these are this place's.
   let blast = null; const unlit = V(), FIRELIGHT = V(1, 0.52, 0.2), shaken = V();
-  const letGoOfBlast = () => { if (!blast) return; far.remove(blast.group, blast.weapon); blast.dispose(); blast = null; if (balls[0]?.whole) balls[0].r = balls[0].whole; worlds[0]?.cracked?.(V(0, 1, 0), 0); if (worlds[0]) worlds[0].solid.visible = true; BELOW.copy(unlit); };
-  const breakUp = (next) => { letGoOfBlast(); if (!next) return; blast = next; unlit.copy(BELOW); balls[0].whole = balls[0].r; far.add(blast.group, blast.weapon); };
+  const letGoOfBlast = () => { if (!blast) return; far.remove(blast.group, blast.weapon); blast.dispose(); blast = null; for (const ball of balls) if (ball.whole) ball.r = ball.whole; worlds[0]?.cracked?.(V(0, 1, 0), 0); if (worlds[0]) worlds[0].solid.visible = true; BELOW.copy(unlit); };
+  const breakUp = (next) => { letGoOfBlast(); if (!next) return; blast = next; unlit.copy(BELOW); for (const ball of balls) ball.whole = ball.r; far.add(blast.group, blast.weapon); };
   const putAside = () => { letGoOfBlast(); for (const one of worlds) { far.remove(one.shell); scene.remove(one.solid); one.dispose(); } if (sky) { far.remove(sky.group); sky.dispose(); } if (beside) { far.remove(beside.group); beside.dispose(); } if (arms) { far.remove(arms.group); arms.dispose(); } };
   const take = (made) => {
     putAside(); ({ place, balls, worlds, sky, beside, arms } = made); if (arms) far.add(arms.group); if (beside) far.add(beside.group); SUN.copy(made.sun); BELOW.set(...(place.below || [0.14, 0.24, 0.42])); begin = { at: place.begin.at, ahead: place.begin.ahead, level: place.begin.level, balls }; far.add(sky.group, ...worlds.map((one) => one.shell)); scene.add(...worlds.map((one) => one.solid));
@@ -76,7 +76,9 @@ export const createFly = (canvas, { place: first_, calm = false, craft: first = 
   const chip = (at, r, quick, tone, way) => { if (chips.length > 60) chips.shift(); chips.push({ at: at.clone(), way: V(dice() - 0.5, dice() - 0.5, dice() - 0.5).normalize().multiplyScalar(quick * (0.4 + dice())).add(way), r, tone, shape: Math.floor(dice() * SHAPES), turn: new THREE.Quaternion(), axis: V(dice() - 0.5, dice() - 0.5, dice() - 0.5).normalize(), age: 9, left: 1.5 + 2 * dice() }); };
 
   const blow = (dt) => {
-    if (!blast) return; const had = blast.told.gone, told = blast.set({ eye: camera.position, sun: SUN, dt, seconds }); worlds[0].cracked(blast.up, told.crack); worlds[0].solid.visible = !told.gone; worlds[0].shell.visible = !told.gone; balls[0].r = balls[0].whole * told.left; BELOW.copy(unlit).addScaledVector(FIRELIGHT, told.light);
+    if (!blast) return; const had = blast.told.gone, told = blast.set({ eye: camera.position, sun: SUN, dt, seconds }); worlds[0].cracked(blast.up, told.crack); worlds[0].solid.visible = !told.gone; worlds[0].shell.visible = !told.gone; balls[0].r = balls[0].whole * told.left;
+    // (Of a giant he sees a moon from near by, and the giant behind it: both go.)
+    if (place.giant && worlds[1]) { worlds[1].solid.visible = worlds[1].shell.visible = worlds[1].shell.visible && !told.gone; balls[1].r = balls[1].whole * told.left; } BELOW.copy(unlit).addScaledVector(FIRELIGHT, told.light);
     // (The weapon that did it is the blast's own until the fire of it has thinned.)
     if (blast.by) blast.by.shown = Math.max(0, Math.min(1, (told.seconds - WHEN.bursts - 30) / 8));
     // (Pieces of it come by his ship: rocks like any other out here, but quick.)
