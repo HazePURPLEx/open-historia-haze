@@ -136,7 +136,7 @@ export const jobSaid = (world, job, date) => {
   const title = { hunt: job.law ? `Bring down a ship of ${lower(party)}` : party === "Pirates" ? "Hunt down a pirate" : `Hunt down a ship of ${lower(party)}`, rescue: `A ship without power near ${at}`, deliver: `Take ${good} to ${to}`, smuggle: `Get ${good} into ${to}` }[job.kind];
   const says = {
     raid: `Pirates are on the road to ${at}. One of their ships waits near here.`, band: `${party} ${job.law ? "carry more than they can guard" : "rob the ships that come to"}${job.law ? "." : ` ${at}.`}`, robbed: `Pirates took its load and left it without power.`, storm: `The storm caught it on its way in.`, adrift: `Its engines stopped, and it is drifting.`,
-    short: `${to} is running short. ${loads} are ready.`, needs: `There is little of it in the ground there. ${loads} are ready.`, ban: `It is banned there, and somebody wants ${loads}.`,
+    short: `${to} is running short. ${loads} are ready.`, needs: `There isn't enough of it there. ${loads} are ready.`, ban: `It is banned there, and somebody wants ${loads}.`,
   }[job.why.what] || job.says || "";
   return { title: job.title || title, says: says.replace(/^./, (letter) => letter.toUpperCase()) };
 };

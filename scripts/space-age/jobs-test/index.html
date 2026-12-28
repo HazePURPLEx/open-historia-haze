@@ -1,0 +1,84 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Jobs and bounties in space</title>
+<meta name="claude:search" content="A trial of jobs in a space game. Pick a job from the board of a space dock, then fly it in 3D near Saturn: carry loads through rocks, slip past patrols, reach a ship without power, or hunt somebody down. Steered with mouse and keyboard on a computer. Dark space with Saturn and its moon Titan. A space flying and mission game.">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Figtree:wght@400;500;600;700;800&display=swap">
+<style>
+/*! Open Historia — the test page for flying jobs © 2026 Nicholas Krol, AGPL-3.0-or-later (see LICENSE). */
+:root { color-scheme: dark; --panel: rgb(13 17 22 / 92%); --row: #171d24; --line: #35404c; --ink: #f4f1ea; --soft: #bcc4cc; --gold: #dba94c; --red: #ff8d76; --green: #7fd99b; }
+* { box-sizing: border-box; min-width: 0; }
+html, body { height: 100%; }
+body { margin: 0; background: #04060a; color: var(--ink); font: 16px/1.45 Figtree, system-ui, sans-serif; overflow: hidden; }
+canvas { position: fixed; inset: 0; width: 100%; height: 100%; display: block; }
+#over { pointer-events: none; }
+.flying #space { cursor: none; }
+[hidden] { display: none !important; }
+h1, h2, p, ul { margin: 0; padding: 0; }
+button { font: 600 16px Figtree, system-ui, sans-serif; color: inherit; cursor: pointer; border: 1px solid var(--line); background: var(--panel); border-radius: 12px; min-height: 44px; padding: 8px 16px; }
+button:hover { border-color: var(--gold); }
+button:focus-visible { outline: 3px solid var(--gold); outline-offset: 2px; }
+.gold { background: var(--gold); border-color: var(--gold); color: #17130a; font-weight: 700; }
+.gold:hover { background: #ecbf69; }
+#board { position: fixed; inset: 20px auto 20px 20px; width: min(520px, calc(100vw - 40px)); background: var(--panel); border: 1px solid #2a333c; border-radius: 18px; padding: 20px; display: flex; flex-direction: column; gap: 14px; }
+#board h1 { font-size: 30px; line-height: 1.1; font-weight: 800; }
+#who, #small { color: var(--soft); }
+#small { font-size: 14px; }
+#places { display: flex; flex-wrap: wrap; gap: 6px; }
+#places button { min-height: 44px; padding: 6px 14px; font-size: 15px; background: none; }
+#places button[aria-pressed=true] { background: #2b2517; border-color: var(--gold); }
+#jobs { list-style: none; display: grid; gap: 10px; overflow-y: auto; align-content: start; flex: 1; scrollbar-width: thin; }
+#jobs li { background: var(--row); border: 1px solid #28313a; border-radius: 14px; padding: 14px 16px; display: grid; grid-template-columns: 1fr auto; gap: 4px 14px; align-items: end; }
+#jobs h2 { font-size: 19px; line-height: 1.2; font-weight: 700; }
+#jobs .kind { font-size: 14px; font-weight: 600; color: var(--soft); }
+#jobs .kind[data-law=true] { color: var(--red); }
+#jobs .pays { font-size: 21px; font-weight: 800; color: var(--gold); text-align: end; font-variant-numeric: tabular-nums; }
+#jobs .says { color: var(--soft); font-size: 15px; }
+#jobs li > :nth-child(1), #jobs li > :nth-child(3), #jobs li > :nth-child(4) { grid-column: 1; }
+#jobs .pays { grid-column: 2; grid-row: 1 / span 2; align-self: start; }
+#jobs button { grid-column: 2; grid-row: 3 / span 2; padding: 8px 22px; }
+#purse { display: flex; justify-content: space-between; gap: 16px; border-top: 1px solid #2a333c; padding-top: 12px; font-weight: 600; }
+#purse b { color: var(--gold); font-variant-numeric: tabular-nums; }
+#flight { position: fixed; inset: 0; pointer-events: none; }
+#flight > * { position: absolute; }
+#back { top: 16px; left: 16px; pointer-events: auto; }
+#task { top: 72px; left: 16px; width: 330px; background: var(--panel); border-radius: 14px; padding: 14px 16px; display: grid; gap: 10px; }
+#now { font-weight: 700; font-size: 18px; }
+#bars { display: grid; gap: 10px; } #bars:empty { display: none; }
+#bars div { display: grid; grid-template-columns: 1fr auto; gap: 4px 12px; align-items: center; font-size: 15px; }
+#bars i { grid-column: 1 / -1; height: 8px; border-radius: 4px; background: #2c353e; overflow: hidden; display: block; }
+#bars i::after { content: ""; display: block; height: 100%; width: calc(var(--much) * 100%); background: var(--tint, var(--gold)); }
+#bars b { text-align: end; font-variant-numeric: tabular-nums; }
+#speed { top: 16px; right: 16px; background: var(--panel); border-radius: 12px; padding: 10px 16px; font-variant-numeric: tabular-nums; }
+#how { left: 50%; bottom: 16px; transform: translateX(-50%); background: rgb(13 17 22 / 72%); border-radius: 12px; padding: 8px 16px; font-size: 15px; color: var(--soft); white-space: nowrap; }
+#how b { color: var(--ink); }
+#end { position: fixed; left: 50%; top: 50%; transform: translate(-50%, -50%); width: min(430px, calc(100vw - 40px)); background: var(--panel); border: 1px solid #2a333c; border-radius: 18px; padding: 24px; display: grid; gap: 12px; text-align: center; }
+#end h2 { font-size: 28px; font-weight: 800; }
+#end .gets { font-size: 24px; font-weight: 800; color: var(--gold); }
+#wait { position: fixed; inset: 0; display: grid; place-items: center; background: #04060a; padding: 24px; text-align: center; font-size: 18px; }
+@media (max-width: 760px) { #board { inset: 12px; width: auto; } #task { width: calc(100vw - 32px); } #how { white-space: normal; width: calc(100vw - 32px); } }
+</style>
+</head>
+<body>
+<canvas id="space" aria-label="Your ship over Titan, with Saturn behind it"></canvas>
+<canvas id="over" aria-hidden="true"></canvas>
+<section id="board" aria-label="Job board" hidden>
+  <div><h1 id="place"></h1><p id="who"></p></div>
+  <div id="places" role="group" aria-label="Boards"></div>
+  <ul id="jobs"></ul>
+  <p id="small">A trial, not in the game yet. Every place has its own board. You fly each job's last stretch, here by Saturn. Whoever you hunt doesn't shoot back yet: fights are being made.</p>
+  <p id="purse"><span>Kestrel, your ship</span><span>You have <b id="money"></b></span></p>
+</section>
+<div id="flight" hidden>
+  <button id="back" type="button">Back to the board (Esc)</button>
+  <div id="task"><p id="now" role="status"></p><div id="bars"></div></div>
+  <p id="speed"></p>
+  <p id="how"><b>Mouse</b> steer · <b>W</b> forward · <b>S</b> back · <b>A D</b> sideways · <b>Shift</b> faster · <b>Left button</b> shoot</p>
+</div>
+<section id="end" aria-live="polite" hidden><h2 id="over-title"></h2><p id="why"></p><p class="gets" id="gets"></p><button class="gold" id="again" type="button"></button><button id="leave" type="button">Back to the board</button></section>
+<div id="wait"><p id="said">Getting Saturn ready…</p></div>
+<script type="module" src="page.js"></script>
+</body>
+</html>
