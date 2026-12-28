@@ -85,5 +85,5 @@ def filled(im, seen, size, unit=False):
 
 def write(out, name, told, data, seen, new):
     head = json.dumps(told, separators=(",", ":")).encode(); head += b" " * (-(len(head) + 4) % 4); open(f"{out}/{name}.bin", "wb").write(struct.pack("<I", len(head)) + head + data); new["surface"] = np.dstack([np.zeros((SIZE, SIZE), np.uint8), new["surface"][..., 1:]])
-    for what, size, good in (("colour", SIZE, 84), ("faces", SIZE, 90), ("surface", SIZE // 2, 86), ("glow", SIZE // 2, 86)): Image.fromarray(filled(new[what], seen, size, what == "faces")).save(f"{out}/{name}-{what}.webp", quality=good, method=4)
+    for what, size, good in (("colour", SIZE, 84), ("faces", SIZE, 92), ("surface", SIZE // 2, 86), ("glow", SIZE // 2, 86)): Image.fromarray(filled(new[what], seen, size, what == "faces")).save(f"{out}/{name}-{what}.webp", quality=good, method=6, **(dict(exact=True) if what == "faces" else {}))
     print({f: os.path.getsize(f"{out}/{f}") for f in sorted(os.listdir(out)) if f.startswith(name)})

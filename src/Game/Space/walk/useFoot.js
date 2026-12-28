@@ -8,7 +8,7 @@ import { normalizeCharacter } from "../../../runtime/character.js";
 import { useRuntimeState } from "../../../runtime/useRuntimeState.js";
 import { goOn, holdTime } from "../../Live/clock.js";
 import { isTyping } from "../../GameUI/useEscape.js";
-import { fetchMade } from "../arms/made.js";
+import { fetchMade, isMade } from "../arms/made.js";
 import { createTally } from "../arms/tally.js";
 import { SEES } from "./afoot.js";
 import { writeFought } from "./fought.js";
@@ -23,7 +23,7 @@ export const useFoot = () => {
   // (Nothing is in his hands that he hasn't with him any more.)
   useEffect(() => { it.current?.fight.forget(arms.map((one) => one.id)); const one = arms.find(({ id }) => id === hand); if (!one) setHand(""); else it.current?.fight.hold.take(one.arm, armLookOf(one)); }, [arms, hand]);
   // (How they look is fetched ahead, so that it is there when he draws one.)
-  useEffect(() => { for (const look of new Set(arms.map(armLookOf))) if (look) fetchMade(look).catch(() => {}); }, [arms]);
+  useEffect(() => { for (const look of new Set(arms.map(armLookOf))) if (isMade(look)) fetchMade(look).catch(() => {}); }, [arms]);
   const own = useMemo(() => {
     const count = (leaves = false) => { const on = it.current; if (on && tally.current) void writeFought(town.current, tally.current.take(on.air, leaves), on.folk).catch((error) => setSaid(String(error?.message || error))); };
     const rest = () => { held.current = {}; it.current?.sounds.beam(false); it.current?.sounds.wind(0); };

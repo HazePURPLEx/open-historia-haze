@@ -3,7 +3,7 @@ import fs from "node:fs";
 import { test } from "node:test";
 import { normalizeCharacter } from "../../../runtime/character.js";
 import { withItemInside, withItemState } from "../../../runtime/belongings.js";
-import { ARMS, armLookOf, ARM_LOOKS, armsWithHim } from "../../../runtime/carriedArms.js";
+import { ARMS, armLookOf, ARM_LOOKS, armsWithHim, looksFor } from "../../../runtime/carriedArms.js";
 import { createHunter, hitHunter, HUNTER, hurtHunter, stepHunter } from "./foes.js";
 import { createOne, createWays, FOLK, hears, hurtOne, stepOne } from "./folk.js";
 import { readMade, isMade } from "./made.js";
@@ -58,6 +58,9 @@ test("people hear a shot and run out through a passage; whoever is shut in choke
   air.hit(0, 1, 500, [40, 5, 0]); while (air.domes[0].air > 0.3) air.step(1); const left = createOne({ x: 0, z: 5 }); for (let t = 0; t < 200; t += 1 / 10) { air.step(1 / 10); stepOne(left, 1 / 10, all); } assert.equal(left.health, 0); assert.equal(left.choked, true);
 });
 test("a look is only a look: kept in the save, only for its own kind, and every one has its files", () => {
-  const c = normalizeCharacter(JSON.parse(JSON.stringify(normalizeCharacter({ possessions: [{ id: "a", name: "A", arm: "pistol", armLook: "hazard" }, { id: "b", name: "B", arm: "pistol", armLook: "gold" }, { id: "c", name: "C", arm: "rifle", armLook: "hazard" }] })))), [a, b, r] = c.possessions; assert.deepEqual([a.armLook, b.armLook, r.armLook], ["hazard", undefined, undefined]); assert.deepEqual([armLookOf(a), armLookOf(b), armLookOf(r)], ["hazard", "calibrator", ""]);
-  for (const { id } of Object.values(ARM_LOOKS).flat()) { assert.ok(isMade(id)); const file = fs.readFileSync(new URL(`../../../../public/space-age/arms/${id}.bin`, import.meta.url)), made = readMade(file.buffer.slice(file.byteOffset, file.byteOffset + file.byteLength)); assert.deepEqual(Object.keys(made.parts).sort(), ["body", "mag", "slide", "trigger"]); for (const name of ["colour", "faces", "surface", "glow"]) assert.ok(fs.existsSync(new URL(`../../../../public/space-age/arms/${id}-${name}.webp`, import.meta.url)), `${id} ${name}`); }
+  const c = normalizeCharacter(JSON.parse(JSON.stringify(normalizeCharacter({ possessions: [{ id: "a", name: "A", arm: "pistol", armLook: "hazard" }, { id: "b", name: "B", arm: "pistol", armLook: "gold" }, { id: "c", name: "C", arm: "rifle", armLook: "hazard" }] })))), [a, b, r] = c.possessions; assert.deepEqual([a.armLook, b.armLook, r.armLook], ["hazard", undefined, undefined]); assert.deepEqual([armLookOf(a), armLookOf(b), armLookOf(r)], ["hazard", "calibrator", "plain"]);
+  // A look that isn't open isn't his to choose, unless the weapon came with it.
+  assert.deepEqual(looksFor({ arm: "rifle" }).map((one) => one.id), ["plain"]); assert.deepEqual(looksFor({ arm: "rifle", armLook: "reef" }).map((one) => one.id), ["plain", "reef"]);
+  assert.deepEqual(Object.keys(ARM_LOOKS), Object.keys(ARMS)); const files = new URL("../../../../public/space-age/arms/", import.meta.url), all = Object.values(ARM_LOOKS).flat().map(({ id }) => id).filter((id) => id !== "plain"); assert.equal(new Set(all).size, all.length); assert.equal(isMade("plain"), false);
+  for (const id of all) { assert.ok(isMade(id), id); const file = fs.readFileSync(new URL(`${id}.bin`, files)), made = readMade(file.buffer.slice(file.byteOffset, file.byteOffset + file.byteLength)); assert.ok(made.parts.body); assert.ok(made.hand ? made.hand.muzzle && made.hand.sight && made.hand.fore : made.parts.slide && made.parts.trigger && made.parts.mag, id); for (const name of ["colour", "faces", "surface", "glow"]) assert.ok(fs.existsSync(new URL(`${id}-${name}.webp`, files)), `${id} ${name}`); }
 });

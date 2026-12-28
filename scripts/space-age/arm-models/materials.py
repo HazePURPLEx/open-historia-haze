@@ -158,6 +158,81 @@ def lit(color, high=1.0, seed=170, dim=0.5):
     return (lambda p: 0.05 * noise(p, 5, seed, 2)), look
 
 
+def wood(color=(0.27, 0.165, 0.09), seed=220):
+    """Living wood, rubbed smooth by hands: its rings run the length of it, darker where it was a branch."""
+    def rings(p): q = p + 9 * np.stack([noise(p, (60, 60, 160), seed + k, 2) - 0.5 for k in (1, 2, 3)], 1); return np.hypot(q[:, 0] * 1.4, q[:, 1] + 24) / 3.4 + 0.012 * q[:, 2]
+
+    def look(s):
+        p = s["p"]; r = rings(p); r = r - np.floor(r); fibre = noise(p, (0.9, 0.9, 26), seed + 5, 2); c = shade(flat(color, len(p)), (0.86 + 0.30 * step(0.0, 0.75, r) * step(1.0, 0.85, r)) * (0.72 + 0.5 * fibre)); c = mix(c, (0.60, 0.40, 0.21), 0.45 * s["edge"]); return c, 0.40 + 0.22 * (fibre - 0.4), np.zeros(len(p)), None
+    return (lambda p: 0.05 * noise(p, (0.9, 0.9, 26), seed + 5, 2) + 0.05 * np.abs(rings(p) % 1 - 0.5)), look
+
+
+def leaf(color=(0.115, 0.205, 0.075), seed=240, glow=(0.62, 0.95, 0.30), much=0.5):
+    """Leaves grown close over it, each with its veins; a little of the forest's light runs in them."""
+    def ribs(p): far, own = cells((p + 5 * np.stack([noise(p, 24, seed + k, 2) - 0.5 for k in (7, 8, 9)], 1)) * np.array([1.0, 1.0, 0.30]), 15.0, seed); t = (p[:, 2] * 0.55 + np.abs(p[:, 1] * 0.9) + own * 40) / 3.4; return far, own, np.abs(t - np.floor(t) - 0.5) * 2
+
+    def look(s):
+        p = s["p"]; far, own, t = ribs(p); vein = step(0.16, 0.02, t); rim = step(0.9, 0.1, far); c = shade(flat(color, len(p)), 0.70 + 0.5 * own + 0.45 * (noise(p, 7, seed + 4) - 0.5)); c = mix(c, (0.33, 0.33, 0.11), 0.45 * vein + 0.45 * step(0.55, 0.95, own)); c = mix(c, (0.06, 0.09, 0.035), rim * 0.55)
+        here = step(0.52, 0.72, noise(p, 48, seed + 6, 2)); return c, 0.42 + 0.2 * (own - 0.5), np.zeros(len(p)), flat(glow, len(p)) * (much * here * (rim * 0.8 + vein * 0.25))[:, None]
+
+    def high(p): far, own, t = ribs(p); return 0.8 * step(0, 2.6, far) + 0.6 * own - 0.14 * step(0.2, 0, t)
+    return high, look
+
+
+def bare(color=(0.56, 0.57, 0.58), rough=0.36, seed=260, wide=0.9):
+    """Bare metal as it left the mill, no paint and no sign: the marks of the tool, plate after plate, and the grey of a very long time."""
+    def look(s):
+        p = s["p"]; _, own = cells(p * np.array([0.3, 1.0, 0.5]), 46.0, seed); v = noise(p, (18, 18, 40), seed + 1, 4); c = shade(flat(color, len(p)), 0.70 + 0.24 * own + 0.34 * (v - 0.35)); c = mix(c, (0.30, 0.285, 0.265), 0.55 * step(0.55, 0.75, noise(p, 24, seed + 2, 4))); c = mix(c, (0.78, 0.78, 0.77), 0.75 * s["edge"] + 0.35 * scratches(p, seed)); return c, rough + 0.20 * (noise(p, 14, seed + 3, 4) - 0.4) + 0.12 * (own - 0.5) - 0.1 * s["edge"], np.ones(len(p)), None
+
+    def high(p): t = p[:, 2] / wide; far, own = cells(p * np.array([0.3, 1.0, 0.5]), 46.0, seed); return 0.018 * np.abs(t - np.floor(t) - 0.5) * 2 - 0.03 * scratches(p, seed) + 0.10 * noise(p, 6, seed + 4, 3) - 0.28 * step(0.8, 0.2, far)
+    return high, look
+
+
+def brass(color=(0.66, 0.47, 0.20), seed=280, green=0.6):
+    """Brass that has been through many hands: bright where they held it, brown and green where they didn't."""
+    def look(s):
+        p = s["p"]; v = noise(p, 16, seed, 4); old = np.clip(step(0.42, 0.68, v) + 0.7 * s["hollow"] - 0.8 * s["edge"], 0, 1); c = shade(flat(color, len(p)), 0.8 + 0.35 * noise(p, (3, 3, 30), seed + 1)); c = mix(c, (0.23, 0.145, 0.07), old * 0.8); rust = np.clip(green * step(0.56, 0.72, noise(p, 9, seed + 2, 4) + 0.18 * s["hollow"]) * (1 - s["edge"]), 0, 1); c = mix(c, (0.20, 0.40, 0.34), rust * 0.75); c = mix(c, (0.90, 0.72, 0.40), 0.8 * s["edge"])
+        return c, 0.28 + 0.30 * old + 0.3 * rust - 0.06 * s["edge"], 1 - 0.75 * rust, None
+    return (lambda p: 0.10 * noise(p, 7, seed + 3, 4) + 0.012 * clouds(p, np.array([0.7, 0.7, 16.0]), seed) - 0.03 * scratches(p, seed)), look
+
+
+def enamel(color, seed=300, gold=(0.72, 0.52, 0.22)):
+    """Coloured enamel laid between thin wires of gold."""
+    def wire(p): far, own = cells(p + 5 * np.stack([noise(p, 20, seed + k, 2) - 0.5 for k in (1, 2, 3)], 1), 12.0, seed + 4); return step(0.75, 0.35, far), own
+
+    def look(s): p = s["p"]; w, own = wire(p); c = shade(flat(color, len(p)), 0.65 + 0.7 * own + 0.25 * (noise(p, 3, seed) - 0.5)); return mix(c, gold, w), mix(np.full(len(p), 0.16, np.float32), 0.3, w), w, None
+    return (lambda p: 0.22 * wire(p)[0]), look
+
+
+def deep_glass(color=(0.012, 0.035, 0.075), light=(0.10, 0.62, 1.0), seed=320, much=1.0):
+    """Dark glass with light far inside it, like what lives in deep water."""
+    def drift(p): q = p + 16 * np.stack([noise(p, 34, seed + k, 3) - 0.5 for k in (1, 2, 3)], 1); return np.abs(noise(q, (26, 26, 70), seed + 5, 4) - 0.5) * 2
+
+    def look(s):
+        p, n = s["p"], s["n"]; d = drift(p); thread = step(0.075, 0.0, d); mist = step(0.42, 0.0, d); star = step(0.6, 0.15, dots(p, 9.0, seed + 11)); glow = flat(light, len(p)) * (much * (0.75 * thread + 0.16 * mist ** 2))[:, None] + flat((0.65, 0.95, 1.0), len(p)) * (much * 0.9 * star * step(0.35, 0.6, noise(p, 40, seed + 12)))[:, None]
+        return mix(flat(color, len(p)), (0.03, 0.12, 0.20), mist * 0.6), 0.17 + 0.05 * noise(p, 12, seed + 7), np.full(len(p), 0.1), glow
+    return (lambda p: 0.10 * noise(p, 22, seed + 8, 2)), look
+
+
+@numba.njit(parallel=True, cache=True)
+def dots(p, size, seed):
+    """How far it is to the nearest of many points strewn through it, in millimetres."""
+    out = np.empty(len(p), np.float32)
+    for i in numba.prange(len(p)):
+        a, b, c = p[i, 0] / size, p[i, 1] / size, p[i, 2] / size; x, y, z = int(np.floor(a)), int(np.floor(b)), int(np.floor(c)); f = 9.0
+        for q in range(x - 1, x + 2):
+            for r in range(y - 1, y + 2):
+                for s in range(z - 1, z + 2): f = min(f, (q + luck(q, r, s, seed) - a) ** 2 + (r + luck(q, r, s, seed + 1) - b) ** 2 + (s + luck(q, r, s, seed + 2) - c) ** 2)
+        out[i] = np.sqrt(f) * size
+    return out
+
+
+def lacquer(color, seed=340, worn=0.7):
+    """Many coats of lacquer, polished: deep, with the black under it where it is rubbed through."""
+    def look(s): p = s["p"]; gone = step(0.62, 0.74, s["edge"] * 0.8 * worn + 0.7 * (noise(p, 4, seed, 5) - 0.5) + 0.5 * (noise(p, 60, seed + 1, 2) - 0.5)); c = shade(flat(color, len(p)), 0.85 + 0.3 * noise(p, 40, seed + 2)); return mix(c, (0.36, 0.35, 0.34), gone), 0.21 + 0.09 * noise(p, 9, seed + 3) + 0.2 * gone, gone * 0.9, None
+    return (lambda p: 0.04 * noise(p, 14, seed + 4, 2) - 0.03 * scratches(p, seed)), look
+
+
 def glass(color=(0.03, 0.07, 0.10)):
     def look(s): n = s["n"]; t = step(-0.6, 0.9, n[:, 1] + 0.4 * n[:, 0]); return mix(flat(color, len(n)), (0.10, 0.28, 0.33), t * 0.7), np.full(len(n), 0.06), np.full(len(n), 0.3), None
     return (lambda p: np.zeros(len(p), np.float32)), look
@@ -180,7 +255,7 @@ def dressed(R, q, p, n, bulge, open_):
     def cut(at):
         """The seams between its parts and the lines cut into it, and its screws."""
         qq = np.stack([at[:, 2] / S + R["hold"][0], at[:, 1] / S + R["hold"][1]], 1); h = np.zeros(len(at), np.float32)
-        for line, shut, wide, deep, least in lines: d = np.abs(edge(qq, line, shut)) * S; h = np.minimum(h, -deep * step(wide, wide * 0.35, d) * (np.abs(at[:, 0]) / S >= least * 0.9))
+        for line, shut, wide, deep, least in lines: d = np.abs(edge(qq, line, shut)) * S; h = np.minimum(h, -deep * step(wide, wide * 0.35, d) * (np.abs(at[:, 0]) / (S * R["thin"]) >= least * 0.9))
         for x, y, r in R.get("screws", []):
             d = np.hypot(qq[:, 0] - x, qq[:, 1] - y) * S; slot = np.maximum.reduce([np.abs((qq[:, 0] - x) * np.cos(a) + (qq[:, 1] - y) * np.sin(a)) * S for a in (0.3, 1.347, 2.394)]); h = np.where(d < r * 1.25, np.where(d < r, np.where(slot < r * 0.42, -0.9, 0.25 * step(r, r * 0.8, d)), -0.5), h)
         return h

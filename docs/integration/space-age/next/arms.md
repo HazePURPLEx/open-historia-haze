@@ -28,9 +28,13 @@ An ordinary possession with a mark, `arm` (`pistol`, `shotgun`, `rifle`, `long`,
 
 ## How it looks
 
-A kind can have more than one look (`ARM_LOOKS` in `carriedArms.js`, kept on the thing as `armLook`). A look changes no number. The pistol has two: `calibrator` (white and blue, its screens show what is in it) and `hazard` (black and yellow). The armoury sells the first, the black market the second, and his Things have "How it looks in your hand". A pistol from before has the first. Which is sold where is our pick. Until its files are there, and if they can't be had, he holds our own make of a pistol.
+A kind can have more than one look (`ARM_LOOKS` in `carriedArms.js`, kept on the thing as `armLook`). A look changes no number. `plain` is our own make (`models.js`); the others are ready-made (`made.js`). He chooses in his Things, "How it looks in your hand", between those marked `open`. The armoury sells the pistol in white and blue (`calibrator`, its screens show what is in it), the black market in black and yellow (`hazard`): our pick. Until its files are there, and if they can't be had, he holds our own make.
 
-A new one: a row in `scripts/space-age/arm-models/weapons.py`, `python3 bake.py <name> <file.glb> <folder>`, its measures in `LOOKS` in `made.js`, its row in `ARM_LOOKS`, its maker in `CREDITS.txt`. bake.py needs numpy, scipy, numba, opencv, Pillow, trimesh, embreex and xatlas, and `meshoptimizer` beside lighten.mjs. Lettering is taken off there.
+**The eighteen rifles are finished but belong to nobody yet.** The owner, 28 Dec 2026, 22:09: "dont commit races yet have a look over everything and allocate correctly". Once it is settled: mark those he can choose `open`, and put `armLook` on the weapons a people carries or sells. Nothing else has to change.
+
+To hang one on somebody: `await fetchMade(look)`, then `createArm(kind, { stuff, look })`; 0 is the web of the thumb, the muzzle to -z, metres.
+
+They are made in `scripts/space-age/arm-models/`. The pistols (`bake.py`, `weapons.py`) keep their own pictures, lettering taken off. The eighteen rifles (`rifles.py`, `catalog.py`, `materials.py`) came as bare shapes: what each part is made of is worked out there, and `catalog.py` says which part of which rifle is what, how thick it is and where the hands go. It needs numpy, scipy, numba, opencv, Pillow, trimesh, embreex and xatlas, and `meshoptimizer` beside `lighten.mjs`. A new one also needs its row in `ARM_LOOKS`, its name in `made.js`, its maker in `CREDITS.txt`.
 
 ## Where he gets them, in the game
 

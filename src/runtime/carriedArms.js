@@ -13,12 +13,22 @@ export const ARMS = Object.freeze({
   coil: arm("coil", "Coil rifle", "Magnets throw a steel dart through everything in its way.", 12, { harm: 170, many: 1, every: 0.85, wide: [1.4, 0], kick: 1.7, reload: 2.2, zoom: 2, reach: 1500, charge: 0.28, through: true }),
   beam: arm("beam", "Beam rifle", "Burns whatever you hold it on.", 100, { harm: 240, many: 1, every: 0, wide: [0, 0], kick: 0, zoom: 1.6, reach: 800, burns: true }),
 });
-// How a weapon looks in the hand, where there is more than one way: looks only, every number stays that of its kind. The first is what one without a word on it has. The models: Game/Space/arms/made.js.
-const look = (id, name) => Object.freeze({ id, name });
-export const ARM_LOOKS = Object.freeze({ pistol: Object.freeze([look("calibrator", "White and blue, with a screen"), look("hazard", "Black and yellow")]) });
+// How a weapon looks in the hand, where there is more than one way: looks only, every number stays that of its kind. The first is what one without a word on it has. The models: Game/Space/arms/made.js;
+// "plain" is our own make (arms/models.js). `open`: whether he can choose it for any weapon of its kind. The others are finished, but whose they are isn't settled: until then nobody has one.
+const look = (id, name, open = false) => Object.freeze({ id, name, open }), PLAIN = look("plain", "Plain", true);
+export const ARM_LOOKS = Object.freeze({
+  pistol: Object.freeze([look("calibrator", "White and blue, with a screen", true), look("hazard", "Black and yellow", true), PLAIN]),
+  shotgun: Object.freeze([PLAIN, look("compact", "Olive green"), look("forge", "Black iron and fire")]),
+  rifle: Object.freeze([PLAIN, look("patrol", "Dark grey"), look("warden", "Light grey"), look("reef", "Pearl"), look("bellows", "Black iron and fire"), look("lintel", "Bare metal"), look("broker", "Brass and blue enamel")]),
+  long: Object.freeze([PLAIN, look("longreach", "Sand and steel"), look("willow", "Wood and leaves")]),
+  coil: Object.freeze([PLAIN, look("current", "Pearl"), look("slab", "Bare metal"), look("wheel", "Brass and blue enamel"), look("ash", "Black and red lacquer")]),
+  beam: Object.freeze([PLAIN, look("tide", "Pearl"), look("furnace", "Black iron and fire"), look("lantern", "Dark glass"), look("wing", "White and gold")]),
+});
 export const looksOf = (kind) => (Object.hasOwn(ARM_LOOKS, kind ?? "") ? ARM_LOOKS[kind] : []);
-/** Which of them it has: its own, or the first of its kind; "" for a kind with one look. */
+/** Which of them it has: its own, or the first of its kind. */
 export const armLookOf = (item) => { const all = looksOf(item?.arm); return (all.find((one) => one.id === item.armLook) || all[0])?.id || ""; };
+/** Which he can choose between for it: the open ones, and the one it has. */
+export const looksFor = (item) => looksOf(item?.arm).filter((one) => one.open || one.id === item.armLook);
 export const armOf = (item) => (Object.hasOwn(ARMS, item?.arm ?? "") ? ARMS[item.arm] : null);
 /** An item's own fields here, read from a raw record: only what is set is kept. */
 export const armFields = (raw) => { const kind = armOf(raw); return kind ? { arm: kind.id, ...(looksOf(kind.id).some((one) => one.id === raw.armLook) ? { armLook: raw.armLook } : {}) } : {}; };
