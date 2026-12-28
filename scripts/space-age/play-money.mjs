@@ -38,6 +38,10 @@ import { barsOf, stageOfWorld } from "../../src/runtime/space/age/green.js";
 import { coloniesOf, stageOf, withCalling, withSettlers } from "../../src/runtime/space/age/colony.js";
 import { fleetsOf, priceOfShip, SHIP_KEYS, tradePlaces, withOrder, withShips } from "../../src/runtime/space/age/fleets.js";
 import { asksOf, programmesOn, PROGRAMME_STEPS } from "../../src/runtime/space/age/programmes.js";
+import { settleTaxes } from "../../src/runtime/character.js";
+import { bidsFor, chartPrice, relicsOf, relicPlaces, withChart, withRelicSold } from "../../src/runtime/space/age/relics.js";
+import { canMake, fuelBuyers, wantFuel, withFuelSold, withMade } from "../../src/runtime/space/age/spareGoods.js";
+import { crystalPrice, crystalsFor, hasOf, holesNear, seedsFor, withCrystals, withCrystalWorks, withSown } from "../../src/runtime/space/age/wares.js";
 import { ageOf } from "../../src/runtime/space/age/record.js";
 import { moreMonth, priceOfStation, withSale } from "../../src/runtime/space/age/sales.js";
 import { coverAt, flowsAt, fromEarth, powerOf, starAt, storeAt } from "../../src/runtime/space/age/economy.js";
@@ -105,6 +109,19 @@ const nextHome = (world, date) => {
   if (knows(world, "Warp Two", date)) for (const { n } of [...REGIONS].sort((a, b) => a.fromSun - b.fromSun).slice(0, 60)) if (!ageOf(world).regions[n] && !settledIn(world, n, date)) return best(starsIn(n).find((one) => one.green && !had.has(one.key))?.key || starsIn(n)[0].key);
   const near = [...STARS].sort((a, b) => a.ly - b.ly).find(({ key }) => key !== "sun" && !had.has(key) && best(key)); return near ? best(near.key) : "";
 };
+// His income tax on what he earned, as every skip in the game takes it. (--tax=no: without, as every table before 28 December 2026 was made.)
+export const taxed = (world, date) => (asked("tax", "yes") === "no" ? world : settleTaxes(world, ME, { date }).world);
+// The rare goods: seeds and crystals as soon as they are of use, relics to whoever bids the most, a chart and works where they are small change, fuel to whoever wants it.
+const usesGoods = (start, date, when) => {
+  let world = start; const does = (made) => { if (made.problem) return false; world = made.world; return true; };
+  for (const place of new Set(coloniesOf(world, date).map((one) => one.place))) { const many = Math.min(Math.floor(hasOf(world, "seeds")), seedsFor(world, place, date)); if (many > 0) does(withSown(world, place, many, when)); }
+  const use = Math.min(Math.floor(hasOf(world, "crystals")), crystalsFor(world, ME, date)); if (use > 0) does(withCrystals(world, ME, use, when));
+  for (const { id } of relicsOf(world)) { const [bid] = bidsFor(world, id, date); if (bid) does(withRelicSold(world, ME, id, bid.key, when)); }
+  for (const { hole, on } of holesNear(world)) if (!on && crystalPrice(world) < holds(world) / 10) does(withCrystalWorks(world, ME, hole.key, when));
+  if (coloniesOf(world, date).some((one) => starOf(one.place)) && relicPlaces(world, date).every(({ his }) => his) && chartPrice(world) < holds(world) / 20) does(withChart(world, ME, when));
+  if (canMake(world, "fuel", date) >= 24) { does(withMade(world, "fuel", 12, when)); if (fuelBuyers(world, date).length < 5) { const [country] = wantFuel(world, date); if (country) does(withFuelSold(world, country, when)); } }
+  return world;
+};
 export const act = (start, who, date) => {
   const when = { date, round: 1 }; let world = start;
   const does = (made) => { if (made.problem) return false; world = made.world; return true; };
@@ -113,6 +130,7 @@ export const act = (start, who, date) => {
   const buys = (price, how, most = 0.5) => { if (!(price <= left * most)) return false; const had = holds(world); if (!does(how())) return false; left -= had - holds(world); return true; };
 
   world = answers(world, when);
+  if (!who.small && asked("goods", "yes") !== "no") world = usesGoods(world, date, when);
   for (const one of asksOf(world)) does(withAskAnswered(world, ME, one.id, "sell", when));
   // The tree: the next thing he is after, and as much for it as he can well pay.
   if (treeOf(world).goal === "") { const goal = who.goals.find((name) => !knows(world, name)); if (goal) does(withGoal(world, goal, when)); else if (!who.small && !treeOf(world).all) does(withAllLines(world, true, when)); }
@@ -226,7 +244,7 @@ export const play = (one, years = YEARS, start = START) => {
       const next = n === steps - 1 ? `${Number(at.slice(0, 4)) + (at.slice(5, 7) === "01" && n ? 0 : 1)}-01-01` : addGameDays(at, Math.round(365 / steps));
       if (one.grows) who = { ...one, earns: Math.min(one.earns, one.grows * (months + 1)) }; months += 12 / steps;
       const before = holds(world); world = act(world, who, at); took += before - holds(world);
-      const done = settleSpace(world, ME, at, next); happened.push(...done.ofAge.filter((one) => NEW.has(one.what))); world = withMoneyIn(done.world, ME, { amount: shaken(who.earns) * (12 / steps), text: "From what he has on Earth", date: next }).world; at = next;
+      const done = settleSpace(world, ME, at, next); happened.push(...done.ofAge.filter((one) => NEW.has(one.what))); world = withMoneyIn(done.world, ME, { amount: shaken(who.earns) * (12 / steps), text: "From what he has on Earth", date: next, taxable: true }).world; world = taxed(world, next); at = next;
       const homes = coloniesOf(world, at).filter((one) => starOf(one.place)), sum = galaxySum(world);
       first("The Vault opened", vaultOf(world)?.opened); first("Warp One", treeOf(world).found.find((one) => one.name === "Warp One")?.on); first("Colony round another star", homes.map((one) => one.since).sort()[0]); first("City on Nova Prime", homes.find((one) => one.place === NOVA)?.since);
       first("First region", Object.values(ageOf(world).regions).map((one) => one.begun).sort()[0]); first("The Far Door", treeOf(world).found.find((one) => one.name === "The Far Door")?.on); if (foundBy(world, at).size === TREE.length) first("Every technology", at); if (sum.begun === REGION_COUNT) first("Every region begun", at); if (sum.full === REGION_COUNT) first("All of it full", at);
