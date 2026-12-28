@@ -1,0 +1,26 @@
+/*! Open Historia — the stars like no other © 2026 Nicholas Krol, AGPL-3.0-or-later (see LICENSE). */
+// Eight kinds of star that aren't a plain round one (drawn by Game/Space/zoom/oddSuns.js). One real star of each stands where it really stands, and some of the
+// made ones are of a kind too: always the same ones. A look only: worlds, prices and ships go by `bright` and `heavy`, as with any star. Pure.
+//   look: { name, from: which plain looks a made star of it is among }
+export const ODD_STARS = Object.freeze({
+  ember: { name: "brown dwarf", from: ["red"] },
+  pulsar: { name: "pulsar", from: ["dead"] },
+  magnet: { name: "magnetar", from: ["dead"] },
+  hyper: { name: "red hypergiant", from: ["giant"] },
+  blue: { name: "blue supergiant", from: ["white"] },
+  spiral: { name: "star in a spiral of dust", from: ["white"] },
+  touching: { name: "two stars that touch", from: ["yellow", "orange"] },
+  flat_: { name: "flattened star", from: ["white"] },
+});
+// (Right ascension in hours and declination in degrees, light years, light and weight against the Sun: nearly.)
+const star = (key, name, look, ra, dec, ly, bright, heavy, wonder) => Object.freeze({ key, name, look, ra, dec, ly, bright, heavy, kind: ODD_STARS[look].name, wonder });
+export const REAL_ODD = Object.freeze([
+  star("luhman-16", "Luhman 16", "ember", 10.8189, -53.319, 6.5, 0.00002, 0.033, "It never caught fire. It only glows, like a coal."),
+  star("vela-pulsar", "Vela Pulsar", "pulsar", 8.5891, -45.176, 936, 0.3, 1.4, "Heavier than the Sun, and no wider than a city."),
+  star("sgr-1806-20", "SGR 1806-20", "magnet", 18.1443, -20.411, 28000, 0.3, 1.4, "Nothing known pulls harder on iron."),
+  star("vy-canis-majoris", "VY Canis Majoris", "hyper", 7.3829, -25.768, 3820, 270000, 17, "In the Sun's place it would reach past Jupiter."),
+  star("rigel", "Rigel", "blue", 5.2423, -8.202, 860, 120000, 21, "It gives as much light as a hundred thousand Suns."),
+  star("wr-104", "WR 104", "spiral", 18.0344, -23.628, 8400, 40000, 10, "Its dust turns round it like a wheel, wider than all our planets' paths."),
+  star("w-ursae-majoris", "W Ursae Majoris", "touching", 9.7293, 55.953, 169, 1.6, 1.14, "They go round each other in eight hours, and share one skin."),
+  star("achernar", "Achernar", "flat_", 1.6286, -57.237, 139, 3000, 6, "It spins so fast that it is a third wider than it is high."),
+]);

@@ -2,7 +2,8 @@
 // A region has some 400 million of them, and nobody has a list: these are the twelve a map shows as he comes close, made up, and always the same ones, in
 // every game and each time he looks. `r<region>-<n>` is one's key, and stars.js starNamed gives it as it gives one of the forty: so a world round it
 // is `p:r123-4:3`, and ships, prices, colonies, soils and green worlds take that as they take any other. Knows nothing of a game. Pure.
-import { regionAt, REGIONS, REGION_CORNERS, REGION_COUNT, REGION_WIDE, sameDice, SUN } from "./galaxyShape.js";
+import { regionAt, REGIONS, REGION_CORNERS, REGION_COUNT, REGION_WIDE, sameDice, spotOf, SUN } from "./galaxyShape.js";
+import { REAL_ODD } from "./oddStars.js";
 
 export const STARS_EACH = 12;
 // (One name for each of the 5,760, and never the same twice: so many beginnings, middles and ends, gone through in a stride that meets them all.)
@@ -59,4 +60,6 @@ export const starsOfSquare = (a, b) => {
 };
 const MADE = /^m(\d{1,4})-(\d{1,4})-([0-3])$/;
 const madeStar = (key) => { const at = MADE.exec(key || ""); return at ? starsOfSquare(Number(at[1]) - MIDDLE_OF, Number(at[2]) - MIDDLE_OF).find((one) => one.key === key) || null : null; };
-export const farStar = (key) => { const at = KEY.exec(key || ""); return at ? starsIn(Number(at[1]))[Number(at[2]) - 1] || null : madeStar(key); };
+// The real ones that are like no other (oddStars.js), each in the region it stands in.
+const REAL = new Map(REAL_ODD.map(({ ra, dec, ...one }) => { const spot = Object.freeze(spotOf(ra, dec, one.ly)); return [one.key, Object.freeze({ ...one, region: regionAt(spot.x, spot.y).n, spot, real: Object.freeze([]), known: true })]; }));
+export const farStar = (key) => { if (REAL.has(key)) return REAL.get(key); const at = KEY.exec(key || ""); return at ? starsIn(Number(at[1]))[Number(at[2]) - 1] || null : madeStar(key); };

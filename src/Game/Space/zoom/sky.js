@@ -11,10 +11,11 @@ import { cloudPicture, cloudsAround, createBackdrop, createClouds } from "./clou
 import { createComets } from "./comets.js";
 import { createExotics } from "./exoticOn.js";
 import { createHoles } from "./holeOn.js"; import { holeSeen } from "./holes.js";
+import { createOddSuns, ODD_SUNS } from "./oddSuns.js";
 import { createRocks } from "./rocks.js";
 import { C, HALF_LENS, S, STAR, clamp, ln, smooth } from "./levels.js";
 
-export const LIGHT = Object.freeze({ red: [1, 0.55, 0.36], orange: [1, 0.74, 0.46], yellow: [1, 0.93, 0.78], white: [0.82, 0.9, 1], dead: [0.72, 0.85, 1], giant: [1, 0.4, 0.16] });
+export const LIGHT = Object.freeze({ red: [1, 0.55, 0.36], orange: [1, 0.74, 0.46], yellow: [1, 0.93, 0.78], white: [0.82, 0.9, 1], dead: [0.72, 0.85, 1], giant: [1, 0.4, 0.16], ...Object.fromEntries(Object.entries(ODD_SUNS).map(([key, { tint }]) => [key, tint])) });
 // (Light is added to what lies under this picture.)
 const GLOW = { transparent: true, depthWrite: false, blending: THREE.CustomBlending, blendSrc: THREE.OneFactor, blendDst: THREE.OneFactor, blendSrcAlpha: THREE.ZeroFactor, blendDstAlpha: THREE.OneFactor };
 const DOT = "varying vec3 tint; varying float seen; void main() { float d = length(gl_PointCoord - .5) * 2.; float a = (smoothstep(1., .0, d) * .35 + smoothstep(.42, .1, d)) * seen; if (a < .004) discard; gl_FragColor = vec4(tint * a, 1.); }";
@@ -64,6 +65,7 @@ export const createStars = (canvas) => {
   })();
   // The star he is at, never less than a dot; and the Ring round it, half of it behind and half before (works/real/ring.js), made the first time there is one.
   const fire = fireOf(), mate = fireOf(); own.push(fire, mate); add(fire.mesh, 4); add(mate.mesh, 4);
+  const oddSuns = keep(createOddSuns(4)); scene.add(oddSuns.group);
   // Black holes; the comets and asteroids of the star he is at.
   const holes = keep(createHoles(renderer)), comets = keep(createComets(3.2)), rocks = keep(createRocks(3.4)); scene.add(holes.group, comets.group, rocks.group); holes.order(2.5);
   const exotics = keep(createExotics()); scene.add(exotics.group);
@@ -131,7 +133,8 @@ export const createStars = (canvas) => {
     clouds.show(cloudsAround(view)); if (homeSky.key !== home.key) homeSky = { key: home.key, much: 0 }; homeSky.much = Math.min(1, homeSky.much + gap / 900); sky_.draw(home, homeMuch * homeSky.much, width * ratio, height * ratio, go);
     const at_ = spot(home), dot = (2 * HALF_LENS) / height; comets.draw({ star: at_, far, much: loose, lines, dot, seconds }); rocks.draw({ star: at_, far, much: loose, fields: worldsAt(spot, far), ball: near && { ...near, ...spot(near), size: near.size / far }, seconds, tall: height / 2 / HALF_LENS, ratio, few });
     for (const { m, wide } of grains) { const much = clamp((wide * 5.6 - far) / (wide * 2.4), 0, 1), cx = x / wide, cy = y / wide, a = Math.floor(cx), b = Math.floor(cy); m.uniforms.much.value = much; m.uniforms.k.value = wide / far; m.uniforms.off.value.set(a - cx, b - cy); m.uniforms.mid.value.set(((a % 512) + 512) % 512, ((b % 512) + 512) % 512); }
-    fire.mesh.visible = Boolean(star) && star.much > 0.003;
+    const odd = Boolean(ODD_SUNS[star?.look]); fire.mesh.visible = Boolean(star) && !odd && star.much > 0.003;
+    oddSuns.draw(odd ? { look: star.look, x: (star.x - x) / far, y: (star.y - y) / far, px: Math.max(1.2, (star.size / far / HALF_LENS) * height / 2), w: width, h: height, much: star.much, seconds } : null);
     if (fire.mesh.visible) { fire.mesh.position.set((star.x - x) / far, (star.y - y) / far, 0); fire.size(Math.max(2.1, ((star.size || STAR) / far / HALF_LENS) * height / 2), width, height); fire.m.uniforms.tint.value.setRGB(...star.tint); fire.m.uniforms.much.value = star.much; fire.m.uniforms.huge.value = star.look === "giant" ? 1 : 0; fire.m.uniforms.seconds.value = seconds; }
     // (The other of a pair goes round it: before it for half of the way, and behind it for the other half.)
     const { pair } = star; mate.mesh.visible = Boolean(pair) && fire.mesh.visible; if (mate.mesh.visible) { const from = Math.max(star.size + pair.size + 0.0016, round_ ? round_.size * 2.3 : 0), a = seconds * 0.05 + pair.turn, up = Math.sin(a); mate.mesh.position.set((star.x + from * Math.cos(a) - x) / far, (star.y + from * up - y) / far, 0); mate.mesh.renderOrder = up > 0 ? 3.99 : 4.01; mate.size(Math.max(1.6, (pair.size / far / HALF_LENS) * height / 2), width, height); mate.m.uniforms.tint.value.setRGB(...pair.tint); mate.m.uniforms.much.value = star.much; mate.m.uniforms.solid.value = 1; mate.m.uniforms.huge.value = pair.look === "giant" ? 1 : 0; mate.m.uniforms.seconds.value = seconds; }
