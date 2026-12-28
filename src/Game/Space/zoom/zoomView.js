@@ -15,6 +15,7 @@ import { createGalaxyView } from "../galaxy/view.js";
 import { AIR, airOf, skinOf } from "../globes.js";
 import { pictureSkin } from "../skins.js";
 import { createGlobe } from "../world/globeGl.js";
+import { toldTo } from "./standing.js";
 import { barsNow, onBall, rimOf, sameBars, townOf, worldLook } from "../world/worldLook.js";
 import { loadMaps, loadSkin, SKIN_FOR } from "../world/worldMaps.js";
 import { worldSkin } from "../world/worldSkin.js";
@@ -148,13 +149,14 @@ export const createZoom = (box, { still = () => false, onTell = () => {}, onPick
   const broad = () => { const last = [...(standing?.plots || []).map(({ at }) => at), ...(standing?.free || [])].reduce((a, b) => Math.max(a, b), 0); return last < plotsWithin(1) ? 1 : last < plotsWithin(2) ? 1.12 : last < plotsWithin(3) ? 1.36 : 1.72; };
   const beside = () => { const tall = overIt.filter(([, , , foot]) => foot > H * 0.5), left = Math.max(...tall.filter(([, , right]) => right < W / 2).map(([, , right]) => right)), right = Math.min(...tall.filter(([from]) => from > W / 2).map(([from]) => from)); return Number.isFinite(left) && Number.isFinite(right) ? Math.max(0, (left + right - W) / 2) : 0; };
   const standAs = () => { const it = has.ground(ball?.place, spot?.id || "") || {}; return { plots: it.plots || [], free: it.free || [], pick: it.pick ?? -1, towers: Boolean(it.towers), flags: it.flags || [], signs: it.signs || [], bars: ball.bars }; };
+  const showStanding = (all = false) => { standing = toldTo(ground, { place: ball?.place, spot: spot?.id }, standAs, standing, all); };
   const wantGround = async (one) => {
-    if (!spot) { spot = under_(); } const what = piece(one), key = `${one.place}:${JSON.stringify(what)}`; if (asked === key || one.earth || !one.solid) return; const again = kept?.key === key ? kept : null; if (again) kept = null; dropGround(); asked = key;
-    if (again) { ground = again; ground.part = undefined; ground.canvas.style.display = ""; if (ground.W !== W || ground.H !== H) ground.own.resize(W, H); standing = standAs(); ground.own.show(standing); return; }
+    if (!spot) { spot = under_(); } const what = piece(one), key = `${one.place}:${JSON.stringify(what)}`; const at = spot?.id; if (asked === key && ground && (ground.late || ground.spot !== at)) { ground.spot = at; showStanding(true); } if (asked === key || one.earth || !one.solid) return; const again = kept?.key === key ? kept : null; if (again) kept = null; dropGround(); asked = key;
+    if (again) { ground = again; ground.spot = at; ground.part = undefined; ground.canvas.style.display = ""; if (ground.W !== W || ground.H !== H) ground.own.resize(W, H); showStanding(true); return; }
     const { createGround } = await import("../ground/scene.js"); if (asked !== key) return;
     const canvas = document.createElement("canvas"); Object.assign(canvas.style, { position: "absolute", inset: 0, width: "100%", height: "100%" }); low.append(canvas);
     const own = await createGround(canvas, { ...what, still, fine: look.sharp > 1, wanted: () => asked === key && !gone, onPick: (at) => has.ground(ball?.place, spot?.id || "")?.onPick?.(at) }); if (asked !== key || gone) { own?.destroy(); canvas.remove(); return; }
-    own.resize(W, H); standing = standAs(); own.show(standing); ground = { key, own, canvas, place: one.place, near: what.near, W, H };
+    own.resize(W, H); ground = { key, own, canvas, place: one.place, spot: at, near: what.near, W, H }; showStanding(true);
   };
 
   // --- What can be pressed, and what is under the pointer
@@ -383,7 +385,7 @@ export const createZoom = (box, { still = () => false, onTell = () => {}, onPick
       if (next.date && next.date !== was.date) sky.comets.on(has.date);
       if (next.bars) for (const one of worlds) { const bars = !one.earth && has.bars(one.place); if (!bars || sameBars(one.bars, bars)) continue; one.bars = bars; if (painted.has(one.key)) { skins.delete(one.key); one.dressed = false; } }
       if (next.ships) ships.show(next.ships); if (next.regions) galaxy.show(has.regions); if ("region" in next && has.region !== was.region) galaxy.choose(has.region ? REGIONS[has.region - 1] : null);
-      if (spot) spot = spotsHere().find((one) => one.id === spot.id) || spot; if (ground && ball) { const it = standAs(); if (JSON.stringify(it) !== JSON.stringify(standing)) { standing = it; ground.own.show(it); } }
+      if (spot) spot = spotsHere().find((one) => one.id === spot.id) || spot; showStanding();
     },
     // How green a world is drawn for a while, or `null` for as it is: a change gone through again.
     green: (place, bars) => { for (const one of worlds) if (one.place === place) one.bars = bars || has.bars(place) || one.bars; if (ground && ball?.place === place) ground.own.show({ bars: ball.bars }); },

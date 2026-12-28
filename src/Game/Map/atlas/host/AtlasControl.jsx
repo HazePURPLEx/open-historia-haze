@@ -1,6 +1,7 @@
 /*! Open Historia — local map option and credits. AGPL-3.0-or-later. */
-import React, { useEffect, useState } from "react";
+import React, { useEffect, useState, useSyncExternalStore } from "react";
 import AtlasCredits from "./AtlasCredits.jsx";
+import { isSpaceShown, onSpaceShown } from "../../../Space/openSpace.js";
 import { toggleAtlas, useAtlasSession } from "./session.js";
 
 // Past the advisor's button and the country's, which stand over the map bar's right end, as the legend is
@@ -26,10 +27,10 @@ function useCredit(session) {
 // `always`: the map's own button is the Atlas and it is never off (GameUI/MapModeSelector.jsx), so only the credit is drawn here. `compact`: no word on it; `alone`: on its own beside the advisor's button, not in the map bar (a phone); `over`: above that button, not beside it.
 export default function AtlasControl({ compact = false, alone = false, over = false, always = false }) {
   const session = useAtlasSession();
-  const credit = useCredit(session);
+  const credit = useCredit(session), space = useSyncExternalStore(onSpaceShown, isSpaceShown, () => false);
   if (!session) return null;
   const { state, enabled } = session;
-  const message = enabled && state === "offline" ? "Streets can't load right now" : "";
+  const message = enabled && !space && state === "offline" ? "Streets can't load right now" : "";
   return <>
     {(credit || message) && <div data-atlas-credit="" style={{ position: "absolute", right: BESIDE_BUTTONS, bottom: "calc(100% + 4px)",
       color: "white", background: "#14212cee", padding: "3px 7px", borderRadius: 5, fontSize: 11,

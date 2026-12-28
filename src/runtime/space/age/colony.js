@@ -196,6 +196,8 @@ const grew = (was, now, on) => { const stage = stageOf(now.people); return stage
 // People who are there from a day on, however they came (an Ark, a gate): nobody is turned away, room or not. { world, happened }.
 export const withPeople = (world, id, many, day) => { const was = colonyBy(world, id), more = Math.max(0, Math.floor(many)); if (!was || !more) return { world, happened: [] }; const row = grew(was, { ...was, people: was.people + more }, day); return { world: withAge(withRow(world, id, () => ({ people: was.people + more })), (age) => told(age, row)), happened: row ? [row] : [] }; };
 export const SHIPLOAD = 100;
+// How many his own card for a colony offers to send at once.
+export const SENDS = Object.freeze([10, SHIPLOAD]);
 // People sent from the Earth on the next ship, up to a hundred: they are there the day it lands.
 export const withSettlers = (world, player, { colony: id = "", many = 10 } = {}, when) => {
   const colony = colonyBy(world, id), number = Math.max(1, Math.min(SHIPLOAD, Math.floor(Number(many)) || 1)), go = colony && waysTo(world, colony.place, when.date, { people: true })[0];

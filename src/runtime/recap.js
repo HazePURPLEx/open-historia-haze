@@ -49,9 +49,9 @@ const moneyIn = (ledger, others) => ledger
   .filter((line) => line.amount)
   // (One thing paid partly from his bank and partly in cash is one line here.)
   .reduce((rows, line) => { const same = rows.find((row) => row.text === line.text && row.date === line.date); if (same) same.amount = Math.round((same.amount + line.amount) * 100) / 100; else rows.push(line); return rows; }, []);
-// The six largest, and what the others come to. (What is paid by the month, a great work's building among it, is one row however many months went by.)
+// The six largest, and what the others come to. (What is paid by the month, a great work's building among it, is one row however many months went by, with how many: `times`.)
 const largestOf = (each) => {
-  const lines = [...each.reduce((rows, line) => { const key = `${Math.sign(line.amount)} ${line.text}`, had = rows.get(key); return rows.set(key, had ? { ...line, amount: Math.round((had.amount + line.amount) * 100) / 100 } : line); }, new Map()).values()];
+  const lines = [...each.reduce((rows, line) => { const key = `${Math.sign(line.amount)} ${line.text}`, had = rows.get(key); return rows.set(key, had ? { ...line, amount: Math.round((had.amount + line.amount) * 100) / 100, times: (had.times || 1) + 1 } : line); }, new Map()).values()];
   const largest = [...lines].sort((a, b) => Math.abs(b.amount) - Math.abs(a.amount)), rest = largest.slice(6);
   return { lines: largest.slice(0, 6), ...(rest.length ? { more: { count: rest.length, amount: Math.round(rest.reduce((sum, line) => sum + line.amount, 0) * 100) / 100 } } : {}) };
 };
@@ -86,12 +86,14 @@ export const buildRecap = ({ before = {}, after = {}, ventureTotals, unpaid = 0,
   const s = normalizeSchedule(after?.schedule);
 
   // Where he was: each day of the period in his diary, by place, the days away apart.
-  const where = new Map();
+  const where = new Map(), started = list(before?.schedule?.diary).filter((row) => !row.month && isGameDate(row.date) && row.date.slice(0, 7) === from.slice(0, 7) && !inPeriod(row.date, from, to));
   for (const row of s.diary.filter((row) => inPeriod(row.date, from, to))) {
     // (A month of long ago is one row by now, with the days he spent at each place: tidyLife.js.)
     for (const { where: place, away, days: spent } of row.spent || [{ ...whereOn(row), days: 1 }]) {
       const key = `${away ? 1 : 0}|${place}`;
-      where.set(key, { where: place, days: (where.get(key)?.days || 0) + spent, away });
+      // (The month the period began in may be such a row by now: the days of it that were over before are no part of this.)
+      const over = row.spent && row.date.slice(0, 7) === from.slice(0, 7) ? started.filter((day) => { const at = whereOn(day); return at.where === place && at.away === away; }).length : 0;
+      if (spent > over) where.set(key, { where: place, days: (where.get(key)?.days || 0) + spent - over, away });
     }
   }
   const places = [...where.values()].sort((a, b) => b.days - a.days);
@@ -177,7 +179,7 @@ export const withRecap = (schedule, recap) => {
 export const recapFor = (schedule, from, to) => normalizeSchedule(schedule).recaps.find((row) => row.from === from && row.to === to) || null;
 
 // The card's title: "Your day", "Your week", "Your fortnight", "Your month", "Your year", else "Your N days".
-export const recapTitle = (days) => (days <= 1 ? "Your day" : days < 6 ? `Your ${days} days` : days <= 8 ? "Your week" : days <= 16 ? "Your fortnight" : days <= 35 ? "Your month" : days >= 364 && days <= 367 ? "Your year" : `Your ${days} days`);
+export const recapTitle = (days) => (days <= 1 ? "Your day" : days < 6 ? `Your ${days} days` : days <= 8 ? "Your week" : days <= 16 ? "Your fortnight" : days <= 35 ? "Your month" : days >= 364 && days <= 367 ? "Your year" : `Your ${days.toLocaleString("en-GB")} days`);
 
 // How his Fortune moved over the 30 days to `date`, by the ledger; or since a longer skip that ended in them began, whose lines all stand on
 // its last day: a year's money stood there as "this month" (BUGS.md B-578). { moved, since: the day, or "" for a month }
