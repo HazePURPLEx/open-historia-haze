@@ -85,3 +85,4 @@
 @media (prefers-reduced-motion: reduce) { .oh-space-box { transition: none; } }
 /* (Between his ship in the harbour and the station inside: stations/StationWalk.jsx.) */
 .oh-space-aboard { background: #04060a; inset: 0; position: fixed; z-index: 10020; }
+.oh-space-all { display: contents; }

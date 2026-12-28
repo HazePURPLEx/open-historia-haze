@@ -58,7 +58,7 @@ export function EarthCard({ world, player, when, said, at, go, map, onTree, onFa
     <NextUp {...{ world, player, when, go, onTree }} here="orbit" most={2} />
     {first && wayUp}
     {early && yours}
-    <article>
+    <article data-form="satellites">
       <small>Put satellites up</small>
       <div className="oh-space-jobs" role="group" aria-label="What they are for">{jobsFor(world, player).map(([key, one]) => <button type="button" key={key} aria-pressed={job === key} onClick={() => setJob(key)}><b>{one.label}</b>{sats[key] > 0 && <i>{sats[key]}</i>}<span>{one.does}</span>{does[key] && <em>Now: {does[key]}</em>}</button>)}</div>
       <div className="oh-space-line"><span>How many</span><div role="group" aria-label="How many">{choices.map((n) => <button type="button" key={n} aria-pressed={number === n} onClick={() => setMany(n)}>{n}</button>)}</div></div>
