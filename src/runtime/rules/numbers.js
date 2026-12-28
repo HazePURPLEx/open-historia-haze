@@ -130,6 +130,20 @@ export const RELIGION = Object.freeze([
   part("r-colony", 30, "Where {n}% or more of a colony follow a religion you founded, they think better of you:", never),
   part("r-mood", 10, "{n} of 100 better."),
 ]);
+// What he does in one part of the game and what it does in another: his name (growing.js), a demand (takeover.js) and votes (votes.js). A deleted one is that nothing of it happens.
+export const LINKS = Object.freeze([
+  part("l-country", 20, "Coming to lead a country makes you known: {n} Fame."),
+  part("l-war", 10, "Winning a war of your own, or of a country you lead: {n} Fame."),
+  part("l-customers", 5, "Your companies passing 1 million, 10 million, 100 million and 1 billion customers together: {n} Fame each time."),
+  part("l-founded", 5, "Founding a religion: {n} Fame."),
+  part("l-followers", 5, "Your religions passing 1 million, 10 million, 100 million and 1 billion followers together: {n} Fame each time."),
+  part("l-found", 1, "A big discovery, of tier 4 or higher: {n} Fame for each tier it has."),
+  { id: "l-stays", usual: 1, only: true, text: "Your Fame doesn't fade while you lead a country, or while a million people are your customers or follow a religion of yours." },
+  part("l-streets", 4, "When you demand a country, 1 in {n} followers of your religions there comes out into the streets for you.", { ...never, high: 99999999 }),
+  part("l-men", 10, "When you demand a country, the men of your boroughs there count among your robots and guards, each as {n} soldiers: they are inside already.", { high: 1000 }),
+  part("l-borough", 1, "What you do in a vote counts {n}% more for each borough you hold in that country."),
+  part("l-seat", 50, "What you do in a race for a seat in a borough you hold counts {n}% more.", { high: 1000 }),
+]);
 // Rare goods in space (runtime/space/age/wares.js). A deleted one is that nothing of it happens.
 export const SPACE_GOODS = Object.freeze([
   part("g-seeds-green", 1, "Loads of living seeds a world you have made green gives on the 1st of each month: {n}."),
@@ -156,7 +170,7 @@ export const SPACE_GOODS = Object.freeze([
   part("g-fuel-price", 2, "It pays £{n} billion a month for it.", { high: 99999999 }),
   part("g-fuel-need", 14, "It needs you {n} points more while it gets it."),
 ]);
-const MOST = 1000, by = new Map([...NUMBERS, ...PLOT_NUMBERS, ...RELIGION, ...SPACE_GOODS, ...MOSTS].map((one) => [one.id, one]));
+const MOST = 1000, by = new Map([...NUMBERS, ...PLOT_NUMBERS, ...RELIGION, ...SPACE_GOODS, ...LINKS, ...MOSTS].map((one) => [one.id, one]));
 export const usualOf = (id) => by.get(id).usual;
 // What it is in this scenario: his number, no limit where he deleted it, and the usual one where he said nothing.
 export const ruleNumber = (world, id) => {

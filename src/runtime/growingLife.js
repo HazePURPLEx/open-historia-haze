@@ -19,6 +19,7 @@ import { mirrorNamed, mirrorsOf } from "./mirrors.js";
 import { movementsOf } from "./movements.js";
 import { pressOfficerOf } from "./press.js";
 import { seatsOf } from "./races.js";
+import { religionsOf } from "./religions/kept.js";
 import { buildsOf, keepsSchedule, plannedSessions, progressKey } from "./schedule.js";
 import { crewsOf, fleetsOver } from "./space/age/aloft.js";
 import { LEVELS, openDoors } from "./theWeb.js";
@@ -135,6 +136,11 @@ export const formGrown = (before, after, { from = "", to = "" } = {}) => {
 
 // --- What he still has behind each bar ------------------------------------------------------------------------------------------
 const routineFor = (world, key) => list(world?.schedule?.entries).some((entry) => entry?.active !== false && entry?.builds && buildsOf(entry.builds).some((build) => build.change > 0 && progressKey(world, build.stat) === key.toLowerCase()));
+// How many buy from his companies, and how many follow a religion of his. From a million of either on, his name keeps.
+export const customersOf = (world) => list(world?.ventures?.ventures).reduce((sum, one) => sum + (EARNING_STAGES.includes(one?.stage) ? Math.max(0, Number(one.audience) || 0) : 0), 0);
+export const followersOfHis = (world) => religionsOf(world).founded.reduce((sum, one) => sum + Object.values(one.by).reduce((all, n) => all + n, 0), 0);
+const KEEPS_KNOWN = 1e6;
+const nameKeeps = (world, player) => ruleHolds(world, "l-stays") && (customersOf(world) >= KEEPS_KNOWN || followersOfHis(world) >= KEEPS_KNOWN || countriesHeLeads(world, player).length > 0);
 const STANDS = {
   charm: (world) => peopleOf(world).some((person) => alive(person) && person.standing === "close"),
   connections: (world) => { const powerful = powerfulNames(world); return owedBy(world).length > 0 || metOf(world).some((person) => alive(person) && ["warm", "close"].includes(person.standing) && powerful.has(fold(person.name))); },
@@ -143,7 +149,7 @@ const STANDS = {
   leadership: (world) => menWithHim(world) > 0 || crewsOf(world) > 0 || list(world?.ventures?.ventures).some((one) => one?.stage !== "closed" && !one?.aiRun && Number(one?.staff) > 0),
   politicalInfluence: (world, { player }) => seatsOf(world).some((seat) => seat.him) || movementsOf(world).length > 0 || countriesHeLeads(world, player).length > 0,
   underworld: (world) => boroughs(world).length > 0 || list(world?.gangs?.dealers).length > 0 || Object.values(gangsOf(world).stands).some((stand) => stand?.how),
-  publicProfile: (world) => Boolean(pressOfficerOf(world)) || list(world?.character?.businesses).some((firm) => !["closed", "sold"].includes(firm?.status) && list(firm?.directors).some((director) => list(director?.posts).length > 0)),
+  publicProfile: (world, { player }) => nameKeeps(world, player) || Boolean(pressOfficerOf(world)) || list(world?.character?.businesses).some((firm) => !["closed", "sold"].includes(firm?.status) && list(firm?.directors).some((director) => list(director?.posts).length > 0)),
   warlord: (world) => boroughs(world).length > 0 || takenByArmy(world).length > 0 || list(world?.character?.rivals).some((rival) => rival?.status === "at war"),
   architect: (world) => secretAffairs(world).length > 0 || childrenByLedger(world?.household).shadow.children.length > 0,
   paragon: (world) => movementsOf(world).length > 0 || list(world?.character?.gifts).some((gift) => RISING.has(gift?.status)) || childrenByLedger(world?.household).legitimate.children.length > 0 || secretAffairs(world).length > 0 || list(world?.household?.cults).some((cult) => cult?.secret),

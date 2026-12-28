@@ -93,7 +93,7 @@ test("a push in a vote by its size, a seat, a party, a law and a movement", () =
 test("a war of his won; one lost, or somebody else's, is nothing to him", () => {
   const war = (more = {}) => ({ wars: [{ id: "w", name: "The Island War", sideA: ["My army"], sideB: ["Borduria"], own: true, status: "active", ...more }] }), start = world(war());
   const ended = (more) => war({ status: "ended", endedDate: DAY, ...more });
-  assert.deepEqual(built(between(start, ended({ outcome: { lost: ["Borduria"] } }))), { leadership: 8 });
+  assert.deepEqual(built(between(start, ended({ outcome: { lost: ["Borduria"] } }))), { leadership: 8, publicProfile: 10 });
   assert.deepEqual(built(between(start, ended({ outcome: { lost: ["My army"] } }))), {});
   assert.deepEqual(built(between(start, ended({ own: false, outcome: { lost: ["Borduria"] } }))), {});
   assert.deepEqual(built(between(start, ended({ outcome: { lost: ["Borduria"] } }), { wars: false })), {}, "counted once its days are gone through");
@@ -154,6 +154,6 @@ test("a steady month of each comes to what the plan counts (pace.py)", () => {
 test("a country he comes to lead is a seat won, once", () => {
   const start = { ...world(), politicalActors: { byPolity: { Borduria: { government: { headOfGovernment: "Olaf Berg" }, leader: { name: "Olaf Berg" } } } } };
   const led = between(start, { politicalActors: { byPolity: { Borduria: { government: { headOfGovernment: player }, leader: { name: player } } } } });
-  assert.deepEqual(built(led), { politicalInfluence: 10 });
-  assert.deepEqual(built(between(led, {})), { politicalInfluence: 10 });
+  assert.deepEqual(built(led), { politicalInfluence: 10, publicProfile: 20 });
+  assert.deepEqual(built(between(led, {})), { politicalInfluence: 10, publicProfile: 20 });
 });

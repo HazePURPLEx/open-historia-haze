@@ -53,6 +53,23 @@ import { RELEASES } from "./notesReleases.js";
 // The updates since the notice existed, newest first (new ones at the top); with the past (notesPast.js) they
 // make UPDATES, newest first by date.
 const NEW_UPDATES = [
+  // What he does in one part and what it does in another (docs/integration/links/README.md).
+  {
+    id: "2026-12-what-you-do-counts",
+    kind: "minor",
+    date: "2026-12-28",
+    banners: [{
+      title: "What you do counts everywhere",
+      items: [
+        "You get Fame for leading a country, winning a war, millions of customers, founding a religion, millions of followers and big discoveries.",
+        "Your Fame doesn't fade while you lead a country, or while a million people buy from you or follow your religion.",
+        "When you demand a country, your followers there come out into the streets for you, and the men of your boroughs stand with your robots and guards.",
+        "What you do in a vote counts more for every borough you hold in that country, and more still in a race for a seat in one of them.",
+        "Your companies, your streets, your religions and your Fame each list what they do elsewhere. Press a line to go there.",
+        "All the numbers are on your scenario's Rules & AI page, for you to change.",
+      ],
+    }],
+  },
   // Black holes and comets as things in space (docs/integration/space-age/next/looks.md).
   {
     id: "2026-12-space-in-motion",
