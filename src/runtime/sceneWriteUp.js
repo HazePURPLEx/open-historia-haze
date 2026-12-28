@@ -14,7 +14,6 @@ import { normalizeRecordChanges, withRecordChange } from "./recordChanges.js";
 import { sceneHappened } from "./scene.js";
 import { SIZE_TASTE, easeAfter } from "./sceneEase.js";
 import { withSceneLeft } from "./sceneHer.js";
-import { withoutAgeSlips } from "./ageSlips.js";
 
 const list = (value) => (Array.isArray(value) ? value : []);
 const clean = (value) => String(value ?? "").replace(/\s+/g, " ").trim();
@@ -24,7 +23,7 @@ const profileOf = (household, name) => list(household?.profiles).find((profile) 
 // `told`: the write-up's `women`. `before`: his household as it stood before the night, which how used to him she is was worked out from.
 export const withWordsOf = (world, scene, told, { before = null } = {}) => {
   // (What she feels, likes and is: sceneHer.js, as for a scene where nothing happened, so that none of the night is counted again.)
-  const next = withoutAgeSlips(world, withSceneLeft(world, scene, told, { happened: false }), String(scene?.started || "")).world;
+  const next = withSceneLeft(world, scene, told, { happened: false });
   if (!sceneHappened(scene)) return next;
   let household = normalizeHousehold(next.household);
   for (const name of scene.with) {

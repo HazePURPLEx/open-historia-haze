@@ -11,7 +11,6 @@ import { observeAdvisorCampaign } from "../../runtime/advisorCampaign.js";
 import * as actions from "../../runtime/advisorActions.js";
 import { executeAdvisorCommand } from "../../runtime/advisorCommands.js";
 import * as filing from "./householdFiling.js";
-import { fixSaid, withAgesPutBack } from "../../runtime/ageSlips.js";
 import { withNotRecorded } from "../../runtime/recordChanges.js";
 import { recordCheckScope, recordCheckMatches, timeOnlyWentOn } from "./recordCheckScope.js";
 import { advisorMemoryContextEntry, splitAdvisorMemory } from "./advisorMemory.js";
@@ -69,7 +68,6 @@ function route(over = {}) {
     },
     // Filing as the Advisor's records are (householdFiling.js), in the campaign asked in: what is filed is kept on
     // x.filed, and its record lines come out of the text.
-    fixSaid, fileAgeFix:async (message,id) => { x.fixes = [...(x.fixes || []),{message,id}]; await mutate(w=>{const done=withAgesPutBack(w,message,x.game.gameDate);return done.fixed.length?done.world:null}); },
     TYPED_LINES_FILED:new Set(), recordLinesOf, withoutAsked, campaignIdentity:()=>x.id, idleForFiling:async()=>true, autoRecordCheckOn:()=>false, checkChangeId:id=>id?id+"-check":"",
     mayFileReply:(campaign)=>!x.busy && campaign===x.id,
     fileHouseholdReply:async (text,opts)=>{ (x.filed ||= []).push({text,opts}); return String(text).split("\n").filter(line=>!filing.hasRecordLines(line)).join("\n"); },
@@ -1001,12 +999,4 @@ test("an answer cut off at its length files no half a line, and he is told", asy
   const memory=cut({answer:"Fine, thank you.\nADVISOR_MEMORY: Likes na"}); memory.state.memory="Likes navy";
   assert.match(await memory.send("How is the flat looking?"),/Fine, thank you/);
   assert.equal(memory.state.memory,"Likes navy");
-});
-
-test("FIX > is seen to by the game before the model is asked, and only by its exact form", async () => {
-  const x = route({ callAI: async () => "She is 17." });
-  await x.send("FIX > Nova Reed is an adult");
-  assert.deepEqual(x.fixes, [{ message: "FIX > Nova Reed is an adult", id: "change-1" }]);
-  await x.send("please fix her age");
-  assert.equal(x.fixes.length, 1);
 });

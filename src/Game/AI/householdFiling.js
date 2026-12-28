@@ -18,7 +18,6 @@ import { fileAiReply } from "../../runtime/ais.js";
 import { robotNamed } from "../../runtime/robotPeople.js";
 import { notHis } from "../../runtime/notHis.js";
 import { underAges } from "../../runtime/sceneGate.js";
-import { withAgesPutBack, withoutAgeSlips } from "../../runtime/ageSlips.js";
 import { mutateWorldState, readEventsState, readGameData } from "../../runtime/gameState.js";
 import { cardsHandedOut, cultNamed, fileReply, householdNameFor, keepsHousehold, keeperRole, normalizeHousehold, withContactSpoken, withGifts, withHouseholdStats, withoutReportBlocks } from "../../runtime/household.js";
 import { isPersonContact } from "../../runtime/contacts.js";
@@ -110,7 +109,7 @@ export const prepareHouseholdFiling = async (reply, options = {}, game = {}) => 
   }
   return prepareFiling(reply, options, game);
 };
-const prepareFiling = async (reply, { speaker = "", advisor = false, mayLaunch = true, fromSkip = false, sceneId = "", sceneParticipants = [], asked = null, proposalId = "", typed = [], his = false } = {}, game = {}) => {
+const prepareFiling = async (reply, { speaker = "", advisor = false, mayLaunch = true, fromSkip = false, sceneId = "", sceneParticipants = [], asked = null, proposalId = "", typed = [] } = {}, game = {}) => {
   const original = String(reply ?? "");
   // `typed`: the record lines he typed himself in the message, already filed as his (main.jsx): the reply's repeat of
   // one is not his purchase again.
@@ -124,7 +123,7 @@ const prepareFiling = async (reply, { speaker = "", advisor = false, mayLaunch =
   const whole = vetted ? withFences((pendingPayment ? parts.reverse() : parts).filter(Boolean).join("\n\n"), withoutFences(original).blocks) : original;
   const { text, blocks } = withoutFences(whole);
   if (vetted && (vetted.held.length || orders.length)) {
-    const inner = HAS_SOMETHING.test(text) ? await prepareHouseholdFiling(whole, { speaker, advisor, mayLaunch, fromSkip, sceneId, sceneParticipants, his }, game) : (world) => ({ world, reply: whole, notes: [] });
+    const inner = HAS_SOMETHING.test(text) ? await prepareHouseholdFiling(whole, { speaker, advisor, mayLaunch, fromSkip, sceneId, sceneParticipants }, game) : (world) => ({ world, reply: whole, notes: [] });
     return (world) => {
       const id = proposalId || `proposal-${String(game?.round ?? "")}-${String(game?.gameDate || "")}-${original.length}`;
       let start = withProposal(world, { id, player: String(game?.country || ""), date: String(game?.gameDate || ""), lines: vetted.held });
@@ -252,10 +251,8 @@ const prepareFiling = async (reply, { speaker = "", advisor = false, mayLaunch =
       if (unsaved.length) notes = notes.filter((note) => !unsaved.includes(note));
       if (!filed.changed && !sheet.changed && !science.changed && !days.changed && !forms?.changed) return { world, reply: told(restored(shown)), notes: [], unsaved };
       // Ages as their cards keep them, brought up to today, and whoever has died or left him (runtime/people.js settleAges).
-      // A slip of the model's that would make a child of a recorded adult is left out first, and said under the reply (runtime/ageSlips.js). What he types himself is his word.
-      const made2 = household2 ? { ...after, household: household2 } : after, kept = his ? { world: made2, notes: [] } : withoutAgeSlips(world, made2, date);
-      const next = withHouseholdStats(settleAges(kept.world, date), player);
-      return { world: next, reply: told(restored(shown)), notes, unsaved: fromSkip ? unsaved : [...unsaved, ...kept.notes] };
+      const next = withHouseholdStats(settleAges(household2 ? { ...after, household: household2 } : after, date), player);
+      return { world: next, reply: told(restored(shown)), notes, unsaved };
   };
 };
 
@@ -316,7 +313,7 @@ export async function confirmBusinessTransfer(before, command, { player, date, r
   return { world, recordChangeId: id, text: "Company transfer saved." };
 }
 
-export const fileHouseholdReply = async (reply, { speaker = "", advisor = false, journalId = "", source = "", messageId = "", since = null, mayLaunch = true, fromSkip = false, guard = null, asked = null, typed = [], his = false } = {}) => {
+export const fileHouseholdReply = async (reply, { speaker = "", advisor = false, journalId = "", source = "", messageId = "", since = null, mayLaunch = true, fromSkip = false, guard = null, asked = null, typed = [] } = {}) => {
   reply = unlabelRecordLines(String(reply ?? ""));
   const whole = reply;
   if (!HAS_SOMETHING.test(withoutFences(whole).text) && !(advisor && orderLinesIn(whole).length)) return whole;
@@ -325,7 +322,7 @@ export const fileHouseholdReply = async (reply, { speaker = "", advisor = false,
     const game = await readGameData({ force: true });
     // `typed`: his own typed lines, filed already this message: passed on, or the Advisor's repeat of them is filed
     // again (Astra 1's retest, 2026-12-20: the watch bought twice through this wrapper).
-    const apply = await prepareHouseholdFiling(reply, { speaker, advisor, mayLaunch, fromSkip, asked, typed, his, proposalId: messageId || journalId }, game);
+    const apply = await prepareHouseholdFiling(reply, { speaker, advisor, mayLaunch, fromSkip, asked, typed, proposalId: messageId || journalId }, game);
     await mutateWorldState(async (world) => {
       if (guard && !await guard(world)) return null;
       // A legacy checker must not re-file a handled turn under another journal ID.
@@ -349,18 +346,6 @@ export const fileHouseholdReply = async (reply, { speaker = "", advisor = false,
     return whole;
   }
   return outcome?.reply ?? whole;
-};
-
-// What FIX > puts back of somebody's age, or why it can't, entered in the history of changes under his message (runtime/ageSlips.js).
-export const fileAgeFix = async (message, id = "") => {
-  const game = await readGameData({ force: true }), date = String(game?.gameDate || "");
-  await mutateWorldState((world) => {
-    const done = withAgesPutBack(world, message, date);
-    const entry = { id: id ? `${id}-fix` : "", source: "FIX", date, round: Number(game?.round) || 0, player: String(game?.country || "") };
-    const next = done.fixed.length ? withRecordChange(world, settleAges(done.world, date), entry) : world;
-    const said = withUnsaved(next, done.left.map((name) => `${name}: no earlier record has them as an adult, so their age stays as it is`), entry);
-    return said === world ? null : said;
-  });
 };
 
 // He wrote to someone: a person he messages is on the household's contacts, with his number, and her last word dated

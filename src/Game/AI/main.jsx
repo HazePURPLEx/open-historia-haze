@@ -225,8 +225,7 @@ import { observeAdvisorCampaign } from "../../runtime/advisorCampaign.js";
 import { unseenEvents } from "../../runtime/unseenEvents.js";
 import { executeAdvisorCommand } from "../../runtime/advisorCommands.js";
 import { localResearchRequest, actionDirective, collectAdvisorReply, planAdvisorActions, settleAdvisorReply } from "../../runtime/advisorActions.js";
-import { fileAgeFix, fileHouseholdReply, hasRecordLines, noteHouseholdContact } from "./householdFiling.js";
-import { fixSaid } from "../../runtime/ageSlips.js";
+import { fileHouseholdReply, hasRecordLines, noteHouseholdContact } from "./householdFiling.js";
 // The chat messages whose record lines he typed have been filed (by thread and words), so none is filed twice.
 const TYPED_LINES_FILED = new Set();
 
@@ -5126,11 +5125,9 @@ async function sendCurrentMessage(userMessage, options, epoch) {
                 TYPED_LINES_FILED.add(key);
                 if (TYPED_LINES_FILED.size > 50) TYPED_LINES_FILED.delete(TYPED_LINES_FILED.values().next().value);
             }
-            await fileHouseholdReply(said, { advisor: true, his: true, source: "You (typed in the chat)", journalId: entry }).catch((error) => logDebugEvent("advisor", "His typed record lines could not be filed.", String(error?.message || error)));
+            await fileHouseholdReply(said, { advisor: true, source: "You (typed in the chat)", journalId: entry }).catch((error) => logDebugEvent("advisor", "His typed record lines could not be filed.", String(error?.message || error)));
         }
     }
-    // FIX > somebody whose age an earlier reply got wrong: what their records said before is put back by the game, whatever the model answers (runtime/ageSlips.js).
-    if (!character && !typed && fixSaid(userMessage) && mayFileReply(campaignIdentity(), String(userMessage), "Advisor")) await fileAgeFix(String(userMessage), opts.recordChangeId || "").catch((error) => logDebugEvent("advisor", "FIX > could not put an age back.", String(error?.message || error)));
     // Both halves of the exchange, in full, in detailed mode. The question is
     // logged BEFORE the call so it survives a crash or a hang inside it — the
     // case where knowing what was asked matters most.
