@@ -30,6 +30,7 @@ import { starNamed, starOf } from "../../runtime/space/age/stars.js";
 import { moonOf, placeAt, placeName } from "../../runtime/space/places.js";
 import { useRuntimeState } from "../../runtime/useRuntimeState.js";
 import { ensureScreenStyles } from "../GameUI/characterScreen.jsx";
+import { useDay } from "../Live/clock.js";
 import { useOwnerColour } from "../Map/useOwnerColour.js";
 import { useOwnerFlag } from "../Map/useOwnerFlag.js";
 import { showEventOnTimeline } from "../GameUI/turnReveal.js";
@@ -171,7 +172,8 @@ export function SpaceMap({ game = "", onClose, onReady, drawer = 0, events = fal
     own.start();
     return () => { zoom.current = null; spaceSound().hole(0); own.destroy(); root.classList.remove("oh-space-on"); };
   }, [go, leave, onReady, see]);
-  const shows = useShows(world, player, date, at, ground, plan);
+  // (What the map draws is where time has come to, a few days on from the save while it runs; the cards and what he orders go by the save's day.)
+  const shows = useShows(world, player, useDay(date), at, ground, plan);
   useLayoutEffect(() => { latest.current = { ...latest.current, fly, world, date, at, ground, onClose, shows, rise: latest.current?.rise ?? wantedSpace()?.rise ?? null }; zoom.current?.show(shows); });
   // The middle of the map is the middle of what is not covered: so it is wider than the window, by as much as the card covers.
   useLayoutEffect(() => {
