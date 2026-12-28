@@ -10,7 +10,7 @@ import { madeLists } from "../../../runtime/makerKeep.js";
 import { reduceMotionEnabled } from "../../../runtime/mapSettings.js";
 import { getRuntimeValue } from "../../../runtime/runtimeStore.js";
 import { spaceSound } from "../../../runtime/spaceSound.js";
-import { helpOf, withCrewUpToDate } from "../../../runtime/space/age/crewed.js";
+import { withCrewUpToDate } from "../../../runtime/space/age/crewed.js";
 import { asColony } from "../../../runtime/space/age/colony.js";
 import { fightsHere, withFought } from "../../../runtime/space/age/bands.js";
 import { huntOf, withHunted } from "../../../runtime/space/age/hunted.js";
@@ -19,7 +19,6 @@ import { himOn } from "../../../runtime/space/age/him.js";
 import { airlessIn, leakRules } from "../../../runtime/space/age/onFoot.js";
 import { colonyBy } from "../../../runtime/space/age/standing.js";
 import { homeWorldOf } from "../../../runtime/space/age/homes.js";
-import { designOf } from "../../../runtime/space/age/design.js";
 import { boundFor, fliesRound, flownShip, OWN_DESIGN, shipAt, shipNamed, withLanding, withOwnCourse, withOwnTrip, withShipAt } from "../../../runtime/space/age/pilot.js";
 import { ageOf } from "../../../runtime/space/age/record.js";
 import { stoppedOf } from "../../../runtime/space/age/stopped.js";
@@ -40,13 +39,13 @@ import { hisCity } from "../walk/hisCity.js";
 import { useFoot, useFootKeys } from "../walk/useFoot.js";
 import { daySaid } from "../spaceView.js";
 import BattleScreen from "./battle/BattleScreen.jsx";
-import { craftOfDesign } from "./design.js";
+import { craftFor } from "./craft.js";
 import { useJobFlight } from "./jobs/useJobFlight.jsx";
 import { landingsOn } from "./marks.js";
 import { Meetings } from "./Met.jsx";
 import { foundReady } from "./found.js";
 import { placeToFly } from "./places.js";
-import { craftOf, createFly } from "./scene.js";
+import { createFly } from "./scene.js";
 import { townsOf } from "./towns.js";
 import { createRoaming, roundTheSun } from "./system/inGame.js";
 import { drawWorlds, farSaid as overFar, wayWords } from "./system/over.js";
@@ -56,8 +55,6 @@ const KEYS = { KeyW: "ahead", KeyS: "back", KeyA: "left", KeyD: "right", ShiftLe
 // The light of the way lies over everything for at least so long, and he comes down over so many milliseconds.
 const LEAST = 2.6, DOWN = 750;
 const today = () => { const game = getRuntimeValue("game"); return { world: getRuntimeValue("world"), when: { date: String(game?.gameDate ?? "").slice(0, 10), round: Number(game?.round) || 0 } }; };
-// (With what its crew adds: a pilot turns it quicker, a gunner's shots do more. runtime/space/age/crewed.js.)
-const craftFor = (world) => { const { id, kind } = flownShip(world), craft = kind === OWN_DESIGN ? craftOfDesign(designOf(world), world) : craftOf(kind), { turn, aim, mend } = helpOf(world, id), { row } = craft; return { ...craft, mend, row: { ...row, turn: row.turn * turn, shot: { ...row.shot, harm: row.shot.harm * aim } } }; };
 const wait = (ms) => new Promise((done) => { window.setTimeout(done, ms); });
 
 // `said`: useSpaceSaid; `go`: the map's own way of going somewhere; `bars(place)`: how green a world is; `onEnd()`: back to the map. `wish`: { n, to }, where he pressed "Fly there" on the

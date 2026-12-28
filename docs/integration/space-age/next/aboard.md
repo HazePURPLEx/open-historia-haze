@@ -27,3 +27,10 @@ All are the owner's own finds on Meshy, CC0. Made light with meshoptimizer's `si
 | `wall` | Futuristic Sci Fi Room | 740,000 | 22,000 | one panel of its wall, set along the walls of the Orionis |
 | `arms` | Neon Armory Console | 4.9 million | 75,000 | the armoury's bench; its rifle taken off, the game's own six weapons on its screen (`bench.js`); a fifth less deep |
 | `aura` | Aura Core | 1.9 million | 90,000 | where Vesper's mind sits, on the wall beside her; the lettering taken off |
+
+## What the windows show
+- **In space** (`outside.js` `createOutside`): the world he is at, as flying shows it, going by slowly. On a way between worlds only the stars.
+- **On the ground** (`ground.js`, `outside.js` `createStood`): where the save has the ship standing (`pilot.at.landed`), the landing's own ground (`land/`) is made once on a renderer of its own, drawn in six directions from the middle of the ship (`land/scene.js` `round`) and given back. The windows look into those six pictures. The hour is the game's clock, which stands still aboard. People and cars are not in them. If the ground can't be made within 45 seconds, the windows show the world from space.
+- **On the Earth** there is no landing on open ground yet, so `onEarth` gives `land/` the Earth's own maps, with open land and no launch site on it. Docked at a station he is in space.
+
+`fly/craft.js` `craftFor` is the ship he flies with what its crew adds, for flying and for this. Sharpness is `sharpness.js`, as when flying.
