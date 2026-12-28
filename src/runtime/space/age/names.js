@@ -58,7 +58,7 @@ export const wantOf = (one) => WANTS[one.wants] || WANTS.quiet;
 export const loyalSaid = (loyal) => (loyal < 25 ? "Unhappy" : loyal < 50 ? "Restless" : loyal < 75 ? "Loyal" : "Very loyal");
 /** Why their loyalty is what it is: [{ says, by }], which come to it exactly. */
 export const loyalWhy = (one) => { const known = one.came + one.why.reduce((sum, { by }) => sum + by, 0), rest = Math.round((one.loyal - known) * 10) / 10; return [{ says: "At the start", by: one.came }, ...one.why.map(({ on, what, by }) => ({ on, says: WHY[what] || what, by })), ...(rest ? [{ says: rest > 0 ? "The months with you" : "Hard months on that post", by: rest }] : [])]; };
-const WHY = Object.freeze({ give: "You gave what was asked", trade: "You gave it, for something back", no: "You said no", raised: "A higher post" });
+const WHY = Object.freeze({ give: "You gave what was asked", trade: "You gave it, for something back", no: "You said no", raised: "A higher post", stone: "You put up a monument to them", forgot: "You took the credit" });
 /** The same of their renown, the newest first. */
 export const renownWhy = (one) => { const known = one.first + one.deeds.reduce((sum, { by }) => sum + by, 0), rest = one.renown - known; return [...[...one.deeds].reverse().map(({ on, says, by }) => ({ on, says, by })), ...(rest ? [{ says: "Older deeds", by: rest }] : []), { says: "At the start", by: one.first }]; };
 
@@ -117,10 +117,12 @@ export const answersTo = (world, player, one, date) => {
   };
 };
 // Their loyalty after something he did, and in their post too, where they govern.
-const feels = (world, id, what, by, date) => {
+export const feels = (world, id, what, by, date) => {
   const one = nameBy(world, id); if (!one) return world; const { post } = jobOf(world, id), from = post ? postOf(world, post).loyal ?? one.loyal : one.loyal, to = bounded(from + by), moved = Math.round((to - from) * 10) / 10;
   const next = change(world, id, () => ({ loyal: to, why: [...one.why, { on: date, what, by: moved }] }), date); return post ? withPost(next, post, () => ({ loyal: to }), date) : next;
 };
+/** Something more they are known for (a monument, legend.js): `deed` as they are kept. */
+export const withKnownFor = (world, id, deed, date) => { const one = nameBy(world, id); if (!one) return world; const by = Math.min(100 - one.renown, deed.by); return change(world, id, () => ({ renown: one.renown + by, deeds: [...one.deeds, { ...deed, by }].slice(-DEEDS_KEPT) }), date); };
 /** His answer to what one of them asked: "give", "trade" or "no". { world } or { world, problem }. */
 export const withNameAnswer = (world, player, id, answer, when) => {
   const one = nameBy(world, id), { date } = when, how = one && answersTo(world, player, one, date); if (!one || !how) return { world };

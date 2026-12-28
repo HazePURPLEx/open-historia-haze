@@ -11,6 +11,7 @@
 //   vault   the Vault's door under the Moon, as its own card draws it: put the ring on and it opens
 //   weapons the two superweapons, as they look on their cards
 //   people  three who offer to lead a fleet, with the faces the game draws: press one and that one leads it
+//   legend  a monument for a great day, as the game draws it: press another kind and that one stands there
 // With Reduce motion the way, and a level, is there at once. Flat shapes only: nothing is a gradient, nothing purple.
 import React, { useEffect, useMemo, useState } from "react";
 
@@ -234,7 +235,28 @@ const PeoplePage = ({ narrow, still }) => {
   </div>;
 };
 
-const PAGES = { map: MapPage, tree: TreePage, earth: EarthPage, fleets: FleetsPage, green: GreenPage, you: YouPage, galaxy: GalaxyPage, theirs: TheirsPage, vault: VaultPage, weapons: WeaponsPage, people: PeoplePage };
+// The six kinds of monument, drawn by the game itself (public/space-age/legend/), each for a great day.
+const STAND = [
+  { file: "statue", name: "Statue", day: "The first ship at Tau Ceti", kept: "Hansen Day, every 9 September" },
+  { file: "column", name: "Column", day: "Mars turned green", kept: "First Leaf Day, every 25 September" },
+  { file: "arch", name: "Arch", day: "The first people on the Moon", kept: "Landing Day, every 3 January" },
+  { file: "garden", name: "Garden", day: "Mars became a second Earth", kept: "Blue Sky Day, every 21 July" },
+  { file: "ship", name: "Ship", day: "The first ship at Tau Ceti", kept: "New Star Day, every 9 September" },
+  { file: "flame", name: "Flame", day: "Europa is no more", kept: "Remembrance Day, every 12 May" },
+];
+const LegendPage = ({ narrow, still }) => {
+  const [at, setAt] = useState("statue"), one = STAND.find(({ file }) => file === at);
+  return <div style={{ display: "grid", gap: "1rem", gridTemplateColumns: narrow ? "minmax(0, 1fr)" : "minmax(0, 17rem) minmax(0, 1fr)" }}>
+    <div style={{ aspectRatio: "4 / 5", background: AGE_PANEL, border: `1px solid ${AGE_LINE}`, borderRadius: "14px", overflow: "hidden", position: "relative" }}>{STAND.map(({ file }) => <img alt="" key={file} src={`${import.meta.env?.BASE_URL || "/"}space-age/legend/${file}.webp`} style={{ height: "100%", inset: 0, objectFit: "cover", opacity: file === at ? 1 : 0, position: "absolute", transition: still ? "none" : "opacity .5s", width: "100%" }} />)}</div>
+    <div style={{ alignContent: "center", display: "grid", gap: "0.7rem" }}>
+      <div style={{ display: "grid", gap: "0.5rem", gridTemplateColumns: "repeat(3, minmax(0, 1fr))" }}>{STAND.map(({ file, name }) => <button type="button" key={file} aria-pressed={file === at} onClick={() => setAt(file)} style={{ background: file === at ? "#2a2416" : AGE_PANEL, border: `1px solid ${file === at ? AGE_GOLD : AGE_LINE}`, borderRadius: "10px", color: AGE_INK, cursor: "pointer", font: "inherit", fontWeight: 700, minHeight: "2.9rem" }}>{name}</button>)}</div>
+      <p style={{ color: AGE_INK, fontSize: "1.1rem", fontWeight: 700, margin: 0 }}>{one.day}</p>
+      <p style={{ color: AGE_GOLD, margin: 0 }}>{one.kept}</p>
+    </div>
+  </div>;
+};
+
+const PAGES = { map: MapPage, tree: TreePage, earth: EarthPage, fleets: FleetsPage, green: GreenPage, you: YouPage, galaxy: GalaxyPage, theirs: TheirsPage, vault: VaultPage, weapons: WeaponsPage, people: PeoplePage, legend: LegendPage };
 export default function SpaceAge({ banner, update }) {
   const still = useStill(), narrow = useNarrow(820), Page = PAGES[banner.scene] || TreePage;
   return (

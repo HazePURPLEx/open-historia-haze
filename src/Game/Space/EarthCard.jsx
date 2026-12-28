@@ -1,4 +1,5 @@
 /*! Open Historia — round the Earth: his satellites, his stations, and the way up © 2026 Nicholas Krol, AGPL-3.0-or-later (see LICENSE). */
+import { GreatDay } from "./people/Legend.jsx";
 import React, { useMemo, useState } from "react";
 import { fortuneOf } from "../../runtime/character.js";
 import { techAtWork } from "../../runtime/techAtWork.js";
@@ -44,6 +45,7 @@ export function EarthCard({ world, player, when, said, at, go, onTree, onFaction
   </article>;
   return <>
     <Choices {...{ world, player, when, said, onFactions, onPeople }} onWorld={(place) => go({ place })} />
+    <GreatDay {...{ world, when, said, onPeople }} />
     <NextUp {...{ world, player, when, go, onTree }} here="orbit" most={2} />
     {first && wayUp}
     <article>

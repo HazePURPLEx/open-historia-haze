@@ -2,6 +2,7 @@
 // It opens on what the colony needs most: the plot is marked on the ground and the district chosen, with its price, the days it takes and what it
 // brings, so that one press is enough. A base of his is shown as the colony it would be, and is one from the first thing he builds. The ground is the
 // map's (`map.ground`, SpaceMap.jsx): this says what stands on it, and is told which plot he presses. Every figure is colony.js's.
+import { LegendHere } from "./people/Legend.jsx";
 import React, { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { fortuneOf } from "../../runtime/character.js";
 import { diffGameDays } from "../../runtime/gameDates.js";
@@ -39,7 +40,7 @@ export function ColonyCard({ at, world, when, go, ...more }) {
   return <Colony key={`${id}:${at.pick || ""}`} {...more} {...{ id, when, go, world: seen.world, colony }} wanted={districtOf(at.pick) ? at.pick : ""} opens={at.pick === "people" ? "people" : "build"} />;
 }
 
-function Colony({ id, world, colony, player, when, said, wanted, opens, go, map, onTree, onFactions }) {
+function Colony({ id, world, colony, player, when, said, wanted, opens, go, map, onTree, onFactions, onPeople }) {
   const { date } = when, now = useMemo(() => colonyOn(world, colony, date), [world, colony, date]), room = manySaid(now.room), [tab, setTab] = useState(opens), first = useMemo(() => chooses(world, colony, date), [world, colony, date]), { land } = standsAt(colony), holder = factionAt(world, colony.id), theirs = Boolean(holder?.left);
   const follow = useMemo(() => { const shares = colony.people > 0 ? settlersShares(world, date) : null; return shares && ranked(world, shares)[0]; }, [world, colony, date]);
   // (What he pressed himself; until then, and after each thing he builds, what the colony needs most.)
@@ -69,6 +70,7 @@ function Colony({ id, world, colony, player, when, said, wanted, opens, go, map,
       {said.error && <p role="alert" className="oh-space-no">{said.error}</p>}
       {!theirs && <Lines world={world} date={date} at={id} place={colony.place} />}
       {!theirs && <LuxuriesHere colony={colony} world={world} date={date} />}
+      <LegendHere world={world} id={colony.id} onPeople={onPeople} />
     </>}
   </div>;
 }

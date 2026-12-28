@@ -14,6 +14,7 @@ import { choicesOf } from "../../../runtime/space/age/waits.js";
 import { ruleNumber } from "../../../runtime/rules/numbers.js";
 import { openTextsWith } from "../../GameUI/personOpen.js";
 import { daySaid, moneySaid } from "../spaceView.js";
+import { DAY_PICK, DayCard, LEGEND_PICK, LegendCard, LegendPart } from "./Legend.jsx";
 import { PersonFace } from "./PersonFace.jsx";
 import "../factions.css";
 import "./people.css";
@@ -62,6 +63,8 @@ function Leaderless({ world, player, when, said }) {
 
 export function PeopleCard({ world, player, when, said, pick, onPick, go }) {
   const { date } = when, one = nameBy(world, pick), now = namesNow(world), gone = everNamed(world).filter(({ left }) => left), most = ruleNumber(world, "p-most");
+  if (pick === LEGEND_PICK) return <LegendCard {...{ world, onPick }} />;
+  if (String(pick).startsWith(DAY_PICK)) return <DayCard key={pick} id={pick.slice(DAY_PICK.length)} {...{ world, player, when, said, onPick }} />;
   if (one) return <PersonCard key={one.id} {...{ one, world, player, when, said, onPick, go }} />;
   const rows = [...now].sort((a, b) => Number(Boolean(asksNow(world, b.id))) - Number(Boolean(asksNow(world, a.id))) || b.renown - a.renown || (a.id < b.id ? -1 : 1));
   return <>
@@ -79,6 +82,7 @@ export function PeopleCard({ world, player, when, said, pick, onPick, go }) {
       <p className="oh-space-under">{`You can have ${most} of them.`}</p>
     </article>
     <Leaderless {...{ world, player, when, said }} />
+    <LegendPart {...{ world, onPick }} />
     {gone.length > 0 && <article>
       <small>No longer with you</small>
       {[...gone].reverse().map((each) => <div className="oh-space-line" key={each.id}><span data-no-translate="">{each.name}</span><b>{LEFT[each.left.how] || "Left"}, <span data-no-translate="">{monthSaid(each.left.on)}</span></b></div>)}

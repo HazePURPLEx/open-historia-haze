@@ -14,6 +14,7 @@ import { craftOn, happened, knows, monthOn, saidOf, withHomeward } from "../../r
 import { leftWith } from "../../runtime/space/age/theirs.js";
 import { Choices, StandingAnswers } from "./Choices.jsx";
 import { peopleSaid } from "./colonySaid.js";
+import { GreatDay } from "./people/Legend.jsx";
 import { FleetsRow } from "./Fleets.jsx";
 import { WhereYouAre } from "./Him.jsx";
 import { Governor, whoGoes } from "./Governor.jsx";
@@ -47,6 +48,7 @@ export function OverviewCard({ world, player, when, said, at, go, onTree, onOthe
     {hungry && next}
     <Choices {...{ world, player, when, said, onFactions, onPeople, onOthers }} onWorld={(place) => go({ place })} />
     {!hungry && next}
+    <GreatDay {...{ world, when, said, onPeople }} />
     {!nothing && <article>
       <small>What you have</small>
       {many > 0 && <button type="button" className="oh-win-row" onClick={() => go({ place: "orbit" })}><span>{many === 1 ? "1 satellite" : `${many} satellites`}</span><em>{Object.entries(sats).filter(([, n]) => n).map(([job, n]) => `${n} ${JOBS[job].label.toLowerCase()}`).join(", ")}</em></button>}

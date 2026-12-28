@@ -12,6 +12,7 @@ import { settleSpace } from "../program.js";
 import { fleetsOf } from "./aloft.js";
 import { TOLD as MAY } from "./dials.js";
 import { factionsPiece } from "./factionsTold.js";
+import { legendPiece } from "./legendTold.js";
 import { namesPiece } from "./namesTold.js";
 import { barsOf, stageOfWorld } from "./green.js";
 import { governorSaid } from "./governed.js";
@@ -22,7 +23,7 @@ import { coloniesOf } from "./standing.js";
 import { leftWith } from "./theirs.js";
 import { bigFirst } from "./whatHappened.js";
 
-// (With the factions told of, at most PIECE_MOST more: factionsTold.js. And with who matters up there, at most NAMES_MOST more: namesTold.js.)
+// (With the factions told of, at most PIECE_MOST more: factionsTold.js. And with who matters up there, at most NAMES_MOST more: namesTold.js. And with his legend, at most LEGEND_MOST more: legendTold.js.)
 export const LINE_MOST = 457;
 const count = (value) => Math.round(value).toLocaleString("en-GB"), many = (n, one) => `${count(n)} ${one}${n === 1 ? "" : "s"}`;
 const HEAD = "[In space, kept by the game] ", END = "What is built, moved or found up there is the game's to say: tell it as it stands and never change it.";
@@ -36,7 +37,7 @@ const fit = (parts) => { for (const one of parts()) if (one.length <= LINE_MOST)
 // (Medicine from his colonies is left out until the owner has seen what the AI would be told of it.)
 const UNTOLD = "medicine";
 // `to`: the days until then are still to come (a skip); without it the line looks back to `from`, the day the last one began.
-export const spaceLine = (world, player, { date = "", from = date, to = "", factions = MAY.factions, names = MAY.names } = {}) => {
+export const spaceLine = (world, player, { date = "", from = date, to = "", factions = MAY.factions, names = MAY.names, legend = MAY.legend } = {}) => {
   if (!hasSpace(world) || !isGameDate(date)) return "";
   // (Nothing is told of the Errant Moon, weapons.js.)
   const homes = [...coloniesOf(world, date).filter((one) => !one.moon && (!factions || !leftWith(world, one.id))).map((one) => ({ name: one.name, place: one.place, people: one.people, run: governorSaid(world, one.place) })), ...normalizeSpace(world.hisSpace).bases.filter((base) => !handedOver(base, date)).map((base) => ({ name: base.name, place: base.place, people: baseOn(base, date)?.people || 0 })).filter(({ people }) => people)].sort((a, b) => b.people - a.people);
@@ -45,7 +46,7 @@ export const spaceLine = (world, player, { date = "", from = date, to = "", fact
   if (isGameDate(to) && diffGameDays(date, to) > 0) { try { after = settleSpace(world, player, date, to).world; } catch { after = world; } since = from; until = to; }
   const big = since < until ? bigFirst(after, { from: since, to: until }).filter((row) => TOLD.has(row.what)) : [];
   const regions = Object.keys(ageOf(world).regions || {}).filter((n) => !factions || !leftWith(world, `r${n}`)).length;
-  const piece = `${factionsPiece(after, until, { from: since, on: factions })}${namesPiece(after, { on: names })}`;
+  const piece = `${factionsPiece(after, until, { from: since, on: factions })}${namesPiece(after, { on: names })}${legendPiece(after, { on: legend })}`;
   if (!homes.length && !fleets && !craft && !big.length && !piece) return "";
   const year = until.split("-")[0], needs = new Map();
   for (const one of ageOf(world).sells.filter((each) => each.country && each.on <= date && UNTOLD !== each.what)) needs.set(one.country, one.what);

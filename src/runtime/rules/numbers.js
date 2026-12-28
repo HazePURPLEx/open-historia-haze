@@ -153,6 +153,20 @@ export const PEOPLE_ALOFT = Object.freeze([
   much("p-world", 6, "A governor gains {n} renown each time their world turns greener."),
   much("p-city", 5, "A governor gains {n} renown each time a colony of theirs grows from one size to the next."),
 ]);
+// His legend: great days, monuments and holidays (space/age/legend.js).
+export const LEGEND_NUMBERS = Object.freeze([
+  much("l-stone", 10, "A monument costs £{n} million. Each great day has one.", { high: 99999999 }),
+  much("l-renown", 12, "Somebody a monument is of gains {n} renown:"),
+  much("l-loyal", 8, "and their loyalty goes up by {n}."),
+  much("l-you", 6, "A monument to you adds {n} to your own renown:"),
+  much("l-forgot", 6, "and the loyalty of whoever did the work goes down by {n}."),
+  much("l-first", 20, "Your renown in space begins at {n}."),
+  much("l-each", 2, "Each great day adds {n} to it. The loss of a colony adds nothing."),
+  much("l-people", 5, "People you put up a monument to like you {n} of 100 better:"),
+  much("l-years", 10, "for {n} years.", { ...never, high: 1000 }),
+  much("l-day", 3, "A holiday makes those who keep it like you {n} of 100 better."),
+  much("l-days", 9, "All their holidays together make it {n} of 100 at most.", never),
+]);
 // Rare goods in space (runtime/space/age/wares.js). A deleted one is that nothing of it happens.
 export const SPACE_GOODS = Object.freeze([
   part("g-seeds-green", 1, "Loads of living seeds a world you have made green gives on the 1st of each month: {n}."),
@@ -179,7 +193,7 @@ export const SPACE_GOODS = Object.freeze([
   part("g-fuel-price", 2, "It pays £{n} billion a month for it.", { high: 99999999 }),
   part("g-fuel-need", 14, "It needs you {n} points more while it gets it."),
 ]);
-const MOST = 1000, by = new Map([...NUMBERS, ...PLOT_NUMBERS, ...RELIGION, ...PEOPLE_ALOFT, ...SPACE_GOODS, ...MOSTS].map((one) => [one.id, one]));
+const MOST = 1000, by = new Map([...NUMBERS, ...PLOT_NUMBERS, ...RELIGION, ...PEOPLE_ALOFT, ...LEGEND_NUMBERS, ...SPACE_GOODS, ...MOSTS].map((one) => [one.id, one]));
 export const usualOf = (id) => by.get(id).usual;
 // What it is in this scenario: his number, no limit where he deleted it, and the usual one where he said nothing.
 export const ruleNumber = (world, id) => {
