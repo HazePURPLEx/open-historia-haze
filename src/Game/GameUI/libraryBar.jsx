@@ -58,7 +58,7 @@ import { normalizeStatsEditorValue } from "./StatsSheetEditor.jsx";
 import AdvancedScenarioDesigner from "./AdvancedScenarioDesigner.jsx";
 import ScenarioStartingConditions from "./ScenarioStartingConditions.jsx";
 import { authoringCardStyle } from "./scenarioAuthoringStyles.js";
-import { confirmDialog } from "../../runtime/uiDialog.js";
+import { alertDialog, confirmDialog } from "../../runtime/uiDialog.js";
 import { compactWarSettings } from "./scenarioWarSettings.js";
 import { formUnitTypes, savedUnitTypes, withRenamedUnitTypeOwners } from "./scenarioUnitTypes.js";
 import { deploymentMapIntent } from "../../runtime/startingUnitAuthoring.js";
@@ -2148,6 +2148,8 @@ const LibraryTopBar = ({ onOpenSettings, settingsOpen, onOpenDebugConsole, debug
   // The open scenario's Stats sheet failed to download: Save leaves it alone.
   const [editorStatsFailed, setEditorStatsFailed] = useState(false);
   const [editorError, setEditorError] = useState(null);
+  // Why a game wasn't started or opened. (The editor's own line of it is out of sight on the menu, so nothing seemed to happen.)
+  const sayOnMenu = (message) => { setEditorError(message); void alertDialog(message, { title: "This can't be opened" }); };
   // What delete moved to the trash (GET /api/trash), for the Recently deleted
   // shelves and the delete confirmation. null until it loads, and where the
   // store will not serve it: the shelves then stay hidden.
@@ -2361,7 +2363,7 @@ const LibraryTopBar = ({ onOpenSettings, settingsOpen, onOpenDebugConsole, debug
       // unmounted and never showed, and players start straight into the game.
     } catch (nextError) {
       setMenuOpen(true);
-      setEditorError(nextError.message);
+      sayOnMenu(nextError.message);
     } finally {
       setIsBusy(false);
     }
@@ -2432,7 +2434,7 @@ const LibraryTopBar = ({ onOpenSettings, settingsOpen, onOpenDebugConsole, debug
         handOffAfterActivation({ gameId, editor: true, error: nextError.message });
       } else {
         setMenuOpen(true);
-        setEditorError(nextError.message);
+        sayOnMenu(nextError.message);
       }
     } finally {
       setIsBusy(false);
@@ -2496,7 +2498,7 @@ const LibraryTopBar = ({ onOpenSettings, settingsOpen, onOpenDebugConsole, debug
         handOffAfterActivation({ gameId, editor: true, error: nextError.message });
       } else {
         setMenuOpen(true);
-        setEditorError(nextError.message);
+        sayOnMenu(nextError.message);
       }
     } finally {
       setIsBusy(false);
@@ -2792,7 +2794,7 @@ const LibraryTopBar = ({ onOpenSettings, settingsOpen, onOpenDebugConsole, debug
     try {
       adoptScenarioSummary(await saveScenario(scenario.id, { hubOrigin: null }));
     } catch (nextError) {
-      setEditorError(nextError.message);
+      sayOnMenu(nextError.message);
     } finally {
       setCommunityBusy(false);
     }
@@ -2950,7 +2952,7 @@ const LibraryTopBar = ({ onOpenSettings, settingsOpen, onOpenDebugConsole, debug
       });
     } catch (nextError) {
       setMenuOpen(true);
-      setEditorError(nextError.message);
+      sayOnMenu(nextError.message);
     } finally {
       setIsBusy(false);
     }
@@ -3009,7 +3011,7 @@ const LibraryTopBar = ({ onOpenSettings, settingsOpen, onOpenDebugConsole, debug
       await activateGame(gameId);
     } catch (nextError) {
       setMenuOpen(true);
-      setEditorError(nextError.message);
+      sayOnMenu(nextError.message);
     }
   };
 
@@ -3097,7 +3099,7 @@ const LibraryTopBar = ({ onOpenSettings, settingsOpen, onOpenDebugConsole, debug
       setActiveTab("games");
       setMenuOpen(true);
     } catch (nextError) {
-      setEditorError(nextError.message);
+      sayOnMenu(nextError.message);
     } finally {
       setIsBusy(false);
     }
