@@ -43,6 +43,7 @@ import { flagColours, pictureOf } from "./flagShapes.js";
 import { campedOn, flagPlot, signsOf } from "./groundSigns.js";
 import { basesOf as theirBases } from "./ground/bases.js";
 import { EarthCard } from "./EarthCard.jsx";
+import { boardsOn, JobBoard, YourJobs } from "./JobBoard.jsx";
 import { FleetsCard } from "./Fleets.jsx";
 import { PeopleCard, peopleWaiting } from "./people/People.jsx";
 import { GalaxyCard } from "./galaxy/GalaxyCard.jsx";
@@ -171,8 +172,8 @@ export function SpaceMap({ game = "", onClose, onReady, drawer = 0, events = fal
   useEffect(() => { const box = card.current, part = box && at.form ? box.querySelector(`[data-form="${at.form}"]`) : box && at.page === "fleets" ? box.querySelector(".oh-fleet[data-open]") : null; if (box) box.scrollTop = part ? box.scrollTop + part.getBoundingClientRect().top - box.getBoundingClientRect().top - 12 : 0; }, [at.page, at.level, at.place, at.star, at.region, at.colony, at.pick, at.form]);
 
   // (The cards keep it from one drawing to the next. `again`: the world he is at goes through how it turned green, from the day it was found.)
-  const played = useRef(null), [, setPlaying] = useState(false), [flies, setFlies] = useState(false), map = useMemo(() => ({ fly: () => setFlies(true), ground: setGround, road: setPlan, again: () => played.current?.again(), get playing() { return Boolean(played.current?.playing); }, see, seen, breakUp: (place) => zoom.current?.breakUp(place) }), [see, seen]);
-  const landed = useCallback(() => setFlies(false), []);
+  const played = useRef(null), [, setPlaying] = useState(false), [flies, setFlies] = useState(null), map = useMemo(() => ({ fly: (wish) => setFlies({ wish: typeof wish?.place === "string" ? wish : null }), ground: setGround, road: setPlan, again: () => played.current?.again(), get playing() { return Boolean(played.current?.playing); }, see, seen, breakUp: (place) => zoom.current?.breakUp(place) }), [see, seen]);
+  const landed = useCallback(() => setFlies(null), []);
   useEffect(() => { if (!flies) return undefined; const its = zoom.current; its?.rest(true); return () => its?.rest(false); }, [flies]);
   const onPlayed = useCallback((place, its) => { played.current = its; zoom.current?.green(place, its?.playing ? its.shown : null); setPlaying(Boolean(its?.playing)); }, []);
   // (While he designs his ships the map lies under it, and rests.)
@@ -194,13 +195,15 @@ export function SpaceMap({ game = "", onClose, onReady, drawer = 0, events = fal
       <span><button type="button" aria-label="Closer" onClick={() => zoom.current?.by(-0.75)}>+</button><button type="button" aria-label="Farther" onClick={() => zoom.current?.by(0.75)}>−</button></span>
     </div>
     <YearsGoing />
-    {flies && <Suspense fallback={null}><Flight said={said} go={go} bars={(place) => shows.bars?.(place) || barsNow([])} onEnd={landed} /></Suspense>}
+    {flies && <Suspense fallback={null}><Flight said={said} go={go} bars={(place) => shows.bars?.(place) || barsNow([])} onEnd={landed} wish={flies.wish} /></Suspense>}
     {table && <div className="oh-space oh-space-over">{page === "research" ? <ResearchTree world={world} pick={picked} onPick={onTree} /> : <CountriesPage world={world} date={date} pick={picked} onPick={onOthers} looks={!person} />}</div>}
     <aside ref={card} aria-label={here} data-folded={folded ? "" : undefined}>
       {folded ? <FoldedStrip name={page ? PAGES.find(([key]) => key === page)[1] : here} translate={Boolean(page)} /> : <>{!table && <FoldButton />}
       <nav className="oh-space-tabs" aria-label="Space">{PAGES.filter(([key]) => person || TO_LOOK.has(key)).map(([key, name]) => <button type="button" key={key} aria-pressed={page === key} onClick={() => setAt({ ...at, page: key, pick: "" })}>{name}{asks[key] > 0 && <i>{asks[key]}</i>}</button>)}</nav>
       {!page && <h2>{here}</h2>}
       {person && !unread && !page && flownShip(world) && at.level < 2 && ["", at.place === "orbit" ? "earth" : at.place].includes(fliesRound(world, date)) && <YourShip {...shared} form="fly" />}
+      {person && !unread && !page && <YourJobs {...{ world, when, said, map }} />}
+      {person && !unread && !page && boardsOn(world, at, date).map((id) => <JobBoard key={id} at={id} {...{ world, player, when, said }} folded />)}
       {unread ? <><p>Finish reading the latest events first. This page has what came of them.</p><button type="button" className="oh-space-go" onClick={() => { onClose(); showEventOnTimeline("", { open: true }); }}>Read them</button></>
         : page === "research" ? <ResearchCard {...shared} pick={picked} onPick={onTree} />
         : page === "countries" ? <CountriesCard {...shared} pick={picked} onPick={onOthers} looks={!person} />

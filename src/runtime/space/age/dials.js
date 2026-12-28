@@ -354,3 +354,9 @@ export const TOLD = Object.freeze({
   waits: true, // coming home with Actions still queued: that they are for the next skip, 88 characters more, and only then (homecoming.js)
   together: true, // that whoever he texts or calls is up there with him: 28 characters more, and only then (together.js)
 });
+
+// --- Whoever isn't of the Earth (others.js) ---------------------------------------------------------------------------------------------------------------
+export const OTHER_DIALS = Object.freeze({
+  // What somebody thinks of him, of 100, on the day they first speak, before anything he has done.
+  start: 50,
+});
