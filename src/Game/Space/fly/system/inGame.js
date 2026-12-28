@@ -26,8 +26,8 @@ const SURE = 0.7, BEGINS = 1;
 export const roundTheSun = (place) => PLACES.has(place);
 
 /** `today()`: { world, when: { date, round } } as the save has it; `looks(place)`, `towns()`, `hour()`: as picture.js; `write(change)`: into the save, a promise; `onAway()`: he has left the world he was at; `onHere(place)`: he is
-    at one, and it is written down; `onHome()`: he is by an Earth he had stopped; `onStop(why)`: time has stopped on the way. */
-export const createRoaming = ({ today, looks, towns, hour, write, onAway, onHere, onHome, onStop }) => {
+    at one, and it is written down; `onHome()`: he is by an Earth he had stopped; `onStop(why)`: time has stopped on the way; `wonders`: of wonder/index.js, what goes on out there. */
+export const createRoaming = ({ wonders = null, today, looks, towns, hour, write, onAway, onHere, onHome, onStop }) => {
   let place = null, begun = "", way = null, since = 0, wants = "", sure = 0, bound = "", due = "", here = "", busy = false, seen = {};
   const now = () => diffGameDays(begun, timeNow().date) + partOfDay(), drive = () => place?.system.drive, without = () => goneWorlds(today().world).filter(roundTheSun).sort();
   const ballAt = (key) => place.system.ballsOf(key)[0], daysTo = (key, at) => Math.max(2, Math.ceil(drive().daysTo(ballAt(key), at)));
@@ -52,7 +52,7 @@ export const createRoaming = ({ today, looks, towns, hour, write, onAway, onHere
     async open(to, spot = null) {
       const at = { place: to, lng: spot?.lng, lat: spot?.lat }, gone = without(); slow(); bound = ""; here = to; wants = "";
       if (this.on && gone.join() === place.without) { await place.system.ready(to); Object.assign(place.begin, place.system.comeTo(at)); return place; }
-      begun = timeNow().date; const its = createSystem({ date: begun, now, across: (km) => { const { world } = today(), { date } = timeNow(); return takesNoTime(world, date) ? 0 : daysByHand(engineByHand(world, date), km); }, looks, towns, hour, without: gone, at }); its.without = gone.join(); await its.first; place = its; return its;
+      begun = timeNow().date; const its = createSystem({ heavens: wonders?.heavens, own: wonders?.own, date: begun, now, across: (km) => { const { world } = today(), { date } = timeNow(); return takesNoTime(world, date) ? 0 : daysByHand(engineByHand(world, date), km); }, looks, towns, hour, without: gone, at }); its.without = gone.join(); its.wonders = wonders?.round(its.system.drive) || null; await its.first; place = its; return its;
     },
     /** The names of his fleets that are at a world today, by its place. */
     fleets() { const { world } = today(), { date } = timeNow(); if (seen.world !== world || seen.date !== date) { const by = {}; for (const one of fleetsOf(world)) { const now = whereIs(one, date), at = now.state === "flying" ? "" : worldOf(world, now.from, date); if (at) (by[at] ||= []).push(one.name); } seen = { world, date, by }; } return seen.by; },
