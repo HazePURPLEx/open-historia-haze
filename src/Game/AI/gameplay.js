@@ -21171,7 +21171,7 @@ const runJumpSegments = async ({ context, onEvents, onProgress, signal, state })
           includeOrigin: includeOriginScripted,
         },
       );
-      const authoredScriptedBeats = votesWorld ? beatsAfterVotes(calendarSpan, votesWorld) : calendarSpan;
+      const authoredScriptedBeats = votesWorld ? beatsAfterVotes(calendarSpan, votesWorld) : calendarSpan.filter((beat) => !beat.vote);
       // A retry of the player's failed events (retryHeldPlayerEvents) writes no
       // scripted beat: the period's were decided by the answer it adds to.
       let scriptedPlan = context.amend
