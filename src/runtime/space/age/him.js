@@ -22,7 +22,11 @@ import { ageOf, told, withAge, withAgeOn } from "./record.js";
 import { roadOn, whereSaid } from "./roads.js";
 import { letsIn } from "./stations.js";
 import { NOVA } from "./novaWorld.js";
+import { lissGreet } from "./meetings.js";
+import { withSeen } from "./starMap.js";
+import { starOf } from "./stars.js";
 import { vaultSince } from "./vault.js";
+import { youngGreet } from "./young.js";
 
 const list = (value) => (Array.isArray(value) ? value : []);
 const later = (a, b) => (a > b ? a : b);
@@ -142,11 +146,18 @@ export const withHisStay = (world, { along = null, stay = null } = {}, when) => 
 };
 
 // --- The part (parts.js) --------------------------------------------------------------------------------------------------------------------------------
+const HIS_SHIP = Object.freeze({ id: "you", name: "Your own ship" });
 // He is there: the first time on a world it is told, and his name grows by it.
 const withArrived = (world, day) => {
-  const { him, been } = ageOf(world), place = worldOf(world, him.at, day), first = place !== "earth" && !been[place], names = namesOf(world, him.with).map((one) => one.name), row = { on: day, what: "you", id: "you", place, says: `You ${him.at === "flagship" ? "are aboard" : "reached"} ${spotSaid(world, him.at, day)}${names.length ? `, with ${names.length > 1 ? `${names.slice(0, -1).join(", ")} and ${names.at(-1)}` : names[0]}` : ""}` };
+  const { him, been } = ageOf(world), { at } = him, place = worldOf(world, at, day), first = place !== "earth" && !been[place], names = namesOf(world, him.with).map((one) => one.name), row = { on: day, what: "you", id: "you", place, says: `You ${at === "flagship" ? "are aboard" : "reached"} ${spotSaid(world, at, day)}${names.length ? `, with ${names.length > 1 ? `${names.slice(0, -1).join(", ")} and ${names.at(-1)}` : names[0]}` : ""}` };
   const next = withAge(world, (age) => ({ him: { ...him, there: true }, ...(first ? { been: { ...been, [place]: day } } : {}), ...told(age, row) }));
-  return { world: first && PLACES[place] ? firstSteps(next, place, day) : next, happened: [row] };
+  // (The first of his at a star may be himself, in his own ship: it is found all the same. And whoever lives there meets him on that day.)
+  const star = at === "flagship" ? "" : starOf(place), rows = [row]; let after = next;
+  if (star) {
+    const found = withSeen(after, star, HIS_SHIP, day); after = found.world; if (found.row) { after = withAge(after, (age) => told(age, found.row)); rows.push(found.row); }
+    for (const greet of [lissGreet, youngGreet]) { const met = greet(after, star, day); after = met.world; rows.push(...met.happened); }
+  }
+  return { world: first && PLACES[place] ? firstSteps(after, place, day) : after, happened: rows };
 };
 export const himPart = {
   key: "him",

@@ -12,6 +12,7 @@
 //   "country:<kind>"    a country asks (programmes.js)                                "sell", "give" or "no"
 //   "dig"               which of two finds first (choices.js)                         what it gives: "room", "money" or "mind"
 //   "rich"              two colonies want the same find (surprises.js)                "share"
+//   "raid"              pirates are making for a road that nobody guards (bands.js)   "send" (the first warships that are strong enough) or "leave"
 //   "runner"            nobody governs a place                                        "robots" or "local", on Automatic
 //   "sea"               a first sea wants a name                                      "theirs": those who live there name it
 //
@@ -29,6 +30,7 @@ const ONES = Object.freeze({
   rich: { says: "Two colonies want the same find", answers: kinds({ share: "They share it" }) },
   runner: { says: "Nobody governs a colony or a region", answers: kinds({ robots: "An AI does, on Automatic", local: "Somebody who lives there does, on Automatic" }) },
   leader: { says: "A fleet has nobody to lead it", answers: kinds({ no: "Nobody does, until you choose somebody yourself" }) },
+  raid: { says: "Pirates are making for a road that nobody guards", answers: kinds({ send: "The first of your warships that are strong enough go, or the strongest you have", leave: "Nobody goes" }) },
   sea: { says: "A world has its first sea", answers: kinds({ theirs: "Those who live there name it" }) },
 });
 // What an admiral or a governor of his asks for (names.js).

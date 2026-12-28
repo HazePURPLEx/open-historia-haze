@@ -41,7 +41,8 @@ export function NovaCard({ at, world, player, when, said, go, map, close, onTree
       <small>Where you stood</small>
       {now.places.map(({ key, name, form }) => <button type="button" className="oh-win-row" key={key} aria-pressed={key === shore} onClick={() => go({ spot: key === shore ? "" : key })}><span>{name}</span><em>As {LIFE[form]}</em></button>)}
     </article>
-    {!one && now.reached && <StationsHere place={NOVA} {...{ world, player, when, said, go, map }} pick={at.pick} />}
+    {!one && now.reached && <StationsHere first place={NOVA} {...{ world, player, when, said, go, map, onTree }} pick={at.pick} />}
+    {!one && now.reached && <StationsHere place={NOVA} {...{ world, player, when, said, go, map, onTree }} pick={at.pick} />}
     {!one && now.reached && <NewStation place={NOVA} form={at.form} {...{ world, player, when, said, go, map, onTree }} />}
     {!one && <YouThere place={NOVA} world={world} when={when} said={said} />}
     {!one && <article>

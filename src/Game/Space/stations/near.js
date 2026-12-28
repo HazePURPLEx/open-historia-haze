@@ -47,6 +47,9 @@ export const keepOff = (station, one, r, seconds) => {
   return touched;
 };
 
+/** A rock stays farther off, so that none hangs before a station: its nearest side at least one and a half times its width from the middle of it. */
+export const clearOf = (station, rock) => { const least = halfOf(station.size) * 3 + rock.r; way.copy(rock.at).sub(station.at); const off = way.length(); if (off >= least) return false; if (off < 1e-6) way.set(0, 1, 0); way.normalize(); rock.at.copy(station.at).addScaledVector(way, least); const into = rock.way.dot(way); if (into < 0) rock.way.addScaledVector(way, -into); return true; };
+
 /** Where a ship lies when it has docked, how it comes to it, and where it is when it has just left: in metres, as the station stands. `long`: of the ship. */
 export const berthOf = (size, long) => { const { z, deep } = HARBOURS[size] || { z: -23.4 - long / 2, deep: 0 }; return { front: V(0, 0, (HARBOURS[size] ? z : -23.4) - 70 - long), berth: V(0, 0, deep ? z + deep * 0.5 : z), out: V(0, 0, (HARBOURS[size] ? z : -23.4) - 330) }; };
 const soft = (t) => t * t * (3 - 2 * t);

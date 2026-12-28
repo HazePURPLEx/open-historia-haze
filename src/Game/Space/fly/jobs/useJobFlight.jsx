@@ -10,7 +10,7 @@ const today = () => { const game = getRuntimeValue("game"); return { world: getR
 const waiting = () => { const { world, date } = today(); return world && date ? jobsHere(world, date).map((job) => ({ job, ...jobSaid(world, job, date) })) : []; };
 
 // For Flight.jsx: `made(fly, canvas)` once there is a flight, `step`, `heard` and `draw` as flown.js has them, `on()` while one is flown, `press()` begins the first that waits, or
-// the one of that id (true if it did), and `view`, what stands on the screen. `flying`: he has the controls; `lands`: E takes him down here first.
+// the one of that id (true if it did), `now`, how that one goes, and `view`, what stands on the screen. `flying`: he has the controls; `lands`: E takes him down here first.
 export const useJobFlight = ({ said, flying, lands }) => {
   const flown = useRef(null), says = useRef(said), [here, setHere] = useState([]), [now, setNow] = useState(null), [came, setCame] = useState(null), ends = useRef(null);
   useEffect(() => { says.current = said; });
@@ -32,5 +32,5 @@ export const useJobFlight = ({ said, flying, lands }) => {
       {came && <><p role="status"><b>{came.good ? "Done" : "Not this time"}.</b> {came.why}</p>{came.money > 0 && <p className="oh-job-pay">{moneySaid(came.money)} is yours</p>}</>}
       {here.map(({ job, title }, at) => <React.Fragment key={job.id}>{came?.again !== job.id && <p>{title}</p>}<button type="button" onClick={() => press(job.id)}>{came?.again === job.id ? <span>Try again</span> : <span>Begin</span>}{at === 0 && !lands && <> <kbd>E</kbd></>}</button></React.Fragment>)}
     </div> : null;
-  return { made, gone, press, view, on: () => Boolean(flown.current?.play), step: (dt) => flown.current?.step(dt), heard: (one) => flown.current?.heard(one), draw: (pen) => flown.current?.draw(pen, window.innerWidth, window.innerHeight) };
+  return { made, gone, press, now, view, on: () => Boolean(flown.current?.play), step: (dt) => flown.current?.step(dt), heard: (one) => flown.current?.heard(one), draw: (pen) => flown.current?.draw(pen, window.innerWidth, window.innerHeight) };
 };

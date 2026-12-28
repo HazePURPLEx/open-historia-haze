@@ -56,9 +56,12 @@ function Jobs(shared) {
 
 // Who sits there, and what they have to say.
 function Bar({ world, when, station, does }) {
-  const { date } = when, all = folkAboard(station, date, does); return <article>
-    <small>Who is here</small>
-    <ul className="oh-station-folk">{all.filter((one) => one.keeps !== "bar").slice(0, 5).map((one) => <li key={one.name}><b data-no-translate="">{one.name}</b><span>{one.who}</span><p>{saysAboard(world, station, one, date, 1)}</p></li>)}</ul>
+  const { date } = when, said = new Set(), others = folkAboard(station, date, does).filter((one) => one.keeps !== "bar").slice(0, 5);
+  // (No two of them say the same.)
+  const lines = others.map((one) => { const line = [1, 2, 3, 4, 5].map((times) => saysAboard(world, station, one, date, times)).find((each) => !said.has(each)) || ""; said.add(line); return line; });
+  return <article>
+    <small>Who is about</small>
+    <ul className="oh-station-folk">{others.map((one, n) => <li key={one.name}><b data-no-translate="">{one.name}</b><span>{one.who}</span>{lines[n] && <p>{lines[n]}</p>}</li>)}</ul>
   </article>;
 }
 

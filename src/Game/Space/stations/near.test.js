@@ -4,7 +4,7 @@ import test from "node:test";
 import assert from "node:assert/strict";
 import { Quaternion, Vector3 } from "three";
 import { METRES, SHIP_METRES } from "../../../runtime/space/shipSizes.js";
-import { berthOf, createGlide, hangs, keepOff, offOf } from "./near.js";
+import { berthOf, clearOf, createGlide, halfOf, hangs, keepOff, offOf } from "./near.js";
 import { HARBOURS } from "./look.js";
 
 const V = (x, y, z) => new Vector3(x, y, z), station = (size) => ({ size, ...hangs(V(0.3, 0.4, 0.86).normalize(), 1088) });
@@ -19,4 +19,9 @@ test("every ship he can fly has room in the harbour, and comes to rest in the mi
     const at = now.at.clone().sub(it.at).applyQuaternion(it.turn.clone().invert()).multiplyScalar(METRES); assert.ok(Math.hypot(at.x, at.y) < 0.01); assert.ok(at.z - long / 2 > z && at.z + long / 2 < z + deep); assert.ok(V(0, 0, -1).applyQuaternion(now.turn).dot(V(0, 0, 1).applyQuaternion(it.turn)) > 0.999);
   }
   const { berth } = berthOf("outpost", 16); assert.ok(berth.z + 8 <= -23.3, "at the smallest it stops with its nose at the port");
+});
+
+test("a rock never hangs right before a station", () => {
+  const it = station("wheel"), rock = { at: it.at.clone().add(V(5, 0, 0)), way: V(-3, 1, 0), r: 20 };
+  assert.equal(clearOf(it, rock), true); assert.ok(Math.abs(rock.at.distanceTo(it.at) - halfOf("wheel") * 3 - 20) < 1e-6); assert.ok(rock.way.dot(rock.at.clone().sub(it.at)) > -1e-6); assert.equal(clearOf(it, rock), false);
 });

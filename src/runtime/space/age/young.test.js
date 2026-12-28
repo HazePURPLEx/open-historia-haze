@@ -1,5 +1,6 @@
 /*! Open Historia — the young peoples, how they climb and what he does with them: tests © 2026 Nicholas Krol, AGPL-3.0-or-later (see LICENSE). */
 import assert from "node:assert/strict";
+import { existsSync } from "node:fs";
 import test from "node:test";
 import { addGameDays } from "../../gameDates.js";
 import { settleSpace } from "../program.js";
@@ -81,4 +82,8 @@ test("his own numbers: how fast they climb, when they fight, and a world he has 
 test("the AI is told nothing of any of it", () => {
   const now = run(does(run(world(), DAY, 30), ID, "trade", "2060-01-31"), "2060-01-31", 500), date = ageOf(now).on;
   for (const said of [spaceLine(now, HIM, { from: DAY, date }), JSON.stringify(sheetOf(now, HIM, date))]) for (const word of [FIRST.name, FIRST.home, "Somebody lives"]) assert.ok(!said.includes(word), word);
+});
+
+test("every young people has a picture for its card", () => {
+  for (const { name, body } of peoples()) assert.ok(existsSync(new URL(`../../../../public/space-age/young-${body}.webp`, import.meta.url)), `${name}: young-${body}.webp`);
 });
