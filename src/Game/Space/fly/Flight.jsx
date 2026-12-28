@@ -34,7 +34,7 @@ const craftFor = (world) => { const { kind } = flownShip(world); return kind ===
 const wait = (ms) => new Promise((done) => { window.setTimeout(done, ms); });
 
 // `said`: useSpaceSaid; `go`: the map's own way of going somewhere; `bars(place)`: how green a world is; `onEnd()`: back to the map. `wish`: { n, to }, where he pressed "Fly there" on the
-// map (FlyThere.jsx), another `n` each time, or no `to` where he only takes the controls. The map of space and his menus are a key away, and all this stands still meanwhile (seat/).
+// map (Getting/GetInSpace.jsx), another `n` each time, or no `to` where he only takes the controls. The map of space and his menus are a key away, and all this stands still meanwhile (seat/).
 export default function Flight({ said, go, bars, onEnd, wish }) {
   const [stage, setStage] = useState("wait"), [talk, setTalk] = useState(""), [land, setLand] = useState(null), [bound, setBound] = useState("");
   const canvas = useRef(null), over = useRef(null), speed = useRef(null), low = useRef(null), fly = useRef(null), latest = useRef({}), held = useRef({}), pointer = useRef({ x: 0, y: 0 }), trip = useRef(null), begun = useRef(0), stood = useRef({ place: "", as: "" }), wished = useRef(0);

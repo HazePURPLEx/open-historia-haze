@@ -53,6 +53,22 @@ import { RELEASES } from "./notesReleases.js";
 // The updates since the notice existed, newest first (new ones at the top); with the past (notesPast.js) they
 // make UPDATES, newest first by date.
 const NEW_UPDATES = [
+  // The same buttons on every place's card (src/Game/Getting/).
+  {
+    id: "2026-12-one-way-anywhere",
+    kind: "minor",
+    date: "2026-12-31",
+    banners: [{
+      title: "One way to get anywhere",
+      items: [
+        "Zoom in, press a place, go there. It works the same on the Earth's maps and in Space, and the buttons are at the top of every card.",
+        "Go there: you travel, and the card says on what day you arrive. On the Earth you are there the same day, in any town you choose.",
+        "Fly there: in your own ship, from wherever you are.",
+        "Walk here: in a colony of yours, once you are in it.",
+        "Stay a week, a month or until you say, or make it your home. Your plans go on where you are.",
+      ],
+    }],
+  },
   // Somebody up there who wants his job (docs/integration/space-age/next/stands.md).
   {
     id: "2026-12-wants-your-job",
