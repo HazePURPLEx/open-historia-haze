@@ -176,6 +176,17 @@ test("a lifetime: whoever is in office past the age is followed, by the story's 
   assert.equal(awayPageOn({ whatChanged: { to: done.to, away: page } }, done.date), null);
 });
 
+test("a new king is not named as who leads after the prime minister: whoever heads the government now is", () => {
+  const land = (headOfState, headOfGovernment, leader) => ({ person: { home: "France" }, politicalActors: { byPolity: { Thailand: { politicalSystem: { type: "military_regime" }, leader: { name: leader }, government: { headOfState, headOfGovernment } } } } });
+  const says = (before, after) => awayPage({ since: "2016-05-04", to: "2030-05-04", game: { country: ME }, world: before, events: [], passed: [], held: { led: [], wars: 0, votes: [] }, waits: 0 }, after).parts.find((part) => part.title === "Who leads now")?.lines;
+  const then = land("King Bhumibol", "Prayut Chan-o-cha", "Prayut Chan-o-cha");
+  assert.deepEqual(says(then, land("King Vajiralongkorn", "Anutin Charnvirakul", "King Vajiralongkorn")), ["Thailand: Anutin Charnvirakul, after Prayut Chan-o-cha"]);
+  assert.equal(says(then, land("King Vajiralongkorn", "Prayut Chan-o-cha", "King Vajiralongkorn")), undefined, "only the king is new");
+  // A president who leads, and one who holds both offices, are followed by whoever leads after them, as before.
+  assert.deepEqual(says(land("Ann Oak", "Ben Elm", "Ann Oak"), land("Cy Ash", "Ben Elm", "Cy Ash")), ["Thailand: Cy Ash, after Ann Oak"]);
+  assert.deepEqual(says(land("Ann Oak", "Ann Oak", "Ann Oak"), land("Cy Ash", "Dee Fir", "Cy Ash")), ["Thailand: Cy Ash, after Ann Oak"]);
+});
+
 test("whose terms ran out, and the votes nobody told of: off, the story is sent what it was; on, it is asked who came", async () => {
   const on = (day, kind) => ({ status: "scheduled", kind, earliestDate: day, latestDate: day }), base = politics(), land = (name, government) => ({ ...base.byPolity[name], government: { ...base.byPolity[name].government, ...government } });
   const politicalActors = { ...base, byPolity: { ...base.byPolity, France: land("France", { headOfState: { name: "Emmanuel Macron", title: "President" }, nextElection: on("2032-05-01", "head-of-state") }), Spain: land("Spain", { nextElection: on("2031-11-01", "legislative") }) } };

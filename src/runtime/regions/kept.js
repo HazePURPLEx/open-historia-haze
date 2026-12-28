@@ -19,6 +19,7 @@
 //
 // Pure.
 import { isGameDate } from "../gameDates.js";
+import { settledOnce } from "../settledOnce.js";
 import { regionsNow } from "./moved.js";
 import { tableProvince } from "./provinces.js";
 
@@ -27,42 +28,67 @@ const record = (value) => (value && typeof value === "object" && !Array.isArray(
 const list = (value) => (Array.isArray(value) ? value : []);
 const clean = (value) => String(value ?? "").replace(/\s+/g, " ").trim();
 const num = (value, least = -1e10, most = 1e10) => (typeof value === "number" && Number.isFinite(value) ? Math.max(least, Math.min(most, value)) : 0);
-const some = (row) => Object.fromEntries(Object.entries(row).filter(([, value]) => (typeof value === "number" ? value !== 0 : Array.isArray(value) ? value.length : value && Object.keys(value).length)));
+const some = (row) => {
+  const kept = {};
+  for (const key of Object.keys(row)) { const value = row[key]; if (typeof value === "number" ? value !== 0 : Array.isArray(value) ? value.length : value && Object.keys(value).length) kept[key] = value; }
+  return kept;
+};
 
 const MOVES = ["out", "made", "happy"], PASSING = ["fade", "scar", "alone"];
 export const NOTHING = Object.freeze({ people: 0, out: 0, made: 0, happy: 0, damage: 0, staff: 0, fade: Object.freeze({}), scar: Object.freeze({}), alone: Object.freeze({}), away: Object.freeze({}), cities: Object.freeze([]), log: Object.freeze([]), line: Object.freeze({}) });
 const LEAST = { people: [-1e10, 1e10], out: [-100, 100], made: [-95, 900], happy: [-100, 100], damage: [0, 100], staff: [0, 1e9] };
-const counts = (raw) => Object.fromEntries(Object.entries(record(raw)).filter(([id, n]) => tableProvince(id) && num(n)).map(([id, n]) => [id, num(n)]));
-const lineFrom = (raw) => (isGameDate(raw?.on) ? { on: raw.on, ...Object.fromEntries(Object.entries(record(raw)).filter(([key, points]) => key !== "on" && Array.isArray(points)).map(([key, points]) => [key, points.map((n) => (Number.isFinite(n) ? n : null)).slice(-LINE_MOST)])) } : {});
-const keptFrom = (raw) => ({
-  ...NOTHING, ...Object.fromEntries(Object.entries(LEAST).map(([key, [least, most]]) => [key, num(raw?.[key], least, most)])),
-  ...Object.fromEntries(PASSING.map((kind) => [kind, Object.fromEntries(MOVES.map((key) => [key, num(raw?.[kind]?.[key], ...LEAST[key])]).filter(([, value]) => value))])),
-  away: counts(raw?.away),
-  cities: list(raw?.cities).filter((city) => clean(city?.name) && isGameDate(city.on)).map((city) => ({ id: clean(city.id), name: clean(city.name), people: num(city.people, 0), on: city.on, lng: num(city.lng, -180, 180), lat: num(city.lat, -90, 90), took: counts(city.took) })),
-  log: list(raw?.log).filter((row) => isGameDate(row?.date) && clean(row.stat)).map((row) => ({ date: row.date, stat: clean(row.stat), by: num(row.by), what: clean(row.what) })).slice(-LOG_MOST),
-  line: lineFrom(raw?.line),
-});
+const FIGURES = Object.keys(LEAST);
+// (Thousands of these are read for every year that passes: so plain loops, and what is empty is the one empty thing.)
+const counts = (raw) => {
+  let kept = NOTHING.away;
+  for (const [id, n] of Object.entries(record(raw))) if (tableProvince(id) && num(n)) { if (kept === NOTHING.away) kept = {}; kept[id] = num(n); }
+  return kept;
+};
+const passing = (raw) => {
+  let kept = NOTHING.fade;
+  if (raw) for (const key of MOVES) { const n = num(raw[key], ...LEAST[key]); if (n) { if (kept === NOTHING.fade) kept = {}; kept[key] = n; } }
+  return kept;
+};
+const lineFrom = settledOnce((raw) => (isGameDate(raw?.on) ? { on: raw.on, ...Object.fromEntries(Object.entries(record(raw)).filter(([key, points]) => key !== "on" && Array.isArray(points)).map(([key, points]) => [key, points.map((n) => (Number.isFinite(n) ? n : null)).slice(-LINE_MOST)])) } : {}));
+const citiesFrom = settledOnce((raw) => list(raw).filter((city) => clean(city?.name) && isGameDate(city.on)).map((city) => ({ id: clean(city.id), name: clean(city.name), people: num(city.people, 0), on: city.on, lng: num(city.lng, -180, 180), lat: num(city.lat, -90, 90), took: counts(city.took) })));
+const logFrom = settledOnce((raw) => list(raw).filter((row) => isGameDate(row?.date) && clean(row.stat)).map((row) => ({ date: row.date, stat: clean(row.stat), by: num(row.by), what: clean(row.what) })).slice(-LOG_MOST));
+const heldFrom = settledOnce((raw) => list(raw).filter((row) => Array.isArray(row) && isGameDate(row[0]) && clean(row[1])).slice(-HELD_MOST));
+const readRow = (raw) => {
+  const row = {};
+  for (const key of FIGURES) row[key] = num(raw?.[key], LEAST[key][0], LEAST[key][1]);
+  for (const kind of PASSING) row[kind] = passing(raw?.[kind]);
+  row.away = counts(raw?.away);
+  row.cities = raw?.cities ? citiesFrom(raw.cities) : NOTHING.cities;
+  row.log = raw?.log ? logFrom(raw.log) : NOTHING.log;
+  row.line = raw?.line ? lineFrom(raw.line) : NOTHING.line;
+  return row;
+};
 const EMPTY = Object.freeze({ on: "", countries: Object.freeze({}), kept: Object.freeze({}), was: Object.freeze({}), votes: Object.freeze({}), held: Object.freeze([]) });
 const read = new WeakMap();
 export const regionsOf = (world) => {
-  const saved = world?.regions;
-  if (!saved || typeof saved !== "object" || Array.isArray(saved)) return EMPTY;
+  const now = world?.regions;
+  if (!now || typeof now !== "object" || Array.isArray(now)) return EMPTY;
   // (One from before a country had its real regions: what it has of the old ones is where that land is now.)
-  const raw = read.has(saved) ? null : regionsNow(saved);
-  if (raw) read.set(saved, {
+  const raw = read.has(now) ? null : regionsNow(now);
+  if (raw) read.set(now, {
     on: isGameDate(raw.on) ? raw.on : "",
     countries: Object.fromEntries(Object.entries(record(raw.countries)).filter(([, one]) => num(one?.made, 0) > 0).map(([from, one]) => [from, { made: num(one.made, 0.0001, 1e4) }])),
-    kept: Object.fromEntries(Object.entries(record(raw.kept)).filter(([id]) => tableProvince(id)).map(([id, one]) => [id, keptFrom(one)])),
-    was: record(raw.was), votes: record(raw.votes), held: list(raw.held).filter((row) => Array.isArray(row) && isGameDate(row[0]) && clean(row[1])).slice(-HELD_MOST),
+    kept: Object.fromEntries(Object.entries(record(raw.kept)).filter(([id]) => tableProvince(id)).map(([id, one]) => [id, readRow(one)])),
+    was: record(raw.was), votes: record(raw.votes), held: heldFrom(list(raw.held)),
   });
-  return read.get(saved);
+  return read.get(now);
 };
 const at = (n, places) => { const by = 10 ** places; return Math.round(n * by) / by; };
-const each = (row, places) => Object.fromEntries(Object.entries(row).map(([key, n]) => [key, at(n, places)]).filter(([, n]) => n));
-const cut = (one) => ({
-  ...one, people: at(one.people, 2), staff: at(one.staff, 2), out: at(one.out, 6), made: at(one.made, 6), happy: at(one.happy, 6), damage: at(one.damage, 6),
-  ...Object.fromEntries(PASSING.map((kind) => [kind, each(one[kind], 6)])), away: each(one.away, 2), cities: one.cities.map((city) => ({ ...city, took: each(city.took, 2) })),
-});
+const each = (row, places) => { const kept = {}; for (const key of Object.keys(row)) { const n = at(row[key], places); if (n) kept[key] = n; } return kept; };
+const PLACES = { people: 2, staff: 2, out: 6, made: 6, happy: 6, damage: 6 };
+const cut = (one) => {
+  const row = { ...one };
+  for (const key of FIGURES) row[key] = at(one[key], PLACES[key]);
+  for (const kind of PASSING) row[kind] = each(one[kind], 6);
+  row.away = each(one.away, 2);
+  if (one.cities.length) row.cities = one.cities.map((city) => ({ ...city, took: each(city.took, 2) }));
+  return row;
+};
 export const keptOf = (world, id) => regionsOf(world).kept[id] || NOTHING;
 // As it is saved: nothing that is nothing. undefined for a world with none of it, so that one saves as it did before.
 export const normalizeRegions = (raw) => {

@@ -23,7 +23,7 @@ import { HEAD_NAMES, countryView, headWord } from "../countryTold.js";
 import { feelingOf, withSumsBegun } from "../countrySums.js";
 import { fromSpaceSaid } from "../space/age/aloft.js";
 import { BACKS_AT, backersAmong } from "../space/age/backers.js";
-import { compareGameDates } from "../gameDates.js";
+import { addGameDays, compareGameDates } from "../gameDates.js";
 import { armyIn, leaderOf, samePerson } from "../leadersChanged.js";
 import { getPoliticalProfile } from "../politicalActors.js";
 import { normalizeFight } from "../warFight.js";
@@ -251,8 +251,11 @@ export const changedSince = (world, { date = "" } = {}) => {
   }).sort((a, b) => b.by - a.by || (a.id < b.id ? -1 : 1)).map(({ id }) => id);
 };
 
+// (After years away, elections of different years stand in one list: what is more than a year old by its end says when it was.)
+const longAgo = (date, to) => Boolean(to) && compareGameDates(addGameDays(date, 366), to) < 0;
+
 // The places' part of the "what changed" page (whatChanged.js): what happened to one, and what it did there, the most first.
-export const regionsChanged = (before, after, { from = "" } = {}) => {
+export const regionsChanged = (before, after, { from = "", to = "" } = {}) => {
   const seen = (world, id) => figuresOf(world, tableProvince(id).from).at.get(id);
   return Object.entries(regionsOf(after).kept).flatMap(([id, kept]) => {
     const old = new Set(keptOf(before, id).log.map((row) => JSON.stringify(row)));
@@ -265,6 +268,6 @@ export const regionsChanged = (before, after, { from = "" } = {}) => {
       return Number.isFinite(then) && Number.isFinite(value) && Math.abs(value - then) >= stat.step ? [{ stat, value, by: Math.abs(value - then) / (stat.big || Math.max(1, then) * 0.03), up: value > then }] : [];
     }).sort((a, b) => b.by - a.by)[0];
     const last = [...fresh].sort((a, b) => Number(b.stat === moved?.stat.key) - Number(a.stat === moved?.stat.key) || compareGameDates(b.date, a.date))[0];
-    return [{ by: moved?.by || 0, text: `${tableProvince(id).name}: ${last.what}.${moved ? ` ${moved.stat.name} ${moved.up ? "up" : "down"} to ${moved.stat.bar ? moved.stat.short(moved.value) : moved.stat.say(moved.value)}.` : ""}` }];
+    return [{ by: moved?.by || 0, text: `${tableProvince(id).name}: ${last.what}${longAgo(last.date, to) ? ` (${last.date.slice(0, 4)})` : ""}.${moved ? ` ${moved.stat.name} ${moved.up ? "up" : "down"} to ${moved.stat.bar ? moved.stat.short(moved.value) : moved.stat.say(moved.value)}.` : ""}` }];
   }).sort((a, b) => b.by - a.by).map(({ text }) => text);
 };

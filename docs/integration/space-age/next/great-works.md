@@ -140,7 +140,7 @@ The times of a skip were measured while other plays ran beside them, so they are
 ## Open
 - **Not tried:** Reduce motion in the game itself; the governor's row pressed in the game (its rule is tested); the full suite.
 - **Beside its star** a work may cover the name of a planet behind it (the Library does, a little).
-- **A skip of ten years takes 36 s for the rich player** at the end, with 200 colonies at 126 stars. It goes by how many colonies he has.
+- **A skip of ten years takes about 24 s for the rich player** at the end, with 200 colonies at 126 stars (32 s before 28 December, measured on the same machine). It goes by how many colonies he has.
 - **Money still piles up** late in the game, though less than without the works. The price of a door grows with the square of how many regions he holds, so late on nobody can pay one: more regions come from the Bridge, the Lanterns and the Crown then.
 - The careful player begins the first in 2044, a little sooner than the 2050 that was wanted. `WORK_DIALS.steps[0].regions` moves it.
 - Fuel reads 0 in the tables of [long-game.md](long-game.md) for a player who has the Star Well: the big stars in its reach need none brought.

@@ -6,11 +6,13 @@ import { spaceBodyOf } from "../../runtime/markerFamily.js";
 import { kmBetween } from "../../runtime/space/orbits.js";
 import { PLACES, placeAt } from "../../runtime/space/places.js";
 import { GREAT_PLACES, REGION_COUNT } from "../../runtime/space/age/galaxy.js";
-import { regionAt } from "../../runtime/space/age/galaxyShape.js";
+import { REGION_WORLDS, REGIONS, regionAt } from "../../runtime/space/age/galaxyShape.js";
 import { landAt } from "../../runtime/space/age/lands.js";
 import { othersOn } from "../../runtime/space/age/settled.js";
 import { STARS, starNamed, worldsRound } from "../../runtime/space/age/stars.js";
+import { lightYears, manySaid } from "./galaxy/galaxySaid.js";
 import { Country, LandHead, LandsList, Theirs } from "./LandCard.jsx";
+import { SightCard, sightAt } from "./Sights.jsx";
 import { farSaid, kmSaid } from "./spaceView.js";
 
 const capital = (text) => text.slice(0, 1).toUpperCase() + text.slice(1), clean = (value) => String(value ?? "").trim();
@@ -21,7 +23,8 @@ const GROUNDS = Object.keys(PLACES).filter((key) => key !== "orbit");
 
 export function Looking({ at, world, when, go }) {
   const { level, star, place, spot } = at;
-  if (level === 4 || (level === 3 && at.region)) return <Galaxy go={go} />;
+  if (level === 4 || (level === 3 && at.region)) return at.region ? <Region n={at.region} /> : <Galaxy go={go} />;
+  if (level < 3 && sightAt(at)) return <SightCard at={at} />;
   if (place === "orbit") return <Earth world={world} />;
   if (place) return <World key={place} {...{ place, spot, world, when, go }} />;
   if (level === 3) return <Stars go={go} />;
@@ -36,6 +39,17 @@ function Galaxy({ go }) {
       {GREAT_PLACES.map((one) => <button type="button" className="oh-win-row" key={one.key} onClick={() => go(one.key === "sun" ? { star: "sun", level: 2 } : { region: regionAt(one.x, one.y).n, level: 4 })}><span>{one.name}</span></button>)}
     </article>
   </>;
+}
+
+// One region of it, pressed or come close to.
+function Region({ n }) {
+  const region = REGIONS[n - 1], home = region?.fromSun < 1;
+  if (!region) return null;
+  return <article>
+    <p>{home ? "The Earth is in it, and every star near it." : "Nobody has been here."}</p>
+    <div className="oh-space-line"><span>From the Sun</span><b>{home ? "Around it" : lightYears(region.fromSun)}</b></div>
+    <div className="oh-space-line"><span>Worlds worth living on</span><b>{`About ${manySaid(REGION_WORLDS)}`}</b></div>
+  </article>;
 }
 
 function Stars({ go }) {
