@@ -115,7 +115,7 @@ const NEW_UPDATES = [
         "Beside each world you see its name, how far it is and which of your fleets are there. Point at one to see how long your engine takes.",
         "Those days go by as you fly, on the Earth as well.",
         "Leave your ship on the way and it flies on. You see it between the planets on the map of space.",
-        "Fly there on the map still works, and it is how you get to the stars.",
+        "Fly there on the map still works, and it is how you get to the stars. How fast the hyperdrive is stands under Rules & AI.",
       ],
     }],
   },

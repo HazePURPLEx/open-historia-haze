@@ -3,7 +3,8 @@ import { test } from "node:test";
 import * as THREE from "three";
 import { AU_KM, daysAcross, planetAt } from "../../../../runtime/space/orbits.js";
 import { createFlight, KM, nearest, step } from "../flight.js";
-import { createDrive } from "./drive.js";
+import { ruleNumber } from "../../../../runtime/rules/numbers.js";
+import { createDrive, dialsOf } from "./drive.js";
 import { AU, createWorlds } from "./worlds.js";
 
 const V = (x = 0, y = 0, z = 0) => new THREE.Vector3(x, y, z), STILL = { x: 0, y: 0, aim: { from: V(), way: V(0, 0, -1) }, muzzles: [V()] };
@@ -35,4 +36,10 @@ test("the game's own clock holds but in the hyperdrive, and the Sun stands over 
   let clock = 3.25; const one = begun({ now: () => clock }), mars = one.drive.ballOf("mars"), noon = V(0.2, 0.3, 0.9).normalize(); mars.one.sunOn = (part) => noon.clone().applyAxisAngle(V(0, 1, 0), (0.5 - part) * Math.PI * 2);
   clock = 4.5; one.drive.step(1 / 60, one.state, one.shift); assert.equal(one.drive.days, 4.5); one.drive.put(mars); assert.equal(one.drive.anchor, mars); one.state.at.copy(noon).multiplyScalar(mars.r * 1.2); one.drive.stay(one.state.at); assert.ok(mars.at.length() < 1e-9 && one.drive.sun.angleTo(noon) < 0.01);
   clock = 4.75; one.drive.stay(one.state.at); assert.ok(Math.abs(one.drive.sun.angleTo(mars.one.sunOn(0.75))) < 0.01); assert.equal(begun({ without: ["mars", "jupiter"] }).drive.ballOf("callisto"), undefined);
+});
+test("how fast it goes, and where it turns itself off, go by the numbers of his game", () => {
+  const by = (builtInRules) => ({ dials: () => dialsOf((id) => ruleNumber({ builtInRules }, id)) }), usual = begun(), quick = begun(by({ "w-rate": "220" })), slow = begun(by({ "w-most": "10" })), far = begun(by({ "w-stop": "500" })), near = begun(by({ "w-stop": "", "w-least": "" }));
+  const took = flyTo(usual, "mars"); assert.ok(flyTo(quick, "mars") < took); assert.ok(flyTo(slow, "mars") > took); assert.ok(flyTo(far, "mars")); assert.ok(flyTo(near, "mars"));
+  const high = (one) => nearest(one.state, one.state.at).high / usual.drive.ballOf("mars").r; assert.ok(high(usual) > 0.9 && high(usual) < 1.2, high(usual)); assert.ok(high(far) > 4 && high(far) < 5.1, high(far)); assert.ok(high(near) > 0 && high(near) < 0.2, high(near));
+  assert.ok(flyTo(begun(by(Object.fromEntries(["w-rate", "w-away", "w-most", "w-stop", "w-least"].map((id) => [id, ""])))), "neptune"));
 });

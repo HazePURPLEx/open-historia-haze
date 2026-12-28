@@ -7,22 +7,25 @@
 //                    picture could hold a place that far out exactly.
 // No picture, for the tests.
 import * as THREE from "three";
+import { ruleNumber } from "../../../../runtime/rules/numbers.js";
 import { daysByHand } from "../../../../runtime/space/orbits.js";
 import { KM, nearest } from "../flight.js";
-import { AU, createWorlds } from "./worlds.js";
+import { createWorlds } from "./worlds.js";
 
 const V = () => new THREE.Vector3(), Q = () => new THREE.Quaternion(), ease = (rate, dt) => 1 - Math.exp(-rate * dt), clamp = (v, low, high) => Math.max(low, Math.min(high, v));
-// How much of the way to the nearest world he covers in a second, how much more going away from it, and the most: lengths a second.
-export const RATE = 1.1, AWAY = 1.6, MOST = AU * 3;
-// How high over a world he comes out of it: where all of that can be seen; and, where he turns it on again from there, close over the ground or the clouds.
-export const outAt = (ball) => Math.max(260, ball.r * 1.1), deepAt = (ball) => Math.max(260, ball.r * 0.04, ball.low * 1.5);
+// Each is on the Rules & AI page (rules/numbers.js SPACE_WAY; inGame.js reads them there, a test and the page of the flight alone take the usual ones). How much of the way to the nearest world he covers in a second,
+// how many times that straight away from it, and the most, lengths a second; how high over a world he comes out of it, in its own half widths, and never lower than, lengths.
+const usual = (id) => ruleNumber({}, id);
+export const dialsOf = (say = usual) => ({ rate: say("w-rate") / 100, away: say("w-away"), most: (say("w-most") * 1e6) / KM, out: say("w-stop") / 100, least: say("w-least") / KM });
+// Where all of a world can be seen he comes out; and, where he turns it on again from there, close over the ground or the clouds.
+const deepAt = (ball, { least }) => Math.max(least, ball.r * 0.04, ball.low * 1.5), outAt = (ball, dials) => Math.max(deepAt(ball, dials), ball.r * dials.out);
 const NEAR = (ball) => ball.r * 1.5 + 500, GONE = (ball) => ball.r * 2.4 + 900, FAR = 2500, HOUR = 1 / 24 / 60;
 
 /** `date`, `part`: the day it begins and how much of it has gone; `engine`: of orbits.js, or `across(km)`: how many days so far takes him; `now()`: how many days since `date` it is by the game's clock, which holds but in
-    the hyperdrive; `without`: places that are gone. */
-export const createDrive = ({ date, part = 0.5, engine = "torch", across = null, now = null, without = [], low = () => 9 }) => {
+    the hyperdrive; `without`: places that are gone; `dials()`: dialsOf the numbers of his game, asked for whenever he turns it on. */
+export const createDrive = ({ date, part = 0.5, engine = "torch", across = null, now = null, without = [], low = () => 9, dials = () => dialsOf() }) => {
   const worlds = createWorlds(date, without), balls = worlds.all.map((one) => ({ at: V(), r: one.r, low: one.key === "sun" ? one.r * 0.4 : low(one), km: KM, name: one.name, one })), sun = V(), O = V(), turn = Q(), back = Q(), front = V(), spot = V(), move = V(), level = V(), roll = Q(), UP = new THREE.Vector3(0, 1, 0);
-  const own = { worlds, balls, sun, turn, back, engine, on: false, quick: 0, by: V(), high: 0, days: now ? now() : part, went: 0, near: null, anchor: null, held: false, ahead: null, came: "" }; let gone = 0, high = 0, deep = null;
+  const own = { worlds, balls, sun, turn, back, engine, on: false, quick: 0, by: V(), high: 0, days: now ? now() : part, went: 0, near: null, anchor: null, held: false, ahead: null, came: "" }; let gone = 0, high = 0, deep = null, dial = dials();
   const takes = (km) => (across ? across(km) : daysByHand(own.engine, km));
   worlds.at(own.days); worlds.at(own.days);
   const ballOf = (key) => balls.find(({ one }) => one.key === key);
@@ -33,7 +36,7 @@ export const createDrive = ({ date, part = 0.5, engine = "torch", across = null,
   Object.assign(own, {
     // From the maps of a world to the frame.
     turned: (ball, out) => out.copy(back).multiply(ball.one.turn),
-    start: () => { if (own.on) return; own.on = true; own.came = ""; gone = 0; deep = own.near && own.high < outAt(own.near) * 1.15 ? own.near : null; },
+    start: () => { if (own.on) return; own.on = true; own.came = ""; gone = 0; dial = dials(); deep = own.near && own.high < outAt(own.near, dial) * 1.15 ? own.near : null; },
     stop: (came = "") => { own.on = false; own.came = came; },
     // How many days the way to a world takes from here.
     daysTo: (ball, at) => takes(Math.max(0, ball.at.distanceTo(at) - ball.r) * KM), ballOf,
@@ -42,10 +45,10 @@ export const createDrive = ({ date, part = 0.5, engine = "torch", across = null,
     stay: (at) => { if (!now) return; own.days = now(); worlds.at(own.days); worlds.at(own.days); settle(at); },
     // `state`: flight.js's; `shift(turn, by)`: all that flies about there is turned by `turn` and then moved by `by`.
     step: (dt, state, shift) => {
-      front.set(0, 0, -1).applyQuaternion(state.turn); let { ball } = nearest(state, state.at); high = nearest(state, state.at).high; if (deep && (deep !== ball || high > outAt(ball) * 1.5)) deep = null; spot.copy(state.at).sub(ball.at).normalize(); const climbs = front.dot(spot);
+      front.set(0, 0, -1).applyQuaternion(state.turn); let { ball } = nearest(state, state.at); high = nearest(state, state.at).high; if (deep && (deep !== ball || high > outAt(ball, dial) * 1.5)) deep = null; spot.copy(state.at).sub(ball.at).normalize(); const climbs = front.dot(spot);
       // (Where his way goes by beside a world it goes on, only slower.)
-      const beside = (high + ball.r) * Math.sqrt(Math.max(0, 1 - climbs * climbs)); if (own.on && climbs < -0.05 && high < (deep ? deepAt : outAt)(ball) && beside < ball.r + Math.min(120, high * 0.5)) own.stop(ball.name);
-      const want = own.on ? Math.min(MOST, Math.max(300, RATE * high * (1 + AWAY * Math.max(0, climbs)))) : 0; own.quick = own.quick < want ? own.quick + (want - own.quick) * ease(1.8, dt) : own.on ? want : own.quick * Math.exp(-5 * dt); if (own.quick < 1) own.quick = 0;
+      const beside = (high + ball.r) * Math.sqrt(Math.max(0, 1 - climbs * climbs)); if (own.on && climbs < -0.05 && high < (deep ? deepAt : outAt)(ball, dial) && beside < ball.r + Math.min(120, high * 0.5)) own.stop(ball.name);
+      const want = own.on ? Math.min(dial.most, Math.max(300, dial.rate * high * (1 + (dial.away - 1) * Math.max(0, climbs)))) : 0; own.quick = own.quick < want ? own.quick + (want - own.quick) * ease(1.8, dt) : own.on ? want : own.quick * Math.exp(-5 * dt); if (own.quick < 1) own.quick = 0;
       // (The Sun's north comes to be above him by itself, as the ground comes to be below him near a world: so the planets stand upright as he comes.)
       if (own.on) { level.copy(front).cross(move.copy(UP).applyQuaternion(back)); const sure = level.length(); if (sure > 0.12) { spot.set(1, 0, 0).applyQuaternion(state.turn); level.divideScalar(sure); const off = Math.atan2(move.copy(spot).cross(level).dot(front), spot.dot(level)); state.turn.premultiply(roll.setFromAxisAngle(front, off * ease(0.9 * sure, dt))).normalize(); } }
       // (Never through the ground, however long a picture took.)

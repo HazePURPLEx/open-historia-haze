@@ -29,7 +29,9 @@ There is a page of the flight alone as well: `node scripts/space-age/system-test
 
 ## Our own picks, for the owner to see
 
-The speeds above; where it turns itself off; nothing to shoot at while it is on (asteroids and drones are there again as soon as it stops); a job he is in the middle of ends when he turns it on; no waiting for planets to line up; the ship turns itself upright on the way; names of the far moons show from 30 million km. None of this is on the Rules & AI page yet.
+The speeds above; where it turns itself off; nothing to shoot at while it is on (asteroids and drones are there again as soon as it stops); a job he is in the middle of ends when he turns it on; no waiting for planets to line up; the ship turns itself upright on the way; names of the far moons show from 30 million km.
+
+Eight numbers are on the Rules & AI page, under "Flying between the planets" (`SPACE_WAY` in `rules/numbers.js`): how fast the hyperdrive is, how much faster straight away from a world, the most, how high over a world it turns itself off and never lower than, how long he points at a world before he is bound for it, and how many days a rocket and a nuclear engine take. A change counts from the next time he turns the hyperdrive on. A deleted one is that nothing holds it back, or that it takes no time.
 
 ## What is where
 
