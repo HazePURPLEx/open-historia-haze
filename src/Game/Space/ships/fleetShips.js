@@ -8,7 +8,7 @@ import * as THREE from "three";
 export const NAVY = Object.freeze({ flagship: "navy-flagship", cruiser: "navy-cruiser", scout: "navy-escort", fighter: "navy-fighter" });
 const FOLDER = `${import.meta.env?.BASE_URL || "/"}space-age/fleet-ships/`, had = new Map(), going = new Map();
 
-// { long, engines: [{ at, r, tint }], lamps: [{ at, tint }], glow, parts: { near, far } } out of the .bin. A part: { places, normals, own (1: its decks are lit, 5: it wears its side's colour), uv (past 1: no picture there, but), tone, rough, corners }.
+// { long, engines: [{ at, r, tint }], bare (its engines have their own mouths), lamps: [{ at, tint }], glow, parts: { near, far } } out of the .bin. A part: { places, normals, own (1: its decks are lit, 5: it wears its side's colour), uv (past 1: no picture there, but), tone, rough, corners }.
 export const readFleetShip = (buffer) => {
   const view = new DataView(buffer), head = view.getUint32(0, true), told = JSON.parse(new TextDecoder().decode(new Uint8Array(buffer, 4, head))), start = 4 + head, parts = {};
   for (const [name, one] of Object.entries(told.parts)) {

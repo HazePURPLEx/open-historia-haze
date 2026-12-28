@@ -105,9 +105,9 @@ const MADE = { ...MAKE, ...LARGE };
 
 // How much larger or smaller than it is written above a ship is drawn, so that it is as long as it really is (kinds.js).
 const sizeOf = (look) => Object.values(KINDS).find((k) => k.look === look)?.size || 1;
-// The same for a ship out of a file (ships/fleetShips.js), with the mouths of its engines put on. `pictures`: it is painted by those.
+// The same for a ship out of a file (ships/fleetShips.js), with the mouths of its engines put on (`bare`: it has its own, and only burns). `pictures`: it is painted by those.
 const bakeFound = (key, ship, fine) => {
-  const { long } = ship, plates = long < 4 ? 5 : 0.62 * Math.sqrt(49 / long), part = ship.parts[fine ? "near" : "far"], mouths = bake(key, { size: 1, make: (the) => { for (const { at, r, tint } of ship.engines) the.engine(at[0], at[1], at[2], r, 1, tint); } }), { shape: extra } = mouths, more = extra.attributes.position.count, all = part.points + more;
+  const { long } = ship, plates = long < 4 || ship.glow ? 5 : 0.62 * Math.sqrt(49 / long), part = ship.parts[fine ? "near" : "far"], mouths = bake(key, { size: 1, make: (the) => { for (const { at, r, tint } of ship.engines) the.engine(at[0], at[1], at[2], r, 1, tint, Boolean(ship.bare)); } }), { shape: extra } = mouths, more = extra.attributes.position.count, all = part.points + more;
   const fill = (size, first, name) => { const list = new Float32Array(all * size); if (typeof first === "function") for (let n = 0; n < part.points; n += 1) list.set(first(n), n * size); else list.set(first); if (name) list.set(extra.attributes[name].array, part.points * size); else list.fill(9, part.points * size); return new THREE.BufferAttribute(list, size); };
   const shape = new THREE.BufferGeometry(), corners = new Uint32Array(part.corners.length + more); corners.set(part.corners); for (let n = 0; n < more; n += 1) corners[part.corners.length + n] = part.points + n;
   for (const [name, one] of [["position", fill(3, part.places, "position")], ["normal", fill(3, part.normals, "normal")], ["own", fill(1, part.own, "own")], ["paint", fill(3, part.tone, "paint")], ["how", fill(4, (n) => [part.rough[n], 0.5, plates, 0.62], "how")], ["uv", fill(2, part.uv)]]) shape.setAttribute(name, one);
@@ -124,7 +124,7 @@ export const bake = (key, { make = MADE[key], fine = true, paints = {}, size = s
     beams: (rows, plate) => { const up = V(0, 1, 0); for (const { at, to, thick } of rows) { const a = V(...at), b = V(...to), way = b.clone().sub(a), long = way.length(); solids.push({ shape: BEAM(), plate, group, at: new THREE.Matrix4().compose(a.add(b).multiplyScalar(0.5), new THREE.Quaternion().setFromUnitVectors(up, way.divideScalar(long)), V(thick, long, thick)) }); } },
     lamp: (x, y, z, size, tint) => lamps.push({ at: V(x, y, z), size, tint, group }), muzzle: (x, y, z) => muzzles.push({ at: V(x, y, z), group }),
     part: () => { const g = new THREE.Group(), one = into(g); group.add(g); it.parts.push(one); return one; },
-    engine: (x, y, z, r, long, tint) => { it.add(nozzle(x, y, z, r, r * 1.5), key.length && r > 0.3 ? "ribs" : "steel"); const disc = new THREE.CircleGeometry(r * 0.8, 20); disc.translate(x, y, z + r * 0.22); it.add(disc, "mouth"); engines.push({ at: V(x, y, z + r * 0.9), r, long, tint, group }); },
+    engine: (x, y, z, r, long, tint, bare = false) => { if (!bare) it.add(nozzle(x, y, z, r, r * 1.5), key.length && r > 0.3 ? "ribs" : "steel"); const disc = new THREE.CircleGeometry(r * 0.8, 20); disc.translate(x, y, z + r * 0.22); it.add(disc, "mouth"); engines.push({ at: V(x, y, z + r * (bare ? 0.2 : 0.9)), r, long, tint, group }); },
     core: (x, y, z, r) => { const ball = new THREE.SphereGeometry(r, 16, 10); ball.translate(x, y, z); it.add(ball, "charge"); },
   }; return it; };
   const made = make(into(root)); made?.opens?.(open); root.scale.setScalar(size); root.updateMatrixWorld(true);
@@ -165,7 +165,7 @@ const paintOf = (all, pictures = null) => new THREE.ShaderMaterial({ side: THREE
     if (edge_ < 8.) own += (vec3(2.6, 1.1, .28) * exp(-edge_ * 3.2) + vec3(1.3, .28, .04) * exp(-edge_ * .8) * .6) * hot_;
     float nl = dot(f, sun), day = max(nl, 0.); if (day > 0.) day *= unshaded(p, normalize(n) * (in_ ? -1. : 1.)); float nv = max(dot(f, v), .001); vec3 h = normalize(sun + v); float g = rough * rough, nh = max(dot(f, h), 0.), t = nh * nh * (g * g - 1.) + 1., shine = min(g * g / (3.14159 * t * t) * .25 / max(.12, mix(nv, 1., g) * mix(day, 1., g)), 14.);
     vec3 back = mix(vec3(.04), c, metal), lift = back + (1. - back) * pow(1. - nv, 5.), light = vec3(1., .96, .88) * day * (c * (1. - .6 * metal) * 2.1 + lift * shine * 2.2);
-    ${pictures ? "if (how_.z < 3.) light += c * vec3(.075, .09, .12) * (.75 + .25 * dot(f, v));" : ""}
+    ${pictures ? "if (how_.z < 3. || glowing > 0.) light += c * vec3(.075, .09, .12) * (.75 + .25 * dot(f, v));" : ""}
     light += c * (vec3(.05, .06, .08) * (1. + .6 * f.y) + vec3(.035) * max(0., .4 + nl)) + lift * vec3(.05, .06, .08) * pow(1. - nv, 3.) + c * below * max(0., dot(f, earth) * .8 + .2) * .8;
     for (int k = 0; k < ${FLASHES}; k++) { if (flash[k].w <= 0.) continue; vec3 to = flash[k].xyz - p; float d = length(to), by = flash[k].w; light += flashTint[k] * (c + lift * .25) * max(0., dot(f, to / d) * .8 + .2) * by * by * 2.6 / (d * d + by * by * .08); }
     gl_FragColor = vec4(seenAs(light + own), 1.); }` });
