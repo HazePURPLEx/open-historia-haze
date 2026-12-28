@@ -60,7 +60,7 @@ const NEW_UPDATES = [
     date: "2026-12-28",
     banners: [{
       theme: "spaceAge",
-      scene: "galaxy",
+      scene: "weapons",
       title: "Two superweapons",
       lead: "Destroy a planet and watch it break apart, or fly a moon of your own.",
       sections: [
