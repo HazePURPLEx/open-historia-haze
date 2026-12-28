@@ -58,6 +58,22 @@ export const withShipAnswer = (world, answer, date) => {
   return { world: withAge(next, (age) => told(age, row)) };
 };
 
+const signGiven = (world, { key }, day, says, name = "") => {
+  const row = { on: day, what: key === "visit" ? "visit" : "sign", id: key, says }; let after = withAge(signed(world, key, { on: day, ...(name ? { name } : {}) }), (age) => told(age, row));
+  if (key === "ship") after = withKnown(after, "liss", "seen", day);
+  if (key === "visit") {
+    // (He never said what he does about the ship: then he let it watch.)
+    if (ageOf(after).signs.ship && !ageOf(after).signs.ship.did) after = thoughtOf(withChoices(signed(after, "ship", { did: "wait" }), ({ open, done }) => ({ open: open.filter(({ id }) => id !== SHIP_CHOICE), done: [...done, { id: SHIP_CHOICE, on: day, self: 1 }] })), "wait", day);
+    after = withKnown(after, "liss", "met", day);
+  }
+  return { world: after, row };
+};
+/** He himself comes to a star (him.js): where it is that of the Liss, they speak to him on that day. { world, happened }. */
+export const lissGreet = (world, star, day) => {
+  if (ageOf(world).signs.visit || !daysThere(world) || starOf(homeOf("liss")) !== star) return { world, happened: [] };
+  const { world: next, row } = signGiven(world, SIGNS.at(-1), day, MET_THERE); return { world: next, happened: [row] };
+};
+
 export const meetingsPart = Object.freeze({
   key: "meetings",
   begin: (world) => ({ days: daysThere(world) }),
@@ -68,14 +84,7 @@ export const meetingsPart = Object.freeze({
     if (ageOf(world).signs.visit) return { world }; const there = theirs(world, day, kept.days), come = Boolean(there && there <= day); if (!come && !day.endsWith("-01")) return { world };
     const had = signsOf(world), next = come ? SIGNS.at(-1) : SIGNS[had.length], last = had.at(-1), at = come ? {} : next && !(last && monthsOn(last.on, Math.round(ruleNumber(world, "o-apart"))) > day) && next.at(world, day), happened = []; let after = world;
     if (at) {
-      const row = { on: day, what: next.key === "visit" ? "visit" : "sign", id: next.key, says: come ? MET_THERE : next.says(at) }; happened.push(row);
-      after = withAge(signed(after, next.key, { on: day, ...(at.name ? { name: at.name } : {}) }), (age) => told(age, row));
-      if (next.key === "ship") after = withKnown(after, "liss", "seen", day);
-      if (next.key === "visit") {
-        // (He never said what he does about the ship: then he let it watch.)
-        if (ageOf(after).signs.ship && !ageOf(after).signs.ship.did) after = thoughtOf(withChoices(signed(after, "ship", { did: "wait" }), ({ open, done }) => ({ open: open.filter(({ id }) => id !== SHIP_CHOICE), done: [...done, { id: SHIP_CHOICE, on: day, self: 1 }] })), "wait", day);
-        after = withKnown(after, "liss", "met", day);
-      }
+      const met = signGiven(after, next, day, come ? MET_THERE : next.says(at), at.name); after = met.world; happened.push(met.row);
     }
     // (The ship comes when it comes. What he does about it is asked in the first month with room for a question, as all that is asked up there is; it comes once in a game, so it doesn't wait for the others to be answered.)
     const { ship, visit } = ageOf(after).signs, { open } = choicesOf(after);
