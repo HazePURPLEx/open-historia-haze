@@ -163,8 +163,8 @@ const NEW_UPDATES = [
       items: [
         "The Sun, the planets and their moons are all round your ship at once, as large and as far apart as they really are.",
         "Point your ship at any of them and press the space bar for the hyperdrive. It slows down by itself as you come near, and you can stop anywhere on the way.",
-        "Beside each world you see its name, how far it is and which of your fleets are there. Point at one to see how long your engine takes.",
-        "Those days go by as you fly, on the Earth as well.",
+        "Beside each world you see its name, how far it is and which of your fleets are there. Point at one to see how long your engine takes. Those days go by as you fly, on the Earth as well.",
+        "Jupiter has its storms and its red spot now, and Saturn its bands of cloud and its shadow on the rings.",
         "Leave your ship on the way and it flies on. You see it between the planets on the map of space.",
         "Fly there on the map still works, and it is how you get to the stars. How fast the hyperdrive is stands under Rules & AI.",
       ],
