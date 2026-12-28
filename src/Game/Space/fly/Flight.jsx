@@ -274,7 +274,7 @@ const draw = (pen, { marks, places, home, over: above, ready }, pointer, state) 
   const w = window.innerWidth, h = window.innerHeight, large = parseFloat(getComputedStyle(document.documentElement).fontSize) || 16; pen.clearRect(0, 0, w, h); pen.font = `600 ${Math.round(large * 0.9)}px Figtree, system-ui, sans-serif`; pen.textAlign = "center"; pen.shadowColor = "rgb(0 0 0 / 80%)"; pen.shadowBlur = 4; let seen = false;
   for (const one of marks) {
     if (!one.front || one.hidden) continue; const r = Math.max(9, one.wide * 1.15), on = one.x > 0 && one.x < w && one.y > 0 && one.y < h; if (one.kind === "drone" && on) seen = true;
-    pen.beginPath(); for (const [a, b] of [[-1, -1], [1, -1], [1, 1], [-1, 1]]) { pen.moveTo(one.x + a * r, one.y + b * r * 0.45); pen.lineTo(one.x + a * r, one.y + b * r); pen.lineTo(one.x + a * r * 0.45, one.y + b * r); } pen.strokeStyle = "rgb(0 0 0 / 55%)"; pen.lineWidth = 4; pen.stroke(); pen.strokeStyle = one.aimed ? GOLD : RED; pen.lineWidth = one.aimed ? 2 : 1.5; pen.stroke();
+    pen.beginPath(); for (const [a, b] of [[-1, -1], [1, -1], [1, 1], [-1, 1]]) { pen.moveTo(one.x + a * r, one.y + b * r * 0.45); pen.lineTo(one.x + a * r, one.y + b * r); pen.lineTo(one.x + a * r * 0.45, one.y + b * r); } pen.strokeStyle = "rgb(0 0 0 / 55%)"; pen.lineWidth = 4; pen.stroke(); pen.strokeStyle = one.aimed ? GOLD : RED; pen.lineWidth = one.aimed ? 2.5 : 2; pen.stroke();
     if (one.kind === "drone" || one.aimed) { pen.fillStyle = one.aimed ? GOLD : INK; write(pen, `${number.format(Math.round(one.far / 10) * 10)} km`, one.x, one.y + r + 18); }
   }
   let there = false;

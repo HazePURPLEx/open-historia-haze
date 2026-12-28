@@ -2,10 +2,10 @@
 
 The owner asked for a solar system one can explore without selecting where to fly. It is in the game on this branch.
 
-![The Earth, the Moon, the way to Mars, Jupiter, Saturn and the Sun, all in one flight](one-system.jpg)
+![Looking back at the Earth, by Jupiter, the hyperdrive from Saturn to Mars, Mars from its night side: all in one flight](one-system.jpg)
 
 ![The hyperdrive towards the Earth: names, distances and which of his fleets are there](one-system-hyperdrive.jpg)
-![Stopped by Saturn](one-system-saturn.jpg)
+![Coming to Saturn, its shadow on the rings](one-system-saturn.jpg)
 
 There is a page of the flight alone as well: `node scripts/space-age/system-test/build.mjs <folder>` (serve the folder over http).
 
