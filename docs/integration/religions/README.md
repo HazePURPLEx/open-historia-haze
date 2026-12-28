@@ -27,13 +27,21 @@ The Political map has a Religion button. Every country has its real religions, t
 - Skips: `skipReligionBlock` and `splitReligionLines` in `AI/gameplay.js`.
 
 ## Tests
-TESTS_HERE
+- All the test files of `server`, `src` and `scripts`: about 16,800 pass. Failing: the 23 known; `scripts/scenarios/roboticist67.test.js` (one), which fails the same without this work; `discordInvites` (one) while the computer was busy, and passes by itself. One of `votes.test.js` failed because of this work and is mended. After that the files touched since were run again, not all of them.
+- Own tests: `src/runtime/religions/religions.test.js`.
+- Played: a new game of Rise to Power against a pretend AI. New Dawn founded in London; a skip of three months (500 to 596 followers, and their money in the recap); a huge push from the story (982,397 followers, a say of 3, a law in France); a side in the EU referendum; You and a politician's page. Two faults found and mended: his own religion wasn't saved, and his yearly income left out the followers' money.
+- AI requests: the time skip gets the words the owner said yes to and nothing else grew (read in the captured requests; Rostra's two have none of it).
 
 ## Players see
 Notice `2026-12-religions` (its own theme, a floor of coloured tiles).
 
-PICTURES_HERE
+![The map](pictures/game-1-the-map.jpg)
+![Founding one](pictures/game-2-found-one.jpg)
+![A place](pictures/game-3-london.jpg)
+![You](pictures/game-4-you.jpg)
+![A politician](pictures/game-5-a-politician.jpg)
+![The notice](pictures/game-6-the-notice.jpg)
 
 ## Open
 - The Advisor isn't told of religions yet: its words weren't on the page, so founding by telling it does nothing until the owner has said yes to them.
-- Not played: a phone, the Atlas and a shared game.
+- Tested by code but not looked at in the game: followers called to a war, a call for peace, a colony's card, the numbers on the Rules & AI page. Not tried: a phone and a shared game.

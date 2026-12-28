@@ -5,6 +5,7 @@ import { runDays } from "../countryDays.js";
 import { normalizeWorldState } from "../gameState.js";
 import { gripsWorth } from "../grip.js";
 import { withFollowersSent } from "../hisPart.js";
+import { moneyAYear } from "../phoneLife.js";
 import { withRecordChange, undoRecordChange } from "../recordChanges.js";
 import { countryView2, mapLayers, provinceView } from "../regions/view.js";
 import { provinceTable, provincesOf } from "../regions/provinces.js";
@@ -13,7 +14,7 @@ import { banParts, sayFrom } from "./says.js";
 import { calmedOn, lessHard, religionsOf } from "./kept.js";
 import { religionCountries, skipReligionBlock, splitReligionLines } from "./lines.js";
 import { GROUPS } from "./names.js";
-import { beliefOf, comesAtFirst, fightersIn, followersOf, followersPay, haveGone, lawOf, peopleOf, ranked, religionBy, shareIn, sharesAt, sharesIn, withBelief, withCallForPeace, withReligion, withReligionIn, withReligionLaw, withReligionPush, withReligionSide, withWorship } from "./religions.js";
+import { beliefOf, comesAtFirst, fightersIn, followersOf, followersPay, haveGone, hisBelief, lawOf, peopleOf, ranked, religionBy, shareIn, sharesAt, sharesIn, withBelief, withCallForPeace, withReligion, withReligionIn, withReligionLaw, withReligionPush, withReligionSide, withWorship } from "./religions.js";
 import { settlersFrom, settlersMood } from "./settlers.js";
 
 const player = "Rowan Marsh", GB = "United Kingdom", date = "2016-05-05", KEY = "own-new-dawn", LONDON = `${GB}|London`, beats = [{ id: "cal-2016-06-24-britain-votes-to-leave-the-eu", title: "The European Union referendum", date: "2016-06-23" }];
@@ -110,6 +111,7 @@ test("they give by the month, less where people earn less", () => {
   assert.equal(paid.length, 1);
   assert.equal(paid[0].text, "From the followers of New Dawn");
   near(paid[0].amount, 2 * n, n * 0.1);
+  near(moneyAYear(followed(1), player, { date }).in, 12 * paid[0].amount, 12 * n * 0.1);
   assert.equal(followersPay(game(), date, "2017-06-05").length, 0);
   assert.equal(followersPay(founded(), date, "2016-05-20").length, 0);
 });
@@ -140,6 +142,7 @@ test("what somebody believes is empty until he writes it", () => {
   const world = game();
   assert.equal(beliefOf(world, "David Cameron"), "");
   assert.equal(beliefOf(withBelief(world, { name: "Ann Lee", religion: "Buddhism" }).world, "ann lee"), "Buddhism");
+  assert.equal(hisBelief(withBelief(world, { his: true, religion: "Islam" }).world), "Islam");
   assert.equal(withBelief(withBelief(world, { his: true, religion: "Islam" }).world, { his: true, religion: "" }).world.religions, undefined);
   assert.ok(withBelief(world, { name: "Ann Lee", religion: "Nothing there is" }).problem);
 });

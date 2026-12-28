@@ -7,6 +7,7 @@ export const religionsSay = (answers) => { Object.assign(says, answers); };
 export const bansIn = (world) => says.bansIn?.(world) ?? NOTHING;
 export const banParts = (world, country, date) => says.banParts?.(world, country, date) ?? {};
 export const followersPay = (world, from, to) => says.followersPay?.(world, from, to) ?? NOTHING;
+export const followersYear = (world, date) => says.followersYear?.(world, date) ?? 0;
 export const hisCountries = (world) => says.hisCountries?.(world) ?? NOTHING;
 export const sayFrom = (world, country, date) => says.sayFrom?.(world, country, date) ?? 0;
 export const sayMost = (world) => says.sayMost?.(world) ?? 0;

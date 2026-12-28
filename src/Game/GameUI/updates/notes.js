@@ -61,7 +61,7 @@ const NEW_UPDATES = [
     banners: [{
       theme: "mosaic",
       title: "Religions",
-      lead: "Every country has its real religions now, counted region by region. They change over the years, and you can found one of your own.",
+      lead: "Every country has its real religions now. They change over the years, and you can found one of your own.",
       sections: [
         { heading: "On the map", icon: "map", items: [
           "Press Religion on the Political map. Each place has the colour of its largest religion, stronger where more people share it.",

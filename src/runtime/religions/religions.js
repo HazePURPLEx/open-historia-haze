@@ -195,16 +195,18 @@ export const religionsDay = (state, { date, from, given }) => {
 };
 // What those who follow his give him between two days, on the 1st of each month: [{ text, amount }]. As many as there are by then, with nothing else done meanwhile.
 const HOME = "United Kingdom";
+// What each of his religions' followers give on a day, by its name.
+const givenOn = (world, on) => { const each = ruleNumber(world, "r-gives"), british = figuresIn(world, HOME, on).made; return religionsOf(world).founded.map((one) => [one.name, Object.entries(one.by).reduce((all, [id, n]) => { const made = figuresIn(world, countryOf(id), on).made; return all + n * each * (made && british ? Math.min(1, made / british) : 1); }, 0)]); };
+export const followersYear = (world, date) => (religionsOf(world).founded.length && mapKnown(world) && isGameDate(date) ? 12 * givenOn(world, date).reduce((all, [, amount]) => all + amount, 0) : 0);
 export const followersPay = (world, from, to) => {
-  const each = ruleNumber(world, "r-gives"), months = [];
-  if (!each || !religionsOf(world).founded.length || !mapKnown(world) || !isGameDate(from) || !isGameDate(to)) return [];
+  const months = [];
+  if (!ruleNumber(world, "r-gives") || !religionsOf(world).founded.length || !mapKnown(world) || !isGameDate(from) || !isGameDate(to)) return [];
   for (let year = Number(from.slice(0, 4)), month = Number(from.slice(5, 7)) + 1; ; month += 1) { if (month > 12) { month = 1; year += 1; } const on = `${String(year).padStart(4, "0")}-${String(month).padStart(2, "0")}-01`; if (compareGameDates(on, to) > 0) break; months.push(on); }
   const paid = new Map();
   let now = world;
   for (const on of months) {
-    const here = now, british = figuresIn(here, HOME, on).made;
-    for (const one of religionsOf(here).founded) for (const [id, n] of Object.entries(one.by)) { const made = figuresIn(here, countryOf(id), on).made; paid.set(one.name, (paid.get(one.name) || 0) + n * each * (made && british ? Math.min(1, made / british) : 1)); }
-    now = grown(here, on);
+    for (const [name, amount] of givenOn(now, on)) paid.set(name, (paid.get(name) || 0) + amount);
+    now = grown(now, on);
   }
   return [...paid].map(([name, amount]) => ({ text: `From the followers of ${name}`, amount: Math.round(amount * 100) / 100 })).filter(({ amount }) => amount > 0);
 };
@@ -246,4 +248,4 @@ export const religionsMoved = (before, after) => {
   return ["How many follow a religion changed"];
 };
 
-religionsSay({ bansIn, banParts, followersPay, hisCountries, sayFrom, sayMost });
+religionsSay({ bansIn, banParts, followersPay, followersYear, hisCountries, sayFrom, sayMost });

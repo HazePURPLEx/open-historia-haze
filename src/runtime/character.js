@@ -838,11 +838,12 @@ export const delegateLine = (character, name, player = "") => {
 // costs out (the phone's Bank app counted neither rent nor salary: HazePURPLEx, 2026-12-15). `press`: his press officer's
 // salary, kept with his deals (press.js), who left before he was warned (BUGS.md B-21). `units`: what the units he made cost to keep
 // (units.js keepAYear). `seats`: what his seats pay him (seatPay.js). `own`: what the businesses he owns himself bring and take (ventures.js hisOwnBusinesses), which the Overview and
-// the Bank left out, so that he was broke within a month on one screen and rich on the next (BUGS.md B-64). { in, out }
-export const yearlyMoney = (character, player = "", { press = 0, units = 0, own = null, space = null, seats = 0 } = {}) => {
+// the Bank left out, so that he was broke within a month on one screen and rich on the next (BUGS.md B-64). `given`: what those who follow a religion of his
+// give, untaxed (religions/religions.js). { in, out }
+export const yearlyMoney = (character, player = "", { press = 0, units = 0, own = null, space = null, seats = 0, given = 0 } = {}) => {
   const c = normalizeCharacter(character), regular = regularIn(c), made = (own?.in || 0) + (space?.in || 0), lost = (own?.out || 0) + (space?.out || 0);
   const income = incomeIn(c), pay = payIn(c), salary = salaryIn(c, player) + seats, lettings = lettingsIn(c), tax = taxOn(c, income + pay + salary + lettings, made - lost);
-  return { in: income + pay + regular.in + salary + lettings + made, out: upkeepIn(c) + regular.out + mortgagesIn(c) + tax + press + units + lost, tax };
+  return { in: income + pay + regular.in + salary + lettings + given + made, out: upkeepIn(c) + regular.out + mortgagesIn(c) + tax + press + units + lost, tax };
 };
 // His income tax a year on what he earns (settleTaxes): his businesses, jobs, salaries and rent, and what the businesses he owns
 // himself make together after their costs (`own`: a loss of theirs takes nothing off the rest).

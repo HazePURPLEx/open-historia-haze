@@ -7,7 +7,7 @@ import { FeatureCards, Plate, Reveal, Rule, forever, noticeDate, useNarrow, useS
 import { MOSAIC_FONT, MOSAIC_GROUND, MOSAIC_MORTAR, MOSAIC_PALE, MOSAIC_SAND } from "./mosaicChrome.js";
 
 const SOFT = "rgba(246,243,236,0.78)";
-const COLOURS = ["#4d86c6", "#3f9a6a", "#a9b0b5", "#d9843b", "#d8b638", "#cf6a60", "#7fc4dd"];
+const COLOURS = ["#4d86c6", "#3f9a6a", "#a9b0b5", "#d9843b", "#d8b638", "#6f9a93", "#7fc4dd"];
 const SIZE = 20, ROWS = 6, COLUMNS = 21;
 // (Which colour a tile is: patches that meet, the same every time it is drawn.)
 const patch = (x, y) => Math.abs(Math.round(Math.sin(x * 0.42 + y * 0.31) * 2.2 + Math.cos(y * 0.9 - x * 0.23) * 1.6 + x / 5)) % COLOURS.length;
