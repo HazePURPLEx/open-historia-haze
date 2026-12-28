@@ -1,6 +1,7 @@
 /*! Open Historia — his rare goods, as the galaxy Advisor is told of them © 2026 Nicholas Krol, AGPL-3.0-or-later (see LICENSE). */
 // The owner's yes of 28 December 2026 to these words. For the galaxy Advisor's own chat and nobody else (galaxyAdvisor.js): what each good does and the orders
 // for them (done in orders.js), and what he has of them today, never longer than GOODS_MOST. Pure. i18n-ignore: model instructions.
+import { coined } from "../coins.js";
 import { bidsFor, chartPrice, nextChart, relicsOf, showrooms } from "./relics.js";
 import { canMake, fuelBuyers, MADE_OF } from "./spareGoods.js";
 import { crystalPrice, hasOf, holesNear, loadsSaid, WARES } from "./wares.js";
@@ -15,7 +16,7 @@ export const GOODS_ORDERS = `[SPACE] sow | world: <name> | loads: <n>
 [SPACE] fuel | to: <country> | do: begin or stop
 Rare goods: living seeds turn a world green sooner, black hole crystals speed up his research, a star chart leads to a world with relics, feast food makes a faction like him better, and countries pay for starlight fuel each month.`;
 
-const pounds = (value) => { const [size, letter] = [[1e12, "tn"], [1e9, "bn"], [1e6, "m"], [1, ""]].find(([each]) => value >= each) || [1, ""]; return `£${Number((value / size).toPrecision(3))}${letter}`; };
+const pounds = coined((value) => { const [size, letter] = [[1e12, "tn"], [1e9, "bn"], [1e6, "m"], [1, ""]].find(([each]) => value >= each) || [1, ""]; return `${Number((value / size).toPrecision(3))}${letter}`; });
 const lower = (text) => text.slice(0, 1).toLowerCase() + text.slice(1);
 const and = (rows) => (rows.length > 1 ? `${rows.slice(0, -1).join(", ")} and ${rows.at(-1)}` : rows[0] || "");
 const few = (rows, most, between = ", ") => { const left = rows.length - most; return left > 0 ? `${rows.slice(0, most).join(between)}${between}${left} more` : rows.join(between); };

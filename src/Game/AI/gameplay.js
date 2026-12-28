@@ -326,6 +326,7 @@ import { spaceBodyOf } from "../../runtime/markerFamily.js";
 import { spaceSiteNamed, spaceSiteNames } from "../../runtime/spaceSites.js";
 import { PADS } from "../../runtime/space/places.js";
 import { settleSpace } from "../../runtime/space/program.js";
+import { readIn } from "../../runtime/space/readIn.js";
 import { withSpacePosts } from "../../runtime/space/age/posts.js";
 import { spaceLine } from "../../runtime/space/age/spaceLine.js";
 import { toldToFight } from "../../runtime/space/age/aloft.js";
@@ -11787,6 +11788,7 @@ const applySimulationResult = async ({
   }
   // What he has in space over the same days (runtime/space/program.js): what it earned and cost, what came to where it was going, and the
   // rockets that went up on their day, for the map to show. A game with nothing up there is left as it is.
+  readIn(worldWithImpacts, { ...baseGame, ...nextGame });
   worldWithImpacts = settleSpace(worldWithImpacts, normalizeString(nextGame.country) || normalizeString(baseGame.country), normalizeString(baseGame.gameDate), normalizeString(nextGame.gameDate), { round: Number(nextGame.round) || 0 }).world;
   // And what of it is on Rostra, from the accounts of what is his up there (runtime/space/age/posts.js): written by the game, by no request.
   if (isActiveFeatureEnabled("socialMedia")) worldWithImpacts = withSpacePosts(worldWithImpacts, { from: normalizeString(baseGame.gameDate), to: normalizeString(nextGame.gameDate), round: Number(nextGame.round) || 0 });

@@ -2,7 +2,8 @@
 // It has a chat of its own, from the day his galaxy is open (galaxy.js galaxyOpen), and is told three things and nothing else: these rules, the game's own
 // count of what is his up there on the day he asks (never longer than SHEET_MOST), and what the two of them have said. The Advisor he has knows nothing of
 // it, and has not a word more for it. What it writes in its lines is done by orders.js. Pure. i18n-ignore: model instructions.
-import { fortuneOf } from "../../character.js";
+import { coined } from "../coins.js";
+import { fortuneOf } from "../purse.js";
 import { clean, fold } from "../atWork.js";
 import { diffGameDays } from "../../gameDates.js";
 import { AGE_ENGINES, ENGINES } from "../orbits.js";
@@ -63,7 +64,7 @@ The people in charge are people in his life: say what they have done, never what
 
 // --- The count ------------------------------------------------------------------------------------------------------------------------------------------
 const short = (value, places = 2) => { const n = Math.abs(value), at = [[1e12, "tn"], [1e9, "bn"], [1e6, "m"], [1e4, "k"]].find(([size]) => n >= size); return at ? `${Number((n / at[0]).toPrecision(places))}${at[1]}` : Math.round(n).toLocaleString("en-GB"); };
-const pounds = (value) => value >= 1e15 ? `£${Math.round(value / 1e12).toLocaleString("en-GB")}tn` : `£${short(value, 3)}`, some = (value, one, many = `${one}s`) => `${short(value)} ${value === 1 ? one : many}`, and = (names) => (names.length > 1 ? `${names.slice(0, -1).join(", ")} and ${names.at(-1)}` : names[0] || "");
+const pounds = coined((value) => value >= 1e15 ? `${Math.round(value / 1e12).toLocaleString("en-GB")}tn` : short(value, 3)), some = (value, one, many = `${one}s`) => `${short(value)} ${value === 1 ? one : many}`, and = (names) => (names.length > 1 ? `${names.slice(0, -1).join(", ")} and ${names.at(-1)}` : names[0] || "");
 const dayOn = (on, date) => { const said = dayIn(on); return on.slice(0, 4) === date.slice(0, 4) ? said.slice(0, -5) : said; };
 const lower = (text) => text.slice(0, 1).toLowerCase() + text.slice(1);
 const few = (rows, most) => { const left = rows.length - most; return left > 0 ? `${rows.slice(0, most).join(", ")} and ${left} more` : and(rows); };

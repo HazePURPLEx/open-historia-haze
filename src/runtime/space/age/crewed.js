@@ -10,7 +10,8 @@
 // somebody asks for it (withCrewUpToDate). Wages are paid on the 1st of a month out of the player's money. No AI call. Every number is a rule (rules/numbers.js SHIP_CREW). Pure.
 import { ageOn } from "../../ages.js";
 import { normalizeCircle, withPerson } from "../../circle.js";
-import { fortuneOf } from "../../character.js";
+import { wholeSaid } from "../coins.js";
+import { fortuneOf } from "../purse.js";
 import { addGameDays } from "../../gameDates.js";
 import COUNTRY_NAMES from "../../generated/countryNames.js";
 import { ruleNumber } from "../../rules/numbers.js";
@@ -75,7 +76,6 @@ const say = (world, one, date, says) => { const row = { on: date, what: "crew", 
 // Whoever has a card among the player's people is dead there too.
 const cardDead = (world, one, date) => (one.circle && list(world?.circle?.people).some(({ id, status }) => id === one.circle && status !== "dead") ? { ...world, circle: { ...world.circle, people: world.circle.people.map((card) => (card.id === one.circle ? { ...card, status: "dead", died: date } : card)) } } : world);
 const SAID = Object.freeze({ hurt: ({ name }) => `${name} was hurt when your ship was hit`, died: ({ name }) => `${name} died when your ship was hit again`, left: ({ name }) => `${name} has had enough of you, and left the ship`, sold: ({ name }) => `${name} has left the ship, and told pirates where to find it` });
-const pounds = (value) => `£${Math.round(value).toLocaleString("en-GB")}`;
 
 // The ship of the player's own that took part in a fight: one whose id stands with a side; or else, where the player flew it, the one they fly.
 const shipIn = (world, { sides, flew }) => { const own = ownShips(world).map(({ id }) => id), named = list(sides).flatMap(({ vessel, vessels, fleet }) => [vessel, ...list(vessels), fleet]).find((id) => own.includes(id)); return named || (flew ? flownShip(world)?.id || "" : ""); };
@@ -124,7 +124,7 @@ const monthOn = (world, player, date) => {
     const took = news.filter(({ what }) => what === "mutiny").map(({ id }) => was.find((one) => one.id === id));
     for (const { id, what } of news) {
       const one = was.find((it) => it.id === id); if (what === "mutiny") continue; if (what !== "robbed") { tell(one, SAID[what](one)); continue; }
-      const has = fortuneOf(next, player), sum = Number.isFinite(has) && has !== null ? Math.max(0, Math.floor((has * ruleNumber(next, "crew-robs")) / 100)) : 0; if (sum) next = pay(next, player, sum, `Taken by ${one.name}`, date).world; tell(one, sum ? `${one.name} has left the ship with ${pounds(sum)} of yours` : SAID.left(one));
+      const has = fortuneOf(next, player), sum = Number.isFinite(has) && has !== null ? Math.max(0, Math.floor((has * ruleNumber(next, "crew-robs")) / 100)) : 0; if (sum) next = pay(next, player, sum, `Taken by ${one.name}`, date).world; tell(one, sum ? `${one.name} has left the ship with ${wholeSaid(sum)} of yours` : SAID.left(one));
     }
     if (took.length) {
       // (His own design is drawings, and no one ship that could be taken: then they only go. Nor can anybody take a ship they aren't on.)
