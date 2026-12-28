@@ -90,6 +90,8 @@ It says "The same", or shows each line that differs from where it begins to. Thr
 - Make the fault happen first, then mend it, then a test that fails without the mend.
 
 ## Known, not mended
+**Mended since, in the night of 28 December:** B-585, B-587, B-588, B-591, B-592, B-593, B-595 and B-598: [night-28-dec.md](night-28-dec.md). What is said of them below is how it was.
+
 **Our reading of what each should become (Claude F, 27 December). Not built, and the owner has not been asked about 2, 3 and 4.** They are B-585 to B-588 on the bug list.
 
 1. **B-585 · An Action that sends more than he has.** *The owner's rule:* the Action's figure wins. *Now:* with 4,000 guards, "send 10,000" sends 4,000, and one that sends a unit still being made is refused. *To see it:*
