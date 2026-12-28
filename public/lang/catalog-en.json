@@ -32930,6 +32930,7 @@
  "{{says}} You are always asked before a world is made green or a new star is settled. {{fromSaid}}.",
  "{{says}} You are asked before a world is made green or a new star is settled, until you have answered that for good.",
  "{{says}} You are asked before a world is made green or a new star is settled, until you have answered that for good. {{fromSaid}}.",
+ "{{says}}, on {{daySaid}}.",
  "{{say}} has won {{held}}, {{how}}.{{half}}",
  "{{say}} has won {{held}}, {{how}}.{{half}} {{then}}.",
  "{{say}} have won {{held}}, {{how}}.{{half}}",

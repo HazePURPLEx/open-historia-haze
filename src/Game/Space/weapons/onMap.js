@@ -8,7 +8,7 @@ import { moonPlace } from "../../../runtime/space/age/stars.js";
 // { gone: { place: day }, were: { place: its bars that day }, moons: [{ star, place, name, id }], ships: [{ id, name, kind, star, place, flared: it pulled a flare today }], holes: { star: day }, craters: { place: [{ lng, lat }] }, roads: [{ id, name, kind, leg }] }. (One that is being built isn't there yet.)
 export const weaponsSeen = (world, date) => {
   const { weapons, gone, were, holes, craters } = ageOf(world), done = weapons.filter(({ on }) => on && on <= date), here = done.filter(({ leg }) => !leg);
-  return { gone, were, holes, craters: Object.fromEntries(Object.entries(craters).map(([place, lands]) => [place, Object.keys(lands).map((land) => landAt(place, land)).filter(Boolean)])), moons: here.filter(({ kind }) => kind === "moon").map(({ id, name, at }) => ({ id, star: at, place: moonPlace(at), name })), ships: here.filter(({ kind }) => kind !== "moon").map(({ id, name, kind, at, aim, over, work, drop, flared }) => ({ id, name, kind, star: at, place: aim?.place || over || work?.place || (drop ? "earth" : ""), flared: flared === date })), roads: done.filter(({ leg }) => leg).map(({ id, name, kind, leg }) => ({ id, name, kind, leg })) };
+  return { gone, were, holes, craters: Object.fromEntries(Object.entries(craters).map(([place, lands]) => [place, Object.keys(lands).map((land) => landAt(place, land)).filter(Boolean)])), moons: here.filter(({ kind }) => kind === "moon").map(({ id, name, at }) => ({ id, star: at, place: moonPlace(at), name })), ships: here.filter(({ kind }) => kind !== "moon").map(({ id, name, kind, at, aim, over, work, drop, flared }) => ({ id, name, kind, star: at, place: aim?.place || over || work?.place || (drop ? "orbit" : ""), flared: flared === date })), roads: done.filter(({ leg }) => leg).map(({ id, name, kind, leg }) => ({ id, name, kind, leg })) };
 };
 
 // How large the Sunderer is beside a world of one, how far over the middle of that world its fore end is, and the way to it: to the left, up, and a little towards him.
@@ -21,7 +21,7 @@ export const veilTo = ([x, y, z]) => { const far = Math.hypot(x, y, 0.3 * z) || 
 const way = (x, y, z) => { const far = Math.hypot(x, y, z); return Object.freeze([x / far, y / far, z / far]); };
 export const HANGS = Object.freeze({ thief: { size: 0.4, high: 1.44, way: way(-0.42, 0.86, 0.3) }, legion: { size: 0.4, high: 1.62, way: way(-0.5, 0.78, 0.38) }, comets: { size: 0.42, high: 1.95, way: way(0.62, 0.6, 0.5) }, stone: { size: 0.42, high: 2.05, way: way(-0.78, 0.4, 0.48) } });
 // The comets come down again and again: how far off they are, `seconds` into it, and how clearly they are seen.
-export const falling = (seconds) => { const t = (seconds / 26 + 0.3) % 1; return { high: 3 - 2 * t, much: Math.min(1, t * 6, (1 - t) * 9) }; };
+export const falling = (seconds) => { const t = (seconds / 26 + 0.3) % 1; return { high: 2.45 - 1.45 * t, much: Math.min(1, t * 6, (1 - t) * 9) }; };
 export const LASTS = 18.3;
 // (Under Reduce motion one still picture of it, for so long.)
 export const STILL = Object.freeze({ at: 11.2, lasts: 6 });

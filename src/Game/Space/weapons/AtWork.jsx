@@ -9,6 +9,7 @@ import { coloniesOf } from "../../../runtime/space/age/colony.js";
 import { regionName } from "../../../runtime/space/age/galaxy.js";
 import { farPiratesOn } from "../../../runtime/space/age/farPirates.js";
 import { landAt, landSaid, standsAt } from "../../../runtime/space/age/lands.js";
+import { ageOf } from "../../../runtime/space/age/record.js";
 import { goodSaid, longRoads, piratesOn } from "../../../runtime/space/age/pirates.js";
 import { cratersOn } from "../../../runtime/space/age/gone.js";
 import { hearsThem } from "../../../runtime/space/age/raids.js";
@@ -42,13 +43,15 @@ function Seed({ one, world, when, said }) {
     <p>{`${starSaid(one.at)} becomes a black hole today, for good. Its worlds stay, everybody on them lives on, and none of yours there is ever short of power again. ${one.name} is used up.`}</p>
     <button type="button" className="oh-space-go" disabled={said.busy} onClick={() => void said.write((was) => withFold(was, one.id, when), () => setOpen(false))}>Do it</button><button type="button" className="oh-win-quiet" onClick={() => setOpen(false)}>Leave it</button></>;
 }
+// What came of the last flare: the same line his news has.
+const flareSaid = (world, one) => { const row = ageOf(world).told.findLast(({ on, what, id }) => on === one.flared && ((what === "weaponat" && id === one.id) || (what === "pirates" && id === one.at))); return row ? `${row.says}, on ${daySaid(one.flared)}.` : `The last one was on ${daySaid(one.flared)}.`; };
 const REST = { comets: "Press a world here to bring comets down on it.", thief: "Press a world here to take its heart.", stone: "Press a world here, and then one of its regions, to throw it.", shore: "No pirate and no storm gets past it." };
 export function StarPart(shared) {
   const { one, world, player, when, said } = shared; if (one.leg) return null;
   if (one.work) return <><p>{one.kind === "comets" ? `Comets come down on ${placeSaid(one.work.place)} until ${daySaid(one.work.ends)}.` : one.kind === "thief" ? `It has the heart of ${placeSaid(one.work.place)} on ${daySaid(one.work.ends)}.` : `It strikes ${landSaid(landAt(one.work.place, one.work.land))}, on ${placeSaid(one.work.place)}, on ${daySaid(one.work.ends)}.`}</p><Quiet said={said} change={(was) => withWorkOff(was, one.id, when)}>Call it off</Quiet></>;
   if (one.kind === "legion") return <Legion {...shared} />;
   if (one.kind === "seed") return <Seed {...shared} />;
-  if (one.kind === "flare") return <><button type="button" className="oh-space-go" disabled={said.busy || one.flared === when.date} onClick={() => void said.write((was) => withFlare(was, player, one.id, when))}>Pull a flare out of the star</button>{one.flared && <p className="oh-space-under">{`The last one was on ${daySaid(one.flared)}.`}</p>}</>;
+  if (one.kind === "flare") return <><button type="button" className="oh-space-go" disabled={said.busy || one.flared === when.date} onClick={() => void said.write((was) => withFlare(was, player, one.id, when))}>Pull a flare out of the star</button>{one.flared && <p>{flareSaid(world, one)}</p>}</>;
   if (one.kind === "dark") return <NextRaids world={world} date={when.date} />;
   return REST[one.kind] ? <p>{REST[one.kind]}</p> : null;
 }
