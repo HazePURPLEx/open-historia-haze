@@ -1598,6 +1598,7 @@ export default {"headings":[["simulationRules","How the AI lays out its answers"
 ["083bb8f1d1",69,"Over: the fight for {name}'s business"],
 ["e13138a563",69,"Say who runs it for you."],
 ["feda458e72",69,"\"{does}\" is nothing to do with a supplier."],
+["729f5d75ab",66,"Land he owns (the game keeps it; don't change it or its money):"],
 ["d4f67ea1e1",70,"When an event changes how many follow a religion, or none, in a place, add: RELIGION | name | in: place | way: up or down | size: small, medium, large or huge | why. When a country changes its law on religion, add: RELIGION LAW | country | free, official, controlled or banned | which religion | why. Judge every religion, and having none, by the same measure: by what people do, never by what they believe. Say what a real living person believes only if the game's records say it."],
 ["454cd16c46",70,"The player founded {name} in {place} in {MONTHS} {slice}: {toLocaleString} followers, {…}% of {country}.{… 2}"],
 ["6454f2dcbd",69,"Today, till the day is over, {him} is {world}. Whoever is with him may see it, and hear it. It never changes his own words or stops anything he does."],

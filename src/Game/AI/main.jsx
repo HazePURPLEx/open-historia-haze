@@ -205,6 +205,7 @@ import { AFFAIR_GRAMMAR, affairsBlock, shadowLedgerBlock } from "../../runtime/a
 import { womenOf } from "../../runtime/theWeb.js";
 import { webBlock } from "../../runtime/webTold.js";
 import { bossBlock, streetsBlock, streetsGrammar } from "../../runtime/turf/told.js";
+import { plotsBlock } from "../../runtime/plotsTold.js";
 import { LEDGER_GRAMMAR, speakerLedgerBlock, warlordsLedgerBlock } from "../../runtime/warlordsLedger.js";
 import { PARAGON_GRAMMAR, paragonsLedgerBlock, speakerParagonBlock } from "../../runtime/paragonsLedger.js";
 import { spendsWithoutFiling } from "../../runtime/moneyCheck.js";
@@ -4304,6 +4305,8 @@ ${recipient.personality ? `Personality and operating principles: ${recipient.per
     const playerFortune = fortuneOf(worldData, gameData?.country || "");
     const characterDirective = keepsCharacter(worldData) || playerFortune !== null || personalScreens
         ? [advisorCharacterBlock(worldData?.character, { fortune: playerFortune, player: gameData?.country || "", date: gameData?.gameDate || "", own: hisOwnBusinesses(worldData, gameData?.country || "", { date: gameData?.gameDate || "" }).worth }),
+            // His plots on the Atlas (runtime/plotsTold.js); never told to a scene.
+            scene ? "" : plotsBlock(worldData, gameData?.gameDate || ""),
             // His places the map cannot find yet, for it to show him and his world (AI/lifePlaces.js).
             unplacedLifeBlock(worldData, gameData?.gameDate || ""),
             // Who is on something today, only then (runtime/drugs.js); never told to a scene.

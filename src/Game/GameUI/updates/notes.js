@@ -67,6 +67,8 @@ const NEW_UPDATES = [
         "Every plot has a price, and every owner sells. Buy all of it, or as many hectares of a field as you want.",
         "Build homes or offices on it, as many floors as you like. The card says what it costs, when it's ready and what it brings in before you press.",
         "Your plots have a gold line on the map. They bring in rent at every time skip, and you can sell them again.",
+        "The page after a time skip says when a building is ready, or has stopped because the money ran out. The province's card lists your plots there: press one to go to it.",
+        "Your Advisor and the story know which plots you own.",
         "Every number behind the prices and the building is on your scenario's Rules & AI page, for you to change.",
       ],
     }],

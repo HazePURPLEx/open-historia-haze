@@ -21,7 +21,7 @@ test("the land four streets go round is a plot, with its size and its streets; w
   const TOWN = { landuse: [{ kind: 3, class: "residential", lines: [square(0, 0, 1)] }] }, plots = found({ [`${X}/${Y}`]: town(GRID, TOWN) });
   assert.equal(plots.length, 1);
   const fields = found({ [`${X}/${Y}`]: town(GRID) });
-  assert.deepEqual([fields.length, fields.filter(({ more }) => more).length, fields.every(({ open }) => open)], [9, 8, true]);
+  assert.deepEqual([fields.length, fields.filter(({ more }) => more).length, fields.every(({ open, m2 }) => open === m2)], [9, 8, true]);
   const [one] = plots, side = 0.4 * TILE_KM * 1000 - 9;
   assert.ok(Math.abs(one.m2 - side * side) / (side * side) < 0.02, String(one.m2));
   assert.deepEqual([...one.streets].sort(), ["East Road", "North Road", "South Road", "West Road"]);

@@ -6,7 +6,7 @@
 // It reads the world and changes nothing in it, and asks the AI for nothing.
 import React, { useCallback, useDeferredValue, useEffect, useLayoutEffect, useMemo, useRef, useState, useSyncExternalStore } from "react";
 import { getActiveWorldDirection } from "../../runtime/gameFeatures.js";
-import { getMapSettingValue, MAP_SETTING_KEYS, reduceMotionEnabled, useMapSettingValue } from "../../runtime/mapSettings.js";
+import { getMapSettingValue, MAP_SETTING_KEYS, reduceMotionEnabled, setMapSettingValue, useMapSettingValue } from "../../runtime/mapSettings.js";
 import { markFlatMapDrawn } from "../../runtime/mapReadiness.js";
 import { polityDisplayName, ensurePolityNames, subscribePolityNames } from "../../runtime/polityNames.js";
 import { formatGameDateReadable } from "../../runtime/gameDates.js";
@@ -271,6 +271,15 @@ export function PoliticalMap({ shapes, game = "", net = false, covered = false, 
   const ownPlots = useMemo(() => plotsOf({ plots: bought }).map((one) => { const box = boxOf(one.rings); return { ...one, own: true, box, deep: Math.cosh((box[1] + box[3]) / 2 / EARTH_KM) }; }), [bought]);
   const plot = useMemo(() => (!pressed ? null : pressed.own ? ownPlots.find((one) => one.id === pressed.id) || null : piece ? pieceOf(pressed, pressed.at, piece) : pressed), [pressed, ownPlots, piece]);
   useEffect(() => { if (!plots) setPlot(null); }, [plots]);
+  // One of his, pressed on its province's card: shown on the Atlas.
+  const [shownPlot, setShownPlot] = useState("");
+  const openRow = (row) => { if (row.open !== "plot") { openHis(row); return; } setMapSettingValue(MAP_SETTING_KEYS.mapMode, "world"); setShownPlot(row.id); };
+  useEffect(() => {
+    if (!plots || !shownPlot) return;
+    const own = ownPlots.find((one) => one.id === shownPlot);
+    setShownPlot("");
+    if (own) { setPiece(0); setPlot({ id: own.id, own: true }); map.current?.flyTo(own.box, 0.5, scaleOfZoom(16.5)); }
+  }, [plots, shownPlot, ownPlots]);
   useLayoutEffect(() => { plotNow.current = plot; map.current?.show({ plots, plot, own: ownPlots }); }, [plots, plot, ownPlots]);
   useLayoutEffect(() => { if (pressed) map.current?.clear(pressed.box || null, pressed.at); }, [pressed]);
   // The wars on the day he is looking at: those of the country he has open lit on both sides, each side in a colour of its own.
@@ -482,7 +491,7 @@ export function PoliticalMap({ shapes, game = "", net = false, covered = false, 
       {folded ? <><FoldedStrip name={plotName(plot, plotIn?.name)} /><button type="button" className="oh-flat-close" onClick={closePlot} aria-label="Close plot">✕</button></> : <>{!phone && <FoldButton />}<PlotCard key={plot.own ? "own" : "land"} plot={plot} whole={pressed} place={plotIn} world={worldNow} date={dateNow} player={player} round={round} onPiece={setPiece} onOwn={(id) => { setPiece(0); setPlot(id ? { id, own: true } : null); }} onClose={closePlot} /></>}
     </aside>}
     {showCard && !plot && <aside className="oh-flat-card" ref={card} aria-live="polite" key={pick || land} data-folded={folded ? "" : undefined}>
-      {folded ? <><FoldedStrip name={names(view.name)} /><button type="button" className="oh-flat-close" onClick={back} aria-label={pick ? "Close province" : "Back to the world"}>✕</button></> : <>{!phone && <FoldButton />}<PlaceCard view={past ? { ...view, warzones: [], damage: null } : view} within={pick ? [] : within} back={pick ? land : ""} by={layer?.key || ""} first={layer?.key === "religion" ? "religion" : ""} since={pick ? keptOf(world, pick).line.on : ""} onOpen={openHis} names={names} onPick={(id) => choose({ pick: id })} onBack={() => choose({ pick: null })} onClose={back}
+      {folded ? <><FoldedStrip name={names(view.name)} /><button type="button" className="oh-flat-close" onClick={back} aria-label={pick ? "Close province" : "Back to the world"}>✕</button></> : <>{!phone && <FoldButton />}<PlaceCard view={past ? { ...view, warzones: [], damage: null } : view} within={pick ? [] : within} back={pick ? land : ""} by={layer?.key || ""} first={layer?.key === "religion" ? "religion" : ""} since={pick ? keptOf(world, pick).line.on : ""} onOpen={openRow} names={names} onPick={(id) => choose({ pick: id })} onBack={() => choose({ pick: null })} onClose={back}
         top={boxes.map(({ war, held }) => { const whole = watch ? null : wholeWar(world, war.id); return <WarBox key={war.id} war={war} held={held} names={names} yours={watch ? "" : partsOf(world, { war: war.id }).map((one) => one.what).join(", ")} onWatch={whole && (() => showWar(whole))} />; })}>
         {!pick && !watch && <FromAbove world={world} country={land} date={date} />}
         {!pick && !watch && <BackHere key={`back:${land}`} world={worldNow} country={land} date={dateNow} player={player} round={round} />}

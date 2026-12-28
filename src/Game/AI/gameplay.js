@@ -421,9 +421,10 @@ import { fileHisActionLines } from "./hisActionFiling.js";
 import { actionsLeft, hisRecordsBlock, laterPartRule, splitHisLines } from "../../runtime/hisActionLines.js";
 import { settleFights } from "../../runtime/turf/ground.js";
 import { bossBlock, streetsBlock } from "../../runtime/turf/told.js";
+import { plotsBlock } from "../../runtime/plotsTold.js";
 import { settleTrade } from "../../runtime/turf/trade.js";
 import { splitSupplierLines, withSupplierOrders } from "../../runtime/turf/suppliersTold.js";
-import { settlePlots } from "../../runtime/plots.js";
+import { settleBuilding, settleRent } from "../../runtime/plots.js";
 import { settleSuppliers } from "../../runtime/turf/suppliers.js";
 import { fileLedgerSkipLines, speakerLedgerBlock, turfPaymentsFor, warlordsLedgerBlock } from "../../runtime/warlordsLedger.js";
 import { fileParagonSkipLines, giftRoyaltiesFor, paragonsLedgerBlock, speakerParagonBlock } from "../../runtime/paragonsLedger.js";
@@ -3633,7 +3634,9 @@ const buildJumpLiveState = async ({ variables = {}, lookups = null, reminders = 
   // What the player owns and how he is (runtime/character.js), nothing secret, in a game that keeps his sheet.
   if (keepsCharacter(world) && !amendRetry) {
     const holdings = skipCharacterBlock(world.character, { fortune: fortuneOf(world, normalizeString(game?.country)), player: leaderName, date: normalizeString(game?.gameDate), to: isGameDate(normalizeString(variables?.targetDate)) ? normalizeString(variables.targetDate) : addGameDays(normalizeString(game?.gameDate), 30), engineRun: engineRunOf(world) });
-    if (holdings) blocks.push(holdings);
+    // (With it his plots on the Atlas, where he has any.)
+    const land = plotsBlock(world, normalizeString(game?.gameDate), { skip: true });
+    if (holdings || land) blocks.push([holdings, land].filter(Boolean).join("\n"));
     // (Only on a day he has drunk or taken something: runtime/drugs.js.)
     const high = startsHighText(world, normalizeString(game?.gameDate), leaderName);
     if (high) blocks.push(high);
@@ -11439,12 +11442,8 @@ const applySimulationResult = async ({
       for (const entry of trade.payments) worldWithImpacts = withMoneyIn(worldWithImpacts, player, { amount: entry.amount, text: `${entry.text}, ${daysSaid(days)}`, date: to, to: entry.to, cash: true }).world;
       if (trade.payments.length || trade.left.length) logDebugEvent("turn", `Streets: ${[...trade.payments.map((entry) => `${entry.text} ${entry.amount}`), ...trade.left.map((name) => `${name} has left the house`)].join("; ")}.`, undefined, { verbose: true });
     }
-    // His plots on the Atlas (runtime/plots.js): the rent in, the builders paid, and what is ready by now standing.
-    {
-      const plots = settlePlots(worldWithImpacts, player, normalizeString(baseGame.gameDate), normalizeString(nextGame.gameDate));
-      worldWithImpacts = plots.world;
-      if (plots.done.length + plots.waiting.length) logDebugEvent("turn", `Plots: ${[...plots.done.map((name) => `${name} is ready`), ...plots.waiting.map((name) => `${name} waits for money`)].join("; ")}.`, undefined, { verbose: true });
-    }
+    // The rent of his plots on the Atlas (runtime/plots.js). Their builders are paid when all else is, further down.
+    worldWithImpacts = settleRent(worldWithImpacts, player, normalizeString(baseGame.gameDate), normalizeString(nextGame.gameDate));
     const settled = settleCharacterPeriod(worldWithImpacts, player, normalizeString(baseGame.gameDate), normalizeString(nextGame.gameDate));
     worldWithImpacts = settled.world;
     // (Told on "Your week": a skip that began with nothing left paid no bill, and nothing said so.)
@@ -11797,6 +11796,12 @@ const applySimulationResult = async ({
     const taxed = settleTaxes(worldWithImpacts, normalizeString(nextGame.country) || normalizeString(baseGame.country), { date: normalizeString(nextGame.gameDate) });
     worldWithImpacts = taxed.world;
     if (taxed.notes.length) logDebugEvent("turn", `Tax on space and the Net: ${taxed.notes.join("; ")}.`, undefined, { verbose: true });
+  }
+  // The builders on his plots, out of what the period left him: last, so that his bills come first and all that came in counts, however long the skip.
+  {
+    const plots = settleBuilding(worldWithImpacts, normalizeString(nextGame.country) || normalizeString(baseGame.country), normalizeString(baseGame.gameDate), normalizeString(nextGame.gameDate));
+    worldWithImpacts = plots.world;
+    if (plots.done.length + plots.waiting.length) logDebugEvent("turn", `Plots: ${[...plots.done.map((name) => `${name} is ready`), ...plots.waiting.map((name) => `${name} waits for money`)].join("; ")}.`, undefined, { verbose: true });
   }
   // The household's calendar (runtime/household.js): the pregnancies due by the period's end are born, the player's
   // Brides and Children stats follow the records, and the records' keeper writes to the player of the births and of
