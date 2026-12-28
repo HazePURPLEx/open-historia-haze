@@ -9,6 +9,7 @@ import { fightsHere, foeOf, oddsSaid, strengthOf, whoCouldGo, withFought, withPi
 import { bandOf, battlesOf, bySum, drawnSides, forceOf, forceSaid, foughtOn, hisAt, realResult, worthOf } from "./battles.js";
 import { choicesOf, withChoice } from "./choices.js";
 import { fleetsOf, withOrder } from "./fleets.js";
+import { galaxyPrompt } from "./galaxyAdvisor.js";
 import { himOn } from "./him.js";
 import { fliesRound, withOwnTrip, withShipBought } from "./pilot.js";
 import { ageOf } from "./record.js";
@@ -89,4 +90,9 @@ test("he leads a fleet against a raid: they are there together, and in time", ()
 test("pirates are weaker for what they lost, stronger the longer they are left, and Dev mode puts them at a star", () => {
   const now = world({ pirates: lair() }), hurt = world({ pirates: lair({ hurt: { on: DAY, worth: 4 } }) }); assert.equal(strengthOf(now, "pirates", "raid", DAY) - strengthOf(hurt, "pirates", "raid", DAY), 4); assert.ok(strengthOf(now, "pirates", "raid", "2070-01-01") > strengthOf(now, "pirates", "raid", DAY));
   const put = withPiratesAt(world(), "yz-ceti", DAY).world; assert.equal(ageOf(put).pirates.base, "yz-ceti"); assert.ok(withPiratesAt(world(), "sun", DAY).problem); assert.ok(withOrder(put, HIM, "fleet-9", { do: "home" }, when(DAY)).problem);
+});
+
+test("the Advisor is told nothing of a battle, nor of pirates on their way", () => {
+  const { now, on } = asked(world({ fleets: [trading, fleet(2, { cruiser: 3 })], pirates: lair() })), age = now.hisSpace.age, plain = { ...now, hisSpace: { ...now.hisSpace, age: { ...age, told: age.told.filter(({ what }) => what !== "battle"), choices: { ...age.choices, open: age.choices.open.filter(({ kind }) => kind !== "raid") } } } };
+  assert.ok(told(now, "battle").length); assert.equal(JSON.stringify(galaxyPrompt(now, HIM, on, "What is new?")), JSON.stringify(galaxyPrompt(plain, HIM, on, "What is new?")));
 });
