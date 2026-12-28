@@ -8,6 +8,7 @@ const {settleSpace}=await import(R+"space/program.js"); const {withOrders}=await
 const {TREE,withFound}=await import(R+"space/age/tree.js"); const {fortuneOf}=await import(R+"character.js"); const {addGameDays:add,diffGameDays:diff}=await import(R+"gameDates.js");
 const {choicesOf,withChoice}=await import(R+"space/age/choices.js"); const {withAskAnswered}=await import(R+"space/age/asks.js"); const {asksOf}=await import(R+"space/age/./programmes.js");
 const J=x=>JSON.stringify(x);const opt=async(p)=>{try{return await import(R+p)}catch{return {}}};
+const LI=await import(R+"space/age/liss.js"),OT=await import(R+"space/age/others.js");
 const G=await opt("space/age/governors.js"),GD=await opt("space/age/governed.js"),EC=await opt("space/age/economy.js"),PB=await opt("space/age/portBuilt.js"),BK=await opt("space/age/backers.js"),FA=await opt("space/age/factions.js"),TH=await opt("space/age/theirs.js"),ST=await opt("space/age/stopped.js"),{coloniesOf}=await import(R+"space/age/standing.js"),{LINES}=await import(R+"space/age/lines.js");
 const WA=await opt("space/age/wares.js"),RL=await opt("space/age/relics.js"),SG=await opt("space/age/spareGoods.js"),CO=await opt("space/age/colony.js");
 const actors = (his) => ({ byPolity: Object.fromEntries(["Brazil", "France", "Japan"].map((land) => { const name = his.includes(land) ? "Zed Smith" : `Somebody of ${land}`; return [land, { government: { headOfGovernment: name, headOfState: name, approval: 50, stability: 80 }, leader: { name, title: "President" }, parties: [] }]; })) });
@@ -42,7 +43,10 @@ for(let seed=s0;seed<s0+n;seed++){const r=rng(seed),pick=a=>a[Math.floor(r()*a.l
   ()=>doit("relic sold",()=>{const x=RL.relicsOf(w)[0];return x?RL.withRelicSold(w,HIM,x.id,RL.bidsFor(w,x.id,on)[0]?.key,when()):null}),
   ()=>doit("make",()=>SG.withMade(w,pick(["feast","fuel"]),int(1,3),when())),()=>doit("feast",()=>{const f=TH.factionsOf(w);return f.length?SG.withFeast(w,pick(f).id,when()):null}),
   ()=>doit("fuel sold",()=>SG.withFuelSold(w,pick(["Japan","India","China","France"]),when())),()=>doit("fuel stopped",()=>{const f=SG.fuelBuyers(w,on);return f.length?SG.withFuelStopped(w,pick(f).country,when()):null})];
- const more=[...rare,()=>doit("governor",()=>{const key=pick(posts()),all=G.whoCanGovern(w,key,on);return G.withGovernor(w,key,r()<.15?"":r()<.3||!all.length?"robots":pick(all).id,when())}),
+ // (The Liss: met now and then before their time, so that dealing with them is used.)
+ const liss=()=>{if(!OT.hasMet(w,"liss",on))w=OT.withKnown(w,"liss","met",on)},goods=()=>pick(["people","building","ships"]);
+ const theirs=[()=>doit("liss trade",()=>{liss();return LI.withLissTrade(w,HIM,{want:goods(),give:goods()},when())}),()=>doit("liss present",()=>{liss();return LI.withLissPresent(w,HIM,when())}),()=>doit("liss treaty",()=>{liss();return LI.withLissTreaty(w,when())}),()=>doit("liss end",()=>LI.withoutLissTreaty(w,when()))];
+ const more=[...rare,...theirs,()=>doit("governor",()=>{const key=pick(posts()),all=G.whoCanGovern(w,key,on);return G.withGovernor(w,key,r()<.15?"":r()<.3||!all.length?"robots":pick(all).id,when())}),
   ()=>doit("rule",()=>G.withRule(w,pick(posts()),{mode:pick(["auto","auto","help","hand",null]),goal:pick(GD.GOALS.map(g=>g.key)),spend:pick([null,1e6,1e9,1e12]),more:pick([null,2,10])},when())),
   ()=>doit("route",()=>EC.withRoute(w,{from:pick(["sun","tau-ceti","proxima",...coloniesOf(w,on).map(c=>EC.starAt(c.place))]),to:pick(["sun",...coloniesOf(w,on).map(c=>EC.starAt(c.place))]),line:pick(LINES).key},on)),
   ()=>doit("close route",()=>{const x=EC.routesOf(w);return x.length?EC.withoutRoute(w,pick(x).id):null}),

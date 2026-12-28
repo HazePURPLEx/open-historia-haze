@@ -58,7 +58,7 @@ export function PeopleCard({ world, player, when, said }) {
   return <>
     <article>
       <div className="oh-faction-head"><Mark id={LISS} /><h3 data-no-translate="">{name}</h3></div>
-      <p className="oh-space-says">{word}. You have known them since <span data-no-translate="">{daySaid(now.met)}</span>.</p>
+      <p className="oh-space-says">{word}. You have known them since <span className="oh-people-day" data-no-translate="">{daySaid(now.met)}</span>.</p>
       <span className="oh-faction-mood" data-mood={now.mood >= 70 ? "high" : now.mood < 25 ? "low" : undefined}><b>{moodWord(now.mood)}</b><i><u style={{ width: `${now.mood}%` }} /></i><em data-no-translate="">{now.mood}</em></span>
     </article>
     <article>
@@ -72,11 +72,12 @@ export function PeopleCard({ world, player, when, said }) {
       <button type="button" className="oh-space-go" data-quiet="" disabled={said.busy || Boolean(now.giftFrom)} onClick={() => void said.write((was) => withLissPresent(was, player, when))}>Send them a present, {moneySaid(lissPresent(world))}</button>
       <p className="oh-space-under">{now.giftFrom ? `They can have another from ${daySaid(now.giftFrom)}.` : `They think better of you for ${lissRule(world, "gift-years")} years: ${lissRule(world, "gift-mood")} points. You can send one every ${lissRule(world, "gift-every")} months.`}</p>
     </article>
+    {/* (In the middle of the three things to press, not under all they have told.) */}
+    {said.error && <p role="alert" className="oh-space-no">{said.error}</p>}
     <Treaty {...{ world, when, said, now }} />
     {heard.length > 0 && <article>
       <small>What they told you</small>
       {heard.map(({ on, says }) => <p className="oh-space-news" key={on}><em data-no-translate="">{daySaid(on)}</em>{`${says.slice(0, 1).toUpperCase()}${says.slice(1)}.`}</p>)}
     </article>}
-    {said.error && <p role="alert" className="oh-space-no">{said.error}</p>}
   </>;
 }
