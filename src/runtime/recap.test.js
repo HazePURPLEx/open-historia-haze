@@ -120,7 +120,14 @@ test("the six largest sums, and what the smaller ones come to, so that they add 
 test("what is paid by the month is one row, however many months went by", () => {
   const ledger = ["2016-02-01", "2016-03-01", "2016-04-01"].map((date) => ({ date, text: "Building the Crown", amount: -100 }));
   const { money } = buildRecap({ before: { character: { ledger: [] } }, after: { character: { ledger } }, from: "2016-01-01", to: "2016-04-01" });
-  assert.deepEqual(money.lines.map(({ text, amount }) => [text, amount]), [["Building the Crown", -300]]); assert.equal(money.out, 300);
+  assert.deepEqual(money.lines.map(({ text, amount, times }) => [text, amount, times]), [["Building the Crown", -300, 3]]); assert.equal(money.out, 300);
+  assert.equal(normalizeSchedule({ recaps: [{ from: "2016-01-01", to: "2016-04-01", days: 91, money }] }).recaps[0].money.lines[0].times, 3);
+});
+
+test("the days of a month that were over before a skip aren't counted in it, though that month is one row by then", () => {
+  const day = (date) => ({ date, where: "London", items: [], nights: [], status: "done", note: "" }), before = { schedule: { diary: ["2017-10-04", "2017-10-05", "2017-10-06"].map(day) } };
+  const after = { schedule: { diary: [{ date: "2017-10-31", month: "2017-10", where: "London 28 days", items: [], nights: [], status: "done", note: "", spent: [{ where: "London", away: false, days: 28 }] }, day("2017-11-01")] } };
+  assert.deepEqual(buildRecap({ before, after, from: "2017-10-06", to: "2017-11-01" }).places, [{ where: "London", days: 26, away: false }]);
 });
 
 test("one cost paid from his bank and in cash is one line of the week", () => {

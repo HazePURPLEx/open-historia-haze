@@ -160,7 +160,7 @@ export const YourWeek = ({ from, to, open: startOpen = true }) => {
               {recap.money.in > 0 && <Row said={<Change value={1}>{fmt(recap.money.in, { signed: true })}</Change>}><b>In</b></Row>}
               {recap.money.out > 0 && <Row said={<Change value={-1}>{fmt(-recap.money.out)}</Change>}><b>Out</b></Row>}
               {recap.money.unpaid > 0 && <Row said={<Change value={-1}>{fmt(recap.money.unpaid)}</Change>}><b>Bills you couldn't pay</b></Row>}
-              {recap.money.lines.map((line, index) => <Row key={`${line.text}-${index}`} soft said={<Change value={line.amount > 0 ? 1 : -1}>{fmt(line.amount, { signed: true })}</Change>}>{line.text}</Row>)}
+              {recap.money.lines.map((line, index) => <Row key={`${line.text}-${index}`} soft said={<Change value={line.amount > 0 ? 1 : -1}>{fmt(line.amount, { signed: true })}</Change>}>{line.times > 1 ? `${line.text} ×${line.times}` : line.text}</Row>)}
               {recap.money.more && <Row soft said={<Change value={recap.money.more.amount > 0 ? 1 : -1}>{fmt(recap.money.more.amount, { signed: true })}</Change>}>{`${recap.money.more.count} smaller`}</Row>}
               </>}
               {/* One of his identities' own, in none of the sums above. */}
@@ -170,7 +170,7 @@ export const YourWeek = ({ from, to, open: startOpen = true }) => {
               </React.Fragment>)}
               {recap.money?.earlier && <>
                 <Row><b>Between this skip and the last</b></Row>
-                {recap.money.earlier.lines.map((line, index) => <Row key={`earlier-${index}`} soft said={<Change value={line.amount > 0 ? 1 : -1}>{fmt(line.amount, { signed: true })}</Change>}>{line.text}</Row>)}
+                {recap.money.earlier.lines.map((line, index) => <Row key={`earlier-${index}`} soft said={<Change value={line.amount > 0 ? 1 : -1}>{fmt(line.amount, { signed: true })}</Change>}>{line.times > 1 ? `${line.text} ×${line.times}` : line.text}</Row>)}
                 {recap.money.earlier.more && <Row soft said={<Change value={recap.money.earlier.more.amount > 0 ? 1 : -1}>{fmt(recap.money.earlier.more.amount, { signed: true })}</Change>}>{`${recap.money.earlier.more.count} smaller`}</Row>}
               </>}
             </Section>
