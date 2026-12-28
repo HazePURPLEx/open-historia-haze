@@ -10,6 +10,8 @@ export const BERTHS = Object.freeze({ own: { x: 152, y: 0, z: -8, turn: 0.8 }, /
 
 /** The lift from the deck down to the market. */
 export const LIFT = Object.freeze({ x: 125.6, z: 9.5 });
+/** Where the work hangs that pirates have to give, seen from the ships, and where ships are mended. */
+export const BOARD = Object.freeze({ x: 135.8, z: 15.6 }), MENDS = Object.freeze({ x: 144, z: 28 });
 
 export const createYard = ({ cave, works: w, town }) => {
   const { h, luck, lamps, smoke } = town, { span, pick, maybe } = h, ships = [BERTHS.warship, BERTHS.gunboat], ground = (x, z) => -18 - cave.reach(x, -18, z, [0, -1, 0], 60);
@@ -68,7 +70,7 @@ export const createYard = ({ cave, works: w, town }) => {
   const G = (name, x, y, z, t = 0, s = 1) => h.part("goods", name, x, y, z, t, s), SELLS = [
     { on: ["food-1", "food-2", "food-4", "food-1", "food-3", "basket"], by: ["box-wood", "bag", "cask", "basket"] }, { on: ["bottle-1", "bottle-2", "bottle-3", "bottle-4", "goblet-1", "goblet-2"], by: ["cask", "box-wood", "stool", "box-long"] },
     { on: ["ammo", "ammo", "mask", "toolbox"], by: ["box-arms", "box-arms", "box-long", "drum"] }, { on: ["toolbox", "can", "ammo", "gas"], by: ["welder", "compressor", "cart", "barrel-blue", "gas"] }, { on: ["goblet-3", "goblet-2", "music", "bottle-2", "goblet-1", "mask"], by: ["chest", "chest", "box-wood", "table-round"] }];
-  const stall = (x, z, turn) => {
+  const stalls = [], stall = (x, z, turn) => {
     const y = ground(x, z), wide = span(2.6, 4.4), deep = span(2, 2.8), sells = pick(SELLS), front = deep * 0.25, set = luck();
     w.within({ x, y, z, turn }, () => {
       const hex = pick(CLOTH); for (const a of [-1, 1]) for (const b of [-1, 1]) w.bar([(a * wide) / 2, -0.5, (b * deep) / 2], [(a * wide) / 2, 2.2 + (b < 0 ? 0.55 : 0), (b * deep) / 2], 0.04, OF.steel, "#6a5a44", { sides: 5 });
@@ -78,9 +80,9 @@ export const createYard = ({ cave, works: w, town }) => {
       else { w.box(0, 0, front, wide * 0.9, 0.86, 0.8, OF.plank, "#5e4731"); w.cloth((u, v) => [(u - 0.5) * wide * 0.92, 0.88 - v * 0.6, front + 0.42 + v * 0.03 + Math.sin(u * 23) * 0.02], 12, 1, OF.cloth, pick(CLOTH), { skin: [wide, 0.6] }); }
       for (const row of [-0.2, 0.08]) for (let gx = -wide * 0.42; gx < wide * 0.42;) { const name = pick(sells.on), room = { basket: 0.55, toolbox: 0.46, music: 0.78, can: 0.4, gas: 0.38 }[name] || span(0.13, 0.24), big = room > 0.3; if (big && row > 0) { gx += 0.2; continue; } gx += room / 2; if (gx > wide * 0.42) break; if (name === "ammo" && maybe(0.75)) { const kind = pick(["rifle", "shotgun", "pistol", "long"]), long = { pistol: 0.2, rifle: 0.8, shotgun: 0.75, long: 0.95 }[kind]; if (row < 0 && gx + long < wide * 0.45) { town.arms.push({ kind, at: w.out(gx + (kind === "pistol" ? 0 : long * 0.35), top + 0.03, front + row + 0.1), turn: w.turn - Math.PI / 2 + span(-0.12, 0.12) }); gx += long; continue; } } if (name === "mask") G("mask", gx, top - 0.02, front + row, span(-0.4, 0.4), 0.42); else G(name, gx, top, front + row, big ? span(-0.2, 0.2) : luck() * 6); gx += room / 2 + span(0.02, 0.14); }
       for (let k = 0; k < 4; k += 1) { const name = pick(sells.by), side = k % 2 ? 1 : -1; G(name, side * span(0.3, 0.52) * wide, 0, k < 2 ? -deep * span(0.28, 0.42) : front + span(0.1, 0.5), luck() * 6); if (/^box/.test(name) && maybe(0.5)) G(name, side * wide * 0.4, 0.46, -deep * 0.35, luck() * 6); } if (maybe(0.4)) G("rack", span(-0.2, 0.2) * wide, 0, -deep * 0.42, Math.PI * (maybe(0.5) ? 1 : 0));
-      h.lamp(-wide * 0.22, 2.12, 0.25, { much: 5, reach: 12 }); h.lamp(wide * 0.24, 2.08, 0.3, { much: 5, reach: 12 }); if (maybe(0.35)) h.sign(wide * 0.4, 2.6, deep / 2, 1.4, 0.6);
+      h.lamp(-wide * 0.22, 1.9, 0.25, { much: 5, reach: 12 }); h.lamp(wide * 0.24, 1.86, 0.3, { much: 5, reach: 12 }); if (maybe(0.35)) h.sign(wide * 0.4, 2.6, deep / 2, 1.4, 0.6);
     });
-    const at = (dx, dz) => [x + Math.cos(turn) * dx + Math.sin(turn) * dz, z - Math.sin(turn) * dx + Math.cos(turn) * dz]; town.body(...at(span(-0.25, 0.25) * wide, -deep * 0.12), turn + span(-0.3, 0.3), y); if (maybe(0.75)) { const n = 1 + Math.floor(luck() * 2.4), mid = span(-0.25, 0.25) * wide; for (let k = 0; k < n; k += 1) town.body(...at(mid + (k - (n - 1) / 2) * 0.72, deep / 2 + 0.75 + luck() * 0.25), turn + Math.PI + (n / 2 - k - 0.5) * 0.7, y); } if (maybe(0.2)) smoke.push({ at: [x, y + 2.6, z], wide: 0.7, high: span(6, 11), much: 0.3 });
+    const at = (dx, dz) => [x + Math.cos(turn) * dx + Math.sin(turn) * dz, z - Math.sin(turn) * dx + Math.cos(turn) * dz]; town.body(...at(span(-0.25, 0.25) * wide, -deep * 0.12), turn + span(-0.3, 0.3), y); { const [fx, fz] = at(0, deep / 2 + 0.75); stalls.push({ x: fx, z: fz, drinks: sells === SELLS[1], keeper: town.folk.at(-1) }); } if (maybe(0.75)) { const n = 1 + Math.floor(luck() * 2.4), mid = span(-0.25, 0.25) * wide; for (let k = 0; k < n; k += 1) town.body(...at(mid + (k - (n - 1) / 2) * 0.72, deep / 2 + 0.75 + luck() * 0.25), turn + Math.PI + (n / 2 - k - 0.5) * 0.7, y); } if (maybe(0.2)) smoke.push({ at: [x, y + 2.6, z], wide: 0.7, high: span(6, 11), much: 0.3 });
   };
   // (No stall stands in another lane.)
   const lanes = [[96, 8, -70, -6], [30, 4, 6, 62], [-30, -4, -52, -66], [-70, -6, -120, 20], [74, 6, 60, -58]], crosses = (x, z, own) => lanes.some((one) => { if (one.every((v, n) => v === own[n])) return false; const [ax, az, bx, bz] = one, dx = bx - ax, dz = bz - az, t = Math.max(0, Math.min(1, ((x - ax) * dx + (z - az) * dz) / (dx * dx + dz * dz))); return Math.hypot(ax + dx * t - x, az + dz * t - z) < 3.6; });
@@ -100,5 +102,6 @@ export const createYard = ({ cave, works: w, town }) => {
   const wallAt = (x, y, side) => [x, y, side * (cave.reach(x, y, 0, [0, 0, side], 220) + 1)]; string(wallAt(96, 40, 1), wallAt(70, 44, -1), 13); string(wallAt(80, 60, 1), wallAt(36, 62, -1), 7); string(wallAt(-20, 62, 1), wallAt(-6, 60, -1), 7); string(wallAt(-96, 54, 1), wallAt(-110, 52, -1), 8); string(wallAt(20, 46, 1), wallAt(44, 41, -1), 12); string(wallAt(-40, 44, 1), wallAt(-70, 47, -1), 10); string(wallAt(60, 8, 1), wallAt(118, 30, -1), 9); string(wallAt(-100, 6, 1), wallAt(-20, 5, 1).map((v, k) => (k === 2 ? v - 20 : v)), 6); string(wallAt(-110, 40, -1), wallAt(30, 30, -1).map((v, k) => (k === 2 ? v + 26 : v)), 9);
   // Over the deck too, from post to post, lower: there one stands under them.
   const post_ = (x, z) => { w.round(x, 0, z, [[0, 0.24], [0.1, 0.22], [0.14, 0.08], [6.6, 0.06]], OF.steel, STEEL, { sides: 8 }); return [x, 6.5, z]; }, far = [[134, 14.5], [134, 36], [134, 57]].map((p) => post_(...p)), back = [[190, 14.5], [190, 36], [190, 57]].map((p) => post_(...p)), south = [[134, -34], [134, -54]].map((p) => post_(...p)), east = [[184, -34], [184, -54]].map((p) => post_(...p)); far.forEach((p, n) => string(p, back[n], 1.5, 5)); south.forEach((p, n) => string(p, east[n], 1.5, 5)); string(far[0], back[1], 1.7, 4); string(far[2], back[1], 1.7, 4);
-  return { ships, ground, lanes };
+  w.box(BOARD.x, 0.8, BOARD.z, 0.1, 1.9, 2.6, OF.steel, DARK); for (const o of [-1, 1]) w.bar([BOARD.x, 0, BOARD.z + o], [BOARD.x, 0.9, BOARD.z + o], 0.05, OF.steel, DARK, { sides: 8 }); h.lamp(BOARD.x + 0.7, 3.1, BOARD.z, { much: 5, reach: 9 }); w.bar([BOARD.x, 2.7, BOARD.z], [BOARD.x + 0.7, 3.4, BOARD.z], 0.03, OF.steel, DARK, { sides: 6 });
+  return { ships, ground, lanes, stalls };
 };
