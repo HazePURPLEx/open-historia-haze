@@ -12,7 +12,8 @@ import { shipWatches, SHIP_CHOICE, signsOf } from "./meetings.js";
 import { hasMet, monthsOn, moodOf, otherBy, othersOf, withKnown, withMark } from "./others.js";
 import { ageOf } from "./record.js";
 import { spaceLine } from "./spaceLine.js";
-import { STARS, worldsRound } from "./stars.js";
+import { homeOf } from "./homes.js";
+import { STARS, starOf, worldsRound } from "./stars.js";
 
 const DIALS = { ...MEETING_DIALS, apart: usualOf("o-apart"), waited: usualOf("o-waited"), guns: -usualOf("o-guns"), remembered: usualOf("o-remembered") * 12, start: usualOf("o-liss-start") };
 const DAY = "2060-01-01", HIM = "Zed Smith", FAR = worldsRound(STARS.find(({ key }) => key !== "sun").key)[0].key;
@@ -52,6 +53,12 @@ test("the white ship: he lets it watch or raises his guns, and the Liss remember
   }
   // Nothing said till they came: then he let it watch.
   now = run(ALL(), DAY, 900); assert.equal(ageOf(now).signs.ship.did, "wait"); assert.equal(moodOf(now, "liss", ageOf(now).on).mood, DIALS.start + DIALS.waited); assert.equal(choicesOf(now).open.some(({ kind }) => kind === "ship"), false);
+});
+
+test("a ship of his that comes to their star meets the Liss there, whatever has come before, and nothing more has to come to him", () => {
+  const star = starOf(homeOf("liss")), at = (more, found = []) => world([colony(1, "mars", 1500)], found, { stars: { [star]: { seen: DAY } }, ...more }), now = run(at({}), DAY, 700);
+  assert.deepEqual(signsOf(now).map(({ key, on }) => [key, on]).filter(([key]) => key === "visit"), [["visit", "2060-01-02"]]); assert.ok(hasMet(now, "liss", "2060-01-02")); assert.equal(keys(now).includes("signal"), false); assert.equal(ageOf(now).told.filter(({ what }) => what === "visit").length, 1); assert.match(ageOf(now).told.find(({ what }) => what === "visit").says, /ring of docks/);
+  assert.deepEqual(run(at({}), DAY, 200, 1).hisSpace, run(at({}), DAY, 200).hisSpace); assert.equal(hasMet(run({ ...at({}), builtInRules: JSON.stringify({ "o-liss-home": "" }) }, DAY, 200), "liss"), false);
 });
 
 test("a year in one skip and in 365 is the same", () => { for (const at of [ALL(), world([colony(1, "moon", 990)])]) assert.deepEqual(run(at, DAY, 800, 1).hisSpace, run(at, DAY, 800).hisSpace); });
