@@ -4,6 +4,8 @@ import { useState } from "react";
 import { mutateWorldState } from "../../runtime/gameState.js";
 import { undoRecordChange, withRecordChange } from "../../runtime/recordChanges.js";
 import { assertNoTurnRunning } from "../AI/simulationStatus.js";
+import { spaceSound } from "../../runtime/spaceSound.js";
+import { sentToStar } from "./sentToStar.js";
 
 export const SPACE_SOURCE = "You (Space)";
 // `write(change, done)`: `change(world)` gives { world, problem }. `onUp`: something left the ground by it (not with `stay`: he has more to send).
@@ -13,14 +15,15 @@ export const useSpaceSaid = ({ player, date, round, onUp }) => {
     setBusy(true); setError("");
     try {
       assertNoTurnRunning({ kind: "space" });
-      let problem = "", up = false;
+      let problem = "", up = false, jumps = false;
       await mutateWorldState((now) => {
         const next = change(now), had = new Set((now.strikes || []).map((one) => one.id));
         problem = next.problem || "";
         up = (next.world.strikes || []).some((one) => !had.has(one.id));
+        jumps = !problem && sentToStar(now, next.world, date);
         return next.world === now ? now : withRecordChange(now, next.world, { source: SPACE_SOURCE, date, round, player });
       });
-      if (problem) setError(problem); else { done?.(); if (up && !stay) onUp?.(); }
+      if (problem) setError(problem); else { done?.(); if (jumps) spaceSound().jump(); if (up && !stay) onUp?.(); }
     } catch (caught) { setError(String(caught?.message || caught)); } finally { setBusy(false); }
   };
   // Taking one back, by its entry in the history (TakeBack.jsx).

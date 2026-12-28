@@ -3,32 +3,34 @@ from kit import *
 
 # How hard the engine burns over the sample: standing, W, Shift with W, let go.
 LONG = 9.0
-def burn(): return smooth(curve(LONG, ((0, 0.07), (1.4, 0.07), (1.7, 0.62), (4.2, 0.62), (4.6, 1.2), (6.9, 1.2), (7.4, 0.07), (9, 0.05))), 0.3)
+def burn(steady=None):
+    if steady is not None: return np.full(n_of(LONG), float(steady))
+    return smooth(curve(LONG, ((0, 0.07), (1.4, 0.07), (1.7, 0.62), (4.2, 0.62), (4.6, 1.2), (6.9, 1.2), (7.4, 0.07), (9, 0.05))), 0.3)
 def fade(x, a=0.15, r=0.9): return x * (np.clip(np.arange(len(x)) / n_of(a), 0, 1) * np.clip((len(x) - np.arange(len(x))) / n_of(r), 0, 1))[:, None]
 def tones(f, parts, wobble=0.0, seed=0):
     ph = np.cumsum(f) / SR; t = np.arange(len(f)) / SR; g = rng(seed)
     return sum(a * np.sin(TAU * (ph * k + wobble * np.sin(TAU * g.uniform(3, 7) * t + k)) + g.uniform(0, 6)) for k, a in parts)
 
-def kestrel_engine():
-    b = burn(); m = Mix(LONG, tail=0.1, hall=1.2); jet = sweep_noise(LONG, 1, 200 + 3000 * b ** 1.3)
+def kestrel_engine(steady=None):
+    b = burn(steady); m = Mix(LONG, tail=0.1, hall=1.2); jet = sweep_noise(LONG, 1, 200 + 3000 * b ** 1.3)
     whine = tones(210 + 330 * b, ((1, 0.5), (2.01, 0.3), (3.98, 0.14), (6.03, 0.06)), 0.02, 2)
     m.add(jet, gain=1, p=-0.15); m.add(sweep_noise(LONG, 3, 160 + 2400 * b ** 1.3), gain=0.7, p=0.3); m.add(whine * (0.25 + 0.75 * b), gain=0.5, send=0.35); m.add(tones(52 + 26 * b, ((1, 1), (2, 0.4))), gain=0.55, send=0)
-    return fade(m.out()[: n_of(LONG)] * (0.16 + 0.8 * b)[:, None])
-def anvil_engine():
-    b = burn(); m = Mix(LONG, tail=0.1, hall=1.2); f = 34 + 22 * b; beat = 0.62 + 0.38 * np.sin(TAU * np.cumsum(5.5 + 7 * b) / SR) ** 3
+    x = m.out()[: n_of(LONG)] * (0.16 + 0.8 * b)[:, None]; return x if steady is not None else fade(x)
+def anvil_engine(steady=None):
+    b = burn(steady); m = Mix(LONG, tail=0.1, hall=1.2); f = 34 + 22 * b; beat = 0.62 + 0.38 * np.sin(TAU * np.cumsum(5.5 + 7 * b) / SR) ** 3
     growl = np.tanh(saw(f, 260 + 900 * b) * 1.8 + saw(f * 1.507, 200 + 700 * b, 0.3) * 1.2)
     m.add(growl * beat, gain=1.0, send=0.1); m.add(sweep_noise(LONG, 11, 130 + 750 * b) * (0.6 + 0.4 * beat), gain=1.0); m.add(tones(f, ((1, 1), (2, 0.7))), gain=0.7, send=0)
-    return fade(m.out()[: n_of(LONG)] * (0.18 + 0.8 * b)[:, None])
-def splinter_engine():
-    b = burn(); m = Mix(LONG, tail=0.1, hall=1.8); f = 88 + 74 * b; t = t_of(LONG)
+    x = m.out()[: n_of(LONG)] * (0.18 + 0.8 * b)[:, None]; return x if steady is not None else fade(x)
+def splinter_engine(steady=None):
+    b = burn(steady); m = Mix(LONG, tail=0.1, hall=1.8); f = 88 + 74 * b; t = t_of(LONG)
     for i, d in enumerate((1, 1.006, 1.497, 2.005, 2.99)): m.add(tones(f * d, ((1, 1), (2, 0.35), (3, 0.3), (5, 0.14 )), 0.05, 20 + i) * (0.7 + 0.3 * np.sin(TAU * (0.6 + 0.23 * i) * t + i)), gain=(0.6, 0.6, 0.34, 0.26, 0.14)[i], p=(-0.5, 0.5, -0.2, 0.2, 0)[i], send=0.3)
     m.add(band(noise(LONG, 27), 1800, 5200) * (0.5 + 0.5 * np.sin(TAU * np.cumsum(28 + 40 * b) / SR)) * b, gain=0.55, send=0.3); m.add(sweep_noise(LONG, 28, 110 + 260 * b), gain=0.55)
-    return fade(m.out()[: n_of(LONG)] * (0.2 + 0.75 * b)[:, None])
-def bastion_engine():
-    b = burn(); b = smooth(b, 0.5); m = Mix(LONG, tail=0.1, hall=2.4)
+    x = m.out()[: n_of(LONG)] * (0.2 + 0.75 * b)[:, None]; return x if steady is not None else fade(x)
+def bastion_engine(steady=None):
+    b = burn(steady); b = smooth(b, 0.5); m = Mix(LONG, tail=0.1, hall=2.4)
     for i, (d, p) in enumerate(((1, -0.4), (1.017, 0.4), (2.003, -0.2), (2.03, 0.2), (3.01, 0))): m.add(np.tanh(saw((27 + 9 * b) * d, 180 + 420 * b, i * 0.2) * 1.4), gain=(0.7, 0.7, 0.5, 0.5, 0.25)[i], p=p, send=0.25)
     m.add(sweep_noise(LONG, 31, 95 + 420 * b), gain=1.3, p=-0.25); m.add(sweep_noise(LONG, 32, 95 + 420 * b), gain=1.3, p=0.25)
-    return fade(m.out()[: n_of(LONG)] * (0.22 + 0.7 * b)[:, None])
+    x = m.out()[: n_of(LONG)] * (0.22 + 0.7 * b)[:, None]; return x if steady is not None else fade(x)
 
 def bolt(seed):
     s = 0.22; t = t_of(s); g = rng(seed); top = g.uniform(1500, 1750)
@@ -98,3 +100,24 @@ def black_hole():
     # Now and then something great groans.
     for at, f in ((4.5, 87.3), (12.5, 73.4), (18.5, 116.5)): q = t_of(4.5); e = np.sin(np.pi * q / 4.5) ** 2; m.add(np.tanh(saw(f * 2 ** (-0.35 * q / 4.5), 500 * e + 90) * 1.5) * e, at, 0.2, 0, 1.0)
     return m.out()
+
+# ---- for the game: each thing by itself, to be played when it happens
+def round_(x, least=4.0, most=5.6, over=1.2):
+    """A piece of a steady sound that goes round: cut where its end is most like its beginning, and the two laid over each other."""
+    k = n_of(over); start = n_of(1.0); mono = x.mean(1); head = mono[start:start + k]; best = max(range(n_of(least), n_of(most), 7), key=lambda L: np.dot(head, mono[start + L:start + L + k])); u = np.linspace(0, 1, k)[:, None]
+    a, b = x[start:start + k], x[start + best:start + best + k]; like = np.clip((a * b).mean() / np.sqrt((a ** 2).mean() * (b ** 2).mean()), 0, 1); up, down = np.sin(u * np.pi / 2), np.cos(u * np.pi / 2); even = np.sqrt(up ** 2 + down ** 2 + 2 * like * up * down)
+    y = x[start:start + best].copy(); y[:k] = (a * up + b * down) / even; return y
+def engine_round(ship, steady): return lambda: round_(globals()[f"{ship}_engine"](steady))
+def alone(x, p=0.0, send=0.25, hall=1.4, tail=1.2):
+    m = Mix(len(x) / SR, tail=tail, hall=hall); m.add(x, 0, 1, p, send); return m.out()
+def beam_round():
+    t = t_of(LONG); core = np.tanh((saw(np.full(len(t), 200.0), 5200.0) + saw(np.full(len(t), 201.8), 4800.0, 0.4) + 0.8 * saw(np.full(len(t), 100.0), 1800.0, 0.2)) * 1.3) * (0.8 + 0.2 * np.sin(TAU * 47 * t)); m = Mix(LONG, tail=0.1, hall=1.6)
+    m.add(core, gain=0.42, send=0.2); m.add(band(noise(LONG, 201), 2400, 9000) * (0.6 + 0.4 * np.sin(TAU * 94 * t)), gain=0.32, p=0.3, send=0.2); m.add(band(noise(LONG, 202), 1500, 6000), gain=0.2, p=-0.4); m.add(tones(np.full(len(t), 50.0), ((1, 1), (2, 0.6))), gain=0.5, send=0); return round_(m.out()[: n_of(LONG)], 2.0, 3.0, 0.8)
+def beam_opens():
+    c = t_of(0.55); m = Mix(0.6, tail=1, hall=1.4); m.add(tones(180 + 1500 * (c / 0.55) ** 3, ((1, 0.5), (1.5, 0.3), (2.02, 0.2))) * (c / 0.55) ** 1.5 * np.clip((0.55 - c) / 0.05, 0, 1), 0, 0.5, 0, 0.4)
+    for k, at in enumerate((0.03, 0.12)): m.add(metal(210 + k, 0.2, 1200, 5000, 0.03), at, 0.6, 0.4 - 0.8 * k, 0.4)
+    return m.out()
+def tick():
+    s = 0.25; t = t_of(s); x = band(noise(s, 500), 900, 6000) * np.exp(-t / 0.012) + sum(np.sin(TAU * f * t) * np.exp(-t / d) * a for f, d, a in ((640, 0.05, 0.4), (1710, 0.03, 0.25))); return np.tanh(x * 1.2) * np.clip((s - t) / 0.05, 0, 1)
+def thud():
+    s = 0.8; t = t_of(s); x = np.sin(TAU * np.cumsum(48 + 90 * np.exp(-t / 0.03)) / SR) * np.exp(-t / 0.16) * 1.2 + sweep_noise(s, 510, 120 + 1800 * np.exp(-t / 0.05)) * np.exp(-t / 0.1) * 0.6 + sum(np.sin(TAU * f * t) * np.exp(-t / d) * a for f, d, a in ((187, 0.3, 0.2), (402, 0.18, 0.14), (733, 0.1, 0.1))); return np.tanh(x * 1.3) * np.clip((s - t) / 0.1, 0, 1)
