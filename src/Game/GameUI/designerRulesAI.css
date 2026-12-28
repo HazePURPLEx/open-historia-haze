@@ -54,12 +54,6 @@
 @media(max-width:850px){.oh-rules-directory{height:auto;max-height:none;min-height:0}.oh-rules-outline-host{flex:0 1 auto}.oh-rules-outline-host .oh-document-outline nav{max-height:9rem}}
 @media(max-width:650px){.oh-rules .oh-context-writer{padding:.8rem}.oh-rules-reset button{font-size:.7rem}}
 .oh-rules-sent{max-height:22rem;overflow:auto;margin:.6rem 0;padding:.6rem;border:1px solid var(--oh-grey-border);border-radius:5px;background:var(--oh-grey-bg);font:inherit;font-size:.76rem;line-height:1.5;white-space:pre-wrap;overflow-wrap:anywhere}
-/* Fixed rules lead their page, above the box to write in. */
-.oh-rules .oh-context-writer .oh-rules-fixed{margin-top:.9rem;padding:.8rem .95rem;border:1px solid var(--oh-grey-border-strong);border-radius:8px;background:var(--oh-grey-bg);font-size:.84rem;line-height:1.5}
-.oh-rules-fixed header{display:flex;flex-wrap:wrap;align-items:center;gap:.45rem;margin:0;color:var(--oh-grey-text)}
-.oh-rules-fixed small{color:var(--oh-grey-muted);font-size:.73rem}
-.oh-rules-fixed ol{margin:.5rem 0;padding-left:1.3rem;display:grid;gap:.28rem}.oh-rules-fixed li{list-style:decimal}
-.oh-rules-fixed p{margin:.5rem 0;color:var(--oh-grey-text)}
 /* The game's own rules, by heading (BuiltInRules.jsx). */
 .oh-built-rules{display:grid;gap:.45rem;align-content:start}
 .oh-built-rule input[type=number]{width:6rem;margin-top:.35rem;border:1px solid var(--oh-grey-border);border-radius:5px;background:var(--oh-grey-bg);color:var(--oh-grey-text);font:inherit;padding:.35rem .5rem;color-scheme:dark}

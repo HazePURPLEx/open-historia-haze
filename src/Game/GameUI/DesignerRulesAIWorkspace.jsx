@@ -12,7 +12,7 @@ import {uiString} from "../../runtime/translator.js";
 import {documentOutline} from "../../runtime/documentOutline.js";
 import {generationBlock} from "../../runtime/generationLimits.js";
 import {ALWAYS,PRESET} from "../../SceneMaker/js/page/describe.js";
-import {CHECKED_TOO,FIXED_RULES,sceneRulesBlock} from "../../runtime/sceneRules.js";
+import {sceneRulesBlock} from "../../runtime/sceneRules.js";
 import BuiltInRules,{rulesOfSection,useBuiltInRules} from "./BuiltInRules.jsx";
 import GlobalRules,{AdminBar,AdminDoor,GlobalRulesNotes,useAdmin} from "./GlobalRules.jsx";
 import {MARKS_MEAN,Padlock} from "./RuleRow.jsx";
@@ -47,14 +47,6 @@ const buttonClass="oh-ad-back";
 // The rules of the game itself, in a list of their own beside what is written in the section (BuiltInRules.jsx).
 const BUILT_IN="built-in";
 const EMPTY_PACK=Object.freeze({});
-// The four rules that hold whatever a scenario writes, first on their page so that nobody has to look for them. No others are ever fixed.
-function FixedRules(){
- return <section className="oh-rules-fixed" aria-label={uiString("Always on")}>
-  <header><strong>Always on</strong><small>The same in every scenario</small></header>
-  <ol>{FIXED_RULES.map(rule=><li key={rule}>{rule}</li>)}</ol>
-  <small>{CHECKED_TOO}</small>
- </section>;
-}
 function WritingAssistant({form,scenarioId,section,segment,value,englishDefault,busy,onApply}){
  const [mode,setMode]=useState("improve"),[intent,setIntent]=useState(""),[running,setRunning]=useState(false),[proposal,setProposal]=useState(null),[error,setError]=useState("");
  const controller=useRef(null);
@@ -186,14 +178,13 @@ export default function DesignerRulesAIWorkspace({form,details,onChange,busy,foc
     <header><h1>Global rules</h1><p>{asAdmin?"In every game and every scenario. Only you can change these.":"In every game and every scenario. You can read them, not change them."}</p></header>
     <GlobalRules admin={admin} catalog={catalog} busy={disabled}/>
    </section>:showBuiltIn?<section className="oh-context-writer">
-    <header><h1>{section.label}</h1><p>{section.description}</p>{passages}{section===INTIMACY&&<FixedRules/>}<div className="oh-rules-passage-heading"><strong>Built into the game</strong><small>What the game itself tells your AI. Change or delete any of it for this scenario. Words in {"{ }"} are filled in by the game.</small>{asAdmin&&<small>Pick for each rule who can change it, then save the scenario.</small>}</div></header>
+    <header><h1>{section.label}</h1><p>{section.description}</p>{passages}<div className="oh-rules-passage-heading"><strong>Built into the game</strong><small>What the game itself tells your AI. Change or delete any of it for this scenario. Words in {"{ }"} are filled in by the game.</small>{asAdmin&&<small>Pick for each rule who can change it, then save the scenario.</small>}</div></header>
     {asAdmin&&<AdminBar admin={admin}/>}
     {lockError&&<p role="alert" className="oh-ad-error">{lockError}</p>}
     <BuiltInRules key={section.key} groups={builtIn} form={form} busy={disabled} onChange={onChange} admin={admin} onError={setLockError}/>
    </section>:<DesignerDocumentEditor key={section.key+":"+segment.id} title={section.label} description={section.description} label={segment.label} text={current} editLabel="Edit" busy={disabled} focused={focused} onFocusChange={onFocusChange} editorHistory={editorHistory} onChange={update} invalid={invalid} outlineHost={outlineHost}
     headerContent={<>
      {passages}
-     {section===INTIMACY&&<FixedRules/>}
      <div className="oh-rules-passage-heading"><strong>{segment.label}</strong><small>{segment.hint}</small></div>
      {over.length>0&&<div role="alert" className="oh-ad-error">Some prompt passages exceed their limits. Shorten or reset them before saving or exporting.</div>}
     </>}

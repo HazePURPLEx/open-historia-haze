@@ -28,6 +28,7 @@ Rules & AI has a new first page, Global rules. There, and with a switch beside e
 - `src/Game/GameUI/GlobalRules.jsx`, `RuleRow.jsx`, `BuiltInRules.jsx`, `DesignerRulesAIWorkspace.jsx`: the page.
 - Religion's numbers, new in 0.0.22, can be locked like the others, parts of a whole one included (0.05).
 - Two new fields of a scenario and of a game: `lockedRules` (signed) and `lockedScenario`. They are there only where something is locked.
+- The box with the four always-on rules is off the page Fate scenes, as the owner asked on 28 December (`da330561e` and `69be648c2` of `claude/project-thread-te3449`, their net change only). The rules and checks are as they were.
 - How it all works: [docs/admin-rules.md](../../admin-rules.md).
 
 ## A signed file holds no code
