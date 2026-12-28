@@ -1,6 +1,6 @@
 /*! Open Historia — flying your own ship: how it moves, shoots and hits © 2026 Nicholas Krol, AGPL-3.0-or-later (see LICENSE). */
 // Sums only: no picture and no key is known here, so a test can fly. scene.js draws what stands in the state, and tells of each `events` once.
-// What he flies round is `balls`: [{ at, r, low, km }], the first with its middle at 0, `low` how near its ground he can come and `km` how long a length of one is there. The Earth is `EARTH`
+// What he flies round is `balls`: [{ at, r, low, km }], the first with its middle at 0, `low` how near its ground he can come, `km` how long a length of one is there, and `slow`, if it is given, how far over it he begins to get slower. The Earth is `EARTH`
 // across half of it, so there it is 6.4 km. Ships point along -z of their own turn (shapes.js).
 import * as THREE from "three";
 import { sameDice } from "../../../runtime/space/age/galaxyShape.js";
@@ -25,7 +25,7 @@ const NEAR = 130, FAR = 620, GONE = 1150, FRONT = new THREE.Vector3(0, 0, -1);
 export const nearest = (state, at) => { let ball = null, high = Infinity; for (const one of state.balls) { const h = at.distanceTo(one.at) - one.r; if (h < high) { high = h; ball = one; } } return { ball, high }; };
 // How much of its speed a ship has left near a world: all of it a good way off and on the way out, `LEAST` of it at the top of the air. `climbs`: 1 straight up, -1 straight down.
 const LEAST = 0.07;
-export const slowBy = (ball, high, climbs) => { const room = Math.max(0, high - ball.low), left = LEAST + (1 - LEAST) * Math.min(1, room / (ball.r * 0.3)), much = Math.max(clamp(0.15 - climbs * 1.6, 0, 1), 1 - Math.min(1, room / 40)); return 1 - (1 - left) * much; };
+export const slowBy = (ball, high, climbs) => { const room = Math.max(0, high - ball.low), left = LEAST + (1 - LEAST) * Math.min(1, room / (ball.slow || ball.r * 0.3)), much = Math.max(clamp(0.15 - climbs * 1.6, 0, 1), 1 - Math.min(1, room / 40)); return 1 - (1 - left) * much; };
 const upFrom = (ball, at) => at.clone().sub(ball.at).normalize();
 // Where along a line the first of them is met, or null.
 export const groundAt = (state, from, way) => { let best = null; for (const one of state.balls) { const t = metAt(from, way, one.at, one.r); if (t !== null && (best === null || t < best)) best = t; } return best; };

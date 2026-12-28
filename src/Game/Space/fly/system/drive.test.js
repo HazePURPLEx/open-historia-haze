@@ -1,0 +1,33 @@
+import assert from "node:assert/strict";
+import { test } from "node:test";
+import * as THREE from "three";
+import { AU_KM, daysAcross, planetAt } from "../../../../runtime/space/orbits.js";
+import { createFlight, KM, nearest, step } from "../flight.js";
+import { createDrive } from "./drive.js";
+import { AU, createWorlds } from "./worlds.js";
+
+const V = (x = 0, y = 0, z = 0) => new THREE.Vector3(x, y, z), STILL = { x: 0, y: 0, aim: { from: V(), way: V(0, 0, -1) }, muzzles: [V()] };
+const begun = (more = {}) => { const drive = createDrive({ date: "2016-05-12", ...more }), state = createFlight({ at: [0, 400, 1300], ahead: [1, 0, 0], balls: drive.balls }), shift = (turn, by) => { state.at.applyQuaternion(turn).add(by); state.turn.premultiply(turn); state.way.applyQuaternion(turn); }; return { drive, state, shift }; };
+const pointAt = (state, at) => state.turn.setFromRotationMatrix(new THREE.Matrix4().lookAt(state.at, at, V(0, 1, 0)));
+// Round the world he is by, if that is in the way.
+const steer = (state, balls, goal) => { const { ball } = nearest(state, state.at); if (ball === goal) return goal.at; const way = goal.at.clone().sub(state.at).normalize(), to = ball.at.clone().sub(state.at), on = to.dot(way), by = way.clone().multiplyScalar(on).sub(to); return on > 0 && by.length() < ball.r * 1.5 + 200 ? ball.at.clone().addScaledVector(by.normalize(), ball.r * 2.2).addScaledVector(to.normalize(), on < ball.r * 1.8 ? ball.r * -2 : 0) : goal.at; };
+// Flies to a world by keeping his ship pointed at it. Gives how many seconds it took.
+const flyTo = ({ drive, state, shift }, key) => { const goal = drive.balls.find(({ one }) => one.key === key); drive.start(); for (let n = 0; n < 60 * 120; n += 1) { pointAt(state, steer(state, drive.balls, goal)); drive.step(1 / 60, state, shift); step(state, STILL, 1 / 60); if (!drive.on) return n / 60; } return null; };
+
+test("every world stands as far from the Sun, and is as large, as it really is", () => {
+  const { by } = createWorlds("2016-05-12"); assert.ok(Math.abs(by.mars.at.length() / AU - planetAt("mars", "2016-05-12").r) < 1e-6); assert.ok(Math.abs(by.moon.at.distanceTo(by.earth.at) * KM - 384400) < 1); assert.ok(Math.abs(by.jupiter.r * KM - 69911) < 1); assert.ok(Math.abs(AU * KM - AU_KM) < 1);
+});
+test("the Earth has its noon where it is noon, and the Moon always shows it the same side", () => {
+  const worlds = createWorlds("2016-06-21"); for (const [part, lng] of [[0.5, 0], [0.75, -90], [0.25, 90]]) { worlds.at(part); const { earth, moon } = worlds.by, sun = earth.at.clone().negate().applyQuaternion(earth.turn.clone().invert()), its = (Math.atan2(sun.x, sun.z) * 180) / Math.PI; assert.ok(Math.abs(its - lng) < 0.5, `${part}: ${its}`); assert.ok(Math.abs((Math.asin(sun.y / sun.length()) * 180) / Math.PI - 23.4) < 0.3); const side = earth.at.clone().sub(moon.at).applyQuaternion(moon.turn.clone().invert()); assert.ok(Math.abs(Math.atan2(side.x, side.z)) < 0.01); }
+});
+test("he flies himself from the Earth to the Moon, Mars, Jupiter and Saturn in one go, and is slowed down by each", () => {
+  const one = begun(); for (const key of ["moon", "mars", "jupiter", "callisto", "saturn"]) { const took = flyTo(one, key); assert.ok(took && took < 45, `${key}: ${took}`); const { ball, high } = nearest(one.state, one.state.at); assert.equal(ball.one.key, key); assert.ok(high > ball.low && high < Math.max(400, ball.r * 1.2), `${key}: ${high}`); assert.equal(one.drive.came, ball.name); for (let n = 0; n < 120; n += 1) { one.drive.step(1 / 60, one.state, one.shift); step(one.state, STILL, 1 / 60); } assert.equal(one.drive.quick, 0); assert.equal(one.drive.anchor, ball); assert.ok(one.state.at.length() < 60000); }
+});
+test("a way takes as many days as his engine takes for it, or as the other two rules say", () => {
+  const way = begun(), from = way.drive.days, far = () => way.drive.balls.find(({ one }) => one.key === "mars").at.distanceTo(way.state.at) * KM, days = daysAcross("torch", far()); flyTo(way, "mars"); const went = way.drive.days - from; assert.ok(Math.abs(went - days) < 0.5, `${went} for ${days}`);
+  const clock = begun({ rule: "clock" }), took = flyTo(clock, "mars"); assert.ok(Math.abs(clock.drive.days - 0.5 - took) < 0.1); const none = begun({ rule: "none" }); flyTo(none, "mars"); assert.ok(none.drive.days - 0.5 < 0.05);
+});
+test("he stops anywhere between the worlds, and stays over the same ground near one", () => {
+  const one = begun(), mars = one.drive.balls.find(({ one: its }) => its.key === "mars"); one.drive.start(); for (let n = 0; n < 60 * 9; n += 1) { pointAt(one.state, steer(one.state, one.drive.balls, mars)); one.drive.step(1 / 60, one.state, one.shift); } assert.ok(one.drive.quick > AU * 0.01); one.drive.stop(); for (let n = 0; n < 60 * 6; n += 1) one.drive.step(1 / 60, one.state, one.shift); assert.equal(one.drive.quick, 0); assert.ok(one.drive.high > 1e5); assert.equal(one.drive.anchor, null);
+  const still = begun(), at = still.state.at.clone(); for (let n = 0; n < 60 * 20; n += 1) still.drive.step(1 / 60, still.state, still.shift); assert.ok(still.state.at.distanceTo(at) < 1e-9);
+});

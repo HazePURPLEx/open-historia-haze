@@ -1,0 +1,52 @@
+/*! Open Historia — the whole solar system in one space, as large as it is © 2026 Nicholas Krol, AGPL-3.0-or-later (see LICENSE). */
+// Where the Sun, the planets and the moons he can land on stand at a moment of the game, how each is turned, and how large it is. Everything is in the lengths of flight.js as they
+// are over the Earth (KM kilometres each) and nothing is brought nearer or made larger. The planets and the Moon stand where they really do that day (runtime/space/orbits.js), and the
+// Earth has day where it is day. The four far moons are as far out and as quick as they are; where on their way round they stand is not worked out from a real day. No picture, for the tests.
+// From above the Sun's north (y), the angle of orbits.js goes round from x to -z.
+import * as THREE from "three";
+import { AU_KM, moonAngle, planetAt } from "../../../../runtime/space/orbits.js";
+import { KM } from "../flight.js";
+
+const V = (x = 0, y = 0, z = 0) => new THREE.Vector3(x, y, z), UP = V(0, 1, 0), RAD = Math.PI / 180, TURN = Math.PI * 2;
+export const AU = AU_KM / KM;
+// `km`: half across; `pole`: where its north looks among the stars (longitude and latitude along the Earth's path); `day`: how many days it takes to turn round once;
+// `of`, `off`, `round`: the planet a moon goes round, how far from it in kilometres, and in how many days; `place`: the place of the game whose ground or cloud it is; `dot`: its colour from far off.
+export const BODIES = Object.freeze([
+  { key: "sun", name: "the Sun", km: 695700, pole: [0, 90], day: 25.4, dot: [1, 0.95, 0.85] },
+  { key: "mercury", name: "Mercury", place: "mercury", km: 2440, pole: [318, 83], day: 58.65, dot: [0.8, 0.76, 0.7] },
+  { key: "venus", name: "Venus", place: "venus", km: 6052, pole: [30, 89], day: -243, dot: [1, 0.94, 0.78] },
+  { key: "earth", name: "the Earth", place: "earth", km: 6371, pole: [90, 66.56], dot: [0.55, 0.75, 1] },
+  { key: "moon", name: "the Moon", place: "moon", km: 1737, pole: [0, 90], of: "earth", off: 384400, dot: [0.85, 0.84, 0.8] },
+  { key: "mars", name: "Mars", place: "mars", km: 3390, pole: [352.9, 63.3], day: 1.026, dot: [1, 0.6, 0.38] },
+  { key: "ceres", name: "Ceres", place: "ceres", km: 470, pole: [11, 82], day: 0.378, dot: [0.7, 0.68, 0.64] },
+  { key: "jupiter", name: "Jupiter", place: "jupiter", giant: true, km: 69911, pole: [247.8, 87.8], day: 0.4135, dot: [1, 0.88, 0.7] },
+  { key: "callisto", name: "Callisto", place: "jupiter", km: 2410, of: "jupiter", off: 1882700, round: 16.689, dot: [0.66, 0.6, 0.52] },
+  { key: "saturn", name: "Saturn", place: "saturn", giant: true, km: 58232, pole: [79.5, 61.95], day: 0.444, dot: [1, 0.9, 0.66] },
+  { key: "titan", name: "Titan", place: "saturn", km: 2575, of: "saturn", off: 1221870, round: 15.945, dot: [1, 0.74, 0.4] },
+  { key: "uranus", name: "Uranus", place: "uranus", giant: true, km: 25362, pole: [257.4, 7.7], day: -0.718, dot: [0.66, 0.92, 0.95] },
+  { key: "titania", name: "Titania", place: "uranus", km: 789, of: "uranus", off: 436300, round: 8.706, dot: [0.74, 0.72, 0.7] },
+  { key: "neptune", name: "Neptune", place: "neptune", giant: true, km: 24622, pole: [319, 62], day: 0.671, dot: [0.45, 0.62, 1] },
+  { key: "triton", name: "Triton", place: "neptune", km: 1353, of: "neptune", off: 354759, round: -5.877, dot: [0.9, 0.82, 0.78] },
+  { key: "pluto", name: "Pluto", place: "pluto", km: 1188, pole: [313, 23], day: -6.387, dot: [0.9, 0.78, 0.66] },
+]);
+
+const round = (angle, off) => V(Math.cos(angle) * off, 0, -Math.sin(angle) * off);
+const leant = ([lng, lat]) => new THREE.Quaternion().setFromUnitVectors(UP, V(Math.cos(lat * RAD) * Math.cos(lng * RAD), Math.sin(lat * RAD), -Math.cos(lat * RAD) * Math.sin(lng * RAD)));
+const spun = new THREE.Quaternion(), to = V();
+// Turned about its own north till the place at `lng` on it looks along `way`.
+const facing = (one, way, lng) => { to.copy(way).applyQuaternion(spun.copy(one.lean).invert()); one.turn.copy(one.lean).multiply(spun.setFromAxisAngle(UP, Math.atan2(to.x, to.z) - lng)); };
+
+// `date`: the day of the game it begins with. Each: { ...of BODIES, r, at: its middle from the Sun's, lean, turn: from its own maps to space }.
+export const createWorlds = (date) => {
+  const all = BODIES.map((one) => ({ ...one, r: one.km / KM, at: V(), was: V(), lean: one.of ? null : leant(one.pole), turn: new THREE.Quaternion() })), by = Object.fromEntries(all.map((one) => [one.key, one]));
+  for (const one of all) if (one.of) one.lean = one.pole ? leant(one.pole) : by[one.of].lean;
+  // `days`: since that day began, with the part of one it is by now.
+  const at = (days) => {
+    for (const one of all) {
+      one.was.copy(one.at); if (one.key === "sun") { one.turn.setFromAxisAngle(UP, (days / one.day) * TURN); continue; }
+      if (!one.of) { const { x, y } = planetAt(one.key, date, days); one.at.set(x * AU, 0, -y * AU); if (one.key === "earth") facing(one, to.copy(one.at).negate(), (0.5 - (days - Math.floor(days))) * TURN); else one.turn.copy(one.lean).multiply(spun.setFromAxisAngle(UP, ((days / one.day) % 1) * TURN)); continue; }
+      const far = one.key === "moon" ? round(moonAngle(date, days), one.off / KM) : round(((days / one.round) % 1) * TURN + one.off, one.off / KM).applyQuaternion(one.lean); one.at.copy(by[one.of].at).add(far); facing(one, far.negate(), 0);
+    }
+  };
+  at(0); at(0); return { all, by, at };
+};

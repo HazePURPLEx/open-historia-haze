@@ -1,0 +1,72 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Fly through the whole Solar System</title>
+<meta name="claude:search" content="A trial of flying a spaceship through the whole Solar System in one go. Point at a planet, turn on the hyperdrive with the space bar and steer there yourself. For a computer with a mouse.">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Figtree:wght@400;500;600;700&display=swap">
+<style>
+/*! Open Historia — the test page for flying through the whole solar system © 2026 Nicholas Krol, AGPL-3.0-or-later (see LICENSE). */
+:root { color-scheme: dark; --panel: rgb(13 18 24 / 88%); --line: #35404c; --ink: #f1f4f6; --soft: #b4bec8; --gold: #dba94c; }
+* { box-sizing: border-box; min-width: 0; }
+html, body { height: 100%; }
+body { margin: 0; background: #000; color: var(--ink); font: 16px/1.45 Figtree, system-ui, sans-serif; overflow: hidden; }
+canvas { position: fixed; inset: 0; width: 100%; height: 100%; display: block; }
+#over { pointer-events: none; }
+.flying #space { cursor: none; }
+[hidden] { display: none !important; }
+button { font: inherit; color: inherit; cursor: pointer; border: 1px solid var(--line); background: var(--panel); border-radius: 10px; min-height: 44px; padding: 8px 16px; }
+button:hover { border-color: var(--gold); }
+button:focus-visible { outline: 3px solid var(--gold); outline-offset: 2px; }
+h1 { margin: 0; font-size: 34px; line-height: 1.1; font-weight: 700; }
+p { margin: 0; }
+#pick { position: fixed; inset: 0; display: grid; place-items: center; padding: 24px; overflow-y: auto; }
+#card { width: min(720px, 100%); background: var(--panel); border: 1px solid var(--line); border-radius: 12px; padding: 24px; display: grid; gap: 18px; }
+h2 { margin: 0; font-size: 19px; font-weight: 600; }
+.soft { color: var(--soft); }
+.part { display: grid; gap: 8px; }
+.choice { display: grid; gap: 8px; grid-template-columns: repeat(3, minmax(0, 1fr)); }
+.choice.two { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+.choice button { text-align: start; display: grid; gap: 2px; align-content: start; padding: 10px 14px; }
+.choice button[aria-pressed="true"] { border-color: var(--gold); background: #2b2517; }
+.choice span { color: var(--soft); font-size: 15px; }
+#fly { background: var(--gold); border-color: var(--gold); color: #17130a; font-weight: 700; font-size: 18px; justify-self: start; padding: 8px 40px; }
+#fly:hover { background: #ecbf69; }
+.keys { display: flex; flex-wrap: wrap; gap: 6px 18px; font-size: 15px; color: var(--soft); margin: 0; padding: 0; list-style: none; }
+.keys b { color: var(--ink); font-weight: 600; }
+#flight { position: fixed; inset: 0; pointer-events: none; }
+#back { position: absolute; top: 16px; left: 16px; pointer-events: auto; }
+#day { position: absolute; top: 16px; right: 16px; text-align: end; background: var(--panel); border-radius: 10px; padding: 8px 16px; font-variant-numeric: tabular-nums; }
+#day b { font-weight: 600; }
+#day div:last-child { color: var(--soft); font-size: 15px; }
+#how { position: absolute; left: 16px; right: 16px; bottom: 16px; display: flex; flex-wrap: wrap; justify-content: space-between; align-items: end; gap: 8px 24px; }
+#how > * { background: var(--panel); border-radius: 10px; padding: 8px 16px; }
+#speed { font-variant-numeric: tabular-nums; }
+#news { position: absolute; left: 50%; top: 72px; transform: translateX(-50%); background: var(--panel); border-radius: 10px; padding: 8px 16px; text-align: center; margin: 0; }
+#wait { position: fixed; inset: 0; display: grid; place-items: center; padding: 24px; text-align: center; background: #000; }
+@media (max-width: 760px) { .choice, .choice.two { grid-template-columns: minmax(0, 1fr); } h1 { font-size: 28px; } #pick { padding: 16px; } }
+</style>
+</head>
+<body>
+<canvas id="space" aria-label="Your ship in the Solar System"></canvas>
+<canvas id="over" aria-hidden="true"></canvas>
+<div id="pick" hidden>
+  <div id="card">
+    <div><h1>The whole Solar System</h1><p class="soft">A trial, not part of the game yet. Every planet is where it really is on 7 June 2045, and as large as it really is. Point at one, turn on the hyperdrive and steer there.</p></div>
+    <ul class="keys"><li><b>Mouse</b> turn and aim</li><li><b>Space bar</b> hyperdrive on and off</li><li><b>W</b> forwards</li><li><b>Shift</b> with W: faster</li><li><b>S</b> backwards</li><li><b>A</b> and <b>D</b> slide</li><li><b>Left mouse button</b> shoot</li></ul>
+    <div class="part"><h2>How the days pass on the way</h2><div class="choice" id="rules" role="group" aria-label="How the days pass on the way"></div></div>
+    <div class="part"><h2>Your engine</h2><div class="choice two" id="engines" role="group" aria-label="Your engine"></div></div>
+    <button id="fly" type="button">Fly</button>
+  </div>
+</div>
+<div id="flight" hidden>
+  <button id="back" type="button">Stop and choose</button>
+  <div id="day"><div><b id="date"></b></div><div id="passed"></div></div>
+  <p id="news" role="status" hidden></p>
+  <div id="how"><ul class="keys"><li><b>Mouse</b> turn, aim</li><li><b>Space bar</b> hyperdrive</li><li><b>W</b> <b>S</b> forwards, backwards</li><li><b>A</b> <b>D</b> slide</li><li><b>Shift</b> with W: faster</li><li><b>Left button</b> shoot</li></ul><div id="speed"></div></div>
+</div>
+<div id="wait"><p id="said">Getting the Earth and the Moon ready…</p></div>
+<script type="module" src="page.js"></script>
+</body>
+</html>
