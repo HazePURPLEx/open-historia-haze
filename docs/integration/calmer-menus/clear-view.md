@@ -23,10 +23,12 @@ The picture has the whole screen. One Menu button at the bottom left (or Tab) ho
 - On the Atlas, which is light, the date, the path, Menu and the zoom buttons stand on dark plates.
 - A page or a map pressed in the menu shuts Settings too.
 - Your own ship stands right under your fleets on the Fleets page, not at its end.
+- Pressing "Your ship" on the map opens the ship's own small card (Fly, Walk aboard where the ship has rooms, Crew, Another ship). Before, it began the flight at once. Where the ship is, "Fly" is one of the first two buttons on the world's card and the place's.
+- Near a world the ship's name stands above it on the map, so it never lies on a base's name.
 
 ## What changed
 - `src/Game/GameUI/menu/`: `Menu.jsx` the button and its list, `clear.js` whether it applies (`useClear`, and the class `oh-clear` on the page), `offers.js` how the maps' switch, the phone, Search and the way out tell the menu what they have, `icons.jsx`, `menu.css` (also the windows and the Political map while it is clear).
-- `src/Game/Space/near/`: `nearSaid.js` what a card says and its few buttons, `NearCard.jsx`, `FleetNear.jsx`, `useBeside.js` where it stands, `near.css`.
+- `src/Game/Space/near/`: `nearSaid.js` what a card says and its few buttons, `NearCard.jsx`, `FleetNear.jsx`, `ShipNear.jsx` (his own ship), `useBeside.js` where it stands, `near.css`.
 - `src/Game/GameUI/window/rows.js`: a long card as rows. It reads the card's own parts, so a new part is a row without doing anything.
 - `src/Game/Space/waiting.js`: how many things wait on each page of Space, and whether there is a Crew page, for the menu and the tabs.
 - `src/Game/GameUI/business/BusinessNear.jsx`: Business small; the window itself is as it was.
@@ -41,7 +43,7 @@ The picture has the whole screen. One Menu button at the bottom left (or Tab) ho
 `2027-01-clear-view`, with a look of its own.
 
 ## Open
-- Not tried: his own ship half way between two worlds on the map, Exit game from the menu, Tab while walking on foot, the Windows client, a real graphics card.
+- Not tried: his own ship's card half way between two worlds, Exit game from the menu, Tab while walking on foot, the Windows client, a real graphics card.
 - A star's name can stand under the date on the map of the stars.
 - Games played as a country still have the old frame.
 - Phones: not touched.
