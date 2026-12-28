@@ -62,6 +62,8 @@ export const RELIGION = Object.freeze([
   part("r-known", 100, "And {n} more for each point you are known by.", { high: 99999999 }),
   part("r-grows", 50, "A religion you founded grows on the 1st of each month at {n} of 100 of the speed of your movements: faster the better you are known, and where people are unhappy with their government.", { high: 1000 }),
   part("r-full", 3, "It grows half as fast where {n}% of a place follow it, and slower still where more do. Deleted, it never slows."),
+  part("r-cult", 30, "A religion that was a cult first keeps a cult's speed while it is small: about {n}% a month, less the bigger it is in a place, and faster where people lost the last vote. Deleted, it grows as any other religion."),
+  part("r-cultto", 25, "It does so until {n}% of a place follow it, and grows as any other religion from there. Deleted, there is no such point.", { none: 100 }),
   part("r-next", 4000, "From {n} followers in a region it reaches the regions next door.", { ...never, high: 99999999 }),
   part("r-carries", 2, "Each month {n} new followers next door for every 100 there."),
   part("r-worship", 500000, "A place of worship costs £{n}.", { high: 99999999 }),
