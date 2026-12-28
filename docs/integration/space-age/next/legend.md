@@ -22,6 +22,7 @@ Every great day of yours in space is kept for good, on a page called Your legend
 - Battles and meeting a race are great days on the page the owner saw. They come with the parts that bring battles and races.
 - His renown is shown and does nothing else yet. Part 3, somebody wanting his job, is what uses it.
 - The monuments stand on their page and in the news. "Bring space colonies to life" draws the square: `stonesAt`, `holidaysAt`, `stoneSaid` and `createMonuments` are for it.
+- The AI hears of his legend in a skip and in the Advisor. In a private chat with an admiral or a governor it isn't sent, so they don't bring it up there by themselves, though the page said they would. It takes the same line there, 200 characters at most. The owner is asked.
 
 ## Tests
 - `legend.test.js`, 10 tests: the same in one skip and in many, money, Undo, loyalty and renown, the limits, the news, the AI's line.
