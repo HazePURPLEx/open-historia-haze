@@ -119,6 +119,8 @@ runtime/countryStats.js|advisor|A country's figures
 runtime/statsDoctrine.js|jumpForward|A country's figures
 runtime/i18n.js|simulationRules|Language
 runtime/space/age/factionsTold.js|simulationRules|Space
+runtime/space/age/legendTold.js|simulationRules|Space
+runtime/space/age/namesTold.js|simulationRules|Space
 runtime/space/age/galaxyAdvisor.js|advisor|Space
 runtime/space/age/goodsTold.js|advisor|Space
 runtime/lust.js|advisor|People in his life|wantsLine

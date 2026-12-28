@@ -26,11 +26,19 @@ for (const one of town.folk) …draw one.drawn, one.name, one.age at one.x, one.
 ```
 `TalkHere` does the rest: the AI, the prices in his money, buying, the cards, Undo, and `data-talking` on the body. `scripts/space-age/talk-test/talk.jsx` shows all of it but `TalkHere`, which needs a game. It hands in `hour`: the game has no hour of its own yet.
 
-Somebody killed out there (the hand weapons): `spokenTo(world, colony, one, date)` first, which gives a stranger or the dealer a card, then that card's `status` "dead". From then on they are not there, on the phone and in the town alike. Nobody takes a dead dealer's place until the next one is due (40 years).
+Somebody killed out there (the hand weapons): `spokenTo(world, colony, one, date)` first, which gives a stranger or the dealer a card, then that card's `status` "dead". From then on they are not there, on the phone and in the town alike. The card's `died` is the day: `withRecordChange` writes it on any card that turns dead, whoever changed it (`circle.js` `withDeathDays`). A card that is made and turns dead in one go is new to it, so there the caller writes `died` itself, as `onFoot.js` `withKilled` does for a dealer shot before anybody spoke to them. A new dealer comes three months later.
 
 E is also the ship's key: whichever is nearer has it, and while `document.body.dataset.talking` is set no key belongs to the walk.
 
 The generated rules list (`src/runtime/rules/catalog.js`) clashes on every branch: take either side and run `build.mjs` once.
+
+## Since the joining began (28 December, evening)
+- **Who is set down:** only whoever the game's own check (`sceneGate.js` `ageSaid`) says is grown up; somebody whose age nobody has written down is not, until it is. They are reached by phone as before. Tested for every hour of three days.
+- **Any game:** no dealer where the game has no life of his own to keep (the Personal screens feature off and no character record); prices in the money of his Fortune; the purse of whoever he is just then, in cash or from the bank as `n-cash` says; a lost dome's plot is no place of work, nor is one still being built.
+- **Rules & AI page, "People in your colonies":** `t-down` 5, `t-down-most` 15, `t-dealer-years` 40, `t-dealer-new` 3 months.
+- **New things said in the street** (`passing.js`): a lost dome, one mended, a shooting (`age.told` "shot"), a death, those who aren't of the Earth, the Liss trading, a holiday of `age.legend`. Written by the game. When he stops the one who said it, the AI is told that sentence, as with every other.
+- **Words to the AI mended:** "You have never spoken before" only until they have answered once; "come up to you in the bar" and "in the park" where that is so; the price in the game's own money.
+- **Still open:** the hour and stopping time come from whoever opens the walk; the rules list is rebuilt at the joining.
 
 ## To do when it joins
 - An update notice (`src/Game/GameUI/updates/notes.js`), once it is in the game.
