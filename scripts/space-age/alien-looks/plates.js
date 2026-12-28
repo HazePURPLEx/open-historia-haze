@@ -6,7 +6,7 @@ import { nozzle, studs } from "../../../src/Game/Space/fly/shapes.js";
 import { V } from "./look.js";
 
 // `plates`: how many to a length of one; `lamps`: how many of a hundred small windows are lit; `more`: GLSL that may change c (its colour), own (its light), r_ (rough) or w_ (metal) by `o`, where a point is.
-export const plated = ({ paint = [0.3, 0.3, 0.32], rough = 0.5, metal = 0.6, plates = 7, seams = 0.6, worn = 0.5, lamps = 0, lamp = [1, 0.72, 0.4], more = "", both = false, ...rest } = {}) => {
+export const plated = ({ paint = [0.3, 0.3, 0.32], rough = 0.5, metal = 0.6, plates = 7, seams = 0.6, worn = 0.5, tones = 1, lamps = 0, lamp = [1, 0.72, 0.4], more = "", both = false, ...rest } = {}) => {
   const m = new THREE.MeshPhysicalMaterial({ color: 0xffffff, roughness: rough, metalness: metal, side: both ? THREE.DoubleSide : THREE.FrontSide, ...rest });
   m.onBeforeCompile = (s) => {
     s.uniforms.paint = { value: V(...paint) }; s.uniforms.lamp = { value: V(...lamp) };
@@ -15,13 +15,13 @@ export const plated = ({ paint = [0.3, 0.3, 0.32], rough = 0.5, metal = 0.6, pla
       float seam(vec2 q, float wide) { vec2 f = abs(fract(q) - .5) * 2., d = fwidth(q) * 2.; vec2 s = smoothstep(1. - wide - d, 1. - wide + d * .5, f) * min(vec2(1.), wide * 1.6 / max(d, .0001)); return max(s.x, s.y); }
       void main() { vec3 o = vO, a_ = abs(vM), own = vec3(0.); vec2 q = (a_.y > a_.x && a_.y > a_.z ? o.xz : a_.x > a_.z ? o.zy : o.xy) * ${plates.toFixed(2)}; float far_ = max(fwidth(q.x), fwidth(q.y)), fine = 1. - smoothstep(.25, 1.2, far_);
       float tone = dice(vec3(floor(q * vec2(1., 1.7)), 3.)), small = dice(vec3(floor(q * vec2(3., 4.1)), 7.)), dust = cloudy(o * ${(plates * 0.35).toFixed(2)}, 5), grit = cloudy(o * vec3(${(plates * 3).toFixed(1)}, ${(plates * 3).toFixed(1)}, ${(plates * 0.8).toFixed(1)}), 4);
-      vec3 c = paint * (1. + ((tone - .5) * .45 + (small - .5) * .3 * fine + (dust - .5) * 1.1)); float r_ = clamp(${rough.toFixed(2)} + (tone - .5) * .2 + (dust - .5) * .4, .12, 1.), w_ = ${metal.toFixed(2)}; float shut = max(seam(q * vec2(1., 1.7), .045), .55 * seam(q * vec2(3., 4.1), .05) * fine) * ${seams.toFixed(2)}; c *= 1. - .7 * shut;
+      vec3 c = paint * (1. + (((tone - .5) * .45 + (small - .5) * .3 * fine) * ${tones.toFixed(2)} + (dust - .5) * 1.1)); float r_ = clamp(${rough.toFixed(2)} + (tone - .5) * .2 + (dust - .5) * .4, .12, 1.), w_ = ${metal.toFixed(2)}; float shut = max(seam(q * vec2(1., 1.7), .045), .55 * seam(q * vec2(3., 4.1), .05) * fine * ${tones.toFixed(2)}) * ${seams.toFixed(2)}; c *= 1. - .7 * shut;
       { float bare = smoothstep(.58, .66, grit) * ${worn.toFixed(2)}; c = mix(c, c * .35 + vec3(.02, .015, .012), bare); r_ = mix(r_, .85, bare); }
       { vec2 w = q * vec2(9., 7.), id = floor(w), in_ = fract(w) - .5; float on = step(${(1 - lamps / 100).toFixed(4)}, dice(vec3(id, 11.))) * step(.32, dice(vec3(floor(id / 5.), 5.))), dot_ = mix(smoothstep(.42, .2, max(abs(in_.x), abs(in_.y) * 1.5)), .3, smoothstep(.5, 1.6, far_ * 8.)); own += lamp * on * dot_ * (.5 + dice(vec3(id, 2.))) * 3.; }
       ${more}`)
       .replace("#include <color_fragment>", "diffuseColor.rgb = max(c, vec3(0.));").replace("#include <roughnessmap_fragment>", "float roughnessFactor = r_;").replace("#include <metalnessmap_fragment>", "float metalnessFactor = w_;").replace("#include <emissivemap_fragment>", "totalEmissiveRadiance += own;");
   };
-  m.customProgramCacheKey = () => `plated-${plates}-${rough}-${metal}-${seams}-${worn}-${lamps}-${more}`; return m;
+  m.customProgramCacheKey = () => `plated-${plates}-${rough}-${metal}-${seams}-${worn}-${tones}-${lamps}-${more}`; return m;
 };
 // A sheet through `at(u, v)` -> [x, y, z], u and v from 0 to 1, with smooth faces. `thick`: a slab, with a back and a rim.
 export const sheet = (at, nu = 32, nv = 32, thick = 0) => {

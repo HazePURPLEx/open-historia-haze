@@ -1,0 +1,25 @@
+// The three kinds of Ordin side by side, in a hall of their makers: built for people our size, in perfect order, the lights on and nobody there.
+import * as THREE from "three";
+import { box } from "../../../src/Game/Space/fly/shapes.js";
+import { airOf, drawer, load, skin, solidOf, V } from "./look.js";
+import { plated, yard } from "./plates.js";
+export const hallOf = () => {
+  const stone = { paint: [0.23, 0.215, 0.19], rough: 0.5, metal: 0, plates: 0.8, seams: 0.5, worn: 0, tones: 0.18 }, it = yard({ floor: plated({ ...stone, paint: [0.2, 0.19, 0.175], rough: 0.16, plates: 0.42, seams: 0.7, clearcoat: 0.5 }), wall: plated(stone), dark: plated({ ...stone, paint: [0.09, 0.085, 0.08] }), wood: plated({ ...stone, paint: [0.12, 0.065, 0.035], plates: 1.4, rough: 0.35, seams: 0.1, clearcoat: 0.4 }), brass: new THREE.MeshPhysicalMaterial({ color: 0xa87b42, metalness: 1, roughness: 0.28 }), lit: new THREE.MeshBasicMaterial({ color: new THREE.Color(2.6, 2.1, 1.5) }), white: new THREE.MeshPhysicalMaterial({ color: 0xd8d4c8, roughness: 0.25 }) }, 9);
+  it.add(box(0, -0.1, -8, 30, 0.2, 34), "floor"); it.add(box(0, 6.6, -8, 30, 0.3, 34), "dark"); it.add(box(0, 3.2, -18.2, 30, 7, 0.4), "wall");
+  // Columns in two rows, square and plain, with a light along each head; beams between them.
+  for (let n = 0; n < 6; n += 1) for (const s of [1, -1]) { const z = 1.4 - n * 3.6; it.add(box(s * 4.4, 3.2, z, 0.75, 6.6, 0.75), "wall"); it.add(box(s * 4.4, 0.14, z, 0.95, 0.28, 0.95), "dark"); it.add(box(s * 4.4, 5.35, z, 0.79, 0.05, 0.79), "brass"); it.add(box(s * 2.2, 6.32, z, 4.6, 0.36, 0.5), "wall"); it.add(box(s * 4.02, 4.4, z, 0.02, 1.5, 0.16), "lit"); }
+  // Lights in the ceiling, every one burning.
+  for (let n = 0; n < 5; n += 1) it.add(box(0, 6.42, -0.4 - n * 3.6, 2.6, 0.04, 0.5), "lit");
+  // Doors our height at the far end and along the side walls, all of them open.
+  for (const x of [-7.6, 0, 7.6]) { it.add(box(x, 1.12, -17.98, 1.1, 2.24, 0.06), "lit"); for (const s of [1, -1]) it.add(box(x + s * 0.68, 1.2, -17.9, 0.26, 2.5, 0.3), "dark"); it.add(box(x, 2.44, -17.9, 1.62, 0.26, 0.3), "dark"); } for (let n = 0; n < 3; n += 1) it.add(box(0, 0.08 + n * 0.16, -16.5 - n * 0.35, 5.4 - n * 0.6, 0.16, 2.2 - n * 0.5), "wall");
+  // A long table, laid, and chairs somebody our size could sit down on.
+  for (const s of [1, -1]) { it.add(box(s * 2.55, 0.74, -8.2, 1.0, 0.05, 6.4), "wood"); for (const z of [-5.6, -8.2, -10.8]) it.add(box(s * 2.55, 0.36, z, 0.6, 0.72, 0.12), "dark"); for (let n = 0; n < 7; n += 1) for (const e of [1, -1]) { const x = s * 2.55 + e * 0.78, z = -5.5 - n * 0.9; it.add(box(x, 0.44, z, 0.44, 0.05, 0.44), "wood"); it.add(box(x + e * 0.2, 0.74, z, 0.04, 0.62, 0.42), "wood"); for (const [a, b] of [[1, 1], [1, -1], [-1, 1], [-1, -1]]) it.add(box(x + a * 0.18, 0.21, z + b * 0.18, 0.04, 0.42, 0.04), "dark"); const plate = it.add(new THREE.CylinderGeometry(0.13, 0.1, 0.02, 28), "white"); plate.position.set(s * 2.55 + e * 0.3, 0.775, z); const cup = it.add(new THREE.CylinderGeometry(0.035, 0.028, 0.1, 18), "brass"); cup.position.set(s * 2.55 + e * 0.12, 0.815, z - 0.2); } }
+  return it.done();
+};
+const SKINS = { ordin: { rich: 0.4, glow: [3.4, 1.7, 0.55], through: [0.05, 0.045, 0.04] }, keeper: { rich: 0.25, wet: 0.35, glow: [2.4, 2.1, 1.5], through: [0.05, 0.05, 0.045] }, hush: { rich: 0.4, glow: [0, 0, 0], through: [0.015, 0.016, 0.018] } };
+export const three = async (canvas, w, h) => {
+  const r = drawer(canvas, w, h, 1), s = new THREE.Scene(), way = [-0.5, 0.75, 0.55]; s.background = new THREE.Color(0.02, 0.019, 0.017); s.environment = airOf(r, { way, top: [0.34, 0.31, 0.27], low: [0.1, 0.09, 0.08], key: [5, 4.5, 3.8], rim: [2.6, 2.3, 1.9], back: [0.55, 0.45, -0.75] }); s.environmentIntensity = 0.3; s.add(hallOf());
+  for (const [key, x, z, a] of [["ordin", -1.35, 0.25, 0.18], ["keeper", 0.02, -0.25, 0.02], ["hush", 1.42, 0.1, -0.3]]) { const one = solidOf(await load(key), skin(SKINS[key])); one.position.set(x, 0, z); one.rotation.y = a; s.add(one); }
+  const key = new THREE.SpotLight(0xffe9cc, 190, 26, 0.5, 0.7, 2); key.position.set(-3.2, 6.1, 4.4); key.target.position.set(0, 1.1, 0); key.castShadow = true; key.shadow.mapSize.set(4096, 4096); key.shadow.bias = -0.0004; key.shadow.normalBias = 0.006; key.shadow.radius = 5; key.shadow.camera.near = 1; key.shadow.camera.far = 16; s.add(key, key.target); const lamp = new THREE.PointLight(0xffa550, 1.1, 3.2, 2); lamp.position.set(-1.3, 1.24, 0.62); s.add(lamp); const back = new THREE.SpotLight(0xfff0dd, 90, 20, 0.7, 0.9, 2); back.position.set(2.4, 6, -5); back.target.position.set(0.6, 1.2, 0); s.add(back, back.target); for (let n = 0; n < 3; n += 1) { const one = new THREE.PointLight(0xffd9a8, 20, 9, 2); one.position.set(0, 5.6, -4 - n * 5); s.add(one); }
+  s.fog = new THREE.Fog(new THREE.Color(0.075, 0.062, 0.046), 7, 30); const camera = new THREE.PerspectiveCamera(27, w / h, 0.1, 100); camera.position.set(0.1, 1.05, 5.9); camera.lookAt(V(0.05, 1.24, 0)); r.render(s, camera); return { faces: r.info.render.triangles, calls: r.info.render.calls };
+};
