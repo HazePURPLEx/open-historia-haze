@@ -1,0 +1,22 @@
+/*! Open Historia — draws the things that stand about in a street of people's © 2026 Nicholas Krol, AGPL-3.0-or-later (see LICENSE). */
+// They come out of the files of parts/parts.js once a street is there. All that one plot has of one set is one thing to draw, and only plots near him are drawn. `boxes` stands in for them in solid.js, from the first moment.
+import { Mesh } from "three";
+import { heap, partsOf } from "../parts/parts.js";
+import { builder, KIND } from "../walk/shapes.js";
+
+const REACH = 110;
+// How much room each takes on the ground, half its width and depth, and its height, for those that stand in the way.
+const ROOM = { "utility-box": [0.46, 0.22, 1.12], bag: [0.24, 0.22, 0.55], crate: [0.26, 0.21, 0.5], container: [0.24, 0.32, 0.42], barrel: [0.25, 0.25, 0.88], box: [0.27, 0.58, 0.46], "hand-truck": [0.29, 0.34, 1.4], planter: [0.46, 0.21, 0.42], gas: [0.17, 0.17, 0.55] };
+/** What `things` (furnish.js) take up, as solid.js reads the shapes of a city. */
+export const boxes = (things) => { const b = builder(); for (const { rows } of things) for (const { name, at, turn, scale = 1 } of rows) { const own = ROOM[name]; if (own && at[1] < 0.2) b.box(at[0], at[2], own[0] * scale, own[1] * scale, 0, Math.max(0.5, own[2] * scale), KIND.paint, "#000000", { turn: -turn }); } return b.done(); };
+
+/** `town`: the group they are hung in; `light(material)`: how the place lights and fades what stands in it (scene.js); `then`: called as they come, so that shadows are drawn again. */
+export const createThings = (town, things, { light = (one) => one, then = () => {} } = {}) => {
+  const held = [], groups = []; let gone = false, here = { x: 0, z: 0 };
+  const near = () => { for (const { mesh, x, z } of groups) mesh.visible = Math.hypot(x - here.x, z - here.z) < REACH; };
+  const ready = things.length ? (async () => {
+    const names = [...new Set(things.flatMap(({ rows }) => rows.map(({ set }) => set)))], sets = await Promise.all(names.map((name) => partsOf(name))); if (gone) return;
+    names.forEach((name, n) => { const stuff = light(sets[n].stuff()); held.push(stuff); for (const { x, z, rows } of things) { const own = rows.filter(({ set, name: which }) => set === name && sets[n].get(which)); if (!own.length) continue; const mesh = new Mesh(heap(own.map(({ name: which, ...row }) => ({ ...row, part: sets[n].get(which) }))), stuff); mesh.castShadow = mesh.receiveShadow = true; held.push(mesh.geometry); groups.push({ mesh, x, z }); town.add(mesh); } }); near(); then();
+  })().catch((error) => console.warn("The things in the street didn't come", error)) : Promise.resolve();
+  return { ready, near(x, z) { here = { x, z }; near(); }, dispose() { gone = true; for (const { mesh } of groups) mesh.removeFromParent(); for (const one of held) one.dispose(); } };
+};

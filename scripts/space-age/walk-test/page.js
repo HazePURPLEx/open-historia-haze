@@ -2,10 +2,13 @@
 import { cityOf } from "../../../src/Game/Space/walk/plan.js";
 import { createWalk } from "../../../src/Game/Space/walk/scene.js";
 import { AGES, hangFree, makePerson, peopleLoaded, shipIn } from "./cast.js";
+import { surfacesReady } from "../../../src/Game/Space/human/surfaces.js";
+import { createNight } from "../../../src/Game/Space/talk/night.js";
+import { lampsOf, shopLights, towerLights } from "../../../src/Game/Space/talk/spots.js";
 import { createMover } from "../../../src/SceneMaker/js/move/move.js";
 import { Group } from "three";
 
-const canvas = document.getElementById("c"), rest = (ms) => new Promise((go) => { setTimeout(go, ms); }), BOTH = ["him", "her"]; let walk = null, shot = null;
+const canvas = document.getElementById("c"), rest = (ms) => new Promise((go) => { setTimeout(go, ms); }), BOTH = ["him", "her"]; let walk = null, shot = null, eyes = 1;
 
 // The scene maker's people. A mover works on two; somebody alone has a hidden second.
 const peopleIn = async (scene, rows) => {
@@ -23,11 +26,11 @@ const peopleIn = async (scene, rows) => {
   await rest(400);
 };
 window.shoot = async (one) => {
-  shot = one; Object.assign(canvas, { width: one.w, height: one.h }); const from = performance.now(); walk = createWalk({ canvas, city: cityOf(AGES[one.year]), eye: { x: one.from[0], z: one.from[2] }, ...one.scene }); if (one.ship) shipIn(walk.scene, one.ship);
+  shot = one; Object.assign(canvas, { width: one.w, height: one.h }); await surfacesReady(); const from = performance.now(); walk = createWalk({ canvas, city: cityOf(AGES[one.year]), eye: { x: one.from[0], z: one.from[2] }, ...one.scene }); await walk.things.ready; if (one.hour) { const city = cityOf(AGES[one.year]), night = createNight(walk, { hour: one.hour, lamps: [...lampsOf(city), ...shopLights(city), ...towerLights(city), ...walk.doorLamps] }); night.follow(one.from[0], one.from[2], Math.atan2(one.to[0] - one.from[0], one.from[2] - one.to[2])); eyes = night.eye; } if (one.ship) shipIn(walk.scene, one.ship);
   const made = performance.now(); if (one.people) await peopleIn(walk.scene, one.people); walk.look(one.from, one.to, one);
   // (Twice where there are people: their pictures reach the card with the first.)
   if (one.people) { walk.render(); await rest(300); walk.renderer.shadowMap.needsUpdate = true; }
-  const said = walk.render(); return { url: canvas.toDataURL("image/jpeg", 0.93), said: { ...said, ...weigh(), make: Math.round(made - from) } };
+  const said = walk.render(eyes); return { url: canvas.toDataURL("image/jpeg", 0.93), said: { ...said, ...weigh(), make: Math.round(made - from) } };
 };
 // Some pictures of the way from `from` to `from2`, 24 to a second.
 window.film = (first, until) => { const out = [], way = (a, b, t) => a.map((v, k) => v + (b[k] - v) * t), soft = (t) => t * t * (3 - 2 * t); for (let n = first; n < until; n += 1) { const t = n / 24, k = Math.min(1, t / shot.seconds), eye = way(shot.from, shot.from2, shot.easy ? soft(k) : k); eye[1] += Math.sin(t * 11) * 0.018; walk.all.seconds.value = t; walk.camera.position.set(...eye); walk.camera.lookAt(...way(shot.to, shot.to2, soft(k))); walk.camera.updateMatrixWorld(); walk.render(); out.push(canvas.toDataURL("image/jpeg", 0.9)); } return out; };
