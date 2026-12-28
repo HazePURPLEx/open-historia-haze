@@ -77,6 +77,8 @@ import "./spaceMap.css";
 
 const Flight = lazy(() => import("./fly/Flight.jsx"));
 const dateOf = (game) => String(game?.gameDate ?? "").slice(0, 10), playerOf = (game) => String(game?.country ?? ""), roundOf = (game) => Number(game?.round) || 0;
+// (Its picture is made only for somebody who opens it.)
+const Designer = lazy(() => import("./Designer.jsx"));
 const LEVELS = ["Ground", "Planet", "Its star", "Near stars", "Galaxy"], PAGES = [["", "Here"], ["research", "Research"], ["fleets", "Fleets"], ["countries", "Countries"], ["factions", "Factions"], ["people", "People"]], TO_LOOK = new Set(["", "countries"]);
 const NOWHERE = Object.freeze({ level: 1, region: 0, star: "sun", place: "orbit", spot: "", colony: "", page: "", pick: "", form: "" });
 // Where he was, for as long as the page is open: found again when he comes back in the same game.
@@ -173,9 +175,11 @@ export function SpaceMap({ game = "", onClose, onReady, drawer = 0, events = fal
   const landed = useCallback(() => setFlies(false), []);
   useEffect(() => { if (!flies) return undefined; const its = zoom.current; its?.rest(true); return () => its?.rest(false); }, [flies]);
   const onPlayed = useCallback((place, its) => { played.current = its; zoom.current?.green(place, its?.playing ? its.shown : null); setPlaying(Boolean(its?.playing)); }, []);
+  // (While he designs his ships the map lies under it, and rests.)
+  const under = at.page === "fleets" && at.pick === "design"; useEffect(() => { if (!under) return undefined; zoom.current?.rest(true); return () => zoom.current?.rest(false); }, [under]);
   if (!world || !date) return null;
   const shared = { world, player, when, said, at, go, map, onTree, onOthers, onFactions, onPeople, close: onClose, plan, onPlan: setPlan, onColony: (colony) => go({ colony }), onWorld: (place) => go({ place }) };
-  const star = starNamed(at.star) || holeNamed(at.star), here = nameOf(world, at), asks = { countries: asksOf(world).length, factions: factionsOf(world).filter((one) => one.wants).length, people: peopleWaiting(world) }, picked = at.pick || "", person = playerIsPerson(world, player), page = person || TO_LOOK.has(at.page) ? at.page : "", table = page === "research" || page === "countries";
+  const star = starNamed(at.star) || holeNamed(at.star), here = nameOf(world, at), asks = { countries: asksOf(world).length, factions: factionsOf(world).filter((one) => one.wants).length, people: peopleWaiting(world) }, picked = at.pick || "", person = playerIsPerson(world, player), page = person || TO_LOOK.has(at.page) ? at.page : "", table = page === "research" || page === "countries", designing = page === "fleets" && picked === "design" && !unread;
   const folded = away && !table && window.innerWidth > 760;
   return <section className="ohc-screen oh-win oh-space oh-space-map" aria-label="Space" data-going={going ? "" : undefined} data-coming={ready ? undefined : ""} data-events={events ? "" : undefined}>
     <div className="oh-space-box" ref={box} style={free} role="application" aria-label="Space, from the ground to the galaxy. Scroll to come closer or go farther, drag to look round." />
@@ -207,6 +211,7 @@ export function SpaceMap({ game = "", onClose, onReady, drawer = 0, events = fal
         : <Here key={`${at.level}:${at.star}:${at.place}:${at.region}:${at.colony}`} {...shared} />}
       {person && !unread && <TakeBack world={world} when={when} said={said} />}</>}
     </aside>
+    {designing && <Suspense fallback={null}><Designer world={world} when={when} said={said} onClose={() => setAt({ ...at, pick: "" })} /></Suspense>}
   </section>;
 }
 export default SpaceMap;

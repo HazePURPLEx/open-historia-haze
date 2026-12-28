@@ -53,6 +53,59 @@ import { RELEASES } from "./notesReleases.js";
 // The updates since the notice existed, newest first (new ones at the top); with the past (notesPast.js) they
 // make UPDATES, newest first by date.
 const NEW_UPDATES = [
+  // Dev mode, its second part (docs/integration/dev-mode/README.md).
+  {
+    id: "2026-12-dev-mode-anything",
+    kind: "minor",
+    date: "2026-12-28",
+    banners: [{
+      title: "Dev mode does more",
+      items: [
+        "Any ship can be built from the first day, as many as you like. They cost nothing to build or to keep.",
+        "Ships and you yourself are anywhere the day you go, on any world of any star.",
+        "Own any place: a colony on any world, any region of the galaxy, free land on the Atlas, or a home anywhere on the map.",
+        "Add anybody you want to know, and change the date.",
+        "Money goes up to £1,000tn now.",
+      ],
+    }],
+  },
+  // Designing his own ships (docs/integration/space-age/next/design-ships.md). It goes out with flying them: the date is the day it does.
+  {
+    id: "2026-12-design-ships",
+    kind: "major",
+    date: "2026-12-28",
+    banners: [{
+      theme: "spaceAge",
+      scene: "design",
+      title: "Design your own ships",
+      lead: "Pick the hull, guns, engines and colours, then see your whole fleet wearing them.",
+      sections: [
+        { heading: "Put it together", icon: "gear", items: ["Open Space, press Fleets, then Design your ships.", "Four hulls, four guns and three engines, and every part fits every other. Ten paints and five engine lights."] },
+        { heading: "All your ships", icon: "star", items: ["Your Cruisers take the design, and your other ships its colours, on every map.", "It costs nothing, and you can change it on any day."] },
+        { heading: "When you fly it", icon: "eye", items: ["Fly it yourself once you have bought any ship. It costs nothing more.", "The hull sets how fast it is and how it turns, the gun how it shoots. Each engine is better at one thing.", "You can change the engines' numbers under Rules & AI."] },
+      ],
+      button: "To the yard",
+    }],
+  },
+  // Exotic planets (docs/integration/space-age/next/exotic.md).
+  {
+    id: "2026-12-exotic-planets",
+    kind: "minor",
+    date: "2026-12-28",
+    banners: [
+      {
+        title: "Exotic planets",
+        items: [
+          "Eight new kinds of planet circle other stars, from a world with one great eye of water to a giant with rings wider than any other. One of each is close to the Sun, and there are many more far out.",
+          "Each gives you something once people of yours live there. An eye world grows food all year, a diamond world has diamonds to sell, a broken world has its metal lying open, and living light gives you living seeds.",
+          "An aurora world powers everything round its star. A boiling giant fills up your fleets, and the docks in the rings of a vast giant build ships faster.",
+          "Twin worlds circle each other, and you can settle both.",
+          "There are stars like no other to find too, eight kinds of them: a failed star that only glows, a pulsar with its two turning beams, giants that would swallow the Earth, two suns that touch. A real one of each stands where it really stands, such as Rigel and VY Canis Majoris.",
+          "Every number of it is on the Rules & AI page, under Exotic worlds in space.",
+        ],
+      },
+    ],
+  },
   // Somebody up there who wants his job (docs/integration/space-age/next/stands.md).
   {
     id: "2026-12-wants-your-job",

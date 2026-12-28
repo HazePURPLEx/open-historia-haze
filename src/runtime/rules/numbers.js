@@ -70,8 +70,11 @@ export const NUMBERS = Object.freeze([
   { id: "n-seed-price", usual: 2, none: 0, text: "The price of the Black Seed, in years of what space brings you: {n}. A year counts as £100 billion at least." },
   { id: "n-seed-build", usual: 5, none: 0, text: "The Black Seed takes {n} years to build." },
   { id: "n-seed-regions", usual: 16, none: 0, text: "You need {n} regions of the galaxy to build the Black Seed." },
+  { id: "n-ship-starts", usual: 50, none: 100, text: "With a Main drive, the ship you fly is up to speed in {n}% of the usual time." },
+  { id: "n-ship-turn", usual: 20, none: 0, text: "With a Cluster engine, the ship you fly turns {n}% quicker." },
+  { id: "n-ship-speed", usual: 20, none: 0, text: "With a Long burner, the ship you fly is {n}% faster." },
   { id: "n-bodies", usual: 2, text: "A time skip founds at most {n} new government bodies by itself." },
-  { id: "n-dev", usual: 1, only: true, text: "Dev mode can be switched on under Cheats, in Dev mode. While it is on, any superweapon can be put at any star, for nothing, and does what you tell it at once; the great works cost nothing and need nothing first; and what you build in Space is finished at once." },
+  { id: "n-dev", usual: 1, only: true, text: "Dev mode can be switched on under Cheats, in Dev mode. While it is on, any superweapon can be put at any star, for nothing, and does what you tell it at once; the great works cost nothing and need nothing first; any ship can be built for nothing; what you build in Space is finished at once; ships and you yourself arrive the day you go; and land on the Atlas is free, and built on at once. You can also set your money and the date, find all research, and have a colony, a region of the galaxy or a home anywhere." },
 ]);
 // The most of each thing there can be. Deleted, there is no most; a smaller number takes nothing away that is there already.
 export const MOSTS = Object.freeze([
@@ -270,6 +273,18 @@ export const SPACE_GOODS = Object.freeze([
   part("g-fuel-price", 2, "It pays £{n} billion a month for it.", { high: 99999999 }),
   part("g-fuel-need", 14, "It needs you {n} points more while it gets it."),
 ]);
+// The exotic worlds (runtime/space/age/exoticGifts.js). A deleted one is that nothing of it happens.
+export const SPACE_EXOTIC = Object.freeze([
+  part("x-eye-food", 3, "Farms on an eye world make {n} times as much food."),
+  part("x-eye-come", 100, "{n}% more people want to move to an eye world.", { high: 99999999 }),
+  part("x-diamond-each", 100, "Every Mine on a diamond world also digs diamonds worth £{n} million a month.", { high: 99999999 }),
+  part("x-living-seeds", 1, "Loads of living seeds a world with living light gives you on the 1st of each month, once people of yours live there: {n}."),
+  part("x-broken-metal", 2, "Mines on a broken world dig {n} times as much metal."),
+  part("x-broken-build", 50, "Building on a broken world costs {n}% less.", { high: 100 }),
+  part("x-aurora-power", 100, "Once people of yours live on an aurora world, everything round its star gets {n}% of the power it is short of.", { high: 100 }),
+  part("x-tail-fuel", 100, "Once people of yours live at a boiling giant, fleets that call at its star get {n}% of their fuel for nothing.", { high: 100 }),
+  part("x-vast-ships", 3, "A giant with vast rings has docks, so no Shipyard is needed there. Ships are built there {n} times as fast."),
+]);
 // The climb to the stars (runtime/space/age/deeds.js, tree.js, galaxy.js and works.js; the usual ones that dials.js has are read from there).
 const whole = (id, usual, text) => ({ id, usual, text, none: 0, high: 99999999 }), LEVELS = [3, 4, 5, 6, 7, 8, 9, 10];
 export const SPACE_CLIMB = Object.freeze([
@@ -293,7 +308,7 @@ export const SPACE_CLIMB = Object.freeze([
   ...LEVELS.filter((level) => level > 4).map((level) => whole(`c-days-${level}`, TREE_DIALS.days[level - 1], `Research in a space discovery of level ${level}: {n} days for one plain researcher. Your minds, machines and laboratories do many days in one.`)),
   ...WORK_DIALS.steps.map(({ regions, works }, step) => whole(`c-works-${step}`, regions, `Regions you need for the great works that ${works ? `take ${works} finished before them` : "come first"}: {n}.`)),
 ]);
-const MOST = 1000, by = new Map([...NUMBERS, ...PLOT_NUMBERS, ...RELIGION, ...PEOPLE_ALOFT, ...LEGEND_NUMBERS, ...STAND_NUMBERS, ...SPACE_GOODS, ...SPACE_CLIMB, ...LINKS, ...MOSTS].map((one) => [one.id, one]));
+const MOST = 1000, by = new Map([...NUMBERS, ...PLOT_NUMBERS, ...RELIGION, ...PEOPLE_ALOFT, ...LEGEND_NUMBERS, ...STAND_NUMBERS, ...SPACE_GOODS, ...SPACE_EXOTIC, ...SPACE_CLIMB, ...LINKS, ...MOSTS].map((one) => [one.id, one]));
 export const usualOf = (id) => by.get(id).usual;
 // What it is in this scenario: his number, no limit where he deleted it, and the usual one where he said nothing.
 export const ruleNumber = (world, id) => {

@@ -14,7 +14,7 @@ import { NOVA } from "../../runtime/space/age/nova.js";
 import { ageOf } from "../../runtime/space/age/record.js";
 import { homesOn } from "../../runtime/space/age/settled.js";
 import { goodKnown, seenOn } from "../../runtime/space/age/starMap.js";
-import { KINDS, starOf } from "../../runtime/space/age/stars.js";
+import { starOf } from "../../runtime/space/age/stars.js";
 import { vaultKeyOf, vaultOf } from "../../runtime/space/age/vault.js";
 import { worldOf } from "../../runtime/space/age/whereHe.js";
 import { craftOn, happened, homeOn, needsFor, newName, priceOf, siteOf, waysTo, withCraft } from "../../runtime/space/program.js";
@@ -28,7 +28,7 @@ import { Lines } from "./Lines.jsx";
 import { NovaCard } from "./NovaCard.jsx";
 import { FleetsFaster, Further, Trip } from "./OverviewCard.jsx";
 import { daySaid, kmSaid, moneySaid, spanSaid } from "./spaceView.js";
-import { GoodFor, NotKnown } from "./stars/GoodFor.jsx";
+import { Gives, GoodFor, kindSaid, NotKnown } from "./stars/GoodFor.jsx";
 import { SeeWay } from "./SeeWay.jsx";
 import { SendHere } from "./stars/SendHere.jsx";
 import { VaultCard } from "./VaultCard.jsx";
@@ -96,9 +96,9 @@ function StarWorld(shared) {
     <article>
       {isHollow(world, place) ? <p className="oh-space-says">{HOLLOW}</p> : <><p className="oh-space-says">{it.says}</p><p>{it.about}</p></>}
       {seen && <p className="oh-space-under">{it.finds.join(" ")}</p>}
-      <div className="oh-space-line"><span>What it is</span><b>{KINDS[it.kind].name}</b></div>
+      <div className="oh-space-line"><span>What it is</span><b>{kindSaid(it)}</b></div>
       {seen && <div className="oh-space-line"><span>Ships land</span><b>{it.lands}</b></div>}
-      {goodKnown(world, star, date) ? <GoodFor place={place} /> : <NotKnown one onTree={onTree} />}
+      {goodKnown(world, star, date) ? <><GoodFor place={place} /><Gives world={world} place={place} /></> : <NotKnown one onTree={onTree} />}
     </article>
     <DestroyIt aimed {...shared} />
     <FreezeIt hung {...shared} />

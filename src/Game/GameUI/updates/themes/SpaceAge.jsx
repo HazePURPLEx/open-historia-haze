@@ -11,6 +11,7 @@
 //   vault   the Vault's door under the Moon, as its own card draws it: put the ring on and it opens
 //   weapons the two superweapons, as they look on their cards
 //   tenWeapons the ten that came after them, each with its name
+//   design  three ships out of the designer (Space/Designer.jsx)
 //   people  three who offer to lead a fleet, with the faces the game draws: press one and that one leads it
 //   stands  she wants his job, and seven colonies: press what he does for them, and see who stands with whom
 //   legend  a monument for a great day, as the game draws it: press another kind and that one stands there
@@ -232,6 +233,13 @@ const TenWeaponsPage = ({ narrow }) => (
   </div>
 );
 
+// Three designs of his, in pictures of the game's own.
+const DesignPage = () => (
+  <div style={{ display: "grid", gap: "0.7rem", gridTemplateColumns: "repeat(auto-fit, minmax(min(100%, 12rem), 1fr))" }}>
+    {[["Kestrel with the big gun", "kestrel"], ["Bastion with the beam", "bastion"], ["Splinter with missiles", "splinter"]].map(([name, file]) => <figure key={file} style={{ margin: 0 }}><img alt="" src={`${import.meta.env?.BASE_URL || "/"}space-age/designs/${file}.webp`} style={{ aspectRatio: "3 / 2", borderRadius: "12px", display: "block", objectFit: "cover", width: "100%" }} /><figcaption style={{ color: AGE_SOFT, fontSize: "0.95rem", marginTop: "0.4rem" }}>{name}</figcaption></figure>)}
+  </div>
+);
+
 // Three who offer: the game's own faces (public/space-age/people/), as they are drawn on the People page.
 const OFFER = [
   { file: "sami", name: "Sami Farah, 41", good: "Gets everywhere 15% sooner", wants: "Wants your job" },
@@ -288,7 +296,7 @@ const StandsPage = ({ narrow, still }) => {
   </div>;
 };
 
-const PAGES = { map: MapPage, tree: TreePage, earth: EarthPage, fleets: FleetsPage, green: GreenPage, you: YouPage, galaxy: GalaxyPage, theirs: TheirsPage, vault: VaultPage, weapons: WeaponsPage, tenWeapons: TenWeaponsPage, people: PeoplePage, legend: LegendPage, stands: StandsPage };
+const PAGES = { map: MapPage, tree: TreePage, earth: EarthPage, fleets: FleetsPage, green: GreenPage, you: YouPage, galaxy: GalaxyPage, theirs: TheirsPage, vault: VaultPage, weapons: WeaponsPage, tenWeapons: TenWeaponsPage, design: DesignPage, people: PeoplePage, legend: LegendPage, stands: StandsPage };
 export default function SpaceAge({ banner, update }) {
   const still = useStill(), narrow = useNarrow(820), Page = PAGES[banner.scene] || TreePage;
   return (

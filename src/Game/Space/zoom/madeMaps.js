@@ -24,6 +24,10 @@ const STYLES = {
   fire: (c, p, g) => { hot = Math.max(lines(g, 1.8, 0.84, 0.95), soft(-0.55, -0.85, g.up)) * soft(0.45, -0.15, g.up); return mix(c, p[3], hot); },
   crust: (c, p, g) => { hot = lines(g, 2.6, 0.9, 0.975, 3) * soft(0.36, 0.62, g.n) * 0.9; return mix(c, p[3], hot); },
   sulphur: (c, p, g) => { const vent = soft(0.28, 0.2, g.n); hot = vent * 0.85; return mix(mix(mix(c, [250, 246, 226], soft(0.6, 0.7, g.n) * 0.7), [120, 48, 20], soft(0.36, 0.27, g.n) * 0.85), p[3], vent); },
+  // (The exotic ones, world/exotic.js. An eye: frozen all over but for a round sea where its star stands overhead. A diamond world: soot, and clear stone on its heights.)
+  eye: (c, p, g, x, y, z) => { const away = Math.acos(Math.max(-1, Math.min(1, x))) + (g.n - 0.5) * 0.24; return mix(mix(mix(c, p[3], lines(g, 2.4, 0.9, 0.98, 3) * 0.6), [40, 122, 138], soft(0.84, 0.62, away)), [10, 48, 84], soft(0.6, 0.34, away)); },
+  diamond: (c, p, g) => mix(mix(p[0], p[1], g.n), mix(p[2], p[3], g.fine), soft(0.5, 0.64, g.n + g.up * 0.16)),
+  broken: (c, p, g, x, y, z) => { const near = Math.hypot(x - 0.8, y - 0.3, z - 0.52) + (g.n - 0.5) * 0.5, all = STYLES.craters(c, p, g); return mix(mix(all, [176, 58, 18], soft(0.66, 0.52, near)), [255, 206, 120], soft(0.44, 0.2, near)); },
   melted: (c, p, g, x) => { const side = soft(0, 0.6, x + g.bend * 0.8 + (g.n - 0.5) * 0.7), sheet = 0.06 + 0.8 * lines(g, 2.4, 0.66, 0.97, 3); hot = Math.max(side * sheet * soft(0.5, -0.1, g.up), lines(g, 1.8, 0.92, 0.98) * 0.7); return mix(c, p[3], hot); },
 };
 export function* madeMaps({ key, kind }, w = 768, h = 384) {

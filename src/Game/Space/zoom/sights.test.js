@@ -6,11 +6,12 @@ import { REGIONS } from "../../../runtime/space/age/galaxyShape.js";
 import { starsIn } from "../../../runtime/space/age/farStars.js";
 import { placeAt } from "../../../runtime/space/places.js";
 import { KINDS, STARS, starNamed, starOf, worldsRound } from "../../../runtime/space/age/stars.js";
+import { EXOTIC, exoticOf } from "../world/exotic.js";
 import { TYPES, typeOf } from "../world/worldTypes.js";
 import { cometAt, cometsOf } from "./comets.js";
 import { darkUnder, HOLES, holeNamed, holesIn, holeSeen, holeSize, holeUnder, LIGHT_WIDE, NEAREST, offIt } from "./holes.js";
 
-const some = [...STARS, ...[1, 77, 240, 400].flatMap((n) => starsIn(n))];
+const some = [...STARS, ...[1, 77, 120, 240, 300, 400].flatMap((n) => starsIn(n))];
 
 test("the great black hole is in the middle, larger than any other close by, and each one is found by its key and its region", () => {
   const [great, ...others] = HOLES; assert.ok(great.great && great.x === 0 && great.y === 0 && !others.some((one) => one.great));
@@ -44,6 +45,11 @@ test("asteroid fields: three round the Sun, the same ones each time, each found 
 test("each world has a look of its own kind, the same one each time, and every look there is comes up", () => {
   const met = new Set(); for (const { key } of some) for (const world of worldsRound(key)) { const it = typeOf(world); assert.ok(Object.hasOwn(KINDS, world.kind)); if (it.name) met.add(`${world.kind}:${it.name}`); assert.equal(typeOf(world), it); }
   for (const [kind, all] of Object.entries(TYPES)) for (const { name } of all) assert.ok(met.has(`${kind}:${name}`), `${kind}: ${name}`);
+});
+
+test("the eight exotic kinds can each be found near the Sun, on a world of a kind that suits it, and what a world is worth stays as it was", () => {
+  const met = new Set(); for (const { key } of STARS) for (const world of worldsRound(key)) { const it = exoticOf(world); if (!it) continue; met.add(it.exotic); assert.equal(typeOf(world).exotic, it.exotic); assert.equal(exoticOf(world), it); }
+  assert.deepEqual([...met].sort(), Object.keys(EXOTIC).sort()); assert.equal(exoticOf({ key: "mars", kind: "rock" }), null);
 });
 
 test("Halley's Comet is near the Sun in the summer of 2061 and far out in 2027", () => {

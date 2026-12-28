@@ -9,6 +9,7 @@
 //
 // What the AI is told of it: plotsTold.js. Pure.
 import { fortuneOf, withMoneyIn, withMoneyOut, wornIdentity } from "./character.js";
+import { devModeOn } from "./devMode.js";
 import { diffGameDays, isGameDate } from "./gameDates.js";
 import { figuresOf } from "./regions/figures.js";
 import { citiesIn, tableProvince } from "./regions/provinces.js";
@@ -59,6 +60,8 @@ export const ratesAt = (world, { place, rings }, date = "") => {
 const round = (value) => { const step = 10 ** Math.max(0, Math.floor(Math.log10(Math.max(1, value))) - 2); return Math.round(value / step) * step; };
 // What a plot costs, or brings if he sells it as it was bought: its floors, and the ground under and around them.
 export const plotPrice = ({ floor, m2, open }, rates) => round(floor * rates.floor + m2 * (open ? rates.open : rates.ground));
+// What he pays for it: nothing in Dev mode (devMode.js).
+export const landPrice = (world, land, rates) => (devModeOn(world) ? 0 : plotPrice(land, rates));
 // What would stand on it: { floor: square metres, units: homes, people, cost, days, worth, rent: a year }.
 export const plotPlan = (world, { m2 }, rates, { use, floors }) => {
   const floor = (m2 * ruleNumber(world, "n-plot-cover") * floors) / 100, homes = floor / Math.max(1, ruleNumber(world, "n-plot-home")), worth = round((floor * ruleNumber(world, "n-plot-usable") * rates.floor) / 100), units = use === "homes" ? Math.max(1, Math.round(homes)) : 0;
@@ -92,7 +95,7 @@ const findRow = (world, id) => plotsOf(world).find((one) => one.id === id) || nu
 
 // Bought, out of his cash and then his bank. `land`: { id, name, place, rings, m2, floor, open }. { world, problem, id }
 export const buyPlot = (world, player, land, date) => {
-  const price = plotPrice(land, ratesAt(world, land, date)), have = plotsOf(world);
+  const price = landPrice(world, land, ratesAt(world, land, date)), have = plotsOf(world);
   let id = text(land.id);
   for (let n = 2; have.some((one) => one.id === id); n += 1) id = `${text(land.id)}#${n}`;
   const [row] = plotsKept([{ ...land, id, of: wornIdentity(world?.character)?.id || "", paid: price, since: date, use: "", floors: 0, units: 0, build: null }]);
@@ -100,12 +103,13 @@ export const buyPlot = (world, player, land, date) => {
   const paid = price ? payFor(world, player, { amount: price, text: `Bought land: ${row.name}`, date }) : { world, problem: "" };
   return paid.problem ? { world, problem: paid.problem, id: "" } : { world: { ...paid.world, plots: [...have, row] }, problem: "", id };
 };
-// Building begun: what stands there goes. It is paid for as it goes up.
+// Building begun: what stands there goes. It is paid for as it goes up. (In Dev mode it is up at once, for nothing.)
 export const buildOn = (world, id, { use, floors }, date) => {
   const row = findRow(world, id), high = Math.round(Number(floors));
   if (!row || !known(use) || row.build || !(high >= 1)) return { world, problem: row?.build ? "It's being built on already." : "Say how many floors." };
   const plan = plotPlan(world, row, ratesAt(world, row, date), { use, floors: Math.min(ruleNumber(world, "n-plot-tallest"), high) });
-  return { world: putRow(world, { ...row, floor: 0, use: "", floors: 0, units: 0, build: { use, floors: Math.min(ruleNumber(world, "n-plot-tallest"), high), cost: plan.cost, days: plan.days, spent: 0, done: 0, began: date } }), problem: "" };
+  const begun = putRow(world, { ...row, floor: 0, use: "", floors: 0, units: 0, build: { use, floors: Math.min(ruleNumber(world, "n-plot-tallest"), high), cost: plan.cost, days: plan.days, spent: 0, done: 0, began: date } });
+  return { world: devModeOn(world) ? withPlotsBuilt(begun, date) : begun, problem: "" };
 };
 // Sold for what it is worth. One being built on brings what its ground does and what has been spent.
 export const saleOf = (world, plot, rates) => (plot.build ? plotPrice(plot, rates) + plot.build.spent : plotWorth(world, plot, rates));
