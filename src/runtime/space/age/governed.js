@@ -14,7 +14,6 @@
 import { isGameDate } from "../../gameDates.js";
 import { GOVERNOR_DIALS as DIALS } from "./dials.js";
 import { LINES } from "./lines.js";
-import { nameBy, tidyName, namesIn } from "./named.js";
 import { personOf } from "./people.js";
 import { ageOf, withAgeOn } from "./record.js";
 import { regionOfStar, starOf } from "./stars.js";
@@ -75,20 +74,11 @@ export const withPosts = (world, changes, date = "") => withAgeOn(world, date, (
 export const quietSince = ({ since = "", seen = "" }) => (seen > since ? seen : since);
 export const withPost = (world, key, change, date) => withPosts(world, { [key]: change(postOf(world, key)) }, date);
 
-/** Somebody of named.js without a post or a fleet of theirs any more: what a post had of their loyalty goes with them. (`not`: what they are being given.) */
-const EMPTY_SEAT = Object.freeze({ run: null, since: null, who: null, loyal: null, seen: null, gift: null });
-export const withFreed = (world, id, date, not = "") => {
-  if (!nameBy(world, id)) return world;
-  const { posts, fleets } = ageOf(world), key = Object.keys(posts).find((one) => posts[one]?.run === id && one !== not), leads = fleets.some((one) => one.lead === id && one.id !== not); let next = world;
-  if (key) { const { loyal } = postOf(world, key); next = withPosts(next, { [key]: EMPTY_SEAT }, date); if (loyal !== undefined) next = withAgeOn(next, date, (age) => ({ names: namesIn(age).map((one) => tidyName(one.id === id ? { ...one, loyal } : one)) })); }
-  return leads ? withAgeOn(next, date, (age) => ({ fleets: age.fleets.map((one) => { if (one.lead !== id || one.id === not) return one; const { lead: _lead, ...rest } = one; return rest; }) })) : next;
-};
-
 // --- Who holds one -------------------------------------------------------------------------------------------------------------------------------------------
 // What somebody he knows is like up there: worked out from who they are, so the same each time, and kept nowhere.
 // (Somebody he has marked as wanting nothing for themselves, as his own Advisor's intelligence is, never wants to rise and is wholly his.)
 export const wantsNothing = (world, id) => Boolean(personOf(world, id)?.noWants);
-export const giftsOfPerson = (world, id) => { const skills = skillsOf(), named = nameBy(world, id); if (named?.governs) return { good: named.governs, keen: named.keen }; return { good: skills[pickOf(`good ${id}`, skills.length)].key, keen: pickOf(`keen ${id}`, 3) === 0 && !wantsNothing(world, id) }; };
+export const giftsOfPerson = (world, id) => { const skills = skillsOf(); return { good: skills[pickOf(`good ${id}`, skills.length)].key, keen: pickOf(`keen ${id}`, 3) === 0 && !wantsNothing(world, id) }; };
 const holding = (world, key, row) => (row.run === "robots" ? { key, run: row.run, ai: true, name: "", good: "", keen: false, loyal: 100, since: row.since } : row.run ? { key, run: row.run, ai: false, name: row.who?.name || personOf(world, row.run)?.name || "", ...(row.who ? { good: row.who.good, keen: Boolean(row.who.keen) } : giftsOfPerson(world, row.run)), loyal: !row.who && wantsNothing(world, row.run) ? 100 : row.loyal, since: row.since } : null);
 export const holderOfPost = (world, key) => holding(world, key, postOf(world, key));
 // (Asked for every colony of every month: kept for as long as no post changes.)

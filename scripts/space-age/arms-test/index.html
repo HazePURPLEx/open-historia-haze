@@ -1,0 +1,80 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Shooting range on Mars</title>
+<meta name="claude:search" content="A trial of hand weapons in 3D, seen through your own eyes, outside a domed city on Mars. Pistol, shotgun, rifle, long rifle with a scope, coil rifle and beam rifle. Walk under a glass dome with people in it, where anyone and anything can be shot and broken glass lets the air out, shoot at steel targets, or hold off a pack of hive hunters. You jump as high as Mars lets you. Your weapons are on the game's own Things page: on your body, in your hands, in your bags. For a computer with a mouse.">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Figtree:wght@400;500;600;700&display=swap">
+<link rel="stylesheet" href="page.css">
+<style>
+/*! Open Historia — the test page for weapons on foot © 2026 Nicholas Krol, AGPL-3.0-or-later (see LICENSE). */
+:root { color-scheme: dark; --panel: rgb(13 18 24 / 90%); --line: #35404c; --ink: #f1f4f6; --soft: #b4bec8; --gold: #dba94c; }
+* { box-sizing: border-box; min-width: 0; }
+html, body { height: 100%; }
+body { margin: 0; background: #14100e; color: var(--ink); font: 16px/1.45 Figtree, system-ui, sans-serif; overflow: hidden; }
+canvas { position: fixed; inset: 0; width: 100%; height: 100%; display: block; }
+[hidden] { display: none !important; }
+button { font: inherit; color: inherit; cursor: pointer; border: 1px solid var(--line); background: var(--panel); border-radius: 10px; min-height: 44px; padding: 8px 16px; }
+button:hover { border-color: var(--gold); }
+button:focus-visible { outline: 3px solid var(--gold); outline-offset: 2px; }
+button[aria-pressed="true"] { border-color: var(--gold); background: #2b2517; }
+h1 { margin: 0; font-size: 32px; line-height: 1.1; font-weight: 700; }
+h2 { margin: 0 0 8px; font-size: 16px; font-weight: 600; }
+p { margin: 0; }
+.over { position: fixed; inset: 0; display: grid; place-items: center start; padding: 24px; overflow-y: auto; }
+.card { width: min(480px, 100%); display: grid; gap: 18px; background: var(--panel); border: 1px solid var(--line); border-radius: 14px; padding: 24px; }
+.soft { color: var(--soft); }
+.row { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px; }
+#modes { grid-template-columns: 1fr; }
+.row b { display: block; font-size: 18px; }
+.row span { color: var(--soft); font-size: 14px; }
+.go { background: var(--gold); border-color: var(--gold); color: #17130a; font-weight: 700; font-size: 18px; }
+.go:hover { background: #ecbf69; }
+.go:disabled { opacity: .6; cursor: default; }
+.keys { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 4px 18px; font-size: 15px; color: var(--soft); margin: 0; padding: 0; list-style: none; }
+.keys b { color: var(--ink); font-weight: 600; }
+#play { position: fixed; inset: 0; pointer-events: none; }
+#play > * { position: absolute; }
+.chip { background: var(--panel); border-radius: 10px; padding: 8px 16px; }
+#stop { top: 16px; left: 16px; pointer-events: auto; }
+#fast { top: 16px; right: 16px; font-variant-numeric: tabular-nums; }
+#said { top: 16px; left: 50%; transform: translateX(-50%); font-weight: 600; }
+#how { left: 50%; transform: translateX(-50%); bottom: 96px; }
+#mine { right: 16px; bottom: 16px; font-weight: 600; }
+#slots { left: 50%; bottom: 16px; transform: translateX(-50%); display: flex; gap: 6px; }
+#slots span { background: var(--panel); border: 1px solid transparent; border-radius: 8px; padding: 4px 10px; font-size: 14px; color: var(--soft); white-space: nowrap; }
+#slots span.on { border-color: var(--gold); color: var(--ink); }
+#health { left: 16px; bottom: 60px; width: 220px; }
+#air { left: 16px; bottom: 136px; width: 220px; }
+.bar { height: 10px; border-radius: 5px; background: #2a323b; overflow: hidden; margin-top: 6px; }
+.bar i { display: block; height: 100%; width: 100%; background: #d9dee2; }
+#health.low .bar i, #air.low .bar i { background: #d2452f; }
+#cross { left: 50%; top: 50%; width: 0; height: 0; }
+#cross i { position: absolute; background: #fff; box-shadow: 0 0 2px #000; }
+#mark { left: 50%; top: 50%; width: 26px; height: 26px; margin: -13px; }
+#mark svg, #scope svg { width: 100%; height: 100%; display: block; }
+#scope { inset: 0; }
+#red { inset: 0; box-shadow: inset 0 0 140px 30px #a01208; opacity: 0; }
+@media (max-width: 640px) { .keys { grid-template-columns: 1fr; } }
+</style>
+</head>
+<body>
+<canvas id="land" aria-label="The range as you see it"></canvas>
+<div id="pick" class="over"><div class="card">
+  <div><h1>Shooting range on Mars</h1><p class="soft" style="margin-top:6px">A trial, not part of the game yet. Your rounds never run out.</p></div>
+  <div><h2 id="what">What you shoot at</h2><div class="row" id="modes" role="group" aria-labelledby="what"></div></div>
+  <div><h2 id="drawn">How it is drawn</h2><div class="row" id="fuller" role="group" aria-labelledby="drawn"></div></div>
+  <button id="go" class="go" type="button" disabled>Building the range…</button>
+  <p id="told" role="status" hidden></p>
+  <ul class="keys"><li><b>W A S D</b> walk</li><li><b>Shift</b> run</li><li><b>Space</b> jump</li><li><b>Left button</b> fire</li><li><b>Right button</b> aim</li><li><b>R</b> reload, if you like</li><li><b>1 to 6</b> or the wheel: weapon</li><li><b>I</b> your things, as in the game</li><li><b>Esc</b> stop</li></ul>
+</div></div>
+<div id="play" hidden>
+  <div id="red"></div><div id="scope" hidden></div><div id="cross"></div><div id="mark" hidden><svg viewBox="0 0 26 26" stroke="#fff" stroke-width="2"><path d="M3 3l6 6M23 3l-6 6M3 23l6-6M23 23l-6-6"/></svg></div>
+  <button id="stop" type="button">Stop</button><div id="fast" class="chip"></div><p id="said" class="chip" role="status" hidden></p><p id="how" class="chip soft" hidden></p>
+  <div id="health" class="chip" hidden><span>Health</span><div class="bar"><i></i></div></div><div id="air" class="chip" hidden><span>Air here <b></b></span><div class="bar"><i></i></div></div><div id="slots"></div><div id="mine" class="chip"></div>
+</div>
+<div id="things" hidden></div>
+<script type="module" src="page.js"></script>
+</body>
+</html>

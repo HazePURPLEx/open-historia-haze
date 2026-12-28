@@ -20,7 +20,6 @@ import { MirrorTab } from "./sophieTab.jsx";
 import { MirrorsTab } from "./mirrorsTab.jsx";
 import { YearsTab } from "./lives/YearsTab.jsx";
 import { StorySoFar } from "./you/StorySoFar.jsx";
-import { YourLegend } from "./you/YourLegend.jsx";
 import { futureKnowledgeOf } from "../../runtime/foresight.js";
 import { ArchitectWomen, ParagonWomen, WarlordWomen } from "./threeForms.jsx";
 import { ShadowLedgerTab } from "./shadowLedgerTab.jsx";
@@ -53,7 +52,8 @@ import { PressTab } from "./press.jsx";
 import { DealsTab } from "./deals.jsx";
 import { CompanyAccount } from "./companyAccount.jsx";
 import { keepAYear, keepPart } from "../../runtime/units.js";
-import { nameTaken, withNamesFollowed } from "../../runtime/companyNames.js";
+import { nameTaken } from "../../runtime/companyNames.js";
+import { withOwnChange } from "../../runtime/ownChange.js";
 import { companyBoost, companyMonthly, companyVentures } from "../../runtime/ventures.js";
 import { sharesHeld } from "../../runtime/enterprise.js";
 import { centresWorth } from "../../runtime/net/kept.js";
@@ -63,7 +63,7 @@ import { openSpace } from "../Space/openSpace.js";
 import { postsOf } from "../../runtime/posts.js";
 import {
   BUSINESS_STATUSES, JOB_STATUSES, REGULAR_CHOICES, regularSaid, REGULAR_KINDS, STUDY_KINDS, STUDY_STATUSES, yearlyRegular, fileCharacterReply, fortuneOf, netWorthOf, withCentres, worthWith, normalizeCharacter, powerReadiness, wornIdentity, withCharacterFields, withCharacterRecord, withoutCharacterRecord, ageOn, bornFrom, nextBirthday, yearlyIncome, yearlyPay, yearlyUpkeep,
-  withHomeFollowed, withThingsAlong, PROPERTY_USES, taxRates,
+  PROPERTY_USES, taxRates,
 } from "../../runtime/character.js";
 import { BodyAndLooks } from "./you/BodyAndLooks.jsx";
 import { POWER_ACTS, settingsOf, withPowerSetting } from "../../runtime/character.js";
@@ -473,7 +473,7 @@ export const SheetScreen = ({ which, onClose }) => {
     }
   };
   // (A new home of his moves his Schedule's home, as one the Advisor files does.)
-  const write = (change) => writeWorld((world) => { const before = normalizeCharacter(world?.character); const after = withThingsAlong(before, change(before)); return withNamesFollowed(world, { ...withHomeFollowed(world, before, after), character: after }); });
+  const write = (change) => writeWorld((world) => withOwnChange(world, change));
   // A record line filed as the Advisor's are (runtime/character.js fileCharacterReply), so his Fortune moves with it: a
   // company's Pay yourself and Put money in.
   const fileLine = async (line) => {
@@ -544,7 +544,6 @@ export const SheetScreen = ({ which, onClose }) => {
         {tab === "overview" && <CharacterHeader name={game.country} sheet={sheet} person={person} home={shownHome} date={game.gameDate} fortune={fortune} fmt={fmt} onMoney={() => openTab("wealth")}>{editOwn}</CharacterHeader>}
         {tab === "overview" && <OverviewTab sheet={sheet} worth={worth} fortune={fortune} fmt={fmt} date={game.gameDate} person={person} schedule={schedule} science={science} year={year} posts={posts} onPowers={() => openTab("powers")} />}
         {tab === "story" && <StorySoFar fmt={fmt} onClose={onClose} />}
-        {tab === "legend" && <YourLegend onClose={onClose} />}
         {tab === "wealth" && (<>
           {wornIdentity(sheet) ? <div style={{ ...card, border: "1px solid rgba(245,158,11,0.45)", color: "#fde68a", fontSize: "0.92rem" }}>{`You are ${wornIdentity(sheet).name} now: what you buy, spend and earn goes to him. His money and gear are under Who you are.`}</div> : null}
           {/* What he is worth in all (character.js netWorthOf): his Fortune, his share of his businesses, his possessions. */}

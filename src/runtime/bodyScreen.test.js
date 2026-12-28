@@ -104,3 +104,8 @@ test("he says himself that a thing is to drink or to smoke, and can take it back
   c = normalizeCharacter(withTakes(c, "phone", "", 1));
   assert.deepEqual([takeWord(one(c, "phone")), one(c, "phone").per], ["", undefined]);
 });
+test("what he takes in his hand changes places with what was in it, and nothing goes home by itself", () => {
+  const all = [{ id: "pack", name: "Backpack", slot: "back", wearing: true, holds: true }, { id: "one", name: "Rifle" }, { id: "two", name: "Shotgun" }, { id: "three", name: "Lamp" }], c = putAt(putAt(putAt(normalizeCharacter({ possessions: all }), "one", "right-hand"), "two", "bag:pack"), "three", "pockets"), it = (from, id) => from.possessions.find((item) => item.id === id);
+  const swapped = putAt(c, "two", "right-hand"); assert.equal(it(swapped, "two").place, "right-hand"); assert.equal(it(swapped, "one").inside, "pack"); assert.ok(it(swapped, "one").carried);
+  const lamp = putAt(c, "three", "right-hand"); assert.equal(it(lamp, "one").place, "pockets"); assert.ok(it(lamp, "one").carried); assert.equal(it(putAt(c, "one", "right-hand"), "one").place, "right-hand");
+});

@@ -1,8 +1,7 @@
 /*! Open Historia — who holds what up there, and what that makes of it © 2026 Nicholas Krol, AGPL-3.0-or-later (see LICENSE). */
 // `age.factions`, as it is kept (factions.js has how they come about, what they want and how they go):
 //
-//   id, kind    "company" | "countries" | "city" | "stars" | "governor" | "person"
-//   who         of "person": the id of whoever they followed (named.js), and `name` that one's name
+//   id, kind    "company" | "countries" | "city" | "stars" | "governor"
 //   post        the sector whose governor they stand behind ("r12", governed.js), and `name` whoever that was
 //   name        of a company or a group of countries; people are called by where they live, whatever that is called today
 //   since, of   the day it began, and what is theirs: places of a company, countries, a colony's id, or regions ("r12") and colonies
@@ -21,7 +20,7 @@ import { ageOf } from "./record.js";
 import { hearsHim } from "./workDone.js";
 
 const list = (value) => (Array.isArray(value) ? value : []), day = (value) => (isGameDate(value) ? value : ""), NONE = Object.freeze([]);
-export const FACTION_KINDS = Object.freeze(["company", "countries", "city", "stars", "governor", "person"]);
+export const FACTION_KINDS = Object.freeze(["company", "countries", "city", "stars", "governor"]);
 
 // --- What they ask for ---------------------------------------------------------------------------------------------------------------------
 // `asks`: after "The people of Ares". `thing`: by itself. `cut`: the part of what they bring him that stays with them for it. `more`, `grows`: how much more
@@ -64,8 +63,6 @@ export const WANTS = Object.freeze({
     yard: want("shipyards of their own", "want shipyards of their own", { months: 8, more: 0.1 }),
     go: want("their own rule", "want to rule themselves", { cut: 0.5 }),
   }),
-  // (Those who left with somebody, stands.js: they are only ever gone, and are his again or not.)
-  person: Object.freeze({ go: want("their own rule", "want to rule themselves", { cut: 0.5 }) }),
 });
 
 // --- As it is read --------------------------------------------------------------------------------------------------------------------------
@@ -82,7 +79,7 @@ export const factionBy = (world, id) => factionsOf(world).find((one) => one.id =
 export const tidyFaction = (one) => Object.fromEntries(Object.entries(one).filter(([key, value]) => key === "mood" || (value !== "" && value !== null && value !== undefined && !(Array.isArray(value) && !value.length))));
 
 // --- Whose a colony or a region is ------------------------------------------------------------------------------------------------------------
-const holders = new WeakMap(), PEOPLE = new Set(["city", "stars", "governor", "person"]);
+const holders = new WeakMap(), PEOPLE = new Set(["city", "stars", "governor"]);
 export const PEOPLE_KINDS = PEOPLE;
 const holdersOf = (world) => { const all = factionsOf(world); if (!holders.has(all)) holders.set(all, new Map(all.filter(({ kind }) => PEOPLE.has(kind)).flatMap((one) => one.of.map((key) => [key, one])))); return holders.get(all); };
 // The people whose colony ("colony-3") or region ("r12") it is, or null.

@@ -17,8 +17,8 @@ import { withFound } from "./tree.js";
 import { heIsOn } from "./whereHe.js";
 
 const same = (a, b) => { const [one, two] = [a, b].map((value) => String(value ?? "").replace(/\s+/g, " ").trim().toLowerCase().replace(/^the /, "")); return Boolean(one) && one === two; };
-// Faster than light, years before he would have worked it out himself. He still builds the ships.
-export const GIVES = Object.freeze(["Bending Space", "Warp One"]);
+// How space can be bent, years before he would have worked it out himself: the way to faster than light. Warp One he still finds, and he builds the ships.
+export const GIVES = Object.freeze(["Bending Space"]);
 
 // { place, lng, lat, key, opened } or null, where there is none.
 export const vaultOf = (world) => {

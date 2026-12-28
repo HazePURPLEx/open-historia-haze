@@ -11,7 +11,7 @@ import { addGameDays } from "../../gameDates.js";
 import { ruleNumber } from "../../rules/numbers.js";
 import { placeSaid } from "../places.js";
 import { pay } from "../program.js";
-import { barsOf, daysLeftOf, paceOf, stageOfWorld, withDaysOn } from "./green.js";
+import { barsOf, daysLeftOf, isHollow, isShaded, paceOf, stageOfWorld, withDaysOn } from "./green.js";
 import { holeNamed, HOLES } from "./holes.js";
 import { exoticAt, seedsAt } from "./exoticGifts.js";
 import { ageOf, withAge, withAgeOn } from "./record.js";
@@ -33,11 +33,11 @@ export const hasOf = (world, key) => { const n = ageOf(world).wares[key]; return
 export const loadsSaid = (n) => `${n.toLocaleString("en-GB")} ${n === 1 ? "load" : "loads"}`;
 
 // --- Living seeds -------------------------------------------------------------------------------------------------------------------------------------------
-/** The worlds he has made green, with people of his on them, and what each gives a month: [{ place, loads }]. */
+/** The worlds he has made green, with people of his on them, but for those that are frozen or without their heart (weapons.js), and what each gives a month: [{ place, loads }]. */
 export const seedWorlds = (world, date) => {
   const his = new Set(coloniesOf(world, date).filter((one) => !leftWith(world, one.id)).map(({ place }) => place));
   // (And where the light is alive, from the day people of his live there: exoticGifts.js.)
-  const { worlds } = ageOf(world), made = (place) => (!(worlds[place]?.first?.green || worlds[place]?.first?.earth) ? 0 : ruleNumber(world, stageOfWorld(barsOf(world, place)).key === "earth" ? "g-seeds-earth" : "g-seeds-green"));
+  const { worlds } = ageOf(world), made = (place) => !isHollow(world, place) && !isShaded(world, place) && (!(worlds[place]?.first?.green || worlds[place]?.first?.earth) ? 0 : ruleNumber(world, stageOfWorld(barsOf(world, place)).key === "earth" ? "g-seeds-earth" : "g-seeds-green"));
   return [...his].map((place) => ({ place, loads: made(place) + seedsAt(world, place) })).filter(({ loads }) => loads > 0);
 };
 export const sowDays = (world) => ruleNumber(world, "g-seeds-days");

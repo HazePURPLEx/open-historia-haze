@@ -2,6 +2,7 @@
 // As docs/integration/space-age/tree.json has them (a test holds the two together). Six lines, ten levels; `needs`: what is found first; `gives`: what
 // he gets by it, as he reads it; `moves`: the sum it moves, for whoever builds that; `opens`: it opens a new layer, or speeds everything up.
 // Its names are never sent to an AI, but for the nine that were on his Science tree before it (places.js SPACE_TECHS).
+import { ruleNumber } from "../../rules/numbers.js";
 import { RESEARCH, TREE_DIALS } from "./dials.js";
 import { EARTH_LINES, FURTHER_LINES, MORE } from "./techsMore.js";
 
@@ -105,9 +106,11 @@ const asked = new Map(), ASKED_MOST = 2000;
 export const techNamed = (name) => { if (typeof name !== "string") return lookUp(name); let one = asked.get(name); if (one === undefined) { if (asked.size >= ASKED_MOST) asked.clear(); asked.set(name, one = lookUp(name)); } return one; };
 // How many days it takes at plain pace with standard money: by its level, on Earth and in space; and a step by how many came before it.
 const takes = (tech) => RESEARCH.takes[tech.line] || 1, STEP_IS = RESEARCH.step, longer = ({ step }) => 1 + STEP_IS.more * (step - 1);
-export const daysOf = (tech) => (tech.step ? STEP_IS.days * longer(tech) : (tech.side === "earth" ? RESEARCH.earthDays : DAYS)[tech.level - 1]) * takes(tech);
+// (`world`: with the numbers his scenario has for these, on the Rules & AI page. One he deleted is a day.)
+const his = (world, id, usual) => (world?.builtInRules ? Math.max(1, ruleNumber(world, id)) : usual);
+export const daysOf = (tech, world = null) => (tech.step ? STEP_IS.days * longer(tech) : tech.side === "earth" ? RESEARCH.earthDays[tech.level - 1] : tech.level > 4 ? his(world, `c-days-${tech.level}`, DAYS[tech.level - 1]) : DAYS[tech.level - 1]) * takes(tech);
 // And the fewest days it takes, whoever he is and whatever he spends.
-export const leastOf = (tech) => (tech.step ? STEP_IS.least * longer(tech) : RESEARCH.least[tech.level - 1]) * takes(tech);
+export const leastOf = (tech, world = null) => (tech.step ? STEP_IS.least * longer(tech) : tech.level > 2 ? his(world, `c-least-${tech.level}`, RESEARCH.least[tech.level - 1]) : RESEARCH.least[tech.level - 1]) * takes(tech);
 // What it costs a year with standard money, by its level; and whether it is one of the late ones, which cost at least that and more by what space brings him (tree.js).
 export const costsOf = (tech) => (tech.step ? RESEARCH.late.least[tech.side] : (tech.side === "earth" ? RESEARCH.earthCosts : COSTS)[tech.level - 1]);
 export const isLate = (tech) => Boolean(tech.step) || (tech.side === "space" && tech.level >= RESEARCH.late.from);

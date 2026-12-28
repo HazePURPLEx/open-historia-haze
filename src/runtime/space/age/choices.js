@@ -7,9 +7,6 @@
 //   rich     two of his colonies want the same find                           asked on the day it is made (surprises.js)
 //   ship     a white ship watches from the edge of the solar system   asked on the first of the month it comes (meetings.js)
 //   dig      where people of his live they made two finds: which first?       about every eight months, on the day of the month's news (waits.js)
-//   leader   a fleet has nobody to lead it, and three offer (names.js)         on the day of the month's news
-//   person   an admiral or a governor asks for what they want (names.js)       the same
-//   stands   somebody wants his job, and says so a year ahead (stands.js)          on the first of a month, whatever else waits
 //   wish     a governor of his asks for something big (governors.js)             on the day of the month's news
 //
 // NOT ASKED AT ALL: what he has answered for good (always.js), and which find is dug first where a governor of his is on Automatic: they choose, by what they work
@@ -32,10 +29,8 @@ import { greenOn, withSeaName, WORLD_STAGES } from "./green.js";
 import { homesOf } from "./news.js";
 import { withFactionAnswer } from "./factions.js";
 import { withShipAnswer } from "./meetings.js";
-import { asksForLeader, asksOfNames, withNameAnswer, withOfficer } from "./names.js";
 import { asksOf } from "./programmes.js";
 import { ageOf, told, withAge } from "./record.js";
-import { withStandAnswer } from "./stands.js";
 import { coloniesOf, stageOf, STAGES, TOWN } from "./standing.js";
 import { treeOf } from "./knows.js";
 import { leftWith } from "./theirs.js";
@@ -86,9 +81,6 @@ export const withChoice = (world, player, id, answer, when) => {
   if (one.kind === "faction") return withFactionAnswer(world, player, one.about, answer, when);
   if (one.kind === "sea") { const done = withSeaName(world, one.about, answer, when); return done.problem ? { world, problem: done.problem } : { world: settledNow(done.world, one, when.date) }; }
   if (one.kind === "runner") { const done = answer ? withGovernor(world, one.about, answer, when) : { world }; return done.problem ? { world, problem: done.problem } : { world: settledNow(done.world, one, when.date) }; }
-  if (one.kind === "leader") { const done = answer && answer !== "no" ? withOfficer(world, player, one.about, answer, when) : { world }; return done.problem ? { world, problem: done.problem } : { world: settledNow(done.world, one, when.date) }; }
-  if (one.kind === "person") { const done = withNameAnswer(world, player, one.about, answer, when); return done.problem ? { world, problem: done.problem } : { world: settledNow(done.world, one, when.date) }; }
-  if (one.kind === "stands") return withStandAnswer(world, player, answer, when);
   if (one.kind === "wish") { const done = withWish(world, player, one, answer === "yes", when); return done.problem ? { world, problem: done.problem } : { world: settledNow(done.world, one, when.date) }; }
   if (one.kind === "rich") { const done = withRich(world, player, one, answer, when.date); return done.problem ? { world, problem: done.problem } : { world: settledNow(done.world, one, when.date) }; }
   if (one.kind === "ship") { const done = withShipAnswer(world, answer, when.date); return done.problem ? { world, problem: done.problem } : { world: settledNow(done.world, one, when.date) }; }
@@ -99,7 +91,7 @@ export const withChoice = (world, player, id, answer, when) => {
 
 // --- What he needn't be asked ------------------------------------------------------------------------------------------------------------------------------
 /** What his answer to one is as what he always answers (always.js); "" for one that can't stand. */
-export const standingAnswer = (one, answer) => (one.kind === "dig" ? FINDS[answer]?.gives || "" : one.kind === "runner" ? (answer === "robots" ? "robots" : String(answer).startsWith("local:") ? "local" : "") : one.kind === "sea" ? "theirs" : one.kind === "leader" ? (answer === "no" ? "no" : "") : one.kind === "rich" ? (answer === "share" ? "share" : "") : answer);
+export const standingAnswer = (one, answer) => (one.kind === "dig" ? FINDS[answer]?.gives || "" : one.kind === "runner" ? (answer === "robots" ? "robots" : String(answer).startsWith("local:") ? "local" : "") : one.kind === "sea" ? "theirs" : one.kind === "rich" ? (answer === "share" ? "share" : "") : answer);
 /** His answer, and from now on the same whenever it is asked. { world } or { world, problem }. */
 export const withChoiceAlways = (world, player, id, answer, when) => {
   const one = choicesOf(world).open.find((each) => each.id === id), own = one?.kind === "runner" && standingAnswer(one, answer), next = own && withSomebody(world, one.about, own, when.date);
@@ -131,8 +123,6 @@ const opened = (world, one, day) => withChoices(world, ({ open }) => ({ open: [.
 const rains = (stage) => WORLD_STAGES.indexOf(stage) >= WORLD_STAGES.findIndex(({ key }) => key === "rain");
 const comingUp = (world, player, day, monthly) => {
   const age = ageOf(world), { open, done, dug: last } = choicesIn(age), had = (id) => open.some((one) => one.id === id) || done.some((one) => one.id === id), all = [];
-  // (His people first: they ask once in years, and where his worlds grow fast a new one asks for a governor every month.)
-  if (monthly) all.push(...asksOfNames(world, player, day).filter(({ about }) => !open.some((one) => one.kind === "person" && one.about === about)), ...asksForLeader(world, day).filter(({ id }) => !had(id) && !open.some(({ kind }) => kind === "leader")).slice(0, 1));
   for (const place of Object.keys(age.worlds)) { const now = greenOn(world, place, day); if (rains(now.stage) && !now.sea && !had(`sea:${place}`)) all.push({ id: `sea:${place}`, kind: "sea", on: day, about: place, name: placeSaid(place) }); }
   for (const one of coloniesOf(world, day)) if (STAGES.indexOf(stageOf(one.people)) >= TOWN && !leftWith(world, one.id) && !governorAt(world, one.place) && ![...all, ...open, ...done].some(({ id }) => id === `runner:${one.place}`)) all.push({ id: `runner:${one.place}`, kind: "runner", on: day, about: one.place, name: placeName(one.place) });
   if (monthly) all.push(...wishesOn(world, player, day));
@@ -161,7 +151,7 @@ export const choicesPart = Object.freeze({
     const monthly = isNewsDay(day), about = ageOf(next).told.filter((row) => row.on === day && row.on > from && ["world", "stage"].includes(row.what)).map(({ id }) => colonyBy(next, id)?.place || id);
     if (monthly || about.length) for (const one of comingUp(next, player, day, monthly).filter((each) => monthly || about.includes(each.about))) {
       const without = answered(opened(next, one, day), player, one, day); if (without) { happened.push(...since(next, without)); next = without; continue; }
-      if (choicesOf(next).open.filter(({ kind }) => !["faction", "stands"].includes(kind)).length >= OPEN_MOST || !(room?.(next) > 0)) continue;
+      if (choicesOf(next).open.filter(({ kind }) => kind !== "faction").length >= OPEN_MOST || !(room?.(next) > 0)) continue;
       const row = { on: day, what: "choice", id: one.id, says: choiceSaid(one) };
       next = withAge(opened(next, one, day), (age) => told(age, row)); happened.push(row);
     }

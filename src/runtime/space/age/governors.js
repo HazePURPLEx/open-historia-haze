@@ -25,15 +25,13 @@ import { coverAt, daysBetween, flowsAt, routesOf, starAt, storeAt, withRoute } f
 import { farPiratesOn } from "./farPirates.js";
 import { fleetNamed, fleetsOf, priceOfShips, withOrder, withShips } from "./fleets.js";
 import { regionName } from "./galaxy.js";
-import { giftsOfPerson, governorAt, holderOfPost, MODES, GOALS, overIt, postOf, postsOf, quietSince, rankOf, ruleAt, sectorPost, starPost, wantsNothing, withFreed, withPost, withPosts } from "./governed.js";
+import { giftsOfPerson, governorAt, holderOfPost, MODES, GOALS, overIt, postOf, postsOf, quietSince, rankOf, ruleAt, sectorPost, starPost, wantsNothing, withPost, withPosts } from "./governed.js";
 import { BAR_TECHS, canGreen, worldTech } from "./green.js";
 import { byColonies, keptBy } from "./kept.js";
 import { knows } from "./knows.js";
 import { landSaid } from "./lands.js";
-import { ruleNumber } from "../../rules/numbers.js";
 import { LINES } from "./lines.js";
 import { localsAt } from "./locals.js";
-import { nameBy } from "./named.js";
 import { canRun, personOf, whoCanRun } from "./people.js";
 import { piratesOn } from "./pirates.js";
 import { isArmed } from "./raids.js";
@@ -72,7 +70,7 @@ export const whoCanGovern = (world, key, date) => {
   // (Promoted from a world to its star, and from either to their region, once they have governed for a year.)
   if (rank !== "world") for (const one of posts) if (one.key !== key && (overIt(one.key) === key || overIt(overIt(one.key)) === key) && diffGameDays(one.since, date) >= DIALS.served) { const { name, good, keen } = holderOfPost(world, one.key); ups.push({ id: one.run, name, good, keen, from: "post", at: one.key }); }
   const known = whoCanRun(world, date).filter(({ id }) => !ups.some((one) => one.id === id)).map(({ id, name }) => ({ id, name, ...giftsOfPerson(world, id), from: "known", at: at.get(id) || "" }));
-  const locals = rank === "world" ? localsOf(world, key, date).filter(({ id }) => !at.has(id) && !nameBy(world, id)).map(({ id, who }) => ({ id, name: who.name, good: who.good, keen: Boolean(who.keen), from: "local", at: "" })) : [];
+  const locals = rank === "world" ? localsOf(world, key, date).filter(({ id }) => !at.has(id)).map(({ id, who }) => ({ id, name: who.name, good: who.good, keen: Boolean(who.keen), from: "local", at: "" })) : [];
   return [...ups, ...known, ...locals, { id: "robots", name: "", good: "", keen: false, from: "robots", at: "" }];
 };
 const HELD = Object.freeze({ run: null, since: null, who: null, loyal: null, seen: null, gift: null });
@@ -85,9 +83,9 @@ export const withGovernor = (world, key, id, when) => {
   if (postOf(world, key).run === id || (!id && !postOf(world, key).run)) return { world };
   if (!id) return { world: withPost(world, key, () => HELD, date) };
   if (id !== "robots" && !whoCanGovern(world, key, date).some((one) => one.id === id)) return { world, problem: "They can't go." };
-  const named = nameBy(world, id), old = id === "robots" ? null : postsOf(world).find((one) => one.run === id), raised = old && RANKS.indexOf(rankOf(key)) > RANKS.indexOf(rankOf(old.key)), who = old?.who || (id.startsWith("local:") ? localsAt(key, date).find((one) => one.id === id)?.who : null) || (named ? { name: named.name, good: giftsOfPerson(world, id).good, ...(named.keen ? { keen: 1 } : {}), born: named.born } : null);
-  const loyal = wantsNothing(world, id) ? 100 : Math.min(100, (old?.loyal ?? named?.loyal ?? 55 + pickOf(`loyal ${id}`, 20)) + (raised ? DIALS.raised : 0));
-  return { world: withPosts(named && !old ? withFreed(world, id, date) : world, { ...(old ? { [old.key]: HELD } : {}), [key]: { ...seated(id, who, date, loyal), ...(!postOf(world, key).mode && usual(world, key) ? { mode: "auto" } : {}) } }, date) };
+  const old = id === "robots" ? null : postsOf(world).find((one) => one.run === id), raised = old && RANKS.indexOf(rankOf(key)) > RANKS.indexOf(rankOf(old.key)), who = old?.who || (id.startsWith("local:") ? localsAt(key, date).find((one) => one.id === id)?.who : null);
+  const loyal = wantsNothing(world, id) ? 100 : Math.min(100, (old?.loyal ?? 55 + pickOf(`loyal ${id}`, 20)) + (raised ? DIALS.raised : 0));
+  return { world: withPosts(world, { ...(old ? { [old.key]: HELD } : {}), [key]: { ...seated(id, who, date, loyal), ...(!postOf(world, key).mode && usual(world, key) ? { mode: "auto" } : {}) } }, date) };
 };
 /** Gives what is governed for him to one of those who grew up there, where there is one: what people who want a leader of their own ask (factions.js). */
 export const withOneOfTheirs = (world, key, date) => {
@@ -222,7 +220,7 @@ const moods = (world, day) => {
 };
 // Who is gone, and who takes over by themselves: the best of those who live there, or an AI where nobody has yet.
 const gone = new WeakMap(), deadIn = (world) => { const circle = world?.circle; if (!circle || typeof circle !== "object") return new Set(); if (!gone.has(circle)) gone.set(circle, new Set(normalizeCircle(circle).people.filter(({ status }) => status === "dead").map(({ id }) => id))); return gone.get(circle); };
-const leaves = (world, { run, who }, day) => (who ? (ageOn(who.born, day) ?? 0) >= ruleNumber(world, "p-stops") : deadIn(world).has(run) || (day.endsWith("-01-01") && !canRun(world, personOf(world, run), day)));
+const leaves = (world, { run, who }, day) => (who ? (ageOn(who.born, day) ?? 0) >= DIALS.stops : deadIn(world).has(run) || (day.endsWith("-01-01") && !canRun(world, personOf(world, run), day)));
 const after = (world, key, day, had) => {
   const homes = homesUnder(world, key, day), many = new Map(); for (const one of homes) many.set(one.place, (many.get(one.place) || 0) + one.people);
   const [place] = [...many].reduce((most, one) => (one[1] > most[1] ? one : most), ["", 0]), one = place && localsOf(world, place, day).find(({ id }) => !had.has(id)); return one ? seated(one.id, one.who, day, 55 + pickOf(`loyal ${one.id}`, 20)) : seated("robots", null, day);

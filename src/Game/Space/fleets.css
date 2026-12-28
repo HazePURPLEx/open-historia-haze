@@ -36,5 +36,10 @@
 .oh-space > nav .oh-space-page { border-color: rgba(214, 165, 75, .5); color: #f0cd8b; }
 .oh-space aside .oh-space-go { scroll-margin-bottom: 1.2rem; }
 .oh-space .oh-ship { background: none; display: block; grid-column: 1 / -1; height: auto; inset: auto; justify-self: center; max-width: 100%; position: static; }
+.oh-space aside .oh-fleet-design { align-items: center; background: rgba(244, 241, 234, .04); border: 1px solid var(--line); border-radius: 12px; color: var(--ink); column-gap: .8rem; cursor: pointer; display: grid; font: inherit; grid-template-columns: auto 1fr; margin: 0 0 .9rem; padding: .45rem .8rem; text-align: left; width: 100%; }
+.oh-space aside .oh-fleet-design:hover { background: rgba(244, 241, 234, .08); }
+.oh-fleet-design .oh-ship { grid-column: 1; grid-row: 1 / 3; }
+.oh-fleet-design b { align-self: end; font-size: 1rem; font-weight: 700; }
+.oh-fleet-design span { align-self: start; color: var(--soft); font-size: .86rem; }
 .oh-space-jobs button[data-locked] .oh-ship { opacity: .5; }
 @media (max-height: 800px) { .oh-fleet-dos { gap: .3rem; } .oh-fleet-dos button { min-height: 2.15rem; padding-block: .1rem; } }
