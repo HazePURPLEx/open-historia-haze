@@ -1,0 +1,47 @@
+/*! Open Historia — what the plants and animals of other worlds are drawn with © 2026 Nicholas Krol, AGPL-3.0-or-later (see LICENSE). */
+// Their own colours and bumps (bring.js) in the light and the air of the place (walk/air.js). By night what glows does so by itself, plants lean in the wind, and what has no bones moves here as well:
+//   "maw"      the mouth shuts by `bite` (0 to 1) and its head is turned by `aim`: two numbers of each one of them (`state`)
+//   "drifter"  opens and shuts like a bell, its arms trail     "snail"  one wave after another goes through its foot     "worm"  the same through all of it, and its head swings
+import { BufferAttribute, BufferGeometry, DoubleSide, MeshStandardMaterial } from "three";
+import { FAR, SKY } from "../../walk/air.js";
+
+// Where the mouth is on its plant, in the measure of its file: the hinge, and the way it looks.
+const JAW = "vec3(-.005,.315,-.055)", WAY = "vec2(-.2425,.9701)";
+const MOVES = {
+  maw: `{float head=smoothstep(.10,.30,p.y),reach=smoothstep(.02,.09,length(p.xz-vec2(-.02,.0)))*step(.17,p.y);vec3 h=${JAW};vec2 w=${WAY};vec3 q=p-h;float fore=dot(q.xz,w),side=dot(q.xz,vec2(w.y,-w.x)),a=atan(q.y,fore),r=length(vec2(fore,q.y)),k=a>-.3?smoothstep(2.6,.7,a):smoothstep(-.95,-.5,a);k*=step(.165,p.y);float to=-.3+(a+.3)*mix(1.,.10,state.y*k);fore=cos(to)*r+state.y*.07*head;q.y=sin(to)*r;q.xz=w*fore+vec2(w.y,-w.x)*side*(1.+.10*state.y*k);p=h+q;float t=state.x*head,c=cos(t),s=sin(t);p.xz=mat2(c,-s,s,c)*p.xz;turned=mat3(c,0.,-s,0.,1.,0.,s,0.,c);}`,
+  drifter: `{float beat=sin(moves*2.1),in_=smoothstep(.20,.30,p.y),low=1.-smoothstep(.02,.30,p.y);p.xz*=1.+in_*beat*.075;p.y+=in_*beat*-.012+low*beat*.006;vec2 v=vec2(sin(moves*1.6-p.y*13.+p.x*9.),cos(moves*1.3-p.y*11.+p.z*8.));p.xz+=v*low*low*.045;p.y+=sin(moves*1.9+p.x*12.+p.z*9.)*low*.012;}`,
+  snail: `{float foot=1.-smoothstep(.03,.13,p.y),w=sin(p.z*34.+moves*5.);p.y+=foot*max(0.,w)*.008;p.z+=foot*cos(p.z*34.+moves*5.)*.006;float up=smoothstep(.14,.30,p.y)*smoothstep(.10,.20,p.z);p.x+=up*sin(moves*1.1+p.x*30.)*.018;p.y+=up*sin(moves*.7)*.006;}`,
+  worm: `{float w=sin(p.z*20.+p.y*14.-moves*4.);p+=normal*w*.006;float fore=smoothstep(-.05,.26,p.z)*smoothstep(.07,.16,p.y);p.x+=fore*sin(moves*.8)*.05;p.y+=fore*sin(moves*1.13)*.03;}`,
+};
+/** `all`: what everything there is drawn with (walk/scene.js); `it`: bringThing's; `night`: { value }, 0 by day to 1; `wind`: how far it leans at its top, in its own height; `kind`: one of MOVES; `many`: many of them in one go; `glows`: how brightly; `dull`: it never shines, like needles. */
+export const wildStuff = (all, it, { night, wind = 0, kind = "", many = true, glows = 1, dull = false } = {}) => {
+  const m = new MeshStandardMaterial({ map: it.map, normalMap: it.slopes, side: DoubleSide }), tall = it.high.y - it.low.y;
+  m.onBeforeCompile = (s) => {
+    Object.assign(s.uniforms, all, { night }); if (!many) s.uniforms.moves = m.userData.moves;
+    s.vertexShader = s.vertexShader.replace("#include <common>", `#include <common>\nvarying vec3 vAt;uniform float seconds;${many ? "" : "uniform float moves;"}${kind === "maw" ? "attribute vec2 state;" : ""}`)
+      .replace("#include <beginnormal_vertex>", `#include <beginnormal_vertex>\nmat3 turned=mat3(1.);vec3 p=position;${many ? "float moves=seconds;" : ""}${MOVES[kind] || ""}objectNormal=turned*objectNormal;`)
+      .replace("#include <begin_vertex>", `vec3 transformed=p;${wind && many ? `{float h=clamp(p.y/${tall.toFixed(4)},0.,1.),a=dot(instanceMatrix[3].xz,vec2(.071,.053)),g=.6+.4*sin(seconds*.31+a*.4);vec2 to=vec2(sin(seconds*1.15+a)+.45*sin(seconds*2.7+a*2.3),.7*sin(seconds*.93+a*1.3+1.)+.35*sin(seconds*3.1+a))*g;transformed.xz+=to*h*h*${(wind * tall).toFixed(5)}+vec2(sin(seconds*2.3+p.y*30.+a),cos(seconds*1.9+p.x*26.+a))*h*${(wind * tall * 0.16).toFixed(5)};}` : ""}`)
+      .replace("#include <project_vertex>", "#include <project_vertex>\n{vec4 q=vec4(transformed,1.);\n#ifdef USE_INSTANCING\nq=instanceMatrix*q;\n#endif\nvAt=(modelMatrix*q).xyz;}");
+    s.fragmentShader = s.fragmentShader.replace("#include <common>", `#include <common>\nvarying vec3 vAt;uniform float night;${SKY}${FAR}`).replace("#include <map_fragment>", "vec4 own=texture2D(map,vMapUv);diffuseColor.rgb*=own.rgb;")
+      .replace("#include <roughnessmap_fragment>", `vec4 bumps=texture2D(normalMap,vNormalMapUv);float roughnessFactor=${dull ? "1." : "clamp(bumps.b*.95+.05,.12,1.)"};`).replace("#include <normal_fragment_maps>", "{vec3 b=vec3(bumps.xy*2.-1.,0.);b.z=sqrt(max(0.,1.-dot(b.xy,b.xy)));normal=normalize(tbn*b);}")
+      .replace("#include <opaque_fragment>", `outgoingLight+=own.rgb*own.rgb*(1.-own.a)*2.*${glows.toFixed(2)}*(.10+1.9*night);outgoingLight=seenFar(outgoingLight,vAt,cameraPosition);\n#include <opaque_fragment>`);
+  };
+  if (!many) m.userData.moves = { value: 0 }; m.customProgramCacheKey = () => `wild-${kind}-${many}-${wind}-${tall.toFixed(3)}-${glows}-${dull}`; return m;
+};
+
+/** Two flat pictures that cross, one wide and one high, for a tree far off. Which tree it is comes with each of them (`cell`: its column and row on the picture, 8 by 3; the view from the side is three rows on). */
+export const flatShape = () => {
+  const g = new BufferGeometry(), pos = [], nor = [], uv = [], index = [];
+  for (const side of [0, 1]) { const n = pos.length / 3; for (const [u, v] of [[0.02, 0], [0.98, 0], [0.98, 0.99], [0.02, 0.99]]) { const a = u - 0.5; pos.push(...(side ? [0, v, -a] : [a, v, 0])); const l = Math.hypot(a * 0.9, 1, 0.25); nor.push(...(side ? [0.25 / l, 1 / l, (-a * 0.9) / l] : [(a * 0.9) / l, 1 / l, 0.25 / l])); uv.push(u, 1 - v + side * 3); } index.push(n, n + 1, n + 2, n, n + 2, n + 3); }
+  g.setAttribute("position", new BufferAttribute(Float32Array.from(pos), 3)); g.setAttribute("normal", new BufferAttribute(Float32Array.from(nor), 3)); g.setAttribute("uv", new BufferAttribute(Float32Array.from(uv), 2)); g.setIndex(index); return g;
+};
+export const flatStuff = (all, map, tone = 1.5) => {
+  const m = new MeshStandardMaterial({ map, alphaTest: 0.4, alphaToCoverage: true, side: DoubleSide, roughness: 0.95 });
+  m.onBeforeCompile = (s) => {
+    Object.assign(s.uniforms, all);
+    s.vertexShader = s.vertexShader.replace("#include <common>", "#include <common>\nattribute vec2 cell;varying vec3 vAt;uniform float seconds;").replace("#include <uv_vertex>", "#include <uv_vertex>\nvMapUv=(uv+cell)/vec2(8.,6.);")
+      .replace("#include <begin_vertex>", "vec3 transformed=position;transformed.x+=sin(seconds*1.15+dot(instanceMatrix[3].xz,vec2(.071,.053)))*position.y*position.y*.012;").replace("#include <project_vertex>", "#include <project_vertex>\nvAt=(modelMatrix*instanceMatrix*vec4(transformed,1.)).xyz;");
+    s.fragmentShader = s.fragmentShader.replace("#include <common>", `#include <common>\nvarying vec3 vAt;${SKY}${FAR}`).replace("#include <map_fragment>", `#include <map_fragment>\n{vec2 a=dFdx(vMapUv)*vec2(1024.,1536.),b=dFdy(vMapUv)*vec2(1024.,1536.);float l=.5*log2(max(max(dot(a,a),dot(b,b)),1.));diffuseColor.a=min(1.,diffuseColor.a*(1.+l*.35));diffuseColor.rgb*=${tone.toFixed(2)};}`)
+      .replace("#include <normal_fragment_begin>", "vec3 normal=normalize(vNormal);vec3 nonPerturbedNormal=normal;float faceDirection=1.;").replace("#include <opaque_fragment>", "outgoingLight-=reflectedLight.directSpecular*.9;outgoingLight=seenFar(outgoingLight,vAt,cameraPosition);\n#include <opaque_fragment>");
+  }; m.customProgramCacheKey = () => `wild-flat-${tone}`; return m;
+};

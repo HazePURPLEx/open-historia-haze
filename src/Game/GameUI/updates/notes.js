@@ -53,6 +53,23 @@ import { RELEASES } from "./notesReleases.js";
 // The updates since the notice existed, newest first (new ones at the top); with the past (notesPast.js) they
 // make UPDATES, newest first by date.
 const NEW_UPDATES = [
+  // Plants, animals and firs one walks among on living worlds (docs/integration/space-age/next/wild.md).
+  {
+    id: "2027-01-wild-worlds",
+    kind: "minor",
+    date: "2027-01-01",
+    banners: [{
+      title: "Living worlds are alive",
+      items: [
+        "Get out of your ship on a living world and walk among what grows there: glowing trees as tall as houses, thorn globes, glass plants. Every world has its own mix of sixteen plants, and they light up at night.",
+        "One of them is mostly mouth. It turns its head to you, and snaps if you come too close. It can't hurt you.",
+        "Beetles as big as horses live in the jungles. They mind their own business and walk away from you.",
+        "Delta Pavonis III is one great swamp, with eight animals that live nowhere else: a walking mushroom giant, a snail as big as a car, jellyfish that hang in the air and five more.",
+        "Firs grow on worlds you make green, Mars too, and on cold seas where something lives.",
+        "All of them are in the book of life with a picture. You can give them your own names.",
+      ],
+    }],
+  },
   // Space, and time that runs by itself, for whoever plays as a country (docs/integration/live-time/space-as-a-country.md).
   {
     id: "2027-01-space-as-a-country",
