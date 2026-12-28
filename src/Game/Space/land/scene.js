@@ -87,7 +87,8 @@ export const createLanding = ({ fly, on: renderer, canvas, place, mark, city, cr
   // --- Seeing it. `eye`: where he looks on from, in metres here, and `turn` the way he looks.
   const draw = (dt, eye, turn, fov) => {
     const up = shownHigh(site, eye), over = ready ? lie.over(eye) : up, own_ = ready ? walk.all : null; left = Math.max(0, left - dt / 1.1);
-    if (ready) { const still = open.round(eye, Math.max(0, over), dt > 0 ? 4 : 400); if (still < 60) laid = Math.min(1, laid + dt / 0.6); } const much = ready ? laid * (1 - smooth(0.2 * site.top, 0.48 * site.top, up)) : 0;
+    if (ready) { const still = open.round(eye, Math.max(0, over), dt > 0 ? 4 : 400); if (still < 60 || up < 0.25 * site.top) laid = Math.min(1, laid + dt / 0.6); } // (Low down a coarse ground is still better than the picture from space, whose hills are only painted.)
+    const much = ready ? laid * (1 - smooth(0.2 * site.top, 0.48 * site.top, up)) : 0;
     camera.position.copy(eye); camera.quaternion.copy(turn); camera.fov = fov; camera.aspect = width / height; camera.near = Math.max(0.12, Math.min(400, over * 0.03)); camera.far = Math.max(60000, up * 9 + 60000); camera.updateProjectionMatrix(); camera.updateMatrixWorld(true);
     if (own_) { own_.thins.value.y = smooth(2500, 26000, up); own_.thins.value.z = smooth(25, 450, over); if (!calm) own_.seconds.value += dt; }
     // (Close to the ground of a world with air nothing of the picture behind is seen.)
