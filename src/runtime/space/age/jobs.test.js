@@ -8,6 +8,7 @@ import { holdOf, withHoldLost, withLoaded } from "./hold.js";
 import { jobBy, JOB_KINDS, jobSaid, jobsAt, jobsOf, jobsTaken, ROAD_PIRATES, vesselBy, withJobGiven, withJobLeft, withJobLost, withJobFlown, withJobTaken, jobPlay, jobsHere, jobGoal, withVesselNow } from "./jobs.js";
 import { lawAt } from "./law.js";
 import { ageOf } from "./record.js";
+import { roadOn } from "./roads.js";
 import { worldsRound } from "./stars.js";
 
 const DAY = "2060-01-01", ME = "Zed Smith", FAR = worldsRound("tau-ceti")[0].key;
@@ -44,6 +45,7 @@ test("loads are taken aboard where they lie, and paid for where they go", () => 
 test("a job given back hangs there again; one that is lost takes only its loads", () => {
   const now = month(), job = of(now, "smuggle"), { world: next } = withJobTaken(now, job.id, { date: NOW, at: job.at }); assert.equal(job.law, "other:carriers"); assert.equal(job.at, "h3");
   assert.equal(jobBy(withJobLeft(next, job.id, NOW).world, job.id).state, "open"); assert.equal(holdOf(withJobLeft(next, job.id, NOW).world).length, 0);
+  const less = jobBy(withJobLeft(withJobFlown(next, ME, job.id, { ended: "again", loads: 4 }, NOW).world, job.id, NOW).world, job.id); assert.equal(less.goal.many, 4); assert.equal(less.pays.money, Math.round(job.pays.money * 0.4));
   const lost = withJobLost(next, job.id, NOW).world; assert.equal(jobBy(lost, job.id).state, "failed"); assert.equal(holdOf(lost).length, 0); assert.equal(fortuneOf(lost, ME), 1e6); assert.equal(ageOf(lost).pilot.ships.length, 1);
 });
 test("a bounty is paid once its ship is down, by a battle or by its own row, and only once", () => {
@@ -51,6 +53,9 @@ test("a bounty is paid once its ship is down, by a battle or by its own row, and
   const down = { ...next, hisSpace: { ...next.hisSpace, age: { ...next.hisSpace.age, battles: [battle] } } }, paid = (from) => fortuneOf(run(from, NOW, 3), ME) - 1e6;
   assert.equal(paid(next), 0); assert.equal(paid(down), job.pays.money); assert.equal(paid(withVesselNow(next, job.goal.target, "wreck")), job.pays.money);
   const save = of(now, "rescue"), helped = withVesselNow(withJobTaken(now, save.id, { date: NOW, at: "" }).world, save.goal.target, "flying"); assert.equal(paid(helped), save.pays.money);
+});
+test("whoever sets off the day a job comes up is there before its last day", () => {
+  const now = month(drifter({ hisSpace: undefined, tree: undefined })); for (const one of jobsOf(now)) { const at = one.at === "earth" ? "earth" : { h1: "saturn", h2: "mars", h3: "jupiter" }[one.at], road = roadOn(now, "earth", at, one.on); assert.ok(!road || road.arrives < one.until, one.id); }
 });
 test("too late: an offer is gone, and loads that never came are stolen", () => {
   const now = month(), job = of(now, "deliver"), { world: next } = withJobTaken(now, job.id, { date: NOW, at: job.at }), late = run(next, NOW, 400);

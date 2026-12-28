@@ -388,6 +388,7 @@ import { todayBlock } from "../../runtime/gameToday.js";
 import { applyGovernmentOps, governmentChangesSinceSkip, governmentHand, governmentInHand, institutionsAtWork, institutionsNamedIn, isGovernmentNews, keepsGovernment, readGovernmentLines, settleGovernment, skipGovernmentBlock, speakerGovernmentBlock } from "../../runtime/government.js";
 import { advisorHouseholdBlock, dueSoon, herBedroomBlock, herRecordBlock, householdNews, isPrivateChannelChat, keeperBlock, householdPeople, keepsHousehold, normalizeHousehold, settleArrangements, skipCultsBlock, skipHouseholdBlock, withContactsTexted, withGifts, withHouseholdStats } from "../../runtime/household.js";
 import { settleExpecting, withNightCame } from "../../runtime/expecting.js";
+import { settleFamily } from "../../runtime/family/livingOn.js";
 import { wantsLine, withFormOnNight } from "../../runtime/lust.js";
 import { noteHouseholdContact } from "./householdFiling.js";
 import { isPersonContact } from "../../runtime/contacts.js";
@@ -582,6 +583,7 @@ import { lovedCloseness, lovedPace, spotText } from "../../runtime/herSpot.js";
 import { impactOf, sizeText } from "../../runtime/sizeImpact.js";
 import { pactsTonight } from "../../runtime/dicksBook.js";
 import { skipNightsBlock, withSkipNights } from "../../runtime/skipNights.js";
+import { withToWrite } from "../../runtime/rules/locks.js";
 import { strikingSkipText } from "../../runtime/strikingPeople.js";
 import { withHerReminded, fedTonight, herMirrorText, mirrorsBlock, settleMirrors } from "../../runtime/mirrors.js";
 import { tidyLife } from "../../runtime/tidyLife.js";
@@ -3733,7 +3735,7 @@ const buildJumpLiveState = async ({ variables = {}, lookups = null, reminders = 
     if (web) blocks.push(web);
     // And the line for a night with a woman already his (runtime/skipNights.js).
     const nights = keepsPerson(world) ? skipNightsBlock(world, { player: leaderOf(world, playerName) || playerName, date: normalizeString(game?.gameDate) }) : "";
-    if (nights) blocks.push(nights);
+    if (nights) blocks.push(withToWrite(nights));
   }
   // The Warlord's Ledger (runtime/warlordsLedger.js): his enemies and his turf, carried on, and the lines that move them.
   if (!amendRetry) {
@@ -11845,7 +11847,8 @@ const applySimulationResult = async ({
     // Each pregnancy and child lived through the period's days, the births in them (runtime/expecting.js). No request.
     // (Children were born on their day while he was away: runtime/space/age/stopped.js withThoseLeft.)
     const lived = away ? { world: worldWithImpacts, births: [] } : settleExpecting(worldWithImpacts, normalizeString(baseGame.gameDate), normalizeString(nextGame.gameDate));
-    worldWithImpacts = lived.world;
+    // And his grown children, and those after them, live on by themselves (runtime/family/livingOn.js). No request.
+    worldWithImpacts = away ? lived.world : settleFamily(lived.world, normalizeString(baseGame.gameDate), normalizeString(nextGame.gameDate), { player: normalizeString(nextGame.country) || normalizeString(baseGame.country) });
     const born = { household: normalizeHousehold(worldWithImpacts.household), births: lived.births };
     worldWithImpacts = withHouseholdStats(worldWithImpacts, normalizeString(nextGame.country) || normalizeString(baseGame.country));
     const toldBefore = new Set(dueSoon(before, baseGame.gameDate).map((item) => `${item.date}|${item.text}`));
@@ -15614,8 +15617,8 @@ export const findSomebodyNew = async ({ words = "", signal } = {}) => {
   try { await mutateWorldState((latest) => {
     if (leftCampaign(campaign)) return null;
     const cast = COUNTRIES_WITH_A_CAST.flatMap((country) => castOf(country)).map((one) => one.name), records = householdPeople(latest.household).map((one) => (typeof one === "string" ? one : one?.name));
-    // (Nor is it himself, his child, an enemy, one of his companies or something he built.)
-    const sheet = latest.character || {}, own = [normalizeString(bundle.game?.country), ...[sheet.identities, sheet.businesses, sheet.builds, sheet.ais, sheet.rivals, latest.household?.children, latest.ventures?.ventures].flatMap((rows) => (Array.isArray(rows) ? rows : []).map((one) => normalizeString(one?.name)))].filter(Boolean);
+    // (Nor is it himself, his child or one who comes after them, an enemy, one of his companies or something he built.)
+    const sheet = latest.character || {}, own = [normalizeString(bundle.game?.country), ...[sheet.identities, sheet.businesses, sheet.builds, sheet.ais, sheet.rivals, latest.household?.children, latest.household?.family, latest.ventures?.ventures].flatMap((rows) => (Array.isArray(rows) ? rows : []).map((one) => normalizeString(one?.name)))].filter(Boolean);
     const { world: next, ...rest } = withSomebodyNew(latest, payload, { date, taken: [...normalizeCircle(latest.circle).people.map((person) => person.name), ...records, ...cast, ...own] });
     found = rest;
     return rest.made ? next : null;

@@ -45,7 +45,7 @@ export const markOf = (world, name, { date = "", household = normalizeHousehold(
   const card = findPerson(world?.circle, name, { loose: false }), known = clean(card?.name) || name;
   const same = (record) => fold(record?.name) === fold(known) || fold(record?.name) === fold(name);
   const ages = [...household.brides, ...household.girlfriends, ...household.profiles, ...household.lovers, ...household.contacts].filter(same).map((record) => record.age);
-  const said = [bySaid(card?.born, date), ...ages.map(byAge)];
+  const said = [bySaid(card?.born, date), ...ages.map(byAge), ...list(household.family).filter(same).map((row) => bySaid(row.born, date))];
   if (said.includes("under") || childByCard(card) || !adultByRecords(household, known)) return "child";
   const adult = said.includes("adult") || (card?.grown === "adult" && !bornOpen(card.born, date) && !ages.some(ageOpen));
   return !adult ? "" : isAgeless(card) ? "ageless" : "adult";
@@ -109,6 +109,7 @@ export const sceneGate = (world, names, { date = "", ageOnly = false, family = !
     const same = (record) => fold(record?.name) === fold(known) || fold(record?.name) === fold(name);
     const age = ageSaid(world, name, { date, household });
     if (family && household.children.some((child) => isChild(child, [known, name], normalizeBorn(card?.born)))) return no(`${known} is your child.`);
+    if (family && list(household.family).some((row) => isChild(row, [known, name], normalizeBorn(card?.born)))) return no(`${known} is family.`);
     if (family && isFamily(household, card, name, same)) return no(`${known} is family.`);
     // (Said of its words where nothing else says it, as he may know them to be of somebody else.)
     if (age === "under") return no(card && card.grown !== "child" && childByCard(card) && bySaid(card.born, date) === "adult" ? `What is written on ${known}'s card says they are under 18.` : `${known} is under 18.`);
