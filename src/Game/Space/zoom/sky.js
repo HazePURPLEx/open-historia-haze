@@ -35,11 +35,11 @@ export const createStars = (canvas) => {
   let width = 1, height = 1, ratio = 1;
   const add = (one, order) => { one.renderOrder = order; one.frustumCulled = false; scene.add(one); return one; };
 
-  // Far behind everything once he is among the stars: the same from wherever he looks, so it never moves.
+  // Far behind everything once he is among the stars: the same from wherever he is, so it moves only as he goes round a black hole (`go`).
   const back = (() => {
     const many = 1500, dice = sameDice(41), { tint, big } = starsOf(many, 99), flat = new Float32Array(many * 3); for (let i = 0; i < many * 3; i += 1) flat[i] = i % 3 === 2 ? 0 : dice() * 2 - 1;
     const g = keep(new THREE.BufferGeometry()); g.setAttribute("position", new THREE.BufferAttribute(flat, 3)); g.setAttribute("tint0", new THREE.BufferAttribute(tint, 3, true)); g.setAttribute("big", new THREE.BufferAttribute(big, 1));
-    const m = keep(new THREE.ShaderMaterial({ ...GLOW, depthTest: false, uniforms: { ratio: { value: 1 }, much: { value: 0 } }, fragmentShader: DOT, vertexShader: "attribute vec3 tint0; attribute float big; uniform float ratio, much; varying vec3 tint; varying float seen; void main() { tint = tint0; seen = much * (.25 + .4 * big); gl_PointSize = (1.6 + big * 1.5) * ratio; gl_Position = vec4(position.xy, .999, 1.); }" })); add(new THREE.Points(g, m), 0); return m;
+    const m = keep(new THREE.ShaderMaterial({ ...GLOW, depthTest: false, uniforms: { ratio: { value: 1 }, much: { value: 0 }, go: { value: new THREE.Vector2() } }, fragmentShader: DOT, vertexShader: "attribute vec3 tint0; attribute float big; uniform float ratio, much; uniform vec2 go; varying vec3 tint; varying float seen; void main() { tint = tint0; seen = much * (.25 + .4 * big); gl_PointSize = (1.6 + big * 1.5) * ratio; gl_Position = vec4(mod(position.xy + 1. + go * 2., 2.) - 1., .999, 1.); }" })); add(new THREE.Points(g, m), 0); return m;
   })();
   // The clouds of gas between the stars, and the sky each star has behind it.
   const gas = keep(cloudPicture(renderer)), clouds = keep(createClouds(gas.texture, 200, 0.34)), sky_ = keep(createBackdrop(renderer, gas.texture)); add(clouds.mesh, 0.5); add(sky_.mesh, 0.4); let baked = false, homeSky = { key: "", much: 0 };
@@ -113,13 +113,15 @@ export const createStars = (canvas) => {
   // (The Ring lies flatter than the worlds go round, so that he sees far into it.)
   const worldsAt = (spot, far_) => round.flatMap(({ one }, n) => (one.field && lastPlaces[n] ? [{ ...spot(lastPlaces[n]), size: one.size / far_ }] : [])); let lastPlaces = [];
   const point = new THREE.Vector3(), LEANS = new THREE.Euler(-0.42, 0.16, 0);
+  // (`about`: how far round the black hole he is at he has gone, { turn, tilt }, and `much` of the sky's own turning with it: twice its width for once round.)
+  const STILL = { turn: 0, tilt: 0, much: 0 };
   // `view`: { x, y, far }. `stars`: rows for `dots`. `star`: the one he is at, { x, y, tint, much }. `places`: where each of its worlds is, { x, y, much, sun, spin }.
-  const draw = ({ view, stars, star, places, lines, sky, hoop: round_ = null, works = [], seconds = 0, home, homeMuch = 0, gap = 16, loose = 0, ball: near = null, few = 1 }) => {
-    lastPlaces = places; const { x, y, far } = view, l = ln(far), spot = (at) => ({ x: (at.x - x) / far, y: (at.y - y) / far }); back.uniforms.much.value = sky; if (!baked) { gas.bake(); baked = true; }
+  const draw = ({ view, stars, star, places, lines, sky, hoop: round_ = null, works = [], seconds = 0, home, homeMuch = 0, gap = 16, loose = 0, ball: near = null, few = 1, about = STILL }) => {
+    lastPlaces = places; const { x, y, far } = view, l = ln(far), spot = (at) => ({ x: (at.x - x) / far, y: (at.y - y) / far }); back.uniforms.much.value = sky * (1 + about.much); const go = back.uniforms.go.value.set((-about.turn / Math.PI) * about.much, about.tilt * 0.28 * about.much); if (!baked) { gas.bake(); baked = true; }
     // (A star with another beside it is two dots; a black hole is none.)
     const seen = []; for (const row of stars) { if (row.one.hole) continue; seen.push(row); if (row.one.pair) { const k = ((row.size * 0.2) / row.at.k); seen.push({ ...row, rx: row.rx + k, ry: row.ry - k * 0.5, size: row.size * 0.62, tint: LIGHT[row.one.pair] }); } } dots.show(seen);
-    holes.draw(stars.filter(({ one }) => one.hole).map((row) => ({ one: row.one, x: row.rx, y: row.ry, size: row.size, much: row.seen * holeSeen(row.size) })).filter(({ much }) => much > 0), width, height, seconds);
-    clouds.show(cloudsAround(view)); if (homeSky.key !== home.key) homeSky = { key: home.key, much: 0 }; homeSky.much = Math.min(1, homeSky.much + gap / 900); sky_.draw(home, homeMuch * homeSky.much, width * ratio, height * ratio);
+    holes.draw(stars.filter(({ one }) => one.hole).map((row) => ({ one: row.one, x: row.rx, y: row.ry, at: row.at, size: row.size, much: row.seen * holeSeen(row.size), ...(row.one.key === home?.key ? { turn: about.turn, tilt: about.tilt } : null) })).filter(({ much }) => much > 0), width, height, seconds, ratio);
+    clouds.show(cloudsAround(view)); if (homeSky.key !== home.key) homeSky = { key: home.key, much: 0 }; homeSky.much = Math.min(1, homeSky.much + gap / 900); sky_.draw(home, homeMuch * homeSky.much, width * ratio, height * ratio, go);
     const at_ = spot(home), dot = (2 * HALF_LENS) / height; comets.draw({ star: at_, far, much: loose, lines, dot, seconds }); rocks.draw({ star: at_, far, much: loose, fields: worldsAt(spot, far), ball: near && { ...near, ...spot(near), size: near.size / far }, seconds, tall: height / 2 / HALF_LENS, ratio, few });
     for (const { m, wide } of grains) { const much = clamp((wide * 5.6 - far) / (wide * 2.4), 0, 1), cx = x / wide, cy = y / wide, a = Math.floor(cx), b = Math.floor(cy); m.uniforms.much.value = much; m.uniforms.k.value = wide / far; m.uniforms.off.value.set(a - cx, b - cy); m.uniforms.mid.value.set(((a % 512) + 512) % 512, ((b % 512) + 512) % 512); }
     fire.mesh.visible = Boolean(star) && star.much > 0.003;
