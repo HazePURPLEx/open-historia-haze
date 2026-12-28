@@ -348,6 +348,8 @@ export const cancelScene = async (...args) => (await gameplay()).cancelScene(...
 export const answerPhoneText = async (...args) => (await gameplay()).answerPhoneText(...args);
 export const answerPhoneGift = async (...args) => (await gameplay()).answerPhoneGift(...args);
 export const speakOnPhone = async (...args) => (await gameplay()).speakOnPhone(...args);
+// To somebody's face, in a city of his (gameplay.js speakFaceToFace).
+export const speakFaceToFace = async (...args) => (await gameplay()).speakFaceToFace(...args);
 export const answerPhoneGroup = async (...args) => (await gameplay()).answerPhoneGroup(...args);
 export const findDates = async (...args) => (await gameplay()).findDates(...args);
 // Somebody he has not met, one request a press (People, gameplay.js findSomebodyNew).

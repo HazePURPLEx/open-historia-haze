@@ -56,16 +56,17 @@ export const withGoods = (world, goods, count, { holder = "", date = "" } = {}) 
 };
 
 // Bought: { world, paid, problem }. A second of the same goes on the first's stack. As one of his identities it is that man's.
-export const buyFrom = (world, player, { id = "", many = 1, date = "" } = {}) => {
+// `off`: hundredths off the price, where he buys from somebody who came down for him, and `told`: what his bank or his cash says of it then (talk/dealer.js).
+export const buyFrom = (world, player, { id = "", many = 1, date = "", off = 0, told = "" } = {}) => {
   const goods = goodsById(id);
   const count = Math.max(1, Math.min(100, Math.trunc(Number(many)) || 1));
   if (!goods) return { world, paid: 0, problem: "It isn't sold here." };
-  const cost = cents(goodsPrice(world, goods) * count);
+  const cost = cents(cents(goodsPrice(world, goods) * (1 - off / 100)) * count);
   const { name: holder, bank, cash } = purseOf(world, player), inCash = Boolean(goods.secret) && ruleHolds(world, "n-cash"), has = inCash ? cash : bank;
   if (has === null || !(Number(has) >= cost)) return { world, paid: 0, problem: inCash ? "You don't have that much in cash." : "You don't have that much." };
   const before = normalizeCharacter(world?.character);
   if (!hadOf(before, goods, holder) && before.possessions.length >= mostOf("m-possessions")) return { world, paid: 0, problem: "You own as much as the game can keep. Let something go first." };
-  const out = withMoneyOut(world, player, { amount: cost, text: `Bought online: ${count > 1 ? `${count}× ` : ""}${goods.secret ? "a private order" : goods.name}`, date, from: holder, cash: inCash });
+  const out = withMoneyOut(world, player, { amount: cost, text: told || `Bought online: ${count > 1 ? `${count}× ` : ""}${goods.secret ? "a private order" : goods.name}`, date, from: holder, cash: inCash });
   if (!(out.paid > 0)) return { world, paid: 0, problem: "Your bank couldn't pay for it." };
   return { world: withGoods(out.world, goods, count, { holder, date }), paid: out.paid, problem: "" };
 };
