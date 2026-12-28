@@ -62,10 +62,11 @@
 .oh-space.oh-space-map > aside { background: rgba(15, 19, 24, .95); border: 1px solid var(--line); border-radius: 16px; bottom: auto; max-height: calc(100vh - 4.6rem - 3.4rem - var(--oh-modes-up, 0px)); overscroll-behavior: contain; padding: 1rem 1.2rem 1.2rem; position: fixed; right: calc(5.25rem + var(--oh-right-drawer-safe-offset, 0px) + env(safe-area-inset-right, 0px)); top: calc(4.6rem + env(safe-area-inset-top, 0px)); width: 25.5rem; z-index: 9990; }
 .oh-space-map > aside > h2 { font-size: 1.6rem; font-weight: 800; line-height: 1.15; margin: .2rem 0 .3rem; }
 /* (All five stand in one row, with a number on two of them.) */
+/* (How many wait on a page stands on the corner of its button, so that all six stay on one line.) */
 .oh-space-tabs { display: flex; flex-wrap: wrap; gap: .2rem; margin: 0 0 .5rem; }
-.oh-space-tabs button { background: transparent; border: 1px solid rgba(244, 241, 234, .2); border-radius: 999px; color: var(--soft); cursor: pointer; font-family: inherit; font-size: .85rem; font-weight: 700; min-height: 2.3rem; padding: .2rem .32rem; }
+.oh-space-tabs button { background: transparent; border: 1px solid rgba(244, 241, 234, .2); border-radius: 999px; color: var(--soft); cursor: pointer; font-family: inherit; font-size: .85rem; font-weight: 700; min-height: 2.3rem; padding: .2rem .32rem; position: relative; }
 .oh-space-tabs button[aria-pressed=true] { background: rgba(214, 165, 75, .14); border-color: var(--gold); color: var(--ink); }
-.oh-space-tabs i { background: var(--gold); border-radius: 999px; color: #14100a; font-size: .76rem; font-style: normal; font-weight: 800; margin-left: .22rem; padding: 0 .32rem; }
+.oh-space-tabs i { background: var(--gold); border-radius: 999px; color: #14100a; font-size: .76rem; font-style: normal; font-weight: 800; line-height: 1.35; padding: 0 .32rem; position: absolute; right: -.15rem; top: -.45rem; }
 /* The last thing he did today, at the foot of the card whatever is above it. */
 .oh-space-map > aside > .oh-space-back { align-items: center; background: #1b222a; border-top: 1px solid var(--line); bottom: -1.2rem; display: flex; font-size: .9rem; gap: .7rem; margin: .6rem -1.2rem -1.2rem; padding: .35rem .7rem .35rem 1.2rem; position: sticky; z-index: 1; }
 .oh-space-back > span { flex: 1; line-height: 1.25; min-width: 0; overflow-wrap: anywhere; }

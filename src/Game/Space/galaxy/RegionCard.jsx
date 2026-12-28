@@ -57,7 +57,7 @@ export function RegionCard({ world, player, when, said, at, go, onTree, onFactio
     {young.length > 0 && <article><small>Who lives here</small>{young.map((one) => <YoungRow key={one.id} one={one} onOpen={() => onLife(one.id)} />)}</article>}
     {own && <RegionPirates {...{ world, player, when, said, at, go, onTree }} />}
     {own && !holder?.left && <WorksHere {...{ world, when, said, at }} />}
-    {own && !holder?.left && <Governor world={world} player={player} post={sectorPost(n)} when={when} said={said} />}
+    {own && !holder?.left && <Governor world={world} player={player} post={sectorPost(n)} when={when} said={said} go={go} />}
     {own && !own.run && !holder?.left && <p className="oh-space-under">With a governor of its own a region brings in a quarter more.</p>}
     <HolesHere n={n} go={go} />
     <article>
