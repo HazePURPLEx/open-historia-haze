@@ -27,7 +27,7 @@ They come in this order, at least 6 months apart, on the first of a month, by wh
 
 ## Not done
 - The white ship is the picture "Design how the aliens look" made for it, drawn from their own model. The other ships of the Liss come with the battles.
-- Not played by hand in a whole game yet. Trade, presents and a treaty with the Liss: below.
+- Trade, presents and a treaty with the Liss: below, with a game played by hand from the start.
 
 # Dealing with the Liss, from the day of their visit
 
@@ -46,12 +46,17 @@ Two things that are not numbers: what they bring goes to his star that is shorte
 ## Where it is
 - `src/runtime/space/age/liss.js`: all of it, kept in `age.others.liss` (`traded`, `gave`, `treaty`, `news`). The mood is `others.js`'s own: a mark for each thing he did.
 - `src/Game/Space/others/PeopleCard.jsx`: the page. The words for each reason: `peopleSaid.js`. The row on the solar system's card opens it.
-- There is no picture of a Liss: it waits for the owner's yes to their looks. It belongs at the top of the first card.
+- The picture on it, `public/space-age/liss.webp`, is cut from "Design how the aliens look". The owner's word that the Liss look good: 28 December, 17:40.
 
 ## Checked
 - `liss.test.js`: every deal, every number changed or deleted, a year in one skip and in 365, and that no AI is told. The random checks in `scripts/space-age/check/` deal with them too: 25 long skips and 25 with the Earth stopped, none different.
 - Played in Chromium, 1600 by 900, in a script's game of 2041: a trade, a present, a treaty signed and ended, "Take it back" (his space the same to the last byte), two skips of a month. None of the requests to the pretend AI had the Liss in it.
-- Not played from a new game by hand.
+- Played by hand from a new game, 1 January 2016 to 30 January 2025, with £50 billion put into the test save so that it went quickly: the relic on 1 January 2017, the signal on 1 October 2020, the white ship on 1 February 2022, the visit on 1 January 2025. The last three stood first or second under "Space" on the page after the skip (the relic's page was not looked at), and all four on the card of the solar system. With an ordinary player's money, and with the slower climb, all of it comes later.
+- Mended after it: the news of the visit has their picture, and a press on it opens their page (before, "Space" led to wherever he had last been). It promised that he can talk with them, which is switched off. The first trade offered cost £7.8bn for food from the Earth; it begins now with the one that costs least.
+
+## Seen while playing, left as it is
+- The white ship stands past Pluto, and the solar system opens too near to show it: he has to turn the wheel two notches out. The question about it doesn't say so.
+- Nothing tells him that people at another star are what brings them in. In December 2022, with Arks found, "What you need next" named four things nearer home, and neither an Ark nor a star.
 
 ## The AI: nothing yet
 `TOLD.liss` in `dials.js` is off, and nothing any AI gets has the Liss in it (`liss.test.js`). Written and waiting for the owner's yes, in `lissTold.js`:

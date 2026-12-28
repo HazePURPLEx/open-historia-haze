@@ -3,11 +3,12 @@
 // runtime/space/age/liss.js, and each press has its Undo. The talk (LissTalk.jsx) is switched off with TOLD.liss, dials.js.
 import React, { useState } from "react";
 import { TOLD } from "../../../runtime/space/age/dials.js";
-import { goodsOfTrade, LISS, lissOn, lissPresent, lissRule, lissTold, regionsSaid, tradeOf, treatyTakes, withLissPresent, withLissTrade, withLissTreaty, withoutLissTreaty } from "../../../runtime/space/age/liss.js";
+import { cheapestTrade, goodsOfTrade, LISS, lissOn, lissPresent, lissRule, lissTold, regionsSaid, tradeOf, treatyTakes, withLissPresent, withLissTrade, withLissTreaty, withoutLissTreaty } from "../../../runtime/space/age/liss.js";
 import { hasMet, othersOf, POWERS } from "../../../runtime/space/age/others.js";
 import { starNamed } from "../../../runtime/space/age/stars.js";
 import { daySaid, moneySaid } from "../spaceView.js";
 import { LissTalk } from "./LissTalk.jsx";
+import { PeoplePicture } from "./PeoplePicture.jsx";
 import { moodWord, pointsSaid, WHY } from "./peopleSaid.js";
 import "../factions.css";
 import "./others.css";
@@ -16,12 +17,9 @@ import "./others.css";
 export const peoplesMet = (world, date) => othersOf(world).filter(({ id }) => POWERS[id] && hasMet(world, id, date));
 const many = (value) => Math.round(value).toLocaleString("en-GB"), starSaid = (star) => (star === "sun" ? "the Sun" : starNamed(star)?.name || "");
 
-// Their mark: a wave, on the colour of their sea.
-const Mark = ({ id }) => <svg className="oh-people-mark" viewBox="0 0 58 40" aria-hidden="true"><rect width="58" height="40" fill={POWERS[id].colour} /><path d="M8 27q10-20 21 0t21 0" fill="none" stroke="#f4f1ea" strokeWidth="5" /></svg>;
-
 function Trade({ world, player, when, said, now }) {
   const rule = (id) => lissRule(world, id);
-  const { date } = when, goods = goodsOfTrade(world, date), [want, setWant] = useState(goods[1].key), [give, setGive] = useState(goods[0].key), trade = tradeOf(world, want, give, date), name = (key) => goods.find((one) => one.key === key).name.toLowerCase();
+  const { date } = when, goods = goodsOfTrade(world, date), [first] = useState(() => cheapestTrade(world, date)), [want, setWant] = useState(first.want), [give, setGive] = useState(first.give), trade = tradeOf(world, want, give, date), name = (key) => goods.find((one) => one.key === key).name.toLowerCase();
   // (What they bring and what he gives are never the same: picking the one moves the other on.)
   const pick = (set, other, setOther, was) => (event) => { const key = event.target.value; if (key === other) setOther(was); set(key); };
   return <article>
@@ -57,7 +55,8 @@ export function PeopleCard({ world, player, when, said }) {
   const { name, word } = POWERS[LISS], heard = lissTold(world);
   return <>
     <article>
-      <div className="oh-faction-head"><Mark id={LISS} /><h3 data-no-translate="">{name}</h3></div>
+      <PeoplePicture id={LISS} />
+      <div className="oh-faction-head"><h3 data-no-translate="">{name}</h3></div>
       <p className="oh-space-says">{word}. You have known them since <span className="oh-people-day" data-no-translate="">{daySaid(now.met)}</span>.</p>
       <span className="oh-faction-mood" data-mood={now.mood >= 70 ? "high" : now.mood < 25 ? "low" : undefined}><b>{moodWord(now.mood)}</b><i><u style={{ width: `${now.mood}%` }} /></i><em data-no-translate="">{now.mood}</em></span>
     </article>

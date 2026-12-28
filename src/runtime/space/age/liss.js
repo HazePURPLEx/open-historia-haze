@@ -53,6 +53,11 @@ export const tradeOf = (world, want, give, date) => {
   const gets = bringsOf(world, want, date), each = lissRule(world, "trade-for"), gives = each ? Math.ceil(gets / each) : 0, { has, price } = goodsFor(world, "sun", give, gives, date);
   return { gets, gives, to: goesTo(world, want, date), has, price };
 };
+/** What the page begins with: { want, give }, the two that cost him the least from the Earth, for the one his star is shortest of where several cost the same. */
+export const cheapestTrade = (world, date) => {
+  const short = (line) => coverAt(world, goesTo(world, line, date), line, date), all = goes().flatMap(({ key: want }) => goes().filter(({ key }) => key !== want).map(({ key: give }) => ({ want, give, price: tradeOf(world, want, give, date).price, short: short(want) })));
+  const { want, give } = all.sort((a, b) => a.price - b.price || a.short - b.short)[0]; return { want, give };
+};
 const row = (date, says) => (age) => told(age, { on: date, what: "liss", id: LISS, says });
 /** { world } or { world, problem }. */
 export const withLissTrade = (world, player, { want = "", give = "" } = {}, { date }) => {

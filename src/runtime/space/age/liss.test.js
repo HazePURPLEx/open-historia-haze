@@ -8,7 +8,7 @@ import { ruleNumber } from "../../rules/numbers.js";
 import { TOLD } from "./dials.js";
 import { storeAt } from "./economy.js";
 import { galaxyPrompt } from "./galaxyAdvisor.js";
-import { goodsOfTrade, lissOn, lissPresent, lissTold, LISS_TELL, tradeOf, treatyTakes, withLissPresent, withLissTrade, withLissTreaty, withoutLissTreaty } from "./liss.js";
+import { cheapestTrade, goodsOfTrade, lissOn, lissPresent, lissTold, LISS_TELL, tradeOf, treatyTakes, withLissPresent, withLissTrade, withLissTreaty, withoutLissTreaty } from "./liss.js";
 import { COUNT_MOST, lissCount, lissPrompt, lissSaid, PROMPT_MOST } from "./lissTold.js";
 import { monthsOn, withKnown } from "./others.js";
 import { withOrders } from "./orders.js";
@@ -39,6 +39,10 @@ test("a trade: what he picks comes to his star that is shortest of it, for less 
   assert.equal(mood(done.world, DAY), START + DIALS.trade[0]); assert.ok(withLissTrade(done.world, HIM, { want: "building", give: "people" }, when("2060-12-31")).problem);
   assert.ok(!withLissTrade(done.world, HIM, { want: "ships", give: "people" }, when(monthsOn(DAY, DIALS.every))).problem); assert.equal(mood(done.world, monthsOn(DAY, DIALS.trade[1])), START);
   for (const odd of [{ want: "building", give: "building" }, { want: "energy", give: "people" }, {}]) assert.ok(withLissTrade(now, HIM, odd, when(DAY)).problem);
+});
+
+test("the page begins with the trade that costs him nothing, for what he is shortest of", () => {
+  const some = met({ goods: { sun: { ships: 1e5 }, [STAR]: { people: 1e5, building: 0, ships: 1e5, short: { building: 40 } } } }); assert.deepEqual(cheapestTrade(some, DAY), { want: "building", give: "ships" }); assert.equal(tradeOf(some, "building", "ships", DAY).price, 0);
 });
 
 test("what isn't in store comes from the Earth for its price, and with no money there is no trade", () => {
