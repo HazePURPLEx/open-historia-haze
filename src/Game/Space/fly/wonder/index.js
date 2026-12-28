@@ -5,14 +5,16 @@ import * as THREE from "three";
 import { GLTFLoader } from "three/examples/jsm/loaders/GLTFLoader.js";
 import { sameDice } from "../../../../runtime/space/age/galaxyShape.js";
 import { seedOf } from "../../../../runtime/space/age/madeGround.js";
-import { createBeast, createSwarm } from "./beasts.js";
+import { createSwarm } from "./beasts.js";
 import { createDrones } from "./drones.js";
 import { createMoon, createPlumes } from "./fountains.js";
 import { createHeavens } from "./heavens.js";
 import { createAurora, createStorms } from "./polar.js";
 import { createComet, createFarFight, createFlare } from "./rare.js";
+import { createMaw } from "./maw.js";
 import { createRingIce } from "./rings.js";
 import { createTraffic, createYard } from "./traffic.js";
+import { createWeaver } from "./weaver.js";
 
 const V = (x = 0, y = 0, z = 0) => new THREE.Vector3(x, y, z), Q = () => new THREE.Quaternion(), NORTH = V(0, 1), BASE = import.meta.env?.BASE_URL || "/", clamp = (v, low = 0, high = 1) => Math.max(low, Math.min(high, v)), soft = (v) => { const t = clamp(v); return t * t * (3 - 2 * t); };
 const models = new Map(), modelOf = (name) => { if (!models.has(name)) models.set(name, new GLTFLoader().loadAsync(`${BASE}space-age/wonders/${name}.glb`).catch((error) => { models.delete(name); throw error; })); return models.get(name); };
@@ -49,32 +51,35 @@ export const createWonders = ({ seen, calm = false, light = false }) => {
     const its = createYard({ at: V(), turn: Q(), key: size === "twin" ? "twin" : "wheel", open: 0.25 + 2.2 * (1 - done) }), q = Q(), spot = V(), rim = its.wide / 2, many = light ? 8 : 18, swarm = createDrones(drone, (seconds) => Array.from({ length: many }, (_, n) => { const a = n * 0.7 + seconds * 0.045 * (n % 2 ? 1 : -1), works = n % 3 > 0, r = rim * (works ? 1.02 : 0.55 + 0.3 * Math.sin(n + seconds * 0.05)), one = V(Math.cos(a) * r, Math.sin(a) * r, 3 * Math.sin(seconds * 0.4 + n) + (works ? 0 : 7)).applyQuaternion(its.group.quaternion).add(its.group.position); return { at: one, front: its.group.position.clone().sub(one), up: V(0, 0, 1).applyQuaternion(its.group.quaternion), sparks: works && !calm }; })), group = new THREE.Group(); group.add(its.group, swarm.group);
     return { group, set: (of) => { drive.turned(ball, q); its.group.position.copy(spot.copy(at).applyQuaternion(q)).add(ball.at); its.group.quaternion.copy(q).multiply(turn); its.group.updateMatrixWorld(true); its.set(of); swarm.set(of); }, dispose: () => { its.dispose(); swarm.dispose(); } };
   };
-  // The one that lives in the storms of Jupiter. Where he flies low over the clouds it comes up ahead of him now and then, lit from inside by the storm, and goes down again.
+  // The one that lives in the storms of Jupiter. Where he flies low over the clouds, towards the night, a storm gathers far ahead of him; something in it uncoils, slowly, and goes down again, and the storm goes with it.
   const weaver = (ball, drive, model) => {
-    const beast = createBeast(model, "weaver"), LONG = 34, middle = V(), at = V(), up = V(), q = Q(), dice = sameDice(3); let begun = -1, waits = 12, home = null, front = null, was = 0; beast.group.visible = false;
+    const beast = createWeaver(model, { r: ball.r, steps: light ? 70 : 140, scale: light ? 0.34 : 0.5, calm }), GATHERS = 9, LONG = 62, q = Q(), up = V(), front = V(), dice = sameDice(3); let begun = -1, waits = 8, home = null, his = null, was = 0; beast.group.visible = false;
     return { group: beast.group, set: (how) => {
-      const dt = Math.min(0.1, how.seconds - was); was = how.seconds; const high = how.at.distanceTo(ball.at) - ball.r; if (begun < 0 && high < 1400) waits -= dt;
-      if (begun < 0 && waits <= 0) { const mine = nearHim(ball, drive, how), ahead = level(mine.clone().normalize(), how.ahead.clone().applyQuaternion(drive.turned(ball, Q()).invert())); front = ahead; home = mine.addScaledVector(ahead, 1700).addScaledVector(across(ahead, mine), 260 * (dice() < 0.5 ? 1 : -1)).normalize(); begun = how.seconds; }
-      if (begun < 0) return; const t = how.seconds - begun, rise = soft(t / 9) * soft((LONG - t) / 9); if (t > LONG) { begun = -1; waits = 60 + 60 * dice(); beast.group.visible = false; return; }
-      drive.turned(ball, q); up.copy(home).applyQuaternion(q); const ahead = level(up, front.clone().applyQuaternion(q)), flash = calm ? 0.35 : Math.max(0, Math.sin(t * 2.1) * Math.sin(t * 5.3 + 1)) ** 3 * 1.4; middle.copy(ball.at); at.copy(up).multiplyScalar(ball.r - 640 + 760 * rise).add(middle); beast.group.visible = true;
-      beast.put({ at, front: up.clone().addScaledVector(ahead, -0.95).addScaledVector(across(ahead, up), 0.2 * Math.sin(t * 0.4)), up: ahead.addScaledVector(up, 0.6), size: 430, floor: { middle, r: ball.r }, flash }); beast.set(how);
+      const dt = Math.min(0.1, how.seconds - was); was = how.seconds; const high = how.at.distanceTo(ball.at) - ball.r, sunward = up.copy(how.at).sub(ball.at).normalize().dot(how.sun); if (begun < 0 && high < 1400 && sunward < 0.35) waits -= dt;
+      if (begun < 0 && waits <= 0) { const mine = nearHim(ball, drive, how), ahead = level(mine.clone().normalize(), how.ahead.clone().applyQuaternion(drive.turned(ball, Q()).invert())); his = ahead.clone().negate(); home = mine.addScaledVector(ahead, 2300).addScaledVector(across(ahead, mine), 620 * (dice() < 0.5 ? 1 : -1)).normalize(); begun = how.seconds; }
+      if (begun < 0) return; const t = how.seconds - begun; if (t > LONG + GATHERS) { begun = -1; waits = 60 + 60 * dice(); beast.group.visible = false; return; }
+      drive.turned(ball, q); up.copy(home).applyQuaternion(q); beast.put({ middle: ball.at, up, ahead: front.copy(his).applyQuaternion(q), rise: soft((t - 4) / 20) * soft((LONG - t) / 16), t, much: soft(t / GATHERS) * soft((LONG + GATHERS - t) / GATHERS), day: 0.55 * soft((up.dot(how.sun) + 0.16) / 0.5) }); beast.set(how);
     }, dispose: beast.dispose };
   };
-  // The maw of a cloud of gas: first its red lights far off, then itself, and it keeps by him for a while, slower than he can fly. Then it goes back.
+  // The maw. A cloud gathers far ahead of him, lit from inside; something black crosses before that light, turns to him and comes out of it. It keeps by him for a while, slower than he can fly, and goes back into its cloud.
   const maw = (model) => {
-    const beast = createBeast(model, "maw"), at = V(), to = V(), go = V(), side = V(), LONG = 110, SEES = 1500; let begun = -1, waits = 9, was = 0; beast.group.visible = false;
+    const beast = createMaw(model, { steps: light ? 48 : 90, scale: light ? 0.34 : 0.5 }), at = V(), heart = V(), to = V(), go = V(), side = V(), lit = V(), glow = V(), away = V(), up = V(0, 1), GATHERS = 8, LONG = 95, NEAREST = 640; let begun = -1, waits = 6, was = 0, trail = 0.6; beast.group.visible = false;
     return { group: beast.group, set: (how) => {
-      const dt = Math.min(0.1, how.seconds - was); was = how.seconds; const { up } = how.camera; side.copy(how.ahead).cross(up).normalize(); if (begun < 0) { waits -= dt; if (waits > 0) return; begun = how.seconds; at.copy(how.at).addScaledVector(how.ahead, SEES).addScaledVector(side, 420).addScaledVector(up, 130); beast.group.visible = true; }
-      const t = how.seconds - begun, leaves = t > LONG; if (leaves) to.copy(at).sub(how.at).normalize().multiplyScalar(4000).add(at); else to.copy(how.at).addScaledVector(how.ahead, 300).addScaledVector(side, 120).addScaledVector(up, 85);
-      go.copy(to).sub(at); const off = go.length(); at.addScaledVector(go, (Math.min(95, off * 0.5) * dt) / Math.max(off, 0.01)); const far = at.distanceTo(how.at), close = clamp((1300 - far) / 900); if (far > SEES * 1.4 && t > 20) { begun = -1; waits = 90; beast.group.visible = false; return; }
-      // (It never comes nearer than it is large.)
-      if (far < 210) at.sub(how.at).setLength(210).add(how.at); beast.put({ at, front: go.copy(how.at).sub(at).addScaledVector(side, 50 * Math.sin(t * 0.3)), up, size: 130, fog: 0.97 * (1 - close) ** 0.55, light: 0.25 + 0.75 * close }); beast.set(how);
+      const dt = Math.min(0.1, how.seconds - was); was = how.seconds;
+      if (begun < 0) { waits -= dt; if (waits > 0) return; begun = how.seconds; up.copy(how.camera.up); away.copy(how.ahead); side.copy(away).cross(up).normalize(); up.copy(side).cross(away); heart.copy(how.at).addScaledVector(away, 2500).addScaledVector(side, 60); at.copy(heart).addScaledVector(side, 460).addScaledVector(away, -120); lit.copy(heart).addScaledVector(away, 270).addScaledVector(up, 140); }
+      const t = how.seconds - begun, goes = soft((t - LONG) / 14); if (t > LONG + 26) { begun = -1; waits = 70; beast.group.visible = false; return; }
+      // First across before the light, then to where he is; at the end back to where it came from.
+      const comes = soft((t - GATHERS) / 7); if (goes > 0) to.copy(heart).addScaledVector(away, 200); else if (comes > 0) to.copy(how.at).addScaledVector(how.ahead, NEAREST).addScaledVector(side, 130).addScaledVector(up, 40); else to.copy(heart).addScaledVector(side, -320).addScaledVector(away, -120);
+      go.copy(to).sub(at); const off = go.length(), quick = (comes > 0 ? 40 + 95 * comes : 55) * Math.min(1, off / 260), step = Math.min(quick * dt, off); if (off > 0.01) at.addScaledVector(go, step / off); trail += (0.6 + quick / 110 - trail) * Math.min(1, dt); const far = at.distanceTo(how.at);
+      // (It never comes nearer than it is large. Its cloud comes after it.)
+      if (far < NEAREST * 0.9) at.sub(how.at).setLength(NEAREST * 0.9).add(how.at); go.copy(at).sub(how.at).normalize(); if (comes > 0 && goes <= 0) { to.copy(at).addScaledVector(go, 860); heart.lerp(to, Math.min(1, dt * 0.22)); lit.lerp(glow.copy(heart).addScaledVector(go, 260).addScaledVector(up, 140), Math.min(1, dt * 0.22)); }
+      const close = clamp((2100 - far) / 1300), beat = calm ? 0.9 : 0.8 + 0.2 * Math.sin(t * 0.5); beast.put({ at, up, front: glow.copy(how.at).sub(at).addScaledVector(side, -900 * (1 - comes) + 60 * Math.sin(t * 0.3)).addScaledVector(up, 40), heart, trail, gas: soft(t / GATHERS) * soft((LONG + 26 - t) / 9), lights: [{ at: lit, tint: [1, 0.36, 0.17], much: 2.2 * beat, wide: 760 }, { at: heart.clone().addScaledVector(side, -820).addScaledVector(up, 420).addScaledVector(go, -450), tint: [0.75, 0.32, 0.42], much: 0.1, wide: 1100 }, { at: at.clone().addScaledVector(up, 130).addScaledVector(go, 520), tint: [1, 0.4, 0.24], much: 1.3 * close, wide: 430 }, { at: at.clone().addScaledVector(side, -620).addScaledVector(up, 420).addScaledVector(go, -120), tint: [0.72, 0.42, 0.55], much: 0.6 * close * close, wide: 560 }] }); beast.set(how);
     }, dispose: beast.dispose };
   };
   // A swarm that drifts across his way. Where he has left it behind, another is ahead of him.
-  const swarm = (model) => {
-    const its = createSwarm(model, { many: light ? 18 : 44 }), at = V(), up = V(0, 1); let there = false, grown = 0;
-    return { group: its.group, set: (how) => { if (!there || at.distanceTo(how.at) > 2400) { there = true; grown = 0; up.copy(how.camera.up); at.copy(how.at).addScaledVector(how.ahead, 1100).addScaledVector(up, 60); } grown = Math.min(1, grown + how.dt / 6); its.put({ at, up, much: soft(grown) }); its.set(how); }, dispose: its.dispose };
+  const swarm = () => {
+    const its = createSwarm({ many: light ? 20 : 56, fine: light ? 0.6 : 1 }), at = V(), up = V(0, 1); let there = false, grown = 0, since = 0;
+    return { group: its.group, set: (how) => { if (!there || at.distanceTo(how.at) > 2400) { there = true; grown = 0; since = 16; up.copy(how.camera.up); at.copy(how.at).addScaledVector(how.ahead, 1500).addScaledVector(up, 60); } since += how.dt * (calm ? 0.4 : 1); grown = Math.min(1, grown + how.dt / 9); its.put({ at, up, much: soft(grown), since }); its.set(how); }, dispose: its.dispose };
   };
   // What scene.js hangs up: `rows`: [{ near(how): whether he is near enough, make(how): the part or a promise of it }].
   const holder = (rows) => {
@@ -104,7 +109,7 @@ export const createWonders = ({ seen, calm = false, light = false }) => {
   };
   /** At another star. `star`: its key. Gives { sky(renderer, had): the sky there instead of the one it had, or null } with what scene.js hangs up. */
   const elsewhere = (star) => {
-    const lives = livesAt(star), always = () => true, rows = lives === "maw" ? [{ near: always, make: async () => maw(await modelOf("maw")) }] : lives === "swarm" ? [{ near: always, make: async () => swarm(await modelOf("jellyfish")) }] : [];
+    const lives = livesAt(star), always = () => true, rows = lives === "maw" ? [{ near: always, make: async () => maw(await modelOf("maw")) }] : lives === "swarm" ? [{ near: always, make: () => swarm() }] : [];
     // (Pirates that are at a place of his: their fight is seen from afar till he goes in.)
     if (!calm) rows.push({ near: always, make: (how) => { if (!seen().raid) return null; const side = across(how.ahead, how.camera.up); return createFarFight({ at: how.at.clone().addScaledVector(how.ahead, 2600).addScaledVector(side, 900).addScaledVector(how.camera.up, 420), across: side, up: how.camera.up.clone(), wide: 520 }); } });
     const sky = lives !== "maw" ? null : (renderer, had) => { const gas = createHeavens(renderer, { side: light ? 768 : 1536, glory: 2.1, many: light ? 9000 : 26000 }); had.group.children[0].visible = false; had.group.children[1].visible = false; const group = new THREE.Group(); group.add(gas.group, had.group); return { group, set: (how) => { gas.set(how); had.set(how); }, dispose: () => { gas.dispose(); had.dispose(); } }; };
