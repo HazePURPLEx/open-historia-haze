@@ -22,7 +22,7 @@ export const signsOf = (world, colony, date) => {
   if (storm) signs.push({ at: colony.plots.find((one) => PORTS.has(standsOn(one, date)))?.at ?? -1, text: storm, tone: "red" });
   if (by) signs.push({ at: -1, text: by.ai ? "Your AI governs here" : `${by.name} governs here`, tone: "" });
   const now = surpriseOn(world, date), farm = now?.kind === "crop" && now.at === colony.id ? colony.plots.find((one) => standsOn(one, date) === "farm") : null; if (farm) signs.push({ at: farm.at, text: "This harvest won't come in", tone: "red" });
-  if (!faction?.left) for (const one of colony.plots) if (one.on > date) signs.push({ at: one.at, text: `${districtOf(one.what).name}, ready ${soonSaid(one.on, date)}`, tone: "gold" });
+  if (!faction?.left) for (const one of colony.plots) if (one.on > date) signs.push({ at: one.at, text: one.lost ? `No air: mended ${soonSaid(one.on, date)}` : `${districtOf(one.what).name}, ready ${soonSaid(one.on, date)}`, tone: one.lost ? "red" : "gold" });
   return signs;
 };
 // What they landed in stands there from the first day, beside the middle, and for as long as they have no other homes: a town began somewhere. It keeps no plot
