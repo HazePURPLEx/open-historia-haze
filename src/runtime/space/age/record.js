@@ -72,7 +72,7 @@ const READ = {
   names: (raw) => rows(raw, "id", (one) => day(one.since)), legend: (raw) => rows(raw, "id", (one) => day(one.on)),
   stands: (raw) => (day(raw?.day) && raw.id ? raw : null),
   sells: (raw) => rows(raw, "id", (one) => typeof one.country === "string" && day(one.on)), helped: object,
-  pilot: (raw) => { const ships = rows(raw?.ships, "id", (one) => day(one.on) && typeof one.kind === "string"); return ships.length ? { ...raw, ships } : null; },
+  pilot: (raw) => { const ships = rows(raw?.ships, "id", (one) => day(one.on) && typeof one.kind === "string"); if (!ships.length) return null; const { at, ...rest } = raw, sure = typeof at?.place === "string" && at.place && Number.isFinite(at.lng) && Number.isFinite(at.lat); return { ...rest, ships, ...(sure ? { at } : {}) }; },
   him: object, been: object, vault: object, pirates: object, farPirates: object, works: object, wares: object, crystals: object, charts: object, relics: object, fuels: object, surprise: object, worlds: object, stars: object, regions: object, posts: object, always: object, did: object, port: object, galaxy: object, signs: object, others: object, life: object,
   battles: (raw) => rows(raw, "id", (one) => day(one.on)), vessels: (raw) => rows(raw, "id", (one) => day(one.since)), jobs: (raw) => rows(raw, "id", (one) => day(one.on)), stations: (raw) => rows(raw, "id", (one) => day(one.since)), troubles: (raw) => rows(raw, "id", (one) => day(one.since)),
   stopped: (raw) => (day(raw?.since) ? { since: raw.since, round: Math.max(1, Math.floor(Number(raw.round)) || 1), with: (Array.isArray(raw.with) ? raw.with : []).filter((one) => typeof one === "string" && one), ...(Number.isFinite(raw.had) ? { had: raw.had } : {}) } : null),

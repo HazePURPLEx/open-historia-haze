@@ -19,21 +19,22 @@ const ripple = (x, y, z) => {
   const i = Math.floor(x), j = Math.floor(y), k = Math.floor(z); let u = x - i, v = y - j, w = z - k; u = u * u * u * (u * (u * 6 - 15) + 10); v = v * v * v * (v * (v * 6 - 15) + 10); w = w * w * w * (w * (w * 6 - 15) + 10);
   return mix(mix(mix(whole(i, j, k), whole(i + 1, j, k), u), mix(whole(i, j + 1, k), whole(i + 1, j + 1, k), u), v), mix(mix(whole(i, j, k + 1), whole(i + 1, j, k + 1), u), mix(whole(i, j + 1, k + 1), whole(i + 1, j + 1, k + 1), u), v), w) - 0.5;
 };
-// Craters of about one size, as the picture from space has them: how high the ground is by them, in the size of their cells. A bowl with a rim that comes up out of the plain round it.
+// Craters of about one size, as the picture from space has them: how high the ground is by them, in the size of their cells. A flat floor, a steep wall, and a rim that comes up out of the plain round it.
+// (Each has its middle close to the ground, and how far off that is goes along the ground: one that the ground only grazes would come out as a round lump.)
 // (What stands in a cell is kept for a while: the points of a piece ask for the same few again and again.)
-const KEPT = 8192, held = new Float64Array(KEPT * 3).fill(NaN), pit_ = new Float32Array(KEPT * 5), COMES = 0.17, BOTTOM = -0.44;
+const KEPT = 8192, held = new Float64Array(KEPT * 3).fill(NaN), pit_ = new Float32Array(KEPT * 5), NEAR = 0.5, COMES = 0.17, BOTTOM = -0.44;
 const cellAt = (a, b, c) => {
   const o = (Math.imul(a, 73856093) ^ Math.imul(b, 19349663) ^ Math.imul(c, 83492791)) & (KEPT - 1), k = o * 3, n = o * 5; if (held[k] === a && held[k + 1] === b && held[k + 2] === c) return n; held[k] = a; held[k + 1] = b; held[k + 2] = c;
-  const size = dice(a + 7.7, b + 7.7, c + 7.7); pit_[n] = dice(a + 3.1, b + 3.1, c + 3.1) < 0.3 ? 0 : 0.16 + 0.42 * size * size; pit_[n + 1] = 0.25 + 0.5 * dice(a, b, c); pit_[n + 2] = 0.25 + 0.5 * dice(a + 1.3, b + 1.3, c + 1.3); pit_[n + 3] = 0.25 + 0.5 * dice(a + 2.9, b + 2.9, c + 2.9); pit_[n + 4] = 0.35 + 0.65 * dice(a + 5, b + 5, c + 5); return n;
+  const size = dice(a + 7.7, b + 7.7, c + 7.7); pit_[n] = 0.12 + 0.46 * size * size * size; pit_[n + 1] = 0.08 + 0.84 * dice(a, b, c); pit_[n + 2] = 0.08 + 0.84 * dice(a + 1.3, b + 1.3, c + 1.3); pit_[n + 3] = 0.08 + 0.84 * dice(a + 2.9, b + 2.9, c + 2.9); pit_[n + 4] = 0.35 + 0.65 * dice(a + 5, b + 5, c + 5); return n;
 };
 const dents = (x, y, z) => {
-  const i = Math.floor(x), j = Math.floor(y), k = Math.floor(z); let sum = 0;
+  const i = Math.floor(x), j = Math.floor(y), k = Math.floor(z), far = 2 * Math.sqrt(x * x + y * y + z * z); let sum = 0;
   for (let c = k - 1; c <= k + 1; c += 1) for (let b = j - 1; b <= j + 1; b += 1) for (let a = i - 1; a <= i + 1; a += 1) {
-    const n = cellAt(a, b, c), r = pit_[n], dx = x - a - pit_[n + 1], dy = y - b - pit_[n + 2], dz = z - c - pit_[n + 3], off = dx * dx + dy * dy + dz * dz; if (off >= 2.56 * r * r) continue;
-    const d = Math.sqrt(off) / r, deep = d < 1 ? BOTTOM + (COMES - BOTTOM) * d * d * d * (4 - 3 * d) ** 0.5 : COMES * ((1.6 - d) / 0.6) ** 2; sum += deep * pit_[n + 4] * r;
+    const n = cellAt(a, b, c), r = pit_[n], dx = x - a - pit_[n + 1], dy = y - b - pit_[n + 2], dz = z - c - pit_[n + 3], all = dx * dx + dy * dy + dz * dz, up = (all - 2 * (x * dx + y * dy + z * dz)) / far; if (up > NEAR * r || up < -NEAR * r) continue; const off = Math.max(0, all - up * up); if (off >= 2.56 * r * r) continue;
+    const d = Math.sqrt(off) / r, t = Math.max(0, (d - 0.35) / 0.65), deep = d < 1 ? BOTTOM + (COMES - BOTTOM) * t * t * (2 - t) : COMES * ((1.6 - d) / 0.6) ** 2; sum += deep * pit_[n + 4] * r;
   } return sum;
 };
-const DENTS = [[26, 0.3], [118, 0.36], [640, 0.42], [4100, 0.5], [26000, 0.55]];
+const DENTS = [[26, 0.3, 1], [118, 0.36, 1], [640, 0.42, 0.7], [4100, 0.5, 0.6], [26000, 0.55, 0.6]]; // [cells across, how deep, how much of it its colour shows: a floor is darker, a rim lighter]
 const lin = Float32Array.from({ length: 256 }, (_, n) => (n / 255) ** 2.2), hex = (h) => [lin[(h >> 16) & 255], lin[(h >> 8) & 255], lin[h & 255]];
 const DRY = hex(0x85703f), GRASS = [hex(0x8c8a4c), hex(0x6f8443)], WOOD = [hex(0x37562f), hex(0x28482a)], BEACH = hex(0xc9b083), blend = (a, b, t) => { for (let n = 0; n < 3; n += 1) a[n] = mix(a[n], b[n], t); return a; };
 
@@ -57,11 +58,11 @@ export const createHeights = ({ maps, look, radius, airless = false, towns = [] 
     const X = x * radius, Y = y * radius, Z = z * radius; let ridge = 0, size = 1, stands = 1, apart = 2600; for (let n = 0; n < 7 && apart > fine * 1.5; n += 1) { const s = 1 - Math.abs(2 * ripple(X / apart + n * 7.3, Y / apart, Z / apart - n * 3.1)) * 1.9, q = Math.max(0, s) ** 2; ridge += q * size * stands; stands = clamp(q * 1.6, 0, 1); size *= 0.47; apart *= 0.49; }
     more += (ridge - 0.55) * (24 + 420 * wild);
     let little = 0; for (const [far, much] of [[170, 7 + 16 * wild], [61, 2.2 + 4 * wild], [19, 0.7], [6.3, 0.2]]) if (far > fine * 1.5) little += ripple(X / far, Y / far, Z / far) * much;
-    let pit = 0; if (pits > 0.01) for (const [cells, much] of DENTS) { if ((radius / cells) * 0.5 < fine) break; pit += dents(f(x * cells), f(y * cells), f(z * cells)) * (radius / cells) * much * pits; }
+    let pit = 0, dented = 0; if (pits > 0.01) for (const [cells, much, shows] of DENTS) { if ((radius / cells) * 0.5 < fine) break; const dent = dents(x * cells, y * cells, z * cells); pit += dent * (radius / cells) * much * pits; dented += dent * shows; }
     let ground = more * quiet + little * (0.25 + 0.75 * quiet) + pit * (airless ? 1 : quiet), water = -1e9; if (over > 0) { ground = Math.max(ground, -over * 0.75); ground += map; } else ground = map + Math.min(ground, -over * 0.6);
     if (over < 420) water = sea; if (lake > -260) { const level = map - 1.5 - Math.max(0, -lake) * 8; if (level > water) water = level; if (lake > 0) ground = map - 1.5 - Math.min(45, lake * 0.12) + little * 0.2; }
     if (hue) {
-      point(base, bu, base.merc ? clamp(0.5 - Math.log(Math.tan(PI / 4 + clamp(la, -1.4748, 1.4748) / 2)) / (2 * PI), 0.0003, 0.9997) : bv, own); point(rivers, bu, bv, damp); const col = it.hue, grey = 0.35 * own[0] ** 2.2 + 0.5 * own[1] ** 2.2 + 0.15 * own[2] ** 2.2, bright = 0.62 + 0.5 * n1 + 0.28 * n3; for (let n = 0; n < 3; n += 1) col[n] = mix(grey, own[n] ** 2.2, 0.84) * bright * mix(1.08, 0.5, airless && bars.air < 0.004 ? pits : 0);
+      point(base, bu, base.merc ? clamp(0.5 - Math.log(Math.tan(PI / 4 + clamp(la, -1.4748, 1.4748) / 2)) / (2 * PI), 0.0003, 0.9997) : bv, own); point(rivers, bu, bv, damp); const col = it.hue, grey = 0.35 * own[0] ** 2.2 + 0.5 * own[1] ** 2.2 + 0.15 * own[2] ** 2.2, bright = mix(1.01, 0.62 + 0.5 * n1 + 0.28 * n3, airless ? 0.4 : 1) * (airless ? clamp(1 + dented * pits * 4, 0.6, 1.4) : 1); for (let n = 0; n < 3; n += 1) col[n] = mix(grey, own[n] ** 2.2, 0.84) * bright * mix(1.08, 0.5, airless && bars.air < 0.004 ? pits : 0);
       const lad = Math.abs((la * 180) / PI), cla = Math.max(0.08, Math.cos(la)), here = map + more * 0.5, temp = mix(-52, 15, bars.warmth) + 30 * (cla * cla - 0.45) - Math.max(0, (here + 2000) / 1000) * 3.4 * smooth(0.1, 0.8, bars.air) + (n2 - 0.5) * 9, moist = clamp(damp[1] * 1.5 + 0.44 * (n2 - 0.5) + 0.1 * bars.water, 0, 1), dull = mix(1, 0.66, smooth(0.25, 0.8, moist) * smooth(0.2, 0.6, bars.water)); for (let n = 0; n < 3; n += 1) col[n] *= dull;
       const grow = smooth(0, 1, bars.life * 1.45 + (n2 - 0.5) * 0.55 - (1 - moist) * 0.95) * smooth(-7, 6, temp) * smooth(0.05, 0.42, moist + bars.life * 0.33 + (n1 - 0.5) * 0.35) * (1 - smooth(3500, 9000, here));
       if (grow > 0) { const g = blend([...DRY], blend([...GRASS[0]], GRASS[1], n2), smooth(0.12, 0.45, grow + (n1 - 0.5) * 0.3)); blend(g, blend([...WOOD[0]], WOOD[1], smooth(14, 26, temp)), smooth(0.42, 0.8, grow * mix(0.7, 1.15, moist) + (n1 - 0.5) * 0.55)); const much = 0.6 + 0.5 * n1 + 0.3 * n3; for (let n = 0; n < 3; n += 1) g[n] *= much; blend(col, g, smooth(0, 0.42, grow)); }
