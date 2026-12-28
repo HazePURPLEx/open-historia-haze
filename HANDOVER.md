@@ -39,7 +39,7 @@ They stand in `AGENTS.md` on `try/editor`, and win over everything here. Those t
 ## 4. Where things stand
 **No testing in Firefox any more (the owner, 28 Dec): Chromium, and the Windows client.**
 
-**The last version tested whole, on the Windows test client as 0.0.24: `cecbba01c`, 28 Dec 18:00.** `try/editor` is at `f104b4f3c`: 0.0.22 with the owner's three commits and a temporary mend so that it builds (built, opened, near tests only). It doesn't have what 0.0.23 and 0.0.24 added yet. What it holds, version by version, is the list at the top of [BOARD.md](BOARD.md).
+**The last version tested whole, on the Windows test client as 0.0.24: `cecbba01c`, 28 Dec 18:00.** `try/editor` is at `2bfa5bcf0`: the same, with the owner's three commits and a temporary mend so that it builds (built, opened, near tests only). What it holds, version by version, is the list at the top of [BOARD.md](BOARD.md).
 
 **Coming next, Windows 0.0.25:** Dev mode and the ten superweapons, in one version, once checked.
 
