@@ -6,6 +6,7 @@ import { sameDice, starsOf } from "../../../runtime/space/age/galaxyShape.js";
 import { AROUND, MADE } from "../works/real/index.js";
 import { NOISE } from "../works/real/kit.js";
 import { createRing } from "../works/real/ring.js";
+import { createNear } from "../weapons/drawNear.js";
 import { cloudPicture, cloudsAround, createBackdrop, createClouds } from "./clouds.js";
 import { createComets } from "./comets.js";
 import { createHoles } from "./holeOn.js"; import { holeSeen } from "./holes.js";
@@ -35,11 +36,11 @@ export const createStars = (canvas) => {
   let width = 1, height = 1, ratio = 1;
   const add = (one, order) => { one.renderOrder = order; one.frustumCulled = false; scene.add(one); return one; };
 
-  // Far behind everything once he is among the stars: the same from wherever he looks, so it never moves.
+  // Far behind everything once he is among the stars: the same from wherever he is, so it moves only as he goes round a black hole (`go`).
   const back = (() => {
     const many = 1500, dice = sameDice(41), { tint, big } = starsOf(many, 99), flat = new Float32Array(many * 3); for (let i = 0; i < many * 3; i += 1) flat[i] = i % 3 === 2 ? 0 : dice() * 2 - 1;
     const g = keep(new THREE.BufferGeometry()); g.setAttribute("position", new THREE.BufferAttribute(flat, 3)); g.setAttribute("tint0", new THREE.BufferAttribute(tint, 3, true)); g.setAttribute("big", new THREE.BufferAttribute(big, 1));
-    const m = keep(new THREE.ShaderMaterial({ ...GLOW, depthTest: false, uniforms: { ratio: { value: 1 }, much: { value: 0 } }, fragmentShader: DOT, vertexShader: "attribute vec3 tint0; attribute float big; uniform float ratio, much; varying vec3 tint; varying float seen; void main() { tint = tint0; seen = much * (.25 + .4 * big); gl_PointSize = (1.6 + big * 1.5) * ratio; gl_Position = vec4(position.xy, .999, 1.); }" })); add(new THREE.Points(g, m), 0); return m;
+    const m = keep(new THREE.ShaderMaterial({ ...GLOW, depthTest: false, uniforms: { ratio: { value: 1 }, much: { value: 0 }, go: { value: new THREE.Vector2() } }, fragmentShader: DOT, vertexShader: "attribute vec3 tint0; attribute float big; uniform float ratio, much; uniform vec2 go; varying vec3 tint; varying float seen; void main() { tint = tint0; seen = much * (.25 + .4 * big); gl_PointSize = (1.6 + big * 1.5) * ratio; gl_Position = vec4(mod(position.xy + 1. + go * 2., 2.) - 1., .999, 1.); }" })); add(new THREE.Points(g, m), 0); return m;
   })();
   // The clouds of gas between the stars, and the sky each star has behind it.
   const gas = keep(cloudPicture(renderer)), clouds = keep(createClouds(gas.texture, 200, 0.34)), sky_ = keep(createBackdrop(renderer, gas.texture)); add(clouds.mesh, 0.5); add(sky_.mesh, 0.4); let baked = false, homeSky = { key: "", much: 0 };
@@ -68,14 +69,16 @@ export const createStars = (canvas) => {
 
   // The other great works (works/real/), each made the first time he is at the star it stands at. `TURNED`: how each is turned to him there, from facing him squarely.
   const made = new Map(), workHere = (key) => { if (!made.has(key)) { const one = MADE[key](renderer), n = made.size; one.order(4.1 + n * 0.03); scene.add(one.back); made.set(key, { one, turn: new THREE.Quaternion().setFromEuler(new THREE.Euler(...(TURNED[key] || [0, 0, 0]))) }); } return made.get(key); };
-  const TURNED = { lighthouse: [0.42, 0, -0.1], voice: [0.45, 0, 0.12], yard: [0.42, -0.5, 0.08], house: [0.5, 0, -0.12] }, facing = new THREE.Quaternion(), way = new THREE.Vector3();
+  const TURNED = { lighthouse: [0.42, 0, -0.1], voice: [0.45, 0, 0.12], yard: [0.42, -0.5, 0.08], house: [0.5, 0, -0.12], moon: [0.12, 0, -0.1] }, facing = new THREE.Quaternion(), way = new THREE.Vector3();
   const drawWorks = (works, star, { x, y, far }) => {
     for (const [key, { one }] of made) if (!works.some((it) => it.key === key)) one.back.visible = false;
-    for (const { key, x: a, y: b, size, built, much, seconds } of works) {
+    for (const { key, x: a, y: b, size, built, much, seconds, push } of works) {
       if (!MADE[key]) continue; const { one, turn } = workHere(key), dx = star.x - a, dy = star.y - b, d = Math.hypot(dx, dy) || 1; way.set((dx / d) * 0.9, (dy / d) * C * 0.9 + 0.18, -(dy / d) * S * 0.35 + 0.08).applyQuaternion(camera.quaternion);
-      one.set({ x: (a - x) / far, y: (b - y) / far, size: (AROUND.includes(key) ? star.size : size) / far, facing: facing.copy(camera.quaternion).multiply(turn), sun: way.toArray(), eye: camera.position, tint: star.tint, built, seconds, much });
+      one.set({ x: (a - x) / far, y: (b - y) / far, size: (AROUND.includes(key) ? star.size : size) / far, facing: facing.copy(camera.quaternion).multiply(turn), sun: way.toArray(), eye: camera.position, tint: star.tint, built, seconds, much, ...(push === undefined ? {} : { push }) });
     }
   };
+
+  let nearBy = null; const weaponsHere = () => (nearBy ??= createNear(renderer));
 
   // --- What goes round it
   const ring = keep(new THREE.BufferGeometry()).setFromPoints(Array.from({ length: 361 }, (_, n) => new THREE.Vector3(Math.cos((n * Math.PI) / 180), Math.sin((n * Math.PI) / 180), 0))), ball = keep(new THREE.SphereGeometry(1, 72, 48)), dotBall = keep(new THREE.SphereGeometry(1, 28, 18));
@@ -104,22 +107,24 @@ export const createStars = (canvas) => {
       const group = new THREE.Group(), mesh = new THREE.Mesh(ball, m); mesh.renderOrder = 5; mesh.frustumCulled = false; group.add(mesh); let hoop = null;
       if (one.rings) { hoop = new THREE.Mesh(bands, new THREE.ShaderMaterial({ transparent: true, premultipliedAlpha: true, depthWrite: false, side: THREE.DoubleSide, blending: THREE.CustomBlending, blendSrc: THREE.OneFactor, blendDst: THREE.OneMinusSrcAlphaFactor, uniforms: { tint: { value: new THREE.Color(...one.rings) }, much: { value: 1 }, sun: m.uniforms.sun, seed: m.uniforms.seed, hoop: m.uniforms.hoop }, vertexShader: "uniform vec3 sun; attribute float far; varying float r; varying vec2 q; varying vec3 from; void main() { r = far; q = position.xy; from = normalize(transpose(mat3(modelViewMatrix)) * sun); gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.); }", fragmentShader: `uniform vec3 tint; uniform float much; varying float r; varying vec2 q; varying vec3 from; ${BANDS} void main() { float a = band(r) * much; if (a < .003) discard; float along = dot(vec3(q, 0.), from), off = length(vec3(q, 0.) - from * along), lit = along < 0. ? smoothstep(.94, 1.04, off) : 1.; gl_FragColor = vec4(tint * a * (.75 + .25 * w1(r * 60.)) * mix(.05, 1., lit), a); }` })); hoop.renderOrder = 6; hoop.frustumCulled = false; group.add(hoop); }
       const lean = one.lean || 0; group.rotation.set(lean, lean * 0.4, 0); scene.add(group); let line = null;
-      if (one.out && !one.field) { line = new THREE.LineLoop(ring, new THREE.ShaderMaterial({ ...GLOW, depthTest: false, uniforms: { much: { value: 0.2 }, tint: { value: new THREE.Color(0.62, 0.68, 0.76) } }, vertexShader: "void main() { gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.); }", fragmentShader: "uniform float much; uniform vec3 tint; void main() { gl_FragColor = vec4(tint * much, 1.); }" })); line.renderOrder = 3; line.frustumCulled = false; scene.add(line); }
+      if (one.out && !one.field && !one.ship) { line = new THREE.LineLoop(ring, new THREE.ShaderMaterial({ ...GLOW, depthTest: false, uniforms: { much: { value: 0.2 }, tint: { value: new THREE.Color(0.62, 0.68, 0.76) } }, vertexShader: "void main() { gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.); }", fragmentShader: "uniform float much; uniform vec3 tint; void main() { gl_FragColor = vec4(tint * much, 1.); }" })); line.renderOrder = 3; line.frustumCulled = false; scene.add(line); }
       let texture = null; return { one, group, mesh, hoop, m, line, wear: (skin) => { texture?.dispose(); texture = skinTexture(skin); m.uniforms.skin.value = texture; m.uniforms.worn.value = 1; }, gone: () => { texture?.dispose(); m.dispose(); hoop?.material.dispose(); } };
     });
     return round;
   };
 
   // (The Ring lies flatter than the worlds go round, so that he sees far into it.)
-  const worldsAt = (spot, far_) => round.flatMap(({ one }, n) => (one.field && lastPlaces[n] ? [{ ...spot(lastPlaces[n]), size: one.size / far_ }] : [])); let lastPlaces = [];
+  const worldsAt = (spot, far_) => round.flatMap(({ one }, n) => (one.field && lastPlaces[n] ? [{ ...spot(lastPlaces[n]), size: one.size / far_, much: lastPlaces[n].field }] : [])); let lastPlaces = [];
   const point = new THREE.Vector3(), LEANS = new THREE.Euler(-0.42, 0.16, 0);
+  // (`about`: how far round the black hole he is at he has gone, { turn, tilt }, and `much` of the sky's own turning with it: twice its width for once round.)
+  const STILL = { turn: 0, tilt: 0, much: 0 };
   // `view`: { x, y, far }. `stars`: rows for `dots`. `star`: the one he is at, { x, y, tint, much }. `places`: where each of its worlds is, { x, y, much, sun, spin }.
-  const draw = ({ view, stars, star, places, lines, sky, hoop: round_ = null, works = [], seconds = 0, home, homeMuch = 0, gap = 16, loose = 0, ball: near = null, few = 1 }) => {
-    lastPlaces = places; const { x, y, far } = view, l = ln(far), spot = (at) => ({ x: (at.x - x) / far, y: (at.y - y) / far }); back.uniforms.much.value = sky; if (!baked) { gas.bake(); baked = true; }
+  const draw = ({ view, stars, star, places, lines, sky, hoop: round_ = null, works = [], seconds = 0, home, homeMuch = 0, gap = 16, loose = 0, ball: near = null, few = 1, weapons = null, about = STILL }) => {
+    lastPlaces = places; const { x, y, far } = view, l = ln(far), spot = (at) => ({ x: (at.x - x) / far, y: (at.y - y) / far }); back.uniforms.much.value = sky * (1 + about.much); const go = back.uniforms.go.value.set((-about.turn / Math.PI) * about.much, about.tilt * 0.28 * about.much); if (!baked) { gas.bake(); baked = true; }
     // (A star with another beside it is two dots; a black hole is none.)
     const seen = []; for (const row of stars) { if (row.one.hole) continue; seen.push(row); if (row.one.pair) { const k = ((row.size * 0.2) / row.at.k); seen.push({ ...row, rx: row.rx + k, ry: row.ry - k * 0.5, size: row.size * 0.62, tint: LIGHT[row.one.pair] }); } } dots.show(seen);
-    holes.draw(stars.filter(({ one }) => one.hole).map((row) => ({ one: row.one, x: row.rx, y: row.ry, size: row.size, much: row.seen * holeSeen(row.size) })).filter(({ much }) => much > 0), width, height, seconds);
-    clouds.show(cloudsAround(view)); if (homeSky.key !== home.key) homeSky = { key: home.key, much: 0 }; homeSky.much = Math.min(1, homeSky.much + gap / 900); sky_.draw(home, homeMuch * homeSky.much, width * ratio, height * ratio);
+    holes.draw(stars.filter(({ one }) => one.hole).map((row) => ({ one: row.one, x: row.rx, y: row.ry, at: row.at, size: row.size, much: row.seen * holeSeen(row.size), ...(row.one.key === home?.key ? { turn: about.turn, tilt: about.tilt } : null) })).filter(({ much }) => much > 0), width, height, seconds, ratio);
+    clouds.show(cloudsAround(view)); if (homeSky.key !== home.key) homeSky = { key: home.key, much: 0 }; homeSky.much = Math.min(1, homeSky.much + gap / 900); sky_.draw(home, homeMuch * homeSky.much, width * ratio, height * ratio, go);
     const at_ = spot(home), dot = (2 * HALF_LENS) / height; comets.draw({ star: at_, far, much: loose, lines, dot, seconds }); rocks.draw({ star: at_, far, much: loose, fields: worldsAt(spot, far), ball: near && { ...near, ...spot(near), size: near.size / far }, seconds, tall: height / 2 / HALF_LENS, ratio, few });
     for (const { m, wide } of grains) { const much = clamp((wide * 5.6 - far) / (wide * 2.4), 0, 1), cx = x / wide, cy = y / wide, a = Math.floor(cx), b = Math.floor(cy); m.uniforms.much.value = much; m.uniforms.k.value = wide / far; m.uniforms.off.value.set(a - cx, b - cy); m.uniforms.mid.value.set(((a % 512) + 512) % 512, ((b % 512) + 512) % 512); }
     fire.mesh.visible = Boolean(star) && star.much > 0.003;
@@ -133,12 +138,14 @@ export const createStars = (canvas) => {
       if (!group.visible) return; group.position.set((at.x - x) / far, (at.y - y) / far, 0); group.scale.setScalar(Math.max(one.size / far, (1.5 / height) * 2 * HALF_LENS)); mesh.rotation.z = at.spin; mesh.visible = !at.hidden; mesh.geometry = (one.size / far / HALF_LENS) * height / 2 * ratio < 11 ? dotBall : ball; m.uniforms.much.value = at.much; m.uniforms.wide.value = (one.size / far / HALF_LENS) * height / 2 * ratio; m.uniforms.gas.value = one.solid ? 0 : smooth(26, 110, (one.size / far / HALF_LENS) * height / 2); m.uniforms.sun.value.set(...at.sun); if (hoop) hoop.material.uniforms.much.value = at.much * (at.rings ?? 1);
     });
     renderer.render(scene, camera);
+    // (The Sunderers, and a world that comes apart: weapons/drawNear.js.)
+    if (weapons?.rows.length || weapons?.breaking || nearBy) { const small = (one) => ({ ...one, ...spot(one), size: one.size / far }); weaponsHere().draw(camera, { breaking: weapons?.breaking ? small(weapons.breaking) : null, rows: (weapons?.rows || []).map((one) => ({ ...small(one), least: (one.least / height) * 2 * HALF_LENS })), tint: star.tint }); }
   };
   return {
-    build, draw, clear, point, comets,
+    build, draw, clear, point, comets, weapons: weaponsHere,
     // What else is round the star he is at: { key, x, y }, its worlds and the day.
     around: (star, worlds, date) => { comets.build(star, date); rocks.build(worlds); },
     resize: (w, h, r) => { width = w; height = h; ratio = r; renderer.setPixelRatio(r); renderer.setSize(w, h, false); camera.aspect = w / h; camera.updateProjectionMatrix(); for (const m of [back, dots.m, ...grains.map((one) => one.m)]) m.uniforms.ratio.value = r; },
-    destroy: () => { clear(); comets.clear(); greatRing?.dispose(); for (const { one } of made.values()) one.dispose(); for (const one of own) one.dispose(); renderer.dispose(); renderer.forceContextLoss(); },
+    destroy: () => { clear(); comets.clear(); greatRing?.dispose(); nearBy?.dispose(); for (const { one } of made.values()) one.dispose(); for (const one of own) one.dispose(); renderer.dispose(); renderer.forceContextLoss(); },
   };
 };

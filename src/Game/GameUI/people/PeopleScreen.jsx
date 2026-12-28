@@ -79,7 +79,7 @@ export function PeopleScreen({ onClose }) {
   useEffect(() => { window.addEventListener(ADVISOR_PROMPT_EVENT, onClose); return () => window.removeEventListener(ADVISOR_PROMPT_EVENT, onClose); }, [onClose]);
 
   const circle = useMemo(() => normalizeCircle(world?.circle), [world]), household = useMemo(() => normalizeHousehold(world?.household), [world]);
-  const people = { ...usePeople({ game, circle }), circle, household };
+  const people = { ...usePeople({ game, circle, world }), circle, household };
   const rows = useMemo(() => everybody(world, date), [world, date]);
   const finder = useSyncExternalStore(subscribePlaceFinder, getPlaceFinder, getPlaceFinder), places = useMemo(() => new Map(lifeOnMap(world, date, finder).things.filter((thing) => ["circle", "friend", "agent", "people"].includes(thing.kind)).map((thing) => [fold(thing.name), thing])), [world, date, finder]);
   const near = useMemo(() => new Set([...places.values()].filter((thing) => thing.nearHim).map((thing) => fold(thing.name))), [places]);

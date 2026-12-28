@@ -15,6 +15,7 @@ import { Lines } from "../Lines.jsx";
 import { NextUp } from "../NextUp.jsx";
 import { PirateBase, Roads, Storm } from "../Roads.jsx";
 import { daySaid, farSaid } from "../spaceView.js";
+import { WeaponsHere } from "../weapons/Weapons.jsx";
 import { WorksHere } from "../works/Works.jsx";
 import { Gate } from "./Gate.jsx";
 import { GoodFor, NotKnown } from "./GoodFor.jsx";
@@ -46,6 +47,7 @@ function Star({ world, player, when, said, at, go, onTree }) {
       {worlds.map((it) => <World key={it.key} it={it} good={good} {...{ world, date, go }} />)}
     </article>
     <WorksHere {...{ world, when, said, at }} part="can" />
+    <WeaponsHere {...{ world, when, said, go, star }} />
     <Governor world={world} post={starPost(star)} when={when} said={said} onUp={(post) => go(whoGoes(post))} />
     <Lines world={world} date={date} at={star} />
     <Roads {...{ world, player, when, said, at, go, onTree }} />

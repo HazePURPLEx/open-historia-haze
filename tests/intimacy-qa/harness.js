@@ -27,7 +27,7 @@ const modules = [
   "ages", "theWeb", "webTold", "onBoard",
   "sceneRecap", "privateContinuity", "sceneDrive", "scene", "sexRecords", "mirrors", "schedule", "recordChanges", "sceneGate", "sceneBars", "sceneHer", "sceneNights", "sceneHearing",
   "sceneLedger", "sceneOpeners", "sizeImpact", "sizeBets", "herSpot", "dicksBook",
-  "sceneNight", "restOfNight", "nightSums", "sceneWriteUp", "expecting", "lust",
+  "sceneNight", "restOfNight", "nightSums", "sceneWriteUp", "ageRight", "expecting", "lust",
   "bedroom", "household", "character", "dirtyTexts", "campaignGuard",
 ];
 const runtime = Object.assign({}, ...await Promise.all(modules.map(name =>

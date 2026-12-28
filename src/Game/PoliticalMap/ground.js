@@ -2,6 +2,7 @@
 // One map (docs/integration/one-map/ground.md): flatMap.js holds the view, and this puts MapLibre's world under it, where it is and as near, in the
 // same picture. MapLibre takes no drag and no press while it is the ground. Whether it is on is the Atlas button's own setting, kept where it was.
 import { getMapSettingValue, MAP_SETTING_KEYS } from "../../runtime/mapSettings.js";
+import { STREETS_SOURCE } from "../Map/atlas/host/source.js";
 import { latOf, lngOf, scaleOfZoom } from "./geometry.js";
 
 // The nearest a view goes, a street, with the ground or without it, in pixels to a kilometre.
@@ -20,6 +21,8 @@ export const putGround = ({ x, y, k, width, height }) => {
   map.jumpTo(cameraOf(put));
   map.redraw();
 };
+// Where the tiles of the streets it draws are fetched, the week's own address; "" while it has none (Map/atlas/host/mount.js).
+export const streetTiles = () => map?.getSource?.(STREETS_SOURCE)?.tiles?.[0] || "";
 // Told when the ground is put on or taken off, or is there to be drawn on.
 export const watchGround = (watcher) => {
   const heard = (event) => { if (!event.detail?.key || event.detail.key === MAP_SETTING_KEYS.mapMode) watcher(); }, page = globalThis.window;

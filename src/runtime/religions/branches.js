@@ -254,4 +254,6 @@ export const OFFICIAL = Object.freeze({
   Buddhism: ["Bhutan", "Cambodia"],
   Judaism: ["Israel"],
 });
+// Where a religion that was a cult is recognised last, though the law is free (HazePURPLEx, 2026-12-28).
+export const WARY = Object.freeze(["France", "Germany"]);
 export const CONTROLLED = Object.freeze(["Azerbaijan", "China", "Cuba", "Kazakhstan", "Kyrgyzstan", "North Korea", "Tajikistan", "Turkmenistan", "Uzbekistan", "Vietnam"]);

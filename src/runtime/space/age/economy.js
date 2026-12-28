@@ -9,6 +9,7 @@
 import { fortuneOf } from "../../character.js";
 import { addGameDays, diffGameDays } from "../../gameDates.js";
 import { backedPeople, backedPull } from "./backing.js";
+import { luxuryPull } from "./luxuries.js";
 import { ECONOMY_DIALS as DIALS, GOVERNOR_DIALS, PEOPLE_DIALS } from "./dials.js";
 import { barsOf, giftsAt, greensOf, stageOfWorld, worksOn } from "./green.js";
 import { lessBy, moreBy } from "./gains.js";
@@ -79,6 +80,8 @@ const flowNow = (world, colony, date, lines) => {
     const good = line.stays ? Math.max(rich[line.key] ?? 1, stage ? better : 0) : (rich[line.key] ?? 1) * better * (green ? DIALS.green[line.key] ?? 1 : 1);
     const made = each * wideOf(colony) * ((line.stays ? DIALS.ownPower : 0) + does * good * ledBy(world, colony.place, line.key)), need = each * wideOf(colony) * (DIALS.needs[line.key]?.[size] ?? 0) * (line.stays && aiAt(world, colony.place) ? 1 + GOVERNOR_DIALS.aiPower / 100 : 1) * uses, over = Math.max(0, made - need);
     // (In reach of the Cage of Light nobody is short of power, and in reach of the Star Well nobody needs fuel from anywhere: works.js.)
+    // (The Errant Moon feeds itself.)
+    if (colony.moon && need > made) return [line.key, { made: need, need }];
     if (!left && line.key === "energy" && need > made && inReach(world, "cage", colony.place, on)) return [line.key, { made: need, need }];
     if (!left && line.key === "ships" && need && inReach(world, "well", colony.place, on)) return [line.key, { made: made - over * (1 - sends), need: 0 }];
     return [line.key, left ? { made: line.stays ? 0 : over * sends, need: 0 } : { made: line.stays ? made : made - over * (1 - sends), need }];
@@ -189,7 +192,7 @@ export const withoutRoute = (world, id) => ({ world: withAge(world, (age) => ({ 
 // --- Goods he takes out of store: metal for what he builds, and whatever he gives away -------------------------------------------------------------------------------------------------------------------------------------
 // It is taken from the store of the star it is built at, all but what a year of living there still needs, and what is lacking comes from the Earth that day.
 const spareOf = keptOf(() => new Map());
-const METAL = "building", spareAt = (world, star, date, line) => {
+const METAL = "building"; export const spareAt = (world, star, date, line) => {
   const store = storeKey(world, star, date), kept = `${store}:${line}`, had = spareOf(world, date); if (had.has(kept)) return had.get(kept);
   const has = goodsOf(world, store)[line] || 0; if (!has) return 0;
   if (store === storeKey(world, SUN, date)) { had.set(kept, has); return has; }
@@ -222,7 +225,7 @@ export const heldBy = (world, colony, date) => {
 // Children, in thousandths of a person a month.
 export const bornIn = (world, colony, date) => colony.people * (2.5 + Math.min(2.5, doesOf(colony, "farm", date))) * PEOPLE_DIALS.births * PEOPLE_DIALS.slower[sizeOf(colony)] * (1 + ((PEOPLE_DIALS.green - 1) * Math.min(...barsOf(world, colony.place, date))) / 100) * thrives(world, colony, date) * growsAt(world, colony.id) * (aiAt(world, colony.place) ? 1 - GOVERNOR_DIALS.aiFewer / 100 : 1);
 // How many would come if somebody sent them, in thousandths. They come in ships, so fuel counts.
-export const asksFor = (world, colony, date) => { const parks = doesOf(colony, "park", date); return (colony.people * Math.min(100, 15 + 15 * parks) + 2000 * parks) * moreBy(world, "come", date) * thrives(world, colony, date) * coverFor(world, colony, "ships", date) * growsAt(world, colony.id) * backedPull(world, date); };
+export const asksFor = (world, colony, date) => { const parks = doesOf(colony, "park", date); return (colony.people * Math.min(100, 15 + 15 * parks) + 2000 * parks) * moreBy(world, "come", date) * thrives(world, colony, date) * coverFor(world, colony, "ships", date) * growsAt(world, colony.id) * backedPull(world, date) * luxuryPull(world, colony, date); };
 // Who goes where in a month: Map of a colony's id → people, in thousandths; less than nothing for one that sends more than it gets. They come from the Earth, and from
 // his own cities and worlds; the smallest places are filled first. `left(colony)`: how many it still has room for.
 const CITY = STAGES.findIndex(({ key }) => key === "city"), TOWN = CITY - 1;
