@@ -1,13 +1,13 @@
 /*! Open Historia — going about the whole solar system by himself: the hyperdrive, and what he moves with © 2026 Nicholas Krol, AGPL-3.0-or-later (see LICENSE). */
 // flight.js moves his ship as ever. This stands before it in every picture and does three things:
 //   the hyperdrive   he goes where his ship points, the faster the farther he is from any world, so he is slowed down by every world he comes near, and out of it close by
-//   the time         an hour of the day takes a minute, as in the game; and the days a way takes with his engine go by as he covers it (`rule`)
+//   the time         an hour of the day takes a minute, as in the game; and the days a way takes with his engine go by as he covers it
 //   the frame        what flight.js calls 0 is the middle of the world he is near, and turns with it: he stays over the same ground, and all else goes round him. In the hyperdrive
 //                    it doesn't turn, so that he sees the world turn as the days go by; and between the worlds it is a point near him that is moved on as he goes, as no
 //                    picture could hold a place that far out exactly.
 // No picture, for the tests.
 import * as THREE from "three";
-import { daysAcross } from "../../../../runtime/space/orbits.js";
+import { daysByHand } from "../../../../runtime/space/orbits.js";
 import { KM, nearest } from "../flight.js";
 import { AU, createWorlds } from "./worlds.js";
 
@@ -17,25 +17,29 @@ export const RATE = 1.1, AWAY = 1.6, MOST = AU * 3;
 // How high over a world he comes out of it: where all of that can be seen; and, where he turns it on again from there, close over the ground or the clouds.
 export const outAt = (ball) => Math.max(260, ball.r * 1.1), deepAt = (ball) => Math.max(260, ball.r * 0.04, ball.low * 1.5);
 const NEAR = (ball) => ball.r * 1.5 + 500, GONE = (ball) => ball.r * 2.4 + 900, FAR = 2500, HOUR = 1 / 24 / 60;
-export const RULES = Object.freeze(["way", "clock", "none"]);
 
-/** `date`, `part`: the day it begins and how much of it has gone; `engine`: of orbits.js AGE_ENGINES; `rule`: how days pass in the hyperdrive: "way" (as many as the way takes with his engine), "clock" (one a second) or "none". */
-export const createDrive = ({ date, part = 0.5, engine = "torch", rule = "way", low = () => 9 }) => {
-  const worlds = createWorlds(date), balls = worlds.all.map((one) => ({ at: V(), r: one.r, low: one.key === "sun" ? one.r * 0.4 : low(one), km: KM, name: one.name, one })), sun = V(), O = V(), turn = Q(), back = Q(), front = V(), spot = V(), move = V(), level = V(), roll = Q(), UP = new THREE.Vector3(0, 1, 0);
-  const own = { worlds, balls, sun, turn, back, rule, engine, on: false, quick: 0, by: V(), high: 0, days: part, near: null, anchor: null, held: false, ahead: null, came: "" }; let gone = 0, high = 0, deep = null;
-  worlds.at(part); worlds.at(part);
+/** `date`, `part`: the day it begins and how much of it has gone; `engine`: of orbits.js, or `across(km)`: how many days so far takes him; `now()`: how many days since `date` it is by the game's clock, which holds but in
+    the hyperdrive; `without`: places that are gone. */
+export const createDrive = ({ date, part = 0.5, engine = "torch", across = null, now = null, without = [], low = () => 9 }) => {
+  const worlds = createWorlds(date, without), balls = worlds.all.map((one) => ({ at: V(), r: one.r, low: one.key === "sun" ? one.r * 0.4 : low(one), km: KM, name: one.name, one })), sun = V(), O = V(), turn = Q(), back = Q(), front = V(), spot = V(), move = V(), level = V(), roll = Q(), UP = new THREE.Vector3(0, 1, 0);
+  const own = { worlds, balls, sun, turn, back, engine, on: false, quick: 0, by: V(), high: 0, days: now ? now() : part, went: 0, near: null, anchor: null, held: false, ahead: null, came: "" }; let gone = 0, high = 0, deep = null;
+  const takes = (km) => (across ? across(km) : daysByHand(own.engine, km));
+  worlds.at(own.days); worlds.at(own.days);
   const ballOf = (key) => balls.find(({ one }) => one.key === key);
   const holdTo = (ball) => { own.anchor = ball; own.held = true; O.copy(ball.one.at); turn.copy(ball.one.turn); };
   // Everything as it stands from the frame.
   const settle = (at) => { if (own.anchor) O.copy(own.anchor.one.at); if (own.held) turn.copy(own.anchor.one.turn); back.copy(turn).invert(); for (const ball of balls) { if (ball === own.anchor) ball.at.set(0, 0, 0); else ball.at.copy(ball.one.at).sub(O).applyQuaternion(back); } sun.copy(balls[0].at).sub(at).normalize(); };
-  holdTo(ballOf("earth")); settle(V().set(0, 0, balls[3].r));
+  holdTo(ballOf("earth")); settle(V().set(0, 0, ballOf("earth").r));
   Object.assign(own, {
     // From the maps of a world to the frame.
     turned: (ball, out) => out.copy(back).multiply(ball.one.turn),
     start: () => { if (own.on) return; own.on = true; own.came = ""; gone = 0; deep = own.near && own.high < outAt(own.near) * 1.15 ? own.near : null; },
     stop: (came = "") => { own.on = false; own.came = came; },
     // How many days the way to a world takes from here.
-    daysTo: (ball, at) => daysAcross(own.engine, Math.max(0, ball.at.distanceTo(at) - ball.r) * KM),
+    daysTo: (ball, at) => takes(Math.max(0, ball.at.distanceTo(at) - ball.r) * KM), ballOf,
+    // He is by another world from one picture to the next; and time goes on while he is down on the ground of this one.
+    put: (ball) => { own.stop(); own.quick = 0; own.near = ball; if (now) own.days = now(); worlds.at(own.days); worlds.at(own.days); holdTo(ball); settle(V().set(0, 0, ball.r)); },
+    stay: (at) => { if (!now) return; own.days = now(); worlds.at(own.days); worlds.at(own.days); settle(at); },
     // `state`: flight.js's; `shift(turn, by)`: all that flies about there is turned by `turn` and then moved by `by`.
     step: (dt, state, shift) => {
       front.set(0, 0, -1).applyQuaternion(state.turn); let { ball } = nearest(state, state.at); high = nearest(state, state.at).high; if (deep && (deep !== ball || high > outAt(ball) * 1.5)) deep = null; spot.copy(state.at).sub(ball.at).normalize(); const climbs = front.dot(spot);
@@ -46,7 +50,7 @@ export const createDrive = ({ date, part = 0.5, engine = "torch", rule = "way", 
       if (own.on) { level.copy(front).cross(move.copy(UP).applyQuaternion(back)); const sure = level.length(); if (sure > 0.12) { spot.set(1, 0, 0).applyQuaternion(state.turn); level.divideScalar(sure); const off = Math.atan2(move.copy(spot).cross(level).dot(front), spot.dot(level)); state.turn.premultiply(roll.setFromAxisAngle(front, off * ease(0.9 * sure, dt))).normalize(); } }
       // (Never through the ground, however long a picture took.)
       const least = high - ball.low, by = climbs < 0 ? Math.min(own.quick * dt, Math.max(0, least * 0.5)) : own.quick * dt; state.at.addScaledVector(front, by); own.by.copy(front).multiplyScalar(by);
-      const before = daysAcross(own.engine, gone * KM); gone += by; const went = !by || own.rule === "none" ? 0 : own.rule === "clock" ? (own.on ? dt : 0) : daysAcross(own.engine, gone * KM) - before; own.days += went + dt * HOUR; worlds.at(own.days);
+      const before = takes(gone * KM); gone += by; own.went = (by ? takes(gone * KM) - before : 0) + dt * HOUR; if (now && !own.on && !own.quick) own.days = now(); else own.days += own.went; worlds.at(own.days);
       // (Between the worlds the point he is by goes along with the one he is still near, and with the one he points at: a planet does not run away from him while the days go by.)
       let most = 0.9; own.ahead = null; for (const one of balls) { spot.copy(one.at).sub(state.at).normalize(); const c = spot.dot(front); if (c > most) { most = c; own.ahead = one; } }
       if (!own.anchor) { const k = 1 - clamp((high / ball.r - 60) / 540, 0, 1); O.addScaledVector(move.copy(ball.one.at).sub(ball.one.was), k); if (own.ahead) O.addScaledVector(move.copy(own.ahead.one.at).sub(own.ahead.one.was), 1 - k); }

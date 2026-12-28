@@ -26,8 +26,7 @@ p { margin: 0; }
 h2 { margin: 0; font-size: 19px; font-weight: 600; }
 .soft { color: var(--soft); }
 .part { display: grid; gap: 8px; }
-.choice { display: grid; gap: 8px; grid-template-columns: repeat(3, minmax(0, 1fr)); }
-.choice.two { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+.choice { display: grid; gap: 8px; grid-template-columns: repeat(2, minmax(0, 1fr)); }
 .choice button { text-align: start; display: grid; gap: 2px; align-content: start; padding: 10px 14px; }
 .choice button[aria-pressed="true"] { border-color: var(--gold); background: #2b2517; }
 .choice span { color: var(--soft); font-size: 15px; }
@@ -45,7 +44,7 @@ h2 { margin: 0; font-size: 19px; font-weight: 600; }
 #speed { font-variant-numeric: tabular-nums; }
 #news { position: absolute; left: 50%; top: 72px; transform: translateX(-50%); background: var(--panel); border-radius: 10px; padding: 8px 16px; text-align: center; margin: 0; }
 #wait { position: fixed; inset: 0; display: grid; place-items: center; padding: 24px; text-align: center; background: #000; }
-@media (max-width: 760px) { .choice, .choice.two { grid-template-columns: minmax(0, 1fr); } h1 { font-size: 28px; } #pick { padding: 16px; } }
+@media (max-width: 760px) { .choice { grid-template-columns: minmax(0, 1fr); } h1 { font-size: 28px; } #pick { padding: 16px; } }
 </style>
 </head>
 <body>
@@ -55,8 +54,7 @@ h2 { margin: 0; font-size: 19px; font-weight: 600; }
   <div id="card">
     <div><h1>The whole Solar System</h1><p class="soft">A trial, not part of the game yet. Every planet is where it really is on 7 June 2045, and as large as it really is. Point at one, turn on the hyperdrive and steer there.</p></div>
     <ul class="keys"><li><b>Mouse</b> turn and aim</li><li><b>Space bar</b> hyperdrive on and off</li><li><b>W</b> forwards</li><li><b>Shift</b> with W: faster</li><li><b>S</b> backwards</li><li><b>A</b> and <b>D</b> slide</li><li><b>Left mouse button</b> shoot</li></ul>
-    <div class="part"><h2>How the days pass on the way</h2><div class="choice" id="rules" role="group" aria-label="How the days pass on the way"></div></div>
-    <div class="part"><h2>Your engine</h2><div class="choice two" id="engines" role="group" aria-label="Your engine"></div></div>
+    <div class="part"><h2>Your engine</h2><div class="choice" id="engines" role="group" aria-label="Your engine"></div></div>
     <button id="fly" type="button">Fly</button>
   </div>
 </div>

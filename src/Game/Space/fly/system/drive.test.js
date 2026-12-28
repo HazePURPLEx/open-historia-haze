@@ -23,11 +23,16 @@ test("the Earth has its noon where it is noon, and the Moon always shows it the 
 test("he flies himself from the Earth to the Moon, Mars, Jupiter and Saturn in one go, and is slowed down by each", () => {
   const one = begun(); for (const key of ["moon", "mars", "jupiter", "callisto", "saturn"]) { const took = flyTo(one, key); assert.ok(took && took < 45, `${key}: ${took}`); const { ball, high } = nearest(one.state, one.state.at); assert.equal(ball.one.key, key); assert.ok(high > ball.low && high < Math.max(400, ball.r * 1.2), `${key}: ${high}`); assert.equal(one.drive.came, ball.name); for (let n = 0; n < 120; n += 1) { one.drive.step(1 / 60, one.state, one.shift); step(one.state, STILL, 1 / 60); } assert.equal(one.drive.quick, 0); assert.equal(one.drive.anchor, ball); assert.ok(one.state.at.length() < 60000); }
 });
-test("a way takes as many days as his engine takes for it, or as the other two rules say", () => {
+test("a way takes as many days as his engine takes for it", () => {
   const way = begun(), from = way.drive.days, far = () => way.drive.balls.find(({ one }) => one.key === "mars").at.distanceTo(way.state.at) * KM, days = daysAcross("torch", far()); flyTo(way, "mars"); const went = way.drive.days - from; assert.ok(Math.abs(went - days) < 0.5, `${went} for ${days}`);
-  const clock = begun({ rule: "clock" }), took = flyTo(clock, "mars"); assert.ok(Math.abs(clock.drive.days - 0.5 - took) < 0.1); const none = begun({ rule: "none" }); flyTo(none, "mars"); assert.ok(none.drive.days - 0.5 < 0.05);
+  const door = begun({ across: () => 0 }); flyTo(door, "mars"); assert.ok(door.drive.days - 0.5 < 0.05);
 });
 test("he stops anywhere between the worlds, and stays over the same ground near one", () => {
   const one = begun(), mars = one.drive.balls.find(({ one: its }) => its.key === "mars"); one.drive.start(); for (let n = 0; n < 60 * 9; n += 1) { pointAt(one.state, steer(one.state, one.drive.balls, mars)); one.drive.step(1 / 60, one.state, one.shift); } assert.ok(one.drive.quick > AU * 0.01); one.drive.stop(); for (let n = 0; n < 60 * 6; n += 1) one.drive.step(1 / 60, one.state, one.shift); assert.equal(one.drive.quick, 0); assert.ok(one.drive.high > 1e5); assert.equal(one.drive.anchor, null);
   const still = begun(), at = still.state.at.clone(); for (let n = 0; n < 60 * 20; n += 1) still.drive.step(1 / 60, still.state, still.shift); assert.ok(still.state.at.distanceTo(at) < 1e-9);
+});
+test("the game's own clock holds but in the hyperdrive, and the Sun stands over a city as that clock says", () => {
+  let clock = 3.25; const one = begun({ now: () => clock }), mars = one.drive.ballOf("mars"), noon = V(0.2, 0.3, 0.9).normalize(); mars.one.sunOn = (part) => noon.clone().applyAxisAngle(V(0, 1, 0), (0.5 - part) * Math.PI * 2);
+  clock = 4.5; one.drive.step(1 / 60, one.state, one.shift); assert.equal(one.drive.days, 4.5); one.drive.put(mars); assert.equal(one.drive.anchor, mars); one.state.at.copy(noon).multiplyScalar(mars.r * 1.2); one.drive.stay(one.state.at); assert.ok(mars.at.length() < 1e-9 && one.drive.sun.angleTo(noon) < 0.01);
+  clock = 4.75; one.drive.stay(one.state.at); assert.ok(Math.abs(one.drive.sun.angleTo(mars.one.sunOn(0.75))) < 0.01); assert.equal(begun({ without: ["mars", "jupiter"] }).drive.ballOf("callisto"), undefined);
 });

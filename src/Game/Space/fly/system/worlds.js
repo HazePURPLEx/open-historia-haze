@@ -32,20 +32,23 @@ export const BODIES = Object.freeze([
 
 const round = (angle, off) => V(Math.cos(angle) * off, 0, -Math.sin(angle) * off);
 const leant = ([lng, lat]) => new THREE.Quaternion().setFromUnitVectors(UP, V(Math.cos(lat * RAD) * Math.cos(lng * RAD), Math.sin(lat * RAD), -Math.cos(lat * RAD) * Math.sin(lng * RAD)));
-const spun = new THREE.Quaternion(), to = V();
+const spun = new THREE.Quaternion(), to = V(), way = V();
+// Turned till the Sun stands where it does by the clock of whoever lives there (`sunOn`, on its own maps), with its north as near to its own as that lets it.
+const from = new THREE.Matrix4(), onto = new THREE.Matrix4(), x = V(), y = V(), z = V(), basis = (out, way, north) => { z.copy(way).normalize(); x.crossVectors(north, z).normalize(); y.crossVectors(z, x); return out.makeBasis(x, y, z); };
+const lit = (one, way, sun) => { basis(from, sun, UP); one.turn.setFromRotationMatrix(basis(onto, way, to.copy(UP).applyQuaternion(one.lean)).multiply(from.invert())); };
 // Turned about its own north till the place at `lng` on it looks along `way`.
 const facing = (one, way, lng) => { to.copy(way).applyQuaternion(spun.copy(one.lean).invert()); one.turn.copy(one.lean).multiply(spun.setFromAxisAngle(UP, Math.atan2(to.x, to.z) - lng)); };
 
-// `date`: the day of the game it begins with. Each: { ...of BODIES, r, at: its middle from the Sun's, lean, turn: from its own maps to space }.
-export const createWorlds = (date) => {
-  const all = BODIES.map((one) => ({ ...one, r: one.km / KM, at: V(), was: V(), lean: one.of ? null : leant(one.pole), turn: new THREE.Quaternion() })), by = Object.fromEntries(all.map((one) => [one.key, one]));
+// `date`: the day of the game it begins with; `without`: places that are not there any more. Each: { ...of BODIES, sunOn: (part of the day) → where the Sun stands on its maps, or null, r, at: its middle from the Sun's, lean, turn: from its own maps to space }.
+export const createWorlds = (date, without = []) => {
+  const all = BODIES.filter(({ place }) => !place || place === "earth" || !without.includes(place)).map((one) => ({ ...one, sunOn: null, r: one.km / KM, at: V(), was: V(), lean: one.of ? null : leant(one.pole), turn: new THREE.Quaternion() })), by = Object.fromEntries(all.map((one) => [one.key, one]));
   for (const one of all) if (one.of) one.lean = one.pole ? leant(one.pole) : by[one.of].lean;
   // `days`: since that day began, with the part of one it is by now.
   const at = (days) => {
     for (const one of all) {
       one.was.copy(one.at); if (one.key === "sun") { one.turn.setFromAxisAngle(UP, (days / one.day) * TURN); continue; }
-      if (!one.of) { const { x, y } = planetAt(one.key, date, days); one.at.set(x * AU, 0, -y * AU); if (one.key === "earth") facing(one, to.copy(one.at).negate(), (0.5 - (days - Math.floor(days))) * TURN); else one.turn.copy(one.lean).multiply(spun.setFromAxisAngle(UP, ((days / one.day) % 1) * TURN)); continue; }
-      const far = one.key === "moon" ? round(moonAngle(date, days), one.off / KM) : round(((days / one.round) % 1) * TURN + one.off, one.off / KM).applyQuaternion(one.lean); one.at.copy(by[one.of].at).add(far); facing(one, far.negate(), 0);
+      if (!one.of) { const { x, y } = planetAt(one.key, date, days); one.at.set(x * AU, 0, -y * AU); if (one.sunOn) lit(one, way.copy(one.at).negate(), one.sunOn(days - Math.floor(days))); else if (one.key === "earth") facing(one, to.copy(one.at).negate(), (0.5 - (days - Math.floor(days))) * TURN); else one.turn.copy(one.lean).multiply(spun.setFromAxisAngle(UP, ((days / one.day) % 1) * TURN)); continue; }
+      const far = one.key === "moon" ? round(moonAngle(date, days), one.off / KM) : round(((days / one.round) % 1) * TURN + one.off, one.off / KM).applyQuaternion(one.lean); one.at.copy(by[one.of].at).add(far); if (one.sunOn) lit(one, way.copy(one.at).negate(), one.sunOn(days - Math.floor(days))); else facing(one, far.negate(), 0);
     }
   };
   at(0); at(0); return { all, by, at };

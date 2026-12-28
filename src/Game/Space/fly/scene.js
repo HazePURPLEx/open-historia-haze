@@ -53,13 +53,17 @@ export const createFly = (canvas, { place: first_, calm = false, craft: first = 
   const take = (made) => {
     putAside(); ({ place, balls, worlds, sky, beside } = made); if (beside) far.add(beside.group); SUN.copy(made.sun); BELOW.set(...(place.below || [0.14, 0.24, 0.42])); begin = { at: place.begin.at, ahead: place.begin.ahead, balls }; far.add(sky.group, ...worlds.map((one) => one.shell)); scene.add(...worlds.map((one) => one.solid));
     // (A place he can land at stands on the ground of the first world, and a station of his over it.)
-    lands = place.marks.map((one) => ({ ...one, at: placeOf(one.lng, one.lat, balls[0].r + (one.dock ? balls[0].low + 34 : 0)), r: 5 }));
+    lands = landsAt(place.marks, balls[0]); by = null;
   };
+  // (In a whole system the first world is the one he is by, while he is not in the hyperdrive.)
+  let by = null; const landsAt = (marks, ball) => marks.map((one) => ({ ...one, at: placeOf(one.lng, one.lat, ball.r + (one.dock ? ball.low + 34 : 0)), r: 5 }));
+  const his = () => { if (!place.system) return balls[0]; const { drive } = place.system, ball = drive.held ? drive.anchor : null; if (ball !== by) { by = ball; lands = ball?.one.place && !ball.one.giant ? landsAt(place.system.marks(ball.one.place), ball) : []; } return ball; };
   // Everything that flies about, and he himself, turned about 0 and then moved: the worlds of a whole system stand round another point from now on.
   const shift = (turn, by) => { const over = (one) => { one.at.applyQuaternion(turn).add(by); one.way?.applyQuaternion(turn); one.turn?.premultiply(turn); }; over(state); look.premultiply(turn); for (const one of [...state.targets, ...state.shots, ...chips]) over(one); for (const one of dust) one.applyQuaternion(turn).add(by); sparks.shift(turn, by); };
   // The hyperdrive of a whole system carries him on; what he shoots at is not there on the way, and comes back as it stops.
+  // (Whoever plays something by this flight, as a job, is told by it being another one from there on.)
   const carried = (dt) => {
-    const { drive, below } = place.system, quick = drive.quick; drive.step(dt, state, shift); SUN.copy(drive.sun); BELOW.copy(below); if (drive.quick > 0) { state.targets.length = 0; state.shots.length = 0; state.waits.length = 0; state.beam = null; } else if (quick > 0) for (let n = 0; n < ROCKS + DRONES; n += 1) state.waits.push({ kind: n % 5 === 1 ? "drone" : "rock", at: state.seconds + 0.05 * n });
+    const { drive, below } = place.system, quick = drive.quick; if (drive.on && !quick) state = { ...state }; drive.step(dt, state, shift); SUN.copy(drive.sun); BELOW.copy(below); his(); if (drive.quick > 0) { state.targets.length = 0; state.shots.length = 0; state.waits.length = 0; state.beam = null; } else if (quick > 0) for (let n = 0; n < ROCKS + DRONES; n += 1) state.waits.push({ kind: n % 5 === 1 ? "drone" : "rock", at: state.seconds + 0.05 * n });
     return drive.quick;
   };
   take(madeOf(first_)); far.add(rush.mesh); scene.add(rocks.group, sparks.mesh, beam.mesh);
@@ -101,7 +105,7 @@ export const createFly = (canvas, { place: first_, calm = false, craft: first = 
     get renderer() { return renderer; }, get state() { return state; }, get ship() { return ship; }, get look() { return look; }, gazing, get lit() { return { sun: SUN, below: BELOW }; },
     // For the way down to the ground (land/scene.js), which has a camera of its own. The world, the sky, and what flies about there, `left` of it (1 to 0) as he leaves it behind.
     beyond: ({ at, turn, fov, left = 0, dt = 0, open = 1, cast = null }) => {
-      seconds += dt; camera.position.copy(at); camera.quaternion.copy(turn); camera.fov = fov; camera.updateProjectionMatrix(); camera.updateMatrixWorld(true); lit.eye.value.copy(at);
+      seconds += dt; place.system?.drive.stay(at); camera.position.copy(at); camera.quaternion.copy(turn); camera.fov = fov; camera.updateProjectionMatrix(); camera.updateMatrixWorld(true); lit.eye.value.copy(at);
       const seen = { tall: height * ratio, aspect: camera.aspect, lens: (fov * Math.PI) / 180, seconds }; for (const one of worlds) { one.set({ ...seen, eye: at, sun: SUN, open, cast }); one.shell.visible = true; } sky.set({ eye: at, ratio, ...seen }); beside?.set({ camera, sun: SUN, seconds, much: 1 }); rush.mesh.visible = false; renderer.clear(); renderer.render(far, camera); if (left <= 0) return;
       state.shots.length = 0; for (const one of state.targets) one.at.addScaledVector(one.way, dt); rocks.set(state.targets.filter((one) => one.kind === "rock").map((one) => ({ ...one, r: one.r * left }))); let n = 0; for (const one of state.targets) if (one.kind === "drone" && n < drones.length) { drones[n].group.position.copy(one.at); drones[n].group.scale.setScalar(left); n += 1; } for (; n < drones.length; n += 1) drones[n].group.visible = false; sparks.begin(dt); sparks.end(); beam.mesh.visible = false; renderer.clearDepth(); renderer.render(scene, camera);
     },
@@ -125,12 +129,13 @@ export const createFly = (canvas, { place: first_, calm = false, craft: first = 
     },
     // He is there: the next world in the place of the last, made ready behind the light.
     arrive: async (next) => {
+      if (next === place) { by = null; begin = { ...begin, at: place.begin.at, ahead: place.begin.ahead }; quick = 0; there = true; state = createFlight({ ship: state.ship, row: state.row, seed: state.seed + 1, ...begin, hits: state.hits }); state.burn = 1; look.copy(state.turn); sparks.clear(); chips.length = 0; for (const one of dust) one.setScalar(9e9); return; }
       const made = madeOf(next), wait = new THREE.Scene(); wait.add(...made.worlds.map((one) => one.shell)); await renderer.compileAsync(wait, camera);
       there = true; take(made); state = createFlight({ ship: state.ship, row: state.row, seed: state.seed + 1, ...begin, hits: state.hits }); state.burn = 1; look.copy(state.turn); sparks.clear(); chips.length = 0; for (const one of dust) one.setScalar(9e9);
     },
     // Where he is over the first of its worlds; and the same place again as it is by now, with him where he was.
-    where: () => overWorld(state.at, balls[0].r),
-    renew: (next) => { take(madeOf(next)); state.balls = balls; },
+    where: () => { const ball = his(); return ball && !ball.one?.giant && ball.r > 0 ? overWorld(state.at, ball.r) : null; },
+    renew: (next) => { if (next === place) { by = null; his(); return; } take(madeOf(next)); state.balls = balls; },
     // One picture while he flies. `held`: { ahead, back, left, right, boost, fire, eyes (gaze.js) }; `pointer`: { x, y }, -1 to 1 from the middle, y up.
     frame: (dt, held, pointer) => {
       there = false;
@@ -140,9 +145,9 @@ export const createFly = (canvas, { place: first_, calm = false, craft: first = 
       if (place.system) { quick = carried(dt); if (quick > 0) for (const one of dust) one.add(place.system.drive.by); }
       look.slerp(state.turn, ease(7, dt)); gazing.step(held.eyes, dt); camera.quaternion.copy(gazing.turned(look)); camera.position.copy(V(0, long * 0.5 + 0.1, long * 2.1 + 1.2).applyQuaternion(camera.quaternion).add(state.at)); { const { ball, high } = nearest(state, camera.position), least = Math.min(12, ball.low * 0.6); if (high < least) camera.position.sub(ball.at).setLength(ball.r + least).add(ball.at); } camera.rotateX(-0.03);
       const want = calm ? LENS : LENS + (quick > 0 ? 9 + 9 * Math.min(1, quick / 1e5) : state.boost ? 13 : 0); camera.fov += (want - camera.fov) * ease(3, dt); camera.updateProjectionMatrix(); draw(true, dt);
-      const marks = state.targets.filter((one) => one.kind === "drone" || one === state.aimed).map((one) => ({ ...markOf(one), kind: one.kind, aimed: one === state.aimed, hidden: hides(one.at) })), home = markOf({ at: V(), r: balls[0].r }), edge = camera.getWorldDirection(V()).angleTo(V().sub(camera.position)) - Math.asin(Math.min(1, balls[0].r / camera.position.length())), { ball, high } = nearest(state, state.at);
-      const places = lands.map((one) => ({ ...markOf(one), key: one.key, name: one.name, land: one.land, lng: one.lng, lat: one.lat, dock: Boolean(one.dock), hidden: hides(one.at, 8), near: one.at.distanceTo(state.at) - (one.dock ? 0 : balls[0].low) })).sort((a, b) => a.near - b.near);
-      const system = place.system && { ...place.system.drive, worlds: balls.map((one) => ({ ...markOf(one), key: one.one.key, name: one.name, ready: one.ready, days: place.system.drive.daysTo(one, state.at), high: Math.max(0, one.at.distanceTo(state.at) - one.r) * one.km, hidden: hides(one.at, one.r * 1.01) })) };
+      const marks = state.targets.filter((one) => one.kind === "drone" || one === state.aimed).map((one) => ({ ...markOf(one), kind: one.kind, aimed: one === state.aimed, hidden: hides(one.at) })), main = his(), home = markOf({ at: V(), r: main?.r || 1 }), edge = main ? camera.getWorldDirection(V()).angleTo(V().sub(camera.position)) - Math.asin(Math.min(1, main.r / camera.position.length())) : -9, { ball, high } = nearest(state, state.at);
+      const places = lands.map((one) => ({ ...markOf(one), key: one.key, name: one.name, land: one.land, lng: one.lng, lat: one.lat, dock: Boolean(one.dock), hidden: hides(one.at, 8), near: one.at.distanceTo(state.at) - (one.dock ? 0 : main?.low || 0) })).sort((a, b) => a.near - b.near);
+      const system = place.system && { ...place.system.drive, worlds: balls.map((one) => ({ ...markOf(one), key: one.one.key, name: one.name, moon: Boolean(one.one.of), days: place.system.drive.daysTo(one, state.at), high: Math.max(0, one.at.distanceTo(state.at) - one.r) * one.km, hidden: hides(one.at, one.r * 1.01) })) };
       return { system, speed: (state.way.length() + quick) * ball.km, high: high * ball.km, over: ball.name || place.name, low: state.low, clear: much < 0.05, places, land: places[0]?.near < NEAR ? places[0] : null, hits: state.hits, ready: state.charge, marks, home: { ...home, seen: edge < ((camera.fov * Math.PI) / 360) * 1.05 } };
     },
     dispose: () => { ship.dispose(); for (const one of drones) one.dispose(); putAside(); rush.dispose(); rocks.dispose(); sparks.dispose(); beam.dispose(); if (on) return; renderer.dispose(); renderer.forceContextLoss(); },

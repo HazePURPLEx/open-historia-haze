@@ -20,7 +20,7 @@ import { openChain } from "../../runtime/live/liveClient.js";
 import { nativeEventsSwitchOn } from "../../runtime/nativeEvents/host/switch.js";
 import { subscribeRuntime } from "../../runtime/runtimeStore.js";
 import { landSent } from "../../runtime/warLand.js";
-import { DAY_MS, heldNow, partOfDay, stillAgain, tellLive, tellNews, tellPart } from "../Live/liveClock.js";
+import { DAY_MS, heldNow, partOfDay, stillAgain, takeWay, tellLive, tellNews, tellPart } from "../Live/liveClock.js";
 import { activeCampaignId, calendarBeats, warLandOf } from "./gameplay.js";
 import { lifeFocusOn } from "./lifeFocus.js";
 import { isSimulationBusy } from "./simulationStatus.js";
@@ -28,8 +28,8 @@ import { keep, readyGame } from "./spaceSkip.js";
 
 // In Fast the save is written at the end of a month, but no oftener than this.
 const WRITE_MS = 4000;
-const POINT_DAYS = { slow: 30, play: 30, fast: 182, trip: Infinity };
-const MONTHLY = ["fast", "trip"];
+const POINT_DAYS = { slow: 30, play: 30, fast: 182, trip: Infinity, way: 182 };
+const MONTHLY = ["fast", "trip", "way"];
 // How often a pause, another speed or something he did is looked for within a long day.
 const LOOKS_MS = 100;
 const sleep = (ms) => new Promise((resolve) => { setTimeout(resolve, ms); });
@@ -90,10 +90,10 @@ const through = async (me, stretch) => {
     if (heldNow()) { part = partOfDay(); while (heldNow() && !me.off) await sleep(LOOKS_MS); last = performance.now(); tellPart(part); continue; }
     if (me.stale) { await settle(me, me.day); return "again"; }
     const ms = DAY_MS[me.speed];
-    await sleep(Math.max(8, Math.min(LOOKS_MS, (1 - part) * ms)));
+    await sleep(me.speed === "way" ? 30 : Math.max(8, Math.min(LOOKS_MS, (1 - part) * ms)));
     if (me.off) break;
     const now = performance.now();
-    part += (now - last) / ms; last = now;
+    part += (now - last) / ms + takeWay(); last = now;
     const passed = Math.min(diffGameDays(me.day, stretch.to), Math.floor(part));
     part = passed ? Math.min(0.999, part - passed) % 1 : part;
     tellPart(part);
