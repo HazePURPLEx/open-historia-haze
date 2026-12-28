@@ -9,7 +9,7 @@
 .oh-space-map[data-clear] > .oh-space-head p { font-size: .93rem; margin: .1rem 0 0; }
 
 /* The card. */
-.oh-space.oh-space-map[data-clear] > aside { background: #0d1117f5; border: 0; border-radius: 10px; box-sizing: border-box; display: block; font-size: 1rem; line-height: 1.4; max-height: calc(100vh - 8.6rem); padding: 1rem; right: auto; left: 0; top: 0; width: 18rem; }
+.oh-space.oh-space-map[data-clear] > aside { background: #0d1117; border: 0; border-radius: 10px; box-sizing: border-box; display: block; font-size: 1rem; line-height: 1.4; max-height: calc(100vh - 8.6rem); padding: 1rem; right: auto; left: 0; top: 0; width: 18rem; }
 .oh-space.oh-space-map[data-clear] > aside[data-more] { width: 21.5rem; }
 .oh-space.oh-space-map[data-clear] > aside[hidden] { display: none; }
 /* (Of a star, or all of them, nothing is pressed: it stands under where he is. On the ground, and for a page of the menu, at the right.) */

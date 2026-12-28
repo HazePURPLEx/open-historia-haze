@@ -20,7 +20,9 @@ const manySaid = (count) => (count > 9 ? "9+" : count);
 const Item = ({ icon, name, count = 0, on = false, onPress }) => <button type="button" aria-label={count > 0 ? `${name}, ${count} new` : name} aria-current={on ? "page" : undefined} onClick={onPress}><Icon name={icon} /><span>{name}</span>{count > 0 && <i data-no-translate="" aria-hidden="true">{manySaid(count)}</i>}</button>;
 
 function List({ activePanel, onTogglePanel, advisorOpen, onToggleAdvisor, advisorWaits, onSettings, offers, waits, met, onClose }) {
-  const box = useRef(null), pick = (press) => () => { onClose(); press(); }, onMap = (press) => pick(() => { if (activePanel) onTogglePanel(activePanel); press(); });
+  const box = useRef(null), pick = (press) => () => { onClose(); press(); },
+    // (A page that is open stays open: its own × shuts it.)
+    toPage = (panel) => pick(() => { if (activePanel !== panel) onTogglePanel(panel); }), onMap = (press) => pick(() => { if (activePanel) onTogglePanel(activePanel); press(); });
   useEscape(onClose);
   useEffect(() => { box.current?.querySelector("button")?.focus({ preventScroll: true }); }, []);
   const onKeyDown = (event) => {
@@ -30,9 +32,9 @@ function List({ activePanel, onTogglePanel, advisorOpen, onToggleAdvisor, adviso
   };
   return <nav className="oh-menu-list" id="oh-menu-list" aria-label="Menu" ref={box} onKeyDown={onKeyDown}>
     <div><b>Yours</b>
-      <Item icon="spark" name="Advisor" count={advisorWaits ? 1 : 0} on={advisorOpen} onPress={pick(onToggleAdvisor)} />
-      <Item icon="phone" name="Phone" count={offers.phone || 0} on={activePanel === "social"} onPress={pick(() => onTogglePanel("social"))} />
-      {PAGES.map(([icon, name, panel]) => <Item key={panel} icon={icon} name={name} on={activePanel === panel} onPress={pick(() => onTogglePanel(panel))} />)}
+      <Item icon="spark" name="Advisor" count={advisorWaits ? 1 : 0} on={advisorOpen} onPress={pick(() => { if (!advisorOpen) onToggleAdvisor(); })} />
+      <Item icon="phone" name="Phone" count={offers.phone || 0} on={activePanel === "social"} onPress={toPage("social")} />
+      {PAGES.map(([icon, name, panel]) => <Item key={panel} icon={icon} name={name} on={activePanel === panel} onPress={toPage(panel)} />)}
       {offers.search && <Item icon="search" name="Search" onPress={pick(offers.search)} />}
     </div>
     <div><b>Maps</b>
