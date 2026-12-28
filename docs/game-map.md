@@ -73,7 +73,7 @@ Defined in `World.jsx`. The `<Map>` has `key={mapInstanceKey}`, so **any change 
 | `renderWorldCopies` | on | Wrap the map E/W infinitely. A click on a copy reports an unwrapped longitude (e.g. 210); the click handler wraps it before placing a unit (§9) |
 | `maxTileCacheSize` | `256` | **Caps per-source retained-tile GPU textures** (below) |
 | `pixelRatio` | `1` | **One fixed renderer density** (below) |
-| `projection` | `useMemo(() => ({type: projection}))` | `"globe"` or `"mercator"` |
+| `projection` | `useMemo(() => ({type: projection}))` | Always `"mercator"`: the 3D Globe option was taken out |
 | `terrain` | memoized (below) | 3D terrain on built-in basemaps |
 | `mapStyle` | `worldStyle` | `buildWorldStyle(...)` ([§3](#3-the-base-style-buildworldstyle)), or the NatGeo Dark style |
 
@@ -503,6 +503,8 @@ A structure's card also shows **Formerly** (its `aliases`, the names it had befo
 ---
 
 ## 10. The decorative globe (`GlobeEffects.jsx`)
+
+**No player can switch this on since 28 December 2026.** The owner had the 3D Globe option taken out ("delete that option all togather"): `World.jsx` always draws the flat map. The code below is still there and unused. A `globe: false` kept in an older scenario's `world.projection` is read and changes nothing.
 
 Active only when `projection === "globe"` (`active` prop). It drives four things, all outside MapLibre's own render: the sun sprite (`#oh-globe-sun`), the starfield canvas (`#oh-globe-stars`), the day/night lighting canvas (`#oh-globe-lighting`), and idle auto-rotation. Those DOM elements are declared in `World.jsx` around the transparent `<Map>` canvas so the globe provides correct sun occlusion.
 

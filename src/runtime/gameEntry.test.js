@@ -279,6 +279,6 @@ test("the menu has no other way to be closed, and nothing of a game is fetched f
   // The last played game's missing basemap and its country's name wait for a game too.
   assert.match(menu, /if \(gameEntered && runtimeScenario\?\.missingBasemap\) retryMissingBasemap\(runtimeScenario\);/);
   assert.match(menu, /useCountryDisplayName\(activeGame\?\.country \|\| "", \{ wait: !gameEntered \}\)/);
-  // Switching the globe from the menu's Settings redraws no map.
-  assert.match(app, /if \(value !== globeRef\.current && hasEnteredGame\(\)\) announceMapRerender\(\);/);
+  // The game's map is always the flat one: no setting, and none kept from before, turns it into a globe.
+  assert.doesNotMatch(app, /projection=|"Globe"/);
 });

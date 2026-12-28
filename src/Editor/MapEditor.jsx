@@ -2203,7 +2203,7 @@ const MapEditor = ({ onClose, scenarioName, onApplyToScenario, initialMap, revie
           blocked={mapHasDetailedMap ? DETAILED_MAP_CONVERSION_MESSAGE : ""}
           onConvert={convertProjection}
           onView={(patch) => {
-            // { globe } or { wrap }: written only when switched off.
+            // { wrap }: written only when switched off.
             const next = { ...normalizeProjection(d.metadata?.projection) };
             for (const [key, on] of Object.entries(patch)) {
               if (on) delete next[key];

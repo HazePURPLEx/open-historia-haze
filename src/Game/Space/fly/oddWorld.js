@@ -65,10 +65,11 @@ export const oddFragment = (odd) => {
 // The ones whose land is their own as well. The others stand on the ground of their maps, which is what is drawn of them. [how high it is over its sea, in metres, and whether it is under water there, or how high it is where there is none]
 const LANDS = { 1: ["hh - sea", "shine > .5"], 2: ["hh"], 11: ["60.", "shine > .5"], 13: ["hh"], 14: ["hh"], 15: ["(up_ - .572) * 16000.", "up_ < .572"], 16: ["hh"], 17: ["hh"] }, YOUNG_LAND = ["up_ * 12000.", "shiny_ > .5"], ITS_SEA = -1000;
 const WIDE = 2048, HIGH = 1024, walked = new WeakMap();
+// (The towns of the Liss are as wide as a country from space, and a point of these maps is 20 km: as ground they would be a white sheet. The sea and the islands under them are what he comes to.)
 /** What he lands on: { maps, look } of `world` (places.js), or, where it has a land of its own, that same land as maps: its colours, how high it is, and its seas. Worked out by the graphics card once, the first time it is asked for. */
 export const groundOf = (world, renderer) => {
   const { odd = 0, maps, look } = world, [high_, wet_] = (odd > 100 ? YOUNG_LAND : LANDS[odd]) || []; if (!high_) return { maps, look }; if (walked.has(world)) return walked.get(world);
-  const own = [heightsOf(maps.heights), pictureOf(maps.base)], sheet = new THREE.PlaneGeometry(2, 2), target = new THREE.WebGLRenderTarget(WIDE, HIGH, { depthBuffer: false }), { head, ground } = oddParts(odd, TURNED), was = renderer.getRenderTarget();
+  const own = [heightsOf(maps.heights), pictureOf(maps.base)], sheet = new THREE.PlaneGeometry(2, 2), target = new THREE.WebGLRenderTarget(WIDE, HIGH, { depthBuffer: false }), { head, ground: all } = oddParts(odd, TURNED), ground = odd === 15 ? all.replace("pier*.92", "0.") : all, was = renderer.getRenderTarget();
   const material = new THREE.ShaderMaterial({ depthTest: false, depthWrite: false, blending: THREE.NoBlending, uniforms: { heights: { value: own[0] }, base: { value: own[1] }, bars: { value: new THREE.Vector4(look.bars.air, look.bars.warmth, look.bars.water, look.bars.life) }, seaTint: { value: new THREE.Vector3(...world.seaTint) }, sea: { value: look.sea }, merc: { value: maps.base.merc ? 1 : 0 }, drift: { value: 0 }, asked: { value: 0 } },
     vertexShader: "varying vec2 uv_; void main() { uv_ = uv; gl_Position = vec4(position.xy, 0., 1.); }",
     fragmentShader: `precision highp float; precision highp int; varying vec2 uv_; uniform sampler2D heights, base; uniform vec3 seaTint; uniform vec4 bars; uniform float drift, sea, merc, asked;${COMMON}

@@ -28,7 +28,7 @@ export const roundTheSun = (place) => PLACES.has(place);
 /** `today()`: { world, when: { date, round } } as the save has it; `looks(place)`, `towns()`, `hour()`: as picture.js; `write(change)`: into the save, a promise; `onAway()`: he has left the world he was at; `onHere(place)`: he is
     at one, and it is written down; `onHome()`: he is by an Earth he had stopped; `onStop(why)`: time has stopped on the way; `wonders`: of wonder/index.js, what goes on out there. */
 export const createRoaming = ({ wonders = null, today, looks, towns, hour, write, onAway, onHere, onHome, onStop }) => {
-  let place = null, begun = "", way = null, since = 0, wants = "", sure = 0, bound = "", due = "", here = "", busy = false, seen = {};
+  let place = null, begun = "", way = null, since = 0, wants = "", sure = 0, bound = "", due = "", here = "", busy = false, seen = {}, stands = null;
   const now = () => diffGameDays(begun, timeNow().date) + partOfDay(), drive = () => place?.system.drive, without = () => goneWorlds(today().world).filter(roundTheSun).sort();
   const ballAt = (key) => place.system.ballsOf(key)[0], daysTo = (key, at) => Math.max(2, Math.ceil(drive().daysTo(ballAt(key), at)));
   const slow = () => { way?.leave(); way = null; }, lag = ({ date }) => Math.max(0, diffGameDays(date, timeNow().date));
@@ -50,7 +50,7 @@ export const createRoaming = ({ wonders = null, today, looks, towns, hour, write
     get bound() { return this.between ? bound : ""; }, daysTo: (key, at) => daysTo(key, at),
     /** The place for createFly or its arrive(), with him at a world of it: over a spot of it, { lng, lat }, or the first of his places there. */
     async open(to, spot = null) {
-      const at = { place: to, lng: spot?.lng, lat: spot?.lat }, gone = without(); slow(); bound = ""; here = to; wants = "";
+      const at = { place: to, lng: spot?.lng, lat: spot?.lat }, gone = without(); stands = spot?.landed ? { lng: spot.lng, lat: spot.lat, turn: spot.turn || 0 } : null; slow(); bound = ""; here = to; wants = "";
       if (this.on && gone.join() === place.without) { await place.system.ready(to); Object.assign(place.begin, place.system.comeTo(at)); return place; }
       begun = timeNow().date; const its = createSystem({ heavens: wonders?.heavens, own: wonders?.own, date: begun, now, across: (km) => { const { world } = today(), { date } = timeNow(); return takesNoTime(world, date) ? 0 : daysByHand(engineByHand(world, date), km); }, looks, towns, hour, without: gone, at }); its.without = gone.join(); its.wonders = wonders?.round(its.system.drive) || null; await its.first; place = its; return its;
     },
@@ -58,8 +58,8 @@ export const createRoaming = ({ wonders = null, today, looks, towns, hour, write
     fleets() { const { world } = today(), { date } = timeNow(); if (seen.world !== world || seen.date !== date) { const by = {}; for (const one of fleetsOf(world)) { const now = whereIs(one, date), at = now.state === "flying" ? "" : worldOf(world, now.from, date); if (at) (by[at] ||= []).push(one.name); } seen = { world, date, by }; } return seen.by; },
     /** The other worlds are made while he flies; those he has changed are made again. */
     fill: () => (place ? place.system.fill().catch((error) => console.warn("[system]", error)) : null), refresh: () => (place ? place.system.refresh().then(() => place.system.fill()).catch((error) => console.warn("[system]", error)) : null),
-    /** What land/inGame.js takes of the world he is at, or null. */
-    ground: () => (place && drive().held ? place.system.ground(drive().anchor) : null),
+    /** What land/inGame.js takes of the world he is at, or null; `stands`: where his ship was left on its ground, as places.js has it. */
+    ground: () => { const its = place && drive().held ? place.system.ground(drive().anchor) : null; return its && { ...its, stands }; },
     /** The hyperdrive, on or off. */
     press() { if (!this.on || busy) return; if (drive().on) { drive().stop(); return; } drive().start(); way = wayTime(); since = 0; },
     stop() { if (this.on) { drive().stop(); drive().quick = 0; } slow(); },

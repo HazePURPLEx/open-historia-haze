@@ -45,8 +45,8 @@ import { DEFAULT_BASEMAP_ID } from "./assets.js";
 
 const onOff = (value) => (value ? "on" : "off");
 
-// The globe and terrain switches are App.jsx state mirrored to localStorage as
-// JSON booleans; App writes them on mount, so they are there by the time a file
+// The terrain switch is App.jsx state mirrored to localStorage as a JSON
+// boolean; App writes it on mount, so it is there by the time a file
 // can be saved.
 const storedBoolean = (key, fallback) => {
     try {
@@ -102,13 +102,11 @@ registerSettingsSnapshot("Map", () => [
     ["Label font", getMapSettingValue(MAP_SETTING_KEYS.labelFont) || "scenario default"],
     // Off is the stored "painted" choice: only the scenario's basemap is drawn.
     ["Show detailed maps", onOff(getMapSettingValue(MAP_SETTING_KEYS.scenarioTerrain) !== "painted")],
-    ["3D Globe", onOff(storedBoolean("Globe", false))],
     ["3D Terrain", onOff(storedBoolean("Terrain", true))],
     ["Hide country labels", onOff(getMapSetting(MAP_SETTING_KEYS.hideCountryLabels))],
     // Ships on: an absent key is on.
     ["Seasons and weather", onOff(getMapSettingDefaultOn(MAP_SETTING_KEYS.seasonsWeather))],
     ["Weather effects", onOff(getMapSettingDefaultOn(MAP_SETTING_KEYS.weatherEffects))],
-    ["Disable idle globe rotation", onOff(getMapSetting(MAP_SETTING_KEYS.disableIdleRotation))],
     ["Disable camera movement during events", onOff(getMapSetting(MAP_SETTING_KEYS.disableEventCamera))],
     // What decides the worker count, whole-archive warming, the regions parse
     // hold and globe lighting: "map is slow" and "grey map" start here.

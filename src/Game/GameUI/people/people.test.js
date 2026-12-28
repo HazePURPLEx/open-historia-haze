@@ -133,3 +133,12 @@ test("one man with and without his title is one person: his wife's card names hi
   const without = { circle: { people: world.circle.people.slice(1) } };
   assert.equal(strangersOf(without, everybody(without)).some((one) => one.name === "Hugh Alder"), true, "nobody has a card of him: he is heard of");
 });
+
+test("those who come after his children are no strangers, nor somebody he only knows", () => {
+  const world = {
+    household: { children: [{ id: "c", name: "Elin Reed", born: "1990-01-01" }], family: [{ id: "k", name: "Ada Hale", born: "2012-01-01", parents: ["Elin Reed", "Tom Hale"] }], contacts: [{ id: "n", name: "Ada Hale", number: true }] },
+    socialFeed: ["Ada Hale", "Sana Malik"].map((author, at) => ({ id: `p${at}`, author, text: "Hello.", kind: "voice", reach: "famous" })),
+  };
+  assert.deepEqual(everybody(world, "2040-01-01"), []);
+  assert.deepEqual(strangersOf(world, []).map((one) => one.name), ["Sana Malik"]);
+});

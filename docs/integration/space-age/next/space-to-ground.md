@@ -38,7 +38,11 @@ All of it is off unless asked for.
 - The nearer a planet, the slower he flies. He loses his ship only when he forces it into the ground for a while ("Pull up" is said first), and has a new one at once.
 - He sets down from 260 m or lower, where it is flat and free for 11 m round him: not on roofs, in water or on a slope. Within 100 m of a pad he lands on the pad.
 - He can shoot any way on the way down. Shots from the ship break nothing there.
-- Above about 350 m his ship is drawn larger than it is; below that it has its true size.
+- High up his ship is drawn larger than it is, as in space: over Mars 1.05 times at 5 km, 1.4 times at 10 km, 60 times at 50 km; over the Moon, whose way down is shorter, 1.5 times at 5 km and 6 times at 10 km. It has its true size from a few kilometres up to the ground, and in the picture it never changes size.
+- Near a world (within a fifth of its radius over its air) he is slow along its ground as well as towards it, and goes on round it. Who points away from it gets his speed back at once.
+- No tree, bush or large stone stands within 11 m of where his ship stands.
+- A ship left standing is there again when he steps into it, to the metre and its nose the same way.
+- The towns of the Liss, white from space, aren't on the ground yet: under them are the sea and the islands.
 - Stones lie elsewhere every 8 km or so, always the same ones at the same place.
 - At night the ground, and the night side of a world he is over, are a little lighter than they would be.
 - No landing on gas giants. Nothing here offers it.

@@ -100,11 +100,11 @@ export const LATER_YEARS = Object.freeze(normalizeScriptedEvents(ROWS.map(([date
   trigger: { mode: "rules", operator: "all", conditions: [], percent: 100 },
 }))));
 
-// A calendar of 2016's that says nothing of the years after it, in a game of one person's life: with them.
+// A calendar of 2016's that says nothing of the years after it but what is voted on in them, in a game of one person's life: with them.
 const known = new WeakMap();
 export const withLaterYears = (direction, { life = false } = {}) => {
   const events = direction?.scriptedEvents;
-  if (!life || !Array.isArray(events) || !events.some(({ id }) => /^cal-2016-/.test(id)) || events.some(({ date }) => date >= LATER_FROM)) return direction;
+  if (!life || !Array.isArray(events) || !events.some(({ id }) => /^cal-2016-/.test(id)) || events.some(({ date, vote }) => date >= LATER_FROM && !vote)) return direction;
   if (!known.has(events)) known.set(events, [...events, ...LATER_YEARS]);
   return { ...direction, scriptedEvents: known.get(events) };
 };

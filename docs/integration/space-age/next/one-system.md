@@ -1,8 +1,11 @@
 # One solar system he flies through himself
 
-The owner asked for a solar system one can explore without selecting where to fly. It is in the game on this branch, and joins only after the owner has seen it and said yes.
+The owner asked for a solar system one can explore without selecting where to fly. It is in the game on this branch.
 
 ![The Earth, the Moon, the way to Mars, Jupiter, Saturn and the Sun, all in one flight](one-system.jpg)
+
+![The hyperdrive towards the Earth: names, distances and which of his fleets are there](one-system-hyperdrive.jpg)
+![Stopped by Saturn](one-system-saturn.jpg)
 
 There is a page of the flight alone as well: `node scripts/space-age/system-test/build.mjs <folder>` (serve the folder over http).
 
@@ -37,3 +40,12 @@ The speeds above; where it turns itself off; nothing to shoot at while it is on 
 ## Not in it yet
 
 His fleets' ships themselves (only their names stand by the worlds); stations; comets and the asteroid belt. While the worlds are made in the first seconds the picture can stop for up to a third of a second, seven times, on a computer without a graphics card.
+
+## Tried
+
+- In the built game, in a saved game with a pretend AI, in Chromium without a graphics card, steered by a script and not by hand: Venus, Mars (down to a city, landed, up again), Jupiter, the way to Titan, Neptune, Uranus, home to the Earth. The day, where he is and where he is bound for were right in the save each time.
+- On the way: stopped between two worlds, M and back, left the ship and took it again, the EU referendum stopped time and "Fly on" went on. "Fly there" from the map to Venus, Neptune and Uranus. Taken up again standing on the ground. Tab on the ground. A rescue that waited at Venus could be begun on arrival, and turning the hyperdrive on put it back to be begun again.
+- Mended on the way: straight down into the air at few pictures a second he stood still at the top of it (`land/way.js` `goesDown`).
+- Tests: `fly/`, `land/`, `Live/`, `pilot.test.js`, the notice, the catalog. Not the whole suite.
+- Nothing here asks the AI for anything or tells it anything.
+- Not tried: a real graphics card, the Windows client, an Earth he has stopped, a rocket's long way (time stops often there), Dev mode.

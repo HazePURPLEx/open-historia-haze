@@ -45,7 +45,8 @@ export const shownHigh = (site, at) => highOf(site, at) + site.high - site.shown
 export const upAt = (site, at) => V(at.x, at.y + site.radius, at.z).normalize();
 // (Lower than REAL it has its true size, so that it is right beside whatever stands there.)
 const REAL = 350;
-export const scaleAt = (site, high) => clamp(((high - REAL) / (site.top - REAL)) * site.unit, FOOT, site.unit);
+// (Above that it grows with how high he is three times over: hardly at all where he can still tell how large the land is, by the same part of itself for every part of his way down.)
+export const scaleAt = (site, high) => { const q = clamp((high - REAL) / (site.top - REAL), 0, 1); return FOOT + (site.unit - FOOT) * q ** 3; };
 
 /** `row`: the ship as flight.js has it; `stand`: how high its middle is over the ground when it stands there, in metres; `air`: how much air there is, 0 to 1. */
 export const createWay = ({ site, row, at, turn, way, stand = 2.6, air = 0 }) => ({
@@ -73,12 +74,15 @@ export const spotUnder = (state, lie) => {
 };
 /** He sets down where there is room below him. (Gives whether there is.) */
 export const setDown = (state, lie) => { const spot = state.stage === "air" ? spotUnder(state, lie) : null; if (!spot) return false; state.stage = "landing"; state.spot = spot; return true; };
+/** Which way its nose points, as a compass has it, in degrees; and it stands on `spot` (spotUnder) already, its nose that way. */
+export const headingOf = (state) => { const f = V(0, 0, -1).applyQuaternion(flat(state.turn)); return (Math.atan2(f.x, -f.z) * 180) / Math.PI; };
+export const standAt = (state, spot, heading) => { state.spot = spot; state.at.set(spot.x, spot.y + state.stand, spot.z); state.turn.setFromUnitVectors(DOWN, spot.up).multiply(turnBy(0, 1, 0, (-heading * Math.PI) / 180)); state.way.set(0, 0, 0); Object.assign(state, { stage: "landed", legs: 1, yaw: 0, pitch: 0, bank: 0, burn: 0, over: state.stand, scale: FOOT }); };
 export const liftOff = (state) => { if (state.stage === "landed") state.stage = "rising"; };
 
 // How fast he goes that high up: as he comes near the ground it gets slow by itself, so that he is there in half a minute and never hits it.
 // Along the ground, and away from it, he goes faster than towards it. `down`: 1 straight down, 0 along it.
-// (High up and flying nearly level he is far from what he flies to: he goes as fast as that way is long. Low down he goes slower.)
-const quickAt = (state, down) => Math.min(state.row.speed * state.site.unit, 26 + (0.28 * state.over) / Math.max(0.32 - 0.24 * smooth(500, 2500, state.over), down));
+// (A few kilometres up and flying nearly level he is far from what he flies to, and goes as fast as that way is long. Low down he goes slower, and near the top of the air as well, so that he comes to space at the speed he goes on with there.)
+const quickAt = (state, down) => { const { over, site } = state, level = mix(0.32 - 0.2 * smooth(500, 2500, over) * (1 - smooth(0.1 * site.top, 0.5 * site.top, over)), 0.6, smooth(0.5 * site.top, site.top, over)); return Math.min(state.row.speed * site.unit, 26 + (0.28 * over) / Math.max(level, down)); };
 
 // The ship looks after itself: it won't dive into the ground or fly into a wall. Only who holds it there, at full speed and pushed down (or against what stands in his way) for `FORCED` seconds, gets it to let go, and then it can be lost.
 export const FORCED = 1.6; const PUSHED = -0.5, LOW = 900;
