@@ -4,12 +4,14 @@
 import { BackSide, Color, Mesh, PMREMGenerator, Scene, ShaderMaterial, SphereGeometry } from "three";
 import { step } from "../ground/land.js";
 
-export const SKY = `uniform vec3 dustLow,dustHigh,toSun,sunTint;uniform vec4 airy;uniform float seconds;uniform vec3 thins;
+export const SKY = `uniform vec3 dustLow,dustHigh,toSun,sunTint;uniform vec4 airy;uniform float seconds;uniform vec3 thins;uniform float late;
 vec3 skyBare(vec3 d){float up=clamp(d.y,0.,1.),s=clamp(dot(d,toSun),0.,1.),low=pow(1.-up,5.);
 vec3 dusty=mix(dustHigh,dustLow,low)*(.72+.35*s)+vec3(.62,.70,.82)*(pow(s,18.)*.32+pow(s,120.)*.7);
 vec3 blue=mix(vec3(.10,.235,.56),vec3(.50,.66,.86),pow(1.-up,3.2))+vec3(.85,.88,.9)*pow(1.-up,14.)*.30;blue+=vec3(1.,.86,.66)*(pow(s,8.)*.14+pow(s,90.)*.5);
 // (Half way it is neither brown nor blue but pale.)
-vec3 c=mix(dusty,blue,airy.x);c=mix(c,dot(c,vec3(.3,.5,.2))*vec3(1.02,1.02,1.03),2.9*airy.x*(1.-airy.x));return c*airy.y;}`;
+vec3 c=mix(dusty,blue,airy.x);c=mix(c,dot(c,vec3(.3,.5,.2))*vec3(1.02,1.02,1.03),2.9*airy.x*(1.-airy.x));// (Towards evening it gets darker, and where our own air is thick the Sun leaves its colour low in the west.)
+if(late>0.){vec2 a=normalize(d.xz+1e-5),b=normalize(toSun.xz+1e-5);float w=.5+.5*dot(a,b);c=mix(c,c*vec3(.24,.27,.37)+(vec3(1.,.42,.15)*pow(1.-up,7.)*w*w*w*.95+vec3(.55,.24,.26)*pow(1.-up,3.5)*(.25+.75*w)*.42)*airy.x,late);}
+return c*airy.y;}`;
 /** What lies between him and a thing: `c` as it is seen from `eye`. */
 export const FAR = `float hazeTo(float l,float y0,float y1){float k=1.;if(thins.x>0.){float a=max(y0,0.)*thins.x,b=max(y1,0.)*thins.x;k=abs(b-a)<1e-3?exp(-a):(exp(-a)-exp(-b))/(b-a);}return (1.-exp(-l*k*airy.z*(1.+.6*(1.-airy.x))))*(1.-thins.y);}
 vec3 seenFar(vec3 c,vec3 at,vec3 eye){vec3 v=at-eye;float l=length(v);vec3 d=v/l;d.y=max(d.y,0.)*.4+.02;return mix(c,skyBare(normalize(d)),hazeTo(l,eye.y,at.y));}`;
@@ -23,7 +25,7 @@ export const airOf = (bars, soil) => {
     // x: how much our own sky it is, y: how much sky there is at all, z: how thick it is far off, w: how many clouds
     airy: { value: { x: airy, y: 1 - 0.985 * none, z: (0.00028 - 0.00008 * airy) * (1 - none), w: step(0.25, 0.7, bars.air) * step(0.1, 0.5, bars.water), isVector4: true } }, seconds: { value: 0 },
     // For somebody coming down from space (land/scene.js), all 0 on foot. x: 1 / how high the haze goes, y: how much of haze and sky is taken away, z: whether what lies behind the sky shows
-    thins: { value: { x: 0, y: 0, z: 0, isVector3: true } },
+    thins: { value: { x: 0, y: 0, z: 0, isVector3: true } }, late: { value: 0 },
   };
 };
 /** `beyond`: GLSL of `vec3 beyond(vec3 c,vec3 w)`, for what hangs in the sky behind the clouds. */
