@@ -11,10 +11,10 @@ import { countryView2, mapLayers, provinceView } from "../regions/view.js";
 import { provinceTable, provincesOf } from "../regions/provinces.js";
 import { openVotes } from "../votes.js";
 import { banParts, sayFrom } from "./says.js";
-import { calmedOn, lessHard, religionsOf } from "./kept.js";
+import { calmedOn, lessHard, religionsBack, religionsOf } from "./kept.js";
 import { religionCountries, skipReligionBlock, splitReligionLines } from "./lines.js";
 import { GROUPS } from "./names.js";
-import { beliefOf, comesAtFirst, fightersIn, followersOf, followersPay, haveGone, hisBelief, lawOf, peopleOf, ranked, religionBy, shareIn, sharesAt, sharesIn, withBelief, withCallForPeace, withReligion, withReligionIn, withReligionLaw, withReligionPush, withReligionSide, withWorship } from "./religions.js";
+import { NOT_ALLOWED, beliefOf, comesAtFirst, fightersIn, followersOf, followersPay, haveGone, hisBelief, lawOf, peopleOf, ranked, religionBy, shareIn, sharesAt, sharesIn, withBelief, withCallForPeace, withReligion, withReligionIn, withReligionLaw, withReligionPush, withReligionSide, withWorship } from "./religions.js";
 import { settlersFrom, settlersMood } from "./settlers.js";
 
 const player = "Rowan Marsh", GB = "United Kingdom", date = "2016-05-05", KEY = "own-new-dawn", LONDON = `${GB}|London`, beats = [{ id: "cal-2016-06-24-britain-votes-to-leave-the-eu", title: "The European Union referendum", date: "2016-06-23" }];
@@ -128,6 +128,64 @@ test("in a war: they are called once, and a call for peace needs both sides", ()
   assert.ok(calmedOn(calm, "w1", "2016-06-05"));
   assert.ok(!calmedOn(calm, "w1", "2016-08-05"));
   assert.ok(lessHard(1) < 1);
+});
+
+// His rules in the world: { "r-called": "2" }, and "" for a deleted one.
+const ruled = (world, his) => ({ ...world, builtInRules: JSON.stringify(his) });
+const channel = { id: "w1", title: "The Channel War", sideA: [GB], sideB: ["France"], start: date, status: "active" };
+// How often a thing can be done before it is refused, five times tried; and the world after it, with what it was refused with.
+const again = (start, act) => { let world = start, times = 0, problem = ""; for (; times < 5; times += 1) { const next = act(world); if (next.problem) { problem = next.problem; break; } assert.notEqual(next.world, world); world = next.world; } return { times, world, problem }; };
+
+test("how often a thing can be done is his to say: as it is, changed, at nothing and deleted", () => {
+  const at = followed(2, { wars: [channel] }), when = { date, beats };
+  const acts = {
+    "r-places": [game(), (world) => withReligionIn(world, { key: "B", id: LONDON }, { date })],
+    "r-called": [at, (world) => withFollowersSent(world, { key: KEY, war: "w1", country: GB, beside: GB }, { date, player })],
+    "r-calls": [at, (world) => withCallForPeace(world, { key: "C", war: "w1" }, { date })],
+    "r-sides": [at, (world) => { const open = openVotes(world, when), [vote] = open.filter((one) => one.country === GB); return withReligionSide(world, { key: KEY, vote: vote.id, side: vote.sides[0].name }, { date, open }); }],
+  };
+  for (const [id, [world, act]] of Object.entries(acts)) {
+    assert.equal(again(world, act).times, 1, id); assert.match(again(world, act).problem, /already/, id);
+    assert.equal(again(ruled(world, { [id]: "3" }), act).times, 3, id);
+    assert.equal(again(ruled(world, { [id]: "" }), act).times, 5, id);
+    assert.deepEqual([again(ruled(world, { [id]: "0" }), act).times, again(ruled(world, { [id]: "0" }), act).problem], [0, NOT_ALLOWED], id);
+  }
+  // Each time counts: every side it takes its points, every call to a war its fighters, every call for peace a step.
+  const sides = openVotes(again(ruled(at, { "r-sides": "3" }), acts["r-sides"][1]).world, when).flatMap(({ pushes }) => pushes);
+  assert.equal(sides.length, 3); assert.ok(sides.every((one) => one.points === sides[0].points && one.points > 0));
+  assert.equal(again(ruled(at, { "r-called": "3" }), acts["r-called"][1]).world.warOrders.length, 3);
+  assert.equal(calmedOn(again(ruled(at, { "r-calls": "" }), acts["r-calls"][1]).world, "w1", date), 5);
+  assert.deepEqual([0, 1, 2, 3, 9].map((calls) => lessHard(0.9, calls)), [0.9, 0.5, 0.25, 0.1, 0.1]);
+});
+
+test("a thing done twice is taken back one at a time", () => {
+  const did = (world, act) => { const next = withRecordChange(world, act(world).world, { source: "You (The map)", date, round: 1, player }); return { world: next, id: next.recordChanges.at(-1).id }; };
+  const start = ruled(followed(2, { wars: [channel] }), { "r-places": "", "r-called": "", "r-calls": "" });
+  const acts = [
+    ["begun", (world) => withReligionIn(world, { key: KEY, id: `${GB}|Scotland` }, { date })],
+    ["sent", (world) => withFollowersSent(world, { key: KEY, war: "w1", country: GB, beside: GB }, { date, player })],
+    ["calm", (world) => withCallForPeace(world, { key: "C", war: "w1" }, { date })],
+  ];
+  for (const [key, act] of acts) {
+    const had = religionsOf(start)[key].length, one = did(start, act), two = did(one.world, act);
+    assert.equal(religionsOf(two.world)[key].length, had + 2, key);
+    assert.equal(normalizeWorldState({ ...two.world }).religions[key].length, had + 2, key);
+    // (The last alone; then the first too, which on its own takes what came after it along, as every Undo does.)
+    const once = undoRecordChange(two.world, two.id).world;
+    assert.deepEqual([religionsOf(once), once.warOrders?.length || 0], [religionsOf(one.world), key === "sent" ? 1 : 0], key);
+    for (const world of [once, two.world]) assert.deepEqual([religionsOf(undoRecordChange(world, one.id).world), undoRecordChange(world, one.id).world.warOrders?.length || 0], [religionsOf(start), 0], key);
+    // And the first off the record with the second still there: one of the two alike is left.
+    assert.equal(religionsOf({ religions: religionsBack(two.world.religions, { was: start.religions, now: one.world.religions }) })[key].length, had + 1, key);
+  }
+});
+
+test("where the story's people go is his to say: half where its followers are, all of them, or everywhere", () => {
+  const world = founded(), push = (his) => withReligionPush(his ? ruled(world, his) : world, { key: KEY, country: GB, way: "up", size: "large" }, date);
+  const part = (next) => { const before = followersOf(world, KEY), all = followersOf(next, KEY) - before; return (religionsOf(next).founded[0].by[LONDON] - religionsOf(world).founded[0].by[LONDON]) / all; }, lives = peopleOf(world, LONDON, date) / provincesOf(world).filter((one) => one.id.startsWith(`${GB}|`)).reduce((all, one) => all + peopleOf(world, one.id, date), 0);
+  near(part(push()), 0.5 + lives / 2, 0.01);
+  near(part(push({ "r-where": "100" })), 1, 0.001);
+  near(part(push({ "r-where": "20" })), 0.2 + 0.8 * lives, 0.01);
+  near(part(push({ "r-where": "" })), lives, 0.01);
 });
 
 test("settlers bring the religions of the country the rockets leave from", () => {
