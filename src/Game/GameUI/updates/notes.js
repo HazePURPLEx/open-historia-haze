@@ -71,6 +71,22 @@ const NEW_UPDATES = [
       button: "Look around",
     }],
   },
+  // The rifles the owner found and the launcher (Game/Space/arms/), and a ship's windows and crew (Game/Space/aboard/).
+  {
+    id: "2027-01-new-weapons-and-windows",
+    kind: "minor",
+    date: "2027-01-02",
+    banners: [{
+      title: "New weapons, and windows that show where you are",
+      items: [
+        "The armoury of a garrison in one of your colonies has new rifles and pistols. Most weapons come in more than one look: press one among your Things and choose how it looks in your hand.",
+        "It also sells a rocket launcher. It fires one rocket at a time, hits everyone near where it bursts, and one is enough for a pane of a dome.",
+        "The windows of your ship show the ground, the city and the sky where it has landed, and the world below you in space.",
+        "When you buy another ship, one press on the Crew page moves each of your crew over to it.",
+      ],
+      button: "To the armoury",
+    }],
+  },
   // Two ships whose shape and paint come out of files (Game/Space/fly/found.js).
   {
     id: "2027-01-orionis-and-raptor",
@@ -114,7 +130,7 @@ const NEW_UPDATES = [
       title: "A crew for your ship",
       lead: "Hire people to work on your ship, walk among them, and keep them alive and on your side.",
       sections: [
-        { heading: "Hire", icon: "flag", items: ["Open Space and press Crew. Hire pilots, gunners, engineers and doctors wherever you are, as many as you like.", "A pilot turns your ship quicker and a gunner's shots do more harm. An engineer mends the ship quicker, and a doctor gets the hurt back on their feet."] },
+        { heading: "Hire", icon: "flag", items: ["Once you have a ship, open Space and press Crew. Hire pilots, gunners, engineers and doctors wherever you are, as many as you like.", "A pilot turns your ship quicker and a gunner's shots do more harm. An engineer mends the ship quicker, and a doctor gets the hurt back on their feet."] },
         { heading: "Walk aboard", icon: "map", items: ["Walk about inside the Bastion, the Anvil and the Orionis while the crew works, eats and rests. Press E to talk to any of them.", "The other ships are only a cockpit inside. Talk to their crew from the Crew page."] },
         { heading: "Meet Vesper", icon: "star", items: ["Your ship's computer stands on the bridge as blue light. She tells you how things are when you come aboard, and you can talk to her or give her another name.", "The screens of the bridge show your real crew, fleets, colonies and pay day."] },
         { heading: "Keep them", icon: "eye", items: ["Everybody has things they like and one they can't stand, and gets better at their job.", "They want their pay on the 1st of each month. Treat them badly and they leave, rob you, tell pirates where you are, or take the ship."] },
@@ -265,10 +281,8 @@ const NEW_UPDATES = [
     banners: [{
       title: "Weapons you carry",
       items: [
-        "Own a pistol, a shotgun, a rifle, a long rifle, a coil rifle, a beam rifle or a rocket launcher, and carry it like anything else: in your hand, in a holster, in your backpack, or left at home.",
-        "The black market on your phone sells the first four. The armoury of a garrison in one of your colonies sells all seven.",
-        "The rocket launcher fires one rocket at a time. It hits everyone near where it bursts, and one is enough for a pane of a dome.",
-        "Most weapons come in more than one look: press one among your Things and choose how it looks in your hand.",
+        "Own a pistol, a shotgun, a rifle, a long rifle, a coil rifle or a beam rifle, and carry it like anything else: in your hand, in a holster, in your backpack, or left at home.",
+        "The black market on your phone sells the first four. The armoury of a garrison in one of your colonies sells all six.",
         "Build one yourself in your Workshop: say which weapon it is, and it goes among your Things when it is done.",
         "Is something you already own a weapon? Press it among your Things, then Change, and say which.",
         "Mended: press any building or free plot in a colony on the ground, and its card opens.",
