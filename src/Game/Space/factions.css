@@ -5,6 +5,8 @@
 .oh-faction-list > button[data-left] { background: transparent; border-style: dashed; }
 .oh-faction-list strong { font-size: 1rem; font-weight: 800; line-height: 1.2; }
 .oh-faction-list > button > span { color: var(--soft); grid-column: 2; }
+/* (Whoever those who left followed: their face stands where a flag does.) */
+.oh-faction-list > button > .oh-aloft-face { grid-column: 1; grid-row: 1 / span 2; height: 2.9rem; width: 2.9rem; }
 .oh-faction-list > button > span[data-asks] { color: #f0cd8b; }
 .oh-faction-flag { border-radius: 3px; display: block; flex: none; height: auto; width: 2.9rem; }
 .oh-faction-head { align-items: center; display: flex; gap: .8rem; margin: .4rem 0; }

@@ -2,6 +2,7 @@
 import { takeLimits } from "./rules/numbers.js";
 import { generationText } from "./generationLimits.js";
 import { normalizeBuiltInRules } from "./rules/builtIn.js";
+import { lockedId, lockedText } from "./rules/locks.js";
 import { normalizePromptReference, normalizePromptSnapshot } from "./promptSnapshot.js";
 import { normalizeCanonFacts, normalizeHistoryEras, normalizeHistoryYears } from "./historyTiers.js";
 import { JSON_URLS, getPrimedScenarioRegionCatalog, loadTurnRestorePoint, primeJson, publishJsonWriteBatch, readJson, reportPerfOperation, writeJson } from "./assets.js";
@@ -4946,6 +4947,9 @@ export const normalizeWorldState = (world) => {
     makerRules: generationText(nextWorld.makerRules),
     intimacyRules: generationText(nextWorld.intimacyRules),
     builtInRules: normalizeBuiltInRules(nextWorld.builtInRules),
+    // The rules the admin locked in its scenario (rules/locks.js). Only where there are any.
+    ...(lockedText(nextWorld.lockedRules) ? { lockedRules: lockedText(nextWorld.lockedRules) } : {}),
+    ...(lockedId(nextWorld.lockedScenario) ? { lockedScenario: lockedId(nextWorld.lockedScenario) } : {}),
     startingTimelineText: normalizeOptionalString(nextWorld.startingTimelineText),
     units,
     // Pruned against the units computed just above, on every read AND write, so
