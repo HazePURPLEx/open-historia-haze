@@ -3,7 +3,7 @@
 //
 //   founded  [{ id, name, colour, teaches, at, place, began, by: { "<region id>": followers } }]     the ones he founded
 //   moved    { "<country it began as, or region id>": { "<religion>": points } }                      who joined or left the others, in points of a hundred
-//   begun    ["<religion>@<region id>"]                                                              where he has begun one already
+//   begun    ["<religion>@<region id>"]                                                              where he has begun one, once for each time
 //   laws     { "<country>": { law, of, date, why } }                                                 a law on religion that isn't the one of 2016
 //   people   { "<name, folded>": "<religion's name>" }                                               what somebody believes, where he has said it
 //   his      "<religion's name>"                                                                     what he believes himself, where he has chosen
@@ -37,7 +37,7 @@ const reading = (raw) => {
   return {
     founded,
     moved: some(Object.fromEntries(Object.entries(record(raw.moved)).map(([place, by]) => [place, Object.fromEntries(Object.entries(record(by)).filter(([key, n]) => groupOf(key) && num(n)).map(([key, n]) => [key, at(n, 6)]).filter(([, n]) => n))]))),
-    begun: [...new Set(list(raw.begun).map((one) => clean(one)).filter((one) => isOne(one.slice(0, one.indexOf("@")))))],
+    begun: list(raw.begun).map((one) => clean(one)).filter((one) => isOne(one.slice(0, one.indexOf("@")))),
     laws: Object.fromEntries(Object.entries(record(raw.laws)).filter(([, one]) => LAWS.includes(one?.law) && isGameDate(one.date)).map(([country, one]) => [country, { law: one.law, of: clean(one.of, NAME_MOST), date: one.date, why: clean(one.why) }])),
     people: Object.fromEntries(Object.entries(record(raw.people)).filter(([name, said]) => clean(name) && clean(said)).map(([name, said]) => [personKey(name), clean(said, NAME_MOST)])),
     his: clean(raw.his, NAME_MOST),
@@ -56,15 +56,20 @@ export const normalizeReligions = (raw) => { const lean = some(religionsOf({ rel
 export const withKept = (world, change) => { const { religions: _was, ...rest } = world, next = normalizeReligions({ ...religionsOf(world), ...change }); return next ? { ...rest, religions: next } : rest; };
 
 // --- A call for peace ----------------------------------------------------------------------------------------------------------
-export const calmedOn = (world, war, date) => { const days = ruleNumber(world, "r-calm"); return religionsOf(world).calm.some((one) => one.war === war && compareGameDates(one.date, date) <= 0 && diffGameDays(one.date, date) < days); };
-// What part of its army a side puts in, one step less while a call holds: never under the least there is.
+// How many hold in a war that day.
+export const calmedOn = (world, war, date) => { const days = ruleNumber(world, "r-calm"); return religionsOf(world).calm.filter((one) => one.war === war && compareGameDates(one.date, date) <= 0 && diffGameDays(one.date, date) < days).length; };
+// What part of its army a side puts in, one step less for each call that holds: never under the least there is.
 const STEPS = Object.values(EFFORT);
-export const lessHard = (share) => STEPS.findLast((step) => step < share) ?? STEPS[0];
+export const lessHard = (share, calls = 1) => { const under = STEPS.filter((step) => step < share); return calls > 0 ? under.at(-calls) ?? STEPS[0] : share; };
 
 // --- Taken back ------------------------------------------------------------------------------------------------------------------
 // What one change did, off the record as it is by now: who has joined or left since stays.
 const less = (now, was, made) => Object.fromEntries([...new Set([...Object.keys(now), ...Object.keys(was), ...Object.keys(made)])].map((key) => [key, (now[key] || 0) - (made[key] || 0) + (was[key] || 0)]));
-const rowsBack = (now, was, made, keyOf) => { const had = new Set(was.map(keyOf)), then = new Set(made.map(keyOf)), here = new Set(now.map(keyOf)); return [...now.filter((one) => had.has(keyOf(one)) || !then.has(keyOf(one))), ...was.filter((one) => !then.has(keyOf(one)) && !here.has(keyOf(one)))]; };
+// (Two rows can be the same, where he did a thing twice: they are counted, so that one change takes back its own and no more.)
+const rowsBack = (now, was, made, keyOf) => {
+  const over = (rows, others) => { const left = others.map(keyOf); return rows.filter((one) => { const at = left.indexOf(keyOf(one)); if (at >= 0) left.splice(at, 1); return at < 0; }); };
+  return [...over([...now].reverse(), over(made, was)).reverse(), ...over(was, made)];
+};
 const wordsBack = (now, was, made) => { const next = { ...now }; for (const key of new Set([...Object.keys(was), ...Object.keys(made)])) if (JSON.stringify(was[key]) !== JSON.stringify(made[key])) { if (was[key] === undefined) delete next[key]; else next[key] = was[key]; } return next; };
 export const religionsBack = (raw, change) => {
   const [now, was, made] = [raw, change?.was, change?.now].map((one) => religionsOf({ religions: one || {} })), text = JSON.stringify;

@@ -51,6 +51,8 @@ export const MOSTS = Object.freeze([
 ]);
 // Religions (runtime/religions): what a deleted one is, `none`, is that nothing of it happens. `part`: it may be a part of a whole one.
 const part = (id, usual, text, more = {}) => ({ id, usual, text, part: true, none: 0, high: 100, ...more }), never = { none: Infinity };
+// How many times something may be done: a whole number, and deleted, as often as he likes.
+const times = (id, text) => ({ id, usual: 1, text, none: Infinity, high: 999 });
 export const RELIGION = Object.freeze([
   part("r-pace", 100, "Religions change by themselves on the 1st of each month, at {n} of 100 of the pace each country's really changed from 2010 to 2020.", { high: 1000 }),
   part("r-slows", 20, "That pace is half as fast after {n} years. Deleted, it never slows.", { high: 1000 }),
@@ -58,14 +60,17 @@ export const RELIGION = Object.freeze([
   part("r-medium", 0.1, "A medium push moves {n}% of a country's people."),
   part("r-large", 0.4, "A large push moves {n}% of a country's people."),
   part("r-huge", 1.5, "A huge push moves {n}% of a country's people."),
+  part("r-where", 50, "When the story moves people to a religion you founded in a whole country, {n}% of them are where its followers are already, and the rest everywhere in it. Deleted, all of them are everywhere."),
   part("r-start", 500, "A religion begun in a new place has {n} followers there at first.", { high: 99999999 }),
   part("r-known", 100, "And {n} more for each point you are known by.", { high: 99999999 }),
+  times("r-places", "Times a religion can be begun in the same place: {n}. Founding it there counts as one."),
   part("r-grows", 50, "A religion you founded grows on the 1st of each month at {n} of 100 of the speed of your movements: faster the better you are known, and where people are unhappy with their government.", { high: 1000 }),
   part("r-full", 3, "It grows half as fast where {n}% of a place follow it, and slower still where more do. Deleted, it never slows."),
   part("r-next", 4000, "From {n} followers in a region it reaches the regions next door.", { ...never, high: 99999999 }),
   part("r-carries", 2, "Each month {n} new followers next door for every 100 there."),
   part("r-worship", 500000, "A place of worship costs £{n}.", { high: 99999999 }),
   part("r-brings", 1000, "A place of worship brings in 1 in {n} of that region's people.", { ...never, high: 99999999 }),
+  times("r-sides", "Times a religion can take a side in the same vote: {n}."),
   part("r-vote1", 0.5, "A religion that takes a side in a vote is worth {n} points where few follow it."),
   part("r-from2", 3, "From {n}% of the country's people it is worth more:", never),
   part("r-vote2", 1, "{n} points."),
@@ -84,8 +89,10 @@ export const RELIGION = Object.freeze([
   part("r-ban", 10, "Where a religion half the country or more follows is banned, the leader's support and the country's unity are each {n} of 100 lower until it is lifted. For smaller ones it is less, in proportion."),
   part("r-gives", 2, "Followers of a religion you founded give £{n} a month each where people earn what they do in Britain, and less where they earn less.", { high: 1000 }),
   part("r-fight", 200, "1 in {n} of its followers in a country come to fight if you call them to a war there.", { ...never, high: 99999999 }),
+  times("r-called", "Times its followers in a country can be called to the same war: {n}."),
   part("r-peace", 30, "A religion with {n}% or more of the people on both sides of a war can call for peace.", never),
   part("r-calm", 90, "Both sides fight one step less hard for {n} days after it.", { high: 9999 }),
+  times("r-calls", "Calls for peace that can hold in the same war at once: {n}. Each is one step more."),
   part("r-colony", 30, "Where {n}% or more of a colony follow a religion you founded, they think better of you:", never),
   part("r-mood", 10, "{n} of 100 better."),
 ]);

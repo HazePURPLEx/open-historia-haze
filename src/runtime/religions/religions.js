@@ -95,9 +95,9 @@ export const withReligionPush = (world, { key, country, id = "", way, size }, da
     const all = sharesIn(world, country, date).shares, shares = Object.fromEntries(Object.entries(all).filter(([one]) => groupOf(one))), whole = sum(shares) || 1, others = Object.fromEntries(Object.entries(shares).map(([one, share]) => [one, (100 * share) / whole]));
     return [...new Set(land.map(countryOf))].filter((from) => countryNowOf(world, from) === country).reduce((next, from) => withPoints(next, from, key, (n / people) * 100, others), world);
   }
-  // Half where it is already, by how many follow it there, and half everywhere, by who lives there; those who leave, where they are.
-  const now = followersOf(world, key, { country }), next = { ...own.by };
-  for (const one of land) { const lives = peopleOf(world, one, date), had = own.by[one] || 0, weigh = n < 0 ? (now ? had / now : 0) : now ? (had / now + lives / people) / 2 : lives / people; next[one] = Math.max(0, Math.min(lives, had + n * weigh)); }
+  // So much of it where it is already, by how many follow it there, and the rest everywhere, by who lives there; those who leave, where they are.
+  const there = ruleNumber(world, "r-where") / 100, now = followersOf(world, key, { country }), next = { ...own.by };
+  for (const one of land) { const lives = peopleOf(world, one, date), had = own.by[one] || 0, weigh = n < 0 ? (now ? had / now : 0) : now ? there * (had / now) + (1 - there) * (lives / people) : lives / people; next[one] = Math.max(0, Math.min(lives, had + n * weigh)); }
   return withFollowers(world, key, next);
 };
 
@@ -116,12 +116,15 @@ export const withReligion = (world, { name = "", colour = "", teaches = "", plac
   const next = withKept(world, { founded: [...religionsOf(world).founded, own], begun: [...religionsOf(world).begun, `${own.id}@${id}`] });
   return { world: joined(next, own.id, id, comesAtFirst(world), date), id: own.id, note: `You founded ${called}, in ${own.place}` };
 };
-export const hasBegun = (world, key, id) => religionsOf(world).begun.includes(`${key}@${id}`);
+// Whether a thing has been done as often as the rules let it be (rules/numbers.js); and what is said where they let nobody.
+const spent = (world, rule, rows) => rows.length >= ruleNumber(world, rule);
+export const NOT_ALLOWED = "This scenario's rules don't let a religion do that.";
+export const hasBegun = (world, key, id) => spent(world, "r-places", religionsOf(world).begun.filter((one) => one === `${key}@${id}`));
 // Begun in one place more, any religion there is.
 export const withReligionIn = (world, { key = "", id = "" } = {}, { date = "" } = {}) => {
   const religion = religionBy(world, key), name = tableProvince(id)?.name;
   if (!religion || !name) return { world, problem: "Choose a religion and a place." };
-  if (hasBegun(world, key, id)) return { world, problem: `You have begun it in ${name} already.` };
+  if (hasBegun(world, key, id)) return { world, problem: ruleNumber(world, "r-places") ? `You have begun it in ${name} already.` : NOT_ALLOWED };
   return { world: withKept(joined(world, key, id, comesAtFirst(world), date), { begun: [...religionsOf(world).begun, `${key}@${id}`] }), note: `${religion.name}: begun in ${name}` };
 };
 export const worshipOf = (world, id, date) => ({ cost: ruleNumber(world, "r-worship"), brings: Math.round(peopleOf(world, id, date) / Math.max(1, ruleNumber(world, "r-brings"))) });
@@ -154,16 +157,19 @@ export const banParts = (world, country, date) => {
 
 // --- What its followers do ----------------------------------------------------------------------------------------------------------
 const step = (world, share, froms) => froms.reduce((best, from, at) => (share >= ruleNumber(world, from) ? at : best), -1);
-const cameOut = (name) => `${name} came out for it`;
-export const religionSide = (religion, vote) => vote.pushes.some((push) => push.what === cameOut(religion.name));
+// (Each time after the first has its number, as a vote counts the same thing told twice in a day as one.)
+const cameOut = (name, time = 1) => `${name} came out for it${time > 1 ? ` (${time})` : ""}`;
+const sidesTaken = (name, vote) => vote.pushes.filter(({ what }) => what === cameOut(name) || what.startsWith(`${cameOut(name)} (`));
+const nextSide = (name, vote) => { const had = new Set(vote.pushes.map(({ what }) => what)); let time = 1; while (had.has(cameOut(name, time))) time += 1; return cameOut(name, time); };
+export const religionSide = (world, religion, vote) => spent(world, "r-sides", sidesTaken(religion.name, vote));
 const WORTH = Object.freeze(["small", "medium", "large", "huge"]);
 export const withReligionSide = (world, { key = "", vote = "", side = "" } = {}, { date = "", open = [] } = {}) => {
   const religion = religionBy(world, key), about = open.find((one) => one.id === vote || same(one.name, vote));
   if (!religion || !about) return { world, problem: "That vote isn't open to it." };
-  if (religionSide(religion, about)) return { world, problem: `${religion.name} has taken a side in it already.` };
+  if (religionSide(world, religion, about)) return { world, problem: ruleNumber(world, "r-sides") ? `${religion.name} has taken a side in it already.` : NOT_ALLOWED };
   const share = shareIn(world, key, about.country, date), at = step(world, share, ["r-from2", "r-from3", "r-from4"]) + 1;
   if (!(share > 0)) return { world, problem: `Nobody in ${about.country} follows ${religion.name}.` };
-  return withPush(world, { vote: about.name, side, size: WORTH[at], points: ruleNumber(world, `r-vote${at + 1}`), starts: 0, what: cameOut(religion.name) }, { date, open });
+  return withPush(world, { vote: about.name, side, size: WORTH[at], points: ruleNumber(world, `r-vote${at + 1}`), starts: 0, what: nextSide(religion.name, about) }, { date, open });
 };
 // What they add to his say in a country (grip.js).
 const SAYS = ["r-say1from", "r-say2from", "r-say3from", "r-say4from"];
@@ -212,16 +218,17 @@ export const followersPay = (world, from, to) => {
 };
 
 // --- In a war ------------------------------------------------------------------------------------------------------------------------
-// How many followers of his in a country would come to a war there, and whether they have gone already.
+// How many followers of his in a country would come to a war there, and whether they have gone as often as they can.
 export const fightersIn = (world, key, country) => Math.floor(followersOf(world, key, { country }) / Math.max(1, ruleNumber(world, "r-fight")));
-export const haveGone = (world, key, war, country) => religionsOf(world).sent.some((one) => one.of === key && one.war === war && same(one.country, country));
+export const haveGone = (world, key, war, country) => spent(world, "r-called", religionsOf(world).sent.filter((one) => one.of === key && one.war === war && same(one.country, country)));
 export const withSentNoted = (world, one) => withKept(world, { sent: [...religionsOf(world).sent, one] });
 // The wars a religion can call for peace in: enough of the people of both sides follow it.
 export const canCalm = (world, key, war, date) => { const from = ruleNumber(world, "r-peace"); return leadsOf(war).every((country) => { const share = shareIn(world, key, country, date); return share > 0 && share >= from; }); };
+export const calledEnough = (world, war, date) => calmedOn(world, war, date) >= ruleNumber(world, "r-calls");
 export const withCallForPeace = (world, { key = "", war = "" } = {}, { date = "" } = {}) => {
   const religion = religionBy(world, key), about = liveWars(world).find((one) => one.id === war);
   if (!religion || !about) return { world, problem: "That war is over." };
-  if (calmedOn(world, war, date)) return { world, problem: "They are fighting less hard already." };
+  if (calledEnough(world, war, date)) return { world, problem: ruleNumber(world, "r-calls") ? "They are fighting less hard already." : NOT_ALLOWED };
   if (!canCalm(world, key, about, date)) return { world, problem: `Not enough people on both sides follow ${religion.name}.` };
   return { world: withKept(world, { calm: [...religionsOf(world).calm, { war, of: key, date }] }), note: `${religion.name} calls for peace: ${about.title}` };
 };

@@ -7,7 +7,6 @@ The Political map has a Religion button. Every country has its real religions, t
 
 **Not asked for, or our own pick:**
 - A religion of yours slows down where 3% of a place follow it already, and each month 2 new followers come next door for every 100.
-- A religion is begun once in each place.
 - A branch's name (Catholic, Sunni) in the story counts for the whole religion.
 - The buttons for votes, wars and peace are on a country's card, and only for religions you founded.
 - A colony's religions are those of the country your rockets leave from.
@@ -16,8 +15,13 @@ The Political map has a Religion button. Every country has its real religions, t
 - North and south Nigeria are an estimate; ten tiny countries have no figures of change, so they stay still by themselves.
 - When you open a country from the Religion map it stays coloured by religion, and its religions stand first on the card.
 - A law on religion comes only from the story; there is no button for it.
-- Followers are called to a war once from each country, a religion takes one side in each vote, and only one call for peace holds in a war at a time. These three aren't on the Rules & AI page.
-- When the story moves a religion of yours in a whole country, half of it goes where its followers are already and half everywhere, by who lives there.
+- Five more of our own limits, each on the Rules & AI page under Religion, to change or delete:
+  - Followers in a country are called to the same war once.
+  - A religion takes a side in the same vote once.
+  - One call for peace holds in a war at a time. Allow more, and each makes both sides fight one step less hard.
+  - A religion is begun once in the same place, and founding it there counts as that once.
+  - When the story moves people to a religion of yours in a whole country, half of them are where its followers are already and half everywhere, by who lives there. Deleted, all of them are everywhere.
+- Delete one of the first four and you can do it as often as you like. Set it to 0 and it can't be done: the button goes.
 
 **Asked for:** the map and its card, change over time, founding, places of worship, votes, your say, laws, money, a religion line for people and for you, followers in a war, the call for peace, colonies, every number on the Rules & AI page, and the words for the AI in a time skip.
 
@@ -34,6 +38,8 @@ The Political map has a Religion button. Every country has its real religions, t
 - Played: a new game of Rise to Power against a pretend AI. New Dawn founded in London; a skip of three months (500 to 596 followers, and their money in the recap); a huge push from the story (982,397 followers, a say of 3, a law in France); a side in the EU referendum; You and a politician's page. Two faults found and mended: his own religion wasn't saved, and his yearly income left out the followers' money.
 - AI requests: the time skip gets the words the owner said yes to and nothing else grew (read in the captured requests; Rostra's two have none of it).
 
+- 28 December, the five limits put on the rules page (on `5005e15dd`): each tried as it is, changed, at 0 (the first four) and deleted, with a thing done twice undone one at a time (`religions.test.js`). 513 near tests pass, none fail; the full suite was not run again. Not looked at in the built game.
+
 ## Players see
 Notice `2026-12-religions` (its own theme, a floor of coloured tiles).
 
@@ -47,6 +53,7 @@ Notice `2026-12-religions` (its own theme, a floor of coloured tiles).
 ## Open
 - The Advisor isn't told of religions yet: its words weren't on the page, so founding by telling it does nothing until the owner has said yes to them.
 - Not tried: a phone and a shared game.
+- A vote keeps its last 60 pushes, from anybody, as before religions. With the limit on sides deleted, more than 60 in one vote would push the earliest out.
 - While a call for peace holds, nothing on the war's card says so: it still shows as many soldiers sent as before, though both sides fight with half.
 - With a country open, the others show their own Political colours, as with every button there. Beside the key of religions a blue country can look Christian.
 - An Action that names a number of followers can't move exactly that many: the line the AI writes knows only small, medium, large and huge.

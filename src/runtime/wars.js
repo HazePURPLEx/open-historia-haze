@@ -197,8 +197,8 @@ const withThose = (fight, above) => (above.length ? { ...fight, help: [...list(f
 // What each side brings to it that day, in ordinary soldiers (thousands), and what it is made of.
 export const strengthOf = (world, land, war, date, { lost = landLost(world, land, war), touches = true } = {}) => {
   const fight = withThose(normalizeFight(war.fight), fromAbove(world, war, date)), leads = leadsOf(war);
-  // (While a call for peace holds, everybody on both sides puts in a step less: religions/kept.js.)
-  const calm = calmedOn(world, war.id, date), puts = (part) => (calm ? lessHard(part) : part);
+  // (While a call for peace holds, everybody on both sides puts in a step less for each: religions/kept.js.)
+  const calm = calmedOn(world, war.id, date), puts = (part) => (lessHard(part, calm));
   return [0, 1].map((side) => {
     // (What he has discovered makes his own soldiers and robots count for more, whichever side they stand beside: techAtWork.js.)
     const tech = list(fight.help).some((one) => one.side === side && one.force) ? techAtWork(world, { date }) : null, he = tech ? statsAtWork(world, { date }) : null;
