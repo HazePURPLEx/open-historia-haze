@@ -22,7 +22,7 @@ import { spaceLine } from "./spaceLine.js";
 import { freeBest } from "./spread.js";
 import { moonPlace, regionOfStar, starOf, worldsRound } from "./stars.js";
 import { TREE } from "./techs.js";
-import { firePrice, roadFor, spared, weaponKinds, weaponPrice, weaponsAt, weaponsFor, weaponsIn, weaponsPart, withAim, withAimOff, withWeapon, withWeaponSent } from "./weapons.js";
+import { firePrice, roadFor, spared, weaponKinds, weaponPrice, weaponsAt, weaponsFor, weaponsIn, weaponsPart, withAim, withAimOff, withGone, withWeapon, withWeaponSent } from "./weapons.js";
 import { isLit } from "./workDone.js";
 import { yearOfSpace } from "./works.js";
 
@@ -76,6 +76,21 @@ test("a world is destroyed six months after he aims, everybody gets out, and a f
   assert.deepEqual([freeLands(after, "mars"), freeBest(after, "mars", on(after)), programmeBases(after, "mars", on(after)), othersOn(after, "mars", on(after))], [[], [], [], []]);
   assert.ok(withBase(after, HIM, { place: "mars" }, { date: on(after) }).problem); assert.ok(tradePlaces(after, on(after)).includes("mars"));
   run(after, 400);
+});
+
+test("those on their way there in his ships get out too, from the Earth or from a colony, and are counted", () => {
+  for (const from of ["earth", "colony-1"]) for (const to of ["mars", "colony-2"]) {
+    const fleet = { id: "fleet-1", name: "One", ships: { ark: 1 }, at: "earth", aboard: 270, order: { do: "carry", from, to }, leg: { from: "earth", to: "mars", left: "2070-06-20", due: "2070-08-20" } }, set = (now, fleets) => ({ ...now, hisSpace: { ...now.hisSpace, age: { ...now.hisSpace.age, fleets } } });
+    const before = run(aimed(armed(), "mars"), 180), count = (now) => Number(told(now, "gone")[0].says.match(/All ([\d,]+) people/)[1].replaceAll(",", "")), all = (now) => { const one = colonyBy(now, "colony-1"); return one.people + (one.coming || []).reduce((sum, each) => sum + each.people, 0); };
+    const without = run(before, 1), after = run(set(before, [fleet]), 1); assert.equal(count(after) - count(without), 270); assert.equal(all(after) - all(without), 270); assert.ok(!fleetNamed(after, "fleet-1").aboard);
+  }
+});
+
+test("nothing more is asked of him about a world that is gone, or a colony or a find there", () => {
+  const ask = (id, kind, about, more = {}) => ({ id, kind, on: "2070-06-20", about, name: about, ...more }), before = run(aimed(armed(), "mars"), 180);
+  const open = [ask("runner:mars", "runner", "mars"), ask("dig:1", "dig", "colony-2", { finds: [] }), ask("rich:1", "rich", "colony-1", { other: { id: "colony-2", name: "Town 2" } }), ask("runner:moon", "runner", "moon")], later = [{ on: "2071-01-01", about: "colony-2", name: "Town 2", find: "x" }, { on: "2071-01-01", about: "colony-1", name: "Town 1", find: "x" }];
+  const after = withGone({ ...before, hisSpace: { ...before.hisSpace, age: { ...before.hisSpace.age, choices: { open, later } } } }, "mars", "2070-07-01").world;
+  assert.deepEqual(ageOf(after).choices.open.map(({ id }) => id), ["runner:moon"]); assert.deepEqual(ageOf(after).choices.later.map(({ about }) => about), ["colony-1"]);
 });
 
 test("he can take it back before that day, and nothing happens", () => {

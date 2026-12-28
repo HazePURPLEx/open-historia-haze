@@ -139,8 +139,8 @@ export const createShipsOn = (canvas, { onPick = () => {} } = {}) => {
       }
     }
 
-    // --- The superweapons (weapons/onMap.js): the name of each Sunderer that stands at this star, and those on their way to another.
-    for (const one of weapons) { if (!inside(one)) continue; say(one.name, one.x, one.y + one.r + 13, { colour: LIT, bold: 700, size: 13, alpha: one.much * rest }); hits.push({ x: one.x, y: one.y, r: one.r, what: { weapon: one.id } }); }
+    // --- The superweapons (weapons/onMap.js): the name of each Sunderer that stands at this star, over it (under it is that of the world it is aimed at), and those on their way to another.
+    for (const one of weapons) { if (!inside(one)) continue; say(one.name, one.x, one.y - one.r - 7, { colour: LIT, bold: 700, size: 13, alpha: one.much * rest }); hits.push({ x: one.x, y: one.y, r: one.r, what: { weapon: one.id } }); }
     for (const one of far) {
       const share = shareOn(one.leg, now.date, now.part), road = share === null || apart < 0.02 ? null : roadOfOne(`weapon:${one.id}`, { from: one.leg.from, to: one.leg.to, engine: one.leg.engine, leaves: one.leg.left, arrives: one.leg.due }); if (!road?.way) continue;
       const at = seen(road.way(share)), much = apart * rest; if (longOf(road) > 34) split(road, share, one, { before: `rgba(${GOLD},${0.6 * much})`, after: `rgba(${GOLD},${0.7 * much})`, thick: 1.8 }); if (!inside(at)) continue;

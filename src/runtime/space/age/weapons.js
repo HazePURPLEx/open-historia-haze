@@ -33,6 +33,7 @@ import { seenOn } from "./starMap.js";
 import { lightYears, moonPlace, starNamed, starOf } from "./stars.js";
 import { leftWith } from "./theirs.js";
 import { vaultSince } from "./vault.js";
+import { withChoices } from "./waits.js";
 import { worldOf } from "./whereHe.js";
 import { yearOfSpace } from "./works.js";
 
@@ -103,22 +104,26 @@ export const withAimOff = (world, id, when) => ({ world: change(world, id, witho
 // --- A world destroyed --------------------------------------------------------------------------------------------------------------------------------------
 // Who lives there goes to the nearest world of his, or home to the Earth where he has no other. Everything of his there is gone, and so is what others had.
 export const withGone = (world, place, day, by = "") => {
-  const star = starOn(place), here = ageOf(world).colonies.filter((one) => one.place === place), ids = new Set(here.map(({ id }) => id)), people = here.reduce((sum, one) => sum + (one.people || 0) + (one.coming || []).reduce((all, each) => all + each.people, 0), 0);
+  const star = starOn(place), here = ageOf(world).colonies.filter((one) => one.place === place), ids = new Set(here.map(({ id }) => id)), touches = (key) => key === place || ids.has(key), lost = ({ order }) => [order?.from, order?.to].some(touches);
+  // (With them, those on their way there in his ships.)
+  const people = here.reduce((sum, one) => sum + (one.people || 0) + (one.coming || []).reduce((all, each) => all + each.people, 0), 0) + ageOf(world).fleets.reduce((sum, one) => sum + (lost(one) ? one.aboard || 0 : 0), 0);
   const him = himOn(world, day); let next = him && worldOf(world, him.at, day) === place && ["there", "going"].includes(him.state) ? withHimHome(world, { date: day }).world : world;
   // (Nobody is left behind, whoever they were with.)
   const near = ageOf(next).colonies.filter((one) => !ids.has(one.id) && !leftWith(next, one.id)).map((one) => ({ one, far: starOn(one.place) === star ? 0 : lightYears(starOf(place), starOf(one.place)) ?? Infinity })).sort((a, b) => a.far - b.far || b.one.people - a.one.people || a.one.id.localeCompare(b.one.id))[0]?.one;
-  const touches = (key) => key === place || ids.has(key);
   next = withAge(next, (age) => {
     const colonies = age.colonies.filter((one) => !ids.has(one.id)).map((one) => (one.id === near?.id && people ? { ...one, coming: [...(one.coming || []), { people, on: day }] } : one)), stars = new Set(["sun", ...colonies.map((one) => starOn(one.place))]), { [place]: green, ...worlds } = age.worlds, { [place]: _post, ...posts } = age.posts;
     return {
       gone: { ...age.gone, [place]: day }, ...(green?.bars ? { were: { ...age.were, [place]: green.bars } } : {}), colonies, worlds, posts, yards: age.yards.filter(({ at }) => !ids.has(at)), routes: (age.routes || []).filter(({ from, to }) => stars.has(from) && stars.has(to)),
       // (A fleet with an order there waits for him; one that is on its way comes to the field that is left.)
-      fleets: age.fleets.map((one) => { if (![one.order?.from, one.order?.to].some(touches)) return one; const { order: _order, aboard: _aboard, round: _round, ...rest } = one; return rest; }),
+      fleets: age.fleets.map((one) => { if (!lost(one)) return one; const { order: _order, aboard: _aboard, round: _round, ...rest } = one; return rest; }),
       factions: age.factions.map((one) => { const of = (one.of || []).filter((key) => !touches(key)); return { ...one, of, mood: Math.max(0, (Number(one.mood) || 0) - ruleNumber(world, "n-sunderer-mood")), all: (one.of || []).length && !of.length }; }).filter(({ all }) => !all).map(({ all: _all, ...one }) => one),
       ...(age.capital?.place === place ? { capital: null } : {}),
     };
   });
-  const { bases } = normalizeSpace(next.hisSpace); if (bases.some((one) => one.place === place && !one.closed && !one.colony)) next = { ...next, hisSpace: { ...next.hisSpace, bases: bases.map((one) => (one.place === place && !one.closed && !one.colony ? { ...one, closed: day } : one)) } };
+  // (Nothing is asked of him any more about what isn't there, and no find he left there for later is dug.)
+  const { bases } = normalizeSpace(next.hisSpace), about = new Set([place, ...ids, ...bases.filter((one) => one.place === place).map(({ id }) => id)]), asks = ({ about: what, other }) => !about.has(what) && !about.has(other?.id);
+  if (ageOf(next).choices) next = withChoices(next, ({ open, later }) => ({ open: open.filter(asks), later: later.filter(asks) }));
+  if (bases.some((one) => one.place === place && !one.closed && !one.colony)) next = { ...next, hisSpace: { ...next.hisSpace, bases: bases.map((one) => (one.place === place && !one.closed && !one.colony ? { ...one, closed: day } : one)) } };
   const said = { on: day, what: "gone", id: place, place, says: `${by || "The Sunderer"} destroyed ${placeSaid(place)}. ${people ? `All ${people.toLocaleString("en-GB")} people got out first${near ? `, and went to ${near.name}` : " and came home"}. ` : ""}A field of asteroids is left` };
   return { world: withAge(next, (age) => told(age, said)), happened: [said] };
 };

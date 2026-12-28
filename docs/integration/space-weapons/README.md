@@ -31,6 +31,8 @@ In Chromium on a machine with no graphics card, in a game of 2066 and in a new o
 - Another number and a deleted switch on the Rules & AI page, then a new game: the galaxy's card and the research card followed both.
 - Nothing of the weapons in the requests to the (pretend) AI during those skips.
 
+People on an Ark to a world that is destroyed get out with the others; questions and finds about it are taken away; fuel is not paid back when a shot is called off, and the card says so.
+
 Not tried: Firefox, a real graphics card, speed, Reduce motion on the screen, building one from the first day to the last in a played game (only in tests), a ship under way between stars without gates, phones.
 
 ![Mars comes apart, with the news beside it](pictures/mars-destroyed.webp)

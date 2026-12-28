@@ -53,7 +53,7 @@ export function WeaponsHere({ world, when, said, star, go }) {
     {here.map((one) => <div key={one.id} className="oh-work">
       <WorkPicture one={drawn(one)} built={one.on ? 1 : (one.paid || 0) / one.months} /><h3>{one.name}</h3>
       {!one.on ? <Building one={one} /> : one.kind === "moon" && !one.leg ? <button type="button" className="oh-space-go" onClick={() => go({ place: moonPlace(star) })}>Go to it</button> : <>
-        {one.kind === "sunderer" && !one.leg && (one.aim ? <><p>{`It destroys ${placeSaid(one.aim.place)} on ${daySaid(one.aim.fires)}.`}</p><button type="button" className="oh-space-go" data-quiet="" disabled={said.busy} onClick={() => void said.write((was) => withAimOff(was, one.id, when))}>Call it off</button></> : <p>Press a world here to destroy it.</p>)}
+        {one.kind === "sunderer" && !one.leg && (one.aim ? <><p>{`It destroys ${placeSaid(one.aim.place)} on ${daySaid(one.aim.fires)}.`}</p><button type="button" className="oh-space-go" data-quiet="" disabled={said.busy} onClick={() => void said.write((was) => withAimOff(was, one.id, when))}>Call it off</button><p className="oh-space-under">The fuel is not paid back.</p></> : <p>Press a world here to destroy it.</p>)}
         <Send {...{ one, world, when, said }} /></>}
     </div>)}
     {can.map((one) => <div key={one.key} className="oh-work" data-can="">
@@ -85,7 +85,7 @@ export function AllWeapons({ world, when, go }) {
 export function DestroyIt({ place, world, player, when, said, aimed: high = false }) {
   const { date } = when, star = starOf(place) || "sun", ships = weaponsAt(world, star).filter(({ kind, on: done, leg }) => kind === "sunderer" && done && !leg), on = ships.find(({ aim }) => aim?.place === place), free = ships.find(({ aim }) => !aim), [open, setOpen] = useState(false);
   if (spared(world, place, date) || Boolean(on) !== high || (!on && !free)) return null;
-  if (on) return <article><small>{on.name}</small><p>{`It destroys ${placeSaid(place)} on ${daySaid(on.aim.fires)}. Everybody is getting out.`}</p><button type="button" className="oh-space-go" data-quiet="" disabled={said.busy} onClick={() => void said.write((was) => withAimOff(was, on.id, when))}>Call it off</button></article>;
+  if (on) return <article><small>{on.name}</small><p>{`It destroys ${placeSaid(place)} on ${daySaid(on.aim.fires)}. Everybody is getting out.`}</p><button type="button" className="oh-space-go" data-quiet="" disabled={said.busy} onClick={() => void said.write((was) => withAimOff(was, on.id, when))}>Call it off</button><p className="oh-space-under">The fuel is not paid back.</p></article>;
   const factions = ageOf(world).factions.length > 0, mood = ruleNumber(world, "n-sunderer-mood"), homes = coloniesOf(world, date).filter((one) => one.place === place), people = homes.reduce((sum, one) => sum + one.people, 0), price = firePrice(world, date), holds = fortuneOf(world, player), poor = Number.isFinite(holds) && holds !== null && holds < price;
   return <article>
     <small>{free.name}</small>
