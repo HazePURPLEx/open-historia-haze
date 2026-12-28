@@ -82,6 +82,7 @@ test("followers and the men of his streets stand behind a demand, a quarter and 
   assert.ok(row(world, "guns").got > row(bare, "guns").got); assert.match(row(world, "guns").why.join(), /Men of your boroughs ×\d+/);
   const off = { ...world, ...ruled({ "l-streets": "", "l-men": "" }) }; assert.equal(row(off, "people").got, 0); assert.equal(row(off, "guns").got, row(bare, "guns").got);
   assert.ok(row({ ...world, ...ruled({ "l-streets": "1" }) }, "people").got > row(world, "people").got);
+  assert.equal(row({ ...world, ...ruled({ "l-streets": "0" }) }, "people").got, 0, "1 in 0 is nobody"); assert.deepEqual(row({ ...world, ...ruled({ "l-streets": "0.5" }) }, "people"), row({ ...world, ...ruled({ "l-streets": "1" }) }, "people"), "never more than there are");
   assert.equal(behindHim(world, KSA, { date: DAY, player }).rows.find((one) => one.key === "guns").got, behindHim(bare, KSA, { date: DAY, player }).rows.find((one) => one.key === "guns").got, "his men in London are nowhere else");
 });
 test("what he does in a vote counts 1% more a borough, and half again in a race for a seat in one, the same at once and in a skip", () => {
