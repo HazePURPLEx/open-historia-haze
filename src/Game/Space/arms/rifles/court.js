@@ -1,7 +1,7 @@
 /*! Open Historia — rifles of polished brass, wood, small blue stones and leaves, after shapes the owner found © 2026 Nicholas Krol, AGPL-3.0-or-later (see LICENSE). */
 // Shapes: "Sci-Fi Rifles Catalog" by neetu1985.com on Meshy, CC0, measured from the side and built anew, as in plain.js. Whose they are is not said here.
 import { KIND, oblong, soft } from "../kit.js";
-import { bolts, bore, both, coils, GLOW, joint, ribs, rifle, round, sixth, tubeSight } from "../pieces.js";
+import { bolts, bore, both, coils, facing, GLOW, joint, ribs, rifle, round, sixth, tubeSight } from "../pieces.js";
 
 const BRASS = { color: "#c79a4b", rough: 0.22, metal: 1, kind: KIND.metal, wear: 0 }, WOOD = { color: "#54341d", rough: 0.42, metal: 0, kind: KIND.wood, wear: 0 }, STONES = { color: "#1d4f96", rough: 0.2, metal: 0, kind: KIND.tile, wear: 0 }, HIDE = { color: "#4a2a1b", rough: 0.7, metal: 0, kind: KIND.polymer, wear: 0.1 }, SKY = GLOW("#69b8ff");
 
@@ -27,7 +27,7 @@ const wheel = rifle(-33, -6, 4, (b, glass) => {
   b.of(WOOD).skin(nose.map(([f, w, top, low, t]) => sixth(f, w, top, 59, low, t, t))); b.of(BRASS).skin([ridge([592, 5], 59, 3.2), ridge([364, 27.4], 58, 6), ridge([352, 28.6], 58, 14), ridge([300, 32], 57, 15)]).skin([sixth(606, 5, 63, 59, 55, 2, 2), sixth(572, 9.4, 72, 59, 46, 4.6, 4.6), sixth(564, 9.6, 74, 59, 44, 5, 5)]);
   for (const [top, low] of [[1, 0], [0, 1]]) b.of(BRASS).skin([[566, 6, 74.5, 43], [306, 14, 147.5, -34.5]].map(([f, w, t, l]) => ({ f, ring: top ? [[-w, t - 5], [w, t - 5], [w, t], [-w, t]] : [[-w, l], [w, l], [w, l + 5 * low], [-w, l + 5 * low]] }))); bolts(b, [[330, 58]], 33.6, 3.4);
   // The wheel: its axis runs from right to left.
-  const f0 = 208, y0 = 55, ringed = (stuff, half) => b.of(stuff).moved(([x, h, z]) => [-z, y0 + h, x - f0], (c) => c.turn([...half.map(([a, r]) => [-a, r]).reverse(), ...half], { many: 88 }));
+  const f0 = 208, y0 = 55, ringed = (stuff, half) => facing(b, [f0, y0], stuff, half, 88);
   ringed(BRASS, [[0, 118], [24, 118], [33, 109], [33, 95], [30, 92], [26, 92]]); ringed(STONES, [[29, 93], [29, 68]]); ringed(BRASS, [[26, 69.5], [31, 69.5], [33.4, 67], [33.4, 60], [31, 57.5], [25, 57.5]]); ringed(SKY, [[27, 58.5], [27, 49]]); ringed(BRASS, [[25, 50], [31, 50], [34, 47], [34, 36], [31, 33], [25, 33]]); ringed("dark", [[26.4, 34], [26.4, 20]]); ringed(BRASS, [[24, 22], [36, 20], [41, 16], [44, 9], [45, 0.1]]);
   for (let n = 0; n < 12; n += 1) { const a = (n + 0.5) * 0.5236; bolts(b, [[f0 + Math.cos(a) * 102, y0 + Math.sin(a) * 102]], 33, 2.8); }
   b.of(BRASS).side(soft([[112, 114], [-28, 113], [-48, 101], [-80, 101], [-92, 113], [-168, 114], [-172, 100], [-170, -14], [-144, -22], [-126, 0], [-134, 32], [-102, 55], [-20, 60], [-2, 14], [112, 10]], 5), -22, 22, { b: 6 }); both(21.4, 1.4, (x0, x1) => b.of(WOOD).side(soft([[-100, 104], [-160, 104], [-160, -8], [-144, -10], [-136, 2], [-144, 38], [-104, 66], [-30, 70], [-30, 92], [-94, 92]], 4), x0, x1, { b: 0.7 })); bolts(b, [[-150, 94], [-152, 4], [-42, 81]], 22.8, 2.8);

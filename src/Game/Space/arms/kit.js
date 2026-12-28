@@ -4,8 +4,8 @@
 import { BufferAttribute, BufferGeometry, Matrix4, MeshStandardMaterial, ShapeUtils, Vector2 } from "three";
 import { FAR, SKY } from "../walk/air.js";
 
-export const KIND = Object.freeze({ metal: 0, polymer: 1, grip: 2, cloth: 3, shell: 4, glow: 5, pearl: 6, ember: 7, tile: 8, wood: 9, vein: 10 });
-// What each grain is: `ember` is black iron with cracks that glow in its colour, `tile` small stones of its colour between brass, `vein` dark glass with threads of its colour in it.
+export const KIND = Object.freeze({ metal: 0, polymer: 1, grip: 2, cloth: 3, shell: 4, glow: 5, pearl: 6, ember: 7, tile: 8, wood: 9, vein: 10, crystal: 11 });
+// What each grain is: `ember` is black iron with cracks that glow in its colour, `tile` small stones of its colour between brass, `vein` dark glass with threads of its colour in it, `crystal` clear stone with light standing in it.
 const paint = (color, rough, metal, kind = KIND.metal, wear = 0) => Object.freeze({ color, rough, metal, kind, wear });
 const rgb = (hex) => [1, 3, 5].map((k) => { const v = parseInt(hex.slice(k, k + 2), 16) / 255; return v <= 0.04045 ? v / 12.92 : ((v + 0.055) / 1.055) ** 2.4; });
 export const PAINT = Object.freeze({
@@ -24,6 +24,7 @@ const unit = (v) => { const l = Math.hypot(...v) || 1; return v.map((n) => n / l
 // Which way each of the three measures of a piece runs.
 const SIDE = (u, v, t) => [t, v, -u], ALONG = (u, v, t) => [u, v, -t], TOP = (u, v, t) => [u, t, -v];
 
+const SHINING = [KIND.glow, KIND.ember, KIND.crystal];
 export const builder = () => {
   const position = [], normal = [], tint = [], stuff = [], lamps = []; let now = PAINT.black, colour = rgb(now.color), move = null;
   const point = (p, n, worn) => { let q = p, m = n; if (move) { q = move(p); m = unit(move(n).map((v, k) => v - move([0, 0, 0])[k])); } position.push(q[0] / 1000, q[1] / 1000, q[2] / 1000); normal.push(...m); tint.push(...colour); stuff.push(now.rough, now.metal, now.kind, worn * now.wear); };
@@ -31,9 +32,9 @@ export const builder = () => {
   const tri = (a, b, c) => { const e = b[0].map((v, k) => v - a[0][k]), g = c[0].map((v, k) => v - a[0][k]), x = [e[1] * g[2] - e[2] * g[1], e[2] * g[0] - e[0] * g[2], e[0] * g[1] - e[1] * g[0]], out = [0, 1, 2].reduce((sum, k) => sum + x[k] * (a[1][k] + b[1][k] + c[1][k]), 0); for (const p of out < 0 ? [a, c, b] : [a, b, c]) point(...p); };
   const quad = (a, b, c, d) => { tri(a, b, c); tri(a, c, d); };
   // What glows also shines on what lies beside it: kept as a line from a to b, `r` thick, in metres. Weapons are the same on both sides, so only the right one is kept.
-  const shines = (a, b, r) => { if (now.kind !== KIND.glow && now.kind !== KIND.ember) return; const [p, q] = [a, b].map((v) => (move ? move(v) : v).map((n) => n / 1000)); if (p[0] + q[0] < -1e-6) return; lamps.push({ a: [Math.abs(p[0]), p[1], p[2]], b: [Math.abs(q[0]), q[1], q[2]], r: r / 1000, colour: colour.map((v) => v * (now.kind === KIND.ember ? 0.3 : 1)), big: Math.hypot(...a.map((v, k) => v - b[k])) * r + r * r * 3 }); };
+  const shines = (a, b, r) => { if (!SHINING.includes(now.kind)) return; const [p, q] = [a, b].map((v) => (move ? move(v) : v).map((n) => n / 1000)); if (p[0] + q[0] < -1e-6) return; lamps.push({ a: [Math.abs(p[0]), p[1], p[2]], b: [Math.abs(q[0]), q[1], q[2]], r: r / 1000, colour: colour.map((v) => v * (now.kind === KIND.ember ? 0.3 : now.kind === KIND.crystal ? 0.6 : 1)), big: Math.hypot(...a.map((v, k) => v - b[k])) * r + r * r * 3 }); };
   const piece = (way) => (outline, t0, t1, { b = 0.8, holes = [], ends = true } = {}) => {
-    if (now.kind === KIND.glow || now.kind === KIND.ember) { let far = [outline[0], outline[0], 0]; for (const p of outline) for (const q of outline) { const d = Math.hypot(p[0] - q[0], p[1] - q[1]); if (d > far[2]) far = [p, q, d]; } const [p, q, d] = far, t = Math.abs(way(...p, t0)[0]) > Math.abs(way(...p, t1)[0]) ? t0 : t1, half = Math.min(d / 2, Math.abs(area(outline)) / (4 * d || 1)), k = half / (d || 1), to = (m, n) => way(m[0] + (n[0] - m[0]) * k, m[1] + (n[1] - m[1]) * k, t); shines(to(p, q), to(q, p), half); }
+    if (SHINING.includes(now.kind)) { let far = [outline[0], outline[0], 0]; for (const p of outline) for (const q of outline) { const d = Math.hypot(p[0] - q[0], p[1] - q[1]); if (d > far[2]) far = [p, q, d]; } const [p, q, d] = far, t = Math.abs(way(...p, t0)[0]) > Math.abs(way(...p, t1)[0]) ? t0 : t1, half = Math.min(d / 2, Math.abs(area(outline)) / (4 * d || 1)), k = half / (d || 1), to = (m, n) => way(m[0] + (n[0] - m[0]) * k, m[1] + (n[1] - m[1]) * k, t); shines(to(p, q), to(q, p), half); }
     const rings = [outline, ...holes].map((ring, k) => ((area(ring) > 0) === (k === 0) ? ring : [...ring].reverse())), at = (p, t) => way(p[0], p[1], t), to = (n, t) => unit(way(n[0], n[1], t)), e = Math.min(b, (t1 - t0) * 0.45), insets = [];
     for (const ring of rings) {
       const many = ring.length, sides = ring.map((p, n) => { const q = ring[(n + 1) % many]; return unit([q[1] - p[1], p[0] - q[0]]); });
@@ -54,7 +55,7 @@ export const builder = () => {
     side: piece(SIDE), /** Seen from the front: [x, y], from f0 to f1. */ along: piece(ALONG), /** Seen from above: [x, f], from y0 to y1. */ top: piece(TOP),
     /** Something turned: [f, radius], ... round a line that runs forwards at x, y. */
     turn(profile, { x = 0, y = 0, many = 28, worn = 0 } = {}) {
-      if (now.kind === KIND.glow || now.kind === KIND.ember) { const fs = profile.map((p) => p[0]); shines([x, y, -Math.min(...fs)], [x, y, -Math.max(...fs)], Math.max(...profile.map((p) => p[1]))); }
+      if (SHINING.includes(now.kind)) { const fs = profile.map((p) => p[0]); shines([x, y, -Math.min(...fs)], [x, y, -Math.max(...fs)], Math.max(...profile.map((p) => p[1]))); }
       const slope = profile.slice(1).map((p, n) => unit([-(p[1] - profile[n][1]), p[0] - profile[n][0]])), near = (a, b) => (b && a[0] * b[0] + a[1] * b[1] > 0.8 ? unit([a[0] + b[0], a[1] + b[1]]) : a);
       for (let n = 0; n < slope.length; n += 1) { const s = slope[n], na = near(s, slope[n - 1]), nb = near(s, slope[n + 1]), [fa, ra] = profile[n], [fb, rb] = profile[n + 1], edge = Math.abs(fb - fa) < 2.5 && Math.abs(rb - ra) < 2.5 && Math.abs(s[0]) > 0.3 ? 1 : worn;
         for (let k = 0; k < many; k += 1) { const a = (k / many) * Math.PI * 2, c = ((k + 1) / many) * Math.PI * 2, put = (f, r, m, w) => [[x + Math.cos(w) * r, y + Math.sin(w) * r, -f], [Math.cos(w) * m[1], Math.sin(w) * m[1], -m[0]], edge]; quad(put(fa, ra, na, a), put(fb, rb, nb, a), put(fb, rb, nb, c), put(fa, ra, na, c)); } }
@@ -111,7 +112,8 @@ export const createArmStuff = (all, { size = 1, far = false, lamps = false } = {
       else if(k<7.5){vec2 e=cells(g*46.+(mid.rg-.5)*.35);float w=fwidth(e.x)+.012,hot=smoothstep(.30,.62,wide.r*.7+mid.g*.35);c=vec3(.028,.025,.024)*(.6+.8*e.y);lean=(fine.ba-.5)*.5;rough_+=.12*(fine.r-.5);lit=glow*vTint*((1.-smoothstep(.035,.035+w,e.x))*(.35+2.4*hot)+.16*hot*exp(-e.x*9.));}
       else if(k<8.5){vec2 e=cells(g*96.);float w=fwidth(e.x)+.01,line=1.-smoothstep(.055,.055+w,e.x);c=mix(vTint*(.55+.9*e.y),vec3(.62,.42,.15),line);metal_=line;rough_=mix(rough_+.1*e.y,.28,line);lean=vec2(e.y-.5)*.10*(1.-line);}
       else if(k<9.5){float r=g.y*330.+4.*(texture2D(grain,g*vec2(.9,3.)).r-.5)*3.+7.*(wide.r-.5),ring=abs(fract(r*.5)-.5)*2.,pore=texture2D(grain,g*vec2(7.,90.)).r;c*=.62+.5*ring+.35*(pore-.5);rough_+=.2*(pore-.5);lean=vec2(0.,(pore-.5)*.25);}
-      else{vec2 e=cells(g*17.+(mid.rg-.5)*.9+(fine.rg-.5)*.22);float w=fwidth(e.x)+.004,near=smoothstep(.42,.66,wide.g*.6+mid.b*.45);c=vec3(.012,.018,.026);lit=glow*vTint*((1.-smoothstep(.008,.008+w,e.x))*2.6+.22*exp(-e.x*22.))*near;}
+      else if(k<10.5){vec2 e=cells(g*17.+(mid.rg-.5)*.9+(fine.rg-.5)*.22);float w=fwidth(e.x)+.004,near=smoothstep(.42,.66,wide.g*.6+mid.b*.45);c=vec3(.012,.018,.026);lit=glow*vTint*((1.-smoothstep(.008,.008+w,e.x))*2.6+.22*exp(-e.x*22.))*near;}
+      else{vec3 n=normalize(vNormal),v=normalize(vViewPosition);float f=abs(dot(n,v));vec2 q=vec2(o.z+.3*o.x,o.y-.8*abs(o.x)),off=(v.xy-n.xy*f)*.35,e=cells(q*vec2(15.,42.)+off*1.6+(mid.rg-.5)*.5),d=cells(q*vec2(34.,70.)+off*3.+7.);c=vTint*(.10+.12*e.y);lean=vec2(e.y-.5,d.y-.5)*.07;lit=glow*vTint*(.30+1.15*e.y*e.y+1.3*exp(-e.x*26.)+.35*exp(-d.x*30.)+1.1*pow(1.-f,3.));lit+=glow*.35*pow(e.y,6.);}
       float worn=vStuff.w*smoothstep(.56,.74,texture2D(grain,g*31.).r*.5+fine.r*.3+mid.r*.25);if(k<.5){c=mix(c,vec3(.34,.34,.335),worn*.75);rough_=mix(rough_,.36,worn);metal_=mix(metal_,.95,worn);}else c=mix(c,c*1.5+.015,worn*.5);
       float dirt=smoothstep(.52,.80,wide.r*.6+mid.g*.5);if(k<4.5||k>8.5&&k<9.5){c=mix(c,vec3(.20,.13,.09),dirt*.05);rough_=mix(rough_,.9,dirt*mix(.2,.03,metal_));}
       diffuseColor.rgb=c;`)

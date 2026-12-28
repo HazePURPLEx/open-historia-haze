@@ -1,7 +1,7 @@
 /*! Open Historia — two heavy weapons of plates and blue light, after shapes the owner found © 2026 Nicholas Krol, AGPL-3.0-or-later (see LICENSE). */
 // Shapes: "Azure Railgun" and "Azure Pulse Cannon" from Meshy, CC0, measured from the side and built anew, plate by plate, so that they are sharp close up. The signs painted on them are left out. Whose they are is not said here.
 import { KIND, oblong, soft } from "../kit.js";
-import { across, bolts, bore, both, discs, GLOW, joint, lamp, measured, ribs, rifle, round, slots, tubeSight } from "../pieces.js";
+import { across, bolts, bore, both, discs, facing, GLOW, joint, lamp, measured, ribs, rifle, round, slots, tubeSight } from "../pieces.js";
 
 const SHELL = { color: "#93989e", rough: 0.4, metal: 0.72, kind: KIND.metal, wear: 0.9 }, SLATE = { color: "#454a52", rough: 0.4, metal: 0.86, kind: KIND.metal, wear: 0.5 }, NIGHT = { color: "#282b31", rough: 0.46, metal: 0.8, kind: KIND.metal, wear: 0.4 }, BLUE = GLOW("#1479ff"), PALE = GLOW("#4fb4ff"), AMBER = GLOW("#ff9420");
 
@@ -25,7 +25,7 @@ const railgun = rifle(0, 0, 7, (b, glass, part) => {
   plate(22, 15, [[-26.6, 7.9], [-17.6, 11.8], [-12.6, 15], [-2, 15], [1.6, 11.6], [-1.6, 8.4], [-4, 6.3], [-26, 6.3]], { e: 2.6 }); plate(22, 15, [[-24.8, -5], [-22, -3.3], [-5.6, -3.3], [7.4, -9], [5, -12], [1, -12.6], [-13, -11], [-18, -8.6]], { e: 2.6 }); light(37, [[-6.2, -5], [-4.6, -4.8], [4, -8.7], [2.6, -9.6], [-6, -6.2]], BLUE, 1); bolts(b, p([-20.4, -5], [4.6, -10.4], [-21, 7.9], [-3, 13.2]), 37, 2.8); joint(b, p([-16.6, 10.9], [-13.6, 7]), 37, 0.55); joint(b, p([-12, -4], [-15, -9]), 37, 0.55); light(37, [[-10, 13], [-4.6, 13], [-5.6, 12], [-11, 12]]);
   plate(22, 7, [[-25, 5.4], [-6, 5.8], [-1, 3], [-1, -2.6], [-8, -2.6], [-16, 0.4]], { stuff: NIGHT, e: 2 }); light(29, [[-18, 2.7], [-9, 2.7], [-7.4, 1.8], [-16.6, 1.8]]); light(29, [[-9, 0.2], [-4, -1.4], [-4.6, -2], [-10.4, -0.4]]);
   // The wheel of light.
-  body(26, [[-3, 14.4], [47, 14.4], [54, 9], [56, 3], [56, -2], [54, -5.4], [33, -5.4], [30, -10], [4, -11], [-3, -4]]); const at = p([11.5, 1])[0], turned = (stuff, half) => b.of(stuff).moved(([x, h, z]) => [-z, at[1] + h, x - at[0]], (c) => c.turn([...half.map(([a, r]) => [-a, r]).reverse(), ...half], { many: 80 }));
+  body(26, [[-3, 14.4], [47, 14.4], [54, 9], [56, 3], [56, -2], [54, -5.4], [33, -5.4], [30, -10], [4, -11], [-3, -4]]); const at = p([11.5, 1])[0], turned = (stuff, half) => facing(b, at, stuff, half, 80);
   turned(SLATE, [[0, 51], [30, 51], [36, 46], [38, 44], [38, 40.5], [35, 38.6]]); turned("bore", [[35, 39], [33, 38.8]]); turned(BLUE, [[35.6, 38.8], [35.6, 34.4]]); turned(NIGHT, [[33, 34.8], [36.4, 34], [36.4, 25], [35, 24]]); turned(SHELL, [[34, 24.6], [37.4, 24], [37.4, 21.6], [35, 21]]); turned(BLUE, [[35, 21.4], [35, 17.6]]); turned(PALE, [[34, 18], [38, 15.6], [40.6, 10], [41.6, 0.1]]);
   for (let n = 0; n < 12; n += 1) { const a = (n + 0.5) * 0.5236, c = Math.cos(a), s = Math.sin(a); joint(b, [[at[0] + c * 26, at[1] + s * 26], [at[0] + c * 33, at[1] + s * 33]], 36.4, 0.9); if (n % 3 === 1) bolts(b, [[at[0] + c * 29.6, at[1] + s * 29.6]], 36.4, 1.9); } for (let n = 0; n < 8; n += 1) { const a = n * 0.7854, c = Math.cos(a), s = Math.sin(a); joint(b, [[at[0] + c * 41.4, at[1] + s * 41.4], [at[0] + c * 43.4, at[1] + s * 43.4]], 38, 1.6); }
   plate(24, 9, [[-0.6, 11.6], [2, 14.8], [16.6, 14.8], [19, 11.6], [15, 13.6], [8, 13.6], [3.6, 11.6]], { e: 1.6, r: 2 });

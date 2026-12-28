@@ -32,7 +32,7 @@ A kind can have more than one look (`ARM_LOOKS` in `carriedArms.js`, kept on the
 
 **The rifles belong to nobody yet.** The owner, 28 Dec 2026, 22:09: "dont commit races yet have a look over everything and allocate correctly". Once it is settled: mark those he can choose `open`, and put `armLook` on the weapons a people carries or sells. Nothing else has to change.
 
-**Why they are built and not loaded.** They were loaded at first, and the owner found them good from afar and "trash" in the hand (28 Dec, 22:13): a scan has round edges and smeared paint close up. So each is measured from the side and built anew: `rifles/plain.js`, `strange.js`, `iron.js`, `court.js`, `night.js`, `azure.js`. No files, and sharp at any distance.
+**Why they are built and not loaded.** They were loaded at first, and the owner found them good from afar and "trash" in the hand (28 Dec, 22:13): a scan has round edges and smeared paint close up. So each is measured from the side and built anew: `rifles/plain.js`, `strange.js`, `iron.js`, `court.js`, `night.js`, `azure.js`, `charged.js`. No files, and sharp at any distance.
 
 - `rifle(df, dy, low, work)` in `pieces.js` draws in the measures of the shape and moves it so that the grip lies in the hand; `measured()` does the same for points read off a picture. `pieces.js` also has what many share: sights, screws, joints, lamps, coils. What each stuff looks like is `KIND` in `kit.js`.
 - **What glows lights what is beside it.** The builder keeps every piece of a glowing stuff as a line of light (at most 40 a weapon, the biggest), and the material adds what falls on each spot (`shineFrom`, `standsAt`). A weapon is the same on both sides, so only its right side is kept.

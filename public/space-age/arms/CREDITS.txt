@@ -13,5 +13,6 @@ Shown in the hand on foot (src/Game/Space/arms/made.js).
 
 Built by us after shapes of others, with no file of theirs in the game
 (src/Game/Space/arms/rifles/): eighteen rifles after the "Sci-Fi Rifles Catalog"
-by neetu1985.com, and two after "Azure Railgun" and "Azure Pulse Cannon", all
-from Meshy, CC0 1.0 (public domain).
+by neetu1985.com, and five after "Azure Railgun", "Azure Pulse Cannon", "Quantum
+Entanglement Rifle", "Azure Stormcaster" and "Try It Out", all from Meshy, CC0 1.0
+(public domain).

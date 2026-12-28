@@ -70,3 +70,8 @@ export const lamp = (b, ring, w, stuff, edge = 1.5) => { both(w - 0.6, 1.5, (x0,
 const RIM = Object.freeze({ color: "#5a5f66", rough: 0.32, metal: 0.95, kind: KIND.metal, wear: 0.3 });
 /** Points measured in a picture (hundredths of its own size), as millimetres round the hand: x0, y0 is where the hand lies, `k` how many millimetres one of them is; past `far` everything is `less` as long. */
 export const measured = (x0, y0, k, far = Infinity, less = 1) => { const at = (x) => (x0 - (x > far ? far + (x - far) * less : x)) * k; return { f: at, y: (y) => (y - y0) * k, p: (...spots) => spots.map(([x, y, ...more]) => [at(x), (y - y0) * k, ...more]) }; };
+
+/** A narrow frame laid along the edge of a plate, on both flanks: `spots` are the plate's corners, not rounded yet. */
+export const trim = (b, spots, w, stuff, { from = 0, wide = 3.4, high = 1.5, r = 3 } = {}) => both(w - 0.4, high + 0.4, (x0, x1) => b.of(stuff).side(soft(drawnIn(spots, from), r), x0, x1, { b: 0.7, holes: [soft(drawnIn(spots, from + wide), Math.max(0, r - wide / 2))] }));
+/** Rings that face right and left round the spot `at` ([f, y]): half a profile, [how far out, radius], ... from the outside in. */
+export const facing = (b, at, stuff, profile, many = 72) => b.of(stuff).moved(([x, h, z]) => [-z, at[1] + h, x - at[0]], (c) => c.turn([...profile.map(([a, r]) => [-a, r]).reverse(), ...profile], { many }));
