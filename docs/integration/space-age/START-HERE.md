@@ -63,7 +63,7 @@ node scripts/space-age/play-money.mjs --who=new --years=30          # month by m
 node scripts/space-age/check/skip-fuzz.mjs 1 100                    # random plays: one long skip against the same days cut up (README.md there has the rest)
 ```
 
-How to play it by hand, with a pretend AI and in Firefox, and what was never played: see [next/playing.md](next/playing.md).
+How to play it by hand, with a pretend AI and in Chromium, and what was never played: see [next/playing.md](next/playing.md).
 
 ## What is left
 

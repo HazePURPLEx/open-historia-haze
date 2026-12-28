@@ -18,6 +18,8 @@ The Political map has a Religion button. Every country has its real religions, t
 - Several calls for peace in a war each make both sides fight one step less hard, down to the least there is.
 - When the story moves people to a religion of yours in a whole country, they are everywhere in it, by who lives there.
 - Said here for the first time: a religion's name has at most 60 letters and what it teaches 300; a time skip tells the AI the religions of at most three countries (yours, then one you lead, are at war in or have followers in); a general election still far off has no buttons yet, as elsewhere in the game.
+- Told to the Advisor, a new religion gets the next colour in the row, gold for the first; the words don't ask for one.
+- Through the Advisor any religion can take a side in a vote or call for peace; the buttons on the map are only for those you founded.
 
 **Asked for:** the map and its card, change over time, founding, places of worship, votes, your say, laws, money, a religion line for people and for you, followers in a war, the call for peace, colonies, every number on the Rules & AI page, and the words for the AI in a time skip.
 
@@ -35,9 +37,10 @@ The Political map has a Religion button. Every country has its real religions, t
 - AI requests: the time skip gets the words the owner said yes to and nothing else grew (read in the captured requests; Rostra's two have none of it).
 
 - 28 December: five limits of our own that the owner never asked for are taken out of the code and off the rules page, on the owner's word: once called to a war from each country, one side in a vote, one call for peace at a time, begun once in a place, and half and half. Each can be done as often as he likes, and each time counts; undone, one at a time (`religions.test.js`). 513 near tests pass, none fail; the full suite was not run again and it was not looked at in the built game.
+- 28 December, the Advisor (the owner's yes to its exact words): it is told what a time skip is told and one instruction (`religions/advisor.js`), 499 characters in all in the United Kingdom of 2016 with no religion founded, a line more for each one founded. Each of its six kinds of line is carried out as the button would, undone, and refused with a reason (`advisor.test.js`). The instruction is on the Rules & AI page. 1,375 near tests pass, none fail. Checked by Claude F in the built game: the words are in the Advisor's request once, exactly as shown to the owner; all six kinds of line done by chat, each undone from Settings, a wrong name refused with its reason.
 
 ## Players see
-Notice `2026-12-religions` (its own theme, a floor of coloured tiles).
+Notice `2026-12-religions` (its own theme, a floor of coloured tiles). The Advisor's part has its own small one, `2026-12-religions-advisor`, as the first had gone out with 0.0.22.
 
 ![The map](pictures/game-1-the-map.jpg)
 ![Founding one](pictures/game-2-found-one.jpg)
@@ -47,7 +50,6 @@ Notice `2026-12-religions` (its own theme, a floor of coloured tiles).
 ![The notice](pictures/game-6-the-notice.jpg)
 
 ## Open
-- The Advisor isn't told of religions yet: its words weren't on the page, so founding by telling it does nothing until the owner has said yes to them.
 - Not tried: a phone and a shared game.
 - A vote keeps its last 60 pushes, from anybody, as before religions. More than 60 in one vote push the earliest out. The orders of all his wars together are kept the same way, the last 60.
 - While a call for peace holds, nothing on the war's card says so: it still shows as many soldiers sent as before, though both sides fight with half.
