@@ -14,7 +14,7 @@ const strut = (high, way, { steel, bright }) => {
     part(round(0.074, 0.098, 0.022, 28), steel, [0, -high + 0.022, 0]), part(round(0.098, 0.098, 0.011, 28), bright, [0, -high + 0.0055, 0]),
   ];
 };
-const UP = new Vector3(0, 1, 0), LEGS = [[0, -0.3], [-0.128, 0.2], [0.128, 0.2]], OVER_GROUND = 0.28; // (`legs` of a ship: where its own come out, in parts of its length, if not there.)
+const UP = new Vector3(0, 1, 0), LEGS = [[0, -0.3], [-0.128, 0.2], [0.128, 0.2]], OVER_GROUND = 0.28, GLOW = 0.08; // (`legs` of a ship: where its own come out, in parts of its length, if not there.)
 
 /** `make`: what fly/scene.js craftOf has. Gives { group, stand (how high its middle is over the ground), legs(0 to 1), feet: [[x, z]], hull (its solid shapes), long, half, dispose }. */
 export const createStanding = (make) => {
@@ -34,6 +34,8 @@ export const createStanding = (make) => {
   }
   return {
     group, stand, hull, long: made.long, half: Math.max(box.max.x, -box.min.x), feet: legs.map((leg) => [leg.position.x, leg.position.z]),
+    /** By night its own lamps lie on its plates: `much`, 0 to 1. */
+    night(much) { for (const [key, one] of stuff) if (key.includes(",")) one.emissive.copy(one.color).multiplyScalar(GLOW * much); },
     legs(out) { for (const leg of legs) { leg.visible = out > 0.01; leg.scale.y = Math.max(0.01, out); } },
     dispose() { for (const mesh of hull) mesh.material = mesh.userData.was; for (const leg of legs) for (const mesh of leg.children) mesh.geometry.dispose(); for (const one of stuff.values()) one.dispose(); steel.dispose(); bright.dispose(); made.dispose(); group.removeFromParent(); },
   };
