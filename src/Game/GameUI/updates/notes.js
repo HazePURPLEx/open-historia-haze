@@ -53,6 +53,18 @@ import { RELEASES } from "./notesReleases.js";
 // The updates since the notice existed, newest first (new ones at the top); with the past (notesPast.js) they
 // make UPDATES, newest first by date.
 const NEW_UPDATES = [
+  // Known faults outside space, mended (docs/integration/bugs-outside-space/night-28-dec.md).
+  {
+    id: "2026-12-known-faults",
+    kind: "minor",
+    date: "2026-12-28",
+    banners: [{
+      title: "Known faults, mended",
+      items: [
+        "An Action that sends your own robots, guards or units sends as many as it says, even if you had fewer or they were still being made.",
+      ],
+    }],
+  },
   // More of the rules, his to change (docs/integration/open-rules/README.md).
   {
     id: "2026-12-more-rules",

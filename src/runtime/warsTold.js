@@ -8,7 +8,8 @@ import { addGameDays, compareGameDates, diffGameDays, formatGameDateReadable, is
 import { SIZES, readPowerLine } from "./powerLines.js";
 import { armyOf, armyText, conditionWord } from "./warForces.js";
 import { contentWarId, mintWarId } from "./warRecord.js";
-import { armyGrammar, awayOf, forcesOf, formNow, HELP, membersNow, ownWar, partIn, partText, toSend, whoGoes, whyNobody } from "./hisPart.js";
+import { sumIn } from "./hisActionLines.js";
+import { armyGrammar, awayOf, forcesOf, formNow, HELP, membersNow, neededFor, ownWar, partIn, partText, toSend, whoGoes, whyNobody } from "./hisPart.js";
 import { normalizeFormations, withFormation } from "./formations.js";
 import { normalizeUnits, readyOf, unitNamed } from "./units.js";
 import { normalizeWarOrders } from "./warOrders.js";
@@ -170,9 +171,19 @@ export const splitArmyLines = (world, lines, { events = [], orders = [], from = 
   const written = list(lines).map(String), mine = written.filter(dayOf).sort((a, b) => compareGameDates(dayOf(a), dayOf(b)) || rank(a) - rank(b));
   // (And whoever an Action has sent somewhere is there, and free for nothing else.)
   const goes = (op, as) => { ops.push(op); now = { ...now, warOrders: [...normalizeWarOrders(now?.warOrders), ...normalizeWarOrders([{ ...op, do: as, id: `said-${ops.length}` }])] }; };
+  // How many an Action's line says, "10,000" or "10 thousand"; 0 where it gives no figure.
+  const figureOf = (row) => Math.max(0, Math.round(sumIn(row.count))), sentBy = new Set();
+  // Whoever an Action of his sends goes as he wrote it: those he hasn't got, or not yet, are his that day (BUGS.md B-585).
+  const goingBy = (row, date) => {
+    const needed = neededFor(now, row, date, figureOf(row));
+    if (needed.length) { units.push(...needed); now = settleUnits(now, "", needed).world; }
+    return whoGoes(now, row, date, { figure: figureOf(row) });
+  };
   for (const line of written.map((one) => (dayOf(one) ? mine.shift() : one))) {
     const row = readPowerLine(line);
     if (row?.kind !== "army") { rest.push(line); continue; }
+    // (The same sending written twice for one Action is one.)
+    if (dayOf(line) && ["send", "march"].includes(row.do)) { if (sentBy.has(clean(line))) continue; sentBy.add(clean(line)); }
     const his = Boolean(row.action) && ordered.has(row.action) && dates.has(row.action), no = (why) => refused.push({ line, why, his });
     const said = his ? dates.get(row.action) : clean(row.on), date = isGameDate(said) && compareGameDates(said, from) >= 0 && (!to || compareGameDates(said, to) <= 0) ? said : to;
     if (row.do === "start") {
@@ -189,7 +200,7 @@ export const splitArmyLines = (world, lines, { events = [], orders = [], from = 
     // makes them when it is saved: unitsMade.js settleUnits.)
     if (["make", "lose"].includes(row.do)) {
       if (!his) { no("It names no Action of his that was carried out."); continue; }
-      const one = { do: row.do, date, count: row.count || (row.do === "make" ? "1" : ""), ...(row.do === "make" ? { design: designOf(row) } : { name: row.name }) }, done = settleUnits(now, "", [one]);
+      const one = { do: row.do, date, count: figureOf(row) ? String(figureOf(row)) : row.count || (row.do === "make" ? "1" : ""), ...(row.do === "make" ? { design: designOf(row) } : { name: row.name }) }, done = settleUnits(now, "", [one]);
       if (done.problems.length) { no(done.problems[0]); continue; }
       // (Those he let go who were away at a war are gone from there too.)
       if (row.do === "lose") { const unit = unitNamed(normalizeUnits(now?.hisUnits), row.name), all = readyOf(unit), away = awayOf(now, unit.name), gone = all - readyOf(unitNamed(normalizeUnits(done.world.hisUnits), row.name)), fewer = gone - Math.max(0, all - away); if (fewer > 0) ops.push({ do: "fewer", date, id: unit.id, count: fewer }); }
@@ -208,7 +219,7 @@ export const splitArmyLines = (world, lines, { events = [], orders = [], from = 
     }
     // An army of his own takes a country on, by an Action of his: whatever weapons it has, and whoever stands by it.
     if (row.do === "march") {
-      const target = countryOn(world, row.country), going = his && target ? whoGoes(now, row, date) : [];
+      const target = countryOn(world, row.country), going = his && target ? goingBy(row, date) : [];
       if (!his) { no("It names no Action of his that was carried out."); continue; }
       if (!target) { no(`"${clean(row.country) || "?"}" isn't a country on the map.`); continue; }
       if (!going.length) { no(whyNobody(now, row.name, date)); continue; }
@@ -227,8 +238,8 @@ export const splitArmyLines = (world, lines, { events = [], orders = [], from = 
     }
     // (His own, sent by an Action of his: counted from what he has, as when he tells his Advisor.)
     if (row.do === "send") {
-      const going = his && clean(row.name) ? whoGoes(now, row, date) : [];
       if (side < 0) { no(`${clean(row.country) || "Nobody"} is on neither side of ${war.title}.`); continue; }
+      const going = his && clean(row.name) ? goingBy(row, date) : [];
       if (!going.length) { no(his ? clean(row.name) ? whyNobody(now, row.name, date) : "It doesn't say who goes." : "It names no Action of his that was carried out."); continue; }
       for (const one of going) goes({ do: "help", date, war: war.id, side, by: "", his: true, ...toSend(one, one.goes) }, "send");
       continue;

@@ -17,6 +17,8 @@ import { normalizeWarOrders } from "./warOrders.js";
 import { normalizeWarRecords } from "./warRecord.js";
 import { heldByHim, hisArmies, landsHeld, leadsOf, takenByHim } from "./wars.js";
 import { hisArmiesSaid, skipWarsBlock, splitArmyLines, warCards, warsChanged, warsForAdvisor } from "./warsTold.js";
+import { readyOf } from "./units.js";
+import { settleUnits } from "./unitsMade.js";
 import { powerView } from "../Game/GameUI/power/model.js";
 import { undoRecordChange, withRecordChange } from "./recordChanges.js";
 
@@ -187,9 +189,37 @@ test("why nobody can go is said: away, still being made, or nobody by that name 
   assert.equal(march(all).problem, "Zed Guard: already away. 5,000 Titans will be ready on 1 April.");
   assert.equal(march(all, { name: "Zed Guard" }).problem, "Zed Guard: already away.");
   assert.match(march(w, { name: "Ghosts" }).problem, /nobody called "Ghosts"/);
-  // And an Action's own line says the same.
-  const said = splitArmyLines(w, ["army | do: march | country: Small | name: Titans | action: a-1"], { events: [{ date: "2016-03-04", impacts: { actionIds: ["a-1"] } }], orders: ["a-1"], from: START, to: "2016-03-20", land });
-  assert.equal(said.refused[0].why, "5,000 Titans will be ready on 1 April.");
+});
+
+test("an Action sends as many as it says, whoever he has, and those still being made at once (B-585)", () => {
+  const titans = { id: "unit-titans", name: "Titans", kind: "robot", made: [{ count: 5000, ready: "2016-04-01" }, { count: 2000, ready: "2016-05-01" }] }, on = "2016-03-04", to = "2016-03-20";
+  const skip = (w, ...lines) => splitArmyLines(w, lines.map((line) => `army | do: march | country: Small | ${line} | action: a-1`), { events: [{ date: on, impacts: { actionIds: ["a-1"] } }], orders: ["a-1"], from: START, to, land });
+  const went = (said) => said.ops.map((op) => [op.force.name, op.force.count]), after = (w, said) => settleUnits(w, ME, said.units).world, have = (w, name) => forcesOf(w, { date: on }).find((one) => one.name === name)?.count;
+  const w = { ...world({ staff: 4000, builds: [squad] }), hisUnits: [titans], person: { ...world().person, values: { fortune: 100 } } };
+  // More than he has; as many as he has or fewer, nothing of his changes; and with no figure, all of them.
+  for (const [count, sent, staff] of [["10,000", 10000, 10000], ["10 thousand", 10000, 10000], ["3000", 3000, 4000], ["", 4000, 4000]]) {
+    const said = skip(w, `name: Zed Guard | count: ${count}`), then = after(w, said);
+    assert.deepEqual([said.refused, went(said), have(then, "Zed Guard"), then.person.values.fortune], [[], [["Zed Guard", sent]], staff, 100], count);
+    if (staff === 4000) assert.equal(then, w);
+  }
+  // Being made: those that he sends are ready that day, the first to come first, and the rest on their own day. None is paid for again.
+  const part = skip(w, "name: Titans | count: 6000"), left = after(w, part);
+  assert.deepEqual([went(part), left.hisUnits[0].made, left.person.values.fortune], [[["Titans", 6000]], [{ count: 1000, ready: "2016-05-01" }, { count: 6000, ready: on }], 100]);
+  assert.deepEqual(went(skip(w, "name: Titans")), [["Titans", 7000]]);
+  assert.deepEqual([went(skip(w, "name: Titans | count: 30,000,000")), readyOf(after(w, skip(w, "name: Titans | count: 30,000,000")).hisUnits[0], on)], [[["Titans", 3e7]], 3e7]);
+  // Robots: a squad, and one on the bench.
+  assert.deepEqual([went(skip(w, "name: Sentinels | count: 90")), have(after(w, skip(w, "name: Sentinels | count: 90")), "Sentinels")], [[["Sentinels", 90]], 90]);
+  const bench = world({ staff: 0, builds: [{ ...squad, status: "building", ready: "2016-06-01" }] });
+  assert.deepEqual([went(skip(bench, "name: Sentinels")), have(after(bench, skip(bench, "name: Sentinels")), "Sentinels")], [[["Sentinels", 40]], 40]);
+  // "All" with a figure is that many in all; those away stay away, and as many as he says go besides; the same line twice is one.
+  assert.equal(went(skip(w, "name: all | count: 3000")).reduce((sum, [, many]) => sum + many, 0), 3000);
+  const away = march(w, { name: "Zed Guard" }).world, more = skip(away, "name: Zed Guard | count: 500", "name: Zed Guard | count: 500");
+  assert.deepEqual([went(more), have(after(away, more), "Zed Guard")], [[["Zed Guard", 500]], 4500]);
+  // Nobody by that name is still nobody, and only his own Action does any of it: the story's line and his page send what he has.
+  assert.match(skip(w, "name: Ghosts | count: 5").refused[0].why, /nobody called "Ghosts"/);
+  const story = splitArmyLines(w, ["army | do: march | country: Small | name: Titans | count: 9 | action: zz"], { orders: ["a-1"], from: START, to, land });
+  assert.deepEqual([story.ops, story.units], [[], []]);
+  assert.equal(march(w, { name: "Zed Guard", count: "10000" }).world.warOrders[0].force.count, 4000);
 });
 
 test("his page and what changed say what his army holds, that a country is his, and that it gets nowhere (B-581, B-582)", () => {
