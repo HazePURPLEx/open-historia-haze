@@ -26,7 +26,7 @@ import { homeIntroducers, homeOne } from "./onBoard.js";
 import { compareGameDates, diffGameDays, isGameDate } from "./gameDates.js";
 import { normalizeHousehold } from "./household.js";
 import { AWAY, DOORS, HIS, INSIDE, LEARNED, LEVELS, LOCAL, WORLD, classOf, doesJob, doorsAtWork, herArchitect, normalizeWeb, placeFrom, placeMissing, putOnWeb, withJob, withWeb, withWoman, womanOf, womenOf } from "./theWeb.js";
-import { openVotes, sharesOf } from "./votes.js";
+import { isAuthored, openVotes, sharesOf } from "./votes.js";
 import { roomToAsk } from "./waiting.js";
 
 // --- Every figure of it (the planner's own) ---
@@ -110,7 +110,7 @@ export const foundOut = (world) => list(normalizeWeb(world?.web).finds).flatMap(
 const comingUp = (world, her, date, beats) => {
   const heard = new Set(list(normalizeWeb(world.web).heard));
   for (const lover of normalizeHousehold(world.household).lovers) if (lover.cheatingOn && lover.status === "ongoing" && lover.partnerKnows === "suspects" && !heard.has(`suspects:${fold(lover.name)}`)) return { key: `suspects:${fold(lover.name)}`, says: `${lover.cheatingOn} has begun to wonder about ${lover.name}.` };
-  for (const vote of openVotes(world, { date, beats })) {
+  for (const vote of openVotes(world, { date, beats }).filter((vote) => !isAuthored(vote))) {
     const key = `vote:${vote.id}`;
     if (heard.has(key) || !isGameDate(vote.date) || compareGameDates(vote.date, date) <= 0 || (diffGameDays(date, vote.date) ?? 0) > AHEAD || (vote.country && her.place.country && fold(vote.country) !== fold(her.place.country) && her.level < WORLD)) continue;
     const [first, second] = sharesOf(vote, world);

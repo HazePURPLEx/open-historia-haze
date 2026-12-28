@@ -95,7 +95,7 @@ export function PowerScreen({ onClose }) {
             : way === "army" ? <OwnArmy onDesign={() => go({ tab: "wars", design: true })} world={world} date={date} player={player} beats={when.beats} round={round} names={polityDisplayName} /> : null}
         </StandingTab>}
         {tab === "politicians" && <PoliticiansTab people={view.people} person={at.person} listensTo={view.listensTo} grip={view.grip} date={date} world={world} player={player} onPerson={(id) => go({ person: id })} />}
-        {tab === "votes" && <VotesTab world={world} place={place} names={polityDisplayName} cards={view.cards} later={view.later} leaning={view.leaning} carriers={view.carriers} carries={view.carries} grip={view.grip} own={view.own} date={date} />}
+        {tab === "votes" && <VotesTab world={world} place={place} names={polityDisplayName} cards={view.cards} later={view.later} leaning={view.leaning} carriers={view.carriers} carries={view.carries} grip={view.grip} own={view.own} date={date} at={{ world, ...when, round }} />}
         {tab === "country" && <>
           {counted ? <CountryTab world={world} place={place} date={date} beats={when.beats} onAsk={askAdvisor} /> : <PlainCountry world={world} place={place} when={when} />}
           {(governs || bodiesOf(world, player, place).institutions.length > 0) && <article className="ohc-card oh-win-set"><small>{governs ? "Your government here" : "Its institutions"}</small><GovernmentPanel inPage place={place} key={`government:${place}`} /></article>}
