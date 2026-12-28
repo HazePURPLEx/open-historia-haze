@@ -21,8 +21,8 @@ export const makePerson = async (from, who, row) => { const person = from.create
 // (A whole head is drawn right only with the inverse of where it hangs left out: three.js's own skinning adds the turn that skeleton.js keeps in the last row. In the scene maker everybody stands at 0, and it never shows.)
 export const hangFree = (person) => person.root.traverse((mesh) => { if (mesh.isSkinnedMesh) { mesh.bindMode = "detached"; mesh.matrixWorldAutoUpdate = false; mesh.matrixWorld.identity(); mesh.bindMatrixInverse.copy(mesh.bindMatrix).invert(); } if (mesh.isMesh) { mesh.castShadow = mesh.receiveShadow = true; mesh.frustumCulled = false; } });
 
-/** The people of a walk, alive: `rows` are pairs talking ({ him, her, at: [x, z], turn }) or somebody alone (only one of the two). `there(x, z)`: the nearest place where they can stand. `each(row)`: somebody has come. */
-export const createFolk = (scene, base) => {
+/** The people of a walk, alive (`make`: who makes them, `layer`: the layer they are drawn on): `rows` are pairs talking ({ him, her, at: [x, z], turn }) or somebody alone (only one of the two). `there(x, z)`: the nearest place where they can stand. `each(row)`: somebody has come. */
+export const createFolk = (scene, base, { make = makePerson, layer = 0 } = {}) => {
   const all = []; let gone = false;
   return {
     all,
@@ -30,12 +30,12 @@ export const createFolk = (scene, base) => {
       const from = await peopleLoaded(base);
       for (const row of rows) {
         if (gone) return; const at = there(...row.at), group = new Group(), inner = new Group(), mover = createMover({ ground: () => 0, places: () => ({}) }), them = [];
-        for (const who of BOTH) { const person = await makePerson(from, who, row[who]); if (gone) { person.dispose(); return; } mover.attach(who, person); them.push(person); person.root.visible = Boolean(row[who]); if (!row[who]) mover.absent(who, true); }
+        for (const who of BOTH) { const person = await make(from, who, row[who]); if (gone) { person.dispose(); return; } mover.attach(who, person); them.push(person); person.root.visible = Boolean(row[who]); if (!row[who]) mover.absent(who, true); }
         const together = Boolean(row.him && row.her), one = row.him ? "him" : "her", poses = [];
         mover.pose(null); if (together) { mover.together({ gap: 1.05 }); for (const [n, who] of BOTH.entries()) { mover.set("him", "face", "key", n ? "warm" : "smile"); mover.set("her", "face", "key", n ? "smile" : "warm"); for (const each_ of BOTH) mover.set(each_, "head", "look", "eyes"); mover.act("talk", { who, hands: 0.4, mood: 0.55 }); poses.push({ ...mover.current(), hold: 7 + n * 2, time: 1.4 }); } }
         else { mover.ready("stand", one); mover.ready("armsdown", one); mover.set(one, "face", "key", "warm"); poses.push({ ...mover.current(), hold: 9, time: 1.5 }); }
         const middle = mover.current(); inner.position.set(together ? 0 : -middle[one].hips.x, 0, together ? 0 : -middle[one].hips.z); for (const person of them) inner.add(person.root); group.add(inner); group.position.set(at.x, 0.02, at.z); group.rotation.y = ((row.turn - (together ? 0 : middle[one].hips.yaw)) * Math.PI) / 180; scene.add(group);
-        mover.play({ v: 1, life: 0.7, loop: true, poses }); mover.update(0); scene.updateMatrixWorld(true); for (const person of them) { person.update?.(0); hangFree(person); }
+        mover.play({ v: 1, life: 0.7, loop: true, poses }); mover.update(0); scene.updateMatrixWorld(true); for (const person of them) { person.update?.(0); hangFree(person); if (layer) person.root.traverse((mesh) => mesh.layers.set(layer)); }
         const made = { group, mover, them: them.filter((person) => person.root.visible), at, spots: together ? [-0.52, 0.52].map((v) => ({ x: at.x + Math.cos(group.rotation.y) * v, z: at.z - Math.sin(group.rotation.y) * v })) : [at], all: them }; all.push(made); each(made); await new Promise((go) => { setTimeout(go, 0); });
       }
     },
