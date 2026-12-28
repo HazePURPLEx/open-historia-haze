@@ -12,7 +12,7 @@ import { createSparks } from "./sparks.js";
 const V = (x = 0, y = 0, z = 0) => new THREE.Vector3(x, y, z), LENS = 52, SHAPES = 5, ease = (rate, dt) => 1 - Math.exp(-rate * dt), TINT = { bolt: [1, 0.62, 0.22], slug: [0.45, 0.72, 1], missile: [1, 0.7, 0.4] };
 const placeOf = (lng, lat, high) => { const a = (lng * Math.PI) / 180, b = (lat * Math.PI) / 180; return [Math.sin(a) * Math.cos(b), Math.sin(b), Math.cos(a) * Math.cos(b)].map((v) => v * (EARTH + high)); };
 // Where he begins: over the Atlantic in the afternoon, with the Sun behind him, Europe and Africa ahead and the night beyond them.
-const SUN = V(...placeOf(-72, 24, 0)).normalize(), BEGIN = (() => { const at = placeOf(-34, 22, 105), a = (-34 * Math.PI) / 180, down = V(...at).normalize().multiplyScalar(-0.2); return { at, ahead: [Math.cos(a) + down.x, 0.3 + down.y, -Math.sin(a) + down.z] }; })();
+export const SUN = V(...placeOf(-72, 24, 0)).normalize(), BEGIN = (() => { const at = placeOf(-34, 22, 105), a = (-34 * Math.PI) / 180, down = V(...at).normalize().multiplyScalar(-0.2); return { at, ahead: [Math.cos(a) + down.x, 0.3 + down.y, -Math.sin(a) + down.z] }; })();
 
 const createRocks = (all) => {
   const material = new THREE.ShaderMaterial({ uniforms: all, vertexShader: "attribute float tone; varying vec3 q, n, p; varying float t; void main() { q = position; t = tone; n = normalize(mat3(instanceMatrix) * normal); vec4 w = instanceMatrix * vec4(position, 1.); p = w.xyz; gl_Position = projectionMatrix * viewMatrix * w; }",

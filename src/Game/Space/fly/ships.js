@@ -8,12 +8,19 @@ import { box, hullOf, mirrored, nozzle, solid, studs, tube, wingOf } from "./sha
 
 const V = (x, y, z) => new THREE.Vector3(x, y, z), SHADOW = 1024;
 const GREY = { paint: [0.44, 0.46, 0.49], rough: 0.42, metal: 0.5, seams: 0.42 }, PALE = { paint: [0.66, 0.68, 0.7], rough: 0.4, metal: 0.4, seams: 0.36 }, DARK = { paint: [0.1, 0.108, 0.12], rough: 0.45, metal: 0.6, seams: 0.8 }, STEEL = { paint: [0.27, 0.285, 0.31], rough: 0.3, metal: 0.75, seams: 0.6 }, NIGHT = { paint: [0.075, 0.1, 0.145], rough: 0.34, metal: 0.55, seams: 0.8 }, EDGE = { paint: [0.62, 0.7, 0.8], rough: 0.32, metal: 0.45, seams: 0.3 }, GLASS = { paint: [0.012, 0.03, 0.045], rough: 0.12, metal: 0.2, seams: 0.15 };
+// The beam's own gun, as the Splinter has it: a barrel, four rods and the rings round its core.
+export const beamOf = (the) => {
+  the.add(tube(0, 0, -0.75, 0, 0.05, 0.09), "steel"); for (let n = 0; n < 4; n += 1) { const a = (n * Math.PI) / 2; the.add(tube(Math.cos(a) * 0.15, Math.sin(a) * 0.15, -1.35, 0.02, 0.011, 0.018, 8), "steel"); }
+  for (const [z, r] of [[-1.3, 0.15], [-0.95, 0.155], [-0.6, 0.16], [-0.25, 0.165]]) { const ring = new THREE.TorusGeometry(r, 0.016, 8, 36); ring.translate(0, 0, z); the.add(ring, "steel"); }
+  the.core(0, 0, -0.98, 0.12);
+};
 const BLUE = [0.45, 0.72, 1], WARM = [1, 0.55, 0.2];
 
+// (`bare`: the hull alone, for a design of his own, design.js: without its guns and engines, and it says where those can go: `sides`, `middle`, `back` and `engines`.)
 // The four, each out of parts it hands to `the.add(shape, plate)`. `the.studs`: small blocks over a body; `the.engine`: a mouth, its fire and its light; `the.lamp`: a small light.
-const MAKE = {
+export const MAKE = {
   // A quick, narrow one, its wings swept forward, a gun at the end of each.
-  kestrel: (the) => {
+  kestrel: (the, bare = false) => {
     const body = the.add(hullOf([{ z: -1.5, w: 0.018, top: 0.014, low: -0.02, y: -0.03 }, { z: -1.15, w: 0.085, top: 0.045, low: -0.055, y: -0.02, side: 0.012 }, { z: -0.6, w: 0.16, top: 0.1, low: -0.1, side: 0.025 }, { z: 0, w: 0.21, top: 0.15, low: -0.12, side: 0.035 }, { z: 0.62, w: 0.2, top: 0.15, low: -0.11, side: 0.035 }, { z: 0.95, w: 0.12, top: 0.09, low: -0.07 }]), "grey");
     the.add(hullOf([{ z: -0.86, w: 0.03, top: 0.02, low: -0.05, flat: 0.4, y: 0.075 }, { z: -0.6, w: 0.082, top: 0.085, low: -0.05, flat: 0.45, y: 0.09 }, { z: -0.3, w: 0.088, top: 0.095, low: -0.05, flat: 0.45, y: 0.11 }, { z: 0.02, w: 0.05, top: 0.045, low: -0.05, flat: 0.5, y: 0.135 }]), "glass");
     the.add(hullOf([{ z: -0.01, w: 0.065, top: 0.06, low: -0.05, y: 0.135 }, { z: 0.25, w: 0.07, top: 0.055, low: -0.05, y: 0.14 }, { z: 0.8, w: 0.035, top: 0.03, low: -0.05, y: 0.13 }]), "pale");
@@ -24,13 +31,13 @@ const MAKE = {
       the.add(both(wingOf([{ at: [0.4, -0.01], front: 0.02, back: 0.82, thick: 0.07 }, { at: [0.8, -0.05], front: -0.22, back: 0.4, thick: 0.045 }, { at: [1.2, -0.09], front: -0.46, back: 0, thick: 0.022 }])), "grey");
       the.add(both(wingOf([{ at: [0.62, -0.005], front: -0.095, back: 0.1, thick: 0.05 }, { at: [1.19, -0.075], front: -0.455, back: -0.36, thick: 0.024 }])), "pale");
       the.add(both(wingOf([{ at: [0.34, 0.09], front: 0.5, back: 1.02, thick: 0.035 }, { at: [0.52, 0.42], front: 0.86, back: 1.14, thick: 0.014 }], [0.88, -0.47])), "pale");
-      the.add(tube(side * 1.215, -0.09, -0.62, 0.05, 0.026, 0.03), "dark"); the.add(tube(side * 1.215, -0.09, -1.02, -0.6, 0.011), "steel"); the.muzzle(side * 1.215, -0.09, -1.04);
-      the.engine(side * 0.32, 0, 0.98, 0.088, 0.85, BLUE); the.lamp(side * 1.22, -0.06, 0.03, 0.05, side > 0 ? [0.3, 1, 0.45] : [1, 0.25, 0.2]);
+      if (!bare) { the.add(tube(side * 1.215, -0.09, -0.62, 0.05, 0.026, 0.03), "dark"); the.add(tube(side * 1.215, -0.09, -1.02, -0.6, 0.011), "steel"); the.muzzle(side * 1.215, -0.09, -1.04); the.engine(side * 0.32, 0, 0.98, 0.088, 0.85, BLUE); }
+      the.lamp(side * 1.22, -0.06, 0.03, 0.05, side > 0 ? [0.3, 1, 0.45] : [1, 0.25, 0.2]);
     }
-    return { long: 2.5 };
+    return { long: 2.5, sides: [1.215, -0.09, -0.2], middle: [0, -0.15, -0.3], back: [0.32, 0.12, 0.3], size: 0.62, engines: [[0.32, 0, 0.98, 0.088, 0.85], [-0.32, 0, 0.98, 0.088, 0.85]] };
   },
   // A heavy one: two armoured sides with a long gun between them.
-  anvil: (the) => {
+  anvil: (the, bare = false) => {
     const middle = the.add(hullOf([{ z: -0.5, w: 0.24, top: 0.12, low: -0.16, flat: 0.8, side: 0.05 }, { z: -0.2, w: 0.36, top: 0.27, low: -0.24, flat: 0.62, side: 0.07 }, { z: 0.75, w: 0.4, top: 0.31, low: -0.26, flat: 0.6, side: 0.08 }, { z: 1.25, w: 0.34, top: 0.22, low: -0.2, flat: 0.6, side: 0.07 }]), "grey");
     the.add(hullOf([{ z: -0.24, w: 0.15, top: 0.03, low: -0.09, flat: 0.8, y: 0.27, side: 0.02 }, { z: -0.02, w: 0.19, top: 0.12, low: -0.05, flat: 0.72, y: 0.28, side: 0.03 }, { z: 0.5, w: 0.17, top: 0.1, low: -0.05, flat: 0.7, y: 0.31, side: 0.02 }]), "pale");
     the.add(hullOf([{ z: -0.262, w: 0.11, top: 0.012, low: -0.03, flat: 0.9, y: 0.285, side: 0.004 }, { z: -0.07, w: 0.14, top: 0.1, low: -0.03, flat: 0.86, y: 0.278, side: 0.03 }]), "glass");
@@ -42,14 +49,16 @@ const MAKE = {
       the.studs(flank, 170, 0.038, (p, n) => p.z > -1 && Math.abs(n.y) > 0.4, "steel");
       the.add(both(hullOf([{ z: 0.1, x: 0.61, w: 0.1, top: 0.05, low: -0.05, flat: 0.7, y: 0.235 }, { z: 0.85, x: 0.62, w: 0.1, top: 0.05, low: -0.05, flat: 0.7, y: 0.25 }])), "rust");
       // The gun's two rails, and the coils along them.
-      the.add(both(hullOf([{ z: -2.15, x: 0.075, w: 0.028, top: 0.05, low: -0.05, flat: 0.8, y: -0.05 }, { z: -1.95, x: 0.08, w: 0.036, top: 0.075, low: -0.075, flat: 0.8, y: -0.05, side: 0.04 }, { z: -0.35, x: 0.1, w: 0.05, top: 0.1, low: -0.1, flat: 0.8, y: -0.05, side: 0.05 }])), "steel");
-      the.engine(side * 0.62, 0.02, 1.3, 0.165, 0.95, WARM); the.engine(side * 0.17, 0.02, 1.22, 0.115, 0.7, WARM); the.lamp(side * 0.9, 0.05, 1.02, 0.07, side > 0 ? [0.3, 1, 0.45] : [1, 0.25, 0.2]);
+      if (!bare) the.add(both(hullOf([{ z: -2.15, x: 0.075, w: 0.028, top: 0.05, low: -0.05, flat: 0.8, y: -0.05 }, { z: -1.95, x: 0.08, w: 0.036, top: 0.075, low: -0.075, flat: 0.8, y: -0.05, side: 0.04 }, { z: -0.35, x: 0.1, w: 0.05, top: 0.1, low: -0.1, flat: 0.8, y: -0.05, side: 0.05 }])), "steel");
+      if (!bare) { the.engine(side * 0.62, 0.02, 1.3, 0.165, 0.95, WARM); the.engine(side * 0.17, 0.02, 1.22, 0.115, 0.7, WARM); }
+      the.lamp(side * 0.9, 0.05, 1.02, 0.07, side > 0 ? [0.3, 1, 0.45] : [1, 0.25, 0.2]);
     }
+    if (bare) return { long: 3.6, sides: [0.54, -0.03, -1.15], middle: [0, -0.05, -0.4], back: [0.61, 0.235, 0.35], size: 1, engines: [1, -1].flatMap((side) => [[side * 0.62, 0.02, 1.3, 0.165, 0.95], [side * 0.17, 0.02, 1.22, 0.115, 0.7]]) };
     for (let n = 0; n < 7; n += 1) { const z = -1.8 + n * 0.21; the.add(box(0, -0.05, z, 0.24 + n * 0.012, 0.19 + n * 0.012, 0.06), "dark"); the.add(box(0, -0.05, z + 0.1, 0.075, 0.09, 0.1), "charge"); }
     the.muzzle(0, -0.05, -2.2); return { long: 3.6 };
   },
   // Four dark blades, shut into one splinter. They open round a burning core, and the beam leaves from it.
-  splinter: (the) => {
+  splinter: (the, bare = false) => {
     const LONG = 2.6, half = (t) => 0.012 + 0.3 * (t < 0.84 ? (t / 0.84) ** 0.9 : 1 - ((t - 0.84) / 0.16) * 0.45), thick = (t) => 0.012 + 0.1 * Math.sin(Math.min(1, t * 1.25) * 1.57) * (t > 0.86 ? 1 - ((t - 0.86) / 0.14) * 0.6 : 1);
     for (let n = 0; n < 4; n += 1) {
       // (Each in a frame of its own: its foot, where it turns, is at 0; it reaches forward from there; its back looks up.)
@@ -65,13 +74,13 @@ const MAKE = {
       const tail = the.part(), rows = [], edges = [[], []]; for (let k = 0; k <= 24; k += 1) { const t = k / 24, w = half(t) * 0.86, h = thick(t) * 0.8, z = 1.05 * (1 - t), y = 0.115 + 0.12 * (1 - t) ** 1.4; rows.push([[w, y, z], [w * 0.46, y + h, z], [-w * 0.46, y + h, z], [-w, y, z], [-w * 0.7, y - h * 0.3, z], [w * 0.7, y - h * 0.3, z]]); edges[0].push([w, y, z]); edges[1].push([-w, y, z]); }
       tail.add(solid(rows), "night"); for (const line of edges) tail.add(solid(line.map(([x, y, z], k) => { const r = 0.008 + 0.01 * (k / 24); return [[x + r, y, z], [x, y + r, z], [x - r, y, z], [x, y - r, z]]; })), "edge"); tail.group.rotation.z = Math.PI / 4 + (n * Math.PI) / 2; tail.group.position.z = 0.03;
     }
-    the.add(tube(0, 0, -0.75, 0, 0.05, 0.09), "steel"); for (let n = 0; n < 4; n += 1) { const a = (n * Math.PI) / 2; the.add(tube(Math.cos(a) * 0.15, Math.sin(a) * 0.15, -1.35, 0.02, 0.011, 0.018, 8), "steel"); }
-    for (const [z, r] of [[-1.3, 0.15], [-0.95, 0.155], [-0.6, 0.16], [-0.25, 0.165]]) { const ring = new THREE.TorusGeometry(r, 0.016, 8, 36); ring.translate(0, 0, z); the.add(ring, "steel"); }
-    the.core(0, 0, -0.98, 0.12); for (let n = 0; n < 4; n += 1) { const a = (n * Math.PI) / 2; the.engine(Math.cos(a) * 0.25, Math.sin(a) * 0.25, 0.42, 0.062, 0.8, WARM); } the.engine(0, 0, 0.78, 0.115, 1.1, WARM);
-    the.muzzle(0, 0, -0.98); return { long: 3.8, opens: (open) => { for (const { group } of the.parts) { const turn = group.userData.turn; if (turn === undefined) continue; group.rotation.set(0, 0, turn); group.position.set(-Math.sin(turn), Math.cos(turn), 0).multiplyScalar(0.13 + 0.12 * open); group.position.z = 0.1 - 0.12 * open; group.rotateX(open * 0.2 - 0.04); } } };
+    const opens = (open) => { for (const { group } of the.parts) { const turn = group.userData.turn; if (turn === undefined) continue; group.rotation.set(0, 0, turn); group.position.set(-Math.sin(turn), Math.cos(turn), 0).multiplyScalar(0.13 + 0.12 * open); group.position.z = 0.1 - 0.12 * open; group.rotateX(open * 0.2 - 0.04); } };
+    if (bare) return { long: 3.8, opens, sides: [0.42, 0, -0.05], middle: [0, 0, -0.1], back: [0.43, -0.05, 0.05], size: 0.9, engines: [[0.25, 0, 0.42, 0.062, 0.8], [0, 0.25, 0.42, 0.062, 0.8], [-0.25, 0, 0.42, 0.062, 0.8], [0, -0.25, 0.42, 0.062, 0.8], [0, 0, 0.78, 0.115, 1.1]] };
+    beamOf(the); for (let n = 0; n < 4; n += 1) { const a = (n * Math.PI) / 2; the.engine(Math.cos(a) * 0.25, Math.sin(a) * 0.25, 0.42, 0.062, 0.8, WARM); } the.engine(0, 0, 0.78, 0.115, 1.1, WARM);
+    the.muzzle(0, 0, -0.98); return { long: 3.8, opens };
   },
   // A small grey warship: a long hull with a trench down each side, turrets on its deck and missiles behind them.
-  bastion: (the) => {
+  bastion: (the, bare = false) => {
     const under = the.add(hullOf([{ z: -2.7, w: 0.022, top: 0.02, low: -0.05, flat: 0.8, side: 0.01, y: 0 }, { z: -2.2, w: 0.14, top: 0.045, low: -0.13, flat: 0.95, keel: 0.4, side: 0.018, y: -0.015 }, { z: -2.1, w: 0.16, top: -0.02, low: -0.145, flat: 0.95, keel: 0.4, side: 0.018, y: -0.02 }, { z: -1.8, w: 0.23, top: -0.03, low: -0.2, flat: 0.95, keel: 0.4, side: 0.02, y: -0.03 }, { z: -0.4, w: 0.42, top: -0.03, low: -0.32, flat: 0.95, keel: 0.42, side: 0.025, y: -0.03 }, { z: 1.4, w: 0.46, top: -0.03, low: -0.34, flat: 0.95, keel: 0.45, side: 0.025, y: -0.03 }, { z: 2.05, w: 0.38, top: -0.03, low: -0.27, flat: 0.95, keel: 0.5, side: 0.025, y: -0.03 }]), "grey");
     the.add(hullOf([{ z: -2.3, w: 0.07, top: 0.05, low: -0.05, flat: 0.95 }, { z: -0.4, w: 0.34, top: 0.07, low: -0.07, flat: 0.98 }, { z: 1.4, w: 0.37, top: 0.07, low: -0.07, flat: 0.98 }, { z: 1.98, w: 0.3, top: 0.07, low: -0.07, flat: 0.98 }]), "trench");
     const deck = the.add(hullOf([{ z: -2.69, w: 0.022, top: 0.02, low: -0.02, flat: 0.6, side: 0.008, y: 0.015 }, { z: -2.2, w: 0.142, top: 0.055, low: -0.02, flat: 0.55, side: 0.015, y: 0.045 }, { z: -1.8, w: 0.22, top: 0.09, low: 0, flat: 0.55, keel: 0.95, side: 0.02, y: 0.06 }, { z: -0.4, w: 0.41, top: 0.15, low: 0, flat: 0.55, keel: 0.95, side: 0.025, y: 0.06 }, { z: 1.4, w: 0.45, top: 0.17, low: 0, flat: 0.55, keel: 0.95, side: 0.03, y: 0.06 }, { z: 2.05, w: 0.37, top: 0.13, low: 0, flat: 0.55, keel: 0.95, side: 0.025, y: 0.06 }]), "grey");
@@ -82,10 +91,11 @@ const MAKE = {
     for (const [x, z, h] of [[0.03, 1.02, 0.34], [-0.05, 1.08, 0.24]]) { const mast = new THREE.CylinderGeometry(0.005, 0.009, h, 6); mast.translate(x, 0.52 + h / 2, z); the.add(mast, "steel"); }
     the.studs(deck, 240, 0.03, (p, n) => n.y > 0.2 && p.z > -2.1, "steel"); the.studs(step, 90, 0.026, (p, n) => n.y > -0.1, "steel"); the.studs(under, 150, 0.04, (p, n) => n.y < -0.2 && p.z > -1.8, "steel");
     // Turrets: along the middle of the deck.
-    for (const [z, y, size] of [[-1.35, 0.17, 0.85], [-0.75, 0.195, 1], [1.7, 0.27, 0.8]]) { const at = (shape) => { shape.scale(size, size, size); shape.translate(0, y, z); return shape; }; the.add(at(hullOf([{ z: -0.13, w: 0.075, top: 0.045, low: 0, flat: 0.7 }, { z: 0, w: 0.115, top: 0.085, low: 0, flat: 0.7 }, { z: 0.13, w: 0.09, top: 0.075, low: 0, flat: 0.7 }])), "pale"); for (const x of [-0.045, 0.045]) the.add(at(tube(x, 0.045, -0.46, -0.08, 0.012, 0.018, 8)), "dark"); }
+    if (!bare) for (const [z, y, size] of [[-1.35, 0.17, 0.85], [-0.75, 0.195, 1], [1.7, 0.27, 0.8]]) { const at = (shape) => { shape.scale(size, size, size); shape.translate(0, y, z); return shape; }; the.add(at(hullOf([{ z: -0.13, w: 0.075, top: 0.045, low: 0, flat: 0.7 }, { z: 0, w: 0.115, top: 0.085, low: 0, flat: 0.7 }, { z: 0.13, w: 0.09, top: 0.075, low: 0, flat: 0.7 }])), "pale"); for (const x of [-0.045, 0.045]) the.add(at(tube(x, 0.045, -0.46, -0.08, 0.012, 0.018, 8)), "dark"); }
     // The missiles' hatches, four by two on each shoulder.
-    for (const side of [1, -1]) { for (let n = 0; n < 4; n += 1) { the.add(box(side * 0.155, 0.225, -0.32 + n * 0.115 - 0.05, 0.075, 0.03, 0.09), "dark"); } the.muzzle(side * 0.16, 0.27, -0.2); the.lamp(side * 0.47, 0.06, 1.42, 0.07, side > 0 ? [0.3, 1, 0.45] : [1, 0.25, 0.2]); the.engine(side * 0.24, 0.0, 2.02, 0.12, 0.8, BLUE); { const fin = wingOf([{ at: [0.4, -0.12], front: 1.05, back: 1.85, thick: 0.05 }, { at: [0.72, -0.26], front: 1.5, back: 1.98, thick: 0.02 }]); the.add(side > 0 ? fin : mirrored(fin), "grey"); } }
-    the.engine(0, 0.0, 2.05, 0.15, 1, BLUE); the.lamp(0.03, 0.87, 1.02, 0.05, [1, 0.3, 0.2]); return { long: 4.8 };
+    for (const side of [1, -1]) { if (!bare) for (let n = 0; n < 4; n += 1) { the.add(box(side * 0.155, 0.225, -0.32 + n * 0.115 - 0.05, 0.075, 0.03, 0.09), "dark"); } if (!bare) the.muzzle(side * 0.16, 0.27, -0.2); the.lamp(side * 0.47, 0.06, 1.42, 0.07, side > 0 ? [0.3, 1, 0.45] : [1, 0.25, 0.2]); if (!bare) the.engine(side * 0.24, 0.0, 2.02, 0.12, 0.8, BLUE); { const fin = wingOf([{ at: [0.4, -0.12], front: 1.05, back: 1.85, thick: 0.05 }, { at: [0.72, -0.26], front: 1.5, back: 1.98, thick: 0.02 }]); the.add(side > 0 ? fin : mirrored(fin), "grey"); } }
+    if (!bare) the.engine(0, 0.0, 2.05, 0.15, 1, BLUE); the.lamp(0.03, 0.87, 1.02, 0.05, [1, 0.3, 0.2]);
+    return { long: 4.8, sides: [0.5, 0.045, -0.15], middle: [0, 0.2, -0.75], back: [0.17, 0.215, -0.25], size: 1.05, engines: [[0.24, 0, 2.02, 0.12, 0.8], [-0.24, 0, 2.02, 0.12, 0.8], [0, 0, 2.05, 0.15, 1]] };
   },
   // What there is to shoot at besides rocks: a machine with nobody in it, three arms round an engine and one red eye.
   drone: (the) => {
@@ -101,8 +111,9 @@ const flameOf = (all, tint) => new THREE.ShaderMaterial({ ...ADDED, side: THREE.
   fragmentShader: `varying vec3 p, n; varying float t; uniform vec3 eye, tint2; uniform float burn, seconds; ${NOISE} void main() { float face = abs(dot(normalize(n), normalize(eye - p))), core = smoothstep(.35, 1., face), knots = .72 + .5 * pow(.5 + .5 * cos(t * 26. - .6), 3.) * (1. - t), shake = .85 + .3 * wave(vec3(t * 9. - seconds * 34., seconds * 7., face * 2.)); float a = pow(1. - t, 1.7) * smoothstep(0., .8, face) * knots * shake * burn; gl_FragColor = vec4((tint2 * .8 + vec3(1.) * core * (1. - t) * .7) * a, 0.); }` });
 const discOf = (all, tint) => new THREE.ShaderMaterial({ uniforms: { ...all, tint2: { value: new THREE.Vector3(...tint) } }, vertexShader: "varying vec2 q; void main() { q = position.xy; gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.); }", fragmentShader: "varying vec2 q; uniform vec3 tint2; uniform float burn; void main() { float r = length(q); vec3 c = mix(vec3(1.), tint2, smoothstep(.1, .9, r)) * (.08 + 1.1 * burn) * (1.15 - .55 * r); gl_FragColor = vec4(1. - exp(-c * 1.8), 1.); }" });
 
+// `make`: another way to make it than its key's, and `paints`: other colours for some plates, both for a design of his own (design.js).
 // `shades`: whether it throws a shadow on itself (not worth it for what is seen from far).
-export const createShip = (key, { shades = true } = {}) => {
+export const createShip = (key, { shades = true, make = MAKE[key], paints = {} } = {}) => {
   const all = { ...shared(), burn: { value: 0 }, charge: { value: 0 }, earth: { value: V(0, -1, 0) }, glow: { value: V(0, 0, 0) }, warm: { value: new THREE.Vector3(...WARM) }, near: { value: null }, nearAt: { value: new THREE.Matrix4() }, reach: { value: 1 } }, group = new THREE.Group(), dice = sameDice(key.length * 97 + key.charCodeAt(0)), muzzles = [], plates = new Map(), own = new Set(), solids = [];
   // What every plate here has besides the kit's: the ship's own shadow, the Earth's light from below, and the light of its core while it burns.
   const metal = (what) => {
@@ -114,8 +125,8 @@ export const createShip = (key, { shades = true } = {}) => {
       void main() {`);
     return m;
   };
-  const PLATES = { grey: { ...GREY, plates: 4 }, pale: { ...PALE, plates: 4 }, dark: { ...DARK, plates: 9 }, dark2: { ...DARK, paint: [0.17, 0.18, 0.2], plates: 4 }, steel: { ...STEEL, plates: 14 }, night: { ...NIGHT, plates: 5 }, edge: { ...EDGE, plates: 6 }, rust: { ...GREY, paint: [0.2, 0.055, 0.035], rough: 0.65, plates: 5 }, glass: { ...GLASS, plates: 6 }, trench: { ...DARK, paint: [0.05, 0.055, 0.065], plates: 9, lamps: 26, lamp: [1, 0.78, 0.5] }, windows: { ...DARK, plates: 6, more: "own += vec3(1., .8, .52) * step(.24, fract(o.x * 32.)) * .9;" }, charge: { ...DARK, plates: 6, more: "own += vec3(.35, .65, 1.) * (.18 + 1.5 * charge);" } };
-  const plateOf = (name) => { if (!plates.has(name)) plates.set(name, metal(PLATES[name])); return plates.get(name); };
+  const PLATES = { grey: { ...GREY, plates: 4 }, pale: { ...PALE, plates: 4 }, dark: { ...DARK, plates: 9 }, dark2: { ...DARK, paint: [0.17, 0.18, 0.2], plates: 4 }, steel: { ...STEEL, plates: 14 }, night: { ...NIGHT, plates: 5 }, edge: { ...EDGE, plates: 6 }, rust: { ...GREY, paint: [0.2, 0.055, 0.035], rough: 0.65, plates: 5 }, glass: { ...GLASS, plates: 6 }, trench: { ...DARK, paint: [0.05, 0.055, 0.065], plates: 9, lamps: 26, lamp: [1, 0.78, 0.5] }, missile: { ...PALE, plates: 9 }, load: { ...GREY, paint: [0.3, 0.17, 0.09], rough: 0.6, plates: 5 }, windows: { ...DARK, plates: 6, more: "own += vec3(1., .8, .52) * step(.24, fract(o.x * 32.)) * .9;" }, charge: { ...DARK, plates: 6, more: "own += vec3(.35, .65, 1.) * (.18 + 1.5 * charge);" } };
+  const plateOf = (name) => { if (!plates.has(name)) plates.set(name, metal({ ...PLATES[name], ...paints[name] })); return plates.get(name); };
   const lampsAt = new Map(), engines = [];
   const into = (to) => {
     const it = {
@@ -138,7 +149,7 @@ export const createShip = (key, { shades = true } = {}) => {
       },
     }; return it;
   };
-  const made = MAKE[key](into(group));
+  const made = make(into(group));
   for (const [to, rows] of lampsAt) { const mesh = lights(all, rows); mesh.renderOrder = 6; to.add(mesh); own.add(mesh.geometry); }
   made.opens?.(0);
   // Its shadow on itself: the ship as its star sees it, once a picture.
