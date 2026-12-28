@@ -13,6 +13,7 @@ import { createSeed } from "../weapons/look/seed.js";
 import { createShade } from "../weapons/look/shade.js";
 import { createStone } from "../weapons/look/stone.js";
 import { createThief } from "../weapons/look/thief.js";
+import { BODIES } from "../weapons/bodies.js";
 import { VEIL } from "../weapons/onMap.js";
 
 const V = (x = 0, y = 0, z = 0) => new THREE.Vector3(x, y, z), clamp = (v, low = 0, high = 1) => Math.max(low, Math.min(high, v)), TINT = [1, 0.95, 0.86], HIGHER = -0.17, MOST = 4;
@@ -22,7 +23,7 @@ export const bowOver = (r) => Math.min(1.5, 1 + 150 / r);
 const BAR = (from, to, mid, ends = mid) => ({ from: V(...from), to: V(...to), mid, ends }), RING = (out, thick, y = 0) => ({ out, thick, y });
 // `long`: from its first point to its last, in its own lengths. `middle`: where the middle of it is. `low`: how far under that it reaches.
 const LOOKS = {
-  sunderer: { make: createSatellite, long: LONG, middle: 4.05, low: 2.15, room: [BAR([0, 1.9, 0], [0, 6.2, 0], 0.42, 0.03)] },
+  sunderer: { make: createSatellite, long: LONG, middle: 4.05, low: 2.15, room: [BAR(...BODIES.sunderer.room)] },
   rookery: { make: createRookery, long: 3.6, low: 0.3, room: [BAR([-1.7, 0, 0], [1.7, 0, 0], 0.3, 0.12)] },
   legion: { make: createLegion, long: 3.1, low: 0.4, room: [BAR([-1.5, 0.2, 0], [1.5, 0.2, 0], 0.26)] },
   comets: { make: createComets, long: 2.4, low: 0.8, room: [BAR([0.02, -0.08, 0.35], [0.22, -0.08, 0.35], 0.4), BAR([-0.75, 0.5, -0.5], [-0.69, 0.5, -0.5], 0.2), BAR([0.84, 0.6, -0.9], [0.88, 0.6, -0.9], 0.17)] },
@@ -47,8 +48,8 @@ export const createArms = (rows, { r, begin, sun = [1, 0, 0] }) => {
     const round = [0.16, -0.62, 0.86, -1.3][n], out = up.clone().multiplyScalar(Math.cos(least)).addScaledVector(fore, Math.sin(least) * Math.cos(round)).addScaledVector(side, Math.sin(least) * Math.sin(round)).normalize();
     // Its broad side to him as he comes; the Long Stone at work with its nose to the ground, and the Listening Dark open to the sky over him.
     const middle = out.clone().multiplyScalar(far), face = here.clone().sub(middle), broad = face.addScaledVector(out, -face.dot(out)).normalize(), facing = new THREE.Quaternion().setFromRotationMatrix(new THREE.Matrix4().makeBasis(out.clone().cross(broad), out, broad));
-    // (A Sunderer half from the side, so that he sees its blades open.)
-    if (row.kind === "sunderer") facing.multiply(new THREE.Quaternion().setFromAxisAngle(V(0, 1, 0), 0.95)); else if (row.kind === "stone" && row.works) facing.setFromUnitVectors(V(1, 0, 0), out.clone().negate()); else if (["rookery", "legion", "flare", "stone"].includes(row.kind)) facing.multiply(new THREE.Quaternion().setFromAxisAngle(V(0, 1, 0), 0.5));
+    // (A Sunderer a little from the side, so that he sees its deck, and its bow open.)
+    if (row.kind === "sunderer") facing.multiply(new THREE.Quaternion().setFromAxisAngle(V(0, 1, 0), 0.45)); else if (row.kind === "stone" && row.works) facing.setFromUnitVectors(V(1, 0, 0), out.clone().negate()); else if (["rookery", "legion", "flare", "stone"].includes(row.kind)) facing.multiply(new THREE.Quaternion().setFromAxisAngle(V(0, 1, 0), 0.5));
     return { ...row, ...look, work, size, out, middle, at: middle.clone().addScaledVector(out, -(look.middle || 0) * size), facing, high: far, shown: 1 };
   });
   return {

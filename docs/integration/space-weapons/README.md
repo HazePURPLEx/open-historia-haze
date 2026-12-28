@@ -49,6 +49,24 @@ jj, 28 December: "the superweapons, they also needanimations in the 3d version o
 
 The owner turned the first ones down on 28 December (a warship with a blue laser; a rocky moon with engines) and said yes to these the same day. Down on the Errant Moon the ground is still that of a moon: earth laid on its decks.
 
+## Bodies out of found models
+
+The owner looks for models to replace the ones made of plates. **To give a weapon another body:**
+
+1. `python scripts/space-age/weapon-bodies/body.py <model.glb> <key> public/space-age/weapons [triangles] [picture size]` makes it light and writes `<key>.bin` and three pictures (about 30 seconds). A model that has to be cut up first gets a function of its own in `SHAPED` there.
+2. A row in `src/Game/Space/weapons/bodies.js`: which file, how long, which way its bow points, where the fire and the engines are, which parts open and how far, and what a ship can't fly through.
+3. In the weapon's own file in `look/`, `createBody` takes the place of its plates; the beam and the rest stay as they are. How long it really is stays in `src/runtime/space/shipSizes.js`.
+4. New card picture in `public/space-age/works/<key>.webp` (736 by 336).
+
+- **The Sunderer** is the Dreadnought Warship of the Void (Meshy community, CC0 by the owner's word, 28 December 2026). Its bow is cut in two halves that slide apart, with the core and the beam between them. The high tower is off; its bridge is one of its own gun pods and it has two engines more, out of its own, so that it is no copy of the wedge ships in Star Wars.
+- **Gun towers** are the Neon Siege Turret (the same source): 28 on the Rookery, two rows along the trench of the Errant Moon. They are only to be seen: they don't fire.
+
+![The Sunderer fires at Mars](pictures/sunderer-dreadnought.jpg)
+
+## From the cockpit and on the map
+
+A weapon is sent by a press on it and a press on a world. Whoever flies to a world where one stands sees it at its real length (`src/Game/Space/fly/arms.js`, 2.4 to 7 km) and can't fly through it. One who flies round a world that is destroyed stays and sees it burst (`blast.md`); one who stands on it goes home. The Falling Legion ends a war against a movement that holds no country on the day it lands.
+
 ## Tried
 
 In Chromium on a machine with no graphics card, in a game of 2066 and in a new one:
