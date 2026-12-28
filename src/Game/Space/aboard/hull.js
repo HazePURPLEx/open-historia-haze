@@ -152,8 +152,8 @@ const engines = (b) => {
   b.box(-1.95, 6.55, 0.22, 0.6, 0, 0.84, paint, "#4a4f53", { r: 0.05, top: keys, lid: "#25292c" }); display(b, -2.04, 1.3, 6.55, 0.44, 0.26, -Math.PI / 2, 0.1, 0.3, AMBER);
 };
 
-// Where the models that stand there stop somebody: the front of the console, as it goes round whoever sits at it, and the desk of the medical bay.
-const EDGES = [[-1.75, -7.35, -1.3, -7.35], [-1.3, -7.35, -0.95, -8.05], [-0.95, -8.05, 0.95, -8.05], [0.95, -8.05, 1.3, -7.35], [1.3, -7.35, 1.75, -7.35], [-1.44, 4.1, -1.44, 5.58], [-2.1, 4.1, -1.44, 4.1]];
+// Where the models that stand there stop somebody: the front of the console, as it goes round whoever sits at it, the armoury's bench, and the desk of the medical bay.
+const EDGES = [[-1.75, -7.35, -1.3, -7.35], [-1.3, -7.35, -0.95, -8.05], [-0.95, -8.05, 0.95, -8.05], [0.95, -8.05, 1.3, -7.35], [1.3, -7.35, 1.75, -7.35], [2.1, -6.5, 1.1, -6.5], [1.1, -6.5, 0.75, -6], [0.75, -6, 0.75, -5], [0.75, -5, 1.1, -4.5], [1.1, -4.5, 2.1, -4.5], [-1.44, 4.1, -1.44, 5.58], [-2.1, 4.1, -1.44, 4.1]];
 
 /** `inside`: one of plan.js INSIDES. */
 export const buildAboard = (inside = INSIDES.bastion) => {

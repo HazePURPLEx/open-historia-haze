@@ -23,7 +23,8 @@ const BRIDGE = [
   { key: "core", room: "engines", job: "engineer", x: -0.75, z: 7.15, turn: 2.55, how: "stand", way: [-0.55, 6.6] },
 ], moved = (rows, by) => rows.map((one) => ({ ...one, z: one.z + by, way: [one.way[0], one.way[1] + by] }));
 // What stands there as a model of its own (things.js, vesper.js): `y` is its middle, `size` how much larger than its model, `turn` as three.js has it.
-const CONSOLE = 1.9, CORE = 1.22, COMPUTER = { what: "vesper", x: -1.28, y: 1.6, z: -6.75, size: 0.27, turn: 0.75 }, AHEAD = [{ what: "console", x: 0, y: 0.341 * CONSOLE, z: -9.08 + 0.432 * CONSOLE, size: CONSOLE, turn: 0 }, COMPUTER, { what: "jelly", x: 0.02, y: 1.349, z: -8.9, size: 0.065, turn: 0 }], coreAt = (z) => ({ what: "core", x: 0, y: 0.953 * CORE, z, size: CORE, turn: Math.PI });
+const CONSOLE = 1.9, CORE = 1.22, COMPUTER = { what: "vesper", x: -1.28, y: 1.6, z: -6.75, size: 0.27, turn: 0.75 }, AHEAD = [{ what: "console", x: 0, y: 0.341 * CONSOLE, z: -9.08 + 0.432 * CONSOLE, size: CONSOLE, turn: 0 }, COMPUTER, { what: "jelly", x: 0.02, y: 1.349, z: -8.9, size: 0.065, turn: 0 },
+  { what: "arms", x: 1.44, y: 0.804, z: -5.5, size: 1.05, turn: -Q }, { what: "aura", x: -2.02, y: 1.42, z: -6.45, size: 0.3, turn: Q }], coreAt = (z) => ({ what: "core", x: 0, y: 0.953 * CORE, z, size: CORE, turn: Math.PI });
 // (`core`: where the hyperdrive's core stands; `bed`: how far the sick bed is from where the Bastion has it. The same in hull.js.)
 const LONG = {
   core: 8.45, bed: 0,
@@ -43,7 +44,7 @@ const LONG = {
 };
 // Panels with a screen and strips of light on the walls of the Orionis: beside the ways through, on the bridge, and across the stern.
 const panel = (x, z, turn, size, low) => ({ what: "wall", x: x + Math.sin(turn) * 0.79 * size, y: low + 0.245 * size, z: z + Math.cos(turn) * 0.79 * size, size, turn }), PANELS = [
-  panel(2.09, -5.4, -Q, 1.4, 0.92), panel(0, 9.72, Math.PI, 2.6, 0.12), ...[-1, 1].flatMap((s) => [panel(s * 1.44, -4.28, 0, 1.12, 1.05), panel(s * 1.44, 1.12, 0, 1.12, 1.05), panel(s * 1.44, 0.88, Math.PI, 1.12, 1.05)]),
+  panel(0, 9.72, Math.PI, 2.6, 0.12), ...[-1, 1].flatMap((s) => [panel(s * 1.44, -4.28, 0, 1.12, 1.05), panel(s * 1.44, 1.12, 0, 1.12, 1.05), panel(s * 1.44, 0.88, Math.PI, 1.12, 1.05)]),
 ];
 export const INSIDES = Object.freeze({
   bastion: inside({ ...LONG, key: "bastion" }),

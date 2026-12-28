@@ -7,6 +7,7 @@ import { buildAboard } from "./hull.js";
 import { createLook, haloStuff, paneStuff } from "./look.js";
 import { createOutside } from "./outside.js";
 import { INSIDES, WIDE } from "./plan.js";
+import { createBenchScreen } from "./bench.js";
 import { createScreens } from "./screens.js";
 import { createThing } from "./things.js";
 import { createVesper } from "./vesper.js";
@@ -32,7 +33,7 @@ export const createAboard = ({ canvas, place, inside = INSIDES.bastion, between 
     /** What stands about as a model of its own is fetched: after that it is drawn like all the rest. */
     async furnish(calm = false) {
       const all = await Promise.all((inside.things || []).map(async (one) => [one, await (one.what === "vesper" ? createVesper(one, { calm }) : createThing(one, { calm }))]));
-      for (const [one, thing] of all) { if (gone) { thing.dispose(); continue; } scene.add(thing.group); things.push(thing); if (one.what === "vesper") this.vesper = thing; if (one.what === "console") { this.screens = createScreens(); thing.group.add(this.screens.group); } }
+      for (const [one, thing] of all) { if (gone) { thing.dispose(); continue; } scene.add(thing.group); things.push(thing); if (one.what === "vesper") this.vesper = thing; if (one.what === "console") { this.screens = createScreens(); thing.group.add(this.screens.group); } if (one.what === "arms") { const screen = createBenchScreen(); held.push(screen); thing.group.add(screen.mesh); } }
     },
     /** `alarm`: 0 to 1, red light; `dim`: how much of the ordinary light is out; `runs`: 0 to 1, how hard the hyperdrive works. */
     set(next) { alarm = next.alarm ?? alarm; dim = next.dim ?? dim; runs = next.runs ?? runs; halo.material.uniforms.much.value = 1 + 1.5 * runs; },

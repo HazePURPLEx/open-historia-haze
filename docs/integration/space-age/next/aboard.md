@@ -25,3 +25,5 @@ All are the owner's own finds on Meshy, CC0. Made light with meshoptimizer's `si
 | `cell` | LIFE Cell Imaging Console | 340,000 | 50,000 | the LIFE marks taken off |
 | `jelly` | Cosmic Jelly | 107,000 | 9,000 | |
 | `wall` | Futuristic Sci Fi Room | 740,000 | 22,000 | one panel of its wall, set along the walls of the Orionis |
+| `arms` | Neon Armory Console | 4.9 million | 75,000 | the armoury's bench; its rifle taken off, the game's own six weapons on its screen (`bench.js`); a fifth less deep |
+| `aura` | Aura Core | 1.9 million | 90,000 | where Vesper's mind sits, on the wall beside her; the lettering taken off |

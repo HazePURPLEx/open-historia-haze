@@ -1,5 +1,5 @@
 /*! Open Historia — what stands about in a ship that is a model of its own © 2026 Nicholas Krol, AGPL-3.0-or-later (see LICENSE). */
-// The bridge's console, the hyperdrive's core, the desk and the cell screen of the medical bay, and the head of the ship's computer (vesper.js). They are the player's own models, CC0,
+// The bridge's console, the armoury's bench (its screen: bench.js), the white ball with the computer's mind, the hyperdrive's core, the desk and the cell screen of the medical bay, and the head of the ship's computer (vesper.js). They are the player's own models, CC0,
 // made light (docs/integration/space-age/next/aboard.md): public/space-age/aboard/<name>.bin and its pictures. Where each stands is plan.js `things`.
 import { BufferAttribute, BufferGeometry, Color, Group, Mesh, MeshStandardMaterial, SRGBColorSpace, TextureLoader } from "three";
 
@@ -9,7 +9,7 @@ export const readThing = (buffer) => {
   const long = new DataView(buffer).getUint32(0, true), { points, corners, low, wide, parts } = JSON.parse(new TextDecoder().decode(new Uint8Array(buffer, 4, long))), geometry = new BufferGeometry(); let at = 4 + long;
   const take = (Kind, many) => { const part = new Kind(buffer, at, many); at += part.byteLength; return part; }, places = take(Uint16Array, points * 4), position = new Float32Array(points * 3);
   for (let n = 0; n < points; n += 1) for (let k = 0; k < 3; k += 1) position[n * 3 + k] = low[k] + (places[n * 4 + k] / 65535) * wide;
-  geometry.setAttribute("position", new BufferAttribute(position, 3)); geometry.setAttribute("normal", new BufferAttribute(take(Int8Array, points * 4), 4, true)); geometry.setAttribute("uv", new BufferAttribute(take(Uint16Array, points * 2), 2, true)); geometry.setIndex(new BufferAttribute(take(Uint16Array, corners), 1));
+  geometry.setAttribute("position", new BufferAttribute(position, 3)); geometry.setAttribute("normal", new BufferAttribute(take(Int8Array, points * 4), 4, true)); geometry.setAttribute("uv", new BufferAttribute(take(Uint16Array, points * 2), 2, true)); geometry.setIndex(new BufferAttribute(take(points > 65535 ? Uint32Array : Uint16Array, corners), 1));
   return { geometry, parts };
 };
 export const loadThing = async (name) => { const answer = await fetch(`${BASE}${name}.bin`); if (!answer.ok) throw new Error(`${name}: ${answer.status}`); return readThing(await answer.arrayBuffer()); };
@@ -17,8 +17,10 @@ export const loadPicture = async (name, coloured = false) => { const one = await
 
 // Whatever on it is bright and has a colour gives light of its own, `much` of it.
 const shines = (stuff, much) => { stuff.onBeforeCompile = (made) => { made.uniforms.shines = much; made.fragmentShader = `uniform float shines;\n${made.fragmentShader}`.replace("#include <emissivemap_fragment>", "vec3 its = diffuseColor.rgb; totalEmissiveRadiance += its * smoothstep(.10, .32, max(its.r, max(its.g, its.b)) - min(its.r, min(its.g, its.b))) * shines;"); }; return stuff; };
-const stuffOf = async (name, more, much) => { const [map, normalMap, rough] = await Promise.all([loadPicture(`${name}-base`, true), loadPicture(`${name}-nor`), loadPicture(`${name}-mr`)]); return shines(new MeshStandardMaterial({ map, normalMap, roughnessMap: rough, metalnessMap: rough, roughness: 1, metalness: 0.6, envMapIntensity: 1.2, ...more }), much); };
-const LOOKS = { console: [{}, 2.6], core: [{ metalness: 0.75, envMapIntensity: 1.6 }, 1.5], lab: [{ metalness: 0.3 }, 0.15], cell: [{ metalness: 0.2 }, 0.5], wall: [{ metalness: 0.3 }, 1.6], jelly: [{ metalness: 0 }, 0.35] };
+const stuffOf = async (name, more, much) => { const [map, normalMap, rough] = await Promise.all([loadPicture(`${name}-base`, true), ...(BARE.has(name) ? [] : [loadPicture(`${name}-nor`), loadPicture(`${name}-mr`)])]); return shines(new MeshStandardMaterial({ map, normalMap: normalMap || null, roughnessMap: rough || null, metalnessMap: rough || null, roughness: 1, metalness: 0.6, envMapIntensity: 1.2, ...more }), much); };
+const LOOKS = { console: [{}, 2.6], core: [{ metalness: 0.75, envMapIntensity: 1.6 }, 1.5], lab: [{ metalness: 0.3 }, 0.15], cell: [{ metalness: 0.2 }, 0.5], wall: [{ metalness: 0.3 }, 1.6], jelly: [{ metalness: 0 }, 0.35], arms: [{ metalness: 0.15, roughness: 0.72, envMapIntensity: 0.9 }, 1.5], aura: [{ metalness: 0.4 }, 0.9] };
+// (These came with their colours only.)
+const BARE = new Set(["arms"]);
 // The core's crystal, its rings and its stones, each turning by itself: how fast, once round in so many seconds.
 const TURNS = [0, 26, -40, 34];
 
