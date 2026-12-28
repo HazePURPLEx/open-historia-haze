@@ -4,6 +4,7 @@
 //   "drifter"  opens and shuts like a bell, its arms trail     "snail"  one wave after another goes through its foot     "worm"  the same through all of it, and its head swings
 import { BufferAttribute, BufferGeometry, DoubleSide, MeshStandardMaterial } from "three";
 import { FAR, SKY } from "../../walk/air.js";
+import { bringBark } from "./bring.js";
 
 // Where the mouth is on its plant, in the measure of its file: the hinge, and the way it looks.
 const JAW = "vec3(-.005,.315,-.055)", WAY = "vec2(-.2425,.9701)";
@@ -13,22 +14,27 @@ const MOVES = {
   snail: `{float foot=1.-smoothstep(.03,.13,p.y),w=sin(p.z*34.+moves*5.);p.y+=foot*max(0.,w)*.008;p.z+=foot*cos(p.z*34.+moves*5.)*.006;float up=smoothstep(.14,.30,p.y)*smoothstep(.10,.20,p.z);p.x+=up*sin(moves*1.1+p.x*30.)*.018;p.y+=up*sin(moves*.7)*.006;}`,
   worm: `{float w=sin(p.z*20.+p.y*14.-moves*4.);p+=normal*w*.006;float fore=smoothstep(-.05,.26,p.z)*smoothstep(.07,.16,p.y);p.x+=fore*sin(moves*.8)*.05;p.y+=fore*sin(moves*1.13)*.03;}`,
 };
-/** `all`: what everything there is drawn with (walk/scene.js); `it`: bringThing's; `night`: { value }, 0 by day to 1; `wind`: how far it leans at its top, in its own height; `kind`: one of MOVES; `many`: many of them in one go; `glows`: how brightly; `dull`: it never shines, like needles. */
-export const wildStuff = (all, it, { night, wind = 0, kind = "", many = true, glows = 1, dull = false } = {}) => {
+// The bark one sees from close by: a real one's bumps (red, green) and its light and dark (blue), laid on from three sides, in metres, coarse and fine. It fades out where the plant glows and some fifteen metres off.
+const BARK = `uniform sampler2D bark;vec3 leans_=vec3(0.);float dry_=0.;
+  vec3 barked(vec2 g,vec2 gx,vec2 gy,vec3 q0,vec3 q1,vec3 n,out float lit){vec3 a=textureGrad(bark,g*.62,gx*.62,gy*.62).rgb*2.-1.,b=textureGrad(bark,g.yx*.21+.37,gx.yx*.21,gy.yx*.21).rgb*2.-1.;lit=a.b*.65+b.b*.6;vec2 l=a.xy*1.1;vec3 t=cross(q1,n)*gx.x+cross(n,q0)*gy.x,u=cross(q1,n)*gx.y+cross(n,q0)*gy.y;float d=max(dot(t,t),dot(u,u));return d>0.?(t*l.x+u*l.y)*inversesqrt(d):vec3(0.);}`;
+const BARKED = (deep) => `{vec3 mx=dFdx(vMine),my=dFdy(vMine),q0=dFdx(-vViewPosition),q1=dFdy(-vViewPosition),n=normalize(vNormal)*(gl_FrontFacing?1.:-1.);float near_=${deep.toFixed(2)}*own.a*(1.-smoothstep(4.,16.,distance(vAt,cameraPosition)));
+  if(near_>.004){vec3 w=pow(abs(normalize(vSide)),vec3(5.));w/=w.x+w.y+w.z;float la,lb,lc;vec3 a=barked(vMine.zy,mx.zy,my.zy,q0,q1,n,la),b=barked(vMine.xz,mx.xz,my.xz,q0,q1,n,lb),c=barked(vMine.xy,mx.xy,my.xy,q0,q1,n,lc);leans_=(a*w.x+b*w.y+c*w.z)*near_;dry_=.38*near_;diffuseColor.rgb*=max(.25,1.+1.25*near_*(la*w.x+lb*w.y+lc*w.z));}}`;
+/** `all`: what everything there is drawn with (walk/scene.js); `it`: bringThing's; `night`: { value }, 0 by day to 1; `wind`: how far it leans at its top, in its own height; `kind`: one of MOVES; `many`: many of them in one go; `glows`: how brightly; `dull`: it never shines, like needles; `bark`: how deep its bark is where one stands before it, 0 to 1 (bring.js bringBark). */
+export const wildStuff = (all, it, { night, wind = 0, kind = "", many = true, glows = 1, dull = false, bark = 0 } = {}) => {
   const m = new MeshStandardMaterial({ map: it.map, normalMap: it.slopes, side: DoubleSide }), tall = it.high.y - it.low.y;
   m.onBeforeCompile = (s) => {
-    Object.assign(s.uniforms, all, { night }); if (!many) s.uniforms.moves = m.userData.moves;
-    s.vertexShader = s.vertexShader.replace("#include <common>", `#include <common>\nvarying vec3 vAt,vMine;uniform float seconds;${many ? "" : "uniform float moves;"}${kind === "maw" ? "attribute vec2 state;" : ""}`)
-      .replace("#include <beginnormal_vertex>", `#include <beginnormal_vertex>\nmat3 turned=mat3(1.);vec3 p=position;${many ? "float moves=seconds;" : ""}${MOVES[kind] || ""}objectNormal=turned*objectNormal;`)
+    Object.assign(s.uniforms, all, { night }); if (bark) s.uniforms.bark = bringBark(); if (!many) s.uniforms.moves = m.userData.moves;
+    s.vertexShader = s.vertexShader.replace("#include <common>", `#include <common>\nvarying vec3 vAt,vMine,vSide;uniform float seconds;${many ? "" : "uniform float moves;"}${kind === "maw" ? "attribute vec2 state;" : ""}`)
+      .replace("#include <beginnormal_vertex>", `#include <beginnormal_vertex>\nmat3 turned=mat3(1.);vec3 p=position;${many ? "float moves=seconds;" : ""}${MOVES[kind] || ""}vSide=normal;objectNormal=turned*objectNormal;`)
       .replace("#include <begin_vertex>", `vec3 transformed=p;${wind && many ? `{float h=clamp(p.y/${tall.toFixed(4)},0.,1.),a=dot(instanceMatrix[3].xz,vec2(.071,.053)),g=.6+.4*sin(seconds*.31+a*.4);vec2 to=vec2(sin(seconds*1.15+a)+.45*sin(seconds*2.7+a*2.3),.7*sin(seconds*.93+a*1.3+1.)+.35*sin(seconds*3.1+a))*g;transformed.xz+=to*h*h*${(wind * tall).toFixed(5)}+vec2(sin(seconds*2.3+p.y*30.+a),cos(seconds*1.9+p.x*26.+a))*h*${(wind * tall * 0.16).toFixed(5)};}` : ""}`)
       .replace("#include <project_vertex>", "#include <project_vertex>\n{vec4 q=vec4(transformed,1.);\n#ifdef USE_INSTANCING\nq=instanceMatrix*q;\n#endif\nvAt=(modelMatrix*q).xyz;\n#ifdef USE_INSTANCING\nvMine=position*length(instanceMatrix[1].xyz);\n#else\nvMine=position*length(modelMatrix[1].xyz);\n#endif\n}");
-    s.fragmentShader = s.fragmentShader.replace("#include <common>", `#include <common>\nvarying vec3 vAt,vMine;uniform float night;uniform sampler2D grain;${SKY}${FAR}`)
+    s.fragmentShader = s.fragmentShader.replace("#include <common>", `#include <common>\nvarying vec3 vAt,vMine,vSide;uniform float night;uniform sampler2D grain;${SKY}${FAR}${bark ? BARK : ""}`)
       // (Close by its skin or bark has a grain of its own, finer than the picture is.)
-      .replace("#include <map_fragment>", "vec4 own=texture2D(map,vMapUv);vec3 flat_=abs(cross(dFdx(vMine),dFdy(vMine)));vec2 on_=flat_.x>max(flat_.y,flat_.z)?vMine.zy:flat_.y>flat_.z?vMine.xz:vMine.xy;float rough_=(texture2D(grain,on_*.9).r+texture2D(grain,on_*3.7).r-1.)*(1.-smoothstep(1.5,8.,distance(vAt,cameraPosition)));diffuseColor.rgb*=own.rgb*(1.+.75*rough_);")
-      .replace("#include <roughnessmap_fragment>", `vec4 bumps=texture2D(normalMap,vNormalMapUv);float roughnessFactor=${dull ? "1." : "clamp(bumps.b*.95+.05+.35*rough_,.12,1.)"};`).replace("#include <normal_fragment_maps>", "{vec3 b=vec3(bumps.xy*2.-1.,0.);b.z=sqrt(max(0.,1.-dot(b.xy,b.xy)));normal=normalize(tbn*b);}")
+      .replace("#include <map_fragment>", "vec4 own=texture2D(map,vMapUv);vec3 flat_=abs(cross(dFdx(vMine),dFdy(vMine)));vec2 on_=flat_.x>max(flat_.y,flat_.z)?vMine.zy:flat_.y>flat_.z?vMine.xz:vMine.xy;float rough_=(texture2D(grain,on_*.9).r+texture2D(grain,on_*3.7).r-1.)*(1.-smoothstep(1.5,8.,distance(vAt,cameraPosition)));diffuseColor.rgb*=own.rgb*(1.+.75*rough_);" + (bark ? BARKED(bark) : ""))
+      .replace("#include <roughnessmap_fragment>", `vec4 bumps=texture2D(normalMap,vNormalMapUv);float roughnessFactor=${dull ? "1." : `clamp(bumps.b*.95+.05+.35*rough_${bark ? "+dry_" : ""},${bark ? ".12+dry_" : ".12"},1.)`};`).replace("#include <normal_fragment_maps>", "{vec3 b=vec3(bumps.xy*2.-1.,0.);b.z=sqrt(max(0.,1.-dot(b.xy,b.xy)));normal=normalize(tbn*b);}" + (bark ? "normal=normalize(normal+leans_);" : ""))
       .replace("#include <opaque_fragment>", `outgoingLight+=own.rgb*own.rgb*(1.-own.a)*2.*${glows.toFixed(2)}*(.10+1.9*night);outgoingLight=seenFar(outgoingLight,vAt,cameraPosition);\n#include <opaque_fragment>`);
   };
-  if (!many) m.userData.moves = { value: 0 }; m.customProgramCacheKey = () => `wild-${kind}-${many}-${wind}-${tall.toFixed(3)}-${glows}-${dull}`; return m;
+  if (!many) m.userData.moves = { value: 0 }; m.customProgramCacheKey = () => `wild-${kind}-${many}-${wind}-${tall.toFixed(3)}-${glows}-${dull}-${bark}`; return m;
 };
 
 /** Two flat pictures that cross, one wide and one high, for a tree far off. Which tree it is comes with each of them (`cell`: its column and row on the picture, 8 by 3; the view from the side is three rows on). */

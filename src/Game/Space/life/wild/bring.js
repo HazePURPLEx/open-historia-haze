@@ -1,6 +1,6 @@
 /*! Open Historia — the plants and animals of other worlds, as they are kept in public/space-age/wild © 2026 Nicholas Krol, AGPL-3.0-or-later (see LICENSE). */
 // Each has three files: its shape in three finenesses (and its bones, if it walks), its colours, and its bumps. How they were made: scripts/space-age/life/wild/README.md. Fetched once, when a world needs them.
-import { BufferAttribute, BufferGeometry, SRGBColorSpace, TextureLoader, Vector3 } from "three";
+import { BufferAttribute, BufferGeometry, DataTexture, RepeatWrapping, SRGBColorSpace, TextureLoader, Vector3 } from "three";
 
 const BASE = `${import.meta.env?.BASE_URL || "/"}space-age/wild/`, held = new Map();
 /** What a .bin holds: { low, high, bones, fine: [geometry, the finest first] }. In a geometry `position` has a fourth number, `much` (how much of it glows). */
@@ -22,3 +22,9 @@ export const bringThing = (name) => {
 };
 /** Each fir as it looks from two sides, one picture for all of them, for those far off (stuff.js flatStuff). */
 export const bringFlat = () => { if (!held.has("flat")) held.set("flat", picture("firs-flat", true).catch((error) => { held.delete("flat"); throw error; })); return held.get("flat"); };
+
+/** The bark all of them share from close by (stuff.js): { value }, plain until its picture has come. */
+export const bringBark = () => {
+  if (!held.has("bark")) { const plain = new DataTexture(new Uint8Array([128, 128, 128, 255]), 1, 1), bark = { value: plain }; plain.needsUpdate = true; held.set("bark", bark); picture("bark", false).then((map) => { map.wrapS = map.wrapT = RepeatWrapping; map.anisotropy = 8; bark.value = map; }).catch((error) => { held.delete("bark"); console.warn("[wild]", error); }); }
+  return held.get("bark");
+};

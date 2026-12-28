@@ -20,6 +20,8 @@ Steps, with a Python that has `bpy`, `numpy`, `scipy` and `pillow`:
 4. `pack.py <out> <public/space-age/wild> <rigged> [names]`: the `.bin` and two pictures of each. What glows at night is chosen here, by colour and height (`GLOW`).
 5. `flat.py <folder of apart.py> <names> <firs-flat.webp>`: every fir from two sides, for those far off. The 24 names in order.
 
+`bark.webp` is what trunks look like from close by: the bumps (red, green) and the light and dark (blue) of Bark007 by ambientCG (CC0, https://ambientcg.com/view?id=Bark007). `bark.py <folder of its 1K pictures> <bark.webp>` makes it.
+
 The pictures `card-<name>.webp` in the book of life are the same light shapes, drawn at 640 by 420.
 
 In the game: `src/Game/Space/life/wild/` (`bring.js` reads the files, `stuff.js` draws, `gait.js` walks, `scene.js` puts them round somebody) and `src/runtime/space/age/lifeWild.js` (which world has which). To use firs elsewhere, for a park say: `bringThing("fir07")` with `wildStuff(all, it, { night, wind: 0.012, glows: 0, dull: true })` near by, and `bringFlat()` with `flatShape()` and `flatStuff(all, map)` far off.
