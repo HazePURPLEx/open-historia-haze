@@ -88,6 +88,13 @@ const pushing = (km, { push, top, longer }) => {
 };
 // How many days a stretch takes one of the space age's engines, with a part of a day in it.
 export const daysAcross = (engine, km) => { const kind = AGE_ENGINES[engine]; return !kind ? null : kind.push ? pushing(km, kind) : km / kind.top / 86400; };
+// The same for any engine there is, on a way he steers himself: today's engines go straight there as well. (A rocket and a nuclear engine take as long to the Moon as they do above and as long as they usually
+// do to Mars, and in between and beyond by the same curve; nobody waits for two planets to line up.)
+const BY_HAND = Object.freeze({ rocket: [TO_MOON.rocket, 259], nuclear: [TO_MOON.nuclear, 166] }), MOON_KM = 384400, MARS_KM = 2.25e8;
+export const daysByHand = (engine, km) => {
+  if (km <= 0) return 0; if (AGE_ENGINES[engine]) return daysAcross(engine, km); if (!BY_HAND[engine]) return pushing(km, ENGINES.fusion);
+  const [moon, mars] = BY_HAND[engine]; return moon * (km / MOON_KM) ** (Math.log(mars / moon) / Math.log(MARS_KM / MOON_KM));
+};
 // Between two of the planets (or the Earth and the Moon), set off on a day: whole days, none at all where it is there the same day.
 export const straightDays = (from, to, engine, date) => {
   if (from === to) return 0;

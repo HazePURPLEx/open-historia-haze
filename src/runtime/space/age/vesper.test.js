@@ -2,8 +2,10 @@
 import assert from "node:assert/strict";
 import test from "node:test";
 import { syncPeople } from "../../people.js";
+import { lastSenders, phoneTextsPromptBlock, waitingOnHim } from "../../phoneTexts.js";
 import { SHIP_COMPUTER } from "../../robotPeople.js";
 import { forHire, withHired } from "./crewed.js";
+import { takenNames } from "../../takenNames.js";
 import { ageOf, withAge } from "./record.js";
 import { computerNamed, computerTold, isComputer, reportOf, withComputerNamed } from "./vesper.js";
 
@@ -26,4 +28,8 @@ test("talking to her never makes a person of her", () => {
   const said = { from: "player", text: "Who is hurt?", date: DAY, round: 1 }, talked = (extra) => syncPeople({ ...game(), phone: { threads: [{ id: "t1", author: "Vesper", role: "Your ship's computer", messages: [said, { ...said, from: "them", text: "Nobody." }], readTo: 2, ...extra }] } }, { date: DAY });
   const world = talked({ robot: SHIP_COMPUTER }); assert.ok(isComputer(world, "Vesper")); assert.deepEqual(world.circle.people, []); assert.equal(world.phone.threads[0].author, "Vesper"); assert.ok(isComputer(withComputerNamed(world, "Ada", when).world, "Ada"));
   assert.equal(talked({}).circle.people.length, 1, "without its mark it would be somebody he met");
+});
+test("what they say to each other goes into no other request", () => {
+  const thread = (author, extra) => ({ id: author, author, role: "", messages: [{ from: "player", text: "Hello", date: DAY, round: 1 }, { from: "them", text: "Hello.", date: DAY, round: 1 }, { from: "them", text: "Still there?", date: DAY, round: 1 }], readTo: 3, ...extra }), world = { ...game(), phone: { threads: [thread("Ann Bell"), thread("Vesper", { robot: SHIP_COMPUTER })] } };
+  const said = phoneTextsPromptBlock(world, { round: 1, player: HIM }); assert.match(said, /With Ann Bell/); assert.doesNotMatch(said, /Vesper/); assert.deepEqual(lastSenders(world.phone), ["Ann Bell"]); assert.doesNotMatch(JSON.stringify(waitingOnHim(world.phone, DAY)), /Vesper/); assert.doesNotMatch(JSON.stringify(takenNames(world, { player: HIM })), /Vesper/);
 });

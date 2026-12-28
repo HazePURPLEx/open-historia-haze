@@ -12,6 +12,7 @@ import { knows } from "../../runtime/space/program.js";
 import { withThe } from "../../runtime/withThe.js";
 import { saleSaid } from "./saleSaid.jsx";
 import { Backers, Backing } from "./Backing.jsx";
+import { OnePerson } from "./OnePerson.jsx";
 import { daySaid, moneySaid } from "./spaceView.js";
 import "./countries.css";
 
@@ -65,7 +66,7 @@ export function CountriesCard({ world, player, when, said, pick, onPick, onTree,
       <p className="oh-space-says">How far each has come by itself. None of them goes a step you couldn&apos;t take yourself.</p>
       <p>Give one a technology of yours and it goes a step further within the year.</p>
     </article>
-    <Backers {...{ world, player, date, onPick }} />
+    <OnePerson {...{ world, player }}><Backers {...{ world, player, date, onPick }} /></OnePerson>
     <article>
       <small>What they ask you for</small>
       {asks.map((one) => <Ask key={one.id} {...{ one, world, player, said, when, onPick }} />)}
@@ -99,8 +100,8 @@ function CountryCard({ country, world, player, when, said, onPick, onTree, looks
       <small>What it buys from you</small>
       {sells.map((one) => <div className="oh-space-line" key={one.id}><span>{one.what === "power" ? (one.many === 1 ? "1 power station" : `${one.many} power stations`) : one.what === "metal" ? "Metal" : "Medicine"}</span><b>{saleSaid(world, one, date)}</b></div>)}
     </article>}
-    {!looks && <article><small>Backing you</small><Backing {...{ world, country, player, when, said }} /></article>}
-    {!looks && <article>
+    {!looks && <OnePerson {...{ world, player }}><article><small>Backing you</small><Backing {...{ world, country, player, when, said }} /></article></OnePerson>}
+    {!looks && !same(country, player) && <article>
       <small>Your technology</small>
       {given.map((one) => <div className="oh-space-line" key={one.name}><button type="button" className="oh-link" onClick={() => onTree(one.name)}>{one.name}</button><button type="button" className="oh-win-quiet" disabled={said.busy} onClick={() => void said.write((was) => withoutGiven(was, country, one.name, when))}>Stop helping them</button></div>)}
       {can.length > 0 ? <>
@@ -115,8 +116,8 @@ function CountryCard({ country, world, player, when, said, onPick, onTree, looks
 
 // On a technology's own card: who has it from him, and one more to give it to.
 // (`countries`: whom to choose from, for what is of the Earth, which takes nobody further in space.)
-export function GiveTech({ name, world, when, said, onOthers = null, countries = null }) {
-  const { given } = countriesOf(world), who = given.filter((one) => one.name === name && !one.till).map((one) => one.country), rows = useMemo(() => countries || programmesOn(world, when.date).map((one) => one.country).sort((a, b) => a.localeCompare(b)), [countries, world, when.date]), [country, setCountry] = useState("");
+export function GiveTech({ name, world, player, when, said, onOthers = null, countries = null }) {
+  const { given } = countriesOf(world), who = given.filter((one) => one.name === name && !one.till).map((one) => one.country), rows = useMemo(() => countries || programmesOn(world, when.date).map((one) => one.country).filter((one) => !same(one, player)).sort((a, b) => a.localeCompare(b)), [countries, world, when.date, player]), [country, setCountry] = useState("");
   return <article>
     <small>Give it to a country</small>
     {who.map((one) => <button type="button" className="oh-win-row" key={one} disabled={!onOthers} onClick={() => onOthers(one)}><span data-no-translate="">{one}</span><em>Has it from you</em></button>)}

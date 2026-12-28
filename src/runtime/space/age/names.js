@@ -8,6 +8,7 @@
 //   loyalty        what they began with, what he answered, and the months that went by
 //
 // No AI call. The same in one long skip and in many short ones. Every number is a rule on the Rules & AI page (rules/numbers.js PEOPLE_ALOFT). Pure.
+import { coined } from "../coins.js";
 import { ageOn } from "../../ages.js";
 import { normalizeCircle, withPerson } from "../../circle.js";
 import { addGameDays, diffGameDays } from "../../gameDates.js";
@@ -33,7 +34,7 @@ import { leftWith } from "./theirs.js";
 import { choicesOf, nextNewsDay } from "./waits.js";
 
 const DEEDS_KEPT = 40, YEAR = 365.25, month1 = (date) => `${date.slice(0, -2)}01`, nextMonth = (from) => month1(addGameDays(month1(from), 32));
-const pounds = (value) => (value >= 1e9 ? `£${Number((value / 1e9).toPrecision(3))}bn` : value >= 1e6 ? `£${Number((value / 1e6).toPrecision(3))}m` : `£${Math.round(value).toLocaleString("en-GB")}`);
+const pounds = coined((value) => (value >= 1e9 ? `${Number((value / 1e9).toPrecision(3))}bn` : value >= 1e6 ? `${Number((value / 1e6).toPrecision(3))}m` : `${Math.round(value).toLocaleString("en-GB")}`));
 const last = (name) => name.split(" ").at(-1), bounded = (value) => Math.max(0, Math.min(100, value));
 const the = (name) => (/^(the|a|an) |'s /i.test(name) ? name.replace(/^The /, "the ") : `the ${name}`);
 const change = (world, id, to, date = "") => withAgeOn(world, date, (age) => ({ names: namesIn(age).map((one) => (one.id === id ? tidyName({ ...one, ...to(one) }) : tidyName(one))) }));

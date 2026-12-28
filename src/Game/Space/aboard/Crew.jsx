@@ -2,7 +2,7 @@
 // Every ship of his with who works on it and what they add; one that is pressed says all there is to know of somebody, and what he can do; and those who are for hire where he is.
 // All of it is runtime/space/age/crewed.js, every number is on the Rules & AI page, and each press has its Undo. `pick`: "" the ships, a person's id, or "hire/" and a ship's id.
 import React, { useState } from "react";
-import { fortuneOf } from "../../../runtime/character.js";
+import { fortuneOf } from "../../../runtime/space/purse.js";
 import { ruleNumber } from "../../../runtime/rules/numbers.js";
 import { addsAlone, JOBS, riskOf, TASTES, thinks, turnsOf } from "../../../runtime/space/age/crew.js";
 import { ageNow, crewBy, crewGone, crewOf, forHire, helpOf, hiresAt, hisCrew, shipCalled, wagesOf, withCrewLetGo, withCrewMoved, withHired } from "../../../runtime/space/age/crewed.js";
