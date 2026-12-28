@@ -60,7 +60,7 @@ export const createFly = (canvas, { place: first_, calm = false, craft: first = 
     const left = stations.find(({ key }) => key === place.from); if (left) begin = { ...begin, at: berthOf(left.size, 0).out.divideScalar(METRES).applyQuaternion(left.turn).add(left.at).toArray(), ahead: V(0, 0, -1).applyQuaternion(left.turn).toArray() };
   };
   take(madeOf(first_)); far.add(rush.mesh); scene.add(rocks.group, sparks.mesh, beam.mesh);
-  let much = under ? 0.99 : 0, state = createFlight({ ship: first.key, row: first.row, ...begin }), ship = first.make(), width = 1, height = 1, ratio = 1, seconds = 0, round = 0.6; scene.add(ship.group);
+  let much = under ? 0.99 : 0, there = false, state = createFlight({ ship: first.key, row: first.row, ...begin }), ship = first.make(), width = 1, height = 1, ratio = 1, seconds = 0, round = 0.6; scene.add(ship.group);
   const drones = Array.from({ length: DRONES + 2 }, () => { const one = createShip("drone", { shades: false }); scene.add(one.group); return one; }), leant = new THREE.Quaternion(), look = state.turn.clone(), gazing = createGazing(), ray = new THREE.Raycaster(), spot = V(), down = V(), dice = Math.random;
   const spray = (at, many, quick, tint, { way = null, size = 0.07, lives = 0.6 } = {}) => { for (let n = 0; n < many; n += 1) { const v = V(dice() - 0.5, dice() - 0.5, dice() - 0.5).normalize().multiplyScalar(quick * (0.25 + dice())); if (way) v.add(way); sparks.add({ kind: 1, at: at.clone(), way: v, lives: lives * (0.4 + dice()), size, tint, streak: 0.06 }); } };
   const heard = {
@@ -115,22 +115,23 @@ export const createFly = (canvas, { place: first_, calm = false, craft: first = 
     // Back where he began, with the same count of what he has hit: there the light is good to look at a ship by.
     home: () => { state = createFlight({ ship: state.ship, row: state.row, seed: state.seed + 1, ...begin, hits: state.hits }); sparks.clear(); chips.length = 0; round = 0.6; },
     begin: () => { state.open = 0; state.charge = 0; look.copy(state.turn); sparks.clear(); for (const one of dust) one.setScalar(9e9); },
-    // On the way to another world: his ship straight ahead, and the light rushing by. (Gives how far that has come over all else, 0 to 1.)
+    // On the way to another world: his ship straight ahead, and the light rushing by. (Gives how far that has come over all else, 0 to 1. What flies about in the next world is there already for its last pictures.)
     trip: (dt) => {
-      seconds += dt; much = Math.min(1, much + dt / 1.5); const { long } = state.row; state.shots.length = 0; state.targets.length = 0; state.beam = null; state.open += (0 - state.open) * ease(3, dt); state.charge = 0; state.bank += (0 - state.bank) * ease(3, dt); state.burn += (1.2 - state.burn) * ease(4, dt); state.yaw = 0; state.pitch = 0;
+      seconds += dt; much = Math.min(1, much + dt / 1.5); const { long } = state.row; state.shots.length = 0; if (!there) state.targets.length = 0; state.beam = null; state.open += (0 - state.open) * ease(3, dt); state.charge = 0; state.bank += (0 - state.bank) * ease(3, dt); state.burn += (1.2 - state.burn) * ease(4, dt); state.yaw = 0; state.pitch = 0;
       state.way.lerp(V(0, 0, -1).applyQuaternion(state.turn).multiplyScalar(much < 1 ? state.row.boost : 0), ease(3, dt)); if (nearest(state, state.at).high > nearest(state, state.at).ball.low) state.at.addScaledVector(state.way, dt);
       look.slerp(state.turn, ease(5, dt)); camera.quaternion.copy(look); camera.position.copy(V(0, long * 0.5 + 0.1, long * 2.1 + 1.2).applyQuaternion(look).add(state.at)); camera.rotateX(-0.03); camera.fov += ((calm ? LENS : LENS + 16) - camera.fov) * ease(2, dt); camera.updateProjectionMatrix(); draw(true, dt); return much;
     },
     // He is there: the next world in the place of the last, made ready behind the light.
     arrive: async (next) => {
       const made = madeOf(next), wait = new THREE.Scene(); wait.add(...made.worlds.map((one) => one.shell)); await renderer.compileAsync(wait, camera);
-      take(made); state = createFlight({ ship: state.ship, row: state.row, seed: state.seed + 1, ...begin, hits: state.hits }); state.burn = 1; look.copy(state.turn); sparks.clear(); chips.length = 0; for (const one of dust) one.setScalar(9e9);
+      there = true; take(made); state = createFlight({ ship: state.ship, row: state.row, seed: state.seed + 1, ...begin, hits: state.hits }); state.burn = 1; look.copy(state.turn); sparks.clear(); chips.length = 0; for (const one of dust) one.setScalar(9e9);
     },
     // Where he is over the first of its worlds; and the same place again as it is by now, with him where he was.
     where: () => overWorld(state.at, balls[0].r),
     renew: (next) => { take(madeOf(next)); state.balls = balls; },
     // One picture while he flies. `held`: { ahead, back, left, right, boost, fire, eyes (gaze.js) }; `pointer`: { x, y }, -1 to 1 from the middle, y up.
     frame: (dt, held, pointer) => {
+      there = false;
       seconds += dt; much = Math.max(0, much - dt / 1.1); const { long } = state.row, wide = camera.aspect, mid = 0.07, soft = (v) => { const a = Math.max(0, Math.abs(v) - mid) / (1 - mid); return Math.sign(v) * a ** 1.35; };
       ray.setFromCamera(pointer, camera); step(state, { ...held, x: soft(pointer.x * Math.min(1, wide / 1.4)), y: soft(pointer.y), aim: { from: ray.ray.origin.clone(), way: ray.ray.direction.clone() }, muzzles: ship.muzzles }, dt); kept(dt); for (const one of state.events.splice(0)) { heard[one.kind](one); spot.copy(one.at).applyMatrix4(camera.matrixWorldInverse); const away = spot.length(); hear(one, { side: away ? spot.x / away : 0, far: away }); }
       for (let n = chips.length - 1; n >= 0; n -= 1) { const one = chips[n]; one.left -= dt; if (one.left <= 0) { chips.splice(n, 1); continue; } one.at.addScaledVector(one.way, dt); one.turn.multiply(leant.setFromAxisAngle(one.axis, 3 * dt)); one.r *= one.left < 0.6 ? 1 - dt * 3 : 1; }

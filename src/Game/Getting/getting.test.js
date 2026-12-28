@@ -35,6 +35,8 @@ test("on another world: go there, on the way, and walk there once he stands in h
   const there = { ...world, hisSpace: { ...world.hisSpace, age: { ...world.hisSpace.age, him: { at: colony.id, since: DAY, left: DAY, due: DAY } } } }; assert.equal(himOn(there, DAY).state, "there");
   const now = waysTo(there, on, DAY); assert.equal(now.here, true); assert.equal(now.walk, colony.id); assert.equal(now.go, "");
   assert.equal(waysTo(there, { ...on, level: 1, colony: "" }, DAY).walk, colony.id);
+  // (In his own ship over it he gets no walk: he goes down in it, and gets out.)
+  const up = waysTo(there, on, DAY, { aboard: true }); assert.equal(up.here, false); assert.equal(up.walk + up.go, ""); assert.equal(waysTo(there, { ...on, level: 1, colony: "" }, DAY, { aboard: true }).here, true);
   const moving = { ...there, hisSpace: { ...there.hisSpace, age: { ...there.hisSpace.age, him: { at: colony.id, since: DAY, left: DAY, due: "2041-02-01" } } } }, way = waysTo(moving, on, DAY); assert.equal(way.on, "2041-02-01"); assert.equal(way.go + way.walk, "");
   assert.equal(waysTo({}, { level: 1, place: "p:tau-ceti:1", spot: "", colony: "" }, DAY).here, false);
 });
