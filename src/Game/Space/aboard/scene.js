@@ -30,6 +30,6 @@ export const createAboard = ({ canvas, place, inside = INSIDES.bastion, between 
       seconds += dt; look.all.seconds.value = seconds; const beat = 0.55 + 0.45 * Math.sin(seconds * 5.2), keep = 1 - dim; for (const one of lights) { const { power, tint } = one.userData; one.intensity = power * keep * (1 - 0.72 * alarm) + power * alarm * beat * 0.75; one.color.copy(tint).lerp(ALARM, alarm * 0.92); } scene.environmentIntensity = 0.34 * keep * (1 - 0.6 * alarm);
       renderer.info.reset(); camera.updateMatrixWorld(true); outside.render(camera, seconds, size.value.x, size.value.y); finish.render(scene, camera);
     },
-    dispose() { for (const one of held) one.dispose(); glass.dispose(); look.dispose(); finish.dispose(); outside.dispose(); for (const one of lights) one.dispose?.(); renderer.dispose(); },
+    dispose() { for (const one of held) one.dispose(); glass.dispose(); look.dispose(); finish.dispose(); outside.dispose(); for (const one of lights) one.dispose?.(); renderer.dispose(); renderer.forceContextLoss(); },
   };
 };
