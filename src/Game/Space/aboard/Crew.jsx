@@ -73,9 +73,9 @@ function Ship({ ship, world, when, onPick, map }) {
 
 // The computer of his ships, and what he calls her.
 function Computer({ world, when, said }) {
-  const name = computerNamed(world), [text, setText] = useState(name);
+  const name = computerNamed(world), [text, setText] = useState(name), problem = text.trim() === name ? "" : withComputerNamed(world, text, when).problem;
   return <article><small>Your ship&apos;s computer</small><p>She stands on the bridge as light, tells you how things are when you come aboard, and answers when you talk to her.</p>
-    <form className="oh-crew-name" onSubmit={(event) => { event.preventDefault(); void said.write((was) => withComputerNamed(was, text, when)); }}><input value={text} maxLength={NAME_MOST} aria-label="Her name" onChange={(event) => setText(event.target.value)} data-no-translate="" /><button type="submit" className="oh-win-quiet" disabled={said.busy || text.trim() === name}>Rename her</button></form></article>;
+    <form className="oh-crew-name" onSubmit={(event) => { event.preventDefault(); void said.write((was) => withComputerNamed(was, text, when)); }}><input value={text} maxLength={NAME_MOST} aria-label="Her name" onChange={(event) => setText(event.target.value)} data-no-translate="" /><button type="submit" className="oh-win-quiet" disabled={said.busy || text.trim() === name || Boolean(problem)}>Rename her</button></form>{problem && <p className="oh-space-under">{problem}</p>}</article>;
 }
 
 export function CrewCard({ world, player, when, said, pick, onPick, map }) {
