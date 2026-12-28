@@ -429,7 +429,7 @@ import { settleSuppliers } from "../../runtime/turf/suppliers.js";
 import { fileLedgerSkipLines, speakerLedgerBlock, turfPaymentsFor, warlordsLedgerBlock } from "../../runtime/warlordsLedger.js";
 import { fileParagonSkipLines, giftRoyaltiesFor, paragonsLedgerBlock, speakerParagonBlock } from "../../runtime/paragonsLedger.js";
 import { appearanceText, withTraining } from "../../runtime/appearance.js";
-import { cardLineOf, datingLikesLine, groupLooksLine, hisLooksLine, pastWithHimLine, strangerToHim, diedOnHisCards, isWaitingOnHim, lastSenders, notesFromPeople, sceneHoldsTexts, latestSceneText, normalizePhone, peopleOfHisLife, phoneTextsPromptBlock, placesOfHisLife, resolveTextName, textThreadLines, textThreadWith, withTextLeft, waitingOnHim, withSkipTexts, withText } from "../../runtime/phoneTexts.js";
+import { cardLineOf, datingLikesLine, groupLooksLine, hisLooksLine, pastWithHimLine, strangerToHim, diedOnHisCards, isWaitingOnHim, lastSenders, notesFromPeople, sceneHoldsTexts, latestSceneText, normalizePhone, peopleOfHisLife, phoneTextsPromptBlock, placesOfHisLife, resolveTextName, textThreadLines, textThreadWith, withTextLeft, waitingOnHim, withSkipTexts, withText, withTextsRead } from "../../runtime/phoneTexts.js";
 import { groupPlanLine, readTextAnswer, settledPlan, textAskLines, withTextAnswer } from "../../runtime/phoneReplies.js";
 import { cameDown, dealerBlock, withoutDeals } from "../../runtime/talk/dealer.js";
 import { cityTold, faceToFace, spotTold } from "../../runtime/talk/told.js";
@@ -15397,7 +15397,7 @@ const fileTextAnswer = async (person, payload, { campaign, date, round, player, 
     if (leftCampaign(campaign)) return null;
     const answered = withTextAnswer(withAdultsNoted(latest, date), person, payload, { date, round, call, here: here?.said });
     did = answered.did;
-    const heated = withHeat(withPhoneText(answered.world, answered.world.phone), person.author, payload?.heat, date), next = heardIt(went ? warmed(heated, person.author, went, { date }).world : heated, person.author, told, { date });
+    const heated = withHeat(withPhoneText(answered.world, here ? withTextsRead(answered.world.phone, person.author) : answered.world.phone), person.author, payload?.heat, date), next = heardIt(went ? warmed(heated, person.author, went, { date }).world : heated, person.author, told, { date });
     return did.length || next !== heated ? withRecordChange(latest, next, { source: `${here ? "Talk with" : "Text from"} ${person.author}`, date, round, player }) : next;
   });
   return did;
