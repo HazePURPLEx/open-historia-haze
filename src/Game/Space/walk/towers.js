@@ -5,6 +5,8 @@
 import { hash } from "../ground/land.js";
 import { FLOOR, GROUND_FLOOR } from "./plan.js";
 import { circle, KIND, rounded } from "./shapes.js";
+import { ROOM } from "./shopRoom.js";
+import { roundShop } from "./shopSpots.js";
 
 const { printed, panel, metal, glass, wall, paving, grass, lamp, shop, solar, paint, blue } = KIND;
 const WHITE = "#d9d7d1", PALE = ["#dcd8cf", "#cfc8ba", "#e2ded6", "#c9cdcf"], DARK = "#3a4046", STEEL = "#8d9499", GOLD = "#b98a45", LEAFY = "#55762c", FLAT = "#a9a59d";
@@ -18,7 +20,7 @@ export const roofThings = (b, h, high, luck) => {
 // Round, with fins of brass, of printed stone, or with gardens on some of its floors.
 const plain = (b, h, trees) => {
   const look = PLAIN.indexOf(h.kind), r = [4.2, 1.2, 0.6, 5][look], hex = [WHITE, "#8a8f94", PALE[Math.floor(h.luck * 89) % 4], WHITE][look], luck = (h.luck * 7.7) % 1, base = rounded(h.x, h.z, h.w - 1.1, h.d - 1.1, r), out = rounded(h.x, h.z, h.w, h.d, r), tint = ["#7d97a3", "#5f7480", "#93a5a8", "#6e8c93"][look];
-  b.walls(base, 0, 0.4, paint, "#4a4845").walls(base, 0.4, GROUND_FLOOR - 0.5, shop, WHITE, { luck }); b.block(rounded(h.x, h.z, h.w + 1.2, h.d + 1.2, r + 0.8), GROUND_FLOOR - 0.5, GROUND_FLOOR, panel, hex, { under: true, top: grass, lid: LEAFY });
+  shopFloor(b, h, base, GROUND_FLOOR - 0.5, WHITE, luck); b.block(rounded(h.x, h.z, h.w + 1.2, h.d + 1.2, r + 0.8), GROUND_FLOOR - 0.5, GROUND_FLOOR, panel, hex, { under: true, top: grass, lid: LEAFY });
   for (const [sx, sz] of [[1, 1], [-1, 1], [-1, -1], [1, -1]]) b.bar([h.x + sx * (h.w - 0.6 - r * 0.3), 0, h.z + sz * (h.d - 0.6 - r * 0.3)], [h.x + sx * (h.w - 0.6 - r * 0.3), GROUND_FLOOR - 0.4, h.z + sz * (h.d - 0.6 - r * 0.3)], 0.38, printed, hex, { sides: 12 });
   const shaft = (w, d, from, floors, own) => {
     const line = rounded(h.x, h.z, w, d, Math.min(own, w * 0.9)), skin = rounded(h.x, h.z, w - 0.55, d - 0.55, Math.max(0.02, Math.min(own, w * 0.9) - 0.5));
@@ -41,7 +43,12 @@ const plain = (b, h, trees) => {
 // An outline that can be asked for a little wider (k > 0) or narrower: with round corners, or with its corners cut off.
 const roundly = (x, z, w, d, r, steps = 4) => (k = 0) => rounded(x, z, w + k, d + k, Math.max(0.02, r + k), 0, steps);
 const cut = (x, z, w, d, c) => (k = 0) => { const a = w + k, b = d + k, e = c + k * 0.6; return [[a, b - e], [a - e, b], [e - a, b], [-a, b - e], [-a, e - b], [e - a, -b], [a - e, -b], [a, e - b]].map(([px, pz]) => [x + px, z + pz]); };
-const foot = (b, h, line, hex, luck) => { b.walls(line(-1.1), 0, 0.4, paint, "#4a4845").walls(line(-1.1), 0.4, GROUND_FLOOR - 0.5, shop, WHITE, { luck }).block(line(1.1), GROUND_FLOOR - 0.5, GROUND_FLOOR, panel, hex, { under: true, top: grass, lid: LEAFY }); for (const [sx, sz] of [[1, 1], [-1, 1], [-1, -1], [1, -1]]) b.bar([h.x + sx * (h.w - 1.4), 0, h.z + sz * (h.d - 1.4)], [h.x + sx * (h.w - 1.4), GROUND_FLOOR - 0.4, h.z + sz * (h.d - 1.4)], 0.34, printed, hex, { sides: 10 }); };
+/** The ground floor of a house, shops with a window all round, and where it has one to look into (shopSpots.js: `h.shop`) that is left out. */
+export const shopFloor = (b, h, line, top, hex, luck) => {
+  if (!h.shop) return b.walls(line, 0, 0.4, paint, "#4a4845").walls(line, 0.4, top, shop, hex, { luck });
+  const round = roundShop(line, h.shop), { x, z, side } = h.shop, w = ROOM.half; b.walls(round, 0, 0.4, paint, "#4a4845", { open: true }).walls(round, 0.4, top, shop, hex, { luck, open: true, whole: line }); if (top > ROOM.top) b.quad([[x - side * w, ROOM.top, z], [x + side * w, ROOM.top, z], [x + side * w, top, z], [x - side * w, top, z]], panel, hex); return b;
+};
+const foot = (b, h, line, hex, luck) => { shopFloor(b, h, line(-1.1), GROUND_FLOOR - 0.5, WHITE, luck).block(line(1.1), GROUND_FLOOR - 0.5, GROUND_FLOOR, panel, hex, { under: true, top: grass, lid: LEAFY }); for (const [sx, sz] of [[1, 1], [-1, 1], [-1, -1], [1, -1]]) b.bar([h.x + sx * (h.w - 1.4), 0, h.z + sz * (h.d - 1.4)], [h.x + sx * (h.w - 1.4), GROUND_FLOOR - 0.4, h.z + sz * (h.d - 1.4)], 0.34, printed, hex, { sides: 10 }); };
 // A low wall round the edge of a roof, with the roof behind it.
 const edge = (b, line, y, high, hex, lid = FLAT, top = paving) => b.walls(line(), y, y + high, panel, hex).walls(line(-0.3), y, y + high, panel, hex, { inside: true }).band(line(), line(-0.3), y + high, panel, hex).flat(line(-0.3), y + 0.03, top, lid);
 const greens = (b, h, w, d, y, many, trees) => { for (let n = 0; n < many; n += 1) trees.push({ x: h.x + (hash(n, Math.round(h.x), 13) - 0.5) * w * 1.7, y, z: h.z + (hash(n, Math.round(h.z), 14) - 0.5) * d * 1.7, r: 0.8 + hash(n, 1, 12) * 0.7, bush: true }); };
@@ -120,7 +127,7 @@ const KINDS = {
   },
   // Two white shafts on one base with bridges between them, dark glass set into them, plants on the steps, and a thin line of light round the glass.
   twin(b, h, trees) {
-    const luck = (h.luck * 7.7) % 1, white = "#e3e3df", glow = "#7fd6d0", line = roundly(h.x, h.z, h.w, h.d, 2.4), all = h.floors - 1, side = h.look % 2 ? 1 : -1, w = h.w * 0.3, d = h.d - 1; b.walls(line(-1.1), 0, 0.4, paint, "#4a4845").walls(line(-1.1), 0.4, GROUND_FLOOR - 0.5, shop, WHITE, { luck }).block(line(), GROUND_FLOOR - 0.7, GROUND_FLOOR + 0.5, panel, white, { under: true, top: paving, lid: FLAT }).walls(line(0.03), GROUND_FLOOR - 0.3, GROUND_FLOOR - 0.22, lamp, glow);
+    const luck = (h.luck * 7.7) % 1, white = "#e3e3df", glow = "#7fd6d0", line = roundly(h.x, h.z, h.w, h.d, 2.4), all = h.floors - 1, side = h.look % 2 ? 1 : -1, w = h.w * 0.3, d = h.d - 1; shopFloor(b, h, line(-1.1), GROUND_FLOOR - 0.5, WHITE, luck).block(line(), GROUND_FLOOR - 0.7, GROUND_FLOOR + 0.5, panel, white, { under: true, top: paving, lid: FLAT }).walls(line(0.03), GROUND_FLOOR - 0.3, GROUND_FLOOR - 0.22, lamp, glow);
     const shaft = (x, own, floors) => {
       const to = floorAt(floors), body = roundly(x, h.z, own, d, 2.2), strips = [[x, h.z + d, own * 0.42, 0], [x, h.z - d, own * 0.42, 0], [x + own, h.z, d * 0.4, 1], [x - own, h.z, d * 0.4, 1]]; b.walls(body(), GROUND_FLOOR, to, panel, white, { luck });
       for (const [px, pz, half, turned] of strips) { const own_ = (k, deep) => (turned ? rounded(px, pz, deep, half + k) : rounded(px, pz, half + k, deep)); b.block(own_(0.32, 0.12), GROUND_FLOOR + 1, to - 1.6, paint, "#2b3136").block(own_(0.12, 0.16), GROUND_FLOOR + 1.2, to - 1.8, lamp, glow).block(own_(0, 0.22), GROUND_FLOOR + 1.3, to - 1.9, blue, "#2f5560", { luck, top: paint, lid: "#2b3136" }); for (let f = 1; f < floors; f += 1) b.block(own_(0.02, 0.36), floorAt(f) - 0.16, floorAt(f) + 0.16, paint, "#2b3136", { under: true }); }
