@@ -34,7 +34,7 @@ const NEAR = 75;
 
 // One of the four ships as this takes it: { key, row (as in flight.js SHIPS), make: gives what ships.js createShip does }.
 export const craftOf = (key) => ({ key, row: SHIPS[key], make: () => createShip(key) });
-// `place`: all there is of the world he is at (places.js); `calm`: he asked for less motion; `under`: he is on his way already, so the light of it lies over all from the first picture; `heavens`: { group, set, dispose }, a sky in place of its own (land/skies.js). `hear(one, { side, far })`:
+// `place`: all there is of the world he is at (places.js); `calm`: he asked for less motion; `under`: he is on his way already, so the light of it lies over all from the first picture; `heavens`: { group, set, dispose }, a sky in place of its own (land/skies.js); a place may bring one, by the same name. `hear(one, { side, far })`:
 // told of everything that happens (flight.js `events`), with how far to one side of the picture it is, -1 to 1, and how far off.
 export const createFly = (canvas, { place: first_, calm = false, craft: first = craftOf("kestrel"), under = false, hear = () => {}, on = null, heavens = null } = {}) => {
   const renderer = on || new THREE.WebGLRenderer({ canvas, antialias: true, powerPreference: "high-performance" }); renderer.outputColorSpace = THREE.LinearSRGBColorSpace; renderer.setClearColor(0, 1); renderer.autoClear = false;
@@ -43,7 +43,7 @@ export const createFly = (canvas, { place: first_, calm = false, craft: first = 
   let place = null, balls = [], worlds = [], sky = null, lands = [], begin = {};
   const madeOf = (next) => {
     const its = next.balls.map((one) => ({ ...one, at: V(...(one.at || [0, 0, 0])) })), sun = V(...next.sun).normalize();
-    return { place: next, balls: its, sun, worlds: [next.earth ? createEarth(next.earth.maps, next.earth.towns, EARTH) : createWorld({ ...next.world, sunny: next.sunny }, its[0].r), ...(next.giant ? [createGiant({ ...next.giant, sunny: next.sunny }, its[1].r, its[1].at)] : [])], sky: heavens || createSky(renderer, sun, { size: next.sunSize, ours: Boolean(next.earth), balls: its }) };
+    return { place: next, balls: its, sun, worlds: [next.earth ? createEarth(next.earth.maps, next.earth.towns, EARTH) : createWorld({ ...next.world, sunny: next.sunny }, its[0].r), ...(next.giant ? [createGiant({ ...next.giant, sunny: next.sunny }, its[1].r, its[1].at)] : [])], sky: next.heavens || heavens || createSky(renderer, sun, { size: next.sunSize, ours: Boolean(next.earth), balls: its }) };
   };
   const putAside = () => { for (const one of worlds) { far.remove(one.shell); scene.remove(one.solid); one.dispose(); } if (sky) { far.remove(sky.group); sky.dispose(); } };
   const take = (made) => {
@@ -85,7 +85,7 @@ export const createFly = (canvas, { place: first_, calm = false, craft: first = 
   const markOf = (one) => { spot.copy(one.at).project(camera); const front = V().copy(one.at).sub(camera.position).dot(camera.getWorldDirection(V())) > 0; const side = V().copy(one.at).applyMatrix4(camera.matrixWorldInverse); return { to: [side.x, -side.y], x: ((spot.x + 1) / 2) * width, y: ((1 - spot.y) / 2) * height, front, wide: (one.r / one.at.distanceTo(camera.position)) * (height / 2 / Math.tan((camera.fov * Math.PI) / 360)), far: one.at.distanceTo(state.at) * balls[0].km }; };
   const hides = (at, less = 0) => { const to = at.clone().sub(camera.position), far = to.length(), met = groundAt(state, camera.position, to.divideScalar(far)); return met !== null && met < far - less; };
   return {
-    get state() { return state; }, get ship() { return ship; }, get look() { return look; }, gazing, get lit() { return { sun: SUN, below: BELOW }; },
+    get renderer() { return renderer; }, get state() { return state; }, get ship() { return ship; }, get look() { return look; }, gazing, get lit() { return { sun: SUN, below: BELOW }; },
     // For the way down to the ground (land/scene.js), which has a camera of its own. The world, the sky, and what flies about there, `left` of it (1 to 0) as he leaves it behind.
     beyond: ({ at, turn, fov, left = 0, dt = 0, open = 1, cast = null }) => {
       seconds += dt; camera.position.copy(at); camera.quaternion.copy(turn); camera.fov = fov; camera.updateProjectionMatrix(); camera.updateMatrixWorld(true); lit.eye.value.copy(at);
