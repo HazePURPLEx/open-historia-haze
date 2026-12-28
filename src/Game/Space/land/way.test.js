@@ -2,7 +2,7 @@ import assert from "node:assert/strict";
 import { test } from "node:test";
 import * as THREE from "three";
 import { createFlight, SHIPS, step as fly } from "../fly/flight.js";
-import { between, CLEAR, createWay, FOOT, goesDown, highOf, liftOff, moveTo, placesOn, scaleAt, setDown, siteOn, spotUnder, step, upAt } from "./way.js";
+import { between, CLEAR, createWay, FOOT, goesDown, headingOf, highOf, liftOff, moveTo, placesOn, scaleAt, setDown, siteOn, spotUnder, standAt, step, upAt } from "./way.js";
 
 const V = (...at) => new THREE.Vector3(...at), dt = 1 / 60, MARS = { lng: -39.6, lat: 22.9, r: 532, km: 3390 / 532, low: 20 }, open = { ground: () => 0, stands: () => 0, wet: () => false, pads: [] };
 const headed = (from, to) => new THREE.Quaternion().setFromRotationMatrix(new THREE.Matrix4().lookAt(from, to, V(0, 1, 0)));
@@ -74,4 +74,11 @@ test("he can be lost, but only by holding it into the ground, or a wall, at full
   // (The same where he is low already, skimming along the ground, which holds him up.)
   const low = V(0, 30, 0); assert.equal(flown({ ahead: true, boost: true, y: -1 }, open, above(site, low, { turn: headed(low, V(500, 30, 0)) })).state.stage, "crashed");
   const saved = steep(); run(saved, { ahead: true, boost: true, y: -1 }, 1.2); run(saved, { ahead: true }, 20); assert.equal(saved.stage, "air", "he can still pull it up");
+});
+test("flying level he is never much faster than on his way down, and goes on into space no faster", () => {
+  const site = siteOn(MARS), rates = []; for (let high = 400; high < site.top; high *= 1.12) { const at = V(0, high, 0), state = above(site, at, { turn: headed(at, V(0, high, -1e5)) }); for (let n = 0; n < 200; n += 1) { step(state, { x: 0, y: 0, ahead: true }, open, dt); state.at.setLength(1).multiplyScalar(high).set(0, high, 0); } rates.push([high, state.way.length()]); }
+  for (let n = 1; n < rates.length; n += 1) assert.ok(rates[n][1] < rates[n - 1][1] * 1.4, `${rates[n]}`); assert.ok(Math.max(...rates.map(([, fast]) => fast)) < 110000, JSON.stringify(rates.map(([a, b]) => [Math.round(a), Math.round(b)])));
+});
+test("a ship that was left standing stands there again, its nose the same way", () => {
+  const site = siteOn(MARS), state = above(site, V(40, 30, -20)); state.over = 30; const spot = spotUnder(state, open); standAt(state, spot, 125); assert.equal(state.stage, "landed"); assert.ok(Math.abs(headingOf(state) - 125) < 1e-6); const { x, z } = state.at; run(state, {}, 2); assert.deepEqual([state.at.x, state.at.z], [x, z]); liftOff(state); run(state, {}, 20); assert.ok(state.stage === "air" && state.over > 60);
 });

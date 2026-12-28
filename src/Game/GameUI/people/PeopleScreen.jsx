@@ -23,9 +23,10 @@ import { LOOKS_LABEL, looksBadge } from "../circleKit.jsx";
 import { CultsTab } from "../cults.jsx";
 import { SettingsForm, toYou } from "../household.jsx";
 import { usesPhoneForChats } from "../hudDock.js";
-import { followPersonRequests } from "../personOpen.js";
+import { followPersonRequests, openPersonPage } from "../personOpen.js";
 import { RecordChangesList } from "../recordChanges.jsx";
 import { OneWindow } from "../window/OneWindow.jsx";
+import { FamilyTree } from "./FamilyTree.jsx";
 import { HomeTab, MemoriesTab } from "./HouseholdTabs.jsx";
 import { LustTab } from "./LustTab.jsx";
 import { Face, LOOKS_BIG, PersonPage } from "./PersonPage.jsx";
@@ -88,6 +89,8 @@ export function PeopleScreen({ onClose }) {
   const strangers = useMemo(() => strangersOf(world, rows, { date, player, beats: getActiveWorldDirection()?.scriptedEvents || [], near }), [world, rows, date, player, near]);
   const commands = normalizeQuickCommands(world?.quickCommands ?? null).person;
   if (!world) return null;
+  // (The family tree is the whole of the window: FamilyTree.jsx. `name`: whose, where it isn't his own.)
+  if (at.tab === "tree" && !people.locked) return <FamilyTree key={at.name} world={world} date={date} player={player} who={at.name} pages={new Set(rows.map((each) => fold(each.name)))} onWho={(name) => go({ tab: "tree", name })} onOpen={openPersonPage} onBack={() => go({ tab: "home" })} onClose={onClose} />;
 
   const one = at.name ? rows.find((each) => fold(each.name) === fold(at.name)) : null, stranger = !one && (at.who ? strangers.find((each) => each.key === at.who) : at.name ? strangers.find((each) => fold(each.name) === fold(at.name)) : null);
   const way = one?.place === "new" ? strangers.find((each) => each.card?.id === one.card.id) : null;
@@ -124,7 +127,7 @@ export function PeopleScreen({ onClose }) {
           : tab === "circle" ? <CirclePage {...lists} />
           : tab === "know" ? <KnowPage {...lists} />
           : tab === "new" ? <NewPage strangers={strangers} rows={rows} typed={typed} find={find} onFind={setFind} open={open} locked={people.locked} onFound={(name) => { setFind(""); go({ tab: "new", name }); }} />
-          : tab === "home" ? <HomeTab world={world} people={people} date={date} open={openName} />
+          : tab === "home" ? <HomeTab world={world} people={people} date={date} open={openName} onTree={() => go({ tab: "tree" })} />
           : tab === "followers" ? <div><CultsTab household={household} locked={people.locked} busy={people.busy} write={people.home} onOpen={openName} player={player} /></div>
           : tab === "memories" ? <MemoriesTab world={world} rows={rows} people={people} />
           : tab === "log" ? <LustTab world={world} people={people} date={date} open={openName} order={order} near={near} />
