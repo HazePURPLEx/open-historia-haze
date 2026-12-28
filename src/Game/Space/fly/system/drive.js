@@ -19,7 +19,10 @@ const usual = (id) => ruleNumber({}, id);
 export const dialsOf = (say = usual) => ({ rate: say("w-rate") / 100, away: say("w-away"), most: (say("w-most") * 1e6) / KM, out: say("w-stop") / 100, least: say("w-least") / KM });
 // Where all of a world can be seen he comes out; and, where he turns it on again from there, close over the ground or the clouds.
 const deepAt = (ball, { least }) => Math.max(least, ball.r * 0.04, ball.low * 1.5), outAt = (ball, dials) => Math.max(deepAt(ball, dials), ball.r * dials.out);
-const NEAR = (ball) => ball.r * 1.5 + 500, GONE = (ball) => ball.r * 2.4 + 900, FAR = 2500, HOUR = 1 / 24 / 60;
+// How near he counts as by a world, and how far as gone from it: always farther than where he comes out.
+const NEAR = (ball, dials) => Math.max(ball.r * 1.5 + 500, outAt(ball, dials) * 1.2), GONE = (ball, dials) => Math.max(ball.r * 2.4 + 900, NEAR(ball, dials) * 1.6), FAR = 2500, HOUR = 1 / 24 / 60;
+// How quickly he comes to a stop out of it: a second at speed v takes him v / SLOWS farther.
+const SLOWS = 5;
 
 /** `date`, `part`: the day it begins and how much of it has gone; `engine`: of orbits.js, or `across(km)`: how many days so far takes him; `now()`: how many days since `date` it is by the game's clock, which holds but in
     the hyperdrive; `without`: places that are gone; `dials()`: dialsOf the numbers of his game, asked for whenever he turns it on. */
@@ -36,7 +39,7 @@ export const createDrive = ({ date, part = 0.5, engine = "torch", across = null,
   Object.assign(own, {
     // From the maps of a world to the frame.
     turned: (ball, out) => out.copy(back).multiply(ball.one.turn),
-    start: () => { if (own.on) return; own.on = true; own.came = ""; gone = 0; dial = dials(); deep = own.near && own.high < outAt(own.near, dial) * 1.15 ? own.near : null; },
+    start: () => { if (own.on) return; own.on = true; own.came = ""; gone = 0; dial = dials(); deep = own.near && own.high < outAt(own.near, dial) * 1.3 ? own.near : null; },
     stop: (came = "") => { own.on = false; own.came = came; },
     // How many days the way to a world takes from here.
     daysTo: (ball, at) => takes(Math.max(0, ball.at.distanceTo(at) - ball.r) * KM), ballOf,
@@ -47,8 +50,8 @@ export const createDrive = ({ date, part = 0.5, engine = "torch", across = null,
     step: (dt, state, shift) => {
       front.set(0, 0, -1).applyQuaternion(state.turn); let { ball } = nearest(state, state.at); high = nearest(state, state.at).high; if (deep && (deep !== ball || high > outAt(ball, dial) * 1.5)) deep = null; spot.copy(state.at).sub(ball.at).normalize(); const climbs = front.dot(spot);
       // (Where his way goes by beside a world it goes on, only slower.)
-      const beside = (high + ball.r) * Math.sqrt(Math.max(0, 1 - climbs * climbs)); if (own.on && climbs < -0.05 && high < (deep ? deepAt : outAt)(ball, dial) && beside < ball.r + Math.min(120, high * 0.5)) own.stop(ball.name);
-      const want = own.on ? Math.min(dial.most, Math.max(300, dial.rate * high * (1 + (dial.away - 1) * Math.max(0, climbs)))) : 0; own.quick = own.quick < want ? own.quick + (want - own.quick) * ease(1.8, dt) : own.on ? want : own.quick * Math.exp(-5 * dt); if (own.quick < 1) own.quick = 0;
+      const beside = (high + ball.r) * Math.sqrt(Math.max(0, 1 - climbs * climbs)); if (own.on && climbs < -0.05 && high - own.quick / SLOWS < (deep ? deepAt : outAt)(ball, dial) && beside < ball.r + Math.min(120, high * 0.5)) own.stop(ball.name);
+      const want = own.on ? Math.min(dial.most, Math.max(300, dial.rate * high * (1 + (dial.away - 1) * Math.max(0, climbs)))) : 0; own.quick = own.quick < want ? own.quick + (want - own.quick) * ease(1.8, dt) : own.on ? want : own.quick * Math.exp(-SLOWS * dt); if (own.quick < 1) own.quick = 0;
       // (The Sun's north comes to be above him by itself, as the ground comes to be below him near a world: so the planets stand upright as he comes.)
       if (own.on) { level.copy(front).cross(move.copy(UP).applyQuaternion(back)); const sure = level.length(); if (sure > 0.12) { spot.set(1, 0, 0).applyQuaternion(state.turn); level.divideScalar(sure); const off = Math.atan2(move.copy(spot).cross(level).dot(front), spot.dot(level)); state.turn.premultiply(roll.setFromAxisAngle(front, off * ease(0.9 * sure, dt))).normalize(); } }
       // (Never through the ground, however long a picture took.)
@@ -58,10 +61,10 @@ export const createDrive = ({ date, part = 0.5, engine = "torch", across = null,
       let most = 0.9; own.ahead = null; for (const one of balls) { spot.copy(one.at).sub(state.at).normalize(); const c = spot.dot(front); if (c > most) { most = c; own.ahead = one; } }
       if (!own.anchor) { const k = 1 - clamp((high / ball.r - 60) / 540, 0, 1); O.addScaledVector(move.copy(ball.one.at).sub(ball.one.was), k); if (own.ahead) O.addScaledVector(move.copy(own.ahead.one.at).sub(own.ahead.one.was), 1 - k); }
       settle(state.at); ({ ball, high } = nearest(state, state.at));
-      if (own.on) own.held = false; if (own.anchor && own.anchor.at.distanceTo(state.at) - own.anchor.r > GONE(own.anchor)) { own.anchor = null; own.held = false; }
-      if ((own.anchor !== ball || !own.held) && !own.on && !own.quick && high < NEAR(ball)) { const from = turn.clone(), o = O.clone(); holdTo(ball); settle(state.at); shift(back.clone().multiply(from), o.sub(O).applyQuaternion(back)); settle(state.at); }
+      if (own.on) own.held = false; if (own.anchor && own.anchor.at.distanceTo(state.at) - own.anchor.r > GONE(own.anchor, dial)) { own.anchor = null; own.held = false; }
+      if ((own.anchor !== ball || !own.held) && !own.on && !own.quick && high < NEAR(ball, dial)) { const from = turn.clone(), o = O.clone(); holdTo(ball); settle(state.at); shift(back.clone().multiply(from), o.sub(O).applyQuaternion(back)); settle(state.at); }
       // (In the hyperdrive the world he comes near is the middle too, but nothing turns.)
-      else if (own.anchor !== ball && high < NEAR(ball)) { const o = O.clone(); own.anchor = ball; settle(state.at); shift(Q(), o.sub(O).applyQuaternion(back)); settle(state.at); }
+      else if (own.anchor !== ball && high < NEAR(ball, dial)) { const o = O.clone(); own.anchor = ball; settle(state.at); shift(Q(), o.sub(O).applyQuaternion(back)); settle(state.at); }
       if (!own.anchor && state.at.length() > FAR) { const off = state.at.clone(); O.add(move.copy(off).applyQuaternion(turn)); shift(Q(), off.negate()); settle(state.at); }
       own.near = ball; own.high = high; return own;
     },

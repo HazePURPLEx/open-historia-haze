@@ -38,8 +38,9 @@ test("the game's own clock holds but in the hyperdrive, and the Sun stands over 
   clock = 4.75; one.drive.stay(one.state.at); assert.ok(Math.abs(one.drive.sun.angleTo(mars.one.sunOn(0.75))) < 0.01); assert.equal(begun({ without: ["mars", "jupiter"] }).drive.ballOf("callisto"), undefined);
 });
 test("how fast it goes, and where it turns itself off, go by the numbers of his game", () => {
-  const by = (builtInRules) => ({ dials: () => dialsOf((id) => ruleNumber({ builtInRules }, id)) }), usual = begun(), quick = begun(by({ "w-rate": "220" })), slow = begun(by({ "w-most": "10" })), far = begun(by({ "w-stop": "500" })), near = begun(by({ "w-stop": "", "w-least": "" }));
-  const took = flyTo(usual, "mars"); assert.ok(flyTo(quick, "mars") < took); assert.ok(flyTo(slow, "mars") > took); assert.ok(flyTo(far, "mars")); assert.ok(flyTo(near, "mars"));
-  const high = (one) => nearest(one.state, one.state.at).high / usual.drive.ballOf("mars").r; assert.ok(high(usual) > 0.9 && high(usual) < 1.2, high(usual)); assert.ok(high(far) > 4 && high(far) < 5.1, high(far)); assert.ok(high(near) > 0 && high(near) < 0.2, high(near));
+  const by = (builtInRules) => ({ dials: () => dialsOf((id) => ruleNumber({ builtInRules }, id)) }), usual = begun(), quick = begun(by({ "w-rate": "220" })), slow = begun(by({ "w-most": "10" })), far = begun(by({ "w-stop": "500" })), both = begun(by({ "w-stop": "500", "w-rate": "300" })), near = begun(by({ "w-stop": "", "w-least": "" }));
+  const took = flyTo(usual, "mars"); assert.ok(flyTo(quick, "mars") < took); assert.ok(flyTo(slow, "mars") > took); assert.ok(flyTo(far, "mars")); assert.ok(flyTo(both, "mars")); assert.ok(flyTo(near, "mars"));
+  for (const one of [usual, far, both, near]) for (let n = 0; n < 180; n += 1) one.drive.step(1 / 60, one.state, one.shift);
+  const high = (one) => nearest(one.state, one.state.at).high / usual.drive.ballOf("mars").r; assert.ok(Math.abs(high(usual) - 0.85) < 0.06, high(usual)); assert.ok(Math.abs(high(far) - 5) < 0.3, high(far)); assert.equal(far.drive.anchor?.one.key, "mars"); assert.ok(far.drive.held); assert.ok(Math.abs(high(both) - 5) < 0.5, high(both)); assert.ok(both.drive.held); assert.ok(high(near) > 0 && high(near) < 0.2, high(near));
   assert.ok(flyTo(begun(by(Object.fromEntries(["w-rate", "w-away", "w-most", "w-stop", "w-least"].map((id) => [id, ""])))), "neptune"));
 });

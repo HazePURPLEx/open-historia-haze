@@ -33,6 +33,8 @@ The speeds above; where it turns itself off; nothing to shoot at while it is on 
 
 Eight numbers are on the Rules & AI page, under "Flying between the planets" (`SPACE_WAY` in `rules/numbers.js`): how fast the hyperdrive is, how much faster straight away from a world, the most, how high over a world it turns itself off and never lower than, how long he points at a world before he is bound for it, and how many days a rocket and a nuclear engine take. A change counts from the next time he turns the hyperdrive on. A deleted one is that nothing holds it back, or that it takes no time.
 
+![The eight numbers on the Rules & AI page](one-system-numbers.jpg)
+
 ## What is where
 
 `src/Game/Space/fly/system/`: `worlds.js` (where every world is and how it is turned), `drive.js` (the hyperdrive, the days, and what the middle of the space is), `picture.js` (hangs the worlds up, makes each ready on the way), `sun.js`, `over.js` (names over the picture), `inGame.js` (between all that and `fly/Flight.jsx`: the clock and the save). `worlds.js` and `drive.js` know no picture; `drive.test.js` flies from the Earth to Saturn.
@@ -48,6 +50,8 @@ His fleets' ships themselves (only their names stand by the worlds); stations; c
 - In the built game, in a saved game with a pretend AI, in Chromium without a graphics card, steered by a script and not by hand: Venus, Mars (down to a city, landed, up again), Jupiter, the way to Titan, Neptune, Uranus, home to the Earth. The day, where he is and where he is bound for were right in the save each time.
 - On the way: stopped between two worlds, M and back, left the ship and took it again, the EU referendum stopped time and "Fly on" went on. "Fly there" from the map to Venus, Neptune and Uranus. Taken up again standing on the ground. Tab on the ground. A rescue that waited at Venus could be begun on arrival, and turning the hyperdrive on put it back to be begun again.
 - Mended on the way: straight down into the air at few pictures a second he stood still at the top of it (`land/way.js` `goesDown`).
+- With changed numbers in the save (three times as near a second, five radii high): from Callisto to Mars, there at 4.99 radii and counted as arrived. Mended on the way: coming to Saturn or Jupiter itself he still counted as under way, so jobs there stayed hidden (`picture.js` `ground`); and with a great stopping height he never counted as arrived.
+- `rules.test.js` has two failures (the list of rules is older than the words in the code; three fixed rules where six are expected). Both are there without this work too.
 - Tests: `fly/`, `land/`, `Live/`, `pilot.test.js`, the notice, the catalog. Not the whole suite.
 - Nothing here asks the AI for anything or tells it anything.
 - Not tried: a real graphics card, the Windows client, an Earth he has stopped, a rocket's long way (time stops often there), Dev mode.
