@@ -9,9 +9,10 @@
 //     bundle    { world, game }, the game as it stands
 //     events    what the days brought, in order, as the timeline keeps them
 //
-// Pure: it may run in a worker (liveWorker.js). It is for a game about one person.
+// Pure: it may run in a worker (liveWorker.js).
 import { flattenStatSheetRows } from "../../../server/statIndexDefinitions.js";
 import { turnAgreements } from "../../Game/AI/agreementEngine.js";
+import { commitScriptedEventPlan, planScriptedEvents } from "../../Game/AI/scriptedEventResolution.js";
 import { turnWarAndPeace } from "../../Game/AI/warAndPeace.js";
 import { allowancesFor } from "../affairs.js";
 import { aiTakings } from "../ais.js";
@@ -24,6 +25,7 @@ import { daysBeside, runDays } from "../countryDays.js";
 import { withSumsOnRecord, withSumsSaid, withSumsYours } from "../countrySums.js";
 import { dealsWorth, keepsDeals, withDealsPaid } from "../deals.js";
 import { settleExpecting } from "../expecting.js";
+import { settleFamily } from "../family/livingOn.js";
 import { addGameDays, daysSaid, diffGameDays, isGameDate } from "../gameDates.js";
 import { grown } from "../growing.js";
 import { advanceProjectsInWorld, applyProjectOutcomesToWorld } from "../gameState.js";
@@ -49,7 +51,9 @@ import { buildRecap, withBarsAgain, withRecap, withVotesTold } from "../recap.js
 import { apartOn, awayDays, settleSchedule, trainingKept } from "../schedule.js";
 import { breakthroughLead, breakthroughTag, effectWords, holdRivals, keepsScience, normalizeScience, settleResearch, statBoundsFrom } from "../science.js";
 import { withSpacePosts } from "../space/age/posts.js";
+import { settleSpaceOnly, stoppedOf } from "../space/age/stopped.js";
 import { settleSpace } from "../space/program.js";
+import { readIn } from "../space/readIn.js";
 import { settleCults } from "../threeForms.js";
 import { tidyLife } from "../tidyLife.js";
 import { settleFights } from "../turf/ground.js";
@@ -58,7 +62,7 @@ import { settleTrade } from "../turf/trade.js";
 import { keepsVentures } from "../ventures.js";
 import { beatsAfterVotes, dayThatStops, numbersSaid, votesBegun } from "../votes.js";
 import { turfPaymentsFor } from "../warlordsLedger.js";
-import { withWhatChanged } from "../whatChanged.js";
+import { withSpaceChanged, withWhatChanged } from "../whatChanged.js";
 import { withUnpaid } from "../yourStats.js";
 import { zoneWeatherFor } from "../zoneWeather.js";
 
@@ -72,53 +76,79 @@ const TOLD_TO_AI = /\s*\[[^[\]]*\]\s*$/;
 // His companies do their books on set days of the month, so a stretch runs to the next of them, or to a day that needs him (a vote of his, the police at
 // his door) where that comes first; at the fast speed (`month`) to the first of the next month, the books within it done on their own days as a skip does: { to, stops: { date, name, vote } | null }.
 const monthAfter = (day) => { const [year, month] = String(day).split("-").map(Number); return `${month === 12 ? year + 1 : year}-${String((month % 12) + 1).padStart(2, "0")}-01`; };
-export const nextStretch = (world, { from, beats = [], player = "", month = false }) => {
-  const end = month ? monthAfter(from) : nextBooks(from), stop = dayThatStops(world, { from, to: end, beats, player });
+// `until`: no further than that day (a flight that ends on it). While the Earth is stopped no day of it needs him.
+// An event of the scenario's that changes the map or begins a war itself is for a skip to play: a stretch ends the day before it.
+export const nextStretch = (world, { from, beats = [], player = "", month = false, until = "", fired = {}, rolls = {} }) => {
+  const far = month ? monthAfter(from) : nextBooks(from);
+  let end = until && until < far ? until : far;
+  const written = stoppedOf(world) ? null : decided(world, beats.filter((beat) => changesMap(beat) && beat.date > from && beat.date <= end && !fired[beat.id]), { fired, rolls, player }).eligible.find(changesMap);
+  if (written) end = addGameDays(written.date, -1);
+  if (end <= from) return { to: from, stops: { date: from, name: `${written.title} is next, and only a skip can play it. Skip a day to go on`, vote: false } };
+  const stop = stoppedOf(world) ? null : dayThatStops(world, { from, to: end, beats, player });
   return { to: stop?.date || end, stops: stop ? { date: stop.date, name: stop.name, vote: stop.id !== "net" } : null };
 };
-// What only a skip can settle, or "": a project that ends in these days and would move a border is found on the map by its name, which takes the page.
-export const cantRun = ({ world, game }, to) => {
-  if (!list(world?.projects).some((project) => project?.status === "active")) return "";
+// The scenario's own rules for its events (Game/AI/scriptedEventResolution.js), as a skip goes by them: conditions, chance and which way one goes. `rolls`
+// keeps what chance has said, so that days worked out again come out the same.
+const decided = (world, beats, { fired, rolls, player }) => { const plan = planScriptedEvents(beats, { world, playerPolities: [player], resolvedState: fired, pendingState: rolls }); Object.assign(rolls, plan.pendingState); return plan; };
+const changesMap = (beat) => Boolean(beat?.impacts) || list(beat?.outcomes).some((one) => one?.impacts);
+
+// What only a skip can settle, or "": a project that ends in these days and would move a border is found on the map by its name, which takes the page; the
+// units of a war that doesn't play out by itself (`playsOut`), and a country's treasury, are moved and paid by the skip alone.
+export const cantRun = ({ world, game }, to, { playsOut = true } = {}) => {
+  if (stoppedOf(world)) return "";
+  if (!playsOut && (list(world?.wars).some((war) => war?.status === "active") || list(world?.pendingUnitOrders).length)) return "Time can't run by itself while a war is fought here. Skip instead.";
+  if (world?.nationalTreasury) return "Time can't run by itself while the country keeps a treasury. Skip instead.";
+  if ( !list(world?.projects).some((project) => project?.status === "active")) return "";
   const run = advanceProjectsInWorld({ baseWorld: world, world, fromDate: game.gameDate, toDate: to, host: clean(game.country), round: Number(game.round) || 0 });
   return applyProjectOutcomesToWorld({ world: run.world, outcomes: run.outcomes, date: to, round: Number(game.round) || 0, host: clean(game.country) }).territory.length ? "A project of yours is about to move a border. Skip a day to finish it." : "";
 };
 
 // --- The days ------------------------------------------------------------------------------------------------------------------------------------------
 // The real events of the calendar on these days, by the game alone: { events, fired }. One a vote decided comes out as the vote did.
-const calendarOn = (world, { from, to, beats, fired }) => {
+const calendarOn = (world, { from, to, beats, fired, rolls, before, player }) => {
   const due = beats.filter((beat) => isGameDate(beat?.date) && beat.date > from && beat.date <= to && !fired[beat.id]);
-  const told = beatsAfterVotes(due, world), record = Object.fromEntries(told.map((beat) => [beat.id, { outcome: "fired", mode: "rules", percent: 100, date: beat.date, resolvedDate: beat.date }]));
+  const plan = decided(before, beatsAfterVotes(due, world), { fired, rolls, player }), done = commitScriptedEventPlan(fired, plan, { throughDate: to }), told = done.fired;
+  const record = Object.fromEntries(plan.resolutions.map(({ event }) => [event.id, done.state[event.id]]));
   return {
     fired: record,
     events: told.map((beat) => ({ id: `live-${beat.id}`, date: beat.date, title: clean(beat.title), description: clean(String(beat.text ?? "").replace(TOLD_TO_AI, "")), importance: "major", kind: "world", life: "world", tags: [], playerRelated: false, knownBy: [], impacts: {}, source: "calendar", scriptedBeat: beat.id })).filter((event) => event.title),
   };
 };
 // The one entry a round has in the game's history: these days go on in it, with their events.
-const withRow = (history, { from, to, round, events }) => {
-  const [last, ...earlier] = list(history), goesOn = last?.mode === "live" && last.round === round, ids = events.map((event) => event.id).filter(Boolean);
-  const row = { date: to, eventIds: [...(goesOn ? last.eventIds : []), ...ids], fallbackReason: "", fromDate: goesOn ? last.fromDate : from, mode: "live", plannedActions: [], rawResponse: "", round, source: "game", storylineIds: [], summary: "", toDate: to };
+const withRow = (history, { from, to, round, events, mode = "live" }) => {
+  const [last, ...earlier] = list(history), goesOn = last?.mode === mode && (last.round === round || mode === "space"), ids = events.map((event) => event.id).filter(Boolean);
+  const row = { date: to, eventIds: [...(goesOn ? last.eventIds : []), ...ids], fallbackReason: "", fromDate: goesOn ? last.fromDate : from, mode, plannedActions: [], rawResponse: "", round, source: "game", storylineIds: [], summary: "", toDate: to };
   return [row, ...(goesOn ? earlier : list(history))].slice(0, 12);
 };
 const money = (world, player, { amount, text, date, ...how }) => withMoneyIn(world, player, { amount, text, date, ...how }).world;
 
-// options: { to, beats, land, bounds, life, social, native, campaignId, round, since }
+// The days while the Earth is stopped (space/age/stopped.js): space alone, as a skip of space only has them (Game/AI/spaceSkip.js), and one entry for all of
+// them. It may end sooner than `to`: something up there needs him, or he is home. `births`, `ofAge`: what these days brought since the round began.
+const spaceAlone = ({ world: before, game, births = [], ofAge = [] }, { to, round = (Number(game.round) || 1) + 1, since = null }) => {
+  const from = clean(game.gameDate), done = settleSpaceOnly(before, clean(game.country), from, to, { round }), born = [...births, ...done.births], grownUp = [...ofAge, ...list(done.ofAge)];
+  const world = withSpaceChanged(since?.world || before, done.world, { from: since?.date || from, to: done.to, round, births: born, ofAge: grownUp });
+  return { world: { ...world, simulationHistory: withRow(world.simulationHistory, { from, to: done.to, round, events: [], mode: "space" }) }, game: { ...game, gameDate: done.to, round }, events: [], births: born, ofAge: grownUp };
+};
+
+// options: { to, beats, land, bounds, life, social, native, playsOut, campaignId, round, since }
 //   land     the ground the wars are fought over (warLand.js), where there is one
 //   bounds   the stats' own ranges (science.js statBoundsFrom)
 //   life     whether the game keeps to his life (Game/AI/lifeFocus.js lifeFocusOn)
 //   social   whether the game has Rostra
+//   playsOut whether the game's wars play out by themselves (gameFeatures.js warsPlayOut)
 //   native   whether it deals event cards (nativeEvents/host/switch.js)
 //   round    the round these days belong to: one from restore point to restore point, however many stretches it takes
 //   since    { world, date } where that round began, for "What changed"; else where these days do
-const daysOf = ({ world: before, game }, { to, beats = [], land = null, bounds = {}, life = true, social = true, native = false, round = (Number(game.round) || 1) + 1, campaignId = "", since = null } = {}) => {
+const daysOf = ({ world: before, game }, { to, beats = [], land = null, bounds = {}, life = true, social = true, native = false, playsOut = true, rolls = {}, round = (Number(game.round) || 1) + 1, campaignId = "", since = null } = {}) => {
   const from = clean(game.gameDate), player = clean(game.country), days = diffGameDays(from, to), fired = game.scriptedEventState || {};
   if (!(days > 0)) return { world: before, game, events: [] };
   let world = { ...before, zoneWeather: zoneWeatherFor(before, { seed: campaignId, date: to }) }, bills = false;
   // How weary the wars leave each country, what is paid after them, and what the agreements in force do.
-  world = turnWarAndPeace({ world, baseWorld: before, days, date: to, round, players: [player], playsOut: true });
+  world = turnWarAndPeace({ world, baseWorld: before, days, date: to, round, players: [player], playsOut });
   world = turnAgreements({ world, days, date: to, round }).world;
   // What the days themselves bring, once: who wins, who leads, the wars. (Told now; the numbers are worked out again at the end, on what his own days left.)
   const calendar = { from, to, beats };
-  const first = runDays(before, { ...calendar, fired, land }), real = calendarOn(first.world, { ...calendar, fired }), allFired = { ...fired, ...real.fired };
+  const first = runDays(before, { ...calendar, fired, land }), real = calendarOn(first.world, { ...calendar, fired, rolls, before, player }), allFired = { ...fired, ...real.fired };
   const given = { wars: [], settled: list(first.settled), standoffs: [], web: list(first.web), ...(first.house?.length ? { house: first.house } : {}) };
   // The projects he pays for.
   if (list(world.projects).length) {
@@ -181,7 +211,7 @@ const daysOf = ({ world: before, game }, { to, beats = [], land = null, bounds =
   if (nights.nights.length) world = { ...world, household: nights.household };
   if (world.household && world.phone) world = { ...world, household: withContactsTexted(world.household, normalizePhone(world.phone).threads) };
   if (keepsPerson(world)) world = settleMirrors(settleCults(world, from, to).world, from, to, { round }).world;
-  world = withHouseholdStats(settleExpecting(world, from, to).world, player);
+  world = withHouseholdStats(settleFamily(settleExpecting(world, from, to).world, from, to, { player }), player);
   // What it made of him, and his own summary of it.
   const growing = { to, player };
   world = grown(before, world, { ...growing, from, bills, wars: false, away: false }).world;
@@ -215,5 +245,5 @@ const daysOf = ({ world: before, game }, { to, beats = [], land = null, bounds =
   const events = [...real.events, ...first.events, ...breakthroughs, ...lifecycle.events].sort((a, b) => (a.date < b.date ? -1 : a.date > b.date ? 1 : 0)).map((event) => (event.id ? event : { ...event, id: `live-${event.date}-${named(event.title)}` }));
   return { world: { ...world, simulationHistory: withRow(world.simulationHistory, { from, to, round, events }) }, game: { ...game, gameDate: to, round, ...(Object.keys(real.fired).length ? { scriptedEventState: allFired } : {}) }, events };
 };
-export const liveDays = (bundle, options) => withSameMap(() => daysOf(bundle, options));
+export const liveDays = (bundle, options) => withSameMap(() => { readIn(bundle.world, bundle.game); return stoppedOf(bundle.world) && options.to > bundle.game.gameDate ? spaceAlone(bundle, options) : daysOf(bundle, options); });
 export { statBoundsFrom, flattenStatSheetRows, addGameDays };

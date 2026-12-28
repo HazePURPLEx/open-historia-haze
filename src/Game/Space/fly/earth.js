@@ -76,8 +76,9 @@ export const createEarth = (maps, towns, size) => {
 
 // What is too far off to come nearer: stars, thin gas in the brown and red of the game's own space, the Sun and the Moon. It goes along with the eye.
 // `size`: how large the Sun looks beside how it does from the Earth; `ours`: whether the Moon is there; `balls`: the worlds whose edge hides the Sun (flight.js).
+// `bare`: nothing but the stars, for a sky in which he can fly to the Sun himself (system/picture.js).
 // `star`: what hangs there in place of the Sun: { look, tint, wide } (walk/heavens.js).
-export const createSky = (renderer, sun, { size: large = 1, ours = true, star = null, balls }) => {
+export const createSky = (renderer, sun, { size: large = 1, ours = true, star = null, bare = false, balls }) => {
   const odd = createStar(star, sun), light = `vec3(${(star?.tint || [1, 1, 1]).map((n) => n.toFixed(3)).join(", ")})`;
   const group = new THREE.Group(), own = [], keep = (one) => { own.push(one); return one; }, dice = sameDice(77), FAR = 9000, many = 5200;
   // (The gas is worked out once, on the six sides of a box.)
@@ -91,7 +92,7 @@ export const createSky = (renderer, sun, { size: large = 1, ours = true, star = 
   const flat = keep(new THREE.PlaneGeometry(2, 2)), glow = (reach, code, depth) => { const one = new THREE.Mesh(flat, keep(new THREE.ShaderMaterial({ ...ADDED, depthTest: depth, uniforms: { much: { value: 1 } }, vertexShader: "varying vec2 q; void main() { q = position.xy; gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.); }", fragmentShader: `varying vec2 q; uniform float much; void main() { float d = length(q); if (d > 1.) discard; ${code} }` }))); one.position.copy(sun).multiplyScalar(FAR * 0.45); one.lookAt(0, 0, 0); one.scale.setScalar(FAR * 0.45 * reach * (0.35 + 0.65 * large)); return one; };
   const disc = glow(0.03, `gl_FragColor = vec4(${light} * vec3(1., .97, .9) * (smoothstep(.2, .16, d) * 1.4 + exp(-d * 6.) * 1.1) * smoothstep(1., .5, d), 0.);`, false); disc.renderOrder = -8; group.add(odd ? odd.group : disc);
   const shine = glow(0.5, `gl_FragColor = vec4(${light} * vec3(1., .88, .7) * (.012 / (.02 + d * d * 3.) * .33 + exp(-d * 5.) * .2) * smoothstep(1., .2, d) * much, 0.);`, false); shine.renderOrder = 40; group.add(shine);
-  const moon = new THREE.Mesh(keep(new THREE.SphereGeometry(1, 32, 20)), keep(new THREE.ShaderMaterial({ depthTest: false, depthWrite: false, uniforms: { sun: { value: sun } }, vertexShader: "varying vec3 n; void main() { n = normalize(position); gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.); }", fragmentShader: `varying vec3 n; uniform vec3 sun; ${NOISE} void main() { float a = cloudy(n * 2.2 + 3., 5); gl_FragColor = vec4(vec3(.8, .78, .74) * mix(.45, 1., smoothstep(.4, .6, a)) * (max(0., dot(n, sun)) * 1.1 + .01), 1.); }` }))); moon.position.set(-0.55, 0.28, -0.78).normalize().multiplyScalar(FAR * 0.45); moon.scale.setScalar(FAR * 0.45 * 0.0046); moon.renderOrder = -7; if (ours) group.add(moon);
+  const moon = new THREE.Mesh(keep(new THREE.SphereGeometry(1, 32, 20)), keep(new THREE.ShaderMaterial({ depthTest: false, depthWrite: false, uniforms: { sun: { value: sun } }, vertexShader: "varying vec3 n; void main() { n = normalize(position); gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.); }", fragmentShader: `varying vec3 n; uniform vec3 sun; ${NOISE} void main() { float a = cloudy(n * 2.2 + 3., 5); gl_FragColor = vec4(vec3(.8, .78, .74) * mix(.45, 1., smoothstep(.4, .6, a)) * (max(0., dot(n, sun)) * 1.1 + .01), 1.); }` }))); moon.position.set(-0.55, 0.28, -0.78).normalize().multiplyScalar(FAR * 0.45); moon.scale.setScalar(FAR * 0.45 * 0.0046); moon.renderOrder = -7; if (ours) group.add(moon); if (bare) group.remove(disc, shine);
   const to = new THREE.Vector3(), HERE = new THREE.Vector3();
   return {
     group,

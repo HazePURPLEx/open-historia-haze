@@ -2,7 +2,7 @@
 // As soon as anybody lives in a base or a colony of his, one thing a month is told of how they live, from newsRows.js: where he has several, from each
 // in turn. Never the same again before everything that is true there has been told. It is true to what stands there, and nothing in it ever goes wrong. A monument
 // of his that has just been put up, or a holiday kept for the first time or the tenth, comes before the rest (legend.js). Pure.
-import { withMoneyIn } from "../../character.js";
+import { withMoneyIn } from "../purse.js";
 import { baseOn, handedOver, normalizeSpace } from "../atWork.js";
 import { barsOf, stageOfWorld, WORLD_STAGES } from "./green.js";
 import { legendNews } from "./legend.js";

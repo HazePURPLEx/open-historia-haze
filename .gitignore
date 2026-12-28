@@ -88,3 +88,5 @@ __pycache__/
 
 # The test page of scripts/space-age/land-test/build.mjs — a build output.
 dist-land-test/
+dist-system-test/
+dist-jobs-test/

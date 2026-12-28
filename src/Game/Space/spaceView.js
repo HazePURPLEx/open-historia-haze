@@ -1,5 +1,6 @@
 /*! Open Historia — what he has in space, as the Space screen shows it © 2026 Nicholas Krol, AGPL-3.0-or-later (see LICENSE). */
 // Read off his records (runtime/space/) on the game's day: what the view of the planets draws, and the words for dates, days and money. Pure.
+import { coined } from "../../runtime/space/coins.js";
 import { diffGameDays } from "../../runtime/gameDates.js";
 import { baseOn, clean, normalizeSpace, storySpace } from "../../runtime/space/atWork.js";
 import { PLACES } from "../../runtime/space/places.js";
@@ -7,6 +8,7 @@ import { craftOn, supplyOf } from "../../runtime/space/program.js";
 import { standsAt } from "../../runtime/space/age/lands.js";
 import { warshipsAt } from "../../runtime/space/age/raids.js";
 import { ageOf } from "../../runtime/space/age/record.js";
+import { hisAt } from "../../runtime/space/age/battles.js";
 import { fleetAt, fleetsOf, orderSaid } from "../../runtime/space/age/fleets.js";
 import { withThe } from "../../runtime/withThe.js";
 import { whereSaid } from "../../runtime/space/age/roads.js";
@@ -16,7 +18,7 @@ import { vaultOf } from "../../runtime/space/age/vault.js";
 const DAY = new Intl.DateTimeFormat("en-GB", { day: "numeric", month: "long", year: "numeric", timeZone: "UTC" });
 export const daySaid = (date) => (date ? DAY.format(new Date(`${date}T00:00:00Z`)) : "");
 export const spanSaid = (days) => { const n = Math.max(0, Math.round(days)), some = (value, one) => `${value} ${one}${value === 1 ? "" : "s"}`; return n < 21 ? some(n, "day") : n < 75 ? some(Math.round(n / 7), "week") : n < 700 ? some(Math.round(n / 30.4), "month") : n < 3650 ? some(Math.round(n / 36.525) / 10, "year") : some(Math.round(n / 365.25), "year"); };
-export const moneySaid = (value) => { const n = Math.abs(value), short = (size, word) => { const at = n / size; return `${at >= 100 ? Math.round(at).toLocaleString("en-GB") : at >= 10 ? Math.round(at * 10) / 10 : Math.round(at * 100) / 100}${word}`; }; return `£${n >= 1e12 ? short(1e12, "tn") : n >= 1e9 ? short(1e9, "bn") : n >= 1e6 ? short(1e6, "m") : Math.round(n).toLocaleString("en-GB")}`; };
+export const moneySaid = coined((value) => { const n = Math.abs(value), short = (size, word) => { const at = n / size; return `${at >= 100 ? Math.round(at).toLocaleString("en-GB") : at >= 10 ? Math.round(at * 10) / 10 : Math.round(at * 100) / 100}${word}`; }; return `${n >= 1e12 ? short(1e12, "tn") : n >= 1e9 ? short(1e9, "bn") : n >= 1e6 ? short(1e6, "m") : Math.round(n).toLocaleString("en-GB")}`; });
 export const kmSaid = (km) => (km >= 1e9 ? `${Math.round(km / 1e8) / 10} billion km` : km >= 1e6 ? `${Math.round(km / 1e6)} million km` : `${Math.round(km).toLocaleString("en-GB")} km`);
 // How far a star is.
 export const farSaid = (key) => { const { ly } = starNamed(key); return `${ly < 100 ? ly.toFixed(1) : (Math.round(ly / 10) * 10).toLocaleString("en-GB")} light years`; };
@@ -42,7 +44,7 @@ export const skyOf = (world, player, date) => {
 // (A warship at the star the pirates live at has it the day after: pirates.js, farPirates.js. Said once their star is known.)
 const atPirates = (world, fleet, date) => { const { pirates, farPirates } = ageOf(world); return [pirates, farPirates].some((one) => one?.found && one.base && warshipsAt(world, one.base, date).some(({ id }) => id === fleet.id)); };
 // What a fleet is told to do, in words. One that has got where it was sent, or is home, waits for him.
-export const doingSaid = (world, fleet, date) => (atPirates(world, fleet, date) ? "Taking the pirates' base" : ["go", "home"].includes(fleet.order?.do) && fleetAt(world, fleet.id, date).state === "port" ? "Waiting for you" : orderSaid(world, fleet.order));
+export const doingSaid = (world, fleet, date) => (atPirates(world, fleet, date) ? ([ageOf(world).pirates, ageOf(world).farPirates].some((one) => one?.base && hisAt(world, one.base, date) && warshipsAt(world, one.base, date).some(({ id }) => id === fleet.id)) ? "Waiting to fight beside you" : "Taking the pirates' base") : ["go", "home"].includes(fleet.order?.do) && fleetAt(world, fleet.id, date).state === "port" ? "Waiting for you" : orderSaid(world, fleet.order));
 // His fleets, for the same view: [{ id, name, colour, ships, leg, at, flying, says }]. `says`: the line under its name.
 export const fleetLine = (world, fleet, date) => {
   const now = fleetAt(world, fleet.id, date), days = now.due ? Math.max(0, diffGameDays(date, now.due)) : 0;

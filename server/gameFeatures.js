@@ -10,6 +10,7 @@
 // isFeatureEnabled (client: isActiveFeatureEnabled in src/runtime/gameFeatures.js).
 
 import { scriptedImpactFields } from "./scriptedImpacts.js";
+import { scriptedVoteFields, votedOutcomeFields } from "./scriptedVotes.js";
 import { nameId } from "./nameId.js";
 import { firstSentence, withoutFinalTerminal } from "./sentences.js";
 
@@ -473,7 +474,7 @@ const normalizeScriptedTextMode = (value) => (
   String(value ?? "").trim().toLowerCase() === "exact" ? "exact" : "generated"
 );
 
-const normalizeScriptedOutcomes = (value, parentId) => {
+const normalizeScriptedOutcomes = (value, parentId, voted = false) => {
   if (!Array.isArray(value)) return [];
   const ids = new Map();
   const outcomes = [];
@@ -487,7 +488,7 @@ const normalizeScriptedOutcomes = (value, parentId) => {
     ids.set(baseId, seen + 1);
     const id = seen ? `${baseId}-${seen + 1}`.slice(0, 160) : baseId;
     const title = String(entry.title ?? "").replace(/\s+/g, " ").trim().slice(0, 140) || scriptedEventTitle(body);
-    outcomes.push({ id, title, text: body, weight: normalizeScriptedOutcomeWeight(entry.weight, 1), ...scriptedImpactFields(entry) });
+    outcomes.push({ id, title, text: body, weight: normalizeScriptedOutcomeWeight(entry.weight, 1), ...(voted ? votedOutcomeFields(entry) : {}), ...scriptedImpactFields(entry) });
   }
   return outcomes;
 };
@@ -527,7 +528,7 @@ export const normalizeScriptedEvents = (value) => {
     ids.set(baseId, seen + 1);
     const id = seen ? `${baseId}-${seen + 1}`.slice(0, 160) : baseId;
     const title = String(entry.title ?? "").replace(/\s+/g, " ").trim().slice(0, 140) || scriptedEventTitle(body);
-    const outcomes = normalizeScriptedOutcomes(entry.outcomes, id);
+    const voted = scriptedVoteFields(entry), outcomes = normalizeScriptedOutcomes(entry.outcomes, id, Boolean(voted.vote));
     events.push({
       id,
       date,
@@ -535,6 +536,7 @@ export const normalizeScriptedEvents = (value) => {
       text: body,
       textMode: normalizeScriptedTextMode(entry.textMode ?? entry.wordingMode ?? entry.presentationMode),
       trigger: normalizeScriptedTrigger(entry.trigger),
+      ...voted,
       ...(outcomes.length ? { outcomes } : {}),
       ...scriptedImpactFields(entry),
     });

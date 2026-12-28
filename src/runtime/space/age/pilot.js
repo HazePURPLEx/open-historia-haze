@@ -1,28 +1,30 @@
 /*! Open Historia — the ships he flies himself: which he has, and where he can go in one © 2026 Nicholas Krol, AGPL-3.0-or-later (see LICENSE). */
 // He buys a ship, flies round the Earth in it, and from there to the planets (Game/Space/fly draws it and knows how each of them moves and shoots).
 //
-//   age.pilot   { ships: [{ id, kind, on }], flies }
+//   age.pilot   { ships: [{ id, kind, on }], flies, at }
 //      ships    those he has, the first he bought first     kind   a key of OWN_SHIPS     on   the day he bought it
 //      flies    the id of the one he flies: he changes to another wherever he stands
+//      at       where it is, { place, lng, lat, landed }: over a point of a world ("earth" or a key of places.js), or standing on it (then to the metre, with `turn`, its nose by the compass). Which world he is at himself is
+//               him.js's: one left at another world counts for nothing (shipAt)
 //
 // A ship of his own design (design.js) is one more to fly, for nothing, once he has bought any: it isn't in `ships`, and its id and kind are OWN_DESIGN.
 //
-// Any of them takes him wherever a ship of his fleets could go, as soon, by the best engine he has found (roads.js): the way itself is him.js's. As he leaves the Earth it
-// stops (stopped.js), so that only space goes on while he is out there, and it catches up when he comes home. What a ship costs, and what he needs before
+// Any of them takes him wherever a ship of his fleets could go, as soon, by the best engine he has found (roads.js): the way itself is him.js's. The Earth goes
+// on meanwhile, by the same clock (Game/Live/clock.js), unless he has stopped it himself (stopped.js). What a ship costs, and what he needs before
 // he can buy one, are his to change on the Rules & AI page (rules/numbers.js). Nothing here is told to the AI. Pure.
-import { fortuneOf, withMoneyOut } from "../../character.js";
+import { wholeSaid } from "../coins.js";
+import { fortuneOf, withMoneyOut } from "../purse.js";
 import { ruleHolds, ruleNumber } from "../../rules/numbers.js";
-import { PLACE_KEYS, PLACES, placeAt, placeName } from "../places.js";
+import { PLACES, placeAt, placeName } from "../places.js";
 import { siteOf } from "../program.js";
 import { designOf, GUNS, HULLS, OWN_DESIGN } from "./design.js";
-import { goingHome, stoppedOf, withEarthStopped } from "./stopped.js";
-import { himOn, spotsOn, wayFor, withHim, withHimHome } from "./him.js";
+import { goingHome } from "./stopped.js";
+import { himOn, spotsOn, wayFor, withHim, withHimHome, withHisArrival, withHisCourse } from "./him.js";
 import { isGone } from "./gone.js";
+import { everAboard } from "./named.js";
 import { knows } from "./knows.js";
 import { OWN_SHIPS } from "./ownShips.js";
 import { ageOf, withAgeOn } from "./record.js";
-import { seenOn } from "./starMap.js";
-import { starOf, worldsRound } from "./stars.js";
 import { worldOf } from "./whereHe.js";
 
 export { OWN_DESIGN, OWN_SHIPS };
@@ -43,8 +45,8 @@ export const withShipBought = (world, player, kind, when) => {
   if (!ship) return { world, problem: "There is no such ship." };
   if (all.some((one) => one.kind === kind)) return { world, problem: "You have that one already." };
   if (needs) return { world, problem: needs.tech ? "You need Life Support first." : "You need a launch site of your own first." };
-  const amount = ownShipPrice(world), has = fortuneOf(world, player); if (Number.isFinite(has) && has !== null && has < amount) return { world, problem: `It costs £${amount.toLocaleString("en-GB")}, and you have £${Math.round(has).toLocaleString("en-GB")}.` };
-  const paid = amount ? withMoneyOut(world, player, { amount, text: `Your own ship, the ${ship.name}`, date }).world : world, id = `own-${all.length + 1}`;
+  const amount = ownShipPrice(world), has = fortuneOf(world, player); if (Number.isFinite(has) && has !== null && has < amount) return { world, problem: `It costs ${wholeSaid(amount)}, and you have ${wholeSaid(has)}.` };
+  const paid = amount ? withMoneyOut(world, player, { amount, text: `Your own ship, the ${ship.name}`, date }).world : world, id = `own-${Math.max(0, ...all.map((one) => Number(String(one.id).replace("own-", "")) || 0), ...everAboard(world).map(({ crew }) => Number(String(crew.ship).replace("own-", "")) || 0)) + 1}`; // (never one that was taken from him)
   return { world: withAgeOn(paid, date, () => ({ pilot: { ...ageOf(world).pilot, ships: [...all, { id, kind, on: date }], flies: id } })), id };
 };
 export const withShipFlown = (world, id, when) => (ownShips(world).some((one) => one.id === id) ? { world: withAgeOn(world, when.date, ({ pilot }) => ({ pilot: { ...pilot, flies: id } })) } : { world, problem: "You don't have that ship." });
@@ -54,23 +56,27 @@ export const withShipFlown = (world, id, when) => (ownShips(world).some((one) =>
 export const fliesRound = (world, date) => { const now = himOn(world, date); return !now || (now.state === "waiting" && !now.from) ? "earth" : now.state === "there" ? worldOf(world, now.at, date) : now.state === "waiting" ? worldOf(world, now.from, date) : ""; };
 // Where on a world he comes to: the first place of his there, or the ground itself.
 const spotAt = (world, place, date) => spotsOn(world, place, date)[0]?.key || place;
-// The worlds he can go to from where he is, round the same star, and the Earth: [{ place, name, leaves, arrives, engine, here, problem }].
-export const waysToFly = (world, date) => {
-  const at = fliesRound(world, date), star = (at !== "earth" && starOf(at)) || "", all = star ? worldsRound(star).map(({ key }) => key) : PLACE_KEYS.filter((key) => key !== "orbit");
-  const rows = all.filter((place) => placeAt(place) && !isGone(world, place) && (!star || seenOn(world, star, date))).map((place) => ({ place, name: PLACES[place]?.name || placeName(place), here: place === at, ...(place === at ? { leaves: date, arrives: date } : wayFor(world, spotAt(world, place, date), date)) }));
-  const home = at === "earth" ? { leaves: date, arrives: date } : ((due) => (due.problem ? { problem: due.problem } : { leaves: date, arrives: due.due }))(goingHome(world, date));
-  return [{ place: "earth", name: "The Earth", here: at === "earth", ...home }, ...rows];
+// The way to one world from where he is, to a place of his there (`to`) or the first of them: { place, name, here, leaves, arrives, engine, problem }, or null where there is none to fly to.
+export const wayToFly = (world, place, date, to = "") => {
+  const at = fliesRound(world, date), here = place === at;
+  if (place === "earth") { const due = here ? null : goingHome(world, date); return { place, name: "The Earth", here, ...(here ? { leaves: date, arrives: date } : due.problem ? { problem: due.problem } : { leaves: date, arrives: due.due }) }; }
+  // (A star none of his ships has been to as well: then he is the first there.)
+  if (!placeAt(place) || place === "orbit" || isGone(world, place)) return null;
+  return { place, name: PLACES[place]?.name || placeName(place), here, ...(here ? { leaves: date, arrives: date } : wayFor(world, to || spotAt(world, place, date), date)) };
 };
-// He sets off for a world, and as he leaves the Earth it stops: { world, due } or { world, problem }.
-export const withOwnTrip = (world, place, when) => {
+// He sets off for a world, or a place of his on it (`to`), or home: { world, due } or { world, problem }.
+export const withOwnTrip = (world, place, when, to = "") => {
   const { date } = when, now = himOn(world, date);
   if (!flownShip(world)) return { world, problem: "You need a ship of your own first." };
-  if (place === "earth") return { world, problem: "Go home from there." };
-  const next = withHim(world, { to: spotAt(world, place, date), along: now ? now.with.map((one) => one.id) : [], stay: "open" }, when);
-  if (next.problem) return { world, problem: next.problem };
-  const left = stoppedOf(next.world) ? next : withEarthStopped(next.world, { ...when, leaving: true });
-  return left.problem ? { world, problem: left.problem } : { world: left.world, due: ageOf(left.world).him.due };
+  if (place === "earth") return goingHome(world, date);
+  const next = withHim(world, { to: to || spotAt(world, place, date), along: now ? now.with.map((one) => one.id) : [], stay: "open" }, when);
+  return next.problem ? { world, problem: next.problem } : { world: next.world, due: ageOf(next.world).him.due };
 };
+// The way he steers himself between the worlds of the Sun: he is bound for whichever he points at, `days` from now, and is there when he has flown there. (A spot of his own there as with withOwnTrip.)
+export const withOwnCourse = (world, place, days, when) => (flownShip(world) ? withHisCourse(world, place === "earth" ? place : spotAt(world, place, when.date), days, when) : { world, problem: "You need a ship of your own first." });
+export const withOwnArrival = (world, when) => withHisArrival(world, when);
+// The world he is bound for, "" where he is on no way: "earth" or a key of places.js.
+export const boundFor = (world, date) => { const now = himOn(world, date); return now?.state === "coming" ? "earth" : now?.state === "going" ? worldOf(world, now.at, now.due) : ""; };
 // He comes down somewhere on the world he flies round: one of his places there, or its own ground (`key`, as him.js has it). Over the Earth, "" is the ground.
 export const withLanding = (world, key, when) => {
   const { date } = when, now = himOn(world, date);
@@ -78,6 +84,11 @@ export const withLanding = (world, key, when) => {
   if (now?.at === key && now.state === "there") return { world };
   return withHim(world, { to: key, along: now ? now.with.map((one) => one.id) : [], stay: "open" }, when);
 };
+
+// Where his ship is, on the world he is at himself: as it was last written, or null.
+export const shipAt = (world, date) => { const at = flownShip(world) && ageOf(world).pilot.at; return at && at.place === fliesRound(world, date) ? at : null; };
+// It is over a point of a world, or stands on it.
+export const withShipAt = (world, { place, lng, lat, landed = false, turn = 0 }, when) => (flownShip(world) && place && Number.isFinite(lng) && Number.isFinite(lat) ? withAgeOn(world, when.date, ({ pilot }) => ({ pilot: { ...pilot, at: landed ? { place, lng: Math.round(lng * 1e5) / 1e5, lat: Math.round(lat * 1e5) / 1e5, landed, turn: Math.round(turn) || 0 } : { place, lng: Math.round(lng * 100) / 100, lat: Math.round(lat * 100) / 100, landed } } })) : world);
 
 // --- The part (parts.js) ------------------------------------------------------------------------------------------------------------------------------------
 export const pilotPart = {

@@ -23,7 +23,7 @@ import { mutateWorldState } from "../../runtime/gameState.js";
 import { withRecordChange } from "../../runtime/recordChanges.js";
 import { RecordOfficeChange } from "./recordOfficeChange.jsx";
 import NativeEventsHost from "./nativeEvents/NativeEventsHost.jsx";
-import { applyParkedTurn, backToTheDayYouLeft, canInterveneInLastTurn, declineInteractiveOffer, discardKeptTurn, flyToWorld, heldSkipToRerun, interveneAfterEvent, loadParkedTurn, maybeGeneratePregameHistory, maybeOpenScenarioFronts, pauseLive, retryHeldPlayerEvents, retryPendingJumpSegment, retryPendingProjectsJump, retryPendingChecksJump, rollBackToSnapshot, runLive, simulateAutoJump, simulateTimelineJump, skipInSpace, startTheEarth, stopTheEarth } from "../AI/gameplayLazy.js";
+import { applyParkedTurn, backToTheDayYouLeft, canInterveneInLastTurn, declineInteractiveOffer, discardKeptTurn, heldSkipToRerun, interveneAfterEvent, loadParkedTurn, maybeGeneratePregameHistory, maybeOpenScenarioFronts, pauseLive, retryHeldPlayerEvents, retryPendingJumpSegment, retryPendingProjectsJump, retryPendingChecksJump, rollBackToSnapshot, runLive, simulateAutoJump, simulateTimelineJump, skipInSpace, startTheEarth, stopTheEarth } from "../AI/gameplayLazy.js";
 import { HELD_TURN, PARKED_TURN_STALE_NOTE, discardHeldTurn, discardParkedTurn, getHeldTurn, getParkedTurn, isResponseBodyNote } from "../AI/simulationStatus.js";
 import { hadHisSay } from "../../runtime/hisOwnDoing.js";
 import { checksHeldError } from "../AI/turnChecks.js";
@@ -37,7 +37,7 @@ import { requestDay } from "../AI/requestBudget.js";
 import { REQUEST_AGENT, describeRequestActivity, formatElapsedClock, requestActivity } from "../AI/requestActivity.js";
 import { agentClient, openAgentFolder } from "../AI/agentConnection.js";
 import { AGENT_BUTTON_STYLE } from "./agentWaitingNotice.jsx";
-import { getActivePlayerFocus, getActiveWorldDirection, useActiveFeatures, warsPlayOut } from "../../runtime/gameFeatures.js";
+import { getActivePlayerFocus, getActiveWorldDirection, useActiveFeatures } from "../../runtime/gameFeatures.js";
 import { logDebugEvent, setDebugLogContext } from "../../runtime/debugLog.js";
 import { useFailureReportButton } from "../../runtime/saveDebugLog.js";
 import { EVENT_TAG_ENUM } from "../../runtime/eventTags.js";
@@ -47,6 +47,7 @@ import YourWeek from "./YourWeek.jsx";
 import VoteCards from "./voteCard.jsx";
 import WhatChanged, { WhileYouWereAway } from "./whatChanged.jsx";
 import { runSpaceTime } from "../Space/spaceTimePress.js";
+import { pressTime } from "../Live/clock.js";
 import { forgetLive, liveSpeed } from "../Live/liveClock.js";
 import { LiveButtons, LiveDate, LiveNews, useLiveSpeed } from "../Live/LiveTime.jsx";
 // (The presses of the Earth stopped, only fetched by a game with him up there: Space/SpaceTime.jsx.)
@@ -1430,6 +1431,7 @@ const TimelineSkipPanel = ({
     topOffset,
     undoCount,
     votes = [],
+    stepInAt = null,
 }) => {
     const [customValue, setCustomValue] = useState("");
     const [customUnit, setCustomUnit] = useState("days");
@@ -1605,7 +1607,7 @@ const TimelineSkipPanel = ({
         )}
         </div>
         )}
-        {!space?.stopped && <VoteCards votes={votes} />}
+        {!space?.stopped && <VoteCards votes={votes} at={stepInAt} />}
         <div
         style={{
             alignItems: "center",
@@ -2961,7 +2963,7 @@ const DateWidget = ({
 
     // The presses of the Earth stopped (Space/SpaceTime.jsx), from the date bar or the Space screen: "" once done, or why it couldn't be. Coming home is a skip
     // and is watched as one; the others ask the AI nothing. `from` "space": he stays on the screen he pressed it on.
-    const runInSpace = async ({ what, step = 0, place = "", from = "" }) => {
+    const runInSpace = async ({ what, step = 0, from = "" }) => {
         if (liveSpeed()) await pauseLive();
         if (what === "home" || what === "here") {
             if (isLoading || jumpAbortRef.current) return "A turn is being made. Wait for it to finish.";
@@ -2984,7 +2986,7 @@ const DateWidget = ({
         logDebugEvent("turn", `In space: ${what}.`, { round: gameData.round ?? 0 });
         try {
             const back = what === "back" ? await backToTheDayYouLeft() : null;
-            const result = back ? back.bundle : what === "back" ? null : what === "stop" ? await stopTheEarth() : what === "fly" ? await flyToWorld({ place, onProgress: showSkipPhase, signal: controller.signal }) : await skipInSpace({ step, onProgress: showSkipPhase, signal: controller.signal });
+            const result = back ? back.bundle : what === "back" ? null : what === "stop" ? await stopTheEarth() : await skipInSpace({ step, onProgress: showSkipPhase, signal: controller.signal });
             if (!result) return "That day is no longer kept.";
             setGameData(result.game);
             setEvents(result.events);
@@ -3596,17 +3598,18 @@ const DateWidget = ({
     const { votes, stop } = useMemo(() => (hasVotes
         ? { votes: voteCards(worldState, { date: currentDate, beats: calendar }), stop: dayThatStops(worldState, { from: currentDate, beats: calendar, player: gameData?.country || "" }) }
         : { votes: [], stop: null }), [hasVotes, worldState, currentDate, calendar, gameData?.country]);
+    const stepInAt = hasVotes ? { world: worldState, date: currentDate, beats: calendar || [], player: gameData?.country || "", round: gameData?.round ?? 0 } : null;
     const lengthOf = (days) => daysBefore(stop, { from: currentDate, days });
 
-    // Time that runs by itself (AI/liveTime.js), beside the skips: in a game that is only ever played as one person, as its wars go by themselves too.
+    // Time that runs by itself (AI/liveTime.js), beside the skips: in any scenario, whoever he plays. (What only a skip can settle stops it, liveDays.js cantRun.)
     // The Timeline's skips and its Undo begin from the day the save stands on, so opening it pauses.
-    const live = useLiveSpeed(), livePlays = hasVotes && !isMobile && warsPlayOut();
+    const live = useLiveSpeed(), livePlays = Boolean(gameData?.country) && !inSharedGame() && !(sharedDays > 0) && !isMobile;
     const pressLive = (what) => {
         if (what === "pause") { void pauseLive(); return; }
         if (isLoading || isRetryingHeld || isApplyingParked || sceneInProgress) return;
         if (openPanel === "skip") setPanel(null);
         logDebugEvent("turn", `Time runs by itself: ${what}.`, { round: gameData?.round ?? 0 });
-        void runLive(what).catch((error) => console.warn("[live time]", error));
+        void pressTime(what).catch((error) => console.warn("[live time]", error));
     };
     useEffect(() => { if (live && (openPanel === "skip" || mainMenuOpen)) void pauseLive(); }, [live, openPanel, mainMenuOpen]);
     useEffect(() => () => { if (liveSpeed()) void pauseLive().finally(forgetLive); else forgetLive(); }, []);
@@ -4061,6 +4064,7 @@ const DateWidget = ({
         topOffset={topOffset}
         undoCount={undoCount}
         votes={votes}
+        stepInAt={stepInAt}
         />
         <TimelineHistoryPanel
         isOpen={openPanel === "history"}
@@ -4115,7 +4119,7 @@ const DateWidget = ({
             ...dockStyle,
             top: topOffset,
             height: isMobile ? "3.2rem" : "3.5rem",
-            ...(livePlays ? { width: "min(23rem, calc(100vw - 0.9rem))" } : null),
+            ...(livePlays ? { width: `min(${playerCountry && !overDate ? "29rem" : "23rem"}, calc(100vw - 0.9rem))` } : null),
             // The player's country sits beside the date. On phones the standalone
             // pill would cover the date, so stretch the widget; on desktop cap the
             // width so a long fantasy country name ellipsizes instead of sprawling.
@@ -4221,7 +4225,7 @@ const DateWidget = ({
         >
         {isLoading ? <SpinnerRing size={15} tone="rgba(255,255,255,0.28)" /> : "\u00BB"}
         </button>
-        {livePlays && !openPanel && <LiveNews onOpen={() => setPanel("history")} />}
+        {livePlays && !openPanel && <LiveNews date={currentDate} onOpen={() => setPanel("history")} />}
         </div>
         </>
     );

@@ -4,7 +4,15 @@
 import test from "node:test";
 import assert from "node:assert/strict";
 import { LATER_YEARS } from "../laterYears.js";
+import { settleFamily } from "../family/livingOn.js";
+import { normalizeHousehold } from "../household.js";
+import { mostOf, takeLimits } from "../rules/numbers.js";
 import { landOf, landRead, landSent } from "../warLand.js";
+import { settleSpace } from "../space/program.js";
+import { withHim } from "../space/age/him.js";
+import { ageOf } from "../space/age/record.js";
+import { settleSpaceOnly, withEarthStopped } from "../space/age/stopped.js";
+import { withSpaceChanged } from "../whatChanged.js";
 import { openVotes, withPush } from "../votes.js";
 import { makeChain } from "./liveChain.js";
 import { liveDays, nextStretch } from "./liveDays.js";
@@ -97,4 +105,62 @@ test("the land of the wars goes to the worker and comes out the same", () => {
   const land = landOf({ features: [square("A", 0), square("B", 1)] }, [{ name: "Seat", capital: true, lng: 0.5, lat: 0.5, population: 900000 }]), read = landRead(plain(landSent(land)));
   assert.deepEqual([read.ids, read.at("A"), read.seats], [land.ids, land.at("A"), land.seats]);
   assert.equal(landRead(landSent(null)), null);
+});
+
+test("the Earth stopped: only space moves, day for day as a skip of space only has it, and it is one entry", async () => {
+  const day = "2030-03-01", home = {
+    ...world(), circle: { people: [] }, ventures: { ventures: [] }, schedule: { entries: [], plans: [] }, wars: [], regionOwnershipOverrides: {},
+    hisSpace: { on: day, age: { on: day, tree: { found: ["Orbital Dock", "Lift Engine", "Fusion Engine"].map((name) => ({ name, on: "2029-01-01" })) }, fleets: [{ id: "fleet-1", name: "Red Sails", ships: { cruiser: 2 }, at: "earth" }], colonies: [{ id: "col-1", name: "Ares", place: "mars", spot: 0, since: "2029-01-01", people: 400 }] } },
+  };
+  const gone = withHim(home, { to: "col-1", along: [], stay: "open" }, { date: day, round: 3 }).world, there = ageOf(gone).him.due;
+  const up = withEarthStopped(settleSpace(gone, HIM, day, there).world, { date: there, round: 4 }).world, chain = makeChain(), ends = `${Number(there.slice(0, 4)) + 1}${there.slice(4)}`;
+  await chain("begin", { world: up, game: game(there, 4), fresh: true, given: { beats, land: null } });
+  let at = there, stretches = 0;
+  while (at < ends && stretches < 40) { const next = await chain("next", { month: true, until: ends }); assert.ok(next.to > at && next.to <= ends); assert.deepEqual(next.events, []); at = next.to; stretches += 1; if (next.stop) break; }
+  await chain("land", { to: at });
+  const took = await chain("take"), once = settleSpaceOnly(up, HIM, there, at, { round: 5 }), changed = withSpaceChanged(up, once.world, { from: there, to: at, round: 5, births: once.births, ofAge: once.ofAge });
+  assert.equal(took.game.gameDate, at); assert.equal(took.game.round, 5);
+  assert.deepEqual(plain(took.world.hisSpace), plain(changed.hisSpace));
+  assert.deepEqual(plain(took.world.whatChanged), plain(changed.whatChanged));
+  assert.deepEqual(plain(took.world.simulationHistory).map(({ mode, fromDate, toDate }) => [mode, fromDate, toDate]), [["space", there, at]]);
+  assert.equal("politicalActors" in took.world, false, "nothing of the Earth's was touched");
+});
+
+test("a flight ends on the day it is there, and no further", () => {
+  assert.equal(nextStretch(world(), { from: "2016-07-03", beats, player: HIM, month: true, until: "2016-07-19" }).to, "2016-07-19");
+  assert.equal(nextStretch(world(), { from: "2016-06-02", beats, player: HIM, month: true, until: "2016-07-19" }).to, "2016-06-23", "but for a day that needs him");
+});
+
+test("the scenario's own events go by its own rules, and one that changes the map is left for a skip", async () => {
+  const event = (id, date, more = {}) => ({ id, date, title: id, text: `${id} happens.`, trigger: { mode: "rules", operator: "all", conditions: [], percent: 100 }, ...more });
+  const after = (type, eventId) => ({ trigger: { mode: "rules", operator: "all", percent: 100, conditions: [{ type, eventId }] } });
+  const first = event("first", "1900-02-03"), never = event("never", "1900-02-04", { trigger: { mode: "rules", operator: "all", conditions: [], percent: 0 } });
+  const calendar = [first, never, event("so", "1900-03-05", after("scripted_event_fired", "first")), event("not so", "1900-03-06", after("scripted_event_fired", "never")), event("instead", "1900-03-07", after("scripted_event_skipped", "never"))];
+  const game = { country: HIM, gameDate: "1900-02-01", round: 1 }, about = { groups: { [HIM]: { kind: "person" } }, polityOverrides: {} };
+  const one = liveDays({ world: about, game }, { to: "1900-03-01", beats: calendar }), two = liveDays(one, { to: "1900-04-01", beats: calendar });
+  assert.deepEqual([...one.events, ...two.events].map(({ title }) => title), ["first", "so", "instead"]);
+  assert.equal(two.game.scriptedEventState.never.outcome, "skipped");
+  const moves = [event("The border moves", "1900-02-10", { impacts: { regionTransfers: [{}] } })];
+  assert.equal(nextStretch(about, { from: "1900-02-01", beats: moves, player: HIM, month: true }).to, "1900-02-09");
+  const chain = makeChain();
+  await chain("begin", { world: about, game: { ...game, gameDate: "1900-02-09" }, given: { beats: moves }, fresh: true });
+  const stopped = await chain("next", { month: true });
+  assert.equal(stopped.to, "1900-02-09"); assert.match(stopped.stop.name, /The border moves is next, and only a skip can play it/);
+});
+
+test("his grown children live on while time runs, as in a skip", () => {
+  const children = [["Elin", "1981-05-02"], ["Kit", "1983-11-20"], ["Orla", "1986-02-28"]].map(([name, born]) => ({ id: `child-${name}`, name: `${name} Marsh`, born, mother: "Mia Torres" }));
+  const start = world({ household: { children }, circle: { people: [] } });
+  let live = { world: start, game: game("2017-01-01") };
+  for (const to of ["2017-03-01", "2017-08-15", "2018-01-01"]) live = liveDays(live, { to });
+  const long = settleFamily(start, "2017-01-01", "2018-01-01", { player: HIM }), lean = (one) => { const { children: his, family } = normalizeHousehold(one.household); return plain({ his, family }); };
+  assert.deepEqual(lean(live.world), lean(long));
+  assert.ok(lean(live.world).his.some((one) => one.job || one.together?.length));
+});
+
+test("the most of a thing his game allows holds in the days worked out as well", async () => {
+  takeLimits(world());
+  await makeChain()("begin", { world: world({ builtInRules: JSON.stringify({ "m-possessions": "2000" }) }), game: game("2016-03-02"), given: { beats: [], land: null }, fresh: true });
+  assert.equal(mostOf("m-possessions"), 2000);
+  takeLimits(world());
 });

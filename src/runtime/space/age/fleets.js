@@ -15,8 +15,9 @@
 //      joining  [{ on, ships }], ships that are on their way to it
 //
 // Where one is on a day is read off those dates. Its money was played over twenty years: docs/integration/space-age/numbers.md. Nothing is told to the AI. Pure.
+import { wholeSaid } from "../coins.js";
 import { devModeOn } from "../../devMode.js";
-import { fortuneOf, withMoneyOut } from "../../character.js";
+import { fortuneOf, withMoneyOut } from "../purse.js";
 import { addGameDays, diffGameDays } from "../../gameDates.js";
 import { techAtWork } from "../../techAtWork.js";
 import { withThe } from "../../withThe.js";
@@ -111,7 +112,7 @@ const keepShare = (world, date) => (devModeOn(world) ? 0 : 1) * (knows(world, "R
 const waterAt = (world, fleet, date) => { const ends = new Set([fleet.order?.from, fleet.order?.to].map((key) => key && placeOf(world, key)).filter(Boolean)); return ends.size ? withKind(world, "water", date).filter((one) => ends.has(one.place)).reduce((sum, one) => sum + one.does, 0) : 0; };
 export const fuelShare = (world, fleet, date) => Math.max(2 / 3, 1 - 0.1 * waterAt(world, fleet, date));
 export const keepOf = (world, ships, date, share = keepShare(world, date)) => SHIP_KEYS.reduce((sum, key) => sum + (ships?.[key] || 0) * SHIPS[key].keep, 0) * share;
-export const paid = (world, player, amount, text, date) => { const holds = fortuneOf(world, player); return Number.isFinite(holds) && holds !== null && holds < amount ? { problem: `That costs £${count(amount)}, and you have £${count(holds)}.` } : { world: withMoneyOut(world, player, { amount, text, date }).world }; };
+export const paid = (world, player, amount, text, date) => { const holds = fortuneOf(world, player); return Number.isFinite(holds) && holds !== null && holds < amount ? { problem: `That costs ${wholeSaid(amount)}, and you have ${wholeSaid(holds)}.` } : { world: withMoneyOut(world, player, { amount, text, date }).world }; };
 
 // --- On the move -------------------------------------------------------------------------------------------------------------------------------------
 // Days in port between two roads: four at home and three at the far end, two each once the fleets have one mind, and one where a colony has a Port, or at the Earth where he has.
@@ -126,7 +127,7 @@ const nextPlace = (world, { at, order }) => {
 };
 const goodsOnly = (fleet) => ({ goods: fleet.order?.do === "trade" && howMany(fleet.ships) === fleet.ships.freighter });
 // The road of a fleet: sooner there where whoever leads it is good at that (named.js).
-const roadFor = (world, fleet, from, to, date, how) => { const road = roadOn(world, from, to, date, how), by = road ? leadsBy(world, fleet, "speed") : 1, days = by > 1 ? diffGameDays(road.leaves, road.arrives) : 0; return days > 1 ? { ...road, arrives: addGameDays(road.leaves, Math.ceil(days / by)) } : road; };
+export const roadFor = (world, fleet, from, to, date, how) => { const road = roadOn(world, from, to, date, how), by = road ? leadsBy(world, fleet, "speed") : 1, days = by > 1 ? diffGameDays(road.leaves, road.arrives) : 0; return days > 1 ? { ...road, arrives: addGameDays(road.leaves, Math.ceil(days / by)) } : road; };
 // How long its trade takes, there and back and in port at both ends, for one that came home on a day. (The first round has as long in port as the rest.)
 const roundOf = (world, fleet, home, leaves) => {
   const from = placeOf(world, fleet.order.from), to = placeOf(world, fleet.order.to), out = roadFor(world, fleet, from, to, leaves, goodsOnly(fleet)), back = out && roadFor(world, fleet, to, from, addGameDays(out.arrives, portDays(world, fleet, to, out.arrives)), goodsOnly(fleet));

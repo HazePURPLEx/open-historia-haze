@@ -2,7 +2,7 @@ import assert from "node:assert/strict";
 import { test } from "node:test";
 import * as THREE from "three";
 import { createFlight, SHIPS, step as fly } from "../fly/flight.js";
-import { between, CLEAR, createWay, FOOT, goesDown, highOf, liftOff, moveTo, placesOn, scaleAt, setDown, siteOn, spotUnder, step, upAt } from "./way.js";
+import { between, CLEAR, createWay, FOOT, goesDown, headingOf, highOf, liftOff, moveTo, placesOn, scaleAt, setDown, siteOn, spotUnder, standAt, step, upAt } from "./way.js";
 
 const V = (...at) => new THREE.Vector3(...at), dt = 1 / 60, MARS = { lng: -39.6, lat: 22.9, r: 532, km: 3390 / 532, low: 20 }, open = { ground: () => 0, stands: () => 0, wet: () => false, pads: [] };
 const headed = (from, to) => new THREE.Quaternion().setFromRotationMatrix(new THREE.Matrix4().lookAt(from, to, V(0, 1, 0)));
@@ -43,6 +43,10 @@ test("out of space he goes down only where he points at the ground, wherever it 
   const go = (input, seconds) => { for (let n = 0; n < seconds / dt; n += 1) { fly(state, { x: 0, y: 0, ...input, aim: { from: state.at.clone(), way: V(0, 0, -1).applyQuaternion(state.turn) }, muzzles: [V(0, 0, -1)] }, dt); if (goesDown(state, balls[0])) return true; } return false; };
   assert.equal(goesDown(state, balls[0]), false); assert.equal(go({ ahead: true }, 6), true); state.turn.premultiply(new THREE.Quaternion().setFromAxisAngle(V(1, 0, 0), Math.PI)); assert.equal(goesDown(state, balls[0]), false);
 });
+test("straight down he goes in too, however few pictures a second there are", () => {
+  const balls = [{ at: V(), r: MARS.r, low: MARS.low, km: MARS.km }];
+  for (const each of [1 / 60, 1 / 25, 0.05]) for (const boost of [false, true]) { const state = createFlight({ ship: "kestrel", at: [0, MARS.r + MARS.low + 40, 0], ahead: [0, -1, 1e-4], balls }); let down = false; for (let n = 0; n < 20 / each && !down; n += 1) { state.targets = []; fly(state, { x: 0, y: 0, ahead: true, boost, aim: { from: state.at.clone(), way: V(0, -1, 0) }, muzzles: [V(0, 0, -1)] }, each); down = goesDown(state, balls[0]); } assert.ok(down, `${each} ${boost}`); }
+});
 test("however fast and flat he comes in, he stays down and isn't thrown off the world again", () => {
   const site = siteOn(MARS), balls = [{ at: V(), r: MARS.r, low: MARS.low, km: MARS.km }], top = MARS.r + MARS.low;
   for (const ship of ["kestrel", "bastion"]) for (const side of [0, 60]) for (const deg of [45, 20, 12, 5]) {
@@ -61,4 +65,20 @@ test("he goes all round the world, counted from the place he is over, and nothin
   }
   assert.ok(changes > 3, `${changes}`); assert.ok(site.up.angleTo(siteOn({ ...MARS, ...home }).up) * radius > 200000);
   const back = placeFor(site.up, 0), again = placeFor(site.up.clone().applyAxisAngle(V(0, 1, 0), 0.0003), 0); assert.equal(back.lng, again.lng); const to = between(back, siteOn({ ...MARS, ...home })), at = V(300, 20, -40); assert.ok(between(siteOn({ ...MARS, ...home }), back).at(to.at(at)).distanceTo(at) < 1e-3);
+});
+test("he can be lost, but only by holding it into the ground, or a wall, at full speed for a while", () => {
+  const site = siteOn(MARS), at = V(0, 400, 0), steep = () => above(site, at, { turn: headed(at, V(0, 0, -100)) }), flown = (input, lie = open, state = steep()) => { let took = 0; run(state, input, 25, lie, 0, (now) => { if (now.stage === "air") took += dt; }); return { state, took }; };
+  assert.equal(flown({ ahead: true, boost: true }).state.stage, "air"); assert.equal(flown({ ahead: true, y: -1 }).state.stage, "air"); assert.equal(flown({ ahead: true, boost: true, y: -0.3 }).state.stage, "air");
+  const lost = flown({ ahead: true, boost: true, y: -1 }); assert.equal(lost.state.stage, "crashed"); assert.ok(lost.took > 1.2, `${lost.took}`);
+  const wall = { ...open, stands: (x) => (x > 300 && x < 340 ? 130 : 0) }, from = V(0, 40, 0), into = () => above(site, from, { turn: headed(from, V(500, 40, 0)) }); assert.equal(flown({ ahead: true }, wall, into()).state.stage, "air"); assert.equal(flown({ ahead: true, boost: true }, wall, into()).state.stage, "crashed");
+  // (The same where he is low already, skimming along the ground, which holds him up.)
+  const low = V(0, 30, 0); assert.equal(flown({ ahead: true, boost: true, y: -1 }, open, above(site, low, { turn: headed(low, V(500, 30, 0)) })).state.stage, "crashed");
+  const saved = steep(); run(saved, { ahead: true, boost: true, y: -1 }, 1.2); run(saved, { ahead: true }, 20); assert.equal(saved.stage, "air", "he can still pull it up");
+});
+test("flying level he is never much faster than on his way down, and goes on into space no faster", () => {
+  const site = siteOn(MARS), rates = []; for (let high = 400; high < site.top; high *= 1.12) { const at = V(0, high, 0), state = above(site, at, { turn: headed(at, V(0, high, -1e5)) }); for (let n = 0; n < 200; n += 1) { step(state, { x: 0, y: 0, ahead: true }, open, dt); state.at.setLength(1).multiplyScalar(high).set(0, high, 0); } rates.push([high, state.way.length()]); }
+  for (let n = 1; n < rates.length; n += 1) assert.ok(rates[n][1] < rates[n - 1][1] * 1.4, `${rates[n]}`); assert.ok(Math.max(...rates.map(([, fast]) => fast)) < 110000, JSON.stringify(rates.map(([a, b]) => [Math.round(a), Math.round(b)])));
+});
+test("a ship that was left standing stands there again, its nose the same way", () => {
+  const site = siteOn(MARS), state = above(site, V(40, 30, -20)); state.over = 30; const spot = spotUnder(state, open); standAt(state, spot, 125); assert.equal(state.stage, "landed"); assert.ok(Math.abs(headingOf(state) - 125) < 1e-6); const { x, z } = state.at; run(state, {}, 2); assert.deepEqual([state.at.x, state.at.z], [x, z]); liftOff(state); run(state, {}, 20); assert.ok(state.stage === "air" && state.over > 60);
 });

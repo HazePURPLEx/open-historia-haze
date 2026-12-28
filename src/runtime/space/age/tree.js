@@ -9,7 +9,8 @@
 //   after      a line with nothing left to find goes on by steps, one after another, for as long as he pays for them
 //
 // Nothing found is ever lost, and one put aside keeps what is done. Pure.
-import { fortuneOf, yearlyLettings } from "../../character.js";
+import { yearlyLettings } from "../../character.js";
+import { fortuneOf } from "../purse.js";
 import { diffGameDays, addGameDays } from "../../gameDates.js";
 import { galaxyLearns } from "./galaxy.js";
 import { wondersSeen } from "./starMap.js";

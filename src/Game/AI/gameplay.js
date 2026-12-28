@@ -326,6 +326,7 @@ import { spaceBodyOf } from "../../runtime/markerFamily.js";
 import { spaceSiteNamed, spaceSiteNames } from "../../runtime/spaceSites.js";
 import { PADS } from "../../runtime/space/places.js";
 import { settleSpace } from "../../runtime/space/program.js";
+import { readIn } from "../../runtime/space/readIn.js";
 import { withSpacePosts } from "../../runtime/space/age/posts.js";
 import { spaceLine } from "../../runtime/space/age/spaceLine.js";
 import { toldToFight } from "../../runtime/space/age/aloft.js";
@@ -388,6 +389,7 @@ import { todayBlock } from "../../runtime/gameToday.js";
 import { applyGovernmentOps, governmentChangesSinceSkip, governmentHand, governmentInHand, institutionsAtWork, institutionsNamedIn, isGovernmentNews, keepsGovernment, readGovernmentLines, settleGovernment, skipGovernmentBlock, speakerGovernmentBlock } from "../../runtime/government.js";
 import { advisorHouseholdBlock, dueSoon, herBedroomBlock, herRecordBlock, householdNews, isPrivateChannelChat, keeperBlock, householdPeople, keepsHousehold, normalizeHousehold, settleArrangements, skipCultsBlock, skipHouseholdBlock, withContactsTexted, withGifts, withHouseholdStats } from "../../runtime/household.js";
 import { settleExpecting, withNightCame } from "../../runtime/expecting.js";
+import { settleFamily } from "../../runtime/family/livingOn.js";
 import { wantsLine, withFormOnNight } from "../../runtime/lust.js";
 import { noteHouseholdContact } from "./householdFiling.js";
 import { isPersonContact } from "../../runtime/contacts.js";
@@ -429,9 +431,10 @@ import { settleSuppliers } from "../../runtime/turf/suppliers.js";
 import { fileLedgerSkipLines, speakerLedgerBlock, turfPaymentsFor, warlordsLedgerBlock } from "../../runtime/warlordsLedger.js";
 import { fileParagonSkipLines, giftRoyaltiesFor, paragonsLedgerBlock, speakerParagonBlock } from "../../runtime/paragonsLedger.js";
 import { appearanceText, withTraining } from "../../runtime/appearance.js";
-import { cardLineOf, datingLikesLine, groupLooksLine, hisLooksLine, pastWithHimLine, strangerToHim, diedOnHisCards, isWaitingOnHim, lastSenders, notesFromPeople, sceneHoldsTexts, latestSceneText, normalizePhone, peopleOfHisLife, phoneTextsPromptBlock, placesOfHisLife, resolveTextName, textThreadLines, textThreadWith, withTextLeft, waitingOnHim, withSkipTexts, withText } from "../../runtime/phoneTexts.js";
+import { cardLineOf, datingLikesLine, groupLooksLine, hisLooksLine, pastWithHimLine, strangerToHim, diedOnHisCards, isWaitingOnHim, lastSenders, notesFromPeople, sceneHoldsTexts, latestSceneText, normalizePhone, peopleOfHisLife, phoneTextsPromptBlock, placesOfHisLife, resolveTextName, textThreadLines, textThreadWith, withTextLeft, waitingOnHim, withSkipTexts, withText, withTextsRead } from "../../runtime/phoneTexts.js";
 import { groupPlanLine, readTextAnswer, settledPlan, textAskLines, withTextAnswer } from "../../runtime/phoneReplies.js";
 import { cameDown, dealerBlock, withoutDeals } from "../../runtime/talk/dealer.js";
+import { crewLine } from "../../runtime/space/age/crewed.js";
 import { cityTold, faceToFace, spotTold } from "../../runtime/talk/told.js";
 import { colonyBy } from "../../runtime/space/age/standing.js";
 import { thereWithHim } from "../../runtime/space/age/together.js";
@@ -580,6 +583,7 @@ import { lovedCloseness, lovedPace, spotText } from "../../runtime/herSpot.js";
 import { impactOf, sizeText } from "../../runtime/sizeImpact.js";
 import { pactsTonight } from "../../runtime/dicksBook.js";
 import { skipNightsBlock, withSkipNights } from "../../runtime/skipNights.js";
+import { withToWrite } from "../../runtime/rules/locks.js";
 import { strikingSkipText } from "../../runtime/strikingPeople.js";
 import { withHerReminded, fedTonight, herMirrorText, mirrorsBlock, settleMirrors } from "../../runtime/mirrors.js";
 import { tidyLife } from "../../runtime/tidyLife.js";
@@ -3731,7 +3735,7 @@ const buildJumpLiveState = async ({ variables = {}, lookups = null, reminders = 
     if (web) blocks.push(web);
     // And the line for a night with a woman already his (runtime/skipNights.js).
     const nights = keepsPerson(world) ? skipNightsBlock(world, { player: leaderOf(world, playerName) || playerName, date: normalizeString(game?.gameDate) }) : "";
-    if (nights) blocks.push(nights);
+    if (nights) blocks.push(withToWrite(nights));
   }
   // The Warlord's Ledger (runtime/warlordsLedger.js): his enemies and his turf, carried on, and the lines that move them.
   if (!amendRetry) {
@@ -11784,6 +11788,7 @@ const applySimulationResult = async ({
   }
   // What he has in space over the same days (runtime/space/program.js): what it earned and cost, what came to where it was going, and the
   // rockets that went up on their day, for the map to show. A game with nothing up there is left as it is.
+  readIn(worldWithImpacts, { ...baseGame, ...nextGame });
   worldWithImpacts = settleSpace(worldWithImpacts, normalizeString(nextGame.country) || normalizeString(baseGame.country), normalizeString(baseGame.gameDate), normalizeString(nextGame.gameDate), { round: Number(nextGame.round) || 0 }).world;
   // And what of it is on Rostra, from the accounts of what is his up there (runtime/space/age/posts.js): written by the game, by no request.
   if (isActiveFeatureEnabled("socialMedia")) worldWithImpacts = withSpacePosts(worldWithImpacts, { from: normalizeString(baseGame.gameDate), to: normalizeString(nextGame.gameDate), round: Number(nextGame.round) || 0 });
@@ -11843,7 +11848,8 @@ const applySimulationResult = async ({
     // Each pregnancy and child lived through the period's days, the births in them (runtime/expecting.js). No request.
     // (Children were born on their day while he was away: runtime/space/age/stopped.js withThoseLeft.)
     const lived = away ? { world: worldWithImpacts, births: [] } : settleExpecting(worldWithImpacts, normalizeString(baseGame.gameDate), normalizeString(nextGame.gameDate));
-    worldWithImpacts = lived.world;
+    // And his grown children, and those after them, live on by themselves (runtime/family/livingOn.js). No request.
+    worldWithImpacts = away ? lived.world : settleFamily(lived.world, normalizeString(baseGame.gameDate), normalizeString(nextGame.gameDate), { player: normalizeString(nextGame.country) || normalizeString(baseGame.country) });
     const born = { household: normalizeHousehold(worldWithImpacts.household), births: lived.births };
     worldWithImpacts = withHouseholdStats(worldWithImpacts, normalizeString(nextGame.country) || normalizeString(baseGame.country));
     const toldBefore = new Set(dueSoon(before, baseGame.gameDate).map((item) => `${item.date}|${item.text}`));
@@ -15329,6 +15335,7 @@ const phoneVariables = async (bundle, { author = "", role = "", thread = null, a
     speakerGovernmentBlock(world.government, author),
     speakerLedgerBlock(world.character, author, { leader: him }),
     bossBlock(world, author, { leader: him }),
+    here?.aboard ? crewLine(world, author, him) : "",
     (here?.lives || here?.stranger || here?.dealer) && colonyBy(world, here.colony) ? cityTold(world, colonyBy(world, here.colony), normalizeString(bundle.game?.gameDate)) : "",
     here?.dealer && colonyBy(world, here.colony) ? dealerBlock(world, colonyBy(world, here.colony), normalizeString(bundle.game?.gameDate), { him }) : "",
     speakerParagonBlock(world.character, author, world, { leader: him }),
@@ -15397,7 +15404,7 @@ const fileTextAnswer = async (person, payload, { campaign, date, round, player, 
     if (leftCampaign(campaign)) return null;
     const answered = withTextAnswer(withAdultsNoted(latest, date), person, payload, { date, round, call, here: here?.said });
     did = answered.did;
-    const heated = withHeat(withPhoneText(answered.world, answered.world.phone), person.author, payload?.heat, date), next = heardIt(went ? warmed(heated, person.author, went, { date }).world : heated, person.author, told, { date });
+    const heated = withHeat(withPhoneText(answered.world, here ? withTextsRead(answered.world.phone, person.author) : answered.world.phone), person.author, payload?.heat, date), next = heardIt(went ? warmed(heated, person.author, went, { date }).world : heated, person.author, told, { date });
     return did.length || next !== heated ? withRecordChange(latest, next, { source: `${here ? "Talk with" : "Text from"} ${person.author}`, date, round, player }) : next;
   });
   return did;
@@ -15609,8 +15616,8 @@ export const findSomebodyNew = async ({ words = "", signal } = {}) => {
   try { await mutateWorldState((latest) => {
     if (leftCampaign(campaign)) return null;
     const cast = COUNTRIES_WITH_A_CAST.flatMap((country) => castOf(country)).map((one) => one.name), records = householdPeople(latest.household).map((one) => (typeof one === "string" ? one : one?.name));
-    // (Nor is it himself, his child, an enemy, one of his companies or something he built.)
-    const sheet = latest.character || {}, own = [normalizeString(bundle.game?.country), ...[sheet.identities, sheet.businesses, sheet.builds, sheet.ais, sheet.rivals, latest.household?.children, latest.ventures?.ventures].flatMap((rows) => (Array.isArray(rows) ? rows : []).map((one) => normalizeString(one?.name)))].filter(Boolean);
+    // (Nor is it himself, his child or one who comes after them, an enemy, one of his companies or something he built.)
+    const sheet = latest.character || {}, own = [normalizeString(bundle.game?.country), ...[sheet.identities, sheet.businesses, sheet.builds, sheet.ais, sheet.rivals, latest.household?.children, latest.household?.family, latest.ventures?.ventures].flatMap((rows) => (Array.isArray(rows) ? rows : []).map((one) => normalizeString(one?.name)))].filter(Boolean);
     const { world: next, ...rest } = withSomebodyNew(latest, payload, { date, taken: [...normalizeCircle(latest.circle).people.map((person) => person.name), ...records, ...cast, ...own] });
     found = rest;
     return rest.made ? next : null;
@@ -21171,7 +21178,7 @@ const runJumpSegments = async ({ context, onEvents, onProgress, signal, state })
           includeOrigin: includeOriginScripted,
         },
       );
-      const authoredScriptedBeats = votesWorld ? beatsAfterVotes(calendarSpan, votesWorld) : calendarSpan;
+      const authoredScriptedBeats = votesWorld ? beatsAfterVotes(calendarSpan, votesWorld) : calendarSpan.filter((beat) => !beat.vote);
       // A retry of the player's failed events (retryHeldPlayerEvents) writes no
       // scripted beat: the period's were decided by the answer it adds to.
       let scriptedPlan = context.amend

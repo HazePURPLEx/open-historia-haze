@@ -372,7 +372,9 @@ export const withScheduleFade = (schedule, fade) => {
 // arrangements' own reading: "daily", "weekends", "Tuesday", "Mon, Thu", "every 3 days", "twice a week"…).
 const onDay = (entry, date) => entry.active && occasionsOf(entry, addGameDays(date, -1), date).includes(date);
 // How particular an entry's days are: a Tuesday place beats a daily one on a Tuesday.
+// (Where he went himself, by "Go there" on a map, comes before any of them: goOnEarth.js.)
 const rarity = (entry) => {
+  if (entry.id === "gone-there") return Infinity;
   const schedule = scheduleOf(entry.every);
   return schedule.weekdays ? 7 / Math.max(1, schedule.weekdays.length) : schedule.interval;
 };
@@ -404,7 +406,7 @@ export const dayPlan = (world, date, options = {}) => plannerOf(world, options)(
 const planOne = (s, arrangements, date) => {
   const away = awayOn(s, date), there = away || !s.there ? null : thereOn(s, date);
   const due = s.entries.filter((entry) => onDay(entry, date));
-  const places = due.filter((entry) => entry.kind === "place").sort((a, b) => rarity(b) - rarity(a));
+  const places = due.filter((entry) => entry.kind === "place").sort((a, b) => (rarity(b) > rarity(a) ? 1 : rarity(b) < rarity(a) ? -1 : 0));
   const items = away ? [] : [
     ...due.filter((entry) => entry.kind !== "place" && !(there && entry.kind === "appearance")).map((entry) => ({ id: entry.id, kind: entry.kind, what: entry.what, where: entry.where, with: entry.with })),
     // His plans for the day (the Week Planner), in the order of the day's parts.

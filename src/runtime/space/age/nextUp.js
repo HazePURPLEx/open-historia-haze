@@ -7,6 +7,7 @@
 //      go      where on the one map it is done, as the cards' own `go` takes it (SpaceMap.jsx `at`): { place }, { colony, pick }, { page, pick } …; with `form`, opened at that part of its card; with `map`, on the Earth's (forEarth.js); with `screen`, a page of the game's own
 //
 // Nothing in it is a guess: each is read off the sums that make it so. Nothing is kept, and nothing is told to the AI. Pure.
+import { isCountrys } from "../purse.js";
 import { devModeOn } from "../../devMode.js";
 import { diffGameDays } from "../../gameDates.js";
 import { putTo } from "../../net/running.js";
@@ -91,7 +92,7 @@ const TROUBLES = [
     // (Nothing to say while a warship of his is on its way to end it, or to guard the road; nor once no road of his takes any time, and there is nothing to rob.)
     const road = pirates?.unsafe.find(({ from, to }) => !goes.has(from) && !goes.has(to)); if ((pirates?.base && goes.has(pirates.base)) || !(pirates?.unsafe.length || pirates?.safe.length)) return []; if (!pirates || (!pirates.base && !road)) return [];
     const far = road && (road.to === "sun" ? road.from : road.to), armed = fleetsOf(world).some(({ ships }) => isArmed(ships)), ship = knows(world, "Cruisers", date) || armed;
-    return [{ line: road?.line || "ships", place: "", key: `pirates:${pirates.base || road.id}`, words: pirates.base ? `Pirates live at ${starSaid(pirates.base)}. One Cruiser sent there ends it.` : `Pirates are after ${road.fleet ? `the loads of ${road.fleet.name}` : `your ${goodSaid(world, road.line, date).toLowerCase()} on the way to ${starSaid(road.to)}`}. ${ship ? "" : "Find Cruisers: "}${ship ? "A" : "a"} Cruiser in port at ${starSaid(far)} keeps it safe.`, go: !ship ? { page: "research", pick: "Cruisers" } : { star: pirates.base || far, level: 2 } }];
+    return [{ line: road?.line || "ships", place: "", key: `pirates:${pirates.base || road.id}`, words: pirates.base ? `Pirates live at ${starSaid(pirates.base)}. Beat them there, and that is the end of it.` : `Pirates are after ${road.fleet ? `the loads of ${road.fleet.name}` : `your ${goodSaid(world, road.line, date).toLowerCase()} on the way to ${starSaid(road.to)}`}. ${ship ? "" : "Find Cruisers: "}${ship ? "A" : "a"} Cruiser in port at ${starSaid(far)} keeps it safe.`, go: !ship ? { page: "research", pick: "Cruisers" } : { star: pirates.base || far, level: 2 } }];
   },
   // And those who rob one of his regions of the galaxy.
   ({ world, date }) => {
@@ -99,7 +100,7 @@ const TROUBLES = [
     const pirates = farPiratesOn(world, date), goes = fleetsOf(world).filter(({ ships, order }) => isArmed(ships) && order?.do === "go").map(({ order }) => starAt(order.to));
     if (!pirates || goes.includes(pirates.base || pirates.star) || (!pirates.base && pirates.guard)) return [];
     const ship = knows(world, "Cruisers", date) || fleetsOf(world).some(({ ships }) => isArmed(ships));
-    return [{ line: "ships", place: "", key: `pirates:${pirates.base || `r${pirates.region}`}`, words: pirates.base ? `Pirates live at ${starSaid(pirates.base)}. One Cruiser sent there ends it.` : `Pirates are after the loads of ${regionName(world, pirates.region)}. ${ship ? "" : "Find Cruisers: "}${ship ? "A" : "a"} Cruiser in port at ${starSaid(pirates.star)} keeps it safe.`, go: !ship ? { page: "research", pick: "Cruisers" } : pirates.base ? { star: pirates.base, level: 2 } : { region: pirates.region, level: 4 } }];
+    return [{ line: "ships", place: "", key: `pirates:${pirates.base || `r${pirates.region}`}`, words: pirates.base ? `Pirates live at ${starSaid(pirates.base)}. Beat them there, and that is the end of it.` : `Pirates are after the loads of ${regionName(world, pirates.region)}. ${ship ? "" : "Find Cruisers: "}${ship ? "A" : "a"} Cruiser in port at ${starSaid(pirates.star)} keeps it safe.`, go: !ship ? { page: "research", pick: "Cruisers" } : pirates.base ? { star: pirates.base, level: 2 } : { region: pirates.region, level: 4 } }];
   },
   // Power, which each makes for itself.
   ({ world, date, homes }) => homes.filter((one) => stageOf(one.people) !== STAGES[0]).map((one) => ({ one, has: powerOf(world, one, date) })).filter(({ has }) => has < 0.9).map((row) => ({ ...row, own: seenTo({ world, date }, row.one, main(LINES.find((each) => each.stays))) })).filter(({ own }) => own !== "").sort((a, b) => a.has - b.has).slice(0, 1)
@@ -194,10 +195,13 @@ const stepRow = (all, step) => {
 export const shortRound = (world, star, date) => shorts({ world, date, homes: bySize(world, date).filter(({ place }) => starAt(place) === star) });
 
 // The rows to show, the first the most pressing: no more than `most`, and always one step further out among them.
+// (For one person alone: a ship to fly, a country's grip, the Net. A country that is played isn't sent to them.)
+const ONE_PERSON = new Set(["own-ship", "backer", "designs", "vault"]);
 export const nextUp = (world, player, date, most = DIALS.rows) => {
   let backers = null; const all = { world, player, date, holds: holdsOf(world, player), homes: bySize(world, date), near: () => (backers ??= backersAmong(world, { date, player })) }, rows = [], had = new Set();
   for (const trouble of all.homes.length || Object.keys(ageOf(world).worlds).length ? TROUBLES : []) for (const { bad: _bad, ...row } of trouble(all)) if (rows.length < most - 1) rows.push(row);
-  for (const step of STEPS) { if (rows.length >= most) break; if (step.key === "region" && !all.homes.some(({ place }) => starOf(place))) break; const row = stepRow(all, step); if (row && !had.has(row.go.pick || row.key)) { had.add(row.go.pick || row.key); rows.push(row); } }
+  const land = isCountrys(world, player);
+  for (const step of STEPS) { if (rows.length >= most) break; if (land && ONE_PERSON.has(step.key)) continue; if (step.key === "region" && !all.homes.some(({ place }) => starOf(place))) break; const row = stepRow(all, step); if (row && !had.has(row.go.pick || row.key)) { had.add(row.go.pick || row.key); rows.push(row); } }
   // (What he has is said once, in the first row that takes more.)
   const has = haveSaid(all.holds), first = rows.findIndex(({ words }) => words.includes(has)); return rows.map((row, at) => (at > first && first >= 0 ? { ...row, words: row.words.replace(has, "") } : row));
 };

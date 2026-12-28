@@ -3,6 +3,7 @@
 // built the same way every time. Gives { parts, frames, glass, trees, lawns, lights }.
 import { BufferAttribute, BufferGeometry, IcosahedronGeometry } from "three";
 import { hash } from "../ground/land.js";
+import { glassTower } from "./glassTower.js";
 import { ACROSS, DOME, DOME_HIGH, FLOOR, GROUND_FLOOR, hexagon, plotMiddle } from "./plan.js";
 import { builder, circle, KIND, rounded } from "./shapes.js";
 
@@ -67,6 +68,8 @@ const BUILD = {
   port(b, { x, z }, at, lights) {
     b.flat(circle(x, z, 50, 72), 0.06, road, "#5a5a5c").band(circle(x, z, 39.5, 72), circle(x, z, 38.4, 72), 0.075, paint, "#c9a24a").band(circle(x, z, 21, 72), circle(x, z, 20.5, 72), 0.075, paint, "#d8d6d0"); for (let n = 0; n < 4; n += 1) b.box(x + Math.cos((n * Math.PI) / 2) * 30, z + Math.sin((n * Math.PI) / 2) * 30, n % 2 ? 0.3 : 7, n % 2 ? 7 : 0.3, 0.06, 0.08, paint, "#d8d6d0");
     for (let n = 0; n < 24; n += 1) { const a = (n / 24) * Math.PI * 2, p = [x + Math.cos(a) * 41.5, z + Math.sin(a) * 41.5]; b.lathe(...p, [[0.06, 0.34], [0.16, 0.3]], metal, DARK, { sides: 10 }).flat(circle(...p, 0.24, 10), 0.17, lamp, "#ffd9a0"); lights.push([p[0], 0.4, p[1]]); }
+    // (Four masts with floodlights, turned to the middle.)
+    for (const way of [60, 180, 240, 322]) { const a = (way * Math.PI) / 180, c = Math.cos(a), s = Math.sin(a), p = [x + c * 52.5, z + s * 52.5]; b.bar([p[0], 0, p[1]], [p[0], 15, p[1]], 0.2, metal, STEEL, { sides: 10, r2: 0.12 }).box(...p, 0.3, 1.9, 14.6, 15.5, metal, DARK, { turn: a }); for (const k of [-1.2, 0, 1.2]) b.box(p[0] - c * 0.34 - s * k, p[1] - s * 0.34 + c * k, 0.06, 0.42, 14.75, 15.35, lamp, "#fff0d8", { turn: a }); lights.push([p[0] - c * 9, 15, p[1] - s * 9]); }
     b.lathe(x + 56, z, [[0, 4.4], [6, 3], [26, 2.6], [29, 3.4]], printed, "#d8cbb8", { sides: 32 }).lathe(x + 56, z, [[29, 6.2], [33, 7.2]], glass, "#5f7480", { sides: 32 }).lathe(x + 56, z, [[28.2, 0.1], [29, 6.4]], panel, WHITE, { sides: 32 }).lathe(x + 56, z, [[33, 7.6], [33.8, 7.4], [34.4, 3], [34.5, 0.01]], panel, WHITE, { sides: 32 }).bar([x + 56, 34, z], [x + 56, 45, z], 0.16, metal, STEEL, { r2: 0.04 });
     block(b, x - 18, z + 52, 14, 5, 2, { r: 2 }); block(b, x + 18, z - 53, 16, 4, 1, { r: 1 });
   },
@@ -76,6 +79,14 @@ const BUILD = {
   air(b, { x, z }) { for (const s of [-1, 1]) b.lathe(x + s * 23, z + 1, [[0, 21], [14, 17.6], [29, 15.4], [40, 16.4], [43.5, 17.6]], printed, "#d3c8b8", { sides: 56 }).lathe(x + s * 23, z + 1, [[43.5, 17.6], [43.5, 16.8], [36, 14]], printed, "#8b8478", { sides: 56 }); block(b, x, z + 40, 35, 6, 2, {}); block(b, x, z - 36, 20, 5, 3, { look: wall, hex: CLAY[2] }); },
   mine(b, { x, z }) { for (let n = 0; n < 5; n += 1) b.lathe(x, z, [[0.05 + n * 0.02, 48 - n * 8], [0.06 + n * 0.02, 42 - n * 8]], trodden, n % 2 ? "#5b3322" : "#7c4128", { sides: 40 }); b.lathe(x - 14, z + 8, [[0, 17], [10, 3], [10.5, 0.1]], trodden, "#7c4128", { sides: 26 }); b.box(x + 44, z - 25, 3, 3, 0, 36, metal, GOLD).box(x + 28, z - 25, 26, 1.2, 36, 38.4, metal, GOLD); block(b, x - 48, z + 12, 5, 10, 3, { look: wall, hex: CLAY[1] }); },
   site(b, { x, z }) { b.box(x - 7, z + 3, 24, 18, 0, 0.6, printed, "#a59a8c"); for (let f = 0; f < 3; f += 1) { for (const px of [-28, -14, 0, 14]) for (const pz of [-12, 3, 18]) b.box(x + px, z + pz, 0.4, 0.4, f * 4, f * 4 + 4, printed, "#b8ada0"); b.box(x - 7, z + 3, 24, 17, f * 4 + 4, f * 4 + 4.35, printed, "#b8ada0"); } b.box(x + 34, z - 8, 0.9, 0.9, 0, 58, metal, GOLD).box(x + 14, z - 8, 32, 0.7, 58, 60, metal, GOLD).bar([x - 6, 58, z - 8], [x - 6, 20, z - 8], 0.06, metal, DARK); },
+  // What the first of them landed in: their ship on its legs, three round huts joined up, and two rows of panels (ground/buildings.js has the same from the air).
+  camp(b, { x, z }) {
+    const sx = x + 21, sz = z - 15; b.lathe(sx, sz, [[6.4, 0.1], [6.4, 6], [9, 7.6], [22, 7], [29, 3.4], [31, 0.1]], panel, WHITE, { sides: 40 }).lathe(sx, sz, [[6.3, 0.1], [4.4, 2.6], [4.4, 2.3], [6.2, 0.1]], metal, DARK, { sides: 28 }).lathe(sx, sz, [[19, 7.4], [21, 7.2]], glass, "#5f7480", { sides: 40 });
+    for (const [a, c] of [[-1, -1], [1, -1], [-1, 1], [1, 1]]) b.bar([sx + a * 4.6, 8.5, sz + c * 4.6], [sx + a * 9.4, 0.3, sz + c * 9.4], 0.32, metal, STEEL, { sides: 10 }).lathe(sx + a * 9.4, sz + c * 9.4, [[0, 1.6], [0.3, 1.4], [0.5, 0.1]], metal, DARK, { sides: 20 });
+    const huts = [[-21, -12, 11], [-18, 20, 9.5], [8, 26, 8.5]]; for (const [hx, hz, r] of huts) b.lathe(x + hx, z + hz, Array.from({ length: 13 }, (_, n) => { const a = (n / 12) * (Math.PI / 2); return [Math.sin(a) * r * 0.86, Math.cos(a) * r + 0.01]; }), panel, WHITE, { sides: 44 }).lathe(x + hx, z + hz, [[2.1, r * 0.985], [3.2, r * 0.955]], glass, "#7d97a3", { sides: 44 });
+    b.box(x - 19.5, z + 5, 1.7, 8, 0, 3.4, panel, "#c9c6bf", { r: 0.8 }).box(x - 5, z + 23, 6.5, 1.7, 0, 3.4, panel, "#c9c6bf", { r: 0.8 }); for (const pz of [12, 27]) b.quad([[x + 28, 1, z + pz + 4], [x + 42, 1, z + pz + 4], [x + 42, 5, z + pz - 3], [x + 28, 5, z + pz - 3]], solar, "#fff", { both: true }).bar([x + 35, 0, z + pz], [x + 35, 3, z + pz], 0.16, metal, STEEL);
+    for (const [cx, cz, hex] of [[-3, -4, GOLD], [2, -1, "#7d7f78"], [0, 5, "#a4553c"], [6, 4, "#7d7f78"]]) b.box(x + cx, z + cz, 1.5, 1.1, 0, 1.9, panel, hex, { luck: 0.5 });
+  },
 };
 const FLOORS = { homes: [paving, PAVE], farm: [paving, "#9b8f7f"], park: [grass, LAWN], garrison: [road, "#8b8674"], port: [road, "#77746f"], mine: [trodden, SOILS] };
 
@@ -132,7 +143,7 @@ export const makeCity = function* (city) {
   for (const { at, what } of city.plots) {
     const b = builder(), mid = plotMiddle(at), [kind, hex] = FLOORS[what] || [road, "#94897b"]; b.flat(hexagon(at, 0.904), 0.004, kind, hex);
     if (what === "homes") {
-      const own = city.homes.filter((one) => Math.hypot(one.x - mid.x, one.z - mid.z) < ACROSS * 0.75), clear = (x, z, r) => own.every((one) => Math.abs(one.x - x) > one.w + r || Math.abs(one.z - z) > one.d + r);
+      const own = city.homes.filter((one) => Math.hypot(one.x - mid.x, one.z - mid.z) < ACROSS * 0.75), office = city.offices.find((one) => one.at === at), clear = (x, z, r) => own.every((one) => Math.abs(one.x - x) > one.w + r || Math.abs(one.z - z) > one.d + r) && !(office && Math.abs(x - office.x) < 26 + r && Math.abs(z - office.z) < 13.2 + r); if (office) glassTower(b, office, trees);
       for (const h of own) if (h.tower) tower(b, h, trees); else low(b, h, () => Math.hypot(h.x - mid.x, h.z - mid.z) < 30, trees);
       for (let n = 0; n < 90; n += 1) { const a = hash(n, at, 61) * 6.283, r = Math.sqrt(hash(n, at, 62)) * 50, x = mid.x + Math.cos(a) * r, z = mid.z + Math.sin(a) * r; if (!clear(x, z, 1.7) || trees.some((one) => !one.bush && Math.hypot(one.x - x, one.z - z) < 7)) continue; trees.push({ x, y: 0.3, z, r: 1.7 + hash(n, at, 63) * 1.1 }); b.box(x, z, 1.5, 1.05, 0, 0.46, printed, "#c3b199", { r: 0.5, top: grass, lid: LEAFY }); trees.push({ x: x + 0.8, y: 0.4, z, r: 0.55, bush: true }); if (n % 2) b.box(x, z + 1.75, 0.95, 0.24, 0.4, 0.48, wood, "#a5774b").box(x - 0.7, z + 1.75, 0.06, 0.2, 0, 0.4, metal, DARK).box(x + 0.7, z + 1.75, 0.06, 0.2, 0, 0.4, metal, DARK); }
     } else BUILD[what]?.(b, mid, at, lights);

@@ -28,7 +28,7 @@
 import { settleFound } from "./foundPeople.js";
 import { withRobotTexts } from "./robotPeople.js";
 import { foldName, normalizeHousehold, withPartings, withPersonRenamed, withStageRecord, withoutAdultRecords } from "./household.js";
-import { CIRCLE_MOST, ROMANTIC_STAGES, normalizeCircle, normalizePerson, saysStage, stageAllowed, stageNamed, stageSince, withStage } from "./circle.js";
+import { CIRCLE_MOST, ROMANTIC_STAGES, normalizeCircle, normalizePerson, parentsOf, saysStage, stageAllowed, stageNamed, stageSince, withStage } from "./circle.js";
 import { underAges } from "./sceneGate.js";
 import { ageNow, ageNumber, bornFromAge, isAgeless, saysUnder } from "./ages.js";
 
@@ -481,7 +481,9 @@ export const withRenamed = (world, from, to) => {
   const { [was]: mark, ...synced } = world?.circle?.synced && typeof world.circle.synced === "object" ? world.circle.synced : {};
   return {
     ...world,
-    ...(world?.circle ? { circle: { ...world.circle, synced: { ...synced, ...(mark && !synced[now] ? { [now]: mark } : {}) } } } : {}),
+    ...(world?.circle ? { circle: { ...world.circle, synced: { ...synced, ...(mark && !synced[now] ? { [now]: mark } : {}) },
+      // (And as somebody's mother or father, on their cards.)
+      ...(list(world.circle.people).some((person) => parentsOf(person).some((name) => foldName(name) === was)) ? { people: world.circle.people.map((person) => (person?.parents ? { ...person, parents: parentsOf(person).map((name) => (foldName(name) === was ? line(to, 80) : name)).join(", ") } : person)) } : {}) } } : {}),
     ...(world?.household ? { household: withPersonRenamed(world.household, from, to, { born: list(world?.circle?.people).find((person) => foldName(person?.name) === was)?.born || "" }) } : {}),
     // Historical memories are indexed by participant name. A card rename
     // must keep those links and pending correspondence attached to the same

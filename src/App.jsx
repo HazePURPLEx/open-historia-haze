@@ -31,7 +31,6 @@ import { isWebsiteBuild } from "./runtime/websiteBuild.js";
 import { buildShowsUpdateNotices, pendingUpdates, previewedUpdates, rememberUpdate, skipOldUpdates } from "./Game/GameUI/updates/updateNotices.js";
 import { firstSetupDue } from "./runtime/firstSetupDue.js";
 import { appBuildId } from "./runtime/buildId.js";
-import { announceMapRerender } from "./runtime/mapReadiness.js";
 import { prefetchGameplay } from "./Game/AI/gameplayLazy.js";
 import { isConstrainedDevice } from "./runtime/deviceProfile.js";
 
@@ -147,10 +146,6 @@ function GameApp() {
     rememberVaultDoorBuild(doorBuildRef.current);
     doorGone();
   }, [doorGone]);
-  const [isGlobeEnabled, setIsGlobeEnabled] = useState(() => {
-    const saved = localStorage.getItem("Globe");
-    return saved !== null ? JSON.parse(saved) : false;
-  });
   const [isTerrainEnabled, setIsTerrainEnabled] = useState(() => {
     const saved = localStorage.getItem("Terrain");
     if (saved !== null) return JSON.parse(saved);
@@ -164,26 +159,6 @@ function GameApp() {
   // the map ~8 times — the repeated flashing/reloading. The game id changes once,
   // when the new game activates, so the map remounts exactly once.
   const { activeGameId } = useLibraryState();
-
-  // Switching the globe on or off replaces the map instance (World.jsx keys it
-  // on the projection): a full redraw of the world, covered by the same opening
-  // screen a game gets. Announced BEFORE the state changes, so the new
-  // instance's readiness marks land after the reset rather than under it.
-  const globeRef = useRef(isGlobeEnabled);
-  useEffect(() => {
-    globeRef.current = isGlobeEnabled;
-  }, [isGlobeEnabled]);
-  const setGlobeEnabled = useCallback((next) => {
-    const value = typeof next === "function" ? next(globeRef.current) : Boolean(next);
-    // Switched from the main menu's Settings before any game was opened, there
-    // is no map to redraw and nothing for the opening screen to cover.
-    if (value !== globeRef.current && hasEnteredGame()) announceMapRerender();
-    setIsGlobeEnabled(value);
-  }, []);
-
-  useEffect(() => {
-    localStorage.setItem("Globe", JSON.stringify(isGlobeEnabled));
-  }, [isGlobeEnabled]);
 
   useEffect(() => {
     localStorage.setItem("Terrain", JSON.stringify(isTerrainEnabled));
@@ -262,7 +237,6 @@ function GameApp() {
       <WorldMap
       key={`map-${activeGameId || "default"}`}
       mapRef={mapRef}
-      projection={isGlobeEnabled ? "globe" : "mercator"}
       terrainEnabled={isTerrainEnabled}
       onInitialIdle={handleFirstWorldIdle}
       />
@@ -272,10 +246,8 @@ function GameApp() {
     {menuReady && (
       <UI
       key={`ui-${activeGameId || "default"}`}
-      isGlobeEnabled={isGlobeEnabled}
       isTerrainEnabled={isTerrainEnabled}
       mapRef={mapRef}
-      setIsGlobeEnabled={setGlobeEnabled}
       setIsTerrainEnabled={setIsTerrainEnabled}
       />
     )}

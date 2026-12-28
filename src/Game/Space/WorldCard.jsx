@@ -2,7 +2,7 @@
 // What is known of it, what he has there, whose its lands are, how to go, and what it takes to make it green: of one of the Sun's worlds, of a world
 // round another star, or of Nova Prime (NovaCard.jsx). With one of its lands picked (`at.spot`) it is that land's card. The Earth has its own (EarthCard.jsx).
 import React, { useMemo, useState } from "react";
-import { fortuneOf } from "../../runtime/character.js";
+import { fortuneOf } from "../../runtime/space/purse.js";
 import { ENGINES, kmBetween } from "../../runtime/space/orbits.js";
 import { normalizeSpace } from "../../runtime/space/atWork.js";
 import { placeAt, PLACES } from "../../runtime/space/places.js";
@@ -21,7 +21,8 @@ import { worldOf } from "../../runtime/space/age/whereHe.js";
 import { craftOn, happened, homeOn, needsFor, newName, priceOf, siteOf, waysTo, withCraft } from "../../runtime/space/program.js";
 import { BasesHere, NeedsSite, NewBase, YoursHere } from "./Bases.jsx";
 import { GreenHere } from "./GreenCard.jsx";
-import { GoYourself, WhereYouAre, YouThere } from "./Him.jsx";
+import { WhereYouAre, YouThere } from "./Him.jsx";
+import { OnePerson } from "./OnePerson.jsx";
 import { Governor, whoGoes } from "./Governor.jsx";
 import { EarthStopped } from "./SpaceTime.jsx";
 import { LifeHere } from "./life/LifePage.jsx";
@@ -56,8 +57,7 @@ function SunWorld({ pick, form, ...shared }) {
   const { place, world, when, said } = shared, { date } = when, here = PLACES[place], km = place === "moon" ? 0 : kmBetween("earth", place, date), found = happened(world, "", date).filter((row) => row.place === place && row.find), craft = normalizeSpace(world?.hisSpace).craft.filter((one) => one.to === place && one.kind !== "satellites" && craftOn(one, date).state !== "home"), [open, setOpen] = useState(pick);
   // (What it was like as it was found is no longer so once he has made something of it.)
   const stage = stageOfWorld(barsOf(world, place, date)).key, says = isHollow(world, place) ? HOLLOW : isShaded(world, place) ? "Dark, and under frost from pole to pole." : (stage !== stageOfWorld(asFound(place)).key && NOW_SAYS[stage]) || here.says;
-  // (How to get there comes first, till somebody of his lives there.)
-  const lives = homesOn(world, place, date).length > 0, more = <GreenHere {...shared} />, going = <GoYourself place={place} world={world} when={when} said={said} go={shared.go} />, vault = vaultOf(world)?.place === place ? <VaultCard world={world} when={when} said={said} /> : null;
+  const lives = homesOn(world, place, date).length > 0, more = <GreenHere {...shared} />, vault = vaultOf(world)?.place === place ? <VaultCard world={world} when={when} said={said} /> : null;
   // (The Vault stands first once he has what opens it, and before what a journey takes until then; opened, it has no hurry.)
   const now = Boolean(vault) && !vaultOf(world).opened && Boolean(vaultKeyOf(world));
   return <>
@@ -71,7 +71,6 @@ function SunWorld({ pick, form, ...shared }) {
     <YoursHere {...shared} />
     <Governor world={world} post={place} when={when} said={said} go={shared.go} onUp={(post) => shared.go(whoGoes(post))} />
     <Lines world={world} date={date} at={place} />
-    {lives && going}
     <BasesHere {...shared} land="" />
     <TheirsHere {...shared} />
     <LandsList {...shared} />
@@ -80,7 +79,6 @@ function SunWorld({ pick, form, ...shared }) {
     <Go {...shared} />
     <NewBase key={form} {...shared} sent={form === "base"} />
     {fleetsOf(world).length > 0 && <SendHere {...shared} />}
-    {!lives && going}
     {!lives && more}
     {vaultOf(world)?.opened && vault}
     <DestroyIt {...shared} />
@@ -116,7 +114,7 @@ function StarWorld(shared) {
     {seen && <LandsList {...shared} />}
     {seen && <GreenHere {...shared} />}
     <SendHere {...shared} />
-    {seen && <YouThere place={place} world={world} when={when} said={said} />}
+    {seen && <OnePerson {...{ world }} player={shared.player}><YouThere place={place} world={world} when={when} said={said} /></OnePerson>}
     <DestroyIt {...shared} />
     <FreezeIt {...shared} />
     <WorkIt {...shared} />
@@ -128,7 +126,7 @@ function Go({ place, world, player, when, said, go, map, onTree }) {
   const { date } = when, [kind, setKind] = useState("probe"), [home, setHome] = useState(false), [engine, setEngine] = useState(""), [engines, setEngines] = useState(false), [name, setName] = useState(""), crew = kind === "crew", near = Boolean(PLACES[place].near);
   const ways = useMemo(() => waysTo(world, place, date, { people: crew }), [world, place, date, crew]), way = ways.find((one) => one.engine === engine) || ways[0], back = way ? homeOn(world, place, way.arrives, { people: crew }) : "", needs = needsFor(world, place, { people: crew }), price = crew ? priceOf.crew(world, place, 4, date) : priceOf.probe(world, place, { home }, date), holds = fortuneOf(world, player), poor = Number.isFinite(holds) && holds !== null && holds < price, site = siteOf(world);
   return <article>
-    <small>Go there</small>
+    <small>Send something there</small>
     <div className="oh-space-jobs" data-two="" role="group" aria-label="Who goes"><button type="button" aria-pressed={!crew} onClick={() => setKind("probe")}><b>A craft with nobody aboard</b><span>It looks, and tells you what it finds.</span></button><button type="button" aria-pressed={crew} onClick={() => setKind("crew")}><b>Four people</b><span>There, and home again.</span></button></div>
     {needs.length > 0 ? <Further world={world} player={player} when={when} said={said} onTree={onTree} only={needs} /> : <>
       {/* (The quickest by itself: every one of them costs the same.) */}

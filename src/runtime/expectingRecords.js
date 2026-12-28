@@ -135,8 +135,8 @@ export const chanceOn = (name, date) => {
 };
 
 // --- The birth ------------------------------------------------------------------------------------
-const GIRLS = Object.freeze("Ada Alice Amelia Anna Beatrice Bella Charlotte Clara Daisy Eleanor Eliza Elsie Emily Esme Eva Evie Florence Freya Grace Hannah Hazel Imogen Iris Isla Ivy Jessica Lily Lola Lottie Maisie Margot Matilda Nancy Nora Olive Phoebe Poppy Rosa Rose Ruby Sadie Sophia Thea Violet Willow".split(" "));
-const BOYS = Object.freeze("Albert Alfie Archie Arthur Benjamin Caleb Charlie Daniel Edward Elliot Ethan Felix Finn Freddie George Harry Henry Hugo Isaac Jack Jacob James Jasper Joseph Joshua Jude Leo Louis Luca Max Noah Oliver Oscar Ralph Reuben Rory Samuel Sebastian Stanley Theo Thomas Toby Wilfred William".split(" "));
+export const GIRLS = Object.freeze("Ada Alice Amelia Anna Beatrice Bella Charlotte Clara Daisy Eleanor Eliza Elsie Emily Esme Eva Evie Florence Freya Grace Hannah Hazel Imogen Iris Isla Ivy Jessica Lily Lola Lottie Maisie Margot Matilda Nancy Nora Olive Phoebe Poppy Rosa Rose Ruby Sadie Sophia Thea Violet Willow".split(" "));
+export const BOYS = Object.freeze("Albert Alfie Archie Arthur Benjamin Caleb Charlie Daniel Edward Elliot Ethan Felix Finn Freddie George Harry Henry Hugo Isaac Jack Jacob James Jasper Joseph Joshua Jude Leo Louis Luca Max Noah Oliver Oscar Ralph Reuben Rory Samuel Sebastian Stanley Theo Thomas Toby Wilfred William".split(" "));
 const fold = (value) => line(value, 120).toLowerCase();
 const first = (name) => line(name, 80).split(" ")[0];
 // A name she gives: the first of the list, from a place of its own, that nobody in `taken` has.

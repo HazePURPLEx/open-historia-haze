@@ -48,7 +48,7 @@ const unique = (rows) => { const seen = new Set(); return rows.filter((one) => o
 const seen = new WeakMap();
 export const normalizeSpace = (raw) => {
   if (!raw || typeof raw !== "object" || Array.isArray(raw)) return { site: null, craft: [], bases: [], jobs: {}, business: null, on: "" };
-  if (!seen.has(raw)) { const age = normalizeAge(raw.age); seen.set(raw, { site: spot(raw.site), craft: unique(list(raw.craft).map(craftOf)).slice(-CRAFT_MOST), bases: unique(list(raw.bases).map(baseOf)).slice(0, 60), jobs: Object.fromEntries(Object.entries(raw.jobs && typeof raw.jobs === "object" ? raw.jobs : {}).filter(([id, one]) => clean(id) && JOBS[one?.job]).map(([id, one]) => [id, { job: one.job, since: day(one.since) }])), business: day(raw.business?.since) ? { since: raw.business.since } : null, on: day(raw.on), ...(age ? { age } : {}) }); }
+  if (!seen.has(raw)) { const age = normalizeAge(raw.age); seen.set(raw, { site: spot(raw.site), craft: unique(list(raw.craft).map(craftOf)).slice(-CRAFT_MOST), bases: unique(list(raw.bases).map(baseOf)).slice(0, 60), jobs: Object.fromEntries(Object.entries(raw.jobs && typeof raw.jobs === "object" ? raw.jobs : {}).filter(([id, one]) => clean(id) && JOBS[one?.job]).map(([id, one]) => [id, { job: one.job, since: day(one.since) }])), business: day(raw.business?.since) ? { since: raw.business.since } : null, on: day(raw.on), ...(Number.isFinite(raw.purse) && raw.purse >= 0 ? { purse: raw.purse } : {}), ...(age ? { age } : {}) }); }
   return seen.get(raw);
 };
 // The record with its space age changed (or gone: null), as read already: the ships and bases beside it are not read over again.
