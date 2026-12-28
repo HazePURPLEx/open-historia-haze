@@ -6,7 +6,7 @@ ground = bpy.data.materials.new("dust"); N = Nodes(ground); at = N.add("ShaderNo
 HOUSES = {"dhorn": (0.5, 1.0, 1.0), "varr": (0.452, 1.15, 0.9), "third": (0.98, 0.72, 1.0), "fourth": (0.74, 0.8, 0.8)}   # the colour of a house's fire: how far its hue is turned (0.5 = as in the sculpt), how strong, how bright
 def get(name, house="dhorn", fire=1.0, wears=None, dull=0.0, tall=1.0):
     """fire: how much of it shows, by rank; wears: which pieces of armour she has on; dull: 0 the black and gilt of a lord, 1 the plain worn iron of a common soldier."""
-    who = name.split("-")[0]; b = Body(f"{bodies}/{name}-b.blend", who, TALL[who] * tall); hue, much_, bright = HOUSES[house]; done = set()
+    who = name.split("-")[0]; b = Body(f"{bodies}/{name}-b.blend", who, TALL[who] * tall); hue, much_, bright = HOUSES[house]; hue += {"varr": -0.014 if who == "man" else 0.008}.get(house, 0); done = set()
     for o in list(b.all):
         if o.type != "MESH": continue
         if wears is not None and o.name.split(".")[0][:-1] in ("shoulder", "fore", "shin", "hip") and o.name.split(".")[0][:-1] not in wears: o.hide_render = True
@@ -21,11 +21,11 @@ def get(name, house="dhorn", fire=1.0, wears=None, dull=0.0, tall=1.0):
             if p.inputs["Emission Color"].links: p.inputs["Emission Strength"].default_value = (5.0 if hers else 7.0) * fire
     return b
 cast = {"walk": [("man", "man-walk", -0.95, 0.0, 0.0), ("woman-armour", "woman-walk", 0.95, 0.35, 0.3)], "his": [("man", "man-blow", 0, 0, 0)], "hers": [("woman", "woman-blow", 0, 0, 0)], "women": [("woman", "woman-stand", -0.72, 0, 0), ("woman-armour", "woman-stand", 0.72, 0, 0)], "ranks": [("man", "man-stand", -3.55, 0, 0, dict(fire=0.10, dull=1.0, tall=0.93)), ("man", "man-stand", -2.05, 0.1, 0, dict(fire=0.45, dull=0.5, tall=0.97)), ("man", "man-stand", -0.55, 0, 0, dict(fire=1.25, tall=1.03)), ("woman", "woman-stand", 0.95, 0, 0), ("woman-armour", "woman-stand", 2.25, 0.1, 0, dict(fire=0.45, dull=0.5, wears=("fore", "shin"))), ("woman-armour", "woman-stand", 3.60, 0, 0, dict(fire=1.25))],
-    "houses": [(k, f"{k.split('-')[0]}-stand", -3.95 + 2.25 * i + 0.0 + 1.12 * j, 0.55 * j, 0, dict(house=h)) for i, h in enumerate(HOUSES) for j, k in enumerate(("man", "woman-armour"))], "pair": [("man", "man-stand", -0.62, 0, 0), ("woman-armour", "woman-stand", 0.72, 0.1, 0)]}[view]; who = [(get(a, **(dress[0] if dress else {})), MOVES[m], x, y, late) for a, m, x, y, late, *dress in cast]; long_ = 2.6 if view == "walk" else who[0][1][1]
+    "houses": [(k, f"{k.split('-')[0]}-stand", -3.72 + 2.2 * i + 1.10 * j, 0.55 * j, 0, dict(house=h)) for i, h in enumerate(HOUSES) for j, k in enumerate(("man", "woman-armour"))], "pair": [("man", "man-stand", -0.62, 0, 0), ("woman-armour", "woman-stand", 0.72, 0.1, 0)]}[view]; who = [(get(a, **(dress[0] if dress else {})), MOVES[m], x, y, late) for a, m, x, y, late, *dress in cast]; long_ = 2.6 if view == "walk" else who[0][1][1]
 def act(t):
     for b, (f, _), x, y, late in who: p, at, face = f(b, t + late); b.put(p, (x + at[0], y + at[1]), face)
 speed = who[0][0].scale * 0.50 / 0.62 / 1.3 if view == "walk" else 0
 lamp("SUN", (22, 34, 12), (0, 0, 0), 6.0, (1, 0.62, 0.36), 0.03); keys = [lamp("AREA", (-4.2, -5.5, 4.4), (0, 0, 1.3), 520, (1.0, 0.92, 0.84), 2.2), lamp("AREA", (4, -5, 1.4), (0.3, 0, 1.4), 170, (0.75, 0.86, 1.0), 3)]
-eye = {"walk": ((1.5, -6.9, 1.0), (0.05, 0, 1.27), 45), "his": ((-4.3, -4.7, 1.0), (0.0, -0.40, 1.32), 38), "hers": ((-4.9, -4.0, 0.95), (0, 0.05, 1.50), 36)}.get(view, ((0.5, -6.4, 1.15), (0.0, 0, 1.30), 62) if view in ("women", "pair") else ((0.4, -11.5, 1.35), (0.05, 0, 1.28), 47)); camera(eye[0], eye[1], eye[2], 6.5, 4.0); cam = bpy.context.scene.camera; hold = cam.location.copy()
+eye = {"walk": ((1.5, -6.9, 1.0), (0.05, 0, 1.27), 45), "his": ((-4.3, -4.7, 1.0), (0.0, -0.40, 1.32), 38), "hers": ((-4.9, -4.0, 0.95), (0, 0.05, 1.50), 36)}.get(view, ((0.5, -6.4, 1.15), (0.0, 0, 1.30), 62) if view in ("women", "pair") else ((0.4, -11.5, 1.35), (0.05, 0, 1.28), 47 if view == "ranks" else 44)); camera(eye[0], eye[1], eye[2], 6.5, 4.0); cam = bpy.context.scene.camera; hold = cam.location.copy()
 frames = [int(v) for v in sys.argv[7:]] or [k for k in range(round(long_ * 24)) if not os.path.exists(f"{out}/{view}-{k:04d}.jpg")]
 for k in frames: act(k / 24); cam.location = hold + Vector((0, -speed * k / 24, 0)); shoot(f"{out}/{view}-{k:04d}.jpg", 1.0, bloom=0.10, grade=((0.97, 1.0, 1.04), (1.03, 1.0, 0.96)), dark=0.45, crush=0.012)

@@ -42,3 +42,18 @@ MOVES["woman-blow"] = (blow([(0, ready), (0.2, ready), (0.65, drawn), (0.75, dra
 stand_him = {"L": (0.03, -0.05, 0, 0), "R": (-0.03, 0.05, 0, 0), "sink": 0.02, "hips": (0, 0, 6), "chest": (-2, 0, 4), "neck": (2, 0, -4), "head": (2, 0, 0), "armL": (-10, -10, 0), "foreL": (-22, 0, 0), "armR": (4, 10, 0), "foreR": (-20, 0, 0), "look": 1.0}
 stand_her = {"L": (0.03, 0.05, 0, 0), "R": (-0.02, -0.06, 0, 0), "sink": 0.025, "shift": (-0.02, 0), "hips": (0, 4, -8), "spine": (0, -4, 0), "chest": (-3, -2, -4), "neck": (2, 0, 6), "head": (3, 0, 0), "armL": (6, -14, 0), "foreL": (-30, 0, 0), "armR": (-6, 12, 0), "foreR": (-26, 0, 0), "look": 1.0}
 MOVES["man-stand"] = (blow([(0, stand_him), (1, stand_him)]), 1.0); MOVES["woman-stand"] = (blow([(0, stand_her), (1, stand_her)], lambda b, t: [(0.45 * math.sin(2.2 * i / 9), math.cos(1.2 * i / 9), -0.9 + 1.5 * i / 9) for i in range(len(b.tails))]), 1.0)
+# Thaleira of the green Liss: an upright, unhurried walk; her hair and cape come after her.
+TALL["queen"] = 1.95
+def flow(t, beat, hair=4.0, cape=5.0, lift=0.0):
+    out = {}; w = 2 * math.pi * t / beat
+    for c, n, much, late in (("hair", 4, hair, 0.0), ("hairR", 3, hair * 1.1, 0.5), ("hairL", 3, hair * 1.1, -0.5), ("cape", 3, cape, 0.3), ("capeR", 3, cape * 1.15, 0.9), ("capeL", 3, cape * 1.15, -0.3)):
+        for i in range(n): k = (0.35 + 0.65 * i / (n - 1)) * much; out[f"{c}{i + 1}"] = (k * 0.8 * math.sin(2 * w - 0.9 * i - late) + (lift if c[:4] == "cape" and i == 0 else 0), k * 0.7 * math.sin(w - 0.8 * i - late), k * 0.5 * math.sin(w - 0.9 * i - late))
+    return out
+stride_ = walk(0.40, 1.15, 3.2, 0.012, 13, 1)
+def queen_walk(b, t):
+    p, at, face = stride_(b, t); base = b.head["footL"], b.head["footR"]; mid = (b.toe["L"].y + b.toe["R"].y) / 2
+    for q, x in (("L", -0.085), ("R", 0.055)): a = p[q]; p[q] = (x, a[1] + mid - b.toe[q].y, a[2] * 0.75, a[3] * 0.8)   # (the sculpt stands with one foot before the other)
+    p.update(flow(t, 1.15)); p["armR"] = (p["armR"][0] - 2, 3, 0); p["armL"] = (p["armL"][0], -2, 0); p["foreL"] = (p["foreL"][0] + 6, 0, 0); p["foreR"] = (p["foreR"][0] + 6, 0, 0); p["look"] = 1.0; return p, at, face
+def queen_stand(b, t):
+    w = 2 * math.pi * t / 4.0; p = {"L": (0, 0, 0, 0), "R": (0, 0, 0, 0), "sink": 0.006 + 0.003 * math.sin(w), "hips": (0, 1.0 * math.sin(w / 2), 0), "chest": (-1.2 * math.sin(w), 0, 0), "head": (0, 0, 14 * math.sin(w / 2)), "look": 1.0, "armL": (-1.5 * math.sin(w), 0, 0), "armR": (1.5 * math.sin(w), 0, 0)}; p.update(flow(t, 2.0, 2.4, 3.2)); return p, (0, 0), 0
+MOVES["queen-walk"] = (queen_walk, 1.15); MOVES["queen-stand"] = (queen_stand, 4.0)
