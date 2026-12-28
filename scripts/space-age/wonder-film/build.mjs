@@ -11,4 +11,4 @@ fs.writeFileSync(path.join(out, "index.html"), '<!doctype html><meta charset="ut
 for (const world of ["earth", "mars", "moon", "nova", "space/giants", "space-age/found-ships"]) fs.cpSync(path.join(root, "public", world), path.join(out, world), { recursive: true });
 const { features } = JSON.parse(fs.readFileSync(path.join(root, "server/seed/default/cities.geojson"), "utf8")); fs.writeFileSync(path.join(out, "earth", "towns.json"), JSON.stringify(features.map(({ geometry, properties }) => [Number(geometry.coordinates[0].toFixed(2)), Number(geometry.coordinates[1].toFixed(2)), properties.population || 0])));
 // (The light models are with the project's files, not here: a folder in LIGHT.)
-if (process.env.LIGHT) for (const [name, file] of [["drone", "repair-drone"], ["maw", "maw"], ["weaver", "stormweaver"], ["jelly", "jellyfish"]]) fs.copyFileSync(path.join(process.env.LIGHT, `${file}-light.glb`), path.join(out, `${name}.glb`));
+if (process.env.LIGHT) for (const [name, file] of [["drone", "repair-drone"], ["maw", "maw"], ["weaver", "stormweaver"]]) fs.copyFileSync(path.join(process.env.LIGHT, `${file}-light.glb`), path.join(out, `${name}.glb`));
