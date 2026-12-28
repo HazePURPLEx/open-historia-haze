@@ -21,7 +21,7 @@ test("he can talk to whoever he looks at from near, and they look at each other"
 test("whoever works where there is no dome is met in the streets, and nobody he knows is missing", () => {
   const scene = new Scene(), walk = { scene, stuff: new MeshBasicMaterial(), light: { intensity: 1, color: new Color() }, all: { airy: { value: { y: 1 } }, indoors: {}, lamps: {}, sunTint: { value: new Color() } } }, one = (name, what) => ({ name, who: "", kind: "friend", spot: { at: "work", what }, lives: true, says: "", age: 30 });
   for (const [bars, there] of [[{ air: 0.03, warmth: 0.3, water: 0.1, life: 0 }, "street"], [{ air: 1, warmth: 1, water: 1, life: 1 }, "work"]]) {
-    const city = cityOf({ plots, bars }), { folk } = createTown({ walk, city, solid: solidOf(city), people: [one("Ada Moss", "power"), one("Ben Hale", "farm")], hour: 11 });
+    const city = cityOf({ plots, bars }), { folk } = createTown({ light: false, walk, city, solid: solidOf(city), people: [one("Ada Moss", "power"), one("Ben Hale", "farm")], hour: 11 });
     assert.deepEqual(folk.map(({ name, spot, stays }) => [name, spot.at, stays]), [["Ada Moss", there, there === "work"], ["Ben Hale", "work", true]]);
   }
 });
