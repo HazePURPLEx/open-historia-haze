@@ -3,6 +3,7 @@
 // ships and shots stop at it. Its shape and pictures are made by scripts/space-age/pirates/rock.py; without them the battle is fought all the same, with nothing there.
 import * as THREE from "three";
 import { NOISE, SEEN } from "../../works/real/kit.js";
+import { STONE, stoneOf, stoneReady } from "../../parts/stone.js";
 import { METRES } from "../../../../runtime/space/shipSizes.js";
 
 const BASE = `${import.meta.env?.BASE_URL || "/"}space-age/pirates/`, V = (x = 0, y = 0, z = 0) => new THREE.Vector3(x, y, z);
@@ -13,7 +14,7 @@ let kept = null;
 const picture = (loader, name) => loader.loadAsync(`${BASE}${name}.webp`).then((one) => { one.wrapS = one.wrapT = THREE.RepeatWrapping; one.flipY = false; one.anisotropy = 4; one.needsUpdate = true; return one; });
 /** Its shape and its two pictures, fetched once: null where they can't be had. */
 export const loadLair = () => (kept ||= (async () => {
-  const loader = new THREE.TextureLoader(), [answer, stone, bumps] = await Promise.all([fetch(`${BASE}rock.bin`), picture(loader, "rock"), picture(loader, "rock-bumps")]); if (!answer.ok) throw new Error(`The rock: ${answer.status}`);
+  const loader = new THREE.TextureLoader(), [answer, stone, bumps] = await Promise.all([fetch(`${BASE}rock.bin`), picture(loader, "rock"), picture(loader, "rock-bumps"), stoneReady()]); if (!answer.ok) throw new Error(`The rock: ${answer.status}`);
   return { ...readRock(await answer.arrayBuffer()), stone, bumps };
 })().catch((error) => { console.warn("[lair]", error); kept = null; return null; }));
 /** What rock.py wrote: { spots, corners, ground, lamps, at, normal, uv, index }. */
@@ -36,17 +37,17 @@ export const postsOn = ({ at, normal }, many = 8) => Array.from({ length: many }
   const spot = V(at[best], at[best + 1], at[best + 2]).divideScalar(32767), up = V(normal[best], normal[best + 1], normal[best + 2]).normalize().multiplyScalar(0.35).add(V(x * 1.3, y * 1.3, 1)).normalize(); return { at: spot.multiplyScalar(Math.max(1, 0.906 / spot.length())), up };
 });
 
-const VERTEX = "varying vec3 o, p, n; varying vec2 q; void main() { o = position; q = uv; n = normalize(mat3(modelMatrix) * normal); vec4 w = modelMatrix * vec4(position, 1.); p = w.xyz; gl_Position = projectionMatrix * viewMatrix * w; }";
+const VERTEX = "varying vec3 o, p, n, m; varying vec2 q; varying mat3 turn; void main() { o = position; m = normal; turn = mat3(normalize(modelMatrix[0].xyz), normalize(modelMatrix[1].xyz), normalize(modelMatrix[2].xyz)); q = uv; n = normalize(mat3(modelMatrix) * normal); vec4 w = modelMatrix * vec4(position, 1.); p = w.xyz; gl_Position = projectionMatrix * viewMatrix * w; }";
 /** `made`: loadLair's; `all`: the lights of a battle (scene.js); `ball`: lairBall's; `from`: where the first side comes from. { group, posts (where turrets stand on it, for battle.js), set({ eye, seconds, sparks }), dispose }. */
 export const createLair = (made, all, ball, from) => {
   const group = new THREE.Group(), rock = new THREE.BufferGeometry(); rock.setAttribute("position", new THREE.BufferAttribute(made.at, 3, true)); rock.setAttribute("normal", new THREE.BufferAttribute(made.normal, 3, true)); rock.setAttribute("uv", new THREE.BufferAttribute(made.uv, 2, true)); rock.setIndex(new THREE.BufferAttribute(made.index, 1));
   const { ground, lamps } = made, lit = { sun: all.sun, eye: all.eye, earth: all.earth, below: all.below, seconds: all.seconds };
-  const stone = new THREE.ShaderMaterial({ uniforms: { ...lit, stone: { value: made.stone }, bumps: { value: made.bumps } }, vertexShader: VERTEX, fragmentShader: `precision highp float; varying vec3 o, p, n; varying vec2 q; uniform vec3 sun, eye, earth, below; uniform sampler2D stone, bumps; ${NOISE} ${SEEN}
+  const stone = new THREE.ShaderMaterial({ uniforms: { ...lit, ...stoneOf(), stone: { value: made.stone }, bumps: { value: made.bumps } }, vertexShader: VERTEX, fragmentShader: `precision highp float; varying vec3 o, p, n, m; varying vec2 q; varying mat3 turn; uniform vec3 sun, eye, earth, below; uniform sampler2D stone, bumps; ${NOISE} ${SEEN} ${STONE}
     void main() { float in_ = length(o.xy); if (o.z > 0. && in_ < ${MOUTH.toFixed(3)}) discard; float near = smoothstep(1.5, .3, distance(eye, p) / 240.); vec3 v = normalize(eye - p), f = normalize(n), g = f, k = texture2D(bumps, q, 1.6 + 2. * near).xyz * 2. - 1.;
       vec3 a = dFdx(p), b = dFdy(p); vec2 s = dFdx(q), t = dFdy(q); vec3 c1 = cross(b, f), c2 = cross(f, a), x = c1 * s.x + c2 * t.x, y = c1 * s.y + c2 * t.y; float big = inversesqrt(max(max(dot(x, x), dot(y, y)), 1e-12)); f = normalize(mat3(x * big, y * big, f) * vec3(k.xy * 1.15, k.z));
-      // (Close by, its pictures are too coarse: grain of its own takes over there.)
-      float grain = cloudy(o * 60., 5), fine = cloudy(o * 260., 4); f = normalize(f + near * .9 * (vec3(cloudy(o * 60. + vec3(.35, 0., 0.), 5), cloudy(o * 60. + vec3(0., .35, 0.), 5), cloudy(o * 60. + vec3(0., 0., .35), 5)) - grain) * -2.4);
-      vec3 c = pow(texture2D(stone, q, .8 + 2.6 * near).rgb, vec3(2.)) * vec3(3.5, 3.1, 2.75) * (.72 + .55 * cloudy(o * 5.5, 4)) * mix(1., .55 + .5 * grain + .4 * fine, near); float nl = max(0., dot(f, sun)) * smoothstep(-.06, .2, dot(g, sun)); vec3 h = normalize(sun + v), light = c * (vec3(1., .95, .87) * nl * 2.3 + below * .7 * max(0., dot(f, earth) * .8 + .2) + vec3(.016, .019, .026)) + vec3(.05) * pow(max(0., dot(f, h)), 14.) * nl;
+      // (Close by, its own pictures are too coarse: real rock takes over there, in its real size.)
+      vec3 tone, face; stoneAt(o * ${(WIDE * METRES).toFixed(1)}, normalize(m), distance(eye, p) * ${METRES.toFixed(2)}, tone, face); f = normalize(mix(f, normalize(n), near * .97) + (turn * face - normalize(n)) * mix(.35, 1., near));
+      vec3 c = pow(texture2D(stone, q, .8 + 4.6 * near).rgb, vec3(2.)) * vec3(3.5, 3.1, 2.75) * (.72 + .55 * cloudy(o * 5.5, 4)); c = mix(c, vec3(dot(c, vec3(.33))) * vec3(1.06, 1., .93), .6 * near) * mix(vec3(1.), tone, .4 + .6 * near); float nl = max(0., dot(f, sun)) * smoothstep(-.06, .2, dot(g, sun)); vec3 h = normalize(sun + v), light = c * (vec3(1., .95, .87) * nl * 2.3 + below * .7 * max(0., dot(f, earth) * .8 + .2) + vec3(.016, .019, .026)) + vec3(.05) * pow(max(0., dot(f, h)), 14.) * nl;
       // (The lamps of the way in fall on the stone round it.)
       if (o.z > 0.) light += c * vec3(1.6, .72, .24) * .9 * exp(-(in_ - ${MOUTH.toFixed(3)}) * 30.) * max(0., .35 + .65 * dot(normalize(vec3(-o.xy, .05)), normalize(o * .2 + vec3(0., 0., .2)))); gl_FragColor = vec4(seenAs(light), 1.); }` });
   // The way in: walls of old steel with ribs, a row of lamps on each side that goes far inside, and the dark at the end of it.

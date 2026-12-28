@@ -42,6 +42,7 @@ export const createGuns = (all, rooms) => {
     const its = LOOKS[look], make = MAKES[its.make], set = sets.get(its.make), stuff = set.stuff(), coat = paint(all, its, stuff), pieces = {}; stuff.dispose(); empty.push(coat);
     const list = (from, many, material) => { const shape = from.clone(), state = new THREE.InstancedBufferAttribute(new Float32Array(many * 4), 4); state.setUsage(THREE.DynamicDrawUsage); shape.setAttribute("state", state); const mesh = new THREE.InstancedMesh(shape, material, many); mesh.instanceMatrix.setUsage(THREE.DynamicDrawUsage); mesh.frustumCulled = false; mesh.count = 0; group.add(mesh); empty.push(shape, mesh); return { mesh, state, many }; };
     for (const name of set.names) pieces[name] = list(set.shape(name), name === "blade" ? room * 4 : room, coat);
+    if (make.head) { const pad = new THREE.CylinderGeometry(9.5, 11, 14, 20).translate(0, -6.9, 0), { uv } = pad.attributes; for (let n = 0; n < uv.count; n += 1) uv.setXY(n, 0.02, 0.02); empty.push(pad); pieces.pad = list(pad, room, coat); }
     if (make.lens) { const glass = new THREE.ShaderMaterial({ ...GLASS, side: THREE.DoubleSide, uniforms: { sun: all.sun, eye: all.eye, glow: { value: V(...its.glow) }, mark: { value: V(...its.mark) } } }), disc = new THREE.SphereGeometry(1, 28, 6, 0, Math.PI * 2, 0, Math.PI / 2).rotateX(Math.PI / 2).scale(1, 1, 0.16); empty.push(glass, disc); pieces.lens = list(disc, room * make.lens.length * 2, glass); }
     const front = set.shape(make.barrels ? "barrels" : make.head ? "head" : "body"); front.computeBoundingBox(); kinds.set(look, { make, pieces, muzzle: front.boundingBox.min.z });
   }
@@ -50,9 +51,9 @@ export const createGuns = (all, rooms) => {
   return {
     group,
     begin: () => { for (const { pieces } of kinds.values()) for (const { mesh } of Object.values(pieces)) mesh.count = 0; },
-    // One turret: where its foot is, the turn of the floor under it, which way it aims, and how much larger than its model it is. `kick`: how far its barrels are pushed back (0 to 1). Gives where its muzzles are.
+    // One turret, on the block it is bolted to: where its foot is, the turn of the floor under it, which way it aims, and how much larger than its model it is. `kick`: how far its barrels are pushed back (0 to 1). Gives where its muzzles are.
     turret: (look, { at, floor, way, scale = 1, spin = 0, kick = 0, hurt = 0, seed = 0, hot = 0, on = 1, headless = false }) => {
-      const { make, pieces, muzzle } = kinds.get(look), { round, up } = aimedAt(way, floor, aim), how = [hurt, seed, 0, on]; foot.compose(at, floor, size.setScalar(scale)); if (pieces.foot) add(pieces.foot, foot, how); if (headless) return at.clone();
+      const { make, pieces, muzzle } = kinds.get(look), { round, up } = aimedAt(way, floor, aim), how = [hurt, seed, 0, on]; foot.compose(at, floor, size.setScalar(scale)); add(pieces.foot, foot, how); add(pieces.pad, foot, how); if (headless) return at.clone();
       head.copy(foot).multiply(m.compose(spot.set(...make.head), q.setFromAxisAngle(Y, round), ONE));
       // (Where the barrels are a piece of their own they rise by themselves, with the head halfway; otherwise all of the head does.)
       if (!make.barrels) head.multiply(m.makeRotationX(up)); add(pieces.head, head, how);
