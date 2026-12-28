@@ -79,6 +79,11 @@ test("his own numbers: how fast they climb, when they fight, and a world he has 
   const met = run(world(), DAY, 30), date = ageOf(met).on, gone = { ...met, hisSpace: { ...met.hisSpace, age: { ...met.hisSpace.age, gone: { [FIRST.world]: date } } } }; assert.deepEqual(youngMet(gone, date), []); assert.ok(withDeal(gone, ID, "trade", { date, round: 1 }).problem); assert.deepEqual(youngMet(run(gone, date, 800), "2062-04-01"), []);
 });
 
+test("how many there are, and the year they begin in, are the scenario's", () => {
+  const met = (his) => ageOf(run({ ...world(), builtInRules: JSON.stringify(his) }, DAY, 60)).others[ID]; assert.ok(met({})); assert.equal(met({ "o-young-many": "0" }), undefined);
+  const at = (year, date) => stateOn(FIRST, null, date, climbOf({ builtInRules: JSON.stringify({ "o-young-year": String(year) }) })).points; assert.equal(at(2300, "2300-01-01"), FIRST.from); assert.equal(at(1950, "1940-01-01"), FIRST.from); assert.ok(at(1950, "2016-01-01") > FIRST.from);
+});
+
 test("the AI is told nothing of any of it", () => {
   const now = run(does(run(world(), DAY, 30), ID, "trade", "2060-01-31"), "2060-01-31", 500), date = ageOf(now).on;
   for (const said of [spaceLine(now, HIM, { from: DAY, date }), JSON.stringify(sheetOf(now, HIM, date))]) for (const word of [FIRST.name, FIRST.home, "Somebody lives"]) assert.ok(!said.includes(word), word);

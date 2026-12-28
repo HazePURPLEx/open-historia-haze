@@ -72,6 +72,12 @@ export const NUMBERS = Object.freeze([
   { id: "n-ship-starts", usual: 50, none: 100, text: "With a Main drive, the ship you fly is up to speed in {n}% of the usual time." },
   { id: "n-ship-turn", usual: 20, none: 0, text: "With a Cluster engine, the ship you fly turns {n}% quicker." },
   { id: "n-ship-speed", usual: 20, none: 0, text: "With a Long burner, the ship you fly is {n}% faster." },
+  { id: "n-dome", usual: 1, only: true, text: "A dome of a colony of yours that loses its air gives nothing until it is mended. Mending takes as long as building there does, and costs nothing." },
+  { id: "n-dome-shuts", usual: 60, none: 0, high: 100, text: "The passages of a dome shut once it has {n}% of its air left. Whoever is still inside is trapped." },
+  { id: "n-dome-thin", usual: 35, none: 0, high: 100, text: "Nobody can breathe in a dome with less than {n}% of its air." },
+  { id: "n-dome-dead", usual: 50, none: 0, high: 100, text: "Of the people who live under a dome that loses its air, {n} in 100 die." },
+  { id: "n-dome-mood", usual: 25, none: 0, text: "Where the people of a colony speak for themselves, they like you {n} points less, out of 100, for each dome that lost its air by your hand." },
+  { id: "n-shot-mood", usual: 5, none: 0, text: "Where the people of a colony speak for themselves, they like you {n} points less, out of 100, for each of them you kill." },
   { id: "n-bodies", usual: 2, text: "A time skip founds at most {n} new government bodies by itself." },
   { id: "n-dev", usual: 1, only: true, text: "Dev mode can be switched on under Cheats, in Dev mode. While it is on, any superweapon can be put at any star, for nothing, and does what you tell it at once; the great works cost nothing and need nothing first; any ship can be built for nothing; what you build in Space is finished at once; ships and you yourself arrive the day you go; and land on the Atlas is free, and built on at once. You can also set your money and the date, find all research, and have a colony, a region of the galaxy or a home anywhere." },
 ]);
@@ -175,6 +181,13 @@ export const RELIGION = Object.freeze([
   part("r-calm", 90, "Both sides fight one step less hard for {n} days after each call.", { high: 9999 }),
   part("r-colony", 30, "Where {n}% or more of a colony follow a religion you founded, they think better of you:", never),
   part("r-mood", 10, "{n} of 100 better."),
+]);
+// Those he can talk to in a colony of his (runtime/talk/).
+export const COLONY_PEOPLE = Object.freeze([
+  part("t-down", 5, "Talked into it, a dealer in a colony of yours comes down {n}% on everything, once a day at most."),
+  part("t-down-most", 15, "A dealer in a colony of yours comes down {n}% at most.", { none: 100 }),
+  part("t-dealer-years", 40, "The same dealer works in a colony of yours for {n} years, and then somebody else.", { ...never, high: 1000 }),
+  part("t-dealer-new", 3, "When a dealer in a colony of yours has died, a new one turns up after {n} months. Deleted, nobody does.", { ...never, high: 1000 }),
 ]);
 // What he does in one part of the game and what it does in another: his name (growing.js), a demand (takeover.js) and votes (votes.js). A deleted one is that nothing of it happens.
 export const LINKS = Object.freeze([
@@ -372,7 +385,7 @@ export const SPACE_OTHERS = Object.freeze([
   part("o-young-hates-war", 30, "It thinks {n} of 100 worse of you for a war over what you brought."),
   part("o-young-forgets", 10, "It remembers such a war for {n} years."),
 ]);
-const MOST = 1000, by = new Map([...NUMBERS, ...PLOT_NUMBERS, ...RELIGION, ...PEOPLE_ALOFT, ...LEGEND_NUMBERS, ...STAND_NUMBERS, ...SPACE_GOODS, ...LINKS, ...SPACE_CLIMB, ...SPACE_EXOTIC, ...SPACE_OTHERS, ...MOSTS].map((one) => [one.id, one]));
+const MOST = 1000, by = new Map([...NUMBERS, ...PLOT_NUMBERS, ...RELIGION, ...PEOPLE_ALOFT, ...LEGEND_NUMBERS, ...STAND_NUMBERS, ...SPACE_GOODS, ...LINKS, ...COLONY_PEOPLE, ...SPACE_CLIMB, ...SPACE_EXOTIC, ...SPACE_OTHERS, ...MOSTS].map((one) => [one.id, one]));
 export const usualOf = (id) => by.get(id).usual;
 // What it is in this scenario: his number, no limit where he deleted it, and the usual one where he said nothing.
 export const ruleNumber = (world, id) => {

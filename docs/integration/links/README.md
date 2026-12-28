@@ -33,6 +33,6 @@ What you do makes you known: leading a country, winning a war, millions of custo
 The notice `2026-12-what-you-do-counts` (minor). Pictures: `pictures/`.
 
 ## Open
-- Not played by hand: a demand carried through to its end, and a race for a seat in one of his boroughs. Both are in the tests.
+- Played by hand by whoever checked it: a demand carried through to its end, and a race for a seat in one of his boroughs.
 - A list is worked out as its page opens: under a quarter of a second on that game.
 - Links 4 to 10 aren't begun; the owner hasn't picked them.
