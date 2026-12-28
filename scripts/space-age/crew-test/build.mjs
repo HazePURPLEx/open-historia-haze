@@ -5,10 +5,10 @@ import path from "node:path";
 import { fileURLToPath } from "node:url";
 import { build } from "esbuild";
 
-const here = path.dirname(fileURLToPath(import.meta.url)), root = path.resolve(here, "../../.."), out = path.resolve(process.argv[2] || path.join(root, "dist-crew-test")), shared = { bundle: true, minify: !process.env.PLAIN, format: "esm", target: "es2022", legalComments: "inline", define: { "import.meta.env": "undefined", "process.env.NODE_ENV": '"production"' }, logLevel: "warning" };
+const here = path.dirname(fileURLToPath(import.meta.url)), root = path.resolve(here, "../../.."), out = path.resolve(process.argv[2] || path.join(root, "dist-crew-test")), shared = { bundle: true, minify: !process.env.PLAIN, format: "esm", target: "es2022", legalComments: "inline", define: { "import.meta.env": '{"BASE_URL":"./"}', "process.env.NODE_ENV": '"production"' }, logLevel: "warning" };
 fs.mkdirSync(out, { recursive: true });
 await build({ ...shared, entryPoints: { page: path.join(here, "crew.jsx") }, outdir: out, jsx: "automatic", nodePaths: [path.join(root, "node_modules")] });
-await build({ ...shared, entryPoints: ["laying-worker", "mixing-worker"].map((name) => path.join(root, "src/SceneMaker/js/people", `${name}.js`)), outdir: out });
+await build({ ...shared, entryPoints: ["laying-worker", "mixing-worker"].map((name) => path.join(root, "src/SceneMaker/js/people", `${name}.js`)), inject: [path.join(here, "packed.js")], outdir: out });
 fs.copyFileSync(path.join(here, "index.html"), path.join(out, "index.html"));
 // What people are made of: pictures as they are, shapes laid together (packed.js).
 const assets = path.join(root, "public/scene-maker/assets/people"), people = path.join(out, "assets/people"), packs = new Map(), index = {}; fs.mkdirSync(path.join(out, "packs"), { recursive: true }); fs.mkdirSync(people, { recursive: true });
