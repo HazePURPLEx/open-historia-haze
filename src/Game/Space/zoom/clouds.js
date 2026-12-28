@@ -76,21 +76,26 @@ export const cloudsAround = ({ x, y, far }) => {
 };
 
 // The sky behind a star: two of the clouds laid large over all of the picture, very faint. `show(star)` with { key, x, y }.
-export const createBackdrop = (texture) => {
-  const g = new THREE.PlaneGeometry(2, 2), v = () => ({ value: new THREE.Vector3() }), u = { picture: { value: texture }, much: { value: 0 }, one: v(), two: v(), a0: v(), b0: v(), a1: v(), b1: v(), wide: { value: 1 } };
-  const m = new THREE.ShaderMaterial({ ...ADDS, uniforms: u, vertexShader: "varying vec2 at; void main() { at = position.xy; gl_Position = vec4(position.xy, .9995, 1.); }",
-    fragmentShader: `uniform sampler2D picture; uniform float much, wide; uniform vec3 one, two, a0, b0, a1, b1; varying vec2 at; ${LIT}
-      float dice(vec2 p) { p = fract(p * vec2(123.34, 456.21)); p += dot(p, p + 45.32); return fract(p.x * p.y); }
+// (It is worked out once for a star and a size of the picture, and only laid down after that: it covers all of it, in every picture there is.)
+export const createBackdrop = (renderer, texture) => {
+  const g = new THREE.PlaneGeometry(2, 2), v = () => ({ value: new THREE.Vector3() }), u = { picture: { value: texture }, one: v(), two: v(), a0: v(), b0: v(), a1: v(), b1: v(), wide: { value: 1 } };
+  const m = new THREE.ShaderMaterial({ depthTest: false, depthWrite: false, uniforms: u, vertexShader: "varying vec2 at; void main() { at = position.xy; gl_Position = vec4(position.xy, .9995, 1.); }",
+    fragmentShader: `uniform sampler2D picture; uniform float wide; uniform vec3 one, two, a0, b0, a1, b1; varying vec2 at; ${LIT}
       vec4 part(vec2 p, vec3 how) { float c = cos(how.x), s = sin(how.x); p = mat2(c, s, -s, c) * p * how.y; vec2 in_ = clamp(p * .5 + .5, .004, .996); return texture2D(picture, (vec2(mod(how.z, 4.), floor(how.z / 4.)) + in_) / vec2(4., 2.)); }
-      void main() { vec2 p = at * vec2(wide, 1.); vec3 c = lit(part(p - vec2(.5 * wide, .25), one), a0, b0) + .8 * lit(part(p + vec2(.55 * wide, .3), two), a1, b1); gl_FragColor = vec4(max(vec3(0.), c * much + (dice(gl_FragCoord.xy * .017) - .5) / 255.), 1.); }` });
-  const mesh = new THREE.Mesh(g, m); mesh.frustumCulled = false; mesh.visible = false; let shown = "";
+      void main() { vec2 p = at * vec2(wide, 1.); vec3 c = lit(part(p - vec2(.5 * wide, .25), one), a0, b0) + .8 * lit(part(p + vec2(.55 * wide, .3), two), a1, b1); gl_FragColor = vec4(clamp(c * .5, 0., 1.), 1.); }` });
+  const laid = { made: { value: null }, much: { value: 0 } }, out = new THREE.ShaderMaterial({ ...ADDS, uniforms: laid, vertexShader: "void main() { gl_Position = vec4(position.xy, .9995, 1.); }",
+    fragmentShader: `uniform sampler2D made; uniform float much; float dice(vec2 p) { p = fract(p * vec2(123.34, 456.21)); p += dot(p, p + 45.32); return fract(p.x * p.y); }
+      void main() { gl_FragColor = vec4(max(vec3(0.), texelFetch(made, ivec2(gl_FragCoord.xy), 0).rgb * (much * 2.) + (dice(gl_FragCoord.xy * .017) - .5) / 255.), 1.); }` });
+  const scene = new THREE.Scene(), eye = new THREE.Camera(), whole = new THREE.Mesh(g, m), target = new THREE.WebGLRenderTarget(1, 1, { minFilter: THREE.NearestFilter, magFilter: THREE.NearestFilter, depthBuffer: false }); whole.frustumCulled = false; scene.add(whole); laid.made.value = target.texture;
+  const mesh = new THREE.Mesh(g, out); mesh.frustumCulled = false; mesh.visible = false; let shown = "";
+  const bake = () => { const was = renderer.getRenderTarget(); renderer.setRenderTarget(target); renderer.render(scene, eye); renderer.setRenderTarget(was); };
   return {
     mesh,
-    draw: (star, much, aspect) => {
-      mesh.visible = much > 0.004; if (!mesh.visible) return; u.much.value = much * 0.23; u.wide.value = aspect;
-      if (shown === star.key) return; shown = star.key; let seed = 7; for (const one of star.key) seed = Math.imul(seed ^ one.charCodeAt(0), 16777619); const dice = sameDice(seed), first = hueAt(star.x, star.y, dice), second = hueAt(star.x, star.y, dice), shape = Math.floor(dice() * 8);
-      u.one.value.set(dice() * 6.28, clamp(0.55 + dice() * 0.25, 0.5, 0.8), shape); u.two.value.set(dice() * 6.28, 0.6 + dice() * 0.3, (shape + 1 + Math.floor(dice() * 7)) % 8); [[u.a0, first[0]], [u.b0, first[1]], [u.a1, second[0]], [u.b1, second[1]]].forEach(([to, hue]) => to.value.set(...hue));
+    draw: (star, much, w, h) => {
+      mesh.visible = much > 0.004; if (!mesh.visible) return; laid.much.value = much * 0.23; w = Math.max(1, Math.floor(w)); h = Math.max(1, Math.floor(h)); const same = shown === star.key;
+      if (same && target.width === w && target.height === h) return; target.setSize(w, h); u.wide.value = w / h; if (same) { bake(); return; } shown = star.key; let seed = 7; for (const one of star.key) seed = Math.imul(seed ^ one.charCodeAt(0), 16777619); const dice = sameDice(seed), first = hueAt(star.x, star.y, dice), second = hueAt(star.x, star.y, dice), shape = Math.floor(dice() * 8);
+      u.one.value.set(dice() * 6.28, clamp(0.55 + dice() * 0.25, 0.5, 0.8), shape); u.two.value.set(dice() * 6.28, 0.6 + dice() * 0.3, (shape + 1 + Math.floor(dice() * 7)) % 8); [[u.a0, first[0]], [u.b0, first[1]], [u.a1, second[0]], [u.b1, second[1]]].forEach(([to, hue]) => to.value.set(...hue)); bake();
     },
-    dispose: () => { g.dispose(); m.dispose(); },
+    dispose: () => { g.dispose(); m.dispose(); out.dispose(); target.dispose(); },
   };
 };
