@@ -62,6 +62,7 @@ const NEW_UPDATES = [
       title: "Known faults, mended",
       items: [
         "An Action that sends your own robots, guards or units sends as many as it says, even if you had fewer or they were still being made.",
+        "A war's name says \"the United States\" and \"the United Kingdom\" on every page.",
       ],
     }],
   },
