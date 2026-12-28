@@ -6,18 +6,21 @@
 //   ship     his first city off the Earth          a white ship at the edge of the solar system, which only watches. He may let it, or
 //                                                                             raise his guns: then it is gone, and the Liss remember (choices.js asks him)
 //   visit    people of his live at another star                               it comes in, and the Liss speak. From that day he has met them (others.js)
+//            or a ship of his comes to their star first                       they speak to it there, and nothing more has to come to him
 //
 //   age.signs: { <key>: { on, name, did } }     the day each came; `name`: of the place it came about at; `did`, for the ship: "wait" or "guns"
 //
 // One after the other, some months between two. How many people, how many months and what the Liss make of it are his to change (rules/numbers.js SPACE_OTHERS). All of it on the first of a month, so a year in one skip and in 365 is the same.
 // Nobody loses anything by any of it. Nothing says where the makers of the relic came from, or points at anything he hasn't found. Nothing is told to the AI. Pure.
-import { isGameDate } from "../../gameDates.js";
-import { ruleNumber } from "../../rules/numbers.js";
+import { addGameDays, isGameDate } from "../../gameDates.js";
+import { ruleHolds, ruleNumber } from "../../rules/numbers.js";
 import { MEETING_DIALS as DIALS, TOLD } from "./dials.js";
 import { treeOf } from "./knows.js";
 import { monthsOn, withKnown, withMark } from "./others.js";
 import { ageOf, told, withAge } from "./record.js";
+import { homeOf } from "./homes.js";
 import { coloniesOf } from "./standing.js";
+import { beenOn } from "./starMap.js";
 import { starOf } from "./stars.js";
 import { choicesOf, withChoices } from "./waits.js";
 
@@ -25,13 +28,17 @@ const off = (world, day) => coloniesOf(world, day).filter(({ place, people }) =>
 const first = (world, day, people) => oldest(off(world, day).filter((one) => one.people >= people));
 // (On the Moon nothing is dug up: a ship on its way there finds it adrift.)
 const relicSaid = (home) => (home.place === "moon" ? `A ship on its way to ${home.name} picked up a thing adrift in space that nobody on the Earth could have made` : `Somebody at ${home.name} dug up a thing that nobody on the Earth could have made`);
+const FROM_TODAY = `You can ${TOLD.liss ? "talk and trade" : "trade"} with them from today`;
 // at(world, day): whether it can come, and by which place of his (`{}` where it is by none).      says: what he reads.
 const SIGNS = Object.freeze([
   { key: "relic", at: (world, day) => first(world, day, ruleNumber(world, "o-relic")), says: relicSaid },
-  { key: "signal", at: (world, day) => (treeOf(world).found.some(({ name, on }) => name === DIALS.signal && on <= day) ? {} : null), says: () => "A signal reached your ships from outside the solar system. It isn't from the Earth, and nobody can read it" },
+  { key: "signal", at: (world, day) => (ruleHolds(world, "o-signal") && treeOf(world).found.some(({ name, on }) => name === DIALS.signal && monthsOn(on, Math.round(ruleNumber(world, "o-signal"))) <= day) ? {} : null), says: () => "A signal reached your ships from outside the solar system. It isn't from the Earth, and nobody can read it" },
   { key: "ship", at: (world, day) => first(world, day, ruleNumber(world, "o-ship")), says: () => "A white ship stands at the edge of the solar system. It is nobody's on the Earth, and it doesn't answer" },
-  { key: "visit", at: (world, day) => oldest(off(world, day).filter(({ place }) => starOf(place))), says: () => `The white ship came in, and somebody spoke: they are the Liss, and they have listened to your radio for a century. You can ${TOLD.liss ? "talk and trade" : "trade"} with them from today` },
+  { key: "visit", at: (world, day) => oldest(off(world, day).filter(({ place }) => starOf(place))), says: () => `The white ship came in, and somebody spoke: they are the Liss, and they have listened to your radio for a century. ${FROM_TODAY}` },
 ]);
+// At their own star: the day they speak to his ship there, or "".
+const daysThere = (world) => (ruleHolds(world, "o-liss-home") ? Math.max(1, Math.round(ruleNumber(world, "o-liss-home"))) : 0), theirs = (world, day, days) => { const on = days && beenOn(world, starOf(homeOf("liss")), day); return on ? addGameDays(on, days) : ""; };
+const MET_THERE = `Your ship came to a world of warm seas with a ring of docks round it, and somebody spoke: they are the Liss, and they have listened to your radio for a century. ${FROM_TODAY}`;
 /** What has come so far, in order: [{ key, on, name, did }]. */
 export const signsOf = (world) => { const { signs } = ageOf(world); return SIGNS.map(({ key }) => ({ key, ...signs[key] })).filter(({ on }) => isGameDate(on)); };
 /** Whether the white ship stands out there on a day: from when it came until it is sent off, or comes in. */
@@ -51,21 +58,33 @@ export const withShipAnswer = (world, answer, date) => {
   return { world: withAge(next, (age) => told(age, row)) };
 };
 
+const signGiven = (world, { key }, day, says, name = "") => {
+  const row = { on: day, what: key === "visit" ? "visit" : "sign", id: key, says }; let after = withAge(signed(world, key, { on: day, ...(name ? { name } : {}) }), (age) => told(age, row));
+  if (key === "ship") after = withKnown(after, "liss", "seen", day);
+  if (key === "visit") {
+    // (He never said what he does about the ship: then he let it watch.)
+    if (ageOf(after).signs.ship && !ageOf(after).signs.ship.did) after = thoughtOf(withChoices(signed(after, "ship", { did: "wait" }), ({ open, done }) => ({ open: open.filter(({ id }) => id !== SHIP_CHOICE), done: [...done, { id: SHIP_CHOICE, on: day, self: 1 }] })), "wait", day);
+    after = withKnown(after, "liss", "met", day);
+  }
+  return { world: after, row };
+};
+/** He himself comes to a star (him.js): where it is that of the Liss, they speak to him on that day. { world, happened }. */
+export const lissGreet = (world, star, day) => {
+  if (ageOf(world).signs.visit || !daysThere(world) || starOf(homeOf("liss")) !== star) return { world, happened: [] };
+  const { world: next, row } = signGiven(world, SIGNS.at(-1), day, MET_THERE); return { world: next, happened: [row] };
+};
+
 export const meetingsPart = Object.freeze({
   key: "meetings",
-  nextDay: (age, from) => (age.colonies.length && !age.signs.visit ? monthsOn(from, 1) : ""),
-  onDay: (world, day, { room }) => {
-    if (!day.endsWith("-01")) return { world };
-    const had = signsOf(world), next = SIGNS[had.length], last = had.at(-1), at = next && !(last && monthsOn(last.on, Math.round(ruleNumber(world, "o-apart"))) > day) && next.at(world, day), happened = []; let after = world;
+  begin: (world) => ({ days: daysThere(world) }),
+  nextDay: (age, from, { days: apart }) => {
+    if (age.signs.visit) return ""; const at = theirs({ hisSpace: { on: from, age } }, from, apart), days = [at && (at > from ? at : addGameDays(from, 1)), age.colonies.length ? monthsOn(from, 1) : ""]; return days.filter(Boolean).sort()[0] || "";
+  },
+  onDay: (world, day, { room, kept }) => {
+    if (ageOf(world).signs.visit) return { world }; const there = theirs(world, day, kept.days), come = Boolean(there && there <= day); if (!come && !day.endsWith("-01")) return { world };
+    const had = signsOf(world), next = come ? SIGNS.at(-1) : SIGNS[had.length], last = had.at(-1), at = come ? {} : next && !(last && monthsOn(last.on, Math.round(ruleNumber(world, "o-apart"))) > day) && next.at(world, day), happened = []; let after = world;
     if (at) {
-      const row = { on: day, what: next.key === "visit" ? "visit" : "sign", id: next.key, says: next.says(at) }; happened.push(row);
-      after = withAge(signed(after, next.key, { on: day, ...(at.name ? { name: at.name } : {}) }), (age) => told(age, row));
-      if (next.key === "ship") after = withKnown(after, "liss", "seen", day);
-      if (next.key === "visit") {
-        // (He never said what he does about the ship: then he let it watch.)
-        if (!ageOf(after).signs.ship.did) after = thoughtOf(withChoices(signed(after, "ship", { did: "wait" }), ({ open, done }) => ({ open: open.filter(({ id }) => id !== SHIP_CHOICE), done: [...done, { id: SHIP_CHOICE, on: day, self: 1 }] })), "wait", day);
-        after = withKnown(after, "liss", "met", day);
-      }
+      const met = signGiven(after, next, day, come ? MET_THERE : next.says(at), at.name); after = met.world; happened.push(met.row);
     }
     // (The ship comes when it comes. What he does about it is asked in the first month with room for a question, as all that is asked up there is; it comes once in a game, so it doesn't wait for the others to be answered.)
     const { ship, visit } = ageOf(after).signs, { open } = choicesOf(after);

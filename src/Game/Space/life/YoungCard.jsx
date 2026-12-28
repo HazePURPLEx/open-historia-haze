@@ -1,12 +1,14 @@
 /*! Open Historia — the card of one young people © 2026 Nicholas Krol, AGPL-3.0-or-later (see LICENSE). */
-// Who they are, how far they have come and how fast they go on, what he does with them and what they think of him, with every reason. In words alone: what they
-// look like has no picture. All of it is runtime/space/age/young.js and peoples.js, each press has its Undo, and nothing is told to the AI.
+// Who they are, how far they have come and how fast they go on, what he does with them and what they think of him, with every reason. First
+// a picture of one of them, by the kind of body they have (BODIES in peoples.js): public/space-age/young-<body>.webp. All else is runtime/space/age/young.js and
+// peoples.js, each press has its Undo, and nothing is told to the AI.
 import React from "react";
 import { diffGameDays } from "../../../runtime/gameDates.js";
 import { ruleNumber } from "../../../runtime/rules/numbers.js";
 import { climbOf, GIFTS, YOUNG_STEPS } from "../../../runtime/space/age/peoples.js";
 import { starNamed } from "../../../runtime/space/age/stars.js";
 import { guardsAt, heldFrom, thinksOf, warns, withDeal, YOUNG_DEALS, youngMonth } from "../../../runtime/space/age/young.js";
+import { PeoplePicture } from "../others/PeoplePicture.jsx";
 import { daySaid, moneySaid, spanSaid } from "../spaceView.js";
 
 const DEAL = {
@@ -22,6 +24,7 @@ export function YoungCard({ one, world, when, said, go, onPick }) {
   return <>
     <article>
       <button type="button" className="oh-win-quiet" onClick={() => onPick("")}>‹ All of them</button>
+      <PeoplePicture id={`young-${people.body}`} />
       <h3 data-no-translate="">The {people.name}</h3>
       <p>{people.looks}.</p>
       <p>{people.way}. They prize {people.prizes}, and fear {people.fears}.</p>

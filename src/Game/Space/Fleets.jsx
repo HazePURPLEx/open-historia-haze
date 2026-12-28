@@ -26,6 +26,7 @@ import { flightOf, whereFleet } from "./theirWay.js";
 import { PersonRow } from "./people/People.jsx";
 import { ShipPicture } from "./ships/ShipPicture.jsx";
 import { FromResearch } from "./WorthNow.jsx";
+import { LastBattles } from "./Battles.jsx";
 import { YourShip } from "./YourShip.jsx";
 import "./fleets.css";
 
@@ -63,6 +64,7 @@ export function FleetsCard({ world, player, when, said, at, go, map, onTree, onP
     <WhereYouAre world={world} when={when} said={said} only="flagship" />
     {fleets.some((one) => one.ships.flagship) && <GoYourself to="flagship" world={world} when={when} said={said} />}
     {wants === null && yard}
+    <LastBattles world={world} />
     <YourShip {...{ world, player, when, said, go, map, onTree }} />
   </>;
 }
