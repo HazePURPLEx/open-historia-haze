@@ -15,6 +15,7 @@
 //      joining  [{ on, ships }], ships that are on their way to it
 //
 // Where one is on a day is read off those dates. Its money was played over twenty years: docs/integration/space-age/numbers.md. Nothing is told to the AI. Pure.
+import { devModeOn } from "../../devMode.js";
 import { fortuneOf, withMoneyOut } from "../../character.js";
 import { addGameDays, diffGameDays } from "../../gameDates.js";
 import { techAtWork } from "../../techAtWork.js";
@@ -238,7 +239,7 @@ const withMoved = (world, day, ids = null, change = (fleet) => fleet) => {
 // --- The yards ------------------------------------------------------------------------------------------------------------------------------------------
 // Where he can build ships on a day: the dock over the Earth, each colony with a Shipyard, and the capital (nova.js). [{ at, name }].
 export const yardsOf = (world, date) => [...(knows(world, "Orbital Dock", date) ? [{ at: "earth", name: "The dock over the Earth" }] : []), ...ageOf(world).colonies.filter((one) => !leftWith(world, one.id) && (one.place === ageOf(world).capital?.place || list(one.plots).some((plot) => plot?.what === "shipyard" && plot.on && plot.on <= date))).map((one) => ({ at: one.id, name: one.name }))];
-const atOnce = (world, date) => (knows(world, "World Factories", date) ? 10 : 1);
+const atOnce = (world, date) => (devModeOn(world) ? 1000 : knows(world, "World Factories", date) ? 10 : 1);
 // The day all of an order is finished, with those before it in its line.
 export const yardDone = (world, id, date) => {
   const { yards } = ageOf(world), row = yards.find((one) => one.id === id);
@@ -274,7 +275,8 @@ export const withShips = (world, player, { what = "", many = 1, at = "earth", fl
   return { world: withAgeOn(withMetal(done.world, metal.star, metal.loads, when.date), when.date, (age) => ({ yards: [...age.yards, row] })), yard: row, cost };
 };
 export const hasFlagship = (world) => fleetsOf(world).some((one) => one.ships.flagship || list(one.joining).some((each) => each.ships?.flagship)) || ageOf(world).yards.some((one) => one.what === "flagship");
-const withFinished = (world, day) => {
+// (Dev mode has every order of his finished on a day: allBuilt.js.)
+export const withFinished = (world, day) => {
   let next = world;
   const rows = [];
   for (const { id } of ageOf(world).yards.filter((one) => one.on && one.on <= day)) {

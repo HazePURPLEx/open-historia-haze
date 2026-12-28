@@ -29,6 +29,7 @@ import { Other } from "./other";
 import { Toolbar } from "./chat";
 import MapModeSelector from "./MapModeSelector.jsx";
 import "./window/fold.css";
+import { DevModeSign } from "./devMode.jsx";
 import { SpaceHost, SpaceSaid, useSpaceOver, useSpaceShown } from "../Space/SpaceHost.jsx";
 import { openSpace } from "../Space/openSpace.js";
 import { openOnFlat, useFlatMap } from "../PoliticalMap/store.js";
@@ -380,6 +381,9 @@ const Main = ({
   const [settingsScope, setSettingsScope] = useState("game");
   const [isCheatsOpen, setIsCheatsOpen] = useState(false);
   const [shouldLoadCheats, setShouldLoadCheats] = useState(false);
+  // The tool the cheats open on ({ tool }): Dev mode's from its sign, and none from the menu.
+  const [cheatsAt, setCheatsAt] = useState(null);
+  const openCheats = (at = null) => { setCheatsAt(at); setShouldLoadCheats(true); setIsCheatsOpen(true); };
   const [isDebugConsoleOpen, setIsDebugConsoleOpen] = useState(false);
   const debugLauncher = useRef(null);
   const openDebugConsole = () => {
@@ -983,7 +987,8 @@ const Main = ({
           setSettingsScope("app");
           setSettingsInitialSection("general");
           setIsSettingsOpen(true);
-        }} debugOpen={isDebugConsoleOpen} onOpenDebugConsole={openDebugConsole} />
+        }} debugOpen={isDebugConsoleOpen} onOpenDebugConsole={openDebugConsole}
+          sign={activeGame?.id && gameEntered && !sharedRole ? <DevModeSign onOpen={() => openCheats({ tool: "dev-mode" })} /> : null} />
         {/* The game's own controls, and with them everything they run (the
             date widget runs the game), are mounted when a game is opened and
             not before: at startup the menu above is all there is. */}
@@ -1090,7 +1095,7 @@ const Main = ({
       </Suspense>
       <Suspense fallback={null}>
         <Presence open={isCheatsOpen}>
-          <LazyCheatsPanel key={activeGame?.id} open={isCheatsOpen && gameEntered && !sharedRole && !mainMenuOpen} onClose={() => setIsCheatsOpen(false)} onForceHost={setForceHost} />
+          <LazyCheatsPanel key={activeGame?.id} open={isCheatsOpen && gameEntered && !sharedRole && !mainMenuOpen} onClose={() => setIsCheatsOpen(false)} onForceHost={setForceHost} startAt={cheatsAt} />
         </Presence>
       </Suspense>
       <Suspense fallback={null}>
@@ -1187,8 +1192,7 @@ const Main = ({
           // The game master's tools write the game itself, which in a shared
           // game is the host's engine's alone: they are not offered there.
           onOpenCheats={sharedRole ? undefined : () => {
-            setShouldLoadCheats(true);
-            setIsCheatsOpen(true);
+            openCheats();
             setIsSettingsOpen(false);
           }}
           onOpenDebugConsole={openDebugConsole}

@@ -53,6 +53,73 @@ import { RELEASES } from "./notesReleases.js";
 // The updates since the notice existed, newest first (new ones at the top); with the past (notesPast.js) they
 // make UPDATES, newest first by date.
 const NEW_UPDATES = [
+  // Dev mode (docs/integration/dev-mode/README.md).
+  {
+    id: "2026-12-dev-mode",
+    kind: "minor",
+    date: "2026-12-28",
+    banners: [{
+      title: "Dev mode, for testing",
+      items: [
+        "A switch under Cheats, in Dev mode. It is off in every game until you switch it on, and a sign on the screen says when it is on.",
+        "While it is on you can build any superweapon at any star, for nothing. It is ready at once, and does what you tell it at once.",
+        "The great works cost nothing and need nothing first, and what you build in Space is finished at once.",
+        "Set your money to what you like, find all research, and finish everything you are building.",
+        "Switch it off and the usual rules are back. What you made stays, and each change has its Undo.",
+      ],
+    }],
+  },
+  // Ten more superweapons (docs/integration/space-weapons/README.md).
+  {
+    id: "2026-12-ten-superweapons",
+    kind: "major",
+    date: "2026-12-28",
+    banners: [{
+      theme: "spaceAge",
+      scene: "tenWeapons",
+      title: "Ten more superweapons",
+      lead: "Freeze a world, fold a star, or drop an army from the Sun.",
+      sections: [
+        { heading: "For war", icon: "swords", items: ["The Rookery is a carrier as long as a country, full of robot craft. It counts as 200 Cruisers, and pirates keep away from it.", "The Falling Legion drops a million robot soldiers into a war on the Earth. The Long Stone empties one region and leaves a crater you can see from space."] },
+        { heading: "For whole worlds", icon: "map", items: ["The Long Winter is a shade as wide as a world. Hang it before a planet and it freezes over, until you take it away.", "The Comet Rain makes a sea world out of a dry one. The Core Thief takes a world's heart, and with it more metal than you can use."] },
+        { heading: "For the stars", icon: "star", items: ["The Flare Hook burns the pirates at a star, the Listening Dark hears their raids before they come, and the Mirror Shore keeps them away from a star for good.", "The Black Seed folds a star into a black hole, with your worlds still round it."] },
+        { heading: "Where to find them", icon: "eye", items: ["Open Space, zoom out to the galaxy, and its card says what each one needs. You can change them all under Rules & AI."] },
+      ],
+      button: "To the stars",
+    }],
+  },
+  // The slower climb to the stars (docs/integration/space-age/next/slower-climb.md).
+  {
+    id: "2026-12-slower-climb",
+    kind: "minor",
+    date: "2026-12-28",
+    banners: [{
+      title: "The climb to the stars",
+      items: [
+        "The first years in space are as quick as ever. After that, great discoveries take longer, and each needs something you have done out there: people at other stars, green worlds, great cities.",
+        "Each discovery's card shows what it needs and how far you are.",
+        "Your first region of the galaxy begins once your people live at five other stars.",
+        "The great works open sooner, from three regions on.",
+        "The Vault gives you the way to faster than light, and you find Warp One yourself.",
+        "You can change every one of these numbers under Rules & AI.",
+      ],
+    }],
+  },
+  // The middle of the map high over the galaxy (Game/Space/zoom/levels.js `outwards`, `inGalaxy`).
+  {
+    id: "2026-12-space-map-steady",
+    kind: "minor",
+    date: "2026-12-28",
+    banners: [{
+      title: "The map of space stays with you",
+      items: [
+        "Scroll out anywhere in the galaxy and the map stays over that spot. It used to throw you far out into empty, black space.",
+        "Scrolling and dragging stop at the edge of the galaxy, so you can't get lost outside it.",
+        "Scroll in near the edge and you come to a star there, and not to the last star you visited.",
+        "When you fly back to a star from far away, the map rises, crosses over and comes down, so you see where you are going.",
+      ],
+    }],
+  },
   // Sound and music for space (docs/integration/space-sound/README.md).
   {
     id: "2026-12-space-sound",
@@ -508,7 +575,7 @@ const NEW_UPDATES = [
         sections: [
           { heading: "The near stars", icon: "eye", items: ["Send a ship and be the first to know what its worlds are like. Send an Ark and its people found a colony there.", "With Star Gates, whole fleets step through on the day they leave."] },
           { heading: "Sights on the way", icon: "star", items: ["A huge black hole in the middle of the galaxy, and more to find among the stars.", "Asteroid fields you can fly into, and comets, Halley's among them on its real date.", "Planets that look nothing alike: deserts, salt flats, cracked ice, rivers of fire. Red giants, white dwarfs and pairs of stars, with clouds of gas between them."] },
-          { heading: "Region by region", icon: "map", items: ["Your first colony round another star begins to fill its region. Open the next from a colony of yours, or by a door.", "Five great places each have a prize for getting there. To hold it all is the work of many centuries."] },
+          { heading: "Region by region", icon: "map", items: ["Your first region begins to fill once your people live at five other stars. Open the next from a colony of yours, or by a door.", "Five great places each have a prize for getting there. To hold it all is the work of many centuries."] },
           { heading: "Twelve great works", icon: "star", items: ["A ring round a star, a lighthouse no pirate dares come near, a library that finishes your research. There is only ever one of each, and you choose where it stands.", "They take years to build. You see each one on the galaxy and beside its star.", "A governor can build them for you, if you say so."] },
           { heading: "Say it and it's done", icon: "phone", items: ["Once the galaxy is open to you, your Advisor has a second chat for it. Say what you want done up there, in your own words."] },
         ],

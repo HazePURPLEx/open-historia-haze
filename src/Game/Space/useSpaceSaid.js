@@ -1,8 +1,11 @@
 /*! Open Historia — writing down what he does on the Space screen © 2026 Nicholas Krol, AGPL-3.0-or-later (see LICENSE). */
 // Each press is a line of his own, entered in the history of changes with its Undo, and refused while a turn is being worked out (as power/useSaid.js).
+// In Dev mode what he begins to build by it is finished with it.
 import { useState } from "react";
+import { devModeOn } from "../../runtime/devMode.js";
 import { mutateWorldState } from "../../runtime/gameState.js";
 import { undoRecordChange, withRecordChange } from "../../runtime/recordChanges.js";
+import { withAllBuilt } from "../../runtime/space/age/allBuilt.js";
 import { assertNoTurnRunning } from "../AI/simulationStatus.js";
 import { spaceSound } from "../../runtime/spaceSound.js";
 import { sentToStar } from "./sentToStar.js";
@@ -21,7 +24,7 @@ export const useSpaceSaid = ({ player, date, round, onUp }) => {
         problem = next.problem || "";
         up = (next.world.strikes || []).some((one) => !had.has(one.id));
         jumps = !problem && sentToStar(now, next.world, date);
-        return next.world === now ? now : withRecordChange(now, next.world, { source: SPACE_SOURCE, date, round, player });
+        return next.world === now ? now : withRecordChange(now, devModeOn(next.world) ? withAllBuilt(next.world, date) : next.world, { source: SPACE_SOURCE, date, round, player });
       });
       if (problem) setError(problem); else { done?.(); if (jumps) spaceSound().jump(); if (up && !stay) onUp?.(); }
     } catch (caught) { setError(String(caught?.message || caught)); } finally { setBusy(false); }

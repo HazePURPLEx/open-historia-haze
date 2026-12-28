@@ -7,7 +7,7 @@
 export const TREE_DIALS = Object.freeze({
   // How long one technology of each level (1 to 10) takes at plain pace and standard funding, in days. He is about 5 times plain in his first week, 10
   // with a good laboratory, and far more later on: a level takes him its days over that. Half the number: found in half the time.
-  days: Object.freeze([300, 900, 2300, 4300, 7500, 14000, 30000, 90000, 300000, 700000]),
+  days: Object.freeze([300, 900, 2300, 4300, 8000, 15000, 50000, 200000, 600000, 1300000]),
   // What one of each level costs a year at standard funding while it is under way, in pounds.
   costs: Object.freeze([1e6, 4e6, 1.4e7, 3e7, 6e7, 1.5e8, 4e8, 1.2e9, 4e9, 1e10]),
 });
@@ -21,7 +21,7 @@ export const GALAXY_DIALS = Object.freeze({
   // How many regions each one sends people on to, by itself: before Seed Ships, and with them. It does so once, when it is a tenth full.
   sends: 0, sendsWithSeeds: 1,
   // A door to a region: this much, in pounds, times the square of how many regions he will then hold.
-  door: 2e10,
+  door: 5e10,
   // What part of that he pays: with A Thousand Doors, with his people in the Perseus Arm, and for a region where a colony of his stands already. (All that are so together.)
   thousandDoors: 0.5, perseus: 0.75, fromColony: 0.5,
   // How many times faster his space research goes for the Carina Nebula, and for the Crab.
@@ -138,8 +138,8 @@ export const WORK_DIALS = Object.freeze({
   // What each step of them takes: so many regions of his and so many works finished before it opens; so many years of what space brings him, as it stands on
   // the day he begins one; and so many months to build.
   steps: Object.freeze([
-    { regions: 7, works: 0, years: 1, months: 48 }, { regions: 10, works: 2, years: 2, months: 60 }, { regions: 16, works: 5, years: 3, months: 72 },
-    { regions: 28, works: 8, years: 3, months: 96 }, { regions: 40, works: 10, years: 3, months: 144 },
+    { regions: 3, works: 0, years: 1, months: 48 }, { regions: 5, works: 2, years: 2, months: 60 }, { regions: 10, works: 5, years: 3, months: 72 },
+    { regions: 18, works: 8, years: 3, months: 96 }, { regions: 30, works: 10, years: 3, months: 144 },
   ].map(Object.freeze)),
   // What a year of space counts for at the least, in pounds.
   least: 1e11,
@@ -294,7 +294,7 @@ export const RESEARCH = Object.freeze({
     Living: 0.7, Industry: 0.8, Engines: 0.9, Stars: 1, "Living together": 1.1, Places: 1.2, Ships: 1.3, Worlds: 1.4,
   }),
   // No find comes sooner than this many days after it is begun, by its level (1 to 10) and with `takes`, however fast he is and whatever he spends.
-  least: Object.freeze([60, 90, 170, 270, 390, 540, 700, 900, 1150, 1500]),
+  least: Object.freeze([60, 90, 180, 330, 580, 950, 1700, 2800, 4200, 5400]),
   // What one of each level costs a year on Earth while it is under way, in pounds.
   earthCosts: Object.freeze([2.5e5, 1e6, 3e6, 8e6, 2.5e7, 1e8]),
   // What each technology does: 0.1 is a tenth more (or less, for what a thing costs). What each word means is in gains.js.
