@@ -28,7 +28,7 @@ import { createGuns } from "./guns.js";
 import { createLamps } from "./lamps.js";
 import { lieOn, padsOf, roofsOf } from "./lie.js";
 import { createStanding } from "./ship.js";
-import { between, createWay, FOOT, goesDown, highOf, liftOff, moveTo, placesOn, ROOM, setDown, shownHigh, siteOn, smooth, spotUnder, step, upAt } from "./way.js";
+import { between, createWay, FOOT, goesDown, highOf, liftOff, moveTo, placesOn, ROOM, setDown, shownHigh, siteOn, smooth, spotUnder, standAt, step, upAt } from "./way.js";
 
 const ballAt = ({ lng, lat }) => { const a = (lng * Math.PI) / 180, b = (lat * Math.PI) / 180; return [Math.sin(a) * Math.cos(b), Math.sin(b), Math.cos(a) * Math.cos(b)]; };
 const V = (x = 0, y = 0, z = 0) => new THREE.Vector3(x, y, z), ease = (rate, dt) => 1 - Math.exp(-rate * dt), LENS = 52, ON_FOOT = 65, GLIDE = 2.4, STREWN = 900, LOST = 4;
@@ -122,8 +122,8 @@ export const createLanding = ({ fly, on: renderer, canvas, place, mark, city, cr
   }, size_ = new THREE.Vector2();
   const chase = (dt) => {
     const { long } = state.row; look.slerp(state.turn, ease(7, dt)); const seen = gazing.turned(look), eye = V(0, long * 0.5 + 0.1, long * 2.1 + 1.2).applyQuaternion(seen).multiplyScalar(state.scale).add(state.at), low = ready && state.over < 3000, least = Math.max(2.4, (state.stage === "air" ? 0.5 : 0) * state.over), high_ = low ? lie.over(eye) : highOf(site, eye); if (high_ < least) eye.addScaledVector(upAt(site, eye), least - high_);
-    // (With a house between him and his ship he looks on from nearer.)
-    if (low && state.over < 400) { let to = 1; const p = V(); for (let n = 1; n <= 10; n += 1) { p.copy(state.at).lerp(eye, n / 10); if (lie.over(p) < lie.stands(p.x, p.z) + 1.2) { to = Math.max(0.25, (n - 1) / 10); break; } } close += (to - close) * ease(to < close ? 9 : 2, dt); } else close = 1; eye.lerp(state.at, 1 - close);
+    // (With a house or a tree between him and his ship he looks on from nearer.)
+    if (low && state.over < 400) { let to = 1; const p = V(); for (let n = 1; n <= 10; n += 1) { p.copy(state.at).lerp(eye, n / 10); if (lie.over(p) < lie.stands(p.x, p.z) + 1.2 || (state.over < 60 && n > 2 && outdoors.leaves(p))) { to = Math.max(0.25, (n - 1) / 10); break; } } close += (to - close) * ease(to < close ? 9 : 2, dt); } else close = 1; eye.lerp(state.at, 1 - close);
     return { eye, turn: seen.multiply(new THREE.Quaternion().setFromAxisAngle(V(1, 0, 0), -0.03)) };
   };
   const eyes = () => { const { me } = walker, bob = calm ? 0 : Math.sin(me.steps * 4.2) * 0.022 * Math.min(1, Math.hypot(me.vx, me.vz)); return { eye: V(me.x, me.y + EYE + bob, me.z), turn: new THREE.Quaternion().setFromEuler(new THREE.Euler(me.up, -me.turn, 0, "YXZ")) }; };
@@ -183,6 +183,11 @@ export const createLanding = ({ fly, on: renderer, canvas, place, mark, city, cr
       gone = 0; guns.clear(); gazing.set(fly.gazing);
       const from = fly.state; { const up = from.at.clone().normalize(), next = placeFor(up, (from.at.length() - ball.r) * site.unit); next.shown = next.high; laid = 0; counted(next); } state = createWay({ site, row: from.row, at: site.here(from.at), turn: site.turnHere(from.turn), way: site.wayHere(from.way), stand: (standing?.stand || 0.4) * FOOT, air }); Object.assign(state, { yaw: from.yaw, pitch: from.pitch, bank: from.bank, burn: from.burn }); look = site.turnHere(fly.look); left = over ? 0 : 1; if (over) laid = 1; mode = "ship"; offFoot();
       ships.add(fly.ship.group); hulls = []; fly.ship.group.traverse((mesh) => { if (mesh.isMesh && !mesh.material.transparent) hulls.push(mesh.material); });
+    },
+    /** His ship stands down here already, at a place { lng, lat, turn (its nose, by the compass) } where it once came down; once `near` has made the ground there. */
+    stand({ lng, lat, turn = 0 }) {
+      const up = V(...ballAt({ lng, lat })), as = new THREE.Quaternion(); fly.rise({ at: up.multiplyScalar(ball.r + 0.01), turn: as, way: V(), eyes: as, burn: 0 }); this.begin({ over: true }); const { x, z } = state.at; state.at.set(x, lie.ground(x, z) + 30, z); state.over = 30;
+      const at = spotUnder(state, lie); if (!at) return; standAt(state, at, turn); look.copy(state.turn); outdoors.hole({ x: at.x, z: at.z, r: ROOM }); outdoors.ahead(at.x, at.z, 1500);
     },
     /** Out of this one, back to fly/ where he is. */
     leave() { offFoot(); fly.rise({ at: site.there(state.at), turn: site.turnThere(state.turn), way: site.wayThere(state.way), eyes: site.turnThere(look), burn: state.burn, boost: state.boost }); mode = "none"; }, get gazing() { return gazing; },
