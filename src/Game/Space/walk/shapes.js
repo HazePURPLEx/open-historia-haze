@@ -1,7 +1,7 @@
 /*! Open Historia — the shapes a city is built from, at the size somebody walks through it © 2026 Nicholas Krol, AGPL-3.0-or-later (see LICENSE). */
 // Everything solid goes into one net of points: where, which way it faces, its colour, and what it is made of (`stuff`: [kind, luck, u, v], u and v in metres
 // along the wall or floor), so that a whole district is one thing to draw. stuff.js draws each kind. Metres; x east, y up, z south.
-import { BufferAttribute, BufferGeometry, Color } from "three";
+import { BufferAttribute, BufferGeometry, Color, ShapeUtils, Vector2 } from "three";
 
 // What a thing is made of: a number stuff.js knows.
 export const KIND = Object.freeze({ printed: 0, panel: 1, metal: 2, glass: 3, wall: 4, paving: 5, road: 6, grass: 7, lamp: 8, wood: 9, water: 10, shop: 11, trodden: 12, solar: 13, paint: 14, crop: 15, blue: 16 });
@@ -16,12 +16,12 @@ export const rounded = (x, z, w, d, r = 0, turn = 0, steps = 4) => {
 export const circle = (x, z, r, steps = 32) => Array.from({ length: steps }, (_, n) => { const a = (n / steps) * Math.PI * 2; return [x + Math.cos(a) * r, z + Math.sin(a) * r]; });
 
 export const builder = () => {
-  const pos = [], nor = [], tint = [], stuff = [], index = [];
+  const pos = [], nor = [], tint = [], stuff = [], index = [], holds = [];
   const point = (x, y, z, nx, ny, nz, c, kind, luck, u, v) => { pos.push(x, y, z); nor.push(nx, ny, nz); tint.push(c.r, c.g, c.b); stuff.push(kind, luck, u, v); return pos.length / 3 - 1; };
   const make = {
     /** Walls round `line` from y0 up to y1. Round corners are smooth and sharp ones sharp. `inside`: seen from within. */
     walls(line, y0, y1, kind, hex, { luck = 0, inside = false, open = false } = {}) {
-      const c = rgb(hex), many = line.length, face = (n) => { const [ax, az] = line[n], [bx, bz] = line[(n + 1) % many], l = Math.hypot(bx - ax, bz - az) || 1; return [(bz - az) / l, -(bx - ax) / l, l]; };
+      if (!inside && !open && y0 < 0.5 && y1 > 1.9) holds.push(line); const c = rgb(hex), many = line.length, face = (n) => { const [ax, az] = line[n], [bx, bz] = line[(n + 1) % many], l = Math.hypot(bx - ax, bz - az) || 1; return [(bz - az) / l, -(bx - ax) / l, l]; };
       const faces = line.map((_, n) => face(n)), sign = inside ? -1 : 1; let u = 0;
       for (let n = 0; n < many - (open ? 1 : 0); n += 1) {
         const [nx, nz, long] = faces[n], before = faces[(n + many - 1) % many], after = faces[(n + 1) % many], soft = (o) => { if (o[0] * nx + o[1] * nz < 0.75) return [nx * sign, nz * sign]; const x = o[0] + nx, z = o[1] + nz, l = Math.hypot(x, z); return [(x / l) * sign, (z / l) * sign]; };
@@ -36,6 +36,11 @@ export const builder = () => {
     flat(line, y, kind, hex, { luck = 0, down = false } = {}) {
       const c = rgb(hex), first = pos.length / 3; for (const [x, z] of line) point(x, y, z, 0, down ? -1 : 1, 0, c, kind, luck, x, z);
       for (let n = 1; n < line.length - 1; n += 1) { if (down) index.push(first, first + n, first + n + 1); else index.push(first, first + n + 1, first + n); } return make;
+    },
+    /** The same inside a line of any shape. */
+    lid(line, y, kind, hex, { luck = 0, down = false } = {}) {
+      const c = rgb(hex), first = pos.length / 3; for (const [x, z] of line) point(x, y, z, 0, down ? -1 : 1, 0, c, kind, luck, x, z);
+      for (const [a, b, d] of ShapeUtils.triangulateShape(line.map(([x, z]) => new Vector2(x, z)), [])) { const [p, q, r] = [line[a], line[b], line[d]], up = (q[1] - p[1]) * (r[0] - p[0]) - (q[0] - p[0]) * (r[1] - p[1]) > 0; if (up !== down) index.push(first + a, first + b, first + d); else index.push(first + a, first + d, first + b); } return make;
     },
     block(line, y0, y1, kind, hex, { luck = 0, top = kind, lid = hex, under = false } = {}) { make.walls(line, y0, y1, kind, hex, { luck }).flat(line, y1, top, lid, { luck }); if (under) make.flat(line, y0, kind, hex, { luck, down: true }); return make; },
     box(x, z, w, d, y0, y1, kind, hex, { turn = 0, r = 0, ...more } = {}) { return make.block(rounded(x, z, w, d, r, turn), y0, y1, kind, hex, { under: y0 > 0.02, ...more }); },
@@ -66,7 +71,7 @@ export const builder = () => {
       for (const [i, j] of edge) { const a = rows[i], b = rows[j], a2 = a.p.map((w, m) => w - a.n[m] * thick), b2 = b.p.map((w, m) => w - b.n[m] * thick); if (Math.hypot(...a.p.map((w, m) => w - b.p[m])) > 1e-6) make.quad([a.p, b.p, b2, a2], kind, hex, { luck, both: true }); } return make;
     },
     get many() { return index.length / 3; },
-    done() { const g = new BufferGeometry(), put = (name, rows, size) => g.setAttribute(name, new BufferAttribute(Float32Array.from(rows), size)); put("position", pos, 3); put("normal", nor, 3); put("tint", tint, 3); put("stuff", stuff, 4); g.setIndex(pos.length / 3 > 65535 ? new BufferAttribute(Uint32Array.from(index), 1) : new BufferAttribute(Uint16Array.from(index), 1)); return g; },
+    done() { const g = new BufferGeometry(), put = (name, rows, size) => g.setAttribute(name, new BufferAttribute(Float32Array.from(rows), size)); put("position", pos, 3); put("normal", nor, 3); put("tint", tint, 3); put("stuff", stuff, 4); /** What nobody can stand inside of, seen from above (solid.js). */ g.userData.holds = holds; g.setIndex(pos.length / 3 > 65535 ? new BufferAttribute(Uint32Array.from(index), 1) : new BufferAttribute(Uint16Array.from(index), 1)); return g; },
   };
   return make;
 };
