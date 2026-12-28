@@ -235,6 +235,23 @@ const NEW_UPDATES = [
       ],
     }],
   },
+  // Live time on Earth beside the skips (docs/integration/live-time).
+  {
+    id: "2026-12-live-time",
+    kind: "minor",
+    date: "2026-12-28",
+    banners: [{
+      title: "Time runs by itself",
+      items: [
+        "Pause, Play and Fast stand on the date bar, beside the skips: a day a second, or a month a second.",
+        "Your companies, the votes, the wars, the countries and the people in your life all move day by day while you watch.",
+        "What happens in the world is told on its own day, under the date.",
+        "Time stops by itself on the day of a vote and when something needs your answer.",
+        "It asks the AI nothing. Actions you have written still wait for a skip.",
+        "Undo takes you back to where you pressed Play, or to the last month it kept.",
+      ],
+    }],
+  },
   // Black holes and comets as things in space (docs/integration/space-age/next/looks.md).
   {
     id: "2026-12-space-in-motion",
