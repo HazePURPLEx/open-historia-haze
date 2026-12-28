@@ -106,23 +106,19 @@ const NEW_UPDATES = [
       ],
     }],
   },
-  // Deliveries, rescues, bounties and smuggling (docs/integration/space-age/next/jobs.md).
+  // Fleets sent by a press on the map of space (src/Game/Space/send/).
   {
-    id: "2026-12-jobs-in-space",
-    kind: "major",
+    id: "2026-12-send-fleets-on-the-map",
+    kind: "minor",
     date: "2026-12-31",
     banners: [{
-      theme: "spaceAge",
-      scene: "jobs",
-      title: "Jobs and bounties",
-      lead: "Every place in space has a job board now. The work comes from what is really going on in your game, and you fly it yourself.",
-      sections: [
-        { heading: "Take a job", icon: "map", items: ["Open Space and press a world, or a colony of yours. You need a ship of your own, and loads are taken where they lie."] },
-        { heading: "Fly it", icon: "star", items: ["Fly there from the card, then press Begin. You are paid once it is done, and only for the loads that arrive."] },
-        { heading: "Against the law", icon: "swords", items: ["Pirates have boards of their own. If a patrol catches you, you lose what you carry and the pay, never your ship.", "Police can look through your ship when you dock where something is banned.", "Get caught, or bring down a ship for pirates, and there is a price on your head. Pay it, or its owner keeps you out of their stations."] },
-        { heading: "The rules", icon: "calendar", items: ["New jobs come on the first of the month, and each has a last day. Every number is under Rules & AI."] },
+      title: "Send your fleets on the map",
+      items: [
+        "Press a fleet on the map of space, then press the planet, moon or star it should go to. It sets off at once.",
+        "Point at a place first and you see the way there and the day it arrives.",
+        "The fleet stays picked while you zoom out, so you can send it to another star too.",
+        "Changed your mind? Press \"Take it back\" on the card. Trade, settlers and war are still ordered on the Fleets page.",
       ],
-      button: "To the stars",
     }],
   },
   // The same buttons on every place's card (src/Game/Getting/).
@@ -139,6 +135,25 @@ const NEW_UPDATES = [
         "Walk here: in a colony of yours, once you are in it.",
         "Stay a week, a month or until you say, or make it your home. Your plans go on where you are.",
       ],
+    }],
+  },
+  // Deliveries, rescues, bounties and smuggling (docs/integration/space-age/next/jobs.md).
+  {
+    id: "2026-12-jobs-in-space",
+    kind: "major",
+    date: "2026-12-31",
+    banners: [{
+      theme: "spaceAge",
+      scene: "jobs",
+      title: "Jobs and bounties",
+      lead: "Every place in space has a job board now. The work comes from what is really going on in your game, and you fly it yourself.",
+      sections: [
+        { heading: "Take a job", icon: "map", items: ["Open Space and press a world, or a colony of yours. You need a ship of your own, and loads are taken where they lie."] },
+        { heading: "Fly it", icon: "star", items: ["Fly there from the card, then press Begin. You are paid once it is done, and only for the loads that arrive.", "A bounty hides among the rocks and shoots back once you find it."] },
+        { heading: "Against the law", icon: "swords", items: ["Pirates have boards of their own. If a patrol catches you, you lose what you carry and the pay, never your ship.", "Police can look through your ship when you dock where something is banned.", "Get caught, or bring down a ship for pirates, and there is a price on your head. Pay it, or its owner keeps you out of their stations."] },
+        { heading: "The rules", icon: "calendar", items: ["New jobs come on the first of the month, and each has a last day. Every number is under Rules & AI."] },
+      ],
+      button: "To the stars",
     }],
   },
   // Somebody up there who wants his job (docs/integration/space-age/next/stands.md).

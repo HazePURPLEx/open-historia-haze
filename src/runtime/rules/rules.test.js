@@ -81,7 +81,7 @@ test("the numbers in the code are his as well: as they were, changed, or gone", 
 });
 
 test("no two numbers of the game go by one name", () => {
-  const rows = Object.values(LISTS).filter(Array.isArray).flatMap((list) => list.filter((one) => one?.id && "usual" in one)), ids = rows.map(({ id }) => id); assert.deepEqual(ids.filter((id, n) => ids.indexOf(id) !== n), []); assert.ok(ids.length > 100);
+  const rows = [...new Set(Object.values(LISTS).filter(Array.isArray).flatMap((list) => list.filter((one) => one?.id && "usual" in one)))], ids = rows.map(({ id }) => id); assert.deepEqual(ids.filter((id, n) => ids.indexOf(id) !== n), []); assert.ok(ids.length > 100);
 });
 test("the most of each thing: the usual where he says nothing, his where he does, none where he deleted it, and never fewer than are there", () => {
   const game = (rules) => ({ builtInRules: JSON.stringify(rules) }), rows = (n) => Array.from({ length: n }, (_, i) => ({ id: `a${i}` }));

@@ -293,6 +293,7 @@ export const SPACE_BATTLES = Object.freeze([
   part("b-more", 8, "Those who come after a base of theirs is taken have {n} more for each one you took.", { high: 9999 }),
   part("b-far", 30, "Those in the regions of the galaxy have {n} more.", { high: 9999 }),
   part("b-base", 50, "They are {n}% stronger at their base.", { high: 9999 }),
+  part("b-hunted", 2, "A ship you are paid to bring down is a gunboat, with {n} small ships beside it.", { none: 0, high: 99 }),
   part("b-hurt", 12, "Ships of theirs that you brought down are missing for {n} months."),
 ]);
 // Rare goods in space (runtime/space/age/wares.js). A deleted one is that nothing of it happens.
@@ -456,7 +457,6 @@ export const SPACE_JOBS = Object.freeze([
   part("j-air", 170, "In flight a ship without power has air for {n} seconds.", { none: Infinity, high: 9999 }),
   part("j-rock", 20, "Each rock that hits a ship without power takes {n}% of its air."),
   part("j-across", 7, "It takes {n} seconds beside a ship without power till everybody is across.", { high: 9999 }),
-  part("j-gone", 9, "Whoever you hunt has got away after {n} seconds out of range.", { none: Infinity, high: 9999 }),
   part("j-search", 3, "Police look through 1 ship in {n} that docks where something is banned. They take what is banned there and what you stole from its owner.", { ...never, high: 9999 }),
   part("j-price-caught", 5, "Caught with loads like that, you have a price on your head: {n}% of what a ship to fly costs.", { high: 99999999 }),
   part("j-price-raid", 15, "Whoever loses a ship to you on a job against their law puts a price on your head: {n}% of what a ship to fly costs.", { high: 99999999 }),

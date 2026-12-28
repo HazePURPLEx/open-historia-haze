@@ -43,10 +43,14 @@ export const createStrewn = ({ height, sea = -1e9, bars, seed = 0, keepOff = () 
   const bushes = plants && createField({ cell: 7, reach: 150, seed: 80, make: grown(260, 0.7, (x, z) => step(0.30, 0.6, wood(x, z) + 0.2 * (bars.life - 0.75)) * 0.5, 3, 81, (i, j) => ({ r: 0.4 + 0.7 * hash(i, j, 82) })) });
   const grass = plants && createField({ cell: 0.62, reach: 34, seed: 90, make: grown(260, 0.9, (x, z) => step(0.22, 0.5, cloudy(x / 11 + a, z / 11, 8, 3) + 0.35 * (bars.life - 0.6)), 1, 91, (i, j) => ({ r: 0.8 + 0.7 * hash(i, j, 92), tall: 0.55 + 0.7 * hash(i, j, 93) })) });
   const all = { small, middle, big, ...(plants ? { trees, bushes, grass } : {}) };
+  // (Where something has come down nothing stands: { x, z, r }, or null.)
+  let hole = null; for (const one of [middle, big, trees, bushes]) if (one) { const { round } = one; one.round = (...how) => { const rows = round(...how); return hole ? rows.filter(({ x, z, r }) => Math.hypot(x - hole.x, z - hole.z) > hole.r + r * 0.8) : rows; }; }
   return {
-    fields: all,
+    fields: all, set hole(where) { hole = where; },
     /** Everything round x, z is worked out, for as long as `until` says. True when there is nothing left to do. */
     work(x, z, until, clock) { let done = true; for (const one of [small, ...(plants ? [grass] : []), middle, ...(plants ? [bushes, trees] : []), big]) if (!one.work(x, z, until, clock)) { done = false; break; } return done; },
+    /** Whether a place { x, y, z } is in a crown or a bush, or so near that its leaves fill the picture. */
+    leaves: ({ x, y, z }) => Boolean(plants) && (trees.round(x, z, 7).some((one) => Math.hypot(one.x - x, (one.y + one.r * 1.5 - y) * 0.8, one.z - z) < one.r * 1.1 + 0.6) || bushes.round(x, z, 2).some((one) => Math.hypot(one.x - x, one.y + one.r * 0.5 - y, one.z - z) < one.r + 0.4)),
     /** Out of the way of the stones and trunks that stop somebody: solid.js's `clear`, for what isn't in its squares. */
     clear(x, z, r = WIDE) {
       const near = [...big.round(x, z, 14).map((one) => [one, one.r * 0.86]), ...middle.round(x, z, 5).filter((one) => one.r > BLOCKS).map((one) => [one, one.r * 0.86]), ...(plants ? trees.round(x, z, 3).map((one) => [one, one.r * 0.07]) : [])];

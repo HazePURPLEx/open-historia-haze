@@ -27,13 +27,13 @@ test("patrols see a fast ship from further off, and whoever is seen can still ou
   const slow = all("smuggle", (play) => ({ goal: play.goal })), runs = all("smuggle", (play) => ({ goal: play.goal, held: { ahead: true, boost: play.chased || play.seen > 0.3 } })), done = (many) => many.filter(({ over }) => over === "done").length;
   assert.ok(slow.some(({ over }) => over === "lost")); assert.ok(done(runs) > done(slow), `${done(runs)} of 5, not ${done(slow)}`); assert.ok(PLAY.smuggle.sees.fast > PLAY.smuggle.sees.slow && PLAY.smuggle.sees.slow > PLAY.smuggle.sees.still);
 });
-test("somebody who runs can be brought down, and gets away from whoever stands still", () => {
-  assert.ok(all("hunt", (play, state) => { const far = play.goal.distanceTo(state.at); return { goal: play.goal.clone().addScaledVector(play.things[0].way, far / 820), fire: play.found, held: { ahead: true, boost: far > 220 } }; }).some(({ over }) => over === "done"));
-  const seen = fly("hunt", 2, (play) => ({ goal: play.goal, stop: play.found })); assert.equal(seen.over, "lost");
+test("whoever hides is found by going there, and by nobody who stays away", () => {
+  assert.ok(all("hunt", (play) => ({ goal: play.goal })).every(({ over, ended }) => over === "found" && ended === "fight"));
+  assert.equal(fly("hunt", 2, (play) => ({ goal: play.goal, stop: true })).over, "");
 });
 test("a job has its rocks where nothing else drifts about", () => {
   for (const kind of Object.keys(PLAY)) {
-    const state = createFlight({ ship: "kestrel", seed: 3 }); state.targets = []; const play = createPlay(kind, state); assert.ok(state.targets.every((one) => one.kind === "rock" || one.kind === "raider"));
+    const state = createFlight({ ship: "kestrel", seed: 3 }); state.targets = []; const play = createPlay(kind, state); assert.ok(state.targets.every((one) => one.kind === "rock"));
     for (let n = 0; n < 30; n += 1) { play.step(0.03); step(state, { x: 0, y: 0, ahead: true, aim: { from: state.at.clone(), way: new THREE.Vector3(0, 0, -1) }, muzzles: [new THREE.Vector3()] }, 0.03); } assert.ok(state.targets.every(({ at }) => Number.isFinite(at.x)));
   }
 });

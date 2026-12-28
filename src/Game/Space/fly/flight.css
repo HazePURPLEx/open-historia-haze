@@ -15,6 +15,7 @@
 .oh-flight-low { bottom: 24%; color: #ffb0a3; font-size: 1rem; font-weight: 600; left: 50%; pointer-events: none; position: absolute; text-shadow: 0 1px 4px #000; transform: translateX(-50%); }
 .oh-flight[data-stands] > canvas { cursor: default; }
 .oh-flight-does { bottom: max(12%, 6rem); display: grid; gap: .7rem; justify-items: center; left: 50%; position: absolute; transform: translateX(-50%); }
+.oh-flight[data-stands] > .oh-flight-does { align-items: center; bottom: calc(1.4rem + env(safe-area-inset-bottom, 0px)); display: flex; flex-direction: row-reverse; gap: 1.1rem; width: max-content; }
 .oh-flight-does p { font-size: 1.15rem; font-weight: 600; text-shadow: 0 1px 4px #000; }
 .oh-flight-does button { background: rgba(15, 19, 24, .92); border: 1px solid var(--gold); border-radius: 12px; color: var(--ink); cursor: pointer; font: 600 1.05rem Figtree, system-ui, sans-serif; min-height: 2.75rem; padding: .45rem 1.1rem; }
 .oh-flight [hidden] { display: none; }
