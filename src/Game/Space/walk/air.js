@@ -10,7 +10,7 @@ vec3 dusty=mix(dustHigh,dustLow,low)*(.72+.35*s)+vec3(.62,.70,.82)*(pow(s,18.)*.
 vec3 blue=mix(vec3(.10,.235,.56),vec3(.50,.66,.86),pow(1.-up,3.2))+vec3(.85,.88,.9)*pow(1.-up,14.)*.30;blue+=vec3(1.,.86,.66)*(pow(s,8.)*.14+pow(s,90.)*.5);
 // (Half way it is neither brown nor blue but pale.)
 vec3 c=mix(dusty,blue,airy.x);c=mix(c,dot(c,vec3(.3,.5,.2))*vec3(1.02,1.02,1.03),2.9*airy.x*(1.-airy.x));// (Towards evening it gets darker, and where our own air is thick the Sun leaves its colour low in the west.)
-if(late>0.){vec2 a=normalize(d.xz+1e-5),b=normalize(toSun.xz+1e-5);float w=.5+.5*dot(a,b);c=mix(c,c*vec3(.24,.27,.37)+(vec3(1.,.42,.15)*pow(1.-up,7.)*w*w*w*.95+vec3(.55,.24,.26)*pow(1.-up,3.5)*(.25+.75*w)*.42)*airy.x,late);}
+if(late>0.){vec2 a=normalize(d.xz+1e-5),b=normalize(toSun.xz+1e-5);float w=.5+.5*dot(a,b);c=mix(c,c*vec3(.24,.27,.37)+(vec3(1.,.46,.14)*pow(1.-up,9.)*w*w*w*.95+vec3(.52,.33,.22)*pow(1.-up,5.)*(.2+.8*w)*.42)*airy.x,late);}
 return c*airy.y;}`;
 /** What lies between him and a thing: `c` as it is seen from `eye`. */
 export const FAR = `float hazeTo(float l,float y0,float y1){float k=1.;if(thins.x>0.){float a=max(y0,0.)*thins.x,b=max(y1,0.)*thins.x;k=abs(b-a)<1e-3?exp(-a):(exp(-a)-exp(-b))/(b-a);}return (1.-exp(-l*k*airy.z*(1.+.6*(1.-airy.x))))*(1.-thins.y);}
@@ -33,7 +33,7 @@ export const createSky = (all, { beyond = "" } = {}) => {
   const far = new ShaderMaterial({ side: BackSide, depthWrite: false, depthTest: false, uniforms: { ...all, ball: { value: 1 } }, vertexShader: "varying vec3 d;void main(){d=position;vec4 p=projectionMatrix*mat4(mat3(viewMatrix))*vec4(position,1.);gl_Position=p.xyww;}",
     fragmentShader: `precision highp float;varying vec3 d;uniform float ball;${SKY}${FAR}${CLOUDS}${beyond}
     void main(){vec3 w=normalize(d);vec3 c=skyBare(w);float s=dot(w,toSun);${beyond && "c=beyond(c,w);"}
-    if(w.y>.015&&airy.w>0.){vec2 p=w.xz/(w.y+.09);float n=bank(p),cover=mix(.62,.50,airy.w),a=smoothstep(cover,cover+.16,n)*smoothstep(.015,.14,w.y)*airy.w;float lit=clamp((n-bank(p+toSun.xz*.10))*4.+.62,.0,1.);vec3 cl=mix(vec3(.46,.52,.62),vec3(1.18,1.13,1.05),lit)*airy.y;c=mix(c,cl,a*.92);}
+    if(w.y>.015&&airy.w>0.){vec2 p=w.xz/(w.y+.09);float n=bank(p),cover=mix(.62,.50,airy.w),a=smoothstep(cover,cover+.16,n)*smoothstep(.015,.14,w.y)*airy.w;float lit=clamp((n-bank(p+toSun.xz*.10))*4.+.62,.0,1.);vec3 cl=mix(vec3(.46,.52,.62),vec3(1.18,1.13,1.05),lit)*airy.y*mix(vec3(1.),mix(vec3(.36,.38,.46),vec3(.62,.44,.30),lit),late);c=mix(c,cl,a*.92);}
     if(w.y<0.)c=mix(c,mix(dustHigh,vec3(.20,.22,.16),airy.x)*.5*airy.y,smoothstep(0.,-.12,w.y));
     c+=ball*sunTint*(smoothstep(.99990,.99996,s)*30.+pow(max(s,0.),1800.)*3.);float a=1.;if(thins.z>0.){a=(1.-thins.y)*airy.y;if(w.y<0.){float t=hazeTo(cameraPosition.y/max(-w.y,1e-4),cameraPosition.y,0.);c=mix(c,skyBare(normalize(vec3(w.x,.02,w.z))),min(1.,thins.z));a=mix(a,t,min(1.,thins.z));}}gl_FragColor=vec4(c*a,a);}` });
   const mesh = new Mesh(new SphereGeometry(1, 48, 32), far); mesh.frustumCulled = false; mesh.renderOrder = -10;

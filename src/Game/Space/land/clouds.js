@@ -23,9 +23,9 @@ export const createClouds = (all, heaps) => {
     const float LOW=${DECK.low.toFixed(1)},HIGH=${DECK.high.toFixed(1)};
     float dice(vec2 p){return fract(52.9829189*fract(dot(p,vec2(.06711056,.00583715))));}
     // How thick it is there: where there are any by a wide noise, their shape by heaps on heaps, flat below and round above, frayed by the same noise finer.
-    float thick(vec3 p,float fine){float h=(p.y-LOW)/(HIGH-LOW);if(h<0.||h>1.)return 0.;vec3 q=p+vec3(seconds*6.,0.,seconds*3.);float here=texture2D(grain,q.xz*.0000167+.21).r*.6+texture2D(grain,q.zx*.000061+.4).r*.4;
-      float few=mix(.60,.46,airy.w),k=smoothstep(few-.06,few+.12,here);if(k<=0.)return 0.;float body=texture(heaps,q*vec3(.000135,.00019,.000135)).r;float n=body*.95-(1.-k)*.62-.36-.30*h*h-.5*smoothstep(.10,0.,h);
-      if(fine>.5&&n>-.04)n-=(1.-texture(heaps,q*.00083+.3).r)*.17*(1.-.4*h)-.03;return clamp(n*5.5,0.,1.);}
+    float thick(vec3 p,float fine){float h=(p.y-LOW)/(HIGH-LOW);if(h<0.||h>1.)return 0.;vec3 q=p+vec3(seconds*6.,0.,seconds*3.);float here=texture2D(grain,q.xz*.0000167+.21).r*.72+texture2D(grain,q.zx*.000061+.4).r*.28;
+      float few=mix(.62,.49,airy.w),k=smoothstep(few-.05,few+.13,here);if(k<=0.)return 0.;float body=texture(heaps,q*vec3(.000135,.00019,.000135)).r;float n=body*.95-(1.-k)*.62-.36-.30*h*h-.5*smoothstep(.10,0.,h);
+      if(fine>.5&&n>-.04)n-=(1.-texture(heaps,q*.00083+.3).r)*.24*(1.-.4*h)-.02;return clamp(n*3.8,0.,1.);}
     void main(){vec3 w=normalize(d);float y=cameraPosition.y,a=(LOW-y)/w.y,b=(HIGH-y)/w.y;if(y>LOW&&y<HIGH){a=0.;b=abs(w.y)<1e-4?9000.:max(a,(w.y>0.?HIGH-y:LOW-y)/w.y);}float near=max(0.,min(a,b)),far=max(a,b);if(far<=0.||near>90000.)discard;far=min(far,near+9000.);
       float many=34.,go=(far-near)/many,t=near+go*dice(gl_FragCoord.xy),clear=1.;vec3 c=vec3(0.);vec3 lit=sunTint*2.7*mix(1.,.42,late),dim=skyBare(vec3(0.,1.,0.))*.75+skyBare(normalize(vec3(-w.z,.25,w.x)))*.4;float same=dot(w,toSun);float shine=.62+.5*pow(max(same,0.),6.)+.12*same*same;
       for(float n=0.;n<many;n+=1.){vec3 p=cameraPosition+w*t;float k=thick(p,1.);if(k>.004){float to=0.;for(float m=1.;m<4.;m+=1.)to+=thick(p+toSun*m*m*70.,0.)*m;float light=exp(-to*.62)*.85+exp(-to*.16)*.24,h=(p.y-LOW)/(HIGH-LOW);vec3 own=lit*light*shine+dim*(.35+.75*h);own=mix(own,skyBare(normalize(vec3(w.x,.06,w.z))),hazeTo(t,y,p.y));float gone=exp(-k*go*.0085);c+=clear*(1.-gone)*own;clear*=gone;if(clear<.012)break;}t+=go;}

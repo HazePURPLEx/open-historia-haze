@@ -11,7 +11,7 @@ import { AGES, createFolk } from "../walk-test/cast.js";
 const $ = (id) => document.getElementById(id), canvas = $("space"), over = $("over"), pen = over.getContext("2d"), GOLD = "#dba94c", RED = "#ff7a5c", INK = "#f1f4f6", number = new Intl.NumberFormat("en-GB"), calm = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
 const KEYS = { KeyW: "ahead", KeyS: "back", KeyA: "left", KeyD: "right", ShiftLeft: "boost", ShiftRight: "boost" }, held = {}, pointer = { x: 0, y: 0 };
 // Where he comes down, and how the Sun stands there: low in the west, so that the city's lights are on.
-const BASE = { key: "base", name: "Mars Base", lng: -39.6, lat: 22.9 }, SUN = { high: 9, way: 252 };
+const BASE = { key: "base", name: "Mars Base", lng: 80.7, lat: 21.2 }, SUN = { high: 6, way: 252 };
 const pair = (him, his, her, hers, at, turn) => ({ him: { name: him, age: his }, her: { name: her, age: hers }, at, turn }), PEOPLE = [pair("Alex Reed", 34, "Mei Chen", 38, [322, -230], 100), pair("Omar Diallo", 41, "Ines Costa", 33, [262, -152], 100), pair("Kofi Mensah", 44, "Yara Haddad", 35, [234, -101], -20), pair("Tomas Novak", 44, "Sofia Larsen", 36, [110, -60], 10)];
 const now = { stage: "pick", ship: "kestrel", full: true, before: 0, ratio: 1, slow: 0, frames: 0, locked: false, drag: false, told: null, count: 0, since: 0, folk: null }; let renderer = null, fly = null, landing = null;
 

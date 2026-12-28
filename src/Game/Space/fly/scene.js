@@ -85,9 +85,9 @@ export const createFly = (canvas, { place: first_, calm = false, craft: first = 
   return {
     get state() { return state; }, get ship() { return ship; }, get look() { return look; }, get lit() { return { sun: SUN, below: BELOW }; },
     // For the way down to the ground (land/scene.js), which has a camera of its own. The world, the sky, and what flies about there, `left` of it (1 to 0) as he leaves it behind.
-    beyond: ({ at, turn, fov, left = 0, dt = 0, open = 1 }) => {
+    beyond: ({ at, turn, fov, left = 0, dt = 0, open = 1, cast = null }) => {
       seconds += dt; camera.position.copy(at); camera.quaternion.copy(turn); camera.fov = fov; camera.updateProjectionMatrix(); camera.updateMatrixWorld(true); lit.eye.value.copy(at);
-      for (const one of worlds) { one.set({ eye: at, sun: SUN, tall: height * ratio, lens: (fov * Math.PI) / 180, seconds, open }); one.shell.visible = true; } sky.set({ eye: at, ratio }); rush.mesh.visible = false; renderer.clear(); renderer.render(far, camera); if (left <= 0) return;
+      for (const one of worlds) { one.set({ eye: at, sun: SUN, tall: height * ratio, lens: (fov * Math.PI) / 180, seconds, open, cast }); one.shell.visible = true; } sky.set({ eye: at, ratio }); rush.mesh.visible = false; renderer.clear(); renderer.render(far, camera); if (left <= 0) return;
       state.shots.length = 0; for (const one of state.targets) one.at.addScaledVector(one.way, dt); rocks.set(state.targets.filter((one) => one.kind === "rock").map((one) => ({ ...one, r: one.r * left }))); let n = 0; for (const one of state.targets) if (one.kind === "drone" && n < drones.length) { drones[n].group.position.copy(one.at); drones[n].group.scale.setScalar(left); n += 1; } for (; n < drones.length; n += 1) drones[n].group.visible = false; sparks.begin(dt); sparks.end(); beam.mesh.visible = false; renderer.clearDepth(); renderer.render(scene, camera);
     },
     // He comes up out of the air again there, with everything round him new.

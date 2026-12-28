@@ -7,7 +7,7 @@ import * as THREE from "three";
 // A length of ships.js on the ground, in metres: the Kestrel is 16 m long.
 export const FOOT = 6.4;
 // He may set down when he is no higher than this over the ground; a free place is flat for so far round him; and his ship keeps so far over whatever stands below it.
-export const LAND = 260, ROOM = 11, CLEAR = 9;
+export const LAND = 260, ROOM = 11, PAD = 100, CLEAR = 9;
 // Where he may go: so far from the middle of the place, and further the higher he is.
 const NEAR = 2300, WIDER = 3.5;
 const V = (x = 0, y = 0, z = 0) => new THREE.Vector3(x, y, z), clamp = (v, low, high) => Math.max(low, Math.min(high, v)), ease = (rate, dt) => 1 - Math.exp(-rate * dt), turnBy = (x, y, z, by) => new THREE.Quaternion().setFromAxisAngle(V(x, y, z), by);
@@ -38,7 +38,7 @@ export const createWay = ({ site, row, at, turn, way, stand = 2.6, air = 0 }) =>
 const flat = (turn) => { const f = V(0, 0, -1).applyQuaternion(turn); if (Math.hypot(f.x, f.z) < 0.05) f.copy(V(0, 1, 0).applyQuaternion(turn)); return turnBy(0, 1, 0, Math.atan2(-f.x, -f.z)); };
 /** Where he would set down now: { x, z, y, pad }, or null where there is no room. `lie`: { ground(x, z), roof(x, z), wet(x, z), pads: [{ x, z }] }. */
 export const spotUnder = (state, lie) => {
-  if (state.over > LAND) return null; const pad = lie.pads.find((one) => Math.hypot(one.x - state.at.x, one.z - state.at.z) < 60), { x, z } = pad || state.at; let low = Infinity, high = -Infinity;
+  if (state.over > LAND) return null; const pad = lie.pads.find((one) => Math.hypot(one.x - state.at.x, one.z - state.at.z) < PAD), { x, z } = pad || state.at; let low = Infinity, high = -Infinity;
   for (let i = -ROOM; i <= ROOM; i += ROOM / 4) for (let j = -ROOM; j <= ROOM; j += ROOM / 4) { if (Math.hypot(i, j) > ROOM) continue; if (lie.wet(x + i, z + j) || lie.roof(x + i, z + j) - lie.ground(x + i, z + j) > 0.6) return null; const y = lie.ground(x + i, z + j); low = Math.min(low, y); high = Math.max(high, y); }
   return high - low > 1.8 ? null : { x, z, y: lie.ground(x, z), pad: Boolean(pad) };
 };
@@ -70,7 +70,7 @@ export const step = (state, input, lie, dt, least = 0) => {
       // (Near the ground its nose comes up by itself: the lower he is, the less he can dive.)
       const most = clamp(state.over / 190, 0.06, 1), dive = -front.dot(up); if (dive > most) turn.premultiply(new THREE.Quaternion().setFromAxisAngle(level, (Math.asin(clamp(dive, -1, 1)) - Math.asin(most)) * ease(3.2, dt))); }
     turn.normalize(); state.bank += (clamp(state.yaw / row.turn, -1, 1) * 0.6 - state.bank) * ease(4, dt); front.set(0, 0, -1).applyQuaternion(turn); right.set(1, 0, 0).applyQuaternion(turn);
-    state.boost = Boolean(input.boost && input.ahead); const quick = quickAt(state), want = front.clone().multiplyScalar((input.ahead ? quick * (state.boost ? 2.1 : 1) : 0) - (input.back ? quick * 0.45 : 0)).addScaledVector(right, ((input.right ? 1 : 0) - (input.left ? 1 : 0)) * quick * 0.5);
+    state.boost = Boolean(input.boost && input.ahead); const quick = quickAt(state) * (1 + 1.4 * Math.max(0, front.dot(up))), want = front.clone().multiplyScalar((input.ahead ? quick * (state.boost ? 2.1 : 1) : 0) - (input.back ? quick * 0.45 : 0)).addScaledVector(right, ((input.right ? 1 : 0) - (input.left ? 1 : 0)) * quick * 0.5);
     way.lerp(want, ease(1.7 * (row.starts || 1), dt)); state.burn += ((state.boost ? 1.2 : input.ahead ? 0.62 : 0.12) - state.burn) * ease(5, dt); state.legs = Math.max(0, state.legs - dt);
     // (He brakes harder than he speeds up: he comes out of space a hundred times too fast for the air, and may never fall faster than the height he has left allows.)
     const most_ = quick * (state.boost ? 2 : 1.1), going = way.length(); if (going > most_) way.multiplyScalar(1 - (1 - most_ / going) * ease(4, dt)); const sink = -way.dot(up), let_ = 14 + state.over * 0.62; if (sink > let_) way.addScaledVector(up, sink - let_);
