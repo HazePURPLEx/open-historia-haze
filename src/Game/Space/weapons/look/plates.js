@@ -1,5 +1,5 @@
-/*! Open Historia — bars, plates and small blocks for the ship that breaks worlds © 2026 Nicholas Krol, AGPL-3.0-or-later (see LICENSE). */
-// What the laser ship (laserShip.js) is made of.
+/*! Open Historia — bars, plates and small blocks for the satellite that breaks worlds © 2026 Nicholas Krol, AGPL-3.0-or-later (see LICENSE). */
+// What the satellite (satellite.js) is made of.
 import * as THREE from "three";
 import { hull, NOISE, shared, workOf } from "../../works/real/kit.js";
 

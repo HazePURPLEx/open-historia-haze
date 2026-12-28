@@ -69,7 +69,7 @@ export const createStars = (canvas) => {
 
   // The other great works (works/real/), each made the first time he is at the star it stands at. `TURNED`: how each is turned to him there, from facing him squarely.
   const made = new Map(), workHere = (key) => { if (!made.has(key)) { const one = MADE[key](renderer), n = made.size; one.order(4.1 + n * 0.03); scene.add(one.back); made.set(key, { one, turn: new THREE.Quaternion().setFromEuler(new THREE.Euler(...(TURNED[key] || [0, 0, 0]))) }); } return made.get(key); };
-  const TURNED = { lighthouse: [0.42, 0, -0.1], voice: [0.45, 0, 0.12], yard: [0.42, -0.5, 0.08], house: [0.5, 0, -0.12], moon: [0.1, -0.42, Math.PI + 0.13] }, facing = new THREE.Quaternion(), way = new THREE.Vector3();
+  const TURNED = { lighthouse: [0.42, 0, -0.1], voice: [0.45, 0, 0.12], yard: [0.42, -0.5, 0.08], house: [0.5, 0, -0.12], moon: [0.12, 0, -0.1] }, facing = new THREE.Quaternion(), way = new THREE.Vector3();
   const drawWorks = (works, star, { x, y, far }) => {
     for (const [key, { one }] of made) if (!works.some((it) => it.key === key)) one.back.visible = false;
     for (const { key, x: a, y: b, size, built, much, seconds, push } of works) {

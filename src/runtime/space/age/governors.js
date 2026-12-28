@@ -309,9 +309,9 @@ export const GOVERNORS = Object.freeze({
   // (Loyalty and what was spent come and go by the month and are no news. Who took over by themselves is told on its day.)
   moved: (was, now) => {
     // (The Errant Moon takes whoever governs it along to the star it goes to.)
-    const moonOf = ({ weapons = [] }) => { const at = weapons.find(({ kind }) => kind === "moon")?.at; return at ? moonPlace(at) : ""; }, old = moonOf(was), its = moonOf(now), went = old && its && old !== its, before = (key) => (went && key === its ? old : key);
+    const from = new Map((now.weapons || []).flatMap(({ id, kind, at }) => { const old = kind === "moon" && (was.weapons || []).find((one) => one.id === id)?.at; return old && old !== at ? [[moonPlace(at), moonPlace(old)]] : []; })), left = new Set(from.values()), before = (key) => from.get(key) || key;
     const name = (key) => postName({ hisSpace: { age: now } }, key), said = [];
-    for (const key of new Set([...Object.keys(was.posts).filter((one) => !went || one !== old), ...Object.keys(now.posts)])) {
+    for (const key of new Set([...Object.keys(was.posts).filter((one) => !left.has(one)), ...Object.keys(now.posts)])) {
       const a = was.posts[before(key)] || {}, b = now.posts[key] || {}; if (a === b) continue;
       if (a.run !== b.run) said.push(!b.run ? `Nobody governs ${name(key)}` : b.run === "robots" ? `An AI governs ${name(key)}` : `${b.who?.name || "Somebody new"} governs ${name(key)}`);
       if (a.mode !== b.mode) said.push(b.mode ? `${cap(name(key))}: ${MODES.find((one) => one.key === b.mode)?.name.toLowerCase()}` : `${cap(name(key))} is run as what is over it`);

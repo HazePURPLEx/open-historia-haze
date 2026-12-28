@@ -12,7 +12,7 @@ import { goneOn } from "../../../runtime/space/age/gone.js";
 import { ageOf } from "../../../runtime/space/age/record.js";
 import { hisStars, seenOn } from "../../../runtime/space/age/starMap.js";
 import { moonPlace, starOf } from "../../../runtime/space/age/stars.js";
-import { firePrice, monthsToFire, roadFor, spared, starSaid, weaponBrings, weaponKinds, weaponNamed, weaponsAt, weaponsFor, weaponsIn, withAim, withAimOff, withWeapon, withWeaponSent } from "../../../runtime/space/age/weapons.js";
+import { allGetOut, firePrice, monthsToFire, outSaid, roadFor, spared, starSaid, weaponBrings, weaponKinds, weaponNamed, weaponsAt, weaponsFor, weaponsIn, withAim, withAimOff, withWeapon, withWeaponSent } from "../../../runtime/space/age/weapons.js";
 import { peopleSaid } from "../colonySaid.js";
 import { Governor, whoGoes } from "../Governor.jsx";
 import { GoYourself } from "../Him.jsx";
@@ -85,13 +85,13 @@ export function AllWeapons({ world, when, go }) {
 export function DestroyIt({ place, world, player, when, said, aimed: high = false }) {
   const { date } = when, star = starOf(place) || "sun", ships = weaponsAt(world, star).filter(({ kind, on: done, leg }) => kind === "sunderer" && done && !leg), on = ships.find(({ aim }) => aim?.place === place), free = ships.find(({ aim }) => !aim), [open, setOpen] = useState(false);
   if (spared(world, place, date) || Boolean(on) !== high || (!on && !free)) return null;
-  if (on) return <article><small>{on.name}</small><p>{`It destroys ${placeSaid(place)} on ${daySaid(on.aim.fires)}. Everybody is getting out.`}</p><button type="button" className="oh-space-go" data-quiet="" disabled={said.busy} onClick={() => void said.write((was) => withAimOff(was, on.id, when))}>Call it off</button><p className="oh-space-under">The fuel is not paid back.</p></article>;
+  if (on) return <article><small>{on.name}</small><p>{`It destroys ${placeSaid(place)} on ${daySaid(on.aim.fires)}. ${allGetOut(world) ? "Everybody is getting out." : outSaid(world)}`}</p><button type="button" className="oh-space-go" data-quiet="" disabled={said.busy} onClick={() => void said.write((was) => withAimOff(was, on.id, when))}>Call it off</button><p className="oh-space-under">The fuel is not paid back.</p></article>;
   const factions = ageOf(world).factions.length > 0, mood = ruleNumber(world, "n-sunderer-mood"), homes = coloniesOf(world, date).filter((one) => one.place === place), people = homes.reduce((sum, one) => sum + one.people, 0), price = firePrice(world, date), holds = fortuneOf(world, player), poor = Number.isFinite(holds) && holds !== null && holds < price;
   return <article>
     <small>{free.name}</small>
     {!open ? <button type="button" className="oh-win-row" aria-expanded={false} onClick={() => { said.clear(); setOpen(true); }}><span>Destroy this world</span></button> : <>
-      <p>{`In ${spanSaid(monthsToFire(world) * MONTH)} its laser breaks ${placeSaid(place)} apart. Everybody gets out first. A field of asteroids is left, for good.`}</p>
-      {homes.length > 0 && <p>{`You lose ${homes.length === 1 ? homes[0].name : `your ${homes.length} colonies here`}. The ${peopleSaid(people)} there move to your nearest world.`}</p>}
+      <p>{`In ${spanSaid(monthsToFire(world) * MONTH)} its beam breaks ${placeSaid(place)} apart. ${outSaid(world)} A field of asteroids is left, for good.`}</p>
+      {homes.length > 0 && <p>{`You lose ${homes.length === 1 ? homes[0].name : `your ${homes.length} colonies here`}. The ${peopleSaid(people)} there ${allGetOut(world) ? "move to your nearest world" : "die"}.`}</p>}
       {factions && mood > 0 && <p>{`Those in space who want something of their own like you ${mood} points less for it.`}</p>}
       <button type="button" className="oh-space-go" disabled={said.busy || poor} onClick={() => void said.write((was) => withAim(was, player, free.id, place, when), () => setOpen(false))}>{`Destroy ${placeSaid(place)}, ${moneySaid(price)}`}</button>
       {poor && <p className="oh-space-under">You have {moneySaid(holds)}.</p>}

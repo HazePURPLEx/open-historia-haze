@@ -10,8 +10,10 @@ import { createHouse, createLibrary } from "./moon.js";
 import { createTower } from "./tower.js";
 import { createWell } from "./well.js";
 import { createYard } from "./yard.js";
-import { createLaserShip } from "../../weapons/look/laserShip.js";
 import { createMoonship } from "../../weapons/look/moonship.js";
+import { createSatellite } from "../../weapons/look/satellite.js";
 
-export const MADE = Object.freeze({ lighthouse: createTower, yard: createYard, voice: createMast, cage: createCage, well: createWell, crown: createCrown, library: createLibrary, house: createHouse, lanterns: createLanterns, bridge: createBridge, cradle: createCradle, moon: createMoonship, sunderer: () => createLaserShip() });
+// (On its card the Sunderer is seen open and firing, and shut while it is being built.)
+const createSatelliteCard = () => { const one = createSatellite(), { set } = one; one.set = (more) => { const done = (more.built ?? 1) >= 1 ? 1 : 0; set({ ...more, open: done, charge: done, rings: done }); }; return one; };
+export const MADE = Object.freeze({ lighthouse: createTower, yard: createYard, voice: createMast, cage: createCage, well: createWell, crown: createCrown, library: createLibrary, house: createHouse, lanterns: createLanterns, bridge: createBridge, cradle: createCradle, moon: createMoonship, sunderer: createSatelliteCard });
 export const AROUND = Object.freeze(["cage", "well", "crown"]);

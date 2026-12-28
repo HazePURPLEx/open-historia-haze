@@ -59,6 +59,18 @@ test("switched off on the Rules page there is none; and only one Errant Moon, bu
   let now = ok(withWeapon(world(), "moon", "sun", { date: DAY })); assert.ok(withWeapon(now, "moon", "sun", { date: DAY }).problem); now = ok(withWeapon(now, "sunderer", "sun", { date: DAY })); now = ok(withWeapon(now, "sunderer", "sun", { date: DAY })); assert.deepEqual(weaponsIn(now).map(({ name }) => name), ["The Errant Moon", "The Sunderer", "The Sunderer 2"]);
 });
 
+test("without the rule of one there can be more Errant Moons, never two at a star", () => {
+  const free = { "n-moon-one": "", "n-moon-build": "1" }; let now = run(ok(withWeapon(world({ rules: free }), "moon", "sun", { date: DAY })), 370); const day = on(now);
+  assert.match(withWeapon(now, "moon", "sun", { date: day }).problem, /already/); now = ok(withWeapon(now, "moon", "tau-ceti", { date: day })); assert.match(withWeaponSent(now, "weapon-1", "tau-ceti", { date: day }).problem, /already/);
+  now = run(now, 400); const [one, two] = weaponsIn(now); assert.ok(one.on && two.on); assert.notEqual(one.colony, two.colony); assert.deepEqual([one, two].map(({ colony: id }) => colonyBy(now, id).place), [moonPlace("sun"), moonPlace("tau-ceti")]);
+});
+
+test("without the rule that everybody gets out, those who live there die, those on their way don't", () => {
+  const at = aimed({ ...armed(), builtInRules: { "n-sunderer-out": "" } }, "mars"), before = run(at, 180), after = run(before, 1), said = told(after, "gone")[0].says;
+  assert.ok(isGone(after, "mars")); assert.match(said, /destroyed Mars\. [\d,]+ people died there\. A field/); assert.doesNotMatch(said, /got out/); assert.ok(!(colonyBy(after, "colony-1").coming || []).length);
+  assert.match(weaponKinds(at, DAY)[0].brings, /die with it/); assert.match(weaponKinds(armed(), DAY)[0].brings, /Everybody gets out first/);
+});
+
 test("with too little money it stands still, and owes nothing", () => {
   const now = run(ok(withWeapon(world({ money: 1e6 }), "sunderer", "sun", { date: DAY })), 200), [one] = weaponsIn(now); assert.ok(!one.on); assert.ok(fortuneOf(now, HIM) >= 0);
 });
