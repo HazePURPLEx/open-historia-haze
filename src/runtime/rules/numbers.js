@@ -89,7 +89,13 @@ export const RELIGION = Object.freeze([
   part("r-colony", 30, "Where {n}% or more of a colony follow a religion you founded, they think better of you:", never),
   part("r-mood", 10, "{n} of 100 better."),
 ]);
-const MOST = 1000, by = new Map([...NUMBERS, ...RELIGION, ...MOSTS].map((one) => [one.id, one]));
+// Rare goods in space (runtime/space/age/wares.js). A deleted one is that nothing of it happens.
+export const SPACE_GOODS = Object.freeze([
+  part("g-seeds-green", 1, "A world you have made green gives {n} loads of living seeds on the 1st of each month."),
+  part("g-seeds-earth", 3, "A world you have made a second Earth gives {n} loads instead."),
+  part("g-seeds-days", 30, "A load sown on a world you are making green does {n} days of the work there at once.", { high: 99999999 }),
+]);
+const MOST = 1000, by = new Map([...NUMBERS, ...RELIGION, ...SPACE_GOODS, ...MOSTS].map((one) => [one.id, one]));
 export const usualOf = (id) => by.get(id).usual;
 // What it is in this scenario: his number, no limit where he deleted it, and the usual one where he said nothing.
 export const ruleNumber = (world, id) => {

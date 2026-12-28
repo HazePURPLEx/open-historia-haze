@@ -7,6 +7,7 @@ import { fleetAt, fleetsOf, withOrder } from "../../runtime/space/age/fleets.js"
 import { asFound, BARS, canGreen, greenOn, withSeaName, WORLD_STAGES } from "../../runtime/space/age/green.js";
 import { leftWith } from "../../runtime/space/age/theirs.js";
 import { placeSaid } from "../../runtime/space/places.js";
+import { Seeds } from "./Wares.jsx";
 import { barSaid, SEA_NAMES, takesSaid, worksSaid } from "./greenSaid.js";
 import { daySaid } from "./spaceView.js";
 import "./green.css";
@@ -39,6 +40,7 @@ export function GreenCard({ place, world, player, when, said, go, map, onTree })
       {!free.length && !sent.length && <button type="button" className="oh-win-row" onClick={() => go({ page: "fleets", pick: "yard:builder" })}><span>Build a fleet of Builders</span></button>}
       <p className="oh-space-under">Four times as many go twice as fast.</p>
     </article>}
+    <Seeds {...{ place, world, when, said }} />
     {lifts && <article>
       <small>The sea</small>
       <label className="oh-space-line"><span>Its name</span><input value={name ?? now.sea} maxLength={40} placeholder="Not named yet" onChange={(event) => setName(event.target.value)} /></label>
@@ -56,10 +58,10 @@ export function GreenHere({ first = false, ...more }) {
   const { place, world, when } = more, [open, setOpen] = useState(first), now = useMemo(() => greenOn(world, place, when.date), [world, place, when.date]), takes = takesSaid(now);
   if (!canGreen(place, world)) return <article className="oh-green"><small>Making it green</small><p>This world can&apos;t be made green: that takes one with soil, or a thick sky. Its ground stays as rich as you found it.</p></article>;
   if (open) return <><GreenCard {...more} /><button type="button" className="oh-win-quiet" onClick={() => setOpen(false)}>Show less of it</button></>;
-  return <article className="oh-green">
+  return <><article className="oh-green">
     <small>Making it green</small><h3>{stageSaid(place, now.stage)}</h3>
     <div className="oh-green-small" aria-hidden="true">{BARS.map(([key, label], n) => <span key={key} data-bar={key}><em>{label}</em><i className="oh-green-bar"><i style={{ width: `${now.bars[n]}%` }} /></i></span>)}</div>
     {now.next && now.on ? <p>{now.next.name}, on <span data-no-translate="">{daySaid(now.on)}</span></p> : takes && <p>{takes}</p>}
     <button type="button" className="oh-space-go" data-quiet={now.pace.some(Boolean) ? undefined : ""} onClick={() => setOpen(true)}>What it takes</button>
-  </article>;
+  </article><Seeds {...{ place, world, when, said: more.said }} />{more.said.error && <p role="alert" className="oh-space-no">{more.said.error}</p>}</>;
 }
