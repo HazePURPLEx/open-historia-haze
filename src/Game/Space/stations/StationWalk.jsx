@@ -15,6 +15,7 @@ import { doesAt, stationBy } from "../../../runtime/space/age/stations.js";
 import { newcomer } from "../../../SceneMaker/js/people/newcomer.js";
 import { MAKER_BASE } from "../../GameUI/makerReady.js";
 import { isTyping, useEscape } from "../../GameUI/useEscape.js";
+import { goOn, holdTime } from "../../Live/clock.js";
 import { craftOfDesign } from "../fly/design.js";
 import { landingsOn } from "../fly/marks.js";
 import { placeToFly } from "../fly/places.js";
@@ -63,6 +64,8 @@ export default function StationWalk({ station: id, said, go, map, bars, onFly, o
   useEffect(() => { if (world && !stays) latest.current.onEnd(); }, [world, stays]);
   const rest = useCallback(() => { held.current = {}; }, []), lock = useCallback(() => { const box = canvas.current; if (!box?.requestPointerLock) { setFree(true); return; } Promise.resolve(box.requestPointerLock()).then(() => setFree(false)).catch(() => setFree(true)); }, []);
   useEffect(() => { if (plays) { lock(); return; } rest(); if (document.pointerLockElement) document.exitPointerLock(); }, [plays, lock, rest]);
+  // (Time stands still while he talks or is at a counter, as everywhere on foot; with the map or the menus open it does by seat/useSeat.js.)
+  const busy = Boolean(talk || open); useEffect(() => { if (!busy) return undefined; holdTime(); return goOn; }, [busy]);
   // (Work he has taken is off the board, and what is new hangs there.)
   const work = useMemo(() => (world && date ? JSON.stringify(boardRows(world, id, date)) : "[]"), [world, id, date]); useEffect(() => { aboard.current?.write(JSON.parse(work)); }, [work]);
 
