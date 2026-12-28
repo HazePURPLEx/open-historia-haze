@@ -217,7 +217,8 @@ export const createGround = async (canvas, { place = "mars", seed = 0, near = ""
   const look = (to = {}) => { Object.assign(aim, to); within(); if (still()) Object.assign(view, aim); };
   const ray = new Raycaster(), point = new Vector2();
   const pressed = (at) => at >= 0 && (built.has(at) ? !shown.plots.find((one) => one.at === at)?.theirs : (shown.free || []).includes(at));
-  const plotUnder = (event) => { const box = canvas.getBoundingClientRect(); point.set(((event.clientX - box.left) / box.width) * 2 - 1, 1 - ((event.clientY - box.top) / box.height) * 2); ray.setFromCamera(point, camera); const d = ray.ray.direction, o = ray.ray.origin; if (d.y > -0.01) return -1; const t = (PAD - o.y) / d.y; return plotNear(o.x + d.x * t - MIDDLE.x, o.z + d.z * t - MIDDLE.y, SIZE); };
+  const plotAt = (right, below) => { point.set(right * 2 - 1, 1 - below * 2); ray.setFromCamera(point, camera); const d = ray.ray.direction, o = ray.ray.origin; if (d.y > -0.01) return -1; const t = (PAD - o.y) / d.y; return plotNear(o.x + d.x * t - MIDDLE.x, o.z + d.z * t - MIDDLE.y, SIZE); };
+  const plotUnder = (event) => { const box = canvas.getBoundingClientRect(); return plotAt((event.clientX - box.left) / box.width, (event.clientY - box.top) / box.height); };
   const down = (event) => { canvas.setPointerCapture?.(event.pointerId); moving = { x: event.clientX, y: event.clientY, far: 0, slide: event.button === 2 || event.button === 1 || event.shiftKey }; };
   const move = (event) => {
     if (!moving) { const at = plotUnder(event); canvas.style.cursor = pressed(at) ? "pointer" : "grab"; return; }
@@ -263,6 +264,8 @@ export const createGround = async (canvas, { place = "mars", seed = 0, near = ""
       const rings = Math.max(1, ...shown.plots.filter((one) => !one.theirs).map((one) => cellOf(one.at)?.ring || 0)), yaw = (view.yaw * Math.PI) / 180, back = rings * SIZE * 1.73 + SIZE, mid = at < 0 ? { x: MIDDLE.x + Math.sin(yaw) * back, z: MIDDLE.y - Math.cos(yaw) * back } : spotOf(at);
       where.set(mid.x, PAD + up, mid.z).project(camera); return { x: (where.x + 1) * W / 2, y: (1 - where.y) * H / 2 };
     },
+    /** The plot at `x`, `y` of the canvas that he can press, or -1; and a press on it, for a map that lies under his hand itself (zoom/zoomView.js). */
+    plot(x, y) { const at = plotAt(x / W, y / H); return pressed(at) ? at : -1; }, press: (at) => onPick?.(at),
     resize(w, h) { W = Math.round(w); H = Math.round(h); fit(); if (!first) render(); }, look, get view() { return { ...view }; },
     /** Turned by his hand, by so many points of the window: it goes with the hand, not after it. */
     turn(dx, dy) { aim.yaw -= dx * 0.22; aim.tilt += dy * 0.16; within(); view.yaw = aim.yaw; view.tilt = aim.tilt; }, home: () => look({ ...START }),
