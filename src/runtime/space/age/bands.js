@@ -18,8 +18,10 @@ import { alwaysAt, withDone } from "./always.js";
 import { bandOf, bySum, forceOf, forceSaid, hisAt, starAt, withBattle, worthOf } from "./battles.js";
 import { withOrder } from "./fleets.js";
 import { withHisDays } from "./him.js";
+import { takenFar } from "./farPirates.js";
 import { YOU } from "./parties.js";
 import { fliesRound, flownShip, withOwnTrip } from "./pilot.js";
+import { taken } from "./pirates.js";
 import { isArmed, warshipsAt } from "./raids.js";
 import { ageOf, told, withAge } from "./record.js";
 import { coloniesOf } from "./standing.js";
@@ -65,22 +67,22 @@ export const couldTake = (world, key, fleets, date) => worthOf(forceOf(world, fl
 // --- What comes of one --------------------------------------------------------------------------------------------------------------------------------------------
 const who = (names, flew) => { const all = [...(flew ? ["You"] : []), ...names]; return all.length > 1 ? `${all.slice(0, -1).join(", ")} and ${all.at(-1)}` : all[0] || "You"; };
 /**
- * A battle with them that has ended: { world, row, battle, wakes, won }. `ended(world, day, how)`: what taking their base brings, which is pirates.js's and farPirates.js's: { world, row }.
+ * A battle with them that has ended: { world, row, battle, wakes, won }. (What taking their base brings is pirates.js's and farPirates.js's.)
  * `ship`: the id of the ship he flew himself, "" where he wasn't there.
  */
-export const withFought = (world, player, { fight, result, ship = "" }, date, ended) => {
+export const withFought = (world, player, { fight, result, ship = "" }, date) => {
   const { key, kind } = fight, done = withBattle(world, player, { fight, result, ship }, date), won = result.won === YOU, names = fleetsOf(world).filter(({ id }) => fight.fleets.includes(id)).map(({ name }) => name), by = who(names, Boolean(ship)), worth = Object.entries(result.sides[1].downed).reduce((sum, [one, many]) => sum + many * KINDS[one].worth, 0);
-  if (won && kind === "base") { const end = ended(done.world, player, date, { by, fleet: fight.fleets[0] || "" }); return { ...end, battle: done.row, wakes: done.wakes, won }; }
+  if (won && kind === "base") { const end = (key === "pirates" ? taken : takenFar)(done.world, player, date, { by, fleet: fight.fleets[0] || "" }); return { ...end, battle: done.row, wakes: done.wakes, won }; }
   const now = ageOf(world)[key], fresh = now.hurt && diffGameDays(now.hurt.on, date) < ruleNumber(world, "b-hurt") * 30.4 ? now.hurt.worth : 0, finds = won && !now.found, out = kind === "raid";
   const says = won ? `${by} beat the pirates at ${fight.at}, and the load is safe${finds ? `. It is known now where they live: at ${starSaid(now.base)}` : ""}` : out ? `${by} lost to the pirates at ${fight.at}. The load got away while they fought` : `${by} lost to the pirates at their base, at ${fight.at}${fight.fleets.length ? ". They try again once their ships are mended" : ""}`;
   const next = setBand(done.world, key, { ...(worth ? { hurt: { on: date, worth: fresh + worth } } : {}), ...(out ? { meet: null, ...(key === "pirates" ? { next: null, got: null } : {}) } : {}), ...(finds ? { found: date } : {}), ...(won ? { turned: null } : {}) });
   const row = { on: date, what: "battle", id: done.row.id, place: fight.place, says }; return { world: withAge(next, (age) => told(age, row)), row, battle: done.row, wakes: done.wakes, won };
 };
 /** His warships at their star, or where he sent them against a raid, on a day nobody waits for: the same with no hand of his in it, or null where there is no battle. */
-export const foughtBySum = (world, player, key, kind, day, ended) => {
+export const foughtBySum = (world, player, key, kind, day) => {
   const now = ageOf(world)[key], star = kind === "base" ? now?.base : now?.meet?.star; if (!star || (kind === "raid" && !now.meet.sure) || (kind === "base" && hisAt(world, star, day))) return null;
   const fleets = hisShipsAt(world, star, day); if (!fleets.length) return null;
-  const fight = fightAt(world, key, kind, { star, place: whereIs(fleets[0], day).from, fleets, date: day }); return withFought(world, player, { fight, result: bySum(world, fight.sides, `${fight.id} ${day} ${fleets.map(({ id }) => id)}`) }, day, ended);
+  const fight = fightAt(world, key, kind, { star, place: whereIs(fleets[0], day).from, fleets, date: day }); return withFought(world, player, { fight, result: bySum(world, fight.sides, `${fight.id} ${day} ${fleets.map(({ id }) => id)}`) }, day);
 };
 
 // --- The alarm --------------------------------------------------------------------------------------------------------------------------------------------------

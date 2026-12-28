@@ -1,0 +1,43 @@
+/*! Open Historia — the screen of a battle in space. AGPL-3.0-or-later. */
+.oh-battle { --panel: rgba(15, 19, 24, .86); --line: #35404c; background: #000; color: var(--ink); inset: 0; position: absolute; z-index: 5; }
+.oh-battle canvas { display: block; height: 100%; inset: 0; position: absolute; width: 100%; }
+.oh-battle[data-steers] > canvas { cursor: none; }
+.oh-battle[data-stage=above] > canvas { cursor: crosshair; }
+.oh-battle-over { pointer-events: none; }
+.oh-battle-word { font-size: 1.15rem; font-weight: 600; left: 50%; position: absolute; top: 50%; transform: translate(-50%, -50%); }
+.oh-battle-panel { background: var(--panel); border: 1px solid var(--line); border-radius: 12px; box-sizing: border-box; font-size: .95rem; padding: .6rem .9rem; pointer-events: none; position: absolute; }
+.oh-battle-panel > b { font-size: 1.05rem; font-weight: 700; }
+.oh-battle-sides { display: grid; gap: .1rem; left: 1rem; max-width: 24rem; top: 1rem; }
+.oh-battle-sides span { color: #c6ccd2; font-variant-numeric: tabular-nums; }
+.oh-battle-sides b span { color: inherit; }
+.oh-battle-sides span[data-foe] { color: #ff9c86; }
+.oh-battle-ship { bottom: 1rem; left: 1rem; width: 20rem; }
+.oh-battle-ship > div { align-items: center; display: grid; gap: .75rem; grid-template-columns: 3.8rem 1fr; margin-top: .35rem; }
+.oh-battle-ship i { background: #2b343d; border-radius: 5px; display: block; height: .55rem; overflow: hidden; }
+.oh-battle-ship i::before { background: #dde3e8; border-radius: 5px; content: ""; display: block; height: 100%; width: calc(var(--much, 1) * 100%); }
+.oh-battle-ship i[data-of=shield]::before { background: #7fb2dd; }
+.oh-battle-ship > p { display: grid; gap: .4rem; grid-template-columns: repeat(3, 1fr); margin-top: .6rem; }
+.oh-battle-ship > p span { border: 1px solid var(--line); border-radius: 8px; color: #c6ccd2; font-size: .88rem; padding: .2rem .3rem; text-align: center; }
+.oh-battle-fleet { bottom: 1rem; display: grid; gap: .15rem; right: 1rem; width: 17rem; }
+.oh-battle-fleet span { border: 1px solid transparent; border-radius: 6px; color: #dfe3e6; padding: .05rem .35rem; }
+.oh-battle-ship > p span[data-on], .oh-battle-fleet span[data-on] { background: #2b2517; border-color: var(--gold); color: var(--ink); }
+.oh-battle kbd { border: 1px solid currentColor; border-radius: 5px; color: var(--gold); font: 600 .78rem Figtree, system-ui, sans-serif; margin: 0; opacity: 1; padding: .02rem .35rem; }
+.oh-battle-keys { bottom: 1rem; color: #d3d8dc; font-size: .9rem; left: 50%; line-height: 1.7; max-width: calc(100vw - 42rem); text-align: center; transform: translateX(-50%); width: max-content; }
+.oh-battle-call { font-size: 1.15rem; font-weight: 600; left: 50%; text-align: center; top: 5.5rem; transform: translateX(-50%); }
+.oh-battle-ask { background: rgba(15, 19, 24, .96); border: 1px solid #333d46; border-radius: 16px; box-sizing: border-box; display: grid; gap: .8rem; left: 50%; max-width: 27rem; padding: 1.2rem 1.3rem; position: absolute; top: 50%; transform: translate(-50%, -50%); width: calc(100vw - 2rem); }
+.oh-battle-end { max-width: 34rem; }
+.oh-battle-end h2 { font-size: 1.7rem; font-weight: 700; line-height: 1.1; }
+.oh-battle-end table { border-collapse: collapse; font-variant-numeric: tabular-nums; width: 100%; }
+.oh-battle-end :is(th, td) { border-top: 1px solid var(--line); font-weight: 400; padding: .4rem 0; text-align: start; }
+.oh-battle-end th { color: #b4bec8; }
+.oh-battle-end td { text-align: end; }
+.oh-battle-ask button { background: var(--gold); border: 1px solid var(--gold); border-radius: 12px; color: #14181d; cursor: pointer; font: 700 1rem Figtree, system-ui, sans-serif; min-height: 2.75rem; }
+.oh-battle-ask button[data-quiet] { background: transparent; border-color: #3f4a55; color: var(--ink); }
+.oh-battle-ask button:disabled { cursor: default; opacity: .55; }
+/* The panels in the corners need room: with little of it, what the keys do stands over them. */
+@media (max-width: 1100px) { .oh-battle-keys { bottom: 12rem; max-width: calc(100vw - 2rem); } .oh-battle-ship { width: 16rem; } .oh-battle-fleet { width: 14rem; } }
+/* That there are pirates to fight here, in his own ship. */
+.oh-flight-foes { background: rgba(15, 19, 24, .9); border: 1px solid #a14f42; border-radius: 14px; bottom: 4.4rem; display: grid; gap: .35rem; left: 50%; max-width: min(34rem, calc(100vw - 2rem)); padding: .8rem 1rem; position: absolute; text-align: center; transform: translateX(-50%); width: max-content; }
+.oh-flight-foes b { font-size: 1.1rem; }
+.oh-flight-foes p { color: #d3d8dc; font-size: .95rem; }
+.oh-flight-foes button { background: var(--gold); border: 0; border-radius: 12px; color: #14181d; cursor: pointer; font: 700 1rem Figtree, system-ui, sans-serif; margin-top: .3rem; min-height: 2.75rem; padding: .4rem 1.2rem; }

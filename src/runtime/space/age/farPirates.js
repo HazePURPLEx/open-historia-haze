@@ -51,7 +51,7 @@ const set = (world, change, ...rows) => withAge(world, (age) => ({ farPirates: {
 const row = (on, id, says, more = {}) => ({ on, what: "pirates", id, ...more, says });
 
 // Their base is taken: that is the end of them. (As pirates.js has it.)
-const takenFar = (world, player, day, { by, fleet = "", burnt = false }) => {
+export const takenFar = (world, player, day, { by, fleet = "", burnt = false }) => {
   const { farPirates: now } = ageOf(world), haul = haulOf(now.took), said = row(day, now.base, `${by} ${burnt ? "burned" : "took"} the pirates' base at ${starSaid(now.base)}, and ${poundsSaid(haul)} was in its stores. ${regionName(world, now.region)} is safe`, fleet ? { fleet } : {});
   const next = withMoneyIn(world, player, { amount: haul, text: `The pirates' stores, at ${starSaid(now.base)}`, date: day }).world;
   return { world: withAge(next, (age) => ({ farPirates: { quiet: monthAfter(day, DIALS.quiet), beaten: (now.beaten || 0) + 1 }, ...told(age, said) })), row: said };
@@ -59,12 +59,12 @@ const takenFar = (world, player, day, { by, fleet = "", burnt = false }) => {
 // Warships of his at their star fight for it, found or not.
 export const beatenFar = (world, player, day, burnt = "") => {
   const { farPirates: now } = ageOf(world); if (!now?.base) return null; if (burnt) return takenFar(world, player, day, { by: burnt, burnt: true });
-  const nest = rookeriesOf(world, day).find(({ star }) => star === now.base); return nest ? takenFar(world, player, day, { by: nest.name, fleet: nest.id }) : foughtBySum(world, player, "farPirates", "base", day, takenFar);
+  const nest = rookeriesOf(world, day).find(({ star }) => star === now.base); return nest ? takenFar(world, player, day, { by: nest.name, fleet: nest.id }) : foughtBySum(world, player, "farPirates", "base", day);
 };
 // They try for a load: { world, row }. It is what the region brings him in so many months, and never more than he has.
 const raided = (world, player, day) => {
   const { farPirates: now } = ageOf(world), after = { next: monthAfter(day, FAR.every + pickOf(`far raid ${day}`, FAR.more + 1)) }, name = regionName(world, now.region), guard = guardIn(world, now.region, day);
-  const fought = foughtBySum(world, player, "farPirates", "raid", day, takenFar); if (fought) return { ...fought, world: set(fought.world, after) };
+  const fought = foughtBySum(world, player, "farPirates", "raid", day); if (fought) return { ...fought, world: set(fought.world, after) };
   if (now.meet) return raided(set(world, { meet: undefined }), player, day);
   if (guard) { if (now.turned) return { world: set(world, after) }; const said = row(day, `r${now.region}`, `Pirates saw ${guard.name} in ${name}, and turned back`); return { world: set(world, { ...after, turned: day }, said), row: said }; }
   const holds = fortuneOf(world, player), made = Math.round(FAR.months * regionBrings(world, regionOf(world, now.region), day)), lost = Number.isFinite(holds) && holds !== null ? Math.min(made, Math.max(0, Math.floor(holds))) : made; if (!(lost > 0)) return { world: set(world, after) };
