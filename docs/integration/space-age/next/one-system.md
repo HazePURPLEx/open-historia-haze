@@ -8,7 +8,7 @@ A trial, not in the game. The owner asked for a solar system one can explore wit
 
 ## How it goes
 
-- The Sun, nine planets and dwarfs, our Moon and the four far moons one can land on are all there at once, as large and as far from each other as they are. Planets and our Moon stand where they really do that day. **The four far moons are at their real distance and pace, but where they stand on their way round is made up.**
+- The Sun, the eight planets, Ceres, Pluto, our Moon and the four far moons one can land on are all there at once, as large and as far from each other as they are. Planets and our Moon stand where they really do that day. **The four far moons are at their real distance and pace, but where they stand on their way round is made up.**
 - The space bar turns the hyperdrive on. He goes where his ship points, as fast as 1.1 times his height over the nearest world each second, quicker when he leaves it, three times the distance from the Earth to the Sun a second at most. So every world slows him down by itself. Mars takes about 15 seconds, Neptune half a minute.
 - It turns itself off where the whole of a world can be seen. Turned on again from there, it takes him down to its clouds or air. It can be turned off anywhere between the worlds.
 - An hour takes a minute, as in the game. How days pass on the way is the owner's to pick; the page has all three: as many as his engine needs for that distance (as trips do now), one a second, or none.
