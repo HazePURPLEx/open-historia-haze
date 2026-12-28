@@ -26,6 +26,8 @@ export const NUMBERS = Object.freeze([
   { id: "n-moon-build", usual: 6, none: 0, text: "The Errant Moon takes {n} years to build." },
   { id: "n-moon-room", usual: 1, text: "The Errant Moon has room for this many billion people: {n}." },
   { id: "n-moon-regions", usual: 10, none: 0, text: "You need {n} regions of the galaxy to build the Errant Moon." },
+  { id: "n-own-ship-price", usual: 50, none: 0, text: "Each ship you buy to fly yourself costs £{n} million." },
+  { id: "n-own-ship-needs", usual: 1, only: true, text: "To buy a ship you fly yourself you need Life Support and a launch site of your own." },
   { id: "n-moon-war", usual: 500, none: 0, text: "In a war on the Earth, the Errant Moon counts as {n} Cruisers while it is at the Sun." },
   { id: "n-ship-starts", usual: 50, none: 100, text: "With a Main drive, the ship you fly is up to speed in {n}% of the usual time." },
   { id: "n-ship-turn", usual: 20, none: 0, text: "With a Cluster engine, the ship you fly turns {n}% quicker." },
@@ -67,6 +69,24 @@ export const MOSTS = Object.freeze([
   { id: "m-described", usual: 600, text: "A description you write of somebody in the scene maker has at most {n} letters." },
   { id: "m-maker", usual: 16000, text: "Your own rules for the scene maker have at most {n} letters." },
 ]);
+// Plots on the Atlas (runtime/plots.js). Deleted, a price or a time is nothing, and what makes something smaller or slower no longer does.
+export const PLOT_NUMBERS = Object.freeze([
+  { id: "n-plot-floor", usual: 10, none: 0, text: "A square metre of floor costs {n}% of what a person there makes in a year." },
+  { id: "n-plot-middle", usual: 100, none: 0, text: "In the middle of a city of a million or more it costs {n}% more. That falls to nothing at the city's edge, and is less in a smaller city." },
+  { id: "n-plot-ground", usual: 25, none: 0, text: "A square metre of ground in a town costs {n}% of a square metre of floor." },
+  { id: "n-plot-open", usual: 1, none: 0, text: "A square metre of farmland, woodland or other open country costs £{n} for every £1,000 a square metre of floor costs." },
+  { id: "n-plot-country", usual: 2, none: 0, text: "Land has the price of open country from {n} hectares up, where next to nothing stands on it." },
+  { id: "n-plot-city", usual: 25, none: 0, text: "The higher prices of a city reach {n} km from its middle where nine million people live in it, and less far in a smaller one." },
+  { id: "n-plot-part", usual: 2, none: 0, text: "You can buy a part of a plot that is larger than {n} hectares." },
+  { id: "n-plot-tallest", usual: 1000, none: Infinity, high: 99999999, text: "A building on a plot has at most {n} floors." },
+  { id: "n-plot-build", usual: 77, none: 0, text: "Building a square metre costs {n} thousandths of what a person there makes in a year." },
+  { id: "n-plot-cover", usual: 60, none: 100, text: "New buildings cover {n}% of a plot." },
+  { id: "n-plot-home", usual: 95, none: 1, text: "There is one home for every {n} square metres of new floor." },
+  { id: "n-plot-months", usual: 6, none: 0, text: "Building takes {n} months, and more for the size of it." },
+  { id: "n-plot-more", usual: 50, none: 0, text: "Building takes another month for every {n} homes, or offices of the same size." },
+  { id: "n-plot-usable", usual: 80, none: 100, text: "{n}% of new floor can be sold or let. The rest is stairs and halls." },
+  { id: "n-plot-rent", usual: 4, none: 0, text: "What stands on your plots brings {n}% of its worth in rent a year." },
+]);
 // Religions (runtime/religions): what a deleted one is, `none`, is that nothing of it happens. `part`: it may be a part of a whole one.
 const part = (id, usual, text, more = {}) => ({ id, usual, text, part: true, none: 0, high: 100, ...more }), never = { none: Infinity };
 export const RELIGION = Object.freeze([
@@ -80,6 +100,8 @@ export const RELIGION = Object.freeze([
   part("r-known", 100, "And {n} more for each point you are known by.", { high: 99999999 }),
   part("r-grows", 50, "A religion you founded grows on the 1st of each month at {n} of 100 of the speed of your movements: faster the better you are known, and where people are unhappy with their government.", { high: 1000 }),
   part("r-full", 3, "It grows half as fast where {n}% of a place follow it, and slower still where more do. Deleted, it never slows."),
+  part("r-cult", 30, "A religion that was a cult first keeps a cult's speed while it is small: about {n}% a month, less the bigger it is in a place, and faster where people lost the last vote. Deleted, it grows as any other religion."),
+  part("r-cultto", 25, "It does so until {n}% of a place follow it, and grows as any other religion from there. Deleted, there is no such point.", { none: 100 }),
   part("r-next", 4000, "From {n} followers in a region it reaches the regions next door.", { ...never, high: 99999999 }),
   part("r-carries", 2, "Each month {n} new followers next door for every 100 there."),
   part("r-worship", 500000, "A place of worship costs £{n}.", { high: 99999999 }),
@@ -101,13 +123,45 @@ export const RELIGION = Object.freeze([
   part("r-say4", 15, "{n} of 100 at the most."),
   part("r-ban", 10, "Where a religion half the country or more follows is banned, the leader's support and the country's unity are each {n} of 100 lower until it is lifted. For smaller ones it is less, in proportion."),
   part("r-gives", 2, "Followers of a religion you founded give £{n} a month each where people earn what they do in Britain, and less where they earn less.", { high: 1000 }),
+  part("r-climb", 5, "In a religion that was a cult, 1 in {n} of its followers climbs from each of the cult's ranks to the next. Deleted, nobody climbs.", { ...never, high: 99999999 }),
+  part("r-rank", 5, "Those who climb give {n} times what the rank below gives. Deleted, every rank gives the same.", { none: 1, high: 1000 }),
+  part("r-known1", 0.5, "A country recognises a religion that was a cult by itself, on the 1st of a month, once {n}% of its people follow it:", never),
+  part("r-known2", 1, "{n}% where another religion is official.", never),
+  part("r-known3", 3, "{n}% in France, in Germany and where the law controls religion. A country your say is high enough in recognises it when you ask, and one that has banned it only after the ban is lifted.", never),
+  part("r-relief", 25, "Where a country recognises it, its followers there give {n}% more.", { high: 1000 }),
   part("r-fight", 200, "1 in {n} of its followers in a country come to fight if you call them to a war there.", { ...never, high: 99999999 }),
   part("r-peace", 30, "A religion with {n}% or more of the people on both sides of a war can call for peace.", never),
   part("r-calm", 90, "Both sides fight one step less hard for {n} days after each call.", { high: 9999 }),
   part("r-colony", 30, "Where {n}% or more of a colony follow a religion you founded, they think better of you:", never),
   part("r-mood", 10, "{n} of 100 better."),
 ]);
-const MOST = 1000, by = new Map([...NUMBERS, ...RELIGION, ...MOSTS].map((one) => [one.id, one]));
+// Rare goods in space (runtime/space/age/wares.js). A deleted one is that nothing of it happens.
+export const SPACE_GOODS = Object.freeze([
+  part("g-seeds-green", 1, "Loads of living seeds a world you have made green gives on the 1st of each month: {n}."),
+  part("g-seeds-earth", 3, "Loads a world you have made a second Earth gives instead: {n}."),
+  part("g-seeds-days", 30, "A load sown on a world you are making green does {n} days of the work there at once.", { high: 99999999 }),
+  part("g-crystals-cost", 50, "Crystal works beside a black hole cost £{n} billion.", { high: 99999999 }),
+  part("g-crystals-each", 1, "Loads of crystals that works beside a black hole grow for the 1st of each month: {n}."),
+  part("g-crystals-great", 5, "Loads they grow beside the great black hole in the middle of the galaxy: {n}."),
+  part("g-crystals-days", 10, "A load of crystals does {n} days of research at once, in everything you have under way.", { high: 99999999 }),
+  part("g-charts-cost", 10, "The first star chart you buy costs £{n} billion.", { high: 99999999 }),
+  part("g-charts-more", 5, "Each one after it costs £{n} billion more.", { high: 99999999 }),
+  part("g-relics-stars", 6, "1 in {n} of the far stars has a world with alien relics.", { ...never, high: 99999999 }),
+  part("g-relics-months", 3, "People of yours on a world with alien relics dig one up every {n} months."),
+  part("g-relics-price", 5, "A relic is worth about £{n} billion: from half of that to twice as much.", { high: 99999999 }),
+  part("g-relics-bids", 3, "Museums and collectors who bid for a relic each month: {n}."),
+  part("g-relics-spread", 20, "What they bid is up to {n}% more or less than it is worth."),
+  part("g-lux-from", 10000, "A world makes its own luxury once {n} people of yours live there.", { ...never, high: 99999999 }),
+  part("g-lux-city", 1000000, "Cities of {n} people and more want the luxuries of your other worlds.", { ...never, high: 99999999 }),
+  part("g-lux-more", 2, "Each of those luxuries brings {n}% more people moving there."),
+  part("g-feast-loads", 10000, "A load of feast food takes {n} loads of spare food to make. Deleted, none can be made.", { high: 99999999 }),
+  part("g-feast-mood", 10, "People who want something of their own think {n} of 100 better of you for each load of feast food."),
+  part("g-fuel-loads", 10000, "A load of starlight fuel takes {n} loads of spare fuel to make. Deleted, none can be made.", { high: 99999999 }),
+  part("g-fuel-each", 1, "Loads of starlight fuel a country that buys it takes on the 1st of each month: {n}."),
+  part("g-fuel-price", 2, "It pays £{n} billion a month for it.", { high: 99999999 }),
+  part("g-fuel-need", 14, "It needs you {n} points more while it gets it."),
+]);
+const MOST = 1000, by = new Map([...NUMBERS, ...PLOT_NUMBERS, ...RELIGION, ...SPACE_GOODS, ...MOSTS].map((one) => [one.id, one]));
 export const usualOf = (id) => by.get(id).usual;
 // What it is in this scenario: his number, no limit where he deleted it, and the usual one where he said nothing.
 export const ruleNumber = (world, id) => {

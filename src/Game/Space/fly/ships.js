@@ -114,12 +114,12 @@ const discOf = (all, tint) => new THREE.ShaderMaterial({ uniforms: { ...all, tin
 // `make`: another way to make it than its key's, and `paints`: other colours for some plates, both for a design of his own (design.js).
 // `shades`: whether it throws a shadow on itself (not worth it for what is seen from far).
 export const createShip = (key, { shades = true, make = MAKE[key], paints = {} } = {}) => {
-  const all = { ...shared(), burn: { value: 0 }, charge: { value: 0 }, earth: { value: V(0, -1, 0) }, glow: { value: V(0, 0, 0) }, warm: { value: new THREE.Vector3(...WARM) }, near: { value: null }, nearAt: { value: new THREE.Matrix4() }, reach: { value: 1 } }, group = new THREE.Group(), dice = sameDice(key.length * 97 + key.charCodeAt(0)), muzzles = [], plates = new Map(), own = new Set(), solids = [];
+  const all = { ...shared(), burn: { value: 0 }, charge: { value: 0 }, earth: { value: V(0, -1, 0) }, below: { value: V(0.14, 0.24, 0.42) }, glow: { value: V(0, 0, 0) }, warm: { value: new THREE.Vector3(...WARM) }, near: { value: null }, nearAt: { value: new THREE.Matrix4() }, reach: { value: 1 } }, group = new THREE.Group(), dice = sameDice(key.length * 97 + key.charCodeAt(0)), muzzles = [], plates = new Map(), own = new Set(), solids = [];
   // What every plate here has besides the kit's: the ship's own shadow, the Earth's light from below, and the light of its core while it burns.
   const metal = (what) => {
-    const { more = "", ...rest } = what, m = hull(all, { grow: "0.", ...rest, more: `c = paint * (1. + (tone - .5) * .2 + (small - .5) * .13 * fine + (dust - .5) * .3) * (1. - .55 * shut); rough = clamp(how.x + (tone - .5) * .16 + (dust - .5) * .15, .1, 1.); shade = unshaded(p, normalize(n)); own += c * vec3(.14, .24, .42) * max(0., dot(f, earth) * .8 + .2) * (.25 + .75 * day_()); { vec3 to_ = glow - p; float far_ = length(to_); own += (c + .02) * warm * charge * max(0., dot(f, to_ / far_) * .85 + .15) * 1.1 / (.08 + far_ * far_ * 2.); } ${more}` });
+    const { more = "", ...rest } = what, m = hull(all, { grow: "0.", ...rest, more: `c = paint * (1. + (tone - .5) * .2 + (small - .5) * .13 * fine + (dust - .5) * .3) * (1. - .55 * shut); rough = clamp(how.x + (tone - .5) * .16 + (dust - .5) * .15, .1, 1.); shade = unshaded(p, normalize(n)); own += c * below * max(0., dot(f, earth) * .8 + .2) * (.25 + .75 * day_()); { vec3 to_ = glow - p; float far_ = length(to_); own += (c + .02) * warm * charge * max(0., dot(f, to_ / far_) * .85 + .15) * 1.1 / (.08 + far_ * far_ * 2.); } ${more}` });
     m.transparent = false; m.uniforms.near = all.near; m.uniforms.nearAt = all.nearAt;
-    m.fragmentShader = m.fragmentShader.replace("void main() {", `uniform vec3 earth, glow, warm; uniform float charge, burn, reach; uniform sampler2D near; uniform mat4 nearAt;
+    m.fragmentShader = m.fragmentShader.replace("void main() {", `uniform vec3 earth, below, glow, warm; uniform float charge, burn, reach; uniform sampler2D near; uniform mat4 nearAt;
       float day_() { return clamp(-dot(earth, sun) * 1.4 + .35, 0., 1.); }
       float unshaded(vec3 at, vec3 face) { vec3 q = (nearAt * vec4(at + face * reach * .006, 1.)).xyz * .5 + .5; if (min(min(q.x, q.y), min(1. - q.x, 1. - q.y)) < 0.) return 1.; float sum = 0.; for (int x = -1; x <= 1; x++) for (int y = -1; y <= 1; y++) sum += step(q.z - .0016, texture2D(near, q.xy + vec2(x, y) * ${(1.1 / SHADOW).toFixed(6)}).r); return sum / 9.; }
       void main() {`);
@@ -157,9 +157,9 @@ export const createShip = (key, { shades = true, make = MAKE[key], paints = {} }
   if (!shades) all.nearAt.value.makeTranslation(9, 9, 9);
   return {
     key, group, muzzles, long: made.long,
-    // `burn`: how hard its engines go, 0 to 1 (more with a boost). `open`: how far its blades are, 0 to 1. `charge`: how hot its gun is. `earth`: the way down to the Earth.
-    set: ({ burn, open = 0, charge = 0, sun, eye, earth, seconds }) => {
-      all.burn.value = Math.min(1.25, burn); all.charge.value = charge; all.sun.value.copy(sun); all.eye.value.copy(eye); all.earth.value.copy(earth); all.seconds.value = seconds; made.opens?.(open);
+    // `burn`: how hard its engines go, 0 to 1 (more with a boost). `open`: how far its blades are, 0 to 1. `charge`: how hot its gun is. `earth`: the way down to the world he is over, and `below` the colour of the light it sends up.
+    set: ({ burn, open = 0, charge = 0, sun, eye, earth, below = null, seconds }) => {
+      all.burn.value = Math.min(1.25, burn); all.charge.value = charge; all.sun.value.copy(sun); all.eye.value.copy(eye); all.earth.value.copy(earth); if (below) all.below.value.copy(below); all.seconds.value = seconds; made.opens?.(open);
       for (const { flame, r, long } of engines) { flame.scale.set(r * 0.9, r * 0.9, r * 9 * long * (0.05 + burn)); flame.visible = burn > 0.01; }
       group.updateMatrixWorld(true); all.glow.value.copy(muzzles[0]).applyMatrix4(group.matrixWorld);
     },

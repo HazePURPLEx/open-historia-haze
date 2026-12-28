@@ -1,7 +1,7 @@
 /*! Open Historia — the design his ships are built to © 2026 Nicholas Krol, AGPL-3.0-or-later (see LICENSE). */
 // `world.hisSpace.age.design`: six words, { hull, gun, engine, main, second, light }, each a key of a list below; none until he makes one, and his ships are the
 // game's own till then. One for all of them: the ship he flies and his Cruisers take the shape, the others only its colours. It costs nothing, may be changed on
-// any day, and nothing the game works out by itself goes by it: hull, gun and engine count while he flies (Game/Space/fly/design.js), the colours never. Pure.
+// any day, he flies it from then on if he has a ship to fly (pilot.js), and nothing the game works out by itself goes by it: hull, gun and engine count while he flies (Game/Space/fly/design.js), the colours never. Pure.
 import { ruleNumber } from "../../rules/numbers.js";
 import { ageOf, withAgeOn } from "./record.js";
 
@@ -27,6 +27,8 @@ export const PAINTS = Object.freeze({
 });
 export const LIGHTS = Object.freeze({ blue: { name: "Blue", tint: [0.45, 0.72, 1], dot: "#8fc4ff" }, white: { name: "White", tint: [0.95, 0.95, 1], dot: "#f4f6ff" }, orange: { name: "Orange", tint: [1, 0.55, 0.2], dot: "#ff9d4d" }, red: { name: "Red", tint: [1, 0.22, 0.12], dot: "#ff5b43" }, green: { name: "Green", tint: [0.35, 1, 0.55], dot: "#6ff09a" } });
 const PARTS = Object.freeze({ hull: HULLS, gun: GUNS, engine: ENGINES, main: PAINTS, second: PAINTS, light: LIGHTS }), KEYS = Object.keys(PARTS);
+// What pilot.js calls it among the ships he flies.
+export const OWN_DESIGN = "design";
 // What the designer begins with.
 export const FIRST_DESIGN = Object.freeze({ hull: "kestrel", gun: "bolt", engine: "drive", main: "grey", second: "white", light: "blue" });
 
@@ -38,7 +40,7 @@ export const designOf = (world) => { const { design } = ageOf(world); return fit
 export const withDesign = (world, design, when) => {
   if (!fits(design)) return { world, problem: "Choose every part of it." };
   if (designKey(design) === designKey(designOf(world))) return { world, problem: "" };
-  return { world: withAgeOn(world, when.date, () => ({ design: Object.fromEntries(KEYS.map((key) => [key, design[key]])) })), problem: "" };
+  return { world: withAgeOn(world, when.date, ({ pilot }) => ({ design: Object.fromEntries(KEYS.map((key) => [key, design[key]])), ...(pilot?.ships?.length ? { pilot: { ...pilot, flies: OWN_DESIGN } } : {}) })), problem: "" };
 };
 // What an engine is better at, in this scenario's numbers: how many times as fast, as quick to turn, and as soon up to speed; and that in words, none where
 // the scenario has taken it away.

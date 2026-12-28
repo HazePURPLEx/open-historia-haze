@@ -8,15 +8,18 @@
 // Pure, and no chance in it.
 import { fortuneOf, withMoneyOut } from "../character.js";
 import { compareGameDates, isGameDate } from "../gameDates.js";
+import { cultRanks } from "../household.js";
 import { famed, paceOf, pullOf } from "../movements.js";
 import { feelingOf } from "../countrySums.js";
+import { leanOf } from "../regions/days.js";
 import { countryNowOf, figuresOf } from "../regions/figures.js";
+import { cultPace } from "../regions/his/faith.js";
 import { mapKnown, placeNamed, provincesOf, tableProvince } from "../regions/provinces.js";
 import { ruleNumber } from "../rules/numbers.js";
-import { lookedUp } from "../worldLookups.js";
+import { lookedUp, readingWorld } from "../worldLookups.js";
 import { withPush } from "../votes.js";
 import { liveWars, leadsOf } from "../wars.js";
-import { CONTROLLED, OFFICIAL } from "./branches.js";
+import { CONTROLLED, OFFICIAL, WARY } from "./branches.js";
 import { LAWS, NAME_MOST, TEACHES_MOST, clean, personKey, religionsOf, withKept } from "./kept.js";
 import { GROUPS, NONE, ORDER, OTHER, groupNamed, groupOf, sameName } from "./names.js";
 import { naturalOf } from "./natural.js";
@@ -116,6 +119,18 @@ export const withReligion = (world, { name = "", colour = "", teaches = "", plac
   const next = withKept(world, { founded: [...religionsOf(world).founded, own] });
   return { world: joined(next, own.id, id, comesAtFirst(world), date), id: own.id, note: `You founded ${called}, in ${own.place}` };
 };
+// A cult of his that has grown into a religion (household.js, regions/his/faith.js), by his word alone: those who follow the cult follow the religion now,
+// where they are, and it keeps a cult's speed for as long as the rules say; one nobody follows yet begins as any other, in `place`. The cult stays, with its members, ranks and rules.
+export const cultFollowed = (cult) => Object.entries(cult?.followers?.by || {}).filter(([, n]) => n > 0).sort((a, b) => b[1] - a[1] || (a[0] < b[0] ? -1 : 1));
+export const withCultGrown = (world, { cult = "", place = "", ...given } = {}, { date = "" } = {}) => {
+  const about = (world?.household?.cults || []).find((one) => one.id === cult), by = cultFollowed(about);
+  if (!about) return { world, problem: "That cult isn't there any more." };
+  const made = withReligion(world, { ...given, place: by.length ? by[0][0] : place }, { date });
+  if (made.problem) return made;
+  const { followers: _theirs, ...rest } = about, next = { ...made.world, household: { ...world.household, cults: world.household.cults.map((one) => (one === about ? rest : one)) } };
+  const grew = withKept(next, { founded: religionsOf(next).founded.map((one) => (one.id === made.id ? { ...one, cult, ranks: cultRanks(about).join(", ") } : one)) });
+  return { ...made, world: by.length ? withFollowers(grew, made.id, Object.fromEntries(by)) : grew, note: `${about.name} is a religion now: ${clean(given.name, NAME_MOST)}` };
+};
 // Begun in one place more, any religion there is.
 export const withReligionIn = (world, { key = "", id = "" } = {}, { date = "" } = {}) => {
   const religion = religionBy(world, key), name = tableProvince(id)?.name;
@@ -150,6 +165,30 @@ export const banParts = (world, country, date) => {
   return points ? { leader: -points, unity: -points } : {};
 };
 
+// --- One that was a cult: a cult to each country, until that country recognises it -------------------------------------------------------
+const bannedIn = (world, one, country) => { const { law, of } = lawOf(world, country); return law === "banned" && sameName(of, one.name); };
+export const recognised = (world, one, country) => Boolean(one?.known?.[country]) && !bannedIn(world, one, country);
+// How many of a hundred of its people it takes.
+export const recognisesAt = (world, one, country) => { const { law, of } = lawOf(world, country); return ruleNumber(world, law === "controlled" || WARY.includes(country) ? "r-known3" : law === "official" && !sameName(of, one.name) ? "r-known2" : "r-known1"); };
+// On the 1st of a month: the countries where enough follow it by now.
+const recognisedBy = (world, one, date) => {
+  if (!one.cult) return one;
+  const at = new Set(Object.keys(one.by)), known = { ...one.known };
+  for (const country of new Set(provincesOf(world).filter(({ id }) => at.has(id)).map((place) => place.country))) {
+    if (known[country] || bannedIn(world, one, country)) continue;
+    const land = landOf(world, country), people = land.reduce((all, id) => all + peopleOf(world, id, date), 0), follow = land.reduce((all, id) => all + (one.by[id] || 0), 0);
+    if (follow > 0 && people && (100 * follow) / people >= recognisesAt(world, one, country)) known[country] = date;
+  }
+  return { ...one, known };
+};
+// Because he asked, and his say there is enough (hisPart.js withRecognition).
+export const withRecognised = (world, { key = "", country = "" } = {}, { date = "" } = {}) => {
+  const one = religionsOf(world).founded.find(({ id }) => id === key);
+  if (!one?.cult || !landOf(world, country).length) return { world, problem: "Choose a religion and a country." };
+  if (bannedIn(world, one, country)) return { world, problem: `${one.name} is banned in ${country}. The ban has to be lifted first.` };
+  return { world: withKept(world, { founded: religionsOf(world).founded.map((each) => (each === one ? { ...one, known: { ...one.known, [country]: date } } : each)) }), note: `${country} recognises ${one.name} as a religion` };
+};
+
 // --- What its followers do ----------------------------------------------------------------------------------------------------------
 const step = (world, share, froms) => froms.reduce((best, from, at) => (share >= ruleNumber(world, from) ? at : best), -1);
 // (Each time after the first has its number, as a vote counts the same thing told twice in a day as one.)
@@ -173,16 +212,20 @@ export const hisCountries = (world) => { const { founded } = religionsOf(world);
 // --- Its month ---------------------------------------------------------------------------------------------------------------------
 const monthOf = (world, one, date) => {
   const next = {}, speed = (ruleNumber(world, "r-grows") / 100) * paceOf(world, date), full = ruleNumber(world, "r-full") / 100, from = ruleNumber(world, "r-next"), carries = ruleNumber(world, "r-carries") / 100, add = (id, n) => { next[id] = (next[id] || 0) + n; };
+  const asCult = one.cult ? ruleNumber(world, "r-cult") / 100 : 0, until = ruleNumber(world, "r-cultto") / 100;
   for (const [id, n] of Object.entries(one.by)) {
     const here = figuresIn(world, countryOf(id), date).at.get(id), people = here?.people || 0, table = tableProvince(id);
     if (!people || !table) { add(id, n); continue; }
     const happy = here.happy ?? feelingOf(world, countryNowOf(world, countryOf(id)))?.support ?? 50;
-    add(id, n * (1 + (pullOf(happy) * speed) / (full ? 1 + n / people / full : 1)));
+    const as = n * (1 + (pullOf(happy) * speed) / (full ? 1 + n / people / full : 1));
+    // (One that was a cult: whichever is more, a religion's month, or a cult's up to that part of the place.)
+    add(id, asCult ? Math.max(as, Math.min(people * until, n * (1 + cultPace(n, leanOf(world, id), asCult)))) : as);
     if (n >= from) for (const other of table.near) add(other, (n * carries) / table.near.length);
   }
   return { ...one, by: Object.fromEntries(Object.keys(next).sort().map((id) => [id, Math.round(Math.min(next[id], peopleOf(world, id, date)))])) };
 };
-const grown = (world, date) => withKept(world, { founded: religionsOf(world).founded.map((one) => (compareGameDates(date, one.began) > 0 ? monthOf(world, one, date) : one)) });
+// (Read in one go, as every place asks for its country's figures.)
+const grown = (world, date) => readingWorld(world, () => withKept(world, { founded: religionsOf(world).founded.map((one) => (compareGameDates(date, one.began) > 0 ? recognisedBy(world, monthOf(world, one, date), date) : one)) }));
 // A day of the loop (countryDays.js): what the story and his Actions did to one that day, then, on the 1st of a month, how those he founded grow.
 export const religionsDay = (state, { date, from, given }) => {
   if (!mapKnown(state.world)) return state;
@@ -193,8 +236,23 @@ export const religionsDay = (state, { date, from, given }) => {
 };
 // What those who follow his give him between two days, on the 1st of each month: [{ text, amount }]. As many as there are by then, with nothing else done meanwhile.
 const HOME = "United Kingdom";
+// Those who follow one that was a cult climb the cult's ranks and give more in each: [{ rank, part (of all its followers), gives (a month) }], lowest
+// first. As the cult's ranks are now, and as they were when it became one if the cult is gone. Without ranks: none.
+export const ranksIn = (world, one) => {
+  if (!one?.cult) return [];
+  const cult = (world?.household?.cults || []).find(({ id }) => id === one.cult), ranks = cultRanks(cult || { ranks: one.ranks }), climbs = 1 / Math.max(1, ruleNumber(world, "r-climb")), times = ruleNumber(world, "r-rank");
+  return ranks.map((rank, at) => ({ rank, part: climbs ** at * (at < ranks.length - 1 ? 1 - climbs : 1), gives: ruleNumber(world, "r-gives") * times ** at }));
+};
 // What each of his religions' followers give on a day, by its name.
-const givenOn = (world, on) => { const each = ruleNumber(world, "r-gives"), british = figuresIn(world, HOME, on).made; return religionsOf(world).founded.map((one) => [one.name, Object.entries(one.by).reduce((all, [id, n]) => { const made = figuresIn(world, countryOf(id), on).made; return all + n * each * (made && british ? Math.min(1, made / british) : 1); }, 0)]); };
+const givenOn = (world, on) => readingWorld(world, () => {
+  const british = figuresIn(world, HOME, on).made, more = 1 + ruleNumber(world, "r-relief") / 100;
+  return religionsOf(world).founded.map((one) => {
+    const ranks = ranksIn(world, one), each = ranks.length ? ranks.reduce((all, { part, gives }) => all + part * gives, 0) : ruleNumber(world, "r-gives"), helped = new Set(Object.keys(one.known || {}).filter((country) => recognised(world, one, country)).flatMap((country) => landOf(world, country)));
+    return [one.name, Object.entries(one.by).reduce((all, [id, n]) => { const made = figuresIn(world, countryOf(id), on).made; return all + n * each * (helped.has(id) ? more : 1) * (made && british ? Math.min(1, made / british) : 1); }, 0)];
+  });
+});
+// One of them alone, a month.
+export const givesAMonth = (world, key, date) => (mapKnown(world) && isGameDate(date) ? givenOn(world, date)[religionsOf(world).founded.findIndex(({ id }) => id === key)]?.[1] || 0 : 0);
 export const followersYear = (world, date) => (religionsOf(world).founded.length && mapKnown(world) && isGameDate(date) ? 12 * givenOn(world, date).reduce((all, [, amount]) => all + amount, 0) : 0);
 export const followersPay = (world, from, to) => {
   const months = [];
@@ -236,9 +294,12 @@ export const withBelief = (world, { name = "", his = false, religion = "" } = {}
 
 // --- For the list of recent changes (recordChanges.js) --------------------------------------------------------------------------------
 export const religionsMoved = (before, after) => {
-  const was = religionsOf({ religions: before }), now = religionsOf({ religions: after }), had = new Set(was.founded.map((one) => one.id)), fresh = now.founded.filter((one) => !had.has(one.id)).map((one) => `${one.name} founded in ${one.place}`);
+  const was = religionsOf({ religions: before }), now = religionsOf({ religions: after }), had = new Set(was.founded.map((one) => one.id)), fresh = now.founded.filter((one) => !had.has(one.id)).map((one) => (one.cult ? `${one.name} is a religion now` : `${one.name} founded in ${one.place}`));
   if (fresh.length) return fresh;
   if (now.his !== was.his || JSON.stringify(now.people) !== JSON.stringify(was.people)) return ["What somebody believes was written down"];
+  const recognises = now.founded.flatMap((one) => { const { known = {} } = was.founded.find(({ id }) => id === one.id) || {}; return Object.keys(one.known || {}).filter((country) => !known[country]).map((country) => `${country} recognises ${one.name} as a religion`); });
+  const follow = ({ founded, moved }) => JSON.stringify([founded.map((one) => [one.id, one.by]), moved]);
+  if (recognises.length) return [...recognises, ...(follow(now) !== follow(was) ? ["How many follow a religion changed"] : [])];
   if (now.calm.length > was.calm.length) return ["A call for peace"];
   if (JSON.stringify(now.laws) !== JSON.stringify(was.laws)) return ["A law on religion changed"];
   return ["How many follow a religion changed"];

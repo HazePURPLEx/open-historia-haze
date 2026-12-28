@@ -36,7 +36,7 @@ export default function Designer({ world, when, said, onClose }) {
   const row = rowOf(design, world), same = designKey(had) === designKey(design), shared = { design, set: (change) => { said.clear(); setDesign({ ...design, ...change }); } };
   return createPortal(<div className="oh-win ohc-screen oh-space oh-design" role="dialog" aria-modal="true" aria-label="Design your ships">
     <canvas ref={canvas} aria-hidden="true" />
-    <header><h2><button type="button" aria-label="Back to your fleets" onClick={onClose}>‹</button>Design your ships</h2><p>{none ? "The picture can't be drawn: this browser gives the game no 3D." : "The ship you fly and every Cruiser look like this. Your other ships take its colours."}</p></header>
+    <header><h2><button type="button" aria-label="Back to your fleets" onClick={onClose}>‹</button>Design your ships</h2><p>{none ? "The picture can't be drawn: this browser gives the game no 3D." : "Your Cruisers look like this, and you can fly it yourself. Your other ships take its colours."}</p></header>
     <nav aria-label="What to see">{[["One ship", false], ["Your fleet", true]].map(([name, all]) => <button type="button" key={name} aria-pressed={fleet === all} onClick={() => setFleet(all)}>{name}</button>)}</nav>
     <aside ref={card}>
       <Parts {...shared} title="Hull" part="hull" list={HULLS} picture={(hull) => <Small image={small?.[hull]} />} />

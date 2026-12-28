@@ -23,6 +23,7 @@ import { SeeWay } from "./SeeWay.jsx";
 import { flightOf, whereFleet } from "./theirWay.js";
 import { ShipPicture } from "./ships/ShipPicture.jsx";
 import { FromResearch } from "./WorthNow.jsx";
+import { YourShip } from "./YourShip.jsx";
 import "./fleets.css";
 
 const number = (value) => Math.round(value).toLocaleString("en-GB");
@@ -59,6 +60,7 @@ export function FleetsCard({ world, player, when, said, at, go, map, onTree }) {
     <WhereYouAre world={world} when={when} said={said} only="flagship" />
     {fleets.some((one) => one.ships.flagship) && <GoYourself to="flagship" world={world} when={when} said={said} />}
     {wants === null && yard}
+    <YourShip {...{ world, player, when, said, go, map, onTree }} />
   </>;
 }
 // Whether there is anything on it for him: ships, or the dock to build them at.

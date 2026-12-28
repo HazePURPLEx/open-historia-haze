@@ -2,7 +2,7 @@
 // A design is six words (runtime/space/age/design.js, which has the lists). `designShip` makes it out of the four ships' hulls (ships.js), `rowOf` gives what
 // it can do, in the same shape as a row of `SHIPS` (flight.js). Every part goes with every other.
 import * as THREE from "three";
-import { engineOf, GUNS, HULLS, LIGHTS, PAINTS } from "../../../runtime/space/age/design.js";
+import { designKey, engineOf, GUNS, HULLS, LIGHTS, PAINTS } from "../../../runtime/space/age/design.js";
 import { SHIPS } from "./flight.js";
 import { beamOf, createShip, MAKE } from "./ships.js";
 import { box, hullOf, mirrored, tube } from "./shapes.js";
@@ -71,6 +71,11 @@ const darker = (paint, by) => paint.map((v) => v * by);
 export const paintsOf = ({ main, second }) => { const one = PAINTS[main].paint, two = PAINTS[second].paint; return { grey: { paint: one }, night: { paint: one }, pale: { paint: two }, edge: { paint: two }, rust: { paint: two }, dark2: { paint: darker(one, 0.55) } }; };
 export const designShip = (design, how = {}) => createShip(design.hull, { ...how, paints: paintsOf(design), make: (the) => {
   const at = MAKE[design.hull](the, true); FIT[design.gun](the, at); DRIVE[design.engine](the, at, LIGHTS[design.light].tint); return at;
+} });
+
+// His design as scene.js takes a ship to fly (craftOf there). Blades that would hide a gun of another ship never close further than they stand in the designer.
+export const craftOfDesign = (design, world) => ({ key: `design-${designKey(design)}`, row: rowOf(design, world), make: () => {
+  const ship = designShip(design), least = design.gun === "beam" ? 0 : openOf(design); return { ...ship, set: (how) => ship.set({ ...how, open: Math.max(least, how.open || 0) }) };
 } });
 
 // The ships that don't fight, in the same colours: the shapes they have on the map (`ships`: readShips of ships/pictures.js), in these plates.

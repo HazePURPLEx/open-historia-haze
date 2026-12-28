@@ -65,10 +65,105 @@ const NEW_UPDATES = [
       lead: "Pick the hull, guns, engines and colours, then see your whole fleet wearing them.",
       sections: [
         { heading: "Put it together", icon: "gear", items: ["Open Space, press Fleets, then Design your ships.", "Four hulls, four guns and three engines, and every part fits every other. Ten paints and five engine lights."] },
-        { heading: "All your ships", icon: "star", items: ["The ship you fly and every Cruiser take the design. Your other ships take its colours, on every map.", "It costs nothing, and you can change it on any day."] },
-        { heading: "When you fly it", icon: "eye", items: ["The hull sets how fast it is and how it turns, the gun how it shoots. Each engine is better at one thing.", "You can change the engines' numbers under Rules & AI."] },
+        { heading: "All your ships", icon: "star", items: ["Your Cruisers take the design, and your other ships its colours, on every map.", "It costs nothing, and you can change it on any day."] },
+        { heading: "When you fly it", icon: "eye", items: ["Fly it yourself once you have bought any ship. It costs nothing more.", "The hull sets how fast it is and how it turns, the gun how it shoots. Each engine is better at one thing.", "You can change the engines' numbers under Rules & AI."] },
       ],
       button: "To the yard",
+    }],
+  },
+  // Flying your own ship (docs/integration/space-age/next/flying.md).
+  {
+    id: "2026-12-your-own-ship",
+    kind: "major",
+    date: "2026-12-28",
+    banners: [{
+      theme: "yourShip",
+      title: "Fly your own ship",
+      lead: "Buy a ship, take the controls, and fly it round the Earth, to the planets and down to your bases.",
+      sections: [
+        { heading: "Your ship", icon: "star", items: ["Pick one of four ships, each with its own gun. Own them all if you like, and change between flights.", "Each costs £50 million. You need Life Support and a launch site of your own."] },
+        { heading: "Fly", icon: "plane", items: ["Open Space, look at the Earth's card, and press Fly.", "The mouse steers and shoots. W, A, S and D move you, and Shift is faster."] },
+        { heading: "The planets", icon: "map", items: ["Press M to choose where to go, with no loading screen on the way.", "The Earth stops when you leave it, and catches up when you come home."] },
+        { heading: "Land", icon: "flag", items: ["Fly close to one of your bases or colonies and press E."] },
+      ],
+      button: "Take the controls",
+    }],
+  },
+  // Black holes and comets as things in space (docs/integration/space-age/next/looks.md).
+  {
+    id: "2026-12-space-in-motion",
+    kind: "minor",
+    date: "2026-12-28",
+    banners: [{
+      title: "Black holes to fly round",
+      items: [
+        "Drag to fly all the way round a black hole: see its ring from above, along its edge and from below.",
+        "Stars and gas behind a black hole bend round it.",
+        "Comets move along their paths while you watch, with the tail always pointing away from the star.",
+      ],
+    }],
+  },
+  // Plots between the Atlas's real streets (docs/integration/atlas-plots/finding-plots.md).
+  {
+    id: "2026-12-street-plots",
+    kind: "minor",
+    date: "2026-12-28",
+    banners: [{
+      title: "Every block on the Atlas is a plot",
+      items: [
+        "Zoom in on the Atlas until you see the streets, and point anywhere between them: the plot of land there gets an outline.",
+        "Press a plot to open its card: the streets round it, its size, how many buildings are on it, how tall the tallest is, and what the land is mostly used for.",
+        "It works on real streets all over the world. It needs the internet, as the Atlas's streets do.",
+        "Every plot has a price, and every owner sells. Buy all of it, or as many hectares of a field as you want.",
+        "Build homes or offices on it, as many floors as you like. The card says what it costs, when it's ready and what it brings in before you press.",
+        "Your plots have a gold line on the map. They bring in rent at every time skip, and you can sell them again.",
+        "The page after a time skip says when a building is ready, or has stopped because the money ran out. The province's card lists your plots there: press one to go to it.",
+        "Your Advisor and the story know which plots you own.",
+        "Every number behind the prices and the building is on your scenario's Rules & AI page, for you to change.",
+      ],
+    }],
+  },
+  // A cult that becomes a religion (docs/integration/religions/README.md).
+  {
+    id: "2026-12-cult-to-religion",
+    kind: "minor",
+    date: "2026-12-28",
+    banners: [{
+      title: "From cult to religion",
+      items: [
+        "Turn a cult of yours into a religion, on People under Your followers: everybody who follows it comes along.",
+        "Its followers climb the cult's ranks and give more in each one.",
+        "Countries can recognise it as a religion: once enough people there follow it, or when you ask and your say there is high enough. Followers there give more.",
+      ],
+    }],
+  },
+  // Ordinary scenes, with family or a politician in them (SceneMaker/js/page/ordinary.js).
+  {
+    id: "2026-12-ordinary-scenes",
+    kind: "minor",
+    date: "2026-12-28",
+    banners: [{
+      title: "Ordinary scenes, put right",
+      items: [
+        "When something doesn't go in an ordinary scene, it is undone completely: nobody is left lying across anybody else.",
+      ],
+    }],
+  },
+  // Goods for late in space (docs/integration/space-age/next/goods.md).
+  {
+    id: "2026-12-rare-goods",
+    kind: "minor",
+    date: "2026-12-28",
+    banners: [{
+      title: "Rare goods in space",
+      items: [
+        "Worlds you've made green now give living seeds. Sow them on the next one and it turns green sooner.",
+        "Build works beside a black hole and grow crystals that speed up your research.",
+        "Buy star charts to far worlds where somebody lived long ago. Dig up what they left, sell it to whoever bids, or show it at home.",
+        "Every world makes a luxury of its own, and your great cities want them all.",
+        "Turn spare food into feasts for people who want something of their own, and spare fuel into starlight fuel for countries.",
+        "Tell your space Advisor what to do with any of them.",
+      ],
     }],
   },
   // The superweapons, and ships that are smaller and glide (docs/integration/space-weapons/README.md, space-age/fleets-flying.md).
