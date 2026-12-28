@@ -8,7 +8,7 @@ import { placeAt } from "../../../runtime/space/places.js";
 import { KINDS, STARS, starNamed, starOf, worldsRound } from "../../../runtime/space/age/stars.js";
 import { TYPES, typeOf } from "../world/worldTypes.js";
 import { cometAt, cometsOf } from "./comets.js";
-import { HOLES, holeNamed, holesIn, holeSize, NEAREST } from "./holes.js";
+import { darkUnder, HOLES, holeNamed, holesIn, holeSize, holeUnder, LIGHT_WIDE, NEAREST, offIt } from "./holes.js";
 
 const some = [...STARS, ...[1, 77, 240, 400].flatMap((n) => starsIn(n))];
 
@@ -19,6 +19,13 @@ test("the great black hole is in the middle, larger than any other from anywhere
   assert.equal(new Set(HOLES.map(({ name }) => name)).size, HOLES.length); assert.equal(holeNamed("sun"), null); assert.equal(holeNamed(undefined), null);
   // (Nothing of the game takes one for a star or a place.)
   assert.equal(starNamed(great.key), null); assert.ok(holesIn(REGIONS[3].n).length <= HOLES.length);
+});
+
+test("a point anywhere on a black hole as it is drawn is on the hole, whatever star lies behind it, and beside it the nearest star is taken", () => {
+  const hole = { one: HOLES[0], at: { x: 500, y: 400 }, size: 100 }, star = { one: { key: "s" }, at: { x: 560, y: 400 }, size: 20 }, rows = [star, hole];
+  assert.equal(offIt(hole, 560, 400), 0); assert.equal(offIt(star, 563, 404), 5); assert.equal(holeUnder(rows, 560, 400), hole);
+  assert.equal(offIt(hole, 500 + 100 * LIGHT_WIDE + 7, 400), 7); assert.equal(holeUnder(rows, 500 + 100 * LIGHT_WIDE + 7, 400), null); assert.equal(holeUnder([star], 560, 400), null);
+  assert.equal(darkUnder(rows, 560, 400), hole); assert.equal(darkUnder(rows, 610, 400), null); assert.equal(holeUnder(rows, 610, 400), hole);
 });
 
 test("asteroid fields: three round the Sun, the same ones each time, each found by its key, and no place to land", () => {
