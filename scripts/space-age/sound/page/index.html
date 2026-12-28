@@ -1,6 +1,6 @@
 <!DOCTYPE html>
 <html lang="en"><head><meta charset="utf-8"><title>Sounds of space</title>
-<meta name="claude:search" content="A page of sound samples for a space game: quiet music for exploring, battle music, the engines and guns of four ships, a hyperdrive and a black hole. Press a sound to hear it, set music and effects each to a volume, or play one minute with all of it together. Dark, with pictures of the ships. A soundboard or audio demo.">
+<meta name="claude:search" content="A page of sound samples for a space game: quiet music for exploring, battle music, two techno pieces, the engines and guns of four ships, a hyperdrive and a black hole. Press a sound to hear it, set music and effects each to a volume, or play one minute with all of it together. Dark, with pictures of the ships. A soundboard or audio demo.">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Saira:wght@500;650&display=swap">
 <style>
@@ -34,18 +34,20 @@ button[aria-pressed=true]{background:var(--fire)}button i{position:absolute;left
 <div class="vol"><label for="vm">Music <input id="vm" type="range" min="0" max="100" value="70"><output id="om">70%</output></label>
 <label for="ve">Effects <input id="ve" type="range" min="0" max="100" value="80"><output id="oe">80%</output></label>
 <button id="stop" type="button">Stop everything</button></div></div></div>
-<div class="band sea"><div class="in"><h2>Music</h2><div class="two">
-<div class="tune"><h3>Exploring</h3><p>Quiet and slow. Goes round without a gap.</p><button type="button" data-s="exploring"></button></div>
-<div class="tune"><h3>Battle</h3><p>The same tune, twice as fast, with drums and brass. Press it while Exploring plays and one goes over into the other on the beat.</p><button type="button" data-s="battle"></button></div></div></div></div>
+<div class="band sea"><div class="in"><h2>Music</h2><p style="margin-top:8px">All four share a beat. Press one while another plays and it takes over in time.</p><div class="two">
+<div class="tune"><h3>Exploring</h3><p>Quiet and slow.</p><button type="button" data-s="exploring"></button></div>
+<div class="tune"><h3>Battle</h3><p>The same tune, twice as fast, with drums and brass.</p><button type="button" data-s="battle"></button></div>
+<div class="tune"><h3>Techno, driving</h3><p>Fast and bright, for flying. Our tune comes in at the break.</p><button type="button" data-s="techno-dive"></button></div>
+<div class="tune"><h3>Techno, dark</h3><p>Heavy and empty, with a buzzing bass line and metal far away.</p><button type="button" data-s="techno-dark"></button></div></div></div></div>
 <div class="band"><div class="in"><h2>Ships</h2><p style="color:var(--soft);margin-top:8px">Each engine is heard standing, flying, at full speed and slowing down.</p><div class="two" id="ships"></div></div></div>
 <div class="band sea"><div class="in"><h2>Out there</h2><div class="two">
 <div class="one big"><img src="hyperdrive.jpg" alt="Stars drawn out into lines round your ship"><div><h3>Hyperdrive</h3><p>It gathers, jumps, and drops you out at the new star.</p><button type="button" data-s="hyperdrive"></button></div></div>
 <div class="one big"><img src="black-hole.jpg" alt="A black hole with a glowing ring"><div><h3>Black hole</h3><p>A deep hum that always seems to sink. Best with headphones: small speakers can't play the lowest part.</p><button type="button" data-s="black-hole"></button></div></div></div></div></div>
 <script>{
 const $=i=>document.getElementById(i),BEAT=60/66,
-S={exploring:['Play',72.72728],battle:['Play',58.18182],'black-hole':['Play',24],hyperdrive:['Play'],...Object.fromEntries(['kestrel','anvil','splinter','bastion'].map(k=>[k+'-engine',['Engine']])),'kestrel-guns':['Fast guns'],'anvil-gun':['Big gun'],'splinter-beam':['Beam'],'bastion-missiles':['Missiles']};
+S={exploring:['Play',72.72728],battle:['Play',58.18182],'techno-dive':['Play',87.27273],'techno-dark':['Play',87.27273],'black-hole':['Play',24],hyperdrive:['Play'],...Object.fromEntries(['kestrel','anvil','splinter','bastion'].map(k=>[k+'-engine',['Engine']])),'kestrel-guns':['Fast guns'],'anvil-gun':['Big gun'],'splinter-beam':['Beam'],'bastion-missiles':['Missiles']};
 $('ships').innerHTML=[['kestrel','Kestrel','Small and quick','guns'],['anvil','Anvil','Heavy armour, slow to turn','gun'],['splinter','Splinter','Its blades open to fire','beam'],['bastion','Bastion','A small grey warship','missiles']].map(([k,n,w,g])=>`<div class="one"><img src="${k}.jpg" alt="The ${n}"><div><h3>${n}</h3><p>${w}</p><div class="row"><button type="button" data-s="${k}-engine"></button><button type="button" data-s="${k}-${g}"></button></div></div></div>`).join('');
-const music=k=>k==='exploring'||k==='battle',bytes={},ready=new WeakMap();
+const music=k=>/^(exploring|battle|techno)/.test(k),bytes={},ready=new WeakMap();
 const load=(ctx,k)=>{let m=ready.get(ctx);if(!m)ready.set(ctx,m={});return m[k]??=(bytes[k]??=fetch(k+'.mp3').then(r=>{if(!r.ok)throw Error(r.status);return r.arrayBuffer()})).then(b=>ctx.decodeAudioData(b.slice(0))).catch(e=>{delete m[k];delete bytes[k];throw e})};
 // Two volumes, and one guard at the end so that much at once never crackles.
 const desk=ctx=>{const m=ctx.createGain(),e=ctx.createGain(),c=ctx.createDynamicsCompressor();c.threshold.value=-9;c.knee.value=6;c.ratio.value=12;c.attack.value=.003;c.release.value=.2;m.connect(c);e.connect(c);c.connect(ctx.destination);m.gain.value=$('vm').value/100;e.gain.value=$('ve').value/100;return{ctx,m,e}};
@@ -59,11 +61,11 @@ self.offline=async()=>{const d=desk(new OfflineAudioContext(2,66*44100,44100));a
 let d,on={},run=0,tale=null;
 const wake=async()=>{d??=desk(new AudioContext());if(d.ctx.state!=='running')await d.ctx.resume();return d};
 const word=(b,t)=>{let n=[...b.childNodes].find(x=>x.nodeType===3);if(!n)b.prepend(n=document.createTextNode(''));if(n.data!==t)n.data=t};
-const B=[...document.querySelectorAll('[data-s]')];B.forEach(b=>{b.innerHTML='<i></i>';word(b,S[b.dataset.s][0]);b.setAttribute('aria-pressed','false');if(/-|hyper/.test(b.dataset.s)===false)b.style.minWidth='110px'});
+const B=[...document.querySelectorAll('[data-s]')];B.forEach(b=>{b.innerHTML='<i></i>';word(b,S[b.dataset.s][0]);b.setAttribute('aria-pressed','false');if(music(b.dataset.s))b.style.minWidth='110px'});
 const hush=(down=.25)=>{run++;if(!d)return;const t=d.ctx.currentTime;for(const p of[...Object.values(on),...tale?.all??[]])try{p.g.gain.cancelScheduledValues(t);p.g.gain.setTargetAtTime(0,t,down/4);p.s.stop(t+down)}catch{}on={};tale=null};
 const failed=()=>{$('now').textContent='That sound did not load. Press it again.'};
 B.forEach(b=>b.onclick=async()=>{const k=b.dataset.s;try{await wake();if(tale)hush();if(on[k]){end(on[k],d.ctx.currentTime,music(k)?1.2:.3);delete on[k];return}const mine=run;word(b,'Loading');const buf=await load(d.ctx,k);word(b,S[k][0]);if(mine!==run||on[k])return;
-let at=d.ctx.currentTime+.03,how={up:k==='black-hole'?1.5:.02};if(music(k)){const o=on[k==='battle'?'exploring':'battle'];if(o){const bar=4*BEAT,in_=((at-o.at+o.from)%bar+bar)%bar;at+=bar-in_;if(at-d.ctx.currentTime>bar/2+.1)at-=bar/2;end(o,at,2.5);delete on[o.k];how.up=1.2}}
+let at=d.ctx.currentTime+.03,how={up:k==='black-hole'?1.5:.02};if(music(k)){const o=Object.values(on).find(p=>music(p.k));if(o){const bar=4*BEAT,in_=((at-o.at+o.from)%bar+bar)%bar;at+=bar-in_;if(at-d.ctx.currentTime>bar/2+.1)at-=bar/2;end(o,at,2.5);delete on[o.k];how.up=1.2}}
 const p=on[k]=start(d,k,buf,at,how);p.s.onended=()=>{if(on[k]===p)delete on[k]}}catch{word(b,S[k][0]);failed()}});
 $('all').onclick=async()=>{try{await wake();const was=tale;hush();if(was)return;const mine=run;word($('all'),'Loading');await Promise.all(T.map(t=>load(d.ctx,t[1])));if(mine!==run){word($('all'),'Play one minute of it together');return}const at=d.ctx.currentTime+.15;tale={at,all:await score(d,at)}}catch{failed()}};
 $('stop').onclick=()=>hush();
