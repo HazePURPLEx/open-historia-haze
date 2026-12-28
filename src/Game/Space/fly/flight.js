@@ -11,8 +11,12 @@ const V = () => new THREE.Vector3(), clamp = (v, low, high) => Math.max(low, Mat
 
 // What each can do. `speed`, `boost`: lengths a second; `turn`: radians a second. Of a gun: `every` so many seconds, `quick` its shot, `harm` what it does,
 // `wide` how far round the hit it does half of that; a beam's `harm` is for a second of it. `starts`: how many times as quickly it is at its speed.
+const BOLT = Object.freeze({ kind: "bolt", every: 0.075, quick: 820, harm: 1.3, wide: 0, lives: 1 });
 export const SHIPS = Object.freeze({
-  kestrel: { ...OWN_SHIPS.kestrel, speed: 95, boost: 270, turn: 1.7, long: 2.5, shot: { kind: "bolt", every: 0.075, quick: 820, harm: 1.3, wide: 0, lives: 1 } },
+  // (The two he found fly by numbers there were already: the Orionis moves as the Splinter does, the Raptor as the Kestrel, and both have the Kestrel's guns.)
+  orionis: { ...OWN_SHIPS.orionis, speed: 78, boost: 230, turn: 1.35, long: 5, shot: BOLT },
+  raptor: { ...OWN_SHIPS.raptor, speed: 95, boost: 270, turn: 1.7, long: 2.1875, shot: BOLT },
+  kestrel: { ...OWN_SHIPS.kestrel, speed: 95, boost: 270, turn: 1.7, long: 2.5, shot: BOLT },
   anvil: { ...OWN_SHIPS.anvil, speed: 62, boost: 180, turn: 1, long: 3.6, shot: { kind: "slug", every: 0.95, quick: 640, harm: 34, wide: 16, lives: 1.4 } },
   splinter: { ...OWN_SHIPS.splinter, speed: 78, boost: 230, turn: 1.35, long: 3.8, shot: { kind: "beam", harm: 24, reach: 620 } },
   bastion: { ...OWN_SHIPS.bastion, speed: 50, boost: 160, turn: 0.8, long: 4.8, shot: { kind: "missile", every: 0.3, quick: 260, harm: 13, wide: 9, lives: 5 } },

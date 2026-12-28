@@ -26,7 +26,7 @@ else c=wall*(.75+.1*d.x);
 float in_=exp(-q.z*.30)*.85+.12;in_*=.65+.35*smoothstep(0.,.7,min(q.y,big.y-q.y));return c*(in_*indoors+lamps*step(.6,luck)*vec3(1.,.72,.42)*.55);}
 `;
 const BODY = (more) => `
-float k=floor(vStuff.x+.5),coat=step(15.5,k)*step(k,16.5);if(coat>.5)k=3.;float luck=floor(vStuff.y*4096.+.5)/4096.;vec2 q=vStuff.zw;vec3 N=normalize(vOut);if(!gl_FrontFacing)N=-N;vec3 look=vAt-cameraPosition;float off=length(look);look/=off;
+float k=floor(vStuff.x+.5),coat=step(abs(k-16.),.5);if(coat>.5)k=3.;float luck=floor(vStuff.y*4096.+.5)/4096.;vec2 q=vStuff.zw;vec3 N=normalize(vOut);if(!gl_FrontFacing)N=-N;vec3 look=vAt-cameraPosition;float off=length(look);look/=off;
 vec3 an=abs(N);vec2 g=an.y>max(an.x,an.z)?vAt.xz:an.x>an.z?vec2(vAt.z,vAt.y):vec2(vAt.x,vAt.y);vec3 gu=an.y>max(an.x,an.z)?vec3(1.,0.,0.):an.x>an.z?vec3(0.,0.,1.):vec3(1.,0.,0.),gv=an.y>max(an.x,an.z)?vec3(0.,0.,1.):vec3(0.,1.,0.);
 vec4 fine=texture2D(grain,g*.55),mid=texture2D(grain,g*.085+.37),wide=texture2D(grain,g*.013+.11);
 vec3 c=vTint;float rough_=.8,metal_=0.,glass_=0.,bump_=.0;vec2 lean=vec2(0.);vec3 glow=vec3(0.);float close=smoothstep(60.,8.,off);

@@ -7,18 +7,21 @@ import { battleRules, drawnSides, forceSaid, foughtOn, realResult } from "../../
 import { KINDS } from "../../../../runtime/space/battleKinds.js";
 import { YOU } from "../../../../runtime/space/age/parties.js";
 import { spaceSound } from "../../../../runtime/spaceSound.js";
+import { designOf } from "../../../../runtime/space/age/design.js";
 import { goOn, holdTime } from "../../../Live/clock.js";
 import { moneySaid } from "../../spaceView.js";
 import { giveOrder, pushPower, there } from "./battle.js";
 import { loadLair } from "./lair.js";
 import { clearMarks, markAbove, markFlying } from "./marks.js";
 import { createBattleScene } from "./scene.js";
+import { foundReady } from "../found.js";
+import { fleetShipsReady, NAVY } from "../../ships/fleetShips.js";
 import { withBattle } from "./where.js";
 import "./battle.css";
 
 const KEYS = { KeyW: "ahead", KeyS: "back", KeyA: "left", KeyD: "right", ShiftLeft: "boost", ShiftRight: "boost" }, POWER = { KeyQ: "guns", KeyE: "shield", KeyR: "engine" }, ORDERS = { Digit1: "attack", Digit2: "guard", Digit3: "hold", Digit4: "back" };
 // The colours of the two sides: of their shots, and of the bands on their ships.
-const COLOURS = [{ fire: [0.42, 0.7, 1], mark: [0.09, 0.2, 0.46] }, { fire: [1, 0.36, 0.1], mark: [0.42, 0.07, 0.03] }];
+const COLOURS = [{ fire: [0.42, 0.7, 1], mark: [0.09, 0.2, 0.46], looks: { flagship: NAVY.flagship, cruiser: NAVY.cruiser, fighter: NAVY.fighter } }, { fire: [1, 0.36, 0.1], mark: [0.42, 0.07, 0.03] }];
 // How often a second what is written in the panels is looked at again.
 const EVERY = 0.12, whole = new Intl.NumberFormat("en-GB");
 const left = (state, n) => { const ships = {}; for (const one of state.ships) if (one.side === n && !one.you && there(one)) ships[one.kind] = (ships[one.kind] || 0) + 1; return ships; };
@@ -66,8 +69,8 @@ export default function BattleScreen({ ref, fight, world, place, craft, name, ow
       if (it.over && !ended && !above) void finish(it.over);
     };
     (async () => {
-      const [there_, lair] = await Promise.all([given.current.place(), its.kind === "base" ? loadLair() : null]), made = withBattle(there_); if (gone) return;
-      fly.current = createBattleScene(canvas.current, { place: made, sides: sides.map((one, n) => ({ ...one, ...COLOURS[n] })), craft: his, calm: reduceMotionEnabled(), seed: 1 + Math.floor(Math.random() * 1e6), rules: battleRules(now), lair, hear }); size(); await fly.current.ready(); if (gone) return;
+      const [there_, lair] = await Promise.all([given.current.place(), its.kind === "base" ? loadLair() : null, fleetShipsReady(COLOURS.flatMap(({ looks = {} }) => Object.values(looks))), foundReady([his.key]).catch(() => {})]), made = withBattle(there_); if (gone) return;
+      fly.current = createBattleScene(canvas.current, { place: made, sides: sides.map((one, n) => ({ ...one, ...COLOURS[n], design: n === 0 ? designOf(now) : null })), craft: his, calm: reduceMotionEnabled(), seed: 1 + Math.floor(Math.random() * 1e6), rules: battleRules(now), lair, hear }); size(); await fly.current.ready(); if (gone) return;
       sound.mood("battle"); setStage("fly"); if (its.kind === "hunt") say("There it is, and it has seen you", 3); before = performance.now(); frame = requestAnimationFrame(turn);
     })().catch((error) => { console.warn("[battle]", error); if (!gone) setStage("none"); });
     const letGo = () => { held.current = {}; box.current = null; away = true; }, back = () => { away = false; }, spot = (event) => ({ x: event.clientX, y: event.clientY });

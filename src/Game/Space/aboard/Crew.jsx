@@ -6,6 +6,7 @@ import { fortuneOf } from "../../../runtime/space/purse.js";
 import { ruleNumber } from "../../../runtime/rules/numbers.js";
 import { addsAlone, JOBS, riskOf, TASTES, thinks, turnsOf } from "../../../runtime/space/age/crew.js";
 import { ageNow, crewBy, crewGone, crewOf, forHire, helpOf, hiresAt, hisCrew, shipCalled, wagesOf, withCrewLetGo, withCrewMoved, withHired } from "../../../runtime/space/age/crewed.js";
+import { computerNamed, NAME_MOST, withComputerNamed } from "../../../runtime/space/age/vesper.js";
 import { wordsFor } from "../../../runtime/space/age/names.js";
 import { OWN_DESIGN, ownShips } from "../../../runtime/space/age/pilot.js";
 import { Bar, signed, up } from "../people/bars.jsx";
@@ -70,6 +71,13 @@ function Ship({ ship, world, when, onPick, map }) {
   </article>;
 }
 
+// The computer of his ships, and what he calls her.
+function Computer({ world, when, said }) {
+  const name = computerNamed(world), [text, setText] = useState(name), problem = text.trim() === name ? "" : withComputerNamed(world, text, when).problem;
+  return <article><small>Your ship&apos;s computer</small><p>She stands on the bridge as light, tells you how things are when you come aboard, and answers when you talk to her.</p>
+    <form className="oh-crew-name" onSubmit={(event) => { event.preventDefault(); void said.write((was) => withComputerNamed(was, text, when)); }}><input value={text} maxLength={NAME_MOST} aria-label="Her name" onChange={(event) => setText(event.target.value)} data-no-translate="" /><button type="submit" className="oh-win-quiet" disabled={said.busy || text.trim() === name || Boolean(problem)}>Rename her</button></form>{problem && <p className="oh-space-under">{problem}</p>}</article>;
+}
+
 export function CrewCard({ world, player, when, said, pick, onPick, map }) {
   const { date } = when, one = crewBy(world, pick), his = ownShips(world), gone = crewGone(world), idle = hisCrew(world).filter(({ ship }) => !ship), wages = wagesOf(world), holds = fortuneOf(world, player), wrong = said.error && <p role="alert" className="oh-space-no">{said.error}</p>;
   if (one) return <CrewPerson key={one.id} {...{ one, world, when, said, onPick }} />;
@@ -77,6 +85,7 @@ export function CrewCard({ world, player, when, said, pick, onPick, map }) {
   return <>
     {!his.length && <article><small>Crew</small><p>You need a ship of your own before anybody works on it.</p></article>}
     {his.map((ship) => <Ship key={ship.id} {...{ ship, world, when, onPick, map }} />)}
+    {his.some(({ kind }) => canWalkIn(world, kind)) && <Computer key={computerNamed(world)} {...{ world, when, said }} />}
     {idle.length > 0 && <article><small>Without a ship</small><div className="oh-aloft-list">{idle.map((each) => <Row key={each.id} one={each} date={date} onOpen={() => onPick(each.id)} />)}</div></article>}
     {wages > 0 && <article><small>Wages</small><div className="oh-space-line"><span>On the 1st of each month</span><b>{moneySaid(wages)}</b></div>{Number.isFinite(holds) && holds !== null && holds < wages && <p className="oh-space-no">{`You have ${moneySaid(holds)}. Not everybody can be paid.`}</p>}</article>}
     {gone.length > 0 && <article><small>No longer with you</small>{gone.map((each) => <div className="oh-space-line" key={each.id}><span data-no-translate="">{each.name}</span><b>{GONE[each.left.how] || "Left you"}, <span data-no-translate="">{monthSaid(each.left.on)}</span></b></div>)}</article>}
