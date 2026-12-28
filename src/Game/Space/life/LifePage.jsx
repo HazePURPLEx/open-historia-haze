@@ -45,7 +45,7 @@ function WorldPage({ world, when, said, go, onPick, place }) {
       <button type="button" className="oh-win-quiet" onClick={() => onPick("")}>‹ All of them</button>
       <h3 data-no-translate="">{placeName(place)}</h3>
       <p>{knownSaid(now)}.{now.more > 0 && (now.known.length ? " Your people find the others once they live there." : " All of it is under the ice, where nobody sees it from orbit. Your people find it once they live there.")}</p>
-      <button type="button" className="oh-win-row" onClick={() => go({ place, level: 1 })}><span>The world itself</span><em>Go there</em></button>
+      <button type="button" className="oh-win-row" onClick={() => go({ place, level: 1 })}><span>The world itself</span><em>Show it</em></button>
       {people && <YoungRow one={people} onOpen={() => onPick(people.id)} />}
     </article>
     {now.known.map((kind) => <article key={kind.id} className="oh-life-kind">

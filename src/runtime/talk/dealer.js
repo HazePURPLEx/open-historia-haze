@@ -3,6 +3,7 @@
 // AI only talks: it never sets a price or hands anything over. All it can do is write one line that says they come down for him; how far is turf/sellers.js's.
 //
 // What they have heard is something true out of the game's own records, or nothing. Pure.
+import { withItemState } from "../belongings.js";
 import { keepsCharacter, normalizeCharacter } from "../character.js";
 import { addGameDays, compareGameDates } from "../gameDates.js";
 import { isActiveFeatureEnabled } from "../gameFeatures.js";
@@ -37,7 +38,12 @@ export const offHere = (world, colony, date) => offFor(world, sellerIn(world, co
 /** What they sell him, and for how much: [{ id, name, unit, price, was }]. */
 export const wares = (world, colony, date) => BLACK_MARKET.filter((one) => one.shelf === "drugs").map((one) => { const was = goodsPrice(world, one); return { id: one.id, name: one.name, unit: one.unit || "", was, price: cents(was * (1 - offHere(world, colony, date) / 100)) }; });
 /** He buys: the shop's own sums, less what they came down. { world, paid, problem } */
-export const buyHere = (world, player, { colony, id, date }) => (dealerIn(world, colony, date) && BLACK_MARKET.some((one) => one.id === id && one.shelf === "drugs") ? buyFrom(world, player, { id, date, off: offHere(world, colony, date), told: `Bought in ${colony.name}: a private order` }) : { world, paid: 0, problem: "They don't sell that." });
+// (What he is handed there is on him, unless he has some of it at home already: it goes with that, as wherever he buys.)
+const inPocket = (was, now, date) => { const had = new Set(normalizeCharacter(was?.character).possessions.map((one) => one.id)), character = normalizeCharacter(now.character), got = character.possessions.find((one) => !had.has(one.id)); return got ? { ...now, character: withItemState(character, got.id, "carried", { date }) } : now; };
+export const buyHere = (world, player, { colony, id, date }) => {
+  if (!dealerIn(world, colony, date) || !BLACK_MARKET.some((one) => one.id === id && one.shelf === "drugs")) return { world, paid: 0, problem: "They don't sell that." };
+  const done = buyFrom(world, player, { id, date, off: offHere(world, colony, date), told: `Bought in ${colony.name}: a private order` }); return done.problem ? done : { ...done, world: inPocket(world, done.world, date) };
+};
 
 // --- What the talk can bring ----------------------------------------------------------------------------------------------------------------------
 const LINE = /^\s*\[DEAL\]\s*price\s*:\s*lower\b/i;

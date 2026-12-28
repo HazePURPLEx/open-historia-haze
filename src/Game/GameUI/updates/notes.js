@@ -71,6 +71,22 @@ const NEW_UPDATES = [
       button: "To the stars",
     }],
   },
+  // The same buttons on every place's card (src/Game/Getting/).
+  {
+    id: "2026-12-one-way-anywhere",
+    kind: "minor",
+    date: "2026-12-31",
+    banners: [{
+      title: "One way to get anywhere",
+      items: [
+        "Zoom in, press a place, go there. It works the same on the Earth's maps and in Space, and the buttons are at the top of every card.",
+        "Go there: you travel, and the card says on what day you arrive. On the Earth you are there the same day, in any town you choose.",
+        "Fly there: in your own ship, from wherever you are.",
+        "Walk here: in a colony of yours, once you are in it.",
+        "Stay a week, a month or until you say, or make it your home. Your plans go on where you are.",
+      ],
+    }],
+  },
   // Somebody up there who wants his job (docs/integration/space-age/next/stands.md).
   {
     id: "2026-12-wants-your-job",
@@ -126,6 +142,23 @@ const NEW_UPDATES = [
         { heading: "Where to find them", icon: "map", items: ["Open Space and press People. You can talk to any of them, and change every number under Rules & AI."] },
       ],
       button: "To the stars",
+    }],
+  },
+  // Walking in one's own colonies (docs/integration/space-age/next/walking.md).
+  {
+    id: "2026-12-walk-here",
+    kind: "minor",
+    date: "2026-12-28",
+    banners: [{
+      title: "Walk in your own colonies",
+      items: [
+        "Travel to one of your colonies, open its card and press Walk here: you go through its streets on foot, with the buildings you put there.",
+        "Meet the people who live there. Stand near somebody and press E to talk to them, by typing, as on your phone.",
+        "Under glass domes the locks let you out in your suit. Where you have made the air good, you just walk on.",
+        "Every world pulls as hard as it really does, so on the Moon you jump high. Where there is no air you see the stars by day.",
+        "An hour of the day takes a minute while you walk. The light goes with it, and of an evening the bar opens and others are out.",
+        "Press I for your things, and 1 to 9 for the weapons you have with you. What you do counts: the dead stay dead, and a broken dome has to be mended. It is one change, with its Undo.",
+      ],
     }],
   },
   // What he does in one part and what it does in another (docs/integration/links/README.md).
@@ -308,6 +341,7 @@ const NEW_UPDATES = [
         "The black market on your phone sells the first four. The armoury of a garrison in one of your colonies sells all six.",
         "Build one yourself in your Workshop: say which weapon it is, and it goes among your Things when it is done.",
         "Is something you already own a weapon? Press it among your Things, then Change, and say which.",
+        "Mended: press any building or free plot in a colony on the ground, and its card opens.",
       ],
     }],
   },
