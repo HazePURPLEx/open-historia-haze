@@ -5,6 +5,7 @@
 import * as THREE from "three";
 import { NOISE } from "../works/real/kit.js";
 import { heightAt } from "../world/worldMaps.js";
+import { oddFragment } from "./oddWorld.js";
 
 const AIR = 1.05, OVER = { side: THREE.BackSide, depthTest: false, depthWrite: false, transparent: true, blending: THREE.CustomBlending, blendSrc: THREE.OneFactor, blendDst: THREE.OneMinusSrcAlphaFactor, premultipliedAlpha: true };
 const VERTEX = "varying vec3 to; uniform vec3 eye; void main() { to = position - eye; gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.); }";
@@ -68,22 +69,25 @@ const GROUND = `precision highp float; precision highp int; varying vec3 to; uni
     gl_FragColor = finish(o, whole);
   }`;
 
-// A world with ground. `maps`: worldMaps.js; `look`: worldLook.js, with `seaTint`; `airless`: craters all over it; `thin`: the colour of its air while there is little of it; `sunny`: how bright the Sun is there; `at`: its middle.
-export const createWorld = ({ maps, look, airless = false, thin = [0.8, 0.46, 0.27], seaTint = [1, 1, 1], sunny = 1 }, size) => {
+// A world with ground. `maps`: worldMaps.js; `look`: worldLook.js, with `seaTint`; `airless`: craters all over it; `thin`: the colour of its air while there is little of it; `sunny`: how bright the Sun is there; `at`: its middle; `odd`: which of the worlds with a drawing of their own (oddWorld.js), 0 for any other.
+export const createWorld = ({ maps, odd = 0, look, airless = false, thin = [0.8, 0.46, 0.27], seaTint = [1, 1, 1], sunny = 1 }, size, at = new THREE.Vector3()) => {
   const own = [heightsOf(maps.heights), pictureOf(maps.rivers), pictureOf(maps.clouds), pictureOf(maps.base)], { bars, sea, veil, veilColour, roof } = look;
   const uniforms = { hue: { value: new THREE.Vector3(1, 1, 1) }, heights: { value: own[0] }, rivers: { value: own[1] }, clouds: { value: own[2] }, base: { value: own[3] }, eye: { value: new THREE.Vector3() }, sun: { value: new THREE.Vector3(1, 0, 0) }, veilColour: { value: new THREE.Vector3(...veilColour) }, seaTint: { value: new THREE.Vector3(...seaTint) }, thin: { value: new THREE.Vector3(...thin) }, bars: { value: new THREE.Vector4(bars.air, bars.warmth, bars.water, bars.life) }, point: { value: 0.001 }, drift: { value: 0 }, sea: { value: sea }, merc: { value: maps.base.merc ? 1 : 0 }, veil: { value: veil }, roof: { value: roof }, pits: { value: airless ? 1 : 0.55 * (1 - Math.min(1, bars.water * bars.air * 6)) }, slope: { value: airless ? 0.2 : 0.3 }, sunny: { value: sunny } };
-  const material = new THREE.ShaderMaterial({ ...OVER, uniforms, vertexShader: VERTEX, fragmentShader: GROUND }), shell = new THREE.Mesh(new THREE.SphereGeometry(AIR * 1.02, 64, 40), material), solid = solidOf(size); shell.frustumCulled = false; shell.scale.setScalar(size); shell.renderOrder = -5;
+  const its = odd ? oddFragment(odd) : { text: GROUND, reach: AIR }, material = new THREE.ShaderMaterial({ ...OVER, uniforms, vertexShader: VERTEX, fragmentShader: its.text }), shell = new THREE.Mesh(new THREE.SphereGeometry(its.reach * 1.02, 64, 40), material), solid = solidOf(size); shell.frustumCulled = false; shell.scale.setScalar(size); shell.position.copy(at); solid.position.copy(at); shell.renderOrder = -5;
   return {
     shell, solid,
     // `open`: how much brighter than from space, for eyes that have got used to it, and `cast` the colour of a low Sun (land/scene.js).
-    set: ({ eye, sun, tall, lens, seconds, open = 1, cast = null }) => { if (cast) uniforms.hue.value.copy(cast); else uniforms.hue.value.setScalar(1); uniforms.eye.value.copy(eye).divideScalar(size); uniforms.sun.value.copy(sun); uniforms.point.value = lens / tall; uniforms.drift.value = seconds * 0.000012; uniforms.sunny.value = sunny * open; },
+    set: ({ eye, sun, tall, lens, seconds, open = 1, cast = null }) => { if (cast) uniforms.hue.value.copy(cast); else uniforms.hue.value.setScalar(1); uniforms.eye.value.copy(eye).sub(at).divideScalar(size); uniforms.sun.value.copy(sun); uniforms.point.value = lens / tall; uniforms.drift.value = seconds * 0.000012; uniforms.sunny.value = sunny * open; },
     dispose: () => { shell.geometry.dispose(); solid.geometry.dispose(); solid.material.dispose(); material.dispose(); for (const one of own) one.dispose(); },
   };
 };
 
 const GIANT = `precision highp float; varying vec3 to; uniform sampler2D skin; uniform vec3 eye, sun, rim, hoop, pole; uniform vec4 rings; uniform float point, drift, seed, sunny; ${COMMON}
   // How much of the light is stopped by its rings, so far from its middle: many thin ones with gaps between.
-  float band(float r) { float t = (r - rings.x) / (rings.y - rings.x); if (t <= 0. || t >= 1.) return 0.; float a = cloudy(vec3(r * 9. + seed, 2.5, seed), 3), b = cloudy(vec3(r * 60. + seed, 7.5, seed), 4); float gap = st(.0, .012, abs(t - .68) - .018) * st(.0, .004, abs(t - .9) - .003); return clamp((st(.0, .2, t) * .35 + st(.24, .3, t) * .55) * (.55 + .7 * a) * (.6 + .75 * b), 0., .97) * gap * down(1., .985, t) * rings.z; }
+  // (Rings as wide as the giant is many times over: whole roads of dust, with the dark between them that its moons have swept: as zoom/sky.js draws them.)
+  float lane(float r) { return cloudy(vec3(r, seed * 1.7, 4.), 2); }
+  float vast(float r, float t) { float a = (.25 + 1.1 * smoothstep(.3, .7, lane(r * 22.)) * lane(r * 7. + 3.)) * (.3 + 1.15 * smoothstep(.32, .62, lane(r * 3.1 + 5.))); for (int n = 0; n < 6; n++) { float k = float(n), at = 1.95 + k * .68 + .3 * dice(vec3(k, seed, 2.)), half_ = .035 + .10 * dice(vec3(k, seed, 5.)); a *= 1. - .97 * smoothstep(half_ + .02, half_, abs(r - at)); } return clamp(a * (.55 + .8 * lane(r * 61.)) * rings.z, 0., .95) * st(0., .04, t) * down(1., .97, t); }
+  float band(float r) { float t = (r - rings.x) / (rings.y - rings.x); if (t <= 0. || t >= 1.) return 0.; if (rings.y > 3.) return vast(r, t); float a = cloudy(vec3(r * 9. + seed, 2.5, seed), 3), b = cloudy(vec3(r * 60. + seed, 7.5, seed), 4); float gap = st(.0, .012, abs(t - .68) - .018) * st(.0, .004, abs(t - .9) - .003); return clamp((st(.0, .2, t) * .35 + st(.24, .3, t) * .55) * (.55 + .7 * a) * (.6 + .75 * b), 0., .97) * gap * down(1., .985, t) * rings.z; }
   void main() {
     vec3 d = normalize(to), o = vec3(0.); float b = dot(eye, d), hit = b * b - (dot(eye, eye) - 1.), far = 1e9, hold = 0.; bool meets = hit > 0. && -b - sqrt(max(0., hit)) > 0.;
     if (meets) { far = -b - sqrt(hit); vec3 n = normalize(eye + d * far), side = normalize(cross(vec3(0., 0., 1.), pole)), fore = cross(pole, side); vec3 m = vec3(dot(n, side), dot(n, pole), -dot(n, fore)); float la = asin(clamp(m.y, -1., 1.)), lo = atan(m.x, m.z) + drift, slant = max(.03, dot(n, -d)), foot = point * far / sqrt(slant), fine = down(.03, .004, foot), finer = down(.005, .0008, foot);
@@ -93,7 +97,7 @@ const GIANT = `precision highp float; varying vec3 to; uniform sampler2D skin; u
       o = col * day * 1.55 * sunny * (.55 + .45 * pow(slant, .5)); o = mix(o, rim * day * .8 * sunny, pow(1. - slant, 3.5) * .6); hold = 1.; }
     // Its thin edge of haze, and its rings before and behind it.
     else { float off = sqrt(max(0., 1. - hit)) - 1.; if (b < 0. && off < .03) { vec3 p = normalize(eye - d * b); float e = exp(-off / .0045) * .75; o = rim * e * st(-.2, .4, dot(p, sun)) * sunny; hold = e; } }
-    if (rings.z > 0.) { float t = -dot(eye, pole) / dot(d, pole); if (t > 0. && t < far) { vec3 p = eye + d * t; float r = length(p), k = band(r); if (k > 0.) { float into = dot(p, sun), shade = into < 0. ? st(.985, 1.02, length(p - sun * into)) : 1., same = dot(eye, pole) * dot(sun, pole) > 0. ? 1. : .45; vec3 c = hoop * (.65 + .5 * cloudy(vec3(r * 22., seed, 1.), 3)) * (.03 + shade * 1.05 * same) * sunny; o = o * (1. - k) + c * k; hold = hold * (1. - k) + k; } } }
+    if (rings.z > 0.) { float t = -dot(eye, pole) / dot(d, pole); if (t > 0. && t < far) { vec3 p = eye + d * t; float r = length(p), k = band(r); if (k > 0.) { float into = dot(p, sun), shade = into < 0. ? st(.985, 1.02, length(p - sun * into)) : 1., same = dot(eye, pole) * dot(sun, pole) > 0. ? 1. : .45; vec3 own = rings.y > 3. ? mix(hoop * (.72 + .5 * lane(r * 7.)), mix(vec3(.66, .70, .72), vec3(.66, .42, .28), smoothstep(.5, .7, lane(r * 2.3 + 11.))), smoothstep(2.2, 4.6, r)) : hoop, c = own * (.65 + .5 * cloudy(vec3(r * 22., seed, 1.), 3)) * (.03 + shade * 1.05 * same) * sunny; o = o * (1. - k) + c * k; hold = hold * (1. - k) + k; } } }
     if (hold < .002) discard; gl_FragColor = finish(o, hold);
   }`;
 // A giant: cloud all the way down. `skin`: { w, h, data (rgb) }; `rings`: { colour, from, to, much } in its own size, or null; `pole`: which way its north looks.
