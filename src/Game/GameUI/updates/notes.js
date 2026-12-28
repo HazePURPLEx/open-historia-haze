@@ -53,6 +53,19 @@ import { RELEASES } from "./notesReleases.js";
 // The updates since the notice existed, newest first (new ones at the top); with the past (notesPast.js) they
 // make UPDATES, newest first by date.
 const NEW_UPDATES = [
+  // A wrong age, put right (docs/integration/ages-and-marks/wrong-ages.md).
+  {
+    id: "2026-12-wrong-ages",
+    kind: "minor",
+    date: "2026-12-28",
+    banners: [{
+      title: "Put a wrong age right",
+      items: [
+        "Got an adult's age wrong? Tell your Advisor their right age, or type it on their page.",
+        "It's put right on their card and in the rest of your records.",
+      ],
+    }],
+  },
   // Religions, told to the Advisor (docs/integration/religions/README.md).
   {
     id: "2026-12-religions-advisor",
