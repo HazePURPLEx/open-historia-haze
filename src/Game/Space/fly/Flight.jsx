@@ -1,8 +1,8 @@
 /*! Open Historia — flying your own ship: the whole screen round it © 2026 Nicholas Krol, AGPL-3.0-or-later (see LICENSE). */
 // Keys, the pointer and what is written over the picture that scene.js draws. Time goes slowly while he flies about (Live/clock.js). Going to another world, or home, lets the
 // days of the way go by, on the Earth as in space: they are worked out behind the light of the way, and the next world comes out of it, so there is nothing to wait for on a screen of
-// its own. Nothing here makes a request but coming home to an Earth he had stopped, which is the ordinary skip it catches up with. On any world but the Earth he
-// flies down to the ground himself, lands and gets out (land/inGame.js).
+// its own. Nothing here makes a request but coming home to an Earth he had stopped, which is the ordinary skip it catches up with. On any world but the Earth he flies down to
+// the ground himself, lands and gets out (land/inGame.js).
 import React, { useCallback, useEffect, useRef, useState } from "react";
 import { createPortal } from "react-dom";
 import { JSON_URLS, readJson } from "../../../runtime/assets.js";
@@ -12,6 +12,7 @@ import { getRuntimeValue } from "../../../runtime/runtimeStore.js";
 import { spaceSound } from "../../../runtime/spaceSound.js";
 import { himOn } from "../../../runtime/space/age/him.js";
 import { colonyBy } from "../../../runtime/space/age/standing.js";
+import { homeWorldOf } from "../../../runtime/space/age/homes.js";
 import { designOf } from "../../../runtime/space/age/design.js";
 import { fliesRound, flownShip, OWN_DESIGN, shipAt, shipNamed, withLanding, withOwnTrip, withShipAt } from "../../../runtime/space/age/pilot.js";
 import { stoppedOf } from "../../../runtime/space/age/stopped.js";
@@ -20,9 +21,9 @@ import { TimeHere } from "../../Live/LiveTime.jsx";
 import { setMode } from "../seat/seat.js";
 import { useSeat } from "../seat/useSeat.js";
 import { pressSpaceTime } from "../spaceTimePress.js";
-import { cityAt } from "../land/cityAt.js";
 import { createDown } from "../land/inGame.js";
 import { drawDown, farSaid, quickSaid, saidDown } from "../land/over.js";
+import { hisCity } from "../walk/hisCity.js";
 import { daySaid } from "../spaceView.js";
 import { craftOfDesign } from "./design.js";
 import { landingsOn } from "./marks.js";
@@ -41,7 +42,7 @@ const craftFor = (world) => { const { kind } = flownShip(world); return kind ===
 const wait = (ms) => new Promise((done) => { window.setTimeout(done, ms); });
 
 // `said`: useSpaceSaid; `go`: the map's own way of going somewhere; `bars(place)`: how green a world is; `onEnd()`: back to the map. `wish`: { n, to }, where he pressed "Fly there" on the
-// map (FlyThere.jsx), another `n` each time, or no `to` where he only takes the controls. The map of space and his menus are a key away, and all this stands still meanwhile (seat/).
+// map (Getting/GetInSpace.jsx), another `n` each time, or no `to` where he only takes the controls. The map of space and his menus are a key away, and all this stands still meanwhile (seat/).
 export default function Flight({ said, go, bars, onEnd, wish }) {
   const [stage, setStage] = useState("wait"), [talk, setTalk] = useState(""), [land, setLand] = useState(null), [bound, setBound] = useState(""), [below, setBelow] = useState(null);
   const canvas = useRef(null), over = useRef(null), speed = useRef(null), low = useRef(null), fly = useRef(null), ground = useRef(null), stale = useRef(false), latest = useRef({}), held = useRef({}), pointer = useRef({ x: 0, y: 0 }), trip = useRef(null), begun = useRef(0), stood = useRef({ place: "", as: "" }), wished = useRef(0);
@@ -55,7 +56,7 @@ export default function Flight({ said, go, bars, onEnd, wish }) {
 
   // --- Where he comes to, made ready
   const asIs = useCallback((place, { world, when: { date } }) => ({ place, bars: latest.current.bars(place), marks: landingsOn(world, place, date) }), []);
-  const placed = useCallback(async (place, now, spot = null) => { const is = asIs(place, now), made = await placeToFly({ ...is, over: himOn(now.world, now.when.date)?.at || "", spot: spot || shipAt(now.world, now.when.date), towns: place === "earth" ? await townsOf() : [] }); stood.current = { place, as: JSON.stringify(is) }; return made; }, [asIs]);
+  const placed = useCallback(async (place, now, spot = null) => { const is = asIs(place, now), made = await placeToFly({ ...is, over: himOn(now.world, now.when.date)?.at || "", spot: spot || shipAt(now.world, now.when.date), towns: place === "earth" ? await townsOf() : [], home: homeWorldOf(now.world, place, now.when.date)?.look || "" }); stood.current = { place, as: JSON.stringify(is) }; return made; }, [asIs]);
   // --- To another world. `place`: where to, or "" to go on with the way he is on already; `to`: a place of his there; `spot`: what of it he comes to, on this same world too.
   const leave = useCallback(async (place, name, { to = "", spot = null } = {}) => {
     ground.current?.up(); held.current = {}; setTalk(""); setLand(null); setBelow(null); setBound(name); setStage("trip"); begun.current = performance.now();
@@ -139,7 +140,7 @@ export default function Flight({ said, go, bars, onEnd, wish }) {
       const now = today(), way = fliesRound(now.world, now.when.date), him = himOn(now.world, now.when.date);
       // (On his way somewhere already: he comes in under the light of it, and goes on.)
       const made = await placed(way || "earth", now); if (gone) return;
-      const craft = craftFor(now.world), calm = reduceMotionEnabled(), its = createDown({ canvas: canvas.current, calm, hear, city: (mark) => { const { world, when: { date } } = today(), place = fliesRound(world, date); return cityAt(world, place, mark.key, date); } }), dressed = its.dress(made);
+      const craft = craftFor(now.world), calm = reduceMotionEnabled(), its = createDown({ canvas: canvas.current, calm, hear, city: (mark) => { const { world, when: { date } } = today(), place = fliesRound(world, date); return hisCity(world, place, mark.key, date); } }), dressed = its.dress(made);
       fly.current = createFly(canvas.current, { place: made, calm, craft, under: !way, hear }); its.arrive(fly.current, craft, dressed); ground.current = its; size(); fly.current.begin(); before = performance.now(); frame = requestAnimationFrame(turn);
       if (way) setStage("fly"); else void leave("", him?.state === "coming" ? "the Earth" : him?.to || "");
     })().catch((error) => { console.warn("[flight]", error); if (!gone) setStage("none"); });
