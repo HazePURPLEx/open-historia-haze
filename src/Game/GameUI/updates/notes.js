@@ -86,6 +86,7 @@ const NEW_UPDATES = [
           "Press Found a religion on that map: give it a name, a colour, what it teaches and where it begins.",
           "It grows by itself, faster the better known you are and where people are unhappy.",
           "Begin any religion in another place, or pay for a place of worship there.",
+          "Or turn a cult of yours into one, on People under Followers: everybody who follows it comes along.",
         ] },
         { heading: "What it does", icon: "people", items: [
           "Followers of yours give you money each month and add to your say in their country.",

@@ -116,6 +116,17 @@ export const withReligion = (world, { name = "", colour = "", teaches = "", plac
   const next = withKept(world, { founded: [...religionsOf(world).founded, own] });
   return { world: joined(next, own.id, id, comesAtFirst(world), date), id: own.id, note: `You founded ${called}, in ${own.place}` };
 };
+// A cult of his that has grown into a religion (household.js, regions/his/faith.js), by his word alone: those who follow the cult follow the religion now,
+// where they are, and grow as a religion does; one nobody follows yet begins as any other, in `place`. The cult stays, with its members, ranks and rules.
+export const cultFollowed = (cult) => Object.entries(cult?.followers?.by || {}).filter(([, n]) => n > 0).sort((a, b) => b[1] - a[1] || (a[0] < b[0] ? -1 : 1));
+export const withCultGrown = (world, { cult = "", place = "", ...given } = {}, { date = "" } = {}) => {
+  const about = (world?.household?.cults || []).find((one) => one.id === cult), by = cultFollowed(about);
+  if (!about) return { world, problem: "That cult isn't there any more." };
+  const made = withReligion(world, { ...given, place: by.length ? by[0][0] : place }, { date });
+  if (made.problem) return made;
+  const { followers: _theirs, ...rest } = about, next = { ...made.world, household: { ...world.household, cults: world.household.cults.map((one) => (one === about ? rest : one)) } };
+  return { ...made, world: by.length ? withFollowers(next, made.id, Object.fromEntries(by)) : next, note: `${about.name} is a religion now: ${clean(given.name, NAME_MOST)}` };
+};
 // Begun in one place more, any religion there is.
 export const withReligionIn = (world, { key = "", id = "" } = {}, { date = "" } = {}) => {
   const religion = religionBy(world, key), name = tableProvince(id)?.name;
