@@ -1,7 +1,7 @@
 /*! Open Historia — the tall houses of a grown city, each kind of them © 2026 Nicholas Krol, AGPL-3.0-or-later (see LICENSE). */
 // ground/houses.js says which stands where. The teal one with the gabled roof, the cream one with balconies all round and the white frame are after a waterfront,
-// the dark one with the slanting top and the stepped one of stone after the skyline of a huge old city, the two white shafts with bridges after a white tower and the
-// estate after blocks of flats round a garden, all of them CC0 models from Meshy: built after them, not loaded.
+// the dark one with the slanting top and the stepped one of stone after the skyline of a huge old city, the two white shafts with bridges after a white tower, the
+// seat of the government after a white citadel, the black tower after another and the estate after blocks of flats round a garden, all of them CC0 models from Meshy: built after them, not loaded.
 import { hash } from "../ground/land.js";
 import { FLOOR, GROUND_FLOOR } from "./plan.js";
 import { circle, KIND, rounded } from "./shapes.js";
@@ -49,6 +49,8 @@ const machines = (b, h, w, d, y) => { b.box(h.x - w * 0.2, h.z, w * 0.3, d * 0.4
 // Upright bars along the four sides of a house, as far apart as `every` says, `out` in front of the wall.
 const uprights = (b, h, { every, wide, deep, out, from, to, kind, hex, w = h.w, d = h.d, ends = true }) => { for (const [half, far, along] of [[w, d, true], [d, w, false]]) { const many = Math.max(2, Math.round((half * 2) / every)); for (let n = ends ? 0 : 1; n <= many - (ends ? 0 : 1); n += 1) { const t = -half + (2 * half * n) / many; for (const s of [-1, 1]) if (along) b.box(h.x + t, h.z + s * (far + out), wide, deep, from, to, kind, hex); else b.box(h.x + s * (far + out), h.z + t, deep, wide, from, to, kind, hex); } } };
 
+/** The lights before the seat of the government, which stands at `h`. */
+export const seatLights = (h) => { const f = h.look ? 1 : -1; return [[-5.5, 13.5], [5.5, 13.5], [-15, 9], [15, 9]].map(([l, s]) => ({ x: h.x + f * l, y: 3, z: h.z + f * s, tint: "#cfeef4", power: 60, reach: 26 })); };
 /** The colours of the night quarter's lights, by a house's `look`. */
 export const NEON = ["#ff3f8e", "#39c9e6", "#ffab45", "#ff6a4d"];
 
@@ -144,6 +146,25 @@ const KINDS = {
       const mx = x + cx * far, mz = z + cz * far, rx = cz, rz = -cx, at = (k, y, out = 0) => [mx + rx * wide * k + cx * out, y, mz + rz * wide * k + cz * out]; b.box(mx - cx * 0.3, mz - cz * 0.3, cz ? wide + 0.35 : 0.3, cz ? 0.3 : wide + 0.35, y1 - tall - 0.35, y1 + 0.35, metal, "#22262a").advert([at(-1, y1 - tall, 0.06), at(1, y1 - tall, 0.06), at(1, y1, 0.06), at(-1, y1, 0.06)], which, own); for (const y of [y1 - tall * 0.2, y1 - tall * 0.8]) b.bar([mx, y, mz], [x + cx * 6, y, z + cz * 6], 0.3, metal, iron);
     }
     const top = floorAt(up); b.block(core(0.6), top - 0.4, top + 1, panel, iron, { under: true }).lathe(x, z, [[top + 1, 5], [top + 5, 4.2], [top + 5, 4.8], [top + 5.8, 4.8], [top + 12, 1.6], [top + 12, 0.4]], panel, coal, { sides: 24 }).walls(circle(x, z, 4.84, 24), top + 5.3, top + 5.5, lamp, pink).bar([x, top + 11, z], [x, top + 30, z], 0.35, metal, STEEL, { r2: 0.05, sides: 8 });
+  },
+  // The seat of the government: white, two round wings, a tall middle with a window of six corners over the gate, a round room with glass all round on top.
+  seat(b, h) {
+    const f = h.look ? 1 : -1, to = (line) => line.map(([l, s]) => [h.x + f * l, h.z + f * s]), p = (l, y, s) => [h.x + f * l, y, h.z + f * s], box = (l, s, a, c, y0, y1, kind, hex, how = {}) => b.block(to(rounded(l, s, a, c, how.r || 0)), y0, y1, kind, hex, { under: y0 > 0.02, ...how }), white = "#e9e9e6", dark = "#31373c", glow = "#6fdcea", ink = "#2c4a5c";
+    for (const e of [-1, 1]) {
+      const wing = (k = 0) => to(rounded(e * 14.6, -1.4, 7.6 + k, 6.4 + k, 4.4 + k)); b.block(wing(0.35), 0, 0.8, panel, dark).walls(wing(), 0.8, 3, panel, white).walls(wing(0.03), 3, 3.12, lamp, glow).walls(wing(-0.35), 3.1, 5.9, blue, ink).block(wing(0.2), 5.7, 7, panel, white, { under: true }).walls(wing(0.22), 6.9, 7, lamp, glow).walls(wing(-0.35), 7, 9.6, blue, ink).block(wing(0.15), 9.4, 11, panel, white, { under: true, top: panel, lid: "#7d8488" }).walls(wing(-0.4), 11.9, 11.98, metal, dark).walls(wing(-0.4), 11.4, 11.46, metal, dark);
+      for (let n = 0; n < 16; n += 1) { const line = wing(-0.4), [px, pz] = line[Math.floor((n * line.length) / 16)]; b.bar([px, 11, pz], [px, 12, pz], 0.05, metal, dark, { sides: 4 }); } for (const l of [-3.6, 0, 3.6]) box(e * 14.6 + l, 4.86, 0.22, 0.3, 0.8, 9.6, panel, white);
+      box(e * 14.6, -2, 2.4, 1.9, 11, 13.6, panel, white, { r: 0.7 }); box(e * 14.6, -2, 2.44, 1.2, 11.7, 12.9, blue, ink); box(e * 14.6, -2, 1.3, 1, 13.6, 14.1, panel, dark);
+      // (The pillars either side of the middle, with masts.)
+      box(e * 8.9, 4.6, 2, 2.9, 0, 1.2, panel, dark); box(e * 8.9, 4.6, 1.8, 2.7, 1.2, 3.4, panel, white, { r: 0.3 }); box(e * 8.9, 3.6, 1.3, 2.3, 3.4, 14.6, panel, white, { r: 0.3 }); box(e * 8.9, 5.92, 0.5, 0.06, 4.4, 13.6, paint, dark); box(e * 8.9, 5.98, 0.16, 0.06, 9.4, 13.2, lamp, glow); box(e * 8.9, -3.4, 1.4, 4.4, 9, 13.4, panel, white, { r: 0.4 }); for (const [l, s, k] of [[0, 3.4, 8.5], [0.7, 2.4, 5.5], [-0.6, 2.2, 4]]) b.bar(p(e * 8.9 + l, 14.6, s), p(e * 8.9 + l, 14.6 + k, s), 0.16, metal, dark, { r2: 0.05 });
+    }
+    const middle = (k = 0) => to([[7.9 + k, 4.6 + k], [5.6 + k, 6.9 + k], [-5.6 - k, 6.9 + k], [-7.9 - k, 4.6 + k], [-7.9 - k, -7.6 - k], [7.9 + k, -7.6 - k]]); b.block(middle(0.3), 0, 0.8, panel, dark).walls(middle(), 0.8, 14.8, panel, white).block(middle(0.35), 14.6, 15.3, panel, white, { under: true, lid: "#c9ccce" });
+    // (The window of six corners: glass below and above a white band, in a frame, with a line of light.)
+    const S = 6.98, pane = (y0, a0, y1, a1) => b.quad([p(-a0, y0, S), p(a0, y0, S), p(a1, y1, S), p(-a1, y1, S)], blue, ink); pane(6.9, 4.3, 9.4, 5.5); pane(10.1, 5.5, 13.9, 3.9);
+    for (const [q, r, kind, hex, out] of [[0.34, 0, panel, white, 0.05], [0.1, 0.42, lamp, glow, 0.2]]) for (const e of [-1, 1]) for (const [y0, a0, y1, a1] of [[6.9, 4.3, 9.75, 5.6], [9.75, 5.6, 13.9, 3.9]]) b.bar(p(e * (a0 + r), y0, S + out), p(e * (a1 + r), y1, S + out), q, kind, hex, { sides: 6 }); for (const [y, a] of [[6.9, 4.4], [9.75, 5.6], [13.9, 4]]) b.bar(p(-a, y, S + 0.05), p(a, y, S + 0.05), 0.36, panel, white); for (const l of [-2.6, 0, 2.6]) b.bar(p(l, 6.9, S + 0.02), p(l * 0.9, 13.9, S + 0.02), 0.08, metal, dark, { sides: 4 });
+    // (The gate with its two doors, and the steps up to it.)
+    for (const e of [-1, 1]) { box(e * 3.5, 8, 0.95, 1.5, 0, 5.4, panel, white, { r: 0.25 }); box(e * 3.5, 9.52, 0.18, 0.05, 1.6, 4.4, lamp, glow); box(e * 1.24, 7.3, 1.2, 0.16, 0.62, 4.7, panel, "#b9bfc2", { r: 0.1 }); box(e * 1.24, 7.47, 0.75, 0.03, 1.5, 3.9, metal, "#8d9499"); box(e * 0.16, 7.5, 0.05, 0.05, 0.7, 4.6, paint, dark); box(e * 3.45, 10.1, 0.5, 0.9, 0, 1, panel, white); box(e * 2.9, 10.2, 0.05, 1, 0.3, 0.42, lamp, glow); }
+    box(0, 8, 4.45, 1.5, 4.7, 6.3, panel, white, { r: 0.3 }); box(0, 9.52, 2, 0.05, 5.4, 5.62, lamp, glow); box(0, 9.3, 2.5, 0.05, 4.62, 4.7, lamp, "#f2fbff"); box(0, 8.2, 2.5, 1.5, 0, 0.6, printed, "#6d7478"); for (let n = 0; n < 3; n += 1) box(0, 9.9 + n * 0.45, 2.8, 0.45, 0, 0.45 - n * 0.15, printed, "#767d81");
+    const [cx, , cz] = p(0, 0, -0.8), ring = { sides: 24 }; b.lathe(cx, cz, [[15.3, 7], [16.8, 6.6], [17.2, 5.9]], panel, white, ring).lathe(cx, cz, [[17.2, 5.7], [19.4, 6.6]], blue, ink, ring).lathe(cx, cz, [[19.3, 6.4], [19.4, 7.2], [20.1, 7.3], [21.6, 5.9], [21.7, 3.6]], panel, white, ring).lathe(cx, cz, [[21.7, 3.5], [22.4, 3.5]], paint, dark, ring).lathe(cx, cz, [[22.4, 3.7], [22.9, 3.6], [23.2, 2.6], [23.25, 0.01]], panel, white, ring).walls(circle(cx, cz, 7.32, 24), 19.9, 20.02, lamp, glow);
   },
   // One block of an estate: shops with a garden on their roof, and two halves of flats that stand a little apart, with blue balconies and pale ones by turns.
   estate(b, h, trees) {

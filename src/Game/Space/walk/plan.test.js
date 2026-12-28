@@ -27,7 +27,7 @@ test("a glass tower stands in the middle of a grown city only, where the map has
 });
 test("a grown city has every kind of tall house, no plot looks like the next, and estates only in the open", () => {
   const plots = Array.from({ length: 48 }, (_, at) => ({ at, what: "homes" })), { homes, estates, offices, night } = cityOf({ ...OLD, plots }), tall = homes.filter((one) => one.tower), of = (at) => { const mid = plotMiddle(at); return tall.filter((one) => Math.hypot(one.x - mid.x, one.z - mid.z) < 55).map((one) => one.kind); };
-  assert.deepEqual([...new Set(tall.map((one) => one.kind))].sort(), ["cream", "deco", "estate", "fins", "frame", "garden", "landmark", "neon", "round", "stone", "teal", "twin", "wing"]); assert.ok(estates.length > 2 && estates.every((at) => of(at).length >= 4 && of(at).every((kind) => kind === "estate") && offices.every((one) => one.at !== at)));
+  assert.deepEqual([...new Set(tall.map((one) => one.kind))].sort(), ["cream", "deco", "estate", "fins", "frame", "garden", "landmark", "neon", "round", "seat", "stone", "teal", "twin", "wing"]); assert.ok(estates.length > 2 && estates.every((at) => of(at).length >= 4 && of(at).every((kind) => kind === "estate") && offices.every((one) => one.at !== at)));
   for (let at = 0; at < 19; at += 1) if (!estates.includes(at) && at !== night) assert.ok(new Set(of(at)).size > of(at).length * 0.6, `plot ${at}: ${of(at)}`); assert.equal(cityOf({ ...YOUNG, plots, towers: true }).estates.length, 0);
 });
 test("one plot of a grown city is the night quarter, with one black tower in its middle, and none while there are domes", () => {

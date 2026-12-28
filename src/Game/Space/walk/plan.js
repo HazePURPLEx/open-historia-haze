@@ -21,7 +21,7 @@ const roomFor = (domed, x, z, w, d) => (domed ? 1.5 + DOME_HIGH * Math.sqrt(Math
 export const housesOn = (at, { tall, towers, domed = false, nights = false }) => {
   const mid = plotMiddle(at);
   return homesOn(at, { tall, towers, nights }).map((one) => {
-    const x = one.x * ACROSS, z = one.z * ACROSS, w = one.w * ACROSS, d = one.d * ACROSS, b = one.luck, estate = one.kind === "estate", most = (k, m) => (towers ? floorsIn(roomFor(domed, x, z, w * k, d * m)) : Infinity), floors = Math.max(2, Math.min(most(1, 1), Math.round((one.high * ACROSS - GROUND_FLOOR) / FLOOR) + 1));
+    const x = one.x * ACROSS, z = one.z * ACROSS, w = one.w * ACROSS, d = one.d * ACROSS, b = one.luck, estate = one.kind === "estate" || one.kind === "seat", most = (k, m) => (towers ? floorsIn(roomFor(domed, x, z, w * k, d * m)) : Infinity), floors = Math.max(2, Math.min(most(1, 1), Math.round((one.high * ACROSS - GROUND_FLOOR) / FLOOR) + 1));
     return { x: mid.x + x, z: mid.z + z, w, d, floors, high: GROUND_FLOOR + (floors - 1) * FLOOR, tower: Boolean(towers), top: towers && !estate && b > 0.5 ? Math.max(0, Math.min(2 + Math.round(b * 3), most(0.62, 0.66) - floors)) : 0, luck: b, look: one.look, kind: one.kind, lies: one.lies, room: domed ? Math.max(0, roomFor(domed, x, z, w * 0.62, d * 0.66) - GROUND_FLOOR - (floors - 1) * FLOOR) : 99 };
   });
 };
