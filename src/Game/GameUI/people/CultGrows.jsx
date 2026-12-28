@@ -5,17 +5,34 @@ import { inSharedGame } from "../../../multiplayer/client/sharedGameBridge.js";
 import { mapKnown, provincesOf } from "../../../runtime/regions/provinces.js";
 import { NAME_MOST, TEACHES_MOST, religionsOf } from "../../../runtime/religions/kept.js";
 import { COLOURS } from "../../../runtime/religions/names.js";
-import { comesAtFirst, cultFollowed, religionNamed, withCultGrown } from "../../../runtime/religions/religions.js";
+import { comesAtFirst, cultFollowed, followersOf, givesAMonth, ranksIn, recognised, religionNamed, withCultGrown } from "../../../runtime/religions/religions.js";
 import { useRuntimeState } from "../../../runtime/useRuntimeState.js";
 import { useSaid } from "../power/useSaid.js";
 import { action, card, field, pill, soft } from "../window/kit.js";
 
 const whole = (value) => value, dateOf = (game) => String(game?.gameDate ?? ""), roundOf = (game) => Number(game?.round) || 0, count = (n) => Math.round(n).toLocaleString("en-GB");
+const number = { fontWeight: 400, textAlign: "right" };
 const label = { ...soft, display: "grid", gap: "0.15rem" };
+// The religion a cult of his became: how many of those who follow it are in each rank, what they give, and who recognises it.
+function Grown({ world, one, date }) {
+  const all = followersOf(world, one.id), ranks = ranksIn(world, one), lands = Object.keys(one.known).filter((country) => recognised(world, one, country)).sort();
+  return <div style={{ ...card, display: "grid", flexBasis: "100%", gap: "0.35rem" }}>
+    <div><b data-no-translate>{one.name}</b>: <span data-no-translate>{count(all)}</span> <span>followers</span></div>
+    {ranks.length > 0 && <table aria-label="What each rank gives" style={{ borderCollapse: "collapse", fontVariantNumeric: "tabular-nums", width: "100%" }}>
+      <thead><tr style={soft}><th scope="col" style={{ fontWeight: 400, textAlign: "left" }}>Rank</th><th scope="col" style={number}>Followers</th><th scope="col" style={number}>Each gives a month</th></tr></thead>
+      <tbody>{[...ranks].reverse().map(({ rank, part, gives }) => <tr key={rank} data-no-translate><td>{rank}</td><td style={number}>{count(all * part)}</td><td style={number}>£{gives.toLocaleString("en-GB", { maximumFractionDigits: 2 })}</td></tr>)}</tbody>
+    </table>}
+    <div style={soft}><span>They give you</span> <span data-no-translate>£{count(givesAMonth(world, one.id, date))}</span> <span>a month. Where people earn less, each gives less.</span></div>
+    <div style={soft}>{lands.length ? <><span>Recognised as a religion in:</span> <span data-no-translate>{lands.join(", ")}</span></> : <span>No country recognises it as a religion yet.</span>}</div>
+  </div>;
+}
+
 export function CultGrows({ cult, player }) {
   const world = useRuntimeState("world", whole), date = useRuntimeState("game", dateOf) || "", round = useRuntimeState("game", roundOf) || 0;
   const { busy, error, setError, write } = useSaid({ player, date, round, source: "You (People)" }), [form, setForm] = useState(null);
   if (inSharedGame() || !mapKnown(world)) return null;
+  const grown = religionsOf(world).founded.filter((one) => one.cult === cult.id);
+  if (grown.length) return grown.map((one) => <Grown key={one.id} {...{ world, one, date }} />);
   const by = cultFollowed(cult), set = (change) => setForm({ ...form, ...change });
   if (!form) return religionNamed(world, cult.name) ? null : <button type="button" style={action()} onClick={() => setForm({ name: cult.name.slice(0, NAME_MOST), colour: COLOURS[religionsOf(world).founded.length % COLOURS.length], teaches: "", place: cult.followers?.starts?.[0]?.place || "" })}>Make it a religion</button>;
   const save = (event) => { event.preventDefault(); void write((now) => withCultGrown(now, { ...form, cult: cult.id }, { date }), () => setForm(null)); };
