@@ -93,6 +93,7 @@ const LOOKS = {
   seerBlue: { of: "seer", bare: true, tint: { skin: "#4f83b8", pale: "#d6ecf2", light: "#bfe9ff", bright: 0.5 }, dyed: { skin: "#5b93c8", lips: "#4a5590", hair: "#a9ddd4", eyes: "#ffb02e", marks: "lines" }, look: { onepiece: "#e9e4d8" } },
   seerGreen: { of: "seer", bare: true, tint: { skin: "#4c8a62", pale: "#e2b75a", light: "#ffcf60", bright: 0.12 }, dyed: { skin: "#579c6e", lips: "#2f5a4a", hair: "#3a2c26", eyes: "#ffd45a", marks: "own", paint: "#c9973c" }, look: { onepiece: "#3a3022" } },
   seerRed: { of: "seer", bare: true, tint: { skin: "#9c4434", pale: "#9c4434", light: "#000000", bright: 0 }, dyed: { skin: "#b04c3a", lips: "#6a2422", hair: "#e8dcc6", eyes: "#ffc24a", marks: "none" }, look: { onepiece: "#1f2326" } },
+  form: { of: "seer", own: null, head: "woman-40-seer-1", form: true, collar: null },
   person: { who: "him", head: "man-35-white-1", shape: { height: 180, age: 40 }, face: {}, look: { hair: "short", hairColour: "#1b1512", wear: { top: "shirt", bottom: "trousers", over: "jacket", shoes: "smart", earrings: "none", necklace: "none", under: "trunks" }, colours: { over: "#26303c", bottom: "#26303c", top: "#d8dadb" } }, at: [-0.66, 0, 0.1], turn: 0.25, pose: [] },
 };
 for (const [k, one] of Object.entries(LOOKS)) if (one.of) { const o = LOOKS[one.of]; LOOKS[k] = { ...o, ...one, tint: { ...o.tint, ...one.tint }, look: { ...o.look, colours: { ...o.look.colours, ...one.look } } }; }
@@ -115,6 +116,38 @@ const own = async (p, it, mid) => {
     m.customProgramCacheKey = () => `own-${it.dyed.marks}`;
   }
   const one = new THREE.Mesh(g, m); one.castShadow = one.receiveShadow = true; one.frustumCulled = false; p.whole.mesh.visible = false; mid.add(one); return o.ix.length / 3;
+};
+// The Seer changes form: her skin, eyes, hair and marks go over from one form to the next behind a front that starts at the sign on her brow. Here her head is the game's own kind of head
+// (tools/scene-maker-heads), so that she can shut her eyes meanwhile. `raw`: the colours the file came with; `body`: how strongly the lines on her arms show.
+const FORMS = {
+  lilac: { skin: "#887a8a", lips: "#5a3a5c", hair: "#9a94a0", eyes: "#7a5bb8", paint: "#4b3478", pale: "#4b3478", glow: "#b79cff", raw: 1, lines: 0, own: 0, body: 1, bright: 0 },
+  blue: { skin: "#4f83b8", lips: "#4a5590", hair: "#a9ddd4", eyes: "#ffb02e", paint: "#4f83b8", pale: "#d6ecf2", glow: "#bfe9ff", raw: 0, lines: 1, own: 0, body: 1, bright: 0.5 },
+  green: { skin: "#4c8a62", lips: "#2f5a4a", hair: "#3a2c26", eyes: "#ffd45a", paint: "#c9973c", pale: "#e2b75a", glow: "#ffd98a", raw: 0, lines: 0, own: 1, body: 1, bright: 0.1 },
+  red: { skin: "#a34837", lips: "#6a2422", hair: "#e8dcc6", eyes: "#ffc24a", paint: "#a34837", pale: "#a34837", glow: "#ffb27a", raw: 0, lines: 0, own: 0, body: 0, bright: 0 },
+};
+const COLOURS = ["skin", "lips", "hair", "eyes", "paint", "pale", "glow"], now = { fReach: { value: -1 }, fHow: { value: [new THREE.Vector4(), new THREE.Vector4()] }, fBright: { value: new THREE.Vector2() } }; for (const k of COLOURS) now[`f_${k}`] = { value: [V(), V()] };
+const change = (a, b, reach) => { [a, b].forEach((k, n) => { const f = FORMS[k]; for (const c of COLOURS) now[`f_${c}`].value[n].copy(colourOf(f[c])); now.fHow.value[n].set(f.raw, f.lines, f.own, f.body); now.fBright.value.setComponent(n, f.bright); }); now.fReach.value = reach; };
+const shift = (m, ref, whole) => {
+  const before = m.onBeforeCompile, key = m.customProgramCacheKey?.() || "head";
+  m.onBeforeCompile = (s, r) => {
+    before(s, r); Object.assign(s.uniforms, now, { lissRef: { value: ref } }); if (whole) s.vertexShader = s.vertexShader.replace("#include <common>", "#include <common>\nattribute float part; varying float part_;").replace("#include <begin_vertex>", "#include <begin_vertex>\npart_ = part;").replace("#include <skinning_vertex>", THREE.ShaderChunk.skinning_vertex.replace("transformed = ", "skinned.w = 1.; transformed = "));
+    // (how far a place is from the sign, in metres over her skin; the front runs a little unevenly, as ink does in cloth)
+    const far = whole ? "length((vHead - vec3(0., 1.35, 4.1)) * vec3(.034, .034, .026))" : ".185 + length((vRest3 - vec3(0., 1.46, .03)) * vec3(1., .9, 1.))", at = whole ? "vHead * .034" : "vRest3";
+    s.fragmentShader = s.fragmentShader.replace("void main() {", `uniform vec3 ${COLOURS.map((k) => `f_${k}[2]`).join(", ")}; uniform vec4 fHow[2]; uniform vec2 fBright; uniform float fReach, lissRef; ${whole ? "varying float part_;" : ""} ${TIDE}\nvoid main() { float mark = 0., edge_ = 0., lit_ = 0.; vec3 p_ = ${at}; float d_ = ${far} + .030 * (cloudy_(p_ * 26.) - .5) + .012 * (cloudy_(p_ * 110.) - .5), f_ = smoothstep(fReach + .004, fReach - .012, d_); edge_ = exp(-pow((d_ - fReach) / .0045, 2.)); ${COLOURS.map((k) => `vec3 c_${k} = mix(f_${k}[0], f_${k}[1], f_);`).join(" ")} vec4 how_ = mix(fHow[0], fHow[1], f_); float bright_ = mix(fBright.x, fBright.y, f_);`)
+      .replace("#include <metalnessmap_fragment>", whole ? `#include <metalnessmap_fragment>\n{ vec3 c = diffuseColor.rgb, q = pow(max(c, vec3(0.)), vec3(1. / 2.2)), h = vec3(abs(vHead.x), vHead.y, vHead.z - 1.68); float l = dot(c, vec3(.3, .59, .11)), front = smoothstep(1.4, 2., vHead.z), blue = (q.b - q.g) / max(q.b, .02), paint = smoothstep(.20, .34, blue), flesh = smoothstep(.3, .6, part_) , gem = smoothstep(1.3, 1.7, part_), low = smoothstep(-3.4, -4.3, vHead.y) * flesh;
+          float e = (h.x - 1.) / .56, eye = front * smoothstep(1., .9, abs(e)) * smoothstep(1.15, .85, abs(h.y - .02) / (.33 * sqrt(max(.02, 1. - e * e)))) * (1. - lidOn), lips = front * smoothstep(1., .8, length(vec2(vHead.x / .81, (vHead.y + 2.135) / .35))) * smoothstep(.12, .2, (q.r - q.g) / max(q.r, .02)); float k = l / .046 * mix(1., 1.32, paint * (1. - eye) * (1. - lips)); ${LINES}
+          vec3 skin = c_skin * pow(k, .8) * .72; skin = mix(skin, c_pale * min(1.1, pow(k, .5)) * .8, mark * .75 * front * how_.y); skin = mix(skin, c_paint * pow(l / .02, .6) * .8, paint * (1. - eye) * (1. - lips) * how_.z); skin = mix(skin, c_lips * pow(k, .8) * 1.3, lips); vec3 iris = mix(c * 1.45, c_eyes * l * 9., smoothstep(.12, .3, blue)); skin = mix(skin, iris, eye * smoothstep(.06, .16, blue + step(.42, q.g)));
+          vec3 to = mix(c_hair * pow(l / .13, .9), skin, flesh); to = mix(to, c * 1.45, max(how_.x, gem)); to = mix(to, c_skin * .86, low * (1. - gem)); if (vHead.y < -3. && length(vHead.xz + vec2(0., .3)) > mix(2.25, 1.9, step(0., vHead.z))) { if (vLow > .02) discard; } diffuseColor.rgb = to; lit_ = mark * how_.y * front * bright_ * .4; edge_ *= 1. - gem; }`
+        : `#include <metalnessmap_fragment>\n{ vec3 h = vec3(abs(vRest3.x), vRest3.yz); float r = length(h - vec3(.15, 1.44, 0.)); mark = tide(r, .024, .17, h * vec3(11.)) * smoothstep(.06, .1, r) * smoothstep(.5, .16, r) * smoothstep(.10, .16, h.x) * how_.w; float k = dot(diffuseColor.rgb, vec3(.3, .59, .11)) / lissRef; vec3 to = c_skin * pow(k, .85) * (.86 + .3 * cloudy_(vRest3 * 42.)); diffuseColor.rgb = mix(to, c_pale * (.6 + .4 * min(k, 1.3)), mark * .5); roughnessFactor *= .74; lit_ = mark * bright_ * .35; }`)
+      .replace("#include <emissivemap_fragment>", "#include <emissivemap_fragment>\ntotalEmissiveRadiance += c_pale * lit_ + f_glow[1] * edge_ * .24 * (.35 + cloudy_(p_ * 160.));");
+  };
+  m.customProgramCacheKey = () => `${key}-form-${whole}`; m.needsUpdate = true;
+};
+// Skin, hair or jewel at each point of her head: taken from the nearest point that own-head.py wrote down.
+const partsOf = async (g, from) => {
+  const o = await (await fetch(from + "head.json")).json(), gems = new Set(o.jewel.flatMap((f) => [o.ix[f * 3], o.ix[f * 3 + 1], o.ix[f * 3 + 2]])), cell = 0.02, boxes = new Map(), name = (x, y, z) => `${Math.floor(x / cell)},${Math.floor(y / cell)},${Math.floor(z / cell)}`; for (let n = 0; n < o.skin.length; n += 1) { const k = name(o.rest[n * 3], o.rest[n * 3 + 1], o.rest[n * 3 + 2]); if (!boxes.has(k)) boxes.set(k, []); boxes.get(k).push(n); }
+  const hp = g.attributes.hp, out = new Float32Array(hp.count); for (let n = 0; n < hp.count; n += 1) { const x = hp.getX(n) * 0.185 - 0.003, z = hp.getY(n) * 0.185 + 0.08, y = 0.1 - hp.getZ(n) * 0.185; let best = 1, at = -1; for (let a = -1; a < 2; a += 1) for (let b = -1; b < 2; b += 1) for (let c = -1; c < 2; c += 1) for (const k of boxes.get(name(x + a * cell, y + b * cell, z + c * cell)) || []) { const d = (o.rest[k * 3] - x) ** 2 + (o.rest[k * 3 + 1] - y) ** 2 + (o.rest[k * 3 + 2] - z) ** 2; if (d < best) { best = d; at = k; } } out[n] = at < 0 ? (z < -0.6 ? 1 : 0) : gems.has(at) ? 2 : o.skin[at]; }
+  g.setAttribute("part", new THREE.BufferAttribute(out, 1));
 };
 const TRIMS = { onepiece: "gold = max(gold, smoothstep(.026, .022, abs(q.y - 1.165 - .05 * smoothstep(.0, .2, q.x)))); ", over: "" };
 
@@ -139,13 +172,16 @@ const start = async () => {
   const keys = (ask.get("who") || "blue,red,green").split(","), told = {};
   for (const key of keys) {
     const it = LOOKS[key], p = cast.create(it.who), other = it.who === "her" ? "him" : "her", o = cast.create(other); await p.settled; await o.settled; const m = createMover({ ground: stage.ground, places: () => stage.places }); m.attach(it.who, p); m.attach(other, o); m.absent(other, true);
-    p.setShape(it.shape); await p.setLook({ ...it.look, head: it.head, heads: { [it.head]: { shape: it.face, paint: { liner: 0.5, shadow: 0.2, lashes: 0.5, lips: 0.2, cheeks: 0 }, eyes: "#94652a" } } }); await p.settled; m.ready("stand", it.who); for (const one of it.pose || []) m.set(it.who, ...one); for (let n = 0; n < 40; n += 1) m.update?.(1 / 30); p.root.visible = true; p.root.updateMatrixWorld(true); p.update?.(0);
-    const tone = p.skin.userData.u.tone.value, ref = 0.3 * tone.r + 0.59 * tone.g + 0.11 * tone.b; told[key] = { tone: tone.getHexString(), ears: p.mouth?.earL, faces: 0 }; if (it.tint) for (const one of [p.skin, p.bodySkin]) dye(one, { ...it.tint, ref }, false); if (p.whole && it.tint && !it.own) dye(p.whole.mesh.material, { ...it.tint, ref }, true);
+    p.setShape(it.shape); await p.setLook({ ...it.look, head: it.head, heads: it.form ? {} : { [it.head]: { shape: it.face, paint: { liner: 0.5, shadow: 0.2, lashes: 0.5, lips: 0.2, cheeks: 0 }, eyes: "#94652a" } } }); await p.settled; m.ready("stand", it.who); for (const one of it.pose || []) m.set(it.who, ...one); for (let n = 0; n < 40; n += 1) m.update?.(1 / 30); p.root.visible = true; p.root.updateMatrixWorld(true); p.update?.(0);
+    const tone = p.skin.userData.u.tone.value, ref = 0.3 * tone.r + 0.59 * tone.g + 0.11 * tone.b; told[key] = { tone: tone.getHexString(), ears: p.mouth?.earL, faces: 0 }; if (it.form) { change("lilac", "lilac", 2); await partsOf(p.whole.mesh.geometry, "/own/"); shift(p.whole.mesh.material, ref, true); shift(p.bodySkin, ref, false); } else if (it.tint) for (const one of [p.skin, p.bodySkin]) dye(one, { ...it.tint, ref }, false); if (p.whole && it.tint && !it.own && !it.form) dye(p.whole.mesh.material, { ...it.tint, ref }, true);
     if (!it.tint) straight(p.whole.mesh.material); if (it.tint) bronze(p, it.who, it.collar); if (it.drape) { drape(p, it.who, it.drape); drape(p, it.who, it.drape, p.worn.onepiece || p.worn.top); } if (p.worn.onepiece && it.tint) trim(p.worn.onepiece, TRIMS.onepiece);
     if (p.whole && it.ear) { point(p.whole.mesh.geometry, it.ear); tuck(p.worn.hair.mesh.geometry, it.ear); }
     const e = p.bones.spine05.matrixWorld.elements, hip = p.bones.root.matrixWorld.elements, yaw = Math.atan2(e[8], e[10]), mid = new THREE.Group(), hold = new THREE.Group(); mid.position.set(-hip[12], 0, -hip[14]); mid.add(p.root); if (it.own) told[key].own = await own(p, it, mid); hold.add(mid); hold.position.set(...(places[key] || it.at).slice(0, 3)); hold.rotation.y = (places[key]?.[3] ?? it.turn) - yaw; scene.add(hold); p.root.traverse((one) => { if (one.isMesh) told[key].faces += (one.geometry.index?.count || 0) / 3; });
-    it.p = p;
+    it.p = p; it.m = m;
   }
-  scene.updateMatrixWorld(true); const camera = new THREE.PerspectiveCamera(Number(ask.get("lens") || 24), W / H, 0.1, 100), eye = (ask.get("eye") || "0.25,1.42,4.2").split(",").map(Number), to = (ask.get("to") || "0,1.42,0").split(",").map(Number); camera.position.set(...eye); camera.lookAt(V(...to)); r.render(scene, camera); r.render(scene, camera); return { ...told, drawn: r.info.render.triangles };
+  scene.updateMatrixWorld(true); const camera = new THREE.PerspectiveCamera(Number(ask.get("lens") || 24), W / H, 0.1, 100), eye = (ask.get("eye") || "0.25,1.42,4.2").split(",").map(Number), to = (ask.get("to") || "0,1.42,0").split(",").map(Number); camera.position.set(...eye); camera.lookAt(V(...to)); r.render(scene, camera); r.render(scene, camera);
+  // One picture of her change: `reach`: how far the front has come, `shut`: her eyes, `turn`: her head, in degrees.
+  window.frame = ({ a, b, reach, shut = 0, turn = 0, nod = 0 }) => { const { p, m } = LOOKS.form; change(a, b, reach); m.set("her", "head", "turn", turn); m.set("her", "head", "nod", nod); m.update?.(1 / 24); p.setFace({ blinkL: shut, blinkR: shut }); p.root.updateMatrixWorld(true); p.update?.(1 / 24); r.render(scene, camera); return r.domElement.toDataURL("image/jpeg", 0.95); };
+  return { ...told, drawn: r.info.render.triangles };
 };
 start().then((told) => { window.told = told; window.ready = true; }).catch((e) => { console.error(e.stack); window.ready = true; });
