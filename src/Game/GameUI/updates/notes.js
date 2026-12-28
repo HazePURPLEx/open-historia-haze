@@ -330,7 +330,7 @@ const NEW_UPDATES = [
         title: "Ships and fleets",
         lead: "Build ships over the Earth, put them into fleets, and give each fleet one order. It goes on with that by itself until you say otherwise.",
         sections: [
-          { heading: "Nine orders", icon: "gear", items: ["Find the Orbital Dock, then open Space and press Fleets.", "Go somewhere, trade, carry settlers, make a world green, fight, guard, stand over a country, bring help, or come home."] },
+          { heading: "Nine orders", icon: "gear", items: ["Find the Orbital Dock, then open Space and press Fleets.", "Go somewhere, trade, carry settlers, make a world green, fight, guard, stand over a country, bring help, or come home.", "Skip time with Space open, and watch your ships fly along their way."] },
           { heading: "Over the Earth", icon: "swords", items: ["Cruisers count in a war, and when you demand something of a country.", "Freighters land with doctors and food. Power from the Sun and metal from the asteroids make countries need you."] },
           { heading: "Between the stars", icon: "star", items: ["Open a route on a star's card, and what it has to spare goes to another every month.", "Pirates may take a load, never a ship, and later they turn up in the far regions too. A Cruiser at the far end keeps a road safe.", "Find a better engine and every ship has it at its next port."] },
         ],
