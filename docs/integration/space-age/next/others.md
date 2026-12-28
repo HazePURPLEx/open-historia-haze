@@ -1,6 +1,6 @@
 # Somebody else out there: the first signs, and the first visit
 
-Built 28 December on `claude/project-thread-i68cu4`, on top of the seven goods. Joined nowhere. The owner's yes to the order of the meetings: 28 December, 17:18. The plan he reads is the Claude Doc "alien races"; who the races are stands in `THE-RACES.md` in the project files.
+Built 28 December on `claude/project-thread-i68cu4`, on top of the seven goods (`check/goods`, `bed47ae24`). Joined nowhere. That branch holds all of step one: the first signs, the Liss and the young peoples, one after the other below. The owner's yes to the order of the meetings: 28 December, 17:18. The plan he reads is the Claude Doc "alien races"; who the races are stands in `THE-RACES.md` in the project files.
 
 ## What happens
 1. **A relic.** The first town off the Earth with 1,000 people finds a thing nobody on the Earth could have made. At a town on the Moon it is found adrift in space, never in the ground.
@@ -92,7 +92,7 @@ Everybody he meets is grown. There is no love with them. Their young are only wo
 - `src/runtime/space/age/life.js`: what lives on a world. `lifeFound.js`: what he has found (`age.life`). Nothing that can be worked out is kept.
 - `peoples.js`: who the thirty are and how they climb. `young.js`: meeting them and what he does with them (`age.others["young-N"]`).
 - `src/Game/Space/life/`: the tab "Life" and its cards; `lifePictures.js` draws one small picture a kind, in a worker, and keeps it while the game is open.
-- `scripts/space-age/alien-looks/models/berrotur.mjs` and `town.js`: the sculpted Berrotur. They need the other files of that folder from "Design how the aliens look" (`claude/project-thread-uenqn1`), a person `berrotur` in `base-out.js` (height 188, muscle .55, shoulders .7, weight .8, neck -.7, waist .7, legs -.6, age 60; head man-62-white-1) and a line for `town` in `page.js`. Not in the game.
+- `scripts/space-age/alien-looks/berrotur-people.js` and `town.js`: the picture of the Berrotur, a woman and a man on the scene maker's own people. Run with `shoot-liss.mjs` of "Design how the aliens look" (`claude/project-thread-uenqn1`), told to load this page instead of `liss-people.js`. Not in the game.
 
 ## Checked
 - `life.test.js`, `young.test.js`: a year in one skip and in 365, his own numbers, war, a destroyed world, and that no AI is told.
