@@ -12,18 +12,19 @@ import { devModeOn } from "../../../runtime/devMode.js";
 import { NewBase } from "../Bases.jsx";
 import { daySaid, moneySaid } from "../spaceView.js";
 import { Counter } from "./counters.jsx";
+import { dockAt, doorOf } from "./door.js";
 import "./station.css";
 
 const number = new Intl.NumberFormat("en-GB"), COUNTED = { jobs: "Job board", market: "Market", mend: "Workshop" }, SAYS = { outpost: "A small station. You do everything on this card, without walking about.", wheel: "A street with trees, a bar, a workshop and a market. It turns, so you walk as on the Earth.", twin: "Two streets, and a yard that builds your ships." };
 const keyOf = (place) => (place === "orbit" ? "earth" : place);
 
 function Station({ one, place: _place, ...shared }) {
-  const { world, player, when, said, map, pick } = shared, { date } = when, yours = isYou(one.owner), size = sizeOf(one), open = one.since <= date, him = himOn(world, date), there = him?.at === one.id && him.state === "there", [what, setWhat] = useState(""), [name, setName] = useState(null), brings = yours && open ? monthOfStation(world, one) : 0, can = letsIn(world, one.id, date, player), does = doesAt(world, one.id, date), police = open ? policeAt(world, one.id, date) : null, took = there ? ageOf(world).told.findLast((row) => row.what === "police" && row.id === one.id && row.on >= him.due) : null;
+  const { world, player, when, said, map } = shared, { date } = when, yours = isYou(one.owner), size = sizeOf(one), open = one.since <= date, him = himOn(world, date), there = him?.at === one.id && him.state === "there", [what, setWhat] = useState(""), [name, setName] = useState(null), brings = yours && open ? monthOfStation(world, one) : 0, can = letsIn(world, one.id, date, player), does = doesAt(world, one.id, date), door = doorOf(world, one, date, { player, seat: map.seat }), police = open ? policeAt(world, one.id, date) : null, took = there ? ageOf(world).told.findLast((row) => row.what === "police" && row.id === one.id && row.on >= him.due) : null;
   // (The one the game had before has a card of its own there already: here is only what he can do in it.)
   if (one.base && !there) return null;
-  return <article data-form={pick === one.id ? "station" : undefined}>
-    <small>{yours ? "Your station" : <span data-no-translate="">{partyOf(world, one.owner)?.name || "A station"}</span>}</small>
-    <h3 data-no-translate="">{one.name}</h3>
+  return <article data-form={one.id}>
+    <small data-no-translate="">{one.name}</small>
+    <div className="oh-space-line"><span>Whose it is</span><b>{yours ? "Yours" : <span data-no-translate="">{partyOf(world, one.owner)?.name || "Nobody knows"}</span>}</b></div>
     {!one.base && <><div className="oh-space-line"><span>Size</span><b>{size.name}, {size.across} metres</b></div>
       {open ? <div className="oh-space-line"><span>Living there</span><b>{number.format(one.people || 0)} of {number.format(size.people)}</b></div> : <div className="oh-space-line"><span>Opens on</span><b data-no-translate="">{daySaid(one.since)}</b></div>}
       {yours && open && one.size !== "outpost" && <div className="oh-space-line"><span>Brings you</span><b>{moneySaid(brings)} a month</b></div>}</>}
@@ -31,10 +32,11 @@ function Station({ one, place: _place, ...shared }) {
     {police && <div className="oh-space-line"><span>Banned there</span><b className="oh-station-good">{police.bans.join(", ")}</b></div>}
     {police && can.in && !there && police.has && <p>Police there look through 1 ship in {number.format(police.oneIn)}. They would take your {police.has}.</p>}
     {took && <p>{took.says}.</p>}
-    {there && size.walk && <button type="button" className="oh-space-go" onClick={() => map.aboard(one.id)}>Go aboard</button>}
-    {there && !size.walk && <><div className="oh-space-ways" role="group" aria-label="What to do there">{Object.keys(COUNTED).filter((key) => does.includes(key)).map((key) => <button type="button" key={key} aria-pressed={what === key} onClick={() => { said.clear(); setWhat(what === key ? "" : key); }}><b>{COUNTED[key]}</b></button>)}</div></>}
+    {door === "aboard" && <button type="button" className="oh-space-go" onClick={() => map.aboard(one.id)}>Go aboard</button>}
+    {door === "dock" && <button type="button" className="oh-space-go" onClick={() => map.fly(dockAt(one))}>Dock</button>}
+    {door === "counters" && <><div className="oh-space-ways" role="group" aria-label="What to do there">{Object.keys(COUNTED).filter((key) => does.includes(key)).map((key) => <button type="button" key={key} aria-pressed={what === key} onClick={() => { said.clear(); setWhat(what === key ? "" : key); }}><b>{COUNTED[key]}</b></button>)}</div></>}
     {yours && !one.base && (name === null ? <button type="button" className="oh-win-quiet" onClick={() => setName(one.name)}>Give it another name</button> : <><label className="oh-space-line"><span>Call it</span><input value={name} maxLength={40} onChange={(event) => setName(event.target.value)} /></label><button type="button" className="oh-space-go" data-quiet="" disabled={said.busy || !name.trim()} onClick={() => void said.write((was) => withStationNamed(was, one.id, name, when), () => setName(null))}>Keep this name</button></>)}
-    {there && !size.walk && what && <Counter what={what} {...shared} station={one} does={does} />}
+    {door === "counters" && what && <Counter what={what} {...shared} station={one} does={does} />}
   </article>;
 }
 

@@ -1,5 +1,6 @@
 /*! Open Historia — Map Mode Selector & Legend © 2026 Nicholas Krol, AGPL-3.0-or-later (see LICENSE). */
 import { sized } from "../../runtime/interfaceSize.js";
+import { useOffer } from "./menu/offers.js";
 import React, { memo, useEffect, useLayoutEffect, useRef, useState, useSyncExternalStore } from "react";
 import { MAP_SETTING_KEYS, setMapSettingValue, useMapSettingValue } from "../../runtime/mapSettings.js";
 import { getDiplomaticMapState, loadDiplomaticMapStateForGame, setDiplomaticMapState } from "../../runtime/diplomaticMapSettings.js";
@@ -145,7 +146,7 @@ const useNarrow = ({ bar, streets, drawerWidth, besideWarRoom, mobile }) => {
   return { narrow, under, over: narrow && least > 0 && wide - drawerWidth - 0.5 * rem - taken < least };
 };
 
-export const MapModeSelector = memo(function MapModeSelector({ dockStyle = DEFAULT_DOCK_STYLE, drawerWidth = 0, besideWarRoom = false }) {
+export const MapModeSelector = memo(function MapModeSelector({ dockStyle = DEFAULT_DOCK_STYLE, drawerWidth = 0, besideWarRoom = false, clear = false }) {
   const isMobile = useIsMobile(), onBar = useDockGeometry().bar && isMobile;
   const bar = useRef(null);
   const streets = useRef(null);
@@ -178,6 +179,14 @@ export const MapModeSelector = memo(function MapModeSelector({ dockStyle = DEFAU
   const legendShown = isDiplo && legendOpen;
   // A phone's bar has room for five beside search. Where there are two maps of the Earth, Find me stands above it with the streets.
   const apart = isMobile && flat;
+  const toSpace = () => openSpace({ ...(waits ? firstWaiting(getRuntimeValue("world")) : null), rise: flatSpot() || {} });
+  // (With the one Menu button all of these are in its list, menu/Menu.jsx, and only the credit and the legend stand on the map.)
+  useOffer("maps", clear ? [
+    ["political", "Political", "map", isPolitical && !inSpace],
+    ...(flat ? [["world", "Atlas", "compass", isWorld && !inSpace], ["net", "The Net", "net", isNet && !inSpace]] : [["diplomatic", "Diplomatic", "flag", isDiplo && !inSpace]]),
+  ].map(([key, label, icon, on]) => ({ key, label, icon, on, count: 0, press: () => { shutSpace(); setMode(key); if (key === "diplomatic") setDiplomaticMapState({ legendOpen: true }); } })).concat(
+    player ? { key: "space", label: "Space", icon: "planet", on: inSpace, count: waits, press: () => { if (!inSpace) toSpace(); } } : [],
+    whereHeIs ? { key: "find", label: MAP_MODE_LABELS.findMe, icon: "find", on: false, count: 0, press: () => { shutSpace(); flyToHim(); } } : []) : undefined);
   // Find me: the map flies to where he is today (Map/LifeLayers.jsx).
   const findMe = whereHeIs && (
     <button
@@ -252,8 +261,9 @@ export const MapModeSelector = memo(function MapModeSelector({ dockStyle = DEFAU
           {(!flat || isWorld) && <AtlasControl alone over={under} always={flat} />}
         </div>}
 
+        {clear && (!flat || isWorld) && <AtlasControl always={flat} />}
         {/* Mode switcher bar: the theme's glass, as the dock's tray (chat.jsx Toolbar). */}
-        <div
+        {!clear && <div
           ref={bar}
           data-oh-map-bar=""
           style={{
@@ -332,7 +342,7 @@ export const MapModeSelector = memo(function MapModeSelector({ dockStyle = DEFAU
           {player && <button
             type="button"
             onPointerEnter={warmSpace}
-            onClick={() => { if (inSpace) shutSpace(); else openSpace({ ...(waits ? firstWaiting(getRuntimeValue("world")) : null), rise: flatSpot() || {} }); }}
+            onClick={() => { if (inSpace) shutSpace(); else toSpace(); }}
             title={waits ? `Space: ${waits === 1 ? "something waits" : `${waits} things wait`} for your answer` : "Space: the planets, your satellites and your ships"}
             aria-label={waits ? `Space, ${waits} waiting for your answer` : "Space"}
             aria-pressed={inSpace}
@@ -382,7 +392,7 @@ export const MapModeSelector = memo(function MapModeSelector({ dockStyle = DEFAU
               <LegendIcon />
             </button>
           )}
-        </div>
+        </div>}
       </div>
     </>
   );
