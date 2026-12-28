@@ -12,6 +12,8 @@ import { GALAXY } from "./galaxy.js";
 import { STAR_GATES } from "./starMap.js";
 import { backersPart } from "./backers.js";
 import { countriesPart } from "./programmes.js";
+import { LEGEND } from "./legend.js";
+import { NAMES } from "./names.js";
 import { newsPart } from "./news.js";
 import { portPart } from "./portBuilt.js";
 import { choicesPart } from "./choices.js";
@@ -53,8 +55,8 @@ import { worksPart } from "./works.js";
 // the people they bring that day are on the ground when their colony is looked at. What was made and used in a month is counted
 // just before the colonies, which grow by it, and the worlds have turned greener before either: both go by how
 // green they are that day. Pirates and storms after the ships have moved and the month's goods have gone. Governors look at their worlds once that is done. The galaxy after all of those: a region begins with a colony, or with a technology, of the same day; and the pirates out there after it.
-// Those who come to want something of their own after that. What is told of life there, and what he is asked, come after all that happened that day.)
-const PARTS_OF = () => [treePart, vaultPart, STAR_GATES, fleetPart, designPart, salesPart, GREEN, waresPart, sparePart, ECONOMY, piratesPart, surprisesPart, COLONIES, relicsPart, GOVERNORS, himPart, pilotPart, novaPart, countriesPart, backersPart, portPart, GALAXY, worksPart, weaponsPart, farPiratesPart, factionPart, newsPart, choicesPart];
+// Those who come to want something of their own after that, and then his admirals and governors, who are known for what came of all of it; and his legend, which has the great days of it. What is told of life there, and what he is asked, come after all that happened that day.)
+const PARTS_OF = () => [treePart, vaultPart, STAR_GATES, fleetPart, designPart, salesPart, GREEN, waresPart, sparePart, ECONOMY, piratesPart, surprisesPart, COLONIES, relicsPart, GOVERNORS, himPart, pilotPart, novaPart, countriesPart, backersPart, portPart, GALAXY, worksPart, weaponsPart, farPiratesPart, factionPart, NAMES, LEGEND, newsPart, choicesPart];
 let stand = null;
 export const partsOf = () => stand || PARTS_OF();
 // For tests only: other parts in their place, until it is called again with nothing.

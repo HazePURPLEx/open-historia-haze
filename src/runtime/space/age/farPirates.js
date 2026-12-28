@@ -46,12 +46,12 @@ const baseFor = (world, n, date) => {
   const his = starsOfHis(world, date), free = starsIn(lives).map(({ key }) => key).filter((key) => key !== NOVA_STAR.key && !his.has(key)); return free[pickOf(`far base ${date}`, free.length || 1)] || "";
 };
 const set = (world, change, ...rows) => withAge(world, (age) => ({ farPirates: { ...age.farPirates, ...change }, ...(rows.length ? told(age, ...rows) : {}) }));
-const row = (on, id, says) => ({ on, what: "pirates", id, says });
+const row = (on, id, says, more = {}) => ({ on, what: "pirates", id, ...more, says });
 
 // A warship of his at their star: that is the end of them, found or not.
 export const beatenFar = (world, player, day, burnt = "") => {
   const { farPirates: now } = ageOf(world), fleet = now?.base && (burnt ? { name: burnt } : warshipsAt(world, now.base, day)[0]); if (!fleet) return null;
-  const haul = haulOf(now.took), said = row(day, now.base, `${fleet.name} ${burnt ? "burned" : "took"} the pirates' base at ${starSaid(now.base)}, and ${poundsSaid(haul)} was in its stores. ${regionName(world, now.region)} is safe`);
+  const haul = haulOf(now.took), said = row(day, now.base, `${fleet.name} ${burnt ? "burned" : "took"} the pirates' base at ${starSaid(now.base)}, and ${poundsSaid(haul)} was in its stores. ${regionName(world, now.region)} is safe`, fleet.id ? { fleet: fleet.id } : undefined);
   const next = withMoneyIn(world, player, { amount: haul, text: `The pirates' stores, at ${starSaid(now.base)}`, date: day }).world;
   return { world: withAge(next, (age) => ({ farPirates: { quiet: monthAfter(day, DIALS.quiet), beaten: (now.beaten || 0) + 1 }, ...told(age, said) })), happened: [said] };
 };

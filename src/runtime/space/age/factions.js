@@ -28,6 +28,7 @@ import { governorAt, holderOfPost, postsOf, rankOf, sectorPost } from "./governe
 import { feelsForgotten, presentFor, withOneOfTheirs, withThanks } from "./governors.js";
 import { himOn } from "./him.js";
 import { knows } from "./knows.js";
+import { legendMood } from "./legendKept.js";
 import { goodAt, LINES } from "./lines.js";
 import { dealsOf, programmeOf, programmesOn } from "./programmes.js";
 import { ageOf, newAgeId, told, withAge, withAgeOn } from "./record.js";
@@ -116,6 +117,8 @@ const loyalTo = (world, one) => { const now = holderOfPost(world, one.post); ret
 const behind = (world, one) => { const worth = Math.round((loyalTo(world, one) - 50) * DIAL.governor.leads); return { says: worth < 0 ? "Whoever governs them feels forgotten" : "Whoever governs them stands by you", worth }; };
 // (What they have of him, their governor has.)
 const thanked = (world, one, date, more) => (one.kind === "governor" ? withThanks(world, one.post, date, more) : world);
+// (Out of his legend: the best any of their homes has of it.)
+const remembered = (world, one, date) => (one.kind === "company" || one.kind === "countries" ? { days: 0, stones: 0 } : one.of.map((key) => legendMood(world, isRegion(key) ? "" : key, date)).reduce((most, each) => ({ days: Math.max(most.days, each.days), stones: Math.max(most.stones, each.stones) }), { days: 0, stones: 0 }));
 // Each thing that counts, for and against: [{ says, worth }]; and what they all come to, which the mood goes towards a step a month.
 export const reasonsOf = (world, one, date) => {
   const living = livingTechs().filter((name) => knows(world, name, date)).length, refused = one.no.filter(({ on }) => within(on, date, DIAL.forgets)).length, others = factionsOf(world).filter((each) => !each.left).length - DIAL.manyFrom;
@@ -129,6 +132,8 @@ export const reasonsOf = (world, one, date) => {
     ...(one.kind === "governor" ? [behind(world, one)] : []),
     { says: "You came to see them", worth: within(one.saw, date, DIAL.visitLasts) ? DIAL.visit : 0 },
     { says: "Many of them follow a religion you founded", worth: one.kind === "company" || one.kind === "countries" ? 0 : settlersMood(world, date) },
+    { says: "The days they keep", worth: remembered(world, one, date).days },
+    { says: "What you put up for them", worth: remembered(world, one, date).stones },
     { says: "How far away they are", worth: -farOf(world, one, date) },
     { says: "How many you have to share yourself between", worth: -Math.max(0, Math.min(DIAL.manyMost, others * DIAL.many)) },
   ].filter(({ worth }) => worth);

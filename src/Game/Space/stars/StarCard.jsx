@@ -49,7 +49,7 @@ function Star({ world, player, when, said, at, go, onTree }) {
     </article>
     <WorksHere {...{ world, when, said, at }} part="can" />
     <WeaponsHere {...{ world, player, when, said, go, star }} />
-    <Governor world={world} post={starPost(star)} when={when} said={said} onUp={(post) => go(whoGoes(post))} />
+    <Governor world={world} post={starPost(star)} when={when} said={said} go={go} onUp={(post) => go(whoGoes(post))} />
     <Lines world={world} date={date} at={star} />
     <Roads {...{ world, player, when, said, at, go, onTree }} />
     <Gate star={star} world={world} player={player} when={when} said={said} onTree={onTree} />

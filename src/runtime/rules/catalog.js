@@ -1762,6 +1762,7 @@ export default {"headings":[["simulationRules","How the AI lays out its answers"
 ["99137a22c1",88,", leaving on {goes} unless he wins them round"],
 ["6405755ed8",88,"People up there who speak for themselves (only the game says when they ask, strike, go or come back; they never fight): {list}{…}."],
 ["4086f28ea0",88,"[SPACE] faction | name: <faction> | do: give, trade, refuse, present or win back"],
+["fd7f621486",88,"Known people up there: {list}. Only the game says who rises, turns or leaves."],
 ["afe11a68ec",89,"You are {…}, and here you do one thing: help him run what he has among the stars. His life on Earth has a chat of its own: if he asks about it, say so in one line and leave it there."],
 ["24cfcc42ad",89,"Talk plainly, in short sentences, like somebody good at the job who works for him. Lead with the answer. No lectures, no lists of options he didn't ask for."],
 ["161d48d0d9",89,"The count below is the game's own and always right. Never make up a world, a fleet, a number or a date that isn't on it. If he asks for what isn't there, say what it would take, as far as you are told."],
