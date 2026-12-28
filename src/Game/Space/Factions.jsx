@@ -83,7 +83,7 @@ function FactionCard({ one, world, player, when, said, onPick, go }) {
       <Mood one={one} />
       <div className="oh-space-line"><span>They bring you</span><b>{bringsSaid(world, one, date)}</b></div>
       {one.kind === "countries" && <p data-no-translate="">{and(one.of)}.</p>}
-      {homes.map((key) => <button type="button" className="oh-win-row" key={key} onClick={() => go({ colony: key })}><span data-no-translate="">{colonyBy(world, key).name}</span><em>Go there</em></button>)}
+      {homes.map((key) => <button type="button" className="oh-win-row" key={key} onClick={() => go({ colony: key })}><span data-no-translate="">{colonyBy(world, key).name}</span><em>Show it</em></button>)}
       {regions.map((key) => <button type="button" className="oh-win-row" key={key} onClick={() => go({ region: Number(key.slice(1)), level: 4 })}><span>{regionName(world, key.slice(1))}</span><em>See it</em></button>)}
     </article>
     {one.wants && <article className="oh-lands-first"><small>What they want now</small><h3>They {asksSaid(world, one, one.wants, date)}</h3><FactionAsk {...{ one, world, said, date }} answer={(how) => void said.write((was) => withFactionAnswer(was, player, one.id, how, when))} /></article>}

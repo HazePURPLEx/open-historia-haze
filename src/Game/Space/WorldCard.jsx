@@ -130,7 +130,7 @@ function Go({ place, world, player, when, said, go, map, onTree }) {
   const { date } = when, [kind, setKind] = useState("probe"), [home, setHome] = useState(false), [engine, setEngine] = useState(""), [engines, setEngines] = useState(false), [name, setName] = useState(""), crew = kind === "crew", near = Boolean(PLACES[place].near);
   const ways = useMemo(() => waysTo(world, place, date, { people: crew }), [world, place, date, crew]), way = ways.find((one) => one.engine === engine) || ways[0], back = way ? homeOn(world, place, way.arrives, { people: crew }) : "", needs = needsFor(world, place, { people: crew }), price = crew ? priceOf.crew(world, place, 4, date) : priceOf.probe(world, place, { home }, date), holds = fortuneOf(world, player), poor = Number.isFinite(holds) && holds !== null && holds < price, site = siteOf(world);
   return <article>
-    <small>Go there</small>
+    <small>Send something there</small>
     <div className="oh-space-jobs" data-two="" role="group" aria-label="Who goes"><button type="button" aria-pressed={!crew} onClick={() => setKind("probe")}><b>A craft with nobody aboard</b><span>It looks, and tells you what it finds.</span></button><button type="button" aria-pressed={crew} onClick={() => setKind("crew")}><b>Four people</b><span>There, and home again.</span></button></div>
     {needs.length > 0 ? <Further world={world} player={player} when={when} said={said} onTree={onTree} only={needs} /> : <>
       {/* (The quickest by itself: every one of them costs the same.) */}
