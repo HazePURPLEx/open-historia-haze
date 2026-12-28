@@ -1,0 +1,24 @@
+/*! Open Historia — folding the card at the right of the map. AGPL-3.0-or-later. */
+.oh-flat .oh-fold, .oh-space-map > aside .oh-fold { align-items: center; background: none; border: 0; border-radius: 10px; color: inherit; cursor: pointer; display: flex; height: 44px; justify-content: center; min-height: 0; padding: 0; position: absolute; width: 44px; }
+.oh-flat .oh-fold { right: 56px; top: 12px; }
+/* (A card with nothing to close has it in the corner.) */
+.oh-flat .oh-flat-card:not(:has(.oh-flat-close)) .oh-fold { right: 12px; }
+.oh-space-map > aside .oh-fold { height: 2.3rem; right: .2rem; top: 1rem; width: 1.9rem; }
+.oh-flat .oh-fold:hover, .oh-space-map > aside .oh-fold:hover { background: rgba(244, 241, 234, .1); }
+.oh-fold i { background: currentColor; border-radius: 1px; height: 2px; width: 15px; }
+/* What is left of it: one line, as wide as the name asks for. */
+.oh-flat .oh-flat-card[data-folded], .oh-space.oh-space-map > aside[data-folded] { align-items: center; display: flex; gap: 0; overflow: hidden; padding: 0; width: auto; }
+.oh-flat .oh-fold-strip, .oh-space-map > aside .oh-fold-strip { align-items: center; background: none; border: 0; border-radius: 0; color: inherit; cursor: pointer; display: flex; font: 700 17px Figtree, system-ui, sans-serif; gap: 12px; max-width: 20rem; min-height: 46px; padding: 0 18px; }
+.oh-fold-strip b { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.oh-fold-strip span { color: #b3bac0; font-size: 14px; }
+.oh-flat .oh-fold-strip:hover, .oh-space-map > aside .oh-fold-strip:hover { background: rgba(244, 241, 234, .08); }
+.oh-flat .oh-flat-card[data-folded] .oh-flat-close { position: static; }
+/* (Its name and tabs end before the button. In space all five tabs stay in one row beside it, with a number on two of them.) */
+.oh-flat-card:has(> .oh-fold) h2 { margin-right: 92px; }
+.oh-space-map > aside:has(.oh-fold) > .oh-space-tabs { gap: .12rem; margin-left: -.5rem; padding-right: .95rem; }
+.oh-space-map > aside:has(.oh-fold) > .oh-space-tabs button { padding-inline: .27rem; }
+/* The Advisor's tab, on its edge while it is open and on the screen's while it isn't. */
+.oh-advisor-tab { align-items: center; background: rgba(20, 25, 31, .95); border: 1px solid #333d46; border-radius: 10px 0 0 10px; border-right: 0; color: #f3f1ea; cursor: pointer; display: flex; flex-direction: column; font: 700 14px Figtree, system-ui, sans-serif; gap: 8px; justify-content: center; min-height: 64px; padding: 10px 0; margin-right: -.5rem; position: fixed; top: calc(50% - 32px); width: 28px; z-index: 9990; }
+.oh-advisor-tab:hover { background: #29323b; }
+.oh-advisor-tab > span { font-size: 20px; line-height: 1; }
+.oh-advisor-tab b { writing-mode: vertical-rl; }
