@@ -89,7 +89,7 @@ export const createShipsOn = (canvas, { onPick = () => {} } = {}) => {
     if (glide) { glide.at ??= seconds; glide.t = still ? 1 : (seconds - glide.at) / GLIDE; if (glide.t >= 1) glide = null; }
     const gliding = (id, of = "fleets") => { const way = of === "fleets" ? glide?.fleets.get(id) : glide?.craft.get(id)?.way; return way ? alongWay(way, smooth(0, 1, glide.t)) : null; }, room = [-40, -40, W + 40, H + 40], inside = (p, more = 40) => p.deep > 0.08 && p.x > -more && p.y > -more && p.x < W + more && p.y < H + more;
     // How much shows of what is among one star's planets, and of what is between the stars. Neither is over the ground of a world.
-    const among = smooth(ln(1.1), ln(0.35), l) * smooth(ln(0.005), ln(0.022), l), apart = smooth(ln(0.005), ln(0.022), l), rest = plan ? 0.25 : 1;
+    const among = smooth(ln(1.1), ln(0.35), l) * smooth(ln(0.005), ln(0.022), l), apart = smooth(ln(0.005), ln(0.022), l), rest = plan && !plan.aim ? 0.25 : 1;
     // A line over the ground, cut where it goes behind him or out of the window.
     const line = (points, colour, thick, dash = []) => {
       g.strokeStyle = colour; g.lineWidth = thick; g.setLineDash(dash); g.beginPath(); let end = null;
@@ -150,10 +150,10 @@ export const createShipsOn = (canvas, { onPick = () => {} } = {}) => {
     if (plan) {
       const road = roadOfOne("plan", plan), much = Math.max(road.far ? apart : among, 0);
       if (road.way && much > 0.02) {
-        plan.begun ??= seconds; const t = still ? 1 : clamp((seconds - plan.begun) / PLAN, 0, 1), n = Math.max(1, Math.round(48 * ease(t)));
+        plan.begun ??= seconds; const t = still || plan.aim ? 1 : clamp((seconds - plan.begun) / PLAN, 0, 1), n = Math.max(1, Math.round(48 * ease(t)));
         line(road.points.slice(0, n + 1), `rgba(${GOLD},${much})`, 2, [6, 5]); if (t >= 1 && !still) { const p = seen(road.way((seconds / 2.6) % 1)); if (inside(p)) light(p.x, p.y, 1.8, { alpha: much }); }
         const ends = [[road.points[0], plan.leavesSaid, near(plan.from)], ...(t >= 1 ? [[road.points.at(-1), plan.arrivesSaid, near(plan.to)]] : [])].map(([p, text, key]) => ({ ...seen(p), text, r: clamp(((spotOf(key)?.size || 0) / view.far) * seen(p).k, 5, 60) + 5 })), beside = ends.length > 1 && Math.hypot(ends[0].x - ends[1].x, ends[0].y - ends[1].y) < 70;
-        ends.forEach((one, k) => { if (!inside(one)) return; const low = beside && k === 1; circle(one.x, one.y, one.r, `rgba(${GOLD},${much})`); if (one.text) say(one.text, low ? one.x - one.r - 8 : one.x, low ? one.y : one.y - one.r - 12, { colour: LIT, must: true, bold: 700, size: 13, align: low ? "right" : "center", alpha: much }); });
+        ends.forEach((one, k) => { if (!inside(one) || (plan.aim && !k)) return; const low = beside && k === 1 && !plan.aim; circle(one.x, one.y, one.r, `rgba(${GOLD},${much})`); if (one.text) say(one.text, low ? one.x - one.r - 8 : one.x, low ? one.y : one.y - one.r - 12, { colour: LIT, must: true, bold: 700, size: 13, align: low ? "right" : "center", alpha: much }); });
       }
     }
 
