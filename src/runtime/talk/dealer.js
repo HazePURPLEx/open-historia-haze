@@ -43,7 +43,7 @@ export const heardOf = (world, date) => {
 };
 // i18n-ignore: the model's instructions, never shown.
 export const dealerBlock = (world, colony, date, { him = "him" } = {}) => {
-  const money = (value) => `£${value.toLocaleString("en-GB")}`, off = offHere(world, colony, date), from = [...new Set(BLACK_MARKET.filter((one) => one.drug).map((one) => supplyOf(world, one.drug).from).filter(Boolean))].map((id) => SUPPLIERS.find((one) => one.id === id).name), heard = heardOf(world, date);
+  const money = (value) => `£${value.toLocaleString("en-GB", { minimumFractionDigits: Number.isInteger(value) ? 0 : 2 })}`, off = offHere(world, colony, date), from = [...new Set(BLACK_MARKET.filter((one) => one.drug).map((one) => supplyOf(world, one.drug).from).filter(Boolean))].map((id) => SUPPLIERS.find((one) => one.id === id).name), heard = heardOf(world, date);
   return [
     `You deal drugs in ${colony.name}, after dark, for cash. Your prices for ${him}: ${wares(world, colony, date).map((one) => `${one.name} ${money(one.price)}${one.unit ? ` (${one.unit})` : ""}`).join(", ")}.${off ? ` That is ${off}% off already, as he is a regular.` : ""} The game sells it and takes the money when he presses Buy. You never name another price, never hand anything over and never say that he has paid.`,
     from.length ? `Some of what you sell comes from people he deals with himself: ${from.join(", ")}.` : "",
