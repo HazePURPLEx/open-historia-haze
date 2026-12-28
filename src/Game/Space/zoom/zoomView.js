@@ -34,6 +34,7 @@ import { RING } from "../works/real/ring.js";
 import { darkUnder, GREAT_FROM, HOLES, holeNamed, holeSize, holeUnder, LIGHT_WIDE, NEAREST, offIt } from "./holes.js";
 import { LIGHT, createStars } from "./sky.js";
 import { ACTED } from "../weapons/acts.js";
+import { createActsOn } from "../weapons/drawActs.js";
 import { actsBegun, filmAt, HANGS, LASTS, SHIP, STILL, VEIL, veilTo } from "../weapons/onMap.js";
 
 const AIRLESS = new Set(["mercury", "moon", "ceres", "pluto"]), GIANTS = { jupiter: 17, saturn: 14, uranus: 11, neptune: 11 };
@@ -91,7 +92,7 @@ export const createZoom = (box, { still = () => false, onTell = () => {}, onPick
   const layer = (name) => { const one = document.createElement("canvas"); one.className = name; Object.assign(one.style, { position: "absolute", inset: 0, width: "100%", height: "100%", pointerEvents: "none" }); box.append(one); return one; };
   const under = layer("galaxy"), over = layer("stars"), ballOn = layer("globe"), landsOn = layer("lands"), shipsOn = layer("ships"), low = document.createElement("div"), haze = document.createElement("div"), names = document.createElement("div");
   for (const one of [low, haze, names]) { Object.assign(one.style, { position: "absolute", inset: 0, pointerEvents: "none", overflow: "hidden" }); box.append(one); } low.style.opacity = 0; haze.style.opacity = 0; names.className = "oh-zoom-names";
-  const galaxy = createGalaxyView(under), sky = createStars(over), globe = createGlobe(ballOn), ships = createShipsOn(shipsOn, { onPick }), lands = createLandsOn(landsOn);
+  const galaxy = createGalaxyView(under), sky = createStars(over), globe = createGlobe(ballOn), ships = createShipsOn(shipsOn, { onPick }), lands = createLandsOn(landsOn), actsOn = createActsOn(landsOn);
   let W = 1, H = 1, R = 1, frame = 0, gone = false, last = 0, day = 0, lon = 0, tilt = 0.34, spun = 0, worn = "", pointer = null, target = null, fly = [], drift = null, rows = [], pace = [], hand = null;
   const now = { x: SUN.x, y: SUN.y, l: 0 }, off = { x: 0, y: 0 }, pan = { x: 0, y: 0 }; let aim = 0;
   let star = THE_SUN, worlds = ofSun(has.date), ball = worlds.find((one) => one.earth), round = sky.build(worlds); sky.around(star, worlds, has.date);
@@ -143,7 +144,7 @@ export const createZoom = (box, { still = () => false, onTell = () => {}, onPick
   };
   // --- A superweapon seen at its work over a world, from beginning to end (weapons/acts.js) --------------------------------------------------------
   // `acts`: { kind, place, land: what a Long Stone strikes, running, s: seconds since it began, held: how far off he is kept }. The others have a picture of their own (`onAct`).
-  let acts = null; const FROM = 6.2;
+  let acts = null; const FROM = 8;
   const play = ({ kind, place = "", land = null }) => { if (breaks || !ACTED[kind]) return; if (!place) { onAct(kind); return; } const its = starBy(starOf(place)); if (its.key !== star.key) arrive(its); acts = { kind, place, land, running: false, s: 0, held: 0 }; to({ level: 1, place }); };
   const actOn = (gap) => {
     if (!acts) return;
@@ -165,7 +166,6 @@ export const createZoom = (box, { still = () => false, onTell = () => {}, onPick
       // (The one that is over the world that comes apart isn't at rest as well.)
       if (busy && one.kind === "sunderer") { busy = false; continue; } const angle = RESTS.turn + 0.22 * many++, out = REACH * (one.kind === "flare" ? RESTS.near : RESTS.out), spot_ = { x: star.x + out * Math.cos(angle), y: star.y + out * Math.sin(angle) }; put(one, spot_, { over: false, size: 0.0003, least: LEAST[one.kind] || 17, charge: one.kind === "flare" && one.flared ? 1 : 0, sun: [-Math.cos(angle), 0.35, 0.6], much: whole * clear });
     }
-    if (acts?.running && ball) { const at_ = places[worlds.indexOf(ball)], lasts = ACTED[acts.kind].lasts; if (at_) return { rows, breaking: null, acting: { kind: acts.kind, x: at_.x, y: at_.y, size: ball.size, sun: ball.lit, seconds: still() ? lasts * 0.6 : acts.s, much: near_ * (still() ? 1 : Math.min(1, acts.s * 2.5, (lasts - acts.s) * 1.2)) } }; }
     if (!run) return { rows, breaking: null }; put(null, at, { over: true, size: run.was.size, least: 0, off: film.off, open: film.open, charge: film.charge, rings: film.rings, heat: film.heat, sun: run.lit, much: film.much * near_, seconds: breaks.s });
     return { rows, breaking: { x: at.x, y: at.y, size: run.was.size, sun: run.lit, lon: breaks.lon, tilt: breaks.tilt, part: film.part, hit: film.hit, much: film.much, seconds: breaks.s } };
   };
@@ -342,6 +342,9 @@ export const createZoom = (box, { still = () => false, onTell = () => {}, onPick
       weapons: weaponsDrawn(v, places, film, clear, close), star: { x: star.x, y: star.y, tint: LIGHT[star.look] || LIGHT.yellow, much: star.hole || holed(star) ? 0 : Math.max(fire, l < ln(1.6) ? 1 : 0) * clear, size: large, look: star.look, pair: star.pair ? { look: star.pair, tint: LIGHT[star.pair], size: largeOf(star.pair), turn: hashed(star.key) * 6.28 } : null }, places, lines, sky: smooth(ln(1500), ln(60), l),
       seconds: still() ? 0 : day, gap: still() ? 1e4 : gap, home: star, homeMuch: smooth(ln(12), ln(1), l), loose: smooth(ln(1.1), ln(0.25), l), few: look.stars, ball: ball && l < ln(SYSTEM * 0.5) ? { x: to.x, y: to.y, size: ball.size, sun: ball.lit, much: ball.field || ball.ship ? 0 : smooth(30, 90, size) * (1 - close) } : null });
 
+    const seen_ = acts?.running && ball ? places[worlds.indexOf(ball)] : null, lasts = seen_ ? ACTED[acts.kind].lasts : 0;
+    actsOn.draw(sky.eye, seen_ ? { kind: acts.kind, x: (seen_.x - v.x) / v.far, y: (seen_.y - v.y) / v.far, size: ball.size / v.far, sun: ball.lit, tint: LIGHT[star.look] || LIGHT.yellow, seconds: still() ? lasts * 0.6 : acts.s, much: (1 - close) * (still() ? 1 : Math.min(1, acts.s * 2.5, (lasts - acts.s) * 1.2)) } : null, W, H, R);
+
     // The ball he is at, in all its detail.
     ballOn.style.opacity = detailed * (1 - close); if (detailed > 0 && close < 1) {
       if (worn !== ball.key) { globe.wear(maps.get(ball.key)); worn = ball.key; }
@@ -460,7 +463,7 @@ export const createZoom = (box, { still = () => false, onTell = () => {}, onPick
     green: (place, bars) => { for (const one of worlds) if (one.place === place) one.bars = bars || has.bars(place) || one.bars; if (ground && ball?.place === place) ground.own.show({ bars: ball.bars }); },
     // For a picture: no clock of its own, one picture after another.
     tick: (ms) => paint(ms), at: () => ({ ...now, aim, star, world: ball, worlds, lon, tilt, spot, fly: fly.length, ground: Boolean(ground), dressed: worlds.filter((one) => skins.has(one.key)).length }), set: (l) => { letGo(); now.l = aim = l; Object.assign(now, middle(l)); },
-    destroy: () => { gone = true; dropLook(); cancelAnimationFrame(frame); watch.disconnect(); for (const [name, take, how] of heard) box.removeEventListener(name, take, how); dropGround(); letGoOf(kept); ships.destroy(); galaxy.dispose(); sky.destroy(); globe.destroy(); box.replaceChildren(); },
+    destroy: () => { gone = true; dropLook(); cancelAnimationFrame(frame); watch.disconnect(); for (const [name, take, how] of heard) box.removeEventListener(name, take, how); dropGround(); letGoOf(kept); ships.destroy(); galaxy.dispose(); sky.destroy(); globe.destroy(); actsOn.destroy(); box.replaceChildren(); },
   };
   return own;
 };

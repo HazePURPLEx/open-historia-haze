@@ -41,9 +41,10 @@ export const createThrown = ({ many = 2600, seed = 11, wet = 0 } = {}) => {
 };
 
 // Flashes, turned to him: `rows`: [{ at, size, much, tint }], at most `most` of them.
+// (Each is as near as its own size, so that round ground under it doesn't cut a piece out of it.)
 export const createFlashes = (most = 24, over = false) => {
   const g = new THREE.InstancedBufferGeometry(), flat = new THREE.PlaneGeometry(2, 2), put = (n) => new THREE.InstancedBufferAttribute(new Float32Array(most * n), n), at = put(4), hue = put(4); g.index = flat.index; g.setAttribute("position", flat.attributes.position); g.setAttribute("spot", at); g.setAttribute("hue", hue); g.instanceCount = 0;
-  const own = { much: { value: 1 } }, mesh = plain(g, new THREE.ShaderMaterial({ ...ADDED, depthTest: !over, uniforms: own, vertexShader: "attribute vec4 spot, hue; varying vec2 q; varying vec4 c; void main() { q = position.xy; c = hue; vec4 w = modelViewMatrix * vec4(spot.xyz, 1.); w.xy += q * spot.w * length(modelMatrix[0].xyz); gl_Position = projectionMatrix * w; }",
+  const own = { much: { value: 1 } }, mesh = plain(g, new THREE.ShaderMaterial({ ...ADDED, depthTest: !over, uniforms: own, vertexShader: "attribute vec4 spot, hue; varying vec2 q; varying vec4 c; void main() { q = position.xy; c = hue; vec4 w = modelViewMatrix * vec4(spot.xyz, 1.); float big = spot.w * length(modelMatrix[0].xyz); w.xy += q * big; gl_Position = projectionMatrix * w; vec4 near = projectionMatrix * vec4(w.xy, min(w.z + big, w.z * .05), 1.); gl_Position.z = near.z / near.w * gl_Position.w; }",
     fragmentShader: `varying vec2 q; varying vec4 c; uniform float much; ${NOISE} void main() { float d = length(q); if (d > 1.) discard; vec2 r = q / max(d, .001); float rays = pow(wave(vec3(r * 5., c.g * 40.)), 2.) * exp(-d * 6.); vec3 l = vec3(1.) * exp(-d * d * 90.) * 1.5 + c.rgb * (exp(-d * 9.) * 1.3 + rays * 1.1 + exp(-d * 3.6) * .22) * smoothstep(1., .45, d); gl_FragColor = vec4(l * c.a * much, 0.); }` }));
   return { mesh, set: (rows, much = 1) => { let n = 0; for (const one of rows) { if (n >= most || one.much <= 0.004) continue; at.setXYZW(n, one.at.x, one.at.y, one.at.z, one.size); hue.setXYZW(n, ...(one.tint || [1, 0.62, 0.28]), one.much); n += 1; } g.instanceCount = n; at.needsUpdate = hue.needsUpdate = true; own.much.value = much; mesh.visible = n > 0 && much > 0.003; } };
 };

@@ -137,10 +137,10 @@ export const createStars = (canvas) => {
     });
     renderer.render(scene, camera);
     // (The Sunderers, and a world that comes apart: weapons/drawNear.js.)
-    if (weapons?.rows.length || weapons?.breaking || weapons?.acting || nearBy) { const small = (one) => ({ ...one, ...spot(one), size: one.size / far }); weaponsHere().draw(camera, { breaking: weapons?.breaking ? small(weapons.breaking) : null, acting: weapons?.acting ? small(weapons.acting) : null, rows: (weapons?.rows || []).map((one) => ({ ...small(one), least: (one.least / height) * 2 * HALF_LENS })), tint: star.tint }); }
+    if (weapons?.rows.length || weapons?.breaking || nearBy) { const small = (one) => ({ ...one, ...spot(one), size: one.size / far }); weaponsHere().draw(camera, { breaking: weapons?.breaking ? small(weapons.breaking) : null, rows: (weapons?.rows || []).map((one) => ({ ...small(one), least: (one.least / height) * 2 * HALF_LENS })), tint: star.tint }); }
   };
   return {
-    build, draw, clear, point, comets, weapons: weaponsHere,
+    build, draw, clear, point, comets, eye: camera, weapons: weaponsHere,
     // What else is round the star he is at: { key, x, y }, its worlds and the day.
     around: (star, worlds, date) => { comets.build(star, date); rocks.build(worlds); },
     resize: (w, h, r) => { width = w; height = h; ratio = r; renderer.setPixelRatio(r); renderer.setSize(w, h, false); camera.aspect = w / h; camera.updateProjectionMatrix(); for (const m of [back, dots.m, ...grains.map((one) => one.m)]) m.uniforms.ratio.value = r; },
