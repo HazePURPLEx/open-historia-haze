@@ -1,0 +1,55 @@
+/*! Open Historia — what lies and grows on open ground, wherever somebody walks © 2026 Nicholas Krol, AGPL-3.0-or-later (see LICENSE). */
+// The land outside a city has no end, so nothing on it is made beforehand. Each kind of thing has a net of squares over the whole world, and what stands in a
+// square comes from the square's own number: the same each time he comes by. Only the squares round him are worked out, a few milliseconds of them at a
+// time, and those far behind him are let go. Pure: no picture here (outdoors.js draws it). Metres, x east, z south, y up.
+import { cloudy, hash, step } from "../ground/land.js";
+import { WIDE } from "./solid.js";
+
+const SIDE = 8; // (Squares are worked out in blocks of so many to a side.)
+/** One kind of thing. `cell`: how wide a square is; `reach`: how far off it is still there; `make(x, z, i, j)`: what stands in the square, whose place in it is x, z, or null. */
+export const createField = ({ cell, reach, make, seed = 0 }) => {
+  const blocks = new Map(), wide = cell * SIDE, keyOf = (a, b) => `${a}/${b}`, close = (a, b, x, z) => Math.hypot(Math.max(a * wide - x, 0, x - (a + 1) * wide), Math.max(b * wide - z, 0, z - (b + 1) * wide));
+  const fill = (a, b) => { const rows = []; for (let j = b * SIDE; j < (b + 1) * SIDE; j += 1) for (let i = a * SIDE; i < (a + 1) * SIDE; i += 1) { const one = make((i + 0.1 + 0.8 * hash(i, j, seed + 1)) * cell, (j + 0.1 + 0.8 * hash(i, j, seed + 2)) * cell, i, j); if (one) rows.push(one); } return rows; };
+  return {
+    /** Works out what is missing round x, z, the nearest first, until `until` (by `clock`). Says whether nothing is missing any more. */
+    work(x, z, until = Infinity, clock = () => 0) {
+      const a0 = Math.floor((x - reach) / wide), a1 = Math.floor((x + reach) / wide), b0 = Math.floor((z - reach) / wide), b1 = Math.floor((z + reach) / wide), missing = [];
+      for (let b = b0; b <= b1; b += 1) for (let a = a0; a <= a1; a += 1) { const far = close(a, b, x, z); if (far < reach && !blocks.has(keyOf(a, b))) missing.push([far, a, b]); }
+      if (missing.length) missing.sort((p, q) => p[0] - q[0]); for (const [, a, b] of missing) { if (clock() >= until) return false; blocks.set(keyOf(a, b), { a, b, rows: fill(a, b) }); }
+      for (const [key, { a, b }] of blocks) if (close(a, b, x, z) > reach * 1.5 + wide) blocks.delete(key); return true;
+    },
+    /** What stands within `far` of x, z. */
+    round(x, z, far = reach) { const out = []; for (const { a, b, rows } of blocks.values()) if (close(a, b, x, z) < far) for (const one of rows) if (Math.hypot(one.x - x, one.z - z) < far) out.push(one); return out; },
+    get size() { return blocks.size; },
+  };
+};
+
+export const BLOCKS = 0.45; // (How big a stone is that he can't step over.)
+/**
+ * What strews one world. `height(x, z)`: its ground; `sea`: how high its water stands; `bars`: the four of the world, 0 to 1; `keepOff(x, z)`: how far it is
+ * to the nearest place that is built on (under 0: on it).
+ */
+export const createStrewn = ({ height, sea = -1e9, bars, seed = 0, keepOff = () => 1e9 }) => {
+  const a = seed ? hash(seed, 7, 1) * 900 : 0, dry = 1 - 0.8 * bars.life, steep = (x, z, y) => Math.hypot(height(x + 3, z) - y, height(x, z + 3) - y) / 3, id = (i, j) => (Math.imul(i, 73856093) ^ Math.imul(j, 19349663)) & 0x7ffffff;
+  // Stones lie in fields: where something fell, or below a slope they rolled down. In between it is nearly bare.
+  const rocky = (x, z) => step(0.46, 0.68, cloudy(x / 150 + a, z / 150 - a, 21, 3)), stone = (salt, part, big, free) => (x, z, i, j) => { const luck = hash(i, j, salt), much = rocky(x, z); if (luck > part * (0.10 + 1.1 * much) * dry + 0.12) return null; const off = keepOff(x, z); if (off < free) return null; const y = height(x, z), slope = steep(x, z, y); if (slope > 1.1 || luck > part * (0.10 + 1.1 * much) * dry * (1 + 2 * slope)) return null; return { x, z, y, r: big(hash(i, j, salt + 1), much), id: id(i, j) }; };
+  const wet = (y, over) => y < sea + over, wood = (x, z) => cloudy(x / 130 + 4 + a, z / 130 + 9, 5, 4);
+  const small = createField({ cell: 1.9, reach: 46, seed: 40, make: stone(41, 0.62, (l, much) => 0.05 + 0.10 * l + (0.15 + 0.15 * much) * l ** 7, 1) });
+  const middle = createField({ cell: 13, reach: 300, seed: 50, make: stone(51, 0.5, (l, much) => 0.28 + 0.5 * l + (0.8 + 1.4 * much) * l ** 8, 6) });
+  const big = createField({ cell: 120, reach: 2200, seed: 60, make: stone(61, 0.62, (l) => 2.2 + 3 * l + 7 * l ** 6, 40) });
+  const plants = bars.life > 0.05, grown = (spread, over, share, free, salt, more) => (x, z, i, j) => { const luck = hash(i, j, salt); if (luck > 0.96) return null; if (keepOff(x, z) < free) return null; const thick = share(x, z); if (luck > thick) return null; const y = height(x, z); if (wet(y, over) || steep(x, z, y) > 0.75 || luck > thick * step(spread, spread * 0.4, y - Math.max(sea, -40))) return null; return { x, z, y, id: id(i, j), luck, ...more(i, j) }; };
+  const trees = plants && createField({ cell: 9.5, reach: 950, seed: 70, make: grown(210, 1.4, (x, z) => step(0.40, 0.66, wood(x, z) + 0.30 * (bars.life - 0.75)) * 0.92, 12, 71, (i, j) => ({ r: 3 + 2.6 * hash(i, j, 72) })) });
+  const bushes = plants && createField({ cell: 7, reach: 150, seed: 80, make: grown(260, 0.7, (x, z) => step(0.30, 0.6, wood(x, z) + 0.2 * (bars.life - 0.75)) * 0.5, 3, 81, (i, j) => ({ r: 0.4 + 0.7 * hash(i, j, 82) })) });
+  const grass = plants && createField({ cell: 0.62, reach: 34, seed: 90, make: grown(260, 0.9, (x, z) => step(0.22, 0.5, cloudy(x / 11 + a, z / 11, 8, 3) + 0.35 * (bars.life - 0.6)), 1, 91, (i, j) => ({ r: 0.8 + 0.7 * hash(i, j, 92), tall: 0.55 + 0.7 * hash(i, j, 93) })) });
+  const all = { small, middle, big, ...(plants ? { trees, bushes, grass } : {}) };
+  return {
+    fields: all,
+    /** Everything round x, z is worked out, for as long as `until` says. True when there is nothing left to do. */
+    work(x, z, until, clock) { let done = true; for (const one of [small, ...(plants ? [grass] : []), middle, ...(plants ? [bushes, trees] : []), big]) if (!one.work(x, z, until, clock)) { done = false; break; } return done; },
+    /** Out of the way of the stones and trunks that stop somebody: solid.js's `clear`, for what isn't in its squares. */
+    clear(x, z, r = WIDE) {
+      const near = [...big.round(x, z, 14).map((one) => [one, one.r * 0.86]), ...middle.round(x, z, 5).filter((one) => one.r > BLOCKS).map((one) => [one, one.r * 0.86]), ...(plants ? trees.round(x, z, 3).map((one) => [one, one.r * 0.07]) : [])];
+      for (let again = 0; again < 4; again += 1) { let moved = false; for (const [one, w] of near) { const dx = x - one.x, dz = z - one.z, d = Math.hypot(dx, dz); if (d < w + r - 1e-6 && d > 1e-9) { x = one.x + (dx / d) * (w + r); z = one.z + (dz / d) * (w + r); moved = true; } } if (!moved) break; } return { x, z };
+    },
+  };
+};
