@@ -65,6 +65,7 @@ const NEW_UPDATES = [
         "A war's name says \"the United States\" and \"the United Kingdom\" on every page.",
         "Exporting a game of Fate no longer asks you about its map, which every copy of the game has.",
         "What you order without a page of its own, such as standing for a seat, is in Record of changes in You, Settings, and can be undone there.",
+        "The event that tells of a peace no longer shows two new armies.",
       ],
     }],
   },
