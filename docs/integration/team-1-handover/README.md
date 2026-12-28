@@ -43,6 +43,8 @@ To see whether a commit is in the test version:
 | Nobody under 18 rated or given a black card | `5f43b6f16` | In since round 9, `fbf6f5e16` | [ages and marks](../ages-and-marks/report.md), the last section |
 | The flat maps go round, no black at the side | `1f02267f6`, in the tip of this branch | In since round 10, `b8848df6d` | [maps go round](../maps-go-round/report.md) |
 | Interface size, 80 to 110% in Settings; the map editor's side panel follows it | `decdd6966`, in the tip of this branch | In since round 12, `8e5207b4d`; Ctrl + and - keep their old steps | [interface size](../interface-size/README.md) |
+| The Political map keeps its colours as you zoom out; slate sea, pale coasts, war marks off names | `11d9c169c` | Checked; waits for the owner's answer on the extras, and for joins to go on | [map zoom](../map-zoom/report.md) |
+| Panels that fold, and a line that says where you are | `df03a1675`, merged in the tip of this branch | Being mended: a fleet's page stays folded in space; the line names a neighbour while the open country is on the screen | [folding panels](../usability/folding-panels.md) |
 | A hidden test switch on the Earth map (`?mapFillProbe=1`) taken out; the game's menu solid on Political | `bdf2222fd` | In since round 11, `031d5c322` | none: `src/Game/Map/`, one line in `settings.jsx` |
 | The night's bugs, clothes and hair (26 to 27 December) | in `be65550c5` | In | [bugs](../bug-groups/), [looks](../looks-130/) |
 

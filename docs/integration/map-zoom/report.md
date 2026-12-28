@@ -41,3 +41,6 @@ The notice `2026-12-clearer-map`, looked at in Firefox, and the pictures above.
 - From the whole-world view, South Sudan's war mark still touches its name: there is no room for it.
 - The Atlas was looked at once while its ground was still loading. After that its dimming was put back to the old sea colour, and it was not looked at again.
 - "Fix usability problems in the game" changes the card and the title over this map; this work touches neither.
+
+## Checked by Claude F, 28 December 2026
+In the built game in Chromium, 1400x850, beside the version before it: the whole world, Afghanistan open, a war played back (France into Spain, made up for it), gang turf in London, and a 900x700 window. All right. The Atlas with a country open, near and far off, is the same as before to the pixel. Not tried: Windows, a real graphics card.
