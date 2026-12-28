@@ -31,7 +31,7 @@ nearer the half.
 
 ## The AI
 
-It is sent nothing new. The line on space and the character sheet were compared, word for word, for the same four months with and without the goods: the same.
+Outside the space chat it is sent nothing new. The line on space and the character sheet were compared, word for word, for the same four months with and without the goods: the same.
 **The galaxy Advisor** (the chat for what is his in space) can give orders for these goods. The owner's yes to the words: 28 December 2026, 16:33. They are in
 `src/runtime/space/age/goodsTold.js`, and the orders are done in `orders.js`, each by the very function its button calls. The Advisor of life on Earth, skips and
 scenes get none of it. Nothing else the galaxy Advisor is told is said shorter for them. At most 430 characters are sent of what he has; the rest is counted.
