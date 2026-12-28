@@ -105,6 +105,22 @@ const NEW_UPDATES = [
       button: "Go aboard",
     }],
   },
+  {
+    id: "2026-12-one-solar-system",
+    kind: "minor",
+    date: "2026-12-31",
+    banners: [{
+      title: "One solar system to explore",
+      items: [
+        "The Sun, the planets and their moons are all round your ship at once, as large and as far apart as they really are.",
+        "Point your ship at any of them and press the space bar for the hyperdrive. It slows down by itself as you come near, and you can stop anywhere on the way.",
+        "Beside each world you see its name, how far it is and which of your fleets are there. Point at one to see how long your engine takes.",
+        "Those days go by as you fly, on the Earth as well.",
+        "Leave your ship on the way and it flies on. You see it between the planets on the map of space.",
+        "Fly there on the map still works, and it is how you get to the stars. How fast the hyperdrive is stands under Rules & AI.",
+      ],
+    }],
+  },
   // Fleets and pirates that shoot back (docs/integration/space-age/next/battles.md).
   {
     id: "2027-01-space-battles",
@@ -174,22 +190,6 @@ const NEW_UPDATES = [
     }],
   },
   // The whole solar system round his ship, and the hyperdrive (docs/integration/space-age/next/one-system.md).
-  {
-    id: "2026-12-one-solar-system",
-    kind: "minor",
-    date: "2026-12-31",
-    banners: [{
-      title: "One solar system to explore",
-      items: [
-        "The Sun, the planets and their moons are all round your ship at once, as large and as far apart as they really are.",
-        "Point your ship at any of them and press the space bar for the hyperdrive. It slows down by itself as you come near, and you can stop anywhere on the way.",
-        "Beside each world you see its name, how far it is and which of your fleets are there. Point at one to see how long your engine takes.",
-        "Those days go by as you fly, on the Earth as well.",
-        "Leave your ship on the way and it flies on. You see it between the planets on the map of space.",
-        "Fly there on the map still works, and it is how you get to the stars. How fast the hyperdrive is stands under Rules & AI.",
-      ],
-    }],
-  },
   // From space to the ground in one flight, and the keys that swap ship, map and menus (docs/integration/space-age/next/space-to-ground.md, flying.md).
   {
     id: "2026-12-down-to-the-ground",
