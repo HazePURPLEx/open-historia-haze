@@ -18,7 +18,7 @@ import { PLACES, placeAt, placeName } from "../places.js";
 import { siteOf } from "../program.js";
 import { designOf, GUNS, HULLS, OWN_DESIGN } from "./design.js";
 import { goingHome } from "./stopped.js";
-import { himOn, spotsOn, wayFor, withHim, withHimHome } from "./him.js";
+import { himOn, spotsOn, wayFor, withHim, withHimHome, withHisArrival, withHisCourse } from "./him.js";
 import { isGone } from "./gone.js";
 import { everAboard } from "./named.js";
 import { knows } from "./knows.js";
@@ -71,6 +71,11 @@ export const withOwnTrip = (world, place, when, to = "") => {
   const next = withHim(world, { to: to || spotAt(world, place, date), along: now ? now.with.map((one) => one.id) : [], stay: "open" }, when);
   return next.problem ? { world, problem: next.problem } : { world: next.world, due: ageOf(next.world).him.due };
 };
+// The way he steers himself between the worlds of the Sun: he is bound for whichever he points at, `days` from now, and is there when he has flown there. (A spot of his own there as with withOwnTrip.)
+export const withOwnCourse = (world, place, days, when) => (flownShip(world) ? withHisCourse(world, place === "earth" ? place : spotAt(world, place, when.date), days, when) : { world, problem: "You need a ship of your own first." });
+export const withOwnArrival = (world, when) => withHisArrival(world, when);
+// The world he is bound for, "" where he is on no way: "earth" or a key of places.js.
+export const boundFor = (world, date) => { const now = himOn(world, date); return now?.state === "coming" ? "earth" : now?.state === "going" ? worldOf(world, now.at, now.due) : ""; };
 // He comes down somewhere on the world he flies round: one of his places there, or its own ground (`key`, as him.js has it). Over the Earth, "" is the ground.
 export const withLanding = (world, key, when) => {
   const { date } = when, now = himOn(world, date);
