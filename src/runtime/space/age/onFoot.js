@@ -42,5 +42,5 @@ export const withFoughtOn = (world, { colony = "", killed = [], lost = [] } = {}
   return { world: next, dead: had - (colonyBy(next, colony)?.people || 0) };
 };
 
-/** What arms/leak.js goes by, with his own numbers for it. `usual`: its LEAK. */
-export const leakRules = (world, usual) => ({ ...usual, shuts: ruleNumber(world, "n-dome-shuts") / 100, thin: ruleNumber(world, "n-dome-thin") / 100 });
+/** What arms/leak.js goes by, with his own numbers for it. `usual`: its LEAK. `rocket`: how hard a rocket hits and how far round it (arms/fight.js). */
+export const leakRules = (world, usual) => ({ ...usual, shuts: ruleNumber(world, "n-dome-shuts") / 100, thin: ruleNumber(world, "n-dome-thin") / 100, rocket: { harm: ruleNumber(world, "n-rocket-harm"), bursts: ruleNumber(world, "n-rocket-wide") } });

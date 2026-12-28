@@ -57,7 +57,7 @@ const over = ({ state }) => state === "done", lastFight = (age) => list(age.batt
 export const withHired = (world, ship, one, { date }) => {
   if (!ownShips(world).some(({ id }) => id === ship)) return { world, problem: "You don't have that ship." };
   if (!one?.id || !JOBS[one.job] || everAboard(world).some(({ id }) => id === one.id)) return { world, problem: "They have gone elsewhere." };
-  const begins = ruleNumber(world, "crew-begins"), age = ageOf(world), crew = { ship, job: one.job, skill: one.skill, hurt: 0, pay: one.pay, likes: one.likes, hates: one.hates, fights: lastFight(age), jobs: list(age.jobs).filter(over).map(({ id }) => id) };
+  const begins = ruleNumber(world, "s-begins"), age = ageOf(world), crew = { ship, job: one.job, skill: one.skill, hurt: 0, pay: one.pay, likes: one.likes, hates: one.hates, fights: lastFight(age), jobs: list(age.jobs).filter(over).map(({ id }) => id) };
   return { world: withAgeOn(world, date, (now) => ({ names: [...namesIn(now).map(tidyName), tidyName({ id: one.id, name: one.name, born: one.born, who: one.drawn, from: one.from, since: date, loyal: begins, came: begins, crew })] })) };
 };
 const change = (world, id, to, date = "") => withAgeOn(world, date, (age) => ({ names: namesIn(age).map((one) => tidyName(one.id === id ? { ...one, ...to(one) } : one)) }));
@@ -124,7 +124,7 @@ const monthOn = (world, player, date) => {
     const took = news.filter(({ what }) => what === "mutiny").map(({ id }) => was.find((one) => one.id === id));
     for (const { id, what } of news) {
       const one = was.find((it) => it.id === id); if (what === "mutiny") continue; if (what !== "robbed") { tell(one, SAID[what](one)); continue; }
-      const has = fortuneOf(next, player), sum = Number.isFinite(has) && has !== null ? Math.max(0, Math.floor((has * ruleNumber(next, "crew-robs")) / 100)) : 0; if (sum) next = pay(next, player, sum, `Taken by ${one.name}`, date).world; tell(one, sum ? `${one.name} has left the ship with ${wholeSaid(sum)} of yours` : SAID.left(one));
+      const has = fortuneOf(next, player), sum = Number.isFinite(has) && has !== null ? Math.max(0, Math.floor((has * ruleNumber(next, "s-robs")) / 100)) : 0; if (sum) next = pay(next, player, sum, `Taken by ${one.name}`, date).world; tell(one, sum ? `${one.name} has left the ship with ${wholeSaid(sum)} of yours` : SAID.left(one));
     }
     if (took.length) {
       // (His own design is drawings, and no one ship that could be taken: then they only go. Nor can anybody take a ship they aren't on.)

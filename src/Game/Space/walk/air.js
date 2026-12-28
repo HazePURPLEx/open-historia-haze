@@ -10,7 +10,7 @@ vec3 dusty=mix(dustHigh,dustLow,low)*(.72+.35*s)+vec3(.62,.70,.82)*(pow(s,18.)*.
 vec3 blue=mix(vec3(.10,.235,.56),vec3(.50,.66,.86),pow(1.-up,3.2))+vec3(.85,.88,.9)*pow(1.-up,14.)*.30;blue+=vec3(1.,.86,.66)*(pow(s,8.)*.14+pow(s,90.)*.5);
 // (Half way it is neither brown nor blue but pale.)
 vec3 c=mix(dusty,blue,airy.x);c=mix(c,dot(c,vec3(.3,.5,.2))*vec3(1.02,1.02,1.03),2.9*airy.x*(1.-airy.x));// (Towards evening it gets darker, and where our own air is thick the Sun leaves its colour low in the west.)
-if(late>0.){vec2 a=normalize(d.xz+1e-5),b=normalize(toSun.xz+1e-5);float w=.5+.5*dot(a,b);c=mix(c,c*vec3(.24,.27,.37)+(vec3(1.,.46,.14)*pow(1.-up,9.)*w*w*w*.95+vec3(.52,.33,.22)*pow(1.-up,5.)*(.2+.8*w)*.42)*airy.x,late);}
+if(late>0.){vec2 a=normalize(d.xz+1e-5),b=normalize(toSun.xz+1e-5);float w=.5+.5*dot(a,b);float to=w*w*w;c=mix(c,c*vec3(.13,.20,.29)*mix(vec3(1.),vec3(1.,.64,.34),to)+(vec3(1.,.33,.03)*pow(1.-up,8.)*to*to*.62+vec3(1.,.50,.07)*pow(s,30.)*.40+vec3(.50,.25,.05)*pow(1.-up,4.)*(.06+.94*to)*.55)*airy.x,late);}
 return c*airy.y;}`;
 /** What lies between him and a thing: `c` as it is seen from `eye`. */
 export const FAR = `float hazeTo(float l,float y0,float y1){float k=1.;if(thins.x>0.){float a=max(y0,0.)*thins.x,b=max(y1,0.)*thins.x;k=abs(b-a)<1e-3?exp(-a):(exp(-a)-exp(-b))/(b-a);}return (1.-exp(-l*k*airy.z*(1.+.6*(1.-airy.x))))*(1.-thins.y);}
