@@ -9,7 +9,7 @@ Britain votes on Brexit eight times between 2016 and 2020, on the real days and 
 - Only in Fate: Rise to Power, and only played as one person. As a country, or in a shared game, these votes aren't held and Britain leaves on 31 January 2020 if Leave won, as before.
 - You step in to the EU referendum and to Britain's votes on Brexit. The Mayor of London, the American election and the general elections have no buttons yet.
 - If you live in another country, the card is on Power under that country's Votes and laws; once you have stepped in, it is on your Timeline too.
-- A vote of MPs is on the card from the day it is called (two weeks to two months before). Two are on the same day, 1 April 2019; if the customs union passes, the vote on asking the country again isn't held.
+- A vote of MPs is on the card from the day it is called (a week to seven weeks before). Two are on the same day, 1 April 2019; if the customs union passes, the vote on asking the country again isn't held.
 - MPs who change sides are paid for; nobody finds out, and neither does "openly" or "in secret" have any effect on you beyond what the game had already.
 - As many for as against goes the way it really went.
 - The first thing you do in a vote of the country counts a little more if your Influence is among the best, as in every vote before. The button shows it.
