@@ -6,7 +6,7 @@ import { hash } from "../ground/land.js";
 import { glassTower } from "./glassTower.js";
 import { ACROSS, DOME, DOME_HIGH, FLOOR, GROUND_FLOOR, hexagon, plotMiddle } from "./plan.js";
 import { builder, circle, KIND, rounded } from "./shapes.js";
-import { balcony, estateYard, roofThings, tower } from "./towers.js";
+import { balcony, estateYard, gardenMiddle, roofThings, tower } from "./towers.js";
 
 const { printed, panel, metal, glass, wall, paving, road, grass, lamp, wood, water, shop, trodden, solar, paint, crop } = KIND;
 const WHITE = "#d9d7d1", CLAY = ["#b5694a", "#c58a62", "#d8c3a2", "#a5553c"], PALE = ["#dcd8cf", "#cfc8ba", "#e2ded6", "#c9cdcf"], DARK = "#3a4046", STEEL = "#8d9499", GOLD = "#b98a45", PAVE = "#a89a88", LANE = "#7d7b78", LAWN = "#4a6b28", LEAFY = "#55762c", SOILS = "#6b4a34";
@@ -120,7 +120,8 @@ export const makeCity = function* (city) {
     if (what === "homes") {
       const own = city.homes.filter((one) => Math.hypot(one.x - mid.x, one.z - mid.z) < ACROSS * 0.75), office = city.offices.find((one) => one.at === at), clear = (x, z, r) => own.every((one) => Math.abs(one.x - x) > one.w + r || Math.abs(one.z - z) > one.d + r) && !(office && Math.abs(x - office.x) < 26 + r && Math.abs(z - office.z) < 13.2 + r); if (office) glassTower(b, office, trees);
       for (const h of own) if (h.tower) tower(b, h, trees); else low(b, h, () => Math.hypot(h.x - mid.x, h.z - mid.z) < 30, trees);
-      if (city.estates.includes(at)) estateYard(b, mid, at, trees); else for (let n = 0; n < 90; n += 1) { const a = hash(n, at, 61) * 6.283, r = Math.sqrt(hash(n, at, 62)) * 50, x = mid.x + Math.cos(a) * r, z = mid.z + Math.sin(a) * r; if (!clear(x, z, 1.7) || trees.some((one) => !one.bush && Math.hypot(one.x - x, one.z - z) < 7)) continue; trees.push({ x, y: 0.3, z, r: 1.7 + hash(n, at, 63) * 1.1 }); b.box(x, z, 1.5, 1.05, 0, 0.46, printed, "#c3b199", { r: 0.5, top: grass, lid: LEAFY }); trees.push({ x: x + 0.8, y: 0.4, z, r: 0.55, bush: true }); if (n % 2) b.box(x, z + 1.75, 0.95, 0.24, 0.4, 0.48, wood, "#a5774b").box(x - 0.7, z + 1.75, 0.06, 0.2, 0, 0.4, metal, DARK).box(x + 0.7, z + 1.75, 0.06, 0.2, 0, 0.4, metal, DARK); }
+      const free = at === city.garden ? 24 : 0; if (free) gardenMiddle(b, mid, at, own, trees);
+      if (city.estates.includes(at)) estateYard(b, mid, at, trees); else for (let n = 0; n < 90; n += 1) { const a = hash(n, at, 61) * 6.283, r = Math.sqrt(hash(n, at, 62)) * 50, x = mid.x + Math.cos(a) * r, z = mid.z + Math.sin(a) * r; if (Math.hypot(x - mid.x, z - mid.z) < free || !clear(x, z, 1.7) || trees.some((one) => !one.bush && Math.hypot(one.x - x, one.z - z) < 7)) continue; trees.push({ x, y: 0.3, z, r: 1.7 + hash(n, at, 63) * 1.1 }); b.box(x, z, 1.5, 1.05, 0, 0.46, printed, "#c3b199", { r: 0.5, top: grass, lid: LEAFY }); trees.push({ x: x + 0.8, y: 0.4, z, r: 0.55, bush: true }); if (n % 2) b.box(x, z + 1.75, 0.95, 0.24, 0.4, 0.48, wood, "#a5774b").box(x - 0.7, z + 1.75, 0.06, 0.2, 0, 0.4, metal, DARK).box(x + 0.7, z + 1.75, 0.06, 0.2, 0, 0.4, metal, DARK); }
     } else BUILD[what]?.(b, mid, at, lights);
     if (what === "park") { lawns.push(mid); for (let n = 0; n < 70; n += 1) { const a = hash(n, at, 21) * 6.283, r = Math.sqrt(hash(n, at, 22)) * 53, x = mid.x + Math.cos(a) * r, z = mid.z + Math.sin(a) * r; if (Math.hypot(x - mid.x - 14, z - mid.z + 7) > 30 && !trees.some((one) => Math.hypot(one.x - x, one.z - z) < 5)) trees.push({ x, y: 0, z, r: 2.6 + 2 * hash(n, at, 23) }); } }
     parts.push({ at, ...mid, shape: b.done() }); yield;

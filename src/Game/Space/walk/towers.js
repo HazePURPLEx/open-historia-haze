@@ -1,7 +1,7 @@
 /*! Open Historia — the tall houses of a grown city, each kind of them © 2026 Nicholas Krol, AGPL-3.0-or-later (see LICENSE). */
 // ground/houses.js says which stands where. The teal one with the gabled roof, the cream one with balconies all round and the white frame are after a waterfront,
 // the dark one with the slanting top and the stepped one of stone after the skyline of a huge old city, the two white shafts with bridges after a white tower, the
-// seat of the government after a white citadel, the black tower after another and the estate after blocks of flats round a garden, all of them CC0 models from Meshy: built after them, not loaded.
+// seat of the government after a white citadel, the black tower after another, the four towers in a garden after a city by a river and the estate after blocks of flats round a garden, all of them CC0 models from Meshy: built after them, not loaded.
 import { hash } from "../ground/land.js";
 import { FLOOR, GROUND_FLOOR } from "./plan.js";
 import { circle, KIND, rounded } from "./shapes.js";
@@ -166,6 +166,18 @@ const KINDS = {
     box(0, 8, 4.45, 1.5, 4.7, 6.3, panel, white, { r: 0.3 }); box(0, 9.52, 2, 0.05, 5.4, 5.62, lamp, glow); box(0, 9.3, 2.5, 0.05, 4.62, 4.7, lamp, "#f2fbff"); box(0, 8.2, 2.5, 1.5, 0, 0.6, printed, "#6d7478"); for (let n = 0; n < 3; n += 1) box(0, 9.9 + n * 0.45, 2.8, 0.45, 0, 0.45 - n * 0.15, printed, "#767d81");
     const [cx, , cz] = p(0, 0, -0.8), ring = { sides: 24 }; b.lathe(cx, cz, [[15.3, 7], [16.8, 6.6], [17.2, 5.9]], panel, white, ring).lathe(cx, cz, [[17.2, 5.7], [19.4, 6.6]], blue, ink, ring).lathe(cx, cz, [[19.3, 6.4], [19.4, 7.2], [20.1, 7.3], [21.6, 5.9], [21.7, 3.6]], panel, white, ring).lathe(cx, cz, [[21.7, 3.5], [22.4, 3.5]], paint, dark, ring).lathe(cx, cz, [[22.4, 3.7], [22.9, 3.6], [23.2, 2.6], [23.25, 0.01]], panel, white, ring).walls(circle(cx, cz, 7.32, 24), 19.9, 20.02, lamp, glow);
   },
+  // Of the gardens: round, wide at its foot and narrow above it, white ribs that close to an arch on each side, planted floors inside two of the arches.
+  bloom(b, h, trees) {
+    const { x, z } = h, N = h.floors - 1, H = floorAt(N), R = 10.6, luck = (h.luck * 7.7) % 1, white = "#eceae5", tint = ["#4f86a8", "#4a7fa6", "#57909f", "#4c88b0"][h.look], S = 30, turn = h.look * (Math.PI / 2) + Math.PI / 4, rAt = (y) => { const v = y / H; return R * (0.57 + 0.4 * Math.max(0, 1 - v / 0.42) ** 2 + 0.11 * v * v); }, at = (a, y, out = 0) => { const r = rAt(y) + out; return [x + Math.cos(a) * r, y, z + Math.sin(a) * r]; };
+    b.walls(circle(x, z, R - 1.2, 36), 0, 0.4, paint, "#4a4845").walls(circle(x, z, R - 1.2, 36), 0.4, GROUND_FLOOR - 0.5, shop, WHITE, { luck }).block(circle(x, z, R + 0.7, 36), GROUND_FLOOR - 0.5, GROUND_FLOOR, panel, white, { under: true, top: grass, lid: LEAFY });
+    b.lathe(x, z, Array.from({ length: N + 1 }, (_, f) => [floorAt(f), rAt(floorAt(f))]), blue, tint, { sides: S, luck }); for (let f = 1; f < N; f += 1) { const y = floorAt(f), r = rAt(y); b.lathe(x, z, [[y - 0.12, r - 0.05], [y - 0.12, r + 0.26], [y + 0.12, r + 0.26], [y + 0.12, r - 0.05]], panel, white, { sides: S }); }
+    const spread = (y, k) => 0.62 * Math.sqrt(Math.max(0, 1 - (y / (H * k)) ** 2.6));
+    for (let n = 0; n < 4; n += 1) {
+      const a = turn + (n * Math.PI) / 2, planted = n % 2 === 0, k = planted ? 0.94 : 0.8, steps = 22; for (const s of [-1, 1]) for (let q = 0; q < steps; q += 1) { const y0 = GROUND_FLOOR + (H * k - GROUND_FLOOR) * (1 - (1 - q / steps) ** 1.6), y1 = GROUND_FLOOR + (H * k - GROUND_FLOOR) * (1 - (1 - (q + 1) / steps) ** 1.6); b.bar(at(a + s * spread(y0, k), y0, 0.4), at(a + s * spread(y1, k), y1, 0.4), 0.42, panel, white, { sides: 6 }); }
+      if (planted) for (let f = 1; f < N - 1; f += 1) { const y = floorAt(f), wide = spread(y, k) - 0.07; if (wide < 0.08) break; const r = rAt(y), out = 1.15, line = [...Array.from({ length: 7 }, (_, q) => { const t = a - wide + (2 * wide * q) / 6; return [x + Math.cos(t) * (r + out), z + Math.sin(t) * (r + out)]; }), [x + Math.cos(a + wide) * (r - 0.3), z + Math.sin(a + wide) * (r - 0.3)], [x + Math.cos(a - wide) * (r - 0.3), z + Math.sin(a - wide) * (r - 0.3)]]; b.walls(line, y - 0.2, y + 0.55, panel, white).lid(line, y + 0.5, grass, LEAFY).lid(line, y - 0.2, panel, white, { down: true }); for (const t of f % 2 ? [-0.6, 0.1, 0.7] : [-0.2, 0.45]) { const p = at(a + t * wide, y + 0.4, 0.5); trees.push({ x: p[0], y: p[1], z: p[2], r: 0.7 + 0.4 * hash(f, n, 7), bush: true }); } }
+    }
+    const r = rAt(H); b.lathe(x, z, [[H - 0.3, r], [H, r + 0.7], [H + 2.6, r + 1], [H + 3, r + 0.7], [H + 3, r + 0.3], [H + 0.3, r - 0.1]], panel, white, { sides: S }).flat(circle(x, z, r, S), H + 0.3, grass, LEAFY).walls(circle(x, z, r + 1.03, S), H + 2.45, H + 2.6, lamp, "#d8f3ff"); for (let n = 0; n < 7; n += 1) { const a = n * 0.9; trees.push({ x: x + Math.cos(a) * r * 0.6, y: H + 0.3, z: z + Math.sin(a) * r * 0.6, r: 1 + 0.6 * hash(n, h.look, 9), bush: true }); }
+  },
   // One block of an estate: shops with a garden on their roof, and two halves of flats that stand a little apart, with blue balconies and pale ones by turns.
   estate(b, h, trees) {
     const lies = h.lies, long = lies ? h.w : h.d, deep = lies ? h.d : h.w, at = (l, s) => (lies ? [h.x + l, h.z + s] : [h.x + s, h.z + l]), put = (l, s, a, c, y0, y1, kind, hex, how) => { const [x, z] = at(l, s); b.box(x, z, lies ? a : c, lies ? c : a, y0, y1, kind, hex, how); }, luck = (h.luck * 7.7) % 1, base = roundly(h.x, h.z, h.w, h.d, 3), roof = floorAt(1), cream = "#dfd5bf", BLUE = "#33566d", SAND = "#cbbfa6", GREY = "#a7a49c", top = floorAt(h.floors - 1);
@@ -184,7 +196,14 @@ const KINDS = {
 };
 export const tower = (b, h, trees) => (KINDS[h.kind] || plain)(b, h, trees);
 
-/** The lamps of that garden: [[x, z], …]. */
+/** What stands between the four towers of the gardens: lawns with paths across them, a ring of garden on pillars over it, and bridges from tower to tower. */
+export const gardenMiddle = (b, { x, z }, at, homes, trees) => {
+  const white = "#eceae5"; for (const [sx, sz] of [[1, 1], [-1, 1], [-1, -1], [1, -1]]) { const line = Array.from({ length: 13 }, (_, n) => { const a = 0.17 + (n / 12) * (Math.PI / 2 - 0.34); return [x + sx * Math.cos(a) * 15.5, z + sz * Math.sin(a) * 15.5]; }), whole = [...line, [x + sx * 3, z + sz * 3]], round = sx * sz > 0 ? whole : whole.reverse(); b.walls(round, 0, 0.26, printed, "#b8a68e").lid(round, 0.25, grass, "#4a6b28"); for (const [r, a] of [[9, 0.79], [13, 0.4], [13, 1.17]]) trees.push({ x: x + sx * Math.cos(a) * r, y: 0.2, z: z + sz * Math.sin(a) * r, r: 1.7 + hash(at, Math.round(r + a * 9 + sx * 3 + sz), 8) }); }
+  b.lathe(x, z, [[8.6, 15.4], [8.2, 15.8], [8.2, 19.2], [8.6, 19.6], [9.7, 19.6], [9.7, 19.3]], panel, white, { sides: 48 }).walls(circle(x, z, 15.4, 48), 8.6, 9.7, panel, white, { inside: true }).band(circle(x, z, 19.3, 48), circle(x, z, 15.4, 48), 9.6, grass, LEAFY).band(circle(x, z, 15.8, 48), circle(x, z, 19.2, 48), 8.2, panel, white).walls(circle(x, z, 19.63, 48), 8.75, 8.86, lamp, "#d8f3ff");
+  for (let n = 0; n < 8; n += 1) { const a = ((n + 0.5) / 8) * Math.PI * 2, p = [x + Math.cos(a) * 17.5, z + Math.sin(a) * 17.5]; b.lathe(...p, [[0, 0.9], [0.4, 0.45], [6, 0.42], [8.2, 1.5]], panel, white, { sides: 16 }); } for (let n = 0; n < 26; n += 1) { const a = (n / 26) * Math.PI * 2; trees.push({ x: x + Math.cos(a) * 17.5, y: 9.5, z: z + Math.sin(a) * 17.5, r: 0.8 + 0.6 * hash(n, at, 9), bush: true }); }
+  homes.forEach((one, n) => { const to = homes[(n + 1) % homes.length], y = floorAt(9), dx = to.x - one.x, dz = to.z - one.z, long = Math.hypot(dx, dz), turn = Math.atan2(dz, dx), mx = (one.x + to.x) / 2, mz = (one.z + to.z) / 2, half = long / 2 - 5.6; b.box(mx, mz, half, 2, y - 0.5, y + 0.15, panel, white, { turn }).box(mx, mz, half, 1.6, y + 0.15, y + 3, blue, "#4f86a8", { turn }).box(mx, mz, half, 2, y + 3, y + 3.4, panel, white, { turn }).box(mx, mz, half, 2.03, y - 0.2, y - 0.08, lamp, "#d8f3ff", { turn }); });
+};
+/** The lamps of an estate's garden: [[x, z], …]. */
 export const yardLamps = ({ x, z }) => [[-11, 0], [11, 0], [0, -31.5], [0, 31.5], [-21, -14], [-21, 14], [21, -14], [21, 14]].map(([a, b]) => [x + a, z + b]);
 /** The garden in the middle of an estate: two lawns with a path between them and one round them, hedges, trees and benches. */
 export const estateYard = (b, { x, z }, at, trees) => {
