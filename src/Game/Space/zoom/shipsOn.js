@@ -17,6 +17,8 @@ import { drawWorks, plannedWork, withLinks, worksDrawn, worksNear } from "./work
 
 const TAU = Math.PI * 2, INK = "191,197,203", GOLD = "214,165,75", LIT = "#f0cd8b", GATE = "127,223,227", RED = "224,96,79", FONT = "Figtree, system-ui, sans-serif";
 // (The ships are seen from as high as the ground is: levels.js SLANT.)
+// How large they are drawn: of the room they were first given, round a world and out on their roads. (Where he can press stays as wide as it was.)
+const ROUND_WORLD = 2 / 3, ON_ROAD = 0.5;
 const UP = 46, ARRIVES = 1.9, LEAVES = 2.4, PLAN = 1.5;
 const hash = (n) => { const x = Math.sin(n * 127.1 + 11.7) * 43758.5453; return x - Math.floor(x); };
 const ease = (t) => (t < 0.5 ? 4 * t ** 3 : 1 - (-2 * t + 2) ** 3 / 2);
@@ -154,8 +156,8 @@ export const createShipsOn = (canvas, { onPick = () => {} } = {}) => {
     for (const first of flying) { if (had.has(first)) continue; const row = flying.filter((each) => !had.has(each) && Math.hypot(each.at.x - first.at.x, each.at.y - first.at.y) < 24); if (row.length < 2) continue; const { x, y } = first.at; row.forEach((each, n) => { had.add(each); each.row = n + 1; each.at = { ...each.at, x: x + 20, y: y + 20 + n * (small ? 17 : 23) }; }); }
     for (const { one, road, share, at, much, row } of flying) {
       if (!inside(at, 60)) continue; const picked = one.id === pick, a = road.way(Math.max(0, share - 0.01)), b = road.way(Math.min(1, share + 0.01)), way = (Math.atan2(b.y - a.y, b.x - a.x) * 180) / Math.PI, long = (small ? 26 : clamp(W / 36, 34, 54)) * (row ? 0.7 : picked ? 1.25 : crowd), few = (one.few ??= fewOf(one.ships)).slice(0, row ? 1 : crowd < 0.8 && !picked ? 2 : 3);
-      const box = drawFleet(g, ships, few, { x: at.x, y: at.y, way, up: UP, long, ratio, seconds, alpha: much }); if (!box) light(at.x, at.y, 2.4, { alpha: much, picked }); else boxes.push(box);
-      names.push({ one, x: at.x, y: at.y, box, long, much, row, picked }); hits.push({ x: at.x, y: at.y, r: row ? 13 : Math.max(16, long * 0.7), what: { fleet: one.id } });
+      const box = drawFleet(g, ships, few, { x: at.x, y: at.y, way, up: UP, long: long * ON_ROAD, ratio, seconds, alpha: much }); if (!box) light(at.x, at.y, 2.4, { alpha: much, picked }); else boxes.push(box);
+      names.push({ one, x: at.x, y: at.y, box, long: long * ON_ROAD, much, row, picked }); hits.push({ x: at.x, y: at.y, r: row ? 13 : Math.max(16, long * 0.7), what: { fleet: one.id } });
     }
     // (The one that sets off is seen to go from the world it stood over, though its road has begun.)
     if (pose?.leaves) { pose.at ??= seconds; const p = still || seconds - pose.at >= LEAVES ? null : spotOf(near(pose.fleet.at)), at = p && seen(p); if (at && inside(at, 200)) waiting.push({ one: pose.fleet, x: at.x, y: at.y, r: ((p.size || 0) / view.far) * at.k }); else pose = null; }
@@ -163,9 +165,9 @@ export const createShipsOn = (canvas, { onPick = () => {} } = {}) => {
     const byWorld = new Map(); for (const row of waiting) { const near_ = smooth(34, 74, row.r) * (1 - smooth(0.42, 0.62, row.r / H)); if (row.r > 34) { const id = `${Math.round(row.x)}:${Math.round(row.y)}`; if (!byWorld.has(id)) byWorld.set(id, { ...row, near: near_, all: [] }); byWorld.get(id).all.push(row.one); } }
     const over = (1 - smooth(34, 74, Math.max(0, ...waiting.map((row) => row.r))));
     for (const { all, x, y } of together(waiting.filter((row) => row.r <= 34))) {
-      const one = all.find((row) => row.one.id === pick)?.one || all.at(-1).one, picked = one.id === pick, r = Math.max(8, ...all.map((row) => row.r)), long = small ? 20 : 28, px = x + r * 0.75 + long * 0.65, py = y - r * 0.75 - 9, alpha = rest * (byWorld.size ? Math.max(0.35, over) : 1);
-      const box = drawFleet(g, ships, (one.few ??= fewOf(one.ships)).slice(0, 1), { x: px, y: py, way: 12, up: UP, long, burn: 0, ratio, alpha }); if (!box) light(px, py, 2, { alpha, picked }); else if (picked) circle(px, py, long * 0.62, `rgba(${GOLD},${alpha})`);
-      say(all.length > 1 ? `${all.length} fleets` : one.name, px + long * 0.7, py - 3, { align: "left", size: 12.5, bold: 700, colour: `rgb(${inkOf(all.length > 1 ? "gold" : one.colour)})`, alpha, must: picked }); if (box) boxes.push(box); hits.push({ x: px, y: py, r: Math.max(15, long * 0.7), what: all.length > 1 ? { fleets: all.map((row) => row.one.id) } : { fleet: one.id } });
+      const one = all.find((row) => row.one.id === pick)?.one || all.at(-1).one, picked = one.id === pick, r = Math.max(8, ...all.map((row) => row.r)), long = small ? 20 : 28, px = x + r * 0.75 + long * ON_ROAD * 0.65, py = y - r * 0.75 - 9, alpha = rest * (byWorld.size ? Math.max(0.35, over) : 1);
+      const box = drawFleet(g, ships, (one.few ??= fewOf(one.ships)).slice(0, 1), { x: px, y: py, way: 12, up: UP, long: long * ON_ROAD, burn: 0, ratio, alpha }); if (!box) light(px, py, 2, { alpha, picked }); else if (picked) circle(px, py, long * ON_ROAD * 0.62, `rgba(${GOLD},${alpha})`);
+      say(all.length > 1 ? `${all.length} fleets` : one.name, px + long * ON_ROAD * 0.7, py - 3, { align: "left", size: 12.5, bold: 700, colour: `rgb(${inkOf(all.length > 1 ? "gold" : one.colour)})`, alpha, must: picked }); if (box) boxes.push(box); hits.push({ x: px, y: py, r: Math.max(15, long * 0.7), what: all.length > 1 ? { fleets: all.map((row) => row.one.id) } : { fleet: one.id } });
     }
     for (const one of byWorld.values()) roundIt(one, seconds, rest);
     names.reverse().forEach(({ one, x, y, box, long, much, row, picked }) => {
@@ -190,13 +192,13 @@ export const createShipsOn = (canvas, { onPick = () => {} } = {}) => {
     if (led) {
       if (pose?.id !== led.id) pose = { id: led.id, fleet: led, at: seconds };
       // (As large as lets all of it be seen, but for the last few of a big one.)
-      const seats = (led.whole ??= inFormation(led.ships)), across = seats.map((seat) => seatOn(seat, 7, 17).x), low = Math.min(...across) - 0.7, high = Math.max(...across) + 0.7, room = Math.min(W * 0.56, r * 3.6), long = clamp(room / (high - low), r * 0.24, Math.min(240, r * 0.85)), t = still ? 1 : clamp((seconds - pose.at) / (pose.leaves ? LEAVES : ARRIVES), 0, 1), off = pose.leaves ? ease(t) * t : (1 - t) ** 3, px = x - (long * (low + high)) / 2 + (pose.leaves ? off * W * 0.7 : -off * W * 0.7), py = y + r * 0.34 - (pose.leaves ? off * H * 0.45 : off * H * 0.16);
+      const seats = (led.whole ??= inFormation(led.ships)), across = seats.map((seat) => seatOn(seat, 7, 17).x), low = Math.min(...across) - 0.7, high = Math.max(...across) + 0.7, room = Math.min(W * 0.56, r * 3.6), whole = clamp(room / (high - low), r * 0.24, Math.min(240, r * 0.85)), long = whole * ROUND_WORLD, t = still ? 1 : clamp((seconds - pose.at) / (pose.leaves ? LEAVES : ARRIVES), 0, 1), off = pose.leaves ? ease(t) * t : (1 - t) ** 3, px = x - (long * (low + high)) / 2 + (pose.leaves ? off * W * 0.7 : -off * W * 0.7), py = y + r * 0.34 - (pose.leaves ? off * H * 0.45 : off * H * 0.16);
       const box = drawFleet(g, ships, seats, { x: px, y: py, way: 7, up: 17, nose: pose.leaves ? 9 : 3, long: long * (pose.leaves ? 1 - 0.75 * off : 1 - 0.45 * off), burn: pose.leaves || t < 1 ? 1 : 0.34, seconds, ratio, alpha: alpha * (pose.leaves ? 1 - Math.max(0, (t - 0.8) * 5) : 1) });
       if (!box) light(px, py, 4, { alpha, picked: true }); else if (t >= 1) { boxes.push(box); say(led.name, (box[0] + box[2]) / 2, Math.min(H - 40, box[3] + 16), { bold: 700, size: 14, colour: `rgb(${inkOf(led.colour)})`, alpha, must: true }); say(led.says, (box[0] + box[2]) / 2, Math.min(H - 22, box[3] + 34), { alpha, must: true }); }
-      hits.push({ x: px, y: py, r: long * 0.6, what: { fleet: led.id } }); return;
+      hits.push({ x: px, y: py, r: whole * 0.6, what: { fleet: led.id } }); return;
     }
     if (pose && !pose.leaves) pose = null;
-    const long = clamp(r * 0.3, 26, 62); all.slice(0, ROUND.length).forEach((one, n) => { const px = x + ROUND[n][0] * r, py = y + ROUND[n][1] * r, box = drawFleet(g, ships, (one.few ??= fewOf(one.ships)), { x: px, y: py, way: 10, up: 24, long, burn: 0.34, seconds, ratio, alpha }); if (!box) light(px, py, 2.6, { alpha }); else boxes.push(box); const under = (box ? box[3] : py) + 14; say(one.name, px, under, { bold: 700, size: 13, colour: `rgb(${inkOf(one.colour)})`, alpha, must: true }); say(one.says, px, under + 19, { alpha: alpha * 0.9 }); hits.push({ x: px, y: py, r: Math.max(20, long * 0.9), what: { fleet: one.id } }); });
+    const long = clamp(r * 0.3, 26, 62); all.slice(0, ROUND.length).forEach((one, n) => { const px = x + ROUND[n][0] * r, py = y + ROUND[n][1] * r, box = drawFleet(g, ships, (one.few ??= fewOf(one.ships)), { x: px, y: py, way: 10, up: 24, long: long * ROUND_WORLD, burn: 0.34, seconds, ratio, alpha }); if (!box) light(px, py, 2.6, { alpha }); else boxes.push(box); const under = (box ? box[3] : py) + 14; say(one.name, px, under, { bold: 700, size: 13, colour: `rgb(${inkOf(one.colour)})`, alpha, must: true }); say(one.says, px, under + 19, { alpha: alpha * 0.9 }); hits.push({ x: px, y: py, r: Math.max(20, long * 0.9), what: { fleet: one.id } }); });
     if (all.length > ROUND.length) { say(`and ${all.length - ROUND.length} more fleets`, x, y + r * 1.32, { alpha, bold: 700, must: true }); hits.push({ x, y: y + r * 1.32, r: 26, what: { fleets: all.map((one) => one.id) } }); }
   };
   // What goes round one world. (What is behind it isn't seen.)
