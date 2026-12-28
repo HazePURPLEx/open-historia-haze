@@ -66,6 +66,7 @@ const NEW_UPDATES = [
         "Buy star charts to far worlds where somebody lived long ago. Dig up what they left, sell it to whoever bids, or show it at home.",
         "Every world makes a luxury of its own, and your great cities want them all.",
         "Turn spare food into feasts for people who want something of their own, and spare fuel into starlight fuel for countries.",
+        "Tell your space Advisor what to do with any of them.",
       ],
     }],
   },
