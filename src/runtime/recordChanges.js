@@ -19,7 +19,7 @@ import { normalizeHousehold } from "./household.js";
 import { normalizeCharacter } from "./character.js";
 import { normalizeScience } from "./science.js";
 import { normalizeSchedule } from "./schedule.js";
-import { normalizeCircle, withMetByPlans } from "./circle.js";
+import { normalizeCircle, withDeathDays, withMetByPlans } from "./circle.js";
 import { WANT_KEYS, wantNote } from "./wants.js";
 import { normalizeLaws } from "./laws.js";
 import { normalizeGovernment } from "./government.js";
@@ -820,8 +820,9 @@ const lastBuilt = (before, after) => {
   return { ...(Object.keys(last).length ? { last } : {}), ...(same(was.form, now.form) ? {} : { form: { was: was.form || null, made: now.form || null } }) };
 };
 const PEOPLE_LISTS = ["circle", "household", "phone"];
-export const withRecordChange = (before, given, { id = "", source = "", date = "", round = 0, player = "", messageId = "", undoable = true, at = "", filing = null } = {}) => {
-  if (!given || typeof given !== "object") return given;
+export const withRecordChange = (before, asGiven, { id = "", source = "", date = "", round = 0, player = "", messageId = "", undoable = true, at = "", filing = null } = {}) => {
+  if (!asGiven || typeof asGiven !== "object") return asGiven;
+  const given = withDeathDays(before, asGiven, text(date, 20));
   // What it makes of the people on his lists is part of it: somebody he has now met, in the words of their card. It was worked out only as the
   // world was saved, after this had been written down, and an Undo left it as it was (BUGS.md B-510).
   const settles = undoable !== false && PEOPLE_LISTS.some((key) => given[key] !== before?.[key]) && describeRecordChanges(before, given, { player }).sections.length > 0

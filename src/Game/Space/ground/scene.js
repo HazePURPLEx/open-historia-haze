@@ -100,15 +100,15 @@ const crown = (detail) => {
   g.setAttribute("color", new BufferAttribute(c, 3)); g.computeVertexNormals(); return g;
 };
 
-/** `place`: whose soil it is (soils.js); `seed`: which piece of it; `near`: what lies beside it (near.js); `rings`: how many rings of plots it is levelled for (land.js ringsOf); `shore`: one of the three of Nova Prime (novaLand.js), with nothing to build; `still()`: Reduce motion; `onPick(at)`: a plot pressed, free or built on; `onPace({ fps, … })`: once a second, and with fps 0 when nothing moves and so nothing is drawn; `onSlow()`: this computer can't; `wanted()`: no once he has gone on,
+/** `place`: whose soil it is (soils.js), with `home` as it is as the home of some people; `seed`: which piece of it; `near`: what lies beside it (near.js); `rings`: how many rings of plots it is levelled for (land.js ringsOf); `shore`: one of the three of Nova Prime (novaLand.js), with nothing to build; `still()`: Reduce motion; `onPick(at)`: a plot pressed, free or built on; `onPace({ fps, … })`: once a second, and with fps 0 when nothing moves and so nothing is drawn; `onSlow()`: this computer can't; `wanted()`: no once he has gone on,
     and then it gives null.
     Rejects where the browser has no WebGL 2. */
-export const createGround = async (canvas, { place = "mars", seed = 0, near = "", still = () => false, onPick, onPace, onSlow, fine = true, shore = "", rings = 2, wanted = () => true } = {}) => {
+export const createGround = async (canvas, { place = "mars", seed = 0, near = "", still = () => false, onPick, onPace, onSlow, fine = true, shore = "", rings = 2, home = "", wanted = () => true } = {}) => {
   const net = await laidOut({ many: fine ? 512 : 320, place, seed, near, shore, rings, noise: !grainOf }, wanted); if (!net || !wanted()) return null; if (net.noise) grainOf = net.noise;
   const renderer = new WebGLRenderer({ canvas, antialias: true, powerPreference: "high-performance" }); renderer.toneMapping = CustomToneMapping; renderer.shadowMap.enabled = true; renderer.shadowMap.autoUpdate = false; renderer.shadowMap.type = PCFShadowMap; renderer.info.autoReset = false;
   let gone = false, resting = false, drawn = false; const breathe = () => new Promise((done) => { setTimeout(done); });
   await breathe();
-  const spots = spotRows(net.spots), soil = soilOf(place), scene = new Scene(), camera = new PerspectiveCamera(24, 1, 1, 160), sun = new DirectionalLight(0xffffff, Math.PI), dome = new HemisphereLight(0xffffff, 0xffffff, Math.PI), fill = new AmbientLight(0xffffff, Math.PI);
+  const spots = spotRows(net.spots), soil = soilOf(place, home), scene = new Scene(), camera = new PerspectiveCamera(24, 1, 1, 160), sun = new DirectionalLight(0xffffff, Math.PI), dome = new HemisphereLight(0xffffff, 0xffffff, Math.PI), fill = new AmbientLight(0xffffff, Math.PI);
   const toSun = new Vector3(Math.cos((143 * Math.PI) / 180) * Math.cos((37 * Math.PI) / 180), Math.sin((37 * Math.PI) / 180), Math.sin((143 * Math.PI) / 180) * Math.cos((37 * Math.PI) / 180));
   sun.position.copy(toSun).multiplyScalar(40); sun.castShadow = true; Object.assign(sun.shadow.camera, { left: -15, right: 15, top: 13, bottom: -13, near: 10, far: 70 }); sun.shadow.mapSize.set(fine ? 4096 : 2048, fine ? 4096 : 2048); sun.shadow.bias = -0.0006; sun.shadow.normalBias = 0.018; sun.shadow.intensity = 0.94;
   scene.add(sun, sun.target, dome, fill);
@@ -217,7 +217,8 @@ export const createGround = async (canvas, { place = "mars", seed = 0, near = ""
   const look = (to = {}) => { Object.assign(aim, to); within(); if (still()) Object.assign(view, aim); };
   const ray = new Raycaster(), point = new Vector2();
   const pressed = (at) => at >= 0 && (built.has(at) ? !shown.plots.find((one) => one.at === at)?.theirs : (shown.free || []).includes(at));
-  const plotUnder = (event) => { const box = canvas.getBoundingClientRect(); point.set(((event.clientX - box.left) / box.width) * 2 - 1, 1 - ((event.clientY - box.top) / box.height) * 2); ray.setFromCamera(point, camera); const d = ray.ray.direction, o = ray.ray.origin; if (d.y > -0.01) return -1; const t = (PAD - o.y) / d.y; return plotNear(o.x + d.x * t - MIDDLE.x, o.z + d.z * t - MIDDLE.y, SIZE); };
+  const plotAt = (right, below) => { point.set(right * 2 - 1, 1 - below * 2); ray.setFromCamera(point, camera); const d = ray.ray.direction, o = ray.ray.origin; if (d.y > -0.01) return -1; const t = (PAD - o.y) / d.y; return plotNear(o.x + d.x * t - MIDDLE.x, o.z + d.z * t - MIDDLE.y, SIZE); };
+  const plotUnder = (event) => { const box = canvas.getBoundingClientRect(); return plotAt((event.clientX - box.left) / box.width, (event.clientY - box.top) / box.height); };
   const down = (event) => { canvas.setPointerCapture?.(event.pointerId); moving = { x: event.clientX, y: event.clientY, far: 0, slide: event.button === 2 || event.button === 1 || event.shiftKey }; };
   const move = (event) => {
     if (!moving) { const at = plotUnder(event); canvas.style.cursor = pressed(at) ? "pointer" : "grab"; return; }
@@ -263,6 +264,8 @@ export const createGround = async (canvas, { place = "mars", seed = 0, near = ""
       const rings = Math.max(1, ...shown.plots.filter((one) => !one.theirs).map((one) => cellOf(one.at)?.ring || 0)), yaw = (view.yaw * Math.PI) / 180, back = rings * SIZE * 1.73 + SIZE, mid = at < 0 ? { x: MIDDLE.x + Math.sin(yaw) * back, z: MIDDLE.y - Math.cos(yaw) * back } : spotOf(at);
       where.set(mid.x, PAD + up, mid.z).project(camera); return { x: (where.x + 1) * W / 2, y: (1 - where.y) * H / 2 };
     },
+    /** The plot at `x`, `y` of the canvas that he can press, or -1; and a press on it, for a map that lies under his hand itself (zoom/zoomView.js). */
+    plot(x, y) { const at = plotAt(x / W, y / H); return pressed(at) ? at : -1; }, press: (at) => onPick?.(at),
     resize(w, h) { W = Math.round(w); H = Math.round(h); fit(); if (!first) render(); }, look, get view() { return { ...view }; },
     /** Turned by his hand, by so many points of the window: it goes with the hand, not after it. */
     turn(dx, dy) { aim.yaw -= dx * 0.22; aim.tilt += dy * 0.16; within(); view.yaw = aim.yaw; view.tilt = aim.tilt; }, home: () => look({ ...START }),

@@ -146,6 +146,9 @@ export const headsFor = (world, one, date) => Math.max(0, Math.min(100, reasonsO
 /** Two of his colonies wanted the same find (surprises.js): what the people of one think of him for it, where they speak for themselves: "given" it, "shared" it or "lost" it. */
 export const withArgued = (world, key, how, date) => { const one = factionAt(world, key); return one && !one.left ? put(world, one.id, ({ mood }) => ({ mood: Math.max(0, Math.min(100, mood + DIAL.argued[how])) }), date) : world; };
 
+/** Something he did there that they hold against him (onFoot.js), at once. */
+export const withHeldAgainst = (world, key, points, date) => { const one = factionAt(world, key); return one && !one.left && points > 0 ? put(world, one.id, ({ mood }) => ({ mood: Math.max(0, mood - points) }), date) : world; };
+
 // --- What they ask for, and his answers -------------------------------------------------------------------------------------------------------------
 const percent = (part) => `${Math.round(part * 100)}%`, bound = (mood) => Math.max(0, Math.min(100, mood));
 const put = (world, id, change, pressed = "") => (pressed ? withAgeOn : (now, _date, how) => withAge(now, how))(world, pressed, (age) => ({ factions: list(age.factions).map((raw) => { const one = raw?.id === id && factionsIn(age).find((each) => each.id === id); return one ? tidyFaction({ ...one, ...change(one) }) : raw; }) }));
@@ -295,12 +298,14 @@ const month = (world, day) => {
   }
   return { world: next, happened };
 };
+// Nothing of his is up there, so nobody has taken a side about it: no day counts, neither one a longer skip would stop on nor one it ends on.
+const quiet = (age, all, kept) => !all.length && !kept?.any && !age.colonies.length && !age.fleets.length && !Object.keys(age.regions).length;
 export const factionPart = Object.freeze({
   key: "factions",
   // (Who had said they will go before this skip began. Nobody goes in the same skip they say it in, however long that is: he has always had the chance to answer.)
   begin: (world) => { const { bases, business } = normalizeSpace(world?.hisSpace); return { any: Boolean(bases.length || business), said: new Set(factionsOf(world).filter((one) => one.goes).map((one) => `${one.id} ${one.goes}`)) }; },
   nextDay: (age, from, kept) => {
-    const all = factionsIn(age); if (!all.length && !kept?.any && !age.colonies.length && !age.fleets.length && !Object.keys(age.regions).length) return "";
+    const all = factionsIn(age); if (quiet(age, all, kept)) return "";
     return [nextOf(from), ...all.flatMap((one) => [one.strike, !one.left && kept?.said.has(`${one.id} ${one.goes}`) ? one.goes : ""])].filter(Boolean).sort()[0];
   },
   onDay: (world, day, { kept }) => {
@@ -315,7 +320,7 @@ export const factionPart = Object.freeze({
       next = closed(put(next, one.id, () => ({ goes: "", wants: "", on: "", ...(stays ? {} : { left: day, strike: "", ...(keeps.length ? { of: one.of.filter((key) => !keeps.includes(key)) } : {}) }) })), one, day);
       if (stays) tell(one.id, "stayed", `${name} have thought better of it, and stay with you`); else tell(one.id, "left", `${name} have gone their own way, with what is theirs`);
     }
-    if (isTheirDay(day)) { const done = month(next, day); next = done.world; happened.push(...done.happened); }
+    if (isTheirDay(day) && !quiet(ageOf(next), factionsOf(next), kept)) { const done = month(next, day); next = done.world; happened.push(...done.happened); }
     return { world: next, happened };
   },
   month: (world, date) => factionsOf(world).filter(({ kind }) => kind === "company" || kind === "countries").map((one) => ({ key: one.id, faction: one.id, name: one.name, amount: monthOfFaction(world, one, date) })),

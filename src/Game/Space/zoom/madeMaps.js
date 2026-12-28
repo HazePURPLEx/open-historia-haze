@@ -30,8 +30,8 @@ const STYLES = {
   broken: (c, p, g, x, y, z) => { const near = Math.hypot(x - 0.8, y - 0.3, z - 0.52) + (g.n - 0.5) * 0.5, all = STYLES.craters(c, p, g); return mix(mix(all, [176, 58, 18], soft(0.66, 0.52, near)), [255, 206, 120], soft(0.44, 0.2, near)); },
   melted: (c, p, g, x) => { const side = soft(0, 0.6, x + g.bend * 0.8 + (g.n - 0.5) * 0.7), sheet = 0.06 + 0.8 * lines(g, 2.4, 0.66, 0.97, 3); hot = Math.max(side * sheet * soft(0.5, -0.1, g.up), lines(g, 1.8, 0.92, 0.98) * 0.7); return mix(c, p[3], hot); },
 };
-export function* madeMaps({ key, kind }, w = 768, h = 384) {
-  const { at: groundAt } = madeGround({ key, kind }), { paint, style } = typeOf({ key, kind }), colours = paint.map(rgb), [low, mid, high] = colours, lay = STYLES[style] || STYLES[""];
+export function* madeMaps({ key, kind, home = "" }, w = 768, h = 384) {
+  const { at: groundAt } = madeGround({ key, kind }), { paint, style } = typeOf({ key, kind, home }), colours = paint.map(rgb), [low, mid, high] = colours, lay = STYLES[style] || STYLES[""];
   const heights = new Uint8ClampedArray(w * h * 4), rivers = new Uint8ClampedArray(w * h * 4), base = new Uint8ClampedArray(w * h * 4);
   for (let row = 0; row < h; row += 1) {
     const la = (0.5 - (row + 0.5) / h) * Math.PI, y = Math.sin(la), r = Math.cos(la);

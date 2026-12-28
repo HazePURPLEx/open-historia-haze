@@ -4,7 +4,7 @@ import test from "node:test";
 import { fortuneOf } from "../../character.js";
 import { FIRST_DESIGN, withDesign } from "./design.js";
 import { himOn, wayFor } from "./him.js";
-import { fliesRound, flownShip, OWN_SHIPS, ownShipNeeds, ownShipPrice, ownShips, pilotPart, shipNamed, waysToFly, withLanding, withOwnTrip, withShipBought, withShipFlown } from "./pilot.js";
+import { fliesRound, flownShip, OWN_SHIPS, ownShipNeeds, ownShipPrice, ownShips, pilotPart, shipNamed, wayToFly, shipAt, withShipAt, withLanding, withOwnTrip, withShipBought, withShipFlown } from "./pilot.js";
 import { ageOf, normalizeAge } from "./record.js";
 import { goingHome, settleSpaceOnly, stoppedOf } from "./stopped.js";
 
@@ -30,18 +30,24 @@ test("the record is as small as it can be, and nothing in it is lost", () => {
   const { pilot } = ageOf(owned()); assert.deepEqual(pilot, { ships: [{ id: "own-1", kind: "kestrel", on: DAY }], flies: "own-1" });
   assert.equal(normalizeAge({ pilot: { ships: [] } }), null); assert.equal(ageOf(world()).pilot, null); assert.equal(normalizeAge({ pilot: { ships: [{ id: "own-1", kind: "later", on: DAY, gun: "x" }], flies: "own-1" } }).pilot.ships[0].gun, "x");
 });
-test("a ship of his own takes him where one of his fleets would, and the Earth stops as he leaves it", () => {
+test("a ship of his own takes him where one of his fleets would, and the Earth goes on meanwhile", () => {
   assert.ok(wayFor(world({ found: NEAR }), "moon", DAY).ship); const his = owned({ found: NEAR }); assert.equal(fliesRound(his, DAY), "earth");
-  const ways = waysToFly(his, DAY), moon = ways.find(({ place }) => place === "moon"); assert.ok(ways[0].here && ways[0].place === "earth"); assert.ok(moon.arrives > DAY); assert.ok(ways.some(({ place, problem }) => place === "mars" && !problem));
-  const gone = withOwnTrip(his, "moon", when); assert.equal(gone.problem, undefined); assert.equal(gone.due, moon.arrives); assert.equal(stoppedOf(gone.world).since, DAY); assert.equal(fliesRound(gone.world, DAY), "");
+  const moon = wayToFly(his, "moon", DAY); assert.ok(wayToFly(his, "earth", DAY).here); assert.ok(!moon.here && moon.arrives > DAY); assert.equal(wayToFly(his, "mars", DAY).problem, undefined); assert.equal(wayToFly(his, "orbit", DAY), null);
+  const gone = withOwnTrip(his, "moon", when); assert.equal(gone.problem, undefined); assert.equal(gone.due, moon.arrives); assert.equal(stoppedOf(gone.world), null); assert.equal(fliesRound(gone.world, DAY), "");
   const { world: there, to } = settleSpaceOnly(gone.world, ME, DAY, gone.due); assert.equal(to, gone.due); assert.equal(fliesRound(there, to), "moon"); assert.equal(himOn(there, to).state, "there"); assert.equal(ageOf(there).been.moon, to);
-  // On to Mars from there: it is stopped already, since the day he left.
-  const on = withOwnTrip(there, "mars", { ...when, date: to }); assert.equal(stoppedOf(on.world).since, DAY); assert.ok(on.due > to);
-  assert.ok(goingHome(there, to).due > to); assert.equal(waysToFly(there, to)[0].arrives, goingHome(there, to).due); assert.ok(withOwnTrip(there, "earth", { ...when, date: to }).problem); assert.ok(withOwnTrip(world({ found: NEAR }), "moon", when).problem);
+  // On to Mars from there, or home.
+  const on = withOwnTrip(there, "mars", { ...when, date: to }); assert.equal(on.problem, undefined); assert.ok(on.due > to);
+  assert.ok(goingHome(there, to).due > to); assert.equal(wayToFly(there, "earth", to).arrives, goingHome(there, to).due); assert.deepEqual(withOwnTrip(there, "earth", { ...when, date: to }), goingHome(there, to)); assert.ok(withOwnTrip(world({ found: NEAR }), "moon", when).problem);
+});
+test("where his ship is stays in the save, for the world he is at himself", () => {
+  const his = owned({ found: NEAR }); assert.equal(shipAt(his, DAY), null); const none = world(); assert.equal(withShipAt(none, { place: "earth", lng: 1, lat: 2 }, when), none); assert.equal(withShipAt(his, { place: "earth" }, when), his);
+  const over = withShipAt(his, { place: "earth", lng: 12.3456, lat: -7 }, when); assert.deepEqual(shipAt(over, DAY), { place: "earth", lng: 12.35, lat: -7, landed: false }); assert.deepEqual(shipAt(withShipAt(his, { place: "earth", lng: 12.3456789, lat: -7, landed: true, turn: 91.4 }, when), DAY), { place: "earth", lng: 12.34568, lat: -7, landed: true, turn: 91 }); assert.deepEqual(pilotPart.moved(ageOf(his), ageOf(over)), []);
+  assert.deepEqual(normalizeAge(over.hisSpace.age).pilot.at, ageOf(over).pilot.at); assert.equal(normalizeAge({ pilot: { ...ageOf(over).pilot, at: { place: "earth" } } }).pilot.at, undefined);
+  const gone = withOwnTrip(over, "moon", when), { world: there, to } = settleSpaceOnly(gone.world, ME, DAY, gone.due); assert.equal(shipAt(there, to), null);
 });
 test("he comes down at any place of his on the world he flies round, the same day", () => {
   const his = owned({ found: NEAR }), space = { ...his, hisSpace: { ...his.hisSpace, age: { ...his.hisSpace.age, colonies: [{ id: "col-1", name: "Ares", place: "mars", spot: 0, since: "2029-01-01", people: 400 }, { id: "col-2", name: "Vesta", place: "mars", spot: 1, since: "2029-02-01", people: 40 }] } } };
-  const gone = withOwnTrip(space, "mars", when), { world: there, to } = settleSpaceOnly(gone.world, ME, DAY, gone.due); assert.equal(himOn(there, to).at, "col-1");
+  const gone = withOwnTrip(space, "mars", when), { world: there, to } = settleSpaceOnly(gone.world, ME, DAY, gone.due); assert.equal(himOn(there, to).at, "col-1"); assert.equal(ageOf(withOwnTrip(space, "mars", when, "col-2").world).him.at, "col-2");
   const down = withLanding(there, "col-2", { ...when, date: to }); assert.equal(himOn(down.world, to).at, "col-2"); assert.equal(himOn(down.world, to).state, "there"); assert.equal(withLanding(down.world, "col-2", { ...when, date: to }).world, down.world); assert.equal(withLanding(his, "", when).world, his);
 });
 test("his own design is one more ship to fly, for nothing, once he has bought any", () => {

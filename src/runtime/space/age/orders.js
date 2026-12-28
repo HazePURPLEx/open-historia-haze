@@ -26,6 +26,8 @@ import { hasPost, whoCanGovern, withGovernor } from "./governors.js";
 import { withSeaName } from "./green.js";
 import { isGone } from "./gone.js";
 import { himOn, whoCanCome, withHim, withHimHome, withHisStay } from "./him.js";
+import { goodsOfTrade, withLissPresent, withLissTrade, withLissTreaty, withoutLissTreaty } from "./liss.js";
+import { LINES } from "./lines.js";
 import { NOVA_STAR } from "./novaWorld.js";
 import { runnerSaid, whoCanRun } from "./people.js";
 import { asksOf, PROGRAMME_COUNTRIES, withGiven } from "./programmes.js";
@@ -210,6 +212,11 @@ const toFaction = (world, said, { player, when }) => {
   const answer = { give: "give", trade: "trade", refuse: "no" }[fold(said.do)]; if (answer) return withFactionAnswer(world, player, one.key, answer, when);
   return { present: withGift, "win back": withWonBack }[fold(said.do)]?.(world, player, one.key, when) || no("Say give, trade, refuse, present or win back.");
 };
+// (Goods by what they are today, or by their line: "titanium", "building".)
+const toLiss = (world, said, { player, when }) => {
+  const goods = goodsOfTrade(world, when.date).flatMap(({ key, name }) => [{ key, name }, { key, name: LINES.find((line) => line.key === key).name }]), good = (name) => amongst(goods, name).row?.key || "";
+  return { trade: () => withLissTrade(world, player, { want: good(said.want), give: good(said.give) }, when), present: () => withLissPresent(world, player, when), sign: () => withLissTreaty(world, when), end: () => withoutLissTreaty(world, when) }[fold(said.do)]?.() || no("Say trade, present, sign or end.");
+};
 // --- His rare goods -------------------------------------------------------------------------------------------------------------------------------------
 const loadsIn = (said) => Math.floor(Number(String(said.loads ?? "").replace(/[,\s]/g, "").replace(/loads?$/i, ""))) || 0;
 // (Told when there was use, or enough to spare, for fewer than he said.)
@@ -245,7 +252,7 @@ const fuel = (world, said, { when, countries }) => {
   const to = oneOf(stop ? fuelBuyers(world, when.date).map(({ country }) => country) : wantFuel(world, when.date), countries, said.to); return to.problem ? to : (stop ? withFuelStopped : withFuelSold)(world, to.key, when);
 };
 const DOES = Object.freeze({
-  research, build, settle, split, spread, "run by": runBy, fleet: fleetTold, him: himself, name: named, answer: answered, faction: toFaction, sow, crystals, relic, make, feast, fuel,
+  research, build, settle, split, spread, "run by": runBy, fleet: fleetTold, him: himself, name: named, answer: answered, faction: toFaction, liss: toLiss, sow, crystals, relic, make, feast, fuel,
   chart: (world, _said, { player, when }) => withChart(world, player, when),
   people: (world, said, { player, when }) => { const home = homeCalled(world, said.to); return home.problem ? no(home.problem) : asHome(world, home.key, when.date, (own, id) => { const done = withSettlers(own, player, { colony: id, many: numberOf(said.count || 10) }, when); return { ...done, more: done.on ? `There on ${dayIn(done.on)}` : "" }; }); },
   calling: (world, said, { when }) => { const home = homeCalled(world, said.colony); return home.problem ? no(home.problem) : asHome(world, home.key, when.date, (own, id) => (CALLINGS[fold(said.for)] ? withCalling(own, id, fold(said.for), when) : { problem: "Choose what it is for." })); },

@@ -672,6 +672,7 @@ const ScriptedEventsEditor = ({
               <div style={{ color: "rgba(255,255,255,0.42)", fontSize: "0.66rem", lineHeight: 1.45, marginTop: "0.16rem" }}>
                 Optional. If this event fires, the game picks exactly one outcome and remembers it permanently. Outcomes inherit the event wording mode above. <strong>Weight is relative, not a percentage:</strong> 3 / 1 / 1 means 60% / 20% / 20%.
               </div>
+              {event.vote && <div style={{ color: "rgba(255,255,255,0.75)", fontSize: "0.72rem", lineHeight: 1.45, marginTop: "0.35rem" }}><strong>This event is a vote.</strong> Whoever is ahead on its day has won: each weight is where that side stands if nobody steps in, never a chance.</div>}
             </div>
             <button type="button" className="oh-tap-row" style={buttonStyle(styles)} onClick={() => patchEvent(index, { outcomes: [...array(event?.outcomes), makeOutcome()] })}>+ Add outcome</button>
           </div>
@@ -681,6 +682,7 @@ const ScriptedEventsEditor = ({
             )}
             {array(event.outcomes).map((outcome, outcomeIndex) => {
               const chance = outcomeChanceText(event.outcomes, outcomeIndex);
+              const voted = !event.vote ? "" : event.vote.of ? "how many of its MPs, if nobody steps in" : "its share of the votes, if nobody steps in";
               const hasText = Boolean(clean(outcome?.text));
               return (
                 <div key={outcome.id || outcomeIndex} style={{ border: "1px solid rgba(255,255,255,0.06)", borderRadius: "9px", padding: "0.55rem" }}>
@@ -690,7 +692,7 @@ const ScriptedEventsEditor = ({
                       <input aria-label="Outcome id" style={styles.inputStyle} value={outcome.id || ""} onChange={(e) => { const rows=[...array(event.outcomes)]; rows[outcomeIndex]={...outcome,id:e.target.value}; patchEvent(index,{outcomes:rows}); }} placeholder="outcome-id" />
                     </div>
                     <div>
-                      <label style={styles.fieldLabelStyle}>Weight <span style={{ color: "rgba(255,255,255,0.35)", fontWeight: 500 }}>({chance} chance)</span></label>
+                      <label style={styles.fieldLabelStyle}>Weight <span style={{ color: "rgba(255,255,255,0.35)", fontWeight: 500 }}>({voted || `${chance} chance`})</span></label>
                       <input aria-label="Outcome weight" title="Relative chance compared with the other outcomes. 0 means this outcome can never be selected." type="number" min="0" step="0.1" style={styles.inputStyle} value={outcome.weight ?? 1} onChange={(e) => { const rows=[...array(event.outcomes)]; rows[outcomeIndex]={...outcome,weight:Number(e.target.value)}; patchEvent(index,{outcomes:rows}); }} />
                     </div>
                     <button type="button" className="oh-tap-row" style={buttonStyle(styles,{color:"#fecaca"})} onClick={() => patchEvent(index,{outcomes:array(event.outcomes).filter((_,row)=>row!==outcomeIndex)})}>Remove</button>

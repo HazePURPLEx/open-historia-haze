@@ -53,6 +53,173 @@ import { RELEASES } from "./notesReleases.js";
 // The updates since the notice existed, newest first (new ones at the top); with the past (notesPast.js) they
 // make UPDATES, newest first by date.
 const NEW_UPDATES = [
+  // Fleets and pirates that shoot back (docs/integration/space-age/next/battles.md).
+  {
+    id: "2027-01-space-battles",
+    kind: "major",
+    date: "2026-12-28",
+    banners: [{
+      theme: "spaceBattle",
+      title: "Battles in space",
+      lead: "Fly your own ship into the fight, with your fleet beside you. Shields flare, hulls break, and the pirates shoot back.",
+      sections: [
+        { heading: "Take the controls", icon: "ship", items: ["Fly to where the pirates live, or to a road they are about to raid, and press F to fight.", "Put your power into guns, shield or engine, and tell your fleet whom to attack."] },
+        { heading: "Or send a fleet", icon: "chess", items: ["When pirates are on their way, you are asked who goes, and you see how strong each side is."] },
+        { heading: "What it wins and costs", icon: "coins", items: ["Take their base and all it holds, and sell what is left of their ships. Beaten warships are mended in a month, and you never die."] },
+        { heading: "Where to find it", icon: "map", items: ["Open Space and press Fleets, for your own ship and your last battles. Every number is under Rules & AI."] },
+      ],
+      button: "To the stars",
+    }],
+  },
+  // Votes a scenario writes itself, and stepping in to one from its card (runtime/scenarioVotes.js, stepIn.js; scripts/scenarios/rise-to-power/brexit.mjs).
+  {
+    id: "2026-12-brexit-you-can-change",
+    kind: "major",
+    date: "2026-12-28",
+    banners: [{
+      theme: "division",
+      title: "Brexit you can change",
+      lead: "In Fate: Rise to Power, Britain votes its way out of the European Union on the real days, by the real numbers. Leave it alone and it goes as it did. Step in, and it doesn't have to.",
+      sections: [
+        { icon: "flag", heading: "Eight votes", items: ["The referendum of June 2016, then Parliament's votes from 2017 to 2020.", "Each hangs on the one before. Britain can stay, leave with a deal, stay close, leave with nothing or vote again."] },
+        { icon: "gear", heading: "Step in", items: ["Open Timeline and press the vote. Each button says what it does before you press it.", "Spend money, let your companies speak up, win MPs over, or have your politicians vote your way."] },
+        { icon: "star", heading: "Or order it", items: ["With enough behind you to demand the country, you say how it goes. If you lead it, you decide.", "Every price is on the Rules & AI page, to change or delete."] },
+      ],
+    }],
+  },
+  // Fleets sent by a press on the map of space (src/Game/Space/send/).
+  {
+    id: "2026-12-send-fleets-on-the-map",
+    kind: "minor",
+    date: "2026-12-28",
+    banners: [{
+      title: "Send your fleets on the map",
+      items: [
+        "Press a fleet on the map of space, then press the planet, moon or star it should go to. It sets off at once.",
+        "Point at a place first and you see the way there and the day it arrives.",
+        "The fleet stays picked while you zoom out, so you can send it to another star too.",
+        "Changed your mind? Press \"Take it back\" on the card. Trade, settlers and war are still ordered on the Fleets page.",
+      ],
+    }],
+  },
+  // From space to the ground in one flight, and the keys that swap ship, map and menus (docs/integration/space-age/next/space-to-ground.md, flying.md).
+  {
+    id: "2026-12-down-to-the-ground",
+    kind: "minor",
+    date: "2026-12-28",
+    banners: [{
+      title: "Fly down and land",
+      items: [
+        "Point your ship at a world you have a place on and fly down through the clouds to the ground, with no loading screen on the way.",
+        "Set down on the pad of your city or on open ground beside it, get out, and walk in.",
+        "Outside you have everything you have in a city: your things, your weapons, and people to talk to.",
+        "Your ship stands where you left it. Climb in and hold W to lift off again.",
+        "Press M to swap between your ship and the map of space, and Tab for your phone, your people and your fleets. Time waits while you read.",
+      ],
+    }],
+  },
+  // The same buttons on every place's card (src/Game/Getting/).
+  {
+    id: "2026-12-one-way-anywhere",
+    kind: "minor",
+    date: "2026-12-28",
+    banners: [{
+      title: "One way to get anywhere",
+      items: [
+        "Zoom in, press a place, go there. It works the same on the Earth's maps and in Space, and the buttons are at the top of every card.",
+        "Go there: you travel, and the card says on what day you arrive. On the Earth you are there the same day, in any town you choose.",
+        "Fly there: in your own ship, from wherever you are.",
+        "Walk here: in a colony of yours, once you are in it.",
+        "Stay a week, a month or until you say, or make it your home. Your plans go on where you are.",
+      ],
+    }],
+  },
+  // Deliveries, rescues, bounties and smuggling (docs/integration/space-age/next/jobs.md).
+  {
+    id: "2026-12-jobs-in-space",
+    kind: "major",
+    date: "2026-12-28",
+    banners: [{
+      theme: "spaceAge",
+      scene: "jobs",
+      title: "Jobs and bounties",
+      lead: "Every place in space has a job board now. The work comes from what is really going on in your game, and you fly it yourself.",
+      sections: [
+        { heading: "Take a job", icon: "map", items: ["Open Space and press a world, or a colony of yours. You need a ship of your own, and loads are taken where they lie."] },
+        { heading: "Fly it", icon: "star", items: ["Fly there from the card, then press Begin. You are paid once it is done, and only for the loads that arrive.", "A bounty hides among the rocks and shoots back once you find it."] },
+        { heading: "Against the law", icon: "swords", items: ["Pirates have boards of their own. If a patrol catches you, you lose what you carry and the pay, never your ship."] },
+        { heading: "The rules", icon: "calendar", items: ["New jobs come on the first of the month, and each has a last day. Every number is under Rules & AI."] },
+      ],
+      button: "To the stars",
+    }],
+  },
+  // Walking in one's own colonies (docs/integration/space-age/next/walking.md).
+  {
+    id: "2026-12-walk-here",
+    kind: "minor",
+    date: "2026-12-28",
+    banners: [{
+      title: "Walk in your own colonies",
+      items: [
+        "Travel to one of your colonies, open its card and press Walk here: you go through its streets on foot, with the buildings you put there.",
+        "Meet the people who live there. Stand near somebody and press E to talk to them, by typing, as on your phone.",
+        "Under glass domes the locks let you out in your suit. Where you have made the air good, you just walk on.",
+        "Every world pulls as hard as it really does, so on the Moon you jump high. Where there is no air you see the stars by day.",
+        "An hour of the day takes a minute while you walk. The light goes with it, and of an evening the bar opens and others are out.",
+        "Press I for your things, and 1 to 9 for the weapons you have with you. What you do counts: the dead stay dead, and a broken dome has to be mended. It is one change, with its Undo.",
+      ],
+    }],
+  },
+  // Weapons among his things (docs/integration/space-age/next/arms.md).
+  {
+    id: "2026-12-weapons-you-carry",
+    kind: "minor",
+    date: "2026-12-28",
+    banners: [{
+      title: "Weapons you carry",
+      items: [
+        "Own a pistol, a shotgun, a rifle, a long rifle, a coil rifle or a beam rifle, and carry it like anything else: in your hand, in a holster, in your backpack, or left at home.",
+        "The black market on your phone sells the first four. The armoury of a garrison in one of your colonies sells all six.",
+        "Build one yourself in your Workshop: say which weapon it is, and it goes among your Things when it is done.",
+        "Is something you already own a weapon? Press it among your Things, then Change, and say which.",
+        "Mended: press any building or free plot in a colony on the ground, and its card opens.",
+      ],
+    }],
+  },
+  // Live time on Earth beside the skips (docs/integration/live-time).
+  {
+    id: "2026-12-live-time",
+    kind: "minor",
+    date: "2026-12-28",
+    banners: [{
+      title: "Time runs by itself",
+      items: [
+        "Pause, Play and Fast stand on the date bar, beside the skips: a day a second, or a month a second.",
+        "Your companies, the votes, the wars, the countries and the people in your life all move day by day while you watch.",
+        "What happens is told on its own day. Time stops by itself on the day of a vote and when something needs your answer.",
+        "Space goes by the same clock: your colonies and fleets move while you watch, and the Earth goes on while you fly.",
+        "It asks the AI nothing. Actions you have written still wait for a skip.",
+        "Undo takes you back to where you pressed Play, or to the last month it kept.",
+      ],
+    }],
+  },
+  // The first signs of somebody else out there (docs/integration/space-age/next/others.md).
+  {
+    id: "2026-12-not-of-the-earth",
+    kind: "minor",
+    date: "2026-12-28",
+    banners: [{
+      title: "You're not alone out there",
+      items: [
+        "Your first town off the Earth finds something nobody on the Earth could have made. Later a signal comes in that nobody can read, and then a white ship that only watches. Let it, or raise your guns.",
+        "Send people to live at another star, and somebody comes to speak with you. Or find them yourself: fly your own ship to a star where somebody lives, and they meet you there.",
+        "Trade with them, send them presents and sign a treaty, on the new page Aliens in Space. Every reason they like you or don't is shown there.",
+        "Plants and animals live on many worlds of other stars. All you find stand in the book of life, under Life in Space, each with a picture.",
+        "Thirty young peoples live in the galaxy. Meet them and see what they look like, then leave them alone, watch them, trade with them or help them on.",
+        "Every people has a home like no other world. Meet them, and you see it as it is, on the map and from your own ship: rings of forest, seas of floating leaves, a whole planet of terraces.",
+      ],
+    }],
+  },
   // Dev mode, its second part (docs/integration/dev-mode/README.md).
   {
     id: "2026-12-dev-mode-anything",

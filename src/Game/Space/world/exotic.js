@@ -1,6 +1,7 @@
 /*! Open Historia — how the exotic worlds round other stars look © 2026 Nicholas Krol, AGPL-3.0-or-later (see LICENSE). */
 // Which world is which is runtime/space/age/exotic.js, and what it gives him exoticGifts.js there. Pure.
 import { exoticKey, EXOTICS, SECOND } from "../../../runtime/space/age/exotic.js";
+import { YOUNG, youngBall } from "./youngGl.js";
 
 const row = (exotic, more = {}) => Object.freeze({ exotic, name: EXOTICS[exotic]?.name || "", ...more });
 // `odd`: how its ball is drawn (globeGl.js). `locked`: one side always faces its star; how far round it he first sees it from. `side`: where the light comes from when he is close, for what is best
@@ -17,6 +18,19 @@ export const EXOTIC = Object.freeze({
   vast: row("vast", { wide: 2.3, globe: "cream" }),
   // (The other of twin worlds: dry and red beside the blue one.)
   [SECOND]: row(SECOND, { wide: 1.4, paint: ["#5e2415", "#a9532c", "#d99a68", "#7a3420"], style: "dunes", sea: [1, 1, 1] }),
+});
+// The homes of the other peoples (homesGl.js, youngGl.js), under the names runtime/space/age/homes.js gives them. `air`: air and warmth as it is drawn from near by. Seen as a small ball it has
+// its `paint` and `sea`, with `water` (0 to 100) and `haze` in place of the world's own.
+const ball = (odd, paint, more = {}) => row("", { odd, side: [-0.74, 0.34, 0.52], paint, style: "patches", sea: [1, 1, 1], air: [55, 60, 0, 0], water: 0, haze: 0, ...more });
+export const HOME_LOOKS = Object.freeze({
+  kept: ball(11, ["#5c5e60", "#85868a", "#a5a6a8", "#2c4a5c"], { side: [-0.8, 0.22, 0.34], air: [52, 50, 0, 0] }),
+  forge: ball(12, ["#0c0a0a", "#1c1817", "#332a26", "#ff7a22"], { side: [-0.7, 0.4, 0.45], air: [0, 40, 0, 0], style: "strata" }),
+  mind: ball(13, ["#0e1114", "#1c2126", "#30383f", "#8fd0e4"], { wide: 1.1, side: [-0.75, 0.42, 0.45], air: [0, 40, 0, 0], style: "cracks" }),
+  hurn: ball(14, ["#5c2312", "#a04a24", "#c27a48", "#6e2c18"], { side: [-0.8, 0.3, 0.3], air: [14, 55, 3, 0], style: "dunes" }),
+  liss: ball(15, ["#1f7f86", "#48b0a8", "#d8d2b0", "#5a8a5c"], { wide: 1.35, side: [-0.62, 0.4, 0.62], air: [80, 75, 95, 40], sea: [1, 2, 1.7], water: 84, haze: 60 }),
+  thrum: ball(16, ["#1d1511", "#3a2a20", "#5a4434", "#e8862a"], { wide: 1.35, side: [-0.7, 0.45, 0.45], air: [0, 40, 0, 0], style: "cracks" }),
+  ouranth: ball(17, ["#4a2a14", "#a8571c", "#f0a040", "#39424e"], { wide: 1.25, side: [-0.75, 0.45, 0.42], air: [0, 40, 0, 0] }),
+  ...Object.fromEntries(YOUNG.map((_, n) => { const { thin, paint, ...more } = youngBall(n + 1); return [`y${n + 1}`, ball(101 + n, paint, { ...more, ...(thin ? { air: [30, 60, 0, 0] } : {}) })]; })),
 });
 /** How an exotic world looks, or null for any other. */
 export const exoticOf = (world) => EXOTIC[exoticKey(world)] || null;

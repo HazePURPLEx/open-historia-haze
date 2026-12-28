@@ -197,7 +197,8 @@ export const syncPeople = (given, { date = "" } = {}) => {
     if (!thread?.author || line(thread.country, 80)) continue;
     const key = foldName(thread.author);
     textedOn.set(key, latest(textedOn.get(key), ...list(thread.messages).map((message) => message?.date)));
-    texters.set(key, new Set([...(texters.get(key) || []), ...list(thread.messages).map((message) => (message?.from === "player" ? "him" : "them"))]));
+    // (A word with a barman or whoever he stopped in a street, `here`, isn't being in touch.)
+    texters.set(key, new Set([...(texters.get(key) || []), ...list(thread.messages).filter((message) => !message?.here).map((message) => (message?.from === "player" ? "him" : "them"))]));
   }
 
   // The last day he and they were together, by the records that say so by themselves: a plan with them that came off, a night of theirs. (Two dinners, a

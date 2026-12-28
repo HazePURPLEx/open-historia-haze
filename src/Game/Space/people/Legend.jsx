@@ -44,7 +44,7 @@ export function LegendCard({ world, onPick }) {
     <article><button type="button" className="oh-win-quiet" onClick={() => onPick("")}>‹ People</button><small>Your legend</small><LegendTop world={world} /></article>
     <article>
       <small>Your great days</small>
-      {all.length ? <LegendRows world={world} days={all.slice(0, shown)} onDay={days} /> : <p>None yet. The first of your people on another world, a new star, a world turned green and a pirates&apos; base taken are great days. Each stays here for good.</p>}
+      {all.length ? <LegendRows world={world} days={all.slice(0, shown)} onDay={days} /> : <p>None yet. The first of your people on another world, a new star, somebody not of the Earth, a world turned green and a pirates&apos; base taken are great days. Each stays here for good.</p>}
       {all.length > shown && <button type="button" className="oh-win-quiet" onClick={() => setShown(all.length)}>{`Show all ${all.length}`}</button>}
     </article>
   </>;
@@ -71,7 +71,7 @@ export function GreatDay({ world, when, said, onPeople }) {
 }
 
 // --- One day --------------------------------------------------------------------------------------------------------------------------------------------
-const plateSaid = (one) => (one.what === "you" ? "Stood here" : up(GREAT[one.what].told(one)));
+const plateSaid = (one) => (one.what === "you" ? "Stood here" : one.what === "met" ? `First met ${one.home}` : up(GREAT[one.what].told(one)));
 // Who stands there in bronze: { who, name, age, from }, or his own look.
 const inBronze = (world, date, of, player, own) => {
   if (of === "you") return [{ who: "him", name: player, ...(own ? { shape: own.shape || {}, look: own.look || {} } : { age: null, from: "" }) }];

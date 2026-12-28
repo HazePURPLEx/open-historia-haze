@@ -85,3 +85,7 @@ public/sounds-local/
 
 # What Python keeps of the tools it has run.
 __pycache__/
+
+# The test page of scripts/space-age/land-test/build.mjs — a build output.
+dist-land-test/
+dist-jobs-test/

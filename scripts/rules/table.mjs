@@ -89,6 +89,8 @@ runtime/rostraLife.js|placeFeed|Rostra
 runtime/advisorRostra.js|advisor|Rostra
 runtime/phoneTexts.js|chatRules|Texts and calls
 runtime/phoneReplies.js|chatRules|Texts and calls
+runtime/talk/told.js|chatRules|Talking face to face
+runtime/talk/dealer.js|chatRules|Talking face to face|heardOf,dealerBlock
 runtime/settingUp.js|advisor|Setting something up
 runtime/schedule.js|advisor|His diary
 runtime/ventures.js|simulationRules|His businesses

@@ -119,6 +119,12 @@ const scriptedResolutionEntry = (state, eventId) => {
   return id ? record(state)[id] || null : null;
 };
 
+// One that was voted on (runtime/votes.js) is as the vote went: the side that won is its outcome, by that outcome's own id where the scenario wrote the vote.
+const votedEntry = (world, eventId) => {
+  const vote = array(world?.votes).find((entry) => text(entry?.id) === text(eventId) && entry?.result);
+  return vote ? { outcome: "fired", selectedOutcomeId: text(array(vote.def?.sides).find((side) => side?.name === vote.result.side)?.id) || text(vote.result.side) } : null;
+};
+
 const effectiveRegionController = (world, condition) => {
   const regionId = text(condition?.regionId);
   if (!regionId) return "";
@@ -293,14 +299,14 @@ export const evaluateScriptedEventCondition = (conditionInput, world = {}, { scr
   case "scripted_event_fired":
   case "scripted_event_skipped": {
     if (!text(condition.eventId)) return { matched: false, reason: "missing scripted event id" };
-    const prior = scriptedResolutionEntry(scriptedEventState, condition.eventId);
+    const prior = votedEntry(world, condition.eventId) || scriptedResolutionEntry(scriptedEventState, condition.eventId);
     if (!prior || !["fired", "skipped"].includes(lower(prior.outcome))) return { matched: false, reason: "referenced scripted event unresolved" };
     return { matched: lower(prior.outcome) === (type === "scripted_event_fired" ? "fired" : "skipped"), reason: "" };
   }
   case "scripted_outcome_selected":
   case "scripted_outcome_not_selected": {
     if (!text(condition.eventId) || !text(condition.outcomeId)) return { matched: false, reason: "missing scripted event or outcome id" };
-    const prior = scriptedResolutionEntry(scriptedEventState, condition.eventId);
+    const prior = votedEntry(world, condition.eventId) || scriptedResolutionEntry(scriptedEventState, condition.eventId);
     if (!prior || !["fired", "skipped"].includes(lower(prior.outcome))) return { matched: false, reason: "referenced scripted event unresolved" };
     if (lower(prior.outcome) !== "fired") return { matched: type === "scripted_outcome_not_selected", reason: "" };
     if (!text(prior.selectedOutcomeId)) return { matched: false, reason: "referenced scripted event has no selected outcome" };
@@ -415,6 +421,8 @@ const selectWeightedOutcome = (event, random) => {
   const weights = Object.fromEntries(outcomes.map((entry) => [text(entry.id), entry.weight]));
   const total = outcomes.reduce((sum, entry) => sum + entry.weight, 0);
   if (!(total > 0)) return { error: "outcome weights total zero" };
+  // (A vote in a game that counts none goes as it stands: no chance in it.)
+  if (event?.vote) return { selected: outcomes.reduce((most, entry) => (entry.weight > most.weight ? entry : most)), roll: 0, weights };
   const sample = Number(random?.());
   const roll = Number.isFinite(sample) ? Math.max(0, Math.min(0.999999999999, sample)) : 0.5;
   let cursor = roll * total;

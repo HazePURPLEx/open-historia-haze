@@ -1,0 +1,98 @@
+# Weapons he carries (shooting is a trial; owning them is built, not joined)
+
+28 December 2026. The owner asked at 17:59 for "a weapon system" that links into the inventory system, saw the first test page, and answered at 18:29: "that is amazing", "have no limits placed please you can shoot anyone or anything", and that a dome can be shot and leak, "which should carry major risk". This is that version. There are two parts. **Owning weapons** is built into the game on this branch: shops, garrison, Workshop, inventory. **Shooting** is a test page, and comes into the game when walking does, which isn't in it yet. Nothing new is told to the AI.
+
+## What there is
+
+Built on the walk (`walking.md`, `ce220e820`), and since the evening of 28 December with jumping in its `walker.js` and `solid.js`.
+
+| File | What it does |
+| --- | --- |
+| `src/runtime/carriedArms.js` | The six kinds and their numbers (`ARMS`), and which of his things are weapons that are with him. Pure, tested. |
+| `src/runtime/character.js` | One line: an item keeps its weapon mark. |
+| `src/Game/Space/arms/shooter.js` | One weapon in use: firing, charging, the beam, loading for looks. Pure, tested. |
+| `arms/leak.js` | The air under each dome: panes harmed, holes, bursts, passages that shut, choking, the pull of the air (`LEAK`). Pure, tested. |
+| `arms/glass.js` | What that looks like: cracks, splinters, mist, the shutters in the passages. |
+| `arms/folk.js`, `gait.js` | The townspeople: strolling, hearing a shot, running to a passage, gasping, being shot (`FOLK`), and how a body does each. Pure, `folk.js` tested. |
+| `arms/people.js` | Their bodies: the scene maker's people, moved here. |
+| `arms/foes.js`, `beast.js` | A hunter of the hive: how it comes, leaps, bites, is hit (`HUNTER`), and its look. |
+| `arms/fight.js` | The fight itself: his shots and what they meet, the pack, his health, the air he breathes. |
+| `arms/models.js`, `kit.js`, `hands.js`, `grown.js`, `hold.js` | The weapons, his gloved hands, and the weapon in view. All made in code; no real maker's weapon. |
+| `arms/sparks.js`, `sounds.js`, `range.js` | Sparks, marks, trails, mist; sounds made on the spot; steel targets. |
+| `scripts/space-age/arms-test/` | The test page. |
+
+## How a weapon is a thing of his
+
+An ordinary possession with a mark, `arm` (`pistol`, `shotgun`, `rifle`, `long`, `coil`, `beam`). The kind is never read from its name. `armsWithHim` gives those he wears or carries, hands first; what is at home can't be used. An old "Pistol with no papers" has no mark, so it isn't a weapon in the walk until it gets one. There are no rounds to buy, carry or count.
+
+## Where he gets them, in the game
+
+| Where | What | Code |
+| --- | --- | --- |
+| Black market on his phone | Pistol £1,500, shotgun £1,800, rifle £4,500, long rifle £9,000, all "with no papers", for cash and hidden as everything there is | `shop.js` `BLACK_MARKET` |
+| A garrison in a colony of his, pressed on the ground: "Its armoury" | All six, from his bank: £600, £900, £2,000, £6,000, coil £25,000, beam £60,000 | `shop.js` `ARMOURY`, `ColonyCard.jsx` |
+| His Workshop | He says which weapon it is; it takes an evening and a gadget's parts, and is among his Things when done | `workshopRecords.js`, `workshopTab.jsx` |
+| Anything he already owns | Things, press it, Change, "As a weapon it is" | `bodyScreen.js` `withArm`, `wornPanel.jsx` |
+
+No research is needed for any of them: the owner wants no limits. Bought ones go in a hand, a holster or a bag as anything else does (`slot: "right-hand"`). What the AI is told of a thing he owns is its name, as before; the mark is never told. The update notice is `2026-12-weapons-you-carry`; when shooting joins, its lines go in there too.
+
+## What was struck, on the owner's word
+
+Rounds that run out, reloading that has to be done, no firing while running, losing what he picked up, and townspeople who can't be hit. `R` still loads the weapon, only for its looks, and a shot stops it at once.
+
+## Jumping, and his Things while he walks
+
+- Jumping is in the shared walk (`walk/walker.js`, `held.jump`, Space). The push is the same everywhere: 0.6 m high on the Earth, 1.6 m on Mars, 3.6 m on the Moon. How hard a world pulls: `src/runtime/space/pull.js` `pullAt(place)`, the only list of it.
+- `walk/solid.js` keeps heights beside its outline: squares of 0.25 m with one bit for every 0.25 m up to 8. `floor`, `over` and `wet` read them, and `clear(x, z, r, y, true)` is for whoever is off the ground. On the ground nothing has changed.
+- `walk/things/ThingsOver.jsx` is the game's own Things page (`GameUI/wornPanel.jsx`) over a walk, on I. `SavedThings.jsx` is the same from the save and into it, by the change his own page makes (`runtime/ownChange.js`). The test page has a record of its own.
+- What he takes in his hand changes places with what was in it (`bodyScreen.js` `putAt`): the old one goes in the bag the new one came from, or in his pockets. Before, it went home by itself, and a weapon was gone from the walk. This holds on his page in the game too.
+
+## What a fight changes in the save
+
+`src/runtime/space/age/onFoot.js`, pure and tested. `withFoughtOn(world, { colony, killed, lost }, { date })` writes a whole spree down as one change with one Undo. `arms/tally.js` gathers it from what `createFight` tells and says when it has been quiet for ten seconds.
+
+- Somebody with a card is dead there (`status: "dead"`, `died`), and one fewer lives in the colony. Somebody without one only lowers `people`. A guest from elsewhere never counted among them.
+- A dome is lost once nobody can breathe in it, or when he leaves while a pane is gone. As many live under one dome as under the next: `people` over the districts that stand, and half of those die (`n-dome-dead`).
+- What stood there gives nothing until it is mended: the plot's row has `lost`, and `on` is the day it is mended, so everything in space takes it for a district being built. It takes as long as building there and costs nothing (`n-dome`). `airlessIn(colony, date)` says which, for the walk and for `createAir`.
+- Where the people of a colony speak for themselves (`factions.js`) their mood drops: 5 for each of them he kills, 25 for each dome (`n-shot-mood`, `n-dome-mood`). It comes back a step a month, as any mood does.
+- One line a day for the shot and one for each dome in space's news (`age.told`, `what` "shot" and "dome", `id` the colony's). Neither goes to the AI (`OF_FOOT`).
+- He loses nothing himself: no fame, no money, nothing he can no longer do. Being beaten is kept nowhere.
+
+The numbers above, and at how much air passages shut (60 %) and breathing ends (35 %), are on the Rules & AI page (`n-dome…`, `n-shot-mood`). The owner hasn't seen them yet.
+
+## Things nobody asked for
+
+The owner is shown these and can strike any; before this joins, those that stay go on the Rules & AI page.
+
+- Glass: a pane takes 100 harm, then it bursts. One burst pane takes a few minutes to empty a dome, more panes less; a bullet hole only whistles.
+- At 60 % air the passages of that dome shut, so that the other domes keep theirs. Whoever is still inside stays there.
+- Below 35 % nobody there can breathe, he included: 14 health a second at the worst.
+- Within 16 m of a burst pane the air drags at him.
+- Townspeople have 100 health, hear a shot 90 m away, run at 4.7 m a second to an open passage and calm down after 22 seconds.
+- His health is 100, and only the hive and thin air take it. After 5 seconds it comes back, 14 a second. Beaten, he wakes at the nearest base with everything he had.
+- A hunter has 100, bites for 8, runs at 5.2 m a second (he runs at 6). A hit on the head counts two and a half times.
+- On the test page: ten townspeople, all adults, under the middle dome; packs of `2 + 2 × the pack's number`, 20 at most, 5 seconds between them.
+
+## The test page
+
+```bash
+node scripts/space-age/arms-test/build.mjs <folder>
+node scripts/space-age/arms-test/try.mjs <folder> [picture folder]
+```
+
+The first makes 255 files, 44 MB (most of it the people). The second plays it in Chromium with keys and mouse: 20 checks. Three ways to play: under the dome, steel targets, the hive. W A S D to walk, Shift to run, left button fires, right button aims, R loads, 1 to 6 or the wheel changes weapon, I opens his things, Esc stops.
+
+## Checked
+
+- `arms.test.js`: 9 of 9, with the character tests passing beside it. The tests of belongings, shop and taking, of gradients and of the language catalog: 42 of 42.
+- `try.mjs`: 20 of 20, no errors on the page: among them a person shot, a pane burst, the air falling, the passages shutting and him choking.
+- Not run: the full suite. Not known: how fast it runs on a real graphics card (here it is drawn without one, about 4 pictures a second).
+
+## Traps
+
+- `solid.js` of the walk marks only the outlines of houses, so their insides count as free ground; `createWays` keeps the largest connected piece.
+- For what stands in a shot's way use `taken(x, z)` or a ray, not `solid.line`.
+- A pane's marks go when the pane goes (`kept` in `glass.js`), or the cracks hang in the air.
+- Mirroring a shape with a negative scale turns it inside out and it isn't drawn: make both sides.
+- Above 0.86 of the way to the scope the weapon itself is hidden, or it fills the picture.
+- Files published as a page: at most 256.

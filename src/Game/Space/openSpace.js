@@ -1,5 +1,5 @@
 /*! Open Historia — opening the Space screen from anywhere © 2026 Nicholas Krol, AGPL-3.0-or-later (see LICENSE). */
-// The map's Space button, a launch's caption, a satellite or a base pressed on a map: { place: a key of PLACES, craft: a craft's id, tree: true for the space tree
+// The map's Space button, a launch's caption, a satellite or a base pressed on a map: { place: a key of PLACES, "fleets" or "peoples" (`craft` then the one to show), craft: a craft's id, tree: true for the space tree
 // (`craft` then the technology to show), others: true for the countries, factions: true for those who want something of their own (`craft` then the one to show) }; or a level of the map (SpaceMap.jsx, `at`) and a star: { level, star }. `breaks`: with the place of a world that was destroyed, to see it happen. `rise`: { lng, lat },
 // what of the Earth he was looking at as he came up from its own map.
 const EVENT = "oh:open-space";

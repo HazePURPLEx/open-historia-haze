@@ -5,6 +5,7 @@
 import fs from "node:fs";
 import JSZip from "jszip";
 import { yourStatRows } from "../../src/runtime/yourStats.js";
+import { BREXIT } from "./rise-to-power/brexit.mjs";
 
 const HERE = new URL("./rise-to-power/", import.meta.url);
 const text = (name) => fs.readFileSync(new URL(name, HERE), "utf8").trim();
@@ -51,6 +52,8 @@ const direction = pack.scenario.features.worldDirection;
 direction.priorityRules = text("top.md");
 direction.rulesSummary = text("summary.md");
 // (The Mayor's, the referendum's, May's and Trump's days stay in the calendar: the game reads them for the days its own votes are counted, votes.js.)
+// What Britain votes on after the referendum joins them.
+direction.scriptedEvents.push(...BREXIT);
 
 // The words 6.6 gives the AI for its jobs: only that the game counts the votes.
 const tasks = pack.data.prompts.guidance.tasks;

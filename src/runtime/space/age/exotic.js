@@ -21,8 +21,10 @@ const AT = Object.freeze({ "p:teegardens-star:1": "eye", "p:van-maanens-star:2":
 export const SECOND = "second";
 export const EVERY = 9;
 const FAR = /^p:[rm]\d/;
+// (Where a young people lives, homes.js, and is no exotic world besides.)
+const LIVED = new Set(["p:r349-1:3", "p:r146-2:3", "p:r21-1:3", "p:r15-1:4", "p:r83-1:4"]);
 /** Which of EXOTICS a world is, by its key there; "second" for the other of twin worlds; "" for any other. */
 export const exoticKey = ({ key, kind, warm = 0, twinOf = "" }) => {
-  if (twinOf) return SECOND; if (Object.hasOwn(AT, key)) return AT[key]; if (!FAR.test(key)) return "";
+  if (twinOf) return SECOND; if (Object.hasOwn(AT, key)) return AT[key]; if (!FAR.test(key) || LIVED.has(key)) return "";
   const dice = seedOf(`${key}/exotic`); if (dice % EVERY) return ""; const all = Object.values(EXOTICS).filter(({ kinds, from = 0, to = Infinity }) => kinds.includes(kind) && warm >= from && warm <= to); return all.length ? all[Math.floor(dice / EVERY) % all.length].key : "";
 };

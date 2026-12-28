@@ -1,0 +1,41 @@
+/*! Open Historia — the screen of walking in a colony of his. AGPL-3.0-or-later. */
+.oh-walk { --gold: #d6a54b; --ink: #f4f1ea; --back: rgba(15, 19, 24, .86); background: #04060a; color: var(--ink); font-family: Figtree, system-ui, sans-serif; inset: 0; overflow: hidden; position: fixed; user-select: none; -webkit-user-select: none; z-index: 10020; }
+.oh-walk > canvas { display: block; height: 100%; inset: 0; opacity: 0; position: absolute; transition: opacity .5s; width: 100%; }
+.oh-walk[data-stage=walk] > canvas { opacity: 1; }
+.oh-walk[data-steers] > canvas { cursor: none; }
+@media (prefers-reduced-motion: reduce) { .oh-walk > canvas { transition: none; } }
+.oh-walk [hidden] { display: none; }
+.oh-walk p, .oh-walk ul { margin: 0; }
+.oh-walk kbd { border: 1px solid currentColor; border-radius: 5px; font: 600 .78rem Figtree, system-ui, sans-serif; opacity: .8; padding: .05rem .4rem; }
+.oh-walk-word { font-size: 1.15rem; font-weight: 600; left: 50%; position: absolute; text-align: center; top: 50%; transform: translate(-50%, -50%); width: min(90vw, 36rem); }
+.oh-walk-over { inset: 0; pointer-events: none; position: absolute; }
+
+.oh-walk-ways { display: flex; gap: .5rem; position: absolute; right: calc(1rem + env(safe-area-inset-right, 0px)); top: calc(1rem + env(safe-area-inset-top, 0px)); }
+.oh-walk-ways button { background: var(--back); border: 1px solid #3f4a55; border-radius: 12px; color: var(--ink); cursor: pointer; font: 600 .98rem Figtree, system-ui, sans-serif; min-height: 2.75rem; padding: .4rem 1rem; }
+.oh-walk-ways button:hover { border-color: var(--gold); }
+.oh-walk-ways button:focus-visible { outline: 2px solid var(--gold); outline-offset: 2px; }
+.oh-walk-time { background: rgba(15, 19, 24, .7); border-radius: 12px; left: calc(1rem + env(safe-area-inset-left, 0px)); max-width: 24rem; padding: .3rem .5rem .3rem .9rem; position: absolute; top: calc(3.75rem + env(safe-area-inset-top, 0px)); }
+.oh-walk-keys { background: rgba(15, 19, 24, .7); border-radius: 12px; color: #d3d8dc; font-size: .9rem; left: calc(1rem + env(safe-area-inset-left, 0px)); padding: .45rem .9rem; pointer-events: none; position: absolute; top: calc(1rem + env(safe-area-inset-top, 0px)); }
+.oh-walk-keys kbd:not(:first-child) { margin-left: .5rem; }
+.oh-walk-keys kbd:nth-child(-n + 4) { margin-left: 0; }
+
+.oh-walk-said, .oh-walk-how { background: var(--back); border-radius: 12px; font-weight: 600; left: 50%; padding: .6rem 1rem; position: absolute; top: 5rem; transform: translateX(-50%); }
+.oh-walk-how { bottom: 8rem; font-weight: 500; top: auto; }
+.oh-walk-bar { background: var(--back); border-radius: 12px; bottom: calc(1rem + env(safe-area-inset-bottom, 0px)); left: calc(1rem + env(safe-area-inset-left, 0px)); padding: .5rem .9rem .7rem; position: absolute; width: 13rem; }
+.oh-walk-bar[data-of=air] { bottom: calc(5.4rem + env(safe-area-inset-bottom, 0px)); }
+.oh-walk-bar > div { background: #2a323b; border-radius: 5px; height: .6rem; margin-top: .35rem; overflow: hidden; }
+.oh-walk-bar > div i { background: #d9dee2; display: block; height: 100%; }
+.oh-walk-bar[data-low] > div i { background: #d2452f; }
+.oh-walk-arms { bottom: calc(1rem + env(safe-area-inset-bottom, 0px)); display: flex; flex-wrap: wrap; gap: .4rem; justify-content: flex-end; list-style: none; max-width: 60vw; padding: 0; position: absolute; right: calc(1rem + env(safe-area-inset-right, 0px)); }
+.oh-walk-arms li { background: var(--back); border: 1px solid transparent; border-radius: 10px; color: #c3cad1; font-size: .9rem; padding: .3rem .7rem; white-space: nowrap; }
+.oh-walk-arms li[data-on] { border-color: var(--gold); color: var(--ink); }
+
+.oh-walk-red { box-shadow: inset 0 0 140px 30px #a01208; inset: 0; opacity: 0; position: absolute; }
+.oh-walk-scope, .oh-walk-scope svg { height: 100%; inset: 0; position: absolute; width: 100%; }
+.oh-walk-cross { height: 0; left: 50%; position: absolute; top: 50%; width: 0; }
+.oh-walk-cross i { background: #fff; box-shadow: 0 0 2px #000; height: 2px; position: absolute; top: -1px; width: 9px; }
+.oh-walk-cross i:nth-child(1) { left: var(--gap); }
+.oh-walk-cross i:nth-child(2) { right: var(--gap); }
+.oh-walk-cross i:nth-child(n + 3) { height: 9px; left: -1px; top: auto; width: 2px; }
+.oh-walk-cross i:nth-child(3) { top: var(--gap); }
+.oh-walk-cross i:nth-child(4) { bottom: var(--gap); }

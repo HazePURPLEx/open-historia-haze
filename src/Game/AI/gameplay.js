@@ -430,8 +430,12 @@ import { settleSuppliers } from "../../runtime/turf/suppliers.js";
 import { fileLedgerSkipLines, speakerLedgerBlock, turfPaymentsFor, warlordsLedgerBlock } from "../../runtime/warlordsLedger.js";
 import { fileParagonSkipLines, giftRoyaltiesFor, paragonsLedgerBlock, speakerParagonBlock } from "../../runtime/paragonsLedger.js";
 import { appearanceText, withTraining } from "../../runtime/appearance.js";
-import { cardLineOf, datingLikesLine, groupLooksLine, hisLooksLine, pastWithHimLine, strangerToHim, diedOnHisCards, isWaitingOnHim, lastSenders, notesFromPeople, sceneHoldsTexts, latestSceneText, normalizePhone, peopleOfHisLife, phoneTextsPromptBlock, placesOfHisLife, resolveTextName, textThreadLines, textThreadWith, withTextLeft, waitingOnHim, withSkipTexts, withText } from "../../runtime/phoneTexts.js";
+import { cardLineOf, datingLikesLine, groupLooksLine, hisLooksLine, pastWithHimLine, strangerToHim, diedOnHisCards, isWaitingOnHim, lastSenders, notesFromPeople, sceneHoldsTexts, latestSceneText, normalizePhone, peopleOfHisLife, phoneTextsPromptBlock, placesOfHisLife, resolveTextName, textThreadLines, textThreadWith, withTextLeft, waitingOnHim, withSkipTexts, withText, withTextsRead } from "../../runtime/phoneTexts.js";
 import { groupPlanLine, readTextAnswer, settledPlan, textAskLines, withTextAnswer } from "../../runtime/phoneReplies.js";
+import { cameDown, dealerBlock, withoutDeals } from "../../runtime/talk/dealer.js";
+import { cityTold, faceToFace, spotTold } from "../../runtime/talk/told.js";
+import { colonyBy } from "../../runtime/space/age/standing.js";
+import { thereWithHim } from "../../runtime/space/age/together.js";
 import { groupEndsWithHis, groupLines, groupOf, normalizeDating, readGroupAnswer, withDates, withGroupLeft, withGroupMessages } from "../../runtime/phoneGroups.js";
 import { knownPolityNames } from "../../runtime/countryInfoPanel.js";
 import { airOn, frontsOn, naviesOn, strategyNetOn, transportMediaOn, warPartsOffBlock } from "./frontsGate.js";
@@ -15303,7 +15307,8 @@ const rulesOfPerson = (world, name, said) => {
   const own = ownRules(rulesForTurn(normalizeString(world?.chatRules)), name);
   return own && `Who ${name} is, as first written. Where a card or record says otherwise, that is how things stand now:\n${own}`;
 };
-const phoneVariables = async (bundle, { author = "", role = "", thread = null, ask = "", first = false, call = false } = {}) => {
+// `here`: he is standing in front of them, in a city of his (runtime/talk/told.js).
+const phoneVariables = async (bundle, { author = "", role = "", thread = null, ask = "", first = false, call = false, here = null } = {}) => {
   const world = normalizeWorldState(bundle.world);
   const country = normalizeString(bundle.game?.country);
   const him = leaderOf(world, country) || toCountryName(country) || country;
@@ -15327,6 +15332,8 @@ const phoneVariables = async (bundle, { author = "", role = "", thread = null, a
     speakerGovernmentBlock(world.government, author),
     speakerLedgerBlock(world.character, author, { leader: him }),
     bossBlock(world, author, { leader: him }),
+    (here?.lives || here?.stranger || here?.dealer) && colonyBy(world, here.colony) ? cityTold(world, colonyBy(world, here.colony), normalizeString(bundle.game?.gameDate)) : "",
+    here?.dealer && colonyBy(world, here.colony) ? dealerBlock(world, colonyBy(world, here.colony), normalizeString(bundle.game?.gameDate), { him }) : "",
     speakerParagonBlock(world.character, author, world, { leader: him }),
     herMirrorText(world, author, { date: normalizeString(bundle.game?.gameDate) }),
     herAfterText(world.household, author, normalizeString(bundle.game?.gameDate)),
@@ -15360,7 +15367,8 @@ const phoneVariables = async (bundle, { author = "", role = "", thread = null, a
     .map((event) => `- ${normalizeString(event.date)}: ${normalizeString(event.title)}.${normalizeString(event.description) ? ` ${normalizeString(event.description).slice(0, 220)}` : ""}`);
   // The scene the Advisor last wrote: between time skips that is where his day is, and events have none of it yet.
   // (Not in a life-sim game, whose scenes are his private life: nobody texting him saw it: Game/AI/lifeFocus.js.)
-  const scene = lifeFocusOn(bundle.world, normalizeString(bundle.game?.country)) ? "" : latestSceneText(await readAdvisorMessages().catch(() => []));
+  // (Nor is it told to whoever he only meets in a street: they weren't there.)
+  const scene = lifeFocusOn(bundle.world, normalizeString(bundle.game?.country)) || (here && !thereWithHim(world, normalizeString(bundle.game?.gameDate), author)) ? "" : latestSceneText(await readAdvisorMessages().catch(() => []));
   return {
     him,
     variables: {
@@ -15372,13 +15380,13 @@ const phoneVariables = async (bundle, { author = "", role = "", thread = null, a
       phoneTextThread: thread?.messages?.length ? textThreadLines(thread, { player: him }) : "No texts between you yet.",
       phoneTextLife: [
         `${him}${home ? `, who ${lives} ${home}${togetherSaid(world, normalizeString(bundle.game?.gameDate), author)}` : ""}${places.length ? `; he ${places.join("; ")}` : ""}.`,
-        people.length ? `The people in his life: ${people.map((person) => `${person.name}${person.role ? ` (${person.role})` : ""}`).join("; ")}.` : "",
+        people.length && !here?.stranger && !here?.dealer ? `The people in his life: ${people.map((person) => `${person.name}${person.role ? ` (${person.role})` : ""}`).join("; ")}.` : "",
       ].filter(Boolean).join("\n"),
       phoneTextRecent: [
         recent.length ? `Recent events (newest last):\n${recent.join("\n")}` : "Recent events: nothing of note lately.",
         scene ? `What is happening in his life right now, as the story last told it. It is true: where you are, what you are doing and who is home are as it says, and you know of the rest only what someone in your place would know:\n${scene}` : "",
       ].filter(Boolean).join("\n\n"),
-      phoneTextAsk: [ask, textAskLines(world, author, { date: normalizeString(bundle.game?.gameDate), him, first, call, robot: robotTexting(world, author) }), author && !theirHighText(world, author, normalizeString(bundle.game?.gameDate)) ? dirtyTextRule(world, author, normalizeString(bundle.game?.gameDate), { call }) : "\"heat\": 0."].join("\n\n") + (rules ? `\n\n${rules}` : ""),
+      phoneTextAsk: [ask, textAskLines(world, author, { date: normalizeString(bundle.game?.gameDate), him, first, call, robot: robotTexting(world, author), face: here ? faceToFace(here, { him }) : "" }), author && !here && !theirHighText(world, author, normalizeString(bundle.game?.gameDate)) ? dirtyTextRule(world, author, normalizeString(bundle.game?.gameDate), { call }) : "\"heat\": 0."].join("\n\n") + (rules ? `\n\n${rules}` : ""),
       phoneTextLanguage: readingLanguageName(normalizeString(bundle.world?.language || bundle.game?.language)),
     },
   };
@@ -15386,14 +15394,14 @@ const phoneVariables = async (bundle, { author = "", role = "", thread = null, a
 // Someone's text filed with all it settles (runtime/phoneReplies.js): the plan on his schedule, how they see him. Told in
 // the history of changes where it changed a record, so it can be undone there. [what changed]
 // `went`: how it went, in her own word, for one of his web he is after (runtime/theWeb.js warmed).
-const fileTextAnswer = async (person, payload, { campaign, date, round, player, call = "", went = "", told = "" }) => {
+const fileTextAnswer = async (person, payload, { campaign, date, round, player, call = "", went = "", told = "", here = null }) => {
   let did = [];
   await mutateWorldState((latest) => {
     if (leftCampaign(campaign)) return null;
-    const answered = withTextAnswer(withAdultsNoted(latest, date), person, payload, { date, round, call });
+    const answered = withTextAnswer(withAdultsNoted(latest, date), person, payload, { date, round, call, here: here?.said });
     did = answered.did;
-    const heated = withHeat(withPhoneText(answered.world, answered.world.phone), person.author, payload?.heat, date), next = heardIt(went ? warmed(heated, person.author, went, { date }).world : heated, person.author, told, { date });
-    return did.length || next !== heated ? withRecordChange(latest, next, { source: `Text from ${person.author}`, date, round, player }) : next;
+    const heated = withHeat(withPhoneText(answered.world, here ? withTextsRead(answered.world.phone, person.author) : answered.world.phone), person.author, payload?.heat, date), next = heardIt(went ? warmed(heated, person.author, went, { date }).world : heated, person.author, told, { date });
+    return did.length || next !== heated ? withRecordChange(latest, next, { source: `${here ? "Talk with" : "Text from"} ${person.author}`, date, round, player }) : next;
   });
   return did;
 };
@@ -15403,11 +15411,14 @@ export const answerPhoneGift = async ({ person, gift, signal } = {}) => answerPh
 // He rings them, or says something on a call they are on (GameUI/phoneCall.jsx): `call`, its id, marks every line of it in
 // their conversation; `ringing`, its first moment, when they pick up or do not. { replied, reply, ended }
 export const speakOnPhone = async ({ person, text = "", call, ringing = false, signal } = {}) => answerPhoneText({ person, text: ringing ? "(rang them)" : text, signal, call, ringing });
+// He says something to somebody he is standing in front of, in a city of his (Game/Space/talk): the same person as on the phone, out of the same conversation.
+// `talk`: this meeting's id; `here`: { colony, place, spot, hour, stranger, dealer } (runtime/talk/told.js). { replied, reply, ended, off }: `off`, a dealer came down.
+export const speakFaceToFace = async ({ person, text, talk, here, again = false, signal } = {}) => answerPhoneText({ person, text, signal, again, call: talk, here: { ...here, said: `${spotTold(here.spot).replace("your home", "their home").replace("your work", "their work")} in ${here.place}` } });
 // What a robot's answer never has, whatever comes back: a plan to meet, a photo, a change of heart, heat.
 const ROBOT_ANSWER = Object.freeze({ planAction: "none", photo: "", feeling: "same", feelingWhy: "", heat: 0 });
 // `again`: he presses Send on the same words once more, no answer having come: they are in the conversation already.
 // `offer`: what he is offering them in it, a drug's id or that of a drink or a smoke of his (runtime/drugs.js takeable; GameUI/phoneShop.jsx): whether they take it is theirs to say.
-export const answerPhoneText = async ({ person, text, signal, gift = false, photo = false, call = "", ringing = false, fromDraft = "", offer = "", again = false } = {}) => {
+export const answerPhoneText = async ({ person, text, signal, gift = false, photo = false, call = "", ringing = false, fromDraft = "", offer = "", again = false, here = null } = {}) => {
   if (inSharedGame()) throw new Error("Texts are not in shared games yet.");
   const author = normalizeString(person?.author);
   const message = normalizeString(text);
@@ -15415,13 +15426,13 @@ export const answerPhoneText = async ({ person, text, signal, gift = false, phot
   const campaign = activeCampaignId();
   let bundle = await readGameStateBundle({ force: true });
   const date = normalizeString(bundle.game?.gameDate);
-  if (!hearsHim(bundle.world, date, [author])) throw new Error(EARTH_WAITS.text);
+  if (!here && !hearsHim(bundle.world, date, [author])) throw new Error(EARTH_WAITS.text);
   const round = Number(bundle.game?.round) || 0;
   // (A robot of his answers while it has a voice, and is never asked as a person is: runtime/robotPeople.js.)
   const role = normalizeString(person?.role), built = robotNamed(bundle.world, author), robot = built ? { robot: built.id } : {};
   if (built && !talks(built)) throw new Error(built.voice ? `${built.name} can't answer now.` : `${built.name} has no voice now. Give it one on the Robots page.`);
   if (!built && !personNamed(bundle.world, author) && (isRobotRole(role) || textThreadWith(bundle.world?.phone, author)?.robot)) throw new Error(`${author} isn't there any more, or has another name now.`);
-  if (!gift) await mutateWorldState((latest) => again && endsWithHis(textThreadWith(latest.phone, author), message) ? null : withPhoneText(latest, withText(latest.phone, { author, role, ...robot }, { from: "player", text: message, date, round, ...(photo ? { photo: true } : {}), ...(call ? { call } : { waits: offer || true }), ...(fromDraft ? { fromDraft } : {}) })));
+  if (!gift) await mutateWorldState((latest) => again && endsWithHis(textThreadWith(latest.phone, author), message) ? null : withPhoneText(latest, withText(latest.phone, { author, role, ...robot }, { from: "player", text: message, date, round, ...(photo ? { photo: true } : {}), ...(call ? { call } : { waits: offer || true }), ...(here ? { here: here.said } : {}), ...(fromDraft ? { fromDraft } : {}) })));
   // (Read, and left at that: it is waiting for nothing.)
   const leftOnRead = async () => {
     if (!call) await mutateWorldState((latest) => (leftCampaign(campaign) ? null : { ...latest, phone: withTextLeft(latest.phone, author) }));
@@ -15436,18 +15447,25 @@ export const answerPhoneText = async ({ person, text, signal, gift = false, phot
   // Someone who has died never answers: his text stays unread.
   if (diedOnHisCards(normalizeWorldState(bundle.world), author)) return leftOnRead();
   const thread = textThreadWith(bundle.world?.phone, author);
-  const { him, variables } = await phoneVariables(bundle, { author, role: role || thread?.role || (thread?.country ? `whoever wrote to him from ${thread.country} about this, as the messages show` : ""), thread, call: Boolean(call), ask: ringing ? `He is ringing you now. Pick up and say what you say as you answer, or do not (an empty text) where you would not or could not take a call from him at this moment. "from" is your own name.` : call ? `You are on the phone with him. His last line above is what he has just said. Say what you say back, as ${author}. "from" is your own name.` : gift ? `A gift from him has just been delivered to you: ${message}. Its note, if any, is his last message. Text him about it as ${author}, as you truly feel about getting that from him, or leave it on read (an empty text). "from" is your own name.` : `He has just texted you. Answer his text as ${author}, or leave it on read (an empty text) if you would not answer now. "from" is your own name.${offer && !built && canOffer(bundle.world, author, date) ? ` ${offerSaid(bundle.world, offer)}` : ""}` });
+  const { him, variables } = await phoneVariables(bundle, { author, role: role || thread?.role || (thread?.country ? `whoever wrote to him from ${thread.country} about this, as the messages show` : ""), thread, call: Boolean(call), here, ask: here ? `He is in front of you. His last line above is what he has just said. Say what you say back, as ${author}. "from" is your own name.` : ringing ? `He is ringing you now. Pick up and say what you say as you answer, or do not (an empty text) where you would not or could not take a call from him at this moment. "from" is your own name.` : call ? `You are on the phone with him. His last line above is what he has just said. Say what you say back, as ${author}. "from" is your own name.` : gift ? `A gift from him has just been delivered to you: ${message}. Its note, if any, is his last message. Text him about it as ${author}, as you truly feel about getting that from him, or leave it on read (an empty text). "from" is your own name.` : `He has just texted you. Answer his text as ${author}, or leave it on read (an empty text) if you would not answer now. "from" is your own name.${offer && !built && canOffer(bundle.world, author, date) ? ` ${offerSaid(bundle.world, offer)}` : ""}` });
   const { payload: said } = await runJsonTask("phoneText", {
     signal,
-    userMessage: `${him} has texted you. Answer.`,
+    userMessage: here ? `${him} has spoken to you. Answer.` : `${him} has texted you. Answer.`,
     variables,
     validatePayload: (candidate) => (typeof candidate?.text === "string" ? "" : "text must be a string (empty to leave it on read)."),
   });
   const heard = warmerIn(said?.records), payload = built ? { ...said, ...ROBOT_ANSWER } : { ...said, records: heard.lines }, reply = normalizeString(payload?.text);
   if (!reply) return leftOnRead();
-  const did = await fileTextAnswer({ author, role: role || normalizeString(payload?.role), ...robot }, payload, { campaign, date, round, call, went: built ? "" : heard.word, told: built ? "" : heard.told, player: normalizeString(bundle.game?.country) });
+  const did = await fileTextAnswer({ author, role: role || normalizeString(payload?.role), ...robot }, payload, { campaign, date, round, call, here, went: built ? "" : heard.word, told: built ? "" : heard.told, player: normalizeString(bundle.game?.country) });
   // What a keeper of his records changed in them (only theirs to change: householdFiling.js checks who it is).
-  const lines = normalizeArray(offer ? withoutTakes(payload?.records) : payload?.records).map(normalizeString).filter(Boolean).join("\n");
+  const lines = withoutDeals(offer ? withoutTakes(payload?.records) : normalizeArray(payload?.records)).map(normalizeString).filter(Boolean).join("\n");
+  // A dealer who came down for him: only the one he is with, and only by the game's own step (runtime/talk/dealer.js).
+  let off = false;
+  if (here?.dealer) await mutateWorldState((latest) => {
+    const colony = leftCampaign(campaign) ? null : colonyBy(latest, here.colony), next = colony && cameDown(latest, colony, payload?.records, date);
+    off = Boolean(next);
+    return next ? withRecordChange(latest, next, { source: `Talk with ${author}`, date, round, player: normalizeString(bundle.game?.country) }) : null;
+  });
   if (offer && !built && saidYes(payload?.records)) await mutateWorldState((latest) => {
     const next = leftCampaign(campaign) ? latest : tookIt(latest, author, offer, date);
     return next === latest ? null : withRecordChange(latest, next, { source: `Text from ${author}`, date, round, player: normalizeString(bundle.game?.country) });
@@ -15460,7 +15478,7 @@ export const answerPhoneText = async ({ person, text, signal, gift = false, phot
     });
   } else if (lines && !leftCampaign(campaign)) await fileHouseholdReply(lines, { speaker: author, source: `Text from ${author}` });
   logDebugEvent("action", `Text with ${author}: "${message}" — answered: "${reply}"${did.length ? ` (${did.join("; ")})` : ""}`);
-  return { replied: true, reply, ended: payload?.endsCall === true };
+  return { replied: true, reply, ended: payload?.endsCall === true, ...(off ? { off } : {}) };
 };
 // A group chat (runtime/phoneGroups.js): he writes, and whoever in it would answer does, all in ONE request of the
 // phoneGroup task. Each is told of their own past with him alone, and that the rest of it is not theirs to know.
@@ -21156,7 +21174,7 @@ const runJumpSegments = async ({ context, onEvents, onProgress, signal, state })
           includeOrigin: includeOriginScripted,
         },
       );
-      const authoredScriptedBeats = votesWorld ? beatsAfterVotes(calendarSpan, votesWorld) : calendarSpan;
+      const authoredScriptedBeats = votesWorld ? beatsAfterVotes(calendarSpan, votesWorld) : calendarSpan.filter((beat) => !beat.vote);
       // A retry of the player's failed events (retryHeldPlayerEvents) writes no
       // scripted beat: the period's were decided by the answer it adds to.
       let scriptedPlan = context.amend
@@ -22855,11 +22873,11 @@ const fileReviewedAgentReports = async (review, { campaignId = "" } = {}) => {
 };
 
 // The scenario's own calendar, and whether this game has votes: one person's own game (runtime/votes.js).
-const calendarBeats = () => normalizeArray(getActiveWorldDirection()?.scriptedEvents);
+export const calendarBeats = () => normalizeArray(getActiveWorldDirection()?.scriptedEvents);
 // The land its wars are fought over (runtime/warLand.js), read only for a game with a war, or one that may begin: `may`, or an army of
 // his own that is told to go in (it waited for ever where no war was on, 2026-12-23).
 const toldToMarch = (world) => normalizeWarOrders(world?.warOrders).some((order) => order.do === "march");
-const warLandOf = async (world, game, { may = false } = {}) => {
+export const warLandOf = async (world, game, { may = false } = {}) => {
   if (!may && !liveWars(world).length && !toldToMarch(world) && !toldToFight(world)) return null;
   const [regions, cities] = await Promise.all([createRenderedRegionsReader()(), readFrontCities(world, game).catch(() => [])]);
   return landOf(regions, cities);

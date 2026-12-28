@@ -4,8 +4,8 @@
 //
 //   id      what it was and where: "first:moon", "star:tau-ceti", so that none is told twice
 //   on      the day itself                 what   one of GREAT
-//   place   a key of places.js, or a star's key for "star" and "saved"; nothing where people left
-//   says    one sentence without its full stop           home   what was lost, by name ("lost")          mine   he was the first of all there
+//   place   a key of places.js, or a star's key for "star" and "saved"; nothing where people left, or where he spoke with somebody at no place of his
+//   says    one sentence without its full stop           home   what was lost, or who was met, by name ("lost", "met")          mine   he was the first of all there
 //   who     [ids]: who did it, of those who matter (named.js) or of those he knows
 //   stone   the monument: { kind, of, at, on }     kind: one of STONES     of: "you", "people" (those who live there) or an id     at: the base or colony it stands in     on: the day it was put up
 //   name    what the holiday is called
@@ -28,6 +28,7 @@ export const GREAT = Object.freeze({
   star: { size: (row) => (row.mine ? 90 : 40), title: (row) => (row.mine ? "The one who reached the stars" : `The one who reached ${starSaid(row.place)}`), told: (row) => `first at ${starSaid(row.place)}` },
   green: { size: () => 80, title: (row) => `The one who made ${placeSaid(row.place)} green`, told: (row) => `${placeSaid(row.place)} turned green` },
   earth: { size: () => 100, title: () => "The one who made a second Earth", told: (row) => `${placeSaid(row.place)} became a second Earth` },
+  met: { size: (row) => (row.id === "met:young" ? 70 : 95), title: (row) => `The first to meet ${row.home}`, told: () => "" },
   saved: { size: () => 48, title: () => "The one who beat the pirates", told: (row) => `the pirates beaten at ${starSaid(row.place)}` },
   lost: { size: () => 0, title: () => "", told: (row) => `the loss of ${row.home}` },
 });
@@ -45,8 +46,8 @@ export const legendOf = (world) => legendIn(ageOf(world));
 export const greatDay = (world, id) => legendOf(world).find((one) => one.id === id) || null;
 // (A row keeps nothing that says nothing.)
 export const tidyDay = (one) => Object.fromEntries(Object.entries(one).filter(([, value]) => value && !(Array.isArray(value) && !value.length)));
-/** The greatest of them, or null; the earlier of two alike. */
-export const greatestOf = (world) => legendOf(world).reduce((most, one) => { const size = GREAT[one.what].size(one); return size > (most ? GREAT[most.what].size(most) : 0) ? one : most; }, null);
+/** The greatest of them, or null; the earlier of two alike. `told`: of those the AI is told of. */
+export const greatestOf = (world, { told = false } = {}) => legendOf(world).filter(({ what }) => !told || what !== "met").reduce((most, one) => { const size = GREAT[one.what].size(one); return size > (most ? GREAT[most.what].size(most) : 0) ? one : most; }, null);
 /** What they call him: "The first on the Moon", or "". */
 export const calledOf = (world) => { const one = greatestOf(world); return one ? GREAT[one.what].title(one) : ""; };
 /** Those he has done nothing with yet, the newest first. */
