@@ -179,7 +179,7 @@ export const withRecap = (schedule, recap) => {
 export const recapFor = (schedule, from, to) => normalizeSchedule(schedule).recaps.find((row) => row.from === from && row.to === to) || null;
 
 // The card's title: "Your day", "Your week", "Your fortnight", "Your month", "Your year", else "Your N days".
-export const recapTitle = (days) => (days <= 1 ? "Your day" : days < 6 ? `Your ${days} days` : days <= 8 ? "Your week" : days <= 16 ? "Your fortnight" : days <= 35 ? "Your month" : days >= 364 && days <= 367 ? "Your year" : `Your ${days} days`);
+export const recapTitle = (days) => (days <= 1 ? "Your day" : days < 6 ? `Your ${days} days` : days <= 8 ? "Your week" : days <= 16 ? "Your fortnight" : days <= 35 ? "Your month" : days >= 364 && days <= 367 ? "Your year" : `Your ${days.toLocaleString("en-GB")} days`);
 
 // How his Fortune moved over the 30 days to `date`, by the ledger; or since a longer skip that ended in them began, whose lines all stand on
 // its last day: a year's money stood there as "this month" (BUGS.md B-578). { moved, since: the day, or "" for a month }

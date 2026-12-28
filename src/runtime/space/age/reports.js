@@ -28,6 +28,8 @@ const an = (word) => `${/^[aeiou]/i.test(word) ? "an" : "a"} ${word.toLowerCase(
 export const reportKey = (place) => { const star = starOf(place); return !star ? place : isFar(star) && regionOfStar(star) ? `r${regionOfStar(star)}` : star; };
 const regionIn = (key) => Number(/^r(\d+)$/.exec(key)?.[1]) || 0;
 const nameOf = (world, key) => (regionIn(key) ? regionName(world, regionIn(key)) : key === "orbit" ? "Your station over the Earth" : starNamed(key)?.name || placeName(key));
+// (A star or a region is no town, however many live at the one home there: it has one.)
+const wide = (key) => Boolean(regionIn(key) || starNamed(key));
 const goTo = (key) => (regionIn(key) ? { region: regionIn(key) } : starNamed(key) ? { star: key } : { place: key });
 
 // All that is his at each key on a day: { homes, bases, people, worlds: [place] }.
@@ -48,12 +50,12 @@ const HEADS = [
   ({ now, short }) => { const food = short.find(({ line, out }) => out && line === "people"); return food ? { says: now.homes.some((one) => one.hungry > PEOPLE_DIALS.leaves) ? "reports a food shortage, and people are leaving" : "reports a food shortage", bad: true } : null; },
   ({ short }) => { const out = short.filter((one) => one.out); return out.length ? { says: `reports a shortage of ${out.map(({ line }) => GOODS_SAID[line]).join(" and ")}`, bad: true } : null; },
   ({ gone }) => (gone.length ? { says: gone[0] ? `reports that ${some(gone)} ${gone.length === 1 ? "has left you and rules itself" : "have left you and rule themselves"} now` : "has left you and rules itself now", bad: true } : null),
-  ({ short }) => (short.length ? { says: `reports ${GOODS_SAID[short[0].line]} for only ${monthsSaid(short[0].months)}`, bad: true } : null),
+  ({ short }) => (short.length ? { says: `reports ${GOODS_SAID[short[0].line]} for ${short[0].months < 1 ? "" : "only "}${monthsSaid(short[0].months)}`, bad: true } : null),
   ({ was, now, key, greener }) => (greener && !regionIn(key) ? { says: starNamed(key) ? `has a world that ${GREENER[greener]}` : GREENER[greener], good: Boolean(was || now) } : null),
-  ({ was, now }) => { const big = biggest(now.homes), had = biggest(was?.homes || []); return big > had && now.homes.length && big > 0 ? { says: now.homes.length > 1 ? `has ${an(STAGES[big].name)} now` : `is ${an(STAGES[big].name)} now` } : null; },
+  ({ was, now, key }) => { const big = biggest(now.homes), had = biggest(was?.homes || []); return big > had && now.homes.length && big > 0 ? { says: now.homes.length > 1 || wide(key) ? `has ${an(STAGES[big].name)} now` : `is ${an(STAGES[big].name)} now` } : null; },
   ({ share, had }) => (share >= 1 && had < 1 ? { says: "is full: every world worth living on has people of yours on it" } : share && !had ? { says: "has its first people" } : null),
   ({ gate }) => (gate ? { says: "has its star gate open" } : null),
-  ({ was, now }) => (!was?.homes.length && now.homes.length ? { says: "is a colony of yours now" } : !was && now.bases.length ? { says: "has people of yours on it now" } : null),
+  ({ was, now, key }) => (!was?.homes.length && now.homes.length ? { says: wide(key) ? "has a colony of yours now" : "is a colony of yours now" } : !was && now.bases.length ? { says: "has people of yours on it now" } : null),
   ({ seen }) => (seen ? { says: "has had its first ship of yours" } : null),
   ({ dark }) => (dark ? { says: "reports too little power, and grows slowly", bad: true } : null),
   ({ now, found }) => (found && !now.homes.length ? { says: "reports what your ships found there" } : null),
