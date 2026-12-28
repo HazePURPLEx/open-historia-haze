@@ -28,9 +28,9 @@ export const NEW_GROUPS = Object.freeze([["found", "Somebody new"], ["gift", "Yo
 // has yet to meet. `heard`: what he has heard of them; `said`: what is written of a politician. `knows`: whoever he knows that leads to them, and how. `near`: the names of those who are near him (lifeOnMap.js).
 export const strangersOf = (world, rows, { date = "", beats = [], player = "", near = new Set() } = {}) => {
   const h = normalizeHousehold(world?.household), people = normalizeCircle(world?.circle).people, home = clean(world?.person?.home);
-  // (What isn't a person he could meet: himself and who he goes by, his children, his companies and what he built, a country.)
+  // (What isn't a person he could meet: himself and who he goes by, his children and those after them, his companies and what he built, a country.)
   const his = world?.character || {}, own = [...list(his.identities), ...list(his.businesses), ...list(his.builds), ...list(his.ais), ...list(world?.ventures?.ventures)].map((one) => one?.name);
-  const taken = new Set([who(player), ...own.map(who), ...Object.keys(world?.politicalActors?.byPolity || {}).map(who), ...rows.filter((one) => one.place !== "new").map((one) => who(one.name)), ...h.children.map((child) => who(child.name))]), all = [];
+  const taken = new Set([who(player), ...own.map(who), ...Object.keys(world?.politicalActors?.byPolity || {}).map(who), ...rows.filter((one) => one.place !== "new").map((one) => who(one.name)), ...[...h.children, ...(h.family || [])].map((child) => who(child.name))]), all = [];
   const put = (one) => {
     if (!clean(one.name) || taken.has(who(one.name))) return;
     taken.add(who(one.name));
