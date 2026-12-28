@@ -51,3 +51,8 @@ test("nobody stands in two places, a stranger he spoke to is known from then on,
   assert.equal(everybodyNow(met, colony, { date: DAY, hour: 20 }).filter((one) => one.name === keeper.name).length, 1); assert.equal(everybodyNow(met, colony, { date: DAY, hour: 20 }).find((one) => one.spot.keeps).name, keeper.name); 
   const said = (more) => ({ ...met, phone: { threads: [{ author: keeper.name, messages: [{ from: "player", text: "A beer.", date: DAY, ...more }, { from: "them", text: "Coming up.", date: DAY, ...more }] }] } }), stage = (now) => syncPeople(now, { date: DAY }).circle.people.find((one) => one.name === keeper.name).stage; assert.equal(stage(said({ here: "in the bar" })), "met"); assert.equal(stage(said({})), "talking");
 });
+test("whoever has died is not standing there, somebody else keeps the bar, and a city with nobody left has nobody of its own", () => {
+  const at = (now, where = colony) => everybodyNow(now, where, { date: DAY, hour: 20 }), dies = (one) => { const met = spokenTo(world, colony, one, DAY); return { ...met, circle: { ...met.circle, people: met.circle.people.map((card) => (card.name === one.name ? { ...card, status: "dead" } : card)) } }; };
+  const dealer = at(world).find((one) => one.kind === "dealer"), keeper = at(world).find((one) => one.spot.keeps); assert.ok(!at(dies(dealer)).some((one) => one.name === dealer.name));
+  const after = at(dies(keeper)); assert.ok(!after.some((one) => one.name === keeper.name)); assert.ok(after.find((one) => one.spot.keeps)); assert.ok(at(world, { ...colony, people: 0 }).every((one) => !["dealer", "stranger"].includes(one.kind)));
+});
