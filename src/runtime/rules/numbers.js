@@ -98,6 +98,19 @@ export const SPACE_GOODS = Object.freeze([
   part("g-crystals-each", 1, "Crystal works beside a black hole grow {n} loads of crystals for the 1st of each month."),
   part("g-crystals-great", 5, "Beside the great black hole in the middle of the galaxy they grow {n} loads instead."),
   part("g-crystals-days", 10, "A load of crystals does {n} days of research at once, in everything you have under way.", { high: 99999999 }),
+  part("g-charts-cost", 10, "The first star chart you buy costs £{n} billion.", { high: 99999999 }),
+  part("g-charts-more", 5, "Each one after it costs £{n} billion more.", { high: 99999999 }),
+  part("g-relics-months", 3, "People of yours on a world with alien relics dig one up every {n} months."),
+  part("g-relics-price", 5, "A relic is worth about £{n} billion: from half of that to twice as much.", { high: 99999999 }),
+  part("g-lux-from", 10000, "A world makes its own luxury from {n} people of yours on.", { ...never, high: 99999999 }),
+  part("g-lux-city", 1000000, "Cities of {n} people and more want the luxuries of your other worlds.", { ...never, high: 99999999 }),
+  part("g-lux-more", 2, "Each of those luxuries brings {n}% more people moving there."),
+  part("g-feast-loads", 10000, "A load of feast food takes {n} loads of spare food to make. Deleted, none can be made.", { high: 99999999 }),
+  part("g-feast-mood", 10, "People who want something of their own think {n} of 100 better of you for each load of feast food."),
+  part("g-fuel-loads", 10000, "A load of starlight fuel takes {n} loads of spare fuel to make. Deleted, none can be made.", { high: 99999999 }),
+  part("g-fuel-each", 1, "A country that buys starlight fuel takes {n} loads on the 1st of each month."),
+  part("g-fuel-price", 2, "It pays £{n} billion a month for it.", { high: 99999999 }),
+  part("g-fuel-need", 14, "It needs you {n} points more while it gets it."),
 ]);
 const MOST = 1000, by = new Map([...NUMBERS, ...RELIGION, ...SPACE_GOODS, ...MOSTS].map((one) => [one.id, one]));
 export const usualOf = (id) => by.get(id).usual;

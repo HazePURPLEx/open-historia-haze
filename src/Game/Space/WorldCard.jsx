@@ -31,6 +31,7 @@ import { GoodFor, NotKnown } from "./stars/GoodFor.jsx";
 import { SeeWay } from "./SeeWay.jsx";
 import { SendHere } from "./stars/SendHere.jsx";
 import { VaultCard } from "./VaultCard.jsx";
+import { RelicsHere } from "./Wares.jsx";
 
 export function WorldCard({ at, ...more }) {
   const { place, spot } = at, shared = { place, ...more };
@@ -86,6 +87,7 @@ function StarWorld(shared) {
       {seen && <div className="oh-space-line"><span>Ships land</span><b>{it.lands}</b></div>}
       {goodKnown(world, star, date) ? <GoodFor place={place} /> : <NotKnown one onTree={onTree} />}
     </article>
+    <RelicsHere place={place} world={world} date={date} />
     <YoursHere {...shared} />
     <Governor world={world} post={place} when={when} said={said} onUp={(post) => shared.go(whoGoes(post))} />
     <Lines world={world} date={date} at={place} />

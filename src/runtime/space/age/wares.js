@@ -21,9 +21,12 @@ import { daysToFirst, withDaysFound } from "./tree.js";
 export const WARES = Object.freeze({
   seeds: Object.freeze({ key: "seeds", name: "Living seeds", from: "Each world you make green gives them.", does: "Sow them on the next one, and it turns green sooner." }),
   crystals: Object.freeze({ key: "crystals", name: "Black hole crystals", from: "Works beside a black hole grow them.", does: "Use them on your research, and it goes faster." }),
+  feast: Object.freeze({ key: "feast", name: "Feast food", from: "Made from food your colonies have to spare.", does: "Send some to people who want something of their own, and they like you better." }),
+  fuel: Object.freeze({ key: "fuel", name: "Starlight fuel", from: "Made from fuel your colonies have to spare.", does: "Countries that want space ships of their own buy it, and come to need you." }),
 });
 // (To the hundredth of a load, so that months added one by one come to the same.)
-const near = (value) => Math.round(value * 100) / 100, first = (date) => `${date.slice(0, -2)}01`;
+export const near = (value) => Math.round(value * 100) / 100;
+const first = (date) => `${date.slice(0, -2)}01`;
 /** How many loads he has of one. */
 export const hasOf = (world, key) => { const n = ageOf(world).wares[key]; return Number.isFinite(n) && n > 0 ? n : 0; };
 export const loadsSaid = (n) => `${n.toLocaleString("en-GB")} ${n === 1 ? "load" : "loads"}`;
