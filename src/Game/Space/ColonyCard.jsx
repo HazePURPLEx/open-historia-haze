@@ -3,6 +3,7 @@
 // brings, so that one press is enough. A base of his is shown as the colony it would be, and is one from the first thing he builds. The ground is the
 // map's (`map.ground`, SpaceMap.jsx): this says what stands on it, and is told which plot he presses. Every figure is colony.js's.
 import React, { useCallback, useEffect, useMemo, useRef, useState } from "react";
+import { armOf } from "../../runtime/carriedArms.js";
 import { fortuneOf } from "../../runtime/character.js";
 import { diffGameDays } from "../../runtime/gameDates.js";
 import { asColony, CALLINGS, chooses, colonyBy, colonyOn, DISTRICTS, gainOf, growthOf, mayChoose, metalOfDistrict, opensMore, plotOn, priceOfDistrict, readyOn, SENDS, withCalling, withColonyName, withDistrict, withoutNext, withSettlers, wouldDo } from "../../runtime/space/age/colony.js";
@@ -10,6 +11,7 @@ import { districtOf } from "../../runtime/space/age/districts.js";
 import { canGreen } from "../../runtime/space/age/green.js";
 import { landSaid, standsAt } from "../../runtime/space/age/lands.js";
 import { shipWait, soonerAt } from "../../runtime/space/age/shipWait.js";
+import { ARMOURY, buyFrom } from "../../runtime/shop.js";
 import { coloniesOf } from "../../runtime/space/age/standing.js";
 import { ranked } from "../../runtime/religions/religions.js";
 import { settlersShares } from "../../runtime/religions/settlers.js";
@@ -21,6 +23,7 @@ import { daysOf, firstSaid, gainSaid, groundOf, lowerName, manySaid, metalSaid, 
 import { GovernedLine, Governor, whoGoes } from "./Governor.jsx";
 import { GreenCard } from "./GreenCard.jsx";
 import { Lines } from "./Lines.jsx";
+import { LuxuriesHere } from "./Wares.jsx";
 import { FactionRow } from "./Factions.jsx";
 import { factionAt } from "../../runtime/space/age/theirs.js";
 import { daySaid, moneySaid } from "./spaceView.js";
@@ -67,6 +70,7 @@ function Colony({ id, world, colony, player, when, said, wanted, opens, go, map,
       {theirs ? <article><p>They build here for themselves now, and pay their own way. You get some trade out of it. Win them back and it is yours to build again.</p><button type="button" className="oh-space-go" onClick={() => onFactions(holder.id)}>See what that takes</button></article> : tab === "build" ? <Build {...{ world, colony, player, date, now, first, at, what, stands, said, act, setMine, setTab, go }} /> : <People {...{ world, colony, player, when, now, said, act, go }} />}
       {said.error && <p role="alert" className="oh-space-no">{said.error}</p>}
       {!theirs && <Lines world={world} date={date} at={id} place={colony.place} />}
+      {!theirs && <LuxuriesHere colony={colony} world={world} date={date} />}
     </>}
   </div>;
 }
@@ -85,6 +89,7 @@ function Build({ world, colony, player, date, now, first, at, what, stands, said
       {!stands && first?.at === at && <p className="oh-colony-first">{firstSaid(first, now.room - colony.people)}</p>}
       {first?.why === "swap" && first.at === at && <p className="oh-colony-first">{firstSaid(first)}</p>}
       {stands && !busy && <p>{districtOf(stands.what).does}{plotOn(colony, at, date)?.does > 1 ? ` It does ${Math.round((plotOn(colony, at, date).does - 1) * 100)}% more here.` : ""}</p>}
+      {stands && !busy && stands.what === "garrison" && <Armoury {...{ player, date, said, rich }} />}
       {busy && <p>{districtOf(stands.what).does} Ready on <span data-no-translate="">{daySaid(stands.on)}</span>.{stands.was ? ` Until then the ${lowerName(stands.was)} there goes on.` : ""}</p>}
       {!busy && <>
         {stands && <small>Put something else there</small>}
@@ -104,6 +109,15 @@ function Build({ world, colony, player, date, now, first, at, what, stands, said
     {under.length > 0 && <div className="oh-colony-list"><small>Being built</small>{under.slice(0, 6).map((one) => <button type="button" className="oh-win-row" key={one.at} onClick={() => setMine({ at: one.at, what: "" })}><span>{districtOf(one.what).name}</span><em data-no-translate="">{daySaid(one.on)}</em></button>)}{under.length > 6 && <p className="oh-space-under">And {under.length - 6} more.</p>}</div>}
     {colony.next.length > 0 && <div className="oh-colony-list"><small>Waiting for the money</small>{colony.next.slice(0, 6).map((one) => <button type="button" className="oh-win-row" key={one.at} onClick={() => setMine({ at: one.at, what: one.what })}><span>{districtOf(one.what).name}</span><em>{moneySaid(prices[one.what])}</em></button>)}</div>}
   </article>;
+}
+
+// What the garrison there sells him for himself: an ordinary thing of his from then on (shop.js ARMOURY).
+function Armoury({ player, date, said, rich }) {
+  const [got, setGot] = useState("");
+  return <div className="oh-colony-list"><small>Its armoury: weapons for yourself</small>
+    {ARMOURY.map((goods) => <button type="button" className="oh-win-row" key={goods.id} disabled={said.busy || !rich(goods.price)} onClick={() => { setGot(""); void said.write((was) => buyFrom(was, player, { id: goods.id, date }), () => setGot(goods.name)); }}><span>{goods.name}<i>{armOf(goods).says}</i></span><em>{moneySaid(goods.price)}</em></button>)}
+    {got && <p role="status" className="oh-space-under">{`Bought: ${got}. It's with your things on the You screen.`}</p>}
+  </div>;
 }
 
 function People({ world, colony, player, when, now, said, act, go }) {

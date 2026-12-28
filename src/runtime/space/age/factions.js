@@ -204,6 +204,8 @@ export const withGift = (world, player, id, when) => {
   const paid = pay(world, player, costs, `A present for ${lower(factionName(world, one))}`, when.date);
   return paid.problem ? { world, problem: paid.problem } : { world: put(thanked(paid.world, one, when.date, { gift: when.date }), id, (now) => ({ gift: when.date, mood: bound(now.mood + DIAL.gift) }), when.date) };
 };
+// Better thought of at once, by so much of a hundred (the feast food of spareGoods.js).
+export const withCheered = (world, id, by, date) => { const one = factionBy(world, id); return !one || one.left ? { world, problem: "They are with you no more." } : one.mood >= 100 ? { world, problem: "They couldn't be happier with you." } : { world: put(world, id, (now) => ({ mood: bound(now.mood + by) }), date) }; };
 // Those who left, won back: { costs, from }.
 export const winBack = (world, one, date) => ({ costs: one.mood >= DIAL.back.free ? 0 : months(world, one, DIAL.back.months, date), from: within(one.left, date, DIAL.back.after) ? addGameDays(one.left, DIAL.back.after) : "" });
 export const withWonBack = (world, player, id, when) => {

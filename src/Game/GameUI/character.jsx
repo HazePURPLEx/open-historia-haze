@@ -52,7 +52,8 @@ import { PressTab } from "./press.jsx";
 import { DealsTab } from "./deals.jsx";
 import { CompanyAccount } from "./companyAccount.jsx";
 import { keepAYear, keepPart } from "../../runtime/units.js";
-import { nameTaken, withNamesFollowed } from "../../runtime/companyNames.js";
+import { nameTaken } from "../../runtime/companyNames.js";
+import { withOwnChange } from "../../runtime/ownChange.js";
 import { companyBoost, companyMonthly, companyVentures } from "../../runtime/ventures.js";
 import { sharesHeld } from "../../runtime/enterprise.js";
 import { centresWorth } from "../../runtime/net/kept.js";
@@ -62,7 +63,7 @@ import { openSpace } from "../Space/openSpace.js";
 import { postsOf } from "../../runtime/posts.js";
 import {
   BUSINESS_STATUSES, JOB_STATUSES, REGULAR_CHOICES, regularSaid, REGULAR_KINDS, STUDY_KINDS, STUDY_STATUSES, yearlyRegular, fileCharacterReply, fortuneOf, netWorthOf, withCentres, worthWith, normalizeCharacter, powerReadiness, wornIdentity, withCharacterFields, withCharacterRecord, withoutCharacterRecord, ageOn, bornFrom, nextBirthday, yearlyIncome, yearlyPay, yearlyUpkeep,
-  withHomeFollowed, withThingsAlong, PROPERTY_USES, taxRates,
+  PROPERTY_USES, taxRates,
 } from "../../runtime/character.js";
 import { BodyAndLooks } from "./you/BodyAndLooks.jsx";
 import { POWER_ACTS, settingsOf, withPowerSetting } from "../../runtime/character.js";
@@ -472,7 +473,7 @@ export const SheetScreen = ({ which, onClose }) => {
     }
   };
   // (A new home of his moves his Schedule's home, as one the Advisor files does.)
-  const write = (change) => writeWorld((world) => { const before = normalizeCharacter(world?.character); const after = withThingsAlong(before, change(before)); return withNamesFollowed(world, { ...withHomeFollowed(world, before, after), character: after }); });
+  const write = (change) => writeWorld((world) => withOwnChange(world, change));
   // A record line filed as the Advisor's are (runtime/character.js fileCharacterReply), so his Fortune moves with it: a
   // company's Pay yourself and Put money in.
   const fileLine = async (line) => {

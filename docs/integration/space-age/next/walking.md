@@ -38,7 +38,26 @@ node scripts/space-age/walk-test/try.mjs <folder> <folder for pictures> [year or
 
 `build.mjs` makes a page of its own: pick the year (2022, 2028, 2066) and fuller or lighter drawing, then walk with W, A, S, D, Shift and the mouse; Esc stops. It writes how many pictures a second it draws, and the average and the slowest second of a walk afterwards. `try.mjs` presses the keys and moves the mouse in Chromium. `cast.js` holds the three ages, the ship and the people, who breathe, blink and talk to each other but can't be spoken to. `people-mars.json` and `people-liss.json` list the scene maker's files those people need; after changing who is there, build with `ALL=1` and run `try.mjs` with `LIST=1`.
 
-In 2022 and 2028 the domes and the passages between them are all there is to walk in; the locks to the outside are shut. In 2066 he starts at his ship and can go anywhere but into deep water, up steep rock or through what is built.
+In 2022 and 2028 the domes and the passages between them have air; he goes outside through the locks, in a suit (below). In 2066 he starts at his ship and can go anywhere but into deep water, up steep rock or through what is built.
+
+## A tide city of the Liss
+
+`isles/` is a city of its own on a sea three metres deep, with the same walking, material and finish. `scripts/space-age/walk-test/worlds-liss.js` puts it on a page (`build.mjs <folder> liss`): he starts at the port, on the square or among the houses.
+
+| File | What it does |
+| --- | --- |
+| `isles/plan.js` | The island, 20 terraces on stilts, 24 bridges, paths, the sea's bed, what grows where. Pure, tested. |
+| `isles/look.js` | What only this city is made of (shell, bronze, reef stone, cloth), and how the water colours all that lies under it. |
+| `isles/sea.js` | The bed and the surface. The surface mirrors the city at half size; what stands under it is coloured by its own material. |
+| `isles/parts.js` | Shell houses, towers with plates, petal towers, the council's shell, stalls, boats, lamps, benches, rails. |
+| `isles/plants.js` | Palms, sea fans, rosettes, grass, corals. |
+| `isles/scene.js` | `createIsles({ canvas })`, with the same answers as `createWalk`. `folk` is the layer for people, whom the water doesn't mirror. |
+
+`scripts/space-age/walk-test/liss.js` dresses the scene maker's people as Liss, after the looks in `scripts/space-age/alien-looks/liss-people.js` on `claude/project-thread-uenqn1`. All of them are grown.
+
+Somebody on the beach walks under the bridges where the sand lies lower than 2.5 m under them (`HEADROOM`); `groundOf(x, z, y)` and `solid()` go by how high his feet are. Nearer the square the bridges are too low and stop him. Water deeper than half a metre stops him too, and so does the edge, 330 m from the middle: nobody swims.
+
+A picture takes 5.3 to 5.8 million triangles without people and 7.5 to 11.2 million with them, shadows and mirror counted. Only software drawing was measured.
 
 ## A tide city of the Liss
 
@@ -97,3 +116,13 @@ Parts for a world without an edge. The ground itself is `src/Game/Space/open/`, 
 - Colours of the air of other stars' worlds are our picks (`AIRS`), by the seed of the world. Nova Prime keeps ours.
 - `over` in `heavensOf` puts the great body where something else has it already, so that the giant `fly/` draws and the one seen through the air are the same.
 - Tried on eight worlds in Chromium without a graphics card: no errors, 470,000 triangles, a million among trees; making the sky takes 50 to 700 ms, and all that lies round him 20 to 160 ms.
+
+## Out of a dome in a suit (28 December, evening)
+
+`locks.js` (pure, tested) stands where `airIn` alone did: `createLocks(city, { x, z })` gives `air` for the walker, `step(dt, me)`, how far each door is open and `suit`, 0 to 1. It is null where no domes stand. `walk.dressed(locks, moved)` draws the doors and his visor (`finish.js`, `suit`).
+
+- A lock opens by itself as he comes near. The door behind him shuts, 1.6 seconds go by, the other one opens. Both are never open at once, and he can turn round in there.
+- The suit goes on and off in the lock. It has no limits: no air that runs out, nothing slower.
+- Locks lead only to a plot of the city without a dome of its own, as before. Someone who lands outside begins in the suit.
+- Nobody else goes outside yet.
+
