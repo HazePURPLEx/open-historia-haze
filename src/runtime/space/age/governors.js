@@ -39,9 +39,10 @@ import { ageOf, told, withAge } from "./record.js";
 import { roadOn } from "./roads.js";
 import { freeBest } from "./spread.js";
 import { coloniesOf } from "./standing.js";
-import { regionOfStar, starNamed, starOf, STARS, worldsRound } from "./stars.js";
+import { moonPlace, regionOfStar, starNamed, starOf, STARS, worldsRound } from "./stars.js";
 import { heldBack, leftWith } from "./theirs.js";
 import { choicesIn, pickOf } from "./waits.js";
+import { isGone } from "./gone.js";
 import { hearsHim, inReach } from "./workDone.js";
 import { heIsOn } from "./whereHe.js";
 
@@ -139,7 +140,7 @@ const sayer = (one) => (one.ai ? "Your AI" : one.name);
 // The first star nobody of his lives round that a ship of his can reach, and the best world there.
 const nextStar = (world, date) => {
   const had = new Set(coloniesOf(world, date).map(({ place }) => starAt(place)));
-  for (const { key } of [...STARS].sort((a, b) => a.ly - b.ly)) { if (had.has(key) || key === "sun") continue; const all = worldsRound(key), best = all.find(({ kind }) => kind === "green") || all.find(({ kind }) => kind === "sea") || all[0]; if (best && roadOn(world, "earth", best.key, date)) return best; }
+  for (const { key } of [...STARS].sort((a, b) => a.ly - b.ly)) { if (had.has(key) || key === "sun") continue; const all = worldsRound(key).filter((one) => !isGone(world, one.key)), best = all.find(({ kind }) => kind === "green") || all.find(({ kind }) => kind === "sea") || all[0]; if (best && roadOn(world, "earth", best.key, date)) return best; }
   return null;
 };
 // Each: (world, player, date) to rows { id, about, what, name, says, … }, and what a yes does. `about` is a world.
@@ -307,9 +308,11 @@ export const GOVERNORS = Object.freeze({
   month: (world, date) => pays(world, date),
   // (Loyalty and what was spent come and go by the month and are no news. Who took over by themselves is told on its day.)
   moved: (was, now) => {
+    // (The Errant Moon takes whoever governs it along to the star it goes to.)
+    const from = new Map((now.weapons || []).flatMap(({ id, kind, at }) => { const old = kind === "moon" && (was.weapons || []).find((one) => one.id === id)?.at; return old && old !== at ? [[moonPlace(at), moonPlace(old)]] : []; })), left = new Set(from.values()), before = (key) => from.get(key) || key;
     const name = (key) => postName({ hisSpace: { age: now } }, key), said = [];
-    for (const key of new Set([...Object.keys(was.posts), ...Object.keys(now.posts)])) {
-      const a = was.posts[key] || {}, b = now.posts[key] || {}; if (a === b) continue;
+    for (const key of new Set([...Object.keys(was.posts).filter((one) => !left.has(one)), ...Object.keys(now.posts)])) {
+      const a = was.posts[before(key)] || {}, b = now.posts[key] || {}; if (a === b) continue;
       if (a.run !== b.run) said.push(!b.run ? `Nobody governs ${name(key)}` : b.run === "robots" ? `An AI governs ${name(key)}` : `${b.who?.name || "Somebody new"} governs ${name(key)}`);
       if (a.mode !== b.mode) said.push(b.mode ? `${cap(name(key))}: ${MODES.find((one) => one.key === b.mode)?.name.toLowerCase()}` : `${cap(name(key))} is run as what is over it`);
       if (a.goal !== b.goal) said.push(`${cap(name(key))} works towards: ${(GOALS.find((one) => one.key === (b.goal || "")) || GOALS[0]).name.toLowerCase()}`);

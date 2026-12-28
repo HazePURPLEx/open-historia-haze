@@ -152,6 +152,13 @@ export const WORK_DIALS = Object.freeze({
   // How much more of each word of gains.js: how fast regions fill (the Cradle), what the galaxy brings and how much countries need him (the House).
   gains: Object.freeze({ cradle: Object.freeze({ fills: 0.25 }), house: Object.freeze({ galaxy: 0.25, needed: 0.25 }) }),
 });
+// The superweapons (weapons.js). What each costs and takes is on the Rules & AI page (rules/numbers.js), as he may change it there.
+export const WEAPON_DIALS = Object.freeze({
+  // What a year of space counts for at the least, in pounds. (All the scenario can change is in rules/numbers.js.)
+  least: 1e11,
+  // How many live in the Errant Moon the day it is finished.
+  people: 20000,
+});
 export const SURPRISE_DIALS = Object.freeze({
   // His oldest colony is so many months old before the first; at least so many months lie between two; and from then on one month in so many brings one.
   first: 24, apart: 10, chance: 4,
@@ -164,29 +171,12 @@ export const SURPRISE_DIALS = Object.freeze({
 
 // --- Who else is out there (others.js, meetings.js) ------------------------------------------------------------------------------------------------------------
 export const OTHER_DIALS = Object.freeze({
-  // What each people thinks of him, of 100, on the day they first speak, before anything he has done.
-  starts: Object.freeze({ liss: 55, other: 50 }),
+  // What a people thinks of him, of 100, on the day they first speak, before anything he has done. (The Liss: rules/numbers.js SPACE_OTHERS, where the rest of it is his to change.)
+  start: 50,
 });
 export const MEETING_DIALS = Object.freeze({
-  // What brings each sign: how many people live in one of his places off the Earth, for the relic and for the white ship; and what he has found, for the signal.
-  relic: 1000, ship: 50000, signal: "Antimatter Engine",
-  // At least so many months lie between one and the next, however quick he is.
-  apart: 6,
-  // The white ship: what the Liss think of him for letting it watch, and for raising his guns; and how many months they remember either.
-  waited: 5, guns: -15, remembered: 240,
-});
-export const LISS_DIALS = Object.freeze({
-  // A trade: at least so many months from one to the next, without a treaty and with one. They bring so many months of all his people out there need of what he
-  // picks, `least` loads at the least; and `more` loads for each he gives.
-  every: 12, everyTreaty: 6, months: 6, least: 20, more: 1.5,
-  // What they think of him, in points of 100, and for how many months: for each trade, each present and a treaty that he ended. A treaty counts for as long as it stands.
-  trade: Object.freeze([3, 60]), gift: Object.freeze([10, 60]), treaty: 5, ended: Object.freeze([-25, 240]),
-  // A present, in pounds, and as much again for each region of the galaxy he holds; and at least so many months from one to the next.
-  present: 5e8, presents: 12,
-  // A treaty: how many regions he must hold, and what they must think of him.
-  regions: 1, friends: 60,
-  // How many months after they first spoke they tell him something, and then how many from one to the next.
-  news: 1, newsEvery: 12,
+  // What he has found, for the signal.
+  signal: "Antimatter Engine",
 });
 
 // --- People (economy.js) ---------------------------------------------------------------------------------------------------------------------------------

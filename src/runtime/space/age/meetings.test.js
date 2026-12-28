@@ -4,7 +4,9 @@ import test from "node:test";
 import { addGameDays, diffGameDays } from "../../gameDates.js";
 import { settleSpace } from "../program.js";
 import { choicesOf, withChoice } from "./choices.js";
-import { MEETING_DIALS as DIALS, OTHER_DIALS } from "./dials.js";
+import { withRule } from "../../rules/builtIn.js";
+import { usualOf } from "../../rules/numbers.js";
+import { MEETING_DIALS } from "./dials.js";
 import { sheetOf } from "./galaxyAdvisor.js";
 import { shipWatches, SHIP_CHOICE, signsOf } from "./meetings.js";
 import { hasMet, monthsOn, moodOf, otherBy, othersOf, withKnown, withMark } from "./others.js";
@@ -12,6 +14,7 @@ import { ageOf } from "./record.js";
 import { spaceLine } from "./spaceLine.js";
 import { STARS, worldsRound } from "./stars.js";
 
+const DIALS = { ...MEETING_DIALS, apart: usualOf("o-apart"), waited: usualOf("o-waited"), guns: -usualOf("o-guns"), remembered: usualOf("o-remembered") * 12, start: usualOf("o-liss-start") };
 const DAY = "2060-01-01", HIM = "Zed Smith", FAR = worldsRound(STARS.find(({ key }) => key !== "sun").key)[0].key;
 const colony = (n, place, people) => ({ id: `colony-${n}`, name: `Home ${n}`, place, site: "", spot: { lng: 0, lat: 0 }, since: "2050-01-01", base: "", run: "", calling: "", own: true, people, plots: ["farm", "power"].map((what, at) => ({ at, what, since: "2051-01-01", on: "2051-06-01" })), next: [], got: 1 });
 const world = (colonies, found = [], more = {}) => ({
@@ -44,11 +47,11 @@ test("the white ship: he lets it watch or raises his guns, and the Liss remember
   assert.ok(withChoice(now, HIM, SHIP_CHOICE, "sing", { date, round: 1 }).problem);
   for (const [answer, worth] of [["wait", DIALS.waited], ["guns", DIALS.guns]]) {
     const done = withChoice(now, HIM, SHIP_CHOICE, answer, { date, round: 1 }); assert.ok(!done.problem, done.problem); assert.equal(choicesOf(done.world).open.some(({ kind }) => kind === "ship"), false); assert.equal(shipWatches(done.world, date), answer === "wait");
-    const there = run({ ...done.world, hisSpace: { ...done.world.hisSpace, age: { ...done.world.hisSpace.age, colonies: [...ageOf(done.world).colonies, colony(2, FAR, 900)] } } }, date, 400), last = ageOf(there).on; assert.ok(hasMet(there, "liss", last)); assert.equal(moodOf(there, "liss", last).mood, OTHER_DIALS.starts.liss + worth);
-    assert.equal(moodOf(there, "liss", addGameDays(monthsOn(date, DIALS.remembered), 1)).mood, OTHER_DIALS.starts.liss); assert.equal(shipWatches(there, last), false);
+    const there = run({ ...done.world, hisSpace: { ...done.world.hisSpace, age: { ...done.world.hisSpace.age, colonies: [...ageOf(done.world).colonies, colony(2, FAR, 900)] } } }, date, 400), last = ageOf(there).on; assert.ok(hasMet(there, "liss", last)); assert.equal(moodOf(there, "liss", last).mood, DIALS.start + worth);
+    assert.equal(moodOf(there, "liss", addGameDays(monthsOn(date, DIALS.remembered), 1)).mood, DIALS.start); assert.equal(shipWatches(there, last), false);
   }
   // Nothing said till they came: then he let it watch.
-  now = run(ALL(), DAY, 900); assert.equal(ageOf(now).signs.ship.did, "wait"); assert.equal(moodOf(now, "liss", ageOf(now).on).mood, OTHER_DIALS.starts.liss + DIALS.waited); assert.equal(choicesOf(now).open.some(({ kind }) => kind === "ship"), false);
+  now = run(ALL(), DAY, 900); assert.equal(ageOf(now).signs.ship.did, "wait"); assert.equal(moodOf(now, "liss", ageOf(now).on).mood, DIALS.start + DIALS.waited); assert.equal(choicesOf(now).open.some(({ kind }) => kind === "ship"), false);
 });
 
 test("a year in one skip and in 365 is the same", () => { for (const at of [ALL(), world([colony(1, "moon", 990)])]) assert.deepEqual(run(at, DAY, 800, 1).hisSpace, run(at, DAY, 800).hisSpace); });
@@ -62,7 +65,15 @@ test("the AI is told nothing of any of it", () => {
 test("the record: what is there is never less, a mark ends on its day, and nothing of a row is lost", () => {
   let now = withKnown(world([colony(1, "mars", 300)]), "liss", "met", "2061-02-01"); now = withKnown(now, "liss", "seen", "2062-01-01"); assert.equal(otherBy(now, "liss").knows, "met"); assert.equal(otherBy(now, "liss").met, "2061-02-01");
   now = withKnown(now, "berrotur", "met", "2061-03-01", "young"); assert.deepEqual(othersOf(now).map(({ id, kind }) => [id, kind]), [["liss", "power"], ["berrotur", "young"]]);
-  now = withMark(withMark(withMark(now, "liss", "gift", 10, "2061-03-01", 12), "liss", "gift", 10, "2061-04-01", 12), "liss", "word", -200, "2061-05-01"); assert.deepEqual(moodOf(now, "liss", "2061-04-15").reasons.map(({ kind, worth }) => [kind, worth]), [["start", OTHER_DIALS.starts.liss], ["gift", 20]]);
-  assert.equal(moodOf(now, "liss", "2061-06-01").mood, 0); assert.equal(moodOf(now, "nobody", "2061-06-01"), null); assert.equal(moodOf(now, "liss", "2061-04-15", [{ kind: "border", worth: -3 }]).mood, OTHER_DIALS.starts.liss + 17);
+  now = withMark(withMark(withMark(now, "liss", "gift", 10, "2061-03-01", 12), "liss", "gift", 10, "2061-04-01", 12), "liss", "word", -200, "2061-05-01"); assert.deepEqual(moodOf(now, "liss", "2061-04-15").reasons.map(({ kind, worth }) => [kind, worth]), [["start", DIALS.start], ["gift", 20]]);
+  assert.equal(moodOf(now, "liss", "2061-06-01").mood, 0); assert.equal(moodOf(now, "nobody", "2061-06-01"), null); assert.equal(moodOf(now, "liss", "2061-04-15", [{ kind: "border", worth: -3 }]).mood, DIALS.start + 17);
   now.hisSpace.age.others.liss = { ...now.hisSpace.age.others.liss, trades: [{ on: "2061-07-01" }] }; assert.equal(otherBy(JSON.parse(JSON.stringify(now)), "liss").trades.length, 1);
+});
+
+test("the numbers are his: other ones count, and one deleted takes its thing out of the game", () => {
+  const his = (id, text) => ({ ...ALL(), builtInRules: withRule({}, id, text) }), end = (now) => ageOf(now).on;
+  assert.deepEqual(keys(run(his("o-relic", ""), DAY, 900)), []); assert.deepEqual(keys(run(his("o-ship", ""), DAY, 900)), ["relic", "signal"]);
+  const slow = signsOf(run(his("o-apart", "12"), DAY, 900)); assert.ok(slow[1].on >= monthsOn(slow[0].on, 12));
+  const liked = run(his("o-waited", "9"), DAY, 900), forgot = run(his("o-remembered", ""), DAY, 900), cold = run(his("o-liss-start", "30"), DAY, 900);
+  assert.equal(moodOf(liked, "liss", end(liked)).mood, DIALS.start + 9); assert.equal(moodOf(forgot, "liss", end(forgot)).mood, DIALS.start); assert.equal(moodOf(cold, "liss", end(cold)).mood, 30 + DIALS.waited);
 });

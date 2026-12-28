@@ -2,8 +2,8 @@
 // Space's page "Peoples", there from the day he first meets one. What they think of him with every reason, a trade, a present, a treaty and what they have told him: all of it is
 // runtime/space/age/liss.js, and each press has its Undo. The talk (LissTalk.jsx) is switched off with TOLD.liss, dials.js.
 import React, { useState } from "react";
-import { LISS_DIALS, TOLD } from "../../../runtime/space/age/dials.js";
-import { goodsOfTrade, LISS, lissOn, lissPresent, lissTold, tradeOf, treatyTakes, withLissPresent, withLissTrade, withLissTreaty, withoutLissTreaty } from "../../../runtime/space/age/liss.js";
+import { TOLD } from "../../../runtime/space/age/dials.js";
+import { goodsOfTrade, LISS, lissOn, lissPresent, lissRule, lissTold, regionsSaid, tradeOf, treatyTakes, withLissPresent, withLissTrade, withLissTreaty, withoutLissTreaty } from "../../../runtime/space/age/liss.js";
 import { hasMet, othersOf, POWERS } from "../../../runtime/space/age/others.js";
 import { starNamed } from "../../../runtime/space/age/stars.js";
 import { daySaid, moneySaid } from "../spaceView.js";
@@ -14,12 +14,13 @@ import "./others.css";
 
 /** Those he has met that have a page. */
 export const peoplesMet = (world, date) => othersOf(world).filter(({ id }) => POWERS[id] && hasMet(world, id, date));
-const many = (value) => Math.round(value).toLocaleString("en-GB"), years = (months) => Math.round(months / 12), starSaid = (star) => (star === "sun" ? "the Sun" : starNamed(star)?.name || "");
+const many = (value) => Math.round(value).toLocaleString("en-GB"), starSaid = (star) => (star === "sun" ? "the Sun" : starNamed(star)?.name || "");
 
 // Their mark: a wave, on the colour of their sea.
 const Mark = ({ id }) => <svg className="oh-people-mark" viewBox="0 0 58 40" aria-hidden="true"><rect width="58" height="40" fill={POWERS[id].colour} /><path d="M8 27q10-20 21 0t21 0" fill="none" stroke="#f4f1ea" strokeWidth="5" /></svg>;
 
 function Trade({ world, player, when, said, now }) {
+  const rule = (id) => lissRule(world, id);
   const { date } = when, goods = goodsOfTrade(world, date), [want, setWant] = useState(goods[1].key), [give, setGive] = useState(goods[0].key), trade = tradeOf(world, want, give, date), name = (key) => goods.find((one) => one.key === key).name.toLowerCase();
   // (What they bring and what he gives are never the same: picking the one moves the other on.)
   const pick = (set, other, setOther, was) => (event) => { const key = event.target.value; if (key === other) setOther(was); set(key); };
@@ -27,25 +28,25 @@ function Trade({ world, player, when, said, now }) {
     <small>Trade</small>
     <label className="oh-space-line"><span>They bring you</span><select value={want} disabled={said.busy} onChange={pick(setWant, give, setGive, want)}>{goods.map((one) => <option key={one.key} value={one.key}>{one.name}</option>)}</select></label>
     <label className="oh-space-line"><span>You give them</span><select value={give} disabled={said.busy} onChange={pick(setGive, want, setWant, give)}>{goods.map((one) => <option key={one.key} value={one.key}>{one.name}</option>)}</select></label>
-    <p>{`${many(trade.gets)} loads of ${name(want)}, brought to ${starSaid(trade.to)}, for ${many(trade.gives)} loads of ${name(give)}.`} {trade.has >= trade.gives ? "Yours come out of what you have in store." : trade.has >= 1 ? `${many(trade.has)} of yours come out of what you have in store, and the rest from the Earth for ${moneySaid(trade.price)}.` : `Yours come from the Earth, for ${moneySaid(trade.price)}.`}</p>
+    <p>{`${many(trade.gets)} loads of ${name(want)}, brought to ${starSaid(trade.to)}, ${trade.gives ? `for ${many(trade.gives)} loads of ${name(give)}` : "for nothing"}.`} {!trade.gives ? "" : trade.has >= trade.gives ? "Yours come out of what you have in store." : trade.has >= 1 ? `${many(trade.has)} of yours come out of what you have in store, and the rest from the Earth for ${moneySaid(trade.price)}.` : `Yours come from the Earth, for ${moneySaid(trade.price)}.`}</p>
     <button type="button" className="oh-space-go" disabled={said.busy || Boolean(now.tradeFrom)} onClick={() => void said.write((was) => withLissTrade(was, player, { want, give }, when))}>Trade</button>
-    <p className="oh-space-under">{now.tradeFrom ? `They come again from ${daySaid(now.tradeFrom)}.` : `They think better of you for ${years(LISS_DIALS.trade[1])} years: ${LISS_DIALS.trade[0]} points. ${now.treaty ? `They come every ${LISS_DIALS.everyTreaty} months.` : "They come once a year."}`}</p>
+    <p className="oh-space-under">{now.tradeFrom ? `They come again from ${daySaid(now.tradeFrom)}.` : `They think better of you for ${rule("trade-years")} years: ${rule("trade-mood")} points. They come every ${rule(now.treaty ? "trade-treaty" : "trade")} months.`}</p>
   </article>;
 }
 
 function Treaty({ world, when, said, now }) {
-  const { date } = when, takes = treatyTakes(world, date), [ending, setEnding] = useState(false);
+  const { date } = when, takes = treatyTakes(world, date), rule = (id) => lissRule(world, id), [ending, setEnding] = useState(false);
   if (now.treaty) return <article>
     <small>Your treaty</small>
-    <p>Signed on <b data-no-translate="">{daySaid(now.treaty)}</b>. {`They trade every ${LISS_DIALS.everyTreaty} months, and it is worth ${LISS_DIALS.treaty} points for as long as it stands. They never end it themselves.`}</p>
-    {ending ? <><p>{`They think ${-LISS_DIALS.ended[0]} points less of you for ${years(LISS_DIALS.ended[1])} years.`}</p><button type="button" className="oh-space-go" data-quiet="" disabled={said.busy} onClick={() => void said.write((was) => withoutLissTreaty(was, when))}>End it all the same</button><button type="button" className="oh-win-quiet" onClick={() => setEnding(false)}>Keep it</button></> : <button type="button" className="oh-win-quiet" onClick={() => setEnding(true)}>End the treaty</button>}
+    <p>Signed on <b data-no-translate="">{daySaid(now.treaty)}</b>. {`They trade every ${rule("trade-treaty")} months, and it is worth ${rule("treaty-mood")} points for as long as it stands. They never end it themselves.`}</p>
+    {ending ? <><p>{`They think ${rule("ended")} points less of you for ${rule("ended-years")} years.`}</p><button type="button" className="oh-space-go" data-quiet="" disabled={said.busy} onClick={() => void said.write((was) => withoutLissTreaty(was, when))}>End it all the same</button><button type="button" className="oh-win-quiet" onClick={() => setEnding(false)}>Keep it</button></> : <button type="button" className="oh-win-quiet" onClick={() => setEnding(true)}>End the treaty</button>}
   </article>;
   return <article>
     <small>A treaty</small>
-    <p>{`They would trade every ${LISS_DIALS.everyTreaty} months instead of once a year, and think ${LISS_DIALS.treaty} points better of you for as long as it stands.`}</p>
+    <p>{`They would trade every ${rule("trade-treaty")} months instead of every ${rule("trade")}, and think ${rule("treaty-mood")} points better of you for as long as it stands.`}</p>
     <ul className="oh-faction-had">
-      <li data-no={takes.regions ? undefined : ""}>You hold a region of the galaxy</li>
-      <li data-no={takes.mood ? undefined : ""}>{`They think ${LISS_DIALS.friends} of 100 of you, or better`}</li>
+      <li data-no={takes.regions ? undefined : ""}>{`You hold ${regionsSaid(rule("treaty-regions"))}`}</li>
+      <li data-no={takes.mood ? undefined : ""}>{`They think ${rule("treaty-from")} of 100 of you, or better`}</li>
     </ul>
     <button type="button" className="oh-space-go" disabled={said.busy || !takes.regions || !takes.mood} onClick={() => void said.write((was) => withLissTreaty(was, when))}>Sign it</button>
   </article>;
@@ -69,7 +70,7 @@ export function PeopleCard({ world, player, when, said }) {
     <article>
       <small>A present</small>
       <button type="button" className="oh-space-go" data-quiet="" disabled={said.busy || Boolean(now.giftFrom)} onClick={() => void said.write((was) => withLissPresent(was, player, when))}>Send them a present, {moneySaid(lissPresent(world))}</button>
-      <p className="oh-space-under">{now.giftFrom ? `They can have another from ${daySaid(now.giftFrom)}.` : `They think better of you for ${years(LISS_DIALS.gift[1])} years: ${LISS_DIALS.gift[0]} points. Once a year.`}</p>
+      <p className="oh-space-under">{now.giftFrom ? `They can have another from ${daySaid(now.giftFrom)}.` : `They think better of you for ${lissRule(world, "gift-years")} years: ${lissRule(world, "gift-mood")} points. You can send one every ${lissRule(world, "gift-every")} months.`}</p>
     </article>
     <Treaty {...{ world, when, said, now }} />
     {heard.length > 0 && <article>

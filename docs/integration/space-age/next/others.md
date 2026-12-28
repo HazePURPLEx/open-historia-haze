@@ -1,0 +1,58 @@
+# Somebody else out there: the first signs, and the first visit
+
+Built 28 December on `claude/project-thread-i68cu4`, on top of the seven goods. Joined nowhere. The owner's yes to the order of the meetings: 28 December, 17:18. The plan he reads is the Claude Doc "alien races"; who the races are stands in `THE-RACES.md` in the project files.
+
+## What happens
+1. **A relic.** The first town off the Earth with 1,000 people finds a thing nobody on the Earth could have made. At a town on the Moon it is found adrift in space, never in the ground.
+2. **A signal**, once he has the Antimatter Engine. Nobody can read it.
+3. **A white ship**, once a place off the Earth has 50,000 people. It stands past the last planet on the map. He is asked: let it watch (+5 with the Liss for 20 years) or raise his guns (−15 for 20 years; it leaves). Not answered by the time they visit: he let it watch.
+4. **The visit**, once people of his live at another star. From then on the Liss are met, and the card of the solar system shows what they think of him, reason by reason.
+
+They come in this order, at least 6 months apart, on the first of a month, by what he has done and never by a date. All seven numbers are on the Rules & AI page ("Those who aren't of the Earth"). None of it is told to any AI.
+
+## Where it is
+- `src/runtime/space/age/others.js`: the one record of everybody up there, `age.others`, with their marks and the mood. Young peoples and the great powers use it.
+- `src/runtime/space/age/meetings.js`: the four signs. Numbers: `src/runtime/rules/numbers.js`, `SPACE_OTHERS`.
+- `src/Game/Space/others/NotOfTheEarth.jsx`: the card. `Choices.jsx`: the question. `zoom/shipsOn.js`: the ship on the map.
+
+## Things the owner didn't ask for by name
+- 6 months between two signs. If the relic or the ship is deleted on the rules page, what follows it never comes either.
+- What the Liss think of either answer, for how long, and that they begin at 55 of 100.
+- An unanswered ship counts as let watch.
+
+## Checked
+- `meetings.test.js`: the order, the months between, each answer, a year in one skip and in 365, his own numbers, and that no AI is told.
+- 50 years played by script: relic 2020, signal 2022, ship 2027, visit 2027 or 2028. That is today's pace; with the slower climb it should be later (about 2022, 2026 to 2029, 2031 and 2035).
+- Looked at on the space map in Chromium, 1600 by 900, with a world from that script.
+
+## Not done
+- The white ship is a rough drawing. The real one comes with the pictures of the ships.
+- Not played by hand in a whole game yet. Trade, presents and a treaty with the Liss: below.
+
+# Dealing with the Liss, from the day of their visit
+
+Built 28 December on `claude/project-thread-oty7tc`, by "Design space diplomacy and coalitions". Joined nowhere. Looks, limits and the AI's words wait for the owner.
+
+## Things the owner didn't ask for by name
+Every number is on the Rules & AI page ("Those who aren't of the Earth"), to change or delete. All are our picks.
+- **Trade:** once a year, or every 6 months with a treaty. They bring what his people out there need in half a year, 20 loads at the least, and take two loads for every three. Each is worth 3 points with them for 5 years.
+- **A present:** £500 million, and £500 million more for each region of the galaxy he holds, once a year. 10 points for 5 years.
+- **A treaty:** from his first region, once they think 60 of 100 of him. 5 points while it stands. They never end it. If he does: 25 points less for 20 years.
+- **What they tell him:** nine facts about themselves, one a year, the first a month after the visit. The words are in `liss.js`, `LISS_TELL`.
+- The name of the page in Space, "Peoples". It is there once he has met somebody.
+
+Two things that are not numbers: what they bring goes to his star that is shortest of it, and what he gives comes out of store at the Sun first and is bought on the Earth where there is too little.
+
+## Where it is
+- `src/runtime/space/age/liss.js`: all of it, kept in `age.others.liss` (`traded`, `gave`, `treaty`, `news`). The mood is `others.js`'s own: a mark for each thing he did.
+- `src/Game/Space/others/PeopleCard.jsx`: the page. The words for each reason: `peopleSaid.js`. The row on the solar system's card opens it.
+- There is no picture of a Liss: it waits for the owner's yes to their looks. It belongs at the top of the first card.
+
+## The AI: nothing yet
+`TOLD.liss` in `dials.js` is off, and nothing any AI gets has the Liss in it (`liss.test.js`). Written and waiting for the owner's yes, in `lissTold.js`:
+- in the space Advisor's chat, a line of up to 220 characters on how things stand, and one order;
+- a talk with the one who speaks for them, on their page: one request for each thing he says, up to 2,200 characters and the last 16 messages. Nothing said there changes a number.
+
+## Not built
+- In the design a man speaking for him costs 10 points, and sending a woman mends it, because women lead the Liss. The game keeps no record of whether he or anybody in his circle is a man or a woman, so the owner would have to say how it learns that.
+- Coalitions and the front: not approved.
