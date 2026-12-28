@@ -53,6 +53,22 @@ import { RELEASES } from "./notesReleases.js";
 // The updates since the notice existed, newest first (new ones at the top); with the past (notesPast.js) they
 // make UPDATES, newest first by date.
 const NEW_UPDATES = [
+  // Dev mode (docs/integration/dev-mode/README.md).
+  {
+    id: "2026-12-dev-mode",
+    kind: "minor",
+    date: "2026-12-28",
+    banners: [{
+      title: "Dev mode, for testing",
+      items: [
+        "A switch under Cheats, in Dev mode. It is off in every game until you switch it on, and a sign on the screen says when it is on.",
+        "While it is on you can build any superweapon at any star, for nothing. It is ready at once, and does what you tell it at once.",
+        "The great works cost nothing and need nothing first, and what you build in Space is finished at once.",
+        "Set your money to what you like, find all research, and finish everything you are building.",
+        "Switch it off and the usual rules are back. What you made stays, and each change has its Undo.",
+      ],
+    }],
+  },
   // Ten more superweapons (docs/integration/space-weapons/README.md).
   {
     id: "2026-12-ten-superweapons",

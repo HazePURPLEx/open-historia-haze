@@ -124,6 +124,10 @@ export const settleRent = (world, player, from, to) => {
   return withRent(world, player, owed, to);
 };
 const withRent = (world, player, owed, date) => [...owed].reduce((now, [of, sum]) => (sum >= 1 ? paidIn(now, player, of, { amount: Math.round(sum), text: "Rent from your plots", date }) : now), world);
+// A plot as it is once what is being built on it is ready.
+const builtOn = (world, row, rates) => { const { build } = row, plan = plotPlan(world, row, rates, build); return { ...row, use: build.use, floors: build.floors, floor: plan.floor, units: plan.units, build: null }; };
+// All of it ready on a day, and nothing more paid for it (Dev mode).
+export const withPlotsBuilt = (world, date) => plotsOf(world).filter(({ build }) => build).reduce((next, row) => putRow(next, builtOn(next, row, ratesAt(next, row, date))), world);
 // Then, once everything else of those days is paid in and out, his bills with it, the builders: what they are paid for goes up, and what is ready
 // brings rent from that day. { world, done: [names of what is ready], waiting: [names that ran out of money] }
 export const settleBuilding = (world, player, from, to) => {
@@ -137,7 +141,7 @@ export const settleBuilding = (world, player, from, to) => {
     if (short) waiting.push(row.name);
     const at = build.done + (short ? (wanted * paid.spent) / due : wanted);
     if (at < build.days - 0.001) { next = putRow(next, { ...row, build: { ...build, spent: build.spent + paid.spent, done: at } }); continue; }
-    const rates = ratesAt(next, row, to), plan = plotPlan(next, row, rates, build), ready = { ...row, use: build.use, floors: build.floors, floor: plan.floor, units: plan.units, build: null };
+    const rates = ratesAt(next, row, to), ready = builtOn(next, row, rates);
     next = putRow(next, ready); done.push(row.name);
     late.set(row.of, (late.get(row.of) || 0) + (plotRent(next, ready, rates) * (days - wanted)) / 365);
   }
