@@ -3,7 +3,7 @@
 // every game and each time he looks. `r<region>-<n>` is one's key, and stars.js starNamed gives it as it gives one of the forty: so a world round it
 // is `p:r123-4:3`, and ships, prices, colonies, soils and green worlds take that as they take any other. Knows nothing of a game. Pure.
 import { regionAt, REGIONS, REGION_CORNERS, REGION_COUNT, REGION_WIDE, sameDice, spotOf, SUN } from "./galaxyShape.js";
-import { REAL_ODD } from "./oddStars.js";
+import { ODD_STARS, REAL_ODD } from "./oddStars.js";
 
 export const STARS_EACH = 12;
 // (One name for each of the 5,760, and never the same twice: so many beginnings, middles and ends, gone through in a stride that meets them all.)
@@ -16,8 +16,10 @@ const LOOKS = [["red", "red dwarf", 0.01, 0.3], ["orange", "orange star", 0.35, 
 const chance = (key, n) => { let h = 2166136261 ^ n; for (let at = 0; at < key.length; at += 1) h = Math.imul(h ^ key.charCodeAt(at), 16777619); h = Math.imul(h ^ (h >>> 15), 2246822507); h = Math.imul(h ^ (h >>> 13), 3266489909); return ((h ^ (h >>> 16)) >>> 0) / 4294967296; };
 const KIND = { giant: "red giant", dead: "white dwarf" }, BESIDE = { red: ["red"], orange: ["orange", "red"], yellow: ["yellow", "orange", "red"], white: ["white", "dead"], giant: ["dead", "white"], dead: ["red", "dead"] };
 const TWO = { red: "two red dwarfs", orange: "two orange stars", yellow: "two stars like the Sun", white: "two white stars", dead: "two white dwarfs" }, WITH = { red: "a red dwarf", orange: "an orange star", white: "a white star", dead: "a white dwarf" };
-export const seenAs = (key, was, called) => {
-  const look = was === "white" && chance(key, 1) < 0.6 ? "giant" : was === "red" && chance(key, 1) < 0.13 ? "dead" : was, kind = KIND[look] || called; if (chance(key, 2) > 0.2) return { look, kind };
+// (And a few that are like no other: oddStars.js. None with a green world, which wouldn't last there.)
+const oddOf = (key, look) => { let at = chance(key, 4); for (const [odd, { name, from, few }] of Object.entries(ODD_STARS)) if (from.includes(look)) { if (at < few) return { look: odd, kind: name }; at -= few; } return null; };
+export const seenAs = (key, was, called, green = false) => {
+  const look = was === "white" && chance(key, 1) < 0.6 ? "giant" : was === "red" && chance(key, 1) < 0.13 ? "dead" : was, kind = KIND[look] || called; if (chance(key, 2) > 0.2) return (!green && oddOf(key, look)) || { look, kind };
   const pair = BESIDE[look][Math.floor(chance(key, 3) * BESIDE[look].length)]; return { look, pair, kind: pair === look ? TWO[look] : `${kind}, with ${WITH[pair]}` };
 };
 // (Inside its region's six sides, and not at the very edge.)
@@ -34,7 +36,7 @@ export const starsIn = (n) => {
     const [look, kind, bright, heavy] = LOOKS[Math.floor(dice() * LOOKS.length)], green = at % 4 === 0, spot = Object.freeze({ x: region.x + x, y: region.y + y, z: Math.round((dice() - 0.5) * 500) });
     // (Every fourth has a world with air and seas already, and none of those is a star that burns so hot that it wouldn't last.)
     const it = green && (look === "white" || look === "red") ? LOOKS[2] : [look, kind, bright, heavy];
-    return Object.freeze({ key: `r${n}-${at + 1}`, name: nameOf((n - 1) * STARS_EACH + at), region: n, spot, ly: Math.hypot(spot.x - SUN.x, spot.y - SUN.y, spot.z), ...seenAs(`r${n}-${at + 1}`, it[0], it[1]), bright: it[2], heavy: it[3], real: Object.freeze([]), ...(green ? { green: true } : {}) });
+    return Object.freeze({ key: `r${n}-${at + 1}`, name: nameOf((n - 1) * STARS_EACH + at), region: n, spot, ly: Math.hypot(spot.x - SUN.x, spot.y - SUN.y, spot.z), ...seenAs(`r${n}-${at + 1}`, it[0], it[1], green), bright: it[2], heavy: it[3], real: Object.freeze([]), ...(green ? { green: true } : {}) });
   }));
   made.set(n, all); return all;
 };
@@ -54,7 +56,7 @@ export const starsOfSquare = (a, b) => {
   for (let n = 0; n < IN_SQUARE; n += 1) {
     const x = (a + (n % 2 + 0.12 + dice() * 0.76) / 2) * SQUARE, y = (b + ((n >> 1) + 0.12 + dice() * 0.76) / 2) * SQUARE, [look, kind, bright, heavy] = MANY[Math.floor(dice() * MANY.length)], name = `${FIRST[Math.floor(dice() * FIRST.length)]}${LAST[Math.floor(dice() * LAST.length)]} ${10 + Math.floor(dice() * 989)}`, green = dice() < 0.16 && look !== "white", region = regionAt(x, y);
     // (None close to the Sun, where the real ones are, and none outside the galaxy.)
-    if (region && Math.hypot(x - SUN.x, y - SUN.y) > 24) all.push(Object.freeze({ key: `m${id}-${n}`, name, region: region.n, spot: Object.freeze({ x, y, z: 0 }), x, y, ly: Math.hypot(x - SUN.x, y - SUN.y), ...seenAs(`m${id}-${n}`, look, kind), bright, heavy, real: Object.freeze([]), made: true, ...(green ? { green: true } : {}) }));
+    if (region && Math.hypot(x - SUN.x, y - SUN.y) > 24) all.push(Object.freeze({ key: `m${id}-${n}`, name, region: region.n, spot: Object.freeze({ x, y, z: 0 }), x, y, ly: Math.hypot(x - SUN.x, y - SUN.y), ...seenAs(`m${id}-${n}`, look, kind, green), bright, heavy, real: Object.freeze([]), made: true, ...(green ? { green: true } : {}) }));
   }
   if (squares.size > 3000) squares.clear(); squares.set(id, all); return all;
 };
@@ -62,4 +64,6 @@ const MADE = /^m(\d{1,4})-(\d{1,4})-([0-3])$/;
 const madeStar = (key) => { const at = MADE.exec(key || ""); return at ? starsOfSquare(Number(at[1]) - MIDDLE_OF, Number(at[2]) - MIDDLE_OF).find((one) => one.key === key) || null : null; };
 // The real ones that are like no other (oddStars.js), each in the region it stands in.
 const REAL = new Map(REAL_ODD.map(({ ra, dec, ...one }) => { const spot = Object.freeze(spotOf(ra, dec, one.ly)); return [one.key, Object.freeze({ ...one, region: regionAt(spot.x, spot.y).n, spot, real: Object.freeze([]), known: true })]; }));
+/** Those of them in a region, or all of them. */
+export const realOddIn = (n) => [...REAL.values()].filter((one) => !n || one.region === n);
 export const farStar = (key) => { if (REAL.has(key)) return REAL.get(key); const at = KEY.exec(key || ""); return at ? starsIn(Number(at[1]))[Number(at[2]) - 1] || null : madeStar(key); };

@@ -12,7 +12,7 @@ import { waysTo, withBase } from "../program.js";
 import { withAskAnswered } from "./asks.js";
 import { choicesOf, FINDS, withChoice } from "./choices.js";
 import { asColony, CALLINGS, DISTRICTS, plotFor, colonyBy, withCalling, withColonyName, withDistrict, withSettlers } from "./colony.js";
-import { starsIn } from "./farStars.js";
+import { realOddIn, starsIn } from "./farStars.js";
 import { factionName, factionsOf, withFactionAnswer, withGift, withWonBack } from "./factions.js";
 import { fleetAt, fleetsOf, ORDERS, SHIP_KEYS, SHIPS, withFleet, withJoined, withOrder, withShips, yardDone, yardsOf } from "./fleets.js";
 import { GREAT_PLACES, regionName, REGIONS, withDoor, withRegionName, withTowards } from "./galaxy.js";
@@ -64,7 +64,7 @@ const amongst = (rows, name) => {
 const no = (problem) => ({ problem }), unknown = (name, what, ask) => no(name ? `You know of no ${what} called ${name}.` : ask);
 const pickOf = (rows, name, what) => { const { row, many } = amongst(rows, name); return row ? { key: row.key } : no(many ? `More than one is called that: ${many.slice(0, 4).join(", ")}. Say which.` : name ? `There is no ${what} called ${name}.` : `Say which ${what}.`); };
 const NUMERALS = new Set(["I", "II", "III", "IV", "V", "VI", "VII", "VIII", "IX", "X"].map((one) => one.toLowerCase()));
-let far = null; const farByName = () => (far ||= new Map(REGIONS.flatMap(({ n }) => starsIn(n).map((one) => [fold(one.name), one.key]))));
+let far = null; const farByName = () => (far ||= new Map([...REGIONS.flatMap(({ n }) => starsIn(n)), ...realOddIn()].map((one) => [fold(one.name), one.key])));
 const bestRound = (star) => { const all = worldsRound(star); return (all.find(({ kind }) => kind === "green") || all.find(({ kind }) => kind === "sea") || all[0])?.key || ""; };
 // (By his own name for it, or by its first.)
 const regionNamed = (world, name) => (bare(name) ? REGIONS.find((one) => bare(regionName(world, one.n)) === bare(name)) || REGIONS.find((one) => bare(one.name) === bare(name)) : null) || null;

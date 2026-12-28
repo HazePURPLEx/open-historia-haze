@@ -66,6 +66,7 @@ const NEW_UPDATES = [
           "Each gives you something once people of yours live there. An eye world grows food all year, a diamond world has diamonds to sell, a broken world has its metal lying open, and living light gives you living seeds.",
           "An aurora world powers everything round its star. A boiling giant fills up your fleets, and the docks in the rings of a vast giant build ships faster.",
           "Twin worlds circle each other, and you can settle both.",
+          "There are stars like no other to find too, eight kinds of them: a failed star that only glows, a pulsar with its two turning beams, giants that would swallow the Earth, two suns that touch. A real one of each stands where it really stands, such as Rigel and VY Canis Majoris.",
           "Every number of it is on the Rules & AI page, under Exotic worlds in space.",
         ],
       },

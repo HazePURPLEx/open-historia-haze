@@ -17,7 +17,9 @@ export const EXOTIC = Object.freeze({
   vast: row("vast", { wide: 2.3, globe: "cream" }),
   // (The other of twin worlds: dry and red beside the blue one.)
   [SECOND]: row(SECOND, { wide: 1.4, paint: ["#5e2415", "#a9532c", "#d99a68", "#7a3420"], style: "dunes", sea: [1, 1, 1] }),
-  // The homes of the other peoples (homesGl.js): three worlds of the machines, and one of each other great power.
+});
+// The homes of the races (homesGl.js): seven great worlds, and `y1` to `y30`, those of the young peoples. No world in the game is one of them yet.
+export const HOME_LOOKS = Object.freeze({
   kept: row("", { odd: 11, side: [-0.80, 0.22, 0.34], paint: ROCK, style: "", sea: [1, 1, 1] }),
   forge: row("", { odd: 12, side: [-0.70, 0.40, 0.45], paint: ROCK, style: "", sea: [1, 1, 1] }),
   mind: row("", { odd: 13, wide: 1.1, side: [-0.75, 0.42, 0.45], paint: ROCK, style: "", sea: [1, 1, 1] }),
@@ -28,4 +30,4 @@ export const EXOTIC = Object.freeze({
   ouranth: row("", { odd: 17, wide: 1.25, side: [-0.75, 0.45, 0.42], paint: ROCK, style: "", sea: [1, 1, 1] }),
 });
 /** How an exotic world looks, or null for any other. */
-export const exoticOf = (world) => EXOTIC[exoticKey(world)] || null;
+export const exoticOf = (world) => EXOTIC[exoticKey(world)] || HOME_LOOKS[exoticKey(world)] || null;

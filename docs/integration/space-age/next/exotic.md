@@ -25,10 +25,17 @@
 - `src/Game/Space/zoom/exoticOn.js`: the tail and the air between the twins, worked out as solid things, and the small signs that tell a kind from far off.
 - Dragged round, a boiling giant's star and tail go round with it. The twins circle each other, and the nearer one stands before the other (`before` in `globeGl.js`).
 
-## Unique stars: drawn, WAIT for the owner's pick
-Pictures: `/mnt/project-files/space-age/unique-stars/`. Drawn by `src/Game/Space/zoom/oddSuns.js`; which are which, and the eight real ones at their real places, `src/runtime/space/age/oddStars.js`. Looks only.
+## Unique stars: in the game, all eight
+The owner's yes to all eight: 28 December 2026, 17:47. Pictures: `/mnt/project-files/space-age/unique-stars/`. Drawn by `src/Game/Space/zoom/oddSuns.js`; which are which, and the eight real ones at their real places, `src/runtime/space/age/oddStars.js`.
 
-Until the yes nobody can find them in the game: they are in no list and on no map, only reached by their key. After it: take out the ones not picked, put the real ones among the stars of their region (`starsIn` in `farStars.js`; `STARS_EACH` and the tests count twelve), let some made ones be of a kind (`seenAs`, `from`), the size of their dot, the notice. The facts in `oddStars.js` were looked up on 28 December 2026: each star's page on Wikipedia, and for SGR 1806-20 the 28,000 light years of arXiv 0802.0815 (Wikipedia has 42,000). How bright and heavy the pulsar and the magnetar are is a round guess.
+- **Where they are found:** the real ones on the map, first in the list on their region's card (`realOddIn` in `farStars.js`), and by name in an order to the space Advisor. Five are in the Sun's own region. `starsIn` still gives the twelve of each region that it always gave, since saves, works and pirates count on those.
+- **Made ones:** a few of the made stars are of a kind too (`few` in `oddStars.js`: about one in twenty of all), never one with a green world and never one of a pair. Where a star stands, its worlds, its light and its weight are as they were.
+- **Looks only.** What is said of a real one is `says` and not `wonder`: a star with a `wonder` makes all space research a tenth faster, and nobody asked for that here.
+- The words for their kinds ("pulsar") stand where the words for every star's kind stand. Nothing else about them is told to anybody.
+- The facts were looked up on 28 December 2026: each star's page on Wikipedia, and for SGR 1806-20 the 28,000 light years of arXiv 0802.0815 (Wikipedia has 42,000). How bright and heavy the pulsar and the magnetar are is a round figure.
+
+## Homes of the races: drawn, WAIT for the owner's yes
+`src/Game/Space/world/homesGl.js` (the machines' city world, forge world and great mind; Hurn; Liss; the hive; Ouranth) and `youngGl.js` (one for each of the thirty young peoples, each with a mark of its own), under `HOME_LOOKS` in `exotic.js`. No world in the game is one of them. After the yes: name them where the races' home worlds are kept, agree with those who build the races.
 
 ## Checked, 28 December 2026
 - The whole suite, in parts: the 23 known failures and four about the owner's own rule texts, which fail on `try/editor` `f104b4f3c` as well (`foundPeople`, `skipNights`, two in `rules`). Nothing else.
