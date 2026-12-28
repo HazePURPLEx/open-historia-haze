@@ -24,6 +24,7 @@ import { countriesHeLeads } from "../../runtime/leadersChanged.js";
 import { elects } from "../../runtime/races.js";
 import { usesPhoneForChats } from "../GameUI/hudDock.js";
 import { openPower } from "../GameUI/power/openPower.js";
+import { useClear } from "../GameUI/menu/clear.js";
 import { useMapBack } from "../GameUI/window/trail.js";
 import { FoldButton, FoldedStrip } from "../GameUI/window/Fold.jsx";
 import { isFolded, useFolded } from "../GameUI/window/folded.js";
@@ -105,7 +106,7 @@ const playerOf = (game) => String(game?.country ?? ""), roundOf = (game) => Numb
 export function PoliticalMap({ shapes, game = "", net = false, covered = false, drawer = 0, events = false }) {
   // (The map follows a moment after what he pressed: working it all out holds the page a tenth of a second in a long game, and the page he pressed on
   // is drawn first. What he can press on its cards has the world as it is now.)
-  const worldNow = useRuntimeState("world", (value) => value), world = useDeferredValue(useAsLastSeen(worldNow)), phone = useIsMobile(), onBar = useMemo(() => usesPhoneForChats(world), [world]);
+  const worldNow = useRuntimeState("world", (value) => value), world = useDeferredValue(useAsLastSeen(worldNow)), phone = useIsMobile(), clear = useClear(), onBar = useMemo(() => usesPhoneForChats(world), [world]);
   const isAtlas = useMapSettingValue(MAP_SETTING_KEYS.mapMode, "political") === "world";
   const canvas = useRef(null), men = useRef(null), sky = useRef(null), over = useRef(null), map = useRef(null), top = useRef(null), card = useRef(null), bar = useRef(null), zoom = useRef(null);
   // Where he left it (whereLeft.js): what is open, and what the map shows.
@@ -455,7 +456,7 @@ export function PoliticalMap({ shapes, game = "", net = false, covered = false, 
     <div className="oh-flat-top" ref={top}>
       <div className="oh-flat-title"><h1 data-unseen={net ? "" : undefined}>{net ? "The Net" : "Political"}</h1>
         {wayBack && !watch && <button type="button" className="oh-flat-back" aria-label="Back" onClick={wayBack.go}><span aria-hidden="true">‹ </span><span data-no-translate>{wayBack.said}</span></button>}</div>
-      {!phone && world && <div className="oh-flat-where">
+      {!phone && world && <div className="oh-flat-where" data-oh-top={clear ? "left" : undefined}>
         <nav aria-label="Where you are"><button type="button" onClick={() => openSpace({ place: "orbit" })}>Space</button><button type="button" onClick={() => map.current?.goHome()}>Earth</button>{looking.land && <button type="button" data-no-translate="" onClick={() => map.current?.flyTo(model.country.get(looking.land).main, 0.92, INTO_K)}>{names(looking.land)}</button>}{looking.pick && <button type="button" data-no-translate="" onClick={() => map.current?.flyTo(model.province.get(looking.pick).shape.box, 0.92, INTO_K)}>{model.province.get(looking.pick).name}</button>}</nav>
         {looking.away && !net && <p><span data-no-translate="">{pick ? model.province.get(pick).name : names(land)}</span> <span>is open, and off the screen</span> <button type="button" onClick={showOpen}>Show it</button></p>}
       </div>}
