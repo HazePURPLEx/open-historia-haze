@@ -19,7 +19,7 @@ const HEAD = `varying vec3 vAt;varying vec3 vOut;varying vec4 vStuff;varying vec
 float dice(vec2 p){vec3 q=fract(vec3(p.xyx)*.1031);q+=dot(q,q.yzx+33.33);return fract((q.x+q.y)*q.z);}
 float line(float x,float w){float d=fwidth(x)*.75;return smoothstep(w+d,w-d,abs(x))*min(1.,w*2./max(d,.0001));}
 // A room seen through a wall: p is where on the opening, big its size, d the way he looks (right, up, in).
-vec3 room(vec2 p,vec3 big,vec3 d,float luck){vec3 t=vec3(((d.x>0.?big.x:0.)-p.x)/(abs(d.x)<1e-4?1e-4:d.x),((d.y>0.?big.y:0.)-p.y)/(abs(d.y)<1e-4?1e-4:d.y),big.z/max(d.z,1e-3));float m=min(t.x,min(t.y,t.z));vec3 q=vec3(p,0.)+d*m;
+vec3 room(vec2 p,vec3 big,vec3 d,float luck){vec3 t=vec3(((d.x>0.?big.x:0.)-p.x)/(abs(d.x)<1e-4?(d.x>0.?1e-4:-1e-4):d.x),((d.y>0.?big.y:0.)-p.y)/(abs(d.y)<1e-4?(d.y>0.?1e-4:-1e-4):d.y),big.z/max(d.z,1e-3));float m=min(t.x,min(t.y,t.z));vec3 q=vec3(p,0.)+d*m;
 vec3 wall=mix(vec3(.72,.68,.62),mix(vec3(.60,.66,.66),vec3(.74,.58,.44),fract(luck*7.3)),.55),c;
 if(m==t.z){c=wall*.8;float px=q.x/big.x;if(luck>.35&&abs(px-.3-luck*.3)<.13&&q.y>.9&&q.y<2.1)c=mix(vec3(.10,.16,.20),vec3(.62,.36,.20),fract(luck*13.));if(q.y<.85&&fract(px*2.+luck)<.6)c=vec3(.24,.18,.13)*(1.+luck);if(luck<.3&&fract(px*1.5+luck)<.18&&q.y<2.15)c=vec3(.16,.12,.09);}
 else if(m==t.y)c=d.y>0.?vec3(.86,.85,.82)+step(abs(q.x-big.x*.5),.18)*step(.4,q.z)*step(.55,luck)*vec3(2.6,2.2,1.6):mix(vec3(.34,.25,.17),vec3(.42,.40,.38),step(.5,fract(luck*3.)));
