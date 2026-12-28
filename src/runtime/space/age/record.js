@@ -31,6 +31,9 @@
 //   factions  [{ id, kind, name, since, of, mood, … }]        who has come to want something of their own (theirs.js)
 //   signs, others             the first signs that somebody else is out there (meetings.js), and whoever he has seen or met (others.js, young.js)
 //   life                      what he has found alive on other worlds (lifeFound.js)
+//   battles, vessels         every fight that ended, and ships with a name of their own that are in no fleet of his
+//   jobs                     work that is offered, taken or done          stations    everybody's stations, his among them (`owner`, parties.js)
+//   troubles                 what has gone wrong on a colony and waits for somebody
 //   told      [{ on, what, id, … }]: the last 200 things that happened
 //
 // Saved as small as it is: a part with nothing in it is left out, and a game with nothing at all has no `age`. Read with ageOf, every part is
@@ -46,7 +49,7 @@ export const TOLD_MOST = 200;
 
 const NONE = Object.freeze([]), NOTHING = Object.freeze({});
 const NO_TREE = Object.freeze({ found: NONE, going: NONE, goal: "", funding: "" });
-const EMPTY = Object.freeze({ on: "", pence: Object.freeze({ in: 0, out: 0 }), unpaid: "", tree: NO_TREE, yards: NONE, fleets: NONE, design: null, colonies: NONE, goods: NOTHING, routes: NONE, sells: NONE, helped: NOTHING, worlds: NOTHING, stars: NOTHING, regions: NOTHING, works: NOTHING, weapons: NONE, gone: NOTHING, were: NOTHING, craters: NOTHING, holes: NOTHING, wares: NOTHING, crystals: NOTHING, charts: NOTHING, relics: NOTHING, fuels: NOTHING, posts: NOTHING, always: NOTHING, did: NOTHING, towards: "", port: null, galaxy: NOTHING, him: null, been: NOTHING, pilot: null, vault: null, pirates: null, farPirates: null, surprise: null, factions: NONE, signs: NOTHING, others: NOTHING, life: null, stopped: null, told: NONE });
+const EMPTY = Object.freeze({ on: "", pence: Object.freeze({ in: 0, out: 0 }), unpaid: "", tree: NO_TREE, yards: NONE, fleets: NONE, design: null, colonies: NONE, goods: NOTHING, routes: NONE, sells: NONE, helped: NOTHING, worlds: NOTHING, stars: NOTHING, regions: NOTHING, works: NOTHING, weapons: NONE, gone: NOTHING, were: NOTHING, craters: NOTHING, holes: NOTHING, wares: NOTHING, crystals: NOTHING, charts: NOTHING, relics: NOTHING, fuels: NOTHING, posts: NOTHING, always: NOTHING, did: NOTHING, towards: "", port: null, galaxy: NOTHING, him: null, been: NOTHING, pilot: null, vault: null, pirates: null, farPirates: null, surprise: null, factions: NONE, signs: NOTHING, others: NOTHING, life: null, battles: NONE, vessels: NONE, jobs: NONE, stations: NONE, troubles: NONE, stopped: null, told: NONE });
 
 // Lists kept by a key of each row's own, the first of two alike.
 const rows = (value, key, fits = () => true) => { const had = new Set(), all = list(value), good = all.filter((one) => { const id = object(one)?.[key]; return typeof id === "string" && id && !had.has(id) && fits(one) && had.add(id); }); return good.length === all.length ? all : good; };
@@ -66,6 +69,7 @@ const READ = {
   sells: (raw) => rows(raw, "id", (one) => typeof one.country === "string" && day(one.on)), helped: object,
   pilot: (raw) => { const ships = rows(raw?.ships, "id", (one) => day(one.on) && typeof one.kind === "string"); return ships.length ? { ...raw, ships } : null; },
   him: object, been: object, vault: object, pirates: object, farPirates: object, works: object, wares: object, crystals: object, charts: object, relics: object, fuels: object, surprise: object, worlds: object, stars: object, regions: object, posts: object, always: object, did: object, port: object, galaxy: object, signs: object, others: object, life: object,
+  battles: (raw) => rows(raw, "id", (one) => day(one.on)), vessels: (raw) => rows(raw, "id", (one) => day(one.since)), jobs: (raw) => rows(raw, "id", (one) => day(one.on)), stations: (raw) => rows(raw, "id", (one) => day(one.since)), troubles: (raw) => rows(raw, "id", (one) => day(one.since)),
   stopped: (raw) => (day(raw?.since) ? { since: raw.since, round: Math.max(1, Math.floor(Number(raw.round)) || 1), with: (Array.isArray(raw.with) ? raw.with : []).filter((one) => typeof one === "string" && one), ...(Number.isFinite(raw.had) ? { had: raw.had } : {}) } : null),
   told: (raw) => { const all = list(raw).filter((one) => day(one?.on) && typeof one.what === "string" && one.what); return all.length > TOLD_MOST ? all.slice(-TOLD_MOST) : all; },
 };
@@ -108,7 +112,7 @@ export const withAge = (world, change) => ({ ...world, hisSpace: spaceWithAge(wo
 export const withAgeOn = (world, date, change) => { const next = withAge(world, change), { on } = next.hisSpace; return date > on ? withAge({ ...next, hisSpace: { ...next.hisSpace, on: date } }, () => ({})) : next; };
 
 // An id nothing of his has, or had while it is still told of: "fleet-1", "colony-4".
-const LISTS = { fleet: "fleets", colony: "colonies", yard: "yards", sale: "sells", faction: "factions", weapon: "weapons" };
+const LISTS = { fleet: "fleets", colony: "colonies", yard: "yards", sale: "sells", faction: "factions", weapon: "weapons", battle: "battles", vessel: "vessels", job: "jobs", station: "stations", trouble: "troubles" };
 export const newAgeId = (world, kind) => {
   const age = ageOf(world), { craft, bases } = normalizeSpace(world?.hisSpace), start = `${kind}-`;
   const last = [...list(age[LISTS[kind]]), ...age.told, ...craft, ...bases].reduce((most, { id }) => (typeof id === "string" && id.startsWith(start) && /^\d+$/.test(id.slice(start.length)) ? Math.max(most, Number(id.slice(start.length))) : most), 0);
