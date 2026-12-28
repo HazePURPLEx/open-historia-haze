@@ -13,7 +13,7 @@ const KEYS = { KeyW: "ahead", KeyS: "back", KeyA: "left", KeyD: "right", ShiftLe
 // Where he comes down, and how the Sun stands there: low in the west, so that the city's lights are on.
 const BASE = { key: "base", name: "Mars Base", lng: 80.7, lat: 21.2 }, SUN = { high: 6, way: 252 };
 const pair = (him, his, her, hers, at, turn) => ({ him: { name: him, age: his }, her: { name: her, age: hers }, at, turn }), PEOPLE = [pair("Alex Reed", 34, "Mei Chen", 38, [322, -230], 100), pair("Omar Diallo", 41, "Ines Costa", 33, [262, -152], 100), pair("Kofi Mensah", 44, "Yara Haddad", 35, [234, -101], -20), pair("Tomas Novak", 44, "Sofia Larsen", 36, [110, -60], 10)];
-const now = { stage: "pick", ship: "kestrel", full: true, before: 0, ratio: 1, slow: 0, frames: 0, locked: false, drag: false, told: null, count: 0, since: 0, folk: null }; let renderer = null, fly = null, landing = null;
+const now = { stage: "pick", ship: "kestrel", full: true, before: 0, ratio: 1, most: 1, rose: false, slow: 0, frames: 0, locked: false, drag: false, told: null, count: 0, since: 0, folk: null }; let renderer = null, fly = null, landing = null;
 
 const RAD = Math.PI / 180, ballAt = (lng, lat) => new THREE.Vector3(Math.sin(lng * RAD) * Math.cos(lat * RAD), Math.sin(lat * RAD), Math.cos(lng * RAD) * Math.cos(lat * RAD));
 /** A place of fly/places.js with the Sun where it is wanted over `mark`, and his ship some way west of it, on his way there. */
@@ -59,8 +59,9 @@ const turn = (time) => {
   if (now.stage === "pick") { fly.show(dt); landing.prepare(5); return; }
   const told = picture(dt); if (!landing.ready) landing.prepare(5); mark(told); say(told); if (landing.ready && told.mode && told.stage === "landed" && !now.folk) meet();
   now.count += 1; if (time - now.since >= 1000) { $("fast").textContent = `${number.format(Math.round((now.count * 1000) / (time - now.since)))} pictures a second`; now.count = 0; now.since = time; }
-  // On a slow graphics card the picture is drawn with fewer points, until it goes smoothly.
-  if (real < 0.5) { now.slow += real; now.frames += 1; } if (now.slow > 2) { if (now.slow / now.frames > 0.03 && now.ratio > 0.5) { now.ratio = Math.max(0.5, now.ratio * 0.85); size(); } now.slow = 0; now.frames = 0; }
+  // On a slow graphics card the picture is drawn with fewer points, until it goes smoothly, and with more again once there is time for them. (Not while the ground is made: that is slower for a moment by itself.)
+  if (!landing.ready || real >= 0.5) return; now.slow += real; now.frames += 1; if (now.slow < 2) return; const each = now.slow / now.frames; now.slow = 0; now.frames = 0;
+  if (each > 0.03 && now.ratio > 0.5) { if (now.rose) now.most = now.ratio * 0.86; now.ratio = Math.max(0.5, now.ratio * 0.85); now.rose = false; size(); } else if (each < 0.019 && now.ratio < now.most) { now.ratio = Math.min(now.most, now.ratio / 0.85); now.rose = true; size(); }
 };
 // The people of the city come once he has landed.
 const meet = () => {
