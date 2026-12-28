@@ -395,6 +395,13 @@ export const SPACE_JOBS = Object.freeze([
   part("j-banned", 3, "Where a law bans something, somebody wants it smuggled in, in 1 month out of {n}.", { ...never, high: 9999 }),
   part("j-likes", 2, "Whoever you do a job for thinks {n} of 100 better of you."),
   part("j-keeps", 10, "If you don't bring loads by the day, they stay in your ship, and whoever they belonged to thinks {n} of 100 worse of you."),
+  part("j-time", 80, "In flight a delivery has {n} seconds.", { none: Infinity, high: 9999 }),
+  part("j-knock", 1, "On a delivery each hard knock costs {n} of the loads.", { high: 9999 }),
+  part("j-caught", 2, "A patrol catches you after {n} seconds beside you: you lose the loads and the pay.", { none: Infinity, high: 9999 }),
+  part("j-air", 170, "In flight a ship without power has air for {n} seconds.", { none: Infinity, high: 9999 }),
+  part("j-rock", 20, "Each rock that hits a ship without power takes {n}% of its air."),
+  part("j-across", 7, "It takes {n} seconds beside a ship without power till everybody is across.", { high: 9999 }),
+  part("j-away", 9, "Whoever you hunt has got away after {n} seconds out of range.", { none: Infinity, high: 9999 }),
   { id: "n-hold", usual: 20, none: Infinity, high: 99999999, text: "The ship you fly has room for {n} loads." },
 ]);
 const MOST = 1000, by = new Map([...NUMBERS, ...PLOT_NUMBERS, ...RELIGION, ...PEOPLE_ALOFT, ...LEGEND_NUMBERS, ...STAND_NUMBERS, ...SPACE_GOODS, ...LINKS, ...COLONY_PEOPLE, ...SPACE_CLIMB, ...SPACE_EXOTIC, ...SPACE_OTHERS, ...SPACE_JOBS, ...MOSTS].map((one) => [one.id, one]));
