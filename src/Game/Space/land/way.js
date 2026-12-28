@@ -43,7 +43,9 @@ export const between = (from, to) => { const turn = to.turn.clone().invert().mul
 export const highOf = (site, at) => Math.hypot(at.x, at.y + site.radius, at.z) - site.radius;
 export const shownHigh = (site, at) => highOf(site, at) + site.high - site.shown;
 export const upAt = (site, at) => V(at.x, at.y + site.radius, at.z).normalize();
-export const scaleAt = (site, high) => clamp((high / site.top) * site.unit, FOOT, site.unit);
+// (Lower than REAL it has its true size, so that it is right beside whatever stands there.)
+const REAL = 350;
+export const scaleAt = (site, high) => clamp(((high - REAL) / (site.top - REAL)) * site.unit, FOOT, site.unit);
 
 /** `row`: the ship as flight.js has it; `stand`: how high its middle is over the ground when it stands there, in metres; `air`: how much air there is, 0 to 1. */
 export const createWay = ({ site, row, at, turn, way, stand = 2.6, air = 0 }) => ({
@@ -118,7 +120,7 @@ export const step = (state, input, lie, dt, least = 0) => {
     if (short > 0) { const up_ = upAt(site, at), fall = way.dot(up_); if (fall < 0) way.addScaledVector(up_, -fall); lift(short > 3 && now > 2 ? short * ease(9, dt) : short); }
   }
   // (The smooth ball far below becomes the ground he is over, a little at a time.)
-  site.shown += (site.high - site.shown) * ease(0.5, dt); state.high = shownHigh(site, at); state.over = overOf(site, lie, at); const size = scaleAt(site, mix(state.over, state.high, smooth(0.08, 0.3, state.high / site.top))); state.scale = Math.abs(size / state.scale - 1) < 1e-3 ? size : state.scale * (size / state.scale) ** ease(state.over < 500 ? 9 : 4, dt);
+  site.shown += (site.high - site.shown) * ease(0.5, dt); state.high = shownHigh(site, at); state.over = overOf(site, lie, at); const size = scaleAt(site, mix(state.over, state.high, smooth(0.08, 0.3, state.high / site.top))); state.scale = Math.abs(size / state.scale - 1) < 1e-3 ? size : state.scale * clamp((size / state.scale) ** ease(state.over < 500 ? 9 : 4, dt), Math.exp(-2.8 * dt), Math.exp(2.8 * dt));
   // How hot the air gets round him: where there is any, high up, and most while he falls.
   const q = state.high / site.top, sinks = -way.dot(upAt(site, at)) / Math.max(1, state.high), hot = state.air > 0 ? smooth(0, 0.02, state.air) * smooth(1.02, 0.8, q) * smooth(0.07, 0.26, q) * smooth(0.02, 0.2, sinks) : 0; state.heat += (hot - state.heat) * ease(hot > state.heat ? 1.4 : 1, dt);
   if (state.stage === "air" && state.high > site.top * 1.05 && way.dot(upAt(site, at)) > 0 && V(0, 0, -1).applyQuaternion(turn).dot(upAt(site, at)) > 0) state.stage = "out";
