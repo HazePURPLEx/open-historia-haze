@@ -9,9 +9,7 @@ import { generationText } from "./generationLimits.js";
 export const SCENE_RULES_HEADING = "[RULES FOR INTIMACY SCENES — written by the player]";
 // (The Advisor too: "those are read by the advisor directly", HazePURPLEx, 2026-12-25 23:49.)
 export const SCENE_TASKS = Object.freeze(["sceneBeat", "sceneEnd", "advisor"]);
-// Under the four on their page: what the game looks at itself. (The words sent, bedroom.js ADULTS_ONLY, stand in the list there, "Your body, voices and moves".)
-export const CHECKED_TOO = "The game checks some of this itself. Ages and family: from your records, before a scene starts. Real people: from its own list of 67 politicians, in Lust, the web and the pictures of a scene. The rest is up to the AI. In the scene maker, those politicians, the real leaders of other countries and your family can be in any ordinary scene, dressed, on their feet or sitting.";
-// The four that are always on, and no more are to be ("DO NOT ADD FIXED RULES", HazePURPLEx, 2026-12-27), at the top of the page of the intimacy rules.
+// The four that are always on, and no more are to be ("DO NOT ADD FIXED RULES", HazePURPLEx, 2026-12-27), the headings of the set "Adult rules" (rules/adultRules.js).
 // The words the AI is given are bedroom.js ADULTS_ONLY.
 export const FIXED_RULES = Object.freeze(["Adults only", "No family", "No real people", "A no is kept to"]);
 
