@@ -53,6 +53,79 @@ import { RELEASES } from "./notesReleases.js";
 // The updates since the notice existed, newest first (new ones at the top); with the past (notesPast.js) they
 // make UPDATES, newest first by date.
 const NEW_UPDATES = [
+  // The same buttons on every place's card (src/Game/Getting/).
+  {
+    id: "2026-12-one-way-anywhere",
+    kind: "minor",
+    date: "2026-12-31",
+    banners: [{
+      title: "One way to get anywhere",
+      items: [
+        "Zoom in, press a place, go there. It works the same on the Earth's maps and in Space, and the buttons are at the top of every card.",
+        "Go there: you travel, and the card says on what day you arrive. On the Earth you are there the same day, in any town you choose.",
+        "Fly there: in your own ship, from wherever you are.",
+        "Walk here: in a colony of yours, once you are in it.",
+        "Stay a week, a month or until you say, or make it your home. Your plans go on where you are.",
+      ],
+    }],
+  },
+  // Somebody up there who wants his job (docs/integration/space-age/next/stands.md).
+  {
+    id: "2026-12-wants-your-job",
+    kind: "major",
+    date: "2026-12-31",
+    banners: [{
+      theme: "spaceAge",
+      scene: "stands",
+      title: "Somebody wants your job",
+      lead: "An admiral or a governor who is better known than you can stand against you. They say so a year ahead, and you always keep your job.",
+      sections: [
+        { heading: "Who stands with whom", icon: "people", items: ["See which colonies stand with you and which with them, with every reason. A visit, a holiday or a monument can change their minds."] },
+        { heading: "Four answers", icon: "chess", items: ["Make them your second, let the colonies choose, send them to a far star, or say no."] },
+        { heading: "If they leave", icon: "flag", items: ["The colonies that chose them go with them. From a year later you can win them all back."] },
+        { heading: "Where to find it", icon: "map", items: ["Open Space and press People. Every number is under Rules & AI."] },
+      ],
+      button: "To the stars",
+    }],
+  },
+  // Monuments, holidays and what they call you (docs/integration/space-age/next/legend.md).
+  {
+    id: "2026-12-your-legend",
+    kind: "major",
+    date: "2026-12-30",
+    banners: [{
+      theme: "spaceAge",
+      scene: "legend",
+      title: "Your legend",
+      lead: "Your great days in space are kept for good: the first landing, a new star, a world turned green. You decide how your people remember them.",
+      sections: [
+        { heading: "Put up a monument", icon: "flag", items: ["A statue, a column, an arch, a garden, a ship or a flame, for you, for whoever did it, or for the people who live there."] },
+        { heading: "Give them a holiday", icon: "calendar", items: ["Name the day, and a colony keeps it every year. Those who keep it like you better."] },
+        { heading: "What they call you", icon: "star", items: ["Your greatest day gives you a name up there, and people bring your great days up."] },
+        { heading: "Where to find it", icon: "map", items: ["Open You and press Your legend, or press People in Space. Every number is under Rules & AI."] },
+      ],
+      button: "To the stars",
+    }],
+  },
+  // Admirals and governors with a face and a wish (docs/integration/space-age/next/people.md).
+  {
+    id: "2026-12-people-in-space",
+    kind: "major",
+    date: "2026-12-29",
+    banners: [{
+      theme: "spaceAge",
+      scene: "people",
+      title: "People who matter in space",
+      lead: "Your fleets have admirals now, and your worlds have governors people talk about. Each has a face, a skill and something they want.",
+      sections: [
+        { heading: "Choose who leads", icon: "people", items: ["Three offer to lead a fleet. Each is good at something else, and wants something else."] },
+        { heading: "What they want", icon: "heart", items: ["Every few years they ask you for it. Give it, trade it or say no, and they remember."] },
+        { heading: "What they are known for", icon: "star", items: ["A new star or a new colony makes them known. Their page shows every reason they are loyal, or not."] },
+        { heading: "Where to find them", icon: "map", items: ["Open Space and press People. You can talk to any of them, and change every number under Rules & AI."] },
+      ],
+      button: "To the stars",
+    }],
+  },
   // Walking in one's own colonies (docs/integration/space-age/next/walking.md).
   {
     id: "2026-12-walk-here",
@@ -65,8 +138,8 @@ const NEW_UPDATES = [
         "Meet the people who live there. Stand near somebody and press E to talk to them, by typing, as on your phone.",
         "Under glass domes the locks let you out in your suit. Where you have made the air good, you just walk on.",
         "Every world pulls as hard as it really does, so on the Moon you jump high. Where there is no air you see the stars by day.",
-        "Press I for your things. Weapons you have with you are on 1 to 9, and work on anyone and anything.",
-        "What you do there counts: people you kill are dead, and a dome you break has to be mended. It is one change, with its Undo.",
+        "An hour of the day takes a minute while you walk. The light goes with it, and of an evening the bar opens and others are out.",
+        "Press I for your things, and 1 to 9 for the weapons you have with you. What you do counts: the dead stay dead, and a broken dome has to be mended. It is one change, with its Undo.",
       ],
     }],
   },
@@ -231,7 +304,8 @@ const NEW_UPDATES = [
       sections: [
         { heading: "Your ship", icon: "star", items: ["Pick one of four ships, each with its own gun. Own them all if you like, and change between flights.", "Each costs £50 million. You need Life Support and a launch site of your own."] },
         { heading: "Fly", icon: "plane", items: ["Open Space, look at the Earth's card, and press Fly.", "The mouse steers and shoots. W, A, S and D move you, and Shift is faster."] },
-        { heading: "The planets", icon: "map", items: ["Press M to choose where to go, with no loading screen on the way.", "The Earth stops when you leave it, and catches up when you come home."] },
+        { heading: "The planets", icon: "map", items: ["Press M to swap to the map of space. Your ship stands on it, right where you left it.", "Pick a world or a colony there, press Fly there, and you are back at the controls on your way, with no loading screen.", "Time goes by on the way, on the Earth as well."] },
+        { heading: "Your menus", icon: "star", items: ["Press Tab for your phone, your people and your fleets over the view from your ship. Press it again to fly on.", "Your ship and time itself wait while you read, and nothing shoots at you."] },
         { heading: "Land", icon: "flag", items: ["Fly close to one of your bases or colonies and press E."] },
       ],
       button: "Take the controls",
@@ -249,6 +323,7 @@ const NEW_UPDATES = [
         "The black market on your phone sells the first four. The armoury of a garrison in one of your colonies sells all six.",
         "Build one yourself in your Workshop: say which weapon it is, and it goes among your Things when it is done.",
         "Is something you already own a weapon? Press it among your Things, then Change, and say which.",
+        "Mended: press any building or free plot in a colony on the ground, and its card opens.",
       ],
     }],
   },
@@ -262,8 +337,8 @@ const NEW_UPDATES = [
       items: [
         "Pause, Play and Fast stand on the date bar, beside the skips: a day a second, or a month a second.",
         "Your companies, the votes, the wars, the countries and the people in your life all move day by day while you watch.",
-        "What happens in the world is told on its own day, under the date.",
-        "Time stops by itself on the day of a vote and when something needs your answer.",
+        "What happens is told on its own day. Time stops by itself on the day of a vote and when something needs your answer.",
+        "Space goes by the same clock: your colonies and fleets move while you watch, and the Earth goes on while you fly.",
         "It asks the AI nothing. Actions you have written still wait for a skip.",
         "Undo takes you back to where you pressed Play, or to the last month it kept.",
       ],

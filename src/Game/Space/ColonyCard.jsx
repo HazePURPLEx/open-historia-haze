@@ -2,6 +2,7 @@
 // It opens on what the colony needs most: the plot is marked on the ground and the district chosen, with its price, the days it takes and what it
 // brings, so that one press is enough. A base of his is shown as the colony it would be, and is one from the first thing he builds. The ground is the
 // map's (`map.ground`, SpaceMap.jsx): this says what stands on it, and is told which plot he presses. Every figure is colony.js's.
+import { LegendHere } from "./people/Legend.jsx";
 import React, { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { armOf } from "../../runtime/carriedArms.js";
 import { fortuneOf } from "../../runtime/character.js";
@@ -13,7 +14,6 @@ import { landSaid, standsAt } from "../../runtime/space/age/lands.js";
 import { shipWait, soonerAt } from "../../runtime/space/age/shipWait.js";
 import { ARMOURY, buyFrom } from "../../runtime/shop.js";
 import { coloniesOf } from "../../runtime/space/age/standing.js";
-import { himOn } from "../../runtime/space/age/him.js";
 import { ranked } from "../../runtime/religions/religions.js";
 import { settlersShares } from "../../runtime/religions/settlers.js";
 import { ruleAt } from "../../runtime/space/age/governed.js";
@@ -24,7 +24,6 @@ import { daysOf, firstSaid, gainSaid, groundOf, lowerName, manySaid, metalSaid, 
 import { GovernedLine, Governor, whoGoes } from "./Governor.jsx";
 import { GreenCard } from "./GreenCard.jsx";
 import { Lines } from "./Lines.jsx";
-import { GoYourself } from "./Him.jsx";
 import { LuxuriesHere } from "./Wares.jsx";
 import { FactionRow } from "./Factions.jsx";
 import { factionAt } from "../../runtime/space/age/theirs.js";
@@ -43,7 +42,7 @@ export function ColonyCard({ at, world, when, go, ...more }) {
   return <Colony key={`${id}:${at.pick || ""}`} {...more} {...{ id, when, go, world: seen.world, colony }} wanted={districtOf(at.pick) ? at.pick : ""} opens={at.pick === "people" ? "people" : "build"} />;
 }
 
-function Colony({ id, world, colony, player, when, said, wanted, opens, go, map, onTree, onFactions }) {
+function Colony({ id, world, colony, player, when, said, wanted, opens, go, map, onTree, onFactions, onPeople }) {
   const { date } = when, now = useMemo(() => colonyOn(world, colony, date), [world, colony, date]), room = manySaid(now.room), [tab, setTab] = useState(opens), first = useMemo(() => chooses(world, colony, date), [world, colony, date]), { land } = standsAt(colony), holder = factionAt(world, colony.id), theirs = Boolean(holder?.left);
   const follow = useMemo(() => { const shares = colony.people > 0 ? settlersShares(world, date) : null; return shares && ranked(world, shares)[0]; }, [world, colony, date]);
   // (What he pressed himself; until then, and after each thing he builds, what the colony needs most.)
@@ -71,18 +70,11 @@ function Colony({ id, world, colony, player, when, said, wanted, opens, go, map,
       </article>
       {theirs ? <article><p>They build here for themselves now, and pay their own way. You get some trade out of it. Win them back and it is yours to build again.</p><button type="button" className="oh-space-go" onClick={() => onFactions(holder.id)}>See what that takes</button></article> : tab === "build" ? <Build {...{ world, colony, player, date, now, first, at, what, stands, said, act, setMine, setTab, go }} /> : <People {...{ world, colony, player, when, now, said, act, go }} />}
       {said.error && <p role="alert" className="oh-space-no">{said.error}</p>}
-      <OnFoot {...{ id, colony, world, when, said, map, go }} />
       {!theirs && <Lines world={world} date={date} at={id} place={colony.place} />}
       {!theirs && <LuxuriesHere colony={colony} world={world} date={date} />}
+      <LegendHere world={world} id={colony.id} onPeople={onPeople} />
     </>}
   </div>;
-}
-
-// Going about in it on foot (walk/Walk.jsx): once he is there himself. Until then, the way there.
-function OnFoot({ id, colony, world, when, said, map, go }) {
-  const him = himOn(world, when.date), at = him?.state === "there" ? him.at : him?.state === "waiting" ? him.from : "", key = colony.base || id;
-  if (![id, colony.id, colony.base].filter(Boolean).includes(at)) return <GoYourself key={key} place={colony.place} first={key} {...{ world, when, said, go }} />;
-  return <article><small>You are here</small><p>Go through its streets on foot, and meet who lives there.</p><button type="button" className="oh-space-go" onClick={() => map.walk(id)}>Walk here</button></article>;
 }
 
 function Build({ world, colony, player, date, now, first, at, what, stands, said, act, setMine, setTab, go }) {
@@ -117,7 +109,7 @@ function Build({ world, colony, player, date, now, first, at, what, stands, said
     </>}
     <GovernedLine world={world} place={colony.place} />
     {ruleAt(world, colony.place).mode === "hand" && <button type="button" className="oh-win-quiet oh-colony-who" onClick={() => setTab("people")}>Have somebody build it for you</button>}
-    {under.length > 0 && <div className="oh-colony-list"><small>Being built</small>{under.slice(0, 6).map((one) => <button type="button" className="oh-win-row" key={one.at} onClick={() => setMine({ at: one.at, what: "" })}><span>{districtOf(one.what).name}</span><em data-no-translate="">{daySaid(one.on)}</em></button>)}{under.length > 6 && <p className="oh-space-under">And {under.length - 6} more.</p>}</div>}
+    {under.length > 0 && <div className="oh-colony-list"><small>Being built</small>{under.slice(0, 6).map((one) => <button type="button" className="oh-win-row" key={one.at} onClick={() => setMine({ at: one.at, what: "" })}><span>{one.lost ? `${districtOf(one.what).name}, being mended` : districtOf(one.what).name}</span><em data-no-translate="">{daySaid(one.on)}</em></button>)}{under.length > 6 && <p className="oh-space-under">And {under.length - 6} more.</p>}</div>}
     {colony.next.length > 0 && <div className="oh-colony-list"><small>Waiting for the money</small>{colony.next.slice(0, 6).map((one) => <button type="button" className="oh-win-row" key={one.at} onClick={() => setMine({ at: one.at, what: one.what })}><span>{districtOf(one.what).name}</span><em>{moneySaid(prices[one.what])}</em></button>)}</div>}
   </article>;
 }
@@ -147,7 +139,7 @@ function People({ world, colony, player, when, now, said, act, go }) {
       {way && <div className="oh-colony-list">{SENDS.map((many) => { const price = priceOf.people(world, colony.place, many, date), poor = Number.isFinite(holds) && holds !== null && holds < price; return <button type="button" className="oh-win-row" key={many} disabled={said.busy || poor} onClick={() => act((was, own) => withSettlers(was, player, { colony: own, many }, { date }))}><span>Send {many} people<i>There on <span data-no-translate="">{daySaid(way.arrives)}</span></i></span><em>{moneySaid(price)}</em></button>; })}</div>}
       {way && left - coming < 10 && left > 0 && <p className="oh-space-under">{left > coming ? <>There are homes for {(left - coming).toLocaleString("en-GB")} more. Nobody is turned away, but they live close together.</> : <>Those on their way take the last homes. Nobody is turned away, but they live close together.</>}</p>}
     </article>
-    <Governor world={world} post={colony.place} when={when} said={said} write={(change, done) => act((was) => change(was), done)} onUp={(post) => go(whoGoes(post))} />
+    <Governor world={world} post={colony.place} when={when} said={said} go={go} write={(change, done) => act((was) => change(was), done)} onUp={(post) => go(whoGoes(post))} />
     <article>
       {mayChoose(colony) ? <>
         <small>What {colony.name} is for</small>

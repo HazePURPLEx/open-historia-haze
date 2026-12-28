@@ -1,6 +1,7 @@
 /*! Open Historia — taking the seat: the two keys, and what a mode asks for © 2026 Nicholas Krol, AGPL-3.0-or-later (see LICENSE). */
 import { useEffect, useRef, useSyncExternalStore } from "react";
 import { isTyping, useEscape } from "../../GameUI/useEscape.js";
+import { goOn, holdTime } from "../../Live/clock.js";
 import { keyTo, onSeat, seatNow, setMode, takeSeat } from "./seat.js";
 import "./seat.css";
 
@@ -11,6 +12,8 @@ export function useSeat({ kind, can = true, onEsc }) {
   const seat = useSeatNow(), mode = seat?.mode || "in", latest = useRef({}); useEffect(() => { latest.current = { can, onEsc, mode }; });
   useEffect(() => takeSeat({ kind }), [kind]);
   useEffect(() => { if (mode !== "in" && document.pointerLockElement) document.exitPointerLock(); }, [mode]);
+  // With the map or his menus open, time stands still as his picture does.
+  const plays = mode === "in"; useEffect(() => { if (plays) return undefined; holdTime(); return goOn; }, [plays]);
   // (Before anything else of the game hears them.)
   useEffect(() => {
     const onKey = (event) => {

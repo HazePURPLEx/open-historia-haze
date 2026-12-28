@@ -5,7 +5,7 @@
 // createGlobe(canvas) throws where there is no WebGL 2; worldSkin.js draws the same world without it.
 import { oddParts } from "./exoticGl.js";
 
-const NOISE = `
+export const NOISE = `
 float hs(ivec3 p){uint n=uint(p.x)*374761393u+uint(p.y)*668265263u+uint(p.z)*2246822519u;n=(n^(n>>13))*1274126177u;return float((n^(n>>16))&0xffffffu)/16777216.;}
 float n3(vec3 p){ivec3 i=ivec3(floor(p));vec3 f=fract(p);f=f*f*f*(f*(f*6.-15.)+10.);
 return mix(mix(mix(hs(i),hs(i+ivec3(1,0,0)),f.x),mix(hs(i+ivec3(0,1,0)),hs(i+ivec3(1,1,0)),f.x),f.y),mix(mix(hs(i+ivec3(0,0,1)),hs(i+ivec3(1,0,1)),f.x),mix(hs(i+ivec3(0,1,1)),hs(i+ivec3(1,1,1)),f.x),f.y),f.z);}
@@ -13,7 +13,7 @@ float fbm(vec3 p,int o){float s=0.,a=.5,t=0.;for(int i=0;i<o;i++){s+=a*n3(p);t+=
 const fragmentOf = (odd) => `#version 300 es
 precision highp float;precision highp int;
 uniform sampler2D heights,rivers,clouds,base;uniform vec2 size,middle;uniform float R,lon,tilt,air,warm,wat,life,drift,sea,merc,veil,roof;uniform vec3 veilColour,seaTint;uniform float grain,frost;uniform vec4 pits[16];uniform int pitCount;uniform vec3 before;uniform vec4 towns[8];uniform int townCount;out vec4 done;
-const float PI=3.14159265;uniform vec3 SUN;
+const float PI=3.14159265,EYE=1e9;uniform vec3 SUN;
 #define st(a,b,v) smoothstep(a,b,v)
 ${NOISE}
 float down(float a,float b,float v){return 1.-smoothstep(b,a,v);}

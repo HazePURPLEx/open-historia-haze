@@ -17,9 +17,5 @@ export const setMode = (mode) => { if (!seat || seat.mode === mode || !MODES.inc
 // What a key does in a mode: the mode it goes to, or "" where it isn't one of these two.
 export const keyTo = (code, mode) => (code === "Tab" ? { in: "menus", menus: "in" }[mode] || "" : code === "KeyM" ? { in: "map", menus: "map", map: "in" }[mode] || "" : "");
 
-// Where he left his ship, for as long as the game is open: { place, at, turn } of flight.js, by the game.
-const left = new Map();
-export const shipLeft = (game) => left.get(game) || null;
-export const leaveShip = (game, where) => { if (where) left.set(game, where); else left.delete(game); };
-// The same as the maps have it: how far east and north of a world's middle, and how high over it (1: on the ground).
+// A point round a world as the maps have it: how far east and north of a world's middle, and how high over it (1: on the ground).
 export const overWorld = ({ x, y, z }, r) => { const far = Math.hypot(x, y, z) || 1; return { lng: (Math.atan2(x, z) * 180) / Math.PI, lat: (Math.asin(y / far) * 180) / Math.PI, high: far / r }; };

@@ -62,3 +62,12 @@ test("he goes all round the world, counted from the place he is over, and nothin
   assert.ok(changes > 3, `${changes}`); assert.ok(site.up.angleTo(siteOn({ ...MARS, ...home }).up) * radius > 200000);
   const back = placeFor(site.up, 0), again = placeFor(site.up.clone().applyAxisAngle(V(0, 1, 0), 0.0003), 0); assert.equal(back.lng, again.lng); const to = between(back, siteOn({ ...MARS, ...home })), at = V(300, 20, -40); assert.ok(between(siteOn({ ...MARS, ...home }), back).at(to.at(at)).distanceTo(at) < 1e-3);
 });
+test("he can be lost, but only by holding it into the ground, or a wall, at full speed for a while", () => {
+  const site = siteOn(MARS), at = V(0, 400, 0), steep = () => above(site, at, { turn: headed(at, V(0, 0, -100)) }), flown = (input, lie = open, state = steep()) => { let took = 0; run(state, input, 25, lie, 0, (now) => { if (now.stage === "air") took += dt; }); return { state, took }; };
+  assert.equal(flown({ ahead: true, boost: true }).state.stage, "air"); assert.equal(flown({ ahead: true, y: -1 }).state.stage, "air"); assert.equal(flown({ ahead: true, boost: true, y: -0.3 }).state.stage, "air");
+  const lost = flown({ ahead: true, boost: true, y: -1 }); assert.equal(lost.state.stage, "crashed"); assert.ok(lost.took > 1.2, `${lost.took}`);
+  const wall = { ...open, stands: (x) => (x > 300 && x < 340 ? 130 : 0) }, from = V(0, 40, 0), into = () => above(site, from, { turn: headed(from, V(500, 40, 0)) }); assert.equal(flown({ ahead: true }, wall, into()).state.stage, "air"); assert.equal(flown({ ahead: true, boost: true }, wall, into()).state.stage, "crashed");
+  // (The same where he is low already, skimming along the ground, which holds him up.)
+  const low = V(0, 30, 0); assert.equal(flown({ ahead: true, boost: true, y: -1 }, open, above(site, low, { turn: headed(low, V(500, 30, 0)) })).state.stage, "crashed");
+  const saved = steep(); run(saved, { ahead: true, boost: true, y: -1 }, 1.2); run(saved, { ahead: true }, 20); assert.equal(saved.stage, "air", "he can still pull it up");
+});

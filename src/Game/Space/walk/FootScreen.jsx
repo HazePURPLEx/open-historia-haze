@@ -2,12 +2,14 @@
 // `foot` is useFoot's. `shown`: he is out and nothing else is before him. The talk and his things come from here too; the frame round it needs the class `oh-walk`.
 import React from "react";
 import { ARMS } from "../../../runtime/carriedArms.js";
+import { timeNow } from "../../Live/clock.js";
+import { TimeHere } from "../../Live/LiveTime.jsx";
 import { TalkHere } from "../talk/TalkHere.jsx";
 import { TalkHint } from "../talk/TalkPanel.jsx";
 import { SavedThings } from "./things/SavedThings.jsx";
 import "./walk.css";
 
-export const FootScreen = ({ foot, plays, shown, colony, hour, leave = "Leave", onLeave }) => {
+export const FootScreen = ({ foot, plays, shown, colony, leave = "Leave", onLeave }) => {
   const { near, talk, things, arms, hand, free, said, over } = foot, set = (key) => (box) => { over.current[key] = box; };
   return <>
     <div className="oh-walk-over" hidden={!shown}>
@@ -21,9 +23,10 @@ export const FootScreen = ({ foot, plays, shown, colony, hour, leave = "Leave", 
       <div className="oh-walk-bar" data-of="air" ref={set("air")} hidden><span>Air here <b /></span><div><i /></div></div>
       {arms.length > 0 && !talk && <ul className="oh-walk-arms">{arms.slice(0, 9).map((one, n) => <li key={one.id} data-on={one.id === hand ? "" : undefined}><kbd>{n + 1}</kbd> <span data-no-translate={ARMS[one.arm].name === one.name ? undefined : ""}>{one.name}</span></li>)}</ul>}
     </div>
+    {shown && <div className="oh-walk-time"><TimeHere /></div>}
     <nav className="oh-walk-ways" hidden={!shown || foot.busy}><button type="button" onClick={foot.open}>Your things <kbd>I</kbd></button><button type="button" onClick={onLeave}>{leave} <kbd>Esc</kbd></button></nav>
     {shown && plays && <p className="oh-walk-keys"><kbd>W</kbd> <kbd>A</kbd> <kbd>S</kbd> <kbd>D</kbd> walk <kbd>Shift</kbd> run <kbd>Space</kbd> jump <kbd>M</kbd> map <kbd>Tab</kbd> menus</p>}
-    {talk && <TalkHere one={talk} colony={colony} hour={hour} onClose={foot.hush} />}
+    {talk && <TalkHere one={talk} colony={colony} hour={timeNow().hour} onClose={foot.hush} />}
     {things && <SavedThings onClose={foot.shut} />}
   </>;
 };

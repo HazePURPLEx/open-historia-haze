@@ -2,7 +2,7 @@
 // The one record of everybody up there who isn't of the Earth: great powers and young peoples, and later whoever else has a flag of their own.
 //
 //   age.others: { <id>: { kind, knows, seen, met, marks, … } }
-//      kind        "power" or "young"
+//      kind        "power" or "young"; or "band" (pirates, say) or "firm" (a company), which bring their own `name` and `colour` in the row
 //      knows       how far he knows them: "seen" (a ship that doesn't answer) or "met" (they have spoken). Nobody is in here before that
 //      seen, met   the day of each
 //      marks       what they think of him for: [{ kind, worth, on, till }]. `worth` in points of mood; counts from `on` until `till` ("": for good)
@@ -20,7 +20,7 @@ import { ageOf, withAge } from "./record.js";
 export const POWERS = Object.freeze({
   liss: Object.freeze({ name: "The Liss", word: "The peaceful union", colour: "#4f9fb5" }),
 });
-export const OTHER_KINDS = Object.freeze(["power", "young"]);
+export const OTHER_KINDS = Object.freeze(["power", "young", "band", "firm"]);
 const KNOWS = Object.freeze(["seen", "met"]), MARKS_MOST = 60;
 
 const object = (value) => (value && typeof value === "object" && !Array.isArray(value) ? value : null), day = (value) => (isGameDate(value) ? value : "");
