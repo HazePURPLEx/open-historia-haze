@@ -13,7 +13,7 @@
 .oh-flight-time { background: rgba(15, 19, 24, .82); border-radius: 12px; left: calc(1rem + env(safe-area-inset-left, 0px)); max-width: 22rem; padding: .4rem .5rem .4rem .9rem; position: absolute; top: calc(4.2rem + env(safe-area-inset-top, 0px)); }
 .oh-flight-low { bottom: 24%; color: #ffb0a3; font-size: 1rem; font-weight: 600; left: 50%; pointer-events: none; position: absolute; text-shadow: 0 1px 4px #000; transform: translateX(-50%); }
 .oh-flight[data-stands] > canvas { cursor: default; }
-.oh-flight-does { bottom: 18%; display: grid; gap: .7rem; justify-items: center; left: 50%; position: absolute; transform: translateX(-50%); }
+.oh-flight-does { bottom: max(12%, 6rem); display: grid; gap: .7rem; justify-items: center; left: 50%; position: absolute; transform: translateX(-50%); }
 .oh-flight-does p { font-size: 1.15rem; font-weight: 600; text-shadow: 0 1px 4px #000; }
 .oh-flight-does button { background: rgba(15, 19, 24, .92); border: 1px solid var(--gold); border-radius: 12px; color: var(--ink); cursor: pointer; font: 600 1.05rem Figtree, system-ui, sans-serif; min-height: 2.75rem; padding: .45rem 1.1rem; }
 .oh-flight-ways { display: flex; flex-wrap: wrap; gap: .5rem; justify-content: flex-end; max-width: 60vw; position: absolute; right: calc(1rem + env(safe-area-inset-right, 0px)); top: calc(1rem + env(safe-area-inset-top, 0px)); }
@@ -22,7 +22,7 @@
 .oh-flight-ways button[data-gold] { background: var(--gold); border-color: var(--gold); color: #14181d; font-weight: 700; }
 .oh-flight button:focus-visible { outline: 2px solid var(--gold); outline-offset: 2px; }
 .oh-flight kbd { border: 1px solid currentColor; border-radius: 5px; font: 600 .78rem Figtree, system-ui, sans-serif; margin-left: .35rem; opacity: .75; padding: .05rem .4rem; }
-.oh-flight-keys { background: rgba(15, 19, 24, .7); border-radius: 12px; bottom: calc(1rem + env(safe-area-inset-bottom, 0px)); color: #d3d8dc; font-size: .9rem; left: 50%; padding: .45rem .9rem; pointer-events: none; position: absolute; transform: translateX(-50%); white-space: nowrap; }
+.oh-flight-keys { background: rgba(15, 19, 24, .7); border-radius: 12px; bottom: calc(1rem + env(safe-area-inset-bottom, 0px)); color: #d3d8dc; font-size: .9rem; left: 50%; padding: .45rem .9rem; pointer-events: none; position: absolute; max-width: calc(100vw - 3rem); text-align: center; text-wrap: balance; transform: translateX(-50%); width: max-content; }
 .oh-flight-keys kbd { margin: 0 .1rem 0 .6rem; }
 .oh-flight-keys kbd:first-child { margin-left: 0; }
 .oh-flight-keys span { margin-left: .9rem; }
@@ -34,5 +34,5 @@
 .oh-flight-ask { display: grid; gap: .9rem; left: 50%; max-width: 26rem; top: 50%; transform: translate(-50%, -50%); width: calc(100vw - 2rem); }
 .oh-flight-ask button { background: var(--gold); border: 0; border-radius: 12px; color: #14181d; cursor: pointer; font: 700 1rem Figtree, system-ui, sans-serif; min-height: 2.75rem; }
 
-@media (max-width: 760px) { .oh-flight-speed { flex-direction: column; font-size: .85rem; gap: .1rem; max-width: 42vw; } .oh-flight-keys { white-space: normal; width: calc(100vw - 3rem); } }
+@media (max-width: 760px) { .oh-flight-speed { flex-direction: column; font-size: .85rem; gap: .1rem; max-width: 42vw; } }
 @media (prefers-reduced-motion: reduce) { .oh-flight-veil { transition: none; } }
