@@ -53,6 +53,20 @@ import { RELEASES } from "./notesReleases.js";
 // The updates since the notice existed, newest first (new ones at the top); with the past (notesPast.js) they
 // make UPDATES, newest first by date.
 const NEW_UPDATES = [
+  // Black holes and comets as things in space (docs/integration/space-age/next/looks.md).
+  {
+    id: "2026-12-space-in-motion",
+    kind: "minor",
+    date: "2026-12-28",
+    banners: [{
+      title: "Black holes to fly round",
+      items: [
+        "Drag to fly all the way round a black hole: see its ring from above, along its edge and from below.",
+        "Stars and gas behind a black hole bend round it.",
+        "Comets move along their paths while you watch, with the tail always pointing away from the star.",
+      ],
+    }],
+  },
   // Plots between the Atlas's real streets (docs/integration/atlas-plots/finding-plots.md).
   {
     id: "2026-12-street-plots",
@@ -84,6 +98,18 @@ const NEW_UPDATES = [
         "Turn a cult of yours into a religion, on People under Your followers: everybody who follows it comes along.",
         "Its followers climb the cult's ranks and give more in each one.",
         "Countries can recognise it as a religion: once enough people there follow it, or when you ask and your say there is high enough. Followers there give more.",
+      ],
+    }],
+  },
+  // Ordinary scenes, with family or a politician in them (SceneMaker/js/page/ordinary.js).
+  {
+    id: "2026-12-ordinary-scenes",
+    kind: "minor",
+    date: "2026-12-28",
+    banners: [{
+      title: "Ordinary scenes, put right",
+      items: [
+        "When something doesn't go in an ordinary scene, it is undone completely: nobody is left lying across anybody else.",
       ],
     }],
   },
