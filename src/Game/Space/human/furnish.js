@@ -14,8 +14,8 @@ export const wallsOf = (h) => {
   const clay = h.look < 2, line = rounded(h.x, h.z, h.w, h.d, clay ? 2.4 : 0.35), rows = []; let u = 0;
   line.forEach(([ax, az], n) => { const [bx, bz] = line[(n + 1) % line.length], long = Math.hypot(bx - ax, bz - az); if (long > 2.5) { const way = [(bx - ax) / long, (bz - az) / long]; rows.push({ a: [ax, az], way, out: [way[1], -way[0]], long, from: u }); } u += long; }); return rows;
 };
-/** Its windows on one wall: the middle of each whole one, in metres from where the wall begins. */
-export const baysOn = ({ from, long }) => { const out = []; for (let k = Math.floor(from / BAY); k * BAY < from + long; k += 1) { const u = (k + 0.5) * BAY - from; if (u > 1.42 && u < long - 1.42) out.push(u); } return out; };
+/** Its windows on one wall: the middle of each whole one, in metres from where the wall begins. `clear`: how far from its ends. */
+export const baysOn = ({ from, long }, clear = 1.42) => { const out = []; for (let k = Math.floor(from / BAY); k * BAY < from + long; k += 1) { const u = (k + 0.5) * BAY - from; if (u > clear && u < long - clear) out.push(u); } return out; };
 
 const onWall = (b, { a, way, out }) => {
   const turn = Math.atan2(way[1], way[0]), P = (u, y, o) => [a[0] + way[0] * u + out[0] * o, y, a[1] + way[1] * u + out[1] * o];
@@ -48,7 +48,7 @@ const dress = (b, h, front, rows, room, trees, lamps) => {
     // The foot of the wall, but for the door.
     if (!front) { const gap = main ? at : -9; for (const [from, to] of [[0, gap - 1.4], [Math.max(0, gap + 1.4), wall.long]]) if (to - from > 0.3) box((from + to) / 2, 0.02, (to - from) / 2, 0.045, 0, 0.42, paint, "#4d4a46"); }
     // Sills under the windows, a frame round some, and shades that can be let down.
-    for (const [n, u] of bays.entries()) {
+    for (const [n, u] of baysOn(wall, half + 0.02).entries()) {
       if (!front && !(main && u === at)) { box(u, 0.06, half + 0.10, 0.09, 0.97, 1.05, metal, trim); for (const q of [-1, 1]) box(u + q * (half + 0.045), 0.02, 0.045, 0.035, 1.05, 3.5, metal, DARK); box(u, 0.02, half + 0.09, 0.035, 3.5, 3.59, metal, DARK); }
       for (let f = 1; f < h.floors; f += 1) { const y = GROUND_FLOOR + (f - 1) * FLOOR, r = hash(f * 13 + n, w, Math.round(h.x)); box(u, 0.05, half + 0.08, 0.08, y + base - 0.07, y + base, metal, trim); if (r > 0.62) { box(u, 0.16, half + 0.10, 0.15, y + 2.92, y + 3.06, metal, DARK); if (r > 0.80) for (let k = 0; k < 7; k += 1) box(u, 0.20, half, 0.035, y + 2.80 - k * 0.12, y + 2.815 - k * 0.12, metal, r > 0.9 ? coat : "#a9a59d"); } }
     }
