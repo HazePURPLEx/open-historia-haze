@@ -18,14 +18,15 @@ You said yes to the page with its seven limits on 28 December, 19:40. What you w
 
 9. The grey station's ring is three times as broad as in your file, so the street fits in it, and it has a harbour on its tower that we added. It turns. The white and gold one stands still, so that ships can dock at all four of its blocks.
 
-Your two stations are the Wheel (grey) and the Twin wheel (white and gold): your yes, 28 December, 21:32.
+Your two stations are the Wheel (grey) and the Twin wheel (white and gold): your yes, 28 December, 21:32. The dark one with four blue wings is the Outpost, without the two little ships beside it.
 
 Every number is on the Rules & AI page under "Space stations".
 
 ## What changed
 - Records and rules: `src/runtime/space/age/stations.js` (who owns what, sizes, money, who gets in), `buying.js` (the market), `stationFolk.js` (who is about and what they say), `STATION_NUMBERS` in `rules/numbers.js`.
 - Drawing: `src/Game/Space/stations/` (`look.js` outside, `hall.js` the harbour, `street.js`, `inside.js` and `bend.js` the street, `beyond.js` what is seen outside, `near.js` docking and keeping clear).
-- The two stations' own shapes: `public/space-age/stations/` (`wheel`, `twin`: a `.bin` each with a near and a far version, 110,000 and 36,000 triangles, and three pictures each), read by `stations/models.js`. Made out of the owner's files Orbital Ring Citadel and Aegis Orbital Citadel (Meshy, CC0: `/licences/meshy/README.md` in the project's files) by `scripts/space-age/stations/make.mjs`.
+- The three stations' own shapes: `public/space-age/stations/` (`outpost`, `wheel`, `twin`: a `.bin` each with a near and a far version, 110,000 and 36,000 triangles, and three pictures each), read by `stations/models.js`. Made out of the owner's files Cosmic Crossroads, Orbital Ring Citadel and Aegis Orbital Citadel (Meshy, CC0: `/licences/meshy/README.md` in the project's files) by `scripts/space-age/stations/make.mjs`.
+- Crates, machines and small metal parts for everybody: `public/space-age/parts/` (`crates`: 22, `metal`: 37), read by `src/Game/Space/parts/parts.js`, made by `scripts/space-age/parts/make.mjs` out of the owner's Sci Fi Cargo And Machinery Set and Greebles 5 (Meshy, CC0). In metres. ![The crates](crates.jpg) ![The metal parts](metal.jpg)
 - Walking about in it: `aboard.js` and `StationWalk.jsx`; the counters in `counters.jsx`; the cards in `StationsHere.jsx`. An Outpost has no street: its counters are on the card.
 - Flying: `fly/scene.js` and `fly/Flight.jsx` dock, and tell distance and speed in metres beside a station.
 - The map of space draws every station round every world (`spaceView.js`, `zoom/shipsOn.js`). A press opens its card. A docked ship is shown with its station.

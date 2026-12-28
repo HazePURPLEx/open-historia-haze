@@ -2,7 +2,7 @@
 // Sums only. A station's own places are in metres as look.js draws it: up is y, its harbour at the front (-z). The flight counts in lengths of METRES each.
 import { Matrix4, Quaternion, Vector3 } from "three";
 import { METRES } from "../../../runtime/space/shipSizes.js";
-import { HARBOURS, SPUN, STATIONS } from "./look.js";
+import { HARBOURS, PORT, SPUN, STATIONS } from "./look.js";
 
 const HARBOUR = (size) => -HARBOURS[size].z;
 const TAU = Math.PI * 2, RIGHT = Math.PI / 180, V = (x = 0, y = 0, z = 0) => new Vector3(x, y, z), clamp = (v, low, high) => Math.max(low, Math.min(high, v));
@@ -13,7 +13,7 @@ export const OVER = 60, REACH = 75;
 // those of `turning` go round with its ring; `rods`: round things along z; `slabs`: [x, y, z, and half of each].
 const each = (ways, ...rest) => ways.map((way) => [way, ...rest]);
 const BUILT = Object.freeze({
-  outpost: { rods: [[2.4, -23.4, 27]], slabs: [[0, 5.5, 0, 53, 2, 2], ...[-41, 41].flatMap((x) => [1, -1].map((up) => [x, 5.5 + up * 19, 0, 13, 18, 1])), [-15, 5.5, 13, 7, 1, 10], [15, 5.5, 13, 7, 1, 10], [0, 0, -11.5, 13, 2.2, 2.2], [0, 0, 5.5, 13, 2.2, 2.2]] },
+  outpost: { rods: [[7, -50, 40], [11.5, -39, -34], [12, -8, 38]], slabs: [-1, 1].flatMap((side) => [-1, 1].map((up) => [side * 25, up * 19, 0, 17, 13, 1])) },
   wheel: { rounds: [[107, 136, -28, 28], [0, 66, -14, 11], [0, 32, -80, 42], [0, 20, -136, 84], [0, 6, -222, 120]], beams: each([0, 180], 20, HARBOUR("wheel"), 23, -73, -27), turning: each([42.5, 93, 125, 155.5, 234, 267.5, 333.5], 60, 112, 9, -9, 9).concat(each([44, 122.5, 237, 324], 130, 177, 13, -20, 20)) },
   twin: { rounds: [[204, 271, -44, 42], [0, 82, -56, 58], [0, 60, -150, 92], [0, 42, -196, 138], [0, 27, -239, 199]], beams: [...each([0, 90, 180, 270], 60, 212, 24, -48, 26), ...[[45, 26.4], [135, -26.4], [225, 26.4], [315, -26.4]].map(([way, off]) => [way, 260, HARBOUR("twin"), 38, -45, 48, off])] },
 });
@@ -50,7 +50,7 @@ export const keepOff = (station, one, r, seconds) => {
 export const clearOf = (station, rock) => { const least = halfOf(station.size) * 3 + rock.r; way.copy(rock.at).sub(station.at); const off = way.length(); if (off >= least) return false; if (off < 1e-6) way.set(0, 1, 0); way.normalize(); rock.at.copy(station.at).addScaledVector(way, least); const into = rock.way.dot(way); if (into < 0) rock.way.addScaledVector(way, -into); return true; };
 
 /** Where a ship lies when it has docked, how it comes to it, and where it is when it has just left: in metres, as the station stands. `long`: of the ship. */
-export const berthOf = (size, long) => { const { x, y, z, deep } = HARBOURS[size] || { x: 0, y: 0, z: -23.4 - long / 2, deep: 0 }, mouth = HARBOURS[size] ? z : -23.4; return { front: V(x, y, mouth - 70 - long), berth: V(x, y, deep ? z + deep * 0.5 : z), out: V(x, y, mouth - 330) }; };
+export const berthOf = (size, long) => { const { x, y, z, deep } = HARBOURS[size] || { x: 0, y: 0, z: PORT - 0.3 - long / 2, deep: 0 }, mouth = HARBOURS[size] ? z : PORT - 0.3; return { front: V(x, y, mouth - 70 - long), berth: V(x, y, deep ? z + deep * 0.5 : z), out: V(x, y, mouth - 330) }; };
 const soft = (t) => t * t * (3 - 2 * t);
 /** The ship brings itself in: from where it is to before the harbour, and then slowly straight in. Gives `step(dt)`: { at, turn, done: 0 to 1, slow }, in the flight's lengths. */
 export const createGlide = (station, { at, turn, way: going, long }) => {

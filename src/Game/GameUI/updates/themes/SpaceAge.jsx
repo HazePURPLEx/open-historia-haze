@@ -224,6 +224,24 @@ const WeaponsPage = ({ narrow }) => (
   </div>
 );
 
+// The ten that came after them.
+const TEN = [["The Rookery", "rookery"], ["The Long Winter", "winter"], ["The Falling Legion", "legion"], ["The Comet Rain", "comets"], ["The Long Stone", "stone"], ["The Flare Hook", "flare"], ["The Listening Dark", "dark"], ["The Core Thief", "thief"], ["The Mirror Shore", "shore"], ["The Black Seed", "seed"]];
+const TenWeaponsPage = ({ narrow }) => (
+  <div style={{ display: "grid", gap: narrow ? "0.5rem" : "0.7rem", gridTemplateColumns: `repeat(${narrow ? 2 : 5}, minmax(0, 1fr))` }}>
+    {TEN.map(([name, file]) => <figure key={file} style={{ margin: 0 }}>
+      <img alt="" src={`${import.meta.env?.BASE_URL || "/"}space-age/works/${file}.webp`} style={{ aspectRatio: "736 / 480", borderRadius: "10px", display: "block", objectFit: "cover", width: "100%" }} />
+      <figcaption style={{ color: AGE_PALE, fontSize: "0.85rem", marginTop: "0.3rem" }}>{name}</figcaption>
+    </figure>)}
+  </div>
+);
+
+// Three designs of his, in pictures of the game's own.
+const DesignPage = () => (
+  <div style={{ display: "grid", gap: "0.7rem", gridTemplateColumns: "repeat(auto-fit, minmax(min(100%, 12rem), 1fr))" }}>
+    {[["Kestrel with the big gun", "kestrel"], ["Bastion with the beam", "bastion"], ["Splinter with missiles", "splinter"]].map(([name, file]) => <figure key={file} style={{ margin: 0 }}><img alt="" src={`${import.meta.env?.BASE_URL || "/"}space-age/designs/${file}.webp`} style={{ aspectRatio: "3 / 2", borderRadius: "12px", display: "block", objectFit: "cover", width: "100%" }} /><figcaption style={{ color: AGE_SOFT, fontSize: "0.95rem", marginTop: "0.4rem" }}>{name}</figcaption></figure>)}
+  </div>
+);
+
 // Three who offer: the game's own faces (public/space-age/people/), as they are drawn on the People page.
 const OFFER = [
   { file: "sami", name: "Sami Farah, 41", good: "Gets everywhere 15% sooner", wants: "Wants your job" },
@@ -279,24 +297,6 @@ const StandsPage = ({ narrow, still }) => {
     </div>
   </div>;
 };
-
-// The ten that came after them.
-const TEN = [["The Rookery", "rookery"], ["The Long Winter", "winter"], ["The Falling Legion", "legion"], ["The Comet Rain", "comets"], ["The Long Stone", "stone"], ["The Flare Hook", "flare"], ["The Listening Dark", "dark"], ["The Core Thief", "thief"], ["The Mirror Shore", "shore"], ["The Black Seed", "seed"]];
-const TenWeaponsPage = ({ narrow }) => (
-  <div style={{ display: "grid", gap: narrow ? "0.5rem" : "0.7rem", gridTemplateColumns: `repeat(${narrow ? 2 : 5}, minmax(0, 1fr))` }}>
-    {TEN.map(([name, file]) => <figure key={file} style={{ margin: 0 }}>
-      <img alt="" src={`${import.meta.env?.BASE_URL || "/"}space-age/works/${file}.webp`} style={{ aspectRatio: "736 / 480", borderRadius: "10px", display: "block", objectFit: "cover", width: "100%" }} />
-      <figcaption style={{ color: AGE_PALE, fontSize: "0.85rem", marginTop: "0.3rem" }}>{name}</figcaption>
-    </figure>)}
-  </div>
-);
-
-// Three designs of his, in pictures of the game's own.
-const DesignPage = () => (
-  <div style={{ display: "grid", gap: "0.7rem", gridTemplateColumns: "repeat(auto-fit, minmax(min(100%, 12rem), 1fr))" }}>
-    {[["Kestrel with the big gun", "kestrel"], ["Bastion with the beam", "bastion"], ["Splinter with missiles", "splinter"]].map(([name, file]) => <figure key={file} style={{ margin: 0 }}><img alt="" src={`${import.meta.env?.BASE_URL || "/"}space-age/designs/${file}.webp`} style={{ aspectRatio: "3 / 2", borderRadius: "12px", display: "block", objectFit: "cover", width: "100%" }} /><figcaption style={{ color: AGE_SOFT, fontSize: "0.95rem", marginTop: "0.4rem" }}>{name}</figcaption></figure>)}
-  </div>
-);
 
 const JOBS_SEEN = [
   { name: "Delivery", file: "job-delivery", says: "Ten loads through a field of rocks, in time. A hard knock costs you one." },

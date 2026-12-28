@@ -364,7 +364,7 @@ const changeText = (change, doc) => {
     case "puppet-remove": return `${name(change.from?.puppet)} is no longer a puppet of ${name(change.from?.overlord)}`;
     case "puppet-change": return `Change how ${name(change.to?.puppet)} answers to ${name(change.to?.overlord)}`;
     case "projection": {
-      if (sameProjection(change.from, change.to)) return "Change how the game shows the map (3D globe, looping)";
+      if (sameProjection(change.from, change.to)) return "Change how the game shows the map (looping)";
       const projection = PROJECTIONS.find((entry) => entry.id === change.to?.type)?.name ?? change.to?.type;
       return `Map projection: ${projection}`;
     }

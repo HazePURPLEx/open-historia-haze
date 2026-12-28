@@ -121,6 +121,22 @@ const NEW_UPDATES = [
       ],
     }],
   },
+  // From space to the ground in one flight, and the keys that swap ship, map and menus (docs/integration/space-age/next/space-to-ground.md, flying.md).
+  {
+    id: "2026-12-down-to-the-ground",
+    kind: "minor",
+    date: "2026-12-31",
+    banners: [{
+      title: "Fly down and land",
+      items: [
+        "Point your ship at a world you have a place on and fly down through the clouds to the ground, with no loading screen on the way.",
+        "Set down on the pad of your city or on open ground beside it, get out, and walk in.",
+        "Outside you have everything you have in a city: your things, your weapons, and people to talk to.",
+        "Your ship stands where you left it. Climb in and hold W to lift off again.",
+        "Press M to swap between your ship and the map of space, and Tab for your phone, your people and your fleets. Time waits while you read.",
+      ],
+    }],
+  },
   // The same buttons on every place's card (src/Game/Getting/).
   {
     id: "2026-12-one-way-anywhere",
@@ -156,11 +172,131 @@ const NEW_UPDATES = [
       button: "To the stars",
     }],
   },
+  // Walking in one's own colonies (docs/integration/space-age/next/walking.md).
+  {
+    id: "2026-12-walk-here",
+    kind: "minor",
+    date: "2026-12-28",
+    banners: [{
+      title: "Walk in your own colonies",
+      items: [
+        "Travel to one of your colonies, open its card and press Walk here: you go through its streets on foot, with the buildings you put there.",
+        "Meet the people who live there. Stand near somebody and press E to talk to them, by typing, as on your phone.",
+        "Under glass domes the locks let you out in your suit. Where you have made the air good, you just walk on.",
+        "Every world pulls as hard as it really does, so on the Moon you jump high. Where there is no air you see the stars by day.",
+        "An hour of the day takes a minute while you walk. The light goes with it, and of an evening the bar opens and others are out.",
+        "Press I for your things, and 1 to 9 for the weapons you have with you. What you do counts: the dead stay dead, and a broken dome has to be mended. It is one change, with its Undo.",
+      ],
+    }],
+  },
+  // Weapons among his things (docs/integration/space-age/next/arms.md).
+  {
+    id: "2026-12-weapons-you-carry",
+    kind: "minor",
+    date: "2026-12-28",
+    banners: [{
+      title: "Weapons you carry",
+      items: [
+        "Own a pistol, a shotgun, a rifle, a long rifle, a coil rifle or a beam rifle, and carry it like anything else: in your hand, in a holster, in your backpack, or left at home.",
+        "The black market on your phone sells the first four. The armoury of a garrison in one of your colonies sells all six.",
+        "Build one yourself in your Workshop: say which weapon it is, and it goes among your Things when it is done.",
+        "Is something you already own a weapon? Press it among your Things, then Change, and say which.",
+        "Mended: press any building or free plot in a colony on the ground, and its card opens.",
+      ],
+    }],
+  },
+  // Live time on Earth beside the skips (docs/integration/live-time).
+  {
+    id: "2026-12-live-time",
+    kind: "minor",
+    date: "2026-12-28",
+    banners: [{
+      title: "Time runs by itself",
+      items: [
+        "Pause, Play and Fast stand on the date bar, beside the skips: a day a second, or a month a second.",
+        "Your companies, the votes, the wars, the countries and the people in your life all move day by day while you watch.",
+        "What happens is told on its own day. Time stops by itself on the day of a vote and when something needs your answer.",
+        "Space goes by the same clock: your colonies and fleets move while you watch, and the Earth goes on while you fly.",
+        "It asks the AI nothing. Actions you have written still wait for a skip.",
+        "Undo takes you back to where you pressed Play, or to the last month it kept.",
+      ],
+    }],
+  },
+  // The first signs of somebody else out there (docs/integration/space-age/next/others.md).
+  {
+    id: "2026-12-not-of-the-earth",
+    kind: "minor",
+    date: "2026-12-28",
+    banners: [{
+      title: "You're not alone out there",
+      items: [
+        "Your first town off the Earth finds something nobody on the Earth could have made. Later a signal comes in that nobody can read, and then a white ship that only watches. Let it, or raise your guns.",
+        "Send people to live at another star, and somebody comes to speak with you. Or find them yourself: fly your own ship to a star where somebody lives, and they meet you there.",
+        "Trade with them, send them presents and sign a treaty, on the new page Aliens in Space. Every reason they like you or don't is shown there.",
+        "Plants and animals live on many worlds of other stars. All you find stand in the book of life, under Life in Space, each with a picture.",
+        "Thirty young peoples live in the galaxy. Meet them and see what they look like, then leave them alone, watch them, trade with them or help them on.",
+        "Every people has a home like no other world. Meet them, and you see it as it is, on the map and from your own ship: rings of forest, seas of floating leaves, a whole planet of terraces.",
+      ],
+    }],
+  },
+  // Dev mode, its second part (docs/integration/dev-mode/README.md).
+  {
+    id: "2026-12-dev-mode-anything",
+    kind: "minor",
+    date: "2026-12-28",
+    banners: [{
+      title: "Dev mode does more",
+      items: [
+        "Any ship can be built from the first day, as many as you like. They cost nothing to build or to keep.",
+        "Ships and you yourself are anywhere the day you go, on any world of any star.",
+        "Own any place: a colony on any world, any region of the galaxy, free land on the Atlas, or a home anywhere on the map.",
+        "Add anybody you want to know, and change the date.",
+        "Money goes up to £1,000tn now.",
+      ],
+    }],
+  },
+  // Designing his own ships (docs/integration/space-age/next/design-ships.md). It goes out with flying them: the date is the day it does.
+  {
+    id: "2026-12-design-ships",
+    kind: "major",
+    date: "2026-12-28",
+    banners: [{
+      theme: "spaceAge",
+      scene: "design",
+      title: "Design your own ships",
+      lead: "Pick the hull, guns, engines and colours, then see your whole fleet wearing them.",
+      sections: [
+        { heading: "Put it together", icon: "gear", items: ["Open Space, press Fleets, then Design your ships.", "Four hulls, four guns and three engines, and every part fits every other. Ten paints and five engine lights."] },
+        { heading: "All your ships", icon: "star", items: ["Your Cruisers take the design, and your other ships its colours, on every map.", "It costs nothing, and you can change it on any day."] },
+        { heading: "When you fly it", icon: "eye", items: ["Fly it yourself once you have bought any ship. It costs nothing more.", "The hull sets how fast it is and how it turns, the gun how it shoots. Each engine is better at one thing.", "You can change the engines' numbers under Rules & AI."] },
+      ],
+      button: "To the yard",
+    }],
+  },
+  // Exotic planets (docs/integration/space-age/next/exotic.md).
+  {
+    id: "2026-12-exotic-planets",
+    kind: "minor",
+    date: "2026-12-28",
+    banners: [
+      {
+        title: "Exotic planets",
+        items: [
+          "Eight new kinds of planet circle other stars, from a world with one great eye of water to a giant with rings wider than any other. One of each is close to the Sun, and there are many more far out.",
+          "Each gives you something once people of yours live there. An eye world grows food all year, a diamond world has diamonds to sell, a broken world has its metal lying open, and living light gives you living seeds.",
+          "An aurora world powers everything round its star. A boiling giant fills up your fleets, and the docks in the rings of a vast giant build ships faster.",
+          "Twin worlds circle each other, and you can settle both.",
+          "There are stars like no other to find too, eight kinds of them: a failed star that only glows, a pulsar with its two turning beams, giants that would swallow the Earth, two suns that touch. A real one of each stands where it really stands, such as Rigel and VY Canis Majoris.",
+          "Every number of it is on the Rules & AI page, under Exotic worlds in space.",
+        ],
+      },
+    ],
+  },
   // Somebody up there who wants his job (docs/integration/space-age/next/stands.md).
   {
     id: "2026-12-wants-your-job",
     kind: "major",
-    date: "2026-12-31",
+    date: "2026-12-28",
     banners: [{
       theme: "spaceAge",
       scene: "stands",
@@ -179,7 +315,7 @@ const NEW_UPDATES = [
   {
     id: "2026-12-your-legend",
     kind: "major",
-    date: "2026-12-30",
+    date: "2026-12-28",
     banners: [{
       theme: "spaceAge",
       scene: "legend",
@@ -198,7 +334,7 @@ const NEW_UPDATES = [
   {
     id: "2026-12-people-in-space",
     kind: "major",
-    date: "2026-12-29",
+    date: "2026-12-28",
     banners: [{
       theme: "spaceAge",
       scene: "people",
@@ -213,21 +349,67 @@ const NEW_UPDATES = [
       button: "To the stars",
     }],
   },
-  // Walking in one's own colonies (docs/integration/space-age/next/walking.md).
+  // The old 3D Globe option, taken out ("delete that option all togather", HazePURPLEx, 2026-12-28).
   {
-    id: "2026-12-walk-here",
+    id: "2026-12-no-3d-globe",
     kind: "minor",
     date: "2026-12-28",
     banners: [{
-      title: "Walk in your own colonies",
+      title: "The 3D Globe setting is gone",
       items: [
-        "Travel to one of your colonies, open its card and press Walk here: you go through its streets on foot, with the buildings you put there.",
-        "Meet the people who live there. Stand near somebody and press E to talk to them, by typing, as on your phone.",
-        "Under glass domes the locks let you out in your suit. Where you have made the air good, you just walk on.",
-        "Every world pulls as hard as it really does, so on the Moon you jump high. Where there is no air you see the stars by day.",
-        "An hour of the day takes a minute while you walk. The light goes with it, and of an evening the bar opens and others are out.",
-        "Press I for your things, and 1 to 9 for the weapons you have with you. What you do counts: the dead stay dead, and a broken dome has to be mended. It is one change, with its Undo.",
+        "The old 3D Globe option in Settings, Map could break the game, so it has been taken out.",
+        "If you had it on, your game opens on the flat map again. You don't have to do anything.",
+        "Space, the Moon, Mars and every other world look as they did.",
       ],
+    }],
+  },
+  // The family tree, and a family that lives on by itself (docs/integration/family-tree/README.md).
+  {
+    id: "2026-12-family-tree",
+    kind: "major",
+    date: "2026-12-28",
+    banners: [{
+      theme: "familyOak",
+      title: "Your family tree",
+      subtitle: "From your parents to your great-grandchildren",
+      lead: "See your whole family on one page, and watch it grow through the generations as the years go by.",
+      sections: [
+        { heading: "The tree", icon: "people", items: [
+          "Open People, then Home and family, and press Family tree.",
+          "Everybody stands with their parents, partners and children, with their years and what they do. Those who have died are in grey.",
+          "Press somebody to see who they are to you, open their page, or see the tree from where they stand.",
+          "In a long game, each line of the family folds away behind a button, and you open the one you want to follow.",
+        ] },
+        { heading: "A family that lives on", icon: "leaf", items: [
+          "Your grown children find partners, have children of their own, take jobs and die of old age while time passes.",
+          "Births, couples and deaths near you are told in your chronicle.",
+          "What you or the story say about somebody always comes first.",
+          "Every number behind it is on your scenario's Rules & AI page, to change or switch off.",
+        ] },
+        { heading: "Other families", icon: "book", items: [
+          "Pick another family to see it as far as your game knows it. What isn't known stays open.",
+          "Write down anybody's parents on their page, and they join the tree.",
+          "A daughter's baby is now your grandchild, with its own father, and no longer listed as your child.",
+        ] },
+      ],
+    }],
+  },
+  // Flying your own ship (docs/integration/space-age/next/flying.md).
+  {
+    id: "2026-12-your-own-ship",
+    kind: "major",
+    date: "2026-12-28",
+    banners: [{
+      theme: "yourShip",
+      title: "Fly your own ship",
+      lead: "Buy a ship, take the controls, and fly it round the Earth, to the planets and down to your bases.",
+      sections: [
+        { heading: "Your ship", icon: "star", items: ["Pick one of four ships, each with its own gun. Own them all if you like, and change between flights.", "Each costs £50 million. You need Life Support and a launch site of your own."] },
+        { heading: "Fly", icon: "plane", items: ["Open Space, look at the Earth's card, and press Fly.", "The mouse steers and shoots. W, A, S and D move you, and Shift is faster.", "You hear its engine and its guns. Each of the four sounds different."] },
+        { heading: "The planets", icon: "map", items: ["Press M to choose where to go, with no loading screen on the way.", "The Earth stops when you leave it, and catches up when you come home."] },
+        { heading: "Land", icon: "flag", items: ["Fly close to one of your bases or colonies and press E."] },
+      ],
+      button: "Take the controls",
     }],
   },
   // What he does in one part and what it does in another (docs/integration/links/README.md).
@@ -247,19 +429,31 @@ const NEW_UPDATES = [
       ],
     }],
   },
-  // Dev mode, its second part (docs/integration/dev-mode/README.md).
+  // Rules only the admin can change (docs/integration/admin-rules/README.md).
   {
-    id: "2026-12-dev-mode-anything",
+    id: "2026-12-global-rules",
     kind: "minor",
     date: "2026-12-28",
     banners: [{
-      title: "Dev mode does more",
+      title: "Global rules",
       items: [
-        "Any ship can be built from the first day, as many as you like. They cost nothing to build or to keep.",
-        "Ships and you yourself are anywhere the day you go, on any world of any star.",
-        "Own any place: a colony on any world, any region of the galaxy, free land on the Atlas, or a home anywhere on the map.",
-        "Add anybody you want to know, and change the date.",
-        "Money goes up to £1,000tn now.",
+        "Rules & AI has a new first page, Global rules: the rules that hold in every game. Everybody can read them, and only the owner of the game can change them.",
+        "A scenario can come with locked rules. They have a padlock on Rules & AI and hold in every game you start from it. All the others are yours to change, as before.",
+        "Each rule now has a mark. Words: the AI is told this. Check: the game holds to it itself.",
+        "The game asks for the newest global rules once, when it starts. The file holds rule texts and numbers only, and nothing in it is run.",
+      ],
+    }],
+  },
+  // Comets whose tail streams off them (docs/integration/space-age/next/looks.md).
+  {
+    id: "2026-12-comet-tails",
+    kind: "minor",
+    date: "2026-12-28",
+    banners: [{
+      title: "Comets with real tails",
+      items: [
+        "A comet's tail is now dust and gas that streams off it: it hangs back, bends as it swings past the star, and fades out.",
+        "A comet has a soft glowing cloud round its heart, brighter the closer it is to the star.",
       ],
     }],
   },
@@ -330,19 +524,6 @@ const NEW_UPDATES = [
       ],
     }],
   },
-  // Comets whose tail streams off them (docs/integration/space-age/next/looks.md).
-  {
-    id: "2026-12-comet-tails",
-    kind: "minor",
-    date: "2026-12-28",
-    banners: [{
-      title: "Comets with real tails",
-      items: [
-        "A comet's tail is now dust and gas that streams off it: it hangs back, bends as it swings past the star, and fades out.",
-        "A comet has a soft glowing cloud round its heart, brighter the closer it is to the star.",
-      ],
-    }],
-  },
   // Sound and music for space (docs/integration/space-sound/README.md).
   {
     id: "2026-12-space-sound",
@@ -355,81 +536,10 @@ const NEW_UPDATES = [
           "Space has its own music now: a quiet piece for looking around, and two techno pieces. They take turns.",
           "Go close to a black hole and you hear it hum. The closer you are, the louder it gets.",
           "Send a fleet to another star and you hear its hyperdrive.",
-          "Fly your own ship and you hear its engine and its guns. Each of the four sounds different.",
           "Sound effects have their own volume now: Settings, Sound.",
         ],
       },
     ],
-  },
-  // Designing his own ships (docs/integration/space-age/next/design-ships.md). It goes out with flying them: the date is the day it does.
-  {
-    id: "2026-12-design-ships",
-    kind: "major",
-    date: "2026-12-28",
-    banners: [{
-      theme: "spaceAge",
-      scene: "design",
-      title: "Design your own ships",
-      lead: "Pick the hull, guns, engines and colours, then see your whole fleet wearing them.",
-      sections: [
-        { heading: "Put it together", icon: "gear", items: ["Open Space, press Fleets, then Design your ships.", "Four hulls, four guns and three engines, and every part fits every other. Ten paints and five engine lights."] },
-        { heading: "All your ships", icon: "star", items: ["Your Cruisers take the design, and your other ships its colours, on every map.", "It costs nothing, and you can change it on any day."] },
-        { heading: "When you fly it", icon: "eye", items: ["Fly it yourself once you have bought any ship. It costs nothing more.", "The hull sets how fast it is and how it turns, the gun how it shoots. Each engine is better at one thing.", "You can change the engines' numbers under Rules & AI."] },
-      ],
-      button: "To the yard",
-    }],
-  },
-  // Flying your own ship (docs/integration/space-age/next/flying.md).
-  {
-    id: "2026-12-your-own-ship",
-    kind: "major",
-    date: "2026-12-28",
-    banners: [{
-      theme: "yourShip",
-      title: "Fly your own ship",
-      lead: "Buy a ship, take the controls, and fly it round the Earth, to the planets and down to your bases.",
-      sections: [
-        { heading: "Your ship", icon: "star", items: ["Pick one of four ships, each with its own gun. Own them all if you like, and change between flights.", "Each costs £50 million. You need Life Support and a launch site of your own."] },
-        { heading: "Fly", icon: "plane", items: ["Open Space, look at the Earth's card, and press Fly.", "The mouse steers and shoots. W, A, S and D move you, and Shift is faster."] },
-        { heading: "The planets", icon: "map", items: ["Press M to swap to the map of space. Your ship stands on it, right where you left it.", "Pick a world or a colony there, press Fly there, and you are back at the controls on your way, with no loading screen.", "Time goes by on the way, on the Earth as well."] },
-        { heading: "Your menus", icon: "star", items: ["Press Tab for your phone, your people and your fleets over the view from your ship. Press it again to fly on.", "Your ship and time itself wait while you read, and nothing shoots at you."] },
-        { heading: "Land", icon: "flag", items: ["Fly close to one of your bases or colonies and press E."] },
-      ],
-      button: "Take the controls",
-    }],
-  },
-  // Weapons among his things (docs/integration/space-age/next/arms.md).
-  {
-    id: "2026-12-weapons-you-carry",
-    kind: "minor",
-    date: "2026-12-28",
-    banners: [{
-      title: "Weapons you carry",
-      items: [
-        "Own a pistol, a shotgun, a rifle, a long rifle, a coil rifle or a beam rifle, and carry it like anything else: in your hand, in a holster, in your backpack, or left at home.",
-        "The black market on your phone sells the first four. The armoury of a garrison in one of your colonies sells all six.",
-        "Build one yourself in your Workshop: say which weapon it is, and it goes among your Things when it is done.",
-        "Is something you already own a weapon? Press it among your Things, then Change, and say which.",
-        "Mended: press any building or free plot in a colony on the ground, and its card opens.",
-      ],
-    }],
-  },
-  // Live time on Earth beside the skips (docs/integration/live-time).
-  {
-    id: "2026-12-live-time",
-    kind: "minor",
-    date: "2026-12-28",
-    banners: [{
-      title: "Time runs by itself",
-      items: [
-        "Pause, Play and Fast stand on the date bar, beside the skips: a day a second, or a month a second.",
-        "Your companies, the votes, the wars, the countries and the people in your life all move day by day while you watch.",
-        "What happens is told on its own day. Time stops by itself on the day of a vote and when something needs your answer.",
-        "Space goes by the same clock: your colonies and fleets move while you watch, and the Earth goes on while you fly.",
-        "It asks the AI nothing. Actions you have written still wait for a skip.",
-        "Undo takes you back to where you pressed Play, or to the last month it kept.",
-      ],
-    }],
   },
   // Black holes and comets as things in space (docs/integration/space-age/next/looks.md).
   {
@@ -488,42 +598,6 @@ const NEW_UPDATES = [
       title: "Ordinary scenes, put right",
       items: [
         "When something doesn't go in an ordinary scene, it is undone completely: nobody is left lying across anybody else.",
-      ],
-    }],
-  },
-  // Exotic planets (docs/integration/space-age/next/exotic.md).
-  {
-    id: "2026-12-exotic-planets",
-    kind: "minor",
-    date: "2026-12-28",
-    banners: [
-      {
-        title: "Exotic planets",
-        items: [
-          "Eight new kinds of planet circle other stars, from a world with one great eye of water to a giant with rings wider than any other. One of each is close to the Sun, and there are many more far out.",
-          "Each gives you something once people of yours live there. An eye world grows food all year, a diamond world has diamonds to sell, a broken world has its metal lying open, and living light gives you living seeds.",
-          "An aurora world powers everything round its star. A boiling giant fills up your fleets, and the docks in the rings of a vast giant build ships faster.",
-          "Twin worlds circle each other, and you can settle both.",
-          "There are stars like no other to find too, eight kinds of them: a failed star that only glows, a pulsar with its two turning beams, giants that would swallow the Earth, two suns that touch. A real one of each stands where it really stands, such as Rigel and VY Canis Majoris.",
-          "Every number of it is on the Rules & AI page, under Exotic worlds in space.",
-        ],
-      },
-    ],
-  },
-  // The first signs of somebody else out there (docs/integration/space-age/next/others.md).
-  {
-    id: "2026-12-not-of-the-earth",
-    kind: "minor",
-    date: "2026-12-28",
-    banners: [{
-      title: "You're not alone out there",
-      items: [
-        "Your first town off the Earth finds something nobody on the Earth could have made. Later a signal comes in that nobody can read, and then a white ship that only watches. Let it, or raise your guns.",
-        "Send people to live at another star, and somebody comes to speak with you. Or find them yourself: fly your own ship to a star where somebody lives, and they meet you there.",
-        "Trade with them, send them presents and sign a treaty, on the new page Aliens in Space. Every reason they like you or don't is shown there.",
-        "Plants and animals live on many worlds of other stars. All you find stand in the book of life, under Life in Space, each with a picture.",
-        "Thirty young peoples live in the galaxy. Meet them and see what they look like, then leave them alone, watch them, trade with them or help them on.",
-        "Every people has a home like no other world. Meet them, and you see it as it is, on the map and from your own ship: rings of forest, seas of floating leaves, a whole planet of terraces.",
       ],
     }],
   },
