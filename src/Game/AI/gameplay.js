@@ -344,7 +344,7 @@ import { ageNow } from "../../runtime/ages.js";
 import { ageOn, advisorCharacterBlock, characterUpdatesRule, chargeProjectSpending, normalizeCharacter, fileCharacterReply, fortuneOf, keepsCharacter, noteResearchPaid, powersNow, presenceCharacterBlock, sceneCharacterBlock, scenePowersText, withPowersUsed, settleCharacterPeriod, settleTaxes, withBuildsDone, withCompanyWorths, delegatesOf, delegateLine, DELEGATES_STAFF_RULE, skipCharacterBlock, skipIdentitiesBlock, withMoneyIn, withProjectOnProperty } from "../../runtime/character.js";
 import { isPersonOwner, personProjectSpending } from "../../runtime/personFunds.js";
 import { canBuild, talkerText, talks, withTalkerJob, withWorkerDeeds, workersOf } from "../../runtime/workers.js";
-import { isRobotRole, personNamed, robotNamed, robotTexting } from "../../runtime/robotPeople.js";
+import { isRobotRole, personNamed, robotNamed, robotTexting, SHIP_COMPUTER } from "../../runtime/robotPeople.js";
 import { homeOf, keepsPerson, personStatRow, readPersonLines, settlePersonDrift, skipPersonBlock, withHomeSettled } from "../../runtime/person.js";
 import { rulesForTurn } from "../../runtime/ruleSections.js";
 import { ownWantText } from "../../runtime/wants.js";
@@ -433,6 +433,7 @@ import { cardLineOf, datingLikesLine, groupLooksLine, hisLooksLine, pastWithHimL
 import { groupPlanLine, readTextAnswer, settledPlan, textAskLines, withTextAnswer } from "../../runtime/phoneReplies.js";
 import { cameDown, dealerBlock, withoutDeals } from "../../runtime/talk/dealer.js";
 import { crewLine } from "../../runtime/space/age/crewed.js";
+import { computerSpeaks, computerTold, isComputer } from "../../runtime/space/age/vesper.js";
 import { cityTold, faceToFace, spotTold } from "../../runtime/talk/told.js";
 import { colonyBy } from "../../runtime/space/age/standing.js";
 import { thereWithHim } from "../../runtime/space/age/together.js";
@@ -15322,7 +15323,9 @@ const phoneVariables = async (bundle, { author = "", role = "", thread = null, a
   // how to change them, an agent's own card and orders, an institution's, their side of the Ledgers.
   const keeps = author ? keeperBlock(world.household, author, { date: normalizeString(bundle.game?.gameDate) }) : "";
   const kept = keeps ? `${keeps}\n\nHere those lines go in "records", one to a line, and never in "text"; leave it empty when nothing changes.` : "";
-  const own = author ? [
+  // (The computer of his ship is nobody on his cards: space/age/vesper.js.)
+  const computer = isComputer(world, author);
+  const own = computer ? [computerTold(world, him, normalizeString(bundle.game?.gameDate))] : author ? [
     // (A robot of his with a voice: what it is, and the job he may give it. runtime/workers.js.)
     robotTexting(world, author) ? talkerText(world.character, author, { him }) : "",
     // (What they are after for themselves is on an agent's card; everyone else is told it here: runtime/wants.js.)
@@ -15347,7 +15350,7 @@ const phoneVariables = async (bundle, { author = "", role = "", thread = null, a
     first ? "" : herWebText(world, author, { date: normalizeString(bundle.game?.gameDate), list: "records" }),
     kept,
   ] : [];
-  const card = author ? [cardLineOf(world, author), ...own, pastWithHimLine(world, author), robotTexting(world, author) ? "" : hisLooksLine(world, author, { date: normalizeString(bundle.game?.gameDate) }), herRecordBlock(world.household, author, { date: normalizeString(bundle.game?.gameDate), leader: him, bedroom: false, adult: !saidUnderAge(world, author, normalizeString(bundle.game?.gameDate)), wants: wantsLine(world, author, { date: normalizeString(bundle.game?.gameDate), leader: him }) }), plansWithBlock(world, author, normalizeString(bundle.game?.gameDate), { leader: him }), runs || delegated].filter(Boolean).join("\n\n") : "";
+  const card = computer ? own.join("") : author ? [cardLineOf(world, author), ...own, pastWithHimLine(world, author), robotTexting(world, author) ? "" : hisLooksLine(world, author, { date: normalizeString(bundle.game?.gameDate) }), herRecordBlock(world.household, author, { date: normalizeString(bundle.game?.gameDate), leader: him, bedroom: false, adult: !saidUnderAge(world, author, normalizeString(bundle.game?.gameDate)), wants: wantsLine(world, author, { date: normalizeString(bundle.game?.gameDate), leader: him }) }), plansWithBlock(world, author, normalizeString(bundle.game?.gameDate), { leader: him }), runs || delegated].filter(Boolean).join("\n\n") : "";
   // Only the part of those rules about them (runtime/rulesAbout.js): a text needs JAX's section, not how the GM narrates.
   // (Its markers taken off, every section whole: runtime/ruleSections.js.)
   const rules = author ? rulesOfPerson(world, author, "The game's rules for you and his people (they hold over anything else):") : "";
@@ -15385,7 +15388,7 @@ const phoneVariables = async (bundle, { author = "", role = "", thread = null, a
         recent.length ? `Recent events (newest last):\n${recent.join("\n")}` : "Recent events: nothing of note lately.",
         scene ? `What is happening in his life right now, as the story last told it. It is true: where you are, what you are doing and who is home are as it says, and you know of the rest only what someone in your place would know:\n${scene}` : "",
       ].filter(Boolean).join("\n\n"),
-      phoneTextAsk: [ask, textAskLines(world, author, { date: normalizeString(bundle.game?.gameDate), him, first, call, robot: robotTexting(world, author), face: here ? faceToFace(here, { him }) : "" }), author && !here && !theirHighText(world, author, normalizeString(bundle.game?.gameDate)) ? dirtyTextRule(world, author, normalizeString(bundle.game?.gameDate), { call }) : "\"heat\": 0."].join("\n\n") + (rules ? `\n\n${rules}` : ""),
+      phoneTextAsk: [ask, textAskLines(world, author, { date: normalizeString(bundle.game?.gameDate), him, first, call, robot: computer || robotTexting(world, author), face: !here ? "" : computer ? computerSpeaks(here, him) : faceToFace(here, { him }) }), author && !here && !theirHighText(world, author, normalizeString(bundle.game?.gameDate)) ? dirtyTextRule(world, author, normalizeString(bundle.game?.gameDate), { call }) : "\"heat\": 0."].join("\n\n") + (rules ? `\n\n${rules}` : ""),
       phoneTextLanguage: readingLanguageName(normalizeString(bundle.world?.language || bundle.game?.language)),
     },
   };
@@ -15428,9 +15431,9 @@ export const answerPhoneText = async ({ person, text, signal, gift = false, phot
   if (!here && !hearsHim(bundle.world, date, [author])) throw new Error(EARTH_WAITS.text);
   const round = Number(bundle.game?.round) || 0;
   // (A robot of his answers while it has a voice, and is never asked as a person is: runtime/robotPeople.js.)
-  const role = normalizeString(person?.role), built = robotNamed(bundle.world, author), robot = built ? { robot: built.id } : {};
+  const role = normalizeString(person?.role), built = robotNamed(bundle.world, author), aboard = !built && isComputer(bundle.world, author), robot = built ? { robot: built.id } : aboard ? { robot: SHIP_COMPUTER } : {};
   if (built && !talks(built)) throw new Error(built.voice ? `${built.name} can't answer now.` : `${built.name} has no voice now. Give it one on the Robots page.`);
-  if (!built && !personNamed(bundle.world, author) && (isRobotRole(role) || textThreadWith(bundle.world?.phone, author)?.robot)) throw new Error(`${author} isn't there any more, or has another name now.`);
+  if (!built && !aboard && !personNamed(bundle.world, author) && (isRobotRole(role) || textThreadWith(bundle.world?.phone, author)?.robot)) throw new Error(`${author} isn't there any more, or has another name now.`);
   if (!gift) await mutateWorldState((latest) => again && endsWithHis(textThreadWith(latest.phone, author), message) ? null : withPhoneText(latest, withText(latest.phone, { author, role, ...robot }, { from: "player", text: message, date, round, ...(photo ? { photo: true } : {}), ...(call ? { call } : { waits: offer || true }), ...(here ? { here: here.said } : {}), ...(fromDraft ? { fromDraft } : {}) })));
   // (Read, and left at that: it is waiting for nothing.)
   const leftOnRead = async () => {
@@ -15438,7 +15441,7 @@ export const answerPhoneText = async ({ person, text, signal, gift = false, phot
     return { replied: false, reply: "" };
   };
   // One of the women from his past lives, sent the one sentence she knows him by: she knows him before she answers (runtime/mirrors.js).
-  if (!built && !gift) await mutateWorldState((latest) => {
+  if (!built && !aboard && !gift) await mutateWorldState((latest) => {
     const reminded = leftCampaign(campaign) ? { changed: false } : withHerReminded(latest, author, message, { date });
     return reminded.changed ? withRecordChange(latest, reminded.world, { source: `Your text to ${author}`, date, round, player: normalizeString(bundle.game?.country) }) : null;
   });
@@ -15453,9 +15456,9 @@ export const answerPhoneText = async ({ person, text, signal, gift = false, phot
     variables,
     validatePayload: (candidate) => (typeof candidate?.text === "string" ? "" : "text must be a string (empty to leave it on read)."),
   });
-  const heard = warmerIn(said?.records), payload = built ? { ...said, ...ROBOT_ANSWER } : { ...said, records: heard.lines }, reply = normalizeString(payload?.text);
+  const heard = warmerIn(said?.records), machine = built || aboard, payload = machine ? { ...said, ...ROBOT_ANSWER } : { ...said, records: heard.lines }, reply = normalizeString(payload?.text);
   if (!reply) return leftOnRead();
-  const did = await fileTextAnswer({ author, role: role || normalizeString(payload?.role), ...robot }, payload, { campaign, date, round, call, here, went: built ? "" : heard.word, told: built ? "" : heard.told, player: normalizeString(bundle.game?.country) });
+  const did = await fileTextAnswer({ author, role: role || normalizeString(payload?.role), ...robot }, payload, { campaign, date, round, call, here, went: machine ? "" : heard.word, told: machine ? "" : heard.told, player: normalizeString(bundle.game?.country) });
   // What a keeper of his records changed in them (only theirs to change: householdFiling.js checks who it is).
   const lines = withoutDeals(offer ? withoutTakes(payload?.records) : normalizeArray(payload?.records)).map(normalizeString).filter(Boolean).join("\n");
   // A dealer who came down for him: only the one he is with, and only by the game's own step (runtime/talk/dealer.js).

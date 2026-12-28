@@ -65,6 +65,7 @@ const NEW_UPDATES = [
       sections: [
         { heading: "Hire", icon: "flag", items: ["Open Space and press Crew. Hire pilots, gunners, engineers and doctors wherever you are, as many as you like.", "A pilot turns your ship quicker and a gunner's shots do more harm. An engineer mends the ship quicker, and a doctor gets the hurt back on their feet."] },
         { heading: "Walk aboard", icon: "map", items: ["Walk about inside the Bastion and the Anvil while the crew works, eats and rests. Press E to talk to any of them.", "The Kestrel and the Splinter are only a cockpit inside. Talk to their crew from the Crew page."] },
+        { heading: "Meet Vesper", icon: "star", items: ["Your ship's computer stands on the bridge as blue light. She tells you how things are when you come aboard, and you can talk to her or give her another name.", "The screens of the bridge show your real crew, fleets, colonies and pay day."] },
         { heading: "Keep them", icon: "eye", items: ["Everybody has things they like and one they can't stand, and gets better at their job.", "They want their pay on the 1st of each month. Treat them badly and they leave, rob you, tell pirates where you are, or take the ship."] },
         { heading: "Wounds", icon: "gear", items: ["When your ship is hit somebody can be hurt. Hit hard again before they are well, they can die for good."] },
       ],
