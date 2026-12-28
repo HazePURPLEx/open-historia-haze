@@ -3,7 +3,7 @@
 // between two houses that stand near each other. The same city has them in the same place every time. Pure, metres, x east and z south.
 import { officeLights } from "../walk/glassTower.js";
 import { DOME, hexagon, plotMiddle } from "../walk/plan.js";
-import { yardLamps } from "../walk/towers.js";
+import { NEON, yardLamps } from "../walk/towers.js";
 
 // (walk/city.js: the houses nearer to the middle of their plot than this have a shop below.)
 const SHOPS = 30;
@@ -18,9 +18,9 @@ const roomy = (solid, spot, wide, deep, step = 0.24) => { for (let a = -wide; a 
 const under = (city, x, z, r) => !city.domes.length || city.domes.some((one) => Math.hypot(one.x - x, one.z - z) + r < DOME - 1);
 const homesFrom = (city, near) => city.plots.filter((one) => one.what === "homes").map((one) => ({ at: one.at, ...plotMiddle(one.at) })).sort((a, b) => Math.hypot(a.x - near.x, a.z - near.z) - Math.hypot(b.x - near.x, b.z - near.z));
 
-/** Room for a bar, as near to `near` as there is: { x, z, turn }, or null. */
+/** Room for a bar, in the night quarter if there is one, else as near to `near` as there is: { x, z, turn }, or null. */
 export const barSpot = (city, solid, near = { x: 0, z: 0 }) => {
-  for (const plot of homesFrom(city, near)) {
+  for (const plot of homesFrom(city, near).sort((a, b) => (b.at === city.night) - (a.at === city.night))) {
     let best = null, least = Infinity;
     for (let x = plot.x - 48; x <= plot.x + 48; x += 1.5) for (let z = plot.z - 48; z <= plot.z + 48; z += 1.5) for (let k = 0; k < 4; k += 1) {
       const far = Math.hypot(x - plot.x, z - plot.z), spot = { x, z, turn: (k * Math.PI) / 2 }; if (far >= least || !under(city, x, z, Math.hypot(BAR.wide, BAR.deep)) || solid.taken(x, z) || !roomy(solid, spot, BAR.wide, BAR.deep)) continue; best = spot; least = far;
@@ -64,7 +64,7 @@ export const streetSpots = (city, solid, many, near = { x: 0, z: 0 }) => {
 /** The light the shops throw on the paving before them, on every side. (It comes from just behind the glass, or it would shine back at him from there.) */
 export const shopLights = (city) => {
   const mids = city.plots.filter((one) => one.what === "homes").map(({ at }) => plotMiddle(at)), here = { y: 2.4, tint: "#fff0d6", power: 34, reach: 20 };
-  return city.homes.filter((one) => one.tower || mids.some((mid) => Math.hypot(one.x - mid.x, one.z - mid.z) < SHOPS)).flatMap((one) => { const back = one.tower ? 1.5 : 0.4, w = one.w - back, d = one.d - back, many = (far) => (far > 12 ? [-0.5, 0.5] : [0]); return [-1, 1].flatMap((s) => [...many(w).map((t) => ({ ...here, x: one.x + t * w, z: one.z + s * d })), ...many(d).map((t) => ({ ...here, x: one.x + s * w, z: one.z + t * d }))]); });
+  return city.homes.filter((one) => one.tower || mids.some((mid) => Math.hypot(one.x - mid.x, one.z - mid.z) < SHOPS)).flatMap((one) => { const back = one.tower ? 1.5 : 0.4, w = one.w - back, d = one.d - back, many = (far) => (far > 12 ? [-0.5, 0.5] : [0]), own = one.kind === "neon" ? { ...here, tint: NEON[one.look], power: 60 } : one.kind === "landmark" ? { ...here, tint: NEON[0], power: 80, reach: 26 } : here; return [-1, 1].flatMap((s) => [...many(w).map((t) => ({ ...own, x: one.x + t * w, z: one.z + s * d })), ...many(d).map((t) => ({ ...own, x: one.x + s * w, z: one.z + t * d }))]); });
 };
 /** The lamps along the streets and in the garden of an estate, where their light comes from: as walk/city.js puts them up. */
 export const lampsOf = (city) => [...(city.estates || []).flatMap((at) => yardLamps(plotMiddle(at)).map(([x, z]) => ({ x, y: 3.2, z, power: 60, reach: 24 }))), ...city.plots.flatMap(({ at }) => { const mid = plotMiddle(at), line = hexagon(at, 0.93); return line.flatMap(([kx, kz], n) => { const [lx, lz] = line[(n + 1) % 6], turn = Math.atan2(mid.z - (kz + lz) / 2, mid.x - (kx + lx) / 2) + Math.PI; return [0.2, 0.5, 0.8].map((t) => ({ x: kx + (lx - kx) * t + Math.cos(turn) * 1.25, y: 5.5, z: kz + (lz - kz) * t + Math.sin(turn) * 1.25 })); }); })];

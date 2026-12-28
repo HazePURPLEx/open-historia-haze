@@ -11,6 +11,7 @@ import { cellOf, middleOf, plotNear, PLOTS_MOST } from "../../../runtime/space/a
 import { districtGeometry, parkTrees } from "./buildings.js";
 import { flagOn } from "./flag.js";
 import { DOMED, DUG } from "./kinds.js";
+import { nightPlot } from "./houses.js";
 import { coldOf, domeOf, EDGE, hash, heightOn, landNet, MIDDLE, mix, PAD, seaOf, SIZE, step, tallOf, treeNow, treeSpots } from "./land.js";
 import { laidOut } from "./laidOut.js";
 import { markShape } from "./marks.js";
@@ -175,11 +176,11 @@ export const createGround = async (canvas, { place = "mars", seed = 0, near = ""
   };
   const wantsTall = (at) => Boolean(shown.towers) && cellOf(at).ring <= (shown.plots.length > 40 ? 2 : 1);
   const build = (fresh) => {
-    const want = new Map(shown.plots.filter((one) => cellOf(one.at)).map((one) => [one.at, one])), tall = Math.round(tallOf(bars) * 20) / 20;
-    for (const [at, it] of built) { const one = want.get(at), key = one && `${one.what}:${one.what === "homes" ? `${tall}:${wantsTall(at)}` : ""}`; if (key === it.key) { want.delete(at); continue; } it.mesh.geometry.dispose(); city.remove(it.mesh); built.delete(at); if (one) one.known = it.what === one.what; }
+    const want = new Map(shown.plots.filter((one) => cellOf(one.at)).map((one) => [one.at, one])), tall = Math.round(tallOf(bars) * 20) / 20, night = shown.towers ? nightPlot(shown.plots, tall) : -1, keyOf = (one) => `${one.what}:${one.what === "homes" ? `${tall}:${wantsTall(one.at)}:${one.at === night}` : ""}`;
+    for (const [at, it] of built) { const one = want.get(at), key = one && keyOf(one); if (key === it.key) { want.delete(at); continue; } it.mesh.geometry.dispose(); city.remove(it.mesh); built.delete(at); if (one) one.known = it.what === one.what; }
     for (const [at, one] of want) {
-      const mesh = new Mesh(districtGeometry(one.what, at, { tall, towers: wantsTall(at) }), walls), mid = spotOf(at); mesh.position.set(mid.x, PAD, mid.z); mesh.castShadow = mesh.receiveShadow = true; city.add(mesh);
-      const it = { mesh, what: one.what, key: `${one.what}:${one.what === "homes" ? `${tall}:${wantsTall(at)}` : ""}`, size: 1, up: true }; built.set(at, it); if (!fresh && !one.known && !still()) { it.size = 0.02; mesh.scale.y = 0.02; rising.push(it); } delete one.known;
+      const mesh = new Mesh(districtGeometry(one.what, at, { tall, towers: wantsTall(at), nights: at === night }), walls), mid = spotOf(at); mesh.position.set(mid.x, PAD, mid.z); mesh.castShadow = mesh.receiveShadow = true; city.add(mesh);
+      const it = { mesh, what: one.what, key: keyOf(one), size: 1, up: true }; built.set(at, it); if (!fresh && !one.known && !still()) { it.size = 0.02; mesh.scale.y = 0.02; rising.push(it); } delete one.known;
     }
   };
   // Whose a base is, where it is a country's: its flag beside the houses.
