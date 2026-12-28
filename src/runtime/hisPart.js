@@ -165,7 +165,10 @@ export const canMarchOn = (world) => { const his = new Set(hisArmies(world)); re
 const NOBODY = "You have nobody free to send: robots come from your Workshop, guards from a security firm, and you can design a unit of your own.";
 export const whyNobody = (world, name, date) => {
   const everybody = !clean(name) || EVERYBODY.test(clean(name)), formation = everybody ? null : formationNamed(world, name), his = (one) => everybody || same(one.name, name) || same(one.id, name) || Boolean(formation?.parts.some((part) => part.id === one.id)), forces = forcesOf(world, { date }).filter(his);
-  const away = forces.filter((one) => one.count > 0 && one.free === 0).map((one) => one.name), coming = normalizeUnits(world?.hisUnits).filter(his).flatMap((unit) => comingOf(unit, date).map((lot) => `${lot.count.toLocaleString("en-GB")} ${unit.name} will be ready on ${formatGameDateReadable(lot.ready, "D MMMM") || lot.ready}`));
+  const away = forces.filter((one) => one.count > 0 && one.free === 0).map((one) => one.name), ready = (count, called, day) => `${count.toLocaleString("en-GB")} ${called} will be ready on ${formatGameDateReadable(day, "D MMMM") || day}`;
+  // (Robots on his bench too, new ones or more of the same: BUGS.md B-593.)
+  const benched = workersOf(normalizeCharacter(world?.character)).filter((build) => !build.companion && his(build)).flatMap((build) => [...(build.status === "building" ? [ready(countOf(build), build.name, build.ready)] : []), ...(build.coming ? [ready(build.coming.count, build.name, build.coming.ready)] : [])]);
+  const coming = [...normalizeUnits(world?.hisUnits).filter(his).flatMap((unit) => comingOf(unit, date).map((lot) => ready(lot.count, unit.name, lot.ready))), ...benched];
   const said = [away.length ? `${away.join(", ")}: already away` : "", ...coming].filter(Boolean);
   return said.length ? `${said.join(". ")}.` : everybody || forces.length ? NOBODY : `You have nobody called "${clean(name)}" to send: robots that work, the guards of a security firm, or a unit you made.`;
 };

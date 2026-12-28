@@ -10,7 +10,7 @@ import { gripOf } from "./grip.js";
 import { advisorOfficeText } from "./hisOffice.js";
 import { countriesHeLeads, frontedFor, leaderOf } from "./leadersChanged.js";
 import { withStand } from "./races.js";
-import { armyGrammar, armyName, canMarchOn, fileArmyReply, forcesOf, marchOdds, marchesOf, saysIn, withWarOrder, withoutMarch } from "./hisPart.js";
+import { armyGrammar, armyName, canMarchOn, fileArmyReply, forcesOf, marchOdds, marchesOf, saysIn, whyNobody, withWarOrder, withoutMarch } from "./hisPart.js";
 import { normalizeForces } from "./warForces.js";
 import { landOf } from "./warLand.js";
 import { normalizeWarOrders } from "./warOrders.js";
@@ -235,4 +235,11 @@ test("his page and what changed say what his army holds, that a country is his, 
   const holds = play(withWarOrder(stood, { do: "hold", country: ARMY }, { date: addGameDays(START, 60), player: ME }).world, [10], addGameDays(START, 60));
   assert.doesNotMatch(warCards(holds)[0].how, /too strong/);
   assert.match(warsForAdvisor(stood, { date: addGameDays(START, 60), player: ME, home: "Far" }), /Nobody is winning/);
+});
+
+test("robots still on his bench have a day too, when they are sent by name (B-593)", () => {
+  const robots = (more) => ({ character: { possessions: [], builds: [{ name: "Sentinels", size: "robot", worker: true, count: 200, mark: 1, started: "2016-01-01", ready: "2016-02-01", status: "building", ...more }] } });
+  assert.match(whyNobody(robots(), "Sentinels", "2016-01-10"), /^200 Sentinels will be ready on 1 February\.$/);
+  assert.match(whyNobody(robots({ status: "ready", count: 0, coming: { count: 30, ready: "2016-03-02" } }), "Sentinels", "2016-01-10"), /30 Sentinels will be ready on 2 March/);
+  assert.match(whyNobody(robots(), "Ghosts", "2016-01-10"), /nobody called "Ghosts"/);
 });
