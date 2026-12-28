@@ -4,7 +4,7 @@
 //   age.pilot   { ships: [{ id, kind, on }], flies, at }
 //      ships    those he has, the first he bought first     kind   a key of OWN_SHIPS     on   the day he bought it
 //      flies    the id of the one he flies: he changes to another wherever he stands
-//      at       where it is, { place, lng, lat, landed }: over a point of a world ("earth" or a key of places.js), or standing on it. Which world he is at himself is
+//      at       where it is, { place, lng, lat, landed }: over a point of a world ("earth" or a key of places.js), or standing on it (then to the metre, with `turn`, its nose by the compass). Which world he is at himself is
 //               him.js's: one left at another world counts for nothing (shipAt)
 //
 // A ship of his own design (design.js) is one more to fly, for nothing, once he has bought any: it isn't in `ships`, and its id and kind are OWN_DESIGN.
@@ -81,7 +81,7 @@ export const withLanding = (world, key, when) => {
 // Where his ship is, on the world he is at himself: as it was last written, or null.
 export const shipAt = (world, date) => { const at = flownShip(world) && ageOf(world).pilot.at; return at && at.place === fliesRound(world, date) ? at : null; };
 // It is over a point of a world, or stands on it.
-export const withShipAt = (world, { place, lng, lat, landed = false }, when) => (flownShip(world) && place && Number.isFinite(lng) && Number.isFinite(lat) ? withAgeOn(world, when.date, ({ pilot }) => ({ pilot: { ...pilot, at: { place, lng: Math.round(lng * 100) / 100, lat: Math.round(lat * 100) / 100, landed } } })) : world);
+export const withShipAt = (world, { place, lng, lat, landed = false, turn = 0 }, when) => (flownShip(world) && place && Number.isFinite(lng) && Number.isFinite(lat) ? withAgeOn(world, when.date, ({ pilot }) => ({ pilot: { ...pilot, at: landed ? { place, lng: Math.round(lng * 1e5) / 1e5, lat: Math.round(lat * 1e5) / 1e5, landed, turn: Math.round(turn) || 0 } : { place, lng: Math.round(lng * 100) / 100, lat: Math.round(lat * 100) / 100, landed } } })) : world);
 
 // --- The part (parts.js) ------------------------------------------------------------------------------------------------------------------------------------
 export const pilotPart = {

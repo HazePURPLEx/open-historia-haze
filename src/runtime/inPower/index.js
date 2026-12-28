@@ -44,6 +44,7 @@ export const castOf = (country, date = "", votes = {}) => { const cast = CASTS[c
 export const inPowerWhere = (name) => { const said = String(name ?? "").trim().toLowerCase(); return (said && Object.entries(CASTS).find(([, cast]) => cast.some((one) => one.name.toLowerCase() === said))?.[0]) || ""; };
 export const inPowerNamed = (name) => { const said = String(name ?? "").trim().toLowerCase(); return said ? Object.values(CASTS).flat().find((one) => one.name.toLowerCase() === said) || null : null; };
 
+// TEMPORARY: put back on 28 December 2026 only so that the game builds, as six files still use it. It goes when the owner's own system is in.
 // The real politicians among them, of every country: they get a portrait or a photo, and are in no scene of the scene maker (page/portrait.js). It goes by this
 // list's own names and by nothing else: nobody guesses who is real (his word, 2026-12-25). `realPolitician`: whoever has that name, with or without a title
 // in front of it, as { id, name, who: "him" | "her", country }, or null.

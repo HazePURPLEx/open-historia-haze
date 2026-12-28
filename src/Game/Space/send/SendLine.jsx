@@ -12,5 +12,5 @@ export function SendLine({ mover, its, error = "" }) {
   if (its.state === "no") return <p>{name}: <span>{its.problem}</span></p>;
   if (its.state === "there") return <p>{name} <span>is there already</span></p>;
   if (its.state === "told") return <p>{name} <span>is on its way there</span></p>;
-  return <p>{name} <span>to</span> <b>{its.name}</b>: {its.days > 0 ? <><span>there on</span> <b data-no-translate="">{daySaid(its.due)}</b>, <span>{`in ${spanSaid(its.days)}`}</span></> : <span>there today</span>}{its.first && <>. <span>It goes on to</span> <b>{its.first}</b> <span>first</span></>}</p>;
+  return <p>{name} <span>to</span> <b>{its.name}</b>: {its.days > 0 ? <><span>there on</span> <b data-no-translate="">{daySaid(its.due)}</b>, <span>{`in ${spanSaid(its.days)}`}</span></> : <span>there today</span>}{its.first && <>. <span>It calls at</span> <b>{its.first}</b> <span>first</span></>}</p>;
 }

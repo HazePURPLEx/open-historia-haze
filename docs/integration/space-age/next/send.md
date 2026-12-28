@@ -7,6 +7,7 @@ Press a fleet on the map of space, then press the planet, moon or star it should
 
 ![Pointing at Mercury](send-1-pointing.jpg)
 ![On its way](send-2-flying.jpg)
+![To another star](send-3-to-a-star.jpg)
 
 ## How it works
 - `src/Game/Space/send/movers.js`: what can be picked and sent, and what it has to say of a place. One line there for each kind; `fleet.js` is the first.

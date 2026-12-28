@@ -370,9 +370,7 @@ const selectPlayedStartDate = (game) => String(game?.startDate || "");
 
 const Main = ({
   mapRef,
-  isGlobeEnabled,
   isTerrainEnabled,
-  setIsGlobeEnabled,
   setIsTerrainEnabled,
 }) => {
   const [isSettingsOpen, setIsSettingsOpen] = useState(false);
@@ -1207,17 +1205,12 @@ const Main = ({
           onOpenDebugConsole={openDebugConsole}
           topOffset={TOP_BAR_OFFSET}
           isFullscreenEnabled={isFullscreenEnabled}
-          isGlobeEnabled={isGlobeEnabled}
           isTerrainEnabled={isTerrainEnabled}
           onToggleFullscreen={() => {
             const newState = !isFullscreenEnabled;
             setIsFullscreenEnabled(newState);
             toggleFullscreen(newState);
             logSettingChange("Fullscreen", newState);
-          }}
-          onToggleGlobe={() => {
-            setIsGlobeEnabled(!isGlobeEnabled);
-            logSettingChange("3D Globe", !isGlobeEnabled);
           }}
           onToggleTerrain={() => {
             setIsTerrainEnabled(!isTerrainEnabled);
