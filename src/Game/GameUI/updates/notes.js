@@ -53,6 +53,25 @@ import { RELEASES } from "./notesReleases.js";
 // The updates since the notice existed, newest first (new ones at the top); with the past (notesPast.js) they
 // make UPDATES, newest first by date.
 const NEW_UPDATES = [
+  // The superweapons, and ships that are smaller and glide (docs/integration/space-weapons/README.md, space-age/fleets-flying.md).
+  {
+    id: "2026-12-superweapons",
+    kind: "major",
+    date: "2026-12-28",
+    banners: [{
+      theme: "spaceAge",
+      scene: "galaxy",
+      title: "Two superweapons",
+      lead: "Destroy a planet and watch it break apart, or fly a moon of your own.",
+      sections: [
+        { heading: "The Sunderer", icon: "swords", items: ["The Sunderer is a satellite that opens up and breaks a planet apart with one beam. Everybody gets out first, you watch it happen, and a field of asteroids is left for your Freighters."] },
+        { heading: "The Errant Moon", icon: "star", items: ["The Errant Moon is a moon of steel you fly from star to star. Up to a billion people live on it, and so can you."] },
+        { heading: "Where to find them", icon: "map", items: ["Open Space, zoom out to the galaxy, and its card says what each one needs. You can change both under Rules & AI."] },
+        { heading: "Your ships", icon: "eye", items: ["Ships are smaller beside the worlds they fly round.", "Skip time with Space open, and watch your ships fly along their way."] },
+      ],
+      button: "To the stars",
+    }],
+  },
   // A wrong age, put right (docs/integration/ages-and-marks/wrong-ages.md).
   {
     id: "2026-12-wrong-ages",

@@ -33,7 +33,10 @@ export const engineKey = (world, date) => { const all = fleetEngines(world, date
 const NEAR_DAYS = Object.freeze({ rocket: 259, nuclear: 166, fusion: 30 });
 const leg = (leaves, days, engine) => ({ leaves, arrives: addGameDays(leaves, days), engine });
 // The soonest road there for whoever is ready on a day: { leaves, arrives, engine }, or null. `goods`: only things go, no ships (First Wormhole).
-export const roadOn = (world, from, to, date, { goods = false } = {}) => {
+// (At the Sun the Errant Moon stands among the asteroids.)
+const BELT = "m:sun", spot = (place) => (place === BELT ? "ceres" : place);
+export const roadOn = (world, one, other, date, { goods = false } = {}) => {
+  const from = spot(one), to = spot(other); if (from && from === to && one !== other) return leg(date, 1, bestEngine(world, date));
   if (!from || !to || from === to || [from, to].some((one) => one !== "earth" && !placeAt(one))) return null;
   if (knows(world, "The Far Door", date) || (goods && knows(world, "First Wormhole", date))) return leg(date, 0, bestEngine(world, date));
   const engines = fleetEngines(world, date), star = [starOf(from), starOf(to)];
