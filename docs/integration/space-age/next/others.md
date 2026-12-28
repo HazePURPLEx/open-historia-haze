@@ -26,7 +26,7 @@ They come in this order, at least 6 months apart, on the first of a month, by wh
 - Looked at on the space map in Chromium, 1600 by 900, with a world from that script.
 
 ## Not done
-- The white ship is a rough drawing. The real one comes with the pictures of the ships.
+- The white ship is the picture "Design how the aliens look" made for it, drawn from their own model. The other ships of the Liss come with the battles.
 - Not played by hand in a whole game yet. Trade, presents and a treaty with the Liss: below.
 
 # Dealing with the Liss, from the day of their visit
@@ -47,6 +47,11 @@ Two things that are not numbers: what they bring goes to his star that is shorte
 - `src/runtime/space/age/liss.js`: all of it, kept in `age.others.liss` (`traded`, `gave`, `treaty`, `news`). The mood is `others.js`'s own: a mark for each thing he did.
 - `src/Game/Space/others/PeopleCard.jsx`: the page. The words for each reason: `peopleSaid.js`. The row on the solar system's card opens it.
 - There is no picture of a Liss: it waits for the owner's yes to their looks. It belongs at the top of the first card.
+
+## Checked
+- `liss.test.js`: every deal, every number changed or deleted, a year in one skip and in 365, and that no AI is told. The random checks in `scripts/space-age/check/` deal with them too: 25 long skips and 25 with the Earth stopped, none different.
+- Played in Chromium, 1600 by 900, in a script's game of 2041: a trade, a present, a treaty signed and ended, "Take it back" (his space the same to the last byte), two skips of a month. None of the requests to the pretend AI had the Liss in it.
+- Not played from a new game by hand.
 
 ## The AI: nothing yet
 `TOLD.liss` in `dials.js` is off, and nothing any AI gets has the Liss in it (`liss.test.js`). Written and waiting for the owner's yes, in `lissTold.js`:

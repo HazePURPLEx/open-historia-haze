@@ -68,14 +68,10 @@ export const createShipsOn = (canvas, { onPick = () => {} } = {}) => {
   const satellite = (x, y, angle, size, alpha) => { light(x, y, 1.6 * size, { alpha: alpha * 0.7 }); g.save(); g.translate(x, y); g.rotate(angle + Math.PI / 2); g.globalAlpha = alpha; g.fillStyle = "#6f94c4"; g.fillRect(-6 * size, -1.1 * size, 4.2 * size, 2.2 * size); g.fillRect(1.8 * size, -1.1 * size, 4.2 * size, 2.2 * size); g.fillStyle = "#fff3da"; g.fillRect(-1.4 * size, -1.6 * size, 2.8 * size, 3.2 * size); g.restore(); g.globalAlpha = 1; };
   const station = (x, y, size, alpha, own) => { g.save(); g.translate(x, y); g.rotate(-0.35); g.globalAlpha = alpha; g.fillStyle = own ? "#6f94c4" : "#aeb8c0"; for (const side of [-1, 1]) for (const row of [-1, 1]) g.fillRect(side * 9 * size - 2.4 * size, row * 5.4 * size - 3.4 * size, 4.8 * size, 6.8 * size); g.fillStyle = "#dfe3e6"; g.fillRect(-11 * size, -0.8 * size, 22 * size, 1.6 * size); g.fillStyle = own ? "#fff3da" : "#eef1f3"; g.fillRect(-2.4 * size, -5 * size, 4.8 * size, 10 * size); g.restore(); g.globalAlpha = 1; };
 
-  // The ship that watches: a white curved hull with a long glass side, seen from a little above. It keeps still, and has no engine alight.
-  const watcher = (x, y, long, alpha) => {
-    const a = long / 2, h = long * 0.17; g.save(); g.translate(x, y); g.rotate(-0.16); g.globalAlpha = alpha;
-    g.fillStyle = "#aeb9bd"; g.beginPath(); g.moveTo(-a, h * 0.15); g.quadraticCurveTo(-a * 0.2, h * 2.1, a, -h * 0.25); g.quadraticCurveTo(0, h * 0.7, -a, h * 0.15); g.fill();
-    g.fillStyle = "#f3f5f2"; g.beginPath(); g.moveTo(-a, h * 0.15); g.quadraticCurveTo(-a * 0.15, -h * 1.9, a, -h * 0.25); g.quadraticCurveTo(0, h * 0.95, -a, h * 0.15); g.fill();
-    g.fillStyle = "#5f8f86"; g.beginPath(); g.ellipse(a * 0.02, -h * 0.28, a * 0.42, h * 0.3, -0.05, 0, TAU); g.fill(); g.strokeStyle = "#f3f5f2"; g.lineWidth = Math.max(0.7, long * 0.012); for (const at of [-0.24, -0.08, 0.08, 0.24]) { g.beginPath(); g.moveTo(a * at, -h * 0.62); g.lineTo(a * (at + 0.03), h * 0.06); g.stroke(); }
-    g.restore(); g.globalAlpha = 1;
-  };
+  // The ship that watches: the smallest of the Liss, its sails folded and no engine alight. Its picture is only fetched once it is there.
+  let white = null;
+  const fetchWhite = () => { if (white || typeof Image === "undefined") return; white = new Image(); white.src = `${import.meta.env?.BASE_URL || "/"}space-age/white-ship.webp`; };
+  const watcher = (x, y, long, alpha) => { if (!white?.complete || !white.naturalWidth) return; const high = (long * white.naturalHeight) / white.naturalWidth; g.globalAlpha = alpha; g.drawImage(white, x - long / 2, y - high / 2, long, high); g.globalAlpha = 1; };
 
   // --- One picture --------------------------------------------------------------------------------------------------------------------------------------
   // `covered`: what lies over the zoom, [[left, top, right, bottom]], so that no name is written under it.
@@ -136,7 +132,7 @@ export const createShipsOn = (canvas, { onPick = () => {} } = {}) => {
     // --- The white ship that watches, past the last planet.
     if (watches && among > 0.02) {
       const at = seen({ x: sun.x + REACH * 1.1 * Math.cos(0.62), y: sun.y + REACH * 1.1 * Math.sin(0.62) }), much = among * rest;
-      if (inside(at)) { const long = small ? 34 : 52; watcher(at.x, at.y, long, much); boxes.push([at.x - long / 2, at.y - long / 4, at.x + long / 2, at.y + long / 4]); say("Nobody knows whose", at.x, at.y + long * 0.45, { size: small ? 11.5 : 13, bold: 700, alpha: much }); hits.push({ x: at.x, y: at.y, r: long * 0.6, what: { star: "sun", level: 2 } }); }
+      if (inside(at)) { const long = small ? 40 : 60; watcher(at.x, at.y, long, much); boxes.push([at.x - long / 2, at.y - long / 4, at.x + long / 2, at.y + long / 4]); say("Nobody knows whose", at.x, at.y + long * 0.45, { size: small ? 11.5 : 13, bold: 700, alpha: much }); hits.push({ x: at.x, y: at.y, r: long * 0.6, what: { star: "sun", level: 2 } }); }
     }
 
     // --- His craft and their supplies, among the Sun's planets, and to the Moon.
@@ -258,7 +254,7 @@ export const createShipsOn = (canvas, { onPick = () => {} } = {}) => {
         // (Days have gone by while he looks: each ship goes along its road to where it is now. One he has told something else, and all of them where he went back, are there at once.)
         const had = what && { ...what, sky }, next_ = { world, player, date, sky: going }, by = had && goneBy(had, next_) ? glidesOf(had, next_) : null;
         if (by?.fleets.size || by?.craft.size) glide = by; else if (glide && had && !by) { if (date !== had.date) glide = null; else for (const each of going.fleets) if (JSON.stringify(each.leg) !== JSON.stringify(sky.fleets.find(({ id }) => id === each.id)?.leg)) glide.fleets.delete(each.id); }
-        what = { world, player, date }; sky = going; far = weaponsSeen(world, date).roads; stars = hisStars(world, date); roads = roadsOf(world, date); watches = shipWatches(world, date); works = worksDrawn(world, date); kept = new Map();
+        what = { world, player, date }; sky = going; far = weaponsSeen(world, date).roads; stars = hisStars(world, date); roads = roadsOf(world, date); watches = shipWatches(world, date); if (watches) fetchWhite(); works = worksDrawn(world, date); kept = new Map();
       }
       if (!next || next.near) plan = null; else if (!plan || ["from", "to", "engine", "leaves"].some((key) => plan[key] !== next[key])) plan = { ...next }; else plan = { ...next, begun: plan.begun };
       if (pose && one !== pose.id) pose = null; pick = one;
