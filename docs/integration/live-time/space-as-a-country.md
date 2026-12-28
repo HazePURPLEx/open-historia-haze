@@ -1,6 +1,6 @@
 # Space for whoever plays as a country
 
-**28 December 2026 · Claude · branch `claude/project-thread-rl5q50`.** Built on the joined game `25d572411` (`claude/project-thread-smw9wf`). The owner's choice, 28 December, 21:34: a country pays "From its Projects money".
+**28 December 2026 · Claude · branch `claude/project-thread-rl5q50`.** Built on the joined game `e1b56bf0b` (`claude/project-thread-smw9wf`). The owner's choice, 28 December, 21:34: a country pays "From its Projects money".
 
 ## For the owner
 Play as a country and open Space: satellites, research, stations, colonies, fleets, factions and what other countries ask for all work, as they do for one person. The country pays from what its Projects leave over each month, saves the rest, and what space earns is added. The Earth's card shows what there is to spend. Time can run by itself as a country too; until now the game refused it.
@@ -21,7 +21,7 @@ Play as a country and open Space: satellites, research, stations, colonies, flee
 - `src/runtime/space/coins.js`, `readIn.js`: the sign and rate prices are written with. `readIn` is called before the days of space are settled and by the Space screen.
 - `src/Game/Space/OnePerson.jsx`: round what is for one person only. `CountryPurse.jsx`: the money on the Earth's card.
 - `SpaceMap.jsx`: which pages a country has (`pageFor`).
-- `src/Game/AI/spaceSkip.js` `readyGame({ anyone })`, used by `liveTime.js`: live time for a country. Stopping the Earth stays for one person.
+- Live time as a country came into the joined game meanwhile (`f723fc7d5`); this branch keeps that one. Stopping the Earth stays for one person.
 - `programmes.js`, `factions.js`: never the country that is played.
 - No request to the AI is changed.
 

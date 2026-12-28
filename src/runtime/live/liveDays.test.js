@@ -4,6 +4,8 @@
 import test from "node:test";
 import assert from "node:assert/strict";
 import { LATER_YEARS } from "../laterYears.js";
+import { settleFamily } from "../family/livingOn.js";
+import { normalizeHousehold } from "../household.js";
 import { landOf, landRead, landSent } from "../warLand.js";
 import { settleSpace } from "../space/program.js";
 import { withHim } from "../space/age/him.js";
@@ -143,4 +145,14 @@ test("the scenario's own events go by its own rules, and one that changes the ma
   await chain("begin", { world: about, game: { ...game, gameDate: "1900-02-09" }, given: { beats: moves }, fresh: true });
   const stopped = await chain("next", { month: true });
   assert.equal(stopped.to, "1900-02-09"); assert.match(stopped.stop.name, /The border moves is next, and only a skip can play it/);
+});
+
+test("his grown children live on while time runs, as in a skip", () => {
+  const children = [["Elin", "1981-05-02"], ["Kit", "1983-11-20"], ["Orla", "1986-02-28"]].map(([name, born]) => ({ id: `child-${name}`, name: `${name} Marsh`, born, mother: "Mia Torres" }));
+  const start = world({ household: { children }, circle: { people: [] } });
+  let live = { world: start, game: game("2017-01-01") };
+  for (const to of ["2017-03-01", "2017-08-15", "2018-01-01"]) live = liveDays(live, { to });
+  const long = settleFamily(start, "2017-01-01", "2018-01-01", { player: HIM }), lean = (one) => { const { children: his, family } = normalizeHousehold(one.household); return plain({ his, family }); };
+  assert.deepEqual(lean(live.world), lean(long));
+  assert.ok(lean(live.world).his.some((one) => one.job || one.together?.length));
 });

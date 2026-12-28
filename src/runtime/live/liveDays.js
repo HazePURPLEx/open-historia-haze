@@ -25,6 +25,7 @@ import { daysBeside, runDays } from "../countryDays.js";
 import { withSumsOnRecord, withSumsSaid, withSumsYours } from "../countrySums.js";
 import { dealsWorth, keepsDeals, withDealsPaid } from "../deals.js";
 import { settleExpecting } from "../expecting.js";
+import { settleFamily } from "../family/livingOn.js";
 import { addGameDays, daysSaid, diffGameDays, isGameDate } from "../gameDates.js";
 import { grown } from "../growing.js";
 import { advanceProjectsInWorld, applyProjectOutcomesToWorld } from "../gameState.js";
@@ -210,7 +211,7 @@ const daysOf = ({ world: before, game }, { to, beats = [], land = null, bounds =
   if (nights.nights.length) world = { ...world, household: nights.household };
   if (world.household && world.phone) world = { ...world, household: withContactsTexted(world.household, normalizePhone(world.phone).threads) };
   if (keepsPerson(world)) world = settleMirrors(settleCults(world, from, to).world, from, to, { round }).world;
-  world = withHouseholdStats(settleExpecting(world, from, to).world, player);
+  world = withHouseholdStats(settleFamily(settleExpecting(world, from, to).world, from, to, { player }), player);
   // What it made of him, and his own summary of it.
   const growing = { to, player };
   world = grown(before, world, { ...growing, from, bills, wars: false, away: false }).world;
