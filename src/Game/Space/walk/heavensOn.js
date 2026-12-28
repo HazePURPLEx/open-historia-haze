@@ -17,7 +17,7 @@ if(skHoop[${n}].z>0.){float k=dot(toSun,p),h=-dot(N,p)/k;if(h>0.){float r=length
 vec3 seen_=lit;float all_=cover;
 if(skHoop[${n}].z>0.){float k=dot(w,p),h=dot(b.xyz,p)*D/k;if(h>0.){vec3 q=w*h-b.xyz*D;float r=length(q),a=hoop(r,skHoop[${n}].xyz,${n}.);if(a>0.&&(h<t||cover<.5)){float s=dot(q,toSun),shade=s<0.&&length(q-toSun*s)<1.?.04:1.;vec3 rc=skHoopC[${n}]*(.75+.5*a)*shade*(.35+1.25*abs(dot(toSun,p))+.4*pow(max(0.,dot(w,toSun)),4.));seen_=mix(seen_*all_,rc,a);all_=max(all_,a);if(all_>0.)seen_/=max(all_,1e-3)<1.&&cover<.5?all_/a:1.;}}}
 c=mix(c,c*(1.-skSpace)+seen_*skThrough,all_);}}`;
-const BEYOND = `uniform float skSpace,skThrough;uniform vec4 skBand,skMiddle,skGas,skBody[${MOST}],skPole[${MOST}],skHoop[${MOST}],skSuns[2];uniform vec3 skGasA,skGasB,skSunC[2],skHoopC[${MOST}],skRim[${MOST}];uniform sampler2D ${Array.from({ length: MOST }, (_, n) => `skSkin${n}`).join(",")};uniform float skGasMuch;
+const BEYOND = `uniform float skSpace,skThrough,skVeil;uniform vec4 skBand,skMiddle,skGas,skBody[${MOST}],skPole[${MOST}],skHoop[${MOST}],skSuns[2];uniform vec3 skGasA,skGasB,skSunC[2],skHoopC[${MOST}],skRim[${MOST}];uniform sampler2D ${Array.from({ length: MOST }, (_, n) => `skSkin${n}`).join(",")};uniform float skGasMuch;
 vec4 tri(vec3 p){vec3 k=vec3(.31,.29,.33);return texture2D(grain,p.xy*k.x+p.z*.11)*.36+texture2D(grain,p.zx*k.y+.37+p.y*.13)*.34+texture2D(grain,p.yz*k.z+.71+p.x*.09)*.30;}
 float thrown(float x){return fract(sin(x*91.7)*4375.5);}float wave(float x){float i=floor(x),f=fract(x);return mix(thrown(i),thrown(i+1.),f*f*(3.-2.*f));}
 float hoop(float r,vec3 h,float seed){if(r<h.x||r>h.y)return 0.;float a=.25+.75*wave(r*34.+seed*7.)*wave(r*9.+3.+seed)+.18*wave(r*110.+seed);a*=smoothstep(h.x,h.x+.16,r)*(1.-smoothstep(h.y-.1,h.y-.02,r));float gap=mix(h.x,h.y,.62+.1*thrown(seed+7.));a*=1.-.92*smoothstep(.032,.012,abs(r-gap));return clamp(a*h.z,0.,.92);}
@@ -31,7 +31,7 @@ uniform mat3 skTurn;vec3 beyond(vec3 c,vec3 w){w=skTurn*w;vec3 toSun=skTurn*toSu
 if(skSpace>0.){vec3 s=vec3(0.);float lat=dot(w,skBand.xyz),mid=dot(w,skMiddle.xyz);vec4 g1=tri(w*2.1+5.),g2=tri(w*6.3+1.),g3=tri(w*17.);float cloud=g1.r*.5+g2.r*.32+g3.r*.18,wob=(g1.g-.5)*.16;
 float heart=exp(-pow(max(0.,1.-mid),.8)*5.5)*skMiddle.w,broad=exp(-pow(abs(lat+wob*.4)/(.13+.13*heart),1.4)),core=exp(-abs(lat+wob*.3)/(.055+.10*heart));
 float lane=smoothstep(.44,.60,g1.b*.0+g2.g*.45+g1.r*.35+g3.g*.20)*exp(-abs(lat+wob)/.075)*(.55+.45*smoothstep(-.6,.8,mid));vec3 milk=mix(vec3(.62,.68,.80),vec3(1.,.80,.56),clamp(.25+.35*mid+heart*.7,0.,1.));
-s+=milk*skBand.w*(broad*.060+core*(.13+.34*heart)*smoothstep(.22,.75,cloud))*(1.-.90*lane)*(.55+.9*cloud);
+s+=milk*skVeil*skBand.w*(broad*.060+core*(.13+.34*heart)*smoothstep(.22,.75,cloud))*(1.-.90*lane)*(.55+.9*cloud);
 float gd=acos(clamp(dot(w,skGas.xyz),-1.,1.))/skGas.w;if(gd<1.6){vec4 a=tri(w*3.1+skGasA*4.),b=tri(w*8.7+a.xyz*.5+2.),d=tri(w*23.+b.xyz*.3);float m=a.r*.5+b.r*.32+d.r*.18,fil=1.-abs(2.*(a.g*.5+b.g*.33+d.g*.17)-1.),edge=smoothstep(1.5,.15,gd+(a.r-.5)*1.5);float body_=edge*smoothstep(.42,.72,m);s+=(skGasA*body_*(.25+pow(fil,7.)*1.3)+skGasB*edge*smoothstep(.40,.8,b.g*.6+a.b*.4)*.30)*skGasMuch*.42;s*=1.-.55*edge*smoothstep(.55,.72,b.b)*smoothstep(.5,.3,m);}
 float dense=.55+1.7*core*skBand.w;s+=starry(w,20.,.34,1.5,pix)+starry(w,62.,.30*min(1.6,dense),.50,pix)+starry(w,150.,.26*min(2.6,dense),.20,pix);c=mix(c,c+s,skSpace);}
 ${"${BODIES}"}
@@ -68,7 +68,7 @@ export const createHeavens = (all, painted) => {
   if (air) { const low = new Color(air.low), high = new Color(air.high); all.dustLow.value.lerpColors(low.multiplyScalar(1.12), all.dustLow.value, air.ours); all.dustHigh.value.lerpColors(high.multiplyScalar(1.05), all.dustHigh.value, air.ours); all.airy.value.x *= air.ours; if (!air.ours) all.airy.value.y = 1; if (air.thick) { all.airy.value.z *= 3 - 2 * air.ours; all.airy.value.w *= air.ours; } } // (Haze without a gap in it, over the two of the Sun's.)
   if (bare) { all.airy.value.y = 1 - 0.985 * (1 - all.airy.value.x); all.airy.value.z *= all.airy.value.x; }
   const space = Math.min(1, Math.max(0, (1 - all.airy.value.y) / 0.985)); // (As much of it as the air leaves.)
-  all.sunTint.value.setRGB(...suns[0].tint).multiply(new Color(1, 0.96, 0.92)); Object.assign(all, painted.own, { skSpace: { value: space }, skThrough: { value: 0.30 + 0.70 * space }, skTurn: { value: new Matrix3() } }); const second = suns[1] ? { tint: suns[1].tint, power: suns[1].power, dir: new Vector3() } : null;
+  all.sunTint.value.setRGB(...suns[0].tint).multiply(new Color(1, 0.96, 0.92)); Object.assign(all, painted.own, { skSpace: { value: space }, skThrough: { value: 0.30 + 0.70 * space }, /* (Through air the band of the galaxy is faint: as bright as in space it looks like a cloud with stars before it.) */ skVeil: { value: 0.22 + 0.78 * space }, skTurn: { value: new Matrix3() } }); const second = suns[1] ? { tint: suns[1].tint, power: suns[1].power, dir: new Vector3() } : null;
   return { space, beyond: painted.code(), sun: false, second, place() { const other = painted.place(all.toSun.value); if (other) second.dir.copy(other); } };
 };
 /**
@@ -76,7 +76,7 @@ export const createHeavens = (all, painted) => {
  * `grain`: { value: stuff.js createGrain() }; `without`: how many of the first bodies something else draws. Turn `mesh` as the place he comes down at is turned (its x east, y up, z south).
  */
 export const createShell = (painted, { grain, without = 0, open = 1 }) => {
-  const uniforms = { ...painted.own, grain, toSun: { value: new Vector3(0, 1, 0) }, ball: { value: 1 }, open: { value: open }, skSpace: { value: 1 }, skThrough: { value: 1 }, skTurn: { value: new Matrix3() } };
+  const uniforms = { ...painted.own, grain, toSun: { value: new Vector3(0, 1, 0) }, ball: { value: 1 }, open: { value: open }, skSpace: { value: 1 }, skThrough: { value: 1 }, skVeil: { value: 1 }, skTurn: { value: new Matrix3() } };
   const material = new ShaderMaterial({ side: BackSide, depthWrite: false, depthTest: false, uniforms, vertexShader: "varying vec3 d;void main(){d=position;vec4 p=projectionMatrix*mat4(mat3(viewMatrix)*mat3(modelMatrix))*vec4(position,1.);gl_Position=p.xyww;}", fragmentShader: `precision highp float;varying vec3 d;uniform float ball,open;uniform sampler2D grain;uniform vec3 toSun;${painted.code(without)}${SHOWN}void main(){gl_FragColor=vec4(shown(beyond(vec3(0.),normalize(d))*open),1.);}` });
   const mesh = new Mesh(new SphereGeometry(1, 48, 32), material); mesh.frustumCulled = false; mesh.renderOrder = -10;
   return { mesh, uniforms, /** `toSun`: where the first sun stands, as the mesh is turned. */ place(toSun) { uniforms.toSun.value.copy(toSun); painted.place(toSun); }, dispose() { mesh.geometry.dispose(); material.dispose(); } };
