@@ -23,19 +23,19 @@ const crucible = mixed(4, (b, take) => {
   const paint = (one) => (one.kind === KIND.crystal ? MOLTEN : one.color === "#04200f" ? EMBER : repaint({ plate: BRONZE, frame: IRON, dark: IRON, light: FIRE })(one)), one = take(IRONS.furnace, { hand: true, keep: ({ f }) => f > -50 });
   take(CHARGED.quantum, { keep: ({ f, y, y0, f0, f1, of }) => (f < 44 && y > 26 && !(of.color === "#1fe06a" && f > -40 && y < 75)) || (f < -60 && y > -30) || (f1 - f0 > 400 && y0 > 5 && y < 30), y: -10, paint }); take(CHARGED.quantum, { keep: ({ f, y, w }) => Math.hypot(f - 322, y - 39) < 48 && w > 34 && y < 60, f: -2, y: 32, k: 0.98, paint });
   b.of(BRONZE).side(soft([[-30, 42], [-44, 42], [-56, 6], [-150, 6], [-150, -2], [-40, -2]], 3), -16, 16, { b: 3 });
-  return { eye: one.sees(), dot: "#ff5a1c", muzzle: one.muzzle, fore: one.fore };
+  return { eye: one.sees(), dot: "#ff4d0c", heavy: 3, muzzle: one.muzzle, fore: one.fore };
 });
 
 // Put together from what lay about: the body of one (13), the stock of another (18), and three barrels that somebody made himself.
-const RUST = { color: "#5e3521", rough: 0.66, metal: 0.55, kind: KIND.metal, wear: 0.9 }, YELLOW = { color: "#a87a16", rough: 0.5, metal: 0.4, kind: KIND.metal, wear: 1 }, GREY = { color: "#55585b", rough: 0.46, metal: 0.86, kind: KIND.metal, wear: 0.8 }, SOOT = { color: "#232221", rough: 0.6, metal: 0.7, kind: KIND.metal, wear: 0.7 }, LAMP = GLOW("#ff8a1c");
+const RUST = { color: "#5e3521", rough: 0.66, metal: 0.55, kind: KIND.metal, wear: 0.9 }, YELLOW = { color: "#6d5021", rough: 0.72, metal: 0.45, kind: KIND.metal, wear: 1 }, GREY = { color: "#55585b", rough: 0.46, metal: 0.86, kind: KIND.metal, wear: 0.8 }, SOOT = { color: "#232221", rough: 0.6, metal: 0.7, kind: KIND.metal, wear: 0.7 }, LAMP = GLOW("#ff8a1c");
 const salvage = mixed(9, (b, take) => {
   const one = take(PLAIN.patrol, { hand: true, keep: ({ f, y, f1 }) => f < 330 && f > -20 && !(f < 20 && y > 60) && !(f1 < 20), paint: repaint({ frame: RUST, dark: SOOT, light: LAMP }) }); one.part("mag"); one.part("bolt"); take(PLAIN.longreach, { keep: ({ f, y, y1 }) => f < 20 && y1 < 100 && y > -70, y: -2, f: 6, paint: (stuff) => (stuff.kind === KIND.polymer && stuff.color !== "#141415" ? YELLOW : repaint({ frame: YELLOW, plate: YELLOW })(stuff)) });
   // Three barrels in two clamps, and what turns them.
   const Y = 44; b.of(SOOT).turn([[318, 20], [318, 33], [321, 35], [346, 35], [349, 33], [349, 12]], { y: Y, many: 48 }); b.of(GREY); for (let n = 0; n < 3; n += 1) { const a = n * 2.0944 + 1.5708, x = Math.cos(a) * 17, h = Y + Math.sin(a) * 17; b.of(GREY).turn([[340, 9.4], [572, 9.4], [572, 11.4], [574, 12], [590, 12], [592, 11], [592, 6], [560, 6]], { x, y: h, many: 28 }); b.moved(([px, py, pz]) => [px + x, py, pz], (c) => bore(c, 586, h, 6)); }
   b.of(SOOT).turn([[340, 7], [560, 7], [566, 4]], { y: Y, many: 24 }); for (const f of [404, 546]) { b.of(f > 500 ? YELLOW : RUST).turn([[f - 9, 10], [f - 9, 30], [f - 7, 32], [f + 7, 32], [f + 9, 30], [f + 9, 10]], { y: Y, many: 6 * 8 }); for (let n = 0; n < 6; n += 1) { const a = n * 1.0472; b.of("steel").turn([[f + 8.6, 0.1], [f + 11, 3.4], [f + 8.4, 3.6]], { x: Math.cos(a) * 27, y: Y + Math.sin(a) * 27, many: 6 }); } } brake(b, Y, 35, [[326, 341]], 9, 3);
-  // The handle under them, a plate over a hole, a hose, tape.
+  // The handle under them, a plate over a hole, a hose.
   b.of(RUST).side(soft([[414, 22], [396, 22], [388, 7], [330, 6], [318, -6], [330, -16], [404, -12], [412, 0]], 4), -10, 10, { b: 3 }); both(31.4, 2.4, (x0, x1) => b.of(YELLOW).side(soft([[330, 72], [246, 76], [240, 34], [326, 28]], 3), x0, x1, { b: 0.9 })); bolts(b, [[322, 66], [252, 69], [248, 40], [318, 35]], 33.8, 3.4); both(33.6, 0.3, (x0, x1) => { for (let n = 0; n < 4; n += 1) b.of(SOOT).side([[318 - n * 19, 60], [309 - n * 19, 60.6], [298 - n * 19, 42], [307 - n * 19, 41.4]], x0, x1, { b: 0 }); });
-  for (const s of [-1, 1]) hose(b, [[196, 84, s * 29], [214, 98, s * 38], [262, 96, s * 41], [306, 82, s * 40], [334, 62, s * 33]], 4.6, s > 0 ? "rubber" : "copper", "brass"); for (const f of [-52, -44]) b.of("tan").side([[f, 84], [f - 7, 84], [f - 6, 38], [f + 1, 38]], -18, 18, { b: 0.6 }); both(22.6, 1.4, (x0, x1) => b.of(GREY).side(round(66, 32, 13, 24), x0, x1, { b: 0.6 })); bolts(b, [[66, 40], [59, 27], [73, 27]], 24, 2);
-  return { eye: one.sees(), dot: "#ff8a1c", muzzle: [592, Y + 17], fore: [352, -14], eject: one.eject, down: one.down };
+  for (const s of [-1, 1]) hose(b, [[196, 84, s * 29], [214, 98, s * 38], [262, 96, s * 41], [306, 82, s * 40], [334, 62, s * 33]], 4.6, s > 0 ? "rubber" : "copper", "brass"); both(22.6, 1.4, (x0, x1) => b.of(GREY).side(round(66, 32, 13, 24), x0, x1, { b: 0.6 })); bolts(b, [[66, 40], [59, 27], [73, 27]], 24, 2);
+  return { eye: one.sees(), dot: "#ff8a1c", heavy: 1.7, muzzle: [592, Y + 17], fore: [352, -14], eject: one.eject, down: one.down };
 });
 export const MIXED = Object.freeze({ undertow, crucible, salvage });

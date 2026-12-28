@@ -93,7 +93,7 @@ export const hose = (b, spots, r, stuff = "rubber", collar = "steel") => {
 export const mixed = (low, work) => () => {
   const b = builder(), glass = [], parts = { trigger: triggerOf(low) }, take = (maker, { keep = () => true, hand = false, paint, k = 1, f = 0, y = 0 } = {}) => { const one = maker(), at = ([a, h, ...more]) => [a * k + f, h * k + y, ...more.map((v) => v * k)]; b.join(one.body, { keep: (piece) => (piece.tag === "hand" ? hand : keep(piece)), k, f, y, paint }); return { ...one, at, /** A part of it that moves: the magazine, the bolt. */ part(name) { parts[name] = builder().join(one.parts[name], { k, f, y, paint }); }, /** One looks through its sight. */ sees() { glass.push(...one.glass.map(at)); return one.sight[0] * k + y; } }; };
   const told = work(b, take, glass); b.as("hand", () => { if (told.grip) gripOf(b, 4, told.grip); if (told.guard) guardOf(b, low - 2, told.guard); });
-  return { body: b, parts, glass, muzzle: told.muzzle, sight: [told.eye, -52], dot: told.dot || "", scope: told.scope || false, eject: told.eject || null, down: told.down || null, hold: "under", fore: told.fore };
+  return { body: b, parts, glass, muzzle: told.muzzle, sight: [told.eye, -52], dot: told.dot || "", scope: told.scope || false, eject: told.eject || null, down: told.down || null, hold: "under", fore: told.fore, heavy: told.heavy || 1 };
 };
 /** Everything of five sorts (kit.js sortOf) in new stuffs: { skin, plate, frame, dark, light }; what isn't named stays. */
 export const repaint = (to) => (one) => to[sortOf(one)] || one;
