@@ -6,11 +6,11 @@ import { createOddSuns, ODD_SUNS } from "../zoom/oddSuns.js";
 
 // (Their light goes out much farther than they are wide, and one no wider than a city has to be seen at all.)
 const LEAST = 0.009, FAR = 4000;
-/** Null for a star that is a plain round one. Gives { group, set({ eye, seconds, tall, aspect, lens }), dispose }. */
+/** Null for a star that is a plain round one. Gives { group, set({ eye, seconds, tall, aspect, lens }), place(to), dispose }. */
 export const createStar = (sun, to, order = -7.5) => {
   if (!ODD_SUNS[sun?.look]) return null; const suns = createOddSuns(order), wide = Math.tan(Math.max(LEAST, sun.wide)), way = to.clone().normalize().multiplyScalar(FAR);
   return {
-    group: suns.group,
+    group: suns.group, /** The way to it is another now. */ place: (now) => { way.copy(now).normalize().multiplyScalar(FAR); },
     set: ({ eye, seconds, tall, aspect, lens }) => { suns.group.position.copy(eye).add(way); suns.draw({ look: sun.look, x: 0, y: 0, px: (wide / Math.tan(lens / 2)) * (tall / 2), w: tall * aspect, h: tall, much: 1, seconds }); },
     dispose: () => suns.dispose(),
   };

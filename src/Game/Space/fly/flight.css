@@ -16,6 +16,9 @@
 .oh-flight-does { bottom: max(12%, 6rem); display: grid; gap: .7rem; justify-items: center; left: 50%; position: absolute; transform: translateX(-50%); }
 .oh-flight-does p { font-size: 1.15rem; font-weight: 600; text-shadow: 0 1px 4px #000; }
 .oh-flight-does button { background: rgba(15, 19, 24, .92); border: 1px solid var(--gold); border-radius: 12px; color: var(--ink); cursor: pointer; font: 600 1.05rem Figtree, system-ui, sans-serif; min-height: 2.75rem; padding: .45rem 1.1rem; }
+.oh-flight [hidden] { display: none; }
+.oh-flight-foot { background: none; pointer-events: none; z-index: auto; }
+.oh-flight-foot > :not(.oh-walk-over, .oh-walk-keys) { pointer-events: auto; }
 .oh-flight-ways { display: flex; flex-wrap: wrap; gap: .5rem; justify-content: flex-end; max-width: 60vw; position: absolute; right: calc(1rem + env(safe-area-inset-right, 0px)); top: calc(1rem + env(safe-area-inset-top, 0px)); }
 .oh-flight-ways button { background: rgba(15, 19, 24, .88); border: 1px solid #3f4a55; border-radius: 12px; color: var(--ink); cursor: pointer; font: 600 .98rem Figtree, system-ui, sans-serif; min-height: 2.75rem; padding: .4rem 1rem; }
 .oh-flight-ways button:hover { border-color: var(--gold); }
