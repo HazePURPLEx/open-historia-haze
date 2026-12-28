@@ -13,9 +13,17 @@
 // lets the rest sound. The desktop app allows sound from the start, so there
 // the rattle is heard too.
 
-import { MAP_SETTING_KEYS, getMapSettingDefaultOn } from "./mapSettings.js";
+import { MAP_SETTING_KEYS, getMapSettingDefaultOn, getMapSettingValue } from "./mapSettings.js";
 
 export const soundEffectsEnabled = () => getMapSettingDefaultOn(MAP_SETTING_KEYS.soundEffects);
+
+// The effects' volume as the slider shows it, 0 to 100: all of it until the player sets one.
+export const effectsVolumeOf = (stored) => {
+  const text = String(stored ?? "").trim(), number = text === "" ? Number.NaN : Number(text);
+  return Number.isFinite(number) ? Math.max(0, Math.min(100, Math.round(number))) : 100;
+};
+// How loud every sound effect is, 0 to 1; 0 with them off.
+export const effectsVolume = () => (soundEffectsEnabled() ? effectsVolumeOf(getMapSettingValue(MAP_SETTING_KEYS.effectsVolume, "")) / 100 : 0);
 
 // How loud the door is, of full: under the music, never over a voice call.
 const LEVEL = 0.5;
@@ -31,7 +39,7 @@ const noiseBuffer = (context) => {
 // `makeContext` makes an AudioContext (or a stand-in under test); `enabled`
 // says whether sound effects are on now. Every method is safe to call when
 // there is no audio at all: it does nothing.
-export const createVaultSounds = ({ makeContext, enabled = soundEffectsEnabled } = {}) => {
+export const createVaultSounds = ({ makeContext, enabled = soundEffectsEnabled, volume = effectsVolume } = {}) => {
   let context = null;
   let master = null;
   let noise = null;
@@ -46,10 +54,10 @@ export const createVaultSounds = ({ makeContext, enabled = soundEffectsEnabled }
       }
       if (!context) return false;
       master = context.createGain();
-      master.gain.value = LEVEL;
       master.connect(context.destination);
       noise = noiseBuffer(context);
     }
+    master.gain.value = LEVEL * volume();
     // Suspended until the first gesture: asked to resume at every sound, which
     // costs nothing once it is running.
     if (context.state === "suspended") context.resume?.().catch?.(() => {});

@@ -63,7 +63,8 @@ import { useSpaceSaid } from "./useSpaceSaid.js";
 import { barsNow } from "./world/worldLook.js";
 import { SightCard, sightAt } from "./Sights.jsx"; import { HoleWorks } from "./Wares.jsx";
 import { createZoom } from "./zoom/zoomView.js";
-import { holeNamed } from "./zoom/holes.js";
+import { holeNamed, nearHole } from "./zoom/holes.js";
+import { spaceSound } from "../../runtime/spaceSound.js";
 import { earthMaps } from "./zoom/earthMaps.js";
 import "../GameUI/window/window.css";
 import "../GameUI/power/power.css";
@@ -136,7 +137,8 @@ export function SpaceMap({ game = "", onClose, onReady, drawer = 0, events = fal
   useEffect(() => {
     let own = null; const root = document.documentElement; root.classList.add("oh-space-on");
     const covered = () => { const mine = box.current?.getBoundingClientRect(); return mine ? [head, rail, card].map((one) => one.current?.getBoundingClientRect()).filter(Boolean).map((one) => [one.left - mine.left - 6, one.top - mine.top - 6, one.right - mine.left + 6, one.bottom - mine.top + 6]) : []; };
-    const onTell = ({ level, star, world: on, spot, region, near, waiting, flying, scale }) => {
+    const onTell = ({ l, level, star, world: on, spot, region, near, waiting, flying, scale }) => {
+      spaceSound().hole(star.hole ? nearHole(Math.exp(l)) : 0);
       if (dot.current) dot.current.style.top = `${((4 - scale) / 4) * 100}%`; if (flying) return;
       const was = now.current || latest.current.at, place = level < 2 ? on?.place || "" : "", next = { level, star: star.key, place, spot: level === 0 ? spot : level === 1 ? was.spot : "" }, over = level === 4 ? region?.n || 0 : 0, among = level === 3 && !near ? region?.n || 0 : 0, moon = level === 1 && on && !on.solid ? placeAt(on.place)?.lands || "" : "";
       setTold((had) => (had.waiting === waiting && had.over === over && had.moon === moon ? had : { waiting, over, moon }));
@@ -145,12 +147,12 @@ export function SpaceMap({ game = "", onClose, onReady, drawer = 0, events = fal
       const { world: its, date: day } = latest.current, home = level === 0 ? homeAt(its, place, next.spot) : null, colony = home?.colony && home.since <= day ? home.id : ""; now.current = { ...was, ...next, colony, region: level === 4 ? was.region : among };
       setAt((had) => ({ ...had, ...next, form: "", colony, region: level === 4 ? had.region : among }));
     };
-    try { own = createZoom(box.current, { still: reduceMotionEnabled, onTell, onPick: (one) => { if (one.weapon) { const it = weaponsIn(latest.current.world).find(({ id }) => id === one.weapon); if (it) go(it.leg ? { level: 3, star: it.at } : it.aim ? { place: it.aim.place } : { star: it.at }); } else if (one.fleet || one.fleets) go({ page: "fleets", pick: one.fleet || "" }); else if (one.craft) go({ page: "", pick: one.craft }); else if (one.base) { const base = basesOf(latest.current.world).find((it) => it.id === one.base); if (base) go({ place: base.place }); } else if (one.spot) go({ ...one, level: latest.current.at.spot === one.spot || latest.current.at.level === 0 ? 0 : 1 }); else go(one); }, onEarth: leave, earthMaps, covered, onReady }); } catch (error) { console.warn("[space]", error); setNone(true); onReady(); return () => root.classList.remove("oh-space-on"); }
+    try { own = createZoom(box.current, { still: reduceMotionEnabled, onTell, onPick: (one) => { if (one.weapon) { const it = weaponsIn(latest.current.world).find(({ id }) => id === one.weapon); if (it) go(it.leg ? { level: 3, star: it.at } : it.aim || it.work || it.over ? { place: it.aim?.place || it.work?.place || it.over } : { star: it.at }); } else if (one.fleet || one.fleets) go({ page: "fleets", pick: one.fleet || "" }); else if (one.craft) go({ page: "", pick: one.craft }); else if (one.base) { const base = basesOf(latest.current.world).find((it) => it.id === one.base); if (base) go({ place: base.place }); } else if (one.spot) go({ ...one, level: latest.current.at.spot === one.spot || latest.current.at.level === 0 ? 0 : 1 }); else go(one); }, onEarth: leave, earthMaps, covered, onReady }); } catch (error) { console.warn("[space]", error); setNone(true); onReady(); return () => root.classList.remove("oh-space-on"); }
     zoom.current = own; own.show(latest.current.shows); const { at: first } = latest.current, wanted = latest.current.rise;
     if (wanted) own.rise(wanted); else own.put({ level: first.level, star: first.place ? "" : first.star, place: first.place, region: first.level === 4 ? first.region : 0, spot: first.level < 2 ? first.spot : "" });
     if (broken.current) { own.breakUp(broken.current); broken.current = ""; }
     own.start();
-    return () => { zoom.current = null; own.destroy(); root.classList.remove("oh-space-on"); };
+    return () => { zoom.current = null; spaceSound().hole(0); own.destroy(); root.classList.remove("oh-space-on"); };
   }, [go, leave, onReady, see]);
   const shows = useShows(world, player, date, at, ground, plan);
   useLayoutEffect(() => { latest.current = { ...latest.current, world, date, at, ground, onClose, shows, rise: latest.current?.rise ?? wantedSpace()?.rise ?? null }; zoom.current?.show(shows); });
@@ -228,7 +230,7 @@ function useShows(world, player, date, at, ground, plan) {
   const base = useMemo(() => {
     if (!world || !date) return {};
     const colonies = coloniesOf(world, date), stars = hisStars(world, date), green = ageOf(world).worlds, his = new Set([...colonies.map((one) => one.place), ...Object.keys(stars).filter((key) => stars[key].colonies.length)]);
-    const bars = (place) => (green[place]?.bars ? barsNow(greenOn(world, place, date).bars) : START[place] ? barsNow(START[place]) : placeAt(place)?.bars ? barsNow(placeAt(place).bars) : null);
+    const bars = (place) => (green[place] ? barsNow(greenOn(world, place, date).bars) : START[place] ? barsNow(START[place]) : placeAt(place)?.bars ? barsNow(placeAt(place).bars) : null);
     const lines = (key) => { const row = barsAt(world, key, date); return row ? row.map((one) => one.has) : null; };
     // (Asked for with every picture, so worked out once for a day. A land is called by who lives in it, once somebody does: his own before a country's base.)
     const seen = new Map(), spots = (place) => { if (!seen.has(place)) seen.set(place, spotsSeen(world, place, date, { colourOf }).map(({ his: mine, others, holder, ...land }) => { const own = holder.kind === "his" || holder.kind === "left" ? mine.find((one) => !one.due) : null, home = own || others[0]; return { ...land, his: Boolean(own), left: holder.kind === "left", others: others.length > 0, flags: others.map(({ owner }) => ({ colour: colourOf(owner), src: flagOf(owner) })), ...(home && !home.wide ? { name: own || others.length === 1 ? home.name : land.name, lng: home.lng, lat: home.lat } : {}) }; }).concat(place === NOVA ? NOVA_PLACES.map(({ key, name, spot }) => ({ id: key, name, his: false, others: false, people: 0, edge: null, ...spot })) : [])); return seen.get(place); };

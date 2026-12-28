@@ -7,6 +7,7 @@
 //      go      where on the one map it is done, as the cards' own `go` takes it (SpaceMap.jsx `at`): { place }, { colony, pick }, { page, pick } …; with `form`, opened at that part of its card; with `map`, on the Earth's (forEarth.js); with `screen`, a page of the game's own
 //
 // Nothing in it is a guess: each is read off the sums that make it so. Nothing is kept, and nothing is told to the AI. Pure.
+import { devModeOn } from "../../devMode.js";
 import { diffGameDays } from "../../gameDates.js";
 import { putTo } from "../../net/running.js";
 import { normalizeSpace, satellitesOn } from "../atWork.js";
@@ -29,7 +30,8 @@ import { BAR_TECHS, barsOf, canGreen, stageOfWorld, takesOf, worldTech } from ".
 import { himOn } from "./him.js";
 import { LINES, richOf } from "./lines.js";
 import { farPiratesOn } from "./farPirates.js";
-import { regionName } from "./galaxy.js";
+import { deedSaid } from "./deeds.js";
+import { firstWaits, regionName } from "./galaxy.js";
 import { goodSaid, piratesOn, starSaid } from "./pirates.js";
 import { ageOf } from "./record.js";
 import { isArmed } from "./raids.js";
@@ -142,7 +144,7 @@ const short = ({ world, date, holds }) => { const asks = priceOf.satellites(worl
 const people = (place) => ({ world }) => ["Life Support", ...(place === "moon" ? [] : ["Living off the Land"])].filter((name) => needsFor(world, place, { people: true, stay: true }).includes(name));
 export const STEPS = Object.freeze([
   // (A great work his builders can begin, while there is one: works.js. It opens late, when the hints about the Earth still stand for whoever never took them, so it goes before them.)
-  { key: "work", line: "building", place: "", done: ({ world, date }) => !openWork(world, date), words: ({ world, date }) => { const one = openWork(world, date); return `Your builders can build ${one.name}. ${one.brings} It takes ${span(one.months * 30.44)} and ${money(workPrice(world, one, date))}.`; }, go: ({ world, date }) => (openWork(world, date).in === "centre" ? { level: 4, region: centre() } : { level: 4 }) },
+  { key: "work", line: "building", place: "", done: ({ world, date }) => !openWork(world, date), words: ({ world, date }) => { const one = openWork(world, date); return `Your builders can build ${one.name}. ${one.brings} ${devModeOn(world) ? "It costs nothing and is ready at once." : `It takes ${span(one.months * 30.44)} and ${money(workPrice(world, one, date))}.`}`; }, go: ({ world, date }) => (openWork(world, date).in === "centre" ? { level: 4, region: centre() } : { level: 4 }) },
   { key: "satellite", line: "ships", place: "orbit", done: ({ world, date }) => Object.values(satellitesOn(world, date)).some(Boolean) || anywhere(world, date).length > 0, words: ({ world, date, holds }) => `Put a satellite up${wayOf(world, date) === "ride" ? " on somebody else's rocket" : ""}: it earns or helps from its first day, and halves the days of every break-in on the Net. ${price(holds, priceOf.satellites(world, 1, date))}${short({ world, date, holds }) ? " A business of your own can earn that." : ""}`, go: (all) => (short(all) ? { screen: "business", tab: "ventures" } : { place: "orbit" }) },
   { key: "rockets", line: "ships", place: "orbit", takes: () => ["Rocketry"], why: "Your own rockets take people and heavy things up." },
   { key: "site", line: "ships", place: "orbit", done: ({ world }) => Boolean(siteOf(world)), words: ({ holds }) => `Choose where your rockets leave from: people and bases need it. ${price(holds, priceOf.pad())}`, go: { place: "orbit", form: "site" } },
@@ -170,14 +172,14 @@ export const STEPS = Object.freeze([
   { key: "size", line: "building", place: "", done: ({ homes }) => !homes.length || stageOf(homes[0].people) === STAGES.at(-1), words: ({ world, homes: [one] }) => { const next = STAGES[STAGES.indexOf(stageOf(one.people)) + 1]; return `${one.name} has ${count(one.people)} people. At ${count(next.people)} it becomes ${next.key === "outpost" ? "an" : "a"} ${next.name.toLowerCase()}: ${ruleAt(world, one.place).mode === "auto" ? "whoever governs it builds for that" : "build homes, a farm and a park there, or send people up"}.`; }, go: ({ homes: [one] }) => ({ colony: one.id }) },
   { key: "promote", line: "people", place: "", done: ({ world, date, homes }) => !ripe(world, date, homes), words: () => "Promote a governor to all the Sun's worlds: one switch and one limit for all of them.", go: { star: "sun" } },
   { key: "venus", line: "people", place: "venus", takes: ({ world }) => [...BAR_TECHS, worldTech("venus")].filter((name) => name && !knows(world, name)), why: "Venus can turn green then, as Mars does.", done: ({ world }) => Boolean(ageOf(world).worlds.venus?.bars), words: () => "Make Venus green as well: send Builders there.", go: { place: "venus" } },
-  { key: "region", line: "energy", place: "", takes: () => ["The Far Door"], why: "You can open a door to any region of the galaxy then.", words: ({ world }) => { const { begun } = galaxySum(world); return begun ? `Open the next region of the galaxy: you have ${count(begun - goneRegions(world))} of ${REGION_COUNT}.` : "Open a region of the galaxy."; }, done: ({ world }) => galaxySum(world).begun >= REGION_COUNT, go: { level: 4 } },
+  { key: "region", line: "energy", place: "", takes: ({ world }) => (firstWaits(world) ? [] : ["The Far Door"]), why: "You can open a door to any region of the galaxy then.", words: ({ world }) => { const { begun } = galaxySum(world); const waits = firstWaits(world); return waits ? `Your first region of the galaxy needs ${deedSaid(waits)} Send an Ark to another.` : begun ? `Open the next region of the galaxy: you have ${count(begun - goneRegions(world))} of ${REGION_COUNT}.` : "Open a region of the galaxy."; }, done: ({ world }) => galaxySum(world).begun >= REGION_COUNT, go: { level: 4 } },
 ].map(Object.freeze));
 
 // What he does about a find: research it, wait for it, or why it stands still. `goes`: whether something is under way for it.
 const findRow = ({ world, player, date, holds }, step, tech) => {
   const way = wayTo(world, tech), all = new Map(ageTechs(world).map((one) => [one.name, one])), going = way.map(({ name }) => all.get(name)).find((one) => one?.status === "going"), next = going || way.map(({ name }) => all.get(name)).find((one) => one && ["open", "rests", "next"].includes(one.status)) || all.get(tech), still = standsStill(world, player);
   const name = next.name === tech ? next.name : `${next.name}, on the way to ${tech}`, comma = next.name === tech ? "" : ",", { funding } = treeOf(world), days = going && !going.science ? daysLeft(world, player, going.name, date) : null;
-  const how = going && still && !going.science ? `${name}${comma} stands still: a day of research costs ${money(still.day)}, more than the ${money(still.has)} you have.` : going && funding === "paused" && !going.science ? `${name}${comma} waits: you have stopped the money for research.` : going ? `${name}${comma} is under way${days ? `, with ${span(days)} to go` : ""}.` : `Research ${name}. ${monthly(holds, costOf(world, next.name))}`;
+  const how = next.deed ? `${name}${comma} needs ${deedSaid(next.deed)}` : going && still && !going.science ? `${name}${comma} stands still: a day of research costs ${money(still.day)}, more than the ${money(still.has)} you have.` : going && funding === "paused" && !going.science ? `${name}${comma} waits: you have stopped the money for research.` : going ? `${name}${comma} is under way${days ? `, with ${span(days)} to go` : ""}.` : `Research ${name}. ${monthly(holds, costOf(world, next.name))}`;
   return { line: step.line, place: step.place, key: `${step.key}:${next.name}`, words: `${how} ${step.why}`, go: { page: "research", pick: next.name } };
 };
 const stepRow = (all, step) => {

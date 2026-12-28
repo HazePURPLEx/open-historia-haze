@@ -67,7 +67,7 @@ export function OverviewCard({ world, player, when, said, at, go, onTree, onOthe
     <StandingAnswers world={world} when={when} said={said} />
     <Lines world={world} date={date} at="sun" />
     <WorksHere {...{ world, when, said }} at={{ star: "sun" }} />
-    <WeaponsHere {...{ world, when, said, go }} star="sun" />
+    <WeaponsHere {...{ world, player, when, said, go }} star="sun" />
     <Roads {...{ world, player, when, said, go, onTree }} at={{ star: "sun" }} />
     <WaresCard {...{ world, date, when, said, go }} />
     <FuelCard {...{ world, when, said }} />

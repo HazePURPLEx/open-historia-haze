@@ -15,6 +15,7 @@ import { BasesHere, GoodFor, NewBase } from "./Bases.jsx";
 import { peopleSaid } from "./colonySaid.js";
 import { daySaid } from "./spaceView.js";
 import { SendHere } from "./stars/SendHere.jsx";
+import { StrikeIt } from "./weapons/AtWork.jsx";
 
 const NEAR_SAID = { ice: "Beside the ice.", crater: "Beside a great crater.", canyon: "Above a canyon.", mountain: "Under a mountain.", shore: "By a shore.", plain: "Open, level land." };
 export const Country = ({ code }) => { const name = useCountryDisplayName(code); return <span data-no-translate="">{name || code}</span>; };
@@ -64,5 +65,6 @@ export function LandCard({ place, land: id, world, player, when, said, go, map, 
     <TheirsHere place={place} land={id} world={world} player={player} when={when} />
     {!home && !star && <NewBase {...shared} />}
     {(star || fleetsOf(world).length > 0) && <SendHere {...shared} />}
+    <StrikeIt {...{ place, land: id, world, when, said }} />
   </>;
 }

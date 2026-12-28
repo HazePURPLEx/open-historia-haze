@@ -11,7 +11,7 @@ import { addGameDays } from "../../gameDates.js";
 import { ruleNumber } from "../../rules/numbers.js";
 import { placeSaid } from "../places.js";
 import { pay } from "../program.js";
-import { barsOf, daysLeftOf, paceOf, stageOfWorld, withDaysOn } from "./green.js";
+import { barsOf, daysLeftOf, isHollow, isShaded, paceOf, stageOfWorld, withDaysOn } from "./green.js";
 import { holeNamed, HOLES } from "./holes.js";
 import { ageOf, withAge, withAgeOn } from "./record.js";
 import { coloniesOf } from "./standing.js";
@@ -32,10 +32,10 @@ export const hasOf = (world, key) => { const n = ageOf(world).wares[key]; return
 export const loadsSaid = (n) => `${n.toLocaleString("en-GB")} ${n === 1 ? "load" : "loads"}`;
 
 // --- Living seeds -------------------------------------------------------------------------------------------------------------------------------------------
-/** The worlds he has made green, with people of his on them, and what each gives a month: [{ place, loads }]. */
+/** The worlds he has made green, with people of his on them, but for those that are frozen or without their heart (weapons.js), and what each gives a month: [{ place, loads }]. */
 export const seedWorlds = (world, date) => {
   const his = new Set(coloniesOf(world, date).filter((one) => !leftWith(world, one.id)).map(({ place }) => place));
-  return Object.entries(ageOf(world).worlds).filter(([place, row]) => his.has(place) && (row?.first?.green || row?.first?.earth)).map(([place]) => ({ place, loads: ruleNumber(world, stageOfWorld(barsOf(world, place)).key === "earth" ? "g-seeds-earth" : "g-seeds-green") })).filter(({ loads }) => loads > 0);
+  return Object.entries(ageOf(world).worlds).filter(([place, row]) => his.has(place) && !isHollow(world, place) && !isShaded(world, place) && (row?.first?.green || row?.first?.earth)).map(([place]) => ({ place, loads: ruleNumber(world, stageOfWorld(barsOf(world, place)).key === "earth" ? "g-seeds-earth" : "g-seeds-green") })).filter(({ loads }) => loads > 0);
 };
 export const sowDays = (world) => ruleNumber(world, "g-seeds-days");
 /** How many whole loads a world can still use, as the work there stands today: 0 where nothing is at work on it. */
