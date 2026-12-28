@@ -28,7 +28,7 @@ const world = ({ money = 1e13, regions = [begun(HOME, "ark"), begun(ONE, "door")
 });
 const run = (from, start, days, step = days) => { let next = from, at = start; for (let done = 0; done < days; done += step) { const to = addGameDays(at, Math.min(step, days - done)); next = JSON.parse(JSON.stringify(settleSpace(next, HIM, at, to).world)); at = to; } return next; };
 const said = (now) => ageOf(now).told.filter(({ what }) => what === "pirates"), robbed = (now) => said(now).filter(({ says }) => says.startsWith("Pirates took a load"));
-const cruiser = (at) => ({ id: "fleet-1", name: "Red Sails", ships: { cruiser: 1 }, at });
+const cruiser = (at) => ({ id: "fleet-1", name: "Red Sails", ships: { cruiser: 3 }, at });
 const send = (now, star) => { const sent = withOrder(now, HIM, "fleet-1", { do: "go", to: worldsRound(star)[0].key }, { date: ageOf(now).on, round: 1 }); assert.ok(!sent.problem, sent.problem); return sent.world; };
 
 test("they come once he holds three regions, never to the Sun's own, and are seen half a year before they take anything", () => {
@@ -50,11 +50,11 @@ test("they live in the region, or beside it where he opened it by a door; and it
   }
 });
 
-test("a Cruiser at any star of the region keeps it safe, and one at their star ends it for years", () => {
+test("a Cruiser at any star of the region keeps it safe, and enough of them at their star end it for years", () => {
   let now = run(world({ fleets: [cruiser("earth")] }), DAY, 260); const { region, base } = ageOf(now).farPirates, other = starsIn(region).find(({ key }) => key !== base).key;
   const safe = run(send(now, other), ageOf(now).on, 10 * YEAR); assert.equal(robbed(safe).length, 0); assert.equal(said(safe).filter(({ says }) => says.includes("turned back")).length, 1); assert.ok(farPiratesOn(safe, ageOf(safe).on).guard && farPiratesOn(safe, ageOf(safe).on).base);
   now = run(now, ageOf(now).on, 2 * YEAR); const haul = haulOf(ageOf(now).farPirates.took), left = run(now, ageOf(now).on, 3), done = run(send(now, base), ageOf(now).on, 3);
-  assert.match(said(done).at(-1).says, /^Red Sails took the pirates' base at /); assert.ok(Math.abs(fortuneOf(done, HIM) - fortuneOf(left, HIM) - haul) < 1e6); assert.equal(farPiratesOn(done, ageOf(done).on), null);
+  assert.match(said(done).at(-1).says, /^Red Sails took the pirates' base at /); assert.ok(Math.abs(fortuneOf(done, HIM) - fortuneOf(left, HIM) - haul - ageOf(done).battles[0].money) < 1e6); assert.equal(farPiratesOn(done, ageOf(done).on), null);
   const quiet = run(done, ageOf(done).on, (DIALS.quiet - 1) * 30); assert.equal(said(quiet).length, said(done).length); assert.ok(said(run(quiet, ageOf(quiet).on, 2 * YEAR)).length > said(done).length);
 });
 

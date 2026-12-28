@@ -557,7 +557,7 @@ const NOT_THE_WORLD = new Map([
   // Game/Map/seasonTint.js: a colour and how strongly it tints.
   ["rgb", "a season's tint"], ["strength", "a season's tint"],
   // Game/Space/walk/heavens.js, Game/Space/open/crew.js and Game/Space/land/inGame.js: a planet one stands on or comes down to, and its star.
-  ["bars", "a planet"], ["kind", "a planet"], ["look", "a planet"], ["maps", "a planet"], ["star", "a planet"], ["year", "a planet"],
+  ["bars", "a planet"], ["kind", "a planet"], ["look", "a planet"], ["seaTint", "a planet"], ["maps", "a planet"], ["star", "a planet"], ["year", "a planet"],
 ]);
 
 test("every key of the world the game's code reads is public, filtered for the viewer, or the host's alone", () => {

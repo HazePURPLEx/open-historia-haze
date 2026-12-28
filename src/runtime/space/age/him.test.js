@@ -1,7 +1,7 @@
 /*! Open Historia — he goes himself: there, with whom, and back © 2026 Nicholas Krol, AGPL-3.0-or-later (see LICENSE). */
 import assert from "node:assert/strict";
 import test from "node:test";
-import { addGameDays } from "../../gameDates.js";
+import { addGameDays, diffGameDays } from "../../gameDates.js";
 import { normalizeHousehold, settleArrangements } from "../../household.js";
 import { lifeOnMap } from "../../lifeOnMap.js";
 import { undoRecordChange, withRecordChange } from "../../recordChanges.js";
@@ -10,8 +10,13 @@ import { settleSpace } from "../program.js";
 import { withOrder } from "./fleets.js";
 import { himOn, spotsOn, wayFor, whoCanCome, withHim, withHimHome, withHisStay } from "./him.js";
 import { heIsOn } from "./whereHe.js";
+import { homeOf } from "./homes.js";
+import { wayToFly } from "./pilot.js";
+import { othersOf } from "./others.js";
+import { peoples, youngId } from "./peoples.js";
 import { ageOf } from "./record.js";
 import { groundSeen, roomsOn } from "./rooms.js";
+import { seenOn } from "./starMap.js";
 
 const DAY = "2030-03-01", ME = "Zed Smith", when = { date: DAY, round: 3 };
 const TECHS = ["Orbital Dock", "Lift Engine", "Fusion Engine"];
@@ -159,4 +164,24 @@ test("a scene is in the room of where he is: a dome on the ground, a cabin on th
   // Whichever room he picks himself on the Earth looks out on what is his.
   assert.deepEqual([groundSeen(w, DAY).place, groundSeen(w, DAY).colony.id, groundSeen({ person: w.person }, DAY)], ["mars", "col-1", { place: "mars", colony: null }]);
   assert.equal(roomsOn({}, DAY).kind, "earth");
+});
+
+test("the first of his at a star may be himself: it is found, he can fly on there, and it is told once", () => {
+  const far = "p:r165-3:1", before = world({ found: [...TECHS, "Warp One", "Warp Two", "Warp Three", "Antimatter Power"] }), way = wayFor(before, far, DAY);
+  assert.equal(way.problem, undefined); assert.equal(wayToFly(before, far, DAY).problem, undefined);
+  const went = ok(withHim(before, { to: far, along: [], stay: "open" }, when)), there = way.arrives > DAY ? skip(went, DAY, diffGameDays(DAY, way.arrives)) : went;
+  assert.equal(seenOn(before, "r165-3"), ""); assert.equal(seenOn(there, "r165-3"), way.arrives);
+  const rows = ageOf(there).told.filter((row) => row.what === "star"); assert.equal(rows.length, 1); assert.match(rows[0].says, /^Your own ship is the first ship at /);
+  const on = ok(withHim(there, { to: "p:r165-3:2", along: [], stay: "open" }, { ...when, date: way.arrives })); assert.equal(ageOf(on).told.filter((row) => row.what === "star").length, 1);
+});
+
+test("whoever lives at the star he comes to himself meets him on that day, in his own ship: the Liss, and a young people", () => {
+  const before = world({ found: [...TECHS, "Warp One", "Warp Two", "Warp Three", "Antimatter Power"] }), met = (now) => othersOf(now).filter((one) => one.met).map(({ id }) => id);
+  const people = peoples().find((one) => one.n > 1);
+  for (const [who, to] of [["liss", homeOf("liss")], [youngId(people), people.world]]) {
+    const { arrives } = wayFor(before, to, DAY), went = ok(withHim(before, { to, along: [], stay: "open" }, when)), there = arrives > DAY ? skip(went, DAY, diffGameDays(DAY, arrives)) : went;
+    assert.deepEqual(met(before), []); assert.deepEqual(met(there), [who]); assert.equal(othersOf(there)[0].met, arrives);
+    // (And nobody is met a second time in the days after.)
+    const later = skip(there, arrives, 40); assert.deepEqual(met(later), [who]); assert.equal(ageOf(later).told.filter((row) => ["visit", "young"].includes(row.what)).length, 1);
+  }
 });

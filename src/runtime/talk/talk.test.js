@@ -28,7 +28,7 @@ test("whoever came with him is there, each where they would be at that hour, and
 });
 test("the dealer sells at the black market's price, for cash, and what he buys is his", () => {
   const [weed] = wares(world, colony, DAY), done = buyHere(world, "Rowan Marsh", { colony, id: weed.id, date: DAY });
-  assert.equal(done.world.character.cash, 100 - weed.price); assert.equal(done.world.character.possessions[0].name, weed.name); assert.ok(buyHere(world, "Rowan Marsh", { colony, id: "bread", date: DAY }).problem);
+  assert.equal(done.world.character.cash, 100 - weed.price); assert.equal(done.world.character.possessions[0].name, weed.name); assert.equal(done.world.character.possessions[0].carried, true); assert.ok(buyHere(world, "Rowan Marsh", { colony, id: "bread", date: DAY }).problem);
   assert.equal(dealerIn(world, colony, DAY).name, dealerIn(world, colony, "2070-01-01").name);
 });
 test("only the dealer's one line brings the price down: once a day, and no further than its most", () => {
@@ -91,4 +91,7 @@ test("a dealer killed on foot leaves the alley empty for the three months, and t
   const kept = withRecordChange(world, fought(spokenTo(world, colony, one, DAY)), { source: "On foot", date: DAY, round: 1, player: "Rowan Marsh" }), card = kept.circle.people.find(({ name }) => name === one.name); assert.deepEqual([card.status, card.died], ["dead", DAY]);
   for (const date of [DAY, "2066-05-15", "2066-07-01"]) assert.equal(at(kept, date), undefined, date); const next = at(kept, "2066-07-03"); assert.ok(next && next.name !== one.name); assert.equal(buyHere(kept, "Rowan Marsh", { colony, id: "drug-weed", date: "2066-05-15" }).paid, 0);
   assert.match(linesNow(kept, colonyBy(kept, "col-1"), { date: "2066-04-10", hour: 11 }).join(" "), /was shooting here/); const back = undoRecordChange(kept, kept.recordChanges.at(-1).id); assert.equal(at(back.world || back, DAY).name, one.name);
+});
+test("more people are out where more live", () => {
+  const out = (people, hour) => everybodyNow({}, { ...colony, people }, { date: DAY, hour }).filter((one) => one.kind === "stranger" && !one.spot.keeps).length; assert.deepEqual([50, 2000, 20000, 500000].map((people) => out(people, 11)), [3, 5, 6, 7]); assert.deepEqual([50, 2000, 20000, 500000].map((people) => out(people, 20)), [2, 3, 4, 5]); assert.equal(out(500000, 2), 0);
 });

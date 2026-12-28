@@ -11,7 +11,7 @@ import { GetRow } from "./GetRow.jsx";
 export function GetInSpace({ world, at, when, said, map, go }) {
   const { date } = when, [open, setOpen] = useState(false);
   if (!at.place || at.level > 1) return null;
-  const its = waysTo(world, at, date), earth = at.place === "orbit"; if (earth && !its.fly) return null;
+  const its = waysTo(world, at, date, { seat: map.seat }), earth = at.place === "orbit"; if (earth && !its.fly) return null;
   const line = its.here ? ["You are here", ""] : its.on ? [its.him === "coming" ? "On your way home, there on" : "On your way, there on", daySaid(its.on)] : its.by ? [its.by === date ? "You would be there" : "You would be there on", its.by === date ? "Today" : daySaid(its.by), its.by === date] : null;
   const ways = [its.go && { key: "go", label: "Go there", open, press: () => setOpen(!open) }, its.walk && { key: "walk", label: "Walk here", press: () => map.walk(its.walk) }, its.fly && { key: "fly", label: earth ? "Fly home" : "Fly there", press: () => map.fly(its.fly) }].filter(Boolean);
   if (!line && !ways.length && !its.problem) return null;

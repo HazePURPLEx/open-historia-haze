@@ -1,6 +1,25 @@
-# Walking in a city of yours (a trial, not in the game)
+# Walking in a colony of his
 
-28 December 2026. Nothing in the game opens this yet. The owner said yes at 17:33 to the first step, the walk as a test page for the owner's PC. A home up there, a partner, meeting people, days while time runs live and any new words for the AI wait for the next yes.
+28 December 2026. In the game since the evening, in the joined branch: a colony's card has "Walk here" once he is there himself. The parts were made as a test page first; what is said of that page below still holds.
+
+## In the game
+
+| File | What it does |
+| --- | --- |
+| `walk/hisCity.js` | The one answer to how a city stands today, out of the save: for the map, for walking, for landing. Pure, tested. |
+| `walk/afoot.js` | Everything he does on foot in it: walking, locks, weapons, who is about, talking. Reads and writes no save. |
+| `walk/useFoot.js`, `walk/FootScreen.jsx` | The keys, the mouse, what is in his hands, and what is written over the picture. For `Walk.jsx` and for stepping out of a ship. |
+| `walk/Walk.jsx` | The frame: reads the save, makes the city, draws. |
+| `walk/fought.js` | Writes a fight into the save, as one change with one Undo. |
+| `talk/night.js` | The light of every hour. `at(hour)`; the sun rises at six and sets at ten in the evening, on every world alike. |
+
+- An hour of the day takes a minute while he walks (`Game/Live/clock.js`). It stands still while he talks, looks through his things, or has the map or the menus open.
+- Those who are about change with the part of the day (`runtime/talk/about.js`). Nobody goes or comes before his eyes (`about` in `afoot.js`).
+- More strangers are out where more live: 3 by day, 5 from 1,000 people, 6 from 10,000, 7 from 100,000; of an evening 2 to 5 and whoever keeps the bar; none at night. Never more than eight people at once.
+- Walking sends the AI nothing. Talking does, as a text on the phone does.
+- A building finished while he walks stands there when he comes again.
+
+Played in the whole game on 28 December, in Chromium without a graphics card: to Mars Base by ship, "Walk here", a talk, somebody shot, a dome broken, back on the card, and Undo, after which the colonies were the same to the letter. **How fast it is on a real graphics card isn't known.**
 
 ## What there is
 
@@ -19,7 +38,6 @@
 | `walker.js` | Walking (2 m a second) and running (6), sliding along walls, the shore, slopes too steep to climb. Pure, tested. |
 | `scene.js` | `createWalk({ canvas, city, … })`: the land, sun, shadows, sea, stones, and the camera. `follow(x, z)` takes the shadows, the whole trees and the grass along with him, `solid()` gives solid.js, `set({ full })` draws it fuller or lighter at once. |
 
-Nothing is kept in a save and nothing is told to the AI.
 
 ## Pictures
 
@@ -78,7 +96,7 @@ A person of the scene maker adds about 200,000 triangles. The pictures it is dra
 
 ## Not made yet
 
-Going in, people who walk about or can be spoken to, the square's monuments, space suits, evening and night (the lamps are there: `lamps`), worlds of the other races.
+Going into houses, the square's monuments, worlds of the other races.
 
 ## Open ground and the sky over it (28 December, evening)
 

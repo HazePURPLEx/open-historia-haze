@@ -1,0 +1,24 @@
+/*! Open Historia — tests of the way down as the game has it. AGPL-3.0-or-later. */
+import assert from "node:assert/strict";
+import { test } from "node:test";
+import { sunAt, sunWay } from "../talk/night.js";
+import { siteOn } from "./way.js";
+
+const high = (hour) => (Math.asin(sunWay(hour).y) * 180) / Math.PI;
+
+test("from space the Sun stands over a place as it does for whoever walks there, at every hour of the day", () => {
+  for (const hour of [6.6, 8.2, 11.5, 14, 16.6, 19, 21]) {
+    const [up, way] = sunAt(hour), a = (up * Math.PI) / 180, b = (way * Math.PI) / 180, sun = sunWay(hour);
+    assert.ok(Math.hypot(sun.x - Math.cos(a) * Math.sin(b), sun.y - Math.sin(a), sun.z + Math.cos(a) * Math.cos(b)) < 1e-9, `at ${hour}`);
+  }
+});
+
+test("by night it is below the edge of the world, and it never jumps", () => {
+  for (const hour of [23, 0, 2, 4.5]) assert.ok(high(hour) < -5, `at ${hour}`);
+  for (let hour = 0; hour < 24; hour += 0.05) assert.ok(sunWay(hour).angleTo(sunWay((hour + 0.05) % 24)) < 0.06, `at ${hour.toFixed(2)}`);
+});
+
+test("turned as his place lies on its world, it is noon there and night on the other side", () => {
+  const place = siteOn({ lng: 90.9, lat: 15.4, r: 1000, km: 3.39, low: 10 }), sun = sunWay(12.4).applyQuaternion(place.turn), other = siteOn({ lng: 90.9 - 180, lat: -15.4, r: 1000, km: 3.39, low: 10 });
+  assert.ok(sun.dot(place.up) > 0.6); assert.ok(sun.dot(other.up) < -0.6);
+});

@@ -4,15 +4,11 @@
 // Everything here is measured in the world's own size (1 is from its middle to its ground), as it is there.
 import * as THREE from "three";
 import { NOISE } from "../works/real/kit.js";
-import { heightAt } from "../world/worldMaps.js";
+import { dressed, heightsOf, pictureOf } from "./mapsOn.js";
 import { oddFragment } from "./oddWorld.js";
 
 const AIR = 1.05, OVER = { side: THREE.BackSide, depthTest: false, depthWrite: false, transparent: true, blending: THREE.CustomBlending, blendSrc: THREE.OneFactor, blendDst: THREE.OneMinusSrcAlphaFactor, premultipliedAlpha: true };
 const VERTEX = "varying vec3 to; uniform vec3 eye; void main() { to = position - eye; gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.); }";
-const dressed = (one) => { one.wrapS = THREE.RepeatWrapping; one.magFilter = THREE.LinearFilter; one.minFilter = THREE.LinearMipmapLinearFilter; one.generateMipmaps = true; one.anisotropy = 4; one.needsUpdate = true; return one; };
-const pictureOf = ({ w, h, data }) => dressed(new THREE.DataTexture(new Uint8Array(data.buffer, data.byteOffset, data.byteLength), w, h, THREE.RGBAFormat));
-// Its heights in kilometres, and how deep a lake would stand there.
-const heightsOf = ({ w, h, data }) => { const out = new Uint16Array(w * h * 2); for (let n = 0; n < w * h; n += 1) { out[n * 2] = THREE.DataUtils.toHalfFloat(heightAt(data[n * 4], data[n * 4 + 1]) / 1000); out[n * 2 + 1] = THREE.DataUtils.toHalfFloat(data[n * 4 + 2] / 100); } return dressed(new THREE.DataTexture(out, w, h, THREE.RGFormat, THREE.HalfFloatType)); };
 // A ball in space no nearer thing is seen through; a little smaller than it looks, so that nothing on its edge is cut.
 const solidOf = (size) => new THREE.Mesh(new THREE.SphereGeometry(size * 0.9985, 128, 80), new THREE.MeshBasicMaterial({ colorWrite: false }));
 const COMMON = `const float PI = 3.14159265; ${NOISE}
@@ -56,7 +52,7 @@ const GROUND = `precision highp float; precision highp int; varying vec3 to; uni
       float cap = mix(80.5, 84.5, warm) + (n2 - .5) * 7., k = st(cap, cap + 1.6, abs(lad)) * st(.004, .012, air); col = mix(col, vec3(.88, .91, .94), k * (1. - .9 * st(.55, .95, warm)));
       vec3 f = normalize(n - (east * dx + north * dy) * slope - lean * steep); float ml = dot(f, sun);
       float cover = st(.10, .85, air) * st(.05, .55, wat), th = mix(.80, .535, cover), clv = max(0., log2(foot * float(textureSize(clouds, 0).x) / (2. * PI))); vec2 cu = uv + vec2(drift, 0.); float cd = soft(clouds, cu, clv).r + (n1 - .5) * .16 + (n3 - .5) * .1, k1 = st(th, th + .13, cd) * mix(.55, .97, cover), k2 = st(.60, .80, soft(clouds, uv + vec2(drift * 1.6 + .3, 0.), clv).g) * .40 * st(.01, .42, air), shd = st(th, th + .13, soft(clouds, cu - vec2(.0035 / cla, .0025), clv).r) * .55 * cover;
-      float dl = st(-.06, .28, mu); vec3 li = exp(-tau / (max(mu, 0.) + .10)) * 1.9 * sunny * hue; o = col * (li * max(0., ml) * st(-.03, .06, mu) * (1. - shd) + sky * (.004 + .06 * air) * dl);
+      float dl = st(-.06, .28, mu); vec3 li = exp(-tau / (max(mu, 0.) + .10)) * 1.9 * sunny * hue; o = col * (li * max(0., ml) * st(-.03, .06, mu) * (1. - shd) + sky * (.004 + .06 * air) * dl + vec3(.045, .053, .072) * down(.22, -.12, dot(normalize(eye), sun))); // (Over its night side his eyes find a little by the light of the stars.)
       if (shine > 0.) { vec3 hv = normalize(sun - d), wn = normalize(n + (vec3(n3, n1, cloudy(n * 900. + 3., 2)) - .5) * .05); float q = max(0., dot(wn, hv)), s = pow(q, 260.) * .85 + pow(q, 26.) * .05; o += li * s * shine * (1. - shd) * (1. - k1) * st(0., .15, mu) + sky * pow(1. - slant, 4.) * .12 * dl * shine * air; }
       vec3 cw = li * .62 * st(-.10, .75, mu + (cd - .62) * .8) * mix(.72, 1., st(th, th + .3, cd)) * (.75 + .5 * n1) + sky * .06 * dl; o = mix(o, cw, k1); o = mix(o, cw, k2 * (1. - k1)); if (glow > .004) o += mix(vec3(1., .12, .01), vec3(1., .62, .2), glow * (.55 + .9 * n1)) * pow(glow, 1.4) * (.35 + 1.3 * n3) * 2.4 * (1. - k1 * .7);
       if (veil > 0.) { float a = cloudy(vec3(n.x, n.y * 2.6, n.z) * 3. + vec3(drift * 40., 0., 0.), 6), w = cloudy(vec3(n.x, n.y * 4.5, n.z) * 9. + a * 3., 5); o = mix(o, veilColour * (.62 + .5 * w + .3 * (a - .5)) * li * max(0., mu + (w - .5) * .12) * .8, veil); }

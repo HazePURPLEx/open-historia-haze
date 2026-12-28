@@ -105,7 +105,7 @@ function PersonCard({ one, world, player, when, said, onPick, go }) {
       <div className="oh-space-line"><span>Wants</span><b>{wants.name}</b></div>
       <p className="oh-space-under">{wants.says}</p>
       {fleet && <button type="button" className="oh-win-row" onClick={() => go({ page: "fleets", pick: fleet })}><span data-no-translate="">{at.name}</span><em>See the fleet</em></button>}
-      {post && <button type="button" className="oh-win-row" onClick={() => go(spotOf(post))}><span>Where {says.sub} governs</span><em>Go there</em></button>}
+      {post && <button type="button" className="oh-win-row" onClick={() => go(spotOf(post))}><span>Where {says.sub} governs</span><em>Show it</em></button>}
     </article>
     {stands && <article className="oh-lands-first"><small>For you to decide</small><StandHead now={stands} date={date} /><StandAsk {...{ world, date, said }} onColony={(id) => go({ colony: id })} answer={(how) => void said.write((was) => (waits ? withChoice(was, player, waits.id, how, when) : withStandAnswer(was, player, how, when)), how === "no" ? () => onPick("") : undefined)} /></article>}
     {ask && <article className="oh-lands-first"><small>What {says.sub} asks now</small><h3>{up(answersTo(world, player, one, date)?.says || ask.says)}</h3><PersonAsk {...{ one, world, player, date, said }} answer={(how) => void said.write((was) => withChoice(was, player, ask.id, how, when))} /></article>}
