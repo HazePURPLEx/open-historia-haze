@@ -6,6 +6,8 @@ import { TOLD } from "../../../runtime/space/age/dials.js";
 import { cheapestTrade, goodsOfTrade, LISS, lissOn, lissPresent, lissRule, lissTold, regionsSaid, tradeOf, treatyTakes, withLissPresent, withLissTrade, withLissTreaty, withoutLissTreaty } from "../../../runtime/space/age/liss.js";
 import { hasMet, othersOf, POWERS } from "../../../runtime/space/age/others.js";
 import { starNamed } from "../../../runtime/space/age/stars.js";
+import { youngMet } from "../../../runtime/space/age/young.js";
+import { YoungRow } from "../life/LifePage.jsx";
 import { daySaid, moneySaid } from "../spaceView.js";
 import { LissTalk } from "./LissTalk.jsx";
 import { PeoplePicture } from "./PeoplePicture.jsx";
@@ -50,9 +52,9 @@ function Treaty({ world, when, said, now }) {
   </article>;
 }
 
-export function PeopleCard({ world, player, when, said }) {
+export function PeopleCard({ world, player, when, said, onLife }) {
   const { date } = when, now = lissOn(world, date); if (!now) return null;
-  const { name, word } = POWERS[LISS], heard = lissTold(world);
+  const { name, word } = POWERS[LISS], heard = lissTold(world), young = youngMet(world, date);
   return <>
     <article>
       <PeoplePicture id={LISS} />
@@ -77,6 +79,10 @@ export function PeopleCard({ world, player, when, said }) {
     {heard.length > 0 && <article>
       <small>What they told you</small>
       {heard.map(({ on, says }) => <p className="oh-space-news" key={on}><em data-no-translate="">{daySaid(on)}</em>{`${says.slice(0, 1).toUpperCase()}${says.slice(1)}.`}</p>)}
+    </article>}
+    {young.length > 0 && <article>
+      <small>Peoples you have met</small>
+      {young.map((each) => <YoungRow key={each.id} one={each} onOpen={() => onLife(each.id)} />)}
     </article>}
   </>;
 }

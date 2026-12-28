@@ -193,6 +193,8 @@ const moved = (world, player, from, day, paid = Math.max(0, diffGameDays(from, d
   const paces = known || pacesOn(world, player, from);
   return tree.going.map((one) => (on.has(one.name) ? { ...one, done: Math.min(100, Math.round(one.done * MILLION + days * Math.round(perDay(paces, techNamed(one.name), tree.funding) * MILLION)) / MILLION) } : one));
 };
+/** All that is under way so many days further, at the pace it goes at: what a find brings (lifeFound.js, young.js). Nothing is finished by it: that is the next day's. */
+export const withStudy = (world, player, days, date) => (days > 0 && active(treeOf(world)).length ? put(world, () => ({ going: moved(world, player, date, date, days).map((one, n) => { const had = treeOf(world).going[n].done; return one.done === had ? one : { ...one, done: Math.max(had, Math.min(99.9, one.done)) }; }) })) : world);
 // The next day on which something can be begun that only waits for somebody to be there: tomorrow, where they are there by now.
 const placed = TREE.filter((one) => one.place);
 const opensNext = (world, tree, from) => {

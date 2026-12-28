@@ -10,15 +10,15 @@ import { techNamed } from "./techs.js";
 
 // How big each is: a second Earth above all, then worlds and cities, stars, his own first steps, a new colony, ships; what is only news of a month last.
 const WORLD = Object.freeze({ thin: 7, rain: 10, green: 11, earth: 13 }), CRAFT = Object.freeze({ founded: 7, home: 6.5, arrived: 6, added: 2, launched: 3 });
-const TOLD = Object.freeze({ gone: 13.5, weapon: 12.6, weaponat: 5.7, vault: 12, visit: 12.8, sign: 9.8, liss: 4.7, full: 12, left: 11, warned: 10, returned: 9, galaxy: 9.6, work: 12.5, canwork: 5.4, read: 5.6, great: 9.5, region: 6.5, star: 9, gate: 9, you: 8.5, colony: 8, faction: 7, strike: 6.8, stayed: 6, power: 6, built: 5.5, found: 5, pirates: 5.2, storm: 4.8, crop: 4.6, rich: 4.4, choice: 4.5, wish: 4.5, worked: 4.2, dug: 4.4, ask: 4, reached: 4, fetched: 3.5, country: 3, life: 1 });
+const TOLD = Object.freeze({ gone: 13.5, weapon: 12.6, weaponat: 5.7, vault: 12, visit: 12.8, sign: 9.8, liss: 4.7, full: 12, left: 11, warned: 10, returned: 9, galaxy: 9.6, work: 12.5, canwork: 5.4, read: 5.6, great: 9.5, region: 6.5, star: 9, gate: 9, you: 8.5, colony: 8, faction: 7, strike: 6.8, stayed: 6, power: 6, built: 5.5, found: 5, pirates: 5.2, storm: 4.8, crop: 4.6, rich: 4.4, choice: 4.5, wish: 4.5, young: 8.8, alive: 5.3, worked: 4.2, dug: 4.4, ask: 4, reached: 4, fetched: 3.5, country: 3, life: 1 });
 // (Of several found, the furthest up the tree first.)
 const sizeOf = (row) => (row.what === "found" ? TOLD.found + (techNamed(row.id)?.level || 0) * 0.04 : row.what === "world" ? WORLD[row.stage] : row.what === "stage" ? 5 + STAGES.findIndex(({ key }) => key === row.stage) * 1.6 : TOLD[row.what]) || 4;
 // What is told of the people who want something of their own (factions.js): never to any AI, until he has seen what that comes to.
 export const OF_FACTIONS = Object.freeze(["faction", "wish", "strike", "worked", "warned", "stayed", "left", "returned"]);
 // The great works: the same.
 export const OF_WORKS = Object.freeze(["work", "canwork"]);
-// The first signs of somebody else out there, and whoever he meets: the same.
-export const OF_OTHERS = Object.freeze(["sign", "visit", "liss"]);
+// The first signs of somebody else out there, whoever he meets, and what lives on other worlds: the same.
+export const OF_OTHERS = Object.freeze(["sign", "visit", "liss", "young", "alive"]);
 // The superweapons (weapons.js): the same.
 export const OF_WEAPONS = Object.freeze(["weapon", "weaponat", "gone"]);
 // [{ on, what, id, place, stage, says, size }] after `from` and by `to`: `says` one sentence without its full stop.
