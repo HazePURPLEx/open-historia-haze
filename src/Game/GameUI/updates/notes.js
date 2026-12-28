@@ -53,6 +53,20 @@ import { RELEASES } from "./notesReleases.js";
 // The updates since the notice existed, newest first (new ones at the top); with the past (notesPast.js) they
 // make UPDATES, newest first by date.
 const NEW_UPDATES = [
+  // Black holes and comets as things in space (docs/integration/space-age/next/looks.md).
+  {
+    id: "2026-12-space-in-motion",
+    kind: "minor",
+    date: "2026-12-28",
+    banners: [{
+      title: "Black holes to fly round",
+      items: [
+        "Drag to fly all the way round a black hole: see its ring from above, along its edge and from below.",
+        "Stars and gas behind a black hole bend round it.",
+        "Comets move along their paths while you watch, with the tail always pointing away from the star.",
+      ],
+    }],
+  },
   // Goods for late in space (docs/integration/space-age/next/goods.md).
   {
     id: "2026-12-rare-goods",
