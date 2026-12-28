@@ -244,7 +244,7 @@ export const withGone = (world, place, day, by = "") => {
   const { bases } = normalizeSpace(next.hisSpace), about = new Set([place, ...ids, ...bases.filter((one) => one.place === place).map(({ id }) => id)]), asks = ({ about: what, other }) => !about.has(what) && !about.has(other?.id);
   if (ageOf(next).choices) next = withChoices(next, ({ open, later }) => ({ open: open.filter(asks), later: later.filter(asks) }));
   if (bases.some((one) => one.place === place && !one.closed && !one.colony)) next = { ...next, hisSpace: { ...next.hisSpace, bases: bases.map((one) => (one.place === place && !one.closed && !one.colony ? { ...one, closed: day } : one)) } };
-  const said = { on: day, what: "gone", id: place, place, says: `${by || "The Sunderer"} destroyed ${placeSaid(place)}. ${dead ? `${dead.toLocaleString("en-GB")} people died there. ` : ""}${people ? `${out ? "All " : ""}${people.toLocaleString("en-GB")} people ${out ? "got out first" : "were still on their way"}${near ? `, and went to ${near.name}` : " and came home"}. ` : ""}A field of asteroids is left` };
+  const said = { on: day, what: "gone", id: place, place, ...(here.length ? { homes: here.length } : {}), says: `${by || "The Sunderer"} destroyed ${placeSaid(place)}. ${dead ? `${dead.toLocaleString("en-GB")} people died there. ` : ""}${people ? `${out ? "All " : ""}${people.toLocaleString("en-GB")} people ${out ? "got out first" : "were still on their way"}${near ? `, and went to ${near.name}` : " and came home"}. ` : ""}A field of asteroids is left` };
   return { world: withAge(next, (age) => told(age, said)), happened: [said] };
 };
 
