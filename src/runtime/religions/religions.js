@@ -16,7 +16,7 @@ import { countryNowOf, figuresOf } from "../regions/figures.js";
 import { cultPace } from "../regions/his/faith.js";
 import { mapKnown, placeNamed, provincesOf, tableProvince } from "../regions/provinces.js";
 import { ruleNumber } from "../rules/numbers.js";
-import { lookedUp } from "../worldLookups.js";
+import { lookedUp, readingWorld } from "../worldLookups.js";
 import { withPush } from "../votes.js";
 import { liveWars, leadsOf } from "../wars.js";
 import { CONTROLLED, OFFICIAL, WARY } from "./branches.js";
@@ -224,7 +224,8 @@ const monthOf = (world, one, date) => {
   }
   return { ...one, by: Object.fromEntries(Object.keys(next).sort().map((id) => [id, Math.round(Math.min(next[id], peopleOf(world, id, date)))])) };
 };
-const grown = (world, date) => withKept(world, { founded: religionsOf(world).founded.map((one) => (compareGameDates(date, one.began) > 0 ? recognisedBy(world, monthOf(world, one, date), date) : one)) });
+// (Read in one go, as every place asks for its country's figures.)
+const grown = (world, date) => readingWorld(world, () => withKept(world, { founded: religionsOf(world).founded.map((one) => (compareGameDates(date, one.began) > 0 ? recognisedBy(world, monthOf(world, one, date), date) : one)) }));
 // A day of the loop (countryDays.js): what the story and his Actions did to one that day, then, on the 1st of a month, how those he founded grow.
 export const religionsDay = (state, { date, from, given }) => {
   if (!mapKnown(state.world)) return state;
@@ -243,13 +244,13 @@ export const ranksIn = (world, one) => {
   return ranks.map((rank, at) => ({ rank, part: climbs ** at * (at < ranks.length - 1 ? 1 - climbs : 1), gives: ruleNumber(world, "r-gives") * times ** at }));
 };
 // What each of his religions' followers give on a day, by its name.
-const givenOn = (world, on) => {
+const givenOn = (world, on) => readingWorld(world, () => {
   const british = figuresIn(world, HOME, on).made, more = 1 + ruleNumber(world, "r-relief") / 100;
   return religionsOf(world).founded.map((one) => {
     const ranks = ranksIn(world, one), each = ranks.length ? ranks.reduce((all, { part, gives }) => all + part * gives, 0) : ruleNumber(world, "r-gives"), helped = new Set(Object.keys(one.known || {}).filter((country) => recognised(world, one, country)).flatMap((country) => landOf(world, country)));
     return [one.name, Object.entries(one.by).reduce((all, [id, n]) => { const made = figuresIn(world, countryOf(id), on).made; return all + n * each * (helped.has(id) ? more : 1) * (made && british ? Math.min(1, made / british) : 1); }, 0)];
   });
-};
+});
 // One of them alone, a month.
 export const givesAMonth = (world, key, date) => (mapKnown(world) && isGameDate(date) ? givenOn(world, date)[religionsOf(world).founded.findIndex(({ id }) => id === key)]?.[1] || 0 : 0);
 export const followersYear = (world, date) => (religionsOf(world).founded.length && mapKnown(world) && isGameDate(date) ? 12 * givenOn(world, date).reduce((all, [, amount]) => all + amount, 0) : 0);
@@ -297,7 +298,8 @@ export const religionsMoved = (before, after) => {
   if (fresh.length) return fresh;
   if (now.his !== was.his || JSON.stringify(now.people) !== JSON.stringify(was.people)) return ["What somebody believes was written down"];
   const recognises = now.founded.flatMap((one) => { const { known = {} } = was.founded.find(({ id }) => id === one.id) || {}; return Object.keys(one.known || {}).filter((country) => !known[country]).map((country) => `${country} recognises ${one.name} as a religion`); });
-  if (recognises.length) return recognises;
+  const follow = ({ founded, moved }) => JSON.stringify([founded.map((one) => [one.id, one.by]), moved]);
+  if (recognises.length) return [...recognises, ...(follow(now) !== follow(was) ? ["How many follow a religion changed"] : [])];
   if (now.calm.length > was.calm.length) return ["A call for peace"];
   if (JSON.stringify(now.laws) !== JSON.stringify(was.laws)) return ["A law on religion changed"];
   return ["How many follow a religion changed"];

@@ -291,6 +291,8 @@ test("countries recognise one that was a cult by themselves, or when he asks wit
   assert.deepEqual(normalizeWorldState({ ...asked.world }).religions, asked.world.religions);
   const entered = withRecordChange(world, asked.world, { source: "You (The map)", date, round: 1, player }), change = entered.recordChanges.at(-1);
   assert.ok(change.notes.includes(`${GB} recognises The Quiet Hour as a religion`)); assert.deepEqual(undoRecordChange(entered, change.id).world.religions, world.religions);
+  const both = withRecordChange(world, withReligionIn(asked.world, { key: QUIET, id: LONDON }, { date }).world, { source: "You (The map)", date, round: 1, player }).recordChanges.at(-1).notes;
+  assert.ok(both.includes(`${GB} recognises The Quiet Hour as a religion`) && both.includes("How many follow a religion changed") && !change.notes.includes("How many follow a religion changed"));
   const big = quiet(600000); assert.deepEqual(days(days(big, date, "2016-07-17"), "2016-07-17", "2016-12-05").religions, days(big, date, "2016-12-05").religions);
   assert.equal(religionsOf(followed(40)).founded[0].known, undefined);
 });
