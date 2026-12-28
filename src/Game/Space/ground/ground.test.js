@@ -56,6 +56,7 @@ test("the plan from above is the same place: sea where the 3D has sea, no trees 
   const taken = (x, y) => plotNear(x, y, SIZE) === 0, trees = flatTrees(TREES, EARTH, taken); assert.ok(trees.length > 500 && trees.every((one) => !taken(one.x - MIDDLE.x, one.y - MIDDLE.y))); assert.equal(flatTrees(TREES, DEAD, taken).length, 0);
 });
 
+test("the Errant Moon has the ground of a moon", () => assert.equal(soilOf("m:sun"), soilOf("moon")));
 test("every place he can settle has a ground of its own", () => { for (const place of PLACE_KEYS) if (place !== "orbit") { const soil = soilOf(place); assert.ok(["dust", "sand", "rust", "cliff", "leaf", "deep"].every((key) => /^#[0-9a-f]{6}$/.test(soil[key])), place); } assert.equal(soilOf("nowhere"), soilOf("mars")); });
 test("the three shores of Nova Prime: each its own land, its mark on dry ground with nothing in the way, and no crater anywhere", () => {
   const sea = seaOf({ water: 0.96 });

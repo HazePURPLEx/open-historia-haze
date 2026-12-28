@@ -2,7 +2,7 @@
 
 **The trial and its address were taken out on 27 December: the ground is in the one map now.** What follows is how it was tried.
 
-Open it with `?spaceTrial=ground` in the address. It is a made-up city on Mars. It reads no game and keeps nothing.
+It could be opened with `?spaceTrial=ground` in the address; that is gone since 27 December. It is a made-up city on Mars. It reads no game and keeps nothing.
 
 **What to try on the owner's PC:** press "World" (all 61 plots), then "A second Earth", and turn the land with the mouse. The frames a second stand in the top right corner. Then press "From above" for the flat drawing.
 

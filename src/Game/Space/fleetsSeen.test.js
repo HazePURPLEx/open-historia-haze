@@ -22,6 +22,15 @@ test("each fleet is where its orders have it that day, and says so", () => {
   assert.equal(fewOf(ships).length, 3);
 });
 
+test("at the pirates' star his warships take their base, and don't wait for him", () => {
+  const at = (more) => ({ hisSpace: { on: DAY, age: { fleets: [{ id: "fleet-1", name: "One", ships: { cruiser: 1 }, at: "p:sirius:1", order: { do: "go", to: "p:sirius:1" } }, { id: "fleet-2", name: "Two", ships: { freighter: 1 }, at: "p:sirius:1", order: { do: "go", to: "p:sirius:1" } }], ...more } } });
+  assert.deepEqual(fleetsIn(at({ pirates: { since: "2029-01-01", base: "sirius", found: "2029-06-01" } }), DAY).map(({ says }) => says), ["Taking the pirates' base", "Waiting for you"]);
+  assert.deepEqual(fleetsIn(at({ farPirates: { since: "2029-01-01", base: "sirius", found: "2029-06-01" } }), DAY).map(({ says }) => says), ["Taking the pirates' base", "Waiting for you"]);
+  // (While it isn't known where they live, the line gives nothing away.)
+  assert.deepEqual(fleetsIn(at({ pirates: { since: "2029-01-01", base: "sirius" } }), DAY).map(({ says }) => says), ["Waiting for you", "Waiting for you"]);
+  assert.deepEqual(fleetsIn(at({}), DAY).map(({ says }) => says), ["Waiting for you", "Waiting for you"]);
+});
+
 // --- On the 3D globe ------------------------------------------------------------------------------------------------------------------------------
 const PLACES = [{ owner: "France", lng: 2, lat: 47 }, { owner: "Spain", lng: -4, lat: 40 }];
 // A pen that keeps what is written and which pictures are laid down.

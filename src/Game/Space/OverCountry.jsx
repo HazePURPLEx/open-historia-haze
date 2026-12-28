@@ -5,6 +5,7 @@ import React, { useEffect, useRef } from "react";
 import { polityDisplayName } from "../../runtime/polityNames.js";
 import { canMarchOn, marchOdds } from "../../runtime/hisPart.js";
 import { withThe } from "../../runtime/hisOffice.js";
+import { warSaid } from "../../runtime/withThe.js";
 import { behindHim } from "../../runtime/takeover.js";
 import { fold } from "../../runtime/space/atWork.js";
 import { fleetsOf } from "../../runtime/space/age/fleets.js";
@@ -25,7 +26,7 @@ export const landsFor = (world, what, others) => {
 // Who a country is at war with today.
 const foesOf = (world, country) => [...new Set(warsWith(world, country).filter((war) => !isTold(war)).flatMap((war) => { const [a, b] = [war.sideA || [], war.sideB || []], on = (side) => side.some((name) => fold(name) === fold(country)); return on(a) ? b : on(b) ? a : []; }))];
 // (A war against somebody who holds no country on the map is the story's: the game works out no day of it, with ships over it or without.)
-const Story = ({ world, country }) => (warsWith(world, country).some(isTold) ? <p className="oh-space-under">The story tells <span data-no-translate="">{and(warsWith(world, country).filter(isTold).map((war) => war.title.replace(/^The /, "the ")))}</span>, not the game. Write an Action to say what your ships do in it.</p> : null);
+const Story = ({ world, country }) => (warsWith(world, country).some(isTold) ? <p className="oh-space-under">The story tells <span data-no-translate="">{and(warsWith(world, country).filter(isTold).map((war) => warSaid(war).replace(/^The /, "the ")))}</span>, not the game. Write an Action to say what your ships do in it.</p> : null);
 // The fleet over the country already.
 const there = (world, id, date) => withAgeOn(world, date, () => ({ fleets: fleetsOf(world).map((one) => (one.id === id ? { ...one, at: "earth", leg: null } : one)) }));
 

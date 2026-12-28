@@ -6,7 +6,7 @@ import { withRecordChange } from "../../../runtime/recordChanges.js";
 import { assertNoTurnRunning } from "../../AI/simulationStatus.js";
 
 // { busy, error, setError, write(change, done) }: `change(world)` gives { world, problem }, and `done` runs once it is saved.
-export const useSaid = ({ player, date, round }) => {
+export const useSaid = ({ player, date, round, source = "You (Power)" }) => {
   const [busy, setBusy] = useState(false), [error, setError] = useState("");
   const write = async (change, done) => {
     setBusy(true); setError("");
@@ -16,7 +16,7 @@ export const useSaid = ({ player, date, round }) => {
       await mutateWorldState((now) => {
         const next = change(now);
         problem = next.problem || "";
-        return next.world === now ? now : withRecordChange(now, next.world, { source: "You (Power)", date, round, player });
+        return next.world === now ? now : withRecordChange(now, next.world, { source, date, round, player });
       });
       if (problem) setError(problem); else done?.();
     } catch (caught) { setError(String(caught?.message || caught)); } finally { setBusy(false); }

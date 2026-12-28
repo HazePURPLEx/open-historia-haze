@@ -4,13 +4,13 @@
 // same time cut into other skips comes to the same:
 //
 //   business on its books days (B-49, businessDays.js, before the loop) · wars (wars.js) · the country's numbers (countrySums.js) · a country he has demanded (standoff.js) · an election called in Britain, and who follows whom there (laterBritain.js) · the headlines he writes for a side (net/headlines.js), then votes due (votes.js)
-//   · who leads abroad by his doing (leadersKept.js), and history abroad (leadersAbroad.js) · its provinces (regions/days.js), those who follow him in each (regions/his/faith.js), his movements (movements.js), Britain's leaving Europe (theUnion.js), what is voted on in a house where his women sit (theHouse.js), and what those of his web do for him (webWorks.js)
+//   · who leads abroad by his doing (leadersKept.js), and history abroad (leadersAbroad.js) · its provinces (regions/days.js), those who follow him in each (regions/his/faith.js), his movements (movements.js), religions (religions/religions.js), Britain's leaving Europe (theUnion.js), what is voted on in a house where his women sit (theHouse.js), and what those of his web do for him (webWorks.js)
 //
 // Somebody new leading a country, by a vote of that day or in the story, starts afresh there and then (leadersChanged.js).
 //
 // `given`: what the skip's answer and his Actions did, each on its own day: { stands, pushes, stats, leaders, staff, wars, told, settled }. `leaders`:
 // who came to lead a country in the story. `stands`: what he stands for, or gives up (races.js). `staff`: who works for him after each count of his companies' books (businessDays.js). `wars`: what it did to a war (wars.js); `regions`: to one place alone, and what it
-// built, took away and bombed (regions/days.js); `land` is the map's own, for them. `told`: results the AI was already given as facts, which stay as they were told unless
+// built, took away and bombed (regions/days.js); `religions`: who joined or left one, and a law on it (religions/religions.js); `land` is the map's own, for them. `told`: results the AI was already given as facts, which stay as they were told unless
 // a line of his Action names that very vote. `settled`: results this skip's own events have told, which stay whatever else. `web`: what those of his web did, as this skip's own events have told it; `house`: what a house came to, the same.
 // One before the first day counts from it, and one with no day, or past the last, on the last. `fired`: the game's record of its
 // scenario's events, for those that put somebody in an office. `at`: the world as it stood on `from`, where `world` is a turn's end.
@@ -26,6 +26,7 @@
 import { calendarNewsOn } from "./calendarNews.js";
 import { addGameDays, compareGameDates, diffGameDays, isGameDate } from "./gameDates.js";
 import { movementsDay } from "./movements.js";
+import { religionsDay } from "./religions/religions.js";
 import { normalizeSums, statsDay, withSumsYours } from "./countrySums.js";
 import { leaderOf, leadersChanged, withNewLeader } from "./leadersChanged.js";
 import { faithDay } from "./regions/his/faith.js";
@@ -52,9 +53,9 @@ import { whereSaid } from "./regions/whereSaid.js";
 // (Those who follow him, by province: his alone, and never told to a skip.)
 const followersDay = (state, { date }) => { const world = faithDay(state.world, date, faithMap(state.world, date)); return world === state.world ? state : { ...state, world }; };
 // (Asked for when a day is run, not as this file loads: some of them play days ahead with this very loop, standoff.js.)
-const stepsOf = () => [warsDay, statsDay, standoffsDay, britishDay, headlinesDay, votesDay, keptDay, abroadDay, regionsDay, followersDay, movementsDay, unionDay, houseDay, webDay];
-const BY_DAY = ["stands", "pushes", "stats", "leaders", "staff", "wars", "regions", "kept"];
-const NONE = Object.freeze({ stands: [], pushes: [], stats: [], leaders: [], staff: [], wars: [], regions: [], kept: [] });
+const stepsOf = () => [warsDay, statsDay, standoffsDay, britishDay, headlinesDay, votesDay, keptDay, abroadDay, regionsDay, followersDay, movementsDay, religionsDay, unionDay, houseDay, webDay];
+const BY_DAY = ["stands", "pushes", "stats", "leaders", "staff", "wars", "regions", "kept", "religions"];
+const NONE = Object.freeze({ stands: [], pushes: [], stats: [], leaders: [], staff: [], wars: [], regions: [], kept: [], religions: [] });
 const list = (value) => (Array.isArray(value) ? value : []);
 const fold = (value) => String(value ?? "").replace(/\s+/g, " ").trim().toLowerCase().replace(/^the /, "");
 
@@ -99,7 +100,7 @@ const daysOf = function* (world, { from = "", to = "", beats = [], fired = null,
   let counted = null;
   for (const part of BY_DAY) for (const row of list(given[part])) {
     const date = dayOf(row);
-    if (!due.has(date)) due.set(date, { stands: [], pushes: [], stats: [], leaders: [], staff: [], wars: [], regions: [], kept: [] });
+    if (!due.has(date)) due.set(date, Object.fromEntries(BY_DAY.map((key) => [key, []])));
     due.get(date)[part].push({ ...row, date });
   }
   for (let n = 0, date = from; n <= days; date = next ? next(date, state.world) : addGameDays(from, n + 1), n = next ? diffGameDays(from, date) : n + 1) {

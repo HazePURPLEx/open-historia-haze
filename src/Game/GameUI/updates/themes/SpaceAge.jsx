@@ -9,6 +9,7 @@
 //   galaxy  the galaxy filling region by region by the game's own rules (Space/galaxy/NoticeGalaxy.jsx): press what they have found and it goes at that pace
 //   theirs  who else is up there: press who asks, and what he says to them
 //   vault   the Vault's door under the Moon, as its own card draws it: put the ring on and it opens
+//   weapons the two superweapons, as they look on their cards
 // With Reduce motion the way, and a level, is there at once. Flat shapes only: nothing is a gradient, nothing purple.
 import React, { useEffect, useMemo, useState } from "react";
 
@@ -209,7 +210,14 @@ const TheirsPage = ({ still, narrow }) => {
   );
 };
 
-const PAGES = { map: MapPage, tree: TreePage, earth: EarthPage, fleets: FleetsPage, green: GreenPage, you: YouPage, galaxy: GalaxyPage, theirs: TheirsPage, vault: VaultPage };
+// The two superweapons, as they look on their cards (works/WorkPicture.jsx has the same pictures).
+const WeaponsPage = ({ narrow }) => (
+  <div style={{ display: "grid", gap: narrow ? "0.7rem" : "1rem", gridTemplateColumns: narrow ? "minmax(0, 1fr)" : "minmax(0, 1fr) minmax(0, 1fr)" }}>
+    {[["The Sunderer", "sunderer"], ["The Errant Moon", "moon"]].map(([name, file]) => <img alt={name} key={file} src={`${import.meta.env?.BASE_URL || "/"}space-age/works/${file}.webp`} style={{ aspectRatio: "736 / 336", borderRadius: "12px", display: "block", objectFit: "cover", width: "100%" }} />)}
+  </div>
+);
+
+const PAGES = { map: MapPage, tree: TreePage, earth: EarthPage, fleets: FleetsPage, green: GreenPage, you: YouPage, galaxy: GalaxyPage, theirs: TheirsPage, vault: VaultPage, weapons: WeaponsPage };
 export default function SpaceAge({ banner, update }) {
   const still = useStill(), narrow = useNarrow(820), Page = PAGES[banner.scene] || TreePage;
   return (

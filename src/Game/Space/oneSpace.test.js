@@ -45,3 +45,9 @@ test("in a game run as a country the map has a card to look at, and nothing on i
   assert.match(map, /PAGES\.filter\(\(\[key\]\) => person \|\| TO_LOOK\.has\(key\)\)/); assert.match(map, /TO_LOOK = new Set\(\["", "countries"\]\)/);
   assert.doesNotMatch(card, /\bsaid\b|mutateWorldState|fortuneOf|program\.js/); assert.match(card, /othersOn\(world, place, when\.date\)/);
 });
+
+test("in a game that looks and does nothing, a region pressed has its own card, not the whole galaxy's under its name", () => {
+  const card = read("Game/Space/Looking.jsx");
+  assert.match(card, /return at\.region \? <Region n=\{at\.region\} \/> : <Galaxy go=\{go\} \/>;/);
+  assert.match(card, /function Region\(\{ n \}\) \{\n\s*const region = REGIONS\[n - 1\]/);
+});

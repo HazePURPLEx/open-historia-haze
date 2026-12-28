@@ -14,6 +14,7 @@ import { personStatRow, personStatValue, withPersonStat } from "../person.js";
 import { isProperty } from "../property.js";
 import { normalizeStrikes, STRIKES_KEPT_MOST } from "../strikes.js";
 import { techAtWork, withTechOnStat } from "../techAtWork.js";
+import { isGone } from "./age/gone.js";
 import { baseOn, clean, fold, handedOver, hasSpace, normalizeSpace, ROOM_AT_FIRST, satellitesOn, storySpace } from "./atWork.js";
 import { ENGINE_KEYS, journeyOf } from "./orbits.js";
 import { launchShare } from "./launchSite.js";
@@ -207,6 +208,7 @@ export const withCraft = (world, player, { kind = "probe", to = "", engine = "",
 // Somewhere to live. Its first six leave with it; more go as he sends them, and as there is room. `land`: which of a world's it goes to (lands.js); with none,
 // `site` and `good` as they are said.
 export const withBase = (world, player, { place = "moon", land = "", site = "", good = "", engine = "", name = "" } = {}, when) => {
+  if (isGone(world, place)) return { world, problem: "That world is gone. Only asteroids are left." };
   const at = land ? landAt(place, land) : null, there = at && homeAt(world, place, at.id); if ((land && !at) || there) return { world, problem: there ? `${there.name} is there already.` : "Choose where." };
   const needs = needsFor(world, place, { people: true, stay: true }), go = PLACES[place] ? waysTo(world, place, when.date, { people: true }).find((one) => !engine || one.engine === engine) : null, no = ready(world), cost = go ? priceOf.base(world, place, ROOM_AT_FIRST, when.date) : 0;
   if (no || needs.length || !go) return { world, problem: no || (needs.length ? `You need ${needs.join(" and ")} first.` : "Nothing you have can reach it.") };

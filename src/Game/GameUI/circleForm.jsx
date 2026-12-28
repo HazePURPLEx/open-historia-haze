@@ -12,10 +12,10 @@ import { CIRCLE_STATUSES, ROMANTIC_STAGES, STAGES, STANDINGS, doesOf, knowsAge }
 import { HEIGHT } from "../../runtime/appearance.js";
 import { FIGURE_LISTS, HAIR } from "../../runtime/firstLook.js";
 import { canRateLooks } from "../../runtime/household.js";
-import { realPolitician } from "../../runtime/inPower/index.js";
 import { drawnAs, hasOwnLook } from "../../runtime/lookAlone.js";
 import { useMade } from "../../runtime/makerKeep.js";
 import { MARK_LABEL } from "../../runtime/marks.js";
+import { portraitIn } from "../../runtime/personPhotos.js";
 import { WANT_MOST } from "../../runtime/wants.js";
 import { DateInput } from "./dateInput.jsx";
 import { unstaged } from "./people/model.js";
@@ -82,7 +82,7 @@ export const PersonForm = ({ person, busy, gameDate = "", household = null, onSa
   const tick = (key, label) => <label style={{ ...soft, alignItems: "center", display: "flex", gap: "0.4rem", gridColumn: "1 / -1" }}><input type="checkbox" checked={draft[key] === true} onChange={check(key)} /><span>{label}</span></label>;
   const together = draft.stage === "girlfriend" || draft.stage === "wife";
   const ready = String(draft.name || "").trim() && !busy;
-  const made = useMade("people"), was = person.name || draft.name, saved = hasOwnLook(made, was);
+  const made = useMade("people"), portraits = useMade("portraits"), was = person.name || draft.name, saved = hasOwnLook(made, was) || Boolean(portraitIn(portraits, was));
   const hers = together || ["talking", "dating"].includes(draft.stage) || Boolean(recordOf(household, was));
   return (
     <form onSubmit={(event) => { event.preventDefault(); if (ready) onSave(draft); }} style={{ display: "grid", gap: "1rem" }} data-oh-circle-form="">
@@ -92,7 +92,7 @@ export const PersonForm = ({ person, busy, gameDate = "", household = null, onSa
             type; one an age has been written of all the same has the box.) */}
         {ageless || hidden ? <div style={{ ...soft, alignContent: "start", display: "grid", gap: "0.15rem" }}><span>Age</span><b style={{ color: "#f4f1ea", padding: "0.35rem 0" }}>{MARK_LABEL[ageless ? "ageless" : young ? "child" : "adult"]}</b>{hidden && <span>You'll learn how old they are as you get to know them.</span>}</div> : <>
           {!draft.born && <Box label="Adult or child"><select value={draft.grown || ""} onChange={set("grown")} disabled={Boolean(person.id && person.grown)} style={field}><option value="">Not said</option><option value="adult">Adult</option><option value="child">Child</option></select></Box>}
-          <Box label="Age, if you know it (or the date or year they were born)">{text("born", 20)}</Box>
+          <Box label="Age, if you know it (or the date or year they were born)">{/* (`bornTyped`: he has typed an age, if only the one that is there: people/usePeople.js save.) */}<input value={draft.born || ""} maxLength={20} onChange={(event) => { const born = event.target.value; setDraft((was) => ({ ...was, born, bornTyped: true })); }} style={field} /></Box>
         </>}
         <Box label="Family from (a country)">{text("origin", 60)}</Box>
         <Box label="What they do" wide>{text("does", 200)}</Box>
@@ -150,7 +150,7 @@ export const PersonForm = ({ person, busy, gameDate = "", household = null, onSa
         {!young && <Box label="What they like" wide>{area("likes", 300)}</Box>}
         {!young && <Box label="What they won't do" wide>{area("limits", 300)}</Box>}
       </Part>
-      {!young && !realPolitician(was) && <FigureChoices figure={draft.figure} who={drawnAs(made, was, { hers })} saved={saved} onChange={(figure) => setDraft((now) => ({ ...now, figure }))} />}
+      {!young && <FigureChoices figure={draft.figure} who={drawnAs(made, was, { hers })} saved={saved} onChange={(figure) => setDraft((now) => ({ ...now, figure }))} />}
       <Part title="Working for you">
         <Box label="Do they work for you?">
           <select value={draft.works} onChange={set("works")} style={field}>

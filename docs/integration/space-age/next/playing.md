@@ -48,9 +48,11 @@ The base is any game of Rise to Power begun in the game itself **under the name 
 
 - **A day just before something:** copy the loop of `long-game.mjs`, go a month at a time, and write the world down before the month in which `settleSpace` tells of it (`done.ofAge`, by its `what`: `raid`, `pirates`, `storm`). Or set it in the game's `world.json` with the server stopped: a faction's `mood` under 30 makes a strike the next month.
 
-## Firefox
+## Firefox, no longer used
 
-The owner plays in it, so what draws is tried there too. No package manager has it here, but conda-forge does, and that host is usually allowed:
+**Don't test in Firefox any more (the owner, 28 December 2026).** The game is a Windows application, built on Chromium: test in Chromium, and in the Windows test client where you can. What follows is kept as history.
+
+No package manager has it here, but conda-forge does, and that host is usually allowed:
 
 1. Take the newest `firefox-*.conda` and `geckodriver-*.conda` from `https://conda.anaconda.org/conda-forge/linux-64/`. The names are in `repodata.json.zst` there.
 2. A `.conda` file is a zip. Inside is `pkg-*.tar.zst`: unpack it with Python's `zstandard` and `tarfile`.
@@ -66,7 +68,7 @@ python3 -I scripts/space-age/play/firefox.py wheel 120 45 560 430      # from th
 python3 -I scripts/space-age/play/firefox.py shot /tmp/a.png
 ```
 
-With `FIND_MAP` (`scripts/space-age/find-map.js`) put into the page, which the scripts here do by themselves, `window.ohSpace.at()` says where the view is. Read it at every picture to see that nothing locks or turns by itself. Its `lon` and `tilt` are in radians.
+With `FIND_MAP` (`scripts/space-age/find-map.js`) run in the page, `window.ohSpace.at()` says where the view is. Read it at every picture to see that nothing locks or turns by itself. Its `lon` and `tilt` are in radians.
 
 ## Before you say that a join is good
 
@@ -103,7 +105,7 @@ With `FIND_MAP` (`scripts/space-age/find-map.js`) put into the page, which the s
 - With a **real AI**: what it makes of factions, of the note on coming home, and of the facts line.
 - On a machine with a **graphics card**: how smooth it is, and what the skies and the ground look like at full speed.
 - **Fifty years by hand** in one game. Everything after about 2040 was looked at in games a script had made.
-- A faction that **leaves**, and winning it back. A governor of a star who breaks away.
+- A governor of a star who breaks away.
 - The Vault with the ring, on the newest version.
 - Two things at once that both want to end a skip, such as a famine and a choice that can't wait.
 
@@ -116,6 +118,29 @@ With `FIND_MAP` (`scripts/space-age/find-map.js`) put into the page, which the s
 - Each month of building was a line of its own in his ledger, which holds 300: three works over ten years would have pushed the rest of his money off it. It is one line a skip, and one row on the page.
 - The names of two works round the same star ran into each other.
 
+### The night of 28 December: a long game in Firefox
+
+Played on `187da8e04`: a new game from January 2016 to October 2020, to the Moon to live there, the Earth stopped, space alone to 2034, and home. Then an empire of 2091 with 169 colonies: a year, eleven years from a world 4,180 light years off, home. A city that leaves, and winning it back.
+
+- **Undo** of a year on Earth, a month, a year and ten years of space alone, and both ways home: `world.json` the same to the last byte, eleven times.
+- **From the Earth's map to the galaxy and back**, about sixty times: no lock, no turn by itself, never blank, and the page holds as much after 48 trips as after 12 (`trips` in `scripts/space-age/firefox/how.js`).
+- **Trap:** the first skip of a game made with `make-game.mjs` takes half a minute more. Its Earth was last brought up to date decades ago, and all of that is gone through once. It says nothing about speed.
+
+Mended, each with its test:
+
+- The ground he was on is kept while he is elsewhere. When something changed meanwhile it was drawn as the world he was over: the Moon with seas and grass, and without his base (`zoom/standing.js`).
+- Three presses led to a form that stayed shut: "Build one on the Earth", "Choose where they leave from", "Open a launch business".
+- "Your last order" named the sum and not the order.
+- "What you need next" told him to send 60 people where the card offers 10 or 100, and left the metal out of a Freighter's price.
+- "Streets can't load right now" lay over Space.
+- The year's page counted days from before the skip (371 in a year), and put eight payments under the words of one. It says "×8" now.
+- A region of the galaxy "is a homeworld": it has one. "Food for only less than a month". A warship at the pirates' star "Waiting for you". "Your 4017 days".
+
+Questions for the owner, nothing built:
+
+- Countries pay for places on his rockets before he has a launch site.
+- A governor on Automatic builds homes faster than farms, so ten years of space alone stopped in 2024 for lack of food. It mended that by itself within a year.
+
 ## Still open, worst first
 
 1. **Coming home, who leads.** Mended: the AI is asked who came after, since the owner's yes of 27 December ([everything-at-once.md](everything-at-once.md)). Not yet seen with a real AI.
@@ -124,7 +149,6 @@ With `FIND_MAP` (`scripts/space-age/find-map.js`) put into the page, which the s
 4. **Spare food and fuel have no use** late in the game: only metal and medicine can be sold. A question of the economy.
 5. **After many years away** "What changed for you" lists the votes of provinces from different elections without their dates.
 6. **Sums that read oddly late on:** 2,077 worlds in the galaxy bring £2.56m a month while Mars alone brings £2.56bn; a town of 2,000 people makes £265m; factions ask for £4m to £9m from somebody who earns billions.
-7. **The Cruiser at the pirates' star** says "Waiting for you" on the day it gets there. It ends them the day after; the card should say so.
-8. **A base of six becomes a city of 100,000** the moment it is made a colony, once City Seeds is found. The card doesn't say so beforehand.
+7. **A base of six becomes a city of 100,000** the moment it is made a colony, once City Seeds is found. The card doesn't say so beforehand.
 
 Everything else from the three lists of faults is mended; [small-faults.md](small-faults.md) says how.
