@@ -5,12 +5,14 @@
 import React, { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { fortuneOf } from "../../runtime/character.js";
 import { diffGameDays } from "../../runtime/gameDates.js";
-import { asColony, CALLINGS, chooses, colonyBy, colonyOn, DISTRICTS, gainOf, growthOf, mayChoose, metalOfDistrict, opensMore, plotOn, priceOfDistrict, readyOn, SHIPLOAD, withCalling, withColonyName, withDistrict, withoutNext, withSettlers, wouldDo } from "../../runtime/space/age/colony.js";
+import { asColony, CALLINGS, chooses, colonyBy, colonyOn, DISTRICTS, gainOf, growthOf, mayChoose, metalOfDistrict, opensMore, plotOn, priceOfDistrict, readyOn, SENDS, withCalling, withColonyName, withDistrict, withoutNext, withSettlers, wouldDo } from "../../runtime/space/age/colony.js";
 import { districtOf } from "../../runtime/space/age/districts.js";
 import { canGreen } from "../../runtime/space/age/green.js";
 import { landSaid, standsAt } from "../../runtime/space/age/lands.js";
 import { shipWait, soonerAt } from "../../runtime/space/age/shipWait.js";
 import { coloniesOf } from "../../runtime/space/age/standing.js";
+import { ranked } from "../../runtime/religions/religions.js";
+import { settlersShares } from "../../runtime/religions/settlers.js";
 import { ruleAt } from "../../runtime/space/age/governed.js";
 import { standsOn } from "../../runtime/space/age/plots.js";
 import { groundName } from "../../runtime/space/places.js";
@@ -38,6 +40,7 @@ export function ColonyCard({ at, world, when, go, ...more }) {
 
 function Colony({ id, world, colony, player, when, said, wanted, opens, go, map, onTree, onFactions }) {
   const { date } = when, now = useMemo(() => colonyOn(world, colony, date), [world, colony, date]), room = manySaid(now.room), [tab, setTab] = useState(opens), first = useMemo(() => chooses(world, colony, date), [world, colony, date]), { land } = standsAt(colony), holder = factionAt(world, colony.id), theirs = Boolean(holder?.left);
+  const follow = useMemo(() => { const shares = colony.people > 0 ? settlersShares(world, date) : null; return shares && ranked(world, shares)[0]; }, [world, colony, date]);
   // (What he pressed himself; until then, and after each thing he builds, what the colony needs most.)
   const [mine, setMine] = useState({ at: null, what: wanted }), at = mine.at ?? first?.at ?? -1, stands = colony.plots.find((one) => one.at === at), what = mine.what || (at === first?.at ? first.what : stands ? "" : first?.what || "homes");
   const act = (change, done) => void said.write((was) => { const own = asColony(was, id, date); return own.problem ? own : change(own.world, own.id); }, done), says = useRef(said);
@@ -53,6 +56,7 @@ function Colony({ id, world, colony, player, when, said, wanted, opens, go, map,
         <p>{now.stage.name}{land?.named && land.name !== colony.name ? ` in ${landSaid(land)}` : ""}, on {groundName(colony.place)}</p>
         <div className="oh-space-line"><span>Living there</span><b>{peopleSaid(colony.people)}</b></div>
         <div className="oh-space-line"><span>Homes for</span><b>{room}</b></div>
+        {follow && <div className="oh-space-line"><span>Religion</span><b data-no-translate="">{follow.name} {Math.round(follow.share)}%</b></div>}
         {!theirs && colony.people > now.room && <p className="oh-space-under">{HOMELESS}</p>}
         <div className="oh-space-line"><span>{theirs ? "Brings you, in trade" : "Makes"}</span><b>{moneySaid(now.made)} a month</b></div>
         {!theirs && now.costs > 0 && <div className="oh-space-line"><span>What it buys from the Earth</span><b>{moneySaid(now.costs)} a month</b></div>}
@@ -115,7 +119,7 @@ function People({ world, colony, player, when, now, said, act, go }) {
       <p className="oh-space-under">Parks bring more people, and farms more children.</p>
       <FromResearch of={["come", "colonyKeep", "colonyMoney", "aloft"]} />
       {colony.coming.map((one, n) => <p key={`${one.on}:${n}`} className="oh-space-under">{peopleSaid(one.people)}, there on <span data-no-translate="">{daySaid(one.on)}</span></p>)}
-      {way && <div className="oh-colony-list">{[10, SHIPLOAD].map((many) => { const price = priceOf.people(world, colony.place, many, date), poor = Number.isFinite(holds) && holds !== null && holds < price; return <button type="button" className="oh-win-row" key={many} disabled={said.busy || poor} onClick={() => act((was, own) => withSettlers(was, player, { colony: own, many }, { date }))}><span>Send {many} people<i>There on <span data-no-translate="">{daySaid(way.arrives)}</span></i></span><em>{moneySaid(price)}</em></button>; })}</div>}
+      {way && <div className="oh-colony-list">{SENDS.map((many) => { const price = priceOf.people(world, colony.place, many, date), poor = Number.isFinite(holds) && holds !== null && holds < price; return <button type="button" className="oh-win-row" key={many} disabled={said.busy || poor} onClick={() => act((was, own) => withSettlers(was, player, { colony: own, many }, { date }))}><span>Send {many} people<i>There on <span data-no-translate="">{daySaid(way.arrives)}</span></i></span><em>{moneySaid(price)}</em></button>; })}</div>}
       {way && left - coming < 10 && left > 0 && <p className="oh-space-under">{left > coming ? <>There are homes for {(left - coming).toLocaleString("en-GB")} more. Nobody is turned away, but they live close together.</> : <>Those on their way take the last homes. Nobody is turned away, but they live close together.</>}</p>}
     </article>
     <Governor world={world} post={colony.place} when={when} said={said} write={(change, done) => act((was) => change(was), done)} onUp={(post) => go(whoGoes(post))} />

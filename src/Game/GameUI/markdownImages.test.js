@@ -53,7 +53,7 @@ test("the game's own server is not a picture shelf: nothing under /api/ is fetch
     for (const src of [
         "/api/hub/file?url=https://github.com/someone/repo/releases/download/v1/x.png",
         "/API/hub/file?url=https://github.com/x",
-        "api/presence",
+        "api/log",
         "/x/../api/log",
         "http://127.0.0.1:3000/api/app-kind",
         "/api",

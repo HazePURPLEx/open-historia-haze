@@ -6,7 +6,8 @@ import http from "node:http"; import {createRequire} from "node:module"; import 
 const {chromium}=createRequire(process.env.PLAYWRIGHT||import.meta.url)("playwright");
 const DIR=process.env.OH_PLAY||"/tmp/oh-play", port=+process.argv[2]||4600, dir=`${DIR}/browser`; fs.mkdirSync(`${DIR}/shots`,{recursive:true});
 const ctx=await chromium.launchPersistentContext(dir,{viewport:{width:1600,height:900},args:["--use-gl=swiftshader","--enable-unsafe-swiftshader","--ignore-gpu-blocklist"]});
-await ctx.addInitScript(FIND_MAP); await ctx.addInitScript(()=>{ if(!localStorage.getItem("ai_fallback_list")&&location.port){ localStorage.setItem("api_provider","openai-compatible"); localStorage.setItem("openai_compatible_endpoint","http://localhost:4555/v1"); localStorage.setItem("openai_compatible_model","pretend"); localStorage.setItem("openai_compatible_api_key","x"); } });
+await ctx.addInitScript({content:FIND_MAP});
+await ctx.addInitScript(()=>{ if(!localStorage.getItem("ai_fallback_list")&&location.port){ localStorage.setItem("api_provider","openai-compatible"); localStorage.setItem("openai_compatible_endpoint","http://localhost:4555/v1"); localStorage.setItem("openai_compatible_model","pretend"); localStorage.setItem("openai_compatible_api_key","x"); } });
 const S={log:[],page:ctx.pages()[0]||await ctx.newPage(),ctx,vars:{}};
 const hook=p=>{p.on("console",m=>{if(m.type()==="error"||m.type()==="warning")S.log.push(m.type()+": "+m.text().slice(0,400))});p.on("pageerror",e=>S.log.push("PAGEERROR "+String(e.stack||e).slice(0,700)));p.on("dialog",d=>{S.log.push("DIALOG "+d.message());d.accept()});p.on("response",r=>{if(r.status()>=400)S.log.push(r.status()+" "+r.url())})};hook(S.page);
 const sleep=ms=>new Promise(r=>setTimeout(r,ms));

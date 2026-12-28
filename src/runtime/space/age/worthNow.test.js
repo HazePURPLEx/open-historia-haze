@@ -43,3 +43,9 @@ test("after a skip what was found is a part of its own, each with what it does, 
   const before = knowing([]), after = withFound(before, ["Rocketry", "Better Seeds", "Reusable Rockets", "Strong Glass"], "2016-04-20").world, { parts } = withWhatChanged(before, after, { from: DAY.replace("05", "04"), to: DAY, round: 1, player: "Him" }).whatChanged;
   const found = parts.find(({ system }) => system === "found"); assert.equal(found.lines.length, 3); assert.match(found.lines[0], /^Reusable Rockets: Rockets that land/); assert.equal(parts.some(({ system }) => system === "space"), false);
 });
+
+test("the press opens the very form it names: where they leave from, and the launch business", () => {
+  const space = (names, own) => worthNow(knowing(names, own), names.at(-1), DAY).go.space, site = { name: "Kourou", lng: -52, lat: 5, own: true };
+  assert.deepEqual(space(["Rocketry"]), { place: "orbit", form: "site" }); assert.deepEqual(space(["Rocketry"], { site }), { place: "orbit" });
+  assert.deepEqual(space(["Rocketry", "Reusable Rockets"]), { place: "orbit", form: "site" }); assert.deepEqual(space(["Rocketry", "Reusable Rockets"], { site }), { place: "orbit", form: "business" }); assert.deepEqual(space(["Rocketry", "Reusable Rockets"], { site, business: { since: "2016-01-01" } }), { place: "orbit" });
+});

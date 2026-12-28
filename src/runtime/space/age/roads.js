@@ -11,7 +11,9 @@ import { lightYears, starOf } from "./stars.js";
 
 export { starOf };
 // Where something is, by its key or by a colony's id: "" where there is no such place.
-export const placeOf = (world, key) => { if (key === "orbit" || key === "earth") return "earth"; if (placeAt(key)) return key; return ageOf(world).colonies.find((one) => one.id === key)?.place || ""; };
+// (By a list of the colonies' ids, as every fleet of his is looked for each time anything changes.)
+const places = new WeakMap(), placesById = (colonies) => { if (!places.has(colonies)) places.set(colonies, new Map(colonies.map((one) => [one.id, one.place]))); return places.get(colonies); };
+export const placeOf = (world, key) => { if (key === "orbit" || key === "earth") return "earth"; if (placeAt(key)) return key; return placesById(ageOf(world).colonies).get(key) || ""; };
 // (By a world, the first he has there. The one in a land of it is settled.js's homeAt.)
 export const colonyAt = (world, key) => { const { colonies } = ageOf(world); return colonies.find((one) => one.id === key) || (key ? colonies.find((one) => one.place === key) : null) || null; };
 // In the middle of a sentence: "the Earth", "Mars", "Ares".
@@ -31,7 +33,10 @@ export const engineKey = (world, date) => { const all = fleetEngines(world, date
 const NEAR_DAYS = Object.freeze({ rocket: 259, nuclear: 166, fusion: 30 });
 const leg = (leaves, days, engine) => ({ leaves, arrives: addGameDays(leaves, days), engine });
 // The soonest road there for whoever is ready on a day: { leaves, arrives, engine }, or null. `goods`: only things go, no ships (First Wormhole).
-export const roadOn = (world, from, to, date, { goods = false } = {}) => {
+// (At the Sun the Errant Moon stands among the asteroids.)
+const BELT = "m:sun", spot = (place) => (place === BELT ? "ceres" : place);
+export const roadOn = (world, one, other, date, { goods = false } = {}) => {
+  const from = spot(one), to = spot(other); if (from && from === to && one !== other) return leg(date, 1, bestEngine(world, date));
   if (!from || !to || from === to || [from, to].some((one) => one !== "earth" && !placeAt(one))) return null;
   if (knows(world, "The Far Door", date) || (goods && knows(world, "First Wormhole", date))) return leg(date, 0, bestEngine(world, date));
   const engines = fleetEngines(world, date), star = [starOf(from), starOf(to)];
