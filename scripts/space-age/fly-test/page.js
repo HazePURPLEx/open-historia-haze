@@ -2,7 +2,9 @@
 // Not part of the game: build.mjs makes one small page of it, to try the flying. The ship, the Earth and the shooting are src/Game/Space/fly.
 import { SHIPS } from "../../../src/Game/Space/fly/flight.js";
 import { createFly } from "../../../src/Game/Space/fly/scene.js";
-import { pointsOf } from "../../../src/Game/Space/world/worldMaps.js";
+import { placeToFly } from "../../../src/Game/Space/fly/places.js";
+import { barsNow } from "../../../src/Game/Space/world/worldLook.js";
+import { asFound } from "../../../src/runtime/space/age/green.js";
 
 const $ = (id) => document.getElementById(id), space = $("space"), over = $("over"), pen = over.getContext("2d"), GOLD = "#dba94c", RED = "#ff7a5c", INK = "#f1f4f6";
 const KEYS = { KeyW: "ahead", KeyS: "back", KeyA: "left", KeyD: "right", ShiftLeft: "boost", ShiftRight: "boost" }, held = {}, pointer = { x: 0, y: 0 }, number = new Intl.NumberFormat("en-GB");
@@ -27,7 +29,7 @@ const mark = ({ marks, home, ready }) => {
   // (The big gun takes a second to load again: the ring round the pointer fills as it does.)
   if (fly.state.ship === "anvil" && ready < 1) { pen.strokeStyle = "#8fbfff"; pen.lineWidth = 3; pen.beginPath(); pen.arc(x, y, 23, -Math.PI / 2, -Math.PI / 2 + ready * Math.PI * 2); pen.stroke(); }
 };
-const write = ({ speed, high, low, hits }) => { $("speed").textContent = `Speed ${number.format(Math.round(speed))} km a second · ${number.format(Math.round(high / 10) * 10)} km above the Earth`; $("hits").textContent = `Drones shot down: ${hits.drone} · Asteroids broken: ${hits.rock}`; $("low").hidden = !low; };
+const write = ({ speed, high, over, low, hits }) => { $("speed").textContent = `Speed ${number.format(Math.round(speed))} km a second · ${number.format(Math.round(high / 10) * 10)} km above ${over}`; $("hits").textContent = `Drones shot down: ${hits.drone} · Asteroids broken: ${hits.rock}`; $("low").hidden = !low; };
 
 const turn = (now) => {
   requestAnimationFrame(turn); const real = (now - before) / 1000, dt = Math.min(0.05, Math.max(0, real)); before = now;
@@ -37,9 +39,11 @@ const turn = (now) => {
 };
 
 const start = async () => {
+  window.flown = () => fly;
   try {
-    const [heights, base, clouds, towns] = await Promise.all([pointsOf("earth/heights.webp"), pointsOf("earth/base.webp"), pointsOf("earth/clouds.webp"), fetch("earth/towns.json").then((answer) => answer.json())]);
-    fly = createFly(space, { maps: { heights, base, clouds }, towns, calm: window.matchMedia("(prefers-reduced-motion: reduce)").matches });
+    // (Another world than the Earth: its key after a #, as "#mars", and with four numbers how green it is, "#mars::80,90,80,70".)
+    const [key = "", bars = ""] = decodeURIComponent(location.hash.slice(1)).split("::"), place = await placeToFly({ place: key || "earth", bars: barsNow(bars ? bars.split(",").map(Number) : asFound(key)), towns: await fetch("earth/towns.json").then((answer) => answer.json()) });
+    fly = createFly(space, { place, calm: window.matchMedia("(prefers-reduced-motion: reduce)").matches });
   } catch (error) { console.error(error); $("said").textContent = "The picture could not be started. It needs a browser with 3D graphics (WebGL 2) turned on."; return; }
   for (const [key, one] of Object.entries(SHIPS)) { const button = document.createElement("button"); button.type = "button"; button.dataset.ship = key; for (const [tag, said] of [["b", one.name], ["span", one.what], ["span", one.gun]]) { const line = document.createElement(tag); line.textContent = said; button.append(line); } button.addEventListener("click", () => { fly.choose(key); onShips(); }); $("ships").append(button); }
   onShips(); size(); $("wait").hidden = true; $("pick").hidden = false; $("fly").focus();

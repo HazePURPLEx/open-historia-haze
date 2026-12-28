@@ -1,7 +1,7 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
 import * as THREE from "three";
-import { changeShip, createFlight, EARTH, LOWEST, metAt, SHIPS, step } from "./flight.js";
+import { changeShip, createFlight, EARTH, groundAt, LOWEST, metAt, nearest, SHIPS, step } from "./flight.js";
 
 const still = { x: 0, y: 0 }, dt = 1 / 60, frontOf = (state) => new THREE.Vector3(0, 0, -1).applyQuaternion(state.turn);
 const aimAt = (state, goal) => ({ from: state.at.clone(), way: (goal ? goal.at.clone().sub(state.at) : frontOf(state)).normalize() });
@@ -34,3 +34,8 @@ test("nothing is shot through the Earth, and nothing is left behind", () => {
   const far = createFlight(); fly(far, { ahead: true, boost: true }, 25); assert.ok(far.targets.every((one) => one.at.distanceTo(far.at) < 1250)); assert.ok(far.targets.filter((one) => one.kind === "drone").length >= 6);
 });
 test("another ship takes its place where it is", () => { const state = createFlight(), at = state.at.clone(); fly(state, { fire: true }, 0.3); changeShip(state, "anvil"); assert.equal(state.ship, "anvil"); assert.equal(state.shots.length, 0); assert.ok(state.at.distanceTo(at) < 1); });
+test("round another world he keeps over its ground, and over the one beside it", () => {
+  const V = (...at) => new THREE.Vector3(...at), balls = [{ at: V(), r: 300, low: 12, km: 8 }, { at: V(0, 0, -3000), r: 1200, low: 90, km: 40 }], state = createFlight({ at: [0, 0, -420], ahead: [0, 0, -1], balls }); state.targets = [];
+  assert.equal(nearest(state, V(0, 0, 360)).high, 60); assert.equal(nearest(state, V(0, 0, -1700)).ball, balls[1]);
+  fly(state, { ahead: true, boost: true }, 12); assert.ok(nearest(state, state.at).ball === balls[1] && nearest(state, state.at).high >= 90 - 1e-6); assert.ok(state.low); assert.equal(groundAt(state, V(0, 0, 400), V(0, 0, -1)), 100);
+});

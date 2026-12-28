@@ -26,6 +26,8 @@ export const NUMBERS = Object.freeze([
   { id: "n-moon-build", usual: 6, none: 0, text: "The Errant Moon takes {n} years to build." },
   { id: "n-moon-room", usual: 1, text: "The Errant Moon has room for this many billion people: {n}." },
   { id: "n-moon-regions", usual: 10, none: 0, text: "You need {n} regions of the galaxy to build the Errant Moon." },
+  { id: "n-own-ship-price", usual: 50, none: 0, text: "Each ship you buy to fly yourself costs £{n} million." },
+  { id: "n-own-ship-needs", usual: 1, only: true, text: "To buy a ship you fly yourself you need Life Support and a launch site of your own." },
   { id: "n-moon-war", usual: 500, none: 0, text: "In a war on the Earth, the Errant Moon counts as {n} Cruisers while it is at the Sun." },
   { id: "n-bodies", usual: 2, text: "A time skip founds at most {n} new government bodies by itself." },
 ]);

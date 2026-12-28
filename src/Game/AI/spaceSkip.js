@@ -7,6 +7,8 @@ import { assertCampaignUnchanged } from "../../runtime/campaignGuard.js";
 import { mutateCanonicalTurnState, mutateWorldState, readGameStateBundle, readInterceptsState } from "../../runtime/gameState.js";
 import { playerIsPerson } from "../../runtime/groups.js";
 import { himOn } from "../../runtime/space/age/him.js";
+import { withOwnTrip } from "../../runtime/space/age/pilot.js";
+import { ageOf } from "../../runtime/space/age/record.js";
 import { cantStop, goingHome, settleSpaceSlowly, stepsAhead, stoppedOf, withEarthGoing, withEarthStopped } from "../../runtime/space/age/stopped.js";
 import { withSpaceChanged } from "../../runtime/whatChanged.js";
 import { beginYears, endYears, yearsAt } from "../Space/yearsGoing.js";
@@ -77,6 +79,23 @@ export const skipInSpace = async ({ step = 0, onProgress, signal } = {}) => {
   const campaignId = activeCampaignId(), bundle = await readyGame(), way = stoppedOf(bundle.world) && stepsAhead(bundle.world, bundle.game.gameDate)[step];
   if (!way) throw new Error("The Earth isn't stopped.");
   return busy(() => skipTo(bundle, way.to, { onProgress, signal, campaignId }));
+};
+
+// He flies his own ship to another world (runtime/space/age/pilot.js): the days of the way go by in space only, and the Earth stops as he leaves it. With no `place` he goes on with the
+// way he is on, where something needed him in the middle of it. It makes no request.
+export const flyToWorld = async ({ place = "", onProgress, signal } = {}) => {
+  const campaignId = activeCampaignId(), bundle = await readyGame(), { game } = bundle, date = game.gameDate, when = { date, round: game.round || 1, player: game.country };
+  const { world, due, problem } = place ? withOwnTrip(bundle.world, place, when) : { world: bundle.world, due: ageOf(bundle.world).him?.due };
+  if (problem) throw new Error(problem);
+  if (!place && !(stoppedOf(world) && due > date)) throw new Error("You are not on your way anywhere.");
+  return busy(async () => {
+    // (The day he left the Earth itself is kept, to go back to whatever comes of it.)
+    if (!stoppedOf(bundle.world) && !(await keep(campaignId, bundle, { left: true })).saved) throw new Error("This day could not be kept to come back to, so you stayed where you are.");
+    if (due > date) return skipTo(bundle, due, { onProgress, signal, campaignId, start: world });
+    assertCampaignUnchanged(campaignId, activeCampaignId());
+    await mutateWorldState((now) => withOwnTrip(now, place, when).world);
+    return readGameStateBundle({ force: true });
+  });
 };
 
 // The Earth goes on: from up there, or once he is home (`fly`), a turn of space only of its own where the way takes time. Then all it missed, in one skip.
