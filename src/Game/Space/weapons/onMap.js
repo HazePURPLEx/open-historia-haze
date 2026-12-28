@@ -4,10 +4,10 @@
 import { ageOf } from "../../../runtime/space/age/record.js";
 import { moonPlace } from "../../../runtime/space/age/stars.js";
 
-// { gone: { place: day }, moon: { star, place, name, id } | null, ships: [{ id, name, star, place }], roads: [{ id, name, kind, leg }] }. (One that is being built isn't there yet.)
+// { gone: { place: day }, were: { place: its bars that day }, moon: { star, place, name, id } | null, ships: [{ id, name, star, place }], roads: [{ id, name, kind, leg }] }. (One that is being built isn't there yet.)
 export const weaponsSeen = (world, date) => {
-  const { weapons, gone } = ageOf(world), done = weapons.filter(({ on }) => on && on <= date), here = done.filter(({ leg }) => !leg), moon = here.find(({ kind }) => kind === "moon");
-  return { gone, moon: moon ? { id: moon.id, star: moon.at, place: moonPlace(moon.at), name: moon.name } : null, ships: here.filter(({ kind }) => kind === "sunderer").map(({ id, name, at, aim }) => ({ id, name, star: at, place: aim?.place || "" })), roads: done.filter(({ leg }) => leg).map(({ id, name, kind, leg }) => ({ id, name, kind, leg })) };
+  const { weapons, gone, were } = ageOf(world), done = weapons.filter(({ on }) => on && on <= date), here = done.filter(({ leg }) => !leg), moon = here.find(({ kind }) => kind === "moon");
+  return { gone, were, moon: moon ? { id: moon.id, star: moon.at, place: moonPlace(moon.at), name: moon.name } : null, ships: here.filter(({ kind }) => kind === "sunderer").map(({ id, name, at, aim }) => ({ id, name, star: at, place: aim?.place || "" })), roads: done.filter(({ leg }) => leg).map(({ id, name, kind, leg }) => ({ id, name, kind, leg })) };
 };
 
 // How large the ship is beside a world of one, how far over the middle of that world its bow is, and the way to it: to the left, up, and a little towards him.

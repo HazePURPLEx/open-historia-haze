@@ -109,9 +109,9 @@ export const withGone = (world, place, day, by = "") => {
   const near = ageOf(next).colonies.filter((one) => !ids.has(one.id) && !leftWith(next, one.id)).map((one) => ({ one, far: starOn(one.place) === star ? 0 : lightYears(starOf(place), starOf(one.place)) ?? Infinity })).sort((a, b) => a.far - b.far || b.one.people - a.one.people || a.one.id.localeCompare(b.one.id))[0]?.one;
   const touches = (key) => key === place || ids.has(key);
   next = withAge(next, (age) => {
-    const colonies = age.colonies.filter((one) => !ids.has(one.id)).map((one) => (one.id === near?.id && people ? { ...one, coming: [...(one.coming || []), { people, on: day }] } : one)), stars = new Set(["sun", ...colonies.map((one) => starOn(one.place))]), { [place]: _green, ...worlds } = age.worlds, { [place]: _post, ...posts } = age.posts;
+    const colonies = age.colonies.filter((one) => !ids.has(one.id)).map((one) => (one.id === near?.id && people ? { ...one, coming: [...(one.coming || []), { people, on: day }] } : one)), stars = new Set(["sun", ...colonies.map((one) => starOn(one.place))]), { [place]: green, ...worlds } = age.worlds, { [place]: _post, ...posts } = age.posts;
     return {
-      gone: { ...age.gone, [place]: day }, colonies, worlds, posts, yards: age.yards.filter(({ at }) => !ids.has(at)), routes: (age.routes || []).filter(({ from, to }) => stars.has(from) && stars.has(to)),
+      gone: { ...age.gone, [place]: day }, ...(green?.bars ? { were: { ...age.were, [place]: green.bars } } : {}), colonies, worlds, posts, yards: age.yards.filter(({ at }) => !ids.has(at)), routes: (age.routes || []).filter(({ from, to }) => stars.has(from) && stars.has(to)),
       // (A fleet with an order there waits for him; one that is on its way comes to the field that is left.)
       fleets: age.fleets.map((one) => { if (![one.order?.from, one.order?.to].some(touches)) return one; const { order: _order, aboard: _aboard, round: _round, ...rest } = one; return rest; }),
       factions: age.factions.map((one) => { const of = (one.of || []).filter((key) => !touches(key)); return { ...one, of, mood: Math.max(0, (Number(one.mood) || 0) - ruleNumber(world, "n-sunderer-mood")), all: (one.of || []).length && !of.length }; }).filter(({ all }) => !all).map(({ all: _all, ...one }) => one),

@@ -70,8 +70,10 @@ export function WeaponsHere({ world, when, said, star, go }) {
 }
 
 const needSaid = ({ lacks, regions }) => [lacks.tech, lacks.regions > 0 && `${regions} regions`].filter(Boolean).join(" and ");
+// On the card of the technology that opens one.
+export const OpensWeapon = ({ name, world, date }) => weaponKinds(world, date).filter(({ tech }) => tech === name).map((one) => <p key={one.key} className="oh-space-under">{`${one.regions ? `With ${one.regions} regions of the galaxy you can build` : "You can build"} ${one.name.replace(/^The /, "the ")}. ${one.brings}`}</p>);
 export function AllWeapons({ world, when, go }) {
-  if (!Object.keys(ageOf(world).regions).length) return null; const kinds = weaponKinds(world, when.date).filter(({ status }) => status !== "had"), his = weaponsIn(world); if (!kinds.length && !his.length) return null;
+  const kinds = weaponKinds(world, when.date).filter(({ status }) => status !== "had"), his = weaponsIn(world); if (!kinds.length && !his.length) return null;
   return <article className="oh-works">
     <small>Superweapons</small>
     {his.map((one) => <button type="button" key={one.id} className="oh-win-row oh-space-find" data-his={one.on ? "" : undefined} onClick={() => go({ star: one.at, level: 2 })}><span>{one.name}</span><em>{!one.on ? `${Math.round(((one.paid || 0) / one.months) * 100)}% built` : one.leg ? `On its way to ${starSaid(one.leg.to)}` : `At ${starSaid(one.at)}`}</em></button>)}
