@@ -10,3 +10,4 @@
 .oh-jobs li > b { font-size: 1.05rem; grid-column: 1; line-height: 1.25; }
 .oh-jobs li > strong { color: var(--gold, #d6a54b); font-size: 1.1rem; font-variant-numeric: tabular-nums; grid-column: 2; grid-row: 1 / span 2; }
 .oh-jobs li > .oh-space-go { margin-top: .5rem; }
+.oh-jobs-good::first-letter { text-transform: uppercase; }
