@@ -40,7 +40,7 @@ The Advisor can't give these orders yet. That takes new words for the AI, which 
 
 - All 535 space tests pass, 12 of them new (`wares.test.js`, `relics.test.js`).
 - Skips cut up and Undo: the four scripts in `scripts/space-age/check/` now use the goods as well. About 270 random plays, no fault.
-- Played in the game in Chromium: each good used, seeds taken back, and one month skipped.
+- Played in the game in Chromium: each good used, seeds taken back, and four months skipped with the stand-in AI (seeds came in on the 1st, and a relic was dug up).
 - `src/runtime/rules/rules.test.js` test 1 (the list of what the AI is told) fails, and failed on `91f027318` before this work. `build.mjs` was not run.
 - The whole suite of the game was not run.
 - Not played: a new game all the way there. The test game (2034) was given its seeds, crystals and relics by hand, so how long they take to earn is only worked out by script.
