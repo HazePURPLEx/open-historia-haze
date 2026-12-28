@@ -8,13 +8,14 @@ import { addGameDays, compareGameDates, diffGameDays, formatGameDateReadable, is
 import { SIZES, readPowerLine } from "./powerLines.js";
 import { armyOf, armyText, conditionWord } from "./warForces.js";
 import { contentWarId, mintWarId } from "./warRecord.js";
-import { armyGrammar, awayOf, forcesOf, formNow, HELP, membersNow, ownWar, partIn, partText, toSend, whoGoes, whyNobody } from "./hisPart.js";
+import { sumIn } from "./hisActionLines.js";
+import { armyGrammar, awayOf, forcesOf, formNow, HELP, membersNow, neededFor, ownWar, partIn, partText, toSend, whoGoes, whyNobody } from "./hisPart.js";
 import { normalizeFormations, withFormation } from "./formations.js";
 import { normalizeUnits, readyOf, unitNamed } from "./units.js";
 import { normalizeWarOrders } from "./warOrders.js";
 import { designOf, settleUnits, unitsGrammar, unitsSaid } from "./unitsMade.js";
 import { hiddenDays, hisArmies, isOwn, isQuiet, isTold, leadsOf, liveWars, normalizeFight, ownArmy, sideIn, standingOf, takenByHim } from "./wars.js";
-import { withThe } from "./withThe.js";
+import { warSaid, withThe } from "./withThe.js";
 
 const list = (value) => (Array.isArray(value) ? value : []);
 const clean = (value) => String(value ?? "").replace(/\s+/g, " ").trim();
@@ -170,9 +171,19 @@ export const splitArmyLines = (world, lines, { events = [], orders = [], from = 
   const written = list(lines).map(String), mine = written.filter(dayOf).sort((a, b) => compareGameDates(dayOf(a), dayOf(b)) || rank(a) - rank(b));
   // (And whoever an Action has sent somewhere is there, and free for nothing else.)
   const goes = (op, as) => { ops.push(op); now = { ...now, warOrders: [...normalizeWarOrders(now?.warOrders), ...normalizeWarOrders([{ ...op, do: as, id: `said-${ops.length}` }])] }; };
+  // How many an Action's line says, "10,000" or "10 thousand"; 0 where it gives no figure.
+  const figureOf = (row) => Math.max(0, Math.round(sumIn(row.count))), sentBy = new Set();
+  // Whoever an Action of his sends goes as he wrote it: those he hasn't got, or not yet, are his that day (BUGS.md B-585).
+  const goingBy = (row, date) => {
+    const needed = neededFor(now, row, date, figureOf(row));
+    if (needed.length) { units.push(...needed); now = settleUnits(now, "", needed).world; }
+    return whoGoes(now, row, date, { figure: figureOf(row) });
+  };
   for (const line of written.map((one) => (dayOf(one) ? mine.shift() : one))) {
     const row = readPowerLine(line);
     if (row?.kind !== "army") { rest.push(line); continue; }
+    // (The same sending written twice for one Action is one.)
+    if (dayOf(line) && ["send", "march"].includes(row.do)) { if (sentBy.has(clean(line))) continue; sentBy.add(clean(line)); }
     const his = Boolean(row.action) && ordered.has(row.action) && dates.has(row.action), no = (why) => refused.push({ line, why, his });
     const said = his ? dates.get(row.action) : clean(row.on), date = isGameDate(said) && compareGameDates(said, from) >= 0 && (!to || compareGameDates(said, to) <= 0) ? said : to;
     if (row.do === "start") {
@@ -189,7 +200,7 @@ export const splitArmyLines = (world, lines, { events = [], orders = [], from = 
     // makes them when it is saved: unitsMade.js settleUnits.)
     if (["make", "lose"].includes(row.do)) {
       if (!his) { no("It names no Action of his that was carried out."); continue; }
-      const one = { do: row.do, date, count: row.count || (row.do === "make" ? "1" : ""), ...(row.do === "make" ? { design: designOf(row) } : { name: row.name }) }, done = settleUnits(now, "", [one]);
+      const one = { do: row.do, date, count: figureOf(row) ? String(figureOf(row)) : row.count || (row.do === "make" ? "1" : ""), ...(row.do === "make" ? { design: designOf(row) } : { name: row.name }) }, done = settleUnits(now, "", [one]);
       if (done.problems.length) { no(done.problems[0]); continue; }
       // (Those he let go who were away at a war are gone from there too.)
       if (row.do === "lose") { const unit = unitNamed(normalizeUnits(now?.hisUnits), row.name), all = readyOf(unit), away = awayOf(now, unit.name), gone = all - readyOf(unitNamed(normalizeUnits(done.world.hisUnits), row.name)), fewer = gone - Math.max(0, all - away); if (fewer > 0) ops.push({ do: "fewer", date, id: unit.id, count: fewer }); }
@@ -208,7 +219,7 @@ export const splitArmyLines = (world, lines, { events = [], orders = [], from = 
     }
     // An army of his own takes a country on, by an Action of his: whatever weapons it has, and whoever stands by it.
     if (row.do === "march") {
-      const target = countryOn(world, row.country), going = his && target ? whoGoes(now, row, date) : [];
+      const target = countryOn(world, row.country), going = his && target ? goingBy(row, date) : [];
       if (!his) { no("It names no Action of his that was carried out."); continue; }
       if (!target) { no(`"${clean(row.country) || "?"}" isn't a country on the map.`); continue; }
       if (!going.length) { no(whyNobody(now, row.name, date)); continue; }
@@ -227,8 +238,8 @@ export const splitArmyLines = (world, lines, { events = [], orders = [], from = 
     }
     // (His own, sent by an Action of his: counted from what he has, as when he tells his Advisor.)
     if (row.do === "send") {
-      const going = his && clean(row.name) ? whoGoes(now, row, date) : [];
       if (side < 0) { no(`${clean(row.country) || "Nobody"} is on neither side of ${war.title}.`); continue; }
+      const going = his && clean(row.name) ? goingBy(row, date) : [];
       if (!going.length) { no(his ? clean(row.name) ? whyNobody(now, row.name, date) : "It doesn't say who goes." : "It names no Action of his that was carried out."); continue; }
       for (const one of going) goes({ do: "help", date, war: war.id, side, by: "", his: true, ...toSend(one, one.goes) }, "send");
       continue;
@@ -246,7 +257,7 @@ export const splitArmyLines = (world, lines, { events = [], orders = [], from = 
 const storyCard = (world, war, date) => {
   const over = war.status === "ended", yours = over ? [] : partIn(world, war, { date });
   return {
-    id: war.id, title: war.title, since: war.startedDate, over, open: yours.length > 0, held: "", why: [], friends: [], armies: [], yours, told: true, leads: leadsOf(war).filter((name) => countryOn(world, name)), news: [], last: war.startedDate,
+    id: war.id, title: war.title, said: warSaid(war), since: war.startedDate, over, open: yours.length > 0, held: "", why: [], friends: [], armies: [], yours, told: true, leads: leadsOf(war).filter((name) => countryOn(world, name)), news: [], last: war.startedDate,
     how: over ? `Over since ${dayYear(war.endedDate)}${war.note ? `: ${war.note}` : ""}.` : [`Since ${dayYear(war.startedDate)}.`, war.cause ? `${clean(war.cause).replace(/[.]$/, "")}.` : "", war.status === "ceasefire" ? "There's a ceasefire, on paper." : ""].filter(Boolean).join(" "),
   };
 };
@@ -264,21 +275,21 @@ export const warsChanged = (before, after) => {
   return list(after?.wars).flatMap((war) => {
     const fight = normalizeFight(war.fight), was = had.get(war.id), old = normalizeFight(was?.fight);
     if (!fight || (was && !["active", "ceasefire"].includes(was.status))) return [];
-    const own = war.own === true, target = leadsOf(war)[1];
+    const own = war.own === true, target = leadsOf(war)[1], said = warSaid(war);
     const { rows } = happened({ ...war, fight }, { from: old?.on || "" }), ground = rows.filter((one) => ["took", "freed"].includes(one.did)), held = heldText({ ...war, fight });
     const back = rows.filter((one) => one.did === "home").map((one) => `${one.who} came home from the war, worn out.`).join(" ");
-    const news = war.status === "ended" ? `${war.title} is over${war.note ? `: ${war.note}` : ""}.${own && takenByHim(after, target) ? ` ${upper(withThe(target))} is yours.` : ""}`
-      : !was ? `${war.title} has begun.${held ? ` ${held}.` : ""}`
-      : rows.some((one) => one.did === "asked") ? `${war.title}: ${howItGoes({ ...war, fight }, fight.on)}`
-      : ground.some((one) => one.capital) ? `${war.title}: ${ground.find((one) => one.capital).place} has ${ground.find((one) => one.capital).did === "freed" ? "been taken back" : "fallen"}. ${held}${held ? "." : ""}`
-      : ground.length ? `${war.title}: ${ground.length} place${ground.length > 1 ? "s" : ""} changed hands. ${held || "Nobody holds the other's land"}.`
+    const news = war.status === "ended" ? `${said} is over${war.note ? `: ${war.note}` : ""}.${own && takenByHim(after, target) ? ` ${upper(withThe(target))} is yours.` : ""}`
+      : !was ? `${said} has begun.${held ? ` ${held}.` : ""}`
+      : rows.some((one) => one.did === "asked") ? `${said}: ${howItGoes({ ...war, fight }, fight.on)}`
+      : ground.some((one) => one.capital) ? `${said}: ${ground.find((one) => one.capital).place} has ${ground.find((one) => one.capital).did === "freed" ? "been taken back" : "fallen"}. ${held}${held ? "." : ""}`
+      : ground.length ? `${said}: ${ground.length} place${ground.length > 1 ? "s" : ""} changed hands. ${held || "Nobody holds the other's land"}.`
       // (An army of his own that gets nowhere says so: BUGS.md B-582.)
-      : own ? stuck({ ...war, fight }) || `${war.title}: ${fight.gained[0] ? "no ground changed hands" : "no ground taken yet"}.` : "";
+      : own ? stuck({ ...war, fight }) || `${said}: ${fight.gained[0] ? "no ground changed hands" : "no ground taken yet"}.` : "";
     const text = [back, news].filter(Boolean).join(" ");
     return text ? [{ text, rank: (back || own || (home && sideIn(war, home) >= 0) ? 0 : 10) + (war.status === "ended" ? 0 : !was ? 1 : 2) }] : [];
   }).sort((a, b) => a.rank - b.rank).map(({ text }) => text.trim());
 };
-// The Wars page: { id, title, since, open, how, why: [text], held, news: [text], friends: [text], armies: [{ who, text }], yours: his part (hisPart.js partIn), ended }.
+// The Wars page: { id, title, said (its name as a page says it), since, open, how, why: [text], held, news: [text], friends: [text], armies: [{ who, text }], yours: his part (hisPart.js partIn), ended }.
 // Open: what has to do with his country, or changed in the last skip. `date`: today, or the last day any war was worked out.
 export const warCards = (world, { date = list(world?.wars).map((war) => clean(war.fight?.on)).filter(isGameDate).sort(compareGameDates).at(-1) || "" } = {}) => {
   const home = clean(world?.person?.home), changed = clean(world?.whatChanged?.from);
@@ -287,7 +298,7 @@ export const warCards = (world, { date = list(world?.wars).map((war) => clean(wa
     const leads = leadsOf(war), over = war.status === "ended", { lines, rows } = happened(war, { from: over ? "" : addGameDays(date, -120), to: date }, { most: 8, world });
     const lately = Boolean(changed) && rows.some((one) => compareGameDates(one.date, changed) > 0);
     return {
-      id: war.id, title: war.title, since: war.startedDate, over, open: !over && ((home && sideIn(war, home) >= 0) || partIn(world, war, { date }).length > 0 || lately || !isQuiet(war, date)),
+      id: war.id, title: war.title, said: warSaid(war), since: war.startedDate, over, open: !over && ((home && sideIn(war, home) >= 0) || partIn(world, war, { date }).length > 0 || lately || !isQuiet(war, date)),
       how: over ? `Over since ${dayYear(war.endedDate)}${war.note ? `: ${war.note}` : ""}.` : stuck(war) || howItGoes(war, date), held: heldText(war),
       why: [0, 1].flatMap((side) => (whyText(war, side) ? [`${leads[side]}: ${whyText(war, side)}`] : [])),
       friends: [0, 1].flatMap((side) => { const names = friendsOf(war, side, date); return names.length ? [`Beside ${leads[side]}: ${some(names, world, 5)}`] : []; }),

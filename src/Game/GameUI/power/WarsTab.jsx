@@ -13,7 +13,7 @@ import "./country.css";
 function War({ war, open, onToggle, part, above }) {
   return <article className="ohc-card" data-oh-war={war.id}>
     <button type="button" className="war-name" aria-expanded={open} onClick={onToggle}>
-      <b data-no-translate>{war.title}</b><span data-no-translate>{formatGameDateReadable(war.since, "MMMM YYYY") || war.since}</span>
+      <b data-no-translate>{war.said}</b><span data-no-translate>{formatGameDateReadable(war.since, "MMMM YYYY") || war.since}</span>
     </button>
     <p className="country-said" data-no-translate>{war.how}</p>
     {open && <>

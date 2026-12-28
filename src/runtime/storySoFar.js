@@ -35,6 +35,7 @@ import { happened, saidOf } from "./space/program.js";
 import { normalizeVentures } from "./ventures.js";
 import { normalizeVotes } from "./votes.js";
 import { normalizeWarRecords } from "./warRecord.js";
+import { warSaid } from "./withThe.js";
 
 const list = (value) => (Array.isArray(value) ? value : []);
 const clean = (value) => String(value ?? "").replace(/\s+/g, " ").trim();
@@ -156,9 +157,9 @@ const powerRows = (world, { player }) => {
   for (const war of normalizeWarRecords(list(world?.wars))) {
     const ours = [...war.sideA, ...war.sideB].some((one) => leads.has(fold(one)) || (home && fold(one) === home));
     if (!war.his && !war.own && !ours && !list(war.part).length) continue;
-    const link = { screen: "power", tab: "wars" }, lost = list(war.outcome?.lost);
-    add({ id: `war:${war.id}`, date: war.startedDate, sign: "war", text: `${war.title} began`, link });
-    if (war.status === "ended") add({ id: `peace:${war.id}`, date: war.endedDate, sign: "war", text: `${war.title} ended${lost.length ? `: ${lost.map((name) => polityDisplayName(name)).join(" and ")} lost` : ""}`, link });
+    const link = { screen: "power", tab: "wars" }, lost = list(war.outcome?.lost), title = warSaid(war);
+    add({ id: `war:${war.id}`, date: war.startedDate, sign: "war", text: `${title} began`, link });
+    if (war.status === "ended") add({ id: `peace:${war.id}`, date: war.endedDate, sign: "war", text: `${title} ended${lost.length ? `: ${lost.map((name) => polityDisplayName(name)).join(" and ")} lost` : ""}`, link });
   }
   for (const site of normalizeNet(world?.net).sites) add({ id: `site:${site.id}`, date: site.since, sign: "net", text: `${site.name || "A data centre"} was built${site.town || site.country ? ` in ${site.town || polityDisplayName(site.country)}` : ""}`, link: { kind: "place", lng: site.lng, lat: site.lat } });
   return rows;
