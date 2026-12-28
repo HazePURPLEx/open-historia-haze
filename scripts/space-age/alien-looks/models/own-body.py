@@ -18,12 +18,16 @@ if spec.get("held"):
     h = spec["held"]; c = np.array(h["grip"]); u = np.array(h["head"]) - c; long_ = np.linalg.norm(u); u /= long_; flat = np.cross(u, [0, 0, 1]); flat /= np.linalg.norm(flat); t = (P - c) @ u; r = np.linalg.norm(P - c - t[:, None] * u, axis=1); d = np.abs((P - c) @ flat)
     on = ((t < -h["hand"]) & (r < h["thick"])) | ((t > h["hand"]) & (r < h["thick"])) | ((np.abs(t) <= h["hand"]) & (r < h["thick"] * 0.45)) | ((t > h["blade"]) & (d < h["flat"]) & (r < h["reach"])); share = np.bincount(lab, on) / count; held = share[lab] > 0.6; held &= ~gone
     axe = hi.copy(); axe.data = hi.data.copy(); axe.name = "held"; S.collection.objects.link(axe); drop(axe, ~held); print("held", int(held.sum()), flush=True); gone |= held
-drop(hi, gone); print("kept", len(hi.data.polygons), flush=True); things = [hi] + ([axe] if spec.get("held") else [])
+if spec.get("hilt"):   # (a sword sculpted as one with the hand: what lies past the fist, and the round hilt in it, become the sword; a plain round bar goes where the fist hid it)
+    h = spec["hilt"]; c, u = np.array(h["top"]), np.array(h["way"]); u /= np.linalg.norm(u); t = (P - c) @ u; r = np.linalg.norm(P - c - t[:, None] * u, axis=1); past = (t > h["fist"]) & (r < h["wide"] + np.clip(t - h["fist"], 0, 1) * h["bend"]); held = past | ((r < h["thick"]) & (t > -0.02) & (t < h["fist"]))
+    e = np.r_[F[:, :2], F[:, 1:]]; e = e[held[e].all(1)]; piece = connected_components(coo_matrix((np.ones(len(e)), (e[:, 0], e[:, 1])), shape=(n, n)), False)[1]; its = np.zeros(piece.max() + 1, bool); its[piece[held & (r < h["round"] + 0.006)]] = True; held &= its[piece]   # (a fold of the coat that hangs beside the guard stays with the coat)
+    axe = hi.copy(); axe.data = hi.data.copy(); axe.name = "held"; S.collection.objects.link(axe); drop(axe, ~held); print("sword", int(held.sum()), flush=True); gone |= held
+drop(hi, gone); print("kept", len(hi.data.polygons), flush=True); things = [hi] + ([axe] if spec.get("held") or spec.get("hilt") else [])
 M = hi.data.materials[0].node_tree; bs = [q for q in M.nodes if q.type == "BSDF_PRINCIPLED"][0]; mo = [q for q in M.nodes if q.type == "OUTPUT_MATERIAL"][0]; em = M.nodes.new("ShaderNodeEmission")
 def lighter(ob, name, left, size):
     only(ob); lo = ob.copy(); lo.data = ob.data.copy(); lo.name = name; S.collection.objects.link(lo); only(lo); bpy.ops.object.mode_set(mode="EDIT"); bpy.ops.mesh.select_all(action="SELECT"); bpy.ops.mesh.remove_doubles(threshold=0.00002); bpy.ops.object.mode_set(mode="OBJECT"); d = lo.modifiers.new("d", "DECIMATE"); d.ratio = left / len(lo.data.polygons); d.use_collapse_triangulate = True; bpy.ops.object.modifier_apply(modifier="d"); lo.data.polygons.foreach_set("use_smooth", [True] * len(lo.data.polygons))
     bpy.ops.object.mode_set(mode="EDIT"); bpy.ops.mesh.select_all(action="SELECT"); bpy.ops.uv.select_all(action="SELECT"); bpy.ops.uv.pack_islands(margin=0.001, rotate=True); bpy.ops.object.mode_set(mode="OBJECT"); print(name, len(lo.data.polygons), "triangles", flush=True)
-    mat = bpy.data.materials.new(name); mat.use_nodes = True; lo.data.materials.clear(); lo.data.materials.append(mat); N = mat.node_tree; p = [q for q in N.nodes if q.type == "BSDF_PRINCIPLED"][0]; B = S.render.bake; B.use_selected_to_active = True; B.cage_extrusion = 0.006; B.max_ray_distance = 0.02; B.margin = 5; ob.select_set(True); maps = {}
+    mat = bpy.data.materials.new(name); mat.use_nodes = True; lo.data.materials.clear(); lo.data.materials.append(mat); N = mat.node_tree; p = [q for q in N.nodes if q.type == "BSDF_PRINCIPLED"][0]; B = S.render.bake; B.use_selected_to_active = True; B.cage_extrusion = spec.get("out", 0.006); B.max_ray_distance = spec.get("deep", 0.02); B.margin = 5; ob.select_set(True); maps = {}
     def link(socket): M.links.new(socket, em.inputs[0]) if socket else None; M.links.new(em.outputs[0], mo.inputs[0])
     for kind in ("colour", "rough", "glow", "slopes"):
         frm = {"colour": "Base Color", "rough": "Roughness", "glow": "Emission Color"}.get(kind); frm = bs.inputs[frm].links[0].from_node if frm and bs.inputs[frm].links else None
@@ -34,7 +38,7 @@ def lighter(ob, name, left, size):
     N.links.new(maps["colour"].outputs[0], p.inputs["Base Color"]); k = N.nodes.new("ShaderNodeNormalMap"); N.links.new(maps["slopes"].outputs[0], k.inputs["Color"]); N.links.new(k.outputs[0], p.inputs["Normal"]); k = N.nodes.new("ShaderNodeSeparateColor"); N.links.new(maps["rough"].outputs[0], k.inputs[0]); N.links.new(k.outputs[1], p.inputs["Roughness"]); N.links.new(k.outputs[2], p.inputs["Metallic"])
     if "glow" in maps: N.links.new(maps["glow"].outputs[0], p.inputs["Emission Color"]); p.inputs["Emission Strength"].default_value = 1.0
     print(name, "drawn over", flush=True); return lo
-new = [lighter(hi, f"{who}", many, side)] + ([lighter(axe, f"{who}-held", 8000, side // 2)] if spec.get("held") else []); body = new[0]
+new = [lighter(hi, f"{who}", many, side)] + ([lighter(axe, f"{who}-held", 8000, side // 2)] if spec.get("held") or spec.get("hilt") else []); body = new[0]
 for o in things: bpy.data.objects.remove(o)
 for i in list(bpy.data.images):
     if not i.name.startswith(who): bpy.data.images.remove(i)
