@@ -4,6 +4,7 @@
 import { hash } from "../ground/land.js";
 import { ACROSS, FLOOR, GROUND_FLOOR, plotMiddle } from "../walk/plan.js";
 import { builder, circle, KIND, rounded } from "../walk/shapes.js";
+import { dressPad } from "./pad.js";
 import { rover, ROVER } from "./rover.js";
 
 const { panel, metal, paint, lamp, tinted, sign } = KIND, DARK = "#2b2f33", STEEL = "#8b9096", WHITE = "#d4d1ca", ORANGE = "#c65a1c", BLUE = "#59b4ec", WARM = "#ffdca8", BAY = 3.1;
@@ -17,13 +18,14 @@ export const wallsOf = (h) => {
 /** Its windows on one wall: the middle of each whole one, in metres from where the wall begins. `clear`: how far from its ends. */
 export const baysOn = ({ from, long }, clear = 1.42) => { const out = []; for (let k = Math.floor(from / BAY); k * BAY < from + long; k += 1) { const u = (k + 0.5) * BAY - from; if (u > clear && u < long - clear) out.push(u); } return out; };
 
-const onWall = (b, { a, way, out }) => {
+export const onWall = (b, { a, way, out }) => {
   const turn = Math.atan2(way[1], way[0]), P = (u, y, o) => [a[0] + way[0] * u + out[0] * o, y, a[1] + way[1] * u + out[1] * o];
-  return { P, turn, face: Math.atan2(out[0], out[1]), box: (u, o, w, d, y0, y1, kind, hex, more = {}) => { const p = P(u, 0, o); b.box(p[0], p[2], w, d, y0, y1, kind, hex, { turn, ...more }); }, bar: (p, q, r, kind, hex, more) => b.bar(P(...p), P(...q), r, kind, hex, more), advert: (u, o, w, y0, y1, picture, hex) => b.advert([P(u - w, y0, o), P(u + w, y0, o), P(u + w, y1, o), P(u - w, y1, o)], picture, hex) };
+  const advertAt = (u, o, w, y0, y1) => [[P(u - w, y0, o), P(u + w, y0, o), P(u + w, y1, o), P(u - w, y1, o)]];
+  return { P, turn, advertAt, face: Math.atan2(out[0], out[1]), box: (u, o, w, d, y0, y1, kind, hex, more = {}) => { const p = P(u, 0, o); b.box(p[0], p[2], w, d, y0, y1, kind, hex, { turn, ...more }); }, bar: (p, q, r, kind, hex, more) => b.bar(P(...p), P(...q), r, kind, hex, more) };
 };
 
 // A door in its frame, with a roof, a lamp under it, a panel to ring at and a mat. It covers one window of the ground floor.
-const door = (on, u, coat, luck) => {
+export const door = (on, u, coat, luck) => {
   const { box, bar } = on, hex = luck > 0.5 ? WHITE : "#6c7276";
   for (const q of [-1, 1]) box(u + q * 1.16, 0.10, 0.22, 0.10, 0, 3.66, panel, hex, { luck }); box(u, 0.10, 1.38, 0.10, 2.96, 3.66, panel, hex, { luck }); box(u, 0.02, 0.94, 0.02, 0, 2.96, paint, DARK);
   for (const q of [-1, 1]) { box(u + q * 0.465, 0.055, 0.455, 0.025, 0.05, 2.42, panel, coat, { luck: luck * 0.7 }); box(u + q * 0.30, 0.088, 0.075, 0.008, 0.95, 2.2, tinted, "#50636d"); bar([u + q * 0.10, 0.92, 0.14], [u + q * 0.10, 1.42, 0.14], 0.016, metal, STEEL, { sides: 8 }); for (const y of [0.98, 1.36]) bar([u + q * 0.10, y, 0.08], [u + q * 0.10, y, 0.14], 0.010, metal, STEEL); box(u + q * 0.465, 0.086, 0.42, 0.006, 0.08, 0.34, metal, STEEL); }
@@ -74,14 +76,17 @@ const dress = (b, h, front, rows, room, trees, lamps) => {
 };
 
 /** `trees`: makeCity's: nothing is set where one stands, and what grows in the boxes by the doors is put to them. */
-export const furnish = (city, trees = []) => {
+export const furnish = (city, trees) => { const work = makeFurnished(city, trees); let now; do now = work.next(); while (!now.done); return now.value; };
+/** The same, a house at a time. */
+export const makeFurnished = function* (city, trees = []) {
   const parts = [], things = [], lamps = [], domed = new Set(city.domes.map((one) => one.at));
   for (const { at, what } of city.plots) {
+    if (what === "port") { const b = builder(), mid = plotMiddle(at), more = dressPad(b, mid, at, { door, onWall }); lamps.push(...more.lamps); parts.push({ at, ...mid, shape: b.done() }); things.push({ at, ...mid, rows: more.rows }); yield; continue; }
     if (what !== "homes" || at === city.night || at === city.garden || city.estates.includes(at)) continue; const mid = plotMiddle(at), own = city.homes.filter((one) => Math.hypot(one.x - mid.x, one.z - mid.z) < ACROSS * 0.75), low = own.filter((one) => !one.tower && one.kind !== "hall"), office = city.offices.some((one) => one.at === at), near = trees.filter((one) => one.y < 1 && Math.hypot(one.x - mid.x, one.z - mid.z) < ACROSS); if (!low.length) continue;
     const b = builder(), rows = [], away = (one, x, z) => Math.hypot(Math.max(0, Math.abs(x - one.x) - one.w), Math.max(0, Math.abs(z - one.z) - one.d)), free = (x, z, r) => near.every((one) => Math.hypot(one.x - x, one.z - z) > r + (one.bush ? one.r : 0.9)) && Math.hypot(x - mid.x, z - mid.z) < ACROSS * 0.76 - r;
     // (Room to pass: a metre and a half between what stands before one house and the next.)
     const room = (x, z, h, r) => free(x, z, r) && own.every((one) => one === h || away(one, x, z) > r + 1.5);
-    for (const h of low) dress(b, h, Math.hypot(h.x - mid.x, h.z - mid.z) < 30, rows, room, trees, lamps);
+    for (const h of low) { dress(b, h, Math.hypot(h.x - mid.x, h.z - mid.z) < 30, rows, room, trees, lamps); yield; }
     // Lids in the paving, and a rover in the widest place there is.
     for (let n = 0, many = 0; n < 24 && many < 4; n += 1) { const a = hash(n, at, 91) * 6.283, r = 48 * Math.sqrt(hash(n, at, 92)), x = mid.x + Math.cos(a) * r, z = mid.z + Math.sin(a) * r; if (!free(x, z, 1.2) || own.some((one) => away(one, x, z) < 1.4)) continue; many += 1; rows.push({ set: "street", name: "manhole", at: [x, -0.052, z], turn: a, flat: true }); }
     if (!office) { let best = null, most = 2.6; for (let n = 0; n < 160; n += 1) { const a = hash(n, at, 93) * 6.283, r = 47 * Math.sqrt(hash(n, at, 94)), x = mid.x + Math.cos(a) * r, z = mid.z + Math.sin(a) * r, open = Math.min(...own.map((one) => away(one, x, z)), ...near.map((one) => Math.hypot(one.x - x, one.z - z) - (one.bush ? 0.8 : 1.4)), ACROSS * 0.76 - Math.hypot(x - mid.x, z - mid.z)); if (open > most && open < 5.5) { most = open; best = { x, z }; } }

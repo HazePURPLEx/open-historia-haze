@@ -7,10 +7,11 @@ Written 28 December 2026 by the thread "Make humanity look amazing". One look fo
 - `surfaces.js`: seven photographed surfaces (colour, how they lie, how dull they are) that load once, 2.8 MB, and lie under the kinds of `walk/stuff.js`. Until they are there everything is drawn as it was before. `scripts/space-age/human/surfaces.mjs` makes them.
 - `homeRooms.js`: the rooms behind the windows of homes, worked out in the shader for each dot of the pane. They cost no shapes.
 - `furnish.js`: goes round the houses of `walk/city.js` and gives them doors, sills, frames, pipes, cables, signs and lamps, and says what stands before them. The same city is furnished the same way each time (`hash`). It leaves out the night quarter, the garden and the estates. The lamps over the doors go to `talk/night.js` with those of the streets.
+- `pad.js`: the same for a landing field: the tower's door, ladder, gallery and roof, the two houses, containers, fuel tanks, cargo and rovers. Nothing stands nearer than 43 metres to the middle, so ships have the room they had.
 - `things.js`: draws what stands about out of `public/space-age/parts/` (`parts/parts.js` reads it), only near him, and gives `walk/solid.js` its outlines, so one can't walk through a crate.
 - `rover.js`: the parked rover, 5.4 metres long. It can't be driven yet.
 
-`scripts/space-age/walk-test/shots.json` has the pictures to look at: `human-door`, `human-rover`, `human-close`, `night-door`, `night-rover`.
+`scripts/space-age/walk-test/shots.json` has the pictures to look at: `human-door`, `human-rover`, `human-close`, `night-door`, `night-rover`, and `pad-tower`, `pad-house`, `pad-cargo`, `pad-foot`, `pad-tanks` for the landing field.
 
 ## What the pictures and things are made from
 

@@ -6,7 +6,7 @@ import { builder, KIND } from "../walk/shapes.js";
 
 const REACH = 110;
 // How much room each takes on the ground, half its width and depth, and its height, for those that stand in the way.
-const ROOM = { "utility-box": [0.46, 0.22, 1.12], bag: [0.24, 0.22, 0.55], crate: [0.26, 0.21, 0.5], container: [0.24, 0.32, 0.42], barrel: [0.25, 0.25, 0.88], box: [0.27, 0.58, 0.46], "hand-truck": [0.29, 0.34, 1.4], planter: [0.46, 0.21, 0.42], gas: [0.17, 0.17, 0.55] };
+const ROOM = { "utility-box": [0.46, 0.22, 1.12], bag: [0.24, 0.22, 0.55], crate: [0.26, 0.21, 0.5], container: [0.24, 0.32, 0.42], barrel: [0.25, 0.25, 0.88], box: [0.27, 0.58, 0.46], "hand-truck": [0.29, 0.34, 1.4], planter: [0.46, 0.21, 0.42], gas: [0.17, 0.17, 0.55], barrier: [2.03, 1.28, 1.28], "crate-large": [1.18, 0.95, 1.32], crates: [0.70, 0.66, 0.93], "crate-rounds": [0.62, 0.60, 0.71], generator: [1.38, 1.17, 1.35], cells: [1.36, 0.93, 1.21], barrels: [1.33, 0.81, 1.29], tank: [1.18, 0.64, 1.04], lockers: [1.56, 1.19, 1.51] };
 /** What `things` (furnish.js) take up, as solid.js reads the shapes of a city. */
 export const boxes = (things) => { const b = builder(); for (const { rows } of things) for (const { name, at, turn, scale = 1 } of rows) { const own = ROOM[name]; if (own && at[1] < 0.2) b.box(at[0], at[2], own[0] * scale, own[1] * scale, 0, Math.max(0.5, own[2] * scale), KIND.paint, "#000000", { turn: -turn }); } return b.done(); };
 
