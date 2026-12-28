@@ -259,6 +259,33 @@ export const STAND_NUMBERS = Object.freeze([
   much("j-hungry", 15, "That they go hungry: {n}."),
   much("j-sure", 5, "They stand with one of you once it comes to {n} or more. Those who can't decide stay with you."),
 ]);
+// The crew of a ship (space/age/crew.js, crewed.js).
+export const SHIP_CREW = Object.freeze([
+  much("crew-turn", 20, "A pilot of skill 100 turns your ship {n}% quicker, one of skill 50 half of that."),
+  much("crew-aim", 25, "A gunner makes its shots do {n}% more harm, by their skill in the same way."),
+  much("crew-mend", 100, "An engineer mends it {n}% quicker.", { high: 1000 }),
+  much("crew-heal", 100, "A doctor has the hurt well {n}% quicker.", { high: 1000 }),
+  much("crew-next", 50, "Where several do one job, the best counts in full, and each after them {n}% of what the one before counted."),
+  part("crew-fight", 4, "Skill goes from 0 to 100. A fight teaches {n}, less the better they are already:"),
+  part("crew-job", 2, "a finished job teaches {n},"),
+  part("crew-month", 1, "and a month aboard {n}."),
+  much("crew-begins", 50, "What somebody new thinks of you begins at {n} of 100."),
+  much("crew-likes", 6, "It goes up by {n} each time you do one of the two things they like,"),
+  much("crew-hates", 12, "and down by {n} each time you do the one they can't stand."),
+  much("crew-won", 2, "A fight you win adds {n},"),
+  much("crew-lost", 3, "and one you don't win takes {n}."),
+  much("crew-hurt", 5, "Getting hurt takes {n},"),
+  much("crew-died", 8, "and the death of somebody aboard {n}."),
+  much("crew-paid", 1, "Wages are paid on the 1st of each month. A month's wages add {n},"),
+  much("crew-content", 60, "until they think {n} of 100 of you.", { none: 100 }),
+  much("crew-unpaid", 15, "Where you haven't the money for them, it goes down by {n}."),
+  much("crew-safe", 20, "The ship is hit from 0 to 100 hard. A hit of {n} or less hurts nobody; a harder one can hurt whoever works in that part."),
+  much("crew-risk", 50, "Nobody dies of a first wound. If the ship is hit again before they are well, somebody whose wound is 100 dies {n} times in 100, one of 50 half as often."),
+  much("crew-doctor", 70, "A doctor of skill 100 saves {n} of 100 of them."),
+  much("crew-heals", 25, "Wounds go from 0 to 100, and get {n} better each month without a doctor."),
+  much("crew-turns", 20, "Somebody who thinks 0 of you turns on you {n} times in 100 each month. At 25 it is under half of that, at 50 one eighth, at 75 one in 64, and at 100 never."),
+  much("crew-robs", 5, "Some of those who go take {n}% of your money with them."),
+]);
 // Rare goods in space (runtime/space/age/wares.js). A deleted one is that nothing of it happens.
 export const SPACE_GOODS = Object.freeze([
   part("g-seeds-green", 1, "Loads of living seeds a world you have made green gives on the 1st of each month: {n}."),
@@ -381,7 +408,7 @@ export const SPACE_OTHERS = Object.freeze([
   part("o-young-hates-war", 30, "It thinks {n} of 100 worse of you for a war over what you brought."),
   part("o-young-forgets", 10, "It remembers such a war for {n} years."),
 ]);
-const MOST = 1000, by = new Map([...NUMBERS, ...PLOT_NUMBERS, ...RELIGION, ...PEOPLE_ALOFT, ...LEGEND_NUMBERS, ...STAND_NUMBERS, ...SPACE_GOODS, ...LINKS, ...COLONY_PEOPLE, ...SPACE_CLIMB, ...SPACE_EXOTIC, ...SPACE_OTHERS, ...MOSTS].map((one) => [one.id, one]));
+const MOST = 1000, by = new Map([...NUMBERS, ...PLOT_NUMBERS, ...RELIGION, ...PEOPLE_ALOFT, ...LEGEND_NUMBERS, ...STAND_NUMBERS, ...SHIP_CREW, ...SPACE_GOODS, ...LINKS, ...COLONY_PEOPLE, ...SPACE_CLIMB, ...SPACE_EXOTIC, ...SPACE_OTHERS, ...MOSTS].map((one) => [one.id, one]));
 export const usualOf = (id) => by.get(id).usual;
 // What it is in this scenario: his number, no limit where he deleted it, and the usual one where he said nothing.
 export const ruleNumber = (world, id) => {

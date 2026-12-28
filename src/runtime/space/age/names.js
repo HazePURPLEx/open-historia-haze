@@ -220,7 +220,7 @@ const monthOn = (world, day) => {
 export const NAMES = Object.freeze({
   key: "names",
   // (The first of a month, and the day of its news, on which they ask: choices.js.)
-  nextDay: (age, from) => { if (!namesIn(age).some(({ left }) => !left) && !Object.values(age.posts).some((one) => one?.who) && !age.fleets.some(({ lead }) => !lead)) return ""; const first = nextMonth(from), news = nextNewsDay(from); return first < news ? first : news; },
+  nextDay: (age, from) => { if (!namesIn(age).some(({ left, crew }) => !left && !crew) && !Object.values(age.posts).some((one) => one?.who) && !age.fleets.some(({ lead }) => !lead)) return ""; const first = nextMonth(from), news = nextNewsDay(from); return first < news ? first : news; },
   onDay: (world, day, { from }) => {
     if (!ageOf(world).names.length && !postsOf(world).some(({ who }) => who)) return { world, happened: [] };
     const next = withDeeds(world, from, day); if (day !== month1(day)) return { world: next, happened: [] };
@@ -229,7 +229,7 @@ export const NAMES = Object.freeze({
   // (Loyalty and renown come and go by the month and are no news.)
   moved: (was, now) => {
     const had = new Map(namesIn(was).map((one) => [one.id, one])), said = [];
-    for (const one of namesIn(now)) { const old = had.get(one.id); if (!old) said.push(`${one.name}: somebody who matters up there`); else { if (one.left && !old.left && one.left.how !== "own") said.push(`${one.name}: no longer with you`); if (one.circle && !old.circle) said.push(`You met ${one.name}`); for (const row of one.why.slice(old.why.length)) said.push(`${one.name}: ${(WHY[row.what] || row.what).toLowerCase()}`); } }
+    for (const one of namesIn(now)) { if (one.crew) continue; const old = had.get(one.id); if (!old) said.push(`${one.name}: somebody who matters up there`); else { if (one.left && !old.left && one.left.how !== "own") said.push(`${one.name}: no longer with you`); if (one.circle && !old.circle) said.push(`You met ${one.name}`); for (const row of one.why.slice(old.why.length)) said.push(`${one.name}: ${(WHY[row.what] || row.what).toLowerCase()}`); } }
     return said;
   },
 });
