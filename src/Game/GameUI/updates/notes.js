@@ -53,6 +53,21 @@ import { RELEASES } from "./notesReleases.js";
 // The updates since the notice existed, newest first (new ones at the top); with the past (notesPast.js) they
 // make UPDATES, newest first by date.
 const NEW_UPDATES = [
+  // Rules only the admin can change (docs/integration/admin-rules/README.md).
+  {
+    id: "2026-12-global-rules",
+    kind: "minor",
+    date: "2026-12-28",
+    banners: [{
+      title: "Global rules",
+      items: [
+        "Rules & AI has a new first page, Global rules: the rules that hold in every game. Everybody can read them, and only the owner of the game can change them.",
+        "A scenario can come with locked rules. They have a padlock on Rules & AI and hold in every game you start from it. All the others are yours to change, as before.",
+        "Each rule now has a mark. Words: the AI is told this. Check: the game holds to it itself.",
+        "The game asks for the newest global rules once, when it starts. The file holds rule texts and numbers only, and nothing in it is run.",
+      ],
+    }],
+  },
   // Comets whose tail streams off them (docs/integration/space-age/next/looks.md).
   {
     id: "2026-12-comet-tails",
