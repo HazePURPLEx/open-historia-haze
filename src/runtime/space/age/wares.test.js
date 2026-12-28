@@ -61,3 +61,6 @@ test("a load does its days of research at once, the last of them brings the find
   const later = daysLeft(busy, ME, NEXT, DAY) - daysLeft(one, ME, NEXT, DAY); assert.ok(Math.abs(later - 10) <= 1, later);
   const all = withCrystals(busy, ME, 1e6, when); assert.equal(hasOf(all.world, "crystals"), 1e6 - wants); assert.ok(knows(all.world, NEXT, DAY)); assert.equal(all.happened[0].what, "found");
 });
+test("a frozen world and one without its heart give no seeds", () => {
+  for (const row of [{ shade: true }, { hollow: DAY }]) { const now = world(); Object.assign(now.hisSpace.age.worlds.mars, row); assert.deepEqual(seedWorlds(now, DAY), []); }
+});

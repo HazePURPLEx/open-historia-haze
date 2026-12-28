@@ -10,6 +10,7 @@
 //   theirs  who else is up there: press who asks, and what he says to them
 //   vault   the Vault's door under the Moon, as its own card draws it: put the ring on and it opens
 //   weapons the two superweapons, as they look on their cards
+//   tenWeapons the ten that came after them, each with its name
 // With Reduce motion the way, and a level, is there at once. Flat shapes only: nothing is a gradient, nothing purple.
 import React, { useEffect, useMemo, useState } from "react";
 
@@ -152,7 +153,7 @@ const VaultPage = ({ still, narrow }) => {
     <div style={{ background: AGE_PANEL, borderRadius: "12px", display: "grid", gridTemplateColumns: narrow ? "minmax(0, 1fr)" : "minmax(0, 1.7fr) minmax(0, 1fr)", overflow: "hidden" }}>
       <VaultDoor moves={!still} open={open} />
       <div style={{ alignContent: "center", display: "grid", gap: "0.8rem", padding: narrow ? "1rem" : "1.4rem" }}>
-        <p style={{ color: AGE_PALE, fontSize: "1rem", lineHeight: 1.5, margin: 0, minHeight: narrow ? 0 : "6em" }}>{open ? "Bending Space and Warp One are yours that day, years before anyone could have worked them out." : "You stand at the door, under the pale swirl nobody on the Earth can explain. It stays shut to everybody else."}</p>
+        <p style={{ color: AGE_PALE, fontSize: "1rem", lineHeight: 1.5, margin: 0, minHeight: narrow ? 0 : "6em" }}>{open ? "Bending Space is yours that day, years before anyone could have worked it out. Warp One is next, and you find it yourself." : "You stand at the door, under the pale swirl nobody on the Earth can explain. It stays shut to everybody else."}</p>
         <button onClick={() => setOpen(!open)} style={{ background: open ? "transparent" : AGE_GOLD, border: `1px solid ${AGE_GOLD}`, borderRadius: "8px", color: open ? AGE_INK : AGE_NIGHT, cursor: "pointer", font: "700 0.98rem Figtree, system-ui, sans-serif", justifySelf: "start", minHeight: "2.7rem", padding: "0.4rem 1rem" }} type="button">{open ? "Shut it again" : "Put the ring on"}</button>
       </div>
     </div>
@@ -217,7 +218,18 @@ const WeaponsPage = ({ narrow }) => (
   </div>
 );
 
-const PAGES = { map: MapPage, tree: TreePage, earth: EarthPage, fleets: FleetsPage, green: GreenPage, you: YouPage, galaxy: GalaxyPage, theirs: TheirsPage, vault: VaultPage, weapons: WeaponsPage };
+// The ten that came after them.
+const TEN = [["The Rookery", "rookery"], ["The Long Winter", "winter"], ["The Falling Legion", "legion"], ["The Comet Rain", "comets"], ["The Long Stone", "stone"], ["The Flare Hook", "flare"], ["The Listening Dark", "dark"], ["The Core Thief", "thief"], ["The Mirror Shore", "shore"], ["The Black Seed", "seed"]];
+const TenWeaponsPage = ({ narrow }) => (
+  <div style={{ display: "grid", gap: narrow ? "0.5rem" : "0.7rem", gridTemplateColumns: `repeat(${narrow ? 2 : 5}, minmax(0, 1fr))` }}>
+    {TEN.map(([name, file]) => <figure key={file} style={{ margin: 0 }}>
+      <img alt="" src={`${import.meta.env?.BASE_URL || "/"}space-age/works/${file}.webp`} style={{ aspectRatio: "736 / 480", borderRadius: "10px", display: "block", objectFit: "cover", width: "100%" }} />
+      <figcaption style={{ color: AGE_PALE, fontSize: "0.85rem", marginTop: "0.3rem" }}>{name}</figcaption>
+    </figure>)}
+  </div>
+);
+
+const PAGES = { map: MapPage, tree: TreePage, earth: EarthPage, fleets: FleetsPage, green: GreenPage, you: YouPage, galaxy: GalaxyPage, theirs: TheirsPage, vault: VaultPage, weapons: WeaponsPage, tenWeapons: TenWeaponsPage };
 export default function SpaceAge({ banner, update }) {
   const still = useStill(), narrow = useNarrow(820), Page = PAGES[banner.scene] || TreePage;
   return (
