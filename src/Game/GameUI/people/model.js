@@ -116,7 +116,7 @@ export const everybody = (world, date = "") => {
     const one = { name: card.name, card, stage: card.stage, place, group, gone: card.status === "dead", job: doesOf(card), lover, tie: tieOf(card, { lover }), age: ageNow(card, date), wants: card.status === "dead" ? "" : clean(card.wants), owes: card.status === "dead" ? "" : clean(card.owes), seen: [card.lastSeen, together.get(foldName(card.name)) || ""].sort().at(-1), office, rating: card.status === "dead" ? 0 : ratingOf(h, card.name, atLeast(card, date)) };
     return { ...one, colour: toneOf(one) };
   });
-  const has = new Set(rows.map((one) => fold(one.name))), born = new Set(h.children.map((child) => fold(child.name)));
+  const has = new Set(rows.map((one) => fold(one.name))), born = new Set([...h.children, ...(h.family || [])].map((child) => fold(child.name)));
   const add = (record, group, tie, stage = "") => {
     if (!clean(record?.name) || has.has(fold(record.name)) || born.has(fold(record.name))) return;
     has.add(fold(record.name));

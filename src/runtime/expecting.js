@@ -95,7 +95,7 @@ const gateOf = (world, h, name, date) => {
   const children = h.children.filter((row) => hers(row) || same(row.mother, name) || (row.born && row.born === card?.born) || same(first(row.name), first(name)));
   const pregnancies = h.pregnancies.filter((row) => same(row.mother, name));
   const cults = h.cults.map((cult) => ({ ...cult, members: cult.members.filter(hers) }));
-  return sceneGate({ ...world, circle: { people: card ? [card] : [] }, household: { ...only, children, pregnancies, cults, log: { rows: list(h.log?.rows).filter(hers) } } }, [name], { date, ageOnly: true, family: true });
+  return sceneGate({ ...world, circle: { people: card ? [card] : [] }, household: { ...only, children, family: list(h.family).filter((row) => hers(row) || (row.born && row.born === card?.born) || same(first(row.name), first(name))), pregnancies, cults, log: { rows: list(h.log?.rows).filter(hers) } } }, [name], { date, ageOnly: true, family: true });
 };
 const isAdult = (world, h, name, date) => gateOf(world, h, name, date).ok;
 // The day a record of his began: a child's, the day its mother was with him.
@@ -105,7 +105,7 @@ const beganOn = (record) => (record.born ? addGameDays(record.born, -TERM) : ter
 // written with no date says nothing of years ago, so of a child from before this it is not enough.)
 const mayLive = (world, h, record, today = "") => Boolean(record.mother) && !(record.born && !record.life?.seed && !cardOf(world, record.mother)?.born)
   && isAdult(world, h, record.mother, beganOn(record) || today);
-const isDead = (world, name) => Boolean(name) && cardOf(world, name)?.status === "dead";
+const isDead = (world, name) => Boolean(name) && (cardOf(world, name)?.status === "dead" || list(world?.household?.children).some((row) => row?.died && same(row.name, name)));
 
 // --- What a night came to -----------------------------------------------------------------------------
 // The night's record keeps it as the scene ends. By exact records alone: what he set on the screen, and where he finished (scene.js `how.where`): nothing can
@@ -522,7 +522,7 @@ const childStep = (world, h, id, step, date) => {
 // --- The days of a skip -------------------------------------------------------------------------------------
 // The chronicle is his own to fill: the game's lines on it are the latest of them, and fewer where his leave less room.
 const OWN_MOST = 200, OWN_LEAST = 40;
-const trimmed = (h) => {
+export const trimmed = (h) => {
   const own = h.chronicle.filter((entry) => entry.own).length;
   let over = own - Math.max(OWN_LEAST, Math.min(OWN_MOST, HOUSEHOLD_MOST.chronicle - (h.chronicle.length - own)));
   return over > 0 ? { ...h, chronicle: h.chronicle.filter((entry) => !entry.own || (over -= 1) < 0) } : h;
