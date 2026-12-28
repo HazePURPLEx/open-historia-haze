@@ -38,7 +38,7 @@ The Political map has a Religion button. Every country has its real religions, t
 - Played: a new game of Rise to Power against a pretend AI. New Dawn founded in London; a skip of three months (500 to 596 followers, and their money in the recap); a huge push from the story (982,397 followers, a say of 3, a law in France); a side in the EU referendum; You and a politician's page. Two faults found and mended: his own religion wasn't saved, and his yearly income left out the followers' money.
 - AI requests: the time skip gets the words the owner said yes to and nothing else grew (read in the captured requests; Rostra's two have none of it).
 
-- 28 December, the five limits put on the rules page (on `5005e15dd`): each tried as it is, changed, at 0 (the first four) and deleted, with a thing done twice undone one at a time (`religions.test.js`). 513 near tests pass, none fail; the full suite was not run again. Not looked at in the built game.
+- 28 December, the five limits put on the rules page (on `5005e15dd`): each tried as it is, changed, at 0 (the first four) and deleted, with a thing done twice undone one at a time (`religions.test.js`). 513 near tests pass, none fail; the full suite was not run again. Looked at in the built game by Claude F: the five stand on the Rules & AI page; with two calls allowed the buttons go after the second, both lots of followers stand in the war after a skip, "Call for peace" stays where its limit is deleted, and "Begin it here" is gone at 0.
 
 ## Players see
 Notice `2026-12-religions` (its own theme, a floor of coloured tiles).
