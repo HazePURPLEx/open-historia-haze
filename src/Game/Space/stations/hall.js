@@ -1,12 +1,13 @@
 /*! Open Historia — the harbour of a station from inside: his ship at its true size, and a deck to walk round it © 2026 Nicholas Krol, AGPL-3.0-or-later (see LICENSE). */
 // As large as look.js draws it from outside (HARBOURS): a round hall with a flat deck in it, its mouth at -x shut with glass, and the lift to the street at +x. Metres, y up,
 // drawn by the same house as the street (inside.js). His ship is the very one he flies, on its legs, as long as shipSizes.js says.
-import { BufferAttribute, BufferGeometry, Color, DirectionalLight, Matrix4, Mesh, MeshBasicMaterial, PlaneGeometry, PointLight, Quaternion, Scene, Vector3 } from "three";
+import { BufferAttribute, BufferGeometry, Color, DirectionalLight, Matrix4, Mesh, MeshBasicMaterial, PlaneGeometry, Quaternion, Scene, Vector3 } from "three";
 import { METRES } from "../../../runtime/space/shipSizes.js";
 import { createStanding } from "../land/ship.js";
 import { circle, builder, KIND } from "../walk/shapes.js";
 import { heap, partsOf } from "../parts/parts.js";
 import { createPower } from "../parts/power.js";
+import { createLamplight, shaftsOf } from "../human/lamplight.js";
 import { emptied, paneStuff, signOf } from "./inside.js";
 import { HALL } from "./beyond.js";
 import { HARBOURS } from "./look.js";
@@ -54,10 +55,14 @@ const furnished = (it, crates, wares) => {
 
 /** `calm`: nothing in it flickers (Reduce motion). `craft`: what fly/scene.js craftOf has, or null where no ship of his lies here. Gives what createInside does, and `ship`: { long, half (of its width), top } in metres, or null. */
 export const createHall = ({ house, size, craft = null, beyond = null, calm = false }) => {
-  const it = hallOf(size), { camera } = house, scene = new Scene(), shape = built(it), hall = new Mesh(shape, createSteel(house.all)), half = it.long / 2; hall.castShadow = hall.receiveShadow = true; hall.frustumCulled = false; scene.add(hall); scene.environment = house.env; scene.environmentIntensity = 0.8;
+  const it = hallOf(size), { camera } = house, scene = new Scene(), shape = built(it), hall = new Mesh(shape, createSteel(house.all)), half = it.long / 2; hall.castShadow = hall.receiveShadow = true; hall.frustumCulled = false; scene.add(hall); scene.environment = house.env; scene.environmentIntensity = 0.34;
   const pos = [], nor = [], z = it.r * 0.99, glass = new BufferGeometry(); for (const v of [[-half, 0, -z], [-half, 0, z], [-half, it.high + z, z], [-half, 0, -z], [-half, it.high + z, z], [-half, it.high + z, -z]]) { pos.push(...v); nor.push(1, 0, 0); } glass.setAttribute("position", new BufferAttribute(Float32Array.from(pos), 3)); glass.setAttribute("normal", new BufferAttribute(Float32Array.from(nor), 3)); const pane = new Mesh(glass, paneStuff()); pane.renderOrder = 5; scene.add(pane);
   const sign = new Mesh(new PlaneGeometry(6, 0.75), new MeshBasicMaterial({ map: signOf("Lift to the street"), transparent: true, depthWrite: false })); sign.material.color.setScalar(1.5); sign.position.set(half - 3.2, 4.9, 0); sign.rotation.y = -Math.PI / 2; sign.renderOrder = 6; scene.add(sign);
-  const light = new DirectionalLight(new Color(1, 0.95, 0.87), 2.7), s = it.wide + 3; light.position.set(5, 34, 8); light.castShadow = true; light.shadow.mapSize.set(2048, 2048); light.shadow.bias = -0.0004; light.shadow.normalBias = 0.04; Object.assign(light.shadow.camera, { left: -half - 2, right: half + 2, top: s, bottom: -s, near: 8, far: 50 }); light.shadow.camera.up.set(0, 0, 1); scene.add(light, light.target); for (const k of [-0.5, 0.5]) { const soft = new PointLight(new Color(1, 0.93, 0.82), 110, 32, 2); soft.position.set(k * half, it.high + it.r * 0.6, 0); scene.add(soft); }
+  const light = new DirectionalLight(new Color(1, 0.95, 0.87), 0.85), s = it.wide + 3; light.position.set(5, 34, 8); light.castShadow = true; light.shadow.mapSize.set(2048, 2048); light.shadow.bias = -0.0004; light.shadow.normalBias = 0.04; Object.assign(light.shadow.camera, { left: -half - 2, right: half + 2, top: s, bottom: -s, near: 8, far: 50 }); light.shadow.camera.up.set(0, 0, 1); scene.add(light, light.target); 
+  // Each pair of lamps under the roof throws a pool on the deck, with darker floor between them; the fire of the power plant lights the corner it stands in.
+  const pools = Math.max(2, Math.min(3, Math.round(it.long / 16))), high = it.high + it.r * 0.8, [atX, , atZ] = POWER.at(it), pool = (n, e) => ({ at: [-half + (it.long * (n + 0.5)) / pools, high, e * it.r * 0.42], colour: [2.3, 1.9, 1.38], reach: high * 2.2, spread: 0.31 });
+  const over = Array.from({ length: pools }, (_, n) => [pool(n, -1), pool(n, 1)]).flat(); scene.add(shaftsOf(over, { long: high, much: 0.15 }));
+  const lamplight = createLamplight([...over, { at: [atX - 3.4, 3.2, atZ - 3], colour: [4.2, 1.5, 0.3], reach: it.long * 0.55, round: true }], { shaded: true });
   // (Its roof would keep all of that light out: only what stands on the deck throws a shadow.)
   hall.castShadow = false; let ship = null, stands = null;
   if (craft) {
@@ -76,7 +81,7 @@ export const createHall = ({ house, size, craft = null, beyond = null, calm = fa
     scene, ...it, ship: stands, into, /** Once all that stands about is there. */ ready, lift: { x: half - 3.2, z: 0 }, town: scene, bend: (v) => v,
     see([x, y, z_], turn, up) { camera.position.set(x, y, z_); camera.rotation.set(up, -turn, 0, "YXZ"); camera.updateMatrixWorld(); },
     stand() {},
-    render(seconds = 0, fresh = false) { power?.step(house.all.seconds.value); if (beyond) { if (beyond.parent !== scene) scene.add(beyond); beyond.position.copy(camera.position); beyond.material.uniforms.spin.value = 0; beyond.material.uniforms.how.value = HALL; } if (fresh || fresh_ || !shaded) { fresh_ = false; house.renderer.shadowMap.needsUpdate = true; shaded = true; } return house.draw(scene); },
+    render(seconds = 0, fresh = false) { power?.step(house.all.seconds.value); if (beyond) { if (beyond.parent !== scene) scene.add(beyond); beyond.position.copy(camera.position); beyond.material.uniforms.spin.value = 0; beyond.material.uniforms.how.value = HALL; } if (fresh || fresh_ || !shaded) { lamplight.over(scene); fresh_ = false; house.renderer.shadowMap.needsUpdate = true; shaded = true; } return house.draw(scene); },
     dispose() { gone = true; if (beyond?.parent === scene) scene.remove(beyond); power?.dispose(); ship?.dispose(); emptied(scene); },
   };
 };
