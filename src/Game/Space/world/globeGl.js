@@ -10,7 +10,7 @@ return mix(mix(mix(hs(i),hs(i+ivec3(1,0,0)),f.x),mix(hs(i+ivec3(0,1,0)),hs(i+ive
 float fbm(vec3 p,int o){float s=0.,a=.5,t=0.;for(int i=0;i<o;i++){s+=a*n3(p);t+=a;a*=.5;p=vec3(p.x*1.6+p.y*1.2+7.1,-p.x*1.2+p.y*1.6+3.3,p.z*2.01+1.7);}return s/t;}`;
 const FRAGMENT = `#version 300 es
 precision highp float;precision highp int;
-uniform sampler2D heights,rivers,clouds,base;uniform vec2 size,middle;uniform float R,lon,tilt,air,warm,wat,life,drift,sea,merc,veil,roof;uniform vec3 veilColour,seaTint;uniform float grain;uniform vec4 towns[8];uniform int townCount;out vec4 done;
+uniform sampler2D heights,rivers,clouds,base;uniform vec2 size,middle;uniform float R,lon,tilt,air,warm,wat,life,drift,sea,merc,veil,roof;uniform vec3 veilColour,seaTint;uniform float grain,frost;uniform vec4 pits[16];uniform int pitCount;uniform vec4 towns[8];uniform int townCount;out vec4 done;
 const float PI=3.14159265;uniform vec3 SUN;
 #define st(a,b,v) smoothstep(a,b,v)
 ${NOISE}
@@ -45,12 +45,17 @@ void main(){
     float snow=down(-9.,-20.,temp+(n1-.5)*14.+(n2-.5)*10.)*st(.10,.32,air)*st(.08,.30,wat)*mix(.65,1.,down(-14.,-26.,temp));col=mix(col,vec3(.84,.89,.94),snow*.94);
     // (From the first year there is something to see: frost creeps out from the poles as soon as there is air to carry it, and thaws with the warmth.)
     float edge=84.-44.*pow(clamp((air-.01)/.15,0.,1.),.6);col=mix(col,vec3(.80,.85,.90),st(edge,edge+11.,abs(lad)+(n2-.5)*16.+(n1-.5)*9.)*.78*down(2.,-14.,temp)*st(.008,.02,air));
+    // (Without its star all of it is under frost, thinnest where the ground is steep.)
+    if(frost>0.)col=mix(col,mix(vec3(.60,.71,.80),vec3(.86,.91,.95),n1),frost*(.90-.45*st(.35,.75,n2)-.5*min(1.,abs(dx+dy)/2600.)));
     float ex=5.5,shine=0.;
     if(isSea||isLake){float d=isSea?sea-hh:lk;vec3 wc=mix(mix(hex(0x3c9a9e),hex(0x0f5478),st(20.,520.,d)),hex(0x062a4e),st(420.,2600.,d))*seaTint*(.86+.28*n2);float ice=down(-5.,-13.,temp+(n1-.5)*13.);col=mix(wc,mix(vec3(.62,.76,.84),vec3(.88,.92,.95),n1),ice);shine=1.-ice;ex=.12+ice*.8;}
     else if(hh<sea+110.&&wat>.15)col=mix(col,hex(0xc9b083),.55*(1.-(hh-sea)/110.));
     float cap=mix(80.5,84.5,warm)+(n2-.5)*7.,k=st(cap,cap+1.6,abs(lad));col=mix(col,vec3(.88,.91,.94),k*(1.-.9*st(.55,.95,warm)));
     vec3 east=vec3(cos(turn),0.,-sin(turn)),n0=vec3(-sin(la)*sin(turn),cos(la),-sin(la)*cos(turn)),north=vec3(n0.x,n0.y*ct-n0.z*sn,n0.y*sn+n0.z*ct),e2=vec3(east.x,-east.z*sn,east.z*ct);
-    vec3 nn=normalize(n-e2*dx*ex/26800.-north*dy*ex/26800.);float mu=dot(n,SUN),ml=dot(nn,SUN);
+    // Where a mountain of metal struck (weapons/onMap.js, craters): a dark floor, a bright rim, and rays of dust far over the ground round it.
+    vec2 dent=vec2(0.);for(int i=0;i<pitCount;i++){vec3 t=wp-pits[i].xyz;float d=length(t)/pits[i].w;if(d<3.4){vec2 to=vec2(dot(t,vec3(-sin(lo),0.,cos(lo))),dot(t,vec3(-sin(la)*cos(lo),cos(la),-sin(la)*sin(lo))))/max(length(t),1e-5);float a=atan(to.y,to.x),rough=fbm(wp*34./pits[i].w*.12,4)-.5,k=d+rough*.22,ray=st(.52,.8,fbm(vec3(to*4.2,pits[i].x*9.),3)+.1*sin(a*11.))*down(3.3,1.,d)*st(.95,1.15,k);
+      col=mix(col,col*.34+vec3(.018,.014,.012),down(.92,.7,k)*(isSea?.0:1.));col=mix(col,vec3(.52,.47,.42)*(.8+n1*.5),(isSea?.0:1.)*(st(.74,.9,k)*down(1.2,.98,k)*.62+ray*.5));dent+=to*(st(.55,.86,k)*down(1.,.9,k)*.95-st(.92,1.02,k)*down(1.45,1.05,k)*.6-.5*down(.12,.02,abs(d-.1))*(isSea?.0:1.));}}
+    vec3 nn=normalize(n-e2*(dx*ex/26800.+dent.x)-north*(dy*ex/26800.+dent.y));float mu=dot(n,SUN),ml=dot(nn,SUN);
     // Cloud, and its shadow.
     float cover=st(.10,.85,air)*st(.05,.55,wat),th=mix(.80,.535,cover);vec2 cu=uv+vec2(drift,0.);float cd=textureLod(clouds,cu,0.).r+(n1-.5)*.05,k1=st(th,th+.13,cd)*mix(.55,.97,cover),k2=st(.60,.80,textureLod(clouds,uv+vec2(drift*1.6+.3,0.),0.).g)*.40*st(.01,.42,air),shd=st(th,th+.13,textureLod(clouds,cu-vec2(.0035/cla,.0025),0.).r)*.55*cover;
     float dl=st(-.06,.28,mu);vec3 li=exp(-tau/(max(mu,0.)+.10))*1.25;
@@ -73,7 +78,7 @@ void main(){
   vec3 c=tone(o);done=vec4(c,max(whole*clamp((1.-r)*R+.5,0.,1.),max(c.r,max(c.g,c.b))));
 }`;
 const VERTEX = "#version 300 es\nin vec2 at;void main(){gl_Position=vec4(at,0.,1.);}";
-const PLAIN = ["R", "lon", "tilt", "air", "warm", "wat", "life", "drift", "sea", "merc", "veil", "roof", "grain"];
+const PLAIN = ["R", "lon", "tilt", "air", "warm", "wat", "life", "drift", "sea", "merc", "veil", "roof", "grain", "frost"];
 
 const LIT = [-.62, .34, .71].map((v) => v / Math.hypot(.62, .34, .71));
 
@@ -82,7 +87,7 @@ export const createGlobe = (canvas) => {
   const made = (type, text) => { const one = gl.createShader(type); gl.shaderSource(one, text); gl.compileShader(one); if (!gl.getShaderParameter(one, gl.COMPILE_STATUS)) throw new Error(gl.getShaderInfoLog(one) || "a shader failed"); return one; };
   const program = gl.createProgram(); gl.attachShader(program, made(gl.VERTEX_SHADER, VERTEX)); gl.attachShader(program, made(gl.FRAGMENT_SHADER, FRAGMENT)); gl.linkProgram(program); if (!gl.getProgramParameter(program, gl.LINK_STATUS)) throw new Error(gl.getProgramInfoLog(program) || "a shader failed");
   gl.useProgram(program); gl.bindBuffer(gl.ARRAY_BUFFER, gl.createBuffer()); gl.bufferData(gl.ARRAY_BUFFER, new Float32Array([-1, -1, 3, -1, -1, 3]), gl.STATIC_DRAW); const at = gl.getAttribLocation(program, "at"); gl.enableVertexAttribArray(at); gl.vertexAttribPointer(at, 2, gl.FLOAT, false, 0, 0);
-  const spot = Object.fromEntries([...PLAIN, "size", "middle", "SUN", "veilColour", "seaTint", "towns", "townCount"].map((name) => [name, gl.getUniformLocation(program, name)]));
+  const spot = Object.fromEntries([...PLAIN, "size", "middle", "SUN", "veilColour", "seaTint", "towns", "townCount", "pits", "pitCount"].map((name) => [name, gl.getUniformLocation(program, name)]));
   let merc = 0; const worn = [];
   return {
     // The maps of one world (worldMaps.js).
@@ -94,14 +99,14 @@ export const createGlobe = (canvas) => {
       });
       merc = maps.base.merc ? 1 : 0;
     },
-    // One picture. `look`: { R, x, y (in points of the canvas, y up), lon, tilt (radians), bars, sea, drift, veil, veilColour, roof, seaTint (its water against ours), grain (0 to 1), towns: [[x, y, z, size]] }.
+    // One picture. `look`: { R, x, y (in points of the canvas, y up), lon, tilt (radians), bars, sea, drift, veil, veilColour, roof, seaTint (its water against ours), grain (0 to 1), towns: [[x, y, z, size]], pits: the same, of craters }.
     draw: (look) => {
-      const { width, height } = canvas, { bars, towns = [] } = look, all = { ...look, air: bars.air, warm: bars.warmth, wat: bars.water, life: bars.life, merc };
+      const { width, height } = canvas, { bars, towns = [], pits = [] } = look, all = { ...look, air: bars.air, warm: bars.warmth, wat: bars.water, life: bars.life, frost: bars.frost, merc };
       gl.viewport(0, 0, width, height); gl.uniform3fv(spot.SUN, look.sun || LIT);
       const reach = look.R * 1.16 + 2; gl.disable(gl.SCISSOR_TEST); gl.clearColor(0, 0, 0, 0); gl.clear(gl.COLOR_BUFFER_BIT); gl.enable(gl.SCISSOR_TEST); gl.scissor(Math.max(0, Math.floor(look.x - reach)), Math.max(0, Math.floor(look.y - reach)), Math.ceil(reach * 2) + 2, Math.ceil(reach * 2) + 2);
       for (const name of PLAIN) gl.uniform1f(spot[name], all[name] || 0);
       gl.uniform2f(spot.size, width, height); gl.uniform2f(spot.middle, look.x, look.y); gl.uniform3fv(spot.veilColour, look.veilColour || [0, 0, 0]); gl.uniform3fv(spot.seaTint, look.seaTint || [1, 1, 1]);
-      const few = towns.slice(0, 8), flat = new Float32Array(32); few.forEach((one, n) => flat.set(one, n * 4)); gl.uniform4fv(spot.towns, flat); gl.uniform1i(spot.townCount, few.length); gl.drawArrays(gl.TRIANGLES, 0, 3);
+      const few = towns.slice(0, 8), flat = new Float32Array(32); few.forEach((one, n) => flat.set(one, n * 4)); gl.uniform4fv(spot.towns, flat); gl.uniform1i(spot.townCount, few.length); const struck = pits.slice(0, 16), dug = new Float32Array(64); struck.forEach((one, n) => dug.set(one, n * 4)); gl.uniform4fv(spot.pits, dug); gl.uniform1i(spot.pitCount, struck.length); gl.drawArrays(gl.TRIANGLES, 0, 3);
     },
     destroy: () => gl.getExtension("WEBGL_lose_context")?.loseContext(),
   };

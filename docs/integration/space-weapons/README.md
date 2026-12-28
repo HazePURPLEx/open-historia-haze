@@ -1,25 +1,37 @@
-# Superweapons in space: the Sunderer and the Errant Moon
+# Superweapons in space
 
-28 December 2026, thread "Create space superweapons", branch `claude/project-thread-cjojue`. The owner asked for a planet destroyer whose work is seen, a moon ship that houses people and moves, and several dozen more from science fiction ideas. The first two are built. **The other 36 are not, and wait for the owner's yes.**
+28 December 2026, thread "Create space superweapons", branch `claude/project-thread-cjojue`. The owner asked for a planet destroyer whose work is seen, a moon ship that houses people and moves, and several dozen more from science fiction ideas. The Sunderer and the Errant Moon came first. Of the other 36 the owner said (28 December): "just pick 10 random ones and develop them and over time we can include more". **All ten are built.** The owner said yes to the looks and limits of the first two of them (the Rookery, the Long Winter) and that the other eight should go on ("yes to all", 28 December, 16:33). The looks of the eight were sent to the owner with this.
 
 ## What a player has
 
 - **The Sunderer**: a small satellite of four dark blades. They open round a glowing core, which fires one orange beam. It opens with Star Lances and 7 regions, is built at a star where people of the player's live, and moves from star to star. On the card of a world at its star: "Destroy this world", with the price and what is lost. On the first of a month, six months later, the world comes apart on the map, and a field of asteroids stays where it was, which Freighters can mine. "See it happen" on its card, or the picture in the news after a skip, plays it again.
 - **The Errant Moon**: a moon built of steel, with a trench round its middle and one big dish. A colony that moves. It opens with Worldships and 10 regions; there is only one, unless that rule is deleted. It has room for a billion, never runs short, can be governed, built on, lived on and sent to any star he has seen.
-- Both are found on the galaxy's card (what each needs) and on a star's card (building and sending). Everybody gets out before a world is destroyed, unless that rule is deleted. The Earth can't be.
-- **Every number is on the Rules & AI page**, under "Numbers the game keeps to" (`n-sunderer…`, `n-moon…` in `rules/numbers.js`): whether each can be built, its price, years, regions, fuel, months, room, Cruisers, and how much less others like him.
+- **The Rookery**: a carrier with one long hangar and swarms of robot craft. It opens with Fleet Mind, costs a quarter of a year of what space brings, and takes two years. It counts as 200 Cruisers: with the first of the player's armed fleets over a country while it is at the Sun (`aloft.js`), and against pirates at whatever star it stands (`raids.js`): they turn back, and a base of theirs at that star is taken the next day.
+- **The Long Winter**: a shade of black leaves. It opens with Cool Skies, costs £25bn and takes a year. "Freeze this world" on the card of a world at its star hangs it there the same day; "Take it away" undoes it the same day. While it hangs, that world has no warmth (`shade` in its row, `green.js`): it stops turning green, and its colonies have the room, food and prices of a world that far back. Nobody dies of it by itself. What the world had come to is kept and comes back whole. It goes along when the shade is sent elsewhere or the world is destroyed.
+- **The Falling Legion** (Star Metal, £30bn, a year): dropped from the Sun on a country in a war the game works out, it counts for a million soldiers there (`legionsIn`, `aloft.js`), and comes back up when that war is over or on the player's word.
+- **The Comet Rain** (Ice Steering, £10bn, a year): comets fall on a world for a year; its water rises month by month, and with the last of them it has air and warmth enough for rain (`withComets`, `green.js`). Those who live there stay.
+- **The Long Stone** (Antimatter Engine, £20bn, a year): thrown at one region from that region's card, it strikes a month later. Colonies, bases and other countries' camps there are gone, people get out first (`n-stone-out`), the region is free again, and a crater is drawn on the globe (`craters`, `gone.js`; `pits`, `globeGl.js`). Used up.
+- **The Flare Hook** (Sun Swarm, a quarter of a year of what space brings, a year): pirates whose base is at its star are finished, found or not, and their stores are the player's.
+- **The Listening Dark** (Far Laboratories, £15bn, a year): shows where pirates live from the day they are first seen, and each raid a month before it comes: on its star's card, the galaxy's card and the card of a star at the end of that road. It hears wherever it is.
+- **The Core Thief** (Star Harvest, half a year of what space brings, two years): six months over a world, then as much metal as all colonies use in 100 years, in store at that star. The world's air, warmth, water and life are 0 for good (`hollow`, `green.js`), and neither it nor the Comet Rain can be used there again. Colonies stay.
+- **The Mirror Shore** (Shields and Bending Space, half a year of what space brings, two years): built round a star and stays there. No raid and no storm on a road with an end at that star (`shoreAt`, `raids.js`), nor a raid on its region.
+- **The Black Seed** (Star Harvest and 16 regions, two years of what space brings, five years): its star is a black hole from that day, drawn as one at every distance (`folded`, `zoomView.js`), with its worlds still round it; colonies there are never short of power. Used up.
+- All are found on the galaxy's card (what each needs) and on a star's card (building and sending). Everybody gets out before a world is destroyed, unless that rule is deleted. The Earth can't be.
+- **Every number is on the Rules & AI page**, under "Numbers the game keeps to" (`n-sunderer…`, `n-moon…`, `n-rookery…` and so on to `n-seed…` in `rules/numbers.js`): whether each can be built, its price, years, regions, fuel, months, room, Cruisers, and how much less others like him.
 - **The four limits**, as the owner was shown them on 28 December: "everybody gets out first" (`n-sunderer-out`) and "only one Errant Moon" (`n-moon-one`) can be deleted there. "Not the Earth" and "only the player has them" are said there in plain words, with the switches `n-sunderer` and `n-moon`, but can't be deleted by themselves: nothing exists yet for a game without the Earth, or for other countries with such weapons. Without `n-moon-one` no two are ever at one star, since a moon's place goes by its star.
-- **The AI is told nothing of them** (`spaceLine.js`, `galaxyAdvisor.js` leave them out; `weapons.test.js` holds it).
+- **The AI is told nothing of them** (`spaceLine.js`, `galaxyAdvisor.js` leave them out; `weapons.test.js` holds it). A frozen world is told of as the kind of world it then is, in the words there were before.
+- **What the ten can't do** is said on the same page, in the line that switches each on or off: only the player has them; the Long Winter, Comet Rain, Long Stone and Core Thief can't be used on the Earth, nor the Black Seed on the Sun; one Long Winter, Comet Rain or Core Thief a world at a time, one Long Stone a region, one Mirror Shore a star; the Falling Legion is dropped from the Sun only, into a war the game works out. A year of what space brings counts as £100bn at least, also for the first two. **Not on the page**: they are begun where the player's people live and sent where they have been (said on the cards); the asteroid belt, and gas giants for the Comet Rain and the Core Thief, can't be worked on, since there is no ground.
+- **Limits with the two of 28 December that came first**, for the owner to know: the Long Winter can't hang before the Earth, and only one hangs before a world at a time. Other countries' camps on a frozen world aren't changed by it: they have no farms or growth of their own in the game.
 
 ## Where it is
 
 | | |
 |---|---|
 | Rules | `src/runtime/space/age/weapons.js`, `gone.js` (worlds that are no more) |
-| Looks | `src/Game/Space/weapons/look/`: `satellite.js`, `strike.js` (the burst where the beam hits), `moonship.js`, `breaking.js` (one number, `part`, drives it) |
+| Looks | `src/Game/Space/weapons/look/`: `satellite.js`, `strike.js` (the burst where the beam hits), `moonship.js`, `breaking.js` (one number, `part`, drives it), and one file for each of the ten (`rock.js`: ground, lumps and flames they share) |
 | On the map | `weapons/onMap.js` (what stands where, the film second by second), `weapons/drawNear.js`, and in `zoom/zoomView.js`: `breakUp`, `breakOn`, `weaponsDrawn` |
-| Cards | `weapons/Weapons.jsx` |
-| Still pictures | `public/space-age/works/sunderer.webp`, `moon.webp`: made again with `createWorkGl` of `works/real/card.js` at 368 by 168, twice as fine, when a look changes |
+| Cards | `weapons/Weapons.jsx` (what there is, building, sending, the Sunderer, the Long Winter), `weapons/AtWork.jsx` (what the other eight are told to do) |
+| Still pictures | `public/space-age/works/`, one for each: made again with `createWorkGl` of `works/real/card.js` at 368 by 168, twice as fine, when a look changes |
 
 What to know before changing it: a destroyed world stays out of every list by `isGone`; the moon's place is `m:<star>`, so whatever is kept by place has to go along when it arrives (`arrived` in `weapons.js` moves its colony, governor, his report and the fleets there); the film holds the view far enough off for the ship to be seen beside the news (`roomFor`).
 
@@ -38,8 +50,28 @@ In Chromium on a machine with no graphics card, in a game of 2066 and in a new o
 
 People on an Ark to a world that is destroyed get out with the others; questions and finds about it are taken away; fuel is not paid back when a shot is called off, and the card says so.
 
-Not tried: Firefox, a real graphics card, speed, Reduce motion on the screen, building one from the first day to the last in a played game (only in tests), a ship under way between stars without gates, phones.
+The Rookery and the Long Winter: Mars, made green, frozen on the map and on its card, both weapons at the Sun on the map, their cards. Taking the shade away, sending it, pirates and wars only in tests.
 
+Both on their way between two stars (a trip of seven months, the map near the stars and at the Sun): Space goes on being drawn, each on its road.
+
+The eight, in the game of 2066: the Comet Rain on Mars, the Core Thief on Mercury, the Long Stone on the Moon's Copernicus (4.8 million people went to Orientale), a flare that burned the pirates at Barnard's Star, Proxima Centauri folded, the Mirror Shore at Alpha Centauri, the Falling Legion dropped on India, the next raid heard. Then a month and a year skipped: all of it finished on its day. The seven that can be sent, all at once on roads of nine months between stars: Space goes on being drawn. The war, the pirates and the weapons themselves were put into the save by hand; a war fought to its end with the Legion in it, and storms at a Mirror Shore, only in tests.
+
+**Found and mended on the way**: a star's card drew a live 3D picture for every weapon on it, also those scrolled out of sight; with ten, the browser took the map's own away and Space went white. `WorkPicture.jsx` now draws only those he can see. Nova Prime's card had no way to freeze it; it has now.
+
+Not tried: a real graphics card, speed, Reduce motion on the screen, building one from the first day to the last in a played game (only in tests), phones.
+
+![The notice](pictures/notice.jpg)
+![The eight](pictures/the-eight.jpg)
+![At the Sun](pictures/at-the-sun.jpg)
+![The Long Stone's crater on the Moon](pictures/long-stone-crater.jpg)
+![The Core Thief over Mercury](pictures/core-thief-mercury.jpg)
+![The Comet Rain over Mars](pictures/comet-rain-mars.jpg)
+![The Falling Legion over the Earth](pictures/falling-legion.jpg)
+![The Mirror Shore round Alpha Centauri](pictures/mirror-shore.jpg)
+![Proxima Centauri, folded](pictures/black-seed-proxima.jpg)
+![On their way between stars](pictures/on-their-way.jpg)
+![The Long Winter before Mars](pictures/long-winter-mars.jpg)
+![The Rookery at the Sun](pictures/rookery-map.jpg)
 ![Mars comes apart, with the news beside it](pictures/mars-destroyed.webp)
 ![The Sunderer fires](pictures/laser.webp)
 ![What is left](pictures/field-left.webp)

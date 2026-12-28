@@ -12,6 +12,7 @@ import { engineNeeds } from "../../../runtime/space/age/starMap.js";
 import { leftWith } from "../../../runtime/space/age/theirs.js";
 import { useDiplomaticMapState } from "../../Map/useDiplomaticView.js";
 import { moneySaid } from "../spaceView.js";
+import { NextRaids } from "../weapons/AtWork.jsx";
 import { AllWeapons } from "../weapons/Weapons.jsx";
 import { AllWorks } from "../works/Works.jsx";
 import { manySaid, shareSaid } from "./galaxySaid.js";
@@ -33,7 +34,7 @@ export function GalaxyCard({ world, when, said, go, onTree }) {
         : <><p>Your people fill the regions you open. With Seed Ships they go on to more by themselves.</p><button type="button" className="oh-win-quiet" onClick={() => onTree("Seed Ships")}>See what Seed Ships take</button></>)}
       {said.error && <p className="oh-space-no" role="alert">{said.error}</p>}
     </article>
-    {pirates && <article><small>Pirates</small><button type="button" className="oh-win-row" onClick={() => go(pirates.base ? { star: pirates.base, level: 2 } : { region: pirates.region, level: 4 })}><span>{pirates.base ? `They live at ${starSaid(pirates.base)}` : `They are in ${regionName(world, pirates.region)}`}</span><em>{pirates.guard ? "Safe for now" : "Nobody guards it"}</em></button></article>}
+    {pirates && <article><small>Pirates</small><button type="button" className="oh-win-row" onClick={() => go(pirates.base ? { star: pirates.base, level: 2 } : { region: pirates.region, level: 4 })}><span>{pirates.base ? `They live at ${starSaid(pirates.base)}` : `They are in ${regionName(world, pirates.region)}`}</span><em>{pirates.guard ? "Safe for now" : "Nobody guards it"}</em></button><NextRaids world={world} date={when.date} /></article>}
     <AllWorks {...{ world, when, go }} />
     <AllWeapons {...{ world, when, go }} />
     {rows.length > 0 && <article>
