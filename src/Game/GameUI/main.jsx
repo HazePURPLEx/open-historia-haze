@@ -30,7 +30,7 @@ import { Toolbar } from "./chat";
 import MapModeSelector from "./MapModeSelector.jsx";
 import "./window/fold.css";
 import { DevModeSign } from "./devMode.jsx";
-import { SpaceHost, SpaceSaid, useSpaceOver } from "../Space/SpaceHost.jsx";
+import { SpaceHost, SpaceSaid, useSpaceOver, useSpaceShown } from "../Space/SpaceHost.jsx";
 import { openSpace } from "../Space/openSpace.js";
 import { openOnFlat, useFlatMap } from "../PoliticalMap/store.js";
 import { loadDiplomaticMapStateForGame } from "../../runtime/diplomaticMapSettings.js";
@@ -836,7 +836,8 @@ const Main = ({
   // then, it is no war, and its music is the game's ("if you have deployed
   // troops but no conflicts there should be no war music", the owner,
   // 2026-11-13).
-  const musicScene = musicSceneOf({ inMenu: mainMenuOpen || hasNoGames, loading: showGameLoading && !reopening, atWar: atWar || inWar, war: battlefieldShown && (atWar || inWar) });
+  const spaceShown = useSpaceShown();
+  const musicScene = musicSceneOf({ inMenu: mainMenuOpen || hasNoGames, loading: showGameLoading && !reopening, atWar: atWar || inWar, war: battlefieldShown && (atWar || inWar), space: spaceShown });
   useEffect(() => { setMusicScene(musicScene); }, [musicScene]);
   const closeWarRoomPanel = useCallback(() => setIsWarRoomOpen(false), []);
   const toggleWarRoom = () => {

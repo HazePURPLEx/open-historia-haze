@@ -6,6 +6,7 @@ import { clean, normalizeSpace, satellitesOn, storySpace } from "../../runtime/s
 import { JOBS } from "../../runtime/space/places.js";
 import { launchSaves } from "../../runtime/space/launchSite.js";
 import { priceOfPort, portSaid } from "../../runtime/space/age/portBuilt.js";
+import { flownShip, ownShipNeeds } from "../../runtime/space/age/pilot.js";
 import { portOf } from "../../runtime/space/age/port.js";
 import { freightersLanding } from "../../runtime/space/age/aloft.js";
 import { fleetsOf } from "../../runtime/space/age/fleets.js";
@@ -14,6 +15,7 @@ import { placePort } from "../Map/placingPort.js";
 import { goOnEarth } from "./earthMaps.js";
 import { BasesHere, NewBase } from "./Bases.jsx";
 import { GoYourself } from "./Him.jsx";
+import { YourShip } from "./YourShip.jsx";
 import { Choices } from "./Choices.jsx";
 import { NextUp } from "./NextUp.jsx";
 import { moneySaid } from "./spaceView.js";
@@ -25,7 +27,7 @@ const doing = (world, date) => {
   return { internet: money.internet ? `${moneySaid(money.internet)} a month` : "", weather: [money.weather ? `${moneySaid(money.weather)} a month` : "", now.companies.costs < plain.companies.costs ? `companies cost ${percent(plain.companies.costs - now.companies.costs)} less` : ""].filter(Boolean).join(", "), phones: now.companies.growth > plain.companies.growth ? `companies grow ${percent(now.companies.growth - plain.companies.growth)} faster` : "", watch: now.soldiers > plain.soldiers ? `your soldiers fight ${percent(now.soldiers - plain.soldiers)} better` : "" };
 };
 
-export function EarthCard({ world, player, when, said, at, go, onTree, onFactions }) {
+export function EarthCard({ world, player, when, said, at, go, map, onTree, onFactions }) {
   const { date } = when, sats = satellitesOn(world, date), { most } = satellitesUp(world), site = siteOf(world), does = doing(world, date), has = Object.values(sats).some(Boolean);
   const [job, setJob] = useState("internet"), [many, setMany] = useState(1), [name, setName] = useState(""), [sites, setSites] = useState(false), [pressed, setBuilding] = useState(null), building = pressed ?? at.form === "site";
   const number = Math.min(many, most), { way, from, price } = satellitesUp(world, number, date), holds = fortuneOf(world, player), poor = Number.isFinite(holds) && holds !== null && holds < price;
@@ -42,10 +44,13 @@ export function EarthCard({ world, player, when, said, at, go, onTree, onFaction
     {knows(world, "Reusable Rockets") && (space.business ? <><p>Others pay to ride on them: <b>{launchesOn(space, date) === 1 ? "1 launch" : `${launchesOn(space, date)} launches`}</b> a month now, and more as the years go by.</p><button type="button" className="oh-win-quiet" disabled={said.busy} onClick={() => void said.write((was) => withSpaceBusiness(was, player, false, when))}>Stop carrying other people&apos;s things</button></> : <button type="button" className="oh-space-go" data-quiet="" disabled={said.busy} onClick={() => void said.write((was) => withSpaceBusiness(was, player, true, when))}>Open a launch business, {moneySaid(priceOf.business())}</button>)}
     <button type="button" className="oh-win-quiet" onClick={() => go({ level: 2, star: "sun", place: "" })}>See what would take you further</button>
   </article>;
+  // (Once he has one, it stands at the top of the card of wherever he is: SpaceMap.jsx.)
+  const early = !ownShipNeeds(world, date), yours = !flownShip(world) && <YourShip {...{ world, player, when, said, go, map, onTree }} onBought={() => go({ place: "orbit", form: "fly" })} />;
   return <>
     <Choices {...{ world, player, when, said, onFactions }} onWorld={(place) => go({ place })} />
     <NextUp {...{ world, player, when, go, onTree }} here="orbit" most={2} />
     {first && wayUp}
+    {early && yours}
     <article>
       <small>Put satellites up</small>
       <div className="oh-space-jobs" role="group" aria-label="What they are for">{Object.entries(JOBS).map(([key, one]) => <button type="button" key={key} aria-pressed={job === key} onClick={() => setJob(key)}><b>{one.label}</b>{sats[key] > 0 && <i>{sats[key]}</i>}<span>{one.does}</span>{does[key] && <em>Now: {does[key]}</em>}</button>)}</div>
@@ -65,6 +70,7 @@ export function EarthCard({ world, player, when, said, at, go, onTree, onFaction
       {story.map(({ marker }) => <label className="oh-space-line" key={idOf(marker)}><span data-no-translate="">{marker.name}</span><select value={space.jobs[idOf(marker)]?.job || ""} disabled={said.busy} onChange={(event) => { const next = event.target.value; void said.write((was) => withStoryJob(was, player, idOf(marker), next, when)); }}><option value="" disabled>Give it work</option>{Object.entries(JOBS).map(([key, each]) => <option key={key} value={key}>{each.label}</option>)}</select></label>)}
     </article>}
     <BasesHere place="orbit" world={world} player={player} when={when} said={said} go={go} />
+    {!early && yours}
     <GoYourself place="orbit" world={world} when={when} said={said} go={go} />
     <NewBase place="orbit" world={world} player={player} when={when} said={said} onTree={onTree} go={go} />
     {!first && wayUp}

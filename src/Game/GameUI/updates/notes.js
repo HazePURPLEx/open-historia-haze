@@ -166,6 +166,42 @@ const NEW_UPDATES = [
       ],
     }],
   },
+  // Sound and music for space (docs/integration/space-sound/README.md).
+  {
+    id: "2026-12-space-sound",
+    kind: "minor",
+    date: "2026-12-28",
+    banners: [
+      {
+        title: "Space has sound",
+        items: [
+          "Space has its own music now: a quiet piece for looking around, and two techno pieces. They take turns.",
+          "Go close to a black hole and you hear it hum. The closer you are, the louder it gets.",
+          "Send a fleet to another star and you hear its hyperdrive.",
+          "Fly your own ship and you hear its engine and its guns. Each of the four sounds different.",
+          "Sound effects have their own volume now: Settings, Sound.",
+        ],
+      },
+    ],
+  },
+  // Flying your own ship (docs/integration/space-age/next/flying.md).
+  {
+    id: "2026-12-your-own-ship",
+    kind: "major",
+    date: "2026-12-28",
+    banners: [{
+      theme: "yourShip",
+      title: "Fly your own ship",
+      lead: "Buy a ship, take the controls, and fly it round the Earth, to the planets and down to your bases.",
+      sections: [
+        { heading: "Your ship", icon: "star", items: ["Pick one of four ships, each with its own gun. Own them all if you like, and change between flights.", "Each costs £50 million. You need Life Support and a launch site of your own."] },
+        { heading: "Fly", icon: "plane", items: ["Open Space, look at the Earth's card, and press Fly.", "The mouse steers and shoots. W, A, S and D move you, and Shift is faster."] },
+        { heading: "The planets", icon: "map", items: ["Press M to choose where to go, with no loading screen on the way.", "The Earth stops when you leave it, and catches up when you come home."] },
+        { heading: "Land", icon: "flag", items: ["Fly close to one of your bases or colonies and press E."] },
+      ],
+      button: "Take the controls",
+    }],
+  },
   // Black holes and comets as things in space (docs/integration/space-age/next/looks.md).
   {
     id: "2026-12-space-in-motion",
