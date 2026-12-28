@@ -1,65 +1,87 @@
 /*! Open Historia — the harbour of a station from inside: his ship at its true size, and a deck to walk round it © 2026 Nicholas Krol, AGPL-3.0-or-later (see LICENSE). */
 // As large as look.js draws it from outside (HARBOURS): a round hall with a flat deck in it, its mouth at -x shut with glass, and the lift to the street at +x. Metres, y up,
 // drawn by the same house as the street (inside.js). His ship is the very one he flies, on its legs, as long as shipSizes.js says.
-import { BufferAttribute, BufferGeometry, Color, DirectionalLight, Mesh, MeshBasicMaterial, PlaneGeometry, PointLight, Scene, Vector3 } from "three";
+import { BufferAttribute, BufferGeometry, Color, DirectionalLight, Matrix4, Mesh, MeshBasicMaterial, PlaneGeometry, PointLight, Quaternion, Scene, Vector3 } from "three";
 import { METRES } from "../../../runtime/space/shipSizes.js";
 import { createStanding } from "../land/ship.js";
 import { circle, builder, KIND } from "../walk/shapes.js";
-import { createStuff } from "../walk/stuff.js";
+import { heap, partsOf } from "../parts/parts.js";
 import { emptied, paneStuff, signOf } from "./inside.js";
 import { HALL } from "./beyond.js";
 import { HARBOURS } from "./look.js";
+import { casedLamp, createSteel, liftFoot, STEEL } from "./plates.js";
 
-const { panel, metal, lamp, paint, printed, paving } = KIND, WHITE = "#d3d4d2", GREY = "#8d9399", DARK = "#33383d", STEEL = "#9aa1a6", BRASS = "#c79a3f", TAU = Math.PI * 2;
+const { metal } = KIND, { deck, plate, grate, mark, hazard, cased } = STEEL, WHITE = "#cfd0cd", GREY = "#747b81", DARK = "#33383d", TIN = "#9aa1a6", RIB = "#4c545b", BRASS = "#c79a3f", LIT = 2.2;
 /** Its measures: { r: how far its wall is from its middle line, long, wide: half of the deck, high: of the middle line over the deck }. */
 export const hallOf = (size) => { const { r, deep } = HARBOURS[size], round = r * 0.8, wide = round * 0.82; return { r: round, long: deep, wide, high: Math.sqrt(round * round - wide * wide) }; };
 
-const built = ({ r, long, wide, high }) => {
-  const b = builder(), half = long / 2, low = Math.asin(-high / r), many = 28, at = (n) => { const a = low + ((Math.PI - 2 * low) * n) / many; return [Math.cos(a) * r, high + Math.sin(a) * r]; };
-  // The deck, in plates, with a bright line round where a ship stands.
-  for (let x = -half; x < half - 0.01; x += 2) for (let n = 0; n < 6; n += 1) { const z0 = -wide + (n * wide) / 3, z1 = z0 + wide / 3; b.quad([[x, 0, z1], [Math.min(half, x + 2), 0, z1], [Math.min(half, x + 2), 0, z0], [x, 0, z0]], panel, (Math.round(x / 2) + n) % 2 ? "#6f767c" : "#676e74"); }
-  const line = (x0, x1, z0, z1) => b.quad([[x0, 0.012, z1], [x1, 0.012, z1], [x1, 0.012, z0], [x0, 0.012, z0]], paint, BRASS), a = half - 5, c = wide - 3.2;
-  for (const s of [-1, 1]) { line(-a, a, s * c - 0.09, s * c + 0.09); line(s * a - 0.09, s * a + 0.09, -c, c); for (let x = -a; x < a; x += 2.4) line(x, x + 1.2, s * (wide - 1.4) - 0.05, s * (wide - 1.4) + 0.05); }
-  // The round wall, its ribs, and the long lamps along it.
-  for (let n = 0; n < many; n += 1) { const [z0, y0] = at(n), [z1, y1] = at(n + 1); for (let x = -half; x < half - 0.01; x += 4) { const e = Math.min(half, x + 4); b.quad([[x, y0, z0], [x, y1, z1], [e, y1, z1], [e, y0, z0]], panel, n < 3 || n > many - 4 ? GREY : WHITE, { both: true }); } }
-  for (let x = -half + 0.5; x <= half; x += (long - 1) / Math.round(long / 6)) for (let n = 0; n < many; n += 1) { const [z0, y0] = at(n), [z1, y1] = at(n + 1), k = 0.985, c_ = (z, y) => [x, high + (y - high) * k, z * k]; b.bar(c_(z0, y0), c_(z1, y1), 0.2, metal, STEEL, { sides: 6 }); }
-  for (const s of [-1, 1]) for (const turn of [0.5, 1.05]) { const z = s * Math.sin(turn) * (r - 0.5), y = high + Math.cos(turn) * (r - 0.5), u = Math.cos(turn) * 0.35, v = -s * Math.sin(turn) * 0.35; for (let x = -half + 2; x < half - 4; x += 4.5) { b.quad([[x, y + v, z + u], [x + 3.8, y + v, z + u], [x + 3.8, y - v, z - u], [x, y - v, z - u]], lamp, "#fff1dc", { both: true }); b.bar([x - 0.1, y - v * 1.2 + 0.05, z - u * 1.2], [x + 3.9, y - v * 1.2 + 0.05, z - u * 1.2], 0.06, metal, DARK); } }
+// Where its ribs are, and the wall between them: `at(n)`: [z, y] of the wall, n from 0 (at the deck, on the +z side) over the top to 1; `out(n)`: the way to the middle from there.
+const wallOf = ({ r, long, high }) => { const low = Math.asin(-high / r), angle = (n) => low + (Math.PI - 2 * low) * n, half = long / 2, many = Math.round(long / 6); return { at: (n, k = 1) => [Math.cos(angle(n)) * r * k, high + Math.sin(angle(n)) * r * k], out: (n) => [0, -Math.sin(angle(n)), -Math.cos(angle(n))], round: (Math.PI - 2 * low) * r, ribs: Array.from({ length: many + 1 }, (_, n) => -half + 0.5 + (n * (long - 1)) / many) }; };
+// And on the wall between two ribs: [what, how far round (as wallOf counts), how far to the side, how large], one bay after another.
+const HANGS = [[["works-pipes", 0.075, 0, 1.7], ["vent", 0.2, 0, 1.5]], [["grille", 0.07, 0, 1.5]], [["canister", 0.07, -0.6, 1.4], ["canister-dark", 0.07, 0.6, 1.4], ["fan", 0.215, 0, 1.6]], [["works", 0.075, 0, 1.9]], [["valve", 0.07, -0.7, 1.4], ["works", 0.07, 0.7, 1.4], ["vent", 0.2, 0, 1.5]]];
+const hangsOf = ({ ribs }) => ribs.slice(1).flatMap((x, n) => [0, 1].flatMap((s) => HANGS[(n + s * 2) % HANGS.length].map(([name, round, aside, scale]) => ({ name, m: s ? 1 - round : round, up: s ? -1 : 1, x: (ribs[n] + x) / 2 + aside, scale }))));
+const built = (it) => {
+  const { r, long, wide, high } = it, b = builder(), half = long / 2, { at, out, round, ribs } = wallOf(it), many = 56, line = (kind, hex, x0, x1, z0, z1, y = 0.012) => b.quad([[x0, y, z1], [x1, y, z1], [x1, y, z0], [x0, y, z0]], kind, hex);
+  // The deck, with a grating along both walls, a bright line round where a ship stands, and stripes where one should look out.
+  const edge = wide - 0.75, a = half - 5, c = wide - 3.2; line(deck, "#7d8388", -half, half, -edge, edge, 0);
+  for (const s of [-1, 1]) { line(grate, "#8b9298", -half, half, Math.min(s * edge, s * wide), Math.max(s * edge, s * wide), 0); b.box(0, s * edge, half, 0.05, -0.05, 0.03, cased, RIB); line(mark, BRASS, -a, a, s * c - 0.09, s * c + 0.09); line(mark, BRASS, s * a - 0.09, s * a + 0.09, -c, c); }
+  line(hazard, BRASS, -half + 0.35, -half + 1.05, -edge, edge); line(hazard, BRASS, half - 5.1, half - 4.5, -2.2, 2.2);
+  // The round wall in plates, darker at the foot; ribs; and what runs along between them: pipes, and a tray of cables.
+  const rows = Math.round(round / 2.4), cols = Math.round(long / 2.2), foot = 2 / rows; for (const [from, to, hex] of [[0, foot, GREY], [foot, 1 - foot, WHITE], [1 - foot, 1, GREY]]) b.sheet((u, v) => { const [z, y] = at(from + (to - from) * u); return [-half + long * v, y, z]; }, Math.max(4, Math.round((to - from) * many)), 1, plate, hex, { skin: (u, v) => [(from + (to - from) * u) * rows + 1e-4, v * cols] });
+  for (const x of ribs) for (let n = 0; n < many; n += 1) { const [p, q] = [n / many, (n + 1) / many], ring = (k, w) => [p, q].map((m) => { const [z, y] = at(m, k); return [x + w, y, z]; }), k = 1 - 0.42 / r, [[a0, a1], [b0, b1], [c0, c1], [d0, d1]] = [ring(1, -0.26), ring(k, -0.16), ring(k, 0.16), ring(1, 0.26)]; for (const [e0, e1, f0, f1] of [[a0, a1, b0, b1], [b0, b1, c0, c1], [c0, c1, d0, d1]]) b.quad([e0, e1, f1, f0], cased, RIB); }
+  for (const s of [0, 1]) for (const [n, off, thick, hex] of [[0.135, 0.3, 0.15, "#8f979d"], [0.152, 0.24, 0.07, "#a8452f"], [0.163, 0.24, 0.07, "#8f979d"], [0.3, 0.26, 0.11, "#6c757c"]]) { const [z, y] = at(s ? 1 - n : n, 1 - off / r); b.bar([-half, y, z], [half, y, z], thick, thick > 0.1 ? metal : cased, hex, { sides: 12 }); for (const x of ribs) b.bar([x - 0.34, y, z], [x + 0.34, y, z], thick + 0.045, metal, DARK, { sides: 12 }); }
+  // (What hangs on the wall sits on a plate of its own, and a pipe goes up from the low ones to those that run along.)
+  for (const { m, up, x, scale } of hangsOf({ ribs })) { const tall = (0.62 * scale) / round, w = 0.72 * scale, k = 1 - 0.07 / r, [[z0, y0], [z1, y1]] = [at(m - tall * up, k), at(m + tall * up, k)]; b.quad([[x - w, y0, z0], [x - w, y1, z1], [x + w, y1, z1], [x + w, y0, z0]], cased, RIB, { both: true }); if (Math.min(m, 1 - m) < 0.1) { const [z2, y2] = at(up > 0 ? 0.135 : 0.865, 1 - 0.16 / r), [z3, y3] = at(m, 1 - 0.16 / r); for (const o of [-0.16, 0.16]) b.bar([x + o * scale, y3, z3], [x + o * scale, y2, z2], 0.06, metal, "#8f979d", { sides: 10 }); } }
+  // The lamps, in their cases.
+  for (let n = 1; n < ribs.length; n += 1) for (const turn of [0.33, 0.44, 0.56, 0.67]) { const [z, y] = at(turn, 1 - 0.24 / r); casedLamp(b, [ribs[n - 1] + 1.1, y, z], [ribs[n] - 1.1, y, z], out(turn), { wide: 0.5 }); }
   // The end with the lift in it, and the other with the frame of its glass.
-  const fan = (x, kind, hex) => { for (let n = 0; n < many; n += 1) { const [z0, y0] = at(n), [z1, y1] = at(n + 1); b.quad([[x, 0, z0], [x, y0, z0], [x, y1, z1], [x, 0, z1]], kind, hex, { both: true }); } }; fan(half, panel, GREY);
-  for (const y of [5.2, high + r * 0.45]) { const w = Math.sqrt(Math.max(0, r * r - (y - high) ** 2)) - 0.3; b.box(half - 0.15, 0, 0.15, w, y, y + 0.35, metal, STEEL); }
-  for (let k = -2; k <= 2; k += 1) { const z = (k * wide) / 2.6, top = high + Math.sqrt(r * r - z * z) - 0.3; b.box(-half, z, 0.16, 0.14, 0, top, metal, STEEL); } for (const y of [0.05, high * 0.75, high + r * 0.4]) { const w = Math.sqrt(Math.max(0, r * r - (y - high) ** 2)) - 0.2; b.box(-half, 0, 0.18, w, y, y + 0.28, metal, STEEL); }
+  for (let n = 0; n < many; n += 1) { const [z0, y0] = at(n / many), [z1, y1] = at((n + 1) / many); b.quad([[half, 0, z0], [half, y0, z0], [half, y1, z1], [half, 0, z1]], plate, y0 > 0 ? "#a3a8aa" : GREY, { both: true }); }
+  const across = (y, off) => Math.sqrt(Math.max(0, r * r - (y - high) ** 2)) - off; for (const y of [5.6, high + r * 0.45]) b.box(half - 0.2, 0, 0.2, across(y, 0.3), y, y + 0.45, cased, RIB); for (const s of [-1, 1]) b.box(half - 0.2, s * 5.2, 0.2, 0.22, 0, high + r * 0.45, cased, RIB);
+  for (let k = -2; k <= 2; k += 1) { const z = (k * wide) / 2.6, top = high + Math.sqrt(r * r - z * z) - 0.3; b.box(-half, z, 0.16, 0.14, 0, top, metal, TIN); } for (const y of [0.05, high * 0.75, high + r * 0.4]) b.box(-half, 0, 0.18, across(y, 0.2), y, y + 0.28, metal, TIN);
   // The lift: a round shaft that stands out of the wall, open towards the deck.
-  const x = half - 1.2, door = 2.6; b.walls(circle(x + 0.9, 0, 2.6, 28), 0, 4.2, panel, WHITE).walls(circle(x + 0.9, 0, 2.66, 28), 3.2, 3.5, metal, BRASS).block(circle(x + 0.9, 0, 2.9, 28), 4.2, 4.5, panel, WHITE, { under: true }).box(x - 1.72, 0, 0.12, 1.5, 0, door + 0.25, metal, DARK).box(x - 1.8, 0, 0.1, 1.25, 0, door, panel, "#a9b0b5").box(x - 1.92, 0, 0.03, 0.03, 0, door, metal, DARK).quad([[x - 1.93, door + 0.02, 1.2], [x - 1.93, door + 0.02, -1.2], [x - 1.93, door + 0.14, -1.2], [x - 1.93, door + 0.14, 1.2]], lamp, "#ffe2b8", { both: true });
-  // What stands about in a harbour: boxes in heaps, barrels, a cart, a stair on wheels and a hose on its drum.
-  const box = (px, pz, w, h, y, hex) => b.box(px, pz, w, w, y, y + h, printed, hex).box(px, pz, w + 0.02, w * 0.12, y + h * 0.44, y + h * 0.56, metal, DARK);
-  for (const s of [-1, 1]) { const z = s * (wide - 1.05); for (const [k, w, hex] of [[-0.78, 0.62, "#8b5a40"], [-0.7, 0.55, "#4d6a70"], [0.42, 0.62, "#8a8f94"], [0.5, 0.6, "#b98a45"], [0.58, 0.5, "#4d6a70"]]) box(k * half * (s > 0 ? 1 : 0.92), z, w, w * 2, 0, hex); box(-0.74 * half * (s > 0 ? 1 : 0.92), z, 0.5, 1, 1.24, "#8a8f94"); for (let k = 0; k < 4; k += 1) b.lathe(half * 0.12 + k * 0.72, z, [[0, 0.28], [0.06, 0.3], [0.44, 0.29], [0.5, 0.3], [0.88, 0.28], [0.9, 0.24], [0.9, 0.01]], printed, k % 2 ? "#a8412c" : "#c6c9ca", { sides: 18 }); }
-  b.box(-half * 0.3, wide - 2.3, 1.1, 0.6, 0.32, 0.4, metal, STEEL); for (const i of [-0.8, 0.8]) for (const j of [-0.5, 0.5]) b.bar([-half * 0.3 + i, 0.16, wide - 2.3 + j - 0.05], [-half * 0.3 + i, 0.16, wide - 2.3 + j + 0.05], 0.16, printed, "#1f2225", { sides: 14 }); b.bar([-half * 0.3 - 1.1, 0.4, wide - 2.3], [-half * 0.3 - 1.4, 1.05, wide - 2.3], 0.03, metal, DARK); box(-half * 0.3 + 0.3, wide - 2.3, 0.42, 0.7, 0.4, "#b98a45");
-  b.quad([[-half, -0.02, wide], [half, -0.02, wide], [half, -0.02, -wide], [-half, -0.02, -wide]], paving, GREY); return b.done();
+  const x = half - 0.3; liftFoot(b, x, 2.6, 4.2, [-1]); b.block(circle(x, 0, 2.92, 48), 4.2, 4.5, cased, RIB, { under: true });
+  line(plate, GREY, -half, half, -wide, wide, -0.05); return b.done();
+};
+// What stands about, out of the shared parts (parts/parts.js): [what, how far along, which side, how high, how it is turned, how large]. Nothing where whoever works beside a ship stands, nor where he steps down.
+const STANDS = [
+  ["tank", -14.6, 1], ["tank", -11.8, 1], ["barrels", -8.7, 1], ["crate", 4.6, 1], ["crate", 5.7, 1, 0, 0.12], ["crate", 5.1, 1, 0.71, -0.3], ["crate-large", 8, 1], ["crates", 7.8, 1, 1.31, 0.25], ["crate-large", 10.7, 1, 0, 0.05], ["crates", 13, 1, 0, -0.2], ["crate-rounds", 14.8, 1], ["lamp-tall", 17, 1],
+  ["generator", -14.4, -1], ["cells", -11.3, -1], ["cells", -8.3, -1], ["crate-rounds", 4.8, -1], ["lockers", 7.6, -1, 0, 0, 1.2], ["lockers", 11.5, -1, 0, 0, 1.2], ["engine", 15, -1, 0, 0.2], ["arm", 17.7, -1],
+  ["crate-large", -18, 1], ["crates", -18, 1, 1.31, 0.4], ["generator", -20.8, 1], ["tank", 20.4, 1], ["tank", 23.2, 1], ["radar", -18, -1], ["barrels", -21.2, -1], ["crate-large", 21, -1], ["crate", 23, -1, 0, 0.2],
+];
+/** Everything of the shared parts in it: { crates, metal }, rows for parts.js `heap`. */
+const furnished = (it, crates, wares) => {
+  const { wide, long } = it, half = long / 2, { at, out, ribs } = wallOf(it), basis = new Matrix4(), X = new Vector3(), Y = new Vector3(), Z = new Vector3();
+  const standing = STANDS.filter(([, x]) => x > 6 - half && x < half - 2.5).map(([name, x, s, y = 0, turn = 0, scale = 1]) => { const part = crates.get(name); return { part, at: [x, y * scale, s * (wide - 0.8 - (Math.max(1.4, part.size[2]) * scale) / 2)], turn: (s > 0 ? Math.PI : 0) + turn, scale }; });
+  const hanging = hangsOf({ ribs }).map(({ name, m, x, scale }) => { const [z, y] = at(m, 1 - 0.07 / it.r); Z.set(...out(m)); Y.set(0, 1, 0).addScaledVector(Z, -Z.y).normalize(); X.crossVectors(Y, Z); return { part: wares.get(name), at: [x, y, z], more: new Quaternion().setFromRotationMatrix(basis.makeBasis(X, Y, Z)), scale }; });
+  for (const s of [-1, 1]) hanging.push({ part: wares.get("fan"), at: [half - 0.02, 3.2, s * (wide * 0.62)], turn: -Math.PI / 2, scale: 2.6 }, { part: wares.get("grille"), at: [half - 0.02, 3.2, s * 4], turn: -Math.PI / 2, scale: 1.2 });
+  return { crates: heap(standing), metal: heap(hanging) };
 };
 
 /** `craft`: what fly/scene.js craftOf has, or null where no ship of his lies here. Gives what createInside does, and `ship`: { long, half (of its width), top } in metres, or null. */
 export const createHall = ({ house, size, craft = null, beyond = null }) => {
-  const it = hallOf(size), { camera } = house, scene = new Scene(), shape = built(it), hall = new Mesh(shape, createStuff(house.all)), half = it.long / 2; hall.castShadow = hall.receiveShadow = true; hall.frustumCulled = false; scene.add(hall); scene.environment = house.env; scene.environmentIntensity = 0.8;
+  const it = hallOf(size), { camera } = house, scene = new Scene(), shape = built(it), hall = new Mesh(shape, createSteel(house.all)), half = it.long / 2; hall.castShadow = hall.receiveShadow = true; hall.frustumCulled = false; scene.add(hall); scene.environment = house.env; scene.environmentIntensity = 0.8;
   const pos = [], nor = [], z = it.r * 0.99, glass = new BufferGeometry(); for (const v of [[-half, 0, -z], [-half, 0, z], [-half, it.high + z, z], [-half, 0, -z], [-half, it.high + z, z], [-half, it.high + z, -z]]) { pos.push(...v); nor.push(1, 0, 0); } glass.setAttribute("position", new BufferAttribute(Float32Array.from(pos), 3)); glass.setAttribute("normal", new BufferAttribute(Float32Array.from(nor), 3)); const pane = new Mesh(glass, paneStuff()); pane.renderOrder = 5; scene.add(pane);
   const sign = new Mesh(new PlaneGeometry(6, 0.75), new MeshBasicMaterial({ map: signOf("Lift to the street"), transparent: true, depthWrite: false })); sign.material.color.setScalar(1.5); sign.position.set(half - 3.2, 4.9, 0); sign.rotation.y = -Math.PI / 2; sign.renderOrder = 6; scene.add(sign);
-  const light = new DirectionalLight(new Color(1, 0.96, 0.9), 2.1), s = it.wide + 3; light.position.set(5, 34, 8); light.castShadow = true; light.shadow.mapSize.set(2048, 2048); light.shadow.bias = -0.0004; light.shadow.normalBias = 0.04; Object.assign(light.shadow.camera, { left: -half - 2, right: half + 2, top: s, bottom: -s, near: 8, far: 50 }); light.shadow.camera.up.set(0, 0, 1); scene.add(light, light.target); for (const k of [-0.5, 0.5]) { const soft = new PointLight(new Color(1, 0.95, 0.88), 60, 30, 2); soft.position.set(k * half, it.high + it.r * 0.6, 0); scene.add(soft); }
+  const light = new DirectionalLight(new Color(1, 0.95, 0.87), 2.7), s = it.wide + 3; light.position.set(5, 34, 8); light.castShadow = true; light.shadow.mapSize.set(2048, 2048); light.shadow.bias = -0.0004; light.shadow.normalBias = 0.04; Object.assign(light.shadow.camera, { left: -half - 2, right: half + 2, top: s, bottom: -s, near: 8, far: 50 }); light.shadow.camera.up.set(0, 0, 1); scene.add(light, light.target); for (const k of [-0.5, 0.5]) { const soft = new PointLight(new Color(1, 0.93, 0.82), 110, 32, 2); soft.position.set(k * half, it.high + it.r * 0.6, 0); scene.add(soft); }
   // (Its roof would keep all of that light out: only what stands on the deck throws a shadow.)
   hall.castShadow = false; let ship = null, stands = null;
   if (craft) {
     ship = createStanding(craft.make); ship.legs(1); ship.group.scale.setScalar(METRES); ship.group.rotation.y = -Math.PI / 2; ship.group.position.set(-1, ship.stand * METRES, 0); scene.add(ship.group); ship.group.updateMatrixWorld(true); stands = { long: ship.long * METRES, half: ship.half * METRES, x: -1 };
   }
+  // The crates, the machines and what hangs on the walls come a moment later, out of their files.
+  let gone = false, fresh_ = false; const furniture = []; const ready = Promise.all([partsOf("crates"), partsOf("metal")]).then(([crates, wares]) => { if (gone) return; const made = furnished(it, crates, wares); for (const [shape_, stuff] of [[made.crates, crates.stuff()], [made.metal, wares.stuff()]]) { const mesh = new Mesh(shape_, stuff); stuff.color.setScalar(LIT); stuff.metalness = 0.4; mesh.castShadow = mesh.receiveShadow = true; mesh.frustumCulled = false; furniture.push(mesh); scene.add(mesh); } fresh_ = true; }).catch((e) => console.warn("The harbour's parts:", e));
   // What stops somebody on foot: the hull, its legs, and all that stands about. (Read off what is drawn.)
   const into = (solid) => {
     const net = (mesh) => { const g = mesh.geometry, from = g.attributes.position, at = new Float32Array(from.count * 3), v = new Vector3(); for (let n = 0; n < from.count; n += 1) { v.fromBufferAttribute(from, n).applyMatrix4(mesh.matrixWorld); at.set([v.x, v.y, v.z], n * 3); } return { position: at, stuff: new Float32Array(from.count * 4), index: g.index ? g.index.array : Uint32Array.from({ length: from.count }, (_, n) => n) }; };
     const { position, stuff } = shape.attributes; solid.add({ position: position.array, stuff: stuff.array, index: shape.index.array }); if (ship) for (const mesh of ship.hull) if (!mesh.isInstancedMesh) solid.add(net(mesh)); if (ship) for (const [fx, fz] of ship.feet) { const v = new Vector3(fx, 0, fz).applyMatrix4(ship.group.matrixWorld); solid.post(v.x, v.z, 0.3); }
-    for (const e of [-1, 1]) { solid.line(-half, e * (it.wide - 0.25), half, e * (it.wide - 0.25)); solid.line(e * (half - 0.3), -it.wide, e * (half - 0.3), it.wide); } return solid;
+    for (const e of [-1, 1]) { solid.line(-half, e * (it.wide - 0.25), half, e * (it.wide - 0.25)); solid.line(e * (half - 0.3), -it.wide, e * (half - 0.3), it.wide); } ready.then(() => { if (furniture[0]) solid.add(net(furniture[0])); }); return solid;
   };
   let shaded = false;
   return {
-    scene, ...it, ship: stands, into, lift: { x: half - 3.2, z: 0 }, town: scene, bend: (v) => v,
+    scene, ...it, ship: stands, into, /** Once all that stands about is there. */ ready, lift: { x: half - 3.2, z: 0 }, town: scene, bend: (v) => v,
     see([x, y, z_], turn, up) { camera.position.set(x, y, z_); camera.rotation.set(up, -turn, 0, "YXZ"); camera.updateMatrixWorld(); },
     stand() {},
-    render(seconds = 0, fresh = false) { if (beyond) { if (beyond.parent !== scene) scene.add(beyond); beyond.position.copy(camera.position); beyond.material.uniforms.spin.value = 0; beyond.material.uniforms.how.value = HALL; } if (fresh || !shaded) { house.renderer.shadowMap.needsUpdate = true; shaded = true; } return house.draw(scene); },
-    dispose() { if (beyond?.parent === scene) scene.remove(beyond); ship?.dispose(); emptied(scene); },
+    render(seconds = 0, fresh = false) { if (beyond) { if (beyond.parent !== scene) scene.add(beyond); beyond.position.copy(camera.position); beyond.material.uniforms.spin.value = 0; beyond.material.uniforms.how.value = HALL; } if (fresh || fresh_ || !shaded) { fresh_ = false; house.renderer.shadowMap.needsUpdate = true; shaded = true; } return house.draw(scene); },
+    dispose() { gone = true; if (beyond?.parent === scene) scene.remove(beyond); ship?.dispose(); emptied(scene); },
   };
 };

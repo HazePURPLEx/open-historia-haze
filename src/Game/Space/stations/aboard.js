@@ -39,7 +39,7 @@ export const createAboard = ({ canvas, size, does, craft = null, beyond = null, 
   // Those who are about there. In the street each stands in a box of their own that is turned to where it bends.
   const peopled = (it) => {
     const domes = it.mids.map((x) => ({ x, z: 0, open: [] })), nearest = (x) => domes.reduce((best, one, n) => (Math.abs(one.x - x) < Math.abs(domes[best].x - x) ? n : best), 0), air = { domes, ways: [], under: (x) => nearest(x), airAt: () => 1, chokes: () => 0, pull: () => [0, 0], stopped: (_, x, z) => ({ x, z }) };
-    const scene = { add: (group) => { const box = new Group(); box.add(group); it.draw.scene.add(box); } }; it.people = createPeople({ scene, base, city: { domes: [], ways: [], plots: [] }, air, solid: it.solid, looks }); it.filled = it.people.fill(it.rows);
+    const scene = { add: (group) => { const box = new Group(); box.add(group); it.draw.scene.add(box); } }; it.people = createPeople({ scene, base, city: { domes: [], ways: [], plots: [] }, air, solid: it.solid, looks }); it.filled = Promise.all([it.people.fill(it.rows), it.draw.ready]);
   };
   const into = (name, back = false) => {
     if (!rooms.has(name)) { const made = name === "harbour" ? harbour() : street(Number(name.split(" ")[1])); rooms.set(name, made); peopled(made); } room = rooms.get(name);

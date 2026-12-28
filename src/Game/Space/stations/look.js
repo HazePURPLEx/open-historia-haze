@@ -8,25 +8,36 @@ import { dressed, modelOf, paintOf } from "./models.js";
 
 export const METRE = 1 / METRES;
 const TAU = Math.PI * 2, WHITE = [1, 0.93, 0.8], RED = [1, 0.22, 0.16], GREEN = [0.3, 1, 0.45];
-const SKIN = { rough: 0.46, metal: 0.35, seams: 0.4 };
+const LIT = "own += c * vec3(1., .94, .84) * (.95 + .35 * n.y);", SKIN = { rough: 0.46, metal: 0.35, seams: 0.4 };
 export const PAINTS = {
   shell: { ...SKIN, paint: [0.46, 0.465, 0.475], plates: 0.16 }, shade: { ...SKIN, paint: [0.3, 0.315, 0.335], plates: 0.2 }, 
-  inside: { paint: [0.32, 0.33, 0.34], rough: 0.6, metal: 0.2, plates: 0.3, seams: 0.5, more: "own += c * vec3(1., .9, .72) * .75;" },   strip: { paint: [0.9, 0.8, 0.6], rough: 0.5, metal: 0, plates: 1, seams: 0, glows: [1.5, 1.25, 0.9] },
+  // (In a harbour the lamps over it are its light: `own`.)
+  deck: { paint: [0.2, 0.21, 0.22], rough: 0.5, metal: 0.4, plates: 0.34, seams: 0.6, more: LIT }, rib: { paint: [0.075, 0.09, 0.105], rough: 0.5, metal: 0.3, plates: 0.4, seams: 0.3, more: LIT }, pipe: { paint: [0.27, 0.3, 0.32], rough: 0.4, metal: 0.5, plates: 0.5, seams: 0.4, more: LIT }, mark: { paint: [0.55, 0.36, 0.08], rough: 0.6, metal: 0, plates: 0.6, seams: 0.3, more: LIT }, shaft: { paint: [0.55, 0.55, 0.53], rough: 0.5, metal: 0.1, plates: 0.5, seams: 0.2, more: LIT },
+  inside: { paint: [0.32, 0.33, 0.34], rough: 0.6, metal: 0.2, plates: 0.3, seams: 0.5, more: "own += c * vec3(1., .93, .82) * 1.05;" },   strip: { paint: [0.9, 0.8, 0.6], rough: 0.5, metal: 0, plates: 1, seams: 0, glows: [1.5, 1.25, 0.9] },
 };
 
 // The smallest has no harbour: a ship lies with its nose at the port.
 export const PORT = -50; const port = (the) => { the.add(tube(0, 0, PORT, PORT + 3, 1.2, 1.6, 24), "shade"); the.add(tube(0, 0, PORT - 0.3, PORT, 1.3, 1.3, 24), "strip"); the.lamp(0, 0, PORT - 0.8, 3, WHITE); };
 
 // The harbour at the front of the axis: a mouth that ships come in by, lit all the way, and berths outside it.
-const harbour = (the, z, r = 14, deep = 34) => {
+const harbour = (it, z, r = 14, deep = 34) => {
+  // (All of one plate is drawn as one.)
+  const plates = new Map(), the = { add: (shape, plate) => { if (!plates.has(plate)) plates.set(plate, []); plates.get(plate).push(shape.index ? shape.toNonIndexed() : shape); return shape; }, studs: it.studs, lamp: it.lamp };
   const mouth = [[r, z], [r * 1.12, z + 2], [r * 1.12, z + deep], [r * 0.86, z + deep + 4]], ring = (a) => Array.from({ length: 48 }, (_, n) => [Math.cos((n / 48) * TAU) * a[0], Math.sin((n / 48) * TAU) * a[0], a[1]]);
   // (Open at the front: outside, the lip, and back along the inside.)
   const inner = r * 0.8, rows = [[r * 0.86, z + deep + 4], ...mouth.slice(0, 3).reverse(), [inner, z], [inner, z + deep - 2]], shape = [];
   for (let n = 0; n < rows.length - 1; n += 1) { const a = ring(rows[n]), b = ring(rows[n + 1]); for (let k = 0; k < 48; k += 1) { const m = (k + 1) % 48; for (const v of [a[k], b[k], a[m], b[k], b[m], a[m]]) shape.push(...v); } }
   const cut = 48 * 6 * 3 * 4, geo = (list) => { const g = new THREE.BufferGeometry(); g.setAttribute("position", new THREE.BufferAttribute(new Float32Array(list), 3)); g.computeVertexNormals(); return g; }, out = geo(shape.slice(0, cut)), in_ = geo(shape.slice(cut)); the.add(out, "shell"); the.add(in_, "inside");
   the.studs(out, 120, 2, (p, n) => Math.hypot(n.x, n.y) > 0.8, "shade"); the.add(tube(0, 0, z + deep - 3, z + deep, inner, inner, 48), "inside");
-  for (let n = 0; n < 8; n += 1) { const a = ((n + 0.5) / 8) * TAU, long = box(0, inner - 0.4, z + deep / 2, 1.1, 0.4, deep - 6); long.rotateZ(a); the.add(long, "strip"); }
-  for (let n = 0; n < 16; n += 1) { const a = (n / 16) * TAU; the.lamp(Math.cos(a) * r * 1.02, Math.sin(a) * r * 1.02, z - 0.6, 3.2, n % 4 ? WHITE : GREEN); } the.lamp(0, 0, z + deep - 8, 26, WHITE);
+  // Within, what hall.js has at the same places: a flat deck, ribs, lamps in their cases, pipes, and at the back the wall with the lift.
+  const wide = inner * 0.82, low = -Math.sqrt(inner * inner - wide * wide), back = z + deep - 3, half = (y) => Math.sqrt(Math.max(0, inner * inner - y * y)); the.add(box(0, low - 0.2, z + deep / 2, wide * 2, 0.4, deep - 4), "deck");
+  for (const s of [-1, 1]) { the.add(box(s * (wide - 3.2), low + 0.02, z + deep / 2, 0.22, 0.05, deep - 12), "mark"); the.add(box(s * (wide - 0.75), low + 0.05, z + deep / 2, 0.16, 0.14, deep - 5), "rib"); for (const [y, off, thick] of [[-0.18, 0.5, 0.2], [-0.13, 0.42, 0.09], [0.3, 0.5, 0.15]]) the.add(tube(s * (half(y * inner) - off), y * inner, z + 1, back, thick, thick, 10), "pipe"); }
+  the.add(box(0, low + 0.03, z + 2.4, wide * 2 - 1.6, 0.05, 0.7), "mark"); const ribs = Math.round(deep / 6), step = (deep - 4) / ribs;
+  for (let n = 0; n <= ribs; n += 1) { const at = z + 0.7 + n * step, hoop = new THREE.TorusGeometry(inner - 0.12, 0.34, 6, 64); hoop.translate(0, 0, at); the.add(hoop.toNonIndexed(), "rib"); if (n < ribs) for (const turn of [-1.02, -0.34, 0.34, 1.02]) { const lamp = (x, w, h, l, plate, y = inner - 0.3) => { const one = box(x, y, at + step / 2, w, h, l); one.rotateZ(turn); the.add(one, plate); }; lamp(0, 1.1, 0.3, step - 2, "rib"); for (const x of [-0.24, 0.24]) lamp(x, 0.2, 0.16, step - 2.4, "strip", inner - 0.5); } }
+  for (const y of [low + 5.6, inner * 0.45]) the.add(box(0, y, back - 0.2, half(y) * 2, 0.45, 0.4), "rib"); for (const s of [-1, 1]) the.add(box(s * 5.2, (low + inner * 0.45) / 2, back - 0.2, 0.44, inner * 0.45 - low, 0.4), "rib");
+  const shaft = new THREE.CylinderGeometry(2.6, 2.6, 4.2, 40).toNonIndexed(); shaft.translate(0, low + 2.1, back - 0.4); the.add(shaft, "shaft"); const lid = new THREE.CylinderGeometry(2.92, 2.92, 0.3, 40).toNonIndexed(); lid.translate(0, low + 4.35, back - 0.4); the.add(lid, "rib"); the.add(box(0, low + 1.48, back - 2.92, 3.24, 2.96, 0.3), "rib"); the.add(box(0, low + 1.3, back - 3.02, 2.5, 2.6, 0.2), "pipe"); the.add(box(0, low + 1.3, back - 3.13, 0.05, 2.6, 0.04), "rib"); the.add(box(0, low + 2.78, back - 3.1, 2.4, 0.08, 0.08), "strip");
+  for (let n = 0; n < 16; n += 1) { const a = (n / 16) * TAU; the.lamp(Math.cos(a) * r * 1.02, Math.sin(a) * r * 1.02, z - 0.6, 3.2, n % 4 ? WHITE : GREEN); }
+  for (const [plate, shapes] of plates) { const whole = new THREE.BufferGeometry(); for (const name of ["position", "normal"]) { const all = new Float32Array(shapes.reduce((sum, one) => sum + one.attributes[name].array.length, 0)); let n = 0; for (const { attributes } of shapes) { all.set(attributes[name].array, n); n += attributes[name].array.length; } whole.setAttribute(name, new THREE.BufferAttribute(all, 3)); } it.add(whole, plate); }
 };
 
 // Its harbour takes the longest of his ships (31 m) with room round it, and the hall inside (hall.js) is as large. (x, y: how far its middle line is from the middle of the station.)

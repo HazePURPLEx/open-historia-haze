@@ -9,9 +9,10 @@ import { createGrain, createStuff } from "../walk/stuff.js";
 import { bend, bendWay } from "./bend.js";
 import { streetOut } from "./beyond.js";
 import { createStation, roundStreet } from "./look.js";
+import { STEELS } from "./plates.js";
 import { LIFT, ROOF, streetOf } from "./street.js";
 
-const LAMPS = 0.12, UP = new Vector3(0, 1, 0);
+const LAMPS = 0.3, UP = new Vector3(0, 1, 0);
 
 // (Bent, with what it was: patterns and rooms behind windows go by the flat street.)
 const bent = (shape, r) => {
@@ -20,7 +21,7 @@ const bent = (shape, r) => {
   shape.setAttribute("flatAt", new BufferAttribute(flat, 3)); shape.setAttribute("flatOut", new BufferAttribute(out, 3)); return shape;
 };
 const bentStuff = (all, r) => {
-  const m = createStuff(all), before = m.onBeforeCompile, swap = (from, a, b) => { if (!from.includes(a)) throw new Error(`stuff.js has changed: ${a}`); return from.replace(a, b); };
+  const m = createStuff(all, { extra: STEELS }), before = m.onBeforeCompile, swap = (from, a, b) => { if (!from.includes(a)) throw new Error(`stuff.js has changed: ${a}`); return from.replace(a, b); };
   m.onBeforeCompile = (s) => {
     before(s); s.uniforms.ringR = { value: r };
     s.vertexShader = swap(swap(s.vertexShader, "varying vec3 vAt;", "attribute vec3 flatAt,flatOut;varying vec3 vReal;varying vec3 vAt;"), "vAt=(modelMatrix*q).xyz;vOut=normalize(mat3(modelMatrix)*n);", "vReal=(modelMatrix*q).xyz;vAt=flatAt;vOut=flatOut;");
@@ -37,7 +38,7 @@ const forHere = (group) => group.traverse((mesh) => { const m = mesh.material; i
 /** What draws both the street and the harbour (hall.js): one picture, one light, one last step. */
 export const createHouse = ({ canvas, samples = 4, keep = false }) => {
   const renderer = new WebGLRenderer({ canvas, antialias: false, preserveDrawingBuffer: keep, powerPreference: "high-performance" }); renderer.shadowMap.enabled = true; renderer.shadowMap.type = PCFShadowMap; renderer.shadowMap.autoUpdate = false; renderer.info.autoReset = false;
-  const camera = new PerspectiveCamera(60, 1, 0.12, 4000), finish = createFinish(renderer, { samples }), all = { ...airOf({ air: 1, water: 0 }, { sand: "#c0b0a0" }), grain: { value: createGrain() }, soil: { value: new Color(0.3, 0.27, 0.23) }, sandy: { value: 0 }, indoors: { value: 0.42 }, lamps: { value: LAMPS } };
+  const camera = new PerspectiveCamera(60, 1, 0.12, 4000), finish = createFinish(renderer, { samples }), all = { ...airOf({ air: 1, water: 0 }, { sand: "#c0b0a0" }), grain: { value: createGrain() }, soil: { value: new Color(0.3, 0.27, 0.23) }, sandy: { value: 0 }, indoors: { value: 0.6 }, lamps: { value: LAMPS } };
   all.toSun.value = new Vector3(0.12, 1, 0.22).normalize(); all.airy.value.z = 0; all.airy.value.w = 0; finish.last.uniforms.white.value = new Vector3(1, 1, 1);
   // (Lit from above along two lines of lamps, softly from everywhere else.)
   const around = new Scene(), ball = new Mesh(new SphereGeometry(1, 32, 16), new ShaderMaterial({ side: BackSide, vertexShader: "varying vec3 d;void main(){d=position;gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.);}", fragmentShader: "varying vec3 d;void main(){vec3 w=normalize(d);float up=w.y;vec3 c=mix(vec3(.30,.27,.23),vec3(.62,.60,.56),smoothstep(-.4,.35,up));c+=vec3(1.,.95,.86)*(smoothstep(.12,.05,abs(abs(w.z)-.23))*smoothstep(.2,.6,up)*3.);gl_FragColor=vec4(c,1.);}" })); around.add(ball); const pm = new PMREMGenerator(renderer), env = pm.fromScene(around, 0.02, 0.1, 10); pm.dispose(); ball.geometry.dispose(); ball.material.dispose();
@@ -68,7 +69,7 @@ export const createInside = ({ house, size = "wheel", r = 131, reach = 128, lift
   for (const one of at.signs) for (const face of one.face ? [one.face] : [-1, 1]) { const wide = one.side ? 3.4 : 5, mesh = new Mesh(new PlaneGeometry(wide, wide / 8), new MeshBasicMaterial({ map: signOf(one.text), transparent: true, depthWrite: false })); mesh.material.color.setScalar(1.5); put(mesh, [one.x + (one.face ? 0 : one.side ? face * 0.09 : (face - 1) * -0.5 * 2 * (LIFT + 2.3)), one.y, one.z], (face * Math.PI) / 2); }
   const papers = []; for (const one of at.boards) { const mesh = new Mesh(new PlaneGeometry(2.4, 1.69), new MeshBasicMaterial({ map: boardOf(one.rows) })); papers.push(mesh); mesh.material.color.setScalar(0.95); put(mesh, [one.x - 0.07, one.y, one.z], -Math.PI / 2); }
   // The rest of the wheel, the spokes and the axis, over the roof. (`second`: he is in the other of its two streets.)
-  const rest = createStation(size, { shades: false, open: (reach - 5) / r, second, filled: (group) => forHere(group) }); rest.group.scale.setScalar(1); rest.group.position.set(0, r, 0); forHere(rest.group); scene.add(rest.group); const way = new Vector3(...sun).applyQuaternion(roundStreet(size, second)).normalize(), lit = new Vector3();
+  const rest = createStation(size, { shades: false, open: (reach + 1) / r, second, filled: (group) => forHere(group) }); rest.group.scale.setScalar(1); rest.group.position.set(0, r, 0); forHere(rest.group); scene.add(rest.group); const way = new Vector3(...sun).applyQuaternion(roundStreet(size, second)).normalize(), lit = new Vector3();
   // Its own day: lamps along the ridge, soft light from all sides, and the warm light of the bar.
   const light = new DirectionalLight(new Color(1, 0.95, 0.86), 2.5); light.castShadow = true; light.shadow.mapSize.set(4096, 4096); light.shadow.bias = -0.0003; light.shadow.normalBias = 0.05; Object.assign(light.shadow.camera, { left: -95, right: 95, top: 40, bottom: -40, near: 1, far: 200 }); light.position.copy(all.toSun.value).multiplyScalar(90); light.shadow.camera.up.set(0, 0, 1); scene.add(light, light.target, new AmbientLight(0xffffff, 0.12));
   scene.environment = house.env; scene.environmentIntensity = 0.9;

@@ -3,9 +3,10 @@
 // The materials are the walk's (walk/shapes.js, walk/stuff.js). Metres.
 import { hash } from "../ground/land.js";
 import { circle, builder, KIND, rounded } from "../walk/shapes.js";
+import { casedLamp, liftFoot, STEEL as PLATES } from "./plates.js";
 import { FLOOR, GROUND_FLOOR } from "../walk/plan.js";
 
-const { printed, panel, metal, glass, wall, paving, grass, lamp, wood, shop, paint } = KIND;
+const { printed, panel, metal, glass, wall, paving, grass, lamp, wood, paint } = KIND, { front, cased, plate } = PLATES;
 export const ACROSS = 26, WALL = 13, RIDGE = 24, FRONT = 12.5, HOUSE = 22, SLOT = 30, LIFT = 4.2;
 const WHITE = "#d9d7d1", DARK = "#33383d", STEEL = "#9aa1a6", BRASS = "#b98a45", PAVE = "#a59a8c", STONE = "#b8a68e", LAWN = "#4a6b28", LEAFY = "#55762c", FRONTS = ["#c9bba6", "#a65f47", "#d8d2c6", "#8a979b", "#c58a62", "#dcd8cf", "#7f8a86", "#b7a487"], CLOTH = ["#8c3b2c", "#2f5d62", "#b98a45", "#3f5a3a", "#6b4a3a"];
 /** The roof's section, half of it: [z, y] from the wall up to the ridge. */
@@ -22,7 +23,7 @@ const stall = (b, x, z, side, luck) => { const c = CLOTH[luck % CLOTH.length]; b
   for (const i of [-1, 1]) for (const j of [-1, 1]) b.bar([x + i * 1.75, 0, z + j * 0.75], [x + i * 1.75, j === side ? 2.65 : 2.3, z + j * 0.75], 0.03, metal, DARK); const y0 = 2.65, y1 = 2.25; for (let n = 0; n < 6; n += 1) { const a = x - 2 + n * 0.667, e = a + 0.667; b.quad([[a, y0, z + side * 0.95], [e, y0, z + side * 0.95], [e, y1, z - side * 1.05], [a, y1, z - side * 1.05]], paint, n % 2 ? "#e3dccd" : c, { both: true }); } };
 const house = (b, h, out) => {
   const { x, side, floors, luck, colour } = h, z = side * (FRONT + (ACROSS - 0.6 - FRONT) / 2), d = (ACROSS - 0.6 - FRONT) / 2, w = HOUSE / 2, line = rounded(x, z, w, d, h.look === "glass" ? 2.6 : 0.5), top = GROUND_FLOOR + (floors - 1) * FLOOR, face = side * FRONT;
-  b.walls(line, -0.5, 0.35, paint, "#55504a").walls(line, 0.35, GROUND_FLOOR - 0.75, shop, colour, { luck }).walls(line, GROUND_FLOOR - 0.75, GROUND_FLOOR, panel, h.look === "glass" ? WHITE : colour, { luck });
+  b.walls(line, -0.5, 0.35, paint, "#55504a").walls(line, 0.35, GROUND_FLOOR - 0.75, front, colour, { luck }).walls(line, GROUND_FLOOR - 0.75, GROUND_FLOOR, panel, h.look === "glass" ? WHITE : colour, { luck });
   if (h.look === "glass") for (let f = 1; f < floors; f += 1) { const y = GROUND_FLOOR + (f - 1) * FLOOR; b.walls(line, y, y + FLOOR, glass, "#7d97a3", { luck }).block(rounded(x, z, w + 0.35, d, 2.8), y - 0.16, y + 0.16, panel, WHITE, { under: true }); }
   else b.walls(line, GROUND_FLOOR, top, wall, colour, { luck: luck * 1.4 });
   b.walls(line, top, top + 1, panel, h.look === "glass" ? WHITE : colour, { luck }).walls(rounded(x, z, w - 0.3, d - 0.3, 0.4), top, top + 1, panel, WHITE, { inside: true }).flat(line, top, paving, STONE).band(line, rounded(x, z, w - 0.3, d - 0.3, h.look === "glass" ? 2.4 : 0.3), top + 1, panel, WHITE);
@@ -47,16 +48,16 @@ export const streetOf = ({ from, to, lifts = [], uses = {}, boards = [], ends = 
   // The roof: ribs across, rails along, and two lines of lamps that are the day in here.
   const half = (s) => ROOF.map(([z, y]) => [z * s, y]);
   for (let x = Math.ceil(from / 7.5) * 7.5; x <= to; x += 7.5) for (const s of [-1, 1]) { const line = half(s); for (let n = 0; n < line.length - 1; n += 1) b.bar([x, line[n][1], line[n][0]], [x, line[n + 1][1], line[n + 1][0]], 0.2, metal, STEEL, { sides: 6 }); }
-  for (let x = Math.ceil(from / 2.5) * 2.5; x < to; x += 2.5) { for (const s of [-1, 1]) { for (const [z, y] of half(s)) b.bar([x, y, z], [x + 2.5, y, z], z ? 0.09 : 0.22, metal, STEEL, { sides: 5 }); b.box(x + 1.25, s * 5.6, 1.2, 0.5, 22.7, 22.95, metal, STEEL).quad([[x + 0.1, 22.68, s * 5.6 - 0.42], [x + 2.4, 22.68, s * 5.6 - 0.42], [x + 2.4, 22.68, s * 5.6 + 0.42], [x + 0.1, 22.68, s * 5.6 + 0.42]], lamp, "#fff1dc"); } }
+  for (let x = Math.ceil(from / 2.5) * 2.5; x < to; x += 2.5) { for (const s of [-1, 1]) { for (const [z, y] of half(s)) b.bar([x, y, z], [x + 2.5, y, z], z ? 0.09 : 0.22, metal, STEEL, { sides: 5 }); casedLamp(b, [x + 0.1, 22.85, s * 5.6], [x + 2.4, 22.85, s * 5.6], [0, -1, 0], { wide: 0.6 }); } }
   // (`ends`: a wall across at both, with the door to the homes in it.)
   if (ends) for (const [x, s] of [[from, 1], [to, -1]]) {
-    for (const k of [-1, 1]) for (let n = 0; n < ROOF.length - 1; n += 1) { const [z0, y0] = ROOF[n], [z1, y1] = ROOF[n + 1]; b.quad([[x, 0, z0 * k], [x, 0, z1 * k], [x, y1, z1 * k], [x, y0, z0 * k]], panel, WHITE, { both: true }); }
-    for (const y of [4.6, 9.2, 13.8]) b.box(x + s * 0.12, 0, 0.12, y < 13 ? ACROSS : 21, y, y + 0.3, metal, STEEL);
-    b.box(x + s * 0.2, 0, 0.2, 3.4, 0, 3.6, metal, DARK).box(x + s * 0.3, 0, 0.2, 2.9, 0, 3.2, panel, WHITE).box(x + s * 0.42, 0, 0.12, 0.04, 0, 3.2, metal, DARK).box(x + s * 0.55, 0, 0.35, 3, 3.75, 3.85, lamp, "#ffe2b8"); out.signs.push({ x: x + s * 0.62, y: 4.25, z: 0, face: s, text: "Homes" });
+    for (const k of [-1, 1]) for (let n = 0; n < ROOF.length - 1; n += 1) { const [z0, y0] = ROOF[n], [z1, y1] = ROOF[n + 1]; b.quad([[x, 0, z0 * k], [x, 0, z1 * k], [x, y1, z1 * k], [x, y0, z0 * k]], plate, "#c4c2bb", { both: true }); }
+    for (const y of [4.6, 9.2, 13.8]) b.box(x + s * 0.12, 0, 0.12, y < 13 ? ACROSS : 21, y, y + 0.3, cased, "#4c545b");
+    b.box(x + s * 0.2, 0, 0.2, 3.4, 0, 3.6, cased, "#4c545b").box(x + s * 0.3, 0, 0.2, 2.9, 0, 3.2, metal, "#b4babf").box(x + s * 0.42, 0, 0.12, 0.04, 0, 3.2, metal, DARK); for (const k of [-1, 1]) for (const y of [0.65, 1.6, 2.55]) b.box(x + s * 0.51, k * 1.47, 0.02, 1.1, y - 0.32, y + 0.32, cased, "#8b9298"); b.box(x + s * 0.55, 0, 0.35, 3, 3.75, 3.85, lamp, "#ffe2b8"); out.signs.push({ x: x + s * 0.62, y: 4.25, z: 0, face: s, text: "Homes" });
   }
   // Lifts to the docks, in the spokes: a round shaft of glass.
   for (const x of lifts) {
-    b.walls(circle(x, 0, LIFT, 28), 0, 3.6, shop, WHITE, { luck: 0.2 }).walls(circle(x, 0, LIFT, 28), 3.6, 4.6, panel, WHITE); for (let y = 4.6; y < RIDGE - 0.5; y += 4.85) b.walls(circle(x, 0, LIFT - 0.1, 28), y, y + 4.5, glass, "#8fa6ad", { luck: 0.7 }).block(circle(x, 0, LIFT + 0.12, 28), y + 4.5, y + 4.85, panel, WHITE, { under: true });
+    liftFoot(b, x, LIFT, 4.6, [-1, 1], { hex: WHITE, dark: "#4c545b", band: BRASS }); for (let y = 4.6; y < RIDGE - 0.5; y += 4.85) b.walls(circle(x, 0, LIFT - 0.1, 28), y, y + 4.5, glass, "#8fa6ad", { luck: 0.7 }).block(circle(x, 0, LIFT + 0.12, 28), y + 4.5, y + 4.85, panel, WHITE, { under: true });
     b.block(circle(x, 0, LIFT + 2.2, 36), 3.9, 4.25, panel, WHITE, { under: true }).walls(circle(x, 0, LIFT + 2.21, 36), 3.95, 4.18, metal, BRASS); out.signs.push({ x: x - LIFT - 2.3, y: 4.72, z: 0, side: 0, text: "Lift to the docks" }); for (let n = 0; n < 10; n += 1) { const a = (n / 10) * Math.PI * 2; b.flat(circle(x + Math.cos(a) * (LIFT + 1.3), Math.sin(a) * (LIFT + 1.3), 0.16, 10), 3.88, lamp, "#ffe2b8", { down: true }); }
   }
   // Trees down the middle, lamps, benches and tubs.
