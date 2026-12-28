@@ -23,6 +23,7 @@ import { normalizeBacks } from "./backing.js";
 import { ageOf, told, withAge } from "./record.js";
 import { SALES } from "./salesKinds.js";
 import { techNamed } from "./techs.js";
+import { isGone } from "./gone.js";
 import { countsNow } from "./countsNow.js";
 
 const list = (value) => (Array.isArray(value) ? value : []);
@@ -113,7 +114,7 @@ export const programmeOf = (world, country, date) => {
 // Who has people living on a world of their own programme's, and since when, the first there first: [{ country, on, name }].
 const LIVES = Object.freeze({ moon: [5, "base"], mars: [6, "camp"] });
 export const programmeBases = (world, place, date) => {
-  const [step, what] = LIVES[place] || [];
+  const [step, what] = isGone(world, place, date) ? [] : LIVES[place] || [];
   return !step ? [] : programmesOn(world, date).filter((one) => one.step >= step).map(({ country }) => ({ country, on: roadOf(world, country).find((one) => one.step >= step).on, name: `${what === "base" ? "Moon base" : "Mars camp"} of ${withThe(country)}` })).sort((a, b) => a.on.localeCompare(b.on) || a.country.localeCompare(b.country));
 };
 // Everybody with something up there, the furthest first; those he has given something among them.
