@@ -11,6 +11,7 @@ import { lifeOnMap } from "../../lifeOnMap.js";
 import { portOf } from "../../space/age/port.js";
 import { siteOf } from "../../space/program.js";
 import { CITIES } from "../../turf/areas.js";
+import { PLOT_USES, plotSize, plotsOf } from "../../plots.js";
 import { cityGround } from "../../turf/ground.js";
 import { provinceOfBranch } from "../../ventureAbroad.js";
 import { movementsOf } from "../../movements.js";
@@ -20,9 +21,9 @@ import { provincesOf, tableProvince } from "../provinces.js";
 import { followingsOf } from "./faith.js";
 import { robotsWhere } from "./robots.js";
 
-const OPEN = Object.freeze({ home: "properties", vehicle: "possessions", business: "business", study: "study", job: "study", robot: "robots", faith: "household", circle: "circle", friend: "circle", agent: "circle", people: "circle", seat: "power", movement: "power", turf: "power", launch: "space", port: "space" });
+const OPEN = Object.freeze({ home: "properties", vehicle: "possessions", business: "business", study: "study", job: "study", robot: "robots", faith: "household", circle: "circle", friend: "circle", agent: "circle", people: "circle", seat: "power", movement: "power", turf: "power", launch: "space", plot: "plot", port: "space" });
 // What counts most first: how the rows stand on a card.
-const ORDER = Object.freeze(["army", "turf", "seat", "movement", "port", "launch", "home", "business", "robot", "faith", "circle", "friend", "agent", "people", "job", "study", "vehicle"]);
+const ORDER = Object.freeze(["army", "turf", "seat", "movement", "port", "launch", "home", "plot", "business", "robot", "faith", "circle", "friend", "agent", "people", "job", "study", "vehicle"]);
 const NAMED = 3; // of his boroughs, by name in their row
 const clean = (value) => String(value ?? "").replace(/\s+/g, " ").trim();
 const list = (value) => (Array.isArray(value) ? value : []);
@@ -79,6 +80,11 @@ export const hisPlaces = (world, { date = "", find = () => null, provinceAt = ()
     if (!id) continue;
     if (!by.has(id)) by.set(id, []);
     by.get(id).push({ kind: "business", name: clean(venture.name), say: `${(Number(venture.staff) || 0).toLocaleString("en-GB")} work here`, open: OPEN.business, count: 1 });
+  }
+  // A plot of his on the Atlas.
+  for (const plot of plotsOf(world)) if (plot.place) {
+    if (!by.has(plot.place)) by.set(plot.place, []);
+    by.get(plot.place).push({ kind: "plot", id: plot.id, name: clean(plot.name), say: plot.build ? "Being built" : plot.use ? `${PLOT_USES[plot.use].name}, ${plot.floors} ${plot.floors === 1 ? "floor" : "floors"}` : plotSize(plot.m2), open: OPEN.plot, count: 1 });
   }
   // A seat he won, or that somebody of his did, where it was won.
   for (const seat of seatsOf(world)) if (seat.place) {

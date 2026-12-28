@@ -8,6 +8,7 @@ import { surfacePlaceOf } from "../../spaceSurface.js";
 import { baseOn, handedOver, normalizeSpace } from "../atWork.js";
 import { seedOf } from "./madeGround.js";
 import { landsOn, landWhere, standsAt } from "./lands.js";
+import { isGone } from "./gone.js";
 import { programmeBases } from "./programmes.js";
 import { vaultOf } from "./vault.js";
 import { coloniesOf, stageOf, STAGES } from "./standing.js";
@@ -26,7 +27,7 @@ export const standsIn = (one, land) => one.land === land || Boolean(one.also?.so
 /** The one of his in a land, there already or on its way, or null. */
 export const homeAt = (world, place, land) => (land && homesOn(world, place).find((one) => standsIn(one, land))) || null;
 /** The lands of a world nobody of his is in. */
-export const freeLands = (world, place) => { const homes = homesOn(world, place); return landsOn(place).filter(({ id }) => !homes.some((one) => standsIn(one, id))); };
+export const freeLands = (world, place) => { if (isGone(world, place)) return []; const homes = homesOn(world, place); return landsOn(place).filter(({ id }) => !homes.some((one) => standsIn(one, id))); };
 
 // Not one that is only planned, or that is gone.
 const GONE = new Set(["planned", "abandoned", "destroyed"]), HALF = new Set(["under_construction", "inactive"]);
@@ -44,7 +45,7 @@ const theirOwn = (world, place, date, story) => {
 };
 /** The bases countries and companies have on the Moon and Mars, and those the story built him that he doesn't run yet: [{ id, name, owner, note, from, land, lng, lat }], `from` the day it was founded, with `faint` on one that isn't working. With a day, those of the countries' own programmes too. */
 export const othersOn = (world, place, date = "") => {
-  if (!SPACE_SITES[place]) return [];
+  if (!SPACE_SITES[place] || isGone(world, place, date)) return [];
   const his = new Set(normalizeSpace(world?.hisSpace).bases.map((one) => one.marker).filter(Boolean));
   const story = (world?.markers || []).filter((one) => spaceBodyOf(one) === place && clean(one?.name) && !GONE.has(clean(one?.status).toLowerCase()) && !clean(one?.id).startsWith("his-space:") && !his.has(idOf(one))).map((one) => { const { lng, lat } = surfacePlaceOf(one); return { id: idOf(one), name: clean(one.name), owner: clean(one.ownerCode), note: clean(one.note), from: isGameDate(one.foundedAt) ? one.foundedAt : "", land: landWhere(place, lng, lat)?.id || "", lng, lat, ...(HALF.has(clean(one.status).toLowerCase()) ? { faint: true } : {}) }; });
   return [...story, ...theirOwn(world, place, date, story)];

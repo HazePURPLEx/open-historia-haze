@@ -109,6 +109,8 @@ export const MAP_SETTING_KEYS = {
     // getMapSettingDefaultOn. Settings → General → Sound. (The chat's chime
     // has a switch of its own, in the chat.)
     soundEffects: "audio_sound_effects",
+    // Their volume, 0 to 100, as the slider shows it; absent is all of it (vaultSounds.js effectsVolumeOf).
+    effectsVolume: "audio_effects_volume",
     // Whether the vault door the app opens on (GameUI/VaultDoor.jsx) shows every
     // time the game opens. OFF by default — read with getMapSetting
     // (vaultDoorAlways): off, the door shows the first time the game opens
@@ -245,6 +247,7 @@ const VALUE_SETTING_LABELS = {
     [MAP_SETTING_KEYS.labelFont]: "Label font",
     [MAP_SETTING_KEYS.polityLabelMaxZoom]: "Polity name visibility",
     [MAP_SETTING_KEYS.musicVolume]: "Music volume",
+    [MAP_SETTING_KEYS.effectsVolume]: "Effects volume",
     [MAP_SETTING_KEYS.scenarioTerrain]: "Scenario terrain",
     [MAP_SETTING_KEYS.spaceLighter]: "Lighter picture of space",
 };

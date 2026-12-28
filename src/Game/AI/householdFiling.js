@@ -54,6 +54,7 @@ import { fileFormsReply } from "../../runtime/threeForms.js";
 import { fileWebReply } from "../../runtime/webTold.js";
 import { fileHouseReply } from "../../runtime/theHouse.js";
 import { giftedOnCards, settleAges } from "../../runtime/people.js";
+import { agesRightedBy, withAdultsNoted } from "../../runtime/ageRight.js";
 
 const HAS_SOMETHING = /\[AI\]|\[HOUSEHOLD\]|\[CHARACTER\]|\[SCIENCE\]|\[SCHEDULE\]|\[CIRCLE\]|\[VENTURES?\]|\[DEALS?\]|\[DECISIONS?\]|\[PRESS\]|\[INVESTORS?\]|\[GOVERNMENT\]|\[STORYLINES?\]|\[(?:PUSH|COUNTRY|STAND|LAW|ARMY|NET|RELIGION)\]|\[(?:LEDGER|MIRROR|WAR|WARLORD'?S? LEDGER|SHADOW LEDGER|PARAGON'?S? LEDGER)\]|\[HOME\]|\[STATS?\]|\[YOU\](?=[^\n]*\|)|\[(FOR SCARLET|NIGHT LOG|NIGHT REPORT|FOR VELVET|FOR THE RECORDS)\]/i;
 
@@ -140,7 +141,11 @@ const prepareFiling = async (reply, { speaker = "", advisor = false, mayLaunch =
   const bounds = advisor && /\[SCIENCE\]/i.test(text) ? statBoundsFrom(flattenStatSheetRows(await loadStatSheetDefinition().catch(() => null) || {})) : {};
   // The events his storylines are worked out from, only where the reply lets one go.
   const threadEvents = advisor && !fromSkip && /\[STORYLINES?\]/i.test(text) ? await readEventsState().catch(() => []) : null;
-  return world => {
+  return before => {
+    // Who is an adult before this reply is kept on their card, so that a slip can be put right, and only for that same person (runtime/ageRight.js).
+    const noted = withAdultsNoted(before, date);
+    // A wrong age he has told the Advisor of is put right first, so that everything else in the reply finds it so .
+    const ages = advisor && !fromSkip ? agesRightedBy(noted, text, date) : null, world = ages ? ages.world : noted;
     let shown = text, notes = [];
     // (A record that would make a person of a robot he built is not filed, and the reply says so: runtime/robotPeople.js.)
     const robots = new Set(), robot = (name) => { const one = robotNamed(world, name); if (one) robots.add(one.name); return Boolean(one); };
@@ -153,7 +158,7 @@ const prepareFiling = async (reply, { speaker = "", advisor = false, mayLaunch =
       const ownCult = cultNamed(household, String(speaker).trim());
       // A woman of his records in her own chat files her own night report (herNightReport), and nothing else.
       const herself = !advisor && !ownCult && !keeperRole(speaker, world?.household) && String(speaker).trim() ? householdNameFor(household, String(speaker).trim(), { loose: true }) : "";
-      if (!advisor && !keeperRole(speaker, world?.household) && !ownCult && !herself) return { world, reply: whole, notes: [] };
+      if (!advisor && !keeperRole(speaker, world?.household) && !ownCult && !herself) return { world: before, reply: whole, notes: [] };
       const filed = herself
         ? (() => {
           const done = fileReply(household, text, { date, reports: true, hers: true, robot, young, under, kinds: ["night", "lover", "chronicle", "spoke", "pregnancy"] });
@@ -175,7 +180,7 @@ const prepareFiling = async (reply, { speaker = "", advisor = false, mayLaunch =
       const scheduled = advisor ? fileScheduleReply(science.world, science.reply, { date, source: "Advisor" }) : { world: science.world, changed: false, notes: [], reply: science.reply };
       if (scheduled.changed) scheduled.world = withHomeNamed(scheduled.world, science.world?.schedule?.settings?.home);
       // And his inner circle and friends (runtime/circle.js), the Advisor's too.
-      const people = advisor ? fileCircleReply(scheduled.world, scheduled.reply, { date, robot }) : { world: scheduled.world, changed: false, notes: [], reply: scheduled.reply };
+      const people = advisor ? fileCircleReply(scheduled.world, scheduled.reply, { date, robot, righted: ages?.lines }) : { world: scheduled.world, changed: false, notes: [], reply: scheduled.reply };
       // And his government's institutions (runtime/government.js), the Advisor's too.
       const state = advisor ? fileGovernmentReply(people.world, people.reply, { date, polity: player }) : { world: people.world, changed: false, notes: [], reply: people.reply };
       // And where he lives and his own stats (runtime/person.js), the Advisor's too.
@@ -211,7 +216,7 @@ const prepareFiling = async (reply, { speaker = "", advisor = false, mayLaunch =
       const believed = advisor && !fromSkip && /\[RELIGION\]/i.test(netted.reply) ? fileReligionReply(netted.world, netted.reply, { date, player, beats: getActiveWorldDirection()?.scriptedEvents }) : { world: netted.world, changed: false, notes: [], reply: netted.reply };
       const days = { ...scheduled, world: believed.world, reply: believed.reply, changed: scheduled.changed || people.changed || state.changed || own.changed || made.changed || dealt.changed || minds.changed || letGo.changed || voted.changed || lawful.changed || armed.changed || netted.changed || believed.changed };
       shown = days.reply;
-      notes = [...filed.notes, ...sheet.notes, ...science.notes, ...scheduled.notes, ...people.notes, ...state.notes, ...own.notes, ...made.notes, ...dealt.notes, ...minds.notes, ...letGo.notes, ...voted.notes, ...lawful.notes, ...armed.notes, ...netted.notes, ...believed.notes];
+      notes = [...(ages?.notes || []), ...filed.notes, ...sheet.notes, ...science.notes, ...scheduled.notes, ...people.notes, ...state.notes, ...own.notes, ...made.notes, ...dealt.notes, ...minds.notes, ...letGo.notes, ...voted.notes, ...lawful.notes, ...armed.notes, ...netted.notes, ...believed.notes];
       // A black card he gave (or took back), as the records now say, comes off (or goes back on) the card item on his
       // sheet, by whoever recorded it: the Advisor or a keeper. Not twice where the Advisor's own lines gave it.
       let after = days.world;
@@ -250,9 +255,9 @@ const prepareFiling = async (reply, { speaker = "", advisor = false, mayLaunch =
         if (forms.changed) { after = forms.world; household2 = null; }
       }
       // (What his Advisor's lines asked and could not be done as written, said under the reply: it went to the diagnostics alone.)
-      const unsaved = advisor && !fromSkip ? [...(filed.refused || []), ...(people.refused || []), ...(sheetOnly.warnings || []), ...(scheduled.warnings || []), ...(lined.warnings || []), ...(dealt.warnings || [])] : [];
+      const unsaved = advisor && !fromSkip ? [...(ages?.refused || []), ...(filed.refused || []), ...(people.refused || []), ...(sheetOnly.warnings || []), ...(scheduled.warnings || []), ...(lined.warnings || []), ...(dealt.warnings || [])] : [];
       if (unsaved.length) notes = notes.filter((note) => !unsaved.includes(note));
-      if (!filed.changed && !sheet.changed && !science.changed && !days.changed && !forms?.changed) return { world, reply: told(restored(shown)), notes: [], unsaved };
+      if (!filed.changed && !sheet.changed && !science.changed && !days.changed && !forms?.changed && world === noted) return { world: before, reply: told(restored(shown)), notes: [], unsaved };
       // Ages as their cards keep them, brought up to today, and whoever has died or left him (runtime/people.js settleAges).
       const next = withHouseholdStats(settleAges(household2 ? { ...after, household: household2 } : after, date), player);
       return { world: next, reply: told(restored(shown)), notes, unsaved };

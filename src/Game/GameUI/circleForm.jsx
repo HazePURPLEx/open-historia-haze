@@ -92,7 +92,7 @@ export const PersonForm = ({ person, busy, gameDate = "", household = null, onSa
             type; one an age has been written of all the same has the box.) */}
         {ageless || hidden ? <div style={{ ...soft, alignContent: "start", display: "grid", gap: "0.15rem" }}><span>Age</span><b style={{ color: "#f4f1ea", padding: "0.35rem 0" }}>{MARK_LABEL[ageless ? "ageless" : young ? "child" : "adult"]}</b>{hidden && <span>You'll learn how old they are as you get to know them.</span>}</div> : <>
           {!draft.born && <Box label="Adult or child"><select value={draft.grown || ""} onChange={set("grown")} disabled={Boolean(person.id && person.grown)} style={field}><option value="">Not said</option><option value="adult">Adult</option><option value="child">Child</option></select></Box>}
-          <Box label="Age, if you know it (or the date or year they were born)">{text("born", 20)}</Box>
+          <Box label="Age, if you know it (or the date or year they were born)">{/* (`bornTyped`: he has typed an age, if only the one that is there: people/usePeople.js save.) */}<input value={draft.born || ""} maxLength={20} onChange={(event) => { const born = event.target.value; setDraft((was) => ({ ...was, born, bornTyped: true })); }} style={field} /></Box>
         </>}
         <Box label="Family from (a country)">{text("origin", 60)}</Box>
         <Box label="What they do" wide>{text("does", 200)}</Box>
