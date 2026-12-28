@@ -220,6 +220,21 @@ const NEW_UPDATES = [
       button: "Take the controls",
     }],
   },
+  // Weapons among his things (docs/integration/space-age/next/arms.md).
+  {
+    id: "2026-12-weapons-you-carry",
+    kind: "minor",
+    date: "2026-12-28",
+    banners: [{
+      title: "Weapons you carry",
+      items: [
+        "Own a pistol, a shotgun, a rifle, a long rifle, a coil rifle or a beam rifle, and carry it like anything else: in your hand, in a holster, in your backpack, or left at home.",
+        "The black market on your phone sells the first four. The armoury of a garrison in one of your colonies sells all six.",
+        "Build one yourself in your Workshop: say which weapon it is, and it goes among your Things when it is done.",
+        "Is something you already own a weapon? Press it among your Things, then Change, and say which.",
+      ],
+    }],
+  },
   // Black holes and comets as things in space (docs/integration/space-age/next/looks.md).
   {
     id: "2026-12-space-in-motion",
