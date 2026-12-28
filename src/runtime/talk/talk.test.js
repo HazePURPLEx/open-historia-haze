@@ -28,7 +28,7 @@ test("whoever came with him is there, each where they would be at that hour, and
 });
 test("the dealer sells at the black market's price, for cash, and what he buys is his", () => {
   const [weed] = wares(world, colony, DAY), done = buyHere(world, "Rowan Marsh", { colony, id: weed.id, date: DAY });
-  assert.equal(done.world.character.cash, 100 - weed.price); assert.equal(done.world.character.possessions[0].name, weed.name); assert.ok(buyHere(world, "Rowan Marsh", { colony, id: "bread", date: DAY }).problem);
+  assert.equal(done.world.character.cash, 100 - weed.price); assert.equal(done.world.character.possessions[0].name, weed.name); assert.equal(done.world.character.possessions[0].carried, true); assert.ok(buyHere(world, "Rowan Marsh", { colony, id: "bread", date: DAY }).problem);
   assert.equal(dealerIn(world, colony, DAY).name, dealerIn(world, colony, "2070-01-01").name);
 });
 test("only the dealer's one line brings the price down: once a day, and no further than its most", () => {
