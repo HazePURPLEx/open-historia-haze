@@ -4,7 +4,8 @@
 import { BufferAttribute, BufferGeometry, MeshStandardMaterial, ShapeUtils, Vector2 } from "three";
 import { FAR, SKY } from "../walk/air.js";
 
-export const KIND = Object.freeze({ metal: 0, polymer: 1, grip: 2, cloth: 3, shell: 4, glow: 5 });
+export const KIND = Object.freeze({ metal: 0, polymer: 1, grip: 2, cloth: 3, shell: 4, glow: 5, pearl: 6, ember: 7, tile: 8, wood: 9, vein: 10 });
+// What each grain is: `ember` is black iron with cracks that glow in its colour, `tile` small stones of its colour between brass, `vein` dark glass with threads of its colour in it.
 const paint = (color, rough, metal, kind = KIND.metal, wear = 0) => Object.freeze({ color, rough, metal, kind, wear });
 const rgb = (hex) => [1, 3, 5].map((k) => { const v = parseInt(hex.slice(k, k + 2), 16) / 255; return v <= 0.04045 ? v / 12.92 : ((v + 0.055) / 1.055) ** 2.4; });
 export const PAINT = Object.freeze({
@@ -61,6 +62,13 @@ export const builder = () => {
     rail(f0, f1, y, w = 10.5) { made.along([[-w * 0.62, y], [w * 0.62, y], [w, y + 3], [w * 0.75, y + 5], [-w * 0.75, y + 5], [-w, y + 3]], f0, f1, { b: 0.3 }); for (let f = f0 + 2; f + 6 < f1; f += 10) made.along([[-w, y + 5], [w, y + 5], [w * 0.8, y + 8], [-w * 0.8, y + 8]], f, f + 5.4, { b: 0.5 }); return made; },
     /** A net of points: at(i, k) and which way it faces there, `along` by `around` squares. */
     net(one, along, around, at, way) { made.of(one); const p = Array.from({ length: along + 1 }, (_, i) => Array.from({ length: around + 1 }, (_n, k) => [at(i, k), way(i, k), 0])); for (let i = 0; i < along; i += 1) for (let k = 0; k < around; k += 1) quad(p[i][k], p[i + 1][k], p[i + 1][k + 1], p[i][k + 1]); return made; },
+    /** Flat faces from one cross-section to the next: [{ f, ring: [[x, y], ...] }, ...], every ring with as many corners, closed at both ends. */
+    skin(stations) {
+      const spot = ({ f, ring }, k) => [ring[k % ring.length][0], ring[k % ring.length][1], -f], middle = ({ f, ring }) => [0, 1].map((n) => ring.reduce((sum, p) => sum + p[n], 0) / ring.length).concat(-f), away = (a, c, d, from) => { const e = c.map((v, k) => v - a[k]), g = d.map((v, k) => v - a[k]), n = unit([e[1] * g[2] - e[2] * g[1], e[2] * g[0] - e[0] * g[2], e[0] * g[1] - e[1] * g[0]]); return n.reduce((sum, v, k) => sum + v * (a[k] - from[k]), 0) < 0 ? n.map((v) => -v) : n; };
+      for (let n = 1; n < stations.length; n += 1) { const a = stations[n - 1], c = stations[n], mid = middle(a).map((v, k) => (v + middle(c)[k]) / 2); for (let k = 0; k < a.ring.length; k += 1) { const p = [spot(a, k), spot(c, k), spot(c, k + 1), spot(a, k + 1)], way = away(p[0], p[2], Math.hypot(...p[1].map((v, i) => v - p[3][i])) > 0.01 ? [0, 1, 2].map((i) => p[0][i] + p[1][i] - p[3][i]) : p[1], mid); quad(...p.map((q) => [q, way, 0])); } }
+      for (const [one, sign] of [[stations[0], -Math.sign(stations[1].f - stations[0].f)], [stations.at(-1), Math.sign(stations.at(-1).f - stations.at(-2).f)]]) { const flat = one.ring.map(([x, y]) => new Vector2(x, y)); for (const face of ShapeUtils.triangulateShape(flat, [])) tri(...face.map((k) => [spot(one, k), [0, 0, -sign], 0])); }
+      return made;
+    },
     /** Something that turns every following piece: (point) => point, or null. */
     moved(way, work) { const was = move; move = was ? (p) => was(way(p)) : way; work(made); move = was; return made; },
     done() { const g = new BufferGeometry(); for (const [name, data, size] of [["position", position, 3], ["normal", normal, 3], ["tint", tint, 3], ["stuff", stuff, 4]]) g.setAttribute(name, new BufferAttribute(Float32Array.from(data), size)); g.computeBoundingSphere(); return g; },
@@ -68,13 +76,17 @@ export const builder = () => {
   return made;
 };
 
+// How far a spot is from the edge of its cell, and that cell's own number: cracks, small stones and threads are drawn with it.
+const CELLS = `vec2 luckOf(vec2 p){return fract(sin(vec2(dot(p,vec2(127.1,311.7)),dot(p,vec2(269.5,183.3))))*43758.5453);}
+vec2 cells(vec2 x){vec2 n=floor(x),f=fract(x),mg,mr;float md=8.;for(int j=-1;j<=1;j++)for(int i=-1;i<=1;i++){vec2 h=vec2(float(i),float(j)),r=h+luckOf(n+h)*.8+.1-f;float d=dot(r,r);if(d<md){md=d;mr=r;mg=h;}}md=8.;for(int j=-2;j<=2;j++)for(int i=-2;i<=2;i++){vec2 h=mg+vec2(float(i),float(j)),r=h+luckOf(n+h)*.8+.1-f;vec2 e=r-mr;if(dot(e,e)>1e-5)md=min(md,dot(.5*(mr+r),normalize(e)));}return vec2(md,luckOf(n+mg).x);}`;
+
 /** One material for everything he holds. `all`: the sky and grain of the walk (walk/scene.js); `glow`: how bright what glows is, and its colour. */
 export const createArmStuff = (all, { size = 1, far = false } = {}) => {
   const m = new MeshStandardMaterial(), glow = { value: new Float32Array([1, 0.35, 0.1]) }; m.envMapIntensity = 1.5;
   m.onBeforeCompile = (s) => {
     Object.assign(s.uniforms, all, { glow });
     s.vertexShader = s.vertexShader.replace("#include <common>", "#include <common>\nattribute vec3 tint;attribute vec4 stuff;varying vec3 vAt,vOwn,vTint,vN;varying vec4 vStuff;").replace("#include <project_vertex>", "#include <project_vertex>\n{vec4 q=vec4(transformed,1.);\n#ifdef USE_INSTANCING\nq=instanceMatrix*q;\n#endif\nvAt=(modelMatrix*q).xyz;}vOwn=position;vN=normal;vTint=tint;vStuff=stuff;");
-    s.fragmentShader = s.fragmentShader.replace("#include <common>", `#include <common>\nvarying vec3 vAt,vOwn,vTint,vN;varying vec4 vStuff;uniform sampler2D grain;uniform vec3 glow;vec3 lit;${SKY}${FAR}`)
+    s.fragmentShader = s.fragmentShader.replace("#include <common>", `#include <common>\nvarying vec3 vAt,vOwn,vTint,vN;varying vec4 vStuff;uniform sampler2D grain;uniform vec3 glow;vec3 lit;${SKY}${FAR}${CELLS}`)
       .replace("#include <color_fragment>", `vec3 an=abs(vN);vec3 o=vOwn*${(1 / size).toFixed(3)};vec2 g=an.y>max(an.x,an.z)?o.xz:an.x>an.z?o.zy:o.xy;vec3 gu=an.x>max(an.y,an.z)?vec3(0.,0.,1.):vec3(1.,0.,0.),gv=an.y>max(an.x,an.z)?vec3(0.,0.,1.):vec3(0.,1.,0.);
       float k=floor(vStuff.z+.5);vec4 fine=texture2D(grain,g*9.),mid=texture2D(grain,g*2.3+.31),wide=texture2D(grain,g*.7+.57);vec3 c=vTint;float rough_=vStuff.x,metal_=vStuff.y;vec2 lean=vec2(0.);lit=vec3(0.);
       if(k<.5){rough_+=.22*(mid.r-.5)+.10*(fine.r-.5);c*=.88+.24*mid.r;lean=(fine.ba-.5)*.05;}
@@ -82,9 +94,14 @@ export const createArmStuff = (all, { size = 1, far = false } = {}) => {
       else if(k<2.5){vec2 q=g*vec2(420.);q=vec2(q.x+q.y,q.x-q.y)*.5;vec2 w=fract(q)-.5;float near=1.-smoothstep(.25,.7,max(fwidth(q.x),fwidth(q.y)));lean=-w*1.3*near;c*=1.-.35*smoothstep(.2,.5,max(abs(w.x),abs(w.y)))*near;rough_+=.1*fine.r;}
       else if(k<3.5){vec2 q=g*900.;float near=1.-smoothstep(.3,.9,max(fwidth(q.x),fwidth(q.y)));lean=vec2(cos(q.x*6.28),cos(q.y*6.28))*.22*near+(mid.ba-.5)*.5+(wide.ba-.5)*.5;c*=.82+.36*mid.r;}
       else if(k<4.5){lean=(mid.ba-.5)*1.1+(fine.ba-.5)*.5;c*=.6+.7*mid.r;rough_+=.35*(wide.r-.4);}
-      else lit=glow*vTint*(2.+0.*fine.r);
-      float worn=vStuff.w*smoothstep(.40,.78,mid.r*.62+fine.r*.38);if(k<.5){c=mix(c,vec3(.34,.34,.335),worn*.75);rough_=mix(rough_,.36,worn);metal_=mix(metal_,.95,worn);}else c=mix(c,c*1.5+.015,worn*.5);
-      float dirt=smoothstep(.52,.80,wide.r*.6+mid.g*.5);if(k<4.5){c=mix(c,vec3(.20,.13,.09),dirt*.05);rough_=mix(rough_,.9,dirt*.3);}
+      else if(k<5.5)lit=glow*vTint*(2.+0.*fine.r);
+      else if(k<6.5){float f=1.-abs(dot(normalize(vNormal),normalize(vViewPosition)));c*=.94+.10*mid.r;c*=mix(vec3(1.),.86+.2*cos(6.283*(f*1.1+vec3(.0,.33,.67))),.55*smoothstep(.05,.7,f));rough_+=.06*(mid.r-.5);}
+      else if(k<7.5){vec2 e=cells(g*46.+(mid.rg-.5)*.35);float w=fwidth(e.x)+.012,hot=smoothstep(.30,.62,wide.r*.7+mid.g*.35);c=vec3(.028,.025,.024)*(.6+.8*e.y);lean=(fine.ba-.5)*.5;rough_+=.12*(fine.r-.5);lit=glow*vTint*((1.-smoothstep(.035,.035+w,e.x))*(.35+2.4*hot)+.16*hot*exp(-e.x*9.));}
+      else if(k<8.5){vec2 e=cells(g*96.);float w=fwidth(e.x)+.01,line=1.-smoothstep(.055,.055+w,e.x);c=mix(vTint*(.55+.9*e.y),vec3(.62,.42,.15),line);metal_=line;rough_=mix(rough_+.1*e.y,.28,line);lean=vec2(e.y-.5)*.10*(1.-line);}
+      else if(k<9.5){float r=g.y*330.+4.*(texture2D(grain,g*vec2(.9,3.)).r-.5)*3.+7.*(wide.r-.5),ring=abs(fract(r*.5)-.5)*2.,pore=texture2D(grain,g*vec2(7.,90.)).r;c*=.62+.5*ring+.35*(pore-.5);rough_+=.2*(pore-.5);lean=vec2(0.,(pore-.5)*.25);}
+      else{vec2 e=cells(g*17.+(mid.rg-.5)*.9+(fine.rg-.5)*.22);float w=fwidth(e.x)+.004,near=smoothstep(.42,.66,wide.g*.6+mid.b*.45);c=vec3(.012,.018,.026);lit=glow*vTint*((1.-smoothstep(.008,.008+w,e.x))*2.6+.22*exp(-e.x*22.))*near;}
+      float worn=vStuff.w*smoothstep(.56,.74,texture2D(grain,g*31.).r*.5+fine.r*.3+mid.r*.25);if(k<.5){c=mix(c,vec3(.34,.34,.335),worn*.75);rough_=mix(rough_,.36,worn);metal_=mix(metal_,.95,worn);}else c=mix(c,c*1.5+.015,worn*.5);
+      float dirt=smoothstep(.52,.80,wide.r*.6+mid.g*.5);if(k<4.5||k>8.5&&k<9.5){c=mix(c,vec3(.20,.13,.09),dirt*.05);rough_=mix(rough_,.9,dirt*mix(.2,.03,metal_));}
       diffuseColor.rgb=c;`)
       .replace("#include <roughnessmap_fragment>", "float roughnessFactor=clamp(rough_,.04,1.);").replace("#include <metalnessmap_fragment>", "float metalnessFactor=metal_;")
       .replace("#include <normal_fragment_maps>", "normal=normalize(normal-normalMatrix_(gu*lean.x+gv*lean.y));").replace("#include <emissivemap_fragment>", "totalEmissiveRadiance+=lit;")

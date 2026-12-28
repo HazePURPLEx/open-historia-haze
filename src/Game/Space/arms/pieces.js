@@ -19,6 +19,8 @@ export const dotSight = (b, glass, f, y, body = "dark") => {
 };
 
 const HEAD = Object.freeze({ color: "#54585d", rough: 0.38, metal: 0.85, kind: KIND.metal, wear: 0.4 });
+/** A circle round (x, y), as an outline. */
+export const round = (x, y, r, many = 40) => ringOf(r, many, x, y);
 const ringOf = (r, many = 32, x = 0, y = 0) => Array.from({ length: many }, (_, n) => [x + Math.cos((n / many) * 6.2832) * r, y + Math.sin((n / many) * 6.2832) * r]);
 /** On both sides at once: `work(from, to)` with what lies from `w` to `w + out`, right and left. */
 export const both = (w, out, work) => { work(w, w + out); work(-w - out, -w); };
@@ -42,3 +44,22 @@ export const tubeSight = (b, glass, f0, f1, y, { r = 17, stuff = "black", ring =
   const m = f0 + long * 0.5; b.of(stuff).moved(([x, h, z]) => [x, mid - z, -m + h], (c) => c.turn([[r - 2, 9], [r + 6, 9], [r + 6.6, 8.6], [r + 6.6, 7.2], [r + 12, 7.2], [r + 13, 6.4], [r + 13, 0.1]], { many: 28 })).moved(([x, h, z]) => [-z, mid + h, -m + x], (c) => c.turn([[r - 2, 9], [r + 5, 9], [r + 5.6, 8.6], [r + 5.6, 7.2], [r + 10, 7.2], [r + 11, 6.4], [r + 11, 0.1]], { many: 28 }));
   glass.push([f0 + 3, mid, r - 1.6, r - 1.6, r - 1.6], [f1 - 5, mid, r + 0.6, r + 0.6, r + 0.6]); return mid;
 };
+/** Discs sunk into both flanks, with a rim: [[f, y, r], ...]. */
+export const discs = (b, spots, w, stuff = "bore") => { for (const [f, y, r] of spots) { both(w - 0.8, 1.4, (x0, x1) => b.of("dark").side(ringOf(r + 1.8, 32, f, y), x0, x1, { b: 0.6, holes: [ringOf(r, 32, f, y)] })); both(w - 0.8, 0.95, (x0, x1) => b.of(stuff).side(ringOf(r, 32, f, y), x0, x1, { b: 0 })); } };
+/** Slots cut round the end of a barrel, `many` of them from f0 to f1, where it is `r` thick. */
+export const brake = (b, y, r, rows, many = 8, wide = 2.2) => { for (let n = 0; n < many; n += 1) { const a = ((n + 0.5) / many) * 6.2832, c = Math.cos(a), s = Math.sin(a); b.moved(([x, h, z]) => [c * x - s * h, y + s * x + c * h, z], (one) => { for (const [f0, f1] of rows) one.of("bore").top(soft([[-wide, f0], [wide, f0], [wide, f1], [-wide, f1]], wide * 0.9), r - 0.8, r + 0.15, { b: 0 }); }); } };
+/** The pad at the shoulder: ribs over the back of it, from y0 to y1, at f. */
+export const ribs = (b, f, y0, y1, w, step = 13) => { b.of("rubber"); for (let y = y0; y + 6 < y1; y += step) b.block(-w, w, y, y + 6.5, f - 1.6, f + 2, 0.8); };
+/** A rifle built after a shape: `work(b, glass, part)` draws it with the measures of the shape and says where things are; all of it is then moved by (df, dy) so that its grip lies in the hand. `part(name, draw)`: what moves by itself. `low`: how high its underside is over the trigger, in the hand's own measures. */
+export const rifle = (df, dy, low, work) => () => {
+  const b = builder(), glass = [], parts = { trigger: triggerOf(low) }, move = ([x, y, z]) => [x, y + dy, z - df], to = (p) => [p[0] + df, p[1] + dy], part = (name, draw) => { parts[name] = builder(); parts[name].moved(move, () => draw(parts[name])); }; let told;
+  b.moved(move, () => { told = work(b, glass, part); }); if (told.grip) gripOf(b, 4, told.grip); if (told.guard) guardOf(b, low - 2, told.guard);
+  return { body: b, parts, glass: glass.map(([f, y, ...more]) => [f + df, y + dy, ...more]), muzzle: to(told.muzzle), sight: [told.eye + dy, -52], dot: told.dot || "", scope: told.scope || false, eject: told.eject ? [told.eject[0], told.eject[1] + dy, told.eject[2] + df] : null, down: told.down || null, hold: "under", fore: to(told.fore) };
+};
+/** Six corners, the outer ones at height `ym`: a cross-section for kit.js skin, every edge of it cut. */
+export const sixth = (f, w, yt, ym, yb, tw = w * 0.45, bw = w * 0.4) => ({ f, ring: cutOff([[-tw, yt], [tw, yt], [w, ym], [bw, yb], [-bw, yb], [-w, ym]]) });
+/** The upper or the lower half of one, with a gap between them. */
+export const half = (f, w, y, ym, tw) => ({ f, ring: cutOff([[-tw, y], [tw, y], [w, ym], [-w, ym]]) });
+const cutOff = (ring, t = 0.06) => ring.flatMap((p, n) => { const a = ring[(n + ring.length - 1) % ring.length], c = ring[(n + 1) % ring.length], to = (q) => { const l = Math.hypot(q[0] - p[0], q[1] - p[1]) || 1, k = Math.min(1.6 / l, 0.3); return p.map((v, i) => v + (q[i] - v) * Math.max(k, t * 0.3)); }; return [to(a), to(c)]; });
+/** Rings round a line that runs forwards, with what glows inside them. */
+export const coils = (b, f0, f1, many, y, r, { ring = "steel", core = null, wide = 0.42, thick = 3.6 } = {}) => { const step = (f1 - f0) / many; if (core) b.of(core).turn([[f0, 0.1], [f0, r - thick - 1.5], [f1, r - thick - 1.5], [f1, 0.1]], { y, many: 28 }); b.of(ring); for (let n = 0; n < many; n += 1) { const f = f0 + (n + 0.5 - wide / 2) * step, g = f + wide * step; b.turn([[f, r - thick], [f, r - 1], [f + 1, r], [g - 1, r], [g, r - 1], [g, r - thick], [f, r - thick]], { y, many: 36 }); } };

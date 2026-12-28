@@ -5,6 +5,10 @@ import { builder, KIND, oblong, soft } from "./kit.js";
 import { madeArm, madeNow } from "./made.js";
 import { bore, dotSight, GLOW, gripOf, guardOf, screws, triggerOf } from "./pieces.js";
 import { PLAIN } from "./rifles/plain.js";
+import { COURTLY } from "./rifles/court.js";
+import { IRONS } from "./rifles/iron.js";
+import { NIGHTLY } from "./rifles/night.js";
+import { STRANGE } from "./rifles/strange.js";
 
 const PISTOL = () => {
   const b = builder(), slide = builder(), mag = builder(), lean = 0.3;
@@ -94,7 +98,7 @@ const BEAM = () => {
 };
 const MAKERS = Object.freeze({ pistol: PISTOL, shotgun: SHOTGUN, rifle: RIFLE, long: LONG, coil: COIL, beam: BEAM });
 // The looks that are built here, like our own makes, and not read from a file.
-const BUILT = Object.freeze({ ...PLAIN });
+const BUILT = Object.freeze({ ...PLAIN, ...STRANGE, ...IRONS, ...COURTLY, ...NIGHTLY });
 export const isBuilt = (look) => Object.hasOwn(BUILT, look ?? "");
 export const ARM_KINDS = Object.freeze(Object.keys(MAKERS));
 
