@@ -20,6 +20,7 @@ import { craftOfDesign } from "../fly/design.js";
 import { landingsOn } from "../fly/marks.js";
 import { placeToFly } from "../fly/places.js";
 import { craftOf } from "../fly/scene.js";
+import { foundReady } from "../fly/found.js";
 import { townsOf } from "../fly/towns.js";
 import { setMode } from "../seat/seat.js";
 import { useSeat } from "../seat/useSeat.js";
@@ -83,7 +84,7 @@ export default function StationWalk({ station: id, said, go, map, bars, onFly, o
     (async () => {
       const now = today(), its = stationBy(now.world, id, now.date); if (!its) { latest.current.onEnd(); return; } await breath(); if (gone) return;
       const mark = landingsOn(now.world, its.place, now.date).find(({ key }) => key === id), made = await placeToFly({ place: its.place, bars: latest.current.bars(its.place), marks: [mark], towns: its.place === "earth" ? await townsOf() : [] }); if (gone) return;
-      const ship = himOn(now.world, now.date)?.at === id ? flownShip(now.world) : null, craft = ship && (ship.kind === OWN_DESIGN ? craftOfDesign(designOf(now.world), now.world) : craftOf(ship.kind)), can = doesAt(now.world, id, now.date);
+      const ship = himOn(now.world, now.date)?.at === id ? flownShip(now.world) : null, craft = ship && (ship.kind === OWN_DESIGN ? craftOfDesign(designOf(now.world), now.world) : craftOf(ship.kind)), can = doesAt(now.world, id, now.date); await foundReady([ship?.kind]); if (gone) return;
       const beyond = createBeyond({ place: made, mark }); await breath(); if (gone) { beyond.dispose(); return; }
       const it = aboard.current = createAboard({ canvas: canvas.current, size: its.size, does: can, craft, beyond, folk: (n) => (n < 0 ? folkAboard({ ...its, id: `${id}/dock` }, now.date, []) : folkAboard(its, now.date, it.streets[n], n)), board: boardRows(now.world, id, now.date), looks: (one) => newcomer(one.drawn, one.name, { age: one.age }), base: MAKER_BASE, calm });
       size(); it.into("harbour"); it.step(0); it.draw(); await Promise.race([it.filled, wait(6000)]).catch((error) => console.warn("[station] the people could not be fetched", error)); if (gone) return;

@@ -1,6 +1,6 @@
 # Space stations: build one, dock, and walk its street
 
-**28 December 2026 · thread "Add space stations to the game" · `claude/project-thread-ymib7l`.** Built on the joined branch `claude/project-thread-smw9wf`, as it was at `25d572411`, with the jobs and police of `claude/project-thread-3pm0nc` (`88fb46dd7`) merged in, and since then `888e80dea` (the open solar system, crew, space for a country).
+**28 December 2026 · thread "Add space stations to the game" · `claude/project-thread-ymib7l`.** Built on the joined branch `claude/project-thread-smw9wf`, as it was at `25d572411`, with the jobs and police of `claude/project-thread-3pm0nc` (`88fb46dd7`) merged in, and since then `f54d5f18c` (the open solar system, crew, space for a country, the new ships).
 
 ## For the owner
 You can build a station round any world you have reached, in three sizes. You fly up to it, press E, and your ship docks by itself. You get out beside it in the harbour, take the lift down, and walk the street: bar, workshop, market, rooms and a job board, and a yard on the largest. Others can own stations too, and turn you away if they think badly of you.
@@ -41,6 +41,7 @@ Every number is on the Rules & AI page under "Space stations".
 ## Tests
 - The whole suite after the last merge (0.0.27 in it), in four parts: only failures that the joined branch `25d572411` has as well (language packs, institution translations, "no secret rules", and the three that look for sentences the owner has changed himself: `rules.test.js`, `foundPeople.test.js`, `skipNights.test.js`).
 - After joining `888e80dea`: 17,474 tests, 28 fail. 27 are the known ones; "every number of the game can be locked" fails because of the crew's numbers (`crew-…` is no form `server/gameRules.js` knows), which came with that merge.
+- With `f54d5f18c` in it (Orionis, Raptor, Vesper): both ships looked at in the harbour and docking, on the test page. A station waits for such a ship's files (`foundReady`), or the harbour would never open.
 - `npm run build` finishes. eslint: no errors.
 - Played in Chromium (dev server, a new game, Dev mode for the money): built a Wheel round the Earth, flew up, docked, lift, street, bar, market (bought and sold crops), workshop, rooms, a talk in the street, map and menus and back, flew out. A Twin wheel and an Outpost round the Moon and a Wheel of France's round Mars were put into the save by the game's own functions: both streets and the yard; a delivery taken from the Moon's board, flown to Mars, handed over and paid; France at 10 of 100 said no, at the dock and on the card, and at 60 let him in.
 - With the owner's two stations in: flown up to the Wheel round Mars, docked, harbour, lift, street, back, flown out and docked again. The Twin wheel's outside, harbour and street were looked at on the test page (`scripts/space-age/station-test/`), not flown to in the game.

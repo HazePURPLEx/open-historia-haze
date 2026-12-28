@@ -7,6 +7,7 @@ import { placeToFly } from "../../../src/Game/Space/fly/places.js";
 import { barsNow } from "../../../src/Game/Space/world/worldLook.js";
 import { asFound } from "../../../src/runtime/space/age/green.js";
 import { modelOf } from "../../../src/Game/Space/stations/models.js";
+import { foundReady } from "../../../src/Game/Space/fly/found.js";
 import { partsOf } from "../../../src/Game/Space/parts/parts.js";
 import { createStation } from "../../../src/Game/Space/stations/look.js";
 
@@ -20,6 +21,7 @@ const docking = async ({ dock, place: key = "earth", over, w, h, dots = 1 }) => 
 };
 window.shoot = async (one) => {
   await Promise.all(["outpost", "wheel", "twin"].map((size) => modelOf(size).ready));
+  await foundReady([one.dock?.craft]);
   if (one.dock) return docking(one);
   const place = await placeToFly({ place: one.place || "earth", bars: barsNow(asFound(one.place || "")), towns: await fetch("earth/towns.json").then((answer) => answer.json()), marks: one.over ? [{ key: "", name: "", lng: one.over[0], lat: one.over[1] }] : [] });
   const ball = place.balls[0], a = (one.over?.[0] ?? -34) * Math.PI / 180, b = (one.over?.[1] ?? 22) * Math.PI / 180, up = V([Math.sin(a) * Math.cos(b), Math.sin(b), Math.cos(a) * Math.cos(b)]), east = V([Math.cos(a), 0, -Math.sin(a)]).applyAxisAngle(up, (one.round || 0) * Math.PI / 180), south = east.clone().cross(up), frame = new THREE.Matrix4().makeBasis(east, up, south), turn = new THREE.Quaternion().setFromRotationMatrix(frame), middle = up.clone().multiplyScalar(ball.r + (one.high || 90));
