@@ -3,10 +3,10 @@
 // there or given a place of worship; on a country's, what the followers of those he founded do for him: a side in a vote, a war, a call for peace.
 import React, { useState } from "react";
 import { compareGameDates } from "../../runtime/gameDates.js";
-import { withFollowersSent } from "../../runtime/hisPart.js";
+import { withFollowersSent, withRecognition } from "../../runtime/hisPart.js";
 import { religionsOf, NAME_MOST, TEACHES_MOST } from "../../runtime/religions/kept.js";
 import { COLOURS, NONE, OTHER } from "../../runtime/religions/names.js";
-import { canCalm, comesAtFirst, fightersIn, followersOf, religionBy, religionsIn, withCallForPeace, withReligion, withReligionIn, withReligionSide, withWorship, worshipOf } from "../../runtime/religions/religions.js";
+import { canCalm, comesAtFirst, fightersIn, followersOf, recognised, recognisesAt, religionBy, religionsIn, shareIn, withCallForPeace, withReligion, withReligionIn, withReligionSide, withWorship, worshipOf } from "../../runtime/religions/religions.js";
 import { provincesOf } from "../../runtime/regions/provinces.js";
 import { openVotes, yearsOff } from "../../runtime/votes.js";
 import { leadsOf, liveWars, sideIn } from "../../runtime/wars.js";
@@ -49,6 +49,10 @@ function InCountry({ world, country, when, write, busy }) {
     const fighters = fightersIn(world, one.key, country);
     return <div key={one.key} className="oh-flat-faith">
       <p><b data-no-translate>{one.name}</b>: <span data-no-translate>{count(one.n)}</span> <span>followers here</span></p>
+      {one.own.cult && (recognised(world, one.own, country) ? <p>Recognised as a religion here: its followers give more.</p> : <div role="group" aria-label="Recognition">
+        <small><span>Still a cult to this country. It recognises it by itself at</span> <span data-no-translate>{recognisesAt(world, one.own, country)}%</span> <span>of its people. Now:</span> <span data-no-translate>{shareIn(world, one.key, country, date).toLocaleString("en-GB", { maximumFractionDigits: 2 })}%</span></small>
+        <button type="button" disabled={busy} onClick={() => write((now, player) => withRecognition(now, { key: one.key, country }, { ...when, player }))}>Ask it to recognise it</button>
+      </div>)}
       {votes.map((vote) => <div role="group" key={vote.id} aria-label="Whom it comes out for"><small><span data-no-translate>{vote.name}</span>: <span>who does it come out for?</span></small>{vote.sides.filter((side) => !side.rest).map((side) => <button type="button" key={side.name} disabled={busy} data-no-translate onClick={() => write((now) => withReligionSide(now, { key: one.key, vote: vote.id, side: side.name }, { date, open: openVotes(now, when) }))}>{side.short || side.name}</button>)}</div>)}
       {wars.map((war) => { const send = fighters > 0, calm = canCalm(world, one.key, war, date); return (send || calm) && <div role="group" key={war.id} aria-label="In a war">
         <small data-no-translate>{war.title}</small>
