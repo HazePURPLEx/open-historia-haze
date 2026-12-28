@@ -1,0 +1,145 @@
+/*! Open Historia — the tall houses of a grown city, each kind of them © 2026 Nicholas Krol, AGPL-3.0-or-later (see LICENSE). */
+// ground/houses.js says which stands where. The teal one with the gabled roof, the cream one with balconies all round and the white frame are after a waterfront,
+// the dark one with the slanting top and the stepped one of stone after the skyline of a huge old city, the two white shafts with bridges after a white tower and the
+// estate after blocks of flats round a garden, all of them CC0 models from Meshy: built after them, not loaded.
+import { hash } from "../ground/land.js";
+import { FLOOR, GROUND_FLOOR } from "./plan.js";
+import { circle, KIND, rounded } from "./shapes.js";
+
+const { printed, panel, metal, glass, wall, paving, grass, lamp, shop, solar, paint, blue } = KIND;
+const WHITE = "#d9d7d1", PALE = ["#dcd8cf", "#cfc8ba", "#e2ded6", "#c9cdcf"], DARK = "#3a4046", STEEL = "#8d9499", GOLD = "#b98a45", LEAFY = "#55762c", FLAT = "#a9a59d";
+const PLAIN = ["round", "fins", "stone", "garden"], floorAt = (f) => GROUND_FLOOR + f * FLOOR;
+
+export const balcony = (b, x, z, w, y, side, hex) => { b.box(x, z + side * 0.75, w, 0.75, y - 0.18, y, panel, WHITE).box(x, z + side * 1.44, w, 0.05, y, y + 1.02, paint, hex); for (const s of [-1, 1]) b.box(x + s * (w - 0.05), z + side * 0.75, 0.05, 0.72, y, y + 1.02, paint, hex); };
+export const roofThings = (b, h, high, luck) => {
+  if (luck > 0.35) b.box(h.x - h.w * 0.35, h.z, 1.7, 2.2, high, high + 2.4, panel, "#b9bbb9", { r: 0.2 }); b.box(h.x + h.w * 0.3, h.z - h.d * 0.4, 1.1, 0.8, high, high + 1.1, metal, STEEL);
+  if (luck < 0.6) for (let n = 0; n < 3; n += 1) { const z = h.z - h.d * 0.45 + n * 2.3; b.quad([[h.x + h.w * 0.1, high + 0.5, z + 0.9], [h.x + h.w * 0.75, high + 0.5, z + 0.9], [h.x + h.w * 0.75, high + 1.2, z - 0.7], [h.x + h.w * 0.1, high + 1.2, z - 0.7]], solar, "#ffffff", { both: true }); }
+};
+// Round, with fins of brass, of printed stone, or with gardens on some of its floors.
+const plain = (b, h, trees) => {
+  const look = PLAIN.indexOf(h.kind), r = [4.2, 1.2, 0.6, 5][look], hex = [WHITE, "#8a8f94", PALE[Math.floor(h.luck * 89) % 4], WHITE][look], luck = (h.luck * 7.7) % 1, base = rounded(h.x, h.z, h.w - 1.1, h.d - 1.1, r), out = rounded(h.x, h.z, h.w, h.d, r), tint = ["#7d97a3", "#5f7480", "#93a5a8", "#6e8c93"][look];
+  b.walls(base, 0, 0.4, paint, "#4a4845").walls(base, 0.4, GROUND_FLOOR - 0.5, shop, WHITE, { luck }); b.block(rounded(h.x, h.z, h.w + 1.2, h.d + 1.2, r + 0.8), GROUND_FLOOR - 0.5, GROUND_FLOOR, panel, hex, { under: true, top: grass, lid: LEAFY });
+  for (const [sx, sz] of [[1, 1], [-1, 1], [-1, -1], [1, -1]]) b.bar([h.x + sx * (h.w - 0.6 - r * 0.3), 0, h.z + sz * (h.d - 0.6 - r * 0.3)], [h.x + sx * (h.w - 0.6 - r * 0.3), GROUND_FLOOR - 0.4, h.z + sz * (h.d - 0.6 - r * 0.3)], 0.38, printed, hex, { sides: 12 });
+  const shaft = (w, d, from, floors, own) => {
+    const line = rounded(h.x, h.z, w, d, Math.min(own, w * 0.9)), skin = rounded(h.x, h.z, w - 0.55, d - 0.55, Math.max(0.02, Math.min(own, w * 0.9) - 0.5));
+    for (let f = 0; f < floors; f += 1) {
+      const y = from + f * FLOOR, garden = look === 3 && f % 7 === 5;
+      if (look === 2) { b.walls(line, y, y + FLOOR, wall, hex, { luck: 0.5 + luck / 2 }); if (f % 4 === 3) b.block(rounded(h.x, h.z, w + 0.25, d + 0.25, own), y + FLOOR - 0.2, y + FLOOR + 0.12, panel, WHITE, { under: true }); continue; }
+      const face = garden ? rounded(h.x, h.z, w - 2.6, d - 2.6, own) : skin; b.walls(face, y, y + FLOOR, glass, tint, { luck });
+      // (Every floor's edge stands out a little: that is what the eye counts them by.)
+      b.block(line, y - 0.2, y + 0.16, panel, hex, { under: true, top: panel, lid: "#b7b4ad" });
+      if (garden) { b.band(line, face, y + 0.17, grass, LEAFY).walls(line, y + 0.16, y + 1, panel, hex); for (let n = 0; n < line.length; n += 2) { const [x, z] = line[n]; trees.push({ x: h.x + (x - h.x) * 0.88, y: y + 0.2, z: h.z + (z - h.z) * 0.88, r: 0.9 + hash(n, f, 3) * 0.5, bush: true }); } }
+      else if (look === 0 && f % 2 === 0) for (const side of [-1, 1]) { const x = h.x + (hash(f, Math.round(h.x), side) - 0.5) * (w - 4); b.box(x, h.z + side * (d + 0.5), 3, 0.75, y - 0.2, y + 0.16, panel, hex).box(x, h.z + side * (d + 1.2), 3, 0.05, y + 0.16, y + 1.15, paint, hex); }
+    }
+    if (look === 1) { const top = from + floors * FLOOR; for (let n = 0, long = line.length; n < long; n += 1) { const [ax, az] = line[n], [bx, bz] = line[(n + 1) % long], far = Math.hypot(bx - ax, bz - az), many = Math.max(1, Math.round(far / 1.5)); for (let k = 0; k < many; k += 1) { const x = ax + ((bx - ax) * k) / many, z = az + ((bz - az) * k) / many; b.box(x, z, 0.07, 0.07, from, top, metal, GOLD); } } }
+    const top = from + floors * FLOOR; b.block(line, top - 0.2, top + 0.2, panel, hex, { under: true }).walls(line, top + 0.2, top + 1.2, panel, hex).walls(rounded(h.x, h.z, w - 0.3, d - 0.3, own), top + 0.2, top + 1.2, panel, hex, { inside: true }).band(line, rounded(h.x, h.z, w - 0.3, d - 0.3, own), top + 1.2, panel, hex); return top;
+  };
+  let top = shaft(h.w, h.d, GROUND_FLOOR, h.floors - 1, r); if (h.top) top = shaft(h.w * 0.62, h.d * 0.66, top, h.top, Math.min(r, 3)); roofThings(b, { ...h, w: h.w * 0.6, d: h.d * 0.6 }, top + 0.2, h.luck);
+  if (h.floors > 22) b.bar([h.x, top, h.z], [h.x, top + 14 + h.luck * 9, h.z], 0.22, metal, STEEL, { r2: 0.05 });
+};
+
+// An outline that can be asked for a little wider (k > 0) or narrower: with round corners, or with its corners cut off.
+const roundly = (x, z, w, d, r, steps = 4) => (k = 0) => rounded(x, z, w + k, d + k, Math.max(0.02, r + k), 0, steps);
+const cut = (x, z, w, d, c) => (k = 0) => { const a = w + k, b = d + k, e = c + k * 0.6; return [[a, b - e], [a - e, b], [e - a, b], [-a, b - e], [-a, e - b], [e - a, -b], [a - e, -b], [a, e - b]].map(([px, pz]) => [x + px, z + pz]); };
+const foot = (b, h, line, hex, luck) => { b.walls(line(-1.1), 0, 0.4, paint, "#4a4845").walls(line(-1.1), 0.4, GROUND_FLOOR - 0.5, shop, WHITE, { luck }).block(line(1.1), GROUND_FLOOR - 0.5, GROUND_FLOOR, panel, hex, { under: true, top: grass, lid: LEAFY }); for (const [sx, sz] of [[1, 1], [-1, 1], [-1, -1], [1, -1]]) b.bar([h.x + sx * (h.w - 1.4), 0, h.z + sz * (h.d - 1.4)], [h.x + sx * (h.w - 1.4), GROUND_FLOOR - 0.4, h.z + sz * (h.d - 1.4)], 0.34, printed, hex, { sides: 10 }); };
+// A low wall round the edge of a roof, with the roof behind it.
+const edge = (b, line, y, high, hex, lid = FLAT, top = paving) => b.walls(line(), y, y + high, panel, hex).walls(line(-0.3), y, y + high, panel, hex, { inside: true }).band(line(), line(-0.3), y + high, panel, hex).flat(line(-0.3), y + 0.03, top, lid);
+const greens = (b, h, w, d, y, many, trees) => { for (let n = 0; n < many; n += 1) trees.push({ x: h.x + (hash(n, Math.round(h.x), 13) - 0.5) * w * 1.7, y, z: h.z + (hash(n, Math.round(h.z), 14) - 0.5) * d * 1.7, r: 0.8 + hash(n, 1, 12) * 0.7, bush: true }); };
+const machines = (b, h, w, d, y) => { b.box(h.x - w * 0.2, h.z, w * 0.3, d * 0.42, y, y + 2.6, panel, "#c9c8c4").box(h.x + w * 0.5, h.z + d * 0.3, 1.3, 1, y, y + 1.3, metal, STEEL).box(h.x + w * 0.45, h.z - d * 0.4, 1.6, 0.9, y, y + 0.9, panel, "#b9bbb9"); };
+// Upright bars along the four sides of a house, as far apart as `every` says, `out` in front of the wall.
+const uprights = (b, h, { every, wide, deep, out, from, to, kind, hex, w = h.w, d = h.d, ends = true }) => { for (const [half, far, along] of [[w, d, true], [d, w, false]]) { const many = Math.max(2, Math.round((half * 2) / every)); for (let n = ends ? 0 : 1; n <= many - (ends ? 0 : 1); n += 1) { const t = -half + (2 * half * n) / many; for (const s of [-1, 1]) if (along) b.box(h.x + t, h.z + s * (far + out), wide, deep, from, to, kind, hex); else b.box(h.x + s * (far + out), h.z + t, deep, wide, from, to, kind, hex); } } };
+
+const KINDS = {
+  // Cream, its corners cut off, a balcony all round every floor; on top two smaller floors with gardens before them.
+  cream(b, h, trees) {
+    const hex = ["#e6dcc8", "#ddcfb6", "#e9e2d4"][h.look % 3], line = cut(h.x, h.z, h.w, h.d, Math.min(h.w, h.d) * 0.44), luck = 0.5 + ((h.luck * 7.7) % 1) / 2, top = floorAt(h.floors - 1), face = Math.min(h.w * 0.34, 5); foot(b, h, line, hex, luck);
+    b.walls(line(-1.35), GROUND_FLOOR, top, wall, hex, { luck });
+    for (let f = 0; f < h.floors - 1; f += 1) { const y = floorAt(f); b.block(line(), y - 0.2, y + 0.06, panel, hex, { under: true, top: paving, lid: "#b9b1a4" }).walls(line(), y + 0.06, y + 0.98, f % 5 === 4 ? paint : panel, f % 5 === 4 ? "#7f9aa0" : hex).walls(line(-0.14), y + 0.06, y + 0.98, panel, hex, { inside: true }).band(line(), line(-0.14), y + 0.98, panel, hex); }
+    for (const s of [-1, 1]) { b.box(h.x, h.z + s * (h.d - 0.62), face, 0.72, GROUND_FLOOR, top, wall, hex, { luck: luck * 0.98 }); for (const e of [-1, 1]) b.box(h.x + e * face, h.z + s * (h.d + 0.02), 0.28, 0.2, GROUND_FLOOR, top + 1, panel, WHITE); b.box(h.x + s * (h.w - 0.4), h.z, 0.55, 0.9, GROUND_FLOOR, top + 1, panel, WHITE); }
+    for (const [x, z] of line(-0.3)) b.bar([x, GROUND_FLOOR, z], [x, top, z], 0.24, panel, WHITE, { sides: 8 });
+    edge(b, line, top, 1.1, hex, LEAFY, grass); greens(b, h, h.w * 0.95, h.d * 0.95, top, 9, trees); if (h.room < 9) return;
+    const second = cut(h.x, h.z, h.w * 0.74, h.d * 0.72, h.d * 0.3), third = cut(h.x, h.z, h.w * 0.5, h.d * 0.48, h.d * 0.2); b.walls(second(), top, top + FLOOR, wall, hex, { luck }).block(second(0.5), top + FLOOR - 0.1, top + FLOOR + 0.25, panel, WHITE, { under: true, top: grass, lid: LEAFY }).walls(third(), top + FLOOR, top + FLOOR * 2, panel, hex); edge(b, third, top + FLOOR * 2, 0.7, WHITE); greens(b, h, h.w * 0.7, h.d * 0.7, top + FLOOR + 0.2, 6, trees);
+  },
+  // Teal glass between white uprights, a round balcony at each corner, and a roof with a gable and a tall window in it.
+  teal(b, h, trees) {
+    const line = roundly(h.x, h.z, h.w, h.d, 1.6, 3), top = floorAt(h.floors - 1), luck = (h.luck * 7.7) % 1, tint = "#3f9f98"; foot(b, h, line, WHITE, luck); b.walls(line(-0.7), GROUND_FLOOR, top, blue, tint, { luck });
+    uprights(b, h, { every: 3, wide: 0.2, deep: 0.3, out: -0.45, from: GROUND_FLOOR, to: top, kind: panel, hex: WHITE, ends: false }); for (const s of [-1, 1]) b.box(h.x, h.z + s * (h.d - 0.3), 1.1, 0.45, GROUND_FLOOR, top + 1, wall, "#e4e2dc", { luck: 0.8 });
+    for (let f = 0; f < h.floors; f += 1) { const y = floorAt(f); b.block(line(-0.45), y - 0.14, y + 0.12, panel, WHITE, { under: true }); if (f < h.floors - 1) for (const [sx, sz] of [[1, 1], [-1, 1], [-1, -1], [1, -1]]) { const own = rounded(h.x + sx * (h.w - 1.45), h.z + sz * (h.d - 1.45), 1.75, 1.75, 1.7, 0, 2); b.block(own, y - 0.18, y + 0.1, panel, WHITE, { under: true }).block(own, y + 0.1, y + 1, paint, "#8fc4bf", { top: paint, lid: "#5d8f8b" }); } }
+    edge(b, line, top, 1.1, WHITE); greens(b, h, h.w * 0.9, h.d * 0.9, top, 4, trees); if (h.room < 14) return;
+    const w = h.w * 0.76, d = h.d * 0.76, second = roundly(h.x, h.z, w, d, 0.3), rise = 6.5, y0 = top + FLOOR * 2, up = (t) => y0 + rise * (1 - Math.abs(2 * t - 1)) ** 1.3, N = 12; b.walls(second(-0.3), top, y0, blue, tint, { luck }); uprights(b, h, { every: 2.4, wide: 0.24, deep: 0.3, out: 0, from: top, to: y0, kind: panel, hex: WHITE, w, d }); b.block(second(0.35), y0 - 0.3, y0 + 0.1, panel, WHITE, { under: true });
+    b.sheet((u, v) => [h.x + (2 * u - 1) * (w + 0.6), up(u) + 0.35, h.z + (1 - 2 * v) * (d + 0.6)], 14, 1, panel, "#5f9f95", { thick: 0.3, skin: (u, v) => [u * w * 2, v * d * 2], inner: [panel, WHITE] });
+    for (const s of [-1, 1]) for (let n = 0; n < N; n += 1) { const [t0, t1] = [n / N, (n + 1) / N], x = (t) => h.x + s * (2 * t - 1) * w, z = h.z + s * d, arch = (t) => y0 - 5.4 + 8.8 * Math.sqrt(Math.max(0, 1 - (2 * t - 1) ** 2)), wx = (t) => h.x + s * (2 * t - 1) * w * 0.3; b.quad([[x(t0), y0, z], [x(t1), y0, z], [x(t1), up(t1), z], [x(t0), up(t0), z]], panel, WHITE).quad([[wx(t0), y0 - 5.4, z + s * 0.36], [wx(t1), y0 - 5.4, z + s * 0.36], [wx(t1), arch(t1), z + s * 0.36], [wx(t0), arch(t0), z + s * 0.36]], blue, "#2f5f66", { luck }); const e = 1.16; b.quad([[h.x + (wx(t0) - h.x) * e, y0 - 5.4, z + s * 0.32], [h.x + (wx(t1) - h.x) * e, y0 - 5.4, z + s * 0.32], [h.x + (wx(t1) - h.x) * e, arch(t1) + 0.5, z + s * 0.32], [h.x + (wx(t0) - h.x) * e, arch(t0) + 0.5, z + s * 0.32]], panel, "#eceae5"); }
+    for (const [sx, sz] of [[1, 1], [-1, 1], [-1, -1], [1, -1]]) b.bar([h.x + sx * w, y0, h.z + sz * d], [h.x + sx * w, y0 + 5.5, h.z + sz * d], 0.3, panel, "#5f9f95", { sides: 8, r2: 0.03 });
+  },
+  // Dark blue glass deep behind a white frame.
+  frame(b, h) {
+    const line = roundly(h.x, h.z, h.w, h.d, 0), top = floorAt(h.floors - 1), luck = (h.luck * 7.7) % 1, hex = ["#e2e0db", "#d6d3cc", "#dfe2e3", "#cfcac0"][h.look], belt = Math.round(h.floors * 0.62); foot(b, h, line, hex, luck); b.walls(line(-0.75), GROUND_FLOOR, top, blue, ["#4a6a86", "#52707c", "#3f5f80", "#5b7482"][h.look], { luck });
+    uprights(b, h, { every: 4.6, wide: 0.24, deep: 0.42, out: -0.42, from: GROUND_FLOOR, to: top, kind: panel, hex, ends: false }); for (const [sx, sz] of [[1, 1], [-1, 1], [-1, -1], [1, -1]]) b.box(h.x + sx * (h.w - 0.5), h.z + sz * (h.d - 0.5), 0.56, 0.56, GROUND_FLOOR, top, panel, hex);
+    for (let f = 1; f < h.floors - 1; f += 1) { const y = floorAt(f), wide = f === belt; b.block(line(wide ? 0.12 : -0.2), y - (wide ? 0.7 : 0.18), y + (wide ? 0.5 : 0.16), panel, hex, { under: true }); }
+    b.block(line(0.1), top - 0.7, top, panel, hex, { under: true }); edge(b, line, top, 1.7, hex); machines(b, h, h.w * 0.8, h.d * 0.8, top + 0.03);
+  },
+  // Dark glass: one side goes up straight, the other bends in towards the top, which slants.
+  wing(b, h) {
+    const luck = (h.luck * 7.7) % 1, side = h.look % 2 ? 1 : -1, top = floorAt(h.floors - 1), slant = Math.min(6, h.room * 0.5), w = h.w - 0.4, d = h.d - 0.4, tint = ["#4a6b7c", "#54677a", "#477276", "#5d6d7b"][h.look], light = "#b9c4c6", N = h.floors, base = roundly(h.x, h.z, h.w, h.d, 0.4); foot(b, h, base, "#7f8b90", luck);
+    const bend = (v) => { const t = Math.max(0, (v - 0.5) / 0.5); return w - w * 0.95 * t ** 2.2; }, yAt = (u, v) => GROUND_FLOOR + (top - GROUND_FLOOR) * v + slant * (1 - u) * v ** 4, at = (u, v, z) => [h.x + side * (-w + (bend(v) + w) * u), yAt(u, v), z];
+    const face = (own, nu, nv, kind, hex, skin) => b.sheet(side > 0 ? own : (u, v) => own(1 - u, v), nu, nv, kind, hex, { luck, skin: skin && (side > 0 ? skin : (u, v) => skin(1 - u, v)) });
+    face((u, v) => at(u, v, h.z + d), 3, N, blue, tint, (u, v) => [-(u * (bend(v) + w)), yAt(u, v)]); face((u, v) => at(1 - u, v, h.z - d), 3, N, blue, tint, (u, v) => [u * (bend(v) + w), yAt(1 - u, v)]);
+    face((u, v) => at(1, v, h.z + d * (1 - 2 * u)), 1, N, blue, tint, (u, v) => [-u * d * 2, yAt(1, v)]); face((u, v) => at(0, v, h.z - d * (1 - 2 * u)), 1, N, blue, tint, (u, v) => [-u * d * 2, yAt(0, v)]); face((u, v) => at(u, 1, h.z + d * (1 - 2 * v)), 2, 1, panel, "#4d585e", (u, v) => [u * 6, v * 6]);
+    const along = (u, z, r, kind, hex) => { for (let n = 0; n < N; n += 1) b.bar(at(u, n / N, z), at(u, (n + 1) / N, z), r, kind, hex, { sides: 6 }); }; for (const s of [-1, 1]) { along(1, h.z + s * d, 0.42, panel, light); along(0, h.z + s * d, 0.3, panel, light); b.bar(at(0, 1, h.z + s * d), at(1, 1, h.z + s * d), 0.36, panel, light); along(0.34, h.z + s * (d + 0.06), 0.16, metal, light); }
+    for (let f = 1; f < h.floors; f += 1) { const v = f / N, [x, y] = at(1, v, 0); b.bar([x, y, h.z - d], [x, y, h.z + d], 0.17, panel, light, { sides: 4 }); } for (const u of [0, 1]) b.bar(at(u, 1, h.z - d), at(u, 1, h.z + d), 0.36, panel, light);
+    if (h.room > 20) b.bar([h.x - side * w * 0.8, top + slant - 1, h.z], [h.x - side * w * 0.8, top + slant + 8, h.z], 0.16, metal, STEEL, { r2: 0.04 });
+  },
+  // Stone, in steps that get smaller, and a needle.
+  deco(b, h, trees) {
+    const hex = ["#cfc2a4", "#bdb6a6", "#d8cdb8", "#c4b192"][h.look], luck = ((h.luck * 7.7) % 1) / 2, whole = (v) => Math.max(1.55, Math.round(v / 1.55) * 1.55), steps = h.room > 25 ? [[1, 0.56], [0.8, 0.26], [0.6, 0.18]] : [[1, 1]], many = h.floors - 1 + (h.room > 25 ? 5 : 0); let y = GROUND_FLOOR;
+    foot(b, h, roundly(h.x, h.z, h.w, h.d, 0), hex, luck);
+    for (const [k, part] of steps) {
+      const w = whole((h.w - 0.4) * k), d = whole((h.d - 0.4) * k), line = roundly(h.x, h.z, w, d, 0), to = y + Math.max(1, Math.round(many * part)) * FLOOR; b.walls(line(), y, to, wall, hex, { luck }); uprights(b, h, { every: 3.1, wide: 0.3, deep: 0.26, out: 0.1, from: y, to: to + 0.9, kind: printed, hex, w, d });
+      b.block(line(0.25), to - 1.1, to - 0.7, printed, hex, { under: true }); edge(b, line, to, 1.2, hex); if (k > 0.7) greens(b, h, w * 0.9, d * 0.9, to, 4, trees); for (const [sx, sz] of [[1, 1], [-1, 1], [-1, -1], [1, -1]]) b.box(h.x + sx * w, h.z + sz * d, 0.62, 0.62, to - 2, to + 2.4, printed, hex); y = to;
+    }
+    if (h.room > 25) b.lathe(h.x, h.z, [[y, 3.5], [y + 2.6, 3.2], [y + 2.6, 2.5], [y + 6, 2.1], [y + 6, 2.5], [y + 6.4, 2.4], [y + 13, 0.35]], metal, "#6d9488", { sides: 8 }).bar([h.x, y + 12, h.z], [h.x, y + 24 + h.luck * 8, h.z], 0.2, metal, GOLD, { r2: 0.03 });
+  },
+  // Two white shafts on one base with bridges between them, dark glass set into them, plants on the steps, and a thin line of light round the glass.
+  twin(b, h, trees) {
+    const luck = (h.luck * 7.7) % 1, white = "#e3e3df", glow = "#7fd6d0", line = roundly(h.x, h.z, h.w, h.d, 2.4), all = h.floors - 1, side = h.look % 2 ? 1 : -1, w = h.w * 0.3, d = h.d - 1; b.walls(line(-1.1), 0, 0.4, paint, "#4a4845").walls(line(-1.1), 0.4, GROUND_FLOOR - 0.5, shop, WHITE, { luck }).block(line(), GROUND_FLOOR - 0.7, GROUND_FLOOR + 0.5, panel, white, { under: true, top: paving, lid: FLAT }).walls(line(0.03), GROUND_FLOOR - 0.3, GROUND_FLOOR - 0.22, lamp, glow);
+    const shaft = (x, own, floors) => {
+      const to = floorAt(floors), body = roundly(x, h.z, own, d, 2.2), strips = [[x, h.z + d, own * 0.42, 0], [x, h.z - d, own * 0.42, 0], [x + own, h.z, d * 0.4, 1], [x - own, h.z, d * 0.4, 1]]; b.walls(body(), GROUND_FLOOR, to, panel, white, { luck });
+      for (const [px, pz, half, turned] of strips) { const own_ = (k, deep) => (turned ? rounded(px, pz, deep, half + k) : rounded(px, pz, half + k, deep)); b.block(own_(0.32, 0.12), GROUND_FLOOR + 1, to - 1.6, paint, "#2b3136").block(own_(0.12, 0.16), GROUND_FLOOR + 1.2, to - 1.8, lamp, glow).block(own_(0, 0.22), GROUND_FLOOR + 1.3, to - 1.9, blue, "#2f5560", { luck, top: paint, lid: "#2b3136" }); for (let f = 1; f < floors; f += 1) b.block(own_(0.02, 0.36), floorAt(f) - 0.16, floorAt(f) + 0.16, paint, "#2b3136", { under: true }); }
+      for (let f = 7; f < floors - 3; f += 8) b.walls(body(0.02), floorAt(f) - 0.9, floorAt(f) + 0.1, paint, "#3a4247").block(body(0.7), floorAt(f) + 0.1, floorAt(f) + 1.2, panel, white, { under: true, top: grass, lid: LEAFY }); edge(b, body, to, 1.2, white); b.walls(body(0.03), to - 0.5, to - 0.42, lamp, glow); return to;
+    };
+    const high = Math.max(2, all), less = Math.max(2, Math.round(all * 0.76)), ax = h.x - side * (h.w - w - 0.8), bx = h.x + side * (h.w - w - 1.4), a = shaft(ax, w, high), c = shaft(bx, w * 0.86, less), from = Math.min(ax, bx) + w * 0.8, to = Math.max(ax, bx) - w * 0.8;
+    for (const part of [0.34, 0.62, 0.9]) { const y = floorAt(Math.max(1, Math.round(less * part) - 1)); b.box((from + to) / 2, h.z, (to - from) / 2, 1.9, y, y + FLOOR, blue, "#2f5560", { luck, top: panel, lid: white }).box((from + to) / 2, h.z, (to - from) / 2, 2.1, y - 0.35, y + 0.15, panel, white).box((from + to) / 2, h.z, (to - from) / 2, 2.1, y + FLOOR - 0.2, y + FLOOR + 0.3, panel, white); }
+    // (The steps between the two, each with a garden.)
+    for (const [k, y0, y1] of [[1, GROUND_FLOOR, floorAt(1)], [0.72, floorAt(1), floorAt(2)]]) { if (less < 4) break; const own = roundly(h.x, h.z + d * (1 - k) * 0.6, (to - from) / 2 + 1, d * k, 1.2); b.walls(own(-0.5), y0, y1 - 0.6, glass, "#2f5560", { luck }).block(own(), y1 - 0.7, y1 + 0.35, panel, white, { under: true, top: grass, lid: LEAFY }); for (let n = 0; n < 5; n += 1) trees.push({ x: h.x + (n - 2) * 2.1, y: y1 + 0.3, z: h.z + d * (0.86 - (1 - k) * 0.1), r: 0.8 + hash(n, Math.round(y1), 3) * 0.5, bush: true }); }
+    greens(b, { x: ax, z: h.z }, w * 0.8, d * 0.8, a, 5, trees); if (h.room > 20) for (const [x, y, k] of [[ax, a, 11], [ax + 1.1, a, 7], [bx, c, 8]]) b.bar([x, y, h.z - 1], [x, y + k, h.z - 1], 0.13, metal, STEEL, { r2: 0.03 }).box(x, h.z - 1, 0.5, 0.08, y + k * 0.5, y + k * 0.5 + 0.5, metal, STEEL);
+  },
+  // One block of an estate: shops with a garden on their roof, and two halves of flats that stand a little apart, with blue balconies and pale ones by turns.
+  estate(b, h, trees) {
+    const lies = h.lies, long = lies ? h.w : h.d, deep = lies ? h.d : h.w, at = (l, s) => (lies ? [h.x + l, h.z + s] : [h.x + s, h.z + l]), put = (l, s, a, c, y0, y1, kind, hex, how) => { const [x, z] = at(l, s); b.box(x, z, lies ? a : c, lies ? c : a, y0, y1, kind, hex, how); }, luck = (h.luck * 7.7) % 1, base = roundly(h.x, h.z, h.w, h.d, 3), roof = floorAt(1), cream = "#dfd5bf", BLUE = "#33566d", SAND = "#cbbfa6", GREY = "#a7a49c", top = floorAt(h.floors - 1);
+    b.walls(base(-0.5), 0, 0.4, paint, "#4a4845").walls(base(-0.5), 0.4, GROUND_FLOOR - 0.35, shop, cream, { luck }).block(base(), GROUND_FLOOR - 0.45, GROUND_FLOOR + 0.35, panel, cream, { under: true }).walls(base(-0.5), GROUND_FLOOR + 0.35, roof - 0.3, glass, "#a89a80", { luck: luck + 0.13 }).block(base(0.35), roof - 0.4, roof + 0.7, panel, cream, { under: true, top: grass, lid: LEAFY });
+    uprights(b, h, { every: 5, wide: 0.42, deep: 0.36, out: -0.3, from: 0, to: roof - 0.3, kind: printed, hex: cream, w: h.w - 0.2, d: h.d - 0.2, ends: false });
+    for (const half of [-1, 1]) {
+      const L = (long - 2.4) / 2, l0 = half * L, s0 = half * 0.9, D = deep - 2.6, [cx, cz] = at(l0, s0), body = roundly(cx, cz, lies ? L : D, lies ? D : L, 0); b.walls(body(-0.5), roof, top, wall, SAND, { luck: 0.55 + luck * 0.4 });
+      // (Along each side from its outer end: a blue balcony, a pale one, a grey upright, a pale one, a blue one.)
+      const bays = [[0.13, 1.75, 1], [0.38, 1.6, 0], [0.62, 1.6, 0], [0.87, 1.6, 1]].map(([t, wide, isBlue]) => [half * (2 * L - t * 2 * L), wide, isBlue]);
+      for (const s of [-1, 1]) { put(l0, s0 + s * (D - 0.35), 0.55, 0.6, roof, top + 1, panel, GREY); for (const t of [0.255, 0.745]) put(half * 2 * L * t, s0 + s * (D - 0.4), 0.3, 0.5, roof, top, panel, GREY); }
+      for (let f = 2; f < h.floors - 1; f += 1) { const y = floorAt(f); for (const s of [-1, 1]) for (const [l, wide, isBlue] of bays) if (isBlue) { const [x, z] = at(l, s0 + s * (D + 0.05)); b.block(rounded(x, z, lies ? wide : 1.05, lies ? 1.05 : wide, 0.9, 0, 2), y - 0.2, y + 1, paint, BLUE, { under: true, lid: "#2a4556" }); } else put(l, s0 + s * (D - 0.1), wide, 0.5, y - 0.2, y + 0.95, panel, cream, { lid: "#9c927d" }); const [x, z] = at(l0 + half * (L + 0.02), s0); b.block(rounded(x, z, lies ? 0.75 : 2.1, lies ? 2.1 : 0.75, 0.7, 0, 2), y - 0.2, y + 1, paint, BLUE, { under: true, lid: "#2a4556" }); }
+      b.block(body(-0.15), top - 0.3, top, panel, "#e4e2dc", { under: true }); edge(b, body, top, 1.3, "#e4e2dc", "#d2d0ca"); put(l0 - half * L * 0.35, s0, 2.6, 2.2, top, top + 3.6, panel, "#dcdad4"); put(l0 + half * L * 0.45, s0 - 1, 1.4, 1.1, top, top + 1.8, panel, "#c9c8c4"); put(l0 + half * L * 0.1, s0 + 1.6, 1.8, 0.8, top, top + 1.2, metal, STEEL);
+    }
+    for (let n = 0; n < 10; n += 1) { const [x, z] = at((n / 9 - 0.5) * 1.8 * (long - 1.2), (n % 2 ? 1 : -1) * (deep - 0.9)); trees.push({ x, y: roof + 0.6, z, r: 0.75 + hash(n, Math.round(h.x), 5) * 0.4, bush: true }); }
+  },
+};
+export const tower = (b, h, trees) => (KINDS[h.kind] || plain)(b, h, trees);
+
+/** The lamps of that garden: [[x, z], …]. */
+export const yardLamps = ({ x, z }) => [[-11, 0], [11, 0], [0, -31.5], [0, 31.5], [-21, -14], [-21, 14], [21, -14], [21, 14]].map(([a, b]) => [x + a, z + b]);
+/** The garden in the middle of an estate: two lawns with a path between them and one round them, hedges, trees and benches. */
+export const estateYard = (b, { x, z }, at, trees) => {
+  for (const s of [-1, 1]) {
+    const mid = z + s * 16.5, lawn = roundly(x, mid, 15.5, 13, 5); b.block(lawn(0.35), 0, 0.22, printed, "#b8a68e").flat(lawn(), 0.24, grass, "#4a6b28");
+    for (let n = 0; n < 9; n += 1) { const px = x - 10.5 + (n % 3) * 10.5 + (hash(n, at, 51) - 0.5) * 4, pz = mid - 8 + Math.floor(n / 3) * 8 + (hash(n, at, 52) - 0.5) * 3; trees.push({ x: px, y: 0.2, z: pz, r: 2 + 1.1 * hash(n, at, 53) }); }
+    for (const e of [-1, 1]) { b.box(x + e * 18.2, mid, 0.55, 9, 0, 0.95, grass, "#3f5f27", { r: 0.3 }); for (const p of [-6, 6]) b.box(x + p, z + s * 1.9, 0.95, 0.24, 0.4, 0.48, KIND.wood, "#a5774b").box(x + p - 0.7, z + s * 1.9, 0.06, 0.2, 0, 0.4, metal, DARK).box(x + p + 0.7, z + s * 1.9, 0.06, 0.2, 0, 0.4, metal, DARK); }
+  }
+  for (const [a, c] of yardLamps({ x, z })) b.bar([a, 0, c], [a, 3.5, c], 0.06, metal, DARK, { sides: 8 }).lathe(a, c, [[3.5, 0.1], [3.62, 0.42], [3.72, 0.42], [3.8, 0.05]], metal, DARK, { sides: 16 }).lathe(a, c, [[3.6, 0.36], [3.5, 0.34], [3.44, 0.02]], lamp, "#ffe0b0", { sides: 16 });
+  b.block(circle(x, z, 1.3, 20), 0, 0.5, printed, "#c3b199", { top: grass, lid: LEAFY }); trees.push({ x, y: 0.4, z, r: 1.6 });
+};

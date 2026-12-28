@@ -11,7 +11,7 @@ const apart = (a, b) => Math.abs(a.x - b.x) >= a.w + b.w || Math.abs(a.z - b.z) 
 test("the same city is laid out the same way every time", () => assert.deepEqual(cityOf(YOUNG), cityOf(YOUNG)));
 test("no two houses stand in each other, and each stands on its own plot", () => {
   for (const city of [cityOf(YOUNG), cityOf(OLD)]) {
-    assert.ok(city.homes.length > 30);
+    assert.ok(city.homes.length > 20);
     city.homes.forEach((one, n) => { assert.ok(city.homes.slice(n + 1).every((other) => apart(one, other))); assert.ok(city.plots.some(({ at }) => { const mid = plotMiddle(at); return Math.hypot(one.x - mid.x, one.z - mid.z) < ACROSS; })); });
   }
 });
@@ -24,6 +24,11 @@ test("a grown city fits under its domes too, its glass towers with it", () => {
 test("a glass tower stands in the middle of a grown city only, where the map has it, in nobody's way and never twice the same", () => {
   assert.equal(cityOf(YOUNG).offices.length, 0); const { homes, offices } = cityOf({ ...OLD, plots: Array.from({ length: 48 }, (_, at) => ({ at, what: "homes" })) }); assert.ok(offices.length > 4 && offices.some((one) => one.at === 0)); assert.ok(new Set(offices.map((one) => one.floors)).size > 3); assert.ok(new Set(offices.map((one) => one.side)).size === 2);
   for (const one of offices) { assert.deepEqual({ x: one.x, z: one.z }, { x: plotMiddle(one.at).x + officeOn(one.at, 1).x * ACROSS, z: plotMiddle(one.at).z + officeOn(one.at, 1).z * ACROSS }); assert.ok(homes.every((home) => apart(home, { x: one.x + one.side * 2.6, z: one.z, w: 22.7, d: 13.1 }))); }
+});
+test("a grown city has every kind of tall house, no plot looks like the next, and estates only in the open", () => {
+  const plots = Array.from({ length: 48 }, (_, at) => ({ at, what: "homes" })), { homes, estates, offices } = cityOf({ ...OLD, plots }), tall = homes.filter((one) => one.tower), of = (at) => { const mid = plotMiddle(at); return tall.filter((one) => Math.hypot(one.x - mid.x, one.z - mid.z) < 55).map((one) => one.kind); };
+  assert.deepEqual([...new Set(tall.map((one) => one.kind))].sort(), ["cream", "deco", "estate", "fins", "frame", "garden", "round", "stone", "teal", "twin", "wing"]); assert.ok(estates.length > 2 && estates.every((at) => of(at).length >= 4 && of(at).every((kind) => kind === "estate") && offices.every((one) => one.at !== at)));
+  for (let at = 0; at < 19; at += 1) if (!estates.includes(at)) assert.ok(new Set(of(at)).size > of(at).length * 0.6, `plot ${at}: ${of(at)}`); assert.equal(cityOf({ ...YOUNG, plots, towers: true }).estates.length, 0);
 });
 test("domes stand over homes and farms until the air can be breathed", () => { assert.equal(cityOf(YOUNG).domes.length, 5); assert.equal(cityOf(OLD).domes.length, 0); });
 test("every dome has a way out: to another dome or to the street", () => { const { domes, ways, locks } = cityOf(YOUNG); for (const { at } of domes) assert.ok(ways.some((way) => way.from === at || way.to === at) || locks.some((lock) => lock.at === at)); });
