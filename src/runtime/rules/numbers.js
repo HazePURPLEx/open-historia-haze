@@ -73,7 +73,7 @@ export const NUMBERS = Object.freeze([
   { id: "n-ship-turn", usual: 20, none: 0, text: "With a Cluster engine, the ship you fly turns {n}% quicker." },
   { id: "n-ship-speed", usual: 20, none: 0, text: "With a Long burner, the ship you fly is {n}% faster." },
   { id: "n-bodies", usual: 2, text: "A time skip founds at most {n} new government bodies by itself." },
-  { id: "n-dev", usual: 1, only: true, text: "Dev mode can be switched on under Cheats, in Dev mode. While it is on, any superweapon can be put at any star, for nothing, and does what you tell it at once; the great works cost nothing and need nothing first; and what you build in Space is finished at once." },
+  { id: "n-dev", usual: 1, only: true, text: "Dev mode can be switched on under Cheats, in Dev mode. While it is on, any superweapon can be put at any star, for nothing, and does what you tell it at once; the great works cost nothing and need nothing first; any ship can be built for nothing; what you build in Space is finished at once; ships and you yourself arrive the day you go; and land on the Atlas is free, and built on at once. You can also set your money and the date, find all research, and have a colony, a region of the galaxy or a home anywhere." },
 ]);
 // The most of each thing there can be. Deleted, there is no most; a smaller number takes nothing away that is there already.
 export const MOSTS = Object.freeze([

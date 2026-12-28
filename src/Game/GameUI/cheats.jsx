@@ -167,7 +167,7 @@ const transferWholeCountry = async (source, owner, game) => {
 };
 
 const TOOLS = [
-    { id: "dev-mode", title: "Dev mode", subtitle: "For testing: any superweapon anywhere, any money, all research, and building at once", icon: "◎" },
+    { id: "dev-mode", title: "Dev mode", subtitle: "For testing: any superweapon, ship or place, any money, all research, any date, and all of it at once", icon: "◎" },
     { id: "master-ai", title: "GM Console", subtitle: "Master AI · AI-assisted world intervention and canonical changes", icon: "✦", badge: "AI" },
     { id: "reminders", title: "Simulation Reminders", subtitle: "Standing facts every AI in the game is told until you withdraw them — and what the next skip will hear", icon: "❖" },
     { id: "roll-back-turn", title: "Roll Back Turn", subtitle: "Restore the game to the start of an earlier turn", icon: "↶" },

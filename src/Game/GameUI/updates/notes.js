@@ -53,6 +53,22 @@ import { RELEASES } from "./notesReleases.js";
 // The updates since the notice existed, newest first (new ones at the top); with the past (notesPast.js) they
 // make UPDATES, newest first by date.
 const NEW_UPDATES = [
+  // Dev mode, its second part (docs/integration/dev-mode/README.md).
+  {
+    id: "2026-12-dev-mode-anything",
+    kind: "minor",
+    date: "2026-12-28",
+    banners: [{
+      title: "Dev mode does more",
+      items: [
+        "Any ship can be built from the first day, as many as you like. They cost nothing to build or to keep.",
+        "Ships and you yourself are anywhere the day you go, on any world of any star.",
+        "Own any place: a colony on any world, any region of the galaxy, free land on the Atlas, or a home anywhere on the map.",
+        "Add anybody you want to know, and change the date.",
+        "Money goes up to £1,000tn now.",
+      ],
+    }],
+  },
   // Monuments, holidays and what they call you (docs/integration/space-age/next/legend.md).
   {
     id: "2026-12-your-legend",
