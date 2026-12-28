@@ -16,7 +16,7 @@ import { baseOn, clean, normalizeSpace } from "../atWork.js";
 import { groundName, placeAt, PLACES, placeSaid } from "../places.js";
 import { firstSteps } from "../program.js";
 import { fleetAt, fleetsOf, howMany } from "./aloft.js";
-import { canRun, personOf, whoCanRun } from "./people.js";
+import { canRun, personOf, whoHeKnows } from "./people.js";
 import { baseBy, flagshipOf, worldOf } from "./whereHe.js";
 import { ageOf, told, withAge, withAgeOn } from "./record.js";
 import { roadOn, whereSaid } from "./roads.js";
@@ -57,7 +57,7 @@ export const himOn = (world, date) => {
 };
 // (Free to go, too: nobody somebody else holds.)
 const canCome = (world, person, date) => canRun(world, person, date) && person.status !== "captured";
-export const whoCanCome = (world, date) => whoCanRun(world, date).filter(({ id }) => canCome(world, personOf(world, id), date));
+export const whoCanCome = (world, date) => whoHeKnows(world, date).filter(({ id }) => canCome(world, personOf(world, id), date));
 
 // His days as they come out of it, from a day on: [{ date, until, where, with, lives }] (schedule.js).
 const daysOf = (world, date) => {
