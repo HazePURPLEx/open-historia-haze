@@ -7,7 +7,7 @@
 //   rescue    a ship that drifts and turns, its air running out, with rocks on their way to it: shoot those, and stay close till everybody is across
 //   hunt      somebody who hides without engines, and runs once found. It doesn't shoot back here: fights are the battles' own part
 import * as THREE from "three";
-import { groundAt, metAt, nearest } from "../flight.js";
+import { groundAt, metAt, nearest, rockAt } from "../flight.js";
 
 export const PLAY = Object.freeze({
   deliver: { far: 4300, seconds: 80, rocks: 44, near: 70, knock: 1 },
@@ -24,7 +24,7 @@ export const createPlay = (kind, state, { loads: brought = 10, ...own } = {}) =>
   const toss = (much) => V(dice() - 0.5, dice() - 0.5, dice() - 0.5).multiplyScalar(2 * much), clear = (at) => { const now = nearest(state, at), least = now.ball.low + 70; return now.high < least ? at.sub(now.ball.at).setLength(now.ball.r + least).add(now.ball.at) : at; };
   const start = state.at.clone(), goal = clear(start.clone().addScaledVector(front, its.far).addScaledVector(up, its.far * 0.2).addScaledVector(right, its.far * (dice() < 0.5 ? -0.22 : 0.22)));
   const play = { kind, things: [], goal, left: its.seconds ?? null, air: 1, loads: brought, brought, its, seen: 0, chased: false, across: 0, close: false, found: false, off: 0, over: "", why: "", ended: "", seconds: 0 };
-  const rock = (at, way, r) => { const like = state.targets.find((one) => one.kind === "rock"), one = { ...like, id: (state.last += 1), at, way, r, holds: r * 1.5, shape: Math.floor(dice() * 5), tone: dice(), turn: new THREE.Quaternion().random(), age: 0, piece: false }; state.targets.push(one); return one; };
+  const rock = (at, way, r) => { const one = rockAt(state, at, r, way); one.turn.random(); state.targets.push(one); return one; };
   const thing = (role, at, more = {}) => { const one = { role, at, way: V(), turn: new THREE.Quaternion(), burn: 0, ...more }; play.things.push(one); return one; };
   // (`ended`: what jobs.js makes of it. Too late, or got away, he can go out again for it.)
   const end = (over, why, ended = over) => { if (!play.over) Object.assign(play, { over, why, ended }); };

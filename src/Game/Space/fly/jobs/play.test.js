@@ -31,3 +31,9 @@ test("somebody who runs can be brought down, and gets away from whoever stands s
   assert.ok(all("hunt", (play, state) => { const far = play.goal.distanceTo(state.at); return { goal: play.goal.clone().addScaledVector(play.things[0].way, far / 820), fire: play.found, held: { ahead: true, boost: far > 220 } }; }).some(({ over }) => over === "done"));
   const seen = fly("hunt", 2, (play) => ({ goal: play.goal, stop: play.found })); assert.equal(seen.over, "lost");
 });
+test("a job has its rocks where nothing else drifts about", () => {
+  for (const kind of Object.keys(PLAY)) {
+    const state = createFlight({ ship: "kestrel", seed: 3 }); state.targets = []; const play = createPlay(kind, state); assert.ok(state.targets.every((one) => one.kind === "rock" || one.kind === "raider"));
+    for (let n = 0; n < 30; n += 1) { play.step(0.03); step(state, { x: 0, y: 0, ahead: true, aim: { from: state.at.clone(), way: new THREE.Vector3(0, 0, -1) }, muzzles: [new THREE.Vector3()] }, 0.03); } assert.ok(state.targets.every(({ at }) => Number.isFinite(at.x)));
+  }
+});

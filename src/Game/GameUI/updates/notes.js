@@ -53,6 +53,25 @@ import { RELEASES } from "./notesReleases.js";
 // The updates since the notice existed, newest first (new ones at the top); with the past (notesPast.js) they
 // make UPDATES, newest first by date.
 const NEW_UPDATES = [
+  // Deliveries, rescues, bounties and smuggling (docs/integration/space-age/next/jobs.md).
+  {
+    id: "2026-12-jobs-in-space",
+    kind: "major",
+    date: "2026-12-31",
+    banners: [{
+      theme: "spaceAge",
+      scene: "jobs",
+      title: "Jobs and bounties",
+      lead: "Every place in space has a job board now. The work comes from what is really going on in your game, and you fly it yourself.",
+      sections: [
+        { heading: "Take a job", icon: "map", items: ["Open Space and press a world, or a colony of yours. You need a ship of your own, and loads are taken where they lie."] },
+        { heading: "Fly it", icon: "star", items: ["Fly there from the card, then press Begin. You are paid once it is done, and only for the loads that arrive."] },
+        { heading: "Against the law", icon: "swords", items: ["Pirates have boards of their own. If a patrol catches you, you lose what you carry and the pay, never your ship."] },
+        { heading: "The rules", icon: "calendar", items: ["New jobs come on the first of the month, and each has a last day. Every number is under Rules & AI."] },
+      ],
+      button: "To the stars",
+    }],
+  },
   // Somebody up there who wants his job (docs/integration/space-age/next/stands.md).
   {
     id: "2026-12-wants-your-job",
