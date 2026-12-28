@@ -28,6 +28,8 @@ export const createRange = (scene, all, { rows, face = 0, ground }) => {
     },
     /** What the shot does to it. `push`: 1 for a rifle. */
     struck({ thing, x, y, z }, push = 1) { thing.hits += 1; if (thing.kind === "fall") { thing.speed = 5; thing.down = seconds; } else { thing.speed += (z > 0 ? 1 : -1) * Math.min(7, 2.4 * push) * (1 + Math.max(0, -y)); } kept[nextMark] = { thing, x, y, z }; nextMark = (nextMark + 1) % MARKS; },
+    /** What a burst there does to all of it within `wide` metres. */
+    blown(at, wide) { for (const one of things) { const p = one.mesh.matrixWorld.elements, far = Math.hypot(p[12] - at[0], p[13] - at[1], p[14] - at[2]); if (far > wide || one.fallen > 0.5) continue; one.hits += 1; if (one.kind === "fall") { one.speed = 7; one.down = seconds; } else one.speed += ((p[12] - at[0]) * p[8] + (p[14] - at[2]) * p[10] < 0 ? 1 : -1) * 9 * (1 - far / wide); } },
     step(dt) {
       seconds += dt; const falls = things.filter((one) => one.kind === "fall"), up = falls.length > 0 && falls.every((one) => one.fallen >= 1 && seconds - one.down > 1.6);
       for (const one of things) {

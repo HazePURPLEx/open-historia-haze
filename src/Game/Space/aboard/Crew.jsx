@@ -8,7 +8,7 @@ import { addsAlone, JOBS, riskOf, TASTES, thinks, turnsOf } from "../../../runti
 import { ageNow, crewBy, crewGone, crewOf, forHire, helpOf, hiresAt, hisCrew, shipCalled, wagesOf, withCrewLetGo, withCrewMoved, withHired } from "../../../runtime/space/age/crewed.js";
 import { computerNamed, NAME_MOST, withComputerNamed } from "../../../runtime/space/age/vesper.js";
 import { wordsFor } from "../../../runtime/space/age/names.js";
-import { OWN_DESIGN, ownShips } from "../../../runtime/space/age/pilot.js";
+import { flownShip, OWN_DESIGN, ownShips } from "../../../runtime/space/age/pilot.js";
 import { Bar, signed, up } from "../people/bars.jsx";
 import { PersonFace } from "../people/PersonFace.jsx";
 import { daySaid, moneySaid } from "../spaceView.js";
@@ -60,11 +60,18 @@ export function ForHire({ at, ship = "", world, player, when, said, onHired }) {
   </>;
 }
 
-function Ship({ ship, world, when, onPick, map }) {
+// Some of his crew, and beside each who isn't on the ship he flies, the way there in one press.
+function Rows({ all, world, when, said, onPick }) {
+  const flown = flownShip(world);
+  return <div className="oh-aloft-list">{all.map((one) => <React.Fragment key={one.id}><Row one={one} date={when.date} onOpen={() => onPick(one.id)} />
+    {flown && one.ship !== flown.id && <button type="button" className="oh-crew-moves" disabled={said.busy} onClick={() => void said.write((was) => withCrewMoved(was, one.id, flown.id, when))}>{flown.kind === OWN_DESIGN ? "Move to your design" : <>Move to the <Named world={world} ship={flown.id} /></>}</button>}</React.Fragment>)}</div>;
+}
+
+function Ship({ ship, world, when, said, onPick, map }) {
   const crew = crewOf(world, ship.id), adds = helpOf(world, ship.id), all = ["turn", "aim", "mend", "heal"].filter((key) => adds[key] > 1);
   return <article>
     <small><Named world={world} ship={ship.id} /></small>
-    {crew.length ? <div className="oh-aloft-list">{crew.map((one) => <Row key={one.id} one={one} date={when.date} onOpen={() => onPick(one.id)} />)}</div> : <p>Nobody works on it yet. You fly it alone.</p>}
+    {crew.length ? <Rows all={crew} {...{ world, when, said, onPick }} /> : <p>Nobody works on it yet. You fly it alone.</p>}
     {crew.length > 1 && all.length > 0 && <><h4>Together</h4>{all.map((key) => <p key={key}>{ADDS[key](part(adds[key]))}</p>)}</>}
     {canWalkIn(world, ship.kind) && <button type="button" className="oh-space-go" onClick={() => map.board(ship.id)}>Walk aboard</button>}
     <button type="button" className="oh-space-go" data-quiet={canWalkIn(world, ship.kind) ? "" : undefined} onClick={() => onPick(`${HIRE_PICK}${ship.id}`)}>Hire somebody</button>
@@ -84,9 +91,9 @@ export function CrewCard({ world, player, when, said, pick, onPick, map }) {
   if (pick.startsWith(HIRE_PICK) && his.length) { const ship = pick.slice(HIRE_PICK.length); return <article><button type="button" className="oh-win-quiet" onClick={() => onPick("")}>‹ Your crew</button><small>For hire here</small><ForHire at={hiresAt(world, date)} ship={ship} {...{ world, player, when, said }} onHired={() => onPick("")} />{wrong}</article>; }
   return <>
     {!his.length && <article><small>Crew</small><p>You need a ship of your own before anybody works on it.</p></article>}
-    {his.map((ship) => <Ship key={ship.id} {...{ ship, world, when, onPick, map }} />)}
+    {his.map((ship) => <Ship key={ship.id} {...{ ship, world, when, said, onPick, map }} />)}
     {his.some(({ kind }) => canWalkIn(world, kind)) && <Computer key={computerNamed(world)} {...{ world, when, said }} />}
-    {idle.length > 0 && <article><small>Without a ship</small><div className="oh-aloft-list">{idle.map((each) => <Row key={each.id} one={each} date={date} onOpen={() => onPick(each.id)} />)}</div></article>}
+    {idle.length > 0 && <article><small>Without a ship</small><Rows all={idle} {...{ world, when, said, onPick }} /></article>}
     {wages > 0 && <article><small>Wages</small><div className="oh-space-line"><span>On the 1st of each month</span><b>{moneySaid(wages)}</b></div>{Number.isFinite(holds) && holds !== null && holds < wages && <p className="oh-space-no">{`You have ${moneySaid(holds)}. Not everybody can be paid.`}</p>}</article>}
     {gone.length > 0 && <article><small>No longer with you</small>{gone.map((each) => <div className="oh-space-line" key={each.id}><span data-no-translate="">{each.name}</span><b>{GONE[each.left.how] || "Left you"}, <span data-no-translate="">{monthSaid(each.left.on)}</span></b></div>)}</article>}
     {wrong}

@@ -8,7 +8,7 @@ Built on the walk (`walking.md`, `ce220e820`), and since the evening of 28 Decem
 
 | File | What it does |
 | --- | --- |
-| `src/runtime/carriedArms.js` | The six kinds and their numbers (`ARMS`), and which of his things are weapons that are with him. Pure, tested. |
+| `src/runtime/carriedArms.js` | The seven kinds and their numbers (`ARMS`), and which of his things are weapons that are with him. Pure, tested. |
 | `src/runtime/character.js` | One line: an item keeps its weapon mark. |
 | `src/Game/Space/arms/shooter.js` | One weapon in use: firing, charging, the beam, loading for looks. Pure, tested. |
 | `arms/leak.js` | The air under each dome: panes harmed, holes, bursts, passages that shut, choking, the pull of the air (`LEAK`). Pure, tested. |
@@ -18,19 +18,38 @@ Built on the walk (`walking.md`, `ce220e820`), and since the evening of 28 Decem
 | `arms/foes.js`, `beast.js` | A hunter of the hive: how it comes, leaps, bites, is hit (`HUNTER`), and its look. |
 | `arms/fight.js` | The fight itself: his shots and what they meet, the pack, his health, the air he breathes. |
 | `arms/models.js`, `kit.js`, `hands.js`, `grown.js`, `hold.js` | The weapons, his gloved hands, and the weapon in view. All made in code; no real maker's weapon. |
+| `arms/made.js`, `public/space-age/arms/` | Ready-made looks the owner found (CC0, makers in `CREDITS.txt`), made light by `scripts/space-age/arm-models/bake.py`. |
+| `arms/launcher.js`, `rockets.js` | The rocket launcher and its rocket, and how a rocket flies. Whom it hurts is `burst` in `fight.js`: all of `harm` for whoever it strikes, less the further off within `bursts` metres, nobody behind a wall, never him. Both numbers stand on the Rules & AI page (`n-rocket-harm`, `n-rocket-wide`). `harmAt` and `flownIn` tested. |
+| `arms/sights.js`, `rifles/mixed.js` | Four more kinds of sight; weapons put together from pieces of others (`mixed` in `pieces.js`, `join` in `kit.js`). |
 | `arms/sparks.js`, `sounds.js`, `range.js` | Sparks, marks, trails, mist; sounds made on the spot; steel targets. |
 | `scripts/space-age/arms-test/` | The test page. |
 
 ## How a weapon is a thing of his
 
-An ordinary possession with a mark, `arm` (`pistol`, `shotgun`, `rifle`, `long`, `coil`, `beam`). The kind is never read from its name. `armsWithHim` gives those he wears or carries, hands first; what is at home can't be used. An old "Pistol with no papers" has no mark, so it isn't a weapon in the walk until it gets one. There are no rounds to buy, carry or count.
+An ordinary possession with a mark, `arm` (`pistol`, `shotgun`, `rifle`, `long`, `coil`, `beam`, `launcher`). The kind is never read from its name. `armsWithHim` gives those he wears or carries, hands first; what is at home can't be used. An old "Pistol with no papers" has no mark, so it isn't a weapon in the walk until it gets one. There are no rounds to buy, carry or count.
+
+## How it looks
+
+A kind can have more than one look (`ARM_LOOKS` in `carriedArms.js`, kept on the thing as `armLook`). A look changes no number. `plain` is our own make (`models.js`); the two handguns are ready-made files (`made.js`); every other look is built by us of plates, tubes and screws after a shape the owner found (`rifles/`). He chooses in his Things, "How it looks in your hand", between those marked `open`. The armoury sells the pistol in white and blue (`calibrator`, its screens show what is in it), the black market in black and yellow (`hazard`): our pick. Until its files are there, and if they can't be had, he holds our own make.
+
+**Whose they are** is one table, `CARRIED_BY` in `carriedArms.js`; `armsOfThe(who)` gives what somebody of theirs can hold. It follows the list of "Design alien races to meet" (28 Dec 2026, 23:20). Those that people make are `open`, and the first of each kind is what the armoury sells: the owner's finds, not our plain ones. Nobody but him holds a weapon on foot yet.
+
+**Why they are built and not loaded.** They were loaded at first, and the owner found them good from afar and "trash" in the hand (28 Dec, 22:13): a scan has round edges and smeared paint close up. So each is measured from the side and built anew: `rifles/plain.js`, `strange.js`, `iron.js`, `court.js`, `night.js`, `azure.js`, `charged.js`, `mixed.js`. No files, and sharp at any distance.
+
+- `rifle(df, dy, low, work)` in `pieces.js` draws in the measures of the shape and moves it so that the grip lies in the hand; `measured()` does the same for points read off a picture. `pieces.js` also has what many share: sights, screws, joints, lamps, coils. What each stuff looks like is `KIND` in `kit.js`.
+- **What glows lights what is beside it.** The builder keeps every piece of a glowing stuff as a line of light (at most 40 a weapon, the biggest), and the material adds what falls on each spot (`shineFrom`, `standsAt`). A weapon is the same on both sides, so only its right side is kept.
+- A new one needs its maker in one of those files, its row in `ARM_LOOKS`, its name in `public/lang/catalog-en.json` and a line in `CREDITS.txt`.
+
+To hang one on somebody: `createArm(kind, { stuff, look })`, for the handguns after `await fetchMade(look)`; 0 is the web of the thumb, the muzzle to -z, metres.
+
+The handguns are made in `scripts/space-age/arm-models/` (`bake.py`, `weapons.py`): they keep their own pictures, lettering taken off. It needs numpy, scipy, numba, opencv, Pillow, trimesh, embreex and xatlas, and `meshoptimizer` beside `lighten.mjs`.
 
 ## Where he gets them, in the game
 
 | Where | What | Code |
 | --- | --- | --- |
 | Black market on his phone | Pistol £1,500, shotgun £1,800, rifle £4,500, long rifle £9,000, all "with no papers", for cash and hidden as everything there is | `shop.js` `BLACK_MARKET` |
-| A garrison in a colony of his, pressed on the ground: "Its armoury" | All six, from his bank: £600, £900, £2,000, £6,000, coil £25,000, beam £60,000 | `shop.js` `ARMOURY`, `ColonyCard.jsx` |
+| A garrison in a colony of his, pressed on the ground: "Its armoury" | All seven, from his bank: £600, £900, £2,000, £6,000, coil £25,000, beam £60,000, launcher £18,000 | `shop.js` `ARMOURY`, `ColonyCard.jsx` |
 | His Workshop | He says which weapon it is; it takes an evening and a gadget's parts, and is among his Things when done | `workshopRecords.js`, `workshopTab.jsx` |
 | Anything he already owns | Things, press it, Change, "As a weapon it is" | `bodyScreen.js` `withArm`, `wornPanel.jsx` |
 
@@ -96,3 +115,9 @@ The first makes 255 files, 44 MB (most of it the people). The second plays it in
 - Mirroring a shape with a negative scale turns it inside out and it isn't drawn: make both sides.
 - Above 0.86 of the way to the scope the weapon itself is hidden, or it fills the picture.
 - Files published as a page: at most 256.
+
+## Played in the game itself
+
+28 December 2026, in Chromium without a graphics card, on this branch with the joined game (`4d66aa822`) taken in: a colony of 3,026 on the Moon, "Walk here", a rifle and a pistol out of the save. Things on I, the rifle put in the right hand and kept; a jump; somebody shot, who had run; a pane broken, and he left. In the save, as one change: her name, dead; the dome of the homes without air, 109 dead, 2,916 left. Going in again starts him in a dome that has air. One Undo put all of it back. The owner's yes to these consequences: "Keep them all", 19:57.
+
+Not tried: the speed on a real graphics card, hunters in the game (they are only on the test page), and staying till the air is gone.

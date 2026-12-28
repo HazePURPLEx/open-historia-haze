@@ -1,14 +1,16 @@
 /*! Open Historia — crates, machines and small metal parts to set about in harbours, on walls and on hulls © 2026 Nicholas Krol, AGPL-3.0-or-later (see LICENSE). */
-// Made by scripts/space-age/parts/make.mjs out of two of the owner's models (docs/integration/space-stations/README.md), in public/space-age/parts/. In metres, y up. Two sets, each with one picture for all of its pieces, so that whatever is set down of it is one stuff:
+// Made by scripts/space-age/parts/make.mjs out of the owner's models (docs/integration/space-stations/README.md), in public/space-age/parts/. In metres, y up. Four sets, each with one picture for all of its pieces, so that whatever is set down of it is one stuff:
 //
 //   "crates"   stand on the ground: the middle of a piece's foot is at 0
+//   "neon"     stand on the ground too, and shine by themselves: a gate with a sheet of light in it, a wall as high as a chest, a low one to stand in a row, and a rack for weapons (its back at -z)
+//   "power"    one thing in two pieces, the power plant and its fire: power.js puts them together
 //   "metal"    sit on a wall: the middle of its back is at 0, and it stands out along z
 //
 // `await partsOf(set)` once, then `shape(name)` as often as one likes (the same shape each time: don't change or empty it), or `heap` for many in one.
 import * as THREE from "three";
 
-const FROM = `${import.meta.env?.BASE_URL || "/"}space-age/parts/`, sets = new Map(), PICTURES = ["skin", "rough", "bumps"];
-const pictureOf = async (name) => { const map = await new THREE.TextureLoader().loadAsync(`${FROM}${name}.webp`); map.flipY = false; map.anisotropy = 4; if (name.endsWith("skin")) map.colorSpace = THREE.SRGBColorSpace; return map; };
+const FROM = `${import.meta.env?.BASE_URL || "/"}space-age/parts/`, sets = new Map(), PICTURES = ["skin", "rough", "bumps"], SHINES = new Set(["neon", "power"]);
+const pictureOf = async (name) => { const map = await new THREE.TextureLoader().loadAsync(`${FROM}${name}.webp`); map.flipY = false; map.anisotropy = 4; if (name.endsWith("skin") || name.endsWith("glow")) map.colorSpace = THREE.SRGBColorSpace; return map; };
 /** Every piece of a set, out of its file: Map of name to { name, size: [across, high, deep] in metres, shape }. */
 export const readParts = (file) => {
   const long = new DataView(file).getUint32(0, true), { parts } = JSON.parse(new TextDecoder().decode(new Uint8Array(file, 4, long))), from = 4 + long;
@@ -31,6 +33,6 @@ export const heap = (rows) => {
 };
 /** A set, read once: { names, get(name), shape(name), stuff() } — `stuff()`: a new material with its pictures (its maker empties it, not the pictures). */
 export const partsOf = (set) => {
-  if (!sets.has(set)) { const made = Promise.all([fetch(`${FROM}${set}.bin`).then((answer) => { if (!answer.ok) throw new Error(`The parts: ${answer.status}`); return answer.arrayBuffer(); }), ...PICTURES.map((name) => pictureOf(`${set}-${name}`))]).then(([file, map, rough, bumps]) => { const all = readParts(file); return { names: [...all.keys()], get: (name) => all.get(name), shape: (name) => all.get(name)?.shape, stuff: () => new THREE.MeshStandardMaterial({ map, roughnessMap: rough, metalnessMap: rough, normalMap: bumps, roughness: 1, metalness: 0.7 }) }; }); made.catch(() => sets.delete(set)); sets.set(set, made); }
+  if (!sets.has(set)) { const made = Promise.all([fetch(`${FROM}${set}.bin`).then((answer) => { if (!answer.ok) throw new Error(`The parts: ${answer.status}`); return answer.arrayBuffer(); }), ...[...PICTURES, ...(SHINES.has(set) ? ["glow"] : [])].map((name) => pictureOf(`${set}-${name}`))]).then(([file, map, rough, bumps, glow = null]) => { const all = readParts(file); return { names: [...all.keys()], get: (name) => all.get(name), shape: (name) => all.get(name)?.shape, stuff: () => new THREE.MeshStandardMaterial({ map, roughnessMap: rough, metalnessMap: rough, normalMap: bumps, roughness: 1, metalness: 0.7, ...(glow ? { emissive: 0xffffff, emissiveMap: glow, emissiveIntensity: 2 } : {}) }) }; }); made.catch(() => sets.delete(set)); sets.set(set, made); }
   return sets.get(set);
 };

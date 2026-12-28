@@ -79,6 +79,8 @@ export const NUMBERS = Object.freeze([
   { id: "n-dome-dead", usual: 50, none: 0, high: 100, text: "Of the people who live under a dome that loses its air, {n} in 100 die." },
   { id: "n-dome-mood", usual: 25, none: 0, text: "Where the people of a colony speak for themselves, they like you {n} points less, out of 100, for each dome that lost its air by your hand." },
   { id: "n-shot-mood", usual: 5, none: 0, text: "Where the people of a colony speak for themselves, they like you {n} points less, out of 100, for each of them you kill." },
+  { id: "n-rocket-wide", usual: 6, none: 0, text: "A rocket from a rocket launcher hits everybody within {n} metres of where it bursts, unless a wall stands between, and bursts the glass of a dome that near. It never hurts you." },
+  { id: "n-rocket-harm", usual: 300, none: 0, text: "A rocket does {n} of harm in the middle and less the further off. Somebody has 100 of health, and a pane of a dome bursts at 100." },
   { id: "n-bodies", usual: 2, text: "A time skip founds at most {n} new government bodies by itself." },
   { id: "n-dev", usual: 1, only: true, text: "Dev mode can be switched on under Cheats, in Dev mode. While it is on, any superweapon can be put at any star, for nothing, and does what you tell it at once; the great works cost nothing and need nothing first; any ship can be built for nothing; what you build in Space is finished at once; ships and you yourself arrive the day you go; and land on the Atlas is free, and built on at once. You can also set your money and the date, find all research, and have a colony, a region of the galaxy or a home anywhere." },
 ]);
@@ -274,30 +276,30 @@ export const STAND_NUMBERS = Object.freeze([
 ]);
 // The crew of a ship (space/age/crew.js, crewed.js).
 export const SHIP_CREW = Object.freeze([
-  much("crew-turn", 20, "A pilot of skill 100 turns your ship {n}% quicker, one of skill 50 half of that."),
-  much("crew-aim", 25, "A gunner makes its shots do {n}% more harm, by their skill in the same way."),
-  much("crew-mend", 100, "An engineer mends it {n}% quicker.", { high: 1000 }),
-  much("crew-heal", 100, "A doctor has the hurt well {n}% quicker.", { high: 1000 }),
-  much("crew-next", 50, "Where several do one job, the best counts in full, and each after them {n}% of what the one before counted."),
-  part("crew-fight", 4, "Skill goes from 0 to 100. A fight teaches {n}, less the better they are already:"),
-  part("crew-job", 2, "a finished job teaches {n},"),
-  part("crew-month", 1, "and a month aboard {n}."),
-  much("crew-begins", 50, "What somebody new thinks of you begins at {n} of 100."),
-  much("crew-likes", 6, "It goes up by {n} each time you do one of the two things they like,"),
-  much("crew-hates", 12, "and down by {n} each time you do the one they can't stand."),
-  much("crew-won", 2, "A fight you win adds {n},"),
-  much("crew-lost", 3, "and one you don't win takes {n}."),
-  much("crew-hurt", 5, "Getting hurt takes {n},"),
-  much("crew-died", 8, "and the death of somebody aboard {n}."),
-  much("crew-paid", 1, "Wages are paid on the 1st of each month. A month's wages add {n},"),
-  much("crew-content", 60, "until they think {n} of 100 of you.", { none: 100 }),
-  much("crew-unpaid", 15, "Where you haven't the money for them, it goes down by {n}."),
-  much("crew-safe", 20, "The ship is hit from 0 to 100 hard. A hit of {n} or less hurts nobody; a harder one can hurt whoever works in that part."),
-  much("crew-risk", 50, "Nobody dies of a first wound. If the ship is hit again before they are well, somebody whose wound is 100 dies {n} times in 100, one of 50 half as often."),
-  much("crew-doctor", 70, "A doctor of skill 100 saves {n} of 100 of them."),
-  much("crew-heals", 25, "Wounds go from 0 to 100, and get {n} better each month without a doctor."),
-  much("crew-turns", 20, "Somebody who thinks 0 of you turns on you {n} times in 100 each month. At 25 it is under half of that, at 50 one eighth, at 75 one in 64, and at 100 never."),
-  much("crew-robs", 5, "Some of those who go take {n}% of your money with them."),
+  much("s-turn", 20, "A pilot of skill 100 turns your ship {n}% quicker, one of skill 50 half of that."),
+  much("s-aim", 25, "A gunner makes its shots do {n}% more harm, by their skill in the same way."),
+  much("s-mend", 100, "An engineer mends it {n}% quicker.", { high: 1000 }),
+  much("s-heal", 100, "A doctor has the hurt well {n}% quicker.", { high: 1000 }),
+  much("s-next", 50, "Where several do one job, the best counts in full, and each after them {n}% of what the one before counted."),
+  part("s-fight", 4, "Skill goes from 0 to 100. A fight teaches {n}, less the better they are already:"),
+  part("s-job", 2, "a finished job teaches {n},"),
+  part("s-month", 1, "and a month aboard {n}."),
+  much("s-begins", 50, "What somebody new thinks of you begins at {n} of 100."),
+  much("s-likes", 6, "It goes up by {n} each time you do one of the two things they like,"),
+  much("s-hates", 12, "and down by {n} each time you do the one they can't stand."),
+  much("s-won", 2, "A fight you win adds {n},"),
+  much("s-lost", 3, "and one you don't win takes {n}."),
+  much("s-hurt", 5, "Getting hurt takes {n},"),
+  much("s-died", 8, "and the death of somebody aboard {n}."),
+  much("s-paid", 1, "Wages are paid on the 1st of each month. A month's wages add {n},"),
+  much("s-content", 60, "until they think {n} of 100 of you.", { none: 100 }),
+  much("s-unpaid", 15, "Where you haven't the money for them, it goes down by {n}."),
+  much("s-safe", 20, "The ship is hit from 0 to 100 hard. A hit of {n} or less hurts nobody; a harder one can hurt whoever works in that part."),
+  much("s-risk", 50, "Nobody dies of a first wound. If the ship is hit again before they are well, somebody whose wound is 100 dies {n} times in 100, one of 50 half as often."),
+  much("s-doctor", 70, "A doctor of skill 100 saves {n} of 100 of them."),
+  much("s-heals", 25, "Wounds go from 0 to 100, and get {n} better each month without a doctor."),
+  much("s-turns", 20, "Somebody who thinks 0 of you turns on you {n} times in 100 each month. At 25 it is under half of that, at 50 one eighth, at 75 one in 64, and at 100 never."),
+  much("s-robs", 5, "Some of those who go take {n}% of your money with them."),
 ]);
 // Battles in space (space/age/battles.js, bands.js): how one is flown, what comes of it, and how strong pirates are.
 export const SPACE_BATTLES = Object.freeze([
@@ -459,6 +461,21 @@ export const SPACE_OTHERS = Object.freeze([
   part("o-young-hates-war", 30, "It thinks {n} of 100 worse of you for a war over what you brought."),
   part("o-young-forgets", 10, "It remembers such a war for {n} years."),
 ]);
+// Space stations (runtime/space/age/stations.js).
+export const STATION_NUMBERS = Object.freeze([
+  { id: "s-needs", usual: 1, only: true, text: "A Wheel needs Orbital Dock, and a Twin wheel needs Turning Cities. Deleted, neither needs any research." },
+  part("s-wheel-price", 2, "A Wheel, the station with one street, costs £{n} billion.", { high: 99999999 }),
+  part("s-wheel-months", 12, "A Wheel takes {n} months to build.", { high: 1000 }),
+  part("s-wheel-month", 35, "A Wheel that is full brings its owner £{n} million a month.", { high: 99999999 }),
+  part("s-twin-price", 15, "A Twin wheel, the largest station, costs £{n} billion.", { high: 99999999 }),
+  part("s-twin-months", 24, "A Twin wheel takes {n} months to build.", { high: 1000 }),
+  part("s-twin-month", 260, "A Twin wheel that is full brings its owner £{n} million a month.", { high: 99999999 }),
+  part("s-fill", 24, "A new station is full after {n} months. Until then it brings less. Deleted, it is full at once.", { high: 1000 }),
+  part("s-refuse", 25, "Whoever owns a station lets you in as long as they think {n} of 100 of you. Free ones take anybody. Deleted, they all do."),
+  part("s-load", 1, "In a market a load of anything costs £{n} million. Better goods, from later research, cost half as much again each time.", { high: 99999999 }),
+  part("s-cheap", 60, "Round a world that is rich in it, a load costs {n}% of that.", { none: 100, high: 99999999 }),
+  part("s-dear", 160, "Round a world that is poor in it, a load costs {n}% of that.", { none: 100, high: 99999999 }),
+]);
 // Jobs and bounties in space (runtime/space/age/jobs.js), and the hold of the ship he flies (hold.js). A deleted kind of job is never offered.
 export const SPACE_JOBS = Object.freeze([
   part("j-hunt", 15, "Bringing down a ship somebody wants gone pays {n}% of what a ship to fly costs.", { high: 99999999 }),
@@ -479,6 +496,10 @@ export const SPACE_JOBS = Object.freeze([
   part("j-air", 170, "In flight a ship without power has air for {n} seconds.", { none: Infinity, high: 9999 }),
   part("j-rock", 20, "Each rock that hits a ship without power takes {n}% of its air."),
   part("j-across", 7, "It takes {n} seconds beside a ship without power till everybody is across.", { high: 9999 }),
+  part("j-search", 3, "Police look through 1 ship in {n} that docks where something is banned. They take what is banned there and what you stole from its owner.", { ...never, high: 9999 }),
+  part("j-price-caught", 5, "Caught with loads like that, you have a price on your head: {n}% of what a ship to fly costs.", { high: 99999999 }),
+  part("j-price-raid", 15, "Whoever loses a ship to you on a job against their law puts a price on your head: {n}% of what a ship to fly costs.", { high: 99999999 }),
+  part("j-price-years", 5, "Whoever put a price on your head keeps you out of their stations till you pay it, or for {n} years. Free stations let you in.", { none: Infinity, high: 9999 }),
   { id: "n-hold", usual: 20, none: Infinity, high: 99999999, text: "The ship you fly has room for {n} loads." },
 ]);
 // Flying between the planets by himself (Game/Space/fly/system/). A deleted one is that nothing holds it back, or that it takes no time.
@@ -503,7 +524,7 @@ export const FAMILY = Object.freeze([
   part("f-work", 21, "They take a job when they are {n}. Deleted, nobody does.", never),
   part("f-old", 85, "They and their partners die of old age at about {n}, up to 15 years sooner or later. Whoever has stopped ageing doesn't. Deleted, nobody dies of old age.", { ...never, high: 100000 }),
 ]);
-const MOST = 1000, by = new Map([...NUMBERS, ...PLOT_NUMBERS, ...RELIGION, ...FAMILY, ...PEOPLE_ALOFT, ...LEGEND_NUMBERS, ...STAND_NUMBERS, ...SHIP_CREW, ...SPACE_GOODS, ...LINKS, ...STEP_IN, ...COLONY_PEOPLE, ...SPACE_CLIMB, ...SPACE_EXOTIC, ...SPACE_OTHERS, ...SPACE_JOBS, ...SPACE_WAY, ...SPACE_BATTLES, ...MOSTS].map((one) => [one.id, one]));
+const MOST = 1000, by = new Map([...NUMBERS, ...PLOT_NUMBERS, ...RELIGION, ...FAMILY, ...PEOPLE_ALOFT, ...LEGEND_NUMBERS, ...STAND_NUMBERS, ...SHIP_CREW, ...SPACE_GOODS, ...LINKS, ...STEP_IN, ...COLONY_PEOPLE, ...SPACE_CLIMB, ...SPACE_EXOTIC, ...SPACE_OTHERS, ...SPACE_JOBS, ...SPACE_WAY, ...SPACE_BATTLES, ...STATION_NUMBERS, ...MOSTS].map((one) => [one.id, one]));
 export const usualOf = (id) => by.get(id).usual;
 // What it is in this scenario: his number, no limit where he deleted it, and the usual one where he said nothing.
 export const ruleNumber = (world, id) => {
