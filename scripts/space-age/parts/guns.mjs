@@ -10,10 +10,10 @@ import sharp from "sharp";
 
 const [name, from] = process.argv.slice(2), out = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "../../../public/space-age/parts");
 // `way`: from the model's places to ours; `long`: metres from its muzzle to its back; `part`: which piece a triangle belongs to, by its middle in the model; `at`: where each piece turns, in the model;
-// `blank`: round places [x, y, r] on both of its sides whose drawing is painted over: signs, letters and skulls that are nobody's here.
+// `white`: whatever is drawn on it in white (letters, and discs in its barrels) is painted over; `blank`: round places [x, y, r] on both of its sides whose drawing is painted over: signs, letters and skulls that are nobody's here.
 const west = ([x, y, z]) => [-z, y, x], south = ([x, y, z]) => [-x, y, -z];
 const GUNS = {
-  gatling: { long: 25, way: west, part: ([x, y]) => (x < -0.1 && y > 0.12 ? "barrels" : y > 0 || (x > 0.57 && y > -0.08) ? "head" : "foot"), at: { foot: [0.43, -0.6702, 0], head: [0.43, 0.2, 0], barrels: [-0.1, 0.404, 0] }, many: { foot: 2600, head: 3600, barrels: 3400 } },
+  gatling: { long: 25, way: west, part: ([x, y]) => (x < -0.1 && y > 0.12 ? "barrels" : y > 0 || (x > 0.57 && y > -0.08) ? "head" : "foot"), at: { foot: [0.43, -0.6702, 0], head: [0.43, 0.2, 0], barrels: [-0.1, 0.404, 0] }, many: { foot: 2600, head: 3600, barrels: 3400 }, white: true },
   arc: { long: 23, way: west, part: ([x, y]) => (x < -0.13 && y > 0.06 ? "barrels" : y > 0.078 || (x > 0.52 && y > -0.01) ? "head" : "foot"), at: { foot: [0.36, -0.3744, 0], head: [0.48, 0.17, 0], barrels: [-0.13, 0.224, 0] }, many: { foot: 2600, head: 3600, barrels: 3000 } },
   siege: { long: 27, way: south, part: ([, y, z]) => (z > 0.19 && y > 0.05 ? "barrels" : y > -0.01 ? "head" : "foot"), at: { foot: [0, -0.4442, -0.04], head: [0, 0.05, -0.04], barrels: [0, 0.2, 0.19] }, many: { foot: 2600, head: 4200, barrels: 1800 } },
   clock: { long: 27, way: west, part: ([x, y]) => (y > 0.19 || (x > 0.5 && y > 0) || (x < 0.2 && y > 0.09) ? "head" : "foot"), at: { foot: [0.3, -0.639, 0], head: [0.354, 0.1, 0] }, many: { foot: 3600, head: 5200 }, blank: [[0.554, 0.344, 0.155], [0.354, 0.1, 0.062], [-0.892, 0.445, 0.05], [-0.892, 0.285, 0.05], [-0.01, -0.482, 0.045], [-0.07, 0.355, 0.05], [0.12, 0.345, 0.05]] },
@@ -39,11 +39,15 @@ for (const [key, list] of Object.entries(lists)) {
 }
 const says = Buffer.from(JSON.stringify({ parts })), begins = Buffer.alloc(4), blank = Buffer.alloc((4 - (says.length % 4)) % 4, " "); begins.writeUInt32LE(says.length + blank.length); fs.mkdirSync(out, { recursive: true }); fs.writeFileSync(path.join(out, `gun-${name}.bin`), Buffer.concat([begins, says, blank, ...blocks]));
 
+const unwhite = (data, W, H) => { const out_ = Buffer.from(data), wide = Math.max(1, Math.round(W / 500)); for (let y = 0; y < H; y += 1) for (let x = 0; x < W; x += 1) { const n = (y * W + x) * 3; if (Math.min(data[n], data[n + 1], data[n + 2]) < 95) continue; for (let v = -wide; v <= wide; v += 1) for (let u = -wide; u <= wide; u += 1) { const m = (Math.min(H - 1, Math.max(0, y + v)) * W + Math.min(W - 1, Math.max(0, x + u))) * 3; out_[m] = 40; out_[m + 1] = 37; out_[m + 2] = 34; } } return out_; };
+
 // --- Its pictures; where a sign was, plain dark metal, lit and shaped as if nothing had been cut into it
 const stuff = json.materials[material], pictures = { skin: stuff.pbrMetallicRoughness.baseColorTexture, rough: stuff.pbrMetallicRoughness.metallicRoughnessTexture, bumps: stuff.normalTexture }, PLAIN = { skin: [34, 33, 32], rough: [255, 120, 210], bumps: [128, 128, 255] };
 for (const [what, { index }] of Object.entries(pictures)) {
   const { data, info } = await sharp(viewOf(json.images[json.textures[index].source].bufferView)).removeAlpha().raw().toBuffer({ resolveWithObject: true }), { width: W, height: H } = info;
   for (const three of signs) { const p = three.map((v) => [uv[v * 2] * W, uv[v * 2 + 1] * H]), x0 = Math.floor(Math.min(...p.map((q) => q[0]))) - 1, x1 = Math.ceil(Math.max(...p.map((q) => q[0]))) + 1, y0 = Math.floor(Math.min(...p.map((q) => q[1]))) - 1, y1 = Math.ceil(Math.max(...p.map((q) => q[1]))) + 1; if (x1 - x0 > 200 || y1 - y0 > 200) continue; for (let y = Math.max(0, y0); y <= Math.min(H - 1, y1); y += 1) for (let x = Math.max(0, x0); x <= Math.min(W - 1, x1); x += 1) for (let k = 0; k < 3; k += 1) data[(y * W + x) * 3 + k] = PLAIN[what][k]; }
+  // (Every white spot, and what is just round it.)
+  if (it.white && what === "skin") data.set(unwhite(data, W, H));
   await sharp(data, { raw: { width: W, height: H, channels: 3 } }).resize(what === "rough" ? 512 : 1024).webp({ quality: what === "bumps" ? 86 : 82 }).toFile(path.join(out, `gun-${name}-${what}.webp`));
 }
 const seat = (a, b) => (it.at[a] && it.at[b] ? it.way(it.at[b].map((v, k) => Number(((v - it.at[a][k]) * scale).toFixed(2)))) : null);
