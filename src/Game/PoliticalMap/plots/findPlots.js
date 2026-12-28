@@ -5,7 +5,8 @@
 //   - Streets cut the land, those for walking only too, and so do railways above ground and any water over 300 square metres. Footpaths, driveways, farm tracks, tunnels and
 //     the Underground don't.
 //   - Under 400 square metres it is a verge or a traffic island, and no plot.
-//   - Land that isn't closed off within the tiles looked at has no outline yet, and is no plot.
+//   - Land that isn't closed off within the tiles looked at has no outline yet, and is no plot, unless it is open country: fields go on for miles, and
+//     are bought by the hectare. Of those, what is in the tiles is the plot.
 import { areaOf, boxOf, inside, thinned, WORLD_KM } from "../geometry.js";
 
 // The nearest tiles there are, and how many squares each has across.
@@ -14,7 +15,12 @@ export const SQUARES = 1024;
 export const TILE_KM = WORLD_KM / 2 ** TILE_ZOOM;
 const SQUARE_KM = TILE_KM / SQUARES, LEAST_M2 = 400, WATER_M2 = 300, BESIDE_M = 15;
 // (What the street map gives a building whose height nobody has written down.)
-const NO_HEIGHT = 5;
+const NO_HEIGHT = 5, FLOOR_M = 3.5, FLOORS_UNKNOWN = 3;
+const floorsOf = (one) => (one.render_height > NO_HEIGHT ? Math.max(1, Math.round((one.render_height - (Number(one.render_min_height) || 0)) / FLOOR_M)) : FLOORS_UNKNOWN);
+// Two hectares or more with next to nothing on it, that nobody uses as a town does, is open country.
+const COUNTRY = new Set(["", "Farmland", "Woodland", "Wetland", "Sand", "Bare rock", "Ice", "Grass"]), COUNTRY_BUILT = 0.02, COUNTRY_M2 = 20_000;
+// From this size on, he can buy a part of a plot, in square metres.
+export const PARTS_FROM = 20_000;
 // How wide a street is, in metres.
 const WIDE = { motorway: 26, trunk: 20, primary: 18, secondary: 15, tertiary: 11, minor: 9 }, RAIL_WIDE = 10, ON_FOOT = 6;
 const wideOf = (one) => WIDE[one.class] || (one.class === "path" && one.subclass === "pedestrian" ? ON_FOOT : 0);
@@ -26,7 +32,7 @@ const USES = {
 const COVERS = { grass: "Grass", wood: "Woodland", farmland: "Farmland", sand: "Sand", rock: "Bare rock", ice: "Ice", wetland: "Wetland" };
 const WORDS = ["", ...new Set([...Object.values(USES), ...Object.values(COVERS), "Park"])];
 
-export const LAYERS = { transportation: ["class", "subclass", "brunnel"], transportation_name: ["class", "subclass", "layer", "name", "name:latin"], water: ["brunnel"], building: ["render_height", "hide_3d"], landuse: ["class"], landcover: ["class", "subclass"] };
+export const LAYERS = { transportation: ["class", "subclass", "brunnel"], transportation_name: ["class", "subclass", "layer", "name", "name:latin"], water: ["brunnel"], building: ["render_height", "render_min_height", "hide_3d"], landuse: ["class"], landcover: ["class", "subclass"] };
 
 // How far north or south the middle of a row of tiles is: a metre there is so many on the map.
 const stretchAt = (y) => Math.cosh((WORLD_KM / 2 - (y + 0.5) * TILE_KM) / (WORLD_KM / (2 * Math.PI)));
@@ -77,15 +83,15 @@ export const layOut = (layers, y) => {
   const names = layers.transportation_name.filter((one) => one.kind === 2 && wideOf(one) && !(one.layer < 0) && (one["name:latin"] || one.name)).flatMap((one) => one.lines.map((line) => ({ name: one["name:latin"] || one.name, line, half: (wideOf(one) / 2) * metre })));
   // (A building drawn in parts, a tower on its foot, is there twice: whole, marked not to be stood up, and as its parts. It counts once.)
   const buildings = [], whole = layers.building.filter((one) => one.kind === 3 && one.hide_3d).flatMap((one) => pieces(one.lines)).map((piece) => ({ piece, box: boxOf(piece) }));
-  const add = (piece, height, isWhole) => {
+  const add = (piece, height, isWhole, floors = 0) => {
     const [west, north, east, south] = boxOf([piece[0]]), x = (west + east) / 2, down = (north + south) / 2;
     // (A tile has a little of its neighbours': a building is the tile's that has its middle.)
     if (x < 0 || x >= 1 || down < 0 || down >= 1) return;
-    const part = !isWhole && whole.some(({ piece: around, box }) => x > box[0] && x < box[2] && down > box[1] && down < box[3] && inside(around, x, down));
-    buildings.push({ x, y: down, count: part ? 0 : 1, m2: part ? 0 : (piece.reduce((sum, line) => sum + areaOf(line), 0) / 2) * land, height });
+    const part = !isWhole && whole.some(({ piece: around, box }) => x > box[0] && x < box[2] && down > box[1] && down < box[3] && inside(around, x, down)), m2 = (piece.reduce((sum, line) => sum + areaOf(line), 0) / 2) * land;
+    buildings.push({ x, y: down, count: part ? 0 : 1, m2: part ? 0 : m2, height, floor: m2 * floors });
   };
   for (const { piece } of whole) add(piece, 0, true);
-  for (const one of layers.building) if (one.kind === 3 && !one.hide_3d) for (const piece of pieces(one.lines)) add(piece, one.render_height > NO_HEIGHT ? one.render_height : 0, false);
+  for (const one of layers.building) if (one.kind === 3 && !one.hide_3d) for (const piece of pieces(one.lines)) add(piece, one.render_height > NO_HEIGHT ? one.render_height : 0, false, floorsOf(one));
   return { squares, uses, names, buildings };
 };
 
@@ -113,7 +119,8 @@ const outlines = (set, wide, high) => {
 
 // The plots of some tiles side by side. `tileOf(x, y)`: a tile laid out, or null where there is none to be had; `from`, `wide`, `high`: which.
 // Each: { id, box and rings in the map's kilometres, m2, streets: the longest beside it first, buildings, built: the share of it under them,
-// tallest: metres, use }.
+// tallest: metres, use, floor: square metres on all their floors together, open: whether it is open country,
+// more: whether it goes on beyond the tiles, stands: where it is so big that a part can be bought, its buildings: [{ x, y, count, m2, floor }] }.
 export const findPlots = (tileOf, [fromX, fromY], wide, high) => {
   const grid = Array.from({ length: wide * high }, (_, n) => tileOf(fromX + (n % wide), fromY + Math.floor(n / wide))), tileAt = (x, y) => grid[(y - fromY) * wide + x - fromX];
   const width = wide * SQUARES, starts = [], ends = [], rowAt = new Int32Array(high * SQUARES + 1), parent = [], open = [];
@@ -142,13 +149,14 @@ export const findPlots = (tileOf, [fromX, fromY], wide, high) => {
   for (let y = 0; y < high * SQUARES; y += 1) for (let n = rowAt[y]; n < rowAt[y + 1]; n += 1) {
     const key = root(n);
     let plot = plots.get(key);
-    if (!plot) plots.set(key, plot = { rows: [], count: 0, open: false, left: Infinity, right: 0, top: y, low: y, tally: new Uint32Array(WORDS.length), sides: new Map(), buildings: 0, built: 0, tallest: 0 });
-    plot.open ||= open[n];
+    if (!plot) plots.set(key, plot = { rows: [], count: 0, more: false, left: Infinity, right: 0, top: y, low: y, tally: new Uint32Array(WORDS.length), sides: new Map(), buildings: 0, built: 0, floor: 0, tallest: 0, stands: [] });
+    plot.more ||= open[n];
     plot.count += ends[n] - starts[n]; plot.low = y; plot.left = Math.min(plot.left, starts[n]); plot.right = Math.max(plot.right, ends[n]);
     plot.rows.push(y, starts[n], ends[n]);
   }
   const m2 = (y) => ((SQUARE_KM * 1000) / stretchAt(fromY + Math.floor(y / SQUARES))) ** 2;
-  for (const [key, plot] of plots) if (plot.open || plot.count * m2(plot.top) < LEAST_M2) plots.delete(key);
+  for (const [key, plot] of plots) if (plot.count * m2(plot.top) < (plot.more ? COUNTRY_M2 : LEAST_M2)) plots.delete(key);
+  const round = 2 ** TILE_ZOOM * SQUARES, kmX = (x) => (fromX * SQUARES + x) * SQUARE_KM - WORLD_KM / 2, kmY = (y) => (fromY * SQUARES + y) * SQUARE_KM - WORLD_KM / 2;
   // Which plot a square is in.
   const plotAt = (x, y) => {
     if (x < 0 || y < 0 || y >= high * SQUARES) return null;
@@ -159,7 +167,7 @@ export const findPlots = (tileOf, [fromX, fromY], wide, high) => {
   for (let ty = 0; ty < high; ty += 1) for (let tx = 0; tx < wide; tx += 1) {
     const tile = tileAt(fromX + tx, fromY + ty);
     if (!tile) continue;
-    for (const { x, y, count, m2: size, height } of tile.buildings) { const plot = plotAt((tx + x) * SQUARES, (ty + y) * SQUARES); if (plot) { plot.buildings += count; plot.built += size; plot.tallest = Math.max(plot.tallest, height); } }
+    for (const { x, y, count, m2: size, height, floor } of tile.buildings) { const plot = plotAt((tx + x) * SQUARES, (ty + y) * SQUARES); if (plot) { plot.buildings += count; plot.built += size; plot.floor += floor; plot.stands.push({ x: kmX((tx + x) * SQUARES), y: kmY((ty + y) * SQUARES), count, m2: size, floor }); plot.tallest = Math.max(plot.tallest, height); } }
     // Which streets run beside it: every few metres along each, a step to either side.
     for (const { name, line, half } of tile.names) for (let at = 2; at < line.length; at += 2) {
       const x0 = line[at - 2] * SQUARES, y0 = line[at - 1] * SQUARES, dx = line[at] * SQUARES - x0, dy = line[at + 1] * SQUARES - y0, long = Math.hypot(dx, dy), steps = Math.max(1, Math.round(long / 4)), aside = Math.max(0.75, half) + 2.5;
@@ -171,7 +179,6 @@ export const findPlots = (tileOf, [fromX, fromY], wide, high) => {
       }
     }
   }
-  const round = 2 ** TILE_ZOOM * SQUARES, kmX = (x) => (fromX * SQUARES + x) * SQUARE_KM - WORLD_KM / 2, kmY = (y) => (fromY * SQUARES + y) * SQUARE_KM - WORLD_KM / 2;
   return [...plots.values()].map((plot) => {
     const across = plot.right - plot.left + 2, down = plot.low - plot.top + 3, set = new Uint8Array(across * down);
     let size = 0;
@@ -182,11 +189,11 @@ export const findPlots = (tileOf, [fromX, fromY], wide, high) => {
     }
     // (A hole is a pond, or a street that goes round inside it; a single square is nothing.)
     const rings = outlines(set, across, down).filter((ring) => (Math.abs(areaOf(ring)) / 2) * m2(plot.top) > WATER_M2).map((ring) => thinned(ring, 1.2)).filter((ring) => ring.length >= 8)
-      .map((ring) => Array.from(ring, (value, at) => (at % 2 ? kmY(value + plot.top - 1) : kmX(value + plot.left - 1)))), most = plot.tally.indexOf(Math.max(...plot.tally));
+      .map((ring) => Array.from(ring, (value, at) => (at % 2 ? kmY(value + plot.top - 1) : kmX(value + plot.left - 1)))), most = plot.tally.indexOf(Math.max(...plot.tally)), use = plot.tally[most] > plot.count / 2 ? WORDS[most] : "", built = Math.min(1, plot.built / size);
     return {
       id: `${(((fromX * SQUARES + plot.rows[1]) % round) + round) % round}:${fromY * SQUARES + plot.top}`, box: boxOf(rings), rings, m2: Math.round(size),
-      streets: [...plot.sides].filter(([, squares]) => squares * Math.sqrt(m2(plot.top)) > BESIDE_M).sort((a, b) => b[1] - a[1] || (a[0] < b[0] ? -1 : 1)).map(([name]) => name), buildings: plot.buildings, built: Math.min(1, plot.built / size), tallest: Math.round(plot.tallest),
-      use: plot.tally[most] > plot.count / 2 ? WORDS[most] : "",
+      streets: [...plot.sides].filter(([, squares]) => squares * Math.sqrt(m2(plot.top)) > BESIDE_M).sort((a, b) => b[1] - a[1] || (a[0] < b[0] ? -1 : 1)).map(([name]) => name), buildings: plot.buildings, built, tallest: Math.round(plot.tallest), use,
+      floor: Math.round(plot.floor), open: size > COUNTRY_M2 && built < COUNTRY_BUILT && COUNTRY.has(use), more: plot.more, stands: size > PARTS_FROM ? plot.stands : [],
     };
-  }).filter(({ rings }) => rings.length);
+  }).filter(({ rings, more, open: country }) => rings.length && (!more || country));
 };

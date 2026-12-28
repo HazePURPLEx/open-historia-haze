@@ -2,6 +2,7 @@
 import assert from "node:assert/strict";
 import test from "node:test";
 import { inside, scaleOfZoom, WORLD_KM } from "../geometry.js";
+import { leftOf, pieceOf } from "./cut.js";
 import { findPlots, layOut, TILE_KM } from "./findPlots.js";
 import { createPlots, PLOTS_FROM, plotUnder, tilesFor } from "./plots.js";
 import { readTile } from "./streetTile.js";
@@ -13,11 +14,14 @@ const town = (streets, more = {}) => ({ ...NONE, transportation: streets.map(([o
 const X = 9000, Y = 8192, km = (tile, part) => (tile + part) * TILE_KM - WORLD_KM / 2;
 const square = (x, y, size) => [x, y, x + size, y, x + size, y + size, x, y + size, x, y];
 const GRID = [street("West Road", 0.3, 0, 0.3, 1), street("East Road", 0.7, 0, 0.7, 1), street("North Road", 0, 0.3, 1, 0.3), street("South Road", 0, 0.7, 1, 0.7)];
+const closed = (plots) => plots.filter(({ more }) => !more);
 const found = (layers, wide = 1, high = 1) => { const tiles = new Map(Object.entries(layers).map(([key, one]) => [key, one && layOut(one, Number(key.split("/")[1]))])); return findPlots((x, y) => tiles.get(`${x}/${y}`) || null, [X, Y], wide, high); };
 
-test("the land four streets go round is a plot, with its size and its streets; what runs off the edge is none", () => {
-  const plots = found({ [`${X}/${Y}`]: town(GRID) });
+test("the land four streets go round is a plot, with its size and its streets; what runs off the edge is one only in open country", () => {
+  const TOWN = { landuse: [{ kind: 3, class: "residential", lines: [square(0, 0, 1)] }] }, plots = found({ [`${X}/${Y}`]: town(GRID, TOWN) });
   assert.equal(plots.length, 1);
+  const fields = found({ [`${X}/${Y}`]: town(GRID) });
+  assert.deepEqual([fields.length, fields.filter(({ more }) => more).length, fields.every(({ open }) => open)], [9, 8, true]);
   const [one] = plots, side = 0.4 * TILE_KM * 1000 - 9;
   assert.ok(Math.abs(one.m2 - side * side) / (side * side) < 0.02, String(one.m2));
   assert.deepEqual([...one.streets].sort(), ["East Road", "North Road", "South Road", "West Road"]);
@@ -29,30 +33,30 @@ test("the land four streets go round is a plot, with its size and its streets; w
 });
 
 test("streets on foot, railways and water cut a plot; footpaths, tunnels and the Underground don't", () => {
-  const across = (fields) => found({ [`${X}/${Y}`]: town(GRID, { transportation: [...GRID.map(([one]) => one), { kind: 2, lines: [[0.3, 0.5, 0.7, 0.5]], ...fields }] }) }).length;
+  const across = (fields) => found({ [`${X}/${Y}`]: town(GRID, { transportation: [...GRID.map(([one]) => one), { kind: 2, lines: [[0.3, 0.5, 0.7, 0.5]], ...fields }] }) }).filter(({ more }) => !more).length;
   assert.equal(across({ class: "path", subclass: "pedestrian" }), 2);
   assert.equal(across({ class: "rail" }), 2);
   for (const fields of [{ class: "path", subclass: "footway" }, { class: "service" }, { class: "track" }, { class: "transit" }, { class: "primary", brunnel: "tunnel" }, { class: "rail", brunnel: "tunnel" }]) assert.equal(across(fields), 1, JSON.stringify(fields));
-  assert.equal(found({ [`${X}/${Y}`]: town(GRID, { water: [{ kind: 3, lines: [[0.25, 0.48, 0.75, 0.48, 0.75, 0.52, 0.25, 0.52, 0.25, 0.48]] }] }) }).length, 2);
+  assert.equal(found({ [`${X}/${Y}`]: town(GRID, { water: [{ kind: 3, lines: [[0.25, 0.48, 0.75, 0.48, 0.75, 0.52, 0.25, 0.52, 0.25, 0.48]] }] }) }).filter(({ more }) => !more).length, 2);
 });
 
 test("a pond is cut out of a plot, and a puddle isn't", () => {
-  const rings = (size) => { const [one] = found({ [`${X}/${Y}`]: town(GRID, { water: [{ kind: 3, lines: [square(0.5, 0.5, size)] }] }) }); return one.rings.length; };
+  const rings = (size) => { const [one] = closed(found({ [`${X}/${Y}`]: town(GRID, { water: [{ kind: 3, lines: [square(0.5, 0.5, size)] }] }) })); return one.rings.length; };
   assert.equal(rings(0.02), 2);
   assert.equal(rings(0.004), 1);
 });
 
 test("a plot across two tiles is one, the same whichever tiles are looked at, and none while a tile of it is missing", () => {
   const left = town([street("West Road", 0.6, -0.01, 0.6, 1.01), street("North Road", 0.5, 0.3, 1.01, 0.3), street("South Road", 0.5, 0.7, 1.01, 0.7)]), right = town([street("East Road", 0.4, -0.01, 0.4, 1.01), street("North Road", -0.01, 0.3, 0.5, 0.3), street("South Road", -0.01, 0.7, 0.5, 0.7)]);
-  const two = found({ [`${X}/${Y}`]: left, [`${X + 1}/${Y}`]: right }, 2), wider = found({ [`${X}/${Y}`]: left, [`${X + 1}/${Y}`]: right, [`${X}/${Y + 1}`]: NONE, [`${X + 1}/${Y + 1}`]: NONE }, 2, 2);
+  const two = closed(found({ [`${X}/${Y}`]: left, [`${X + 1}/${Y}`]: right }, 2)), wider = found({ [`${X}/${Y}`]: left, [`${X + 1}/${Y}`]: right, [`${X}/${Y + 1}`]: NONE, [`${X + 1}/${Y + 1}`]: NONE }, 2, 2);
   assert.equal(two.length, 1);
   assert.deepEqual(wider.find(({ id }) => id === two[0].id), two[0]);
-  assert.equal(found({ [`${X}/${Y}`]: left, [`${X + 1}/${Y}`]: null }, 2).length, 0);
+  assert.equal(closed(found({ [`${X}/${Y}`]: left, [`${X + 1}/${Y}`]: null }, 2)).length, 0);
 });
 
 test("what is on it: buildings, a tower with its parts as one, the tallest, and what the land is mostly for", () => {
   const block = (x, height, more = {}) => ({ kind: 3, render_height: height, lines: [square(x, 0.5, 0.02)], ...more });
-  const [one] = found({ [`${X}/${Y}`]: town(GRID, { building: [block(0.35, 8), block(0.4, 12), block(0.5, 5, { hide_3d: true }), block(0.5, 60), block(0.1, 200)], landuse: [{ kind: 3, class: "residential", lines: [square(0.2, 0.2, 0.6)] }] }) });
+  const [one] = closed(found({ [`${X}/${Y}`]: town(GRID, { building: [block(0.35, 8), block(0.4, 12), block(0.5, 5, { hide_3d: true }), block(0.5, 60), block(0.1, 200)], landuse: [{ kind: 3, class: "residential", lines: [square(0.2, 0.2, 0.6)] }] }) }));
   assert.equal(one.buildings, 3);
   assert.equal(one.tallest, 60);
   assert.equal(one.use, "Homes");
@@ -87,4 +91,19 @@ test("nothing is asked for till he is close, each view once, and a late answer t
   view.k = PLOTS_FROM / 2;
   assert.equal(plots.at(view, 40, 0), null);
   plots.destroy();
+});
+
+test("he takes as much of a plot as he says round where he pressed, and what is left beside it is a plot of its own", () => {
+  const plot = { id: "a", box: [0, 0, 1, 1], rings: [[0, 0, 1, 0, 1, 1, 0, 1, 0, 0], [0.4, 0.4, 0.6, 0.4, 0.6, 0.6, 0.4, 0.6, 0.4, 0.4]], m2: 960_000, floor: 9600, buildings: 10 };
+  assert.equal(pieceOf(plot, [0.1, 0.1], 2e6), plot);
+  const piece = pieceOf(plot, [0.1, 0.1], 100_000);
+  assert.ok(Math.abs(piece.m2 - 100_000) < 200 && Math.abs(piece.floor - 1000) < 3, String(piece.m2));
+  assert.ok(inside(piece.rings, 0.1, 0.1) && !inside(piece.rings, 0.9, 0.9));
+  const rest = leftOf(plot, [piece]);
+  assert.ok(Math.abs(rest.m2 + piece.m2 - plot.m2) < 300);
+  assert.ok(!inside(rest.rings, 0.1, 0.1) && inside(rest.rings, 0.9, 0.9) && !inside(rest.rings, 0.5, 0.5));
+  const stands = [{ x: 0.1, y: 0.1, count: 1, m2: 200, floor: 600 }, { x: 0.9, y: 0.9, count: 1, m2: 500, floor: 9000 }], farm = pieceOf({ ...plot, stands }, [0.1, 0.1], 100_000);
+  assert.deepEqual([farm.buildings, farm.floor, farm.stands.length], [1, 600, 1]);
+  assert.equal(leftOf(plot, [plot]), null);
+  assert.equal(leftOf(plot, [{ box: [5, 5, 6, 6], rings: [] }]), plot);
 });

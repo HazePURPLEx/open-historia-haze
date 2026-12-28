@@ -8,7 +8,7 @@ import { paintSquads, squadsAt, squadUnder } from "./squads.js";
 import { areaUnder, paintTurf } from "./turfOver.js";
 import { createWarScene } from "./warScene.js";
 import { groundOn, NEAREST, putGround, streetTiles, watchGround } from "./ground.js";
-import { createPlots, paintPlot } from "./plots/plots.js";
+import { createPlots, paintOwn, paintPlot } from "./plots/plots.js";
 import { createNetLayer } from "./netLayer.js";
 import { netMarkUnder } from "./netMarks.js";
 import { wrapped } from "./geometry.js";
@@ -40,7 +40,7 @@ export const createFlatMap = (canvas, { men = null, room = () => [0, 0, 0, 0], o
   // The turns of the world on the screen, as it was last drawn (round.js): what can be pressed is there on each of them.
   let turns = [view];
   const phone = () => view.width <= 760;
-  // (`shown.plots`: whether plots can be pressed now; `shown.plot`: the one he has open.)
+  // (`shown.plots`: whether plots can be pressed now; `shown.plot`: the one he has open; `shown.own`: those he has bought.)
   const plots = createPlots({ address: streetTiles, onFound: () => { if (!gone) { hoverWait ||= requestAnimationFrame(readHover); draw(); } } }), plotsOn = () => Boolean(shown.plots && !shown.net && groundOn());
 
   const drawNow = () => {
@@ -59,7 +59,7 @@ export const createFlatMap = (canvas, { men = null, room = () => [0, 0, 0, 0], o
     }
     turns = paint(g, model, view, { ...shown, ...watched, ground, hover, lift, pulse, phone: phone(), off: off(), pointer: hoverAt, names, scene: scene.wars.length ? scene : null });
     if (shown.turf) for (const one of turns) paintTurf(g, one, shown.turf, model.province.get(shown.turf.city.province).shape, streetOn || shown.turf.open, shown.him);
-    if (plotsOn()) { plots.look(view); if (plotOn && plotOn.id !== shown.plot?.id) paintPlot(g, view, plotOn); if (shown.plot) paintPlot(g, view, shown.plot, { open: true }); }
+    if (plotsOn()) { plots.look(view); if (shown.own?.length) paintOwn(g, view, shown.own); if (plotOn && plotOn.id !== shown.plot?.id) paintPlot(g, view, plotOn); if (shown.plot) paintPlot(g, view, shown.plot, { open: true }); }
     // (Each of his things and squads knows which turn it is on: he points at one of them, and not at the same one a world away.)
     const each = (list) => turns.flatMap((one) => list(one).map((mark) => ({ ...mark, turn: one.turn })));
     lives = shown.life?.length ? each((one) => lifeAt(one, { life: shown.life, land: shown.land, him: shown.him, off: off() })) : [];
@@ -173,7 +173,7 @@ export const createFlatMap = (canvas, { men = null, room = () => [0, 0, 0, 0], o
   };
   // The area of a city he has open whose streets are shown (turfOver.js), or "".
   const street = (px, py) => (shown.turf && !shown.net && exact(px, py)?.id === shown.turf.city.province ? areaUnder(shown.turf.city, (px - view.width / 2) / view.k + view.x, (py - view.height / 2) / view.k + view.y) : "");
-  const plotAt = (px, py) => (plotsOn() ? plots.at(view, (px - view.width / 2) / view.k + view.x, (py - view.height / 2) / view.k + view.y) : null);
+  const plotAt = (px, py) => (plotsOn() ? plots.at(view, (px - view.width / 2) / view.k + view.x, (py - view.height / 2) / view.k + view.y, shown.own) : null);
   const readHover = () => {
     hoverWait = 0;
     if (shown.net) { canvas.style.cursor = hoverAt && onWires(...hoverAt)?.holder ? "pointer" : "grab"; return; }
@@ -217,7 +217,7 @@ export const createFlatMap = (canvas, { men = null, room = () => [0, 0, 0, 0], o
     if (!fingers.delete(event.pointerId) || fingers.size) return;
     // (A finger has no pointer to hold over a counter: a press opens it, and the next one anywhere closes it.)
     if (moved < CLICK_PX && !shown.net && event.pointerType !== "mouse" && scene.point(at(event), turns, { land: shown.land, phone: phone(), slack: 12 })) { drawMen(); if (scene.pointed) return; }
-    if (moved < CLICK_PX) { const [x, y] = at(event), mark = lifeUnder(lives, [x, y], event.pointerType === "mouse" ? 2 : 11); if (mark) { lifePressed = mark.rows[0].name; lifeOn = null; draw(); onLife(mark, [mark.x, mark.y], [x, y]); return; } const area = street(x, y); if (area) { onTurf(area, [x, y]); return; } const plot = plotAt(x, y); if (plot) { onPlot(plot, [x, y]); return; } onClick(shown.net && !shown.towns ? onWires(x, y) : under(x, y), { direct: (province) => direct(province, view), at: [(x - view.width / 2) / view.k + view.x, (y - view.height / 2) / view.k + view.y] }); return; }
+    if (moved < CLICK_PX) { const [x, y] = at(event), mark = lifeUnder(lives, [x, y], event.pointerType === "mouse" ? 2 : 11); if (mark) { lifePressed = mark.rows[0].name; lifeOn = null; draw(); onLife(mark, [mark.x, mark.y], [x, y]); return; } const area = street(x, y); if (area) { onTurf(area, [x, y]); return; } const plot = plotAt(x, y); if (plot) { onPlot({ ...plot, at: [(x - view.width / 2) / view.k + view.x, (y - view.height / 2) / view.k + view.y] }, [x, y]); return; } onClick(shown.net && !shown.towns ? onWires(x, y) : under(x, y), { direct: (province) => direct(province, view), at: [(x - view.width / 2) / view.k + view.x, (y - view.height / 2) / view.k + view.y] }); return; }
     // (Let go while moving, it runs on a little.)
     const now = performance.now(), last = trail.filter(([, , when]) => now - when < 90);
     if (still() || last.length < 2) return;

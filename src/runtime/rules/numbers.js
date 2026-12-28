@@ -49,7 +49,21 @@ export const MOSTS = Object.freeze([
   { id: "m-described", usual: 600, text: "A description you write of somebody in the scene maker has at most {n} letters." },
   { id: "m-maker", usual: 16000, text: "Your own rules for the scene maker have at most {n} letters." },
 ]);
-const MOST = 1000, by = new Map([...NUMBERS, ...MOSTS].map((one) => [one.id, one]));
+// Plots on the Atlas (runtime/plots.js). Deleted, a price or a time is nothing, and what makes something smaller or slower no longer does.
+export const PLOT_NUMBERS = Object.freeze([
+  { id: "n-plot-floor", usual: 10, none: 0, text: "A square metre of floor costs {n}% of what a person there makes in a year." },
+  { id: "n-plot-middle", usual: 100, none: 0, text: "In the middle of a city of a million or more it costs {n}% more. That falls to nothing at the city's edge, and is less in a smaller city." },
+  { id: "n-plot-ground", usual: 25, none: 0, text: "A square metre of ground in a town costs {n}% of a square metre of floor." },
+  { id: "n-plot-open", usual: 1, none: 0, text: "A square metre of farmland, woodland or other open country costs £{n} for every £1,000 a square metre of floor costs." },
+  { id: "n-plot-build", usual: 77, none: 0, text: "Building a square metre costs {n} thousandths of what a person there makes in a year." },
+  { id: "n-plot-cover", usual: 60, none: 100, text: "New buildings cover {n}% of a plot." },
+  { id: "n-plot-home", usual: 95, none: 1, text: "There is one home for every {n} square metres of new floor." },
+  { id: "n-plot-months", usual: 6, none: 0, text: "Building takes {n} months, and more for the size of it." },
+  { id: "n-plot-more", usual: 50, none: 0, text: "Building takes another month for every {n} homes, or offices of the same size." },
+  { id: "n-plot-usable", usual: 80, none: 100, text: "{n}% of new floor can be sold or let. The rest is stairs and halls." },
+  { id: "n-plot-rent", usual: 4, none: 0, text: "What stands on your plots brings {n}% of its worth in rent a year." },
+]);
+const MOST = 1000, by = new Map([...NUMBERS, ...PLOT_NUMBERS, ...MOSTS].map((one) => [one.id, one]));
 export const usualOf = (id) => by.get(id).usual;
 // What it is in this scenario: his number, no limit where he deleted it, and the usual one where he said nothing.
 export const ruleNumber = (world, id) => {

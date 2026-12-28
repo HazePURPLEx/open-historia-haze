@@ -3,7 +3,7 @@
 **28 December 2026 · "Design country progress, version B" · `claude/project-thread-x8mnb9`.** Built on `bdda36d1d`.
 
 ## For the owner
-Zoom in on the Atlas until you see the streets, and point between them: the plot of land there gets an outline. Press it for a card with its streets, its size and what is on it. It works on the real streets of the whole world. Buying, prices, owners and building aren't in it yet.
+Zoom in on the Atlas until you see the streets, and point between them: the plot of land there gets an outline. Press it for a card with its streets, its size and what is on it. It works on the real streets of the whole world. Buying and building: [buying-plots.md](buying-plots.md).
 
 ![A plot in London](london.jpg)
 
@@ -12,7 +12,7 @@ Zoom in on the Atlas until you see the streets, and point between them: the plot
 ## Limits a player runs into
 - Only on the Atlas, zoomed in to the streets, and with internet, as the streets themselves.
 - Close up on the Atlas a press between the streets opens the plot, where it opened the country or province before. A press on a street or on water still opens those; with a plot open it closes the plot first.
-- Land under 400 square metres is no plot. Nor is land that isn't closed off by streets, railways or water within half a map tile (about 750 metres in London, 1.2 km at the Equator) of the edge of the screen: desert, open sea coast.
+- Land under 400 square metres is no plot. Nor is land that isn't closed off by streets, railways or water within half a map tile (about 750 metres in London, 1.2 km at the Equator) of the edge of the screen, unless it is open country (fields, woodland, grass): of that, what is within that distance is the plot.
 - Footpaths, driveways, farm tracks, tunnels and the Underground don't divide a plot. A field between roads is one plot, however large.
 - Buildings are those of the real world now, whatever the game's date. Heights nobody has written down on the street map aren't shown. A building across the edge of two tiles may count twice or not at all.
 - Not while days gone by are watched, nor on Political or the Net.
@@ -36,7 +36,5 @@ Zoom in on the Atlas until you see the streets, and point between them: the plot
 The notice `2026-12-street-plots`.
 
 ## Open
-- Prices, owners and homes: a proposal waits for the owner's word.
-- Large fields will have to be divided once they can be bought.
 - A street name can be that of an underpass, as the street map doesn't say so by the name.
 - Not looked at: Windows, a real graphics card, a phone.

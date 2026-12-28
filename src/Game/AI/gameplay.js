@@ -423,6 +423,7 @@ import { settleFights } from "../../runtime/turf/ground.js";
 import { bossBlock, streetsBlock } from "../../runtime/turf/told.js";
 import { settleTrade } from "../../runtime/turf/trade.js";
 import { splitSupplierLines, withSupplierOrders } from "../../runtime/turf/suppliersTold.js";
+import { settlePlots } from "../../runtime/plots.js";
 import { settleSuppliers } from "../../runtime/turf/suppliers.js";
 import { fileLedgerSkipLines, speakerLedgerBlock, turfPaymentsFor, warlordsLedgerBlock } from "../../runtime/warlordsLedger.js";
 import { fileParagonSkipLines, giftRoyaltiesFor, paragonsLedgerBlock, speakerParagonBlock } from "../../runtime/paragonsLedger.js";
@@ -11436,6 +11437,12 @@ const applySimulationResult = async ({
       worldWithImpacts = withSupplierOrders(trade.world, player, result.loop?.given?.suppliers, { ending: true });
       for (const entry of trade.payments) worldWithImpacts = withMoneyIn(worldWithImpacts, player, { amount: entry.amount, text: `${entry.text}, ${daysSaid(days)}`, date: to, to: entry.to, cash: true }).world;
       if (trade.payments.length || trade.left.length) logDebugEvent("turn", `Streets: ${[...trade.payments.map((entry) => `${entry.text} ${entry.amount}`), ...trade.left.map((name) => `${name} has left the house`)].join("; ")}.`, undefined, { verbose: true });
+    }
+    // His plots on the Atlas (runtime/plots.js): the rent in, the builders paid, and what is ready by now standing.
+    {
+      const plots = settlePlots(worldWithImpacts, player, normalizeString(baseGame.gameDate), normalizeString(nextGame.gameDate));
+      worldWithImpacts = plots.world;
+      if (plots.done.length + plots.waiting.length) logDebugEvent("turn", `Plots: ${[...plots.done.map((name) => `${name} is ready`), ...plots.waiting.map((name) => `${name} waits for money`)].join("; ")}.`, undefined, { verbose: true });
     }
     const settled = settleCharacterPeriod(worldWithImpacts, player, normalizeString(baseGame.gameDate), normalizeString(nextGame.gameDate));
     worldWithImpacts = settled.world;
