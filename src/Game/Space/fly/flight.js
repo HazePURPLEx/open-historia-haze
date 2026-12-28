@@ -36,7 +36,7 @@ const spotNear = (state, from, to, ahead) => {
   for (let tries = 0; tries < 30; tries += 1) { way.set(dice() - 0.5, dice() - 0.5, dice() - 0.5).normalize(); if (ahead) way.addScaledVector(front, 1.1).normalize(); const spot = at.clone().addScaledVector(way, from + (to - from) * dice()); const { ball, high } = nearest(state, spot); if (high > ball.low + 40) return spot; }
   return at.clone().addScaledVector(upFrom(nearest(state, at).ball, at), from);
 };
-const rockAt = (state, at, r, way) => ({ id: (state.last += 1), kind: "rock", at, way, r, holds: r * 1.5, shape: Math.floor(state.dice() * 5), tone: state.dice(), turn: new THREE.Quaternion(), axis: V().set(state.dice() - 0.5, state.dice() - 0.5, state.dice() - 0.5).normalize(), spin: (0.1 + 0.5 * state.dice()) * (4 / r), age: 0 });
+export const rockAt = (state, at, r, way) => ({ id: (state.last += 1), kind: "rock", at, way, r, holds: r * 1.5, shape: Math.floor(state.dice() * 5), tone: state.dice(), turn: new THREE.Quaternion(), axis: V().set(state.dice() - 0.5, state.dice() - 0.5, state.dice() - 0.5).normalize(), spin: (0.1 + 0.5 * state.dice()) * (4 / r), age: 0 });
 const newRock = (state, from, to, ahead) => { const { dice } = state; return rockAt(state, spotNear(state, from, to, ahead), 3 + 13 * dice() ** 2.2, V().set(dice() - 0.5, dice() - 0.5, dice() - 0.5).multiplyScalar(5)); };
 const newDrone = (state, from, to, ahead) => { const { dice } = state, at = spotNear(state, from, to, ahead); return { id: (state.last += 1), kind: "drone", at, way: V().set(dice() - 0.5, dice() - 0.5, dice() - 0.5).normalize().multiplyScalar(30), r: 1.9, holds: 7, beat: dice() * 50, turn: new THREE.Quaternion(), age: 0 }; };
 

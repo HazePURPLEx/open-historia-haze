@@ -53,6 +53,24 @@ import { RELEASES } from "./notesReleases.js";
 // The updates since the notice existed, newest first (new ones at the top); with the past (notesPast.js) they
 // make UPDATES, newest first by date.
 const NEW_UPDATES = [
+  // Fleets and pirates that shoot back (docs/integration/space-age/next/battles.md).
+  {
+    id: "2027-01-space-battles",
+    kind: "major",
+    date: "2027-01-01",
+    banners: [{
+      theme: "spaceBattle",
+      title: "Battles in space",
+      lead: "Fly your own ship into the fight, with your fleet beside you. Shields flare, hulls break, and the pirates shoot back.",
+      sections: [
+        { heading: "Take the controls", icon: "ship", items: ["Fly to where the pirates live, or to a road they are about to raid, and press F to fight.", "Put your power into guns, shield or engine, and tell your fleet whom to attack."] },
+        { heading: "Or send a fleet", icon: "chess", items: ["When pirates are on their way, you are asked who goes, and you see how strong each side is."] },
+        { heading: "What it wins and costs", icon: "coins", items: ["Take their base and all it holds, and sell what is left of their ships. Beaten warships are mended in a month, and you never die."] },
+        { heading: "Where to find it", icon: "map", items: ["Open Space and press Fleets, for your own ship and your last battles. Every number is under Rules & AI."] },
+      ],
+      button: "To the stars",
+    }],
+  },
   // The same buttons on every place's card (src/Game/Getting/).
   {
     id: "2026-12-one-way-anywhere",
@@ -67,6 +85,25 @@ const NEW_UPDATES = [
         "Walk here: in a colony of yours, once you are in it.",
         "Stay a week, a month or until you say, or make it your home. Your plans go on where you are.",
       ],
+    }],
+  },
+  // Deliveries, rescues, bounties and smuggling (docs/integration/space-age/next/jobs.md).
+  {
+    id: "2026-12-jobs-in-space",
+    kind: "major",
+    date: "2026-12-31",
+    banners: [{
+      theme: "spaceAge",
+      scene: "jobs",
+      title: "Jobs and bounties",
+      lead: "Every place in space has a job board now. The work comes from what is really going on in your game, and you fly it yourself.",
+      sections: [
+        { heading: "Take a job", icon: "map", items: ["Open Space and press a world, or a colony of yours. You need a ship of your own, and loads are taken where they lie."] },
+        { heading: "Fly it", icon: "star", items: ["Fly there from the card, then press Begin. You are paid once it is done, and only for the loads that arrive."] },
+        { heading: "Against the law", icon: "swords", items: ["Pirates have boards of their own. If a patrol catches you, you lose what you carry and the pay, never your ship."] },
+        { heading: "The rules", icon: "calendar", items: ["New jobs come on the first of the month, and each has a last day. Every number is under Rules & AI."] },
+      ],
+      button: "To the stars",
     }],
   },
   // Somebody up there who wants his job (docs/integration/space-age/next/stands.md).
@@ -432,11 +469,11 @@ const NEW_UPDATES = [
       title: "You're not alone out there",
       items: [
         "Your first town off the Earth finds something nobody on the Earth could have made. Later a signal comes in that nobody can read, and then a white ship that only watches. Let it, or raise your guns.",
-        "Send people to live at another star, and somebody comes to speak with you.",
-        "Trade with them, send them presents and sign a treaty, on the new page Peoples in Space. Every reason they like you or don't is shown there.",
+        "Send people to live at another star, and somebody comes to speak with you. Or find them yourself: fly your own ship to a star where somebody lives, and they meet you there.",
+        "Trade with them, send them presents and sign a treaty, on the new page Aliens in Space. Every reason they like you or don't is shown there.",
         "Plants and animals live on many worlds of other stars. All you find stand in the book of life, under Life in Space, each with a picture.",
-        "Thirty young peoples live in the galaxy. Leave them alone, watch them, trade with them or help them on.",
-        "Every people has a home like no other world. Meet them, and you see it on the map as it is: rings of forest, seas of floating leaves, a whole planet of terraces.",
+        "Thirty young peoples live in the galaxy. Meet them and see what they look like, then leave them alone, watch them, trade with them or help them on.",
+        "Every people has a home like no other world. Meet them, and you see it as it is, on the map and from your own ship: rings of forest, seas of floating leaves, a whole planet of terraces.",
       ],
     }],
   },

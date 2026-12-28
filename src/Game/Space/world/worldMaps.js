@@ -14,7 +14,7 @@ import { SKIN, skinOf } from "../globes.js";
 export { SEA_DRY, seaLevel };
 export const LOWEST = -8000, STEP = 8;
 export const heightAt = (red, green) => LOWEST + STEP * (red * 16 + green / 17);
-const heightTo = (metres) => { const n = Math.max(0, Math.min(4095, Math.round((metres - LOWEST) / STEP))); return [n >> 4, (n & 15) * 17]; };
+export const heightTo = (metres) => { const n = Math.max(0, Math.min(4095, Math.round((metres - LOWEST) / STEP))); return [n >> 4, (n & 15) * 17]; };
 
 // Which skin a place wears: of the giants, the moon he can stand on.
 export const SKIN_FOR = Object.freeze({ jupiter: "callisto", saturn: "titan", uranus: "ice", neptune: "triton" });

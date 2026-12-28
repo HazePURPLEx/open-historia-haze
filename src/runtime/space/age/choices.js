@@ -10,6 +10,7 @@
 //   leader   a fleet has nobody to lead it, and three offer (names.js)         on the day of the month's news
 //   person   an admiral or a governor asks for what they want (names.js)       the same
 //   stands   somebody wants his job, and says so a year ahead (stands.js)          on the first of a month, whatever else waits
+//   raid     pirates are making for a road that nobody guards (bands.js)       a month before they are there, on the first of a month, whatever else waits
 //   wish     a governor of his asks for something big (governors.js)             on the day of the month's news
 //
 // NOT ASKED AT ALL: what he has answered for good (always.js), and which find is dug first where a governor of his is on Automatic: they choose, by what they work
@@ -23,6 +24,7 @@ import { baseOn, handedOver, normalizeSpace } from "../atWork.js";
 import { placeAt, placeName, placeSaid } from "../places.js";
 import { alwaysAt, alwaysKey, alwaysMoved, withAlways, withDone } from "./always.js";
 import { withAskAnswered } from "./asks.js";
+import { withRaidAnswer } from "./bands.js";
 import { colonyBy, leftIn, roomOf, withPeople } from "./colony.js";
 import { ASK_DIALS } from "./dials.js";
 import { withDid } from "./did.js";
@@ -79,7 +81,7 @@ const dug = (world, player, { about, name, find: key }, date) => {
 
 // --- His answers --------------------------------------------------------------------------------------------------------------------------
 const settledNow = (world, one, date) => withChoices(world, ({ open, done }) => ({ open: open.filter(({ id }) => id !== one.id), done: [...done, { id: one.id, on: date, asked: one.on }] }));
-// `answer`: what a faction asks given, traded or refused ("give", "trade", "no"); the sea's name; an id of his circle, "robots" or "" (himself) for who governs it; "yes" or "no" to a wish; or the key of the find to dig first. { world } or { world, problem }.
+// `answer`: what is done about a raid ("leave", "send:<fleets>", "lead:<fleets>"); what a faction asks given, traded or refused ("give", "trade", "no"); the sea's name; an id of his circle, "robots" or "" (himself) for who governs it; "yes" or "no" to a wish; or the key of the find to dig first. { world } or { world, problem }.
 export const withChoice = (world, player, id, answer, when) => {
   const one = choicesOf(world).open.find((each) => each.id === id);
   if (!one) return { world, problem: "That is decided already." };
@@ -87,6 +89,7 @@ export const withChoice = (world, player, id, answer, when) => {
   if (one.kind === "sea") { const done = withSeaName(world, one.about, answer, when); return done.problem ? { world, problem: done.problem } : { world: settledNow(done.world, one, when.date) }; }
   if (one.kind === "runner") { const done = answer ? withGovernor(world, one.about, answer, when) : { world }; return done.problem ? { world, problem: done.problem } : { world: settledNow(done.world, one, when.date) }; }
   if (one.kind === "leader") { const done = answer && answer !== "no" ? withOfficer(world, player, one.about, answer, when) : { world }; return done.problem ? { world, problem: done.problem } : { world: settledNow(done.world, one, when.date) }; }
+  if (one.kind === "raid") { const done = withRaidAnswer(world, player, one, answer, when); return done.problem ? { world, problem: done.problem } : { world: settledNow(done.world, one, when.date) }; }
   if (one.kind === "person") { const done = withNameAnswer(world, player, one.about, answer, when); return done.problem ? { world, problem: done.problem } : { world: settledNow(done.world, one, when.date) }; }
   if (one.kind === "stands") return withStandAnswer(world, player, answer, when);
   if (one.kind === "wish") { const done = withWish(world, player, one, answer === "yes", when); return done.problem ? { world, problem: done.problem } : { world: settledNow(done.world, one, when.date) }; }
@@ -99,7 +102,7 @@ export const withChoice = (world, player, id, answer, when) => {
 
 // --- What he needn't be asked ------------------------------------------------------------------------------------------------------------------------------
 /** What his answer to one is as what he always answers (always.js); "" for one that can't stand. */
-export const standingAnswer = (one, answer) => (one.kind === "dig" ? FINDS[answer]?.gives || "" : one.kind === "runner" ? (answer === "robots" ? "robots" : String(answer).startsWith("local:") ? "local" : "") : one.kind === "sea" ? "theirs" : one.kind === "leader" ? (answer === "no" ? "no" : "") : one.kind === "rich" ? (answer === "share" ? "share" : "") : answer);
+export const standingAnswer = (one, answer) => (one.kind === "dig" ? FINDS[answer]?.gives || "" : one.kind === "runner" ? (answer === "robots" ? "robots" : String(answer).startsWith("local:") ? "local" : "") : one.kind === "sea" ? "theirs" : one.kind === "leader" ? (answer === "no" ? "no" : "") : one.kind === "rich" ? (answer === "share" ? "share" : "") : one.kind === "raid" ? (answer === "leave" ? "leave" : String(answer).startsWith("send") ? "send" : "") : answer);
 /** His answer, and from now on the same whenever it is asked. { world } or { world, problem }. */
 export const withChoiceAlways = (world, player, id, answer, when) => {
   const one = choicesOf(world).open.find((each) => each.id === id), own = one?.kind === "runner" && standingAnswer(one, answer), next = own && withSomebody(world, one.about, own, when.date);

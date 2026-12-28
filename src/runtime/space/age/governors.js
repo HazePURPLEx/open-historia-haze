@@ -35,6 +35,7 @@ import { LINES } from "./lines.js";
 import { localsAt } from "./locals.js";
 import { nameBy } from "./named.js";
 import { canRun, personOf, whoCanRun } from "./people.js";
+import { couldTake } from "./bands.js";
 import { piratesOn } from "./pirates.js";
 import { isArmed } from "./raids.js";
 import { ageOf, told, withAge } from "./record.js";
@@ -243,14 +244,15 @@ const ideas = (world, day) => {
   return { world: withAge(world, (age) => ({ tree: { ...age.tree, going: age.tree.going.map((one) => (one.name === tech.name ? { ...one, done: Math.min(99.9, one.done + DIALS.idea) } : one)) }, ...told(age, row) })), row };
 };
 // Pirates: whoever governs the place they rob, on Automatic, has a Cruiser of their own (`guard` in their post) keep it safe, and end them once it is known where
-// they live. Never one of his own warships: he may have it where it is for a reason.
+// they live and it is strong enough for them. Never one of his own warships: he may have it where it is for a reason.
 // (`near`: those between his stars, pirates.js, and else those of a region further out. `key`: whose it is to do, "" where nobody there is on Automatic.)
 const pirateJobs = (world, day) => {
   const near = piratesOn(world, day), far = farPiratesOn(world, day), all = [], atOf = (star) => coloniesOf(world, day).find(({ place }) => starAt(place) === star)?.place || worldsRound(star)[0]?.key;
   const road = near && (near.unsafe[0] || near.safe[0]), end = road && (road.to === "sun" ? road.from : road.to);
-  if (road && (near.base || near.unsafe.length)) all.push({ near: true, base: Boolean(near.base), to: near.base || end, at: atOf(end) });
-  if (far && (far.base || !far.guard)) all.push({ near: false, base: Boolean(far.base), to: far.base || far.star, at: atOf(far.star) });
-  return all.map((one) => ({ ...one, key: (one.at && ruleAt(world, one.at).mode === "auto" && governorAt(world, one.at)?.key) || "" })).sort((a, b) => Number(b.base) - Number(a.base));
+  const whose = (at) => (at && ruleAt(world, at).mode === "auto" && governorAt(world, at)?.key) || "", takes = (band, key) => couldTake(world, band, [(key && fleetNamed(world, postOf(world, key).guard)) || { ships: { cruiser: 1 } }], day);
+  if (road) { const at = atOf(end), key = whose(at), base = Boolean(near.base) && takes("pirates", key); if (base || near.unsafe.length) all.push({ near: true, base, to: base ? near.base : end, at, key }); }
+  if (far) { const at = atOf(far.star), key = whose(at), base = Boolean(far.base) && takes("farPirates", key); if (base || !far.guard) all.push({ near: false, base, to: base ? far.base : far.star, at, key }); }
+  return all.sort((a, b) => Number(b.base) - Number(a.base));
 };
 /** Whether a governor's own Cruiser is after those pirates, or being built: nothing for him to do (nextUp.js). */
 export const seesToPirates = (world, near, date) => pirateJobs(world, date).some(({ key, near: of }) => of === near && key && (ageOf(world).yards.some(({ post }) => post === key) || Boolean(fleetNamed(world, postOf(world, key).guard)?.ships.cruiser)));
