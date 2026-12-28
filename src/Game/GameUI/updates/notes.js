@@ -53,6 +53,22 @@ import { RELEASES } from "./notesReleases.js";
 // The updates since the notice existed, newest first (new ones at the top); with the past (notesPast.js) they
 // make UPDATES, newest first by date.
 const NEW_UPDATES = [
+  // Goods for late in space (docs/integration/space-age/next/goods.md).
+  {
+    id: "2026-12-rare-goods",
+    kind: "minor",
+    date: "2026-12-28",
+    banners: [{
+      title: "Rare goods in space",
+      items: [
+        "Worlds you've made green now give living seeds. Sow them on the next one and it turns green sooner.",
+        "Build works beside a black hole and grow crystals that speed up your research.",
+        "Buy star charts to far worlds where somebody lived long ago. Dig up what they left, sell it to whoever bids, or show it at home.",
+        "Every world makes a luxury of its own, and your great cities want them all.",
+        "Turn spare food into feasts for people who want something of their own, and spare fuel into starlight fuel for countries.",
+      ],
+    }],
+  },
   // Religions (docs/integration/religions/README.md).
   {
     id: "2026-12-religions",
