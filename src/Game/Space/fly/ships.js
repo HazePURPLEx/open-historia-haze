@@ -100,8 +100,8 @@ export const MAKE = {
   },
   // Those he found (found.js): their shape is in a file. What is here is where their fire comes out and where they shoot from, as bake.py wrote it down in lengths of ours.
   orionis: (the) => {
-    the.found("orionis"); for (const side of [1, -1]) { the.engine(side * 1.0687, -0.2187, 2.2187, 0.1562, 1.35, BLUE, false); the.engine(side * 0.1937, -0.2437, 2.5, 0.125, 1, BLUE, false); the.muzzle(side * 0.7656, -0.35, -1.02); }
-    return { long: 5 };
+    the.found("orionis"); for (const side of [1, -1]) { the.engine(side * 1.0906, -0.12, 2.2406, 0.1562, 1.35, BLUE, false); the.engine(side * 0.1906, -0.1, 2.3312, 0.1094, 1.2, BLUE, false); the.muzzle(side * 0.7656, -0.35, -1.02); }
+    return { long: 5, legs: [[0, -0.12], [-0.128, 0.2], [0.128, 0.2]] };
   },
   raptor: (the) => {
     the.found("raptor"); for (const side of [1, -1]) { the.engine(side * 0.1609, -0.0641, 0.5344, 0.0562, 1.5, BLUE, false); the.muzzle(side * 0.7219, -0.1031, -0.45); }
@@ -119,7 +119,8 @@ export const MAKE = {
 const flameOf = (all, tint) => new THREE.ShaderMaterial({ ...ADDED, side: THREE.DoubleSide, uniforms: { ...all, tint2: { value: new THREE.Vector3(...tint) } },
   vertexShader: "varying vec3 p, n; varying float t; void main() { t = position.z; vec4 w = modelMatrix * vec4(position, 1.); p = w.xyz; n = normalize(mat3(modelMatrix) * normal); gl_Position = projectionMatrix * viewMatrix * w; }",
   fragmentShader: `varying vec3 p, n; varying float t; uniform vec3 eye, tint2; uniform float burn, seconds; ${NOISE} void main() { float face = abs(dot(normalize(n), normalize(eye - p))), core = smoothstep(.35, 1., face), knots = .72 + .5 * pow(.5 + .5 * cos(t * 26. - .6), 3.) * (1. - t), shake = .85 + .3 * wave(vec3(t * 9. - seconds * 34., seconds * 7., face * 2.)); float a = pow(1. - t, 1.7) * smoothstep(0., .8, face) * knots * shake * burn; gl_FragColor = vec4((tint2 * .8 + vec3(1.) * core * (1. - t) * .7) * a, 0.); }` });
-const discOf = (all, tint) => new THREE.ShaderMaterial({ uniforms: { ...all, tint2: { value: new THREE.Vector3(...tint) } }, vertexShader: "varying vec2 q; void main() { q = position.xy; gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.); }", fragmentShader: "varying vec2 q; uniform vec3 tint2; uniform float burn; void main() { float r = length(q); vec3 c = mix(vec3(1.), tint2, smoothstep(.1, .9, r)) * (.08 + 1.1 * burn) * (1.15 - .55 * r); gl_FragColor = vec4(1. - exp(-c * 1.8), 1.); }" });
+// (`over`: only the light of it, over a mouth the ship has already.)
+const discOf = (all, tint, over) => new THREE.ShaderMaterial({ ...(over ? ADDED : {}), uniforms: { ...all, tint2: { value: new THREE.Vector3(...tint) } }, vertexShader: "varying vec2 q; void main() { q = position.xy; gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.); }", fragmentShader: `varying vec2 q; uniform vec3 tint2; uniform float burn; void main() { float r = length(q); vec3 c = mix(vec3(1.), tint2, smoothstep(.1, .9, r)) * (.08 + 1.1 * burn) * (1.15 - .55 * r); gl_FragColor = vec4(1. - exp(-c * 1.8), 1.)${over ? " * smoothstep(1., .55, r) * smoothstep(.05, .3, burn)" : ""}; }` });
 
 // `make`: another way to make it than its key's, and `paints`: other colours for some plates, both for a design of his own (design.js).
 // `shades`: whether it throws a shadow on itself (not worth it for what is seen from far).
@@ -151,7 +152,7 @@ export const createShip = (key, { shades = true, make = MAKE[key], paints = {} }
       found: (name) => { found.push(putFound(name, { plate: metal, into: (shape, material, { solid: whole }) => { const mesh = plain(shape, material); if (whole) { mesh.layers.enable(1); solids.push(mesh); } to.add(mesh); own.add(shape); return mesh; } })); },
       // (`mouth`: whether it has none of its own yet.)
       engine: (x, y, z, r, long, tint, mouth = true) => {
-        if (mouth) it.add(nozzle(x, y, z, r, r * 1.5), "steel"); const disc = plain(new THREE.CircleGeometry(1, 28), discOf(all, tint)); disc.position.set(x, y, z + r * 0.22); disc.scale.setScalar(r * 0.8); to.add(disc);
+        if (mouth) it.add(nozzle(x, y, z, r, r * 1.5), "steel"); const disc = plain(new THREE.CircleGeometry(1, 28), discOf(all, tint, !mouth)); disc.position.set(x, y, z + r * 0.22); disc.scale.setScalar(r * 0.8); to.add(disc);
         const fire = new THREE.CylinderGeometry(1, 0.1, 1, 24, 14, true); fire.rotateX(-Math.PI / 2); fire.translate(0, 0, 0.5); { const at = fire.attributes.position; for (let n = 0; n < at.count; n += 1) { const t = at.getZ(n), wide = (0.86 + 0.22 * Math.sin(Math.min(1, t * 2.4) * 3.14)) * (1 - t) ** 0.7 + 0.03, r_ = Math.hypot(at.getX(n), at.getY(n)) || 1; at.setXY(n, (at.getX(n) / r_) * wide, (at.getY(n) / r_) * wide); } fire.computeVertexNormals(); }
         const flame = plain(fire, flameOf(all, tint)); flame.position.set(x, y, z + r * 0.9); flame.renderOrder = 5; to.add(flame); engines.push({ flame, r, long }); own.add(fire).add(disc.geometry);
         const shine = lights({ ...all, much: all.burn }, [{ at: [x, y, z + r * 1.6], size: r * 6, tint }]); shine.renderOrder = 6; to.add(shine); own.add(shine.geometry);
@@ -169,7 +170,7 @@ export const createShip = (key, { shades = true, make = MAKE[key], paints = {} }
   const target = new THREE.WebGLRenderTarget(SHADOW, SHADOW, { depthTexture: new THREE.DepthTexture(SHADOW, SHADOW, THREE.FloatType) }), half = made.long * 0.62, camera = new THREE.OrthographicCamera(-half, half, half, -half, 0, half * 4), flat = new THREE.MeshBasicMaterial({ side: THREE.DoubleSide, colorWrite: false }), alone = new THREE.Scene(), way = V(); all.near.value = target.depthTexture; all.reach.value = made.long; camera.layers.set(1); alone.overrideMaterial = flat; alone.matrixWorldAutoUpdate = false;
   if (!shades) all.nearAt.value.makeTranslation(9, 9, 9);
   return {
-    key, group, muzzles, long: made.long,
+    key, group, muzzles, long: made.long, legs: made.legs,
     // `burn`: how hard its engines go, 0 to 1 (more with a boost). `open`: how far its blades are, 0 to 1. `charge`: how hot its gun is. `earth`: the way down to the world he is over, and `below` the colour of the light it sends up.
     set: ({ burn, open = 0, charge = 0, sun, eye, earth, below = null, seconds }) => {
       all.burn.value = Math.min(1.25, burn); all.charge.value = charge; all.sun.value.copy(sun); all.eye.value.copy(eye); all.earth.value.copy(earth); if (below) all.below.value.copy(below); all.seconds.value = seconds; made.opens?.(open);

@@ -3,7 +3,7 @@
 // material, with three legs that come out of it. Measured in lengths of ships.js; whoever holds it makes it larger (way.js FOOT).
 import { Box3, Color, CylinderGeometry, Group, Mesh, MeshStandardMaterial, Raycaster, Vector3 } from "three";
 
-const UP = new Vector3(0, 1, 0), LEGS = [[0, -0.3], [-0.128, 0.2], [0.128, 0.2]], OVER_GROUND = 0.28;
+const UP = new Vector3(0, 1, 0), LEGS = [[0, -0.3], [-0.128, 0.2], [0.128, 0.2]], OVER_GROUND = 0.28; // (`legs` of a ship: where its own come out, in parts of its length, if not there.)
 
 /** `make`: what fly/scene.js craftOf has. Gives { group, stand (how high its middle is over the ground), legs(0 to 1), feet: [[x, z]], hull (its solid shapes), long, half, dispose }. */
 export const createStanding = (make) => {
@@ -15,7 +15,7 @@ export const createStanding = (make) => {
   });
   made.group.updateMatrixWorld(true); for (const mesh of hull) if (!mesh.isInstancedMesh) box.expandByObject(mesh);
   const stand = -box.min.y + OVER_GROUND, ray = new Raycaster(), steel = new MeshStandardMaterial({ color: "#5c6066", roughness: 0.4, metalness: 0.7 }), legs = [], solid = hull.filter((mesh) => !mesh.isInstancedMesh); group.add(made.group);
-  for (const [a, b] of LEGS) {
+  for (const [a, b] of made.legs || LEGS) {
     const x = a * made.long, z = b * made.long; ray.set(new Vector3(x, -9, z), UP); const met = ray.intersectObjects(solid, false)[0], top = (met ? met.point.y : 0) + 0.05, high = top + stand, leg = new Group();
     const bar = new Mesh(new CylinderGeometry(0.013, 0.017, high, 12), steel), foot = new Mesh(new CylinderGeometry(0.05, 0.06, 0.018, 18), steel); bar.position.y = -high / 2; foot.position.y = -high + 0.009; bar.castShadow = foot.castShadow = true; leg.position.set(x, top, z); leg.add(bar, foot); leg.visible = false; group.add(leg); legs.push(leg);
   }
