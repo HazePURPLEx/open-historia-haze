@@ -43,7 +43,9 @@ People on an Ark to a world that is destroyed get out with the others; questions
 
 The Rookery and the Long Winter: Mars, made green, frozen on the map and on its card, both weapons at the Sun on the map, their cards. Taking the shade away, sending it, pirates and wars only in tests.
 
-Not tried: a real graphics card, speed, Reduce motion on the screen, building one from the first day to the last in a played game (only in tests), a ship under way between stars without gates, phones.
+Both on their way between two stars (a trip of seven months, the map near the stars and at the Sun): Space goes on being drawn, each on its road.
+
+Not tried: a real graphics card, speed, Reduce motion on the screen, building one from the first day to the last in a played game (only in tests), phones.
 
 ![The Long Winter before Mars](pictures/long-winter-mars.jpg)
 ![The Rookery at the Sun](pictures/rookery-map.jpg)
