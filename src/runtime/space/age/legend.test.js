@@ -9,6 +9,7 @@ import { choicesFor, holidayNames, homeNamed, legendNews, spotsFor, stoneSaid, w
 import { calledOf, greatDay, hisRenown, legendMood, legendOf, undecided } from "./legendKept.js";
 import { LEGEND_MOST, legendPiece } from "./legendTold.js";
 import { homesOf } from "./news.js";
+import { peoples, youngId } from "./peoples.js";
 import { ageOf, withAge } from "./record.js";
 import { spaceLine } from "./spaceLine.js";
 import { withOfficer } from "./names.js";
@@ -75,4 +76,12 @@ test("the colonies talk of a monument once, and of a holiday the first time they
 test("the AI is told one short line, and nothing before there is a great day", () => {
   assert.equal(legendPiece(game({}, { been: {}, stars: {}, worlds: {} })), ""); const world = withHoliday(later(), "first:mars", { name: "Landing Day" }, when(LATER)).world, text = legendPiece(world);
   assert.match(text, /^What his people remember: .*Landing Day, every 6 May in all his colonies\. $/); assert.ok(text.length <= LEGEND_MOST); assert.ok(spaceLine(world, HIM, { date: LATER }).includes(text.trim()));
+});
+test("the first people he meets, and the first of the young ones, are great days, and the AI isn't told", () => {
+  const [one, two] = peoples(), others = { liss: { kind: "power", knows: "met", seen: "2035-02-01", met: "2035-11-01", marks: [] }, [youngId(two)]: { kind: "young", knows: "met", seen: "2035-12-03", met: "2035-12-03" }, [youngId(one)]: { kind: "young", knows: "met", seen: "2035-12-02", met: "2035-12-02" } };
+  const met = (more) => later({}, { signs: { visit: { on: "2035-11-01", name: "First Light" } }, ...more }), world = met({ others }), days = legendOf(world).filter(({ what }) => what === "met");
+  assert.deepEqual(days.map(({ id, on }) => [id, on]), [["met:liss", "2035-11-01"], ["met:young", "2035-12-02"]]); assert.equal(days[0].says, "You first spoke with the Liss"); assert.ok(days[1].says.includes(one.name)); assert.equal(days[0].place, "mars");
+  assert.equal(calledOf(world), "The first to meet the Liss"); assert.equal(spotsFor(world, days[0], LATER)[0].name, "First Light"); assert.equal(holidayNames(world, days[0]).length, 3);
+  assert.equal(legendPiece(world), legendPiece(met({}))); assert.deepEqual(ids(run(world, LATER, "2037-02-20")).filter((id) => id.startsWith("met")), ["met:liss", "met:young"]);
+  const seen = later({}, { others: { liss: { ...others.liss, knows: "seen", met: "" } } }); assert.ok(!ids(seen).includes("met:liss"));
 });
