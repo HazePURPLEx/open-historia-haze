@@ -30,6 +30,8 @@ import { Toolbar } from "./chat";
 import MapModeSelector from "./MapModeSelector.jsx";
 import "./window/fold.css";
 import { DevModeSign } from "./devMode.jsx";
+import { BESIDE_MENU, useClear, useClearPage } from "./menu/clear.js";
+import { Menu } from "./menu/Menu.jsx";
 import { SpaceHost, SpaceSaid, useSpaceOver, useSpaceShown } from "../Space/SpaceHost.jsx";
 import { openSpace } from "../Space/openSpace.js";
 import { openOnFlat, useFlatMap } from "../PoliticalMap/store.js";
@@ -311,7 +313,7 @@ const WarRoomIcon = () => (
 
 // How far in from the corner it stands while the war room is open: clear of the frame's strips.
 const WAR_ROOM_OPEN_INSET_REM = 1.1;
-const WarRoomButton = ({ open, isMobile, onToggle }) => {
+const WarRoomButton = ({ clear = false, open, isMobile, onToggle }) => {
   const buttonSize = isMobile ? "3rem" : `${WAR_ROOM_BUTTON_REM}rem`;
   const dock = useDockGeometry();
   return (
@@ -326,7 +328,7 @@ const WarRoomButton = ({ open, isMobile, onToggle }) => {
       ...baseStyle,
       // While the war room is open the dock it stood beside is out of sight, so
       // it goes to the corner of the screen, inside the frame round the map.
-      left: `calc(${open ? `${WAR_ROOM_OPEN_INSET_REM}rem` : isMobile ? `${DOCK_LEFT_REM}rem` : dock.besideDockLeft} + ${SAFE_LEFT})`,
+      left: `calc(${open ? `${WAR_ROOM_OPEN_INSET_REM}rem` : isMobile ? `${DOCK_LEFT_REM}rem` : clear ? BESIDE_MENU : dock.besideDockLeft} + ${SAFE_LEFT})`,
       bottom: `calc(${open ? WAR_ROOM_OPEN_INSET_REM : isMobile ? DOCK_BOTTOM_REM + DOCK_HEIGHT_REM + 0.35 : DOCK_BOTTOM_REM}rem + ${SAFE_BOTTOM})`,
       height: buttonSize, width: buttonSize,
       borderRadius: "50%",
@@ -442,7 +444,7 @@ const Main = ({
   const flat = useFlatMap();
   // In his kind of game a country is on its card on the map and on the Power screen, and what the flag button opened is there.
   // (Where his Actions are on Plan and his Projects on Science: hudDock.js.)
-  const joined = useRuntimeState("world", usesPhoneForChats), powered = joined && flat.can;
+  const joined = useRuntimeState("world", usesPhoneForChats), powered = joined && flat.can, clear = useClear();
   const playerActorEpoch=useRuntimeState("game",game=>game?.playerControl?.revision??0);
   const liveGameDate = useRuntimeState("game", selectPlayedDate);
   const liveGameStartDate = useRuntimeState("game", selectPlayedStartDate);
@@ -973,6 +975,19 @@ const Main = ({
   const warRoomShown = isWarRoomOpen && !mainMenuOpen && !hasNoGames;
   const hudStyle = warRoomShown ? HUD_OUT_OF_SIGHT : HUD_IN_SIGHT;
 
+  const openMenu = () => {
+    // A shared game: the drop-down, with the game menu as its first item.
+    if (gameMenuItems({ seats: sharedSeats }).length) {
+      setIsGameMenuDropOpen((open) => !open);
+      return;
+    }
+    setSettingsScope("game");
+    setSettingsInitialSection(null);
+    setIsSettingsOpen(!isSettingsOpen);
+  };
+  const devSign = activeGame?.id && gameEntered && !sharedRole ? <DevModeSign onOpen={() => openCheats({ tool: "dev-mode" })} /> : null;
+  useClearPage(clear && gameEntered && !mainMenuOpen);
+
   return (
     <>
       {showWebGLWarning && <WebGLWarningPopup />}
@@ -988,7 +1003,7 @@ const Main = ({
           setSettingsInitialSection("general");
           setIsSettingsOpen(true);
         }} debugOpen={isDebugConsoleOpen} onOpenDebugConsole={openDebugConsole}
-          sign={activeGame?.id && gameEntered && !sharedRole ? <DevModeSign onOpen={() => openCheats({ tool: "dev-mode" })} /> : null} />
+          clear={clear} sign={devSign} />
         {/* The game's own controls, and with them everything they run (the
             date widget runs the game), are mounted when a game is opened and
             not before: at startup the menu above is all there is. */}
@@ -1004,8 +1019,10 @@ const Main = ({
               topOffset={TOP_BAR_OFFSET}
               onToggleCountry={toggleCountry}
               countryOpen={isCountryOpen}
+              clear={clear}
             />
             <Toolbar
+              clear={clear}
               onOpenAdvisor={openAdvisor}
               advisorOpen={isAdvisorOpen}
               onToggleAdvisor={toggleAdvisor}
@@ -1017,14 +1034,15 @@ const Main = ({
               actionsTab={actionsTab}
             />
             <SpaceSaid />
-            {joined && !isMobile && (isAdvisorOpen || !rightDrawerOpen) && <button type="button" className="oh-advisor-tab" style={advisorDockStyle} aria-expanded={isAdvisorOpen} aria-label={isAdvisorOpen ? "Fold the Advisor away" : "Open the Advisor"} title={isAdvisorOpen ? "Fold away" : "Open"} onClick={toggleAdvisor}><span aria-hidden="true">{isAdvisorOpen ? "›" : "‹"}</span>{!isAdvisorOpen && <b>Advisor</b>}</button>}
-            <MapModeSelector dockStyle={advisorDockStyle} drawerWidth={rightDrawerOpen ? advisorWidth : 0} besideWarRoom={hasFronts} />
+            {clear && !mainMenuOpen && <Menu activePanel={activeBottomPanel} onTogglePanel={toggleBottomPanel} advisorOpen={isAdvisorOpen} onToggleAdvisor={toggleAdvisor} advisorWaits={startForm.waiting} onSettings={openMenu} sign={devSign} />}
+            {joined && !isMobile && (isAdvisorOpen || (!clear && !rightDrawerOpen)) && <button type="button" className="oh-advisor-tab" style={advisorDockStyle} aria-expanded={isAdvisorOpen} aria-label={isAdvisorOpen ? "Fold the Advisor away" : "Open the Advisor"} title={isAdvisorOpen ? "Fold away" : "Open"} onClick={toggleAdvisor}><span aria-hidden="true">{isAdvisorOpen ? "›" : "‹"}</span>{!isAdvisorOpen && <b>Advisor</b>}</button>}
+            <MapModeSelector dockStyle={advisorDockStyle} drawerWidth={rightDrawerOpen ? advisorWidth : 0} besideWarRoom={hasFronts} clear={clear} />
             {!powered && <Other
               dockStyle={advisorDockStyle}
               active={isCountryOpen}
               onToggle={toggleCountry}
             />}
-            <Search mapRef={mapRef} besideWarRoom={hasFronts} panel={activeBottomPanel || (isAdvisorOpen ? "advisor" : "")} />
+            <Search clear={clear} mapRef={mapRef} besideWarRoom={hasFronts} panel={activeBottomPanel || (isAdvisorOpen ? "advisor" : "")} />
             <ForcesPanel
               key={activeGame?.id}
               mapRef={mapRef}
@@ -1043,7 +1061,7 @@ const Main = ({
         )}
       </div>
       {(hasFronts || isWarRoomOpen) && (
-        <WarRoomButton open={warRoomShown} isMobile={isMobile} onToggle={toggleWarRoom} />
+        <WarRoomButton clear={clear} open={warRoomShown} isMobile={isMobile} onToggle={toggleWarRoom} />
       )}
       <Suspense fallback={null}>
         <LazyAfterActionReports />
@@ -1143,18 +1161,9 @@ const Main = ({
       </Presence>
       <SettingsButton
         topOffset={TOP_BAR_OFFSET}
-        hidden={isSettingsOpen || warRoomShown}
+        hidden={isSettingsOpen || warRoomShown || (clear && gameEntered && !mainMenuOpen)}
         expanded={gameMenuItems({ seats: sharedSeats }).length ? isGameMenuDropOpen : undefined}
-        onToggle={() => {
-          // A shared game: the drop-down, with the game menu as its first item.
-          if (gameMenuItems({ seats: sharedSeats }).length) {
-            setIsGameMenuDropOpen((open) => !open);
-            return;
-          }
-          setSettingsScope("game");
-          setSettingsInitialSection(null);
-          setIsSettingsOpen(!isSettingsOpen);
-        }}
+        onToggle={openMenu}
       />
       <GameMenuDropdown
         open={isGameMenuDropOpen && !isSettingsOpen && !warRoomShown}

@@ -273,6 +273,8 @@ export const createShipsOn = (canvas, { onPick = () => {} } = {}) => {
     press: (x, y) => { const hit = hitAt(x, y); if (hit) onPick(hit.what); return Boolean(hit); },
     // Where names were written in the last picture, [[left, top, right, bottom]], for the zoom's own to keep clear of. (Those may lie over a ship.)
     covers: () => words,
+    // Where a fleet of his is in the last picture, or null where it isn't in it.
+    where: (id) => { const hit = hits.find(({ what: one }) => one?.fleet === id || one?.fleets?.includes(id)); return hit ? { x: hit.x, y: hit.y, r: hit.r } : null; },
     destroy: () => { gone = true; sky = null; hits = []; boxes = []; kept.clear(); },
   };
 };

@@ -39,7 +39,7 @@ const NONE = Object.freeze([]), TABS = [["build", "Build"], ["people", "People"]
 export function ColonyCard({ at, world, when, go, ...more }) {
   const id = at.colony, seen = useMemo(() => asColony(world, id, when.date), [world, id, when.date]), colony = seen.id ? colonyBy(seen.world, seen.id) : null;
   if (!colony) return <article><p>{seen.problem || "It is not there any more."}</p><button type="button" className="oh-space-go" onClick={() => go({ colony: "", level: 1 })}>Back</button></article>;
-  return <Colony key={`${id}:${at.pick || ""}`} {...more} {...{ id, when, go, world: seen.world, colony }} wanted={districtOf(at.pick) ? at.pick : ""} opens={at.pick === "people" ? "people" : "build"} />;
+  return <Colony key={`${id}:${at.pick || ""}`} {...more} {...{ id, when, go, world: seen.world, colony }} wanted={districtOf(at.pick) ? at.pick : ""} opens={TABS.some(([key]) => key === at.pick) ? at.pick : "build"} />;
 }
 
 function Colony({ id, world, colony, player, when, said, wanted, opens, go, map, onTree, onFactions, onPeople }) {
@@ -49,7 +49,7 @@ function Colony({ id, world, colony, player, when, said, wanted, opens, go, map,
   const [mine, setMine] = useState({ at: null, what: wanted }), at = mine.at ?? first?.at ?? -1, stands = colony.plots.find((one) => one.at === at), what = mine.what || (at === first?.at ? first.what : stands ? "" : first?.what || "homes");
   const act = (change, done) => void said.write((was) => { const own = asColony(was, id, date); return own.problem ? own : change(own.world, own.id); }, done), says = useRef(said);
   useEffect(() => { says.current = said; });
-  const onPick = useCallback((next) => { says.current.clear(); setTab("build"); setMine({ at: next, what: "" }); }, [setTab, setMine]), { ground } = map, { seed, near } = groundOf(colony), towers = now.stage.rings >= 3, plots = useMemo(() => colony.plots.map((one) => ({ at: one.at, what: standsOn(one, date) || "site" })), [colony, date]);
+  const onPick = useCallback((next) => { says.current.clear(); setTab("build"); setMine({ at: next, what: "" }); map.open?.(); }, [setTab, setMine, map]), { ground } = map, { seed, near } = groundOf(colony), towers = now.stage.rings >= 3, plots = useMemo(() => colony.plots.map((one) => ({ at: one.at, what: standsOn(one, date) || "site" })), [colony, date]);
   useEffect(() => { ground({ seed, near, plots, free: theirs ? NONE : now.free, pick: theirs ? -1 : at, towers, onPick }); }, [ground, seed, near, plots, now.free, at, towers, onPick, theirs]);
   useEffect(() => () => ground(null), [ground]);
   const tabs = TABS.filter(([key]) => key !== "green" || canGreen(colony.place, world));
