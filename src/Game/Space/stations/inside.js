@@ -7,8 +7,8 @@ import { createFinish } from "../walk/finish.js";
 import { createGrass, createGreen } from "../walk/green.js";
 import { createGrain, createStuff } from "../walk/stuff.js";
 import { bend, bendWay } from "./bend.js";
-import { STREET } from "./beyond.js";
-import { createStation } from "./look.js";
+import { streetOut } from "./beyond.js";
+import { createStation, roundStreet } from "./look.js";
 import { LIFT, ROOF, streetOf } from "./street.js";
 
 const LAMPS = 0.12, UP = new Vector3(0, 1, 0);
@@ -52,7 +52,7 @@ export const createHouse = ({ canvas, samples = 4, keep = false }) => {
 export const emptied = (scene) => scene.traverse((mesh) => { mesh.geometry?.dispose(); for (const m of [mesh.material].flat()) if (m) { m.map?.dispose(); m.dispose(); } });
 
 /** `house`: createHouse's. `size`: "wheel" or "twin" (look.js). `r`: how far the street is from the axis; `reach`: how far it is drawn each way, along the rim; `sun`: the way to the Sun, as the wheel stands. */
-export const createInside = ({ house, size = "wheel", r = 125, reach = 128, lifts = [], uses = {}, boards = [], beyond = null, sun = [0.3, 0.6, -0.6], second = false }) => {
+export const createInside = ({ house, size = "wheel", r = 131, reach = 128, lifts = [], uses = {}, boards = [], beyond = null, sun = [0.3, 0.6, -0.6], second = false }) => {
   const { renderer, camera, all, stuff } = house, scene = new Scene();
   const at = streetOf({ from: -reach, to: reach, lifts, uses, boards, ends: true }), town = new Group(), solid = new Mesh(bent(at.shape, r), bentStuff(all, r)); solid.castShadow = solid.receiveShadow = true; solid.frustumCulled = false; town.add(solid); scene.add(town);
   // What is set down many times is bent one by one.
@@ -67,13 +67,13 @@ export const createInside = ({ house, size = "wheel", r = 125, reach = 128, lift
   const put = (mesh, [x, y, z], turn) => { mesh.position.set(...bend(r, [x, y, z])); mesh.quaternion.setFromAxisAngle(Z, x / r).multiply(new Quaternion().setFromAxisAngle(new Vector3(0, 1, 0), turn)); mesh.renderOrder = 6; scene.add(mesh); };
   for (const one of at.signs) for (const face of one.face ? [one.face] : [-1, 1]) { const wide = one.side ? 3.4 : 5, mesh = new Mesh(new PlaneGeometry(wide, wide / 8), new MeshBasicMaterial({ map: signOf(one.text), transparent: true, depthWrite: false })); mesh.material.color.setScalar(1.5); put(mesh, [one.x + (one.face ? 0 : one.side ? face * 0.09 : (face - 1) * -0.5 * 2 * (LIFT + 2.3)), one.y, one.z], (face * Math.PI) / 2); }
   const papers = []; for (const one of at.boards) { const mesh = new Mesh(new PlaneGeometry(2.4, 1.69), new MeshBasicMaterial({ map: boardOf(one.rows) })); papers.push(mesh); mesh.material.color.setScalar(0.95); put(mesh, [one.x - 0.07, one.y, one.z], -Math.PI / 2); }
-  // The rest of the wheel, the spokes and the axis, over the roof. (`second`: he is in the other of its two wheels.)
-  const rest = createStation(size, { shades: false, open: (reach - 5) / r, second }); rest.group.scale.setScalar(1); rest.group.position.set(0, r, size === "twin" ? (second ? -48 : 48) : 0); if (second) rest.group.rotation.z = -Math.PI / 6; forHere(rest.group); scene.add(rest.group); const way = new Vector3(...sun).normalize(), lit = new Vector3();
+  // The rest of the wheel, the spokes and the axis, over the roof. (`second`: he is in the other of its two streets.)
+  const rest = createStation(size, { shades: false, open: (reach - 5) / r, second, filled: (group) => forHere(group) }); rest.group.scale.setScalar(1); rest.group.position.set(0, r, 0); forHere(rest.group); scene.add(rest.group); const way = new Vector3(...sun).applyQuaternion(roundStreet(size, second)).normalize(), lit = new Vector3();
   // Its own day: lamps along the ridge, soft light from all sides, and the warm light of the bar.
   const light = new DirectionalLight(new Color(1, 0.95, 0.86), 2.5); light.castShadow = true; light.shadow.mapSize.set(4096, 4096); light.shadow.bias = -0.0003; light.shadow.normalBias = 0.05; Object.assign(light.shadow.camera, { left: -95, right: 95, top: 40, bottom: -40, near: 1, far: 200 }); light.position.copy(all.toSun.value).multiplyScalar(90); light.shadow.camera.up.set(0, 0, 1); scene.add(light, light.target, new AmbientLight(0xffffff, 0.12));
   scene.environment = house.env; scene.environmentIntensity = 0.9;
   for (const [n, one] of at.glows.entries()) if (n % 2 === 0 && n < 6) { const lit = new PointLight(new Color(1, 0.72, 0.42), 16, 9, 2); lit.position.set(...bend(r, [one.x, one.y, one.z])); scene.add(lit); }
-  const eye = new Quaternion(), look = new Quaternion(), RIGHT = new Vector3(1, 0, 0); let shaded = false;
+  const out = streetOut(size, second), eye = new Quaternion(), look = new Quaternion(), RIGHT = new Vector3(1, 0, 0); let shaded = false;
   return {
     scene, at, r, /** Where every point of it is while the street is flat. */ flat: at.shape.attributes.flatAt.array, bend: (v) => bend(r, v), lean: (x) => lean.setFromAxisAngle(Z, x / r).clone(), town,
     /** The eyes at a place of the flat street, looking `turn` round (0: across it, to -z) and `up`. */
@@ -83,7 +83,7 @@ export const createInside = ({ house, size = "wheel", r = 125, reach = 128, lift
     /** What hangs on its boards is another now. */
     board(rows) { for (const mesh of papers) { mesh.material.map.dispose(); mesh.material.map = boardOf(rows); } },
     /** `seconds`: how long the wheel has turned, so far as what hangs outside shows it. `fresh`: the shadows are drawn again. */
-    render(seconds = 0, fresh = false) { const a = -seconds; lit.copy(way).applyAxisAngle(Z, a); if (beyond) { if (beyond.parent !== scene) scene.add(beyond); beyond.position.copy(camera.position); beyond.material.uniforms.spin.value = a; beyond.material.uniforms.how.value = STREET; } rest.set({ sun: lit, eye: camera.position, earth: lit.clone().negate(), seconds: 0 }); if (fresh || !shaded) { renderer.shadowMap.needsUpdate = true; shaded = true; } return house.draw(scene); },
+    render(seconds = 0, fresh = false) { const a = -seconds; lit.copy(way).applyAxisAngle(Z, a); if (beyond) { if (beyond.parent !== scene) scene.add(beyond); beyond.position.copy(camera.position); beyond.material.uniforms.spin.value = a; beyond.material.uniforms.how.value = out; } rest.set({ sun: lit, eye: camera.position, earth: lit.clone().negate(), seconds: 0 }); if (fresh || !shaded) { renderer.shadowMap.needsUpdate = true; shaded = true; } return house.draw(scene); },
     dispose() { if (beyond?.parent === scene) scene.remove(beyond); scene.remove(rest.group); rest.dispose(); emptied(scene); },
   };
 };

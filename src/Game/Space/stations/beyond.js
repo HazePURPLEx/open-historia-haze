@@ -1,13 +1,14 @@
 /*! Open Historia — what hangs in space round a station, for whoever looks out of it © 2026 Nicholas Krol, AGPL-3.0-or-later (see LICENSE). */
-// The flight's own picture (fly/scene.js) from where the station hangs, drawn once on the six sides of a box, as the street sees it: x along the rim, y up to the axis, z along it. The harbour, whose mouth looks along -x, turns it by HALL.
+// The flight's own picture (fly/scene.js) from where the station hangs, drawn once on the six sides of a box, as the station stands: up is y, its harbour at -z. The harbour, whose mouth looks along -x, turns it by HALL, a street by streetOut.
 import { BackSide, CanvasTexture, LinearFilter, Matrix3, Matrix4, Mesh, Quaternion, ShaderMaterial, SphereGeometry, Vector3, WebGLRenderer } from "three";
 import { craftOf, createFly } from "../fly/scene.js";
+import { roundStreet } from "./look.js";
 import { hangs, OVER } from "./near.js";
 
 const V = (a) => new Vector3(...a);
 const FACES = [[[0, 0, 1], [0, 1, 0], [1, 0, 0]], [[0, 0, -1], [0, 1, 0], [-1, 0, 0]], [[1, 0, 0], [0, 0, 1], [0, 1, 0]], [[1, 0, 0], [0, 0, -1], [0, -1, 0]], [[-1, 0, 0], [0, 1, 0], [0, 0, 1]], [[1, 0, 0], [0, 1, 0], [0, 0, -1]]]; // (right, up, ahead)
 
-/** `place`: what fly/places.js placeToFly gives; `mark`: where the station hangs there, { lng, lat }; `side`: how many points each side has. Gives { mesh, sun: the way to the Sun as the street sees it }. */
+/** `place`: what fly/places.js placeToFly gives; `mark`: where the station hangs there, { lng, lat }; `side`: how many points each side has. Gives { mesh, sun: the way to the Sun as the station stands }. */
 export const createBeyond = ({ place, mark, side = 1024 }) => {
   const a = (mark.lng * Math.PI) / 180, b = (mark.lat * Math.PI) / 180, ball = place.balls[0], { at, turn } = hangs(V([Math.sin(a) * Math.cos(b), Math.sin(b), Math.cos(a) * Math.cos(b)]), ball.r + ball.low + OVER);
   const canvas = document.createElement("canvas"), renderer = new WebGLRenderer({ canvas, preserveDrawingBuffer: true }), fly = createFly(canvas, { place: { ...place, marks: [], from: "" }, craft: craftOf("kestrel"), on: renderer }), sheet = document.createElement("canvas"), pen = sheet.getContext("2d"); sheet.width = side * 3; sheet.height = side * 2; fly.size(side, side, 1);
@@ -17,4 +18,6 @@ export const createBeyond = ({ place, mark, side = 1024 }) => {
   return { mesh, sun: V(place.sun).applyQuaternion(turn.clone().invert()).toArray(), dispose: () => { map.dispose(); mesh.geometry.dispose(); mesh.material.dispose(); } };
 };
 /** How the harbour stands in the station: along x where the station's axis is along z, its mouth at -x. */
-export const HALL = new Matrix3().setFromMatrix4(new Matrix4().makeRotationY(-Math.PI / 2)), STREET = new Matrix3();
+export const HALL = new Matrix3().setFromMatrix4(new Matrix4().makeRotationY(-Math.PI / 2));
+/** The same for a street of it: as it lies round whoever stands there, the way out to space. */
+export const streetOut = (size, second) => new Matrix3().setFromMatrix4(new Matrix4().makeRotationFromQuaternion(roundStreet(size, second).invert()));

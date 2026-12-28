@@ -1,31 +1,30 @@
 /*! Open Historia — flying near a station: where it hangs, what of it is in the way, and how a ship comes into it © 2026 Nicholas Krol, AGPL-3.0-or-later (see LICENSE). */
-// Sums only. A station's own places are in metres as look.js draws it: its axis along z, its harbour at the front (-z). The flight counts in lengths of METRES each.
+// Sums only. A station's own places are in metres as look.js draws it: up is y, its harbour at the front (-z). The flight counts in lengths of METRES each.
 import { Matrix4, Quaternion, Vector3 } from "three";
 import { METRES } from "../../../runtime/space/shipSizes.js";
-import { HARBOURS, STATIONS } from "./look.js";
+import { HARBOURS, SPUN, STATIONS } from "./look.js";
 
-const TAU = Math.PI * 2, V = (x = 0, y = 0, z = 0) => new Vector3(x, y, z), clamp = (v, low, high) => Math.max(low, Math.min(high, v));
+const HARBOUR = (size) => -HARBOURS[size].z;
+const TAU = Math.PI * 2, RIGHT = Math.PI / 180, V = (x = 0, y = 0, z = 0) => new Vector3(x, y, z), clamp = (v, low, high) => Math.max(low, Math.min(high, v));
 // How high it hangs over the lowest a ship can fly, and how near he has to come before he can dock: beyond half of its own width.
 export const OVER = 60, REACH = 75;
 
-// What it is made of, for whoever would fly through it. `rings`: a wheel, its street `r` from the axis; `rods`: round things along the axis; `slabs`: [x, y, z, and half of each].
-const wheel = (r, z, high, wide, axle) => ({ r: r + 4.5 - high * 0.5, z, up: high * 0.5 + 4.5, wide: wide + 1, axle, top: r - high });
-const sails = (z, long, wide, off) => [1, -1].map((side) => [0, side * (off + long / 2), z, wide + 5, long / 2, 4]);
+// What it is made of, for whoever would fly through it, in metres. `rounds`: round things about its upright axis, [from how far out, to how far out, how low, how high]; `beams`: long things that stand out from it, [the way it goes, from how far out, to how far out, half as wide, how low, how high, how far beside the axis];
+// those of `turning` go round with its ring; `rods`: round things along z; `slabs`: [x, y, z, and half of each].
+const each = (ways, ...rest) => ways.map((way) => [way, ...rest]);
 const BUILT = Object.freeze({
-  outpost: { rings: [], rods: [[2.4, -23.4, 27]], slabs: [[0, 5.5, 0, 53, 2, 2], ...[-41, 41].flatMap((x) => [1, -1].map((up) => [x, 5.5 + up * 19, 0, 13, 18, 1])), [-15, 5.5, 13, 7, 1, 10], [15, 5.5, 13, 7, 1, 10], [0, 0, -11.5, 13, 2.2, 2.2], [0, 0, 5.5, 13, 2.2, 2.2]], turns: 0 },
-  wheel: { rings: [wheel(125, 0, 24, 26, 17)], rods: [[HARBOURS.wheel.r * 1.12, HARBOURS.wheel.z, HARBOURS.wheel.z + HARBOURS.wheel.deep + 4], [12, -38, 108], [18, -10, 10]], slabs: [...sails(85, 92, 26, 22), [0, 0, 52, 80, 1, 13]], turns: STATIONS.wheel.turns },
-  twin: { rings: [wheel(250, -48, 30, 34, 28), wheel(250, 48, 30, 34, 28)], rods: [[HARBOURS.twin.r * 1.12, HARBOURS.twin.z, HARBOURS.twin.z + HARBOURS.twin.deep + 4], [22, -110, 254], [29, -58, -38], [29, 38, 58]], slabs: [...sails(200, 210, 52, 34), ...sails(236, 210, 52, 34), [0, 0, 150, 138, 1, 13]], turns: STATIONS.twin.turns },
+  outpost: { rods: [[2.4, -23.4, 27]], slabs: [[0, 5.5, 0, 53, 2, 2], ...[-41, 41].flatMap((x) => [1, -1].map((up) => [x, 5.5 + up * 19, 0, 13, 18, 1])), [-15, 5.5, 13, 7, 1, 10], [15, 5.5, 13, 7, 1, 10], [0, 0, -11.5, 13, 2.2, 2.2], [0, 0, 5.5, 13, 2.2, 2.2]] },
+  wheel: { rounds: [[107, 136, -28, 28], [0, 66, -14, 11], [0, 32, -80, 42], [0, 20, -136, 84], [0, 6, -222, 120]], beams: each([0, 180], 20, HARBOUR("wheel"), 23, -73, -27), turning: each([42.5, 93, 125, 155.5, 234, 267.5, 333.5], 60, 112, 9, -9, 9).concat(each([44, 122.5, 237, 324], 130, 177, 13, -20, 20)) },
+  twin: { rounds: [[204, 271, -44, 42], [0, 82, -56, 58], [0, 60, -150, 92], [0, 42, -196, 138], [0, 27, -239, 199]], beams: [...each([0, 90, 180, 270], 60, 212, 24, -48, 26), ...[[45, 26.4], [135, -26.4], [225, 26.4], [315, -26.4]].map(([way, off]) => [way, 260, HARBOUR("twin"), 38, -45, 48, off])] },
 });
 const slab = (x, y, z, a, b, c) => { const p = Math.abs(x) - a, q = Math.abs(y) - b, s = Math.abs(z) - c; return Math.hypot(Math.max(p, 0), Math.max(q, 0), Math.max(s, 0)) + Math.min(Math.max(p, q, s), 0); };
 /** How far a place is from the nearest of it, in metres; under 0 inside. `seconds`: how long its wheels have turned. */
 export const offOf = (size, { x, y, z }, seconds = 0) => {
-  const { rings, rods, slabs, turns } = BUILT[size], out = Math.hypot(x, y); let best = Infinity;
-  for (const [n, one] of rings.entries()) {
-    best = Math.min(best, slab(out - one.r, 0, z - one.z, one.up, 1, one.wide));
-    // (Its six spokes, wherever they have turned to.)
-    const step = TAU / 6, a = Math.atan2(y, x) - (n ? step / 2 : 0) - (seconds / turns) * TAU * (n ? -1 : 1), off = a - Math.round(a / step) * step; best = Math.min(best, slab(out * Math.cos(off) - (one.top + one.axle) / 2, out * Math.sin(off), z - one.z, (one.top - one.axle) / 2, 5, 8));
-  }
-  for (const [r, from, to] of rods) best = Math.min(best, slab(out, 0, z - (from + to) / 2, r, 1, (to - from) / 2));
+  const { rounds = [], beams = [], turning = [], rods = [], slabs = [] } = BUILT[size], out = Math.hypot(x, z); let best = Infinity;
+  for (const [hole, to, low, high] of rounds) { const from = hole || -to; best = Math.min(best, slab(out - (from + to) / 2, y - (low + high) / 2, 0, (to - from) / 2, (high - low) / 2, 1e6)); }
+  // (The model's own ways round: SPUN of look.js turns them to where they are.)
+  if (rounds.length) { const way = Math.atan2(-z, x), { turns } = STATIONS[size], still = SPUN[size] * RIGHT; for (const [list, a] of [[beams, still], [turning, still + (turns ? (seconds / turns) * TAU : 0)]]) for (const [is, from, to, half, low, high, off = 0] of list) { const at = way - a + is * RIGHT; best = Math.min(best, slab(out * Math.cos(at) - (from + to) / 2, y - (low + high) / 2, -out * Math.sin(at) - off, (to - from) / 2, (high - low) / 2, half)); } }
+  for (const [r, from, to] of rods) best = Math.min(best, slab(Math.hypot(x, y), 0, z - (from + to) / 2, r, 1e6, (to - from) / 2));
   for (const [cx, cy, cz, ...half] of slabs) best = Math.min(best, slab(x - cx, y - cy, z - cz, ...half));
   return best;
 };
@@ -51,7 +50,7 @@ export const keepOff = (station, one, r, seconds) => {
 export const clearOf = (station, rock) => { const least = halfOf(station.size) * 3 + rock.r; way.copy(rock.at).sub(station.at); const off = way.length(); if (off >= least) return false; if (off < 1e-6) way.set(0, 1, 0); way.normalize(); rock.at.copy(station.at).addScaledVector(way, least); const into = rock.way.dot(way); if (into < 0) rock.way.addScaledVector(way, -into); return true; };
 
 /** Where a ship lies when it has docked, how it comes to it, and where it is when it has just left: in metres, as the station stands. `long`: of the ship. */
-export const berthOf = (size, long) => { const { z, deep } = HARBOURS[size] || { z: -23.4 - long / 2, deep: 0 }; return { front: V(0, 0, (HARBOURS[size] ? z : -23.4) - 70 - long), berth: V(0, 0, deep ? z + deep * 0.5 : z), out: V(0, 0, (HARBOURS[size] ? z : -23.4) - 330) }; };
+export const berthOf = (size, long) => { const { x, y, z, deep } = HARBOURS[size] || { x: 0, y: 0, z: -23.4 - long / 2, deep: 0 }, mouth = HARBOURS[size] ? z : -23.4; return { front: V(x, y, mouth - 70 - long), berth: V(x, y, deep ? z + deep * 0.5 : z), out: V(x, y, mouth - 330) }; };
 const soft = (t) => t * t * (3 - 2 * t);
 /** The ship brings itself in: from where it is to before the harbour, and then slowly straight in. Gives `step(dt)`: { at, turn, done: 0 to 1, slow }, in the flight's lengths. */
 export const createGlide = (station, { at, turn, way: going, long }) => {

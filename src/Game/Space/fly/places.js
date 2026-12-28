@@ -6,6 +6,7 @@ import { landsOn } from "../../../runtime/space/age/lands.js";
 import { NOVA } from "../../../runtime/space/age/novaWorld.js";
 import { starOf, worldsRound } from "../../../runtime/space/age/stars.js";
 import { groundName, placeAt, placeSaid } from "../../../runtime/space/places.js";
+import { modelsReady } from "../stations/models.js";
 import { airOf, skinOf } from "../globes.js";
 import { loadMaps, loadSkin } from "../world/worldMaps.js";
 import { heavensOf } from "../walk/heavens.js";
@@ -38,6 +39,7 @@ function* skinned(key) { const w = 640, h = 320, given = { w, h, data: new Uint8
 /** `place`: "earth" or a place of places.js; `bars`: how green it is, 0 to 1 (worldLook.js barsNow); `marks`: [{ key, name, lng, lat, dock }], what he can land at; `over`: the key of the one he begins over, or `spot`: where, { lng, lat };
     `towns`: the Earth's, [[lng, lat, people]]; `home`: how it looks as the home of some people he has met (runtime/space/age/homes.js), if it is one. (`from`, in what it gives: the station his ship is docked at.) */
 export const placeToFly = async ({ place, bars, marks = [], over = "", spot = null, towns = [], home = "" }) => {
+  await modelsReady(marks.filter((one) => one.dock).map((one) => one.size));
   const clouds = (await loadMaps("mars")).clouds, first = spot || marks.find(({ key }) => key === over) || marks[0], docked = !spot || spot.landed ? marks.find((one) => one.dock && one.key === over)?.key || "" : "";
   if (place === "earth") { const begin = beginOver({ lng: first?.lng ?? -34, lat: first?.lat ?? 22 }, EARTH, 105); return { place, from: docked, name: "the Earth", balls: [{ r: EARTH, low: 28, km: KM }], earth: { maps: await earthMaps(clouds), towns }, begin, sun: begin.sun, sunny: 1, sunSize: 1, marks }; }
   const worn = homeBars(home)?.near; if (worn) bars = worn;

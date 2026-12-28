@@ -12,7 +12,7 @@ import { STATIONS } from "./look.js";
 
 export const SEES = 65; const TALKS = 42, NEAR = 3.4, ROOM = 0.55, HOP = 9.81, half = (v) => Math.max(-1, Math.min(1, v));
 // How far its street is from the axis, how far along it one can go, and where the lifts of its spokes come down (as look.js draws them).
-const RINGS = Object.freeze({ wheel: { r: 125, reach: 128, streets: 1 }, twin: { r: 250, reach: 154, streets: 2 } });
+const RINGS = Object.freeze({ wheel: { r: 131, reach: 128, streets: 1 }, twin: { r: 250, reach: 154, streets: 2 } });
 /** What each counter is called over its door, and which of them stand in which street. */
 export const COUNTERS = Object.freeze({ bar: "Bar", market: "Market", mend: "Workshop", bed: "Rooms", yard: "Yard" });
 export const streetsOf = (size, does) => { const has = Object.keys(COUNTERS).filter((one) => does.includes(one)); return RINGS[size].streets < 2 ? [has] : [has.filter((one) => one !== "yard"), has.filter((one) => ["yard", "market", "bar"].includes(one)).sort((a) => (a === "yard" ? -1 : 0))]; };
@@ -71,7 +71,7 @@ export const createAboard = ({ canvas, size, does, craft = null, beyond = null, 
       // (The people are moved as if all were flat, so they are told where he is in the same way.)
       const e = flat.matrixWorld.elements; e[12] = eye[0]; e[13] = eye[1]; e[14] = eye[2]; e[8] = -Math.sin(me.turn); e[9] = 0; e[10] = Math.cos(me.turn); for (const one of room.people.all) room.draw.stand(one.view.group.parent, one.x); room.people.step(dt, { threat: null, camera: flat, reach: 70 });
     },
-    draw() { shadows += 1; return room.draw.render(calm ? 0 : seconds * (Math.PI * 2 / STATIONS[size].turns), shadows % 3 === 1); },
+    draw() { shadows += 1; return room.draw.render(calm || !STATIONS[size].turns ? 0 : seconds * (Math.PI * 2 / STATIONS[size].turns), shadows % 3 === 1); },
     size: (w, h, dots) => house.size(w, h, dots), get gone() { return gone; },
     dispose() { gone = true; for (const one of rooms.values()) { one.people.dispose(); one.draw.dispose(); } rooms.clear(); beyond?.dispose(); house.dispose(); },
   };

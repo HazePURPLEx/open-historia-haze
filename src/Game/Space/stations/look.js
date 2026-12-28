@@ -1,27 +1,21 @@
 /*! Open Historia — the stations he builds, seen from outside © 2026 Nicholas Krol, AGPL-3.0-or-later (see LICENSE). */
-// Made in the plates of the ships he flies (fly/ships.js), in metres, and set down so that a ship of his is as large beside one as it really is (runtime/space/shipSizes.js). The axis lies along z and ships come in at its front (-z). What turns is a part of its own (`turns`).
+// Made in the plates of the ships he flies (fly/ships.js), in metres, and set down so that a ship of his is as large beside one as it really is (runtime/space/shipSizes.js). Up is y, and ships come in at its front (-z).
 import * as THREE from "three";
 import { METRES } from "../../../runtime/space/shipSizes.js";
 import { createShip } from "../fly/ships.js";
 import { box, solid, tube } from "../fly/shapes.js";
+import { dressed, modelOf, paintOf } from "./models.js";
 
 export const METRE = 1 / METRES;
 const TAU = Math.PI * 2, WHITE = [1, 0.93, 0.8], RED = [1, 0.22, 0.16], GREEN = [0.3, 1, 0.45];
 const SKIN = { rough: 0.46, metal: 0.35, seams: 0.4 };
-// Under its glass the street is lit: lawns, roofs and paths, seen small, between the ribs of the roof.
-const STREET = `{ float r_ = length(o.xy), turn_ = atan(o.y, o.x) * r_, side_ = o.z; vec2 lot = vec2(turn_ / 17., side_ / 9.), id_ = floor(lot), in_2 = abs(fract(lot) - .5); float luck_ = dice(vec3(id_, 4.)), path_ = smoothstep(6.4, 5.6, abs(side_));
-  vec3 lawn = mix(vec3(.045, .07, .025), vec3(.10, .12, .05), wave(vec3(turn_ * .3, side_ * .3, 2.))), roof_ = mix(vec3(.42, .40, .37), vec3(.28, .22, .17), step(.6, luck_)); vec3 s_ = mix(lawn, roof_, step(.3, luck_) * step(max(in_2.x, in_2.y), .4)); s_ = mix(s_, vec3(.36, .33, .29), path_); s_ *= .75 + .5 * wave(vec3(turn_ * .9, side_ * .9, 8.));
-  float rib_ = max(smoothstep(.44, .47, abs(fract(turn_ / 8.) - .5)), smoothstep(.45, .485, abs(fract(side_ / 7.) - .5))), slant_ = pow(max(0., dot(f, v)), .6); own += s_ * vec3(1., .95, .86) * 1.5 * (1. - rib_ * .85) * slant_; c = mix(vec3(.015, .02, .026), vec3(.3, .31, .33), rib_); rough = mix(.08, .4, rib_); }`;
 const CELLS = "{ vec2 g_ = abs(fract(o.xy / vec2(1.6, 2.4)) - .5); vec2 w_ = fwidth(o.xy / vec2(1.6, 2.4)); float l_ = mix(smoothstep(.47 - max(w_.x, w_.y), .47 + max(w_.x, w_.y) * .5, max(g_.x, g_.y)), .1, smoothstep(.12, .4, max(w_.x, w_.y))); c = mix(vec3(.022, .042, .15), vec3(.34, .35, .37), l_ * .7); rough = .45; own += c * tint * abs(dot(f, sun)) * .8; }";
 export const PAINTS = {
-  shell: { ...SKIN, paint: [0.46, 0.465, 0.475], plates: 0.16 }, shade: { ...SKIN, paint: [0.3, 0.315, 0.335], plates: 0.2 }, homes: { ...SKIN, paint: [0.37, 0.38, 0.395], plates: 0.09, lamps: 17, lamp: [1, 0.8, 0.54] }, frame: { ...SKIN, paint: [0.36, 0.375, 0.4], plates: 0.5, metal: 0.6 },
+  shell: { ...SKIN, paint: [0.46, 0.465, 0.475], plates: 0.16 }, shade: { ...SKIN, paint: [0.3, 0.315, 0.335], plates: 0.2 }, frame: { ...SKIN, paint: [0.36, 0.375, 0.4], plates: 0.5, metal: 0.6 },
   foil: { paint: [0.55, 0.36, 0.12], rough: 0.34, metal: 0.85, plates: 0.4, seams: 0.3 }, cold: { paint: [0.78, 0.79, 0.8], rough: 0.5, metal: 0.05, plates: 0.3, seams: 0.5 }, cells: { paint: [0.02, 0.03, 0.08], rough: 0.2, metal: 0.3, plates: 0.1, seams: 0, more: CELLS },
-  street: { paint: [0.1, 0.1, 0.1], rough: 0.1, metal: 0.1, plates: 0.1, seams: 0, more: STREET }, inside: { paint: [0.32, 0.33, 0.34], rough: 0.6, metal: 0.2, plates: 0.3, seams: 0.5, more: "own += c * vec3(1., .9, .72) * .75;" }, module: { paint: [0.55, 0.55, 0.54], rough: 0.55, metal: 0.1, plates: 0.35, seams: 0.45 }, dim: { paint: [0.1, 0.105, 0.115], rough: 0.6, metal: 0.4, plates: 0.4, seams: 0.4 }, strip: { paint: [0.9, 0.8, 0.6], rough: 0.5, metal: 0, plates: 1, seams: 0, glows: [1.5, 1.25, 0.9] },
+  inside: { paint: [0.32, 0.33, 0.34], rough: 0.6, metal: 0.2, plates: 0.3, seams: 0.5, more: "own += c * vec3(1., .9, .72) * .75;" }, module: { paint: [0.55, 0.55, 0.54], rough: 0.55, metal: 0.1, plates: 0.35, seams: 0.45 }, dim: { paint: [0.1, 0.105, 0.115], rough: 0.6, metal: 0.4, plates: 0.4, seams: 0.4 }, strip: { paint: [0.9, 0.8, 0.6], rough: 0.5, metal: 0, plates: 1, seams: 0, glows: [1.5, 1.25, 0.9] },
 };
 
-// A piece of a wheel between two angles: `line` is its section, [[how far out, z], …].
-const arc = (line, from, to, steps) => solid(Array.from({ length: steps + 1 }, (_, n) => { const a = from + ((to - from) * n) / steps; return line.map(([r, z]) => [Math.cos(a) * r, Math.sin(a) * r, z]); }));
-const round = (r, z0, z1, sides = 40, r2 = r) => tube(0, 0, z0, z1, r, r2, sides).toNonIndexed();
 // A long beam of four rails with braces, from one point to another along x, y or z.
 const truss = (the, plate, { along = 0, from, to, at = [0, 0], wide = 3, step = wide }) => {
   const rails = [], many = Math.round((to - from) / step), spot = (t, i, j) => { const p = [0, 0, 0], [u, v] = [0, 1, 2].filter((n) => n !== along); p[along] = t; p[u] = at[0] + (i * wide) / 2; p[v] = at[1] + (j * wide) / 2; return p; }, R = wide * 0.045;
@@ -49,29 +43,6 @@ const outpost = (the) => {
   return { wide: 104 };
 };
 
-// A wheel that turns, so that whoever lives in it has their weight: homes and streets inside its rim, lifts in its spokes. `r`: from the axis to the street.
-const wheel = (the, { r, z = 0, wide = 26, high = 24, pieces = 12, spokes = 6, axle = 15, open = 0 }) => {
-  const it = the.part(), step = TAU / pieces, gap = 1.1 / r; it.group.position.z = z;
-  const shell = [[r + 7, -wide * 0.62], [r + 9, 0], [r + 7, wide * 0.62], [r + 1, wide], [r - high * 0.45, wide], [r - high * 0.62, wide * 0.94], [r - high * 0.62, -wide * 0.94], [r - high * 0.45, -wide], [r + 1, -wide]];
-  const roof = [[r - high * 0.6, -wide * 0.86], [r - high * 0.88, -wide * 0.5], [r - high, 0], [r - high * 0.88, wide * 0.5], [r - high * 0.6, wide * 0.86]];
-  for (let n = 0; n < pieces; n += 1) {
-    // (`open`: how far each way from the lowest point it is left out, where inside.js draws the street itself.)
-    if (open && Math.abs(((((n + 0.5) * step + Math.PI / 2 + Math.PI) % TAU) + TAU) % TAU - Math.PI) < open) continue;
-    const from = n * step + gap, to = (n + 1) * step - gap, body = it.add(arc(shell, from, to, 10), "homes"); it.add(arc(roof, from, to, 12), "street");
-    it.studs(body, 90, 1.7, (p, m) => m.x * p.x + m.y * p.y > 0.2 * r, "shade"); it.studs(body, 60, 1.5, (p, m) => m.x * p.x + m.y * p.y > 0.2 * r, "shell"); it.studs(body, 40, 1.3, (p, m) => Math.abs(m.z) > 0.9, "shade");
-    // The collar where two pieces meet, and a band of paler plates along each side.
-    it.add(arc(shell.map(([a, b]) => [a + (a > r - 5 ? 0.9 : -0.7), b * 1.03]), (n + 1) * step - gap * 2.1, (n + 1) * step + gap * 2.1, 2), "shell");
-    for (const side of [-1, 1]) it.add(arc([[r - 6.4, side * (wide + 0.1)], [r - 6.4, side * (wide + 1)], [r - 3.6, side * (wide + 1)], [r - 3.6, side * (wide + 0.1)]], from + gap, to - gap, 10), "shell");
-    it.lamp(Math.cos((n + 1) * step) * (r + 10.5), Math.sin((n + 1) * step) * (r + 10.5), 0, 7, n % 2 ? RED : WHITE);
-  }
-  for (let n = 0; n < spokes; n += 1) {
-    const s = it.part(); s.group.rotation.z = (n * TAU) / spokes; const top = r - high * 0.9, lift = solid([[axle - 1, 3.6], [axle + 8, 3.2], [top - 10, 3.2], [top - 2, 4.6], [top + 1, 4.6]].map(([x, k]) => Array.from({ length: 10 }, (_, m) => { const a = ((m + 0.5) / 10) * TAU; return [x, Math.cos(a) * k, Math.sin(a) * k]; })));
-    s.add(lift, "homes"); s.studs(lift, 90, 1.5, (p) => p.x > axle + 6 && p.x < top - 6, "shade"); for (const side of [-1, 1]) truss(s, "frame", { along: 0, from: axle, to: top - 4, at: [0, side * 6.4], wide: 2, step: 4 });
-    for (let k = 1; k < 5; k += 1) s.add(box(axle + (k * (top - axle)) / 5, 0, 0, 1.6, 8.2, 14.6), "shell");
-  }
-  it.add(round(axle + 1.4, -9, 9, 48), "shell"); it.add(round(axle + 2.2, -6.4, -5, 48), "shade"); it.add(round(axle + 2.2, 5, 6.4, 48), "shade");
-  return it;
-};
 // The harbour at the front of the axis: a mouth that ships come in by, lit all the way, and berths outside it.
 const harbour = (the, z, r = 14, deep = 34) => {
   const mouth = [[r, z], [r * 1.12, z + 2], [r * 1.12, z + deep], [r * 0.86, z + deep + 4]], ring = (a) => Array.from({ length: 48 }, (_, n) => [Math.cos((n / 48) * TAU) * a[0], Math.sin((n / 48) * TAU) * a[0], a[1]]);
@@ -83,22 +54,32 @@ const harbour = (the, z, r = 14, deep = 34) => {
   for (let n = 0; n < 8; n += 1) { const a = ((n + 0.5) / 8) * TAU, long = box(0, inner - 0.4, z + deep / 2, 1.1, 0.4, deep - 6); long.rotateZ(a); the.add(long, "strip"); }
   for (let n = 0; n < 16; n += 1) { const a = (n / 16) * TAU; the.lamp(Math.cos(a) * r * 1.02, Math.sin(a) * r * 1.02, z - 0.6, 3.2, n % 4 ? WHITE : GREEN); } the.lamp(0, 0, z + deep - 8, 26, WHITE);
 };
-const spine = (the, from, to, r) => { const body = the.add(round(r, from, to, 40), "homes"); the.studs(body, 160, 2.4, (p, n) => Math.abs(n.z) < 0.5, "shade"); for (let z = from + 8; z < to - 4; z += 14) the.add(round(r * 1.07, z, z + 1.8, 40), "shell"); };
-const sails = (the, z, { many = 2, long = 92, wide = 26, off = 22 } = {}) => { for (const side of [-1, 1]) { truss(the, "frame", { along: 1, from: side > 0 ? 8 : -off - long, to: side > 0 ? off + long : -8, at: [0, z], wide: 4, step: 4 }); for (let n = 0; n < many; n += 1) for (const out of [-1, 1]) for (let k = 0; k < 3; k += 1) the.add(box(out * (wide / 2 + 4), side * (off + (long / 3) * (k + 0.5)), z + n * 3, wide, long / 3 - 1.6, 0.2), "wings"); } };
-const coolers = (the, z, long = 62) => { for (const side of [-1, 1]) for (let k = 0; k < 4; k += 1) the.add(box(side * (18 + (long / 4) * (k + 0.5)), 0, z, long / 4 - 1.2, 0.3, 26), "cold"); };
 
-// Its harbour takes the longest of his ships (31 m) with room round it, and the hall inside (hall.js) is as large.
-export const HARBOURS = Object.freeze({ wheel: { z: -82, r: 20, deep: 44 }, twin: { z: -170, r: 27, deep: 60 } });
-const oneWheel = (the, how) => { const turning = wheel(the, { r: 125, ...how }), { z, r, deep } = HARBOURS.wheel; harbour(the, z, r, deep); spine(the, -36, 96, 11); sails(the, 84); coolers(the, 52); the.add(round(6, 96, 108, 24, 3), "shade"); the.lamp(0, 0, 110, 9, RED); return { wide: 268, turning: [turning.group] }; };
-const twoWheels = (the, how) => { const { z, r, deep } = HARBOURS.twin, a = wheel(the, { r: 250, z: -48, wide: 34, high: 30, pieces: 20, spokes: 6, axle: 26, ...(how.second ? {} : how) }), b = wheel(the, { r: 250, z: 48, wide: 34, high: 30, pieces: 20, spokes: 6, axle: 26, ...(how.second ? how : {}) }); b.group.rotation.z = TAU / 12; harbour(the, z, r, deep); spine(the, -106, 250, 20); sails(the, 200, { long: 210, wide: 52, off: 34 }); sails(the, 236, { long: 210, wide: 52, off: 34 }); coolers(the, 150, 120); harbourArms(the, -96); the.lamp(0, 0, 254, 16, RED); return { wide: 540, turning: [a.group, b.group], against: true }; };
-const harbourArms = (the, z) => { for (let n = 0; n < 4; n += 1) { const s = the.part(); s.group.rotation.z = (n * TAU) / 4 + TAU / 8; truss(s, "frame", { along: 0, from: 20, to: 92, at: [0, z], wide: 5, step: 6 }); s.add(box(94, 0, z, 6, 12, 20), "shell"); s.lamp(98, 0, z, 7, n % 2 ? GREEN : WHITE); } };
+// Its harbour takes the longest of his ships (31 m) with room round it, and the hall inside (hall.js) is as large. (x, y: how far its middle line is from the middle of the station.)
+export const HARBOURS = Object.freeze({ wheel: { x: 0, y: -50, z: -74, r: 20, deep: 44 }, twin: { x: 26.4, y: 1, z: -361, r: 27, deep: 60 } });
+// The two after a model (models.js). `spin`: how it is turned about its axis for a harbour to be at the front; `docks`: the harbours, [how far round, x]; `streets`: where on the ring each is, as the model has it; `cut`: from how far out the ring is left out over a street he stands in (inside.js draws it there).
+const RIGHT = Math.PI / 180, MADE = Object.freeze({
+  wheel: { spin: 90, docks: [[0, 0], [180, 0]], streets: [300.5], cut: 104, long: 380 },
+  twin: { spin: 135, docks: [[0, 26.4], [-90, -26.4], [180, 26.4], [90, -26.4]], streets: [0, 180], cut: 204, long: 760 },
+});
+export const SPUN = Object.freeze({ wheel: MADE.wheel.spin, twin: MADE.twin.spin });
+const about = (x, y, z, turn) => new THREE.Quaternion().setFromAxisAngle(new THREE.Vector3(x, y, z), turn * RIGHT), stoodUp = (key) => about(1, 0, 0, -90).multiply(about(0, 0, 1, MADE[key].spin));
+/** How the station lies round somebody in one of its streets: x along the rim, y up to the axis, z along it. */
+export const roundStreet = (key, second = false) => about(0, 0, 1, MADE[key].streets[second ? 1 : 0] - 90).multiply(stoodUp(key).invert());
+const modelled = (key) => (the, { open = 0, second = false, filled = null }) => {
+  const { docks, streets, cut } = MADE[key], base = the.part(), body = base.part(), rim = body.part(), levels = [[], []]; body.group.quaternion.copy(stoodUp(key)); if (open) base.group.quaternion.copy(roundStreet(key, second));
+  for (const [round_, x] of docks) { const it = base.part(), { y, z, r, deep } = HARBOURS[key]; it.group.rotation.y = round_ * RIGHT; const at = it.part(); at.group.position.set(x, y, 0); harbour(at, z, r, deep); }
+  let gone = false; const { now, ready } = modelOf(key), fill = (model) => { if (gone) return; for (const { level, turns, shape } of model.parts) { const to = turns ? rim : body; to.add(shape, "model"); const mesh = to.group.children.at(-1); mesh.visible = level === 0; levels[level].push(mesh); } dressed(levels[0][0].material, model, open ? [open, cut, -streets[second ? 1 : 0] * RIGHT] : undefined); filled?.(body.group); };
+  if (now) fill(now); else ready.then(fill, (e) => console.warn("Station:", e));
+  return { wide: 268 * (key === "twin" ? 2 : 1), turning: [rim.group], seenFrom: (far) => { for (const [level, some] of levels.entries()) for (const mesh of some) mesh.visible = far === Boolean(level); }, leave: () => { gone = true; } };
+};
 
-// `turns`: how many seconds once round takes, for their full weight at the street.
-export const STATIONS = Object.freeze({ outpost: { make: outpost, long: 104, turns: 0 }, wheel: { make: oneWheel, long: 298, turns: 22.4 }, twin: { make: twoWheels, long: 620, turns: 31.7 } });
-/** `key`: runtime/space/age/stations.js SIZES. One to look at: { group, set, shade, dispose, wide }, as createShip gives them. `set({ seconds, … })` turns its wheels. */
-export const createStation = (key, { shades = true, open = 0, second = false } = {}) => {
-  const { make, long, turns } = STATIONS[key]; let made = null;
+// `turns`: how many seconds once round takes, for their full weight at the street; 0 where it stands still.
+export const STATIONS = Object.freeze({ outpost: { make: outpost, long: 104, turns: 0 }, wheel: { make: modelled("wheel"), long: MADE.wheel.long, turns: 23 }, twin: { make: modelled("twin"), long: MADE.twin.long, turns: 0 } });
+/** `key`: runtime/space/age/stations.js SIZES. One to look at: { group, set, shade, dispose, wide }, as createShip gives them. `set({ seconds, … })` turns its ring. `open`: somebody is in a street of it, and so far each way of him its ring is left out; `filled(group)` is called once its model is there. */
+export const createStation = (key, { shades = true, open = 0, second = false, filled = null } = {}) => {
+  const { make, long, turns } = STATIONS[key]; let made = null; const middle = new THREE.Vector3();
   // (The wings of cells face the Sun by themselves being thin: what is seen from behind is their back.)
-  const ship = createShip("station", { shades, paints: { ...PAINTS, wings: PAINTS.cells }, make: (the) => { the.muzzle(0, 0, 0); made = make(the, { open, second }); return { long: long * METRE }; } }), was = (made.turning || []).map((one) => one.rotation.z); ship.group.scale.setScalar(METRE);
-  return { ...ship, wide: made.wide * METRE, set: (how) => { (made.turning || []).forEach((one, n) => { one.rotation.z = was[n] + ((how.seconds || 0) / turns) * TAU * (made.against && n ? -1 : 1); }); ship.set({ burn: 0, ...how }); } };
+  const ship = createShip("station", { shades, paints: { ...PAINTS, wings: PAINTS.cells, ...(MADE[key] ? { model: paintOf(key) } : {}) }, make: (the) => { the.muzzle(0, 0, 0); made = make(the, { open, second, filled }); return { long: long * METRE }; } }); ship.group.scale.setScalar(METRE);
+  return { ...ship, wide: made.wide * METRE, dispose: () => { made.leave?.(); ship.dispose(); }, set: (how) => { for (const one of made.turning || []) one.rotation.z = turns ? ((how.seconds || 0) / turns) * TAU : 0; if (!open && how.eye) made.seenFrom?.(middle.setFromMatrixPosition(ship.group.matrixWorld).distanceTo(how.eye) > made.wide * METRE * 9); ship.set({ burn: 0, ...how }); } };
 };
