@@ -47,10 +47,15 @@ export const doorSpot = (city, solid, near = { x: 0, z: 0 }, away = []) => {
   for (const h of [...city.homes].sort((a, b) => Math.hypot(a.x - near.x, a.z - near.z) - Math.hypot(b.x - near.x, b.z - near.z))) for (const [x, z, turn] of [[0, 1, 0], [1, 0, Math.PI / 2], [0, -1, Math.PI], [-1, 0, -Math.PI / 2]]) { const spot = { x: h.x + x * (h.w + 1.3), z: h.z + z * (h.d + 1.3), turn }; if (free(spot.x, spot.z)) return spot; }
   return null;
 };
-export const plotSpot = (city, solid, what, near = { x: 0, z: 0 }) => {
+export const plotSpot = (city, solid, what, near = { x: 0, z: 0 }, away = []) => {
   const plots = city.plots.filter((one) => one.what === what).map((one) => plotMiddle(one.at)).sort((a, b) => Math.hypot(a.x - near.x, a.z - near.z) - Math.hypot(b.x - near.x, b.z - near.z));
-  for (const mid of plots) for (let r = 44; r > 4; r -= 2) for (let k = 0; k < 24; k += 1) { const a = (k / 24) * Math.PI * 2, x = mid.x + Math.cos(a) * r, z = mid.z + Math.sin(a) * r; if (under(city, x, z, 1) && roomy(solid, { x, z, turn: 0 }, 1, 1)) return { x, z, turn: Math.atan2(Math.cos(a), Math.sin(a)) }; }
+  for (const mid of plots) for (let r = 44; r > 4; r -= 2) for (let k = 0; k < 24; k += 1) { const a = (k / 24) * Math.PI * 2, x = mid.x + Math.cos(a) * r, z = mid.z + Math.sin(a) * r; if (under(city, x, z, 1) && away.every((one) => Math.hypot(one.x - x, one.z - z) > 6) && roomy(solid, { x, z, turn: 0 }, 1, 1)) return { x, z, turn: Math.atan2(Math.cos(a), Math.sin(a)) }; }
   return null;
+};
+/** Out in the streets round `near`: as many places as are asked for, some way from each other and from him. */
+export const streetSpots = (city, solid, many, near = { x: 0, z: 0 }) => {
+  const out = []; for (let r = 24; r < 90 && out.length < many; r += 6) for (let k = 0; k < 12 && out.length < many; k += 1) { const a = ((k * 5) % 12) * (Math.PI / 6) + r, x = near.x + Math.cos(a) * r, z = near.z + Math.sin(a) * r; if (city.plots.some((one) => { const m = plotMiddle(one.at); return Math.hypot(m.x - x, m.z - z) < DOME; }) && under(city, x, z, 1) && roomy(solid, { x, z, turn: 0 }, 1, 1) && out.every((one) => Math.hypot(one.x - x, one.z - z) > 18)) out.push({ x, z, turn: Math.atan2(near.x - x, near.z - z) }); }
+  return out;
 };
 /** The lamps along the streets, where their light comes from: as walk/city.js puts them up. */
 export const lampsOf = (city) => city.plots.flatMap(({ at }) => { const mid = plotMiddle(at), line = hexagon(at, 0.93); return line.flatMap(([kx, kz], n) => { const [lx, lz] = line[(n + 1) % 6], turn = Math.atan2(mid.z - (kz + lz) / 2, mid.x - (kx + lx) / 2) + Math.PI; return [0.2, 0.5, 0.8].map((t) => ({ x: kx + (lx - kx) * t + Math.cos(turn) * 1.25, y: 5.5, z: kz + (lz - kz) * t + Math.sin(turn) * 1.25 })); }); });
