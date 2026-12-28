@@ -265,8 +265,10 @@ const NEW_UPDATES = [
     banners: [{
       title: "Weapons you carry",
       items: [
-        "Own a pistol, a shotgun, a rifle, a long rifle, a coil rifle or a beam rifle, and carry it like anything else: in your hand, in a holster, in your backpack, or left at home.",
-        "The black market on your phone sells the first four. The armoury of a garrison in one of your colonies sells all six.",
+        "Own a pistol, a shotgun, a rifle, a long rifle, a coil rifle, a beam rifle or a rocket launcher, and carry it like anything else: in your hand, in a holster, in your backpack, or left at home.",
+        "The black market on your phone sells the first four. The armoury of a garrison in one of your colonies sells all seven.",
+        "The rocket launcher fires one rocket at a time. It hits everyone near where it bursts, and one is enough for a pane of a dome.",
+        "Most weapons come in more than one look: press one among your Things and choose how it looks in your hand.",
         "Build one yourself in your Workshop: say which weapon it is, and it goes among your Things when it is done.",
         "Is something you already own a weapon? Press it among your Things, then Change, and say which.",
         "Mended: press any building or free plot in a colony on the ground, and its card opens.",
