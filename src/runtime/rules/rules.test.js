@@ -7,7 +7,8 @@ import { FIXED } from "../../../scripts/rules/fixed.mjs";
 import { hasGuidance } from "../../Game/AI/promptGuidance.js";
 import { ADULTS_ONLY } from "../bedroom.js";
 import { normalizeWorldState } from "../gameState.js";
-import { LINKS, MOSTS, NUMBERS, RELIGION, SPACE_EXOTIC, SPACE_GOODS, SPACE_OTHERS, keptOf, mostOf, noMore, ruleHolds, ruleNumber, takeLimits } from "./numbers.js";
+import { LINKS, MOSTS, NUMBERS, RELIGION, SPACE_EXOTIC, SPACE_GOODS, SPACE_OTHERS, STEP_IN, keptOf, mostOf, noMore, ruleHolds, ruleNumber, takeLimits } from "./numbers.js";
+import * as LISTS from "./numbers.js";
 import { roomToAsk } from "../waiting.js";
 import { listensAt } from "../grip.js";
 import { worldProjectGate } from "../projectEngine.js";
@@ -74,11 +75,14 @@ test("a scenario and a game made from it keep his changes, and an Undo of one is
 });
 test("the numbers in the code are his as well: as they were, changed, or gone", () => {
   const his = (id, text) => ({ builtInRules: withRule({}, id, text) });
-  for (const one of [...NUMBERS, ...RELIGION, ...SPACE_GOODS, ...LINKS, ...SPACE_EXOTIC, ...SPACE_OTHERS]) { assert.equal(ruleNumber({}, one.id), one.usual); assert.equal(ruleNumber(his(one.id, "7"), one.id), 7); assert.equal(ruleNumber(his(one.id, "lots"), one.id), one.usual); assert.equal(ruleHolds(his(one.id, ""), one.id), false); assert.ok(ruleHolds({}, one.id)); }
+  for (const one of [...NUMBERS, ...RELIGION, ...SPACE_GOODS, ...LINKS, ...STEP_IN, ...SPACE_EXOTIC, ...SPACE_OTHERS]) { assert.equal(ruleNumber({}, one.id), one.usual); assert.equal(ruleNumber(his(one.id, "7"), one.id), 7); assert.equal(ruleNumber(his(one.id, "lots"), one.id), one.usual); assert.equal(ruleHolds(his(one.id, ""), one.id), false); assert.ok(ruleHolds({}, one.id)); }
   assert.deepEqual([roomToAsk({}), roomToAsk(his("n-asks", "9")), roomToAsk(his("n-asks", ""))], [2, 9, 1000]); assert.deepEqual([listensAt(null), listensAt(his("n-say", "")), listensAt(his("n-say", "20"))], [60, 0, 20]);
   const plan = { durationDays: 90, monthlyCost: 1 }, opened = (world) => { const may = worldProjectGate({ world }); return Array.from({ length: 9 }, (_, i) => may({ name: `P${i}`, ownerCode: `Land ${i}`, plan })).filter((why) => why === "").length; }; assert.deepEqual([opened(null), opened(his("n-projects", "6")), opened(his("n-projects", ""))], [4, 6, 9]);
 });
 
+test("no two numbers of the game go by one name", () => {
+  const rows = [...new Set(Object.values(LISTS).filter(Array.isArray).flatMap((list) => list.filter((one) => one?.id && "usual" in one)))], ids = rows.map(({ id }) => id); assert.deepEqual(ids.filter((id, n) => ids.indexOf(id) !== n), []); assert.ok(ids.length > 100);
+});
 test("the most of each thing: the usual where he says nothing, his where he does, none where he deleted it, and never fewer than are there", () => {
   const game = (rules) => ({ builtInRules: JSON.stringify(rules) }), rows = (n) => Array.from({ length: n }, (_, i) => ({ id: `a${i}` }));
   takeLimits({}); for (const { id, usual } of MOSTS) { assert.equal(mostOf(id), usual); assert.equal(keptOf(id), usual); }

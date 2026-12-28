@@ -1,3 +1,34 @@
+# In the one joined game: meeting them from his own ship
+
+Built 28 December on `claude/project-thread-i68cu4`, on top of the joined branch. Not in `try/editor`: looks and limits wait for the owner.
+
+## What happens
+
+- Every exotic world, every home of a people he has met and every star like no other looks the same from his ship as on the map, and he can land there: the ground he walks on is the land the map draws.
+- He can fly himself to a star none of his ships has been to. He is the first there, it counts as found, and it is told once.
+- Whoever lives round a star he comes to himself meets him on that day: the Liss at their own star, or a young people. A card with their picture lies over his cockpit, with the way on to their world, "Fly on" and "Read about them". Time stands still while it is open. Whoever he meets in days that go by while he flies is shown the same way, once he is in his seat.
+- A fleet of his that comes to the star of the Liss first meets them after `o-liss-home` days. Either way none of the other signs come any more.
+- The Liss page leads to their world, and the card of their region says who lives there.
+
+## Things the owner didn't ask for by name (all on the Rules & AI page)
+
+| | |
+|---|---|
+| `o-liss-home`, 1 | days until a fleet of his at their star meets the Liss; the same day where he comes himself. Can be deleted: then only they can come to him |
+| `o-signal`, 0 | months at least before the signal. Can be deleted: then there is none |
+| `o-young-many`, 30 | how many young peoples there are. Can be deleted: then there are none |
+| `o-young-year`, 2016 | the year they stand where they begin. A scenario that begins in another year writes its own |
+
+Taken out: his own ship could go only to stars a fleet had been to before (`wayToFly`, `waysTo`).
+
+## Where it is
+
+`him.js` `withArrived` calls `withSeen` (starMap.js), `lissGreet` (meetings.js) and `youngGreet` (young.js). `fly/Met.jsx` shows it. `fly/oddWorld.js` draws an exotic world from the ship and works out its ground for `land/scene.js`; `fly/star.js` and `fly/beside.js` do the stars, tails and twins.
+
+## Checked
+
+Played in Chromium in a game of 2042, straight from the source: to the star of the Liss, the card, on to their world, their page, a trade, a present, a year in space beside admirals and colonies. By script: games that begin in 1900, 2016 and 2450, with and without a character: they are met in all of them. Not checked: a real graphics card; the sea of the Liss from low down.
+
 # Somebody else out there: the first signs, and the first visit
 
 Built 28 December on `claude/project-thread-i68cu4`, on top of the seven goods (`check/goods`, `bed47ae24`). Joined nowhere. That branch holds all of step one: the first signs, the Liss and the young peoples, one after the other below. The owner's yes to the order of the meetings: 28 December, 17:18. The plan he reads is the Claude Doc "alien races"; who the races are stands in `THE-RACES.md` in the project files.

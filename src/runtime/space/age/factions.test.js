@@ -190,3 +190,7 @@ test("a forgotten governor in one skip, by the month and by the day is the very 
   const { world } = sector({ loyal: 26, since: "2020-01-01" }), end = "2031-06-01", once = run(world, YEAR1, end); assert.ok(factionsOf(once).some(({ kind }) => kind === "governor"));
   for (const step of [30, 1]) assert.deepEqual(json(run(world, YEAR1, end, step).hisSpace), json(once.hisSpace));
 });
+test("with nothing of his up there nobody takes a side, in one skip as by the day", () => {
+  const start = "2060-01-01", end = "2060-03-01", science = { discoveries: ["Rocketry", "Reusable Rockets", "Life Support", "Living off the Land", "Nuclear Engine", "Fusion Engine"].map((name) => ({ name, date: "2020-01-01" })) }, world = { science, hisSpace: { on: start, bases: [], age: { on: start, tree: { found: ["Orbital Dock", "Antimatter Engine", "Warp One"].map((name) => ({ name, on: "2050-01-01" })) } } }, person: { home: "United Kingdom", stats: [{ key: "fortune", label: "Fortune", kind: "currency", decimals: 2, minimum: 0 }], values: { fortune: 1e6 } }, character: { settings: { fortuneStat: "fortune" } } };
+  const once = run(world, start, end), daily = run(world, start, end, 1); assert.deepEqual(factionsOf(once), []); assert.deepEqual(factionsOf(daily), []);
+});

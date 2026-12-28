@@ -1,6 +1,14 @@
-# From space to the ground and back (a trial, not in the game)
+# From space to the ground and back
 
-28 December 2026. Nothing in the game opens this yet. The owner said yes at 18:00 to one unbroken way from space to standing on the ground and back, Mars first, as a test page. It joins the flying (`src/Game/Space/fly/`, `flying.md`) and the walking (`src/Game/Space/walk/`, `walking.md`).
+28 December 2026. The owner said yes at 18:00 to one unbroken way from space to standing on the ground and back, and at 19:13 to linking everything together. It is in the flight of the game (`src/Game/Space/fly/Flight.jsx`) on every world but the Earth. The test page stays beside it. It has not joined `try/editor`.
+
+## In the game
+
+- `land/inGame.js` stands between `Flight.jsx` and `scene.js`: it makes the ground of the place nearest to him ready while he is still in space, changes over where the air begins, and makes the next place ready when he flies on to it.
+- He comes down anywhere (`src/Game/Space/open/`). At a place of his it is the very city he walks through (`walk/hisCity.js`).
+- **Out of his ship he has all he has under "Walk here".** `Flight.jsx` gives `scene.js` its `feet`: `walk/afoot.js` with `useFoot.js` and `FootScreen.jsx`, the ground and his ship as `outdoors`. Who is about, and how they look, is `walk/company.js`, the same for both. On open ground nobody is about; his weapons and things are with him all the same. There is one seat (`useSeat`, kind "ship").
+- **One clock.** The Sun stands over his place by the hour (`talk/night.js` `sunWay`), from space as on the ground, and goes on with it. Worlds that always show their star the same side, and moons with their giant beside them, keep it where it is (`turns` of `fly/places.js`).
+- His hands are shaped while the ground is made (`arms/hands.js` `readyHands`): done as he got out it held the picture up for a second.
 
 ## How it works
 
@@ -27,12 +35,16 @@ All of it is off unless asked for.
 
 ## Limits a player meets
 
-He sees each of these on the page, except where it says so.
-
-- He can go down only near the place (75 lengths of `fly/`), and low down he can't leave it sideways, only by going up. The page says the first, not the second.
-- The nearer the ground, the slower he gets, and the less steeply he can dive. He can't crash.
+- The nearer a planet, the slower he flies. He loses his ship only when he forces it into the ground for a while ("Pull up" is said first), and has a new one at once.
 - He sets down from 260 m or lower, where it is flat and free for 11 m round him: not on roofs, in water or on a slope. Within 100 m of a pad he lands on the pad.
-- While domes stand he can't get out: there is no air outside. The trial city has none.
+- He can shoot any way on the way down. Shots from the ship break nothing there.
+- High up his ship is drawn larger than it is, as in space: over Mars 1.05 times at 5 km, 1.4 times at 10 km, 60 times at 50 km; over the Moon, whose way down is shorter, 1.5 times at 5 km and 6 times at 10 km. It has its true size from a few kilometres up to the ground, and in the picture it never changes size.
+- Near a world (within a fifth of its radius over its air) he is slow along its ground as well as towards it, and goes on round it. Who points away from it gets his speed back at once.
+- No tree, bush or large stone stands within 11 m of where his ship stands.
+- A ship left standing is there again when he steps into it, to the metre and its nose the same way.
+- The towns of the Liss, white from space, aren't on the ground yet: under them are the sea and the islands.
+- Stones lie elsewhere every 8 km or so, always the same ones at the same place.
+- At night the ground, and the night side of a world he is over, are a little lighter than they would be.
 - No landing on gas giants. Nothing here offers it.
 
 ## The test page
@@ -44,12 +56,6 @@ node scripts/space-age/land-test/shoot.mjs <folder> <folder for pictures> script
 
 ## Checked on 28 December
 
-The whole round in Chromium with real keys and the mouse, all four ships, fuller and lighter, and with reduced motion. From the top of the air to the pad takes about 40 seconds. The Moon in pictures, from 70 km to standing on its pad. The last picture before the hand-over and the first after it are the same.
+In a real game in Chromium: from the space map to Ares on Mars, down, landed, out on foot. With `Flight.jsx` by itself: Mars and the Moon, by day, in the evening and at night, his own designed ship, open ground, the lock into a dome, talking, his things, in and out again, M, Tab and Esc.
 
 Not known: how fast it runs on a real graphics card.
-
-## Next
-
-- `walk/isles/scene.js` (the Liss sea world) needs `on` and a step at a time as well.
-- Wild worlds need a ground without a city.
-- In the game: `Flight.jsx` `down(to)` is where this goes in.

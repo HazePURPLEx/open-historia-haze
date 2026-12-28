@@ -203,6 +203,17 @@ export const LINKS = Object.freeze([
   part("l-borough", 1, "What you do in a vote counts {n}% more for each borough you hold in that country."),
   part("l-seat", 50, "What you do in a race for a seat in a borough you hold counts {n}% more.", { high: 1000 }),
 ]);
+// What he does in a vote from its card (stepIn.js). A deleted one is that nothing is done that way.
+export const STEP_IN = Object.freeze([
+  part("v-point", 5, "£{n} million spent on a side in a vote of the country moves it 1 point out of 100. Deleted, money moves nobody.", never),
+  part("v-mp", 1, "£{n} million changes the mind of 1 MP in a vote of Parliament. Deleted, money changes none.", never),
+  part("v-firm", 0.5, "A company of yours that speaks up for a side, once a vote, moves it {n} points."),
+  part("v-firm1", 1, "With 1 million customers in that country it moves it {n} points."),
+  part("v-firm2", 2, "With 10 million customers there it moves it {n} points."),
+  part("v-firm3", 4, "With 100 million customers there it moves it {n} points."),
+  { id: "v-politicians", usual: 1, only: true, text: "Politicians of yours who sit in its parliament vote as you ask, once a vote." },
+  { id: "v-force", usual: 1, only: true, text: "With as much behind you as it takes to demand a country, you can order how a vote there goes. If you lead it, you decide." },
+]);
 // Those who matter in space: his admirals and governors (space/age/names.js).
 const much = (id, usual, text, more = {}) => ({ id, usual, text, none: 0, high: 100, ...more });
 export const PEOPLE_ALOFT = Object.freeze([
@@ -258,6 +269,32 @@ export const STAND_NUMBERS = Object.freeze([
   much("j-far", 8, "That they live round another star: {n}."),
   much("j-hungry", 15, "That they go hungry: {n}."),
   much("j-sure", 5, "They stand with one of you once it comes to {n} or more. Those who can't decide stay with you."),
+]);
+// Battles in space (space/age/battles.js, bands.js): how one is flown, what comes of it, and how strong pirates are.
+export const SPACE_BATTLES = Object.freeze([
+  part("b-shots", 2.2, "In a battle you fly yourself, your own shots do {n} times the harm that the same guns do on any other ship.", { none: 1 }),
+  part("b-beam", 25, "A great beam does {n}% of its harm to the ship you fly.", never),
+  part("b-aim", 15, "Your shots go after what you aim at, even when you are {n} thousandths beside it."),
+  part("b-mends", 4, "Your shield comes back once nobody has hit you for {n} seconds."),
+  part("b-waits", 3, "Nobody shoots in the first {n} seconds of a battle."),
+  part("b-power", 50, "Power put into engines, guns or shield makes that one {n}% stronger:"),
+  part("b-less", 15, "and the other two {n}% weaker."),
+  part("b-bastion", 35, "Your ships that are near you shoot {n}% faster while you fly a Bastion."),
+  part("b-fighters", 3, "Each Cruiser of yours brings {n} fighters to a battle.", { high: 20 }),
+  part("b-lances", 50, "Once you have Star Lances, the guns of your fleet do {n}% more harm."),
+  part("b-shields", 50, "Once you have Shields, the shields of your ships hold {n}% more."),
+  part("b-luck", 10, "Where you aren't there yourself the stronger side wins. Luck makes yours up to {n}% stronger or weaker."),
+  part("b-mended", 30, "A warship of yours that is beaten is back in its fleet after {n} days.", { high: 9999 }),
+  part("b-lets", 50, "With your own ship down you wake at the nearest place that lets you in: your own, or one of somebody who thinks {n} of 100 of you. Nothing is lost but what was in its hold.", { none: 0 }),
+  part("b-left", 2, "What is left of the ships you bring down is worth £{n} million for each point of their strength. A raider is 1, a gunboat 5, a warship 11, a flagship 40, and a Cruiser of yours 24.", { high: 99999 }),
+  much("b-alarm", 1, "You are warned a month before pirates come for a road that nobody guards, and time stops for it. Deleted, you never are.", { only: true }),
+  part("b-raid", 8, "Pirates begin with a strength of {n}.", { high: 9999 }),
+  part("b-year", 1, "Each year they are left alone adds {n} to it.", { high: 9999 }),
+  part("b-more", 8, "Those who come after a base of theirs is taken have {n} more for each one you took.", { high: 9999 }),
+  part("b-far", 30, "Those in the regions of the galaxy have {n} more.", { high: 9999 }),
+  part("b-base", 50, "They are {n}% stronger at their base.", { high: 9999 }),
+  part("b-hunted", 2, "A ship you are paid to bring down is a gunboat, with {n} small ships beside it.", { none: 0, high: 99 }),
+  part("b-hurt", 12, "Ships of theirs that you brought down are missing for {n} months."),
 ]);
 // Rare goods in space (runtime/space/age/wares.js). A deleted one is that nothing of it happens.
 export const SPACE_GOODS = Object.freeze([
@@ -324,7 +361,9 @@ export const SPACE_EXOTIC = Object.freeze([
 export const SPACE_OTHERS = Object.freeze([
   part("o-relic", 1000, "The first town of yours off the Earth with {n} people finds a thing nobody on the Earth could have made. Without it none of the other signs come either.", { ...never, high: 99999999 }),
   part("o-ship", 50000, "Once a place of yours off the Earth has {n} people, a white ship comes and watches. Without it nobody comes to visit either.", { ...never, high: 99999999 }),
+  part("o-signal", 0, "Nobody can read a signal that reaches your ships {n} months after you have the Antimatter Engine. Without it no ship comes, and nobody comes to visit.", never),
   part("o-apart", 6, "At least {n} months lie between two of the first signs of somebody else out there."),
+  part("o-liss-home", 1, "If a ship of yours comes to the star of the Liss before they visit you, you meet them there {n} days later, or on the same day if you come yourself, and none of the other signs come any more. Deleted, only they can come to you.", never),
   part("o-waited", 5, "Letting the white ship watch makes the Liss think {n} of 100 better of you."),
   part("o-guns", 15, "Raising your guns at it makes them think {n} of 100 worse of you."),
   part("o-remembered", 20, "They remember either for {n} years."),
@@ -354,7 +393,9 @@ export const SPACE_OTHERS = Object.freeze([
   part("o-life-days", 1, "Each new kind does {n} days of research at once, in everything you have under way."),
   part("o-life-use", 10, "A new kind that is of use to people does {n} days of it instead."),
   // The young peoples (runtime/space/age/young.js, peoples.js).
-  part("o-young-first", 2, "You meet the first of the thirty young peoples once you have {n} regions of the galaxy, wherever they are. Any other you meet when your people come to its region, or a ship of yours to its star.", never),
+  part("o-young-first", 2, "You meet the first of the thirty young peoples once you have {n} regions of the galaxy, wherever they are. Any other you meet when your people come to its region, or a ship of yours or you yourself to its star.", never),
+  part("o-young-many", 30, "{n} young peoples live in the galaxy, of the thirty there are. Deleted, there are none.", { high: 30 }),
+  part("o-young-year", 2016, "They stand where they begin, from tools to the stars, on 1 January of the year {n}, and climb from there.", { none: 2016, high: 9999 }),
   part("o-young-pace", 100, "The young peoples climb by themselves at {n} of 100 of their own pace, from tools to cities, machines, first flight and the stars.", { high: 10000 }),
   part("o-young-trade", 1.5, "One you trade with climbs {n} times as fast.", { none: 1 }),
   part("o-young-help", 3, "One you help climbs {n} times as fast.", { none: 1 }),
@@ -381,7 +422,29 @@ export const SPACE_OTHERS = Object.freeze([
   part("o-young-hates-war", 30, "It thinks {n} of 100 worse of you for a war over what you brought."),
   part("o-young-forgets", 10, "It remembers such a war for {n} years."),
 ]);
-const MOST = 1000, by = new Map([...NUMBERS, ...PLOT_NUMBERS, ...RELIGION, ...PEOPLE_ALOFT, ...LEGEND_NUMBERS, ...STAND_NUMBERS, ...SPACE_GOODS, ...LINKS, ...COLONY_PEOPLE, ...SPACE_CLIMB, ...SPACE_EXOTIC, ...SPACE_OTHERS, ...MOSTS].map((one) => [one.id, one]));
+// Jobs and bounties in space (runtime/space/age/jobs.js), and the hold of the ship he flies (hold.js). A deleted kind of job is never offered.
+export const SPACE_JOBS = Object.freeze([
+  part("j-hunt", 15, "Bringing down a ship somebody wants gone pays {n}% of what a ship to fly costs.", { high: 99999999 }),
+  part("j-rescue", 6, "Reaching a ship without power pays {n}% of what a ship to fly costs.", { high: 99999999 }),
+  part("j-deliver", 4, "Taking loads where they are needed pays {n}% of what a ship to fly costs.", { high: 99999999 }),
+  part("j-smuggle", 12, "Smuggling pays {n}% of what a ship to fly costs.", { high: 99999999 }),
+  part("j-way", 25, "Every job pays {n}% more for each 30 days of flying it takes.", { high: 99999999 }),
+  part("j-loads", 10, "A delivery or a smuggling job is for {n} loads."),
+  part("j-days", 60, "You have twice as long for a job as the flight takes, and {n} days more.", { high: 9999 }),
+  part("j-days-rescue", 30, "For a rescue you have twice as long as the flight takes, and {n} days more.", { high: 9999 }),
+  part("j-adrift", 6, "Near each place where people live, a ship breaks down in 1 month out of {n}.", { ...never, high: 9999 }),
+  part("j-banned", 3, "Where a law bans something, somebody wants it smuggled in, in 1 month out of {n}.", { ...never, high: 9999 }),
+  part("j-likes", 2, "Whoever you do a job for thinks {n} of 100 better of you."),
+  part("j-keeps", 10, "If you don't bring loads by the day, they stay in your ship, and whoever they belonged to thinks {n} of 100 worse of you."),
+  part("j-time", 80, "In flight a delivery has {n} seconds.", { none: Infinity, high: 9999 }),
+  part("j-knock", 1, "On a delivery each hard knock costs {n} of the loads.", { high: 9999 }),
+  part("j-caught", 2, "A patrol catches you after {n} seconds beside you: you lose the loads and the pay.", { none: Infinity, high: 9999 }),
+  part("j-air", 170, "In flight a ship without power has air for {n} seconds.", { none: Infinity, high: 9999 }),
+  part("j-rock", 20, "Each rock that hits a ship without power takes {n}% of its air."),
+  part("j-across", 7, "It takes {n} seconds beside a ship without power till everybody is across.", { high: 9999 }),
+  { id: "n-hold", usual: 20, none: Infinity, high: 99999999, text: "The ship you fly has room for {n} loads." },
+]);
+const MOST = 1000, by = new Map([...NUMBERS, ...PLOT_NUMBERS, ...RELIGION, ...PEOPLE_ALOFT, ...LEGEND_NUMBERS, ...STAND_NUMBERS, ...SPACE_GOODS, ...LINKS, ...STEP_IN, ...COLONY_PEOPLE, ...SPACE_CLIMB, ...SPACE_EXOTIC, ...SPACE_OTHERS, ...SPACE_JOBS, ...SPACE_BATTLES, ...MOSTS].map((one) => [one.id, one]));
 export const usualOf = (id) => by.get(id).usual;
 // What it is in this scenario: his number, no limit where he deleted it, and the usual one where he said nothing.
 export const ruleNumber = (world, id) => {

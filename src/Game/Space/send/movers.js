@@ -1,0 +1,20 @@
+/*! Open Historia — what he can pick on the map of space and send somewhere with a second press © 2026 Nicholas Krol, AGPL-3.0-or-later (see LICENSE). */
+// One way for everything that flies: press it, press where it goes. The map (SpaceMap.jsx), the way there (zoom/shipsOn.js), the line at the top (SendLine.jsx) and the choice at
+// the place he pressed (SendActs.jsx) are the same for all of them. What it is and what it can do there is the mover's own to say. A new kind is one line in KINDS.
+//
+//   mover    { key, kind, name, keep, going, sees(on) }
+//     keep   the part of `at` (SpaceMap.jsx) that has it picked, kept while he looks for where to send it: { page: "fleets", pick: "fleet-1" }
+//     going  where it is on its way to, in words, or ""
+//   on       what is under the pointer: { place, star, spot }; a world ("orbit" the Earth) and maybe a land of it, or else a star
+//   sees     → null, or what a press there does. Everything is tried on a copy, so the road and the day are those it will have:
+//     { state: "there" }            it is there: the press is an ordinary one, and goes there on the map
+//     { state: "told", name }       it is on its way there already
+//     { state: "no", problem }      a plain sentence why not
+//     { state: "goes", name, due, days, first, plan, acts }
+//       plan   its road for shipsOn.js, with `aim: true`; null where it needs none        first   a world it comes to before that one, in words
+//       acts   [{ key, label, change } | { key, label, open }]: one is done with the press, of several he chooses. `change`: (world) => { world, problem }, written down with its
+//              Undo; `open`: a part of `at` instead, for one that asks him something first on its card
+import { fleetMover } from "./fleet.js";
+
+const KINDS = [fleetMover];
+export const moverOf = (world, player, at, when) => { for (const kind of KINDS) { const one = kind(world, player, at, when); if (one) return one; } return null; };
