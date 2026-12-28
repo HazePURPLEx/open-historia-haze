@@ -29,7 +29,10 @@ export const START = Object.freeze({ moon: [0, 45, 5, 0], mercury: [0, 100, 2, 0
 const NONE = Object.freeze([0, 0, 0, 0]);
 // How a world is found: the Sun's own by START, one round another star as it is made (stars.js).
 export const asFound = (place) => START[place] || placeAt(place)?.bars || NONE;
-export const barsOf = (world, place, _date = "") => { const { bars: raw, shade } = ageOf(world).worlds[place] || {}, bars = Array.isArray(raw) && raw.length === 4 && raw.every(Number.isFinite) ? raw : asFound(place); return shade ? [bars[0], 0, bars[2], bars[3], 100] : bars; };
+export const barsOf = (world, place, _date = "") => { const { bars: raw, shade, hollow } = ageOf(world).worlds[place] || {}, bars = Array.isArray(raw) && raw.length === 4 && raw.every(Number.isFinite) ? raw : asFound(place); return hollow ? NONE : shade ? [bars[0], 0, bars[2], bars[3], 100] : bars; };
+// Whether a Core Thief has had the heart of it (weapons.js): nothing is ever made of it again, and it stands at 0 for good.
+export const isHollow = (world, place) => Boolean(ageOf(world).worlds[place]?.hollow);
+export const withHollow = (world, place, day) => withAge(world, ({ worlds }) => ({ worlds: { ...worlds, [place]: { ...worlds[place], hollow: day } } }));
 // The Long Winter before a world (weapons.js): it has no warmth for as long as it hangs there (`shade`; the fifth number is the frost on it, for drawing), nothing is made of it, and what it had come to is kept for afterwards.
 export const isShaded = (world, place) => Boolean(ageOf(world).worlds[place]?.shade);
 export const withShade = (world, place, on) => withAge(world, ({ worlds }) => { const { [place]: was, ...rest } = worlds, { shade: _shade, ...row } = was || {}; return { worlds: on ? { ...rest, [place]: { ...row, shade: true } } : Object.keys(row).length ? { ...rest, [place]: row } : rest }; });
@@ -58,7 +61,7 @@ const WARMTH = 1, WATER = 2, LIFE = 3;
 export const worldTech = (place) => ({ venus: "Cool Skies" })[place] || "";
 export const isSuited = (place) => GREEN_DIALS.suited.includes(sortOf(place));
 // Whether it can be made green: one that is suited, or that he had begun on.
-export const canGreen = (place, world = null) => isSuited(place) || Boolean(world && asFound(place) !== NONE && ageOf(world).worlds[place]?.bars);
+export const canGreen = (place, world = null) => !(world && isHollow(world, place)) && (isSuited(place) || Boolean(world && asFound(place) !== NONE && ageOf(world).worlds[place]?.bars));
 // { ground, builders }: what works on it on a day.
 // (Every world is asked for on every day something happens: so the ground of all his colonies is gone through once for them all.)
 const grounds = new WeakMap(), groundOn = (colonies, date) => { let had = grounds.get(colonies); if (had?.date !== date) { const by = new Map(); for (const one of colonies) by.set(one.place, (by.get(one.place) || 0) + doesOf(one, "air", date)); grounds.set(colonies, had = { date, by }); } return had.by; };
@@ -106,6 +109,11 @@ export const daysUntil = (bars, pace, needs) => {
 const turnsIn = (bars, pace) => {
   const fulls = [0, WARMTH, WATER, LIFE].filter((n) => pace[n] && bars[n] < 100).map((n) => daysUntil(bars, pace, NONE.map((_, at) => (at === n ? 100 : 0)))), most = Math.min(bars[0], bars[WATER]);
   return [...fulls, ...(pace[LIFE] && bars[LIFE] < most ? [daysUntil(bars, pace, [0, 0, 0, most])] : [])].filter(Number.isFinite);
+};
+// Comets that come down on it (weapons.js): its water rises by a part of what is wanting, and with the last of them it has air and warmth enough for rain (`last`). What has come to be by it is told as it always is.
+export const withComets = (world, place, part, last, day) => {
+  const row = ageOf(world).worlds[place], was = row?.bars || [...asFound(place)], needs = WORLD_STAGES[AT.rain].needs, wet = Math.round((was[WATER] + (100 - was[WATER]) * part) * MILLION) / MILLION, bars = [last ? Math.max(was[0], needs[0]) : was[0], last ? Math.max(was[1], needs[1]) : was[1], last ? 100 : wet, was[LIFE]], rains = AT[stageOfWorld(bars).key] >= AT.rain && !row?.first?.rain;
+  return withAge(world, ({ worlds }) => ({ worlds: { ...worlds, [place]: { ...row, bars, ...(rains ? { first: { ...row?.first, rain: day } } : {}) } } }));
 };
 const stageAfter = (bars) => WORLD_STAGES[AT[stageOfWorld(bars).key] + 1] || null;
 

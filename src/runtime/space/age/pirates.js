@@ -14,9 +14,10 @@ import { ECONOMY_DIALS, PIRATE_DIALS as DIALS } from "./dials.js";
 import { daysBetween, lineStage, routesOf, starAt } from "./economy.js";
 import { starsIn } from "./farStars.js";
 import { fleetPart } from "./fleets.js";
+import { ruleNumber } from "../../rules/numbers.js";
 import { goodAt, LINES } from "./lines.js";
 import { NOVA_STAR } from "./novaWorld.js";
-import { guardOf, isArmed, waitsOn, warshipsAt } from "./raids.js";
+import { guardOf, hearsThem, isArmed, waitsOn, warshipsAt } from "./raids.js";
 import { ageOf, told, withAge } from "./record.js";
 import { placeOf, roadOn } from "./roads.js";
 import { coloniesOf } from "./standing.js";
@@ -46,7 +47,9 @@ const farEnd = ({ from, to }) => (to === SUN ? from : to);
 export const piratesOn = (world, date) => {
   const { pirates } = ageOf(world); if (!pirates?.warned || pirates.warned > date || isLit(world, HOME, date)) return null;
   const roads = longRoads(world, date).map((one) => ({ ...one, guard: guardOf(world, one, date) }));
-  return { base: pirates.found ? pirates.base : "", warned: pirates.warned, taken: pirates.taken || 0, took: pirates.took || {}, unsafe: roads.filter(({ guard }) => !guard), safe: roads.filter(({ guard }) => guard) };
+  // (With a Listening Dark he knows where they live from the first, and which load they are after next.)
+  const hears = hearsThem(world, date), { next } = pirates;
+  return { base: pirates.found || hears ? pirates.base : "", ...(hears && next?.on > date && monthsIn(date, next.on) <= ruleNumber(world, "n-dark-months") ? { next } : {}), warned: pirates.warned, taken: pirates.taken || 0, took: pirates.took || {}, unsafe: roads.filter(({ guard }) => !guard), safe: roads.filter(({ guard }) => guard) };
 };
 export const haulOf = (took) => Math.max(DIALS.least, Math.round(DIALS.back * Object.entries(took || {}).reduce((sum, [key, many]) => sum + (key === "money" ? many : many * ECONOMY_DIALS.load), 0)));
 
@@ -61,9 +64,10 @@ const without = (world, ...keys) => withAge(world, ({ pirates }) => ({ pirates: 
 const row = (on, id, says) => ({ on, what: "pirates", id, says });
 
 // A warship of his at their star: that is the end of them, found or not.
-const beaten = (world, player, day) => {
-  const { pirates } = ageOf(world), fleet = pirates?.base && warshipsAt(world, pirates.base, day)[0]; if (!fleet) return null;
-  const haul = haulOf(pirates.took), said = row(day, pirates.base, `${fleet.name} took the pirates' base at ${starSaid(pirates.base)}, and ${poundsSaid(haul)} was in its stores. The roads are safe`);
+// (`burnt`: the Flare Hook that did it, and not a warship.)
+export const beaten = (world, player, day, burnt = "") => {
+  const { pirates } = ageOf(world), fleet = pirates?.base && (burnt ? { name: burnt } : warshipsAt(world, pirates.base, day)[0]); if (!fleet) return null;
+  const haul = haulOf(pirates.took), said = row(day, pirates.base, `${fleet.name} ${burnt ? "burned" : "took"} the pirates' base at ${starSaid(pirates.base)}, and ${poundsSaid(haul)} was in its stores. The roads are safe`);
   const next = withMoneyIn(world, player, { amount: haul, text: `The pirates' stores, at ${starSaid(pirates.base)}`, date: day }).world;
   return { world: withAge(next, (age) => ({ pirates: { quiet: monthAfter(day, DIALS.quiet), beaten: (pirates.beaten || 0) + 1 }, ...told(age, said) })), row: said };
 };

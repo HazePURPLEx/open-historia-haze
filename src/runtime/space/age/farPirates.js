@@ -14,12 +14,13 @@ import { fortuneOf, withMoneyIn, withMoneyOut } from "../../character.js";
 import { addGameDays } from "../../gameDates.js";
 import { fleetOf, fleetsOf, whereIs } from "./aloft.js";
 import { PIRATE_DIALS as DIALS } from "./dials.js";
+import { ruleNumber } from "../../rules/numbers.js";
 import { starsIn } from "./farStars.js";
 import { regionBrings, regionName, regionOf, regionsOf } from "./galaxy.js";
 import { besideRegion, REGIONS } from "./galaxyShape.js";
 import { NOVA_STAR } from "./novaWorld.js";
 import { haulOf, longRoads, monthAfter, monthsIn, poundsSaid, starSaid } from "./pirates.js";
-import { isArmed, rookeriesOf, warshipsAt } from "./raids.js";
+import { hearsThem, isArmed, rookeriesOf, warshipsAt } from "./raids.js";
 import { ageOf, told, withAge } from "./record.js";
 import { coloniesOf } from "./standing.js";
 import { regionOfStar, starOf } from "./stars.js";
@@ -28,13 +29,14 @@ import { pickOf } from "./waits.js";
 import { isLit } from "./workDone.js";
 
 const FAR = DIALS.far, HOME = regionOfStar("sun"), atStar = (fleet, date) => { if (!isArmed(fleet.ships)) return ""; const now = whereIs(fleet, date); return now.state === "flying" ? "" : starOf(now.from); };
-const guardIn = (world, n, date) => fleetsOf(world).find((one) => { const star = atStar(one, date); return star && regionOfStar(star) === n; }) || rookeriesOf(world, date).find(({ star }) => regionOfStar(star) === n) || null;
+const guardIn = (world, n, date) => fleetsOf(world).find((one) => { const star = atStar(one, date); return star && regionOfStar(star) === n; }) || rookeriesOf(world, date).find(({ star }) => regionOfStar(star) === n) || ageOf(world).weapons.find(({ kind, on, at }) => kind === "shore" && on && on <= date && regionOfStar(at) === n) || null;
 const starsOfHis = (world, date) => new Set(coloniesOf(world, date).map(({ place }) => starOf(place)));
 // What he may know of them on a day: null while there is nothing. { region, base (only once it is found), warned, taken, took, guard, star: where a Cruiser is well sent to keep it safe }.
 export const farPiratesOn = (world, date) => {
   const { farPirates: now } = ageOf(world); if (!now?.warned || now.warned > date || leftWith(world, `r${now.region}`) || isLit(world, now.region, date)) return null;
   const his = starsOfHis(world, date), stars = starsIn(now.region).map(({ key }) => key);
-  return { region: now.region, base: now.found ? now.base : "", warned: now.warned, taken: now.taken || 0, took: now.took || {}, guard: guardIn(world, now.region, date), star: stars.find((key) => his.has(key)) || stars[0] };
+  const hears = hearsThem(world, date);
+  return { region: now.region, base: now.found || hears ? now.base : "", ...(hears && now.next > date && monthsIn(date, now.next) <= ruleNumber(world, "n-dark-months") ? { next: now.next } : {}), warned: now.warned, taken: now.taken || 0, took: now.took || {}, guard: guardIn(world, now.region, date), star: stars.find((key) => his.has(key)) || stars[0] };
 };
 
 // Which region they rob: one of those that bring him most, and never the Sun's own. And where they live.
@@ -47,9 +49,9 @@ const set = (world, change, ...rows) => withAge(world, (age) => ({ farPirates: {
 const row = (on, id, says) => ({ on, what: "pirates", id, says });
 
 // A warship of his at their star: that is the end of them, found or not.
-const beaten = (world, player, day) => {
-  const { farPirates: now } = ageOf(world), fleet = now?.base && warshipsAt(world, now.base, day)[0]; if (!fleet) return null;
-  const haul = haulOf(now.took), said = row(day, now.base, `${fleet.name} took the pirates' base at ${starSaid(now.base)}, and ${poundsSaid(haul)} was in its stores. ${regionName(world, now.region)} is safe`);
+export const beatenFar = (world, player, day, burnt = "") => {
+  const { farPirates: now } = ageOf(world), fleet = now?.base && (burnt ? { name: burnt } : warshipsAt(world, now.base, day)[0]); if (!fleet) return null;
+  const haul = haulOf(now.took), said = row(day, now.base, `${fleet.name} ${burnt ? "burned" : "took"} the pirates' base at ${starSaid(now.base)}, and ${poundsSaid(haul)} was in its stores. ${regionName(world, now.region)} is safe`);
   const next = withMoneyIn(world, player, { amount: haul, text: `The pirates' stores, at ${starSaid(now.base)}`, date: day }).world;
   return { world: withAge(next, (age) => ({ farPirates: { quiet: monthAfter(day, DIALS.quiet), beaten: (now.beaten || 0) + 1 }, ...told(age, said) })), happened: [said] };
 };
@@ -71,7 +73,7 @@ export const farPiratesPart = Object.freeze({
     return now || Object.keys(regions).length >= FAR.regions ? monthAfter(from) : "";
   },
   onDay: (world, day, { player }) => {
-    const end = beaten(world, player, day); if (end) return end;
+    const end = beatenFar(world, player, day); if (end) return end;
     const was = ageOf(world).farPirates; if (!day.endsWith("-01") || was?.quiet > day || (!was && Object.keys(ageOf(world).regions).length < FAR.regions)) return { world };
     // (A region that rules itself now is no longer his to rob, and one that the Lighthouse shines on is no place to hide: they go too, and it begins again elsewhere.)
     if (!was?.since || (was.region && (leftWith(world, `r${was.region}`) || isLit(world, was.region, day)))) return { world: withAge(world, () => ({ farPirates: { since: day, ...(was?.beaten ? { beaten: was.beaten } : {}) } })) };

@@ -21,9 +21,13 @@ export const isArmed = (ships) => Boolean(ships?.cruiser || ships?.flagship);
 // (With them, the Rookeries that stand there: weapons.js.)
 export const rookeriesOf = (world, date) => { const many = ageOf(world).weapons.some(({ kind }) => kind === "rookery") ? ruleNumber(world, "n-rookery-war") : 0; return many ? ageOf(world).weapons.filter(({ kind, on, leg }) => kind === "rookery" && on && on <= date && !leg).map(({ id, name, at }) => ({ id, name, star: at, ships: { cruiser: many } })) : []; };
 export const warshipsAt = (world, star, date) => (star === SUN ? [] : [...fleetsOf(world).filter((one) => { if (!isArmed(one.ships)) return false; const now = whereIs(one, date); return now.state !== "flying" && starOf(now.from) === star; }), ...rookeriesOf(world, date).filter((one) => one.star === star)]);
-export const guardOf = (world, { from, to, fleet }, date) => (fleet && isArmed(fleet.ships) ? fleet : warshipsAt(world, to, date)[0] || warshipsAt(world, from, date)[0] || null);
+// A star behind a Mirror Shore (weapons.js): no pirate and no storm comes near it. { id, name }, or null.
+export const shoreAt = (world, star, date) => ageOf(world).weapons.find(({ kind, on, at }) => kind === "shore" && on && on <= date && at === star) || null;
+// Whether a Listening Dark hears what pirates are about to do.
+export const hearsThem = (world, date) => ageOf(world).weapons.some(({ kind, on }) => kind === "dark" && on && on <= date);
+export const guardOf = (world, { from, to, fleet }, date) => (fleet && isArmed(fleet.ships) ? fleet : warshipsAt(world, to, date)[0] || warshipsAt(world, from, date)[0] || shoreAt(world, to, date) || shoreAt(world, from, date));
 // Whether a storm keeps every ship in port round a star on a day.
-export const stormAt = (world, star, date) => { const now = ageOf(world).surprise; return Boolean(now) && now.kind === "storm" && now.at === star && now.on <= date && date < now.until; };
+export const stormAt = (world, star, date) => { const now = ageOf(world).surprise; return Boolean(now) && now.kind === "storm" && now.at === star && now.on <= date && date < now.until && !shoreAt(world, star, date); };
 // Whether nothing leaves for a route that day, and whether pirates stop what does.
 export const waitsOn = (world, { from, to }, date) => stormAt(world, from, date) || stormAt(world, to, date);
 export const raidOn = (world, route, date) => { const next = ageOf(world).pirates?.next; return Boolean(next) && next.road === route.id && next.on === date && !guardOf(world, route, date); };
