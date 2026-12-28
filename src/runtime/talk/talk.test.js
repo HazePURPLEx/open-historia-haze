@@ -3,6 +3,7 @@ import { test } from "node:test";
 import { fileCircleReply, fileCircleSkipLines } from "../circle.js";
 import { withRecordChange, undoRecordChange } from "../recordChanges.js";
 import { syncPeople } from "../people.js";
+import { withFoughtOn } from "../space/age/onFoot.js";
 import { withHisDays } from "../space/age/him.js";
 import { colonyBy } from "../space/age/standing.js";
 import { comesDown } from "../turf/sellers.js";
@@ -84,4 +85,10 @@ test("however a card turns dead, the day is on it: by the Advisor's line, by a s
   assert.equal(card(told).status, "dead"); assert.equal(card(told).died, DAY); assert.equal(card(skipped).died, "2066-05-01"); assert.equal(card(syncPeople(skipped)).died, "2066-05-01");
   const kept = change({ ...world, circle: { people: world.circle.people.map((one) => (one.name === "Tom Hale" ? { ...one, status: "dead", died: "2066-03-30" } : one)) } }); assert.equal(card(kept).died, "2066-03-30");
   assert.equal(card(withRecordChange(told, { ...told, circle: { ...told.circle, people: told.circle.people.map((one) => ({ ...one, notes: "Buried." })) } }, { source: "x", date: "2066-06-01" })).died, DAY); const back = undoRecordChange(told, told.recordChanges.at(-1).id), undone = back.world || back; assert.equal(card(undone).status, "active"); assert.equal(card(undone).died, undefined);
+});
+test("a dealer killed on foot leaves the alley empty for the three months, and the street talks of it", () => {
+  const at = (now, date) => everybodyNow(now, colonyBy(now, "col-1"), { date, hour: 22 }).find((one) => one.kind === "dealer"), one = at(world, DAY), fought = (now) => withFoughtOn(now, { colony: "col-1", killed: [{ name: one.name, lives: true }] }, { date: DAY }).world;
+  const kept = withRecordChange(world, fought(spokenTo(world, colony, one, DAY)), { source: "On foot", date: DAY, round: 1, player: "Rowan Marsh" }), card = kept.circle.people.find(({ name }) => name === one.name); assert.deepEqual([card.status, card.died], ["dead", DAY]);
+  for (const date of [DAY, "2066-05-15", "2066-07-01"]) assert.equal(at(kept, date), undefined, date); const next = at(kept, "2066-07-03"); assert.ok(next && next.name !== one.name); assert.equal(buyHere(kept, "Rowan Marsh", { colony, id: "drug-weed", date: "2066-05-15" }).paid, 0);
+  assert.match(linesNow(kept, colonyBy(kept, "col-1"), { date: "2066-04-10", hour: 11 }).join(" "), /was shooting here/); const back = undoRecordChange(kept, kept.recordChanges.at(-1).id); assert.equal(at(back.world || back, DAY).name, one.name);
 });

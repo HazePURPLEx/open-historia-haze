@@ -7,6 +7,7 @@ import { addGameDays } from "../gameDates.js";
 import { ageOf } from "../space/age/record.js";
 import { giftsAt } from "../space/age/green.js";
 import { spotSaid } from "../space/age/him.js";
+import { holidaysAt } from "../space/age/legendKept.js";
 import { drawnAs, localsAt } from "../space/age/locals.js";
 import { othersOf } from "../space/age/others.js";
 import { piratesOn } from "../space/age/pirates.js";
@@ -48,7 +49,7 @@ const LATELY = 365, SADLY = 90;
 export const linesNow = (world, colony, { date, hour }) => {
   const since = addGameDays(date, -LATELY), built = [...colony.plots].filter((one) => !one.was && !one.lost && one.on <= date && one.on > since).sort((a, b) => b.on.localeCompare(a.on))[0], short = runsShort(world, date).find((one) => one.out);
   const lost = colony.plots.filter((one) => one.lost && one.lost <= date), died = normalizeCircle(world?.circle).people.some((one) => one.status === "dead" && one.died && one.died <= date && one.died > addGameDays(date, -SADLY) && one.where.toLowerCase() === spotSaid(world, colony.id, date).toLowerCase());
-  const others = othersOf(world), day = (many) => addGameDays(date, many).slice(-5), kept = (ageOf(world).legend || []).filter((one) => one?.yearly && one.on && one.yearly.since <= date && (!one.yearly.at || [colony.id, colony.base].includes(one.yearly.at))).map((one) => one.on.slice(-5));
+  const others = othersOf(world), day = (many) => addGameDays(date, many).slice(-5), kept = holidaysAt(world, colony.id).filter(({ yearly }) => yearly.since <= date).map(({ on }) => on.slice(-5));
   return [...(kept.includes(day(0)) ? HOLIDAY : [1, 2, 3, 4, 5, 6, 7].some((many) => kept.includes(day(many))) ? SOON : []), ...(lost.some((one) => one.on > date) ? LOST : lost.some((one) => one.on > since) ? MENDED : []), ...(ageOf(world).told.some((one) => one.what === "shot" && one.id === colony.id && one.on <= date && one.on > addGameDays(date, -SADLY)) ? SHOT : []), ...(died ? DIED : []), ...(others.some((one) => one.met && one.met <= date && one.met > since) ? MET : []), ...(others.some((one) => one.id === "liss" && one.traded && one.traded <= date && one.traded > since) ? LISS : []), ...(built ? NEW[built.what] || [] : []), ...(short ? SHORT[short.line] || [] : []), ...(piratesOn(world, date)?.took ? PIRATES : []), ...(giftsAt(world, colony.place, date).open ? OPEN : DOMED), ...HOURS[partOfDay(hour)], ...HIM];
 };
 /** What somebody says as he goes by; another line each time he meets them (`times`). */
