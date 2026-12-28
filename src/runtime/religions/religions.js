@@ -10,7 +10,9 @@ import { fortuneOf, withMoneyOut } from "../character.js";
 import { compareGameDates, isGameDate } from "../gameDates.js";
 import { famed, paceOf, pullOf } from "../movements.js";
 import { feelingOf } from "../countrySums.js";
+import { leanOf } from "../regions/days.js";
 import { countryNowOf, figuresOf } from "../regions/figures.js";
+import { cultPace } from "../regions/his/faith.js";
 import { mapKnown, placeNamed, provincesOf, tableProvince } from "../regions/provinces.js";
 import { ruleNumber } from "../rules/numbers.js";
 import { lookedUp } from "../worldLookups.js";
@@ -117,7 +119,7 @@ export const withReligion = (world, { name = "", colour = "", teaches = "", plac
   return { world: joined(next, own.id, id, comesAtFirst(world), date), id: own.id, note: `You founded ${called}, in ${own.place}` };
 };
 // A cult of his that has grown into a religion (household.js, regions/his/faith.js), by his word alone: those who follow the cult follow the religion now,
-// where they are, and grow as a religion does; one nobody follows yet begins as any other, in `place`. The cult stays, with its members, ranks and rules.
+// where they are, and it keeps a cult's speed for as long as the rules say; one nobody follows yet begins as any other, in `place`. The cult stays, with its members, ranks and rules.
 export const cultFollowed = (cult) => Object.entries(cult?.followers?.by || {}).filter(([, n]) => n > 0).sort((a, b) => b[1] - a[1] || (a[0] < b[0] ? -1 : 1));
 export const withCultGrown = (world, { cult = "", place = "", ...given } = {}, { date = "" } = {}) => {
   const about = (world?.household?.cults || []).find((one) => one.id === cult), by = cultFollowed(about);
@@ -125,7 +127,8 @@ export const withCultGrown = (world, { cult = "", place = "", ...given } = {}, {
   const made = withReligion(world, { ...given, place: by.length ? by[0][0] : place }, { date });
   if (made.problem) return made;
   const { followers: _theirs, ...rest } = about, next = { ...made.world, household: { ...world.household, cults: world.household.cults.map((one) => (one === about ? rest : one)) } };
-  return { ...made, world: by.length ? withFollowers(next, made.id, Object.fromEntries(by)) : next, note: `${about.name} is a religion now: ${clean(given.name, NAME_MOST)}` };
+  const grew = withKept(next, { founded: religionsOf(next).founded.map((one) => (one.id === made.id ? { ...one, cult: true } : one)) });
+  return { ...made, world: by.length ? withFollowers(grew, made.id, Object.fromEntries(by)) : grew, note: `${about.name} is a religion now: ${clean(given.name, NAME_MOST)}` };
 };
 // Begun in one place more, any religion there is.
 export const withReligionIn = (world, { key = "", id = "" } = {}, { date = "" } = {}) => {
@@ -184,11 +187,14 @@ export const hisCountries = (world) => { const { founded } = religionsOf(world);
 // --- Its month ---------------------------------------------------------------------------------------------------------------------
 const monthOf = (world, one, date) => {
   const next = {}, speed = (ruleNumber(world, "r-grows") / 100) * paceOf(world, date), full = ruleNumber(world, "r-full") / 100, from = ruleNumber(world, "r-next"), carries = ruleNumber(world, "r-carries") / 100, add = (id, n) => { next[id] = (next[id] || 0) + n; };
+  const asCult = one.cult ? ruleNumber(world, "r-cult") / 100 : 0, until = ruleNumber(world, "r-cultto") / 100;
   for (const [id, n] of Object.entries(one.by)) {
     const here = figuresIn(world, countryOf(id), date).at.get(id), people = here?.people || 0, table = tableProvince(id);
     if (!people || !table) { add(id, n); continue; }
     const happy = here.happy ?? feelingOf(world, countryNowOf(world, countryOf(id)))?.support ?? 50;
-    add(id, n * (1 + (pullOf(happy) * speed) / (full ? 1 + n / people / full : 1)));
+    const as = n * (1 + (pullOf(happy) * speed) / (full ? 1 + n / people / full : 1));
+    // (One that was a cult: whichever is more, a religion's month, or a cult's up to that part of the place.)
+    add(id, asCult ? Math.max(as, Math.min(people * until, n * (1 + cultPace(n, leanOf(world, id), asCult)))) : as);
     if (n >= from) for (const other of table.near) add(other, (n * carries) / table.near.length);
   }
   return { ...one, by: Object.fromEntries(Object.keys(next).sort().map((id) => [id, Math.round(Math.min(next[id], peopleOf(world, id, date)))])) };
