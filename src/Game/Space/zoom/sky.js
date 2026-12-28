@@ -143,7 +143,8 @@ export const createStars = (canvas) => {
     exotics.draw(round.flatMap(({ one }, n) => {
       const kind = one.twin ? "twin" : one.of ? "" : one.type?.exotic || "", at = places[n]; if (!kind || !(at.much > 0.003)) return []; const size = one.size / far, tall = (size / HALF_LENS) * height / 2, much = at.much * smooth(3, 14, tall), here = spot(at), away = at.sun.map((n) => -n);
       if (kind === "tail") return [{ kind, ...here, size, along: away, seconds, much }]; if (["broken", "aurora", "living"].includes(kind)) return [{ kind, ...here, size, along: at.sun.slice(0, 2), seconds, much: at.much * (at.near ? 1 - smooth(13, 30, tall) : 1) }]; if (kind !== "twin") return [];
-      const main = places[round.findIndex((it) => it.one === one.of)], from = spot(main), big = one.of.size / far, apart = [here.x - from.x, (here.y - from.y) * C, (from.y - here.y) * S]; return [{ kind, ...from, size: big, along: apart, apart: Math.hypot(...apart) / big, other: one.size / one.of.size, seconds, much }];
+      // (The one farther away from him is drawn smaller, and closer to the middle: the air they share goes by where he sees it.)
+      const main = places[round.findIndex((it) => it.one === one.of)], from = spot(main), big = one.of.size / far, nearer = (1 + from.y * S) / (1 + here.y * S), apart = [here.x * nearer - from.x, (here.y * nearer - from.y) * C, (from.y - here.y) * S]; return [{ kind, ...from, size: big, along: apart, apart: Math.hypot(...apart) / big, other: (one.size / one.of.size) * nearer, seconds, much }];
     }));
     renderer.render(scene, camera);
   };

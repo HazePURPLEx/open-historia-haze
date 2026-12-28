@@ -85,7 +85,7 @@ function StarWorld(shared) {
       {seen && <p className="oh-space-under">{it.finds.join(" ")}</p>}
       <div className="oh-space-line"><span>What it is</span><b>{kindSaid(it)}</b></div>
       {seen && <div className="oh-space-line"><span>Ships land</span><b>{it.lands}</b></div>}
-      {goodKnown(world, star, date) ? <><Gives world={world} place={place} /><GoodFor place={place} /></> : <NotKnown one onTree={onTree} />}
+      {goodKnown(world, star, date) ? <><GoodFor place={place} /><Gives world={world} place={place} /></> : <NotKnown one onTree={onTree} />}
     </article>
     <RelicsHere place={place} world={world} date={date} />
     <YoursHere {...shared} />
