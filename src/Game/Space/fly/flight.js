@@ -36,9 +36,10 @@ const rockAt = (state, at, r, way) => ({ id: (state.last += 1), kind: "rock", at
 const newRock = (state, from, to, ahead) => { const { dice } = state; return rockAt(state, spotNear(state, from, to, ahead), 3 + 13 * dice() ** 2.2, V().set(dice() - 0.5, dice() - 0.5, dice() - 0.5).multiplyScalar(5)); };
 const newDrone = (state, from, to, ahead) => { const { dice } = state, at = spotNear(state, from, to, ahead); return { id: (state.last += 1), kind: "drone", at, way: V().set(dice() - 0.5, dice() - 0.5, dice() - 0.5).normalize().multiplyScalar(30), r: 1.9, holds: 7, beat: dice() * 50, turn: new THREE.Quaternion(), age: 0 }; };
 
-export const createFlight = ({ ship = "kestrel", row = SHIPS[ship], seed = 5, at = [0, 0, EARTH + 230], ahead = [1, 0, 0], hits = { rock: 0, drone: 0 }, balls = [THE_EARTH] } = {}) => {
+// (`level`: which way is up as he begins, where that isn't away from the ground. Then nothing turns him level as long as he is far from it.)
+export const createFlight = ({ ship = "kestrel", row = SHIPS[ship], seed = 5, at = [0, 0, EARTH + 230], ahead = [1, 0, 0], level = null, hits = { rock: 0, drone: 0 }, balls = [THE_EARTH] } = {}) => {
   const state = { ship, row, seed, balls, dice: sameDice(seed), last: 0, seconds: 0, at: V().set(...at), turn: new THREE.Quaternion(), way: V(), yaw: 0, pitch: 0, bank: 0, burn: 0, boost: false, low: false, cool: 0, side: 0, open: 0, charge: 0, beam: null, aimed: null, shots: [], targets: [], waits: [], events: [], hits: { ...hits } };
-  const up = upFrom(nearest(state, state.at).ball, state.at); state.turn.setFromRotationMatrix(new THREE.Matrix4().lookAt(V(), V().set(...ahead), up));
+  const up = level ? V().set(...level) : upFrom(nearest(state, state.at).ball, state.at); state.turn.setFromRotationMatrix(new THREE.Matrix4().lookAt(V(), V().set(...ahead), up)); state.free = Boolean(level);
   for (let n = 0; n < ROCKS; n += 1) state.targets.push(newRock(state, NEAR, FAR, n % 2 === 0));
   for (let n = 0; n < DRONES; n += 1) state.targets.push(newDrone(state, 70, 220, true));
   return state;
@@ -75,7 +76,7 @@ export const step = (state, input, dt) => {
   turn.multiply(new THREE.Quaternion().setFromAxisAngle(V().set(0, 1, 0), state.yaw * dt)).multiply(new THREE.Quaternion().setFromAxisAngle(V().set(1, 0, 0), state.pitch * dt));
   // The world nearest to him comes back below by itself, but not while it lies straight ahead or behind: there is no "up" there. (Far from any of them there is none either.)
   const { ball: under, high: above } = nearest(state, at), front = FRONT.clone().applyQuaternion(turn), up = upFrom(under, at), level = front.clone().cross(up), right = V().set(1, 0, 0).applyQuaternion(turn), sure = level.length();
-  if (sure > 0.12 && (state.balls.length === 1 || above < under.r * 1.6)) { level.divideScalar(sure); const off = Math.atan2(right.clone().cross(level).dot(front), right.dot(level)); turn.premultiply(new THREE.Quaternion().setFromAxisAngle(front, off * ease(1.1 * sure, dt))); }
+  if (sure > 0.12 && ((state.balls.length === 1 && !state.free) || above < under.r * 1.6)) { level.divideScalar(sure); const off = Math.atan2(right.clone().cross(level).dot(front), right.dot(level)); turn.premultiply(new THREE.Quaternion().setFromAxisAngle(front, off * ease(1.1 * sure, dt))); }
   turn.normalize(); state.bank += (clamp(state.yaw / ship.turn, -1, 1) * 0.6 - state.bank) * ease(4, dt);
   // Going: it takes a moment to be at its speed, and to stop when nothing is held.
   state.boost = Boolean(input.boost && input.ahead); const want = front.clone().multiplyScalar((input.ahead ? (state.boost ? ship.boost : ship.speed) : 0) - (input.back ? ship.speed * 0.45 : 0)).addScaledVector(right, ((input.right ? 1 : 0) - (input.left ? 1 : 0)) * ship.speed * 0.5);
