@@ -60,7 +60,7 @@ const lawful = (one) => one.kind !== "band", near = (one, other) => starAt(one.w
 // --- What each is worth, and how long there is ---------------------------------------------------------------------------------------------------------------
 const two = (value) => (value > 0 ? Number(value.toPrecision(2)) : 0);
 // A part of what a ship to fly costs in this game, and more the further it is: so it is worth as much in a scenario where ships are cheap.
-export const jobPays = (world, kind, days) => two((ownShipPrice(world) * ruleNumber(world, JOB_KINDS[kind].pays) / 100) * (1 + (ruleNumber(world, "j-far") / 100) * (days / 30)));
+export const jobPays = (world, kind, days) => two((ownShipPrice(world) * ruleNumber(world, JOB_KINDS[kind].pays) / 100) * (1 + (ruleNumber(world, "j-way") / 100) * (days / 30)));
 // Twice as long as it takes and some weeks more. (Somebody without power can wait for less: but never so little that nobody gets there.)
 const untilFor = (world, kind, days, date) => addGameDays(date, days * 2 + ruleNumber(world, kind === "rescue" ? "j-days-rescue" : "j-days"));
 
@@ -192,7 +192,7 @@ const isDone = (world, { goal }) => { const now = vesselBy(world, goal.target); 
 export const withJobsPaid = (world, player, date) => jobsTaken(world).filter((one) => one.by === YOU && isDone(world, one)).reduce((all, one) => { const { world: next, row, money } = over(all.world, player, one, date); return { world: next, rows: [...all.rows, row], money: all.money + money }; }, { world, rows: [], money: 0 });
 
 /** The numbers of flying one, as the Rules & AI page has them now, for play.js. */
-export const jobPlay = (world, job) => { const n = (id) => ruleNumber(world, id), loads = holdOf(world).filter(isOf(job.id)).reduce((sum, { many }) => sum + many, 0); return { deliver: { loads, seconds: n("j-time"), knock: n("j-knock") }, smuggle: { loads, caught: n("j-caught") }, rescue: { seconds: n("j-air"), knock: n("j-rock") / 100, across: n("j-across") }, hunt: { gone: n("j-away") } }[job.kind]; };
+export const jobPlay = (world, job) => { const n = (id) => ruleNumber(world, id), loads = holdOf(world).filter(isOf(job.id)).reduce((sum, { many }) => sum + many, 0); return { deliver: { loads, seconds: n("j-time"), knock: n("j-knock") }, smuggle: { loads, caught: n("j-caught") }, rescue: { seconds: n("j-air"), knock: n("j-rock") / 100, across: n("j-across") }, hunt: { gone: n("j-gone") } }[job.kind]; };
 /** What came of flying it (Game/Space/fly/jobs): `ended` "done", "lost" (caught, or nobody left to save) or "again" (he can try it once more), and how many loads are left.
  *  { world, money } or { world, problem }. */
 export const withJobFlown = (world, player, id, { ended, loads = Infinity }, date) => {
