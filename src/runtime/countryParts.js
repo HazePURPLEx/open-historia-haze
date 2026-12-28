@@ -50,7 +50,9 @@ export const bounded = (value) => Math.max(0, Math.min(100, value));
 // `sums` below: { start, now, lasting, scar, trends, yours }, the middle three and the last holding only the parts they touch.
 const at = (record, key) => Number(record?.[key]) || 0;
 export const headOf = (values, head) => Object.entries(HEADS[head]).reduce((sum, [part, weight]) => sum + weight * values[part], 0);
-const fed = (sums, part) => PARTS[part].feeds.reduce((sum, [from, weight]) => sum + weight * (sums.now[from] - sums.start[from]), 0);
+const fed = (sums, part) => { let sum = 0; for (const [from, weight] of PARTS[part].feeds) sum += weight * (sums.now[from] - sums.start[from]); return sum; };
+// How much of the way to where it is heading each goes in a day.
+const DAILY = Object.freeze(Object.fromEntries(PART_KEYS.map((part) => [part, 1 - Math.exp(-1 / PARTS[part].speed)])));
 // Where a part is heading, once the news has faded.
 export const headingOf = (sums, part) => sums.start[part] + at(sums.lasting, part) + at(sums.scar, part) + at(sums.yours, part) + fed(sums, part);
 export const oneDay = (sums) => {
@@ -62,7 +64,8 @@ export const oneDay = (sums) => {
     return step ? { ...trend, gone: trend.gone + step } : trend;
   });
   const next = { ...sums, lasting, trends };
-  const now = Object.fromEntries(PART_KEYS.map((part) => [part, bounded(sums.now[part] + (headingOf(next, part) - sums.now[part]) * (1 - Math.exp(-1 / PARTS[part].speed)))]));
+  const now = {};
+  for (const part of PART_KEYS) now[part] = bounded(sums.now[part] + (headingOf(next, part) - sums.now[part]) * DAILY[part]);
   const scar = Object.fromEntries(Object.entries(sums.scar).map(([part, value]) => [part, value * HEALS]).filter(([, value]) => Math.abs(value) >= 0.01));
   return { ...next, now, scar };
 };

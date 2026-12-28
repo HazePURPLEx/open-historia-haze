@@ -56,7 +56,7 @@ const riches = new Map(), richHere = (place) => { if (!riches.has(place)) riches
 // and what they still trade is all there is of them here: theirs.js.)
 // (Asked over and over in a month in which one colony after another is gone through, and only that one is another: so each is kept with what it goes by.)
 const flows = new WeakMap(), starsSince = new WeakMap();
-const firstStar = (world) => { const { colonies } = ageOf(world); if (!starsSince.has(colonies)) starsSince.set(colonies, coloniesOf(world).filter((one) => starOf(one.place)).map(({ since }) => since).sort()[0] || ""); return starsSince.get(colonies); };
+const firstStar = (world) => { const { colonies } = ageOf(world); if (!starsSince.has(colonies)) { let first = ""; for (const { place, since } of coloniesOf(world)) if ((!first || since < first) && starAt(place) !== SUN) first = since; starsSince.set(colonies, first); } return starsSince.get(colonies); };
 // What they all go by on a day, the same list for as long as none of it is another.
 let lately = { world: null, date: "", of: [] };
 const goesBy = (world, date) => {
@@ -95,7 +95,8 @@ const isAt = (key) => { const region = isRegion(key); return ({ id, place }) => 
 // [{ id, place, takes: { <line>: loads a month } }]
 // (What a world takes is another where Air works are ready, not where a colony only grows: and one after another grows on the first of a month.)
 const airy = new WeakMap(), hasAir = ({ plots }) => { if (!airy.has(plots)) airy.set(plots, plots.some(({ what, was }) => what === "air" || was === "air")); return airy.get(plots); };
-const airOf = (world, date) => { let all = ""; for (const one of coloniesOf(world, date)) all += hasAir(one) ? `${one.place} ${doesOf(one, "air", date)}|` : `${one.place}|`; return all; };
+const airSaid = new WeakMap(), airOn = (one, date) => { const had = airSaid.get(one); if (had?.date === date) return had.says; const says = hasAir(one) ? `${one.place} ${doesOf(one, "air", date)}|` : `${one.place}|`; airSaid.set(one, { date, says }); return says; };
+const airOf = (world, date) => { let all = ""; for (const one of coloniesOf(world, date)) all += airOn(one, date); return all; };
 const greens = keptOf(keptBy("what green worlds take", (world, date) => { const { worlds, fleets, stars, tree } = ageOf(world); return [date, worlds, fleets, stars, tree.found, tree.steps, world?.science, airOf(world, date)]; }, (world, date) => greensOf(world, date))), takers = keptOf((world, date) => [...greens(world, date).map((one) => ({ ...one, id: greenId(one.place) })), ...burnersOf(world).filter(({ place }) => !inReach(world, "well", place, date))]), needing = ({ takes }) => Object.fromEntries(Object.entries(takes).map(([key, need]) => [key, { made: 0, need }]));
 // How far each world has come and what it takes, in a word: for a sum that goes by that, and not by every day it is a little greener.
 export const greenSaid = (world, date) => { const { worlds } = ageOf(world); return JSON.stringify([greens(world, date), Object.keys(worlds).map((place) => worlds[place]?.bars && stageOfWorld(barsOf(world, place)).key)]); };
@@ -241,7 +242,12 @@ export const movesOn = (world, date, left = () => Infinity) => {
 
 // --- What it is short of ---------------------------------------------------------------------------------------------------------------------------------------------
 // What all the places make and need that have one store with a star: once goods go from star to star at no cost, each world can make what it is rich in and live on what the others send.
-const sharedFlows = (world, star, date) => { const store = storeKey(world, star, date), here = ({ place }) => storeKey(world, starAt(place), date) === store, all = [...coloniesOf(world, date).filter(here).map((one) => flowOf(world, one, date)), ...takers(world, date).filter(here).map(needing)]; return adding([Object.fromEntries(LINES.filter((line) => line.from).map((line) => [line.key, { made: 0, need: 0 }])), ...all]); };
+// (Whoever chooses what to build asks for it three times over, of the same world on the same day.)
+const sharedKept = keptOf(() => new Map());
+const sharedFlows = (world, star, date) => { const had = sharedKept(world, date), store = storeKey(world, star, date); if (!had.has(store)) had.set(store, sharedNow(world, store, date)); return had.get(store); };
+const sharedNow = (world, store, date) => { const here = ({ place }) => store === ALL || storeKey(world, starAt(place), date) === store, all = [...coloniesOf(world, date).filter(here).map((one) => flowOf(world, one, date)), ...takers(world, date).filter(here).map(needing)]; return adding([Object.fromEntries(LINES.filter((line) => line.from).map((line) => [line.key, { made: 0, need: 0 }])), ...all]); };
+// What a colony makes more of each line once all that is being built there is ready. (One colony after another asks it of all the others, and only one is another then: so what each is by then is kept for the day.)
+const ready = new WeakMap(), whenReady = (colony, date) => { const had = ready.get(colony); if (had?.date === date) return had.of; const of = { ...colony, plots: colony.plots.map((plot) => (plot.on > date ? { at: plot.at, what: plot.what, since: plot.since, on: date } : plot)) }; ready.set(colony, { date, of }); return of; };
 // The district that would help a colony most, for whoever builds there: its own power first, then what its star, and any it shares a store with, is shortest of and its ground is good for. "" where nothing is short.
 export const lacksMost = (world, colony, date, spare = DIALS.spare) => {
   const own = flowOf(world, colony, date), rich = richHere(colony.place), airs = greens(world, date).find(({ place }) => place === colony.place)?.takes || {}, all = sharedFlows(world, starAt(colony.place), date), store = storeKey(world, starAt(colony.place), date), main = (line) => Object.keys(line.from)[0], building = (what) => colony.plots.some((one) => one.what === what && one.on > date);
@@ -249,9 +255,10 @@ export const lacksMost = (world, colony, date, spare = DIALS.spare) => {
   // (And the power a world's air takes, once a colony is big enough for one district to count: no more than one plot in four.)
   for (const line of LINES) if (line.stays && airs[line.key] && sizeOf(colony) >= TOWN && colony.plots.filter(({ what }) => what === main(line)).length * 4 < colony.plots.length && greenShare(world, colony.place, line.key, date, { takes: airs[line.key], works: worksOn(world, colony.place, date) }) < 1) return building(main(line)) ? "" : main(line);
   // (On poor ground only where he lives on none that is better and shares its store.)
-  const homes = coloniesOf(world, date).filter((one) => storeKey(world, starAt(one.place), date) === store), worth = (key) => rich[key] >= 1 || !homes.some((one) => (richHere(one.place)[key] || 0) >= 1);
+  let same = null; const homes = () => (same ??= coloniesOf(world, date).filter((one) => store === ALL || storeKey(world, starAt(one.place), date) === store)), worth = (key) => rich[key] >= 1 || !homes().some((one) => (richHere(one.place)[key] || 0) >= 1);
   // (And with what is being built already, there or at any other home of his that shares the store, so that they don't all build the same at once.)
-  const soon = (line) => homes.filter((one) => one.plots.some(({ what, on }) => what === main(line) && on > date)).reduce((sum, one) => sum + flowOf(world, { ...one, plots: one.plots.map((plot) => (plot.on > date ? { at: plot.at, what: plot.what, since: plot.since, on: date } : plot)) }, date)[line.key].made - flowOf(world, one, date)[line.key].made, 0);
+  let atWork = null; const busy = () => (atWork ??= homes().filter((one) => one.plots.some(({ on }) => on > date)));
+  const soon = (line) => busy().filter((one) => one.plots.some(({ what, on }) => what === main(line) && on > date)).reduce((sum, one) => sum + flowOf(world, whenReady(one, date), date)[line.key].made - flowOf(world, one, date)[line.key].made, 0);
   const short = shared(LINES).filter((line) => all[line.key].made < all[line.key].need * spare && worth(line.key) && all[line.key].made + soon(line) < all[line.key].need * spare).map((line) => ({ what: main(line), has: all[line.key].made / all[line.key].need / rich[line.key] })).sort((a, b) => a.has - b.has)[0];
   return short && !building(short.what) ? short.what : "";
 };

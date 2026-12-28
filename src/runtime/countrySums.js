@@ -19,6 +19,7 @@ import { HEADS, HEAD_KEYS, HEAD_SIZES, KINDS, PARTS, PART_KEYS, PART_SIZES, boun
 import { addGameDays, compareGameDates, diffGameDays, isGameDate } from "./gameDates.js";
 import { getPoliticalProfile, getPoliticalProfileKey } from "./politicalActors.js";
 import { SIZES } from "./powerLines.js";
+import { settledOnce } from "./settledOnce.js";
 import { contractCountries, contractParts, worksBetter } from "./stateContracts.js";
 import { countriesFromSpace, partsFromSpace } from "./space/age/aloft.js";
 import { techCountries, techParts } from "./techAtWork.js";
@@ -32,6 +33,9 @@ const LOG_MOST = 24;
 const list = (value) => (Array.isArray(value) ? value : []);
 const clean = (value, most = 160) => String(value ?? "").replace(/\s+/g, " ").trim().slice(0, most);
 const fold = (value) => clean(value).toLowerCase();
+// (Every day asks for each country among all of them, so what a country's name is folded to is kept.)
+const FOLDED = new Map();
+const countryKey = (country) => { const name = String(country ?? ""); if (!FOLDED.has(name)) FOLDED.set(name, fold(name)); return FOLDED.get(name); };
 const num = (value) => (typeof value === "number" && Number.isFinite(value) ? value : null);
 const FIFTY = Object.freeze(Object.fromEntries(PART_KEYS.map((part) => [part, 50])));
 const realDay = ({ now, lasting, scar }) => { const next = oneDay({ start: FIFTY, now, lasting, scar, yours: {}, trends: [] }); return { now: next.now, lasting: next.lasting, scar: next.scar }; };
@@ -41,8 +45,8 @@ const pair = (raw) => {
   const [support, stability] = STATS.map((stat) => num(raw?.[stat]));
   return support === null || stability === null ? null : { support: bounded(support), stability: bounded(stability) };
 };
-const whole15 = (raw) => (PART_KEYS.every((part) => num(raw?.[part]) !== null) ? Object.fromEntries(PART_KEYS.map((part) => [part, bounded(raw[part])])) : null);
-const some = (raw) => Object.fromEntries(PART_KEYS.filter((part) => num(raw?.[part])).map((part) => [part, raw[part]]));
+const whole15 = (raw) => { const all = {}; for (const part of PART_KEYS) { if (num(raw?.[part]) === null) return null; all[part] = bounded(raw[part]); } return all; };
+const some = (raw) => { const kept = {}; for (const part of PART_KEYS) if (num(raw?.[part])) kept[part] = raw[part]; return kept; };
 
 // The two single numbers of a save from the piece before, as the fifteen parts: Support is its leader's, and Stability all three
 // of what it is made of, so that both headlines read as they did, now, at home and at the start.
@@ -78,9 +82,11 @@ const normalizeEntry = (entry) => {
     country, on: entry.on, ...sums, ...(isGameDate(entry.led?.date) && num(entry.led.support) !== null ? { led: { date: entry.led.date, support: bounded(entry.led.support) } } : {}), ...(entry.healed === true ? { healed: true } : {}),
     ...(whole15(entry.real?.now) ? { real: { now: whole15(entry.real.now), lasting: some(entry.real.lasting), scar: some(entry.real.scar) } } : {}),
     ...(Object.keys(some(entry.firms)).length ? { firms: some(entry.firms) } : {}), ...(num(entry.work) !== null ? { work: num(entry.work) } : {}),
-    log: list(entry.log).map((row) => ({ date: clean(row?.date, 12), stat: clean(row?.stat, 12), by: num(row?.by), what: clean(row?.what), ...(row?.chat === true ? { chat: true } : {}) })).filter((row) => known(row.stat) && row.by !== null).slice(-LOG_MOST),
+    log: logFrom(entry.log),
   };
 };
+// (Its log is another only when something is written in it.)
+const logFrom = settledOnce((raw) => list(raw).map((row) => ({ date: clean(row?.date, 12), stat: clean(row?.stat, 12), by: num(row?.by), what: clean(row?.what), ...(row?.chat === true ? { chat: true } : {}) })).filter((row) => known(row.stat) && row.by !== null).slice(-LOG_MOST));
 
 const governmentOf = (world, country) => getPoliticalProfile(world, country)?.government ?? null;
 // A game from before B-55 (2026-12-23) kept for good what he had only told his Advisor: a Prime Minister shot in the chat left the
@@ -109,7 +115,7 @@ const withChatHealed = (world, entry) => {
   }
   return { ...entry, lasting: some(lasting), scar: some(scar), healed: true };
 };
-export const sumsOf = (world, country) => { const entry = normalizeSums(world?.countrySums).find((one) => fold(one.country) === fold(country)); return entry ? withChatHealed(world, entry) : null; };
+export const sumsOf = (world, country) => { const wanted = countryKey(country), entry = normalizeSums(world?.countrySums).find((one) => countryKey(one.country) === wanted); return entry ? withChatHealed(world, entry) : null; };
 // A country's Support and Stability as they stand: its sums, or what its record says before there are any. null where neither does.
 export const feelingOf = (world, country) => {
   const kept = sumsOf(world, country);
@@ -124,7 +130,7 @@ export const supportMoved = (world, country) => { const kept = sumsOf(world, cou
 // The parts of it that are in crisis.
 export const crisesOf = (world, country) => { const kept = sumsOf(world, country); return kept ? PART_KEYS.filter((part) => inCrisis(kept, part)) : []; };
 
-const keep = (world, entry) => ({ ...world, countrySums: [...normalizeSums(world?.countrySums).filter((one) => fold(one.country) !== fold(entry.country)), entry] });
+const keep = (world, entry) => ({ ...world, countrySums: [...normalizeSums(world?.countrySums).filter((one) => countryKey(one.country) !== countryKey(entry.country)), entry] });
 // What his companies give a country in work: the people who work for him there, by how many of all in work they are. Worked out
 // from his staff each time, never added up skip by skip. (A company is in the country he lives in, or in the one it was opened in:
 // ventureAbroad.js. One his AIs run, and robots, count for no jobs: his yes, 21:59.)
@@ -268,7 +274,7 @@ export const statsDay = (state, { date, given }) => {
   const counted = given.staff?.at(-1);
   // (What the calendar's own events do to a country counts there from that day, whether or not its numbers had begun.)
   for (const push of given.stats) if (push.real) next = withSumsBegun(next, push.country, date);
-  for (const { country } of normalizeSums(next?.countrySums)) next = withSumsAt(next, country, date, given.stats.filter((push) => fold(push.country) === fold(country)));
+  for (const { country } of normalizeSums(next?.countrySums)) next = withSumsAt(next, country, date, given.stats.filter((push) => countryKey(push.country) === countryKey(country)));
   // (Where enough people work for him that a country would notice, its numbers are followed from then on.)
   if (counted) for (const [country, staff] of Object.entries(counted.abroad || {})) if (hasFigures(country) && jobsFrom(country, staff) >= 1) next = withSumsBegun(next, country, date);
   if (counted) for (const { country } of normalizeSums(next?.countrySums)) next = withSumsYours(next, country, next, fold(country) === fold(next?.person?.home) ? Math.max(0, Number(counted.staff) || 0) : Math.max(0, Number(counted.abroad?.[country]) || 0), date, counted.does?.[country] || {});
