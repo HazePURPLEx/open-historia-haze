@@ -57,6 +57,7 @@ Everybody he meets is grown. There is no love with them. Their young are only wo
 - `peoples.js`: who the thirty are and how they climb. `young.js`: meeting them and what he does with them (`age.others["young-N"]`).
 - `src/Game/Space/life/`: the tab "Life" and its cards; `lifePictures.js` draws one small picture a kind, in a worker, and keeps it while the game is open.
 - `scripts/space-age/alien-looks/berrotur-people.js` and `town.js`: the picture of the Berrotur, a woman and a man on the scene maker's own people. Run with `shoot-liss.mjs` of "Design how the aliens look" (`claude/project-thread-uenqn1`), told to load this page instead of `liss-people.js`. Not in the game.
+- `scripts/space-age/alien-looks/young-people.js`, with `young-kinds.js` (what each kind of body looks like) and `young-strange.js` (the four not built like us): the pictures of the other seventeen kinds, run the same way with `PAGE=young-people.js`. Not in the game.
 
 ## Checked
 - `life.test.js`, `young.test.js`: a year in one skip and in 365, his own numbers, war, a destroyed world, and that no AI is told.
