@@ -301,7 +301,7 @@ export const createZoom = (box, { still = () => false, onTell = () => {}, onPick
   };
   const to = (at) => { const way = wayTo(at); if (!way) return; if (way.star.key === star.key && way.world === undefined) return; letLoose(); go(way); if (way.l === dl.whole()) { off.x = off.y = 0; } };
   // The same with no way there: for the first picture.
-  const put = (at) => { const way = wayTo(at); if (!way) return; letGo(); fly = [{ star: way.star }]; step(); fly = [{ ...way, star: undefined }]; step(); letGo(); now.l = aim; if (!way.mid) off.x = off.y = pan.x = pan.y = 0; Object.assign(now, middle(aim)); const over = spot || (Number.isFinite(at.lng) && ball ? at : null); if (over) { lon = (over.lng * Math.PI) / 180; tilt = clamp((over.lat * Math.PI) / 180, -1.2, 1.2); } };
+  const put = (at) => { const way = wayTo(at); if (!way) return; letGo(); fly = [{ star: way.star }]; step(); /* (With a point of it given, it is the world with ground there: of a giant, its moon.) */ const firm = Number.isFinite(at.lng) && worlds.find((one) => one.place === way.world && (one.solid || one.earth)); fly = [{ ...way, star: undefined, ...(firm ? { world: firm } : {}) }]; step(); letGo(); now.l = aim; if (!way.mid) off.x = off.y = pan.x = pan.y = 0; Object.assign(now, middle(aim)); const over = spot || (Number.isFinite(at.lng) && ball ? at : null); if (over) { lon = (over.lng * Math.PI) / 180; tilt = clamp((over.lat * Math.PI) / 180, -1.2, 1.2); } };
 
   // --- Names ----------------------------------------------------------------------------------------------------------------------------------------
   const tags = Array.from({ length: 34 }, () => { const one = document.createElement("span"); one.style.cssText = "position:absolute;left:0;top:0;white-space:nowrap;transition:none;will-change:transform,opacity"; names.append(one); return one; });
@@ -323,7 +323,7 @@ export const createZoom = (box, { still = () => false, onTell = () => {}, onPick
   const pinShip = (v, l, close, list) => {
     shipIs = null; const it = has.ship, one = it && !breaks && l < ln(0.35) ? worlds.find((each) => each.place === it.place && (each.solid || each.earth)) || worlds.find((each) => each.place === it.place) : null, at = one && seenAt(v, W, H, spotOf(one).x, spotOf(one).y), r = at && (one.size / v.far) * at.k;
     if (at?.deep > 0.05) { const near = one === ball ? smooth(40, 90, r) : 0, p = onBall(it.lng, it.lat, lon, tilt), up = 1.06, seen = (near > 0 && p.z < 0 && Math.hypot(p.x, p.y) * up < 1 ? 1 - near : 1) * (1 - smooth(0.02, 0.3, close)), beside = r * 0.75 + 11; if (seen > 0.05) shipIs = { x: at.x + mix(beside, p.x * r * up, near), y: at.y - mix(beside, p.y * r * up, near), seen }; }
-    shipOn.style.opacity = shipIs?.seen || 0; if (!shipIs) return; shipOn.style.transform = `translate(${shipIs.x.toFixed(1)}px,${shipIs.y.toFixed(1)}px)`; list.unshift({ name: "Your ship", x: shipIs.x, y: shipIs.y + 13, seen: shipIs.seen, gold: true, must: true });
+    shipOn.style.opacity = shipIs?.seen || 0; if (!shipIs) return; shipOn.style.transform = `translate(${shipIs.x.toFixed(1)}px,${shipIs.y.toFixed(1)}px)`; list.unshift({ name: "Your ship", x: shipIs.x, y: shipIs.y + 13, seen: shipIs.seen, sign: "own", must: true });
   };
   const small = (bars) => { const row = document.createElement("em"); for (const v of bars) { const bar = document.createElement("b"); bar.className = v < 0 ? "short" : "spare"; bar.style.height = `${Math.round(4 + Math.abs(v) * 10)}px`; row.append(bar); } return row; };
   let covers = [], overIt = [], seenOften = 0;
