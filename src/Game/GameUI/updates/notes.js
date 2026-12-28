@@ -87,6 +87,21 @@ const NEW_UPDATES = [
       ],
     }],
   },
+  // Fleets sent by a press on the map of space (src/Game/Space/send/).
+  {
+    id: "2026-12-send-fleets-on-the-map",
+    kind: "minor",
+    date: "2026-12-31",
+    banners: [{
+      title: "Send your fleets on the map",
+      items: [
+        "Press a fleet on the map of space, then press the planet, moon or star it should go to. It sets off at once.",
+        "Point at a place first and you see the way there and the day it arrives.",
+        "The fleet stays picked while you zoom out, so you can send it to another star too.",
+        "Changed your mind? Press \"Take it back\" on the card. Trade, settlers and war are still ordered on the Fleets page.",
+      ],
+    }],
+  },
   // Stations to dock at and walk about in (docs/integration/space-stations/README.md).
   {
     id: "2026-12-space-stations",
@@ -118,7 +133,7 @@ const NEW_UPDATES = [
       lead: "Every place in space has a job board now. The work comes from what is really going on in your game, and you fly it yourself.",
       sections: [
         { heading: "Take a job", icon: "map", items: ["Open Space and press a world, or a colony of yours. You need a ship of your own, and loads are taken where they lie."] },
-        { heading: "Fly it", icon: "star", items: ["Fly there from the card, then press Begin. You are paid once it is done, and only for the loads that arrive."] },
+        { heading: "Fly it", icon: "star", items: ["Fly there from the card, then press Begin. You are paid once it is done, and only for the loads that arrive.", "A bounty hides among the rocks and shoots back once you find it."] },
         { heading: "Against the law", icon: "swords", items: ["Pirates have boards of their own. If a patrol catches you, you lose what you carry and the pay, never your ship.", "Police can look through your ship when you dock where something is banned.", "Get caught, or bring down a ship for pirates, and there is a price on your head. Pay it, or its owner keeps you out of their stations.", "Loads nobody buys can be thrown out of your ship, on the card in Space."] },
         { heading: "The rules", icon: "calendar", items: ["New jobs come on the first of the month, and each has a last day. Every number is under Rules & AI."] },
       ],
