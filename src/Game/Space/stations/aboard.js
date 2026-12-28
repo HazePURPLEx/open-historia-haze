@@ -48,12 +48,14 @@ export const createAboard = ({ canvas, size, does, craft = null, beyond = null, 
   return {
     house, streets, get room() { return room?.name || ""; }, get walker() { return walker; }, get people() { return room?.people.all || []; }, get ship() { return room?.draw.ship || null; }, get talks() { return talks; }, get filled() { return room?.filled; },
     /** He comes to a room: "harbour", or "street 0". `back`: by the lift. */ into,
-    /** What he can press E at: { what, one }, the nearest of a counter, the lift, his ship ("ship") or somebody ("person"); null. */
+    /** What he can press E at: { what, one }, the nearest of a counter (whoever keeps it stands there), the lift, his ship ("ship") or somebody ("person"); null. */
     see() {
       if (!room || talks) return null; const { me } = walker, fx = Math.sin(me.turn), fz = -Math.cos(me.turn); let best = null, most = -Infinity;
       const offer = (what, x, z, r, one = null, edge = 0) => { const dx = x - me.x, dz = z - me.z, far = Math.hypot(dx, dz); if (far > r) return; const front = far < 0.4 ? 1 : (dx * fx + dz * fz) / far; if (front < 0.25 && far > 1.2) return; const worth = front * 2 - (far - edge) / 3; if (worth > most) { most = worth; best = { what, one }; } };
-      for (const one of room.people.all) offer("person", one.x, one.z, 2.4, one.row); for (const one of room.spots) { const x = one.along ? one.x + Math.max(-one.along, Math.min(one.along, me.x - one.x)) : one.x; offer(one.what, x, one.z, one.r, null, one.what === "ship" ? one.r : one.what === "lift" ? 4 : 0); } return best;
+      for (const one of room.people.all) if (!one.row.keeps) offer("person", one.x, one.z, 2.4, one.row); for (const one of room.spots) { const x = one.along ? one.x + Math.max(-one.along, Math.min(one.along, me.x - one.x)) : one.x; offer(one.what, x, one.z, one.r, null, one.what === "ship" ? one.r : one.what === "lift" ? 4 : 0); } return best;
     },
+    /** The job board has other work on it: [[what, what it pays]]. */
+    write(rows) { board = rows; for (const one of rooms.values()) one.draw.board?.(rows); },
     /** He talks to one of them, or to nobody any more. */
     talk(one) { if (talks?.body) talks.body.talks = null; talks = one; if (one?.body) one.body.talks = walker.me; },
     /** Where on the picture something over somebody's head goes: [across, down], 0 to 1. */

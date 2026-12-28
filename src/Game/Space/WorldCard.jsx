@@ -31,6 +31,7 @@ import { NovaCard } from "./NovaCard.jsx";
 import { FleetsFaster, Further, Trip } from "./OverviewCard.jsx";
 import { daySaid, kmSaid, moneySaid, spanSaid } from "./spaceView.js";
 import { Gives, GoodFor, kindSaid, NotKnown } from "./stars/GoodFor.jsx";
+import { NewStation, StationsHere } from "./stations/StationsHere.jsx";
 import { SeeWay } from "./SeeWay.jsx";
 import { SendHere } from "./stars/SendHere.jsx";
 import { VaultCard } from "./VaultCard.jsx";
@@ -44,7 +45,7 @@ export function WorldCard({ at, ...more }) {
   if (placeAt(place)?.moonship) return <MoonCard key={place} {...shared} />;
   if (place === NOVA) return <NovaCard at={at} {...more} />;
   if (spot && landAt(place, spot)) return <LandCard key={`${place}:${spot}`} land={spot} {...shared} />;
-  return starOf(place) ? <StarWorld key={place} {...shared} /> : <SunWorld key={place} pick={at.pick || ""} form={at.form} {...shared} />;
+  return starOf(place) ? <StarWorld key={place} pick={at.pick || ""} form={at.form} {...shared} /> : <SunWorld key={place} pick={at.pick || ""} form={at.form} {...shared} />;
 }
 
 // What a world he is turning green is like by then.
@@ -70,6 +71,7 @@ function SunWorld({ pick, form, ...shared }) {
     <YoursHere {...shared} />
     <Governor world={world} post={place} when={when} said={said} go={shared.go} onUp={(post) => shared.go(whoGoes(post))} />
     <Lines world={world} date={date} at={place} />
+    <StationsHere {...shared} pick={pick} />
     <BasesHere {...shared} land="" />
     <TheirsHere {...shared} />
     <LandsList {...shared} />
@@ -77,6 +79,7 @@ function SunWorld({ pick, form, ...shared }) {
     {lives && more}
     <Go {...shared} />
     <NewBase key={form} {...shared} sent={form === "base"} />
+    <NewStation key={`${form}:station`} {...shared} form={form} />
     {fleetsOf(world).length > 0 && <SendHere {...shared} />}
     {!lives && more}
     {vaultOf(world)?.opened && vault}
@@ -109,10 +112,12 @@ function StarWorld(shared) {
     <YoursHere {...shared} />
     <Governor world={world} post={place} when={when} said={said} go={shared.go} onUp={(post) => shared.go(whoGoes(post))} />
     <Lines world={world} date={date} at={place} />
+    <StationsHere {...shared} />
     <BasesHere {...shared} land="" />
     {seen && <LandsList {...shared} />}
     {seen && <GreenHere {...shared} />}
     <SendHere {...shared} />
+    <NewStation {...shared} />
     {seen && <YouThere place={place} world={world} when={when} said={said} />}
     <DestroyIt {...shared} />
     <FreezeIt {...shared} />

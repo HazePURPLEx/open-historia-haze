@@ -7,6 +7,7 @@
 .oh-flight-veil { background: #04060a; inset: 0; opacity: 0; pointer-events: none; position: absolute; transition: opacity .7s ease-in; }
 .oh-flight[data-stage=wait] .oh-flight-veil, .oh-flight[data-stage=none] .oh-flight-veil, .oh-flight[data-stage=down] .oh-flight-veil { opacity: 1; }
 .oh-flight-word { font-size: 1.15rem; font-weight: 600; left: 50%; position: absolute; top: 50%; transform: translate(-50%, -50%); }
+.oh-flight-word[data-low] { background: rgba(15, 19, 24, .86); border-radius: 12px; margin: 0; padding: .6rem 1.1rem; top: calc(100% - 5rem); }
 
 .oh-flight-speed { background: rgba(15, 19, 24, .82); border-radius: 12px; display: flex; font-size: .95rem; font-variant-numeric: tabular-nums; gap: .8rem; left: calc(1rem + env(safe-area-inset-left, 0px)); padding: .55rem .9rem; pointer-events: none; position: absolute; top: calc(1rem + env(safe-area-inset-top, 0px)); }
 .oh-flight-speed b { color: var(--gold); font-weight: 700; }

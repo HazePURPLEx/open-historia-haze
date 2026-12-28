@@ -66,7 +66,7 @@ export const createInside = ({ house, size = "wheel", r = 125, reach = 128, lift
   // (Signs that hang out over the walk are read from both ways along it; the lift's hangs over its door.)
   const put = (mesh, [x, y, z], turn) => { mesh.position.set(...bend(r, [x, y, z])); mesh.quaternion.setFromAxisAngle(Z, x / r).multiply(new Quaternion().setFromAxisAngle(new Vector3(0, 1, 0), turn)); mesh.renderOrder = 6; scene.add(mesh); };
   for (const one of at.signs) for (const face of one.face ? [one.face] : [-1, 1]) { const wide = one.side ? 3.4 : 5, mesh = new Mesh(new PlaneGeometry(wide, wide / 8), new MeshBasicMaterial({ map: signOf(one.text), transparent: true, depthWrite: false })); mesh.material.color.setScalar(1.5); put(mesh, [one.x + (one.face ? 0 : one.side ? face * 0.09 : (face - 1) * -0.5 * 2 * (LIFT + 2.3)), one.y, one.z], (face * Math.PI) / 2); }
-  for (const one of at.boards) { const mesh = new Mesh(new PlaneGeometry(2.4, 1.69), new MeshBasicMaterial({ map: boardOf(one.rows) })); mesh.material.color.setScalar(0.95); put(mesh, [one.x - 0.07, one.y, one.z], -Math.PI / 2); }
+  const papers = []; for (const one of at.boards) { const mesh = new Mesh(new PlaneGeometry(2.4, 1.69), new MeshBasicMaterial({ map: boardOf(one.rows) })); papers.push(mesh); mesh.material.color.setScalar(0.95); put(mesh, [one.x - 0.07, one.y, one.z], -Math.PI / 2); }
   // The rest of the wheel, the spokes and the axis, over the roof. (`second`: he is in the other of its two wheels.)
   const rest = createStation(size, { shades: false, open: (reach - 5) / r, second }); rest.group.scale.setScalar(1); rest.group.position.set(0, r, size === "twin" ? (second ? -48 : 48) : 0); if (second) rest.group.rotation.z = -Math.PI / 6; forHere(rest.group); scene.add(rest.group); const way = new Vector3(...sun).normalize(), lit = new Vector3();
   // Its own day: lamps along the ridge, soft light from all sides, and the warm light of the bar.
@@ -80,6 +80,8 @@ export const createInside = ({ house, size = "wheel", r = 125, reach = 128, lift
     see([x, y, z], turn, up) { camera.position.set(...bend(r, [x, y, z])); camera.quaternion.copy(eye.setFromAxisAngle(Z, x / r)).multiply(look.setFromAxisAngle(UP, -turn)).multiply(look.setFromAxisAngle(RIGHT, up)); camera.updateMatrixWorld(); },
     /** Somebody drawn as if the street were flat (arms/people.js) stands where it bends: `box` holds them, x is where they are. */
     stand(box, x) { box.quaternion.setFromAxisAngle(Z, x / r); box.position.set(-x, 0, 0).applyQuaternion(box.quaternion).add(p.set(...bend(r, [x, 0, 0]))); box.updateMatrixWorld(true); },
+    /** What hangs on its boards is another now. */
+    board(rows) { for (const mesh of papers) { mesh.material.map.dispose(); mesh.material.map = boardOf(rows); } },
     /** `seconds`: how long the wheel has turned, so far as what hangs outside shows it. `fresh`: the shadows are drawn again. */
     render(seconds = 0, fresh = false) { const a = -seconds; lit.copy(way).applyAxisAngle(Z, a); if (beyond) { if (beyond.parent !== scene) scene.add(beyond); beyond.position.copy(camera.position); beyond.material.uniforms.spin.value = a; beyond.material.uniforms.how.value = STREET; } rest.set({ sun: lit, eye: camera.position, earth: lit.clone().negate(), seconds: 0 }); if (fresh || !shaded) { renderer.shadowMap.needsUpdate = true; shaded = true; } return house.draw(scene); },
     dispose() { if (beyond?.parent === scene) scene.remove(beyond); scene.remove(rest.group); rest.dispose(); emptied(scene); },
