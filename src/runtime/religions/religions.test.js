@@ -5,6 +5,7 @@ import { runDays } from "../countryDays.js";
 import { normalizeWorldState } from "../gameState.js";
 import { gripsWorth } from "../grip.js";
 import { withFollowersSent } from "../hisPart.js";
+import { followersBy, followingsOf } from "../regions/his/faith.js";
 import { moneyAYear } from "../phoneLife.js";
 import { withRecordChange, undoRecordChange } from "../recordChanges.js";
 import { countryView2, mapLayers, provinceView } from "../regions/view.js";
@@ -14,7 +15,7 @@ import { banParts, sayFrom } from "./says.js";
 import { calmedOn, lessHard, religionsBack, religionsOf } from "./kept.js";
 import { religionCountries, skipReligionBlock, splitReligionLines } from "./lines.js";
 import { GROUPS } from "./names.js";
-import { beliefOf, comesAtFirst, fightersIn, followersOf, followersPay, hisBelief, lawOf, peopleOf, ranked, religionBy, shareIn, sharesAt, sharesIn, withBelief, withCallForPeace, withReligion, withReligionIn, withReligionLaw, withReligionPush, withReligionSide, withWorship } from "./religions.js";
+import { beliefOf, comesAtFirst, fightersIn, followersOf, followersPay, hisBelief, lawOf, peopleOf, ranked, religionBy, shareIn, sharesAt, sharesIn, withBelief, withCallForPeace, withCultGrown, withReligion, withReligionIn, withReligionLaw, withReligionPush, withReligionSide, withWorship } from "./religions.js";
 import { settlersFrom, settlersMood } from "./settlers.js";
 
 const player = "Rowan Marsh", GB = "United Kingdom", date = "2016-05-05", KEY = "own-new-dawn", LONDON = `${GB}|London`, beats = [{ id: "cal-2016-06-24-britain-votes-to-leave-the-eu", title: "The European Union referendum", date: "2016-06-23" }];
@@ -154,6 +155,43 @@ test("a thing done twice is taken back one at a time", () => {
   // And the first call for peace off the record with the second still there: one of the two alike is left.
   const one = peace(start).world, two = peace(one).world;
   assert.equal(religionsOf({ religions: religionsBack(two.religions, { was: start.religions, now: one.religions }) }).calm.length, 1);
+});
+
+test("a cult of his becomes a religion with those who follow it, stays as it was, and is taken back exactly", () => {
+  const member = { id: "m1", name: "Ann Lee", rank: "Bud" }, cult = { id: "c1", name: "The Quiet Hour", ranks: "Bud, Rose", rules: "Be still", members: [member], followers: { began: "2016-01-05", by: { [`${GB}|Scotland`]: 900, [LONDON]: 4200 } } };
+  const world = normalizeWorldState(game({ household: { cults: [cult, { id: "c2", name: "The Few", members: [] }] } })), grow = (from, given) => withCultGrown(from, { name: "The Quiet Hour", colour: "#ffc04a", teaches: "Be still", cult: "c1", ...given }, { date });
+  const { world: next, id } = grow(world), [one] = religionsOf(next).founded, [kept] = next.household.cults;
+  assert.deepEqual([one.at, one.by], [LONDON, { [`${GB}|Scotland`]: 900, [LONDON]: 4200 }]);
+  assert.deepEqual([kept.followers, kept.members, kept.ranks, kept.rules], [undefined, world.household.cults[0].members, "Bud, Rose", "Be still"]);
+  assert.ok(followersOf(days(next, date, "2016-07-05"), id) > 5100);
+  const few = grow(world, { cult: "c2", name: "The Few", place: "London" });
+  assert.equal(followersOf(few.world, few.id), comesAtFirst(world));
+  assert.deepEqual([grow(world, { cult: "c2", name: "The Few" }).world, grow(world, { name: "Islam" }).world, grow(world, { cult: "gone" }).world], [world, world, world]);
+  const entered = withRecordChange(world, next, { source: "You (People)", date, round: 1, player }), back = undoRecordChange(entered, entered.recordChanges.at(-1).id);
+  assert.deepEqual([back.blocked || "", back.world.religions, back.world.household.cults], ["", undefined, world.household.cults]);
+  assert.ok(entered.recordChanges.at(-1).notes.includes("The Quiet Hour is a religion now"));
+  // Those who follow it still count as his wherever the cult's did (regions/his/), and only those of one that was a cult.
+  assert.deepEqual([followersBy(next), followingsOf(next).map((each) => each.cult)], [followersBy(world), ["The Quiet Hour"]]);
+  assert.deepEqual(followersBy(founded()), {});
+});
+
+test("one that was a cult keeps a cult's speed up to a quarter of a place, by the rules' two numbers", () => {
+  const cult = { id: "c1", name: "The Quiet Hour", members: [], followers: { began: "2016-01-05", by: { [LONDON]: 5000 } } }, to = "2016-06-02", at = (n, more = {}) => normalizeWorldState(game({ household: { cults: [{ ...cult, followers: { ...cult.followers, by: { [LONDON]: n } } }] }, ...more }));
+  const grow = (world) => withCultGrown(world, { name: "The Quiet Hour", cult: "c1" }, { date }).world, inLondon = (world) => religionsOf(world).founded[0].by[LONDON], month = (world) => inLondon(days(world, date, to));
+  const usual = grow(at(5000)), plain = { ...usual, religions: { founded: [{ ...religionsOf(usual).founded[0], cult: undefined }] } };
+  // As much as the cult itself would have had by then, and far more than any other religion.
+  assert.ok(Math.abs(month(usual) - days(at(5000), date, to).household.cults[0].followers.by[LONDON]) <= 1);
+  assert.ok(month(usual) > 1.2 * 5000 && month(plain) < 1.15 * 5000);
+  const ruled = (his) => ({ ...usual, builtInRules: JSON.stringify(his) });
+  assert.ok(month(ruled({ "r-cult": "60" })) > month(usual)); assert.equal(month(ruled({ "r-cult": "" })), month(plain));
+  // From a quarter on, as any other; with that point deleted, on at a cult's speed.
+  const people = peopleOf(usual, LONDON, to), big = (n, his = {}) => month({ ...grow(at(n)), builtInRules: JSON.stringify(his) }), other = (n) => { const world = grow(at(n)); return month({ ...world, religions: { founded: [{ ...religionsOf(world).founded[0], cult: undefined }] } }); };
+  assert.equal(big(Math.round(people * 0.3)), other(Math.round(people * 0.3)));
+  assert.ok(big(5000, { "r-cultto": "0.01" }) === other(5000) && big(5000) > other(5000));
+  assert.ok(big(Math.round(people * 0.3), { "r-cultto": "", "r-cult": "100", "r-grows": "0" }) > people * 0.3);
+  // One long skip, or short ones.
+  assert.deepEqual(religionsOf(days(days(usual, date, "2016-08-17"), "2016-08-17", "2016-12-05")), religionsOf(days(usual, date, "2016-12-05")));
+  assert.equal(normalizeWorldState({ ...usual }).religions.founded[0].cult, true);
 });
 
 test("the story's people for a religion of his go everywhere in the country, by who lives there", () => {

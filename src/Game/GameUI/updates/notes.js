@@ -96,6 +96,7 @@ const NEW_UPDATES = [
         "Tell your Advisor to found a religion, and say where and what it teaches.",
         "Tell it to begin a religion somewhere new, or to give it a place of worship.",
         "Tell it to have a religion take a side in a vote, call its followers to a war, or call for peace.",
+        "Turn a cult of yours into a religion, on People under Your followers: everybody who follows it comes along.",
       ],
     }],
   },
