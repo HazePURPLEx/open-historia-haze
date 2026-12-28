@@ -13,6 +13,7 @@ import { drawFleet, inkOf } from "../ships/drawFleet.js";
 import { fewOf, inFormation, seatOn, shareOn, wayOf } from "../ships/formation.js";
 import { daySaid, skyOf } from "../spaceView.js";
 import { clamp, ln, outOf, REACH, smooth } from "./levels.js";
+import { weaponsSeen } from "../weapons/onMap.js";
 import { drawWorks, plannedWork, withLinks, worksDrawn, worksNear } from "./worksOn.js";
 
 const TAU = Math.PI * 2, INK = "191,197,203", GOLD = "214,165,75", LIT = "#f0cd8b", GATE = "127,223,227", RED = "224,96,79", FONT = "Figtree, system-ui, sans-serif";
@@ -49,7 +50,7 @@ const roadsOf = (world, date) => { const pirates = piratesOn(world, date), unsaf
 // onPick({ fleet } | { fleets } | { craft } | { base }): what he pressed.
 export const createShipsOn = (canvas, { onPick = () => {} } = {}) => {
   const g = canvas.getContext("2d");
-  let what = null, works = [], sky = null, stars = {}, roads = { routes: [], bases: [] }, plan = null, pick = "", ships = null, wanted = false, gone = false, blank = true, ratio = 1, hits = [], boxes = [], words = [], pose = null, lapse = null, kept = new Map(), W = 1, H = 1;
+  let what = null, works = [], far = [], sky = null, stars = {}, roads = { routes: [], bases: [] }, plan = null, pick = "", ships = null, wanted = false, gone = false, blank = true, ratio = 1, hits = [], boxes = [], words = [], pose = null, lapse = null, kept = new Map(), W = 1, H = 1;
 
   // --- The pen -----------------------------------------------------------------------------------------------------------------------------------------
   const say = (text, x, y, { size = 12.5, bold = 600, colour = `rgba(${INK},.95)`, align = "center", alpha = 1, must = false } = {}) => {
@@ -65,7 +66,7 @@ export const createShipsOn = (canvas, { onPick = () => {} } = {}) => {
 
   // --- One picture --------------------------------------------------------------------------------------------------------------------------------------
   // `covered`: what lies over the zoom, [[left, top, right, bottom]], so that no name is written under it.
-  const draw = ({ view, W: w, H: h, seenAt, spotOf, seconds = null, covered = [], sizes = {} }) => {
+  const draw = ({ view, W: w, H: h, seenAt, spotOf, seconds = null, covered = [], sizes = {}, weapons = [] }) => {
     W = w; H = h; hits = []; words = []; boxes = covered.map((one) => [...one]);
     const next = Math.min(2, globalThis.devicePixelRatio || 1), wide = Math.round(W * next), high = Math.round(H * next); if (canvas.width !== wide || canvas.height !== high) { canvas.width = wide; canvas.height = high; blank = true; } ratio = next;
     if (!blank) { g.setTransform(1, 0, 0, 1, 0, 0); g.clearRect(0, 0, wide, high); blank = true; }
@@ -136,6 +137,14 @@ export const createShipsOn = (canvas, { onPick = () => {} } = {}) => {
         const ends = [[road.points[0], plan.leavesSaid, near(plan.from)], ...(t >= 1 ? [[road.points.at(-1), plan.arrivesSaid, near(plan.to)]] : [])].map(([p, text, key]) => ({ ...seen(p), text, r: clamp(((spotOf(key)?.size || 0) / view.far) * seen(p).k, 5, 60) + 5 })), beside = ends.length > 1 && Math.hypot(ends[0].x - ends[1].x, ends[0].y - ends[1].y) < 70;
         ends.forEach((one, k) => { if (!inside(one)) return; const low = beside && k === 1; circle(one.x, one.y, one.r, `rgba(${GOLD},${much})`); if (one.text) say(one.text, low ? one.x - one.r - 8 : one.x, low ? one.y : one.y - one.r - 12, { colour: LIT, must: true, bold: 700, size: 13, align: low ? "right" : "center", alpha: much }); });
       }
+    }
+
+    // --- The superweapons (weapons/onMap.js): the name of each Sunderer that stands at this star, over it (under it is that of the world it is aimed at), and those on their way to another.
+    for (const one of weapons) { if (!inside(one)) continue; say(one.name, one.x, one.y - one.r - 7, { colour: LIT, bold: 700, size: 13, alpha: one.much * rest }); hits.push({ x: one.x, y: one.y, r: one.r, what: { weapon: one.id } }); }
+    for (const one of far) {
+      const share = shareOn(one.leg, now.date, now.part), road = share === null || apart < 0.02 ? null : roadOfOne(`weapon:${one.id}`, { from: one.leg.from, to: one.leg.to, engine: one.leg.engine, leaves: one.leg.left, arrives: one.leg.due }); if (!road?.way) continue;
+      const at = seen(road.way(share)), much = apart * rest; if (longOf(road) > 34) split(road, share, one, { before: `rgba(${GOLD},${0.6 * much})`, after: `rgba(${GOLD},${0.7 * much})`, thick: 1.8 }); if (!inside(at)) continue;
+      light(at.x, at.y, one.kind === "moon" ? 3.6 : 2.6, { alpha: much }); say(one.name, at.x, at.y + 16, { colour: LIT, bold: 700, size: 13, alpha: much }); hits.push({ x: at.x, y: at.y, r: 16, what: { weapon: one.id } });
     }
 
     // --- His fleets: on their roads, or where they are, the picked one last and over the others.
@@ -227,7 +236,7 @@ export const createShipsOn = (canvas, { onPick = () => {} } = {}) => {
         const was = sky?.fleets.find((each) => each.id === pick), going = skyOf(world, player, date), it = going.fleets.find((each) => each.id === pick);
         // (The fleet he is looking at has been sent off: it is seen to go.)
         if (pose && !pose.leaves && was && !was.flying && it?.flying && one === pick) pose = { id: it.id, fleet: was, at: undefined, leaves: true };
-        what = { world, player, date }; sky = going; stars = hisStars(world, date); roads = roadsOf(world, date); works = worksDrawn(world, date); kept = new Map();
+        what = { world, player, date }; sky = going; far = weaponsSeen(world, date).roads; stars = hisStars(world, date); roads = roadsOf(world, date); works = worksDrawn(world, date); kept = new Map();
       }
       if (since > 0) lapse = { days: since };
       if (!next || next.near) plan = null; else if (!plan || ["from", "to", "engine", "leaves"].some((key) => plan[key] !== next[key])) plan = { ...next }; else plan = { ...next, begun: plan.begun };
