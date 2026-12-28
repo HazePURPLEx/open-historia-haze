@@ -203,6 +203,17 @@ export const LINKS = Object.freeze([
   part("l-borough", 1, "What you do in a vote counts {n}% more for each borough you hold in that country."),
   part("l-seat", 50, "What you do in a race for a seat in a borough you hold counts {n}% more.", { high: 1000 }),
 ]);
+// What he does in a vote from its card (stepIn.js). A deleted one is that nothing is done that way.
+export const STEP_IN = Object.freeze([
+  part("v-point", 5, "£{n} million spent on a side in a vote of the country moves it 1 point out of 100. Deleted, money moves nobody.", never),
+  part("v-mp", 1, "£{n} million changes the mind of 1 MP in a vote of Parliament. Deleted, money changes none.", never),
+  part("v-firm", 0.5, "A company of yours that speaks up for a side, once a vote, moves it {n} points."),
+  part("v-firm1", 1, "With 1 million customers in that country it moves it {n} points."),
+  part("v-firm2", 2, "With 10 million customers there it moves it {n} points."),
+  part("v-firm3", 4, "With 100 million customers there it moves it {n} points."),
+  { id: "v-politicians", usual: 1, only: true, text: "Politicians of yours who sit in its parliament vote as you ask, once a vote." },
+  { id: "v-force", usual: 1, only: true, text: "With as much behind you as it takes to demand a country, you can order how a vote there goes. If you lead it, you decide." },
+]);
 // Those who matter in space: his admirals and governors (space/age/names.js).
 const much = (id, usual, text, more = {}) => ({ id, usual, text, none: 0, high: 100, ...more });
 export const PEOPLE_ALOFT = Object.freeze([
@@ -433,7 +444,7 @@ export const SPACE_JOBS = Object.freeze([
   part("j-across", 7, "It takes {n} seconds beside a ship without power till everybody is across.", { high: 9999 }),
   { id: "n-hold", usual: 20, none: Infinity, high: 99999999, text: "The ship you fly has room for {n} loads." },
 ]);
-const MOST = 1000, by = new Map([...NUMBERS, ...PLOT_NUMBERS, ...RELIGION, ...PEOPLE_ALOFT, ...LEGEND_NUMBERS, ...STAND_NUMBERS, ...SPACE_GOODS, ...LINKS, ...COLONY_PEOPLE, ...SPACE_CLIMB, ...SPACE_EXOTIC, ...SPACE_OTHERS, ...SPACE_JOBS, ...SPACE_BATTLES, ...MOSTS].map((one) => [one.id, one]));
+const MOST = 1000, by = new Map([...NUMBERS, ...PLOT_NUMBERS, ...RELIGION, ...PEOPLE_ALOFT, ...LEGEND_NUMBERS, ...STAND_NUMBERS, ...SPACE_GOODS, ...LINKS, ...STEP_IN, ...COLONY_PEOPLE, ...SPACE_CLIMB, ...SPACE_EXOTIC, ...SPACE_OTHERS, ...SPACE_JOBS, ...SPACE_BATTLES, ...MOSTS].map((one) => [one.id, one]));
 export const usualOf = (id) => by.get(id).usual;
 // What it is in this scenario: his number, no limit where he deleted it, and the usual one where he said nothing.
 export const ruleNumber = (world, id) => {
