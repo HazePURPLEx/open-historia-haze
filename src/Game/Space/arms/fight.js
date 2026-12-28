@@ -48,6 +48,7 @@ export const createFight = ({ walk, walker, clear = (x, z) => ({ x, z }), solids
     forget(ids) { for (const key of [...guns.keys()]) if (!ids.includes(key)) guns.delete(key); if (!ids.includes(id)) { gun = null; id = ""; hold.away(); } },
     /** The hive comes: `many` at once, from `turn` (radians, the way they come from), between near and far metres off. */
     hunt({ many, turn = 0, wide = 1.2, near = 55, far = 85 }) { for (let n = 0; n < many; n += 1) { const a = turn + (many > 1 ? (n / (many - 1) - 0.5) * wide : 0) + (Math.random() - 0.5) * 0.2, r = near + Math.random() * (far - near), to = clear(me.x + Math.sin(a) * r, me.z - Math.cos(a) * r); hunters.push(createHunter({ id: (calls += 1), x: to.x, z: to.z, turn: a + Math.PI, ground, luck: Math.random() })); } },
+    /** He is himself again. */ mend() { health = MY_HEALTH; unhurt = 99; choking = 0; },
     alive: () => hunters.filter((one) => one.health > 0).length, clear() { hunters = []; health = MY_HEALTH; unhurt = 99; sparks.clear(); range?.clear(); glass?.clear(); people()?.clear(); choking = 0; },
     /** One moment. `held`: walker.js's keys and { fire, aim, load }. */
     step(dt, held, { fov = 65, tall = 900 } = {}) {
