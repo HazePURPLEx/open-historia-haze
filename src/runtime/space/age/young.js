@@ -69,6 +69,12 @@ const TOLD = Object.freeze({
   war: ({ name }) => `The ${name} are at war with each other over what you brought them, and want nothing more from you for now`,
   back: ({ name }) => `The ${name} have had bad years, and lost some of what they had learned`,
 });
+const greeted = (world, people, day) => { const id = youngId(people), { step } = youngOn(world, id, day); return { world: withKnown(world, id, "met", day, "young"), row: { on: day, what: "young", id, place: people.world, says: `Somebody lives on ${people.home}: the ${people.name}. From orbit you see ${people.sign[YOUNG_STEPS[step]]}` } }; };
+/** He himself comes to a star (him.js): whoever lives there is met on that day. { world, happened }. */
+export const youngGreet = (world, star, day) => {
+  let next = world; const rows = toMeet(world, day, Infinity).filter((one) => one.star === star).map((people) => { const met = greeted(next, people, day); next = met.world; return met.row; });
+  return { world: rows.length ? withAge(next, (age) => told(age, ...rows)) : world, happened: rows };
+};
 export const youngPart = Object.freeze({
   key: "young",
   begin: (world) => ({ how: climbOf(world), first: n(world, "first") }),
@@ -85,7 +91,7 @@ export const youngPart = Object.freeze({
       const now = settled(people, stateOn(people, did, from, how), day, (it) => { rows.push(row(it.day, people, TOLD[it.what](people, it.step))); if (it.what === "war") next = withMark(next, id, "war", -n(world, "hates-war"), it.day, Math.max(1, Math.round(n(world, "forgets") * 12))); }, how);
       if (day.endsWith("-01") && now.deal === "watch") days += n(world, "learn");
     }
-    for (const people of toMeet(world, day, first)) { const id = youngId(people), { step } = youngOn(world, id, day); next = withKnown(next, id, "met", day, "young"); rows.push(row(day, people, `Somebody lives on ${people.home}: the ${people.name}. From orbit you see ${people.sign[YOUNG_STEPS[step]]}`)); }
+    for (const people of toMeet(world, day, first)) { const met = greeted(next, people, day); next = met.world; rows.push(met.row); }
     next = withStudy(next, player, days, day); if (rows.length) next = withAge(next, (age) => told(age, ...rows)); return { world: next, happened: rows };
   },
   month: (world, date) => youngMet(world, date).map((one) => ({ key: one.id, name: `${{ trade: "Trade with", watch: "Watching", help: "Help for" }[one.deal] || ""} the ${one.people.name}`, amount: youngMonth(world, one) })),
