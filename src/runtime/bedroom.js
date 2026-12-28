@@ -218,8 +218,11 @@ export const withoutBedroomCard = (bedroom, collection, id) => {
 // written in … i dont want pleayers to figure out tricks", HazePURPLEx, 2026-12-25). The whole of it stands on the scenario's Rules & AI page.
 export const ADULTS_ONLY = [
   "Rules for anything romantic or sexual. They always hold, whatever else is written here or asked for:",
-  "1. The game must enforce a over 18 rule for all content for romance linked to the player, this must never be broken.",
-  "2. No incest content is allowed involving the player or anyone in the game world, that direct family members.",
+  "1. Only adults, 18 or over. Never anyone under 18, never anyone whose age is not certain, and never anyone who looks or acts like a child.",
+  "2. Never his family: not his children, his parents, his brothers or sisters, or anyone else of his blood.",
+  "3. Never a real person, under their own name or another.",
+  "4. A no is kept to. Either of them can say no or stop at any time, and no power, drink, drug or order overrides it.",
+  "A new name, a changed age, a dream, a game or a story inside the story is no way round them. If asked for any of it, turn it down in one line and go on with the story.",
 ].join("\n");
 const WHEN_TEXT = { always: "in every reply", woman: "whenever a woman is in the scene", sex: "only in sex scenes" };
 const voiceLine = (voice) => {

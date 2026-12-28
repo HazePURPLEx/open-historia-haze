@@ -18,6 +18,13 @@ The Political map has a Religion button. Every country has its real religions, t
 - Several calls for peace in a war each make both sides fight one step less hard, down to the least there is.
 - When the story moves people to a religion of yours in a whole country, they are everywhere in it, by who lives there.
 - Said here for the first time: a religion's name has at most 60 letters and what it teaches 300; a time skip tells the AI the religions of at most three countries (yours, then one you lead, are at war in or have followers in); a general election still far off has no buttons yet, as elsewhere in the game.
+- Told to the Advisor, a new religion gets the next colour in the row, gold for the first; the words don't ask for one.
+- Through the Advisor any religion can take a side in a vote or call for peace; the buttons on the map are only for those you founded.
+- The coordinator's pick, not the owner's: a religion that was a cult keeps the cult's speed (30% a month while it is small, less the bigger it is) until a quarter of a place follow it, where a cult stops, and grows as any other religion from there. Both numbers are on the Rules & AI page, to change or delete.
+- A cult that is hidden can become one too: the religion is seen by all, the cult stays hidden.
+- Not told to the owner with the numbers: a religion that was a cult follows the cult's ranks as they are now, and keeps the last ones it had when it became one if the cult is gone. Its members don't pay as followers do.
+- Not told with the numbers: a country recognises it by itself on the 1st of a month. Asking works where he runs the country, its leader is his, or his say is enough; a leader who only owes him a favour doesn't do it. A ban on it ends the extra money for as long as the ban holds.
+- The AI is told nothing of ranks or recognition, and the Advisor can't ask a country to recognise one yet: that needs words of its own, and the owner's yes to them.
 
 **Asked for:** the map and its card, change over time, founding, places of worship, votes, your say, laws, money, a religion line for people and for you, followers in a war, the call for peace, colonies, every number on the Rules & AI page, and the words for the AI in a time skip.
 
@@ -35,9 +42,19 @@ The Political map has a Religion button. Every country has its real religions, t
 - AI requests: the time skip gets the words the owner said yes to and nothing else grew (read in the captured requests; Rostra's two have none of it).
 
 - 28 December: five limits of our own that the owner never asked for are taken out of the code and off the rules page, on the owner's word: once called to a war from each country, one side in a vote, one call for peace at a time, begun once in a place, and half and half. Each can be done as often as he likes, and each time counts; undone, one at a time (`religions.test.js`). 513 near tests pass, none fail; the full suite was not run again and it was not looked at in the built game.
+- 28 December, the Advisor (the owner's yes to its exact words): it is told what a time skip is told and one instruction (`religions/advisor.js`), 499 characters in all in the United Kingdom of 2016 with no religion founded, a line more for each one founded. Each of its six kinds of line is carried out as the button would, undone, and refused with a reason (`advisor.test.js`). The instruction is on the Rules & AI page. 1,375 near tests pass, none fail; the full suite was not run and it was not looked at in the built game.
+- 28 December, a cult becomes a religion (the owner: "a cult can evolve to a relgion"): a button on the cult's card, under People, Your followers. Those who follow the cult follow the religion, where they are; the cult keeps its members, ranks and rules. Nothing makes one by itself. A cult nobody follows yet begins as any other religion, in a place he names. Tested and undone (`religions.test.js`); played in the built game. The two numbers of its growth came after that and are tested as they are, changed and deleted, not played: 5,000 in London are 6,125 a month later, as the cult's would be, against 5,584 for any other religion of his. Those who follow one that was a cult still count as his in Yours, Faith and History changed on the map, as the cult's did.
+
+![A cult becomes a religion](pictures/cult-1-make-it-a-religion.jpg)
+
+- 28 December, ranks that pay and countries that recognise it (the owner: "think about scientology", then "Both of the below" and yes to the numbers). Only for a religion that was a cult. Of its followers 1 in 5 climbs from each of the cult's ranks to the next, and each rank gives 5 times the one below: 5,000 followers in Britain give £10,000 a month without ranks and £26,000 with three. To each country it is a cult until that country recognises it: by itself at 0.5% of its people, 1% where another religion is official, 3% in France, Germany and where the law controls religion, or when he asks with a say of 60 of 100. Its followers there then give 25% more. Until then nothing is worse than before. All six numbers are on the Rules & AI page (`r-climb`, `r-rank`, `r-known1` to `r-known3`, `r-relief`).
+
+![Ranks that pay](pictures/cult-2-ranks-that-pay.jpg)
+
+![A country is asked](pictures/cult-3-recognition.jpg)
 
 ## Players see
-Notice `2026-12-religions` (its own theme, a floor of coloured tiles).
+Notice `2026-12-religions` (its own theme, a floor of coloured tiles). The Advisor's part has its own small one, `2026-12-religions-advisor`, as the first had gone out with 0.0.22.
 
 ![The map](pictures/game-1-the-map.jpg)
 ![Founding one](pictures/game-2-found-one.jpg)
@@ -47,7 +64,6 @@ Notice `2026-12-religions` (its own theme, a floor of coloured tiles).
 ![The notice](pictures/game-6-the-notice.jpg)
 
 ## Open
-- The Advisor isn't told of religions yet: its words weren't on the page, so founding by telling it does nothing until the owner has said yes to them.
 - Not tried: a phone and a shared game.
 - A vote keeps its last 60 pushes, from anybody, as before religions. More than 60 in one vote push the earliest out. The orders of all his wars together are kept the same way, the last 60.
 - While a call for peace holds, nothing on the war's card says so: it still shows as many soldiers sent as before, though both sides fight with half.

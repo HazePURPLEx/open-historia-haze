@@ -68,7 +68,7 @@ function Stars({ go }) {
 function Star({ star, go }) {
   const one = starNamed(star), worlds = worldsRound(star);
   return <>
-    <article><p className="oh-space-says">{capital(one.kind)}, {farSaid(star)} away.</p>{one.wonder && <p>{one.wonder}</p>}</article>
+    <article><p className="oh-space-says">{capital(one.kind)}, {farSaid(star)} away.</p>{(one.wonder || one.says) && <p>{one.wonder || one.says}</p>}</article>
     <article>
       <small>{worlds.length === 1 ? "Its world" : `Its ${worlds.length} worlds`}</small>
       <p className="oh-space-under">A telescope shows how big they are. Nobody has seen one close up.</p>

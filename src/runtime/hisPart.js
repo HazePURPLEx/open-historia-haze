@@ -27,7 +27,7 @@ import { EVERYBODY, formationNamed, goesIn, ledBy, membersOf, normalizeFormation
 import { armyName, defenceOf, hiddenDays, hisArmies, isOwn, isThere, isTold, leadsOf, liveWars, normalizeFight, ownWar, sideIn, wouldCome } from "./wars.js";
 import { comingOf, HEALS_HOME, LOT_MOST, normalizeUnits, readyOf, worthGoing } from "./units.js";
 import { designOf, unitsGrammar, withUnitsGone, withUnitsMade } from "./unitsMade.js";
-import { fightersIn, religionBy } from "./religions/religions.js";
+import { fightersIn, religionBy, withRecognised } from "./religions/religions.js";
 import { workersOf } from "./workers.js";
 import { buildTitle, countOf } from "./workshopRecords.js";
 
@@ -249,6 +249,13 @@ export const withWarOrder = (world, row, { date = "", player = "", beats = [] } 
   const next = says.how === "owes" && says.card ? spent(world, says.card) : world;
   const name = upper(withThe(country)), will = who === "join" ? `is coming in beside ${withThe(beside)}` : who === "talk" ? "will ask for peace" : SAID[who];
   return put(next, { war: war.id, do: who, country, ...(beside ? { beside } : {}), ...(SIZES.includes(row.size) ? { size: row.size } : {}), ...(clean(row.place) ? { place: clean(row.place) } : {}) }, `${war.title}: ${name} ${will}${says.how === "owes" ? `. ${says.leader} owed you one, and now doesn't` : ""}`);
+};
+
+// He asks a country to recognise a religion of his that was a cult: it does where he runs it, or his say there is what its leader goes by (grip.js).
+export const withRecognition = (world, { key = "", country = "" } = {}, { date = "", beats = [], player = "" } = {}) => {
+  const says = saysIn(world, country, { date, beats, player });
+  if (!says.how || says.how === "owes") return { world, problem: `Your say in ${withThe(country)} is ${says.value} of 100, and it takes ${listensAt(world)}.` };
+  return withRecognised(world, { key, country }, { date });
 };
 
 // The followers of a religion he founded, called to a war in the country they live in, on the side of it he says (religions/religions.js).

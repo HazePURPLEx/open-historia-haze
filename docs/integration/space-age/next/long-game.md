@@ -252,3 +252,7 @@ No new strings for the catalogue.
 - Told: life 1177, choice (wish) 279, stage 243, wish 184, found 143, choice (dig) 118, dug 116, country 85, ask 76, crop 64, colony 59, built 44, storm 35, power 22, choice (rich) 16, world 14, region 13, faction 12, star 11, choice (sea) 10, idea 9, fetched 8, choice (runner) 3, landed 3, raid 3, you 2, pirates 2, vault 1, reached 1, galaxy 1, full 1
 - Longest with nothing new: 2.3 years from 2107-04; 1.7 years from 2075-12; 1.5 years from 2099-04; 1.4 years from 2112-12; 1.4 years from 2090-10; 1.4 years from 2100-09
 - New things a ten years: 59, 49, 92, 141, 61, 90, 23, 21, 20, 15
+
+## 28 December 2026: the players pay tax and use the rare goods
+
+The script's players now pay income tax as every skip takes it (`--tax=no` leaves it out) and use the seven rare goods (`--goods=no` leaves them out). Every table above was made without either. With both, over 100 years: 45 to 51 named finds by 2025, 76 to 81 by 2055, at most two after that. The first other star comes in 2023 to 2026, the second region in 2035 to 2049. Tax takes money but does not slow the first 25 years.

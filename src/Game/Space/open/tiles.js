@@ -1,0 +1,57 @@
+/*! Open Historia — a world's ground in square pieces, each cut into four where he is near © 2026 Nicholas Krol, AGPL-3.0-or-later (see LICENSE). */
+// The globe is six squares, a face of a cube each, and every square four smaller ones, and so on down to steps of about a metre. A piece is named by its face, how often it has been cut
+// and where it lies ("2/9/143/77"), so it is the same piece each time. Its points are measured from its own middle, along the globe's axes, so that they are exact at any size. Pure.
+export const SIDE = 32, REACH = 1.75;
+const FACES = [[[0, 0, 1], [1, 0, 0], [0, 1, 0]], [[1, 0, 0], [0, 0, -1], [0, 1, 0]], [[0, 0, -1], [-1, 0, 0], [0, 1, 0]], [[-1, 0, 0], [0, 0, 1], [0, 1, 0]], [[0, 1, 0], [1, 0, 0], [0, 0, -1]], [[0, -1, 0], [1, 0, 0], [0, 0, 1]]], Q = Math.PI / 4;
+/** The place on the globe of a point of a face, `a` and `b` from -1 to 1, into `out`. */
+const placeOf = (face, a, b, out) => { const [m, r, u] = FACES[face], s = Math.tan(a * Q), t = Math.tan(b * Q), k = 1 / Math.sqrt(1 + s * s + t * t); for (let n = 0; n < 3; n += 1) out[n] = (m[n] + r[n] * s + u[n] * t) * k; return out; };
+export const nameOf = (face, cut, i, j) => `${face}/${cut}/${i}/${j}`;
+export const readName = (name) => name.split("/").map(Number);
+export const middleOf = (face, cut, i, j, out = [0, 0, 0]) => { const s = 2 / 2 ** cut; return placeOf(face, -1 + (i + 0.5) * s, -1 + (j + 0.5) * s, out); };
+/** How long a side of a piece is, in metres. */
+export const longOf = (cut, radius) => (radius * Math.PI) / 2 / 2 ** cut;
+/** How often a square is cut at most: until its points lie about a metre apart. */
+export const cutsOf = (radius) => Math.max(4, Math.round(Math.log2((radius * Math.PI) / 2 / (SIDE * 1.3))));
+
+// The same net for every piece: its squares, and round it an apron that hangs down, so that no gap shows beside a coarser piece.
+const row = SIDE + 1, ROUND = []; for (let n = 0; n < SIDE; n += 1) ROUND.push(n); for (let n = 0; n < SIDE; n += 1) ROUND.push(n * row + SIDE); for (let n = SIDE; n > 0; n -= 1) ROUND.push(SIDE * row + n); for (let n = SIDE; n > 0; n -= 1) ROUND.push(n * row);
+export const POINTS = row * row + ROUND.length;
+export const netOf = () => { const out = []; for (let j = 0; j < SIDE; j += 1) for (let i = 0; i < SIDE; i += 1) { const a = j * row + i, b = a + 1, c = a + row, d = c + 1; if ((i + j) % 2) out.push(a, b, c, b, d, c); else out.push(a, b, d, a, d, c); } for (let n = 0; n < ROUND.length; n += 1) { const a = ROUND[n], b = ROUND[(n + 1) % ROUND.length], c = row * row + n, d = row * row + ((n + 1) % ROUND.length); out.push(a, c, b, b, c, d); } return Uint16Array.from(out); };
+const PERIOD = 10000; // (In metres: after so many the ground's grain begins anew, so its numbers stay small and exact.)
+
+/** One piece: { middle: [x, y, z] in metres from the globe's own, position, normal, hue, spot (where on its face, for the grain), low (how much higher each point is than the coarser piece has it, and how far off that takes over), water: { position, over } or null, least, most }. */
+export const makePiece = (heights, name) => {
+  const [face, cut, i0, j0] = readName(name), { radius } = heights, s = 2 / 2 ** cut, long = longOf(cut, radius), step = long / SIDE, wide = SIDE + 3, many = wide * wide, places = new Float64Array(many * 3), high = new Float64Array(many), water = new Float64Array(many), p = [0, 0, 0], middle = [0, 0, 0];
+  const position = new Float32Array(POINTS * 3), normal = new Float32Array(POINTS * 3), hue = new Float32Array(POINTS * 3), spot = new Float32Array(POINTS * 2), low = new Float32Array(POINTS * 2); let least = Infinity, most = -Infinity, wet = false;
+  for (let j = -1; j <= SIDE + 1; j += 1) for (let i = -1; i <= SIDE + 1; i += 1) {
+    placeOf(face, -1 + (i0 + i / SIDE) * s, -1 + (j0 + j / SIDE) * s, p); const inside = i >= 0 && j >= 0 && i <= SIDE && j <= SIDE, it = heights.at(p[0], p[1], p[2], step, inside), n = (j + 1) * wide + i + 1; high[n] = it.high; water[n] = it.water; places[n * 3] = p[0]; places[n * 3 + 1] = p[1]; places[n * 3 + 2] = p[2];
+    if (inside) { hue.set(it.hue, (j * row + i) * 3); if (it.high < least) least = it.high; if (it.high > most) most = it.high; if (it.water > it.high) wet = true; }
+  }
+  middleOf(face, cut, i0, j0, middle); const mid = radius + high[((SIDE >> 1) + 1) * wide + (SIDE >> 1) + 1]; for (let n = 0; n < 3; n += 1) middle[n] *= mid;
+  const at = (n, a) => places[n * 3 + a] * (radius + high[n]) - middle[a], sx = (((-1 + i0 * s) * Q * radius) % PERIOD + PERIOD) % PERIOD, sy = (((-1 + j0 * s) * Q * radius) % PERIOD + PERIOD) % PERIOD, range = long * 2 * REACH;
+  for (let j = 0; j <= SIDE; j += 1) for (let i = 0; i <= SIDE; i += 1) {
+    const n = (j + 1) * wide + i + 1, o = j * row + i, ax = at(n + 1, 0) - at(n - 1, 0), ay = at(n + 1, 1) - at(n - 1, 1), az = at(n + 1, 2) - at(n - 1, 2), bx = at(n + wide, 0) - at(n - wide, 0), by = at(n + wide, 1) - at(n - wide, 1), bz = at(n + wide, 2) - at(n - wide, 2); let nx = ay * bz - az * by, ny = az * bx - ax * bz, nz = ax * by - ay * bx; const l = Math.hypot(nx, ny, nz) || 1; nx /= l; ny /= l; nz /= l;
+    position[o * 3] = at(n, 0); position[o * 3 + 1] = at(n, 1); position[o * 3 + 2] = at(n, 2); normal[o * 3] = nx; normal[o * 3 + 1] = ny; normal[o * 3 + 2] = nz; spot[o * 2] = sx + i * step; spot[o * 2 + 1] = sy + j * step;
+    // (A coarser piece has every second point. Between two of them it goes straight, over a square along the same corner as its net.)
+    const io = i % 2, jo = j % 2; let over = 0; if (io && jo) { const way = ((i - 1) / 2 + (j - 1) / 2 + (i0 % 2) * (SIDE / 2) + (j0 % 2) * (SIDE / 2)) % 2; over = way ? (high[n - wide + 1] + high[n + wide - 1]) / 2 : (high[n - wide - 1] + high[n + wide + 1]) / 2; } else if (io) over = (high[n - 1] + high[n + 1]) / 2; else if (jo) over = (high[n - wide] + high[n + wide]) / 2; else over = high[n];
+    low[o * 2] = cut > 0 ? high[n] - over : 0; low[o * 2 + 1] = range;
+  }
+  const hangs = Math.max(step * 1.5, (most - least) * 0.12); for (let n = 0; n < ROUND.length; n += 1) { const a = ROUND[n], b = row * row + n, i = a % row, j = (a - i) / row, q = (j + 1) * wide + i + 1; for (let k = 0; k < 3; k += 1) { position[b * 3 + k] = position[a * 3 + k] - places[q * 3 + k] * hangs; normal[b * 3 + k] = normal[a * 3 + k]; hue[b * 3 + k] = hue[a * 3 + k]; } for (let k = 0; k < 2; k += 1) { spot[b * 2 + k] = spot[a * 2 + k]; low[b * 2 + k] = low[a * 2 + k]; } }
+  let sheet = null; if (wet) { sheet = { position: new Float32Array(row * row * 3), over: new Float32Array(row * row) }; for (let j = 0; j <= SIDE; j += 1) for (let i = 0; i <= SIDE; i += 1) { const n = (j + 1) * wide + i + 1, o = j * row + i, level = Math.max(water[n], high[n] - 60); for (let a = 0; a < 3; a += 1) sheet.position[o * 3 + a] = places[n * 3 + a] * (radius + level) - middle[a]; sheet.over[o] = water[n] - high[n]; } }
+  return { name, middle, position, normal, hue, spot, low, water: sheet, least, most };
+};
+/** The net of a piece's water. */
+export const sheetOf = () => { const out = []; for (let j = 0; j < SIDE; j += 1) for (let i = 0; i < SIDE; i += 1) { const a = j * row + i, b = a + 1, c = a + row, d = c + 1; out.push(a, b, d, a, d, c); } return Uint16Array.from(out); };
+
+/** Which pieces are to be seen from a place: `eye` [x, y, z] in metres from the globe's middle; `over`: how high he is over the ground below him; `has(name)`: whether a piece is there.
+    Gives { show: [names], want: [[name, how much it is wanted]] }. Where a piece isn't there yet, the coarser one stays. */
+export const choose = ({ eye, over, radius, cuts, has, least = -9000, most = 12000 }) => {
+  const show = [], want = [], far = Math.hypot(...eye), dir = eye.map((v) => v / far), low = radius + least, sees = Math.min(90000 + over * 14, Math.sqrt(Math.max(0, far * far - low * low)) + Math.sqrt((radius + most) ** 2 - low * low)), m = [0, 0, 0];
+  const away = (face, cut, i, j) => { middleOf(face, cut, i, j, m); const off = Math.acos(Math.max(-1, Math.min(1, m[0] * dir[0] + m[1] * dir[1] + m[2] * dir[2]))) * radius; return Math.hypot(Math.max(0, off - longOf(cut, radius) * 0.72), over); };
+  const visit = (face, cut, i, j) => {
+    const long = longOf(cut, radius), d = away(face, cut, i, j), name = nameOf(face, cut, i, j); if (cut > 1 && d > sees) return;
+    if (cut < cuts && d < long * REACH) { const four = [[i * 2, j * 2], [i * 2 + 1, j * 2], [i * 2, j * 2 + 1], [i * 2 + 1, j * 2 + 1]]; let all = true; for (const [a, b] of four) { const its = nameOf(face, cut + 1, a, b); if (!has(its)) { all = false; want.push([its, long / (d + long) + 1 / (cut + 1)]); } } if (all) { for (const [a, b] of four) visit(face, cut + 1, a, b); return; } }
+    if (has(name)) show.push(name); else want.push([name, 9]);
+  };
+  for (let face = 0; face < 6; face += 1) visit(face, 0, 0, 0); return { show, want };
+};

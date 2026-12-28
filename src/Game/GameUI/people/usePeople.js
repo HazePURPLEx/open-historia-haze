@@ -4,7 +4,8 @@
 // what they are to him on their card and in the household both, her looks and who she is on her profile, a secret on her girlfriend's record.
 import { useState } from "react";
 import { inSharedGame } from "../../../multiplayer/client/sharedGameBridge.js";
-import { atLeast, bornFromAge, normalizeBorn } from "../../../runtime/ages.js";
+import { withAdultsNoted, withAgeRight, withoutUnderWords } from "../../../runtime/ageRight.js";
+import { CARD_WORDS, atLeast, bornFromAge, normalizeBorn } from "../../../runtime/ages.js";
 import { withCardsHandedOut } from "../../../runtime/character.js";
 import { ROMANTIC_STAGES, normalizeCircle, withBornTyped, withGrown, withPerson, withStage, withoutPerson, nameTaken } from "../../../runtime/circle.js";
 import { withContact } from "../../../runtime/contacts.js";
@@ -16,6 +17,7 @@ import { settleAges, withRenamed } from "../../../runtime/people.js";
 import { personalAction } from "../../../runtime/personalLife.js";
 import { privateAction } from "../../../runtime/privateContinuity.js";
 import { withRecordChange } from "../../../runtime/recordChanges.js";
+import { markOf } from "../../../runtime/sceneGate.js";
 import { withWantTyped } from "../../../runtime/wants.js";
 import { assertNoTurnRunning } from "../../AI/simulationStatus.js";
 import { requestDiplomaticChat } from "../chat.jsx";
@@ -35,7 +37,7 @@ const staged = (world, person, stage, date, extra = null) => {
   return { ...world, circle: withPerson(world.circle, card), ...(kept ? { household: kept } : {}) };
 };
 
-export const usePeople = ({ game, circle }) => {
+export const usePeople = ({ game, circle, world: inGame = null }) => {
   const [busy, setBusy] = useState(false), [error, setError] = useState("");
   const date = game?.gameDate || "", player = game?.country || "", round = Number(game?.round) || 0;
   // `change`: the world as it is to the world as it is to be, or null for none.
@@ -43,7 +45,7 @@ export const usePeople = ({ game, circle }) => {
     setBusy(true); setError("");
     try {
       assertNoTurnRunning({ kind: "space" });
-      await mutateWorldState((world) => { const next = change(world); return !next || next === world ? null : withRecordChange(world, next, { source, date, round, player }); });
+      await mutateWorldState((world) => { const noted = withAdultsNoted(world, date), next = change(noted); return !next || next === noted ? null : withRecordChange(world, next, { source, date, round, player }); });
       return true;
     } catch (caught) { setError(String(caught?.message || caught)); return false; }
     finally { setBusy(false); }
@@ -65,11 +67,15 @@ export const usePeople = ({ game, circle }) => {
     remove: (person) => people((world) => ({ ...world, circle: withoutPerson(world.circle, person.id), ...(recordOf(world.household, person.name) ? { household: withStageRecord(world.household, person.name, "") } : {}) })),
     // A person saved from their form, each part where it is kept; the name they are saved under, or "" where it was refused. Renamed onto
     // another card's name, it is refused and said: it overwrote that card (review, 2026-12-10).
-    save: async ({ does, doesWas, works, notHuman, looks10, appearance, personality, life, likes, limits, togetherSince, secret, deceiving, cover, suspicion, foundOut, foundBy, ...draft }) => {
+    save: async ({ does, doesWas, works, notHuman, looks10, appearance, personality, life, likes, limits, togetherSince, secret, deceiving, cover, suspicion, foundOut, foundBy, bornTyped = false, ...draft }) => {
       if (nameTaken(circle, draft)) { setError(`${draft.name} already has a card.`); return ""; }
       // Born: a date or a year as typed, or their age now, kept as the year it gives (runtime/ages.js).
       const born = normalizeBorn(draft.born) && !/^\d{1,3}$/.test(String(draft.born).trim()) ? normalizeBorn(draft.born) : bornFromAge(draft.born, date);
-      const was = draft.id ? circle.people.find((person) => person.id === draft.id) : null, grown = was?.grown || draft.grown || "", years = atLeast({ ...draft, ...(does !== doesWas ? { title: "", role: does } : {}), born, grown }, date);
+      const was = draft.id ? circle.people.find((person) => person.id === draft.id) : null;
+      // An age that was wrong, of somebody the save had as an adult before (runtime/ageRight.js): what was written with it is not saved again off the form.
+      const righted = Boolean(was && inGame && bornTyped) && markOf(inGame, was.name, { date }) === "child" && withAgeRight(withAdultsNoted(inGame, date), was.id, { born }, date).done;
+      if (righted) draft = withoutUnderWords(draft, CARD_WORDS);
+      const grown = (righted ? "" : was?.grown) || draft.grown || "", years = atLeast({ ...draft, ...(does !== doesWas ? { title: "", role: does } : {}), born, grown }, date);
       const stage = years < 18 && ROMANTIC_STAGES.includes(draft.stage) ? "met" : draft.stage || "";
       const card = {
         ...withWantTyped(draft, draft, was), born, loyalty: "",
@@ -78,6 +84,8 @@ export const usePeople = ({ game, circle }) => {
       };
       const saved = await people((read) => {
         // (How old they are first, as a child on their card is not made an adult by hand.)
+        const right = righted ? withAgeRight(read, was.id, { born }, date) : null;
+        if (right?.done) read = right.world;
         const aged = was ? withBornTyped(read.circle, was.id, born, date) : { circle: read.circle, problem: "" };
         if (aged.problem) throw Error(aged.problem);
         const world = was && was.name !== draft.name ? withRenamed({ ...read, circle: aged.circle }, was.name, draft.name) : { ...read, circle: aged.circle };
@@ -87,7 +95,7 @@ export const usePeople = ({ game, circle }) => {
         const profile = () => profileOf(home, draft.name) || {};
         if (appearance.trim() !== String(profile().looks || recordOf(home, draft.name)?.looks || "")) home = withLooks(home, draft.name, appearance, years);
         if ((Number(looks10) || 0) !== (Number(profile().attraction) || 0)) home = withAttraction(home, draft.name, looks10, years);
-        const self = { personality, life, likes, limits };
+        const self = righted ? withoutUnderWords({ personality, life, likes, limits }) : { personality, life, likes, limits };
         if (Object.keys(self).some((key) => String(self[key]).trim() !== String(profile()[key] || ""))) home = withRecord(home, "profiles", { ...profile(), name: profile().name || draft.name, ...self });
         return { ...next, circle: withGrown(next.circle, draft.name, grown), ...(home ? { household: home } : {}) };
       });

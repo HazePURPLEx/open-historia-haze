@@ -13,7 +13,7 @@
 // Nobody loses anything by any of it. Nothing says where the makers of the relic came from, or points at anything he hasn't found. Nothing is told to the AI. Pure.
 import { isGameDate } from "../../gameDates.js";
 import { ruleNumber } from "../../rules/numbers.js";
-import { MEETING_DIALS as DIALS } from "./dials.js";
+import { MEETING_DIALS as DIALS, TOLD } from "./dials.js";
 import { treeOf } from "./knows.js";
 import { monthsOn, withKnown, withMark } from "./others.js";
 import { ageOf, told, withAge } from "./record.js";
@@ -30,7 +30,7 @@ const SIGNS = Object.freeze([
   { key: "relic", at: (world, day) => first(world, day, ruleNumber(world, "o-relic")), says: relicSaid },
   { key: "signal", at: (world, day) => (treeOf(world).found.some(({ name, on }) => name === DIALS.signal && on <= day) ? {} : null), says: () => "A signal reached your ships from outside the solar system. It isn't from the Earth, and nobody can read it" },
   { key: "ship", at: (world, day) => first(world, day, ruleNumber(world, "o-ship")), says: () => "A white ship stands at the edge of the solar system. It is nobody's on the Earth, and it doesn't answer" },
-  { key: "visit", at: (world, day) => oldest(off(world, day).filter(({ place }) => starOf(place))), says: () => "The white ship came in, and somebody spoke: they are the Liss, and they have listened to your radio for a century. You can talk and trade with them from today" },
+  { key: "visit", at: (world, day) => oldest(off(world, day).filter(({ place }) => starOf(place))), says: () => `The white ship came in, and somebody spoke: they are the Liss, and they have listened to your radio for a century. You can ${TOLD.liss ? "talk and trade" : "trade"} with them from today` },
 ]);
 /** What has come so far, in order: [{ key, on, name, did }]. */
 export const signsOf = (world) => { const { signs } = ageOf(world); return SIGNS.map(({ key }) => ({ key, ...signs[key] })).filter(({ on }) => isGameDate(on)); };

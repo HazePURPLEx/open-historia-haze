@@ -21,8 +21,8 @@ const madeIn = (region) => {
 };
 export const HOLES = Object.freeze([...REAL, ...REGIONS.filter(({ n }) => n % EACH === 4 && !taken.has(n)).map(madeIn)].map((one, n) => {
   const dice = sameDice(n * 977 + 5);
-  // `roll`: how its disc lies in the picture; `warm`: how hot the light of that is, 0 to 1.
-  return Object.freeze({ great: false, ...one, key: `hole:${n}`, hole: true, look: "hole", region: regionAt(one.x, one.y)?.n || 0, roll: n ? (dice() - 0.5) * 1.5 : -0.3, warm: n ? dice() : 0.45 });
+  // `roll`, `rise`: how its disc lies when he comes to it (zoom/bend.js); `warm`: how hot the light of that is, 0 to 1.
+  return Object.freeze({ great: false, ...one, key: `hole:${n}`, hole: true, look: "hole", region: regionAt(one.x, one.y)?.n || 0, roll: n ? (dice() - 0.5) * 1.5 : -0.3, warm: n ? dice() : 0.45, rise: n ? 0.14 + 0.6 * dice() : 0.227 });
 }));
 const BY_KEY = new Map(HOLES.map((one) => [one.key, one]));
 export const holeNamed = (key) => BY_KEY.get(key) || null;

@@ -1,0 +1,13 @@
+/*! Open Historia — small pictures of his weapons, for the list of his things © 2026 Nicholas Krol, AGPL-3.0-or-later (see LICENSE). */
+import { Color, DirectionalLight, Group, OrthographicCamera, Scene, WebGLRenderTarget } from "three";
+import { ARM_KINDS, createArm } from "../../../src/Game/Space/arms/models.js";
+
+/** { kind: address of a picture }. The renderer is the page's own. */
+export const takePictures = (renderer, stuff, around) => {
+  const W = 300, H = 112, target = new WebGLRenderTarget(W * 2, H * 2, { samples: 4 }); const scene = new Scene(), sun = new DirectionalLight("#fff3e2", 2.6), camera = new OrthographicCamera(), out = {}, was = renderer.getClearAlpha(); scene.environment = around; scene.environmentIntensity = 0.9; sun.position.set(-1, 2, 0.6); scene.add(sun); renderer.setClearColor(new Color(0, 0, 0), 0);
+  const glow = [...stuff.glow.value]; stuff.glow.value.fill(0.5);
+  const shoot = (name, group, mid, high) => { const wide = (high * W) / H; Object.assign(camera, { left: -wide / 2, right: wide / 2, top: high / 2, bottom: -high / 2, near: -5, far: 5 }); camera.updateProjectionMatrix(); camera.position.set(-1, 0.16, 0.12); camera.lookAt(0, 0, 0); camera.position.add({ x: 0, y: mid[1], z: mid[0] }); scene.add(group); renderer.setRenderTarget(target); renderer.clear(); renderer.render(scene, camera); const data = new Uint8Array(W * H * 16); renderer.readRenderTargetPixels(target, 0, 0, W * 2, H * 2, data); scene.remove(group);
+    const canvas = document.createElement("canvas"); canvas.width = W * 2; canvas.height = H * 2; const ink = canvas.getContext("2d"), image = ink.createImageData(W * 2, H * 2); for (let y = 0; y < H * 2; y += 1) for (let x = 0; x < W * 2; x += 1) { const a = ((H * 2 - 1 - y) * W * 2 + x) * 4, b = (y * W * 2 + x) * 4, k = data[a + 3] / 255; for (let c = 0; c < 3; c += 1) image.data[b + c] = k ? Math.min(255, (255 * (Math.min(1, data[a + c] / 255 / k) ** (1 / 2.2)))) : 0; image.data[b + 3] = data[a + 3]; } ink.putImageData(image, 0, 0); out[name] = canvas.toDataURL("image/webp", 0.9); };
+  for (const kind of ARM_KINDS) { const arm = createArm(kind, { stuff }), group = new Group(); group.add(arm.group); const [front, end] = kind === "pistol" ? [0.16, -0.07] : [-arm.muzzle.z, kind === "long" ? -0.35 : kind === "shotgun" ? -0.33 : -0.31], long = front - end; shoot(kind, group, [-(front + end) / 2, kind === "pistol" ? -0.035 : 0.0], Math.max(long * 1.08 * (H / W), kind === "pistol" ? 0.17 : 0.27)); arm.dispose(); }
+  stuff.glow.value.set(glow); target.dispose(); renderer.setRenderTarget(null); renderer.setClearColor(new Color(0, 0, 0), was); return out;
+};

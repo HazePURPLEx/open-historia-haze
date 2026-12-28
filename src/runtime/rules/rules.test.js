@@ -7,7 +7,7 @@ import { FIXED } from "../../../scripts/rules/fixed.mjs";
 import { hasGuidance } from "../../Game/AI/promptGuidance.js";
 import { ADULTS_ONLY } from "../bedroom.js";
 import { normalizeWorldState } from "../gameState.js";
-import { MOSTS, NUMBERS, RELIGION, SPACE_GOODS, SPACE_OTHERS, keptOf, mostOf, noMore, ruleHolds, ruleNumber, takeLimits } from "./numbers.js";
+import { LINKS, MOSTS, NUMBERS, RELIGION, SPACE_EXOTIC, SPACE_GOODS, SPACE_OTHERS, keptOf, mostOf, noMore, ruleHolds, ruleNumber, takeLimits } from "./numbers.js";
 import { roomToAsk } from "../waiting.js";
 import { listensAt } from "../grip.js";
 import { worldProjectGate } from "../projectEngine.js";
@@ -58,6 +58,12 @@ test("every rule on the list can be found, changed and deleted in the words the 
   }
   assert.equal(missed, 0);
 });
+test("a rule that begins with what is put into it is changed in a long request at once, and only from the start of its line", () => {
+  const rule = "{first}{second} {third} is said once one starts.", change = [[rule, "Mine: {third}.", []], [`${rule} Never here.`, "", []]], filler = "A line of a long request, about this and that and the other. ".repeat(60);
+  const text = `${filler}\n${filler}\nThe old rule is said once one starts.\n${filler}`, long = Array(20).fill(text).join("\n"), from = performance.now();
+  assert.equal(withRuleChanges(text, change), `${filler}\n${filler}\nMine: old rule.\n${filler}`);
+  assert.equal(withRuleChanges(long, change).match(/Mine: old rule\./g).length, 20); assert.ok(performance.now() - from < 2000);
+});
 test("a scenario and a game made from it keep his changes, and an Undo of one is the game's own words again", () => {
   const his = withRule({ builtInRules: withRule({}, "b2", "") }, "a1", "Mine.");
   assert.equal(his, '{"a1":"Mine.","b2":""}'); assert.equal(normalizeWorldState({ builtInRules: his }).builtInRules, his); assert.equal(normalizeWorldState({}).builtInRules, "");
@@ -68,7 +74,7 @@ test("a scenario and a game made from it keep his changes, and an Undo of one is
 });
 test("the numbers in the code are his as well: as they were, changed, or gone", () => {
   const his = (id, text) => ({ builtInRules: withRule({}, id, text) });
-  for (const one of [...NUMBERS, ...RELIGION, ...SPACE_GOODS, ...SPACE_OTHERS]) { assert.equal(ruleNumber({}, one.id), one.usual); assert.equal(ruleNumber(his(one.id, "7"), one.id), 7); assert.equal(ruleNumber(his(one.id, "lots"), one.id), one.usual); assert.equal(ruleHolds(his(one.id, ""), one.id), false); assert.ok(ruleHolds({}, one.id)); }
+  for (const one of [...NUMBERS, ...RELIGION, ...SPACE_GOODS, ...LINKS, ...SPACE_EXOTIC, ...SPACE_OTHERS]) { assert.equal(ruleNumber({}, one.id), one.usual); assert.equal(ruleNumber(his(one.id, "7"), one.id), 7); assert.equal(ruleNumber(his(one.id, "lots"), one.id), one.usual); assert.equal(ruleHolds(his(one.id, ""), one.id), false); assert.ok(ruleHolds({}, one.id)); }
   assert.deepEqual([roomToAsk({}), roomToAsk(his("n-asks", "9")), roomToAsk(his("n-asks", ""))], [2, 9, 1000]); assert.deepEqual([listensAt(null), listensAt(his("n-say", "")), listensAt(his("n-say", "20"))], [60, 0, 20]);
   const plan = { durationDays: 90, monthlyCost: 1 }, opened = (world) => { const may = worldProjectGate({ world }); return Array.from({ length: 9 }, (_, i) => may({ name: `P${i}`, ownerCode: `Land ${i}`, plan })).filter((why) => why === "").length; }; assert.deepEqual([opened(null), opened(his("n-projects", "6")), opened(his("n-projects", ""))], [4, 6, 9]);
 });

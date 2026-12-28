@@ -1,7 +1,8 @@
 /*! Open Historia — what a game keeps of its religions © 2026 Nicholas Krol, AGPL-3.0-or-later (see LICENSE). */
 // world.religions: only what somebody did. How every country began and changes by itself is worked out from the day (natural.js).
 //
-//   founded  [{ id, name, colour, teaches, at, place, began, by: { "<region id>": followers } }]     the ones he founded
+//   founded  [{ id, name, colour, teaches, at, place, began, by: { "<region id>": followers } }]     the ones he founded (from a cult of his: `cult` its id, `ranks`,
+//                                                                                                    `known` { "<country>": since when it is a religion there })
 //   moved    { "<country it began as, or region id>": { "<religion>": points } }                      who joined or left the others, in points of a hundred
 //   laws     { "<country>": { law, of, date, why } }                                                 a law on religion that isn't the one of 2016
 //   people   { "<name, folded>": "<religion's name>" }                                               what somebody believes, where he has said it
@@ -28,7 +29,7 @@ export const EMPTY = Object.freeze({ founded: Object.freeze([]), moved: Object.f
 const read = new WeakMap();
 const reading = (raw) => {
   const founded = list(raw.founded).filter((one) => clean(one?.id) && clean(one.name) && isGameDate(one.began)).map((one) => ({
-    id: clean(one.id), name: clean(one.name, NAME_MOST), colour: /^#[0-9a-f]{6}$/i.test(one.colour) ? one.colour : "#ffc04a", teaches: clean(one.teaches, TEACHES_MOST), at: clean(one.at), place: clean(one.place), began: one.began,
+    id: clean(one.id), name: clean(one.name, NAME_MOST), colour: /^#[0-9a-f]{6}$/i.test(one.colour) ? one.colour : "#ffc04a", teaches: clean(one.teaches, TEACHES_MOST), at: clean(one.at), place: clean(one.place), began: one.began, ...(clean(one.cult) ? { cult: clean(one.cult), ...(clean(one.ranks, 200) ? { ranks: clean(one.ranks, 200) } : {}), known: Object.fromEntries(Object.entries(record(one.known)).filter(([country, on]) => clean(country) && isGameDate(on))) } : {}),
     by: Object.fromEntries(Object.entries(record(one.by)).filter(([, n]) => num(n) > 0).map(([id, n]) => [id, Math.round(n)])),
   }));
   const isOne = (key) => Boolean(groupOf(key)) || founded.some((one) => one.id === key);
@@ -55,8 +56,7 @@ export const withKept = (world, change) => { const { religions: _was, ...rest } 
 // How many hold in a war that day.
 export const calmedOn = (world, war, date) => { const days = ruleNumber(world, "r-calm"); return religionsOf(world).calm.filter((one) => one.war === war && compareGameDates(one.date, date) <= 0 && diffGameDays(one.date, date) < days).length; };
 // What part of its army a side puts in, one step less for each call that holds: never under the least there is.
-const STEPS = Object.values(EFFORT);
-export const lessHard = (share, calls = 1) => { const under = STEPS.filter((step) => step < share); return calls > 0 ? under.at(-calls) ?? STEPS[0] : share; };
+export const lessHard = (share, calls = 1) => { const steps = Object.values(EFFORT), under = steps.filter((step) => step < share); return calls > 0 ? under.at(-calls) ?? steps[0] : share; };
 
 // --- Taken back ------------------------------------------------------------------------------------------------------------------
 // What one change did, off the record as it is by now: who has joined or left since stays.
@@ -69,7 +69,7 @@ const rowsBack = (now, was, made, keyOf) => {
 const wordsBack = (now, was, made) => { const next = { ...now }; for (const key of new Set([...Object.keys(was), ...Object.keys(made)])) if (JSON.stringify(was[key]) !== JSON.stringify(made[key])) { if (was[key] === undefined) delete next[key]; else next[key] = was[key]; } return next; };
 export const religionsBack = (raw, change) => {
   const [now, was, made] = [raw, change?.was, change?.now].map((one) => religionsOf({ religions: one || {} })), text = JSON.stringify;
-  const founded = rowsBack(now.founded, was.founded, made.founded, (one) => one.id).map((one) => { const then = made.founded.find((each) => each.id === one.id), before = was.founded.find((each) => each.id === one.id); return then && before ? { ...one, by: less(one.by, before.by, then.by) } : one; });
+  const founded = rowsBack(now.founded, was.founded, made.founded, (one) => one.id).map((one) => { const then = made.founded.find((each) => each.id === one.id), before = was.founded.find((each) => each.id === one.id); return then && before ? { ...one, by: less(one.by, before.by, then.by), ...(one.cult ? { known: wordsBack(one.known, before.known || {}, then.known || {}) } : {}) } : one; });
   const moved = Object.fromEntries([...new Set([...Object.keys(now.moved), ...Object.keys(was.moved), ...Object.keys(made.moved)])].map((place) => [place, less(now.moved[place] || {}, was.moved[place] || {}, made.moved[place] || {})]));
   return normalizeReligions({ founded, moved, calm: rowsBack(now.calm, was.calm, made.calm, text), laws: wordsBack(now.laws, was.laws, made.laws), people: wordsBack(now.people, was.people, made.people), his: was.his !== made.his ? was.his : now.his });
 };

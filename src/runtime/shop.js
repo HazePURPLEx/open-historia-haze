@@ -3,6 +3,7 @@
 // each costs, in the game's money. The shop is paid from his bank, the black market in cash and nothing else ("Cash only", 2026-12-25). What he buys is an ordinary thing of his from then on (character.js
 // possessions, belongings.js): told, worn, carried, sold and given as any other. Nothing here asks the AI. Pure.
 import { mostOf } from "./rules/numbers.js";
+import { ARMS } from "./carriedArms.js";
 import { CHARACTER_MOST, normalizeCharacter, purseOf, withMoneyOut } from "./character.js";
 import { DRUGS, itemIdOf } from "./drugs.js";
 import { blackMarketBy } from "./moneyDoors.js";
@@ -34,14 +35,18 @@ export const SHOP = Object.freeze([
 export const BLACK_MARKET = Object.freeze([
   ...DRUGS.map((drug) => ({ id: itemIdOf(drug), name: drug.name, price: drug.price, unit: drug.unit, shelf: "drugs", category: "Other", secret: true, drug: drug.id })),
   ...[["Phone in nobody's name", 90, "Gear"], ["Fake driving licence", 300, "Documents"], ["Fake passport", 1800, "Documents"], ["Cloned number plates", 150, "Gear"], ["Lock picks", 45, "Gear"], ["Hidden microphone", 120, "Gear"],
-    ["Stab vest", 160, "Gear"], ["Stolen gold watch", 900, "Other"], ["Pistol with no papers", 1500, "Weapons"]]
+    ["Stab vest", 160, "Gear"], ["Stolen gold watch", 900, "Other"]]
     .map(([name, price, category]) => ({ ...item("rest", category)([name, price]), secret: true })),
+  ...[["Pistol", 1500], ["Shotgun", 1800], ["Rifle", 4500], ["Long rifle", 9000]].map(([name, price], n) => ({ ...item("rest", "Weapons", "right-hand")([`${name} with no papers`, price]), arm: ["pistol", "shotgun", "rifle", "long"][n], secret: true })),
 ].map(Object.freeze));
+// What the armoury of a garrison in a colony of his sells him (Garrison in ColonyCard.jsx), from his bank and with nothing to hide: all six kinds (carriedArms.js).
+const ARMOURY_PRICES = { pistol: 600, shotgun: 900, rifle: 2000, long: 6000, coil: 25000, beam: 60000 };
+export const ARMOURY = Object.freeze(Object.values(ARMS).map((arm) => Object.freeze({ ...item("armoury", "Weapons", "right-hand")([arm.name, ARMOURY_PRICES[arm.id]]), id: `armoury-${arm.id}`, arm: arm.id })));
 // What it costs him: the black market takes less from a name it knows (his Street name, yourStats.js), from one with a woman of his in crime where he is
 // (moneyDoors.js), and from one who knows how to stay hidden
 // (techAtWork.js: what those discoveries did for his Suspicion, which has gone).
 export const goodsPrice = (world, goods) => (goods?.secret ? cents((goods.price * statsAtWork(world).blackMarket * blackMarketBy(world)) / (hasYourStats(world) ? techAtWork(world).hidden : 1)) : goods?.price);
-export const goodsById = (id) => [...SHOP, ...BLACK_MARKET].find((one) => one.id === id) || null;
+export const goodsById = (id) => [...SHOP, ...BLACK_MARKET, ...ARMOURY].find((one) => one.id === id) || null;
 
 // The one of his that more of the same goes on.
 const hadOf = (character, goods, holder) => character.possessions.find((one) => (goods.drug ? one.id === goods.id : one.name === goods.name && one.category === goods.category && (one.heldBy || "") === holder && Boolean(one.secret) === Boolean(goods.secret)));
@@ -50,22 +55,23 @@ export const withGoods = (world, goods, count, { holder = "", date = "" } = {}) 
   const character = normalizeCharacter(world?.character);
   const mine = hadOf(character, goods, holder);
   const possessions = mine
-    ? character.possessions.map((one) => (one === mine ? { ...one, quantity: one.quantity + count } : one))
-    : [...character.possessions, { ...(goods.drug ? { id: goods.id } : {}), name: goods.name, category: goods.category, value: goods.price, quantity: count, got: date, ...(holder ? { heldBy: holder } : {}), ...(goods.slot ? { slot: goods.slot } : {}), ...Object.fromEntries(["looks", "holds", "takes", "per", "unit"].filter((key) => goods[key] && !goods.drug).map((key) => [key, goods[key]])), ...(goods.secret ? { secret: true } : {}) }];
+    ? character.possessions.map((one) => (one === mine ? { ...one, quantity: one.quantity + count, ...(goods.arm ? { arm: goods.arm } : {}) } : one))
+    : [...character.possessions, { ...(goods.drug ? { id: goods.id } : {}), name: goods.name, category: goods.category, value: goods.price, quantity: count, got: date, ...(holder ? { heldBy: holder } : {}), ...(goods.slot ? { slot: goods.slot } : {}), ...Object.fromEntries(["looks", "holds", "takes", "per", "unit", "arm"].filter((key) => goods[key] && !goods.drug).map((key) => [key, goods[key]])), ...(goods.secret ? { secret: true } : {}) }];
   return { ...world, character: normalizeCharacter({ ...character, possessions }) };
 };
 
 // Bought: { world, paid, problem }. A second of the same goes on the first's stack. As one of his identities it is that man's.
-export const buyFrom = (world, player, { id = "", many = 1, date = "" } = {}) => {
+// `off`: hundredths off the price, where he buys from somebody who came down for him, and `told`: what his bank or his cash says of it then (talk/dealer.js).
+export const buyFrom = (world, player, { id = "", many = 1, date = "", off = 0, told = "" } = {}) => {
   const goods = goodsById(id);
   const count = Math.max(1, Math.min(100, Math.trunc(Number(many)) || 1));
   if (!goods) return { world, paid: 0, problem: "It isn't sold here." };
-  const cost = cents(goodsPrice(world, goods) * count);
+  const cost = cents(cents(goodsPrice(world, goods) * (1 - off / 100)) * count);
   const { name: holder, bank, cash } = purseOf(world, player), inCash = Boolean(goods.secret) && ruleHolds(world, "n-cash"), has = inCash ? cash : bank;
   if (has === null || !(Number(has) >= cost)) return { world, paid: 0, problem: inCash ? "You don't have that much in cash." : "You don't have that much." };
   const before = normalizeCharacter(world?.character);
   if (!hadOf(before, goods, holder) && before.possessions.length >= mostOf("m-possessions")) return { world, paid: 0, problem: "You own as much as the game can keep. Let something go first." };
-  const out = withMoneyOut(world, player, { amount: cost, text: `Bought online: ${count > 1 ? `${count}× ` : ""}${goods.secret ? "a private order" : goods.name}`, date, from: holder, cash: inCash });
+  const out = withMoneyOut(world, player, { amount: cost, text: told || `${goods.shelf === "armoury" ? "Bought at the garrison" : "Bought online"}: ${count > 1 ? `${count}× ` : ""}${goods.secret ? "a private order" : goods.name}`, date, from: holder, cash: inCash });
   if (!(out.paid > 0)) return { world, paid: 0, problem: "Your bank couldn't pay for it." };
   return { world: withGoods(out.world, goods, count, { holder, date }), paid: out.paid, problem: "" };
 };

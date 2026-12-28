@@ -9,3 +9,10 @@
 .oh-others-people ul { list-style: none; margin: 0; padding: 0; }
 .oh-others-people li { color: var(--ink); display: flex; font-size: .92rem; gap: 1rem; justify-content: space-between; padding: .2rem 0; }
 .oh-others-people li em { font-style: normal; font-weight: 700; }
+.oh-happened .oh-people-picture { border-radius: 0; height: 100%; margin: 0; object-fit: cover; object-position: 50% 30%; }
+.oh-people-picture { border-radius: 10px; display: block; height: auto; margin-bottom: .9rem; width: 100%; }
+.oh-space .oh-people-till { color: var(--soft); display: block; font-size: .8rem; font-style: normal; font-weight: 600; }
+.oh-faction-mood > em { color: var(--ink); flex: none; font-size: .86rem; font-style: normal; font-weight: 700; }
+.oh-liss-talk > p[data-his] { border-left: 3px solid var(--gold); color: var(--ink); padding-left: .7rem; }
+.oh-liss-talk textarea { background: #171c21; border: 1px solid #39434c; border-radius: 10px; color: var(--ink); font: 600 .92rem/1.4 Figtree, system-ui, sans-serif; margin-top: .5rem; padding: .6rem .7rem; resize: vertical; width: 100%; }
+.oh-people-day { white-space: nowrap; }

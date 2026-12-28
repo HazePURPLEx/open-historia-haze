@@ -3,6 +3,7 @@
 // The screen is GameUI/wornPanel.jsx. Where a thing is and what it replaces is belongings.js's; how much is left of it, taking.js's. Here is only
 // what the screen asks of them. Nothing is guessed from a name. Pure.
 import { canBeOnHim, needsPlace, placesTaken, slotOf, stateOf, thingsIn, withItemInside, withItemState, withSlot } from "./belongings.js";
+import { armFields } from "./carriedArms.js";
 import { amountLeft, drugById, drugOfItem, drugWord, drunkNow, highNow, takesOf, takesWord } from "./taking.js";
 
 export const PLACE_LABEL = Object.freeze({
@@ -45,7 +46,11 @@ export const putAt = (character, id, key, { date = "" } = {}) => {
   if (bag) return withItemInside(character, id, bag.id, { date });
   const place = slotOf(key);
   if (!place || place === "accessory") return character;
-  if (isHeldPlace(place)) return withItemState(character, id, "carried", { place, date });
+  if (isHeldPlace(place)) {
+    // (What was in that hand stays with him: it goes in the bag the new one came out of, or in his pockets.)
+    const next = withItemState(character, id, "carried", { place, date }), from = character.possessions.find((one) => one.id === item.inside && (one.carried || one.wearing));
+    return HANDS.has(place) ? character.possessions.filter((one) => one !== item && one.place === place).reduce((all, one) => (from && from !== one ? withItemInside(all, one.id, from.id, { date }) : withItemState(all, one.id, "carried", { place: "pockets", date })), next) : next;
+  }
   if (goesTo(item, place)) return withItemState(character, id, "worn", { date });
   // (Said once, where it goes: a thing with a place of its own is only worn elsewhere for now.)
   const known = !item.slot || item.slot === "accessory" ? withSlot(character, id, place) : character;
@@ -95,5 +100,7 @@ export const withTakes = (character, id, takes, per = 1) => ({ ...character, pos
 }) });
 // What it looks like in his picture (figureClothes.js).
 export const withLooks = (character, id, change) => ({ ...character, possessions: character.possessions.map((item) => (item.id === id ? { ...item, looks: { ...item.looks, ...change } } : item)) });
+// Which weapon it is, where he walks (carriedArms.js), or none. Nothing of it is read from its name.
+export const withArm = (character, id, kind) => ({ ...character, possessions: character.possessions.map((item) => { if (item.id !== id) return item; const { arm: _arm, ...rest } = item; return { ...rest, ...armFields({ arm: kind }) }; }) });
 export const withHidden = (character, id, secret) => ({ ...character, possessions: character.possessions.map((item) => (item.id === id ? { ...item, secret } : item)) });
 export { needsPlace };
