@@ -28,6 +28,8 @@ import { sunAt } from "../talk/night.js";
 import { TalkHere } from "../talk/TalkHere.jsx";
 import { TalkHint } from "../talk/TalkPanel.jsx";
 import { createAfoot, SEES } from "./afoot.js";
+import { heavensOf } from "./heavens.js";
+import { earthNow, paintHeavens } from "./heavensOn.js";
 import { writeFought } from "./fought.js";
 import { cityThere } from "./hisCity.js";
 import { cityOf } from "./plan.js";
@@ -59,7 +61,7 @@ export default function Walk({ colony: id, onEnd }) {
 
   // --- The city, as it is today
   useEffect(() => {
-    let gone = false, frame = 0, before = 0, ratio = Math.min(window.devicePixelRatio || 1, 1.5), slow = 0, frames = 0, hush = 0; const calm = reduceMotionEnabled(), box = canvas.current;
+    let gone = false, frame = 0, before = 0, ratio = Math.min(window.devicePixelRatio || 1, 1.5), slow = 0, frames = 0, hush = 0, painted = null; const calm = reduceMotionEnabled(), box = canvas.current;
     const size = () => afoot.current?.walk.size(Math.max(1, window.innerWidth), Math.max(1, window.innerHeight), ratio);
     const tally = createTally({ lives: (one) => one.row?.lives !== false }), count = (leaves = false) => { const it = afoot.current; if (it) void writeFought(town, tally.take(it.air, leaves), it.folk).catch((error) => setSaid(String(error?.message || error))); }; let town = id;
     counted.current = count; const tell = (what, more) => { tally.told(what, more); if (what === "hurt" && over.current.red) over.current.red.style.opacity = "0.7"; if (what === "choked") afoot.current.wake(); if (SAID[what]) { setSaid(SAID[what]); window.clearTimeout(hush); hush = window.setTimeout(() => setSaid(""), 5000); } };
@@ -72,12 +74,13 @@ export default function Walk({ colony: id, onEnd }) {
     (async () => {
       const now = today(), its = asColony(now.world, id, now.date), colony = its.id ? colonyBy(its.world, its.id) : null; if (!colony) { left.current(); return; } town = its.id;
       const made = (await madeLists.load("people").catch(() => null)) || []; await breath(); if (gone) return;
-      const stands = cityThere(its.world, colony, now.date), city = cityOf(stands), walk = createWalk({ canvas: box, city, place: stands.place, seed: stands.seed, near: stands.near, sun: sunAt(HOUR) });
+      const stands = cityThere(its.world, colony, now.date), city = cityOf(stands), sky = heavensOf(stands.place, stands.bars), earth = sky.bodies.some((one) => (one.skin || one.key) === "earth") ? await earthNow().catch(() => null) : null; if (gone) return; painted = paintHeavens(sky, { pictures: earth ? { earth } : {} });
+      const walk = createWalk({ canvas: box, city, painted, place: stands.place, seed: stands.seed, near: stands.near, sun: sunAt(HOUR) });
       afoot.current = createAfoot({ walk, city, place: stands.place, people: colonyBy(now.world, its.id) ? everybodyNow(its.world, colony, { date: now.date, hour: HOUR }) : [], made, looks: looksIn(made, now), base: MAKER_BASE, hour: HOUR, rules: leakRules(its.world, LEAK), airless: airlessIn(colony, now.date), calm, tell }); size(); afoot.current.step(0, {}); afoot.current.draw(); await afoot.current.fill().catch((error) => console.warn("[walk] the people could not be fetched", error)); if (gone) return;
       before = performance.now(); setStage("walk"); frame = requestAnimationFrame(turn);
     })().catch((error) => { console.warn("[walk]", error); if (!gone) setStage("none"); });
     window.addEventListener("resize", size);
-    return () => { gone = true; cancelAnimationFrame(frame); window.clearTimeout(hush); window.removeEventListener("resize", size); count(true); const it = afoot.current; afoot.current = null; it?.dispose(); it?.walk.dispose(); };
+    return () => { gone = true; cancelAnimationFrame(frame); window.clearTimeout(hush); window.removeEventListener("resize", size); count(true); const it = afoot.current; afoot.current = null; it?.dispose(); it?.walk.dispose(); painted?.dispose(); };
   }, [id]);
 
   // --- Talking to somebody
