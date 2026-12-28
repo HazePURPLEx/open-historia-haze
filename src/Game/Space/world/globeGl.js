@@ -12,7 +12,7 @@ return mix(mix(mix(hs(i),hs(i+ivec3(1,0,0)),f.x),mix(hs(i+ivec3(0,1,0)),hs(i+ive
 float fbm(vec3 p,int o){float s=0.,a=.5,t=0.;for(int i=0;i<o;i++){s+=a*n3(p);t+=a;a*=.5;p=vec3(p.x*1.6+p.y*1.2+7.1,-p.x*1.2+p.y*1.6+3.3,p.z*2.01+1.7);}return s/t;}`;
 const fragmentOf = (odd) => `#version 300 es
 precision highp float;precision highp int;
-uniform sampler2D heights,rivers,clouds,base;uniform vec2 size,middle;uniform float R,lon,tilt,air,warm,wat,life,drift,sea,merc,veil,roof;uniform vec3 veilColour,seaTint;uniform float grain,frost;uniform vec4 pits[16];uniform int pitCount;uniform vec3 before;uniform vec4 towns[8];uniform int townCount;out vec4 done;
+uniform sampler2D heights,rivers,clouds,base;uniform vec2 size,middle;uniform float R,lon,tilt,air,warm,wat,life,drift,sea,merc,veil,roof,mud;uniform vec3 veilColour,seaTint;uniform float grain,frost;uniform vec4 pits[16];uniform int pitCount;uniform vec3 before;uniform vec4 towns[8];uniform int townCount;out vec4 done;
 const float PI=3.14159265,EYE=1e9;uniform vec3 SUN;
 #define st(a,b,v) smoothstep(a,b,v)
 ${NOISE}
@@ -40,7 +40,7 @@ void main(){
     float v=merc>.5?clamp(.5-log(tan(PI/4.+clamp(la,-1.4748,1.4748)/2.))/(2.*PI),.0003,.9997):uv.y;vec4 own=textureLod(base,vec2(uv.x,v),0.);vec3 col=lin(own.rgb)*vec3(.92,.98,1.06);float glow=(1.-own.a)*1.275;
     // (A made world's map is a coarse one: close to, its ground has a grain of its own.)
     if(grain>0.)col*=1.+grain*((fbm(wp*140.,4)-.5)*1.1+(n1-.5)*.7);
-    float moist=clamp(ws*1.5+.44*(n2-.5)+.10*wat,0.,1.);col*=mix(1.,.66,st(.25,.8,moist)*st(.2,.6,wat));
+    float moist=clamp(ws*1.5+.44*(n2-.5)+.10*wat+.62*mud,0.,1.);col*=mix(1.,.66,st(.25,.8,moist)*st(.2,.6,wat));
     float ok=st(-7.,6.,temp)*st(.05,.42,moist+life*.33+(n1-.5)*.35)*down(9000.,3500.,hh),grow=st(0.,1.,life*1.45+(n2-.5)*.55-(1.-moist)*.95)*ok;
     vec3 grass=mix(hex(0x8c8a4c),hex(0x6f8443),n2),g=mix(hex(0x85703f),grass,st(.12,.45,grow+(n1-.5)*.3));g=mix(g,mix(hex(0x37562f),hex(0x28482a),st(14.,26.,temp)),st(.42,.80,grow*mix(.7,1.15,moist)+(n1-.5)*.55));
     col=mix(col,g*(.75+.5*n1),st(0.,.42,grow));
@@ -52,7 +52,7 @@ void main(){
     if(frost>0.)col=mix(col,mix(vec3(.60,.71,.80),vec3(.86,.91,.95),n1),frost*(.90-.45*st(.35,.75,n2)-.5*min(1.,abs(dx+dy)/2600.)));
     float ex=5.5,shine=0.;
     if(isSea||isLake){float d=isSea?sea-hh:lk;vec3 wc=mix(mix(hex(0x3c9a9e),hex(0x0f5478),st(20.,520.,d)),hex(0x062a4e),st(420.,2600.,d))*seaTint*(.86+.28*n2);float ice=down(-5.,-13.,temp+(n1-.5)*13.);col=mix(wc,mix(vec3(.62,.76,.84),vec3(.88,.92,.95),n1),ice);shine=1.-ice;ex=.12+ice*.8;}
-    else if(hh<sea+110.&&wat>.15)col=mix(col,hex(0xc9b083),.55*(1.-(hh-sea)/110.));
+    else if(hh<sea+110.&&wat>.15)col=mix(col,mix(hex(0xc9b083),hex(0x3a5a24),mud),.55*(1.-(hh-sea)/110.));
     float cap=mix(80.5,84.5,warm)+(n2-.5)*7.,k=st(cap,cap+1.6,abs(lad));col=mix(col,vec3(.88,.91,.94),k*(1.-.9*st(.55,.95,warm)));
     ${odd.ground}
     vec3 east=vec3(cos(turn),0.,-sin(turn)),n0=vec3(-sin(la)*sin(turn),cos(la),-sin(la)*cos(turn)),north=vec3(n0.x,n0.y*ct-n0.z*sn,n0.y*sn+n0.z*ct),e2=vec3(east.x,-east.z*sn,east.z*ct);
@@ -84,7 +84,7 @@ void main(){
   vec3 c=tone(o);done=vec4(c,max(whole*clamp((1.-r)*R+.5,0.,1.),max(c.r,max(c.g,c.b))));
 }`;
 const VERTEX = "#version 300 es\nin vec2 at;void main(){gl_Position=vec4(at,0.,1.);}";
-const PLAIN = ["R", "lon", "tilt", "air", "warm", "wat", "life", "drift", "sea", "merc", "veil", "roof", "grain", "frost"];
+const PLAIN = ["R", "lon", "tilt", "air", "warm", "wat", "life", "drift", "sea", "merc", "veil", "roof", "grain", "frost", "mud"];
 
 const LIT = [-.62, .34, .71].map((v) => v / Math.hypot(.62, .34, .71));
 

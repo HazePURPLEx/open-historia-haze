@@ -1,0 +1,25 @@
+# The plants, animals and firs of living worlds
+
+What is in `public/space-age/wild/` was made here from five files of the owner's, all from the Meshy Community, licence CC0 (the owner's word, 28 December 2026):
+
+| File | What it became |
+|---|---|
+| Several Alien Plants And Trees 2 | `mushroom egg orb cone fingers crystals maw jelly` |
+| Several Alien Plants And Trees | `tshelf tspike tshell tbulb tcap tplum tcrown tbud` |
+| Midnight Stag Beetle | `beetle` |
+| Bestiário do Pântano Encantado | `fly giant croc worm spider drifter boar snail` |
+| Conifer Collection | `fir01` to `fir24`, `firs-flat` |
+
+The files themselves (3 to 8 million triangles) are not in the repository. The colours and shapes are as they came; only lighter.
+
+Steps, with a Python that has `bpy`, `numpy`, `scipy` and `pillow`:
+
+1. `apart.py <file.glb> <folder> <names>`: cuts a file into its things, left to right, top row first. The folder must be there.
+2. `light.py <folder> <name> <out> <triangles> <picture>`: one light shape in three finenesses, and its colours, bumps and shine drawn over on to it. Plants 9000 and 1024, animals 12000 and 1024, the beetle 14000, firs 4200 and 512.
+3. `rig.py <out> <rigged> [names]`: joints set by hand, for the animals that walk; turns every animal to look along +z.
+4. `pack.py <out> <public/space-age/wild> <rigged> [names]`: the `.bin` and two pictures of each. What glows at night is chosen here, by colour and height (`GLOW`).
+5. `flat.py <folder of apart.py> <names> <firs-flat.webp>`: every fir from two sides, for those far off. The 24 names in order.
+
+The pictures `card-<name>.webp` in the book of life are the same light shapes, drawn at 640 by 420.
+
+In the game: `src/Game/Space/life/wild/` (`bring.js` reads the files, `stuff.js` draws, `gait.js` walks, `scene.js` puts them round somebody) and `src/runtime/space/age/lifeWild.js` (which world has which). To use firs elsewhere, for a park say: `bringThing("fir07")` with `wildStuff(all, it, { night, wind: 0.012, glows: 0, dull: true })` near by, and `bringFlat()` with `flatShape()` and `flatStuff(all, map)` far off.

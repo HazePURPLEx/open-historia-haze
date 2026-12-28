@@ -1,6 +1,7 @@
 /*! Open Historia — a world turning green, without a graphics card © 2026 Nicholas Krol, AGPL-3.0-or-later (see LICENSE). */
 // The skin of a world as its four numbers have it, for the balls among the planets (globes.js ballOf) and for a computer with no 3D: the same maps and the
 // same order as globeGl.js, in fewer steps. Pure sums on arrays.
+import { SWAMP } from "../../../runtime/space/age/swampWorld.js";
 import { clamp, smooth, worldLook } from "./worldLook.js";
 import { heightAt } from "./worldMaps.js";
 import { typeOf } from "./worldTypes.js";
@@ -19,7 +20,7 @@ export const worldSkin = (maps, place, bars, w = 768, h = 384, home = "") => {
       rgb[0] = base.data[b]; rgb[1] = base.data[b + 1]; rgb[2] = base.data[b + 2];
       if (isSea || isLake) { const deep = isSea ? sea - high : lake; rgb[0] = shoal[0]; rgb[1] = shoal[1]; rgb[2] = shoal[2]; into(rgb, deepest, smooth(20, 1500, deep)); into(rgb, ICE, 1 - smooth(-13, -5, temp)); }
       else {
-        const moist = clamp(damp * 1.5 + grain * 0.4 + 0.1 * water, 0, 1), ok = smooth(-7, 6, temp) * smooth(0.05, 0.42, moist + life * 0.33) * (1 - smooth(3500, 9000, high)), grow = smooth(0, 1, life * 1.45 + grain * 0.5 - (1 - moist) * 0.95) * ok, shade = 1 + clamp(slope / 5200, -0.3, 0.3);
+        const moist = clamp(damp * 1.5 + grain * 0.4 + 0.1 * water + (place === SWAMP ? 0.62 : 0), 0, 1), ok = smooth(-7, 6, temp) * smooth(0.05, 0.42, moist + life * 0.33) * (1 - smooth(3500, 9000, high)), grow = smooth(0, 1, life * 1.45 + grain * 0.5 - (1 - moist) * 0.95) * ok, shade = 1 + clamp(slope / 5200, -0.3, 0.3);
         into(rgb, OLIVE, smooth(0, 0.42, grow)); into(rgb, GRASS, smooth(0.12, 0.45, grow)); into(rgb, FOREST, smooth(0.42, 0.8, grow * (0.7 + 0.45 * moist))); for (let n = 0; n < 3; n += 1) rgb[n] *= shade;
         into(rgb, DEEP, smooth(0.1, 0.6, river) * lakes * 0.85 * smooth(-10, -2, temp)); into(rgb, SNOW, (1 - smooth(-20, -9, temp)) * smooth(0.1, 0.32, air) * smooth(0.08, 0.3, water) * 0.94); into(rgb, SNOW, smooth(frost, frost + 11, Math.abs(lat) + grain * 20) * 0.78 * (1 - smooth(-14, 2, temp)) * smooth(0.008, 0.02, air));
       }

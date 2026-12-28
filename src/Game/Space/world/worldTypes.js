@@ -3,6 +3,7 @@
 // one of a kind looks and what that is called: which of these a world is comes from its name, so it is the same one each time and nothing of it is kept. Pure.
 import { madeGround, seedOf } from "../../../runtime/space/age/madeGround.js";
 import { exoticOf, HOME_LOOKS } from "./exotic.js";
+import { SWAMP } from "../../../runtime/space/age/swampWorld.js";
 import { NOVA } from "../../../runtime/space/age/novaWorld.js";
 
 // `paint`: low ground, middle, high, and what lies on it in patches. `style`: how that is laid (zoom/madeMaps.js). `sea`: the colour of its water against ours.
@@ -48,8 +49,8 @@ export const TYPES = Object.freeze({
   giant: [["wide belts", "jove"], ["pale gold", "cream"], ["rust belts", "rust"], ["deep blue", "deep"], ["sea green", "teal"], ["white storms", "storm"], ["amber", "amber"], ["slate", "slate"], ["pale green", "jade"], ["night blue", "ink"], ["salmon", "salmon"]].map(([name, globe]) => Object.freeze({ name, globe })),
 });
 const HOT = Object.freeze([["glowing hot", "ember"], ["scorched", "scorched"]].map(([name, globe]) => Object.freeze({ name, globe }))), HOT_FROM = 480;
-// (Nova Prime has maps of its own, and is like no other.)
-const kept = new Map([[NOVA, Object.freeze({ ...TYPES.green[0], name: "" })]]);
+// (Nova Prime has maps of its own, and is like no other. The swamp planet is wet and mossy all over: its animals are lifeWild.js's.)
+const kept = new Map([[NOVA, Object.freeze({ ...TYPES.green[0], name: "" })], [SWAMP, one("one great swamp", ["#1c2a14", "#2f4720", "#4d6834", "#28301a"], "", [1.35, 1.3, 0.55])]]);
 /** How a world that is the home of some people looks: the numbers its ball is drawn with, near by and as a small one, or null for any other world. As worldLook.js barsNow has them. */
 const part = ([air, warmth, water, life]) => Object.freeze({ air: air / 100, warmth: warmth / 100, water: water / 100, life: life / 100 }), worn = new Map(Object.entries(HOME_LOOKS).map(([name, { air, water, haze }]) => [name, Object.freeze({ near: part(air), far: part([Math.max(haze, water ? 24 : 0), 78, water, 0]) })]));
 export const homeBars = (home) => worn.get(home) || null;
@@ -57,5 +58,5 @@ export const homeBars = (home) => worn.get(home) || null;
 export const typeOf = ({ key, kind, warm = 0, twinOf = "", home = "" }) => {
   if (HOME_LOOKS[home]) return HOME_LOOKS[home];
   if (kept.has(key)) return kept.get(key); const all = kind === "giant" && warm > HOT_FROM ? HOT : TYPES[kind] || TYPES.rock, it = exoticOf({ key, kind, warm, twinOf }) || all[Math.floor(madeGround({ key, kind }).paint * all.length)];
-  const own = kind === "giant" ? Object.freeze({ ...it, globe: `${it.globe}:${seedOf(key) % 9973}` }) : it; if (kept.size > 3000) kept.delete([...kept.keys()][1]); kept.set(key, own); return own;
+  const own = kind === "giant" ? Object.freeze({ ...it, globe: `${it.globe}:${seedOf(key) % 9973}` }) : it; if (kept.size > 3000) kept.delete([...kept.keys()][2]); kept.set(key, own); return own;
 };
