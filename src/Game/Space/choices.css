@@ -1,8 +1,12 @@
 /*! Open Historia — several things to decide, the first open and the rest a line each © 2026 Nicholas Krol, AGPL-3.0-or-later (see LICENSE). */
 .oh-choice[data-folded] { min-height: 0; padding-block: .55rem; align-items: center; display: flex; flex-wrap: wrap; gap: 0 0.75rem; justify-content: space-between; }
-.oh-choice[data-folded] > :not(small, h3, .oh-choice-open) { display: none; }
+.oh-choice[data-folded] > :not(small, h3, .oh-aloft-head, .oh-choice-open) { display: none; }
 .oh-choice[data-folded] > small { flex: 1 0 100%; }
 .oh-choice[data-folded] > h3 { flex: 1 1 0; font-size: 1rem; margin: 0; }
+.oh-choice[data-folded] > .oh-aloft-head { flex: 1 1 0; gap: .6rem; margin: 0; }
+.oh-choice[data-folded] > .oh-aloft-head :is(p, h3) { font-size: 1rem; }
+.oh-choice[data-folded] > .oh-aloft-head p { display: none; }
+.oh-choice[data-folded] .oh-aloft-face { height: 2.4rem; width: 2.4rem; }
 .oh-choice[data-folded] > .oh-choice-open { flex: none; margin: 0; width: auto; }
 .oh-choice > .oh-space-tick { margin-top: .5rem; }
 .oh-standing > div { align-items: center; border-top: 1px solid var(--line, rgba(244, 241, 234, .14)); display: flex; gap: .75rem; justify-content: space-between; padding: .6rem 0; }

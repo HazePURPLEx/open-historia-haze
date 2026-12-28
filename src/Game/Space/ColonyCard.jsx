@@ -2,6 +2,7 @@
 // It opens on what the colony needs most: the plot is marked on the ground and the district chosen, with its price, the days it takes and what it
 // brings, so that one press is enough. A base of his is shown as the colony it would be, and is one from the first thing he builds. The ground is the
 // map's (`map.ground`, SpaceMap.jsx): this says what stands on it, and is told which plot he presses. Every figure is colony.js's.
+import { LegendHere } from "./people/Legend.jsx";
 import React, { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { armOf } from "../../runtime/carriedArms.js";
 import { fortuneOf } from "../../runtime/character.js";
@@ -43,7 +44,7 @@ export function ColonyCard({ at, world, when, go, ...more }) {
   return <Colony key={`${id}:${at.pick || ""}`} {...more} {...{ id, when, go, world: seen.world, colony }} wanted={districtOf(at.pick) ? at.pick : ""} opens={at.pick === "people" ? "people" : "build"} />;
 }
 
-function Colony({ id, world, colony, player, when, said, wanted, opens, go, map, onTree, onFactions }) {
+function Colony({ id, world, colony, player, when, said, wanted, opens, go, map, onTree, onFactions, onPeople }) {
   const { date } = when, now = useMemo(() => colonyOn(world, colony, date), [world, colony, date]), room = manySaid(now.room), [tab, setTab] = useState(opens), first = useMemo(() => chooses(world, colony, date), [world, colony, date]), { land } = standsAt(colony), holder = factionAt(world, colony.id), theirs = Boolean(holder?.left);
   const follow = useMemo(() => { const shares = colony.people > 0 ? settlersShares(world, date) : null; return shares && ranked(world, shares)[0]; }, [world, colony, date]);
   // (What he pressed himself; until then, and after each thing he builds, what the colony needs most.)
@@ -74,6 +75,7 @@ function Colony({ id, world, colony, player, when, said, wanted, opens, go, map,
       <OnFoot {...{ id, colony, world, when, said, map, go }} />
       {!theirs && <Lines world={world} date={date} at={id} place={colony.place} />}
       {!theirs && <LuxuriesHere colony={colony} world={world} date={date} />}
+      <LegendHere world={world} id={colony.id} onPeople={onPeople} />
     </>}
   </div>;
 }
@@ -147,7 +149,7 @@ function People({ world, colony, player, when, now, said, act, go }) {
       {way && <div className="oh-colony-list">{SENDS.map((many) => { const price = priceOf.people(world, colony.place, many, date), poor = Number.isFinite(holds) && holds !== null && holds < price; return <button type="button" className="oh-win-row" key={many} disabled={said.busy || poor} onClick={() => act((was, own) => withSettlers(was, player, { colony: own, many }, { date }))}><span>Send {many} people<i>There on <span data-no-translate="">{daySaid(way.arrives)}</span></i></span><em>{moneySaid(price)}</em></button>; })}</div>}
       {way && left - coming < 10 && left > 0 && <p className="oh-space-under">{left > coming ? <>There are homes for {(left - coming).toLocaleString("en-GB")} more. Nobody is turned away, but they live close together.</> : <>Those on their way take the last homes. Nobody is turned away, but they live close together.</>}</p>}
     </article>
-    <Governor world={world} post={colony.place} when={when} said={said} write={(change, done) => act((was) => change(was), done)} onUp={(post) => go(whoGoes(post))} />
+    <Governor world={world} post={colony.place} when={when} said={said} go={go} write={(change, done) => act((was) => change(was), done)} onUp={(post) => go(whoGoes(post))} />
     <article>
       {mayChoose(colony) ? <>
         <small>What {colony.name} is for</small>
