@@ -81,3 +81,7 @@ test("a job is flown at the world it is about, and only by somebody with a ship"
   const now = month(), hunt = of(now, "hunt"), { world: next } = withJobTaken(now, hunt.id, { date: NOW, at: "" }); assert.equal(jobGoal(next, hunt, NOW).world, vesselBy(next, hunt.goal.target).at); assert.equal(jobsHere(next, NOW).length, 0);
   assert.ok(withJobTaken({ ...now, hisSpace: { ...now.hisSpace, age: { ...now.hisSpace.age, pilot: null } } }, hunt.id, { date: NOW, at: "" }).problem);
 });
+test("a band that lives by the player's people asks nobody to bring down one of theirs", () => {
+  const colony = { id: "colony-1", name: "Home", place: "jupiter", site: "", spot: { lng: 0, lat: 0 }, since: "2050-01-01", people: 9000, plots: [], next: [], got: 1, own: true, calling: "" }, now = month(drifter({ colonies: [colony] })), theirs = jobsOf(now).filter(({ kind, at }) => kind === "hunt" && at === "h3");
+  assert.ok(theirs.length); assert.ok(theirs.every(({ goal }) => vesselBy(now, goal.target).party !== "you")); assert.ok(of(now, "hunt", ({ at }) => at === "colony-1"));
+});
