@@ -1,0 +1,56 @@
+/*! Open Historia — who else lives out there, as it is kept © 2026 Nicholas Krol, AGPL-3.0-or-later (see LICENSE). */
+// The one record of everybody up there who isn't of the Earth: great powers and young peoples, and later whoever else has a flag of their own.
+//
+//   age.others: { <id>: { kind, knows, seen, met, marks, … } }
+//      kind        "power" or "young"
+//      knows       how far he knows them: "seen" (a ship that doesn't answer) or "met" (they have spoken). Nobody is in here before that
+//      seen, met   the day of each
+//      marks       what they think of him for: [{ kind, worth, on, till }]. `worth` in points of mood; counts from `on` until `till` ("": for good)
+//      …           each people's own file keeps what else it needs in the same row, and nothing of it is lost here
+//
+// Their mood is never kept: it is where they start and every mark that counts on the day, from 0 to 100. So he can be shown every reason with its number,
+// and a year in one skip and in 365 comes to the same. Who they are (name, colours, where they live) is never kept either: POWERS here, and the young
+// peoples' own file. This file asks for none that asks for it. Nothing is told to the AI. Pure.
+import { isGameDate } from "../../gameDates.js";
+import { OTHER_DIALS as DIALS } from "./dials.js";
+import { ageOf, withAge } from "./record.js";
+
+/** The great powers there are in the game: { name, word (what they are, in two words), colour }. */
+export const POWERS = Object.freeze({
+  liss: Object.freeze({ name: "The Liss", word: "The peaceful union", colour: "#4f9fb5" }),
+});
+export const OTHER_KINDS = Object.freeze(["power", "young"]);
+const KNOWS = Object.freeze(["seen", "met"]), MARKS_MOST = 60;
+
+const object = (value) => (value && typeof value === "object" && !Array.isArray(value) ? value : null), day = (value) => (isGameDate(value) ? value : "");
+const NONE = Object.freeze([]), read = new WeakMap();
+const marksRead = (raw) => (Array.isArray(raw) ? raw.filter((one) => one?.kind && Number.isFinite(one.worth) && isGameDate(one.on) && (!one.till || isGameDate(one.till))) : NONE);
+const rowOf = (id, raw) => {
+  if (!object(raw)) return null;
+  if (!read.has(raw)) read.set(raw, { ...raw, id, kind: OTHER_KINDS.includes(raw.kind) ? raw.kind : "power", knows: KNOWS.includes(raw.knows) ? raw.knows : "seen", seen: day(raw.seen), met: day(raw.met), marks: marksRead(raw.marks) });
+  return read.get(raw);
+};
+/** All he knows of, in the order he came to: [{ id, kind, knows, seen, met, marks, … }]. */
+export const othersOf = (world) => Object.entries(ageOf(world).others).map(([id, raw]) => rowOf(id, raw)).filter(Boolean);
+/** One of them, or null while he has never seen them. */
+export const otherBy = (world, id) => rowOf(id, ageOf(world).others[id]);
+export const hasMet = (world, id, date = "") => { const one = otherBy(world, id); return Boolean(one?.met && (!date || one.met <= date)); };
+/** The world with some of one's row changed, which begins with it. `change(row)` gives the parts that are different. */
+export const withOther = (world, id, change) => withAge(world, ({ others }) => ({ others: { ...others, [id]: { ...others[id], ...change(rowOf(id, others[id]) || { id, kind: "power", knows: "seen", seen: "", met: "", marks: NONE }) } } }));
+/** Seen, or met: never less than it was. */
+export const withKnown = (world, id, knows, date, kind = "power") => withOther(world, id, (row) => ({ kind: row.seen || row.met ? row.kind : kind, knows: row.met ? "met" : knows, seen: row.seen || date, ...(knows === "met" ? { met: row.met || date } : {}) }));
+/** One more thing they think of him for. `months`: how long it counts; 0: for good. */
+export const withMark = (world, id, kind, worth, date, months = 0) => withOther(world, id, ({ marks }) => ({ marks: [...marks, { kind, worth, on: date, ...(months ? { till: monthsOn(date, months) } : {}) }].filter((one) => !one.till || one.till > date).slice(-MARKS_MOST) }));
+/** The first of the month so many months on. */
+export const monthsOn = (date, many) => { const [year, month] = date.split("-").map(Number), at = year * 12 + month - 1 + many; return `${String(Math.floor(at / 12)).padStart(4, "0")}-${String((at % 12) + 1).padStart(2, "0")}-01`; };
+
+/**
+ * What they think of him on a day: { mood, reasons: [{ kind, worth, till }] }, or null before they have met.
+ * `more`: reasons a people's own file works out afresh each time (a border, a war with somebody), as { kind, worth }.
+ */
+export const moodOf = (world, id, date, more = NONE) => {
+  const one = otherBy(world, id); if (!one || !hasMet(world, id, date)) return null;
+  const sums = new Map(); for (const mark of one.marks) if (mark.on <= date && (!mark.till || mark.till > date)) { const had = sums.get(mark.kind); sums.set(mark.kind, { kind: mark.kind, worth: (had?.worth || 0) + mark.worth, till: [had?.till, mark.till].filter(Boolean).sort().at(-1) || "" }); }
+  const reasons = [{ kind: "start", worth: DIALS.starts[id] ?? DIALS.starts.other, till: "" }, ...sums.values(), ...more.filter(({ worth }) => worth)];
+  return { mood: Math.max(0, Math.min(100, Math.round(reasons.reduce((sum, { worth }) => sum + worth, 0)))), reasons };
+};

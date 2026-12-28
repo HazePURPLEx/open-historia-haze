@@ -162,6 +162,20 @@ export const SURPRISE_DIALS = Object.freeze({
   find: 1.5e7, given: 20, shared: 8,
 });
 
+// --- Who else is out there (others.js, meetings.js) ------------------------------------------------------------------------------------------------------------
+export const OTHER_DIALS = Object.freeze({
+  // What each people thinks of him, of 100, on the day they first speak, before anything he has done.
+  starts: Object.freeze({ liss: 55, other: 50 }),
+});
+export const MEETING_DIALS = Object.freeze({
+  // What brings each sign: how many people live in one of his places off the Earth, for the relic and for the white ship; and what he has found, for the signal.
+  relic: 1000, ship: 50000, signal: "Antimatter Engine",
+  // At least so many months lie between one and the next, however quick he is.
+  apart: 6,
+  // The white ship: what the Liss think of him for letting it watch, and for raising his guns; and how many months they remember either.
+  waited: 5, guns: -15, remembered: 240,
+});
+
 // --- People (economy.js) ---------------------------------------------------------------------------------------------------------------------------------
 export const GREEN_DIALS = Object.freeze({
   // The sorts of ground (lines.js) that can be made green.
