@@ -1,5 +1,5 @@
-"""The guard robot, the battle suit, the silver soldier, Jiro Ash and the space police: stills and clips. python robots.py <folder of the boned bodies> <out folder> <who> <walk|stand|blow|search|carry|still> <w> <h> <samples> [frame ...]   24 pictures a second; without frames, all of them that are not there yet (of a stand, which moves slowly, every fourth)."""
-import sys, os; HERE = os.path.dirname(os.path.abspath(__file__)); sys.path[:0] = [HERE, HERE + "/../models"]; from film import *; from robot_moves import *; from weapons import *; from lights import number; from mathutils import Euler
+"""The guard robot, the battle suit, the silver soldier, Jiro Ash and the space police: stills and clips. python robots.py <folder of the boned bodies> <out folder> <who> <walk|stand|blow|search|carry|still> <w> <h> <samples> [frame ...]   24 pictures a second; without frames, all of them that are not there yet (of a stand, which moves slowly, every eighth)."""
+import sys, os; HERE = os.path.dirname(os.path.abspath(__file__)); sys.path[:0] = [HERE, HERE + "/../models"]; from film import *; from robot_moves import *; from weapons import *; from mathutils import Euler
 bodies, out, who, view, w, h, much = *sys.argv[1:5], *map(int, sys.argv[5:8]); s_ = begin(w, h, much); s_.cycles.max_bounces = 4; s_.cycles.adaptive_threshold = 0.05
 MOOD = {"aurora": ((0.030, 0.045, 0.065), (0.55, 0.78, 1.0), 6.0), "suit": ((0.060, 0.056, 0.052), (1.0, 0.90, 0.76), 1.0), "soldier": ((0.060, 0.022, 0.022), (1.0, 0.36, 0.30), 5.0), "jiro": ((0.055, 0.030, 0.034), (1.0, 0.42, 0.34), 4.0), "enforcer": ((0.026, 0.050, 0.042), (0.55, 1.0, 0.78), 4.0)}   # the colour of the air, of the light behind, and how strongly its own lights shine
 air, behind, shine = MOOD[who]; T = TALL[who]; f, long_ = MOVES[f"{who}-{'stand' if view == 'still' else view}"]; walks = view in ("walk", "carry")
@@ -8,9 +8,6 @@ b = Body(f"{bodies}/{who}-b.blend", who, T, TURNED.get(who, {}))
 for o in b.all:
     if o.type == "MESH":
         for m in o.data.materials: p = [q for q in m.node_tree.nodes if q.type == "BSDF_PRINCIPLED"][0]; p.inputs["Emission Strength"].default_value = shine * (2.2 if o.name.split(".")[0].endswith("held") else 1) if p.inputs["Emission Color"].links else 0
-def wears(body, text):
-    p = [q for q in body.skin.data.materials[0].node_tree.nodes if q.type == "BSDF_PRINCIPLED"][0]; q = p.inputs["Base Color"].links[0].from_node; q.image = number(body.skin, q.image, text)
-if who == "aurora": wears(b, "12")
 # A floor of plates; one plate is as long as one step, so that a walk can go round without a seam.
 step = abs(f(b, long_)[1][1]) / 2 if walks else 0.8
 floor = bpy.data.materials.new("floor"); N = Nodes(floor); at = N.add("ShaderNodeNewGeometry").outputs["Position"]; xyz = N.add("ShaderNodeSeparateXYZ", Vector=at)
@@ -30,5 +27,5 @@ def act(t):
     p, at, face = f(b, t); shot = p.pop("shot", 0); b.put(p, at, face)
     if gun: put_in_hands(gun, b, p["gun"]); flash.location = gun.matrix_world @ Vector((0, -0.66, 0.04)); flash.data.energy = 60 * shot
     for o, spot in hold: o.location = spot + Vector((0, at[1], 0))
-frames = [int(v) for v in sys.argv[8:]] or [k for k in range(round(long_ * 24)) if not os.path.exists(f"{out}/{who}-{view}-{k:04d}.jpg") and (view != "stand" or k % 4 == 0)]
+frames = [int(v) for v in sys.argv[8:]] or [k for k in range(round(long_ * 24)) if not os.path.exists(f"{out}/{who}-{view}-{k:04d}.jpg") and (view != "stand" or k % 8 == 0)]
 for k in frames: act(k / 24); shoot(f"{out}/{who}-{view}-{k:04d}.jpg", 1.0, bloom=0.08, grade=((0.97, 1.0, 1.04), (1.02, 1.0, 0.97)), dark=0.40, crush=0.010, grain=0.008); os.remove(f"{out}/{who}-{view}-{k:04d}.exr")
