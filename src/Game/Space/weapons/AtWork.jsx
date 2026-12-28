@@ -2,6 +2,7 @@
 // On its star's card (`StarPart`, for Weapons.jsx): the Falling Legion into a war, a flare, the star folded, what is at work on a world and till when, and what the
 // Listening Dark hears (`NextRaids`). On a world's: the Comet Rain and the Core Thief (`WorkIt`). On a region's: the Long Stone (`StrikeIt`). All of it is runtime/space/age/weapons.js.
 import React, { useState } from "react";
+import { devModeOn } from "../../../runtime/devMode.js";
 import { polityDisplayName } from "../../../runtime/polityNames.js";
 import { ruleNumber } from "../../../runtime/rules/numbers.js";
 import { groundName, placeSaid } from "../../../runtime/space/places.js";
@@ -62,10 +63,10 @@ export function WorkIt({ place, world, when, said, busy = false }) {
   if (busy) return here.filter(({ work }) => work?.place === place).map((one) => <article key={one.id}><small>{one.name}</small><p>{one.kind === "comets" ? `Comets come down here until ${daySaid(one.work.ends)}. Then it is a sea world.` : `It draws the heart out of this world, and has it on ${daySaid(one.work.ends)}.`}</p><Quiet said={said} change={(was) => withWorkOff(was, one.id, when)}>Call it off</Quiet></article>);
   const free = ["comets", "thief"].map((kind) => here.find((one) => one.kind === kind && !one.work)).filter((one) => one && !untouched(world, one.kind, place, date) && !here.some(({ kind, work }) => kind === one.kind && work?.place === place)); if (!free.length) return null;
   const homes = coloniesOf(world, date).filter((one) => one.place === place), people = homes.reduce((sum, one) => sum + one.people, 0);
-  return free.map((one) => { const months = spanSaid(monthsFor(world, one.kind) * MONTH), rain = one.kind === "comets"; return <article key={one.id}>
+  return free.map((one) => { const dev = devModeOn(world), months = spanSaid(monthsFor(world, one.kind) * MONTH), rain = one.kind === "comets"; return <article key={one.id}>
     <small>{one.name}</small>
     {open !== one.id ? <button type="button" className="oh-win-row" aria-expanded={false} onClick={() => { said.clear(); setOpen(one.id); }}><span>{rain ? "Bring comets down on this world" : "Take the heart out of this world"}</span></button> : <>
-      <p>{rain ? `Comets fall for ${months}. By then it is full of water, with air and warmth enough for rain.` : `In ${months} it has as much metal as all your colonies use in ${ruleNumber(world, "n-thief-years").toLocaleString("en-GB")} years. Air, water, warmth and life are gone from here then, and nothing will ever grow.`}</p>
+      <p>{rain ? `${dev ? "Comets fall at once. Then it is full" : `Comets fall for ${months}. By then it is full`} of water, with air and warmth enough for rain.` : `${dev ? "At once it has" : `In ${months} it has`} as much metal as all your colonies use in ${ruleNumber(world, "n-thief-years").toLocaleString("en-GB")} years. Air, water, warmth and life are gone from here then, and nothing will ever grow.`}</p>
       {people > 0 && <p>{rain ? `The ${peopleSaid(people)} here stay, and nothing happens to them.` : `The ${peopleSaid(people)} here stay, under their domes.`}</p>}
       <button type="button" className="oh-space-go" disabled={said.busy} onClick={() => void said.write((was) => withWork(was, one.id, place, when), () => setOpen(""))}>{rain ? "Bring them down" : "Take it"}</button><button type="button" className="oh-win-quiet" onClick={() => setOpen("")}>Leave it</button>
     </>}
@@ -83,7 +84,7 @@ export function StrikeIt({ place, land: id, world, when, said, map }) {
   return <>{mark}<article>
     <small>{one.name}</small>
     {!open ? <button type="button" className="oh-win-row" aria-expanded={false} onClick={() => { said.clear(); setOpen(true); }}><span>Throw it at this region</span></button> : <>
-      <p>{`In ${spanSaid(monthsFor(world, "stone") * MONTH)} it strikes ${landSaid(land)}, on ${groundName(place)}. ${outSaid(world, "stone")} Nothing is left standing, and you can settle there again. It is used up.`}</p>
+      <p>{`${devModeOn(world) ? "At once it strikes" : `In ${spanSaid(monthsFor(world, "stone") * MONTH)} it strikes`} ${landSaid(land)}, on ${groundName(place)}. ${outSaid(world, "stone")} Nothing is left standing, and you can settle there again. It is used up.`}</p>
       {homes.length > 0 && <p>{`You lose ${homes.map(({ name }) => name).join(", ")}. The ${peopleSaid(people)} there ${allGetOut(world, "stone") ? "move to your nearest world" : "die"}.`}</p>}
       {others.length > 0 && <p>{`${others.map(({ name }) => name).join(", ")} is gone then.`}</p>}
       <button type="button" className="oh-space-go" disabled={said.busy} onClick={() => void said.write((was) => withWork(was, one.id, place, when, id), () => setOpen(false))}>Throw it</button><button type="button" className="oh-win-quiet" onClick={() => setOpen(false)}>Leave it</button>

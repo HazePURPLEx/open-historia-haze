@@ -12,11 +12,12 @@ import { withSceneRules } from "../../sceneRules.js";
 import { spaceTechNamed } from "../places.js";
 import { ABOUT_MOST, SAID_MOST, SHEET_MOST, aboutNamed, advisorNamed, galaxyPrompt, rulesFor, saidSent, sheetOf } from "./galaxyAdvisor.js";
 import { galaxyOpen } from "./galaxy.js";
+import { goodsCount } from "./goodsTold.js";
 import { ORDER_NAMES, readOrders } from "./orders.js";
 import { STARS, worldsRound } from "./stars.js";
 import { TREE } from "./techs.js";
 
-const HIM = "Zed Smith", DAY = "2034-03-02";
+const GOODS = ["sow", "crystals", "chart", "relic", "make", "feast", "fuel"], HIM = "Zed Smith", DAY = "2034-03-02";
 const his = (level, age = {}, money = 9e12) => {
   const found = TREE.filter((one) => one.level <= level).map(({ name }) => name);
   return {
@@ -39,8 +40,8 @@ test("its rules are short, are for the orders the game knows, and name nobody of
   assert.ok(rules.length < 2800, String(rules.length));
   assert.match(rules, /^You are Ida, his Advisor,/); assert.match(rulesFor(), /^You are his Advisor,/);
   assert.doesNotMatch(rules, /JAX|Nova Prime|Vault/);
-  // (The factions' order is told of only where they are: dials.js TOLD.)
-  assert.deepEqual(readOrders(rules).map((one) => one.order).sort(), ORDER_NAMES.filter((one) => one !== "faction").sort()); assert.deepEqual(readOrders(rulesFor("Ida", { factions: true })).map((one) => one.order).sort(), [...ORDER_NAMES].sort());
+  // (The factions' order, and that for the Liss, are told of only where they are: dials.js TOLD.)
+  assert.deepEqual(readOrders(rules).map((one) => one.order).sort(), ORDER_NAMES.filter((one) => !["faction", "liss"].includes(one) && !GOODS.includes(one)).sort()); assert.deepEqual(readOrders(rulesFor("Ida", { factions: true, goods: true, liss: true })).map((one) => one.order).sort(), [...ORDER_NAMES].sort());
 });
 test("the count is the game's, and no longer for a very big space age than it has to be", () => {
   const sheet = sheetOf(small(), HIM, DAY);
@@ -53,7 +54,7 @@ test("the count is the game's, and no longer for a very big space age than it ha
 });
 test("the tree and the stars aren't sent, only what he names by its name", () => {
   const world = small(), plain = galaxyPrompt(world, HIM, DAY, "How are we doing?", "Ida");
-  assert.equal(plain, `${rulesFor("Ida")}\n\n${sheetOf(world, HIM, DAY)}`);
+  assert.equal(plain, `${rulesFor("Ida", { goods: true })}\n\n${sheetOf(world, HIM, DAY)}\n${goodsCount(world, DAY)}`);
   const about = aboutNamed(world, HIM, DAY, "When do we get Star Gates, and what's round Proxima Centauri?");
   assert.match(about, /Star Gates: needs /); assert.match(about, /Proxima Centauri: 4\.25 light years/); assert.ok(about.length <= ABOUT_MOST + 30);
   assert.ok(aboutNamed(world, HIM, DAY, [...TREE, ...STARS].map((one) => one.name).join(", ")).length <= ABOUT_MOST + 30);

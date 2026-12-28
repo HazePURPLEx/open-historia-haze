@@ -140,6 +140,8 @@ export const HOST_ONLY_WORLD_KEYS = Object.freeze([
   "makerRules",
   "intimacyRules",
   "builtInRules",
+  // Dev mode: his own, under Cheats, which a shared game does not have.
+  "devMode",
   // Native event cards: one player's private choices and memories (runtime/nativeEvents; refused in a shared game).
   "nativeEvents",
   "actionSuggestions", "chargedRefusals", "chatKnowledgeCursors", "consolidatedHistory",
@@ -193,7 +195,7 @@ export const HOST_ONLY_WORLD_KEYS = Object.freeze([
   "privatePast",
   // And his votes and his country's numbers (runtime/votes.js, countrySums.js): one person's own game alone. With them the armies a war has
   // touched (runtime/warForces.js).
-  "votes", "countrySums", "whatChanged", "forces", "regions", "warOrders", "hisUnits", "hisFormations", "hisSpace", "net", "web", "house", "leadersAbroad", "leadersKept", "religions",
+  "votes", "countrySums", "whatChanged", "forces", "regions", "warOrders", "hisUnits", "hisFormations", "hisSpace", "net", "web", "house", "leadersAbroad", "leadersKept", "religions", "plots",
   // And his start as the scenario's form set it (runtime/advisorSetup.js), the moments of today he can go back to (rewind.js), what he does on
   // his paths (pathOrders.js), and his way in his own country's politics (domesticPolitics.js, domesticFacts.js): one person's own game.
   "advisorSetup", "moments", "paths", "domesticPolitics", "domesticEligibility",

@@ -11,6 +11,10 @@
 //   vault   the Vault's door under the Moon, as its own card draws it: put the ring on and it opens
 //   weapons the two superweapons, as they look on their cards
 //   tenWeapons the ten that came after them, each with its name
+//   design  three ships out of the designer (Space/Designer.jsx)
+//   people  three who offer to lead a fleet, with the faces the game draws: press one and that one leads it
+//   stands  she wants his job, and seven colonies: press what he does for them, and see who stands with whom
+//   legend  a monument for a great day, as the game draws it: press another kind and that one stands there
 // With Reduce motion the way, and a level, is there at once. Flat shapes only: nothing is a gradient, nothing purple.
 import React, { useEffect, useMemo, useState } from "react";
 
@@ -153,7 +157,7 @@ const VaultPage = ({ still, narrow }) => {
     <div style={{ background: AGE_PANEL, borderRadius: "12px", display: "grid", gridTemplateColumns: narrow ? "minmax(0, 1fr)" : "minmax(0, 1.7fr) minmax(0, 1fr)", overflow: "hidden" }}>
       <VaultDoor moves={!still} open={open} />
       <div style={{ alignContent: "center", display: "grid", gap: "0.8rem", padding: narrow ? "1rem" : "1.4rem" }}>
-        <p style={{ color: AGE_PALE, fontSize: "1rem", lineHeight: 1.5, margin: 0, minHeight: narrow ? 0 : "6em" }}>{open ? "Bending Space and Warp One are yours that day, years before anyone could have worked them out." : "You stand at the door, under the pale swirl nobody on the Earth can explain. It stays shut to everybody else."}</p>
+        <p style={{ color: AGE_PALE, fontSize: "1rem", lineHeight: 1.5, margin: 0, minHeight: narrow ? 0 : "6em" }}>{open ? "Bending Space is yours that day, years before anyone could have worked it out. Warp One is next, and you find it yourself." : "You stand at the door, under the pale swirl nobody on the Earth can explain. It stays shut to everybody else."}</p>
         <button onClick={() => setOpen(!open)} style={{ background: open ? "transparent" : AGE_GOLD, border: `1px solid ${AGE_GOLD}`, borderRadius: "8px", color: open ? AGE_INK : AGE_NIGHT, cursor: "pointer", font: "700 0.98rem Figtree, system-ui, sans-serif", justifySelf: "start", minHeight: "2.7rem", padding: "0.4rem 1rem" }} type="button">{open ? "Shut it again" : "Put the ring on"}</button>
       </div>
     </div>
@@ -218,6 +222,62 @@ const WeaponsPage = ({ narrow }) => (
   </div>
 );
 
+// Three who offer: the game's own faces (public/space-age/people/), as they are drawn on the People page.
+const OFFER = [
+  { file: "sami", name: "Sami Farah, 41", good: "Gets everywhere 15% sooner", wants: "Wants your job" },
+  { file: "yara", name: "Yara Hansen, 38", good: "Crews and fuel cost 15% less", wants: "Wants the best for home" },
+  { file: "jamal", name: "Jamal Tanaka, 41", good: "Help counts for 15% more", wants: "Wants glory in battle" },
+];
+const PeoplePage = ({ narrow, still }) => {
+  const [leads, setLeads] = useState("");
+  return <div style={{ display: "grid", gap: "0.7rem", gridTemplateColumns: narrow ? "minmax(0, 1fr)" : "repeat(3, minmax(0, 1fr))" }}>
+    {OFFER.map((one) => { const on = leads === one.file; return <button type="button" key={one.file} aria-pressed={on} onClick={() => setLeads(on ? "" : one.file)} style={{ alignItems: "center", background: on ? "#2a2416" : AGE_PANEL, border: `1px solid ${on ? AGE_GOLD : AGE_LINE}`, borderRadius: "12px", color: AGE_INK, cursor: "pointer", display: "grid", font: "inherit", gap: "0.9rem", gridTemplateColumns: "auto minmax(0, 1fr)", padding: "0.8rem", textAlign: "left", transition: still ? "none" : "background .25s, border-color .25s" }}>
+      <img alt="" src={`${import.meta.env?.BASE_URL || "/"}space-age/people/${one.file}.webp`} style={{ borderRadius: "10px", display: "block", height: narrow ? "5rem" : "7rem", width: narrow ? "5rem" : "7rem" }} />
+      <span style={{ display: "grid", gap: "0.2rem", lineHeight: 1.35 }}><b data-no-translate="" style={{ fontSize: "1.05rem" }}>{one.name}</b><span style={{ color: AGE_SOFT, fontSize: "0.92rem" }}>{one.good}</span><span style={{ color: AGE_GOLD, fontSize: "0.92rem" }}>{one.wants}</span><b style={{ color: AGE_PALE, fontSize: "0.9rem", minHeight: "1.25rem" }}>{on ? "Leads your First Fleet" : ""}</b></span>
+    </button>; })}
+  </div>;
+};
+
+// The six kinds of monument, drawn by the game itself (public/space-age/legend/), each for a great day.
+const STAND = [
+  { file: "statue", name: "Statue", day: "The first ship at Tau Ceti", kept: "Hansen Day, every 9 September" },
+  { file: "column", name: "Column", day: "Mars turned green", kept: "First Leaf Day, every 25 September" },
+  { file: "arch", name: "Arch", day: "The first people on the Moon", kept: "Landing Day, every 3 January" },
+  { file: "garden", name: "Garden", day: "Mars became a second Earth", kept: "Blue Sky Day, every 21 July" },
+  { file: "ship", name: "Ship", day: "The first ship at Tau Ceti", kept: "New Star Day, every 9 September" },
+  { file: "flame", name: "Flame", day: "Europa is no more", kept: "Remembrance Day, every 12 May" },
+];
+const LegendPage = ({ narrow, still }) => {
+  const [at, setAt] = useState("statue"), one = STAND.find(({ file }) => file === at);
+  return <div style={{ display: "grid", gap: "1rem", gridTemplateColumns: narrow ? "minmax(0, 1fr)" : "minmax(0, 17rem) minmax(0, 1fr)" }}>
+    <div style={{ aspectRatio: "4 / 5", background: AGE_PANEL, border: `1px solid ${AGE_LINE}`, borderRadius: "14px", overflow: "hidden", position: "relative" }}>{STAND.map(({ file }) => <img alt="" key={file} src={`${import.meta.env?.BASE_URL || "/"}space-age/legend/${file}.webp`} style={{ height: "100%", inset: 0, objectFit: "cover", opacity: file === at ? 1 : 0, position: "absolute", transition: still ? "none" : "opacity .5s", width: "100%" }} />)}</div>
+    <div style={{ alignContent: "center", display: "grid", gap: "0.7rem" }}>
+      <div style={{ display: "grid", gap: "0.5rem", gridTemplateColumns: "repeat(3, minmax(0, 1fr))" }}>{STAND.map(({ file, name }) => <button type="button" key={file} aria-pressed={file === at} onClick={() => setAt(file)} style={{ background: file === at ? "#2a2416" : AGE_PANEL, border: `1px solid ${file === at ? AGE_GOLD : AGE_LINE}`, borderRadius: "10px", color: AGE_INK, cursor: "pointer", font: "inherit", fontWeight: 700, minHeight: "2.9rem" }}>{name}</button>)}</div>
+      <p style={{ color: AGE_INK, fontSize: "1.1rem", fontWeight: 700, margin: 0 }}>{one.day}</p>
+      <p style={{ color: AGE_GOLD, margin: 0 }}>{one.kept}</p>
+    </div>
+  </div>;
+};
+
+// Yara wants his job. Each colony starts with one of the two, or with nobody, and each thing he does for them wins some of them over.
+const SEVEN = [["Mars Base", 6], ["Tycho", 1], ["Marineris", 1], ["Ahuna", -2], ["Tau Ceti I", -7], ["Wolf 359 I", -7], ["Barnard's Star d", -12]];
+const DOES = [["Visit them", 9], ["Give them a holiday", 5], ["Put up a monument", 5]], SURE = 5;
+const StandsPage = ({ narrow, still }) => {
+  const [done, setDone] = useState([]), more = done.reduce((sum, n) => sum + DOES[n][1], 0), sides = SEVEN.map(([name, sum]) => ({ name, side: sum + more >= SURE ? "you" : sum + more <= -SURE ? "her" : "none" }));
+  const look = { you: [AGE_GOLD, AGE_NIGHT], none: [AGE_PANEL, AGE_SOFT], her: ["#8f3b30", AGE_INK] }, many = (side) => sides.filter((one) => one.side === side).length;
+  return <div style={{ display: "grid", gap: narrow ? "1rem" : "1.4rem", gridTemplateColumns: narrow ? "minmax(0, 1fr)" : "minmax(0, 13rem) minmax(0, 1fr)" }}>
+    <div style={{ alignItems: "center", display: narrow ? "flex" : "grid", gap: "0.8rem" }}>
+      <img alt="" src={`${import.meta.env?.BASE_URL || "/"}space-age/people/yara.webp`} style={{ borderRadius: "12px", display: "block", width: narrow ? "5.5rem" : "100%" }} />
+      <p style={{ color: AGE_INK, fontSize: "1.05rem", fontWeight: 700, lineHeight: 1.35, margin: 0 }}>Yara Hansen wants your job</p>
+    </div>
+    <div style={{ alignContent: "center", display: "grid", gap: "0.9rem" }}>
+      <div style={{ display: "grid", gap: "0.6rem", gridTemplateColumns: "repeat(3, minmax(0, 1fr))" }}>{[["you", "stand with you"], ["none", "have not decided"], ["her", "stand with her"]].map(([side, says]) => <div key={side} style={{ background: AGE_PANEL, border: `1px solid ${AGE_LINE}`, borderRadius: "12px", color: AGE_SOFT, fontSize: "0.92rem", lineHeight: 1.3, padding: "0.6rem 0.4rem", textAlign: "center" }}><b style={{ color: AGE_INK, display: "block", fontSize: "1.7rem" }}>{many(side)}</b>{says}</div>)}</div>
+      <div style={{ display: "flex", flexWrap: "wrap", gap: "0.45rem" }}>{sides.map(({ name, side }) => <span data-no-translate="" key={name} style={{ background: look[side][0], border: `1px solid ${side === "none" ? AGE_LINE : look[side][0]}`, borderRadius: "999px", color: look[side][1], fontSize: "0.92rem", fontWeight: 700, padding: "0.35rem 0.85rem", transition: still ? "none" : "background .4s, color .4s" }}>{name}</span>)}</div>
+      <div aria-label="What you do for them" role="group" style={{ display: "flex", flexWrap: "wrap", gap: "0.5rem" }}>{DOES.map(([name], n) => { const on = done.includes(n); return <button type="button" key={name} aria-pressed={on} onClick={() => setDone(on ? done.filter((one) => one !== n) : [...done, n])} style={{ background: on ? "#2a2416" : "transparent", border: `1px solid ${on ? AGE_GOLD : AGE_LINE}`, borderRadius: "10px", color: AGE_INK, cursor: "pointer", font: "inherit", fontWeight: 700, minHeight: "2.9rem", padding: "0 1rem" }}>{name}</button>; })}</div>
+    </div>
+  </div>;
+};
+
 // The ten that came after them.
 const TEN = [["The Rookery", "rookery"], ["The Long Winter", "winter"], ["The Falling Legion", "legion"], ["The Comet Rain", "comets"], ["The Long Stone", "stone"], ["The Flare Hook", "flare"], ["The Listening Dark", "dark"], ["The Core Thief", "thief"], ["The Mirror Shore", "shore"], ["The Black Seed", "seed"]];
 const TenWeaponsPage = ({ narrow }) => (
@@ -229,7 +289,14 @@ const TenWeaponsPage = ({ narrow }) => (
   </div>
 );
 
-const PAGES = { map: MapPage, tree: TreePage, earth: EarthPage, fleets: FleetsPage, green: GreenPage, you: YouPage, galaxy: GalaxyPage, theirs: TheirsPage, vault: VaultPage, weapons: WeaponsPage, tenWeapons: TenWeaponsPage };
+// Three designs of his, in pictures of the game's own.
+const DesignPage = () => (
+  <div style={{ display: "grid", gap: "0.7rem", gridTemplateColumns: "repeat(auto-fit, minmax(min(100%, 12rem), 1fr))" }}>
+    {[["Kestrel with the big gun", "kestrel"], ["Bastion with the beam", "bastion"], ["Splinter with missiles", "splinter"]].map(([name, file]) => <figure key={file} style={{ margin: 0 }}><img alt="" src={`${import.meta.env?.BASE_URL || "/"}space-age/designs/${file}.webp`} style={{ aspectRatio: "3 / 2", borderRadius: "12px", display: "block", objectFit: "cover", width: "100%" }} /><figcaption style={{ color: AGE_SOFT, fontSize: "0.95rem", marginTop: "0.4rem" }}>{name}</figcaption></figure>)}
+  </div>
+);
+
+const PAGES = { map: MapPage, tree: TreePage, earth: EarthPage, fleets: FleetsPage, green: GreenPage, you: YouPage, galaxy: GalaxyPage, theirs: TheirsPage, vault: VaultPage, weapons: WeaponsPage, tenWeapons: TenWeaponsPage, design: DesignPage, people: PeoplePage, legend: LegendPage, stands: StandsPage };
 export default function SpaceAge({ banner, update }) {
   const still = useStill(), narrow = useNarrow(820), Page = PAGES[banner.scene] || TreePage;
   return (

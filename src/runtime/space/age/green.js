@@ -110,6 +110,12 @@ const turnsIn = (bars, pace) => {
   const fulls = [0, WARMTH, WATER, LIFE].filter((n) => pace[n] && bars[n] < 100).map((n) => daysUntil(bars, pace, NONE.map((_, at) => (at === n ? 100 : 0)))), most = Math.min(bars[0], bars[WATER]);
   return [...fulls, ...(pace[LIFE] && bars[LIFE] < most ? [daysUntil(bars, pace, [0, 0, 0, most])] : [])].filter(Number.isFinite);
 };
+/** The days of work still to do at so much a day until there is nothing more to gain by it: 0 where nothing is at work, or all is done. */
+export const daysLeftOf = (bars, pace) => {
+  // (Life comes as far as air and water will by then.)
+  const most = bars.map((one, n) => (pace[n] ? 100 : one)); most[LIFE] = pace[LIFE] ? Math.max(bars[LIFE], Math.min(most[0], most[WATER])) : bars[LIFE];
+  return daysUntil(bars, pace, most);
+};
 // Comets that come down on it (weapons.js): its water rises by a part of what is wanting, and with the last of them it has air and warmth enough for rain (`last`). What has come to be by it is told as it always is.
 export const withComets = (world, place, part, last, day) => {
   const row = ageOf(world).worlds[place], was = row?.bars || [...asFound(place)], needs = WORLD_STAGES[AT.rain].needs, wet = Math.round((was[WATER] + (100 - was[WATER]) * part) * MILLION) / MILLION, bars = [last ? Math.max(was[0], needs[0]) : was[0], last ? Math.max(was[1], needs[1]) : was[1], last ? 100 : wet, was[LIFE]], rains = AT[stageOfWorld(bars).key] >= AT.rain && !row?.first?.rain;
@@ -138,6 +144,12 @@ const FIRSTS = new Set(["rain", "green", "earth"]);
 // (Round another star only where somebody of his is, or was at work: there are nearly two hundred of those.)
 const placesOf = (world) => { const { worlds, colonies, fleets } = ageOf(world); return new Set([...Object.keys(START), ...Object.keys(worlds), ...colonies.map(({ place }) => place), ...fleets.filter(({ order }) => order?.do === "green").map(({ order }) => placeOf(world, order.to))]); };
 const pacesOf = (world, date) => new Map([...placesOf(world)].filter((place) => canGreen(place, world)).map((place) => [place, paceOf(world, place, date)]).filter(([place, pace]) => pace.some((one, n) => one && barsOf(world, place)[n] < 100)));
+/** A world so many days of work further at `pace`, on `day`: { world, happened }, with whatever stages it comes to. (Also what seeds sown there do: wares.js.) */
+export const withDaysOn = (world, place, pace, days, day) => {
+  const was = barsOf(world, place), bars = barsAfter(was, pace, days), passed = WORLD_STAGES.slice(AT[stageOfWorld(was).key] + 1, AT[stageOfWorld(bars).key] + 1);
+  const rows = passed.map(({ key }) => ({ on: day, what: "world", id: place, stage: key, says: `${placeName(place)} ${SAYS[key]}` })), first = Object.fromEntries(passed.filter(({ key }) => FIRSTS.has(key)).map(({ key }) => [key, day]));
+  return { world: withAge(world, (age) => ({ worlds: { ...age.worlds, [place]: { ...age.worlds[place], bars, ...(Object.keys(first).length ? { first: { ...age.worlds[place]?.first, ...first } } : {}) } }, ...(rows.length ? told(age, ...rows) : {}) })), happened: rows };
+};
 export const GREEN = Object.freeze({
   key: "worlds",
   // (How fast each is going is what the days after go by, and is looked at again at the end of every day on which something happens: `after`.)
@@ -145,12 +157,7 @@ export const GREEN = Object.freeze({
   nextDay: (age, from, kept) => [...(kept?.paces || [])].map(([place, pace]) => { const bars = age.worlds[place]?.bars || asFound(place), next = stageAfter(bars), days = Math.min(next ? daysUntil(bars, pace, next.needs) : Infinity, ...turnsIn(bars, pace)); return Number.isFinite(days) ? addGameDays(from, Math.max(1, days)) : ""; }).filter(Boolean).sort()[0] || "",
   onDay: (world, day, { from, kept }) => {
     const happened = [], days = diffGameDays(from, day); let next = world;
-    for (const [place, pace] of kept?.paces || []) {
-      const was = barsOf(next, place), bars = barsAfter(was, pace, days), passed = WORLD_STAGES.slice(AT[stageOfWorld(was).key] + 1, AT[stageOfWorld(bars).key] + 1);
-      const rows = passed.map(({ key }) => ({ on: day, what: "world", id: place, stage: key, says: `${placeName(place)} ${SAYS[key]}` })), first = Object.fromEntries(passed.filter(({ key }) => FIRSTS.has(key)).map(({ key }) => [key, day]));
-      next = withAge(next, (age) => ({ worlds: { ...age.worlds, [place]: { ...age.worlds[place], bars, ...(Object.keys(first).length ? { first: { ...age.worlds[place]?.first, ...first } } : {}) } }, ...(rows.length ? told(age, ...rows) : {}) }));
-      happened.push(...rows);
-    }
+    for (const [place, pace] of kept?.paces || []) { const done = withDaysOn(next, place, pace, days, day); next = done.world; happened.push(...done.happened); }
     return { world: next, happened };
   },
   after: (world, day, kept) => { kept.paces = pacesOf(world, day); },

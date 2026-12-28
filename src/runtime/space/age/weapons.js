@@ -16,8 +16,9 @@
 // Everybody gets out of a world before it is destroyed, unless he takes that rule away (`n-sunderer-out`). There is one Errant Moon, or more without `n-moon-one`; no two are ever at one star, since the star
 // is what their place goes by. What it costs and takes are numbers he changes on the Rules & AI page (rules/numbers.js), and so is whether
 // there is such a thing at all; the rest is dials.js WEAPON_DIALS. Building and firing happen on the first of a month and a ship arrives on its own day, so a year in
-// one skip and in 365 is the same. Nothing is told to the AI. Pure.
+// one skip and in 365 is the same. In Dev mode (devMode.js) each is there for nothing at any star, and what it is told to do is done that day. Nothing is told to the AI. Pure.
 import { fortuneOf, withMoneyOut } from "../../character.js";
+import { devModeOn } from "../../devMode.js";
 import { addGameDays } from "../../gameDates.js";
 import { ruleHolds, ruleNumber } from "../../rules/numbers.js";
 import { normalizeSpace } from "../atWork.js";
@@ -80,22 +81,23 @@ const onlyOne = (world, one) => !one.many && (one.key !== "moon" || ruleHolds(wo
 const moonIn = (world, star, but = "") => weaponsIn(world).some(({ id, kind, at, leg }) => kind === "moon" && id !== but && (at === star || leg?.to === star));
 const shoreIn = (world, star) => weaponsIn(world).some(({ kind, at }) => kind === "shore" && at === star);
 export const weaponAllowed = (world, key) => ruleHolds(world, `n-${key}`);
-export const monthsToFire = (world) => Math.max(1, ruleNumber(world, "n-sunderer-aim"));
-export const weaponMonths = (world, key) => Math.max(1, 12 * ruleNumber(world, `n-${key}-build`));
-export const weaponPrice = (world, key, date) => round(ruleNumber(world, `n-${key}-price`) * (weaponNamed(key).billions ? 1e9 : Math.max(DIALS.least, yearOfSpace(world, date))));
+export const monthsToFire = (world) => (devModeOn(world) ? 0 : Math.max(1, ruleNumber(world, "n-sunderer-aim")));
+export const weaponMonths = (world, key) => (devModeOn(world) ? 0 : Math.max(1, 12 * ruleNumber(world, `n-${key}-build`)));
+export const weaponPrice = (world, key, date) => (devModeOn(world) ? 0 : round(ruleNumber(world, `n-${key}-price`) * (weaponNamed(key).billions ? 1e9 : Math.max(DIALS.least, yearOfSpace(world, date)))));
 // What it costs to destroy one world, in fuel.
-export const firePrice = (world, date) => round((ruleNumber(world, "n-sunderer-fuel") * Math.max(DIALS.least, yearOfSpace(world, date))) / 12);
+export const firePrice = (world, date) => (devModeOn(world) ? 0 : round((ruleNumber(world, "n-sunderer-fuel") * Math.max(DIALS.least, yearOfSpace(world, date))) / 12));
 // (Those that need regions of the galaxy.)
 const REGIONS = new Set(["sunderer", "moon", "seed"]);
 export const weaponsIn = (world) => ageOf(world).weapons;
 // Each kind as it stands: [{ ...kind, status: "shut" | "open" | "had", lacks: { tech, regions } }]. "had": there can be only one, and it is begun.
 export const weaponKinds = (world, date) => WEAPONS.filter(({ key }) => weaponAllowed(world, key)).map((one) => {
+  if (devModeOn(world)) return { ...one, regions: 0, brings: weaponBrings(world, one.key), status: "open", lacks: { tech: "", regions: 0 } };
   const tech = [one.tech, one.also].filter((name) => name && !knows(world, name, date)).join(" and "), needs = REGIONS.has(one.key) ? ruleNumber(world, `n-${one.key}-regions`) : 0, regions = Math.max(0, needs - regionsOf(world).filter(({ n }) => !leftWith(world, `r${n}`)).length), had = onlyOne(world, one) && weaponsIn(world).some(({ kind }) => kind === one.key);
   return { ...one, regions: needs, brings: weaponBrings(world, one.key), status: had ? "had" : tech || regions ? "shut" : "open", lacks: { tech, regions } };
 });
 const livesAt = (world, star, date) => coloniesOf(world, date).some((one) => starOn(one.place) === star && !one.moon && !leftWith(world, one.id));
 // Those he could begin at a star now, with what each costs.
-export const weaponsFor = (world, star, date) => (livesAt(world, star, date) ? weaponKinds(world, date).filter(({ key, status }) => status === "open" && !(key === "moon" && moonIn(world, star)) && !(key === "shore" && shoreIn(world, star))).map((one) => { const price = weaponPrice(world, one.key, date), months = weaponMonths(world, one.key); return { ...one, price, months, month: Math.round(price / months) }; }) : []);
+export const weaponsFor = (world, star, date) => (devModeOn(world) || livesAt(world, star, date) ? weaponKinds(world, date).filter(({ key, status }) => status === "open" && !(key === "moon" && moonIn(world, star)) && !(key === "shore" && shoreIn(world, star))).map((one) => { const price = weaponPrice(world, one.key, date), months = weaponMonths(world, one.key); return { ...one, price, months, month: months ? Math.round(price / months) : 0 }; }) : []);
 export const weaponsAt = (world, star) => weaponsIn(world).filter((one) => one.at === star);
 
 // --- What he presses ----------------------------------------------------------------------------------------------------------------------------------------
@@ -107,15 +109,17 @@ export const withWeapon = (world, key, star, when) => {
   if (one.status === "shut") return { world, problem: one.lacks.tech ? `You need ${one.lacks.tech} first.` : `You need ${one.regions} regions of the galaxy first.` };
   const now = weaponsFor(world, star, date).find((each) => each.key === key); if (!now) return { world, problem: key === "shore" && shoreIn(world, star) ? "There is a Mirror Shore round that star already." : key === "moon" && moonIn(world, star) ? "There is an Errant Moon at that star already." : "Choose a star where people of yours live." };
   const same = weaponsIn(world).filter(({ kind }) => kind === key).length, id = newAgeId(world, "weapon"), row = { id, kind: key, name: same ? `${one.name} ${same + 1}` : one.name, at: star, since: date, price: now.price, months: now.months };
-  return { world: withAgeOn(world, date, ({ weapons }) => ({ weapons: [...weapons, row] })), id };
+  const next = withAgeOn(world, date, ({ weapons }) => ({ weapons: [...weapons, row] })); return { world: devModeOn(world) ? withAllFinished(next, date) : next, id };
 };
+// All that are being built, finished on a day and nothing more paid for them (Dev mode).
+export const withAllFinished = (world, day) => weaponsIn(world).filter(({ on }) => !on).reduce((next, { id }) => { const all = put(next, id, { on: day }); return finished(withAge(all, ({ weapons }) => ({ weapons: weapons.map((one) => (one.id === id ? without("still")(one) : one)) })), weaponsIn(all).find((one) => one.id === id), day).world; }, world);
 // How long it would take to another star: { days, engine }, or null.
-export const roadFor = (world, one, star, date) => { const road = one.at === star ? null : roadOn(world, moonPlace(one.at), moonPlace(star), date); return road && { left: road.leaves, due: road.arrives, engine: road.engine }; };
+export const roadFor = (world, one, star, date) => { if (one.at !== star && devModeOn(world)) return { left: date, due: date, engine: "" }; const road = one.at === star ? null : roadOn(world, moonPlace(one.at), moonPlace(star), date); return road && { left: road.leaves, due: road.arrives, engine: road.engine }; };
 export const withWeaponSent = (world, id, star, when) => {
   const { date } = when, one = weaponsIn(world).find((each) => each.id === id); if (!one?.on) return { world, problem: "It isn't finished yet." };
   if (one.leg) return { world, problem: "It is on its way already." };
   if (weaponNamed(one.kind).fixed) return { world, problem: "It stays at the star you built it round." };
-  if (star !== "sun" && !seenOn(world, star, date)) return { world, problem: "Nobody of yours has been to that star yet." };
+  if (star !== "sun" && !devModeOn(world) && !seenOn(world, star, date)) return { world, problem: "Nobody of yours has been to that star yet." };
   if (one.kind === "moon" && moonIn(world, star, id)) return { world, problem: "There is an Errant Moon at that star already." };
   const road = roadFor(world, one, star, date); if (!road) return { world, problem: one.at === star ? "It is there already." : "Nothing you have can reach it." };
   const next = change(withVeilOff(world, id, when).world, id, (row) => ({ ...idle(row), leg: { from: one.at, to: star, ...road } }), date);
@@ -140,6 +144,7 @@ export const withAim = (world, player, id, place, when) => {
   if (one.leg || one.at !== starOn(place)) return { world, problem: `Send it to ${starSaid(starOn(place))} first.` };
   if (weaponsIn(world).some(({ aim }) => aim?.place === place)) return { world, problem: "One is aimed at it already." };
   const amount = firePrice(world, date), has = fortuneOf(world, player); if (Number.isFinite(has) && has !== null && has < amount) return { world, problem: `Its fuel costs £${amount.toLocaleString("en-GB")}, and you have £${Math.round(has).toLocaleString("en-GB")}.` };
+  if (devModeOn(world)) return { world: withGone(world, place, date, one.name).world, fires: date };
   const fires = monthsOn(date, monthsToFire(world)), next = withMoneyOut(world, player, { amount, text: `Fuel for ${midway(one.name)}`, date }).world;
   return { world: change(next, id, (row) => ({ ...row, aim: { place, since: date, fires } }), date), fires };
 };
@@ -161,6 +166,7 @@ export const withWork = (world, id, place, when, land = "") => {
   if (one.at !== starOn(place)) return { world, problem: `Send it to ${starSaid(starOn(place))} first.` };
   if (one.work) return { world, problem: "It is at work already." };
   if (weaponsIn(world).some((each) => each.kind === kind && each.work?.place === place && (each.work.land || "") === land)) return { world, problem: "One is at work there already." };
+  if (devModeOn(world)) return { world: worked(world, { ...one, work: { place, land, since: date, ends: date } }, date).world, ends: date };
   const ends = monthsOn(date, monthsFor(world, kind)); return { world: change(world, id, (row) => ({ ...row, work: { place, ...(land ? { land } : {}), since: date, ends } }), date), ends };
 };
 export const withWorkOff = (world, id, when) => ({ world: change(world, id, without("work"), when.date) });
@@ -238,7 +244,7 @@ export const withGone = (world, place, day, by = "") => {
   const { bases } = normalizeSpace(next.hisSpace), about = new Set([place, ...ids, ...bases.filter((one) => one.place === place).map(({ id }) => id)]), asks = ({ about: what, other }) => !about.has(what) && !about.has(other?.id);
   if (ageOf(next).choices) next = withChoices(next, ({ open, later }) => ({ open: open.filter(asks), later: later.filter(asks) }));
   if (bases.some((one) => one.place === place && !one.closed && !one.colony)) next = { ...next, hisSpace: { ...next.hisSpace, bases: bases.map((one) => (one.place === place && !one.closed && !one.colony ? { ...one, closed: day } : one)) } };
-  const said = { on: day, what: "gone", id: place, place, says: `${by || "The Sunderer"} destroyed ${placeSaid(place)}. ${dead ? `${dead.toLocaleString("en-GB")} people died there. ` : ""}${people ? `${out ? "All " : ""}${people.toLocaleString("en-GB")} people ${out ? "got out first" : "were still on their way"}${near ? `, and went to ${near.name}` : " and came home"}. ` : ""}A field of asteroids is left` };
+  const said = { on: day, what: "gone", id: place, place, ...(here.length ? { homes: here.length } : {}), says: `${by || "The Sunderer"} destroyed ${placeSaid(place)}. ${dead ? `${dead.toLocaleString("en-GB")} people died there. ` : ""}${people ? `${out ? "All " : ""}${people.toLocaleString("en-GB")} people ${out ? "got out first" : "were still on their way"}${near ? `, and went to ${near.name}` : " and came home"}. ` : ""}A field of asteroids is left` };
   return { world: withAge(next, (age) => told(age, said)), happened: [said] };
 };
 
@@ -286,6 +292,6 @@ export const weaponsPart = Object.freeze({
   },
   moved: (was, now) => {
     const had = new Map((was.weapons || []).map((one) => [one.id, one]));
-    return [...(now.weapons || []).flatMap((one) => { const old = had.get(one.id); return !old ? [`${one.name} begun, at ${starSaid(one.at)}`] : one.on && !old.on ? [`${one.name} finished`] : one.at !== old.at ? [`${one.name} moved to ${starSaid(one.at)}`] : one.leg && !old.leg ? [`${one.name} sent to ${starSaid(one.leg.to)}`] : one.aim?.place !== old.aim?.place ? [one.aim ? `${one.name} aimed at ${placeSaid(one.aim.place)}` : `${one.name} no longer aimed`] : one.over !== old.over ? [one.over ? `${one.name} hung before ${placeSaid(one.over)}` : `${one.name} taken away from ${placeSaid(old.over)}`] : one.work?.place !== old.work?.place ? [one.work ? `${one.name} set to work on ${placeSaid(one.work.place)}` : `${one.name} no longer at work`] : one.drop?.country !== old.drop?.country ? [one.drop ? `${one.name} dropped on ${polityDisplayName(one.drop.country)}` : `${one.name} came back up`] : one.flared !== old.flared ? [`${one.name} pulled a flare`] : []; }), ...(was.weapons || []).filter(({ id }) => !(now.weapons || []).some((one) => one.id === id)).map(({ name, on }) => (on ? `${name} is used up` : `${name} is not being built`)), ...Object.keys(now.gone || {}).filter((place) => !was.gone?.[place]).map((place) => `${placeAt(place)?.name || place} destroyed`), ...Object.keys(was.gone || {}).filter((place) => !now.gone?.[place]).map((place) => `${placeAt(place)?.name || place} is there again`)];
+    return [...(now.weapons || []).flatMap((one) => { const old = had.get(one.id); return !old ? [`${one.name} ${one.on ? "built" : "begun"}, at ${starSaid(one.at)}`] : one.on && !old.on ? [`${one.name} finished`] : one.at !== old.at ? [`${one.name} moved to ${starSaid(one.at)}`] : one.leg && !old.leg ? [`${one.name} sent to ${starSaid(one.leg.to)}`] : one.aim?.place !== old.aim?.place ? [one.aim ? `${one.name} aimed at ${placeSaid(one.aim.place)}` : `${one.name} no longer aimed`] : one.over !== old.over ? [one.over ? `${one.name} hung before ${placeSaid(one.over)}` : `${one.name} taken away from ${placeSaid(old.over)}`] : one.work?.place !== old.work?.place ? [one.work ? `${one.name} set to work on ${placeSaid(one.work.place)}` : `${one.name} no longer at work`] : one.drop?.country !== old.drop?.country ? [one.drop ? `${one.name} dropped on ${polityDisplayName(one.drop.country)}` : `${one.name} came back up`] : one.flared !== old.flared ? [`${one.name} pulled a flare`] : []; }), ...(was.weapons || []).filter(({ id }) => !(now.weapons || []).some((one) => one.id === id)).map(({ name, on }) => (on ? `${name} is used up` : `${name} is not being built`)), ...Object.keys(now.gone || {}).filter((place) => !was.gone?.[place]).map((place) => `${placeAt(place)?.name || place} destroyed`), ...Object.keys(was.gone || {}).filter((place) => !now.gone?.[place]).map((place) => `${placeAt(place)?.name || place} is there again`)];
   },
 });

@@ -15,6 +15,7 @@ import { governorAt, holderOfPost, postOf, withPost } from "./governed.js";
 import { feelsForgotten, presentFor, withGovernor, withPresent } from "./governors.js";
 import { worldsRound } from "./stars.js";
 import { regionBrings, regionsOf } from "./galaxy.js";
+import { GOODS_MOST, GOODS_ORDERS } from "./goodsTold.js";
 import { galaxyPrompt, MESSAGE_MOST, sheetOf } from "./galaxyAdvisor.js";
 import { monthOfAge } from "./money.js";
 import { withOrders } from "./orders.js";
@@ -150,7 +151,7 @@ test("switched on, the factions are told of inside the limits, and nobody who le
   assert.match(spaceLine(those, HIM, { date: DAY, ...told }), /people in 2 of [^]*the followers of Ada Vane in The Core 12, restless, asking him for 40 loads of [a-z ]+\./); assert.match(spaceLine(theirs, HIM, { date: DAY, ...told }), /people in 1 of [^]*the followers of Ada Vane in The Core 12, on their own since/);
   const many = withAge(world, () => ({ factions: Array.from({ length: 12 }, (_, n) => ({ id: `faction-${n}`, kind: "countries", name: `The Very Long Named League of ${n}`, since: "2020-01-20", of: ["Japan", "India"], mood: 45, wants: "say", on: DAY })) }));
   const names = "Tell me of Tau Ceti, Epsilon Eridani, Proxima Centauri, Star Gates, A Thousand Doors, The Far Door, Shields and Warp Three", most = galaxyPrompt(many, HIM, DAY, names, "A Twenty Letter Name", told);
-  assert.ok(most.length <= MESSAGE_MOST, String(most.length)); assert.match(most, /Factions: /); assert.ok(spaceLine(many, HIM, { date: DAY, ...told }).length <= 900);
+  assert.ok(most.length <= MESSAGE_MOST + GOODS_ORDERS.length + GOODS_MOST + 2, String(most.length)); assert.match(most, /Factions: /); assert.ok(spaceLine(many, HIM, { date: DAY, ...told }).length <= 900);
   const said = (from, order) => { const done = withOrders(from, HIM, `[SPACE] faction | ${order}`, when); return { ...done.answers[0], world: done.world }; };
   assert.deepEqual(json(said(asking, "name: Ares | do: give").world), json(withFactionAnswer(asking, HIM, "faction-1", "give", when).world)); assert.equal(one(said(asking, "name: the people of Ares | do: refuse").world).no.length, 1);
   assert.equal(one(said(gone, "name: Ares | do: win back").world).left, ""); assert.equal(one(said(asking, "name: Ares | do: present").world).gift, DAY);

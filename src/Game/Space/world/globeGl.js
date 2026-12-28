@@ -3,24 +3,27 @@
 // air, warmth, water and life. Water stands wherever the ground is lower than the sea, so the lowest fills first; ice, green, cloud, the blue of the rim
 // and the ice at the poles all follow from the numbers. The recipe is docs/integration/space-age/look/globe.c, that of the film he was shown.
 // createGlobe(canvas) throws where there is no WebGL 2; worldSkin.js draws the same world without it.
-const NOISE = `
+import { oddParts } from "./exoticGl.js";
+
+export const NOISE = `
 float hs(ivec3 p){uint n=uint(p.x)*374761393u+uint(p.y)*668265263u+uint(p.z)*2246822519u;n=(n^(n>>13))*1274126177u;return float((n^(n>>16))&0xffffffu)/16777216.;}
 float n3(vec3 p){ivec3 i=ivec3(floor(p));vec3 f=fract(p);f=f*f*f*(f*(f*6.-15.)+10.);
 return mix(mix(mix(hs(i),hs(i+ivec3(1,0,0)),f.x),mix(hs(i+ivec3(0,1,0)),hs(i+ivec3(1,1,0)),f.x),f.y),mix(mix(hs(i+ivec3(0,0,1)),hs(i+ivec3(1,0,1)),f.x),mix(hs(i+ivec3(0,1,1)),hs(i+ivec3(1,1,1)),f.x),f.y),f.z);}
 float fbm(vec3 p,int o){float s=0.,a=.5,t=0.;for(int i=0;i<o;i++){s+=a*n3(p);t+=a;a*=.5;p=vec3(p.x*1.6+p.y*1.2+7.1,-p.x*1.2+p.y*1.6+3.3,p.z*2.01+1.7);}return s/t;}`;
-const FRAGMENT = `#version 300 es
+const fragmentOf = (odd) => `#version 300 es
 precision highp float;precision highp int;
-uniform sampler2D heights,rivers,clouds,base;uniform vec2 size,middle;uniform float R,lon,tilt,air,warm,wat,life,drift,sea,merc,veil,roof;uniform vec3 veilColour,seaTint;uniform float grain,frost;uniform vec4 pits[16];uniform int pitCount;uniform vec4 towns[8];uniform int townCount;out vec4 done;
-const float PI=3.14159265;uniform vec3 SUN;
+uniform sampler2D heights,rivers,clouds,base;uniform vec2 size,middle;uniform float R,lon,tilt,air,warm,wat,life,drift,sea,merc,veil,roof;uniform vec3 veilColour,seaTint;uniform float grain,frost;uniform vec4 pits[16];uniform int pitCount;uniform vec3 before;uniform vec4 towns[8];uniform int townCount;out vec4 done;
+const float PI=3.14159265,EYE=1e9;uniform vec3 SUN;
 #define st(a,b,v) smoothstep(a,b,v)
 ${NOISE}
 float down(float a,float b,float v){return 1.-smoothstep(b,a,v);}
 vec3 lin(vec3 c){return mix(c/12.92,pow((c+.055)/1.055,vec3(2.4)),step(.04045,c));}
 vec3 hex(int h){return lin(vec3(float((h>>16)&255),float((h>>8)&255),float(h&255))/255.);}
 vec3 tone(vec3 c){c=max(c,0.)*.8;c=c*(2.51*c+.03)/(c*(2.43*c+.59)+.14);c=clamp(c,0.,1.);return mix(c*12.92,1.055*pow(c,vec3(1./2.4))-.055,step(.0031308,c));}
+${odd.head}
 float high(vec2 p){vec3 t=textureLod(heights,p,0.).rgb*255.;return -8000.+8.*(t.r*16.+t.g/17.);}
 void main(){
-  vec2 p=(gl_FragCoord.xy-middle)/R;float r2=dot(p,p),r=sqrt(r2);float bl=st(.12,.62,air);
+  vec2 p=(gl_FragCoord.xy-middle)/R;float r2=dot(p,p),r=sqrt(r2);if(before.z>0.&&length(p-before.xy)<before.z){done=vec4(0.);return;}float bl=st(.12,.62,air);
   vec3 tau=mix(vec3(.085,.05,.028),vec3(.0272,.0612,.1564),bl)*pow(air,.45)*1.05+.02,sky=mix(vec3(.80,.46,.27),vec3(.30,.52,1.),bl);
   tau=mix(tau,veilColour*.12,veil);sky=mix(sky,veilColour,veil);
   vec3 o=vec3(0.);float whole=0.;
@@ -51,6 +54,7 @@ void main(){
     if(isSea||isLake){float d=isSea?sea-hh:lk;vec3 wc=mix(mix(hex(0x3c9a9e),hex(0x0f5478),st(20.,520.,d)),hex(0x062a4e),st(420.,2600.,d))*seaTint*(.86+.28*n2);float ice=down(-5.,-13.,temp+(n1-.5)*13.);col=mix(wc,mix(vec3(.62,.76,.84),vec3(.88,.92,.95),n1),ice);shine=1.-ice;ex=.12+ice*.8;}
     else if(hh<sea+110.&&wat>.15)col=mix(col,hex(0xc9b083),.55*(1.-(hh-sea)/110.));
     float cap=mix(80.5,84.5,warm)+(n2-.5)*7.,k=st(cap,cap+1.6,abs(lad));col=mix(col,vec3(.88,.91,.94),k*(1.-.9*st(.55,.95,warm)));
+    ${odd.ground}
     vec3 east=vec3(cos(turn),0.,-sin(turn)),n0=vec3(-sin(la)*sin(turn),cos(la),-sin(la)*cos(turn)),north=vec3(n0.x,n0.y*ct-n0.z*sn,n0.y*sn+n0.z*ct),e2=vec3(east.x,-east.z*sn,east.z*ct);
     // Where a mountain of metal struck (weapons/onMap.js, craters): a dark floor, a bright rim, and rays of dust far over the ground round it.
     vec2 dent=vec2(0.);for(int i=0;i<pitCount;i++){vec3 t=wp-pits[i].xyz;float d=length(t)/pits[i].w;if(d<3.4){vec2 to=vec2(dot(t,vec3(-sin(lo),0.,cos(lo))),dot(t,vec3(-sin(la)*cos(lo),cos(la),-sin(la)*sin(lo))))/max(length(t),1e-5);float a=atan(to.y,to.x),rough=fbm(wp*34./pits[i].w*.12,4)-.5,k=d+rough*.22,ray=st(.52,.8,fbm(vec3(to*4.2,pits[i].x*9.),3)+.1*sin(a*11.))*down(3.3,1.,d)*st(.95,1.15,k);
@@ -62,6 +66,7 @@ void main(){
     o=col*(li*max(0.,ml)*st(-.05,.1,mu)*(1.-shd)+sky*(.012+.055*air)*dl);
     if(shine>0.){vec3 hv=normalize(SUN+vec3(0.,0.,1.)),wn=normalize(n+vec3((n1-.5)*.05,(n2-.5)*.05,0.));float q=max(0.,dot(wn,hv)),s=pow(q,260.)*.85+pow(q,26.)*.05;o+=li*s*shine*(1.-shd)*(1.-k1)*st(0.,.15,mu)+sky*pow(1.-z,4.)*.12*dl*shine*air;}
     vec3 cw=li*.80*st(-.10,.75,mu+(cd-.62)*.8)*mix(.72,1.,st(th,th+.3,cd))+sky*.06*dl;o=mix(o,cw,k1);o=mix(o,cw,k2*(1.-k1));
+    ${odd.light}
     // Ground that is hot enough to shine by itself, brightest where it is thinnest.
     if(glow>.004)o+=mix(vec3(1.,.12,.01),vec3(1.,.62,.2),glow*(.55+.9*n1))*pow(glow,1.4)*(.55+1.1*n1)*2.4*(1.-k1*.7);
     // A world that hides under its own cloud until it has cooled.
@@ -75,6 +80,7 @@ void main(){
     o=o*(1.-ab)+ab*mix(sky,vec3(.62,.78,1.),.55*bl*(1.-veil))*sl*st(-.18,.50,mu)*.85;
     whole=1.;o*=clamp((1.-r)*R+.2,0.,1.);
   }else{float hgt=r-1.;if(hgt<.13){float mu=dot(p,SUN.xy)/r,d=exp(-hgt/.0085)*.9+exp(-hgt/.022)*.10;vec3 ab=1.-exp(-tau*8.*d),sl=mix(vec3(1.25,.42,.16),vec3(1.1),st(-.30,.10,mu));o=ab*sky*sl*st(-.45,.45,mu)*.95*(1.-st(.08,.13,hgt));}}
+  ${odd.end}
   vec3 c=tone(o);done=vec4(c,max(whole*clamp((1.-r)*R+.5,0.,1.),max(c.r,max(c.g,c.b))));
 }`;
 const VERTEX = "#version 300 es\nin vec2 at;void main(){gl_Position=vec4(at,0.,1.);}";
@@ -85,25 +91,31 @@ const LIT = [-.62, .34, .71].map((v) => v / Math.hypot(.62, .34, .71));
 export const createGlobe = (canvas) => {
   const gl = canvas.getContext("webgl2", { alpha: true, premultipliedAlpha: true, antialias: false, powerPreference: "high-performance" }); if (!gl) throw new Error("no WebGL 2");
   const made = (type, text) => { const one = gl.createShader(type); gl.shaderSource(one, text); gl.compileShader(one); if (!gl.getShaderParameter(one, gl.COMPILE_STATUS)) throw new Error(gl.getShaderInfoLog(one) || "a shader failed"); return one; };
-  const program = gl.createProgram(); gl.attachShader(program, made(gl.VERTEX_SHADER, VERTEX)); gl.attachShader(program, made(gl.FRAGMENT_SHADER, FRAGMENT)); gl.linkProgram(program); if (!gl.getProgramParameter(program, gl.LINK_STATUS)) throw new Error(gl.getProgramInfoLog(program) || "a shader failed");
-  gl.useProgram(program); gl.bindBuffer(gl.ARRAY_BUFFER, gl.createBuffer()); gl.bufferData(gl.ARRAY_BUFFER, new Float32Array([-1, -1, 3, -1, -1, 3]), gl.STATIC_DRAW); const at = gl.getAttribLocation(program, "at"); gl.enableVertexAttribArray(at); gl.vertexAttribPointer(at, 2, gl.FLOAT, false, 0, 0);
-  const spot = Object.fromEntries([...PLAIN, "size", "middle", "SUN", "veilColour", "seaTint", "towns", "townCount", "pits", "pitCount"].map((name) => [name, gl.getUniformLocation(program, name)]));
+  const vertex = made(gl.VERTEX_SHADER, VERTEX), MAPS = ["heights", "rivers", "clouds", "base"]; gl.bindBuffer(gl.ARRAY_BUFFER, gl.createBuffer()); gl.bufferData(gl.ARRAY_BUFFER, new Float32Array([-1, -1, 3, -1, -1, 3]), gl.STATIC_DRAW);
+  const programOf = (odd) => {
+    const parts = oddParts(odd), program = gl.createProgram(); gl.attachShader(program, vertex); gl.attachShader(program, made(gl.FRAGMENT_SHADER, fragmentOf(parts))); gl.bindAttribLocation(program, 0, "at"); gl.linkProgram(program); if (!gl.getProgramParameter(program, gl.LINK_STATUS)) throw new Error(gl.getProgramInfoLog(program) || "a shader failed");
+    gl.useProgram(program); MAPS.forEach((name, n) => gl.uniform1i(gl.getUniformLocation(program, name), n));
+    return { program, reach: parts.reach, spot: Object.fromEntries([...PLAIN, "size", "middle", "SUN", "before", "veilColour", "seaTint", "towns", "townCount", "pits", "pitCount"].map((name) => [name, gl.getUniformLocation(program, name)])) };
+  };
+  // (One for every world, and one more for each exotic kind once one of it is looked at: exoticGl.js.)
+  const programs = new Map([[0, programOf(0)]]); gl.enableVertexAttribArray(0); gl.vertexAttribPointer(0, 2, gl.FLOAT, false, 0, 0);
   let merc = 0; const worn = [];
   return {
     // The maps of one world (worldMaps.js).
     wear: (maps) => {
-      ["heights", "rivers", "clouds", "base"].forEach((name, n) => {
+      MAPS.forEach((name, n) => {
         const { w, h, data } = maps[name]; gl.activeTexture(gl.TEXTURE0 + n); if (worn[n]) gl.deleteTexture(worn[n]); worn[n] = gl.createTexture(); gl.bindTexture(gl.TEXTURE_2D, worn[n]); gl.pixelStorei(gl.UNPACK_PREMULTIPLY_ALPHA_WEBGL, false); gl.pixelStorei(gl.UNPACK_FLIP_Y_WEBGL, false);
         gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA8, w, h, 0, gl.RGBA, gl.UNSIGNED_BYTE, new Uint8Array(data.buffer, data.byteOffset, data.byteLength));
-        gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_S, gl.REPEAT); gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_T, gl.CLAMP_TO_EDGE); gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MIN_FILTER, gl.LINEAR); gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MAG_FILTER, gl.LINEAR); gl.uniform1i(gl.getUniformLocation(program, name), n);
+        gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_S, gl.REPEAT); gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_T, gl.CLAMP_TO_EDGE); gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MIN_FILTER, gl.LINEAR); gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MAG_FILTER, gl.LINEAR);
       });
       merc = maps.base.merc ? 1 : 0;
     },
-    // One picture. `look`: { R, x, y (in points of the canvas, y up), lon, tilt (radians), bars, sea, drift, veil, veilColour, roof, seaTint (its water against ours), grain (0 to 1), towns: [[x, y, z, size]], pits: the same, of craters }.
+    // One picture. `look`: { R, x, y (in points of the canvas, y up), lon, tilt (radians), bars, sea, drift, veil, veilColour, roof, seaTint (its water against ours), grain (0 to 1), towns: [[x, y, z, size]], pits: the same, of craters, before: [x, y, r], a ball that stands before it, in its own radii, odd: which exotic kind (exotic.js), if any }.
     draw: (look) => {
       const { width, height } = canvas, { bars, towns = [], pits = [] } = look, all = { ...look, air: bars.air, warm: bars.warmth, wat: bars.water, life: bars.life, frost: bars.frost, merc };
-      gl.viewport(0, 0, width, height); gl.uniform3fv(spot.SUN, look.sun || LIT);
-      const reach = look.R * 1.16 + 2; gl.disable(gl.SCISSOR_TEST); gl.clearColor(0, 0, 0, 0); gl.clear(gl.COLOR_BUFFER_BIT); gl.enable(gl.SCISSOR_TEST); gl.scissor(Math.max(0, Math.floor(look.x - reach)), Math.max(0, Math.floor(look.y - reach)), Math.ceil(reach * 2) + 2, Math.ceil(reach * 2) + 2);
+      const odd = look.odd || 0; if (!programs.has(odd)) programs.set(odd, programOf(odd)); const { program, spot, reach: far } = programs.get(odd); gl.useProgram(program);
+      gl.viewport(0, 0, width, height); gl.uniform3fv(spot.SUN, look.sun || LIT); gl.uniform3fv(spot.before, look.before || [0, 0, 0]);
+      const reach = look.R * far + 2; gl.disable(gl.SCISSOR_TEST); gl.clearColor(0, 0, 0, 0); gl.clear(gl.COLOR_BUFFER_BIT); gl.enable(gl.SCISSOR_TEST); gl.scissor(Math.max(0, Math.floor(look.x - reach)), Math.max(0, Math.floor(look.y - reach)), Math.ceil(reach * 2) + 2, Math.ceil(reach * 2) + 2);
       for (const name of PLAIN) gl.uniform1f(spot[name], all[name] || 0);
       gl.uniform2f(spot.size, width, height); gl.uniform2f(spot.middle, look.x, look.y); gl.uniform3fv(spot.veilColour, look.veilColour || [0, 0, 0]); gl.uniform3fv(spot.seaTint, look.seaTint || [1, 1, 1]);
       const few = towns.slice(0, 8), flat = new Float32Array(32); few.forEach((one, n) => flat.set(one, n * 4)); gl.uniform4fv(spot.towns, flat); gl.uniform1i(spot.townCount, few.length); const struck = pits.slice(0, 16), dug = new Float32Array(64); struck.forEach((one, n) => dug.set(one, n * 4)); gl.uniform4fv(spot.pits, dug); gl.uniform1i(spot.pitCount, struck.length); gl.drawArrays(gl.TRIANGLES, 0, 3);

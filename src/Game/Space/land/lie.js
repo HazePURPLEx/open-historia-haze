@@ -1,5 +1,7 @@
-/*! Open Historia — what a ship over a city must keep clear of © 2026 Nicholas Krol, AGPL-3.0-or-later (see LICENSE). */
-// How high whatever stands there is, on squares of 4 metres, from the very shapes that are drawn (walk/city.js). Pure.
+/*! Open Historia — how the ground lies round him, and what a ship over a city must keep clear of © 2026 Nicholas Krol, AGPL-3.0-or-later (see LICENSE). */
+// `roofsOf`: how high whatever stands there is, on squares of 4 metres, from the very shapes that are drawn (walk/city.js). Pure.
+import * as THREE from "three";
+import { step } from "../ground/land.js";
 import { DOME, DOME_HIGH, plotMiddle } from "../walk/plan.js";
 
 const CELL = 4, keyOf = (i, j) => (i + 8192) * 16384 + j + 8192;
@@ -19,3 +21,24 @@ export const roofsOf = function* (parts, domes = []) {
 };
 /** The middle of each of the city's ports, where ships come down. */
 export const padsOf = (city) => city.plots.filter((one) => one.what === "port").map((one) => plotMiddle(one.at));
+
+const SQUARE = 1.5, MOST = 60000, WOODS = 90;
+/** The ground of open/height.js as it lies round `site` (way.js siteOn), in its own metres. `town`: open/town.js, `roofs`: roofsOf, `pads`: padsOf; they count only where `site` is the city's own.
+    `ground(x, z)`: how high it is there, bare or paved; `sea(x, z)`: how high the water stands; `wet`; `stands(x, z)`: how high over the ground anything built is; `over(at)`: how high a place is over ground or water;
+    `green(x, z)`: how well things grow there, 0 to 1. */
+export const lieOn = ({ site, heights, town = null, roofs = null, pads = [] }) => {
+  const m = new THREE.Matrix3().setFromMatrix4(new THREE.Matrix4().makeRotationFromQuaternion(site.turn)).elements, { radius, high } = site, ball = radius - high, home = site.home && town, fine = 1.3, spots = new Map(), woods = new Map(); let last = high;
+  const ask = (x, y, z, l, fine_, hue) => heights.at((m[0] * x + m[3] * y + m[6] * z) / l, (m[1] * x + m[4] * y + m[7] * z) / l, (m[2] * x + m[5] * y + m[8] * z) / l, fine_, hue);
+  // (Straight up from x, z the world curves away under him, so where he meets the ground depends a little on how high it is.)
+  const column = (x, z) => { const off = x * x + z * z; let h = last, it = null; for (let n = 0; n < 4; n += 1) { const l = ball + h; it = ask(x, Math.sqrt(l * l - off), z, l, fine, false); const by = Math.abs(it.high - h) * Math.sqrt(off); h = it.high; if (by < 0.01 * ball) break; } last = h; const y = (v) => Math.sqrt((ball + v) ** 2 - off) - radius; return [y(h), it.water > -1e8 ? y(it.water) : -1e9]; };
+  const spot = (i, j) => { const key = (i + 32768) * 65536 + j + 32768; let one = spots.get(key); if (!one) { if (spots.size > MOST) spots.clear(); one = column(i * SQUARE, j * SQUARE); spots.set(key, one); } return one; };
+  const between = (k) => (x, z) => { const i = Math.floor(x / SQUARE), j = Math.floor(z / SQUARE), s = x / SQUARE - i, t = z / SQUARE - j, a = spot(i, j)[k], b = spot(i + 1, j)[k], c = spot(i, j + 1)[k], d = spot(i + 1, j + 1)[k]; return (a + (b - a) * s) * (1 - t) + (c + (d - c) * s) * t; }, bare = between(0), sea = between(1);
+  const ground = (x, z) => { if (home) { const d = town.beside(x, z); if (d <= 0) return 0; if (d < 4) return bare(x, z) * step(0, 4, d); } return bare(x, z); }, stands = (x, z) => (home && roofs ? roofs.roof(x, z) : 0);
+  return {
+    site, pads: home ? pads : [], ground, sea, stands, wet: (x, z) => !(home && town.beside(x, z) <= 0) && bare(x, z) < sea(x, z) + 0.4,
+    /** The same as `ground`, but nothing is kept of it: for what lies far apart. */ far: (x, z) => column(x, z)[0], tide: (x, z) => column(x, z)[1],
+    over: (at) => { if (home && Math.hypot(at.x, at.z) < 1500 && town.beside(at.x, at.z) <= 0) return at.y; const y = at.y + radius, l = Math.hypot(at.x, y, at.z), it = ask(at.x, y, at.z, l, fine, false); return l - ball - Math.max(it.high, it.water); },
+    green: (x, z) => { const i = Math.round(x / WOODS), j = Math.round(z / WOODS), key = `${i}/${j}`; let much = woods.get(key); if (much === undefined) { if (woods.size > 9000) woods.clear(); const X = i * WOODS, Z = j * WOODS, y = Math.sqrt(radius * radius - X * X - Z * Z), [r, g, b] = ask(X, y, Z, radius, 90, true).hue; much = step(0, 0.05, g - Math.max(r, b) * 1.02) * (1 - step(0.38, 0.62, Math.min(r, g, b))); woods.set(key, much); } return much; },
+    keepOff: home ? town.beside : () => 1e9,
+  };
+};

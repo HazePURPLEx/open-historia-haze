@@ -1,0 +1,77 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8"><title>Sounds of space</title>
+<meta name="claude:search" content="A page of sound samples for a space game: quiet music for exploring, battle music, two techno pieces, the engines and guns of four ships, a hyperdrive and a black hole. Press a sound to hear it, set music and effects each to a volume, or play one minute with all of it together. Dark, with pictures of the ships. A soundboard or audio demo.">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Saira:wght@500;650&display=swap">
+<style>
+:root{color-scheme:dark;--night:#05070b;--sea:#17395f;--deep:#0e2742;--ink:#f1f5f8;--soft:#bccddd;--air:#8cc4f2;--fire:#ff8f57}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--night);color:var(--ink);font:500 17px/1.5 Saira,system-ui,sans-serif;overflow-x:clip}
+h1,h2,h3,p{margin:0}h1{font-size:clamp(34px,6vw,52px);line-height:1.05;font-weight:650}h2{font-size:clamp(26px,4vw,34px);line-height:1.1;font-weight:650}h3{font-size:21px;font-weight:650;line-height:1.2}
+.band{padding:clamp(28px,4vw,52px) max(5vw,16px)}.in{max-width:1180px;margin:auto}
+#top{display:block;width:100%;height:clamp(200px,40vw,480px);object-fit:cover;object-position:46% 60%}
+.hero{display:grid;grid-template-columns:minmax(0,1.2fr) minmax(0,1fr);gap:28px 48px;align-items:start;padding-top:26px}
+.hero p{color:var(--soft);margin-top:12px;max-width:56ch}
+button{font:650 17px/1.2 Saira,system-ui,sans-serif;color:var(--night);background:var(--ink);border:0;border-radius:6px;min-height:48px;padding:10px 18px;cursor:pointer;position:relative;overflow:hidden;text-align:left}
+button:hover{background:var(--air)}button:focus-visible,input:focus-visible{outline:3px solid var(--fire);outline-offset:3px}
+button[aria-pressed=true]{background:var(--fire)}button i{position:absolute;left:0;bottom:0;height:5px;width:0;background:var(--night)}
+#all{margin-top:20px;min-width:min(100%,336px);font-size:20px;min-height:58px;padding-inline:26px}#now{min-height:3em;color:var(--ink)!important;font-size:19px}
+.vol{display:grid;gap:14px;background:var(--deep);padding:18px 20px;border-radius:8px}.vol label{display:grid;grid-template-columns:5em minmax(0,1fr) 3.4em;gap:14px;align-items:center;min-height:44px}
+.vol output{text-align:right;font-variant-numeric:tabular-nums}input[type=range]{width:100%;height:44px;margin:0;accent-color:var(--air);background:none}
+.sea{background:var(--sea)}.sea p{color:#d5e2ee}
+.two{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:28px 32px;margin-top:22px}
+.one img{display:block;width:100%;aspect-ratio:796/325;object-fit:cover;border-radius:8px 8px 0 0}.one{display:flex;flex-direction:column}.one>div{flex:1;background:var(--deep);padding:16px 18px 18px;border-radius:0 0 8px 8px}.one p{margin:4px 0 14px}.row{display:flex;flex-wrap:wrap;gap:10px}
+.tune{background:var(--deep);border-radius:8px;padding:20px}.tune p{margin:6px 0 16px}.big img{aspect-ratio:16/10}
+@media(max-width:680px){.hero,.two{grid-template-columns:minmax(0,1fr)}}
+@media(prefers-reduced-motion:reduce){button i{display:none}}
+</style></head><body>
+<img id="top" src="battle.jpg" alt="A space battle over the Earth: your ship from behind, a fleet on the left, raiders on the right">
+<div class="band"><div class="in hero"><div>
+<h1>Sounds of space</h1>
+<p>All made from scratch for this game. Nothing is taken from another game, film or recording.</p>
+<button id="all" type="button" aria-pressed="false">Play one minute of it together<i></i></button>
+<p id="now" aria-live="polite">A flight, a black hole, a jump and a battle.</p></div>
+<div class="vol"><label for="vm">Music <input id="vm" type="range" min="0" max="100" value="70"><output id="om">70%</output></label>
+<label for="ve">Effects <input id="ve" type="range" min="0" max="100" value="80"><output id="oe">80%</output></label>
+<button id="stop" type="button">Stop everything</button></div></div></div>
+<div class="band sea"><div class="in"><h2>Music</h2><p style="margin-top:8px">All four share a beat. Press one while another plays and it takes over in time.</p><div class="two">
+<div class="tune"><h3>Exploring</h3><p>Quiet and slow.</p><button type="button" data-s="exploring"></button></div>
+<div class="tune"><h3>Battle</h3><p>The same tune, twice as fast, with drums and brass.</p><button type="button" data-s="battle"></button></div>
+<div class="tune"><h3>Techno, driving</h3><p>Fast and bright, for flying. Our tune comes in at the break.</p><button type="button" data-s="techno-dive"></button></div>
+<div class="tune"><h3>Techno, dark</h3><p>Heavy and empty, with a buzzing bass line and metal far away.</p><button type="button" data-s="techno-dark"></button></div></div></div></div>
+<div class="band"><div class="in"><h2>Ships</h2><p style="color:var(--soft);margin-top:8px">Each engine is heard standing, flying, at full speed and slowing down.</p><div class="two" id="ships"></div></div></div>
+<div class="band sea"><div class="in"><h2>Out there</h2><div class="two">
+<div class="one big"><img src="hyperdrive.jpg" alt="Stars drawn out into lines round your ship"><div><h3>Hyperdrive</h3><p>It gathers, jumps, and drops you out at the new star.</p><button type="button" data-s="hyperdrive"></button></div></div>
+<div class="one big"><img src="black-hole.jpg" alt="A black hole with a glowing ring"><div><h3>Black hole</h3><p>A deep hum that always seems to sink. Best with headphones: small speakers can't play the lowest part.</p><button type="button" data-s="black-hole"></button></div></div></div></div></div>
+<script>{
+const $=i=>document.getElementById(i),BEAT=60/66,
+S={exploring:['Play',72.72728],battle:['Play',58.18182],'techno-dive':['Play',87.27273],'techno-dark':['Play',87.27273],'black-hole':['Play',24],hyperdrive:['Play'],...Object.fromEntries(['kestrel','anvil','splinter','bastion'].map(k=>[k+'-engine',['Engine']])),'kestrel-guns':['Fast guns'],'anvil-gun':['Big gun'],'splinter-beam':['Beam'],'bastion-missiles':['Missiles']};
+$('ships').innerHTML=[['kestrel','Kestrel','Small and quick','guns'],['anvil','Anvil','Heavy armour, slow to turn','gun'],['splinter','Splinter','Its blades open to fire','beam'],['bastion','Bastion','A small grey warship','missiles']].map(([k,n,w,g])=>`<div class="one"><img src="${k}.jpg" alt="The ${n}"><div><h3>${n}</h3><p>${w}</p><div class="row"><button type="button" data-s="${k}-engine"></button><button type="button" data-s="${k}-${g}"></button></div></div></div>`).join('');
+const music=k=>/^(exploring|battle|techno)/.test(k),bytes={},ready=new WeakMap();
+const load=(ctx,k)=>{let m=ready.get(ctx);if(!m)ready.set(ctx,m={});return m[k]??=(bytes[k]??=fetch(k+'.mp3').then(r=>{if(!r.ok)throw Error(r.status);return r.arrayBuffer()})).then(b=>ctx.decodeAudioData(b.slice(0))).catch(e=>{delete m[k];delete bytes[k];throw e})};
+// Two volumes, and one guard at the end so that much at once never crackles.
+const desk=ctx=>{const m=ctx.createGain(),e=ctx.createGain(),c=ctx.createDynamicsCompressor();c.threshold.value=-9;c.knee.value=6;c.ratio.value=12;c.attack.value=.003;c.release.value=.2;m.connect(c);e.connect(c);c.connect(ctx.destination);m.gain.value=$('vm').value/100;e.gain.value=$('ve').value/100;return{ctx,m,e}};
+const start=(d,k,buf,at,{from=0,up=.02,gain=1}={})=>{const s=d.ctx.createBufferSource(),g=d.ctx.createGain(),L=S[k][1];s.buffer=buf;if(L){s.loop=true;s.loopStart=.1;s.loopEnd=.1+L}g.gain.setValueAtTime(0,at);g.gain.linearRampToValueAtTime(gain,at+up);s.connect(g).connect(music(k)?d.m:d.e);s.start(at,L?.1+from:0);return{k,s,g,at,from,gain,up,long:L||buf.duration}};
+const end=(p,at,down)=>{const g=p.g.gain,v=Math.max(0,Math.min(1,(at-p.at)/p.up))*p.gain;g.cancelScheduledValues(at);g.setValueAtTime(v,at);g.linearRampToValueAtTime(0,at+down);p.s.stop(at+down+.05)};
+// The minute with everything: [second, sound, how, seconds until it goes, seconds it takes to go]
+const T=[[0,'exploring',{from:32*BEAT,up:1.5},29,2],[2,'kestrel-engine',{gain:.8}],[10,'black-hole',{up:5,gain:1.1},20,4],[20.4,'hyperdrive'],[29.09,'battle',{from:8*2*BEAT,up:.6},54.55,3.5],[31.5,'kestrel-guns'],[35.9,'anvil-gun'],[41,'bastion-missiles'],[47,'splinter-beam'],[54.55,'exploring',{from:32*BEAT,up:3},62,3]],
+SAY=[[0,'Exploring, over the Earth'],[2,'The Kestrel pulls away, then goes to full speed'],[11,'A black hole'],[20.4,'The hyperdrive gathers'],[24.4,'The jump'],[29,'Out at the new star, and somebody is waiting'],[31.5,'The Kestrel’s fast guns'],[35.9,'The Anvil’s big gun'],[41,'The Bastion’s missiles'],[47,'The Splinter’s beam'],[54.5,'The battle is won'],[65,'']];
+const score=async(d,at)=>{const b=await Promise.all(T.map(t=>load(d.ctx,t[1])));at??=d.ctx.currentTime+.1;return T.map(([s,k,how,off,down],i)=>{const p=start(d,k,b[i],at+s,how);if(off)end(p,at+off,down);return p})};
+self.offline=async()=>{const d=desk(new OfflineAudioContext(2,66*44100,44100));await score(d,0);return d.ctx.startRendering()};
+let d,on={},run=0,tale=null;
+const wake=async()=>{d??=desk(new AudioContext());if(d.ctx.state!=='running')await d.ctx.resume();return d};
+const word=(b,t)=>{let n=[...b.childNodes].find(x=>x.nodeType===3);if(!n)b.prepend(n=document.createTextNode(''));if(n.data!==t)n.data=t};
+const B=[...document.querySelectorAll('[data-s]')];B.forEach(b=>{b.innerHTML='<i></i>';word(b,S[b.dataset.s][0]);b.setAttribute('aria-pressed','false');if(music(b.dataset.s))b.style.minWidth='110px'});
+const hush=(down=.25)=>{run++;if(!d)return;const t=d.ctx.currentTime;for(const p of[...Object.values(on),...tale?.all??[]])try{p.g.gain.cancelScheduledValues(t);p.g.gain.setTargetAtTime(0,t,down/4);p.s.stop(t+down)}catch{}on={};tale=null};
+const failed=()=>{$('now').textContent='That sound did not load. Press it again.'};
+B.forEach(b=>b.onclick=async()=>{const k=b.dataset.s;try{await wake();if(tale)hush();if(on[k]){end(on[k],d.ctx.currentTime,music(k)?1.2:.3);delete on[k];return}const mine=run;word(b,'Loading');const buf=await load(d.ctx,k);word(b,S[k][0]);if(mine!==run||on[k])return;
+let at=d.ctx.currentTime+.03,how={up:k==='black-hole'?1.5:.02};if(music(k)){const o=Object.values(on).find(p=>music(p.k));if(o){const bar=4*BEAT,in_=((at-o.at+o.from)%bar+bar)%bar;at+=bar-in_;if(at-d.ctx.currentTime>bar/2+.1)at-=bar/2;end(o,at,2.5);delete on[o.k];how.up=1.2}}
+const p=on[k]=start(d,k,buf,at,how);p.s.onended=()=>{if(on[k]===p)delete on[k]}}catch{word(b,S[k][0]);failed()}});
+$('all').onclick=async()=>{try{await wake();const was=tale;hush();if(was)return;const mine=run;word($('all'),'Loading');await Promise.all(T.map(t=>load(d.ctx,t[1])));if(mine!==run){word($('all'),'Play one minute of it together');return}const at=d.ctx.currentTime+.15;tale={at,all:await score(d,at)}}catch{failed()}};
+$('stop').onclick=()=>hush();
+for(const[i,o,w]of[['vm','om','m'],['ve','oe','e']])$(i).oninput=()=>{const v=$(i).value;$(o).textContent=v==='0'?'Off':v+'%';d?.[w].gain.setTargetAtTime(v/100,d.ctx.currentTime,.03)};
+let said='';
+const tick=()=>{const t=d?.ctx.currentTime??0;B.forEach(b=>{const p=on[b.dataset.s],bar=b.querySelector('i');b.setAttribute('aria-pressed',String(!!p));if(b.firstChild.data!=='Loading')word(b,p?'Stop':S[b.dataset.s][0]);bar.style.width=p?Math.max(0,(t-p.at+p.from)%p.long/p.long*100)+'%':'0'});
+const a=$('all'),s=tale?t-tale.at:0;if(tale&&s>65.2)tale=null;a.setAttribute('aria-pressed',String(!!tale));if(tale||a.firstChild.data!=='Loading')word(a,tale?'Stop':'Play one minute of it together');a.querySelector('i').style.width=tale?Math.max(0,s/65*100)+'%':'0';
+const now=tale?SAY.filter(x=>x[0]<=Math.max(0,s)).at(-1)[1]:'A flight, a black hole, a jump and a battle.';if(now!==said)$('now').textContent=said=now;requestAnimationFrame(tick)};tick();
+}</script></body></html>

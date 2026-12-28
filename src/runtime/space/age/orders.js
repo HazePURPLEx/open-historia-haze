@@ -12,16 +12,22 @@ import { waysTo, withBase } from "../program.js";
 import { withAskAnswered } from "./asks.js";
 import { choicesOf, FINDS, withChoice } from "./choices.js";
 import { asColony, CALLINGS, DISTRICTS, plotFor, colonyBy, withCalling, withColonyName, withDistrict, withSettlers } from "./colony.js";
-import { starsIn } from "./farStars.js";
+import { realOddIn, starsIn } from "./farStars.js";
 import { factionName, factionsOf, withFactionAnswer, withGift, withWonBack } from "./factions.js";
 import { fleetAt, fleetsOf, ORDERS, SHIP_KEYS, SHIPS, withFleet, withJoined, withOrder, withShips, yardDone, yardsOf } from "./fleets.js";
 import { GREAT_PLACES, regionName, REGIONS, withDoor, withRegionName, withTowards } from "./galaxy.js";
 import { regionAt } from "./galaxyShape.js";
+import { bidsFor, relicsOf, showrooms, withChart, withRelicShown, withRelicSold } from "./relics.js";
+import { canMake, fuelBuyers, wantFuel, withFeast, withFuelSold, withFuelStopped, withMade } from "./spareGoods.js";
+import { crystalsFor, holesNear, seedsFor, WARES, withCrystals, withCrystalWorks, withSown } from "./wares.js";
+import { HOLES } from "./holes.js";
 import { holderOfPost, postsOf, sectorPost } from "./governed.js";
 import { hasPost, whoCanGovern, withGovernor } from "./governors.js";
 import { withSeaName } from "./green.js";
 import { isGone } from "./gone.js";
 import { himOn, whoCanCome, withHim, withHimHome, withHisStay } from "./him.js";
+import { goodsOfTrade, withLissPresent, withLissTrade, withLissTreaty, withoutLissTreaty } from "./liss.js";
+import { LINES } from "./lines.js";
 import { NOVA_STAR } from "./novaWorld.js";
 import { runnerSaid, whoCanRun } from "./people.js";
 import { asksOf, PROGRAMME_COUNTRIES, withGiven } from "./programmes.js";
@@ -61,7 +67,7 @@ const amongst = (rows, name) => {
 const no = (problem) => ({ problem }), unknown = (name, what, ask) => no(name ? `You know of no ${what} called ${name}.` : ask);
 const pickOf = (rows, name, what) => { const { row, many } = amongst(rows, name); return row ? { key: row.key } : no(many ? `More than one is called that: ${many.slice(0, 4).join(", ")}. Say which.` : name ? `There is no ${what} called ${name}.` : `Say which ${what}.`); };
 const NUMERALS = new Set(["I", "II", "III", "IV", "V", "VI", "VII", "VIII", "IX", "X"].map((one) => one.toLowerCase()));
-let far = null; const farByName = () => (far ||= new Map(REGIONS.flatMap(({ n }) => starsIn(n).map((one) => [fold(one.name), one.key]))));
+let far = null; const farByName = () => (far ||= new Map([...REGIONS.flatMap(({ n }) => starsIn(n)), ...realOddIn()].map((one) => [fold(one.name), one.key])));
 const bestRound = (world, star) => { const all = worldsRound(star).filter((one) => !isGone(world, one.key)); return (all.find(({ kind }) => kind === "green") || all.find(({ kind }) => kind === "sea") || all[0])?.key || ""; };
 // (By his own name for it, or by its first.)
 const regionNamed = (world, name) => (bare(name) ? REGIONS.find((one) => bare(regionName(world, one.n)) === bare(name)) || REGIONS.find((one) => bare(one.name) === bare(name)) : null) || null;
@@ -200,13 +206,54 @@ const answered = (world, said, { player, when, countries }) => {
   const find = dig.finds.find((key) => bare(FINDS[key].name).replace(/^a /, "") === bare(said.say).replace(/^a /, "")); return withChoice(world, player, dig.id, find || "", when);
 };
 // (By their name, or by the place they are of: "Ares" for the people of Ares.)
+const factionCalled = (world, name) => pickOf(factionsOf(world).flatMap((one) => { const called = factionName(world, one), of = "The people of "; return [{ key: one.id, name: called }, ...(called.startsWith(of) ? [{ key: one.id, name: called.slice(of.length) }] : [])]; }), name, "faction");
 const toFaction = (world, said, { player, when }) => {
-  const rows = factionsOf(world).flatMap((one) => { const name = factionName(world, one), of = "The people of "; return [{ key: one.id, name }, ...(name.startsWith(of) ? [{ key: one.id, name: name.slice(of.length) }] : [])]; }), one = pickOf(rows, said.name, "faction"); if (one.problem) return one;
+  const one = factionCalled(world, said.name); if (one.problem) return one;
   const answer = { give: "give", trade: "trade", refuse: "no" }[fold(said.do)]; if (answer) return withFactionAnswer(world, player, one.key, answer, when);
   return { present: withGift, "win back": withWonBack }[fold(said.do)]?.(world, player, one.key, when) || no("Say give, trade, refuse, present or win back.");
 };
+// (Goods by what they are today, or by their line: "titanium", "building".)
+const toLiss = (world, said, { player, when }) => {
+  const goods = goodsOfTrade(world, when.date).flatMap(({ key, name }) => [{ key, name }, { key, name: LINES.find((line) => line.key === key).name }]), good = (name) => amongst(goods, name).row?.key || "";
+  return { trade: () => withLissTrade(world, player, { want: good(said.want), give: good(said.give) }, when), present: () => withLissPresent(world, player, when), sign: () => withLissTreaty(world, when), end: () => withoutLissTreaty(world, when) }[fold(said.do)]?.() || no("Say trade, present, sign or end.");
+};
+// --- His rare goods -------------------------------------------------------------------------------------------------------------------------------------
+const loadsIn = (said) => Math.floor(Number(String(said.loads ?? "").replace(/[,\s]/g, "").replace(/loads?$/i, ""))) || 0;
+// (Told when there was use, or enough to spare, for fewer than he said.)
+const onlyOf = (done, many, most) => (done.problem || many <= most ? done : { ...done, more: `Only ${most} of ${many}: no more than that could be used` });
+const oneOf = (names, countries, name) => { const land = landCalled(countries, name).key; return names.includes(land) ? { key: land } : pickOf(names.map((one) => ({ key: one, name: one })), name, "country that would"); };
+const sow = (world, said, { when }) => {
+  const at = placeCalled(world, said.world, when.date); if (at.problem) return at;
+  const place = placeAt(at.key) ? at.key : ageOf(world).colonies.find((one) => one.id === at.key)?.place || "", many = loadsIn(said); return onlyOf(withSown(world, place, many, when), many, seedsFor(world, place, when.date));
+};
+const crystals = (world, said, { player, when }) => {
+  const doing = fold(said.do), many = loadsIn(said); if (doing === "use") return onlyOf(withCrystals(world, player, many, when), many, crystalsFor(world, player, when.date));
+  if (doing !== "build works") return no("Say build works or use.");
+  // ("Sagittarius A*" loses its star at the end of a line.)
+  const free = holesNear(world).filter(({ on }) => !on), hole = said.where || free.length !== 1 ? pickOf(HOLES.map(({ key, name }) => ({ key, name: name.replace("*", "") })), String(said.where || "").replace("*", ""), "black hole") : { key: free[0].hole.key }; return hole.problem ? hole : withCrystalWorks(world, player, hole.key, when);
+};
+// (By its whole name or the start of it. Two that are called the same are the same to him: the one with the best bid is sold.)
+const relic = (world, said, { player, when, countries }) => {
+  const plain = (name) => String(name ?? "").replace(/,/g, "").replace(/^an? /i, ""), all = relicsOf(world).map((one) => ({ ...one, called: plain(one.name) })), names = [...new Set(all.map(({ called }) => called))].map((called) => ({ key: called, name: called })), which = pickOf(names, plain(said.name), "relic of yours"); if (which.problem) return which;
+  const same = all.filter(({ called }) => called === which.key), doing = fold(said.do);
+  if (doing === "put away") return withRelicShown(world, (same.find(({ home }) => home) || same[0]).id, "", when);
+  if (doing === "show") { const home = pickOf(showrooms(world).map(({ id, name }) => ({ key: id, name })), said.to, "home of yours"); return home.problem ? home : withRelicShown(world, (same.find((one) => !one.home) || same[0]).id, home.key, when); }
+  if (doing !== "sell") return no("Say sell, show or put away.");
+  const bids = same.flatMap(({ id }) => bidsFor(world, id, when.date).map((bid) => ({ ...bid, id }))).sort((a, b) => b.amount - a.amount), to = oneOf([...new Set(bids.map(({ key }) => key))], countries, said.to); if (to.problem) return to;
+  return withRelicSold(world, player, bids.find(({ key }) => key === to.key).id, to.key, when);
+};
+const make = (world, said, { when }) => {
+  const key = ["feast", "fuel"].find((one) => bare(WARES[one].name) === bare(said.what)), many = loadsIn(said); if (!key) return no("Say feast food or starlight fuel.");
+  const can = canMake(world, key, when.date), done = many < 1 ? no("Say how many loads.") : withMade(world, key, many, when); return done.problem || many <= can ? done : { ...done, more: `Only ${can} of ${many}: you haven't more to spare` };
+};
+const feast = (world, said, { when }) => { const one = factionCalled(world, said.to); return one.problem ? one : withFeast(world, one.key, when); };
+const fuel = (world, said, { when, countries }) => {
+  const stop = fold(said.do) === "stop"; if (!stop && fold(said.do) !== "begin") return no("Say begin or stop.");
+  const to = oneOf(stop ? fuelBuyers(world, when.date).map(({ country }) => country) : wantFuel(world, when.date), countries, said.to); return to.problem ? to : (stop ? withFuelStopped : withFuelSold)(world, to.key, when);
+};
 const DOES = Object.freeze({
-  research, build, settle, split, spread, "run by": runBy, fleet: fleetTold, him: himself, name: named, answer: answered, faction: toFaction,
+  research, build, settle, split, spread, "run by": runBy, fleet: fleetTold, him: himself, name: named, answer: answered, faction: toFaction, liss: toLiss, sow, crystals, relic, make, feast, fuel,
+  chart: (world, _said, { player, when }) => withChart(world, player, when),
   people: (world, said, { player, when }) => { const home = homeCalled(world, said.to); return home.problem ? no(home.problem) : asHome(world, home.key, when.date, (own, id) => { const done = withSettlers(own, player, { colony: id, many: numberOf(said.count || 10) }, when); return { ...done, more: done.on ? `There on ${dayIn(done.on)}` : "" }; }); },
   calling: (world, said, { when }) => { const home = homeCalled(world, said.colony); return home.problem ? no(home.problem) : asHome(world, home.key, when.date, (own, id) => (CALLINGS[fold(said.for)] ? withCalling(own, id, fold(said.for), when) : { problem: "Choose what it is for." })); },
   green: (world, said, { player, when }) => { const place = placeCalled(world, said.world, when.date), fleet = fleetWith(world, said.fleet, "builder", when.date); return place.problem || fleet.problem ? no(place.problem || fleet.problem) : sent(withOrder(world, player, fleet.key, { do: "green", to: placeAt(place.key) ? place.key : ageOf(world).colonies.find((one) => one.id === place.key)?.place || "" }, when), fleet.key, when.date); },

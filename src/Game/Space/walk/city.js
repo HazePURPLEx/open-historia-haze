@@ -76,6 +76,14 @@ const BUILD = {
   air(b, { x, z }) { for (const s of [-1, 1]) b.lathe(x + s * 23, z + 1, [[0, 21], [14, 17.6], [29, 15.4], [40, 16.4], [43.5, 17.6]], printed, "#d3c8b8", { sides: 56 }).lathe(x + s * 23, z + 1, [[43.5, 17.6], [43.5, 16.8], [36, 14]], printed, "#8b8478", { sides: 56 }); block(b, x, z + 40, 35, 6, 2, {}); block(b, x, z - 36, 20, 5, 3, { look: wall, hex: CLAY[2] }); },
   mine(b, { x, z }) { for (let n = 0; n < 5; n += 1) b.lathe(x, z, [[0.05 + n * 0.02, 48 - n * 8], [0.06 + n * 0.02, 42 - n * 8]], trodden, n % 2 ? "#5b3322" : "#7c4128", { sides: 40 }); b.lathe(x - 14, z + 8, [[0, 17], [10, 3], [10.5, 0.1]], trodden, "#7c4128", { sides: 26 }); b.box(x + 44, z - 25, 3, 3, 0, 36, metal, GOLD).box(x + 28, z - 25, 26, 1.2, 36, 38.4, metal, GOLD); block(b, x - 48, z + 12, 5, 10, 3, { look: wall, hex: CLAY[1] }); },
   site(b, { x, z }) { b.box(x - 7, z + 3, 24, 18, 0, 0.6, printed, "#a59a8c"); for (let f = 0; f < 3; f += 1) { for (const px of [-28, -14, 0, 14]) for (const pz of [-12, 3, 18]) b.box(x + px, z + pz, 0.4, 0.4, f * 4, f * 4 + 4, printed, "#b8ada0"); b.box(x - 7, z + 3, 24, 17, f * 4 + 4, f * 4 + 4.35, printed, "#b8ada0"); } b.box(x + 34, z - 8, 0.9, 0.9, 0, 58, metal, GOLD).box(x + 14, z - 8, 32, 0.7, 58, 60, metal, GOLD).bar([x - 6, 58, z - 8], [x - 6, 20, z - 8], 0.06, metal, DARK); },
+  // What the first of them landed in: their ship on its legs, three round huts joined up, and two rows of panels (ground/buildings.js has the same from the air).
+  camp(b, { x, z }) {
+    const sx = x + 21, sz = z - 15; b.lathe(sx, sz, [[6.4, 0.1], [6.4, 6], [9, 7.6], [22, 7], [29, 3.4], [31, 0.1]], panel, WHITE, { sides: 40 }).lathe(sx, sz, [[6.3, 0.1], [4.4, 2.6], [4.4, 2.3], [6.2, 0.1]], metal, DARK, { sides: 28 }).lathe(sx, sz, [[19, 7.4], [21, 7.2]], glass, "#5f7480", { sides: 40 });
+    for (const [a, c] of [[-1, -1], [1, -1], [-1, 1], [1, 1]]) b.bar([sx + a * 4.6, 8.5, sz + c * 4.6], [sx + a * 9.4, 0.3, sz + c * 9.4], 0.32, metal, STEEL, { sides: 10 }).lathe(sx + a * 9.4, sz + c * 9.4, [[0, 1.6], [0.3, 1.4], [0.5, 0.1]], metal, DARK, { sides: 20 });
+    const huts = [[-21, -12, 11], [-18, 20, 9.5], [8, 26, 8.5]]; for (const [hx, hz, r] of huts) b.lathe(x + hx, z + hz, Array.from({ length: 13 }, (_, n) => { const a = (n / 12) * (Math.PI / 2); return [Math.sin(a) * r * 0.86, Math.cos(a) * r + 0.01]; }), panel, WHITE, { sides: 44 }).lathe(x + hx, z + hz, [[2.1, r * 0.985], [3.2, r * 0.955]], glass, "#7d97a3", { sides: 44 });
+    b.box(x - 19.5, z + 5, 1.7, 8, 0, 3.4, panel, "#c9c6bf", { r: 0.8 }).box(x - 5, z + 23, 6.5, 1.7, 0, 3.4, panel, "#c9c6bf", { r: 0.8 }); for (const pz of [12, 27]) b.quad([[x + 28, 1, z + pz + 4], [x + 42, 1, z + pz + 4], [x + 42, 5, z + pz - 3], [x + 28, 5, z + pz - 3]], solar, "#fff", { both: true }).bar([x + 35, 0, z + pz], [x + 35, 3, z + pz], 0.16, metal, STEEL);
+    for (const [cx, cz, hex] of [[-3, -4, GOLD], [2, -1, "#7d7f78"], [0, 5, "#a4553c"], [6, 4, "#7d7f78"]]) b.box(x + cx, z + cz, 1.5, 1.1, 0, 1.9, panel, hex, { luck: 0.5 });
+  },
 };
 const FLOORS = { homes: [paving, PAVE], farm: [paving, "#9b8f7f"], park: [grass, LAWN], garrison: [road, "#8b8674"], port: [road, "#77746f"], mine: [trodden, SOILS] };
 
@@ -84,7 +92,7 @@ const FLOORS = { homes: [paving, PAVE], farm: [paving, "#9b8f7f"], park: [grass,
 export const sideOf = (turn) => ((Math.round((turn - Math.PI / 6) / (Math.PI / 3)) % 6) + 6) % 6;
 const streets = (city) => {
   const b = builder(), lamps = [], trees = [], green = city.bars.life > 0.35, passes = new Set(); // (No lamp stands in the middle of a passage.)
-  for (const one of [...city.ways.flatMap(({ from, to, turn }) => [[from, turn], [to, turn + Math.PI]]), ...city.locks.map(({ at, turn }) => [at, turn])]) passes.add(`${one[0]}/${sideOf(one[1])}`);
+  for (const one of [...city.ways.flatMap(({ from, to, turn }) => [[from, turn], [to, turn + Math.PI]]), ...city.locks.flatMap(({ at, to, turn }) => [[at, turn], [to, turn + Math.PI]])]) passes.add(`${one[0]}/${sideOf(one[1])}`);
   for (const { at } of city.plots) {
     const hex = [1, 0.968, 0.962, 0.9].map((part) => hexagon(at, part)), mid = plotMiddle(at); b.band(hex[0], hex[1], 0, road, LANE).band(hex[1], hex[2], 0.004, metal, "#4d4b48").band(hex[2], hex[3], 0, paving, "#b3a793");
     // (Down to the ground, where the city ends.)
@@ -113,11 +121,16 @@ export const domeParts = (city) => {
 };
 const passages = (city) => {
   const b = builder(); if (!city.domes.length) return b;
-  const arch = (x, z, turn, long, r, from) => { const c = Math.cos(turn), s = Math.sin(turn), at = (l, w, y) => [x + c * l - s * w, y, z + s * l + c * w], steps = 12; for (let n = 0; n < steps; n += 1) { const a = (n / steps) * Math.PI, e = ((n + 1) / steps) * Math.PI, p = (t, k) => [Math.cos(t) * k, Math.sin(t) * k * 1.12 + from]; for (const [k, side] of [[r, 1], [r - 0.35, -1]]) { const [w0, y0] = p(a, k), [w1, y1] = p(e, k), q = [at(-long, w0, y0), at(long, w0, y0), at(long, w1, y1), at(-long, w1, y1)]; b.quad(side > 0 ? [q[0], q[3], q[2], q[1]] : q, panel, side > 0 ? WHITE : "#c9c6bf"); } for (const l of [-long, long]) { const [w0, y0] = p(a, r + 0.12), [w1, y1] = p(e, r + 0.12), [v0, h0] = p(a, r - 0.5), [v1, h1] = p(e, r - 0.5); b.quad([at(l, w0, y0), at(l, w1, y1), at(l, v1, h1), at(l, v0, h0)], metal, DARK, { both: true }); } } const [t0, t1] = [at(-long, 0, from + r * 1.12 - 0.42), at(long, 0, from + r * 1.12 - 0.42)]; b.bar(t0, t1, 0.07, lamp, "#ffe9c8"); };
-  for (const { x, z, turn } of city.ways) arch(x, z, turn, 6.4, 3.1, 0); for (const { x, z, turn } of city.locks) arch(x, z, turn, 3.2, 2.5, 0);
-  // (The locks to the outside are shut: a door of two halves in each, as nobody goes out without air.)
-  for (const { x, z, turn } of city.locks) { const c = Math.cos(turn), s = Math.sin(turn), at = (l, w, y) => [x + c * l - s * w, y, z + s * l + c * w], steps = 12, r = 2.3; for (let n = 0; n < steps; n += 1) { const a = (n / steps) * Math.PI, e = ((n + 1) / steps) * Math.PI, w0 = Math.cos(a) * r, w1 = Math.cos(e) * r; b.quad([at(-2.7, w0, 0), at(-2.7, w1, 0), at(-2.7, w1, Math.sin(e) * r * 1.12), at(-2.7, w0, Math.sin(a) * r * 1.12)], panel, "#a9b0b3", { both: true }); } for (const l of [-2.76, -2.64]) { b.quad([at(l, -0.05, 0), at(l, 0.05, 0), at(l, 0.05, r * 1.11), at(l, -0.05, r * 1.11)], metal, DARK, { both: true }); for (const w of [-0.75, 0.75]) b.quad([at(l, w - 0.28, 1.35), at(l, w + 0.28, 1.35), at(l, w + 0.28, 1.95), at(l, w - 0.28, 1.95)], metal, DARK, { both: true }); } }
+  const arch = (x, z, turn, long, r, from) => { const c = Math.cos(turn), s = Math.sin(turn), at = (l, w, y) => [x + c * l - s * w, y, z + s * l + c * w], steps = 12; for (let n = 0; n < steps; n += 1) { const a = (n / steps) * Math.PI, e = ((n + 1) / steps) * Math.PI, p = (t, k) => [Math.cos(t) * k, Math.sin(t) * k * 1.12 + from]; for (const [k, side] of [[r, 1], [r - 0.35, -1]]) { const [w0, y0] = p(a, k), [w1, y1] = p(e, k), q = [at(-long, w0, y0), at(long, w0, y0), at(long, w1, y1), at(-long, w1, y1)]; b.quad(side < 0 ? [q[0], q[3], q[2], q[1]] : q, panel, side > 0 ? WHITE : "#c9c6bf"); } for (const l of [-long, long]) { const [w0, y0] = p(a, r + 0.12), [w1, y1] = p(e, r + 0.12), [v0, h0] = p(a, r - 0.5), [v1, h1] = p(e, r - 0.5); b.quad([at(l, w0, y0), at(l, w1, y1), at(l, v1, h1), at(l, v0, h0)], metal, DARK, { both: true }); } } const [t0, t1] = [at(-long, 0, from + r * 1.12 - 0.42), at(long, 0, from + r * 1.12 - 0.42)]; b.bar(t0, t1, 0.07, lamp, "#ffe9c8"); };
+  for (const { x, z, turn } of city.ways) arch(x, z, turn, 6.4, 3.1, 0); for (const { x, z, turn } of city.locks) arch(x, z, turn, 3.2, 3.1, 0);
   return b;
+};
+
+/** A door of a lock, in two halves, across its middle: scene.js sets two into each and lets them sink into the ground. */
+export const doorShape = () => {
+  const b = builder(), steps = 14, r = 2.76, thick = 0.09, up = (t) => Math.sin(t) * r * 1.12; for (let n = 0; n < steps; n += 1) { const a = (n / steps) * Math.PI, e = ((n + 1) / steps) * Math.PI, w0 = Math.cos(a) * r, w1 = Math.cos(e) * r; for (const l of [-thick, thick]) b.quad([[l, 0, w0], [l, 0, w1], [l, up(e), w1], [l, up(a), w0]], metal, "#8f979b", { both: true }); b.quad([[-thick, up(a), w0], [thick, up(a), w0], [thick, up(e), w1], [-thick, up(e), w1]], metal, DARK, { both: true }); }
+  for (const l of [-thick - 0.02, thick + 0.02]) { for (const [w0, w1, y0, y1] of [[-0.05, 0.05, 0, r * 1.11], [-1.03, -0.47, 1.35, 1.95], [0.47, 1.03, 1.35, 1.95], [-2.3, -0.2, 0.55, 0.62], [0.2, 2.3, 0.55, 0.62]]) b.quad([[l, y0, w0], [l, y0, w1], [l, y1, w1], [l, y1, w0]], metal, DARK, { both: true }); }
+  return b.done();
 };
 
 export const buildCity = (city) => { const work = makeCity(city); let now; do now = work.next(); while (!now.done); return now.value; };

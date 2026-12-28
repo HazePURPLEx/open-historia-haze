@@ -1,7 +1,7 @@
 /*! Open Historia — the heavens over a world, drawn behind its clouds © 2026 Nicholas Krol, AGPL-3.0-or-later (see LICENSE). */
 // heavens.js says what is there. This is air.js createSky's `beyond`: one sum for each dot of the sky, so there is nothing to sort and nothing that jumps as
 // he turns. The bodies wear the skins their globes have on the map (globes.js), lit from where the first sun stands, so their phase is the right one.
-import { BackSide, Color, DataTexture, LinearFilter, LinearMipmapLinearFilter, Mesh, RepeatWrapping, RGBAFormat, ShaderMaterial, SphereGeometry, SRGBColorSpace, Vector3, Vector4 } from "three";
+import { BackSide, Color, DataTexture, LinearFilter, LinearMipmapLinearFilter, Matrix3, Mesh, RepeatWrapping, RGBAFormat, ShaderMaterial, SphereGeometry, SRGBColorSpace, Vector3, Vector4 } from "three";
 import { airOf as rimOf, skinOf } from "../globes.js";
 import { pointsOf } from "../world/worldMaps.js";
 import { worldSkin } from "../world/worldSkin.js";
@@ -26,7 +26,8 @@ vec3 dice3(vec3 p){p=fract(p*vec3(.1031,.1030,.0973));p+=dot(p,p.yxz+33.33);retu
 vec3 starry(vec3 w,float many,float part,float bright,float pix){vec3 a=abs(w);float f;vec2 u;if(a.x>a.y&&a.x>a.z){f=w.x>0.?0.:1.;u=w.yz/a.x;}else if(a.y>a.z){f=w.y>0.?2.:3.;u=w.xz/a.y;}else{f=w.z>0.?4.:5.;u=w.xy/a.z;}
 vec2 g=(u*.5+.5)*many,i=floor(g);vec3 d=dice3(vec3(i,f*17.+many));if(d.x>part)return vec3(0.);vec3 e=dice3(vec3(i.yx+3.,f*31.+many));vec2 q=((i+.12+.76*e.xy)/many)*2.-1.;vec3 s;float o=mod(f,2.)<.5?1.:-1.;if(f<1.5)s=vec3(o,q);else if(f<3.5)s=vec3(q.x,o,q.y);else s=vec3(q,o);
 float l=length(normalize(s)-w),big=max(pix*.80,.00042),power=bright*(.10+pow(d.y,9.)*2.6)*min(1.,.00000060/(pix*pix)+.35);vec3 tint=e.z<.12?vec3(1.,.70,.48):e.z<.35?vec3(1.,.90,.76):e.z<.75?vec3(1.):vec3(.76,.86,1.);return tint*power*(exp(-l*l/(big*big))+.05*pow(d.y,12.)*exp(-l/(big*3.2)));}
-vec3 beyond(vec3 c,vec3 w){float pix=max(length(dFdx(w)),length(dFdy(w)));
+// (skTurn: from the place he stands at to the one the sky was worked out for: a world is round, and over the next hill it all stands a little lower.)
+uniform mat3 skTurn;vec3 beyond(vec3 c,vec3 w){w=skTurn*w;vec3 toSun=skTurn*toSun;float pix=max(length(dFdx(w)),length(dFdy(w)));
 if(skSpace>0.){vec3 s=vec3(0.);float lat=dot(w,skBand.xyz),mid=dot(w,skMiddle.xyz);vec4 g1=tri(w*2.1+5.),g2=tri(w*6.3+1.),g3=tri(w*17.);float cloud=g1.r*.5+g2.r*.32+g3.r*.18,wob=(g1.g-.5)*.16;
 float heart=exp(-pow(max(0.,1.-mid),.8)*5.5)*skMiddle.w,broad=exp(-pow(abs(lat+wob*.4)/(.13+.13*heart),1.4)),core=exp(-abs(lat+wob*.3)/(.055+.10*heart));
 float lane=smoothstep(.44,.60,g1.b*.0+g2.g*.45+g1.r*.35+g3.g*.20)*exp(-abs(lat+wob)/.075)*(.55+.45*smoothstep(-.6,.8,mid));vec3 milk=mix(vec3(.62,.68,.80),vec3(1.,.80,.56),clamp(.25+.35*mid+heart*.7,0.,1.));
@@ -67,7 +68,7 @@ export const createHeavens = (all, painted) => {
   if (air) { const low = new Color(air.low), high = new Color(air.high); all.dustLow.value.lerpColors(low.multiplyScalar(1.12), all.dustLow.value, air.ours); all.dustHigh.value.lerpColors(high.multiplyScalar(1.05), all.dustHigh.value, air.ours); all.airy.value.x *= air.ours; if (!air.ours) all.airy.value.y = 1; if (air.thick) { all.airy.value.z *= 3 - 2 * air.ours; all.airy.value.w *= air.ours; } } // (Haze without a gap in it, over the two of the Sun's.)
   if (bare) { all.airy.value.y = 1 - 0.985 * (1 - all.airy.value.x); all.airy.value.z *= all.airy.value.x; }
   const space = Math.min(1, Math.max(0, (1 - all.airy.value.y) / 0.985)); // (As much of it as the air leaves.)
-  all.sunTint.value.setRGB(...suns[0].tint).multiply(new Color(1, 0.96, 0.92)); Object.assign(all, painted.own, { skSpace: { value: space }, skThrough: { value: 0.30 + 0.70 * space } }); const second = suns[1] ? { tint: suns[1].tint, power: suns[1].power, dir: new Vector3() } : null;
+  all.sunTint.value.setRGB(...suns[0].tint).multiply(new Color(1, 0.96, 0.92)); Object.assign(all, painted.own, { skSpace: { value: space }, skThrough: { value: 0.30 + 0.70 * space }, skTurn: { value: new Matrix3() } }); const second = suns[1] ? { tint: suns[1].tint, power: suns[1].power, dir: new Vector3() } : null;
   return { space, beyond: painted.code(), sun: false, second, place() { const other = painted.place(all.toSun.value); if (other) second.dir.copy(other); } };
 };
 /**
@@ -75,7 +76,7 @@ export const createHeavens = (all, painted) => {
  * `grain`: { value: stuff.js createGrain() }; `without`: how many of the first bodies something else draws. Turn `mesh` as the place he comes down at is turned (its x east, y up, z south).
  */
 export const createShell = (painted, { grain, without = 0, open = 1 }) => {
-  const uniforms = { ...painted.own, grain, toSun: { value: new Vector3(0, 1, 0) }, ball: { value: 1 }, open: { value: open }, skSpace: { value: 1 }, skThrough: { value: 1 } };
+  const uniforms = { ...painted.own, grain, toSun: { value: new Vector3(0, 1, 0) }, ball: { value: 1 }, open: { value: open }, skSpace: { value: 1 }, skThrough: { value: 1 }, skTurn: { value: new Matrix3() } };
   const material = new ShaderMaterial({ side: BackSide, depthWrite: false, depthTest: false, uniforms, vertexShader: "varying vec3 d;void main(){d=position;vec4 p=projectionMatrix*mat4(mat3(viewMatrix)*mat3(modelMatrix))*vec4(position,1.);gl_Position=p.xyww;}", fragmentShader: `precision highp float;varying vec3 d;uniform float ball,open;uniform sampler2D grain;uniform vec3 toSun;${painted.code(without)}${SHOWN}void main(){gl_FragColor=vec4(shown(beyond(vec3(0.),normalize(d))*open),1.);}` });
   const mesh = new Mesh(new SphereGeometry(1, 48, 32), material); mesh.frustumCulled = false; mesh.renderOrder = -10;
   return { mesh, uniforms, /** `toSun`: where the first sun stands, as the mesh is turned. */ place(toSun) { uniforms.toSun.value.copy(toSun); painted.place(toSun); }, dispose() { mesh.geometry.dispose(); material.dispose(); } };

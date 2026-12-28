@@ -3,7 +3,8 @@ import test from "node:test";
 import { buildCity } from "./city.js";
 import { ACROSS, cityOf, DOME, plotMiddle } from "./plan.js";
 import { airIn, besideCity, createSolid, WIDE } from "./solid.js";
-import { createWalker, RUN, WALK } from "./walker.js";
+import { pullAt } from "../../../runtime/space/pull.js";
+import { createWalker, HOP, RUN, WALK } from "./walker.js";
 
 const KINDS = ["homes", "works", "homes", "farm", "water", "homes", "homes"], plots = KINDS.map((what, at) => ({ at, what }));
 const YOUNG = cityOf({ plots, bars: { air: 0.03, warmth: 0.32, water: 0.07, life: 0 } }), OLD = cityOf({ plots: [...plots, { at: 7, what: "park" }], towers: true, bars: { air: 1, warmth: 1, water: 1, life: 1 } });
@@ -29,3 +30,18 @@ test("the sea and steep rock stop him", () => {
   const rock = createWalker({ x: 0, z: 0, solid: createSolid(), ground: (x, z) => Math.max(0, -z - 5) * 2 }); for (let n = 0; n < 1800; n += 1) rock.step(1 / 60, { ahead: true }); assert.ok(rock.me.z > -5.3);
 });
 test("a city has room beside it that isn't on a plot", () => { const beside = besideCity(YOUNG); assert.ok(beside(0, 0) < 0); assert.ok(beside(ACROSS * 5, 0) > 0); assert.ok(DOME < ACROSS); });
+const jump = (walker, held = {}) => { let top = -Infinity, time = 0; const from = walker.me.y; walker.step(1 / 60, { ...held, jump: true }); while (walker.me.air && time < 60) { walker.step(1 / 60, held); top = Math.max(top, walker.me.y - from); time += 1 / 60; } return { top, time }; };
+test("he jumps, and higher where a world pulls less", () => {
+  const high = Object.fromEntries(["", "mars", "moon"].map((place) => [place, jump(createWalker({ x: 0, z: 0, solid: createSolid(), gravity: pullAt(place) }))])); assert.ok(Math.abs(high[""].top - HOP) < 0.02, String(high[""].top)); assert.ok(high.mars.top > 1.5 && high.mars.top < 1.7); assert.ok(high.moon.top > 3.5 && high.moon.top < 3.8 && high.moon.time > high.mars.time);
+  const walker = createWalker({ x: 0, z: 0, solid: createSolid() }); walker.step(1 / 60, { jump: true }); for (let n = 0; n < 10; n += 1) walker.step(1 / 60, { jump: true }); assert.ok(walker.me.y < 0.7); for (let n = 0; n < 60; n += 1) walker.step(1 / 60); assert.equal(walker.me.y, 0); assert.equal(walker.me.air, false);
+});
+test("he jumps over what is low, stands on it, and comes off it again; a wall stays a wall", () => {
+  const box = (high) => { const solid = createSolid(), q = (...p) => solid.add({ position: p.flat(), stuff: Array(16).fill(0), index: [0, 1, 2, 0, 2, 3] }); q([-3, high, -2], [3, high, -2], [3, high, -4], [-3, high, -4]); for (const [a, b] of [[[-3, -2], [3, -2]], [[3, -2], [3, -4]], [[3, -4], [-3, -4]], [[-3, -4], [-3, -2]]]) q([a[0], 0, a[1]], [b[0], 0, b[1]], [b[0], high, b[1]], [a[0], high, a[1]]); return solid; };
+  const go = (high, gravity) => { const walker = createWalker({ x: 0, z: 0, solid: box(high), gravity }); for (let n = 0; n < 120; n += 1) walker.step(1 / 60, { ahead: true }); assert.ok(walker.me.z > -2 && walker.me.y === 0, "it stops him while he walks"); jump(walker, { ahead: true }); return walker; };
+  const onto = go(0.5, 9.81); assert.ok(Math.abs(onto.me.y - 0.5) < 0.02 && onto.me.z < -2 + 0.15, JSON.stringify(onto.me)); for (let n = 0; n < 240; n += 1) onto.step(1 / 60, { ahead: true }); assert.ok(onto.me.y < 0.01 && onto.me.z < -4.2, "and he walks off its far side");
+  const wall = go(3, 9.81); assert.ok(wall.me.y === 0 && wall.me.z > -2); const mars = go(1.25, 3.71); assert.ok(Math.abs(mars.me.y - 1.25) < 0.02, String(mars.me.y));
+});
+test("jumping about, he never leaves the domes' air, falls into nothing and always lands", () => {
+  const solid = solidOf(YOUNG), air = airIn(YOUNG), walker = createWalker({ ...free(YOUNG, solid), solid, air, gravity: 3.71 }); let aloft = 0;
+  for (let n = 0; n < 300 * 30; n += 1) { if (n % 40 === 0) walker.look(1.7 + n * 0.013, 0); walker.step(1 / 30, { ahead: true, fast: n % 300 < 150, jump: n % 90 < 3 }); const { me } = walker, to = air(me.x, me.z); assert.ok(Math.hypot(to.x - me.x, to.z - me.z) < 0.05); assert.ok(me.y >= 0 && me.y < 9, String(me.y)); aloft = me.air ? aloft + 1 : 0; assert.ok(aloft < 30 * 9); }
+});

@@ -1,0 +1,67 @@
+/*! Open Historia — the ground of a whole world, drawn round him wherever he goes © 2026 Nicholas Krol, AGPL-3.0-or-later (see LICENSE). */
+// The pieces of tiles.js that are to be seen from where he is, made beside the picture (crew.js) and let go once they are far behind. They are kept in the globe's own measure, so when the place
+// everything is counted from moves along with him (land/way.js siteOn), they only have to be set down anew. Between a piece and the finer ones it is cut into, the ground goes over
+// little by little with how far off it is, so nothing jumps.
+import { BufferAttribute, BufferGeometry, Group, Mesh, MeshStandardMaterial, Vector3 } from "three";
+import { FAR, SKY } from "../walk/air.js";
+import { groundStuff } from "../walk/groundLook.js";
+import { OVER } from "../walk/stuff.js";
+import { choose, cutsOf, leftBehind, netOf, sheetOf } from "./tiles.js";
+
+const KEEP = 900;
+// The ground itself is walk/groundLook.js, as he sees it close up. Here it is told where on the globe each point lies (so that its grain stays where it is, whatever everything is counted from),
+// where anything grows, and further off it takes the colour the picture from space has there.
+export const changed = (text, pairs) => pairs.reduce((all, [from, to]) => { if (!all.includes(from)) throw new Error(`The ground's look has changed: ${from}`); return all.replaceAll(from, to); }, text);
+const openStuff = (all, look, globe) => {
+  const m = groundStuff(all, look, { key: "-open", uniforms: { globe }, head: "attribute vec3 hue;attribute vec2 spot;attribute vec2 low;uniform float globe;varying vec3 vHue;varying vec2 vSpot;",
+    vertex: "{vec3 w=(modelMatrix*vec4(position,1.)).xyz,u=normalize(w+vec3(0.,globe,0.));float k=smoothstep(.78*low.y,.96*low.y,length(w-cameraPosition));transformed-=(u*(low.x*k))*mat3(modelMatrix);}vOut=mat3(modelMatrix)*normal;vHue=hue;vSpot=spot;" }), own = m.onBeforeCompile;
+  m.onBeforeCompile = (s, renderer) => {
+    own(s, renderer); s.fragmentShader = changed(s.fragmentShader, [["varying vec3 vAt,vOut;", "varying vec3 vAt,vOut,vHue;varying vec2 vSpot;uniform float globe;"], ["vec2 g=vAt.xz;", "vec2 g=vSpot;float afar=smoothstep(150.,5000.,length(vAt-cameraPosition)),green_=smoothstep(.0,.05,vHue.g-max(vHue.r,vHue.b)*1.02),white=smoothstep(.38,.62,min(vHue.r,min(vHue.g,vHue.b)));"], ["1.-N.y,loose", "1.-dot(N,normalize(vAt+vec3(0.,globe,0.))),loose"], ["*step(.02,life)*", "*step(.02,life)*green_*"],
+      // (Without air no wind made ripples, and no sky lights the far side of a hollow.)
+      ["cos(ph)*loose*", "cos(ph)*loose*step(1e-6,airy.z)*smoothstep(1.6,.5,fwidth(ph))*"], ["(mid.ba-.5)*1.0", "(mid.ba-.5)*mix(.35,.8,step(1e-6,airy.z))"],
+      ["(fine.ba-.5)*(1.5-.9*loose)", "(fine.ba-.5)*(1.5-.9*loose)*mix(.4,1.,step(1e-6,airy.z))"],
+      // (Nor is it spotted there: dust of one grey lies over all of it.)
+      ["diffuseColor.rgb=c;", "float even=mix(.35,1.,step(1e-6,airy.z));c=mix(mix(dust,sand,.45)*vec3(.97,1.,1.04)*(.88+.3*(fine.r*.5+tiny.r*.5)),c,even*even);vec3 seen=vHue*mix(vec3(1.42,1.46,1.52),vec3(.62+.42*fine.r*(1.-afar)+.34*mid.r+.30*wide.r+.21*afar),even)*mix(1.,mix(.55,1.3,smoothstep(.36,.62,wide.r*.35+mid.r*.35+vast.r*.3)),green_);c=mix(c,mix(seen,c,bare*(.25+.35*(1.-afar))*(1.-.5*white)),max(mix(.6,.15,step(1e-6,airy.z))+mix(.4,.85,step(1e-6,airy.z))*afar,white));diffuseColor.rgb=c;"]]);
+  }; return m;
+};
+// Water: how deep it is under each point says how much of the ground shows through.
+const waterStuff = (all, tint) => {
+  const m = new MeshStandardMaterial({ roughness: 0.09, metalness: 0, transparent: true, ...OVER });
+  m.onBeforeCompile = (s) => {
+    Object.assign(s.uniforms, all, { sea: { value: new Vector3(...tint) } }); s.vertexShader = s.vertexShader.replace("#include <common>", "#include <common>\nattribute float over;varying vec3 vAt;varying float vOver;").replace("#include <project_vertex>", "#include <project_vertex>\nvAt=(modelMatrix*vec4(transformed,1.)).xyz;vOver=over;");
+    s.fragmentShader = s.fragmentShader.replace("#include <common>", `#include <common>\nvarying vec3 vAt;varying float vOver;uniform sampler2D grain;uniform vec3 sea;${SKY}${FAR}`)
+      .replace("#include <color_fragment>", `float off=length(vAt-cameraPosition);vec2 g=vAt.xz;vec3 shallow=vec3(.045,.30,.33)*sea,deep=vec3(.008,.075,.15)*sea;diffuseColor.rgb=mix(shallow,deep,smoothstep(1.,45.,vOver));float hold=smoothstep(-.05,3.5,vOver)*.35+.62;diffuseColor.a=vOver<-.4?0.:hold;
+        vec2 a=texture2D(grain,g*.031+vec2(seconds*.012,seconds*.007)).ba+texture2D(grain,g*.083-vec2(seconds*.017,-seconds*.011)).ba-1.,b=texture2D(grain,g*.0043+seconds*.0009).ba-.5;vec2 lean=a*.16*smoothstep(1800.,60.,off)+b*.10*smoothstep(30000.,900.,off);vec3 leans=(viewMatrix*vec4(-lean.x,0.,-lean.y,0.)).xyz;`)
+      .replace("#include <normal_fragment_maps>", "normal=normalize(normal+leans);").replace("#include <opaque_fragment>", "outgoingLight=seenFar(outgoingLight,vAt,cameraPosition);\n#include <opaque_fragment>");
+  }; m.customProgramCacheKey = () => "open-water"; return m;
+};
+
+/** `crew`: crew.js; `radius`: half across the world, in metres; `all`: what the picture of a place shares (walk/scene.js); `look`: groundLook.js lookOf; `seaTint`. */
+export const createOpen = ({ crew, radius, all, look, seaTint = [1, 1, 1] }) => {
+  const group = new Group(), pieces = new Map(), cuts = cutsOf(radius), globe = { value: radius }, stuff = openStuff(all, look, globe), wet = waterStuff(all, seaTint), net = new BufferAttribute(netOf(), 1), sheet = new BufferAttribute(sheetOf(), 1), up = new Vector3(0, 1, 0), level = new Vector3(); let site = null, base = 0, last = null, count = 0, still = 0;
+  const set = (one) => { for (const mesh of one.meshes) { mesh.quaternion.copy(site.turn).invert(); level.set(...one.middle).applyQuaternion(mesh.quaternion); mesh.position.set(level.x, level.y - radius - base, level.z); mesh.updateMatrix(); mesh.updateMatrixWorld(true); } };
+  const take = (made) => {
+    if (pieces.has(made.name)) return; const shape = new BufferGeometry(), put = (to, name, data, n) => to.setAttribute(name, new BufferAttribute(data, n)); put(shape, "position", made.position, 3); put(shape, "normal", made.normal, 3); put(shape, "hue", made.hue, 3); put(shape, "spot", made.spot, 2); put(shape, "low", made.low, 2); shape.setIndex(net); shape.computeBoundingSphere();
+    const ground = new Mesh(shape, stuff), meshes = [ground]; ground.receiveShadow = true; ground.renderOrder = 5;
+    if (made.water) { const { position, over } = made.water, flat = new BufferGeometry(), normal = new Float32Array(position.length), u = new Vector3(...made.middle).normalize(); for (let n = 0; n < normal.length; n += 3) { normal[n] = u.x; normal[n + 1] = u.y; normal[n + 2] = u.z; } put(flat, "position", position, 3); put(flat, "normal", normal, 3); put(flat, "over", over, 1); flat.setIndex(sheet); flat.computeBoundingSphere(); const water = new Mesh(flat, wet); water.receiveShadow = true; water.renderOrder = -4; meshes.push(water); }
+    const one = { name: made.name, middle: made.middle, meshes, used: count }; for (const mesh of meshes) { mesh.matrixAutoUpdate = false; mesh.visible = false; group.add(mesh); } pieces.set(made.name, one); if (site) set(one);
+  };
+  const drop = (one) => { for (const mesh of one.meshes) { mesh.geometry.index = null; mesh.geometry.dispose(); group.remove(mesh); } pieces.delete(one.name); };
+  return {
+    group, radius, stuff, wet,
+    /** Everything is counted from here now: `site` of land/way.js, and how high its zero lies over the world's own. */
+    from(to, high) { site = to; base = high; for (const one of pieces.values()) set(one); last = null; },
+    /** The pieces round `eye` (metres from the site), `over` metres above the ground. At most `most` new ones are taken in at a time. Gives how many are still wanted. */
+    round(eye, over, most = 3) {
+      let fresh = 0; for (let one; fresh < most && (one = crew.take()); fresh += 1) take(one);
+      if (!fresh && last && Math.hypot(eye.x - last.x, eye.z - last.z) < 0.6 + over * 0.02 && Math.abs(over - last.over) < 0.3 + over * 0.03) return still;
+      last = { x: eye.x, z: eye.z, over }; count += 1; const at = level.set(eye.x, eye.y + base + radius, eye.z).applyQuaternion(site.turn), { show, want, under } = choose({ eye: [at.x, at.y, at.z], over: Math.max(0, over), radius, cuts, has: (name) => pieces.has(name) });
+      for (const one of pieces.values()) for (const mesh of one.meshes) mesh.visible = false; for (const name of under) pieces.get(name).used = count; for (const name of show) { const one = pieces.get(name); one.used = count; for (const mesh of one.meshes) mesh.visible = true; }
+      want.sort((a, b) => b[1] - a[1]); crew.ask(want.map(([name]) => name)); still = want.length;
+      if (pieces.size > KEEP) for (const name of leftBehind([...pieces.values()].map((one) => [one.name, one.used]), count, KEEP)) drop(pieces.get(name));
+      return still;
+    },
+    get size() { return pieces.size; }, get wanted() { return still; }, up,
+    dispose() { for (const one of [...pieces.values()]) drop(one); stuff.dispose(); wet.dispose(); crew.dispose(); },
+  };
+};

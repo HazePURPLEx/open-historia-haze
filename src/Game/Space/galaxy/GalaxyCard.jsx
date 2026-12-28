@@ -3,7 +3,7 @@
 // All of it is galaxy.js's own sums, and each press has its Undo in the history of changes.
 import React, { useState } from "react";
 import { setDiplomaticMapState } from "../../../runtime/diplomaticMapSettings.js";
-import { galaxySum, goneRegions, GREAT_PLACES, greatSaid, PRIZES, REGION_COUNT, regionName, regionsOf, sendsOn, withTowards } from "../../../runtime/space/age/galaxy.js";
+import { firstWaits, galaxySum, goneRegions, GREAT_PLACES, greatSaid, PRIZES, REGION_COUNT, regionName, regionsOf, sendsOn, withTowards } from "../../../runtime/space/age/galaxy.js";
 import { regionAt } from "../../../runtime/space/age/galaxyShape.js";
 import { farPiratesOn } from "../../../runtime/space/age/farPirates.js";
 import { ageOf } from "../../../runtime/space/age/record.js";
@@ -22,12 +22,12 @@ import "./galaxy.css";
 const FIRST = 6;
 
 export function GalaxyCard({ world, when, said, go, onTree }) {
-  const sum = galaxySum(world), [all, setAll] = useState(false), rows = regionsOf(world).sort((a, b) => b.share - a.share || a.n - b.n), gone = goneRegions(world), his = new Set(rows.map((one) => one.n)), needs = engineNeeds(world, when.date), pirates = farPiratesOn(world, when.date);
+  const sum = galaxySum(world), waits = firstWaits(world, when.date), [all, setAll] = useState(false), rows = regionsOf(world).sort((a, b) => b.share - a.share || a.n - b.n), gone = goneRegions(world), his = new Set(rows.map((one) => one.n)), needs = engineNeeds(world, when.date), pirates = farPiratesOn(world, when.date);
   return <>
     <article>
       <h3>{!sum.begun ? `None of its ${REGION_COUNT} regions is yours yet` : sum.begun === REGION_COUNT ? (sum.full === REGION_COUNT ? "All of it is yours, and full" : `Your people are in every region, ${sum.full} of them full`) : `${sum.begun - gone} of ${REGION_COUNT} regions yours`}</h3>
       {sum.begun > 0 ? <p>{manySaid(sum.worlds)} {sum.worlds === 1 ? "world" : "worlds"} with your people on them{sum.brings > 0 && <>, <b>{moneySaid(sum.brings)}</b> a month</>}.</p>
-        : <p>Your first colony round another star begins to fill the region it stands in, for nothing.</p>}
+        : <p>Your first region begins by itself, for nothing, where you settled another star first.{waits ? <> It needs {waits.says}: you have {waits.has}.</> : null}</p>}
       {gone > 0 && <p>{gone === 1 ? "One region more rules itself now, and trades with you." : `${gone} regions more rule themselves now, and trade with you.`}</p>}
       {!sum.begun && needs && <button type="button" className="oh-win-quiet" onClick={() => onTree(needs)}>{`See what ${needs} takes`}</button>}
       {sum.begun > 0 && sum.begun < REGION_COUNT && (sendsOn(world, when.date) ? <Towards {...{ world, when, said }} />
