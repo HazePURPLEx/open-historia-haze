@@ -13,3 +13,7 @@
 @keyframes oh-live-in { from { opacity: 0; transform: translateY(-6px); } }
 .oh-live-news[data-still] > button { animation: none; }
 @media (prefers-reduced-motion: reduce) { .oh-live-news > button { animation: none; } }
+.oh-live-here { display: flex; flex-wrap: wrap; gap: 6px; align-items: center; color: #f4f1ea; font-size: 14px; font-variant-numeric: tabular-nums; }
+.oh-live-here p { flex-basis: 100%; margin: 0; color: #fcd9a8; font-size: 13px; }
+/* Over the space map the cards stand where the news would: it goes to the left of the date. */
+.oh-space-on .oh-live-news { top: 0; right: calc(100% + 12px); }

@@ -3,6 +3,7 @@
 import React, { useSyncExternalStore } from "react";
 import { formatGameDateReadable } from "../../runtime/gameDates.js";
 import { reduceMotionEnabled } from "../../runtime/mapSettings.js";
+import { letTimeGo, pauseTime, useTime } from "./clock.js";
 import { liveNow, liveSpeed, onLive } from "./liveClock.js";
 import "./liveTime.css";
 
@@ -33,5 +34,14 @@ export function LiveNews({ onOpen }) {
   return <div className="oh-live-news" data-still={reduceMotionEnabled() ? "" : undefined} role="status">
     {says && <p data-why={why && !waits ? "" : undefined}>{says}</p>}
     {news.map((one) => <button type="button" className="oh-tap-row" key={one.id} onClick={onOpen}><small>{formatGameDateReadable(one.date, "D MMM YYYY")}</small><span>{one.title}</span></button>)}
+  </div>;
+}
+// For a screen of its own over the date bar (the ship, a walk): the day and the hour, and a pause. Why time stands is said under it.
+export function TimeHere() {
+  const { waits, why } = useLive(), { date, hour, minute, runs } = useTime(), says = waits || why;
+  return <div className="oh-live-here">
+    <span data-no-translate="">{formatGameDateReadable(date, "D MMM YYYY")}, {String(hour).padStart(2, "0")}:{String(minute).padStart(2, "0")}</span>
+    <Press shape={runs ? "pause" : "play"} name={runs ? "Pause time" : "Let time go on"} says={runs ? "Pause time" : "Let time go on"} onClick={() => void (runs ? pauseTime() : letTimeGo())} />
+    {says && <p role="status">{says}</p>}
   </div>;
 }

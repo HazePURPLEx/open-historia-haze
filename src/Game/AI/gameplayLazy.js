@@ -105,7 +105,6 @@ export const rollBackToSnapshot = hostOnly(async (...args) => (await gameplay())
 const spaceSkips = () => import("./spaceSkip.js");
 export const stopTheEarth = hostOnly(async (...args) => (await spaceSkips()).stopTheEarth(...args));
 export const skipInSpace = hostOnly(async (...args) => (await spaceSkips()).skipInSpace(...args));
-export const flyToWorld = hostOnly(async (...args) => (await spaceSkips()).flyToWorld(...args));
 export const startTheEarth = hostOnly(async (...args) => (await spaceSkips()).startTheEarth(...args));
 export const backToTheDayYouLeft = hostOnly(async (...args) => (await spaceSkips()).backToTheDayYouLeft(...args));
 // Time that runs by itself on Earth (liveTime.js).
