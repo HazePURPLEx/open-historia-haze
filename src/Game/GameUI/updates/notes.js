@@ -80,8 +80,7 @@ const NEW_UPDATES = [
     banners: [{
       title: "You're not alone out there",
       items: [
-        "Your first town off the Earth finds something nobody on the Earth could have made.",
-        "Later a signal comes in that nobody can read, and then a white ship that only watches. Let it, or raise your guns.",
+        "Your first town off the Earth finds something nobody on the Earth could have made. Later a signal comes in that nobody can read, and then a white ship that only watches. Let it, or raise your guns.",
         "Send people to live at another star, and somebody comes to speak with you.",
         "Trade with them, send them presents and sign a treaty, on the new page Peoples in Space. Every reason they like you or don't is shown there.",
         "Plants and animals live on many worlds of other stars. All you find stand in the book of life, under Life in Space, each with a picture.",
