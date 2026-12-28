@@ -11,6 +11,7 @@
 //   vault   the Vault's door under the Moon, as its own card draws it: put the ring on and it opens
 //   weapons the two superweapons, as they look on their cards
 //   tenWeapons the ten that came after them, each with its name
+//   design  three ships out of the designer (Space/Designer.jsx)
 // With Reduce motion the way, and a level, is there at once. Flat shapes only: nothing is a gradient, nothing purple.
 import React, { useEffect, useMemo, useState } from "react";
 
@@ -229,7 +230,14 @@ const TenWeaponsPage = ({ narrow }) => (
   </div>
 );
 
-const PAGES = { map: MapPage, tree: TreePage, earth: EarthPage, fleets: FleetsPage, green: GreenPage, you: YouPage, galaxy: GalaxyPage, theirs: TheirsPage, vault: VaultPage, weapons: WeaponsPage, tenWeapons: TenWeaponsPage };
+// Three designs of his, in pictures of the game's own.
+const DesignPage = () => (
+  <div style={{ display: "grid", gap: "0.7rem", gridTemplateColumns: "repeat(auto-fit, minmax(min(100%, 12rem), 1fr))" }}>
+    {[["Kestrel with the big gun", "kestrel"], ["Bastion with the beam", "bastion"], ["Splinter with missiles", "splinter"]].map(([name, file]) => <figure key={file} style={{ margin: 0 }}><img alt="" src={`${import.meta.env?.BASE_URL || "/"}space-age/designs/${file}.webp`} style={{ aspectRatio: "3 / 2", borderRadius: "12px", display: "block", objectFit: "cover", width: "100%" }} /><figcaption style={{ color: AGE_SOFT, fontSize: "0.95rem", marginTop: "0.4rem" }}>{name}</figcaption></figure>)}
+  </div>
+);
+
+const PAGES = { map: MapPage, tree: TreePage, earth: EarthPage, fleets: FleetsPage, green: GreenPage, you: YouPage, galaxy: GalaxyPage, theirs: TheirsPage, vault: VaultPage, weapons: WeaponsPage, tenWeapons: TenWeaponsPage, design: DesignPage };
 export default function SpaceAge({ banner, update }) {
   const still = useStill(), narrow = useNarrow(820), Page = PAGES[banner.scene] || TreePage;
   return (

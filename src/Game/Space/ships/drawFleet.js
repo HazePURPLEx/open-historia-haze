@@ -7,14 +7,14 @@ import { seatOn } from "./formation.js";
 export const FLEET_INKS = Object.freeze({ gold: "240,205,139", red: "242,150,138", blue: "156,195,245", green: "159,216,164", white: "244,241,234", orange: "242,179,124", teal: "143,220,216", brown: "214,178,142" });
 export const inkOf = (colour) => FLEET_INKS[colour] || FLEET_INKS.gold;
 
-// `seats` with the leader at x, y; `long`: a Cruiser from end to end, in pixels; `seconds`: for the flames and a slow drift, or null where nothing may move.
+// `seats` with the leader at x, y; `long`: a Cruiser from end to end, in pixels; `seconds`: for the flames and a slow drift, or null where nothing may move; `design`: his own for them.
 // Gives what it covers, [left, top, right, bottom], or null where the ships can't be drawn: then whoever asked draws a light.
-export const drawFleet = (g, ships, seats, { x, y, way = 0, up = 35, nose = 0, long = 40, burn = 1, seconds = null, ratio = 1, alpha = 1 }) => {
+export const drawFleet = (g, ships, seats, { x, y, way = 0, up = 35, nose = 0, long = 40, burn = 1, seconds = null, ratio = 1, alpha = 1, design = null }) => {
   if (!ships || !seats.length) return null;
   const box = [Infinity, Infinity, -Infinity, -Infinity], still = seconds === null;
   g.globalAlpha = alpha;
   for (const [n, one] of seats.map((seat, n) => ({ ...seat, n, ...seatOn(seat, way, up) })).sort((a, b) => a.near - b.near).entries()) {
-    const size = ships.sizeOf(one.kind) * long * (1 + Math.max(-0.35, Math.min(0.35, one.near * 0.045))), picture = ships.picture(one.kind, { way, up, nose, long: size, burn, flick: still ? 0 : Math.floor(seconds * 11 + one.n * 1.7), ratio });
+    const size = ships.sizeOf(one.kind) * long * (1 + Math.max(-0.35, Math.min(0.35, one.near * 0.045))), picture = ships.picture(one.kind, { way, up, nose, long: size, burn, flick: still ? 0 : Math.floor(seconds * 11 + one.n * 1.7), ratio, design });
     if (!picture) { g.globalAlpha = 1; return null; }
     const drift = still || long < 30 ? 0 : Math.sin(seconds * 0.8 + one.n * 1.9) * long * 0.018, side = size * picture.share, px = x + one.x * long, py = y + one.y * long + drift;
     g.drawImage(picture.canvas, px - side / 2, py - side / 2, side, side);

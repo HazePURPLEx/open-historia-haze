@@ -7,6 +7,7 @@
 //   tree      { found: [{ name, on }], going: [{ name, since, done }], goal, funding }
 //   yards     [{ id, at, what, count, since, on }]                ships being built; at: "earth" or a colony's id
 //   fleets    [{ id, name, colour, lead, ships, at, order, leg, aboard }]
+//   design                     what his ships are built to (design.js)
 //   colonies  [{ id, name, place, site, spot, land, since, base, calling, people, plots, next }]
 //   posts                       who governs each world, star and sector, and what they may do (governed.js)
 //   always, did                  what he always answers (always.js), and what his governors did for him (did.js)
@@ -43,7 +44,7 @@ export const TOLD_MOST = 200;
 
 const NONE = Object.freeze([]), NOTHING = Object.freeze({});
 const NO_TREE = Object.freeze({ found: NONE, going: NONE, goal: "", funding: "" });
-const EMPTY = Object.freeze({ on: "", pence: Object.freeze({ in: 0, out: 0 }), unpaid: "", tree: NO_TREE, yards: NONE, fleets: NONE, colonies: NONE, goods: NOTHING, routes: NONE, sells: NONE, helped: NOTHING, worlds: NOTHING, stars: NOTHING, regions: NOTHING, works: NOTHING, weapons: NONE, gone: NOTHING, were: NOTHING, craters: NOTHING, holes: NOTHING, wares: NOTHING, crystals: NOTHING, charts: NOTHING, relics: NOTHING, fuels: NOTHING, posts: NOTHING, always: NOTHING, did: NOTHING, towards: "", port: null, galaxy: NOTHING, him: null, been: NOTHING, pilot: null, vault: null, pirates: null, farPirates: null, surprise: null, factions: NONE, stopped: null, told: NONE });
+const EMPTY = Object.freeze({ on: "", pence: Object.freeze({ in: 0, out: 0 }), unpaid: "", tree: NO_TREE, yards: NONE, fleets: NONE, design: null, colonies: NONE, goods: NOTHING, routes: NONE, sells: NONE, helped: NOTHING, worlds: NOTHING, stars: NOTHING, regions: NOTHING, works: NOTHING, weapons: NONE, gone: NOTHING, were: NOTHING, craters: NOTHING, holes: NOTHING, wares: NOTHING, crystals: NOTHING, charts: NOTHING, relics: NOTHING, fuels: NOTHING, posts: NOTHING, always: NOTHING, did: NOTHING, towards: "", port: null, galaxy: NOTHING, him: null, been: NOTHING, pilot: null, vault: null, pirates: null, farPirates: null, surprise: null, factions: NONE, stopped: null, told: NONE });
 
 // Lists kept by a key of each row's own, the first of two alike.
 const rows = (value, key, fits = () => true) => { const had = new Set(), all = list(value), good = all.filter((one) => { const id = object(one)?.[key]; return typeof id === "string" && id && !had.has(id) && fits(one) && had.add(id); }); return good.length === all.length ? all : good; };
@@ -59,7 +60,7 @@ const READ = {
     return Object.keys(all).length ? all : null;
   },
   yards: (raw) => rows(raw, "id"), fleets: (raw) => rows(raw, "id"), colonies: (raw) => rows(raw, "id"), factions: (raw) => rows(raw, "id", (one) => day(one.since)), weapons: (raw) => rows(raw, "id", (one) => day(one.since)), gone: object, were: object, craters: object, holes: object,
-  goods: object, routes: (raw) => rows(raw, "id", (one) => day(one.on)),
+  design: object, goods: object, routes: (raw) => rows(raw, "id", (one) => day(one.on)),
   sells: (raw) => rows(raw, "id", (one) => typeof one.country === "string" && day(one.on)), helped: object,
   pilot: (raw) => { const ships = rows(raw?.ships, "id", (one) => day(one.on) && typeof one.kind === "string"); return ships.length ? { ...raw, ships } : null; },
   him: object, been: object, vault: object, pirates: object, farPirates: object, works: object, wares: object, crystals: object, charts: object, relics: object, fuels: object, surprise: object, worlds: object, stars: object, regions: object, posts: object, always: object, did: object, port: object, galaxy: object,

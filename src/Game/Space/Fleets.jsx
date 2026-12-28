@@ -7,6 +7,7 @@ import COUNTRY_NAMES from "../../runtime/generated/countryNames.js";
 import { PLACE_KEYS, placeName } from "../../runtime/space/places.js";
 import { knows } from "../../runtime/space/program.js";
 import { PEOPLE_DIALS } from "../../runtime/space/age/dials.js";
+import { designOf } from "../../runtime/space/age/design.js";
 import { burnersOf, canBuild, fleetAt, FLEET_COLOURS, fleetsOf, fuelledOf, hasDock, howMany, keepOf, metalOfShips, orderSaid, ORDERS, priceOfShip, priceOfShips, settlersEach, SHIP_KEYS, SHIPS, shipsSaid, soldiersEach, tradePlaces, withFleet, withJoined, withOrder, withShips, yardDone, yardsOf } from "../../runtime/space/age/fleets.js";
 import { againstHim } from "../../runtime/space/age/aloft.js";
 import { monthOfAge } from "../../runtime/space/age/money.js";
@@ -41,12 +42,13 @@ export const fleetSaid = (world, fleet, date) => {
   return capital(on(now.from));
 };
 
-// `at.pick`: the fleet he has opened, here or on the map; or "yard:cruiser", where he pressed to build one: the yard comes first then, with that picked.
+// `at.pick`: the fleet he has opened, here or on the map; "design", where he designs his ships (Designer.jsx, over all of it); or "yard:cruiser", where he pressed to build one: the yard comes first then, with that picked.
 export function FleetsCard({ world, player, when, said, at, go, map, onTree }) {
   const { date } = when, fleets = fleetsOf(world), open = at.pick, wants = /^yard\b/.test(open || "") ? open.slice(5) : null, onOpen = (id) => go(id ? { ...whereFleet(world, id, date), page: "fleets", pick: id } : { page: "fleets", pick: "" });
   const yard = <Yard key="yard" world={world} player={player} when={when} said={said} fleets={fleets} onTree={onTree} wants={wants || ""} />;
   return <>
     {wants !== null && yard}
+    <button type="button" className="oh-fleet-design" onClick={() => go({ page: "fleets", pick: "design" })}><ShipPicture kind="cruiser" long={96} high={58} design={designOf(world)} /><b>Design your ships</b><span>Hull, guns, engines and colours</span></button>
     {fleets.length > 0 && <article>
       <small>Your fleets</small>
       {fleets.map((fleet) => { const now = fleetAt(world, fleet.id, date), on = open === fleet.id; return <div key={fleet.id} className="oh-fleet" data-open={on ? "" : undefined}>
@@ -67,7 +69,7 @@ export const hasFleets = (world, date) => fleetsOf(world).length > 0 || ageOf(wo
 
 // --- The yard --------------------------------------------------------------------------------------------------------------------------------------
 function Yard({ world, player, when, said, fleets, onTree, wants }) {
-  const { date } = when, yards = yardsOf(world, date), being = ageOf(world).yards, [what, setWhat] = useState(() => (SHIPS[wants] && hasDock(world, date) && canBuild(world, wants, date) ? wants : "")), [many, setMany] = useState("1"), [into, setInto] = useState(""), [where, setWhere] = useState("earth"), foot = useRef(null);
+  const { date } = when, design = designOf(world), yards = yardsOf(world, date), being = ageOf(world).yards, [what, setWhat] = useState(() => (SHIPS[wants] && hasDock(world, date) && canBuild(world, wants, date) ? wants : "")), [many, setMany] = useState("1"), [into, setInto] = useState(""), [where, setWhere] = useState("earth"), foot = useRef(null);
   // (What it takes and the button to build it are in sight as he picks one.)
   useEffect(() => { if (what) foot.current?.scrollIntoView({ block: "nearest" }); }, [what]);
   const dock = hasDock(world, date), one = SHIPS[what], count = what === "flagship" ? 1 : Math.max(1, Math.min(1000, Math.floor(Number(many)) || 1)), at = yards.some((yard) => yard.at === where) ? where : yards[0]?.at || "earth";
@@ -76,7 +78,7 @@ function Yard({ world, player, when, said, fleets, onTree, wants }) {
     <small>The yard</small>
     <h3>{dock ? "Build ships" : "Ships of your own"}</h3>
     {!dock && <p>They are built at a dock over the Earth, not carried up in pieces. You need the Orbital Dock first.{onTree && <button type="button" className="oh-win-quiet" onClick={() => onTree("Orbital Dock")}>See what that takes</button>}</p>}
-    <div className="oh-space-jobs">{SHIP_KEYS.map((key) => { const ship = SHIPS[key], has = dock && canBuild(world, key, date); return <button type="button" key={key} data-locked={has ? undefined : ""} disabled={!has && !onTree} aria-pressed={what === key} onClick={() => { said.clear(); if (!has) onTree(dock ? ship.tech : "Orbital Dock"); else setWhat(what === key ? "" : key); }}><ShipPicture kind={key} /><b>{ship.label}</b><span>{key === "ark" ? `Takes ${number(settlersEach(world, date))} settlers at a time.` : key === "cruiser" ? `For war. One counts for ${number(soldiersEach(world, date))} soldiers.` : ship.does}</span><em>{devModeOn(world) ? "Free" : has || !dock ? moneySaid(priceOfShip(world, key, date)) : `Needs ${ship.tech}`}</em></button>; })}</div>
+    <div className="oh-space-jobs">{SHIP_KEYS.map((key) => { const ship = SHIPS[key], has = dock && canBuild(world, key, date); return <button type="button" key={key} data-locked={has ? undefined : ""} disabled={!has && !onTree} aria-pressed={what === key} onClick={() => { said.clear(); if (!has) onTree(dock ? ship.tech : "Orbital Dock"); else setWhat(what === key ? "" : key); }}><ShipPicture kind={key} design={design} /><b>{ship.label}</b><span>{key === "ark" ? `Takes ${number(settlersEach(world, date))} settlers at a time.` : key === "cruiser" ? `For war. One counts for ${number(soldiersEach(world, date))} soldiers.` : ship.does}</span><em>{devModeOn(world) ? "Free" : has || !dock ? moneySaid(priceOfShip(world, key, date)) : `Needs ${ship.tech}`}</em></button>; })}</div>
     {one && <>
       {what !== "flagship" && <label className="oh-space-line"><span>How many</span><input type="number" min="1" max="1000" value={many} onChange={(event) => setMany(event.target.value)} /></label>}
       {yards.length > 1 && <label className="oh-space-line"><span>Built at</span><select value={at} onChange={(event) => setWhere(event.target.value)}>{yards.map((yard) => <option key={yard.at} value={yard.at}>{yard.name}</option>)}</select></label>}
