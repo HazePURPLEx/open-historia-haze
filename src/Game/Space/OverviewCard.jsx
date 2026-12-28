@@ -14,6 +14,7 @@ import { craftOn, happened, knows, monthOn, saidOf, withHomeward } from "../../r
 import { leftWith } from "../../runtime/space/age/theirs.js";
 import { Choices, StandingAnswers } from "./Choices.jsx";
 import { peopleSaid } from "./colonySaid.js";
+import { GreatDay } from "./people/Legend.jsx";
 import { FleetsRow } from "./Fleets.jsx";
 import { WhereYouAre } from "./Him.jsx";
 import { Governor, whoGoes } from "./Governor.jsx";
@@ -34,7 +35,7 @@ export const FleetsFaster = ({ world, place, date, than }) => { const road = tha
 
 // (With sixty colonies, who governs them and what he always answers would be far down.)
 const HOMES_FIRST = 8;
-export function OverviewCard({ world, player, when, said, at, go, onTree, onOthers, onFactions }) {
+export function OverviewCard({ world, player, when, said, at, go, onTree, onOthers, onFactions, onPeople }) {
   const { date } = when, { pick } = at, onPick = (id) => go({ pick: id }), space = normalizeSpace(world?.hisSpace), sats = satellitesOn(world, date), many = Object.values(sats).reduce((sum, one) => sum + one, 0) + storySpace(world, player).filter((one) => one.place === "orbit" && !one.station && !space.jobs[one.marker.id || one.marker.name]).length;
   const going = onTheWay(world, date), there = space.craft.filter((one) => one.kind !== "satellites" && craftOn(one, date).state === "there"), colonies = coloniesOf(world, date), bases = space.bases.filter((base) => baseOn(base, date) && !colonies.some((one) => one.base === base.id)), months = monthOn(world, date), made = months.reduce((sum, row) => sum + row.amount, 0), nothing = !many && !going.length && !there.length && !bases.length && !colonies.length && !fleetsOf(world).length;
   const back = happened(world, "", date).filter((row) => row.what !== "back").concat(ageOf(world).told.filter((row) => row.says && row.on <= date).map((row) => ({ ...row, date: row.on }))).reverse().sort((a, b) => (a.date < b.date ? 1 : a.date > b.date ? -1 : 0)), [all, setAll] = useState(false), [every, setEvery] = useState(false);
@@ -45,8 +46,9 @@ export function OverviewCard({ world, player, when, said, at, go, onTree, onOthe
     <EarthStopped world={world} date={date} />
     <Storm world={world} date={date} star="sun" />
     {hungry && next}
-    <Choices {...{ world, player, when, said, onFactions, onOthers }} onWorld={(place) => go({ place })} />
+    <Choices {...{ world, player, when, said, onFactions, onPeople, onOthers }} onWorld={(place) => go({ place })} onColony={(colony) => go({ colony })} />
     {!hungry && next}
+    <GreatDay {...{ world, when, said, onPeople }} />
     {!nothing && <article>
       <small>What you have</small>
       {many > 0 && <button type="button" className="oh-win-row" onClick={() => go({ place: "orbit" })}><span>{many === 1 ? "1 satellite" : `${many} satellites`}</span><em>{Object.entries(sats).filter(([, n]) => n).map(([job, n]) => `${n} ${JOBS[job].label.toLowerCase()}`).join(", ")}</em></button>}
@@ -63,7 +65,7 @@ export function OverviewCard({ world, player, when, said, at, go, onTree, onOthe
       {going.map((one) => <button type="button" className="oh-space-trip" key={one.id} aria-pressed={pick === one.id} onClick={() => onPick(pick === one.id ? "" : one.id)}><span data-no-translate="">{one.name}</span><em>{waySaid(one)}</em><i aria-hidden="true"><b style={{ width: `${Math.round(one.share * 100)}%` }} /></i></button>)}
       {pick && <Trip world={world} id={pick} date={date} said={said} when={when} />}
     </article>}
-    <Governor world={world} post={starPost("sun")} when={when} said={said} onUp={(post) => go(whoGoes(post))} />
+    <Governor world={world} post={starPost("sun")} when={when} said={said} go={go} onUp={(post) => go(whoGoes(post))} />
     <StandingAnswers world={world} when={when} said={said} />
     <Lines world={world} date={date} at="sun" />
     <WorksHere {...{ world, when, said }} at={{ star: "sun" }} />

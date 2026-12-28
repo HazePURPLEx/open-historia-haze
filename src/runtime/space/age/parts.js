@@ -1,6 +1,7 @@
 /*! Open Historia — the parts the space age is made of © 2026 Nicholas Krol, AGPL-3.0-or-later (see LICENSE). */
 import { COLONIES } from "./colony.js";
 import { ECONOMY } from "./economy.js";
+import { designPart } from "./design.js";
 import { fleetPart } from "./fleets.js";
 import { novaPart } from "./nova.js";
 import { salesPart } from "./sales.js";
@@ -11,6 +12,8 @@ import { GALAXY } from "./galaxy.js";
 import { STAR_GATES } from "./starMap.js";
 import { backersPart } from "./backers.js";
 import { countriesPart } from "./programmes.js";
+import { LEGEND } from "./legend.js";
+import { NAMES } from "./names.js";
 import { newsPart } from "./news.js";
 import { portPart } from "./portBuilt.js";
 import { choicesPart } from "./choices.js";
@@ -18,6 +21,7 @@ import { factionPart } from "./factions.js";
 import { farPiratesPart } from "./farPirates.js";
 import { pilotPart } from "./pilot.js";
 import { piratesPart } from "./pirates.js";
+import { STANDS } from "./stands.js";
 import { surprisesPart } from "./surprises.js";
 import { treePart } from "./tree.js";
 import { vaultPart } from "./vault.js";
@@ -52,8 +56,8 @@ import { worksPart } from "./works.js";
 // the people they bring that day are on the ground when their colony is looked at. What was made and used in a month is counted
 // just before the colonies, which grow by it, and the worlds have turned greener before either: both go by how
 // green they are that day. Pirates and storms after the ships have moved and the month's goods have gone. Governors look at their worlds once that is done. The galaxy after all of those: a region begins with a colony, or with a technology, of the same day; and the pirates out there after it.
-// Those who come to want something of their own after that. What is told of life there, and what he is asked, come after all that happened that day.)
-const PARTS_OF = () => [treePart, vaultPart, STAR_GATES, fleetPart, salesPart, GREEN, waresPart, sparePart, ECONOMY, piratesPart, surprisesPart, COLONIES, relicsPart, GOVERNORS, himPart, pilotPart, novaPart, countriesPart, backersPart, portPart, GALAXY, worksPart, weaponsPart, farPiratesPart, factionPart, newsPart, choicesPart];
+// Those who come to want something of their own after that, and then his admirals and governors, who are known for what came of all of it; his legend, which has the great days of it, and whoever is by then better known than he is. What is told of life there, and what he is asked, come after all that happened that day.)
+const PARTS_OF = () => [treePart, vaultPart, STAR_GATES, fleetPart, designPart, salesPart, GREEN, waresPart, sparePart, ECONOMY, piratesPart, surprisesPart, COLONIES, relicsPart, GOVERNORS, himPart, pilotPart, novaPart, countriesPart, backersPart, portPart, GALAXY, worksPart, weaponsPart, farPiratesPart, factionPart, NAMES, LEGEND, STANDS, newsPart, choicesPart];
 let stand = null;
 export const partsOf = () => stand || PARTS_OF();
 // For tests only: other parts in their place, until it is called again with nothing.

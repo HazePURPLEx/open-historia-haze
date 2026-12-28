@@ -16,10 +16,11 @@ const HIM = "Zed Smith", DAY = "2030-01-01", END = "2031-01-01", when = { date: 
 const SHIPS_TECH = ["Rocketry", "Reusable Rockets", "Orbital Dock", "Builder Ships", "Cruisers", "Ark Ships", "The Flagship", "Lift Engine", "Nuclear Engine", "Fusion Engine"];
 // (The nine of today are found in his Science, the rest in the space tree.)
 const techs = (found) => [...SHIPS_TECH.map((name) => [name, "2020-01-01"]), ...found.map((one) => (Array.isArray(one) ? one : [one, "2020-01-01"]))].map(([name, date]) => ({ name, date }));
+// (He has said that a fleet nobody leads stays so: names.test.js has what is asked otherwise.)
 const world = (found = [], age = {}, money = 9e10) => ({
   person: { name: HIM, home: "United Kingdom", stats: [{ key: "fortune", label: "Fortune", kind: "currency", decimals: 2, minimum: 0 }], values: { fortune: money } },
   character: { settings: { fortuneStat: "fortune" } }, science: { discoveries: techs(found).filter(({ name }) => spaceTechNamed(name)) },
-  hisSpace: { on: DAY, age: { tree: { found: techs(found).filter(({ name }) => !spaceTechNamed(name)).map(({ name, date }) => ({ name, on: date })) }, colonies: [{ id: "colony-1", name: "Ares", place: "mars", people: 6 }], ...age } },
+  hisSpace: { on: DAY, age: { always: { leader: { answer: "no", on: DAY } }, tree: { found: techs(found).filter(({ name }) => !spaceTechNamed(name)).map(({ name, date }) => ({ name, on: date })) }, colonies: [{ id: "colony-1", name: "Ares", place: "mars", people: 6 }], ...age } },
 });
 const fleet = (ships, more = {}) => ({ fleets: [{ id: "fleet-1", name: "Red Sails", colour: "red", ships, at: "earth", ...more }] });
 const json = (value) => JSON.parse(JSON.stringify(value));

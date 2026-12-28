@@ -1,6 +1,7 @@
 /*! Open Historia — the card of one star, and of its worlds © 2026 Nicholas Krol, AGPL-3.0-or-later (see LICENSE). */
 // Beside the one map while he looks at a star that isn't the Sun. What its worlds look like anybody can see; what they are good for is told by the Star Map, or by a ship of his that has been.
 import React, { useEffect, useRef } from "react";
+import { devModeOn } from "../../../runtime/devMode.js";
 import { AGE_ENGINES } from "../../../runtime/space/orbits.js";
 import { coloniesOf } from "../../../runtime/space/age/colony.js";
 import { shipsSaid } from "../../../runtime/space/age/fleets.js";
@@ -9,7 +10,7 @@ import { barsOf } from "../../../runtime/space/age/green.js";
 import { isHole } from "../../../runtime/space/age/gone.js";
 import { roadOn } from "../../../runtime/space/age/roads.js";
 import { gateOpen, goodKnown, hisStar, seenOn } from "../../../runtime/space/age/starMap.js";
-import { KINDS, starNamed, worldsRound } from "../../../runtime/space/age/stars.js";
+import { starNamed, worldsRound } from "../../../runtime/space/age/stars.js";
 import { peopleSaid } from "../colonySaid.js";
 import { Governor, whoGoes } from "../Governor.jsx";
 import { Lines } from "../Lines.jsx";
@@ -19,7 +20,7 @@ import { daySaid, farSaid } from "../spaceView.js";
 import { WeaponsHere } from "../weapons/Weapons.jsx";
 import { WorksHere } from "../works/Works.jsx";
 import { Gate } from "./Gate.jsx";
-import { GoodFor, NotKnown } from "./GoodFor.jsx";
+import { GoodFor, kindSaid, NotKnown } from "./GoodFor.jsx";
 import { roadSaid } from "./StarsCard.jsx";
 import { worldBall } from "./worldBall.js";
 import "./stars.css";
@@ -34,9 +35,9 @@ function Star({ world, player, when, said, at, go, onTree }) {
     {his.colonies.length > 0 && <NextUp {...{ world, player, when, go, onTree, star }} />}
     <article>
       <p className="oh-space-says">{isHole(world, star) ? "A black hole" : capital(one.kind)}, {farSaid(star)} away.</p>
-      {one.wonder && !isHole(world, star) && <p>{one.wonder}</p>}
+      {(one.wonder || one.says) && !isHole(world, star) && <p>{one.wonder || one.says}</p>}
       {one.wonder && <p className="oh-space-under">There is only one like it{seen ? ": all your space research goes a tenth faster since you came." : ". Get a ship there, and all your space research goes a tenth faster."}</p>}
-      <div className="oh-space-line"><span>From the Earth</span><b>{road ? roadSaid(road, date) === "One step" ? gateOpen(world, star, date) && gateOpen(world, "sun", date) ? "One step, by the gate" : "One step, by The Far Door" : `${roadSaid(road, date)} by ${AGE_ENGINES[road.engine]?.label || "ship"}` : "Out of reach"}</b></div>
+      <div className="oh-space-line"><span>From the Earth</span><b>{road ? devModeOn(world) ? "At once" : roadSaid(road, date) === "One step" ? gateOpen(world, star, date) && gateOpen(world, "sun", date) ? "One step, by the gate" : "One step, by The Far Door" : `${roadSaid(road, date)} by ${AGE_ENGINES[road.engine]?.label || "ship"}` : "Out of reach"}</b></div>
       {!road && <button type="button" className="oh-win-quiet" onClick={() => onTree("Antimatter Engine")}>You need an engine that can leave for a star</button>}
       {seen && <div className="oh-space-line"><span>Your first ship came</span><b data-no-translate="">{daySaid(seen)}</b></div>}
     </article>
@@ -49,7 +50,7 @@ function Star({ world, player, when, said, at, go, onTree }) {
     </article>
     <WorksHere {...{ world, when, said, at }} part="can" />
     <WeaponsHere {...{ world, player, when, said, go, star }} />
-    <Governor world={world} post={starPost(star)} when={when} said={said} onUp={(post) => go(whoGoes(post))} />
+    <Governor world={world} post={starPost(star)} when={when} said={said} go={go} onUp={(post) => go(whoGoes(post))} />
     <Lines world={world} date={date} at={star} />
     <Roads {...{ world, player, when, said, at, go, onTree }} />
     <Gate star={star} world={world} player={player} when={when} said={said} onTree={onTree} />
@@ -70,6 +71,6 @@ function Ball({ place, bars }) {
 function World({ it, good, world, date, go }) {
   const towns = coloniesOf(world, date).filter((one) => one.place === it.key), people = peopleSaid(towns.reduce((sum, one) => sum + one.people, 0));
   return <div className="oh-stars-world" data-his={towns.length ? "" : undefined}>
-    <button type="button" onClick={() => go({ place: it.key, level: 1 })}><Ball place={it.key} bars={barsOf(world, it.key, date)} /><span><b>{it.name}</b><em>{towns.length > 1 ? `${towns.length} colonies, ${people}` : towns.length ? (towns[0].name === it.name ? people : <><span data-no-translate="">{towns[0].name}</span>, {people}</>) : KINDS[it.kind].name}</em>{good && <GoodFor place={it.key} />}</span></button>
+    <button type="button" onClick={() => go({ place: it.key, level: 1 })}><Ball place={it.key} bars={barsOf(world, it.key, date)} /><span><b>{it.name}</b><em>{towns.length > 1 ? `${towns.length} colonies, ${people}` : towns.length ? (towns[0].name === it.name ? people : <><span data-no-translate="">{towns[0].name}</span>, {people}</>) : kindSaid(it)}</em>{good && <GoodFor place={it.key} />}</span></button>
   </div>;
 }

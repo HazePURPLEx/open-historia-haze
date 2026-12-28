@@ -84,6 +84,116 @@ const NEW_UPDATES = [
       ],
     }],
   },
+  // Dev mode, its second part (docs/integration/dev-mode/README.md).
+  {
+    id: "2026-12-dev-mode-anything",
+    kind: "minor",
+    date: "2026-12-28",
+    banners: [{
+      title: "Dev mode does more",
+      items: [
+        "Any ship can be built from the first day, as many as you like. They cost nothing to build or to keep.",
+        "Ships and you yourself are anywhere the day you go, on any world of any star.",
+        "Own any place: a colony on any world, any region of the galaxy, free land on the Atlas, or a home anywhere on the map.",
+        "Add anybody you want to know, and change the date.",
+        "Money goes up to £1,000tn now.",
+      ],
+    }],
+  },
+  // Designing his own ships (docs/integration/space-age/next/design-ships.md). It goes out with flying them: the date is the day it does.
+  {
+    id: "2026-12-design-ships",
+    kind: "major",
+    date: "2026-12-28",
+    banners: [{
+      theme: "spaceAge",
+      scene: "design",
+      title: "Design your own ships",
+      lead: "Pick the hull, guns, engines and colours, then see your whole fleet wearing them.",
+      sections: [
+        { heading: "Put it together", icon: "gear", items: ["Open Space, press Fleets, then Design your ships.", "Four hulls, four guns and three engines, and every part fits every other. Ten paints and five engine lights."] },
+        { heading: "All your ships", icon: "star", items: ["Your Cruisers take the design, and your other ships its colours, on every map.", "It costs nothing, and you can change it on any day."] },
+        { heading: "When you fly it", icon: "eye", items: ["Fly it yourself once you have bought any ship. It costs nothing more.", "The hull sets how fast it is and how it turns, the gun how it shoots. Each engine is better at one thing.", "You can change the engines' numbers under Rules & AI."] },
+      ],
+      button: "To the yard",
+    }],
+  },
+  // Exotic planets (docs/integration/space-age/next/exotic.md).
+  {
+    id: "2026-12-exotic-planets",
+    kind: "minor",
+    date: "2026-12-28",
+    banners: [
+      {
+        title: "Exotic planets",
+        items: [
+          "Eight new kinds of planet circle other stars, from a world with one great eye of water to a giant with rings wider than any other. One of each is close to the Sun, and there are many more far out.",
+          "Each gives you something once people of yours live there. An eye world grows food all year, a diamond world has diamonds to sell, a broken world has its metal lying open, and living light gives you living seeds.",
+          "An aurora world powers everything round its star. A boiling giant fills up your fleets, and the docks in the rings of a vast giant build ships faster.",
+          "Twin worlds circle each other, and you can settle both.",
+          "There are stars like no other to find too, eight kinds of them: a failed star that only glows, a pulsar with its two turning beams, giants that would swallow the Earth, two suns that touch. A real one of each stands where it really stands, such as Rigel and VY Canis Majoris.",
+          "Every number of it is on the Rules & AI page, under Exotic worlds in space.",
+        ],
+      },
+    ],
+  },
+  // Somebody up there who wants his job (docs/integration/space-age/next/stands.md).
+  {
+    id: "2026-12-wants-your-job",
+    kind: "major",
+    date: "2026-12-28",
+    banners: [{
+      theme: "spaceAge",
+      scene: "stands",
+      title: "Somebody wants your job",
+      lead: "An admiral or a governor who is better known than you can stand against you. They say so a year ahead, and you always keep your job.",
+      sections: [
+        { heading: "Who stands with whom", icon: "people", items: ["See which colonies stand with you and which with them, with every reason. A visit, a holiday or a monument can change their minds."] },
+        { heading: "Four answers", icon: "chess", items: ["Make them your second, let the colonies choose, send them to a far star, or say no."] },
+        { heading: "If they leave", icon: "flag", items: ["The colonies that chose them go with them. From a year later you can win them all back."] },
+        { heading: "Where to find it", icon: "map", items: ["Open Space and press People. Every number is under Rules & AI."] },
+      ],
+      button: "To the stars",
+    }],
+  },
+  // Monuments, holidays and what they call you (docs/integration/space-age/next/legend.md).
+  {
+    id: "2026-12-your-legend",
+    kind: "major",
+    date: "2026-12-28",
+    banners: [{
+      theme: "spaceAge",
+      scene: "legend",
+      title: "Your legend",
+      lead: "Your great days in space are kept for good: the first landing, a new star, a world turned green. You decide how your people remember them.",
+      sections: [
+        { heading: "Put up a monument", icon: "flag", items: ["A statue, a column, an arch, a garden, a ship or a flame, for you, for whoever did it, or for the people who live there."] },
+        { heading: "Give them a holiday", icon: "calendar", items: ["Name the day, and a colony keeps it every year. Those who keep it like you better."] },
+        { heading: "What they call you", icon: "star", items: ["Your greatest day gives you a name up there, and people bring your great days up."] },
+        { heading: "Where to find it", icon: "map", items: ["Open You and press Your legend, or press People in Space. Every number is under Rules & AI."] },
+      ],
+      button: "To the stars",
+    }],
+  },
+  // Admirals and governors with a face and a wish (docs/integration/space-age/next/people.md).
+  {
+    id: "2026-12-people-in-space",
+    kind: "major",
+    date: "2026-12-28",
+    banners: [{
+      theme: "spaceAge",
+      scene: "people",
+      title: "People who matter in space",
+      lead: "Your fleets have admirals now, and your worlds have governors people talk about. Each has a face, a skill and something they want.",
+      sections: [
+        { heading: "Choose who leads", icon: "people", items: ["Three offer to lead a fleet. Each is good at something else, and wants something else."] },
+        { heading: "What they want", icon: "heart", items: ["Every few years they ask you for it. Give it, trade it or say no, and they remember."] },
+        { heading: "What they are known for", icon: "star", items: ["A new star or a new colony makes them known. Their page shows every reason they are loyal, or not."] },
+        { heading: "Where to find them", icon: "map", items: ["Open Space and press People. You can talk to any of them, and change every number under Rules & AI."] },
+      ],
+      button: "To the stars",
+    }],
+  },
   // Flying your own ship (docs/integration/space-age/next/flying.md).
   {
     id: "2026-12-your-own-ship",

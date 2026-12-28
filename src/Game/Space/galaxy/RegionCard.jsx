@@ -3,7 +3,7 @@
 import React from "react";
 import { formatGameDateReadable } from "../../../runtime/gameDates.js";
 import { GALAXY_DIALS } from "../../../runtime/space/age/dials.js";
-import { starsIn } from "../../../runtime/space/age/farStars.js";
+import { realOddIn, starsIn } from "../../../runtime/space/age/farStars.js";
 import { daysToFull, doorPrice, firstWaits, greatIn, PRIZES, REGIONS, regionBrings, regionOf, sendsOn, settledIn, withDoor, withRegionName, withTowards } from "../../../runtime/space/age/galaxy.js";
 import { REGION_WORLDS } from "../../../runtime/space/age/galaxyShape.js";
 import { knows } from "../../../runtime/space/age/knows.js";
@@ -54,13 +54,13 @@ export function RegionCard({ world, player, when, said, at, go, onTree, onFactio
     </article>
     {own && <RegionPirates {...{ world, player, when, said, at, go, onTree }} />}
     {own && !holder?.left && <WorksHere {...{ world, when, said, at }} />}
-    {own && !holder?.left && <Governor world={world} player={player} post={sectorPost(n)} when={when} said={said} />}
+    {own && !holder?.left && <Governor world={world} player={player} post={sectorPost(n)} when={when} said={said} go={go} />}
     {own && !own.run && !holder?.left && <p className="oh-space-under">With a governor of its own a region brings in a quarter more.</p>}
     <HolesHere n={n} go={go} />
     <article>
       <small>Stars to settle yourself</small>
       {home && <button type="button" className="oh-win-row" onClick={() => go({ star: "sun", level: 3 })}><span>The stars near the Sun</span><em>Forty real ones</em></button>}
-      {starsIn(n).map(({ key, name, ly }) => { const { colonies = [], seen = "" } = stars[key] || {}; return <button type="button" className="oh-win-row" key={key} data-his={colonies.length ? "" : undefined} onClick={() => go({ star: key })}><span>{name}</span><em>{colonies.length ? <span data-no-translate="">{colonies[0].name}</span> : seen ? "Your ships have been here" : lightYears(ly)}</em></button>; })}
+      {[...realOddIn(n), ...starsIn(n)].map(({ key, name, ly }) => { const { colonies = [], seen = "" } = stars[key] || {}; return <button type="button" className="oh-win-row" key={key} data-his={colonies.length ? "" : undefined} onClick={() => go({ star: key })}><span>{name}</span><em>{colonies.length ? <span data-no-translate="">{colonies[0].name}</span> : seen ? "Your ships have been here" : lightYears(ly)}</em></button>; })}
     </article>
   </>;
 }

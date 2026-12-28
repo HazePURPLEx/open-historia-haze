@@ -36,6 +36,6 @@ let last = { world: null, date: "", of: null };
 export const byColonies = (world, date) => { if (last.world !== world || last.date !== date) last = { world, date, of: colonyThings(world, date) }; return last.of; };
 const colonyThings = (world, date) => {
   const age = ageOf(world), { bases } = normalizeSpace(world?.hisSpace);
-  return [age.colonies, age.goods, age.posts, age.factions, age.stars, age.regions, age.routes, age.vault, world?.circle, bases, ...byFinds(world, date), date.slice(0, 7),
+  return [age.colonies, age.goods, age.posts, age.factions, age.stars, age.regions, age.routes, age.vault, world?.circle, world?.builtInRules, bases, ...byFinds(world, date), date.slice(0, 7),
     comeOf(age.colonies, date), come(gateDays(age.stars), date), come(rowDays(age.factions), date), come(begunDays(age.regions), date), come(rowDays(age.routes), date)];
 };

@@ -14,7 +14,7 @@ import { NOVA } from "../../runtime/space/age/nova.js";
 import { ageOf } from "../../runtime/space/age/record.js";
 import { homesOn } from "../../runtime/space/age/settled.js";
 import { goodKnown, seenOn } from "../../runtime/space/age/starMap.js";
-import { KINDS, starOf } from "../../runtime/space/age/stars.js";
+import { starOf } from "../../runtime/space/age/stars.js";
 import { vaultKeyOf, vaultOf } from "../../runtime/space/age/vault.js";
 import { worldOf } from "../../runtime/space/age/whereHe.js";
 import { craftOn, happened, homeOn, needsFor, newName, priceOf, siteOf, waysTo, withCraft } from "../../runtime/space/program.js";
@@ -28,7 +28,7 @@ import { Lines } from "./Lines.jsx";
 import { NovaCard } from "./NovaCard.jsx";
 import { FleetsFaster, Further, Trip } from "./OverviewCard.jsx";
 import { daySaid, kmSaid, moneySaid, spanSaid } from "./spaceView.js";
-import { GoodFor, NotKnown } from "./stars/GoodFor.jsx";
+import { Gives, GoodFor, kindSaid, NotKnown } from "./stars/GoodFor.jsx";
 import { SeeWay } from "./SeeWay.jsx";
 import { SendHere } from "./stars/SendHere.jsx";
 import { VaultCard } from "./VaultCard.jsx";
@@ -67,7 +67,7 @@ function SunWorld({ pick, form, ...shared }) {
     {craft.length > 0 && <article><small>Your ships</small>{craft.map((one) => <React.Fragment key={one.id}><button type="button" className="oh-win-row" aria-expanded={open === one.id} onClick={() => setOpen(open === one.id ? "" : one.id)}><span data-no-translate="">{one.name}</span><em>{{ waiting: "Waiting to leave", going: "On its way", there: "There", coming: "Coming home" }[craftOn(one, date).state]}</em></button>{open === one.id && <Trip world={world} id={one.id} date={date} said={said} when={when} />}</React.Fragment>)}</article>}
     {worldOf(world, ageOf(world).him?.at, date) === place && <><WhereYouAre world={world} when={when} said={said} /><EarthStopped brief world={world} date={date} /></>}
     <YoursHere {...shared} />
-    <Governor world={world} post={place} when={when} said={said} onUp={(post) => shared.go(whoGoes(post))} />
+    <Governor world={world} post={place} when={when} said={said} go={shared.go} onUp={(post) => shared.go(whoGoes(post))} />
     <Lines world={world} date={date} at={place} />
     {lives && going}
     <BasesHere {...shared} land="" />
@@ -96,16 +96,16 @@ function StarWorld(shared) {
     <article>
       {isHollow(world, place) ? <p className="oh-space-says">{HOLLOW}</p> : <><p className="oh-space-says">{it.says}</p><p>{it.about}</p></>}
       {seen && <p className="oh-space-under">{it.finds.join(" ")}</p>}
-      <div className="oh-space-line"><span>What it is</span><b>{KINDS[it.kind].name}</b></div>
+      <div className="oh-space-line"><span>What it is</span><b>{kindSaid(it)}</b></div>
       {seen && <div className="oh-space-line"><span>Ships land</span><b>{it.lands}</b></div>}
-      {goodKnown(world, star, date) ? <GoodFor place={place} /> : <NotKnown one onTree={onTree} />}
+      {goodKnown(world, star, date) ? <><GoodFor place={place} /><Gives world={world} place={place} /></> : <NotKnown one onTree={onTree} />}
     </article>
     <DestroyIt aimed {...shared} />
     <FreezeIt hung {...shared} />
     <WorkIt busy {...shared} />
     <RelicsHere place={place} world={world} date={date} />
     <YoursHere {...shared} />
-    <Governor world={world} post={place} when={when} said={said} onUp={(post) => shared.go(whoGoes(post))} />
+    <Governor world={world} post={place} when={when} said={said} go={shared.go} onUp={(post) => shared.go(whoGoes(post))} />
     <Lines world={world} date={date} at={place} />
     <BasesHere {...shared} land="" />
     {seen && <LandsList {...shared} />}

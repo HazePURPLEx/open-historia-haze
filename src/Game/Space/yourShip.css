@@ -2,3 +2,5 @@
 .oh-your-ship img { aspect-ratio: 16 / 9; background: #06080b; border-radius: 8px; display: block; object-fit: cover; width: 100%; }
 .oh-your-ship .oh-space-jobs img { grid-column: 1 / -1; margin-bottom: .3rem; }
 .oh-your-ship h3 { margin: .6rem 0 .5rem; }
+.oh-your-design { align-items: center; aspect-ratio: 16 / 9; background: #06080b; border-radius: 8px; display: flex; justify-content: center; overflow: hidden; width: 100%; }
+.oh-space-jobs .oh-your-design { grid-column: 1 / -1; margin-bottom: .3rem; }

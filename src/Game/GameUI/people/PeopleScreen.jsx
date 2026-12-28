@@ -68,6 +68,8 @@ function Tiles({ name = "", people, line = lineOf, onOpen, first = FIRST }) {
   </section>;
 }
 
+// Somebody new, before anything is said of them.
+const SOMEBODY = Object.freeze({ group: "people", stage: "met", status: "active", deeds: [], stages: [] });
 export function PeopleScreen({ onClose }) {
   const game = useRuntimeState("game", selectGame), world = useRuntimeState("world", whole), texting = useRuntimeState("world", usesPhoneForChats);
   const date = game?.gameDate || "", player = game?.country || "";
@@ -75,7 +77,7 @@ export function PeopleScreen({ onClose }) {
   const [first] = useState(() => (keptIn === campaign ? kept : START)), [at, setAt] = useState(first), [editing, setEditing] = useState(null), [narrow, setNarrow] = useState(""), [find, setFind] = useState(""), [order, setOrder] = useState(ORDERS[0][0]);
   const go = (next) => { people.setError(""); setEditing(null); setAt((was) => ({ ...was, name: "", who: "", ...next })); };
   useEffect(() => { kept = at; keptIn = campaign; }, [at, campaign]);
-  useEffect(() => followPersonRequests("people", ({ tab, name, who }) => { setEditing(null); setNarrow(""); setAt((was) => ({ tab: tab || (who ? "new" : was.tab), name, who })); }), []);
+  useEffect(() => followPersonRequests("people", ({ tab, name, who, add: wanted }) => { setEditing(wanted ? SOMEBODY : null); setNarrow(""); setAt((was) => ({ tab: tab || (who ? "new" : was.tab), name, who })); }), []);
   // (What he asks his Advisor from here is in the Advisor's box: this makes way for it, and is where he left it when he comes back.)
   useEffect(() => { window.addEventListener(ADVISOR_PROMPT_EVENT, onClose); return () => window.removeEventListener(ADVISOR_PROMPT_EVENT, onClose); }, [onClose]);
 
@@ -98,7 +100,7 @@ export function PeopleScreen({ onClose }) {
   const open = (each) => go(each.card || !each.key ? { name: each.name } : { who: each.key });
   const openName = (name) => go({ name });
   const choices = narrowings(rows, household), chosen = choices.find(({ key }) => key === narrow) || null;
-  const add = () => setEditing({ group: narrow === "works" ? "circle" : narrow === "secret" ? "secret" : "people", stage: ["talking", "dating", "girlfriend", "wife", "ex"].includes(narrow) ? narrow : narrow === "friends" ? "friend" : "met", status: "active", deeds: [], stages: [] });
+  const add = () => setEditing({ ...SOMEBODY, group: narrow === "works" ? "circle" : narrow === "secret" ? "secret" : "people", stage: ["talking", "dating", "girlfriend", "wife", "ex"].includes(narrow) ? narrow : narrow === "friends" ? "friend" : "met" });
   const waiting = rows.filter((each) => each.card && lifeOf(household, each.card).projects.some((project) => !project.answer && !project.result));
   const soon = dueSoon(household, date), typed = find.trim();
   const lists = { rows: typed ? rows.filter((each) => fits(each, typed)) : rows, open, typed }, many = rows.filter((each) => each.place === tab).length >= MANY || typed;

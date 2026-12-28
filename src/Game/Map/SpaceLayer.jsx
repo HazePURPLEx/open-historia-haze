@@ -34,6 +34,7 @@ import { drawSpaceScene, releaseSpaceScene, spaceHitAt, spaceObjectsOf } from ".
 import { LAUNCH_REACHED_ORBIT_EVENT } from "./strikeScene.js";
 import { onFeatureSelected } from "../Selection/Features";
 import { openSpace } from "../Space/openSpace.js";
+import { designOf } from "../../runtime/space/age/design.js";
 import { drawOnGlobe, fleetsOnGlobe } from "../Space/ships/overLand.js";
 import { HIS_SPACE, useHisSpaceMarkers } from "../Space/useHisSpace.js";
 
@@ -72,7 +73,7 @@ const SpaceLayer = ({ active }) => {
     return () => { cancelled = true; };
   }, [anyFleet]);
   const latest = useRef(null);
-  latest.current = { objects, colourOf, markers, fleets, ships };
+  latest.current = { objects, colourOf, markers, fleets, ships, design: anyFleet ? designOf({ hisSpace }) : null };
   // What has been seen in orbit (null until the first look, so nothing pulses on opening a game),
   // and when each new thing arrived (ms).
   const seenRef = useRef(null);
@@ -163,7 +164,7 @@ const SpaceLayer = ({ active }) => {
       // (Where the map itself puts a place, so that a fleet stays over its country however near he comes, when the globe has become flat.)
       if (flying.length && transform) {
         const at = (lng, lat) => (transform.isLocationOccluded?.({ lng, lat }) ? null : mapInstance.project([lng, lat]));
-        hitsRef.current.push(...drawOnGlobe(canvas.getContext("2d"), flying, { at, ships: pictures, seconds: still ? null : now / 1000, ratio: pixelRatio }));
+        hitsRef.current.push(...drawOnGlobe(canvas.getContext("2d"), flying, { at, ships: pictures, seconds: still ? null : now / 1000, ratio: pixelRatio, design: latest.current.design }));
       }
     };
     mapInstance.on("render", draw);

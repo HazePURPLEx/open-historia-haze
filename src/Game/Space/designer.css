@@ -1,0 +1,25 @@
+/*! Open Historia — the designer of his ships, on top of the Space screen's own look (space.css). AGPL-3.0-or-later. */
+.ohc-screen.oh-space.oh-design { bottom: 0; color: var(--ink); left: 0; position: fixed; right: 0; top: 0; }
+.oh-design > header p { max-width: 30rem; }
+.oh-design aside article { padding: .7rem 0 .75rem !important; }
+.oh-design aside article:first-child { padding-top: 0 !important; }
+.oh-design aside h3 { font-size: 1.02rem; font-weight: 700; margin: 0 0 .45rem; }
+.oh-design aside article { min-width: 0; }
+.oh-design-parts { display: grid; gap: .45rem; grid-template-columns: repeat(2, minmax(0, 1fr)); }
+.oh-design-parts[data-three] { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+.oh-design-parts button { align-content: start; background: rgba(244, 241, 234, .04); border: 1px solid var(--line); border-radius: 12px; color: var(--ink); cursor: pointer; display: grid; font: inherit; gap: .1rem; min-height: 44px; padding: .5rem .7rem .55rem; text-align: left; }
+.oh-design-parts button:hover { background: rgba(244, 241, 234, .08); }
+.oh-design-parts button[aria-pressed=true] { background: rgba(214, 165, 75, .14); border-color: var(--gold); }
+.oh-design-parts canvas { display: block; height: 58px; justify-self: center; width: 145px; }
+.oh-design-parts b { font-size: .95rem; font-weight: 700; }
+.oh-design-parts span { color: var(--soft); font-size: .84rem; line-height: 1.3; }
+.oh-design-paint { align-items: center; display: grid; gap: .5rem; grid-template-columns: 5.4rem 1fr; min-height: 2.3rem; }
+.oh-design-paint > span { color: var(--soft); font-size: .92rem; }
+.oh-design-paint > div { display: flex; }
+.oh-design-paint button { background: none; border: 2px solid transparent; border-radius: 50%; cursor: pointer; height: 1.66rem; padding: 2px; width: 1.66rem; }
+.oh-design-paint button[aria-pressed=true] { border-color: var(--gold); }
+.oh-design-paint i { border-radius: 50%; box-shadow: inset 0 0 0 1px rgba(244, 241, 234, .3); display: block; height: 100%; width: 100%; }
+.oh-design aside .oh-space-line { min-height: 1.75rem; }
+.oh-design button:focus-visible { outline: 3px solid var(--gold); outline-offset: 2px; }
+.oh-design > nav button { min-height: 2.6rem; padding: .3rem 1.1rem; }
+.oh-design-use { background: #0f1318; border-top: 1px solid var(--line); bottom: -1.4rem; margin: .3rem -1.2rem -1.4rem; padding: .2rem 1.2rem 1rem; position: sticky; }
