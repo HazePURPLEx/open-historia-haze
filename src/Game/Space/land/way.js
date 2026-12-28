@@ -74,6 +74,9 @@ export const spotUnder = (state, lie) => {
 };
 /** He sets down where there is room below him. (Gives whether there is.) */
 export const setDown = (state, lie) => { const spot = state.stage === "air" ? spotUnder(state, lie) : null; if (!spot) return false; state.stage = "landing"; state.spot = spot; return true; };
+/** Which way its nose points, as a compass has it, in degrees; and it stands on `spot` (spotUnder) already, its nose that way. */
+export const headingOf = (state) => { const f = V(0, 0, -1).applyQuaternion(flat(state.turn)); return (Math.atan2(f.x, -f.z) * 180) / Math.PI; };
+export const standAt = (state, spot, heading) => { state.spot = spot; state.at.set(spot.x, spot.y + state.stand, spot.z); state.turn.setFromUnitVectors(DOWN, spot.up).multiply(turnBy(0, 1, 0, (-heading * Math.PI) / 180)); state.way.set(0, 0, 0); Object.assign(state, { stage: "landed", legs: 1, yaw: 0, pitch: 0, bank: 0, burn: 0, over: state.stand, scale: FOOT }); };
 export const liftOff = (state) => { if (state.stage === "landed") state.stage = "rising"; };
 
 // How fast he goes that high up: as he comes near the ground it gets slow by itself, so that he is there in half a minute and never hits it.
