@@ -1,7 +1,7 @@
 /*! Open Historia — what a game keeps of its religions © 2026 Nicholas Krol, AGPL-3.0-or-later (see LICENSE). */
 // world.religions: only what somebody did. How every country began and changes by itself is worked out from the day (natural.js).
 //
-//   founded  [{ id, name, colour, teaches, at, place, began, by: { "<region id>": followers } }]     the ones he founded
+//   founded  [{ id, name, colour, teaches, at, place, began, by: { "<region id>": followers } }]     the ones he founded (`cult`: from a cult of his)
 //   moved    { "<country it began as, or region id>": { "<religion>": points } }                      who joined or left the others, in points of a hundred
 //   laws     { "<country>": { law, of, date, why } }                                                 a law on religion that isn't the one of 2016
 //   people   { "<name, folded>": "<religion's name>" }                                               what somebody believes, where he has said it
@@ -28,7 +28,7 @@ export const EMPTY = Object.freeze({ founded: Object.freeze([]), moved: Object.f
 const read = new WeakMap();
 const reading = (raw) => {
   const founded = list(raw.founded).filter((one) => clean(one?.id) && clean(one.name) && isGameDate(one.began)).map((one) => ({
-    id: clean(one.id), name: clean(one.name, NAME_MOST), colour: /^#[0-9a-f]{6}$/i.test(one.colour) ? one.colour : "#ffc04a", teaches: clean(one.teaches, TEACHES_MOST), at: clean(one.at), place: clean(one.place), began: one.began,
+    id: clean(one.id), name: clean(one.name, NAME_MOST), colour: /^#[0-9a-f]{6}$/i.test(one.colour) ? one.colour : "#ffc04a", teaches: clean(one.teaches, TEACHES_MOST), at: clean(one.at), place: clean(one.place), began: one.began, ...(one.cult === true ? { cult: true } : {}),
     by: Object.fromEntries(Object.entries(record(one.by)).filter(([, n]) => num(n) > 0).map(([id, n]) => [id, Math.round(n)])),
   }));
   const isOne = (key) => Boolean(groupOf(key)) || founded.some((one) => one.id === key);

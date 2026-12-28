@@ -170,6 +170,25 @@ test("a cult of his becomes a religion with those who follow it, stays as it was
   assert.deepEqual([back.blocked || "", back.world.religions, back.world.household.cults], ["", undefined, world.household.cults]);
 });
 
+test("one that was a cult keeps a cult's speed up to a quarter of a place, by the rules' two numbers", () => {
+  const cult = { id: "c1", name: "The Quiet Hour", members: [], followers: { began: "2016-01-05", by: { [LONDON]: 5000 } } }, to = "2016-06-02", at = (n, more = {}) => normalizeWorldState(game({ household: { cults: [{ ...cult, followers: { ...cult.followers, by: { [LONDON]: n } } }] }, ...more }));
+  const grow = (world) => withCultGrown(world, { name: "The Quiet Hour", cult: "c1" }, { date }).world, inLondon = (world) => religionsOf(world).founded[0].by[LONDON], month = (world) => inLondon(days(world, date, to));
+  const usual = grow(at(5000)), plain = { ...usual, religions: { founded: [{ ...religionsOf(usual).founded[0], cult: undefined }] } };
+  // As much as the cult itself would have had by then, and far more than any other religion.
+  assert.ok(Math.abs(month(usual) - days(at(5000), date, to).household.cults[0].followers.by[LONDON]) <= 1);
+  assert.ok(month(usual) > 1.2 * 5000 && month(plain) < 1.15 * 5000);
+  const ruled = (his) => ({ ...usual, builtInRules: JSON.stringify(his) });
+  assert.ok(month(ruled({ "r-cult": "60" })) > month(usual)); assert.equal(month(ruled({ "r-cult": "" })), month(plain));
+  // From a quarter on, as any other; with that point deleted, on at a cult's speed.
+  const people = peopleOf(usual, LONDON, to), big = (n, his = {}) => month({ ...grow(at(n)), builtInRules: JSON.stringify(his) }), other = (n) => { const world = grow(at(n)); return month({ ...world, religions: { founded: [{ ...religionsOf(world).founded[0], cult: undefined }] } }); };
+  assert.equal(big(Math.round(people * 0.3)), other(Math.round(people * 0.3)));
+  assert.ok(big(5000, { "r-cultto": "0.01" }) === other(5000) && big(5000) > other(5000));
+  assert.ok(big(Math.round(people * 0.3), { "r-cultto": "", "r-cult": "100", "r-grows": "0" }) > people * 0.3);
+  // One long skip, or short ones.
+  assert.deepEqual(religionsOf(days(days(usual, date, "2016-08-17"), "2016-08-17", "2016-12-05")), religionsOf(days(usual, date, "2016-12-05")));
+  assert.equal(normalizeWorldState({ ...usual }).religions.founded[0].cult, true);
+});
+
 test("the story's people for a religion of his go everywhere in the country, by who lives there", () => {
   const world = founded(), next = withReligionPush(world, { key: KEY, country: GB, way: "up", size: "large" }, date), by = (of) => religionsOf(of).founded[0].by, all = followersOf(next, KEY) - followersOf(world, KEY), land = provincesOf(world).filter((one) => one.country === GB), people = land.reduce((sum, one) => sum + peopleOf(world, one.id, date), 0);
   for (const { id } of land) near(((by(next)[id] || 0) - (by(world)[id] || 0)) / all, peopleOf(world, id, date) / people, 0.001);

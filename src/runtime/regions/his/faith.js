@@ -34,9 +34,11 @@ export const followersOf = (followers) => Object.values(followers?.by || {}).red
 // How many follow him in each province, whichever cult they belong to.
 export const followersBy = (world) => followingsOf(world).reduce((all, { followers }) => { for (const [id, n] of Object.entries(followers.by)) all[id] = (all[id] || 0) + n; return all; }, {});
 
+// What part of itself a cult of `n` in a place gains in a month: `part` while it is small, and less the bigger it is.
+export const cultPace = (n, lean = 0, part = 0.3) => (part + Math.max(0, lean) / 40) / (1 + n / 15000);
 // A place's month. `lean`: how far it was on the losing side of the last vote that counted there, in points, 0 with none.
 const grown = (n, { people = 0, lean = 0 }) => {
-  const rate = 1 + (0.3 + Math.max(0, lean) / 40) / (1 + n / 15000);
+  const rate = 1 + cultPace(n, lean);
   return Math.min(people > 0 ? people * MOST : Infinity, n * rate);
 };
 // One cult's day. `provinces`: a Map of id to { people, lean, near: [ids] }; `find(place)` a province's id by a place's name.
