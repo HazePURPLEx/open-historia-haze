@@ -25,6 +25,8 @@ export const createFinish = (renderer, { samples = 4, shade = true } = {}) => {
   const draw = (material, to) => { quad.material = material; renderer.setRenderTarget(to); renderer.render(own, flat); };
   return {
     main, last,
+    /** Lighter or fuller: how many tries at each edge, and whether corners are shaded. */
+    set({ samples: many = samples, shade: now = shade }) { samples = many; shade = now; last.uniforms.shaded.value = shade ? 1 : 0; main.samples = many; main.dispose(); },
     render(scene, camera, open = 1) {
       renderer.getDrawingBufferSize(size); const { x: W, y: H } = size;
       if (main.width !== W || main.height !== H) { main.setSize(W, H); for (const t of dim) t.setSize(W, H); glow.forEach((t, n) => t.setSize(Math.max(2, W >> (n + 1)), Math.max(2, H >> (n + 1)))); px.value.set(1 / W, 1 / H); }

@@ -1,0 +1,56 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Walk through Mars Base</title>
+<meta name="claude:search" content="A trial of walking through a city on Mars in 3D, seen through your own eyes. Pick the year 2022, 2028 or 2066, then walk with the keyboard and mouse under glass domes or between towers and parks. It shows how fast your computer draws it. A first-person walk for a computer with a mouse.">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Figtree:wght@400;500;600;700&display=swap">
+<style>
+/*! Open Historia — the test page for walking in a city © 2026 Nicholas Krol, AGPL-3.0-or-later (see LICENSE). */
+:root { color-scheme: dark; --panel: rgb(13 18 24 / 88%); --line: #35404c; --ink: #f1f4f6; --soft: #b4bec8; --gold: #dba94c; }
+* { box-sizing: border-box; min-width: 0; }
+html, body { height: 100%; }
+body { margin: 0; background: #14100e; color: var(--ink); font: 16px/1.45 Figtree, system-ui, sans-serif; overflow: hidden; }
+canvas { position: fixed; inset: 0; width: 100%; height: 100%; display: block; }
+[hidden] { display: none !important; }
+button { font: inherit; color: inherit; cursor: pointer; border: 1px solid var(--line); background: var(--panel); border-radius: 10px; min-height: 44px; padding: 8px 16px; }
+button:hover { border-color: var(--gold); }
+button:focus-visible { outline: 3px solid var(--gold); outline-offset: 2px; }
+button[aria-pressed="true"] { border-color: var(--gold); background: #2b2517; }
+h1 { margin: 0; font-size: 34px; line-height: 1.1; font-weight: 700; }
+h2 { margin: 0 0 8px; font-size: 16px; font-weight: 600; }
+p { margin: 0; }
+#pick { position: fixed; inset: 0; display: grid; place-items: center start; padding: 24px; overflow-y: auto; }
+.card { width: min(460px, 100%); display: grid; gap: 20px; background: var(--panel); border: 1px solid var(--line); border-radius: 14px; padding: 24px; }
+.soft { color: var(--soft); }
+.row { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px; }
+.row.two { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+.row b { display: block; font-size: 19px; }
+.row span { color: var(--soft); font-size: 14px; }
+#go { background: var(--gold); border-color: var(--gold); color: #17130a; font-weight: 700; font-size: 18px; }
+#go:hover { background: #ecbf69; }
+#go:disabled { opacity: .6; cursor: default; }
+.keys { display: flex; flex-wrap: wrap; gap: 6px 18px; font-size: 15px; color: var(--soft); margin: 0; padding: 0; list-style: none; }
+.keys b { color: var(--ink); font-weight: 600; }
+#walk { position: fixed; inset: 0; pointer-events: none; }
+#walk > * { position: absolute; background: var(--panel); border-radius: 10px; padding: 8px 16px; }
+#fast { top: 16px; right: 16px; font-variant-numeric: tabular-nums; }
+#how { left: 16px; bottom: 16px; }
+#stop { top: 16px; left: 16px; pointer-events: auto; }
+</style>
+</head>
+<body>
+<canvas id="city" aria-label="The city as you walk through it"></canvas>
+<div id="pick"><div class="card">
+  <div><h1>Walk through Mars Base</h1><p class="soft" style="margin-top:6px">A trial, not part of the game yet.</p></div>
+  <div><h2 id="when">The year</h2><div class="row" id="years" role="group" aria-labelledby="when"></div></div>
+  <div><h2 id="drawn">How it is drawn</h2><div class="row two" id="fuller" role="group" aria-labelledby="drawn"></div></div>
+  <button id="go" type="button" disabled>Building the city…</button>
+  <p id="told" role="status" hidden></p>
+  <ul class="keys"><li><b>W A S D</b> walk</li><li><b>Shift</b> run</li><li><b>Mouse</b> look</li><li><b>Esc</b> stop</li></ul>
+</div></div>
+<div id="walk" hidden><button id="stop" type="button">Stop</button><div id="fast"></div><p id="how" class="soft"></p></div>
+<script type="module" src="page.js"></script>
+</body>
+</html>

@@ -80,13 +80,16 @@ const BUILD = {
 const FLOORS = { homes: [paving, PAVE], farm: [paving, "#9b8f7f"], park: [grass, LAWN], garrison: [road, "#8b8674"], port: [road, "#77746f"], mine: [trodden, SOILS] };
 
 // --- Streets
+/** Which of a plot's six sides lies that way: 0 to 5, as hexagon() goes round. */
+export const sideOf = (turn) => ((Math.round((turn - Math.PI / 6) / (Math.PI / 3)) % 6) + 6) % 6;
 const streets = (city) => {
-  const b = builder(), lamps = [], trees = [], green = city.bars.life > 0.35;
+  const b = builder(), lamps = [], trees = [], green = city.bars.life > 0.35, passes = new Set(); // (No lamp stands in the middle of a passage.)
+  for (const one of [...city.ways.flatMap(({ from, to, turn }) => [[from, turn], [to, turn + Math.PI]]), ...city.locks.map(({ at, turn }) => [at, turn])]) passes.add(`${one[0]}/${sideOf(one[1])}`);
   for (const { at } of city.plots) {
     const hex = [1, 0.968, 0.962, 0.9].map((part) => hexagon(at, part)), mid = plotMiddle(at); b.band(hex[0], hex[1], 0, road, LANE).band(hex[1], hex[2], 0.004, metal, "#4d4b48").band(hex[2], hex[3], 0, paving, "#b3a793");
     // (Down to the ground, where the city ends.)
     for (let n = 0; n < 6; n += 1) { const [ax, az] = hex[0][n], [cx, cz] = hex[0][(n + 1) % 6]; b.quad([[cx, 0, cz], [ax, 0, az], [ax, -9, az], [cx, -9, cz]], printed, "#8b7764"); const [kx, kz] = hexagon(at, 0.93)[n], [lx, lz] = hexagon(at, 0.93)[(n + 1) % 6];
-      for (const t of [0.2, 0.5, 0.8]) lamps.push({ x: kx + (lx - kx) * t, z: kz + (lz - kz) * t, turn: Math.atan2(mid.z - kz - (lz - kz) * 0.5, mid.x - kx - (lx - kx) * 0.5) + Math.PI });
+      for (const t of [0.2, 0.5, 0.8]) if (t !== 0.5 || !passes.has(`${at}/${n}`)) lamps.push({ x: kx + (lx - kx) * t, z: kz + (lz - kz) * t, turn: Math.atan2(mid.z - kz - (lz - kz) * 0.5, mid.x - kx - (lx - kx) * 0.5) + Math.PI });
       if (green) for (const t of [0.08, 0.35, 0.65, 0.92]) { const x = kx + (lx - kx) * t, z = kz + (lz - kz) * t; trees.push({ x, y: 0, z, r: 2.3 + 1.2 * hash(at, n, Math.round(t * 9)) }); b.box(x, z, 0.9, 0.9, 0, 0.42, printed, "#b8a68e", { r: 0.3, top: grass, lid: LEAFY }); } }
   }
   for (const { x, z, turn } of lamps) { const c = Math.cos(turn), s = Math.sin(turn); b.bar([x, 0, z], [x, 5.4, z], 0.075, metal, DARK, { sides: 8, r2: 0.05 }).bar([x, 5.4, z], [x + c * 1.5, 5.75, z + s * 1.5], 0.045, metal, DARK).box(x + c * 1.25, z + s * 1.25, 0.5, 0.11, 5.66, 5.74, metal, DARK, { turn }).box(x + c * 1.25, z + s * 1.25, 0.42, 0.08, 5.63, 5.66, lamp, "#ffdca8", { turn }); }
@@ -112,6 +115,8 @@ const passages = (city) => {
   const b = builder(); if (!city.domes.length) return b;
   const arch = (x, z, turn, long, r, from) => { const c = Math.cos(turn), s = Math.sin(turn), at = (l, w, y) => [x + c * l - s * w, y, z + s * l + c * w], steps = 12; for (let n = 0; n < steps; n += 1) { const a = (n / steps) * Math.PI, e = ((n + 1) / steps) * Math.PI, p = (t, k) => [Math.cos(t) * k, Math.sin(t) * k * 1.12 + from]; for (const [k, side] of [[r, 1], [r - 0.35, -1]]) { const [w0, y0] = p(a, k), [w1, y1] = p(e, k), q = [at(-long, w0, y0), at(long, w0, y0), at(long, w1, y1), at(-long, w1, y1)]; b.quad(side > 0 ? [q[0], q[3], q[2], q[1]] : q, panel, side > 0 ? WHITE : "#c9c6bf"); } for (const l of [-long, long]) { const [w0, y0] = p(a, r + 0.12), [w1, y1] = p(e, r + 0.12), [v0, h0] = p(a, r - 0.5), [v1, h1] = p(e, r - 0.5); b.quad([at(l, w0, y0), at(l, w1, y1), at(l, v1, h1), at(l, v0, h0)], metal, DARK, { both: true }); } } const [t0, t1] = [at(-long, 0, from + r * 1.12 - 0.42), at(long, 0, from + r * 1.12 - 0.42)]; b.bar(t0, t1, 0.07, lamp, "#ffe9c8"); };
   for (const { x, z, turn } of city.ways) arch(x, z, turn, 6.4, 3.1, 0); for (const { x, z, turn } of city.locks) arch(x, z, turn, 3.2, 2.5, 0);
+  // (The locks to the outside are shut: a door of two halves in each, as nobody goes out without air.)
+  for (const { x, z, turn } of city.locks) { const c = Math.cos(turn), s = Math.sin(turn), at = (l, w, y) => [x + c * l - s * w, y, z + s * l + c * w], steps = 12, r = 2.3; for (let n = 0; n < steps; n += 1) { const a = (n / steps) * Math.PI, e = ((n + 1) / steps) * Math.PI, w0 = Math.cos(a) * r, w1 = Math.cos(e) * r; b.quad([at(-2.7, w0, 0), at(-2.7, w1, 0), at(-2.7, w1, Math.sin(e) * r * 1.12), at(-2.7, w0, Math.sin(a) * r * 1.12)], panel, "#a9b0b3", { both: true }); } for (const l of [-2.76, -2.64]) { b.quad([at(l, -0.05, 0), at(l, 0.05, 0), at(l, 0.05, r * 1.11), at(l, -0.05, r * 1.11)], metal, DARK, { both: true }); for (const w of [-0.75, 0.75]) b.quad([at(l, w - 0.28, 1.35), at(l, w + 0.28, 1.35), at(l, w + 0.28, 1.95), at(l, w - 0.28, 1.95)], metal, DARK, { both: true }); } }
   return b;
 };
 
