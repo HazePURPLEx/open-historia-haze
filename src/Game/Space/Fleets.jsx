@@ -2,6 +2,7 @@
 // A card beside the one map (SpaceMap.jsx), which goes to the fleet he opens. What is possible, what it costs and when it is there are the game's own sums (runtime/space/age/): an
 // order is tried on a copy first, so the day it says is the day it will be. Nothing here is told to the AI, and each press has its Undo.
 import React, { useEffect, useRef, useState } from "react";
+import { devModeOn } from "../../runtime/devMode.js";
 import COUNTRY_NAMES from "../../runtime/generated/countryNames.js";
 import { PLACE_KEYS, placeName } from "../../runtime/space/places.js";
 import { knows } from "../../runtime/space/program.js";
@@ -82,7 +83,7 @@ function Yard({ world, player, when, said, fleets, onTree, wants }) {
       {fleets.length > 0 && <label className="oh-space-line"><span>For</span><select value={into} onChange={(event) => setInto(event.target.value)}><option value="">A new fleet</option>{fleets.map((fleet) => <option key={fleet.id} value={fleet.id} data-no-translate="">{fleet.name}</option>)}</select></label>}
       <div className="oh-space-line"><span>Costs to keep</span><b>{moneySaid(keepOf(world, { [what]: count }, date))} a month</b></div>
       <div className="oh-space-line"><span>Metal</span><b>{metalSaid(metalOfShips(world, what, count, at, date))}</b></div>
-      {tried?.yard && <div className="oh-space-line"><span>{count > 1 ? "The last is finished on" : "Finished on"}</span><b data-no-translate="">{daySaid(yardDone(tried.world, tried.yard.id, date))}</b></div>}
+      {tried?.yard && !devModeOn(world) && <div className="oh-space-line"><span>{count > 1 ? "The last is finished on" : "Finished on"}</span><b data-no-translate="">{daySaid(yardDone(tried.world, tried.yard.id, date))}</b></div>}
       {tried?.problem && <p className="oh-space-under">{tried.problem}</p>}
       <button type="button" className="oh-space-go" ref={foot} disabled={said.busy || Boolean(tried?.problem)} onClick={() => void said.write((was) => withShips(was, player, { what, many: count, at, fleet: into }, when), () => { setWhat(""); setMany("1"); })}>Build {shipsSaid({ [what]: count })}, {moneySaid(priceOfShips(world, what, count, at, date))}</button>
     </>}

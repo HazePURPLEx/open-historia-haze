@@ -7,6 +7,7 @@
 //      go      where on the one map it is done, as the cards' own `go` takes it (SpaceMap.jsx `at`): { place }, { colony, pick }, { page, pick } …; with `form`, opened at that part of its card; with `map`, on the Earth's (forEarth.js); with `screen`, a page of the game's own
 //
 // Nothing in it is a guess: each is read off the sums that make it so. Nothing is kept, and nothing is told to the AI. Pure.
+import { devModeOn } from "../../devMode.js";
 import { diffGameDays } from "../../gameDates.js";
 import { putTo } from "../../net/running.js";
 import { normalizeSpace, satellitesOn } from "../atWork.js";
@@ -144,7 +145,7 @@ const short = ({ world, date, holds }) => { const asks = priceOf.satellites(worl
 const people = (place) => ({ world }) => ["Life Support", ...(place === "moon" ? [] : ["Living off the Land"])].filter((name) => needsFor(world, place, { people: true, stay: true }).includes(name));
 export const STEPS = Object.freeze([
   // (A great work his builders can begin, while there is one: works.js. It opens late, when the hints about the Earth still stand for whoever never took them, so it goes before them.)
-  { key: "work", line: "building", place: "", done: ({ world, date }) => !openWork(world, date), words: ({ world, date }) => { const one = openWork(world, date); return `Your builders can build ${one.name}. ${one.brings} It takes ${span(one.months * 30.44)} and ${money(workPrice(world, one, date))}.`; }, go: ({ world, date }) => (openWork(world, date).in === "centre" ? { level: 4, region: centre() } : { level: 4 }) },
+  { key: "work", line: "building", place: "", done: ({ world, date }) => !openWork(world, date), words: ({ world, date }) => { const one = openWork(world, date); return `Your builders can build ${one.name}. ${one.brings} ${devModeOn(world) ? "It costs nothing and is ready at once." : `It takes ${span(one.months * 30.44)} and ${money(workPrice(world, one, date))}.`}`; }, go: ({ world, date }) => (openWork(world, date).in === "centre" ? { level: 4, region: centre() } : { level: 4 }) },
   { key: "satellite", line: "ships", place: "orbit", done: ({ world, date }) => Object.values(satellitesOn(world, date)).some(Boolean) || anywhere(world, date).length > 0, words: ({ world, date, holds }) => `Put a satellite up${wayOf(world, date) === "ride" ? " on somebody else's rocket" : ""}: it earns or helps from its first day, and halves the days of every break-in on the Net. ${price(holds, priceOf.satellites(world, 1, date))}${short({ world, date, holds }) ? " A business of your own can earn that." : ""}`, go: (all) => (short(all) ? { screen: "business", tab: "ventures" } : { place: "orbit" }) },
   { key: "rockets", line: "ships", place: "orbit", takes: () => ["Rocketry"], why: "Your own rockets take people and heavy things up." },
   { key: "site", line: "ships", place: "orbit", done: ({ world }) => Boolean(siteOf(world)), words: ({ holds }) => `Choose where your rockets leave from: people and bases need it. ${price(holds, priceOf.pad())}`, go: { place: "orbit", form: "site" } },

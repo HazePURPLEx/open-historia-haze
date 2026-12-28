@@ -8,6 +8,7 @@ import { REACHING, workDone } from "../../../runtime/space/age/workDone.js";
 import { knownHere } from "./worksSaid.js";
 import { planWork } from "../zoom/worksOn.js";
 import { daySaid, moneySaid, spanSaid } from "../spaceView.js";
+import { devModeOn } from "../../../runtime/devMode.js";
 import { WorkPicture } from "./WorkPicture.jsx";
 import "./works.css";
 
@@ -25,10 +26,12 @@ export function WorksHere({ world, when, said, at, part = "" }) {
     {can.map((one) => { const shown = one === read; return <div key={one.key} className="oh-work" data-can="">
       {!shown ? <button type="button" className="oh-win-row oh-space-find" onClick={() => setOpen(one.key)}><span>{one.name}</span><em>{one.brings}</em></button> : <>
         <WorkPicture one={one} /><h3>{one.name}</h3><p>{one.says}</p><p className="oh-work-brings">{one.brings}</p>
-        <div className="oh-space-line"><span>It takes</span><b>{spanSaid(one.months * MONTH)}</b></div>
-        <div className="oh-space-line"><span>It costs</span><b>{moneySaid(one.month)} a month, {moneySaid(one.price)} in all</b></div>
+        {devModeOn(world) ? <p className="oh-space-under">Dev mode is on: it costs nothing and is ready at once.</p> : <>
+          <div className="oh-space-line"><span>It takes</span><b>{spanSaid(one.months * MONTH)}</b></div>
+          <div className="oh-space-line"><span>It costs</span><b>{moneySaid(one.month)} a month, {moneySaid(one.price)} in all</b></div>
+        </>}
         <button type="button" className="oh-space-go" disabled={said.busy} onClick={() => void said.write((was) => withWork(was, one.key, where, when))}>Build it here</button>
-        <p className="oh-space-under">There is only ever one. A month you can't pay it stands still, and nothing is lost.</p>
+        <p className="oh-space-under">There is only ever one.{devModeOn(world) ? "" : " A month you can't pay it stands still, and nothing is lost."}</p>
       </>}
     </div>; })}
     {here.map((one) => <div key={one.key} className="oh-work"><WorkPicture one={one} built={one.status === "done" ? 1 : (one.paid || 0) / one.months} />

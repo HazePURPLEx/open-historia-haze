@@ -7,6 +7,7 @@
 // How it is kept, and what one that stands does for the other parts, is workDone.js. Whoever governs a star or a region can be told to begin them by themselves
 // (`works`, governed.js). It all comes about on the first of a month, so a year in one skip and in 365 is the same. Every number is dials.js WORK_DIALS; how many regions each step takes is on the Rules & AI page as well.
 // Nothing is told to the AI. Pure.
+import { devModeOn } from "../../devMode.js";
 import { fortuneOf, withMoneyOut } from "../../character.js";
 import { addGameDays } from "../../gameDates.js";
 import { ruleNumber } from "../../rules/numbers.js";
@@ -62,7 +63,7 @@ const finished = (world) => Object.values(ageOf(world).works).filter((one) => on
 const regionsFor = (world, step) => ruleNumber(world, `c-works-${step}`), stepOf = (one, world) => ({ ...DIALS.steps[one.step], ...(world ? { regions: regionsFor(world, one.step) } : {}) }), round = (value) => { const by = 10 ** (Math.floor(Math.log10(value)) - 1); return Math.round(value / by) * by; };
 // What space brings him in a year, before what it costs.
 export const yearOfSpace = (world, date) => 12 * monthOfAge(world, date).reduce((sum, { amount }) => sum + Math.max(0, amount), 0);
-export const workPrice = (world, one, date) => round(stepOf(one).years * Math.max(DIALS.least, yearOfSpace(world, date)));
+export const workPrice = (world, one, date) => (devModeOn(world) ? 0 : round(stepOf(one).years * Math.max(DIALS.least, yearOfSpace(world, date))));
 // What is lacking before he can begin it: { regions, works: how many more of each, centre: whether he has yet to come to the middle of the galaxy }, or null.
 const lacksOf = (world, one) => { const { regions, works } = stepOf(one, world), a = Math.max(0, regions - held(world).length), b = Math.max(0, works - finished(world)), far = one.in === "centre" && !held(world).some(({ n }) => n === centre()); return a || b || far ? { regions: a, works: b, centre: far } : null; };
 
@@ -74,7 +75,7 @@ export const standsAt = (one, where) => {
 };
 // All of them, as they stand: [{ ...work, status: "shut" | "open" | "building" | "done", lacks, at, region, price, month (what a month of it costs), months, left (months), still, since, on }].
 export const worksOf = (world, date = "") => { const { works } = ageOf(world); return WORKS.map((one) => {
-  const row = works[one.key]; if (!row?.at) { const lacks = lacksOf(world, one); return { ...one, status: lacks ? "shut" : "open", lacks, months: stepOf(one).months, need: stepOf(one, world) }; }
+  const row = works[one.key]; if (!row?.at) { const lacks = devModeOn(world) ? null : lacksOf(world, one); return { ...one, status: lacks ? "shut" : "open", lacks, months: stepOf(one).months, need: stepOf(one, world) }; }
   return { ...one, ...row, region: regionOfWork(row), status: row.on && (!date || row.on <= date) ? "done" : "building", month: Math.round(row.price / row.months), left: row.months - (row.paid || 0) };
 }); };
 // Those that stand, or are being built, at a star or in a region ("r12").
@@ -137,6 +138,10 @@ const YEARLY = Object.freeze({
 // --- Its days (parts.js) ----------------------------------------------------------------------------------------------------------------------------------------
 const put = (world, key, change, ...rows) => withAge(world, (age) => ({ works: { ...age.works, [key]: { ...age.works[key], ...change } }, ...(rows.length ? told(age, ...rows) : {}) }));
 const without = ({ still: _still, ...row }) => row;
+// What comes of one the day it is finished.
+const stands = (world, one, row, day) => { const said = { on: day, what: "work", id: one.key, place: `r${regionOfWork(row)}`, says: `${one.name} is finished, at ${starSaid(row.at)}. ${one.done}` }, next = withAge(world, (age) => told(age, said)), more = FINISHED[one.key]?.(next, row, day); return { world: more ? more.world : next, happened: [said, ...(more ? more.happened : [])] }; };
+// All that are being built, finished on a day and nothing more paid for them (Dev mode).
+export const withWorksFinished = (world, day) => WORKS.reduce((next, one) => { const row = ageOf(next).works[one.key]; if (!row?.at || row.on) return next; const whole = { ...without(row), paid: row.months, on: day }; return stands(withAge(next, ({ works }) => ({ works: { ...works, [one.key]: whole } })), one, whole, day).world; }, world);
 // What he pays for one by the month is one line of his money for all of a skip: his ledger holds three hundred, and three works over ten years would push the
 // rest of what he spent and earned off it.
 const oneLine = (world, text, from) => {
@@ -156,7 +161,7 @@ export const worksPart = Object.freeze({
       if (Number.isFinite(has) && has !== null && has < due) { if (!row.still) next = put(next, one.key, { still: day }); continue; }
       const paid = (row.paid || 0) + 1, text = `Building ${midway(one)}`; next = oneLine(withMoneyOut(next, player, { amount: due, text, date: day }).world, text, kept?.from || day);
       const whole = { ...without(ageOf(next).works[one.key]), paid, ...(paid === row.months ? { on: day } : {}) }; next = withAge(next, ({ works }) => ({ works: { ...works, [one.key]: whole } }));
-      if (whole.on) { const said = { on: day, what: "work", id: one.key, place: `r${regionOfWork(whole)}`, says: `${one.name} is finished, at ${starSaid(whole.at)}. ${one.done}` }; next = withAge(next, (age) => told(age, said)); happened.push(said); const more = FINISHED[one.key]?.(next, whole, day); if (more) { next = more.world; happened.push(...more.happened); } }
+      if (whole.on) { const done = stands(next, one, whole, day); next = done.world; happened.push(...done.happened); }
     }
     if (day.endsWith("-01-01")) for (const [key, does] of Object.entries(YEARLY)) { const row = workDone(next, key, day), done = row && row.on < day ? does(next, row, day) : null; if (done) { next = done.world; happened.push(...done.happened); } }
     // (Whoever governs goes first, and says so: it is his money. What they began isn't told as something he can build.)
@@ -170,7 +175,7 @@ export const worksPart = Object.freeze({
     // (How fast his regions fill may go by one of them: the same from this day on, however the skip is cut.)
     return { world: withSpeed(next, day), happened };
   },
-  moved: (was, now) => WORKS.flatMap((one) => { const a = was.works?.[one.key], b = now.works?.[one.key]; return b?.at && !a?.at ? [`${one.name} begun, at ${starSaid(b.at)}, for ${poundsSaid(b.price)}`] : a?.at && !b?.at ? [`${one.name} is not being built`] : b?.on && !a?.on ? [`${one.name} finished`] : []; }),
+  moved: (was, now) => WORKS.flatMap((one) => { const a = was.works?.[one.key], b = now.works?.[one.key]; return b?.at && !a?.at && b.on ? [`${one.name} built, at ${starSaid(b.at)}`] : b?.at && !a?.at ? [`${one.name} begun, at ${starSaid(b.at)}, for ${poundsSaid(b.price)}`] : a?.at && !b?.at ? [`${one.name} is not being built`] : b?.on && !a?.on ? [`${one.name} finished`] : []; }),
 });
 // Whoever may: one at a time, of what he could begin, once a year of it is there to be paid. { world, said }, or null.
 const byGovernors = (world, player, day) => {
