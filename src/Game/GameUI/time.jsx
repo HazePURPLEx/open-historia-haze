@@ -23,7 +23,7 @@ import { mutateWorldState } from "../../runtime/gameState.js";
 import { withRecordChange } from "../../runtime/recordChanges.js";
 import { RecordOfficeChange } from "./recordOfficeChange.jsx";
 import NativeEventsHost from "./nativeEvents/NativeEventsHost.jsx";
-import { applyParkedTurn, backToTheDayYouLeft, canInterveneInLastTurn, declineInteractiveOffer, discardKeptTurn, flyToWorld, heldSkipToRerun, interveneAfterEvent, loadParkedTurn, maybeGeneratePregameHistory, maybeOpenScenarioFronts, pauseLive, retryHeldPlayerEvents, retryPendingJumpSegment, retryPendingProjectsJump, retryPendingChecksJump, rollBackToSnapshot, runLive, simulateAutoJump, simulateTimelineJump, skipInSpace, startTheEarth, stopTheEarth } from "../AI/gameplayLazy.js";
+import { applyParkedTurn, backToTheDayYouLeft, canInterveneInLastTurn, declineInteractiveOffer, discardKeptTurn, heldSkipToRerun, interveneAfterEvent, loadParkedTurn, maybeGeneratePregameHistory, maybeOpenScenarioFronts, pauseLive, retryHeldPlayerEvents, retryPendingJumpSegment, retryPendingProjectsJump, retryPendingChecksJump, rollBackToSnapshot, runLive, simulateAutoJump, simulateTimelineJump, skipInSpace, startTheEarth, stopTheEarth } from "../AI/gameplayLazy.js";
 import { HELD_TURN, PARKED_TURN_STALE_NOTE, discardHeldTurn, discardParkedTurn, getHeldTurn, getParkedTurn, isResponseBodyNote } from "../AI/simulationStatus.js";
 import { hadHisSay } from "../../runtime/hisOwnDoing.js";
 import { checksHeldError } from "../AI/turnChecks.js";
@@ -2962,7 +2962,7 @@ const DateWidget = ({
 
     // The presses of the Earth stopped (Space/SpaceTime.jsx), from the date bar or the Space screen: "" once done, or why it couldn't be. Coming home is a skip
     // and is watched as one; the others ask the AI nothing. `from` "space": he stays on the screen he pressed it on.
-    const runInSpace = async ({ what, step = 0, place = "", from = "" }) => {
+    const runInSpace = async ({ what, step = 0, from = "" }) => {
         if (liveSpeed()) await pauseLive();
         if (what === "home" || what === "here") {
             if (isLoading || jumpAbortRef.current) return "A turn is being made. Wait for it to finish.";
@@ -2985,7 +2985,7 @@ const DateWidget = ({
         logDebugEvent("turn", `In space: ${what}.`, { round: gameData.round ?? 0 });
         try {
             const back = what === "back" ? await backToTheDayYouLeft() : null;
-            const result = back ? back.bundle : what === "back" ? null : what === "stop" ? await stopTheEarth() : what === "fly" ? await flyToWorld({ place, onProgress: showSkipPhase, signal: controller.signal }) : await skipInSpace({ step, onProgress: showSkipPhase, signal: controller.signal });
+            const result = back ? back.bundle : what === "back" ? null : what === "stop" ? await stopTheEarth() : await skipInSpace({ step, onProgress: showSkipPhase, signal: controller.signal });
             if (!result) return "That day is no longer kept.";
             setGameData(result.game);
             setEvents(result.events);

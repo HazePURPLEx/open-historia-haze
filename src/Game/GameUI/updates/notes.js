@@ -271,7 +271,7 @@ const NEW_UPDATES = [
       sections: [
         { heading: "Your ship", icon: "star", items: ["Pick one of four ships, each with its own gun. Own them all if you like, and change between flights.", "Each costs £50 million. You need Life Support and a launch site of your own."] },
         { heading: "Fly", icon: "plane", items: ["Open Space, look at the Earth's card, and press Fly.", "The mouse steers and shoots. W, A, S and D move you, and Shift is faster."] },
-        { heading: "The planets", icon: "map", items: ["Press M to choose where to go, with no loading screen on the way.", "The Earth stops when you leave it, and catches up when you come home."] },
+        { heading: "The planets", icon: "map", items: ["Press M to choose where to go, with no loading screen on the way.", "Time goes by on the way, on the Earth as well."] },
         { heading: "Land", icon: "flag", items: ["Fly close to one of your bases or colonies and press E."] },
       ],
       button: "Take the controls",
@@ -302,8 +302,8 @@ const NEW_UPDATES = [
       items: [
         "Pause, Play and Fast stand on the date bar, beside the skips: a day a second, or a month a second.",
         "Your companies, the votes, the wars, the countries and the people in your life all move day by day while you watch.",
-        "What happens in the world is told on its own day, under the date.",
-        "Time stops by itself on the day of a vote and when something needs your answer.",
+        "What happens is told on its own day. Time stops by itself on the day of a vote and when something needs your answer.",
+        "Space goes by the same clock: your colonies and fleets move while you watch, and the Earth goes on while you fly.",
         "It asks the AI nothing. Actions you have written still wait for a skip.",
         "Undo takes you back to where you pressed Play, or to the last month it kept.",
       ],

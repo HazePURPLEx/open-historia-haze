@@ -8,7 +8,7 @@
 ## What the owner should know first
 Rules and limits, all but the first two our picks:
 - A ship costs £50 million, each of the four. Life Support and a launch site of your own are needed. Both are on the Rules & AI page.
-- The Earth stops as you leave it and catches up when you go home (one ordinary skip). Nothing else flying does sends the AI anything.
+- Time goes by on the way, on the Earth as in space, by the one clock (`Live/clock.js`; till 28 December the Earth stopped as you left). Where you stopped the Earth yourself, it catches up when you go home (one ordinary skip). Nothing else flying does sends the AI anything.
 - Any of the four gets you to a world as soon as the best engine you have found does. The ships differ only in how they fly and shoot.
 - Nothing can hurt your ship yet. The drones are targets and don't shoot. There is nothing to win from them.
 - You can't fly lower than 180 km over the Earth. Landing darkens the picture and opens the base's own page.
@@ -20,7 +20,7 @@ Rules and limits, all but the first two our picks:
 ## How it goes
 - **The card** (`YourShip.jsx`): on the Earth's card, on the Fleets page, and at the top of the card of wherever he is once he has one. In a new game it says what is needed and leads there. "What you need next" has a row for it once he could buy one.
 - **The cockpit** (`fly/Flight.jsx`): over the whole screen, over the map, which stops drawing. W A S D, Shift, the mouse and its left button; M Where to, E Land, Escape out. All of them are written on the screen.
-- **To another world:** `flyToWorld` (`AI/spaceSkip.js`), pressed through `spaceTimePress.js` as the other skips of space. The light of the way (`fly/trip.js`) lies over everything while the days are worked out and the next world is made; `scene.js arrive` puts it in the place of the last. Something that needs him in the middle stops the days as in any skip: he answers it on the card and presses Fly on.
+- **To another world:** `passTime` (`Live/clock.js`): the days of the way go by for the Earth and space together, and the order to go (`pilot.js withOwnTrip`) is written with the first of them, so one Undo takes both back. The light of the way (`fly/trip.js`) lies over everything while the days are worked out and the next world is made; `scene.js arrive` puts it in the place of the last. Something that needs him in the middle stops the days as in any skip: he answers it on the card and presses Fly on.
 - **Home:** the same press as "Go home".
 - **Kept:** `age.pilot` (`runtime/space/age/pilot.js`), an ordinary part of the space record, with its Undo.
 
