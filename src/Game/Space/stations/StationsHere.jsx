@@ -33,9 +33,9 @@ function Station({ one, place: _place, ...shared }) {
   </article>;
 }
 
-/** Every station round a world, his own first. `pick`: the one he has just docked at. */
-export function StationsHere({ place, ...shared }) {
-  const { world, when } = shared; return stationsOn(world, when.date, { place: keyOf(place), building: true }).filter((one) => one.since <= when.date || isYou(one.owner)).map((one) => <Station key={one.id} one={one} {...shared} />);
+/** Every station round a world, his own first. `pick`: the one he has just docked at, or pressed on the map. `first`: at the top of the card, only that one and the one he is in; further down are the others. */
+export function StationsHere({ place, first = false, ...shared }) {
+  const { world, when, pick } = shared, him = himOn(world, when.date)?.at, tops = (one) => one.id === him || one.id === pick; return stationsOn(world, when.date, { place: keyOf(place), building: true }).filter((one) => (one.since <= when.date || isYou(one.owner)) && tops(one) === first).map((one) => <Station key={one.id} one={one} {...shared} />);
 }
 
 /** Building one round a world he has reached. */

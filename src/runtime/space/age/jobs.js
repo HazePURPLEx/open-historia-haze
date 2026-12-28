@@ -60,7 +60,7 @@ const lawful = (one) => one.kind !== "band", near = (one, other) => starAt(one.w
 // --- What each is worth, and how long there is ---------------------------------------------------------------------------------------------------------------
 const two = (value) => (value > 0 ? Number(value.toPrecision(2)) : 0);
 // A part of what a ship to fly costs in this game, and more the further it is: so it is worth as much in a scenario where ships are cheap.
-export const jobPays = (world, kind, days) => two((ownShipPrice(world) * ruleNumber(world, JOB_KINDS[kind].pays) / 100) * (1 + (ruleNumber(world, "j-far") / 100) * (days / 30)));
+export const jobPays = (world, kind, days) => two((ownShipPrice(world) * ruleNumber(world, JOB_KINDS[kind].pays) / 100) * (1 + (ruleNumber(world, "j-way") / 100) * (days / 30)));
 // Twice as long as it takes and some weeks more. (Somebody without power can wait for less: but never so little that nobody gets there.)
 const untilFor = (world, kind, days, date) => addGameDays(date, days * 2 + ruleNumber(world, kind === "rescue" ? "j-days-rescue" : "j-days"));
 

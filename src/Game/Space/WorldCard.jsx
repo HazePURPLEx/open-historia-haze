@@ -62,6 +62,7 @@ function SunWorld({ pick, form, ...shared }) {
   const now = Boolean(vault) && !vaultOf(world).opened && Boolean(vaultKeyOf(world));
   return <>
     <article><p className="oh-space-says">{says}</p>{place !== "moon" && <div className="oh-space-line"><span>From the Earth today</span><b>{kmSaid(km)}</b></div>}{/* (Only till somebody of his lives there: his ships go to them. On Venus they stay up in the clouds, and his bases stand on the ground.) */}{!lives && place !== "venus" && here.lands !== here.name && <div className="oh-space-line"><span>Ships land</span><b data-no-translate="">{here.lands}</b></div>}</article>
+    <StationsHere first {...shared} pick={pick} />
     <DestroyIt aimed {...shared} />
     <FreezeIt hung {...shared} />
     <WorkIt busy {...shared} />
@@ -92,7 +93,7 @@ function SunWorld({ pick, form, ...shared }) {
 
 // A world round another star. What it looks like anybody can see. What it is good for the Star Map tells, or a ship of his that has been to its star;
 // what there is to find on it, and its lands, only the ship.
-function StarWorld(shared) {
+function StarWorld({ pick, form, ...shared }) {
   const { place, world, when, said, onTree } = shared, { date } = when, it = placeAt(place), star = starOf(place), seen = Boolean(seenOn(world, star, date)), lived = homeWorldOf(world, place, date);
   return <>
     <article>
@@ -104,6 +105,7 @@ function StarWorld(shared) {
       {seen && <div className="oh-space-line"><span>Ships land</span><b>{it.lands}</b></div>}
       {goodKnown(world, star, date) ? <><GoodFor place={place} /><Gives world={world} place={place} /></> : <NotKnown one onTree={onTree} />}
     </article>
+    <StationsHere first {...shared} pick={pick} />
     <DestroyIt aimed {...shared} />
     <FreezeIt hung {...shared} />
     <WorkIt busy {...shared} />
@@ -112,12 +114,12 @@ function StarWorld(shared) {
     <YoursHere {...shared} />
     <Governor world={world} post={place} when={when} said={said} go={shared.go} onUp={(post) => shared.go(whoGoes(post))} />
     <Lines world={world} date={date} at={place} />
-    <StationsHere {...shared} />
+    <StationsHere {...shared} pick={pick} />
     <BasesHere {...shared} land="" />
     {seen && <LandsList {...shared} />}
     {seen && <GreenHere {...shared} />}
     <SendHere {...shared} />
-    <NewStation {...shared} />
+    <NewStation key={form} {...shared} form={form} />
     {seen && <YouThere place={place} world={world} when={when} said={said} />}
     <DestroyIt {...shared} />
     <FreezeIt {...shared} />

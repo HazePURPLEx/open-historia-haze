@@ -402,7 +402,7 @@ export const SPACE_JOBS = Object.freeze([
   part("j-rescue", 6, "Reaching a ship without power pays {n}% of what a ship to fly costs.", { high: 99999999 }),
   part("j-deliver", 4, "Taking loads where they are needed pays {n}% of what a ship to fly costs.", { high: 99999999 }),
   part("j-smuggle", 12, "Smuggling pays {n}% of what a ship to fly costs.", { high: 99999999 }),
-  part("j-far", 25, "Every job pays {n}% more for each 30 days of flying it takes.", { high: 99999999 }),
+  part("j-way", 25, "Every job pays {n}% more for each 30 days of flying it takes.", { high: 99999999 }),
   part("j-loads", 10, "A delivery or a smuggling job is for {n} loads."),
   part("j-days", 60, "You have twice as long for a job as the flight takes, and {n} days more.", { high: 9999 }),
   part("j-days-rescue", 30, "For a rescue you have twice as long as the flight takes, and {n} days more.", { high: 9999 }),
