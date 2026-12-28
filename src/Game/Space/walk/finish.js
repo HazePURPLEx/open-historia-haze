@@ -1,9 +1,9 @@
 /*! Open Historia — the last step of a picture of the city: soft shade in corners, a little glow, and the light brought into what a screen can show © 2026 Nicholas Krol, AGPL-3.0-or-later (see LICENSE). */
-import { AddEquation, CustomBlending, DepthTexture, HalfFloatType, LinearFilter, Mesh, NearestFilter, NoBlending, OneFactor, OrthographicCamera, PlaneGeometry, RGBAFormat, Scene, ShaderMaterial, UnsignedIntType, Vector2, WebGLRenderTarget } from "three";
+import { AddEquation, CustomBlending, DepthTexture, HalfFloatType, LinearFilter, Mesh, NearestFilter, NoBlending, OneFactor, OneMinusSrcAlphaFactor, OrthographicCamera, PlaneGeometry, RGBAFormat, Scene, ShaderMaterial, UnsignedIntType, Vector2, WebGLRenderTarget } from "three";
 
 const FULL = "varying vec2 at;void main(){at=uv;gl_Position=vec4(position.xy,0.,1.);}";
 const pass = (uniforms, fragmentShader, more = {}) => new ShaderMaterial({ uniforms, vertexShader: FULL, fragmentShader: `precision highp float;varying vec2 at;${fragmentShader}`, depthTest: false, depthWrite: false, blending: NoBlending, ...more });
-export const createFinish = (renderer, { samples = 4, shade = true } = {}) => {
+export const createFinish = (renderer, { samples = 4, shade = true, over = false } = {}) => {
   const quad = new Mesh(new PlaneGeometry(2, 2)), own = new Scene(), flat = new OrthographicCamera(-1, 1, 1, -1, 0, 1); own.add(quad); quad.frustumCulled = false;
   const half = (more = {}) => new WebGLRenderTarget(4, 4, { type: HalfFloatType, format: RGBAFormat, minFilter: LinearFilter, magFilter: LinearFilter, depthBuffer: false, ...more });
   const main = half({ depthBuffer: true, samples }); main.depthTexture = new DepthTexture(4, 4, UnsignedIntType); main.depthTexture.minFilter = main.depthTexture.magFilter = NearestFilter;
@@ -19,9 +19,9 @@ export const createFinish = (renderer, { samples = 4, shade = true } = {}) => {
   const down = pass({ from: { value: null }, px: { value: new Vector2() }, first: { value: 0 } }, "uniform sampler2D from;uniform vec2 px;uniform float first;void main(){vec3 c=vec3(0.);for(int x=-1;x<=1;x+=2)for(int y=-1;y<=1;y+=2)c+=min(texture2D(from,at+vec2(float(x),float(y))*px).rgb,vec3(40.))*.25;if(first>.5){float l=max(c.r,max(c.g,c.b));c*=smoothstep(.9,2.6,l);}gl_FragColor=vec4(c,1.);}");
   const up = pass({ from: { value: null }, px: { value: new Vector2() } }, "uniform sampler2D from;uniform vec2 px;void main(){vec3 c=texture2D(from,at).rgb*.25;for(int i=0;i<8;i++){float a=float(i)*.7854;c+=texture2D(from,at+vec2(cos(a),sin(a))*px*1.6).rgb*.09375;}gl_FragColor=vec4(c,1.);}", { blending: CustomBlending, blendEquation: AddEquation, blendSrc: OneFactor, blendDst: OneFactor, transparent: true });
   // (The curve is Stephen Hill's fit of ACES, the film industry's.)
-  const last = pass({ whole: { value: main.texture }, corner: { value: dim[0].texture }, bright: { value: glow[0].texture }, open: { value: 1 }, white: { value: null }, shaded: { value: shade ? 1 : 0 } }, `uniform sampler2D whole,corner,bright;uniform float open,shaded;uniform vec3 white;
+  const last = pass({ whole: { value: main.texture }, corner: { value: dim[0].texture }, bright: { value: glow[0].texture }, open: { value: 1 }, white: { value: null }, shaded: { value: shade ? 1 : 0 }, much: { value: 1 } }, `uniform sampler2D whole,corner,bright;uniform float open,shaded,much;uniform vec3 white;
   vec3 film(vec3 c){c=mat3(.59719,.07600,.02840,.35458,.90834,.13383,.04823,.01566,.83777)*c;c=(c*(c+.0245786)-.000090537)/(c*(.983729*c+.4329510)+.238081);return clamp(mat3(1.60475,-.10208,-.00327,-.53108,1.10813,-.07276,-.07367,-.00605,1.07602)*c,0.,1.);}
-  void main(){vec3 c=texture2D(whole,at).rgb;float a=mix(1.,texture2D(corner,at).r,shaded);c*=mix(vec3(a),vec3(1.),smoothstep(.6,3.,max(c.r,max(c.g,c.b))));c+=texture2D(bright,at).rgb*.035;c=film(c*open*white);c=mix(c*12.92,1.055*pow(max(c,1e-5),vec3(1./2.4))-.055,step(.0031308,c));gl_FragColor=vec4(c+(fract(52.98*fract(dot(gl_FragCoord.xy,vec2(.0671,.00584))))-.5)/255.,1.);}`);
+  void main(){vec4 all=texture2D(whole,at);vec3 c=all.rgb${over ? "/clamp(all.a,.004,1.)" : ""};float a=mix(1.,texture2D(corner,at).r,shaded);c*=mix(vec3(a),vec3(1.),smoothstep(.6,3.,max(c.r,max(c.g,c.b))));c+=texture2D(bright,at).rgb*.035;c=film(c*open*white);c=mix(c*12.92,1.055*pow(max(c,1e-5),vec3(1./2.4))-.055,step(.0031308,c));gl_FragColor=vec4(c+(fract(52.98*fract(dot(gl_FragCoord.xy,vec2(.0671,.00584))))-.5)/255.,1.);${over ? "gl_FragColor*=clamp(all.a,0.,1.)*much;" : ""}}`, over ? { blending: CustomBlending, blendEquation: AddEquation, blendSrc: OneFactor, blendDst: OneMinusSrcAlphaFactor, transparent: true } : {});
   const draw = (material, to) => { quad.material = material; renderer.setRenderTarget(to); renderer.render(own, flat); };
   return {
     main, last,
@@ -31,7 +31,7 @@ export const createFinish = (renderer, { samples = 4, shade = true } = {}) => {
       renderer.getDrawingBufferSize(size); const { x: W, y: H } = size;
       if (main.width !== W || main.height !== H) { main.setSize(W, H); for (const t of dim) t.setSize(W, H); glow.forEach((t, n) => t.setSize(Math.max(2, W >> (n + 1)), Math.max(2, H >> (n + 1)))); px.value.set(1 / W, 1 / H); }
       const t = Math.tan((camera.fov * Math.PI) / 360) / camera.zoom; Object.assign(lens.value, { x: camera.near, y: camera.far, z: t * camera.aspect, w: t }); last.uniforms.open.value = open;
-      renderer.setRenderTarget(main); renderer.clear(); renderer.render(scene, camera); const own_ = renderer.autoClear; renderer.autoClear = false;
+      renderer.setRenderTarget(main); if (over) renderer.setClearColor(0, 0); renderer.clear(); if (over) renderer.setClearColor(0, 1); renderer.render(scene, camera); const own_ = renderer.autoClear; renderer.autoClear = false;
       if (shade) { draw(corners, dim[0]); smooth_.uniforms.from.value = dim[0].texture; smooth_.uniforms.way.value.set(1, 0); draw(smooth_, dim[1]); smooth_.uniforms.from.value = dim[1].texture; smooth_.uniforms.way.value.set(0, 1); draw(smooth_, dim[0]); }
       glow.forEach((to, n) => { const from = n ? glow[n - 1] : main; down.uniforms.from.value = from.texture; down.uniforms.px.value.set(0.5 / from.width, 0.5 / from.height); down.uniforms.first.value = n ? 0 : 1; draw(down, to); });
       for (let n = glow.length - 1; n > 0; n -= 1) { up.uniforms.from.value = glow[n].texture; up.uniforms.px.value.set(1 / glow[n].width, 1 / glow[n].height); draw(up, glow[n - 1]); }

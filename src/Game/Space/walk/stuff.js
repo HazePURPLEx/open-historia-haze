@@ -2,7 +2,7 @@
 // One material for all that is built: each point says what it is made of (shapes.js KIND) and this works out its colour, its roughness and the small bumps on
 // it from where it is. No picture is fetched. Light and shadow are three.js's own. Behind a window there is a room, worked out from the way he looks: a
 // back wall, a floor, a lit ceiling, a blind. Nothing stands there.
-import { DataTexture, DoubleSide, FrontSide, LinearFilter, LinearMipmapLinearFilter, MeshStandardMaterial, RepeatWrapping, RGBAFormat } from "three";
+import { CustomBlending, DataTexture, DoubleSide, FrontSide, LinearFilter, LinearMipmapLinearFilter, MeshStandardMaterial, OneFactor, OneMinusSrcAlphaFactor, RepeatWrapping, RGBAFormat } from "three";
 import { NOISE, noiseNumbers } from "../ground/numbers.js";
 import { FAR, SKY } from "./air.js";
 import { FLOOR, GROUND_FLOOR } from "./plan.js";
@@ -58,8 +58,11 @@ diffuseColor.rgb=c;lean+=(fine.ba-.5)*bump_*(.3+.7*close);vec3 leans=(viewMatrix
 `;
 /** Where a dome is left open for the passages: `ways` has a bit for each of its six sides (city.js sideOf), `vFrom` is measured from its middle. Drawn in no place inside a passage. */
 export const OPEN = `varying vec3 vFrom;varying float vWays;void opened(){float a=atan(vFrom.z,vFrom.x),k=floor((a-.5235988)/1.0471976+.5),t=a-(k*1.0471976+.5235988),l=length(vFrom.xz),w=abs(sin(t)*l)/2.92;k=mod(k+6.,6.);if(cos(t)*l>48.&&w<1.&&vFrom.y<sqrt(1.-w*w)*3.27&&mod(floor(floor(vWays+.5)/exp2(k)),2.)>.5)discard;}`;
-export const createStuff = (all, { both = false, open = false } = {}) => {
-  const m = new MeshStandardMaterial({ side: both ? DoubleSide : FrontSide });
+// Land and water that end softly, so that what lies behind shows there: `rim` is where they begin to go and where they are gone, in metres from the middle.
+export const RIM = "uniform vec2 rim;float within(vec3 at){return 1.-smoothstep(rim.x,rim.y,length(at.xz));}";
+export const OVER = { blending: CustomBlending, blendSrc: OneFactor, blendDst: OneMinusSrcAlphaFactor, premultipliedAlpha: true };
+export const createStuff = (all, { both = false, open = false, rim = null } = {}) => {
+  const m = new MeshStandardMaterial({ side: both ? DoubleSide : FrontSide, ...(rim ? OVER : {}) });
   m.onBeforeCompile = (s) => {
     Object.assign(s.uniforms, all);
     s.vertexShader = s.vertexShader.replace("#include <common>", "#include <common>\nattribute vec3 tint;attribute vec4 stuff;varying vec3 vAt;varying vec3 vOut;varying vec4 vStuff;varying vec3 vTint;")
@@ -70,7 +73,8 @@ export const createStuff = (all, { both = false, open = false } = {}) => {
       .replace("#include <emissivemap_fragment>", "totalEmissiveRadiance+=glow;")
       .replace("#include <lights_physical_fragment>", "#include <lights_physical_fragment>\nif(glass_>.9){material.specularColor=vec3(.10,.125,.13);material.specularColorBlended=material.specularColor;float fr=pow(1.-clamp(dot(normal,normalize(vViewPosition)),0.,1.),5.);totalEmissiveRadiance*=.86*(1.-fr);}")
       .replace("#include <opaque_fragment>", "if(any(isnan(outgoingLight))||any(isinf(outgoingLight)))outgoingLight=vec3(.1);outgoingLight=seenFar(outgoingLight,vAt,cameraPosition);\n#include <opaque_fragment>");
+    if (rim) { s.uniforms.rim = rim; s.fragmentShader = s.fragmentShader.replace("#include <common>", `#include <common>\n${RIM}`).replace("#include <opaque_fragment>", "diffuseColor.a=within(vAt);\n#include <opaque_fragment>"); }
     if (open) { s.vertexShader = s.vertexShader.replace("#include <common>", "#include <common>\nattribute float ways;varying vec3 vFrom;varying float vWays;").replace("#include <project_vertex>", "#include <project_vertex>\nvFrom=transformed;vWays=ways;"); s.fragmentShader = s.fragmentShader.replace("#include <common>", `#include <common>\n${OPEN}`).replace("#include <clipping_planes_fragment>", "opened();\n#include <clipping_planes_fragment>"); }
   };
-  m.customProgramCacheKey = () => `walk-stuff${open ? "-open" : ""}`; return m;
+  m.customProgramCacheKey = () => `walk-stuff${open ? "-open" : ""}${rim ? "-rim" : ""}`; return m;
 };
