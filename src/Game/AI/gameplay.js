@@ -22852,11 +22852,11 @@ const fileReviewedAgentReports = async (review, { campaignId = "" } = {}) => {
 };
 
 // The scenario's own calendar, and whether this game has votes: one person's own game (runtime/votes.js).
-const calendarBeats = () => normalizeArray(getActiveWorldDirection()?.scriptedEvents);
+export const calendarBeats = () => normalizeArray(getActiveWorldDirection()?.scriptedEvents);
 // The land its wars are fought over (runtime/warLand.js), read only for a game with a war, or one that may begin: `may`, or an army of
 // his own that is told to go in (it waited for ever where no war was on, 2026-12-23).
 const toldToMarch = (world) => normalizeWarOrders(world?.warOrders).some((order) => order.do === "march");
-const warLandOf = async (world, game, { may = false } = {}) => {
+export const warLandOf = async (world, game, { may = false } = {}) => {
   if (!may && !liveWars(world).length && !toldToMarch(world) && !toldToFight(world)) return null;
   const [regions, cities] = await Promise.all([createRenderedRegionsReader()(), readFrontCities(world, game).catch(() => [])]);
   return landOf(regions, cities);
