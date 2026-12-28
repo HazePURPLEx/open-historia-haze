@@ -4,7 +4,7 @@
 // (server/gameRules.js). What holds, and which rule wins: runtime/rules/locks.js. For people: docs/admin-rules.md.
 import React, { useEffect, useMemo, useState, useSyncExternalStore } from "react";
 import { RULE } from "../../runtime/rules/builtIn.js";
-import { MOSTS, NUMBERS, RELIGION } from "../../runtime/rules/numbers.js";
+import { EVERY_NUMBER } from "../../runtime/rules/numbers.js";
 import { ALWAYS_ON, TO_WRITE, alwaysUsual, globalBlock, globalRules, globalTurn, onGlobalRules, readGlobalRules } from "../../runtime/rules/locks.js";
 import { adminNow, adminOpen, adminStep, askAdmin, draftAdded, draftAlways, draftRule, onAdmin } from "../../runtime/rules/adminSide.js";
 import { saveTextToDisk } from "../../runtime/saveFile.js";
@@ -37,7 +37,7 @@ export default function GlobalRules({ admin, catalog, busy: pageBusy }) {
   useSyncExternalStore(onGlobalRules, globalTurn, globalTurn);
   const asAdmin = adminOpen(admin), here = globalRules(), draft = asAdmin ? admin.admin.draft : null, now = draft ? readGlobalRules(draft) : here;
   const { busy: working, error, run } = useStep(), busy = pageBusy || working, [writing, setWriting] = useState(null);
-  const known = useMemo(() => new Map([...NUMBERS, ...RELIGION, ...MOSTS].map((one) => [one.id, { text: one.text, usual: String(one.usual), number: one }]).concat((catalog?.rules || []).map((rule) => [rule[RULE.id], { text: rule[RULE.text], usual: rule[RULE.text] }]))), [catalog]);
+  const known = useMemo(() => new Map(EVERY_NUMBER.map((one) => [one.id, { text: one.text, usual: String(one.usual), number: one }]).concat((catalog?.rules || []).map((rule) => [rule[RULE.id], { text: rule[RULE.text], usual: rule[RULE.text] }]))), [catalog]);
   const lead = <span className="oh-rule-lock" data-global><Padlock /></span>, may = (more) => (asAdmin ? more : {});
   const add = async () => { const words = writing.trim(); if (words && await run(() => draftAdded(`g-${Date.now().toString(36)}`, words))) setWriting(null); };
   return <div className="oh-built-rules">

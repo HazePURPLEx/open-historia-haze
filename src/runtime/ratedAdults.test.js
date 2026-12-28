@@ -102,7 +102,7 @@ test("an age a line gives a marked child is left out, and the reply says so", as
   const world = worldOf(CHILDREN.mark), line = "[CIRCLE] update | name: Kit Reed | age: 25";
   assert.equal(fileCircleReply(world, line, { date: DATE }).refused.length, 1);
   const out = (await prepareHouseholdFiling(line, { advisor: true }, { gameDate: DATE, country: "Me", round: 1 }))(world);
-  assert.deepEqual(out.unsaved, ["Kit Reed is a child on their card, so that age was left out"]);
+  assert.deepEqual(out.unsaved, ["Kit Reed has been under 18 since their record began, so their age stays as it is until their 18th birthday"]);
 });
 
 test("a child's page shows no band, and its form for a nickname has no box for one", () => {

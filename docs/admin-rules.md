@@ -18,6 +18,8 @@ On Global rules there are two places that only the owner fills in, in the game: 
 
 Plain data, and nothing else: rule texts, numbers, and "left out". `server/gameRules.js` reads it strictly and refuses the whole file for anything it doesn't know. Nothing in it is run, shown as HTML, or used as an address or a file name. `server/gameRules.test.js` keeps it that way. A file that is refused changes nothing: the last good one stays.
 
+A number's id is one letter, a dash and a name (`n-asks`, `g-seeds-days`). A kind of number the game gets later needs nothing here: Global rules takes them all from `EVERY_NUMBER` in `src/runtime/rules/numbers.js`, and the reader takes any such id with a number. So an older version of the game, which doesn't know the new kind yet, still takes the rest of the file. `server/gameRules.test.js` tries every number there is.
+
 Rule texts are told to the AI in place of the game's own words. A number, or "left out", sets a check the game already has. The file can't add a check.
 
 ## The admin's keys

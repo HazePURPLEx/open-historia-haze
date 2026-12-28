@@ -1,9 +1,11 @@
 # Admin rules: global rules, locked rules and the admin side
 
-**28 December 2026 · thread "Create rules only jj can edit" · `claude/project-thread-n8tp6m`.** Built on `try/editor`, with everything in it up to `f104b4f3c` (the Windows test client's 0.0.22) taken in. The owner's yes to the pictures: 28 December, 15:32. The owner's yes to how it looks and works: 28 December, 16:39. Not joined yet.
+**28 December 2026 · thread "Create rules only jj can edit" · `claude/project-thread-n8tp6m`.** Built on `try/editor`, with everything in it up to `2bfa5bcf0` (the Windows test client's 0.0.24) taken in. The owner's yes to the pictures: 28 December, 15:32. The owner's yes to how it looks and works: 28 December, 16:39. Not joined yet.
 
 ## For the join
-**The owner's own three commits (`2f24b9d`, `356236c`, `a4c9256`) have to be in before this, or with it.** They are on `try/editor`, not on `test-client`. Without them `ADULTS_ONLY` in `bedroom.js` still has its own lines 3 and 4, and the AI would be told the two of this page a second time, as 5 and 6.
+**The owner's own three commits (`2f24b9d`, `356236c`, `a4c9256`) have to be in before this, or with it.** They are on `try/editor` since `2bfa5bcf0`, which is taken in here. Without them the AI would be told the two lines of this page twice.
+
+`src/runtime/takeover.js` keeps answers by what stands in `FROM`. Once the links between systems are in too, it needs `lockedRules` beside `builtInRules`, and has to notice a change of the global rules (Claude F).
 
 ## For the owner
 Rules & AI has a new first page, Global rules. There, and with a switch beside each of the game's own rules, you alone decide what players can change: open, locked in this scenario, or global. Players can read it all and change only what is open. It starts working once you have made your key and the game knows its two public lines.
@@ -31,7 +33,7 @@ Rules & AI has a new first page, Global rules. There, and with a switch beside e
 - `src/runtime/rules/locks.js`: what is locked and what wins. `builtIn.js` and `numbers.js` read through it, so every rule and every number goes by it.
 - `src/Game/AI/main.jsx`: the added global rules lead a request, for the tasks that make something up.
 - `src/Game/GameUI/GlobalRules.jsx`, `RuleRow.jsx`, `BuiltInRules.jsx`, `DesignerRulesAIWorkspace.jsx`: the page.
-- Religion's numbers, new in 0.0.22, can be locked like the others, parts of a whole one included (0.05).
+- Every number in `src/runtime/rules/numbers.js` can be locked, whatever its kind, parts of a whole one included (0.05). A new kind needs no change here.
 - Two new fields of a scenario and of a game: `lockedRules` (signed) and `lockedScenario`. They are there only where something is locked.
 - The box with the four always-on rules is off the page Fate scenes, as the owner asked on 28 December (`da330561e` and `69be648c2` of `claude/project-thread-te3449`, their net change only). The rules and checks are as they were.
 - How it all works: [docs/admin-rules.md](../../admin-rules.md).

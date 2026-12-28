@@ -128,7 +128,10 @@ export const worldsOf = (one) => {
   }));
   return all;
 };
-const STAR = /^p:([^:]+):(\d+)$/;
+const STAR = /^p:([^:]+):(\d+)$/, MOON = /^m:([^:]+)$/, moons = new Map();
+// The Errant Moon (weapons.js) is a world that moves: where it is goes by the star it stands at, "m:<star>".
+export const moonPlace = (star) => `m:${star}`;
+const moonAt = (star) => { if (star !== "sun" && !starNamed(star)) return null; if (!moons.has(star)) moons.set(star, Object.freeze({ key: `m:${star}`, name: "The Errant Moon", moonship: true, ...(star === "sun" ? {} : { star }), n: 0, kind: "rock", year: 0, warm: 288, heavy: 0.02, hard: 1, lands: "The Great Deck", sites: Object.freeze(["The Great Deck"]), finds: Object.freeze([]), says: "A moon he flies from star to star.", about: "", good: "", bars: Object.freeze([0, 0, 0, 0]), roof: true, soil: "moon", skin: "moon", globe: "moon" })); return moons.get(star); };
 // The star a world goes round, "" for one of the Sun's or for no such world; and the world itself, or null.
-export const starOf = (place) => { const at = STAR.exec(place || ""); return at && starNamed(at[1]) ? at[1] : ""; };
-export const starWorld = (place) => { const at = STAR.exec(place || ""); return at ? worldsRound(at[1])[Number(at[2]) - 1] || null : null; };
+export const starOf = (place) => { const at = STAR.exec(place || ""); if (!at) { const moon = MOON.exec(place || "")?.[1]; return moon && moon !== "sun" && starNamed(moon) ? moon : ""; } return starNamed(at[1]) ? at[1] : ""; };
+export const starWorld = (place) => { const at = STAR.exec(place || ""); const moon = at ? "" : MOON.exec(place || "")?.[1]; return at ? worldsRound(at[1])[Number(at[2]) - 1] || null : moon ? moonAt(moon) : null; };

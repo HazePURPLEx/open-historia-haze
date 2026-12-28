@@ -12,6 +12,7 @@ import { engineNeeds } from "../../../runtime/space/age/starMap.js";
 import { leftWith } from "../../../runtime/space/age/theirs.js";
 import { useDiplomaticMapState } from "../../Map/useDiplomaticView.js";
 import { moneySaid } from "../spaceView.js";
+import { AllWeapons } from "../weapons/Weapons.jsx";
 import { AllWorks } from "../works/Works.jsx";
 import { manySaid, shareSaid } from "./galaxySaid.js";
 import "./galaxy.css";
@@ -34,6 +35,7 @@ export function GalaxyCard({ world, when, said, go, onTree }) {
     </article>
     {pirates && <article><small>Pirates</small><button type="button" className="oh-win-row" onClick={() => go(pirates.base ? { star: pirates.base, level: 2 } : { region: pirates.region, level: 4 })}><span>{pirates.base ? `They live at ${starSaid(pirates.base)}` : `They are in ${regionName(world, pirates.region)}`}</span><em>{pirates.guard ? "Safe for now" : "Nobody guards it"}</em></button></article>}
     <AllWorks {...{ world, when, go }} />
+    <AllWeapons {...{ world, when, go }} />
     {rows.length > 0 && <article>
       <small>Your regions</small>
       {(all ? rows : rows.slice(0, FIRST)).map((one) => <button type="button" className="oh-win-row" key={one.n} onClick={() => go({ region: one.n, level: 4 })}><span>{regionName(world, one.n)}</span><em>{leftWith(world, `r${one.n}`) ? "Rules itself" : shareSaid(one.share)}</em></button>)}

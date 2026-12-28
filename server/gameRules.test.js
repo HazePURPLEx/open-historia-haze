@@ -6,6 +6,7 @@ import os from "node:os";
 import path from "node:path";
 import { generateKeyPairSync, sign } from "node:crypto";
 import { ADMIN_KEY, SPARE_KEY } from "./adminKeys.js";
+import { EVERY_NUMBER } from "../src/runtime/rules/numbers.js";
 import { FOR, createGameRules, readGlobalBody, readKeyBody, readScenarioBody } from "./gameRules.js";
 
 // Every key here is made for the run and thrown away.
@@ -34,6 +35,16 @@ test("only a file signed with the admin's key is taken, and the last good one st
   const file = path.join(dir, "global.json"); fs.writeFileSync(file, fs.readFileSync(file, "utf8").replace("Words.", "Mine."));
   assert.equal(createGameRules({ dir, adminKey: admin.line, spareKey: spare.line }).state().global, "", "changed on the disk: not used");
 }));
+
+test("every number of the game can be locked and made global, and a kind this version doesn't know doesn't shut out the rest", () => {
+  assert.ok(EVERY_NUMBER.length > 100); for (const key of ["n", "m", "r", "g"]) assert.ok(EVERY_NUMBER.some(({ id }) => id.startsWith(`${key}-`)), key);
+  const usual = Object.fromEntries(EVERY_NUMBER.map((one) => [one.id, String(one.usual)])), part = Object.fromEntries(EVERY_NUMBER.map((one) => [one.id, one.part ? "0.0125" : "7"])), out = Object.fromEntries(EVERY_NUMBER.map((one) => [one.id, ""]));
+  for (const all of [usual, part, out, { ...usual, "z-of-later2": "0.5", "l-stays": "" }]) {
+    for (const [id, said] of Object.entries(all)) { readScenarioBody(JSON.stringify({ scenario: ID, rules: { [id]: said } })); readGlobalBody(JSON.stringify(rules(5, { rules: { [id]: said } }))); }
+    assert.deepEqual(readGlobalBody(JSON.stringify(rules(5, { rules: all }))).rules, all);
+  }
+  for (const id of ["z-of-later", "g-seeds-days", "zz-later", "Z-later", "z-", "z-a.b"]) assert.throws(() => readScenarioBody(JSON.stringify({ scenario: ID, rules: { [id]: "words" } })), undefined, id);
+});
 
 test("a signed file is plain data: anything that isn't a rule text, a number or left out is refused, whoever signed it", () => folder(async (dir) => {
   const admin = pair(), game = createGameRules({ dir, adminKey: admin.line, fetchFile: none }); game.takeGlobal(seal(FOR.global, rules(1), admin));
