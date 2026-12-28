@@ -26,10 +26,10 @@ const noiseBuffer = (context) => {
   return buffer;
 };
 
-// `makeContext` makes an AudioContext (or a stand-in under test); `enabled` says whether sound effects are on;
+// `makeContext` makes an AudioContext (or a stand-in under test); `enabled` says whether sound effects are on, `volume` how loud (0 to 1);
 // `fetchOwn(url)` resolves with an ArrayBuffer of a player's own sound, or null. Every method is safe to call with no
 // audio at all: it does nothing.
-export const createStrikeSounds = ({ makeContext, enabled = () => false, fetchOwn = null } = {}) => {
+export const createStrikeSounds = ({ makeContext, enabled = () => false, volume = () => 1, fetchOwn = null } = {}) => {
   let context = null;
   let master = null;
   let noise = null;
@@ -47,10 +47,10 @@ export const createStrikeSounds = ({ makeContext, enabled = () => false, fetchOw
       }
       if (!context) return false;
       master = context.createGain();
-      master.gain.value = LEVEL;
       master.connect(context.destination);
       noise = noiseBuffer(context);
     }
+    master.gain.value = LEVEL * volume();
     if (context.state === "suspended") context.resume?.().catch?.(() => {});
     return true;
   };
@@ -155,10 +155,11 @@ export const createStrikeSounds = ({ makeContext, enabled = () => false, fetchOw
 // The game's own: one AudioContext for every strike, made when the first is heard. `enabled`, whether sound effects
 // are on (vaultSounds.js soundEffectsEnabled: passed in, so this loads in plain Node).
 let shared = null;
-export const strikeSounds = (enabled) => {
+export const strikeSounds = (enabled, volume) => {
   if (!shared) {
     shared = createStrikeSounds({
       enabled,
+      volume,
       makeContext: () => {
         const Context = globalThis.AudioContext ?? globalThis.webkitAudioContext;
         return Context ? new Context() : null;

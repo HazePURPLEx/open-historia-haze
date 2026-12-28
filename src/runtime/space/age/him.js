@@ -10,6 +10,7 @@
 //
 // Whoever comes is somebody he knows and is grown up (people.js). Nothing on the way goes wrong. Pure.
 import { addGameDays, diffGameDays } from "../../gameDates.js";
+import { devModeOn } from "../../devMode.js";
 import { normalizeSchedule } from "../../schedule.js";
 import { baseOn, clean, normalizeSpace } from "../atWork.js";
 import { groundName, placeAt, PLACES, placeSaid } from "../places.js";
@@ -93,7 +94,7 @@ export const wayFor = (world, key, date) => {
   const now = himOn(world, date), to = worldOf(world, key, date);
   if (!to) return { problem: "That is not there any more." };
   if (to === NOVA && !vaultSince(world, date)) return { problem: "Choose where." };
-  if (!hasShip(world)) return { problem: "You need a ship of your own first. Any will do.", ship: true };
+  if (!hasShip(world) && !devModeOn(world)) return { problem: "You need a ship of your own first. Any will do.", ship: true };
   if (now && !["there", "waiting"].includes(now.state)) return { problem: "You are on your way. Wait until you are there, or turn round." };
   const from = startOf(world, now, date);
   if (from === to) return { leaves: date, arrives: date, engine: "" };

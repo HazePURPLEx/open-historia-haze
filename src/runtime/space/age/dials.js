@@ -7,7 +7,7 @@
 export const TREE_DIALS = Object.freeze({
   // How long one technology of each level (1 to 10) takes at plain pace and standard funding, in days. He is about 5 times plain in his first week, 10
   // with a good laboratory, and far more later on: a level takes him its days over that. Half the number: found in half the time.
-  days: Object.freeze([300, 900, 2300, 4300, 7500, 14000, 30000, 90000, 300000, 700000]),
+  days: Object.freeze([300, 900, 2300, 4300, 8000, 15000, 50000, 200000, 600000, 1300000]),
   // What one of each level costs a year at standard funding while it is under way, in pounds.
   costs: Object.freeze([1e6, 4e6, 1.4e7, 3e7, 6e7, 1.5e8, 4e8, 1.2e9, 4e9, 1e10]),
 });
@@ -21,7 +21,7 @@ export const GALAXY_DIALS = Object.freeze({
   // How many regions each one sends people on to, by itself: before Seed Ships, and with them. It does so once, when it is a tenth full.
   sends: 0, sendsWithSeeds: 1,
   // A door to a region: this much, in pounds, times the square of how many regions he will then hold.
-  door: 2e10,
+  door: 5e10,
   // What part of that he pays: with A Thousand Doors, with his people in the Perseus Arm, and for a region where a colony of his stands already. (All that are so together.)
   thousandDoors: 0.5, perseus: 0.75, fromColony: 0.5,
   // How many times faster his space research goes for the Carina Nebula, and for the Crab.
@@ -138,8 +138,8 @@ export const WORK_DIALS = Object.freeze({
   // What each step of them takes: so many regions of his and so many works finished before it opens; so many years of what space brings him, as it stands on
   // the day he begins one; and so many months to build.
   steps: Object.freeze([
-    { regions: 7, works: 0, years: 1, months: 48 }, { regions: 10, works: 2, years: 2, months: 60 }, { regions: 16, works: 5, years: 3, months: 72 },
-    { regions: 28, works: 8, years: 3, months: 96 }, { regions: 40, works: 10, years: 3, months: 144 },
+    { regions: 3, works: 0, years: 1, months: 48 }, { regions: 5, works: 2, years: 2, months: 60 }, { regions: 10, works: 5, years: 3, months: 72 },
+    { regions: 18, works: 8, years: 3, months: 96 }, { regions: 30, works: 10, years: 3, months: 144 },
   ].map(Object.freeze)),
   // What a year of space counts for at the least, in pounds.
   least: 1e11,
@@ -167,6 +167,16 @@ export const SURPRISE_DIALS = Object.freeze({
   // A rich find: what it is worth (pounds, times how hard its world is to get to and the size of the colony it lies beside), how many more in a hundred come to live
   // with those it is given to, and with each of the two where they share it.
   find: 1.5e7, given: 20, shared: 8,
+});
+
+// --- Who else is out there (others.js, meetings.js) ------------------------------------------------------------------------------------------------------------
+export const OTHER_DIALS = Object.freeze({
+  // What a people thinks of him, of 100, on the day they first speak, before anything he has done. (The Liss: rules/numbers.js SPACE_OTHERS, where the rest of it is his to change.)
+  start: 50,
+});
+export const MEETING_DIALS = Object.freeze({
+  // What he has found, for the signal.
+  signal: "Antimatter Engine",
 });
 
 // --- People (economy.js) ---------------------------------------------------------------------------------------------------------------------------------
@@ -283,6 +293,32 @@ export const FACTION_DIALS = Object.freeze({
   leastMonth: 2e6, // what a present, a dock or their staying is priced by at the least, for people whose home brings him nothing yet
 });
 
+// --- Life on other worlds (life.js; how it is found: rules/numbers.js) ----------------------------------------------------------------------------------------------------------
+export const LIFE_DIALS = Object.freeze({
+  // Of a hundred worlds of a kind (stars.js KINDS): how many have anything living, and how many have animals. `mild` is rock from `from` to `to` degrees
+  // (kelvin, with no air), `harsh` rock that is hotter or colder.
+  green: Object.freeze({ lives: 100, animals: 100 }), sea: Object.freeze({ lives: 90, animals: 70 }), ice: Object.freeze({ lives: 50, animals: 30 }), giant: Object.freeze({ lives: 40, animals: 20 }), lava: Object.freeze({ lives: 5, animals: 0 }),
+  mild: Object.freeze({ lives: 55, animals: 25 }), harsh: Object.freeze({ lives: 12, animals: 2 }), from: 200, to: 330,
+  // How many kinds are worth finding on one: from, to.
+  kinds: Object.freeze({ green: [8, 12], sea: [6, 10], ice: [2, 5], giant: [2, 4], lava: [1, 2], mild: [2, 5], harsh: [1, 2] }),
+  // Of a hundred kinds: how many have something of use in them.
+  useful: 18,
+});
+
+// --- The young peoples (peoples.js; what he can change: rules/numbers.js) ----------------------------------------------------------------------------------------------------------------
+export const YOUNG_DIALS = Object.freeze({
+  // Who they are: another number here gives thirty others. And the regions of the galaxy where none of them lives (but for the first, who lives beside the Sun's own whatever stands here).
+  deal: 0,
+  without: Object.freeze([2, 4, 6, 8, 9, 11, 13, 14, 16, 18, 20, 25, 27, 38, 42, 44, 56, 57, 62, 64, 74, 76, 92, 93, 96, 98, 99, 110, 126, 128, 143, 165, 168, 170, 191, 223, 342, 371, 416, 417, 443]),
+  // Years from each step to the next (tools, cities, machines, first flight, the stars) for a people of middling pace whom nobody helps; how many of the
+  // thirty stand at each on 1 January 2016; and how fast the slowest and the quickest of them go, in hundredths of that.
+  years: Object.freeze([500, 220, 90, 70]), begin: Object.freeze([11, 9, 7, 3, 0]), pace: Object.freeze([70, 140]),
+  // Set back by themselves: how many of their years are lost, from and to. Never below the step they are at.
+  loses: Object.freeze([10, 40]),
+  // The card warns of their unrest from so much of what makes a war, in hundredths.
+  warns: 60,
+});
+
 // --- More research: Earth's five lines, Places, Living together, and the steps that go on for ever (techsMore.js, gains.js, ageless.js) ----------
 export const RESEARCH = Object.freeze({
   // How many days one of each level takes on Earth, at plain pace with standard money. (Space's lines go by the tree's own.)
@@ -294,7 +330,7 @@ export const RESEARCH = Object.freeze({
     Living: 0.7, Industry: 0.8, Engines: 0.9, Stars: 1, "Living together": 1.1, Places: 1.2, Ships: 1.3, Worlds: 1.4,
   }),
   // No find comes sooner than this many days after it is begun, by its level (1 to 10) and with `takes`, however fast he is and whatever he spends.
-  least: Object.freeze([60, 90, 170, 270, 390, 540, 700, 900, 1150, 1500]),
+  least: Object.freeze([60, 90, 180, 330, 580, 950, 1700, 2800, 4200, 5400]),
   // What one of each level costs a year on Earth while it is under way, in pounds.
   earthCosts: Object.freeze([2.5e5, 1e6, 3e6, 8e6, 2.5e7, 1e8]),
   // What each technology does: 0.1 is a tenth more (or less, for what a thing costs). What each word means is in gains.js.
@@ -350,5 +386,6 @@ export const TOLD = Object.freeze({
   factions: true, // the factions: up to 440 characters more in the line of facts, and up to 480 and one order more in the galaxy Advisor's chat
   offices: true, // coming home after a year or more: whose terms ran out, and the votes abroad nobody has told of (homecoming.js; the words and sizes: everything-at-once.md)
   waits: true, // coming home with Actions still queued: that they are for the next skip, 88 characters more, and only then (homecoming.js)
+  liss: false, // the Liss: a line of up to 220 characters and one order more in the galaxy Advisor's chat, and talking to them on their page (lissTold.js). Off until the owner has seen the words
   together: true, // that whoever he texts or calls is up there with him: 28 characters more, and only then (together.js)
 });

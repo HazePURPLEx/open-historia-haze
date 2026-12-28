@@ -11,8 +11,8 @@ const rgb = (hex) => [1, 3, 5].map((at) => parseInt(hex.slice(at, at + 2), 16)),
 const in3 = (v, n) => Math.round(v * n) / n;
 
 /** Uint8 rgba, `w` by `h`. `net`: landNet's; `ice(x, y)`: where ice lies by itself, 0 to 1 (near.js). In steps, as a map is: no tone runs into the next. */
-export const flatPicture = (net, bars, place, w = 768, h = 584, ice = null) => {
-  const out = new Uint8ClampedArray(w * h * 4), soil = Object.fromEntries(Object.entries(soilOf(place)).filter(([, v]) => typeof v === "string").map(([key, hex]) => [key, rgb(hex)])), sea = seaOf(bars), cold = coldOf(bars), dx = FLAT.w / w, dy = FLAT.h / h, OFF = Math.max(1, Math.round(w / 130)), last = [], left = ice ? iceLeft(cold) : 0;
+export const flatPicture = (net, bars, place, w = 768, h = 584, ice = null, home = "") => {
+  const out = new Uint8ClampedArray(w * h * 4), soil = Object.fromEntries(Object.entries(soilOf(place, home)).filter(([, v]) => typeof v === "string").map(([key, hex]) => [key, rgb(hex)])), sea = seaOf(bars), cold = coldOf(bars), dx = FLAT.w / w, dy = FLAT.h / h, OFF = Math.max(1, Math.round(w / 130)), last = [], left = ice ? iceLeft(cold) : 0;
   for (let j = -OFF; j < h; j += 1) {
     const row = new Float32Array(w + OFF); for (let i = 0; i < row.length; i += 1) row[i] = heightOn(net, FLAT.x + (i + 0.5) * dx, FLAT.y + (j + 0.5) * dy);
     const above = last.length < OFF ? row : last.shift(); if (j >= 0) for (let i = 0; i < w; i += 1) {

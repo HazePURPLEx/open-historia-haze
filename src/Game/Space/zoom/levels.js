@@ -2,7 +2,7 @@
 // Everything lies on the galaxy map's own ground, in light years, and is looked at from its slant (galaxy/view.js). One number says how far off he is, from
 // the ground of a world to the whole galaxy. The stars stand as far apart as they really are; a star's own planets, and the size of each, are drawn far
 // larger than life, or nothing would ever be seen of them. Pure.
-import { SUN, spotOf } from "../../../runtime/space/age/galaxyShape.js";
+import { regionAt, SUN, spotOf } from "../../../runtime/space/age/galaxyShape.js";
 import { SQUARE, starsOfSquare } from "../../../runtime/space/age/farStars.js";
 import { STARS } from "../../../runtime/space/age/stars.js";
 import { NOVA_STAR } from "../../../runtime/space/age/novaWorld.js";
@@ -30,3 +30,16 @@ export const NEAR_STARS = STARS.map((one) => ({ ...laid(one), ...(PAIRS[one.key]
 // Where a point of the ground is seen: { x, y } in the picture, from a view { x, y, far }, for a window of w by h; `deep` how far in front of him it is.
 export const seenAt = (view, w, h, x, y) => { const rx = (x - view.x) / view.far, ry = (y - view.y) / view.far, deep = 1 + ry * S, k = h / 2 / HALF_LENS / Math.max(0.02, deep); return { x: w / 2 + rx * k, y: h / 2 - ry * C * k, deep, k }; };
 export const spotUnder = (view, w, h, px, py) => { const k = h / 2 / HALF_LENS, u = (px - w / 2) / k, v = -(py - h / 2) / k, ry = v / Math.max(0.12, C - v * S); return { x: view.x + u * (1 + ry * S) * view.far, y: view.y + ry * view.far }; };
+
+// --- High above, where the middle of the picture is a spot of the galaxy and not a star ----------------------------------------------------------------
+// The nearest he can look at to a spot: itself, or, past the edge, the last of the galaxy on the way out to it. (There is nothing beyond: no star to go to, and
+// nothing to find the way back by.)
+const LAST = 60;
+export const inGalaxy = (x, y) => {
+  if (regionAt(x, y)) return { x, y };
+  let from = 0, to = 1; for (let n = 0; n < 24; n += 1) { const half = (from + to) / 2; if (regionAt(x * half, y * half)) from = half; else to = half; }
+  const k = Math.max(0, from - LAST / Math.hypot(x, y)); return { x: x * k, y: y * k };
+};
+// Where the middle goes as he scrolls out from `was` to `next` (logarithms of how far off he is): it stays where it is, and comes to the middle of the whole
+// galaxy as all of it comes into the picture.
+export const outwards = (at, was, next, whole) => { const part = (l) => smooth(ln(26000), whole, l), left = 1 - part(was), k = left < 1e-6 ? 1 : clamp((part(next) - part(was)) / left, 0, 1); return { x: mix(at.x, 0, k), y: mix(at.y, -2500, k) }; };

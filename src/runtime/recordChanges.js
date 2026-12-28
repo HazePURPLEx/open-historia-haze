@@ -847,7 +847,7 @@ export const withRecordChange = (before, given, { id = "", source = "", date = "
     ...(sheet.length ? { sheet } : {}),
     sections,
     stats,
-    ...(apart ? { grew: { grew: count.grew, most: count.most, ...lastBuilt(changed, after) } } : {}),
+    ...(apart ? { grew: { grew: plain.sections.includes("character") ? count.grew.filter((row) => !row.as) : count.grew, most: count.most, ...lastBuilt(changed, after) } } : {}),
     undoable: undoable !== false,
     ...(undoable !== false ? { snapshot: Object.fromEntries(sections.map((key) => [key, keptOf(key, sectionOf(before, key), sectionOf(after, key))])) } : {}),
   };

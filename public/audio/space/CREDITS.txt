@@ -1,0 +1,5 @@
+The music and sounds of space
+
+Every file in this folder was made for this game, from sums and noise, by the
+scripts in scripts/space-age/sound. No recording, sample or melody of anybody
+else is in them.

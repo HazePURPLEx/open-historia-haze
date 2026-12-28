@@ -11,7 +11,8 @@ import { askForScene } from "../GameUI/sceneOpen.js";
 import { peopleSaid } from "./colonySaid.js";
 import { YouThere } from "./Him.jsx";
 import { daySaid, spanSaid } from "./spaceView.js";
-import { DestroyIt } from "./weapons/Weapons.jsx";
+import { WorkIt } from "./weapons/AtWork.jsx";
+import { DestroyIt, FreezeIt } from "./weapons/Weapons.jsx";
 import "./colony.css";
 
 const NOTHING = [], WORLD = placeAt(NOVA);
@@ -53,7 +54,11 @@ export function NovaCard({ at, world, player, when, said, go, map, close }) {
         : <button type="button" className="oh-space-go" data-quiet="" disabled={said.busy} onClick={() => write((was) => withNovaCapital(was, true, when))}>Make it your capital</button>}
     </article>}
     <DestroyIt aimed {...{ place: NOVA, world, player, when, said }} />
+    <FreezeIt hung {...{ place: NOVA, world, when, said }} />
+    <WorkIt busy {...{ place: NOVA, world, when, said }} />
     <DestroyIt {...{ place: NOVA, world, player, when, said }} />
+    <FreezeIt {...{ place: NOVA, world, when, said }} />
+    <WorkIt {...{ place: NOVA, world, when, said }} />
     {said.error && <p role="alert" className="oh-space-no">{said.error}</p>}
   </>;
 }
